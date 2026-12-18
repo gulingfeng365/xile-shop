@@ -5343,6 +5343,18 @@ function updateCoastRide(){
  }
 }
 
+function coastPierFinderEntry(stop){
+ const scope=coastScope(),service=coastService;
+ if(!scope||society?.live()!==true||!service?.result?.ok)return null;
+ const port=service.result.portData.find(p=>p.name===stop.name);
+ if(!port||port.terminal[0]!==stop.x||port.terminal[1]!==stop.landY||
+    port.foot[0]!==stop.x||port.foot[1]!==stop.endY)return null;
+ const point=()=>scope===coastScope()&&service===coastService&&society?.live()===true&&
+  service.walkable(...port.foot)&&coastDeck(...port.foot)?[...port.foot]:null;
+ const near=point();
+ return near?{key:'coast-pier:'+stop.name,name:stop.name+' · 登船口（步行）',near,
+  detail:'晓港两港免费试点 · 走到原栈桥；登船仍需船实际靠港',aliases:[stop.name+'登船口'],point,walkOnly:true}:null
+}
 function indoorFinderReadOnly(){
  const finder=$('travel');
  return world63OwnerPlay&&(indoor()||finder.open&&finder.hasAttribute('data-finder-lookup-only'));
@@ -5356,7 +5368,7 @@ function blockIndoorFinderRoute(){
  $('tripIntro').textContent='室内只查地点。走到街上后，再开始导航。';
  return true;
 }
-function selectFormalDestination(name,point){
+function selectFormalDestination(name,point,{walkingOnly=false}={}){
  if(blockIndoorFinderRoute())return;
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
   $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return
@@ -5366,7 +5378,7 @@ function selectFormalDestination(name,point){
  }
  $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();
  const [u,v]=point;
- if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
+ if(!walkingOnly&&$('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
  guideWalkingDestination(name,u,v)
 }
 function resolveMapAccess(name,point,{approximate=true}={}){
@@ -5483,6 +5495,7 @@ function destinationEntries(){
  if(coastScope()&&society?.live()===true)for(const s of coastFerryStops){
   rows.push({key:'coast:'+s.name,name:s.name,near:[s.x,s.landY],detail:'晓港海岸渡轮试点 · 陆侧入口',
    aliases:['晓港渡轮','晓港码头'],point:()=>coastScope()&&society?.live()===true?[s.x,s.landY]:null});
+  const pier=coastPierFinderEntry(s);if(pier)rows.push(pier);
  }
  const operating=[...silverService.services(),...regionalBus.finderServices(world)];
  for(const id of new Set(operating.flatMap(s=>[s.from,s.to]))){
@@ -5521,12 +5534,12 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
-  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
+  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.walkOnly&&!entry.key.startsWith('bus:')});
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
    $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
   }
-  selectFormalDestination(live.name,live.point)
+  selectFormalDestination(live.name,live.point,entry.walkOnly?{walkingOnly:true}:undefined)
  };
  let shownMatches=[],resultPointer=null,resultRelease=null;
  function finishResultPress(){
@@ -5785,8 +5798,13 @@ function openDestinationFinder(shortcut=null){
   $('lines').prepend(home,park,cities,...capitals.map(tripButton),reserves,...wilds.map(tripButton),other);
   if(coastService&&society?.live()===true){
    const head=document.createElement('h3');head.textContent='晓港海岸渡轮试点 · 免费';
-   $('lines').prepend(head,...coastFerryStops.map(s=>button(s.name,()=>{
-    selectFormalDestination(s.name,[s.x,s.landY]);
+   const piers=coastFerryStops.map(coastPierFinderEntry).filter(Boolean);
+   $('lines').prepend(head,...coastFerryStops.map(s=>button(s.name+' · 陆侧入口',()=>{
+    if(coastScope()&&society?.live()===true)selectFormalDestination(s.name,[s.x,s.landY]);
+   })),...piers.map(pier=>button(pier.name,()=>{
+    const point=pier.point();
+    if(point)selectFormalDestination(pier.name,point,{walkingOnly:true});
+    else $('tripIntro').textContent='这个试点登船口当前不可用，请留在陆地。'
    })));
   }
   if(world63OwnerPlay){
