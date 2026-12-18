@@ -120,6 +120,29 @@ function moveAndRotate(d){
  canvas.onpointerdown(pointer(396,186));canvas.onpointermove(pointer(486,316));canvas.onpointerup(pointer(486,316));
  d.button('旋转').onclick();
 }
+test('dropping the existing sofa across the exit restores its position without auto-saving or posting',()=>{
+ const {store,dialog}=editorDom();
+ const original=globalThis.fetch;
+ let requests=0;
+ try{
+  globalThis.fetch=()=>{requests++;throw Error('an invalid drop must not call the server')};
+  assert.equal(openHomeEditor(snapshot,binding,ordinary,'公寓',()=>true,()=>assert.fail('no save expected')),true);
+  const d=dialog(),canvas=d.querySelector('canvas');
+  const pointer=(clientX,clientY)=>({clientX,clientY,button:0,pointerId:1});
+  // The original sofa starts at (360,170). The completed move snaps it to
+  // (396,480), blocking the original apartment exit at (420,490).
+  canvas.onpointerdown(pointer(396,186));canvas.onpointermove(pointer(432,496));canvas.onpointerup(pointer(432,496));
+  assert.equal(d.querySelector('output').textContent,'请勿遮挡出口');
+  assert.equal(store.size,0);
+  assert.equal(requests,0);
+  // Explicit local draft is a test-only way to inspect the restored editor plan.
+  d.button('存草稿').onclick();
+  assert.deepEqual(JSON.parse([...store.values()][0]),base);
+  d.button('退出').onclick();
+  assert.equal(dialog(),undefined);
+ }finally{globalThis.fetch=original}
+});
+
 test('pointer edit calls the formal save contract and keeps same-room receipt when browser backgrounds',async()=>{
  const {store,dialog}=editorDom();
  const original=globalThis.fetch;
