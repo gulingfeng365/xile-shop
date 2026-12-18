@@ -95,5 +95,11 @@ export function sport(panel,figure,post){
  return {paint,open,close,signal,active:()=>opponent?.id}
 }
 export function describe(q){
- return q.summary+'。你的表现 '+q.left.total+'，对方 '+q.right.total+'，临场修正 '+(q.chance>0?'+':'')+q.chance+' 计入对方，平局由守方胜出。'
+ const friendlyLabel=q.kind==='race'||q.kind==='tug'?challenges[q.kind].name+' · 友谊赛':null;
+ // The two original player receipts carry their respective actual result.
+ // NPC and other older summaries already own their wording.
+ const friendly=q.other==='参赛街坊'&&friendlyLabel&&typeof q.summary==='string'&&
+  (q.summary===friendlyLabel||q.summary.startsWith(friendlyLabel+'，'))&&typeof q.won==='boolean';
+ const result=friendly?' · '+(q.won?'你胜出':'对方胜出'):'';
+ return q.summary+result+'。你的表现 '+q.left.total+'，对方 '+q.right.total+'，临场修正 '+(q.chance>0?'+':'')+q.chance+' 计入对方，平局由守方胜出。'
 }
