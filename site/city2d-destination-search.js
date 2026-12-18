@@ -23,7 +23,8 @@ export function searchDestinations(entries,query,from,{limit=12}={}){
  return out.slice(0,Math.max(1,Math.min(24,limit))).map(q=>q.entry)
 }
 // Preserve the surveyed stop ID and distinguish it from similarly named
-// places using only the already-verified operating services at that stop.
+// places using only physically verified services serving that stop. This is
+// a directory entry, not a live departure or boarding forecast.
 export function busFinderIdentity(station,city,services){
  if(typeof station!=='string'||!station)return null;
  const names=[...new Set((services??[]).filter(l=>l?.line?.mode==='公交'&&l.line.route&&
@@ -35,7 +36,7 @@ export function busFinderIdentity(station,city,services){
   aliases.push(line,line+station);
   if(city)aliases.push(city+line,city+line+station);
  }
- return {detail:[city,...names,'运营中'].filter(Boolean).join(' · '),aliases:[...new Set(aliases)]};
+ return {detail:[city,...names,'线路已核验','发车看现场'].filter(Boolean).join(' · '),aliases:[...new Set(aliases)]};
 }
 // Each cursor resolves a new copy of the actual entry coordinates. A
 // removed or walled-off doorway is not replaced by a nearby fictitious POI.
