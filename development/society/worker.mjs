@@ -14,6 +14,7 @@ import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
 import {presence} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
+import {planIsolatedNewCarDelivery,linkIsolatedNewCarDelivery} from './world63-trial-new-car-delivery.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function hash(token){
@@ -75,7 +76,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const courtChanged=!paused&&advance(s,now,observers);
-  let delta=0,replay=false,payout;
+  let delta=0,replay=false,payout,initialDelivery;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
@@ -158,7 +159,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
      }
     }
+    const delivery=await planIsolatedNewCarDelivery(env,db,user,s.people[user],command);
+    if(delivery&&!delivery.ok)throw new RuleError('隔离交车未核实本城现有车位，未付款');
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
+    if(delivery){
+     initialDelivery=linkIsolatedNewCarDelivery(db,delivery,s.people[user],row.version+1,now);
+     if(!initialDelivery)throw new RuleError('隔离交车未核实原车证，未付款');
+    }
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
@@ -178,6 +185,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     await db.batch([
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
+     ...(initialDelivery?[initialDelivery]:[]),
      ...writeState(db,s,version,row.previous)
     ])
    }catch(e){
