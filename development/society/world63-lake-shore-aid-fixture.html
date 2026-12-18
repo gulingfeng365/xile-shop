@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN" data-nation="63">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>银杏湖 · 岸边援助离线试验</title>
+<style>
+  body{margin:0;background:#f0f4ef;color:#132e2a;font:16px/1.6 system-ui,sans-serif}
+  main{max-width:42rem;margin:1rem auto;padding:1rem}
+  h1{margin:0 0 .3rem;font-size:1.45rem}
+  .stage{height:18rem;max-height:54vh;position:relative;overflow:hidden;background:#dce9cb;border:1px solid #769768;border-radius:.8rem}
+  .water{width:73%;height:66%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#8dcee0;border:4px solid #509eb4}
+  .marker{position:absolute;transform:translate(-50%,-50%);border-radius:.6rem;padding:.25rem .5rem;color:white;font-size:.75rem;white-space:nowrap}
+  [data-aid-player]{background:#135172}
+  [data-aid-npc]{background:#365722}
+  button{margin-top:.75rem;font:inherit;padding:.4rem .8rem}
+</style>
+<main id="demo">
+<h1>银杏湖岸边援助试验</h1>
+<p>仅用于离线验证：不呼叫正式角色，不发放物品，不写存档。</p>
+<div class="stage" aria-label="银杏湖离线场景">
+ <div class="water" aria-hidden="true"></div>
+ <span class="marker" data-aid-player>测试角色</span>
+ <span class="marker" data-aid-npc hidden>岸边测试 NPC</span>
+</div>
+<button type="button" data-aid-request disabled>发出测试求助</button>
+<p data-aid-status role="status">正在载入离线场景。</p>
+</main>
+<script type="module">
+import {coreI,coreJ,streetTop} from '../../site/city2d-grid.js';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {createLakeShoreAidFixture,bindLakeShoreAidFixture} from './world63-lake-shore-aid-fixture.mjs';
+const left=(coreI+1)*840,top=streetTop(coreJ+1),mapId='ginkgo-lake-fixture';
+const world=expand(region(simulate(12)),12,()=>{});
+const actor={x:left+420,y:top+343},flow=createLakeShoreAidFixture({world,mapId,start:actor});
+const bank=flow.shore();
+const npc=bank?{...bank,mode:'shore-aid-demo',mapId,name:'岸边测试 NPC'}:null;
+const root=document.getElementById('demo');
+root.setAttribute('data-fixture-origin',left+','+top);
+const ui=bindLakeShoreAidFixture(root,flow,{npcPreview:npc});
+let last=performance.now(),whenWaiting;
+function frame(now){
+ if(!document.hidden){
+  const {phase}=flow.view();
+  if(phase==='waiting'){
+   whenWaiting??=now;
+   if(npc&&now-whenWaiting>=350)flow.hear(npc);
+  }else if(phase==='guiding')flow.step((now-last)/1000);
+  ui.paint();
+ }
+ last=now;
+ if(!['exited','blocked','outside'].includes(flow.view().phase))requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
