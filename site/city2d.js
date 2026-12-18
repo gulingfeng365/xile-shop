@@ -845,7 +845,9 @@ function showTerminalWayfinding(){
  const body=$('body'),choices=$('rides');
  $('title').textContent=station.name+' · 站内导览';
  $('visit').hidden=true;choices.replaceChildren();
- body.textContent='选择地点后会在站内步行。到达检票口仍需自行查票，不自动购票、检票或上车。';
+ body.textContent=station.mode==='高铁'
+  ?'选择地点后会在站内步行。到检票口可查看并选择开放的列车，本导览不会自动检票或上车。正式付费铁路售票尚未接通。'
+  :'选择地点后会在站内步行。到达检票口仍需自行查票，不自动购票、检票或上车。';
  for(const row of rows)choices.append(button('步行到'+row.name,()=>{
   if(!entries().some(q=>q.id===row.id)){
    body.textContent='请回到站内导览牌旁，或选择仍可到达的地点。';return
