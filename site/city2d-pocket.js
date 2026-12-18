@@ -803,7 +803,65 @@ export function normalizeMapPoliceDesk(data){
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
 
-export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button}){
+// Private game receipt display gate. Never submits or synthesizes a result.
+const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const positive=n=>Number.isSafeInteger(n)&&n>0;
+const tag='world63-owned-game-call-foreground-v1';
+const reasons=new Set(['现场险情','财物纠纷','请求协助']);
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+function packet(value){
+ const c=value?.call;
+ if(value?.tag!==tag||!hex(value.pin)||!hex(value.scope)||!positive(value.version)||!natural(c?.at)||
+    !reasons.has(c.reason)||typeof c.locationAttached!=='boolean')return null;
+ const {at,reason,status,locationAttached}=c,call={at,reason,status,locationAttached};
+ if(status==='review-assigned'){
+  if(!locationAttached||!natural(c.assignedAt)||c.assignedAt<at)return null;
+  call.assignedAt=c.assignedAt;
+ }else if(status==='review-completed'){
+  if(!locationAttached||!natural(c.completedAt)||c.completedAt<at)return null;
+  call.completedAt=c.completedAt;
+ }else if(status!=='awaiting-review')return null;
+ return {pin:value.pin,scope:value.scope,version:value.version,call}
+}
+
+// Integration must call accept() only after a successful authenticated owned
+// read for the visible panel, not after ordinary world/transport snapshots.
+export function createWorld63GameCallForeground({visible,scope,read,hide,apply,prompt}){
+ let proof=null,held=null,hiddenCycle=false,sequence=0;
+ const current=()=>{const x=scope();return hex(x)?x:null};
+ function reset(){
+  sequence++;proof=held=null;hiddenCycle=false;
+ }
+ function accept(raw){
+  if(hiddenCycle||!visible())return false;
+  sequence++;
+  const stamped=packet(raw),own=current();
+  proof=stamped&&own===stamped.scope?{...stamped,own}:null;
+  return !!proof;
+ }
+ function suspend(){
+  if(hiddenCycle)return;
+  sequence++;hiddenCycle=true;held=proof;proof=null;hide();
+ }
+ async function resume(){
+  if(!hiddenCycle||!visible())return false;
+  const expected=held,own=current(),n=++sequence;
+  hiddenCycle=false;held=null;
+  if(!own||expected?.own!==own){prompt();return false}
+  let raw;
+  try{raw=await read()}catch{}
+  if(sequence!==n||hiddenCycle||!visible())return false;
+  if(current()!==own){prompt();return false}
+  const now=packet(raw);
+  if(!now||now.scope!==own||now.pin!==expected.pin||now.version<expected.version||
+    now.call.at!==expected.call.at||now.call.reason!==expected.call.reason||
+    now.call.locationAttached!==expected.call.locationAttached){prompt();return false}
+  proof={...now,own};apply(now.call);return true
+ }
+ return {accept,suspend,resume,reset,receipt:()=>proof?.call??null}
+}
+
+export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button,ownedGameCallForeground=false}){
  if(!link||!dialog)return;
  link.textContent='手机';link.setAttribute('aria-label','打开随身手机');
  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls',dialog.id);
@@ -823,17 +881,38 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
  const refresh=button('刷新接警记录',()=>read());
  panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
- let openedScope=null,sequence=0,posting=null,data=null;
+ let openedScope=null,sequence=0,posting=null,data=null,reading=null,visibilityCycle=0,wasHidden=false;
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
+ const doc=dialog.ownerDocument??document;
+ const visible=()=>same()&&!doc.hidden;
+ const awaiting='尚未核对回执，请刷新接警记录。';
  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
- function render(){
-  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
-  refresh.disabled=!!posting||!same();
+ function paintReceipt(){
   const call=data?.call;
   receipt.hidden=!call;
   const stage=call?.status==='review-completed'?'已完成来电初核，未派警':
    call?.status==='review-assigned'?'已分派核实，未派警':'已记录，待核实';
   receipt.textContent=call?call.reason+' · '+stage+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+ }
+ const foreground=ownedGameCallForeground===true?createWorld63GameCallForeground({
+  visible,scope:()=>same()?openedScope:null,
+  read:async()=>{
+   status.textContent='正在核对接警回执…';
+   const raw=await fetchDesk();
+   return normalizeMapPoliceDesk(raw)?raw.foregroundReceipt:null;
+  },
+  hide:()=>{if(data)data.call=null;paintReceipt()},
+  apply:call=>{
+   if(!data)return;
+   data.call=call;paintReceipt();
+   status.textContent=data.paused?'正式世界已暂停，不能提交新请求。':'已核对本人的接警回执。';
+  },
+  prompt:()=>{if(visible())status.textContent=awaiting}
+ }):null;
+ function render(){
+  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
+  refresh.disabled=!!posting||!same();
+  paintReceipt();
   desk.hidden=!data?.queue||!same();
   desk.replaceChildren();
   if(!desk.hidden){
@@ -850,18 +929,28 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   }
  }
  async function read(fallback=''){
-  const n=++sequence;clear();render();
+  const n=++sequence,cycle=visibilityCycle;foreground?.reset();clear();render();
   if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}
   status.textContent='正在读取正式接警记录…';
-  let projected;
-  try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
+  let raw,projected;const token=Symbol();reading=token;
+  try{raw=await fetchDesk();projected=normalizeMapPoliceDesk(raw)}catch{}
+  finally{if(reading===token)reading=null}
   if(!same(n)){
    if(dialog.open&&n===sequence){status.textContent='角色或会话已变化，请重新打开手机。';clear();render()}
    return false
   }
-  if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
+  if(foreground&&(doc.hidden||cycle!==visibilityCycle)){
+   status.textContent=awaiting;return false
+  }
+  if(!projected){
+   status.textContent=foreground?(fallback||'接警台暂不可用。')+' '+awaiting:
+    fallback||'接警台暂不可用，未核实任何新记录。';
+   render();return false
+  }
   data=projected;
+  if(foreground)data.call=foreground.accept(raw.foregroundReceipt)?foreground.receipt():null;
   status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
+   foreground&&!data.call?[fallback,awaiting].filter(Boolean).join(' '):
    fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
   render();return true
  }
@@ -883,8 +972,24 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  }
  for(const [kind,caption] of Object.entries(mapPoliceReasons))
   choices.append(button(caption,()=>send(mapPoliceRequest(kind))));
+ if(foreground)doc.addEventListener('visibilitychange',()=>{
+  if(!dialog.open)return;
+  if(doc.hidden){
+   if(!wasHidden){wasHidden=true;visibilityCycle++;foreground.suspend()}
+   return
+  }
+  if(!wasHidden)return;
+  wasHidden=false;
+  if(reading||posting){
+   // The existing explicit action owns its read; don't start a second one.
+   foreground.reset();
+   if(!posting&&visible())status.textContent=awaiting;
+   return
+  }
+  void foreground.resume();
+ });
  dialog.addEventListener('close',()=>{
-  sequence++;openedScope=null;posting=null;clear();render();
+  sequence++;openedScope=null;posting=reading=null;wasHidden=false;foreground?.reset();clear();render();
  });
  link.addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;

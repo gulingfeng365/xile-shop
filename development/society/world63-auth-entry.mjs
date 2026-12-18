@@ -162,8 +162,11 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    let body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
-   if(body&&coastPilot&&page)body=(await new Response(body).text()).replace(
-    /<body(?=\s)/,'<body data-world63-coast-pilot');
+   if(body&&page){
+    const flags=[coastPilot&&'data-world63-coast-pilot',
+     world63BoundGameCallAllowed(compileOwnedGameCall,env)&&'data-world63-owned-game-call'].filter(Boolean);
+    if(flags.length)body=(await new Response(body).text()).replace(/<body(?=[\s>])/,'<body '+flags.join(' '));
+   }
    return new Response(body,{headers:{...headers,'Content-Security-Policy':csp,
     'Content-Type':mime+'; charset=utf-8','X-City2D-Version':'world63-auth-r1'}})
   }

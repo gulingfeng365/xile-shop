@@ -6386,6 +6386,7 @@ const armory=armoryUI({
 $('shiftAlert').onclick=()=>society.open(undefined,undefined,undefined,3);
 const world63Phone=world63OwnerPlay?installWorld63Phone({
  link:$('world63PhoneLink'),dialog:$('streetPhoneDialog'),frame:$('streetPhoneFrame'),button,
+ ownedGameCallForeground:document.body.hasAttribute('data-world63-owned-game-call'),
  scope:()=>mapEntryPainted&&!society?.sessionRejected()?society?.visualReturnScope():null,
  refreshPosition:()=>online.refresh(),
  submit:command=>society?.live()===true?society.compete(command):null,
