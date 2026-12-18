@@ -88,7 +88,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const role=f&&jobAt(f,row.role)?.title;
     const kind={'job.started':'入职','work.paid':'领薪','job.left':'离职'}[row.kind];
     el(box,'p',(f?.name??'单位 #'+row.firm)+(role?' · '+role:'')+' · '+kind+
-     (row.amountMinor===undefined?'':' · '+(row.settlement==='early'?'提前结算 ':'工资 ')+row.amountMinor+' 元'));
+     (row.amountMinor===undefined?'':row.bankConfirmed===true?' · 银行实收 '+row.amountMinor+' 联邦币':
+      ' · '+(row.settlement==='early'?'提前结算记录 ':'工资记录 ')+row.amountMinor+' 元'));
    }
    if(lineage.length)el(box,'h4','角色接续');
    for(const row of lineage)el(box,'p','第 '+row.fromGeneration+' 代 → 第 '+row.generation+' 代 · '+(row.method==='new'?'新角色':'亲属接续'));

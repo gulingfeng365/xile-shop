@@ -38,7 +38,7 @@ test('official 1.5x session posts the original wage once and records only verifi
  assert.equal(Object.hasOwn(p.me,'privatePaidShifts'),false);
  const again=await(await req(employee,api,cmd)).json();
  assert.equal(again.account.deposit,100+salary);assert.equal(again.replay,true);
- assert.deepEqual(await hist(employee),[{kind:'work.paid',firm,role,worldMs:now,amountMinor:salary,settlement:'full'}]);
+ assert.deepEqual(await hist(employee),[{kind:'work.paid',firm,role,worldMs:now,amountMinor:salary,settlement:'full',bankConfirmed:true}]);
  assert.deepEqual(await hist(other),[]);
  const record=env.db.prepare('SELECT count(*) AS n,sum(delta) AS total FROM society_receipts WHERE actor=? AND request_id=?')
   .get(employee.id,cmd.request);

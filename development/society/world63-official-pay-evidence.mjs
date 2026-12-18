@@ -22,5 +22,5 @@ export async function readOfficialPayEvidence(db,actor,person,version){
   AND r.world_ms=json_extract(j.value,'$.worldMs') AND r.delta=json_extract(j.value,'$.amount')
   WHERE r.version<=?3 AND CASE WHEN json_valid(r.command) THEN json_extract(r.command,'$.type')='pay' ELSE 0 END
   ORDER BY r.version DESC LIMIT 8`).bind(JSON.stringify(entries),actor,version).all();
- return results.map(({firm,role,worldMs,amountMinor})=>({kind:'work.paid',firm,role,worldMs,amountMinor,settlement:'full'}));
+ return results.map(({firm,role,worldMs,amountMinor})=>({kind:'work.paid',firm,role,worldMs,amountMinor,settlement:'full',bankConfirmed:true}));
 }

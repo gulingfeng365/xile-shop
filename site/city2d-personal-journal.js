@@ -70,7 +70,7 @@ function decode(value){
   throw new Error('Invalid private journal response');
  return {
   visits:value.appointmentHistory.map(({name,status})=>({name,status})),
-  jobs:value.employmentHistory.map(({firm,role,kind,amountMinor,settlement})=>({firm,role,kind,amountMinor,settlement})),
+  jobs:value.employmentHistory.map(({firm,role,kind,amountMinor,settlement,bankConfirmed})=>({firm,role,kind,amountMinor,settlement,...(kind==='work.paid'&&settlement==='full'&&amountMinor>0&&bankConfirmed===true?{bankConfirmed:true}:{})})),
   lineage:value.lineageHistory.map(({fromGeneration,generation,method})=>({fromGeneration,generation,method})),
   legal:[...(value.legalHistory??[]).map(({worldMs,category,outcome})=>({worldMs,category,outcome})),
    ...trafficRows(value.trafficHistory)].sort((a,b)=>b.worldMs-a.worldMs)
