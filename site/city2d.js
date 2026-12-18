@@ -53,7 +53,7 @@ import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
-import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
+import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit,civicMetroStreetLanding,civicMetroLandingClear} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
@@ -261,6 +261,14 @@ function plan(k,tx,ty){
   if(cycleRide){tell('请停稳下车，再步行。');return}
   if(watching)autoWalk=false;
   if(k)[tx,ty]=pois()[k];
+  if(world63OwnerPlay&&!indoor()&&k?.startsWith('metro-')){
+   const tile=world.at(tx,ty);
+   if(tile?.subway?.name==='喜乐市政厅'&&k==='metro-'+tile.key){
+    const landing=civicMetroStreetLanding(tile,(u,v)=>walkable(u,v,0));
+    if(!landing){tell('本站室外通道暂不可走。');return}
+    ({x:tx,y:ty}=landing);
+   }
+  }
   const mapWalk=world63OwnerPlay&&!indoor()&&Number.isFinite(tx)&&Number.isFinite(ty);
   if(mapWalk&&!car&&!cab&&!passage){
    transitGuide?.cancel();
@@ -985,11 +993,24 @@ function interact(preferStall=false){
   else if(k==='service')desk();
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
   else if(k==='exit'){
-   const origin=officialRentalExit();
-   if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
+   const civic=world63OwnerPlay&&inMetro()&&metro?.name==='喜乐市政厅';
+   let origin;
+   if(civic){
+    const landing=metroStreetGate(metro.name);
+    if(!landing||landing.id!==locationId||!civicMetroLandingClear(landing,metroLandingBodies())){
+     const message='A 口外的人行通道暂不可走，请在站内稍候。';
+     if($('status').textContent!==message)tell(message);
+     return;
+    }
+    origin=[landing.x,landing.y];
+   }else{
+    origin=officialRentalExit();
+    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
+   }
    officialHomeBuild=rentalEntryFoot=null;
    [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);
-   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')
+   delete canvas.dataset.floor;roomArt=null;destinations();
+   tell(civic?'已从 A 口回到喜乐市政厅人行道。':origin?'已回到公寓门前。':'回到银杏路。')
   }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
@@ -4308,6 +4329,10 @@ function transitPlatformPoint(station,mode){
     kind==='air'&&(tile.terminal?.mode!=='航空'||tile.terminal.name!==station.name))return null;
  const point=tile.key?tile.stops[id]:street[id];
  if(!point)return null;
+ if(world63OwnerPlay&&kind==='metro'&&station.name==='喜乐市政厅'){
+  const landing=civicMetroStreetLanding(tile,(u,v)=>walkable(u,v,0));
+  return landing?{...landing,tile,checkpoint:'service',civicLanding:true}:null;
+ }
  const checkpoint=inside?(kind==='ordinaryRail'?'ordinaryRail':kind==='metro'&&tile.terminal?'transfer':'service'):null;
  return {x:point[0],y:point[1],id,tile,checkpoint};
 }
@@ -4360,6 +4385,23 @@ function startFootSegment(target){
   nav='';path=lead;refresh();return path;
  }
  const roadPlace=(i,j)=>pedestrianRoadPlace(world.at(i,j),i,j);
+ const landingTile=world.at(target.x,target.y);
+ const landing=civicMetroStreetLanding(landingTile,(i,j)=>walkable(i,j,0));
+ if(world63OwnerPlay&&landing?.x===target.x&&landing.y===target.y&&world.at(...from)===landingTile&&
+    roadPlace(...from)!=='road'){
+  const legal=(i,j)=>passable(i,j)&&roadPlace(i,j)!=='road';
+  const safeEdge=(a,b,u,v)=>{
+   if(!edgePassable(a,b,u,v))return false;
+   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)));
+   for(let j=0;j<=n;j++)if(!legal(a+(u-a)*j/n,b+(v-b)*j/n))return false;
+   return true;
+  };
+  const p=[landing.x,landing.y];
+  const approach=safeEdge(...from,...p)?[p]:route(...p,{cell:4,maxNodes:9000,passable:legal,edgePassable:safeEdge});
+  if(!approach.length||!safeEdge(...approach.at(-1),...p))return null;
+  nav='';path=approach.at(-1)[0]===p[0]&&approach.at(-1)[1]===p[1]?approach:[...approach,p];
+  refresh();return path;
+ }
  const avoidLane=(point,keepOnSide=false)=>roadsideWalkingPath(from,point,{roadPlace,edgePassable,keepOnSide});
  // A continuous short finish avoids snapping to a cell outside the real
  // arrival radius. Use the same collision predicate, never a teleport.
@@ -4914,6 +4956,12 @@ const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destin
  floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
  verifiedWalking:walkingStationDistance,verifiedLongWalking:newLongWalkingBudget(),verifiedLongAccess:true,maxBoardings:3,stopWalkLimit:campusFederalWalkLimit
 }));
+function metroLandingBodies(){
+ const own=registeredParked&&!drivingRegistered?registeredParked:null;
+ const parked=own?.spot??(!car?garage.parked:null);
+ const body=parked?localRoadBody({...parked,angle:parked.heading,style:cars[own?.model??garage.selected]?.[4]}):null;
+ return body?[...roadBodies,body]:roadBodies;
+}
 function metroStreetGate(name){
  if(!metro2Stops.includes(name))return null;
  const g=transitPlatformPoint(transportStops.get(name),'地铁');
