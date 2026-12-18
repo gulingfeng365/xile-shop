@@ -180,10 +180,10 @@ function roofRails(p,lo,hi,w,z){
 }
 // An authenticated private car may present its assigned plate on the
 // visible end cap. Legacy/local/ambient callers supply no plate at all.
-export function paintVehiclePlate(ctx,p,end,l,w,h,value){
+export function paintVehiclePlate(ctx,p,end,l,w,h,value,bumper=false){
  const plate=publishedVehiclePlate(value);
  if(!plate||p.visibleEnd<.25)return false;
- const u=end*(l+.4),v=Math.min(12,w-5),z=h-7;
+ const u=end*(l+.4),v=Math.min(12,w-5),z=bumper?6.7:h-7;
  p.face([[u,-v,z-3.3],[u,v,z-3.3],[u,v,z+3.3],[u,-v,z+3.3]],'#235998',null);
  const [x,y]=p.P(u,0,z),[a]=p.P(u,-v,z),[b]=p.P(u,v,z);
  const width=Math.abs(b-a)-1;
@@ -224,7 +224,7 @@ export function automobile(ctx,x,y,angle,color,brake=false,style='sedan',movemen
  stripes(b+1,l-3,w,h);
  if(!spec?.platform&&style!=='truck')stripes(-l+3,a-1,w,h);
  if(visibleEnd>.04)lights(ctx,p,end*l,w,h,end>0,brake,movement);
- if(movement.plate)paintVehiclePlate(ctx,p,end,l,w,h,movement.plate);
+ if(movement.plate)paintVehiclePlate(ctx,p,end,l,w,h,movement.plate,style==='suv'&&end<0);
  if(visibleSide>.06){
   const v=side*w,mid=(lo+hi)/2;
   stroke([[-l+4,v,7],[l-4,v,7]],dark,2.2);
