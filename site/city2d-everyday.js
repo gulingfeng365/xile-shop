@@ -38,7 +38,10 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   const [name,item,host]=counters[f.sector],held=data.me.carried;
   const tool=publicCabinetTools&&cabinetTools.find(row=>row.sector===f.sector);
   const theft=data.law?.statutes.find(rule=>rule.id==='theft')?.enabled??true;
-  menu(f.name+' · '+name,host+'在岗 · '+item+' × '+(f.onShelf??4)+' · 信任变化 '+(data.me.counterTrust||0)+
+  const status=!publicCabinetTools?host+'在岗':
+   f.open===false||(Number.isInteger(f.sealed)&&f.sealed>0)?'柜台暂时关闭':
+   f.open===true&&f.sealed===0?'柜台营业 · 在场人员请以现场为准':'柜台营业状态待确认';
+  menu(f.name+' · '+name,status+' · '+item+' × '+(f.onShelf??4)+' · 信任变化 '+(data.me.counterTrust||0)+
    (held?' · 随身携带'+loanItemName(held)+(held.missing?'（未登记）':held.found?'（拾获）':'（已登记）'):''));
   function add(label,choice,fields={}){
    const b=button(label,async()=>{
