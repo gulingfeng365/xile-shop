@@ -377,6 +377,7 @@ async function outdoorFarmDialog(){
  $('rides').append(button('返回田边',()=>modal.close()));
  modal.showModal();
 }
+let refreshNearbyFinder=null, disposeNearbyFinder=null;
 function destinations(){
   $('routes').hidden=indoor();
   $('bearing').hidden=indoor()||!waypoint;
@@ -394,6 +395,7 @@ function destinations(){
    b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)
   }
   $('places').hidden=world63OwnerPlay&&!$('places').children.length;
+ refreshNearbyFinder?.();
 }
 function refresh(){
   const k=near(),point=nav||target(),guiding=hasWalkingGuide(world63OwnerPlay,waypoint);
@@ -5592,7 +5594,7 @@ function installDestinationSearch(){
   busLookup=readBusLookup();
   if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();
   $('lines').hidden=!!term;results.hidden=!term;
-  if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';return}
+  if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';refreshNearbyFinder?.();return}
   renderMatches(term,true);
   const at=finderWorldPoint();
   const namedAreas=destinationAreas.filter(q=>{
@@ -5735,6 +5737,88 @@ if(national){
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
+
+function nearbyFinderOrigin(){
+ // An active cabin can report room-space x/y. Refresh from its real land exit.
+ if(!world||passage||trainRide||coastRide||silverRide||bridgeRide||cab||society?.sessionRejected())return null;
+ const point=finderWorldPoint(),identity=society?.visualReturnScope();
+ if(!point||!identity)return null;
+ const i=column(point[0]),j=row(point[1]),city=nearestSeat(...point);
+ return {point,cell:{i,j},world,scope:JSON.stringify([identity,city,i,j,indoor()?here():null])};
+}
+function sameNearbyFinderOrigin(a,b){
+ return !a||!b?a===b:a.world===b.world&&a.scope===b.scope;
+}
+function mountNearbyFinder(shortcuts){
+ disposeNearbyFinder?.();
+ const finder=$('travel'),listeners=new AbortController(),{signal}=listeners;
+ let shown,held=null,release=null;
+ shortcuts.tabIndex=-1;
+ const querying=()=>!!$('findMapDestination')?.value.trim();
+ function paint(first=false){
+  if(!shortcuts.isConnected||document.hidden||(!first&&!finder.open)||querying()||held!==null||release!==null)return;
+  const current=nearbyFinderOrigin();
+  if(sameNearbyFinderOrigin(current,shown))return;
+  const active=document.activeElement,previous=shortcuts.contains(active)?active.dataset.destination:null;
+  shown=current;
+  shortcuts.replaceChildren();
+  const entries=[],cell=current?.cell;
+  if(cell)for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
+   const station=transportStops.get(id);
+   if(!station||Math.abs(station.i-cell.i)>3||Math.abs(station.j-cell.j)>3)continue;
+   const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
+   const near=point();if(near)entries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
+  }
+  if(cell)for(const q of destinationSurveyCells(cell,[],25))
+   entries.push(...tileDestinationEntries(destinationTile(...q)).filter(e=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(e.key)));
+  const close=nearbyDestinations(entries,current?.point,{resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))});
+  for(const {entry,distance} of close){
+   const choice=button(entry.name,()=>{
+    // Don't start navigation from a stale button during a city change.
+    if(document.hidden||!shortcuts.contains(choice)||!finder.open||querying())return;
+    if(!sameNearbyFinderOrigin(current,nearbyFinderOrigin())){paint();return}
+    const point=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
+    if(point)selectFormalDestination(entry.name,point);
+    else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
+   });
+   choice.dataset.destination=entry.key;
+   if(entry.busSide)choice.dataset.busSide=entry.busSide;
+   if(indoorFinderReadOnly())choice.setAttribute('aria-disabled','true');
+   const detail=document.createElement('small');
+   detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));
+   choice.append(detail);shortcuts.append(choice);
+  }
+  if(!shortcuts.childElementCount){
+   const hint=document.createElement('p');
+   hint.textContent=indoorFinderReadOnly()?'附近暂未核对到步行入口，可以按名称搜索。':'附近暂未核对到步行入口。可搜索地点，或在地图上选点。';
+   shortcuts.append(hint);
+  }
+  if(previous)(Array.from(shortcuts.children).find(c=>c.dataset.destination===previous)??shortcuts).focus({preventScroll:true});
+ }
+ shortcuts.addEventListener('pointerdown',e=>{
+  if(e.isPrimary&&e.button===0&&e.target.closest?.('button[data-destination]'))held=e.pointerId
+ },{signal});
+ for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{
+  if(e.pointerId!==held)return;
+  held=null;
+  if(release!==null)clearTimeout(release);
+  release=setTimeout(()=>{release=null;paint()},type==='pointerup'?350:0)
+ },{capture:true,signal});
+ shortcuts.addEventListener('click',()=>{
+  if(held!==null||release===null)return;
+  clearTimeout(release);release=null;paint()
+ },{signal});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){held=null;if(release!==null)clearTimeout(release);release=null;return}
+  paint()
+ },{signal});
+ const dispose=()=>{
+  listeners.abort();if(release!==null)clearTimeout(release);
+  if(disposeNearbyFinder===dispose){disposeNearbyFinder=null;refreshNearbyFinder=null}
+ };
+ finder.addEventListener('close',()=>{if(!finder.open)dispose()},{signal});
+ disposeNearbyFinder=dispose;refreshNearbyFinder=()=>paint();paint(true);
+}
 function openDestinationFinder(shortcut=null){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
   finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
@@ -5792,38 +5876,6 @@ function openDestinationFinder(shortcut=null){
   if(world63OwnerPlay){
    const familiar=document.createElement('h3');familiar.textContent='附近地点';
    const shortcuts=document.createElement('div');shortcuts.id='destinationShortcuts';
-   // Indoor coordinates are local to the room, not a national map position.
-   const worldPoint=finderWorldPoint();
-   const localCell=Number.isFinite(worldPoint?.[0])&&Number.isFinite(worldPoint?.[1])
-    ?{i:column(worldPoint[0]),j:row(worldPoint[1])}:null;
-   const cells=destinationSurveyCells(localCell,[],25);
-   const closeEntries=[];
-   // Add only confirmed operating bus stops; the generic corner marker is
-   // not proof that a bus can actually be boarded there.
-   for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
-    const station=transportStops.get(id);
-    if(!station||!localCell||Math.abs(station.i-localCell.i)>3||Math.abs(station.j-localCell.j)>3)continue;
-    const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
-    const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
-   }
-   for(const cell of cells)closeEntries.push(...tileDestinationEntries(destinationTile(...cell)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
-   const close=nearbyDestinations(closeEntries,worldPoint,{
-    resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
-   });
-   for(const {entry,distance} of close){
-    const choice=button(entry.name,()=>{
-     const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
-     if(current)selectFormalDestination(entry.name,current);
-     else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
-    });
-    choice.dataset.destination=entry.key;
-    if(entry.busSide)choice.dataset.busSide=entry.busSide;
-    const detail=document.createElement('small');detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));choice.append(detail);
-    shortcuts.append(choice)
-   }
-   if(!shortcuts.childElementCount){
-    const hint=document.createElement('p');hint.textContent=lookupOnly?'附近暂未核对到步行入口，可以按名称搜索。':'附近暂未核对到步行入口。可搜索地点，或在地图上选点。';shortcuts.append(hint)
-   }
    const saved=document.createElement('details'),savedLabel=document.createElement('summary');
    saved.id='destinationSaved';
    savedLabel.textContent='家与喜乐城常用地点';saved.append(savedLabel);
@@ -5899,6 +5951,7 @@ function openDestinationFinder(shortcut=null){
   if(lookupOnly)for(const control of finder.querySelectorAll('#lines button,#destinationSearchResults button'))
    control.setAttribute('aria-disabled','true');
   finder.showModal();
+  if(world63OwnerPlay)mountNearbyFinder($('destinationShortcuts'));
   if(mapPickAction)mapPickAction.focus({preventScroll:true});
   else if(resumePick){
    const restore=$(resumePick.term.trim()?'findMapDestination':resumePick.control);
