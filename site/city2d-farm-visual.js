@@ -7,6 +7,33 @@ export function farmCropStage(sample){
  if(worldMs>=readyAt)return 'ripe';
  return worldMs-startedAt<(readyAt-startedAt)/3?'sprout':'green';
 }
+export function outdoorFarmAdmissionText({official,trial,worldMs,paused,site}={}){
+ if(official?.source==='official-farm-read'){
+  const stage=official.status==='recorded'&&official.site===site?farmCropStage(official):null;
+  const crop=stage==='ripe'?'本田小麦已成熟。':
+   stage==='sprout'?'本田小麦刚出苗，尚未成熟。':
+   stage==='green'?'本田小麦正在生长，尚未成熟。':
+   official.status==='empty'?'本账号暂无室外作物记录。':
+   official.status==='recorded'&&official.site&&official.site!==site?'本账号的作物记录在另一处示范田。':
+   '暂不能确认本田作物状态。';
+  return crop+(official.paused?' 世界时钟已暂停。':'')+
+   ' 本田尚未接通正式小麦种源，无法判定你的可播库存。正式地图暂不开放播种或收获。';
+ }
+ if(!trial)return '暂时无法核对示范田。';
+ const stage=trial.plot&&trial.plotSite===site?farmCropStage({plot:trial.plot,worldMs}):null;
+ let status;
+ if(trial.plot){
+  status=trial.plotSite!==site?'已有一批种在另一处示范田，请回原地块；本田暂不能播种。':
+   stage==='ripe'?(paused?'本田小麦已成熟。':'本田小麦已成熟，可以采收。'):
+   stage?'本田小麦尚未成熟，暂不能采收。':'暂时无法核对本田小麦成熟状态。';
+ }else{
+  const known=Number.isSafeInteger(trial.seed)&&trial.seed>=0;
+  status=known&&trial.seed>0?'有可播的小麦 '+trial.seed+' 份。播种用 1 份，12 游戏分钟后回到本田采收。':
+   known?'示范库存不足：没有可播的小麦。':'暂时无法核对可播小麦库存。';
+ }
+ return paused?'世界时钟已暂停，暂不能播种或采收。'+status:status;
+}
+
 const palettes={
  sprout:{color:'#276145',tip:'#a7c761',label:'刚出苗'},
  green:{color:'#36662d',tip:'#92b44a',label:'生长中'},
