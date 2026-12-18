@@ -74,8 +74,8 @@ test('recorded traffic tickets join the existing case chronology without exposin
   {worldMs:89,category:'traffic',outcome:'pending',fine:61},
   {worldMs:74,category:'traffic',outcome:'recorded'}
  ]);
- assert.equal(formatLegalJournalRow(reader.state().data.legal[0]),'交通罚单 · 已缴清 · 游戏内 60 元');
- assert.equal(formatLegalJournalRow(reader.state().data.legal[2]),'交通罚单 · 待缴 · 游戏内 61 元');
+ assert.equal(formatLegalJournalRow(reader.state().data.legal[0]),'交通罚单 · 已缴清 · 游戏内 60 联邦币');
+ assert.equal(formatLegalJournalRow(reader.state().data.legal[2]),'交通罚单 · 待缴 · 游戏内 61 联邦币');
  assert.equal(formatLegalJournalRow(reader.state().data.legal[3]),'交通罚单已记录，缴款状态待核验');
  const unknown=createJournalReader(()=>Response.json({...sample,trafficHistory:{wrong:true}}));
  await unknown.load();
