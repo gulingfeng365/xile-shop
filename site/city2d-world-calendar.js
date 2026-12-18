@@ -70,6 +70,32 @@ export function nightLighting(hour){
  return unit*unit*(3-2*unit)
 }
 
+// Blend only the street tint after a document was hidden. The caller keeps
+// authoritative scene time and every movement/clock consumer independent.
+export function createStreetLightResume(){
+ let seen=null,hold=null,fade=null;
+ const reset=()=>{seen=hold=fade=null};
+ return {
+  hide(){hold=seen;fade=null},
+  sample(alpha,at,scope){
+   if(!scope||!Number.isFinite(at)||!Number.isFinite(alpha)){reset();return alpha}
+   if(seen?.scope!==scope)reset();
+   if(hold){
+    if(hold.scope===scope&&Math.abs(hold.alpha-alpha)>=.08)fade={at,alpha:hold.alpha};
+    hold=null;
+   }
+   let shown=alpha;
+   if(fade){
+    const t=Math.max(0,Math.min(1,(at-fade.at)/720));
+    if(t===1)fade=null;
+    else shown=fade.alpha+(alpha-fade.alpha)*t*t*(3-2*t);
+   }
+   seen={scope,alpha:shown};return shown;
+  },
+  reset
+ }
+}
+
 // The signed response from the official same-origin endpoint may advertise a
 // versioned service phase, independent of the game-world rate. Legacy 50×
 // responses have no such field and use their original projection only.

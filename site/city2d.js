@@ -1584,7 +1584,7 @@ function localFlight(leg,east,south,altitude,t){
  return center.terminal?.name||center.area||'银杏路'
 }
 const drivingLook=createDrivingLook(),paintSurveyedCurb=surveyedBusCurbPaint();
-function draw(t){
+function draw(t,streetTint=lighting()){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
   roadBodies=[];visibleRoadScenes=[];roadWalkers=[];
@@ -2399,8 +2399,8 @@ function draw(t){
   canvas.dataset.streetCases=scenes.length;
   canvas.dataset.occluded=String(occluded);
 
-  if(!indoor()&&nightMix>0){
-    ctx.save();ctx.globalAlpha=nightMix;ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
+  if(!indoor()&&streetTint>0){
+    ctx.save();ctx.globalAlpha=streetTint;ctx.fillStyle='#1523548c';ctx.fillRect(cam.left,cam.top,cam.right-cam.left,cam.bottom-cam.top);
     ctx.globalCompositeOperation='screen';
     function light(X,Y,radius,amber='#ffdb75cc'){
       const glow=ctx.createRadialGradient(X,Y,4,X,Y,radius);
@@ -2935,6 +2935,7 @@ function frame(t){
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
  if(state!=='ready'||changed){
+  if(changed||society?.sessionRejected())streetLightResume.reset();
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
@@ -3067,10 +3068,14 @@ function frame(t){
     $('wallet').dataset.hour=hour();ledger()
   }
   if(race)rally(t);
-  const paint=[x,y,phase,dir,locationId,nav,zoom,yaw,hour(),Math.round(lighting()*100),cycleRide?.heading,cycleRide?.speed].join(':');
+  const ambient=lighting();
+ const lightScope=world63OwnerPlay&&!indoor()&&!car&&!cab&&!cycleRide&&!perspective&&!roadTrip&&!passage&&!silverRide&&!coastRide&&
+  society?.sceneClockReady()&&!society?.sessionRejected()?society?.visualReturnScope():null;
+ const streetTint=document.hidden?ambient:streetLightResume.sample(ambient,t,lightScope);
+ const paint=[x,y,phase,dir,locationId,nav,zoom,yaw,hour(),Math.round(streetTint*100),cycleRide?.heading,cycleRide?.speed].join(':');
   helper.update(society?.trade(),society?.sceneTime(),!indoor()&&!car&&!cab&&near(),!paused()&&!cab);
   if(ownerAk47Pulse||!mapEntryPainted||sports.active()||!$('incident').hidden||society?.tradeSnapshot()?.me.armory?.case||active||paint!==lastPaint||(!paused()&&Math.floor(t/(perspective?50:1000/32))!==lastTick)){
-   draw(t);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32));
+   draw(t,streetTint);lastPaint=paint;lastTick=Math.floor(t/(perspective?50:1000/32));
    revealStreetView();
   }
   armory.update();
@@ -3353,7 +3358,11 @@ function ledger(){
   const legacy=world63OwnerPlay||world63ReadOnly?'':' · '+book.credit+' 券';
   $('wallet').textContent=clockLabel()+legacy+(friend?' · '+friend.name+'同行':'');
 }
-import {homeLeaseTiming,nightLighting} from './city2d-world-calendar.js';
+import {homeLeaseTiming,nightLighting,createStreetLightResume} from './city2d-world-calendar.js';
+const streetLightResume=createStreetLightResume();
+if(world63OwnerPlay)document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)streetLightResume.hide()
+});
 function lighting(){
  const h=hour();
  return world63OwnerPlay||world63ReadOnly?nightLighting(society?.sceneLightHour()):Number(h!==null&&(h>=19||h<6));
