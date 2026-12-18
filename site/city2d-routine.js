@@ -200,6 +200,22 @@ const westernCorridor=new Map([
  [5,{home:'road-966293242:1',office:'district-0-1:1',shop:'district-0-6:1'}]
 ]);
 function cityCrew(p){return national&&p?.city===0&&morningArrivals.has(p.index)}
+// Surveyed door pairs, not NPC IDs: rostered people sharing the same lawful
+// approach use one path. New corridors must use existing pavement/stripes
+// and record the actual door geometry; there is never a map-wide scan.
+const scheduledFootLinks=new Map([
+ ['road-907134681:1>district-2-10:1',[7012087.5,7838988,7012462,7838976,445]],
+ ['road-890897202:1>district-1-0:1',[8931076,7698920,8931086,7699320,790]],
+ ['road-1057684986:1>district-3-8:1',[6652963,9140200,6652986,9140588,755]]
+]);
+function scheduledWorkFootpath(map,from,to){
+ const link=scheduledFootLinks.get(from.room+'>'+to.room);
+ if(!link||link[0]!==from.at[0]||link[1]!==from.at[1]||link[2]!==to.at[0]||link[3]!==to.at[1])return null;
+ // Uses the real walking hull and marked pedestrian surface on every edge.
+ // A changed obstruction or longer fallback route is not a surveyed link.
+ const path=protectedCommute(map,from.at,to.at);
+ return path&&path.total<=link[4]?path:null;
+}
 const commutePace=32; // existing national units: 32/24 metres per game second
 function protectedCommute(map,a,b,western=false){
  const key=+western+':'+a.join(',')+'>'+b.join(','),paths=memo(map).commutes;
@@ -308,16 +324,12 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
    k>=4&&homeWalk&&n.plan?.visit==='home'?[addressBook.shop,addressBook.home]:null;
   if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west))return;
  }
- // Same existing farm worker and same doors. The authored fallback takes
- // two long stretches of motor lane to join these nearby entrances.
- const farmWalk=national&&k===0&&p.id==='civic-170'&&n?.index===p.index&&!inactive&&!cover&&!note&&
-  from.room==='road-907134681:1'&&to.room==='district-2-10:1'&&
-  from.at[0]===7012087.5&&from.at[1]===7838988&&to.at[0]===7012462&&to.at[1]===7838976?
-  protectedCommute(map,from.at,to.at):null;
+ const workFoot=national&&k===0&&p.index!=null&&n?.index===p.index&&!inactive&&!cover&&!note&&!verified?
+  scheduledWorkFootpath(map,from,to):null;
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
  let pos;
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
- else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip??farmWalk)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip??workFoot)};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
