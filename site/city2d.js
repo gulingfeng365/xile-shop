@@ -4977,8 +4977,22 @@ function updateAutomaticMetro(trip){
  }
  const ticket=society?.tradeSnapshot()?.me;
  if(trip.state==='metro-approach'){
+  if(indoor())return;
   const entrance=metroStreetGate(trip.from);
-  if(!entrance||indoor())return;
+  if(!entrance){
+   if(!trip.entranceUnavailable){
+    trip.entranceUnavailable=true;transitGuide.cancel();
+    tell(trip.from+' 站入口暂不可通行。已在原处等候；入口恢复后继续前往。')
+   }
+   return
+  }
+  if(trip.entranceUnavailable){
+   trip.entranceUnavailable=false;
+   if(!startAutoWalk({...entrance,name:trip.from},true)){
+    cancelAutoTrip();tell('暂时无法走到 '+trip.from+' 站入口。')
+   }
+   return
+  }
   if(!journeyHud.hidden&&/暂时没有可走|可接管继续步行/.test(journeyStatus.textContent)){
    cancelAutoTrip();tell('暂时无法走到进站口。');return;
   }
