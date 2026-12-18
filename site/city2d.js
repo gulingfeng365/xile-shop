@@ -1085,9 +1085,11 @@ function openStreetInspection(v){
   v.waiting?'这辆车正在减速或等候。':'这辆车正在沿当前车道行驶。';
  $('visit').hidden=true;$('visit').removeAttribute('href');
  if(world63OwnerPlay&&v.bus){
-  // A visible vehicle is not evidence that a nearby service belongs to it.
-  const services=typeof v.route==='string'&&v.route
-   ?silverService.services().filter(leg=>leg.line.route===v.route):[];
+  // Match the displayed bus's direction, not merely its route number.
+  // Inspecting motion cannot claim a reservation on the displayed cycle.
+  const services=typeof v.route==='string'&&v.route&&typeof v.nextStop==='string'&&v.nextStop
+   ?silverService.services().filter(leg=>leg.line.route===v.route&&leg.to===v.nextStop&&
+     (!v.boardingStop||leg.from===v.boardingStop)):[];
   const choices=services.map(leg=>{
    const station=transportStops.get(leg.from),point=transitPlatformPoint(station,'公交');
    return point&&walkable(point.x,point.y)&&{leg,station,point,range:Math.hypot(x-point.x,y-point.y)};
@@ -1095,13 +1097,13 @@ function openStreetInspection(v){
   const best=choices.sort((a,b)=>a.range-b.range)[0];
   const here=best&&arrivedAtTransitPlatform(best.station,'公交');
   $('body').textContent=pausedWorld?'世界时钟暂停，暂不能上车。':
-   here?'已到'+best.leg.from+'站。等这条线的实车停稳开门，地图上才会显示上车按钮。':
-    best?'不能在车道上拦车上车。从当前位置走到'+best.leg.from+'站，再等'+best.leg.line.name+'停稳开门。':
-     '这是路上行驶的车辆，不是当前可上车的班次。请在「找地点」查看公交班次。';
+   here?'已到'+best.leg.from+'站，往'+best.leg.to+'。这里只进入候车，等该方向的实车停稳开门后再上车。':
+    best?'请到'+best.leg.from+'站，等往'+best.leg.to+'方向的'+best.leg.line.name+'。不保证赶上眼前这班。':
+     '不能从这辆车核对当前可乘的站点和方向，请查看已开公交。';
   const next=button(here?'在本站候车':best?'导航到可乘站牌':'查看已开公交',()=>{
    modal.close();
    if(here){if(!silverService.wait(best.leg))tell('请走到本站候车点。');return}
-   if(best){guideWalkingDestination(best.leg.from+' · 公交站牌',best.point.x,best.point.y);return}
+   if(best){guideWalkingDestination(best.leg.from+' · 往'+best.leg.to,best.point.x,best.point.y);return}
    openTransportDesk()
   });
   $('rides').replaceChildren(next,button('返回街道',()=>modal.close()));
@@ -1594,7 +1596,8 @@ function draw(t){
    if(body){
     roadBodies.push(body);
     if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,
-     atStop:!!v.stopped,waiting:!!(v.brake||v.stopped||v.hazard)})
+     atStop:!!v.stopped,boardingStop:v.stopped&&typeof v.atStop==='string'?v.atStop:null,
+     nextStop:typeof v.nextStop==='string'?v.nextStop:null,waiting:!!(v.brake||v.stopped||v.hazard)})
    }
   };
   const room=roomKey(),observed=society?.officialFarm();
