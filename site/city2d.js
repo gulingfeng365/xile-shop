@@ -2522,9 +2522,12 @@ function pad(){
  }
  const byStall=marketHere(),rally=nearbyAssembly();
  streetInspectionAction($('action'),near());
- const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
+ // Match interact() during ordinary path walking, without disabling
+ // its earlier vehicle, passage, bridge or incident actions.
+ const walkingOnly=world63OwnerPlay&&path.length>0&&!car&&!cab&&!passage&&!bridgeRide&&!stage;
+ const label=walkingOnly?'互动':rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
- quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
+ quick.disabled=walkingOnly||!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
 let leverChoice='';
 function leverInput(v){
