@@ -190,6 +190,15 @@ function paintLocalFootways(c,tile){
 }
 // Bounds include the gaps between painted stripes, not the stop lines.
 export const streetZebraOffset=106;
+// Join the existing north crossings on the 云埠东站–潮生渔市 foot route
+// to the actual curb. This does not add crossings or modify station doors.
+const yunbuZebraJoinHalf=18;
+function yunbuNorthZebraJoin(tile,cx,cy){
+ if(!national||!Number.isInteger(tile.key)||tile.key<222682644||tile.key>222682652||
+    tile.avenue||tile.lake||tile.harbor||tile.water||tile.network?.closed||tile.network?.spine)return false;
+ const y=cy-streetZebraOffset;
+ return [y-yunbuZebraJoinHalf,y,y+yunbuZebraJoinHalf].every(v=>roadCenter(tile,v)===cx);
+}
 export function boulevardSideZebraY(road,side){
  return rail.mid+side*((road.tram?rail.half:express.half)+32)
 }
@@ -206,7 +215,8 @@ export function pedestrianRoadPlace(tile,x,y){
  if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
  if(!rural&&!walk&&[-1,1].some(d=>
   Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68&&v<=cy+67.8||
-  Math.abs(v-(cy+d*streetZebraOffset))<=12&&u>=cx-68&&u<=cx+68.3
+  Math.abs(v-(cy+d*streetZebraOffset))<=12&&u>=cx-68&&u<=cx+68.3||
+  d===-1&&Math.abs(v-(cy-streetZebraOffset))<=yunbuZebraJoinHalf&&Math.abs(u-cx)<=localLane&&yunbuNorthZebraJoin(tile,cx,cy)
  ))return 'zebra';
  const along=Math.abs(v-cy)<localLane;
  const across=!walk&&!(tile.network?.closed*(v-cy)>0)&&
@@ -285,9 +295,13 @@ export function streetSurface(c,block={}){
    // Approach-only stop lines. Southbound vehicles use the west half.
    const a=cx+s*streetZebraOffset,b=cy+s*streetZebraOffset;
    if(!rural){
+    const joins=s===-1&&yunbuNorthZebraJoin(block,cx,cy);
     for(let k=0;k<14;k++){
      rect(c,a-12,cy-68+k*10,24,5.8,ivory,1);
-     rect(c,cx-68+k*10,b-12,6.3,24,ivory,1)
+     const start=joins&&k===0?cx-localLane:cx-68+k*10;
+     const stop=joins&&k===13?cx+localLane:cx-68+k*10+6.3;
+     const half=joins?yunbuZebraJoinHalf:12;
+     rect(c,start,b-half,stop-start,half*2,ivory,1)
     }
     studs(c,a,cy-81,false);studs(c,a,cy+73,false);
     studs(c,cx-75,b,true);studs(c,cx+82,b,true);
