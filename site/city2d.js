@@ -5688,6 +5688,11 @@ if(national){
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
+function travelDistanceMetric(x,y,target){
+ const u=target.x??target.i*width+300,v=target.y??originY(target.j)+360;
+ if(![x,y,u,v].every(Number.isFinite))return '';
+ return nearestSeat(x,y)===nearestSeat(u,v)?'直线 ':'公路估算 ';
+}
 function openDestinationFinder(shortcut=null){
   const resumePick=shortcut?null:mapPickSearch;mapPickSearch=null;mapPickPress=null;
   pickingDestination=false;
@@ -5727,7 +5732,11 @@ function openDestinationFinder(shortcut=null){
     else b.dataset.reserve=name;
     const km=national?travelKm(x,y,q):kilometres(dist);
     const pretty=world63OwnerPlay?destinationDistanceLabel(km*1000):km.toFixed(1)+' km';
-    detail.textContent=(national&&q.city!=null?seats[q.city].state+' · ':'')+q.theme+(pretty?' · '+pretty:'');
+    // Label the same branch travelKm used. A room's display coordinates
+    // are not a reliable public origin; indoor Finder has its own fix.
+    const metric=world63OwnerPlay&&national&&!indoor()
+     ?travelDistanceMetric(x,y,q):'';
+    detail.textContent=(national&&q.city!=null?seats[q.city].state+' · ':'')+q.theme+(pretty?' · '+metric+pretty:'');
     b.append(detail);return b
   }
   const [home,park]=$('lines').children;
