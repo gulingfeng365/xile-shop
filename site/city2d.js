@@ -148,7 +148,10 @@ let mapEntryPainted=!world63OwnerPlay;
 const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play');
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
-const updateSceneCondition=bindSceneCondition($('world63Condition'));
+const sceneConditionPanel=$('world63Condition');
+const updateSceneCondition=bindSceneCondition(sceneConditionPanel);
+const sceneHudNotice=sceneConditionPanel?.appendChild(document.createElement('small'));
+if(sceneHudNotice){sceneHudNotice.hidden=true;sceneHudNotice.textContent='生命与护盾暂未更新。'}
 // The map tracks walking coordinates only. Linked venues own their operations.
 const clerk={uid:'NPC-150',name:'乔粒',role:'理货员',key:'desk'},
   manager={uid:'NPC-148',name:'周栗',role:'值班店长',key:'manager'},
@@ -3045,7 +3048,8 @@ function frame(t){
   rememberStreetView(previousStreetMovement&&!wasMoving);
   previousStreetMovement=wasMoving;
   stride=society?.exert(sprintedThisFrame);
-  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);
+  updateSceneCondition(society?.sceneHudCondition?society.sceneHudCondition():society?.tradeSnapshot()?.me?.sceneCondition);
+  if(sceneHudNotice){const stale=society?.sceneHudStale?.()===true;if(sceneHudNotice.hidden===stale)sceneHudNotice.hidden=!stale}
   const footing=manualLakeFooting(),inWater=!!footing;
   showLakeStatus(footing);
   const meter=$('breath');

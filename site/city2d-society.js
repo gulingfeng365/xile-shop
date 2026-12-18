@@ -1,3 +1,4 @@
+import {createVitalsResume,createVitalsReadFlight,vitalsReadIdentity} from './city2d-vitals-resume.js';
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
@@ -54,6 +55,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
+ let confirmedVitalsLife=null;
+ const currentVitalsLife=()=>world63OwnerPlay&&!sessionRejected&&confirmedVitalsLife?.scope===visualReturnScope&&
+  confirmedVitalsLife?.cid===data?.me?.cid&&confirmedVitalsLife?.generation===data?.me?.generation&&
+  !data?.me?.suspended&&!data?.me?.incident&&!data?.ownerEquipment?.length?confirmedVitalsLife:null;
+ const societyReadUrl=()=>towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
+ const vitalsWire=createVitalsReadFlight((...args)=>fetch(...args));
+ const vitalsResume=createVitalsResume({visible:()=>!document.hidden,identity:currentVitalsLife,
+  idle:()=>!busy&&!vitalsWire.occupied()&&!(dialog.open&&body.querySelector('.avatarEditor[open]')),
+  read:(life,episode)=>vitalsWire.open(societyReadUrl(),life,episode)});
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
@@ -1011,6 +1021,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!command&&dialog.open&&body.querySelector('.avatarEditor[open]'))return;
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
+  const vitalsStamp=world63OwnerPlay&&!command?vitalsResume.beginOrdinary():null;
+  let vitalsStatus=0,vitalsPacket=null;
   let admissionReceived=false,effortClockAccepted=false;
   const issuedGearEpoch=ownerLease.epoch();
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
@@ -1019,8 +1031,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // An ambiguous financial response must survive unrelated heartbeats.
    const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
-   const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
-   const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
+   const url=societyReadUrl();
+   const hudFlight=world63OwnerPlay?vitalsWire.take(url,currentVitalsLife(),vitalsResume.episode(),!!command):null;
+   if(hudFlight?.wait)await hudFlight.wait;
+   const res=await (hudFlight?.response??fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{}));
+   vitalsStatus=res.status;
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
@@ -1063,6 +1078,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
    if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
+   if(vitalsStamp){confirmedVitalsLife=vitalsReadIdentity(result);vitalsPacket=result}
+   if(world63OwnerPlay&&command)vitalsResume.observeExistingAction();
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
@@ -1112,8 +1129,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return {error:notice.textContent}
   }finally{
    if(!command)visualReturnPending=false;
+   if(vitalsStamp)vitalsResume.finishOrdinary(vitalsStamp,vitalsStatus,vitalsPacket);
    busy=false;
-   if(command?.type!=='stride')flushPending()
+   if(command?.type!=='stride')flushPending();
+   if(world63OwnerPlay)void vitalsResume.pump()
   }
  }
  function open(c,k,index,section=1,stand){
@@ -1176,6 +1195,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(queued){const next=queued;queued=null;next.resolve(sync(next.command));return}
   ownerEquipmentRead.pump();
  }
+ if(world63OwnerPlay){
+  document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)vitalsResume.leave();else void vitalsResume.foreground();
+  });
+  window.addEventListener('pagehide',()=>vitalsResume.leave());
+  window.addEventListener('pageshow',e=>{if(e.persisted)void vitalsResume.foreground()});
+ }
  sync();
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data?.me.incident&&!document.hidden){sync();return}
@@ -1213,7 +1239,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   open();show(3);
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,sceneHudCondition:()=>vitalsResume.projection(data?.me?.sceneCondition),sceneHudStale:()=>vitalsResume.stale(),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
