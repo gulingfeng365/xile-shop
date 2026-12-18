@@ -1021,6 +1021,17 @@ function localBench(){
   return Array.from({length:n+1},(_,i)=>i/n).every(p=>walkable(a+(u-a)*p,b+(v-b)*p,0));
  });
 }
+function benchQuickOffer(){
+ if(path.length||autoTrip||waypoint?.transit||busWait||!benchOnFoot()||!$('action').disabled)return null;
+ const scope=benchScope();
+ if(!scope)return null;
+ const seated=benchPosture.active(scope,x,y,true);
+ if(seated)return {id:seated,scope,stand:true};
+ const tile=world.at(x,y),seat=streetBench(tile);
+ if(!seat||Math.abs(x-tile.x-seat.u)>20||y<tile.y+seat.front+9||y>tile.y+seat.front+19)return null;
+ const bench=localBench();
+ return bench?{id:bench.id,scope,stand:false}:null
+}
 function useLocalBench(expected){
  const bench=localBench(),scope=benchScope();
  if(bench?.id!==expected||!benchPosture.sit(bench,scope,x,y))return {error:'请先停下，走到这张长椅正面，再坐下。'};
@@ -2498,13 +2509,23 @@ function heightLabel(profile,top,color){
  ctx.fillText(profile.height+' cm',0,top+4)
 }
 const stickEl=$('stick'),quick=$('quick');
+let quickBench=null;
 quick.onclick=()=>{
  const stage=$('incident').dataset.stage;
  if(!$('incident').hidden){
   if(['warning','driving','lastCall'].includes(stage))$('incidentChoices').querySelector('button')?.click();
   return
  }
- if(!paused())interact(true)
+ if(paused())return;
+ if(quickBench){
+  const current=benchQuickOffer();
+  if(current?.id!==quickBench.id||current.scope!==quickBench.scope||current.stand!==quickBench.stand||
+     nearbyPerson||marketHere()||nearbyAssembly())return;
+  const reply=current.stand?{message:benchPosture.stand()?'已从长椅起身。':''}:useLocalBench(current.id);
+  if(reply.message||reply.error)tell(reply.message||reply.error);
+  return
+ }
+ interact(true)
 };
 function pad(){
  const stage=$('incident').hidden?'':$('incident').dataset.stage;
@@ -2522,9 +2543,13 @@ function pad(){
  }
  const byStall=marketHere(),rally=nearbyAssembly();
  streetInspectionAction($('action'),near());
- const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
+ const noOtherAction=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length);
+ quickBench=world63OwnerPlay&&show&&!stage&&noOtherAction&&!paused()?benchQuickOffer():null;
+ const label=quickBench?(quickBench.stand?'起身':'坐下'):rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
- quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
+ const tooltip=quickBench?(quickBench.stand?'从长椅起身':'坐在长椅上'):'互动（E）';
+ if(quick.title!==tooltip)quick.title=tooltip;
+ quick.disabled=noOtherAction&&!quickBench
 }
 let leverChoice='';
 function leverInput(v){
