@@ -283,6 +283,15 @@ export function tramPlatformAnchor(station,tile){
  const id='tram-'+tile.key,point=tile.stops?.[id];
  return Number.isFinite(point?.[0])&&Number.isFinite(point?.[1])?{x:point[0],y:point[1],id}:null
 }
+// The surveyed Xinglin Academy platform is north of the tracks. The
+// right-hand passenger door of an eastbound train faces south here.
+export function xinglinTramArrivalUnavailable(leg){
+ const line=leg?.line;
+ if(line?.mode!=='有轨电车'||line.name!=='杏林 T1'||leg.to!=='杏林书院')return false;
+ const from=line.path.indexOf(leg.from),to=line.path.indexOf(leg.to);
+ return from>=0&&to>from
+}
+const xinglinTramArrivalHint='杏林书院东向右门未接通下车站台；北侧站台不能从这班车下车。';
 export function tramLegsHavePlatforms(legs,lookup){
  return legs.every(leg=>leg.line.mode!=='有轨电车'||lookup(leg.from)&&lookup(leg.to))
 }
@@ -538,6 +547,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    }
   }
   const departureLegs=presented?.gated.length?presented.gated:legList;
+  if(enforcePlatforms&&xinglinTramArrivalUnavailable(departureLegs.at(-1))){
+   note(xinglinTramArrivalHint);return
+  }
   if(enforcePlatforms&&departureLegs[0]?.line.mode==='有轨电车'&&!tramLegsHavePlatforms(departureLegs,tramPlatform??(()=>false))){
    note('这段电车线路尚未接通实际站台，不能乘车。');return
   }
@@ -692,7 +704,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  function ride({through=false,resumed=false}={}){
   const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
   const railTrip=verified?.me?.railJourney;
-  if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
+  if(!clockReady()||(enforcePlatforms&&xinglinTramArrivalUnavailable(trip.at(-1)))||
+     (!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
      (national&&line.mode==='航空'&&(!approvedFlights.has(leg)||!atAirportGate(leg.from)))||
      (line.mode==='普通铁路'&&!confirmedOrdinary.has(leg)&&!railTrip)||
      (enforcePlatforms&&line.mode==='高铁'&&!railTrip)||
@@ -918,7 +931,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   const phase=line.mode==='航空'?add(flightHud||panel,'p','准备离港'):null;
   let alight=false;
-  if(trip.length>1||line.mode!=='航空'){
+  if(enforcePlatforms&&xinglinTramArrivalUnavailable(leg)){
+   note('此班不能在下一站下车。'+xinglinTramArrivalHint);
+  }else if(trip.length>1||line.mode!=='航空'){
   const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
   }
   async function next(){
