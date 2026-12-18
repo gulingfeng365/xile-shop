@@ -624,6 +624,17 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #bearingCopy{min-width:0}
 #bearing span[aria-hidden]{flex:none}
 #inventory section[hidden]{display:none}
+/* The collection preview is in the item card, not on the map's canvas layer. */
+#inventory #personalMapBackpack details[data-cosmetic-id]>canvas{
+ position:static;inset:auto;width:min(100%,258px);max-width:100%;height:auto;
+ pointer-events:none;touch-action:auto;cursor:default
+}
+#inventory #personalMapBackpack details[data-cosmetic-id]>div>div{
+ display:flex;flex-wrap:wrap;gap:6px
+}
+#inventory #personalMapBackpack details[data-cosmetic-id]>div>div>button{
+ width:auto;min-width:44px;min-height:44px;margin:0;padding:6px 10px
+}
 #officialMapBackpack,#personalMapBackpack{padding:8px 0;border-top:1px solid #839a7155}
 #inventory :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
 #inventory #officialMapBackpack button{min-height:44px}
