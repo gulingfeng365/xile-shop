@@ -5090,7 +5090,8 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const platform=transitPlatformPoint(station,'公交');
   if(!platform)return;
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
-  autoTrip={state:'approach',origin:fresh.from,destination,scope,partial,longEgress:plan.longEgress,index:0,legs,leg:legs[0]};
+  autoTrip={state:'approach',origin:fresh.from,destination,scope,partial,longEgress:plan.longEgress,
+   longEgressBounds:plan.longEgressBounds,index:0,legs,leg:legs[0]};
   startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true);
  };
  if(!tripApproval.open)tripApproval.showModal();
