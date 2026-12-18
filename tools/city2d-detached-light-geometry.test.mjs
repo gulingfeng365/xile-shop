@@ -17,11 +17,11 @@ test('detached cold, live cold and live warm lights are identical without live r
  assert.equal(process.env.CITY_NATIONAL,'1');
  const {world,events}=make(),control=make();
  const beforeDoors=[...world.venues.entries()];
- const places=[...anchors.slice(1,8),[coreI+20,coreJ+1],[coreI+25,coreJ-1]];
+ const places=[...anchors.slice(1,8),[coreI+80,coreJ+1],[coreI+25,coreJ-1]];
  let lit=0;
  for(const [i,j] of places){
   const detached=world.readStreetLightGeometry(i,j);
-  assert.ok(detached);
+  assert.ok(detached, 'expected a detached non-core tile at '+i+','+j);
   const cold=locate(control.world,i,j),warm=locate(control.world,i,j);
   assert.equal(cold,warm);
   assert.deepEqual(detached,shape(cold));assert.deepEqual(detached,shape(warm));
