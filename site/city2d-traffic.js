@@ -667,8 +667,16 @@ export function createRoadClearance(){
    // A stopped car's analytic timetable may leave the camera while its
    // actual occupied lane position is still visible.
    if(entry.held&&blockers.some(b=>Math.abs(before.x-b.x)<550&&Math.abs(before.y-b.y)<550)){
-    const step=elapsed*115,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
+    const step=elapsed*115;
     if(forcedStop===route||!step){output.push(before);continue}
+    const surveyed=curvedQueuePose(world,before,before.y);
+    const offset=surveyed?before.x-surveyed.x:Infinity;
+    // A disappeared timetable sample is not a new route. Continue its
+    // retained pose along the same surveyed bend and preserve the lane offset.
+    const bend=surveyed?.bends&&Math.abs(offset)<=18
+     ?curvedQueuePose(world,before,before.y+Math.sin(surveyed.angle)*step):null;
+    const next=bend?{...before,x:bend.x+offset,y:bend.y,angle:bend.angle}:
+     {...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
     const prior=footprint(before),guarded=blockers.flatMap(foot=>{
      const safe=followingFootEnvelope(before,prior,foot);
      return safe===foot?[foot]:[foot,safe]
