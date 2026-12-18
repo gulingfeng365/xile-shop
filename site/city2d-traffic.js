@@ -1,4 +1,4 @@
-import {streetTop,streetInset,streetRow} from './city2d-grid.js';
+import {streetTop,streetInset,streetRow,across,deep} from './city2d-grid.js';
 import {localLane} from './city2d-grid.js';
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
@@ -82,6 +82,34 @@ export function flows(tile,t,vehicle){
   }
  }
  return out
+}
+// A car can still occupy the edge of the picture after its reference point
+// has crossed into the next block. Sample only that thin ground fringe and
+// leave the normal renderer/collision culling and public vehicles untouched.
+export function ambientCarFringe(world,view,time,existing=[]){
+ if(!world?.at||!Number.isFinite(time)||
+    ![view?.left,view?.right,view?.top,view?.bottom].every(Number.isFinite))return [];
+ const {left,right,top,bottom}=view;
+ const worldTop=world.top??0,width=840,margin=120;
+ const x0=Math.floor(Math.max(0,left)/width),x1=Math.floor(right/width);
+ const y0=streetRow(Math.max(worldTop,top)),y1=streetRow(bottom);
+ const nearby=[],seen=new Set(existing.map(v=>v.route));
+ for(let j=streetRow(Math.max(worldTop,top-margin));j<=streetRow(bottom+margin)&&j<deep;j++){
+  for(let i=Math.floor(Math.max(0,left-margin)/width);i<=Math.floor((right+margin)/width)&&i<across;i++){
+   if(i>=x0&&i<=x1&&j>=y0&&j<=y1)continue;
+   const tile=world.at(i*width,streetTop(j));
+   if(!tile)continue;
+   for(const v of flows(tile,time)){
+    if(!v.route||v.bus||seen.has(v.route))continue;
+    const body=roadVehicleFootprint(v);
+    if(!body)continue;
+    const rx=projectedHalf(body,1,0),ry=projectedHalf(body,0,1);
+    if(v.x+rx<=left||v.x-rx>=right||v.y+ry<=top||v.y-ry>=bottom)continue;
+    seen.add(v.route);nearby.push(v)
+   }
+  }
+ }
+ return nearby
 }
 // Analytic targets are nominal. A body held up by traffic or pedestrians
 // may reach that same bar later in a new signal phase. Apply the live rule

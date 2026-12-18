@@ -85,7 +85,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
+import {flows,ambientCarFringe,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
 import {bindSceneCondition} from './city2d-scene-condition.js';
@@ -1825,6 +1825,7 @@ function draw(t){
    // Local legacy scenes retain their prior traffic presentation untouched.
    const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,
     world63OwnerPlay?undefined:car?{x,y}:garage.parked));
+   if(world63OwnerPlay)traffic.push(...ambientCarFringe(world,cam,ambientTime,traffic));
    const closures=[];
    const stamp=society?.sceneTime();
    for(const e of society?.tradeSnapshot()?.associations?.events||[]){
