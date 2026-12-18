@@ -1865,7 +1865,11 @@ function draw(t){
      }
     }
    }
-   const solid=[...obstacles,...localBuses.map(localRoadBody).filter(Boolean)];
+   // animateBlock has already queued the visible streetcar actors for
+   // this frame. Use their exact clipped ground bodies for car traffic too,
+   // not a continuous wall across the tracks or a second tram clock.
+   const solid=[...obstacles,...localBuses.map(localRoadBody).filter(Boolean),
+    ...(world63OwnerPlay?actors.map(actor=>actor.tramBody).filter(Boolean):[])];
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,roadTime,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
