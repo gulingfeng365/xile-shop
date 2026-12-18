@@ -4640,10 +4640,10 @@ function silverTraffic(key,phase=society?.trafficTime()){
  if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);
  return world63OwnerPlay?silverRightRunAt(phase,getSilverRightRoute(),key):silverBusAt(phase,silverPoints(),key);
 }
-function canEnterSilver(bus){
+function canEnterSilver(bus,allowPocket=false){
  const rendered=renderedBuses.get(bus?.route);
  return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
-  !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
+  !paused(allowPocket)&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
   visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});
@@ -4767,7 +4767,7 @@ function updateSilverBus(confirmedPhase=null){
   busWait=null;busHud.hidden=true;return;
  }
  const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);
- const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);
+ const menuWait=autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($)&&canEnterSilver(bus,true);
  if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}
  if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){
   if(enterSilverBus())return;
