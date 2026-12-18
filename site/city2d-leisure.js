@@ -20,13 +20,30 @@ export const project=(i,now)=>hobbies[i].projects[localDay(now)%3];
 export function activeHobby(q,spot,now){
  return q&&spot&&q.until>now&&q.room===spot.room&&Math.hypot(spot.x-q.x,spot.y-q.y)<90?q.index:null
 }
-export function pastime(p,k,note,now,busy){
+// Only the idle-at-home render choice uses a local day. Keep each person's
+// main hobby frequent while avoiding the same idle animation every night.
+function atHomeEveningHobby(p,now){
+ const main=favorite(p.seed);
+ if(typeof p.id!=='string'||!p.id)return main;
+ let identity=0x811c9dc5;
+ for(let i=0;i<p.id.length;i++)identity=Math.imul(identity^p.id.charCodeAt(i),0x01000193);
+ let pick=Math.imul(identity^Math.imul(localDay(now)+1,0x9e3779b1),0x45d9f3b);
+ pick=Math.imul(pick^(pick>>>16),0x45d9f3b);pick^=pick>>>16;
+ if((pick&7)<5)return main;
+ // Two stable alternatives per person; all are existing visual activities.
+ return (main+1+((identity>>>8)%6)+((pick>>>4)&1))&7;
+}
+export function pastime(p,k,note,now,busy,homeEvening=0){
  if(note?.until>now)return note.hobby;
  if(busy)return;
  // Before going to sleep and while waiting, do something of one's own.
  if(k===7||p.old&&(k===1||k===5)||k===5&&p.index==null){
   const h=(Math.floor(now/3600000)+8)%24;
   if(!p.old&&k===7&&(h<6||h>=23))return;
+  if(!p.old&&k===7&&h>=18&&homeEvening){
+   if(homeEvening<0)return; // recovery, not a new plan or treated activity
+   return atHomeEveningHobby(p,now)
+  }
   return favorite(p.seed)
  }
 }
