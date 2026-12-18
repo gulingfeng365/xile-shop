@@ -1,5 +1,5 @@
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
-import {sceneCondition} from './player-scene-condition.mjs';
+import {sceneCondition,sceneVitals} from './player-scene-condition.mjs';
 import {newBlankPlayer as person} from './player-shape.mjs';
 import {itemLoanView} from './item-loans.mjs';
 import {findListing,privateListingView,offerBargain,acceptBargain,resolveListingPrice} from './market-bargain.mjs';
@@ -418,8 +418,13 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
    p.studied=s.tick;p.training??={};p.training[p.firm]=1;
    message='完成在职进修，任命考核可抵一班'
   }else{
-   check(p.energy<=60||p.health<100||Object.keys(p.habits||{}).length,'体力低于或等于 60 或受伤时可接受护理');
-   recover(p,45);p.health=Math.min(100,(p.health??100)+35);
+   const health=formalWorld63?sceneVitals(p).health:p.health;
+   check(p.energy<=60||(!formalWorld63||health!==null)&&health<100||Object.keys(p.habits||{}).length,'体力低于或等于 60 或受伤时可接受护理');
+   recover(p,45);
+   // An explicit unknown old reading is not evidence of full health. Ordinary
+   // energy/habit care can still complete, without reconstructing that value.
+   if(!formalWorld63||p.health!==undefined&&health!==null)
+    p.health=Math.min(100,(health??100)+35);
    p.energy=Math.min(100,p.energy+40);message='护理后体力 '+p.energy
   }
   f.stock--;delta=studying&&!(s.districts[f.city].schoolUntil>s.tick)?-24:-12;f.cash-=delta;break

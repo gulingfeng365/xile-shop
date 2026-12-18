@@ -680,7 +680,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     };
     region.onchange()
    }
-   action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length);
+   const clinicHealth=me.sceneCondition?.health;
+   const needsClinicHealth=world63OwnerPlay||world63ReadOnly
+    ?clinicHealth?.max===100&&Number.isSafeInteger(clinicHealth.value)&&clinicHealth.value>=0&&clinicHealth.value<100:me.health<100;
+   action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60&&!needsClinicHealth&&!data.life?.meters?.length);
    action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
