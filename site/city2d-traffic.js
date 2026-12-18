@@ -13,16 +13,26 @@ const cycle=10000,mod=(n,m)=>(n%m+m)%m;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const bendAt=(tile,y)=>roadCenter(tile,y)-420;
 function streetY(j){return streetTop(j)+streetInset(j)+280}
+// The fixed sampler still advances one cell per cycle. Carry the route's
+// stable origin across that handoff; split whole hops from the short fraction
+// to avoid subtracting large absolute phase coordinates.
+function straightStreetX(origin,d,hops,f){
+ return (origin+d*hops)*840+420+d*f*840;
+}
+function straightStreetY(center,d,f){
+ const start=streetY(center),end=streetY(center+(f*d>0?1:-1));
+ return start+Math.abs(f)*(end-start);
+}
 export function flows(tile,t,vehicle){
  if(tile.lake)return [];
  if(tile.avenue)return corridorFlow(tile,t,vehicle);
  const out=[],i=tile.x/840,j=streetRow(tile.y);
  const geometry=layout(tile),signal=geometry.signal&&!tile.network?.tunnel?roadSignalGround(tile,geometry):null;
- const seconds=t/cycle;
+ const seconds=t/cycle,horizontalHops=Math.floor(seconds+.5);
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
  // westward trip, making up the time between stations.
  for(const d of [-1,1]){
-  const origin=i-d*Math.floor(seconds+.5);
+  const origin=i-d*horizontalHops;
   const n=mod(origin+j*7+(d>0?1:0),8);
   if(n%2===1&&d<0||n%2===0&&d>0)continue;
   const bus=n===0;
@@ -43,7 +53,7 @@ export function flows(tile,t,vehicle){
    else if(f<.22){dx=stop-420;stopped=true}
    else dx=eased(.22,.5,stop-420,-420,0,-840)
   }
-  const x=tile.x+420+dx;
+  const x=!bus&&!signal?straightStreetX(origin,d,horizontalHops,f):tile.x+420+dx;
   let y=streetY(j)+d*localLane/2,angle=d>0?0:Math.PI;
   if(bus&&stopped)y-=9;
   if(vehicle){
@@ -69,7 +79,10 @@ export function flows(tile,t,vehicle){
   const motion=signal?laneMotion(t/1000+5,0,d,false,
    bodyStopBeforeBar(vehicleSpec,signal.bars[1],0,inboundSpacing/840)):null;
   const fraction=motion?motion.x/840:f;
-  const y=streetY(center)+Math.abs(fraction)*(streetY(center+(fraction*d>0?1:-1))-streetY(center)),v=y-tile.y;
+  const y=signal
+   ?streetY(center)+Math.abs(fraction)*(streetY(center+(fraction*d>0?1:-1))-streetY(center))
+   :straightStreetY(id+d*Math.floor(seconds),d,f);
+  const v=y-tile.y;
   if(v<0||v>=tile.dy+560)continue;
   let x=tile.x+420+bendAt(tile,v)-d*localLane/2;
   const angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
