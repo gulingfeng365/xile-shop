@@ -3903,21 +3903,23 @@ function beginRoad(destination,finish=null){
  $('routeIntro').textContent='向前加速，左右变道，向后或空格制动。按 P 巡航，按 J 选择下车方式。';
  tell(roadLabel(route));closePerspective()
 }
-function leaveRoad(){
+function leaveRoad(keepVerifiedPose=false){
  const finish=roadTrip?.finish;
  stopAdvice();roadTrip=null;
  worldViewport.classList.remove('onHighway');
  delete canvas.dataset.highway;delete canvas.dataset.routeMetres;
  $('rampAssist').textContent='匝道';$('parkAssist').textContent='泊车';
- // Resolve a safe street stop in the actual block reached. A street door
- // may sit off the alignment, but never relocate to a different city.
- const tile=world.at(x,y),stop=tile.stops[tile.key?'stop'+tile.key:'bus'];
- if(stop)[x,y]=stop;
+ // Keep the exact checked pose for ordinary formal exits. Only the
+ // legacy or mandatory removal path retains the street-stop fallback.
+ if(!keepVerifiedPose){
+  const tile=world.at(x,y),stop=tile.stops[tile.key?'stop'+tile.key:'bus'];
+  if(stop)[x,y]=stop;
+ }
  if(finish){
   const exact=finish();
   if(exact)setWaypoint({name:exact.name,x:exact.point[0],y:exact.point[1]});
  }
- heading=0
+ if(!keepVerifiedPose)heading=0;
 }
 function pickupGuard(index=garage.selected){
  return {halfWidth:models[cars[index]?.[4]]?.[1],walkable:(u,v)=>walkable(u,v,0),clear:(u,v,a)=>index===garage.selected?clearRoad(u,v,a):
@@ -4018,9 +4020,13 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
    exitPoint=ordinaryCarExitPoint(driverBody(x,y,bodyYaw),(u,v)=>!!world.at(u,v)?.key&&walkable(u,v,0),
     (u,v)=>!!pedestrianRoadPlace(world.at(u,v),u,v),
     (a,b,u,v)=>pedestrianVehicleBlocked(bodies,a,b,u,v)||pedestrianVehicleBlocked(bodies,u,v,a,b));
-   if(!exitPoint){tell('两侧暂时没有安全的下车位置，请换个位置停稳。');return}
+   if(!exitPoint){
+    const waiting='两侧暂时没有安全的下车位置，请换个位置停稳。';
+    if($('status').textContent!==waiting)tell(waiting);
+    return
+   }
   }
-  if(!on&&roadTrip)leaveRoad();
+  if(!on&&roadTrip)leaveRoad(!!exitPoint);
   stopParking();
   if(on&&world63OwnerPlay){
    const {model:index,spot:p}=depot;
@@ -4063,7 +4069,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
     if(!spot){tell('这里太窄，请到街面开车。');return}
     [x,y,heading]=spot
   }
-  if(!on&&car&&inTunnel(world.at(x,y),x,y,heading)){
+  if(!on&&car&&!exitPoint&&inTunnel(world.at(x,y),x,y,heading)){
     const tile=world.at(x,y);
     // Drop off at the nearest portal instead of on water or in moving traffic.
     if(tile.lake&&Math.abs(Math.cos(heading))>.7)x=tile.x+(x-tile.x<420?-92:932);
@@ -4072,7 +4078,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   if(drivingRegistered){
    if(!on){
     if(registeredParked?.key===drivingRegistered){
-     registeredParked.spot={x,y,heading};
+     registeredParked.spot={x,y,heading:exitPoint?bodyYaw:heading};
      parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot);
     }
     drivingRegistered=null;garage.selected=0;garage.paint=paintFor(garage,0)
