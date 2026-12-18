@@ -131,7 +131,7 @@ test('independent crews, real public service payment, cooperative rescue and deb
  act(s,'owner',{type:'found',name:'私营茶楼',city:0,sector:6});
  act(s,'owner',{type:'loan',firm:36});
  const old=view(s,'visitor');
- assert.notEqual(old.firms[6].crew[0].id,old.firms[36].crew[0].id);
+ assert.notEqual(old.firms[6].crew[0].index,old.firms[36].crew[0].index);
  const f=s.firms[36],bank=s.firms[3];
  for(let i=180;i<185;i++){s.npcs[i].funds+=80;f.cash-=80}
  s.treasury+=f.cash;f.cash=0;f.open=false;

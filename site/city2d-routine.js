@@ -274,10 +274,17 @@ function insideStop(p,stop){
  const market=stop.room==='shop:1',place=mod(p.seed,market?12:21);
  return {x:market?104+place%5*110:108+place%7*99,y:market?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1}
 }
+export function crewSceneEntry(f,slot){
+ const candidate=f?.crew?.[slot],scene=f?.sceneCrew?.[slot];
+ if(!scene)return candidate;
+ return {index:candidate?.index,unavailable:scene.unavailable===true,
+  ...(scene.returnHome===true?{plan:{visit:'home'}}:{}),
+  coverStart:scene.coverStart,coverUntil:scene.coverUntil}
+}
 export function locate(map,p,now,companies,changes={},forDialogue=false){
  if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
- const f=companies[p.firm],n=f?.crew?.[p.slot];
- if(n?.detained||n?.resting)return;
+ const f=companies[p.firm],n=crewSceneEntry(f,p.slot);
+ if(n?.unavailable||n?.detained||n?.resting)return;
  const addressBook=p.old?oldHomeRoute(map,p):p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
  if(!addressBook?.home||!addressBook?.shop||!addressBook?.office)return;
  const note=changes[p.id],delay=delayAt(note,now);
@@ -320,8 +327,16 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  let coverRoute=null;
  if(cover){
   // Start the detour at the last point on the normal schedule.
-  const basis={...n,coverStart:null},list=companies.slice();
-  list[p.firm]={...f,crew:f.crew.slice()};list[p.firm].crew[p.slot]=basis;
+  const list=companies.slice();
+  if(f.sceneCrew?.[p.slot]){
+   const scene=f.sceneCrew.slice();
+   scene[p.slot]={...scene[p.slot],coverStart:null};
+   list[p.firm]={...f,sceneCrew:scene}
+  }else{
+   const crew=f.crew.slice();
+   crew[p.slot]={...n,coverStart:null};
+   list[p.firm]={...f,crew}
+  }
   const last=locate(map,p,n.coverStart,list,changes);
   const a=last.room==='street'?[last.x,last.y]:last.door,b=addressBook.office.at;
   const trip=sidewalk(map,a,b);
@@ -406,7 +421,7 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
  for(const p of people){
   if(room==='street'&&!p.old){
    const phase=routinePhase(p,now,delayAt(changes[p.id],now));
-   if(phase.index%2&&phase.index!==3&&companies[p.firm]?.crew?.[p.slot]?.coverStart==null)continue;
+   if(phase.index%2&&phase.index!==3&&crewSceneEntry(companies[p.firm],p.slot)?.coverStart==null)continue;
   }
   const q=locate(map,p,now,companies,changes);
   if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
