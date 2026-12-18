@@ -27,7 +27,7 @@ function trafficRows(value){
 export function formatLegalJournalRow(row,trafficClock,calendar){
  const traffic=row?.category==='traffic';
  const baseLabel=traffic?trafficLabels.get(row.outcome):legalLabel(row);
- const label=baseLabel&&traffic&&positiveFine(row.fine)?baseLabel+' · 游戏内 '+row.fine+' 元':baseLabel;
+ const label=baseLabel&&traffic&&positiveFine(row.fine)?baseLabel+' · 游戏内 '+row.fine+' 联邦币':baseLabel;
  const clock=readPublicClock(trafficClock);
  if(!label)return '';
  const stamp=clock&&number(row.worldMs)&&row.worldMs<=clock.worldMs?gameStamp(row.worldMs,clock,calendar):'';
