@@ -61,6 +61,11 @@ const auth=source('development/society/world63-auth-entry.mjs');
 const authPreamble=auth.slice(auth.indexOf('export const ownerAk47DisplayPath='),auth.indexOf('async function readAdmission'));
 const {authorizeWorld63,ownerAk47DisplayPath}=new Function('national','hash',onlyJS(authPreamble)+'\nreturn {authorizeWorld63,ownerAk47DisplayPath}')(true,workerClock.hash);
 const {readAuthority}=fields('development/society/authority-read.mjs','readAuthority',{readClock:workerClock.readClock});
+const panel=fields('site/city2d-rail-purchase-panel.js','attachRailPurchasePreview',{connections});
+const terminalSource=source('site/city2d-terminal.js');
+const termFrom=terminalSource.indexOf('export const hasTerminalGuide='),termTo=terminalSource.indexOf('export function terminalAccessStatus');
+assert.ok(termFrom>=0&&termTo>termFrom);
+const wayfinding=new Function('hasOrdinaryRail',onlyJS(terminalSource.slice(termFrom,termTo))+'\nreturn terminalWayfinding')(hasOrdinaryRail);
 const {createRailPurchasePreview}=fields('development/society/rail-purchase-preview.mjs','createRailPurchasePreview',{
  connections,terminals,hasOrdinaryRail,railMotionProtocol:rail.railMotionProtocol});
 const preview=createRailPurchasePreview({authorize:authorizeWorld63,readClock:workerClock.readClock});
@@ -218,4 +223,95 @@ test('official preview GET exposes actual G101/G102 stations, not invented depar
  } finally{
   server.closeAllConnections();await new Promise(resolve=>server.close(resolve))
  }
+});
+
+class FixtureElement extends EventTarget{
+ constructor(tag,ownerDocument){super();this.tagName=tag.toUpperCase();this.ownerDocument=ownerDocument;this.children=[];
+  this.dataset={};this.attributes={};this.style={};this.open=false;this.isConnected=true;this.ownText=''}
+ set textContent(value){this.ownText=value;this.children=[]}
+ get textContent(){return [this.ownText,...this.children.map(c=>c.textContent)].join(' ')}
+ append(...children){this.children.push(...children)}
+ replaceChildren(...children){this.children=children;this.ownText=''}
+ setAttribute(k,v){this.attributes[k]=v}
+ find(tag){return this.children.flatMap(c=>[...(c.tagName===tag?[c]:[]),...c.find(tag)])}
+}
+const fixtureDoc={createElement(tag){return new FixtureElement(tag,fixtureDoc)}};
+function drawerScene(){
+ const station=terminals.find(s=>s.name==='喜乐西站'),choices=fixtureDoc.createElement('div'),modal=fixtureDoc.createElement('dialog');
+ const realWalk=fixtureDoc.createElement('button');realWalk.textContent='步行到01 高铁检票口';
+ const map={service:[420,220],ordinaryRail:[420,305],exit:[420,470]};
+ const rows=wayfinding(station,map);
+ modal.open=true;choices.append(realWalk);
+ return {modal,station,choices,rows,realWalk,current:()=>true};
+}
+
+function openThroughWayfinding(ui,install){
+ const mapSource=source('site/city2d.js');
+ const start=mapSource.indexOf('function showTerminalWayfinding(){');
+ const end=mapSource.indexOf('function showTerminalAccess(){',start);
+ const actual=mapSource.slice(start,end);
+ const anchor=' stop();clearInput();modal.showModal();return true';
+ assert.ok(start>=0&&end>start&&actual.split(anchor).length===2);
+ const connected=actual.replace(anchor,' attachRailPurchasePreview({choices,station,rows,modal,current});\n'+anchor);
+ const ids={body:fixtureDoc.createElement('p'),title:fixtureDoc.createElement('h2'),rides:ui.choices,visit:fixtureDoc.createElement('a')};
+ const ctx={
+  metro:ui.station,room:{service:[420,220],ordinaryRail:[420,305],exit:[420,470]},roomKey:()=>'synthetic-station:1',
+  world63OwnerPlay:true,document:{hidden:false},passage:null,inMetro:()=>true,near:()=>'transfer',
+  terminalWayfinding:wayfinding,walkable:()=>true,$:id=>ids[id],modal:ui.modal,
+  button:(name,run)=>{const b=fixtureDoc.createElement('button');b.textContent=name;b.addEventListener('click',run);return b},
+  stop:()=>{},clearInput:()=>{},plan:id=>{ui.planned=id},attachRailPurchasePreview:install
+ };
+ ui.modal.showModal=()=>{ui.modal.open=true};
+ ui.modal.close=()=>{ui.modal.open=false;ui.modal.dispatchEvent(new Event('close'))};
+ const fn=new Function(...Object.keys(ctx),connected+'\nreturn showTerminalWayfinding;')(...Object.values(ctx));
+ assert.equal(fn(),true);
+ return ui.choices.find('DETAILS')[0];
+}
+
+function openDrawer(draw){draw.open=true;draw.dispatchEvent(new Event('toggle'))}
+async function until(check){
+ for(let i=0;i<50;i++){if(check())return;await new Promise(resolve=>setTimeout(resolve,10))}
+ assert.fail('drawer did not settle');
+}
+
+test('actual station drawer module uses only the read-only endpoint and keeps original walking actions',async()=>{
+ const f=fixture(),token='synthetic-ui-session';await f.register(token,'qa-rail',new Date(Date.now()+60000).toISOString());
+ const {server,origin}=await liveFixture(f.env),ui=drawerScene(),requests=[];
+ try{
+  const draw=openThroughWayfinding(ui,args=>panel.attachRailPurchasePreview({...args,send:(path,options)=>{
+   requests.push({path,method:options.method});
+   return fetch(origin+path,{...options,headers:{...options.headers,cookie:'__Host-xile_session='+token}})
+  }}));
+  assert.ok(draw);assert.equal(draw.style.gridColumn,'1 / -1');assert.equal(requests.length,0);openDrawer(draw);
+  await until(()=>draw.textContent.includes('没有可购买班次')||draw.textContent.includes('暂无可购买班次'));
+  assert.deepEqual(requests.map(r=>r.method),['GET']);
+  assert.equal(new URL(origin+requests[0].path).searchParams.get('from'),'喜乐西站');
+  assert.match(draw.textContent,/G101.*云埠东站.*G102.*松泽湖站/);
+  assert.match(draw.textContent,/运行时钟已确认/);
+  assert.match(draw.textContent,/站内导览牌 → 01 高铁检票口/);
+  assert.match(draw.textContent,/原现场核验入口不变；现场检票不是购票/);
+  assert.equal(draw.find('BUTTON').length,0);
+  const [walk]=ui.choices.find('BUTTON');assert.equal(walk.textContent,'步行到01 高铁检票口');
+  walk.dispatchEvent(new Event('click'));assert.equal(ui.planned,'service');assert.equal(ui.modal.open,false);
+  assert.equal(f.receipts().length,0);assert.deepEqual(f.balances(),[173,800]);
+ }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}
+});
+
+test('drawer failures or closed/replaced view never modify the normal station controls',async()=>{
+ const ui=drawerScene();
+ const flight=[...terminals].find(s=>s.mode==='航空');
+ assert.equal(panel.attachRailPurchasePreview({...ui,station:flight,send:()=>assert.fail('unexpected read')}),null);
+ assert.equal(panel.attachRailPurchasePreview({...ui,rows:[],send:()=>assert.fail('unexpected read')}),null);
+ assert.equal(panel.attachRailPurchasePreview({...ui,station:{mode:'高铁',name:'未接入此两条线路的车站'},send:()=>assert.fail('unexpected read')}),null);
+ const draw=panel.attachRailPurchasePreview({...ui,send:async()=>Response.json({}, {status:503})});
+ openDrawer(draw);await until(()=>draw.textContent.includes('暂时无法查看班次'));
+ assert.deepEqual(ui.choices.find('BUTTON'),[ui.realWalk]);
+ let late;
+ const other=drawerScene(),pending=panel.attachRailPurchasePreview({...other,send:()=>new Promise(resolve=>late=resolve)});
+ openDrawer(pending);
+ other.modal.open=false;other.modal.dispatchEvent(new Event('close'));
+ late(Response.json({kind:'rail-purchase-preview',routes:[],departures:[],saleStatus:'not-on-sale'}));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(!pending.textContent.includes('暂时无法查看班次'));
+ assert.deepEqual(other.choices.find('BUTTON'),[other.realWalk])
 });
