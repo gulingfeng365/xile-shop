@@ -100,10 +100,16 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
   const city=cityName(spec.stops[0]?.city);
   if(!city)continue;
   for(const label of [spec.name,...spec.stops.map(p=>p.name)]){
-   const query=destinationSearchTerm(city+label);
-   if(!query)continue;
-   if(!byExactFinder.has(query))byExactFinder.set(query,spec);
-   else if(byExactFinder.get(query)!==spec)byExactFinder.set(query,null);
+   const names=[city+label];
+   // This registered sign already contains its city; searching the exact
+   // printed name must request the same survey, not assume it is operating.
+   if(spec.key==='city-physical-bus:ne-civic-campus:20'&&label==='石阶市市政厅站')names.push(label);
+   for(const name of names){
+    const query=destinationSearchTerm(name);
+    if(!query)continue;
+    if(!byExactFinder.has(query))byExactFinder.set(query,spec);
+    else if(byExactFinder.get(query)!==spec)byExactFinder.set(query,null);
+   }
   }
  }
  for(const spec of specs)for(const stop of spec.stops){
