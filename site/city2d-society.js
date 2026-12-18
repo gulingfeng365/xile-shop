@@ -881,14 +881,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(employer){
     const j=jobAt(employer,me.role);
-    const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · 每班 4 游戏小时，约 4 分 48 秒。离线暂停计时。');
+    const box=card(employer.name+' · '+j.title,(me.xp[me.firm]||0)+' 班履历 · 每班 4 游戏小时。离线暂停计时。');
     button(box,'去单位',()=>{
      if(!employer.sites)return visit(employer.city,employer.sector);
      dialog.close();travel({...frontage(employer.city,employer.sites[0]),name:employer.name})
     });
     if(!work){action(box,'接班','start');action(box,'离职','quit')}
     else{
-     el(box,'p','剩余约 '+Math.ceil((shiftMs-work.elapsed)/50000)+' 秒 · '+(work.done?'任务已完成':'待完成任务'));
+     el(box,'p','剩余约 '+Math.max(0,Math.ceil((shiftMs-work.elapsed)/60000))+' 游戏分钟 · '+(work.done?'任务已完成':'待完成任务'));
      if(!work.done&&!work.event){
       const event=eventAt(employer,me.role);
       el(box,'p','当班事件 · '+event.news+'。可在单位打开「自由行动 → 场景行动 → 职业事件」，也可继续本职任务。')
@@ -900,7 +900,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
      if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
      if(!work.done){
-      el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
+      el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/60000)+' 游戏分钟 · 在线离岗超过 25 游戏分钟仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
       action(box,'提前交接','handover');
      }
      const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
