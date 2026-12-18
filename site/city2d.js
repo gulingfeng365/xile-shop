@@ -3874,21 +3874,43 @@ async function postStop(op){
 }
 function freeway(q){return q&&q.at<q.length&&q.point(q.at).edge.level===3}
 
-let nextRegisteredRoad=null;
+let registeredRoadApproach=null;
+function matchingRegisteredRoad(road,parked=registeredParked){
+ return !!(road&&parked?.key===road.key&&parked.scope===road.scope&&parked.spot===road.spot&&
+  society?.visualReturnScope()===road.scope&&registeredTitle(parked.model)?.key===road.key);
+}
+function finishRegisteredRoadWalk(update){
+ const road=registeredRoadApproach;
+ if(!road)return false;
+ if(!update){registeredRoadApproach=null;return false}
+ if(update.state!=='arrived'||update.station!==road.marker.name)return false;
+ registeredRoadApproach=null;
+ if(!matchingRegisteredRoad(road)||!canPlanAtFeet()||!vehicleDoor(road.spot,x,y,pickupGuard(registeredParked.model))){
+  tell('原车或车门状态已变化，请重新选择城际自驾。');return true
+ }
+ // Arrival only exposes the existing in-world control. No automatic entry.
+ setWaypoint({...road.marker,registeredRoad:road});
+ return true
+}
 function beginRoad(destination,finish=null){
  if(cycleRide){tell('两轮试骑仅在本地街道。请先停稳下车。');return}
  if(!national||indoor()||bridgeRide||cab)return;
- const route=motorway(x,y,destination,{surveyOnly:world63OwnerPlay});
- if(!route){nextRegisteredRoad=null;tell(nearestSeat(x,y)===destination?'已在本市，可使用街道导航。':'没有可核对的跨城公路线路；尚未开始自驾。');return}
- if(!car){
-  if(world63OwnerPlay){
-   if(!registeredTitle()){nextRegisteredRoad=null;tell('尚无可驾驶的正式车辆。请先在车行购买或租借。');return}
-   nextRegisteredRoad={destination,finish};
-   if(!markRegisteredPickup())nextRegisteredRoad=null;
-   return; // Choosing a destination never presses the vehicle-door action.
+ if(world63OwnerPlay&&!car){
+  const title=registeredTitle(),parked=registeredParked,scope=society?.visualReturnScope();
+  if(!title){tell('尚无可驾驶的正式车辆。请先在车行购买或租借。');return}
+  if(!scope||parked?.key!==title.key||parked.scope!==scope||!parked.spot){
+   tell('原车的停车位置尚未同步，未开始自驾。');return
   }
-  setCar(true);
+  if(!canPlanAtFeet()||document.hidden||paused()){tell('请先到可步行的街面，再导航去取车。');return}
+  if(!motorway(parked.spot.x,parked.spot.y,destination,{surveyOnly:true})){
+   tell('原车停车位置没有可核对的跨城公路线路；尚未开始自驾。');return
+  }
+  guideParkedCar(parked.spot,parked.model,parked.key,{destination,finish,key:parked.key,scope,spot:parked.spot});
+  return
  }
+ const route=motorway(x,y,destination,{surveyOnly:world63OwnerPlay});
+ if(!route){tell(nearestSeat(x,y)===destination?'已在本市，可使用街道导航。':'没有可核对的跨城公路线路；尚未开始自驾。');return}
+ if(!car)setCar(true);
  if(!car)return;
  if(world63OwnerPlay){
   const mouth=verifiedRoadMouth(route,{x,y,heading:bodyYaw},(from,to)=>{
@@ -3900,7 +3922,6 @@ function beginRoad(destination,finish=null){
    return true
   });
   if(mouth.state!=='ready'){
-   nextRegisteredRoad=null;
    if(mouth.state==='before-entry'&&driveSurface(world.at(mouth.target.x,mouth.target.y),mouth.target.x,mouth.target.y)==='paved'){
     setWaypoint({name:'公路接入参考点',x:mouth.target.x,y:mouth.target.y});
     tell('还未到可接入的位置。已标记公路参考点；请沿实际道路驶近，再选择城际自驾。');return
@@ -3910,7 +3931,6 @@ function beginRoad(destination,finish=null){
   }
   route.at=mouth.at; // already reached this exact segment on local paved roads
  }
- nextRegisteredRoad=null;
  setWaypoint(null);roadTrip=route;route.finish=finish;
  worldViewport.classList.add('onHighway');
  canvas.dataset.highway=cityNames[destination];
@@ -3973,7 +3993,7 @@ function markRegisteredPickup(model){
  return guideParkedCar(parked.spot,record.model,record.key)
 }
 
-function guideParkedCar(p,index=garage.selected,depotKey){
+function guideParkedCar(p,index=garage.selected,depotKey,road=null){
  if(!p){tell('附近没有你可驾驶的车辆。');return}
  if(indoor()){tell('请先到街上，再导航去取车。');return}
  const model=cars[index][4];
@@ -3983,7 +4003,17 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
  const plate=localRegisteredPlate(depotKey);
  const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
- setWaypoint({...point,name,pickup:true,depotKey});
+ const marker={...point,name,pickup:true,depotKey};
+ if(road){
+  if(!matchingRegisteredRoad(road))return false;
+  if(autoTrip)cancelAutoTrip();
+  transitGuide.cancel();
+  const exact={...point,exactFootPoint:true};
+  registeredRoadApproach={...road,marker};
+  if(transitGuide.start({name,point:exact},'步行',exact,{retryObstructions:true}))return true;
+  registeredRoadApproach=null;return false
+ }
+ setWaypoint(marker);
  const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
@@ -4123,8 +4153,10 @@ function syncOfficialVehicleAction(){
 function useOfficialMapVehicleAction(){
  if(car){setCar(false);return}
  if(!readyOfficialVehicleDoor())return openDestinationFinder();
+ const road=waypoint?.registeredRoad;
+ if(road&&!matchingRegisteredRoad(road)){setWaypoint(null);tell('原车位置已变化，请重新选择城际自驾。');return}
  setCar(true);
- if(car&&nextRegisteredRoad)beginRoad(nextRegisteredRoad.destination,nextRegisteredRoad.finish)
+ if(car&&road&&drivingRegistered===road.key)beginRoad(road.destination,road.finish)
 }
 $('vehicle').onclick=()=>world63OwnerPlay?useOfficialMapVehicleAction():setCar(!car);
 function cycleSurface(u,v){return coastService&&coastSea(u,v)?null:driveSurface(world.at(u,v),u,v)}
@@ -4493,6 +4525,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  setMarker:setWaypoint,
  clearMarker:marker=>{if(waypoint===marker){setWaypoint(null);refresh()}},
  publish:update=>{
+  if(finishRegisteredRoadWalk(update)){journeyHud.hidden=true;retryJourney.hidden=true;return}
   journeyHud.hidden=!update;
   if(!update){retryJourney.hidden=true;return}
   const {station,state,mode}=update;
@@ -5744,7 +5777,6 @@ function openDestinationFinder(shortcut=null){
   const previous=world63OwnerPlay?document.querySelector('#destinationModes input:checked')?.id:null;
   if(national&&!lookupOnly)$('motorwayMode').checked=false;
   const walkingOption=$('walkTrip');
-  if(!world63OwnerPlay)nextRegisteredRoad=null;
   if(car&&!world63OwnerPlay){setCar(false);if(car)return}
   if(!world63OwnerPlay)stop();
   clearInput();if(!lookupOnly)$('navigate').checked=false;
@@ -6434,6 +6466,7 @@ society=connect((target,navigate,source)=>{
    if(car&&drivingRegistered)setCar(false,0,true,true);
    parkedLocations.drop(registeredParked.scope,registeredParked.key);
    registeredParked=null;
+   if(registeredRoadApproach)transitGuide?.cancel();
    if(waypoint?.depotKey)setWaypoint(null);
   }
   if(car&&!society.canDrive(garage.selected)){
