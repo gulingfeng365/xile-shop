@@ -757,7 +757,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       return
      }
      const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
-     el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
+     const activity=npc.activity==='在岗'?'排班中（到岗未核实）':npc.activity||'待命';
+     el(row,'small','候补 '+npc.name+'　'+activity+' · '+(npc.memory||'尚无记录'));
      el(row,'small',profileLine(residentProfile('civic-'+npc.index,residentAgeTime())));
      if(npc.study)el(row,'p',npc.study);
      const index=npc.index;
