@@ -27,7 +27,10 @@ export function createRetailGrossView({currentUser,selectGross,now=Date.now}){
    const upper=now();
    if(!safeInt(upper)||upper<windowMs||upper>8.64e15)return reply(503,{error:'report-unavailable'});
    const from=new Date(upper-windowMs).toISOString(),until=new Date(upper).toISOString();
-   const results=await selectGross(env.XILE_DB,{from_iso:from,until_iso:until});
+   const report=await selectGross(env.XILE_DB,{from_iso:from,until_iso:until});
+   if(report?.status==='over-budget')return reply(422,{error:'report-over-budget'});
+   if(report?.status!=='ok')return reply(503,{error:'report-unavailable'});
+   const results=report.results;
    if(!Array.isArray(results)||results.length>1000)return reply(503,{error:'report-unavailable'});
    const seen=new Set(),rows=[];
    for(const data of results){

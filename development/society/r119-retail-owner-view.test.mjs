@@ -8,7 +8,7 @@ const row={sku:'store-sku',orders:2,quantity:3,evidenced_gross:80,user_id:'never
 function fixture(user,options={}){
  const calls=[];
  const handler=createRetailGrossView({currentUser:async()=>({user}),now:()=>at,
-  selectGross:async(...args)=>{calls.push(args);return options.rows??[row]},...options});
+  selectGross:async(...args)=>{calls.push(args);return {status:'ok',results:options.rows??[row]}},...options});
  return {calls,read:(url=path,init,settings=env)=>handler(new Request(url,init),settings)};
 }
 test('guest, member and ordinary shop administrator do not reach the sales reader',async()=>{
@@ -48,4 +48,11 @@ test('empty is distinguished from invalid or unavailable underlying evidence',as
  }
  const failure=await fixture({id:'uid-1'},{selectGross:async()=>{throw Error('private driver details')}}).read();
  assert.deepEqual(await failure.json(),{error:'report-unavailable'});
+});
+
+test('over budget rejects the entire report, even if the reader returns stray partial rows',async()=>{
+ const f=fixture({id:'uid-1'},{selectGross:async()=>({status:'over-budget',results:[row]})});
+ const response=await f.read();
+ assert.equal(response.status,422);
+ assert.deepEqual(await response.json(),{error:'report-over-budget'});
 });
