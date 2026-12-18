@@ -87,3 +87,27 @@ export function rosterEntry(s,i,r){
  const study=record&&(n.students.child?'孩子':'进修')+' · '+schools[record.school].name+' · '+record.comment;
  return {...resident(i,r),study,index,plan:n.plan,familyVisit:n.familyVisit,receipt:n.receipt,coverStart:active?n.coverStart:undefined,coverUntil:active?n.coverUntil:undefined,pastime:n.leisure?.active?.until>s.now?n.leisure.active:undefined,recent:n.daily?.last,memory:n.memory,detained:inCustody(n.armory?.case),resting:n.knockedOutUntil>s.now,foundItem:n.foundProperty?.firm,activity,household:n.household,energy:n.energy,meal:n.meal}
 }
+
+// The candidate list is a display projection. Keep public route hints separate
+// from it and never forward the household, receipt, or free-text history.
+const publicActivity=new Map([
+ ['代班','代班'],['在岗','在岗'],['在工作地点','在岗'],['等同事','在岗'],
+ ['出门通勤','通勤中'],['去交班','通勤中'],['准备出门','通勤中'],
+ ['下班买饭','外出'],['选购晚餐','外出'],['去买饭','外出'],['挑选面包','外出'],
+ ['前往亲友家','外出'],['在校门等家人','外出'],['探亲','外出'],['去见亲友','外出'],
+ ['等家人','外出'],['前往医院','外出'],['复诊','外出'],['和家人聊天','外出'],['给家人留话','外出'],
+ ['买好饭回家','返家'],['回家','返家'],['避雨回家','返家'],['提早回家','返家'],
+ ['在家门口','休息中'],['在家休息','休息中'],['在家吃晚饭','休息中'],
+ ['去求职','求职中'],['求职登记','求职中']
+]);
+export function publicCrewEntry(s,i,r){
+ const n=rosterEntry(s,i,r),unavailable=!!(n.detained||n.resting);
+ const candidate={index:n.index,name:n.name,activity:unavailable?'暂不在场':publicActivity.get(n.activity)??'待命'};
+ const cover=Number.isSafeInteger(n.coverStart)&&n.coverStart>=0&&
+  Number.isSafeInteger(n.coverUntil)&&n.coverUntil>0;
+ const scene=unavailable?{unavailable:true}:{
+  ...(n.plan?.visit==='home'?{returnHome:true}:{}),
+  ...(cover?{coverStart:n.coverStart,coverUntil:n.coverUntil}:{})
+ };
+ return {candidate,scene:Object.keys(scene).length?scene:null}
+}

@@ -13,7 +13,6 @@ import {habits,lights} from './city2d-habits.js';
 import {illegalGoods,qualities} from './city2d-law.js';
 import {eventAt} from './city2d-life.js';
 import {capitals,cityNames} from './city2d-cities.js';
-import {residentLocation} from './city2d-crowd.js';
 import {describe} from './city2d-sport.js';
 import {challenges,createEffortDisplay} from './city2d-body.js';
 import {incidentDialog} from './city2d-incident.js';
@@ -772,15 +771,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       return
      }
      const npc=f.crew?.[i]??{...resident(firm,i),index:firm*5+i};
-     el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命')+' · '+(npc.memory||'尚无记录'));
+     el(row,'small','候补 '+npc.name+'　'+(npc.activity||'待命'));
      el(row,'small',profileLine(residentProfile('civic-'+npc.index,residentAgeTime())));
-     if(npc.study)el(row,'p',npc.study);
      const index=npc.index;
-     const place=residentLocation(f,npc);
-     if(npc.index<fixedWorkers&&npc.index!==32){
-      el(row,'small',npc.detained?'暂时无法见面':npc.resting?'正在休养':npc.activity==='代班'?'正在帮同事完成任务':'体力 '+(npc.energy??75)+' · 按城市时钟出行');
-     }else
-     el(row,'small',({away:'暂不在岗',ginkgo:'银杏路家门口',home:'已回家',street:'单位门口',office:'三楼办公室',lobby:'一楼大厅'})[place]);
      if(!me.friends?.[index])action(row,'打招呼','introduce',{resident:index});
      else button(row,'联系'+npc.name,()=>show(7));
      if(me.bag?.[6])action(row,'一起用餐 · 交情 '+(me.friends?.[index]?.trust||0),'shareMeal',{resident:index},me.friends?.[index]?.tick===data.tick);
