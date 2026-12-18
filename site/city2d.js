@@ -3944,7 +3944,7 @@ function projectRegisteredParking(record){
   const parked=parkedLocations.get(scope,record.key);
   const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);
   if(!result.ok)return null;
-  registeredParked={...record,scope,spot:result.pickup};
+  registeredParked={...record,scope,spot:result.pickup,parkedHere:!!parked};
  }
  return registeredParked
 }
@@ -3966,7 +3966,9 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  const tile=world.at(p.x,p.y);
  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
  const plate=localRegisteredPlate(depotKey);
- const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
+ const depotFallback=depotKey&&registeredParked?.key===depotKey&&registeredParked.parkedHere===false;
+ const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'')+
+  (depotFallback?'（登记提车点；最近停车位置未核实）':'');
  setWaypoint({...point,name,pickup:true,depotKey});
  const vehicleLabel=depotKey?'上车':'开车';
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
@@ -4046,6 +4048,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
    if(!on){
     if(registeredParked?.key===drivingRegistered){
      registeredParked.spot={x,y,heading};
+     registeredParked.parkedHere=true;
      parkedLocations.put(registeredParked.scope,drivingRegistered,registeredParked.spot);
     }
     drivingRegistered=null;garage.selected=0;garage.paint=paintFor(garage,0)
