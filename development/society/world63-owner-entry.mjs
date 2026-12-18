@@ -10,7 +10,7 @@ import {readWorld63EquipmentScope} from './world63-visual-return.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 
-const api='/api/world/world63/society', presence=api+'/presence',backpack=api+'/official-backpack';
+const api='/api/world/world63/society', presence=api+'/presence',backpack=api+'/official-backpack',homeBuild='/api/world/world63/home-build';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
 const missing=()=>reply('未开放。',404);
@@ -29,13 +29,13 @@ async function requireInitialized(env,user){
 }
 
 export function world63OwnerEntry(files){
- const read=world63AuthEntry(files,{api,presence,backpack,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true});
+ const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
-   if(url.pathname==='/api/world/world63/home-build'){
+   if(url.pathname===homeBuild){
     if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
     if(!['GET','POST'].includes(request.method))return reply('请求方法不支持。',405,{Allow:'GET, POST'});
     if(url.search)return reply('装修请求不接受查询参数。',400);
