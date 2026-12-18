@@ -998,7 +998,17 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     if(landed&&t-start>=progress.max)next();
     return
    }
-   if(progress.value>=progress.max){if(!railTrip||departureReady())next();return}
+   if(progress.value>=progress.max){
+    if(!railTrip||departureReady()){
+     // Finish the verified exterior pose while the arrival receipt is pending.
+     if(railTrip&&route&&!game.dataset.cabin){
+      railRatio=1;
+      paintRailPosition()
+     }
+     next()
+    }
+    return
+   }
    if(route){
     railRatio=progress.position;
     paintRailPosition()
