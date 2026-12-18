@@ -601,7 +601,13 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   if(key==='camera'){
    const image=canvas.toDataURL('image/png');
-   snap.querySelector('img').src=image;snap.querySelector('a').href=image;
+   const preview=snap.querySelector('img'),download=snap.querySelector('a');
+   if(official){
+    const title='地图留影';
+    snap.querySelector('h2').textContent=title;snap.setAttribute('aria-label',title);
+    preview.alt=title;download.download=title+'.png'
+   }
+   preview.src=image;download.href=image;
    clear();snap.showModal();return
   }
   if(key==='umbrella'||key==='kite'){set('');return}
