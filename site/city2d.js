@@ -341,6 +341,13 @@ async function outdoorFarmDialog(){
   $('body').textContent=growth+(observed.paused?' 世界时钟已暂停。':'')+' 正式地图暂不开放播种或收获。';
   modal.showModal();return
  }
+ if(document.documentElement.dataset.orderedFarmPreview==='memory-v1'){
+  $('title').textContent=outdoorFarmTrial.name+' · 隔离种植';
+  $('visit').hidden=true;$('visit').removeAttribute('href');
+  $('body').textContent='请从人物背包购买、使用自己的种子，或查看原地块成长和收成。';
+  $('rides').replaceChildren(button('去人物背包',()=>{modal.close();$('pocket').click()}));
+  modal.showModal();return
+ }
  const trial=data.farmTrial,site=outdoorFarmTrial.id,crop=trial.plot;
  $('title').textContent=outdoorFarmTrial.name;
  $('visit').hidden=true;$('visit').removeAttribute('href');

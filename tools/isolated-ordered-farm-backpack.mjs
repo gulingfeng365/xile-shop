@@ -76,41 +76,4 @@ export function orderedFarmBackpack(env,worker){
 
 export const orderedFarmBackpackPath=route;
 
-// Mount onto the original preview user's #pocket / #inventory. A caller must
-// explicitly supply a detached transport, and the official map is never wired.
-export function mountOrderedFarmBackpack(document,{request,origin,official=true,newId=()=>crypto.randomUUID()}={}){
- if(official!==false||origin!==seedFixtureOrigin||typeof request!=='function')return false;
- const open=document.getElementById('pocket'),bag=document.getElementById('inventory');
- if(!open||!bag)return false;
- const panel=document.createElement('section');
- panel.hidden=true;panel.dataset.orderedFarmBackpack='';bag.append(panel);
- let serial=0;
- const node=(tag,label)=>{const e=document.createElement(tag);e.textContent=label;return e};
- const render=async (body=null)=>{
-  const ticket=++serial;panel.hidden=false;
-  panel.replaceChildren(node('p','读取室外示范田…'));
-  let data;
-  try{data=await (await request(route,body)).json()}catch{data=null}
-  if(ticket!==serial||!bag.open)return;
-  const value=data?.state;
-  const progress=Number.isInteger(data?.percent)&&data.percent>=0&&data.percent<=100;
-  const exact=data?.site===field&&safe(data?.startedAt)&&progress;
-  const label=value==='harvested'?'已收获，小麦已放进背包。':
-   value==='not-at-plot'?'请徒步回到原示范田。':
-   exact&&value==='growing'?'小麦生长进度：'+data.percent+'%。':
-   exact&&value==='paused'?'世界时钟已暂停。小麦生长进度：'+data.percent+'%。':
-   exact&&value==='ripe'&&data.percent===100?'该地块的小麦已成熟。':'未能确认这块示范田的作物。';
-  panel.replaceChildren(node('p',label));
-  if(value!=='ripe'||!exact||data.percent!==100)return;
-  const harvest=node('button','收获室外小麦');harvest.type='button';
-  harvest.onclick=()=>{
-   if(!bag.open||ticket!==serial||harvest.disabled)return;
-   harvest.disabled=true;
-   return render({site:field,startedAt:data.startedAt,request:newId()});
-  };
-  panel.append(harvest)
- };
- open.addEventListener('click',()=>{if(bag.open)return render()});
- bag.addEventListener('close',()=>{++serial;panel.hidden=true;panel.replaceChildren()});
- return true;
-}
+export {mountOrderedFarmBackpack} from '../site/city2d-ordered-farm-preview.js';

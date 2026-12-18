@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
+import worker from '../development/society/worker.mjs';
 import {sandbox,guest} from '../development/society/preview.mjs';
 import {outdoorFarmTrial as field} from '../site/city2d-farm-sites.js';
 import {national} from '../site/city2d-grid.js';
@@ -9,15 +10,6 @@ import {orderedSeedFixture,seedFixtureOrigin,seedFixtureSku,seedFixtureSchema} f
 import {orderedFarmBackpack,orderedFarmBackpackPath as bagPath,mountOrderedFarmBackpack} from './isolated-ordered-farm-backpack.mjs';
 
 const dataModule=(raw,name)=>import('data:text/javascript;base64,'+Buffer.from(raw+'\n//# sourceURL='+name+'.mjs\n').toString('base64'));
-const workerPath=new URL('../development/society/worker.mjs',import.meta.url);
-const workerSource=readFileSync(workerPath,'utf8');
-const hookUrl=new URL('./isolated-ordered-farm-seed.mjs',import.meta.url).href;
-const old='delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule);';
-const live=workerSource.match(/^ *delta=act\(s,user,command,\(actor,amount,offer\)=>\{payout=\{actor,amount,offer\}\},at,peers,lifeRule[^\n;]*\);$/m)?.[0]?.trim();
-assert.ok(live===old,'expect the exact existing 4f28a0f worker call seam');
-const farmSource=workerSource.replace(/from ['"](\.[^'"]+)['"]/g,(_,p)=>'from '+JSON.stringify(new URL(p,workerPath).href))
- .replace(live,'delta=runWithPaidSeed(env,s,user,command,()=>'+live.slice('delta='.length,-1)+');');
-const {default:worker}=await dataModule('import {runWithPaidSeed} from '+JSON.stringify(hookUrl)+';\n'+farmSource,'isolated-ordered-farm-worker');
 const shopSource=readFileSync(new URL('../site/_worker.js',import.meta.url),'utf8');
 const shop=await dataModule(shopSource+'\nCATALOG.push('+JSON.stringify(seedFixtureSku)+');\nexport {onRequestPost5 as checkout};','isolated-seed-shop');
 const unchangedShop=await dataModule(shopSource+'\nexport {onRequestPost5 as checkout};','unchanged-seed-shop');
@@ -122,7 +114,9 @@ const unchangedShop=await dataModule(shopSource+'\nexport {onRequestPost5 as che
  await panel.children[1].onclick();assert.deepEqual(panel.children.map(e=>e.textContent),['已收获，小麦已放进背包。']);
  assert.equal((await call(a)).me.bag[10],3);
  assert.deepEqual(await bagCall(a,{site:field.id,startedAt:plot.startedAt,request:harvest.request},409),{state:'crop-unverified'});
- bag.open=false;bag.listeners.close();assert.equal(panel.hidden,true);assert.equal(done.farmTrial.seed,0);
+ bag.open=false;bag.listeners.close();assert.equal(panel.hidden,true);
+ const done=await call(a);
+ assert.equal(done.farmTrial.seed,0);
  assert.equal(done.farmTrial.plot,null);
  await call(a,{...active,request:'seed-proof-new-sow-attempt'},409);
  assert.equal((await call(a,harvest)).replay,true);

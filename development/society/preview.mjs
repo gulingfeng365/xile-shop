@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import worker,{hash,processWorld} from './worker.mjs';
+import {enableManagedOrderedFarm} from '../../tools/managed-ordered-farm-application.mjs';
 const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8');
 export function sandbox(path=':memory:'){
  const db=new DatabaseSync(path);
@@ -30,6 +31,10 @@ if(import.meta.main){
   env.SOCIETY_OFFICIAL_BACKPACK='isolated';
   for(const path of ['nutrition','practice-rounds'])env.db.exec(read('database/migrations/'+path+'.sql'));
  }
+ const orderedFarm=process.env.TRIAL_ORDERED_FARM==='isolated';
+ const farmApp=orderedFarm?await enableManagedOrderedFarm(env,worker,read,{
+  database:process.env.TRIAL_DB,managed:process.env.TRIAL_MANAGED==='1'
+ }):null;
  const officialSkuFixture=process.env.TRIAL_OFFICIAL_SKU_FIXTURE==='1';
  if(officialSkuFixture&&(process.env.TRIAL_DB!==':memory:'||process.env.TRIAL_MANAGED!=='1'||
     env.SOCIETY_OFFICIAL_BACKPACK!=='isolated'))throw Error('Official inventory fixture requires a managed memory-only preview');
@@ -43,14 +48,18 @@ if(import.meta.main){
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
-  if(['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
+  const farmPath=['api/world/society/ordered-seed','api/world/society/farm-backpack'].includes(file);
+  if(farmPath&&!farmApp){res.writeHead(404);res.end();return}
+  if(farmPath||['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
    const origin=req.headers['sec-fetch-site']==='same-origin'&&/^https:\/\/[a-z0-9-]+\.preview\.chatgpt\.site$/.test(req.headers.origin)
     ?req.headers.origin:(req.headers['x-forwarded-proto']==='https'?'https':'http')+'://'+forwarded;
-   const response=await worker.fetch(new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
-    body:req.method==='POST'?Buffer.concat(chunks):undefined}),env);
+   const request=new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
+    body:req.method==='POST'?Buffer.concat(chunks):undefined});
+   const response=farmApp&&file!=='api/world/society/official-backpack'
+    ?await farmApp.fetch(request):await worker.fetch(request,env);
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return
   }
   if(file==='open-world/')file='open-world';
@@ -59,6 +68,7 @@ if(import.meta.main){
   if(!/^(index|district-map|site-nav|assembly-notice|cart-badge|city-hall|street-return|open-world|life|city2d(-[a-z]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
   if(['open-world.html','city2d.html'].includes(file)&&!req.headers.cookie?.includes('trial_id=')){
    const {token,id}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));
+   if(farmApp)farmApp.seedNewGuest(id);
    if(officialSkuFixture){
     const oid='official-sku-fixture-'+id;
     env.db.prepare('INSERT INTO orders(id,user_id,request_id,total,created_at) VALUES(?,?,?,?,?)')
@@ -70,8 +80,13 @@ if(import.meta.main){
   }
   try{const data=read('site/'+file);
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
-   res.end(file==='open-world.html'&&process.env.CITY_NATIONAL==='1'
-    ?data.replace('<html ','<html data-nation="63" '):data)
+   let page=file==='open-world.html'&&process.env.CITY_NATIONAL==='1'
+    ?data.replace('<html ','<html data-nation="63" '):data;
+   if(farmApp&&['open-world.html','city2d.html'].includes(file)){
+    page=page.replace('<html ','<html data-ordered-farm-preview="memory-v1" ')
+     .replace('</body>','<script type="module">import {mountManagedSeedFarm} from "/city2d-ordered-farm-preview.js";mountManagedSeedFarm(document)</script></body>')
+   }
+   res.end(page)
   }catch{res.writeHead(404);res.end()}
  }).listen(Number(process.env.PORT||3000),'127.0.0.1')
  if(process.env.TRIAL_DB===':memory:'){

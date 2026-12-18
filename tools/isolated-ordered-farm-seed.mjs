@@ -3,6 +3,7 @@
 import {outdoorFarmTrial} from '../site/city2d-farm-sites.js';
 import {farmTrialConfig} from '../development/society/farm-trial.mjs';
 import {hash} from '../development/society/worker.mjs';
+import {newBlankPlayer} from '../development/society/player-shape.mjs';
 
 export const seedFixtureSku=Object.freeze({id:'isolation-outdoor-wheat-seed',name:'隔离测试·一袋小麦种子',price:11,section:'fixture'});
 export const seedFixtureOrigin='https://farm-seed-integration.invalid';
@@ -28,7 +29,7 @@ export function runWithPaidSeed(env,state,actor,cmd,originalAct){
  const held=env[trusted];
  if(!held||held.actor!==actor||held.request!==cmd.request||held.site!==cmd.site||
     env.SOCIETY!=='sandbox'||env.SOCIETY_FARM!=='isolated')throw Error('fixture seed capability missing');
- const p=state.people[actor];
+ const p=state.people[actor]??=newBlankPlayer();
  if(!p?.bag)throw Error('fixture character inventory missing');
  // Legacy fieldTrial expects one unit in its old wheat slot. This scratch
  // bag is never serialized; it is restored even when the real terra check
@@ -36,6 +37,13 @@ export function runWithPaidSeed(env,state,actor,cmd,originalAct){
  const original=p.bag;
  p.bag={...original,[farmTrialConfig.item]:farmTrialConfig.seedUnits};
  try{return originalAct()}finally{p.bag=original}
+}
+
+export async function paidFixtureSeed(db,actor){
+ const result=await db.prepare(`SELECT o.id ${sources}
+  AND NOT EXISTS(SELECT 1 FROM fixture_farm_seed_use u WHERE u.order_id=o.id)
+  ORDER BY o.created_at,o.id LIMIT 1`).bind(actor,seedFixtureSku.id,seedFixtureSku.price).first();
+ return result?.id??null
 }
 
 export function orderedSeedFixture(env,worker){

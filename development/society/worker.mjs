@@ -1,3 +1,4 @@
+import {runWithPaidSeed} from '../../tools/isolated-ordered-farm-seed.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
@@ -146,7 +147,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
        ORDER BY sequence DESC LIMIT 1`,user,archiveCutoff,command.resident,previousAppointment).first();
      if(row)archivedAppointment=JSON.parse(row.body);
     }
-    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule);
+    delta=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated'&&env.SEED_ORDER_FIXTURE==='memory-v1'?
+     runWithPaidSeed(env,s,user,command,()=>act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule)):
+     act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule);
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
     // to a position chosen in the command or to the actor's next stop.
