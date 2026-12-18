@@ -3288,6 +3288,7 @@ function enterFloor(lot,n){
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
     exit:[420,490,up?'下楼':'出口',up?'回到'+(n-1)+'楼':'走出'+lot.name,store.exit[4]]};
   if(world63OwnerPlay&&sunnyMallFloor(lot,n)){
+   room.service[2]='一楼导览台';room.service[3]='查看一楼导览';
    room['mall-showcase']=[sunnyShowcase.x,sunnyShowcase.y,'橱窗展柜','查看橱窗展柜',furniture[sunnyShowcase.fixture]];
    locNames['mall-showcase']='橱窗展柜';guideLines['mall-showcase']='走到展柜旁，可点亮实际陈列。'
   }
