@@ -1,5 +1,5 @@
 import {g102JourneyNeighbor} from './city2d-rail-resume.js';
-import {g102CabinAisle,g102CabinFloor,g102CabinWindows,g102Racks,g102RestMarker,g102Rows,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102CabinAisle,g102CabinEnds,g102CabinFloor,g102CabinWindows,g102Racks,g102RestMarker,g102Rows,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {hasOrdinaryRail} from './city2d-hubs.js';
 import {terminalAccessCounter} from './city2d-geometry.js';
 import {jet as drawJet,helicopter} from './city2d-jet.js';
@@ -482,9 +482,17 @@ function g102CabinScene(c,leg,t){
    cabinLabel(c,x+w/2,y+7,number+letter,7,'#2e4959');
   }
  }
- for(const y of [48,519]){
+ for(const {lineY:y} of g102CabinEnds){
   box(c,385,y,58,7,'#526c79',2);
   box(c,404,y+2,20,3,'#ecbe68',1);
+ }
+ const goal=g102CabinEnds.find(e=>e.row===leg.cabinAisleGuide);
+ if(goal){
+  const [x,y]=goal.point,step=goal.row===8?1:-1;
+  for(let u=g102CabinEnds[0].point[1]+24;u<g102CabinEnds[1].point[1]-12;u+=35)
+   poly(c,'#eef7bc',x-8,u-3*step,x,u+4*step,x+8,u-3*step,x,u);
+  box(c,x-12,y-7,24,14,'#517d5b',4);
+  box(c,x-8,y-3,16,6,'#e9f5bf',2);
  }
  // The journey HUD already identifies the train and destination. Do not
  // paint a second screen-top banner over its touch controls.

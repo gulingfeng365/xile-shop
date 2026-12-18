@@ -18,6 +18,15 @@ export const g102Rows=[105,156,208,276,320,370,430,477].map((y,ix)=>({
  seats:[[245,'F'],[295,'D'],[464,'C'],[516,'B'],[568,'A']].map(([x,letter])=>({letter,box:[x,y,46,20]}))
 }));
 // These cabinets are at the side of the vestibule, never across the passage.
+// Existing painted end lines and the safe walkable stops just inside them.
+export const g102CabinEnds=Object.freeze([
+ Object.freeze({lineY:48,point:Object.freeze([420,68]),row:1}),
+ Object.freeze({lineY:519,point:Object.freeze([420,506]),row:8})
+]);
+export function g102NearbyAisleEnd(leg,x,y){
+ if(!isG102CabinLeg(leg)||!Number.isFinite(x)||!Number.isFinite(y))return null;
+ return g102CabinEnds.find(e=>Math.hypot(x-e.point[0],y-e.point[1])<=16)??null
+}
 export const g102Racks=[[249,54,107,28],[514,54,103,28]];
 export const g102CabinWindows=g102Rows.flatMap(({seats})=>[231,622].map(x=>[x,seats[0].box[1]-13,12,43]));
 export const g102CabinFixtures=g102Racks.concat(g102Rows.flatMap(row=>row.seats.map(seat=>seat.box)));

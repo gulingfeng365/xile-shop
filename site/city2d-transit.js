@@ -1,4 +1,4 @@
-import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102NearbyAisleEnd,g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
@@ -408,13 +408,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
- function draw(mode,color,style,update,model,controls){
+ function draw(mode,color,style,update,model,controls,withoutClock){
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden||flightHud){if(clockReady())update(clock());return}
+   if(!hud.hidden||flightHud){if(clockReady())update(clock());else withoutClock?.();return}
    else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
@@ -788,7 +788,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
   }
-  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow;
+  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow,paintAisleGuide;
   if(railRide&&railLife){
    boardingPending=true;
    journey=verified?Promise.resolve(verified):ordinary?Promise.resolve(confirmedOrdinary.get(leg)):railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
@@ -855,6 +855,38 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
        windowButton.disabled=!near||!current||!game.dataset.cabin||!Number.isFinite(t)||t>=current.arriveMotion||!!restore.windowSide?.();
       };
       paintCabinWindow(clock());
+     }
+     if(isG102CabinLeg(leg)){
+      const hint=add(details,'output','');
+      hint.setAttribute('role','status');
+      const guide=btn(details,'标出本节通道',()=>{
+       if(!aisleActive(clock()))return;
+       if(leg.cabinAisleGuide){
+        delete leg.cabinAisleGuide;hint.textContent='';
+       }else{
+        const end=g102NearbyAisleEnd(leg,...position());
+        if(!end)return;
+        leg.cabinAisleGuide=end.row===1?8:1;
+        hint.textContent='箭头指向本节第 '+leg.cabinAisleGuide+' 排一端；端线外没有可进入的车厢。';
+       }
+       paintAisleGuide(clock())
+      });
+      guide.dataset.g102AisleGuide='';
+      function aisleActive(t){
+       const r=railRecord?.(),j=resting();
+       return game.dataset.cabin==='高铁'&&!restore.windowSide?.()&&railwayPassage(j,line,r?.generation)&&
+        j.from===leg.from&&j.to===leg.to&&j.departMotion===seat.departMotion&&j.arriveMotion===seat.arriveMotion&&
+        Number.isFinite(t)&&t>=j.departMotion&&t<j.arriveMotion&&
+        !r.railHistory?.some(v=>v?.id===j.id&&v.generation===j.generation&&v.to===j.to)
+      }
+      paintAisleGuide=t=>{
+       const active=aisleActive(t);
+       if(!active){delete leg.cabinAisleGuide;hint.textContent=''}
+       guide.hidden=hint.hidden=!active||(!leg.cabinAisleGuide&&!g102NearbyAisleEnd(leg,...position()));
+       guide.disabled=guide.hidden;
+       guide.textContent=leg.cabinAisleGuide?'隐藏通道标记':'标出本节通道'
+      };
+      paintAisleGuide(clock());
      }
      if(line.path.length===2&&seat.passenger){
       leg.cabinJourneyNeighbor=seat.passenger;
@@ -977,7 +1009,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
-   paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);
+   paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);paintAisleGuide?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
    if(elapsed===null)return;
    progress.value=elapsed;
