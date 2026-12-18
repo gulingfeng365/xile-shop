@@ -382,7 +382,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     action.disabled=true;
     try{
      if(await save({type:'packObject',firm:q.firm,ticket:q.ticket,packed:!q.packed})){
-      if(q.packed&&key)set('');renderMapBag()
+      // The official receipt already reconciles the hand; q still describes the old row.
+      if(dialog.open)renderMapBag()
      }
     }finally{if(action.isConnected) action.disabled=!localEnabled||state()?.paused!==false}
    };
