@@ -4324,10 +4324,10 @@ function transitPlatformPoint(station,mode){
  const checkpoint=inside?(kind==='ordinaryRail'?'ordinaryRail':kind==='metro'&&tile.terminal?'transfer':'service'):null;
  return {x:point[0],y:point[1],id,tile,checkpoint};
 }
-function arrivedAtTransitPlatform(station,mode='公交'){
+function arrivedAtTransitPlatform(station,mode='公交',checkedPlatform){
  if(cycleRide||silverRide)return false;
  if(!station||car||cab||passage||bridgeRide||inDetention())return false;
- const platform=transitPlatformPoint(station,mode);
+ const platform=checkedPlatform===undefined?transitPlatformPoint(station,mode):checkedPlatform;
  if(!platform)return false;
  const {id,checkpoint,x:u,y:v}=platform;
  if(checkpoint)return inMetro()&&here()===id&&near()===checkpoint;
@@ -4642,7 +4642,9 @@ function silverTraffic(key,phase=society?.trafficTime()){
 }
 function canEnterSilver(bus){
  const rendered=renderedBuses.get(bus?.route);
- return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
+ return !document.hidden&&!silverRide&&!!busWait&&(!world63OwnerPlay||
+  busSeatScope(busWait.scope,society?.visualReturnScope(),society?.sessionRejected())==='same')&&
+  society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
@@ -4761,8 +4763,16 @@ function updateSilverBus(confirmedPhase=null){
   label(silverRide.line.label+' · 前往 '+silverRide.to+(bus?'':' · 正在恢复时钟'));
   return;
  }
- const leg=busWait;
- if(!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交')){
+ const leg=busWait,station=transportStops.get(leg.from);
+ const platform=world63OwnerPlay?transitPlatformPoint(station,'公交'):undefined;
+ const waitingIdentity=world63OwnerPlay?busSeatScope(leg.scope,society?.visualReturnScope(),society?.sessionRejected()):'same';
+ if(world63OwnerPlay&&leg.waitingFoot&&waitingIdentity!=='changed'&&(!platform||waitingIdentity==='pending')&&
+    arrivedAtTransitPlatform(station,'公交',leg.waitingFoot)){
+  // The last verified curb can keep a candidate waiting, never let them board.
+  busBoard.hidden=true;busCancel.hidden=false;
+  label('本站候车位置暂不可核对。原计划已保留，请在此站等候重新核对。');return
+ }
+ if(waitingIdentity!=='same'||!arrivedAtTransitPlatform(station,'公交',platform)){
   if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
  }
@@ -4824,8 +4834,15 @@ const silverService={
  },
  wait(leg){
   const line=matchingBusLine(leg);
-  if(!line||silverRide||!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交'))return false;
-  busWait={from:leg.from,to:leg.to,line,route:line.route,planned:leg};busLastWalk.hidden=true;busHud.hidden=false;updateSilverBus();return true;
+  if(!line||silverRide)return false;
+  const station=transportStops.get(leg.from);
+  const scope=world63OwnerPlay?society?.visualReturnScope():null;
+  const platform=world63OwnerPlay?transitPlatformPoint(station,'公交'):undefined;
+  if(world63OwnerPlay&&busSeatScope(scope,scope,society?.sessionRejected())!=='same'||
+     !arrivedAtTransitPlatform(station,'公交',platform))return false;
+  busWait={from:leg.from,to:leg.to,line,route:line.route,planned:leg,
+   ...(world63OwnerPlay?{scope,waitingFoot:{x:platform.x,y:platform.y}}:{})};
+  busLastWalk.hidden=true;busHud.hidden=false;updateSilverBus();return true;
  }
 };
 let autoTrip=null;
