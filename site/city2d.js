@@ -2883,7 +2883,7 @@ function clearPedestrianResume(){
 function resumePedestrianIntent(manual){
  if(!pedestrianResume||checkedPedestrianResume||!mapEntryPainted||document.hidden)return;
  checkedPedestrianResume=true;
- const goal=pedestrianResume.take(society?.visualReturnScope());
+ const goal=pedestrianResume.take(society?.pedestrianIntentIdentity());
  if(!goal||manual||path.length||waypoint||!firstStreetFoot||x!==firstStreetFoot.x||y!==firstStreetFoot.y||
     !society?.live()||society.sessionRejected()||!stableStreetView(society.tradeSnapshot())||
     paused()||!canPlanAtFeet()||autoTrip||busWait||!world.at(goal.x,goal.y)||!walkable(goal.x,goal.y,0))return;
@@ -4487,7 +4487,7 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  }
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true});
  if(pedestrianResume&&path.length&&waypoint?.mode==='步行'&&!autoTrip&&!busWait&&canPlanAtFeet()&&
-    society?.live()&&stableStreetView(society.tradeSnapshot())&&pedestrianResume.save(society.visualReturnScope(),destination))pedestrianResumeMarker=waypoint
+    society?.live()&&stableStreetView(society.tradeSnapshot())&&pedestrianResume.save(society.pedestrianIntentIdentity(),destination))pedestrianResumeMarker=waypoint
 }
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
 function footRoutePaused(){
