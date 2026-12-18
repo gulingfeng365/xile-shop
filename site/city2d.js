@@ -5244,7 +5244,8 @@ function updateMetro2(){
  const service=metro2SampleAtMotion(time);
  const ready=service?.from===metro.name&&service.doors>=.8&&society.live()&&!society.boardingIssue();
  metro2Board.disabled=!ready||metro2Busy;
- const title=ready?'乘上此班地铁 → '+service.to:'喜乐 2 号线 · 等待列车到站';
+ const direction=metro2Stops.find(name=>name!==metro.name);
+ const title=ready?'乘上此班地铁 → '+service.to:metro2Name+' · 开往 '+direction+' · 候车';
  if(metro2Board.textContent!==title)metro2Board.textContent=title
 }
 function openTransportDesk(){
