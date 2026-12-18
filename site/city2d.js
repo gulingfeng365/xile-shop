@@ -5443,8 +5443,9 @@ function destinationEntries(){
  for(const [id,q] of transportStops){
   const mode=q.mode||(existingRailStops.has(id)?'地铁':null);
   if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;
-  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],
-   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{
+  const metroEntrance=mode==='地铁';
+  rows.push({key:'station:'+mode+':'+id,name:metroEntrance?id+' · 地铁入口':id,near:[q.i*width+420,originY(q.j)+360],
+   detail:mode+'入口 · 乘车条件另行核对',aliases:metroEntrance?[id,id+mode+'站']:[id+mode+'站'],city:q.city,point:()=>{
     const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;
    }});
  }
