@@ -5361,6 +5361,13 @@ function selectFormalDestination(name,point){
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
   $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return
  }
+ if(manualLakeFooting()){
+  const frozen=(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)===true;
+  $('tripIntro').textContent=frozen?'人物在湖中，游戏已暂停。恢复后先回岸，再开始导航。':
+   shoreAssist?'人物在湖中，已开启辅助回岸。关闭「找地点」回到地图，上岸后再开始导航。':
+   '人物在湖中。关闭「找地点」回到地图，可用「辅助回岸」或手动回岸。上岸后再开始导航。';
+  return
+ }
  if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){
   $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return
  }
