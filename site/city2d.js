@@ -3326,7 +3326,8 @@ function enterFloor(lot,n){
   if(!up||office&&n===2)room.stairs=[630,450,n===2?'电梯':'楼梯',n===2?'前往'+area:'上楼',[570,472,128,61]];
   if(room.seat&&room.stairs)room.stairs=[665,490,'电梯','前往'+area,[601,478,128,49]];
   locNames.stairs=n===2?area:title;guideLines.stairs=n===2?'搭乘电梯到三楼。':'上楼可以帮忙'+activity+'。';
-  locNames.service=label;guideLines.service=n===3?activity+'。':up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
+  locNames.service=label;guideLines.service=n===3?activity+'。':up?
+   (world63OwnerPlay||world63ReadOnly?'去值班台查看本层服务。':'去值班台'+activity+'，赚取旅行券。'):'走到'+label+'前查看。';
   if(n===2&&lot.schoolIndex!=null){locNames.service='实训台';guideLines.service='到实训台参加专业实训。'}
   locNames.exit=up?'下楼':'出口';guideLines.exit=up?'回到'+(n-1)+'楼。':'回到'+lot.name+'门前。';
   if(lot.tower){
@@ -3510,7 +3511,12 @@ function desk(){
    add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室，三楼图书馆。'});
    if(national&&society.live())add('学籍与升学',()=>{modal.close();society.open(0,5,undefined,11)})
   }
-  const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';
+  const formalDesk=world63OwnerPlay||world63ReadOnly;
+  const note=t=>$('body').textContent=formalDesk?t:t+' · 现有 '+book.credit+' 券';
+  if(floor===2&&formalDesk){
+   $('body').textContent='本层的试玩活动尚未接入正式岗位或联邦币结算。';
+   return
+  }
   if(floor===2){
     const [title,activity,role]=shifts[lot.use];
     $('title').textContent=title+' · '+activity;
@@ -3527,7 +3533,9 @@ function desk(){
     }));
     return
   }
-  if(lot.use==='retail'){
+  if(lot.use==='retail'&&formalDesk){
+   $('body').textContent+='\n此处尚未开放正式购买鲜花或出售渔获，试玩记录不会计入正式账户。';
+  }else if(lot.use==='retail'){
     add('买花 · 5 券',()=>{
       if(book.credit<5)return note('旅行券不足，可去楼上帮忙');
       book.flowers++;changeCredit(-5);note('买到鲜花，点街坊可以送花')
@@ -3550,7 +3558,7 @@ function desk(){
       book.home={id:lot.plotId,x:a,y:b,name:lot.name};changeCredit(-20);note('已租住，可用地点导航回家')
     })
   }
-  add('上楼帮忙',()=>{modal.close();plan('stairs')})
+  add(formalDesk?'上楼查看':'上楼帮忙',()=>{modal.close();plan('stairs')})
 }
 
 let race=null,waypoint=null;
