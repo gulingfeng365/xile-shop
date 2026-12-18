@@ -56,6 +56,7 @@ import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
+import {g102CabinEndYaw} from './city2d-g102-cabin-ends.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
@@ -4251,6 +4252,12 @@ function boardPassenger(leg){
    if(passage!==leave||!trainRide||!canvas.dataset.cabin||windowSide||paused())return false;
    cabinYaw=nextG102CabinYaw(cabinYaw,step);lastPaint='';
    return true
+  };
+  leave.lookCabinEnd=command=>{
+   if(passage!==leave||!trainRide||!canvas.dataset.cabin||paused())return false;
+   const target=g102CabinEndYaw({leg,room:roomKey(),inside:true,windowSide,blocked:false,command});
+   if(target===null)return false;
+   cabinYaw=target;lastPaint='';return true
   };
  }
  if(hasWindow){

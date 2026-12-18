@@ -1,4 +1,5 @@
 import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102CabinEndKey} from './city2d-g102-cabin-ends.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
@@ -361,7 +362,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  document.addEventListener('keydown',e=>{
   if(!turnRail||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog:modal'))return;
   const cabin=!!game.dataset.cabin,key=e.key.toLowerCase();
-  // Cabin arrows still move feet; only Q/C/X are camera shortcuts there.
+  const cabinEnd=cabin&&g102CabinEndKey(e,e.target===game||hud.contains(e.target));
+  if(cabinEnd&&turnRail.lookCabinEnd?.(cabinEnd)){
+   e.preventDefault();e.stopImmediatePropagation();return
+  }
+  // Cabin arrows still move feet; Q/C/X retain the existing rotation controls.
   const left=key==='q'||!cabin&&key==='arrowleft',right=key==='c'||!cabin&&key==='arrowright',reset=key==='x';
   if(!left&&!right&&!reset||cabin&&!turnRail.cabin)return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -774,15 +779,31 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     car.textContent=(index===consist.cars-1?'车尾':index?'车厢':'车头')+' · '+(index+1)+'/'+consist.cars;
     tail.textContent=index===consist.cars-1?'看车头':'看车尾'
    }
-   const car=btn(panel,'',()=>cameraControl.follow(()=>focusCar((route.focus+1)%consist.cars)));
-   const tail=btn(panel,'',()=>cameraControl.follow(()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1)));
+   const lookCabinEnd=command=>{
+    if(!game.dataset.cabin||!restore.lookCabinEnd?.(command))return false;
+    refreshTurnLabels(true);return true
+   };
+   turnRail.lookCabinEnd=lookCabinEnd;
+   const endView=()=>!!game.dataset.cabin&&!!restore.lookCabinEnd;
+   const car=btn(panel,'',()=>endView()?lookCabinEnd('row1'):
+    cameraControl.follow(()=>focusCar((route.focus+1)%consist.cars)));
+   const tail=btn(panel,'',()=>endView()?lookCabinEnd('row8'):
+    cameraControl.follow(()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1)));
+   function refreshEndLabels(){
+    if(endView()){
+     car.textContent='看第 1 排端';tail.textContent='看第 8 排端';
+     car.setAttribute('aria-keyshortcuts','Home');tail.setAttribute('aria-keyshortcuts','End');
+    }else{
+     car.removeAttribute('aria-keyshortcuts');tail.removeAttribute('aria-keyshortcuts');focusCar(route.focus);
+    }
+   }
    focusCar(0);
    const view=btn(panel,cameraControl.label(),()=>cameraControl.toggle());
    view.dataset.railCameraToggle='';
    // The primary switch must not sit below three rows in a short phone tray.
    // Move the same button so its focus order matches the on-screen order.
    if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
-   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
+   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside);refreshEndLabels()}
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
