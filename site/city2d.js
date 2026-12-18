@@ -2863,7 +2863,7 @@ addEventListener('keydown',e=>{
     const cancelled=transitGuide?.cancel();
     // An unstarted reload intent has no journey job or marker to cancel yet.
     if(!cancelled&&pedestrianResume&&!checkedPedestrianResume&&firstStreetFoot&&
-       !path.length&&!waypoint&&!autoTrip&&!busWait&&stableStreetView(society?.tradeSnapshot())){
+       !path.length&&!waypoint&&!autoTrip&&!busWait&&canPlanAtFeet()&&stableStreetView(society?.tradeSnapshot())){
      checkedPedestrianResume=true;clearPedestrianResume();
     }
     stop();

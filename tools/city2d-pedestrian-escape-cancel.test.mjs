@@ -9,6 +9,8 @@ function section(start,end){
 }
 const keydown=section("addEventListener('keydown',e=>{\n  if(e.target===document.activeElement","addEventListener('keyup',e=>{\n if(down.delete");
 const restore=section('function resumePedestrianIntent(','let visualChanged=');
+const footEligibility=s.match(/^const canPlanAtFeet=.*;$/m)?.[0];
+assert.ok(footEligibility,'exact foot eligibility expected');
 const fixture=Function('args',`
  let handler, pickingDestination=args.picking??false, checkedPedestrianResume=false, readiness='pending';
  let cleared=0,stopped=0,found=0,glass=0,tried=0,planned=0,cabKeys=0;
@@ -19,7 +21,10 @@ const fixture=Function('args',`
  const passage=args.window?{windowSide:()=>1,window:()=>{glass++}}:null;
  const mapEntryPainted=true,x=331,y=485,firstStreetFoot={x,y};
  const path=args.active?[[x+17,y]]:[],waypoint=args.active?{x,y}:null,autoTrip=null,busWait=null;
- const stableStreetView=()=>!args.window&&!args.cab,canPlanAtFeet=()=>true;
+ const stableStreetView=()=>!args.window&&!args.cab;
+ const trainRide=args.trainRide?{line:'G102',carriage:1}:null,roadTrip=args.roadTrip?{destination:'云埠',segment:4}:null;
+ const manualLakeFooting=()=>false,silverRide=null,coastRide=null,cycleRide=null,bridgeRide=null,inDetention=()=>false;
+ ${footEligibility}
  const society={tradeSnapshot:()=>({}),pedestrianIntentReadStatus:()=>readiness,
   pedestrianIntentIdentity:()=>({scope:'scope',cid:'role'}),live:()=>true,sessionRejected:()=>false};
  const pedestrianResume={take:()=>{tried++;return {name:'总统府',x:400,y:500}}};
@@ -33,7 +38,7 @@ const fixture=Function('args',`
  ${restore}
  if(args.press!==false)handler({code:'Escape',target:{tagName:'BODY'},preventDefault(){}});
  const snapshot=()=>({cleared,stopped,found,glass,tried,planned,cabKeys,checkedPedestrianResume});
- return {first:snapshot(),read:()=>{readiness='verified';resumePedestrianIntent(false);return snapshot()}};
+ return {first:snapshot(),read:()=>{readiness='verified';resumePedestrianIntent(false);return snapshot()}, ride:()=>({trainRide,roadTrip})};
 `);
 test('street Escape cancels an unstarted pending intent before authenticated read completes',()=>{
  const f=fixture({});
@@ -59,4 +64,14 @@ test('existing active journey cancellation uses the existing path, not the reloa
  const f=fixture({active:true});
  assert.equal(f.first.cleared,0);
  assert.equal(f.first.stopped,1);
+});
+
+test('high-speed exterior and intercity road retain their ride and leave cold intent alone on Escape',()=>{
+ for(const args of [{trainRide:true},{roadTrip:true}]){
+  const f=fixture(args);
+  assert.deepEqual([f.first.cleared,f.first.checkedPedestrianResume,f.first.stopped],[0,false,1]);
+  assert.deepEqual(f.ride(),args.trainRide?{trainRide:{line:'G102',carriage:1},roadTrip:null}:
+   {trainRide:null,roadTrip:{destination:'云埠',segment:4}});
+  assert.equal(f.read().tried,0);
+ }
 });
