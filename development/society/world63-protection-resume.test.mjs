@@ -1,0 +1,115 @@
+// Run with node --experimental-vm-modules --test development/society/world63-protection-resume.test.mjs.
+// Exercise the real backpack event wiring. This is not a browser or an official account test.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import test from 'node:test';
+import {createContext,SourceTextModule} from 'node:vm';
+
+const loadSource=async name=>readFile(new URL('../../site/'+name,import.meta.url),'utf8');
+const modules=Object.fromEntries(await Promise.all([
+ 'city2d-pocket.js','city2d-official-backpack.js','city2d-scene-condition.js'
+].map(async name=>['./'+name,await loadSource(name)])));
+// Map artwork and civil-job catalogue are outside this fixture. The opened
+// bag has no borrowed items, admin privileges, or shop interactions.
+modules['./city2d-everyday.js']='export const parcel=()=>{};';
+modules['./city2d-jobs.js']='export const counters=[],towns=[],industries=[],cabinetVisit=null,cabinetTool=null,loanItemName=null;';
+
+const target=()=>new EventTarget();
+class Element extends EventTarget{
+ constructor(tag){
+  super();this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.style={};
+  this.hidden=false;this.open=false;this.textContent='';
+ }
+ append(...nodes){for(const child of nodes){child.parent=this;this.children.push(child)}}
+ after(...nodes){
+  const p=this.parent;if(!p)throw Error('fixture node has no parent');
+  p.children.splice(p.children.indexOf(this)+1,0,...nodes);
+  for(const child of nodes)child.parent=p;
+ }
+ replaceChildren(...nodes){this.children=[];this.append(...nodes)}
+ setAttribute(key,value){this.attrs[key]=String(value)}
+ querySelectorAll(selector){
+  const direct=selector.startsWith(':scope > ');
+  if(direct)selector=selector.slice(9);
+  const attr=selector.match(/^\[([^=\]]+)(?:=([^\]]+))?\]$/);
+  const matches=e=>attr?Object.hasOwn(e.attrs,attr[1])&&(attr[2]===undefined||e.attrs[attr[1]]===attr[2]):
+   selector.startsWith('.')?e.className===selector.slice(1):e.tag===selector;
+  const nodes=this.children.filter(matches);
+  if(!direct)for(const e of this.children)nodes.push(...e.querySelectorAll(selector));
+  return nodes;
+ }
+ querySelector(selector){return this.querySelectorAll(selector)[0]??null}
+ showModal(){this.open=true}
+ getContext(){return new Proxy({},{get:()=>()=>({addColorStop(){}})})}
+}
+
+const worn=value=>({me:{sceneCondition:{protection:{value,max:12}}}});
+const bare=()=>({me:{sceneCondition:{health:{value:100,max:100},shield:{value:30,max:30}}}});
+const scopeA='a'.repeat(64),scopeB='b'.repeat(64);
+const shelfURL='/api/world/world63/society/official-backpack',nutritionURL='/api/nutrition';
+
+async function fixture(){
+ const ids=Object.fromEntries(['armory','kitGrid','kitLoans','armoryOpen','kitNav','inventory','useItem','carnival','pocket','photo']
+  .map(id=>[id,new Element('div')]));
+ ids.kitLoans.append(new Element('div'));
+ ids.inventory.append(new Element('p'),new Element('section'));
+ let state=worn(12),scope=scopeA,reads=0,domainWrites=0;
+ const requests=[];
+ const document=Object.assign(target(),{hidden:false,getElementById:id=>ids[id],createElement:tag=>new Element(tag)});
+ const window=target();
+ const fetch=async (path,options={})=>{
+  requests.push([path,options.method??'GET']);
+  if(path===shelfURL)return Response.json({source:'official-owned-sku',access:'read-only',truncated:false,items:[]});
+  if(path===nutritionURL)return Response.json({status:{satiation:100,thirst:100,updatedAt:null},rules:{}});
+  throw Error('unexpected network route in worn-protection fixture');
+ };
+ const context=createContext({document,window,fetch,addEventListener:window.addEventListener.bind(window),
+  AbortController,AbortSignal});
+ const code=Object.fromEntries(Object.entries(modules).map(([id,source])=>[id,new SourceTextModule(source,{identifier:id,context})]));
+ const entry=code['./city2d-pocket.js'];
+ await entry.link(async id=>{assert.ok(code[id],id);return code[id]});
+ await entry.evaluate();
+ const inventory=entry.namespace.pocket(new Element('canvas'),()=>true,()=>{},()=>{},{
+  official:true,state:()=>state,officialIdentity:()=>scope,free:()=>true,
+  refreshOwnerEquipment:async()=>{reads++},post:async()=>{domainWrites++}
+ });
+ ids.pocket.onclick();
+ const row=ids.inventory.querySelector('[data-worn-protection]');
+ assert.ok(row);assert.equal(ids.inventory.open,true);
+ return {row,inventory,
+  saw:(snapshot,identity=scope)=>{state=snapshot;scope=identity;inventory.syncOwnerEquipment()},
+  visibility:hidden=>{document.hidden=hidden;document.dispatchEvent(new Event('visibilitychange'))},
+  show:persisted=>{window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted}))},
+  onlyRead:async min=>{
+   await new Promise(resolve=>setImmediate(resolve));
+   assert.ok(reads>=min,'foreground asks for a fresh projection');
+   assert.equal(domainWrites,0);
+   assert.ok(requests.some(([path])=>path===shelfURL));
+   assert.ok(requests.every(([path,method])=>[shelfURL,nutritionURL].includes(path)&&method==='GET'));
+  }
+ };
+}
+function expectRow(row,value=''){
+ assert.equal(row.textContent,value);
+ assert.equal(row.hidden,value==='');
+}
+
+test('visibility return with an outdated row does not resurrect wear; fresh bare projection stays empty',async()=>{
+ const f=await fixture();
+ expectRow(f.row,'已穿戴防具 · 耐久 12/12');
+ f.visibility(true);expectRow(f.row);
+ f.visibility(false);f.inventory.syncOwnerEquipment();expectRow(f.row);
+ f.saw(bare());expectRow(f.row);
+ f.saw(worn(0));expectRow(f.row,'已穿戴防具 · 耐久 0/12 · 已耗尽，不再提供额外护盾');
+ await f.onlyRead(2);
+});
+
+test('persisted pageshow revalidates an open bag independently; new bare role never inherits old wear',async()=>{
+ const f=await fixture();
+ f.show(false);expectRow(f.row,'已穿戴防具 · 耐久 12/12');
+ // Independently drive the persisted event with a still-painted old row.
+ // This isolates the handler rather than depending on visibilitychange.
+ f.show(true);f.inventory.syncOwnerEquipment();expectRow(f.row);
+ f.saw(bare(),scopeB);expectRow(f.row);
+ await f.onlyRead(2);
+});
