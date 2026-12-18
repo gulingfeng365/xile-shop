@@ -751,10 +751,12 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const turn=btn(panel,'',()=>turnRail(0,{reset:true}));
    const right=btn(panel,'↷',()=>turnRail(1,{relative:true}));
    const refreshTurnLabels=inside=>{
-    const cabin=inside&&!!restore.turnCabin;
+    const cabin=inside&&!!restore.turnCabin,windowOpen=cabin&&!!restore.windowSide?.();
+    left.disabled=turn.disabled=right.disabled=windowOpen;
     left.setAttribute('aria-label',cabin?'车厢左转':'跟车左转');
     right.setAttribute('aria-label',cabin?'车厢右转':'跟车右转');
-    turn.textContent=cabin?'车厢 '+restore.cabinYaw()+'° · 回正':'跟车 '+(bearing+1)+'/16 · 复位'
+    turn.textContent=windowOpen?'正在看窗外 · 离开车窗后可转向':
+     cabin?'车厢 '+restore.cabinYaw()+'° · 回正':'跟车 '+(bearing+1)+'/16 · 复位'
    };
    turnRail=(value,{relative=false,reset=false}={})=>{
     if(game.dataset.cabin&&restore.turnCabin){
@@ -782,7 +784,8 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    // The primary switch must not sit below three rows in a short phone tray.
    // Move the same button so its focus order matches the on-screen order.
    if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
-   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
+   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)};
+   if(restore.windowSide)restore.onwindow=()=>refreshTurnLabels(!!game.dataset.cabin)
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'

@@ -4270,6 +4270,7 @@ function boardPassenger(leg){
     delete canvas.dataset.railGrade;delete canvas.dataset.railView;delete canvas.dataset.heading
    }
    windowBack.hidden=!windowSide;lastTrainFrame=-Infinity;lastPaint='';
+   leave.onwindow?.(windowSide); // Reflect the actual view even before a new clock frame.
    return true
   };
  }
