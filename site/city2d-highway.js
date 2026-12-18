@@ -72,17 +72,37 @@ export function motorway(x,y,destination,{surveyOnly=false}={}){
   }
  }
  const length=path.at(-1).at;
- function point(distance,side=0){
+ function segment(distance){
   let lo=0,hi=path.length-1;
   while(hi-lo>1){
    const k=(lo+hi)>>1;
    if(path[k].at<=distance)lo=k;else hi=k
   }
-  const {a,b,dx,dy,at}=path[lo],offset=distance-at;
-  const edge=path[hi].edge;
-  return {x:a+dx*offset-dy*side,y:b+dy*offset+dx*side,heading:Math.atan2(dy,dx),edge}
+  return lo
  }
- return {x,y,from,destination,steps,length,point,at:0,side:56,cruise:false,speed:0}
+ function projectLane(lo,distance,side,heading){
+  const {a,b,dx,dy,at}=path[lo],offset=distance-at;
+  return {x:a+dx*offset-dy*side,y:b+dy*offset+dx*side,heading,edge:path[lo+1].edge}
+ }
+ function point(distance,side=0){
+  const lo=segment(distance),p=path[lo];
+  return projectLane(lo,distance,side,Math.atan2(p.dy,p.dx))
+ }
+ function paintSampler(){
+  // Each ribbon samples the same centerline distances at different offsets.
+  // Remember the segment and tangent for this paint only, not world poses.
+  const samples=new Map();
+  return (distance,side=0)=>{
+   let sample=samples.get(distance);
+   if(!sample){
+    const lo=segment(distance),p=path[lo];
+    sample=[lo,Math.atan2(p.dy,p.dx)];
+    if(samples.size<640)samples.set(distance,sample);
+   }
+   return projectLane(sample[0],distance,side,sample[1])
+  }
+ }
+ return {x,y,from,destination,steps,length,point,paintSampler,at:0,side:56,cruise:false,speed:0}
 }
 export function drive(q,dt,gas,steer,brake,reverse,top,accel){
  if(brake||reverse){
@@ -128,8 +148,9 @@ export function paintRoad(c,q,w,h,zoom,angle,t,vehicle,stamp){
  const lanes=laneCount(center.edge.level),edge=lanes*78+15;
  const climate=Math.floor(center.y/unit/130)%3,colors=palettes[Math.abs(climate)];
  const trees=climate===0?'snow':null;
+ const sample=q.paintSampler?.()??((at,side)=>q.point(at,side));
  function p(at,side){
-  const point=q.point(at,side),x=point.x-center.x,y=point.y-center.y;
+  const point=sample(at,side),x=point.x-center.x,y=point.y-center.y;
   return {x:x*co-y*si,y:(x*si+y*co)*groundPitch,a:point.heading+angle}
  }
  c.save();c.translate(w/2,h/2);c.scale(scale,scale);
