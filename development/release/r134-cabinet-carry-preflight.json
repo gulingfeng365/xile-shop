@@ -1,0 +1,78 @@
+{
+  "baselineGit": "212489ea6de8b7d9361965fc79e8dfb952b6ee62",
+  "scope": "Ordinary in-game registered camera/flute/lantern bag display on foreground, not equipment permissions or use",
+  "production": {
+    "release": "R134",
+    "asset": "/city2d-pocket.js",
+    "beforeSha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+    "knownAnchors": [
+      288,
+      348,
+      356,
+      372,
+      377,
+      538,
+      547,
+      746,
+      752
+    ],
+    "built": false
+  },
+  "hunks": [
+    {
+      "old": "export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,",
+      "replacement": "// Ordinary cabinet display only. A new foreground cannot use a cached\n// held-row or an unscoped action reply as new identity evidence.\nexport function createCabinetCarryDisplay(isKnownTool){\n let accepted=null,withheld=null,waiting=false;\n const validScope=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);\n const generation=p=>p?.generation===undefined?1:p.generation;\n const ownId=p=>typeof p?.cid==='string'&&p.cid.length>0?p.cid:null;\n function suspend(data){\n  waiting=waiting||isKnownTool(data?.me?.carried)||accepted?.wasTool===true;\n  accepted=null;withheld=data;\n }\n function read(data,scope,hidden=false){\n  const me=data?.me,q=me?.carried,tool=isKnownTool(q);\n  if(hidden||!validScope(scope)){\n   suspend(data);\n   return {carried:tool?null:q,checking:tool||waiting}\n  }\n  if(accepted&&accepted.scope!==scope){waiting=waiting||accepted.wasTool;withheld=accepted.frame;accepted=null}\n  if(data!==withheld&&me&&data?.readOnly===true&&data.preview===false&&data.visualReturnScope===scope){\n   const gen=generation(me);\n   if(Number.isSafeInteger(gen)&&gen>0){\n    accepted={scope,frame:data,cid:ownId(me),gen,wasTool:tool};waiting=false;\n   }\n  }\n  if(!tool)return {carried:q,checking:!q&&waiting};\n  if(!Number.isSafeInteger(q.ticket)||q.ticket<1)return {carried:null,checking:true};\n  const same=accepted?.scope===scope&&(accepted.frame===data||\n   data?.visualReturnScope==null&&!!accepted.cid&&ownId(me)===accepted.cid&&generation(me)===accepted.gen);\n  if(same){accepted.wasTool=true;return {carried:q,checking:false}}\n  return {carried:null,checking:true}\n }\n return {read,suspend};\n}\n\nexport function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,"
+    },
+    {
+      "old": " let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;\n let ownerGearBusy=false,wornProtection,ownerCollection;",
+      "replacement": " let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;\n let ownerGearBusy=false,wornProtection,ownerCollection;\n const cabinetView=createCabinetCarryDisplay(q=>!!(Number.isSafeInteger(q?.firm)&&q.firm>=0&&cabinetTool(q.tool,q.firm%12)));\n let cabinetRead=null,shownCabinetScope=null;\n function refreshBagCarry(force=false){\n  if(!cabinetView.read(state(),officialIdentity(),document.hidden).checking){\n   void refreshOwnerEquipment(force);return\n  }\n  if(!cabinetRead){\n   cabinetRead=Promise.resolve().then(()=>post()).catch(()=>null);\n   void cabinetRead.finally(()=>{cabinetRead=null});\n  }\n }"
+    },
+    {
+      "old": "  if(!official||!ownerGear||!dialog.open)return;",
+      "replacement": "  if(!official||!ownerGear||!dialog.open)return;\n  if(shownCabinetScope&&(document.hidden||shownCabinetScope!==officialIdentity())){\n   shownCabinetScope=null;equipment?.replaceChildren();\n  }"
+    },
+    {
+      "old": "  const q=data?.me?.carried;",
+      "replacement": "  const carry=cabinetView.read(data,officialIdentity(),document.hidden),q=carry.carried;\n  shownCabinetScope=q?.tool?officialIdentity():null;"
+    },
+    {
+      "old": "  }else make(equipment,'p',data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');",
+      "replacement": "  }else make(equipment,'p',carry.checking?'正在核对已领用器材。':data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');"
+    },
+    {
+      "old": "   mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;",
+      "replacement": "   mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;\n   shownCabinetScope=null;"
+    },
+    {
+      "old": "   if(document.hidden){clearNotebook();wornProtection.suspend(state())}",
+      "replacement": "   if(document.hidden){clearNotebook();wornProtection.suspend(state());cabinetView.suspend(state())}"
+    },
+    {
+      "old": "    wornProtection.suspend(state());\n    renderMapBag();refreshShelf();void refreshOwnerEquipment(true)",
+      "replacement": "    wornProtection.suspend(state());cabinetView.suspend(state());\n    renderMapBag();refreshShelf();refreshBagCarry(true)"
+    },
+    {
+      "old": "  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});",
+      "replacement": "  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());cabinetView.suspend(state());ownerCollection.clear()});"
+    },
+    {
+      "old": "    wornProtection.suspend(state());\n    if(!load)void refreshShelf();\n    void refreshOwnerEquipment(true)",
+      "replacement": "    wornProtection.suspend(state());cabinetView.suspend(state());\n    renderMapBag();if(!load)void refreshShelf();\n    refreshBagCarry(true)"
+    },
+    {
+      "old": "   renderMapBag();refreshShelf();void refreshOwnerEquipment();return",
+      "replacement": "   renderMapBag();refreshShelf();refreshBagCarry();return"
+    },
+    {
+      "old": " },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}",
+      "replacement": " },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official){cabinetView.read(state(),officialIdentity(),document.hidden);if(dialog.open)renderMapBag()}},dancing:()=>key==='flute'&&celebrate>elapsed}"
+    }
+  ],
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test tools/city2d-cabinet-carry-foreground.test.mjs",
+    "desktopAcceptance": false,
+    "realSite": false,
+    "productionMutation": false
+  },
+  "guard": "The original issued object remains on the server. Repaint only after the existing read-only normal map response has the currently verified scope and its own carried record. Reuse valid own scope for same native-life normal replies only after verified GET. No new task, photo, equip/unequip, state write or direct permissions. No polling timer added; actual rendering/pose controls unchanged."
+}

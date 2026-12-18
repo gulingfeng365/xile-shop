@@ -82,6 +82,40 @@ function tableSetting(c,t){
  paper(c,-2,-14+h,4,12,'#7e9696');paper(c,-1,-14+h,2.5,11,'#eef5ec');
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
+// Ordinary cabinet display only. A new foreground cannot use a cached
+// held-row or an unscoped action reply as new identity evidence.
+export function createCabinetCarryDisplay(isKnownTool){
+ let accepted=null,withheld=null,waiting=false;
+ const validScope=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+ const generation=p=>p?.generation===undefined?1:p.generation;
+ const ownId=p=>typeof p?.cid==='string'&&p.cid.length>0?p.cid:null;
+ function suspend(data){
+  waiting=waiting||isKnownTool(data?.me?.carried)||accepted?.wasTool===true;
+  accepted=null;withheld=data;
+ }
+ function read(data,scope,hidden=false){
+  const me=data?.me,q=me?.carried,tool=isKnownTool(q);
+  if(hidden||!validScope(scope)){
+   suspend(data);
+   return {carried:tool?null:q,checking:tool||waiting}
+  }
+  if(accepted&&accepted.scope!==scope){waiting=waiting||accepted.wasTool;withheld=accepted.frame;accepted=null}
+  if(data!==withheld&&me&&data?.readOnly===true&&data.preview===false&&data.visualReturnScope===scope){
+   const gen=generation(me);
+   if(Number.isSafeInteger(gen)&&gen>0){
+    accepted={scope,frame:data,cid:ownId(me),gen,wasTool:tool};waiting=false;
+   }
+  }
+  if(!tool)return {carried:q,checking:!q&&waiting};
+  if(!Number.isSafeInteger(q.ticket)||q.ticket<1)return {carried:null,checking:true};
+  const same=accepted?.scope===scope&&(accepted.frame===data||
+   data?.visualReturnScope==null&&!!accepted.cid&&ownId(me)===accepted.cid&&generation(me)===accepted.gen);
+  if(same){accepted.wasTool=true;return {carried:q,checking:false}}
+  return {carried:null,checking:true}
+ }
+ return {read,suspend};
+}
+
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
  ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
@@ -277,6 +311,17 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  const intro=dialog.querySelector(':scope > p');
  let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
  let ownerGearBusy=false,wornProtection,ownerCollection;
+ const cabinetView=createCabinetCarryDisplay(q=>!!(Number.isSafeInteger(q?.firm)&&q.firm>=0&&cabinetTool(q.tool,q.firm%12)));
+ let cabinetRead=null,shownCabinetScope=null;
+ function refreshBagCarry(force=false){
+  if(!cabinetView.read(state(),officialIdentity(),document.hidden).checking){
+   void refreshOwnerEquipment(force);return
+  }
+  if(!cabinetRead){
+   cabinetRead=Promise.resolve().then(()=>post()).catch(()=>null);
+   void cabinetRead.finally(()=>{cabinetRead=null});
+  }
+ }
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -291,6 +336,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(!notebook.current())clearNotebook();
   }
   if(!official||!ownerGear||!dialog.open)return;
+  if(shownCabinetScope&&(document.hidden||shownCabinetScope!==officialIdentity())){
+   shownCabinetScope=null;equipment?.replaceChildren();
+  }
   ownerCollection?.reconcile();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
@@ -353,7 +401,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   list.hidden=true;
   equipment.replaceChildren();
   const canManage=localEnabled&&data?.paused===false;
-  const q=data?.me?.carried;
+  const carry=cabinetView.read(data,officialIdentity(),document.hidden),q=carry.carried;
+  shownCabinetScope=q?.tool?officialIdentity():null;
   const mapAction=(host,label,action)=>useButton(host,label,action,!canManage);
   const runMapAction=async command=>{
    if(!localEnabled||state()?.paused!==false)return;
@@ -396,7 +445,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    }
    if(canManage&&!atCounter(q.firm))
     mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{dialog.close();travel(Math.floor(q.firm/12),q.firm%12)});
-  }else make(equipment,'p',data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');
+  }else make(equipment,'p',carry.checking?'正在核对已领用器材。':data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');
   make(equipment,'small',canManage?'可以前往单位一楼的物品柜查看可领用物品。':data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':'请在官网账户完成角色建档；此处不会为你创建另一个角色。');
   if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{dialog.close();visitCounter()});
   if(canManage){
@@ -529,6 +578,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
+   shownCabinetScope=null;
    ownerCollection.clear();wornProtection.clear();
   }
   dialog.addEventListener('close',()=>{
@@ -536,20 +586,20 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    clearOfficial();
   });
   document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){clearNotebook();wornProtection.suspend(state())}
+   if(document.hidden){clearNotebook();wornProtection.suspend(state());cabinetView.suspend(state())}
    if(!dialog.open)return;
    if(document.hidden)clearOfficial();
    else {
-    wornProtection.suspend(state());
-    renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
+    wornProtection.suspend(state());cabinetView.suspend(state());
+    renderMapBag();refreshShelf();refreshBagCarry(true)
    }
   });
-  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});
+  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());cabinetView.suspend(state());ownerCollection.clear()});
   window.addEventListener('pageshow',event=>{
    if(event.persisted&&dialog.open&&!document.hidden){
-    wornProtection.suspend(state());
-    if(!load)void refreshShelf();
-    void refreshOwnerEquipment(true)
+    wornProtection.suspend(state());cabinetView.suspend(state());
+    renderMapBag();if(!load)void refreshShelf();
+    refreshBagCarry(true)
    }
   });
  }
@@ -557,7 +607,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   clear();
   if(official){
    if(!dialog.open)dialog.showModal();
-   renderMapBag();refreshShelf();void refreshOwnerEquipment();return
+   renderMapBag();refreshShelf();refreshBagCarry();return
   }
   supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
  };
@@ -749,7 +799,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')
- },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
+ },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official){cabinetView.read(state(),officialIdentity(),document.hidden);if(dialog.open)renderMapBag()}},dancing:()=>key==='flute'&&celebrate>elapsed}
 }
 
 export function renderItem(c,p,x,t){
