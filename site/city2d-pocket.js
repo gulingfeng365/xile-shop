@@ -83,6 +83,7 @@ function tableSetting(c,t){
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
+ ordinaryLoanActionScope=()=>null,
  ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
@@ -93,11 +94,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }else if(dialog.open)dialog.querySelector('p').textContent=message;
   else tell(message)
  }
- async function save(command){
-  if(saving)return;
+ async function save(command,stillHere=null){
+  if(saving||stillHere&&!stillHere())return;
   saving=true;
   try{
    const result=await post(command);
+   if(stillHere&&!stillHere())return;
    if(result?.me){tell(result.me.history[0]);return result.me}
    const message=result?.error||'正在同步，请稍后再试';
    notice(message);
@@ -372,8 +374,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    const row=make(equipment,'p',loanItemName(q)+' · '+(q.packed?'已收纳':'手持'));
    if(!q.tool)row.prepend(loanArt(q.firm%12));
    const action=make(equipment,'button',q.packed?'拿到手里':'收进背包');
+   const role=officialIdentity();
+   const rowStillHere=()=>dialog.open&&typeof role==='string'&&/^[0-9a-f]{64}$/.test(role)&&ordinaryLoanActionScope()===role;
    action.type='button';action.disabled=!canManage;
    action.onclick=async()=>{
+    // The ticket identifies the object, not the character who pressed this row.
+    if(!action.isConnected||!rowStillHere())return;
     const latest=state()?.me?.carried;
     if(!localEnabled||state()?.paused!==false||latest?.firm!==q.firm||latest.ticket!==q.ticket||Boolean(latest.packed)!==Boolean(q.packed)){
      renderMapBag();notice('领用状态已变化，请重新选择。');return
@@ -381,10 +387,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     if(q.packed&&!free()){notice('请先收起当前手持物品。');return}
     action.disabled=true;
     try{
-     if(await save({type:'packObject',firm:q.firm,ticket:q.ticket,packed:!q.packed})){
-      if(q.packed&&key)set('');renderMapBag()
+     if(await save({type:'packObject',firm:q.firm,ticket:q.ticket,packed:!q.packed},rowStillHere)&&rowStillHere()){
+      // The official receipt already reconciles the hand; q still describes the old row.
+      if(dialog.open)renderMapBag()
      }
-    }finally{if(action.isConnected) action.disabled=!localEnabled||state()?.paused!==false}
+    }finally{if(action.isConnected) action.disabled=!localEnabled||state()?.paused!==false||!rowStillHere()}
    };
    if(canManage&&!q.tool&&!q.missing&&!q.found){
     const task=cabinetVisit(q,data.tick),dest=data.firms[task.firm];

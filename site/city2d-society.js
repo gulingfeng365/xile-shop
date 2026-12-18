@@ -998,6 +998,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
   let admissionReceived=false;
   const issuedGearEpoch=ownerLease.epoch();
+  const issuedLoanActionScope=world63OwnerPlay&&command?.type==='packObject'?visualReturnScope:undefined;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -1011,6 +1012,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const result=await res.json();
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
+   // An already sent loan action may have finished at the service. Its
+   // projection must not update this tab after a known role loss.
+   if(issuedLoanActionScope!==undefined&&(!issuedLoanActionScope||sessionRejected||issuedLoanActionScope!==visualReturnScope)){
+    pending=null;return null
+   }
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
    if((world63ReadOnly||world63OwnerPlay)&&!command){
     npcAgeOrigin=Number.isSafeInteger(result.npcAgeOriginMs)&&result.npcAgeOriginMs>=0?result.npcAgeOriginMs:null;
