@@ -523,7 +523,7 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
 }
 const drivingDashboard=world63OwnerPlay?compactDrivingDashboard({world:worldViewport,play:$('play'),dashboard:$('dashboard'),
  reverse:$('reverse'),doc:document,media:matchMedia('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')}):null;
-function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}){
+function phoneWorldPresentation({frame,enter,leave,returnFocus,fallbackFocus,media,doc,notice}){
  let mode=null,pending=false;
  function show(next){
   mode=next;
@@ -535,7 +535,10 @@ function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}
   enter.disabled=pending;
  }
  const sync=()=>show(mode);
- const restoredFocus=()=>returnFocus.focus({preventScroll:true});
+ const restoredFocus=()=>{
+  const target=returnFocus.getClientRects().length?returnFocus:fallbackFocus;
+  target.focus({preventScroll:true})
+ };
  async function open(){
   if(pending||mode||!media.matches||doc.fullscreenElement||doc.querySelector('dialog:modal'))return false;
   pending=true;sync();
@@ -595,7 +598,7 @@ if(world63OwnerPlay){
   enter.id='mapPresentationEnter';enter.type='button';enter.textContent='全屏游戏';enter.hidden=true;
   leave.id='mapPresentationExit';leave.type='button';leave.hidden=true;
   worldViewport.append(enter);worldFrame.append(leave);
-  mapPresentation=phoneWorldPresentation({frame:worldFrame,enter,leave,returnFocus:viewToggle,doc:document,notice:tell,
+  mapPresentation=phoneWorldPresentation({frame:worldFrame,enter,leave,returnFocus:viewToggle,fallbackFocus:canvas,doc:document,notice:tell,
    media:matchMedia('(pointer:coarse) and (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')});
   enter.addEventListener('click',closeViewTools);
  }
