@@ -309,6 +309,12 @@ export function railJourneyHud(world){
  const bar=make('div','railJourneyBar'),number=make('span','railJourneyNumber');
  bar.setAttribute('role','group');
  const next=make('span','railJourneyNext'),left=make('span','railJourneyRemaining');
+ left.setAttribute('role','status');
+ function setRemaining(text){
+  if(left.textContent!==text)left.textContent=text;
+  const label=number.textContent+' · '+next.title+' · '+left.textContent;
+  if(bar.getAttribute('aria-label')!==label)bar.setAttribute('aria-label',label);
+ }
  const toggle=make('button','railJourneyToggle','选项');toggle.type='button';
  const tray=make('div','railJourneyTray');tray.id='railJourneyOptions';
  toggle.setAttribute('aria-controls',tray.id);
@@ -330,9 +336,10 @@ export function railJourneyHud(world){
  bar.append(number,next,left,toggle);hud.append(bar,tray);world.append(hud);expanded(false);
  return {element:hud,show(panel,{name,to,remaining}){
   number.textContent=name;next.textContent=to;next.title='下一站：'+to;
-  left.textContent='剩 '+remaining+' 站';
-  bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent);
+  setRemaining('剩 '+remaining+' 站');
   tray.replaceChildren(panel);tray.scrollTop=0;expanded(false);hud.hidden=false
+ },arrivalPending(ready){
+  setRemaining(ready?'等待到站确认':'正在同步，尚未确认到站');
  },collapse(){expanded(false)},hide(){
   expanded(false);hud.hidden=true
  }};
@@ -993,7 +1000,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     if(landed&&t-start>=progress.max)next();
     return
    }
-   if(progress.value>=progress.max){if(!railTrip||departureReady())next();return}
+   if(progress.value>=progress.max){
+    const ready=!railTrip||departureReady();
+    // The clock predicts the end of motion, but only a receipt ends the ride.
+    if(railTrip&&boarded)railHud.arrivalPending(ready);
+    if(ready)next();
+    return
+   }
    if(route){
     railRatio=progress.position;
     paintRailPosition()
