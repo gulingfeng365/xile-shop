@@ -989,8 +989,11 @@ function interact(preferStall=false){
    const origin=officialRentalExit();
    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
    officialHomeBuild=rentalEntryFoot=null;
-   [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);
-   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')
+   const door=street[locationId];
+   const railExit=world63OwnerPlay&&inMetro()&&metro?.mode==='高铁'&&door?.[2]===metro.name?door[2]:null;
+   [x,y]=origin??door;locationId='street';world.syncFronts(companyList);
+   delete canvas.dataset.floor;roomArt=null;destinations();
+   tell(origin?'已回到公寓门前。':railExit?'已从 '+railExit+' 出站。':'回到银杏路。')
   }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
