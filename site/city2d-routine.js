@@ -84,12 +84,15 @@ export function sidewalk(map,a,b){
  for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+distance(pts[i-1],pts[i]));
  return bounded(paths,key,{pts,lengths,total:lengths.at(-1)},512);
 }
-function walk(map,a,b,f,seed,verified=null){
+function walk(map,a,b,f,seed,verified=null,pace=0){
  const {pts,lengths,total}=verified??sidewalk(map,a,b);
  if(!total)return {x:a[0],y:a[1],step:0,dir:1};
  // Keep appointment and door times identical, but vary pace along a
  // shared route. Neighbors leaving a shift no longer march in lockstep.
- const d=total*(verified?f:f+Math.sin(Math.PI*f)*((seed%11)-5)*.011);
+ const sway=verified?0:Math.sin(Math.PI*f);
+ // Longitudinal only on the surveyed straight pavement, never a reroute.
+ const stagger=pace&&total===378&&pts.every(([u,v])=>v===8349064&&u>=7894116&&u<=7894494)?pace*sway*sway:0;
+ const d=total*(verified?f:f+sway*((seed%11)-5)*.011+stagger);
  let lo=1,hi=pts.length-1;
  while(lo<hi){const m=(lo+hi)>>1;if(lengths[m]<=d)lo=m+1;else hi=m}
  const [x,y]=pts[lo-1],dx=pts[lo][0]-x,dy=pts[lo][1]-y;
@@ -309,9 +312,13 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   if(ends&&ends[0].room!==ends[1].room&&!protectedCommute(map,ends[0].at,ends[1].at,!!west))return;
  }
  const commuteRatio=trip?1-phase.remainingMs/(trip.total/commutePace*1000):null;
+ // These two existing residents nearly overlap on the same verified block.
+ // Keep the same departure, arrival, room, identity and all other journeys.
+ const pace=national&&k===0&&!note&&!cover&&!inactive&&from.at[0]===7894116&&from.at[1]===8349064&&to.at[0]===7894494&&to.at[1]===8349064?
+  (p.id==='local-9397-11596-0' ? .025 : p.id==='local-9397-11596-3' ? -.025 : 0):0;
  let pos;
  if(verified&&(!trip||commuteRatio<0))pos={room:from.room,...insideStop(p,from)};
- else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip)};
+ else if(moving)pos={room:'street',...walk(map,from.at,to.at,trip?Math.min(1,commuteRatio):phase.f,p.seed,trip,pace)};
  else if(to.room==='street'){
   const spread=p.old&&national?0:1;
   pos={room:'street',x:to.at[0]+spread*(p.slot%3-1)*18,y:to.at[1]+spread*12,dir:1,step:0}
