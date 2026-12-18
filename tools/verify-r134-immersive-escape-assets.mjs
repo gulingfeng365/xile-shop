@@ -11,6 +11,7 @@ const details=recipe.modes[mode].assets.map((spec,i)=>{
  const before=raw.toString('utf8');assert.equal(sha(before),sha(raw),'expected byte-identical UTF-8');
  assert.equal(count(before,spec.old),1);assert.equal(count(before,spec.next),0);
  const after=before.replace(spec.old,spec.next);
+ if(spec.afterSha256)assert.equal(sha(after),spec.afterSha256,'candidate bytes do not match preverified changed asset');
  assert.equal(count(after,spec.next),1);
  assert.equal(after.replace(spec.next,spec.old),before,'single-change reverse must recover exact base');
  if(mode==='after-preview'&&i===0){
