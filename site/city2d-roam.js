@@ -1,4 +1,5 @@
 import {installStreetLights,prepareRoadPlantings} from './city2d-streets.js';
+import {installOrdinaryFrontage} from './city2d-building-frontage.js';
 import {cartBay} from './city2d-market.js';
 import {coreStops} from './city2d-geometry.js';
 import {workLayer,replacePlots} from './city2d-works.js';
@@ -321,7 +322,9 @@ export function expand(world,years,register,survey=false){
       register(block,false);
       for(const lot of block.lots)world.venues.delete(lot.plotId);
     }
-    cache.set(key,tile);register(tile,true);
+    cache.set(key,tile);
+    if(national)installOrdinaryFrontage(tile,world);
+    register(tile,true);
     return tile
   }
   return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})
