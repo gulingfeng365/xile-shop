@@ -139,9 +139,10 @@ export function isolatedParkingEnd({env,world,observeEnding,observeDeparture,obs
  // changing claims here. The observation attests actual swept movement that
  // already occurred under the future authoritative driving system.
  persist.release=async function releaseObservedDeparture(actor,endId){
-  if(requireMotionOwner||!id(actor)||!id(endId)||typeof observeDeparture!=='function')return deny('no-departure-provider');
+  if(!id(actor)||!id(endId)||typeof observeDeparture!=='function')return deny('no-departure-provider');
   const auth=await readAuthority(env,actor);
-  if(!auth.ok||auth.clock.paused||auth.clock.rate!==50||!time(auth.clock.revision))return deny('clock-unavailable-or-paused');
+  if(!auth.ok||auth.clock.paused||!time(auth.clock.revision)||
+     (requireMotionOwner?!modernClock(auth.clock):auth.clock.rate!==50))return deny('clock-unavailable-or-paused');
   const person=await db.prepare(`SELECT body FROM society_entities WHERE kind='people' AND entity_id=?`).bind(actor).first();
   const epoch=await readWorld63Epoch(db);
   if(!person||!epoch)return deny('no-existing-occupant');
@@ -151,8 +152,10 @@ export function isolatedParkingEnd({env,world,observeEnding,observeDeparture,obs
   // driving or expand who may have occupied the original title.
   if(!title||!scope)return deny('no-existing-occupant');
   const epochKey=JSON.stringify([epoch.request_id,epoch.world_ms]);
+  const durableTitle=requireMotionOwner?isolatedParkingInstanceKey(me,title):title.key;
+  if(!durableTitle)return deny('registered-instance-unavailable');
   const row=await db.prepare(`SELECT * FROM world63_parked_pose_fixture WHERE actor=? AND scope=? AND title_key=? AND epoch_key=? AND occupied=1`)
-   .bind(actor,scope,title.key,epochKey).first();
+   .bind(actor,scope,durableTitle,epochKey).first();
   if(!row)return deny('no-existing-occupant');
   const record=await observeDeparture(endId);
   if(!record||record.actor!==actor||record.endId!==endId||record.complete!==true||record.titleKey!==title.key||
@@ -163,8 +166,17 @@ export function isolatedParkingEnd({env,world,observeEnding,observeDeparture,obs
   if(!Array.isArray(frames)||frames.length<3||frames.length>8||frames.some(p=>!pos(p)||!time(p.worldMs)||p.driver!==actor))
    return deny('incomplete-departure');
   const first=frames[0],last=frames.at(-1);
+  if(requireMotionOwner&&(
+    record.source!=='isolated-authoritative-drive-departure-v1'||record.clearance!=='committed-swept-movement-v1'||
+    record.cid!==me.cid||record.generation!==me.generation||!time(me.generation)||me.generation===0||
+    record.worldEpoch!==epochKey||record.vehicleInstanceId!==me.caravan.vehicleInstanceId||
+    !time(record.driveControlRevision)||!frames.every((p,i)=>p.level==='surface'&&
+      p.vehicleInstanceId===record.vehicleInstanceId&&p.driveControlRevision===record.driveControlRevision&&
+      time(p.motionMs)&&time(p.frameRevision)&&(i===0||p.motionMs>frames[i-1].motionMs&&p.frameRevision>frames[i-1].frameRevision))||
+    last.motionMs>auth.clock.motionMs||auth.clock.motionMs-first.motionMs>2500))
+   return deny('no-same-instance-clear-departure');
   if(Math.hypot(first.x-row.x,first.y-row.y)>1||Math.abs(angle(first.heading,row.heading))>.02||
-    first.worldMs<=row.world_ms||last.worldMs>auth.clock.worldMs||auth.clock.worldMs-first.worldMs>MAX_WORLD_AGE||
+    first.worldMs<=row.world_ms||last.worldMs>auth.clock.worldMs||!requireMotionOwner&&auth.clock.worldMs-first.worldMs>MAX_WORLD_AGE||
     frames.some((p,i)=>i&&p.worldMs<=frames[i-1].worldMs))return deny('departure-not-current');
   const bay=chooseRegisteredDepotBay(world,title);
   if(!bay.ok||bay.pickup.key!==row.bay_key)return deny('no-certified-bay');
@@ -173,15 +185,17 @@ export function isolatedParkingEnd({env,world,observeEnding,observeDeparture,obs
     stationaryRoadOverlap(body(last),recordedBox(bay.pickup,bay.pickup.length/2+2,bay.pickup.width/2+2)))
    return deny('vehicle-not-clear-of-bay');
   const fresh=await readAuthority(env,actor);
-  if(!fresh.ok||fresh.clock.paused||fresh.clock.rate!==50||fresh.clock.revision!==auth.clock.revision||
-     fresh.clock.worldMs<auth.clock.worldMs||fresh.clock.worldMs-first.worldMs>MAX_WORLD_AGE||
+  if(!fresh.ok||fresh.clock.paused||(requireMotionOwner?!modernClock(fresh.clock):fresh.clock.rate!==50)||
+     fresh.clock.revision!==auth.clock.revision||fresh.clock.worldMs<auth.clock.worldMs||
+     (requireMotionOwner?fresh.clock.motionMs<auth.clock.motionMs||
+      fresh.clock.motionMs-first.motionMs>2500:fresh.clock.worldMs-first.worldMs>MAX_WORLD_AGE)||
      fresh.world.version!==auth.world.version||
      activeDepotTitle({me,now:fresh.clock.worldMs},()=>true)?.key!==title.key)return deny('authority-changed');
   const result=await db.prepare(`UPDATE world63_parked_pose_fixture SET occupied=0, world_ms=?, record_version=?
     WHERE actor=? AND scope=? AND title_key=? AND epoch_key=? AND bay_key=? AND occupied=1 AND world_ms=?
     AND EXISTS(SELECT 1 FROM society_entities p JOIN society_world w ON w.singleton=1
       WHERE p.kind='people' AND p.entity_id=? AND p.body=? AND w.version=?)
-    AND ${epochPredicate} RETURNING world_ms`).bind(last.worldMs,auth.world.version,actor,scope,title.key,
+    AND ${epochPredicate} RETURNING world_ms`).bind(last.worldMs,auth.world.version,actor,scope,durableTitle,
      epochKey,row.bay_key,row.world_ms,actor,person.body,auth.world.version,epoch.request_id,epoch.world_ms).first();
   return result?{ok:true,worldMs:result.world_ms}:deny('replayed-or-authority-changed');
  };
