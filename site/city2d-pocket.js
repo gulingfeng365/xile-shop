@@ -83,7 +83,7 @@ function tableSetting(c,t){
  paper(c,-2, -4+h,4,9,'#84472e');c.restore()
 }
 export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visitCounter,fish,flowers,give,homeCity,travel,official=false,officialIdentity=()=>null,officialCanConsume=()=>false,openOwnedJournal=()=>false,notebookAllowed=()=>false,ownerSuperWalkAllowed=()=>false,ownerSuperWalkIntended=()=>false,ownerSuperWalkScope=()=>null,setOwnerSuperWalkIntent=()=>false,ownerSuperWalkEquipped=()=>false,refreshOwnerEquipment=async()=>null,confirmOwnerSuperWalk=async()=>false,
- ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
+ photoReady=()=>true,ownerAk47Ground=()=>false,ownerAk47Presence=async()=>{},ownerAk47Effect=()=>{}}){
  const sheet=byId('armory'),grid=byId('kitGrid'),loans=byId('kitLoans').querySelector('div');
  let saving=false,cutUntil=0,localEnabled=false;
  function notice(message){
@@ -244,7 +244,20 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   return !!person&&!document.hidden&&notebookAllowed()&&free()&&(!person.carried||person.carried.packed===true);
  };
  const notebook=official?createOfficialNotebook({identity:officialIdentity,eligible:notebookEligible}):null;
- let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
+ let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0,photoWaiting=false;
+ function syncPhotoHud(){
+  const waiting=key==='camera'&&free()&&!photoReady();
+  if(waiting===photoWaiting)return;
+  photoWaiting=waiting;
+  if(waiting){
+   pad.firstElementChild.textContent='等待';pad.setAttribute('aria-label','等待画面重新绘制');
+   pad.setAttribute('aria-disabled','true')
+  }else{
+   if(key==='camera'&&free())pad.firstElementChild.textContent='拍照';
+   if(pad.getAttribute('aria-label')==='等待画面重新绘制')pad.setAttribute('aria-label','使用手持物品');
+   pad.removeAttribute('aria-disabled')
+  }
+ }
  let origin,sequence=0,points=0,high=0,stage=1,audio,shown=false,wind=0,lastX,lastY;
  const balls=[],ribbons=[],sparks=[];
  try{high=Number(localStorage.getItem('ginkgo:fair'))||0}catch{}
@@ -263,6 +276,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(key===notebookKey&&item!==notebookKey)notebook?.reset();
   reset();key=item;cutUntil=0;dialog.close();canvas.dataset.item=key;
   pad.hidden=!key;score.hidden=key!=='bubble';
+  if(key!=='camera')syncPhotoHud();
   open.textContent=official?'背包':key?'换物':'背包';
   if(!key){tell('已收起物品。');return}
   if(key===notebookKey){
@@ -271,6 +285,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    canvas.focus({preventScroll:true});return
   }
   pad.firstElementChild.textContent=({bubble:'发射',umbrella:'收伞',flute:'吹奏',camera:'拍照',rod:'抛竿',bouquet:'送花',tableKnife:'分餐',kite:'收线',lantern:'萤火'})[key];
+  if(key==='camera')syncPhotoHud();
   tell(items.find(([id])=>id===key)[2]);
   canvas.focus({preventScroll:true})
  }
@@ -600,6 +615,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key==='camera'){
+   if(!photoReady()){tell('画面正在重新绘制，请稍后再拍。');return}
    const image=canvas.toDataURL('image/png');
    snap.querySelector('img').src=image;snap.querySelector('a').href=image;
    clear();snap.showModal();return
@@ -682,6 +698,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function paint(c,t,x,y,active){
   const current=official?state()?.me?.carried:null;
   if(key===notebookKey&&!notebook.current())clearNotebook();
+  if(key==='camera'||photoWaiting)syncPhotoHud();
   const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
   if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
   if(!ok){release();last=t;return}
@@ -728,7 +745,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   }
   c.restore()
  }
- return {paint,release,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
+ return {paint,release,syncPhotoHud,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
    if(key===notebookKey){
@@ -740,6 +757,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     // Update the hands without dismissing the dialog or moving focus.
     reset();key=next;canvas.dataset.item=key;pad.hidden=!key;
     if(key)pad.firstElementChild.textContent=({camera:'拍照',flute:'吹奏',lantern:'萤火'})[key];
+    syncPhotoHud();
    }
    return
   }

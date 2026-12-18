@@ -1434,9 +1434,16 @@ function update(dt){
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
 let size,cam,lastTick,lastPaint='',crowd=[],aimSubjects=[],staggerUntil=0;
+let photoFrameReady=false;
+function setPhotoFrameReady(ready){
+ if(photoFrameReady===ready)return;
+ photoFrameReady=ready;gear?.syncPhotoHud?.()
+}
 const clamp=(n,min,max)=>min>max?(min+max)/2:Math.max(min,Math.min(max,n));
 function resize(){
   const {width:w,height:h}=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
+  // Replacing either dimension erases even the previously drawn canvas.
+  setPhotoFrameReady(false);
   canvas.width=w*d;canvas.height=h*d;size={w,h,d};lastPaint=''
 }
 new ResizeObserver(resize).observe(canvas);
@@ -1548,6 +1555,7 @@ function paintRailCabinWindow(t,ride,side){
    g102WindowDark(ctx,w,h,ride.distance*side)
   }
  });
+ setPhotoFrameReady(canvas.width>0&&canvas.height>0)
 }
 // Render low passes from live address tiles. Flight thumbnails have their
 // own bounded cache and never displace the full-resolution pedestrian art.
@@ -1584,6 +1592,10 @@ function localFlight(leg,east,south,altitude,t){
 }
 const drivingLook=createDrivingLook(),paintSurveyedCurb=surveyedBusCurbPaint();
 function draw(t){
+ drawScene(t);
+ setPhotoFrameReady(canvas.width>0&&canvas.height>0)
+}
+function drawScene(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
   roadBodies=[];visibleRoadScenes=[];roadWalkers=[];
@@ -6136,6 +6148,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
+ photoReady:()=>photoFrameReady&&!document.hidden,
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{
   const lot=world.venues.get(here());
