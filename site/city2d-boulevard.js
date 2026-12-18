@@ -230,6 +230,10 @@ export function trackScene(c,tile,t,direction,actors,lights){
     const v=railY(d);
     const open=clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
     const doors=road.station&&Math.abs(u-631)<1?open:0;
+    // Only the registered north platform is a confirmed door side. On
+    // its westbound rail (angle π), north is the body's local +y/right.
+    const point=tile.stops?.['tram-'+tile.key];
+    const tramDoorSide=doors&&d<0&&point?.[1]<tile.y+v?1:undefined;
     if(actors){
      const x=tile.x+u,y=tile.y+v;
      const left=tile.x+(road.edge<0?360:0);
@@ -237,9 +241,9 @@ export function trackScene(c,tile,t,direction,actors,lights){
      actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,draw:()=>{
       c.save();
       if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}
-      tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()
+      tramSet(c,x,y,d,color,clock.waiting?0:t,doors,tramDoorSide);c.restore()
      }})
-    }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors)
+    }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors,tramDoorSide)
    }
   }
   for(const x of [30,280,534,797]){

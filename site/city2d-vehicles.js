@@ -406,7 +406,7 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
   // No decorative window/passenger may cover the real aperture.
   if(aperture&&b>aperture.lo&&a<aperture.hi)continue;
   if(door){
-   const mid=(a+b)/2,open=(detail.doors||0)*(b-a)*.43;
+   const mid=(a+b)/2,open=(tram&&Number.isFinite(detail.tramDoorSide)&&side!==detail.tramDoorSide?0:detail.doors||0)*(b-a)*.43;
    panel(a,b,v,8,h-6,ink);
    panel(a+1,b-1,v,9,12,'#efbd68',null);
    for(const d of [-1,1]){
@@ -455,7 +455,7 @@ export function beams(c,x,y,angle,style='sedan',mode='low',pitch=1){
 
 // Three articulated low-floor sections, joined by flexible bellows. Use
 // the same door offsets when drawing passengers boarding a stopped train.
-export function tramSet(ctx,x,y,d,color,t,doors=0){
+export function tramSet(ctx,x,y,d,color,t,doors=0,tramDoorSide){
  ctx.save();ctx.translate(x,y);
  if(ctx.orbit){
   const a=ctx.orbit;
@@ -466,7 +466,7 @@ export function tramSet(ctx,x,y,d,color,t,doors=0){
    ctx.restore()
   }
   const step=Math.sin(a)<0?-tramSpacing:tramSpacing;
-  for(const delta of [-step,0,step])transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors});
+  for(const delta of [-step,0,step])transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors,tramDoorSide});
   stand(ctx);ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();
   ctx.moveTo(-10,-57);ctx.lineTo(4,-71);ctx.lineTo(-10,-84);ctx.stroke();
   ctx.fillStyle=ink;ctx.fillRect(-25,-85,30,3);ctx.restore();return
@@ -479,7 +479,7 @@ export function tramSet(ctx,x,y,d,color,t,doors=0){
   }
  }
  for(const delta of [-tramSpacing,0,tramSpacing]){
-  transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors})
+  transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors,tramDoorSide})
  }
  for(const sign of [-1,1]){
   const end=sign*(tramLength/2-2);
