@@ -17,6 +17,18 @@ const groups=[
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
 
+// This immediate confirmation label is separate from the original receipt.
+function cityJobReceiptDisplay(receipt,official,section,op,day,previous,current){
+ if(!official||section!=='job'||op!=='deliver'||previous?.day!==day||
+    current?.gigDay!==day||current.gig||typeof receipt!=='string'||
+    !Number.isSafeInteger(previous.city)||previous.city<0||previous.city>=cityNames.length||
+    !Number.isSafeInteger(previous.index)||previous.index<0||previous.index>=3)return receipt;
+ const job=posting(previous.city,previous.index,day);
+ const prefix=job.title+' · '+job.task+'完成，报酬 ';
+ for(const amount of [8,10])if(receipt===prefix+amount+' 元')return prefix+amount+' 联邦币';
+ return receipt;
+}
+
 export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident,publicCabinetTools=false}){
  const el=id=>document.getElementById(id);
  let act=null,watch;
@@ -128,7 +140,9 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
     const result=await post({type:'daylife',op,index,day,kinKey});
     if(!modal.open||!choices.contains(b))return;
     if(!result?.me){body.textContent=result?.error||'正在同步，请稍后再试';b.disabled=false;return}
-    lifeMenu(section,back,result.me.history[0],result)
+    const receipt=cityJobReceiptDisplay(result.me.history[0],document.body.hasAttribute('data-world63-owner-play'),
+     section,op,day,book.gig,result.me.daily);
+    lifeMenu(section,back,receipt,result)
    });
    choices.append(b)
   };
