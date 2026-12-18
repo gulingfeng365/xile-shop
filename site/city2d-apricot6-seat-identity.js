@@ -47,18 +47,18 @@ export function wireApricot6ColdResume({storage,fetchImpl,canApply}={}){
  }
  const cold=apricot6ColdResume({storage,readContext,refreshContext,fetchImpl});
  let finished=false;
- async function check(){
-  if(cancelled||finished)return Object.freeze({status:'none',attachment:null});
+ async function check(existingOnly=false){
+  if(cancelled||!existingOnly&&finished)return Object.freeze({status:'none',attachment:null});
   if(busy)return Object.freeze({status:'pending',attachment:null});
   busy=true;
   try{
    await refreshContext();
    if(cancelled)return Object.freeze({status:'superseded',attachment:null});
-   const result=await cold.check();
+   const result=await (existingOnly?cold.refreshExit():cold.check());
    if(['confirmed','none','rejected'].includes(result.status))finished=true;
    return result;
   }finally{busy=false}
  }
  function cancel(){cancelled=true;snapshot=null;requestSequence++;cold.cancel()}
- return Object.freeze({check,cancel,rememberConfirmedSeat:cold.rememberConfirmedSeat});
+ return Object.freeze({check:()=>check(),refreshExit:()=>check(true),cancel,rememberConfirmedSeat:cold.rememberConfirmedSeat});
 }
