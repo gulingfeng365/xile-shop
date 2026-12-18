@@ -322,13 +322,13 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
 
 
 // Use the same facades, glass, planters and pitched tile roofs at street scale.
-function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels,officeCode}){
+function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels,officeCode,blind=false}){
   const l=u-w/2,t=v-h;
   const [wall,k,a]=[
     ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],
     ['#f2ac66','#7a4641','#ae5940'],['#abc9ba','#285766','#49868a']
   ][use==='healthcare'?1:variant];
-  r(u-39,v-8,78,v>400?78:54,'#ead8b1',6);
+  if(!blind)r(u-39,v-8,78,v>400?78:54,'#ead8b1',6);
   if(terminal){
    const air=terminal==='航空',trim=air?'#267671':'#285e89';
    house(l,t,w,h,'#ffdfa5');
@@ -459,7 +459,7 @@ function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,lev
     }else for(let i of [-1,1])pane(x+i*16-12,v-54,24,34);
     planter(x-29,v+2,58);
   }
-  door(u,v,k);
+  if(blind)pane(u-18,v-46,36,29);else door(u,v,k);
   if(school){
     poly(k,u-52,v-88,u,v-133,u+52,v-88);
     poly(cream,u-42,v-90,u,v-126,u+42,v-90);
@@ -670,6 +670,19 @@ function townGround(block){
     for(let k=0;k<4;k++)planter(15,55+k*32,78);
   }
 }
+function frontagePad(lot){
+ const q=lot.frontage;
+ if(!q)return;
+ c.save();c.translate(...q.wall);
+ c.rotate(({east:-Math.PI/2,west:Math.PI/2,north:Math.PI})[q.side]??0);
+ r(-28,0,56,35,'#d8c498',4);
+ for(const v of [8,14,20])r(-24,v,48,2,'#f6e6c0');
+ r(-18,26,36,4,'#638679',2);
+ c.restore()
+}
+function groundFacade(lot){
+ if(lot.use)facade(lot.frontage?{...lot,blind:true}:lot)
+}
 export function blockArt(block,flat=false,resolution=2){
   const b=document.createElement('canvas'),{dy}=block;
   b.width=840*resolution;b.height=resolution*(560+dy);c=b.getContext('2d');c.scale(resolution,resolution);seed=734+block.key;
@@ -677,7 +690,7 @@ export function blockArt(block,flat=false,resolution=2){
   if(block.avenue){
    boulevard(c,block,flat);roadDetails(c,block);
    if(flat)return b;
-   for(const lot of block.lots)if(lot.tower)forecourt(c,lot);else if(lot.use)facade(lot);
+   for(const lot of block.lots)if(lot.tower)forecourt(c,lot);else if(lot.use){frontagePad(lot);groundFacade(lot)}
    for(const t of block.trees)tree(...t);
    return b
   }
@@ -715,11 +728,12 @@ export function blockArt(block,flat=false,resolution=2){
     r(514,sy-72,25,6,ink,3);
     }
     for(const lot of block.lots){
+      frontagePad(lot);
       if(flat&&(lot.use||block.center&&lot===block.lots[0]))continue;
       const {u,v,use,terrain}=lot;
       if(block.center&&lot===block.lots[0])landmark(lot,block.zone);
       else if(lot.tower)forecourt(c,lot);
-      else if(use)facade(lot);
+      else if(use)groundFacade(lot);
       else if(block.place){
         if(block.place.kind===2&&u>460)for(let k=0;k<5;k++)planter(u-70,v-110+k*22,140);
       }

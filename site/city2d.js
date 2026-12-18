@@ -1,3 +1,4 @@
+import {ordinaryFrontageFinderEntries,preferOldWestShopDetour} from './city2d-building-frontage.js';
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
@@ -4400,6 +4401,8 @@ function startFootSegment(target){
   if(!next)return null;
   nav='';path=next;refresh();return next
  }
+ const frontageDetour=world63OwnerPlay?preferOldWestShopDetour(world,from,target,{passable,edgePassable}):null;
+ if(frontageDetour?.path){nav='';path=frontageDetour.path;refresh();return path}
  const planner=(cell,maxNodes)=>(u,v)=>{
   if(!walkable(u,v))return null;
   const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;
@@ -4419,7 +4422,11 @@ function startFootSegment(target){
  // Use finer coordinates only to get through the immediate bottleneck,
  // never to expand an entire distant leg. Motion still uses normal steer().
  const next=ordinary??nextFootSegment({from,target,maxSpan:260,plan:planner(2,7800)});
- if(next){nav='';path=next;refresh();return next}
+ if(next){
+  nav='';path=next;refresh();
+  if(frontageDetour)tell('避开车道的绕行暂不可用，当前使用普通步行路线，请留意车辆。');
+  return next
+ }
  if(!world63OwnerPlay||exactBusPoint)return null;
  // Both radial bands can land entirely inside buildings even when the
  // player can reach the footway directly. Exit this road, then replan the
@@ -5379,6 +5386,8 @@ function destinationShortcut(id){
 // Use the same doors and physical stop projections used by the map.
 const destinationAreas=[...wards,...villages];
 const destinationTile=(i,j)=>world.at(i*width,originY(j));
+const frontageFinder=ordinaryFrontageFinderEntries({lookup:destinationTile,width,originY});
+const frontageFinderKeys=new Set(frontageFinder.map(entry=>entry.key));
 function tileDestinationEntries(tile){
  if(!tile)return [];
  const i=column(tile.x),j=row(tile.y),city=tile.place?.area?.city??tile.urbanCity??nearestSeat(tile.x+420,tile.y+360),
@@ -5389,7 +5398,7 @@ function tileDestinationEntries(tile){
    point:()=>destinationTile(i,j)?.stops[key]}));
 }
 function destinationEntries(){
- const rows=[];
+ const rows=[...frontageFinder];
  const place=(q,detail,aliases=[],kind='site')=>{
   rows.push({key:kind==='area'?'area:'+q.i+':'+q.j:'door:'+q.id,
    name:q.name,near:[q.i*width+420,originY(q.j)+360],detail,aliases,city:q.city,
@@ -5433,7 +5442,7 @@ function destinationEntries(){
  const known=new Set([...southFronts.map(s=>s.plotId),'shop','home',...descriptors.map(q=>q.id)]);
  const shortcuts=new Set(destinationShortcutIds());
  for(const [id,p] of Object.entries(street)){
-  if(known.has(id)||(!shortcuts.has(id)&&(id==='bus'||/^(stop|tram|metro|event|cart|sky)/.test(id)))||!p?.[2])continue;
+  if(known.has(id)||frontageFinderKeys.has('door:'+id)||(!shortcuts.has(id)&&(id==='bus'||/^(stop|tram|metro|event|cart|sky)/.test(id)))||!p?.[2])continue;
   door(id,locNames[id]||p[2],p,'地图地点');
  }
  for(const q of [...capitals,...wilds])rows.push({key:'center:'+q.i+':'+q.j,name:cityNames[q.city]??q.name,
@@ -5488,7 +5497,7 @@ function installDestinationSearch(){
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
  const select=entry=>{
-  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
+  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.exactDoor&&!entry.key.startsWith('bus:')});
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
    $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
@@ -5569,7 +5578,7 @@ function installDestinationSearch(){
     const {value,done}=cells.next();
     if(done){renderMatches(term,false);return}
     for(const entry of tileDestinationEntries(destinationTile(...value))){
-     if(generated.has(entry.key))continue;
+     if(frontageFinderKeys.has(entry.key)||generated.has(entry.key))continue;
      if(generated.size>=420)generated.delete(generated.keys().next().value);
      generated.set(entry.key,entry);
     }
