@@ -1,0 +1,58 @@
+{
+  "kind": "development source preflight only; actual Worker/previews not modified",
+  "canonicalR134Version": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+  "canonicalR134WorkerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492",
+  "sourceCommit": "71bc3283f845a149d22adde9238e567ced4ba550",
+  "previewReleaseRecipe": "development/release/r134-walk-public-preview-escape-preflight.json@4689a6188ffe5beedd8b300b59c5bc1f9cbde854",
+  "primary": "after-preview",
+  "modes": {
+    "r134-only": {
+      "assets": [
+        {
+          "path": "/city2d.js",
+          "beforeSha256": "a4d1aeffb815ffa0804b44e6e533c416c73b424dac63dbaceaae1018f0cb6856",
+          "old": "   e.preventDefault();exit()\n  });\n enter.onclick=open;",
+          "next": "   // Page presentation consumed Escape; don't also cancel the walking route.\n   e.preventDefault();e.stopPropagation();exit()\n  });\n enter.onclick=open;"
+        },
+        {
+          "path": "/open-world.html",
+          "beforeSha256": "a8cd2fd9df394152ad2e6178e80239bee2b94ef739453398eb6cfabe7a6ca863",
+          "old": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit",
+          "next": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-immersive-71bc328"
+        }
+      ]
+    },
+    "after-preview": {
+      "assets": [
+        {
+          "path": "/city2d.js",
+          "beforeSha256": "d0467ef01f57660c0090d07998b1780ee2780ffea213855ae0d5ea62c1eb06dd",
+          "old": "   e.preventDefault();exit()\n  });\n enter.onclick=open;",
+          "next": "   // Page presentation consumed Escape; don't also cancel the walking route.\n   e.preventDefault();e.stopPropagation();exit()\n  });\n enter.onclick=open;"
+        },
+        {
+          "path": "/open-world.html",
+          "beforeSha256": "ee63626c77551e0d71e2a96da49b87d4966e198a680eeb954170cab5522a3169",
+          "old": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b",
+          "next": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-immersive-71bc328"
+        }
+      ]
+    }
+  },
+  "constraints": [
+    "Use actual served archive assets, not Git site/ mirrors.",
+    "All matches byte-exact and unique, nonempty; reverse only this change in its own matching mode.",
+    "Commit 053876b keeps both actual preview source hunks by additionally checking them before and after this change.",
+    "After release, verify ordinary Esc stops intentionally, native preview Esc closes only preview, immersive Esc exits only presentation. Do not use test account beyond authorized read/write or treat controller replay as live acceptance."
+  ],
+  "evidence": {
+    "mirrorTextForwardCommutes": true,
+    "mirrorSingleReversalByteIdentical": true,
+    "actualAssetsChecked": false,
+    "actualWorkerPackageBuilt": false
+  },
+  "previewReadGuards": [
+    " if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){\n  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return\n }\n $('travel').close();if(autoTrip)cancelAutoTrip();\n const [u,v]=point;\n // A public preview is not a commitment: its survey may fail, or the\n // player may cancel. Keep the existing ordinary walking guide until a\n // new completed choice calls startAutoWalk or guideWalkingDestination.\n if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}\n transitGuide?.cancel();\n guideWalkingDestination(name,u,v)\n}\nfunction resolveMapAccess(name,point,{approximate=true}={}){",
+    "addEventListener('keydown',e=>{\n  if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;\n  if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;\n  // The preview's native Escape has the same meaning as its Cancel button.\n  if(e.code==='Escape'&&tripApproval.open&&tripApproval.matches(':modal')&&tripApproval.contains(e.target))return;\n  if(perspective&&['KeyQ','KeyC'].includes(e.code)){\n   e.preventDefault();if(!e.repeat)perspective.turn(e.code==='KeyQ'?-.36:.36);return;\n  }"
+  ]
+}
