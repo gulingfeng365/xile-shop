@@ -18,7 +18,7 @@ import {interlinedCityBus} from './city2d-interlined-bus.js';
 import {apricotBus,apricotBusAt,apricotBusNextArrival,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
  silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
 import {federalAvenueBus} from './city2d-federal-bus.js';
-import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
+import {campusFederalBus,campusFederalWalkLimit,campusFederalFinderStatus} from './city2d-campus-federal-bus.js';
 import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuelin-bus.js';
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
@@ -5471,7 +5471,8 @@ function installDestinationSearch(){
  const list=document.createElement('div');list.className='destinationMatches';
  results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
  let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
- const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
+ const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName)??
+  campusFederalFinderStatus(busSearchName,()=>silverService.services());
  $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));
  refreshFinderBusLookup=()=>{
   if(!$('travel').open||!busSearchName)return;
@@ -5492,6 +5493,7 @@ function installDestinationSearch(){
   count.textContent=matches.length?'选择地点查看路线'+(searching?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
+   busLookup==='campus-unconfirmed'?'学苑联邦 2 路尚未核对为可乘线路，不能据此在本站上车。':
    searching?'正在核对附近街区已有地点…':'未在登记地点和本次附近搜索找到。试试街区名，或在地图上选点。';
   // Do not replace focused/tapped results when the next chunk is identical.
   if(matches.length===matched.length&&matches.every((v,i)=>v===matched[i]))return;
