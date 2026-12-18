@@ -244,6 +244,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  };
  const notebook=official?createOfficialNotebook({identity:officialIdentity,eligible:notebookEligible}):null;
  let notebookButton=null,notebookSelection=null,notebookRowsScope=null;
+ let notebookBadge=null,notebookBadgeRevision=0,notebookBadgeConfirmed=-1;
  let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
  let origin,sequence=0,points=0,high=0,stage=1,audio,shown=false,wind=0,lastX,lastY;
  const balls=[],ribbons=[],sparks=[];
@@ -254,6 +255,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   pad.firstElementChild.style.transform=''
  };
  function clearNotebook(){
+  if(key===notebookKey&&!notebook.current())notebookBadgeRevision++;
   notebookSelection=null;notebook?.reset();
   if(key===notebookKey){
    reset();key='';shown=false;pad.hidden=true;delete canvas.dataset.item
@@ -263,16 +265,23 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function syncNotebookControl(){
   const scope=officialIdentity(),readable=!!scope&&scope===notebookRowsScope&&!document.hidden;
   if(notebookSelection&&(!readable||!notebookEligible())){
+   notebookBadgeRevision++;
    notebookSelection=null;notebook.reset()
   }
   const button=notebookButton;
   if(!dialog.open||!button?.isConnected)return;
+  if(!readable&&notebookBadgeConfirmed===notebookBadgeRevision)notebookBadgeRevision++;
   const equipped=readable&&key===notebookKey&&notebook.current();
   const caption=equipped?'收起旅行笔记本':'拿出旅行笔记本';
   const disabled=!readable||!!notebookSelection||!equipped&&!notebookEligible();
   if(button.textContent!==caption)button.textContent=caption;
   if(button.hidden===readable)button.hidden=!readable;
   if(button.disabled!==disabled)button.disabled=disabled;
+  if(notebookBadge?.isConnected){
+   const stowed=readable&&!notebookSelection&&key!==notebookKey&&notebookBadgeConfirmed===notebookBadgeRevision;
+   const status=' · '+(equipped?'手持':stowed?'已收纳':'归属待核对');
+   if(notebookBadge.textContent!==status)notebookBadge.textContent=status
+  }
  }
  async function toggleNotebook(){
   const scope=officialIdentity();
@@ -283,8 +292,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   try{
    const ok=await notebook.hold();
    if(notebookSelection!==call||!dialog.open||officialIdentity()!==call.scope)return;
-   if(ok&&notebook.current())set(notebookKey);
-   else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
+   if(ok&&notebook.current()){
+    notebookBadgeConfirmed=notebookBadgeRevision;set(notebookKey)
+   }else{
+    notebookBadgeRevision++;clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')
+   }
   }finally{
    if(notebookSelection===call)notebookSelection=null;
    syncNotebookControl();
@@ -446,13 +458,15 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  function renderOfficialRows(){
   const list=shelf.querySelector('ul');
-  notebookButton=null;list.replaceChildren();
+  notebookButton=notebookBadge=null;list.replaceChildren();
   const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
   for(const row of officialRows){
    const item=make(list,'li',row.name+' × '+row.quantity);
    const kind=nutrition?.kinds[row.id];
    if(kind)useButton(item,kind==='drink'?'喝一份':'吃一份',()=>useOfficial(row.id,kind),!!pending||busy||!canConsume());
    else if(row.id==='notes'&&notebook){
+    notebookBadge=make(item,'small',' · 归属待核对');
+    notebookBadge.setAttribute('data-notebook-custody','');
     notebookButton=useButton(item,'拿出旅行笔记本',toggleNotebook);
    }else if(nutrition)make(item,'small',' · 仅查看');
   }
@@ -492,7 +506,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  async function refreshShelf(){
   load?.abort();const pending=new AbortController();load=pending;
   const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('[data-shelf-refresh]');
-  const scope=activeScope();
+  const scope=activeScope(),issuedBadgeRevision=notebookBadgeRevision;
   items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
   try{
@@ -502,6 +516,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(itemsReply.status!=='fulfilled')throw itemsReply.reason;
    officialRows=itemsReply.value.items;
    notebookRowsScope=scope;
+   // A shelf read started before an invalidation cannot certify this badge.
+   if(issuedBadgeRevision===notebookBadgeRevision)notebookBadgeConfirmed=issuedBadgeRevision;
    renderOfficialRows();
    message.textContent=[scope===feedbackScope?completedUse:'',officialUse.pending(scope)?'上一次使用待确认。':'',
     itemsReply.value.truncated?'仅显示前 100 种商品。':'',
@@ -537,7 +553,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   intro.after(profile,shelf);
   list.hidden=true;
   function clearOfficial(){
-   load?.abort();load=null;notebookButton=null;notebookRowsScope=null;
+   load?.abort();load=null;notebookButton=notebookBadge=null;notebookRowsScope=null;
    shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
