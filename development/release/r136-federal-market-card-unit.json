@@ -1,0 +1,123 @@
+{
+  "release": "R136",
+  "type": "exact-reversible-release-delta",
+  "base": {
+    "release": "R135",
+    "versionId": "39eff6e8-c0d9-466e-aff1-008d100c677d",
+    "deploymentId": "b509d666-5fca-48d6-8bdc-b741de5d8d27",
+    "workerSha256": "34600ee2bbb7fe53836eeab39ab6984db72068ad674d5c58406bc2abedf58339"
+  },
+  "sourceCheckpoint": "db0e20e0776eca76d19af6bd6a0bf3d02b9bcef0",
+  "preflightPortFrom": "d31ee1e9a7baf1a4f88fecb3e2346a117a3cc424",
+  "active": {
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "workerBytes": 2337854
+  },
+  "checked": {
+    "bindingsSame": true,
+    "runtimeSame": true,
+    "reverseByteIdentical": true,
+    "exactNodeSyntaxFiles": [
+      {
+        "path": "/city2d.js",
+        "ok": true,
+        "hash": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "expected": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53"
+      },
+      {
+        "path": "/city2d-society.js",
+        "ok": true,
+        "hash": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+        "expected": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b"
+      },
+      {
+        "path": "/city2d-market.js",
+        "ok": true,
+        "hash": "af59edd8a811f5a2a55ae56e0520c7468c56d935564c0021bb0db174d5aef647",
+        "expected": "af59edd8a811f5a2a55ae56e0520c7468c56d935564c0021bb0db174d5aef647"
+      }
+    ],
+    "r135WalkingPreviewPreserved": true,
+    "r134DayJobPreserved": true
+  },
+  "assets": [
+    {
+      "path": "/open-world.html",
+      "beforeSha": "ee63626c77551e0d71e2a96da49b87d4966e198a680eeb954170cab5522a3169",
+      "edits": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b\"",
+          "next": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\""
+        }
+      ],
+      "afterSha": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4"
+    },
+    {
+      "path": "/city2d.js",
+      "beforeSha": "d0467ef01f57660c0090d07998b1780ee2780ffea213855ae0d5ea62c1eb06dd",
+      "edits": [
+        {
+          "old": "'./city2d-society.js?v=w63owner2-bridge-walk-1b54df3'",
+          "next": "'./city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e'"
+        },
+        {
+          "old": "'./city2d-market.js?v=w63owner2-bridge-walk'",
+          "next": "'./city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e'"
+        }
+      ],
+      "afterSha": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53"
+    },
+    {
+      "path": "/city2d-society.js",
+      "beforeSha": "bb70af5faa6be510d19130296cf5409d1d4d21bb791c397d7865a58015a31ee8",
+      "edits": [
+        {
+          "old": "'./city2d-market.js?v=w63owner2-bridge-walk'",
+          "next": "'./city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e'"
+        },
+        {
+          "old": "marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});",
+          "next": "marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand,formalCurrency:world63OwnerPlay});"
+        }
+      ],
+      "afterSha": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b"
+    },
+    {
+      "path": "/city2d-market.js",
+      "beforeSha": "a3f2aa55ca540751d3ccef837b4134d3e8643ec098b8914576e51f84d7014ac9",
+      "edits": [
+        {
+          "old": "counter,selected})",
+          "next": "counter,selected,formalCurrency=false})"
+        },
+        {
+          "old": "item+' · '+price+' 元 / 份 · '+(available?",
+          "next": "item+' · '+price+(formalCurrency?' 联邦币':' 元')+' / 份 · '+(available?"
+        }
+      ],
+      "afterSha": "af59edd8a811f5a2a55ae56e0520c7468c56d935564c0021bb0db174d5aef647"
+    }
+  ],
+  "officialAcceptance": {
+    "time": "2026-12-19T06:29:00+08:00",
+    "timeApproximate": true,
+    "executor": "QA6 dedicated ordinary official-site account in Chromium",
+    "steps": "Formal open world → 城市生活 → 市集; read actual stalls only",
+    "before": [
+      "油菜8元/份",
+      "蜜橘6元/份",
+      "土豆10元/份",
+      "黄豆8元/份"
+    ],
+    "after": [
+      "油菜8联邦币/份",
+      "蜜橘6联邦币/份",
+      "土豆10联邦币/份",
+      "黄豆8联邦币/份"
+    ],
+    "versionQuery": "w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "scope": "Unit label only. No purchase, balance operation, or test outside current displayed stalls. Not whole-world currency conversion."
+  }
+}
