@@ -4760,10 +4760,12 @@ function updateSilverBus(confirmedPhase=null){
     autoTrip.index++;
     autoTrip.state='resume-connector';
    }
+   syncFinderNearbyFromBus(x,y,true);
    rememberStreetView(true);return;
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
   if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+   syncFinderNearbyFromBus(x,y);
    if(apricotLocal.owns(bus.route)&&Number.isFinite(now))canvas.dataset.busPhase=now;
   }
   label(silverRide.line.label+' · 前往 '+silverRide.to+(bus?'':' · 正在恢复时钟'));
@@ -5556,7 +5558,7 @@ function installDestinationSearch(){
   busLookup=readBusLookup();
   if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();
   $('lines').hidden=!!term;results.hidden=!term;
-  if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';return}
+  if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';flushFinderNearbyRide();return}
   renderMatches(term,true);
   const namedAreas=destinationAreas.filter(q=>{
    const area=destinationSearchTerm(q.name);
@@ -5688,6 +5690,91 @@ if(national){
  input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};
  $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}
 }
+function paintFinderNearby(shortcuts,worldPoint){
+ shortcuts.replaceChildren();
+ const localCell=Number.isFinite(worldPoint?.[0])&&Number.isFinite(worldPoint?.[1])
+  ?{i:column(worldPoint[0]),j:row(worldPoint[1])}:null;
+ const cells=destinationSurveyCells(localCell,[],25);
+ const closeEntries=[];
+ // Add only confirmed operating bus stops; the generic corner marker is
+ // not proof that a bus can actually be boarded there.
+ for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
+  const station=transportStops.get(id);
+  if(!station||!localCell||Math.abs(station.i-localCell.i)>3||Math.abs(station.j-localCell.j)>3)continue;
+  const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
+  const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
+ }
+ for(const cell of cells)closeEntries.push(...tileDestinationEntries(destinationTile(...cell)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
+ const close=nearbyDestinations(closeEntries,worldPoint,{
+  resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
+ });
+ for(const {entry,distance} of close){
+  const choice=button(entry.name,()=>{
+   const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
+   if(current)selectFormalDestination(entry.name,current);
+   else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
+  });
+  choice.dataset.destination=entry.key;
+  if(entry.busSide)choice.dataset.busSide=entry.busSide;
+  const detail=document.createElement('small');detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));choice.append(detail);
+  shortcuts.append(choice)
+ }
+ if(!shortcuts.childElementCount){
+  const hint=document.createElement('p');hint.textContent='附近暂未核对到步行入口。可搜索地点，或在地图上选点。';shortcuts.append(hint)
+ }
+}
+// Keep a blank Finder's nearby view tied to the last confirmed bus position.
+let finderNearbyRide=null;
+function flushFinderNearbyRide(state=finderNearbyRide){
+ if(!state?.pending||state!==finderNearbyRide||!$('travel').open||state.list.hidden||!state.list.isConnected||
+    $('findMapDestination').value.trim()||pickingDestination||state.press!==null||state.release!==null||
+    state.list.contains(document.activeElement))return false;
+ const next=state.pending;
+ state.pending=null;state.point=next;
+ paintFinderNearby(state.list,next);
+ return true
+}
+function watchFinderNearbyRide(list,point){
+ const old=finderNearbyRide;
+ if(old?.release!=null)clearTimeout(old.release);
+ const state={list,point,sampleAt:performance.now(),pending:null,press:null,release:null};
+ finderNearbyRide=state;
+ list.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.closest?.('button[data-destination]'))return;
+  if(state.release!==null){clearTimeout(state.release);state.release=null}
+  state.press=e.pointerId
+ });
+ list.addEventListener('click',()=>{
+  if(state.release!==null)clearTimeout(state.release);
+  state.release=setTimeout(()=>{state.release=null;flushFinderNearbyRide(state)},0)
+ });
+ list.addEventListener('focusout',()=>queueMicrotask(()=>flushFinderNearbyRide(state)))
+}
+if(world63OwnerPlay){
+ for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{
+  const state=finderNearbyRide;
+  if(!state||state.press!==e.pointerId)return;
+  state.press=null;
+  if(state.release!==null)clearTimeout(state.release);
+  state.release=setTimeout(()=>{state.release=null;flushFinderNearbyRide(state)},event==='pointerup'?350:0)
+ },true);
+ $('travel').addEventListener('close',()=>{
+  if($('travel').open)return;
+  if(finderNearbyRide?.release!=null)clearTimeout(finderNearbyRide.release);
+  finderNearbyRide=null
+ })
+}
+function syncFinderNearbyFromBus(u,v,arrived=false){
+ const state=finderNearbyRide,point=state?.point;
+ if(!world63OwnerPlay||!$('travel').open||!state?.list.isConnected||!Number.isFinite(u)||!Number.isFinite(v))return;
+ // Sample the already validated bus location at a bounded cadence/distancing;
+ // accepted alighting can update immediately without waiting for another frame.
+ const now=performance.now();
+ if(!arrived&&(now-state.sampleAt<1500||(point&&Math.hypot(u-point[0],v-point[1])<720)))return;
+ state.sampleAt=now;
+ state.pending=[u,v];
+ flushFinderNearbyRide(state)
+}
 function openDestinationFinder(shortcut=null){
   const resumePick=shortcut?null:mapPickSearch;mapPickSearch=null;mapPickPress=null;
   pickingDestination=false;
@@ -5743,36 +5830,8 @@ function openDestinationFinder(shortcut=null){
    const shortcuts=document.createElement('div');shortcuts.id='destinationShortcuts';
    // Indoor coordinates are local to the room, not a national map position.
    const worldPoint=indoor()?street[here()]:[x,y];
-   const localCell=Number.isFinite(worldPoint?.[0])&&Number.isFinite(worldPoint?.[1])
-    ?{i:column(worldPoint[0]),j:row(worldPoint[1])}:null;
-   const cells=destinationSurveyCells(localCell,[],25);
-   const closeEntries=[];
-   // Add only confirmed operating bus stops; the generic corner marker is
-   // not proof that a bus can actually be boarded there.
-   for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
-    const station=transportStops.get(id);
-    if(!station||!localCell||Math.abs(station.i-localCell.i)>3||Math.abs(station.j-localCell.j)>3)continue;
-    const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
-    const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
-   }
-   for(const cell of cells)closeEntries.push(...tileDestinationEntries(destinationTile(...cell)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
-   const close=nearbyDestinations(closeEntries,worldPoint,{
-    resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
-   });
-   for(const {entry,distance} of close){
-    const choice=button(entry.name,()=>{
-     const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
-     if(current)selectFormalDestination(entry.name,current);
-     else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
-    });
-    choice.dataset.destination=entry.key;
-    if(entry.busSide)choice.dataset.busSide=entry.busSide;
-    const detail=document.createElement('small');detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));choice.append(detail);
-    shortcuts.append(choice)
-   }
-   if(!shortcuts.childElementCount){
-    const hint=document.createElement('p');hint.textContent='附近暂未核对到步行入口。可搜索地点，或在地图上选点。';shortcuts.append(hint)
-   }
+   paintFinderNearby(shortcuts,worldPoint);
+   watchFinderNearbyRide(shortcuts,worldPoint);
    const saved=document.createElement('details'),savedLabel=document.createElement('summary');
    saved.id='destinationSaved';
    savedLabel.textContent='家与喜乐城常用地点';saved.append(savedLabel);
