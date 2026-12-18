@@ -7,7 +7,7 @@ import {cityNames} from './city2d-cities.js';
 import {localDay} from './city2d-leisure.js';
 import {hobbies,project,activeHobby} from './city2d-leisure.js';
 import {reaction} from './city2d-reactions.js';
-import {counters,emotes,cabinetVisit,cabinetTools,loanItemName} from './city2d-jobs.js';
+import {cleanerRole,counters,emotes,cabinetVisit,cabinetTools,loanItemName} from './city2d-jobs.js';
 
 const groups=[
  {name:'善意行动',solo:['wave','cheer'],pair:['wave','thanks','cheer','sorry'],tip:'向大家致意，或选一位街坊表达善意。'},
@@ -190,7 +190,7 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
     }
    }
   }else{
-   const firm=data.firms[me.firm],active=me.work&&!me.work.done&&firm;
+   const firm=data.firms[me.firm],active=me.work&&!me.work.done&&firm&&me.role!==cleanerRole;
    const event=active&&eventAt(firm,me.role),counts=book.career;
    show('职业事件','职业口碑 '+(book.reputation||0)+' · 处理 '+(counts?.handled||0)+' · 上报 '+(counts?.reported||0)+' · 搁置 '+(counts?.missed||0)+'\n'+
     (!active?'到单位接班后，完成本职任务前可以处理当班事件。':me.work.event?'已处理当班事件':event.title+' · '+event.news));
