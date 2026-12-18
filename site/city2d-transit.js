@@ -623,9 +623,14 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
-   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
+   const departButton=btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
     if(!board())plan(preferred);
-   }).className='primary';
+   });
+   departButton.className='primary';
+   const boardingLeg=available[0];
+   if(official&&['高铁','普通铁路'].includes(boardingLeg.line.mode)){
+    departButton.setAttribute('aria-label',departButton.textContent+' · '+boardingLeg.line.name+' · '+boardingLeg.from+' → '+boardingLeg.to);
+   }
   }
   if(official)return;
   if(stops.get(from)?.mode){
