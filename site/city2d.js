@@ -5542,7 +5542,8 @@ function installDestinationSearch(){
  function renderMatches(term,searching){
   matched=searchDestinations([...catalogue,...generated.values()],term,[x,y]).map(entry=>{
    const direction=busFinderDirectionLabel(entry,term);
-   return direction?{...entry,detail:[entry.detail,direction].filter(Boolean).join(' · ')}:entry
+   const stopDestination=entry.key.startsWith('bus:')?'选择后把本站站牌设为目的地':'';
+   return stopDestination||direction?{...entry,detail:[entry.detail,stopDestination,direction].filter(Boolean).join(' · ')}:entry
   });
   count.textContent=matched.length?'选择地点查看路线'+(searching?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
