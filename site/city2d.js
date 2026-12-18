@@ -2925,28 +2925,36 @@ function revealStreetView(){
  canvas.parentElement.removeAttribute('aria-busy');
  document.body.removeAttribute('data-world63-map-loading');
 }
+function waitForStreetSession(){
+ document.body.setAttribute('data-world63-map-loading','');
+ canvas.parentElement.setAttribute('aria-busy','true');
+ $('world63Loading')?.removeAttribute('hidden');
+}
 function frame(t){
  world63Phone?.();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
  if(officialHomeRead)void resumeOfficialHomeRead();
  // The authenticated position must be resolved before the same frame paints
  // and reveals the canvas. A clock sample alone is not a usable admission.
- const state=streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
+ const rejectedHere=world63OwnerPlay&&!indoor()&&!passage&&!trainRide&&!cab&&society?.sessionRejected();
+ if(rejectedHere&&mapEntryPainted){
+  clearInput();mapEntryPainted=false;waitForStreetSession()
+ }
+ const state=rejectedHere?'waiting':streetReentryStatus({painted:mapEntryPainted,clockReady:society?.sceneClockReady?.(),
   pending:society?.visualReturnPending(),scope:society?.visualReturnScope(),locked:visualReturn?.locked()});
  const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();
  if(state!=='ready'||changed){
   const note=$('world63LoadingText');
   if(changed&&!document.body.hasAttribute('data-world63-map-loading')){
    clearInput();path=[];nav='';
-   document.body.setAttribute('data-world63-map-loading','');
-   canvas.parentElement.setAttribute('aria-busy','true');
-   $('world63Loading')?.removeAttribute('hidden');
+   waitForStreetSession();
   }
-  if(note&&(changed||society&&!society.visualReturnPending()||t-mapEntryStarted>7500)){
-   const phase=changed?'identity-change':'retry';
+  if(note&&(changed||rejectedHere||society&&!society.visualReturnPending()||t-mapEntryStarted>7500)){
+   const phase=changed?'identity-change':rejectedHere?'session-rejected':'retry';
    if(note.dataset.waiting!==phase){
     note.dataset.waiting=phase;
-    note.textContent=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':'还没核对正式世界时间和角色，未读取上次的位置。';
+    note.textContent=changed?'当前账号或角色已变更。请重新连接，避免进入上一角色的位置。':
+     rejectedHere?'正式地图会话失效。请重新连接以确认当前角色。':'还没核对正式世界时间和角色，未读取上次的位置。';
    }
   }
   benchPosture.stand();delete canvas.dataset.benchSeated;
