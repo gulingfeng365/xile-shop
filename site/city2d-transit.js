@@ -408,13 +408,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
- function draw(mode,color,style,update,model,controls){
+ function draw(mode,color,style,update,model,controls,onClockUnavailable){
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden||flightHud){if(clockReady())update(clock());return}
+   if(!hud.hidden||flightHud){if(clockReady())update(clock());else onClockUnavailable?.();return}
    else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
@@ -427,7 +427,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     c.restore()
    }else if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
    else vehicleScene(screen,t,mode,color,style);
-   if(clockReady())update?.(clock())
+   if(clockReady())update?.(clock());else onClockUnavailable?.()
   }
   frame=requestAnimationFrame(tick)
  }
@@ -1000,7 +1000,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     railRatio=progress.position;
     paintRailPosition()
    }
-  },line.model,controls)
+  },line.model,controls,isG102CabinLeg(leg)?()=>paintCabinRest?.(null):undefined)
  }
  function carsPage(){
   reset('私家车库');
