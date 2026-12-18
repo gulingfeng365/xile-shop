@@ -6136,6 +6136,11 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
  openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
+ ordinaryLoanActionScope:()=>{
+  const scope=society?.visualReturnScope();
+  return mapEntryPainted&&scope&&visualScope===scope&&!document.hidden&&
+   !document.body.hasAttribute('data-world63-map-loading')&&society?.sessionRejected()!==true?scope:null;
+ },
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{
   const lot=world.venues.get(here());
