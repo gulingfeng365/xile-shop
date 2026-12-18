@@ -1,0 +1,30 @@
+"""Build a self-contained Cloudflare module for the /city2d* route."""
+from pathlib import Path
+import base64
+import gzip
+import json
+
+site = Path(__file__).resolve().parents[1] / 'site'
+assets = {}
+for name in ('city2d.html','city2d.css','city2d.js','city2d-art.js',
+             'city2d-region.js','city2d-crowd.js','city-lab-engine.mjs'):
+    content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
+    encoded = gzip.compress(content.encode(), mtime=0)
+    assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
+print('const files = '+json.dumps(assets)+';')
+print("""
+export default {
+  async fetch(request) {
+    let path = new URL(request.url).pathname;
+    if (path === '/city2d' || path === '/city2d/') path = '/city2d.html';
+    if (!files[path] || !['GET','HEAD'].includes(request.method)) return fetch(request);
+    const mime = path.endsWith('.html') ? 'text/html' : path.endsWith('.css') ? 'text/css' : 'text/javascript';
+    const raw = Uint8Array.from(atob(files[path]), c => c.charCodeAt(0));
+    const stream = new Response(raw).body.pipeThrough(new DecompressionStream('gzip'));
+    return new Response(request.method === 'HEAD' ? null : stream, {headers:{
+      'Content-Type': mime+'; charset=utf-8', 'Cache-Control':'no-cache',
+      'X-Content-Type-Options':'nosniff','X-City2D-Version':'5d83b62'
+    }});
+  }
+}
+""")

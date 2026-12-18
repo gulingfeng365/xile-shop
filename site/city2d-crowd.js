@@ -1,0 +1,92 @@
+// Pedestrians are local fictional characters. Only the original store cast uses chat APIs.
+const family='江林沈周徐陆夏唐方乔韩陈黎顾柳何任钟许齐宋杜丁苏白';
+const given=['知雨','青','小棠','初晓','年','景禾','星野','悦','南枝','朗','安然','澄','一川','舟','明月','文竹','向晚','海','林溪','西','晓岚','朔','望舒','梨','晴','小满','言','庭','子墨','遥','雁','秋','舒','冬','念','远'];
+const colors=['#ae5340','#406c79','#d28b2f','#924c64','#51794d','#825898','#cf7155','#38867b','#8f6542','#47558c'];
+const voices={
+  teacher:['自然课老师','今天我们观察银杏叶。你发现它像一把小扇子了吗？','从校门出来，去湖边的银杏坡。那儿能找到好几种颜色的落叶。'],
+  wait:['候车乘客','我在等去东湖的车。','点绿色站牌，走近了就能选站。湖畔公园那站下车就有条小路。'],
+  stroll:['散步的街坊','我最喜欢踩着落叶走这段路。','沿着银杏路往东走，过了超市就是桂香里。'],
+  errand:['采购员','刚才有家面包店开炉了，隔着一条街都能闻到。','去东湖花市看看吧，我在那里挑了两盆小菊花。'],
+  office:['设计师','刚交完图纸，出来透口气。','云帆大厦就在花市对面，抬头找找那排大窗户。'],
+  education:['学生','我正画银杏叶的叶脉呢。','今天的观察课在讲台那边。放学后我想去湖边写生。'],
+  classmate:['同学','我刚在书里夹了一片金黄的叶子。','去喜乐大学看看吧，门口的钟特别好认。'],
+  healthcare:['护士','今天我负责给来访的街坊指路。','进大厅正中就是导诊台，旁边有候诊座位。'],
+  visit:['探望亲友的街坊','我带了一束花来探望朋友。','我从公交站走过来，只过了一个路口。'],
+  park:['观鸟人','看到了吗？那三只鸭子总在一块儿。','去湖心桥看得最清楚，走木板路的时候轻一点。'],
+  painter:['写生的街坊','今天的湖水比昨天更绿一点。','沿湖往东走就到风铃亭，从亭子看夕阳最美。'],
+  retail:['顾客','我来逛逛今天的新品。','展台就在中间。我还打算顺路去喜乐超市找乔粒。'],
+  residential:['住户','刚搬来不久，正在认邻居。','到会客厅看看吧，大家约好了周末一起喝茶。'],
+  civic:['办事员','我在整理今天的来访登记。','要坐车的话，去路边的绿牌子下面等就好。'],
+  rural:['园艺师','我刚巡完这片地，准备回去歇一会儿。','附近的绿色站牌可以搭车回银杏路。']
+};
+function person(key,i,role,x,y,dir,step){
+  const n=(Math.imul(key+1,2654435761)+i*479)>>>0;
+  const [job,greeting,reply]=voices[role];
+  return {id:key+'-'+i,name:family[n%family.length]+given[Math.floor(n/37)%given.length],
+    job,greeting,reply,x,y,dir,step,color:colors[(n>>>5)%colors.length],hat:n%6===0&&role!=='healthcare',hair:(n>>>9)%5,bag:role==='education'||role==='classmate'||n%4===0,nurse:role==='healthcare'};
+}
+// A walk includes a pause at both ends. Use the same clock after a block leaves the viewport.
+function leg(seconds,length,speed){
+  const duration=length/speed,half=duration+2,t=seconds%(2*half);
+  const dir=t<half?1:-1,elapsed=t%half;
+  return [Math.min(duration,elapsed)*speed,dir,elapsed<duration?Math.sin(elapsed*10)*2.4:0]
+}
+export function outsideCrowd(tile,ms){
+  const {key,x,y,dy}=tile,people=[];
+  const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length,role,x+u,y+v,d,s));
+  const walk=(role,a,b,u,v,phase)=>{
+    const length=Math.hypot(u-a,v-b);
+    const [dist,d,step]=leg(ms/1000+phase+key*3,length,23+(people.length*7)%15);
+    const f=d>0?dist/length:1-dist/length;
+    add(role,a+(u-a)*f,b+(v-b)*f,Math.sign(u-a)*d,step);
+  };
+  if(tile.lake){
+    walk('park',173,249,173,458,0);
+    walk('painter',222,210,472,184,7);
+    walk('park',710,440,803,440,4);
+    walk('stroll',420,527,420,680,3);
+    walk('painter',420,48,420,155,6);
+    add('painter',625,479,-1);add('park',245,474,1);add('park',495,190,-1);
+    add('wait',333,638,1);add('stroll',598,270,-1);
+    return people
+  }
+  const use=tile.lots.map(l=>l.site?null:l.use);
+  if(key&&!use.some(Boolean)){
+    if(key%3===0)walk('rural',95,dy+232,710,dy+232,4);
+    if(key%5===0)add('wait',265,dy+224,1);
+    return people
+  }
+  const kind=(n,fallback)=>use[n]||fallback;
+  add('wait',key?265:326,dy+(key?224:161),-1);
+  add('wait',key?339:266,dy+(key?228:163),1);
+  walk(kind(0,'stroll'),62,dy+231,352,dy+231,0);
+  walk(kind(1,'errand'),493,dy+226,778,dy+226,5);
+  walk('stroll',360,dy+72,360,dy+188,6);
+  walk('office',483,dy+481,483,dy+71,0);
+  walk(kind(2,'classmate'),53,dy+337,317,dy+337,4);
+  walk(kind(3,'office'),517,dy+338,771,dy+338,8);
+  walk('errand',343,dy+248,343,dy+324,7);
+  walk('stroll',387,dy+341,456,dy+341,2);
+  if(!key){
+    add('classmate',120,520,1);add('education',151,530,-1);add('errand',714,199,-1);
+  }else{
+    for(const [n,lot] of tile.lots.entries())if(use[n]){
+      add(lot.use==='healthcare'?'visit':lot.use,lot.u+61,lot.v+25,-1);
+    }
+  }
+  return people
+}
+export function indoorCrowd(lot,ms){
+  const people=[],role=lot.use;
+  const add=(job,x,y,d=0,s=0)=>people.push(person(20000+lot.id,people.length,job,x,y,d,s));
+  add(role==='education'?'teacher':role,role==='education'?359:420,153);
+  const guest=role==='healthcare'?'visit':role==='education'?'classmate':role;
+  for(const [x,y] of [[129,223],[696,412],[618,223],[200,412]]){
+    add(guest,x,y,x<400?1:-1);
+    if(role==='education')add(role,x+(x<160||x===618?77:-77),y);
+    if(role==='residential')break;
+  }
+  const [dist,d,step]=leg(ms/1000,288,30);
+  add(role,520,d>0?140+dist:428-dist,0,step);
+  return people
+}
