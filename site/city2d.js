@@ -4664,8 +4664,15 @@ function canEnterSilver(bus){
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
   visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});
 }
+function busWaitPhase(route){
+ return route===apricotBus.key?society?.busDispatchTime?.()??null:society?.trafficTime()
+}
+function busDispatchHold(stop){
+ return apricotBusNextArrival(busWaitPhase(apricotBus.key),getApricotRoute(),stop)==null||!!society?.boardingIssue()
+}
+const apricotWaitUnverified='本站班次暂未核实，仍在原站点。同步后继续候车。';
 function enterSilverBus(){
- const phase=society?.trafficTime(),bus=silverTraffic(busWait?.route,phase);
+ const phase=busWaitPhase(busWait?.route),bus=silverTraffic(busWait?.route,phase);
  const scope=society?.visualReturnScope();
  if(!canEnterSilver(bus)||busSeatScope(scope,scope,society?.sessionRejected())!=='same')return false;
  rememberStreetView(true);
@@ -4782,16 +4789,21 @@ function updateSilverBus(confirmedPhase=null){
   if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
  }
- const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);
+ const t=busWaitPhase(leg.route);
+ const apricotNext=leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null;
+ if(leg.route===apricotBus.key&&apricotNext==null){
+  busBoard.hidden=true;busCancel.hidden=false;
+  label(society?.boardingIssue()||apricotWaitUnverified);return;
+ }
+ const bus=silverTraffic(leg.route,t),canBoard=canEnterSilver(bus);
  const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);
  if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}
  if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){
   if(enterSilverBus())return;
  }
  busBoard.hidden=!canBoard;busCancel.hidden=false;
- const t=society?.trafficTime();
  const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??
-  (leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null)??
+  apricotNext??
   (leg.route===civicFeeder.key?civicValidation.nextArrival(world,t,leg.from):null)??
   apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);
  const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
@@ -4900,7 +4912,8 @@ function updateAutoTrip(){
   const curb=transitPlatformPoint(station,'公交');
   if(curb&&Math.hypot(x-curb.x,y-curb.y)<.15&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
    transitGuide.cancel();autoTrip.state='wait';
-   tell('已到 '+autoTrip.leg.from+'，正在候车。');
+   tell(autoTrip.leg.line?.route===apricotBus.key&&busDispatchHold(autoTrip.leg.from)?
+    (society?.boardingIssue()||apricotWaitUnverified):'已到 '+autoTrip.leg.from+'，正在候车。');
   }
  }else if(autoTrip.state==='last'){
   const p=autoTrip.destination;

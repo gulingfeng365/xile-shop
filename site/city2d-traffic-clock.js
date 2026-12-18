@@ -43,6 +43,13 @@ export function createTrafficClock(){
    sample={...next,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;
   },
   paused(){return sample?.paused??null},
+  // Optional short-lived published phase for over-the-curb schedule UI.
+  // This is not a vehicle arrival witness and does not change visual/riding phase.
+  dispatchPhase(frameAt){
+   if(!sample||sample.paused||!Number.isFinite(frameAt)||
+      frameAt<sample.receivedAt||frameAt-sample.receivedAt>=roadVisualStaleMs)return null;
+   return strictPhase(frameAt)
+  },
   phase:strictPhase,visualPhase
  };
 }
