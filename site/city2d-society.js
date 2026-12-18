@@ -730,7 +730,27 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    firms.forEach((f,i)=>{
     if(f.city!==city||!isMarketStock(f.sector)||!f.open||f.sealed)return;
     const box=card(f.name,industries[f.sector].product+' · 余 '+f.stock+' 份');
-    action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock)
+    if(!world63OwnerPlay){
+     action(box,'购买 · '+f.price+' 元','shop',{firm:i,price:f.price},!f.stock);
+     return
+    }
+    const buy=button(box,f.stock===0?'已售罄':'购买 · '+f.price+' 元',async()=>{
+     if(buy.disabled)return;
+     buy.disabled=true;
+     const reply=await sync({type:'shop',firm:i,price:f.price});
+     if(!dialog.open||tab!==5||!body.contains(box))return;
+     if(reply?.error!=='库存不足或停业'&&reply?.error!=='报价已变化，请刷新'){
+      buy.disabled=data.paused||!f.stock;
+      return
+     }
+     // A rule rejection says neither that the store closed nor that it sold out.
+     // Recover via the original read path only; never replay the purchase here.
+     box.querySelector('p').textContent='正在核实当前库存及报价';
+     buy.textContent='报价待确认';
+     const fresh=await sync();
+     if(dialog.open&&tab===5&&body.contains(box)&&!fresh?.me)
+      box.querySelector('p').textContent='库存或报价未确认，请重新打开市集查看';
+    },data.paused||!f.stock)
    });
    return
   }
