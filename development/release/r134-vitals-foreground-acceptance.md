@@ -24,4 +24,9 @@ B：persisted=true/false/不可观察；首个具体原因 __；恢复 GET __。
 结论：通过 / 失败 / 未触达；只记这一次场景，不附 HAR、原始回复、凭据或账号标识。
 ```
 
-无登录 Chrome 官方 [no-store 正控](https://chrome.dev/f/bfcache_no_store/) 实际跨页返回显示恢复；不是游戏 A 或 B 的证据。Chrome 关于 [HTML 与 Fetch 响应同时 no-store](https://developer.chrome.com/docs/web-platform/bfcache-ccns) 的说明用于诊断，不冒充游戏官网观测。 
+无登录 Chrome 官方 [no-store 正控](https://chrome.dev/f/bfcache_no_store/) 实际跨页返回显示恢复；不是游戏 A 或 B 的证据。Chrome 关于 [HTML 与 Fetch 响应同时 no-store](https://developer.chrome.com/docs/web-platform/bfcache-ccns) 的说明用于诊断，不冒充游戏官网观测。
+## 真机最短路线和是否拆分
+
+- Android 真机：已授权的普通 Chrome 地图角色首读完成后，打开系统桌面或另一个应用，再从最近任务返回原标签。勿刷新、勿换账号；只下拉通知栏未必使原页隐藏。真桌面 Chrome 可直接点另一个标签再点回原地图。仅以设备 实际发生 的 hidden → visible 为触达；云端两张 tab 均见 visible 或切换快捷键无可观测改变，不能判为失败或通过。
+- 有真机调试权限时，用同一设备连接的 Chrome 开发者工具记录 Network 计数，以及可选的临时 visibilitychange 监听（只记 visibilityState、isTrusted 和时间，不发网络请求、不改页面/玩家状态，测试后移除）。没有事件记录或 Network 可观测性，分别记未触达或只验证了肉眼看到的两条读数；不要导出 HAR、原始响应或身份字段。
+- 不拆包：本补丁的过时提示只表示一次回前台读失败，不能单独上线并声称修好了 HUD；现有生命值、护盾值在冷开和单纯开包仍出现属于回归负控。正常前后台与 BFCache 分别验收；后一项受 no-store 保护不触达不等于前者失败，更不应阻塞其他可独立发布项目。
