@@ -3153,22 +3153,35 @@ function officialHomeBinding(){
  return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
 }
 function officialRentalExit(){
- if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
-    society?.sessionRejected()!==false)return undefined;
- const id=here(),data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
- // A signed-in occupant must keep a safe way out even when the rent
- // expires or the world pauses. This grants no permission to re-enter or
- // edit the apartment, and still requires its recorded unit to match.
- if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
-    !Number.isInteger(lease?.unit)||!wards[lease.unit]||!Number.isSafeInteger(lease.until))return undefined;
- const address=apartment(lease.unit);
- if(address.id!==id||roomKey()!==id+':1'||address.city!==lease.city)return undefined;
+ if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention())return undefined;
+ const id=here(),key=roomKey(),entry=rentalEntryFoot;
+ const witnessed=entry?.id===id&&entry.verifiedRoom===key&&key===id+':1';
+ // An admitted resident may leave this exact earlier room even if the same
+ // character signs another lease elsewhere. Never reuse it across scope
+ // changes, and never fall back to a blocked door center for this room.
+ if(society?.sessionRejected()!==false)return witnessed?null:undefined;
+ const data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
+ if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope))return witnessed?null:undefined;
+ if(witnessed){
+  if(entry.scope!==scope)return null;
+ }else{
+  if(!Number.isSafeInteger(data?.tick)||!Number.isInteger(lease?.unit)||
+     !wards[lease.unit]||!Number.isSafeInteger(lease.until))return undefined;
+  const address=apartment(lease.unit);
+  if(address.id!==id||key!==id+':1'||address.city!==lease.city)return undefined;
+ }
  const door=street[id];
  if(!door)return null;
  const tile=world.at(door[0],door[1]);
- const prior=rentalEntryFoot?.id===id&&rentalEntryFoot.scope===scope?rentalEntryFoot.point:null;
+ const prior=entry?.id===id&&entry.scope===scope?entry.point:null;
  return rentalDoorAccess(tile,id,(u,v)=>walkable(u,v,0),
   (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),prior)?.point??null
+}
+function rememberRentedHomeEntrance(){
+ const entry=rentalEntryFoot;
+ if(!entry||entry.id!==here()||entry.verifiedRoom)return;
+ const binding=officialHomeBinding();
+ if(binding?.scope===entry.scope&&binding.unit===roomKey())entry.verifiedRoom=binding.unit
 }
 function sameOfficialHome(binding){
  const live=officialHomeBinding();
@@ -3315,7 +3328,9 @@ function enterFloor(lot,n){
    if(!up)room.stairs[3]='前往'+officeInfo.hall
   }
   roomArt=up?upperRoom(lot,officeInfo?.hall||title,n,office||!!lot.tower):lobby(lot,label);
-  locationId=lot.plotId;x=room.seat?161:420;y=490;destinations();
+  locationId=lot.plotId;x=room.seat?161:420;y=490;
+  if(world63OwnerPlay&&n===1&&lot.use==='residential')rememberRentedHomeEntrance();
+  destinations();
   canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
   void loadOfficialHomeBuild(lot,n,room,roomArt);
   lastPaint=''
