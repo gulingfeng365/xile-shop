@@ -552,6 +552,9 @@ function passageDelay(route){
  const value=seed>>>0;
  return value%5>=2?null:4200+Math.floor(value/5)%3*900;
 }
+// The sole local player foot has no ID here. Named feet can distinguish
+// one continuous crossing encounter from a different pedestrian.
+const courtesyFoot=b=>b?.kind==='pedestrian'?(b.id??null):undefined;
 export function createRoadClearance(){
  const tracked=new Map();
  let last=null;
@@ -562,6 +565,16 @@ export function createRoadClearance(){
   last=time;
   const blockers=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];
   const output=[],visited=new Set();
+  function keptCourtesy(entry,car){
+   const cue=entry?.courtesy,body=cue&&footprint(car);
+   if(!body)return null;
+   return blockers.some(foot=>{
+    if(!Object.is(courtesyFoot(foot),cue.foot))return false;
+    const guard=followingFootEnvelope(car,body,foot);
+    return stationaryRoadOverlap({...guard,halfLength:guard.halfLength+12,
+     halfWidth:guard.halfWidth+12},body)
+   })?cue:null;
+  }
   function hold(car,blocker,entry,nominal){
    const place=blocker?.kind==='pedestrian'?blocker.roadPlace:null;
    const eligible=!nominal?.brake&&!nominal?.stopped;
@@ -571,12 +584,16 @@ export function createRoadClearance(){
    const start=episode?(entry?.episode===episode?entry.yieldSince:time):null;
    const dt=start===null?0:time-start,pose={...car,brake:true};
    delete pose.yieldPrompt;
-   if(yielding&&dt<2200)pose.yieldPrompt='您先过';
+   const foot=courtesyFoot(blocker);
+   let courtesy=foot!==undefined&&Object.is(entry?.courtesy?.foot,foot)?entry.courtesy:null;
+   if(yielding&&!courtesy)courtesy={foot,at:time,closed:false};
+   if(courtesy&&!yielding&&!courtesy.closed)courtesy={...courtesy,closed:true};
+   if(yielding&&!courtesy.closed&&time-courtesy.at<2200)pose.yieldPrompt='您先过';
    // A single short request per continuous blockage, never at a crossing.
    let askedAt=entry?.askedAt??null;
    if(asking&&dt>=delay&&askedAt===null)askedAt=time;
    if(asking&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
-   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt});
+   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt,courtesy});
    output.push(pose);
   }
   for(const v of traffic){
@@ -617,11 +634,11 @@ export function createRoadClearance(){
    const sameHeading=Math.cos(v.angle-prior.angle)>.995;
    if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
     const held={...prior,brake:true};
-    tracked.set(v.route,{car:held,held:true,queueClamp:true});output.push(held);continue
+    tracked.set(v.route,{car:held,held:true,queueClamp:true,courtesy:keptCourtesy(entry,held)});output.push(held);continue
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.
-   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt});output.push(prior);continue}
+   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt,courtesy:entry.courtesy});output.push(prior);continue}
    const ratio=entry.held?Math.min(1,Math.max(0,elapsed*185)/Math.max(eps,d)):1;
    const lane=verticalLaneInterpolator(world,prior,v);
    const at=f=>({...prior,...(lane?.(f)??{x:prior.x+dx*f,y:prior.y+dy*f})});
@@ -657,7 +674,8 @@ export function createRoadClearance(){
    const following=entry.held&&guarded.some(b=>b.footHeadway&&
     stationaryRoadOverlap({...b,halfLength:b.halfLength+12},footprint(next)));
    tracked.set(v.route,{car:next,held:held||following,...(following?{
-    yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt
+    yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt,
+    courtesy:entry.courtesy?{...entry.courtesy,closed:true}:null
    }:{})});
    output.push(next)
   }
