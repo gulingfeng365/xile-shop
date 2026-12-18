@@ -4340,6 +4340,19 @@ function transitPlatformPoint(station,mode){
  const checkpoint=inside?(kind==='ordinaryRail'?'ordinaryRail':kind==='metro'&&tile.terminal?'transfer':'service'):null;
  return {x:point[0],y:point[1],id,tile,checkpoint};
 }
+function currentPublicRailHall(){
+ if(!world63OwnerPlay||passage||car||cab||!inMetro()||metro?.mode!=='高铁'||floor!==1)return null;
+ const valid=transitPlatformPoint(metro,'高铁');
+ return valid?.id===here()?metro.name:null
+}
+function walkToPublicRailGate(station,mode){
+ if(currentPublicRailHall()!==station||document.hidden||paused())return false;
+ const gate=transitPlatformPoint(metro,mode),entry=gate&&room[gate.checkpoint];
+ if(!entry||!metroIndoorWalk({x:entry[0],y:entry[1],id:gate.checkpoint})){
+  tell('暂时无法走到本站检票口，请沿站内指引前往。');return false
+ }
+ return true
+}
 function arrivedAtTransitPlatform(station,mode='公交'){
  if(cycleRide||silverRide)return false;
  if(!station||car||cab||passage||bridgeRide||inDetention())return false;
@@ -5128,6 +5141,7 @@ const openTransit=transport({
   const key=world.at(x,y).key;
   return stop===(key?'stop'+key:'bus')||stop==='tram-'+key||stop==='metro-'+key
  },
+ currentRailHall:currentPublicRailHall,walkWithinRailHall:walkToPublicRailGate,
  guideToTransitStop:(station,mode=station?.mode??'公交',opts)=>{
   if(indoor()){tell('请先出站，再从街上导航到出发站。');return}
   const point=transitPlatformPoint(station,mode);

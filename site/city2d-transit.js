@@ -337,7 +337,7 @@ export function railJourneyHud(world){
   expanded(false);hud.hidden=true
  }};
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,currentRailHall,walkWithinRailHall,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const dialogHome=formalVehicles?dialog.parentElement:document.body;
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
@@ -440,9 +440,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const official=!!(enforcePlatforms&&streetBus);
   // Viewing a specific line does not move the passenger or replace the
   // computed origin for the next search. A true platform remains usable.
+  const railHall=official&&!browsed?currentRailHall?.():null;
   if(official&&!browsed){
-   const actual=nearest(...position()),anchored=stops.get(from);
-   if(!anchored||!atTransitStop(anchored,preferred?.mode??anchored.mode??'公交'))from=actual?.name??from;
+   const actual=railHall?null:nearest(...position()),anchored=stops.get(from);
+   if(railHall)from=railHall;
+   else if(!anchored||!atTransitStop(anchored,preferred?.mode??anchored.mode??'公交'))from=actual?.name??from;
   }
   const shownFrom=browsed?.from??from;
   const legList=browsed?[browsed]:preferred&&itinerary(shownFrom,to,[preferred])||itinerary(shownFrom,to);
@@ -611,8 +613,18 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    return;
   }else if(enforcePlatforms&&!departureReady()){
    note(boardingIssue());
-   if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,board);
+   if(!atBoardingPoint(firstLeg)){
+    if(railHall===firstLeg.from&&['高铁','普通铁路'].includes(first.mode))
+     note('你已在本站候车厅。请到 '+(first.mode==='高铁'?'01 高铁检票口':'02 普铁检票口')+' 等待核验；不用出站。');
+    else offerWalk(firstLeg,board)
+   }
   }else if(!available.length||!boardFromHere()){
+   if(railHall===firstLeg.from&&['高铁','普通铁路'].includes(first.mode)&&!atBoardingPoint(firstLeg)){
+    const gate=first.mode==='高铁'?'01 高铁检票口':'02 普铁检票口';
+    note('你已在本站候车厅。此车次请到 '+gate+'，不用出站。');
+    if(walkWithinRailHall)btn(panel,'步行到'+gate,()=>{dialog.close();walkWithinRailHall(firstLeg.from,first.mode)});
+    return
+   }
    const mode=first.mode;
    const place=mode==='航空'?'航站楼登机口':mode==='普通铁路'?'02 普铁检票口':mode==='高铁'?'候车厅检票口':mode==='地铁'?'地铁站台':mode==='有轨电车'?'电车站台':'指定站点';
    note('请先前往 '+firstLeg.from+' 的'+place+'，在站内或站牌旁上车。');
