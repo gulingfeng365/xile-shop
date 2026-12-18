@@ -32,7 +32,13 @@ export function drawStall(c,q,screen){
   const color=i%2?warm:red;
   rect(-32+i*8,-52,8,12,color);ball(-28+i*8,-40,4,color)
  }
- c.font='bold 10px system-ui';c.textAlign='center';c.fillStyle='#fff7cc';c.fillText(q.left?q.price+' 元':'售罄',0,-7);
+ c.font='bold 10px system-ui';c.textAlign='center';
+ const priceLabel=q.left?q.price+' 联邦币':'售罄';
+ if(q.left){
+  const priceBoardWidth=Math.ceil(c.measureText(priceLabel).width)+8;
+  if(priceBoardWidth>54)rect(-priceBoardWidth/2,-22,priceBoardWidth,20,ink);
+ }
+ c.fillStyle='#fff7cc';c.fillText(priceLabel,0,-7);
  c.restore();
  if(screen&&Math.abs(screen.dx)<59&&screen.dy>12&&screen.dy<76)c.translate(0,12-screen.dy);
  rect(-48,-76,96,20,'#163f38ed');c.fillStyle='#fff4cd';c.font='bold 12px system-ui';
