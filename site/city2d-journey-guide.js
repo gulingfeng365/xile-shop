@@ -5,6 +5,12 @@ import {advanceSprint,outdoorRunScale} from './city2d-body.js';
 const walkingOverlayIds=['armory','photo','placeNote','npcTalk','transport','travel'];
 // Pocket sheets allow ordinary movement and route continuation, but cannot
 // trigger a new boarding/door transition until the player sees the map.
+// Ground walking must respect unknown-grade bodies, but a certified
+// underpass does not occupy the walker's surface. This is a consumer filter,
+// not a collision/priority API for vehicles or boarding.
+export const surfaceFootRoadBodies=bodies=>bodies.some(b=>b?.level==='underpass')
+ ?bodies.filter(b=>b?.level!=='underpass'):bodies;
+
 export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog'].some(id=>lookup(id)?.open);
 export const walkingOverlaySuspends=(lookup,hidden)=>
  !!hidden||walkingOverlayIds.some(id=>lookup(id)?.open);

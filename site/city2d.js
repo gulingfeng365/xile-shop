@@ -26,7 +26,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait,surfaceFootRoadBodies} from './city2d-journey-guide.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -1184,12 +1184,13 @@ function steer(a,b,manual=false){
   let nx=x+a,ny=y+b;
   // One swept test per axis also permits walking along the edge of a bus
   // instead of getting stuck when moving diagonally.
-  const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
-  const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
+  const obstacles=world63OwnerPlay&&!indoor()&&roadBodies.length
+   ?(car?roadBodies:surfaceFootRoadBodies(roadBodies)):null;
+  const hitX=!!(a&&obstacles&&pedestrianVehicleBlocked(obstacles,x,y,nx,y));
   const fits=(u,v)=>coastService&&!indoor()&&nearCoastFerry(u,v)?walkable(u,v):manual&&world63ScopedPlay&&!indoor()
    ?!blocker('street',u,v,world,true,true):walkable(u,v);
   if(a&&!hitX&&fits(nx,y))x=nx;
-  const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));
+  const hitY=!!(b&&obstacles&&pedestrianVehicleBlocked(obstacles,x,y,x,ny));
   if(b&&!hitY&&fits(x,ny))y=ny;
   if(world63OwnerPlay)canvas.dataset.blockedByVehicle=String(hitX||hitY);
 }
@@ -4369,13 +4370,14 @@ function startFootSegment(target){
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
  // real, walkable gaps between a bus, bicycle racks and a wall.
- const occupied=(i,j)=>roadBodies.some(b=>{
+ const obstacles=surfaceFootRoadBodies(roadBodies);
+ const occupied=(i,j)=>obstacles.some(b=>{
   const dx=i-b.x,dy=j-b.y;
   return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
  });
  const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);
  const edgePassable=(a,b,u,v)=>{
-  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
+  if(pedestrianVehicleBlocked(obstacles,a,b,u,v))return false;
   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));
   for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
