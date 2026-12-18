@@ -78,10 +78,13 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 // transit vehicle. Shared transit/remote players can only be obstacles here.
 export function createAmbientMotion(){
  const previous=new Map();
- let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false}={})=>{
+ let lastTime=null,scope=null,lastContinuityScope=null;
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,continuityScope=null,isGapVisible=()=>false}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
-  if(!Number.isFinite(now)||typeof footprint!=='function')return [];
+  if(!Number.isFinite(now)||typeof footprint!=='function'){lastContinuityScope=null;return []}
+  const oneFrameGap=continuityScope!==null&&continuityScope===lastContinuityScope&&
+   lastTime!==null&&now>lastTime&&now-lastTime<=120;
+  lastContinuityScope=continuityScope;
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
   lastTime=now;
   const pending=new Map(),output=[];
@@ -157,6 +160,16 @@ export function createAmbientMotion(){
   for(const [key,body] of unmoved){
    const e=previous.get(key);
    if(e.held&&isVisible(e.car)){output.push(e.car);nextFrame.set(key,{...e,body})}
+  }
+  // A regular route missing for one continuous visible frame is a visual
+  // bridge, never collision, right-of-way, inspection or boarding authority.
+  // Do not add it to nextFrame: a second absence must remove it.
+  if(oneFrameGap)for(const [key,e] of previous){
+   if(!pending.has(key)&&!e.held&&!e.car.bus&&!e.car.brake&&!e.car.stopped&&!e.car.hazard&&
+      !e.car.driver&&!e.car.working&&!e.car.siren&&isGapVisible(e.car)&&
+      !solid.some(b=>overlap(e.body,b))&&!committed.some(q=>overlap(e.body,q.to))){
+    output.push({...e.car,visualGap:true});
+   }
   }
   previous.clear();for(const [key,entry] of nextFrame)previous.set(key,entry);
   return output;
