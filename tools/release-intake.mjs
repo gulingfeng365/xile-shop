@@ -7,6 +7,8 @@ const digest = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);
 const uuid = x => typeof x === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x);
 const actor = x => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,38}$/i.test(x);
 const lowFiles = new Set(['site/city2d.css', 'site/style.css']);
+const mediumFiles = new Set(['site/city2d.js','site/city2d-orbit.js','site/city2d-projection.js',
+  'site/city2d-streets.js','site/city2d-roam.js','site/city2d-visual-return.js']);
 const highPaths = /(^|\/)(auth|identity|session|permissions?|payments?|ledger|wallet|orders?|migrations?|secrets?|tokens?|security)([./_-]|$)|(^|\/)(_worker|wrangler|world63-owner-entry|world63-auth-entry|worker)\.|^\.github\/|^tools\/(?:build|deploy|release)/i;
 
 export function reviewRelease(m, paths) {
@@ -24,7 +26,8 @@ export function reviewRelease(m, paths) {
     return { disposition: 'no-production-release', errors };
   const risk = m.irreversible === true || m.productionData === true ? 'critical'
     : m.sharedInterface === true || !Array.isArray(paths) || paths.some(p => typeof p !== 'string' || highPaths.test(p))
-      ? 'high' : paths.length && paths.every(p => lowFiles.has(p)) ? 'low' : 'medium';
+      ? 'high' : paths.length && paths.every(p => lowFiles.has(p)) ? 'low'
+        : paths.length && paths.every(p => lowFiles.has(p) || mediumFiles.has(p)) ? 'medium' : 'high';
   note(['irreversible', 'productionData', 'sharedInterface'].every(k => typeof m[k] === 'boolean'), 'explicit risk disclosures required');
   note(['low','medium','high','critical'].indexOf(m.risk) >= ['low','medium','high','critical'].indexOf(risk),
        'risk cannot be lower than code/data floor');

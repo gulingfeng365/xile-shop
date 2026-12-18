@@ -39,7 +39,7 @@ test('medium browser QA and physical device requirements are enforced',()=>{
  assert.equal(verify({risk:'medium',requiresPhysicalDevice:true,qa:{...qa,device:'physical'}},medium),'queue-candidate');
 });
 test('identity, billing, deploy workflows and actual data always stay on manual gate',()=>{
- for(const p of ['site/_worker.js','site/wallet.mjs','.github/workflows/install.yml','tools/deploy-worker.mjs']) {
+ for(const p of ['site/_worker.js','site/wallet.mjs','.github/workflows/install.yml','tools/deploy-worker.mjs', 'database/schema.sql', 'site/xile-owned-inventory.mjs', 'development/society/storage.mjs', 'unknown-module.mjs']) {
   assert.equal(verify({},[p]),'blocked');
   assert.equal(verify({risk:'high'},[p]),'manual-owner-gate');
  }
