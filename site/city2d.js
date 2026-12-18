@@ -5189,7 +5189,7 @@ const openTransit=transport({
    Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)
   },
   locate(p){if(world63OwnerPlay)markRegisteredPickup();else setWaypoint({...p,name:'停车处'})},
-  arrive({i,j,name,x:homeX,y:homeY,door},mode){
+  arrive({i,j,name,x:homeX,y:homeY,door},mode,{railAlightedAt}={}){
     bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;
     if(car){setCar(false);if(car)return}
     const tile=world.at(i*width,originY(j));
@@ -5204,6 +5204,10 @@ const openTransit=transport({
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
     if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){
      subway(tile);
+     if(world63OwnerPlay&&railAlightedAt===name&&['高铁','普通铁路'].includes(mode)&&
+        tile.terminal?.mode==='高铁'&&tile.terminal.name===name&&room?.exit?.[2]&&room.exit[3]){
+      tell('已在 '+name+' 下车。请走到「'+room.exit[2]+'」，点「'+room.exit[3]+'」回到街上。');
+     }
      if(mode==='地铁'&&autoTrip?.metro&&autoTrip.state==='metro-riding'&&name===autoTrip.to&&
         society.tradeSnapshot()?.me?.metro2History?.id===autoTrip.service&&society.tradeSnapshot()?.me?.metro2History?.to===autoTrip.to){
       autoTrip.state='metro-exit';

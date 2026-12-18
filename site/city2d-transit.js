@@ -948,7 +948,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
 
    releaseKeys?.();leave();trip.shift();from=leg.to;
    if(!trip.length||alight){
-    trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return
+    trip=null;dialog.close();
+    const target=leg.target||stops.get(from);
+    if(railRide&&railTrip&&boarded)arrive(target,line.mode,{railAlightedAt:leg.to});
+    else arrive(target,line.mode);
+    return
    }
    if(enforcePlatforms&&transfersAtArrival(leg,trip[0])){
     const final=trip.at(-1).to,nextLeg=trip[0];
