@@ -4677,7 +4677,8 @@ function enterSilverBus(){
    if(ride!==silverRide||document.hidden)return;
    const identity=busSeatScope(ride.scope,sample?.visualReturnScope,society?.sessionRejected());
    if(identity==='changed')ride.scopeChanged=true;
-   if(identity!=='same'||sample.visualReturnScope!==society?.visualReturnScope())return;
+   if(identity!=='same'||sample.visualReturnScope!==society?.visualReturnScope()||
+      world63OwnerPlay&&society.acceptedTrafficPacket?.(sample.trafficClock)!==true)return;
    const phase=confirmedBusResumePhase({before:ride.lastPhase,wallBefore:ride.wallAt,
     sample:sample?.trafficClock,wallAfter:Date.now()});
    if(sample?.me&&sample.paused===sample.trafficClock?.paused&&phase!==null&&(!ride.apricotStamp||phase>=ride.apricotStamp.boardedPhase)){
