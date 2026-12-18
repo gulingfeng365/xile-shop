@@ -2860,7 +2860,10 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'){
    if(passage?.windowSide?.())passage.window(0);
    else{
+    const ownedWalkNotice=path.length&&waypoint?.transit===true&&waypoint.mode==='步行'&&
+     !autoTrip&&!busWait&&!journeyHud.hidden&&canPlanAtFeet()?journeyStatus.textContent:'';
     const cancelled=transitGuide?.cancel();
+    if(cancelled&&ownedWalkNotice&&$('status').textContent===ownedWalkNotice)tell('已停止步行导航。');
     // An unstarted reload intent has no journey job or marker to cancel yet.
     if(!cancelled&&pedestrianResume&&!checkedPedestrianResume&&firstStreetFoot&&
        !path.length&&!waypoint&&!autoTrip&&!busWait&&stableStreetView(society?.tradeSnapshot())){
