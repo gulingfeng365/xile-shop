@@ -194,6 +194,7 @@ const local=()=>indoor()?pois():world.at(x,y).stops;
 let x=coreX+160,y=coreY+200,nav='',path=[],dir=0,phase=0,zoom=1,last=0,stick=[0,0],stickPointer=null;
 let ownerAk47Pulse=null;
 const down=new Set();
+let autoTrip=null;
 let curbEgressPath=null;
 const cycleRack=world63FixturePlay?createTwoWheelRack(coreX,coreY):[];
 let cycleRide=null;
@@ -401,7 +402,9 @@ function refresh(){
   $('step').textContent=guiding?waypoint.name:(path.length&&!nav?'地图标记':locNames[point]);
   const tile=world.at(x,y);
   $('pin').textContent=indoor()&&!inStore()?locNames[here()]+' · '+floor+'F':locNames[k]||(!indoor()&&tile.key?(tile.area||'街区')+' '+(column(x)+1)+' · '+(y<0?'北'+(-row(y)):row(y)+1):locNames[here()]);
-  $('routeMode').textContent=path.length?'正在步行':guiding?'步行导航':point===k?'已到达':world63OwnerPlay?'':'推荐目的地';
+   const metroExitConnection=world63OwnerPlay&&autoTrip?.metro&&autoTrip.state==='metro-exit'&&!!autoTrip.destination;
+   $('routeMode').textContent=path.length?'正在步行':guiding?'步行导航':
+    metroExitConnection?(indoor()?'出站接续中':'继续前往目的地'):point===k?'已到达':world63OwnerPlay?'':'推荐目的地';
   $('routeIntro').textContent=walkingRouteHint({official:world63OwnerPlay,marker:waypoint,pathLength:path.length,namedPath:nav,localHint:guideLines[point]});
   $('guide').disabled=false;
   $('guide').textContent=canStopGuide?'停止导航':path.length?'停下':point===k?'互动':'带路';
@@ -4844,7 +4847,6 @@ const silverService={
   busWait={from:leg.from,to:leg.to,line,route:line.route,planned:leg};busLastWalk.hidden=true;busHud.hidden=false;updateSilverBus();return true;
  }
 };
-let autoTrip=null;
 function cancelAutoTrip(){
  if(!autoTrip||silverRide||coastRide||['metro-boarding','metro-riding'].includes(autoTrip.state))return false;
  if(autoTrip.metro)stop();
