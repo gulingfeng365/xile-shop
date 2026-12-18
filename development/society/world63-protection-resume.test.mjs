@@ -1,9 +1,8 @@
-// Run with node --experimental-vm-modules --test development/society/world63-protection-resume.test.mjs.
+// Run with node --test development/society/world63-protection-resume.test.mjs.
 // Exercise the real backpack event wiring. This is not a browser or an official account test.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {createContext,SourceTextModule} from 'node:vm';
 
 const loadSource=async name=>readFile(new URL('../../site/'+name,import.meta.url),'utf8');
 const modules=Object.fromEntries(await Promise.all([
@@ -13,6 +12,12 @@ const modules=Object.fromEntries(await Promise.all([
 // bag has no borrowed items, admin privileges, or shop interactions.
 modules['./city2d-everyday.js']='export const parcel=()=>{};';
 modules['./city2d-jobs.js']='export const counters=[],towns=[],industries=[],cabinetVisit=null,cabinetTool=null,loanItemName=null;';
+const dataURL=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+// Keep the three module bodies intact; only redirect the import locations.
+const pocketURL=dataURL(modules['./city2d-pocket.js'].replace(/^import .* from '([^']+)';$/gm,(line,name)=>{
+ assert.ok(Object.hasOwn(modules,name),'Unexpected backpack dependency: '+name);
+ return line.replace("'"+name+"'","'"+dataURL(modules[name])+"'");
+}));
 
 const target=()=>new EventTarget();
 class Element extends EventTarget{
@@ -48,7 +53,7 @@ const bare=()=>({me:{sceneCondition:{health:{value:100,max:100},shield:{value:30
 const scopeA='a'.repeat(64),scopeB='b'.repeat(64);
 const shelfURL='/api/world/world63/society/official-backpack',nutritionURL='/api/nutrition';
 
-async function fixture(){
+async function fixture(t){
  const ids=Object.fromEntries(['armory','kitGrid','kitLoans','armoryOpen','kitNav','inventory','useItem','carnival','pocket','photo']
   .map(id=>[id,new Element('div')]));
  ids.kitLoans.append(new Element('div'));
@@ -63,13 +68,14 @@ async function fixture(){
   if(path===nutritionURL)return Response.json({status:{satiation:100,thirst:100,updatedAt:null},rules:{}});
   throw Error('unexpected network route in worn-protection fixture');
  };
- const context=createContext({document,window,fetch,addEventListener:window.addEventListener.bind(window),
-  AbortController,AbortSignal});
- const code=Object.fromEntries(Object.entries(modules).map(([id,source])=>[id,new SourceTextModule(source,{identifier:id,context})]));
- const entry=code['./city2d-pocket.js'];
- await entry.link(async id=>{assert.ok(code[id],id);return code[id]});
- await entry.evaluate();
- const inventory=entry.namespace.pocket(new Element('canvas'),()=>true,()=>{},()=>{},{
+ for(const [key,value] of Object.entries({document,window,addEventListener:window.addEventListener.bind(window)})){
+  const earlier=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
+  t.after(()=>{if(earlier)Object.defineProperty(globalThis,key,earlier);else delete globalThis[key]});
+ }
+ t.mock.method(globalThis,'fetch',fetch);
+ const {pocket}=await import(pocketURL);
+ const inventory=pocket(new Element('canvas'),()=>true,()=>{},()=>{},{
   official:true,state:()=>state,officialIdentity:()=>scope,free:()=>true,
   refreshOwnerEquipment:async()=>{reads++},post:async()=>{domainWrites++}
  });
@@ -94,8 +100,8 @@ function expectRow(row,value=''){
  assert.equal(row.hidden,value==='');
 }
 
-test('visibility return with an outdated row does not resurrect wear; fresh bare projection stays empty',async()=>{
- const f=await fixture();
+test('visibility return with an outdated row does not resurrect wear; fresh bare projection stays empty',async t=>{
+ const f=await fixture(t);
  expectRow(f.row,'已穿戴防具 · 耐久 12/12');
  f.visibility(true);expectRow(f.row);
  f.visibility(false);f.inventory.syncOwnerEquipment();expectRow(f.row);
@@ -104,8 +110,8 @@ test('visibility return with an outdated row does not resurrect wear; fresh bare
  await f.onlyRead(2);
 });
 
-test('persisted pageshow revalidates an open bag independently; new bare role never inherits old wear',async()=>{
- const f=await fixture();
+test('persisted pageshow revalidates an open bag independently; new bare role never inherits old wear',async t=>{
+ const f=await fixture(t);
  f.show(false);expectRow(f.row,'已穿戴防具 · 耐久 12/12');
  // Independently drive the persisted event with a still-painted old row.
  // This isolates the handler rather than depending on visibilitychange.
