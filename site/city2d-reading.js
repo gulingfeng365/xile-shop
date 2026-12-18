@@ -82,31 +82,62 @@ export function libraryPanel({lot,index,modal,button,society,online}){
  const title=document.getElementById('title'),body=document.getElementById('body');
  const actions=document.getElementById('rides');
  document.getElementById('visit').hidden=true;
- const data=society?.tradeSnapshot();
- const day=Math.floor(((data?.now||0)+28800000)/86400000);
+ const data=society?.tradeSnapshot(),scope=society?.visualReturnScope?.()??null;
+ const cid=data?.me?.cid,generation=data?.me?.generation??1;
+ const sameReader=s=>!!s?.me&&s.me.cid===cid&&(s.me.generation??1)===generation&&
+  (scope===null||society?.visualReturnScope?.()===scope)&&(s.visualReturnScope==null||s.visualReturnScope===scope);
+ const gameDay=s=>Number.isFinite(s?.now)?Math.floor((s.now+28800000)/86400000):null;
+ const day=gameDay(data)??0,learners=[['self','本人'],['child','孩子']];
+ const snapshot=()=>{const s=society?.tradeSnapshot();return sameReader(s)?s:null};
+ const savedNote=(s,person,label)=>{
+  const reading=s?.me?.students?.[person]?.reading;
+  if(!sameReader(s)||gameDay(s)!==day||reading?.day!==day)return null;
+  const line=document.createElement('p');line.className='actionHint';
+  line.textContent=label+'今天已记读书笔记'+(typeof reading.title==='string'&&reading.title?'：《'+reading.title+'》':'。');
+  return line
+ };
  const shelf=stacks[index],book=volume(index,day,campus+1);
  title.textContent=shelf.label+'书架 · 《'+book.title+'》';
  body.textContent=book.text+'\n'+book.prompt;
  actions.replaceChildren();
+ for(const [person,label] of learners){
+  const line=savedNote(data,person,label);
+  if(line)actions.append(line)
+ }
  let waiting=false;
  for(const [i,option] of book.choices.entries())actions.append(button(option,()=>{
   if(waiting)return;
   if(i!==book.correct){body.textContent='再想想。'+book.text+'\n'+book.prompt;return}
   body.textContent='答对了！'+book.title+' · '+option;
   actions.replaceChildren();
-  for(const [person,label] of [['self','本人'],['child','孩子']]){
-   const student=data?.me.students?.[person];
-   if(!student||student.finished||student.graduated)continue;
-   actions.append(button('记入'+label+'的读书笔记',async()=>{
-    if(waiting)return;
-    waiting=true;
-    await online.refresh();
-    const result=await society.compete({type:'school',op:'read',person,campus,index,day,answer:i});
-    if(modal.open&&title.textContent.includes(book.title)){
-     body.textContent=result?.error||result?.me.history[0]||'同步中，请再试一次。';
-    }
-    waiting=false
-   }))
+  const fresh=snapshot();
+  for(const [person,label] of learners){
+   const line=savedNote(fresh,person,label);
+   if(line){actions.append(line);continue}
+   const student=fresh?.me?.students?.[person];
+   if(!student||student.finished||student.graduated||gameDay(fresh)!==day)continue;
+   const save=button('记入'+label+'的读书笔记',async()=>{
+    const visible=()=>modal.open&&actions.contains(save)&&!!snapshot();
+    const showSaved=s=>{
+     const entry=savedNote(s,person,label);
+     if(entry)save.replaceWith(entry);
+     return !!entry
+    };
+    if(waiting||!visible()||showSaved(snapshot()))return;
+    waiting=true;save.disabled=true;
+    try{
+     await online.refresh();
+     if(!visible()||showSaved(snapshot()))return;
+     if(gameDay(snapshot())!==day){body.textContent='书目已更新，请重新打开书架。';return}
+     const result=await society.compete({type:'school',op:'read',person,campus,index,day,answer:i});
+     if(!visible())return;
+     body.textContent=result?.error||result?.me?.history?.[0]||'同步中，请再试一次。';
+     showSaved(result)||showSaved(snapshot())
+    }catch{
+     if(visible())body.textContent='同步中，请再试一次。'
+    }finally{waiting=false;save.disabled=false}
+   });
+   actions.append(save)
   }
   if(!actions.childElementCount)body.textContent+=' · 在读学生还可把摘记计入学业。'
  }));
