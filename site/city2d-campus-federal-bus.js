@@ -16,3 +16,13 @@ export const campusFederalBus=Object.freeze({
 // Broaden only these two new verified stops, never the rest of the network.
 export const campusFederalWalkLimit=(name,base)=>
  Math.max(base,name==='大学路东站'?1700:name==='总统府西北站'?4000:base);
+
+// A surveyed registry entry is not an operating service. Keep the exact-name
+// Finder hint separate from actual boarding rows; never start a survey here.
+export function campusFederalFinderStatus(stop,readServices){
+ if(!campusFederalBus.stops.some(p=>p.name===stop))return null;
+ const operating=readServices().some(l=>l.line?.route===campusFederalBus.key&&l.line.mode==='公交'&&
+   l.from!==l.to&&(l.from===stop||l.to===stop)&&
+  campusFederalBus.stops.some(p=>p.name===l.from)&&campusFederalBus.stops.some(p=>p.name===l.to));
+ return operating?null:'campus-unconfirmed';
+}
