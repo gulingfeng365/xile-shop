@@ -1843,7 +1843,7 @@ function draw(t){
    const watchedRoadCar=v=>v.x>cam.left-180&&v.x<cam.right+180&&v.y>cam.top-180&&v.y<cam.bottom+180;
    const scheduled=responseTraffic(manageQueues(traffic,rules,ambientTime??streetTime,world,
     world63OwnerPlay?watchedRoadCar:undefined),scenes,closures);
-   const parkedVehicle=registeredParked&&!drivingRegistered?registeredParked:null;
+   const parkedVehicle=visibleRegisteredParking();
    const streetParking=parkedVehicle?.spot??(!car?garage.parked:null);
    const parked=streetParking?localRoadBody({...streetParking,angle:streetParking.heading,style:cars[parkedVehicle?.model??garage.selected][4]}):null;
    const feet=!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!sports.active()
@@ -2251,9 +2251,9 @@ function draw(t){
    if(hull)roadBodies.push(hull);
    actors.push({x:v.x,y:v.y,draw:()=>drawTwoWheel(ctx,v)});
   }
-  const parkMocks=world63OwnerPlay?[
-   ...(registeredParked&&!drivingRegistered?[{spot:registeredParked.spot,model:registeredParked.model,key:registeredParked.key}]:[])
-  ]:!car&&garage.parked?[{spot:garage.parked,model:garage.selected}]:[];
+  const visibleParking=world63OwnerPlay?visibleRegisteredParking():null;
+  const parkMocks=world63OwnerPlay?(visibleParking?[visibleParking]:[]):
+   !car&&garage.parked?[{spot:garage.parked,model:garage.selected}]:[];
   if(!indoor())for(const {spot,model,key} of parkMocks){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
    addRoadBody({...spot,style:cars[model][4],angle:spot.heading,selfParked:!key&&!drivingRegistered,depotKey:key});
@@ -3952,6 +3952,13 @@ function syncVehiclePlate(){
  const plate=car?localRegisteredPlate(drivingRegistered):null;
  output.hidden=!plate;
  if(output.textContent!==(plate??''))output.textContent=plate??''
+}
+// A lost refresh does not prove a role change. Explicit rejection or
+// a different confirmed scope does: never render that role's old car.
+function visibleRegisteredParking(){
+ if(!registeredParked||drivingRegistered||society?.sessionRejected()||!society?.tradeSnapshot()?.me)return null;
+ const scope=society?.visualReturnScope();
+ return !scope||scope===registeredParked.scope?registeredParked:null;
 }
 function projectRegisteredParking(record){
  const scope=society?.visualReturnScope();
@@ -6430,7 +6437,9 @@ society=connect((target,navigate,source)=>{
   openTransit({name,i,j,door:id},'shuttle')
 },()=>{stop();clearInput()},(firms,projects,districts,sky,records)=>{
   development=records||{};
-  if(registeredParked&&registeredTitle(registeredParked.model)?.key!==registeredParked.key){
+  const confirmedParkingScope=world63OwnerPlay?society?.visualReturnScope():null;
+  if(registeredParked&&(registeredTitle(registeredParked.model)?.key!==registeredParked.key||
+     !drivingRegistered&&confirmedParkingScope&&confirmedParkingScope!==registeredParked.scope)){
    if(car&&drivingRegistered)setCar(false,0,true,true);
    parkedLocations.drop(registeredParked.scope,registeredParked.key);
    registeredParked=null;
