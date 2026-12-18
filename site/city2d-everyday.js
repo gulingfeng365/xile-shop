@@ -173,7 +173,7 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    }
   }else if(section==='job'){
    const city=centerAt(spot),gig=book.gig;
-   show('城市兼职','每个游戏日可结算一单，消耗 4 体力。报酬 '+((book.reputation||0)>0?10:8)+' 元。\n'+
+   show('城市兼职','每个游戏日可结算一单，消耗 4 体力。报酬 '+((book.reputation||0)>0?10:8)+' 联邦币。\n'+
     (book.gigDay===day?'今天已交付':gig?.day===day?'回到'+cityNames[gig.city]+'中心交付 '+posting(gig.city,gig.index,day).number+' 号单。':
     city<0?'在远行菜单选择任一城市中心，抵达后可接单。':cityNames[city]+' · 今日委托'));
    if(national){
