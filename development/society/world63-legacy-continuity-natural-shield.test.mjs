@@ -73,10 +73,10 @@ async function fixture(){
   const seed=XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').bind(
    '','national-initial-world.formal.v1','initial-national-world',0,1,base-60_000);
   await XILE_DB.batch([seed,...writeState(XILE_DB,state,1)]);
-  async function send(cmd,mode='preview'){
+  async function send(cmd,mode='preview',actor=a){
    const live=mode==='formal',cookie=live?'__Host-xile_session=':'trial_id=';
    const r=new Request(origin+(live?'/api/world/world63/society':'/api/world/society'),{
-    headers:{Origin:origin,'Content-Type':'application/json','X-Xile-Map-Mode':live?'national-63':'legacy',Cookie:cookie+a.token},
+    headers:{Origin:origin,'Content-Type':'application/json','X-Xile-Map-Mode':live?'national-63':'legacy',Cookie:cookie+actor.token},
     ...(cmd?{method:'POST',body:JSON.stringify({request:crypto.randomUUID(),...cmd})}:{})
    });
    const got=live?await app.fetch(r,formal):await societyWorker.fetch(r,env);
@@ -150,5 +150,21 @@ test('the production-shaped nonlethal gate still shows only history and rejects 
   assert.equal(blocked.status,409);
   assert.match(blocked.body.error,/暂停角色死亡与接续/);
   assert.deepEqual(await f.head(),prior);
+ }finally{f.db.close()}
+});
+
+test('another ordinary fixture session cannot claim a different player lifecycle event',async()=>{
+ const f=await fixture();
+ try{
+  const prior=await f.head(),unrelated=await f.send(undefined,'preview',f.b);
+  assert.equal(unrelated.status,200);
+  assert.equal(unrelated.body.life.name,'乙宁');
+  assert.equal(unrelated.body.life.report,undefined);
+  const rejected=await f.send({type:'continueLife',stage:terminal.stage,number:terminal.number,
+   heir:'new',name:'新角色乙'},'preview',f.b);
+  assert.equal(rejected.status,409);
+  assert.match(rejected.body.error,/事件已更新/);
+  assert.deepEqual(await f.head(),prior);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM society_receipts WHERE actor=?').get(f.b.id).n,0);
  }finally{f.db.close()}
 });
