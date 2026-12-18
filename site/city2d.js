@@ -5364,9 +5364,13 @@ function selectFormalDestination(name,point){
  if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){
   $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return
  }
- $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();
+ $('travel').close();if(autoTrip)cancelAutoTrip();
  const [u,v]=point;
+ // A public preview is not a commitment: its survey may fail, or the
+ // player may cancel. Keep the existing ordinary walking guide until a
+ // new completed choice calls startAutoWalk or guideWalkingDestination.
  if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
+ transitGuide?.cancel();
  guideWalkingDestination(name,u,v)
 }
 function resolveMapAccess(name,point,{approximate=true}={}){
