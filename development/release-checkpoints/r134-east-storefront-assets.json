@@ -1,0 +1,125 @@
+{
+  "title": "R134 exact reversible draft: one surveyed east shop door",
+  "status": "offline-proven draft; not deployed or live-accepted",
+  "activeBase": {
+    "release": "R134",
+    "versionId": "8df4bb65-d4c8-44bb-b099-ae6bb970d1b5",
+    "workerSha256": "7192b3eebd1c511a7475a215294c252d2c6de50747202ef7362b888912536492"
+  },
+  "sourceCheckpoint": "d949fcd8a2c0c5b0539c38ac37e51af316c54ee4",
+  "candidateWorkerSha256": "8e272f9e9164e114e3beaf99a9bce3b1ffaa2cb013f48a20704f80f4af69493d",
+  "unchangedExistingAssets": 130,
+  "moduleTag": "w63owner2-bridge-walk",
+  "recipe": {
+    "scope": "Only edit these GZIP/base64 map resource values of the exact official Worker. Preserve all other bytes and an authorized exact original. Do not rebuild from a Git mirror.",
+    "patch": "Read the source literal hunks in order. In each before/after and the new helper source, replace quoted city2d[-a-z]*.(js|css|mjs) optional ?v=rNN with the same asset name and ?v=w63owner2-bridge-walk, matching the canonical builder. For each asset require its original SHA-256, require each old literal exactly once, apply once, then require its candidate SHA-256. Reverse the ordered hunks and require text equality.",
+    "compress": "UTF-8; gzip.compress(default compression level, mtime=0), then standard base64; Python 3.12.16, zlib.ZLIB_RUNTIME_VERSION 1.4 in the proving environment.",
+    "insertion": "Add one compact JSON property directly after the already patched /city2d-roam.js property. Do not replace the full asset table.",
+    "rollback": "Use the exact original Worker for rollback. Reversibility proof removed the new property then restored each exact original GZIP/base64 token in reverse order; byte equality and the original Worker SHA were verified. Never assume recompression of original text produces its exact original bytes."
+  },
+  "assets": {
+    "/city2d-art.js": {
+      "beforeSha256": "38b0180f85144a3d2d43f5ba68cabe27b74021df9bcbaca775c67781cf0e9407",
+      "afterSha256": "e2e547e7de8d7a7db5085143c55756e84d121ff2b65c9bd26abfc654f0c96f82",
+      "hunks": [
+        {
+          "before": "\n\n// Use the same facades, glass, planters and pitched tile roofs at street scale.\nfunction facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels,officeCode}){\n  const l=u-w/2,t=v-h;\n  const [wall,k,a]=[\n    ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],\n    ['#f2ac66','#7a4641','#ae5940'],['#abc9ba','#285766','#49868a']\n  ][use==='healthcare'?1:variant];\n  r(u-39,v-8,78,v>400?78:54,'#ead8b1',6);\n  if(terminal){\n   const air=terminal==='航空',trim=air?'#267671':'#285e89';\n   house(l,t,w,h,'#ffdfa5');",
+          "after": "\n\n// Use the same facades, glass, planters and pitched tile roofs at street scale.\nfunction facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels,officeCode,blind=false}){\n  const l=u-w/2,t=v-h;\n  const [wall,k,a]=[\n    ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],\n    ['#f2ac66','#7a4641','#ae5940'],['#abc9ba','#285766','#49868a']\n  ][use==='healthcare'?1:variant];\n  if(!blind)r(u-39,v-8,78,v>400?78:54,'#ead8b1',6);\n  if(terminal){\n   const air=terminal==='航空',trim=air?'#267671':'#285e89';\n   house(l,t,w,h,'#ffdfa5');"
+        },
+        {
+          "before": "    }else for(let i of [-1,1])pane(x+i*16-12,v-54,24,34);\n    planter(x-29,v+2,58);\n  }\n  door(u,v,k);\n  if(school){\n    poly(k,u-52,v-88,u,v-133,u+52,v-88);\n    poly(cream,u-42,v-90,u,v-126,u+42,v-90);",
+          "after": "    }else for(let i of [-1,1])pane(x+i*16-12,v-54,24,34);\n    planter(x-29,v+2,58);\n  }\n  if(blind)pane(u-18,v-46,36,29);else door(u,v,k);\n  if(school){\n    poly(k,u-52,v-88,u,v-133,u+52,v-88);\n    poly(cream,u-42,v-90,u,v-126,u+42,v-90);"
+        },
+        {
+          "before": "    for(let k=0;k<4;k++)planter(15,55+k*32,78);\n  }\n}\nexport function blockArt(block,flat=false,resolution=2){\n  const b=document.createElement('canvas'),{dy}=block;\n  b.width=840*resolution;b.height=resolution*(560+dy);c=b.getContext('2d');c.scale(resolution,resolution);seed=734+block.key;\n  if(flat&&!block.key){outside(true);return b}\n  if(block.avenue){\n   boulevard(c,block,flat);roadDetails(c,block);\n   if(flat)return b;\n   for(const lot of block.lots)if(lot.tower)forecourt(c,lot);else if(lot.use)facade(lot);\n   for(const t of block.trees)tree(...t);\n   return b\n  }",
+          "after": "    for(let k=0;k<4;k++)planter(15,55+k*32,78);\n  }\n}\nfunction frontagePad(lot){\n const q=lot.frontage;\n if(!q)return;\n c.save();c.translate(...q.wall);\n c.rotate(({east:-Math.PI/2,west:Math.PI/2,north:Math.PI})[q.side]??0);\n r(-28,0,56,35,'#d8c498',4);\n for(const v of [8,14,20])r(-24,v,48,2,'#f6e6c0');\n r(-18,26,36,4,'#638679',2);\n c.restore()\n}\nfunction groundFacade(lot){\n if(lot.use)facade(lot.frontage?{...lot,blind:true}:lot)\n}\nexport function blockArt(block,flat=false,resolution=2){\n  const b=document.createElement('canvas'),{dy}=block;\n  b.width=840*resolution;b.height=resolution*(560+dy);c=b.getContext('2d');c.scale(resolution,resolution);seed=734+block.key;\n  if(flat&&!block.key){outside(true);return b}\n  if(block.avenue){\n   boulevard(c,block,flat);roadDetails(c,block);\n   if(flat)return b;\n   for(const lot of block.lots)if(lot.tower)forecourt(c,lot);else if(lot.use){frontagePad(lot);groundFacade(lot)}\n   for(const t of block.trees)tree(...t);\n   return b\n  }"
+        },
+        {
+          "before": "    r(514,sy-72,25,6,ink,3);\n    }\n    for(const lot of block.lots){\n      if(flat&&(lot.use||block.center&&lot===block.lots[0]))continue;\n      const {u,v,use,terrain}=lot;\n      if(block.center&&lot===block.lots[0])landmark(lot,block.zone);\n      else if(lot.tower)forecourt(c,lot);\n      else if(use)facade(lot);\n      else if(block.place){\n        if(block.place.kind===2&&u>460)for(let k=0;k<5;k++)planter(u-70,v-110+k*22,140);\n      }",
+          "after": "    r(514,sy-72,25,6,ink,3);\n    }\n    for(const lot of block.lots){\n      frontagePad(lot);\n      if(flat&&(lot.use||block.center&&lot===block.lots[0]))continue;\n      const {u,v,use,terrain}=lot;\n      if(block.center&&lot===block.lots[0])landmark(lot,block.zone);\n      else if(lot.tower)forecourt(c,lot);\n      else if(use)groundFacade(lot);\n      else if(block.place){\n        if(block.place.kind===2&&u>460)for(let k=0;k<5;k++)planter(u-70,v-110+k*22,140);\n      }"
+        }
+      ]
+    },
+    "/city2d-orbit.js": {
+      "beforeSha256": "54d10f310cea8455879e5deb707aac61859cf6a9e86a22ec8c3cd32fd3883b1e",
+      "afterSha256": "b1600744b4c11fab69cff47bd6f4b68c48eb93a203467fa98217a607db76aca6",
+      "hunks": [
+        {
+          "before": "   shape(wall,[base[i],base[j],cap[j],cap[i]]);\n   c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);\n   if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);\n   else if(!i&&!tower){\n    c.drawImage(frontStamp(lot),0,-h,w,h)\n   }else{\n    side(c,span,h,lot,[wall,roof,accent,dark,glass],i===2,night);\n    if(!i&&tower&&!lot.upper){",
+          "after": "   shape(wall,[base[i],base[j],cap[j],cap[i]]);\n   c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);\n   if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);\n   else if(i===(lot.frontage?.orbitFace??0)&&!tower){\n    c.drawImage(frontStamp(span===w?lot:{...lot,w:span}),0,-h,span,h)\n   }else{\n    side(c,span,h,lot,[wall,roof,accent,dark,glass],i===2,night);\n    if(!i&&tower&&!lot.upper){"
+        },
+        {
+          "before": " let cutout,cutoutSource,cutoutKey;\n let pixels=0;\n function bake(lot,a,night,i,j){\n  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');\n  const box=bounds.get(key);\n  if(box&&(i-box.left>screen.right||i-box.left+box.width<screen.left||\n           j-box.top>screen.bottom||j-box.top+box.height<screen.top))return;",
+          "after": " let cutout,cutoutSource,cutoutKey;\n let pixels=0;\n function bake(lot,a,night,i,j){\n  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors,lot.frontage?.side].join('|');\n  const box=bounds.get(key);\n  if(box&&(i-box.left>screen.right||i-box.left+box.width<screen.left||\n           j-box.top>screen.bottom||j-box.top+box.height<screen.top))return;"
+        }
+      ]
+    },
+    "/city2d-perspective.js": {
+      "beforeSha256": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95",
+      "afterSha256": "6bb4dec61111312a733f45527ecc23d66b0fdff9f03d8cbb814f1e73128a01b2",
+      "hunks": [
+        {
+          "before": "  function rectangle(u,v,wid,dep,color,z=0){\n   face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);\n  }\n  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1){\n   const q=view(u+wid*.5,v+dep*.5,tall*.5);\n   const radius=Math.hypot(wid,dep)*.5;\n   if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;",
+          "after": "  function rectangle(u,v,wid,dep,color,z=0){\n   face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);\n  }\n  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,doorFace=2){\n   const q=view(u+wid*.5,v+dep*.5,tall*.5);\n   const radius=Math.hypot(wid,dep)*.5;\n   if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;"
+        },
+        {
+          "before": "     panel(0,1,bottom+step*.91,bottom+step*.98,'#f6d39e');\n     for(let j=0;j<columns;j++){\n      const l=(j+.19)/columns,r=(j+.81)/columns;\n      if(!level&&i===2&&l<.5+21/length&&r>.5-21/length)continue;\n      panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');\n      panel(l,r,lo-3,lo,'#ffedca');\n      if(distance<420){",
+          "after": "     panel(0,1,bottom+step*.91,bottom+step*.98,'#f6d39e');\n     for(let j=0;j<columns;j++){\n      const l=(j+.19)/columns,r=(j+.81)/columns;\n      if(!level&&i===doorFace&&l<.5+21/length&&r>.5-21/length)continue;\n      panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');\n      panel(l,r,lo-3,lo,'#ffedca');\n      if(distance<420){"
+        },
+        {
+          "before": "      }\n     }\n    }\n    if(i===2){\n     const half=Math.min(.36,19/length),door=Math.min(tall*.89,2.25*metre);\n     panel(.5-half,.5+half,0,door,'#4e443b');\n     panel(.5-half*.86,.5+half*.86,0,door-3,'#407165');",
+          "after": "      }\n     }\n    }\n    if(i===doorFace){\n     const half=Math.min(.36,19/length),door=Math.min(tall*.89,2.25*metre);\n     panel(.5-half,.5+half,0,door,'#4e443b');\n     panel(.5-half*.86,.5+half*.86,0,door-3,'#407165');"
+        },
+        {
+          "before": "     for(const lot of tile.key?tile.lots:homes){\n      if(!lot.original&&!lot.use||lot.plotId==='bus')continue;\n      const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;\n      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels)\n     }\n     for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);\n    }",
+          "after": "     for(const lot of tile.key?tile.lots:homes){\n      if(!lot.original&&!lot.use||lot.plotId==='bus')continue;\n      const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;\n      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,lot.frontage?.eyeFace)\n     }\n     for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);\n    }"
+        }
+      ]
+    },
+    "/city2d-roam.js": {
+      "beforeSha256": "a667722a1776357f878d2ce9fba32d0e51e95f937609226560a75d8c878e26ca",
+      "afterSha256": "f8528a8c2dcfd6461f88cdad8c613cd6a25e386f7d07114c42be94e19d889ef9",
+      "hunks": [
+        {
+          "before": "import {installStreetLights,prepareRoadPlantings} from './city2d-streets.js';\nimport {cartBay} from './city2d-market.js';\nimport {coreStops} from './city2d-geometry.js';\nimport {workLayer,replacePlots} from './city2d-works.js';",
+          "after": "import {installStreetLights,prepareRoadPlantings} from './city2d-streets.js';\nimport {installOrdinaryFrontage} from './city2d-building-frontage.js';\nimport {cartBay} from './city2d-market.js';\nimport {coreStops} from './city2d-geometry.js';\nimport {workLayer,replacePlots} from './city2d-works.js';"
+        },
+        {
+          "before": "      register(block,false);\n      for(const lot of block.lots)world.venues.delete(lot.plotId);\n    }\n    cache.set(key,tile);register(tile,true);\n    return tile\n  }\n  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})",
+          "after": "      register(block,false);\n      for(const lot of block.lots)world.venues.delete(lot.plotId);\n    }\n    cache.set(key,tile);\n    if(national)installOrdinaryFrontage(tile,world);\n    register(tile,true);\n    return tile\n  }\n  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})"
+        }
+      ]
+    }
+  },
+  "newAsset": {
+    "path": "/city2d-building-frontage.js",
+    "sourcePath": "site/city2d-building-frontage.js",
+    "sourceBlob": "41a5ce2b81791dfbee133b49541f8abed88734d1",
+    "sha256": "d98046b05720f7a191232ae189111bda23a5b1dea719c08c2af43f5b30657141",
+    "requires": [
+      "/city2d-geometry.js",
+      "/city2d-streets.js"
+    ]
+  },
+  "checks": {
+    "actualWorkerReverseByteEqual": true,
+    "indoorFixture": {
+      "lot": "road-1096601895",
+      "roomKey": "road-1096601895:1",
+      "oldOutside": [
+        8403990,
+        9476440
+      ],
+      "eastOutside": [
+        8404141,
+        9476348
+      ],
+      "newEnterAndExitSamePlace": true,
+      "oldInteriorSameRoomUsesNewExterior": true,
+      "oldOutsidePlacementNotMoved": true,
+      "oldOutsideNoLongerSelectsNewDoor": true,
+      "unrelatedAndAdjacentExitsUnchanged": true
+    },
+    "remaining": "No browser/production acceptance. Test actual approach from the existing east footway, view the facade, enter the existing shop, leave via the east door and confirm a nearby ordinary exit is unaffected."
+  }
+}
