@@ -53,7 +53,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
- let pedestrianReadIdentity=null;
+ let pedestrianReadIdentity=null,pedestrianReadStatus='pending';
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock();
@@ -1015,6 +1015,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   let admissionReceived=false,effortClockAccepted=false;
   const issuedGearEpoch=ownerLease.epoch();
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
+  // An in-flight read is not evidence that a character was removed.
+  if(world63OwnerPlay&&!command&&pedestrianReadStatus!=='denied')pedestrianReadStatus='pending';
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
    // An ambiguous financial response must survive unrelated heartbeats.
@@ -1022,6 +1024,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
+   if(world63OwnerPlay&&(res.status===401||!command&&res.status>=400&&res.status<500&&res.status!==408&&res.status!==429)){
+    pedestrianReadIdentity=null;pedestrianReadStatus='denied';
+   }
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
@@ -1049,6 +1054,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     pedestrianReadIdentity=result?.readOnly===true&&typeof cid==='string'&&cid.length>0&&cid.length<=128&&cid===cid.trim()&&
      typeof result.visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(result.visualReturnScope)?
      {scope:result.visualReturnScope,cid}:null;
+    // A conclusive denial fences the old intent for this document. A later
+    // valid read may still save a new route the player explicitly chooses.
+    if(pedestrianReadStatus!=='denied')pedestrianReadStatus=pedestrianReadIdentity?'verified':'denied';
    }
    if(world63OwnerPlay&&!command)
     officialNutritionAllowed=result?.paused===false&&result.trafficClock?.paused===false&&
@@ -1104,6 +1112,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
     visualReturnScope=null;npcAgeOrigin=null;
+    if(world63OwnerPlay){
+     pedestrianReadIdentity=null;
+     if(pedestrianReadStatus!=='denied')pedestrianReadStatus='pending';
+    }
     body.querySelector('[data-court-review]')?.remove();
     // A stale shared GET cannot cancel a newer foreground authorization.
     if(issuedGearEpoch===ownerLease.epoch()){
@@ -1220,7 +1232,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   open();show(3);
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,pedestrianIntentIdentity:()=>
+ return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,pedestrianIntentReadStatus:()=>pedestrianReadStatus,pedestrianIntentIdentity:()=>
   world63OwnerPlay&&!sessionRejected&&pedestrianReadIdentity?.scope===visualReturnScope&&
   pedestrianReadIdentity?.cid===data?.me?.cid?pedestrianReadIdentity:null,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),

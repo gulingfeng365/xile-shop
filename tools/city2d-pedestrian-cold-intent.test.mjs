@@ -34,7 +34,8 @@ const boot=Function('pedestrianResume','identity','feet','routable',`
  let x=feet.x,y=feet.y,firstStreetFoot=feet,path=[],waypoint=null,pedestrianResumeMarker=null,calls=[];
  let bridgeApproach=null,checkedPedestrianResume=false;
  const mapEntryPainted=true,document={hidden:false},autoTrip=null,busWait=null;
- const society={pedestrianIntentIdentity:()=>identity,live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>({})};
+ const society={pedestrianIntentIdentity:()=>identity,pedestrianIntentReadStatus:()=>identity?'verified':'denied',live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>({})};
+ const clearPedestrianResume=()=>pedestrianResume.clear();
  const stableStreetView=()=>true,paused=()=>false,canPlanAtFeet=()=>true,manualLakeFooting=()=>false,indoor=()=>false;
  const world={at:()=>({id:'street'})},walkable=()=>true;
  const tell=()=>{},stop=()=>{path=[]},clearInput=()=>{},footbridgeRoute=()=>null;
@@ -107,7 +108,7 @@ test('walking identity accepts same-response CID only on authenticated read, not
  const getter=society.match(/pedestrianIntentIdentity:(\(\)=>[\s\S]*?),sessionRejected:/)?.[1];
  assert.ok(getter);
  const probe=Function('result','command','data','visualReturnScope','sessionRejected',`
-   const world63OwnerPlay=true;let pedestrianReadIdentity=null;
+   const world63OwnerPlay=true;let pedestrianReadIdentity=null,pedestrianReadStatus='pending';
    ${society.slice(begin,end)}
    return (${getter})();
  `);
@@ -117,4 +118,60 @@ test('walking identity accepts same-response CID only on authenticated read, not
  assert.equal(probe({...shape,readOnly:false},null,shape,first,false),null);
  assert.equal(probe(shape,null,{me:{cid:'other-cid'}},first,false),null);
  assert.equal(probe(shape,null,shape,first,true),null);
+});
+
+test('product gate uses no stale record during transient GET failure and restores once on the next matching read',()=>{
+ const run=Function('readinessSteps','identity','manualAt',`
+  let checkedPedestrianResume=false,taken=0,starts=0,cleared=0,readiness='pending';
+  const mapEntryPainted=true,document={hidden:false},path=[],waypoint=null,autoTrip=null,busWait=null;
+  const x=150,y=205,firstStreetFoot={x,y};
+  const pedestrianResume={take:(value)=>{if(value!==identity)throw Error('not the formal identity');taken++;return {name:'原耽银行',x:800,y:900}}};
+  const society={pedestrianIntentReadStatus:()=>readiness,pedestrianIntentIdentity:()=>identity,
+   live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>({})};
+  const stableStreetView=()=>true,paused=()=>false,canPlanAtFeet=()=>true,world={at:()=>true},walkable=()=>true;
+  const guideWalkingDestination=()=>{starts++},clearPedestrianResume=()=>{cleared++};
+  ${actualRestore}
+  return readinessSteps.map((step,i)=>{readiness=step;resumePedestrianIntent(i===manualAt);
+    return [taken,starts,cleared,checkedPedestrianResume]});
+ `);
+ const id=official(first);
+ assert.deepEqual(run(['pending','pending','verified','verified'],id,-1),
+  [[0,0,0,false],[0,0,0,false],[1,1,0,true],[1,1,0,true]]);
+ assert.deepEqual(run(['denied','verified'],id,-1),[[0,0,0,true],[0,0,0,true]]);
+ assert.deepEqual(run(['pending','verified'],null,-1),[[0,0,0,false],[0,0,0,true]]);
+ assert.deepEqual(run(['pending','verified'],id,0),[[0,0,1,true],[0,0,1,true]]);
+});
+
+test('formal GET classifier fences a definitive denial but does not fence retryable transport errors',()=>{
+ const src=readFileSync(new URL('../site/city2d-society.js',import.meta.url),'utf8');
+ const get=(start,end)=>{
+  const a=src.indexOf(start),b=src.indexOf(end,a+start.length);
+  assert.ok(a>=0&&b>a);
+  return src.slice(a,b);
+ };
+ const begin=get("  if(world63OwnerPlay&&!command&&pedestrianReadStatus!=='denied')","  try{");
+ const response=get('   if(world63OwnerPlay&&(res.status===401','   if(res.status===401){sessionRejected=true');
+ const authenticated=get('   if(world63OwnerPlay&&!command){\n    const cid=result?.me?.cid;','\n   if(world63OwnerPlay&&!command)\n    officialNutritionAllowed=');
+ const fail=get('    if(world63OwnerPlay){\n     pedestrianReadIdentity=null;','    body.querySelector(\'[data-court-review]\')');
+ const flow=Function('events',`
+  const world63OwnerPlay=true;
+  let pedestrianReadStatus='pending',pedestrianReadIdentity=null;
+  return events.map(({command,res,result,failed})=>{
+   ${begin}
+   if(res){${response}}
+   if(result){${authenticated}}
+   if(failed&&!command){${fail}}
+   return [pedestrianReadStatus,Boolean(pedestrianReadIdentity)]
+  });
+ `);
+ const success={res:{status:200},result:{readOnly:true,visualReturnScope:first,me:{cid}}};
+ assert.deepEqual(flow([success,{res:{status:503},failed:true},{failed:true},success]),
+  [['verified',true],['pending',false],['pending',false],['verified',true]]);
+ assert.deepEqual(flow([{res:{status:429},failed:true},{res:{status:408},failed:true},success]),
+  [['pending',false],['pending',false],['verified',true]]);
+ assert.deepEqual(flow([{...success,result:{...success.result,me:{}}},success]),
+  [['denied',false],['denied',true]]);
+ assert.deepEqual(flow([{res:{status:401},command:{},failed:true},success]),
+  [['denied',false],['denied',true]]);
+ assert.deepEqual(flow([{...success,command:{}}]),[['pending',false]]);
 });

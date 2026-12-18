@@ -2882,11 +2882,22 @@ function clearPedestrianResume(){
 }
 function resumePedestrianIntent(manual){
  if(!pedestrianResume||checkedPedestrianResume||!mapEntryPainted||document.hidden)return;
+ // A new player input, another journey, or a changed footing ends the
+ // restore attempt even if the authenticated GET is still outstanding.
+ if(manual||path.length||waypoint||autoTrip||busWait||!firstStreetFoot||
+    x!==firstStreetFoot.x||y!==firstStreetFoot.y||!stableStreetView(society?.tradeSnapshot())){
+  checkedPedestrianResume=true;clearPedestrianResume();return;
+ }
+ const readiness=society?.pedestrianIntentReadStatus();
+ if(society?.sessionRejected()||readiness==='denied'){checkedPedestrianResume=true;return}
+ if(readiness!=='verified'||!society.live()||paused()||!canPlanAtFeet())return;
+ const identity=society.pedestrianIntentIdentity();
  checkedPedestrianResume=true;
- const goal=pedestrianResume.take(society?.pedestrianIntentIdentity());
- if(!goal||manual||path.length||waypoint||!firstStreetFoot||x!==firstStreetFoot.x||y!==firstStreetFoot.y||
-    !society?.live()||society.sessionRejected()||!stableStreetView(society.tradeSnapshot())||
-    paused()||!canPlanAtFeet()||autoTrip||busWait||!world.at(goal.x,goal.y)||!walkable(goal.x,goal.y,0))return;
+ // A runtime view can invalidate a previously verified GET. Do not read
+ // the local intent in that case and never infer authority from the map.
+ if(!identity)return;
+ const goal=pedestrianResume.take(identity);
+ if(!goal||!world.at(goal.x,goal.y)||!walkable(goal.x,goal.y,0))return;
  guideWalkingDestination(goal.name,goal.x,goal.y);
 }
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
