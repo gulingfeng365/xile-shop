@@ -18,6 +18,39 @@ const groups=[
 ];
 
 // The existing city-job menu opts into this only on the managed memory page.
+export function streetCleanupMenu({menu,choices,body,modal,button,back,
+ request=op=>fetch('/api/world/society/street-cleanup-preview',{cache:'no-store',credentials:'same-origin',
+  ...(op?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op})}:{})})}){
+ let generation=0,active=true;
+ const title='街面保洁（隔离）';
+ const returnToScene=()=>{active=false;++generation;back()};
+ async function show(op){
+  const own=++generation;
+  menu(title,'读取原街面工单…');
+  choices.append(button('返回场景行动',returnToScene));
+  let data;try{data=await (await request(op)).json()}catch{}
+  if(!active||!modal.open||own!==generation)return;
+  const phase=data?.phase;
+  const note=phase==='not-supervised'?'等待独立试验监督者授权。':
+    phase==='not-at-footpoint'?'请步行到原营造社正门侧的人行落脚点。':
+    phase==='completed'?'已完成清扫。没有工资、物品或职位变动。':
+    data?.paused?'世界时钟暂停，不能接班或完成。':
+    data?.error==='cleaning-in-progress'?'请继续留在安全落脚点，再确认清扫。':
+    phase==='claimed'?'已领取清扫任务，留在现场后可确认。':
+    phase==='available'?(data.shift==='not-started'?'可在现场接本次隔离班。':'已在现场接班，可领取。'):
+    '暂不能核实这项隔离工单。';
+  menu(title,(data?.location?data.location+'\n':'')+note);
+  const items=data?.paused?null:phase==='available'?(data.shift==='not-started'?['现场接班','start']:['领取清扫任务','claim']):
+   phase==='claimed'?['确认完成清扫','complete']:null;
+  const add=(text,command)=>{const b=button(text,()=>{if(active&&modal.open&&own===generation&&choices.contains(b))void show(command)});
+   choices.append(b)};
+  if(items)add(...items);
+  if(phase!=='completed')add('刷新现场状态',undefined);
+  choices.append(button('返回场景行动',returnToScene));
+ }
+ return show();
+}
+
 export function cleanerDayjobMenu({menu,choices,body,modal,button,back,findCleaner,refreshWorld,
  request=(op)=>fetch('/api/world/society/cleaner-dayjob',{cache:'no-store',credentials:'same-origin',
   ...(op?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op})}:{})})}){
@@ -372,6 +405,8 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   }));
   if(data&&group===groups[2])for(const [key,label] of [['family','家人'],['school','校园生活'],['job','城市兼职'],['work','职业事件']])
    choices.append(button(label,()=>lifeMenu(key,back)));
+  if(data?.preview===true&&group===groups[2]&&document.body.hasAttribute('data-cleaner-street-memory-preview'))
+   choices.append(button('街面保洁（隔离）',()=>streetCleanupMenu({menu,choices,body,modal,button,back})));
   if(data&&group===groups[2])choices.append(button('我的闲暇',()=>leisure(back)));
   if(data?.culture&&group===groups[2])choices.append(button('创作与阅读',()=>openCulture({menu,choices,body,modal,state,post,button,back})));
   if(lesson){

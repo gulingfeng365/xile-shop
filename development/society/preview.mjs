@@ -5,6 +5,7 @@ import worker,{hash,processWorld} from './worker.mjs';
 import {openCleanerLobbyPreview} from '../../tools/cleaner-lobby-preview-controller.mjs';
 import {createManagedCleanerDayjob,cleanerDayjobPath} from '../../tools/managed-cleaner-dayjob.mjs';
 import {shiftMs} from '../../site/city2d-jobs.js';
+import {openManagedStreetCleanup,streetCleanupPath} from '../../tools/cleaner-public-street-preview.mjs';
 const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8');
 export function sandbox(path=':memory:'){
  const db=new DatabaseSync(path);
@@ -36,7 +37,16 @@ if(import.meta.main){
  const managedCleaner=process.env.TRIAL_CLEANER_DAYJOB==='isolated';
  if(managedCleaner&&(cleanerPreview||process.env.TRIAL_DB!==':memory:'||process.env.TRIAL_MANAGED!=='1'||process.env.CITY_NATIONAL!=='1'))
   throw Error('Cleaner dayjob requires a separate managed national memory-only preview');
+ const managedStreet=process.env.TRIAL_PUBLIC_STREET_CLEANUP==='managed-memory-v1';
+ if(managedStreet&&(cleanerPreview||managedCleaner||process.env.TRIAL_DB!==':memory:'||
+    process.env.TRIAL_MANAGED!=='1'||process.env.CITY_NATIONAL!=='1'||typeof process.send!=='function'))
+  throw Error('Street cleanup requires its own parent-controlled memory-only preview');
  const env=sandbox(process.env.TRIAL_DB||(process.env.CITY_NATIONAL==='1'?'/tmp/xile-nation.sqlite':'/tmp/xile-society.sqlite'));
+ const streetCleanup=openManagedStreetCleanup(env,process.env,typeof process.send==='function');
+ if(streetCleanup)process.on('message',message=>{
+  const result=streetCleanup.drive(message);
+  if(result)process.send({type:'street-cleanup-supervision-result',requestId:message.requestId,result});
+ });
  const clockStart=Date.now();
  if(managedCleaner){
   env.WORLD63_DUAL_PHASE='isolated-v1';
@@ -63,9 +73,10 @@ if(import.meta.main){
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
-  const cleanerPath=url.pathname===cleanerDayjobPath;
+  const cleanerPath=url.pathname===cleanerDayjobPath,streetPath=url.pathname===streetCleanupPath;
+  if(streetPath&&!streetCleanup){res.writeHead(404);res.end();return}
   if(cleanerPath&&!cleanerDayjob){res.writeHead(404);res.end();return}
-  if(cleanerPath||['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
+  if(streetPath||cleanerPath||['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;
@@ -73,7 +84,7 @@ if(import.meta.main){
     ?req.headers.origin:(req.headers['x-forwarded-proto']==='https'?'https':'http')+'://'+forwarded;
    const request=new Request(origin+url.pathname+url.search,{method:req.method,headers:req.headers,
     body:req.method==='POST'?Buffer.concat(chunks):undefined});
-   const response=cleanerPath?await cleanerDayjob.fetch(request):await worker.fetch(request,env);
+   const response=streetPath?await streetCleanup.fetch(request):cleanerPath?await cleanerDayjob.fetch(request):await worker.fetch(request,env);
    const headers=Object.fromEntries(response.headers);
    if((cleanerPreview||cleanerDayjob)&&file==='api/world/society'&&req.method==='GET'&&response.ok){
     const state=await response.json();
@@ -90,6 +101,7 @@ if(import.meta.main){
   if(['open-world.html','city2d.html'].includes(file)&&!req.headers.cookie?.includes('trial_id=')){
    const {token,id}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));
    if(cleanerDayjob)await cleanerDayjob.initializeGuest(id);
+   if(streetCleanup?.registerGuest(id))process.send({type:'street-cleanup-preview-guest',actor:id});
    if(officialSkuFixture){
     const oid='official-sku-fixture-'+id;
     env.db.prepare('INSERT INTO orders(id,user_id,request_id,total,created_at) VALUES(?,?,?,?,?)')
@@ -103,6 +115,7 @@ if(import.meta.main){
    res.setHeader('Content-Type',({'html':'text/html',css:'text/css'}[file.split('.').pop()]||'text/javascript')+'; charset=utf-8');
    const nationalEntry=file==='open-world.html'&&process.env.CITY_NATIONAL==='1';
    const content=nationalEntry?data.replace('<html ','<html data-nation="63" '):data;
+   if(nationalEntry&&streetCleanup){res.end(content.replace(/<body(?=[\s>])/,'<body data-cleaner-street-memory-preview'));return}
    res.end(nationalEntry&&(cleanerPreview||cleanerDayjob)?content.replace(/<body(?=[\s>])/,
     cleanerDayjob?'<body data-cleaner-lobby-memory-preview data-cleaner-dayjob-memory-preview':'<body data-cleaner-lobby-memory-preview'):content)
   }catch{res.writeHead(404);res.end()}
