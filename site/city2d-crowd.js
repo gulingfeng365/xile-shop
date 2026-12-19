@@ -5,6 +5,7 @@ import {schools} from './city2d-schools.js';
 import {counters as marketStands} from './city2d-market.js';
 import {localJob} from './city2d-cities.js';
 import {pavement as sidewalk,rail,railClock,railways} from './city2d-corridors.js';
+import {streetMotionMs} from './city2d-grid.js';
 import {roadCenter} from './city2d-streets.js';
 import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
@@ -380,7 +381,7 @@ export function rosterPeople(tile,room,companies,clock,floor=1){
 // alighting finishes before a new passenger walks to that door.
 export function platformTrip(ms,d,n){
  const clock=railClock(ms,d),phase=clock.phase;
- const run=Math.floor((ms/1000+(d<0?7:0))/16);
+ const run=Math.floor((streetMotionMs(ms)/1000+(d<0?7:0))/16);
  const door=631+(n-1)*138,side=n===0?-1:1;
  const y=rail.mid+rail.platform*d;
  const crossing=(x,dy,dir,verb)=>({x,y:y-dy*d,dir,verb,step:Math.sin(ms/75)*2.8});

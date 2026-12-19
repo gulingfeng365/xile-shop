@@ -47,12 +47,14 @@ test('formal planner finds both Xuelin directions; its actual automatic approach
   assert.notEqual(planVerifiedPublicTrip({...options,services:[],modes:new Set(['公交'])}).kind,'bus');
   const actualLeg=plan.legs[0];
   const autoTrip={state:'approach',leg:actualLeg};
+  let here=from;
   const base={document:{hidden:false},canvas:{dataset:{}},autoTrip,
    walkingSheetOpen:()=>false,transportStops:stations,transitPlatformPoint:s=>floorPoint(s?.name),
-   arrivedAtTransitPlatform:()=>true,silverService:{wait:q=>q===actualLeg},
+   arrivedAtTransitPlatform:()=>Math.hypot(here.x-a.x,here.y-a.y)<29,silverService:{wait:q=>q===actualLeg},
    transitGuide:{cancel(){}},tell() {},journeyHud:{hidden:true},journeyStatus:{textContent:''}};
-  vm.runInNewContext(autoRunner+'()', {...base,x:from.x,y:from.y});
+  vm.runInNewContext(autoRunner+'()', {...base,x:a.x+40,y:a.y});
   assert.equal(autoTrip.state,'approach','never initializes formal waiting away from physical curb');
+  here=a;
   vm.runInNewContext(autoRunner+'()', {...base,x:a.x,y:a.y});
   assert.equal(autoTrip.state,'wait');
   const phase=registry.nextArrival(world,1000,leg.line.route,leg.from)+10;

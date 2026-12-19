@@ -18,7 +18,7 @@ test('ambient crossing is continuous, reciprocal and no two accepted vehicle pos
   noOverlap(actors);
   if(prev)for(const actor of actors){
    const p=prev.find(q=>q.route===actor.route);
-   assert.ok(Math.hypot(actor.x-p.x,actor.y-p.y)<=13+1e-7);
+   assert.ok(Math.hypot(actor.x-p.x,actor.y-p.y)<=32+1e-7);
    assert.ok(actor.x>=p.x&&actor.y>=p.y);
   }
   if(actors.some(q=>q.brake))stops++;
@@ -56,7 +56,7 @@ test('cropped queue targets never pull an already visible actor back or change p
  assert.equal(takenBack.x,180);
  assert.equal(takenBack.brake,true);
  assert.equal(run([make('a',260,0)],150,args)[0].x,180);
- assert.ok(run([make('a',260,0)],200,args)[0].x<=193);
+ assert.ok(run([make('a',260,0)],200,args)[0].x<=212);
 });
 test('underpass projections pass independently of surface vehicles and safe motion is not clamped to a fictitious road edge',()=>{
  const world={},advance=createAmbientMotion();

@@ -29,7 +29,7 @@ export function createTransitPriority(horizon=3600,stepMs=180){
      if(!q?.bus||q.route!==bus.route||q.vehicleId!==bus.vehicleId)break;
      b=footprint(q)
     }
-    if(!b||b.level!==first.level||Math.hypot(b.x-last.x,b.y-last.y)>(t-lastTime)*.26+2||
+    if(!b||b.level!==first.level||Math.hypot(b.x-last.x,b.y-last.y)>(t-lastTime)*.64+2||
        Math.abs(Math.atan2(last.c*b.s-last.s*b.c,last.c*b.c+last.s*b.s))>.55)break;
     samples.push([t,b]);last=b;lastTime=t;
    }
@@ -118,7 +118,7 @@ export function createAmbientMotion(){
    const dx=wanted.x-current.x,dy=wanted.y-current.y,da=angleBetween(current.angle,wanted.angle);
    // No snap to a newly clipped queue or a far-away nominal position.
    const back=dx*entry.body.c+dy*entry.body.s;
-   const ratio=Math.min(1,dt*260/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
+   const ratio=Math.min(1,dt*640/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
    const wantedStep=dt===0||back<-.01?0:ratio;
    const lane=verticalLaneInterpolator(world,current,wanted);
    const at=f=>{
