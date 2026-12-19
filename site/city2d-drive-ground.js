@@ -1,13 +1,25 @@
 import {national} from './city2d-grid.js';
 import {cameraGroundFixtures} from './city2d-junction.js';
-import {inside,streetFixtureBoxes} from './city2d-geometry.js';
+import {inside,parkLakeSurface,streetFixtureBoxes} from './city2d-geometry.js';
 import {onRoad,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
 import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
+const tileWater=(tile)=>tile?.water||(tile?.lake?parkLakeSurface:null);
+export const driveWater=(tile,u,v)=>{
+ const water=tileWater(tile);
+ if(!water||![u,v].every(Number.isFinite))return false;
+ const x=u-tile.x,y=v-tile.y,[cx,cy,rx,ry]=water;
+ return rx>0&&ry>0&&((x-cx)/rx)**2+((y-cy)/ry)**2<1;
+};
+
 export const driveSurface=(tile,u,v)=>{
- if(!tile||tile.lake)return null;
+ if(!tile)return null;
+ // Lake tiles still carry the surrounding streets. Returning null for the
+ // whole park made hull probes fail on the neighbouring block, so cars
+ // snagged at the shared road edge even while their centre was still paved.
  if(onRoad(tile,u,v))return 'paved';
+ if(driveWater(tile,u,v))return null;
  const x=u-tile.x,y=v-tile.y,center=(tile.dy||0)+280;
  // A raised rail reservation or divided express median is not a low curb.
  // Keep the shared civic bus/tram clearance contract; its geometry is certified.
@@ -47,11 +59,9 @@ function probeGround(world,x,y){
  if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return null;
  const tile=world.at(x,y);
  if(!driveSurface(tile,x,y))return null;
- const u=x-tile.x,v=y-tile.y;
- if(tile.water){
-  const [cx,cy,rx,ry]=tile.water;
-  if(((u-cx)/rx)**2+((v-cy)/ry)**2<1)return null
- }
+ // Off-road water stays blocked. Lake-road corridors remain paved so a hull
+ // can finish crossing the shared edge instead of catching on the shoreline.
+ if(driveWater(tile,x,y)&&!onRoad(tile,x,y))return null;
  return tile
 }
 function sampleHull(world,model,u,v,a,collect=false){

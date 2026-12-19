@@ -1,4 +1,4 @@
-import {g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
+import {g102LuggageCarrying,g102LuggageCooldown,g102NearbyRack,g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
@@ -788,7 +788,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'
    })
   }
-  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow;
+  let journey,finishing=false,boarded=false,boardingPending=false,paintCabinRest,paintCabinInquiry,paintCabinWindow,paintCabinLuggage;
   if(railRide&&railLife){
    boardingPending=true;
    journey=verified?Promise.resolve(verified):ordinary?Promise.resolve(confirmedOrdinary.get(leg)):railLife({op:'board',line:line.name,from:leg.from,to:leg.to});
@@ -882,6 +882,54 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
        if(recorded&&replyLine.textContent!==recorded)replyLine.textContent=recorded
       };
       paintCabinInquiry(clock());
+     }
+     if(isG102CabinLeg(leg)){
+      const bagLine=add(details,'output','上车时行李在手上，走到行李架旁可以放下。');
+      bagLine.setAttribute('role','status');
+      let packing=false;
+      const luggage=btn(details,'把行李放到行李架',async()=>{
+       const current=resting(),now=clock(),[u,v]=position(),near=g102NearbyRack(leg,u,v);
+       const bag=current?.cabinLuggage,carrying=g102LuggageCarrying(current);
+       if(packing||!game.dataset.cabin||!current||!near||!Number.isFinite(now)||now>=current.arriveMotion)return;
+       if(bag?.stowed&&near.rack!==bag.rack)return;
+       packing=true;luggage.disabled=true;
+       try{
+        const result=await railLife({op:carrying?'cabinLuggageStow':'cabinLuggageRetrieve',line:'G102',journey:seat.id});
+        if(bagLine.isConnected)bagLine.textContent=result?.error||result?.me?.history?.[0]||'暂未确认，请再试。'
+       }catch{
+        if(bagLine.isConnected)bagLine.textContent='暂未确认，请再试。'
+       }finally{packing=false;paintCabinLuggage?.(clock())}
+      });
+      luggage.dataset.g102LuggageAction='';
+      paintCabinLuggage=t=>{
+       const current=resting(),[u,v]=position(),near=g102NearbyRack(leg,u,v);
+       const bag=current?.cabinLuggage,carrying=g102LuggageCarrying(current);
+       const inside=!!game.dataset.cabin;
+       const wait=bag&&Number.isSafeInteger(bag.lastMotion)&&Number.isFinite(t)?
+        Math.max(0,Math.ceil((bag.lastMotion+g102LuggageCooldown-t)/1000)):0;
+       leg.cabinLuggage=bag??{carrying:true,stowed:false};
+       luggage.hidden=bagLine.hidden=!inside;
+       const side=Number.isInteger(bag?.rack)?(bag.rack?'右侧':'左侧'):'';
+       const label=!inside?'把行李放到行李架':wait?'行李整理中 · '+wait+' 秒':
+        !near?(carrying?'请走到行李架':'请回到'+side+'行李架'):
+        carrying?'把行李放到行李架':near.rack===bag.rack?'取回行李':'请回到'+side+'行李架';
+       if(luggage.textContent!==label)luggage.textContent=label;
+       luggage.disabled=packing||!inside||!current||!near||!!wait||!Number.isFinite(t)||t>=current.arriveMotion||
+        (!carrying&&near.rack!==bag?.rack);
+       const recorded=carrying?'行李在手上，车厢里走得慢一些。放下后可恢复少量体力。':
+        '行李已放在'+side+'行李架，空手行走恢复正常。';
+       const known=['上车时行李在手上，走到行李架旁可以放下。',
+        '行李在手上，车厢里走得慢一些。放下后可恢复少量体力。',
+        '行李已放在左侧行李架，空手行走恢复正常。',
+        '行李已放在右侧行李架，空手行走恢复正常。',
+        '已把行李放到左侧行李架','已把行李放到右侧行李架',
+        '已把行李放到左侧行李架 · 体力 +1','已把行李放到左侧行李架 · 体力 +2',
+        '已把行李放到右侧行李架 · 体力 +1','已把行李放到右侧行李架 · 体力 +2',
+        '已从左侧行李架取回行李','已从右侧行李架取回行李'];
+       if(!packing&&known.includes(bagLine.textContent)&&bagLine.textContent!==recorded)
+        bagLine.textContent=recorded
+      };
+      paintCabinLuggage(clock());
      }
     }
     if(!seat.spoke){
@@ -977,7 +1025,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
-   paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);
+   paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);paintCabinLuggage?.(t);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
    if(elapsed===null)return;
    progress.value=elapsed;

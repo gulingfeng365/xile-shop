@@ -366,7 +366,12 @@ export function compiledPhysicalBusAt(t,route){
   footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8}
 }
 
-export const apricotBusAt=(t,route)=>route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
+export const apricotBusAt=(t,route)=>{
+ const bus=route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
+ if(!bus)return null;
+ const origin=bus.nextStop===route.stations[1].name?0:1;
+ return {...bus,arrivalPhase:bus.cycle*route.cycleMs+(origin?route.cycleMs:dwell+route.legs[0].travel)};
+};
 
 // The next boarding opportunity is computed from the same phase as the
 // vehicle. End-of-dwell is exclusive; being visible is not being boardable.

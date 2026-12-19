@@ -1,4 +1,4 @@
-import {streetTop,streetInset,streetRow} from './city2d-grid.js';
+import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
 import {localLane} from './city2d-grid.js';
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
@@ -18,6 +18,7 @@ export function flows(tile,t,vehicle){
  if(tile.avenue)return corridorFlow(tile,t,vehicle);
  const out=[],i=tile.x/840,j=streetRow(tile.y);
  const geometry=layout(tile),signal=geometry.signal&&!tile.network?.tunnel?roadSignalGround(tile,geometry):null;
+ t=streetMotionMs(t);
  const seconds=t/cycle;
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
  // westward trip, making up the time between stations.
@@ -343,7 +344,7 @@ export function junctionTraffic(){
      let limit=permitted?Infinity:stop;
      if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-21);
      const room=Math.max(0,limit-entry.pos);
-     entry.speed=Math.min(202,entry.speed+300*dt,Math.sqrt(560*room));
+     entry.speed=Math.min(505,entry.speed+420*dt,Math.sqrt(720*room));
      const next=entry.pos+Math.min(room,dt*entry.speed);
      const longitudinal=node[u]+d*next;
      const curve=curvedQueuePose(world,car,longitudinal);
