@@ -1,0 +1,48 @@
+{
+  "type": "exact-reversible-candidate-not-deployed",
+  "base": {
+    "release": "R136",
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "archiveCommit": "54c21074aa3a2de26297b827200d48522b43a1e2"
+  },
+  "sourceCheckpoint": "1408703d812e55abb92a1e5d48eb03b21a52ce37",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha": "6fdb7e4e7bac882c150ed548c6c2914a4c759a46799ce96f2583811c15d11769",
+      "beforeBytes": 358830,
+      "afterBytes": 359476,
+      "edits": [
+        {
+          "old": " const plate=localRegisteredPlate(depotKey);\n const name=(depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');",
+          "next": " const plate=localRegisteredPlate(depotKey);\n // A verified original depot bay can show its specific parking area.\n // A later local parked pose, a street bay and the counter itself cannot.\n const counter=depotKey&&registeredParked?.key===depotKey&&registeredParked.spot===p&&\n  p.source==='freight-apron'&&p.city===registeredParked.city&&p.key==='depot:'+p.city+':freight-apron'\n  ?freightPickupCounter(world,'district-'+p.city+'-8'):null;\n const apron=counter?.apron;\n const named=apron&&apron.x===p.x&&apron.y===p.y&&apron.heading===p.heading&&counter.name.endsWith(' · 提车办事点')\n  ?counter.name.replace(/ · 提车办事点$/,'停车区')+' · 营运车辆':null;\n const name=(named??((depotKey?cityNames[registeredParked.city]+' · 营运车辆 · ':'')+location))+\n  ' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');"
+        }
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "beforeSha": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "afterSha": "97bbd74c80cfc9b3a2a536d8ca4346ffbdc4788e6382a86744f97ca602f917e5",
+      "beforeBytes": 14201,
+      "afterBytes": 14223,
+      "edits": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+          "next": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-freight-apron-1408703\""
+        }
+      ]
+    }
+  ],
+  "preflight": {
+    "activeBeforeAndAfter": "same R136 at 100%",
+    "unlistedAssetBytesUnchanged": true,
+    "decompressedAndPackedEntriesReverseByteIdentical": true,
+    "mapImportsUnchanged": true,
+    "originalFinderClickAndVehicleDoorSourceUnchanged": true
+  },
+  "releaseStatus": "HOLD until same authorized ordinary QA fixture already owns eligible car parked at original verified Joy City freight apron; no account, asset, or pose changes to establish fixture",
+  "acceptance": "Reload once; verify exact map and one cache-bumped HTML entry. From Find Places choose Locate My Vehicle at the existing vehicle's site; see the specific freight apron name and original safe door arrow. Do not pick up the vehicle, make a transaction, or move any asset. Same-city marked street bay or page-local unproved pose retains the previous area name if already observable; the isolated regression proves these controls.",
+  "rollback": "Restore both exact base assets in the same release, not one at a time. If the active release changed, pause and rebase rather than using this delta."
+}
