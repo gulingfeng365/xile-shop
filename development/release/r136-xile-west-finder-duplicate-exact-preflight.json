@@ -1,0 +1,57 @@
+{
+  "status": "packaged-offline-no-browser",
+  "featureCommit": "c7a919d88cbbd0ff7ec98733fe9e9ea5507bc628",
+  "basis": {
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c"
+  },
+  "proof": {
+    "old": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "new": "3aafdf2f755f4465dc1325f4cce2f7c79241405657b422d9fc86697c11b16432",
+    "oldBytes": 2337854,
+    "newBytes": 2338114,
+    "exactRollback": true,
+    "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "assets": {
+      "/city2d.js": {
+        "old": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "new": "323e8f69df9850d79d1c4fb6c6e68458f44288d316384f9fce917af301a19f43",
+        "oldBytes": 358830,
+        "newBytes": 359224
+      },
+      "/open-world.html": {
+        "old": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "new": "89a5929246822ad0f2a8d182194a771386bc1c8870631d924d94f6ec52a5eaf0",
+        "oldBytes": 14201,
+        "newBytes": 14228
+      }
+    },
+    "refs": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-west-finder-dedupe-c7a919d"
+    ],
+    "total": 134,
+    "loaderRefUnchanged": [
+      "./city2d-transit.js?v=w63owner2-bridge-walk"
+    ]
+  },
+  "edits": [
+    {
+      "asset": "/city2d.js",
+      "before": " return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))\n  .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,",
+      "after": " // The official Xile West shared hall is already listed as its registered rail entrance.\n const station=tile.terminal?.name==='喜乐西站'?transportStops.get(tile.terminal.name):null;\n const registered=station?.mode==='高铁'?transitPlatformPoint(station,station.mode):null;\n return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站')&&\n  !(registered?.tile===tile&&registered.id===key&&registered.x===p[0]&&registered.y===p[1]&&station.name===p[2]))\n  .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,",
+      "occurrences": 1
+    },
+    {
+      "asset": "/open-world.html",
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-west-finder-dedupe-c7a919d",
+      "occurrences": 1
+    }
+  ],
+  "concurrency": "No mobility aliases or other finder patch merged. Retain the original map URL prefix and append only this marker. Re-anchor any future adjacent Finder patch and choose a single cache edge.",
+  "qa": [
+    "Ordinary visitor near original Xile West station searches 喜乐西站 and waits for nearby matches to settle.",
+    "One canonical registered railway entrance. Click result to inspect original walking option only; do not start a trip, board, or buy."
+  ],
+  "official": "No login, deployment, boarding, or payment attempted."
+}
