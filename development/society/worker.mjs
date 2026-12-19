@@ -14,7 +14,7 @@ import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
 import {presence} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
-import {planIsolatedNewCarDelivery,linkIsolatedNewCarDelivery,planIsolatedRetiredCarBay} from './world63-trial-new-car-delivery.mjs';
+import {planIsolatedNewCarDelivery,linkIsolatedNewCarDelivery,planIsolatedRetiredCarBay,planIsolatedUsedCarDelivery} from './world63-trial-new-car-delivery.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function hash(token){
@@ -159,7 +159,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
      }
     }
-    const delivery=await planIsolatedNewCarDelivery(env,db,user,s.people[user],command);
+    const delivery=await planIsolatedNewCarDelivery(env,db,user,s.people[user],command)??
+     await planIsolatedUsedCarDelivery(env,db,user,s.people[user],command,s,row.version,now);
     if(delivery&&!delivery.ok)throw new RuleError('隔离交车未核实本城现有车位，未付款');
     const retiring=await planIsolatedRetiredCarBay(env,db,user,s.people[user],command,row.version,now);
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
