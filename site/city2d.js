@@ -5842,8 +5842,10 @@ function openDestinationFinder(shortcut=null){
    $('lines').prepend(familiar,shortcuts,saved);
   }
   if(national){
-    const city=nearestSeat(x,y),title=document.createElement('h3');
-    title.textContent=cityNames[city]+' · 建设地块';
+    const cityOrigin=world63OwnerPlay?finderWorldPoint():[x,y];
+    const city=cityOrigin?nearestSeat(...cityOrigin):null;
+    const title=city===null?null:document.createElement('h3');
+    if(title)title.textContent=cityNames[city]+' · 建设地块';
     const choices=districtSites.filter(q=>q.city===city).map(q=>{
       const current=development[q.id];
       const name=current?.phase==='open'?builds[current.kind].name:current?.phase==='vacant'?'已清场':current?'施工中':q.name.slice(2);
@@ -5864,7 +5866,7 @@ function openDestinationFinder(shortcut=null){
      }else if($('navigate').checked){
       world.at(q.i*width,originY(q.j));const [u,v]=street[q.id];setWaypoint({name:q.name,x:u,y:v})
      }else openTransit({...q,door:q.id},'shuttle')
-    })),title,...choices)
+    })),...(title?[title,...choices]:[]))
   }
   if(world63OwnerPlay)$('destinationSaved').append(home,park);
   if(book.home&&!world63OwnerPlay){
