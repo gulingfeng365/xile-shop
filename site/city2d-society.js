@@ -50,7 +50,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',queued,reading,endTimer,fleetGroup=0,offer;
  let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
- let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
+ let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false,ownerForegroundProof=null;
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
@@ -1011,8 +1011,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!command&&dialog.open&&body.querySelector('.avatarEditor[open]'))return;
   if(busy&&reading&&command&&command.type!=='pulse'&&!queued){return new Promise(resolve=>{queued={command,resolve}})}
   if(busy){if(command&&command.type!=='pulse')notice.textContent='正在同步，请稍后再试';return}
-  let admissionReceived=false,effortClockAccepted=false;
-  const issuedGearEpoch=ownerLease.epoch();
+  let admissionReceived=false,effortClockAccepted=false,ownerSharedReadStatus=null;
+  const issuedGearEpoch=ownerLease.epoch(),issuedOwnerForegroundProof=ownerForegroundProof;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -1021,6 +1021,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
+   if(!command)ownerSharedReadStatus=res.status;
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
@@ -1098,8 +1099,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!command){
     visualReturnScope=null;npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
-    // A stale shared GET cannot cancel a newer foreground authorization.
-    if(issuedGearEpoch===ownerLease.epoch()){
+    // A late transient shared read failure is not a denial of a fresh,
+    // separately authenticated foreground authorization for this epoch.
+    const transientGearRead=ownerSharedReadStatus===null||ownerSharedReadStatus===408||
+     ownerSharedReadStatus===429||ownerSharedReadStatus>=500;
+    const renewedGearAfterRead=ownerForegroundProof!==issuedOwnerForegroundProof&&ownerLease.valid();
+    if(issuedGearEpoch===ownerLease.epoch()&&(!transientGearRead||!renewedGearAfterRead)){
      ownerLease.suspend();ownerEquipmentLastRead=-Infinity
     }
     if(!admissionReceived||!boardingIssue)boardingIssue=departureIssue(503);
@@ -1149,6 +1154,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const ownerForeground=createOwnerEquipmentForeground({lease:ownerLease,hidden:()=>document.hidden,
   read:()=>fetch(endpoint,{cache:'no-store',credentials:'same-origin',headers:{'X-Xile-Map-Mode':'national-63'}}),
   observed:(valid,code)=>{
+   if(valid)ownerForegroundProof={};
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
     sessionRejected=true;visualReturnScope=null;showCommunications(false)
