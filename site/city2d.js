@@ -1209,7 +1209,17 @@ function update(dt){
    const braking=down.has('Space')||inputY>.26||performance.now()<brakeUntil;
    const trip=roadTrip;
    if(roadPosting)return;
-   const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);
+   const steer=clamp(inputX,-1,1),beforeSide=trip.side;
+   const step=driveRoad(trip,dt,inputY<-.12,steer,braking,reverse,top,accel);
+   if(world63OwnerPlay&&drivingRegistered){
+    // Render only a lane change the original road motion actually accepted.
+    // Stopped cars and lane-width clamps do not manufacture a steering angle.
+    const side=trip.side-beforeSide,maxSide=step.delta*.26*Math.abs(steer);
+    const angle=!reverse&&!braking&&!trip.pullOver&&step.delta>0&&side*steer>0&&Math.abs(side)<=maxSide+1e-6
+     ?Math.atan2(side,step.delta):0;
+    const prior=trip.visualSteer??0;
+    trip.visualSteer=prior+(angle-prior)*Math.min(1,dt*11);
+   }
    [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;
    garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
@@ -1635,7 +1645,7 @@ function draw(t){
   if(roadTrip&&car&&!scene){
    paintRoad(ctx,roadTrip,w,h,zoom,yawAngle,transportTime(),{
     style:cars[garage.selected][4],color:colors[garage.paint],livery:liveryFor(garage,garage.selected),
-    spin:wheelRoll/models[cars[garage.selected][4]][10],...currentVehicleLights(t),time:t,plate:localRegisteredPlate(drivingRegistered)
+    spin:wheelRoll/models[cars[garage.selected][4]][10],steer:roadTrip.visualSteer,...currentVehicleLights(t),time:t,plate:localRegisteredPlate(drivingRegistered)
    },treeStamp);
    return
   }
