@@ -1,0 +1,65 @@
+{
+  "issue": "#29",
+  "status": "exact-input isolation only; not deployed or accepted in a browser",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "worker": "xile-world63-official",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "assets": [
+    {
+      "path": "/city2d-pocket.js",
+      "beforeSha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "afterSha256": "ff3ca9677cd0b31509656c9fc7a38b72c995272f4685150b7ace4dd0517ac86d",
+      "rollbackSha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "beforeBytes": 47656,
+      "afterBytes": 48353,
+      "hunks": [
+        {
+          "before": " let ownerGearBusy=false,wornProtection,ownerCollection;",
+          "after": " let ownerGearBusy=false,wornProtection,ownerCollection,mapCarryOrigin=null;",
+          "line": 279
+        },
+        {
+          "before": " function syncOwnerEquipment(){\n  if(key===notebookKey){",
+          "after": " function syncOwnerEquipment(){\n  if(mapCarryOrigin&&(document.hidden||mapCarryOrigin.snapshot!==state()||mapCarryOrigin.scope!==officialIdentity())){\n   mapCarryOrigin.element.remove();mapCarryOrigin=null;\n  }\n  if(key===notebookKey){",
+          "line": 288
+        },
+        {
+          "before": "  equipment.replaceChildren();\n  const canManage=localEnabled&&data?.paused===false;",
+          "after": "  equipment.replaceChildren();mapCarryOrigin=null;\n  const canManage=localEnabled&&data?.paused===false;",
+          "line": 354
+        },
+        {
+          "before": "   const row=make(equipment,'p',loanItemName(q)+' · '+(q.packed?'已收纳':'手持'));\n   if(!q.tool)row.prepend(loanArt(q.firm%12));",
+          "after": "   const row=make(equipment,'p',loanItemName(q)+' · '+(q.packed?'已收纳':'手持'));\n   if(!q.tool)row.prepend(loanArt(q.firm%12));\n   const origin=q.found===true&&q.missing!==true?'拾获，待交回':\n    q.missing===false&&q.found!==true?'已登记领用':'';\n   if(!q.tool&&origin&&Number.isSafeInteger(q.ticket)&&q.ticket>0&&\n      data.readOnly===true&&data.preview===false&&!document.hidden){\n    const scope=officialIdentity();\n    if(scope&&data.visualReturnScope===scope){\n     const element=make(row,'span',' · '+origin);mapCarryOrigin={element,scope,snapshot:data};\n    }\n   }",
+          "line": 372
+        },
+        {
+          "before": "   ownerCollection.clear();wornProtection.clear();\n  }\n  dialog.addEventListener('close',",
+          "after": "   ownerCollection.clear();wornProtection.clear();mapCarryOrigin=null;\n  }\n  dialog.addEventListener('close',",
+          "line": 532
+        }
+      ]
+    }
+  ],
+  "test": {
+    "path": "development/society/world63-bag-old-umbrella-origin.test.mjs",
+    "command": "node --experimental-vm-modules --test development/society/world63-bag-old-umbrella-origin.test.mjs",
+    "node": "v24.24.0",
+    "old": "1/5",
+    "newExact": "5/5",
+    "gitMirror": "5/5",
+    "inputs": {
+      "city2d-jobs.js": "cef17afef5ed3dc02d6e036820d58b6ae9a47c28c301813ce95f619b152f8435",
+      "storage.mjs": "83a6213b8e03a613778cd842a01fb4349b388fda8ee01fe2e14bdc10daa33d5e",
+      "model.mjs": "c5e31f61c2c00435907fb9d2edb57018a608b08d04ba95259597a9ace660c8ce"
+    },
+    "method": "Reopen a synthetic format-1 SQLite save using existing storage.mjs and project with existing model.mjs playerView. Run the original official pocket open and render plus id-scope refresh with synthetic DOM. No real players, assets, operation, purchase, auth, camera or contact.",
+    "firstFailure": "The original read of a saved umbrella with packed=true and found=true showed only 折叠伞 · 已收纳, exactly as if actually borrowed. The ordinary item's confirmed old origin was missing."
+  },
+  "scope": "Read-only provenance suffix for verified current-role ordinary non-tool item, positive stored ticket and typed server snapshot. Picked up (found===true) and actually registered (missing===false) are distinct. No status suffix for absent or mismatched proof, private prior scope or unclassified types. Original displayed name, held/packed rules and all interaction/ownership/return behavior are unchanged. Remove only the added tag when its scope/frame no longer matches; no lookup, publish, transaction or server/storage code changes.",
+  "compatibility": "Patch only this exact pocket asset. Neighboring owner HUD/cabinet scope work may change pocket lines 279/288/354/372/532; do not replace whole files or claim such combinations were tested.",
+  "officialAcceptance": "Pending. If later approved and deployed, only use an existing authorized ordinary character with an already persisted test umbrella; compare the original official bag after a reload, covering a found record and an already registered record, distinguishing both actual held/packed states and without creating or changing any present item. If these preconditions are absent, record the first blocker; do not purchase, alter or fabricate records."
+}

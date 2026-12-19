@@ -276,7 +276,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const intro=dialog.querySelector(':scope > p');
  let load=null,shelf=null,mapItems=null,ownerGear=null,toolsTitle=null,publicKit=null,equipment=null;
- let ownerGearBusy=false,wornProtection,ownerCollection;
+ let ownerGearBusy=false,wornProtection,ownerCollection,mapCarryOrigin=null;
  const make=(parent,tag,label)=>{
   const e=document.createElement(tag);e.textContent=label;parent.append(e);return e
  };
@@ -286,6 +286,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   for(const row of rows)make(host,'li',row.name+' × '+row.quantity)
  };
  function syncOwnerEquipment(){
+  if(mapCarryOrigin&&(document.hidden||mapCarryOrigin.snapshot!==state()||mapCarryOrigin.scope!==officialIdentity())){
+   mapCarryOrigin.element.remove();mapCarryOrigin=null;
+  }
   if(key===notebookKey){
    void notebook.refreshIfDue();
    if(!notebook.current())clearNotebook();
@@ -351,7 +354,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
   toolsTitle.textContent='公共器材';
   list.hidden=true;
-  equipment.replaceChildren();
+  equipment.replaceChildren();mapCarryOrigin=null;
   const canManage=localEnabled&&data?.paused===false;
   const q=data?.me?.carried;
   const mapAction=(host,label,action)=>useButton(host,label,action,!canManage);
@@ -371,6 +374,15 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(q&&Number.isSafeInteger(q.firm)&&q.firm>=0&&counters[q.firm%12]){
    const row=make(equipment,'p',loanItemName(q)+' · '+(q.packed?'已收纳':'手持'));
    if(!q.tool)row.prepend(loanArt(q.firm%12));
+   const origin=q.found===true&&q.missing!==true?'拾获，待交回':
+    q.missing===false&&q.found!==true?'已登记领用':'';
+   if(!q.tool&&origin&&Number.isSafeInteger(q.ticket)&&q.ticket>0&&
+      data.readOnly===true&&data.preview===false&&!document.hidden){
+    const scope=officialIdentity();
+    if(scope&&data.visualReturnScope===scope){
+     const element=make(row,'span',' · '+origin);mapCarryOrigin={element,scope,snapshot:data};
+    }
+   }
    const action=make(equipment,'button',q.packed?'拿到手里':'收进背包');
    action.type='button';action.disabled=!canManage;
    action.onclick=async()=>{
@@ -529,7 +541,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
    shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
-   ownerCollection.clear();wornProtection.clear();
+   ownerCollection.clear();wornProtection.clear();mapCarryOrigin=null;
   }
   dialog.addEventListener('close',()=>{
    if(key!==notebookKey)notebook.reset();
