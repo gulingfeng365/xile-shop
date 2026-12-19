@@ -1,0 +1,168 @@
+{
+  "schema": "xile-r136-rail-foreground-asset-check/v1",
+  "status": "isolated-exact-asset-preflight-only",
+  "productionRelease": false,
+  "acceptance": {
+    "browser": "not_run_no_authorized_isolated_browser_or_existing_legitimate_ride",
+    "official": "not_run"
+  },
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "cloudflareVersion": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "read": "GET /workers/scripts/xile-world63-official/content/v2; worker.mjs multipart body, UTF-8 bytes"
+  },
+  "sourceCheckpoints": [
+    "f1706423bac322bfcf3271024fb06aa6a5abc060",
+    "9070f3c595d99471814769613ea4eb3fb1ec8f87"
+  ],
+  "verification": {
+    "comparison": "For each staged diff run select unique unchanged adjacent lines; compare source anchors with existing city2d module cache suffix omitted, retain all exact surrounding release bytes. Change only the listed module-version occurrences. No whole-asset replacement from a Git source mirror.",
+    "baseLeafMustBeAbsent": "/city2d-rail-foreground.js",
+    "rollback": "Undo exact edit ranges in reverse stage order, undo version edges, remove the new leaf. Each result byte-equals its source asset; worker packing and deployment not attempted.",
+    "scope": "Four JS files; HTML ref-only. calendar and journey-guide checked unchanged; no Worker handler, world binding, Metro or transaction changes.",
+    "futureOperatorNote": "Do not combine blindly with 2d59cc9. Carry both parameter names into one exact transport() signature, if that independent release precedes this one then rebase and recompute all hashes."
+  },
+  "assets": {
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "2d5b6ee01d12ee643f54ddb2b27001018df2e87db033de5fe535093d84b1b5bc",
+      "bytes": 14144,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+          "next": "/world63-assets/city2d.js?v=r136-rail-foreground-9070f3c"
+        }
+      ],
+      "hunks": 0
+    },
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "dc7df191eb0e8e80876a496006e9206c187d46143ebc4daa75de320d063aa8dd",
+      "bytes": 358892,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "./city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e",
+          "next": "./city2d-society.js?v=r136-rail-foreground-9070f3c"
+        },
+        {
+          "old": "./city2d-transit.js?v=w63owner2-bridge-walk",
+          "next": "./city2d-transit.js?v=r136-rail-foreground-9070f3c"
+        }
+      ],
+      "hunks": 1
+    },
+    "/city2d-society.js": {
+      "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "after": "b2addc658295c67032d62ec2f65cfe3da02016771466bd8b92d5bd8fb04daceb",
+      "bytes": 84272,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "./city2d-rail-foreground.js",
+          "next": "./city2d-rail-foreground.js?v=r136-rail-foreground-9070f3c"
+        }
+      ],
+      "hunks": 17
+    },
+    "/city2d-transit.js": {
+      "before": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "after": "953a4349404b377d410fb5a64d5fad223deff4597de637856ec69ec18874fa29",
+      "bytes": 70615,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 3
+    },
+    "/city2d-world-calendar.js": {
+      "before": "de981e53138260a5dd2defe84dfbbba9d4448a43117317af89f3f245b48bdfbf",
+      "after": "de981e53138260a5dd2defe84dfbbba9d4448a43117317af89f3f245b48bdfbf",
+      "bytes": 6735,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-journey-guide.js": {
+      "before": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "after": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "bytes": 14335,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-rail-foreground.js": {
+      "before": null,
+      "after": "7f5e48046c9871d5c15ecc44450036e55092a15f31f22b121ecd6ec062aee65a",
+      "bytes": 3107,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "./city2d-world-calendar.js",
+          "next": "./city2d-world-calendar.js?v=w63owner2-bridge-walk"
+        }
+      ],
+      "hunks": 5
+    }
+  },
+  "walking": {
+    "actualFound": 27,
+    "absentHistorical": 6,
+    "changed": [],
+    "archivedSource": "development/release/r132-walking-reload.json",
+    "markerPolicy": "Only existing lines containing pedestrian/walkingOverlaySuspends/walkingSheetOpen/walkingArrival/guideWalkingDestination/walkable(goal.) in R132 archive. Six historical lines already absent in R136 are not asserted; existing twenty-seven exact after normalization unchanged."
+  },
+  "independentSameHall": {
+    "source": "2d59cc99dea7dbdf62a321feab2890e4fb7d8c36",
+    "composed": false,
+    "anchors": {
+      "/city2d-transit.js": [
+        {
+          "slice": 1,
+          "name": "export function transport({flight,enforcePlatforms=false,formalVehicles=f",
+          "base": 1,
+          "standalone": 0
+        },
+        {
+          "slice": 2,
+          "name": "const railHall=official&&!browsed?currentRailHall?.():null;",
+          "base": 1,
+          "standalone": 1
+        },
+        {
+          "slice": 3,
+          "name": "const actual=nearest(...position()),anchored=stops.get(from);",
+          "base": 1,
+          "standalone": 1
+        },
+        {
+          "slice": 4,
+          "name": "if(!atBoardingPoint(firstLeg))offerWalk(firstLeg,board);",
+          "base": 1,
+          "standalone": 1
+        },
+        {
+          "slice": 5,
+          "name": "if(railHall===firstLeg.from&&['高铁','普通铁路'].includes(first.mode)&&!atBoard",
+          "base": 1,
+          "standalone": 1
+        }
+      ],
+      "/city2d.js": [
+        {
+          "slice": 1,
+          "name": "function currentPublicRailHall(){",
+          "base": 1,
+          "standalone": 1
+        },
+        {
+          "slice": 2,
+          "name": "currentRailHall:currentPublicRailHall,walkWithinRailHall:walkToPublicRail",
+          "base": 1,
+          "standalone": 1
+        }
+      ]
+    },
+    "onlyCollision": "export function transport(...) uses the same options declaration; other 6 anchors stay unique."
+  }
+}
