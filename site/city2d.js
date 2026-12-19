@@ -4498,7 +4498,11 @@ const transitGuide=world63OwnerPlay?journeyGuide({
   const {station,state,mode}=update;
   retryJourney.hidden=mode!=='步行'||!['blocked','waiting'].includes(state);
   const caption={waiting:'前方有障碍，正在绕行或等待空出。',walking:'步行导航中，跑步／慢走可切换，也可手动接管。',directions:mode==='步行'?'保留目的地方向，可接管继续步行。':'已标记方向，仍需到真实站点。',entrance:'已到站口，请进站前往对应站台。',blocked:mode==='步行'?'暂时没有可走的路。可以等候、点「重新找路」，或自行绕行。':'下一段没有可走的路线，请沿指引绕行。',arrived:mode==='步行'?'已到目的地。':'已到上车点，请打开交通查看班次。'}[state];
-  journeyStatus.textContent=station+' · '+caption;
+  const nextBus=mode==='步行'&&state==='arrived'&&autoTrip?.state==='approach'&&autoTrip.index>0
+   ?autoTrip.legs?.[autoTrip.index]:null;
+  const checkingTransfer=nextBus&&nextBus===autoTrip.leg&&nextBus.from===station&&busWait?.planned!==nextBus&&
+   arrivedAtTransitPlatform(transportStops.get(station),'公交');
+  journeyStatus.textContent=station+' · '+(checkingTransfer?'已到换乘站，正在核对下一班。':caption);
   tell(journeyStatus.textContent)
  }
 }):null;
