@@ -209,3 +209,42 @@ test('sole legal landing is next walk anchor; fault preserves it and old boardin
  assert.notEqual(current.proof,tomb.proof_id);
  assert.equal(f.rows('control_exits'),1);
 });
+
+test('late page can read an original committed exit, never merely an observed original stop',async t=>{
+ const reader=makeApricot6ExitFootAnchor({enabled:true,owner:Object.freeze({})});
+ for(const committed of [true,false]){
+  const f=fixture(t),{requestExit,at,r,sample}=await f.planArrival();
+  const scope={...f.a,topologyVersion};
+  const past=sample.motionMs+9002;
+  assert.equal(apricotBusAt(past,route).stopped,false,'the original right-door window is over');
+  assert.equal(await reader(f.adapter,scope),null,'paused browser has not committed a landing');
+  if(committed){
+   // This is the isolated internal motion owner, not a request from the tab.
+   assert.equal((await requestExit()).state,'seat-closed');
+  }
+  const readOnly={prepare(sql){
+   assert.match(sql.trim(),/^(WITH|SELECT)\b/);
+   assert.doesNotMatch(sql,/\b(INSERT|UPDATE|DELETE|REPLACE)\b/i);
+   return f.adapter.prepare(sql);
+  }};
+  const count=()=>f.db.prepare('SELECT total_changes() AS n').get().n;
+  let before=count();
+  const returned=await reader(readOnly,scope);
+  assert.equal(count(),before);
+  if(committed){
+   assert.deepEqual([returned.x,returned.y],[at.x,at.y]);
+   assert.equal(returned.motionMs,sample.motionMs);
+   assert.equal(f.rows('exit_commit'),1);
+   assert.equal(active(f).receipt_id,r.receiptId);
+   assert.equal(active(f).revoked_motion_ms,sample.motionMs);
+  }else{
+   assert.equal(returned,null);open(f);
+   const lateClock={...f.a.clock,motionMs:past,worldMs:sample.worldMs+13503};
+   const late=await closeApricot6SeatAtArrival(f.adapter,{...f.a,clock:lateClock},
+    {freePilotApproved:true,topologyVersion,route,world,requireMotionHandoff:true,readAuthoritativeExitFrame:async()=>sample});
+   assert.equal(late.code,'original-bus-not-open-at-destination');
+   assert.equal(count(),before);open(f);
+  }
+  assert.equal(f.db.prepare('SELECT value FROM wallet_untouched').get().value,31);
+ }
+});
