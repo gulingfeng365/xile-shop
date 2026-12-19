@@ -103,7 +103,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
      if(!cropFrame||result.farmCrop.worldMs>=cropFrame.worldMs){cropFrame=result.farmCrop;cropRoom=sample.room}
     }else cropFrame=null;
    }
-   onTraffic?.(result);
+   onTraffic?.(result,sample);
    if(result.socialAt!=null&&result.socialAt!==socialAt){
     socialAt=result.socialAt;
     onSocial?.(result.invitation)

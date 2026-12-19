@@ -133,8 +133,31 @@ test('official G102 continued across two authenticated sessions, after pause and
  const handoff=reloaded.receipt(arrived.me,arrived.visualReturnScope,clock.motionMs);
  assert.deepEqual(handoff,arrived.me.railHistory[0]);
  assert.equal(handoff.to,to);
- reloaded.clear(handoff);
- assert.equal(pending().receipt(arrived.me,arrived.visualReturnScope,clock.motionMs),null);
+ assert.equal(reloaded.markPlaced(handoff,arrived.me,arrived.visualReturnScope,clock.motionMs),true);
+ const nextReload=pending();
+ assert.equal(nextReload.receipt(arrived.me,arrived.visualReturnScope,clock.motionMs),null);
+ assert.equal(nextReload.placed(arrived.me,arrived.visualReturnScope,clock.motionMs).acceptedRoom,null);
+ const destination=terminals.find(q=>q.name===to);
+ const sample={room:'metro-'+blockKey(destination.i,destination.j)+':1',x:metro2Gate.x,y:metro2Gate.y};
+ const matchesDestination=s=>s.room===sample.room;
+ const pos=()=>db.prepare('SELECT room,x,y FROM society_presence WHERE actor=?').get(rider.id);
+ const oldPosition=pos();
+ assert.notEqual(oldPosition.room,sample.room);
+ assert.equal(nextReload.presenceTicket(arrived.me,arrived.visualReturnScope,clock.motionMs,oldPosition,matchesDestination),null);
+ const sent=nextReload.presenceTicket(arrived.me,arrived.visualReturnScope,clock.motionMs,sample,matchesDestination);
+ assert.ok(sent);
+ assert.equal(nextReload.acceptPresence(sent,{nearby:[]},arrived.me,arrived.visualReturnScope,clock.motionMs),false);
+ // The verified owner's real application presence handler must write the
+ // sampled destination room and return its acknowledgement (synthetic D1).
+ const ack=await app.fetch(new Request(url+'/presence',{method:'POST',headers:{
+  Origin:'https://example.invalid','X-Xile-Map-Mode':'national-63','Content-Type':'application/json',Cookie:'__Host-xile_session='+refresh
+ },body:JSON.stringify(sample)}),env);
+ assert.equal(ack.status,200);
+ const acknowledged=await ack.json();
+ assert.equal(typeof acknowledged.alias,'string');
+ assert.deepEqual({...pos()},sample);
+ assert.equal(nextReload.acceptPresence(sent,acknowledged,arrived.me,arrived.visualReturnScope,clock.motionMs),true);
+ assert.equal(pending().placed(arrived.me,arrived.visualReturnScope,clock.motionMs).acceptedRoom,sample.room);
  // No ordinary new tab is placed by completed history alone.
  assert.equal(railwayArrivalMemory({storage:()=>null}).receipt(arrived.me,arrived.visualReturnScope,clock.motionMs),null);
  const afterReload=await get(refresh);

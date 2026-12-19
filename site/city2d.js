@@ -2934,6 +2934,9 @@ function resumeStreetView(){
  const saved=visualReturn.pose();
  if(visualReturn.locked())return false;
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
+ if(!mapEntryPainted&&!inDetention()&&!readBoardedRide(sessionStorage,scope)&&
+    openTransit.restoreRailPlacement(society?.tradeSnapshot(),saved,pose=>
+     (pose.scene!=='indoor'||world.venues.has(pose.locationId))&&applySavedPose(pose)))return true;
  if(!mapEntryPainted&&(saved||candidate)&&!readBoardedRide(sessionStorage,scope)){
   const origin=originPose(coreX,coreY);
   const pose=preferLocalPose(saved||candidate,null,origin);
@@ -5349,6 +5352,23 @@ const openTransit=transport({
  },
  railRecord:()=>society?.tradeSnapshot()?.me,
  railScope:()=>society?.visualReturnScope()??null,
+ railDestinationPresence(destination,sample){
+  if(!world63OwnerPlay||!sample||sample.vehicle)return false;
+  const tile=world.at(destination.i*width,originY(destination.j));
+  if(!tile?.key)return false;
+  const hall='metro-'+tile.key;
+  if(sample.room===hall+':1'&&tile.stops[hall]){
+   return !Object.hasOwn(sample,'key')||
+    sample.key===tile.key&&sample.i===destination.i&&sample.j===destination.j;
+  }
+  return sample.room==='street'&&Number.isFinite(sample.x)&&Number.isFinite(sample.y)&&
+   column(sample.x)===destination.i&&row(sample.y)===destination.j;
+ },
+ rememberRailPosition(){
+  const data=society?.tradeSnapshot();
+  if(visualScope&&visualScope===society?.visualReturnScope()&&!inCustody(data?.me?.armory?.case)&&!data?.me?.incident)
+   visualReturn?.rememberPose(currentPose(),true);
+ },
  clock:()=>world63OwnerPlay?society?.trafficTime()??null:transportTime(),
   position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),
@@ -5391,6 +5411,7 @@ const openTransit=transport({
     }else [x,y]=street[tile.key?'stop'+tile.key:'bus'];
     if(door&&street[door])[x,y]=street[door];
     if(mode==='公交'&&Number.isFinite(homeX)&&Number.isFinite(homeY)){x=homeX;y=homeY}
+    if(world63OwnerPlay&&mode==='高铁'&&walkable(x,y,0))lastSafeStreet={x,y};
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
     if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){
      subway(tile);
@@ -6590,11 +6611,18 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneFrame').src='/phone?embed=city2d&app=police';
  $('streetPhoneDialog').showModal();
 };
-const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!coastRide&&society?.live(),invitation=>{
+const railPresenceSample=Symbol('rail-arrival-presence');
+const online=neighborhood(()=>{
+ const sample={room:roomKey(),emote:daily.key(),
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose())};
+ if(world63OwnerPlay)sample[railPresenceSample]=openTransit.railPresenceTicket(society?.tradeSnapshot()?.me,sample);
+ return sample;
+},()=>!coastRide&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
-},result=>{
+},(result,sample)=>{
+ if(sample?.[railPresenceSample])
+  openTransit.acknowledgeRailPresence(society?.tradeSnapshot()?.me,sample[railPresenceSample],result);
  dutyOrders=result.trafficOrders||[];
  if(result.ticket){
   tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
