@@ -1,0 +1,110 @@
+import {createWorld63SwimTrainingCandidate,isolatedSwimTrainingPolicy} from './world63-swim-training-candidate.mjs';
+import {sceneCondition} from './player-scene-condition.mjs';
+
+// A local game-only stage. Its grid is not the live city's map or movement authority.
+export const isolatedSwimPracticePolicy=Object.freeze({mode:'isolated-swim-practice'});
+const op='swim-training-result';
+const stage=Object.freeze({stageId:'lake-practice-switches',issuerId:'isolated-practice-engine'});
+const cells=Object.freeze(['.A~..','S~#~E','.~.B.']);
+const labels=Object.freeze({'.':'空格',A:'检查点 A',B:'检查点 B',S:'起点','~':'练习水格','#':'阻挡',E:'终点'});
+const direction=Object.freeze({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]});
+const allowed=new Set(['start','leave',...Object.keys(direction)]);
+const initial=Object.freeze({x:0,y:1,progress:0});
+const venue='practice';
+
+export function createWorld63SwimPractice(policy){
+ if(policy!==isolatedSwimPracticePolicy)throw Error('isolated game practice only');
+ const actor=Object.freeze({key:'practice-account-A',cid:'practice-CID-A',generation:1});
+ const epoch=Object.freeze({id:'practice-epoch-A',at:1000});
+ const person=Object.freeze({cid:actor.cid,generation:actor.generation,health:74,fitness:50,
+  vitals:Object.freeze({natural:19}),possessions:Object.freeze({keepsake:1})});
+ let head={state:{now:1000,people:{[actor.key]:person}},version:1,epoch,actorKey:actor.key,
+  clock:{worldMs:1000,revision:1}};
+ const events=new Map();
+ const propose=createWorld63SwimTrainingCandidate({policy:isolatedSwimTrainingPolicy,stage,
+  readHead:()=>head,lookup:query=>events.get(query.eventId)});
+ let run={...initial,phase:'ready',attempt:0},busy=false,message='按顺序点亮 A、B，再走到终点。';
+ const read=()=>{
+  const current=head.state.people[actor.key],receipts=Object.values(head.state.isolatedSwimTrainingReceipts??{});
+  const trained=sceneCondition(current,head.clock.worldMs).swimTrained;
+  const last=receipts.at(-1);
+  return {venue,fixtureCharacter:actor.cid,grid:cells.map(s=>Array.from(s,c=>({symbol:c,label:labels[c]}))),
+   phase:run.phase,position:{x:run.x,y:run.y},checkpoints:run.progress,qualification:trained?'trained':'unknown',
+   health:current.health,shield:current.vitals.natural,message,
+   receipt:last?{id:last.receiptId,outcome:last.outcome}:null,receiptCount:receipts.length};
+ };
+ function advance(){
+  const now=head.clock.worldMs+1;
+  head={...head,version:head.version+1,state:{...head.state,now},clock:{...head.clock,worldMs:now}};
+ }
+ async function seal(outcome){
+  const eventId='practice-result-'+run.attempt;
+  if(!events.has(eventId))events.set(eventId,Object.freeze({eventId,op,...stage,
+   actor,epoch,completedAt:head.clock.worldMs,verification:'verified',outcome}));
+  const existing=events.get(eventId);
+  if(existing.outcome!==outcome)throw Error('practice event already finalized');
+  const proposal=await propose(eventId);
+  if(proposal.proposed&&proposal.expectedVersion===head.version&&proposal.fence.actor.cid===actor.cid&&
+    proposal.fence.actor.generation===actor.generation&&proposal.fence.epoch.id===epoch.id){
+   head={...head,version:head.version+1,state:proposal.state};
+  }else if(!proposal.replay)throw Error('practice qualification was not saved');
+  run={...run,phase:outcome==='passed'?'passed':'incomplete'};
+  message=outcome==='passed'?'演练完成，游戏内泳资已确认。':'本次演练未完成，不签发新泳资。';
+  return read();
+ }
+ async function perform(action){
+  if(!allowed.has(action))return {ok:false,state:read()};
+  if(busy)return {ok:false,state:read()};
+  if(action==='start'){
+   if(run.phase==='active')return {ok:true,state:read()};
+   run={...initial,phase:'active',attempt:run.attempt+1};
+   advance();message='先去检查点 A。';
+   return {ok:true,state:read()};
+  }
+  if(run.phase!=='active')return {ok:true,state:read()};
+  busy=true;
+  try{
+   if(action==='leave'){
+    advance();return {ok:true,state:await seal('incomplete')};
+   }
+   const [dx,dy]=direction[action],x=run.x+dx,y=run.y+dy,tile=cells[y]?.[x];
+   if(!tile||tile==='#'){
+    message='这个格子走不过。';return {ok:true,state:read()};
+   }
+   const progress=tile==='A'&&run.progress===0?1:tile==='B'&&run.progress===1?2:run.progress;
+   run={...run,x,y,progress};
+   advance();
+   if(tile==='E'&&progress===2)return {ok:true,state:await seal('passed')};
+   message=tile==='E'?'还要按顺序完成 A、B。':progress===0?'先去检查点 A。':progress===1?'A 已完成，去检查点 B。':'A、B 已完成，去终点。';
+   return {ok:true,state:read()};
+  }finally{busy=false}
+ }
+ return Object.freeze({read,perform});
+}
+
+// The only JSON input is an arrow/start/leave action; completion and identity
+// are selected by the isolated simulator, never supplied in a request body.
+export function createWorld63SwimPracticeHandler({html}){
+ if(typeof html!=='string'||!html.includes('data-isolated-swim-practice'))throw Error('explicit practice page required');
+ const practice=createWorld63SwimPractice(isolatedSwimPracticePolicy);
+ const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
+ const json=(body,status=200)=>Response.json(body,{status,headers});
+ return async function handle(req){
+  const url=new URL(req.url);
+  if(req.method==='GET'&&url.pathname==='/practice')return new Response(html,{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
+  if(req.method==='GET'&&url.pathname==='/practice/state')return json(practice.read());
+  if(req.method!=='POST'||url.pathname!=='/practice/action')return json({ok:false},404);
+  if(req.headers.get('origin')!==url.origin||!req.headers.get('content-type')?.startsWith('application/json'))
+   return json({ok:false},403);
+  let body;
+  try{
+   const raw=await req.text();if(raw.length>256)return json({ok:false},413);body=JSON.parse(raw);
+  }catch{return json({ok:false},400)}
+  if(!body||typeof body!=='object'||Object.keys(body).length!==1||!allowed.has(body.action))
+   return json({ok:false},400);
+  try{
+   const result=await practice.perform(body.action);
+   return json(result,result.ok?200:409);
+  }catch{return json({ok:false},503)}
+ };
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN" data-isolated-swim-practice>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>游戏内泳资演练 · Practice</title>
+<style>
+ *{box-sizing:border-box} body{margin:0;background:#f1f6f9;color:#142a38;font:1rem system-ui,sans-serif}
+ main{width:min(100% - 2rem,28rem);margin:1rem auto}
+ h1{font-size:1.28rem;margin:0} .scope{margin:.25rem 0 .75rem;color:#3f5967}
+ #cue{min-height:2.8rem;padding:.55rem;background:#fff;border-radius:.4rem}
+ #grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.28rem;max-width:19rem}
+ .cell{display:grid;place-items:center;aspect-ratio:1;background:#fff;border:1px solid #a7b8c1;border-radius:.3rem}
+ .water{background:#c4eaf9}.wall{background:#657782;color:#fff}.current{outline:3px solid #c44813;outline-offset:-3px;font-weight:700}
+ .controls{display:flex;flex-wrap:wrap;gap:.35rem;margin:.75rem 0}
+ button{min-height:44px;border:1px solid #24516b;border-radius:.4rem;padding:.35rem .62rem;background:#fff;color:#142a38;font:inherit}
+ button:disabled{opacity:.52} #start{background:#123e58;color:#fff}
+ .info{margin:.47rem 0} #receipt{overflow-wrap:anywhere}
+</style>
+<main>
+<h1>游戏内泳资演练</h1>
+<p class="scope">Practice · 隔离练习，不连接开放世界</p>
+<p id="cue" role="status" aria-live="polite">正在读取练习状态。</p>
+<div id="grid" aria-label="练习区"></div>
+<div class="controls" aria-label="练习控制">
+ <button type="button" data-action="start" id="start">开始演练</button>
+ <button type="button" data-action="up" disabled>↑ 上</button>
+ <button type="button" data-action="left" disabled>← 左</button>
+ <button type="button" data-action="down" disabled>↓ 下</button>
+ <button type="button" data-action="right" disabled>→ 右</button>
+ <button type="button" data-action="leave" disabled>退出演练</button>
+</div>
+<p id="qual" class="info"></p><p id="vitals" class="info"></p><p id="receipt" class="info"></p>
+</main>
+<script type="module">
+ const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-action]')];
+ let state=null,busy=false;
+ function controls(){
+  for(const b of buttons)b.disabled=busy||!state||(b.dataset.action==='start'?state.phase==='active':state.phase!=='active');
+ }
+ function render(s){
+  state=s;$('cue').textContent=s.message;
+  $('qual').textContent=s.qualification==='trained'?'练习泳资：已确认':'练习泳资：未知';
+  $('vitals').textContent='生命 '+s.health+' · 护盾 '+s.shield+' · 检查点 '+s.checkpoints+'/2';
+  $('receipt').textContent=s.receipt?'练习回执：'+(s.receipt.outcome==='passed'?'完成':'未完成')+' · '+s.receipt.id:'';
+  $('grid').replaceChildren(...s.grid.flatMap((row,y)=>row.map((cell,x)=>{
+   const node=document.createElement('span'),at=s.position.x===x&&s.position.y===y;
+   node.className='cell'+(cell.symbol==='~'?' water':cell.symbol==='#'?' wall':'')+(at?' current':'');
+   node.setAttribute('aria-label',cell.label+(at?'，角色所在':''));
+   node.textContent=at?'●':({S:'起',E:'终','#':'■','~':'≈','.':'·'}[cell.symbol]??cell.symbol);
+   return node;
+  })));
+  controls();
+ }
+ async function send(action){
+  if(busy||!state)return;busy=true;controls();
+  try{
+   const r=await fetch('/practice/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action})});
+   if(!r.ok)throw Error();render((await r.json()).state);
+  }catch{$('cue').textContent='练习状态没能更新，请重试。'}
+  finally{busy=false;controls()}
+ }
+ for(const b of buttons)b.addEventListener('click',()=>send(b.dataset.action));
+ const map=new Map([['ArrowUp','up'],['ArrowDown','down'],['ArrowLeft','left'],['ArrowRight','right']]);
+ const key=e=>{if(state?.phase==='active'&&map.has(e.key)){e.preventDefault();send(map.get(e.key))}};
+ document.addEventListener('keydown',key);
+ controls();
+ try{const r=await fetch('/practice/state');if(!r.ok)throw Error();render(await r.json());}
+ catch{$('cue').textContent='隔离练习暂不可用。'}
+</script>
+</html>
