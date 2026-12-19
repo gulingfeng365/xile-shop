@@ -1,0 +1,129 @@
+{
+  "schema": "xile-r136-xinglin-north-tram-plaque-asset-precheck/v1",
+  "status": "exact-asset-only-not-browser-accepted",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "workerId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "source": "819654240afeb1f0c72eff096dc18a9cf0726199",
+  "compatibleIndependentPatch": {
+    "source": "54a3e687302246a33aaa40f5e6a09efda550d281",
+    "composed": false,
+    "exactOldAnchorCounts": [
+      {
+        "path": "/city2d-boulevard.js",
+        "prior": 1,
+        "standalone": 1
+      }
+    ],
+    "note": "Same boulevard.js asset, distinct Metro-2 subwayScene and tram amenities hunks. If either is published first, regenerate pack and cache stamp on the new true baseline; do not replace its full asset."
+  },
+  "assets": {
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "5c3afffa1e290679ea37bb917e5e1ffe8a8038b7292ea203cadcd99bfe444d3d",
+      "bytes": 14154,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+          "next": "/world63-assets/city2d.js?v=r136-xinglin-north-tram-plaque-8196542"
+        }
+      ],
+      "hunks": 0
+    },
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "e2f62345779d39bcbddfde5d32bd4ce97147e7b00502e9f657fab3448ff7cd05",
+      "bytes": 358948,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "./city2d-boulevard.js?v=w63owner2-bridge-walk",
+          "next": "./city2d-boulevard.js?v=r136-xinglin-north-tram-plaque-8196542"
+        }
+      ],
+      "hunks": 2
+    },
+    "/city2d-society.js": {
+      "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "after": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "bytes": 83059,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-transit.js": {
+      "before": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "after": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "bytes": 70564,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-boulevard.js": {
+      "before": "1f199a0d2a3efcd5720c726b961e432cf6e95f03bcabc6f58d9c5f1560cc8df8",
+      "after": "f23a060ca7d475cc1a03a4e86d9d086f45ba174eae979692eb458bfc0c858bb1",
+      "bytes": 17368,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 2
+    },
+    "/city2d-corridors.js": {
+      "before": "c6bce6aaf7cdf5d7618dd936560c2ca527ebf5b28ebfdc99044ac55a8ad116bb",
+      "after": "c6bce6aaf7cdf5d7618dd936560c2ca527ebf5b28ebfdc99044ac55a8ad116bb",
+      "bytes": 9363,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-journey-guide.js": {
+      "before": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "after": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "bytes": 14335,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    }
+  },
+  "invariants": {
+    "paintedOuterBoxTakesSameDimensions": true,
+    "paintsOnlyFlatUnturnedGround": true,
+    "originalPlannerStillCalled": true,
+    "originalFootRequired": true,
+    "actualStationOnly": true,
+    "metroArrowNotIncluded": true
+  },
+  "boardGeometry": {
+    "station": "杏林书院",
+    "stopId": "tram-241552488",
+    "foot": [
+      7899922,
+      8349061
+    ],
+    "oldPlaqueLocalXRange": [
+      522,
+      597
+    ],
+    "oldTapLocalXRange": [
+      530,
+      592
+    ],
+    "oldPlaqueTopRelativeToNorthPavement": -63,
+    "oldTapTopRelativeToNorthPavement": -60,
+    "scope": "Existing upright visible north plaque only; no new target at rotated angle or south platform."
+  },
+  "manualAcceptance": {
+    "preconditions": "Authorized ordinary QA already near the existing north-side station, on the same safe pavement; map with no rotation and plaque visible.",
+    "steps": [
+      "Tap the outer left-colored edge or top-colored edge of the T · 电车 plaque; confirm original north stop is selected (not generic map marker).",
+      "Tap original center as control; same stop. If near enough to open the existing transport panel, close it without doing any action.",
+      "On a rotated view where that plaque is absent, no extra tappable target appears; original route unchanged."
+    ],
+    "browserResult": "not_run",
+    "siteReadOrLogin": false,
+    "publication": false,
+    "notes": "Do not board, issue a ticket, pay, or reuse logged-in Playwright sessions. Original native renderer/click seam test already passed; not re-run for this exact pack check."
+  }
+}
