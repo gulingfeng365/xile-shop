@@ -405,7 +405,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   firePad.addEventListener('pointermove',e=>{if(e.pointerId!==firePointer)return;e.preventDefault();moveFireGesture(e)});
   firePad.addEventListener('pointerup',e=>{if(e.pointerId!==firePointer)return;e.preventDefault();endFireGesture(e)});
   firePad.addEventListener('pointercancel',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e,true)});
-  firePad.addEventListener('lostpointercapture',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e,true)});
+  firePad.addEventListener('lostpointercapture',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e)});
  }
  if(reloadPad)reloadPad.onclick=()=>reload();
  if(autoTargetPad){
