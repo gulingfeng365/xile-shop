@@ -30,7 +30,7 @@ import {marketCard} from '../../../site/city2d-market.js';
   assert.equal(r.status,200,await r.clone().text());return r.json();
  };
  const snapshot=await get(),supplier=snapshot.firms[10];
- assert.deepEqual([supplier.city,supplier.sector,supplier.open],[0,10,true]);
+ assert.deepEqual([supplier.city,supplier.sector,supplier.open,supplier.sealed],[0,10,true,0]);
  assert.ok(snapshot.bazaars[0].some(x=>x.available&&Number.isSafeInteger(x.price)&&x.item&&x.name));
  let nav=null;
  const box=(label,text)=>({label,text,contents:[],actions:[]});
@@ -63,4 +63,12 @@ import {marketCard} from '../../../site/city2d-market.js';
  assert.match(draw(sealed)[0].contents.join('\n'),/供应单位已查封/);
  assert.match(draw({...snapshot,firms:[]})[0].contents.join('\n'),/营业状态暂未核实/);
  assert.equal(unchanged(),0);
+ for(const raw of [undefined,null,false,true,'0',-1,1.5,Number.MAX_SAFE_INTEGER+1]){
+  const firms=[...snapshot.firms]; firms[10]={...supplier,sealed:raw};
+  const unknown=draw({...snapshot,firms});
+  assert.match(unknown[0].contents.join('\n'),/营业状态暂未核实/);
+  assert.doesNotMatch(unknown[0].contents.join('\n'),/供应单位营业中/);
+  assert.deepEqual(unknown.slice(1).map(x=>[x.text,x.actions.map(a=>[a.text,a.disabled])]),
+   draw(snapshot).slice(1).map(x=>[x.text,x.actions.map(a=>[a.text,a.disabled])]));
+ }
 });

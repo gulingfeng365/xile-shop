@@ -1,0 +1,138 @@
+{
+  "status": "preflight-only, not deployed or officially accepted",
+  "sourceParent": "3e6e239734c3d588afd2f20c1a7a22eee8280e68",
+  "base": {
+    "release": "R137",
+    "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "source": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+    "worker": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "bytes": 2338042,
+    "moduleRead": "Pinned active version include=modules; never latest uploaded content"
+  },
+  "candidate": {
+    "worker": "701baf495497ff9a016375170029f6b66514e514f136e5e29262400c4db4ee73",
+    "bytes": 2338394,
+    "exactByteReversal": true,
+    "onlyFourAssets": true
+  },
+  "assets": {
+    "/city2d-market.js": {
+      "before": "af59edd8a811f5a2a55ae56e0520c7468c56d935564c0021bb0db174d5aef647",
+      "after": "f58cfe0d717871a8198bcab220996c8bbe8a78e1644fbfffece496376456e112",
+      "anchorLinesBefore": [
+        43
+      ],
+      "edits": [
+        [
+          " const r=card(towns[city]+'菜市场','农场一楼 · 到摊前挑菜，备齐两份食材可做一份营养餐。');",
+          " const r=card(towns[city]+'菜市场','农场一楼 · 到摊前挑菜，备齐两份食材可做一份营养餐。');\n if(formalCurrency){\n  const firm=data.firms?.[city*12+10];\n  const known=firm?.city===city&&firm?.sector===10&&typeof firm.open==='boolean'&&\n   Number.isSafeInteger(firm.sealed)&&firm.sealed>=0;\n  const status=!known?'营业状态暂未核实':\n   firm.sealed?'本市场供应单位已查封，暂不可交易':\n   !firm.open?'本市场供应单位当前未营业，暂不可交易':\n   '本市场供应单位营业中，各摊是否可购以当班状态为准';\n  el(r,'small',status)\n }"
+        ]
+      ]
+    },
+    "/city2d-society.js": {
+      "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "after": "beea4f0ea30d2865f40e654f0082fa8b4d2be74ef49d829d9f103b01b1b998ca",
+      "anchorLinesBefore": [
+        9
+      ],
+      "edits": [
+        [
+          "import {marketCard} from './city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e';",
+          "import {marketCard} from './city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e-market-supply-status';"
+        ]
+      ]
+    },
+    "/city2d.js": {
+      "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "after": "2404ad5aad0f4fe4a06c8050e91f1be4d168065a73593b69bae2b05cf47c6fab",
+      "anchorLinesBefore": [
+        41,
+        98
+      ],
+      "edits": [
+        [
+          "import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e';",
+          "import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e-market-supply-status';"
+        ],
+        [
+          "import {connect} from './city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e';",
+          "import {connect} from './city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e-market-supply-status';"
+        ]
+      ]
+    },
+    "/open-world.html": {
+      "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "after": "59a3eba96142823eccd773e02ed045900ee9b612e5f0d1f6a90337dac8fcd4cf",
+      "anchorLinesBefore": [
+        5
+      ],
+      "edits": [
+        [
+          "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"></script></head>",
+          "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-market-supply-status\"></script></head>"
+        ]
+      ]
+    }
+  },
+  "imports": {
+    "resourcesChecked": 132,
+    "references": [
+      [
+        "/open-world.html",
+        5,
+        "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"></script></head>"
+      ],
+      [
+        "/city2d.js",
+        41,
+        "import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e';"
+      ],
+      [
+        "/city2d.js",
+        98,
+        "import {connect} from './city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e';"
+      ],
+      [
+        "/city2d-art.js",
+        4,
+        "import {counters as marketStands} from './city2d-market.js?v=w63owner2-bridge-walk';"
+      ],
+      [
+        "/city2d-roam.js",
+        2,
+        "import {cartBay} from './city2d-market.js?v=w63owner2-bridge-walk';"
+      ],
+      [
+        "/city2d-crowd.js",
+        5,
+        "import {counters as marketStands} from './city2d-market.js?v=w63owner2-bridge-walk';"
+      ],
+      [
+        "/city2d-society.js",
+        9,
+        "import {marketCard} from './city2d-market.js?v=w63owner2-bridge-walk-federal-market-card-db0e20e';"
+      ]
+    ],
+    "scope": "Exact pinned active version. Same market build reference from map and society. Unchanged arts, roam, and crowd imports use unaffected geometry helpers; preserve their current stamp. Preserve prior intercity e6e2d98, map preview and dayjob tokens."
+  },
+  "firmSource": [
+    "development/society/model.mjs:61–62 default open=true, sealed=0",
+    "development/society/model.mjs:140,160,654 sealed points to a positive integer case ID, lifted back to 0",
+    "development/society/model.mjs:727 projection carries the canonical numeric field",
+    "development/society/market.mjs:5–17 original stock/active stall purchase gate unchanged"
+  ],
+  "acceptance": {
+    "status": "isolated source HTTP/SQLite + original market card render 1/1; no official accept",
+    "steps": [
+      "Recheck this exact 100% active baseline immediately before a separately authorized release. If it differs, rebase; do not install this pack.",
+      "Ordinary approved QA, 喜乐城农场 existing district-0-10 first floor → original 服务台 → 逛菜市场. Read overall firm status and original visible stall price in 联邦币 only; no purchase or synthetic stock.",
+      "Report condition only if naturally available, do not force close/seal or fabricate records; trace original unchanged navigation and disabled state as observed. No account login in preflight."
+    ],
+    "local": "CITY_NATIONAL=1 node --test development/freedom/life/official-market-status-card.test.mjs",
+    "assertions": "Open=boolean and sealed=0 recognized. Canonical positive integer seal still closed to commerce; missing, null, boolean, string, negative, fraction, unsafe integer do not report open. Price labels, button text/disabled, location and stored receipts unchanged; exact source reversal verified.",
+    "requiresNpc": false,
+    "notRun": "No official account, production test, purchase, price/stock change or deployment.",
+    "rollback": "Keep actual active version 27efe3b1-0af4-4424-87c1-084dc7b28824 only for this exact prospective deployment; reverse order unique literal edits to source and use unchanged original gzip bytes when comparing complete reverse worker. After later releases, do not wholesale reset or overwrite."
+  }
+}
