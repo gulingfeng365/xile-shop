@@ -1,0 +1,122 @@
+{
+  "status": "packaged-offline-no-site-login-or-deployment",
+  "featureCommit": "d64dad01fb4f54f96abaac677a1468484812d1be",
+  "base": {
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "proof": {
+    "old": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "new": "3c0baa3b33f9ed3d9ade1a80396a011c2f1925b063f2d3b59b22a2a78dd0b646",
+    "oldBytes": 2337854,
+    "newBytes": 2338478,
+    "exactRollback": true,
+    "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "assets": {
+      "/city2d-terminal.js": {
+        "old": "a807b1c9b965200f8eb4b0374307f222672b879e97ebf5d11c5560ff0433198e",
+        "new": "2c4237aa4948b15c30d831fa3e68315e806ceb46e00618ee920e7653d2d072f6",
+        "oldBytes": 30112,
+        "newBytes": 30195
+      },
+      "/city2d-transit.js": {
+        "old": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+        "new": "380271b464a9c930d8807f4454588e7aeb990ceb5cab8746cd5062cd890ff06e",
+        "oldBytes": 70564,
+        "newBytes": 70584
+      },
+      "/city2d.js": {
+        "old": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "new": "53d233c66aa2188f0eaf42438da38069df06a5ae6b46cc2dcfac36e6971990f1",
+        "oldBytes": 358830,
+        "newBytes": 358870
+      },
+      "/open-world.html": {
+        "old": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "new": "2994161f64dc4b4ac3c80d57724fc9f96f67c631c3a9e069885276a8c8886a72",
+        "oldBytes": 14201,
+        "newBytes": 14221
+      }
+    },
+    "graph": [
+      [
+        "/open-world.html",
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-terminal-01-d64dad0"
+      ],
+      [
+        "/city2d.js",
+        "./city2d-terminal.js?v=w63owner2-bridge-walk-terminal-01-d64dad0"
+      ],
+      [
+        "/city2d.js",
+        "./city2d-transit.js?v=w63owner2-bridge-walk-terminal-01-d64dad0"
+      ],
+      [
+        "/city2d-transit.js",
+        "./city2d-terminal.js?v=w63owner2-bridge-walk-terminal-01-d64dad0"
+      ]
+    ],
+    "total": 134
+  },
+  "edits": [
+    {
+      "asset": "/city2d-terminal.js",
+      "changes": [
+        {
+          "before": " label(c,420,150,air?'A  登机口  ↑':'01  检票口  ↑',20);",
+          "after": " const gateLabel=air?'A  登机口  ↑':hasOrdinaryRail(station.name)?'01 高铁检票口 ↑':'01  检票口  ↑';\n label(c,420,150,gateLabel,20);",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "asset": "/city2d-transit.js",
+      "changes": [
+        {
+          "before": "./city2d-terminal.js?v=w63owner2-bridge-walk",
+          "after": "./city2d-terminal.js?v=w63owner2-bridge-walk-terminal-01-d64dad0",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "asset": "/city2d.js",
+      "changes": [
+        {
+          "before": "./city2d-terminal.js?v=w63owner2-bridge-walk",
+          "after": "./city2d-terminal.js?v=w63owner2-bridge-walk-terminal-01-d64dad0",
+          "occurrences": 1
+        },
+        {
+          "before": "./city2d-transit.js?v=w63owner2-bridge-walk",
+          "after": "./city2d-transit.js?v=w63owner2-bridge-walk-terminal-01-d64dad0",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "asset": "/open-world.html",
+      "changes": [
+        {
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-terminal-01-d64dad0",
+          "occurrences": 1
+        }
+      ]
+    }
+  ],
+  "cache": "Both map and transit import terminal. All four assets must change in one candidate to keep a single terminal URL identity; no reliance on unversioned cache refresh. Map and transit only retag imports; only terminal renderer changes behavior.",
+  "excluded": [
+    "existing 02 label candidate 1262b8e",
+    "01 touch floor candidate fa745d5",
+    "any ticket, boarding or mode switch"
+  ],
+  "qa": {
+    "precondition": "Authorized ordinary character already able to walk naturally into either original first-floor shared hall, 喜乐西站 or 松泽湖站.",
+    "steps": [
+      "Use the original public entrance; stand in the central first-floor aisle.",
+      "Look at existing 01 and 02 signs: 01 高铁检票口 ↑, original 02 普铁. Do not click gate, board, reserve or buy anything."
+    ],
+    "notRun": "Official browser not accessed; no deployment."
+  }
+}
