@@ -143,10 +143,10 @@ export function createCasingPool(cap=CASING_POOL_CAP){
    for(const c of items){
     const fade=c.age>c.life-320?(c.life-c.age)/320:1;
     ctx.save();ctx.translate(c.x,c.y-c.z*.42);ctx.rotate(c.spin);ctx.globalAlpha=Math.max(0,fade);
-    ctx.fillStyle='#3a2a12';ctx.fillRect(-10,-4.2,20,8.4);
-    ctx.fillStyle=c.color;ctx.fillRect(-8.8,-3.4,17.6,6.8);
-    ctx.fillStyle='#fff4c4';ctx.fillRect(-8.8,-3.4,4.6,6.8);
-    ctx.fillStyle='#fffbe8';ctx.fillRect(-2.2,-2.2,6.4,1.6);
+    ctx.fillStyle='#3a2a12';ctx.fillRect(-2.25,-0.9,4.5,1.8);
+    ctx.fillStyle=c.color;ctx.fillRect(-1.95,-0.72,3.9,1.44);
+    ctx.fillStyle='#fff4c4';ctx.fillRect(-1.95,-0.72,1.15,1.44);
+    ctx.fillStyle='#fffbe8';ctx.fillRect(-0.45,-0.42,1.4,0.38);
     ctx.restore();
    }
   }

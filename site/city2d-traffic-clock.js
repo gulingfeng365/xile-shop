@@ -1,5 +1,6 @@
 import {readPublicClock,clockAnchorAccepted} from './city2d-world-calendar.js';
 import {findFootPath,roadsideWalkingPath} from './city2d-journey-guide.js';
+import {budgetExpired} from './city2d-path-budget.js';
 // Cosmetic road phase only. The authoritative published sample never
 // substitutes for the server's persisted world or any business time.
 // The ordinary HUD refresh interval is 30s. Beyond this small allowance
@@ -136,19 +137,20 @@ export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,
 // boarding, transfer, and final walk must have its own actual foot path.
 // Limits bound the local search and never turn a disconnected trip into a ride.
 export function planVerifiedPublicTrip({from,destination,services,floorPoint,modes,verifiedWalking,
- maxAccess=Infinity,maxWalk=Infinity,maxTransfer=Infinity,maxBoardings=6,verifiedLongWalking=null,verifiedLongAccess=true,stopWalkLimit=(_name,base)=>base}){
+ maxAccess=Infinity,maxWalk=Infinity,maxTransfer=Infinity,maxBoardings=6,verifiedLongWalking=null,verifiedLongAccess=true,stopWalkLimit=(_name,base)=>base,pathBudget=null,maxWalks=480}){
  const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
  if(!point(from)||!point(destination))return {kind:'unavailable'};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- const cache=new Map();let walksRemaining=480;
+ const cache=new Map();let walksRemaining=maxWalks;
  function connection(a,b,limit){
   if(!point(a)||!point(b)||gap(a,b)>limit)return Infinity;
+  if(budgetExpired(pathBudget))return Infinity;
   if(gap(a,b)>1700&&verifiedLongWalking){
    const proof=longConnection(a,b);
    return proof?proof.distance:Infinity;
   }
   const key=[a.x,a.y,b.x,b.y].join(',');
-  if(!cache.has(key)){if(walksRemaining--<=0)return Infinity;cache.set(key,verifiedWalking(a,b))}
+  if(!cache.has(key)){if(walksRemaining--<=0||budgetExpired(pathBudget))return Infinity;cache.set(key,verifiedWalking(a,b))}
   const d=cache.get(key);
   return Number.isFinite(d)&&d>=gap(a,b)-1e-6&&d<=limit?d:Infinity
  }
@@ -309,17 +311,21 @@ export function currentTripPlanner(position,options){
 // The origin and both terminal connectors must be on real pedestrian
 // ground. Route scoring never considers a claimed position or a street
 // vehicle's x/y to be a station.
-export function walkingConnectionDistance(from,point,{width,walkable}){
- if(!Number.isFinite(width)||!walkable(from.x,from.y)||!walkable(point.x,point.y))return null;
+export function walkingConnectionDistance(from,point,{width,walkable,budget=null,maxNodes=null}={}){
+ const passable=budget?budget.wrap(walkable):walkable;
+ if(!Number.isFinite(width)||!passable(from.x,from.y)||!passable(point.x,point.y))return null;
+ if(budgetExpired(budget))return null;
  const edge=(a,b,u,v)=>{
   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/3));
-  for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
+  for(let i=1;i<=n;i++)if(!passable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
  if(edge(from.x,from.y,point.x,point.y))return Math.hypot(point.x-from.x,point.y-from.y);
- for(const [cell,maxNodes] of [[10,3800],[4,4400]]){
+ const nodeCap=maxNodes??(budget?900:null);
+ for(const [cell,fallback] of [[10,3800],[4,4400]]){
+  if(budgetExpired(budget))return null;
   if(cell===4&&Math.hypot(point.x-from.x,point.y-from.y)>420)break;
-  const path=findFootPath([from.x,from.y],[point.x,point.y],{width,cell,maxNodes,passable:walkable,edgePassable:edge});
+  const path=findFootPath([from.x,from.y],[point.x,point.y],{width,cell,maxNodes:nodeCap??fallback,passable,edgePassable:edge,deadline:budget?.deadline??null});
   if(!path.length||!edge(...path.at(-1),point.x,point.y))continue;
   let fromPoint=[from.x,from.y],length=0;
   for(const p of [...path,[point.x,point.y]]){length+=Math.hypot(fromPoint[0]-p[0],fromPoint[1]-p[1]);fromPoint=p}
@@ -330,13 +336,13 @@ export function walkingConnectionDistance(from,point,{width,walkable}){
 
 // Approximate longer routes on a coarser grid, but verify the resulting
 // path on actual pedestrian ground. Budget exhaustion never proves access.
-export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend=()=>true}){
+export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend=()=>true,budget=null}={}){
  const a=[from.x,from.y],b=[to.x,to.y],span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  if(!Number.isFinite(width)||!Number.isFinite(span))return null;
- let probes=192000,baselineLeft=95000,weightedLeft=97000,weighted=false;
+ let probes=budget?12000:192000,baselineLeft=budget?8000:95000,weightedLeft=budget?4000:97000,weighted=false;
  const cached=new Map();
  const passable=(x,y)=>{
-  if(probes<=0||(weighted?weightedLeft:baselineLeft)<=0)return false;
+  if(budgetExpired(budget)||probes<=0||(weighted?weightedLeft:baselineLeft)<=0)return false;
   const integer=Number.isSafeInteger(x)&&Number.isSafeInteger(y);
   const key=integer?x*16777216+y:null;
   if(integer&&cached.has(key))return cached.get(key);
@@ -382,7 +388,7 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
   return risk
  }):null;
  const search=(cell,costAt=null)=>{
-  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt});
+  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(budget?900:7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt,deadline:budget?.deadline??null});
   if(!path.length||!edge(...path.at(-1),...b))return null;
   const head=path[0],entry=edge(...a,...head)?[]:[[head[0],a[1]]];
   if(entry.length&&(!edge(...a,...entry[0])||!edge(...entry[0],...head)))return null;

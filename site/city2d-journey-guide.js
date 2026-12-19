@@ -5,7 +5,7 @@ import {advanceSprint,outdoorRunScale} from './city2d-body.js';
 const walkingOverlayIds=['armory','photo','placeNote','npcTalk','transport','travel'];
 // Pocket sheets allow ordinary movement and route continuation, but cannot
 // trigger a new boarding/door transition until the player sees the map.
-export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog'].some(id=>lookup(id)?.open);
+export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog','armory'].some(id=>lookup(id)?.open);
 export const walkingOverlaySuspends=(lookup,hidden,allowHidden=false)=>
  !!hidden&&allowHidden!==true||walkingOverlayIds.some(id=>lookup(id)?.open);
 
@@ -221,7 +221,7 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  return best
 }
 
-export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,passable,cell=10,edgePassable=null}){
+export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,passable,cell=10,edgePassable=null,deadline=null}={}){
   const stride=Math.ceil(width/cell)+2;
   const point=n=>[((n%stride)+stride)%stride*cell,Math.floor(n/stride)*cell];
   function snap(a,b,from=false){
@@ -239,6 +239,7 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
   const queue=[[start,0]],prev=new Map([[start,null]]),best=new Map([[start,0]]),closed=new Set();
   while(queue.length){
     if(prev.size+closed.size>maxNodes)return [];
+    if(deadline!=null&&performance.now()>deadline)return [];
     const [n,cost]=queue.pop();
     if(n===end)break;
     if(cost!==best.get(n))continue;

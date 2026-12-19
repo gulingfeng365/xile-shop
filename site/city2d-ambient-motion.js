@@ -1,4 +1,5 @@
 import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
+import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
 const angleBetween=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const radius=b=>b.halfLength+b.halfWidth;
@@ -81,7 +82,7 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
@@ -116,15 +117,17 @@ export function createAmbientMotion(){
        committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
     const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
     output.push(spawned);committed.push({from:wantedBody,to:wantedBody});
-    nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false});continue
+    nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false,speed:wanted.stopped?0:130});continue
    }
    const dx=wanted.x-current.x,dy=wanted.y-current.y,da=angleBetween(current.angle,wanted.angle);
    // No snap to a newly clipped queue or a far-away nominal position.
    const back=dx*entry.body.c+dy*entry.body.s;
    const nominal=Math.hypot(wanted.x-(entry.wx??current.x),wanted.y-(entry.wy??current.y))/Math.max(dt,1e-6);
-   const cruise=entry.cruise?entry.cruise*.75+Math.min(220,nominal)*.25:Math.max(48,Math.min(220,nominal||130));
-   const catchSpeed=Math.max(36,cruise*1.3);
-   const ratio=Math.min(1,dt*catchSpeed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
+   const scare=typeof panic==='function'?panic(current,now):null;
+   const cruise=Math.min(220,Math.max(70,nominal||130))*(scare?.scale||1);
+   const resume=!!entry.held||(entry.speed??0)<=1;
+   const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:TRAFFIC_ACCEL):cruise;
+   const ratio=Math.min(1,dt*speed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
    const wantedStep=dt===0||back<-.01?0:ratio;
    const lane=verticalLaneInterpolator(world,current,wanted);
    const at=f=>{
@@ -155,12 +158,27 @@ export function createAmbientMotion(){
     accepted=lo;pose=at(accepted);body=footprint(pose)??entry.body;
    }
    const travel=Math.hypot(pose.x-current.x,pose.y-current.y);
-   const held=accepted+1e-7<wantedStep||wantedStep===0&&dt>0&&Math.hypot(dx,dy)>.1||travel<1e-4&&(wanted.stopped||wanted.brake);
+   let held=accepted+1e-7<wantedStep||wantedStep===0&&dt>0&&Math.hypot(dx,dy)>.1||travel<1e-4&&(wanted.stopped||wanted.brake);
+   const stuckFor=held?now-(entry.heldSince??entry.since??now):0;
+   // Ambient deadlock breaker: after 7s behind a non-signal stall, creep
+   // sideways or ease forward. Scheduled red-light stops stay untouched.
+   if(held&&stuckFor>=7000&&!wanted.stopped){
+    const bodyNow=footprint(pose)??entry.body;
+    let freed=null;
+    for(const side of [1,-1,0]){
+     const creep=side===0
+      ?{...pose,x:pose.x+bodyNow.c*10,y:pose.y+bodyNow.s*10}
+      :{...pose,x:pose.x-bodyNow.s*side*12,y:pose.y+bodyNow.c*side*12};
+     const probe=footprint(creep);
+     if(probe&&clear(probe)){freed={pose:creep,body:probe};break}
+    }
+    if(freed){pose=freed.pose;body=freed.body;held=false}
+   }
    const spin=rollWheelSpin(current.spin,current,pose);
-   const stopped=!!wanted.stopped||held&&travel<1e-4;
-   const car=held?{...pose,brake:true,spin,stopped}:{...pose,spin,stopped:!!wanted.stopped&&travel<1e-4};
+   const stopped=!!wanted.stopped||held&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4;
+   const car=held?{...pose,brake:true,spin,stopped,hazard:!!scare,panicCue:scare?.cue}:{...pose,spin,stopped:!!wanted.stopped&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4,hazard:!!scare,panicCue:scare?.cue,brake:scare&&held};
    output.push(car);committed.push({from:entry.body,to:body});
-   nextFrame.set(key,{car,body,held:held||accepted<1,since:held?entry.since:now,cruise,wx:wanted.x,wy:wanted.y})
+   nextFrame.set(key,{car,body,held:!!held,since:held?(entry.held?entry.since:now):now,heldSince:held?(entry.heldSince??entry.since??now):null,cruise,speed:held?0:speed,wx:wanted.x,wy:wanted.y})
   }
   // A blocked, visible vehicle doesn't vanish just because its nominal
   // clock position left the pane. It remains occupied, stopped, and can

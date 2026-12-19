@@ -3,7 +3,8 @@
 import {fleet} from './city2d-fleet.js';
 import {models} from './city2d-vehicles.js';
 import {chooseRegisteredDepotBay} from './city2d-depot-bays.js';
-import {parkingBays} from './city2d-streets.js';
+import {parkingBays,throughLane,onRoad} from './city2d-streets.js';
+import {localLane} from './city2d-grid.js';
 import {clearDriveHull,pickupDoorPoint} from './city2d-drive-ground.js';
 import {blocker} from './city2d-geometry.js';
 import {width,originY} from './city2d-region.js';
@@ -22,6 +23,30 @@ export function combatParkLabel(world,spot){
  if(tile?.area)return tile.area;
  if(tile?.key)return '第街区停车位';
  return '银杏路停车位';
+}
+
+export function occupiesThroughLane(world,spot,model){
+ if(!spot||!world?.at||!model)return true;
+ const tile=world.at(spot.x,spot.y);
+ if(!tile||tile.lake)return false;
+ const samples=[];
+ const c=Math.cos(spot.heading||0),s=Math.sin(spot.heading||0);
+ for(const along of [-model[0],0,model[0]])for(const lat of [-model[1],0,model[1]])
+  samples.push({x:spot.x+along*c-lat*s,y:spot.y+along*s+lat*c});
+ for(const p of samples){
+  const block=world.at(p.x,p.y);if(!block)continue;
+  const u=p.x-block.x,v=p.y-block.y;
+  if(block.avenue){
+   const laneA=throughLane(block,u,-1),laneB=throughLane(block,u,1);
+   if(Math.abs(v-laneA)<localLane*.55||Math.abs(v-laneB)<localLane*.55)return true;
+  }else{
+   const east=throughLane(block,u,1),west=throughLane(block,u,-1);
+   if(Math.abs(v-east)<localLane*.52||Math.abs(v-west)<localLane*.52)return true;
+   const cx=420+(block.place?.bend||0);
+   if(Math.abs(u-cx)<localLane*.7&&onRoad(block,p.x,p.y))return true;
+  }
+ }
+ return false;
 }
 
 function reservedHit(bay,body,reserved){
@@ -43,6 +68,7 @@ function doorFor(world,bay,model){
 function accept(world,model,index,candidate,reserved){
  if(!candidate||!pose(candidate))return null;
  if(!clearDriveHull(world,model,candidate.x,candidate.y,candidate.heading))return null;
+ if(occupiesThroughLane(world,candidate,model))return null;
  const body={key:candidate.key,x:candidate.x,y:candidate.y,heading:candidate.heading,halfLength:model[0],halfWidth:model[1]};
  if(reservedHit(candidate,body,reserved))return null;
  const door=doorFor(world,candidate,model);
@@ -93,11 +119,14 @@ export function chooseCombatVehicleBay(world,vehicle,{reserved=[],persisted=null
   if(tile.network?.tunnel||tile.lake||tile.avenue)continue;
   const x0=tile.x+80,x1=tile.x+760,y0=tile.y+80,y1=tile.y+640;
   for(let x=x0;x<=x1;x+=24)for(let y=y0;y<=y1;y+=24){
+   if(onRoad(tile,x,y))continue;
    for(const heading of headings){
-    const hit=accept(world,model,index,{
+    const candidate={
      key:'lot:'+Math.round(x)+':'+Math.round(y)+':'+heading.toFixed(2),
      x,y,heading
-    },reserved);
+    };
+    if(occupiesThroughLane(world,candidate,model))continue;
+    const hit=accept(world,model,index,candidate,reserved);
     if(hit)return hit;
    }
   }

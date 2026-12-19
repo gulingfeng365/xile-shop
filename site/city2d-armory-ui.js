@@ -12,7 +12,7 @@ import {weaponClassOf} from './city2d-gear-catalog.js';
 import {catalogEquipmentCards,equippedSlots,filterEquipmentTab} from './city2d-equipment-panel.js';
 import {drawCatalogWeapon} from './city2d-weapon-art.js';
 
-export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null}){
+export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
@@ -102,6 +102,21 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    facingAim
   });
   return resolved.point;
+ }
+ function aimAngle(){
+  if(!holdingCombat()&&!aiming())return null;
+  const pos=position(),[ax,ay]=targetPoint();
+  if(![pos?.x,pos?.y,ax,ay].every(Number.isFinite))return null;
+  return Math.atan2(ay-pos.y,ax-pos.x);
+ }
+ function aimFacing(){
+  const angle=aimAngle();
+  if(angle==null)return null;
+  return Math.cos(angle)<0?-1:1;
+ }
+ function rotatedMuzzle(pos,dx,dy){
+  const angle=Math.atan2(dy,dx),reach=Math.hypot(dx,dy)*0.08+18;
+  return {x:pos.x+Math.cos(angle)*reach,y:pos.y+Math.sin(angle)*reach-10,angle};
  }
  function drawReticle(ctx,cam,x,y,w,h,d){
   if(!aiming()||firstPerson())return;
@@ -263,16 +278,20 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  async function post(op,fields={}){
   const combat=['fire','throw','strike','reload'].includes(op);
-  if(!combat&&pending)return null;
-  if(!combat)pending=true;
+  const queued=combat||['equip','stow','issue','use','unequip'].includes(op);
+  if(!queued&&pending)return null;
+  if(!queued)pending=true;
   try{
-   const result=combat?await queueCombat({type:'armory',op,...fields}):await submit({type:'armory',op,...fields});
-   lastResult=result?.error||result?.me?.history?.[0]||'正在同步，请再试一次';
+   const result=queued?await queueCombat({type:'armory',op,...fields}):await submit({type:'armory',op,...fields});
+   const spec=catalogItem(fields.model);
+   lastResult=result?.error||result?.me?.history?.[0]||(!result?.error&&result?.me
+    ?(op==='stow'||op==='unequip'?'已卸下':op==='use'?'已使用 '+(spec?.name||fields.model||'物品'):op==='equip'||op==='issue'?'已装备 '+(spec?.name||fields.model||'装备'):'已完成')
+    :'正在同步，请再试一次');
    if(!result?.error&&op==='issue'&&catalogItem(fields.model)?.kind==='vehicle')parkVehicle(fields.model);
    if(panel.open)render();
    else if(!combat&&(op!=='police'||result?.error)&&lastResult&&lastResult!=='已发射')notice(lastResult);
    return result;
-  }finally{if(!combat)pending=false}
+  }finally{if(!queued)pending=false}
  }
  function render(){
   const adjunct=document.getElementById('armoryTrade');
@@ -444,7 +463,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const pos=position();
   const spec=catalogItem(item.model);
   const side=dx<0?-1:1;
-  const muzzleX=pos.x+dx*0.08,muzzleY=pos.y+dy*0.08-10;
+  const muzzle=rotatedMuzzle(pos,dx,dy);
+  const muzzleX=muzzle.x,muzzleY=muzzle.y;
   lastFxShot={model:item.model,dx,dy,x:pos.x,y:pos.y,at:performance.now(),item};
   lastFxAt=performance.now();
   shakeAt=performance.now();
@@ -484,11 +504,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(isMeleeHeld(inventory())){
    lastFxShot={model:item.model,dx,dy,x:position().x,y:position().y,at:performance.now(),item,melee:true};
    lastFxAt=performance.now();
+   onStreetShot?.({model:item.model,dx,dy,x:position().x,y:position().y,melee:true});
    post('strike',{model:item.model,dx,dy});
    return;
   }
   if(item?.rounds===0){notice('子弹不足');return}
   predictShot(item,dx,dy);
+  onStreetShot?.({model:item.model,dx,dy,x:position().x,y:position().y,melee:false});
   beep()();
   post('fire',{model:item.model,dx,dy,mounted:!!mounted()&&!held()});
  }
@@ -615,7 +637,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  surrender.onclick=()=>post(inCustody(inventory()?.case)?'release':'surrender');
  function update(){
   const a=inventory(), now=clock(), c=a?.case, pos=position();
-  open.hidden=!snapshot()||!available();
+  open.hidden=true;
   if(!carried()||held())tossing=false;
   throwMode.hidden=!available()||!carried()||!!held();
   throwMode.setAttribute('aria-pressed',String(tossing));
@@ -770,7 +792,15 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  function weapon(ctx,item,dir,shot){
   if(!item)return;
   const age=shot?.age??1000;
-  ctx.save();ctx.scale(dir<0?-1:1,1);ctx.translate(7.5,-17);
+  const angle=aimAngle();
+  const face=angle==null?(dir<0?-1:1):(Math.cos(angle)<0?-1:1);
+  ctx.save();
+  if(angle==null){ctx.scale(face,1);ctx.translate(7.5,-17)}
+  else{
+   ctx.rotate(angle);
+   if(face<0)ctx.scale(1,-1);
+   ctx.translate(7.5,face<0?17:-17);
+  }
   drawSidearm(ctx,item,{age});
   const localAge=lastFxShot&&lastFxShot.model===item.model?performance.now()-lastFxAt:1000;
   const flashAge=Math.min(age,localAge);
@@ -797,12 +827,14 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(age<TRACER_MS&&Math.hypot(dx,dy)>3){
    const height=[16,impact?.kind==='player'||impact?.kind==='npc'||impact?.kind==='protected'?15:5];
    const [muzzle]=sidearmMuzzle(shot.item,age);
+   const aim=Math.atan2(dy,dx);
    const pointAt=f=>{
     const lift=height[0]+(height[1]-height[0])*f;
-    const hand=(7.5+muzzle)*side*(1-f);
+    const hand=(7.5+muzzle)*(1-f);
+    const hx=Math.cos(aim)*hand,hy=Math.sin(aim)*hand;
     const a=ctx.orbit||0,pitch=a?.62:1;
-    return [x+dx*f+Math.cos(a)*hand-Math.sin(a)*lift/pitch,
-     y+dy*f-Math.sin(a)*hand-Math.cos(a)*lift/pitch];
+    return [x+dx*f+Math.cos(a)*hx-Math.sin(a)*hy-Math.sin(a)*lift/pitch,
+     y+dy*f+Math.sin(a)*hx+Math.cos(a)*hy-Math.cos(a)*lift/pitch];
    };
    const muzzlePoint=pointAt(0),impactPoint=pointAt(1);
    drawTracer(ctx,{
@@ -892,5 +924,5 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const next=String(activeMuzzle);
   if(canvas.dataset.muzzleFlash!==next)canvas.dataset.muzzleFlash=next;
  }
- return {held,canUse,aiming,holdingCombat,choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,tickFx,drawFx,drawScreenFx,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled};
+ return {held,canUse,aiming,holdingCombat,choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,tickFx,drawFx,drawScreenFx,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled,aimAngle,aimFacing,targetPoint};
 }
