@@ -1,0 +1,90 @@
+{
+  "source": "3d64c3ca69121a5570d0ee7dc300dfd33362725a",
+  "base": {
+    "release": "R136",
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "rawWorkerSHA256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "assets": {
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "84cc4aa22a98444d6d01133bd08b5aa2a1c804bc7bbafae6d7d698936e89f75d",
+      "anchorLinesBefore": [
+        50,
+        3552
+      ],
+      "edits": [
+        [
+          "import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-bridge-walk';",
+          "import {shopCounter,shopDoorNotice,showRetailServicePreview,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-bridge-walk-retail-service-read-3d64c3c';"
+        ],
+        [
+          "  if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});",
+          "  if(world63OwnerPlay&&floor===1&&near()==='service'&&lot.use==='retail'&&society?.live()===true){\n   const id=lot.plotId,scope=society.visualReturnScope();\n   const current=()=>!document.hidden&&!!scope&&scope===society.visualReturnScope()&&!society.sessionRejected()&&\n    society.live()===true&&here()===id&&floor===1&&near()==='service';\n   const read=()=>{\n    if(!current())return null;\n    const firms=society.tradeSnapshot()?.firms;\n    const shop=shopDoorNotice(world.venues.get(id),id,firms);\n    return shop&&typeof firms[shop.index]?.open==='boolean'?shop:null\n   };\n   if(read())add('查看本店营业信息',()=>{\n    if(!modal.open)return;\n    if(!showRetailServicePreview(read(),{title:$('title'),body:$('body'),actions:$('rides'),button,\n     back:()=>{if(modal.open&&current())desk()}})){\n     $('body').textContent='尚未核实此处的营业信息，请留在本店一楼服务台。';\n     $('rides').replaceChildren()\n    }\n   })\n  }\n  if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});"
+        ]
+      ],
+      "cacheLinesBefore": [
+        "import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-bridge-walk';"
+      ],
+      "cacheLinesAfter": [
+        "import {shopCounter,shopDoorNotice,showRetailServicePreview,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-bridge-walk-retail-service-read-3d64c3c';"
+      ]
+    },
+    "/city2d-enterprise.js": {
+      "before": "cfaf40903654de8a2fedb2c555be1054daca8e8a6196e4e81347e20fbd59c50f",
+      "after": "dd717a52826bea512b0823f339169daeba8c23f6dd19c998801ddbfc3e3c7575",
+      "anchorLinesBefore": [
+        42
+      ],
+      "edits": [
+        [
+          "// National service licences. Sector indexes point into the existing suppliers.",
+          "// View-only menu for an existing registered grocery/retail worker desk. No\n// supplier lookup, stock allocation, checkout or write-capable callback.\nexport function showRetailServicePreview(shop,{title,body,actions,button,back}){\n if(!shop)return false;\n title.textContent=shop.name+' · 营业信息';\n const status=shop.sealed?'查封中，暂停营业':shop.open?'营业中':'店铺停业';\n const stock=shop.stock===0?'当前售罄':shop.stock==null?'余量未核实':'余 '+shop.stock+' 份';\n const price=shop.open&&shop.stock>0&&shop.price>0?' · 当前标价 '+shop.price+' 联邦币':'';\n body.textContent=status+'。供应：'+shop.product+' · '+stock+price+'。此处仅查看，不购买或扣费。';\n actions.replaceChildren(button('返回服务台',back));\n return true\n}\n\n// National service licences. Sector indexes point into the existing suppliers."
+        ]
+      ],
+      "cacheLinesBefore": [],
+      "cacheLinesAfter": []
+    },
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "92709c1c77b04a471e41153a042883ad1c76e9468404ffaf9c6e21273e2665bf",
+      "anchorLinesBefore": [
+        5
+      ],
+      "edits": [
+        [
+          "\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+          "\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-retail-service-read-3d64c3c\""
+        ]
+      ],
+      "cacheLinesBefore": [
+        "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"></script></head>"
+      ],
+      "cacheLinesAfter": [
+        "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-retail-service-read-3d64c3c\"></script></head>"
+      ]
+    }
+  },
+  "prepare": {
+    "documentOnly": true,
+    "published": false,
+    "rawWorkerSHA256": "db5737cf7ff2198408b72d5f3d5ea740c5d79e1dcb0702d97da0bffd7853fef9",
+    "rawWorkerByteLength": 2338818,
+    "exactByteReversal": true,
+    "orders": [
+      "Pin the current official Worker/version before deployment; if it differs from this baseline, reapply only the verified hunks to the new live baseline, not this packed Worker.",
+      "Publish these three assets as one independent version: markup → map stamp → exact enterprise import; leave existing walking preview, market and city-job URL suffixes intact.",
+      "Rollback is the immediately preceding verified official version; reversing raw replacements against this preflight restores the R136 Worker byte for byte."
+    ]
+  },
+  "acceptance": {
+    "status": "pending-official",
+    "ordinaryOnly": true,
+    "steps": [
+      "Use 找地点 to select the registered 喜乐城面包房 (district-0-6), walk to its own open street doorway and enter its existing first-floor service desk. If the only official sample is closed/unreachable, stop without editing or reopening it.",
+      "At the original 服务台 choose 查看本店营业信息. Verify name and 营养餐, known stock/联邦币 price if valid, otherwise 余量未核实 (do not infer zero); only 返回服务台, no checkout, no order, no wallet action. Do not manufacture stock for acceptance."
+    ],
+    "local": "CITY_NATIONAL=1 node --test development/freedom/life/official-retail-service-preview.test.mjs (1/1; actual generated map/original desk and own read snapshot). Choosing an existing shop preview does not issue a buy/enterprise command."
+  }
+}
