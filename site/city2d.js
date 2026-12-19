@@ -4234,6 +4234,9 @@ function boardPassenger(leg){
  room={service:[420,402,'车厢过道','自由行动',[379,300,80,10]]};
  locNames[locationId]=line.name+' · '+leg.to;
  locNames.service=line.mode==='航空'?'机上服务':'车厢过道';room.service[2]=locNames.service;guideLines.service='移动或打开动作菜单，途中也能使用随身物品。';
+ // K102's service target is the existing aisle footpoint, not the empty
+ // walkable strip farther forward between the two seat banks.
+ if(line.mode==='普通铁路'&&line.name==='K102')room.service[4]=[408,390,24,24];
  const leave=()=>{
   clearInput();path=[];nav='';passage=null;
   delete canvas.dataset.cabin;delete canvas.dataset.passenger;delete canvas.dataset.flightGround;delete canvas.dataset.g102Window;delete canvas.dataset.cabinYaw;
