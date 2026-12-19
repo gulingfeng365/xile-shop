@@ -342,8 +342,206 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
 }
 
 
+function wallPalette({use,variant}){
+  return [
+    ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],
+    ['#f2ac66','#7a4641','#ae5940'],['#abc9ba','#285766','#49868a']
+  ][use==='healthcare'?1:variant]
+}
+function textVertical(s,x,y,size,k='#224840'){
+  c.fillStyle=k;c.textAlign='center';c.textBaseline='middle';
+  c.font='bold '+size+'px "Noto Sans CJK SC",sans-serif';
+  const chars=[...String(s)],gap=size+2,top=y-(chars.length-1)*gap/2;
+  chars.forEach((ch,i)=>c.fillText(ch,x,top+i*gap));
+}
+// Shared front-of-building anchors so paint, tests and door stops agree.
+export function frontLayout(lot={}){
+  const facing=['N','E','S','W'].includes(lot.facing)?lot.facing:'S';
+  const u=lot.u??0,v=lot.v??0,w=lot.w??0,h=lot.h??0,fp=lot.footprint||h;
+  const left=u-w/2,right=u+w/2,north=v-fp,south=v,retail=lot.use==='retail';
+  const signW=126,signH=29,frontW=Math.min(92,Math.max(68,Math.round(w*0.3)));
+  if(facing==='S'){
+    const signTop=retail?v-114:v-88;
+    return {facing,along:'u',
+      facade:{x:left,y:v-h,w,h,side:'S'},
+      door:{x:u,y:v,side:'S'},
+      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+15,side:'S'},
+      awning:{x:retail?left-7:left,y:retail?v-83:v-62,w:retail?w+14:w,h:retail?24:8,side:'S'},
+      apron:{x:u-39,y:v-8,w:78,h:v>400?78:54,side:'S'},
+      windows:{x:u,y:v-58,side:'S'}};
+  }
+  if(facing==='N'){
+    const signTop=north+(retail?18:22);
+    return {facing,along:'u',
+      facade:{x:left,y:north,w,h:Math.min(h,fp),side:'N'},
+      door:{x:u,y:north,side:'N'},
+      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+15,side:'N'},
+      awning:{x:retail?left-7:left,y:retail?north-24:north-8,w:retail?w+14:w,h:retail?24:8,side:'N'},
+      apron:{x:u-39,y:north-(v>400?78:54),w:78,h:v>400?78:54,side:'N'},
+      windows:{x:u,y:north+40,side:'N'}};
+  }
+  const mid=(north+south)/2,signLen=Math.min(126,Math.max(72,fp-24));
+  if(facing==='E'){
+    return {facing,along:'v',
+      facade:{x:right-frontW,y:north,w:frontW,h:fp,side:'E'},
+      door:{x:right,y:mid,side:'E'},
+      sign:{x:right-frontW+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:right-frontW/2,ty:mid-36,side:'E'},
+      awning:{x:right,y:retail?north-7:north,w:retail?24:8,h:retail?fp+14:fp,side:'E'},
+      apron:{x:right-8,y:mid-39,w:v>400?70:54,h:78,side:'E'},
+      windows:{x:right-frontW/2,y:mid,side:'E'}};
+  }
+  return {facing,along:'v',
+    facade:{x:left,y:north,w:frontW,h:fp,side:'W'},
+    door:{x:left,y:mid,side:'W'},
+    sign:{x:left+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:left+frontW/2,ty:mid-36,side:'W'},
+    awning:{x:retail?left-24:left-8,y:retail?north-7:north,w:retail?24:8,h:retail?fp+14:fp,side:'W'},
+    apron:{x:left-(v>400?62:46),y:mid-39,w:v>400?70:54,h:78,side:'W'},
+    windows:{x:left+frontW/2,y:mid,side:'W'}};
+}
+function orientedRoof(lot,k,a){
+  const {u,v,w,facing}=lot,fp=lot.footprint||lot.h;
+  const left=u-w/2,east=u+w/2,n=v-fp,s=v,face=facing||'S';
+  if(face==='N'){
+    poly('#332f253d',left+6,n+8,east-4,n+8,east+14,s+12,left-4,s+12);
+    poly(a,left+10,s,left+22,s+14,east-8,s+14,east-10,s);
+    poly(k,left-8,n+18,left+10,s,east-10,s,east+8,n+18);
+    for(let i=1;i<5;i++)line(left+10-i*2.4,n+18+(s-n-18)*i/5,east-10+i*2.4,n+18+(s-n-18)*i/5,a,1.8);
+    r(left-10,n+14,w+20,7,a,3);
+    return;
+  }
+  if(face==='E'){
+    poly('#332f253d',left-10,n+6,east-18,n+6,east-8,s+12,left-16,s+12);
+    poly(a,left,n+8,left-16,n-4,left-16,s-10,left,s);
+    poly(k,left+8,n,east-18,n+10,east-18,s-8,left+8,s);
+    for(let i=1;i<5;i++)line(left+8+(east-left-26)*i/5,n+i*2,left+8+(east-left-26)*i/5,s-i*2,a,1.8);
+    r(east-22,n-4,10,fp+8,a,3);
+    return;
+  }
+  poly('#332f253d',left+18,n+6,east+10,n+6,east+16,s+12,left+8,s+12);
+  poly(a,east,n+8,east+16,n-4,east+16,s-10,east,s);
+  poly(k,left+18,n+10,east-8,n,east-8,s,left+18,s-8);
+  for(let i=1;i<5;i++)line(left+18+(east-left-26)*i/5,n+i*2,left+18+(east-left-26)*i/5,s-i*2,a,1.8);
+  r(left+12,n-4,10,fp+8,a,3);
+}
+function orientedShell(lot,wall){
+  const {u,v,w,h,facing}=lot,fp=lot.footprint||h;
+  const left=u-w/2,east=u+w/2,n=v-fp,s=v,face=facing||'S',frontW=Math.min(92,Math.max(68,Math.round(w*0.3)));
+  if(face==='N'){
+    poly(shadow,left,n,east+12,n,east+22,s+8,left-8,s+8);
+    r(left,n,w,fp,wall,5);r(left+3,n+3,w-6,fp-6,'#846048',4);r(left+6,n+6,w-12,fp-12,wall,3);
+    r(left,n,w,Math.min(h,fp),'#846048',5);r(left+3,n+3,w-6,Math.min(h,fp)-8,wall,3);
+    for(let i=1;i<5;i++)r(left+5,n+i*14,w-10,2,'#72573810');
+    return;
+  }
+  if(face==='E'){
+    poly(shadow,left,n,east,n,east+16,s+8,left-6,s+8);
+    r(left,n,w,fp,wall,5);r(left+3,n+3,w-6,fp-6,'#846048',4);r(left+6,n+6,w-12,fp-12,wall,3);
+    r(east-frontW,n,frontW,fp,'#846048',4);r(east-frontW+3,n+3,frontW-6,fp-6,wall,3);
+    pane(left+18,n+18,28,Math.min(36,fp/4));pane(left+18,s-54,28,Math.min(36,fp/4));
+    return;
+  }
+  poly(shadow,left,n,east,n,east+12,s+8,left-16,s+8);
+  r(left,n,w,fp,wall,5);r(left+3,n+3,w-6,fp-6,'#846048',4);r(left+6,n+6,w-12,fp-12,wall,3);
+  r(left,n,frontW,fp,'#846048',4);r(left+3,n+3,frontW-6,fp-6,wall,3);
+  pane(east-46,n+18,28,Math.min(36,fp/4));pane(east-46,s-54,28,Math.min(36,fp/4));
+}
+function paintOrientedDoor(layout,k){
+  const {door,facing}=layout;
+  if(facing==='N'){
+    r(door.x-21,door.y-2,42,50,'#503e30',3);r(door.x-18,door.y,36,46,k);
+    pane(door.x-14,door.y+4,28,29);o(door.x+11,door.y+38,2,2,'#ffe27f');
+    r(door.x-25,door.y-8,50,6,'#9b876b',2);r(door.x-27,door.y-10,54,3,cream,2);
+    return;
+  }
+  if(facing==='E'||facing==='W'){
+    const dir=facing==='E'?1:-1,x=door.x;
+    r(x+(dir>0?-28:0),door.y-26,28,52,'#503e30',3);
+    r(x+(dir>0?-25:3),door.y-23,22,46,k);
+    pane(x+(dir>0?-22:6),door.y-20,16,26);
+    o(x+(dir>0?-8:8),door.y+10,2,2,'#ffe27f');
+    r(x+(dir>0?-6:-24),door.y+24,30,6,'#9b876b',2);
+    r(x+(dir>0?0:-28),door.y+28,28,3,cream,2);
+    return;
+  }
+  door(door.x,door.y,k);
+}
+function orientedSite(lot,layout,wall,k){
+  const {u,v,w,name}=lot,fp=lot.footprint||lot.h,l=u-w/2,n=v-fp,face=layout.facing;
+  r(l,n,w,fp,'#c79e70',10);
+  if(lot.site==='vacant'){
+    r(l,n,w,fp,'#c9b877',8);
+    for(let i=0;i<9;i++)r(l+8+i*(w-16)/9,n+6,6,fp-12,'#85644a',2);
+  }else if(lot.site==='derelict'){
+    r(l,n,w,fp,'#b59977',6);
+  }
+  const sign=layout.sign;
+  r(sign.x,sign.y,sign.w,sign.h,k,4);
+  if(face==='E'||face==='W')textVertical(name,sign.tx,sign.ty,Math.min(15,96/Math.max(1,[...name].length)),cream);
+  else text(name,sign.tx,sign.ty,Math.min(17,114/Math.max(1,name.length)),cream);
+}
+function orientedFacade(lot){
+  const layout=frontLayout(lot),[wall,k,a]=wallPalette(lot);
+  const {u,v,w,h,name,use,levels,closed}=lot,fp=lot.footprint||h;
+  const l=u-w/2,n=v-fp,retail=use==='retail',clinic=use==='healthcare',face=layout.facing;
+  const apron=layout.apron;
+  r(apron.x,apron.y,apron.w,apron.h,'#ead8b1',6);
+  if(lot.site){orientedSite(lot,layout,wall,k);paintOrientedDoor(layout,k);return}
+  orientedShell(lot,wall);
+  orientedRoof(lot,k,a);
+  const rows=levels?Math.max(0,levels-1):Math.floor((h-77)/38);
+  if(face==='N'){
+    for(let j=0;j<rows;j++){
+      const y=n+56+j*Math.min(28,Math.max(18,(Math.min(h,fp)-70)/Math.max(1,rows)));
+      const bays=Math.max(4,Math.round(w/48)),stride=(w-20)/bays;
+      for(let i=0;i<bays;i++)pane(l+15+i*stride,y,stride-10,Math.min(24,h/4));
+    }
+    for(const side of [-1,1]){
+      const x=u+side*(w/4+12);
+      if(retail||clinic)pane(x-31,n+58,62,28);
+      else for(const i of [-1,1])pane(x+i*16-12,n+60,24,26);
+      planter(x-29,n-6,58);
+    }
+  }else{
+    const inward=face==='E'?-1:1,edge=face==='E'?u+w/2:u-w/2;
+    for(const side of [-1,1]){
+      const y=layout.door.y+side*Math.min(48,fp/3);
+      pane(edge+inward*28-12,y-16,24,32);
+    }
+    planter(edge+inward*36-16,n+18,32);planter(edge+inward*36-16,v-28,32);
+  }
+  paintOrientedDoor(layout,k);
+  const sign=layout.sign;
+  r(sign.x,sign.y,sign.w,sign.h,k,5);
+  r(sign.x+3,sign.y+2,sign.w-6,sign.h-4,cream,4);
+  if(face==='E'||face==='W')textVertical(name,sign.tx,sign.ty,Math.min(15,100/Math.max(1,[...name].length)));
+  else text(name,sign.tx,sign.ty,Math.min(17,114/Math.max(1,name.length)));
+  if(closed){
+    if(face==='E'||face==='W'){r(layout.door.x+(face==='E'?-46:8),layout.door.y+28,38,22,'#9d4437',4);textVertical('停业',layout.door.x+(face==='E'?-27:27),layout.door.y+39,13,cream)}
+    else if(face==='N'){r(u-36,n+52,72,25,'#9d4437',4);text('停业',u,n+64,15,cream)}
+    else {r(u-36,v-39,72,25,'#9d4437',4);text('停业',u,v-26,15,cream)}
+  }
+  if(retail){
+    const aw=layout.awning;
+    r(aw.x,aw.y,aw.w,aw.h,shadow);
+    if(face==='N'||face==='S'){
+      for(let j=0;j<14;j++)r(aw.x+j*aw.w/14,aw.y,aw.w/14+.5,aw.h,j%2?cream:a,[0,0,8,8]);
+    }else{
+      for(let j=0;j<14;j++)r(aw.x,aw.y+j*aw.h/14,aw.w,aw.h/14+.5,j%2?cream:a,[8,0,8,0]);
+    }
+  }
+  if(clinic){
+    if(face==='N'){o(u,n+fp-28,22,22,cream);r(u-14,n+fp-33,28,10,'#ce5039',2);r(u-5,n+fp-42,10,28,'#ce5039',2)}
+    else if(face==='E'){o(u+w/2-28,n+28,16,16,cream);r(u+w/2-38,n+23,20,8,'#ce5039',2);r(u+w/2-32,n+16,8,20,'#ce5039',2)}
+    else {o(u-w/2+28,n+28,16,16,cream);r(u-w/2+18,n+23,20,8,'#ce5039',2);r(u-w/2+24,n+16,8,20,'#ce5039',2)}
+  }
+}
+
 // Use the same facades, glass, planters and pitched tile roofs at street scale.
-function facade({u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels,officeCode,facing,footprint}){
+function facade(lot){
+  const {u,v,w,h,name,use,variant,site,closed,sector,branch,terminal,levels,officeCode,facing,footprint}=lot;
+  if((facing==='N'||facing==='E'||facing==='W')&&!terminal&&!officeCode){
+    orientedFacade(lot);return
+  }
   const l=u-w/2,t=v-h;
   const [wall,k,a]=[
     ['#ffdf9a','#b95936','#e88044'],['#ffe6ae','#246256','#427f60'],
@@ -1310,7 +1508,10 @@ export function frontStamp(lot){
  const b=document.createElement('canvas'),{w,h}=lot;
  b.width=w*2;b.height=h*2;
  c=b.getContext('2d');c.scale(2,2);seed=734+lot.id;
- facade({...lot,u:w/2,v:h});return b
+ facade({...lot,u:w/2,v:h,facing:'S'});return b
+}
+export function paintFront(ctx,lot){
+ const prev=c;c=ctx;facade(lot);c=prev
 }
 
 export function detentionArt(name){
