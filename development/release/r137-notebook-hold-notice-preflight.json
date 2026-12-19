@@ -1,0 +1,134 @@
+{
+  "issue": "#29",
+  "status": "Prepared exact standalone R137 display fix. Not deployed; no official browser or account test.",
+  "baseGit": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "problem": "After an ordinary owned notebook is already taken into hand, the existing app background/pagehide path correctly stows it locally and removes the '翻看' control. The unique positive held instruction on the map is not cleared when stowing, so the fore-screen can still claim it is held.",
+  "resolution": "Clear only that exact notebook-specific status text during the original clearNotebook path when the notebook actually ceases to be held; route hints, unrelated object notices, and authoritative data remain intact. No additional interaction, force refresh, special-equipment scope change, network or data write.",
+  "provenance": {
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "traffic": {
+      "id": "85ff505e-c678-416e-9c90-ee28110fbe23",
+      "versions": [
+        {
+          "version_id": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+          "percentage": 100
+        }
+      ]
+    },
+    "archive": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "candidate": "9e0e26cb6a5b926769cca67a29b5f962664a0348ec9c54dd654b6fe6e32ab075",
+    "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "mapVersion": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-r137-notebook-hold-notice-v1",
+    "unchanged": 132,
+    "assets": [
+      {
+        "path": "/city2d-pocket.js",
+        "before": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+        "after": "5e6218f541d80eee6a3bd79ca5b7d56c80b6f1229d56825d6e3d63f1f96e24f7",
+        "lines": [
+          241,
+          259,
+          270
+        ],
+        "edits": [
+          {
+            "before": " const notebookKey='owned-notebook';",
+            "after": " const notebookKey='owned-notebook';\n const notebookHeldNotice='已拿出自己的笔记本。点「翻看」，可打开正式个人记录。';"
+          },
+          {
+            "before": "   reset();key='';shown=false;pad.hidden=true;delete canvas.dataset.item\n  }\n }\n function set(item){",
+            "after": "   reset();key='';shown=false;pad.hidden=true;delete canvas.dataset.item;\n   if(byId('status')?.textContent===notebookHeldNotice)tell('')\n  }\n }\n function set(item){"
+          },
+          {
+            "before": "   tell('已拿出自己的笔记本。点「翻看」，可打开正式个人记录。');",
+            "after": "   tell(notebookHeldNotice);"
+          }
+        ]
+      },
+      {
+        "path": "/city2d.js",
+        "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "after": "cc62bc67e847adbc5dd8eea5bf339f09a4cd8a8237f6be1f8f756187932be952",
+        "lines": [
+          90
+        ],
+        "edits": [
+          {
+            "before": "'./city2d-pocket.js?v=w63owner2-bridge-walk'",
+            "after": "'./city2d-pocket.js?v=w63owner2-bridge-walk-r137-notebook-hold-notice-v1'"
+          }
+        ]
+      },
+      {
+        "path": "/open-world.html",
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "7ef63e543a0475b3689f07944c0fdda788e698988a3e472cb5dc3dae963b2682",
+        "lines": [
+          5
+        ],
+        "edits": [
+          {
+            "before": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"",
+            "after": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-r137-notebook-hold-notice-v1\""
+          }
+        ]
+      }
+    ]
+  },
+  "test": {
+    "origin": "V8 with exact pocket set/clearNotebook and visibility/pagehide callbacks, synthetic known ordinary entry and local mapped status from the real map code; simulated HTML nodes, no browser.",
+    "cases": {
+      "old": [
+        {
+          "name": "original local equip displays the actual notebook notice and control",
+          "pass": true
+        },
+        {
+          "name": "visibilitychange then foreground removes only the now-invalid notebook notice",
+          "pass": false,
+          "reason": "stale map notice actual=\"已拿出自己的笔记本。点「翻看」，可打开正式个人记录。\" expected=\"\""
+        },
+        {
+          "name": "pagehide alone clears the existing notice once; repeated dismissal stays quiet",
+          "pass": false,
+          "reason": "stale page-hiding notice actual=\"已拿出自己的笔记本。点「翻看」，可打开正式个人记录。\" expected=\"\""
+        },
+        {
+          "name": "valid newer route or same ordinary map notice survives while notebook is stowed",
+          "pass": true
+        },
+        {
+          "name": "unrelated umbrella layer and its prompt are not treated as notebook state",
+          "pass": true
+        }
+      ],
+      "next": [
+        {
+          "name": "original local equip displays the actual notebook notice and control",
+          "pass": true
+        },
+        {
+          "name": "visibilitychange then foreground removes only the now-invalid notebook notice",
+          "pass": true
+        },
+        {
+          "name": "pagehide alone clears the existing notice once; repeated dismissal stays quiet",
+          "pass": true
+        },
+        {
+          "name": "valid newer route or same ordinary map notice survives while notebook is stowed",
+          "pass": true
+        },
+        {
+          "name": "unrelated umbrella layer and its prompt are not treated as notebook state",
+          "pass": true
+        }
+      ]
+    },
+    "baseline": 3,
+    "candidate": 5,
+    "baseGitPocket": "af7b99b4d5401087c29b6dd508f139f99afea065"
+  },
+  "limits": "Real Android lifecycle and speech not exercised. Verify on the official site only with a legitimate ordinary player who already owns a notebook and do not open or read their personal records. Take the existing notebook out, note normal hint/button, switch background and back, confirm the local notebook is no longer in hand and no stale held notice returns. If another route notice is present, ensure unchanged. No simulated read is official approval.",
+  "rollback": "Reinsert original three R137 gzip literals; exact E6 code prefix and original prior Worker restored. Browser cache tags are changed in the two existing entry/import sources, not by an external data action."
+}

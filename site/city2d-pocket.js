@@ -239,6 +239,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  const list=dialog.querySelector('section'),snap=byId('photo');
  const notebookKey='owned-notebook';
+ const notebookHeldNotice='已拿出自己的笔记本。点「翻看」，可打开正式个人记录。';
  const notebookEligible=()=>{
   const person=state()?.me;
   return !!person&&!document.hidden&&notebookAllowed()&&free()&&(!person.carried||person.carried.packed===true);
@@ -256,7 +257,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function clearNotebook(){
   notebook?.reset();
   if(key===notebookKey){
-   reset();key='';shown=false;pad.hidden=true;delete canvas.dataset.item
+   reset();key='';shown=false;pad.hidden=true;delete canvas.dataset.item;
+   if(byId('status')?.textContent===notebookHeldNotice)tell('')
   }
  }
  function set(item){
@@ -267,7 +269,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(!key){tell('已收起物品。');return}
   if(key===notebookKey){
    pad.firstElementChild.textContent='翻看';
-   tell('已拿出自己的笔记本。点「翻看」，可打开正式个人记录。');
+   tell(notebookHeldNotice);
    canvas.focus({preventScroll:true});return
   }
   pad.firstElementChild.textContent=({bubble:'发射',umbrella:'收伞',flute:'吹奏',camera:'拍照',rod:'抛竿',bouquet:'送花',tableKnife:'分餐',kite:'收线',lantern:'萤火'})[key];
