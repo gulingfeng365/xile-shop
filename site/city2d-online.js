@@ -1,5 +1,70 @@
 // Presence is separate from the economic clock and transactions. Hide stale
 // peers after loss of connectivity and never render a different room/floor.
+
+const gearResumeKey='xile.world63.super-walk.resume.v1';
+
+export function closeDialog(dialog){
+ if(!dialog)return false;
+ try{if(dialog.open)dialog.close()}catch{/* Already closed. */}
+ dialog.removeAttribute?.('open');
+ return dialog.open!==true;
+}
+
+export function bindDialogDismiss(dialog,{closeOnBackdrop=true}={}){
+ if(!dialog||dialog.dataset?.dismissBound==='1')return dialog;
+ if(dialog.dataset)dialog.dataset.dismissBound='1';
+ const dismiss=()=>closeDialog(dialog);
+ for(const control of dialog.querySelectorAll?.('button[aria-label="关闭"],button[aria-label^="关闭"],[data-dialog-close],form[method="dialog"] button')??[]){
+  control.addEventListener('click',()=>{if(dialog.open)dismiss()});
+ }
+ dialog.addEventListener?.('cancel',event=>{event.preventDefault?.();dismiss()});
+ if(closeOnBackdrop){
+  dialog.addEventListener?.('click',event=>{if(event.target===dialog)dismiss()});
+ }
+ return dialog;
+}
+
+export function closeMapDialogs(root=typeof document==='undefined'?null:document,ids=null){
+ if(!root?.querySelectorAll)return 0;
+ let closed=0;
+ for(const dialog of root.querySelectorAll('dialog[open]')){
+  if(ids&&!ids.includes(dialog.id))continue;
+  if(closeDialog(dialog))closed++;
+ }
+ return closed;
+}
+
+export function createGearResumeCache({storage=()=>null,now=()=>Date.now()}={}){
+ let memory=null;
+ const read=()=>{
+  if(memory)return memory;
+  try{
+   const value=JSON.parse(storage()?.getItem(gearResumeKey)??'null');
+   if(value&&typeof value.scope==='string'&&typeof value.equipped==='boolean')memory=value;
+  }catch{/* Storage blocked. */}
+  return memory;
+ };
+ return {
+  save(scope,equipped){
+   if(typeof scope!=='string'||!scope)return false;
+   memory={scope,equipped:equipped===true,at:now()};
+   try{storage()?.setItem(gearResumeKey,JSON.stringify(memory))}catch{/* Keep the in-memory copy. */}
+   return true;
+  },
+  load(scope){
+   const value=read();
+   return value&&value.scope===scope?value:null;
+  },
+  equipped(scope){
+   return this.load(scope)?.equipped===true;
+  },
+  clear(){
+   memory=null;
+   try{storage()?.removeItem(gearResumeKey)}catch{/* Ignore */}
+  }
+ };
+}
+
 export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
  let socialAt,cropFrame=null,cropRoom='';
  const endpoint='/api/world/society/presence',peers=new Map();
