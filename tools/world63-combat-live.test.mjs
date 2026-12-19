@@ -13,7 +13,9 @@ import {
  catalogCategories,catalogItem,firearms,helmetProtectsOnlyHead,itemsByCategory,vestProtectsOnlyTorso,AMMO_BULLET
 } from '../site/city2d-gear-catalog.js';
 import {
- fireButtonState,isAutoFire,mapTapIntent,resolveThrowLanding,throwRangeByPhysique,throwScatterByPhysique
+ combatJoystickVisible,fireButtonState,fireJoystickIntent,fireJoystickZone,firePadGesture,isAutoFire,
+ isHostileCombatTarget,isReleaseFire,mapTapIntent,resolveCombatAim,resolveThrowLanding,selectAutoTarget,
+ throwRangeByPhysique,throwScatterByPhysique
 } from '../site/city2d-combat-controls.js';
 import {
  CASING_POOL_CAP,createCasingPool,createExplosionPool,explosionKeepsBuildingsIntact,muzzleFlashSpec
@@ -159,6 +161,7 @@ test('higher physique throws farther with tighter scatter than lower physique',(
 });
 
 test('shooting an NPC reduces Shield/HP into bloodless injury and 10 in-game minutes restore the same NPC',()=>{
+ assert.equal(world63NpcCombatPolicy.recoverMs,600000);
  const s=create(clock);
  const indoor={room:'district-0-0:1',x:166,y:236,alias:'hall'};
  const npcNear=participantsNear(s,place).find(n=>/^civic-\d+$/.test(n.id)&&!n.child&&!n.nurse)
@@ -167,30 +170,73 @@ test('shooting an NPC reduces Shield/HP into bloodless injury and 10 in-game min
  const stand=npcNear.room&&npcNear.room!=='street'?{room:npcNear.room,x:Math.max(20,npcNear.x-40),y:npcNear.y,alias:'hall'}:place;
  const index=Number(npcNear.id.slice(6));
  const citizen=s.npcs[index];
- const identity={cid:citizen.cid,id:citizen.id??npcNear.id,generation:citizen.generation??1};
+ const identity={cid:citizen.cid,id:citizen.id??npcNear.id,generation:citizen.generation??1,fitness:50};
  citizen.health=100;
  citizen.fitness=50;
  citizen.vitals={natural:30};
  const beforeShield=sceneCondition(citizen,0).shield.value;
+ const beforeHealth=citizen.health;
  command(s,'owner','issue',{model:'ak47'},stand);
  const dx=npcNear.x-stand.x,dy=npcNear.y-stand.y;
  command(s,'owner','fire',{dx,dy,model:'ak47',location:'thigh'},stand);
  const hit=s.armorySignals.at(-1).impact;
  assert.equal(hit.kind,'npc');
  assert.equal(hit.npcDamage,'applied');
- assert.ok(['轻伤','重伤','致命命中','擦伤'].includes(hit.label));
- assert.ok(citizen.health<100||(citizen.vitals?.natural??30)<30);
- assert.ok(sceneCondition(citizen,s.now).shield.value<beforeShield||citizen.health<100);
+ assert.equal(hit.feedback?.bloodless,true);
+ assert.ok(['轻伤','重伤','致命命中'].includes(hit.label),hit.label);
+ assert.ok(citizen.health<beforeHealth||(citizen.vitals?.natural??30)<30);
+ assert.ok(sceneCondition(citizen,s.now).shield.value<beforeShield||citizen.health<beforeHealth);
+ assert.ok(['minor','major','requires-care'].includes(sceneCondition(citizen,s.now).injury));
  assert.equal(citizen.incident,undefined);
  assert.equal(citizen.deceased,undefined);
+ assert.equal(citizen.lifeStatus,undefined);
  const injuredHealth=citizen.health,injuredShield=citizen.vitals.natural;
  assert.ok(injuredHealth>=1);
- advance(s,s.now+10*60*1000-1);
+ const injuredAt=s.now;
+ advance(s,injuredAt+10*60*1000-1);
  assert.equal(citizen.health,injuredHealth);
  assert.equal(citizen.vitals.natural,injuredShield);
- advance(s,s.now+2);
+ advance(s,injuredAt+10*60*1000);
  assert.equal(citizen.health,100);
- assert.equal(citizen.vitals.natural,sceneCondition({fitness:citizen.fitness??50},0).shield.max);
+ assert.equal(citizen.vitals.natural,sceneCondition({fitness:identity.fitness},0).shield.max);
+ assert.equal(sceneCondition(citizen,s.now).injury,undefined);
+ assert.equal(citizen.combatKnockdown,undefined);
+ assert.equal(citizen.combatInjuredAt,undefined);
+ assert.equal(citizen.cid,identity.cid);
+ assert.equal(citizen.generation??1,identity.generation);
+ assert.equal(s.npcs[index],citizen);
+ assert.equal(s.npcs.length>index,true);
+});
+
+test('a downed NPC keeps identity and recovers full Shield and HP after 10 in-game minutes',()=>{
+ const s=create(clock);
+ const indoor={room:'district-0-0:1',x:166,y:236,alias:'hall'};
+ const npcNear=participantsNear(s,place).find(n=>/^civic-\d+$/.test(n.id)&&!n.child&&!n.nurse)
+  ||participantsNear(s,indoor).find(n=>/^civic-\d+$/.test(n.id)&&!n.child&&!n.nurse);
+ assert.ok(npcNear,'need a nearby civic NPC');
+ const stand=npcNear.room&&npcNear.room!=='street'?{room:npcNear.room,x:Math.max(20,npcNear.x-40),y:npcNear.y,alias:'hall'}:place;
+ const index=Number(npcNear.id.slice(6));
+ const citizen=s.npcs[index];
+ const identity={cid:citizen.cid,generation:citizen.generation??1};
+ citizen.health=100;
+ citizen.fitness=50;
+ citizen.vitals={natural:0};
+ command(s,'owner','issue',{model:'awp'},stand);
+ command(s,'owner','fire',{dx:npcNear.x-stand.x,dy:npcNear.y-stand.y,model:'awp',location:'head'},stand);
+ const hit=s.armorySignals.at(-1).impact;
+ assert.equal(hit.kind,'npc');
+ assert.equal(hit.feedback?.bloodless,true);
+ assert.equal(citizen.health,1);
+ assert.ok(citizen.combatKnockdown);
+ assert.equal(hit.down,true);
+ assert.equal(citizen.incident,undefined);
+ assert.equal(citizen.deceased,undefined);
+ const downedAt=s.now;
+ advance(s,downedAt+10*60*1000-1);
+ assert.equal(citizen.health,1);
+ advance(s,downedAt+10*60*1000);
+ assert.equal(citizen.health,100);
+ assert.equal(citizen.vitals.natural,30);
  assert.equal(citizen.combatKnockdown,undefined);
  assert.equal(citizen.cid,identity.cid);
  assert.equal(citizen.generation??1,identity.generation);
@@ -219,15 +265,134 @@ test('armored vehicles keep higher durability and collisions never rewrite build
  assert.equal(explosionKeepsBuildingsIntact(buildings,{tower:{floors:8}}),true);
 });
 
+test('auto-target locks hostile characters only and skips peaceful or neutral NPCs',()=>{
+ const from={x:0,y:0};
+ const civilian={id:'civic-1',x:20,y:0,peaceful:true,kind:'civilian'};
+ const nurse={id:'civic-2',x:24,y:0,nurse:true,hostile:true};
+ const child={id:'civic-3',x:18,y:0,child:true,hostile:true};
+ const hostileNear={id:'raider-1',x:40,y:0,hostile:true};
+ const hostileFar={id:'raider-2',x:90,y:0,sidearm:{model:'ak47'}};
+ const armedPeer={id:'peer-armed',x:55,y:0,sidearm:{model:'glock18'}};
+ assert.equal(isHostileCombatTarget(civilian),false);
+ assert.equal(isHostileCombatTarget(nurse),false);
+ assert.equal(isHostileCombatTarget(child),false);
+ assert.equal(isHostileCombatTarget(hostileNear),true);
+ const lock=selectAutoTarget({from,range:120,targets:[civilian,nurse,child,hostileFar,hostileNear,armedPeer]});
+ assert.equal(lock.id,'raider-1');
+ assert.equal(selectAutoTarget({from,range:120,targets:[civilian,nurse,child]}),null);
+ const facing=resolveCombatAim({
+  autoTargetEnabled:true,autoTarget:null,facingAim:{x:80,y:0}
+ });
+ assert.equal(facing.source,'facing');
+ assert.deepEqual(facing.point,[80,0]);
+});
+
+test('right combat joystick stays hidden unarmed and appears for firearms or throwables',()=>{
+ assert.equal(combatJoystickVisible(null),false);
+ assert.equal(combatJoystickVisible({selected:null,items:{}}),false);
+ assert.equal(combatJoystickVisible({selected:'ak47',items:{ak47:{model:'ak47'}}}),true);
+ assert.equal(combatJoystickVisible({selected:'frag',items:{frag:{model:'frag'}}}),true);
+ assert.equal(combatJoystickVisible({selected:'rpg7',items:{rpg7:{model:'rpg7'}}}),true);
+});
+
+test('inner joystick ring aims without firing, outer trigger fires, pull-back stops',()=>{
+ const inner=fireJoystickZone({dx:28,dy:0,radius:56});
+ assert.equal(inner.zone,'aim');
+ const innerIntent=fireJoystickIntent({zone:inner.zone,previousZone:'idle',auto:true});
+ assert.equal(innerIntent.aim,true);
+ assert.equal(innerIntent.fire,'stop');
+ const outer=fireJoystickZone({dx:46,dy:0,radius:56});
+ assert.equal(outer.zone,'trigger');
+ assert.ok(outer.dist>=outer.trigger);
+ const autoTrigger=fireJoystickIntent({zone:'trigger',previousZone:'aim',auto:true});
+ assert.equal(autoTrigger.fire,'auto');
+ const semiTrigger=fireJoystickIntent({zone:'trigger',previousZone:'aim',auto:false});
+ assert.equal(semiTrigger.fire,'once');
+ const pulled=fireJoystickIntent({zone:'aim',previousZone:'trigger',auto:true});
+ assert.equal(pulled.aim,true);
+ assert.equal(pulled.fire,'stop');
+ const tap=fireJoystickIntent({tapped:true,zone:'idle'});
+ assert.equal(tap.fire,'tap');
+});
+
+test('quick joystick tap uses hostile-only auto-target and ignores peaceful NPCs',()=>{
+ const from={x:0,y:0};
+ const civilian={id:'civic-9',x:18,y:0,peaceful:true};
+ const hostile={id:'raider-9',x:50,y:0,hostile:true};
+ const tap=fireJoystickIntent({tapped:true});
+ assert.equal(tap.fire,'tap');
+ const lock=selectAutoTarget({from,range:120,targets:[civilian,hostile]});
+ assert.equal(lock.id,'raider-9');
+ const aim=resolveCombatAim({autoTargetEnabled:true,autoTarget:lock,facingAim:{x:90,y:0}});
+ assert.equal(aim.source,'auto');
+ assert.equal(selectAutoTarget({from,range:120,targets:[civilian]}),null);
+});
+
+test('pinned map crosshair is exact and Fire keeps that point over hostile auto-target',()=>{
+ const hostile={id:'raider-pin',x:36,y:0,hostile:true};
+ const pinned=resolveCombatAim({
+  autoTargetEnabled:true,autoTarget:hostile,manualCrosshair:{x:180,y:42},facingAim:{x:90,y:0}
+ });
+ assert.equal(pinned.source,'crosshair');
+ assert.deepEqual(pinned.point,[180,42]);
+ const dragging=resolveCombatAim({
+  autoTargetEnabled:true,autoTarget:hostile,manualCrosshair:{x:180,y:42},dragAim:{x:0,y:70}
+ });
+ assert.equal(dragging.source,'drag');
+ const unlocked=resolveCombatAim({
+  autoTargetEnabled:true,autoTarget:hostile,facingAim:{x:90,y:0}
+ });
+ assert.equal(unlocked.source,'auto');
+ assert.equal(mapTapIntent({selected:'ak47',items:{ak47:{model:'ak47'}}}),'aim');
+ assert.equal(mapTapIntent({selected:'frag',items:{frag:{model:'frag'}}}),'aim');
+});
+
+test('manual drag or map crosshair overrides auto-target, and toggle off disables lock',()=>{
+ const hostile={id:'raider-1',x:40,y:0,hostile:true};
+ const auto=resolveCombatAim({autoTargetEnabled:true,autoTarget:hostile,facingAim:{x:10,y:0}});
+ assert.equal(auto.source,'auto');
+ const dragged=resolveCombatAim({
+  autoTargetEnabled:true,autoTarget:hostile,dragAim:{x:0,y:70},manualCrosshair:{x:12,y:12}
+ });
+ assert.equal(dragged.source,'drag');
+ assert.deepEqual(dragged.point,[0,70]);
+ const pinned=resolveCombatAim({
+  autoTargetEnabled:true,autoTarget:hostile,manualCrosshair:{x:12,y:12},facingAim:{x:10,y:0}
+ });
+ assert.equal(pinned.source,'crosshair');
+ const off=resolveCombatAim({
+  autoTargetEnabled:false,autoTarget:hostile,facingAim:{x:10,y:0}
+ });
+ assert.equal(off.source,'facing');
+ assert.equal(firePadGesture({start:{x:0,y:0},current:{x:4,y:0}}).mode,'hold');
+ assert.equal(firePadGesture({start:{x:0,y:0},current:{x:30,y:0}}).mode,'drag');
+ assert.equal(firePadGesture({start:{x:0,y:0},current:{x:3,y:0},dragged:true}).mode,'cancel');
+ assert.equal(isReleaseFire('deagle'),true);
+ assert.equal(isReleaseFire('frag'),true);
+ assert.equal(isAutoFire('ak47'),true);
+});
+
 test('source wiring keeps tap-aim, fire button, dual bars and 超级跑 compatibility',async()=>{
  const js=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
  const html=await readFile(new URL('../site/open-world.html',import.meta.url),'utf8');
+ const ui=await readFile(new URL('../site/city2d-armory-ui.js',import.meta.url),'utf8');
  const pocket=await readFile(new URL('../site/city2d-pocket.js',import.meta.url),'utf8');
  assert.match(js,/holdingCombat/);
  assert.match(js,/mapTapIntent/);
+ assert.match(js,/armory\.choose\(\[a,b\]\)/);
+ assert.match(js,/combatTargets/);
+ assert.match(ui,/manualPinned/);
+ assert.match(ui,/if\(!manualPinned\)aim=null/);
+ assert.match(ui,/manualPinned\?raw:lockPoint\(raw\)/);
  assert.match(html,/id="combatFire"/);
+ assert.match(html,/id="combatAutoTarget"/);
+ assert.match(html,/id="combatFire"[^>]*>[\s\S]*<i>/);
+ assert.match(ui,/fireJoystickZone/);
+ assert.match(ui,/firePointer/);
  assert.match(html,/data-vital="shield"/);
  assert.match(html,/data-vital="health"/);
+ assert.match(ui,/pointermove/);
+ assert.match(ui,/autoTargetEnabled/);
  assert.match(pocket,/超级跑/);
  assert.equal(catalogCategories.includes('装甲车辆'),true);
  assert.ok(firearms.ak47);

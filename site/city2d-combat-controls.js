@@ -103,3 +103,115 @@ export function fireButtonState(armory){
   reload:!throwable
  };
 }
+
+export const AUTO_TARGET_DEFAULT=true;
+export const FIRE_DRAG_DEADZONE=14;
+export const FIRE_DRAG_CANCEL=10;
+export const FIRE_JOYSTICK_RADIUS=56;
+export const FIRE_TRIGGER_RATIO=0.75;
+
+const protectedJob=/医生|医师|护士|药师/;
+
+// Auto-lock is limited to hostile characters. Peaceful civilians, children,
+// nurses and other protected bystanders never receive an automatic lock.
+export function isHostileCombatTarget(target){
+ if(!target||typeof target!=='object')return false;
+ if(target.child||target.nurse||target.attendant)return false;
+ if(protectedJob.test(target.job||''))return false;
+ if(target.peaceful===true||target.neutral===true)return false;
+ if(target.hostile===true||target.relation==='hostile'||target.kind==='hostile')return true;
+ if(target.sidearm)return true;
+ if(target.wanted===true||target.criminal===true)return true;
+ return false;
+}
+
+export function inCombatViewport(target,viewport){
+ if(!viewport)return true;
+ const x=target?.x,y=target?.y;
+ if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+ if(Number.isFinite(viewport.left)&&x<viewport.left)return false;
+ if(Number.isFinite(viewport.right)&&x>viewport.right)return false;
+ if(Number.isFinite(viewport.top)&&y<viewport.top)return false;
+ if(Number.isFinite(viewport.bottom)&&y>viewport.bottom)return false;
+ return true;
+}
+
+export function selectAutoTarget({from,targets,range=200,viewport}={}){
+ if(!from||!Array.isArray(targets))return null;
+ const max=Number.isFinite(range)&&range>0?range:200;
+ let best=null,bestDist=Infinity;
+ for(const target of targets){
+  if(!isHostileCombatTarget(target)||!inCombatViewport(target,viewport))continue;
+  const dist=Math.hypot((target.x??0)-from.x,(target.y??0)-from.y);
+  if(dist<2||dist>max||dist>=bestDist)continue;
+  best=target;bestDist=dist;
+ }
+ return best?{...best,distance:bestDist,lock:true}:null;
+}
+
+export function dragAimPoint(from,dragDx,dragDy,range=200){
+ const origin=from||{x:0,y:0};
+ const length=Math.hypot(dragDx||0,dragDy||0);
+ if(length<1)return {x:origin.x,y:origin.y};
+ const reach=Math.min(Number.isFinite(range)&&range>0?range:200,Math.max(48,length*3.2));
+ return {x:origin.x+dragDx/length*reach,y:origin.y+dragDy/length*reach};
+}
+
+export function firePadGesture({start,current,deadzone=FIRE_DRAG_DEADZONE,cancelRadius=FIRE_DRAG_CANCEL,dragged=false}={}){
+ const dx=(current?.x??0)-(start?.x??0),dy=(current?.y??0)-(start?.y??0);
+ const dist=Math.hypot(dx,dy);
+ if(dragged&&dist<=cancelRadius)return {mode:'cancel',dx,dy,dist,dragged:true};
+ if(dist>deadzone)return {mode:'drag',dx,dy,dist,dragged:true};
+ return {mode:dragged?'drag':'hold',dx,dy,dist,dragged};
+}
+
+export function fireJoystickZone({
+ dx=0,dy=0,radius=FIRE_JOYSTICK_RADIUS,deadzone=FIRE_DRAG_DEADZONE,triggerRatio=FIRE_TRIGGER_RATIO
+}={}){
+ const dist=Math.hypot(dx,dy);
+ const trigger=Math.max(deadzone+1,(Number.isFinite(radius)?radius:FIRE_JOYSTICK_RADIUS)*(Number.isFinite(triggerRatio)?triggerRatio:FIRE_TRIGGER_RATIO));
+ if(dist<=deadzone)return {zone:'idle',dist,trigger,radius,dx,dy};
+ if(dist<trigger)return {zone:'aim',dist,trigger,radius,dx,dy};
+ return {zone:'trigger',dist,trigger,radius,dx,dy};
+}
+
+export function fireJoystickIntent({zone,previousZone='idle',auto=false,tapped=false}={}){
+ if(tapped)return {aim:false,fire:'tap',zone:'idle'};
+ if(zone==='trigger'){
+  if(auto)return {aim:true,fire:'auto',zone};
+  return {aim:true,fire:previousZone==='trigger'?'hold':'once',zone};
+ }
+ if(zone==='aim')return {aim:true,fire:'stop',zone};
+ return {aim:false,fire:'stop',zone:zone||'idle'};
+}
+
+export function combatJoystickVisible(armory){
+ return fireButtonState(armory).visible===true;
+}
+
+export function isReleaseFire(model){
+ const spec=combatSpec(model);
+ if(spec?.kind==='throwable')return true;
+ return !isAutoFire(model);
+}
+
+// Manual drag or a pinned map crosshair always beats auto-target.
+export function resolveCombatAim({
+ autoTargetEnabled=AUTO_TARGET_DEFAULT,manualCrosshair=null,dragAim=null,
+ autoTarget=null,facingAim=null
+}={}){
+ if(dragAim&&Number.isFinite(dragAim.x)&&Number.isFinite(dragAim.y))
+  return {source:'drag',point:[dragAim.x,dragAim.y],lock:null};
+ if(manualCrosshair&&Number.isFinite(manualCrosshair.x)&&Number.isFinite(manualCrosshair.y))
+  return {source:'crosshair',point:[manualCrosshair.x,manualCrosshair.y],lock:null};
+ if(autoTargetEnabled&&autoTarget&&Number.isFinite(autoTarget.x)&&Number.isFinite(autoTarget.y))
+  return {source:'auto',point:[autoTarget.x,autoTarget.y],lock:autoTarget};
+ const fallback=facingAim||{x:0,y:0};
+ return {source:'facing',point:[fallback.x,fallback.y],lock:null};
+}
+
+export function releaseFireAction({model,gesture}={}){
+ if(!gesture||gesture.mode==='cancel')return 'abort';
+ if(isReleaseFire(model))return 'fire';
+ return gesture.dragged?'stop':'stop';
+}

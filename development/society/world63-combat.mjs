@@ -137,6 +137,8 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
   const recovered=recoverWorld63Combatant(person,now);
   if(!recovered.applied)continue;
   Object.assign(person,recovered.actor);
+  delete person.combatKnockdown;
+  delete person.incident;
   changed=true;
  }
  for(const npc of state.npcs??[]){
@@ -145,6 +147,13 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
   if(!recovered.applied)continue;
   const id=npc.cid??npc.id;
   Object.assign(npc,recovered.actor);
+  delete npc.combatKnockdown;
+  delete npc.combatInjuredAt;
+  delete npc.combatRecoverAt;
+  delete npc.knockedOutUntil;
+  delete npc.incident;
+  delete npc.deceased;
+  delete npc.lifeStatus;
   if(id!=null){npc.cid??=id;npc.id??=id}
   changed=true;
  }

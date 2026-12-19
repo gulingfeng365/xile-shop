@@ -6568,7 +6568,25 @@ const armory=armoryUI({
  },
  facing:()=>perspective?perspective.heading():-cam.a+(dir<0?Math.PI:0),
  firstPerson:()=>!!perspective,
- aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)}
+ aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)},
+ combatViewport:()=>cam?{left:cam.left,right:cam.right,top:cam.top,bottom:cam.bottom}:null,
+ combatTargets:()=>{
+  const targets=[];
+  for(const p of crowd){
+   targets.push({
+    id:p.id,x:p.x,y:p.y,child:!!p.child,nurse:!!p.nurse,attendant:!!p.attendant,job:p.job,
+    sidearm:p.sidearm||null,hostile:!!p.sidearm,peaceful:!p.sidearm,kind:p.sidearm?'hostile':'civilian'
+   });
+  }
+  for(const p of online?.nearby()||[]){
+   if(p.vehicle)continue;
+   targets.push({
+    id:p.alias,x:p.actualX??p.x,y:p.actualY??p.y,sidearm:p.sidearm||null,
+    hostile:!!p.sidearm,peaceful:!p.sidearm,kind:p.sidearm?'hostile':'player'
+   });
+  }
+  return targets;
+ }
 });
 $('shiftAlert').onclick=()=>society.open(undefined,undefined,undefined,3);
 const world63Phone=world63OwnerPlay?installWorld63Phone({
