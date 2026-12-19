@@ -1,0 +1,72 @@
+{
+  "release": "R136",
+  "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+  "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+  "percent": 100,
+  "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "asset": "/city2d.js",
+  "verifiedAssets": {
+    "/city2d-region.js": "b70c7161f056f934fc16b3b18b26771ab9dadf735d12d0d7f4fca23dff9fdefc",
+    "/city2d-roam.js": "a667722a1776357f878d2ce9fba32d0e51e95f937609226560a75d8c878e26ca",
+    "/city2d-geometry.js": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+    "/city2d-grid.js": "33ab56401784d634dd089c025e0470c1c39e1089baf083fee839ef426546d0ad",
+    "/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+    "/city2d-streets.js": "36be6169c2bc3a202ddb5b48df521dba482843d48eef69236ab2af014b6c0f2a",
+    "/city2d.css": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+    "/city2d.js": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "/city2d-society.js": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b"
+  },
+  "revertSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+  "hunks": [
+    {
+      "line": 1155,
+      "before": "function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}\nlet shoreAssist=null;",
+      "after": "function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}\n// Keep swim pace on its existing game input. The official text, unlike pace,\n// only confirms training for the current verified ordinary read and native CID.\nfunction visibleSwimTraining(){\n return (!world63OwnerPlay||!document.hidden&&!!society?.pedestrianIntentIdentity?.())&&swimTraining()\n}\nlet shoreAssist=null;"
+    },
+    {
+      "line": 1173,
+      "before": " const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';\n const message=$('world63LakeStatus'),control=$('world63LakeAssist');\n if(message.textContent!==label)message.textContent=label;\n const action=shoreAssist?'取消辅助':'辅助回岸';",
+      "after": " const trained=footing.kind==='deep'&&visibleSwimTraining();\n const label=footing.kind==='shore'?'湖边浅水':trained?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';\n const message=$('world63LakeStatus'),control=$('world63LakeAssist');\n if(message.textContent!==label)message.textContent=label;\n if(world63OwnerPlay&&footing.kind==='deep'&&!trained&&$('status')?.textContent==='湖中深水 · 正在游泳。')\n  tell('湖中深水 · 未确认游泳能力。');\n const action=shoreAssist?'取消辅助':'辅助回岸';"
+    },
+    {
+      "line": 1433,
+      "before": "   else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');",
+      "after": "   else tell(visibleSwimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');"
+    }
+  ],
+  "overlapNativeHud": {
+    "c0a63b5": "Both exact apply orders produce identical map bytes; not combined for this checkpoint.",
+    "combinedSha256": "3b0549cc50ee0270b467e89a780c86b567233e7c1d10e5c430ccaf5dabed42c7"
+  },
+  "candidateSha256": "c62039291dc1310b546f6c6df7383ed570115417d70147b98919213ea13f8809",
+  "beforeBytes": 358830,
+  "afterBytes": 359356,
+  "terrain": {
+    "known": "喜乐城银杏路·湖畔公园（湖心桥同地块，coreI+1/coreJ+1）",
+    "regions": "The deployed region marks only this park plot tile.lake; the original geometry then classifies it into shallow/deep. Other city ponds (e.g. 荷塘 rendering subtype) have a water shape but not tile.lake, and do not exercise this game swim display. Sample two points within the same real map lake rather than inventing a second physical water body.",
+    "sources": [
+      "/city2d-region.js:71,77–81,145–149",
+      "/city2d-roam.js:26",
+      "/city2d-geometry.js:77–89"
+    ]
+  },
+  "authority": {
+    "confirm": "The formal projection is true only for an existing stored swimming entry with trained===true, matching native CID and generation, valid certifiedAt not after the game clock; the UI additionally consumes only the already-accepted ordinary GET identity scope and matching current CID. No new API or training grant.",
+    "dontInfer": "No writer/enrollment was verified in the world Worker; compiled literal assignment scan showed zero exact swimming assignments, not proof of absence elsewhere. No real account with that record was used or modified; no certified behavior is inferred for all players from the fixtures."
+  },
+  "originalObserved": "After an ordinary GET fails the formal controller correctly clears identity/scope but intentionally leaves the previous snapshot. At the actual lake the original panel keeps displaying 已具备游泳能力 and first deep entry can announce 正在游泳 with that unverified snapshot. Existing help/control and shallow-footing feedback are distinct.",
+  "candidateScope": "Only map lake text in the original render entry and depth transition. When proof is absent show the original unknown game state, withdraw only the exact stale verified toast once, and never overwrite a different notice. Existing movement pace expression, assistance control, ground geometry, state/data/permissions and preview remain unchanged; no additional calls or actions.",
+  "evidence": {
+    "baselinePassed": 4,
+    "candidatePassed": 7,
+    "total": 7,
+    "changes": "Three unique reversible map hunks against current R136 exact static bytes.",
+    "test": "XILE_EXACT_R136_WORKER=/path/to/verified-r136-worker.mjs node --experimental-vm-modules --test development/release/r136-lake-visible-training-proof.test.mjs",
+    "baseline": "XILE_LAKE_BASELINE=1 (expected exit 1)",
+    "used": "Deployed land/water decoder/template and original deep status handlers + R136 server projection/world identity construction + original society read proof/failure, all with synthetic role records in offline Node. Neither a real browser nor an actual movement route or network is invoked."
+  },
+  "releaseLimits": {
+    "official": "Not deployed, no official login, approved QA account access, real contact or player state operations. A normal authorized player already at the known in-game lake can check shallow/unknown text and existing assistance control under routine use after approval; a confirmed variant requires an existing legitimately recorded current CID/generation, not manufactured credentials or changing an account. If absent, only the isolated certified test has coverage.",
+    "compatibility": "Lake manual-handoff checkpoint 0448ac8 shares the depth-transition line and needs deliberate separate rebase if combined. c0a63b5 exact disjoint combination proved both orders; standalone is preferred. The older archived Git map/society do not contain the matching official identity/frame baseline; use this exact overlay instead of overwriting the site."
+  }
+}
