@@ -177,11 +177,10 @@ export function fireJoystickZone({
 
 export function fireJoystickIntent({zone,previousZone='idle',auto=false,tapped=false}={}){
  if(tapped)return {aim:false,fire:'tap',zone:'idle'};
- if(zone==='trigger'){
+ if(zone==='trigger'||zone==='aim'){
   if(auto)return {aim:true,fire:'auto',zone};
-  return {aim:true,fire:previousZone==='trigger'?'hold':'once',zone};
+  return {aim:true,fire:previousZone==='trigger'||previousZone==='aim'?'hold':'once',zone};
  }
- if(zone==='aim')return {aim:true,fire:'stop',zone};
  return {aim:false,fire:'stop',zone:zone||'idle'};
 }
 

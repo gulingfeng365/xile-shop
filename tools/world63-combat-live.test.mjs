@@ -374,21 +374,24 @@ test('right combat joystick stays hidden unarmed and appears for firearms or thr
  assert.equal(combatJoystickVisible({selected:'rpg7',items:{rpg7:{model:'rpg7'}}}),true);
 });
 
-test('inner joystick ring aims without firing, outer trigger fires, pull-back stops',()=>{
+test('one-step fire-button drag aims and fires without a prior map tap',()=>{
  const inner=fireJoystickZone({dx:28,dy:0,radius:56});
  assert.equal(inner.zone,'aim');
  const innerIntent=fireJoystickIntent({zone:inner.zone,previousZone:'idle',auto:true});
  assert.equal(innerIntent.aim,true);
- assert.equal(innerIntent.fire,'stop');
+ assert.equal(innerIntent.fire,'auto');
+ const semiDrag=fireJoystickIntent({zone:'aim',previousZone:'idle',auto:false});
+ assert.equal(semiDrag.fire,'once');
+ assert.equal(isReleaseFire('frag'),true);
  const outer=fireJoystickZone({dx:46,dy:0,radius:56});
  assert.equal(outer.zone,'trigger');
  assert.ok(outer.dist>=outer.trigger);
  const autoTrigger=fireJoystickIntent({zone:'trigger',previousZone:'aim',auto:true});
  assert.equal(autoTrigger.fire,'auto');
  const semiTrigger=fireJoystickIntent({zone:'trigger',previousZone:'aim',auto:false});
- assert.equal(semiTrigger.fire,'once');
- const pulled=fireJoystickIntent({zone:'aim',previousZone:'trigger',auto:true});
- assert.equal(pulled.aim,true);
+ assert.equal(semiTrigger.fire,'hold');
+ const pulled=fireJoystickIntent({zone:'idle',previousZone:'aim',auto:true});
+ assert.equal(pulled.aim,false);
  assert.equal(pulled.fire,'stop');
  const tap=fireJoystickIntent({tapped:true,zone:'idle'});
  assert.equal(tap.fire,'tap');
