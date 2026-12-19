@@ -55,7 +55,7 @@ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
-import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
+import {g102NearbyWindow,g102WindowAtTap,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
@@ -2797,6 +2797,10 @@ canvas.onclick=e=>{
    openDestinationFinder({selected:{...selected,id:groundOnly?'map-ground':hit||'map-marker'},resolve,mapPick:true});return
   }
   if(armory.aiming()){armory.choose([a,b]);if(armory.canUse())return}
+  if(world63OwnerPlay&&passage?.leg?.openCabinWindow&&canvas.dataset.cabin){
+   const pane=g102WindowAtTap(passage.leg,x,y,a,b);
+   if(pane&&passage.leg.openCabinWindow(pane.side))return
+  }
   let person,closest=Infinity;
   for(const p of crowd){
    const [u,v]=rotate(a-p.x,b-p.y,cam.a);

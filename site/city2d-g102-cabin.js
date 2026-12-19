@@ -34,6 +34,15 @@ export function g102NearbyWindow(leg,x,y){
  return g102WindowApproaches.find(p=>Math.hypot(p.x-x,p.y-y)<=12)??null
 }
 
+// Clicks can use only the one visible pane the passenger is already beside.
+export function g102WindowAtTap(leg,x,y,glassX,glassY){
+ const nearby=g102NearbyWindow(leg,x,y);
+ const pane=nearby&&g102CabinWindows[g102WindowApproaches.indexOf(nearby)];
+ if(!pane)return null;
+ const [u,v,w,h]=pane;
+ return glassX>=u&&glassX<=u+w&&glassY>=v&&glassY<=v+h?nearby:null
+}
+
 // The selected side follows the actual direction of travel in both ways.
 export function g102WindowCamera(pose,side,look=480){
  if(!pose||!Number.isFinite(pose.axis)||!Number.isFinite(pose.x)||!Number.isFinite(pose.y)||![-1,1].includes(side))return null;

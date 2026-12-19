@@ -840,13 +840,18 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      };
      paintCabinRest(clock());
      if(isG102CabinLeg(leg)){
-      const windowButton=btn(details,'到车窗旁看窗外',()=>{
+      function openCabinWindow(side){
        const current=resting(),t=clock(),[x,y]=position(),near=g102NearbyWindow(leg,x,y);
-       if(!near||!current||!game.dataset.cabin||!Number.isFinite(t)||t>=current.arriveMotion)return;
-       if(restore.window?.(near.side)){
-        railHud.collapse();paintRailPosition()
-       }
-      });
+       if(!near||!current||!game.dataset.cabin||!Number.isFinite(t)||t>=current.arriveMotion||
+          restore.windowSide?.()||side!=null&&side!==near.side||
+          current.generation!==railTrip.generation||current.from!==leg.from||current.to!==leg.to||
+          current.line!==line.name||current.departMotion!==railTrip.departMotion||current.arriveMotion!==railTrip.arriveMotion||
+          !restore.window?.(near.side))return false;
+       railHud.collapse();paintRailPosition();
+       return true
+      }
+      leg.openCabinWindow=openCabinWindow;
+      const windowButton=btn(details,'到车窗旁看窗外',()=>openCabinWindow());
       windowButton.dataset.g102WindowAction='';
       paintCabinWindow=t=>{
        const current=resting(),[x,y]=position(),near=g102NearbyWindow(leg,x,y);
