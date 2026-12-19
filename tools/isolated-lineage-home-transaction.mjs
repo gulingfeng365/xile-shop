@@ -27,6 +27,29 @@ const holdsEnterpriseScope=(s,uid,p)=>p.firm!=null||p.role!=null||p.work!=null||
  Object.values(s.enterprises??{}).some(e=>e?.owner===uid)||
  Object.values(s.associations??{}).some(a=>a?.owner===uid&&a.form!=null);
 
+// A portal payment can commit without changing the society head. Sample only
+// the synthetic account's monetary version witnesses, then compare them again
+// inside the receipt INSERT that already carries the society version CAS.
+const accountActivity=`SELECT u.balance,b.deposit,b.frozen,
+ (SELECT count(*) FROM bank_events r WHERE r.user_id=u.id) AS bank_n,
+ (SELECT count(*) FROM wallet_ledger r WHERE r.user_id=u.id) AS wallet_n,
+ (SELECT count(*) FROM orders r WHERE r.user_id=u.id) AS orders_n
+ FROM users u JOIN bank_accounts b ON b.user_id=u.id WHERE u.id=?`;
+const fields=['balance','deposit','frozen','bank_n','wallet_n','orders_n'];
+function bindProvedBatch(db,steps,version,uid,actorBody,money){
+ const [{args:[actor,request,command,delta,nextVersion,worldMs]},...tail]=steps;
+ // The NOT NULL assertion deliberately aborts the entire D1 batch. A mere
+ // conditional INSERT could silently do nothing while the original tail writes.
+ const receipt=db.prepare(`INSERT INTO society_receipts
+  SELECT ?,CASE WHEN EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
+   AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND body=?)
+   AND EXISTS(SELECT 1 FROM (${accountActivity}) a WHERE a.balance=? AND a.deposit=?
+    AND a.frozen=? AND a.bank_n=? AND a.wallet_n=? AND a.orders_n=?)
+   THEN ? ELSE NULL END,?,?,?,?`).bind(actor,version,uid,actorBody,uid,...fields.map(k=>money[k]),
+    request,command,delta,nextVersion,worldMs);
+ return [receipt,...tail.map(x=>db.prepare(x.sql).bind(...x.args))];
+}
+
 export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
  if(!Number.isSafeInteger(initial)||initial<0)throw TypeError('invalid fixture clock');
  const local=sandbox(':memory:'), db=local.XILE_DB;
@@ -55,6 +78,9 @@ export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
      !valid(input.event)||!valid(input.nextCid)||input.world!==world)return reject(400,'input');
   const proof=await select('SELECT * FROM fixture_lineage WHERE event=? AND uid=?').bind(input.event,uid).first();
   if(proof?.uid!==uid||proof.world!==world||proof.next_cid!==input.nextCid)return reject(403,'reservation');
+  const money=parking?null:await select(accountActivity).bind(uid).first();
+  if(!parking&&(!money||fields.some(k=>!Number.isSafeInteger(money[k])||money[k]<0)))
+   return reject(409,'account-activity-proof');
   const {state,version,previous}=await readState(db),epoch=await readWorld63Epoch(db),p=state?.people?.[uid];
   if(epoch?.request_id!==proof.epoch||epoch?.world_ms!==proof.epoch_ms||proof.terminal_ms>now)
    return reject(409,'world-epoch');
@@ -110,11 +136,15 @@ export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
    const draft=planIsolatedRoleLeaseBatch({nextState:state,previous,version,uid,event:input.event,command:serialized,now});
    const proofOfWrites=proveIsolatedRoleLeaseWriteScope({before,version,uid,event:input.event,newCid:data.toCid,epoch,now,batch:draft});
    if(!proofOfWrites.ok)return reject(409,'write-scope:'+proofOfWrites.reason);
-   steps=proofOfWrites.steps.map(x=>db.prepare(x.sql).bind(...x.args));
+   const actorBody=previous.get('people/'+uid);
+   if(typeof actorBody!=='string')return reject(409,'write-scope:old-actor-body');
+   steps=bindProvedBatch(db,proofOfWrites.steps,version,uid,actorBody,money);
   }else steps.push(...writeState(db,state,version+1,previous));
   try{
    await db.batch(steps);
   }catch(err){
+   if(!parking&&/NOT NULL constraint failed: society_receipts\.request_id/.test(String(err)))
+    return reject(409,'race-retry');
    if(/society_conflict|UNIQUE constraint/.test(String(err)))return reject(409,'race-retry');
    return reject(503,'rollback');
   }
