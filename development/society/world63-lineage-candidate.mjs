@@ -54,6 +54,10 @@ export function chooseFirstNpcBirth({terminal,births,through,claim}={}){
   if(b?.sequence!==cursor+i+1||!integer(b.worldMs,previousAt)||!identity(b.cid)||seen.has(b.cid)||b.cid===terminal.cid||
     !['human','npc'].includes(b.actorKind)||!['available','reserved','claimed','terminal'].includes(b.state))
    return wait('invalid-birth-ledger');
+  // An available NPC with unknown custody might be the first eligible birth.
+  // A later candidate cannot displace it until the registrar proves custody.
+  if(b.actorKind==='npc'&&b.state==='available'&&!identity(b.custody))
+   return wait('unverified-birth-custody');
   seen.add(b.cid);previousAt=b.worldMs;
   if(!first&&b.actorKind==='npc'&&b.state==='available'&&b.custody==='unassigned')first=b;
  }
