@@ -512,6 +512,10 @@ export function cabinScene(c,leg,t){
  for(let j=0;j<11;j++)box(c,26,200+j*29,788,2,'#82765939');
  box(c,22,353,796,101,'#708d80',7);
  for(const v of [357,446])box(c,25,v,790,3,cream);
+ // Mark the existing K102 walkway, not a destination, seat or interactable.
+ if(line.mode==='普通铁路'&&line.name==='K102'&&leg.from!==leg.to&&hasOrdinaryRail(leg.from)&&hasOrdinaryRail(leg.to)){
+  box(c,389,420,62,20,ink,4);label(c,420,430,'过道',14);
+ }
  for(let i=0;i<7;i++){
   const x=37+i*112;
   box(c,x,56,94,90,ink,air?38:11);
