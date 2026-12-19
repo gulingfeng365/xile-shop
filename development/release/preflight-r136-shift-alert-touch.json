@@ -1,0 +1,78 @@
+{
+  "source": "e264965860d1b2ff8e678844535d3cd916596d96",
+  "issue29": true,
+  "status": "read-only isolated Chromium confirmed; production not deployed or accepted",
+  "baseline": {
+    "release": "R136",
+    "gitArchive": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "candidate": {
+    "method": "CompressionStream('gzip') for the two exact embedded assets",
+    "workerSha256": "65ebe098946eb4fcf2e24c45b244bd600ab42cbf0eacc181dd49c66e446b260a",
+    "byteLength": 2338074,
+    "cssQuery": "-shift-touch-e264965",
+    "mapUnchanged": true
+  },
+  "assets": [
+    {
+      "rawOld": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+      "gzipOld": "42e2873c7967c01428aad5bc371c3ffe83859861b7fc018838196956ed9ad571",
+      "path": "/city2d.css",
+      "rawNew": "c2231b689f3a27ca9a77dfb51c9eb8037161494cbe2d683e0e248eaa884ea00b",
+      "gzipNew": "a63cd369831f2ce9424cf1fd40fbfd1c8447dd824a16b562caf77877fe7c55f3",
+      "old": "#world63Lake:not([hidden]){position:absolute;left:14px;top:165px;z-index:3;display:flex;align-items:center;gap:6px;max-width:calc(100% - 28px);padding:6px 8px;border-radius:8px;background:#153f39ee;color:#fff7d4;font-size:12px}",
+      "next": "/* Keep the existing shift handoff reachable beside open view controls.\n   Ordinary dry portrait has a 365px minimum scene; presentation/ride do not. */\n@media(pointer:coarse) and (orientation:portrait) and (max-width:420px){\n body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level,.flying,.riding,.onHighway):has(> #world63Lake[hidden]):has(> #game:not([data-passenger],[data-car=\"true\"]))\n  > #shiftAlert:not([hidden]){top:168px;left:8px;right:auto;max-width:calc(100% - 156px);padding-inline:8px}\n}\n\n#world63Lake:not([hidden]){position:absolute;left:14px;top:165px;z-index:3;display:flex;align-items:center;gap:6px;max-width:calc(100% - 28px);padding:6px 8px;border-radius:8px;background:#153f39ee;color:#fff7d4;font-size:12px}"
+    },
+    {
+      "rawOld": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "gzipOld": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+      "path": "/open-world.html",
+      "rawNew": "fef4f22bc84990d430aed5065c133b38ab41063b06440024949c052235e9791f",
+      "gzipNew": "9ad45d6ac97b59d59d72e893cfe370e490bb4a8bf4d8636f8daa6cae48eab9ac",
+      "old": "city2d.css?v=w63owner2-bridge-walk",
+      "next": "city2d.css?v=w63owner2-bridge-walk-shift-touch-e264965"
+    }
+  ],
+  "rollback": {
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "byteIdentical": true,
+    "method": "Restore original two gzip strings from the exact pinned predecessor; do not reconstruct source-only bytes. If base changes, replay only the independent CSS and loader edits and compare all other assets."
+  },
+  "isolatedBrowser": {
+    "url": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-7859086411",
+    "chromium": "143.0.7499.0",
+    "viewports": [
+      [
+        320,
+        568
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "pointer": "touch, coarse",
+    "trusted": true,
+    "newCountsByViewport": {
+      "turnRight": 1,
+      "handoff": 1
+    },
+    "oldCountsByViewport": {
+      "turnRight": 1,
+      "handoff": 0
+    },
+    "reportSha256": "3b161a166cdd6392136285aa37685682a4c060aef7ea2d3e7d3b2fdbcd10d73f",
+    "negative": "Closed controls, passenger, immersive, and actual 520x300 landscape preserved. Synthetic shift; not real handoff, real phone or official site."
+  },
+  "officialAcceptance": {
+    "status": "HOLD unless a naturally eligible ordinary QA character already has an active off-site shift and legal browser access",
+    "steps": [
+      "On the real mobile page under ordinary dry walking, before changing any role or shift, confirm the naturally visible handoff alert and -shift-touch-e264965 in the CSS URL.",
+      "Open view tools. Record both original 44px controls and test the right-turn touch once; show that the handoff control is independently hit-testable and the canvas effect has no jump. Do not submit a real shift handoff.",
+      "If no legitimate precondition or usable coarse pointer is available, leave pending; do not manufacture account/work state."
+    ]
+  }
+}
