@@ -18,9 +18,13 @@ export function openManagedStreetCleanup(env,config,hasIPC,{clock=()=>performanc
   TRIAL_MANAGED:config.TRIAL_MANAGED,TRIAL_PUBLIC_STREET_CLEANUP:config.TRIAL_PUBLIC_STREET_CLEANUP},
   {world,supervisedActor:cap,managed:true});
  if(!model)throw Error('No confirmed public Works footpoint');
+ const maxUnobserved=5000;
  let selected=null,issued=null,loc=null,sampledAt=-Infinity;
  const session=env.db.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?');
- const fresh=()=>loc&&Number.isFinite(clock())&&clock()-sampledAt<=5000&&clock()>=sampledAt?loc:null;
+ const fresh=()=>{
+  const wall=clock();
+  return loc&&Number.isFinite(wall)&&wall>=sampledAt&&wall-sampledAt<=maxUnobserved?loc:null
+ };
  const view=()=>{
   const sample=fresh(),p=sample?model.state(sample):null;
   return p?{location:'喜乐城营造社 · 原正门侧人行落脚点',phase:p.phase,shift:p.shift,
@@ -42,9 +46,11 @@ export function openManagedStreetCleanup(env,config,hasIPC,{clock=()=>performanc
   if(!p||!Number.isSafeInteger(p.worldMs)||p.worldMs<0||typeof p.paused!=='boolean'||
      typeof p.room!=='string'||!Number.isFinite(p.x)||!Number.isFinite(p.y)||![0,1].includes(p.vehicle)||
      loc&&p.worldMs<loc.worldMs)return {ok:false};
-  const result=model.sample(cap,p);
+  const wall=clock();
+  if(!Number.isFinite(wall)||wall<sampledAt)return {ok:false};
+  const result=model.sample(cap,p,{interrupted:!!loc&&wall-sampledAt>maxUnobserved});
   if(!result.ok&&result.code!=='no-isolated-shift')return result;
-  loc={...p};sampledAt=clock();
+  loc={...p};sampledAt=wall;
   return {ok:true}
  }
  return Object.freeze({registerGuest,drive,async fetch(req){

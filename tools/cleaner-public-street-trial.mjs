@@ -30,10 +30,11 @@ export function openIsolatedPublicStreetCleanup(env,{world,supervisedActor,manag
  let handle=null,last;
  const authenticated=actor=>actor===supervisedActor;
  const owns=s=>s&&Number.isSafeInteger(s.worldMs)&&s.worldMs>=0&&typeof s.paused==='boolean';
- function sample(actor,s){
+ function sample(actor,s,{interrupted=false}={}){
   if(!authenticated(actor))return fail('not-authorized');
   if(!handle)return fail('no-isolated-shift');
   if(!owns(s)||s.worldMs<last.worldMs)return fail('sample-rejected');
+  if(interrupted)fixture.breakContinuousObservation(handle);
   // A pause can hold the exact same clock instant and must still prevent completion.
   if(s.paused&&s.worldMs===last.worldMs){last={...s};return {ok:true}}
   // The first post-pause sample must not accrue the interval it bridges.

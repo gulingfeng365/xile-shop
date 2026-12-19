@@ -30,6 +30,15 @@ export function createIsolatedCleanupOrder({target,atTarget,eligible,claimedText
   actor.latest=next;
   return {ok:true}
  }
+ // The transport supervisor can invalidate continuity without creating a
+ // fake location or advancing game time. The same claim and receipt survive.
+ function breakContinuousObservation(handle){
+  const actor=actors.get(handle);
+  if(!actor)return fail('not-authorized');
+  actor.latest=null;
+  if(phase==='claimed'&&claimant===handle)elapsed=0;
+  return {ok:true}
+ }
  function project(room){
   return room===target.room?{target,phase,visible:phase!=='completed'}:null
  }
@@ -52,6 +61,6 @@ export function createIsolatedCleanupOrder({target,atTarget,eligible,claimedText
   phase='completed';
   return {ok:true,replay:false,phase,message:completeText};
  }
- return Object.freeze({issueTestRole,sampleByController,project,dispatch})
+ return Object.freeze({issueTestRole,sampleByController,breakContinuousObservation,project,dispatch})
 }
 
