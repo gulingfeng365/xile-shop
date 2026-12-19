@@ -141,3 +141,35 @@ test('initial shallow or verified dry footpaths alone offer no risk or help requ
  const back=await f.turn(dry);assert.equal(back.mode,'safe-shore');assert.equal(back.temporarilyDown,false);
  assert.equal((await f.loop.requestHelp()).canAsk,false);
 });
+
+test('individually valid deep frames do not combine when their exact footing endpoints do not meet',async()=>{
+ const anotherDeep=[deep[0]+12,deep[1]];
+ assert.equal(readWorld63LakeSafetyFooting(world,span(anotherDeep,anotherDeep,1100,1101,'held'))?.completeDeep,true);
+ const owner=actor(false),f=fixture(owner);
+ assert.equal((await f.turn()).mode,'deep-danger');
+ assert.equal((await f.turn()).mode,'deep-danger');
+ const id=f.queue(anotherDeep,{aim:anotherDeep});
+ assert.equal((await f.loop.observe(id)).mode,'pending-proof');
+ f.redirect((_req,r)=>({...r,motion:span(deep,anotherDeep,r.motion.from,r.motion.at)}));
+ assert.equal((await f.loop.observe(id)).mode,'temporarily-down');
+ assert.strictEqual(f.state(),owner);
+});
+
+test('an unjoined or gapped observation cannot clear verified deep water or pending help',async()=>{
+ const owner=actor(false),f=fixture(owner);
+ await f.turn();
+ assert.equal((await f.loop.requestHelp()).mode,'awaiting-help');
+ const detached=f.queue(dry,{aim:dry});
+ assert.equal((await f.loop.observe(detached)).mode,'pending-proof');
+ f.redirect((_req,r)=>({...r,motion:span(deep,deep,r.motion.from,r.motion.at,'held')}));
+ assert.equal((await f.loop.observe(detached)).mode,'awaiting-help');
+ f.redirect(null);
+ const gapped=f.queue(shore,{aim:deep,gap:true});
+ assert.equal((await f.loop.observe(gapped)).mode,'pending-proof');
+ f.redirect((_req,r)=>({...r,motion:span(deep,shore,r.motion.from-3,r.motion.at)}));
+ assert.equal((await f.loop.observe(gapped)).mode,'safe-shallows');
+ f.redirect(null);
+ const exit=await f.turn(dry);
+ assert.equal(exit.mode,'safe-shore');assert.equal(exit.helpPending,false);
+ assert.strictEqual(f.state(),owner);
+});
