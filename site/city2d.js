@@ -4589,7 +4589,34 @@ const busHud=document.createElement('aside');
 busHud.id='silverBusHud';busHud.hidden=true;
 const busCaption=document.createElement('span');busCaption.setAttribute('aria-live','polite');
 const busBoard=button('上车',()=>enterSilverBus());
-const busCancel=button('取消出行',()=>{if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}});
+let busCancelPress=null;
+const busCancel=button('取消出行',()=>{
+ busCancelPress=null;
+ if(!cancelAutoTrip()){busWait=null;busHud.hidden=true}
+});
+function cancelPressMatchesWait(){
+ if(!busCancelPress)return false;
+ if(performance.now()>=busCancelPress.until||busCancelPress.trip!==autoTrip||
+    busCancelPress.wait!==busWait||autoTrip?.state!=='wait'||busWait.planned!==autoTrip.leg){
+  busCancelPress=null;return false
+ }
+ return true;
+}
+busCancel.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'||!e.isPrimary||e.button!==0||!busWait||
+    autoTrip?.state!=='wait'||busWait.planned!==autoTrip.leg||silverRide)return;
+ // Do not cancel on press. Keep automatic boarding from hiding the control before the native click.
+ busCancelPress={id:e.pointerId,trip:autoTrip,wait:busWait,until:performance.now()+5000};
+});
+for(const type of ['pointermove','pointerup','pointercancel'])document.addEventListener(type,e=>{
+ if(busCancelPress?.id!==e.pointerId)return;
+ const r=busCancel.getBoundingClientRect();
+ if(type==='pointercancel'||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){
+  busCancelPress=null;return
+ }
+ // A synthesized tap can dispatch click after pointerup.
+ if(type==='pointerup')busCancelPress.until=Math.min(busCancelPress.until,performance.now()+400);
+},true);
 const busLastWalk=button('查找剩余步行路线',()=>{
  if(autoTrip?.state!=='paused-at-stop')return;
  autoTrip.state='resume-connector';busLastWalk.hidden=true;
@@ -4782,6 +4809,7 @@ function updateSilverBus(confirmedPhase=null){
   if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
  }
+ if(cancelPressMatchesWait())return;
  const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);
  const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);
  if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}
