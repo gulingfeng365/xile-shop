@@ -17,3 +17,28 @@
  #walk-route{top:var(--top);left:50%;right:auto;transform:translateX(-50%)}
  #exp-waypoint-label{left:60%;transform:translateX(-50%);font-size:12px;max-width:min(calc(100% - 335px),210px);padding:6px 10px;top:calc(var(--top) + 56px);text-align:center}
 }
+#walk-destinations .walk-tabs{display:flex;gap:5px;padding:4px;background:#e7e7da;border-radius:14px;margin:0 0 14px}
+#exp-view #walk-destinations .walk-tabs button{background:transparent;color:#325341;box-shadow:none;flex:1;font-size:13px;padding:5px;white-space:nowrap;border-radius:11px}
+#exp-view #walk-destinations .walk-tabs button[aria-pressed=true]{background:#205743;color:white}
+#walk-destinations small{margin-left:6px;font-size:11px;opacity:.8;white-space:nowrap}
+#exp-view #walk-destinations #exp-clear-waypoint:not([hidden]){margin:0 0 12px}
+#house-status{position:absolute;top:calc(var(--top) + 56px);right:var(--right);border-radius:23px;padding:10px 13px;background:#152e2de0;color:#ffe5ac;font-size:13px;white-space:nowrap}
+#house-lift{background:#183431;color:#fff9eb;border:none;width:min(368px,92%);padding:18px 19px 23px;border-radius:20px;max-height:calc(100% - 32px);touch-action:pan-y;overscroll-behavior:contain}
+#house-lift::backdrop{background:#0e1d20a6}
+#house-lift header{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:17px}
+#house-lift p{color:#b8d6cd;font-size:13px}
+#house-lift div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#exp-view #house-lift div button{background:#38514d;border-radius:12px;font-variant-numeric:tabular-nums;padding:5px 2px}
+#exp-view #house-lift div button:first-child{color:#b9fcd4}
+#exp-view #house-lift div button:disabled{color:#373324;background:#f4d79b}
+#exp-view #house-lift div button:enabled:is(:focus-visible,:hover){background:#47766d}
+#exp-view[data-building] #door{background:#174536eb;border:1px solid #d2e1b299}
+@media(max-width:500px){
+ #house-status{font-size:12px;max-width:65%;top:calc(var(--top) + 159px);left:var(--left);right:auto;white-space:normal}
+ #walk-destinations .local-stops{gap:8px}
+ #exp-view #walk-destinations .local-stops button{font-size:13px}
+ #exp-view #door{white-space:normal;font-size:13px;max-width:calc(100% - 135px)}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #house-status{top:var(--top);left:50%;right:auto;transform:translateX(-50%);font-size:12px}
+}

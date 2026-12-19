@@ -60,3 +60,7 @@
 .range-rounds{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.2rem .85rem;margin:-.2rem 0 .68rem;padding:.26rem .65rem;background:#101f3c;border:1px solid #30496f;border-radius:.55rem;font-size:.84rem;font-variant-numeric:tabular-nums;color:#e4edf7}.range-rounds a{color:#b5ffeb;text-underline-offset:.18em;min-height:40px;display:inline-flex;align-items:center}
 .range-warm-glow{position:absolute;left:calc(50% - 17px);top:-12px;width:34px;height:34px;opacity:0;border-radius:50%;background:radial-gradient(circle,#ffd58c 0%,#edab6666 34%,transparent 68%);pointer-events:none}.range-warm-glow::after{content:"";position:absolute;inset:9px;background:#ffe0a0;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 39%)}.range-arena[data-equipped="range-glow-launcher"] .range-device{filter:none}.range-arena[data-equipped="range-glow-launcher"] .range-device i{background:#ffd68e;box-shadow:0 0 .75rem #ffce6265}
 @media(prefers-reduced-motion:reduce){.range-warm-glow{display:none!important}}
+
+/* A visual of the selected arcade item, outside the nine input cells. */
+.range-portrait{position:absolute;pointer-events:none;left:3%;bottom:.3rem;width:min(30%,8.5rem);height:auto;filter:drop-shadow(0 3px 3px #020e24aa)}
+.range-tools{flex-wrap:wrap}

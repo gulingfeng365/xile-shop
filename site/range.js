@@ -1,6 +1,9 @@
 (() => {
   'use strict';
-  const gearNames=Object.freeze({'range-glow-launcher':'流光靶场发射器','range-starbridge-c1':'星桥 C1 靶场手枪','range-windwatch-s2':'巡风 S2 靶场手枪','range-grayridge-r1':'灰岭 R1 步枪'});
+  // Store, inventory and arcade all use the same visual catalog.
+  const gearNames=Object.freeze(Object.fromEntries((window.XileRangeProps||[])
+    .filter(p=>p.section==='range'&&/^range-[a-z0-9-]+$/.test(p.id))
+    .map(p=>[p.id,p.name])));
   const isGear=id=>Object.prototype.hasOwnProperty.call(gearNames,id);
   const roundId='game-practice-round';
   const mayAnimate=()=>!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -70,7 +73,29 @@
     const d=await res.json();
     return [...new Set((Array.isArray(d.inventory)?d.inventory:[]).filter(x=>isGear(x?.id)&&Number(x?.quantity)>0).map(x=>x.id))];
   }
-  window.XilePracticeRounds=Object.freeze({isGear,gearNames,roundId,makeStock,ownedGear,mayAnimate,glow});
+  // The same selected item appears both in the arcade and in the duel lobby.
+  // Keep the catalog artwork if the browser cannot start a WebGL renderer.
+  async function gearPortrait(selector){
+    const id=selector.value;
+    if(!isGear(id))return null;
+    let portrait;
+    try{
+      const {sportPortrait}=await import('/three-walk/sport-view.js?v=south1');
+      if(!selector.isConnected||selector.value!==id)return null;
+      portrait=sportPortrait(id,'arcade');
+    }catch{
+      if(!selector.isConnected||selector.value!==id)return null;
+      portrait=document.createElement('img');
+      portrait.alt='';
+      portrait.src='/item-art/'+id+'.svg?v=south1';
+      portrait.style.objectFit='contain';
+      portrait.style.aspectRatio='512 / 224';
+    }
+    portrait.dataset.sku=id;
+    portrait.setAttribute('aria-hidden','true');
+    return portrait;
+  }
+  window.XilePracticeRounds=Object.freeze({isGear,gearNames,roundId,makeStock,ownedGear,mayAnimate,glow,gearPortrait});
 })();
 (() => {
   'use strict';
@@ -115,6 +140,21 @@
     if(guard)guard.disabled=pending;
     render();
   }
+  // Keep the existing pedestal and free mode fully usable without WebGL.
+  let painted=null;
+  function paintGear(){
+    const id=gear.value;
+    arena.dataset.equipped=id;
+    if(painted===id)return;
+    painted=id;
+    arena.querySelector('.range-portrait')?.remove();
+    if(!round.isGear(id))return;
+    round.gearPortrait(gear).then(portrait=>{
+      if(!portrait||gear.value!==id||arena.querySelector('.range-portrait'))return;
+      portrait.className='range-portrait';
+      arena.append(portrait);
+    });
+  }
   async function loadGear(){
     if(pending||unconfirmed||typeof fetch!=='function')return;
     try{
@@ -123,7 +163,7 @@
       for(const opt of [...gear.options].slice(1))opt.remove();
       for(const id of owned){const opt=document.createElement('option');opt.value=id;opt.textContent=round.gearNames[id];gear.append(opt);}
       gear.value=owned.includes(last)?last:'';gearWrap.hidden=!owned.length;
-      arena.dataset.equipped=gear.value;paintStock();
+      paintGear();paintStock();
     }catch{}
   }
   function focusAt(index, focus = true) {
@@ -263,7 +303,7 @@
     focusAt(next);
   });
   guard?.addEventListener('change',()=>start(false));
-  gear.addEventListener('change',()=>{arena.dataset.equipped=gear.value;if(unconfirmed&&unconfirmed.gearId!==gear.value){unconfirmed=null;stock.abandon();}paintStock();});
+  gear.addEventListener('change',()=>{paintGear();if(unconfirmed&&unconfirmed.gearId!==gear.value){unconfirmed=null;stock.abandon();}paintStock();});
   reset.addEventListener('click',() => start(true));
   replay.addEventListener('click',() => start(true));
   start(false);

@@ -17,7 +17,7 @@ function obstruction(q,people,colliders){
  const X=W*Math.abs(c)+L*Math.abs(s),Z=W*Math.abs(s)+L*Math.abs(c);
  // Kerbs stop the car body, not just the centre. The two ramps are for pedestrians.
  if(Math.abs(q.x)+X>2.422)return 'curb';
- if(q.z-Z< -4.30||q.z+Z>14.25)return 'end';
+ if(q.z-Z< -74.7||q.z+Z>14.25)return 'end';
  for(const p of people)if(clearance(q,p.x,p.z)<.50)return 'yield';
  for(const b of colliders){
    const w=(b.x1-b.x0)/2,h=(b.z1-b.z0)/2;

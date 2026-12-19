@@ -17,3 +17,8 @@
 #exp-phone-dialog::backdrop{background:#142b268c}
 #exp-phone-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px}
 #exp-phone-frame{border:0;width:100%;height:100%;background:#122923}
+#walk-cover{width:100%;aspect-ratio:1.76;display:block;object-fit:cover;border-radius:17px;margin-bottom:18px}
+#walk-start{display:flex;gap:5px;flex-wrap:wrap;margin:-5px 0 18px}
+#walk-start a{display:inline-flex;min-height:43px;flex:1;align-items:center;justify-content:center;white-space:nowrap;color:#244d42;background:#dbe5d8;border-radius:9px;padding:6px 8px;font-size:14px}
+#walk-start a[aria-current],#walk-start a:hover{color:white;background:#23543e}
+@media(max-width:382px){#walk-start a{font-size:12px;padding:5px}}

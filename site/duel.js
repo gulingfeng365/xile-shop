@@ -33,7 +33,22 @@
   ],{duration:245});
   animation.onfinish=animation.oncancel=()=>{if(!ui.beam.getAnimations().some(a=>a!==animation&&a.playState==='running'))delete ui.beam.dataset.moving;};
  }
+ let shownId=null;
+ function previewSelection(){
+  const selector=ui['player-gear'], id=selector.value;
+  if(id===shownId)return;
+  shownId=id;
+  document.getElementById('duel-portrait')?.remove();
+  if(!round.isGear(id))return;
+  round.gearPortrait(selector).then(portrait=>{
+   if(!portrait||selector.value!==id||get('portrait'))return;
+   portrait.id='duel-portrait';
+   portrait.style.cssText+='display:block;width:min(100%,10rem);height:auto;filter:drop-shadow(0 3px 4px #020e24aa)';
+   selector.after(portrait);
+  });
+ }
  function draw(){
+  previewSelection();
   ui.own.textContent=own+' / 3';ui.other.textContent=other+' / 2';
   ui.rival.textContent=selected?names(selected):'NPC 玩家';
   const equipped=round.isGear(ui['player-gear'].value);
