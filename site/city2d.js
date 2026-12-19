@@ -68,7 +68,7 @@ import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
-import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook,drivingLookTarget} from './city2d-projection.js';
+import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook} from './city2d-projection.js';
 import {sport} from './city2d-sport.js';
 import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js';
 import {pickup} from './city2d-escort.js';
@@ -1621,9 +1621,11 @@ function draw(t){
   }else{delete canvas.dataset.encounter;delete canvas.dataset.transfer}
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
-  const [driveLookX,driveLookY]=world63OwnerPlay?drivingLook.sample(t,{
+  // Street camera look-ahead eases toward heading/speed. Collision still
+  // zeros throttle on the same frame; only the cosmetic offset is damped.
+  const [driveLookX,driveLookY]=drivingLook.sample(t,{
    active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale
-  }):car?drivingLookTarget(heading,throttle):[0,0];
+  });
   const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
   const lead=!indoor()&&x>=coreX&&x<coreX+840&&y>coreY?Math.min(1,(y-coreY)/190)*Math.min(1,(840+coreX-x)/160)*Math.max(0,h/2-200*scale):0;
