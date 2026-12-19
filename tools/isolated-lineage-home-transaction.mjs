@@ -20,6 +20,11 @@ const isTerminal=p=>p?.deceased===true||p?.lifeStatus==='deceased'||p?.incident?
 // time alone is not an authoritative arrival or a settled seat release.
 const unresolvedJourney=p=>['railJourney','metro2Journey','flight','busRide','coastRide','tram','ride']
  .some(k=>p[k]!=null);
+// Company scopes are independently owned records, not personal inheritance inventory.
+const holdsEnterpriseScope=(s,uid,p)=>p.firm!=null||p.role!=null||p.work!=null||p.unit!=null||p.assignment!=null||
+ Object.values(s.firms??{}).some(f=>f?.owner===uid||Array.isArray(f?.staff)&&f.staff.includes(uid))||
+ Object.values(s.enterprises??{}).some(e=>e?.owner===uid)||
+ Object.values(s.associations??{}).some(a=>a?.owner===uid&&a.form!=null);
 
 export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
  if(!Number.isSafeInteger(initial)||initial<0)throw TypeError('invalid fixture clock');
@@ -74,9 +79,10 @@ export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
    return reject(409,'receipt-scope');
   }
   if(p.cid!==data.fromCid||p.generation!==proof.generation||!isTerminal(p)||p.suspended||
-    p.assignment||p.work||Object.values(state.people).some(q=>q.cid===data.toCid)||
+    Object.values(state.people).some(q=>q.cid===data.toCid)||
     state.npcs?.some(q=>(q?.cid??q?.id)===data.toCid))return reject(409,'actor-scope');
   if(unresolvedJourney(p))return reject(409,'journey-in-progress');
+  if(holdsEnterpriseScope(state,uid,p))return reject(409,'enterprise-scope-review');
   const selected=chooseOwnHumanContinuation({
    terminal:{eventId:input.event,state:'confirmed-death',actorKind:'human',ownerId:uid,cid:p.cid,
     worldMs:proof.terminal_ms,generation:p.generation},
