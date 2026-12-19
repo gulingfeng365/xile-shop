@@ -13,8 +13,10 @@ import {blockCoords} from './city2d-grid.js';
 import {findFootPath} from './city2d-journey-guide.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js';
+import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION} from './city2d-settlement-population.js';
 
 export const populationPerBlock=19;
+export const sceneResidentCap=SCENE_RESIDENT_CAP;
 export const second=50000,day=86400000;
 const mod=(x,m)=>((x%m)+m)%m;
 // NPC schedules are projected from an authoritative world instant, not
@@ -174,13 +176,19 @@ const palette=['#42746d','#ab5241','#755488','#d48338','#477691','#946447'];
 export function identity(id){
  if(typeof id!=='string')return;
  if(id.startsWith('walk-'))return visitor(id);
- const local=/^local-(\d{1,5})-(-?\d{1,5})-(\d{1,2})$/.exec(id);
+ const local=/^local-(\d{1,5})-(-?\d{1,5})-(\d{1,3})$/.exec(id);
  if(local){
   const i=+local[1],j=+local[2],slot=+local[3],area=areaAt(i,j);
-  if(slot>=populationPerBlock||!area||id!=='local-'+i+'-'+j+'-'+slot)return;
-  const seed=i*4019+j*11+slot;
+  if(slot>=blockResidentCount(i,j)||!area||id!=='local-'+i+'-'+j+'-'+slot)return;
+  const seed=i*4019+j*11+slot,student=isStudentSlot(area,slot);
   return {id,i,j,slot,seed,city:area.city,...appearance(i,j,slot),
-   job:localJob(area.city,slot)};
+   job:student?'学生':localJob(area.city,slot),student,role:student?'student':localJob(area.city,slot)};
+ }
+ const occasional=parseOccasionalId(id);
+ if(occasional){
+  const {i,j,slot,area,seed}=occasional;
+  return {id,i,j,slot,seed,city:area.city,...appearance(i+19,j-7,slot+11),
+   job:['采购员','顾客','访客','过路旅客','轮班工'][seed%5],occasional:true,role:'intermittent'};
  }
  if(/^ginkgo-[0-8]$/.test(id)){
   const slot=+id.slice(-1);
@@ -237,9 +245,12 @@ export function routinePhase(p,now,delay=0){
  // bought dinner and returned home every three in-game hours. Country-wide
  // play follows the same authoritative day as all other residents instead.
  const dailyOld=p.old&&national,legacyOld=p.old&&!dailyOld;
+ const householdStart=p.student?(isWeekendAt(now)?9+p.slot%3:7+p.slot%2):
+  p.slot<9?7+p.slot%3:p.slot<LEGACY_BLOCK_POPULATION?[5,6,10,11,12,13,14,17,20,22][p.slot-9]:
+  [5,6,7,8,10,11,13,14,16,17,19,21][p.slot%12];
  const start=cityCrew(p)?morningArrivals.get(p.index)/50-63-p.seed%13:
   dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
-  p.index!=null?mod(4-p.slot*4,24)*72:72*(p.slot<9?7+p.slot%3:[5,6,10,11,12,13,14,17,20,22][p.slot-9]);
+  p.index!=null?mod(4-p.slot*4,24)*72:72*householdStart;
  const period=legacyOld?216:1728;
  const time=mod((now-delay)/second+576-start+(legacyOld?p.slot*24:-(p.seed%13)),period);
  const shiftEnd=620+(p.slot%4)*20;
@@ -251,6 +262,8 @@ export function routinePhase(p,now,delay=0){
 }
 export const legs=['出门通勤','在岗','下班买饭','选购晚餐','前往亲友家','探亲','回家','在家休息'];
 const householdLegs=['出门通勤','在岗','下班买饭','选购晚餐','买好饭回家','在家吃晚饭','在家休息','在家休息'];
+const studentLegs=['出门上学','在校上课','午间离校','校园附近办事','放学回家','在家休息','在家休息','在家休息'];
+const studentWeekendLegs=['出门活动','街区停留','午间办事','选购','前往亲友家','回家','在家休息','在家休息'];
 const oldLegs=['去交班','等同事','去买饭','挑选面包','去见亲友','等家人','回家','在家门口'];
 const oldDailyLegs=['出门通勤','在工作地点','下班买饭','选购晚餐','前往亲友家','在校门等家人','回家','在家门口'];
 export function activityAt(p,k,n,inactive,cover,note,now){
@@ -263,6 +276,7 @@ export function activityAt(p,k,n,inactive,cover,note,now){
    return n.familyVisit.met?'和家人聊天':'给家人留话';
   if(n?.plan?.visit==='clinic'&&k<6)return k===4?'前往医院':'复诊';
  }
+ if(p.student)return (isWeekendAt(now)?studentWeekendLegs:studentLegs)[k];
  return (p.old?(national?oldDailyLegs:oldLegs):p.i!=null&&p.index==null?householdLegs:legs)[k];
 }
 const routeKeys=['home','office','office','shop','shop','visit','visit','home','home'];
@@ -275,11 +289,42 @@ function insideStop(p,stop){
  const market=stop.room==='shop:1',place=mod(p.seed,market?12:21);
  return {x:market?104+place%5*110:108+place%7*99,y:market?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1}
 }
+function schoolDoor(map,city){
+ if(city==null||!layouts[city])return;
+ const {i,j}=address(city,5),tile=tileAt(map,i,j);
+ return door(tile,tile?.lots?.find(l=>l.use==='education')||tile?.lots?.[0]);
+}
+function occasionalLocate(map,p,now){
+ const book=block(map,p.i,p.j);
+ if(!book?.home||!book?.shop)return;
+ const outing=occasionalSchedule(p,now);
+ const dest=outing.kind==='visit'?(book.visit||book.home):
+  outing.kind==='travel'?book.office||book.shop:
+  outing.kind==='shift'?book.office||book.shop:book.shop;
+ const from=outing.active&&outing.progress<0.45?book.home:dest;
+ const to=outing.active?(outing.progress<0.45?dest:book.home):book.home;
+ const moving=outing.active&&from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
+ let pos;
+ if(moving)pos={room:'street',...walk(map,from.at,to.at,outing.progress<0.45?outing.progress/0.45:(outing.progress-0.45)/0.55,p.seed)};
+ else if(to.room==='street')pos={room:'street',x:to.at[0],y:to.at[1],dir:1,step:0};
+ else pos={room:to.room,...insideStop(p,to)};
+ return {...p,...pos,activity:outing.phase,intent:outing.intent,phase:outing.phase,
+  origin:from.name,destination:to.name,home:book.home.name,workplace:dest.name,
+  progress:outing.progress,role:'intermittent',door:to.at,entrance:to.room,
+  color:p.color??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
+  commuting:outing.active&&(outing.kind==='shift'||outing.kind==='travel'),
+  greeting:'我是附近的'+p.job+'，现在'+outing.phase+'。'};
+}
 export function locate(map,p,now,companies,changes={},forDialogue=false){
  if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
+ if(p.occasional)return occasionalLocate(map,p,now);
  const f=companies[p.firm],n=f?.crew?.[p.slot];
  if(n?.detained||n?.resting)return;
- const addressBook=p.old?oldHomeRoute(map,p):p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
+ let addressBook=p.old?oldHomeRoute(map,p):p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
+ if(p.student&&addressBook){
+  const school=schoolDoor(map,p.city);
+  if(school)addressBook={...addressBook,office:school};
+ }
  if(!addressBook?.home||!addressBook?.shop||!addressBook?.office)return;
  const note=changes[p.id],delay=delayAt(note,now);
  const phase=routinePhase(p,now,delay),k=phase.index;
@@ -346,9 +391,9 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
   groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
   commuting:!cover&&!waiting&&k===0&&p.job!=null,
-  intent:intentFromActivity(waiting?'准备出门':activity,k===0?'commute_work':k>=6?'return_home':'dwell'),
+  intent:intentFromActivity(waiting?'准备出门':activity,p.student?(k===0||k===4?'commute_school':k>=6?'return_home':'dwell'):k===0?'commute_work':k>=6?'return_home':'dwell'),
   phase:waiting?'准备出门':activity,origin:from.name,home:addressBook.home.name,workplace:addressBook.office.name,
-  progress:moving?phase.f:1,role:p.job,
+  progress:moving?phase.f:1,role:p.student?'student':p.job,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(waiting?'我还没出门。':moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+(waiting?'准备出门':activity),
   reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
@@ -389,7 +434,8 @@ export function roomTile(map,room){
  if(pos)return tileAt(map,pos.i,pos.j);
 }
 function neighborhood(map,tiles,size){
- const key=tiles.map(t=>t?.key).join(',')+'@'+size;
+ const cap=Math.min(size,sceneResidentCap);
+ const key=tiles.map(t=>t?.key).join(',')+'@'+cap;
  const scenes=memo(map).scenes;
  if(scenes.has(key))return scenes.get(key);
  const ids=new Set(),visible=new Set(),cities=new Set();
@@ -398,7 +444,7 @@ function neighborhood(map,tiles,size){
   visible.add(tile.key);
   if(!tile.key)for(let k=0;k<9;k++)ids.add('ginkgo-'+k);
   const i=column(tile.x),j=row(tile.y);
-  for(const u of [i-1,i])if(areaAt(u,j))for(let k=0;k<size;k++)ids.add('local-'+u+'-'+j+'-'+k);
+  for(const u of [i-1,i])if(areaAt(u,j))for(let k=0;k<Math.min(cap,blockResidentCount(u,j));k++)ids.add('local-'+u+'-'+j+'-'+k);
   for(const [city,sites] of layouts.entries())if(sites.some(([a,b])=>Math.abs(i-a)<=2&&Math.abs(j-b)<=1))cities.add(city);
  }
  for(const city of cities)for(let k=0;k<60;k++)ids.add('civic-'+(city*60+k));
@@ -446,6 +492,12 @@ export function householdContact(person){
  if(person.old)return identity('ginkgo-'+(slot+1)%9);
  if(person.index!=null)return identity('civic-'+(person.firm*5+nextOfKin(slot)));
  if(person.i==null)return;
+ if(person.occasional)return identity('local-'+person.i+'-'+person.j+'-0');
+ const count=blockResidentCount(person.i,person.j);
+ if(slot>=LEGACY_BLOCK_POPULATION){
+  const next=LEGACY_BLOCK_POPULATION+(slot-LEGACY_BLOCK_POPULATION+1)%Math.max(1,count-LEGACY_BLOCK_POPULATION);
+  return identity('local-'+person.i+'-'+person.j+'-'+(next===slot?(slot+1<count?slot+1:LEGACY_BLOCK_POPULATION):next));
+ }
  const base=Math.min(15,3*Math.floor(slot/3));
  const next=base+(slot-base+1)%(base===15?4:3);
  return identity('local-'+person.i+'-'+person.j+'-'+next)
