@@ -4364,7 +4364,7 @@ if(world63OwnerPlay){
 }else $('routeCard').append(journeyHud);
 // Route only through existing walkable geometry. When equal alternatives
 // exist, prefer leaving the roadway; intersections remain crossable.
-function startFootSegment(target){
+function startFootSegment(target,{cacheInitialGround=false}={}){
  if(watching)stopWatching();
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
@@ -4376,7 +4376,8 @@ function startFootSegment(target){
  // Synchronous ordinary-walk continuation tests many of the same ground
  // points in A* and its edge sweeps. Reuse only terrain within this call;
  // moving bodies, search budget and the swept path are unchanged.
- const terrain=world63OwnerPlay&&target.transit===true&&target.mode==='步行'&&!exactBusPoint&&!indoor()?new Map():null;
+ const ordinaryGround=cacheInitialGround===true||target.transit===true&&target.mode==='步行';
+ const terrain=world63OwnerPlay&&ordinaryGround&&!exactBusPoint&&!indoor()?new Map():null;
  let samples=0;
  function groundPassable(i,j){
   if(!terrain||coastService&&nearCoastFerry(i,j))return walkable(i,j);
@@ -4467,7 +4468,8 @@ function updateBridgeApproach(manual){
   continuation:{name,x:u,y:v,end:1-route.begin}};
  $('action').textContent='原路返回';tell('正在步行过天桥，下桥后继续前往 '+name+'。')
 }
-function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
+const firstFootGroundCachePoints=new WeakSet();
+function guideWalkingDestination(name,u,v,{allowBridge=true,cacheInitialGround=false}={}){
  if(manualLakeFooting()){tell('请先手动返回岸上，再继续导航。');return}
  if(indoor()){tell('请先走到街上，再开始全程步行。');return}
  stop();clearInput();bridgeApproach=null;
@@ -4483,7 +4485,12 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
   transitGuide.start({name:name+' · 经天桥',point},'步行',point,{retryObstructions:true});
   bridgeApproach.marker=waypoint;return;
  }
- transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
+ const point={x:u,y:v};
+ // Grant only this raw point's synchronous initial planner call; marker,
+ // mode, arrival and retry semantics stay unchanged.
+ if(cacheInitialGround===true&&world63OwnerPlay)firstFootGroundCachePoints.add(point);
+ try{transitGuide?.start({name,point:{x:u,y:v}},'步行',point,{retryObstructions:true})}
+ finally{firstFootGroundCachePoints.delete(point)}
 }
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
 function footRoutePaused(){
@@ -4501,7 +4508,10 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  currentPosition:()=>[x,y],
  retryWhen:point=>pedestrianVehicleBlocked(roadBodies,x,y,point.x,point.y),
  blockedRetryDelay:6000,blockedRetryLimit:Infinity,
- startWalk:point=>{stop();clearInput();return startFootSegment(point)},
+ startWalk:point=>{
+  const cacheInitialGround=firstFootGroundCachePoints.delete(point);
+  stop();clearInput();return startFootSegment(point,{cacheInitialGround})
+ },
  continueWalk:startFootSegment,
  segmentEnded:next=>path===next&&next?.length===0,
  walkActive:next=>path===next&&next.length>0,
@@ -5383,7 +5393,7 @@ function selectFormalDestination(name,point){
  $('travel').close();if(autoTrip)cancelAutoTrip();transitGuide?.cancel();
  const [u,v]=point;
  if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
- guideWalkingDestination(name,u,v)
+ guideWalkingDestination(name,u,v,{cacheInitialGround:$('walkTrip')?.checked===true})
 }
 function resolveMapAccess(name,point,{approximate=true}={}){
  const p=destinationAccess(point,(u,v)=>walkable(u,v,0),{approximate});
