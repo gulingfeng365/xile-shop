@@ -1,0 +1,158 @@
+{
+  "schema": "xile-r136-k102-aisle-exact-assets/v1",
+  "disposition": "isolated exact asset preflight, awaiting legally occupied same ride; not released",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "cloudflareVersion": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "source": "9f05358a05fc208b7d394a9bbc6f87600a60ca25",
+  "applied": "Only the unique boardPassenger K102 insert on the real payload, plus the unique HTML map URL cache tag. Original on-foot selection and original geometry import remain.",
+  "assets": {
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "ae65611dac42064e5aa3f8777f2d15cf06c647218942be88f965ffb4c19372db",
+      "bytes": 14139,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+          "next": "/world63-assets/city2d.js?v=r136-k102-aisle-9f05358"
+        }
+      ],
+      "hunks": 0
+    },
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "442b0c0f88fed634837f163bd66a6a70d7f35aa71972bf3bf2a35e8ffc2a4188",
+      "bytes": 359050,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 1
+    },
+    "/city2d-society.js": {
+      "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "after": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "bytes": 83059,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-transit.js": {
+      "before": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "after": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "bytes": 70564,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-geometry.js": {
+      "before": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "after": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "bytes": 8526,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-journey-guide.js": {
+      "before": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "after": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "bytes": 14335,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    }
+  },
+  "confirmed": {
+    "geometryUnchanged": true,
+    "cityImportsSameGeometry": true,
+    "physicsAndPickerPreserved": true,
+    "sameCabinAnchor": true,
+    "scopeK102Only": true,
+    "noArrivalChange": true
+  },
+  "adjacentChanges": {
+    "455a7f5": {
+      "product": "public waiting hall seat",
+      "exactOldContextCounts": [
+        {
+          "path": "/city2d-geometry.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        },
+        {
+          "path": "/city2d.js",
+          "rawCount": 1,
+          "nowCount": 1
+        }
+      ],
+      "composed": false
+    },
+    "84dd0a6": {
+      "product": "first-person reset upon actual railroad leave",
+      "fullDiffContextCounts": [
+        1,
+        0
+      ],
+      "unmodifiedInnerLeaveAnchorCounts": [
+        1,
+        1
+      ],
+      "composed": false,
+      "notes": "Same map file and adjacent context. K102 inserts before const leave; 84dd inserts inside leave. Standalone preserves the entire leave function byte-for-byte. Use the exact inside-body anchor and a new baseline if released later; do not use Git full old context or combine deployment for this check."
+    }
+  },
+  "acceptance": {
+    "lawfulPrecondition": "Already in an authorized ordinary K102 cabin. Do not create a new rail passage or log into an account to obtain it.",
+    "expectedCoordinates": "Existing service remains at (420,402). Click unblocked central aisle (420,305) from a nearby actual aisle footpoint: target stays at (420,305) instead of (420,402).",
+    "browser": false,
+    "website": false,
+    "deployed": false
+  },
+  "evidenceMethod": "Read-only extraction of actual Cloudflare multipart worker; authenticate source hash. Patch old source snippets only with unique match surrounding release suffixes. Reversible JS and cache-only HTML hashes above. No existing geometry, viewport, ticket, station name or other test re-run."
+}
