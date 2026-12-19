@@ -1,0 +1,56 @@
+{
+  "status": "preflight-only, not deployed or accepted",
+  "base": {
+    "release": "R137",
+    "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "source": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+    "worker": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "bytes": 2338042,
+    "moduleRead": "active pinned version include=modules"
+  },
+  "candidate": {
+    "worker": "207cfa5f240802201e6dd1db275ccdd86bdde9773a01141682fbbfd5cf423694",
+    "bytes": 2338090,
+    "exactByteReversal": true,
+    "onlyTwoAssets": true
+  },
+  "assets": {
+    "/city2d.js": {
+      "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "after": "58357fa1675b463d168e18359ba3edada8b5f9645c49c61e6e421d49564d22fb",
+      "anchorLinesBefore": [
+        3337
+      ],
+      "edits": [
+        [
+          "   room['mall-showcase']=[sunnyShowcase.x,sunnyShowcase.y,'橱窗展柜','查看橱窗展柜',furniture[sunnyShowcase.fixture]];\n   locNames['mall-showcase']='橱窗展柜';guideLines['mall-showcase']='走到展柜旁，可点亮实际陈列。'",
+          "   room['mall-showcase']=[sunnyShowcase.x,sunnyShowcase.y,'橱窗展柜','参观展柜（不交易）',furniture[sunnyShowcase.fixture]];\n   locNames['mall-showcase']='橱窗展柜';guideLines['mall-showcase']='走到展柜旁，可点灯参观；这里不买卖展品。'"
+        ]
+      ]
+    },
+    "/open-world.html": {
+      "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "after": "734017778822a73f47d359dc586e014906a07106e1be4fb20dd9d9b34107f0db",
+      "anchorLinesBefore": [
+        5
+      ],
+      "edits": [
+        [
+          "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"></script></head>",
+          "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-showcase-not-sale\"></script></head>"
+        ]
+      ]
+    }
+  },
+  "scope": "Two UI strings in existing guarded first-floor fixture only—same door, same showcase and lamp, no price/stock/receipt/store purchase or role",
+  "related": "No overlap with 0a5f7c1 guide desk label, f8ea0e9 separate city shop directory, 4220874 tutorial voucher guards or 9139969 market card; compose as unique hunk instead of deploying whole pack over a new active version. Old generic upstairs activity copy is outside this exhibit action.",
+  "acceptance": {
+    "steps": [
+      "Check actual active Worker still matches the release baseline. Do not use this pack after another deployment.",
+      "Approved ordinary QA arrives at real `road-965959729` first floor, not just any same-name mall.",
+      "At original guide desk choose `步行去橱窗展柜`; original floor interaction says `参观展柜（不交易）`. Open panel, verify existing lights-on/off only. No reservation, order, payment or account mutation."
+    ],
+    "gates": "No currently verified official browser acceptance. No license or actual mall tenant proven."
+  }
+}
