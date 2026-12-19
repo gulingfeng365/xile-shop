@@ -4,6 +4,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {authorizeWorld63} from '../development/society/world63-auth-entry.mjs';
 import {makeIsolatedHumanLifeBoundary} from './lineage/world63-human-life-boundary-isolated.mjs';
 import {makeIsolatedSharedLifePreview} from './lineage/world63-shared-life-preview-isolated.mjs';
+import {resolveNativeLineageRole} from './isolated-lineage-native-role-read.mjs';
 import {createIsolatedLineageHomeFixture} from './isolated-lineage-home-transaction.mjs';
 
 const hs='isolated-human-life-preview-v1',ss='isolated-shared-life-preview-v1';
@@ -49,6 +50,7 @@ export function makeIsolatedJoinedLineage({mode,initial}={}){
    token.intent,b.consentReceipt,token.method,input.nextCid,b.reservationReceipt,b.reservationRevision,b.validUntil]};
  }});
  const db=f.env.db;db.exec(views);
+ const person=db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?");
  const setClock=db.prepare('INSERT OR REPLACE INTO human_join_clock VALUES(1,?)');setClock.run(initial);
  const preview=async (request,forcedRefs)=>{
   const uid=await authorizeWorld63(request,f.env),clock=()=>({worldId:f.world,
@@ -56,11 +58,17 @@ export function makeIsolatedJoinedLineage({mode,initial}={}){
    worldMs:db.prepare('SELECT world_ms FROM human_join_clock WHERE singleton=1').get()?.world_ms,running:true});
   const p=clock();
   if(typeof uid!=='string'||!id(p.epochId))return blocked(403,'authenticated-owner-required');
+  const current=person.get(uid)?.body;
+  const role=resolveNativeLineageRole(uid,current);
+  if(!role||role.suspended)return blocked(409,'role-unverified');
+  if(!role.native)return blocked(409,'native-role-required');
   const human=makeIsolatedHumanLifeBoundary({db,mode:hs,authorize:()=>({...p,scope:hs,uid}),clock});
   const shared=makeIsolatedSharedLifePreview({db,mode:ss,authorize:()=>({...p,scope:ss,uid}),
    readNpc:()=>blocked(403,'human-only'),readHuman:({event,intent})=>
     human(new Request(origin+'/__lineage_qa/human-preview?'+new URLSearchParams({terminal:event,intent})))});
-  return shared(forcedRefs?new Request(origin+'/__lineage_qa/preview?'+new URLSearchParams(forcedRefs)):request);
+  const viewed=await shared(forcedRefs?new Request(origin+'/__lineage_qa/preview?'+new URLSearchParams(forcedRefs)):request);
+  if(person.get(uid)?.body!==current)return blocked(409,'role-scope-changed');
+  return viewed;
  };
  async function fetch(request){
   const url=new URL(request.url);

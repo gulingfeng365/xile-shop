@@ -3,6 +3,7 @@ import {authorizeWorld63} from '../development/society/world63-auth-entry.mjs';
 import {readClock} from '../development/society/worker.mjs';
 import {shiftMs} from '../site/city2d-jobs.js';
 import {fleet,parseFleetPlate} from '../site/city2d-fleet.js';
+import {resolveNativeLineageRole} from './isolated-lineage-native-role-read.mjs';
 import {makeIsolatedLineageResult} from './isolated-lineage-result.mjs';
 
 const path='/__lineage_qa/options',origin='http://127.0.0.1',returnTo='/open-world';
@@ -14,10 +15,10 @@ const privateHeaders={'Cache-Control':'private, no-store','Vary':'Cookie, Accept
  'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"};
 const reply=(body,status=200)=>Response.json(body,{status,headers:privateHeaders});
 const miss=()=>reply({code:'options-unavailable'},404);
-const details=(data)=>{
+const details=(data,http=200)=>{
  const available=data.options[0],finished=data.status==='completed';
  const section=available?`<p>当前可选：${available.label}（第 ${available.generation} 代）</p>`:
-  `<p>${finished?'这次接续已有回执，请查看结果。':'当前没有已确认且仍有效的自有候选。'}</p>`;
+  `<p>${finished?'这次接续已有回执，请查看结果。':data.code==='native-role-required'?'账号与租约保持原状；角色需另行核验正式身份，本次不能接续。':'当前没有已确认且仍有效的自有候选。'}</p>`;
  const rows=data.personalCategories.map(x=>`<li>${titles[x]}</li>`).join('');
  const result=finished?`<p><a href="${data.resultPath}">查看接续结果</a></p>`:'';
  const html=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,13 +26,14 @@ const details=(data)=>{
  ${rows?'<h2>当前个人资产类别</h2><ul>'+rows+'</ul>':''}
  <p>此页只供查看，不切换角色，不发放资产，并不确认可取车。返回后仍按原角色规则继续。</p>
  ${result}<p><a href="${returnTo}">返回开放世界</a></p></main></html>`;
- return new Response(html,{headers:{...privateHeaders,'Content-Type':'text/html; charset=utf-8'}});
+ return new Response(html,{status:http,headers:{...privateHeaders,'Content-Type':'text/html; charset=utf-8'}});
 };
 const terminal=p=>p?.deceased===true||p?.lifeStatus==='deceased'||p?.incident?.stage==='dead';
 const sameRow=(a,b)=>b&&Object.keys(a).every(k=>a[k]===b[k]);
 
 export function makeIsolatedLineageOptions(config){
  const f=makeIsolatedLineageResult(config),{db,env}=f;
+ const person=db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?");
  const own=db.prepare(`SELECT q.world,q.epoch,q.epoch_ms,q.old_cid,q.generation,q.next_cid,q.lease,
   p.body,w.version,json_extract(w.body,'$.tick') AS tick,
   EXISTS(SELECT 1 FROM bank_accounts WHERE user_id=q.uid) AS has_bank,
@@ -64,10 +66,15 @@ export function makeIsolatedLineageOptions(config){
   const uid=await authorizeWorld63(request,env);
   if(typeof uid!=='string')return reply({code:'authenticated-owner-required'},401);
   try{
-   const row=own.get(uid,event),p=readJson(row?.body);
-   if(!p||p.suspended||row.world!==f.world||row.epoch!==row.current_epoch)return miss();
-   const out=data=>request.headers.get('Accept')?.includes('application/json')?reply(data):details(data);
+   const out=(data,http=200)=>request.headers.get('Accept')?.includes('application/json')?reply(data,http):details(data,http);
    const common={returnTo,readOnly:true,options:[],personalCategories:[]};
+   const prior=person.get(uid)?.body;
+   const role=resolveNativeLineageRole(uid,prior);
+   if(!role||role.suspended)return miss();
+   if(!role.native)return out({...common,status:'waiting',code:'native-role-required'},409);
+   const row=own.get(uid,event),p=readJson(row?.body);
+   if(row&&row.body!==prior)return out({...common,status:'refresh-needed'},409);
+   if(!p||p.suspended||row.world!==f.world||row.epoch!==row.current_epoch)return miss();
    if(row.command!==null){
     const r=readJson(row.command);
     if(row.delta!==0||r?.type!=='isolatedLineageHome'||r?.event!==event||r?.world!==row.world||
