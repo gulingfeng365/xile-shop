@@ -1,0 +1,72 @@
+{
+  "source": "7f1400c1a73b924db9b7f4b01d05d97f0350d7ba",
+  "aliasSource": "77b34d905ceb59bef27354943dcd0e363d75d3d5",
+  "sameCityGuard": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "scope": "一个依赖配对：同名 Metro2 别名和真实银杏1冷编后站牌刷新；不混喜乐西或其它补丁。",
+  "activityBaseVersion": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+  "sourceRetrieval": "GET Workers named version with include=modules; exact decoded worker.mjs, do not substitute latest upload",
+  "exact": {
+    "before": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "after": "0f3bbf39c217d58a2ce946e26d9e67e7cd52ff45abc407fe0923f483b9a7612e",
+    "bytes": 2336374,
+    "beforeBytes": 2338042,
+    "assets": {
+      "/city2d.js": {
+        "old": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "new": "98f684dd3a7bfe8d59eb677ee48f314f22f5326d9fbe864c074bb9625ba53fa9",
+        "gzipOld": "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+        "gzipNew": "a4efb8ded716645b0be59204df987b0b6cbfe531fb91783f78b1137766798c5e"
+      },
+      "/open-world.html": {
+        "old": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "new": "9a68358df79d5b4230272684d002141b94664e82883177b08543e8af17661806",
+        "gzipOld": "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+        "gzipNew": "540b834d4820a4e1b376c3b720f92ec1ddfc00b502404c391552d387cce78c64"
+      }
+    },
+    "cacheOld": "w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+    "cacheNew": "w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metroalias-silver-7f1400c",
+    "reverse": true,
+    "python": "3.12.16"
+  },
+  "hunkCount": {
+    "/city2d.js": 3,
+    "/open-world.html": 1
+  },
+  "patches": [
+    {
+      "asset": "/city2d.js",
+      "old": "  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{\n",
+      "next": "  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  const aliases=[id+mode+'站'];\n  // The published metro stops share their place names with street bus stops.\n  // Keep the named rail entrance discoverable for the ordinary “某某站” query.\n  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{\n"
+    },
+    {
+      "asset": "/city2d.js",
+      "old": " let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;\n const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);\n $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));\n refreshFinderBusLookup=()=>{\n  if(!$('travel').open||!busSearchName)return;\n  const next=readBusLookup();\n  if(next===busLookup)return;\n  busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);\n };\n",
+      "next": " let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null,finderSilverReady=false;\n const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);\n $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));\n refreshFinderBusLookup=()=>{\n  if(!$('travel').open||!busSearchName)return;\n  const next=readBusLookup();\n  const silverReady=silverRightSurvey.state(world)==='operating';\n  if(next===busLookup&&silverReady===finderSilverReady)return;\n  finderSilverReady=silverReady;\n  busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);\n };\n"
+    },
+    {
+      "asset": "/city2d.js",
+      "old": "  busLookup=readBusLookup();\n  if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();\n",
+      "next": "  busLookup=readBusLookup();\n  finderSilverReady=silverRightSurvey.state(world)==='operating';\n  if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();\n"
+    },
+    {
+      "asset": "/open-world.html",
+      "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"",
+      "next": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metroalias-silver-7f1400c\""
+    }
+  ],
+  "packer": "Python 3.12.16 gzip.compress(compresslevel=9,mtime=0), each decoded hunk once; replace only two uniquely identified original encoded tokens; restore them in reverse-order to recover exact Worker bytes.",
+  "siteAcceptance": {
+    "cold": [
+      "Open Finder in a genuinely fresh Silver Ginkgo map instance and type 银杏路站 before its real bus route is validated.",
+      "Keep the same Finder open, same text, no reopening or route selection. Once the Silver 1 survey finishes, its real bus row bus:银杏路 must appear alongside station:地铁:银杏路.",
+      "If first paint already has the bus, mark that run warm, not cold; if the survey does not reach operating, mark that first blocker rather than inferring pass."
+    ],
+    "warm": [
+      "Reopen after the same real route is already operating and type 银杏路站; both bus and subway must remain available.",
+      "Type 银杏路站牌; real bus:银杏路 remains, subway does not match."
+    ],
+    "excluded": "No navigation started, no board, no tickets, balances, accounts, deployment or binding updates. E6 remains in the exact asset; no unrelated retest."
+  },
+  "state": "Exact isolated pack/inverse only; not website accepted or deployed."
+}
