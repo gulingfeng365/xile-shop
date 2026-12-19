@@ -6,6 +6,7 @@ import {sandbox} from '../development/society/preview.mjs';
 import {readState,writeState} from '../development/society/storage.mjs';
 import {readWorld63Epoch} from '../development/society/world63-visual-return.mjs';
 import {shiftMs} from '../site/city2d-jobs.js';
+import {makeParkedLineageFixture} from './isolated-lineage-parking-handoff.mjs';
 
 const world='isolated-lineage-home',endpoint='https://isolated-lineage.invalid/continue';
 const valid=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(v);
@@ -16,9 +17,10 @@ const sameLease=(a,b)=>tuple(a).every((v,i)=>v===tuple(b)[i]);
 const reject=(status,code)=>Response.json({code},{status});
 const isTerminal=p=>p?.deceased===true||p?.lifeStatus==='deceased'||p?.incident?.stage==='dead';
 
-export function createIsolatedLineageHomeFixture(initial){
+export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
  if(!Number.isSafeInteger(initial)||initial<0)throw TypeError('invalid fixture clock');
  const local=sandbox(':memory:'), db=local.XILE_DB;
+ const parking=parkedCar===true?makeParkedLineageFixture(db):null;
  let now=initial;
  const env={...local,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
   WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json({
@@ -54,6 +56,10 @@ export function createIsolatedLineageHomeFixture(initial){
    return reject(409,'lease');
   const data={type:'isolatedLineageHome',event:input.event,world,epoch:epoch.request_id,epochMs:epoch.world_ms,
    fromCid:proof.old_cid,toCid:input.nextCid,generation:proof.generation+1,lease:tuple(lease)};
+  if(parking){
+   data.vehicleInstanceId=p.caravan?.vehicleInstanceId;
+   if(!data.vehicleInstanceId)return reject(409,'parking-proof');
+  }
   const serialized=JSON.stringify(data);
   const existing=await select('SELECT command,delta,version FROM society_receipts WHERE actor=? AND request_id=?')
    .bind(uid,receiptKey(input.event)).first();
@@ -80,10 +86,16 @@ export function createIsolatedLineageHomeFixture(initial){
   next.cid=data.toCid;next.generation=data.generation;next.health=100;
   delete next.incident;delete next.lifeStatus;delete next.deceased;
   next.leasedHomeBuild.leaseKey=key(uid,next.cid,next.generation,epoch,lease);
+  let steps;
+  if(parking){
+   let plan;try{plan=await parking.prepare(uid,epoch,p,next,now,version)}catch{return reject(409,'parking-proof')}
+   if(!plan)return reject(409,'parking-proof');
+   steps=parking.steps(plan,uid,receiptKey(input.event),serialized,version+1,now);
+  }else steps=[select('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
+    .bind(uid,receiptKey(input.event),serialized,0,version+1,now)];
   state.people[uid]=next;
   try{
-   await db.batch([select('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
-    .bind(uid,receiptKey(input.event),serialized,0,version+1,now),...writeState(db,state,version+1,previous)]);
+   await db.batch([...steps,...writeState(db,state,version+1,previous)]);
   }catch(err){
    if(/society_conflict|UNIQUE constraint/.test(String(err)))return reject(409,'race-retry');
    return reject(503,'rollback');
