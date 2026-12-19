@@ -1152,7 +1152,20 @@ function manualLakeFooting(){
  return world63ScopedPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!coastRide&&!inDetention()
   ?lakeFooting(world?.at(x,y),x,y):null
 }
-function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}
+// Only existing server evidence can certify this role. A missing, rejected, or
+// false legacy projection means unknown; no explicit negative source is connected.
+function lakeSwimAssessment(){
+ const snapshot=society?.tradeSnapshot(),me=snapshot?.me,identity=society?.pedestrianIntentIdentity?.();
+ const scope=society?.visualReturnScope(),generation=me?.generation===undefined?1:me.generation;
+ if(snapshot?.readOnly!==true||!scope||snapshot.visualReturnScope!==scope||
+    society?.sessionRejected()||!identity?.cid||identity.scope!==scope||identity.cid!==me?.cid||
+    !Number.isSafeInteger(generation)||generation<1)return 'unknown';
+ // Worker certifies actorCid and generation together before projecting this field.
+ return me.sceneCondition?.swimTrained===true?'trained':'unknown';
+}
+// Keep the existing movement coefficient separate from the new evidence label.
+// This patch does not rebalance unknown or trained water movement.
+function legacySwimPaceTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}
 let shoreAssist=null;
 const canAssistShore=()=>!document.hidden&&!paused()&&(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)!==true;
 $('world63LakeAssist')?.addEventListener('click',()=>{
@@ -1170,7 +1183,7 @@ function showLakeStatus(footing){
  if(!footing)shoreAssist=null;
  panel.hidden=!footing;
  if(!footing)return;
- const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
+ const label=footing.kind==='shore'?'湖边浅水':lakeSwimAssessment()==='trained'?'湖中深水 · 已核验游泳资格':'湖中深水 · 游泳资格未核实，建议回岸';
  const message=$('world63LakeStatus'),control=$('world63LakeAssist');
  if(message.textContent!==label)message.textContent=label;
  const action=shoreAssist?'取消辅助':'辅助回岸';
@@ -1270,7 +1283,7 @@ function update(dt){
     (!coastService||!nearCoastFerry(x,y)),
    freeFoot:!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!nextMarchPoint&&!watching,
    sprint:wants});
-  const waterPace=fast.manual*lakePace(waterBefore,swimTraining());
+  const waterPace=fast.manual*lakePace(waterBefore,legacySwimPaceTraining());
   const noteStep=()=>{if(x!==px||y!==py){
     wasMoving=true;if(sprint&&!manualLakeFooting()){sprintedThisFrame=true;frameSprintSeconds+=dt}
     if(!car)footPaceThisFrame=waterPace
@@ -1430,7 +1443,7 @@ function update(dt){
   if(waterHere?.kind!==waterBefore?.kind){
    if(!waterHere)tell('已回到岸上。');
    else if(waterHere.kind==='shore')tell('湖边浅水 · 用方向键或摇杆可返回岸上。');
-   else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');
+   else tell(lakeSwimAssessment()==='trained'?'湖中深水 · 已核验游泳资格，正在游泳。':'湖中深水 · 游泳资格未核实，请靠近岸边。');
   }
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
