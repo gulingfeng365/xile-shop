@@ -23,12 +23,20 @@ export function mountOrderedFarmBackpack(document,{request,origin,official=true,
   const value=data?.state;
   const progress=Number.isInteger(data?.percent)&&data.percent>=0&&data.percent<=100;
   const exact=data?.site===field&&safe(data?.startedAt)&&progress;
+  const timed=exact&&safe(data.readyAt)&&safe(data.worldMs)&&data.readyAt>data.startedAt&&data.worldMs>=data.startedAt;
+  const remaining=timed?Math.ceil(Math.max(0,data.readyAt-data.worldMs)/1000):null;
+  const countdown=remaining>0?' 距成熟还需 '+Math.floor(remaining/60)+' 分 '+(remaining%60)+' 秒（游戏时间）。':'';
   const label=value==='harvested'?'已收获，小麦已放进背包。':
    value==='not-at-plot'?'请徒步回到原示范田。':
-   exact&&value==='growing'?'小麦生长进度：'+data.percent+'%。':
-   exact&&value==='paused'?'世界时钟已暂停。小麦生长进度：'+data.percent+'%。':
+   exact&&value==='growing'?'小麦生长进度：'+data.percent+'%。'+countdown:
+   exact&&value==='paused'?'世界时钟已暂停。小麦生长进度：'+data.percent+'%。'+countdown:
    exact&&value==='ripe'&&data.percent===100?'该地块的小麦已成熟。':'未能确认这块示范田的作物。';
   panel.replaceChildren(node('p',label));
+  if(exact&&['paused','growing'].includes(value)){
+   const refresh=node('button','更新生长进度');refresh.type='button';
+   refresh.onclick=()=>{if(!bag.open||ticket!==serial||refresh.disabled)return;refresh.disabled=true;return render()};
+   panel.append(refresh)
+  }
   if(value!=='ripe'||!exact||data.percent!==100)return;
   const harvest=node('button','收获室外小麦');harvest.type='button';
   harvest.onclick=()=>{

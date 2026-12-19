@@ -64,7 +64,9 @@ export function orderedFarmBackpack(env,worker){
   }
   const state=paused?'paused':now<plot.readyAt?'growing':'ripe';
   if(req.method==='GET')return Response.json({state,site:field,startedAt:plot.startedAt,
-   percent:Math.min(100,Math.floor((observed-plot.startedAt)*100/farmTrialConfig.cropMs))});
+   readyAt:plot.readyAt,worldMs:observed,
+   percent:Math.min(100,Math.floor((observed-plot.startedAt)*100/farmTrialConfig.cropMs))},
+   {headers:{'Cache-Control':'private, no-store'}});
   if(state!=='ripe')return reject(409,state);
   let body;try{body=await req.json()}catch{return reject(400,'invalid-harvest')}
   if(body?.site!==field||body?.startedAt!==plot.startedAt||typeof body.request!=='string'||
