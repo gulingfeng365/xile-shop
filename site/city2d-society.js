@@ -755,10 +755,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(f.freight)el(r,'p',firms[f.freight.carrier].name+' 承运 · '+(f.freight.delayed?'延误':'在途')+' · 预计 '+(f.freight.due-data.tick)+' 班后送达');
    if(f.worksUntil>data.tick)el(r,'p','道路施工中，剩余 '+(f.worksUntil-data.tick)+' 班');
-   if(f.sites?.length)f.sites.forEach((index,n)=>button(r,n?'分店 '+n:'前往总店',()=>{
+   const districtOffice=firm===f.city*12+f.sector;
+   if(districtOffice||!f.sites?.length)button(r,'前往'+s.place,()=>visit(city,sector));
+   f.sites?.forEach((index,n)=>button(r,districtOffice?'分店 '+(n+1):n?'分店 '+n:'前往总店',()=>{
     dialog.close();travel({...frontage(city,index),name:f.name})
    }));
-   else button(r,'前往'+s.place,()=>visit(city,sector));
    if(tab===1){
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
