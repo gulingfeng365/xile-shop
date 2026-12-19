@@ -98,11 +98,46 @@ export function isolatedLakeMotionProducer({policy,owner,streamId,officialWorld,
   }catch{return rejected('motion-authority-unavailable')}finally{busy=false}
  }
 
+ // Re-admit the actual still-running server entity into a new session. The
+ // data source is the owner's existing in-process cursor, never the journal,
+ // browser presence, or an argument describing the desired foot point.
+ async function reconnect(caller){
+  if(caller!==owner||busy||!cursor||!latest)return rejected('live-water-entity-required');
+  busy=true;
+  try{
+   const old=cursor,head=pinHead(await readHead());
+   const sameEntity=worldKeys.filter(k=>k!=='sessionBinding');
+   if(!head||!equal(head,old.head,sameEntity)||head.sessionBinding===old.head.sessionBinding||
+      head.version<old.head.version||head.processedWorldMs<old.head.processedWorldMs||
+      head.blockerRevision<old.head.blockerRevision||head.clock.revision<old.head.clock.revision||
+      head.clock.worldMs<old.head.clock.worldMs||head.clock.motionMs<old.head.clock.motionMs)
+    return rejected('new-session-for-same-live-entity-required');
+   if(officialWorld.at(old.x,old.y)!==old.tile||!lakeFooting(old.tile,old.x,old.y)||
+      blocker('street',old.x,old.y,officialWorld,true,true))
+    return rejected('live-entity-not-at-verified-water-foot');
+   const area=cover(old.x,old.y,old.x,old.y),
+    pinned=await captureBlockers(head,Object.freeze(area));
+   if(pinned?.owner!==owner||pinned.committed!==true||!equal(pinned,head,headKeys)||
+      !equal(pinned.clock,head.clock,clockKeys)||!box(pinned.coverage)||!covers(pinned.coverage,area)||
+      !Array.isArray(pinned.boxes)||pinned.boxes.length>128||
+      !pinned.boxes.every(rect=>box(rect)&&!inside(rect,old.x,old.y,7)))
+    return rejected('reconnect-foot-not-covered');
+   const current=pinHead(await readHead());
+   if(!current||!equal(current,head,headKeys)||!equal(current.clock,head.clock,clockKeys))
+    return rejected('reconnect-authority-changed');
+   // Set a new time anchor instead of republishing or extending the old span.
+   // The normal 60ms limit applies to the first newly observed motion step.
+   cursor={head,x:old.x,y:old.y,tile:old.tile};
+   latest=null;
+   return Object.freeze({ok:true,mode:'current-foot-rebound',maySettle:false});
+  }catch{return rejected('motion-authority-unavailable')}finally{busy=false}
+ }
+
  // Matches the private 8c17 request shape, returns only the exact latest cut.
  // No stale pose is returned merely because an older valid actor asks again.
  function readCommittedFoot(caller,pin){
   return caller===owner&&latest&&pin?.commitId===latest.commitId&&equal(pin,latest,wireKeys)&&
    equal(pin.clock,latest.clock,clockKeys)?latest:null;
  }
- return Object.freeze({seed,step,readCommittedFoot});
+ return Object.freeze({seed,step,reconnect,readCommittedFoot});
 }
