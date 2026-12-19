@@ -1618,18 +1618,21 @@ function draw(t){
   const [driveLookX,driveLookY]=world63OwnerPlay?drivingLook.sample(t,{
    active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale
   }):car?drivingLookTarget(heading,throttle):[0,0];
-  const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
+  const cameraBus=!scene&&!indoor()&&!drawingLandscape&&!silverRide?.waitingClock&&!silverRide?.scopeChanged&&
+   !document.hidden&&silverRide?.scope===society?.visualReturnScope()&&!society?.sessionRejected()?silverRide?.cameraPose:null;
+  const viewX=cameraBus?.x??x,viewY=cameraBus?.y??y;
+  const ox=clamp(w/2-(viewX+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
-  const lead=!indoor()&&x>=coreX&&x<coreX+840&&y>coreY?Math.min(1,(y-coreY)/190)*Math.min(1,(840+coreX-x)/160)*Math.max(0,h/2-200*scale):0;
-  const gateFocus=!indoor()&&!car?clamp(1-Math.hypot(x-coreX-190,y-coreY-520)/295,0,1):0;
+  const lead=!indoor()&&viewX>=coreX&&viewX<coreX+840&&viewY>coreY?Math.min(1,(viewY-coreY)/190)*Math.min(1,(840+coreX-viewX)/160)*Math.max(0,h/2-200*scale):0;
+  const gateFocus=!indoor()&&!car?clamp(1-Math.hypot(viewX-coreX-190,viewY-coreY-520)/295,0,1):0;
   const framing=lead-(lead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;
-  const oy=clamp(h/2-framing-(y+driveLookY)*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
+  const oy=clamp(h/2-framing-(viewY+driveLookY)*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   const flatCabin=flatTrainCabin(),yawAngle=angle(),actors=[];
   $('orbit').hidden=indoor();
   canvas.dataset.yaw=indoor()?0:yaw;
   if(flatCabin)canvas.dataset.cabinYaw=passage.cabinYaw();else delete canvas.dataset.cabinYaw;
   const cabLead=drawingLandscape?cabFraming(trainRide,yawAngle,w,scale):0;
-  cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!flatCabin&&!drawingLandscape&&!yaw,cabLead,flatCabin);
+  cam=camera(yawAngle,viewX,viewY,w,h,scale,ox,oy,!flatCabin&&!drawingLandscape&&!yaw,cabLead,flatCabin);
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   if(roadTrip&&car&&!scene){
@@ -4722,6 +4725,26 @@ function enterSilverBus(){
    silverRide.waitingClock=true;silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock()
   }
  });
+// Use the existing visual clock only for the seated camera on this surveyed
+// leg. A stop/cycle boundary or unknown clock keeps the authoritative pose.
+function silverSeatCameraPose(ride,bus,phase,visualPhase,sample=silverRightRunAt){
+ if(!ride?.silverStop||!ride.silverGeometry||!bus||bus.stopped||bus.nextStop!==ride.to||
+    !Number.isFinite(phase)||!Number.isFinite(visualPhase)||phase-visualPhase<=0||phase-visualPhase>400)return null;
+ const view=sample(visualPhase,ride.silverGeometry,ride.key);
+ if(!view||view.stopped||view.vehicleId!==bus.vehicleId||view.cycle!==bus.cycle||
+    view.arrivalPhase!==bus.arrivalPhase||view.nextStop!==bus.nextStop||
+    view.groundRevision!==bus.groundRevision||bus.groundRevision!==ride.serviceRevision||
+    !(Math.hypot(view.x-bus.x,view.y-bus.y)<=72))return null;
+ return {x:view.x,y:view.y};
+}
+function updateSilverSeatCamera(ride,bus,phase,displayPhase,sample=silverRightRunAt){
+ if(!ride?.silverStop)return;
+ // Do not roll back after confirmation, a pause, or a correction that was
+ // too large to blend. The previous rendered phase is a camera-only floor.
+ ride.cameraPose=Number.isFinite(displayPhase)&&displayPhase>=(ride.cameraPhase??0)
+  ?silverSeatCameraPose(ride,bus,phase,displayPhase,sample):null;
+ ride.cameraPhase=ride.cameraPose?displayPhase:phase;
+}
 function updateSilverBus(confirmedPhase=null){
  const federal=federalHere();
  federalBoardPrompt.hidden=!federal;
@@ -4771,6 +4794,8 @@ function updateSilverBus(confirmedPhase=null){
    rememberStreetView(true);return;
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
+  if(silverRide.silverStop)updateSilverSeatCamera(silverRide,bus,phase,
+   confirmedPhase===null&&society?.roadClockPaused()===false?society.roadVisualTime():null);
   if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
    if(apricotLocal.owns(bus.route)&&Number.isFinite(now))canvas.dataset.busPhase=now;
   }
