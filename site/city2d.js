@@ -4656,8 +4656,13 @@ function silverTraffic(key,phase=society?.trafficTime()){
  if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);
  return world63OwnerPlay?silverRightRunAt(phase,getSilverRightRoute(),key):silverBusAt(phase,silverPoints(),key);
 }
+function apricotWaitSeatAuthorized(){
+ const scope=society?.visualReturnScope();
+ return busSeatScope(scope,scope,society?.sessionRejected())==='same'
+}
 function canEnterSilver(bus){
  const rendered=renderedBuses.get(bus?.route);
+ if(bus?.route===apricotBus.key&&!apricotWaitSeatAuthorized())return false;
  return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&
@@ -4794,6 +4799,10 @@ function updateSilverBus(confirmedPhase=null){
  if(leg.route===apricotBus.key&&apricotNext==null){
   busBoard.hidden=true;busCancel.hidden=false;
   label(society?.boardingIssue()||apricotWaitUnverified);return;
+ }
+ if(leg.route===apricotBus.key&&!apricotWaitSeatAuthorized()){
+  busBoard.hidden=true;busCancel.hidden=false;
+  label(society?.boardingIssue()||'正在核对当前角色，仍在原站点候车。');return;
  }
  const bus=silverTraffic(leg.route,t),canBoard=canEnterSilver(bus);
  const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);
