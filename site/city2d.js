@@ -6389,9 +6389,9 @@ const world63Phone=world63OwnerPlay?installWorld63Phone({
  scope:()=>mapEntryPainted&&!society?.sessionRejected()?society?.visualReturnScope():null,
  refreshPosition:()=>online.refresh(),
  submit:command=>society?.live()===true?society.compete(command):null,
- fetchDesk:async()=>{
+ fetchDesk:async signal=>{
   const response=await fetch('/api/world/world63/society?feed=police',{
-   cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});
+   signal,cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});
   return response.ok?await response.json():null;
  }
 }):null;

@@ -1,0 +1,77 @@
+{
+  "issue": "#29",
+  "status": "Exact formal R136 input preflight only; not deployed and not browser-accepted",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "worker": "xile-world63-official",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "e12713c3ce5638a1d775640f1b7a2c56155470ba62b84e52b8877f9cb83c3378",
+      "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 358842,
+      "hunks": [
+        {
+          "before": " fetchDesk:async()=>{\n  const response=await fetch('/api/world/world63/society?feed=police',{\n   cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});",
+          "after": " fetchDesk:async signal=>{\n  const response=await fetch('/api/world/world63/society?feed=police',{\n   signal,cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});",
+          "line": 6445
+        }
+      ]
+    },
+    {
+      "path": "/city2d-pocket.js",
+      "beforeSha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "afterSha256": "566f38afc1c640822f068556f52a0f452631902ba8188a9ef2d503c4a4ddb6ab",
+      "rollbackSha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "beforeBytes": 47656,
+      "afterBytes": 48044,
+      "hunks": [
+        {
+          "before": " let openedScope=null,sequence=0,posting=null,data=null;\n const same=",
+          "after": " let openedScope=null,sequence=0,posting=null,data=null,deskRead=null;\n const cancelDeskRead=()=>{const previous=deskRead;deskRead=null;previous?.abort()};\n const same=",
+          "line": 826
+        },
+        {
+          "before": "  refresh.disabled=!!posting||!same();",
+          "after": "  refresh.disabled=!!posting||!!deskRead||!same();",
+          "line": 831
+        },
+        {
+          "before": " async function read(fallback=''){\n  const n=++sequence;clear();render();\n  if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}\n  status.textContent='正在读取正式接警记录…';\n  let projected;\n  try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}\n  if(!same(n)){",
+          "after": " async function read(fallback=''){\n  const n=++sequence;cancelDeskRead();clear();\n  if(!same(n)){\n   render();status.textContent='尚未核对到当前游戏角色。等地图同步后，请重新打开手机；尚未提交请求。';return false\n  }\n  const reader=new AbortController();deskRead=reader;render();\n  status.textContent='正在读取正式接警记录…';\n  let projected;\n  try{projected=normalizeMapPoliceDesk(await fetchDesk(reader.signal))}catch{}\n  finally{if(deskRead===reader)deskRead=null}\n  if(!same(n)){",
+          "line": 852
+        },
+        {
+          "before": "   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');",
+          "after": "   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的游戏内求助记录，可按需选择下方类型。打开手机不会提交请求。');",
+          "line": 865
+        },
+        {
+          "before": "  sequence++;openedScope=null;posting=null;clear();render();",
+          "after": "  sequence++;cancelDeskRead();openedScope=null;posting=null;clear();render();",
+          "line": 887
+        }
+      ]
+    }
+  ],
+  "unchangedHtml": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+  "currentFormal": "The authenticated ordinary phone click removes the legacy iframe and performs one first-party read of the current actor's own game desk. The backend return call field is optional; no game incident/past request or duty role is required to see the ordinary options after a valid read. Duty queue remains existing authority only. Existing separate telecom link is never opened by this action; it remains deliberate and unchanged.",
+  "zone": "Only an in-flight same-origin read gets an AbortSignal and is canceled on phone Close; while one read is pending, Refresh remains disabled. An already sent game action is not canceled or changed. Normal empty and unconfirmed states give honest in-game instructions without displaying another actor’s data. No deployment, site login, actual game API call, private records, message, or outside communications from tests.",
+  "test": {
+    "path": "development/society/world63-game-help-desk-read-cancel.test.mjs",
+    "command": "node --experimental-vm-modules --test development/society/world63-game-help-desk-read-cancel.test.mjs",
+    "node": "v24.24.0",
+    "old": "1/5",
+    "candidate": "5/5",
+    "gitMirror": "5/5",
+    "firstFailure": "The ordinary empty panel originally gave no next step; pressing native Close during the initial read left no cancellation signal supplied to that read, and Refresh was active while the first read was pending.",
+    "verification": "Original modal and original map fetch callback, synthetic same-site GET stub using no event, simulated delayed/old response, zero submit and position refresh calls. Signal is observed and late packet is deliberately delivered to prove old discard, not a browser/server network cancellation claim."
+  },
+  "compatibility": "Apply map and pocket together for actual cancellation of the fetch; passing a signal to old callback is backward-compatible but cannot cancel its request. Earlier candidate changes on the same phone handler (b4f0fb5/ac7987d) need intentional rebase, not whole-file merge. This is independent of any new server game response.",
+  "officialAcceptance": "Pending. After separately authorized deployment with an existing ordinary verified role, open known in-game phone directly in an ordinary setting without creating any event or calling. Verify empty text and legal option visibility, close while its read is pending if naturally observable, then reopen. Inspect own read only, do not submit a game request or touch the separate site telephone/SMS link. Do not count closing after completed read as the pending-cancel case."
+}

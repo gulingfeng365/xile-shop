@@ -823,12 +823,13 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
  const refresh=button('刷新接警记录',()=>read());
  panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
- let openedScope=null,sequence=0,posting=null,data=null;
+ let openedScope=null,sequence=0,posting=null,data=null,deskRead=null;
+ const cancelDeskRead=()=>{const previous=deskRead;deskRead=null;previous?.abort()};
  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
  function render(){
   for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
-  refresh.disabled=!!posting||!same();
+  refresh.disabled=!!posting||!!deskRead||!same();
   const call=data?.call;
   receipt.hidden=!call;
   const stage=call?.status==='review-completed'?'已完成来电初核，未派警':
@@ -850,11 +851,15 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   }
  }
  async function read(fallback=''){
-  const n=++sequence;clear();render();
-  if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}
+  const n=++sequence;cancelDeskRead();clear();
+  if(!same(n)){
+   render();status.textContent='尚未核对到当前游戏角色。等地图同步后，请重新打开手机；尚未提交请求。';return false
+  }
+  const reader=new AbortController();deskRead=reader;render();
   status.textContent='正在读取正式接警记录…';
   let projected;
-  try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}
+  try{projected=normalizeMapPoliceDesk(await fetchDesk(reader.signal))}catch{}
+  finally{if(deskRead===reader)deskRead=null}
   if(!same(n)){
    if(dialog.open&&n===sequence){status.textContent='角色或会话已变化，请重新打开手机。';clear();render()}
    return false
@@ -862,7 +867,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
   data=projected;
   status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
-   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
+   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的游戏内求助记录，可按需选择下方类型。打开手机不会提交请求。');
   render();return true
  }
  async function send(command){
@@ -884,7 +889,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  for(const [kind,caption] of Object.entries(mapPoliceReasons))
   choices.append(button(caption,()=>send(mapPoliceRequest(kind))));
  dialog.addEventListener('close',()=>{
-  sequence++;openedScope=null;posting=null;clear();render();
+  sequence++;cancelDeskRead();openedScope=null;posting=null;clear();render();
  });
  link.addEventListener('click',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
