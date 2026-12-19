@@ -1,0 +1,60 @@
+{
+  "type": "read-only-exact-preflight-not-a-release-claim",
+  "source": "308701e262302dc1f354951af9f18c1898759f9a",
+  "active": {
+    "release": "R137",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "trafficPercent": 100
+  },
+  "reconstruction": "The non-versioned content/v2 endpoint provides the last uploaded, rolled-back R138 alias code, not the active version. To pin active R137, reverse only 77b34d9 in map and HTML (reverse anchor f690e335ad80a8de9c03222b9e4d3f2609aac402, strip the suffix after retained E6), verify decomp asset SHA values against R137 archive, then repack via CompressionStream and assert the complete previously archived active R137 Worker SHA exactly before applying this delta. Candidate contains no R138 changes.",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "old": "你在公交站。可查看本站班次与票务。",
+      "next": "这是公交站牌。点「找地点」可查已核实的公交站牌和线路。此处不售票。",
+      "beforeSha": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "afterSha": "6d0968a91a5a8b92a2cd03b24f7ed393a9c562df9c9ff79aaef5e126e24f3c64",
+      "beforeZipSha": "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+      "afterZipSha": "f2dbadaac6d9d7657c76a89a2530b47fa57feead19393838f70b7f2c1d88b87c",
+      "beforeBytes": 359188,
+      "afterBytes": 359236
+    },
+    {
+      "path": "/open-world.html",
+      "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"",
+      "next": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-stop-finder-308701e\"",
+      "beforeSha": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "afterSha": "61eb60a8243e639ed6f438e3fad3f455f4450f2368f1b1e1e92e13ca63c4217c",
+      "beforeZipSha": "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+      "afterZipSha": "81b8e5ef5ed2da7864b82066c56dc1c14f9b0e1b9276fcddf45ee1e4c5283300",
+      "beforeBytes": 14219,
+      "afterBytes": 14239
+    }
+  ],
+  "worker": {
+    "beforeSha": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "afterSha": "717d6c194956c293f42fd2918a831ba71343e6ea6cb2c6d72d5b751863a2932b",
+    "beforeBytes": 2338042,
+    "afterBytes": 2338094
+  },
+  "reverse": true,
+  "e6": true,
+  "silver": true,
+  "uploadedHash": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+  "reconstructed": [
+    [
+      "/city2d.js",
+      "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+      160956
+    ],
+    [
+      "/open-world.html",
+      "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+      7240
+    ]
+  ],
+  "scope": "One ordinary bus stop label and its unique HTML map URL suffix; E6 hunk, Silver 1 actual boarding reference, payment and navigation actions remain unchanged.",
+  "rollback": "Pin 27efe3b1 before using this candidate; rollback to this known R137 version and verify actual map+HTML byte hashes. Reverse the two candidate gzip literal substitutions to recover the exact known R137 Worker in isolated reconstruction.",
+  "status": "Only GET/read-only exact reconstruction; not queued, uploaded, deployed or tested on the official website."
+}
