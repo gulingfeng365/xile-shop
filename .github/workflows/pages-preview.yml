@@ -1,0 +1,217 @@
+name: xile-preview-only
+on:
+  push:
+    branches: [preview]
+    paths:
+      - 'site/**'
+      - 'database/**'
+      - 'development/**'
+      - '.github/workflows/pages-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: xile-shop-private-preview
+  cancel-in-progress: false
+jobs:
+  deploy-preview:
+    if: github.repository == 'gulingfeng365/xile-shop' && github.ref == 'refs/heads/preview' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    environment:
+      name: xile-preview
+      url: https://preview.xile-shop.pages.dev
+    timeout-minutes: 12
+    outputs:
+      immutable_url: ${{ steps.push.outputs.url }}
+      changes_b64: ${{ steps.verified.outputs.changes_b64 }}
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.XILE_CLOUDFLARE_ACCOUNT_ID }}
+      XILE_PREVIEW_ACCESS_APP_ID: ${{ vars.XILE_PREVIEW_ACCESS_APP_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test preview guard and build tools
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/preview
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m unittest discover -s development/preview -p 'test_*.py'
+          node --test development/preview/test-guard.mjs development/preview/governance/status.test.mjs
+      - name: Verify preview-only configuration and the existing Access policy
+        id: preflight
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.XILE_PAGES_PREVIEW_API_TOKEN }}
+          XILE_PREVIEW_ACCESS_CLIENT_ID: ${{ secrets.XILE_PREVIEW_ACCESS_CLIENT_ID }}
+          XILE_PREVIEW_ACCESS_CLIENT_SECRET: ${{ secrets.XILE_PREVIEW_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$XILE_PREVIEW_ACCESS_CLIENT_ID" || -z "$XILE_PREVIEW_ACCESS_CLIENT_SECRET" ]]; then
+            echo 'Preview preflight stopped: Access smoke credentials are not configured' >&2
+            exit 1
+          fi
+          python3 development/preview/guard.py
+      - name: Pin verified public signing keys and build sandbox assets
+        env:
+          TEAM: ${{ steps.preflight.outputs.access_team }}
+        run: |
+          set -euo pipefail
+          python3 development/preview/public_keys.py "$TEAM" "$RUNNER_TEMP/xile-preview-keys.json"
+          python3 development/preview/stage.py site "$RUNNER_TEMP/xile-preview" "$GITHUB_SHA" "$RUNNER_TEMP/xile-preview-keys.json"
+          node --check "$RUNNER_TEMP/xile-preview/_worker.js"
+      - name: Deploy preview and lock verification to the current commit
+        id: push
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.XILE_PAGES_PREVIEW_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/preview
+          cd "$RUNNER_TEMP"
+          npx --yes wrangler@4.119.0 pages deploy "$RUNNER_TEMP/xile-preview" --project-name=xile-shop --branch=preview --commit-hash="$GITHUB_SHA" --commit-dirty=false | tee "$RUNNER_TEMP/xile-preview-wrangler.log"
+          immutable=$(grep -Eo 'https://[a-f0-9]{6,32}\.xile-shop\.pages\.dev' "$RUNNER_TEMP/xile-preview-wrangler.log" | sort -u)
+          [[ "$immutable" =~ ^https://[a-f0-9]{6,32}\.xile-shop\.pages\.dev$ ]]
+          printf 'url=%s\n' "$immutable" >> "$GITHUB_OUTPUT"
+      - name: Smoke-test protected previews without touching production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.XILE_PAGES_PREVIEW_API_TOKEN }}
+          XILE_PREVIEW_ACCESS_CLIENT_ID: ${{ secrets.XILE_PREVIEW_ACCESS_CLIENT_ID }}
+          XILE_PREVIEW_ACCESS_CLIENT_SECRET: ${{ secrets.XILE_PREVIEW_ACCESS_CLIENT_SECRET }}
+          IMMUTABLE: ${{ steps.push.outputs.url }}
+          TEAM: ${{ steps.preflight.outputs.access_team }}
+          PROD: ${{ steps.preflight.outputs.production }}
+        run: |
+          set -euo pipefail
+          python3 development/preview/guard.py "$PROD"
+          python3 development/preview/smoke.py "$IMMUTABLE" "$TEAM" "$GITHUB_SHA"
+      - name: Record verified preview metadata
+        id: verified
+        env:
+          IMMUTABLE: ${{ steps.push.outputs.url }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import os
+          import re
+          import subprocess
+          import unicodedata
+
+          sha, immutable = os.environ["GITHUB_SHA"], os.environ["IMMUTABLE"]
+          if not re.fullmatch(r"[a-f0-9]{40}", sha) or not re.fullmatch(
+              r"https://[a-f0-9]{6,32}\.xile-shop\.pages\.dev", immutable
+          ):
+              raise SystemExit("Invalid preview metadata")
+          raw = subprocess.check_output(["git", "log", "-1", "--pretty=%s"])
+          changes = " ".join(
+              "".join(c for c in raw.decode("utf-8", "replace")
+                      if not unicodedata.category(c).startswith("C")).split()
+          )[:250] or "(no commit subject)"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              encoded = base64.b64encode(changes.encode("utf-8")).decode("ascii")
+              out.write(f"changes_b64={encoded}\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(
+                  f"## Preview verified: {sha}\n\n"
+                  f"URL: https://preview.xile-shop.pages.dev\n\n"
+                  f"Immutable: {immutable}\n\n"
+                  f"Version: preview-{sha[:12]}\n\n"
+                  f"Known limitation: preview databases hold synthetic accounts only.\n\n"
+                  f"Changes:\n\n    {changes}\n"
+              )
+          PY
+  notify-preview:
+    needs: deploy-preview
+    if: needs.deploy-preview.result == 'success' && github.repository == 'gulingfeng365/xile-shop' && github.ref == 'refs/heads/preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Record verified deployment on draft PR 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMMUTABLE: ${{ needs.deploy-preview.outputs.immutable_url }}
+          CHANGES_B64: ${{ needs.deploy-preview.outputs.changes_b64 }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import re
+          import unicodedata
+          import urllib.error
+          import urllib.request
+
+          repo = "gulingfeng365/xile-shop"
+          base = f"https://api.github.com/repos/{repo}"
+          sha, run, immutable = (os.environ[k] for k in ("GITHUB_SHA", "GITHUB_RUN_ID", "IMMUTABLE"))
+          if not re.fullmatch(r"[a-f0-9]{40}", sha) or not run.isascii() or not run.isdecimal():
+              raise SystemExit("Invalid GitHub run metadata")
+          if not re.fullmatch(r"https://[a-f0-9]{6,32}\.xile-shop\.pages\.dev", immutable):
+              raise SystemExit("Invalid immutable preview URL")
+          raw = base64.b64decode(os.environ["CHANGES_B64"], validate=True).decode("utf-8")
+          changes = " ".join(
+              "".join(c for c in raw if not unicodedata.category(c).startswith("C")).split()
+          )[:250] or "(no commit subject)"
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect)
+
+          def api(path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode("utf-8")
+              request = urllib.request.Request(base + path, data=data, headers={
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "xile-shop-preview",
+              })
+              try:
+                  with opener.open(request, timeout=10) as response:
+                      return json.load(response), response.headers.get("Link", "")
+              except urllib.error.HTTPError as error:
+                  raise SystemExit(f"GitHub PR API returned HTTP {error.code}") from None
+
+          def current_draft():
+              pr, _ = api("/pulls/10")
+              if (pr.get("number") != 10 or pr.get("state") != "open" or pr.get("draft") is not True
+                  or pr["head"]["ref"] != "preview" or pr["head"]["repo"]["full_name"] != repo
+                  or pr["base"]["ref"] != "main" or pr["base"]["repo"]["full_name"] != repo):
+                  raise SystemExit("PR 10 is not the expected open preview draft")
+              return pr["head"]["sha"] == sha
+
+          if not current_draft():
+              print("PR head advanced; skipped notification for the stale preview")
+              raise SystemExit(0)
+          marker = f"<!-- xile-preview-verified:{sha} -->"
+          for page in range(1, 11):
+              comments, link = api(f"/issues/10/comments?per_page=100&page={page}")
+              if any((c.get("user") or {}).get("login") == "github-actions[bot]"
+                     and (c.get("body") or "").startswith(marker + "\n") for c in comments):
+                  print("Preview SHA already recorded on the draft PR")
+                  raise SystemExit(0)
+              if 'rel="next"' not in link:
+                  break
+          else:
+              raise SystemExit("Could not complete notification deduplication")
+
+          if not current_draft():
+              print("PR head advanced; skipped notification for the stale preview")
+              raise SystemExit(0)
+          body = (
+              f"{marker}\n"
+              f"**测试版已通过部署验收**\n\n"
+              f"- 测试入口：https://preview.xile-shop.pages.dev\n"
+              f"- 固定版本入口：{immutable}\n"
+              f"- 版本：\x60preview-{sha[:12]}\x60\n"
+              f"- 提交：\x60{sha}\x60\n"
+              f"- [部署与验收记录](https://github.com/{repo}/actions/runs/{run})\n"
+              f"- 已知限制：测试库只含合成账户，不使用正式数据。\n\n"
+              f"本轮变更（提交摘要）：\n\n    {changes}\n"
+          )
+          api("/issues/10/comments", {"body": body})
+          print("Recorded successful preview on draft PR 10")
+          PY

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公投计票 · 喜乐</title>
+<link rel="stylesheet" href="/referendum-count.css?v=1">
+<script type="module" src="/preview-station-replay.js"></script>
+</head>
+<body>
+<main id="count-view" data-manual="true">
+<a href="/preview-governance">‹ 选务测试</a>
+<header><p class="kicker">隔离预览 · 合成数据</p><h1>投票站计票回放</h1><p>重现一次已验证的云端测试。不是正在进行的公投。</p></header>
+<section aria-labelledby="progress-title">
+<h2 id="progress-title">投票站进度</h2>
+<p id="count-status" role="status" aria-live="polite">正在读取计票进度…</p>
+<progress id="count-meter" aria-label="已完成计票的投票站" hidden></progress>
+</section>
+<ul id="station-list" aria-label="已公布的投票站结果"></ul>
+<noscript>请启用 JavaScript 查看计票进度。</noscript>
+</main>
+</body>
+</html>
