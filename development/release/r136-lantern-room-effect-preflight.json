@@ -1,0 +1,57 @@
+{
+  "schema": "xile-independent-preflight-v1",
+  "issue": 29,
+  "name": "Keep the ordinary game lantern’s fireflies in the room where emitted",
+  "archiveBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "liveBaseline": "R136 active asset digests matched via read-only Cloudflare Worker content; the candidate contents have never been sent to the Worker.",
+  "assets": [
+    {
+      "path": "site/city2d.js",
+      "matched": true,
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "b1b6eb3662c0dbf29e69c8ce4b3e4ac51c70b6ab2b5e59dd54e9a501c96d80b2",
+      "rollback": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "inverseIdentical": true,
+      "lines": [
+        2321
+      ],
+      "edits": [
+        {
+          "old": "   gear?.paint(ctx,t,u,v,!inDetention());ctx.restore();",
+          "next": "   gear?.paint(ctx,t,u,v,!inDetention(),place);ctx.restore();"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-pocket.js",
+      "matched": true,
+      "before": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "after": "af4065d95e2adea94be3bad14f567e15293d64300c3fcadb50be3abb93764eee",
+      "rollback": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "inverseIdentical": true,
+      "lines": [
+        249,
+        687
+      ],
+      "edits": [
+        {
+          "old": " const balls=[],ribbons=[],sparks=[];",
+          "next": " const balls=[],ribbons=[],sparks=[];\n let lanternRoom=null;"
+        },
+        {
+          "old": " function paint(c,t,x,y,active){\n  const current=official?state()?.me?.carried:null;",
+          "next": " function paint(c,t,x,y,active,place){\n  if(key==='lantern'&&typeof place==='string'&&place){\n   if(lanternRoom!==null&&lanternRoom!==place)sparks.length=0;\n   lanternRoom=place;\n  }\n  const current=official?state()?.me?.carried:null;"
+        }
+      ]
+    }
+  ],
+  "scope": "Only the already existing local paper-lantern sparks. The ordinary map draw includes its already known current room key; the held lantern keeps its normal original glow and authorization. Inactive rendering path is left intact. No player/boat/room state, world phasing, external contact, real-world act, first-person access change, weapon, payment, request or inventory change.",
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-safe-lantern-room-effect.test.mjs",
+    "before": "1/2; in the exact authored game rendering, a previously emitted light particle in one ordinary tower floor is drawn on the next floor although the original elevator released input",
+    "after": "2/2 original elevator and actual built game tower, original existing authenticated ordinary paper-lantern loan (memory-only), and same-room visual control. Old tail gone on another floor; legal item and ability to create one new local effect retained; no world writes by action."
+  },
+  "coordination": "No earlier camera, flute, backpack evidence, or ticket/scope patch included; do not combine silently. A future combination with c31c468 would need intentional rebase of its separate neighboring paint header anchor and affected checks. Render without place in mismatched old/new remains backward-compatible by source (not formally exercised).",
+  "verification": "Not deployed or logged into. Later authorized provisioned QA only with an already-held valid item, use the original in-game visual effect and ordinary tower elevator; see old glimmer not cross the floor while the same existing lamp remains. Do not issue real new assets, alter clocks, or touch photo/weapon/health.",
+  "rollback": "Reversing exact edits of each actual R136 asset reconstructs original bytes. No schema, state or data rollback."
+}

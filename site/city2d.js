@@ -2316,7 +2316,7 @@ function draw(t){
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
    if(assembly?.joined&&nearAssembly(assembly,now,x,y))placard(ctx,u,v,assembly.kind?'示威':'游行');
    ctx.save();ctx.translate(u,v);stand(ctx);ctx.translate(-u,-v);
-   gear?.paint(ctx,t,u,v,!inDetention());ctx.restore();
+   gear?.paint(ctx,t,u,v,!inDetention(),place);ctx.restore();
    ctx.translate(u,v);stand(ctx);
    helper.paint(ctx,t);
    if(item)armory.weapon(ctx,item,facing,shot);

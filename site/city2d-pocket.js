@@ -247,6 +247,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
  let origin,sequence=0,points=0,high=0,stage=1,audio,shown=false,wind=0,lastX,lastY;
  const balls=[],ribbons=[],sparks=[];
+ let lanternRoom=null;
  try{high=Number(localStorage.getItem('ginkgo:fair'))||0}catch{}
  const reset=()=>{
   balls.length=ribbons.length=sparks.length=0;
@@ -684,7 +685,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const line='彩球 '+points+'　·　第 '+stage+' 轮　·　最佳 '+high;
   if(score.textContent!==line)score.textContent=line
  }
- function paint(c,t,x,y,active){
+ function paint(c,t,x,y,active,place){
+  if(key==='lantern'&&typeof place==='string'&&place){
+   if(lanternRoom!==null&&lanternRoom!==place)sparks.length=0;
+   lanternRoom=place;
+  }
   const current=official?state()?.me?.carried:null;
   if(key===notebookKey&&!notebook.current())clearNotebook();
   const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
