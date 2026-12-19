@@ -1,0 +1,182 @@
+{
+  "status": "offline exact packaging, not deployed and not official/browser acceptance",
+  "issue": 29,
+  "deploymentBasis": {
+    "immutableWorkerVersion": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "githubArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11"
+  },
+  "sources": {
+    "emptyNearby": "23b0105f98e319331891fe1c52058d77096f3dc2",
+    "typedNearby": "b50ec7dd79610f4ec9bcdfca059e3c2668718086",
+    "releaseSpecificGuards": 3
+  },
+  "excludes": [
+    "11e28841976d9f8c8b776f719c691d6229319958 construction directory (byte-identical to existing)",
+    "R138 station alias",
+    "all movement/traffic/boarding/lease/identity authorization writes"
+  ],
+  "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+  "workerBefore": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+  "workerAfter": "029058ca55c170a651ff220e60b6a3e55fcb10bc6bade3f18440119cab8886e8",
+  "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "rawBefore": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "rawAfter": "35621d5e75dc0c34feec4d9ca7cb5f14137b24740539d72ff618e1c8f827d3c3",
+      "gzipBefore": "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+      "gzipAfter": "da8cf470e82d331001615770abdd309655340f2b7b021db38e09755bd39131fe",
+      "hunks": 21
+    },
+    {
+      "path": "/open-world.html",
+      "rawBefore": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "rawAfter": "b68b22557f3d681970c230d909bf09f0ba914f58bdd398d2fdfe3c7ecafbc360",
+      "gzipBefore": "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+      "gzipAfter": "876cd5134c2f44fc25efc23deb49d731aae9c1ad5c4723393ef549bc0833e62d",
+      "hunks": 1
+    }
+  ],
+  "mapCacheURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-nearby-finder-scope-b50ec7d",
+  "scriptLoads": 1,
+  "unchangedWorkerExceptTwoGzipLiterals": true,
+  "percentage": 100,
+  "exact": {
+    "compression": "UTF-8 CompressionStream(gzip). Manipulate only these two original embedded gzip literals; verify one HTML map script and that every other src/href is unchanged. Roll back with the two original gzip encodings from the pinned module, never by recompressing.",
+    "mapHunks": [
+      [
+        " $('rides').append(button('返回田边',()=>modal.close()));\n modal.showModal();\n}\nfunction destinations(){\n  $('routes').hidden=indoor();\n  $('bearing').hidden=indoor()||!waypoint;",
+        " $('rides').append(button('返回田边',()=>modal.close()));\n modal.showModal();\n}\nlet refreshNearbyFinder=null, disposeNearbyFinder=null;\nfunction destinations(){\n  $('routes').hidden=indoor();\n  $('bearing').hidden=indoor()||!waypoint;"
+      ],
+      [
+        "   b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)\n  }\n  $('places').hidden=world63OwnerPlay&&!$('places').children.length;\n}\nfunction refresh(){\n  const k=near(),point=nav||target(),guiding=hasWalkingGuide(world63OwnerPlay,waypoint);",
+        "   b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)\n  }\n  $('places').hidden=world63OwnerPlay&&!$('places').children.length;\n refreshNearbyFinder?.();\n}\nfunction refresh(){\n  const k=near(),point=nav||target(),guiding=hasWalkingGuide(world63OwnerPlay,waypoint);"
+      ],
+      [
+        " const scope=society?.visualReturnScope()??null;\n const data=society?.tradeSnapshot(),stable=stableStreetView(data);\n const candidate=visualReturn.observe(scope);\n if(visualReturn.locked())return false;\n if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}",
+        " const scope=society?.visualReturnScope()??null;\n const data=society?.tradeSnapshot(),stable=stableStreetView(data);\n const candidate=visualReturn.observe(scope);\n if(visualReturn.locked()){refreshNearbyFinder?.();return false}\n if(scope!==visualScope){\n  visualScope=scope;lastSafeStreet=null;\n  if(mapEntryPainted)refreshNearbyFinder?.();\n }"
+      ],
+      [
+        "  busLookup=readBusLookup();\n  if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();\n  $('lines').hidden=!!term;results.hidden=!term;\n  if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';return}\n  renderMatches(term,true);\n  const at=finderWorldPoint();\n  const namedAreas=destinationAreas.filter(q=>{",
+        "  busLookup=readBusLookup();\n  if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();\n  $('lines').hidden=!!term;results.hidden=!term;\n  if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';refreshNearbyFinder?.();return}\n  renderMatches(term,true);\n  const at=finderWorldPoint();\n  const namedAreas=destinationAreas.filter(q=>{"
+      ],
+      [
+        " input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};\n $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}\n}\nfunction openDestinationFinder(shortcut=null){\n  const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();\n  finder.toggleAttribute('data-finder-lookup-only',lookupOnly);",
+        " input.onchange=()=>{if(input.checked){$('navigate').checked=false;if($('walkTrip'))$('walkTrip').checked=false}};\n $('navigate').onchange=()=>{if($('navigate').checked){input.checked=false;if($('walkTrip'))$('walkTrip').checked=false}}\n}\n\nfunction nearbyFinderPosition(){\n // The scenery under the loading cover and active cabin-local x/y are not Finder origins.\n return world&&mapEntryPainted&&!visualReturn?.locked()&&!society?.sessionRejected()&&\n  !passage&&!trainRide&&!coastRide&&!silverRide&&!bridgeRide&&!cab&&!roadTrip&&autoTrip?.state!=='metro-riding'?finderWorldPoint():null;\n}\nfunction nearbyFinderOrigin(staticPreview=false){\n const identity=society?.visualReturnScope(),point=nearbyFinderPosition();\n if(!point||!identity&&!staticPreview)return null;\n const i=column(point[0]),j=row(point[1]),city=nearestSeat(...point);\n return {point,cell:{i,j},world,preview:!identity,scope:JSON.stringify([identity??null,city,i,j,indoor()?here():null])};\n}\nfunction sameNearbyFinderOrigin(a,b){\n return !a||!b?a===b:a.world===b.world&&a.scope===b.scope;\n}\nfunction mountNearbyFinder(shortcuts){\n disposeNearbyFinder?.();\n const finder=$('travel'),listeners=new AbortController(),{signal}=listeners;\n let shown,held=null,release=null;\n shortcuts.tabIndex=-1;\n const querying=()=>!!$('findMapDestination')?.value.trim();\n function paint(first=false){\n  if(!shortcuts.isConnected||document.hidden||(!first&&!finder.open)||querying()||held!==null||release!==null)return;\n  const current=nearbyFinderOrigin(first);\n  // A previously revealed map may still show the initial read-only list while the role is rechecked.\n  // Same-cell preview only. If reported position changes before scope is back,\n  // hide the old rows without querying the not-yet-admitted location.\n  if(!current&&shown?.preview&&sameNearbyFinderOrigin(shown,nearbyFinderOrigin(true)))return;\n  if(sameNearbyFinderOrigin(current,shown))return;\n  const active=document.activeElement,previous=shortcuts.contains(active)?active.dataset.destination:null;\n  shown=current;\n  shortcuts.replaceChildren();\n  const entries=[],cell=current?.cell;\n  if(cell)for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){\n   const station=transportStops.get(id);\n   if(!station||Math.abs(station.i-cell.i)>3||Math.abs(station.j-cell.j)>3)continue;\n   const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};\n   const near=point();if(near)entries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});\n  }\n  if(cell)for(const q of destinationSurveyCells(cell,[],25))\n   entries.push(...tileDestinationEntries(destinationTile(...q)).filter(e=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(e.key)));\n  const close=nearbyDestinations(entries,current?.point,{resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))});\n  for(const {entry,distance} of close){\n   const choice=button(entry.name,()=>{\n    // Don't start navigation from a stale button during a city change.\n    if(document.hidden||!shortcuts.contains(choice)||!finder.open||querying())return;\n    if(current?.preview){$('tripIntro').textContent='正在核对正式角色，附近地点暂时只能查看。';paint();return}\n    if(!sameNearbyFinderOrigin(current,nearbyFinderOrigin())){paint();return}\n    const point=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));\n    if(point)selectFormalDestination(entry.name,point);\n    else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';\n   });\n   choice.dataset.destination=entry.key;\n   if(entry.busSide)choice.dataset.busSide=entry.busSide;\n   if(current?.preview||indoorFinderReadOnly())choice.setAttribute('aria-disabled','true');\n   const detail=document.createElement('small');\n   detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));\n   choice.append(detail);shortcuts.append(choice);\n  }\n  if(!shortcuts.childElementCount){\n   const hint=document.createElement('p');\n   hint.textContent=!current?'尚未核对当前位置。仍可按名称搜索。':indoorFinderReadOnly()?'附近暂未核对到步行入口，可以按名称搜索。':'附近暂未核对到步行入口。可搜索地点，或在地图上选点。';\n   shortcuts.append(hint);\n  }\n  if(previous)(Array.from(shortcuts.children).find(c=>c.dataset.destination===previous)??shortcuts).focus({preventScroll:true});\n }\n shortcuts.addEventListener('pointerdown',e=>{\n  if(e.isPrimary&&e.button===0&&e.target.closest?.('button[data-destination]'))held=e.pointerId\n },{signal});\n for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{\n  if(e.pointerId!==held)return;\n  held=null;\n  if(release!==null)clearTimeout(release);\n  release=setTimeout(()=>{release=null;paint()},type==='pointerup'?350:0)\n },{capture:true,signal});\n shortcuts.addEventListener('click',()=>{\n  if(held!==null||release===null)return;\n  clearTimeout(release);release=null;paint()\n },{signal});\n document.addEventListener('visibilitychange',()=>{\n  if(document.hidden){held=null;if(release!==null)clearTimeout(release);release=null;return}\n  paint()\n },{signal});\n const dispose=()=>{\n  listeners.abort();if(release!==null)clearTimeout(release);\n  if(disposeNearbyFinder===dispose){disposeNearbyFinder=null;refreshNearbyFinder=null}\n };\n finder.addEventListener('close',()=>{if(!finder.open)dispose()},{signal});\n disposeNearbyFinder=dispose;refreshNearbyFinder=()=>paint();paint(true);\n}\nfunction openDestinationFinder(shortcut=null){\n  const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();\n  finder.toggleAttribute('data-finder-lookup-only',lookupOnly);"
+      ],
+      [
+        "  if(world63OwnerPlay){\n   const familiar=document.createElement('h3');familiar.textContent='附近地点';\n   const shortcuts=document.createElement('div');shortcuts.id='destinationShortcuts';\n   // Indoor coordinates are local to the room, not a national map position.\n   const worldPoint=finderWorldPoint();\n   const localCell=Number.isFinite(worldPoint?.[0])&&Number.isFinite(worldPoint?.[1])\n    ?{i:column(worldPoint[0]),j:row(worldPoint[1])}:null;\n   const cells=destinationSurveyCells(localCell,[],25);\n   const closeEntries=[];\n   // Add only confirmed operating bus stops; the generic corner marker is\n   // not proof that a bus can actually be boarded there.\n   for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){\n    const station=transportStops.get(id);\n    if(!station||!localCell||Math.abs(station.i-localCell.i)>3||Math.abs(station.j-localCell.j)>3)continue;\n    const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};\n    const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});\n   }\n   for(const cell of cells)closeEntries.push(...tileDestinationEntries(destinationTile(...cell)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));\n   const close=nearbyDestinations(closeEntries,worldPoint,{\n    resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))\n   });\n   for(const {entry,distance} of close){\n    const choice=button(entry.name,()=>{\n     const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));\n     if(current)selectFormalDestination(entry.name,current);\n     else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';\n    });\n    choice.dataset.destination=entry.key;\n    if(entry.busSide)choice.dataset.busSide=entry.busSide;\n    const detail=document.createElement('small');detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));choice.append(detail);\n    shortcuts.append(choice)\n   }\n   if(!shortcuts.childElementCount){\n    const hint=document.createElement('p');hint.textContent=lookupOnly?'附近暂未核对到步行入口，可以按名称搜索。':'附近暂未核对到步行入口。可搜索地点，或在地图上选点。';shortcuts.append(hint)\n   }\n   const saved=document.createElement('details'),savedLabel=document.createElement('summary');\n   saved.id='destinationSaved';\n   savedLabel.textContent='家与喜乐城常用地点';saved.append(savedLabel);",
+        "  if(world63OwnerPlay){\n   const familiar=document.createElement('h3');familiar.textContent='附近地点';\n   const shortcuts=document.createElement('div');shortcuts.id='destinationShortcuts';\n   const saved=document.createElement('details'),savedLabel=document.createElement('summary');\n   saved.id='destinationSaved';\n   savedLabel.textContent='家与喜乐城常用地点';saved.append(savedLabel);"
+      ],
+      [
+        "  if(lookupOnly)for(const control of finder.querySelectorAll('#lines button,#destinationSearchResults button'))\n   control.setAttribute('aria-disabled','true');\n  finder.showModal();\n  if(mapPickAction)mapPickAction.focus({preventScroll:true});\n  else if(resumePick){\n   const restore=$(resumePick.term.trim()?'findMapDestination':resumePick.control);",
+        "  if(lookupOnly)for(const control of finder.querySelectorAll('#lines button,#destinationSearchResults button'))\n   control.setAttribute('aria-disabled','true');\n  finder.showModal();\n  if(world63OwnerPlay)mountNearbyFinder($('destinationShortcuts'));\n  if(mapPickAction)mapPickAction.focus({preventScroll:true});\n  else if(resumePick){\n   const restore=$(resumePick.term.trim()?'findMapDestination':resumePick.control);"
+      ],
+      [
+        "let refreshFinderBusLookup=null;",
+        "let refreshFinderBusLookup=null,refreshTypedFinderScope=null;"
+      ],
+      [
+        " let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;",
+        " let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null,proof=null;\n const readProof=()=>{\n  const identity=!visualReturn?.locked()&&!society?.sessionRejected()?society?.visualReturnScope()??null:null;\n  return {identity,origin:identity?nearbyFinderOrigin():null}\n };\n const sameProof=(a,b)=>!!a&&!!b&&a.identity===b.identity&&sameNearbyFinderOrigin(a.origin,b.origin);\n refreshTypedFinderScope=()=>{\n  if(!document.hidden&&$('travel').open&&input.value.trim()&&!sameProof(proof,readProof()))update();\n };"
+      ],
+      [
+        "  if(!$('travel').open||!busSearchName)return;",
+        "  if(!$('travel').open||!busSearchName||document.hidden)return;\n  if(!sameProof(proof,readProof())){refreshTypedFinderScope();return}\n  if(!proof?.identity)return;"
+      ],
+      [
+        " const select=entry=>{\n  if(blockIndoorFinderRoute())return;",
+        " const select=entry=>{\n  if(document.hidden||!proof?.identity||!sameProof(proof,readProof())){refreshTypedFinderScope();return}\n  if(blockIndoorFinderRoute())return;"
+      ],
+      [
+        " function renderMatches(term,searching){\n  const at=finderWorldPoint();",
+        " function renderMatches(term,searching){\n  const at=proof?.origin?.point??null;"
+      ],
+      [
+        "  const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);\n  const priorRegional=regionalBus.finderStatus(world);",
+        "  const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);\n  const next=readProof();\n  if(!sameProof(proof,next)){generated.clear();catalogue=next.identity?destinationEntries():[]}\n  proof=next;\n  if(!proof.identity){\n   busSearchName='';busLookup=null;xuelinFinderQuery=null;regionalBus.requestFinder(world,'');\n   matched=[];shownMatches=[];list.replaceChildren();$('lines').hidden=!!term;results.hidden=!term;\n   count.textContent=term?'正在核对当前角色。核对完成后继续搜索。':'';\n   return\n  }\n  const priorRegional=regionalBus.finderStatus(world);"
+      ],
+      [
+        "  renderMatches(term,true);\n  const at=finderWorldPoint();",
+        "  renderMatches(term,true);\n  const at=proof.origin?.point??null;"
+      ],
+      [
+        "   if(job!==serial||!$('travel').open)return;\n   for(let n=0;n<3;n++){",
+        "   if(job!==serial||!$('travel').open)return;\n   if(!sameProof(proof,readProof())){refreshTypedFinderScope();return}\n   for(let n=0;n<3;n++){"
+      ],
+      [
+        " return (term='')=>{catalogue=destinationEntries();generated=new Map();input.value=term;update()}",
+        " return (term='')=>{proof=null;generated=new Map();input.value=term;update()}"
+      ],
+      [
+        "  paint()\n },{signal});\n const dispose=()=>{",
+        "  refreshTypedFinderScope?.();paint()\n },{signal});\n const dispose=()=>{"
+      ],
+      [
+        "disposeNearbyFinder=dispose;refreshNearbyFinder=()=>paint();paint(true);",
+        "disposeNearbyFinder=dispose;refreshNearbyFinder=()=>{refreshTypedFinderScope?.();paint()};paint(true);"
+      ],
+      [
+        " const identity=society?.visualReturnScope(),point=nearbyFinderPosition();",
+        " const identity=society?.visualReturnScope();\n // A not-yet-admitted street preview never reads an old indoor frontage.\n const point=identity||!indoor()?nearbyFinderPosition():null;"
+      ],
+      [
+        "  if(!shortcuts.isConnected||document.hidden||(!first&&!finder.open)||querying()||held!==null||release!==null)return;\n  const current=nearbyFinderOrigin(first);",
+        "  if(!shortcuts.isConnected||document.hidden||(!first&&!finder.open)||querying())return;\n  const current=nearbyFinderOrigin(first);\n  if((held!==null||release!==null)&&(current||!shown))return;"
+      ],
+      [
+        "   count.textContent=term?'正在核对当前角色。核对完成后继续搜索。':'';\n   return",
+        "   count.textContent=term?'正在核对当前角色。核对完成后继续搜索。':'';\n   if(!term)refreshNearbyFinder?.();\n   return"
+      ]
+    ],
+    "htmlHunk": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-nearby-finder-scope-b50ec7d"
+    ],
+    "preservedR137": "resumeStreetView keeps firstStreetFoot=candidate"
+  },
+  "isolated": {
+    "typedAtoB": [],
+    "typedBtoA": [
+      "山茶书店",
+      "山茶书店",
+      "山茶书店",
+      "山茶书店"
+    ],
+    "explicitOtherCity": [
+      "云埠市"
+    ],
+    "denied": [],
+    "recovered": [
+      "云埠市"
+    ],
+    "pending": [],
+    "emptyScope": [
+      {
+        "outdoor": true,
+        "reads": 1
+      },
+      {
+        "indoor": null,
+        "reads": 1
+      },
+      {
+        "verified": [
+          8932356.5,
+          7697160
+        ],
+        "reads": 2
+      },
+      {
+        "denied": null,
+        "reads": 2
+      }
+    ]
+  },
+  "acceptance": [
+    "Confirm approved official QA is already on a known, natural currently authorized route with a real change from the first area to the second. Do not create waypoints, override coordinates, buy or move for acceptance unless authorized.",
+    "While the actual Finder is open, type 茶 in the first area (real known case 石桥邮局 street outside has 山茶书店), remain in current route, and observe after natural arrival at a different greenlit city; original text remains and old locally queued result must disappear. Verify across genuine areas without a hardcoded foot teleport; if such path is not accessible, set HOLD.",
+    "In a verified ordinary role search the full name of an existing other city, e.g. 云埠市, from the starting street; the legitimate national directory result still appears.",
+    "Unverified or rejected role is a controlled isolated test only: ensure no prior room frontage is read for the empty preview, reject/clear the typed old list and stale callbacks, keep the original typed search text. Recovery of same role legitimately loads authorized results. Do not induce production 401/403."
+  ]
+}

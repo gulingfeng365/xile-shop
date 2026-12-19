@@ -5608,6 +5608,7 @@ function installDestinationSearch(){
    busSearchName='';busLookup=null;xuelinFinderQuery=null;regionalBus.requestFinder(world,'');
    matched=[];shownMatches=[];list.replaceChildren();$('lines').hidden=!!term;results.hidden=!term;
    count.textContent=term?'正在核对当前角色。核对完成后继续搜索。':'';
+   if(!term)refreshNearbyFinder?.();
    return
   }
   const priorRegional=regionalBus.finderStatus(world);
@@ -5768,7 +5769,9 @@ function nearbyFinderPosition(){
   !passage&&!trainRide&&!coastRide&&!silverRide&&!bridgeRide&&!cab&&!roadTrip&&autoTrip?.state!=='metro-riding'?finderWorldPoint():null;
 }
 function nearbyFinderOrigin(staticPreview=false){
- const identity=society?.visualReturnScope(),point=nearbyFinderPosition();
+ const identity=society?.visualReturnScope();
+ // A not-yet-admitted street preview never reads an old indoor frontage.
+ const point=identity||!indoor()?nearbyFinderPosition():null;
  if(!point||!identity&&!staticPreview)return null;
  const i=column(point[0]),j=row(point[1]),city=nearestSeat(...point);
  return {point,cell:{i,j},world,preview:!identity,scope:JSON.stringify([identity??null,city,i,j,indoor()?here():null])};
@@ -5783,8 +5786,9 @@ function mountNearbyFinder(shortcuts){
  shortcuts.tabIndex=-1;
  const querying=()=>!!$('findMapDestination')?.value.trim();
  function paint(first=false){
-  if(!shortcuts.isConnected||document.hidden||(!first&&!finder.open)||querying()||held!==null||release!==null)return;
+  if(!shortcuts.isConnected||document.hidden||(!first&&!finder.open)||querying())return;
   const current=nearbyFinderOrigin(first);
+  if((held!==null||release!==null)&&(current||!shown))return;
   // A previously revealed map may still show the initial read-only list while the role is rechecked.
   // Same-cell preview only. If reported position changes before scope is back,
   // hide the old rows without querying the not-yet-admitted location.
