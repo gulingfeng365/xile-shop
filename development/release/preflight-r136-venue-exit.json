@@ -1,0 +1,34 @@
+{
+  "state": "HOLD: no existing authorized non-capital character position verified, preflight only",
+  "source": "6c55ebb5621eda665c3335e380351fe502c68d2c",
+  "exactR136": {
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c"
+  },
+  "proof": {
+    "rawBefore": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "rawAfter": "b82b79da11b54dcbcb23b602e82027bcb93d178e6d3c94cfd0f7060b9a735797",
+    "asset": {
+      "path": "/city2d.js",
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "8e8f368dc2259efda0b5025e005bd16f2d7afb517c16c697b6ec162ba8ad6437"
+    },
+    "htmlUntouched": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+    "cssUntouched": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+    "link": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "cache": "private, no-store; Vary: Cookie. Full document reload; no new import/cache suffix required.",
+    "compressor": "Web CompressionStream('gzip')",
+    "roundtrip": true
+  },
+  "patch": {
+    "before": "   [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);\n   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')",
+    "after": "   const exitDoor=street[locationId];\n   [x,y]=origin??exitDoor;locationId='street';world.syncFronts(companyList);\n   delete canvas.dataset.floor;roomArt=null;destinations();\n   const tile=world63OwnerPlay&&!origin?world.at(x,y):null;\n   const city=tile?.place?.area?.city??tile?.place?.city??tile?.urbanCity??tile?.terminal?.city;\n   const known=tile?.key===0?'银杏路':Number.isInteger(city)&&cityNames[city]?(tile.area||cityNames[city]):null;\n   tell(origin?'已回到公寓门前。':!world63OwnerPlay?'回到银杏路。':known?'已回到'+known+'。':exitDoor?.[2]?'已回到'+exitDoor[2]+'门前。':'已回到街道。')"
+  },
+  "scope": "One asset, one existing ground exit branch. No Finder, weather, room/footpoint, rental precedence, HTML, CSS or account changes.",
+  "rollback": "Use the exact old encoded gzip value for the one original asset, restoring the original Worker SHA-256. Do not recompress old JS and infer byte identity.",
+  "officialGate": {
+    "needs": "Direct authorized QA round and a character already at a real non-capital ordinary venue; no teleport, no forced journey, no profile login or inventory changes in this preflight.",
+    "minimum": "At 云埠市市政厅's published ordinary street door, enter the first-floor hall and leave using the existing exit. Check coordinate [8931086,7699320] and top caption 云埠市市政厅 stay tied to that same door; bottom status must say 已回到云埠市。. Do not record account private information.",
+    "alreadyValidated": "Offline actual source and public map only. Another existing ordinary venue in a known external city is fine with its verified original address."
+  }
+}
