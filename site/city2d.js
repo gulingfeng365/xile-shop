@@ -990,8 +990,13 @@ function interact(preferStall=false){
    const origin=officialRentalExit();
    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
    officialHomeBuild=rentalEntryFoot=null;
-   [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);
-   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')
+   const exitDoor=street[locationId];
+   [x,y]=origin??exitDoor;locationId='street';world.syncFronts(companyList);
+   delete canvas.dataset.floor;roomArt=null;destinations();
+   const tile=world63OwnerPlay&&!origin?world.at(x,y):null;
+   const city=tile?.place?.area?.city??tile?.place?.city??tile?.urbanCity??tile?.terminal?.city;
+   const known=tile?.key===0?'银杏路':Number.isInteger(city)&&cityNames[city]?(tile.area||cityNames[city]):null;
+   tell(origin?'已回到公寓门前。':!world63OwnerPlay?'回到银杏路。':known?'已回到'+known+'。':exitDoor?.[2]?'已回到'+exitDoor[2]+'门前。':'已回到街道。')
   }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
