@@ -1261,6 +1261,7 @@ function update(dt){
   }
   canvas.dataset.marching=String(walkingMarch);
   const before=near(),px=x,py=y,old=local(),waterBefore=manualLakeFooting();
+  let manualShoreTakeover=false;
   const wants=(!world63OwnerPlay||!document.hidden)&&(running||down.has('ShiftLeft')||down.has('ShiftRight'));
   const {exerting:requested,sprint,walking,pace,pathPace}=footGait({
    wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
@@ -1386,6 +1387,7 @@ function update(dt){
      shoreAssist=null;tell('回岸方向被挡住了，请手动绕开障碍。');return
     }
   }else if(a||b){
+    manualShoreTakeover=!!shoreAssist&&!!waterBefore;
     shoreAssist=null;
     if(watching)autoWalk=false;
     if(path.length)stop();
@@ -1431,6 +1433,8 @@ function update(dt){
    if(!waterHere)tell('已回到岸上。');
    else if(waterHere.kind==='shore')tell('湖边浅水 · 用方向键或摇杆可返回岸上。');
    else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');
+  }else if(manualShoreTakeover&&waterHere&&$('status').textContent==='正在沿可通行方向返回岸上。'){
+   tell('已停止辅助回岸，当前由你控制移动。');
   }
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }

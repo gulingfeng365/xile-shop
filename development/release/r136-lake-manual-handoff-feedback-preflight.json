@@ -1,0 +1,60 @@
+{
+  "issue": "#29",
+  "status": "read of exact official input plus isolated UI test; not deployed/not website verified",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "worker": "xile-world63-official",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "fa479d3ec4efed1f4b705d487fa5357f09c500011a180bc0d8964a99b7e55def",
+      "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 359094,
+      "hunks": [
+        {
+          "before": "  const before=near(),px=x,py=y,old=local(),waterBefore=manualLakeFooting();\n  const wants=",
+          "after": "  const before=near(),px=x,py=y,old=local(),waterBefore=manualLakeFooting();\n  let manualShoreTakeover=false;\n  const wants=",
+          "line": 1263
+        },
+        {
+          "before": "  }else if(a||b){\n    shoreAssist=null;\n    if(watching)autoWalk=false;",
+          "after": "  }else if(a||b){\n    manualShoreTakeover=!!shoreAssist&&!!waterBefore;\n    shoreAssist=null;\n    if(watching)autoWalk=false;",
+          "line": 1388
+        },
+        {
+          "before": "   else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');\n  }\n  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)",
+          "after": "   else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');\n  }else if(manualShoreTakeover&&waterHere&&$('status').textContent==='正在沿可通行方向返回岸上。'){\n   tell('已停止辅助回岸，当前由你控制移动。');\n  }\n  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)",
+          "line": 1433
+        }
+      ]
+    }
+  ],
+  "test": {
+    "path": "development/society/world63-lake-manual-handoff-feedback.test.mjs",
+    "command": "node --experimental-vm-modules --test development/society/world63-lake-manual-handoff-feedback.test.mjs",
+    "node": "v24.24.0",
+    "old": "4/5",
+    "exactCandidate": "5/5",
+    "gitMirror": "5/5",
+    "inputHashes": {
+      "city2d-geometry.js": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "city2d-journey-guide.js": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "city2d-body.js": "a4a0e2619c2a4370b352aaf8442f57491b52a7a435fe25dbc56d28e38362d559",
+      "city2d-super-walk.js": "be282db63de19cacc7ec6fe3880f8ab8b3fac40ec7268ecc56804cad94f617f0",
+      "open-world.html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4"
+    },
+    "firstFailure": "A real joystick input in the same deep-water band cleared the existing shore assist target but left the map’s role=status output announcing active assisted travel.",
+    "controls": "Confirmed first actual dry step and depth-band change retain their original notices. Unrelated newer messages and ordinary swimmers are untouched. No extra request or second notice. Exact lake geometry, original game input/steering, synthetic existing lake-shaped tile and DOM, not the real website."
+  },
+  "capabilities": {
+    "officialSource": "Current formal world map's outdoor ordinary foot step explicitly allows its painted tile.lake geometry in the existing blocker. Ordinary walk guidance still denies water. This is not true for landscape-only city ponds; do not advertise universal swimming.",
+    "skill": "Read-only sceneCondition.swimTrained is projected only from verified stored actor CID, same generation, true training flag and valid certification time. No granted skill, verified gameplay swimming event write, or learner enrollment inferred from the display. Independently authoritative movement/safety event remains unconnected; do not infer a protection/health deduction.",
+    "nature": "The assisted road is local swept gameplay steering, not a rescue, injury system or real-world advice."
+  },
+  "officialAcceptance": "Pending: already authorized ordinary role physically at a genuine existing game lake, natural manual entry, free original existing assist. After enabling it, manually move while remaining in the same game-water band; only the stale assistance message should change once. If the actual step leaves the water, it should instead say 上岸. Do not infer route, role skill, injury, rescue or official write outcomes from this test. No production login, authorization changes, positions, time, risk parameters or player data altered."
+}
