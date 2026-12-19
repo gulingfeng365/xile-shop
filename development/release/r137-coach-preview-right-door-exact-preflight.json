@@ -1,0 +1,543 @@
+{
+  "status": "hold-no-verified-official-coach-preview-entry-or-live-coach",
+  "featureCommit": "bd20b810c67408c006fd1c8f5b4e4e54cf311097",
+  "baseArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11:development/release/r137-finder-intercity-no-fallback.json",
+  "proof": {
+    "deploy": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "base": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "oldBytes": 2338042,
+    "sourceUpload": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "digest": "5002822abb083d45034db0501cd7f16d2293fb9b9a477cc268103fe6dbefa37c",
+    "newBytes": 2340282,
+    "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "byteExact": true,
+    "assetsTotal": 134,
+    "preservedAssets": 108,
+    "changedAssets": {
+      "/city2d-vehicles.js": {
+        "before": "25117bbe42c42e2743b36915c23a2fd423362d7141ac05c88c9953345c0e57eb",
+        "after": "41a38a67a5e5daca0b3cf5cd1c67d933684c2aff19827298bd0abf6143e23482",
+        "oldBytes": 25718,
+        "newBytes": 25814
+      },
+      "/city2d-highway.js": {
+        "before": "d9ce41a71f92bee1e3a2cc88df421147ea062a6a0e3200658ae614c027df6ca8",
+        "after": "7713c4336e62020b1ca933944c8d93ae0b156c15de5d59890ec89de381db3af5",
+        "oldBytes": 12524,
+        "newBytes": 12552
+      },
+      "/city2d.js": {
+        "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "after": "71ca73d16f2a009b3db022479e951e595fea70419072a07a5a7515e3b474f199",
+        "oldBytes": 359188,
+        "newBytes": 359860
+      },
+      "/city2d-art.js": {
+        "before": "38b0180f85144a3d2d43f5ba68cabe27b74021df9bcbaca775c67781cf0e9407",
+        "after": "112f0413c1df29000a172dd639092a37f92cc261e9adde37483c37dde00f86ea",
+        "oldBytes": 58687,
+        "newBytes": 58743
+      },
+      "/city2d-quay.js": {
+        "before": "c1ea1e72882186f5ad21d91950ecfaddb5f195a08bec787b16ecd2da416f5f09",
+        "after": "ce66e532ab9a5b6ce5ca65289043a1cf409e84f73ed2112b525e859c9e108d73",
+        "oldBytes": 3147,
+        "newBytes": 3175
+      },
+      "/city2d-incident.js": {
+        "before": "d0e613a6ed7981dee76491281932008d175fec50f65b97f4568bb946cf2e6136",
+        "after": "cf0ff6cceec4b87adb62cddc96b479ec89db80a62067faea03a67492106eba5d",
+        "oldBytes": 12165,
+        "newBytes": 12221
+      },
+      "/city2d-cab.js": {
+        "before": "d9c9ca19aad71d6449848862490bc9cf65ab51ec4e8e40f0fc347818d72250be",
+        "after": "de001fc21fd736f76f850ecaa479a4e3535e148e59d4761353c766f4b8073a96",
+        "oldBytes": 4404,
+        "newBytes": 4432
+      },
+      "/city2d-boulevard.js": {
+        "before": "1f199a0d2a3efcd5720c726b961e432cf6e95f03bcabc6f58d9c5f1560cc8df8",
+        "after": "19b49c8626907940a4ca0eb8c9e6d798c00573364e6f4d56a5ef51f813cb727f",
+        "oldBytes": 16534,
+        "newBytes": 16562
+      },
+      "/city2d-footbridge-nav.js": {
+        "before": "36a0692636d0adf6fe13bd628a00563ae62b9eec3dd47070ee3005affd1220e7",
+        "after": "9455181f6646cadaf80faf8d973430d1af4c6b85d89ed85c48f8404582946486",
+        "oldBytes": 1570,
+        "newBytes": 1598
+      },
+      "/city2d-road-camera.js": {
+        "before": "80c7a0178576dd3332d7f1e55c6e2ded4ba7adc46f1fe0aa3555f456fd5969eb",
+        "after": "60c2af2b7485410c17aedcec38f8e39f1db3a83a23024c55d28b8b7fd9e2f00e",
+        "oldBytes": 3385,
+        "newBytes": 3441
+      },
+      "/city2d-traffic.js": {
+        "before": "0e730b8bddddf82ad2c461613ab005d84718e19c5c86d2b7f919d8255586d627",
+        "after": "b9207f792d350dc143361c1ed1342c98a17c9e921c1e0ebfb9d8bd4102fa3e4f",
+        "oldBytes": 34069,
+        "newBytes": 34125
+      },
+      "/city2d-ambient-motion.js": {
+        "before": "0abe3041504a50a7c974f67add956ff9fb6561805321af345c98dff3a99d880d",
+        "after": "3844bafdb9f10017378c00dc68c36981d16284c2027470612254b86769dab26a",
+        "oldBytes": 8938,
+        "newBytes": 8966
+      },
+      "/city2d-drive-ground.js": {
+        "before": "46c767338d19cc14f0a4602c4d2179cab5ef1dc1d258a8adafb508aa85a3acb0",
+        "after": "4c7d602fb359db3bffbbbd50126d7e437a1dfec98fe744aff5670248923c111c",
+        "oldBytes": 8981,
+        "newBytes": 9009
+      },
+      "/city2d-depot-bays.js": {
+        "before": "a4af86cc9d299a9f33c7d3ca14b8035c49caf6e53f845c2d49ec34972b5159a5",
+        "after": "9faf16bf90bee872f2abe8132b7ed664e3457fa143f4dbb48d89d6c8357a3637",
+        "oldBytes": 10130,
+        "newBytes": 10186
+      },
+      "/city2d-physical-bus.js": {
+        "before": "4e13181b6e9c3fa699f48518c3152ba8c5f320ab0fb47b95c4f42923718de2c3",
+        "after": "0668b7c023a78c54fca2fced87e2848935e3f4b9e873aeacdb5fa5ee6edf6f54",
+        "oldBytes": 19297,
+        "newBytes": 19353
+      },
+      "/city2d-xuelin-bus.js": {
+        "before": "a3ec821beca867aed2fe82f6b417abfc10f4f8b074966a9497587edae52a5782",
+        "after": "768c6afbb4ae692cbcbc9d51ddc09152fb463fb54bcb9a71bb188735705570cf",
+        "oldBytes": 7633,
+        "newBytes": 7745
+      },
+      "/city2d-bus-continuation.js": {
+        "before": "9db2858d909aeb8bf5c014acaf86c7cc4f6d47c86e4f9c232f80eb380135a3a0",
+        "after": "5314268975fef541d10fd23b35a91263ca2600dffaa0326bb47b9a84a8ec1988",
+        "oldBytes": 5023,
+        "newBytes": 5051
+      },
+      "/city2d-apricot-civic-bus.js": {
+        "before": "d7f3e8971e3f7f00ab880c2c1f833dfc26d571c33f3eb0c0d655daab71644fbf",
+        "after": "18b2ee4acece53dbf4c73402cfb9df8aa22e341bba5284a865aa8abbd293f96a",
+        "oldBytes": 3045,
+        "newBytes": 3073
+      },
+      "/city2d-bus-schedule.js": {
+        "before": "0b7e157b8f6176059ffeb713319c07639dd6b850c24581166a51908e278d05f6",
+        "after": "13c289940797812774cb3bb322cfbd19fc5c9487c0ecc1fe3e05b758024e4a55",
+        "oldBytes": 5528,
+        "newBytes": 5612
+      },
+      "/city2d-apricot-short-bus.js": {
+        "before": "32ed0bf2a98f62c71341fd439d872dbf61c268e0f9e9c20142265076fee13915",
+        "after": "c427498b74cde2934af1ae3f31556b9b4dd9504f5cd980c0aae7c666c7f3fd7e",
+        "oldBytes": 4910,
+        "newBytes": 4966
+      },
+      "/city2d-interlined-bus.js": {
+        "before": "18bb2f8e5d6be0cde4b61c9c3ef710d3a3d8d40b543de8b1143d5e75229d0daf",
+        "after": "196f3343fc23627b233047dbf8b714705fbc50884d5cd1435c2f43ace5cd1a0b",
+        "oldBytes": 4536,
+        "newBytes": 4564
+      },
+      "/city2d-regional-bus.js": {
+        "before": "f1e4adab1328f10194d91474143864336506b33693b4f8182e73a04728f5d3f2",
+        "after": "a72ecc379e7912ff24171ae3e655bfb7c2a7e59d75512f9e14815ee72ed30aa3",
+        "oldBytes": 10232,
+        "newBytes": 10344
+      },
+      "/city2d-transit.js": {
+        "before": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+        "after": "23977ee15e9fd92494f19bb5a4d5e1a5ae3fc1917ade17fb6c68bf7daf864047",
+        "oldBytes": 70564,
+        "newBytes": 70620
+      },
+      "/city2d-society.js": {
+        "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+        "after": "5e95cafaedf2dd3094628d5c308a9a7e877915dd086c9083968581da6adb7e2e",
+        "oldBytes": 83059,
+        "newBytes": 83171
+      },
+      "/open-world.html": {
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "69002b5fb3629acbe84a7d394975fc2b96613b8ccabc4fde726bd0883141bf32",
+        "oldBytes": 14219,
+        "newBytes": 14247
+      },
+      "/city2d-traffic-desk.js": {
+        "before": "ababbf73c7605fd5711f11e7b9897745e08659bb6a9147a0dadea3d01c88feeb",
+        "after": "8ac79247f163e8ee3299b9b4117db5ade1cea436b8c7de2b0e0b91bc9ef4149a",
+        "oldBytes": 3494,
+        "newBytes": 3522
+      }
+    },
+    "versionedEdges": 67,
+    "suffix": "-coach-preview-right-bd20b81"
+  },
+  "recoverActiveBase": {
+    "/city2d.js": [
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  const aliases=[id+mode+'站'];\n  // The published metro stops share their place names with street bus stops.\n  // Keep the named rail entrance discoverable for the ordinary “某某站” query.\n  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }",
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }"
+    ],
+    "/open-world.html": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98"
+    ]
+  },
+  "requirements": [
+    "No change to actual driving, right-side physical city bus doors, station services, vehicle rights, accounts, fares or boarding.",
+    "R137 official lines list 青松山线 in its coach directory. The official operating projection and matchingBusLine still require mode 公交; no verified official live long-distance coach or physical platform. Genuine coach shape in module is not equivalent to an operating departure or a publicly available coach model control."
+  ],
+  "build": {
+    "renderer": {
+      "asset": "/city2d-vehicles.js",
+      "before": " const width=boat?17:(length-21)/count;\n for(let i=0;i<count;i++){\n  const a=(i-count/2)*width,v=side*(boat?18:w-.4),b=a+width-2;\n  const door=!boat&&(tram?i===2:rail?i%4===0:!physicalStreetCoach&&(i===count-1||i===2&&!highway));\n  // No decorative window/passenger may cover the real aperture.\n  if(aperture&&b>aperture.lo&&a<aperture.hi)continue;\n  if(door){",
+      "after": " const width=boat?17:(length-21)/count;\n for(let i=0;i<count;i++){\n  const a=(i-count/2)*width,v=side*(boat?18:w-.4),b=a+width-2;\n  // A directory coach has its passenger door only on its physical right.\n  const door=!boat&&(tram?i===2:rail?i%4===0:!physicalStreetCoach&&(i===count-1||i===2&&!highway)&&(!highway||side===1));\n  // No decorative window/passenger may cover the real aperture.\n  if(aperture&&b>aperture.lo&&a<aperture.hi)continue;\n  if(door){"
+    },
+    "versionEdges": [
+      [
+        "/open-world.html",
+        "/city2d.js",
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98"
+      ],
+      [
+        "/city2d-highway.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-bus-continuation.js",
+        "./city2d-bus-continuation.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-apricot-short-bus.js",
+        "./city2d-apricot-short-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-regional-bus.js",
+        "./city2d-regional-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-apricot-civic-bus.js",
+        "./city2d-apricot-civic-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-interlined-bus.js",
+        "./city2d-interlined-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-xuelin-bus.js",
+        "./city2d-xuelin-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-depot-bays.js",
+        "./city2d-depot-bays.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-drive-ground.js",
+        "./city2d-drive-ground.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-road-camera.js",
+        "./city2d-road-camera.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-traffic-desk.js",
+        "./city2d-traffic-desk.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-highway.js",
+        "./city2d-highway.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-quay.js",
+        "./city2d-quay.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-incident.js",
+        "./city2d-incident.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-cab.js",
+        "./city2d-cab.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-boulevard.js",
+        "./city2d-boulevard.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-footbridge-nav.js",
+        "./city2d-footbridge-nav.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-traffic.js",
+        "./city2d-traffic.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-ambient-motion.js",
+        "./city2d-ambient-motion.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-transit.js",
+        "./city2d-transit.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-society.js",
+        "./city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e"
+      ],
+      [
+        "/city2d.js",
+        "/city2d-art.js",
+        "/world63-assets/city2d-art.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-art.js",
+        "/city2d-boulevard.js",
+        "./city2d-boulevard.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-art.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-quay.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-incident.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-incident.js",
+        "/city2d-art.js",
+        "./city2d-art.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-cab.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-boulevard.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-footbridge-nav.js",
+        "/city2d-boulevard.js",
+        "./city2d-boulevard.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-traffic-desk.js",
+        "/city2d-road-camera.js",
+        "./city2d-road-camera.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-road-camera.js",
+        "/city2d-boulevard.js",
+        "./city2d-boulevard.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-road-camera.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-traffic.js",
+        "/city2d-boulevard.js",
+        "./city2d-boulevard.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-traffic.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-ambient-motion.js",
+        "/city2d-traffic.js",
+        "./city2d-traffic.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-drive-ground.js",
+        "/city2d-traffic.js",
+        "./city2d-traffic.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-depot-bays.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-depot-bays.js",
+        "/city2d-drive-ground.js",
+        "./city2d-drive-ground.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-physical-bus.js",
+        "/city2d-drive-ground.js",
+        "./city2d-drive-ground.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-physical-bus.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-xuelin-bus.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-xuelin-bus.js",
+        "/city2d-apricot-civic-bus.js",
+        "./city2d-apricot-civic-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-xuelin-bus.js",
+        "/city2d-traffic.js",
+        "./city2d-traffic.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-xuelin-bus.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-bus-continuation.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-apricot-civic-bus.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-bus-schedule.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-bus-schedule.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-bus-schedule.js",
+        "/city2d-traffic.js",
+        "./city2d-traffic.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-apricot-short-bus.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-apricot-short-bus.js",
+        "/city2d-bus-schedule.js",
+        "./city2d-bus-schedule.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-interlined-bus.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-regional-bus.js",
+        "/city2d-interlined-bus.js",
+        "./city2d-interlined-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-regional-bus.js",
+        "/city2d-physical-bus.js",
+        "./city2d-physical-bus.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-regional-bus.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-regional-bus.js",
+        "/city2d-traffic.js",
+        "./city2d-traffic.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-transit.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-transit.js",
+        "/city2d-art.js",
+        "./city2d-art.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-society.js",
+        "/city2d-traffic-desk.js",
+        "./city2d-traffic-desk.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-society.js",
+        "/city2d-art.js",
+        "./city2d-art.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-society.js",
+        "/city2d-incident.js",
+        "./city2d-incident.js?v=w63owner2-bridge-walk"
+      ],
+      [
+        "/city2d-society.js",
+        "/city2d-vehicles.js",
+        "./city2d-vehicles.js?v=w63owner2-bridge-walk"
+      ]
+    ],
+    "cacheRule": "Append proof.suffix to each listed originally versioned importing URL. One behavior hunk in vehicles renderer, 25 path/import-only assets, 67 edges. Entire reverse dependency closure is necessary to ensure a single identity for each retagged ES module. No two versions of the shared renderer in one graph, no changes outside listed assets. Prefer separate package; cannot safely append this artifact wholesale after any other feature."
+  },
+  "validation": "Exact active R137 established by immutable traffic version and complete archived Worker SHA after reversing known uploaded rolled-back R138 assets. SHA for each altered asset recorded; literal original gzip entries restore entire Worker byte-for-byte. Reused earlier east/west render model check: one paintable door on chassis right, zero on left; city bus positive and absent live-coach negative controls; did not repeat browser or test venue.",
+  "acceptance": {
+    "prerequisite": "First confirm an existing lawful public rotatable directory model preview really opens for registered 青松山线, without boarding or adding any entitlement. If current public route entry only shows the directory, record user-visible preview blocked; do not create coach or turn directory into operating.",
+    "positive": "Inspect the original preview from both physical sides, after reversing vehicle heading in an existing preview only if available. One passenger door on chassis right, no corresponding left. Route remains catalogue only.",
+    "negative": "No additional service button, vehicle, trip, price or charge. An existing bus pre-validated visual unchanged. No website account used, no real ride or deployment."
+  }
+}
