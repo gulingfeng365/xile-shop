@@ -185,7 +185,9 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
      if(spec.id==='superwalk'||spec.id==='fists')continue;
      const card=document.createElement('button');
      card.type='button';
-     card.textContent=spec.name+(spec.ammo?' · '+spec.ammo:'')+(spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id?' · 已装备':'')+(spec.kind==='ammo'?' ×'+(a?.ammoByType?.[spec.ammo]||0):'');
+     card.textContent=spec.kind==='ammo'
+      ? spec.name+' ×'+(a?.ammoByType?.[spec.ammo]||0)
+      : spec.name+(spec.ammo?' · '+spec.ammo:'')+(spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id?' · 已装备':'');
      card.onclick=()=>post(spec.kind==='consumable'&&a?.gear?.owned?.[spec.id]?'use':spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id?'stow':'issue',{model:spec.id});
      row.append(card);
     }
