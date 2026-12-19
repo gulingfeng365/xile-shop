@@ -815,7 +815,7 @@ function showFreightPickupCounter(id){
  const body=$('body'),choices=$('rides'),vehicle=title();
  $('title').textContent=counter.name;
  $('visit').hidden=true;choices.replaceChildren();
- body.textContent='这是已登记营运车辆的提车办事点，不提供试驾车辆，也不是公共收费停车场。';
+ body.textContent='这是已登记车辆的提车办事点，不在此处办理租车、试驾或公共收费停车。';
  if(vehicle){
   body.append(' 你的可提车型：'+cars[vehicle.model][0]+(vehicle.plate?' · 车牌 '+vehicle.plate:'')+'。须步行到实际车门才能上车。');
   choices.append(button('定位我的车辆',()=>{
@@ -5420,6 +5420,11 @@ function tileDestinationEntries(tile){
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>destinationTile(i,j)?.stops[key]}));
 }
+function currentPickupFinderScope(){
+ if(document.hidden||!mapEntryPainted||document.body.hasAttribute('data-world63-map-loading')||
+    society?.sessionRejected()||society?.live()!==true||!society.tradeSnapshot()?.me)return null;
+ return society.visualReturnScope()??null;
+}
 function destinationEntries(){
  const rows=[];
  const place=(q,detail,aliases=[],kind='site')=>{
@@ -5451,7 +5456,7 @@ function destinationEntries(){
    const q={...address(city,sector),city};
    place(q,name+' · 地图中的'+product.place,sector===10?[name+'菜市场']:[]);
    if(sector===8)rows.push({key:'pickup:'+q.id,name:q.name+' · 提车办事点',
-    near:[q.i*width+420,originY(q.j)+360],detail:'营运车辆交付 · 非 4S 店，不在此处租车',city,
+    near:[q.i*width+420,originY(q.j)+360],detail:'已登记车辆交付 · 非 4S 店，不在此处租车',city,
     aliases:[name+'提车点','营运车辆提车','提车点','提车办事点'],
     point:()=>{
      const counter=freightPickupCounter(world,q.id),venue=counter&&world.venues.get(q.id);
@@ -5524,11 +5529,13 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
-  const pickup=entry.key.startsWith('pickup:');
-  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!pickup&&!entry.key.startsWith('bus:')});
+  const pickup=entry.key.startsWith('pickup:'),pickupScope=pickup?currentPickupFinderScope():null;
+  if(pickup&&!pickupScope){count.textContent='请先连接当前游戏角色，再导航到提车办事点。';return}
+  const point=()=>pickup&&currentPickupFinderScope()!==pickupScope?null:entry.point();
+  const live=resolveMapAccess(entry.name,point(),{approximate:!pickup&&!entry.key.startsWith('bus:')});
   if(!live){count.textContent=pickup?'未核对到这个提车办事点开放、可步行的正门。':'没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
-   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point(),pickup?{approximate:false}:undefined));return
+   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,point(),pickup?{approximate:false}:undefined));return
   }
   selectFormalDestination(live.name,live.point)
  };
