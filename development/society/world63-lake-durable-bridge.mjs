@@ -8,7 +8,8 @@ const denied=reason=>Object.freeze({ok:false,reason,maySettle:false});
 export function isolatedLakeDurableBridge({policy,env,owner,slot,db,processKey,streamId,
  officialWorld,readHead,captureBlockers}={}){
  if(policy!==isolatedLakeDurableBridgePolicy||typeof officialWorld?.at!=='function')throw Error('private bridge required');
- let engine,ready=false,working=false,published=null;
+ let engine,ready=false,working=false,published=null,restoreConstraint=null;
+ const checkedHead=async()=>{const h=await readHead();return !restoreConstraint||Object.keys(restoreConstraint).every(k=>h?.[k]===restoreConstraint[k])?h:null;};
  const port=isolatedLakeDurableD1({policy:isolatedLakeDurablePolicy,env,owner,slot,db,
   readCommittedFoot:(caller,pin)=>engine.readCommittedFoot(caller,pin),
   // The same surveyed tile also contains legitimate dry bank endpoints. Save
@@ -18,17 +19,18 @@ export function isolatedLakeDurableBridge({policy,env,owner,slot,db,processKey,s
    return tile?.lake===true&&tile.water?.length===4&&parkLakeSurface.every((n,i)=>tile.water[i]===n)&&
     !blocker('street',x,y,officialWorld,true,true)?tile.key:null;
   }});
- engine=isolatedLakeMotionProducer({policy:isolatedLakeProducerPolicy,owner,processKey,streamId,officialWorld,readHead,captureBlockers,
+ engine=isolatedLakeMotionProducer({policy:isolatedLakeProducerPolicy,owner,processKey,streamId,officialWorld,readHead:checkedHead,captureBlockers,
   readDurableEntity:who=>port.loadCommittedEntity(owner,who),
   claimDurableEntity:(who,rev)=>port.claimCommittedEntity(owner,who,rev)});
- async function restore(caller){
+ async function restore(caller,expectedLife){
   if(caller!==owner||working||ready)return denied('private-restore-unavailable');
   working=true;
   try{
+   restoreConstraint=expectedLife??null;
    const result=await engine.restore(owner);
    if(result.ok)ready=true;
    return result;
-  }finally{working=false}
+  }finally{restoreConstraint=null;working=false}
  }
  async function step(caller,intent){
   if(caller!==owner||working||!ready)return denied('durable-motion-unavailable');

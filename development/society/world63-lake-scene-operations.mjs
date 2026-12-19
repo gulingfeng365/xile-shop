@@ -4,7 +4,7 @@
 import {isolatedLakeDurableBridge,isolatedLakeDurableBridgePolicy} from './world63-lake-durable-bridge.mjs';
 export const isolatedLakeScenePolicy=Object.freeze({mode:'isolated-lake-scene-hook-v1'});
 const stop=()=>Object.freeze({ok:false,reason:'isolated-scene-not-enabled',maySettle:false});
-const inert=Object.freeze({restore:async()=>stop(),step:async()=>stop(),readCommittedFoot:()=>null});
+const inert=Object.freeze({restore:async()=>stop(),resync:async()=>stop(),step:async()=>stop(),readCommittedFoot:()=>null});
 const headKeys=['uid','cid','sessionBinding','generation','worldEpoch','epochWorldMs','topologyVersion','version','processedWorldMs','blockerRevision'];
 const clockKeys=['protocol','paused','rate','revision','worldMs','motionMs'];
 const sceneKeys=['uid','cid','generation','worldEpoch','topologyVersion','version','controlRevision','frameRevision','blockerRevision'];
@@ -20,7 +20,7 @@ function surfaceBox(o){
   x=c*o.halfLength+s*o.halfWidth,y=s*o.halfLength+c*o.halfWidth;
  return {left:o.x-x,right:o.x+x,top:o.y-y,bottom:o.y+y};
 }
-export function isolatedLakeSceneOperations({policy,enabled=false,env,owner,readHead,localScene,...sources}={}){
+export function isolatedLakeSceneOperations({policy,enabled=false,env,owner,readHead,localScene,authorizeResync,now=()=>performance.now(),...sources}={}){
  if(policy!==isolatedLakeScenePolicy||enabled!==true||env?.SOCIETY!=='sandbox'||
     env.WORLD63_DUAL_PHASE!=='isolated-v1'||env.WORLD63_LAKE_DURABLE!=='isolated-v1')return inert;
  if(!owner||typeof owner!=='object'||typeof readHead!=='function'||typeof localScene?.read!=='function')
@@ -49,5 +49,43 @@ export function isolatedLakeSceneOperations({policy,enabled=false,env,owner,read
    return {...pin,owner,committed:true,coverage:scene.coverage,boxes};
   }catch{return null}
  }
- return isolatedLakeDurableBridge({...sources,policy:isolatedLakeDurableBridgePolicy,env,owner,readHead,captureBlockers});
+ const bridge=isolatedLakeDurableBridge({...sources,policy:isolatedLakeDurableBridgePolicy,env,owner,readHead,captureBlockers});
+ const denied=reason=>Object.freeze({ok:false,reason,maySettle:false});
+ const life=['uid','cid','sessionBinding','generation','worldEpoch','epochWorldMs','topologyVersion','authorityId','entityId','version'];
+ const retryable=new Set(['current-authority-not-ready','cold-foot-not-covered','cold-authority-changed']);
+ const known=h=>['uid','cid','sessionBinding','worldEpoch','topologyVersion','authorityId','entityId']
+  .every(k=>typeof h?.[k]==='string'&&h[k].length>0)&&nat(h.generation)&&h.generation>0&&
+  nat(h.epochWorldMs)&&nat(h.version)&&h.version>0;
+ const maxMs=15000;
+ let attempted=false,pending=null;
+ async function restore(caller){
+  if(caller!==owner||attempted)return denied('explicit-resync-required');
+  attempted=true;
+  let started,prior;
+  if(typeof authorizeResync==='function'){
+   try{
+    started=now();
+    const head=await readHead();
+    if(known(head)&&Number.isFinite(started))prior=Object.freeze(Object.fromEntries(life.map(k=>[k,head[k]])));
+   }catch{}
+  }
+  const out=await bridge.restore(owner);
+  if(prior&&retryable.has(out.reason))pending={prior,started};
+  return out;
+ }
+ async function resync(caller){
+  if(caller!==owner||!pending)return denied('no-current-resync-request');
+  const retry=pending;pending=null; // consume once, including failed/timed-out attempts
+  const fresh=()=>{const age=now()-retry.started;return Number.isFinite(age)&&age>=0&&age<=maxMs};
+  try{
+   if(!fresh())return denied('resync-expired');
+   const head=await readHead();
+   if(!known(head)||!same(head,retry.prior,life)||!fresh()||
+      await authorizeResync(owner,retry.prior)!==true)return denied('resync-identity-not-authorized');
+   const current=await readHead();
+   if(!known(current)||!same(current,retry.prior,life)||!fresh())return denied('resync-identity-not-authorized');
+   return await bridge.restore(owner,retry.prior);
+  }catch{return denied('resync-identity-not-authorized')}
+ }
+ return Object.freeze({restore,resync,step:bridge.step,readCommittedFoot:bridge.readCommittedFoot});
 }
