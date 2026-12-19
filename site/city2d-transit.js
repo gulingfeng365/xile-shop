@@ -781,7 +781,9 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    view.dataset.railCameraToggle='';
    // The primary switch must not sit below three rows in a short phone tray.
    // Move the same button so its focus order matches the on-screen order.
-   if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);
+   const firstViewControl=isG102CabinLeg(leg)||(line.mode==='高铁'&&line.name==='G101')||
+    (ordinary&&line.name==='K102');
+   if(formalVehicles&&firstViewControl)panel.prepend(view);
    restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}
   }else if(!flightHud&&transitSize[line.mode]){
    const turn=btn(panel,'车辆视角 1/16',()=>{
