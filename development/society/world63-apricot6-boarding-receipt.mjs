@@ -46,8 +46,15 @@ export async function completeApricot6Boarding(db,actor,proofId,options){
  try{return await issue(db,actor,proofId,options,true)}
  catch{return bad('boarding-transaction-failed')}
 }
+
+// Development-only entry: requires the consuming same-DB platform-observation trigger.
+export async function completeApricot6BoardingWithSceneFence(db,actor,proofId,options){
+ if(options?.isolation!=='fixture-only')return bad('pilot-not-open');
+ try{return await issue(db,actor,proofId,{...options,requireMotionHandoff:true},true,true)}
+ catch{return bad('boarding-transaction-failed')}
+}
 async function issue(db,actor,proofId,{freePilotApproved=false,route,topologyVersion,
- world,readAuthoritativePlatformFrame,requireMotionHandoff=false}={},atomic){
+ world,readAuthoritativePlatformFrame,requireMotionHandoff=false}={},atomic,sceneFence=false){
  const handoff=atomic&&requireMotionHandoff===true;
  if(!db?.prepare||freePilotApproved!==true||route?.key!==resumableLine||!id(topologyVersion))
   return bad('pilot-not-open');
@@ -61,7 +68,7 @@ async function issue(db,actor,proofId,{freePilotApproved=false,route,topologyVer
   AND EXISTS(SELECT 1 FROM world63_apricot6_active_seats s WHERE s.receipt_id=r.receipt_id AND
    s.uid=r.uid AND s.cid=r.cid AND s.generation=r.generation AND s.world_epoch=r.world_epoch AND
    s.topology_version=r.topology_version AND s.service_cycle=r.cycle AND s.vehicle_id=r.vehicle_id AND
-   s.assigned_motion_ms=r.boarded_motion_ms AND s.revoked_motion_ms IS NULL)${handoff?' AND r.handoff_receipt_id=r.receipt_id':''}`:'';
+   s.assigned_motion_ms=r.boarded_motion_ms AND s.revoked_motion_ms IS NULL)${handoff?' AND r.handoff_receipt_id=r.receipt_id':''}${sceneFence?' AND r.platform_consumption_id=r.receipt_id':''}`:'';
  const recorded=()=>db.prepare(`SELECT r.* FROM world63_apricot6_boarding_receipts r
   JOIN society_world w ON w.singleton=1 JOIN society_entities e ON e.entity_id=r.uid AND e.kind='people'
   WHERE ${current} AND r.uid=?1 AND r.cid=?2 AND r.generation=?3 AND r.world_epoch=?4
@@ -94,6 +101,9 @@ async function issue(db,actor,proofId,{freePilotApproved=false,route,topologyVer
  if(handoff&&(!nat(frame.controlRevision)||frame.controlRevision>=Number.MAX_SAFE_INTEGER||
    !nat(frame.blockerRevision)||frame.worldMs!==clock.worldMs||p.foot_revision>=Number.MAX_SAFE_INTEGER))
   return bad('motion-handoff-unavailable');
+ if(sceneFence&&(!nat(frame.observationRevision)||frame.frameRevision!==p.foot_revision||
+  !nat(frame.groundRevision)||clock.motionMs!==p.motion_ms||clock.worldMs!==p.world_ms))
+  return bad('platform-observation-unavailable');
  if(!visibleStreetBusBoarding(observed,observed,p.x,p.y,{
   walkable:(x,y)=>!blocker('street',x,y,world,true),bodies:frame.bodies
  }))return bad('boarding-path-blocked');
@@ -103,9 +113,9 @@ async function issue(db,actor,proofId,{freePilotApproved=false,route,topologyVer
  const newReceiptId=crypto.randomUUID();
  const write=db.prepare(`INSERT INTO world63_apricot6_boarding_receipts(
   receipt_id,proof_id,uid,cid,generation,world_epoch,topology_version,clock_epoch,clock_revision,
-  route_key,vehicle_id,cycle,from_stop,to_stop,boarded_world_ms,boarded_motion_ms,foot_revision,arrival_motion_ms,fare${atomic?',atomic_seat_id':''}${handoff?',handoff_receipt_id,observed_control_revision,observed_blocker_revision,observed_motion_ms,observed_world_ms':''})
+  route_key,vehicle_id,cycle,from_stop,to_stop,boarded_world_ms,boarded_motion_ms,foot_revision,arrival_motion_ms,fare${atomic?',atomic_seat_id':''}${handoff?',handoff_receipt_id,observed_control_revision,observed_blocker_revision,observed_motion_ms,observed_world_ms':''}${sceneFence?',platform_consumption_id,observation_revision,observed_ground_revision,observed_foot_x,observed_foot_y':''})
   SELECT ?11,p.proof_id,p.uid,p.cid,p.generation,p.world_epoch,p.topology_version,?12,p.clock_revision,
-   ?13,?13,?14,?15,?16,p.world_ms,p.motion_ms,p.foot_revision,?17,0${atomic?',?11':''}${handoff?',?11,?21,?22,?20,?23':''}
+   ?13,?13,?14,?15,?16,p.world_ms,p.motion_ms,p.foot_revision,?17,0${atomic?',?11':''}${handoff?',?11,?21,?22,?20,?23':''}${sceneFence?',?11,?24,?25,p.x,p.y':''}
   FROM world63_apricot6_boarding_feet p
   JOIN society_world w ON w.singleton=1 JOIN society_entities e ON e.entity_id=p.uid AND e.kind='people'
   WHERE ${current} AND ${eligible} AND p.uid=?1 AND p.cid=?2 AND p.generation=?3 AND p.world_epoch=?4
@@ -123,7 +133,7 @@ async function issue(db,actor,proofId,{freePilotApproved=false,route,topologyVer
      r.generation=p.generation AND r.world_epoch=p.world_epoch AND r.arrival_motion_ms>?20)
   ON CONFLICT DO NOTHING${atomic?'':' RETURNING *'}`)
   .bind(...bind,proofId,topologyVersion,clock.revision,p.foot_revision,p.world_ms,p.motion_ms,
-   newReceiptId,clock.protocol,resumableLine,stamp.cycle,stamp.from,stamp.to,stamp.arrivalPhase,p.x,p.y,clock.motionMs,...(handoff?[frame.controlRevision,frame.blockerRevision,clock.worldMs]:[]));
+   newReceiptId,clock.protocol,resumableLine,stamp.cycle,stamp.from,stamp.to,stamp.arrivalPhase,p.x,p.y,clock.motionMs,...(handoff?[frame.controlRevision,frame.blockerRevision,clock.worldMs]:[]),...(sceneFence?[frame.observationRevision,frame.groundRevision]:[]));
  if(atomic){
   // A SQLite RETURNING row can be yielded before deferred FK validation.
   // Wait for the write to finish and affirm both records via a clean read.

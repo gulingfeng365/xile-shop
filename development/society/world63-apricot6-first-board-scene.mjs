@@ -21,7 +21,7 @@ const finitePose=p=>[p?.x,p?.y,p?.angle,p?.doorX,p?.doorY].every(Number.isFinite
 // obstruction coverage at one commit revision. The schedule is only an
 // independent correspondence check: successful timing never fills an absent actor.
 export function makeApricot6FirstBoardScene({enabled=false,mode,owner,route,world,topologyVersion,
- readPinnedClock,readCommittedBoardScene,confirmCommittedBoardScene}={}){
+ readPinnedClock,readCommittedBoardScene,confirmCommittedBoardScene,requireObservationRevision=false}={}){
  const ready=enabled===true&&mode==='isolated-fixture'&&owner&&typeof owner==='object'&&
   route?.key===resumableLine&&typeof world?.at==='function'&&id(topologyVersion)&&
   [readPinnedClock,readCommittedBoardScene,confirmCommittedBoardScene].every(x=>typeof x==='function');
@@ -48,7 +48,7 @@ export function makeApricot6FirstBoardScene({enabled=false,mode,owner,route,worl
    const query=Object.freeze({...expected,...pin,vehicleId:resumableLine,x:predicted.x,y:predicted.y,radius});
    const frame=await readCommittedBoardScene(owner,query),p=frame?.bus,foot=frame?.foot;
    if(frame?.owner!==owner||frame.source!=='synthetic-committed-apricot6-scene'||
-    frame.complete!==true||!same(frame,query,[...scope,...clocks])||
+    frame.complete!==true||requireObservationRevision&&!nat(frame.observationRevision)||!same(frame,query,[...scope,...clocks])||
     frame.frameRevision!==expected.footRevision||!nat(frame.blockerRevision)||!nat(frame.controlRevision)||
     !same(foot,frame,['frameRevision','motionMs','worldMs','controlRevision'])||
     foot.room!=='street'||foot.locomotion!=='foot'||foot.level!=='surface'||
@@ -68,10 +68,12 @@ export function makeApricot6FirstBoardScene({enabled=false,mode,owner,route,worl
     !contains(r,foot.x,foot.y)||!contains(r,door.thresholdX,door.thresholdY)||
     !visibleStreetBusBoarding(p,p,foot.x,foot.y,{walkable:(x,y)=>!blocker('street',x,y,world,true),bodies:frame.bodies}))return null;
    if(await confirmCommittedBoardScene(owner,Object.freeze({...query,frameRevision:frame.frameRevision,
-    blockerRevision:frame.blockerRevision,controlRevision:frame.controlRevision}))!==true||
+    blockerRevision:frame.blockerRevision,controlRevision:frame.controlRevision,
+    ...(nat(frame.observationRevision)?{observationRevision:frame.observationRevision}:{})}))!==true||
     !same(await readClock(),pin,clocks))return null;
    return {...expected,...pin,frameRevision:frame.frameRevision,blockerRevision:frame.blockerRevision,
-    controlRevision:frame.controlRevision,bodies:frame.bodies.map(q=>({...q}))};
+    controlRevision:frame.controlRevision,
+    ...(nat(frame.observationRevision)?{observationRevision:frame.observationRevision}:{}),bodies:frame.bodies.map(q=>({...q}))};
   }catch{return null}
  };
 }
