@@ -1156,13 +1156,18 @@ function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swi
 let shoreAssist=null;
 const canAssistShore=()=>!document.hidden&&!paused()&&(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)!==true;
 $('world63LakeAssist')?.addEventListener('click',()=>{
- if(!manualLakeFooting()||!canAssistShore())return;
- if(shoreAssist){shoreAssist=null;tell('已取消辅助，请用方向键或摇杆返回岸上。');return}
+ const footing=manualLakeFooting();
+ if(!footing||!canAssistShore())return;
+ if(shoreAssist){
+  shoreAssist=null;showLakeStatus(footing);
+  tell('已取消辅助，请用方向键或摇杆返回岸上。');return
+ }
  const tile=world.at(x,y);
  shoreAssist=lakeReturnPoint(tile,x,y,(a,b,final)=>world.at(a,b)?.key===tile.key&&
   (final?walkable(a,b):!blocker('street',a,b,world,true,true)));
  if(!shoreAssist){tell('没有找到可通行的岸边，请沿原路游回或靠近另一侧。');return}
- stop();clearInput();tell('正在沿可通行方向返回岸上。');
+ stop();clearInput();showLakeStatus(footing);
+ tell('正在沿可通行方向返回岸上。');
 });
 function showLakeStatus(footing){
  const panel=$('world63Lake');

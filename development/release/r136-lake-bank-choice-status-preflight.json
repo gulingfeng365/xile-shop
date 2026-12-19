@@ -1,0 +1,27 @@
+{
+  "schema": "xile-independent-preflight-v1",
+  "issue": 29,
+  "name": "Synchronize the existing shore assist control at click time and verify two actual reachable banks",
+  "archiveBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "before": {
+    "asset": "/city2d.js",
+    "productionBaseline": "R136",
+    "exactSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "sourceEvidence": "Exact R136 original L1158–1166 click and L1167–1178 status confirmed. Latest actual asset, prior version and unique single hunk must be verified before packaging."
+  },
+  "edits": [
+    {
+      "old": "$('world63LakeAssist')?.addEventListener('click',()=>{\n if(!manualLakeFooting()||!canAssistShore())return;\n if(shoreAssist){shoreAssist=null;tell('已取消辅助，请用方向键或摇杆返回岸上。');return}\n const tile=world.at(x,y);\n shoreAssist=lakeReturnPoint(tile,x,y,(a,b,final)=>world.at(a,b)?.key===tile.key&&\n  (final?walkable(a,b):!blocker('street',a,b,world,true,true)));\n if(!shoreAssist){tell('没有找到可通行的岸边，请沿原路游回或靠近另一侧。');return}\n stop();clearInput();tell('正在沿可通行方向返回岸上。');\n});",
+      "next": "$('world63LakeAssist')?.addEventListener('click',()=>{\n const footing=manualLakeFooting();\n if(!footing||!canAssistShore())return;\n if(shoreAssist){\n  shoreAssist=null;showLakeStatus(footing);\n  tell('已取消辅助，请用方向键或摇杆返回岸上。');return\n }\n const tile=world.at(x,y);\n shoreAssist=lakeReturnPoint(tile,x,y,(a,b,final)=>world.at(a,b)?.key===tile.key&&\n  (final?walkable(a,b):!blocker('street',a,b,world,true,true)));\n if(!shoreAssist){tell('没有找到可通行的岸边，请沿原路游回或靠近另一侧。');return}\n stop();clearInput();showLakeStatus(footing);\n tell('正在沿可通行方向返回岸上。');\n});"
+    }
+  ],
+  "behavior": "Only present the existing click start/cancel state immediately. Real game lake candidate scan, collision steps, stop position, reachability gate, walkability, rendering text already chosen by routine, and all life/authorization/network behavior remain unchanged. No real rescue or game rescue endpoint.",
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-lake-bank-choice-status.test.mjs",
+    "before": "1/2: real northwest/southeast lake points already reach different walkable banks; old control remained a Start before first draw despite an active assist",
+    "after": "2/2, two distinct terrain-tested dry arrivals with continuous steps, original state clearing and exactly one arrival each; immediate start and cancellation labels, no repeated label writes or local assistance requests."
+  },
+  "scope": "Exact anchored original archived map source, real 63-city geometry simulated in an isolated Node fixture. Not an Android browser or official action; no write, live profile, clock change, health/recovery operation, or externally connected rescue mechanism.",
+  "verification": "If separately authorized for formal use, an existing ordinary approved character can use the original game assist in a legal playable lake; verify label changes immediately, then arrives on dry ground once. No admin, data edits, or real contacts. Do not repeat official lake Finder 39e integration under this task.",
+  "rollback": "Undo single original click hunk only; archived bytes recover exactly; no data migration."
+}
