@@ -1,0 +1,77 @@
+{
+  "status": "isolated exact packaging only; not deployed, not browser/Android acceptance",
+  "issue": 29,
+  "code": "d458c0c150753b92fa6068aef145c9d916813135",
+  "immutableWorkerVersion": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+  "officialSourceArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+  "workerBefore": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+  "workerAfter": "1d4364e8a47f10d49d904c8d82bf6d264c9ee105c64419896f6001cb41f6bec4",
+  "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "rawBefore": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "rawAfter": "b68071b223324970adc933c793377e6c27ff519c773b7a6abd1be01eed727e5f",
+      "gzipBefore": "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+      "gzipAfter": "d305ff43726adc087ac088810cf1233c2f64b1c386614bd1c124b69b271017e7",
+      "hunks": 4
+    },
+    {
+      "path": "/open-world.html",
+      "rawBefore": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "rawAfter": "d3aa0324fb1dd5f3ab0592e35ca5a01f9dffe6448d74c67914ea732cdb391354",
+      "gzipBefore": "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+      "gzipAfter": "7fc45a86a9616e5d5c6da705b08bc850ae0cc31b336eb1703f0589b8112448be",
+      "hunks": 1
+    }
+  ],
+  "mapCacheURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-driver-signal-clock-d458c0c",
+  "scriptLoads": 1,
+  "unchangedWorkerExceptTwoGzipLiterals": true,
+  "percentage": 100,
+  "pack": {
+    "method": "GET only; pin immutable version with include=modules, validate single worker.mjs, current deployment 100%, full raw Worker SHA, and each raw asset SHA. Apply one exact match per hunk sequentially; undo in reverse on raw asset text. Use CompressionStream('gzip') with UTF-8 to replace only the two quoted gzip literals; re-inflate and compare UTF-8 text. Record base original literals in permitted release workspace; replacing both restores complete original bytes. Do not use scripts content/v2 or export the Worker to this repository.",
+    "hunks": {
+      "/city2d.js": [
+        [
+          "let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;\nfunction update(dt){",
+          "let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;\n// Paint the formal dashboard from the very same traffic sample as the street lights.\nfunction renderStreetDriverStatus(roadPhase,below,speed=Math.round(kmh(throttle)),events=society?.tradeSnapshot()?.associations?.events){\n const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;\n let label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');\n if(below)label='下穿 · '+label;\n const node=!below&&crossing(world.at(x,y));\n const axis=Math.abs(Math.sin(bodyYaw))>.707?1:0;\n const delta=axis?node?.y-y:node?.x-x;\n const ahead=delta*Math.sign(axis?Math.sin(bodyYaw):Math.cos(bodyYaw));\n let light;\n if(node&&ahead>0&&!reverse){\n  if(Number.isFinite(roadPhase)){\n   const rule=instruction(node,roadPhase*50,dutyOrders,events);\n   light=['红灯','黄灯','绿灯'][rule.lights[axis]];\n   label+=' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);\n  }else label+=' · 信号未同步';\n }\n if(light)canvas.dataset.signal=light;else delete canvas.dataset.signal;\n const now=performance.now();\n if(now<contactUntil)label+=' · 车辆接触';\n else if(now<staticContactUntil)label+=' · 固定障碍';\n if($('speedometer').textContent!==label)$('speedometer').textContent=label;\n}\nfunction update(dt){"
+        ],
+        [
+          "    const speed=Math.round(kmh(throttle));\n    $('step').textContent=speed+' km/h';\n    const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;\n    const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');\n    if($('speedometer').textContent!==label)$('speedometer').textContent=label;\n    drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');\n    canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;\n    const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);\n    canvas.dataset.tunnel=String(below);\n    if(below)$('speedometer').textContent='下穿 · '+label;\n    const node=!below&&crossing(tile);\n    const axis=Math.abs(Math.sin(bodyYaw))>.707?1:0;\n    const delta=axis?node?.y-y:node?.x-x;\n    const ahead=delta*Math.sign(axis?Math.sin(bodyYaw):Math.cos(bodyYaw));\n    if(node&&ahead>0&&!reverse){\n     const rule=instruction(node,transportTime()*50,dutyOrders,society?.tradeSnapshot()?.associations?.events);\n     const light=['红灯','黄灯','绿灯'][rule.lights[axis]];\n     $('speedometer').textContent=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);\n     canvas.dataset.signal=light\n    }else delete canvas.dataset.signal;\n    if(performance.now()<contactUntil)$('speedometer').textContent+=' · 车辆接触';\n    else if(performance.now()<staticContactUntil)$('speedometer').textContent+=' · 固定障碍';",
+          "    const speed=Math.round(kmh(throttle));\n    $('step').textContent=speed+' km/h';\n    drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');\n    canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;\n    const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);\n    canvas.dataset.tunnel=String(below);\n    if(!world63OwnerPlay&&!world63ReadOnly)renderStreetDriverStatus(transportTime(),below,speed);"
+        ],
+        [
+          "  const streetEventsNow=society?.tradeSnapshot()?.associations?.events||[];",
+          "  const streetEventsNow=society?.tradeSnapshot()?.associations?.events||[];\n  if((world63OwnerPlay||world63ReadOnly)&&car&&!roadTrip&&!parking&&!cab&&!indoor()&&!scene)\n   renderStreetDriverStatus(roadTime,inTunnel(world.at(x,y),x,y,heading),undefined,streetEventsNow);"
+        ],
+        [
+          " if(state!=='ready'||changed){\n  const note=$('world63LoadingText');",
+          " if(state!=='ready'||changed){\n  if((world63OwnerPlay||world63ReadOnly)&&car&&!roadTrip&&!parking){\n   delete canvas.dataset.signal;\n   const meter=$('speedometer');\n   if(meter.textContent!=='信号未同步')meter.textContent='信号未同步';\n  }\n  const note=$('world63LoadingText');"
+        ]
+      ],
+      "/open-world.html": [
+        [
+          "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+          "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-driver-signal-clock-d458c0c"
+        ]
+      ]
+    }
+  },
+  "scope": "Official driver display only. No phase, release guard, step/collision, vehicle, boarding, authorization, bindings, association mutation or schema changes. HUD and painted signal consume same accepted road clock and already sampled events; legacy remains unchanged.",
+  "acceptance": {
+    "status": "PENDING: no legitimate driver/vehicle at the corner verified on official site; no authenticated browser used",
+    "deviceEvidence": "QA account alias, version/cache suffix, local timestamp, viewport and browser; capture same-frame actual approach-facing `speedometer` text and matching signal face (not perpendicular green); no account, cookies, coordinates of any private home or unrelated records.",
+    "positive": [
+      "On an authorized mobile acceptance turn, use a test character already allowed to drive an existing registered ordinary vehicle, legally acquired/returned through the normal map. No vehicle/account creation, fee or teleport for this check; absent a lawful fixture, retain HOLD.",
+      "On the original 杏花商街·杏花西路 signal [7893899,8348680], approach normally and stop behind the line with HUD visible. Hold the same direction through natural red→green and compare HUD with the matching physical lamp in the same frame. Do not force movement to infer red/green. Independently observe the perpendicular approach if legally reachable; original road release/obstacle rule sometimes holds on green, which is not a HUD fault.",
+      "If local environment changes camera angle through available existing UI, repeat while stationary without changing heading; the HUD must continue describing the current vehicle's approach, not the camera azimuth."
+    ],
+    "noSignal": [
+      "Official negative control: when the original driver is no longer facing an applicable signal (no junction ahead, reverse or underpass), neither old HUD light nor stale canvas data-signal remains. HUD speed and normal safety feedback still work.",
+      "Unavailable/invalid authoritative clock: use an authorized isolated Worker/runtime with a same-world driving fixture and controlled road-clock response. Do not force a production clock/401/offline service or test identity transition on real accounts. If authorized scene is still legitimately visible and the phase returns null, mark 信号未同步, clear data-signal and retain numerical speed; after the real accepted phase returns, HUD and ground agree. If admission disappears and the map is locked/hidden, only expect the original access guard with no stale display, not the sync text. No such browser fixture has yet been run."
+    ],
+    "stop": "HUD mismatches its own approach, retains stale color or any other feature/guard changes: isolate first failure and return to pinned parent using release rollback; verify cache refers to matching original assets."
+  }
+}
