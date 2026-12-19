@@ -1,0 +1,104 @@
+{
+  "issue": "#29",
+  "status": "Independent R137 exact package, not deployed or official-browser verified.",
+  "baseGit": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "source": "925ff53ad6a2d7c946485d3cbe5223338adc3747",
+  "preexistingBug": "When the same previously verified role loses its trustworthy current read, R137 can keep the old in-game swimming certification in cached HUD text. The prior 925 patch already addresses exactly this state. Do not add another guard for the same path.",
+  "hardRoleSwitch": "A genuinely authenticated different current role enters the existing visualReturn lock in the same application frame. R137’s existing loading CSS hides both the map lake HUD and the old outside #play status, before normal lake status is allowed to draw. This was shown in the original and 925 candidate; no new bug or product hunk for a confirmed role switch. New document with valid B without certificate uses B’s unknown display. Same-turn lock/mask is an exact-source and synthetic DOM check, not a browser screenshot.",
+  "roleControl": [
+    {
+      "v": "official",
+      "confirmedA": true,
+      "changedBMapAndOldToastHidden": true,
+      "reload": true
+    },
+    {
+      "v": "candidate",
+      "confirmedA": true,
+      "changedBMapAndOldToastHidden": true,
+      "reload": true
+    },
+    {
+      "v": "candidate fresh B document",
+      "showsUnknown": true
+    }
+  ],
+  "verification": "Hosted V8 ran original immutable R137 role reader proof, visual-return memory, frame lock, and real lake HUD binding around ordinary synthetic A/B reads; existing seven 925 tests were not re-run. Pinned module proof and original two gzip rollback ran against Cloudflare immutable worker code without opening the site.",
+  "exact": {
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "archive": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "traffic": {
+      "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+      "versions": [
+        {
+          "version_id": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+          "percentage": 100
+        }
+      ]
+    },
+    "candidate": "31004b715f70cae59e545ff4bba046b1d3244ff8e8af2d9d7da45634f4cb2be4",
+    "inverse": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "archives": [
+      {
+        "asset": "/city2d.js",
+        "source": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "target": "0556aec94a6e5a1a121aac900465827ed7c4964760fb35e26b37a43fe2a01048",
+        "anchors": [
+          1155,
+          1173,
+          1433
+        ]
+      },
+      {
+        "asset": "/open-world.html",
+        "source": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "target": "f7121d03a2f56bfac8b0a6264784b30cc161b7b8377b174f3b97ff1481ef20bd",
+        "anchors": [
+          5
+        ]
+      }
+    ],
+    "untouched": 133,
+    "unchanged": {
+      "/city2d.css": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+      "/city2d-society.js": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "/city2d-visual-return.js": "766933624dff316d98b07c453e7fb1b9d362465455b66f66a4b97213e4809c9c",
+      "/city2d-geometry.js": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5"
+    }
+  },
+  "rebased": [
+    {
+      "path": "/city2d.js",
+      "hash": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "hunks": [
+        {
+          "line": 1155,
+          "before": "function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}\nlet shoreAssist=null;",
+          "after": "function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}\n// Keep swim pace on its existing game input. The official text, unlike pace,\n// only confirms training for the current verified ordinary read and native CID.\nfunction visibleSwimTraining(){\n return (!world63OwnerPlay||!document.hidden&&!!society?.pedestrianIntentIdentity?.())&&swimTraining()\n}\nlet shoreAssist=null;"
+        },
+        {
+          "line": 1173,
+          "before": " const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';\n const message=$('world63LakeStatus'),control=$('world63LakeAssist');\n if(message.textContent!==label)message.textContent=label;\n const action=shoreAssist?'取消辅助':'辅助回岸';",
+          "after": " const trained=footing.kind==='deep'&&visibleSwimTraining();\n const label=footing.kind==='shore'?'湖边浅水':trained?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';\n const message=$('world63LakeStatus'),control=$('world63LakeAssist');\n if(message.textContent!==label)message.textContent=label;\n if(world63OwnerPlay&&footing.kind==='deep'&&!trained&&$('status')?.textContent==='湖中深水 · 正在游泳。')\n  tell('湖中深水 · 未确认游泳能力。');\n const action=shoreAssist?'取消辅助':'辅助回岸';"
+        },
+        {
+          "line": 1433,
+          "before": "   else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');",
+          "after": "   else tell(visibleSwimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');"
+        }
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "hash": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "hunks": [
+        {
+          "line": 5,
+          "before": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"",
+          "after": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-r137-lake-training-proof-925ff53\""
+        }
+      ]
+    }
+  ],
+  "releaseHold": "No official browser or account touched. Do not assert the certified branch on a real role until an already valid natural normal role exists; no account, permission, weather, outfit, training, movement or health changes. Independent of any other map/HTML candidate; rebase to actual current release before official use."
+}
