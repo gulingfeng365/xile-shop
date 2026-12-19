@@ -1,0 +1,92 @@
+{
+  "checkpoint": "9ba58daf2c24b50338be765be267ca4e0a818308",
+  "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+  "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+  "beforeWorker": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "worker": "4af3d975d0fb3df0d9c929f475832f2c5c0b69f7df2aa1ba66af1cbd08d18b98",
+  "beforeBytes": 2337854,
+  "workerBytes": 2338114,
+  "byteReverse": true,
+  "assets": {
+    "/city2d-trades.js": {
+      "before": "aaae21a2195e8f616c0d6471ddb9071fe4695b119cb891b6da32e77ca3febddf",
+      "after": "75ab085f2c25c1ee558cc27bd3fac4aca45049e9aa616f096bb74b5cec155885",
+      "bytes": 7456,
+      "unique": 3
+    },
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "68d0f8afa7ac48f1f13c25d25d509794425fcbf73207cfd57a565497bf569334",
+      "bytes": 358849,
+      "unique": 1
+    },
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "dde3421ec0dca46c57fdd05881436fc86372b6d46312b3b36d84c3e3fa12dc91",
+      "bytes": 14220,
+      "unique": 1
+    }
+  },
+  "edits": {
+    "/city2d-trades.js": [
+      [
+        " let q,last='',busy=false,isHere=false,session=0,feedback='';",
+        " let q,last='',busy=false,isHere=false,session=0,feedback='';\n const rewardUnit=()=>document.body.hasAttribute('data-world63-owner-play')||document.body.hasAttribute('data-world63-auth-readonly')?' 联邦币':' 元';"
+      ],
+      [
+        "  const lines=offers.map(({cost,fee},i)=>(i?'跨城':'同城')+' '+fee+' 元，消耗 '+cost+' 体力');",
+        "  const lines=offers.map(({cost,fee},i)=>(i?'跨城':'同城')+' '+fee+rewardUnit()+'，消耗 '+cost+' 体力');"
+      ],
+      [
+        "  show(trade.title+' · '+q.fee+' 元',task+' · '+product+' · '+Math.max(0,left)+' 秒'+(feedback?'。'+feedback:''));",
+        "  show(trade.title+' · '+q.fee+rewardUnit(),task+' · '+product+' · '+Math.max(0,left)+' 秒'+(feedback?'。'+feedback:''));"
+      ]
+    ],
+    "/city2d.js": [
+      [
+        "import {errands} from './city2d-trades.js?v=w63owner2-bridge-walk';",
+        "import {errands} from './city2d-trades.js?v=w63owner2-bridge-walk-errand-fee-9ba58da';"
+      ]
+    ],
+    "/open-world.html": [
+      [
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-errand-fee-9ba58da"
+      ]
+    ]
+  },
+  "dependencyAudit": {
+    "scanned": 132,
+    "hits": [
+      {
+        "path": "/open-world.html",
+        "lines": [
+          {
+            "line": "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"></script></head>",
+            "n": 5
+          }
+        ]
+      },
+      {
+        "path": "/city2d.js",
+        "lines": [
+          {
+            "line": "import {errands} from './city2d-trades.js?v=w63owner2-bridge-walk';",
+            "n": 68
+          }
+        ]
+      }
+    ]
+  },
+  "acceptance": {
+    "state": "HOLD: no authorized ordinary live session operated in this check; nearby NPC not live observed",
+    "entry": "Existing bakery vicinity -> existing worker 夏安 (civic-30) -> 帮工接单",
+    "expected": [
+      "同城 4 联邦币",
+      "跨城 7 联邦币"
+    ],
+    "stop": "Choose 先不接. Never accept an errand. Missing lawful nearby interaction is HOLD, not permission to teleport or change staff.",
+    "rebaseIfActiveChanges": true,
+    "noDeployment": true
+  }
+}
