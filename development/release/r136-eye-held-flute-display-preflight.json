@@ -1,0 +1,67 @@
+{
+  "issue": "#29",
+  "status": "Isolated exact source checkpoint, not deployed or official browser tested",
+  "release": "R136",
+  "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+  "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+  "percentage": 100,
+  "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "93a63715d434cad47e074539710a44759e7a1757adc80752ca39851e914aa53f",
+      "rollback": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 359577,
+      "hunks": [
+        {
+          "line": 2476,
+          "before": "   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});",
+          "after": "   const primaryItem=armory.held();\n   const passiveFlute=world63OwnerPlay&&carried?.tool==='flute'&&!carried.packed&&Number.isSafeInteger(carried.ticket)&&carried.ticket>0&&\n    !document.hidden&&!primaryItem&&!car&&!cab&&!cycleRide&&!bridgeRide&&!passage&&!silverRide&&!coastRide&&!trainRide&&\n    !inDetention()&&!manualLakeFooting()&&!sports.active()&&society?.pedestrianIntentIdentity?.()&&gear?.pose()?.item==='flute';\n   perspective.frame({x,y,room:place,world,people,props,item:primaryItem,aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t,\n    ordinaryHeld:passiveFlute?drawEyeHeldFlute:null});"
+        },
+        {
+          "line": 2497,
+          "before": "function heightLabel(profile,top,color){",
+          "after": "// Passive borrowed instrument art only. No use, playback or equipment state.\nfunction drawEyeHeldFlute(c,w,h,t){\n const scale=Math.min(w,h)/128;\n c.save();c.translate(w*.71,h*.91);c.scale(scale,scale);\n renderItem(c,{y:0,item:'flute',playing:false},0,t);\n c.restore()\n}\nfunction heightLabel(profile,top,color){"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-perspective.js",
+      "before": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95",
+      "after": "77760c519514c1d64727f2c8614532da7c59d761de54c74822aac1a7b24b277c",
+      "rollback": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95",
+      "beforeBytes": 14235,
+      "afterBytes": 14316,
+      "hunks": [
+        {
+          "line": 63,
+          "before": " function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){",
+          "after": " function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t,ordinaryHeld=null}){"
+        },
+        {
+          "line": 255,
+          "before": "  for(const q of queue)q.draw();\n  if(hit&&hit.age<330){",
+          "after": "  for(const q of queue)q.draw();\n  if(typeof ordinaryHeld==='function')ordinaryHeld(ctx,w,h,t);\n  if(hit&&hit.age<330){"
+        }
+      ]
+    }
+  ],
+  "proofInputs": {
+    "/city2d-pocket.js": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+    "/city2d-jobs.js": "cef17afef5ed3dc02d6e036820d58b6ae9a47c28c301813ce95f619b152f8435"
+  },
+  "original": "The original legitimate cabinet-held clay flute persists from legacy format-1 saved record, and the ordinary in-game pose and use label remain. The original first-person viewport does not paint the harmless ordinary held instrument; switching back to the app with that perspective active leaves it invisible despite the truthful unchanged hand slot. This omission exists at idle before app switching as well, so it is not a loss of the equipment record.",
+  "candidate": "The current verified own game role with the existing valid held flute passes only a passive draw callback into the first-person frame, reusing the existing ordinary flute art. A packed, unverified, hidden, ineligible or unrelated slot does nothing. No sounds, actions, game values, saves, account data, world pose, communication or inventory behavior changes. No other equipment renderer changed.",
+  "compatibility": "Apply both exact R136 asset deltas. Mixed old/new views do not start any new behavior and retain the previous artwork when one side lacks the callback. A later release should prove unique entry cache and perspective module dynamic import cache/version in the same package, or the browser may hold a mixed old module. Do not replace the newer assets with the archived Git mirror.",
+  "evidence": {
+    "baseline": 3,
+    "candidate": 4,
+    "total": 4,
+    "firstBaselineFailure": "first visible frame uses saved own prop actual=0 expected=1",
+    "command": "XILE_EXACT_R136_WORKER=/path/to/verified-r136-worker.mjs node --experimental-vm-modules --test development/release/r136-eye-held-flute-display.test.mjs",
+    "measured": "V8 source extraction: true old record reader and cabinet saved shape, held tool stack, visibility/page lifecycle and actual perspective frame handoff around 2D composition, with local synthetic records, no actual storage reads, browser, audio, or game endpoint requests."
+  },
+  "acceptance": "Not deployed and not checked on the website. Future ordinary user-flow verification needs existing lawful in-game flute checkout and same native-CID role, on foot in first person with permissions. Return to existing normal view and verify static visible art only; keep the original control/ownership and no manufacturing a stored slot or giving equipment from an administrator."
+}
