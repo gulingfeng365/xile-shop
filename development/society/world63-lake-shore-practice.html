@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN" data-isolated-lake-shore>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>湖岸 · 隔离练习</title>
+<style>
+:root{--ink:#193547;--paper:#f3f8f7;--water:#89cad8;--edge:#bdddd1;--shore:#d9e9cf;--button:#175a68}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.45 system-ui,sans-serif}
+main{max-width:29rem;margin:0 auto;padding:.65rem .75rem max(.8rem,env(safe-area-inset-bottom))}
+h1{font-size:1.12rem;margin:0}.caption{font-size:.82rem;margin:.2rem 0 .55rem;color:#496373}
+svg{display:block;width:100%;max-height:12rem;background:var(--shore);border:1px solid #92a995;border-radius:.5rem}
+#hint{min-height:1.55rem;margin:.55rem 0 .35rem}.row{display:flex;flex-wrap:wrap;gap:.35rem}
+button{min-height:44px;min-width:48px;padding:.25rem .53rem;border:1px solid #587981;border-radius:.32rem;background:#fff;color:var(--ink);font:inherit}
+button[data-toward],#practiceEntry{border-color:var(--button)}#practiceEntry{background:var(--button);color:white}
+button:disabled{opacity:.55}.aside{margin:.4rem 0;font-size:.83rem;overflow-wrap:anywhere} [hidden]{display:none!important}
+#drawer{margin-top:.55rem;border-top:1px solid #9cb8ae;padding-top:.55rem}
+iframe{display:block;width:100%;height:min(27rem,57dvh);min-height:16rem;margin-top:.45rem;border:1px solid #9cb8ae;border-radius:.4rem;background:white}
+</style>
+<main>
+ <h1>湖岸</h1><p class="caption">隔离游戏练习 · 不是正式设施</p>
+ <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="游戏湖岸俯视简图">
+  <ellipse cx="50" cy="50" rx="38" ry="36" fill="var(--edge)"/>
+  <ellipse cx="50" cy="50" rx="31" ry="29" fill="var(--water)"/>
+  <circle id="marker" cx="50" cy="50" r="2.6" fill="#145467" stroke="#fff" stroke-width="1.2" hidden/>
+ </svg>
+ <p id="hint" role="status" aria-live="polite">正在读取湖岸。</p>
+ <div class="row" aria-label="湖岸操作">
+  <button data-move="north" aria-label="向北" disabled>↑</button><button data-move="west" aria-label="向西" disabled>←</button>
+  <button data-move="south" aria-label="向南" disabled>↓</button><button data-move="east" aria-label="向东" disabled>→</button>
+  <button id="practiceEntry" hidden disabled>湖边练习</button>
+ </div>
+ <p id="qualification" class="aside"></p>
+ <section id="drawer" aria-label="可选隔离练习" hidden>
+  <button id="closePractice">返回湖岸</button><iframe id="practiceFrame" title="泳资练习"></iframe>
+ </section>
+</main>
+<script type="module">
+ const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-move]')];
+ const endpoint='/practice/lake',directions={north:'北',east:'东',south:'南',west:'西'};
+ let displayed=null,busy=false;
+ function controls(){
+  for(const b of buttons)b.disabled=busy||!displayed||displayed.open;
+  $('practiceEntry').disabled=busy||!displayed?.mayOpen;
+  $('closePractice').disabled=busy;
+ }
+ function render(s){
+  displayed=s;
+  if(s.marker){
+   $('marker').setAttribute('cx',s.marker.x);$('marker').setAttribute('cy',s.marker.y);$('marker').removeAttribute('hidden');
+  }else $('marker').setAttribute('hidden','');
+  $('hint').textContent=s.mode==='observed-shallows'?'湖边浅水 · 可选择练习':s.mode==='observed-deep'?'已进入游戏深水区':
+   s.mode==='observed-dry'?'向'+directions[s.toward]+'靠近浅岸。':'等候当前湖岸位置。';
+  for(const b of buttons)b.toggleAttribute('data-toward',b.dataset.move===s.toward);
+  $('practiceEntry').hidden=!s.mayOpen;
+  $('qualification').textContent=s.qualification==='trained'?'同一角色的练习泳资：已确认':'同一角色的练习泳资：未知';
+  $('drawer').hidden=!s.open;
+  if(s.open&&!$('practiceFrame').getAttribute('src'))$('practiceFrame').setAttribute('src','/practice');
+  if(!s.open&&$('practiceFrame').getAttribute('src'))$('practiceFrame').removeAttribute('src');
+  controls();
+ }
+ async function command(action){
+  if(busy||!displayed)return;busy=true;controls();
+  try{
+   const r=await fetch(endpoint+'/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action})});
+   const next=await r.json();if(next.state)render(next.state);else throw Error();
+  }catch{$('hint').textContent='湖岸状态未更新，请重试。'}
+  finally{busy=false;controls()}
+ }
+ for(const b of buttons)b.addEventListener('click',()=>command(b.dataset.move));
+ $('practiceEntry').addEventListener('click',()=>command('open'));
+ $('closePractice').addEventListener('click',()=>command('close'));
+ try{const r=await fetch(endpoint+'/state');if(!r.ok)throw Error();render(await r.json())}
+ catch{$('hint').textContent='隔离湖岸不可用。'}
+</script>
+</html>
