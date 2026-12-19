@@ -1,0 +1,106 @@
+{
+  "issue": "#29",
+  "status": "exact compressed Worker and second read verified locally; not deployed or website tested",
+  "product": "7c8f56f2d4b8ef8471f3ada52855e3c2ac15159e",
+  "base": {
+    "git": "3db36f83ae4f013646c4c28166e0db5f14f591f5",
+    "workerVersion": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "worker": {
+    "before": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "after": "761059b3f920f5902465257abf0938e717da67fefa0b4f037162eef86dd8bd14",
+    "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "beforeBytes": 2337854,
+    "afterBytes": 2337890,
+    "gzipBeforeBytes": 120584,
+    "gzipAfterBytes": 120612,
+    "node": "24.24.0",
+    "zlib": "1.4-02826db"
+  },
+  "untouched": [
+    {
+      "path": "/open-world.html",
+      "sha256": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4"
+    },
+    {
+      "path": "/city2d-enterprise.js",
+      "sha256": "cfaf40903654de8a2fedb2c555be1054daca8e8a6196e4e81347e20fbd59c50f"
+    },
+    {
+      "path": "/city2d-towers.js",
+      "sha256": "bfad61183c2d36403c9669965759a5a0ae0a1d4b67966e2fc88183c57cfa8dd8"
+    },
+    {
+      "path": "/city2d-art.js",
+      "sha256": "38b0180f85144a3d2d43f5ba68cabe27b74021df9bcbaca775c67781cf0e9407"
+    }
+  ],
+  "baselineLoads": {
+    "denied": 303,
+    "first": {
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "map": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "view": "cfaf40903654de8a2fedb2c555be1054daca8e8a6196e4e81347e20fbd59c50f",
+      "mapURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "viewURL": "/world63-assets/city2d-enterprise.js?v=w63owner2-bridge-walk",
+      "cache": "private, no-store",
+      "vary": "Cookie"
+    },
+    "second": {
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "map": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "view": "cfaf40903654de8a2fedb2c555be1054daca8e8a6196e4e81347e20fbd59c50f",
+      "mapURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "viewURL": "/world63-assets/city2d-enterprise.js?v=w63owner2-bridge-walk",
+      "cache": "private, no-store",
+      "vary": "Cookie"
+    },
+    "reloadRequestCacheControl": "no-cache"
+  },
+  "candidateLoads": {
+    "denied": 303,
+    "first": {
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "map": "96e2ea5064c1a04cba06f5661dbd232aceb03b29b841c44971074293ea349070",
+      "view": "cfaf40903654de8a2fedb2c555be1054daca8e8a6196e4e81347e20fbd59c50f",
+      "mapURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "viewURL": "/world63-assets/city2d-enterprise.js?v=w63owner2-bridge-walk",
+      "cache": "private, no-store",
+      "vary": "Cookie"
+    },
+    "second": {
+      "status": [
+        200,
+        200,
+        200
+      ],
+      "html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "map": "96e2ea5064c1a04cba06f5661dbd232aceb03b29b841c44971074293ea349070",
+      "view": "cfaf40903654de8a2fedb2c555be1054daca8e8a6196e4e81347e20fbd59c50f",
+      "mapURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "viewURL": "/world63-assets/city2d-enterprise.js?v=w63owner2-bridge-walk",
+      "cache": "private, no-store",
+      "vary": "Cookie"
+    },
+    "reloadRequestCacheControl": "no-cache"
+  },
+  "checked": "actual Worker fetch entry, read-only in-memory session, two page and module requests each; no browser or production",
+  "command": "node --experimental-vm-modules development/release/r136-showcase-exact-worker.mjs /path/to/verified-r136-worker.mjs",
+  "scope": "Only the original /city2d.js gzip slot changes. All bytes outside it, including the original light timer, renderer and projected assets, are unchanged. Do not infer live cache or actual browser results from two isolated fetches. A separate ordinary official identity already physically at the free exhibit and an approved official deployment would be necessary. No real photos, production credentials, data writes or artwork changes."
+}
