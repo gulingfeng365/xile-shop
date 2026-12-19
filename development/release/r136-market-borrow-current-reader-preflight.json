@@ -1,0 +1,66 @@
+{
+  "status": "development-candidate-not-deployed",
+  "base": {
+    "release": "R136",
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "asset": {
+    "path": "/city2d-society.js",
+    "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+    "after": "723892f4f0c16a0d6e16391f5102b1ec21280027b87aa0e3fe336a6cfa97831f",
+    "rollback": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+    "bytes": [
+      83059,
+      83760
+    ],
+    "lines": [
+      57,
+      654,
+      1114,
+      1173,
+      1178,
+      1186
+    ],
+    "edits": [
+      {
+        "before": " let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';",
+        "after": " let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';\n const withheldMarketBorrow=new WeakSet();\n function clearMarketBorrowView(){\n  if(!world63OwnerPlay)return;\n  if(data&&typeof data==='object')withheldMarketBorrow.add(data);\n  body.querySelector('[data-market-current-borrow]')?.remove()\n }\n function currentMarketBorrow(){\n  if(world63OwnerPlay&&(document.hidden||sessionRejected||data?.readOnly!==true||\n    data.visualReturnScope!==visualReturnScope||!/^[a-f0-9]{64}$/.test(visualReturnScope??'')||\n    withheldMarketBorrow.has(data)))return null;\n  return data?.itemLoans?.borrowed\n }"
+      },
+      {
+        "before": "   if(data.itemLoans?.borrowed){\n    const q=data.itemLoans.borrowed,box=card('临时借用 · '+industries[q.item].product,'这件物品不属于你的可出售库存，结束后请当面归还。');\n    const details=el(box,'details');",
+        "after": "   const borrowed=currentMarketBorrow();\n   if(borrowed){\n    const q=borrowed,box=card('临时借用 · '+industries[q.item].product,'这件物品不属于你的可出售库存，结束后请当面归还。');\n    box.setAttribute('data-market-current-borrow','');\n    const details=el(box,'details');"
+      },
+      {
+        "before": "    visualReturnScope=null;npcAgeOrigin=null;\n",
+        "after": "    visualReturnScope=null;npcAgeOrigin=null;clearMarketBorrowView();\n"
+      },
+      {
+        "before": "    sessionRejected=true;visualReturnScope=null;showCommunications(false)",
+        "after": "    sessionRejected=true;visualReturnScope=null;clearMarketBorrowView();showCommunications(false)"
+      },
+      {
+        "before": "   ownerLease.suspend();ownerEquipmentLastRead=-Infinity;\n   if(document.hidden)return;",
+        "after": "   ownerLease.suspend();ownerEquipmentLastRead=-Infinity;\n   if(document.hidden){clearMarketBorrowView();return}"
+      },
+      {
+        "before": "  window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});",
+        "after": "  window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity;clearMarketBorrowView()});"
+      }
+    ]
+  },
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-market-borrow-current-reader.test.mjs",
+    "original": "1/4",
+    "candidate": "4/4",
+    "method": "Original exact market render and identity-loss entry fragments; original borrow projection and legacy world scope derivation on synthetic read-only DOM frames."
+  },
+  "scope": "Only checked personal '查看借物' card. No authorization change, supplemental read, money, inventory action, writing, networking, or deployment. Public shelf, outgoing lender line and original rollouts remain untouched.",
+  "notVerified": [
+    "occurrence of a live cross-account incident",
+    "changes to the server or other private display surfaces",
+    "actual browser/production acceptance"
+  ],
+  "reason": "The exact original frontend clears its present-role confirmation when the shared read fails but retains the older state object. A previously displayed Borrowed card then continued marking the old item as currently held. The candidate hides only that private card until a fresh matching authorized view is present; an unchanged legitimate older character without a CID still uses its existing formal receipt."
+}

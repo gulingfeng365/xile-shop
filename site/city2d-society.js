@@ -54,6 +54,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
+ const withheldMarketBorrow=new WeakSet();
+ function clearMarketBorrowView(){
+  if(!world63OwnerPlay)return;
+  if(data&&typeof data==='object')withheldMarketBorrow.add(data);
+  body.querySelector('[data-market-current-borrow]')?.remove()
+ }
+ function currentMarketBorrow(){
+  if(world63OwnerPlay&&(document.hidden||sessionRejected||data?.readOnly!==true||
+    data.visualReturnScope!==visualReturnScope||!/^[a-f0-9]{64}$/.test(visualReturnScope??'')||
+    withheldMarketBorrow.has(data)))return null;
+  return data?.itemLoans?.borrowed
+ }
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
@@ -650,8 +662,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }
     if(!own)el(row,'p','先向下方商铺备货，再选背包商品定价，在脚下摆摊。每班有街坊来询价。')
    }
-   if(data.itemLoans?.borrowed){
-    const q=data.itemLoans.borrowed,box=card('临时借用 · '+industries[q.item].product,'这件物品不属于你的可出售库存，结束后请当面归还。');
+   const borrowed=currentMarketBorrow();
+   if(borrowed){
+    const q=borrowed,box=card('临时借用 · '+industries[q.item].product,'这件物品不属于你的可出售库存，结束后请当面归还。');
+    box.setAttribute('data-market-current-borrow','');
     const details=el(box,'details');
     el(details,'summary','查看借物');
     el(details,'p','当前保管：'+industries[q.item].product+' · 归还时请在「善意行动」选择出借者。');
@@ -1096,7 +1110,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
-    visualReturnScope=null;npcAgeOrigin=null;
+    visualReturnScope=null;npcAgeOrigin=null;clearMarketBorrowView();
     body.querySelector('[data-court-review]')?.remove();
     // A stale shared GET cannot cancel a newer foreground authorization.
     if(issuedGearEpoch===ownerLease.epoch()){
@@ -1151,20 +1165,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;visualReturnScope=null;showCommunications(false)
+    sessionRejected=true;visualReturnScope=null;clearMarketBorrowView();showCommunications(false)
    }
   }});
  if(world63OwnerPlay){
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
-   if(document.hidden)return;
+   if(document.hidden){clearMarketBorrowView();return}
    if(data?.me?.lease)void refreshOwnerEquipment(true); // coalesced read; not a world pulse
    if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
     if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
    });
    else if(ownerEquipSeen&&!data?.me?.lease)void refreshOwnerEquipment(true)
   });
-  window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
+  window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity;clearMarketBorrowView()});
   window.addEventListener('pageshow',e=>{
    if(!e.persisted||document.hidden)return;
    if(data?.me?.lease)void refreshOwnerEquipment(true);
