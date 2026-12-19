@@ -5,8 +5,19 @@ import {address,layouts} from '../../site/city2d-jobs.js';
 import {height,width} from '../../site/city2d-region.js';
 import {confinement,detention,detentionRoom,inCustody} from '../../site/city2d-law.js';
 import {duel,spendEffort} from '../../site/city2d-body.js';
+import {WANTED_IMMUNITY_ID} from '../../site/city2d-gear-catalog.js';
 
-export const freshArmory=()=>({items:{},parts:0,selected:null,reputation:100,records:[]});
+export const freshArmory=()=>({items:{},parts:0,selected:null,reputation:100,records:[],ammo:90,ammoByType:{}});
+export function hasWantedImmunity(person){
+ const worn=person?.armory?.gear?.worn||{};
+ return worn.immunity===WANTED_IMMUNITY_ID||Object.values(worn).includes(WANTED_IMMUNITY_ID);
+}
+export function clearWantedIfImmune(person){
+ if(!hasWantedImmunity(person)||!person?.armory?.case)return false;
+ if(inCustody(person.armory.case))return false;
+ delete person.armory.case;
+ return true;
+}
 export function lawRecord(a,now,label,loss,classification='违法'){
  a.reputation=Math.max(0,a.reputation-loss);
  a.records.unshift({at:now,label,classification});
@@ -21,6 +32,10 @@ function citySeat(spot){
 }
 export function reportHealthIncident(s,p,spot,charge){
  const a=p.armory;
+ if(hasWantedImmunity(p)&&['discharge','assault'].includes(charge?.law)){
+  clearWantedIfImmune(p);
+  return false;
+ }
  const rule=statute(s,charge.law);
  if(!rule?.enabled)return false;
  charge={...charge,criminal:rule.classification==='犯罪'};

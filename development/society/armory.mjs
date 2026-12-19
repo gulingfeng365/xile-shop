@@ -1,10 +1,12 @@
 import {recordCooperation} from './testimony.mjs';
 import {observeCase,statute} from './statutes.mjs';
-import {confinementAction,freshArmory,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
+import {clearWantedIfImmune,confinementAction,freshArmory,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
 import {contrabandAction,contrabandOps} from './contraband.mjs';
 import {inCustody} from '../../site/city2d-law.js';
 import {noteArmoryTheft,noteArmoryWitnesses,resolveArmoryImpact,stationExit} from './armory-impact.mjs';
 import {models,finishes,nearMarket,officerAt,seconds} from '../../site/city2d-armory.js';
+import {catalogItem,weaponClassOf,ammoTypeOf,WANTED_IMMUNITY_ID} from '../../site/city2d-gear-catalog.js';
+import {equipWorld63Armor,grantCatalogLoadout,reloadWorld63Magazine,resolveWorld63Throw,useWorld63Consumable,applyWorld63CombatHit} from './world63-combat.mjs';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 export function armoryView(s){
@@ -44,7 +46,106 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   return [0,'民警正在追赶'];
  }
  if(op==='stow'){
+  if(a.gear?.worn?.immunity===WANTED_IMMUNITY_ID&&(!model||model===WANTED_IMMUNITY_ID||a.selected==null)){
+   delete a.gear.worn.immunity;
+   a.selected=null;
+   return [0,'已卸下免通缉徽章'];
+  }
   a.selected=null;return [0,'已收纳'];
+ }
+ if(op==='issue'){
+  const granted=grantCatalogLoadout(a,model);
+  check(granted.ok,'未知装备');
+  if(granted.item.kind==='armor'||granted.item.id==='riotshield'){
+   const worn=equipWorld63Armor(p,model);
+   check(worn.ok,'无法穿戴该护甲');
+   p.vitals=worn.actor.vitals;
+   return [0,'已穿戴'+granted.item.name+'，耐久已计入护盾'];
+  }
+  if(granted.item.kind==='consumable'){
+   a.gear??={owned:{},worn:{}};
+   a.gear.owned[model]=(a.gear.owned[model]||0)+1;
+   return [0,'已领取'+granted.item.name];
+  }
+  if(granted.item.kind==='ammo'){
+   return [0,'已领取'+granted.item.name+' ×'+(granted.item.pack||90)];
+  }
+  if(granted.item.kind==='immunity'||granted.item.id===WANTED_IMMUNITY_ID){
+   a.gear??={owned:{},worn:{}};
+   a.gear.owned[model]=1;
+   if(a.gear.worn.immunity===model){
+    delete a.gear.worn.immunity;
+    return [0,'已卸下'+granted.item.name];
+   }
+   a.gear.worn.immunity=model;
+   clearWantedIfImmune(p);
+   return [0,'已装备'+granted.item.name+'，射击与爆炸不再触发通缉'];
+  }
+  if(granted.item.kind==='vehicle'){
+   a.gear??={owned:{},worn:{}};
+   a.gear.owned[model]=1;
+   if(granted.item.cannon){
+    a.selected=model;
+    signal(s,spot||{room:'street',x:0,y:0},'armed',{model});
+    return [0,'已登记'+granted.item.name+' · 主炮 '+granted.item.ammo];
+   }
+   return [0,'已登记'+granted.item.name+'，耐久高于民用车辆'];
+  }
+  if(['optic','recon','stealth','mobility','support','legacy-mobility'].includes(granted.item.kind)){
+   a.gear??={owned:{},worn:{}};
+   a.gear.worn[granted.item.kind]=model;
+   return [0,'已装备'+granted.item.name];
+  }
+  a.selected=model;
+  signal(s,spot||{room:'street',x:0,y:0},'armed',{model});
+  return [0,'已装备'+granted.item.name+(granted.item.ammo?' · '+granted.item.ammo:'')];
+ }
+ if(op==='reload'){
+  const loaded=reloadWorld63Magazine(a,a.selected);
+  check(loaded.ok,loaded.reason==='no-ammo'?(loaded.ammoType||'弹药')+'不足':'无法装填');
+  return [0,'已装填'+(loaded.ammoType||'弹药')+' '+loaded.item.rounds+' · 剩余 '+(loaded.ammoType||'弹药')+' '+loaded.ammo];
+ }
+ if(op==='throw'){
+  check(spot&&!p.tram,'请在步行位置同步后再操作');
+  const held=a.items[a.selected];
+  check(held&&catalogItem(held.model)?.kind==='throwable','请先装备投掷物');
+  const fitness=p.fitness??p.physique??50;
+  const landing=resolveWorld63Throw({
+   from:{x:spot.x,y:spot.y},crosshair:{x:spot.x+(command.dx||0),y:spot.y+(command.dy||0)},
+   fitness,seed:(command.seed||a.selected)+':'+s.now,model:held.model
+  });
+  a.nextShot=s.now+seconds*(catalogItem(held.model)?.delay||1);
+  a.lastShot=signal(s,spot,'throw',{dx:landing.x-spot.x,dy:landing.y-spot.y,item:held,source:spot.alias,
+   landing,explosive:landing.explosive,buildingsIntact:true});
+  s.combatBlasts=(s.combatBlasts||[]).filter(b=>b.at+6*seconds>s.now).slice(-11);
+  s.combatBlasts.push({x:landing.x,y:landing.y,room:spot.room,at:s.now,buildingsIntact:true,model:held.model,kind:landing.kind});
+  if(landing.explosive||landing.kind==='incendiary'||landing.kind==='flashbang'){
+   for(const peer of peers){
+    if(Math.hypot(peer.x-landing.x,peer.y-landing.y)>54)continue;
+    const person=personFor(peer.actor);
+    const hit=applyWorld63CombatHit(person,{weapon:landing.kind==='flashbang'?'flashbang':landing.kind==='incendiary'?'incendiary':'explosive',location:'torso',at:s.now},p);
+    if(hit.applied){person.health=hit.actor.health;person.vitals=hit.actor.vitals;if(hit.actor.combatKnockdown)person.combatKnockdown=hit.actor.combatKnockdown}
+   }
+  }
+  reportHealthIncident(s,p,spot,{law:'discharge',label:'公共区域投掷'+catalogItem(held.model).name,criminal:true,loss:8,level:2,evidence:a.lastShot});
+  return [0,'已投掷'+catalogItem(held.model).name];
+ }
+ if(op==='use'){
+  const used=useWorld63Consumable(p,model);
+  check(used.ok,'无法使用该物品');
+  Object.assign(p,used.actor);
+  if(a.gear?.owned?.[model])a.gear.owned[model]=Math.max(0,a.gear.owned[model]-1);
+  return [0,'已使用'+used.item.name];
+ }
+ if(op==='strike'){
+  check(spot&&!p.tram,'请在步行位置同步后再操作');
+  const weapon=weaponClassOf(model)||'fist';
+  const shot=resolveArmoryImpact(s,spot,command.dx||12,command.dy||0,weapon==='fist'?12:18,peers,personFor,{
+   weapon,model,location:command.location||'torso',attacker:p,frontal:command.frontal===true
+  });
+  a.nextShot=s.now+seconds*.42;
+  a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item:{model:model||'fists'},source:spot.alias});
+  return [0,shot.impact?.kind==='player'||shot.impact?.kind==='npc'?'近战命中':'已挥击'];
  }
  check(spot&&!p.tram,'请在步行位置同步后再操作');
  if(contrabandOps.has(op))return contrabandAction(s,p,a,command,spot,check);
@@ -107,16 +208,33 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  check(!(a.nextShot>s.now),'请等发射动作结束');
  const {dx,dy}=command;
  const reach=Math.hypot(dx,dy);
- check(Number.isFinite(reach)&&reach<=240.001,'目标不在游戏互动范围');
+ check(Number.isFinite(reach)&&reach<=Math.max(280,spec.range||0)+0.001,'目标不在游戏互动范围');
  const ratio=Math.min(1,spec.range/Math.max(1,reach));
- const shot=resolveArmoryImpact(s,spot,dx*ratio,dy*ratio,spec.impact,peers,personFor);
+ const held=a.items[model];
+ if(held&&held.rounds!=null){
+  if(held.rounds<=0){
+   const loaded=reloadWorld63Magazine(a,model);
+   check(loaded.ok,'子弹不足');
+  }
+  check(held.rounds>0,'子弹不足');
+  held.rounds--;
+ }
+ const shot=resolveArmoryImpact(s,spot,dx*ratio,dy*ratio,spec.impact,peers,personFor,{
+  weapon:weaponClassOf(model)||'pistol',model,location:command.location||'torso',
+  attacker:p,frontal:command.frontal===true,damage:catalogItem(model)?.class==='airgun'?8:undefined
+ });
  a.nextShot=s.now+seconds*spec.delay;
- a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item,source:spot.alias});
+ a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item,source:spot.alias,
+  weapon:weaponClassOf(model),ammo:spec.ammo||ammoTypeOf(model),explosive:!!catalogItem(model)?.explosive});
+ if(catalogItem(model)?.explosive){
+  s.combatBlasts=(s.combatBlasts||[]).filter(b=>b.at+6*seconds>s.now).slice(-11);
+  s.combatBlasts.push({x:spot.x+shot.dx,y:spot.y+shot.dy,room:spot.room,at:s.now,buildingsIntact:true,model});
+ }
  noteArmoryWitnesses(s,p,spot,shot.people,'shot');
  const struck=shot.impact?.kind;
  const aimedAtSomeone=struck==='player'||struck==='npc';
  const assault=aimedAtSomeone||struck==='protected';
- reportHealthIncident(s,p,spot,{law:assault?'assault':'discharge',label:assault?(shot.impact?.down&&struck==='player'?'持枪致人死亡':aimedAtSomeone?'持枪伤人':'持枪袭击未遂'):'公共区域发射'+spec.name,
+ reportHealthIncident(s,p,spot,{law:assault?'assault':'discharge',label:assault?(shot.impact?.down&&struck==='player'?'持枪致人重伤倒地':aimedAtSomeone?'持枪伤人':'持枪袭击未遂'):'公共区域发射'+spec.name,
   criminal:assault,loss:assault?13:7,level:assault?3:2,harm:shot.impact?.damage,
   severity:shot.impact?.down?6:assault?3:0,evidence:a.lastShot});
  const detail=aimedAtSomeone?'命中人物':struck==='protected'?'对方受到保护':shot.impact?.to?'命中地上物品':struck?'命中场景':'已发射';
