@@ -1,0 +1,73 @@
+{
+  "task": 29,
+  "status": "Development checkpoint only; no official browser test, no production deploy and no real or game message submitted.",
+  "known": "The immutable R137 police read projection omits its call field both when there is no current-card record and when an existing record is not in the display vocabulary. An omitted field cannot prove no personal history. No actual account records were read.",
+  "fix": "Change only the successful empty read label in original installWorld63Phone. It now says this read returned no displayable game record, rather than that the user has no record. Original pending, malformed/failed, paused and positive own-record cases; role, actions, physical-position lookup, original reads/writes and message links are unchanged.",
+  "tests": {
+    "projection": "Real read projector field with synthetic no record and unprojected legacy kind produced byte-equivalent public object; no authority deduction.",
+    "results": [
+      {
+        "label": "successful read with neither record nor projected body",
+        "before": false,
+        "after": true
+      },
+      {
+        "label": "existing old game record not returned by current projection never claims no history",
+        "before": false,
+        "after": true
+      },
+      {
+        "label": "actual returned read-model record keeps original receipt and positive message",
+        "before": true,
+        "after": true
+      },
+      {
+        "label": "invalid response still means unknown and actions remain disabled",
+        "before": true,
+        "after": true
+      },
+      {
+        "label": "undelivered read is visibly pending and cannot imply empty",
+        "before": true,
+        "after": true
+      },
+      {
+        "label": "pause is visibly a distinct state and does not offer actions",
+        "before": true,
+        "after": true
+      }
+    ],
+    "oldPass": 4,
+    "newPass": 6,
+    "testMethod": "Original UI on synthetic DOM, no browser claims; only inert synthetic read responses, 0 submissions/position calls/external contacts."
+  },
+  "package": {
+    "source": {
+      "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+      "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+      "worker": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+      "asset": "/city2d-pocket.js",
+      "before": "   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');",
+      "after": "   fallback||(data.call?'可查看上一次提交的正式记录。':'本次未读取到可显示的游戏内接警记录。');",
+      "oldAsset": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "map": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "html": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1"
+    },
+    "checked": {
+      "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+      "newWorker": "77547335fcc67210905315de47b1969ca858469033b31729cb62bda29e9039f4",
+      "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+      "asset": "/city2d-pocket.js",
+      "assetSHA": "3fafb1a8a0037efa61813799a857422dee94756ce59983ee7e13da158401ce2d",
+      "changedPaths": [
+        "/city2d-pocket.js"
+      ],
+      "totalAssets": 135,
+      "unchangedAssets": 134,
+      "map": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "html": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "assetPolicy": "private, no-store; reopen document for next module read"
+    },
+    "acceptance": "On an authorized ordinary QA with no displayable recent result, fully reload the official map first, only open 手机/游戏接警台, verify this read did not yield a displayable record without claiming all history is empty; re-open and check from a currently legal role with a naturally existing displayed result if present. Do not create records or click any request/phone action. An already running document keeps its module until reload; actual static route is private, no-store."
+  }
+}

@@ -862,7 +862,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
   if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
   data=projected;
   status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
-   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
+   fallback||(data.call?'可查看上一次提交的正式记录。':'本次未读取到可显示的游戏内接警记录。');
   render();return true
  }
  async function send(command){
