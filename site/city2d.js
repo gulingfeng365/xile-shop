@@ -79,7 +79,7 @@ import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
-import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
+import {boulevard,bridgePoint,footbridge,subwayScene,xinglinTramPlaqueAt} from './city2d-boulevard.js';
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
@@ -2810,7 +2810,9 @@ canvas.onclick=e=>{
   if(face&&street[face])return face===near()&&!path.length?interact():plan(face);
   if(!inside(a,b,[0,indoor()?0:world.top,indoor()?840:world.w-1,indoor()?560:world.h-world.top-1]))return;
 
-  const k=Object.keys(indoor()?pois():world.at(a,b).stops).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);
+  const tile=indoor()?null:world.at(a,b);
+  const k=xinglinTramPlaqueAt(tile,a,b,!!cam.a)||
+   Object.keys(indoor()?pois():tile?.stops??{}).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);
   if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}
   if(k&&k===near()&&!path.length)interact();else plan(k,a,b)
 };

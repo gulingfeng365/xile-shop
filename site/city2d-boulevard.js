@@ -122,6 +122,18 @@ export function boulevard(c,tile,flat=false){
 function upright(c,x,y){
  if(c.orbit){c.translate(x,y);stand(c);c.translate(-x,-y)}
 }
+const tramPlaque=Object.freeze({left:522,top:169,width:75,height:31,spineDx:42});
+// Only the surveyed north entrance at Xinglin Academy. The rotated map does
+// not paint this plaque, so do not add a target to invisible scenery.
+export function xinglinTramPlaqueAt(tile,x,y,flat){
+ if(flat||tile?.avenue?.tram!==true||
+    tile.avenue.city!==0||tile.avenue.station?.name!=='杏林书院')return null;
+ const id='tram-'+tile.key,point=tile.stops?.[id];
+ const dx=tile.network?.spine?tramPlaque.spineDx:0;
+ const left=tile.x+tramPlaque.left+dx,top=tile.y+pavement(true,-1)-232+tramPlaque.top;
+ if(!point||point[0]!==tile.x+562+dx||point[1]!==tile.y+pavement(true,-1))return null;
+ return x>=left&&x<=left+tramPlaque.width&&y>=top&&y<=top+tramPlaque.height?id:null;
+}
 function amenities(c,tile){
  const {city,station,tram}=tile.avenue;
  if(!tile.streetLights)for(const x of [28,345,487,810])for(const y of [pavement(tram,-1),pavement(tram,1)]){
@@ -136,8 +148,8 @@ function amenities(c,tile){
  rect(c,273,212,70,7,'#985332',3);rect(c,273,209,70,4,'#f5b255',2);
  c.restore();
  if(station){
-  c.save();if(tile.network?.spine)c.translate(42,0);upright(c,560,223);
-  rect(c,556,181,5,42,ink);rect(c,522,169,75,31,'#fff1c7',4);
+  c.save();if(tile.network?.spine)c.translate(tramPlaque.spineDx,0);upright(c,560,223);
+  rect(c,556,181,5,42,ink);rect(c,tramPlaque.left,tramPlaque.top,tramPlaque.width,tramPlaque.height,'#fff1c7',4);
   rect(c,524,171,71,27,railways[city*2].color,4);
   label(c,560,184,'T · 电车');c.restore();
   if(tile.stops['metro-'+tile.key]){
