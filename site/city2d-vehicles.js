@@ -359,6 +359,24 @@ export function transitPassengerDoorSides(mode='公交'){
  if(mode==='公交'||mode==='大巴')return [1];
  return [-1,1];
 }
+export function transitDoorSlots(mode='公交'){
+ if(mode==='航空'||mode==='渡轮'||mode==='高铁')return [];
+ const rail=['地铁','城际','有轨电车','普通铁路'].includes(mode),tram=mode==='有轨电车',highway=mode==='大巴';
+ const roadCoach=mode==='公交'||mode==='大巴';
+ const [length]=transitSize[mode]||transitSize['公交'];
+ const count=tram?5:rail?14:8,slot=(length-21)/count,slots=[];
+ for(let i=0;i<count;i++){
+  const a=(i-count/2)*slot,b=a+slot-2;
+  const door=tram?i===2:rail?i%4===0:i===count-1||i===2&&!highway||roadCoach&&i===5;
+  if(door)slots.push({i,a,b,u:(a+b)/2});
+ }
+ return slots;
+}
+export function nearestTransitDoorSlot(mode,u){
+ const slots=transitDoorSlots(mode);
+ if(!slots.length||!Number.isFinite(u))return null;
+ return slots.reduce((best,slot)=>Math.abs(slot.u-u)<Math.abs(best.u-u)?slot:best);
+}
 export function transitDoorAccess(v,mode='公交',side=1){
  if(!transitPassengerDoorSides(mode).includes(side))return null;
  if(mode==='公交'||mode==='大巴'){
@@ -426,17 +444,16 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  const count=boat?6:tram?5:rail?14:8;
  const slot=boat?17:(length-21)/count;
  const paintFace=faceSide=>{
-  const aperture=roadCoach&&streetDoor?.side===faceSide&&faceSide===1?{lo:streetDoor.u-12,hi:streetDoor.u+12}:null;
+  const boarding=roadCoach&&streetDoor?.side===faceSide&&faceSide===1?nearestTransitDoorSlot(mode,streetDoor.u):null;
   for(let i=0;i<count;i++){
    const a=(i-count/2)*slot,v=faceSide*(boat?18:w-.4),b=a+slot-2;
-   const doorSlot=!boat&&(tram?i===2:rail?i%4===0:i===count-1||i===2&&!highway);
+   const doorSlot=!boat&&(tram?i===2:rail?i%4===0:i===count-1||i===2&&!highway||roadCoach&&i===5);
    const door=doorSlot&&doorSides.includes(faceSide);
-   // No decorative window/passenger may cover the real aperture.
-   if(aperture&&b>aperture.lo&&a<aperture.hi)continue;
    if(door){
-    const mid=(a+b)/2,open=(detail.doors||0)*(b-a)*.43;
+    const mid=(a+b)/2,opening=boarding?.i===i?1:detail.doors||0,open=opening*(b-a)*.43;
     panel(a,b,v,8,h-6,ink);
     panel(a+1,b-1,v,9,12,'#efbd68',null);
+    if(opening)panel(a+2,b-2,v,12,h-8,'#1b322c',null);
     for(const d of [-1,1]){
      const u=(d<0?a:mid)+d*open,z=u+(b-a)/2;
      panel(u,z,v,9,h-6,rail?color:dark);
@@ -455,12 +472,6 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
     disc(eye,boat?4:6,'#5c4030');disc(eye-2,boat?3:4.6,'#f7bd88')
    }
    stroke([[a+3,v,h-11],[a+7,v,h-6]],'#fffdea99',1.6)
-  }
-  if(aperture){
-   const {lo,hi}=aperture,v=faceSide*(w-.25);
-   panel(lo,hi,v,8,h-6,'#1b322c');
-   panel(lo+1,hi-1,v,9,14,'#fbcd76',null);
-   stroke([[lo+1,v,18],[lo+1,v,h-8],[hi-1,v,h-8],[hi-1,v,18]],'#f9dfab',1.5);
   }
  };
  if(boat)paintFace(side);

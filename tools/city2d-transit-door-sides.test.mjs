@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {streetBusAccess,transitDoorAccess,transitPassengerDoorSides,transitVehicle,tramSet} from '../site/city2d-vehicles.js';
+import {nearestTransitDoorSlot,streetBusAccess,transitDoorAccess,transitDoorSlots,transitPassengerDoorSides,transitVehicle,tramSet} from '../site/city2d-vehicles.js';
 import {drawTraffic} from '../site/city2d-traffic.js';
 
 function canvas(orbit=0){
@@ -40,6 +40,36 @@ test('street buses keep a visible right door while moving and open only that sid
  const open=canvas(0);drawTraffic(open.c,[stopped],0);
  assert.equal(open.fills.includes('#1b322c'),true);
  assert.deepEqual(open.labels,['车门侧']);
+});
+
+test('closed and open buses reuse the same right-side door slots without spawning an extra door',()=>{
+ const slots=transitDoorSlots('公交');
+ assert.deepEqual(slots.map(s=>s.i),[2,5,7]);
+ const stopped={bus:true,stopped:true,atStop:'银杏路',x:0,y:0,angle:0,doorX:36,doorY:30,footX:36,footY:40,color:'#317865'};
+ const access=streetBusAccess(stopped),opened=nearestTransitDoorSlot('公交',access.u);
+ assert.equal(opened.i,5);
+ assert.ok(slots.some(s=>s.i===opened.i&&s.a===opened.a&&s.b===opened.b&&s.u===opened.u));
+ const moving={bus:true,stopped:false,x:0,y:0,angle:0,color:'#317865'};
+ const closed=canvas(0),open=canvas(0);
+ transitVehicle(closed.c,0,0,0,'公交','#317865',0,{streetDoor:null});
+ transitVehicle(open.c,0,0,0,'公交','#317865',0,{streetDoor:access});
+ const closedDoors=closed.fills.filter(k=>k==='#efbd68').length;
+ const openDoors=open.fills.filter(k=>k==='#efbd68').length;
+ assert.equal(closedDoors,slots.length);
+ assert.equal(openDoors,slots.length);
+ assert.equal(closed.fills.includes('#1b322c'),false);
+ assert.equal(open.fills.includes('#1b322c'),true);
+ const coachSlots=transitDoorSlots('大巴');
+ assert.deepEqual(coachSlots.map(s=>s.i),[5,7]);
+ assert.equal(nearestTransitDoorSlot('大巴',36).i,5);
+ for(const mode of ['有轨电车','地铁','城际']){
+  const railSlots=transitDoorSlots(mode);
+  assert.ok(railSlots.length>=1,mode);
+  const shut=canvas(0),ajar=canvas(0);
+  transitVehicle(shut.c,0,0,0,mode,'#ba5341',0,{doors:0});
+  transitVehicle(ajar.c,0,0,0,mode,'#ba5341',0,{doors:1});
+  assert.equal(shut.fills.filter(k=>k==='#efbd68').length,ajar.fills.filter(k=>k==='#efbd68').length);
+ }
 });
 
 test('trams, metro and intercity rail draw and expose doors on both body sides',()=>{
