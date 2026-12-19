@@ -1622,7 +1622,12 @@ function draw(t){
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
   const lead=!indoor()&&x>=coreX&&x<coreX+840&&y>coreY?Math.min(1,(y-coreY)/190)*Math.min(1,(840+coreX-x)/160)*Math.max(0,h/2-200*scale):0;
   const gateFocus=!indoor()&&!car?clamp(1-Math.hypot(x-coreX-190,y-coreY-520)/295,0,1):0;
-  const framing=lead-(lead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;
+  // The core's east edge already eases over 160 units. Apply the same
+  // visual envelope on its west edge for the ordinary street camera.
+  const onFoot=world63OwnerPlay&&!yaw&&!perspective&&!car&&!cab&&!cycleRide&&!passage&&!bridgeRide&&
+   !trainRide&&!silverRide&&!coastRide&&!drawingLandscape&&!scene;
+  const streetLead=onFoot?lead*clamp((x-coreX)/160,0,1):lead;
+  const framing=streetLead-(streetLead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;
   const oy=clamp(h/2-framing-(y+driveLookY)*scale,h-(indoor()?560:world.h)*scale,indoor()?0:-world.top*scale);
   const flatCabin=flatTrainCabin(),yawAngle=angle(),actors=[];
   $('orbit').hidden=indoor();
