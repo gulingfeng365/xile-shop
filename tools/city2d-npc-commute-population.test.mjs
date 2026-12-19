@@ -14,6 +14,9 @@ const {blocker}=await import('../site/city2d-geometry.js');
 const {INTENTS,WALK_UNITS_PER_GAME_SECOND,walkKmh,inspectActivity}=await import('../site/city2d-npc-activity.js');
 const {evolvePopulation,sampleHouseholds}=await import('../site/city2d-population-evolution.js');
 const {capitals}=await import('../site/city2d-cities.js');
+const {wards:allWards,villages}=await import('../site/city2d-atlas.js');
+const {nationalCensus,nationalActivitySeries,settlementRegularCount,settlementIntermittentCount,occasionalId}=await import('../site/city2d-settlement-population.js');
+const {sceneResidentCap}=await import('../site/city2d-routine.js');
 
 const map=expand(region(simulate(0)),0,()=>{});
 const hourOf=s=>Math.floor((s/72+8)%24);
@@ -197,6 +200,102 @@ test('fourteen-day population evolution stays bounded, aging, employed and alive
  console.log(JSON.stringify({households:report.households,residents:report.start.residents,
   employed:report.start.employed,meanAge:report.start.meanAge,yearAge:report.yearLater.meanAge,
   samples:report.series.length}));
+});
+
+test('all 63 cities and 4410 settlements keep residents with dynamic ward and village sizes',()=>{
+ const census=nationalCensus();
+ assert.equal(census.cities,63);
+ assert.equal(census.wards,1890);
+ assert.equal(census.villages,2520);
+ assert.equal(census.settlements,4410);
+ assert.equal(census.emptySettlements,0);
+ assert.equal(census.emptyCities,0);
+ assert.equal(allWards.length+villages.length,4410);
+ for(const city of census.perCity){
+  assert.ok(city.regular>0,'city '+city.city+' empty');
+  assert.equal(city.settlements,70);
+  assert.equal(city.emptySettlements,0);
+ }
+ for(const area of allWards){
+  const n=settlementRegularCount(area);
+  assert.ok(n>19,area.name+' ward size '+n);
+  assert.ok(identity('local-'+area.i+'-'+area.j+'-0'),area.name);
+  assert.ok(identity('local-'+area.i+'-'+area.j+'-'+(n-1)),area.name+' last');
+ }
+ for(const area of villages){
+  const n=settlementRegularCount(area);
+  assert.ok(n>19,area.name+' village size '+n);
+  assert.ok(n<settlementRegularCount(allWards[area.city*30]),area.name+' denser than ward');
+  assert.ok(identity('local-'+area.i+'-'+area.j+'-0'),area.name);
+ }
+ const wardSizes=allWards.map(settlementRegularCount);
+ const villageSizes=villages.map(settlementRegularCount);
+ assert.ok(Math.min(...wardSizes)>Math.max(...villageSizes));
+ assert.ok(Math.max(...wardSizes)>Math.min(...wardSizes));
+});
+
+test('national regular commuters include students and the intermittent pool stays large',()=>{
+ const census=nationalCensus();
+ assert.ok(census.commuters>=250000, 'commuters '+census.commuters);
+ assert.ok(census.workers>0&&census.students>0);
+ assert.ok(census.students>=40000,'students '+census.students);
+ assert.equal(census.commuters,census.workers+census.students);
+ assert.ok(census.intermittent>=100000,'intermittent '+census.intermittent);
+ assert.ok(census.pool>=350000);
+ assert.ok(INTENTS.includes('commute_school'));
+ const area=allWards[0];
+ let student=null;
+ for(let slot=19;slot<settlementRegularCount(area);slot++){
+  const person=identity('local-'+area.i+'-'+area.j+'-'+slot);
+  if(person?.student){student=person;break}
+ }
+ assert.ok(student,'student resident');
+ assert.equal(student.job,'学生');
+ const morning=locate(map,student,0.5*3600000,[]);
+ assert.equal(morning.intent,'commute_school');
+ assert.ok(/上学|在校|放学|校园/.test(morning.activity+morning.phase));
+ const trace=inspectNpc(map,student.id,0.5*3600000,[]);
+ assert.equal(trace.intent,'commute_school');
+ const occ=identity(occasionalId(area,0));
+ assert.ok(occ?.occasional);
+ const outingHours=[];
+ for(let h=0;h<24;h+=0.25){
+  const q=locate(map,occ,h*3600000,[]);
+  if(q&&q.activity!=='在家休息')outingHours.push(h);
+ }
+ assert.ok(outingHours.length>0,'occasional outing');
+ assert.ok(settlementIntermittentCount(area)>0);
+});
+
+test('weekday and weekend daily activity stay above the national floor without deaths or NaN',()=>{
+ const started=performance.now();
+ const series=nationalActivitySeries({days:14,startMs:10*3600000});
+ assert.equal(series.series.length,14);
+ assert.ok(series.series.some(s=>s.weekend)&&series.series.some(s=>!s.weekend));
+ for(const day of series.series){
+  assert.ok(day.active>=250000,'day '+day.dayIndex+' active '+day.active);
+  assert.ok(Number.isFinite(day.active));
+ }
+ assert.ok(series.weekdayMin>=250000);
+ assert.ok(series.weekendMin>=250000);
+ const report=evolvePopulation(map,{days:14,seed:7,startMs:10*3600000,householdLimit:6});
+ assert.equal(report.stable.noDeaths,true);
+ assert.equal(report.stable.noNaN,true);
+ assert.equal(report.stable.agingMonotone,true);
+ assert.equal(report.stable.dailyActiveFloor,true);
+ assert.equal(report.yearLater.deaths,0);
+ assert.equal(report.census.emptySettlements,0);
+ const elapsed=performance.now()-started;
+ assert.ok(elapsed<20000,'national evolution runtime '+elapsed.toFixed(1)+'ms');
+ const tile=map.at(allWards[0].i*width,originY(allWards[0].j));
+ const scene=fillScene(map,[tile],'street',[{open:true,crew:[]}],9*3600000,{},ambient(tile,9*72));
+ assert.ok(scene.length<=Math.max(40,sceneResidentCap*4+20),'scene exploded '+scene.length);
+ console.log(JSON.stringify({
+  pool:report.census.pool,regular:report.census.regular,commuters:report.census.commuters,
+  workers:report.census.workers,students:report.census.students,intermittent:report.census.intermittent,
+  dailyMin:series.minActive,dailyMax:series.maxActive,weekdayMin:series.weekdayMin,weekendMin:series.weekendMin,
+  runtimeMs:+elapsed.toFixed(1)
+ }));
 });
 
 test('same world clock and seed replay identical traces; walking stays slower than street traffic',()=>{
