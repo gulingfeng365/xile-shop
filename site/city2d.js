@@ -667,7 +667,7 @@ $('turnLeft').onclick=()=>turn(yaw-1);
 $('turnRight').onclick=()=>turn(yaw+1);
 $('north').onclick=()=>turn(0);
 const pointers=new Map();
-let pinchSpan=0,blockTap=0;
+let pinchSpan=0,pinchZoom=1,blockTap=0;
 function adjustZoom(value){
  zoom=Math.min(1.55,Math.max(.68,Math.round(value*100)/100));
  canvas.dataset.zoom=String(zoom);
@@ -695,7 +695,12 @@ function pinch(e){
  }
  if(pointers.size!==2)return;
  const [a,b]=pointers.values(),span=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
- if(pinchSpan>8&&span>8)adjustZoom(zoom*span/pinchSpan);
+ if(pinchSpan>8&&span>8){
+  // Retain fractional zoom between touch moves smaller than one displayed percent.
+  if(zoom!==Math.round(pinchZoom*100)/100)pinchZoom=zoom;
+  pinchZoom=Math.min(1.55,Math.max(.68,pinchZoom*span/pinchSpan));
+  adjustZoom(pinchZoom);
+ }else pinchZoom=zoom;
  pinchSpan=span;blockTap=performance.now()+400
 }
 for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pinch);
