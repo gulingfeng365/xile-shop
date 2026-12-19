@@ -4373,11 +4373,27 @@ function startFootSegment(target){
   const dx=i-b.x,dy=j-b.y;
   return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
  });
- const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);
+ // Synchronous ordinary-walk continuation tests many of the same ground
+ // points in A* and its edge sweeps. Reuse only terrain within this call;
+ // moving bodies, search budget and the swept path are unchanged.
+ const terrain=world63OwnerPlay&&target.transit===true&&target.mode==='步行'&&!exactBusPoint&&!indoor()?new Map():null;
+ let samples=0;
+ function groundPassable(i,j){
+  if(!terrain||coastService&&nearCoastFerry(i,j))return walkable(i,j);
+  let row=terrain.get(j);
+  if(row?.has(i))return row.get(i);
+  const valid=walkable(i,j);
+  if(samples<16384){
+   if(!row)terrain.set(j,row=new Map());
+   row.set(i,valid);samples++
+  }
+  return valid
+ }
+ const passable=(i,j)=>groundPassable(i,j)&&!occupied(i,j);
  const edgePassable=(a,b,u,v)=>{
   if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));
-  for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
+  for(let i=1;i<=n;i++)if(!groundPassable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
  // A bus can sweep over someone standing on a narrow verge. Leave its
@@ -4409,7 +4425,7 @@ function startFootSegment(target){
   nav='';path=next;refresh();return next
  }
  const planner=(cell,maxNodes)=>(u,v)=>{
-  if(!walkable(u,v))return null;
+  if(!groundPassable(u,v))return null;
   const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;
   const verge=avoidLane([u,v],!final);
   if(verge)return verge;
