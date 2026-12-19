@@ -4900,6 +4900,13 @@ function updateAutoTrip(){
   const curb=transitPlatformPoint(station,'公交');
   if(curb&&Math.hypot(x-curb.x,y-curb.y)<.15&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
    transitGuide.cancel();autoTrip.state='wait';
+   // Only the transferred leg at this exact stop can reuse its freshly
+   // published wait caption. Do not compute or promise a second ETA.
+   const leg=autoTrip.leg;
+   if(autoTrip.index>0&&apricotLocal.owns(leg.line?.route)&&busWait?.planned===leg&&
+      busCaption.textContent.startsWith('在 '+leg.from+' 等候开往 '+leg.to+' 的'+leg.line.label)){
+    tell('换乘 · '+busCaption.textContent);return
+   }
    tell('已到 '+autoTrip.leg.from+'，正在候车。');
   }
  }else if(autoTrip.state==='last'){
