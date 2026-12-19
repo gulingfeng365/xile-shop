@@ -202,8 +202,10 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   }
   choices.append(button('返回场景行动',back));modal.scrollTop=0
  }
+ let watchLeisureEnd=null;
  function leisure(back){
-  const data=state(),book=data.me.leisure;
+  const data=state(),book=data.me.leisure,read=location().leisureRead;
+  watchLeisureEnd=null;
   menu('我的闲暇','可以独自练习，也可开放给附近一位玩家。每天每项爱好记录一次练习和一次结伴。');
   const notify=async(e,op,index,theme)=>{
    const b=e.currentTarget;b.disabled=true;
@@ -212,8 +214,40 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
    if(!response?.me){body.textContent=response?.error||'稍后再试';b.disabled=false;return}
    modal.close();tell(response.me.history[0])
   };
-  if(activeHobby(book?.active,location(),data.now)!=null)
-   choices.append(button('结束当前活动',e=>notify(e,'end')));
+  const active=book?.active;
+  if(typeof read!=='function'){
+   if(activeHobby(active,location(),data.now)!=null)choices.append(button('结束当前活动',e=>notify(e,'end')));
+  }else if(active){
+   const opened=read(),mark={...active};
+   const invalid=()=>{
+    const current=read(),view=state(),next=view?.me?.leisure?.active;
+    if(!opened?.scope||!current||current.scope!==opened.scope||
+       view?.visualReturnScope!=null&&view.visualReturnScope!==current.scope||
+       !next||next.until!==mark.until||next.index!==mark.index||next.theme!==mark.theme||
+       next.room!==mark.room||next.x!==mark.x||next.y!==mark.y)
+     return '当前活动状态待核对，请重新打开闲暇。';
+    if(mark.until<=current.now)return '原来的活动时段已结束。';
+    return activeHobby(next,location(),current.now)==null?'已不在原活动地点，不能结束原活动。':'';
+   };
+   const first=invalid();
+   if(first)body.textContent=first;
+   else {
+    const retire=message=>{control.hidden=true;control.disabled=true;body.textContent=message};
+    const control=button('结束当前活动',e=>{
+     if(!modal.open||!choices.contains(control)||control.disabled)return;
+     const message=invalid();
+     if(message){retire(message);return}
+     return notify(e,'end');
+    });
+    choices.append(control);
+    watchLeisureEnd=()=>{
+     if(!modal.open||!choices.contains(control)||control.hidden)return false;
+     const message=control.disabled?'':invalid();
+     if(message){retire(message);return false}
+     return true;
+    };
+   }
+  }
   hobbies.forEach(({name},i)=>{
    const skill=book?.skills[i];
    choices.append(button(name+' · '+(skill?.days||0)+' 天',()=>{
@@ -451,7 +485,9 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   menu('提前离开课堂','可以向讲师请假，也可以溜走。未经请假会记一次缺勤。');
   choices.append(button('请假离开',()=>gestures(null,groups[2])),button('逃课',()=>gestures(null,groups[3])))
  }
- return {gestures,update,ambient,depart,detention:()=>gestures(null,groups[4]),classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}
+ return {gestures,update:()=>{
+  update();if(watchLeisureEnd&&!watchLeisureEnd())watchLeisureEnd=null;
+ },ambient,depart,detention:()=>gestures(null,groups[4]),classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}
 }
 
 export function parcel(c,i){

@@ -6356,7 +6356,11 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
   return actions
  },
  publicCabinetTools:world63OwnerPlay,
- location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),
+ location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter',
+  leisureRead:world63OwnerPlay?()=>{
+   const scope=society?.visualReturnScope(),now=society?.npcWorldTime();
+   return !document.hidden&&scope&&!society.sessionRejected()&&Number.isFinite(now)&&now>=0?{scope,now}:null;
+  }:null}),
  state:()=>society?.tradeSnapshot(),post:async a=>{if(a?.type==='outing')return socialAction(a);await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};
 const armory=armoryUI({

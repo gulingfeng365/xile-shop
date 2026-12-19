@@ -1,0 +1,84 @@
+{
+  "issue": "#29",
+  "status": "isolated preflight using exact hosted source bytes; not deployed or accepted in browser",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "worker": "xile-world63-official",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "d39a48d92eedd6059ed395478d43d929883e8f84b3157b9db0ea5e36d9f9485e",
+      "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 359060,
+      "hunks": [
+        {
+          "before": " location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),",
+          "after": " location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter',\n  leisureRead:world63OwnerPlay?()=>{\n   const scope=society?.visualReturnScope(),now=society?.npcWorldTime();\n   return !document.hidden&&scope&&!society.sessionRejected()&&Number.isFinite(now)&&now>=0?{scope,now}:null;\n  }:null}),",
+          "line": 6412
+        }
+      ]
+    },
+    {
+      "path": "/city2d-everyday.js",
+      "beforeSha256": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+      "afterSha256": "088d65d4f5d7b48d37f0aa5ccc0b3bc128854f6130d9c2191941043c65df6f55",
+      "rollbackSha256": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+      "beforeBytes": 28659,
+      "afterBytes": 30254,
+      "hunks": [
+        {
+          "before": " function leisure(back){\n  const data=state(),book=data.me.leisure;",
+          "after": " let watchLeisureEnd=null;\n function leisure(back){\n  const data=state(),book=data.me.leisure,read=location().leisureRead;\n  watchLeisureEnd=null;",
+          "line": 205
+        },
+        {
+          "before": "  if(activeHobby(book?.active,location(),data.now)!=null)\n   choices.append(button('结束当前活动',e=>notify(e,'end')));",
+          "after": "  const active=book?.active;\n  if(typeof read!=='function'){\n   if(activeHobby(active,location(),data.now)!=null)choices.append(button('结束当前活动',e=>notify(e,'end')));\n  }else if(active){\n   const opened=read(),mark={...active};\n   const invalid=()=>{\n    const current=read(),view=state(),next=view?.me?.leisure?.active;\n    if(!opened?.scope||!current||current.scope!==opened.scope||\n       view?.visualReturnScope!=null&&view.visualReturnScope!==current.scope||\n       !next||next.until!==mark.until||next.index!==mark.index||next.theme!==mark.theme||\n       next.room!==mark.room||next.x!==mark.x||next.y!==mark.y)\n     return '当前活动状态待核对，请重新打开闲暇。';\n    if(mark.until<=current.now)return '原来的活动时段已结束。';\n    return activeHobby(next,location(),current.now)==null?'已不在原活动地点，不能结束原活动。':'';\n   };\n   const first=invalid();\n   if(first)body.textContent=first;\n   else {\n    const retire=message=>{control.hidden=true;control.disabled=true;body.textContent=message};\n    const control=button('结束当前活动',e=>{\n     if(!modal.open||!choices.contains(control)||control.disabled)return;\n     const message=invalid();\n     if(message){retire(message);return}\n     return notify(e,'end');\n    });\n    choices.append(control);\n    watchLeisureEnd=()=>{\n     if(!modal.open||!choices.contains(control)||control.hidden)return false;\n     const message=control.disabled?'':invalid();\n     if(message){retire(message);return false}\n     return true;\n    };\n   }\n  }",
+          "line": 215
+        },
+        {
+          "before": " return {gestures,update,ambient,depart,detention:()=>gestures(null,groups[4]),classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}",
+          "after": " return {gestures,update:()=>{\n  update();if(watchLeisureEnd&&!watchLeisureEnd())watchLeisureEnd=null;\n },ambient,depart,detention:()=>gestures(null,groups[4]),classroom:()=>gestures(null,groups[2]),counter,pose,reactions,key:()=>active()?.key}",
+          "line": 454
+        }
+      ]
+    }
+  ],
+  "otherAssets": {
+    "leisure": "f260aaa8978662df5bf2e3c0dac4121a479f404866331e621cd18e5066a75695",
+    "clock": "de981e53138260a5dd2defe84dfbbba9d4448a43117317af89f3f245b48bdfbf",
+    "jobs": "cef17afef5ed3dc02d6e036820d58b6ae9a47c28c301813ce95f619b152f8435"
+  },
+  "relatedMapCheck": {
+    "commit": "c8c732d4c834dd16a416c10ecc14b882afb7ef25",
+    "result": {
+      "map": {
+        "orders": true,
+        "reverse": true,
+        "sha": "f5138b6791d04be99f75e6986ea5fefde64bcc5c20d2cd60008cb180597b6284"
+      },
+      "everyday": {
+        "orders": true,
+        "reverse": true,
+        "sha": "8d7dc3e86d2919b0c0f87ee53ee2f7d108548b4b3dd2e554e7802ad33f1fcf0a"
+      }
+    },
+    "scope": "hash composition and independent replay only; did not rerun the separate cabinet behavior suite"
+  },
+  "test": {
+    "path": "development/society/world63-leisure-end-current.test.mjs",
+    "command": "node --experimental-vm-modules --test development/society/world63-leisure-end-current.test.mjs",
+    "node": "v24.24.0",
+    "old": "2/6",
+    "candidate": "6/6",
+    "gitMirror": "6/6",
+    "firstFailure": "The original 我的闲暇 drawer still offered 结束当前活动 after the clock had passed the current in-game practice deadline, since it only read data.now at open. Without a render update, its old callback would still call the existing POST stub after expiry."
+  },
+  "scope": "Only visibility and stale-click prevention for the original local ordinary leisure end control, using the existing exact clock and same own-role, activity fields, and scene. The ordinary chess sample is synthetic. Does not add/alter a transaction, official write, clock, real-world communication, hobby invitation, held product, asset, role, or ability; the valid current original callback is unchanged. The harness replaces POST with a nonmutating spy, not a test-site action. Existing legacy entry with no clock hook retains its original behavior. Pair map and everyday modules for the improvement.",
+  "officialAcceptance": "Pending: with separately authorized existing ordinary role and existing safe in-game chess practice, open 自由行动→场景行动→我的闲暇 during valid activity and stop at the appearance of 结束当前活动. Leave it open through its naturally supplied deadline and verify the control disappears without extra action. Do not request or create real records, buy a game item, change the clock, or count an isolated fixture as official."
+}
