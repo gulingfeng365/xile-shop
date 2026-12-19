@@ -1438,7 +1438,11 @@ let size,cam,lastTick,lastPaint='',crowd=[],aimSubjects=[],staggerUntil=0;
 const clamp=(n,min,max)=>min>max?(min+max)/2:Math.max(min,Math.min(max,n));
 function resize(){
   const {width:w,height:h}=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
-  canvas.width=w*d;canvas.height=h*d;size={w,h,d};lastPaint=''
+  const width=Math.trunc(w*d),height=Math.trunc(h*d);
+  // Reassigning even the same backing dimension clears the displayed frame.
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
+  size={w,h,d};lastPaint=''
 }
 new ResizeObserver(resize).observe(canvas);
 // Passing scenery samples the actual map. Reuse tree and facade artwork
