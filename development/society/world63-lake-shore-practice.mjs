@@ -10,6 +10,7 @@ import {readWorld63LakeSafetyFooting} from './world63-lake-exposure-candidate.mj
 import {createWorld63SwimPracticeHandler,createWorld63SwimPracticeSessions,isolatedSwimPracticePolicy} from './world63-swim-practice.mjs';
 import {openWorld63SwimPracticeSqlite} from './world63-swim-practice-sqlite.mjs';
 import {isIsolatedSwimRevisionSource} from './world63-swim-practice-revision-sqlite.mjs';
+import {createIsolatedShoreSwimInvite,isolatedShoreSwimInvitePolicy} from './world63-swim-optional-invite.mjs';
 
 // Loopback-only, fictional actor. A practice affordance at the real mapped
 // lake entrance, not a claim of a working facility and not a Worker route.
@@ -33,14 +34,14 @@ function place(){
  });
  if(!side)throw Error('verified game lake entry unavailable');
  const [toward,dx,dy]=side;
- return {world,bank:[mx+dx*(rx+13),my+dy*(ry+13)],toward,
+ return {world,lakeVenue:'mapped-lake:'+tile.key,bank:[mx+dx*(rx+13),my+dy*(ry+13)],toward,
   marker:([x,y])=>({x:Math.max(4,Math.min(96,50+(x-mx)*38/rx)),
    y:Math.max(4,Math.min(96,50+(y-my)*36/ry))})};
 }
 const hasCookie=(request,value)=>(request.headers.get('cookie')??'').split(';').filter(s=>s.trim().startsWith('practice_role='))
  .map(s=>s.trim()).join(';')===value;
 
-export async function createIsolatedShorePractice({policy,mobility,html,practiceHtml,image,qualificationSource}){
+export async function createIsolatedShorePractice({policy,mobility,html,practiceHtml,image,qualificationSource,invitationPolicy,inviteClock}){
  if(policy!==isolatedShorePracticePolicy||typeof mobility?.isolatedLakeMotionProducer!=='function'||
     typeof mobility?.isolatedCommittedLakeObservation!=='function'||!html?.includes('data-isolated-lake-shore')||
     qualificationSource!==undefined&&(!isIsolatedSwimRevisionSource(qualificationSource)||image!==undefined))
@@ -67,7 +68,10 @@ export async function createIsolatedShorePractice({policy,mobility,html,practice
   const activity=await (await practice(nativeRequest('/practice/state'))).json();
   if(snapshot?.cid!==head.cid||snapshot?.generation!==head.generation||activity?.fixtureCharacter!==head.cid)
    return {venue:'isolated-shore',mode:'pending-proof',mayOpen:false,open:false};
-  return {venue:'isolated-shore',mode,mayOpen:!open&&mode==='observed-shallows',open,toward:shore.toward,
+  const practiceOffer=invite.enabled?await invite.offer(owner):null;
+  return {venue:'isolated-shore',mode,
+   mayOpen:!open&&mode==='observed-shallows'&&(!invite.enabled||!!practiceOffer),open,toward:shore.toward,
+   ...(invite.enabled?{practiceOffer}:{}),
    marker:shore.marker(foot),qualification:snapshot.sceneCondition.swimTrained?'trained':'unknown',
    receipt:activity.receipt,receiptCount:activity.receiptCount,health:snapshot.sceneCondition.health,shield:snapshot.sceneCondition.shield};
  }
@@ -82,12 +86,28 @@ export async function createIsolatedShorePractice({policy,mobility,html,practice
   }
   mode=result.mode;foot=raw.motion.segments.at(-1).end;lastCommit=step.commitId;return true;
  }
- async function enter(){
-  if(open||mode!=='observed-shallows'||!lastCommit)return false;
-  const latest=await read(owner,lastCommit);
-  if(latest.mode!=='observed-shallows'||latest.maySettle!==false){mode='pending-proof';lastCommit=null;return false}
+ async function enter(expected,stillValid){
+  if(open||mode!=='observed-shallows'||!lastCommit||expected&&expected.frameRef!==lastCommit)return false;
+  const ref=lastCommit,latest=await read(owner,ref);
+  if(ref!==lastCommit||latest.mode!=='observed-shallows'||latest.maySettle!==false){mode='pending-proof';lastCommit=null;return false}
+  if(stillValid&&!stillValid())return false;
   open=true;return true;
  }
+ // Closed by default, including messages and env that merely spell the mode.
+ const invite=createIsolatedShoreSwimInvite({policy:invitationPolicy,enabled:invitationPolicy===isolatedShoreSwimInvitePolicy,now:inviteClock,
+  async verifyShore(session){
+   if(session!==owner||open||mode!=='observed-shallows'||!lastCommit)return null;
+   const ref=lastCommit,observed=await read(owner,ref);
+   if(open||lastCommit!==ref||observed.mode!=='observed-shallows'||observed.maySettle!==false)return null;
+   const frame=provider.readCommittedFoot(owner,{...head,commitId:ref});
+   if(!frame)return null;
+   return {available:true,source:'isolated-world63-shallow-shore-v1',shore:'shallow',maySettle:false,
+    uid:frame.uid,cid:frame.cid,generation:frame.generation,worldEpoch:frame.worldEpoch,epochWorldMs:frame.epochWorldMs,
+    lakeVenue:shore.lakeVenue,topologyVersion:frame.topologyVersion,frameRef:frame.commitId,
+    frameRevision:frame.frameRevision,blockerRevision:frame.blockerRevision,clock:frame.clock};
+  },
+  openExistingExercise(session,evidence,stillValid){return session===owner?enter(evidence,stillValid):false}
+ });
  async function handle(req){
   const u=new URL(req.url),path=u.pathname;
   if(req.method==='GET'&&path===shorePath)return new Response(html,{headers:{...jsonHeaders,'content-type':'text/html; charset=utf-8',
@@ -102,13 +122,14 @@ export async function createIsolatedShorePractice({policy,mobility,html,practice
   if(req.headers.get('origin')!==u.origin||!req.headers.get('content-type')?.startsWith('application/json'))return json({ok:false},403);
   let reqAction;
   try{reqAction=await req.json()}catch{return json({ok:false},400)}
-  if(!reqAction||typeof reqAction!=='object'||Object.keys(reqAction).length!==1||
-     ![...arrows,'open','close'].includes(reqAction.action))return json({ok:false},400);
+  const claim=invite.enabled&&reqAction?.action==='open';
+  if(!reqAction||typeof reqAction!=='object'||Object.keys(reqAction).length!==(claim?2:1)||
+     claim&&typeof reqAction.offerId!=='string'||![...arrows,'open','close'].includes(reqAction.action))return json({ok:false},400);
   if(busy)return json({ok:false},409);
   busy=true;
   try{
    let ok=false;
-   if(reqAction.action==='open')ok=await enter();
+   if(reqAction.action==='open')ok=claim?(await invite.accept(owner,reqAction)).ok:await enter();
    else if(reqAction.action==='close'){ok=open;open=false;}
    else ok=await motion(reqAction.action);
    return json({ok,state:await state()},ok?200:409);
