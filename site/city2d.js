@@ -3169,15 +3169,16 @@ function elevator(lot){
 }
 // Only the actual first-floor address of the current official lease can load
 // the home editor. The server independently resolves the same identity.
-function officialHomeBinding(){
+function officialHomeDeskBinding(active){
  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
     society?.live()!==true||society.sessionRejected())return null;
  const data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
-    !Number.isInteger(lease?.unit)||!wards[lease.unit]||homeLeaseTiming(data)?.active!==true)return null;
+    !Number.isInteger(lease?.unit)||!wards[lease.unit]||homeLeaseTiming(data)?.active!==active)return null;
  const address=apartment(lease.unit),key=address.id+':1';
  return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
 }
+function officialHomeBinding(){return officialHomeDeskBinding(true)}
 function officialRentalExit(){
  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
     society?.sessionRejected()!==false)return undefined;
@@ -3496,6 +3497,8 @@ function desk(){
     })
    })
   }
+  else if(lot.use==='residential'&&officialHomeDeskBinding(false))
+   $('body').textContent+='\n原租约已到期，不能读取或编辑本房装修。';
   if(floor===1&&society.live()&&development[lot.plotId]?.phase==='open'){
    add('营业执照与柜台',async()=>{
     await online.refresh();
