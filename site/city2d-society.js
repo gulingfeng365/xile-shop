@@ -25,7 +25,7 @@ import {resident} from './city2d-jobs.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {jobAt,industries,standby,towns,cities,fixedWorkers,shiftMs,address,frontage,isMarketStock} from './city2d-jobs.js';
 import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentForeground} from './city2d-owner-equipment-refresh.js';
-import {railForegroundView} from './city2d-rail-foreground.js';
+import {railForegroundView,railReadIdentity,railWakeSnapshot} from './city2d-rail-foreground.js';
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
@@ -57,6 +57,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
  const sceneClock=createWorldSceneClock(),railView=railForegroundView();
+ let railIdentity=null;
+ const clearRailIdentity=()=>{railIdentity=null;railView.invalidate()};
+ const observeRailIdentity=(packet,issued)=>{
+  const prior=railIdentity,proof=railReadIdentity(packet);
+  if(!proof||prior&&(proof.scope!==prior.scope||proof.generation!==prior.generation||proof.cid!==prior.cid))
+   clearRailIdentity();
+  railIdentity=proof;
+  if(proof&&!document.hidden)railView.observe(issued,packet,performance.now());
+ };
+ const foregroundRailRead=()=>!sessionRejected&&railView.request(railWakeSnapshot(data,railIdentity));
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
  const railMotion=ride=>railView.time(ride,performance.now(),trafficTime());
@@ -1023,13 +1033,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
+   if(world63OwnerPlay&&[401,403].includes(res.status))clearRailIdentity();
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await res.json();
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
-   if(!command&&world63OwnerPlay&&!document.hidden)railView.observe(railRead,result,performance.now());
+   if(world63OwnerPlay){
+    if(!command)observeRailIdentity(result,railRead);
+    else if(!railWakeSnapshot(result,railIdentity))clearRailIdentity()
+   }
    if((world63ReadOnly||world63OwnerPlay)&&!command){
     npcAgeOrigin=Number.isSafeInteger(result.npcAgeOriginMs)&&result.npcAgeOriginMs>=0?result.npcAgeOriginMs:null;
    }
@@ -1099,7 +1113,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
-    visualReturnScope=null;npcAgeOrigin=null;
+    visualReturnScope=null;npcAgeOrigin=null;clearRailIdentity();
     body.querySelector('[data-court-review]')?.remove();
     // A stale shared GET cannot cancel a newer foreground authorization.
     if(issuedGearEpoch===ownerLease.epoch()){
@@ -1154,14 +1168,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;visualReturnScope=null;showCommunications(false)
+    clearRailIdentity();sessionRejected=true;visualReturnScope=null;showCommunications(false)
    }
   }});
  if(world63OwnerPlay){
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
    if(document.hidden)return;
-   const railWake=railView.request(data);
+   const railWake=foregroundRailRead();
    if(data?.me?.lease||railWake)void refreshOwnerEquipment(true); // coalesced GET; not a world pulse
    if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
     if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
@@ -1171,7 +1185,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
   window.addEventListener('pageshow',e=>{
    if(!e.persisted||document.hidden)return;
-   const railWake=railView.request(data);
+   const railWake=foregroundRailRead();
    if(data?.me?.lease||railWake)void refreshOwnerEquipment(true);
    if(ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })
