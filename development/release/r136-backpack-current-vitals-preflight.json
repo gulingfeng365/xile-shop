@@ -1,0 +1,43 @@
+{
+  "schema": "xile-independent-preflight-v1",
+  "issue": 29,
+  "name": "Bring existing authoritative life and shield readings inside the ordinary private backpack",
+  "archiveBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "baseline": "R136",
+  "assets": [
+    {
+      "path": "site/city2d-scene-condition.js",
+      "exactBefore": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+      "edits": [
+        {
+          "old": "export function bindWornProtection(row){",
+          "next": "export function bindWornProtection(row,vitals=null){"
+        },
+        {
+          "old": "  const bar=readable?reading(snapshot.me?.sceneCondition,'protection'):null;",
+          "next": "  const condition=readable?snapshot.me?.sceneCondition:null;\n  const bar=reading(condition,'protection');\n  if(vitals){\n   const health=reading(condition,'health'),shield=reading(condition,'shield');\n   const text=[health&&'生命值 '+health.value+'/'+health.max,shield&&'护盾值 '+shield.value+'/'+shield.max].filter(Boolean).join(' · ');\n   if(vitals.textContent!==text)vitals.textContent=text;\n   if(vitals.hidden!==!text)vitals.hidden=!text\n  }"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-pocket.js",
+      "exactBefore": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "edits": [
+        {
+          "old": "  const protection=make(profile,'p','');protection.hidden=true;\n  protection.setAttribute('data-worn-protection','');\n  wornProtection=bindWornProtection(protection);",
+          "next": "  const vitals=make(profile,'p','');vitals.hidden=true;\n  vitals.setAttribute('data-backpack-vitals','');\n  const protection=make(profile,'p','');protection.hidden=true;\n  protection.setAttribute('data-worn-protection','');\n  wornProtection=bindWornProtection(protection,vitals);"
+        }
+      ]
+    }
+  ],
+  "evidence": "The native backpack opens a modal normally; original map sibling displays meters, but its private worn gear renderer exposes only wear text and cannot display the two available state values within that modal. Exact R136 pocket L295/L520–523 and scene-condition L46 confirmed. Verify both actual assets/anchors on current live before authorizing any package.",
+  "behavior": "Read current accepted profile projection through the same existing scoped/withheld backpack lifecycle. Authentic zero stays zero; missing bars stay absent; existing worn exhaustion remains distinct from no protection. No new live region, guessed health, injury rule, equipment value, request, revision, user record, or currency touched.",
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-backpack-current-vitals.test.mjs",
+    "before": "0/2, signed projection and original depleted row exist but neither body reading appears inside inventory dialog",
+    "after": "2/2 real original authenticated Worker memory SQLite shapes, original map HUD and backpack opening logic; virtual fatigue doesn't imply injury, life 100, shield 0/48, separate protection 0/18 depletion, no armor and unknown are distinct, original withheld cached lifecycle, no duplicate render writes or state writes."
+  },
+  "compatibility": "Both assets are required for visible change. New binder argument is optional, so according to the source each single mixed asset leaves original feedback and at most keeps the new row hidden; mixed live assets are not claimed tested. Pocket edits commute byte-for-byte with afc9742/c31c468/6163b3b on archive and do not replace f642deb / 7e19fe9 / 8921f15.",
+  "liveGate": "Not deployed or browsed. Only already permissible ordinary QA with authentic existing readings; open official backpack and compare with displayed normal map values. Do not injure characters, fabricate exhaustion, grant/wear assets or enter someone else's profile to produce the numerical negative cases. No new production data request for this display.",
+  "rollback": "Reverse the original signed-before scene/pocket presentation hunks independently of other work; no migration/data rollback."
+}

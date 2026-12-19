@@ -517,9 +517,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){dialog.close();tell('AK-47：已显示脚下光效。')}},
    notice});
   ownerCollection=bindOwnerDisplayCollection(collection,{identity:activeScope,visible:collectionVisible,install});
+  const vitals=make(profile,'p','');vitals.hidden=true;
+  vitals.setAttribute('data-backpack-vitals','');
   const protection=make(profile,'p','');protection.hidden=true;
   protection.setAttribute('data-worn-protection','');
-  wornProtection=bindWornProtection(protection);
+  wornProtection=bindWornProtection(protection,vitals);
   make(profile,'h3','已领用／拾获装备');equipment=make(profile,'div','');
   toolsTitle=make(profile,'h3','公共器材');publicKit=make(profile,'div','');
   make(profile,'p','拍立得可到报社器材室借用，陶笛可到大学图书角借用，纸灯笼可到市政厅便民柜借用。使用后请归还原柜台。');
