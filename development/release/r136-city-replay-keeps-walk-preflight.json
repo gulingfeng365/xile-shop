@@ -1,0 +1,46 @@
+{
+  "status": "development-candidate-not-deployed",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "release": "R136",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "asset": {
+    "path": "/city2d.js",
+    "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "after": "6530649cfcbf954240e30290b3fa16fb1bde6bb247b992adac02b15621ceff46",
+    "rollback": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "bytes": [
+      358830,
+      358953
+    ],
+    "edits": [
+      {
+        "line": 4530,
+        "before": " suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),",
+        "after": " suspended:()=>walkingSheetOpen()||!!(world63OwnerPlay&&$('growth')?.open&&!autoTrip&&!indoor()&&waypoint?.transit===true&&waypoint.mode==='步行'),\n arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),"
+      }
+    ]
+  },
+  "independence": {
+    "priorNotebookCommit": "59b6e88b6f0a39a7f93ae322c90109d8bd6e1afc",
+    "notebookOnly": "da6cd76f7af05a32381be5b16cb22544abf4512d77bae2d60bc0b37b248b713c",
+    "combined": "61c48a915b3bf30464fd1e1fe9be7b95e41c00149764f3e74b070f9222979925",
+    "bothOrdersByteIdentical": true,
+    "eachCanRollBackIndependently": true
+  },
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-city-replay-keeps-walk.test.mjs",
+    "original": "1/2 (archive opened; the first navigator frame dropped the live segment to directions)",
+    "candidate": "2/2 (original replay button, slider, same existing walk/resume; public approach and explicit cancellation still original)",
+    "withNotebook": "2/2 same archive tests on exact combined map; no repetition of the notebook tests"
+  },
+  "sourceBoundary": "Exact original public asset confirms the city replay button is reachable in the normal non-fullscreen formal world. NPC/counter actions that already exclude an active walking segment did not yield a separate defect. Only one read-only archived dialog gets this pure outdoor route pause, not public-trip navigation or a new entry.",
+  "notVerified": [
+    "actual mobile or official browser behavior",
+    "transport functionality outside the tested negative guard",
+    "deployment"
+  ],
+  "safety": "Only read and inert DOM fixture actions. No photo, real contact, weapon behavior, payment, identity, assets or location writes."
+}
