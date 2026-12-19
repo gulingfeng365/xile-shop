@@ -1,5 +1,7 @@
 import {world63LifePolicy} from './world63-life-policy.mjs';
 import {readWorld63ContinuationStatus} from './world63-continuation-read.mjs';
+import {hasWorld63SwimQualificationAdapter,readWorld63SwimQualificationAdapter}
+ from './world63-private-swim-adapter.mjs';
 // Independent namespaced release candidate. No origin proxy, mutable command,
 // player presence, account bootstrap, Cron, or new world state.
 import {national} from '../../site/city2d-grid.js';
@@ -37,6 +39,64 @@ export async function authorizeWorld63(request,env){
     WHERE s.token_hash=? AND s.expires_at>?`).bind(await hash(token),new Date().toISOString()).first();
  return row?.user_id??reply('请先登录官网账号。',401)
 }
+const sessionTokens=request=>(request.headers.get('cookie')??'').split(/;\s*/)
+ .filter(c=>c.startsWith(sessionCookie)).map(c=>c.slice(sessionCookie.length));
+
+async function readWorld63Session(request,env,privateSwim=false){
+ if(!national||env?.SOCIETY!=='enabled'||!env.XILE_DB?.prepare)
+  return unavailable();
+ if(!env.WORLD_CLOCK?.fetch)return authorityError('clock-unavailable');
+ const tokens=sessionTokens(request),token=tokens[0];
+ if(!token)return reply('请先登录官网账号。',401);
+ const tokenHash=await hash(token);
+ const row=await env.XILE_DB.prepare(`SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id
+    WHERE s.token_hash=? AND s.expires_at>?`).bind(tokenHash,new Date().toISOString()).first();
+ if(typeof row?.user_id!=='string'||!row.user_id)return reply('请先登录官网账号。',401);
+ if(!privateSwim||tokens.length!==1)return {uid:row.user_id};
+ // The visual-return scope is a public life/storage key, NOT this session.
+ // Keep the domain-separated derivative private; neither hash leaves this request.
+ const sessionBinding=await hash(JSON.stringify(['world63-private-swim-session:v1',row.user_id,tokenHash]));
+ return {uid:row.user_id,tokenHash,sessionBinding};
+}
+function swimActor(uid,player){
+ const generation=player?.generation??1;
+ if(typeof player?.cid!=='string'||!player.cid||!Number.isSafeInteger(generation)||generation<1||
+    player.deceased===true||player.lifeStatus==='deceased'||player.incident?.stage==='dead')return null;
+ return {uid,cid:player.cid,generation};
+}
+const epochScope=e=>e?{id:e.request_id,at:e.world_ms}:null;
+
+async function readCurrentSwimRole(request,env,session){
+ if(!session?.sessionBinding||!session.tokenHash)return null;
+ const tokens=sessionTokens(request);
+ if(tokens.length!==1||!tokens[0]||await hash(tokens[0])!==session.tokenHash)return null;
+ const firstEpoch=await readWorld63Epoch(env.XILE_DB);
+ if(!firstEpoch)return null;
+ // A single SELECT binds the same still-valid session to the current version
+ // and its character. Read no other player's body and never process a command.
+ const row=await env.XILE_DB.prepare(`WITH current_actor AS (
+  SELECT w.version, json_extract(w.body,'$.now') AS processed_ms,
+   CASE WHEN json_extract(w.body,'$.format')=2 THEN e.body ELSE
+    (SELECT p.value FROM json_each(w.body,'$.people') p WHERE p.key=s.user_id LIMIT 1) END AS player
+  FROM sessions s JOIN users u ON u.id=s.user_id
+  JOIN society_world w ON w.singleton=1
+  LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=s.user_id
+  WHERE s.token_hash=? AND s.expires_at>? AND s.user_id=?
+ ) SELECT version,processed_ms,json_extract(player,'$.cid') AS cid,
+  json_extract(player,'$.generation') AS generation,json_extract(player,'$.deceased') AS deceased,
+  json_extract(player,'$.lifeStatus') AS life_status,json_extract(player,'$.incident.stage') AS incident_stage
+ FROM current_actor`).bind(session.tokenHash,new Date().toISOString(),session.uid).first();
+ if(!row)return null;
+ const clock=await readClock(env),lastEpoch=await readWorld63Epoch(env.XILE_DB);
+ if(!lastEpoch||firstEpoch.request_id!==lastEpoch.request_id||firstEpoch.world_ms!==lastEpoch.world_ms||
+    !Number.isSafeInteger(row.processed_ms)||row.processed_ms<lastEpoch.world_ms||row.processed_ms>clock.worldMs)return null;
+ const player={cid:row.cid,generation:row.generation,deceased:row.deceased===1,lifeStatus:row.life_status,
+  incident:{stage:row.incident_stage}};
+ const actor=swimActor(session.uid,player);
+ if(!actor)return null;
+ const visualReturnScope=await world63VisualReturnScope(env.XILE_DB,session.uid,player,lastEpoch);
+ return {actor,epoch:epochScope(lastEpoch),clock,visualReturnScope,expectedVersion:row.version,sessionBinding:session.sessionBinding};
+}
 async function readAdmission(env,user,reason,ownerVisualReturn=false){
  let clock;
  try{clock=await readClock(env)}catch{return authorityError('clock-unavailable')}
@@ -57,7 +117,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
-async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,readOwnContinuation){
+async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,readOwnContinuation,privateSwim=null){
  let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
@@ -97,6 +157,16 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   reader:readOwnContinuation,ownerId:user,player,version,epoch,policy:world63LifePolicy});
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
+ if(privateSwim&&projected.me?.sceneCondition){
+  const {request,session,adapter}=privateSwim;
+  const verdict=await readWorld63SwimQualificationAdapter(adapter,{
+   actor:swimActor(user,player),epoch:epochScope(epoch),clock:authority.clock,expectedVersion:version,
+   sessionBinding:session.sessionBinding,visualReturnScope
+  },()=>readCurrentSwimRole(request,env,session));
+  // On the explicitly managed path, no approved current read means unknown.
+  // No private evidence, reasons, revisions or login data go into the view.
+  projected.me={...projected.me,sceneCondition:{...projected.me.sceneCondition,swimTrained:verdict.swimTrained}};
+ }
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
   !projected.me.suspended&&!projected.me.incident;
@@ -127,14 +197,19 @@ async function hasCoastPilot(env,user,clock){
  }catch{return false}
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false,readOwnContinuation=null}={}){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false,readOwnContinuation=null,privateSwimQualification=null,privateSwimQualificationEnabled=false}={}){
  const assets=new Map(Object.entries(files));
+ const swimAdapter=privateSwimQualificationEnabled===true&&hasWorld63SwimQualificationAdapter(privateSwimQualification)?privateSwimQualification:null;
  return {
   async fetch(request,env){
    const url=new URL(request.url);
    if(url.pathname===api){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
+     if(swimAdapter){
+      const session=await readWorld63Session(request,env,true);
+      return typeof session?.uid==='string'?await readWorldView(env,session.uid,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,readOwnContinuation,{request,session,adapter:swimAdapter}):session;
+     }
      const user=await authorizeWorld63(request,env);
      return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,readOwnContinuation):user
     }catch{return unavailable()}
