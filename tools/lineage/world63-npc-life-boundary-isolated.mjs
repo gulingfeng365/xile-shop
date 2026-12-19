@@ -40,6 +40,6 @@ export function makeIsolatedNpcLifeBoundary({db,scope,authorize,closedWindow}={}
   if(terminal?.actorKind!=='npc'||terminal.state!=='confirmed-death'||!id(terminal.receiptId))
    return reply({status:'waiting',code:'unconfirmed-life'});
   const result=await read({terminal,worldId:who.worldId,epochId:who.epochId});
-  return reply(result);
+  return reply(result.status==='candidate'?{...result,terminalReceipt:terminal.receiptId}:result);
  };
 }
