@@ -1,0 +1,48 @@
+{
+  "baseR136": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "featureCommit": "77b34d905ceb59bef27354943dcd0e363d75d3d5",
+  "scope": "独立站名搜索召回；不并喜乐西 c7a919d，不动地图设施",
+  "exactWorker": {
+    "before": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "after": "e732d6356ba2d0b651aa43a2649826d65cf283b451ffa175d1967b0bd0743e19",
+    "bytes": 2336170,
+    "beforeBytes": 2337854,
+    "assets": {
+      "/city2d.js": {
+        "old": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "new": "2b921ba1028d8a2b17a39e76a359aa38d5f853f34dd850fb9c8755fb82186dfc",
+        "gzipOld": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+        "gzipNew": "06e8f29e6cfdee940e18e34a2f621e1ae42a4e5aff2e86472402d99626ee48df"
+      },
+      "/open-world.html": {
+        "old": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "new": "e01c333d3e4d598b2309d5fbd4905ecc5f5e812092d7ff73f42d7438f7ce2eb9",
+        "gzipOld": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+        "gzipNew": "2e7f18384c70a5c4a048cee8eea82165fde859cb1895780b36afcf52f1ddd7a6"
+      }
+    },
+    "cacheOld": "w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "cacheNew": "w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-metro-station-alias-77b34d9",
+    "reverse": true,
+    "python": "3.12.16"
+  },
+  "edits": [
+    {
+      "asset": "/city2d.js",
+      "before": "  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{\n",
+      "after": "  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  const aliases=[id+mode+'站'];\n  // The published metro stops share their place names with street bus stops.\n  // Keep the named rail entrance discoverable for the ordinary “某某站” query.\n  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{\n"
+    },
+    {
+      "asset": "/open-world.html",
+      "before": "/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-metro-station-alias-77b34d9"
+    }
+  ],
+  "packer": "Python 3.12.16 gzip.compress(level=9,mtime=0); check decoded assets and exact Worker SHA; replace only the two uniquely identified gzip tokens",
+  "officialAcceptance": [
+    "用原找地点输入「银杏路站」并等待原运营核验；本步骤不选路线。",
+    "预期同时看到「银杏路」地铁入口和「银杏路站牌」公交运营项；不能因公交名称同名丢掉地铁。只观察，不启程、不购票。"
+  ],
+  "rollback": "仅当前 Worker 确认正是候选时，用原 R136 中两条唯一 gzip token 逐字替换回；重算原全包 SHA。已发生别的发布则重新按原始当前底座生成。",
+  "notVerified": "网站验收、任何支付或乘坐均未运行"
+}
