@@ -1,0 +1,65 @@
+{
+  "schema": "xile-worker-two-asset-preflight-v1",
+  "status": "exact R137 preflight; awaiting #32 genuine isolated Chromium continuation trace; not deployed or browser-tested",
+  "baseline": {
+    "release": "R137",
+    "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "git": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+    "workerSha256": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5"
+  },
+  "candidate": {
+    "source": "7a7e3275457884770867cb7f98273b43f992e9ca",
+    "workerSha256": "7f2621a861f703c9eebc439da13a981fcc1133ae2934a230a63a36c5eaea6026",
+    "compiler": "Web CompressionStream gzip via Cloudflare read-only connector"
+  },
+  "rollback": {
+    "workerSha256": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "procedure": "Restore both exact older gzip literals from live R137, no recompress. Require whole Worker byte equality and preserve pre-existing R137 intercity and metro station alias URL components; do not revert to R136 or R138."
+  },
+  "cache": {
+    "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
+    "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9-walk-continuation-7a7e327",
+    "singleStaticScriptDeclarations": 1,
+    "browserLoadPending": true
+  },
+  "changes": [
+    {
+      "path": "/city2d.js",
+      "rawBefore": "628bd8cf49b6306567a133f570d3c023d8800b669eaef6fb6dcd92b6094d0552",
+      "rawAfter": "0e62ab3e29f54ea6b1a15d118885bf4a28ceb818938e767570c9e19d82ec02e2",
+      "gzipBefore": "43df36c50226f0e92c85861b18f20339e10b2511208785b6ba1b911b4486dafa",
+      "gzipAfter": "7cb838bd32c12a156068bf3d769061b4322d13fa1a62a683d16564826b510b13",
+      "oldCount": 1,
+      "newCount": 1,
+      "hunks": [
+        {
+          "before": "function startFootSegment(target){\n if(watching)stopWatching();\n const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;\n // Match the swept walking hull. A wide safety expansion here can seal\n // real, walkable gaps between a bus, bicycle racks and a wall.\n const occupied=(i,j)=>roadBodies.some(b=>{\n  const dx=i-b.x,dy=j-b.y;\n  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7\n });\n const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);\n const edgePassable=(a,b,u,v)=>{\n  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;\n  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));\n  for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;\n  return true\n };\n // A bus can sweep over someone standing on a narrow verge. Leave its\n // expanded envelope by the first swept opening, then retry the same trip\n // from the real feet. Never loosen either collision map or the door radius.\n if(occupied(...from)){\n  const lead=outwardFootSegment(from,{walkable,occupied,edgePassable});\n  if(!lead)return null;\n  nav='';path=lead;refresh();return path;\n }\n const roadPlace=(i,j)=>pedestrianRoadPlace(world.at(i,j),i,j);\n const avoidLane=(point,keepOnSide=false)=>roadsideWalkingPath(from,point,{roadPlace,edgePassable,keepOnSide});\n // A continuous short finish avoids snapping to a cell outside the real\n // arrival radius. Use the same collision predicate, never a teleport.\n const remaining=Math.hypot(target.x-x,target.y-y);\n if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){\n  nav='';path=[[target.x,target.y]];refresh();return path\n }\n // Start and retry use the same surveyed path owner. A blocked zebra\n // waits for clearance instead of skipping to another unmarked crossing.\n const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)\n  ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})\n  :null;\n const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;\n if(proof){\n  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>\n   avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});\n  if(!next)return null;\n  nav='';path=next;refresh();return next\n }\n const planner=(cell,maxNodes)=>(u,v)=>{\n  if(!walkable(u,v))return null;\n  const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;\n  const verge=avoidLane([u,v],!final);\n  if(verge)return verge;\n  const points=route(u,v,{maxNodes,cell,passable,edgePassable,costAt:(i,j)=>{\n   const surface=roadPlace(i,j);\n   return surface==='road'?.7*cell:0\n  }});\n  if(!exact||!points.length)return points;\n  // Grid path endpoints can be several units short of the selected curb.\n  // Keep the final metres on foot; do not widen the actual bus door check.\n  const end=points.at(-1);\n  return edgePassable(end[0],end[1],u,v)?[...points,[u,v]]:null\n };\n const ordinary=nextFootSegment({from,target,plan:planner(10,3500)});\n // Use finer coordinates only to get through the immediate bottleneck,\n // never to expand an entire distant leg. Motion still uses normal steer().\n const next=ordinary??nextFootSegment({from,target,maxSpan:260,plan:planner(2,7800)});\n if(next){nav='';path=next;refresh();return next}\n if(!world63OwnerPlay||exactBusPoint)return null;\n // Both radial bands can land entirely inside buildings even when the\n // player can reach the footway directly. Exit this road, then replan the\n // original destination on foot from that verified, exact curb.\n const exit=surveyedCurbExit(world.at(x,y),from,target,(a,b,u,v)=>\n  edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v));\n if(!exit)return null;\n nav='';curbEgressPath=path=[exit];refresh();return path\n}",
+          "after": "function startFootSegment(target){\n if(watching)stopWatching();\n const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;\n // Match the swept walking hull. A wide safety expansion here can seal\n // real, walkable gaps between a bus, bicycle racks and a wall.\n const occupied=(i,j)=>roadBodies.some(b=>{\n  const dx=i-b.x,dy=j-b.y;\n  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7\n });\n // Synchronous ordinary-walk continuation tests many of the same ground\n // points in A* and its edge sweeps. Reuse only terrain within this call;\n // moving bodies, search budget and the swept path are unchanged.\n const terrain=world63OwnerPlay&&target.transit===true&&target.mode==='步行'&&!exactBusPoint&&!indoor()?new Map():null;\n let samples=0;\n function groundPassable(i,j){\n  if(!terrain||coastService&&nearCoastFerry(i,j))return walkable(i,j);\n  let row=terrain.get(j);\n  if(row?.has(i))return row.get(i);\n  const valid=walkable(i,j);\n  if(samples<16384){\n   if(!row)terrain.set(j,row=new Map());\n   row.set(i,valid);samples++\n  }\n  return valid\n }\n const passable=(i,j)=>groundPassable(i,j)&&!occupied(i,j);\n const edgePassable=(a,b,u,v)=>{\n  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;\n  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));\n  for(let i=1;i<=n;i++)if(!groundPassable(a+(u-a)*i/n,b+(v-b)*i/n))return false;\n  return true\n };\n // A bus can sweep over someone standing on a narrow verge. Leave its\n // expanded envelope by the first swept opening, then retry the same trip\n // from the real feet. Never loosen either collision map or the door radius.\n if(occupied(...from)){\n  const lead=outwardFootSegment(from,{walkable,occupied,edgePassable});\n  if(!lead)return null;\n  nav='';path=lead;refresh();return path;\n }\n const roadPlace=(i,j)=>pedestrianRoadPlace(world.at(i,j),i,j);\n const avoidLane=(point,keepOnSide=false)=>roadsideWalkingPath(from,point,{roadPlace,edgePassable,keepOnSide});\n // A continuous short finish avoids snapping to a cell outside the real\n // arrival radius. Use the same collision predicate, never a teleport.\n const remaining=Math.hypot(target.x-x,target.y-y);\n if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){\n  nav='';path=[[target.x,target.y]];refresh();return path\n }\n // Start and retry use the same surveyed path owner. A blocked zebra\n // waits for clearance instead of skipping to another unmarked crossing.\n const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)\n  ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})\n  :null;\n const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;\n if(proof){\n  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>\n   avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});\n  if(!next)return null;\n  nav='';path=next;refresh();return next\n }\n const planner=(cell,maxNodes)=>(u,v)=>{\n  if(!groundPassable(u,v))return null;\n  const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;\n  const verge=avoidLane([u,v],!final);\n  if(verge)return verge;\n  const points=route(u,v,{maxNodes,cell,passable,edgePassable,costAt:(i,j)=>{\n   const surface=roadPlace(i,j);\n   return surface==='road'?.7*cell:0\n  }});\n  if(!exact||!points.length)return points;\n  // Grid path endpoints can be several units short of the selected curb.\n  // Keep the final metres on foot; do not widen the actual bus door check.\n  const end=points.at(-1);\n  return edgePassable(end[0],end[1],u,v)?[...points,[u,v]]:null\n };\n const ordinary=nextFootSegment({from,target,plan:planner(10,3500)});\n // Use finer coordinates only to get through the immediate bottleneck,\n // never to expand an entire distant leg. Motion still uses normal steer().\n const next=ordinary??nextFootSegment({from,target,maxSpan:260,plan:planner(2,7800)});\n if(next){nav='';path=next;refresh();return next}\n if(!world63OwnerPlay||exactBusPoint)return null;\n // Both radial bands can land entirely inside buildings even when the\n // player can reach the footway directly. Exit this road, then replan the\n // original destination on foot from that verified, exact curb.\n const exit=surveyedCurbExit(world.at(x,y),from,target,(a,b,u,v)=>\n  edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v));\n if(!exit)return null;\n nav='';curbEgressPath=path=[exit];refresh();return path\n}"
+        }
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "rawBefore": "1c882395226cad0fd0745e744abe8c785a4631547cd5ba0fb9cb4f611aa85aa3",
+      "rawAfter": "ee69a772fe9df8a1432cfcd175c6201fe83a11f07732e484123d8f1aa0ff3965",
+      "gzipBefore": "4e76159834283f7ef64bfc55aa30bc7e215e5d2e27f9fd7bce669e5879ec957d",
+      "gzipAfter": "871bcdd74ec092012f247e9e31058e31a1f82cc5abdab22a4def32b488c5ffb6",
+      "oldCount": 1,
+      "newCount": 1,
+      "hunks": [
+        {
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9-walk-continuation-7a7e327"
+        }
+      ]
+    }
+  ],
+  "acceptance": {
+    "repeatIsolation": false,
+    "issue": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-7859386870",
+    "target": "Original hard stop example: natural switch from 潮生调度站 to 潮生商行, from outdoor lawful start. Await named real Chromium route/Performance evidence; no coordinate injection, production account or deployment.",
+    "separatelyDeferred": "c6c5e75 explicit FIRST-search addon is not present in 7a7e. Do not build/publish together. Rebase only after this exact 7a7e predecessor is verified, and its rollback must preserve that later validated predecessor.",
+    "previousEvidence": "1d959df3fd96cf54f1208916ab66754822ec7d3d baseline R136, original proven route 126 points unaltered and original same vehicle case reroutes. Not rerun; this preflight validates only narrow byte-level adaptation to actual R137."
+  }
+}
