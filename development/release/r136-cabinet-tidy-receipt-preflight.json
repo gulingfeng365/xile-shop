@@ -1,0 +1,46 @@
+{
+  "status": "candidate-not-deployed",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "release": "R136",
+    "workerVersion": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "asset": {
+    "path": "/city2d-everyday.js",
+    "before": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+    "after": "c383743642693053bfcb24800e6e3007385f36844aa7af24f752e68491f94424",
+    "rollback": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+    "bytes": [
+      28659,
+      29067
+    ],
+    "git": [
+      "20461f8ccfe7514cc2747e060c27801830ca78b7283b65f4f31305652d744e44",
+      "e6039d81c0da3d3ed2c6e8afd1cebbb78da890db7c9accd6b5beda72fbd4ccb2"
+    ],
+    "edits": [
+      {
+        "line": 57,
+        "before": "     return\n    }\n    modal.close();tell(res.me.history[0]);\n    if(choice==='take'&&!res.me.carried?.missing)return;",
+        "after": "     return\n    }\n    if(choice==='tidy'){\n     const spot=location(),sameCabinet=spot.counter&&spot.firm===firm;\n     if(!sameCabinet||res.replay===true){\n      body.textContent=sameCabinet?'已收到原整理回执；重新打开柜台可查看当前状态。':'整理结果待确认，请在原物品柜前查看。';\n      if(sameCabinet)for(const child of choices.children)child.disabled=false;\n      return\n     }\n    }\n    modal.close();tell(res.me.history[0]);\n    if(choice==='take'&&!res.me.carried?.missing)return;"
+      }
+    ]
+  },
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-cabinet-tidy-receipt.test.mjs",
+    "original": "1/3; confirmed same-spot path already worked",
+    "candidate": "3/3; actual isolated Worker/SQLite, actual actor presence and cabinet panel",
+    "checks": [
+      "new legitimate housekeeping still displays original acknowledgement; replay of same receipt does not use a different history entry",
+      "late response after ordinary actor leaves original counter shows unconfirmed result, no new acknowledgement; existing native Return stays available",
+      "new distant action rejected by unchanged original gateway, no repeat state or wallet change"
+    ]
+  },
+  "scope": "Only cabinet tidy acknowledgement for prior or offsite response. No authorisation, role, asset, simulation, time, or transaction changes.",
+  "notVerified": [
+    "real official browser or authenticated session",
+    "live occurrence of transaction latency in reported session"
+  ],
+  "nonOverlap": "No other city2d-everyday candidate or shared source changed."
+}

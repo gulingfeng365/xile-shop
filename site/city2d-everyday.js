@@ -54,6 +54,14 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
      for(const child of choices.children)child.disabled=false;
      return
     }
+    if(choice==='tidy'){
+     const spot=location(),sameCabinet=spot.counter&&spot.firm===firm;
+     if(!sameCabinet||res.replay===true){
+      body.textContent=sameCabinet?'已收到原整理回执；重新打开柜台可查看当前状态。':'整理结果待确认，请在原物品柜前查看。';
+      if(sameCabinet)for(const child of choices.children)child.disabled=false;
+      return
+     }
+    }
     modal.close();tell(res.me.history[0]);
     if(choice==='take'&&!res.me.carried?.missing)return;
     const line=choice==='visit'?'有你帮忙，轻松多了！':choice==='take'?'等等，请回来登记！':choice==='return'?'收到了，谢谢！':choice==='tidy'?'谢谢帮忙清点！':'登记好了。';
