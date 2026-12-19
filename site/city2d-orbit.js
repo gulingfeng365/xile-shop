@@ -1,6 +1,7 @@
 import {southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
+import {viewportScreen,rectBeyond,spriteBeyond} from './city2d-cull.js';
 // A yaw changes the ground basis. Screen height stays vertical.
 // Store the index, never add angles, so every full turn is exact.
 export const steps=16;
@@ -95,6 +96,18 @@ export function footprint(lot){
  if(lot.tower)return lot.depth??lot.footprint??122;
  if(lot.original)return southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);
  return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
+}
+// Upper bound of the uncropped facade canvas, including shadow padding.
+// Used only to skip a bake that cannot enter the padded viewport.
+export function facadeAllocation(lot){
+ const tower=lot.tower;
+ if(lot.levels&&!tower)lot={...lot,footprint:footprint(lot),h:facadeHeight(lot)};
+ const reach=Math.hypot(lot.w/2,footprint(lot));
+ const left=Math.ceil(reach+52),pad=Math.ceil(reach*groundPitch+50);
+ const top=(tower?towerExtent(lot):lot.h)+pad;
+ const scale=tower?1.08:1.32;
+ const width=Math.ceil(2*left*scale),height=Math.ceil((top+pad)*scale);
+ return {lot,left,top,pad,scale,width,height,box:{left,top,width:width/scale,height:height/scale}}
 }
 export function behindTrack({axis,cross},bearing){
  return cross*Math.cos(axis+bearing)>0
@@ -246,18 +259,19 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  function bake(lot,a,night,i,j){
   const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
   const box=bounds.get(key);
-  if(box&&(i-box.left>screen.right||i-box.left+box.width<screen.left||
-           j-box.top>screen.bottom||j-box.top+box.height<screen.top))return;
+  if(box&&rectBeyond(box,i,j,screen))return;
   let entry=projections.get(key);
   if(entry){projections.delete(key);projections.set(key,entry);return entry}
+  const alloc=facadeAllocation(lot);
+  lot=alloc.lot;
   const {tower}=lot;
-  if(lot.levels&&!tower)lot={...lot,footprint:footprint(lot),h:facadeHeight(lot)};
+  // The cropped image and its cast shadow cannot extend outside this
+  // allocation. Never cull from the door point alone: a tower roof can
+  // enter the viewport while its ground parcel stays below the screen.
+  if(!box&&rectBeyond(alloc.box,i,j,screen))return;
   const b=document.createElement('canvas'),g=b.getContext('2d'),out=[];
-  const reach=Math.hypot(lot.w/2,footprint(lot));
-  const left=Math.ceil(reach+52),margin=Math.ceil(reach*groundPitch+50);
-  const top=(tower?towerExtent(lot):lot.h)+margin;
-  const scale=tower?1.08:1.32;
-  b.width=Math.ceil(2*left*scale);b.height=Math.ceil((top+margin)*scale);
+  const {left,top,scale}=alloc;
+  b.width=alloc.width;b.height=alloc.height;
   g.scale(scale,scale);g.translate(left,top);
   if(!tower)building(g,lot,0,0,a,night,out);
   else{
@@ -301,7 +315,9 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  }
  function stamp(c,l,i,j,a,night,hits,focus){
   const q=bake(l,a,night,i,j);
-  if(!q)return;
+  // Apply the exact crop on a cold bake too. Otherwise the first and
+  // later frames disagree about entirely offscreen raster faces.
+  if(!q||rectBeyond(q,i,j,screen))return;
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
   let image=q.b;
@@ -335,7 +351,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
-  screen={left:-cam.sx/scale-2,right:(w-cam.sx)/scale+2,top:-cam.sy/scale-2,bottom:(h-cam.sy)/scale+2};
+  screen=viewportScreen(cam,w,h);
   const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0]],behind=[];
   if(enabled)for(const actor of actors)if(actor.focus){
    for(const [u,v] of actor.focus){
@@ -359,7 +375,10 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    for(const l of b.key?b.lots:homes){
     if(b.key&&!l.use)continue;
     if(b.center&&l===b.lots[0]){
-     add(b.x+l.u,b.y+l.v,190,300,(i,j)=>landmark(c,l,b.zone,a,i,j,t,hits,enabled));
+     add(b.x+l.u,b.y+l.v,190,300,(i,j)=>{
+      if(spriteBeyond(i,j,190,300,380,320,screen))return;
+      landmark(c,l,b.zone,a,i,j,t,hits,enabled)
+     });
      continue
     }
     const inset=footprint(l)/2;
@@ -374,6 +393,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    if(b.key&&!b.avenue){
     const stop=b.stops['stop'+b.key];
     if(stop&&!b.omitted?.pole)add(stop[0],stop[1]-20,40,75,(i,j)=>{
+     if(spriteBeyond(i,j,26,68,52,68,screen))return;
      rect(c,'#254840',i-3,j-66,6,66);
      rect(c,'#24463f',i-26,j-68,52,27);
      rect(c,'#f8d581',i-24,j-66,48,23);
@@ -383,10 +403,12 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     if(!b.lake){
      const spine=b.network?.spine,bench=streetBench(b);
      if(bench)add(b.x+bench.u,b.y+bench.v,34,25,(i,j)=>{
+      if(spriteBeyond(i,j,30,19,60,19,screen))return;
       for(const x of [-24,20])rect(c,'#533c28',i+x,j-14,4,14);
       rect(c,'#9c522c',i-30,j-19,60,11);rect(c,'#efaa50',i-30,j-9,60,5)
      });
      if(!b.streetLights&&!b.omitted?.lamp)add(b.x+(spine?587:526),b.y+b.dy+188,20,86,(i,j)=>{
+      if(spriteBeyond(i,j,10,75,21,76,screen))return;
       rect(c,'#26463e',i-2,j-65,5,65);rect(c,'#254840',i-7,j-5,14,6);
       rect(c,'#28433f',i-10,j-75,21,20);rect(c,night?'#ffda74':'#ffe7a9',i-7,j-72,15,14)
      })
@@ -397,6 +419,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     plants.push([l.u-134+k*51,l.v-158-k%2*56,b.area==='红枫谷'?2:k%2]);
    for(const [u,v,p] of plants){
     add(b.x+u,b.y+v,45,102,(i,j)=>{
+     if(spriteBeyond(i,j,44,100,88,111,screen))return;
      const key=p+'-'+b.climate;
      if(!stamps.has(key))stamps.set(key,treeStamp(p,b.climate));
      c.drawImage(stamps.get(key),i-44,j-100,88,111)
