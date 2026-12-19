@@ -48,7 +48,7 @@ test('actual buy, paid invoice, title and one initial existing depot reservation
  }
  const buy=(who,request)=>send(who,{type:'registerCar',request,model,city,price});
  const parked=()=>env.db.prepare('SELECT * FROM world63_parked_pose_fixture WHERE occupied=1').all();
- const receipts=who=>env.db.prepare('SELECT request_id,delta,version FROM society_receipts WHERE actor=? AND delta!=0').all(who.id);
+ const receipts=who=>env.db.prepare('SELECT request_id,delta,version FROM society_receipts WHERE actor=? AND delta!=0 ORDER BY version').all(who.id);
  env.db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(frozen.id);
  const blocked=await buy(frozen,'delivery-frozen');
  assert.equal(blocked.status,409);assert.match(blocked.body.error,/冻结/);
@@ -77,6 +77,34 @@ test('actual buy, paid invoice, title and one initial existing depot reservation
  assert.equal(repeat.status,200);assert.equal(repeat.body.replay,true);
  assert.deepEqual(parked(),[p]);assert.deepEqual(receipts(winner),[receipt]);
  assert.equal(repeat.body.account.deposit,500000-price);
+ const sell=(request,minimum)=>send(winner,{type:'sellCar',plate:me.caravan.plate,minimum,request});
+ const invalid=await sell('delivery-invalid-resale',Number.MAX_SAFE_INTEGER);
+ assert.equal(invalid.status,409);
+ assert.deepEqual(parked(),[p]);assert.deepEqual(receipts(winner),[receipt]);
+ // Rollback of the shared original sale receipt, funds and title when the
+ // isolated pose release cannot be committed.
+ env.db.exec("CREATE TRIGGER fixture_release_failure BEFORE UPDATE ON world63_parked_pose_fixture WHEN NEW.occupied=0 BEGIN SELECT RAISE(ABORT, 'test cannot free bay'); END");
+ const refused=await sell('delivery-resale-with-bay',0);
+ assert.equal(refused.status,503);assert.deepEqual(parked(),[p]);assert.deepEqual(receipts(winner),[receipt]);
+ const held=(await send(winner)).body;
+ assert.equal(held.account.deposit,500000-price);assert.equal(held.me.caravan.plate,me.caravan.plate);
+ env.db.exec('DROP TRIGGER fixture_release_failure');
+ const sold=await sell('delivery-resale-with-bay',0);
+ assert.equal(sold.status,200);assert.equal(sold.body.me.caravan??null,null);
+ const sellerRows=receipts(winner);
+ assert.equal(sellerRows.length,2);assert.ok(sellerRows[1].delta>0);
+ assert.equal(sold.body.account.deposit,500000-price+sellerRows[1].delta);
+ assert.deepEqual(parked(),[]);
+ assert.equal(env.db.prepare('SELECT occupied FROM world63_parked_pose_fixture WHERE actor=? AND title_key=?').get(winner.id,p.title_key).occupied,0);
+ assert.equal((await readRecordedParking(env.XILE_DB,inputs)).pose,null,'even an old in-flight buyer lookup cannot revive the former bay');
+ assert.equal((await sell('delivery-resale-with-bay',0)).body.replay,true);
+ assert.deepEqual(receipts(winner),sellerRows);
+ const noClaim=await readRecordedParking(env.XILE_DB,{...inputs,user:loser.id});
+ assert.equal(noClaim.pose,null);
+ const next=await buy(loser,'delivery-next-valid-purchase');
+ assert.equal(next.status,200);assert.equal(next.body.account.deposit,500000-price);
+ assert.equal(parked()[0].actor,loser.id);assert.equal(parked()[0].bay_key,p.bay_key);
+ assert.notEqual(parked()[0].title_key,p.title_key);
 });
 
 test('formal settings, bare sandbox and rental never probe the fixture parking table',async()=>{
