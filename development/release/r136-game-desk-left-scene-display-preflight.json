@@ -1,0 +1,122 @@
+{
+  "issue": "#29",
+  "status": "Isolated source preflight. No website session, public requests, player records or deployment.",
+  "release": "R136",
+  "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+  "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+  "percent": 100,
+  "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "bfc44dfbc213f8bb35123ccaf1b77b21920bbff5e96c44519d853c6f24d52214",
+      "rollback": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 359388,
+      "combinedOrderShaOnly": "726eb10046409b63996ac73d97624315a78313f2b4beecf48adb06e6683e0ecf",
+      "hunks": [
+        {
+          "line": 6442,
+          "before": " scope:()=>mapEntryPainted&&!society?.sessionRejected()?society?.visualReturnScope():null,\n refreshPosition:()=>online.refresh(),",
+          "after": " scope:()=>mapEntryPainted&&!society?.sessionRejected()?society?.visualReturnScope():null,\n reviewAllowed:()=>{\n  const data=society?.tradeSnapshot(),me=data?.me,station=data?.firms?.[me?.firm],work=me?.work;\n  if(!society?.pedestrianIntentIdentity?.()||!station||station.sector!==1||station.open!==true||station.sealed||\n     !Number.isSafeInteger(station.city)||station.city<0||station.city>=63||me.firm!==station.city*12+1||\n     me.suspended||me.incident||!work||work.done||work.offSite!==false)return false;\n  // Only a negative display fence. The server remains the decision on review.\n  return roomKey()===address(station.city,1).id+':1'\n },\n refreshPosition:()=>online.refresh(),"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-pocket.js",
+      "before": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "after": "dacd34a975727b4656ef55a7726b4a6b41ea21f7cb64cbe649b695cd6aa1f7e0",
+      "rollback": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "beforeBytes": 47656,
+      "afterBytes": 47896,
+      "combinedOrderShaOnly": "f7cb521179e5f4532dc5d85f2c37a76713963c225a289708d8ef7408bad94ec1",
+      "hunks": [
+        {
+          "line": 806,
+          "before": "export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button}){",
+          "after": "export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button,reviewAllowed=()=>true}){"
+        },
+        {
+          "line": 828,
+          "before": " const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};\n function render(){\n  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();",
+          "after": " const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};\n function forgetReviewQueue(){\n  if(!data?.queue||reviewAllowed()===true)return false;\n  data={...data,queue:null};\n  return true\n }\n function render(){\n  forgetReviewQueue();\n  for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();"
+        },
+        {
+          "line": 894,
+          "before": " return ()=>{if(dialog.open&&openedScope&&openedScope!==scope())dialog.close()};\n}",
+          "after": " return ()=>{\n  if(!dialog.open)return;\n  if(openedScope&&openedScope!==scope()){dialog.close();return}\n  if(forgetReviewQueue())render()\n };\n}"
+        }
+      ]
+    }
+  ],
+  "otherVerifiedAsset": {
+    "path": "/city2d-jobs.js",
+    "sha": "cef17afef5ed3dc02d6e036820d58b6ae9a47c28c301813ce95f619b152f8435"
+  },
+  "compatibility": {
+    "priorCancelCheckpoint": "df00e9a53eea1102356380b76ecb061ac9af68dd",
+    "priorCancel": [
+      {
+        "path": "/city2d.js",
+        "hunks": [
+          {
+            "before": " fetchDesk:async()=>{\n  const response=await fetch('/api/world/world63/society?feed=police',{\n   cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});",
+            "after": " fetchDesk:async signal=>{\n  const response=await fetch('/api/world/world63/society?feed=police',{\n   signal,cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}});",
+            "line": 6445
+          }
+        ]
+      },
+      {
+        "path": "/city2d-pocket.js",
+        "hunks": [
+          {
+            "before": " let openedScope=null,sequence=0,posting=null,data=null;\n const same=",
+            "after": " let openedScope=null,sequence=0,posting=null,data=null,deskRead=null;\n const cancelDeskRead=()=>{const previous=deskRead;deskRead=null;previous?.abort()};\n const same=",
+            "line": 826
+          },
+          {
+            "before": "  refresh.disabled=!!posting||!same();",
+            "after": "  refresh.disabled=!!posting||!!deskRead||!same();",
+            "line": 831
+          },
+          {
+            "before": " async function read(fallback=''){\n  const n=++sequence;clear();render();\n  if(!same(n)){status.textContent='登录并进入正式世界后才能使用游戏接警台。';return false}\n  status.textContent='正在读取正式接警记录…';\n  let projected;\n  try{projected=normalizeMapPoliceDesk(await fetchDesk())}catch{}\n  if(!same(n)){",
+            "after": " async function read(fallback=''){\n  const n=++sequence;cancelDeskRead();clear();\n  if(!same(n)){\n   render();status.textContent='尚未核对到当前游戏角色。等地图同步后，请重新打开手机；尚未提交请求。';return false\n  }\n  const reader=new AbortController();deskRead=reader;render();\n  status.textContent='正在读取正式接警记录…';\n  let projected;\n  try{projected=normalizeMapPoliceDesk(await fetchDesk(reader.signal))}catch{}\n  finally{if(deskRead===reader)deskRead=null}\n  if(!same(n)){",
+            "line": 852
+          },
+          {
+            "before": "   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');",
+            "after": "   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的游戏内求助记录，可按需选择下方类型。打开手机不会提交请求。');",
+            "line": 865
+          },
+          {
+            "before": "  sequence++;openedScope=null;posting=null;clear();render();",
+            "after": "  sequence++;cancelDeskRead();openedScope=null;posting=null;clear();render();",
+            "line": 887
+          }
+        ]
+      }
+    ],
+    "verified": "Both assets' textual hunks applied independently in either order, then removed separately to byte-identical pre-images; no user-visible cancellation tests were rerun. Normal mixed old/new map and pocket retain old lawful behavior; both updated assets are required for the stricter display. No combined deployment or packaging. Do not substitute the Git archive mirror for exact official assets."
+  },
+  "original": "Existing same-role map-shown duty desk list remains in rendered memory after known departure or after the existing shift is shown ended. R136 server no longer gives that duty queue on a verified new game read, but prior model rendered it while only role scope was checked. The player's own archived request is not a current duty record and remains available.",
+  "productScope": "A negative local display fence only. A previously accepted in-game public-duty list is discarded when the existing ordinary proof is absent, the legal in-game duty record has already ended, or the avatar is not at the match in the existing local game room view. It does not create a duty list from local state, restore the old one upon returning, remove a private history item, touch phone closing/cancelling or change any routing, access control, review timings, government or game transactions. No automatic read and no POST.",
+  "evidence": {
+    "command": "XILE_EXACT_R136_WORKER=/path/to/verified-r136-worker.mjs node --experimental-vm-modules --test development/release/r136-game-desk-left-scene-display.test.mjs",
+    "baselinePassed": 2,
+    "candidatePassed": 6,
+    "total": 6,
+    "firstOldFailure": "old duty rows should not remain visible actual=false expected=true",
+    "ran": "V8 isolated with exact original display modules/callback extraction and original Worker staff/scene filter + desk projection using synthetic in-memory prepared result rows and controlled existing game context. Private status styling and browser/official acceptance are not claimed. The existing open response adapter returns a local sample; no network fetch. No real UID, weapon, contact, movement or request.",
+    "coverage": [
+      "already accepted scene list clears on departure; local return alone doesn't restore it",
+      "existing shift ends same role and room",
+      "existing read sample late after known leave",
+      "ordinary personal receipt and legal same scene unchanged",
+      "change in ordinary native role proof masks previously visible duty list",
+      "mixed modules do not claim fix; exact independent ordering"
+    ]
+  },
+  "official": "The code is not deployed. Future official acceptance needs an already legitimately authorized normal duty role and pre-existing lawful in-game desk view; don't grant or alter records for a synthetic positive/negative. Direct player movement while an active modal is normally paused; the isolated departure edge is not a claim of live player navigation during a phone panel. Observing an existing duty end while panel stays open is the cleaner physical normal scenario."
+}
