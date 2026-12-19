@@ -11,11 +11,22 @@ export function isolatedCleanerSceneReceipt(env,{actor,managed}={}){
  const db=env?.db;
  if(env?.SOCIETY!=='sandbox'||managed!==true||typeof db?.location!=='function'||db.location()!==null||
     typeof actor!=='string'||!actor)throw Error('Managed in-memory cleaner evidence only');
- db.exec("CREATE TABLE IF NOT EXISTS isolated_cleaner_scene_receipt(subject TEXT, epoch TEXT, generation INTEGER, start_version INTEGER, body TEXT, PRIMARY KEY(subject,epoch,generation,start_version))");
  const recent=db.prepare("SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?");
  const tail=db.prepare("SELECT request_id,command,version,world_ms,delta FROM society_receipts WHERE actor=? AND version<=? AND json_extract(CASE WHEN json_valid(command) THEN command ELSE '{}' END,'$.type') IN ('apply','quit','start','cancel','handover','continueLife') ORDER BY version DESC LIMIT 24");
- const save=db.prepare('INSERT OR IGNORE INTO isolated_cleaner_scene_receipt VALUES(?,?,?,?,?)');
- const get=db.prepare('SELECT body FROM isolated_cleaner_scene_receipt WHERE subject=? AND epoch=? AND generation=? AND start_version=?');
+ function get(q){
+  const exists=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='isolated_cleaner_scene_receipt'").get();
+  return exists?db.prepare('SELECT body FROM isolated_cleaner_scene_receipt WHERE subject=? AND epoch=? AND generation=? AND start_version=?').get(actor,q.epoch,q.generation,q.startVersion):null;
+ }
+ async function readCompletion(){
+  const q=await read(),row=q&&get(q);
+  if(!row)return null;
+  let r;try{r=JSON.parse(row.body)}catch{return null}
+  if(r?.kind!=='isolated.cleaner-scene-receipt'||r.subject!==actor||r.epoch!==q.epoch||r.generation!==q.generation||
+     r.firm!==cleanerFirm||r.role!==cleanerRole||r.room!==cleanerLobbyRoom||r.target!==target.id||
+     r.startRequest!==q.startReceipt||r.startVersion!==q.startVersion||
+     !Number.isSafeInteger(r.completedAt)||r.completedAt<q.start.world_ms)return null;
+  return Object.freeze({status:'complete',completedAt:r.completedAt});
+ }
  const clock=()=>readClock({...env,WORLD63_DUAL_PHASE:'isolated-v1'});
  const fail=code=>({ok:false,code});
  let ticket=null;
@@ -61,7 +72,7 @@ export function isolatedCleanerSceneReceipt(env,{actor,managed}={}){
   if(!['claim','complete'].includes(op))return fail('not-a-scene-action');
   const active=await current();if(!active)return fail('no-certified-active-shift');
   if(!await present())return fail('scene-not-current');
-  const {q,bench}=active,prior=get.get(actor,q.epoch,q.generation,q.startVersion);
+  const {q,bench}=active,prior=get(q);
   if(prior)return op==='complete'?{ok:true,replay:true,receipt:JSON.parse(prior.body)}:fail('scene-work-already-closed');
   const result=await bench.dispatch(actor,target.id,op);
   if(!result.ok||op!=='complete')return result;
@@ -74,8 +85,10 @@ export function isolatedCleanerSceneReceipt(env,{actor,managed}={}){
   const receipt={kind:'isolated.cleaner-scene-receipt',subject:actor,epoch:q.epoch,generation:q.generation,
    firm:cleanerFirm,role:cleanerRole,room:cleanerLobbyRoom,target:target.id,
    startRequest:q.startReceipt,startVersion:q.startVersion,completedAt:evidence.completedAt};
-  const encoded=JSON.stringify(receipt),write=save.run(actor,q.epoch,q.generation,q.startVersion,encoded);
-  return {ok:true,replay:write.changes===0,receipt:JSON.parse(get.get(actor,q.epoch,q.generation,q.startVersion).body)}
+ db.exec("CREATE TABLE IF NOT EXISTS isolated_cleaner_scene_receipt(subject TEXT, epoch TEXT, generation INTEGER, start_version INTEGER, body TEXT, PRIMARY KEY(subject,epoch,generation,start_version))");
+  const encoded=JSON.stringify(receipt),write=db.prepare('INSERT OR IGNORE INTO isolated_cleaner_scene_receipt VALUES(?,?,?,?,?)')
+   .run(actor,q.epoch,q.generation,q.startVersion,encoded);
+  return {ok:true,replay:write.changes===0,receipt:JSON.parse(get(q).body)}
  }
- return Object.freeze({sample,step});
+ return Object.freeze({sample,step,readCompletion});
 }

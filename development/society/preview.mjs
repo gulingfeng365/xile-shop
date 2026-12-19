@@ -44,7 +44,8 @@ if(import.meta.main){
    return Response.json({worldMs:shiftMs*1000+Math.floor(motionMs*1.5),motionMs,paused:false,
     rate:1.5,revision:1,protocol:'world63-dual-phase-v1'})}};
  }
- const cleanerDayjob=managedCleaner?createManagedCleanerDayjob(env,{database:process.env.TRIAL_DB,managed:true}):null;
+ const cleanerDayjob=managedCleaner?createManagedCleanerDayjob(env,{database:process.env.TRIAL_DB,managed:true,
+  receiptReview:process.env.TRIAL_CLEANER_RECEIPT==='read-only'}):null;
  if(process.env.SOCIETY_OFFICIAL_BACKPACK==='isolated'){
   env.SOCIETY_OFFICIAL_BACKPACK='isolated';
   for(const path of ['nutrition','practice-rounds'])env.db.exec(read('database/migrations/'+path+'.sql'));

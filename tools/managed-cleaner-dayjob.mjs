@@ -9,12 +9,14 @@ import {cleanerFirm,cleanerRole,cleanerLobbyRoom,cleanerAtLobby,jobAt,shiftMs} f
 import {createCleanerLobbyShiftEvidence} from './cleaner-lobby-shift-evidence.mjs';
 import {cleanerLobbyStain as stain} from './cleaner-lobby-work-order-fixture.mjs';
 
+import {isolatedCleanerSceneReceipt} from './cleaner-scene-receipt.mjs';
+
 export const cleanerDayjobPath='/api/world/society/cleaner-dayjob';
 const internalOrigin='https://managed-cleaner-fixture.invalid',api='/api/world/world63/society';
 const ink=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(reason,status=409)=>ink({error:reason},status);
 
-export function createManagedCleanerDayjob(env,{database,managed}={}){
+export function createManagedCleanerDayjob(env,{database,managed,receiptReview=false}={}){
  if(env?.SOCIETY!=='sandbox'||database!==':memory:'||managed!==true||typeof env.db?.location!=='function'||env.db.location()!==null)
   throw Error('Cleaner dayjob requires a managed memory-only preview');
  const db=env.db,app=world63OwnerEntry({});
@@ -118,7 +120,11 @@ export function createManagedCleanerDayjob(env,{database,managed}={}){
    if(req.method!=='POST'&&req.method!=='GET')return ink({},405);
    const identity=await auth(req);if(!identity)return fail('请先进入受管预览。',401);
    const q=await read(identity.actor),data=await syncMarker(identity.actor,q),previous=paidProof(identity.actor,q);
-   if(req.method==='GET')return ink(projection(q,data,previous));
+   if(req.method==='GET'){
+    const sceneCompletion=receiptReview===true&&q.members&&q.work&&!q.work.done
+     ?await isolatedCleanerSceneReceipt(env,{actor:identity.actor,managed:true}).readCompletion():null;
+    return ink({...projection(q,data,previous),...(sceneCompletion?{sceneCompletion}:{})});
+   }
    if(req.headers.get('origin')!==u.origin||req.headers.get('content-type')!=='application/json')return ink({},403);
    const raw=await req.text();if(raw.length>100)return ink({},413);
    let op;try{const a=JSON.parse(raw);if(Object.keys(a).length!==1)throw Error();op=a.op}catch{return ink({},400)}

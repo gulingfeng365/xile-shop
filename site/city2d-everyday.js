@@ -40,7 +40,9 @@ export function cleanerDayjobMenu({menu,choices,body,modal,button,back,findClean
    if(!last)return;
   }
   const p=last;
-  const note=p.phase==='paid'?'本班工资已入账：'+p.paid+' 联邦币。':
+  const complete=!error&&p.sceneCompletion?.status==='complete'&&Number.isSafeInteger(p.sceneCompletion.completedAt);
+  const note=complete?'本班门厅清理已核实。此回执只记录清理，不代表工资已发。':
+   p.phase==='paid'?'本班工资已入账：'+p.paid+' 联邦币。':
    p.phase==='awaiting-wage'?'门厅已清理。'+(p.ready?'本班已可结算。':'单位已留存工资，须保有原班次工时后再结算。'):
    p.marker?.phase==='claimed'?'正在清理标记。请留在原位置，达到时间后确认。':
    p.phase==='on-shift'?'到污渍标记旁领取清理。':
@@ -49,7 +51,7 @@ export function cleanerDayjobMenu({menu,choices,body,modal,button,back,findClean
   function add(label,name){
    const b=button(label,()=>render(name,b));choices.append(b)
   }
-  if(!error&&p.available&&!p.paused){
+  if(!complete&&!error&&p.available&&!p.paused){
    if(p.phase==='not-hired'&&!p.otherJob)add('应聘保洁员','apply');
    if(p.phase==='hired'&&p.near)add('在门厅接班','start');
    if(p.phase==='on-shift'&&p.near)add(p.marker?.phase==='claimed'?'确认清除污渍':'领取污渍清理',p.marker?.phase==='claimed'?'complete':'claim');
@@ -62,7 +64,7 @@ export function cleanerDayjobMenu({menu,choices,body,modal,button,back,findClean
   const returnControl=button('返回城市兼职',()=>{inside=false;back()});
   choices.append(returnControl);
   stopPulse();
-  if(!error&&p.near&&!p.paused&&['on-shift','awaiting-wage'].includes(p.phase)&&!p.ready){
+  if(!complete&&!error&&p.near&&!p.paused&&['on-shift','awaiting-wage'].includes(p.phase)&&!p.ready){
    timer=setInterval(()=>{if(!inside||!modal.open||!choices.contains(returnControl)){stopPulse();return}
     void render('pulse',returnControl)
    },1800);
