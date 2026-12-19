@@ -40,7 +40,10 @@ for(let ahead=10;ahead<=4500;ahead+=35){
 }
 assert.ok(incoming,'real moving bus view from the exact north landing');
 const controls={};const open=(x,y,missing=false)=>Function('p','x','y','missing',hostSource)({positions,services,ground},x,y,missing);
-const called=open(north.footX,north.footY);
+const streetFoot={x:north.footX-32,y:north.footY};
+assert.ok(ground(streetFoot.x,streetFoot.y)&&fit(incoming.bus,streetFoot));
+assert.ok(Object.values(world.at(streetFoot.x,streetFoot.y).stops).every(p=>Math.hypot(p[0]-streetFoot.x,p[1]-streetFoot.y)>=29));
+const called=open(streetFoot.x,streetFoot.y);
 called.view(incoming.bus);assert.equal(called.next(),'导航到可乘站牌','do not wait at reverse terminus');
 called.tap();assert.match(called.route()[0],/杏花北苑西南站/);assert.equal(called.wait(),null);
 const denied=open(north.footX,north.footY,true);
@@ -52,4 +55,4 @@ const joint=open(right.x,right.y);joint.view(boards);
 assert.equal(joint.next(),'在本站候车');joint.tap();assert.equal(joint.wait().line.route,apricotBus.key);
 assert.equal(joint.wait().to,north.name);
 assert.equal(visibleStreetBusBoarding(boards,{...boards,nextStop:south.name},right.x,right.y,{walkable:ground}),false);
-console.log(JSON.stringify({incomingPhase:incoming.phase,incomingStop:incoming.bus.nextStop,clickableFoot:stop6(north),firstStop:called.route()[0],otherModeFinder:denied.finder(),physicalDeny:true,seatWrites:0}));
+console.log(JSON.stringify({incomingPhase:incoming.phase,incomingStop:incoming.bus.nextStop,clickableFoot:streetFoot,firstStop:called.route()[0],otherModeFinder:denied.finder(),physicalDeny:true,seatWrites:0}));

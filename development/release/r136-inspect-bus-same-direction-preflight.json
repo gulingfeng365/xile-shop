@@ -1,0 +1,55 @@
+{
+  "base": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "baseBytes": 2337854,
+  "candidate": "3175287db1e1b492f46dadb87d4f2aa6fa2a154a0d82e54f01c88756fcdb46d9",
+  "candidateBytes": 2337870,
+  "assets": {
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "80600d7a940eb06d3cfc8230824d1984b086dea005eec430446d890fbfdf8ab3",
+      "patches": [
+        [
+          "  const services=silverService.services();\n  const choices=services.map(leg=>{",
+          "  const services=silverService.services().filter(leg=>leg.line.route===v.route&&\n   leg.to===v.nextStop&&(!v.atStop||leg.from===v.atStop));\n  const choices=services.map(leg=>{"
+        ],
+        [
+          "  const route=choices.filter(q=>q.leg.line.route===v.route||q.leg.line.name===v.line);\n  const best=(route.length?route:choices).sort((a,b)=>a.range-b.range)[0];",
+          "  const best=choices.sort((a,b)=>a.range-b.range)[0];"
+        ],
+        [
+          "     '这是路上行驶的车辆，不是当前可上车的班次。请在「找地点」查看公交班次。';\n  const next=button(here?'在本站候车':best?'导航到可乘站牌':'查看已开公交',()=>{",
+          "     '未核对到这辆公交同方向的可步行站牌。可在「找地点」另选出行方式。';\n  const next=button(here?'在本站候车':best?'导航到可乘站牌':'打开找地点',()=>{"
+        ]
+      ]
+    },
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "e30b9fd07411ae7aa9b47c241230bdb12e22de58d67c5a879703055d62d98aee",
+      "patches": [
+        [
+          "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+          "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-inspect-direction-529b04e\""
+        ]
+      ]
+    }
+  },
+  "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "identicalRollback": true,
+  "source": "529b04e397c2ce2290afc4570536a647166ab338",
+  "officialBaseVersion": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+  "officialAcceptance": {
+    "state": "not run",
+    "steps": [
+      "Use an ordinary authorized street QA with no existing vehicle trip. From nearby, choose 找地点→只步行→杏花北苑站牌 (hub 杏花北苑, not 杏花北苑北站); stay outside. After reaching it, naturally step to the nearby west-side legal check point, approximately (7898788,8364449); do not use an injected coordinate or a hurry clock.",
+      "With no path active, wait for an actually visible 杏花北苑 6 路 approaching 杏花北苑 from 西南站, before it stops or reverses. Select 查看车辆 if the original action appears; if an NPC competes use the original 查看车辆 choice. No real matching bus/actual clickable control means stop the check, not substitute a different vehicle.",
+      "Read the detail only: same inspected direction must point to 杏花北苑西南站 as accessible departure; must not suggest waiting on the hub’s reverse direction or display another line. Do not click 导航到可乘站牌, 在本站候车 or 上车. Close via 返回街道. No charge, seat, vehicle or state preparation."
+    ],
+    "legalFoot": [
+      7898788,
+      8364449
+    ],
+    "positionEvidence": "Real static terrain and original visibility forecourt; exact original berth has adjacent POI action priority. West foot stands 32 map units away from closest POI and retains real bus reach/sweep. The phase near 140418.449 is offline only; no official fast-forward.",
+    "negative": "Unavailable same-direction landing has no known natural official fixture; isolated proof only. Do not physically block a route or move assets to reproduce."
+  },
+  "notes": "Whole Worker rollback restores original encoded members for both map and HTML; preserve existing R135/R136 asset imports and issue no network writes. New header and map are co-versioned; previous active tabs may hold prior JS."
+}
