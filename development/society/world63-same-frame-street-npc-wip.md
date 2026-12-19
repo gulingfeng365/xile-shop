@@ -1,3 +1,10 @@
-# Isolated developer checkpoint only
-
-R137 baseline; retains original E6. Same-frame local on-road pedestrians are consumed only by ordinary street cars, after those pedestrian bodies are collected and before the original peer loop; actors are inserted at their original draw ordering. Existing navigation and transit eligibility/clock are not changed. Test 3ed47fb pins original true overlap; new integration tests, large crowd/dense phone frame validation, static/dynamic and grade controls in progress. Do not deploy or treat as accepted.
+# Isolated developer checkpoint only (R137)
+The paired native tests verify the new map order and both ordinary-car
+solver adapters, on the fixed actual-map resident/traffic encounter in
+3ed47fb. Dynamic and static initial occupancy have no overlap; zebra yield
+is unchanged; synthetic different-plane input and bus/courier controls
+retain old behavior; empty pedestrians add no footprint calls. Exact prior
+R137 E6 is retained; packaging must not alter it or use this snapshot as
+an entire Worker. Not checked: full Chrome/Android frame profile in dense
+crowds, a real paired multilayer boarding scene, or official website. Never
+claim power over remote movement, formal bus or accounts from this code.
