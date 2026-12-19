@@ -1,0 +1,38 @@
+{
+  "state": "preflight-only, undeployed",
+  "exactR136": {
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "source": "02c2ef3606c063590a9484b740e05833efb9998b",
+  "proof": {
+    "rawBefore": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "rawAfter": "e7328fefdb394c21563cc1e67f958f411fc2da5549afc2082344231a5369b630",
+    "asset": {
+      "path": "/city2d.js",
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "c469c1478f11d7086c27755aa8939d87036417699dde06100cc24ee7e2a27d29"
+    },
+    "htmlUntouched": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+    "cssUntouched": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+    "link": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "cache": "private, no-store; Vary: Cookie. Full document reload; no new import/cache suffix required.",
+    "compressor": "Web CompressionStream('gzip')",
+    "roundtrip": true
+  },
+  "hunks": [
+    {
+      "before": "let pinchSpan=0,blockTap=0;",
+      "after": "let pinchSpan=0,pinchZoom=1,blockTap=0;"
+    },
+    {
+      "before": " if(pinchSpan>8&&span>8)adjustZoom(zoom*span/pinchSpan);\n pinchSpan=span;",
+      "after": " if(pinchSpan>8&&span>8){\n  // Retain fractional zoom between touch moves smaller than one displayed percent.\n  if(zoom!==Math.round(pinchZoom*100)/100)pinchZoom=zoom;\n  pinchZoom=Math.min(1.55,Math.max(.68,pinchZoom*span/pinchSpan));\n  adjustZoom(pinchZoom);\n }else pinchZoom=zoom;\n pinchSpan=span;"
+    }
+  ],
+  "rollback": "Reinsert the exact prior embedded gzip value and compare full worker digest; the prior JS source text alone does not guarantee byte identity.",
+  "deviceGate": {
+    "state": "HOLD, no Android or real isolated Chromium",
+    "minimum": "On an authorized Android in a direct QA round, ordinary outdoor map and a known fixed public foot point; open view controls; reset to 100%; slowly widen two fingers without lifting; percentage increases smoothly, fixed world center remains centered; lift and confirm no route/action; tap displayed zoom percentage back to 100% and confirm still no route; then after release protection expires, a genuinely fresh ordinary tap still selects the intended spot. Do not use metro/car or fullscreen as prerequisites."
+  }
+}
