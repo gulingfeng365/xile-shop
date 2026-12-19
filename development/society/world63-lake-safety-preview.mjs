@@ -70,13 +70,20 @@ export function createWorld63LakeSafetyPreview({policy,officialWorld,readHead,lo
   if(!foot)return waiting();
   const capability=skill(settled,who,frame.motion.from);
   const {region}=foot,isDeep=region==='deep',old=prior;
-  const contiguous=old?.region==='deep'&&old.capability==='untrained'&&old.at===frame.motion.from&&
-   old.sequence+1===frame.sequence&&old.who.clockRevision===who.clockRevision;
+  const adjacentTime=!!old&&old.at===frame.motion.from;
+  const joined=!!old&&old.end.every((n,i)=>n===foot.start[i]);
+  const linked=adjacentTime&&joined&&old.who.clockRevision===who.clockRevision;
+  // Each path is checked on its own; it must also start where the prior
+  // accepted path ended. A fresh deep sample after a time gap starts a new
+  // exposure only at that same footing. It cannot certify an earlier exit.
+  if(old&&(adjacentTime||old.region==='deep')&&!joined)return waiting();
+  if(old?.region==='deep'&&!isDeep&&!linked)return waiting();
+  const contiguous=linked&&old.region==='deep'&&old.capability==='untrained'&&old.sequence+1===frame.sequence;
   const exposure=isDeep&&foot.completeDeep&&capability==='untrained'?(contiguous?old.exposure:0)+1:0;
   const enteredWater=isDeep||old?.region==='deep'||
    region==='shore'&&old?.region==='shore'&&old.enteredWater===true||
    region==='dry'&&(old?.region==='shore'||old?.region==='dry'&&old.enteredWater===true);
-  prior={who,frameId,sequence:frame.sequence,at:frame.motion.at,region,enteredWater,capability,exposure,
+  prior={who,frameId,sequence:frame.sequence,at:frame.motion.at,end:foot.end,region,enteredWater,capability,exposure,
    helpPending:isDeep&&old?.region==='deep'&&old.helpPending===true,
    temporarilyDown:isDeep&&(old?.region==='deep'&&old.temporarilyDown===true||exposure>=downFrames)};
   return present(prior);
