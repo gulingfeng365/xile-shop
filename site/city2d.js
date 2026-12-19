@@ -5475,8 +5475,12 @@ function destinationEntries(){
  for(const [id,q] of transportStops){
   const mode=q.mode||(existingRailStops.has(id)?'地铁':null);
   if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;
+  const aliases=[id+mode+'站'];
+  // The published metro stops share their place names with street bus stops.
+  // Keep the named rail entrance discoverable for the ordinary “某某站” query.
+  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');
   rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],
-   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{
+   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{
     const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;
    }});
  }
