@@ -7,6 +7,7 @@ import {readState,writeState} from '../development/society/storage.mjs';
 import {readWorld63Epoch} from '../development/society/world63-visual-return.mjs';
 import {shiftMs} from '../site/city2d-jobs.js';
 import {makeParkedLineageFixture} from './isolated-lineage-parking-handoff.mjs';
+import {planIsolatedRoleLeaseBatch,proveIsolatedRoleLeaseWriteScope} from './isolated-lineage-write-scope.mjs';
 
 const world='isolated-lineage-home',endpoint='https://isolated-lineage.invalid/continue';
 const valid=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(v);
@@ -102,11 +103,17 @@ export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
    let plan;try{plan=await parking.prepare(uid,epoch,p,next,now,version)}catch{return reject(409,'parking-proof')}
    if(!plan)return reject(409,'parking-proof');
    steps=parking.steps(plan,uid,receiptKey(input.event),serialized,version+1,now);
-  }else steps=[select('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
-    .bind(uid,receiptKey(input.event),serialized,0,version+1,now)];
+  }
+  const before=parking?null:structuredClone(state);
   state.people[uid]=next;
+  if(!parking){
+   const draft=planIsolatedRoleLeaseBatch({nextState:state,previous,version,uid,event:input.event,command:serialized,now});
+   const proofOfWrites=proveIsolatedRoleLeaseWriteScope({before,version,uid,event:input.event,newCid:data.toCid,epoch,now,batch:draft});
+   if(!proofOfWrites.ok)return reject(409,'write-scope:'+proofOfWrites.reason);
+   steps=proofOfWrites.steps.map(x=>db.prepare(x.sql).bind(...x.args));
+  }else steps.push(...writeState(db,state,version+1,previous));
   try{
-   await db.batch([...steps,...writeState(db,state,version+1,previous)]);
+   await db.batch(steps);
   }catch(err){
    if(/society_conflict|UNIQUE constraint/.test(String(err)))return reject(409,'race-retry');
    return reject(503,'rollback');
