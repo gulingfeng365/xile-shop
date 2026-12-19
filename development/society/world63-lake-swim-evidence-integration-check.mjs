@@ -50,19 +50,28 @@ async function movement(mobility,role,label,{processedWorldMs=2500}={}){
  const initial={...role,...fakeEpoch,sessionBinding:'practice-session:'+label,topologyVersion:'isolation-topology-226868a',
   version:3,processedWorldMs,blockerRevision:1,
   clock:{protocol:'world63-dual-phase-v1',paused:false,rate:1.5,revision:1,worldMs:2600,motionMs:1000}};
- let head={...initial};
- const producer=mobility.isolatedLakeMotionProducer({policy:mobility.isolatedLakeProducerPolicy,owner,
+ let head={...initial},replay=null;
+ const savedCuts=new Map();
+ const realProducer=mobility.isolatedLakeMotionProducer({policy:mobility.isolatedLakeProducerPolicy,owner,
   streamId:'practice-stream:'+label,officialWorld:world,readHead:async()=>({...head,initialFoot:{
    ...initial,committed:true,commitId:'dry:'+label,room:'street',mode:'foot',x:dry[0],y:dry[1]}}),
   captureBlockers:async(h,coverage)=>({...h,owner,committed:true,coverage,boxes:[]})});
- assert.equal((await producer.seed(owner)).ok,true);
+ assert.equal((await realProducer.seed(owner)).ok,true);
+ const producer={readCommittedFoot(caller,pin){
+  return caller===owner&&replay&&pin.commitId===replay.frame.commitId?replay.frame:realProducer.readCommittedFoot(caller,pin);
+ }};
  const environment={SOCIETY:'sandbox',WORLD63_DUAL_PHASE:'isolated-v1',
   WORLD_CLOCK:{fetch:async()=>({ok:true,json:async()=>head.clock})}};
  const step=async()=>{
   head={...head,clock:{...head.clock,motionMs:head.clock.motionMs+20,worldMs:head.clock.worldMs+30}};
-  const result=await producer.step(owner,{direction});assert.equal(result.ok,true);return result.commitId;
+  const result=await realProducer.step(owner,{direction});assert.equal(result.ok,true);
+  const frame=realProducer.readCommittedFoot(owner,{...head,commitId:result.commitId});assert.ok(frame);
+  savedCuts.set(result.commitId,{frame,head});return result.commitId;
  };
- return {owner,head:()=>head,producer,environment,step};
+ function rewindOneObservedCut(){
+  replay=Array.from(savedCuts.values()).at(-2);assert.ok(replay);head=replay.head;return replay.frame.commitId;
+ }
+ return {owner,head:()=>head,producer,environment,step,rewindOneObservedCut};
 }
 
 function projection(mobility,m,ledgerInput,{head=m.head,paints=[]}={}){
@@ -119,17 +128,26 @@ export async function checkLakeSwimEvidence({mobility,html,path}){
   // Take one new real movement step; only the identity changes mid-read.
   const newest=await restored.step(),raced=await race.observe(restored.owner,newest);
   safe(raced);assert.equal(raced.mode,'pending-proof');assert.equal(raced.visible,false);
+  let rollback='not part of the 226868a interface';
+  if(typeof mobility.isolatedLakeMotionReadWithProvenance==='function'){
+   const fresh=await movement(mobility,roleA,'monotonic-session'),sameReader=make(fresh,opened);
+   assert.equal((await firstDeep(fresh,sameReader)).view.qualification,'trained');
+   const older=fresh.rewindOneObservedCut(),rejected=await sameReader.observe(fresh.owner,older);
+   safe(rejected);assert.equal(rejected.mode,'pending-proof');assert.equal(rejected.qualification,'unknown');
+   rollback='pending';
+  }
   return {loopbackTraining:true,realLakeShallowDeep:true,verifiedAfterFreshReconnect:true,
    staleOrOldSession:'pending',differentCid:'unknown',nextGeneration:'unknown',wrongClock:'unknown',
-   roleSwitchDuringRead:'pending',settlement:false};
+   roleSwitchDuringRead:'pending',sameSessionClockRollback:rollback,settlement:false};
  }finally{for(const o of closers)o.close()}
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const pinned=process.argv[2];
- if(!pinned)throw Error('supply the reviewed 226868a Mobility worktree path');
+ if(!pinned)throw Error('supply the reviewed 226868a or 6fa52a6 Mobility worktree path');
  const from=name=>import(pathToFileURL(resolve(pinned,'development/society',name)).href);
- const mobility={...await from('world63-lake-observation-preview.mjs'),...await from('world63-lake-committed-path-producer.mjs')};
+ const mobility={...await from('world63-lake-observation-preview.mjs'),...await from('world63-lake-committed-path-producer.mjs'),
+  ...await from('world63-lake-dual-motion-read.mjs')};
  const html=await readFile(fileURLToPath(new URL('./world63-swim-practice.html',import.meta.url)),'utf8');
  console.log(JSON.stringify(await checkLakeSwimEvidence({mobility,html,path:process.env.XILE_SWIM_PRACTICE_DB})));
 }

@@ -3,7 +3,7 @@ import {isWorld63PracticeFixture} from './world63-swim-practice.mjs';
 import {openWorld63SwimPracticeSqlite} from './world63-swim-practice-sqlite.mjs';
 
 // Own adapter only. The caller supplies the pinned 226868a committed
-// observation factory. No mobility source is modified, forked or spliced.
+// or 6fa52a6 observation factory. No mobility source is modified or copied.
 export const isolatedLakeSwimEvidencePolicy=Object.freeze({mode:'isolated-lake-swim-evidence'});
 const keys=['uid','cid','generation','sessionBinding','worldEpoch','epochWorldMs','topologyVersion','version','processedWorldMs'];
 const key=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v.trim()===v;
@@ -34,39 +34,50 @@ export function isolatedLakeSwimEvidence({policy,owner,committedObserver,readLif
     typeof committedObserver!=='function'||typeof readLifeHead!=='function')
   throw Error('isolated practice and committed lake sources required');
  const ledger=openWorld63SwimPracticeSqlite(ledgerInput);
- let newest=0,closed=false;
- function show(serial,result){
-  if(closed||serial!==newest)return pending;
+ let active=null,closed=false;
+ function show(cut,result){
+  if(closed||active!==cut)return pending;
   if(typeof render==='function')render(result);
   return result;
  }
+ async function pinnedRead(){
+  const cut=active;
+  if(!cut||closed)return null;
+  const raw=await readLifeHead(),next=bind(raw);
+  if(active!==cut||closed)return null;
+  if(!next||cut.head&&!same(next,cut.head)){cut.invalid=true;return null}
+  cut.head??=next;
+  return Object.freeze({...raw,...Object.fromEntries(keys.map(k=>[k,next[k]]))});
+ }
+ // Keep one underlying reader for the stream. 6fa52a6 preserves committed
+ // motion/world-clock provenance across reads; recreating it would clear
+ // its monotonic fence. Only one cut uses the read callback at a time.
+ let read;
+ try{
+  read=committedObserver({...motion,env:environment,owner,readLifeHead:pinnedRead});
+  if(typeof read!=='function')throw Error('committed lake read required');
+ }catch(error){ledger.close();throw error}
  async function observe(caller,commitId){
-  if(closed||caller!==owner||!key(commitId))return pending;
-  const serial=++newest;
-  let observedHead=null,invalid=false;
-  async function pinnedRead(){
-   const raw=await readLifeHead(),next=bind(raw);
-   if(!next||observedHead&&!same(next,observedHead)){invalid=true;return null}
-   observedHead??=next;
-   return Object.freeze({...raw,...Object.fromEntries(keys.map(k=>[k,next[k]]))});
-  }
+  if(closed||active||caller!==owner||!key(commitId))return pending;
+  const cut={head:null,invalid:false};
+  active=cut;
   try{
-   // The binding is captured by the exact calls the upstream reader uses,
-   // not by an outer pair of snapshots that could bracket another role (ABA).
-   const read=committedObserver({...motion,env:environment,owner,readLifeHead:pinnedRead});
+   // Pin to the reads made by the upstream observer, not an outer pair of
+   // snapshots that could bracket a different role (ABA).
    const result=await read(owner,commitId);
-   if(invalid||!observedHead||result?.maySettle!==false||result.mode==='pending-proof')return show(serial,pending);
-   if(!await pinnedRead()||invalid||serial!==newest||closed)return show(serial,pending);
-   if(result.mode==='observed-dry')return show(serial,dry);
-   if(result.mode==='observed-shallows')return show(serial,shore);
-   if(result.mode!=='observed-deep')return show(serial,pending);
-   const {actor,epoch,processedWorldMs}=observedHead;
+   if(cut.invalid||!cut.head||result?.maySettle!==false||result.mode==='pending-proof')return show(cut,pending);
+   if(!await pinnedRead()||cut.invalid||closed)return show(cut,pending);
+   if(result.mode==='observed-dry')return show(cut,dry);
+   if(result.mode==='observed-shallows')return show(cut,shore);
+   if(result.mode!=='observed-deep')return show(cut,pending);
+   const {actor,epoch,processedWorldMs}=cut.head;
    const {proof}=ledger.read(actor,epoch);
    // Use the current lake world's processed time, not a synthetic training
    // clock or motion-time value to advance a not-yet-valid certificate.
    const projected=sceneCondition({cid:actor.cid,generation:actor.generation,swimming:proof},processedWorldMs);
-   return show(serial,projected.swimTrained?trained:unknown);
-  }catch{return show(serial,pending)}
+   return show(cut,projected.swimTrained?trained:unknown);
+  }catch{return show(cut,pending)}
+  finally{if(active===cut)active=null}
  }
  return Object.freeze({observe,close(){if(!closed){closed=true;ledger.close()}}});
 }
