@@ -1,0 +1,37 @@
+{
+  "schema": "xile-exact-ui-develop-preflight-v1",
+  "status": "candidate-not-deployed",
+  "release": "R136",
+  "gitBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "cloudflare": {
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c"
+  },
+  "asset": {
+    "path": "/city2d-incident.js",
+    "beforeSha256": "d0e613a6ed7981dee76491281932008d175fec50f65b97f4568bb946cf2e6136",
+    "afterSha256": "f2d27e392b6ce2a94741c7e58d4f6abfb6bbf98f20201073508a8215b9524bf4",
+    "roundTripSha256": "d0e613a6ed7981dee76491281932008d175fec50f65b97f4568bb946cf2e6136",
+    "beforeBytes": 12165,
+    "afterBytes": 12264,
+    "gitArchiveBeforeSha256": "a38ac1cc9929a7b0c6cdf47196934a2eddaf831f66329274041595f4589bab68",
+    "gitArchiveAfterSha256": "fa9ecc580038c59f6d434330b4f2c3ca4cc1f8059a522a6ec1e8786cce7e9e94",
+    "edit": {
+      "line": 144,
+      "before": "+(e.aid?' 急救支援已到。':'')",
+      "after": "+(e.aid===2?' 专业支援已到场，救助结果待确认。':e.aid===1?' 已有人协助工作人员，救助结果待确认。':'')"
+    }
+  },
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-assistance-status.test.mjs",
+    "original": "0/2 old status conflated evidence",
+    "candidate": "2/2 sandbox formal-shaped authenticated GET + original status dialog",
+    "fixture": "Stored existing game case only; no incident actions, no outbound communications, no changes to state, clock, charges, eligibility, movement or objects."
+  },
+  "notVerified": [
+    "official real-browser interaction",
+    "R136 deployment of this delta",
+    "completion of any assistance event"
+  ],
+  "separation": "In this candidate no hospital timing logic, no map/lake action and no other candidate."
+}

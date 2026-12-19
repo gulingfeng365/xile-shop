@@ -141,7 +141,7 @@ export function incidentDialog(post,travel,clear){
   }else if(e.stage==='driving'||e.stage==='lastCall'){
    const final=e.stage==='lastCall';
    set(final?'最后一次停车警告':ready?'警车已到场':'电车控制权已转移',
-     result+(final?(nonlethal?'继续拒停可能导致受伤或拘留。':'继续拒停可能导致警方开枪、受伤或角色死亡。'):'你可以随时停车，配合民警处理。')+(e.aid?' 急救支援已到。':'')+(e.team?' 乘客已得到协助。':''));
+     result+(final?(nonlethal?'继续拒停可能导致受伤或拘留。':'继续拒停可能导致警方开枪、受伤或角色死亡。'):'你可以随时停车，配合民警处理。')+(e.aid===2?' 专业支援已到场，救助结果待确认。':e.aid===1?' 已有人协助工作人员，救助结果待确认。':'')+(e.team?' 乘客已得到协助。':''));
    option('停车配合','stop');
    if(!ready&&!final){
     const power=option(e.powerAt!=null?'牵引中':'牵引加速','power');
