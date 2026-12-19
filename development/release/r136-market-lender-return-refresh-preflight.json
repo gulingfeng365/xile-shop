@@ -1,0 +1,52 @@
+{
+  "release": "R136",
+  "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+  "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+  "percent": 100,
+  "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "asset": "/city2d-society.js",
+  "beforeSha256": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+  "afterSha256": "c77199148b9fd80c74119631de535bf5c9381e1d0a4c944ab20d14ed75d35978",
+  "rollbackSha256": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+  "beforeBytes": 83059,
+  "afterBytes": 83872,
+  "hunks": [
+    {
+      "line": 1153,
+      "before": " document.querySelector('#civic').onclick=()=>open();\n document.addEventListener('visibilitychange',()=>{\n  if(!document.hidden&&!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'})\n });\n const effortDisplay=createEffortDisplay();",
+      "after": " document.querySelector('#civic').onclick=()=>open();\n function refreshLentOnReturn(){\n  const lent=data?.itemLoans?.lent,who=pedestrianReadIdentity;\n  if(!world63OwnerPlay||document.hidden||!dialog.open||tab!==5||!isMarketStock(lent?.item)||\n     typeof lent?.key!=='string'||!lent.key||sessionRejected||!who||who.scope!==visualReturnScope||who.cid!==data?.me?.cid)return;\n  if(busy&&reading||!data.paused&&!data.me.incident&&(data.me.work||data.me.assignment))return;\n  const active=document.activeElement;\n  if(body.contains(active)&&active?.matches?.('input,textarea,select,[contenteditable]'))return;\n  // A borrower can finish the return while this modal keeps focus. Reuse the\n  // ordinary shared GET; never infer ownership from the old escrow marker.\n  void ownerEquipmentRead.request();\n }\n document.addEventListener('visibilitychange',()=>{\n  if(document.hidden)return;\n  if(!data?.me.incident&&(data?.me.work||data?.me.assignment)&&!data.paused)sync({type:'pulse'});\n  else refreshLentOnReturn()\n });\n const effortDisplay=createEffortDisplay();"
+    },
+    {
+      "line": 1187,
+      "before": "  window.addEventListener('pageshow',e=>{\n   if(!e.persisted||document.hidden)return;\n   if(data?.me?.lease)void refreshOwnerEquipment(true);",
+      "after": "  window.addEventListener('pageshow',e=>{\n   if(!e.persisted||document.hidden)return;\n   refreshLentOnReturn();\n   if(data?.me?.lease)void refreshOwnerEquipment(true);"
+    }
+  ],
+  "verifiedFiles": {
+    "/city2d-society.js": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+    "/city2d-owner-equipment-refresh.js": "9ff3c63d89d0f9a7f9ac46df5b20756f6bb29e6c05cd28044243e3e6101db052",
+    "/city2d-jobs.js": "cef17afef5ed3dc02d6e036820d58b6ae9a47c28c301813ce95f619b152f8435"
+  },
+  "status": "Isolated development checkpoint. Not packaged, deployed or verified on the official website.",
+  "bug": "The original formal 市集 dialog can keep non-editor focus across foreground return. Its short periodic read skips an in-dialog focused tab; the long periodic reader skips open dialogs. If the recipient meanwhile legally returns the actual transferable game good 面粉, the original lender sees 已借出 / 等待归还 and a missing bag entry until a later manual action.",
+  "update": "Existing visibility and persisted pageshow handlers request the ordinary shared read only with an open active formal 市集, a current verified same role/scope, and existing transferable escrow. Skip while editing, when another ordinary read is busy, and keep the existing work pulse as-is. Use original server projection and original bag rows. No gameplay changes or extra external endpoint.",
+  "evidence": {
+    "command": "XILE_EXACT_R136_WORKER=/path/to/verified-r136-worker.mjs node --experimental-vm-modules --test development/release/r136-market-lender-return-refresh.test.mjs",
+    "testedIn": "Ran the exact extracted Node-compatible V8 harness with R136 frontend handlers and backend regular inventory loan return on synthetic legacy format 1 rows. Legacy reader SQL was exercised against synthetic query rows, not a real database. No game browser or live HTTP route was used.",
+    "baselinePassed": 4,
+    "candidatePassed": 7,
+    "total": 7,
+    "firstFailure": "one same-lender visibility read, not a submission actual=[] expected=[\"GET\"]",
+    "evidence": [
+      "Real return handler clears lender escrow and borrower custody, then re-adds exactly one unit to lender. Existing market refresh path and stock/card markup are in scope, not patient states, weapons, or production transactions.",
+      "Combined visibility and simulated persisted pageshow only follow the coalesced read queue.",
+      "Different/unknown role, unrelated UI, work pulse and editing unchanged.",
+      "An already active ordinary read is reused. Failed read never fabricates a stock row; later authoritative read repaints it.",
+      "Both exact R136 hunks can be reversed without unrelated changes."
+    ]
+  },
+  "acceptance": {
+    "status": "Not deployed, no official sign-in, users, financial inventory mutation or accounts accessed. Requires pre-existing lawful in-game loan and return with authorized ordinary participants if later accepted on site; do not alter real player data to create the case.",
+    "compatibility": "Exact R136-only society overlay. Do not attempt to rewrite the archived mirror, which lacks the confirmed reader. Does not patch the borrower view, backpack empty UI, public gear or game ownership. Under development delivery only."
+  }
+}
