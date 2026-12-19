@@ -3,7 +3,7 @@
 // Never substitute the painted bus, timetable, presence, or same-page arrival object.
 import {silverRightBus} from '../../site/city2d-physical-bus.js';
 import {metro2Stops} from '../../site/city2d-corridors.js';
-import {verifyBusConnector} from '../../site/city2d-traffic-clock.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 
 const [station,metroDestination]=metro2Stops;
 const origin='大学路';
@@ -19,11 +19,36 @@ const validIntent=i=>scope(i?.scope)&&scope(i.seatSessionBinding)&&id(i.cid)&&in
  i.nextMode==='地铁'&&i.nextDestination===metroDestination&&i.stage==='awaiting-confirmed-bus-alight';
 const sameIntent=(a,b)=>validIntent(a)&&validIntent(b)&&keys.every(k=>a[k]===b[k]);
 const reply=status=>Object.freeze({status});
+// Use original geometry, including the established 6-unit paint/curb seam
+// rule from silverRightPedestrianApproach. Never accept a plain road route.
+// No positive proof is registered for the bus curb to A entrance in R136.
+export function silverMetroWalkingProof(from,to,points,{world,walkable}={}){
+ if(!world||typeof world.at!=='function'||typeof walkable!=='function'||!point(from)||!point(to)||
+    !Array.isArray(points)||points.length<2||points.length>128)return null;
+ const pair=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite);
+ if(points.some(q=>!pair(q))||points[0][0]!==from.x||points[0][1]!==from.y||
+    points.at(-1)[0]!==to.x||points.at(-1)[1]!==to.y)return null;
+ const surface=(x,y)=>{const t=world.at(x,y);return t&&!t.lake&&!t.network?.tunnel?
+   pedestrianRoadPlace(t,x,y):'unavailable'};
+ let distance=0;
+ for(let i=1;i<points.length;i++){
+  const [x,y]=points[i-1],[u,v]=points[i],d=Math.hypot(u-x,v-y);
+  if(d<=0||(distance+=d)>750)return null;
+  const n=Math.ceil(d);
+  for(let j=0;j<=n;j++){
+   const a=x+(u-x)*j/n,b=y+(v-y)*j/n,s=surface(a,b);
+   if(!walkable(a,b)||s==='unavailable'||s==='road'&&![
+    [-6,0],[6,0],[0,6],[0,-6]
+   ].some(([dx,dy])=>surface(a+dx,b+dy)==='zebra'))return null;
+  }
+ }
+ return Object.freeze({points:Object.freeze(points.map(p=>Object.freeze([...p]))),distance})
+}
 export function createSilverMetroDoorHandoff({
- enabled=false,readCurrentIntent,readCommittedContinuation,stopFoot,registeredMetroGate,walkable,walk
+ enabled=false,readCurrentIntent,readCommittedContinuation,stopFoot,registeredMetroGate,walkable,world,readSurveyedWalk
 }={}){
  if(enabled!==true)return Object.freeze({check:async()=>reply('disabled')});
- if(![readCurrentIntent,readCommittedContinuation,stopFoot,registeredMetroGate,walkable,walk].every(f=>typeof f==='function'))
+ if(![readCurrentIntent,readCommittedContinuation,stopFoot,registeredMetroGate,walkable].every(f=>typeof f==='function'))
    throw TypeError('Silver transfer requires original actor, receipt, and map readers');
  let waiting=false,completedTrip=null;
  async function check(){
@@ -59,12 +84,17 @@ export function createSilverMetroDoorHandoff({
   if(!point(gate)||gate.id!=='metro-0'||gate.checkpoint!=='service'||gate.tile?.subway?.name!==station||
      gate.tile.terminal||!walkable(gate.x,gate.y)||registered?.[0]!==gate.x||registered[1]!==gate.y)
    return reply('door-unverified');
-  const target=verifyBusConnector(null,foot,{name:station+'地铁口',x:gate.x,y:gate.y},{walk,maxWalk:750});
-  if(!target)return reply('door-unreachable');
+  const to={name:station+'地铁口',x:gate.x,y:gate.y};
+  let walkingProof;
+  try{
+   const surveyed=typeof readSurveyedWalk==='function'?readSurveyedWalk(foot,to):null;
+   walkingProof=silverMetroWalkingProof(foot,to,surveyed,{world,walkable});
+  }catch{return reply('crossing-unverified')}
+  if(!walkingProof)return reply('crossing-unverified');
   completedTrip=latch;
   // Return only an ordinary outdoor walking target. Never write position,
   // start a ride or enter a station; even a valid exit does not board a train.
-  return Object.freeze({status:'walk-to-door',point:Object.freeze({...target,exactFootPoint:true})})
+  return Object.freeze({status:'walk-to-door',point:Object.freeze({...to,exactFootPoint:true,requiresExactWalkingProof:true,walkingProof})})
  }
  return Object.freeze({check})
 }
