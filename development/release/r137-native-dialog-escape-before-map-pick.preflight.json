@@ -1,0 +1,115 @@
+{
+  "task": 29,
+  "status": "Developer checkpoint only; no official playtest and no deployment",
+  "parent": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "bug": "Map Pick remains armed when the original world phone or the nearby-character dialog opens. Its document Escape handler returned to Finder before checking a game dialog. Default then did not close the original dialog.",
+  "evidence": {
+    "release": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "key": "city2d.js lines 2822–35",
+    "picker": "city2d.js 5701–09",
+    "phone": "city2d-pocket.js 889–94",
+    "npc": "city2d.js 6206–14",
+    "newFinder": "city2d.js 5962–67",
+    "closeRules": [
+      "https://html.spec.whatwg.org/multipage/interaction.html#close-requests",
+      "https://html.spec.whatwg.org/multipage/interactive-elements.html#close-the-dialog"
+    ]
+  },
+  "scope": "One pre-existing Escape branch only. Preserve the opened dialogs’ own cancel/close and prior-focus behavior, the existing inventory and trip preview guards, touch close buttons, pure pick Escape, and the opened game’s read permissions. No extra focus action or network request.",
+  "acceptance": "At an authorized ordinary test role on normal dry map, first open 找地点 → 地图选点. Tab to 手机, Enter, then Esc. Verify the phone closes (not open Finder), focus returns to 手机, the picker is still armed; second Esc opens Finder. If 找街坊 is legally enabled on the same ordinary role, repeat with that opener but do not send a message or select an action. Never place a call or submit a report. With no modal, Escape to Finder still works.",
+  "test": {
+    "method": "Exact existing picker and dialog event handlers executed using a local DOM/focus/default-action model. Native close restoration is modeled, not actual browser or touch verification.",
+    "priorPass": 5,
+    "afterPass": 8,
+    "submissions": 0,
+    "rows": [
+      {
+        "label": "phone then Esc focuses the original map opener and leaves the map picker mode",
+        "before": false,
+        "after": true
+      },
+      {
+        "label": "NPC then Esc focuses the original map opener without losing the marked mode",
+        "before": false,
+        "after": true
+      },
+      {
+        "label": "armed picker alone uses the original second Esc path",
+        "before": true,
+        "after": true
+      },
+      {
+        "label": "existing inventory gets native Escape priority",
+        "before": true,
+        "after": true
+      },
+      {
+        "label": "existing trip preview gets native Escape priority",
+        "before": true,
+        "after": true
+      },
+      {
+        "label": "when selection is not armed both native modal Escape paths remain unchanged",
+        "before": true,
+        "after": true
+      },
+      {
+        "label": "existing touch/close controls do not cancel the highlighted map mode",
+        "before": true,
+        "after": true
+      },
+      {
+        "label": "second Escape after local phone close reopens the original Finder",
+        "before": false,
+        "after": true
+      }
+    ]
+  },
+  "packaging": {
+    "base": {
+      "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+      "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+      "sha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+      "pocket": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "css": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+      "hunks": [
+        {
+          "path": "/city2d.js",
+          "before": "  if(pickingDestination&&e.code==='Escape'){\n   if($('inventory').open)return; // Let the native dialog close before handling map selection.\n   e.preventDefault();pickingDestination=false;openDestinationFinder();return\n  }",
+          "after": "  if(pickingDestination&&e.code==='Escape'){\n   if($('inventory').open||$('streetPhoneDialog')?.open||talk?.open)return; // Let the native dialog close before handling map selection.\n   e.preventDefault();pickingDestination=false;openDestinationFinder();return\n  }",
+          "sha": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4"
+        },
+        {
+          "path": "/open-world.html",
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\">",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-r137-native-dialog-escape-v1\">",
+          "sha": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1"
+        }
+      ]
+    },
+    "result": {
+      "base": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+      "worker": "969704f4f8a62bcb431571882570758d732284c752f0c6dd10aa49391d690e84",
+      "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+      "assetCount": 135,
+      "untouched": 133,
+      "hunks": [
+        {
+          "path": "/city2d.js",
+          "old": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+          "new": "a5f3843d42553fe90704a63ecee6a68c1187aa167bad767872e1460ade6614c1",
+          "uniqueAnchor": true
+        },
+        {
+          "path": "/open-world.html",
+          "old": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+          "new": "2ab4a2dda48d35f8147e7270edcae08c3b432cd7a88a0a9a5b4b4ecc5b658ca0",
+          "uniqueAnchor": true
+        }
+      ],
+      "cssUnchanged": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+      "phoneModuleUnchanged": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f"
+    },
+    "notes": "CSS and pocket unchanged; keep R137 E6 script prefix with separate new map cache. No co-release with 705ee4d claimed. Whole inverse uses the exact original gzip literals. Git preview HTML is not a production source replacement."
+  }
+}

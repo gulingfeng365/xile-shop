@@ -2826,7 +2826,7 @@ addEventListener('keydown',e=>{
   if(!e.repeat&&['Space','ArrowDown','KeyS','ArrowUp','KeyW'].includes(e.code)&&
     leverInput(['ArrowUp','KeyW'].includes(e.code)?-1:1)){e.preventDefault();return}
   if(pickingDestination&&e.code==='Escape'){
-   if($('inventory').open)return; // Let the native dialog close before handling map selection.
+   if($('inventory').open||$('streetPhoneDialog')?.open||talk?.open)return; // Let the native dialog close before handling map selection.
    e.preventDefault();pickingDestination=false;openDestinationFinder();return
   }
   if(paused())return;
