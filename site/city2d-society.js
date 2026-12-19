@@ -1116,11 +1116,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(command?.type!=='stride')flushPending()
   }
  }
- function open(c,k,index,section=1,stand){
+ function open(c,k,index,section=1,stand,prepare=clear){
   journal?.reset();
   selectedStand=stand;
   if(section===12)associationPage.index=2;
-  clear();
+  prepare();
   if(c==null&&towns.length>3&&localCity){
    const at=localCity();
    if(towns[at]){city=at;firm=city*12+sector}
@@ -1208,9 +1208,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(document.hidden)exert(false,true);
  });
  window.addEventListener('pagehide',()=>exert(false,true));
- function openPersonalJournal(){
+ function openPersonalJournal(prepare=clear){
   if(!journal||!data?.me||document.hidden)return false;
-  open();show(3);
+  open(undefined,undefined,undefined,undefined,undefined,prepare);show(3);
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
  return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),

@@ -4469,7 +4469,12 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  }
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
-const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
+let readingWalkMarker=null;
+const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden)||
+ !!readingWalkMarker&&waypoint===readingWalkMarker&&path.length>0&&!autoTrip&&$('society')?.open===true;
+if(world63OwnerPlay)$('society')?.addEventListener('close',()=>{
+ if(!$('society')?.open)readingWalkMarker=null
+});
 function footRoutePaused(){
  const route=waypoint?.transit===true&&waypoint.mode==='步行';
  const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();
@@ -6193,7 +6198,13 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  },
  officialCanConsume:()=>society?.officialNutritionAllowed()===true,
  notebookAllowed:()=>!cycleRide&&!silverRide&&!passage&&!trainRide&&!cab&&!car&&!bridgeRide&&!inDetention()&&society?.officialNutritionAllowed()===true,
- openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},
+ openOwnedJournal:()=>{
+  // A confirmed personal notebook read is not a new journey or a stop command.
+  const marker=world63OwnerPlay&&!autoTrip&&!indoor()&&path.length&&waypoint?.transit===true&&waypoint.mode==='步行'?waypoint:null;
+  if(!marker){stop();clearInput();return society?.openPersonalJournal()===true}
+  if(society?.openPersonalJournal(clearInput)!==true)return false;
+  readingWalkMarker=marker;return true
+ },
  state:()=>society?.tradeSnapshot(),post:cmd=>society.compete(cmd),free:()=>!armory.held(),
  homeCity:()=>{
   const lot=world.venues.get(here());

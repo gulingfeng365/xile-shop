@@ -1,0 +1,67 @@
+{
+  "status": "development-candidate-not-deployed",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "release": "R136",
+    "workerVersion": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "sourceLines": [
+        4521,
+        6249
+      ],
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "da6cd76f7af05a32381be5b16cb22544abf4512d77bae2d60bc0b37b248b713c",
+      "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 359418,
+      "edits": [
+        {
+          "before": "const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);",
+          "after": "let readingWalkMarker=null;\nconst walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden)||\n !!readingWalkMarker&&waypoint===readingWalkMarker&&path.length>0&&!autoTrip&&$('society')?.open===true;\nif(world63OwnerPlay)$('society')?.addEventListener('close',()=>{\n if(!$('society')?.open)readingWalkMarker=null\n});"
+        },
+        {
+          "before": " openOwnedJournal:()=>{stop();clearInput();return society?.openPersonalJournal()===true},",
+          "after": " openOwnedJournal:()=>{\n  // A confirmed personal notebook read is not a new journey or a stop command.\n  const marker=world63OwnerPlay&&!autoTrip&&!indoor()&&path.length&&waypoint?.transit===true&&waypoint.mode==='步行'?waypoint:null;\n  if(!marker){stop();clearInput();return society?.openPersonalJournal()===true}\n  if(society?.openPersonalJournal(clearInput)!==true)return false;\n  readingWalkMarker=marker;return true\n },"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-society.js",
+      "sourceLines": [
+        1138,
+        1230
+      ],
+      "beforeSha256": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "afterSha256": "aa4a72d1ba84dbe73286790c04407ca6c7d998366e88d0f41518537d3b779075",
+      "rollbackSha256": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "beforeBytes": 83059,
+      "afterBytes": 83145,
+      "edits": [
+        {
+          "before": " function open(c,k,index,section=1,stand){\n  journal?.reset();\n  selectedStand=stand;\n  if(section===12)associationPage.index=2;\n  clear();",
+          "after": " function open(c,k,index,section=1,stand,prepare=clear){\n  journal?.reset();\n  selectedStand=stand;\n  if(section===12)associationPage.index=2;\n  prepare();"
+        },
+        {
+          "before": " function openPersonalJournal(){\n  if(!journal||!data?.me||document.hidden)return false;\n  open();show(3);",
+          "after": " function openPersonalJournal(prepare=clear){\n  if(!journal||!data?.me||document.hidden)return false;\n  open(undefined,undefined,undefined,undefined,undefined,prepare);show(3);"
+        }
+      ]
+    }
+  ],
+  "command": "CITY_NATIONAL=1 node --test development/society/world63-notebook-keeps-walk.test.mjs",
+  "proof": {
+    "original": "2/3; held notebook changed an existing walking segment to directions as the note opened.",
+    "candidate": "3/3; original notebook button and use handler, read-only isolated Worker/SQlite projection for owned notes and personal journal, original navigator controller and paused-frame guard"
+  },
+  "scope": "Both linked assets belong together. Only a confirmed held ordinary notebook's current walking marker can keep the existing path while personal records are open. The original walking, government menu, public trip, cancel flow and current-reader checks stay intact.",
+  "notVerified": [
+    "official browser/device operation",
+    "physical walking pathfinding (fixture samples an already-owned route)",
+    "mixed old/new resources in a browser"
+  ],
+  "onlyProductionOperation": "Verification used authorized read-only deployed asset snapshots, with no credentials, player content, sessions or edits."
+}
