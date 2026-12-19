@@ -1,0 +1,104 @@
+{
+  "schema": "xile-r136-rail-01-floor-touch-exact-build/v1",
+  "status": "independent exact worker assembled in memory; not deployed or browser accepted",
+  "base": {
+    "source": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "source": "fa745d561bf357844911ca54bed354b8662278cf",
+  "candidateSha256": "2439a259a0c0e5fb58f9a5fe07e649213c998f7e645235273c46061640a42f0e",
+  "candidateBytes": 2338042,
+  "reverseByteExact": true,
+  "assets": {
+    "/open-world.html": {
+      "beforeSha256": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "afterSha256": "427afdb861a58d3f2d285fd68357b4d38a443a5a226ab25ca96484732e729b43",
+      "afterBytes": 14148,
+      "changed": true
+    },
+    "/city2d.js": {
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "9306e90f46f45dc5209f294d1704702ec5818ac2ba7603110abea3d2f531170b",
+      "afterBytes": 359197,
+      "changed": true
+    },
+    "/city2d-transit.js": {
+      "beforeSha256": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "afterSha256": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "afterBytes": 70564,
+      "changed": false
+    },
+    "/city2d-geometry.js": {
+      "beforeSha256": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "afterSha256": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "afterBytes": 8526,
+      "changed": false
+    },
+    "/city2d-corridors.js": {
+      "beforeSha256": "c6bce6aaf7cdf5d7618dd936560c2ca527ebf5b28ebfdc99044ac55a8ad116bb",
+      "afterSha256": "c6bce6aaf7cdf5d7618dd936560c2ca527ebf5b28ebfdc99044ac55a8ad116bb",
+      "afterBytes": 9363,
+      "changed": false
+    }
+  },
+  "shell": {
+    "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "next": "/world63-assets/city2d.js?v=r136-g101-gate-floor-tap-fa745d5"
+  },
+  "compat2d59": {
+    "sha": "2d59cc99dea7dbdf62a321feab2890e4fb7d8c36",
+    "combined": false,
+    "counts": {
+      "/city2d-transit.js": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "/city2d.js": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    }
+  },
+  "guards": {
+    "stationaryAlreadyIn01": true,
+    "onlyWalkableFloor": true,
+    "originalAction": true,
+    "gateMandatoryAfterPanel": true,
+    "noModeOrGeometryChanged": true
+  },
+  "build": {
+    "observed": "GET actual Cloudflare export content only; detect SHA before proceeding. Decompress two original gzip entries, apply source hunk and one shell-cache insertion; gzip CompressionStream default, exact one replacement per compressed entry. The inverse uses each original compressed entry; resulting entire Worker equals the original bytes. Non-target entries and Worker runtime unchanged.",
+    "uncompressedMapEdits": [
+      {
+        "old": "  if(face&&street[face])return face===near()&&!path.length?interact():plan(face);\n  if(!inside(a,b,[0,indoor()?0:world.top,indoor()?840:world.w-1,indoor()?560:world.h-world.top-1]))return;\n\n  const k=Object.keys(indoor()?pois():world.at(a,b).stops).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);\n  if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}\n  if(k&&k===near()&&!path.length)interact();else plan(k,a,b)\n};",
+        "next": "  if(face&&street[face])return face===near()&&!path.length?interact():plan(face);\n  if(!inside(a,b,[0,indoor()?0:world.top,indoor()?840:world.w-1,indoor()?560:world.h-world.top-1]))return;\n\n  let k=Object.keys(indoor()?pois():world.at(a,b).stops).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);\n  // A player already within the real high-speed gate can use the same\n  // floor-trigger on touch as E. Keep other room hits and the gate authority.\n  if(!k&&world63OwnerPlay&&!passage&&!path.length&&inMetro()&&floor===1&&metro?.mode==='高铁'&&near()==='service'&&\n     Math.hypot(a-room.service[0],b-room.service[1])<metro2Gate.radius&&walkable(a,b,1))k='service';\n  if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}\n  if(k&&k===near()&&!path.length)interact();else plan(k,a,b)\n};"
+      }
+    ],
+    "publishedWorkerBlob": false
+  },
+  "browser": {
+    "result": "not run; no real Chromium session or authorized test actor used",
+    "precondition": "Ordinary authorized actor already in either actual G101 high-speed public hall, grounded and stationary within normal E reach at 01, floor 1. Example 喜乐西站 or 云埠东站 near (420,247).",
+    "positive": "Touch once the walkable floor at (420,247), open existing 本站乘车 exactly as E, then close. Do not select a service, click board, buy, or pay.",
+    "negative": "Farther floor (420,249) or when walking, do not open the panel by touch. Same visual labels at 02 and airports unaffected.",
+    "ticketOrBoardAction": "none",
+    "production": "not touched"
+  }
+}
