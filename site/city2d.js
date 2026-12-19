@@ -1287,6 +1287,7 @@ function update(dt){
       const plan=rampPlan(ahead,x,y,heading);
       if(plan){ramp={...plan,distance:0};canvas.dataset.ramp='turning'}
     }
+    const manualDistanceStart=!ramp?garage.distance:null;
     if(ramp){
      throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,Math.min(165,top));
      takeRamp(dt)
@@ -1350,7 +1351,11 @@ function update(dt){
        !carContactAt(x,y,heading+nextLaneYaw,heading+laneYaw))laneYaw=nextLaneYaw;
     bodyYaw=heading+laneYaw;
     }
-    const speed=Math.round(kmh(throttle));
+    // Lane assist can add real lateral travel to the commanded step.
+    // Read committed distance for ordinary manual driving, not the command.
+    const pace=world63OwnerPlay&&manualDistanceStart!==null&&throttle>0&&dt>0
+     ?Math.max(0,garage.distance-manualDistanceStart)/dt:throttle;
+    const speed=Math.round(kmh(pace));
     $('step').textContent=speed+' km/h';
     const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
     const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
