@@ -1,0 +1,60 @@
+{
+  "status": "source candidate; not packaged, deployed or official-browser tested",
+  "version": "f6a3cf84-fa07-47d4-9ea2-262317dae559",
+  "workerBefore": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+  "verifiedRaw": {
+    "/city2d.js": [
+      "dcffb09ed491641336a04122df3e27025c32ad75715a3460c86c305a950828e8",
+      "74d15d4630be6bed72fbe995e35824b255a85480ddddd7dedc381e5553ccae9e"
+    ],
+    "/city2d-society.js": [
+      "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "b082a1cbb0bbeeb5f2b53157c0843bb7fa9a3a2a56c10ef2b0d51924e85a1dae"
+    ]
+  },
+  "hunks": {
+    "/city2d.js": [
+      [
+        "  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);",
+        "  if(!world63OwnerPlay)updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);"
+      ],
+      [
+        "},joinWalk);",
+        "},joinWalk,updateSceneCondition);"
+      ]
+    ],
+    "/city2d-society.js": [
+      [
+        "export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){",
+        "// Official vitals use only server read-only projections. Local request tickets fence\n// late responses; worldVersion is the checked D1 world head, not traffic clock revision.\nexport function createSceneConditionReadGate(paint){\n let serial=0,life=null,revision=-1,locked=false;\n const clear=()=>{serial++;paint(null)};\n return {\n  issue:()=>++serial,\n  revoke:clear,\n  fail(ticket){if(ticket===serial)clear()},\n  accept(ticket,result){\n   if(ticket!==serial||locked)return false;\n   serial++; // one response per issued read\n   const cid=result?.me?.cid,scope=result?.visualReturnScope;\n   const generation=result?.me?.generation===undefined?1:result.me.generation;\n   const version=result?.worldVersion;\n   if(result?.readOnly!==true||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||\n      typeof cid!=='string'||!cid||cid.length>128||cid.trim()!==cid||\n      !Number.isSafeInteger(generation)||generation<1||!Number.isSafeInteger(version)||version<0){clear();return false}\n   const next=JSON.stringify([scope,cid,generation]);\n   if(life!==null&&next!==life){locked=true;clear();return false}\n   if(version<revision)return false;\n   life=next;revision=version;paint(result.me.sceneCondition??null);return true\n  }\n };\n}\n\nexport function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,sceneConditionChanged){"
+      ],
+      [
+        " const ambientRoadClock=createTrafficClock();",
+        " const conditionGate=world63OwnerPlay&&sceneConditionChanged?createSceneConditionReadGate(sceneConditionChanged):null;\n const ambientRoadClock=createTrafficClock();"
+      ],
+      [
+        "  const issuedGearEpoch=ownerLease.epoch();\n  busy=true;reading=",
+        "  const issuedGearEpoch=ownerLease.epoch();\n  const conditionRead=!command?conditionGate?.issue():null;\n  busy=true;reading="
+      ],
+      [
+        "    pedestrianReadIdentity=null;pedestrianReadStatus='denied';",
+        "    conditionGate?.revoke();pedestrianReadIdentity=null;pedestrianReadStatus='denied';"
+      ],
+      [
+        "   if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;",
+        "   if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;\n   if(!command)conditionGate?.accept(conditionRead,result);"
+      ],
+      [
+        "  }catch(e){\n   if(world63OwnerPlay)showCommunications(false);",
+        "  }catch(e){\n   if(!command)conditionGate?.fail(conditionRead);\n   if(world63OwnerPlay)showCommunications(false);"
+      ],
+      [
+        "    sessionRejected=true;visualReturnScope=null;showCommunications(false)",
+        "    conditionGate?.revoke();sessionRejected=true;visualReturnScope=null;showCommunications(false)"
+      ]
+    ]
+  },
+  "serverRevision": "Existing authorized GET worldVersion equals checked D1 authority.world.version. Never infer from client time/traffic revision.",
+  "isolation": "Node compiled exact society ESM; actual run 5/5 with exact patched society and original R139 native HUD/status functions plus delayed Promise; no actual network or CSS rendering.",
+  "boundaries": "Only official owned-map vital HUD. Other game state/navigation, original water pace and read proofs, shops, backback, and backend untouched. Same-life cookie rotation silent to the browser is not a new local authorization event; first observed 401/403, conclusive invalid proof or scope/cid/generation change clears. Normal POST no longer overwrites official HUD; GET polling cadence remains original. Future release should version map root and society import as one cache import chain; pending physical validation."
+}
