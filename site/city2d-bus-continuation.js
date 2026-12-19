@@ -3,6 +3,7 @@ import {readPublicClock} from './city2d-world-calendar.js';
 // A board stamp must originate after the owner's physical boarding gate
 // (in-page view), or from an already-accepted authoritative boarding record.
 import {apricotBusAt} from './city2d-physical-bus.js';
+import {streetBusAccess} from './city2d-vehicles.js';
 
 export const resumableLine='apricot-north-bus:06';
 const valid=t=>Number.isFinite(t)&&t>=0;
@@ -28,6 +29,27 @@ export function apricotBoardingState(lease,route,phase){
     stamp.curb.x!==lease.curb?.x||stamp.curb.y!==lease.curb?.y)return null;
  if(phase>=stamp.arrivalPhase)return {state:'arrived',stop:stamp.to,curb:{...stamp.curb}};
  return {state:'riding',vehicle:apricotBusAt(phase,route)}
+}
+
+// The timeline says when a trip could have arrived, not when a passenger
+// was observed next to the original right door. A later cycle never qualifies.
+export function observedApricotArrival(lease,route,bus,rendered){
+ if(lease?.route!==resumableLine||route?.key!==resumableLine||!bus||!rendered)return null;
+ const expectedCycle=lease.cycle+(route.stations[0]?.name===lease.to?1:0);
+ const vehicle=v=>v.vehicleId??v.route;
+ if(bus.route!==resumableLine||bus.cycle!==expectedCycle||bus.stopped!==true||
+    bus.atStop!==lease.to||bus.nextStop!==lease.from||!vehicle(bus)||
+    rendered.route!==bus.route||vehicle(rendered)!==vehicle(bus)||rendered.cycle!==bus.cycle||
+    rendered.stopped!==true||rendered.atStop!==bus.atStop||rendered.nextStop!==bus.nextStop||
+    rendered.groundRevision!==bus.groundRevision)return null;
+ if(!['x','y','angle','doorX','doorY','footX','footY'].every(k=>Number.isFinite(bus[k])&&Number.isFinite(rendered[k]))||
+    Math.hypot(rendered.x-bus.x,rendered.y-bus.y)>.01||Math.abs(rendered.angle-bus.angle)>.001||
+    Math.hypot(rendered.doorX-bus.doorX,rendered.doorY-bus.doorY)>.01||
+    !['footX','footY'].every((k,i)=>bus[k]===rendered[k]&&bus[k]===(i?lease.curb?.y:lease.curb?.x)))return null;
+ const door=streetBusAccess(bus,'公交'),seenDoor=streetBusAccess(rendered,'公交');
+ if(door?.side!==1||seenDoor?.side!==1||!['thresholdX','thresholdY'].every(k=>
+   Number.isFinite(door[k])&&Math.abs(door[k]-seenDoor[k])<.01))return null;
+ return {x:bus.footX,y:bus.footY};
 }
 
 // One open-page ride only. The verified server phase must not be earlier

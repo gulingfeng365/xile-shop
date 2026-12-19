@@ -3,7 +3,7 @@ import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
-import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
+import {apricotBoardingState,observedApricotArrival,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
@@ -4746,16 +4746,23 @@ function updateSilverBus(confirmedPhase=null){
   }
   if(!Number.isFinite(phase)){silverRide.waitingClock=true;return}
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
-  const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
-  const proof=(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
-   (continued?.state==='arrived'?continued.curb:null)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
+  const apricotOriginal=silverRide.key===apricotBus.key;
+  const apricotRoute=apricotOriginal?getApricotRoute():null;
+  const continued=apricotOriginal?apricotBoardingState(silverRide.apricotStamp,apricotRoute,phase):null;
+  const apricotProof=continued?.state==='arrived'?
+   observedApricotArrival(silverRide.apricotStamp,apricotRoute,bus,renderedBuses.get(silverRide.key)):null;
+  if(apricotOriginal&&(!continued||continued.state==='arrived'&&!apricotProof)){
+   label('暂未核实原班右门仍在目的站停稳。未下车，保留原乘车状态。');return
+  }
+  const proof=apricotOriginal?apricotProof:(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
+   apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const reachesPhase=!Number.isFinite(silverRide.arrivalPhase)||phase>=silverRide.arrivalPhase;
-  const alight=!!proof||!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
+  const alight=!!proof||!apricotOriginal&&!silverRide.silverStop&&reachesPhase&&(bus?.atStop===silverRide.to||civicArrived);
   if(alight){
    const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
-   const p=world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof??standing;
+   const p=apricotOriginal?proof:world63OwnerPlay&&silverRide.key===silverRightBus.key?standing:proof??standing;
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    [x,y]=[p.x,p.y];
    const stopName=silverRide.to;
