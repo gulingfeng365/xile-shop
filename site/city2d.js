@@ -699,7 +699,7 @@ function pinch(e){
  pinchSpan=span;blockTap=performance.now()+400
 }
 for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pinch);
-function subway(tile){
+function subway(tile,{railArrival=false}={}){
  stop();clearInput();metro=tile.terminal||tile.subway||tile.avenue.station;locationId='metro-'+tile.key;floor=1;
  x=420;y=470;
  room={service:[metro2Gate.x,metro2Gate.y,'候车区','乘地铁',[280,83,276,122]],
@@ -728,7 +728,11 @@ function subway(tile){
   guideLines.service='走到'+gate+'选择目的地。';
   room.exit[2]='出站'
  }
- destinations();refresh();tell(metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')
+ destinations();refresh();
+ if(railArrival&&world63OwnerPlay&&metro.mode==='高铁'){
+  tell('已到'+metro.name+'一楼。沿中央通道往下到出口；查换乘可去左侧的「站内导览」。');return
+ }
+ tell(metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')
 }
 function walkBridge(dt){
  const {tile,dir}=bridgeRide;
@@ -5197,7 +5201,7 @@ const openTransit=transport({
    Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)
   },
   locate(p){if(world63OwnerPlay)markRegisteredPickup();else setWaypoint({...p,name:'停车处'})},
-  arrive({i,j,name,x:homeX,y:homeY,door},mode){
+  arrive({i,j,name,x:homeX,y:homeY,door},mode,{railAlightedAt}={}){
     bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;
     if(car){setCar(false);if(car)return}
     const tile=world.at(i*width,originY(j));
@@ -5211,7 +5215,9 @@ const openTransit=transport({
     if(mode==='公交'&&Number.isFinite(homeX)&&Number.isFinite(homeY)){x=homeX;y=homeY}
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
     if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){
-     subway(tile);
+     const railArrival=mode==='高铁'&&railAlightedAt===name&&tile.terminal?.name===name&&
+      ['喜乐西站','云埠东站'].includes(name);
+     subway(tile,{railArrival});
      if(mode==='地铁'&&autoTrip?.metro&&autoTrip.state==='metro-riding'&&name===autoTrip.to&&
         society.tradeSnapshot()?.me?.metro2History?.id===autoTrip.service&&society.tradeSnapshot()?.me?.metro2History?.to===autoTrip.to){
       autoTrip.state='metro-exit';
