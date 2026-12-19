@@ -790,6 +790,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     });
    }else{
     el(r,'p','公司资金 '+f.cash+' · 贷款 '+f.debt+' · 信誉 '+f.reputation+' · '+f.branches+' 个网点');
+    if(world63OwnerPlay&&visualReturnScope&&!sessionRejected&&f.mine===true){
+     const accounting=el(r,'p','本单位月度收入、已付工资与维护支出尚未核实；公司资金余额不是利润。');
+     accounting.dataset.companyOwnShift='';
+     if(me.firm===firm&&Number.isSafeInteger(me.role)&&f.staff?.includes(me.role)&&work?.done===true){
+      const pay=jobAt(f,me.role)?.pay;
+      if(Number.isSafeInteger(pay)&&pay>0&&work.escrow===pay){
+       const reserve=el(r,'p','你在本单位的当前班次已预留 '+pay+' 联邦币，尚未入账；不计为企业已付工资。');
+       reserve.dataset.companyOwnShift=''
+      }
+     }
+    }
     if(f.mine&&f.dispatchReceipts?.length){
      const deliveries=card('供货收据','仅现任经营者可见本人经营期内的最近记录，不计为个人工资。');
      const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -1098,6 +1109,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!command){
     visualReturnScope=null;npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
+    body.querySelectorAll('[data-company-own-shift]').forEach(node=>node.remove());
     // A stale shared GET cannot cancel a newer foreground authorization.
     if(issuedGearEpoch===ownerLease.epoch()){
      ownerLease.suspend();ownerEquipmentLastRead=-Infinity
