@@ -1,0 +1,59 @@
+{
+  "schema": "xile-worker-two-asset-preflight-v1",
+  "status": "R137 exact preflight, existing independent Chromium fixture reused, real official station/backpack acceptance pending and no deployment",
+  "baseline": {
+    "workerSha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "git": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+    "source": "Immutable version with include=modules, not /content/v2"
+  },
+  "candidate": {
+    "workerSha256": "bb48fa9f6e3bcf7159a8b68a1044fb4ac6bd746539888ae83eabc3d0a5221d92",
+    "logic": "097ad0d5739a8b86aea9b55d49e1a96651d50486",
+    "whyNotOlder": "81d7388 allows any station-tagged route; this Chromium-tested revision limits to ordinary walks, typed bus and metro only and excludes an installed train ride.",
+    "changes": [
+      {
+        "path": "/city2d.js",
+        "rawBefore": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "rawAfter": "6ec0d8d35f0b047fc04709ace648013aef00d43adb8a04c92b88402f838ddc8c",
+        "gzipBefore": "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+        "gzipAfter": "a6247f8b1e6a0633b0ad3cb9ac53dac63198359f4444a3e3ae39a8e85f390e9d",
+        "oldCount": 1,
+        "newCount": 1,
+        "hunks": [
+          {
+            "before": "function footRoutePaused(){\n const route=waypoint?.transit===true&&waypoint.mode==='步行';\n const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();\n return paused(world63OwnerPlay&&route&&!other&&pocketModalOpen($));\n}",
+            "after": "function footRoutePaused(){\n // A journey-guide marker tracks a walking leg even when its destination\n // is a bus or subway platform. Booking/boarding keeps its own pocket guard.\n const route=waypoint?.transit===true&&(waypoint.mode==='步行'||\n  !!waypoint.station&&['公交','地铁'].includes(waypoint.mode));\n const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||trainRide||bridgeRide||silverRide||coastRide||roadTrip||inDetention();\n return paused(world63OwnerPlay&&route&&!other&&pocketModalOpen($));\n}"
+          }
+        ]
+      },
+      {
+        "path": "/open-world.html",
+        "rawBefore": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "rawAfter": "0851f50edd17260c692d75fb70e746f6be4294915433e150f4e55fbdf7fb42e0",
+        "gzipBefore": "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+        "gzipAfter": "985397433fc05a1efd5c1151bc751053c00100229b0fa3ac79017e49b57f0263",
+        "oldCount": 1,
+        "newCount": 1,
+        "hunks": [
+          {
+            "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+            "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-pocket-station-097ad0d"
+          }
+        ]
+      }
+    ],
+    "staticMapScriptCount": 1,
+    "url": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-pocket-station-097ad0d"
+  },
+  "rollback": {
+    "workerSha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "procedure": "Restore both original encoded gzip literals from pinned R137; no recompression. Require complete equality; keep -intercity-e6e2d98 and do not restore any rolled-back metro alias."
+  },
+  "affected": {
+    "direct": "On #pocket opens modal #inventory, only the ordinary outdoor bus or metro guide that keeps its real mode from guideToTransitStop would go directions after canWalk false. This patch lets the approach keep walking. Use an existing transport detail's 步行导航到出发站 or 步行到 <real station> normally, not a forced point.",
+    "unaffected": "Finder integrated bus approach uses startAutoWalk mode=步行 and already works with pocket; autoMetro early pause gate, indoor/water/car/rail/custody, real arrival thresholds, and boarding/payment remain unchanged. With pocket open, arrivalHeld keeps typed bus or metro arrival pending; canEnterSilver requires !paused(), visible matching stopped vehicle, curb, live phase and scope. No separate coin action or authorization from close; if the user had previously confirmed auto-trip and a real eligible vehicle is present after close, only the pre-existing rule can board.",
+    "evidence": "Existing Chromium 143 at 390×844 in #32 comment 7854833846 reused (simulated route supply/seat only; not actual official). New evidence is exact anchor rebase only. Real official shortest: use an already-authorized normal walk from an existing real bus/metro station’s directions, open backpack before arriving, then at real curb close it with NO vehicle yet. Verify same target/path/wait and no boarding/purchase action; if already eligible bus sits there, do not accept that as no-boarding negative. Prefer manual-only 步行导航到出发站 for zero intended purchase; do not buy, navigate onto rails or add a synthetic stop. Phone browser genuine test remains pending."
+  }
+}
