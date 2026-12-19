@@ -1130,13 +1130,13 @@ export function vehicleScene(canvas,t,mode,color,style){
   const variant=catalog[style];
   const scale=variant?Math.min(1.6,76/(variant.model[3]+variant.model[0]*.35+(variant.platform?12:0))):style==='truck'?1.34:style==='van'||style==='suv'?1.46:1.56;
   c.save();c.translate(225,86);c.scale(scale,scale);
-  motor(c,0,0,Number(canvas.dataset.angle??.58),color,false,style,{pitch:.42,time:t,livery:Number(canvas.dataset.livery)||0,working:canvas.dataset.working==='true'});
+  motor(c,0,0,Number(canvas.dataset.angle??.58),color,false,style,{pitch:.42,time:t,spin:0,livery:Number(canvas.dataset.livery)||0,working:canvas.dataset.working==='true'});
   c.restore()
  }
  else{
   if(mode==='有轨电车'){tramSet(c,225,103,1,color,t);return}
-  if(rail)for(const x of [225-railGap(mode),225+railGap(mode)])transitVehicle(c,x,100,0,mode,color,t);
-  transitVehicle(c,225,boat?101+Math.sin(t/350)*2:100,rail?0:.19,mode,color,t)
+  if(rail)for(const x of [225-railGap(mode),225+railGap(mode)])transitVehicle(c,x,100,0,mode,color,t,{spin:0,stopped:true});
+  transitVehicle(c,225,boat?101+Math.sin(t/350)*2:100,rail?0:.19,mode,color,t,{spin:0,stopped:!boat})
  }
 }
 function seasonalTree(x,y,p,climate){

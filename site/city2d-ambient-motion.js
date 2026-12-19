@@ -1,9 +1,11 @@
-import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator} from './city2d-traffic.js';
+import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
 
 const angleBetween=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const radius=b=>b.halfLength+b.halfWidth;
 const near=(a,b,pad=0)=>Math.abs(a.x-b.x)<radius(a)+radius(b)+pad&&Math.abs(a.y-b.y)<radius(a)+radius(b)+pad;
 const overlap=(a,b)=>near(a,b)&&stationaryRoadOverlap(a,b);
+const padded=(mover,moverBody,other)=>followingVehicleEnvelope(mover,moverBody,other)??other;
+const tooClose=(mover,moverBody,other)=>overlap(moverBody,padded(mover,moverBody,other));
 const crossing=(a,b)=>Math.abs(a.c*b.c+a.s*b.s)<.59;
 
 // Read the *published* moving bus poses, never amend their clock or dwell.
@@ -108,12 +110,13 @@ export function createAmbientMotion(){
    if(!entry){
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
-    if(solid.some(b=>overlap(wantedBody,b))||
+    if(solid.some(b=>tooClose(wanted,wantedBody,b))||
        busPriority.some(group=>group.some(b=>crossing(wantedBody,b)&&overlap(wantedBody,b)))||
-       [...unmoved.values()].some(b=>stationaryRoadOverlap(wantedBody,b))||
-       committed.some(q=>passing(wantedBody,wantedBody,q.from,q.to)))continue;
-    output.push(wanted);committed.push({from:wantedBody,to:wantedBody});
-    nextFrame.set(key,{car:wanted,body:wantedBody,since:now,held:false});continue
+       [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
+       committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
+    const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
+    output.push(spawned);committed.push({from:wantedBody,to:wantedBody});
+    nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false});continue
    }
    const dx=wanted.x-current.x,dy=wanted.y-current.y,da=angleBetween(current.angle,wanted.angle);
    // No snap to a newly clipped queue or a far-away nominal position.
@@ -124,8 +127,7 @@ export function createAmbientMotion(){
    const at=f=>{
     if(f===0)return current;
     if(f===1)return wanted;
-    return {...wanted,x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f),
-     spin:Number.isFinite(current.spin)&&Number.isFinite(wanted.spin)?current.spin+f*(wanted.spin-current.spin):wanted.spin}
+    return {...wanted,x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f)}
    };
    let accepted=wantedStep,pose=at(accepted),body=footprint(pose)??entry.body;
    const obstacles=[...solid,...unmoved.values()];
@@ -133,9 +135,12 @@ export function createAmbientMotion(){
    // it, rather than being frozen in front of the approaching bus.
    const reserving=busPriority.map(group=>group.filter(b=>near(entry.body,b,55)&&crossing(entry.body,b)))
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
-   const clear=b=>canAdvance(wanted,entry.body,b)&&!roadVehicleContact(obstacles,entry.body,b)&&
-    !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
-    !committed.some(q=>passing(entry.body,b,q.from,q.to));
+   const clear=b=>{
+    const paddedObstacles=obstacles.map(o=>padded(b,b,o));
+    return canAdvance(wanted,entry.body,b)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
+     !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
+     !committed.some(q=>passing(entry.body,b,q.from,padded(b,b,q.to)));
+   };
    // Leave a little bumper gap on contact. Bounded search with no tunneling
    // and collision consumers use precisely this accepted pose this frame.
    if(accepted>0&&!clear(body)){
@@ -146,8 +151,11 @@ export function createAmbientMotion(){
     }
     accepted=lo;pose=at(accepted);body=footprint(pose)??entry.body;
    }
-   const held=accepted+1e-7<wantedStep||wantedStep===0&&dt>0&&Math.hypot(dx,dy)>.1;
-   const car=held?{...pose,brake:true}:pose;
+   const travel=Math.hypot(pose.x-current.x,pose.y-current.y);
+   const held=accepted+1e-7<wantedStep||wantedStep===0&&dt>0&&Math.hypot(dx,dy)>.1||travel<1e-4&&(wanted.stopped||wanted.brake);
+   const spin=rollWheelSpin(current.spin,current,pose);
+   const stopped=!!wanted.stopped||held&&travel<1e-4;
+   const car=held?{...pose,brake:true,spin,stopped}:{...pose,spin,stopped:!!wanted.stopped&&travel<1e-4};
    output.push(car);committed.push({from:entry.body,to:body});
    nextFrame.set(key,{car,body,held:held||accepted<1,since:held?entry.since:now})
   }
@@ -156,7 +164,7 @@ export function createAmbientMotion(){
   // rejoin if its route sample becomes reachable again.
   for(const [key,body] of unmoved){
    const e=previous.get(key);
-   if(e.held&&isVisible(e.car)){output.push(e.car);nextFrame.set(key,{...e,body})}
+   if(e.held&&isVisible(e.car)){output.push({...e.car,brake:true,stopped:true});nextFrame.set(key,{...e,car:{...e.car,brake:true,stopped:true},body})}
   }
   previous.clear();for(const [key,entry] of nextFrame)previous.set(key,entry);
   return output;
