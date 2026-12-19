@@ -1,0 +1,71 @@
+{
+  "release": "R137",
+  "change": "Same-city selection in intercity-only mode does not replace existing walking navigation",
+  "source": "e6e2d9891034ce1999f0f94560ce0fce8f6ec922",
+  "releaseClaim": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-7859671499",
+  "base": {
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "workerBytes": 2337854,
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2"
+  },
+  "production": {
+    "versionId": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "deploymentId": "1652b80d-2cb6-4ee1-802f-fc574e701a7a",
+    "trafficPercentage": 100,
+    "workerSha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "workerBytes": 2338042,
+    "unchangedBindings": true,
+    "runtimeFieldsCompared": [
+      "compatibility_date",
+      "compatibility_flags",
+      "main_module",
+      "usage_model",
+      "placement",
+      "limits",
+      "cache_options",
+      "exports",
+      "migration_tag",
+      "assets",
+      "env"
+    ]
+  },
+  "patches": [
+    {
+      "asset": "/city2d.js",
+      "old": "  $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return\n }\n if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){",
+      "next": "  $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return\n }\n if($('motorwayMode')?.checked){\n  const note=nearestSeat(...point)===nearestSeat(x,y)\n   ?'目的地在本市，尚未接通同城自动驾车。请改选只步行或公共交通。'\n   :'这个入口不能开始城际自驾。请在「找地点」搜索跨市目的地。';\n  $('tripIntro').textContent=note;\n  if(!$('travel').open)tell(note);\n  return\n }\n if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){",
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4"
+    },
+    {
+      "asset": "/open-world.html",
+      "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+      "next": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"",
+      "beforeSha256": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "afterSha256": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1"
+    }
+  ],
+  "rollback": {
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "rawReversalVerified": true
+  },
+  "preflight": {
+    "browser": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-7858252763",
+    "exactBundleReadBack": true
+  },
+  "actualSiteAcceptance": {
+    "status": "passed",
+    "channel": "ordinary official QA browser; no vehicle/financial/admin operation",
+    "loadedMarker": "-intercity-e6e2d98",
+    "steps": [
+      "Started ordinary walk to 银杏中学; visible destination 17 m away.",
+      "Selected 城际自驾 only in Finder and selected 石桥邮局 door:plot-ginkgo-006. Finder remained open, showed same-city automatic driving not connected, original school destination remained 17 m.",
+      "Closed Finder; school walking remained active and distance decreased to 16 m.",
+      "Selected only walking explicitly for the same postal entrance; now target changed to 石桥邮局 (27 m). Esc stopped walking."
+    ],
+    "exclusions": "Not Android; no live driving, boarding, pause/refresh journey continuity or fees; unrelated #29 checklist rows remain pending."
+  }
+}
