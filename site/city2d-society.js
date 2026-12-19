@@ -763,8 +763,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const cleaner=data.cleanerRecruitment;
     if(world63OwnerPlay&&data.readOnly===true&&visualReturnScope&&data.visualReturnScope===visualReturnScope&&
        cleaner?.id==='district-0-9:cleaner-lobby:v1'&&cleaner.state==='directory-only'&&
-       cleaner.firm===firm&&me.firm===firm&&f.staff.includes(me.role)){
-     card('保洁员 · 招聘目录','仅本单位在职角色查看。当前尚未开放应聘、接班、清扫或领薪。')
+       cleaner.firm===firm&&cleaner.vacancy==='candidate-unassigned'&&
+       (cleaner.audience==='existing-staff'&&me.firm===firm&&f.staff.includes(me.role)||
+        cleaner.audience==='unemployed'&&me.firm==null&&me.role==null&&!me.work&&!me.assignment)){
+     card('保洁员 · 招聘目录','候选名额未占用，当前尚未开放应聘、接班、清扫或领薪。')
     }
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
