@@ -23,6 +23,23 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const reply=(error,status,extra)=>Response.json({error},{status,headers:{...headers,...extra}});
 const unavailable=()=>reply('正式共享世界暂不可用。',503);
 
+// Use only the committed verb, amount and matching request receipt. The
+// original command and its identifiers are never part of the client view.
+function bankActivity({delta,world_ms,command,request_id}){
+ let category='unknown';
+ if(Number.isSafeInteger(delta)&&Number.isSafeInteger(world_ms)&&world_ms>=0&&
+    typeof request_id==='string'&&request_id&&typeof command==='string'){
+  let action;try{action=JSON.parse(command)}catch{/* older rows may be plain text */}
+  if(action&&typeof action==='object'&&!Array.isArray(action)&&action.request===request_id){
+   if(action.type==='pay'&&delta>0)category='paid_wage';
+   if(delta<0&&action.price===-delta&&(
+     action.type==='shop'&&Number.isSafeInteger(action.firm)&&action.firm>=0||
+     action.type==='purchase'&&Number.isSafeInteger(action.sale)&&action.sale>0))category='purchase';
+  }
+ }
+ return {delta,world_ms,category};
+}
+
 const authorityError=code=>['clock-unavailable','clock-behind-state'].includes(code)
  ?Response.json({code,error:'正式世界时钟异常。'},{status:503,headers}):unavailable();
 
@@ -86,9 +103,9 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  for(const group of projected.associations.groups)for(const item of group.issues){
   delete item.reviews;delete item.ownReview;delete item.mayReview
  }
- const ledger=(await env.XILE_DB.prepare(`SELECT delta,world_ms FROM society_receipts
+ const ledger=(await env.XILE_DB.prepare(`SELECT delta,world_ms,request_id,command FROM society_receipts
   WHERE actor=? AND delta!=0 AND version<=? ORDER BY version DESC LIMIT 8`)
-  .bind(user,version).all()).results;
+  .bind(user,version).all()).results.map(bankActivity);
  const crop=ownerFarmRead?readOfficialFarm(state,user,authority):null;
  const court=ownerCommunications?ownCourtReview(state,user,authority.clock):null;
  const epoch=await readWorld63Epoch(env.XILE_DB);
