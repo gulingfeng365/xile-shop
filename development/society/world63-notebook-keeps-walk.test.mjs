@@ -2,6 +2,7 @@
 // world. Exercise actual input/route ownership; do not repeat terrain tests.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import {test} from 'node:test';
 import {create,act} from './model.mjs';
 import {guest,sandbox} from './preview.mjs';
@@ -65,12 +66,26 @@ async function waitFor(check,why=()=>({})){
  while(!check()&&Date.now()<limit)await new Promise(r=>setTimeout(r,8));
  assert.ok(check(),'current game callback completed '+JSON.stringify(why()));
 }
-function mount(game,{mode='步行',publicTrip=false}={}){
+function originalAsset(path,text){
+ const m=JSON.parse(read('../release/r136-notebook-keeps-walk-preflight.json'));
+ for(const h of [...m.assets.find(x=>x.path===path).edits].reverse()){
+  assert.equal(text.split(h.after).length,2,'reverse anchor for '+path);
+  text=text.replace(h.after,h.before);
+ }
+ return text;
+}
+function mount(game,{mode='步行',publicTrip=false,oldAsset=null}={}){
+ const mapVariant=oldAsset==='/city2d.js'?originalAsset(oldAsset,map):null;
+ const societyVariant=oldAsset==='/city2d-society.js'?originalAsset(oldAsset,society):null;
+ const boundOverlay=mapVariant?part(mapVariant,'const walkingSheetOpen=','const transitGuide='):overlay;
+ const boundOwned=mapVariant?part(mapVariant,' openOwnedJournal:',' state:()=>society?.tradeSnapshot()'):openOwned;
+ const boundGeneral=societyVariant?part(societyVariant,' function open(c,k,index,section=1,stand',' towns.forEach'):generalOpen;
+ const boundJournal=societyVariant?part(societyVariant,' function openPersonalJournal(',' return {open,openPersonalJournal'):journalOpen;
  const listeners={},dialog={open:false,showModal(){this.open=true},close(){this.open=false;listeners.close?.()},addEventListener(k,f){listeners[k]=f}};
  const personal=createJournalReader((url,options)=>game.receive(game.own,url,options));
  const slots={society:dialog,contest:{hidden:true},incident:{hidden:true}};
  const $=id=>slots[id]??{open:false};
- const connectToReader=stopAndClear=>new Function('ctx','with(ctx){let selectedStand,city=0,firm=0,sector=0,tab=0;'+generalOpen+journalOpen+
+ const connectToReader=stopAndClear=>new Function('ctx','with(ctx){let selectedStand,city=0,firm=0,sector=0,tab=0;'+boundGeneral+boundJournal+
   'return {open,openPersonalJournal,tradeSnapshot:()=>data};}')({
    dialog,journal:personal,data:game.view,document:{hidden:false},associationPage:{},towns:[],localCity:null,notice:{},
    clear:stopAndClear,show(){},sync(){},render(){}
@@ -82,8 +97,8 @@ function mount(game,{mode='步行',publicTrip=false}={}){
   car:null,cycleRide:null,cab:null,passage:null,bridgeRide:null,silverRide:null,coastRide:null,roadTrip:null,
   gear:{release(){}},release(){},down:new Set(),refresh(){},connectToReader,journeyGuide,pocketModalOpen,walkingOverlaySuspends};
  const app=new Function('f','with(f){let waypoint,path=[],nav="",autoTrip=publicTrip?{}:null,plans=0,routeState;'+
-  stop+'\n'+clear+'\n'+paused+'\n'+overlay+'\nconst society=connectToReader(()=>{stop();clearInput()});\n'+
-  'const callbacks={'+openOwned+'};const guide=journeyGuide({suspended:walkingSheetOpen,canWalk:'+canWalk+
+  stop+'\n'+clear+'\n'+paused+'\n'+boundOverlay+'\nconst society=connectToReader(()=>{stop();clearInput()});\n'+
+  'const callbacks={'+boundOwned+'};const guide=journeyGuide({suspended:walkingSheetOpen,canWalk:'+canWalk+
   ',atPlatform:()=>false,currentPosition:()=>[10,10],startWalk(){plans++;return path=[[18,10],[30,10]]},walkActive:p=>p===path&&p.length>0,stopWalk:p=>{if(p===path)stop()},setMarker:p=>{waypoint=p},clearMarker:p=>{if(p===waypoint)waypoint=null},publish:v=>{routeState=v?.state}});'+
   'guide.start({name:"本地目的地"},mode,{x:30,y:10});return {guide,callbacks,path:()=>path,marker:()=>waypoint,plans:()=>plans,paused:footRoutePaused,state:()=>routeState,openGeneral:society.open};}')(deps);
  let actor=game.own,view=game.view,click,report=[];
@@ -131,4 +146,59 @@ test('the special journal pause does not extend to a public transport approach o
  assert.equal(ordinary.app.path().length,0);assert.equal(ordinary.app.marker(),null);
  await transit.click();transit.notebook.play();await waitFor(()=>transit.personal.state().status==='ready');
  transit.app.guide.tick();assert.equal(transit.app.path().length,0);
+});
+
+test('mixed notebook pair never loses the ability to read, and does not misrepresent cancelled walking as held',async t=>{
+ const g=await isolatedGame(t),before=await g.head(),money=g.funds(),items=g.inventory();
+ for(const oldAsset of ['/city2d.js','/city2d-society.js']){
+  const u=mount(g,{oldAsset}),marker=u.app.marker();
+  assert.equal(u.app.state(),'walking');assert.ok(u.app.path().length);
+  await u.click();assert.equal(u.notebook.held(),true);
+  u.notebook.play();await waitFor(()=>u.personal.state().status==='ready');
+  assert.equal(u.dialog.open,true);
+  u.app.guide.tick();
+  assert.equal(u.app.path().length,0,oldAsset+' lacks the matched pair');
+  assert.equal(u.app.state(),'directions',oldAsset+' must not claim the abandoned segment is held');
+  assert.equal(u.app.marker(),marker,'no replacement destination');
+  u.dialog.close();u.app.guide.tick();
+  assert.equal(u.app.path().length,0,'no ghost resume after mismatched assets');
+ }
+ await g.assertUnchanged(before,money,items);
+});
+
+test('notebook module pairing requests traverse one actual namespaced asset router, with no-store on both modules',async t=>{
+ const env=sandbox(),{db}=env;t.after(()=>db.close());
+ const user=await guest(db);
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
+  WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json({
+   worldMs:instant,motionMs:1200,rate:1.5,paused:false,protocol:'world63-dual-phase-v1',revision:3
+  })}});
+ const exactURLs=["/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e","/world63-assets/city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e"];
+ // Standalone Git HTML uses a short route. Mirror the verified official
+ // packager's entry URL in this isolated asset table, not a second site.
+ const pinnedPage=read('../../site/open-world.html');
+ const page=pinnedPage.replace(/(<script type="module" src=")[^"]*\/city2d\.js[^"]*"/,'$1'+exactURLs[0]+'"');
+ const bodies={'/open-world.html':page,'/city2d.js':map,'/city2d-society.js':society};
+ const pack=Object.fromEntries(Object.entries(bodies).map(([key,body])=>[key,gzipSync(body).toString('base64')]));
+ const worker=world63OwnerEntry(pack);
+ const request=(url,method='GET')=>worker.fetch(new Request(origin+url,{
+  method,headers:{Origin:origin,Cookie:'__Host-xile_session='+user.token,Accept:'text/html'}
+ }),env);
+ const doc=await request('/open-world');assert.equal(doc.status,200);
+ assert.equal(doc.headers.get('Cache-Control'),'private, no-store');
+ const html=await doc.text(),href=html.match(/<script type="module" src="([^"]*\/city2d\.js[^"]*)"/)?.[1];
+ assert.ok(href);assert.equal(new URL(href,origin).pathname,'/world63-assets/city2d.js');
+ for(const [i,url] of exactURLs.entries()){
+  const staticPath=i===0?'/city2d.js':'/city2d-society.js';
+  for(const requestPath of [url,new URL(url,origin).pathname]){
+   const r=await request(requestPath);assert.equal(r.status,200);
+   assert.match(r.headers.get('Content-Type'),/text\/javascript/);
+   assert.equal(r.headers.get('Cache-Control'),'private, no-store');
+   assert.equal(r.headers.get('Vary'),'Cookie');
+   assert.equal(await r.text(),bodies[staticPath]);
+  }
+  const head=await request(url,'HEAD');assert.equal(head.status,200);
+  assert.equal(head.headers.get('Cache-Control'),'private, no-store');assert.equal(await head.text(),'');
+ }
+ const rejects=await request(exactURLs[1],'POST');assert.equal(rejects.status,405);
 });
