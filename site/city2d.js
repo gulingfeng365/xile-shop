@@ -4364,15 +4364,16 @@ if(world63OwnerPlay){
 }else $('routeCard').append(journeyHud);
 // Route only through existing walkable geometry. When equal alternatives
 // exist, prefer leaving the roadway; intersections remain crossable.
+function footSegmentOccupied(body,i,j){
+ const dx=i-body.x,dy=j-body.y;
+ return Math.abs(dx*body.c+dy*body.s)<=body.halfLength+7&&Math.abs(dy*body.c-dx*body.s)<=body.halfWidth+7
+}
 function startFootSegment(target){
  if(watching)stopWatching();
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
  // Match the swept walking hull. A wide safety expansion here can seal
  // real, walkable gaps between a bus, bicycle racks and a wall.
- const occupied=(i,j)=>roadBodies.some(b=>{
-  const dx=i-b.x,dy=j-b.y;
-  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
- });
+ const occupied=(i,j)=>roadBodies.some(b=>footSegmentOccupied(b,i,j));
  const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);
  const edgePassable=(a,b,u,v)=>{
   if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
@@ -5072,6 +5073,16 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const {plan}=fresh;
   if(plan.kind==='unavailable'){preview=fresh;describe(plan,true);return}
   if(!sameAutoPlan(plan,preview.plan)){preview=fresh;describe(plan,true);return}
+  if(!autoTrip&&waypoint?.transit===true&&waypoint.mode==='步行'&&path.length&&
+     (plan.kind==='bus'||plan.kind==='bus-partial')){
+   const platform=transitPlatformPoint(transportStops.get(plan.from),'公交');
+   // A static route can exist while a surface vehicle covers the exact curb.
+   // Preserve the prior walk until the user can confirm a usable first stop.
+   if(platform&&Math.hypot(x-platform.x,y-platform.y)>=.15&&
+      roadBodies.some(body=>body.level==='surface'&&footSegmentOccupied(body,platform.x,platform.y))){
+    tripSummary.textContent='新路线的上车点暂被车辆挡住。原步行路线保留；可取消，或等车辆离开后再确认。';return;
+   }
+  }
   tripApproval.close();
   if(autoTrip)cancelAutoTrip();
   const partial=plan.kind==='bus-partial';
