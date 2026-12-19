@@ -975,3 +975,150 @@ body[data-world63-owner-play] .frame[data-map-presentation] .world > #trainHud:n
   display:none
  }
 }
+
+/* Fullscreen joystick: scale the ring, knob, hit area and travel with the
+   painted viewport. JS writes the same --pad so drag radius stays locked. */
+.world{
+ --stick-deadzone:6px;--stick-max-travel:0.6;--stick-visual-travel:0.5
+}
+.world #stick i{width:48%;height:48%;top:26%;left:26%}
+:is(.world:fullscreen,.frame:fullscreen .world,.frame[data-map-presentation] .world){
+ --pad:clamp(100px,18vmin,168px);
+ --inset:max(14px,env(safe-area-inset-left,0px));
+ --base:max(16px,env(safe-area-inset-bottom,0px));
+ --thumb-btn:clamp(48px,6.4vmin,62px)
+}
+:is(.world:fullscreen,.frame:fullscreen .world,.frame[data-map-presentation] .world) #stick{
+ width:var(--pad);height:var(--pad)
+}
+:is(.world:fullscreen,.frame:fullscreen .world,.frame[data-map-presentation] .world) #thumb:not([hidden]){
+ grid-template-columns:repeat(2,var(--thumb-btn,50px));gap:6px
+}
+:is(.world:fullscreen,.frame:fullscreen .world,.frame[data-map-presentation] .world) #thumb button{
+ width:var(--thumb-btn,50px);height:var(--thumb-btn,50px);min-width:44px;min-height:44px
+}
+:is(.world:fullscreen,.frame:fullscreen .world,.frame[data-map-presentation] .world) #thumb:not([hidden]) #quick{
+ width:var(--thumb-btn,50px);height:var(--thumb-btn,50px)
+}
+body[data-world63-owner-play] :is(.world:fullscreen,.frame:fullscreen .world,.frame[data-map-presentation] .world):not(.eye-level){
+ --pad:clamp(96px,18vmin,168px)
+}
+@media (max-width:420px){
+ :is(.world:fullscreen,.frame:fullscreen .world,.frame[data-map-presentation] .world){
+  --pad:clamp(92px,22vmin,128px)
+ }
+}
+
+/* Non-fullscreen official map: the canvas keeps the leftover viewport.
+   Secondary chrome stays one tap away and every dialog close stays intact. */
+#mapSpaceToggles{display:none}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) #mapSpaceToggles{
+ display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:none
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) #mapSpaceToggles button{
+ min-height:44px;min-width:44px;padding:4px 10px;font-size:13px;border-radius:999px;
+ background:#fffdf6;color:#244737
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) #mapSpaceToggles button[aria-expanded=true]{
+ background:#2a5848;color:#fff7da
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]){
+ max-width:none;min-height:100dvh;display:flex;flex-direction:column;
+ padding:max(6px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation])>header{
+ margin:0 0 6px;gap:8px;flex:none
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation])>main,
+body[data-world63-owner-play] .frame:not([data-map-presentation])>main:not(:has(> #routeCard > :is(#transport.aboard[open],#roadStop:not([hidden])))){
+ flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-areas:"map" "task" "places" "play" "keys";
+ grid-template-rows:minmax(0,1fr) auto auto auto auto;gap:4px
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) .world{
+ min-height:0;height:auto;border-radius:14px
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #routeCard,
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #contest,
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #errand,
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #incident{
+ padding:8px 10px;border-radius:12px
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) .directions{
+ display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #routes:not([hidden]){
+ margin:0;flex:1 1 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #routes button,
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #places button{
+ min-height:44px;padding:4px 8px;font-size:13px
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #play{
+ display:flex;flex-wrap:wrap;gap:6px;align-items:center
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #play .act{
+ flex-direction:row;align-items:center;gap:8px;text-align:left
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #play .act p{
+ min-height:0;flex:1;font-size:13px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) .frame:not([data-map-presentation]) #action{
+ min-height:44px;padding:6px 12px;flex:none
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) main[data-map-space=compact]:not([data-keys-open])>#keys{
+ display:none
+}
+body:is([data-world63-owner-play],[data-world63-fixture-play]) main[data-map-space=compact][data-keys-open]>#keys{
+ display:block;font-size:12px;padding:2px 4px
+}
+body[data-world63-owner-play] #far{display:none}
+@media (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation])>header{margin:0 0 4px}
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) #play .act p{display:none}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level):not(.flying)::after{
+  right:auto;left:50%;top:56px;transform:translateX(-50%)
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) :is(#zoom,#orbit){
+  right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #zoom{
+  top:58px;left:calc(50% - 36px);right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit:not([hidden]){
+  top:104px;left:calc(50% - 88px);right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #mapPresentationEnter:not([hidden]){
+  top:152px;right:auto;left:50%;transform:translateX(-50%)
+ }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #eyeToggle:not([hidden]){
+  top:58px;left:calc(50% + 48px);right:auto
+ }
+}
+#society form button{flex:0 0 44px;width:44px;min-width:44px;min-height:44px}
+body[data-world63-owner-play] .world:not(.eye-level):not(.flying) #viewToolsToggle{
+ display:block;position:absolute;top:8px;right:8px;z-index:6;min-height:44px;padding:4px 11px;
+ font-size:13px;background:#fffdf3ef;color:#244737;box-shadow:0 2px 7px #1d352233
+}
+body[data-world63-owner-play] #viewToolsToggle[aria-expanded=true]{background:#2a5848;color:#fff7da}
+body[data-world63-owner-play] .world:not(.eye-level):not([data-view-tools-open]) :is(#zoom,#orbit,#eyeToggle){
+ display:none
+}
+body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) :is(#zoom,#orbit){
+ z-index:6
+}
+body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level) .pin{
+ top:9px;left:8px;max-width:calc(100% - 92px)
+}
+body[data-world63-owner-play] .frame[data-map-presentation] #mapSpaceToggles,
+body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
+ display:none
+}
+@media (min-width:681px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level) #zoom{
+  top:56px;right:8px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level) #orbit:not([hidden]){
+  top:104px;right:8px
+ }
+}
