@@ -6,6 +6,7 @@ import {pavement} from './city2d-corridors.js';
 import {across,north,deep} from './city2d-roam.js';
 import {appearance} from './city2d-crowd.js';
 import {column,row} from './city2d-region.js';
+import {intentFromActivity} from './city2d-npc-activity.js';
 
 // Short trips between street frontages, distinct from the residents who
 // follow a complete home/work circuit. Only visible blocks have lane plans.
@@ -116,6 +117,7 @@ function walkLunch(lunch,clock,note,now,p){
  return {...p,x:foot[0],y:foot[1],dir:(Math.sign(goal[0]-origin[0])||1)*(coming?1:-1),room:'street',
   door:coming?goal:origin,entrance:'street',step:paused||waiting||dwell||elapsed>=duration?0:Math.sin(elapsed*10)*2.4,
   remaining:Math.ceil(Math.max(0,duration-elapsed)),destination:dest,activity,greeting,
+  intent:'lunch_errand',phase:activity,origin:'公交站旁',progress:total?d/total:1,home:null,workplace:shop.name,role:p.job,
   hobby:paused?note.hobby:undefined,lunchVisit:shop.plotId};
 }
 // A scheduled, one-way public arts outing, not a restaurant stop or a
@@ -191,7 +193,9 @@ function walkSketch(sketch,clock,note,now,p){
  const phaseEnd=leaving?sketch.done:atBench?sketch.onward:sketch.arrive;
  return {...p,x,y,dir,room:'street',entrance:'street',activity,greeting,door:leaving?sketch.end:sketch.spot,
   step:paused||atBench?0:Math.sin(t*10)*2.4,hobby:paused?note.hobby:atBench?0:undefined,
-  remaining:Math.ceil(phaseEnd-t),destination:label,sketchOuting:sketch.bench};
+  remaining:Math.ceil(phaseEnd-t),destination:label,sketchOuting:sketch.bench,
+  intent:'civic_visit',phase:activity,origin:sketch.hall.name,progress:leaving?1:atBench?0.5:0,
+  home:null,workplace:sketch.hall.name,role:p.job};
 }
 function plan(tile){
  if(lanes.has(tile))return lanes.get(tile);
@@ -287,6 +291,8 @@ function sample(lane,now,note,delay){
  const activity=paused?note.label:visiting?(atEnd?p.errand:'前往'+dest):atEnd?task:'返程';
  return {...p,x:u,y:v,dir,room:'street',door,entrance:'street',
   step:atEnd||paused?0:Math.sin(elapsed*10)*2.4,remaining:Math.ceil((total-d)/speed),destination:dest,
+  intent:intentFromActivity(activity,visiting?'shop':'return_home'),phase:activity,origin:names[+!east],
+  progress:total?d/total:1,home:names[0],workplace:names[1],role:p.job,
   hobby:paused?note.hobby:undefined,activity,greeting:atEnd||paused?'我在'+dest+'附近'+activity+'。':visiting?'我去'+dest+'附近'+p.errand+'。':'事情办完了，我正往'+dest+'走。'}
 }
 export function passers(tile,now,notes,delayAt,out){

@@ -12,6 +12,7 @@ import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
 import {findFootPath} from './city2d-journey-guide.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
+import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js';
 
 export const populationPerBlock=19;
 export const second=50000,day=86400000;
@@ -345,6 +346,9 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
   groceries:!cover&&k>=3&&k<=6&&n?.receipt?.sector===6&&now>=n.receipt.at&&now-n.receipt.at<300*second,
   commuting:!cover&&!waiting&&k===0&&p.job!=null,
+  intent:intentFromActivity(waiting?'准备出门':activity,k===0?'commute_work':k>=6?'return_home':'dwell'),
+  phase:waiting?'准备出门':activity,origin:from.name,home:addressBook.home.name,workplace:addressBook.office.name,
+  progress:moving?phase.f:1,role:p.job,
   greeting:cover?'刚接到临时交接，我要赶去'+end.name+'帮忙。':(waiting?'我还没出门。':moving?'我正要去'+to.name+'。':'我在'+to.name+'。')+' · '+(waiting?'准备出门':activity),
   reply:k===5&&n?.familyVisit&&now>=n.familyVisit.at&&now-n.familyVisit.at<120*second?n.familyVisit.story:
    n?.receipt&&now>=n.receipt.at&&now-n.receipt.at<300*second?'刚去过'+n.receipt.place+'，花了 '+n.receipt.price+' 元。':inactive?'单位暂停营业，我在找新工作。':p.old?'我住在银杏路小院。干完活，常去中学门前接家里人。':'我在'+addressBook.office.name+'工作，住在'+addressBook.home.name+'。'};
@@ -420,7 +424,17 @@ export function scheduled(id){
 export function fillScene(map,tiles,room,companies,now,changes,people){
  const local=routineScene(map,tiles,room,companies,now,changes);
  if(room==='street')for(const tile of tiles)if(tile)passers(tile,now,changes||{},delayAt,local);
- return people.filter(n=>!scheduled(n.id)).concat(local);
+ return people.filter(n=>!scheduled(n.id)).concat(local).map(n=>{
+  if(n.intent)return n;
+  const trace=inspectActivity(n,now);
+  return trace?{...n,intent:trace.intent,phase:n.phase??n.activity??trace.phase,origin:n.origin??null,
+   progress:n.progress??trace.progress,home:n.home??null,workplace:n.workplace??null,role:n.role??n.job}:n;
+ });
+}
+export function inspectNpc(map,id,now,companies=[],changes={}){
+ const person=identity(id);
+ if(!person)return null;
+ return inspectActivity(locate(map,person,now,companies,changes),now);
 }
 
 // Local residents live in households of three (four in the last group).
