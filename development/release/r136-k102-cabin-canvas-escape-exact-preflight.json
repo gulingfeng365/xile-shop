@@ -1,0 +1,74 @@
+{
+  "status": "hold-no-authorized-in-flight-K102-role",
+  "featureCommit": "532b1c1685a7306c22dcf8106206388b5f4516cd",
+  "base": {
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "mirror": "54c21074aa3a2de26297b827200d48522b43a1e2"
+  },
+  "proof": {
+    "oldWorker": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "newWorker": "c142e3870b9eef025d85dc58f8fa745a19e57fb37407adc164a9d083c71b524d",
+    "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "exactRollback": true,
+    "oldBytes": 2337854,
+    "newBytes": 2338530,
+    "embeddedAssets": 134,
+    "assets": {
+      "/city2d-transit.js": {
+        "before": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+        "after": "7d10be1c677ec8454965fae26fd6c2e96813e815d7c88d371b070a4810140acb",
+        "oldBytes": 70564,
+        "newBytes": 71006
+      },
+      "/city2d.js": {
+        "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "after": "c118b6462c5b743491cf4751191625de82e79e6471d37db0b9426fa1a393d32a",
+        "oldBytes": 358830,
+        "newBytes": 358847
+      },
+      "/open-world.html": {
+        "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "after": "f34f97c68186c489eda4872bb473c401e96bc30a81457446c7b7347ef9fb6bbc",
+        "oldBytes": 14201,
+        "newBytes": 14218
+      }
+    },
+    "graph": [
+      {
+        "f": "/city2d.js",
+        "ref": "./city2d-transit.js?v=w63owner2-bridge-walk-k102-esc-532b1c1"
+      }
+    ]
+  },
+  "edits": [
+    {
+      "asset": "/city2d-transit.js",
+      "occurrences": 1,
+      "before": " hud.addEventListener('keydown',e=>{\n  if(e.key==='Escape'&&!tray.hidden){\n   e.preventDefault();e.stopPropagation();expanded(false);toggle.focus({preventScroll:true})\n  }\n });\n bar.append(number,next,left,toggle);",
+      "after": " const closeFromKey=e=>{\n  e.preventDefault();e.stopPropagation();expanded(false);toggle.focus({preventScroll:true})\n };\n hud.addEventListener('keydown',e=>{\n  if(e.key==='Escape'&&!tray.hidden)closeFromKey(e)\n });\n // Touch can leave focus on the map after opening the ordinary train options.\n world.addEventListener('keydown',e=>{\n  const canvas=world.querySelector('#game');\n  if(e.key==='Escape'&&!e.defaultPrevented&&!hud.hidden&&!tray.hidden&&number.textContent==='K102'&&\n     e.target===canvas&&canvas?.dataset.cabin==='普通铁路'&&!world.ownerDocument.querySelector('dialog:modal'))\n   closeFromKey(e)\n });\n bar.append(number,next,left,toggle);"
+    },
+    {
+      "asset": "/city2d.js",
+      "occurrences": 1,
+      "before": "./city2d-transit.js?v=w63owner2-bridge-walk",
+      "after": "./city2d-transit.js?v=w63owner2-bridge-walk-k102-esc-532b1c1"
+    },
+    {
+      "asset": "/open-world.html",
+      "occurrences": 1,
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-k102-esc-532b1c1"
+    }
+  ],
+  "replay": "On exact original compressed Worker, verify original bytes/hashes, apply each string exchange to decoded text, gzip in Cloudflare execution, replace exactly three serialized embedded assets. Verify inverse with original encoded entries and no changed staff, fare, route or app references.",
+  "acceptance": {
+    "prerequisite": "Existing authorized ordinary K102 test role verified naturally in flight, inside the cabin. Start no new ride, ticket, or other transaction. KB-capable browser must be able to retain focus on the map canvas after opening original Options.",
+    "steps": [
+      "In that same K102 cabin, focus map canvas and open Options by touch while document.activeElement remains #game.",
+      "Press Escape once. Options collapse and focus returns to Options, K102 same authenticated ride and cabin remain, no extra command or payment."
+    ],
+    "negative": "Existing HUD-descendant Escape works as before. Open modal, standard input, exterior camera, G101 or already closed options not intercepted. If no authorized already-in-flight role or focus cannot naturally be held, HOLD and record blocked step, not a live pass.",
+    "browser": "Not run, no site or authenticated QA accessed."
+  }
+}
