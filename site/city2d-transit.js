@@ -322,10 +322,18 @@ export function railJourneyHud(world){
   if(open)world.dispatchEvent(new Event('rail-options-open'))
  };
  world.addEventListener('map-view-tools-open',()=>expanded(false));
+ const closeFromKey=e=>{
+  e.preventDefault();e.stopPropagation();expanded(false);toggle.focus({preventScroll:true})
+ };
  hud.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!tray.hidden){
-   e.preventDefault();e.stopPropagation();expanded(false);toggle.focus({preventScroll:true})
-  }
+  if(e.key==='Escape'&&!tray.hidden)closeFromKey(e)
+ });
+ // Touch can leave focus on the map after opening the ordinary train options.
+ world.addEventListener('keydown',e=>{
+  const canvas=world.querySelector('#game');
+  if(e.key==='Escape'&&!e.defaultPrevented&&!hud.hidden&&!tray.hidden&&number.textContent==='K102'&&
+     e.target===canvas&&canvas?.dataset.cabin==='普通铁路'&&!world.ownerDocument.querySelector('dialog:modal'))
+   closeFromKey(e)
  });
  bar.append(number,next,left,toggle);hud.append(bar,tray);world.append(hud);expanded(false);
  return {element:hud,show(panel,{name,to,remaining}){
