@@ -45,7 +45,7 @@ const {checkout}=await import('data:text/javascript;base64,'+Buffer.from(fixture
  sql.prepare('INSERT INTO society_world VALUES(1,1,?)').run(JSON.stringify(state));
  await env.XILE_DB.batch([env.XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
   .bind('','national-initial-world.formal.v2','initial-national-world',0,2,initial),...writeState(env.XILE_DB,state,2)]);
- const [first,other,next]=wards.flatMap((w,n)=>w.city===0?[n]:[]).slice(0,3);
+ const [first,other,next,third]=wards.flatMap((w,n)=>w.city===0?[n]:[]).slice(0,4);
  const app=world63OwnerEntry({}),furniture=isolatedFurnitureWorker(env,checkout);
  const req=(who,path,body)=>new Request(fixtureOrigin+path,{method:body?'POST':'GET',
   headers:{'X-Xile-Map-Mode':'national-63',cookie:'__Host-xile_session='+who.token,
@@ -84,13 +84,15 @@ const {checkout}=await import('data:text/javascript;base64,'+Buffer.from(fixture
  // this one household and can reject a week-long jump under development
  // life invariants. Move only the fixture's head clock, not actor/entity
  // bodies, lease dates, money or either furniture table.
- const boundary=await readState(env.XILE_DB);
- const oldEntities=JSON.stringify([...boundary.previous]);
- boundary.state.now=now;boundary.state.tick=Math.floor(now/shiftMs);
- const version=boundary.version+1;
- await env.XILE_DB.batch([env.XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
-  .bind('','move-detached-clock-only','tick',0,version,now),...writeState(env.XILE_DB,boundary.state,version,boundary.previous)]);
- assert.equal(JSON.stringify([...(await readState(env.XILE_DB)).previous]),oldEntities);
+ async function setDetachedBoundary(request){
+  const boundary=await readState(env.XILE_DB),oldEntities=JSON.stringify([...boundary.previous]);
+  boundary.state.now=now;boundary.state.tick=Math.floor(now/shiftMs);
+  const version=boundary.version+1;
+  await env.XILE_DB.batch([env.XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
+   .bind('',request,'tick',0,version,now),...writeState(env.XILE_DB,boundary.state,version,boundary.previous)]);
+  assert.equal(JSON.stringify([...(await readState(env.XILE_DB)).previous]),oldEntities)
+ }
+ await setDetachedBoundary('move-detached-clock-only');
  const freshLease=await lease(a,next,'move-fixture-paid-next');
  assert.equal(freshLease.me.lease.unit,next);
  assert.equal(freshLease.account.deposit,1410);
@@ -115,4 +117,31 @@ const {checkout}=await import('data:text/javascript;base64,'+Buffer.from(fixture
  assert.equal(beforeTransfer.wallet,originalWallet-fixtureSku.price);
  assert.deepEqual(balance(),beforeTransfer);assert.equal(world(),before);
  assert.deepEqual(await view(a),to,'official home scope and original furniture checklist stay unchanged');
+ await lease(a,third,'move-fixture-third-too-early',409);
+ now=freshLease.me.lease.until*shiftMs;
+ await trial(a,position,undefined,409);
+ await setDetachedBoundary('move-detached-clock-third');
+ const thirdLease=await lease(a,third,'move-fixture-paid-third');
+ assert.equal(thirdLease.me.lease.unit,third);
+ assert.equal(thirdLease.account.deposit,1350);
+ const atThird=await view(a);
+ assert.notEqual(atThird.unit,to.unit);assert.notEqual(atThird.unit,from.unit);
+ await trial(a,position,undefined,404);
+ const thirdAction=payload(atThird,580,365),thirdMoney=balance(),thirdWorld=world();
+ await trial(a,'/__isolated/furniture/move',cmd,409);
+ const completed=await trial(a,'/__isolated/furniture/move',thirdAction,201);
+ assert.equal(completed.item.id,origin.item.id);
+ assert.deepEqual(await trial(a,position,undefined,200),{unit:atThird.unit,item:completed.item});
+ assert.deepEqual(await trial(a,'/__isolated/furniture/move',thirdAction,200),{...completed,replay:true});
+ await trial(a,'/__isolated/furniture/move',{...thirdAction,action:cmd.action},409);
+ await trial(b,position,undefined,409);
+ assert.deepEqual(sql.prepare('SELECT from_unit,to_unit,new_lease_request FROM fixture_furniture_move ORDER BY to_lease_until').all().map(row=>({...row})),[
+  {from_unit:from.unit,to_unit:to.unit,new_lease_request:'move-fixture-paid-next'},
+  {from_unit:to.unit,to_unit:atThird.unit,new_lease_request:'move-fixture-paid-third'}
+ ]);
+ assert.deepEqual(sql.prepare('SELECT * FROM fixture_furniture_purchase WHERE order_id=?').get(order),originRow);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,1);
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM wallet_ledger WHERE kind='purchase'").get().n,1);
+ assert.deepEqual(balance(),thirdMoney);assert.equal(world(),thirdWorld);
+ assert.deepEqual(await view(a),atThird,'official layout remains unmodified after the isolated move');
 });

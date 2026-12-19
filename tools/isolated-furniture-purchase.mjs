@@ -15,9 +15,12 @@ export const fixtureFurnitureSql=`CREATE TABLE IF NOT EXISTS fixture_furniture_p
  placement TEXT, action_id TEXT, UNIQUE(actor,request_id)
 );
 CREATE TABLE IF NOT EXISTS fixture_furniture_move(
- order_id TEXT PRIMARY KEY REFERENCES fixture_furniture_purchase(order_id),
- to_scope TEXT NOT NULL, to_unit TEXT NOT NULL, x INTEGER NOT NULL,y INTEGER NOT NULL,
- action_id TEXT NOT NULL, new_lease_request TEXT NOT NULL
+ order_id TEXT NOT NULL REFERENCES fixture_furniture_purchase(order_id),
+ from_scope TEXT NOT NULL, from_unit TEXT NOT NULL, from_lease_until INTEGER NOT NULL,
+ to_scope TEXT NOT NULL, to_unit TEXT NOT NULL, to_lease_until INTEGER NOT NULL,
+ x INTEGER NOT NULL,y INTEGER NOT NULL, action_id TEXT NOT NULL, new_lease_request TEXT NOT NULL,
+ PRIMARY KEY(order_id,from_scope),UNIQUE(order_id,to_scope),UNIQUE(order_id,to_lease_until),UNIQUE(order_id,action_id),
+ CHECK(to_lease_until>from_lease_until)
 );`;
 export const fixtureOrigin='https://furniture-integration.invalid';
 const offer='/api/checkout',store='/__isolated/furniture/store',home='/api/world/world63/home-build',
@@ -124,22 +127,37 @@ export function isolatedFurnitureWorker(env,checkout){
  const sameHome=(a,input)=>input?.unit===a.view.unit&&input.scope===a.view.layoutScope&&input.revision===a.view.revision;
  const safeAdd=(a,item)=>!validate({...a.view.plan,items:[...a.view.plan.items,item]})&&
   !officialHomeAccessError({...a.view.plan,items:[...a.view.plan.items,item]});
+ const latestMove=order=>db.prepare(`SELECT to_scope,to_unit,to_lease_until,x,y,action_id FROM fixture_furniture_move
+  WHERE order_id=? ORDER BY to_lease_until DESC LIMIT 1`).bind(order).first();
  async function relocation(req,input,a){
   if(!sameHome(a,input)||!idLike(input.order)||!idLike(input.action)||
      !Number.isSafeInteger(input.x)||!Number.isSafeInteger(input.y))return unavailable();
   const old=await db.prepare(`SELECT scope,unit,placement,cid,generation,lease_until FROM fixture_furniture_purchase
    WHERE order_id=? AND actor=?`).bind(input.order,a.actor).first();
-  if(!old?.placement||old.cid!==a.person.cid||old.generation!==a.person.generation||
-     old.unit===a.view.unit||old.scope===a.view.layoutScope||
-     !Number.isSafeInteger(old.lease_until)||old.lease_until>=a.person.lease.until)return unavailable();
+  if(!old?.placement||old.cid!==a.person.cid||old.generation!==a.person.generation)return unavailable();
+  const last=await latestMove(input.order);
+  const source=last?{scope:last.to_scope,unit:last.to_unit,until:last.to_lease_until}:
+   {scope:old.scope,unit:old.unit,until:old.lease_until};
   const first=JSON.parse(old.placement);
   const item={...first,x:input.x,y:input.y};
+  const replay=prior=>prior?.to_scope===a.view.layoutScope&&prior.to_unit===a.view.unit&&
+   prior.x===input.x&&prior.y===input.y&&prior.action_id===input.action
+   ?reply(200,{unit:a.view.unit,item,replay:true}):reply(409,{error:'move-not-current-or-already-done'});
+  if(last&&source.scope===a.view.layoutScope){
+   if(!safeAdd(a,item))return reply(400,{error:'placement-geometry'});
+   if(!await freshness(a)||req.signal.aborted)return unavailable();
+   const current=await context(req);
+   if(!current||current.actor!==a.actor||current.view.layoutScope!==a.view.layoutScope||current.view.revision!==a.view.revision)return unavailable();
+   return replay(await latestMove(input.order))
+  }
+  if(source.unit===a.view.unit||source.scope===a.view.layoutScope||
+     !Number.isSafeInteger(source.until)||source.until>=a.person.lease.until)return unavailable();
   if(!safeAdd(a,item))return reply(400,{error:'placement-geometry'});
   // The next lease is not an editable role field. Match a committed original
   // rent receipt to the active unit, cutoff, actor and older lease boundary.
   const leaseStart=a.person.lease.until-42;
   const startMs=leaseStart*shiftMs;
-  if(!Number.isSafeInteger(startMs)||leaseStart<old.lease_until)return unavailable();
+  if(!Number.isSafeInteger(startMs)||leaseStart<source.until)return unavailable();
   const paid=await db.prepare(`SELECT request_id FROM society_receipts
     WHERE actor=? AND delta=-60 AND world_ms>=? AND world_ms<? AND version<=?
       AND json_extract(CASE WHEN json_valid(command) THEN command ELSE '{}' END,'$.type')='lease'
@@ -148,27 +166,26 @@ export function isolatedFurnitureWorker(env,checkout){
    .bind(a.actor,startMs,startMs+shiftMs,a.version,a.person.lease.unit).all();
   if(paid.results?.length!==1||!await freshness(a)||req.signal.aborted)return unavailable();
   const rent=paid.results[0].request_id;
-  const saved=await db.prepare(`INSERT INTO fixture_furniture_move(order_id,to_scope,to_unit,x,y,action_id,new_lease_request)
-   SELECT ?,?,?,?,?,?,? WHERE EXISTS(
+  const saved=await db.prepare(`INSERT INTO fixture_furniture_move
+   (order_id,from_scope,from_unit,from_lease_until,to_scope,to_unit,to_lease_until,x,y,action_id,new_lease_request)
+   SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(
     SELECT 1 FROM society_world w JOIN society_entities p ON p.kind='people'
     WHERE w.singleton=1 AND w.version=? AND p.entity_id=? AND p.body=?)
-   ON CONFLICT(order_id) DO NOTHING RETURNING order_id`)
-   .bind(input.order,a.view.layoutScope,a.view.unit,input.x,input.y,input.action,rent,
-    a.version,a.actor,a.prior).first();
+    AND COALESCE((SELECT to_scope FROM fixture_furniture_move WHERE order_id=? ORDER BY to_lease_until DESC LIMIT 1),?)=?
+   ON CONFLICT DO NOTHING RETURNING order_id`)
+   .bind(input.order,source.scope,source.unit,source.until,a.view.layoutScope,a.view.unit,a.person.lease.until,
+    input.x,input.y,input.action,rent,a.version,a.actor,a.prior,input.order,old.scope,source.scope).first();
   if(saved)return reply(201,{unit:a.view.unit,item,replay:false});
   const current=await context(req);
   if(!current||current.actor!==a.actor||current.view.layoutScope!==a.view.layoutScope||
      current.view.revision!==a.view.revision)return unavailable();
-  const prior=await db.prepare('SELECT to_scope,to_unit,x,y,action_id FROM fixture_furniture_move WHERE order_id=?')
-   .bind(input.order).first();
-  return prior?.to_scope===a.view.layoutScope&&prior.to_unit===a.view.unit&&
-    prior.x===input.x&&prior.y===input.y&&prior.action_id===input.action
-   ?reply(200,{unit:a.view.unit,item,replay:true}):reply(409,{error:'move-not-current-or-already-done'});
+  return replay(await latestMove(input.order));
  }
  async function currentLocation(a,order){
   const p=await db.prepare(`SELECT p.placement,p.cid,p.generation,COALESCE(m.to_scope,p.scope) scope,
     COALESCE(m.to_unit,p.unit) unit,m.x,m.y
-    FROM fixture_furniture_purchase p LEFT JOIN fixture_furniture_move m ON m.order_id=p.order_id
+    FROM fixture_furniture_purchase p LEFT JOIN fixture_furniture_move m ON m.order_id=p.order_id AND
+     m.to_lease_until=(SELECT MAX(n.to_lease_until) FROM fixture_furniture_move n WHERE n.order_id=p.order_id)
     WHERE p.order_id=? AND p.actor=?`).bind(order,a.actor).first();
   if(!p?.placement||p.cid!==a.person.cid||p.generation!==a.person.generation||
      p.scope!==a.view.layoutScope||p.unit!==a.view.unit)return reply(404,{error:'no-placement-in-current-lease'});
