@@ -4245,7 +4245,10 @@ function boardPassenger(leg){
  passage=leave;leave.leg=leg;
  canvas.dataset.passenger=line.mode;
  worldViewport.classList.add('riding');
- if(hasWindow&&world63OwnerPlay){
+ // G101 uses its original cabin art and collision shape, not G102's window layout.
+ const g101Cabin=line.mode==='高铁'&&line.name==='G101'&&(
+  leg.from==='喜乐西站'&&leg.to==='云埠东站'||leg.from==='云埠东站'&&leg.to==='喜乐西站');
+ if((hasWindow||g101Cabin)&&world63OwnerPlay){
   leave.cabinYaw=()=>cabinYaw;
   leave.turnCabin=step=>{
    if(passage!==leave||!trainRide||!canvas.dataset.cabin||windowSide||paused())return false;
