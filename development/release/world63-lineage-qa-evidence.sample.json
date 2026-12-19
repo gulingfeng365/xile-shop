@@ -1,0 +1,32 @@
+{
+  "schema": "world63-lineage-qa-evidence/v1",
+  "environment": "isolated-loopback-http",
+  "officialAcceptance": false,
+  "observedAt": "2026-12-19T06:30:21.052Z",
+  "browser": null,
+  "viewport": null,
+  "before": {
+    "path": "/__lineage_qa/options",
+    "http": 200,
+    "accountHash": "87e3248c07d3c0559a158437d84bd6d7ca485779508803c5a9028ea1083ef3a6",
+    "state": "old-preview"
+  },
+  "after": {
+    "path": "/__lineage_qa/options",
+    "http": 200,
+    "accountHash": "87e3248c07d3c0559a158437d84bd6d7ca485779508803c5a9028ea1083ef3a6",
+    "state": "completed"
+  },
+  "result": {
+    "path": "/__lineage_qa/result",
+    "http": 200,
+    "accountHash": "87e3248c07d3c0559a158437d84bd6d7ca485779508803c5a9028ea1083ef3a6",
+    "state": "result"
+  },
+  "executeHttp": 201,
+  "continuationReceipt": {
+    "count": 1,
+    "delta": 0,
+    "original": true
+  }
+}

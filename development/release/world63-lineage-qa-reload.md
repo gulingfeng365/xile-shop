@@ -24,3 +24,13 @@ CITY_NATIONAL=1 node --test tools/isolated-lineage-reload.test.mjs
 ```
 
 此方式同账号通过实际回环 HTTP 重新取 HTML，检查响应与旧执行拒绝；不验证浏览器缓存、历史/前后退或手机呈现。当前只读执行机的 Playwright 在创建临时 profile/artifacts 时返回 `EROFS`，未进入真实浏览器。这个断点不涉及官网或审批。
+
+## 最小脱敏 JSON
+
+```sh
+CITY_NATIONAL=1 node tools/isolated-lineage-qa-evidence.mjs
+```
+
+一次隔离回环运行直接输出一行 JSON。三条 GET 对同一原测试会话重新解析服务端身份，使用每次运行独立随机键计算 HMAC；随机键及 UID 均不输出、不存储。输出只保留原端点无查询路径、HTTP 码、界面状态、运行内可比较的账号散列，以及原接续回执计数/金额增量。不会保存 Cookie、页面内容、旧凭据或钱包余额。相邻的 `world63-lineage-qa-evidence.sample.json` 来自一次成功实跑，不是浏览器证据。
+
+之后真的用普通账号真机验收，必须另记实际正式版本、浏览器和视口；浏览器/视口为空和 `officialAcceptance:false` 的隔离记录不可改标官网通过。未有专项授权时不要为了产出此 JSON 特意改动正式角色。
