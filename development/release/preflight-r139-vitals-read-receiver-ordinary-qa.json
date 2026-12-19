@@ -1,0 +1,86 @@
+{
+  "status": "HOLD: existing ordinary QA6 live response fields not observed; do not deploy based on this document",
+  "version": "f6a3cf84-fa07-47d4-9ea2-262317dae559",
+  "before": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+  "after": "7b24dd2e1f71435e3228953765d94f0a28d067ae40b6715149d1f126826666c6",
+  "rollback": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+  "files": {
+    "/city2d.js": [
+      "dcffb09ed491641336a04122df3e27025c32ad75715a3460c86c305a950828e8",
+      "4ede2419231669f345a014eb29c2498e88ad2f8e89f8db0639bb3bbd6efecfad"
+    ],
+    "/city2d-society.js": [
+      "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "d9939bc1de19042daf236a45f79c6a99a74c9a8219b7610f338d8f17a70f0388"
+    ],
+    "/open-world.html": [
+      "0a9e43f78ffd2517230cd1bb251a142283a64e1f47b1e42f186c593dda75f408",
+      "72afda266f29377603722bd579d13ad4a7413c2a01efee53e20ae4a988f764b1"
+    ]
+  },
+  "groups": {
+    "/city2d.js": [
+      [
+        "  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);",
+        "  if(!world63OwnerPlay)updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);"
+      ],
+      [
+        "},joinWalk);",
+        "},joinWalk,updateSceneCondition);"
+      ],
+      [
+        "./city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e",
+        "./city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e-vitals-read-gate-r139"
+      ]
+    ],
+    "/city2d-society.js": [
+      [
+        "export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){",
+        "// Official vitals use only server read-only projections. Local request tickets fence\n// late responses; worldVersion is the checked D1 world head, not traffic clock revision.\nexport function createSceneConditionReadGate(paint){\n let serial=0,life=null,revision=-1,locked=false;\n const clear=()=>{serial++;paint(null)};\n return {\n  issue:()=>++serial,\n  revoke:clear,\n  fail(ticket){if(ticket===serial)clear()},\n  accept(ticket,result){\n   if(ticket!==serial||locked)return false;\n   serial++; // one response per issued read\n   const me=result?.me,cid=me?.cid,scope=result?.visualReturnScope;\n   const generation=me?.generation===undefined?1:me.generation;\n   // Historical authorized roles can have no CID. Their scope still binds\n   // the real UID/world/life and is display-only; never invent a durable CID.\n   const legacy=!!me&&typeof me==='object'&&!Array.isArray(me)&&(!Object.hasOwn(me,'cid')||cid===null);\n   const native=typeof cid==='string'&&cid.length>0&&cid.length<=128&&cid.trim()===cid;\n   const version=result?.worldVersion;\n   if(result?.readOnly!==true||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||\n      !(legacy||native)||\n      !Number.isSafeInteger(generation)||generation<1||!Number.isSafeInteger(version)||version<0){clear();return false}\n   const next=JSON.stringify([scope,legacy?null:cid,generation]);\n   if(life!==null&&next!==life){locked=true;clear();return false}\n   if(version<revision)return false;\n   life=next;revision=version;paint(result.me.sceneCondition??null);return true\n  }\n };\n}\n\nexport function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,sceneConditionChanged){"
+      ],
+      [
+        " const ambientRoadClock=createTrafficClock();",
+        " const conditionGate=world63OwnerPlay&&sceneConditionChanged?createSceneConditionReadGate(sceneConditionChanged):null;\n const ambientRoadClock=createTrafficClock();"
+      ],
+      [
+        "  const issuedGearEpoch=ownerLease.epoch();\n  busy=true;reading=",
+        "  const issuedGearEpoch=ownerLease.epoch();\n  const conditionRead=!command?conditionGate?.issue():null;\n  busy=true;reading="
+      ],
+      [
+        "    pedestrianReadIdentity=null;pedestrianReadStatus='denied';",
+        "    conditionGate?.revoke();pedestrianReadIdentity=null;pedestrianReadStatus='denied';"
+      ],
+      [
+        "   if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;",
+        "   if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;\n   if(!command)conditionGate?.accept(conditionRead,result);"
+      ],
+      [
+        "  }catch(e){\n   if(world63OwnerPlay)showCommunications(false);",
+        "  }catch(e){\n   if(!command)conditionGate?.fail(conditionRead);\n   if(world63OwnerPlay)showCommunications(false);"
+      ],
+      [
+        "    sessionRejected=true;visualReturnScope=null;showCommunications(false)",
+        "    conditionGate?.revoke();sessionRejected=true;visualReturnScope=null;showCommunications(false)"
+      ]
+    ],
+    "/open-world.html": [
+      [
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920",
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920-vitals-read-gate-r139"
+      ]
+    ]
+  },
+  "cache": {
+    "root": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920-vitals-read-gate-r139",
+    "dep": "./city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e-vitals-read-gate-r139"
+  },
+  "plainPath": "GET /api/world/world63/society with X-Xile-Map-Mode:national-63. Ordinary signed-in members routed through ownerPlay feature wrapper (not equipment administrator).",
+  "checklist": [
+    "In directly authorized ordinary QA6 browser only, use the existing successful GET and record HTTP status plus booleans (readOnly true, scope matches 64 hex, worldVersion safe integer, CID present/legacy absent) and whether native HUD was visible; do not record response, CID/scope contents, cookies or other records.",
+    "Unverified/no admission or unauthorized response must not retain previous vitals.",
+    "Verified old no-CID role may show scoped read-only HUD without durable ID; receiving old missing CID after proven CID same tab must clear and require document reload; no credential/session data persisted.",
+    "Record source preflight versus actual browser separately. If real QA read is unavailable, keep HOLD."
+  ],
+  "reversibility": "Replace only gzip literals in immutable pinned Worker and keep original exact strings. UTF-8 Web CompressionStream('gzip'). Change exactly one actual root map URL and one map→society URL, preserving other references; inverse Worker raw SHA equals baseline.",
+  "evidence": "Node loopback ran real R139 archive world63AuthEntry/readWorldView/playerView/visualReturnScope bodies with synthetic ordinary session/query dependencies: legacy displayed 100/30, native recognized, late legacy after native cleared. No official account request. Inventory, auth, other players, backend, and scheduled reads unchanged."
+}
