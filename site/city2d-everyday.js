@@ -164,7 +164,10 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
      body.textContent+='\n'+(site?.level?'食堂已开放 · '+site.builder:'校园配餐 · 建设进度 '+Math.min(2,site?.delivered||0)+'/2')+
       ' · 余餐 '+(site?.meals||0)+'，交卷时有餐可恢复 '+(site?.level?6:2)+' 体力';
      if(book.parcel?.city===city)add('交付学生餐 · 运费 6 元','unloadMeals',0);
-     if(site?.delivered>=2&&!site.level)add('协建食堂 · 报酬 8 元','buildKitchen',0)
+     if(site?.delivered>=2&&!site.level){
+      const formal=document.body.hasAttribute('data-world63-owner-play')||document.body.hasAttribute('data-world63-auth-readonly');
+      add('协建食堂 · 报酬 8 '+(formal?'联邦币':'元'),'buildKitchen',0)
+     }
     }
    }
    if(campusAt(spot)){
