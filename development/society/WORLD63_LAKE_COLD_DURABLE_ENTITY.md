@@ -1,0 +1,6 @@
+# Private cold recovery of a lake entity
+This prototype does not mount a route, operate an actual shard, or reconstruct from telemetry or a historical point. The same-process reconnect is separate.
+ 
+An operator-owned storage port must supply the latest committed entity row after it has fenced the prior motion owner. Same entity, world authority, role, world epoch, topology and exact state version required. Before granting a new occupancy, the server checks the real lake, present dual clock, and fresh complete obstacle frame. The store's compare-and-set must check the exact row revision, old-owner fence and same current head in one authoritative operation. On absence, old owner active, changed generation/map/version, occupied foot, or a concurrent claim, no current entity is created. No old elapsed time may become a step: the previous sequence is reserved, the old span remains unreadable, and new intent starts at the fresh motion timestamp.
+ 
+The isolated test retires/discards the original JS owner and constructs competing fresh owners around the same in-memory SQLite store. The first accepted claim and second rejected claim are real SQL operations, using a true map and isolated roles/clocks. This is **not** disk-backed or a full process restart, and it does not prove any existing production fencing or storage authority.

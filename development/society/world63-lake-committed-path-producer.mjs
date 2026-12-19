@@ -32,7 +32,7 @@ function pinHead(h){
 // readHead/captureBlockers are owner-owned capabilities. The map and immutable
 // local collision frame are server inputs; incoming intent never supplies geometry,
 // timing, target pose, terrain kind, or an externally assembled path.
-export function isolatedLakeMotionProducer({policy,owner,streamId,officialWorld,readHead,captureBlockers}={}){
+export function isolatedLakeMotionProducer({policy,owner,streamId,officialWorld,readHead,captureBlockers,processKey,readDurableEntity,claimDurableEntity}={}){
  if(policy!==isolatedLakeProducerPolicy||!owner||typeof owner!=='object'||!id(streamId)||
   typeof officialWorld?.at!=='function'||typeof readHead!=='function'||typeof captureBlockers!=='function')
   throw Error('isolated owner, game world and trusted producers required');
@@ -133,11 +133,55 @@ export function isolatedLakeMotionProducer({policy,owner,streamId,officialWorld,
   }catch{return rejected('motion-authority-unavailable')}finally{busy=false}
  }
 
+ // Cold backend restart only. The storage port is private and must publish
+ // server-committed entity state, not an arbitrary historical observation.
+ async function restore(caller){
+  if(caller!==owner||busy||cursor||latest||!id(processKey)||typeof readDurableEntity!=='function'||
+    typeof claimDurableEntity!=='function')return rejected('cold-durable-owner-required');
+  busy=true;
+  try{
+   const raw=await readHead(),head=pinHead(raw);
+   if(!head||!id(raw?.entityId)||!id(raw.authorityId))return rejected('current-authority-not-ready');
+   const who=Object.freeze({authorityId:raw.authorityId,entityId:raw.entityId,streamId,processKey,head});
+   const found=await readDurableEntity(who);
+   const sameEntity=[...worldKeys.filter(k=>k!=='sessionBinding'),'version'];
+   if(found?.source!=='isolated-world63-durable-entity-v1'||found.committed!==true||found.ownerFenced!==true||
+      !id(found.revision)||!nat(found.frameRevision)||found.frameRevision<1||found.frameRevision>=Number.MAX_SAFE_INTEGER||
+      !id(found.lastCommitId)||found.lastCommitId!==streamId+':'+found.frameRevision||
+      !equal(found,who,['authorityId','entityId','streamId'])||!equal(found,head,sameEntity)||
+      !validFoot(found)||!nat(found.clock?.worldMs)||!nat(found.clock?.motionMs)||!nat(found.clock?.revision)||
+      found.clock.protocol!==phase||found.clock.worldMs>head.clock.worldMs||found.clock.motionMs>head.clock.motionMs||
+      found.clock.revision>head.clock.revision||!nat(found.blockerRevision)||found.blockerRevision>head.blockerRevision||
+      !nat(found.processedWorldMs)||found.processedWorldMs>head.processedWorldMs)
+    return rejected('durable-entity-not-current');
+   const {x,y,frameRevision,revision}=found;
+   const tile=officialWorld.at(x,y);
+   if(tile?.lake!==true||!nat(tile.key)||tile.key!==found.tileKey||tile.water?.length!==4||
+      parkLakeSurface.some((n,i)=>n!==tile.water[i])||!lakeFooting(tile,x,y)||
+      blocker('street',x,y,officialWorld,true,true))return rejected('durable-water-foot-not-verified');
+   const area=cover(x,y,x,y),pinned=await captureBlockers(head,Object.freeze(area));
+   if(pinned?.owner!==owner||pinned.committed!==true||!equal(pinned,head,headKeys)||
+      !equal(pinned.clock,head.clock,clockKeys)||!box(pinned.coverage)||!covers(pinned.coverage,area)||
+      !Array.isArray(pinned.boxes)||pinned.boxes.length>128||
+      !pinned.boxes.every(rect=>box(rect)&&!inside(rect,x,y,7)))return rejected('cold-foot-not-covered');
+   const latestRaw=await readHead(),current=pinHead(latestRaw);
+   if(!current||!equal(latestRaw,raw,['entityId','authorityId'])||
+      !equal(current,head,headKeys)||!equal(current.clock,head.clock,clockKeys))
+    return rejected('cold-authority-changed');
+   // Storage must compare-and-set only the exact still-current, fenced row
+   // and the pinned current head. It cannot successfully claim twice.
+   if(await claimDurableEntity(who,revision)!==true)return rejected('durable-owner-claim-refused');
+   sequence=frameRevision;
+   cursor={head,x,y,tile};
+   return Object.freeze({ok:true,mode:'durable-current-foot-rebound',maySettle:false});
+  }catch{return rejected('motion-authority-unavailable')}finally{busy=false}
+ }
+
  // Matches the private 8c17 request shape, returns only the exact latest cut.
  // No stale pose is returned merely because an older valid actor asks again.
  function readCommittedFoot(caller,pin){
   return caller===owner&&latest&&pin?.commitId===latest.commitId&&equal(pin,latest,wireKeys)&&
    equal(pin.clock,latest.clock,clockKeys)?latest:null;
  }
- return Object.freeze({seed,step,reconnect,readCommittedFoot});
+ return Object.freeze({seed,step,reconnect,restore,readCommittedFoot});
 }
