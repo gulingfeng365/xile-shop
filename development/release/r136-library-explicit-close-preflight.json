@@ -1,0 +1,54 @@
+{
+  "issue": "#29",
+  "state": "Isolated exact source checkpoint; no website session or deployment.",
+  "release": "R136",
+  "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+  "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+  "percent": 100,
+  "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "asset": "/city2d.js",
+  "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+  "afterSha256": "688137bc234669107b22c534b47225ea0137ff01db7afbcb7b3af3d0d37fe2a5",
+  "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+  "beforeBytes": 358830,
+  "afterBytes": 359451,
+  "hunks": [
+    {
+      "line": 462,
+      "before": "modal.addEventListener('close',()=>{\n silverCurbWait.cancel();tell('回到'+locNames[here()]+'。');refresh()\n});",
+      "after": "modal.addEventListener('close',()=>{\n silverCurbWait.cancel();tell(takeLibraryCloseNotice()||'回到'+locNames[here()]+'。');refresh()\n});"
+    },
+    {
+      "line": 3415,
+      "before": "const libraryReader=tableReader();\nlet libraryReaderPage=null;",
+      "after": "const libraryReader=tableReader();\nlet libraryReaderPage=null,libraryCloseNotice=null;"
+    },
+    {
+      "line": 3428,
+      "before": "function readPublicLibraryTable(){\n if(!libraryReader.open(libraryReaderContext())){tell('请走到阅览桌前再翻阅。');return}",
+      "after": "function finishLibraryTableReading(){\n if(!modal.open||modal.dataset.libraryReader!=='1')return;\n const context=libraryReaderContext();\n libraryCloseNotice=libraryReader.current(context)!==null?context:null;\n closeLibraryReader();\n}\nfunction takeLibraryCloseNotice(){\n const request=libraryCloseNotice;libraryCloseNotice=null;\n if(!request||modal.open||modal.dataset.libraryReader!=='1')return '';\n const current=libraryReaderContext();\n return current?.scope===request.scope&&current.room===request.room?'已合上选读册，可在阅览桌重新翻阅。':''\n}\nfunction readPublicLibraryTable(){\n if(!libraryReader.open(libraryReaderContext())){tell('请走到阅览桌前再翻阅。');return}"
+    },
+    {
+      "line": 3448,
+      "before": "  actions.replaceChildren(back,next,button('合上选读册',closeLibraryReader));",
+      "after": "  actions.replaceChildren(back,next,button('合上选读册',finishLibraryTableReading));"
+    }
+  ],
+  "proofInputs": {
+    "/city2d-reading.js": "095165c3ba84f5f2c8604d6a5a375253a8c5540fab41f1b859deb6dacd608107",
+    "/open-world.html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+    "/city2d.css": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1"
+  },
+  "original": "The existing ordinary authorized free reading table opens and turns the local book. Tapping the actual 合上选读册 clears the book and closes the modal, but only the shared generic 回到… message is rendered. A direct notification after closing would be overwritten by that later native close event. No book-specific confirmation is visible.",
+  "candidate": "An existing explicit 合上 action, still in the same exposed library context when the native close event is handled, now supplies the shared visible status with one accurate book-close message. The message doesn't announce a checkout, return, stored reading progress or reward. Native return and known automatic close retain the prior generic status. The same close callbacks and local stop/refresh behavior run; no persistent watch, control, login or network logic.",
+  "boundary": "Only the library free view/explicit button. This does not add or change any in-game borrowing, reading history, assignments, school validation, outfit, item, permission, transaction or player access; does not overlap the earlier trial reading attendance/source, laptop-style notebook, shop light, lantern or flute work.",
+  "fixture": {
+    "command": "XILE_EXACT_R136_WORKER=/path/to/verified-r136-worker.mjs node --experimental-vm-modules --test development/release/r136-library-explicit-close.test.mjs",
+    "baselinePassed": 4,
+    "candidatePassed": 5,
+    "total": 5,
+    "firstBaselineFailure": "one visible acknowledgement, no generic advert or duplicate actual=[\"回到大学阅览室。\"] expected=[\"已合上选读册，可在阅览桌重新翻阅。\"]",
+    "checked": "Exact R136 tableReader, map eligibility and actual shared+local close handlers with a synthetic authorized book session and native close event queue modeled in V8. Current map status aria role checked in exact HTML. No interface interaction reached a real site and no record created."
+  },
+  "acceptance": "No official acceptance or deployment. A legit existing ordinary world character at the original university library table may open/turn the free book without taking anything and press 合上选读册. Check the status text once and unchanged local closure/reopen, not an assigned reading or inventory change. Need original legal context, not new role or paid item."
+}
