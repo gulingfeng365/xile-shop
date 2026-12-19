@@ -367,7 +367,7 @@ export function transitDoorSlots(mode='公交'){
  const count=tram?5:rail?14:8,slot=(length-21)/count,slots=[];
  for(let i=0;i<count;i++){
   const a=(i-count/2)*slot,b=a+slot-2;
-  const door=tram?i===2:rail?i%4===0:i===count-1||i===2&&!highway||roadCoach&&i===5;
+  const door=tram?i===2:rail?i%4===0:roadCoach?(i===0||i===count-1):false;
   if(door)slots.push({i,a,b,u:(a+b)/2});
  }
  return slots;
@@ -444,13 +444,13 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  const count=boat?6:tram?5:rail?14:8;
  const slot=boat?17:(length-21)/count;
  const paintFace=faceSide=>{
-  const boarding=roadCoach&&streetDoor?.side===faceSide&&faceSide===1?nearestTransitDoorSlot(mode,streetDoor.u):null;
+  const openingAll=roadCoach&&streetDoor?.side===faceSide&&faceSide===1;
   for(let i=0;i<count;i++){
    const a=(i-count/2)*slot,v=faceSide*(boat?18:w-.4),b=a+slot-2;
-   const doorSlot=!boat&&(tram?i===2:rail?i%4===0:i===count-1||i===2&&!highway||roadCoach&&i===5);
+   const doorSlot=!boat&&(tram?i===2:rail?i%4===0:roadCoach?(i===0||i===count-1):false);
    const door=doorSlot&&doorSides.includes(faceSide);
    if(door){
-    const mid=(a+b)/2,opening=boarding?.i===i?1:detail.doors||0,open=opening*(b-a)*.43;
+    const mid=(a+b)/2,opening=openingAll?1:detail.doors||0,open=opening*(b-a)*.43;
     panel(a,b,v,8,h-6,ink);
     panel(a+1,b-1,v,9,12,'#efbd68',null);
     if(opening)panel(a+2,b-2,v,12,h-8,'#1b322c',null);

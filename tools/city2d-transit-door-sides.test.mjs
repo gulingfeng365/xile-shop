@@ -44,10 +44,11 @@ test('street buses keep a visible right door while moving and open only that sid
 
 test('closed and open buses reuse the same right-side door slots without spawning an extra door',()=>{
  const slots=transitDoorSlots('公交');
- assert.deepEqual(slots.map(s=>s.i),[2,5,7]);
+ assert.equal(slots.length,2);
+ assert.deepEqual(slots.map(s=>s.i),[0,7]);
  const stopped={bus:true,stopped:true,atStop:'银杏路',x:0,y:0,angle:0,doorX:36,doorY:30,footX:36,footY:40,color:'#317865'};
  const access=streetBusAccess(stopped),opened=nearestTransitDoorSlot('公交',access.u);
- assert.equal(opened.i,5);
+ assert.equal(opened.i,7);
  assert.ok(slots.some(s=>s.i===opened.i&&s.a===opened.a&&s.b===opened.b&&s.u===opened.u));
  const moving={bus:true,stopped:false,x:0,y:0,angle:0,color:'#317865'};
  const closed=canvas(0),open=canvas(0);
@@ -55,13 +56,19 @@ test('closed and open buses reuse the same right-side door slots without spawnin
  transitVehicle(open.c,0,0,0,'公交','#317865',0,{streetDoor:access});
  const closedDoors=closed.fills.filter(k=>k==='#efbd68').length;
  const openDoors=open.fills.filter(k=>k==='#efbd68').length;
- assert.equal(closedDoors,slots.length);
- assert.equal(openDoors,slots.length);
- assert.equal(closed.fills.includes('#1b322c'),false);
- assert.equal(open.fills.includes('#1b322c'),true);
+ assert.equal(closedDoors,2);
+ assert.equal(openDoors,2);
+ assert.equal(closed.fills.filter(k=>k==='#1b322c').length,0);
+ assert.equal(open.fills.filter(k=>k==='#1b322c').length,2);
  const coachSlots=transitDoorSlots('大巴');
- assert.deepEqual(coachSlots.map(s=>s.i),[5,7]);
- assert.equal(nearestTransitDoorSlot('大巴',36).i,5);
+ assert.ok(coachSlots.length===1||coachSlots.length===2);
+ assert.deepEqual(coachSlots.map(s=>s.i),[0,7]);
+ assert.equal(nearestTransitDoorSlot('大巴',36).i,7);
+ const coachClosed=canvas(0),coachOpen=canvas(0);
+ transitVehicle(coachClosed.c,0,0,0,'大巴','#9c642e',0,{streetDoor:null});
+ transitVehicle(coachOpen.c,0,0,0,'大巴','#9c642e',0,{streetDoor:{side:1,u:36}});
+ assert.equal(coachClosed.fills.filter(k=>k==='#efbd68').length,coachSlots.length);
+ assert.equal(coachOpen.fills.filter(k=>k==='#1b322c').length,coachSlots.length);
  for(const mode of ['有轨电车','地铁','城际']){
   const railSlots=transitDoorSlots(mode);
   assert.ok(railSlots.length>=1,mode);
