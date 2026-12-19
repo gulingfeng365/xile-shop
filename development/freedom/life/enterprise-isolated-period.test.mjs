@@ -9,7 +9,7 @@ import {licences} from '../../../site/city2d-enterprise.js';
 import {isolatedEnterprisePeriod} from '../../../tools/enterprise-isolated-period.mjs';
 
 const it=national?test:test.skip;
-async function closedPeriod(t,legacy){
+async function closedPeriod(t,legacy,{priorDay=false}={}){
  const env=sandbox(':memory:');t.after(()=>env.db.close());
  let now=0;
  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50,paused:false});
@@ -39,21 +39,26 @@ async function closedPeriod(t,legacy){
  const received=await send(owner);
  assert.equal(received.enterprises[id].stock,6);
  const stocked=await readState(env.XILE_DB);
+ let carryOpening=null;
+ if(priorDay){
+  now=(Math.floor((now+28800000)/86400000)+1)*86400000-28800000;
+  await send(owner);carryOpening=await readState(env.XILE_DB);
+ }
  now++;
  if(legacy)env.SOCIETY_ENTERPRISE_COST='isolated';
- await desk(owner);await action(owner,'open');await action(owner,'deposit');
+ await desk(owner);await action(owner,'open');if(!priorDay)await action(owner,'deposit');
  await desk(buyer);
  const sold=await action(buyer,'buy',{price});
  const repeat=await action(buyer,'buy',{price});
  assert.equal(repeat.replay,true);
  assert.equal(repeat.account.deposit,sold.account.deposit);
- await desk(owner);await action(owner,'withdraw');await action(owner,'close');
+ await desk(owner);if(!priorDay)await action(owner,'withdraw');await action(owner,'close');
  const closing=await readState(env.XILE_DB);
  function readReceipts(snapshot){
   return env.db.prepare('SELECT actor,request_id,command,delta,world_ms,version FROM society_receipts WHERE version>? AND version<=? ORDER BY version,command')
    .all(opening.version,snapshot.version);
  }
- return {id,opening,closing,pending,stocked,receipts:readReceipts(closing),pendingReceipts:readReceipts(pending)};
+ return {id,opening,closing,pending,stocked,carryOpening,receipts:readReceipts(closing),pendingReceipts:readReceipts(pending)};
 }
 
 it('one fully reconciled real isolated sale: tax and inventory consumption, not capital, determine the period result',async t=>{
@@ -84,4 +89,26 @@ it('a real older stock sale may have a paid receipt and tax but must never have 
  assert.equal(stocked.state.enterprises[input.id].stock,6);
  assert.deepEqual(isolatedEnterprisePeriod({...input,opening:stocked,receipts:input.receipts.filter(r=>r.version>stocked.version)}),
   {complete:false,netProfit:null,reason:'unknown-cost'});
+});
+
+it('next game day costs a sold unit from its received prior-day lot, not today’s purchases',async t=>{
+ const {id,carryOpening:opening,closing,stocked,receipts}=await closedPeriod(t,false,{priorDay:true});
+ const current=receipts.filter(row=>row.version>opening.version);
+ const book=opening.state.enterprises[id].inventoryCostTrial;
+ assert.equal((opening.state.now+28800000)%86400000,0,'actual shared game clock meets the next day start');
+ assert.ok(stocked.state.now<opening.state.now);
+ assert.deepEqual(book.batches,[{id:'period-proof-order',units:6,procurement:36,freight:12,usedUnits:0}]);
+ assert.equal(opening.state.enterprises[id].stock,6);assert.equal(closing.state.enterprises[id].stock,5);
+ assert.ok(!current.some(row=>JSON.parse(row.command.startsWith('{')?row.command:'{}').op==='order'));
+ const sale=closing.state.enterprises[id].inventoryCostTrial.sales[0];
+ assert.equal(sale.batch,book.batches[0].id);assert.equal(sale.cost,8);
+ const report={id,opening,closing,receipts:current};
+ assert.deepEqual(isolatedEnterprisePeriod(report),{complete:true,netProfit:9,grossSales:18,salesTax:1,
+  costOfGoodsSold:8,inventoryPurchases:0,capitalContributions:0,capitalWithdrawals:0});
+ assert.equal(closing.state.enterprises[id].cash-opening.state.enterprises[id].cash,17,'cash and sold cost are different throughout');
+ for(const absent of ['opening','closing'])assert.deepEqual(isolatedEnterprisePeriod({...report,[absent]:null}),
+  {complete:false,netProfit:null,reason:'unsettled-period'});
+ const incomplete=structuredClone(report);
+ delete incomplete.opening.state.enterprises[id].inventoryCostTrial;
+ assert.deepEqual(isolatedEnterprisePeriod(incomplete),{complete:false,netProfit:null,reason:'unknown-cost'});
 });
