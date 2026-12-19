@@ -653,7 +653,11 @@ document.addEventListener('fullscreenchange',()=>{
 const canOrbit=()=>mapEntryPainted&&(!indoor()||!!exterior())&&!perspective&&
  !worldViewport.classList.contains('flying')&&!document.querySelector('dialog:modal');
 function labelOrbit(){
- $('north').textContent=yaw?yaw*22.5+'°':'北 ↑';
+ const reset=$('north');
+ reset.textContent=yaw?yaw*22.5+'°':'北 ↑';
+ // A fixed aria-label otherwise hides the rotated angle from the accessible name.
+ const label=yaw?'视角回正，当前视角 '+yaw*22.5+' 度':'视角回正';
+ if(reset.getAttribute('aria-label')!==label)reset.setAttribute('aria-label',label);
 }
 function turn(n){
  if(!canOrbit())return;
