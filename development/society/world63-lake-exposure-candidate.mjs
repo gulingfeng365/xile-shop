@@ -113,7 +113,7 @@ export function readWorld63LakeSafetyFooting(officialWorld,record){
  const {tile,boxes}=geometry,{segments,from,at}=record;
  if(!Array.isArray(segments)||segments.length<1||segments.length>64||!int(from,0,at-1)||
     !int(at)||at-from>tickWindow)return null;
- let last=from,prior=null;
+ let last=from,prior=null,start=null;
  const validFoot=p=>point(p)&&officialWorld.at(...p)===tile&&
     !blocker('street',...p,officialWorld,true,true);
  for(const segment of segments){
@@ -122,11 +122,12 @@ export function readWorld63LakeSafetyFooting(officialWorld,record){
      prior&&!same(prior,segment.start)||!['linear','held'].includes(segment.motion)||
      segment.motion==='held'&&!same(segment.start,segment.end)||
      boxes.some(box=>meetsBox(segment.start,segment.end,box)))return null;
-  last=segment.to;prior=segment.end;
+  start??=segment.start;last=segment.to;prior=segment.end;
  }
  if(last!==at)return null;
  const region=lakeFooting(tile,...prior)?.kind??'dry';
  if(region==='dry'&&tailBlocked())return null;
- return Object.freeze({region,completeDeep:region==='deep'&&provesDeep(officialWorld,geometry,record)});
+ return Object.freeze({region,completeDeep:region==='deep'&&provesDeep(officialWorld,geometry,record),
+  start:Object.freeze([...start]),end:Object.freeze([...prior])});
  function tailBlocked(){return blocker('street',...prior,officialWorld,true)}
 }
