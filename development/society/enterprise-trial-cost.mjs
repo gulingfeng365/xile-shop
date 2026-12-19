@@ -64,12 +64,14 @@ export function recordTrialSale(s,q,gross,tax,channel,request=null){
  b.sales.push({number:q.sales+1,request,channel,gross,tax,batch,cost});
 }
 
-export function recordTrialCashFlow(s,q,{site,actor,request,kind,gross,tax,credited,procurement,freight,debited}){
+export function recordTrialCashFlow(s,q,{site,actor,request,kind,gross,tax,credited,procurement,freight,debited,amount}){
  if(!shadowWorlds.has(s)||q.kind!==1||!uint(s.now)||
     ![site,actor,request,q.owner,q.number].every(x=>typeof x==='string'&&x.length>0&&x.length<=160))return;
  if(kind==='retail'&&(![gross,tax,credited].every(uint)||!gross||gross-tax!==credited))return;
  if(kind==='supply'&&(![procurement,freight,debited].every(uint)||!debited||!uint(procurement+freight)||procurement+freight!==debited||actor!==q.owner))return;
- if(!['retail','supply'].includes(kind))return;
+ const capital=kind==='capital-in'||kind==='capital-out';
+ if(capital&&(!uint(amount)||amount===0||actor!==q.owner))return;
+ if(!capital&&!['retail','supply'].includes(kind))return;
  const proof=get(s,q),book=proof.cashShadow??={site,owner:q.owner,licence:q.number,entries:[]};
  const role=cashShadowOwnerRole(s.people?.[q.owner]);
  // An existing, unbound book is not retroactively attributed to a successor.
@@ -78,7 +80,7 @@ export function recordTrialCashFlow(s,q,{site,actor,request,kind,gross,tax,credi
  if(book.site!==site||book.owner!==q.owner||book.licence!==q.number){book.incomplete=true;return}
  if(book.entries.some(x=>x.actor===actor&&x.request===request))return;
  if(book.entries.length>=64){book.incomplete=true;return}
- book.entries.push({actor,request,worldMs:s.now,kind,...(kind==='retail'?{gross,tax,credited}:{procurement,freight,debited})});
+ book.entries.push({actor,request,worldMs:s.now,kind,...(kind==='retail'?{gross,tax,credited}:capital?{amount}:{procurement,freight,debited})});
 }
 
 // Game-day bounds use the project's +08:00 day boundary. Nothing in this
@@ -98,8 +100,21 @@ export function projectTrialCashDay(q,site,actor,person,now){
   const {worldMs,gross,tax,credited,procurement,freight,debited}=x;
   if(x.kind==='retail'&&[gross,tax,credited].every(uint)&&gross>0&&gross-tax===credited)entries.push({kind:'retail',worldMs,gross,tax,credited});
   else if(x.kind==='supply'&&[procurement,freight,debited].every(uint)&&debited>0&&procurement+freight===debited)entries.push({kind:'supply',worldMs,procurement,freight});
+  else if((x.kind==='capital-in'||x.kind==='capital-out')&&x.actor===actor&&uint(x.amount)&&x.amount>0)
+   entries.push({kind:x.kind,worldMs,amount:x.amount});
   else incomplete=true;
  }
  entries.sort((a,b)=>a.worldMs-b.worldMs);
- return {site,licence:q.number,start,end,entries,incomplete,coverage:'captured-only'};
+ const sum=(kind,field)=>{
+  const found=entries.filter(row=>row.kind===kind);
+  if(!found.length)return null;
+  const total=found.reduce((n,row)=>n+row[field],0);
+  if(!uint(total)){incomplete=true;return null}
+  return total;
+ };
+ const totals={grossSales:sum('retail','gross'),salesTax:sum('retail','tax'),salesCredited:sum('retail','credited'),
+  procurement:sum('supply','procurement'),freight:sum('supply','freight'),capitalIn:sum('capital-in','amount'),
+  capitalOut:sum('capital-out','amount')};
+ // The journal does not hold two authoritative period balance anchors.
+ return {site,licence:q.number,start,end,entries,totals,openingCash:null,closingCash:null,incomplete,coverage:'captured-only'};
 }

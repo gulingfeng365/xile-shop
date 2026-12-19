@@ -128,11 +128,14 @@ export function enterprise(s,id,p,a,spot,check){
  case 'price':
   check(Number.isInteger(a.price)&&Math.abs(a.price-license.price)<=8,'报价超出本店价格范围');
   q.price=a.price;entry(q,'新报价 '+a.price+' 元');break;
- case 'deposit':
-  q.cash+=60;entry(q,'经营者增资 60 元');return [-60,q.journal[0]];
- case 'withdraw':
-  check(q.cash>=orderCost+30,'需保留一批进货款');
-  q.cash-=30;entry(q,'经营者取回 30 元');return [30,q.journal[0]];
+ case 'deposit':case 'withdraw':{
+  const fromOwner=a.op==='deposit',before=q.cash;
+  if(!fromOwner)check(q.cash>=orderCost+30,'需保留一批进货款');
+  q.cash+=fromOwner?60:-30;
+  recordTrialCashFlow(s,q,{site:door,actor:id,request:a.request,kind:fromOwner?'capital-in':'capital-out',
+   amount:Math.abs(q.cash-before)});
+  entry(q,fromOwner?'经营者增资 60 元':'经营者取回 30 元');return [fromOwner?-60:30,q.journal[0]]
+ }
  default:check(false,'未知经营操作')
  }
  return [0,q.journal[0]]

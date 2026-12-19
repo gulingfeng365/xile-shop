@@ -58,12 +58,19 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal,rea
       }
       const clock=ms=>new Date(ms+28800000).toISOString().slice(0,16).replace('T',' ');
       const lines=['游戏本日 '+clock(report.start)+' 至 '+clock(report.end)+'（不含末时刻）',
-       '只列已确认记录，不是完整报表。'];
+       '只列已确认记录，不是完整报表。期初和期末现金余额均未核实，不显示净利润。'];
       if(report.incomplete)lines.push('记录不全');
       if(!report.entries.length)lines.push('本期没有可核对的记录');
+      const groups=[['销售收入','grossSales'],['销售税','salesTax'],['销售实入','salesCredited'],['原采购','procurement'],['承运','freight']];
+      const capital=[['经营者转入','capitalIn'],['经营者取回','capitalOut']];
+      const summary=rows=>rows.filter(([,key])=>Number.isSafeInteger(report.totals?.[key]))
+       .map(([label,key])=>label+' '+report.totals[key]+' 联邦币').join('／');
+      if(summary(groups))lines.push('已记录营业现金：'+summary(groups));
+      if(summary(capital))lines.push('非营业内部资金：'+summary(capital));
       for(const row of report.entries)lines.push(clock(row.worldMs)+' · '+(row.kind==='retail'
        ?'销售 '+row.gross+' 联邦币／销售税 '+row.tax+' 联邦币／实际入账 '+row.credited+' 联邦币'
-       :'原采购 '+row.procurement+' 联邦币／承运 '+row.freight+' 联邦币'));
+       :row.kind==='supply'?'原采购 '+row.procurement+' 联邦币／承运 '+row.freight+' 联邦币'
+       :(row.kind==='capital-in'?'经营者转入 ':'经营者取回 ')+row.amount+' 联邦币（内部资金）'));
       body.textContent=base+'\n'+lines.join('\n');
      });
      actions.append(b)
