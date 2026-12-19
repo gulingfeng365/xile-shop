@@ -7,19 +7,19 @@ const start=css.indexOf('/* Official compact map HUD.');
 const mobile=css.slice(start,css.indexOf('#world63Lake:not([hidden])',start));
 const rule=name=>new RegExp(name+'\\{([^}]+)\\}').exec(mobile)?.[1]||'';
 const px=(str,key)=>Number(new RegExp('(?:^|[;\\s])'+key+':(\\d+)px').exec(str)?.[1]);
-const desktopLeft=css.indexOf('.eye-level #eyeToggle');
+const desktopLeft=css.indexOf('.eye-level #tools #eyeToggle');
 const box=(width,right,top,w,h)=>({x:width-right-w,y:top,w,h});
 const fit=(r,p)=>r.x>=p.x&&r.y>=p.y&&r.x+r.w<=p.x+p.w&&r.y+r.h<=p.y+p.h;
 const apart=(a,b)=>a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y;
 test('at 320 and 390 viewport widths all 8 taps fit the same shallow tray with no overlap',()=>{
  const surface=rule('::after');
- const zoom=rule('#zoom'),eye=rule('#eyeToggle:not\\(\\[hidden\\]\\)'),orbit=rule('#orbit:not\\(\\[hidden\\]\\)');
+ const zoom=rule('#zoom'),orbit=rule('#orbit:not\\(\\[hidden\\]\\)');
  assert.match(mobile,/not\(\.eye-level\):not\(\.flying\)::after/);
  assert.match(mobile,/:is\(#zoom,#orbit\) button\{[\s\S]*?width:44px;min-height:44px;height:44px/);
  for(const view of [320,390]){
   const w=view-24,p=box(w,px(surface,'right'),px(surface,'top'),px(surface,'width'),px(surface,'height'));
   const parentRight=12;
-  const parts=[box(w,px(zoom,'right'),px(zoom,'top'),3*44,44),box(w,px(eye,'right'),px(eye,'top'),44,44),
+  const parts=[box(w,px(zoom,'right'),px(zoom,'top'),3*44,44),
    box(w,parentRight,px(orbit,'top'),4*44,44)];
   assert.ok(p.x>=0&&p.y+p.h<152);
   assert.ok(parts.every(r=>fit(r,p)));
@@ -33,5 +33,6 @@ test('desktop/fullscreen layout and all native map actions kept; visible footpri
  assert.match(mobile,/\.world:not\(\.eye-level\)\{--pad:72px\}/);
  assert.match(mobile,/#thumb :is\(#run,#jump,#everyday,#quick\)\{[\s\S]*?width:44px;height:44px;min-width:44px;min-height:44px;[\s\S]*?background-clip:content-box/);
  assert.match(mobile,/\[aria-expanded=true\]/);
- assert.match(mobile,/not\(\[data-view-tools-open\]\) :is\(#zoom,#orbit,#eyeToggle\)\{display:none\}/);
+ assert.match(mobile,/not\(\[data-view-tools-open\]\) :is\(#zoom,#orbit\)\{display:none\}/);
+ assert.match(html,/<div id="tools">[\s\S]*id="eyeToggle"/);
 });

@@ -12,7 +12,7 @@ export function equippedSlots(armory,actor){
   slot:'weapon',
   id:held,
   name:held?(catalogItem(held)?.name||held):'空手',
-  action:held?'卸下武器':'空手',
+   action:held?'卸下':'空手',
   equipped:!!held
  });
  const helmet=actor?.vitals?.armor?.head;
@@ -69,7 +69,7 @@ export function ownedEquipmentCards(armory,actor){
     ?(spec.ammo+' ×'+Number(armory?.ammoByType?.[spec.ammo]||0))
     :(spec.ammo||spec.category||''),
    status:worn?'已装备':vehicle?'已拥有 · 载具':'已拥有',
-   action:vehicle?'召唤载具':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
+   action:vehicle?'去停靠点取车':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
    vehicle,
    tab:spec.kind==='ammo'?'ammo':vehicle?'vehicle':spec.kind==='armor'||spec.kind==='immunity'||spec.id==='riotshield'?'armor':'weapon'
   });
@@ -88,7 +88,7 @@ export function catalogEquipmentCards(armory,actor,{ownedOnly=true}={}){
    name:spec.name,
    subtitle:spec.ammo||spec.category||'',
    status:owned?(armory?.selected===spec.id||armory?.gear?.worn?.immunity===spec.id?'已装备':'已拥有'):'未拥有',
-   action:owned?(isArmoredVehicle(spec.id)?'召唤载具':'装备'):'领取',
+   action:owned?(isArmoredVehicle(spec.id)?'去停靠点取车':'装备'):'领取',
    owned,
    tab:spec.kind==='ammo'?'ammo':isArmoredVehicle(spec.id)?'vehicle':spec.kind==='armor'||spec.kind==='immunity'||spec.id==='riotshield'?'armor':'weapon'
   });

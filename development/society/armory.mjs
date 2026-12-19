@@ -118,7 +118,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   if(granted.item.kind==='vehicle'){
    a.selected=a.selected===model?null:a.selected;
    if(a.items?.[model])delete a.items[model];
-   return [0,'已领取'+granted.item.name+'，可在车库出车驾驶'+(granted.item.cannon?'并使用主炮':'')];
+   return [0,'已领取'+granted.item.name+'，车辆已停在指定停靠点，请步行前往取车'+(granted.item.cannon?'并使用主炮':'')];
   }
   if(['optic','recon','stealth','mobility','support','legacy-mobility'].includes(granted.item.kind)){
    a.gear??={owned:{},worn:{}};

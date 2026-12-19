@@ -20,6 +20,8 @@ import {
 } from '../site/city2d-combat-controls.js';
 import {catalogEquipmentCards,equippedSlots,ownedEquipmentCards} from '../site/city2d-equipment-panel.js';
 import {combatVehicleFleetIndex} from '../site/city2d-combat-vehicles.js';
+import {combatParkingKey} from '../site/city2d-combat-parking.js';
+import {MUZZLE_FLASH_MS,TRACER_MS} from '../site/city2d-combat-fx.js';
 import {heldWeaponScale} from '../site/city2d-weapon-art.js';
 import {
  CASING_POOL_CAP,createCasingPool,createExplosionPool,explosionKeepsBuildingsIntact,muzzleFlashSpec
@@ -134,6 +136,9 @@ test('firing consumes matching caliber ammo, and VFX pools keep casings capped w
  command(s,'owner','fire',{dx:20,dy:0,model:'glock18'});
  assert.equal(s.people.owner.armory.items.glock18.rounds,before-1);
  assert.equal(s.people.owner.armory.items.glock18.ammo,AMMO_9MM);
+ assert.equal(MUZZLE_FLASH_MS,200);
+ assert.equal(TRACER_MS,230);
+ assert.equal(combatParkingKey('pt91-twardy'),'combat:pt91-twardy');
  const flash=muzzleFlashSpec('rifle');
  const suppressed=muzzleFlashSpec('rifle',{suppressed:true});
  const air=muzzleFlashSpec('airgun');
@@ -473,6 +478,9 @@ test('source wiring keeps tap-aim, fire button, dual bars and 超级跑 compatib
  const ui=await readFile(new URL('../site/city2d-armory-ui.js',import.meta.url),'utf8');
  const pocket=await readFile(new URL('../site/city2d-pocket.js',import.meta.url),'utf8');
  assert.match(js,/holdingCombat/);
+ assert.match(js,/assignCombatVehicleBay/);
+ assert.doesNotMatch(js,/已出车 /);
+ assert.doesNotMatch(js,/spot=\{x:x\+52/);
  assert.match(js,/mapTapIntent/);
  assert.match(js,/armory\.choose\(\[a,b\]\)/);
  assert.match(js,/combatTargets/);
@@ -485,7 +493,13 @@ test('source wiring keeps tap-aim, fire button, dual bars and 超级跑 compatib
  assert.match(html,/id="useItem"/);
  assert.match(html,/我的装备/);
  assert.match(html,/军械库/);
- assert.match(html,/卸下武器/);
+ assert.match(html,/关闭装备面板/);
+ assert.match(html,/armoryHead/);
+ assert.doesNotMatch(html,/unequipWeapon/);
+ assert.doesNotMatch(html,/召唤载具/);
+ assert.doesNotMatch(ui,/召唤载具/);
+ assert.match(ui,/去停靠点取车/);
+ assert.match(ui,/停靠点：/);
  assert.match(ui,/combat-armed/);
  assert.match(ui,/armoryTab/);
  assert.match(html,/id="combatFire"[^>]*>[\s\S]*<i>/);
@@ -543,7 +557,7 @@ test('equipment panel defaults to owned items and unequip clears held weapon, ba
  const armory=s.people.owner.armory,actor=s.people.owner;
  const owned=ownedEquipmentCards(armory,actor);
  assert.ok(owned.some(card=>card.id==='ak47'));
- assert.ok(owned.some(card=>card.id==='armored-suv'&&card.action==='召唤载具'));
+ assert.ok(owned.some(card=>card.id==='armored-suv'&&card.action==='去停靠点取车'));
  assert.equal(owned.some(card=>card.id==='awp'),false);
  assert.equal(owned.some(card=>card.id==='deagle'),false);
  const catalog=catalogEquipmentCards(armory,actor,{ownedOnly:false});
