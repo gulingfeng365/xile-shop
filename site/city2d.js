@@ -1086,19 +1086,19 @@ function openStreetInspection(v){
   v.waiting?'这辆车正在减速或等候。':'这辆车正在沿当前车道行驶。';
  $('visit').hidden=true;$('visit').removeAttribute('href');
  if(world63OwnerPlay&&v.bus){
-  const services=silverService.services();
+  const services=silverService.services().filter(leg=>leg.line.route===v.route&&
+   leg.to===v.nextStop&&(!v.atStop||leg.from===v.atStop));
   const choices=services.map(leg=>{
    const station=transportStops.get(leg.from),point=transitPlatformPoint(station,'公交');
    return point&&walkable(point.x,point.y)&&{leg,station,point,range:Math.hypot(x-point.x,y-point.y)};
   }).filter(Boolean);
-  const route=choices.filter(q=>q.leg.line.route===v.route||q.leg.line.name===v.line);
-  const best=(route.length?route:choices).sort((a,b)=>a.range-b.range)[0];
+  const best=choices.sort((a,b)=>a.range-b.range)[0];
   const here=best&&arrivedAtTransitPlatform(best.station,'公交');
   $('body').textContent=pausedWorld?'世界时钟暂停，暂不能上车。':
    here?'已到'+best.leg.from+'站。等这条线的实车停稳开门，地图上才会显示上车按钮。':
     best?'不能在车道上拦车上车。从当前位置走到'+best.leg.from+'站，再等'+best.leg.line.name+'停稳开门。':
-     '这是路上行驶的车辆，不是当前可上车的班次。请在「找地点」查看公交班次。';
-  const next=button(here?'在本站候车':best?'导航到可乘站牌':'查看已开公交',()=>{
+     '未核对到这辆公交同方向的可步行站牌。可在「找地点」另选出行方式。';
+  const next=button(here?'在本站候车':best?'导航到可乘站牌':'打开找地点',()=>{
    modal.close();
    if(here){if(!silverService.wait(best.leg))tell('请走到本站候车点。');return}
    if(best){guideWalkingDestination(best.leg.from+' · 公交站牌',best.point.x,best.point.y);return}
