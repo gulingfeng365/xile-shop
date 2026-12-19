@@ -373,7 +373,14 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(!q.tool)row.prepend(loanArt(q.firm%12));
    const action=make(equipment,'button',q.packed?'拿到手里':'收进背包');
    action.type='button';action.disabled=!canManage;
+   const lanternScope=q.tool==='lantern'?officialIdentity():null;
    action.onclick=async()=>{
+    if(q.tool==='lantern'){
+     if(!dialog.open||!action.isConnected)return;
+     if(!lanternScope||document.hidden||officialIdentity()!==lanternScope){
+      renderMapBag();notice('角色状态未确认，纸灯笼未变动。同步后请重新选择。');return
+     }
+    }
     const latest=state()?.me?.carried;
     if(!localEnabled||state()?.paused!==false||latest?.firm!==q.firm||latest.ticket!==q.ticket||Boolean(latest.packed)!==Boolean(q.packed)){
      renderMapBag();notice('领用状态已变化，请重新选择。');return
