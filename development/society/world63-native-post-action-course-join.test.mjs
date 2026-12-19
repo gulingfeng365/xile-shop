@@ -12,7 +12,7 @@ import {lakeFooting} from '../../site/city2d-geometry.js';
 import {createIsolatedPostActionCourseShore,isolatedPostActionCourseShorePolicy} from './world63-post-action-course-shore.mjs';
 import {world63SingleSwimShore} from './world63-single-swim-course-binding.mjs';
 
-async function openCase(movement,fleet){
+export async function openCase(movement,fleet,fixtureActor={uid:'test:uid',cid:'test:cid',generation:3}){
  const {isolatedLakeMotionProducer,isolatedLakeProducerPolicy,encodeIsolatedLakeAuthority,isolatedLakeDurableDDL,
   isolatedLakeNativeActionPolicy,isolatedLakeNativeActionService}=movement;
  const {isolatedWorldMotionScene,isolatedWorldMotionSceneDDL,apricot6MotionHandoffIsolatedDDL,makeApricot6PrivateFootCursor}=fleet;
@@ -32,7 +32,7 @@ const tile=world.at((coreI+1)*width+420,streetTop(coreJ+1)+343);
 assert.equal(tile?.key,121);assert.equal(tile?.lake,true);
 const epochId='national-initial-world.formal.v2',epochWorldMs=1000;
 const authorityId='test:authority',entityId='test:entity';
-let head={uid:'test:uid',cid:'test:cid',sessionBinding:'test:old-session',generation:3,worldEpoch:epochId+':'+epochWorldMs,
+let head={uid:fixtureActor.uid,cid:fixtureActor.cid,sessionBinding:'test:old-session',generation:fixtureActor.generation,worldEpoch:epochId+':'+epochWorldMs,
  epochWorldMs,topologyVersion:'test:map',version:2,processedWorldMs:2500,blockerRevision:1,controlRevision:1,frameRevision:1,
  authorityId,entityId,clock:{protocol:'world63-dual-phase-v1',paused:false,rate:1.5,revision:1,worldMs:2600,motionMs:1000}};
 const initialFoot={...head,committed:true,room:'street',mode:'foot',commitId:'test:seed',x:tile.x+645,y:tile.y+343};
