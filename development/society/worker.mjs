@@ -5,7 +5,7 @@ import {readWorldCalendar} from '../../site/city2d-world-calendar.js';
 import {rotateIsolatedRelayIfNeeded} from '../freedom/shark/event-archive.mjs';
 import {readEmploymentHistory} from '../freedom/shark/employment-history.mjs';
 import {projectFarmTrial,farmTrialConfig,farmPlotSite} from './farm-trial.mjs';
-import {enableIsolatedEnterpriseCost} from './enterprise-trial-cost.mjs';
+import {enableIsolatedEnterpriseCost,isolatedCashShadowEnabled,projectTrialCashDay} from './enterprise-trial-cost.mjs';
 import {farmPresenceSite,indoorFarmTrialId} from '../../site/city2d-farm-sites.js';
 import {cultureView} from './culture.mjs';
 import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
@@ -208,9 +208,12 @@ export default {
  async fetch(req,env){
   const url=new URL(req.url);
   const backpack=url.pathname==='/api/world/society/official-backpack';
+  const shadow=url.pathname==='/api/world/society/enterprise-cash-shadow';
+  if(shadow&&!isolatedCashShadowEnabled(env))return reply({},404);
+  if(shadow&&req.method!=='GET')return reply({},405);
   if(backpack&&(env.SOCIETY!=='sandbox'||env.SOCIETY_OFFICIAL_BACKPACK!=='isolated'))return reply({},404);
   if(backpack&&req.method!=='GET')return reply({},405);
-  if(!backpack&&(!['enabled','sandbox'].includes(env.SOCIETY)||!['/api/world/society','/api/world/society/presence'].includes(url.pathname)))return reply({},404);
+  if(!backpack&&!shadow&&(!['enabled','sandbox'].includes(env.SOCIETY)||!['/api/world/society','/api/world/society/presence'].includes(url.pathname)))return reply({},404);
   try{
    if(!['GET','POST'].includes(req.method))return reply({},405);
    const cookie=env.SOCIETY==='sandbox'?'trial_id':'__Host-xile_session';
@@ -218,6 +221,24 @@ export default {
    const session=token&&await env.XILE_DB.prepare('SELECT user_id FROM sessions WHERE token_hash=? AND expires_at>?')
     .bind(await hash(token),new Date().toISOString()).first();
    if(!session)return reply({error:'请登录官网账号'},401);
+   if(shadow){
+    const site=url.searchParams.get('site');
+    if(!/^[A-Za-z0-9_-]{1,100}$/.test(site??''))return reply({},400);
+    // Scoped owner and both entity bodies come from the same committed read.
+    // Unlike the general society GET this never advances or commits the world.
+    const row=await env.XILE_DB.prepare(
+     `SELECT json_extract(w.body,?) AS shop,p.body AS person,json_extract(w.body,'$.now') AS persisted
+        FROM society_world w JOIN society_entities p ON p.kind='people' AND p.entity_id=?
+       WHERE w.singleton=1 AND json_extract(w.body,?)='open'`)
+     .bind('$.enterprises."'+site+'"',session.user_id,'$.development."'+site+'".phase').first();
+    if(!row?.shop)return reply({},404);
+    const q=JSON.parse(row.shop);
+    if(q?.owner!==session.user_id)return reply({},404);
+    const {now}=await sample(env);
+    if(!Number.isSafeInteger(row.persisted)||now<row.persisted)return reply({},503);
+    const report=projectTrialCashDay(q,site,session.user_id,JSON.parse(row.person),now);
+    return report?reply(report):reply({},404);
+   }
    if(backpack){
     try {
      const inventory=await readOfficialInventory(env.XILE_DB,session.user_id);

@@ -39,11 +39,18 @@ if(import.meta.main){
   env.SOCIETY_WORLD_EVENTS='isolated';
   if(process.env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated')env.SOCIETY_WORLD_EVENT_ARCHIVE='auto-isolated';
  }
+ const cashShadow=process.env.SOCIETY_ENTERPRISE_SHADOW==='isolated';
+ if(cashShadow){
+  if(process.env.TRIAL_DB!==':memory:'||process.env.TRIAL_MANAGED!=='1'||!process.send)
+   throw Error('Enterprise cash shadow requires a managed memory-only preview');
+  env.SOCIETY_ENTERPRISE_COST='isolated';
+  env.SOCIETY_ENTERPRISE_SHADOW='isolated';
+ }
  setInterval(()=>processWorld(env).catch(console.error),30000);
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   let file=url.pathname.slice(1)||(process.env.CITY_NATIONAL==='1'?'index':'life');
-  if(['api/world/society','api/world/society/presence','api/world/society/official-backpack'].includes(file)){
+  if(['api/world/society','api/world/society/presence','api/world/society/official-backpack','api/world/society/enterprise-cash-shadow'].includes(file)){
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    // The private Cloud portal terminates TLS upstream.
    const forwarded=req.headers['x-forwarded-host']||req.headers.host;

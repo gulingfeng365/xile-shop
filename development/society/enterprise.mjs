@@ -6,7 +6,7 @@ import {address,shiftMs} from '../../site/city2d-jobs.js';
 import {originY} from '../../site/city2d-region.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {inCustody} from '../../site/city2d-law.js';
-import {prepareTrialBatch,receiveTrialBatch,recordTrialSale,recordTrialCashFlow} from './enterprise-trial-cost.mjs';
+import {prepareTrialBatch,receiveTrialBatch,recordTrialSale,recordTrialCashFlow,projectTrialCashDay,allowCashShadowRead} from './enterprise-trial-cost.mjs';
 
 function entry(q,text){
  q.journal.unshift(text);q.journal.length=Math.min(6,q.journal.length)
@@ -75,7 +75,7 @@ function benefit(p,kind,now){
 export function enterpriseView(s,actor){
  if(!s.enterprises)return;
  return Object.fromEntries(Object.entries(s.enterprises).map(([door,{owner,inventoryCostTrial:unused,...q}])=>[door,owner===actor?
-  {...q,mine:true}:{kind:q.kind,open:q.open,stock:q.stock,price:q.price,number:q.number}]))
+  {...q,mine:true,...(allowCashShadowRead(s)&&projectTrialCashDay({...q,owner,inventoryCostTrial:unused},door,actor,s.people?.[actor],s.now)?{cashShadowReadable:true}:{})}:{kind:q.kind,open:q.open,stock:q.stock,price:q.price,number:q.number}]))
 }
 export function enterprise(s,id,p,a,spot,check){
  const door=a.id,parcel=byDoor.get(door),site=s.development?.[door];

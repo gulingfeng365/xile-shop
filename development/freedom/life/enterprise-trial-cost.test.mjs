@@ -6,7 +6,7 @@ import {readState} from '../../society/storage.mjs';
 import {enableIsolatedEnterpriseCost,prepareTrialBatch,receiveTrialBatch,recordTrialSale,recordTrialCashFlow} from '../../society/enterprise-trial-cost.mjs';
 import {national,streetTop,streetInset} from '../../../site/city2d-grid.js';
 import {districtSites} from '../../../site/city2d-development.js';
-import {licences} from '../../../site/city2d-enterprise.js';
+import {licences,shopCounter} from '../../../site/city2d-enterprise.js';
 
 (national?test:test.skip)('isolated Worker costs a genuine new lot sale once, without publishing costing evidence',async t=>{
  const env=sandbox(':memory:');
@@ -92,6 +92,75 @@ import {licences} from '../../../site/city2d-enterprise.js';
  assert.equal(anchor.get(retail.actor,retail.request).world_ms,retail.worldMs);
  assert.equal(anchor.get(retail.actor,retail.request).delta,-retail.gross);
  assert.ok(!Object.hasOwn(shadow,'netProfit'));
+ // Original licensed counter → actual authenticated GET, intercepted only at
+ // the transport edge. Reject any non-SELECT DB operation in the read path.
+ const noWrites={...env,XILE_DB:{prepare(sql){
+  assert.match(sql.trim(),/^SELECT\s/);return env.XILE_DB.prepare(sql);
+ }}};
+ const requestRead=(who,door=id,method='GET',settings=noWrites)=>worker.fetch(
+  new Request(origin+'/api/world/society/enterprise-cash-shadow?site='+encodeURIComponent(door),{
+   method,headers:{cookie:'trial_id='+who.token}
+  }),settings);
+ const current=await send(owner);
+ assert.equal(current.enterprises[id].cashShadowReadable,true);
+ const ownerView=await requestRead(owner);
+ assert.equal(ownerView.status,200); assert.equal(ownerView.headers.get('cache-control'),'no-store');
+ const report=await ownerView.json();
+ assert.deepEqual(report.entries,[
+  {worldMs:orderAt,kind:'supply',procurement:36,freight:12},
+  {worldMs:now,kind:'retail',gross:18,tax:1,credited:17}
+ ]);
+ assert.ok(report.start<=orderAt&&now<report.end);
+ assert.equal(report.coverage,'captured-only');
+ assert.equal(report.incomplete,false);
+ assert.ok(!JSON.stringify(report).includes('econ-proof-'));
+ assert.ok(!Object.hasOwn(report,'netProfit'));
+ assert.equal((await requestRead(buyer)).status,404);
+ assert.equal((await requestRead(owner,'other-door')).status,404);
+ assert.equal((await requestRead(owner,id,'POST')).status,405);
+ assert.equal((await requestRead(owner,id,'GET',{...noWrites,SOCIETY_ENTERPRISE_SHADOW:undefined})).status,404);
+ assert.equal((await requestRead(owner,id,'GET',{...noWrites,SOCIETY:'enabled'})).status,404);
+
+ const body={},title={},modal={open:true},actions={children:[],replaceChildren(){this.children=[]},
+  append(x){this.children.push(x)},contains(x){return this.children.includes(x)}};
+ let snapshot=current;
+ const society={tradeSnapshot:()=>snapshot,compete(){assert.fail('cash read called a transaction')}};
+ const render=()=>shopCounter({id,kind:1,button:(label,click)=>({label,click}),society,body,title,actions,modal,
+  readCashShadow:door=>requestRead(owner,door)});
+ render();
+ const cash=()=>actions.children.find(x=>x.label==='查看本期已确认现金（隔离）');
+ await cash().click();
+ assert.match(body.textContent,/原采购 36 联邦币／承运 12 联邦币/);
+ assert.match(body.textContent,/销售 18 联邦币／销售税 1 联邦币／实际入账 17 联邦币/);
+ assert.match(body.textContent,/不是完整报表/);
+ const future=cash().click();
+ snapshot={...snapshot,enterprises:{}};await future;
+ assert.match(body.textContent,/经营身份或柜台已更新/);
+ assert.doesNotMatch(body.textContent,/实际入账|原采购/);
+ render();assert.equal(cash(),undefined);
+ const retailAt=now;
+ now=report.end;
+ assert.deepEqual((await (await requestRead(owner)).json()).entries,[],'the prior day is excluded at the boundary');
+ now=retailAt;
+
+ const ownerRow=env.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(owner.id).body;
+ const updateRole=env.db.prepare("UPDATE society_entities SET body=? WHERE kind='people' AND entity_id=?");
+ const successor={...JSON.parse(ownerRow),generation:(JSON.parse(ownerRow).generation??1)+1};
+ updateRole.run(JSON.stringify(successor),owner.id);
+ assert.equal((await requestRead(owner)).status,404,'a following role under the same login is not the recorded role');
+ updateRole.run(ownerRow,owner.id);
+ const liveHead=env.db.prepare('SELECT body FROM society_world WHERE singleton=1').get().body;
+ const nextOwner=JSON.parse(liveHead);
+ nextOwner.enterprises[id].owner=buyer.id;
+ const writeHead=env.db.prepare('UPDATE society_world SET body=? WHERE singleton=1');
+ writeHead.run(JSON.stringify(nextOwner));
+ assert.equal((await requestRead(owner)).status,404,'the previous owner no longer has shop permission');
+ assert.equal((await requestRead(buyer)).status,404,'a later owner does not inherit the old cash book');
+ nextOwner.enterprises[id].owner=owner.id;
+ nextOwner.enterprises[id].number+='-new';
+ writeHead.run(JSON.stringify(nextOwner));
+ assert.equal((await requestRead(owner)).status,404,'a new licence cannot read the old book');
+ writeHead.run(liveHead);
  const known={
   confirmedSales:sales.length,grossSales:sales.reduce((total,r)=>total-r.delta,0),
   observedSalesTax:tax,costOfGoodsSold:privateProof.sales[0].cost,netProfit:null

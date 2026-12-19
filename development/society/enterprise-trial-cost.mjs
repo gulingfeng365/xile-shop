@@ -1,12 +1,20 @@
 // Trial-only costing. The world worker explicitly opts an isolated snapshot in.
 // These evidence rows never move funds and are not exposed by enterpriseView.
 const worlds=new WeakSet(),shadowWorlds=new WeakSet();
+export const isolatedCashShadowEnabled=env=>env?.SOCIETY==='sandbox'&&env.SOCIETY_ENTERPRISE_COST==='isolated'&&env.SOCIETY_ENTERPRISE_SHADOW==='isolated';
+export function cashShadowOwnerRole(entity){
+ if(!entity)return null;
+ const {cid=null,generation=1}=entity;
+ if(cid!==null&&(typeof cid!=='string'||!cid||cid.length>160)||!Number.isSafeInteger(generation)||generation<1)return null;
+ return JSON.stringify([cid,generation]);
+}
 export function enableIsolatedEnterpriseCost(s,env){
  if(env?.SOCIETY==='sandbox'&&env.SOCIETY_ENTERPRISE_COST==='isolated'){
   worlds.add(s);
   if(env.SOCIETY_ENTERPRISE_SHADOW==='isolated')shadowWorlds.add(s)
  }
 }
+export const allowCashShadowRead=s=>shadowWorlds.has(s);
 const enabled=s=>worlds.has(s);
 const uint=n=>Number.isSafeInteger(n)&&n>=0;
 const signature=d=>d&&JSON.stringify([d.source,d.carrier,d.due,d.km]);
@@ -63,8 +71,35 @@ export function recordTrialCashFlow(s,q,{site,actor,request,kind,gross,tax,credi
  if(kind==='supply'&&(![procurement,freight,debited].every(uint)||!debited||!uint(procurement+freight)||procurement+freight!==debited||actor!==q.owner))return;
  if(!['retail','supply'].includes(kind))return;
  const proof=get(s,q),book=proof.cashShadow??={site,owner:q.owner,licence:q.number,entries:[]};
+ const role=cashShadowOwnerRole(s.people?.[q.owner]);
+ // An existing, unbound book is not retroactively attributed to a successor.
+ if(role&&book.ownerRole===undefined&&book.entries.length===0)book.ownerRole=role;
+ if(book.ownerRole!==undefined&&book.ownerRole!==role){book.incomplete=true;return}
  if(book.site!==site||book.owner!==q.owner||book.licence!==q.number){book.incomplete=true;return}
  if(book.entries.some(x=>x.actor===actor&&x.request===request))return;
  if(book.entries.length>=64){book.incomplete=true;return}
  book.entries.push({actor,request,worldMs:s.now,kind,...(kind==='retail'?{gross,tax,credited}:{procurement,freight,debited})});
+}
+
+// Game-day bounds use the project's +08:00 day boundary. Nothing in this
+// partial view turns lack of receipts into zero income or full cost coverage.
+export function projectTrialCashDay(q,site,actor,person,now){
+ const book=q?.inventoryCostTrial?.cashShadow,role=cashShadowOwnerRole(person);
+ if(q?.kind!==1||!role||q.owner!==actor||!book||book.site!==site||
+   book.owner!==actor||book.licence!==q.number||book.ownerRole!==role||
+   !uint(now)||!Array.isArray(book.entries)||book.entries.length>64)return null;
+ const end=(Math.floor((now+28800000)/86400000)+1)*86400000-28800000,start=end-86400000;
+ if(!Number.isSafeInteger(end))return null;
+ const entries=[];
+ let incomplete=book.incomplete===true;
+ for(const x of book.entries){
+  if(!x||!uint(x.worldMs)||x.worldMs>now){incomplete=true;continue}
+  if(x.worldMs<start||x.worldMs>=end)continue;
+  const {worldMs,gross,tax,credited,procurement,freight,debited}=x;
+  if(x.kind==='retail'&&[gross,tax,credited].every(uint)&&gross>0&&gross-tax===credited)entries.push({kind:'retail',worldMs,gross,tax,credited});
+  else if(x.kind==='supply'&&[procurement,freight,debited].every(uint)&&debited>0&&procurement+freight===debited)entries.push({kind:'supply',worldMs,procurement,freight});
+  else incomplete=true;
+ }
+ entries.sort((a,b)=>a.worldMs-b.worldMs);
+ return {site,licence:q.number,start,end,entries,incomplete,coverage:'captured-only'};
 }

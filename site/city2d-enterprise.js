@@ -7,7 +7,7 @@ export const licences=[
 ];
 export const orderCost=48,openingCapital=120;
 
-export function shopCounter({id,kind,society,button,title,body,actions,modal}){
+export function shopCounter({id,kind,society,button,title,body,actions,modal,readCashShadow=site=>fetch('/api/world/society/enterprise-cash-shadow?site='+encodeURIComponent(site),{cache:'no-store',credentials:'same-origin'})}){
  const licence=licences[kind];
  function show(data,notice=''){
   if(!data)return;
@@ -42,7 +42,32 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     if(shop.price<licence.price+8)add('提价至 '+(shop.price+2)+' 元','price',shop.price+2);
     add('追加 60 元','deposit');
     if(shop.cash>=orderCost+30)add('取回 30 元','withdraw');
-    text.push(...shop.journal.slice(0,3))
+    text.push(...shop.journal.slice(0,3));
+    if(shop.cashShadowReadable===true){
+     const base=text.filter(Boolean).join('\n');
+     const b=button('查看本期已确认现金（隔离）',async()=>{
+      b.disabled=true;
+      body.textContent=base+'\n正在读取已确认现金记录…';
+      let report;
+      try{const response=await readCashShadow(id);if(response.ok)report=await response.json()}catch{}
+      if(!modal.open||!actions.contains(b))return;
+      b.disabled=false;
+      if(society.tradeSnapshot()?.enterprises?.[id]!==shop){body.textContent='经营身份或柜台已更新，请重新打开。';return}
+      if(report?.site!==id||report.licence!==shop.number||report.coverage!=='captured-only'){
+       body.textContent=base+'\n本期已确认现金记录暂不可读';return
+      }
+      const clock=ms=>new Date(ms+28800000).toISOString().slice(0,16).replace('T',' ');
+      const lines=['游戏本日 '+clock(report.start)+' 至 '+clock(report.end)+'（不含末时刻）',
+       '只列已确认记录，不是完整报表。'];
+      if(report.incomplete)lines.push('记录不全');
+      if(!report.entries.length)lines.push('本期没有可核对的记录');
+      for(const row of report.entries)lines.push(clock(row.worldMs)+' · '+(row.kind==='retail'
+       ?'销售 '+row.gross+' 联邦币／销售税 '+row.tax+' 联邦币／实际入账 '+row.credited+' 联邦币'
+       :'原采购 '+row.procurement+' 联邦币／承运 '+row.freight+' 联邦币'));
+      body.textContent=base+'\n'+lines.join('\n');
+     });
+     actions.append(b)
+    }
    }
   }
   add('刷新账目');body.textContent=text.filter(Boolean).join('\n')
