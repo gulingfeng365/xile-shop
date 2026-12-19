@@ -1,0 +1,86 @@
+{
+  "issue": "#29",
+  "status": "HOLD pending opportunity to observe already-certified ordinary game player; not deployed or website accepted",
+  "productCheckpoint": "925ff53ad6a2d7c946485d3cbe5223338adc3747",
+  "preparation": {
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "worker": {
+      "before": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+      "after": "c1bc605ffbd98834f7ef743fe2e034779051ba886de3ee3078fb773ef3ecb44f",
+      "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+      "beforeBytes": 2337854,
+      "afterBytes": 2338094,
+      "assetCount": 134
+    },
+    "assets": {
+      "/city2d.js": {
+        "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "after": "c62039291dc1310b546f6c6df7383ed570115417d70147b98919213ea13f8809",
+        "rollback": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "beforeBytes": 358830,
+        "afterBytes": 359356,
+        "gzipBefore": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+        "gzipAfter": "818fb160f5fdd2e7e092bb59d75a354151903000db6102328bb9a77a44bdc31d",
+        "gzipBeforeBytes": 120584,
+        "gzipAfterBytes": 120739
+      },
+      "/open-world.html": {
+        "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "after": "356b8001382048e15caea11634ce4fe741c0f3c25ea0bd16486af97e132c95e1",
+        "rollback": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "beforeBytes": 14201,
+        "afterBytes": 14229,
+        "gzipBefore": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+        "gzipAfter": "3b4b43d05dd3bb77e197db5ffb604839120c115ab1aad1c9f386fc93bab2fdf6",
+        "gzipBeforeBytes": 5419,
+        "gzipAfterBytes": 5443
+      }
+    },
+    "untouched": {
+      "/city2d-region.js": "b70c7161f056f934fc16b3b18b26771ab9dadf735d12d0d7f4fca23dff9fdefc",
+      "/city2d-roam.js": "a667722a1776357f878d2ce9fba32d0e51e95f937609226560a75d8c878e26ca",
+      "/city2d-geometry.js": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "/city2d-grid.js": "33ab56401784d634dd089c025e0470c1c39e1089baf083fee839ef426546d0ad",
+      "/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+      "/city2d-streets.js": "36be6169c2bc3a202ddb5b48df521dba482843d48eef69236ab2af014b6c0f2a",
+      "/city2d.css": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+      "/city2d-society.js": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b"
+    },
+    "cache": {
+      "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "new": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-lake-training-proof-925ff53",
+      "path": "/world63-assets/city2d.js",
+      "oldUses": 1,
+      "newUses": 1,
+      "variantWasUnused": true,
+      "changedOnlyHtmlOneAttr": true
+    },
+    "backendChanged": false,
+    "transport": "Cloudflare hosted V8 Web CompressionStream gzip; no network request other than read-only management metadata + artifact; exact asset re-decompression twice, not browser cache behavior or public-route execution."
+  },
+  "exactHtmlHunk": {
+    "line": 5,
+    "before": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+    "after": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-lake-training-proof-925ff53\""
+  },
+  "scope": "Only /city2d.js (all three already-tested lake display hunks from product checkpoint) and /open-world.html (one script src query on L5). No CSS, game state, backend, bindings, or prior R136 content changed. Do not substitute the archive mirror or merge a stale whole file.",
+  "originalRouting": {
+    "route": "let h=g.pathname===\"/open-world\",p=h?\"/open-world.html\":g.pathname.startsWith(bs)?\"/\"+g.pathname.slice(bs.length):\"\",x=p&&m.get(p);if(!x||!h&&p.endsWith(\".html\"))return new Response(null,{status:404,headers:b1});if(![\"GET\",\"HEAD\"].includes(u.method))return new Response(null,{status:405,headers:{...b1,Allow:\"GET, HEAD\"}});let b=!1,w=!1;if(h)",
+    "hasPrivateNoStore": true,
+    "hasCookieVary": true,
+    "boundary": "Static route path lookup uses pathname rather than search; we did not request a public or logged-in route."
+  },
+  "candidateCache": "One new script URL is emitted by the HTML, the original version suffix accumulates unchanged before the lake identifier. Static Worker dispatch is by pathname, unchanged. Old/new queries are different asset URL identities but may resolve to the same static asset after a release; this check is not a claim that client, CDN, or service-worker caches were exercised.",
+  "recovery": "At the compressed member level restore the exact original base64/gzip literals for map and HTML, not gzip again. Equality with the entire verified previous Worker was checked. Keep R136 deployment metadata as the rollback target if separately authorized later.",
+  "reproduction": {
+    "sourceProof": "The adjacent .cloud-check.js is the exact JS used with the authorized read-only management connector (execute the async arrow; it GETs deployment metadata and artifact only and returns hashes). It fails closed if Cloudflare no longer serves the pinned 100% R136 exact module, and does not request the published application or save/rebuild secrets.",
+    "format": "CompressionStream gzip in the verified hosted runtime. If a different compression implementation produces different bytes, compare both decoded SHA values, enforce the same scope, generate a fresh full fingerprint, and repeat inverse verification. Do not label a different compressed artifact as this exact fingerprint.",
+    "boundary": "No repeat of the already-proven seven gameplay cases. This is packaging and source-level cache identity only; no route playback, live browser, QA account access, or deployment."
+  },
+  "releaseDecision": {
+    "state": "HOLD",
+    "firstMissingProof": "No verified legitimate pre-existing paid or unpaid formal certification record for a normal test character. Do not create or mutate accounts, grant training, change world/player data, or use production to manufacture a positive-case.",
+    "scopeOfFutureAcceptance": "At the already implemented fictional park lake, an authorized ordinary account can confirm known state only if a current pre-existing certificate for the verified same role/generation is legitimately known as an acceptance precondition. Unknown-only check cannot certify the affirmative state; keep the verified fixture and unverified formal status separate."
+  }
+}
