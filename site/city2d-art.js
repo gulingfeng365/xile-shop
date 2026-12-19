@@ -721,7 +721,15 @@ export function blockArt(block,flat=false,resolution=2){
       else if(lot.tower)forecourt(c,lot);
       else if(use)facade(lot);
       else if(block.place){
-        if(block.place.kind===2&&u>460)for(let k=0;k<5;k++)planter(u-70,v-110+k*22,140);
+        if(block.place.kind===2&&u>460){
+          const surveyedWheat=national&&block.key===226617031&&lot.plotId==='road-906468127'&&
+            terrain==='farmland'&&block.landscape?.crop==='小麦'&&!block.water&&!block.portBasin&&!block.place.canal;
+          for(let k=0;k<(surveyedWheat?3:5);k++)planter(u-70,v-110+k*22,140);
+          if(surveyedWheat){
+            // Only the dry lower part of this confirmed field; the full bed meets roadside metal.
+            c.save();c.translate(u,v-14);c.scale(2/3,.36);geographicField(0,0,block.landscape.crop);c.restore();
+          }
+        }
       }
       else if(['waterfront','wetland'].includes(terrain))water(u,v-60,117,64);
       else if(terrain==='farmland'){
