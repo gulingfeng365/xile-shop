@@ -3169,6 +3169,7 @@ function elevator(lot){
 }
 // Only the actual first-floor address of the current official lease can load
 // the home editor. The server independently resolves the same identity.
+function officialHomeBinding(){return officialHomeDeskBinding(true)}
 function officialHomeDeskBinding(active){
  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
     society?.live()!==true||society.sessionRejected())return null;
@@ -3178,7 +3179,6 @@ function officialHomeDeskBinding(active){
  const address=apartment(lease.unit),key=address.id+':1';
  return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
 }
-function officialHomeBinding(){return officialHomeDeskBinding(true)}
 function officialRentalExit(){
  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
     society?.sessionRejected()!==false)return undefined;

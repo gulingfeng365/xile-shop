@@ -5,7 +5,7 @@ import {homeLeaseTiming} from '../../../site/city2d-world-calendar.js';
 import {shiftMs} from '../../../site/city2d-jobs.js';
 import {wards,apartment} from '../../../site/city2d-atlas.js';
 const text=readFileSync(new URL('../../../site/city2d.js',import.meta.url),'utf8');
-const floorStart=text.indexOf('function officialHomeDeskBinding(active){'),floorEnd=text.indexOf('function officialRentalExit(){',floorStart);
+const floorStart=text.indexOf('function officialHomeBinding(){'),floorEnd=text.indexOf('function officialRentalExit(){',floorStart);
 const at=text.indexOf("  dialogAt('service');\n  const add=(title,fn)=>$('rides').append(button(title,fn));");
 const end=text.indexOf("  if(floor===1&&society.live()&&development[lot.plotId]?.phase==='open'){",at);
 assert.ok(floorStart>=0&&floorEnd>floorStart&&at>=0&&end>at);
