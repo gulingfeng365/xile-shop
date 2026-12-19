@@ -1,4 +1,4 @@
-import {placeBlock,coreX,coreY} from './city2d-grid.js';
+import {placeBlock,coreX,coreY,streetMotionMs} from './city2d-grid.js';
 import {localLane} from './city2d-grid.js';
 import {expansion} from './city2d-cities.js';
 // One cross-section shared by vehicle centres, ballast, boarding and collision.
@@ -91,7 +91,7 @@ export function section(road,u){
  return {mid:440+(rail.mid-440)*f,half:localLane+((road.tram?rail.half:express.half)-localLane)*f,mix:f}
 }
 export function railClock(t,dir=1){
- const phase=((t/1000+(dir<0?7:0))%16+16)%16;
+ const phase=((streetMotionMs(t)/1000+(dir<0?7:0))%16+16)%16;
  return {phase,waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
 }
 

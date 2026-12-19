@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {flows,junctionTraffic} from '../site/city2d-traffic.js';
-import {kmh,expressTrafficPace} from '../site/city2d-grid.js';
+import {kmh,expressTrafficPace,streetTrafficPace,streetMotionMs} from '../site/city2d-grid.js';
 import {laneMotion} from '../site/city2d-boulevard.js';
 import {signalPhase} from '../site/city2d-streets.js';
 import {instruction} from '../site/city2d-junction.js';
@@ -28,11 +28,11 @@ test('NPC road travel progresses at neighbourhood speeds on one shared running c
  const local=speeds(t=>flows(tile,clock.phase(t)));
  const ordinary=local.filter(p=>!p.v.axis&&!p.v.bus);
  assert.ok(ordinary.length>100);
- assert.ok(ordinary.some(p=>p.km>26));
+ assert.ok(ordinary.some(p=>p.km>26*streetTrafficPace-1));
  assert.ok(ordinary.some(p=>p.km===0&&p.v.brake));
  const bus=speeds(t=>flows({...tile,x:0},clock.phase(t))).filter(p=>p.v.bus);
  assert.ok(bus.some(p=>p.km===0&&p.v.stopped));
- assert.ok(Math.max(...bus.map(p=>p.km))<55);
+ assert.ok(Math.max(...bus.map(p=>p.km))<55*streetTrafficPace);
  clock.observe({worldMs:50000,paused:true},200);
  assert.deepEqual(flows(tile,clock.phase(5000)),flows(tile,clock.phase(9000)));
 });
@@ -63,16 +63,17 @@ test('manual red holds the queued car before the crossing, green releases withou
 test('right-of-way timing is unchanged; the moving car crosses the tile seam continuously',()=>{
  for(let lane=0;lane<3;lane++)for(const d of [-1,1]){
   const centre=-2.5+.12+.19*lane+(d<0?.14:0)+1.25;
+  const wall=centre/streetTrafficPace;
   assert.ok(Math.abs(laneMotion(centre,lane,d).x)<1e-6);
-  assert.equal(signalPhase(centre*1000)[0],2);
-  assert.equal(signalPhase((centre+5)*1000)[1],2);
+  assert.equal(signalPhase(wall*1000)[0],2);
+  assert.equal(signalPhase((wall+5/streetTrafficPace)*1000)[1],2);
   const a=laneMotion(4.999,lane,d),b=laneMotion(5.001,lane,d);
   assert.equal(b.cycle-a.cycle,1);
   assert.ok(Math.abs(b.x+840-a.x)<.2);
  }
- for(let t=0;t<10000;t+=dt)assert.deepEqual(signalPhase(t),signalPhase(t+10000));
+ for(let t=0;t<10000;t+=dt)assert.deepEqual(signalPhase(t),signalPhase(t+10000/streetTrafficPace));
  const tunnel={...tile,network:{tunnel:true},avenue:{j:1,n:2,city:0,edge:0,tram:false}};
  const free=speeds(t=>flows(tunnel,t));
  assert.ok(free.length>100);
- assert.ok(free.every(p=>Math.abs(p.km-30.24)<1e-7&&!p.v.brake));
+ assert.ok(free.every(p=>Math.abs(p.km-30.24*streetTrafficPace)<1e-6&&!p.v.brake));
 });

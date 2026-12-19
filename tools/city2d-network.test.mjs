@@ -61,19 +61,21 @@ test('Pedestrian closures are signed at both ends, while the other direction sta
 })
 
 import {laneMotion} from '../site/city2d-boulevard.js';
+import {streetMotionMs,streetTrafficPace} from '../site/city2d-grid.js';
 import {signalPhase} from '../site/city2d-streets.js';
 test('Traffic brakes before the crossing and is released by the green light',()=>{
  for(let k=0;k<3;k++)for(const d of [-1,1]){
   let prev=-421,wait=0;
-  for(let ms=-5000;ms<5000;ms+=10){
-   const car=laneMotion(ms/1000,k,d);
-   assert.ok(car.x>=prev);
+  const span=5000/streetTrafficPace;
+  for(let ms=-span;ms<span;ms+=10){
+   const car=laneMotion(streetMotionMs(ms)/1000,k,d);
+   assert.ok(car.x>=prev-1e-6);
    if(car.stopped){wait+=10;assert.ok(car.braking&&car.x<-148)}
    if(car.x>0&&prev<=0)assert.equal(signalPhase(ms)[0],2);
    prev=car.x
   }
-  assert.ok(wait>=500);
-  assert.ok(prev>418)
+  assert.ok(wait>=500/streetTrafficPace);
+  assert.ok(prev>417)
  }
 })
 

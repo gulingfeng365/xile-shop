@@ -27,6 +27,7 @@ import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
 import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js';
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
@@ -2992,6 +2993,11 @@ function frame(t){
   }else if(tripApproval.open&&campusFederalValidation.planningPending(world)){
    campusFederalValidation.pumpPlanning(world)&&refreshTripPlanning?.();
   }else serviceChanged=apricotLocal.pump(world,{x,y,finder:$('travel').open});
+  if(tripApproval.open){
+   if(regionalBus.planningPending?.(world))regionalBus.pumpPlanning?.(world);
+   if(campusFederalValidation.planningPending(world))campusFederalValidation.pumpPlanning(world);
+   refreshTripPlanning?.();
+  }
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.();refreshFinderBusLookup?.()}
   else if(finderXuelin||$('travel').open&&regionalBus.finderStatus(world))refreshFinderBusLookup?.();
   updateSilverApproachWait();
@@ -3034,12 +3040,13 @@ function frame(t){
   }
   const active=!footRoutePaused()&&(shoreAssist&&canAssistShore()||walkingMarch||cab||bridgeRide||car||cycleRide||t<air+600||down.size||stickPointer!==null||path.length||phase);
   wasMoving=exerting=sprintedThisFrame=false;frameSprintSeconds=footPaceThisFrame=0;
-  // Integrate slow frames in short collision-safe steps. Never replay a
-  // background tab's entire idle period when the player returns.
-  if(active){
-   const elapsed=Math.max(0,Math.min((t-last)/1000,.16))*(t<staggerUntil?.52:1);
-   const count=Math.ceil(elapsed/.04);
-   for(let n=0;n<count;n++)update(elapsed/count)
+  // Manual motion still refuses to replay a hidden tab. Auto-navigation
+  // may catch up by real elapsed time, in the same short collision steps.
+  if(active&&!(document.hidden&&autoNavKeepsMoving())){
+   const raw=Math.max(0,(t-last)/1000);
+   const elapsed=(autoNavKeepsMoving()?autoNavElapsedSeconds(raw*1000,{maxSeconds:120}):Math.min(raw,.16))*(t<staggerUntil?.52:1);
+   const count=Math.max(1,Math.ceil(elapsed/.04));
+   if(elapsed>0)for(let n=0;n<count;n++)update(elapsed/count)
   }
   last=t;
   rememberStreetView(previousStreetMovement&&!wasMoving);
@@ -4469,7 +4476,8 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  }
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
-const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden);
+const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true;
+const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden,autoNavKeepsMoving());
 function footRoutePaused(){
  const route=waypoint?.transit===true&&waypoint.mode==='步行';
  const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();
@@ -4480,7 +4488,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  // cancelling the still-owned route or performing an arrival action.
  suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
  atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<((station.point.exactBusPoint||station.point.exactFootPoint) ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
- canWalk:()=>!document.hidden&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
+ canWalk:()=>(!document.hidden||autoNavKeepsMoving())&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
  currentPosition:()=>[x,y],
  retryWhen:point=>pedestrianVehicleBlocked(roadBodies,x,y,point.x,point.y),
@@ -4658,7 +4666,7 @@ function silverTraffic(key,phase=society?.trafficTime()){
 }
 function canEnterSilver(bus){
  const rendered=renderedBuses.get(bus?.route);
- return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
+ return (!document.hidden||!!autoTrip)&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&
   arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
@@ -4740,7 +4748,7 @@ function updateSilverBus(confirmedPhase=null){
    silverRide.scopeChanged=silverRide.waitingClock=true;
    label('当前角色或世界已变更，暂不恢复旧乘车状态。');return
   }
-  if(silverRide.waitingClock||identity==='pending'||document.hidden){
+  if(silverRide.waitingClock||identity==='pending'||document.hidden&&!autoTrip){
    silverRide.waitingClock=true;
    refreshBoardedBusClock();label('正在核对正式时钟与下车站。');return
   }
@@ -4845,11 +4853,45 @@ const silverService={
  }
 };
 let autoTrip=null;
+let autoNavTimer=null,lastAutoNavAdvance=0;
+function advanceAutoNavByElapsed(elapsedSeconds){
+ if(!autoNavKeepsMoving()||!(elapsedSeconds>0))return;
+ for(const dt of integrateElapsedSteps(elapsedSeconds))update(dt);
+ transitGuide?.tick({manual:false});
+ updateAutoTrip();updateSilverBus();updateMetro2();
+ if(coastService)updateCoastRide();
+ canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+}
+function pumpAutoNavBackground(){
+ if(!document.hidden||!autoNavKeepsMoving())return;
+ const now=performance.now();
+ const elapsed=autoNavElapsedSeconds(now-(lastAutoNavAdvance||now));
+ lastAutoNavAdvance=now;
+ advanceAutoNavByElapsed(elapsed);
+}
+function syncAutoNavBackground(){
+ if(document.hidden&&autoNavKeepsMoving()){
+  lastAutoNavAdvance=performance.now();
+  if(autoNavTimer==null)autoNavTimer=setInterval(pumpAutoNavBackground,120);
+  return;
+ }
+ if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
+ if(autoNavKeepsMoving()&&lastAutoNavAdvance){
+  const elapsed=autoNavElapsedSeconds(performance.now()-lastAutoNavAdvance);
+  lastAutoNavAdvance=0;
+  advanceAutoNavByElapsed(elapsed);
+  last=performance.now();
+ }
+}
+document.addEventListener('visibilitychange',syncAutoNavBackground);
+addEventListener('pageshow',e=>{if(e.persisted)syncAutoNavBackground()});
 function cancelAutoTrip(){
  if(!autoTrip||silverRide||coastRide||['metro-boarding','metro-riding'].includes(autoTrip.state))return false;
  if(autoTrip.metro)stop();
  autoTrip=null;busWait=null;busHud.hidden=true;transitGuide?.cancel();
  delete canvas.dataset.autoTrip;
+ if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
+ lastAutoNavAdvance=0;
  tell('已取消自动出行，可继续手动操作。');return true;
 }
 function startAutoWalk(point,exactBusPoint=false){
@@ -4858,7 +4900,7 @@ function startAutoWalk(point,exactBusPoint=false){
  return transitGuide.start({name:point.name,point},'步行',point,{retryObstructions:true});
 }
 function updateAutoTrip(){
- if(!autoTrip||document.hidden)return;
+ if(!autoTrip)return;
  canvas.dataset.autoTrip=autoTrip.state;
  if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;
  if(autoTrip.coast&&autoTrip.state.startsWith('coast-')){updateAutomaticCoast(autoTrip);return}
@@ -4898,7 +4940,7 @@ function updateAutoTrip(){
  if(autoTrip.state==='approach'){
   const station=transportStops.get(autoTrip.leg.from);
   const curb=transitPlatformPoint(station,'公交');
-  if(curb&&Math.hypot(x-curb.x,y-curb.y)<.15&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
+  if(curb&&Math.hypot(x-curb.x,y-curb.y)<29&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
    transitGuide.cancel();autoTrip.state='wait';
    tell('已到 '+autoTrip.leg.from+'，正在候车。');
   }
@@ -4935,7 +4977,7 @@ const newLongWalkingBudget=()=>{
 };
 const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
 let refreshTripPlanning=null,refreshPublicCoastMode=null;
-const regionalPlanningAccess=12000;
+const regionalPlanningAccess=24000;
 const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destination,modes)=>({
  services:[...new Map([...silverService.services(),...(regionalBus.planningServices?.(world,modes?.has('公交')?
   {from,to:destination,accessUnits:regionalPlanningAccess}:undefined)??[]),
@@ -4955,7 +4997,7 @@ function metroIndoorWalk(point){
  path=points;nav='';refresh();return true;
 }
 function updateAutomaticMetro(trip){
- if(document.hidden||paused())return;
+ if(paused())return;
  const freshScope=society?.visualReturnScope();
  if(!freshScope)return;
  if(trip.scope!==freshScope){
@@ -5024,7 +5066,9 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
    shortPending=busRequested&&(silverRightSurvey.relevant(x,y,regionalPlanningAccess)&&silverRightSurvey.state(world)==='validating'||apricotSix.relevant(x,y,regionalPlanningAccess)&&apricotSix.state(world)==='validating'),
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
-  if(!['metro2','coast-ferry'].includes(plan.kind)&&(pending&&!['bus','bus-partial'].includes(plan.kind)||(campusPending||shortPending||xuelinPending)&&plan.kind!=='bus')){
+  const checking=pending||campusPending||shortPending||xuelinPending;
+  const readyPlan=['walk','bus','bus-partial','metro2','coast-ferry'].includes(plan.kind);
+  if(checking&&!readyPlan){
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
    tripSummary.textContent='正在核对附近已登记公交的车道和停靠点…';
    return;
@@ -5096,10 +5140,12 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(!scope||!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘车。');return}
   const station=transportStops.get(plan.from);
   const platform=transitPlatformPoint(station,'公交');
-  if(!platform)return;
+  if(!platform){tell('这个站没有可步行到达的候车点，请另选路线。');return}
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
   autoTrip={state:'approach',origin:fresh.from,destination,scope,partial,longEgress:plan.longEgress,index:0,legs,leg:legs[0]};
-  startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true);
+  if(!startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true)){
+   cancelAutoTrip();tell('未能从当前位置走到最近的可乘车站。');
+  }
  };
  if(!tripApproval.open)tripApproval.showModal();
 }
@@ -5317,7 +5363,7 @@ function coastCanBoard(boat){
  const me=society?.tradeSnapshot()?.me,metro2Journey=me?.metro2Journey;
  const activeMetro=metro2Journey&&metro2Journey.generation===(me.generation??0);
  return !activeMetro&&!metro2Busy&&!trainRide&&!coastRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!inDetention()&&!indoor()&&
-  !document.hidden&&!paused()&&coastService?.canBoard(boat,[x,y],society?.live()===true,
+  (!document.hidden||!!autoTrip)&&!paused()&&coastService?.canBoard(boat,[x,y],society?.live()===true,
    coastBerthVisible(boat,coastRendered,coastNow()))
 }
 function updateCoastRide(){

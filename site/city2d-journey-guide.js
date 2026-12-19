@@ -6,8 +6,8 @@ const walkingOverlayIds=['armory','photo','placeNote','npcTalk','transport','tra
 // Pocket sheets allow ordinary movement and route continuation, but cannot
 // trigger a new boarding/door transition until the player sees the map.
 export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog'].some(id=>lookup(id)?.open);
-export const walkingOverlaySuspends=(lookup,hidden)=>
- !!hidden||walkingOverlayIds.some(id=>lookup(id)?.open);
+export const walkingOverlaySuspends=(lookup,hidden,allowHidden=false)=>
+ !!hidden&&allowHidden!==true||walkingOverlayIds.some(id=>lookup(id)?.open);
 
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.

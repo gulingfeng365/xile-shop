@@ -1,4 +1,4 @@
-import {localLane,national} from './city2d-grid.js';
+import {localLane,national,streetTrafficPace} from './city2d-grid.js';
 import {upright as stand,screenLift} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,express,laneOffset} from './city2d-corridors.js';
@@ -349,7 +349,8 @@ export function roadSignalGround(tile,geometry=layout(tile)){
 }
 
 export function signalPhase(t){
- const ms=((t+2500)%10000+10000)%10000;
+ const paced=Number.isFinite(t)?t*streetTrafficPace:t;
+ const ms=((paced+2500)%10000+10000)%10000;
  const phase=n=>n<4010?2:n<4750?1:0;
  return [phase(ms),phase((ms+5000)%10000)]
 }
