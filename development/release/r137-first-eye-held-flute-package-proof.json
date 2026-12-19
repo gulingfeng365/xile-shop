@@ -1,0 +1,164 @@
+{
+  "issue": "#29",
+  "state": "Standalone replayable candidate. Not deployed or officially accepted.",
+  "previousExactSource": "9c2d0417f53c436684815c0fabf1dec0b32702d4",
+  "baseGit": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "release": "R137",
+  "packageProof": {
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "traffic": {
+      "id": "85ff505e-c678-416e-9c90-ee28110fbe23",
+      "versions": [
+        {
+          "version_id": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+          "percentage": 100
+        }
+      ]
+    },
+    "archiveSource": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "candidate": "7cc843233672d8371ea3a4f9715f4e47a57baae89dae6ee8c6c09e0a19e87fb7",
+    "candidateBytes": 2338590,
+    "reverted": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "assets": [
+      {
+        "path": "/city2d.js",
+        "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "after": "ad48c323ba9deabb5261f685ddf1e9ac87cd24813dceecbb4ac01d40f8ad0ba1",
+        "unique": 3,
+        "anchors": [
+          632,
+          2476,
+          2497
+        ]
+      },
+      {
+        "path": "/city2d-perspective.js",
+        "before": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95",
+        "after": "77760c519514c1d64727f2c8614532da7c59d761de54c74822aac1a7b24b277c",
+        "unique": 2,
+        "anchors": [
+          63,
+          255
+        ]
+      },
+      {
+        "path": "/open-world.html",
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "9ab84a00865f17039566891aedc11ce69c3f2c53d84f76752b32de8a06b28de7",
+        "unique": 1,
+        "anchors": [
+          5
+        ]
+      }
+    ],
+    "kept": {
+      "/city2d.css": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+      "/city2d-pocket.js": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "/city2d-jobs.js": "cef17afef5ed3dc02d6e036820d58b6ae9a47c28c301813ce95f619b152f8435",
+      "/city2d-society.js": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b"
+    },
+    "unchanged": 132,
+    "total": 135,
+    "unchangedBaseE6": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+    "mapUrl": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-r137-eye-flute-9c2d041",
+    "perspectiveUrl": "./city2d-perspective.js?v=w63owner2-bridge-walk-r137-eye-flute-9c2d041",
+    "browser": "not run; no login or deployment"
+  },
+  "exactHunks": [
+    {
+      "path": "/city2d.js",
+      "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "hunks": [
+        {
+          "before": "'./city2d-perspective.js?v=w63owner2-bridge-walk'",
+          "after": "'./city2d-perspective.js?v=w63owner2-bridge-walk-r137-eye-flute-9c2d041'",
+          "line": 632,
+          "mode": "cache"
+        },
+        {
+          "line": 2476,
+          "before": "   perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});",
+          "after": "   const primaryItem=armory.held();\n   const passiveFlute=world63OwnerPlay&&carried?.tool==='flute'&&!carried.packed&&Number.isSafeInteger(carried.ticket)&&carried.ticket>0&&\n    !document.hidden&&!primaryItem&&!car&&!cab&&!cycleRide&&!bridgeRide&&!passage&&!silverRide&&!coastRide&&!trainRide&&\n    !inDetention()&&!manualLakeFooting()&&!sports.active()&&society?.pedestrianIntentIdentity?.()&&gear?.pose()?.item==='flute';\n   perspective.frame({x,y,room:place,world,people,props,item:primaryItem,aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t,\n    ordinaryHeld:passiveFlute?drawEyeHeldFlute:null});"
+        },
+        {
+          "line": 2497,
+          "before": "function heightLabel(profile,top,color){",
+          "after": "// Passive borrowed instrument art only. No use, playback or equipment state.\nfunction drawEyeHeldFlute(c,w,h,t){\n const scale=Math.min(w,h)/128;\n c.save();c.translate(w*.71,h*.91);c.scale(scale,scale);\n renderItem(c,{y:0,item:'flute',playing:false},0,t);\n c.restore()\n}\nfunction heightLabel(profile,top,color){"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-perspective.js",
+      "before": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95",
+      "hunks": [
+        {
+          "line": 63,
+          "before": " function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){",
+          "after": " function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t,ordinaryHeld=null}){"
+        },
+        {
+          "line": 255,
+          "before": "  for(const q of queue)q.draw();\n  if(hit&&hit.age<330){",
+          "after": "  for(const q of queue)q.draw();\n  if(typeof ordinaryHeld==='function')ordinaryHeld(ctx,w,h,t);\n  if(hit&&hit.age<330){"
+        }
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "hunks": [
+        {
+          "before": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"",
+          "after": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-r137-eye-flute-9c2d041\"",
+          "line": 5,
+          "mode": "cache"
+        }
+      ]
+    }
+  ],
+  "sameAuthorityDifferentHands": {
+    "comparison": [
+      {
+        "name": "the already-authorized held cabinet flute paints once",
+        "hand": "flute",
+        "strokes": 1,
+        "unchangedBag": true
+      },
+      {
+        "name": "packed cabinet flute with a stale previous hand does not paint",
+        "hand": "flute",
+        "strokes": 0,
+        "unchangedBag": true
+      },
+      {
+        "name": "ordinary inventory only with a stale previous hand does not paint",
+        "hand": "flute",
+        "strokes": 0,
+        "unchangedBag": true
+      },
+      {
+        "name": "a hand not yet reconciled to the new valid state is not implicitly equipped",
+        "hand": "",
+        "strokes": 0,
+        "unchangedBag": true
+      }
+    ],
+    "runtime": "Hosted V8 ran the exact held-item reconcile, map viewpoint branch, actual first-person compositor hook, and original cabinet/render art. It conditions only on already-held status; fake canvas has no audio or world action. Delays and data-source shape are synthetic. No official or account interactions."
+  },
+  "checks": "Only map, perspective renderer and HTML script cache are changed. Current CSS, pocket/cabinet, and authority module remain exact. The E6 prefix is kept in the uniquely versioned entry. Candidate is independent of the e83 CSS variant.",
+  "dataBoundary": "A legal existing held game cabinet flute plus a current same role can draw one passive picture. An existing packed flute, only normal inventory, or previous stale hand without valid held authority draw nothing. Rendering never issues an equip, item, fee, use, sound or external message.",
+  "activeVersionSource": "Immutable Cloudflare versions/{versionId}?include=modules response. Unversioned script content must not substitute.",
+  "futureAcceptance": {
+    "status": "HOLD for pre-existing legitimate ordinary session; no browser tested",
+    "steps": [
+      "Use an already lawfully held ordinary cabinet flute, verified current role, and eligible original on-foot first-person camera. No test-account grants, actual purchase or forced state.",
+      "Verify the same passive art appears on switching to first person with hand status unchanged and without pressing the play control. If an existing natural data state only has a packed flute, browser check that no visual appears; do not create inventory or change game assets solely to manufacture that case.",
+      "Record activated first-person indication, official exact map/import versions and the first blocked step. Do not count one retained stale tab or synthetic viewport as official acceptance."
+    ]
+  },
+  "rollback": {
+    "worker": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "assetCount": 3,
+    "source": "replace the original three archived gzip literals before any live authorization. Restores the exact previous R137, including E6."
+  }
+}
