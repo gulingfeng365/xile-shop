@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {destinationAccess,destinationSurveyCells,civicDestination,searchDestinations,nearbyDestinations,usableDestination,unboardedTripCaption} from '../site/city2d-destination-search.js';
+import {destinationAccess,destinationSurveyCells,civicDestination,searchDestinations,nearbyDestinations,usableDestination,unboardedTripCaption,unreachableDestinationCaption,resolveSafeDestination,partialTripCaption} from '../site/city2d-destination-search.js';
 import {blocker,southFronts,streetStops} from '../site/city2d-geometry.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -73,6 +73,12 @@ test('map picks may approach within eighteen metres, but missing anchors never c
  assert.deepEqual(destinationAccess([10,20],admissible,{approximate:true}),{point:[106,20],approximate:true});
  assert.equal(destinationAccess(null,()=>true,{approximate:true}),null);
  assert.equal(destinationAccess([10,20],()=>false,{approximate:true}),null);
+ const betweenRays=(x,y)=>x===34&&y===44;
+ assert.equal(destinationAccess([10,20],betweenRays,{approximate:true,maxRadius:24}),null);
+ assert.deepEqual(destinationAccess([10,20],betweenRays,{approximate:true}),{point:[34,44],approximate:true});
+ assert.equal(resolveSafeDestination('空白',null,()=>true),null);
+ assert.match(unreachableDestinationCaption('湖心','blank'),/不会生成新地点/);
+ assert.match(partialTripCaption('总统府',{to:'大学路',remaining:49632,walkable:false}),/最后一站是 大学路/);
 });
 test('local name search gives matched district priority but bounds generated geometry visits',()=>{
  const known=[{i:563,j:920},{i:563,j:920},{i:564,j:920},{i:1200,j:4400}];
