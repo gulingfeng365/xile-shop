@@ -69,7 +69,7 @@ export function isolatedLakeMotionProducer({policy,owner,streamId,officialWorld,
    const delta=head.clock.motionMs-old.head.clock.motionMs;
    if(delta<1||delta>maxFrameMs)return rejected('motion-gap-or-replay');
    const nextX=old.x+direction[0]*delta*stride,nextY=old.y+direction[1]*delta*stride;
-   const area=cover(old.x,old.y,nextX,nextY),pinned=await captureBlockers(head,Object.freeze(area));
+   const area=cover(old.x,old.y,nextX,nextY),pinned=await captureBlockers(head,Object.freeze(area),Object.freeze({x:old.x,y:old.y}));
    if(pinned?.owner!==owner||pinned.committed!==true||!equal(pinned,head,headKeys)||
       !equal(pinned.clock,head.clock,clockKeys)||!nat(pinned.blockerRevision)||pinned.blockerRevision===0||
       !box(pinned.coverage)||!covers(pinned.coverage,area)||!Array.isArray(pinned.boxes)||
@@ -116,7 +116,7 @@ export function isolatedLakeMotionProducer({policy,owner,streamId,officialWorld,
       blocker('street',old.x,old.y,officialWorld,true,true))
     return rejected('live-entity-not-at-verified-water-foot');
    const area=cover(old.x,old.y,old.x,old.y),
-    pinned=await captureBlockers(head,Object.freeze(area));
+    pinned=await captureBlockers(head,Object.freeze(area),Object.freeze({x:old.x,y:old.y}));
    if(pinned?.owner!==owner||pinned.committed!==true||!equal(pinned,head,headKeys)||
       !equal(pinned.clock,head.clock,clockKeys)||!box(pinned.coverage)||!covers(pinned.coverage,area)||
       !Array.isArray(pinned.boxes)||pinned.boxes.length>128||
@@ -159,7 +159,7 @@ export function isolatedLakeMotionProducer({policy,owner,streamId,officialWorld,
    if(tile?.lake!==true||!nat(tile.key)||tile.key!==found.tileKey||tile.water?.length!==4||
       parkLakeSurface.some((n,i)=>n!==tile.water[i])||!lakeFooting(tile,x,y)||
       blocker('street',x,y,officialWorld,true,true))return rejected('durable-water-foot-not-verified');
-   const area=cover(x,y,x,y),pinned=await captureBlockers(head,Object.freeze(area));
+   const area=cover(x,y,x,y),pinned=await captureBlockers(head,Object.freeze(area),Object.freeze({x,y}));
    if(pinned?.owner!==owner||pinned.committed!==true||!equal(pinned,head,headKeys)||
       !equal(pinned.clock,head.clock,clockKeys)||!box(pinned.coverage)||!covers(pinned.coverage,area)||
       !Array.isArray(pinned.boxes)||pinned.boxes.length>128||
