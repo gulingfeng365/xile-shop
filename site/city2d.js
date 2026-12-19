@@ -3584,8 +3584,11 @@ function compass(){
     setWaypoint(null);return
   }
   const view={yaw:angle(),heading:perspective?.heading()};
-  const segment=world63OwnerPlay&&waypoint.transit&&waypoint.mode==='步行'
-   ?walkingSegmentBearing(x,y,path,view):null;
+  // While crossing automatically, the final door is not the next stair.
+  const bridgeLead=world63OwnerPlay&&bridgeRide?.automatic&&bridgeRide.marker===waypoint
+   ?bridgePoint(bridgeRide.tile,bridgeRide.f+bridgeRide.dir/512):null;
+  const segment=(bridgeLead&&screenBearing(bridgeLead.x-x,bridgeLead.y-y,view))??(
+   world63OwnerPlay&&waypoint.transit&&waypoint.mode==='步行'?walkingSegmentBearing(x,y,path,view):null);
   const projected=segment??screenBearing(dx,dy,view);
   const distanceLabel=world63OwnerPlay?(metres===0?'当前位置':'直线 '+destinationDistanceLabel(metres)):
    metres>1000?(metres/1000).toFixed(1)+' km':metres<1?'不足 1 m':Math.round(metres)+' m';
