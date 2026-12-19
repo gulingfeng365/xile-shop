@@ -1,0 +1,75 @@
+{
+  "status": "packaged-offline-browser-acceptance-pending",
+  "featureCommit": "c7a919d88cbbd0ff7ec98733fe9e9ea5507bc628",
+  "priorProof": "377ae1b6fc2735b16e1a4ebe59ce10cf1b5d05c3",
+  "baseArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11:development/release/r137-finder-intercity-no-fallback.json",
+  "coordination": {
+    "issue": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-7859547684",
+    "result": "Existing author handoff queued the R136 candidate separately. #32 read detected no other exact rebase or active claim for this same-door item; the explicit independent 77b34d9 claim is a different metro alias and must not be merged."
+  },
+  "proof": {
+    "deploy": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "download": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "base": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "baseBytes": 2338042,
+    "bundle": "6d750935c3a7d522c6fb2f69a3e4834f6c6135fb9dae80f52345496d4d8705c4",
+    "bytes": 2338278,
+    "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "byteExact": true,
+    "assetCount": 134,
+    "assets": {
+      "/city2d.js": {
+        "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "after": "d338834f9cb64717b4d55f5f1447e0e9858bb1f3941da8703d7b8ef1b6abb34c",
+        "oldBytes": 359188,
+        "newBytes": 359582
+      },
+      "/open-world.html": {
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "3b6d98c975a33a4bbf8ae5d20321c92f004021abb51121f4f9a2cb337850b402",
+        "oldBytes": 14219,
+        "newBytes": 14246
+      }
+    },
+    "refs": [
+      {
+        "f": "/city2d.js",
+        "ref": "./city2d-transit.js?v=w63owner2-bridge-walk"
+      }
+    ],
+    "latestEntry": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-west-finder-dedupe-c7a919d"
+  },
+  "edits": [
+    {
+      "asset": "/city2d.js",
+      "before": " return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))\n  .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,",
+      "after": " // The official Xile West shared hall is already listed as its registered rail entrance.\n const station=tile.terminal?.name==='喜乐西站'?transportStops.get(tile.terminal.name):null;\n const registered=station?.mode==='高铁'?transitPlatformPoint(station,station.mode):null;\n return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站')&&\n  !(registered?.tile===tile&&registered.id===key&&registered.x===p[0]&&registered.y===p[1]&&station.name===p[2]))\n  .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,",
+      "occurrences": 1
+    },
+    {
+      "asset": "/open-world.html",
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-west-finder-dedupe-c7a919d",
+      "occurrences": 1
+    }
+  ],
+  "recoverActiveBase": {
+    "/city2d.js": [
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  const aliases=[id+mode+'站'];\n  // The published metro stops share their place names with street bus stops.\n  // Keep the named rail entrance discoverable for the ordinary “某某站” query.\n  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }",
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }"
+    ],
+    "/open-world.html": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98"
+    ]
+  },
+  "scope": "Only suppress the duplicate direct door result when the true registered rail entrance resolves the same 喜乐西站 name, same tile object, same exact key and same coordinates. No door geometry, pin, result ordering, alias list, bus/metro services, K102 transit module, or ticket/check-in changes. Relative versioned transit import is unchanged.",
+  "acceptance": {
+    "precondition": "Existing ordinary QA starts within Finder near-map coverage of original 喜乐西站 so real door rows have loaded. If near-field completion or original location is not available, mark blocked, not passed.",
+    "positive": "Open 找地点, search 喜乐西站, wait for near-field results. Exactly one canonical registered entry for the original terminal foot (7893290,8346600 / metro-241469164), not two namesakes pointing to that same position. Open its route preview and verify original walk option and landing location, without pressing start.",
+    "negative": "Any genuinely distinct row from the same query with a different physical key/footpoint remains. Verify a separate actual transport-coded listing using the same release's known baseline exact search, e.g. 银杏路 transit/bus rows remain whatever active R137 supplied (do not demand the reverted alias); no rows collapse merely because labels contain 站 or share a substring. No movement, waiting, board, or purchase.",
+    "browser": "Not run."
+  },
+  "verification": "Immutable active deployment record matched R137. Uploaded content differed and was used only after reversing the two known R138 edits with whole-bundle SHA equality. Applied two unique hunks, kept 132 remaining assets and transit module/import unchanged, then restored exact original gzip entries to recover original bytes. Prior geometry/logic tests not rerun, no website/account/deployment."
+}
