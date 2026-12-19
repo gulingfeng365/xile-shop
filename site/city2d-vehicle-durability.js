@@ -38,9 +38,15 @@ export function collisionDurabilityLoss(impactSpeed,severity=1){
 
 export function armoredVehicleProfile(kind){
  const table={
+  'pt91-twardy':{maxDurability:420,collisionScale:.22},
+  'leopard-2pl':{maxDurability:460,collisionScale:.2},
+  'pl-01':{maxDurability:360,collisionScale:.24},
   'armored-suv':{maxDurability:160,collisionScale:.62},
   'tactical-apc':{maxDurability:220,collisionScale:.48},
   'armored-truck':{maxDurability:190,collisionScale:.55},
+  v_pt91twardy:{maxDurability:420,collisionScale:.22},
+  v_leopard2pl:{maxDurability:460,collisionScale:.2},
+  v_pl01:{maxDurability:360,collisionScale:.24},
   v_armoredsuv:{maxDurability:160,collisionScale:.62},
   v_tacticalapc:{maxDurability:220,collisionScale:.48},
   v_armoredtruck:{maxDurability:190,collisionScale:.55}

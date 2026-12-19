@@ -10,13 +10,14 @@ const palettes={
  airgun:['#b7a07a','#6a5640','#2d241c','#e6d3a4'],
  lmg:['#7d868c','#333a40','#171c20','#c4a574'],
  launcher:['#6f7a62','#2f382c','#161b14','#d0b070'],
+ tank:['#6d7a58','#2c3424','#141810','#c4b070'],
  melee:['#c5cdd2','#5a646c','#23292e','#d8c08a']
 };
 
 function profile(item){
  const spec=catalogItem(item?.model)||{};
  const cls=spec.class||legacyFirearmClass[item?.model]||'pistol';
- const long={pistol:28,smg:40,rifle:54,shotgun:50,sniper:64,airgun:46,lmg:60,launcher:58,melee:36}[cls]||32;
+ const long={pistol:28,smg:40,rifle:54,shotgun:50,sniper:64,airgun:46,lmg:60,launcher:58,tank:72,melee:36}[cls]||32;
  const stock=cls==='pistol'||cls==='melee'?0:cls==='shotgun'?14:16;
  const mag=cls==='pistol'?8:cls==='shotgun'?6:cls==='lmg'?14:11;
  const optic=cls==='sniper'?8:cls==='rifle'||cls==='lmg'?4:0;

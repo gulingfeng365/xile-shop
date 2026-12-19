@@ -11,6 +11,7 @@ const flashScale={
  lmg:{core:11,petal:22,glow:34,smoke:9},
  sniper:{core:10,petal:20,glow:30,smoke:8},
  launcher:{core:14,petal:28,glow:44,smoke:14},
+ tank:{core:16,petal:32,glow:50,smoke:16},
  airgun:{core:2,petal:4,glow:7,smoke:1},
  none:{core:0,petal:0,glow:0,smoke:0}
 };

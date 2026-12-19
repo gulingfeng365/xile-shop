@@ -1,6 +1,6 @@
 // Playable combat controls: tap-to-aim, fire/throw, full-auto hold, reload,
 // and physique-scaled throwable range/accuracy. Pure helpers stay testable.
-import {catalogItem,weaponClassOf} from './city2d-gear-catalog.js';
+import {catalogItem,weaponClassOf,ammoTypeOf,reserveAmmo} from './city2d-gear-catalog.js';
 import {models} from './city2d-armory.js';
 
 const autoClasses=new Set(['rifle','smg','lmg']);
@@ -19,7 +19,7 @@ export function isCombatHeld(armory){
  if(!item)return false;
  const spec=combatSpec(item.model);
  const kind=spec?.kind||(models[item.model]?'firearm':null);
- return combatKinds.has(kind)||!!models[item.model];
+ return combatKinds.has(kind)||!!spec?.cannon||!!models[item.model];
 }
 export function isThrowableHeld(armory){
  const item=heldCombatItem(armory);
@@ -36,7 +36,7 @@ export function magazineSize(model){
  const cls=weaponClassOf(model);
  if(cls==='lmg')return 60;
  if(cls==='shotgun')return 8;
- if(cls==='sniper'||cls==='launcher')return 5;
+ if(cls==='sniper'||cls==='launcher'||cls==='tank')return 5;
  if(cls==='pistol'||cls==='airgun')return 15;
  if(cls==='smg')return 30;
  return 30;
@@ -45,7 +45,7 @@ export function ammoLabel(model){
  const spec=catalogItem(model);
  if(spec?.kind==='throwable')return spec.name;
  if(spec?.ammo)return spec.ammo;
- return models[model]?'子弹':null;
+ return ammoTypeOf(model)||(models[model]?'子弹':null);
 }
 
 // Higher physique: longer max throw and tighter landing. Lower physique:
@@ -92,7 +92,7 @@ export function fireButtonState(armory){
  if(!item||!isCombatHeld(armory))return {visible:false};
  const throwable=isThrowableHeld(armory);
  const rounds=Number.isSafeInteger(item.rounds)?item.rounds:magazineSize(item.model);
- const reserve=Number.isSafeInteger(armory?.ammo)?armory.ammo:0;
+ const reserve=throwable?0:reserveAmmo(armory,ammoLabel(item.model));
  return {
   visible:true,
   label:throwable?'投掷':'射击',

@@ -2,7 +2,7 @@
 // floors HP at 1, and never writes death, inheritance or character deletion.
 import {sceneCondition,sceneVitals} from './player-scene-condition.mjs';
 import {resolveWorld63Damage,world63FistShieldDamage} from './world63-damage-rules.mjs';
-import {catalogItem,weaponClassOf,armorTiers,defense,support} from '../../site/city2d-gear-catalog.js';
+import {catalogItem,weaponClassOf,armorTiers,defense,support,ammoTypeOf,reserveAmmo,addAmmoReserve,spendAmmoReserve,AMMO_BULLET} from '../../site/city2d-gear-catalog.js';
 import {seconds} from '../../site/city2d-armory.js';
 import {magazineSize,resolveThrowLanding} from '../../site/city2d-combat-controls.js';
 import {npcCombatRecoverMs,npcTakesActualCombatDamage,world63NpcCombatPolicy} from './world63-life-policy.mjs';
@@ -197,9 +197,18 @@ export function grantCatalogLoadout(armory,itemId){
  const item=catalogItem(itemId);
  if(!armory||!item)return {ok:false,reason:'unknown-item'};
  armory.items??={};
- if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'){
-  armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'?magazineSize(item.id):1};
-  if(item.kind==='firearm')armory.ammo=Math.max(armory.ammo??0,90);
+ armory.ammoByType??={};
+ if(item.kind==='ammo'){
+  addAmmoReserve(armory,item.ammo,item.pack||90);
+  armory.gear??={owned:{},worn:{}};
+  armory.gear.owned[item.id]=(armory.gear.owned[item.id]||0)+1;
+  return {ok:true,item};
+ }
+ if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'||item.cannon){
+  armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'||item.cannon?magazineSize(item.id):1};
+  if((item.kind==='firearm'||item.cannon)&&item.ammo){
+   addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
+  }
  }
  armory.gear??={owned:{},worn:{}};
  armory.gear.owned[item.id]=1;
@@ -214,15 +223,18 @@ export function oldSaveCompatible(actor){
 export function reloadWorld63Magazine(armory,model){
  const item=armory?.items?.[model];
  if(!item)return {ok:false,reason:'no-item'};
+ const ammoType=ammoTypeOf(model)||item.ammo||AMMO_BULLET;
  const size=magazineSize(model);
  const need=Math.max(0,size-(item.rounds??0));
- const reserve=armory.ammo??0;
- if(need<=0)return {ok:true,loaded:0,item,ammo:reserve};
- if(reserve<=0)return {ok:false,reason:'no-ammo',item,ammo:0};
+ const reserve=reserveAmmo(armory,ammoType);
+ if(need<=0)return {ok:true,loaded:0,item,ammo:reserve,ammoType};
+ if(reserve<=0)return {ok:false,reason:'no-ammo',item,ammo:0,ammoType};
  const loaded=Math.min(need,reserve);
+ const spent=spendAmmoReserve(armory,ammoType,loaded);
+ if(!spent.ok)return {ok:false,reason:'no-ammo',item,ammo:reserve,ammoType};
  item.rounds=(item.rounds??0)+loaded;
- armory.ammo=reserve-loaded;
- return {ok:true,loaded,item,ammo:armory.ammo};
+ item.ammo=ammoType;
+ return {ok:true,loaded,item,ammo:spent.ammo,ammoType};
 }
 
 export function resolveWorld63Throw({from,crosshair,fitness,seed,model}){

@@ -11,7 +11,7 @@ const weapons=Object.freeze({
  pistol:'pistol',fist:'fist',unarmed:'fist',
  rifle:'rifle',smg:'smg',shotgun:'shotgun',sniper:'sniper',lmg:'lmg',
  airgun:'airgun',launcher:'launcher',explosive:'explosive',melee:'melee',
- incendiary:'incendiary',flashbang:'flashbang'
+ incendiary:'incendiary',flashbang:'flashbang',tank:'launcher'
 });
 const classDamage=Object.freeze({
  pistol:55,rifle:62,smg:48,shotgun:70,sniper:85,lmg:58,

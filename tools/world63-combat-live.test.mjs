@@ -10,7 +10,8 @@ import {
 import {participantsNear,resolveArmoryImpact} from '../development/society/armory-impact.mjs';
 import {world63NpcCombatPolicy} from '../development/society/world63-life-policy.mjs';
 import {
- catalogCategories,catalogItem,firearms,helmetProtectsOnlyHead,itemsByCategory,vestProtectsOnlyTorso,AMMO_BULLET
+ catalogCategories,catalogItem,firearms,helmetProtectsOnlyHead,itemsByCategory,vestProtectsOnlyTorso,
+ AMMO_9MM,AMMO_762x39,AMMO_PELLET,AMMO_125MM,AMMO_120MM,WANTED_IMMUNITY_ID,polishTanks,reserveAmmo
 } from '../site/city2d-gear-catalog.js';
 import {
  combatJoystickVisible,fireButtonState,fireJoystickIntent,fireJoystickZone,firePadGesture,isAutoFire,
@@ -82,8 +83,11 @@ test('catalog has at least five real models per firearm class and old saves stay
   assert.ok(itemsByCategory(category).length>=5,category);
  }
  assert.equal(catalogItem('ak47').name,'AK-47');
- assert.equal(catalogItem('glock18').ammo,AMMO_BULLET);
- assert.equal(catalogItem('crosman1377').ammo,'气枪弹');
+ assert.equal(catalogItem('ak47').ammo,AMMO_762x39);
+ assert.equal(catalogItem('glock18').ammo,AMMO_9MM);
+ assert.equal(catalogItem('crosman1377').ammo,AMMO_PELLET);
+ assert.equal(catalogItem(WANTED_IMMUNITY_ID).name,'免通缉徽章');
+ assert.equal(catalogItem('ammo-762x39').name,AMMO_762x39);
  assert.ok(catalogItem('超级跑')===null);
  assert.equal(catalogItem('superwalk').name,'超级跑');
  assert.ok(itemsByCategory('头盔').length===5);
@@ -115,18 +119,18 @@ test('tap-on-map aims when holding a firearm or throwable and walks when unarmed
  const fire=fireButtonState({selected:'ak47',ammo:90,items:{ak47:{model:'ak47',rounds:30}}});
  assert.equal(fire.visible,true);
  assert.equal(fire.label,'射击');
- assert.equal(fire.ammo,'子弹');
+ assert.equal(fire.ammo,AMMO_762x39);
  const thrown=fireButtonState({selected:'frag',items:{frag:{model:'frag'}},gear:{owned:{frag:1}}});
  assert.equal(thrown.label,'投掷');
 });
 
-test('firing consumes 子弹, and VFX pools keep casings capped without destroying buildings',()=>{
+test('firing consumes matching caliber ammo, and VFX pools keep casings capped without destroying buildings',()=>{
  const s=create(clock);
  command(s,'owner','issue',{model:'glock18'});
  const before=s.people.owner.armory.items.glock18.rounds;
  command(s,'owner','fire',{dx:20,dy:0,model:'glock18'});
  assert.equal(s.people.owner.armory.items.glock18.rounds,before-1);
- assert.equal(s.people.owner.armory.items.glock18.ammo,'子弹');
+ assert.equal(s.people.owner.armory.items.glock18.ammo,AMMO_9MM);
  const flash=muzzleFlashSpec('rifle');
  const suppressed=muzzleFlashSpec('rifle',{suppressed:true});
  const air=muzzleFlashSpec('airgun');
@@ -263,6 +267,81 @@ test('armored vehicles keep higher durability and collisions never rewrite build
  assert.ok(apc.durability>civilian.durability-5);
  const buildings={tower:{floors:8}};
  assert.equal(explosionKeepsBuildingsIntact(buildings,{tower:{floors:8}}),true);
+});
+
+test('Polish tanks lead 装甲车辆 with distinct cannon ammo and non-building explosions',()=>{
+ const listed=itemsByCategory('装甲车辆').map(item=>item.id);
+ assert.deepEqual(listed.slice(0,3),['pt91-twardy','leopard-2pl','pl-01']);
+ const tanks=polishTanks();
+ assert.equal(tanks.length,3);
+ assert.equal(catalogItem('pt91-twardy').name,'PT-91 Twardy');
+ assert.equal(catalogItem('leopard-2pl').name,'Leopard 2PL');
+ assert.equal(catalogItem('pl-01').name,'PL-01');
+ assert.equal(catalogItem('pt91-twardy').ammo,AMMO_125MM);
+ assert.equal(catalogItem('leopard-2pl').ammo,AMMO_120MM);
+ assert.equal(catalogItem('pl-01').ammo,AMMO_120MM);
+ assert.notEqual(catalogItem('pt91-twardy').ammo,catalogItem('leopard-2pl').ammo);
+ assert.equal(armoredVehicleProfile('pt91-twardy').maxDurability,420);
+ assert.equal(armoredVehicleProfile('leopard-2pl').maxDurability,460);
+ assert.equal(armoredVehicleProfile('pl-01').maxDurability,360);
+ assert.ok(armoredVehicleProfile('pt91-twardy').collisionScale<=.22);
+ const s=create(clock);
+ const city=JSON.stringify(s.firms.map(f=>({name:f.name,open:f.open})));
+ command(s,'owner','issue',{model:'pt91-twardy'});
+ assert.equal(s.people.owner.armory.selected,'pt91-twardy');
+ assert.equal(s.people.owner.armory.items['pt91-twardy'].ammo,AMMO_125MM);
+ advance(s,s.now+seconds*2);
+ command(s,'owner','fire',{dx:40,dy:0,model:'pt91-twardy'});
+ assert.equal(JSON.stringify(s.firms.map(f=>({name:f.name,open:f.open}))),city);
+ assert.equal(s.combatBlasts.at(-1).buildingsIntact,true);
+ assert.equal(s.combatBlasts.at(-1).model,'pt91-twardy');
+});
+
+test('wanted-immunity badge suppresses combat wanted status until unequipped',()=>{
+ const s=create(clock);
+ command(s,'owner','issue',{model:'glock18'});
+ command(s,'owner','fire',{dx:20,dy:0,model:'glock18'});
+ assert.ok(s.people.owner.armory.case);
+ assert.ok(s.people.owner.armory.case.level>=2);
+ command(s,'owner','issue',{model:WANTED_IMMUNITY_ID});
+ assert.equal(s.people.owner.armory.gear.worn.immunity,WANTED_IMMUNITY_ID);
+ assert.equal(s.people.owner.armory.case,undefined);
+ command(s,'owner','equip',{model:'glock18'});
+ advance(s,s.now+seconds);
+ command(s,'owner','fire',{dx:18,dy:0,model:'glock18'});
+ assert.equal(s.people.owner.armory.case,undefined);
+ command(s,'owner','issue',{model:'frag'});
+ command(s,'owner','throw',{model:'frag',dx:24,dy:0,seed:'immune-frag'});
+ assert.equal(s.people.owner.armory.case,undefined);
+ command(s,'owner','issue',{model:WANTED_IMMUNITY_ID});
+ assert.equal(s.people.owner.armory.gear.worn.immunity,undefined);
+ command(s,'owner','equip',{model:'glock18'});
+ advance(s,s.now+seconds*2);
+ command(s,'owner','fire',{dx:16,dy:0,model:'glock18'});
+ assert.ok(s.people.owner.armory.case);
+ assert.ok(s.people.owner.armory.case.level>=2);
+});
+
+test('AK-47 consumes only 7.62×39mm and rejects 9mm or 12-gauge reloads',()=>{
+ const s=create(clock);
+ command(s,'owner','issue',{model:'ak47'});
+ const armory=s.people.owner.armory;
+ assert.equal(armory.items.ak47.ammo,AMMO_762x39);
+ const before=reserveAmmo(armory,AMMO_762x39);
+ armory.items.ak47.rounds=0;
+ armory.ammoByType={[AMMO_9MM]:90,'12号霰弹':90};
+ assert.equal(reserveAmmo(armory,AMMO_762x39),0);
+ assert.throws(()=>command(s,'owner','reload',{model:'ak47'}),/不足|无法装填/);
+ assert.equal(armory.items.ak47.rounds,0);
+ armory.ammoByType[AMMO_762x39]=before;
+ command(s,'owner','reload',{model:'ak47'});
+ assert.ok(armory.items.ak47.rounds>0);
+ const loaded=armory.items.ak47.rounds;
+ const reserve=reserveAmmo(armory,AMMO_762x39);
+ command(s,'owner','fire',{dx:20,dy:0,model:'ak47'});
+ assert.equal(armory.items.ak47.rounds,loaded-1);
+ assert.equal(reserveAmmo(armory,AMMO_762x39),reserve);
+ assert.equal(reserveAmmo(armory,AMMO_9MM),90);
 });
 
 test('auto-target locks hostile characters only and skips peaceful or neutral NPCs',()=>{

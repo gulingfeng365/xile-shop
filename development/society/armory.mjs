@@ -1,11 +1,11 @@
 import {recordCooperation} from './testimony.mjs';
 import {observeCase,statute} from './statutes.mjs';
-import {confinementAction,freshArmory,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
+import {clearWantedIfImmune,confinementAction,freshArmory,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
 import {contrabandAction,contrabandOps} from './contraband.mjs';
 import {inCustody} from '../../site/city2d-law.js';
 import {noteArmoryTheft,noteArmoryWitnesses,resolveArmoryImpact,stationExit} from './armory-impact.mjs';
 import {models,finishes,nearMarket,officerAt,seconds} from '../../site/city2d-armory.js';
-import {catalogItem,weaponClassOf,AMMO_BULLET} from '../../site/city2d-gear-catalog.js';
+import {catalogItem,weaponClassOf,ammoTypeOf,WANTED_IMMUNITY_ID} from '../../site/city2d-gear-catalog.js';
 import {equipWorld63Armor,grantCatalogLoadout,reloadWorld63Magazine,resolveWorld63Throw,useWorld63Consumable,applyWorld63CombatHit} from './world63-combat.mjs';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -46,6 +46,11 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   return [0,'民警正在追赶'];
  }
  if(op==='stow'){
+  if(a.gear?.worn?.immunity===WANTED_IMMUNITY_ID&&(!model||model===WANTED_IMMUNITY_ID||a.selected==null)){
+   delete a.gear.worn.immunity;
+   a.selected=null;
+   return [0,'已卸下免通缉徽章'];
+  }
   a.selected=null;return [0,'已收纳'];
  }
  if(op==='issue'){
@@ -62,9 +67,28 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
    a.gear.owned[model]=(a.gear.owned[model]||0)+1;
    return [0,'已领取'+granted.item.name];
   }
+  if(granted.item.kind==='ammo'){
+   return [0,'已领取'+granted.item.name+' ×'+(granted.item.pack||90)];
+  }
+  if(granted.item.kind==='immunity'||granted.item.id===WANTED_IMMUNITY_ID){
+   a.gear??={owned:{},worn:{}};
+   a.gear.owned[model]=1;
+   if(a.gear.worn.immunity===model){
+    delete a.gear.worn.immunity;
+    return [0,'已卸下'+granted.item.name];
+   }
+   a.gear.worn.immunity=model;
+   clearWantedIfImmune(p);
+   return [0,'已装备'+granted.item.name+'，射击与爆炸不再触发通缉'];
+  }
   if(granted.item.kind==='vehicle'){
    a.gear??={owned:{},worn:{}};
    a.gear.owned[model]=1;
+   if(granted.item.cannon){
+    a.selected=model;
+    signal(s,spot||{room:'street',x:0,y:0},'armed',{model});
+    return [0,'已登记'+granted.item.name+' · 主炮 '+granted.item.ammo];
+   }
    return [0,'已登记'+granted.item.name+'，耐久高于民用车辆'];
   }
   if(['optic','recon','stealth','mobility','support','legacy-mobility'].includes(granted.item.kind)){
@@ -78,8 +102,8 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  }
  if(op==='reload'){
   const loaded=reloadWorld63Magazine(a,a.selected);
-  check(loaded.ok,loaded.reason==='no-ammo'?'子弹不足':'无法装填');
-  return [0,'已装填子弹 '+loaded.item.rounds+' · 剩余子弹 '+loaded.ammo];
+  check(loaded.ok,loaded.reason==='no-ammo'?(loaded.ammoType||'弹药')+'不足':'无法装填');
+  return [0,'已装填'+(loaded.ammoType||'弹药')+' '+loaded.item.rounds+' · 剩余 '+(loaded.ammoType||'弹药')+' '+loaded.ammo];
  }
  if(op==='throw'){
   check(spot&&!p.tram,'请在步行位置同步后再操作');
@@ -184,7 +208,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  check(!(a.nextShot>s.now),'请等发射动作结束');
  const {dx,dy}=command;
  const reach=Math.hypot(dx,dy);
- check(Number.isFinite(reach)&&reach<=280.001,'目标不在游戏互动范围');
+ check(Number.isFinite(reach)&&reach<=Math.max(280,spec.range||0)+0.001,'目标不在游戏互动范围');
  const ratio=Math.min(1,spec.range/Math.max(1,reach));
  const held=a.items[model];
  if(held&&held.rounds!=null){
@@ -201,7 +225,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  });
  a.nextShot=s.now+seconds*spec.delay;
  a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item,source:spot.alias,
-  weapon:weaponClassOf(model),ammo:spec.ammo||AMMO_BULLET,explosive:!!catalogItem(model)?.explosive});
+  weapon:weaponClassOf(model),ammo:spec.ammo||ammoTypeOf(model),explosive:!!catalogItem(model)?.explosive});
  if(catalogItem(model)?.explosive){
   s.combatBlasts=(s.combatBlasts||[]).filter(b=>b.at+6*seconds>s.now).slice(-11);
   s.combatBlasts.push({x:spot.x+shot.dx,y:spot.y+shot.dy,room:spot.room,at:s.now,buildingsIntact:true,model});

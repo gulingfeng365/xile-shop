@@ -154,7 +154,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   cases.replaceChildren();
   document.getElementById('armoryResult').textContent=lastResult;
   document.getElementById('armorySummary').textContent=!data?'共享世界未连接':data.paused?'世界时钟已暂停':
-   '通用零件 '+(a?.parts||0)+' · 社会信誉 '+(a?.reputation??100)+' · 通缉 '+(a?.case?.level??0);
+   '通用零件 '+(a?.parts||0)+' · 社会信誉 '+(a?.reputation??100)+' · 通缉 '+(a?.case?.level??0)+(a?.gear?.worn?.immunity?' · 免通缉':'');
   if(!data||data.paused)return;
   for(const row of Object.values(a?.records||[])){
    const card=document.createElement('li');
@@ -185,8 +185,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
      if(spec.id==='superwalk'||spec.id==='fists')continue;
      const card=document.createElement('button');
      card.type='button';
-     card.textContent=spec.name+(spec.ammo?' · '+spec.ammo:'');
-     card.onclick=()=>post(spec.kind==='consumable'&&a?.gear?.owned?.[spec.id]?'use':'issue',{model:spec.id});
+     card.textContent=spec.name+(spec.ammo?' · '+spec.ammo:'')+(spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id?' · 已装备':'')+(spec.kind==='ammo'?' ×'+(a?.ammoByType?.[spec.ammo]||0):'');
+     card.onclick=()=>post(spec.kind==='consumable'&&a?.gear?.owned?.[spec.id]?'use':spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id?'stow':'issue',{model:spec.id});
      row.append(card);
     }
     catalogHost.append(row);
@@ -443,7 +443,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    firePad.hidden=!available()||!combatJoystickVisible(inventory());
    firePad.setAttribute('aria-label',fireState.label||'射击');
    const badge=firePad.querySelector('[data-ammo]');
-   if(badge)badge.textContent=fireState.visible?(fireState.rounds+'/'+(fireState.reserve||0)+' '+ (fireState.ammo||'子弹')):'';
+   if(badge)badge.textContent=fireState.visible?(fireState.rounds+'/'+(fireState.reserve||0)+' '+ (fireState.ammo||'弹药')):'';
    const caption=firePad.querySelector('span');
    if(caption)caption.textContent=fireState.label||'射击';
   }
