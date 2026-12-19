@@ -24,9 +24,18 @@ export function sceneCondition(actor,worldMs){
  const training=actor.swimming,currentLife=actor.generation??1;
  const swimTrained=typeof actor.cid==='string'&&actor.cid.length>0&&training?.actorCid===actor.cid&&
   training.generation===currentLife&&training.trained===true&&range(worldMs,0,Number.MAX_SAFE_INTEGER)&&range(training.certifiedAt,0,worldMs);
- const injury=actor.incident?.stage==='dead'||actor.lifeStatus==='deceased'||actor.deceased===true
-  ?null:sceneInjury(actor.health);
+ const terminal=actor.incident?.stage==='dead'||actor.lifeStatus==='deceased'||actor.deceased===true;
+ const injury=terminal?null:sceneInjury(actor.health);
+ // Only present the committed, identity-bound server flag. Do not expose
+ // internal timing, actor IDs, proof sequence, or raw hazard records.
+ const hazard=actor.sceneHazard,rescue=hazard?.rescue;
+ const waterRescue=!terminal&&health===1&&typeof actor.cid==='string'&&actor.cid.length>0&&
+  range(currentLife,1,Number.MAX_SAFE_INTEGER)&&hazard?.cid===actor.cid&&hazard.generation===currentLife&&
+  rescue?.kind==='water'&&rescue.stage==='assisted-return'&&rescue.cid===actor.cid&&
+  rescue.generation===currentLife&&range(worldMs,0,Number.MAX_SAFE_INTEGER)&&range(rescue.at,0,worldMs)
+  ?'assisted-return':null;
  return {health:health===null?null:{value:health,max:100},shield,swimTrained,
   ...(injury&&injury!=='none'?{injury}:{}),
+  ...(waterRescue?{waterRescue}:{}),
   ...(protection?{protection:{value:protection.durability,max:protection.max}}:{})};
 }

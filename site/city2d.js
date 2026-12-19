@@ -1188,7 +1188,9 @@ function showLakeStatus(footing){
  if(!footing)shoreAssist=null;
  panel.hidden=!footing;
  if(!footing)return;
- const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
+ const needsRescue=society?.tradeSnapshot()?.me?.sceneCondition?.waterRescue==='assisted-return';
+ const label=needsRescue?'体力不支 · 请使用辅助回岸':
+  footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
  const message=$('world63LakeStatus'),control=$('world63LakeAssist');
  if(message.textContent!==label)message.textContent=label;
  const action=shoreAssist?'取消辅助':'辅助回岸';

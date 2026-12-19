@@ -191,3 +191,12 @@ test('scene-vitals water proofs keep the same drowning contract and reject pause
  assert.equal(paused.applied,false);
  assert.equal(paused.actor,start);
 });
+
+test('stale or unbound saved rescue marks cannot transfer to a new character life',()=>{
+ const old={cid:person.cid,generation:1,at:50,rescue:'assisted-return'};
+ assert.equal(needsWaterRescue({...person,lakeExposure:old}),false);
+ assert.equal(needsWaterRescue({...person,sceneHazard:{...old,water:old}}),false);
+ assert.equal(needsWaterRescue({...person,sceneHazard:{cid:person.cid,generation:2,
+  rescue:{kind:'water',stage:'assisted-return',cid:person.cid,generation:1,at:50}}}),false);
+ assert.equal(needsWaterRescue({...person,lakeExposure:{...old,generation:2}}),true);
+});
