@@ -1,0 +1,73 @@
+{
+  "status": "hold-no-existing-authorized-mobile-in-flight-proof",
+  "featureCommit": "58f31a6b62c99c2bf7ae9735d321356f42eb6a07",
+  "base": {
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "mirror": "54c21074aa3a2de26297b827200d48522b43a1e2"
+  },
+  "byteProof": {
+    "old": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "new": "ad7342460dada07a6dac3a65d06d6f14b5e3f4c1d8f112b14185b2fc88f8b70a",
+    "oldBytes": 2337854,
+    "newBytes": 2338390,
+    "rawRestore": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "byteIdentical": true,
+    "assets": {
+      "/city2d-transit.js": {
+        "old": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+        "new": "ff939142761dbbf51f8c97e9ae629ffe43bbfc4c70937a6481680bd0020d7798",
+        "oldBytes": 70564,
+        "newBytes": 70689
+      },
+      "/city2d.js": {
+        "old": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "new": "2e7b927c897199df6f49de61eb8b10936fb757bfdc5c204cd930e705d99dc313",
+        "oldBytes": 358830,
+        "newBytes": 358856
+      },
+      "/open-world.html": {
+        "old": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "new": "6c62e5010ae7c5c0ea5af8ba2254d8608ead5eae5cc43e25e3774403d595fb68",
+        "oldBytes": 14201,
+        "newBytes": 14227
+      }
+    },
+    "refs": [
+      {
+        "f": "/city2d.js",
+        "ref": "./city2d-transit.js?v=w63owner2-bridge-walk-rail-cabin-return-58f31a6"
+      }
+    ],
+    "count": 134
+  },
+  "edits": [
+    {
+      "asset": "/city2d-transit.js",
+      "occurrences": 1,
+      "before": "   if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);",
+      "after": "   const firstViewControl=isG102CabinLeg(leg)||(line.mode==='高铁'&&line.name==='G101')||\n    (ordinary&&line.name==='K102');\n   if(formalVehicles&&firstViewControl)panel.prepend(view);"
+    },
+    {
+      "asset": "/city2d.js",
+      "occurrences": 1,
+      "before": "./city2d-transit.js?v=w63owner2-bridge-walk",
+      "after": "./city2d-transit.js?v=w63owner2-bridge-walk-rail-cabin-return-58f31a6"
+    },
+    {
+      "asset": "/open-world.html",
+      "occurrences": 1,
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-rail-cabin-return-58f31a6"
+    }
+  ],
+  "isolation": "No K102 Escape commit 532b1c change in this package. It and this feature touch different portions of transit JS but share compressed transit, the same import URL, and HTML loader cache anchors. Do not apply both separate package manifests; any future authorized merge must use exactly one cache edge and shared output.",
+  "acceptance": {
+    "precondition": "Existing authorized player naturally riding G101 or K102, in exterior follow view, with an actual compact phone display. Do not board to create this precondition.",
+    "steps": [
+      "Open original train HUD options while following the same train. The 44px return button should be visible as the first full-width control without scrolling.",
+      "Tap original 回车厢. It returns to that same journey cabin; no second departure, ticket or boarding."
+    ],
+    "actual": "No eligible in-flight mobile proof. No official browser login, package deploy, real fare, or seat operation."
+  }
+}
