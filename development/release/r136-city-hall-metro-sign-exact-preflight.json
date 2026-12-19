@@ -1,0 +1,70 @@
+{
+  "status": "packaged-offline-not-deployed-or-browser-accepted",
+  "featureCommit": "73e0db4e89c6d06d83fc26cb6837344965beca1d",
+  "base": {
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "mirror": "54c21074aa3a2de26297b827200d48522b43a1e2"
+  },
+  "exactProof": {
+    "oldSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "oldBytes": 2337854,
+    "newSha256": "3a613f5b78b70fba5626e4e374f22ac117ff3d15489db793ee34046618682bce",
+    "newBytes": 2338162,
+    "rawRollbackSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "diff": [
+      "/city2d.js",
+      "/open-world.html"
+    ],
+    "packagedAssets": 134,
+    "proof": {
+      "/city2d.js": {
+        "from": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "to": "6449f429e802776e040d147f8256c4428bfc878aed55808de72794ce572d27fc",
+        "oldBytes": 358830,
+        "newBytes": 359380
+      },
+      "/open-world.html": {
+        "from": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "to": "edf783891c99a0472d9bc0eafff20e051d1ccf3853d2f31f97b3e27ed1f5b4ee",
+        "oldBytes": 14201,
+        "newBytes": 14221
+      }
+    },
+    "byteIdenticalRollback": true
+  },
+  "edits": [
+    {
+      "asset": "/city2d.js",
+      "occurrences": 1,
+      "before": "  if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}",
+      "after": "  // The unrotated City Hall M sign sits above its original ground interaction.\n  // Use the same nearby on-foot action, never the painted sign as a walk target.\n  if((!k||k==='district-0-1')&&world63OwnerPlay&&!indoor()&&!bridgeRide&&!passage&&!cycleRide&&!silverRide&&cam.a===0&&!path.length){\n   const tile=world.at(x,y),id='metro-'+tile.key,door=tile.stops[id];\n   if(!tile.terminal&&tile.subway?.name==='喜乐市政厅'&&door&&near()===id&&walkable(...door.slice(0,2),0)&&\n      inside(a,b,[door[0]-54,door[1]-60,108,31]))return interact()\n  }\n  if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}"
+    },
+    {
+      "asset": "/open-world.html",
+      "occurrences": 1,
+      "before": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-city-hall-m-73e0db4"
+    }
+  ],
+  "build": {
+    "runtime": "Cloudflare API execution: native CompressionStream('gzip')",
+    "expectation": "Read exact compiled base. Decode exactly the two recorded embedded assets from the multipart Worker module, verify before SHA-256, apply exact UTF-8 anchors once, gzip, replace only matching serialized base64 entries, then reverse from original encoded entries and compare every module byte."
+  },
+  "qa": {
+    "prerequisite": "Ordinary QA already able to walk to City Hall's signed original Metro 2 street entrance. Default unrotated map.",
+    "steps": [
+      "Find Places → 喜乐市政厅 entry marked 地铁; walk to the original signed door and stop in its original interaction range.",
+      "Tap the painted M sign and verify the original city hall subway hall opens. Stop there without selecting 候车, operating fare screens, or boarding."
+    ],
+    "negative": "From within the original range, actual visible M-sign pixels take priority over the overlapping district ground box. A separately picked, visibly occluding face still wins; outside the original range and during an active walk no click is retargeted. Ordinary government entrance is not removed.",
+    "acceptance": "Unverified on official website/phone. No live role, traffic, or fare read/write."
+  },
+  "excluded": [
+    "bus-metro-transfer",
+    "any new station or entrance",
+    "fare",
+    "board",
+    "in-flight/high-speed testing"
+  ]
+}
