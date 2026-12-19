@@ -1,6 +1,6 @@
 import {recordCooperation} from './testimony.mjs';
 import {observeCase,statute} from './statutes.mjs';
-import {clearWantedIfImmune,confinementAction,freshArmory,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
+import {clearWantedIfImmune,confinementAction,freshArmory,hasWantedImmunity,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
 import {combatSnapshot,ensurePoliceUnits,notePoliceAssault} from './police-combat.mjs';
 import {combatantFor} from './armory-impact.mjs';
 import {contrabandAction,contrabandOps} from './contraband.mjs';
@@ -54,6 +54,19 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  const spec=Object.hasOwn(models,model)?models[model]:null;
  const police=a.case;
  if(inCustody(police))return confinementAction(s,p,command,spot,check,stationExit);
+ if(op==='streetCrime'){
+  const kind=command.kind==='carjack'?'carjack':'robbery';
+  const immune=hasWantedImmunity(p);
+  if(kind==='robbery'){
+   const amount=Math.max(20,Math.min(180,Number(command.amount)||20));
+   if(command.success!==false)p.streetLoot=(p.streetLoot||0)+amount;
+  }
+  if(!immune){
+   reportHealthIncident(s,p,spot,{law:'theft',label:kind==='carjack'?'抢夺车辆':'抢劫路人',loss:kind==='carjack'?12:8,level:kind==='carjack'?2:1});
+   ensurePoliceUnits(s,p,actor,spot);
+  }else clearWantedIfImmune(p);
+  return [0,command.message|| (kind==='carjack'?'已抢到车辆':'抢劫完成')];
+ }
  if(op==='police'||op==='surrender'){
   check(police&&spot?.room===police.room&&s.now>=police.arrival,'警员还未到场');
   const officer=officerAt(police,s.now);

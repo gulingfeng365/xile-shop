@@ -6,6 +6,7 @@ import {streetCar} from './city2d-fleet.js';
 import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
 import {layout,onRoad,roadCenter,roadSignalGround} from './city2d-streets.js';
 import {automobile,beams,models,transitSize,transitVehicle,streetBusAccess} from './city2d-vehicles.js';
+import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
 const busLines=['#317865','#b54d36','#3169a6','#cb8837','#81598b','#3e898f'];
@@ -189,14 +190,14 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    if(lowBeam)beams(c,a.x,a.y,a.angle,a.shape,'low');
    automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery,...(lowBeam?{beam:'low'}:{})})
   }
-  if(a.yieldPrompt){
+  if(a.panicCue||a.yieldPrompt){
    const height=a.bus?transitSize[busMode(a)][2]:(models[a.shape??a.style]??models.sedan)[3];
    c.save();c.translate(a.x,a.y);stand(c);
    const y=-Math.max(42,height+12);
-   c.fillStyle='#f9fff5';c.strokeStyle='#355544';c.lineWidth=1.2;
+   c.fillStyle=a.panicCue?'#fff4c8':'#f9fff5';c.strokeStyle=a.panicCue?'#8a4b12':'#355544';c.lineWidth=1.2;
    c.beginPath();c.roundRect(-34,y-20,68,20,6);c.fill();c.stroke();
-   c.fillStyle='#234d37';c.font='bold 12px system-ui';c.textAlign='center';
-   c.fillText(a.yieldPrompt,0,y-5);
+   c.fillStyle=a.panicCue?'#7a2f12':'#234d37';c.font='bold 12px system-ui';c.textAlign='center';
+   c.fillText(a.panicCue||a.yieldPrompt,0,y-5);
    c.restore();
   }
   if(a.hazard&&Math.floor(t/210)%2===0){
@@ -613,7 +614,7 @@ export function createRoadClearance(){
    let askedAt=entry?.askedAt??null;
    if(asking&&dt>=delay&&askedAt===null)askedAt=time;
    if(asking&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
-   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt});
+   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt,heldSince:entry?.heldSince??time,speed:0});
    output.push(pose);
   }
   for(const v of traffic){
@@ -645,7 +646,7 @@ export function createRoadClearance(){
      const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};
      hold(held,overlaps.some(b=>b.kind!=='pedestrian')?null:overlaps[0],entry,v);continue
     }
-    tracked.set(v.route,{car:v,held:false});output.push(v);continue
+    tracked.set(v.route,{car:v,held:false,heldSince:null,speed:TRAFFIC_CRUISE});output.push(v);continue
    }
    const prior=entry.forced?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car,dx=v.x-prior.x,dy=v.y-prior.y,d=Math.hypot(dx,dy);
    // A queue crossing/temporary closure may project its newly stopped
@@ -654,12 +655,16 @@ export function createRoadClearance(){
    const sameHeading=Math.cos(v.angle-prior.angle)>.995;
    if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
     const held={...prior,brake:true};
-    tracked.set(v.route,{car:held,held:true,queueClamp:true});output.push(held);continue
+    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.
-   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt});output.push(prior);continue}
-   const ratio=entry.held?Math.min(1,Math.max(0,elapsed*185)/Math.max(eps,d)):1;
+   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt,heldSince:entry.heldSince??time});output.push(prior);continue}
+   const cruise=TRAFFIC_CRUISE;
+   const resume=entry.held||(entry.speed??cruise)<cruise-1;
+   const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,elapsed,TRAFFIC_ACCEL):cruise;
+   const step=speed*elapsed;
+   const ratio=Math.min(1,Math.max(0,step)/Math.max(eps,d));
    const lane=verticalLaneInterpolator(world,prior,v);
    const at=f=>({...prior,...(lane?.(f)??{x:prior.x+dx*f,y:prior.y+dy*f})});
    const point=ratio===1?v:at(ratio);
@@ -677,6 +682,21 @@ export function createRoadClearance(){
    });
    const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
    if(contact){
+    const heldFor=entry.held?(time-(entry.heldSince??entry.yieldSince??time)):0;
+    const stationary=contact.kind!=='pedestrian'&&(contact.kind==='parked'||contact.selfParked||contact.depotKey||!contact.route);
+    if(heldFor>=7000&&stationary&&!v.stopped){
+     const creep={...prior,x:prior.x+Math.cos(prior.angle)*Math.min(18,elapsed*90),y:prior.y+Math.sin(prior.angle)*Math.min(18,elapsed*90),brake:false};
+     const creepBody=footprint(creep);
+     if(creepBody&&!roadVehicleContact(guarded.filter(b=>b.kind==='pedestrian'),before,creepBody)){
+      tracked.set(v.route,{car:creep,held:false});output.push(creep);continue
+     }
+     const side=heldFor>=8000?1:-1;
+     const yieldPose={...prior,x:prior.x-Math.sin(prior.angle)*side*10,y:prior.y+Math.cos(prior.angle)*side*10,brake:false};
+     const yieldBody=footprint(yieldPose);
+     if(yieldBody&&!roadVehicleContact(guarded.filter(b=>b.kind==='pedestrian'),before,yieldBody)){
+      tracked.set(v.route,{car:yieldPose,held:false});output.push(yieldPose);continue
+     }
+    }
     let lo=0,hi=ratio,first=contact;
     // Fixed-count bisection holds just outside the first contact, not a
     // magic shift sideways. Restrict the angular basis to the same lane.
@@ -695,7 +715,7 @@ export function createRoadClearance(){
    const following=entry.held&&guarded.some(b=>b.footHeadway&&
     stationaryRoadOverlap({...b,halfLength:b.halfLength+12},footprint(next)));
    const rolled={...next,spin:rollWheelSpin(prior.spin,prior,next)};
-   tracked.set(v.route,{car:rolled,held:held||following,...(following?{
+   tracked.set(v.route,{car:rolled,held:held||following,speed,heldSince:(held||following)?(entry.heldSince??time):null,...(following?{
     yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt
    }:{})});
    output.push(rolled)
@@ -706,7 +726,8 @@ export function createRoadClearance(){
    // A stopped car's analytic timetable may leave the camera while its
    // actual occupied lane position is still visible.
    if(entry.held&&blockers.some(b=>Math.abs(before.x-b.x)<550&&Math.abs(before.y-b.y)<550)){
-    const step=elapsed*115,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
+    const speed=rampSpeed(entry.speed??0,TRAFFIC_CRUISE,elapsed,TRAFFIC_ACCEL);
+    const step=speed*elapsed,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
     if(forcedStop===route||!step){output.push(before);continue}
     const prior=footprint(before),guarded=blockers.flatMap(foot=>{
      const safe=followingFootEnvelope(before,prior,foot);

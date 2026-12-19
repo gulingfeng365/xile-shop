@@ -290,7 +290,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    void notebook.refreshIfDue();
    if(!notebook.current())clearNotebook();
   }
-  if(!official||!ownerGear||!dialog.open)return;
+  if(!official||!ownerGear||!(dialog.open||sheet.open))return;
   ownerCollection?.reconcile();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
@@ -333,13 +333,13 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    ownerGearBusy=true;syncOwnerEquipment();
    try{
     const confirmed=await confirmOwnerSuperWalk();
-    if(!dialog.open||!action.isConnected)return;
+    if(!(dialog.open||sheet.open)||!action.isConnected)return;
     if(!confirmed||!setOwnerSuperWalkIntent(true,gearScope)){
      notice('未能确认超级管理员资格，未装备。');return
     }
     notice('已装备「超级跑」。关闭背包后，户外陆地步行提速。');
    }catch{
-    if(dialog.open&&action.isConnected)notice('未能确认超级管理员资格，未装备。');
+    if((dialog.open||sheet.open)&&action.isConnected)notice('未能确认超级管理员资格，未装备。');
    }finally{ownerGearBusy=false;syncOwnerEquipment()}
   },ownerGearBusy);
   action.setAttribute('aria-label',(superWalkOn?'卸下':'装备')+'超级跑');
@@ -452,7 +452,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const request=officialUse.use({scope,productId,kind,retry,allowed:true});
   renderOfficialRows();
   const result=await request;
-  if(activeScope()!==scope||!dialog.open)return;
+  if(activeScope()!==scope||!(dialog.open||sheet.open))return;
   if(result.state==='used'){
    feedbackScope=scope;completedUse=(result.kind==='drink'?'已喝':'已吃')+'一份'+(name?'「'+name+'」':'官网商品')+'，从官网购买库存扣除。';
    if(nutrition)nutrition={...nutrition,status:result.status};
@@ -475,7 +475,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
   try{
    const [itemsReply,nutritionReply]=await Promise.allSettled([fetchOfficialBackpack({signal}),readOfficialNutrition({signal})]);
-   if(load!==pending||!dialog.open)return;
+   if(load!==pending||!(dialog.open||sheet.open))return;
    if(activeScope()!==scope){
     items.replaceChildren();
     message.textContent='角色状态已更新，请刷新官网商品。';
@@ -490,7 +490,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     itemsReply.value.truncated?'仅显示前 100 种商品。':'',
     !canConsume()?'正式世界暂停或账号尚未同步，当前只可查看。':''].filter(Boolean).join(' ');
   }catch(e){
-   if(load===pending&&dialog.open){
+   if(load===pending&&(dialog.open||sheet.open)){
     officialRows=[];renderOfficialRows();
     items.replaceChildren();
     message.textContent=[scope===feedbackScope?completedUse:'',e?.status===401?'请先登录官网账号。':'暂时无法读取官网商品，请重试。'].filter(Boolean).join(' ');
@@ -512,7 +512,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   make(profile,'h3','人物随身物品');mapItems=make(profile,'ul','');
   ownerGear=make(profile,'ul','');ownerGear.hidden=true;
   const collection=make(profile,'div','');collection.hidden=true;
-  const collectionVisible=()=>dialog.open&&!document.hidden;
+  const collectionVisible=()=>(dialog.open||sheet.open)&&!document.hidden;
   const install=createOwnerFootlightMount({identity:activeScope,visible:collectionVisible,onGround:ownerAk47Ground,
    sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){dialog.close();tell('AK-47：已显示脚下光效。')}},
    notice});
@@ -524,6 +524,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   toolsTitle=make(profile,'h3','公共器材');publicKit=make(profile,'div','');
   make(profile,'p','拍立得可到报社器材室借用，陶笛可到大学图书角借用，纸灯笼可到市政厅便民柜借用。使用后请归还原柜台。');
   intro.after(profile,shelf);
+  const kit=byId('kitTools');
+  if(kit&&!kit.contains(profile))kit.append(profile,shelf);
   list.hidden=true;
   function clearOfficial(){
    load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
@@ -537,7 +539,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   });
   document.addEventListener('visibilitychange',()=>{
    if(document.hidden){clearNotebook();wornProtection.suspend(state())}
-   if(!dialog.open)return;
+   if(!dialog.open&&!sheet.open)return;
    if(document.hidden)clearOfficial();
    else {
     wornProtection.suspend(state());
@@ -556,7 +558,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  open.onclick=()=>{
   clear();
   if(official){
-   if(!dialog.open)dialog.showModal();
+   const pocketTab=byId('kitCategoryTabs')?.querySelector('[data-kit-tab="pocket"]');
+   pocketTab?.click();
+   if(!sheet.open)sheet.showModal();
+   refreshKit();
    renderMapBag();refreshShelf();void refreshOwnerEquipment();return
   }
   supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
@@ -749,7 +754,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')
- },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
+ },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&(dialog.open||sheet.open))renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
 }
 
 export function renderItem(c,p,x,t){
