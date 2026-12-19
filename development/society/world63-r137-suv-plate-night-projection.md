@@ -1,0 +1,8 @@
+# R137 SUV rear-plate geometry and night lower bound
+
+Run `CITY_NATIONAL=1 node --test development/society/world63-r137-suv-plate-night-projection.test.mjs` from this source checkpoint. It executes the original R137-line vehicle painter and the already existing 5bc1225 SUV-only fitting applied to an in-memory module. No runtime file is changed by this checkpoint.
+
+- Synthetic valid ordinary plate from the real formatter; no recorded player's plate, title, parking or session.
+- Seven rear/oblique vehicle-relative angles × two 320px-wide CSS viewport heights × default/minimum map zoom. Original spare-tire painting covers seven or eight of 13 centerline sample points; proposed bumper geometry covers zero in all 28 combinations. Front of SUV, sedan, no plate and pure side controls do not change. This is recorded polygon coverage, not a full-pixel, font recognition, or actual Android test.
+- R137 paint #fffdf5 / #235998 ideal material contrast 6.98:1 by day → 2.99:1 under the exact maximum original night tint #1523548c, **without nearby lamps or other raster effects**. Painted width and nominal font height on 320×640: 26.29 CSS px / 6.86px at default, 17.87 CSS px / 4.66px at minimum zoom. The geometric change does not alter contrast or text size.
+- Do not claim universal readability or a contrast repair. Release only the separable existing geometry if actual suitable registered SUV/Android validation becomes available. Suggested two honest checks: full rear and one oblique daylight; then the same parked scene at prevailing natural night. Do not rent/buy/move live assets for this audit. Chromium wrapper in the isolated execution environment was present but binary missing.
