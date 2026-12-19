@@ -5348,6 +5348,7 @@ const openTransit=transport({
   return {error:'同步繁忙，请稍后重试'}
  },
  railRecord:()=>society?.tradeSnapshot()?.me,
+ railScope:()=>society?.visualReturnScope()??null,
  clock:()=>world63OwnerPlay?society?.trafficTime()??null:transportTime(),
   position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),
@@ -5432,8 +5433,8 @@ function updateMetro2(){
   if(legacyRailClose.textContent!==title)legacyRailClose.textContent=title
  }
  if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!coastRide&&!inDetention()&&!document.hidden&&!metro2Busy){
-  if(me?.railJourney)openTransit.resumeRail(me);
-  if(!passage&&me?.metro2Journey)openTransit.resumeMetro2(me.metro2Journey,me.generation);
+  const restoredRail=me&&openTransit.resumeRail(me);
+  if(!restoredRail&&!passage&&me?.metro2Journey)openTransit.resumeMetro2(me.metro2Journey,me.generation);
  }
  const platform=!passage&&!coastRide&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
  metro2Board.hidden=!platform;

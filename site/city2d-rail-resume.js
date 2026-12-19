@@ -10,6 +10,77 @@ export function railwayPassage(journey,line,generation){
     !natural(line.seconds*1000)||journey.arriveMotion-journey.departMotion!==line.seconds*1000)return null;
  return journey;
 }
+// Compatibility: an older ride may have neither field. An incomplete
+// binding is never a legacy ride and must fail closed.
+const roleToken=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v===v.trim();
+const scopeToken=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+export const hasRailwayRoleBinding=ride=>!!ride&&(Object.hasOwn(ride,'cid')||Object.hasOwn(ride,'worldScope'));
+export function railwayRoleBinding(role,scope){
+ if(!role||!Object.hasOwn(role,'cid')||!roleToken(role.cid)||
+    !Object.hasOwn(role,'generation')||!natural(role.generation)||role.generation===0||
+    !scopeToken(scope))return null;
+ return {cid:role.cid,worldScope:scope};
+}
+export function sameRailwayRole(ride,role,scope){
+ const binding=railwayRoleBinding(role,scope);
+ return !!binding&&ride?.cid===binding.cid&&ride.worldScope===binding.worldScope&&ride.generation===role.generation;
+}
+export function railwayRestorablePassage(ride,line,role,scope){
+ if(!role||!railwayPassage(ride,line,role.generation))return null;
+ return !hasRailwayRoleBinding(ride)||sameRailwayRole(ride,role,scope)?ride:null;
+}
+export function matchesRailwayArrival(entry,ride,role,scope){
+ if(!role||typeof ride?.id!=='string'||!ride.id||!entry||
+    ride.generation!==(role.generation??0)||entry.generation!==ride.generation||
+    entry.id!==ride.id||entry.line!==ride.line||entry.from!==ride.from||entry.to!==ride.to||
+    entry.departedAt!==ride.departedAt||!natural(entry.arrivedAt)||
+    natural(ride.departedAt)&&entry.arrivedAt<ride.departedAt)return false;
+ if(!hasRailwayRoleBinding(ride))return !hasRailwayRoleBinding(entry);
+ return sameRailwayRole(ride,role,scope)&&sameRailwayRole(entry,role,scope)&&
+  natural(ride.arriveMotion)&&natural(entry.confirmedMotion)&&entry.confirmedMotion>=ride.arriveMotion;
+}
+// A short-lived same-tab handoff only for a confirmed recent arrival whose
+// map update might have been interrupted by reload. A cache is not a ticket;
+// the latest authenticated history must match exactly, or nothing moves.
+const railArrivalKey='xile:world63:rail-arrival:v1',railArrivalWindow=180000;
+export function railwayArrivalMemory({storage,now=Date.now}={}){
+ let pending=null;
+ try{pending=JSON.parse(storage()?.getItem(railArrivalKey)??'null')}catch{}
+ const clear=()=>{
+  pending=null;
+  try{storage()?.removeItem(railArrivalKey)}catch{}
+ };
+ const fresh=()=>{
+  const age=now()-pending?.recordedAt;
+  return natural(pending?.recordedAt)&&natural(age)&&age<=railArrivalWindow;
+ };
+ return {
+  remember(ride,role,scope){
+   if(!sameRailwayRole(ride,role,scope)||!roleToken(ride.id)||!natural(ride.departedAt)||!natural(ride.arriveMotion))return false;
+   if(pending?.id===ride.id&&sameRailwayRole(pending,role,scope)&&fresh())return true;
+   const {id,line,from,to,departedAt,arriveMotion,cid,generation,worldScope}=ride;
+   pending={id,line,from,to,departedAt,arriveMotion,cid,generation,worldScope,recordedAt:now()};
+   try{storage()?.setItem(railArrivalKey,JSON.stringify(pending))}catch{}
+   return true;
+  },
+  receipt(role,scope,motion){
+   if(!pending||!role||!scope)return null;
+   if(!fresh()||!sameRailwayRole(pending,role,scope)){clear();return null}
+   if(role.railJourney){
+    if(role.railJourney.id!==pending.id)clear();
+    return null;
+   }
+   const entry=role.railHistory?.[0];
+   if(!matchesRailwayArrival(entry,pending,role,scope)){clear();return null}
+   if(!Number.isFinite(motion)||motion<entry.confirmedMotion)return null;
+   if(motion-entry.confirmedMotion>railArrivalWindow){clear();return null}
+   return entry;
+  },
+  clear(ride){
+   if(pending&&ride&&pending.id===ride.id&&pending.cid===ride.cid&&pending.worldScope===ride.worldScope)clear();
+  }
+ };
+}
 export function railwayElapsed(journey,motion){
  if(!Number.isFinite(motion)||motion<journey.departMotion)return null;
  return Math.min(journey.arriveMotion-journey.departMotion,motion-journey.departMotion)

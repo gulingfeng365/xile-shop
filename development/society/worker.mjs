@@ -1,4 +1,7 @@
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
+import {freshOfficialRailJourneyBinding} from './rail-life.mjs';
+import {hasRailwayRoleBinding,sameRailwayRole} from '../../site/city2d-rail-resume.js';
+import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
@@ -158,7 +161,20 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
      }
     }
+    const railCommand=command.type==='railLife'&&!['lighter','matches','stock'].includes(command.op);
+    const officialRail=railCommand&&env[existingWorld63]===true;
+    const railRole=railCommand?s.people[user]:null;
+    const previousRail=railRole?.railJourney??null;
+    if(hasRailwayRoleBinding(previousRail)&&
+       (!officialRail||!sameRailwayRole(previousRail,railRole,await world63VisualReturnScope(db,user,railRole))))
+     throw new RuleError('当前角色或正式世界与原高铁行程不符。');
     delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
+    if(officialRail&&command.op==='board'){
+     const role=s.people[user];
+     const worldScope=await world63VisualReturnScope(db,user,role);
+     const binding=freshOfficialRailJourneyBinding({formal:true,role,previous:previousRail,action:command,worldScope});
+     if(binding)Object.assign(role.railJourney,binding);
+    }
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
