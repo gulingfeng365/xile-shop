@@ -102,7 +102,7 @@ export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoo
       f.sceneFrameRevision!==who.head.frameRevision||f.sceneControlRevision!==who.head.controlRevision||
       proof.authorityId!==who.authorityId||proof.entityId!==who.entityId||proof.streamId!==who.streamId||
       proof.processKey!==who.processKey)return null;
-   action={actionId:proof.actionId,actionSequence:proof.actionSequence,
+   action={actionId:proof.actionId,actionSequence:proof.actionSequence,fence,processKey:who.processKey,
     sceneFrameRevision:f.sceneFrameRevision,controlRevision:f.sceneControlRevision};
   }
   const body=JSON.stringify({...pick(f,keys),clock:pick(f.clock,clockKeys),
@@ -131,7 +131,7 @@ export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoo
    slot,who.processKey,fence,commitId,pinned);
   const body=row?JSON.parse(row.body):null,action=body?.nativeAction;
   if(body?.source!==iso||body.committed!==true||body.lastCommitId!==commitId||
-     !id(action?.actionId)||!positive(action?.actionSequence)||!same(body,who.head,keys)||
+     !id(action?.actionId)||!positive(action?.actionSequence)||action.fence!==fence||action.processKey!==who.processKey||!same(body,who.head,keys)||
      !same(body.clock,who.head.clock,clockKeys)||!same(body,who,['authorityId','entityId','streamId'])||
      action.sceneFrameRevision!==who.head.frameRevision||action.controlRevision!==who.head.controlRevision)return null;
   return Object.freeze({...pick(body,keys),clock:Object.freeze(pick(body.clock,clockKeys)),
@@ -151,7 +151,7 @@ export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoo
    slot,who.processKey,fence,commitId,pinned);
   const data=row?JSON.parse(row.body):null,action=data?.nativeAction;
   if(data?.source!==iso||data.committed!==true||data.lastCommitId!==commitId||
-     !id(action?.actionId)||!positive(action?.actionSequence)||!same(data,who.head,postLife)||
+     !id(action?.actionId)||!positive(action?.actionSequence)||action.fence!==fence||action.processKey!==who.processKey||!same(data,who.head,postLife)||
      !same(data,who,['authorityId','entityId','streamId'])||!clockOK(data.clock)||
      !positive(who.head.frameRevision)||who.head.frameRevision<=action.sceneFrameRevision||
      !positive(who.head.controlRevision)||who.head.controlRevision<=action.controlRevision||
@@ -178,8 +178,9 @@ export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoo
   return !!await ps(`UPDATE isolated_lake_entity AS e SET body=json_set(body,'$.postScene',json(?))
    WHERE slot=? AND process=? AND fence=? AND fenced=0 AND revision=? AND ${auth}
     AND json_type(body,'$.postScene') IS NULL AND json_extract(body,'$.nativeAction.actionId')=?
-    AND json_extract(body,'$.nativeAction.actionSequence')=? AND json_extract(body,'$.x')=? AND json_extract(body,'$.y')=?
-    RETURNING revision`,record,slot,row.who.processKey,fence,commitId,row.pinned,row.action.actionId,row.action.actionSequence,row.data.x,row.data.y);
+    AND json_extract(body,'$.nativeAction.actionSequence')=? AND json_extract(body,'$.nativeAction.fence')=?
+    AND json_extract(body,'$.nativeAction.processKey')=? AND json_extract(body,'$.x')=? AND json_extract(body,'$.y')=?
+    RETURNING revision`,record,slot,row.who.processKey,fence,commitId,row.pinned,row.action.actionId,row.action.actionSequence,fence,row.who.processKey,row.data.x,row.data.y);
  }
  async function readPostActionScene(caller,who,fence,commitId){
   const row=await postRow(caller,who,fence,commitId),post=row?.data.postScene;
