@@ -167,14 +167,15 @@ test('higher physique throws farther with tighter scatter than lower physique',(
  assert.equal(low.fellShort,true);
 });
 
-test('shooting an NPC reduces Shield/HP into bloodless injury and 10 in-game minutes restore the same NPC',()=>{
- assert.equal(world63NpcCombatPolicy.recoverMs,600000);
+test('shooting an NPC reduces Shield/HP into bloodless injury and 10 real seconds restore the same NPC',()=>{
+ assert.equal(world63NpcCombatPolicy.recoverMs,500000);
+ assert.equal(world63NpcCombatPolicy.recoverRealMs,10000);
  const s=create(clock);
  const indoor={room:'district-0-0:1',x:166,y:236,alias:'hall'};
  const npcNear=participantsNear(s,place).find(n=>/^civic-\d+$/.test(n.id)&&!n.child&&!n.nurse)
   ||participantsNear(s,indoor).find(n=>/^civic-\d+$/.test(n.id)&&!n.child&&!n.nurse);
  assert.ok(npcNear,'need a nearby civic NPC');
- const stand=npcNear.room&&npcNear.room!=='street'?{room:npcNear.room,x:Math.max(20,npcNear.x-40),y:npcNear.y,alias:'hall'}:place;
+ const stand={room:npcNear.room||'street',x:npcNear.x-8,y:npcNear.y,alias:'hall'};
  const index=Number(npcNear.id.slice(6));
  const citizen=s.npcs[index];
  const identity={cid:citizen.cid,id:citizen.id??npcNear.id,generation:citizen.generation??1,fitness:50};
@@ -188,9 +189,10 @@ test('shooting an NPC reduces Shield/HP into bloodless injury and 10 in-game min
  command(s,'owner','fire',{dx,dy,model:'ak47',location:'thigh'},stand);
  const hit=s.armorySignals.at(-1).impact;
  assert.equal(hit.kind,'npc');
+ assert.equal(hit.id,npcNear.id);
  assert.equal(hit.npcDamage,'applied');
  assert.equal(hit.feedback?.bloodless,true);
- assert.ok(['轻伤','重伤','致命命中'].includes(hit.label),hit.label);
+ assert.ok(['轻伤','重伤','倒地'].includes(hit.label),hit.label);
  assert.ok(citizen.health<beforeHealth||(citizen.vitals?.natural??30)<30);
  assert.ok(sceneCondition(citizen,s.now).shield.value<beforeShield||citizen.health<beforeHealth);
  assert.ok(['minor','major','requires-care'].includes(sceneCondition(citizen,s.now).injury));
@@ -200,10 +202,10 @@ test('shooting an NPC reduces Shield/HP into bloodless injury and 10 in-game min
  const injuredHealth=citizen.health,injuredShield=citizen.vitals.natural;
  assert.ok(injuredHealth>=1);
  const injuredAt=s.now;
- advance(s,injuredAt+10*60*1000-1);
+ advance(s,injuredAt+world63NpcCombatPolicy.recoverMs-1);
  assert.equal(citizen.health,injuredHealth);
  assert.equal(citizen.vitals.natural,injuredShield);
- advance(s,injuredAt+10*60*1000);
+ advance(s,injuredAt+world63NpcCombatPolicy.recoverMs);
  assert.equal(citizen.health,100);
  assert.equal(citizen.vitals.natural,sceneCondition({fitness:identity.fitness},0).shield.max);
  assert.equal(sceneCondition(citizen,s.now).injury,undefined);
@@ -215,13 +217,13 @@ test('shooting an NPC reduces Shield/HP into bloodless injury and 10 in-game min
  assert.equal(s.npcs.length>index,true);
 });
 
-test('a downed NPC keeps identity and recovers full Shield and HP after 10 in-game minutes',()=>{
+test('a downed NPC keeps identity and recovers full Shield and HP after 10 real seconds',()=>{
  const s=create(clock);
  const indoor={room:'district-0-0:1',x:166,y:236,alias:'hall'};
  const npcNear=participantsNear(s,place).find(n=>/^civic-\d+$/.test(n.id)&&!n.child&&!n.nurse)
   ||participantsNear(s,indoor).find(n=>/^civic-\d+$/.test(n.id)&&!n.child&&!n.nurse);
  assert.ok(npcNear,'need a nearby civic NPC');
- const stand=npcNear.room&&npcNear.room!=='street'?{room:npcNear.room,x:Math.max(20,npcNear.x-40),y:npcNear.y,alias:'hall'}:place;
+ const stand={room:npcNear.room||'street',x:npcNear.x-8,y:npcNear.y,alias:'hall'};
  const index=Number(npcNear.id.slice(6));
  const citizen=s.npcs[index];
  const identity={cid:citizen.cid,generation:citizen.generation??1};
@@ -239,9 +241,9 @@ test('a downed NPC keeps identity and recovers full Shield and HP after 10 in-ga
  assert.equal(citizen.incident,undefined);
  assert.equal(citizen.deceased,undefined);
  const downedAt=s.now;
- advance(s,downedAt+10*60*1000-1);
+ advance(s,downedAt+world63NpcCombatPolicy.recoverMs-1);
  assert.equal(citizen.health,1);
- advance(s,downedAt+10*60*1000);
+ advance(s,downedAt+world63NpcCombatPolicy.recoverMs);
  assert.equal(citizen.health,100);
  assert.equal(citizen.vitals.natural,30);
  assert.equal(citizen.combatKnockdown,undefined);
@@ -378,6 +380,7 @@ test('right combat joystick stays hidden unarmed and appears for firearms or thr
  assert.equal(combatJoystickVisible({selected:'ak47',items:{ak47:{model:'ak47'}}}),true);
  assert.equal(combatJoystickVisible({selected:'frag',items:{frag:{model:'frag'}}}),true);
  assert.equal(combatJoystickVisible({selected:'rpg7',items:{rpg7:{model:'rpg7'}}}),true);
+ assert.equal(combatJoystickVisible({selected:'knife',items:{knife:{model:'knife'}}}),true);
 });
 
 test('one-step fire-button drag aims and fires without a prior map tap',()=>{
@@ -540,7 +543,7 @@ test('equipment panel defaults to owned items and unequip clears held weapon, ba
  const armory=s.people.owner.armory,actor=s.people.owner;
  const owned=ownedEquipmentCards(armory,actor);
  assert.ok(owned.some(card=>card.id==='ak47'));
- assert.ok(owned.some(card=>card.id==='armored-suv'&&card.action==='出车'));
+ assert.ok(owned.some(card=>card.id==='armored-suv'&&card.action==='召唤载具'));
  assert.equal(owned.some(card=>card.id==='awp'),false);
  assert.equal(owned.some(card=>card.id==='deagle'),false);
  const catalog=catalogEquipmentCards(armory,actor,{ownedOnly:false});
@@ -591,4 +594,51 @@ test('combat HUD keeps the right joystick in the bottom-right slot and clear of 
  assert.ok(heldWeaponScale({model:'deagle'})>=0.60&&heldWeaponScale({model:'deagle'})<=0.70);
  assert.ok(heldWeaponScale({model:'ak47'})>=0.60&&heldWeaponScale({model:'ak47'})<=0.70);
  assert.ok(heldWeaponScale({model:'awp'})>=0.60&&heldWeaponScale({model:'awp'})<=0.70);
+});
+
+test('administrative detention auto-releases the player when the timer ends',()=>{
+ const s=create(clock);
+ command(s,'owner','issue',{model:'glock18'});
+ s.people.owner.armory.case={stage:'custody',until:s.now+12*seconds,level:1,room:'street',city:0,
+  origin:{x:80,y:200},target:{x:160,y:200}};
+ advance(s,s.people.owner.armory.case.until-1);
+ assert.equal(s.people.owner.armory.case.stage,'custody');
+ advance(s,s.now+1);
+ assert.equal(s.people.owner.armory.case,undefined);
+});
+
+test('street NPCs and police take bloodless damage and recover after 10 real seconds',()=>{
+ const s=create(clock);
+ command(s,'owner','issue',{model:'ak47'});
+ const street=participantsNear(s,place).find(n=>/^(local-|ginkgo-)/.test(n.id)&&!n.child&&!n.nurse&&Math.hypot(n.x-place.x,n.y-place.y)>8);
+ assert.ok(street,'need a street NPC away from the shooter');
+ const stand={...place,x:street.x-8,y:street.y};
+ command(s,'owner','fire',{dx:8,dy:0,model:'ak47'},stand);
+ const hit=s.armorySignals.at(-1).impact;
+ assert.equal(hit.kind,'npc');
+ assert.equal(hit.npcDamage,'applied');
+ assert.ok(s.streetCombat?.[hit.id]||hit.damage>0);
+ s.people.owner.armory.case={stage:'pursuit',arrival:s.now,level:3,room:'street',city:0,
+  origin:{x:stand.x+20,y:stand.y},target:{x:stand.x,y:stand.y},
+  units:[{id:'police-owner-0',x:stand.x+18,y:stand.y,health:100,fitness:62,vitals:{natural:36},armed:true}]};
+ advance(s,s.now+seconds);
+ command(s,'owner','fire',{dx:18,dy:0,model:'ak47'},stand);
+ const policeHit=s.armorySignals.at(-1).impact;
+ assert.ok(policeHit);
+ delete s.people.owner.armory.case;
+ const owner=s.people.owner;
+ owner.health=40;owner.vitals={natural:0};owner.combatInjuredAt=s.now;owner.combatRecoverAt=s.now+world63NpcCombatPolicy.recoverMs;
+ advance(s,s.now+world63NpcCombatPolicy.recoverMs);
+ assert.equal(s.people.owner.health,100);
+});
+
+test('throwing a grenade consumes one throwable and keeps buildings intact',()=>{
+ const s=create(clock);
+ command(s,'owner','issue',{model:'frag'});
+ assert.equal(s.people.owner.armory.gear.owned.frag,1);
+ const city=JSON.stringify(s.firms.map(f=>({name:f.name,open:f.open})));
+ command(s,'owner','throw',{model:'frag',dx:24,dy:0,seed:'consume-frag'});
+ assert.equal(s.people.owner.armory.gear.owned.frag,0);
+ assert.equal(s.people.owner.armory.items.frag,undefined);
+ assert.equal(JSON.stringify(s.firms.map(f=>({name:f.name,open:f.open}))),city);
 });

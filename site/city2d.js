@@ -61,7 +61,8 @@ import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
-import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
+import {confinement,custodyHoldsMovement,detention,detentionRoom,inCustody} from './city2d-law.js';
+import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
 import {catalogItem} from './city2d-gear-catalog.js';
 import {combatVehicleFleetIndex} from './city2d-combat-vehicles.js';
@@ -253,7 +254,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||society?.tradeSnapshot()?.me.armory?.case?.stage==='custody'||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 const gearResume=createGearResumeCache({storage:()=>sessionStorage});
 const gearScope=()=>society?.visualReturnScope()||society?.ownerSuperWalkScope()||null;
 const gearHeld=()=>world63OwnerPlay&&gearResume.equipped(gearScope());
@@ -1665,6 +1666,8 @@ function draw(t){
   if(flatCabin)canvas.dataset.cabinYaw=passage.cabinYaw();else delete canvas.dataset.cabinYaw;
   const cabLead=drawingLandscape?cabFraming(trainRide,yawAngle,w,scale):0;
   cam=camera(yawAngle,x,y,w,h,scale,ox,oy,!flatCabin&&!drawingLandscape&&!yaw,cabLead,flatCabin);
+  const shake=armory?.cameraShake?.();
+  if(shake&&(shake.x||shake.y)){cam.sx+=shake.x;cam.sy+=shake.y}
   faces=[];
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   if(roadTrip&&car&&!scene){
@@ -2024,7 +2027,21 @@ function draw(t){
   canvas.dataset.impact=hit?.kind||'';
   canvas.dataset.impactTarget=hit?.id||'';
   aimSubjects=[];
+  function combatStateFor(id){
+   const stored=data?.npcCombat?.[id];
+   if(stored)return stored;
+   const hit=combat.hits.get(id);
+   if(!hit)return null;
+   return {
+    health:hit.bars?.health?.value??hit.theoretical?.health??Math.max(1,100-(hit.health||0)),
+    shield:hit.bars?.shield?.value??hit.theoretical?.shield?.value??Math.max(0,30-(hit.shield||0)),
+    shieldMax:hit.bars?.shield?.max??30,
+    injury:hit.injury,down:!!hit.down,recoverAt:hit.recoverAt
+   };
+  }
   function paintOffset(actor,hit){
+   const persist=combatStateFor(actor.id||actor.alias);
+   if(persist?.down)return [actor.x,actor.y,1];
    if(!hit||!['npc','player'].includes(hit.kind)||hit.age>630)return [actor.x,actor.y,0];
    const bounce=hit.down?Math.min(1,hit.age/230):Math.sin(Math.min(1,hit.age/530)*Math.PI);
    const distance=Math.max(1,Math.hypot(hit.dx,hit.dy));
@@ -2081,9 +2098,35 @@ function draw(t){
   const patrols=[...players.map(p=>p.enforcement),...(data?.npcPolicing||[]),police].filter(c=>c?.room===place&&now>=c.arrival&&!inCustody(c));
   for(const police of patrols){
    const officer=officerAt(police,now);
-   actors.push({...officer,draw:()=>figure(ctx,officer.x,officer.y,'#365781',
-    now<police.arrival+250000?Math.sin(t/90)*3:0,true,Math.sign(x-officer.x),
-    {gesture:'direct',wave:Math.sin(t/180)})});
+   actors.push({...officer,draw:()=>{
+    figure(ctx,officer.x,officer.y,'#365781',
+     now<police.arrival+250000?Math.sin(t/90)*3:0,true,Math.sign(x-officer.x),
+     {gesture:'direct',wave:Math.sin(t/180)});
+    ctx.save();ctx.translate(officer.x,officer.y);stand(ctx);
+    ctx.fillStyle=Math.sin(t/80)>0?'#ff3b3b':'#3b7bff';
+    ctx.beginPath();ctx.arc(0,-40,3.2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+   }});
+  }
+  for(const unit of data?.policeUnits||[]){
+   if(unit.room&&unit.room!==place)continue;
+   const state=unit.cruiser?null:unit;
+   actors.push({x:unit.x,y:unit.y,draw:()=>{
+    if(unit.cruiser){
+     ctx.save();ctx.translate(unit.x,unit.y);stand(ctx);
+     ctx.fillStyle='#1d3f78';ctx.fillRect(-16,-8,32,12);
+     ctx.fillStyle=Math.sin(t/70)>0?'#ff3b3b':'#4d8dff';ctx.fillRect(-6,-12,12,4);
+     ctx.restore();
+     return;
+    }
+    figure(ctx,unit.x,unit.y,'#365781',unit.down?0:Math.sin(t/90)*2,true,Math.sign(x-unit.x),
+     unit.down?{downed:true,hat:true}:{gesture:'direct',wave:Math.sin(t/180)});
+    ctx.save();ctx.translate(unit.x,unit.y);stand(ctx);
+    ctx.fillStyle=Math.sin(t/80)>0?'#ff3b3b':'#3b7bff';
+    ctx.beginPath();ctx.arc(8,-40,3.2,0,Math.PI*2);ctx.fill();
+    if(state&&((state.health??100)<100||state.down))drawCombatBars(ctx,state);
+    ctx.restore();
+   }});
   }
   nearbyAid(scenes);
   const stimuli=scenes.map(incidentSignal);
@@ -2161,9 +2204,12 @@ function draw(t){
    if(p.id===sports.active())continue;
    const dance=!p.gesture&&(p.hobby===3||gear?.dancing()&&Math.hypot(p.x-x,p.y-y)<175);
    const impact=combat.hits.get(p.id);
+   const persist=combatStateFor(p.id);
    const [u,v,otherBounce]=paintOffset(p,impact);
    const recoils=localContact?.kind==='pedestrian'&&localContact.id===p.id;
    const bounce=otherBounce||recoils&&Math.sin(Math.max(0,Math.min(1,(localContact.until-t)/1050))*Math.PI);
+   const downed=!!persist?.down||!!impact?.down&&persist?.down!==false&&(persist?.down||impact?.age<10000);
+   const limp=persist?.injury==='major'?.4:persist?.injury==='minor'?.65:1;
    if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)<225&&Math.abs(v-y)<225)
     roadWalkers.push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});
    aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
@@ -2173,11 +2219,22 @@ function draw(t){
    visiblePeople++;if(p.visitor)visibleVisitors++;
    const rain=p.activity&&!indoor()&&weather[p.city]?.sky?.endsWith('雨');
    const chatting=!p.gesture&&(p.activity==='和家人聊天'||p.activity==='驻足聊天'||p.activity==='停下交谈');
-   const style=bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:chatting?
+   const style=downed?{...p,downed:true}:bounce?{...p,gesture:'back',wave:bounce,flinch:bounce}:chatting?
     {...p,gesture:'talk',wave:Math.sin(t/255),umbrella:rain}:rain?{...p,umbrella:true}:p;
    const drawPerson=()=>{
-    figure(ctx,u,v-(dance&&!bounce?Math.abs(Math.sin(t/140))*9:0),p.color,
-     bounce?0:dance?4*Math.sin(t/73):p.step,p.hat,p.dir,style);
+    figure(ctx,u,v-(dance&&!bounce&&!downed?Math.abs(Math.sin(t/140))*9:0),p.color,
+     downed||bounce?0:dance?4*Math.sin(t/73):(p.step||0)*limp,p.hat,p.dir,style);
+    if(persist&&((persist.health??100)<100||persist.down||impact)){
+     ctx.save();ctx.translate(u,v);stand(ctx);
+     drawCombatBars(ctx,persist||{health:100,shield:30,shieldMax:30});
+     const line=impact?.line||impact?.label&&((impact.label)+' · '+(impact.location||hitLocationLabel(impact.feedback?.location)));
+     if(line&&impact?.age<1400)drawFloatingCombatText(ctx,line,impact.age);
+     if(persist?.recoverAt&&data?.now){
+      const remain=Math.max(0,Math.ceil((persist.recoverAt-data.now)/50/1000));
+      if(remain>0)drawFloatingCombatText(ctx,(persist.down?'倒地':'受伤')+' · '+remain+'秒',200);
+     }
+     ctx.restore();
+    }
     if(showHeights&&p===nearbyPerson&&!p.assembly&&p.avatar&&Math.hypot(u-x,v-y)>40){
      ctx.save();ctx.translate(u,v);stand(ctx);heightLabel(p.avatar,-crown(p.avatar,p.hat)-14,'#175745');ctx.restore()
     }
@@ -2346,7 +2403,7 @@ function draw(t){
    const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1;
    const [u,v,bounce]=paintOffset({x,y},ownHit);
    const seated=!bounce&&!item&&!!benchPosture.active(benchScope(),x,y,benchOnFoot());
-   const pose=seated?{seated:true}:bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
+   const pose=data?.me?.combatKnockdown?{downed:true}:seated?{seated:true}:bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
    figure(ctx,u,v-(!seated&&!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
    if(assembly?.joined&&nearAssembly(assembly,now,x,y))placard(ctx,u,v,assembly.kind?'示威':'游行');
@@ -2512,7 +2569,19 @@ function draw(t){
     props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
    perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
   }
+  armory.tickFx?.(1/60);
+  armory.drawFx?.(ctx);
   armory.finishFrame(canvas);
+  const hurt=data?.me;
+  if(hurt&&((hurt.health??100)<100||hurt.combatKnockdown||combat.hits.get(online?.alias())?.damage)){
+   const flash=$('playerHitFlash');
+   if(flash){
+    flash.hidden=false;
+    flash.dataset.level=(hurt.health??100)<=40||hurt.combatKnockdown?'heavy':'light';
+    const remain=hurt.combatRecoverAt?Math.max(0,Math.ceil((hurt.combatRecoverAt-(data.now||0))/50/1000)):0;
+    flash.textContent=(hurt.combatKnockdown?'倒地':hurt.sceneCondition?.injury==='major'?'重伤':'轻伤')+(remain?' · '+remain+'秒':'');
+   }
+  }else if($('playerHitFlash'))$('playerHitFlash').hidden=true;
   armory.drawReticle(ctx,cam,x,y,w,h,d);
   // A location cue remains visible when the body is behind a passing vehicle.
   if(!cab&&!car&&!sports.active()&&!manualLakeFooting()){
@@ -6591,7 +6660,11 @@ const armory=armoryUI({
  standalone:!world63OwnerPlay,
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),
- submit:async command=>{await online.refresh();return society.compete(command)},
+ submit:async command=>{
+  const combat=command?.type==='armory'&&['fire','throw','strike','reload'].includes(command.op);
+  if(!combat)await online.refresh();
+  return society.compete(command);
+ },
  available:()=>!inDetention()&&!paused()&&!cab&&!bridgeRide&&!!society?.live()&&(!car||!!drivingCannonId()),
  drivingCannon:()=>drivingCannonId(),
  spawnVehicle:id=>spawnClaimedCombatVehicle(id),

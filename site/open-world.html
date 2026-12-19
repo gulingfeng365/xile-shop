@@ -24,6 +24,9 @@
 <button id="shiftAlert" hidden></button>
 <div id="walkingWith" hidden><span id="walkLabel"></span><button id="resumeWalk">停步</button><button id="walkingAction" hidden></button><button id="stopWatching" aria-label="结束跟随">×</button></div>
 <button hidden id="meet"></button>
+<div hidden id="wantedHud" aria-label="通缉星级"></div>
+<div hidden id="playerHitFlash" role="status"></div>
+<div hidden id="detentionBanner" role="alertdialog" aria-label="拘留状态"><strong data-detention-copy></strong><button type="button" data-detention-leave hidden>办理离所</button></div>
 <section hidden id="world63Condition" aria-label="当前角色状态">
  <label hidden>生命 <meter data-vital="health" min="0" max="100" aria-label="生命值"></meter><span aria-hidden="true" data-vital-value></span><span hidden data-scene-injury role="status"></span></label>
  <label hidden>护盾 <meter data-vital="shield" min="0" max="140" aria-label="护盾值（含防具）"></meter><span aria-hidden="true" data-vital-value></span></label>
@@ -47,6 +50,7 @@
 <dialog id="armory" aria-label="装备">
 <h2>装备</h2>
 <nav id="kitNav" aria-label="装备分区"><button type="button" data-jump="kitTools">随身用品</button><button type="button" data-jump="kitLoans">领用与拾获</button><button type="button" data-jump="kitOther">其他装备</button><form method="dialog"><button aria-label="关闭装备面板">×</button></form></nav>
+<nav id="kitCategoryTabs" aria-label="已拥有分类"><button type="button" data-kit-tab="weapon" aria-pressed="true">武器</button><button type="button" data-kit-tab="armor" aria-pressed="false">防具与徽章</button><button type="button" data-kit-tab="ammo" aria-pressed="false">弹药</button><button type="button" data-kit-tab="vehicle" aria-pressed="false">载具</button><button type="button" data-kit-tab="pocket" aria-pressed="false">随身物品</button></nav>
 <section id="equippedBar" aria-label="当前装备"><h3>当前装备</h3><div id="equippedSlots"></div><button id="unequipWeapon" type="button">卸下武器</button></section>
 <p id="armorySummary"></p><output id="armoryResult" aria-live="polite"></output>
 <nav id="armoryTabs" aria-label="装备分页"><button type="button" data-armory-tab="owned" aria-pressed="true">我的装备</button><button type="button" data-armory-tab="catalog" aria-pressed="false">军械库</button></nav>

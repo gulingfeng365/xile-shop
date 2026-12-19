@@ -4,7 +4,7 @@ import {catalogItem,weaponClassOf,ammoTypeOf,reserveAmmo} from './city2d-gear-ca
 import {models} from './city2d-armory.js';
 
 const autoClasses=new Set(['rifle','smg','lmg']);
-const combatKinds=new Set(['firearm','throwable']);
+const combatKinds=new Set(['firearm','throwable','melee']);
 
 export function heldCombatItem(armory){
  const model=armory?.selected;
@@ -29,6 +29,14 @@ export function isCombatHeld(armory){
 export function isThrowableHeld(armory){
  const item=heldCombatItem(armory);
  return catalogItem(item?.model)?.kind==='throwable';
+}
+export function isMeleeHeld(armory){
+ const item=heldCombatItem(armory);
+ return catalogItem(item?.model)?.kind==='melee';
+}
+export function weaponFireDelayMs(model){
+ const delay=catalogItem(model)?.delay??models[model]?.delay??.68;
+ return Math.max(90,Math.round(delay*1000));
 }
 export function isAutoFire(model){
  const cls=weaponClassOf(model)||catalogItem(model)?.class;
@@ -96,16 +104,17 @@ export function fireButtonState(armory){
  const item=heldCombatItem(armory);
  if(!item||!isCombatHeld(armory))return {visible:false};
  const throwable=isThrowableHeld(armory);
+ const melee=isMeleeHeld(armory);
  const rounds=Number.isSafeInteger(item.rounds)?item.rounds:magazineSize(item.model);
- const reserve=throwable?0:reserveAmmo(armory,ammoLabel(item.model));
+ const reserve=throwable||melee?0:reserveAmmo(armory,ammoLabel(item.model));
  return {
   visible:true,
-  label:throwable?'投掷':'射击',
-  rounds:throwable?(armory?.gear?.owned?.[item.model]??1):rounds,
-  reserve:throwable?0:reserve,
+  label:throwable?'投掷':melee?'挥击':'射击',
+  rounds:throwable?(armory?.gear?.owned?.[item.model]??1):melee?1:rounds,
+  reserve:throwable||melee?0:reserve,
   ammo:ammoLabel(item.model),
-  auto:!throwable&&isAutoFire(item.model),
-  reload:!throwable
+  auto:!throwable&&!melee&&isAutoFire(item.model),
+  reload:!throwable&&!melee
  };
 }
 
@@ -196,7 +205,7 @@ export function combatJoystickVisible(armory){
 
 export function isReleaseFire(model){
  const spec=combatSpec(model);
- if(spec?.kind==='throwable')return true;
+ if(spec?.kind==='throwable'||spec?.kind==='melee')return true;
  return !isAutoFire(model);
 }
 

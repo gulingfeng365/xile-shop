@@ -90,6 +90,7 @@ export function drawCatalogWeapon(ctx,item,{age=1000,preview=false}={}){
    ctx.closePath();
   },furniture);
   ctx.fillStyle=light;ctx.fillRect(-p.stock+2,-1.4,p.stock-8,1.1);
+  ctx.fillStyle='#0e1214';ctx.fillRect(-p.stock-.6,-1.6,1.6,6.4);
  }
 
  strokeFill(ctx,()=>{
@@ -97,17 +98,27 @@ export function drawCatalogWeapon(ctx,item,{age=1000,preview=false}={}){
  },base);
  ctx.fillStyle=light;ctx.fillRect(-3.2,-6.2,p.long*.38,2.4);
  ctx.fillStyle='#d7dee288';ctx.fillRect(-2.4,-5.6,p.long*.22,.7);
+ ctx.fillStyle='#1a2228';ctx.fillRect(p.long*.18,-4.8,3.4,2.2);
+ ctx.strokeStyle='#0b0e10';ctx.lineWidth=1;
+ ctx.strokeRect(-4.2,-6.2,p.long*.40,10.2);
 
  strokeFill(ctx,()=>{
   ctx.rect(p.long*.30,-3.4,p.long*.18,5.4);
  },furniture);
  ctx.fillStyle=light;ctx.fillRect(p.long*.31,-3.2,p.long*.16,1);
+ if(p.cls==='rifle'||p.cls==='lmg'||p.cls==='smg'){
+  ctx.strokeStyle='#9aa3a8';ctx.lineWidth=.7;
+  for(let i=0;i<4;i++)ctx.strokeRect(p.long*.31+i*2.1,-4.6,1.5,1.1);
+ }
 
  ctx.fillStyle=deep;
  ctx.fillRect(p.long*.46,-2.5,p.long*.40,3.4);
  ctx.fillStyle=light;ctx.fillRect(p.long*.46,-2.5,p.long*.40,.9);
  ctx.strokeStyle='#14181c';ctx.lineWidth=1.1;
  ctx.strokeRect(p.long*.46,-2.5,p.long*.40,3.4);
+ if(p.model==='ak47'||p.wood){
+  ctx.fillStyle=wood;ctx.fillRect(p.long*.48,-3.6,p.long*.16,1.4);
+ }
 
  const muzzle=p.long*.88+(p.suppressed?8:2.4);
  if(p.suppressed){
@@ -146,10 +157,14 @@ export function drawCatalogWeapon(ctx,item,{age=1000,preview=false}={}){
  strokeFill(ctx,()=>{
   ctx.moveTo(-1.2,3.1);ctx.lineTo(5.6,3.1);ctx.lineTo(3.8,12.4);ctx.lineTo(-2.2,11.6);ctx.closePath();
  },furniture);
+ ctx.strokeStyle='#0d1114';ctx.lineWidth=1.15;
+ ctx.beginPath();ctx.arc(2.4,5.6,3.1,.15,Math.PI-.2);ctx.stroke();
+ ctx.fillStyle='#1a1f22';ctx.fillRect(1.6,4.4,1.1,2.4);
 
  ctx.fillStyle='#1b2228';
  ctx.fillRect(p.long*.18,-8.1,1.3,2.1);
  ctx.fillRect(p.long*.42,-7.4,1.1,1.6);
+ ctx.fillStyle='#d7dee2';ctx.fillRect(p.long*.18,-8.3,1.3,.5);
  if(p.optic){
   strokeFill(ctx,()=>{ctx.rect(7.2,-6.2-p.optic,p.cls==='sniper'?16:11,p.optic)},'#1b2228');
   ctx.fillStyle='#7ec8d8';ctx.fillRect(9,-5.4-p.optic,p.cls==='sniper'?12:7,1.8);

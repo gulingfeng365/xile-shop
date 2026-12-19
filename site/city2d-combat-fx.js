@@ -2,6 +2,8 @@
 // tracers, impact sparks and non-building-destroying explosions.
 export const CASING_POOL_CAP=48;
 export const EXPLOSION_POOL_CAP=8;
+export const SMOKE_POOL_CAP=36;
+export const MUZZLE_FLASH_MS=130;
 
 const flashScale={
  pistol:{core:7,petal:13,glow:22,smoke:5},
@@ -26,8 +28,8 @@ export function muzzleFlashSpec(weaponClass,{suppressed=false}={}){
 }
 
 export function drawLayeredMuzzleFlash(ctx,age,spec,{reduced=false}={}){
- if(!spec||spec.core<=0||age<0||age>230)return false;
- const fade=(age<70?1:1-(age-70)/160)*(reduced?.28:1);
+ if(!spec||spec.core<=0||age<0||age>MUZZLE_FLASH_MS)return false;
+ const fade=(age<70?1:1-(age-70)/Math.max(1,MUZZLE_FLASH_MS-70))*(reduced?.28:1);
  ctx.save();
  ctx.globalAlpha=Math.max(0,fade);
  const glow=ctx.createRadialGradient(0,0,0,0,0,spec.glow);
@@ -47,13 +49,41 @@ export function drawLayeredMuzzleFlash(ctx,age,spec,{reduced=false}={}){
  ctx.beginPath();ctx.ellipse(spec.core*.35,0,spec.core,spec.core*.42,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#ffffff';
  ctx.beginPath();ctx.arc(0,0,spec.core*.38,0,Math.PI*2);ctx.fill();
- if(spec.smoke>0){
-  ctx.globalAlpha=fade*.35;
-  ctx.fillStyle='#d9d3c6';
-  ctx.beginPath();ctx.ellipse(spec.smoke, -1, spec.smoke*1.4, spec.smoke*.7, -.2,0,Math.PI*2);ctx.fill();
- }
  ctx.restore();
  return true;
+}
+
+export function createSmokePool(cap=SMOKE_POOL_CAP){
+ const items=[];
+ return {
+  cap,items,
+  spawn(shot){
+   if(items.length>=cap)items.shift();
+   const dir=Math.atan2(shot.dy||0,shot.dx||1);
+   items.push({
+    x:shot.x,y:shot.y,age:0,life:520,
+    vx:Math.cos(dir)*8+(Math.random()-.5)*10,
+    vy:Math.sin(dir)*8-10,
+    r:4+(shot.smoke||5)
+   });
+  },
+  step(dt){
+   const t=Math.max(0,Math.min(.08,dt||0));
+   for(const p of items){
+    p.age+=t*1000;p.x+=p.vx*t;p.y+=p.vy*t;p.r+=10*t;p.vy-=6*t;
+   }
+   for(let i=items.length-1;i>=0;i--)if(items[i].age>=items[i].life)items.splice(i,1);
+   return items;
+  },
+  draw(ctx){
+   for(const p of items){
+    const fade=1-p.age/p.life;
+    ctx.save();ctx.globalAlpha=Math.max(0,fade*.55);ctx.fillStyle='#d9d3c6';
+    ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*1.3,p.r*.8,-.2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+   }
+  }
+ };
 }
 
 export function createCasingPool(cap=CASING_POOL_CAP){
@@ -67,22 +97,25 @@ export function createCasingPool(cap=CASING_POOL_CAP){
    const side=shot.side??1;
    const seed=typeof shot.key==='string'?shot.key.length:3;
    items.push({
-    x:shot.x,y:shot.y,z:12,
-    vx:Math.cos(dir+Math.PI/2)*(38+(seed%7)*2)*side,
-    vy:Math.sin(dir+Math.PI/2)*(38+(seed%5)*2)*side,
-    vz:42+(seed%6)*2,
-    spin:(seed%10)/10*Math.PI,vr:8+(seed%4),
-    color:shot.color||'#c9964e',age:0,ground:false,life:1400
+    x:shot.x,y:shot.y,z:14,
+    vx:Math.cos(dir+Math.PI/2)*(52+(seed%7)*3)*side,
+    vy:Math.sin(dir+Math.PI/2)*(52+(seed%5)*3)*side,
+    vz:58+(seed%6)*3,
+    spin:(seed%10)/10*Math.PI,vr:10+(seed%4),
+    color:shot.color||'#d4a24a',age:0,ground:false,bounces:0,life:1800
    });
    return items[items.length-1];
   },
   step(dt){
-   const t=Math.max(0,Math.min(.05,dt||0));
+   const t=Math.max(0,Math.min(.08,dt||0));
    for(const c of items){
     c.age+=t*1000;
     if(!c.ground){
-     c.vz-=180*t;c.x+=c.vx*t;c.y+=c.vy*t;c.z+=c.vz*t;c.spin+=c.vr*t;
-     if(c.z<=0){c.z=0;c.vz*=-.38;c.vx*=.62;c.vy*=.62;c.vr*=.5;if(Math.abs(c.vz)<12){c.ground=true;c.vz=0}}
+     c.vz-=210*t;c.x+=c.vx*t;c.y+=c.vy*t;c.z+=c.vz*t;c.spin+=c.vr*t;
+     if(c.z<=0){
+      c.z=0;c.bounces=(c.bounces||0)+1;c.vz*=-.42;c.vx*=.62;c.vy*=.62;c.vr*=.5;
+      if(c.bounces>=3||Math.abs(c.vz)<14){c.ground=true;c.vz=0}
+     }
     }
    }
    for(let i=items.length-1;i>=0;i--)if(items[i].age>=items[i].life)items.splice(i,1);
@@ -90,10 +123,12 @@ export function createCasingPool(cap=CASING_POOL_CAP){
   },
   draw(ctx){
    for(const c of items){
-    const fade=c.age>c.life-280?(c.life-c.age)/280:1;
-    ctx.save();ctx.translate(c.x,c.y-c.z*.35);ctx.rotate(c.spin);ctx.globalAlpha=Math.max(0,fade);
-    ctx.fillStyle=c.color;ctx.fillRect(-2.6,-1.1,5.2,2.2);
-    ctx.fillStyle='#fff4c4';ctx.fillRect(-2.6,-1.1,1.3,2.2);
+    const fade=c.age>c.life-320?(c.life-c.age)/320:1;
+    ctx.save();ctx.translate(c.x,c.y-c.z*.42);ctx.rotate(c.spin);ctx.globalAlpha=Math.max(0,fade);
+    ctx.fillStyle='#3a2a12';ctx.fillRect(-5.2,-2.1,10.4,4.2);
+    ctx.fillStyle=c.color;ctx.fillRect(-4.6,-1.6,9.2,3.2);
+    ctx.fillStyle='#fff4c4';ctx.fillRect(-4.6,-1.6,2.4,3.2);
+    ctx.fillStyle='#fffbe8';ctx.fillRect(-1.2,-1.2,3.4,.8);
     ctx.restore();
    }
   }
@@ -106,7 +141,7 @@ export function createExplosionPool(cap=EXPLOSION_POOL_CAP){
   cap,items,
   spawn(blast){
    if(items.length>=cap)items.shift();
-   items.push({x:blast.x,y:blast.y,age:0,life:900,radius:blast.radius||46,buildingsIntact:true});
+   items.push({x:blast.x,y:blast.y,age:0,life:900,radius:blast.radius||46,buildingsIntact:true,kind:blast.kind||'explosive'});
    return items[items.length-1];
   },
   step(dt){
@@ -121,12 +156,18 @@ export function createExplosionPool(cap=EXPLOSION_POOL_CAP){
     ctx.save();ctx.translate(e.x,e.y);
     ctx.globalAlpha=1-p;
     const core=ctx.createRadialGradient(0,0,0,0,0,10+p*18);
-    core.addColorStop(0,'#fff7d2');core.addColorStop(.4,'#ff9a32');core.addColorStop(1,'#ff9a3200');
+    core.addColorStop(0,e.kind==='flashbang'?'#ffffff':'#fff7d2');
+    core.addColorStop(.4,e.kind==='smoke'?'#cfd6d2':'#ff9a32');
+    core.addColorStop(1,'#ff9a3200');
     ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,12+p*20,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#ffe7a3';ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(0,0,8+p*e.radius,0,Math.PI*2);ctx.stroke();
-    ctx.fillStyle='#5b5348aa';
+    ctx.fillStyle=e.kind==='smoke'?'#c5cdc8aa':'#5b5348aa';
     for(let i=0;i<5;i++){
      const a=i*1.3+p;ctx.beginPath();ctx.ellipse(Math.cos(a)*p*16,-8-p*18-i*2,8+p*10,5+p*6,a,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=(1-p)*.55;ctx.fillStyle='#ffe08a';
+    for(let i=0;i<7;i++){
+     const a=i*.9+p*2;ctx.fillRect(Math.cos(a)*(8+p*22)-1,Math.sin(a)*(6+p*14)-1,2.4,2.4);
     }
     ctx.globalAlpha=(1-p)*.35;ctx.fillStyle='#3a2a1c';
     ctx.beginPath();ctx.ellipse(0,4,10+p*14,4+p*5,0,0,Math.PI*2);ctx.fill();
@@ -166,6 +207,60 @@ export function drawBloodlessImpact(ctx,kind,age){
  }
  ctx.restore();
  return true;
+}
+
+export function drawCombatBars(ctx,state){
+ if(!state)return;
+ const health=Math.max(0,Math.min(100,state.health??100));
+ const shield=Math.max(0,state.shield??0),shieldMax=Math.max(1,state.shieldMax??30);
+ ctx.save();
+ ctx.fillStyle='#102018ee';ctx.fillRect(-22,-52,44,14);
+ ctx.fillStyle='#3aa0d8';ctx.fillRect(-20,-50,40*(shield/shieldMax),5);
+ const hpColor=health>60?'#6fd36a':health>30?'#e0b14a':'#e05a4a';
+ ctx.fillStyle=hpColor;ctx.fillRect(-20,-44,40*(health/100),5);
+ ctx.restore();
+}
+
+export function drawFloatingCombatText(ctx,text,age){
+ if(!text||age<0||age>1400)return;
+ const rise=age/1400*22;
+ ctx.save();
+ ctx.globalAlpha=age<1100?1:1-(age-1100)/300;
+ ctx.font='bold 12px "Noto Sans CJK SC",sans-serif';
+ ctx.textAlign='center';
+ ctx.lineWidth=3;ctx.strokeStyle='#1a1208cc';
+ ctx.strokeText(text,0,-52-rise);
+ ctx.fillStyle='#fff4c8';
+ ctx.fillText(text,0,-52-rise);
+ ctx.restore();
+}
+
+export function drawThrowArc(ctx,shot,age){
+ if(!shot||age<0||age>700)return;
+ const t=Math.min(1,age/520);
+ const x=shot.x+(shot.dx||0)*t,y=shot.y+(shot.dy||0)*t-Math.sin(t*Math.PI)*28;
+ ctx.save();
+ ctx.fillStyle=shot.kind==='incendiary'?'#d4652a':shot.kind==='smoke'?'#9aa39c':'#3f4a38';
+ ctx.beginPath();ctx.arc(x,y,4.2,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#1b2118';ctx.lineWidth=1.2;ctx.stroke();
+ ctx.restore();
+}
+
+export function drawMeleeArc(ctx,age){
+ if(age<0||age>220)return;
+ ctx.save();
+ ctx.globalAlpha=1-age/220;
+ ctx.strokeStyle='#fff1c2';ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(10,-8,22,-.9,.7);ctx.stroke();
+ ctx.restore();
+}
+
+export function hitLocationLabel(location){
+ if(location==='head'||location==='头部')return '头部';
+ if(location==='thigh'||location==='leg'||location==='legs'||location==='大腿')return '大腿';
+ if(location==='arm'||location==='arms'||location==='hand'||location==='手臂')return '手臂';
+ if(location==='躯干'||location==='头部'||location==='大腿'||location==='手臂')return location;
+ return '躯干';
 }
 
 export function cameraShakeOffset(age,strength=1){

@@ -69,8 +69,9 @@ export function ownedEquipmentCards(armory,actor){
     ?(spec.ammo+' ×'+Number(armory?.ammoByType?.[spec.ammo]||0))
     :(spec.ammo||spec.category||''),
    status:worn?'已装备':vehicle?'已拥有 · 载具':'已拥有',
-   action:vehicle?'出车':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
-   vehicle
+   action:vehicle?'召唤载具':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
+   vehicle,
+   tab:spec.kind==='ammo'?'ammo':vehicle?'vehicle':spec.kind==='armor'||spec.kind==='immunity'||spec.id==='riotshield'?'armor':'weapon'
   });
  }
  return cards;
@@ -87,8 +88,9 @@ export function catalogEquipmentCards(armory,actor,{ownedOnly=true}={}){
    name:spec.name,
    subtitle:spec.ammo||spec.category||'',
    status:owned?(armory?.selected===spec.id||armory?.gear?.worn?.immunity===spec.id?'已装备':'已拥有'):'未拥有',
-   action:owned?(isArmoredVehicle(spec.id)?'出车':'装备'):'领取',
-   owned
+   action:owned?(isArmoredVehicle(spec.id)?'召唤载具':'装备'):'领取',
+   owned,
+   tab:spec.kind==='ammo'?'ammo':isArmoredVehicle(spec.id)?'vehicle':spec.kind==='armor'||spec.kind==='immunity'||spec.id==='riotshield'?'armor':'weapon'
   });
  }
  return cards;
@@ -96,6 +98,10 @@ export function catalogEquipmentCards(armory,actor,{ownedOnly=true}={}){
 
 export function catalogHasUnowned(armory,actor){
  return Object.values(catalogItems).some(spec=>spec.id!=='superwalk'&&spec.id!=='fists'&&!ownsItem(armory,actor,spec));
+}
+export function filterEquipmentTab(cards,tab='weapon'){
+ if(!tab||tab==='all')return cards;
+ return cards.filter(card=>card.tab===tab);
 }
 
 export {itemsByCategory};
