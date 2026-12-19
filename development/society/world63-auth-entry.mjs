@@ -1,4 +1,5 @@
 import {world63LifePolicy} from './world63-life-policy.mjs';
+import {readWorld63ContinuationStatus} from './world63-continuation-read.mjs';
 // Independent namespaced release candidate. No origin proxy, mutable command,
 // player presence, account bootstrap, Cron, or new world state.
 import {national} from '../../site/city2d-grid.js';
@@ -56,7 +57,7 @@ async function readAdmission(env,user,reason,ownerVisualReturn=false){
   account:row.deposit==null?null:{deposit:row.deposit,frozen:row.frozen===1}},
  {headers});
 }
-async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk){
+async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,readOwnContinuation){
  let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
@@ -92,6 +93,8 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const crop=ownerFarmRead?readOfficialFarm(state,user,authority):null;
  const court=ownerCommunications?ownCourtReview(state,user,authority.clock):null;
  const epoch=await readWorld63Epoch(env.XILE_DB);
+ const continuationPreview=await readWorld63ContinuationStatus({enabled:env.WORLD63_CONTINUATION_READ_SCOPE,
+  reader:readOwnContinuation,ownerId:user,player,version,epoch,policy:world63LifePolicy});
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
@@ -101,6 +104,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   ...(crop?{officialFarm:crop}:{}),
   ...(court?{ownCourtReview:court}:{}),
   ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
+  ...(continuationPreview?{continuationPreview}:{}),
   trafficClock:trafficClockProjection(authority.clock),
   ...(visualReturnScope?{visualReturnScope}:{}),
   ...(epoch?{npcAgeOriginMs:epoch.world_ms}:{}),
@@ -123,7 +127,7 @@ async function hasCoastPilot(env,user,clock){
  }catch{return false}
 }
 
-export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false}={}){
+export function world63AuthEntry(files,{api='/api/world/society',presence=null,backpack=null,homeBuild=null,ownerCommunications=false,ownerFarmRead=false,ownerVisualReturn=false,officialNutrition=false,ownerSuperWalk=false,ownerCoastPilot=false,ownerAk47=false,readOwnContinuation=null}={}){
  const assets=new Map(Object.entries(files));
  return {
   async fetch(request,env){
@@ -132,7 +136,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
      const user=await authorizeWorld63(request,env);
-     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk):user
+     return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk,readOwnContinuation):user
     }catch{return unavailable()}
    }
    const page=url.pathname==='/open-world';
