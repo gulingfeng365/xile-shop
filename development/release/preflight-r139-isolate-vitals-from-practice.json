@@ -1,0 +1,41 @@
+{
+  "status": "source-only integration proof; no new Worker package, site login, browser, or deployment",
+  "activeVersion": "f6a3cf84-fa07-47d4-9ea2-262317dae559",
+  "productionWorker": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+  "vitalsOnly": {
+    "checkpoint": "7fc38d100520d37b3e3f7315023c4928b26feed3",
+    "body": "7b24dd2e1f71435e3228953765d94f0a28d067ae40b6715149d1f126826666c6",
+    "rollback": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+    "includeFuturePractice": false,
+    "cache": {
+      "root": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920-vitals-read-gate-r139",
+      "dep": "./city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e-vitals-read-gate-r139"
+    }
+  },
+  "futurePractice": {
+    "source": "fdaefaccac5cb10c9b58ce9d3d8f00be8041bf28",
+    "status": "default off; no official provider/authorization; not a deployment candidate",
+    "optionalMapHunks": [
+      [
+        "function showLakeStatus(footing){",
+        "// No official practice provider is installed. The optional callback is a\n// presentation seam only; a future server must independently authorize entry.\nfunction createShorePracticeOffer({offer,footing,host,space,visible,identity,focusBack,create}){\n let node=null;\n function current(){\n  if(!visible()||!space())return null;\n  const p=offer();\n  if(p?.enabled!==true)return null; // zero extra tile or identity reads while off\n  const foot=footing(),who=identity();\n  if(foot?.kind!=='shore'||!who?.cid||!who.scope||!Number.isSafeInteger(who.generation))return null;\n  if(p.scope!==who.scope||p.cid!==who.cid||p.generation!==who.generation||\n     p.lake!==foot.lake||p.x!==foot.x||p.y!==foot.y||typeof p.open!=='function')return null;\n  return p;\n }\n return ()=>{\n  if(!current()){\n   if(node){const owned=node===document.activeElement;node.remove();node=null;if(owned)focusBack()}\n   return;\n  }\n  if(node)return;\n  const parent=host();if(!parent)return;\n  node=create();\n  node.addEventListener('click',()=>current()?.open());\n  parent.append(node);\n };\n}\nconst shorePracticeSpace=world63OwnerPlay?matchMedia('(min-width:360px) and (min-height:560px)'):null;\nconst syncShorePracticeOffer=world63OwnerPlay?createShorePracticeOffer({\n // Existence is not capability: no provider is registered in this bundle.\n offer:()=>society?.shorePracticeOffer?.()??null,\n footing:()=>{const p=manualLakeFooting();return p?{...p,x,y}:null},\n host:()=>worldFrame,\n space:()=>shorePracticeSpace.matches&&!worldFrame?.hasAttribute('data-map-presentation'),\n visible:()=>!document.hidden&&!paused()&&!society?.sessionRejected(),\n identity:()=>{\n  const who=society?.pedestrianIntentIdentity?.(),me=society?.tradeSnapshot()?.me;\n  return who?.cid&&who.cid===me?.cid&&who?.scope===society?.visualReturnScope()?{...who,generation:me?.generation??1}:null;\n },\n focusBack:()=>{\n  const assist=$('world63LakeAssist');\n  if(!assist.disabled&&!$('world63Lake').hidden)assist.focus({preventScroll:true});\n  else canvas.focus({preventScroll:true});\n },\n create:()=>{const b=document.createElement('button');b.type='button';b.id='world63ShorePractice';b.textContent='湖边练习';return b}\n}):null;\nfunction showLakeStatus(footing){"
+      ],
+      [
+        "  showLakeStatus(footing);",
+        "  showLakeStatus(footing);\n  syncShorePracticeOffer?.();"
+      ]
+    ],
+    "rollBackAlone": "Reverse only the two optional hunks. On combined → vitalsOnly exact map; on optionalOnly → R139 exact map."
+  },
+  "sceneProof": {
+    "r139": "dcffb09ed491641336a04122df3e27025c32ad75715a3460c86c305a950828e8",
+    "vitalsOnly": "4ede2419231669f345a014eb29c2498e88ad2f8e89f8db0639bb3bbd6efecfad",
+    "optionalOnly": "0f3da3e412f0e9805947b53e1e2da0e407893959a86c70a46aa0fc2dcdc3a0f9",
+    "futureCombined": "a6ac28542e7d11e03c730189e83f121885aeada84332ebf8c9db1a6c5ad4301a",
+    "allReversible": true,
+    "shoreUnchanged": "53cff1dbfd3a87fd2d47327bc7b2d49fd5bd842c93acb37762c85b1caae57856",
+    "nativeShoreButtonCount": 1,
+    "css": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1"
+  },
+  "compile": "Node vm.SourceTextModule parsed the exact combined shore block + vitals helper; not browser/e2e. Does not assert 520px geometry. Existing original shore handler and CSS unchanged and one original button, independent even without receiver or new provider."
+}
