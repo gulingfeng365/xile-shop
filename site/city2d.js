@@ -2857,7 +2857,14 @@ addEventListener('keydown',e=>{
   if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);
   if(e.code==='KeyE'&&!e.repeat){e.preventDefault();interact(true)}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();down.add(e.code)}
-  if(e.code==='Escape'){if(passage?.windowSide?.())passage.window(0);else{transitGuide?.cancel();stop()}}
+  if(e.code==='Escape'){
+   if(passage?.windowSide?.())passage.window(0);
+   else{
+    if(autoTrip?.state==='wait'&&busWait&&busWait.planned===autoTrip.leg)cancelAutoTrip();
+    else transitGuide?.cancel();
+    stop()
+   }
+  }
 });
 addEventListener('keyup',e=>{
  if(down.delete(e.code)&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))rememberStreetView(true);
