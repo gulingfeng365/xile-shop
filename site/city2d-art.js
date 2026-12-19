@@ -794,7 +794,9 @@ export function lobby(lot,label){
   if(school)for(let x of [122,620])for(let y of [220,410]){
     for(let i=0;i<2;i++)r(x+i*83-12,y-14,30,19,'#a96945',5);
   }
-  r(570,472,128,61,accent,6);for(let i=0;i<4;i++)r(579+i*9,514-i*10,48,7,cream,2);text('2F ↑',670,495,17,cream);
+  r(570,472,128,61,accent,6);
+  if(lot.tower?.floors>2)text('电梯',634,502,17,cream);
+  else{for(let i=0;i<4;i++)r(579+i*9,514-i*10,48,7,cream,2);text('2F ↑',670,495,17,cream)}
   r(341,497,158,49,accent,6);text('出 口 ↓',420,521,18,cream);
   return b
 }
