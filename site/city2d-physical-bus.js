@@ -363,7 +363,7 @@ export function compiledPhysicalBusAt(t,route){
  return {route:route.key,name:route.name,cycle,x:pose.x,y:pose.y,angle:pose.angle,bus:true,
   color:route.color,stopped,atStop:stopped?station.name:null,nextStop:route.stations[to].name,
   doorX:stopped?station.doorX:undefined,doorY:stopped?station.doorY:undefined,
-  footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8}
+  footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8,brake:stopped}
 }
 
 export const apricotBusAt=(t,route)=>{

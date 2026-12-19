@@ -98,21 +98,23 @@ try{
  const tap=async(code,vk)=>{await key(code,'rawKeyDown',vk);await key(code,'keyUp',vk);await sleep(80)};
  const waitMap=()=>until(async()=>{const p=await getMap();return p?.visible&&p},'Map did not render '+JSON.stringify(exceptions));
  assert.equal((await call('Network.setCookie',{name:'__Host-xile_session',value:rider.token,url:origin+'/',secure:true,path:'/'})).success,true);
- await call('Page.navigate',{url:origin+'/open-world'});
- const home=await waitMap();
  const view=await (await edge.fetch(new Request(origin+api,{headers:{'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session='+rider.token}}),env)).json();
  assert.match(view.visualReturnScope,/^[a-f0-9]{64}$/);
  const deposit=view.account.deposit;
- await evalIn(`localStorage.setItem(${JSON.stringify('xile.world63.visual-return.v1:'+view.visualReturnScope)},${JSON.stringify(JSON.stringify({version:1,mode:'national-63',scene:'street',x:outdoor.x,y:outdoor.y}))})`);
- await call('Page.reload',{ignoreCache:true});
+ const streetPose=JSON.stringify({version:1,mode:'national-63',scene:'street',x:outdoor.x,y:outdoor.y});
+ const streetKey='xile.world63.visual-return.v1:'+view.visualReturnScope;
+ // Seed before the first map document so a later pagehide cannot rewrite the outdoor point.
+ await call('Page.addScriptToEvaluateOnNewDocument',{source:`try{if(location.pathname==='/open-world'&&!sessionStorage.getItem('xlf-west-seed')){localStorage.setItem(${JSON.stringify(streetKey)},${JSON.stringify(streetPose)});sessionStorage.setItem('xlf-west-seed','1');}}catch{/* about:blank has no storage. */}`});
+ await call('Page.navigate',{url:origin+'/open-world'});
  const spawned=await waitMap();
+ const home=spawned;
  assert.equal(spawned.location,'street');
- assert.ok(Math.hypot(spawned.x-outdoor.x,spawned.y-outdoor.y)<3,'street restore should place the rider outside 喜乐西站');
+ assert.ok(Math.hypot(spawned.x-outdoor.x,spawned.y-outdoor.y)<3,'street restore should place the rider outside 喜乐西站: '+JSON.stringify(spawned));
 
  const walkUntil=async(pred,code,vk,label,limit=40)=>{
   for(let n=0;n<limit;n++){
    const now=await getMap();
-   if(pred(now))return now;
+   if(now&&pred(now))return now;
    await hold(code,vk,180);
   }
   throw Error(label+' '+JSON.stringify(await getMap()));
@@ -140,25 +142,26 @@ try{
  assert.equal(after.me.railJourney,undefined);
  assert.equal(after.ordinaryIndoorReturn.room,hallRoom);
 
- env.db.prepare('UPDATE society_presence SET room=?,x=?,y=?,vehicle=0,seen=? WHERE actor=?')
-  .run(cabinRoom,420,402,Date.now(),rider.id);
- await call('Page.reload',{ignoreCache:true});
- const cabinReload=await waitMap();
- assert.notEqual(cabinReload.location,cabinRoom.slice(0,-2),'forged cabin presence must not restore a carriage');
- assert.equal((await (await edge.fetch(new Request(origin+api,{headers:{'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session='+rider.token}}),env)).json()).ordinaryIndoorReturn,undefined);
-
- await hold('ArrowDown',40,400);
- const outdoorAgain=await getMap();
- if(outdoorAgain.location!=='street'){
-  await walkUntil(p=>p.near==='exit','ArrowDown',40,'could not walk back to the hall exit');
-  await tap('KeyE',69);
- }
+ await walkUntil(p=>p.near==='exit','ArrowDown',40,'could not walk back to the hall exit');
+ await tap('KeyE',69);
  const street=await until(async()=>{const p=await getMap();return p?.location==='street'&&p},'did not exit to the station street');
+ assert.ok(Math.hypot(street.x-outdoor.x,street.y-outdoor.y)<80,'exit should return to the 喜乐西站 forecourt: '+JSON.stringify(street));
  await until(()=>env.db.prepare('SELECT room FROM society_presence WHERE actor=?').get(rider.id)?.room==='street','street presence missing');
  await call('Page.reload',{ignoreCache:true});
  const streetReload=await waitMap();
  assert.equal(streetReload.location,'street');
  assert.ok(Math.hypot(streetReload.x-street.x,streetReload.y-street.y)<12);
+ assert.ok(Math.hypot(streetReload.x-outdoor.x,streetReload.y-outdoor.y)<80,'outdoor station reload must stay at the station, not home');
+
+ await call('Page.navigate',{url:'about:blank'});
+ await sleep(200);
+ env.db.prepare('UPDATE society_presence SET room=?,x=?,y=?,vehicle=0,seen=? WHERE actor=?')
+  .run(cabinRoom,420,402,Date.now(),rider.id);
+ await call('Page.navigate',{url:origin+'/open-world'});
+ const cabinReload=await waitMap();
+ assert.notEqual(cabinReload.location,cabinRoom.slice(0,-2),'forged cabin presence must not restore a carriage');
+ assert.equal(cabinReload.location.startsWith('metro-ride-'),false);
+ assert.equal((await (await edge.fetch(new Request(origin+api,{headers:{'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session='+rider.token}}),env)).json()).ordinaryIndoorReturn,undefined);
  assert.deepEqual(exceptions,[]);
  console.log(JSON.stringify({home:[home.x,home.y],spawned:[spawned.x,spawned.y],gate:[beforeReload.x,beforeReload.y],
   restored:[restored.x,restored.y],cabinReload:cabinReload.location,street:[streetReload.x,streetReload.y],deposit,exceptions}));
