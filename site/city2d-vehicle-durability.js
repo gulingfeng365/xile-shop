@@ -36,6 +36,31 @@ export function collisionDurabilityLoss(impactSpeed,severity=1){
  return Math.min(VEHICLE_DURABILITY_MAX,speed*0.18*scale+Math.max(0,speed-40)*0.22*scale);
 }
 
+export function armoredVehicleProfile(kind){
+ const table={
+  'pt91-twardy':{maxDurability:420,collisionScale:.22},
+  'leopard-2pl':{maxDurability:460,collisionScale:.2},
+  'pl-01':{maxDurability:360,collisionScale:.24},
+  'armored-suv':{maxDurability:160,collisionScale:.62},
+  'tactical-apc':{maxDurability:220,collisionScale:.48},
+  'armored-truck':{maxDurability:190,collisionScale:.55},
+  v_pt91twardy:{maxDurability:420,collisionScale:.22},
+  v_leopard2pl:{maxDurability:460,collisionScale:.2},
+  v_pl01:{maxDurability:360,collisionScale:.24},
+  v_armoredsuv:{maxDurability:160,collisionScale:.62},
+  v_tacticalapc:{maxDurability:220,collisionScale:.48},
+  v_armoredtruck:{maxDurability:190,collisionScale:.55}
+ };
+ return table[kind]||{maxDurability:VEHICLE_DURABILITY_MAX,collisionScale:1};
+}
+export function reduceArmoredVehicleDurability(record,impact={}){
+ const profile=armoredVehicleProfile(record?.kind||record?.model);
+ const current=normalizeVehicleDurability({...record,maxDurability:record?.maxDurability||profile.maxDurability});
+ const speed=typeof impact?.speed==='number'?impact.speed:typeof impact==='number'?impact:0;
+ const severity=(typeof impact?.severity==='number'?impact.severity:1)*profile.collisionScale;
+ return reduceVehicleDurability(current,{speed,severity});
+}
+
 export function reduceVehicleDurability(record,impact={}){
  const current=normalizeVehicleDurability(record);
  const speed=finite(impact?.speed)?impact.speed:finite(impact)?impact:0;

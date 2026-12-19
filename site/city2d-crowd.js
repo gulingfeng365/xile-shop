@@ -10,6 +10,8 @@ import {roadCenter} from './city2d-streets.js';
 import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
 import {resident,industries} from './city2d-jobs.js';
+import {layout} from './city2d-streets.js';
+import {annotateAmbient,purposeTrip,roleAnchors,sidewalkOffset,clampWalkSpeed} from './city2d-npc-activity.js';
 // Pedestrians are local fictional characters. Only the original store cast uses chat APIs.
 const family='江林沈周徐陆夏唐方乔韩陈黎顾柳何任钟许齐宋杜丁苏白';
 const given=['知雨','青','小棠','初晓','年','景禾','星野','悦','南枝','朗','安然','澄','一川','舟','明月','文竹','向晚','海','林溪','西','晓岚','朔','望舒','梨','晴','小满','言','庭','子墨','遥','雁','秋','舒','冬','念','远'];
@@ -52,6 +54,55 @@ function leg(seconds,length,speed,seed){
   const elapsed=dir===1?local-out:local>=back?local-back:local+day-back;
   const distance=Math.min(length,elapsed*speed);
   return [distance,dir,distance<length?Math.sin(elapsed*10)*2.4:0]
+}
+function bandClear(tile,v){
+  const boxes=tile.boxes||[];
+  let blocked=0,n=0;
+  for(let u=48;u<=792;u+=48){
+    n++;
+    if(boxes.some(([x,y,w,h])=>u>=x-8&&u<=x+w+8&&v>=y-8&&v<=y+h+8))blocked++;
+  }
+  return blocked<=Math.floor(n/3);
+}
+function blockedLocal(tile,u,v){
+  if((tile.boxes||[]).some(([x,y,w,h])=>u>=x-9&&u<=x+w+9&&v>=y-9&&v<=y+h+9))return true;
+  return (tile.streetLights||[]).some(light=>{
+    const [x,y,w,h]=light.base||[];
+    return Number.isFinite(x)&&u>=x-9&&u<=x+w+9&&v>=y-9&&v<=y+h+9;
+  });
+}
+function clearAlong(tile,a,b,u,v,f){
+  let uu=a+(u-a)*f,vv=b+(v-b)*f;
+  if(!blockedLocal(tile,uu,vv))return [uu,vv,f];
+  for(const delta of [0.04,-0.04,0.08,-0.08,0.12,-0.12,0.2,-0.2,0.35,-0.35]){
+    const g=Math.min(1,Math.max(0,f+delta));
+    uu=a+(u-a)*g;vv=b+(v-b)*g;
+    if(!blockedLocal(tile,uu,vv))return [uu,vv,g];
+  }
+  return [a+(u-a)*f,b+(v-b)*f,f];
+}
+function sidewalkBand(tile,v){
+  if(!tile||tile.lake||tile.avenue)return v;
+  const {north,south,cy}=sidewalkOffset(tile);
+  if(Math.abs(v-cy)>=72)return v;
+  const preferSouth=v>=cy;
+  const candidates=preferSouth?[south,south+18,tile.dy+521,north]:[north,north-12,tile.dy+200,south];
+  for(const band of candidates)if(bandClear(tile,band))return band;
+  return preferSouth?south:north;
+}
+function sidewalkX(tile,u,v){
+  if(!tile||tile.lake||tile.avenue)return u;
+  const {cx}=layout(tile);
+  if(Math.abs(u-cx)>=72)return u;
+  const left=cx-90,right=cx+90;
+  const next=Math.abs(u-left)<=Math.abs(u-right)?left:right;
+  return blockedLocal(tile,next,v)?u:next;
+}
+function sameSideSpan(tile,a,b){
+  const {cy}=sidewalkOffset(tile);
+  if((a-cy)*(b-cy)>=0)return [a,b];
+  const band=sidewalkBand(tile,Math.abs(a-cy)<=Math.abs(b-cy)?b:a);
+  return [band,band+Math.sign(b-a||1)*Math.min(120,Math.abs(b-a))];
 }
 function staff(lot,night,x,y){
   const p=person(20000+lot.id,night?90:0,lot.use==='education'?'teacher':lot.use,x,y,0,0);
@@ -124,23 +175,51 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
   if(tile.wilderness)return [];
   const {key,x,y,dy}=tile,people=[];
   let reserved=0;
-  const add=(role,u,v,d=0,s=0)=>people.push(person(key,people.length+reserved,role,x+u,y+v,d,s));
+  const add=(role,u,v,d=0,s=0,trip=null)=>{
+    const p=person(key,people.length+reserved,role,x+u,y+v,d,s);
+    people.push(trip?annotateAmbient(p,tile,trip):p);
+  };
   const walk=(role,a,b,u,v,phase)=>{
+    if(tile.lake||tile.place){
+      if(tile.place&&!tile.avenue&&(a===u||b===v)){
+       const segment=pavement(tile,a,b,u,v);
+       if(!segment)return;
+       [a,b,u,v]=segment
+      }
+      const length=Math.hypot(u-a,v-b);
+      if(tile.lake){
+        const [dist,d,step]=leg(ms/1000,length,23+(people.length*7)%15,key*31+Math.round(phase*10)+people.length);
+        const f=d>0?dist/length:1-dist/length;
+        add(role,a+(u-a)*f,b+(v-b)*f,Math.sign(u-a)*d,step);
+        return;
+      }
+      const speed=clampWalkSpeed(24+(people.length*5)%11);
+      const trip=purposeTrip(ms/1000,length,speed,key*31+Math.round(phase*10)+people.length,roleAnchors(tile,role));
+      const [uu,vv]=clearAlong(tile,a,b,u,v,trip.f);
+      add(role,uu,vv,Math.sign(u-a||1)*trip.dir,trip.step,trip);
+      return;
+    }
+    const raw=[a,b,u,v];
+    if(a===u){a=u=sidewalkX(tile,a,b);[b,v]=sameSideSpan(tile,b,v);b=sidewalkBand(tile,b);v=sidewalkBand(tile,v)}
+    else {b=sidewalkBand(tile,b);v=sidewalkBand(tile,v);a=sidewalkX(tile,a,b);u=sidewalkX(tile,u,v)}
+    if(blockedLocal(tile,a,b)||blockedLocal(tile,u,v))[a,b,u,v]=raw;
     if(tile.place&&!tile.avenue&&(a===u||b===v)){
      const segment=pavement(tile,a,b,u,v);
      if(!segment)return;
      [a,b,u,v]=segment
     }
     const length=Math.hypot(u-a,v-b);
-    const [dist,d,step]=leg(ms/1000,length,23+(people.length*7)%15,key*31+Math.round(phase*10)+people.length);
-    const f=d>0?dist/length:1-dist/length;
-    add(role,a+(u-a)*f,b+(v-b)*f,Math.sign(u-a)*d,step);
+    const speed=clampWalkSpeed(24+(people.length*5)%11);
+    const trip=purposeTrip(ms/1000,length,speed,key*31+Math.round(phase*10)+people.length,roleAnchors(tile,role));
+    const [uu,vv]=clearAlong(tile,a,b,u,v,trip.f);
+    add(role,uu,vv,Math.sign(u-a||1)*trip.dir,trip.step,trip);
   };
   if(!key||tile.place?.area){
    const firm=(tile.place?.area?.city||0)*12+6;
    if(!key||tile.lots.some(l=>l.firm===firm)){
     const p=person(key,86,'errand',x+220,y+dy+201,-1,0);
-    people.push({...p,...resident(firm,2),job:'面包房采购员',greeting:'要不要一起活动活动？可以折返跑，也可以比拔河。'})
+    people.push(annotateAmbient({...p,...resident(firm,2),job:'面包房采购员',greeting:'我去面包房采购，办完就回店里。',reply:'采购清单在店里，我按开门时间往返。'},tile,
+      purposeTrip(ms/1000,40,26,firm+2,roleAnchors(tile,'errand'))))
    }
   }
   if(tile.avenue){
@@ -190,17 +269,19 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
   if(tile.place?.area){
     const home=tile.lots[0].address;
     if(!scheduled)for(const [k,p] of locals(home,hour,-1).entries()){
-      const [dist,d,step]=leg(ms/1000,270,27,key*31+k);
-      const v=k%4<2?373:522,mid=roadCenter(tile,v);
-      const u=k%2?mid+87+(736-mid-87)*(d>0?dist:270-dist)/270:38+(mid-130)*(d>0?dist:270-dist)/270;
-      people.push({...p,x:x+u,y:y+v,dir:d,step})
+      const v=sidewalkBand(tile,k%4<2?373:522),mid=roadCenter(tile,v);
+      const trip=purposeTrip(ms/1000,270,27,key*31+k,roleAnchors(tile,'office'));
+      const u=k%2?mid+87+(736-mid-87)*trip.f/270:38+(mid-130)*trip.f/270;
+      people.push(annotateAmbient({...p,x:x+u,y:y+v,dir:trip.dir,step:trip.step},tile,trip))
     }
     walk('wait',36,390,249,390,1);
     walk('errand',roadCenter(tile,521)+83,521,780,521,4);
     return people
   }
   if(tile.place){
-    for(let n=0;n<(hour<6||hour>=21?4:8);n++){
+    // Always allocate the daytime slots so night thinning cannot reuse an
+    // earlier id for a different walker and teleport that identity.
+    for(let n=0;n<8;n++){
       const v=n<4?374:521,mid=roadCenter(tile,v);
       const lo=n%4>=2?mid+82:30,hi=n%4>=2?806:mid-86;
       const u=lo+n%2*(hi-lo)/2;
@@ -209,6 +290,7 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
     const mid=420+tile.place.bend;
     walk('errand',mid-94,217,mid-94,344,4);
     walk('stroll',Math.max(mid,420)+73,520,Math.max(mid,420)+73,655,7);
+    if(hour<6||hour>=21)return people.filter((_,i)=>i<4||i>=8);
     return people
   }
   const use=tile.lots.map(l=>l.site?null:l.use);
@@ -218,8 +300,8 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
     return people
   }
   const kind=(n,fallback)=>use[n]||fallback;
-  add('wait',key?265:326,dy+(key?224:161),-1);
-  add('wait',key?339:266,dy+(key?228:163),1);
+  add('wait',key?265:326,dy+(key?224:161),-1,0,purposeTrip(ms/1000,20,24,key+3,roleAnchors(tile,'wait')));
+  add('wait',key?339:266,dy+(key?228:163),1,0,purposeTrip(ms/1000,20,24,key+4,roleAnchors(tile,'wait')));
   walk(kind(0,'stroll'),62,dy+231,352,dy+231,0);
   walk(kind(1,'errand'),493,dy+226,778,dy+226,5);
   walk('stroll',360,dy+72,360,dy+188,6);
@@ -279,7 +361,9 @@ function lobbyVisit(lot,ms,hour){
   const [job,task]=lobbyErrands[lot.sector],desk=services[lot.use][0];
   const activity=leaving?'走向大厅出口':walking?'前往'+desk:task;
   return {x:foyerDoor[0],y,dir:0,step:walking?Math.sin(elapsed*10)*2.4:0,job,activity,
-    destination:leaving?'大厅出口':desk,greeting:'我来'+lot.name+task+'。',reply:leaving?'我问完了，这就出门。':'前面就是'+desk+'。'};
+    destination:leaving?'大厅出口':desk,greeting:'我来'+lot.name+task+'。',reply:leaving?'我问完了，这就出门。':'前面就是'+desk+'。',
+    intent:lot.sector===6?'shop':'civic_visit',phase:activity,origin:'大厅入口',progress:fraction,
+    home:null,workplace:lot.name,role:job};
 }
 export function indoorCrowd(lot,ms,hour=9,floor=1){
   const people=[],role=lot.use;

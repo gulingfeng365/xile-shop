@@ -34,6 +34,7 @@ import {codeView} from './statutes.mjs';
 import {progressLaw} from './armory-law.mjs';
 import {inCustody} from '../../site/city2d-law.js';
 import {armoryAction,armoryView} from './armory.mjs';
+import {progressWorld63CombatRescue} from './world63-combat.mjs';
 import {lessonAction} from './lessons.mjs';
 import {counterAction,moveObject,recoverObjects} from './counters.mjs';
 import {tradeActions,tradeAct,advanceTrades} from './trades.mjs';
@@ -323,7 +324,8 @@ export function advance(s,now,observers){
  const populationChanged=npcProperty(s,observers);
  const changedWorks=settleWorks(s,now),built=settleSites(s,now),delivered=processDeliveries(s,now);
  if(changedWorks||built)snapshot(s);
- return progressLaw(s)||changedWorks||built||delivered||reported||populationChanged||outings||shopping||drivers;
+ const rescued=progressWorld63CombatRescue(s);
+ return progressLaw(s)||changedWorks||built||delivered||reported||populationChanged||outings||shopping||drivers||rescued;
 }
 function checkDeparture(s,id,p,settling=false){
  check((settling||!p.work)&&!p.review.length&&!s.cases.some(c=>!c.result&&(c.boss===id||c.agent===id)),'请先处理当班或案件')

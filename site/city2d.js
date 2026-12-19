@@ -91,6 +91,7 @@ const manageQueues=junctionTraffic();
 import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
+import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js';
 import {bindSceneCondition} from './city2d-scene-condition.js';
 let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
@@ -499,6 +500,14 @@ const flatTrainCabin=()=>indoor()&&!!canvas.dataset.cabin&&!!passage?.cabinYaw;
 const angle=()=>flatTrainCabin()?passage.cabinYaw()*Math.PI/180:indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
 if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('inventory'));
+const stickViewport=installStickViewportSync({
+ world:worldViewport,stick:$('stick'),frame:worldViewport.closest('.frame'),doc:document,win:window,
+ compactMedia:matchMedia('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')
+});
+if(world63ScopedPlay)installCompactMapSpace({
+ main:worldViewport.closest('main'),directions:document.querySelector('.directions'),
+ play:$('play'),keys:$('keys'),world:worldViewport,doc:document
+});
 function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  if(!world||!play||!dashboard||!reverse)return null;
  const toggle=doc.createElement('button'),readout=doc.createElement('output');
@@ -2570,10 +2579,13 @@ function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstEle
 function clearInput(){cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
-  const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);
-  stick=len<6?[0,0]:[dx/Math.max(len,r*.6),dy/Math.max(len,r*.6)];
+  stickViewport.sync();
+  const rect=stickEl.getBoundingClientRect(),geometry=readStickGeometry(stickEl);
+  const dx=e.clientX-rect.left-geometry.radius,dy=e.clientY-rect.top-geometry.radius;
+  const next=stickFromDelta(dx,dy,geometry);
+  stick=[next.x,next.y];
   leverInput(stick[1]);
-  stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'
+  stickEl.firstElementChild.style.transform='translate('+next.knobX+'px,'+next.knobY+'px)'
 }
 stickEl.onpointerdown=e=>{if(!mapEntryPainted||stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
 stickEl.onpointermove=joystick;
@@ -2825,6 +2837,7 @@ canvas.onclick=e=>{
    pickingDestination=false;
    openDestinationFinder({selected:{...selected,id:groundOnly?'map-ground':hit||'map-marker'},resolve,mapPick:true});return
   }
+  if(armory.holdingCombat?.()||armory.mapTapIntent?.()==='aim'){armory.choose([a,b]);if(a>=x)dir=1;else dir=-1;return}
   if(armory.aiming()){armory.choose([a,b]);if(armory.canUse())return}
   let person,closest=Infinity;
   for(const p of crowd){
@@ -6591,7 +6604,25 @@ const armory=armoryUI({
  },
  facing:()=>perspective?perspective.heading():-cam.a+(dir<0?Math.PI:0),
  firstPerson:()=>!!perspective,
- aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)}
+ aimPoint:e=>{const rect=canvas.getBoundingClientRect();return cam.point(e.clientX-rect.left,e.clientY-rect.top)},
+ combatViewport:()=>cam?{left:cam.left,right:cam.right,top:cam.top,bottom:cam.bottom}:null,
+ combatTargets:()=>{
+  const targets=[];
+  for(const p of crowd){
+   targets.push({
+    id:p.id,x:p.x,y:p.y,child:!!p.child,nurse:!!p.nurse,attendant:!!p.attendant,job:p.job,
+    sidearm:p.sidearm||null,hostile:!!p.sidearm,peaceful:!p.sidearm,kind:p.sidearm?'hostile':'civilian'
+   });
+  }
+  for(const p of online?.nearby()||[]){
+   if(p.vehicle)continue;
+   targets.push({
+    id:p.alias,x:p.actualX??p.x,y:p.actualY??p.y,sidearm:p.sidearm||null,
+    hostile:!!p.sidearm,peaceful:!p.sidearm,kind:p.sidearm?'hostile':'player'
+   });
+  }
+  return targets;
+ }
 });
 $('shiftAlert').onclick=()=>society.open(undefined,undefined,undefined,3);
 const world63Phone=world63OwnerPlay?installWorld63Phone({
