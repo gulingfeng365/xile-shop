@@ -342,6 +342,10 @@ export function streetBusAccess(v,mode='公交'){
  const u=dx*c+dy*s;
  if(Math.abs(u)>l-15)return null;
  const side=Math.sign(sideOffset);
+ // Road buses and coaches keep a single passenger door on the vehicle-right
+ // side of travel. Left/right follow heading, not the camera or screen.
+ // Map y grows south, so (-sin, cos) is the heading-right axis and side===1.
+ if((mode==='公交'||mode==='大巴')&&side!==1)return null;
  const curb=Number.isFinite(v.footX)&&Number.isFinite(v.footY)?[v.footX,v.footY]:
   Number.isFinite(v.curbX)&&Number.isFinite(v.curbY)?[v.curbX,v.curbY]:[v.doorX,v.doorY];
  const [curbX,curbY]=curb;
