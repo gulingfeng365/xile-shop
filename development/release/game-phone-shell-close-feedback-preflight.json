@@ -1,0 +1,65 @@
+{
+  "issue": "#29",
+  "status": "Production Pages-declared Git source fixture only; not a live public asset fetch, release, or browser acceptance.",
+  "route": {
+    "outerWorker": {
+      "deployment": "d88b8b5b-27fb-4240-bd12-b4fd3b0081dc",
+      "versions": [
+        {
+          "version_id": "c0487bd6-3dab-4be9-95ba-8ab5763bea1b",
+          "percentage": 100
+        }
+      ],
+      "mode": "GET/HEAD wrapper: phone.js passes through, /phone HTML changes only the stylesheet URL"
+    },
+    "upstreamPages": {
+      "canonicalDeployment": "451a688f-261e-46df-9ffa-dedca7aafe52",
+      "releaseTriggerCommit": "6a330b5bf440bdd70d7443188c9382c767ac4c55",
+      "environment": "production"
+    }
+  },
+  "asset": {
+    "path": "site/phone.js",
+    "declaredBase": "6a330b5bf440bdd70d7443188c9382c767ac4c55",
+    "beforeSha256": "dc45a06d3866811281bdaa1295629fe3cf007289c0512c95f5fd988739be1f51",
+    "afterSha256": "7d04abab5cad768f96caf628c8e1b07d42f4c86fd3a4587b8cb1e19f7242441c",
+    "rollbackSha256": "dc45a06d3866811281bdaa1295629fe3cf007289c0512c95f5fd988739be1f51",
+    "beforeBytes": 16729,
+    "afterBytes": 17030,
+    "hunks": [
+      {
+        "before": "  function showRunning(){\n    const status=by('app-status'),active=!!frame;\n    by('running').hidden=!active;\n    if(active){\n      const message=!locked&&(current.app==='telecom'||current.app==='carrier')?'通信应用已打开。':'通信应用留在后台，返回后可继续管理。';\n      if(status.textContent!==message)status.textContent=message;\n    }\n  }",
+        "after": "  let closedCommunicationNotice=false;\n  function showRunning(){\n    const status=by('app-status'),active=!!frame,actions=by('close-app').parentElement;\n    by('running').hidden=!active&&!closedCommunicationNotice;\n    if(actions)actions.hidden=!active;\n    const message=active\n      ?!locked&&(current.app==='telecom'||current.app==='carrier')?'通信应用已打开。':'通信应用留在后台，返回后可继续管理。'\n      :closedCommunicationNotice?'通信应用已关闭，可从手机主页重新打开。':'';\n    if(status.textContent!==message)status.textContent=message;\n  }",
+        "line": 52
+      },
+      {
+        "before": "  function configure(app,entry='handset',contact=null){\n    if(!mainPaths.includes(app)&&!own(routes,app))return;\n    if(app==='carrier')entry='carrier';",
+        "after": "  function configure(app,entry='handset',contact=null){\n    if(!mainPaths.includes(app)&&!own(routes,app))return;\n    closedCommunicationNotice=false;\n    if(app==='carrier')entry='carrier';",
+        "line": 186
+      },
+      {
+        "before": "    const previous=frame;frame=null;frameReady=false;frameArea='';previous.remove();prefill=null;\n    by('frame-status').textContent='通信应用已关闭；下次打开才会重新读取状态。';",
+        "after": "    const previous=frame;frame=null;frameReady=false;frameArea='';previous.remove();prefill=null;\n    closedCommunicationNotice=true;\n    by('frame-status').textContent='通信应用已关闭；下次打开才会重新读取状态。';",
+        "line": 212
+      }
+    ],
+    "separateR136GitMirror": {
+      "base": "54c21074aa3a2de26297b827200d48522b43a1e2",
+      "afterApplyingOnlyHunksSha256": "7b17522be31a8541e25c01834eb8490b5dc3bc73fd7adf3110bef9c003419979"
+    }
+  },
+  "test": {
+    "path": "tools/phone-shell-close-feedback.test.mjs",
+    "command": "node --test tools/phone-shell-close-feedback.test.mjs",
+    "node": "v24.24.0",
+    "declaredSourceOld": "2/4",
+    "declaredSourceCandidate": "4/4",
+    "newerIndependentGitMirror": "4/4",
+    "htmlFixtureSha256": "18010d7665d20128931a69307095587f1a844f820793ceb96b82be9ef9664c14",
+    "firstFailure": "The original explicit Close removed the game telecom iframe and returned to the phone home screen, but simultaneously hid the only node that had just announced closure. Its last visible application status remained an earlier ‘open’ value.",
+    "mode": "Exact declared upstream script and actual HTML anchor names, synthetic DOM and ordinary click from the home phone icon. No inner frame is loaded, no data correspondence, real record, receiver, request, microphone, inter-frame message, outbound navigation or storage mutation is tested or sent."
+  },
+  "scope": "Read-only neutral feedback for the existing explicit Close in the public virtual phone shell. Retain the existing frame removal and mobile navigation, keep the original controls hidden after close, let the dormant notice clear on the next app entry. Home/Back/Lock continue to retain the original frame, and the existing separate telecom permission/result is unchanged. No change to call/SMS service, accounts, message/permissions, actual active calls or user data. Closing local UI is not proof of server hang-up.",
+  "acceptance": "Later, only with permission, open the original public shell or authorized ordinary character’s built-in telephone panel via the passive visible tile, without entering a recipient or asking for microphone access. Close the application during a passive load and verify home retains the short local closure acknowledgement but no Return/Close actions are shown. Reopen normally; no communication supplied. If this path cannot be entered without connecting real data, mark official test pending.",
+  "releaseGuard": "Pages metadata declares the source resolution but exact public response bytes were not fetched; do not treat the Git anchor as that network verification. Reconfirm production asset/deployment and apply only these hunks, preserving newer shell work. No site or provider setting was changed."
+}

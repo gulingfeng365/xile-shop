@@ -49,13 +49,15 @@
   clock();online();
   window.addEventListener('online',online);window.addEventListener('offline',online);
 
+  let closedCommunicationNotice=false;
   function showRunning(){
-    const status=by('app-status'),active=!!frame;
-    by('running').hidden=!active;
-    if(active){
-      const message=!locked&&(current.app==='telecom'||current.app==='carrier')?'通信应用已打开。':'通信应用留在后台，返回后可继续管理。';
-      if(status.textContent!==message)status.textContent=message;
-    }
+    const status=by('app-status'),active=!!frame,actions=by('close-app').parentElement;
+    by('running').hidden=!active&&!closedCommunicationNotice;
+    if(actions)actions.hidden=!active;
+    const message=active
+      ?!locked&&(current.app==='telecom'||current.app==='carrier')?'通信应用已打开。':'通信应用留在后台，返回后可继续管理。'
+      :closedCommunicationNotice?'通信应用已关闭，可从手机主页重新打开。':'';
+    if(status.textContent!==message)status.textContent=message;
   }
   function show(focus=false){
     const key=locked?'lock':own(routes,current.app)?'route':current.app==='carrier'?'telecom':current.app;
@@ -185,6 +187,7 @@
   }
   function configure(app,entry='handset',contact=null){
     if(!mainPaths.includes(app)&&!own(routes,app))return;
+    closedCommunicationNotice=false;
     if(app==='carrier')entry='carrier';
     if(!own(entryParts,entry))entry='handset';
     if(app!=='telecom'&&app!=='carrier')entry='handset';
@@ -210,6 +213,7 @@
     if(!frame)return;
     window.clearTimeout(frameTimer);stopWatching();
     const previous=frame;frame=null;frameReady=false;frameArea='';previous.remove();prefill=null;
+    closedCommunicationNotice=true;
     by('frame-status').textContent='通信应用已关闭；下次打开才会重新读取状态。';
     if(current.app==='telecom'||current.app==='carrier'){
       current={app:'home',entry:'handset'};trail=[];show(true);
