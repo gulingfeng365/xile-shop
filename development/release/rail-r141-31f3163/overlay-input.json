@@ -1,0 +1,369 @@
+{
+ "format": "r141-pinned-full-worker-rail-overlay-v1",
+ "releaseBase": "R141",
+ "baselineVersion": "9de0c082-9950-4c0d-8b55-8f568b36adbc",
+ "baselineDeployment": "c0536df2-4d89-42db-b2c3-6439f793491f",
+ "baselineSha256": "2f0df43efbbd84efcba1dae475db4677b5cfd9330b1649e338bfc7ae78e4b9af",
+ "baselineBytes": 2371868,
+ "source": "31f316386cc834a0fe6352cd0f367b819a1ad9f9",
+ "cacheOld": "w63owner2-r141-prs51-53",
+ "cacheNew": "w63owner2-r141-rail31f3163",
+ "sourceHelpers": {
+  "roles": "const roleToken=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v===v.trim();\nconst scopeToken=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);\nconst hasRailwayRoleBinding=ride=>!!ride&&(Object.hasOwn(ride,'cid')||Object.hasOwn(ride,'worldScope'));\nfunction railwayRoleBinding(role,scope){\n if(!role||!Object.hasOwn(role,'cid')||!roleToken(role.cid)||\n    !Object.hasOwn(role,'generation')||!natural(role.generation)||role.generation===0||\n    !scopeToken(scope))return null;\n return {cid:role.cid,worldScope:scope};\n}\nfunction sameRailwayRole(ride,role,scope){\n const binding=railwayRoleBinding(role,scope);\n return !!binding&&ride?.cid===binding.cid&&ride.worldScope===binding.worldScope&&ride.generation===role.generation;\n}",
+  "fresh": "function freshOfficialRailJourneyBinding({formal,role,previous,action,worldScope}={}){\n const ride=role?.railJourney;\n const binding=railwayRoleBinding(role,worldScope);\n if(formal!==true||!binding||previous===undefined||action?.type!=='railLife'||action.op!=='board'||\n    !ride||ride===previous||ride.id===previous?.id||hasRailwayRoleBinding(ride)||\n    ride.id!==action.request||ride.line!==action.line||ride.from!==action.from||ride.to!==action.to)return null;\n const line=trains.find(c=>c.mode==='高铁'&&c.name===ride.line);\n return railwayPassage(ride,line,role.generation)?binding:null;\n}"
+ },
+ "pins": {
+  "frontDiffAlreadyVerified": 12,
+  "indoorReleasePR": 39,
+  "finderReleasePR": 44
+ },
+ "expectedCandidateSha256": "74b03f8fc2cfe80ef029858bbe84237272f36118b29dfdd5e7a546d3af74c03e",
+ "assetPatches": {
+  "/city2d-rail-resume.js": [
+   [
+    12,
+    0,
+    [
+     "// Compatibility: an older ride may have neither field. An incomplete",
+     "// binding is never a legacy ride and must fail closed.",
+     "const roleToken=v=>typeof v==='string'&&v.length>0&&v.length<=128&&v===v.trim();",
+     "const scopeToken=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);",
+     "export const hasRailwayRoleBinding=ride=>!!ride&&(Object.hasOwn(ride,'cid')||Object.hasOwn(ride,'worldScope'));",
+     "export function railwayRoleBinding(role,scope){",
+     " if(!role||!Object.hasOwn(role,'cid')||!roleToken(role.cid)||",
+     "    !Object.hasOwn(role,'generation')||!natural(role.generation)||role.generation===0||",
+     "    !scopeToken(scope))return null;",
+     " return {cid:role.cid,worldScope:scope};",
+     "}",
+     "export function sameRailwayRole(ride,role,scope){",
+     " const binding=railwayRoleBinding(role,scope);",
+     " return !!binding&&ride?.cid===binding.cid&&ride.worldScope===binding.worldScope&&ride.generation===role.generation;",
+     "}",
+     "export function railwayRestorablePassage(ride,line,role,scope){",
+     " if(!role||!railwayPassage(ride,line,role.generation))return null;",
+     " return !hasRailwayRoleBinding(ride)||sameRailwayRole(ride,role,scope)?ride:null;",
+     "}",
+     "export function matchesRailwayArrival(entry,ride,role,scope){",
+     " if(!role||typeof ride?.id!=='string'||!ride.id||!entry||",
+     "    ride.generation!==(role.generation??0)||entry.generation!==ride.generation||",
+     "    entry.id!==ride.id||entry.line!==ride.line||entry.from!==ride.from||entry.to!==ride.to||",
+     "    entry.departedAt!==ride.departedAt||!natural(entry.arrivedAt)||",
+     "    natural(ride.departedAt)&&entry.arrivedAt<ride.departedAt)return false;",
+     " if(!hasRailwayRoleBinding(ride))return !hasRailwayRoleBinding(entry);",
+     " return sameRailwayRole(ride,role,scope)&&sameRailwayRole(entry,role,scope)&&",
+     "  natural(ride.arriveMotion)&&natural(entry.confirmedMotion)&&entry.confirmedMotion>=ride.arriveMotion;",
+     "}",
+     "// A same-tab handoff only for a confirmed recent arrival whose map update",
+     "// might have been interrupted by reload. The latest authenticated receipt",
+     "// must match. Keep a placed marker until real destination presence catches up;",
+     "// an older authenticated station hall can otherwise win the next cold load.",
+     "const railArrivalKey='xile:world63:rail-arrival:v1',railArrivalWindow=180000;",
+     "export function railwayArrivalMemory({storage,now=Date.now}={}){",
+     " let pending=null;",
+     " try{pending=JSON.parse(storage()?.getItem(railArrivalKey)??'null')}catch{}",
+     " const clear=()=>{",
+     "  pending=null;",
+     "  try{storage()?.removeItem(railArrivalKey)}catch{}",
+     " };",
+     " const save=next=>{",
+     "  pending=next;",
+     "  try{storage()?.setItem(railArrivalKey,JSON.stringify(pending))}catch{}",
+     " };",
+     " const fresh=()=>{",
+     "  const age=now()-pending?.recordedAt;",
+     "  return natural(pending?.recordedAt)&&natural(age)&&age<=railArrivalWindow;",
+     " };",
+     " const confirmed=(role,scope,motion)=>{",
+     "  if(!pending||!role||!scope)return null;",
+     "  if(!fresh()||!sameRailwayRole(pending,role,scope)){clear();return null}",
+     "  if(role.railJourney){",
+     "   if(role.railJourney.id!==pending.id)clear();",
+     "   return null;",
+     "  }",
+     "  const entry=role.railHistory?.[0];",
+     "  if(!matchesRailwayArrival(entry,pending,role,scope)){clear();return null}",
+     "  if(!Number.isFinite(motion)||motion<entry.confirmedMotion)return null;",
+     "  if(motion-entry.confirmedMotion>railArrivalWindow){clear();return null}",
+     "  return entry;",
+     " };",
+     " const placed=(role,scope,motion)=>{",
+     "  const entry=confirmed(role,scope,motion);",
+     "  return entry&&natural(pending.placedAt)",
+     "   ?{entry,at:pending.placedAt,acceptedRoom:pending.acceptedRoom??null}:null;",
+     " };",
+     " return {",
+     "  remember(ride,role,scope){",
+     "   if(!sameRailwayRole(ride,role,scope)||!roleToken(ride.id)||!natural(ride.departedAt)||!natural(ride.arriveMotion))return false;",
+     "   if(pending?.id===ride.id&&sameRailwayRole(pending,role,scope)&&fresh())return true;",
+     "   const {id,line,from,to,departedAt,arriveMotion,cid,generation,worldScope}=ride;",
+     "   save({id,line,from,to,departedAt,arriveMotion,cid,generation,worldScope,recordedAt:now()});",
+     "   return true;",
+     "  },",
+     "  receipt(role,scope,motion){",
+     "   const entry=confirmed(role,scope,motion);",
+     "   return entry&&!natural(pending.placedAt)?entry:null;",
+     "  },",
+     "  markPlaced(entry,role,scope,motion){",
+     "   if(!entry||entry!==confirmed(role,scope,motion))return false;",
+     "   if(!natural(pending.placedAt))save({...pending,placedAt:now()});",
+     "   return true;",
+     "  },",
+     "  placed,",
+     "  presenceTicket(role,scope,motion,sample,matchesDestination){",
+     "   const hold=placed(role,scope,motion);",
+     "   if(!hold||!sample||sample.vehicle||typeof sample.room!=='string'||!matchesDestination?.(sample,hold.entry))return null;",
+     "   // Captured by the request handling this particular destination sample,",
+     "   // never by an earlier in-flight request from the original hall.",
+     "   return {marker:pending,room:sample.room};",
+     "  },",
+     "  acceptPresence(ticket,result,role,scope,motion){",
+     "   if(!ticket||ticket.marker!==pending||!placed(role,scope,motion)||",
+     "      result?.paused===true||result?.error||typeof result?.alias!=='string'||!result.alias)return false;",
+     "   if(pending.acceptedRoom!==ticket.room)save({...pending,acceptedRoom:ticket.room});",
+     "   return true;",
+     "  },",
+     "  clear(ride){",
+     "   if(pending&&ride&&pending.id===ride.id&&pending.cid===ride.cid&&pending.worldScope===ride.worldScope)clear();",
+     "  }",
+     " };",
+     "}"
+    ]
+   ]
+  ],
+  "/city2d-transit.js": [
+   [
+    2,
+    1,
+    [
+     "import {atG102JourneyNeighbor,atG102RestSeat,hasRailwayRoleBinding,matchesRailwayArrival,sameRailwayRole,railwayRestorablePassage,railwayArrivalMemory,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js?v=w63owner2-r141-prs51-53';"
+    ]
+   ],
+   [
+    339,
+    1,
+    [
+     "export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,tramPlatform,track,passenger,railLife,railRecord,railScope=()=>null,railDestinationPresence,rememberRailPosition,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){"
+    ]
+   ],
+   [
+    357,
+    0,
+    [
+     " const railArrival=railwayArrivalMemory({storage:()=>sessionStorage});",
+     " let railPlacedInDocument=null;"
+    ]
+   ],
+   [
+    577,
+    2,
+    [
+     "     const certified=railwayRestorablePassage(auth,leg.line,reply?.me,railScope());",
+     "     const legacy=!enforcePlatforms&&!hasRailwayRoleBinding(auth)&&Number.isFinite(auth?.until)&&Number.isFinite(reply?.now)&&auth.until>reply.now;"
+    ]
+   ],
+   [
+    694,
+    1,
+    [
+     "  const ownsRailTrip=()=>!hasRailwayRoleBinding(railTrip)||sameRailwayRole(railTrip,railRecord?.(),railScope());",
+     "  if(!clockReady()||!ownsRailTrip()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||"
+    ]
+   ],
+   [
+    974,
+    0,
+    [
+     "   let arrivalEntry=null,arrivalRole=null;"
+    ]
+   ],
+   [
+    981,
+    0,
+    [
+     "     if(!ownsRailTrip()){finishing=false;return}",
+     "     const matches=role=>role?.railHistory?.some(row=>matchesRailwayArrival(row,railTrip,role,railScope()));"
+    ]
+   ],
+   [
+    982,
+    2,
+    [
+     "     const alreadyArrived=railTrip&&matches(record);",
+     "     if(railTrip&&!alreadyArrived)railArrival.remember(railTrip,record,railScope());"
+    ]
+   ],
+   [
+    985,
+    1,
+    [
+     "     if(!ownsRailTrip()||!reply?.me||railTrip&&!matches(reply.me)){"
+    ]
+   ],
+   [
+    989,
+    0,
+    [
+     "     const entry=reply.me.railHistory?.[0];",
+     "     if(matchesRailwayArrival(entry,railTrip,reply.me,railScope())&&railArrival.remember(railTrip,reply.me,railScope())){",
+     "      arrivalEntry=entry;arrivalRole=reply.me;",
+     "     }"
+    ]
+   ],
+   [
+    998,
+    1,
+    [
+     "    trip=null;dialog.close();landRailPosition(leg.target||stops.get(from),line.mode,arrivalEntry,arrivalRole);return"
+    ]
+   ],
+   [
+    1002,
+    1,
+    [
+     "    trip=null;dialog.close();landRailPosition(stops.get(from),line.mode,arrivalEntry,arrivalRole);"
+    ]
+   ],
+   [
+    1024,
+    0,
+    [
+     "   if(!ownsRailTrip()){",
+     "    progress.title='当前角色或正式世界与原高铁行程不符。';",
+     "    return;",
+     "   }"
+    ]
+   ],
+   [
+    1284,
+    0,
+    [
+     " function verifiedArrivalStop(entry){",
+     "  const line=entry&&connections.find(l=>l.name===entry.line&&l.mode==='高铁'&&",
+     "   l.path.includes(entry.from)&&l.path.includes(entry.to)&&entry.from!==entry.to);",
+     "  return line&&stops.get(entry.to)||null;",
+     " }",
+     " function landRailPosition(destination,mode,entry,role){",
+     "  if(!destination)return false;",
+     "  const scoped=entry&&railArrival.markPlaced(entry,role,railScope(),clock());",
+     "  if(scoped&&railPlacedInDocument===entry.id)return true;",
+     "  arrive(destination,mode);",
+     "  if(scoped){railPlacedInDocument=entry.id;rememberRailPosition?.()}",
+     "  return true;",
+     " }",
+     " const atRailArrival=(sample,entry)=>{",
+     "  const destination=verifiedArrivalStop(entry);",
+     "  return !!destination&&railDestinationPresence?.(destination,sample)===true;",
+     " };",
+     " // Cold reentry runs before the ordinary-hall fallback. That view remains",
+     " // authoritative again once it actually reflects the destination, or a",
+     " // proven new outdoor sample is followed by a view without a hall.",
+     " open.restoreRailPlacement=(packet,pose,applyPose)=>{",
+     "  const scope=railScope(),me=packet?.me;",
+     "  if(!enforcePlatforms||trip||pendingFlight||ordinaryPending||!clockReady()||me?.metro2Journey||me?.tram)return false;",
+     "  const hold=railArrival.placed(me,scope,clock());",
+     "  if(!hold){",
+     "   const entry=railArrival.receipt(me,scope,clock());",
+     "   return entry?landRailPosition(verifiedArrivalStop(entry),'高铁',entry,me):false;",
+     "  }",
+     "  const hall=packet?.ordinaryIndoorReturn;",
+     "  if(packet?.readOnly===true&&packet.preview===false&&packet.visualReturnScope===scope&&",
+     "     (hall?atRailArrival(hall,hold.entry):hold.acceptedRoom==='street')){",
+     "   railArrival.clear(hold.entry);return false;",
+     "  }",
+     "  if(railPlacedInDocument===hold.entry.id)return true;",
+     "  if(pose?.at>=hold.at&&applyPose?.(pose)){",
+     "   railPlacedInDocument=hold.entry.id;return true;",
+     "  }",
+     "  return landRailPosition(verifiedArrivalStop(hold.entry),'高铁',hold.entry,me);",
+     " };",
+     " open.railPresenceTicket=(me,sample)=>railArrival.presenceTicket(me,railScope(),clock(),sample,atRailArrival);",
+     " open.acknowledgeRailPresence=(me,ticket,result)=>railArrival.acceptPresence(ticket,result,me,railScope(),clock());"
+    ]
+   ],
+   [
+    1287,
+    2,
+    [
+     "  if(!auth){",
+     "   const entry=railArrival.receipt(me,railScope(),clock());",
+     "   return entry?landRailPosition(verifiedArrivalStop(entry),'高铁',entry,me):false;",
+     "  }",
+     "  const line=connections.find(l=>l.name===auth.line&&['高铁','普通铁路'].includes(l.mode));",
+     "  if(!railwayRestorablePassage(auth,line,me,railScope())||railwayElapsed(auth,clock())===null)return false;"
+    ]
+   ]
+  ],
+  "/city2d.js": [
+   [
+    2956,
+    0,
+    [
+     " if(!mapEntryPainted&&!inDetention()&&!readBoardedRide(sessionStorage,scope)&&",
+     "    openTransit.restoreRailPlacement(society?.tradeSnapshot(),saved,pose=>",
+     "     (pose.scene!=='indoor'||world.venues.has(pose.locationId))&&applySavedPose(pose)))return true;"
+    ]
+   ],
+   [
+    5376,
+    0,
+    [
+     " railScope:()=>society?.visualReturnScope()??null,",
+     " railDestinationPresence(destination,sample){",
+     "  if(!world63OwnerPlay||!sample||sample.vehicle)return false;",
+     "  const tile=world.at(destination.i*width,originY(destination.j));",
+     "  if(!tile?.key)return false;",
+     "  const hall='metro-'+tile.key;",
+     "  if(sample.room===hall+':1'&&tile.stops[hall]){",
+     "   return !Object.hasOwn(sample,'key')||",
+     "    sample.key===tile.key&&sample.i===destination.i&&sample.j===destination.j;",
+     "  }",
+     "  return sample.room==='street'&&Number.isFinite(sample.x)&&Number.isFinite(sample.y)&&",
+     "   column(sample.x)===destination.i&&row(sample.y)===destination.j;",
+     " },",
+     " rememberRailPosition(){",
+     "  const data=society?.tradeSnapshot();",
+     "  if(visualScope&&visualScope===society?.visualReturnScope()&&!inCustody(data?.me?.armory?.case)&&!data?.me?.incident)",
+     "   visualReturn?.rememberPose(currentPose(),true);",
+     " },"
+    ]
+   ],
+   [
+    5418,
+    0,
+    [
+     "    if(world63OwnerPlay&&mode==='高铁'&&walkable(x,y,0))lastSafeStreet={x,y};"
+    ]
+   ],
+   [
+    5460,
+    2,
+    [
+     "  const restoredRail=me&&openTransit.resumeRail(me);",
+     "  if(!restoredRail&&!passage&&me?.metro2Journey)openTransit.resumeMetro2(me.metro2Journey,me.generation);"
+    ]
+   ],
+   [
+    6626,
+    2,
+    [
+     "const railPresenceSample=Symbol('rail-arrival-presence');",
+     "const online=neighborhood(()=>{",
+     " const sample={room:roomKey(),emote:daily.key(),",
+     " x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose())};",
+     " if(world63OwnerPlay)sample[railPresenceSample]=openTransit.railPresenceTicket(society?.tradeSnapshot()?.me,sample);",
+     " return sample;",
+     "},()=>!coastRide&&society?.live(),invitation=>{"
+    ]
+   ],
+   [
+    6630,
+    1,
+    [
+     "},(result,sample)=>{",
+     " if(sample?.[railPresenceSample])",
+     "  openTransit.acknowledgeRailPresence(society?.tradeSnapshot()?.me,sample[railPresenceSample],result);"
+    ]
+   ]
+  ]
+ }
+}

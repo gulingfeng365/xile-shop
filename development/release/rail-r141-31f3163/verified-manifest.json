@@ -1,0 +1,75 @@
+{
+  "baseline": {
+    "sha256": "2f0df43efbbd84efcba1dae475db4677b5cfd9330b1649e338bfc7ae78e4b9af",
+    "bytes": 2371868,
+    "version": "9de0c082-9950-4c0d-8b55-8f568b36adbc",
+    "deployment": "c0536df2-4d89-42db-b2c3-6439f793491f"
+  },
+  "candidate": {
+    "sha256": "74b03f8fc2cfe80ef029858bbe84237272f36118b29dfdd5e7a546d3af74c03e",
+    "bytes": 2378473,
+    "source": "31f316386cc834a0fe6352cd0f367b819a1ad9f9",
+    "cache": "w63owner2-r141-rail31f3163"
+  },
+  "unmodifiedPackedAssets": 131,
+  "changedAssets": {
+    "/open-world.html": {
+      "beforeSha256": "03909820141ad22cdb937cf34fab3bbda2283427f15ad0c1e42f6cfac7d45a72",
+      "candidateSha256": "9e5939c1076ff0568fd356237eb1e345edcfb529fdda467baf0557e7c8b20668",
+      "beforeGzipExact": true
+    },
+    "/city2d-rail-resume.js": {
+      "beforeSha256": "8b2ba3147b2c2849845badee91acd4b60beb062defce1db8e0bf25b9a61dde12",
+      "candidateSha256": "c9f338df049496bdf2f9256b28879e54e894fb87bda4640b7668177f0c9b000f",
+      "beforeGzipExact": true
+    },
+    "/city2d-g102-cabin.js": {
+      "beforeSha256": "72a65b9fe1581875b29ad25e367d8c05ae88d4cc4f43d7b99f9d6911df07e09a",
+      "candidateSha256": "9054aa5a8903ec2eaa11a11eeac40cb7188f459f883c8c47667ea254235e1396",
+      "beforeGzipExact": true
+    },
+    "/city2d-terminal.js": {
+      "beforeSha256": "394961dabeb0c518272816fabd10ca38c794ccd379b0da6fd4c9c27b97af1f7c",
+      "candidateSha256": "8916b8791a961de4e85a49332c2d71fc2d091080f43d3f74c6a0fdeef6c8e042",
+      "beforeGzipExact": true
+    },
+    "/city2d.js": {
+      "beforeSha256": "f5162daa9ab2ac42abbfb9982ad93275cc6bbb9121b768d218d857caeffe82d2",
+      "candidateSha256": "c3c48bb218cc51c486fd005d895689b95d9a6ef61b162d215a9efd5ebbebb8e5",
+      "beforeGzipExact": true
+    },
+    "/city2d-online.js": {
+      "beforeSha256": "d832a84de192e22fb12592b0e246ca9fb6fd13eb3720acab5bcc510943ae6b10",
+      "candidateSha256": "de56102fc0ccd786382911ca7cea4e462640c5c6e2dbd12081e5b33eb0de15e4",
+      "beforeGzipExact": true
+    },
+    "/city2d-transit.js": {
+      "beforeSha256": "56da362b2fcebdddb840d6eb8df1d1e2846891231c245985a0455b19d540541d",
+      "candidateSha256": "582d391a11aad718ecc7a972330a9b4c17fe5c93cee8e931b0b36f0873e94e7c",
+      "beforeGzipExact": true
+    }
+  },
+  "exactWholeWorkerReversal": true,
+  "backendHunks": [
+    "append identity/motion only to bound arrival receipt",
+    "pass the certified motion clock for arrival only",
+    "scope certified board/arrival inside original CAS and receipt flow"
+  ],
+  "gzipImplementation": "1.4",
+  "verified": {
+    "mode": "full assembled Worker and exact served asset bytes against synthetic in-memory SQLite and mock clock",
+    "pass": 11,
+    "fail": 0,
+    "skip": 0,
+    "originalGit": "31f316386cc834a0fe6352cd0f367b819a1ad9f9",
+    "notes": [
+      "Official-shaped G102 board, switch sessions, held pause, late arrival, wrong role/world, receipt idempotency, current D1 place acknowledgement",
+      "Existing R141 station hall reentry remains visible and authenticated GET recovers genuine destination hall after new presence POST",
+      "Candidate serves pinned open-world JS and preserves safe Finder",
+      "Old G102 deadline verification kept"
+    ],
+    "sourceArchive": true,
+    "liveBrowserAcceptance": false
+  },
+  "deployed": false
+}
