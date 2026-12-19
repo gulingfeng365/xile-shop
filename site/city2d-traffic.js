@@ -565,7 +565,7 @@ export function createRoadClearance(){
   const base=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];
   const street=streetFeet.length?base.concat(streetFeet):base;
   const output=[],visited=new Set();
-  function hold(car,blocker,entry,nominal){
+  function hold(car,blocker,entry,nominal,clip=null){
    const place=blocker?.kind==='pedestrian'?blocker.roadPlace:null;
    const eligible=!nominal?.brake&&!nominal?.stopped;
    const yielding=place==='zebra'&&eligible;
@@ -579,7 +579,7 @@ export function createRoadClearance(){
    let askedAt=entry?.askedAt??null;
    if(asking&&dt>=delay&&askedAt===null)askedAt=time;
    if(asking&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
-   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt});
+   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt,clip});
    output.push(pose);
   }
   for(const v of traffic){
@@ -641,19 +641,34 @@ export function createRoadClearance(){
     const safe=followingFootEnvelope(prior,before,foot);
     return safe===foot?[foot]:[foot,safe]
    });
-   const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
+   const to=guarded.length?footprint(next):null;
+   const contact=guarded.length?roadVehicleContact(guarded,before,to):null;
    if(contact){
     let lo=0,hi=ratio,first=contact;
+    // Do not carry a safety decision into a changed sweep. Reuse only the
+    // numerical clip fraction for an identical straight street-foot input.
+    const revision=streetFeet.length&&streetCrowdAffectsCar(v)&&!lane&&guarded.length<=2&&
+     guarded.every(p=>p.kind==='pedestrian'&&p.level==='surface'&&p.id!=null)&&before?.level==='surface'&&to?.level==='surface'
+     ?world?.busGroundRevision?.():null;
+    const old=entry.clip,cache=Number.isSafeInteger(revision)&&revision>=0;
+    const same=(a,b)=>a&&b&&a.x===b.x&&a.y===b.y&&a.c===b.c&&a.s===b.s&&
+     a.halfLength===b.halfLength&&a.halfWidth===b.halfWidth&&a.level===b.level;
+    const matched=cache&&old&&old.world===world&&old.revision===revision&&old.ratio===ratio&&
+     same(old.before,before)&&same(old.to,to)&&old.bodies.length===guarded.length&&
+     guarded.every((b,k)=>same(old.bodies[k],b)&&old.bodies[k].id===b.id&&
+      old.bodies[k].kind===b.kind&&old.bodies[k].roadPlace===b.roadPlace&&old.bodies[k].footHeadway===b.footHeadway);
+    if(matched){lo=old.lo;first=guarded[old.first]}
     // Fixed-count bisection holds just outside the first contact, not a
     // magic shift sideways. Restrict the angular basis to the same lane.
-    for(let n=0;n<9;n++){
+    if(!matched)for(let n=0;n<9;n++){
      const f=(lo+hi)/2;
      const point=at(f);
      const candidate=roadVehicleContact(guarded,before,footprint(point));
      if(candidate){hi=f;first=candidate}else lo=f
     }
     const held={...at(lo),brake:true,hazard:false};
-    hold(held,first,entry,v);continue
+    const clip=cache?{world,revision,ratio,lo,first:guarded.indexOf(first),before:{...before},to:{...to},bodies:guarded.map(b=>({...b}))}:null;
+    hold(held,first,entry,v,clip);continue
    }
    const held=ratio<1;
    // Retain the last in-view pose even when the nearest blocker is still
