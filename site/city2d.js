@@ -1370,7 +1370,7 @@ function update(dt){
      $('speedometer').textContent=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);
      canvas.dataset.signal=light
     }else delete canvas.dataset.signal;
-    if(performance.now()<contactUntil)$('speedometer').textContent+=' · 车辆接触';
+    if(performance.now()<contactUntil)$('speedometer').textContent+=trafficContact?.kind==='pedestrian'?' · 遇人刹停':' · 车辆接触';
     else if(performance.now()<staticContactUntil)$('speedometer').textContent+=' · 固定障碍';
   }else if(nextMarchPoint){
     const dx=nextMarchPoint.x-x,dy=nextMarchPoint.y+9-y;
