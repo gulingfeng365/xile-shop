@@ -1200,6 +1200,13 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
+// Road ribbons and local streets share the same read-only title condition.
+function registeredDriveConditionText(){
+ const snapshot=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot():null;
+ const title=snapshot?activeDepotTitle(snapshot,index=>society.canDrive(index)):null;
+ const condition=title?.key===drivingRegistered?snapshot?.me?.caravan?.condition:null;
+ return Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':''
+}
 function update(dt){
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
@@ -1215,7 +1222,7 @@ function update(dt){
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
    canvas.dataset.routeMetres=Math.round(trip.at/24);
    canvas.dataset.speed=Math.round(kmh(throttle));canvas.dataset.heading=heading.toFixed(3);
-   const label=(reverse?'R':trip.cruise?'巡航':'D')+' '+canvas.dataset.speed+' km/h';
+   const label=(reverse?'R':trip.cruise?'巡航':'D')+' '+canvas.dataset.speed+' km/h'+registeredDriveConditionText();
    if($('speedometer').textContent!==label)$('speedometer').textContent=label;
    drivingDashboard?.speed((reverse?'R':trip.cruise?'巡航':'D')+' · '+canvas.dataset.speed+' km/h');
    const message=roadLabel(trip);
@@ -1352,13 +1359,7 @@ function update(dt){
     }
     const speed=Math.round(kmh(throttle));
     $('step').textContent=speed+' km/h';
-    // The compact dashboard moves this existing output below the map.
-    // Keep its floating speed mirror short so it does not cover the joystick.
-    const registeredSnapshot=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot():null;
-    const title=registeredSnapshot?activeDepotTitle(registeredSnapshot,index=>society.canDrive(index)):null;
-    const condition=title?.key===drivingRegistered?registeredSnapshot?.me?.caravan?.condition:null;
-    const conditionText=Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'';
-    const label=(reverse?'R':'D')+'　'+speed+' km/h'+conditionText;
+    const label=(reverse?'R':'D')+'　'+speed+' km/h'+registeredDriveConditionText();
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
     drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
