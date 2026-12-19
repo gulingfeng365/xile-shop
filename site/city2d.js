@@ -5504,7 +5504,7 @@ function destinationEntries(){
  }
  return rows
 }
-let refreshFinderBusLookup=null;
+let refreshFinderBusLookup=null,refreshTypedFinderScope=null;
 function installDestinationSearch(){
  const group=document.createElement('div');group.id='destinationSearch';
  const label=document.createElement('label');label.htmlFor='findMapDestination';label.textContent='搜索目的地';
@@ -5515,16 +5515,27 @@ function installDestinationSearch(){
  const count=document.createElement('p');count.setAttribute('aria-live','polite');
  const list=document.createElement('div');list.className='destinationMatches';
  results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
- let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
+ let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null,proof=null;
+ const readProof=()=>{
+  const identity=!visualReturn?.locked()&&!society?.sessionRejected()?society?.visualReturnScope()??null:null;
+  return {identity,origin:identity?nearbyFinderOrigin():null}
+ };
+ const sameProof=(a,b)=>!!a&&!!b&&a.identity===b.identity&&sameNearbyFinderOrigin(a.origin,b.origin);
+ refreshTypedFinderScope=()=>{
+  if(!document.hidden&&$('travel').open&&input.value.trim()&&!sameProof(proof,readProof()))update();
+ };
  const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
  $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));
  refreshFinderBusLookup=()=>{
-  if(!$('travel').open||!busSearchName)return;
+  if(!$('travel').open||!busSearchName||document.hidden)return;
+  if(!sameProof(proof,readProof())){refreshTypedFinderScope();return}
+  if(!proof?.identity)return;
   const next=readBusLookup();
   if(next===busLookup)return;
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
  const select=entry=>{
+  if(document.hidden||!proof?.identity||!sameProof(proof,readProof())){refreshTypedFinderScope();return}
   if(blockIndoorFinderRoute())return;
   const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
@@ -5578,7 +5589,7 @@ function installDestinationSearch(){
   if(focused)(restore??input).focus({preventScroll:true})
  }
  function renderMatches(term,searching){
-  const at=finderWorldPoint();
+  const at=proof?.origin?.point??null;
   matched=searchDestinations([...catalogue,...generated.values()],term,at);
   count.textContent=matched.length?(indoorFinderReadOnly()?'室内可查看搜索结果':'选择地点查看路线')+(searching&&at?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
@@ -5590,6 +5601,15 @@ function installDestinationSearch(){
  }
  function update(){
   const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);
+  const next=readProof();
+  if(!sameProof(proof,next)){generated.clear();catalogue=next.identity?destinationEntries():[]}
+  proof=next;
+  if(!proof.identity){
+   busSearchName='';busLookup=null;xuelinFinderQuery=null;regionalBus.requestFinder(world,'');
+   matched=[];shownMatches=[];list.replaceChildren();$('lines').hidden=!!term;results.hidden=!term;
+   count.textContent=term?'正在核对当前角色。核对完成后继续搜索。':'';
+   return
+  }
   const priorRegional=regionalBus.finderStatus(world);
   regionalBus.requestFinder(world,normalized);
   busSearchName=normalized.replace(/站牌$/u,'站');
@@ -5599,7 +5619,7 @@ function installDestinationSearch(){
   $('lines').hidden=!!term;results.hidden=!term;
   if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';refreshNearbyFinder?.();return}
   renderMatches(term,true);
-  const at=finderWorldPoint();
+  const at=proof.origin?.point??null;
   const namedAreas=destinationAreas.filter(q=>{
    const area=destinationSearchTerm(q.name);
    return normalized.length>=2&&(area.includes(normalized)||normalized.includes(area));
@@ -5608,6 +5628,7 @@ function installDestinationSearch(){
   const cells=destinationSurveyCells(at?{i:column(at[0]),j:row(at[1])}:null,namedAreas);
   const pump=()=>{
    if(job!==serial||!$('travel').open)return;
+   if(!sameProof(proof,readProof())){refreshTypedFinderScope();return}
    for(let n=0;n<3;n++){
     const {value,done}=cells.next();
     if(done){renderMatches(term,false);return}
@@ -5625,7 +5646,7 @@ function installDestinationSearch(){
  input.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&matched.length===1){e.preventDefault();select(matched[0])}
  });
- return (term='')=>{catalogue=destinationEntries();generated=new Map();input.value=term;update()}
+ return (term='')=>{proof=null;generated=new Map();input.value=term;update()}
 }
 const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
@@ -5821,14 +5842,14 @@ function mountNearbyFinder(shortcuts){
  },{signal});
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){held=null;if(release!==null)clearTimeout(release);release=null;return}
-  paint()
+  refreshTypedFinderScope?.();paint()
  },{signal});
  const dispose=()=>{
   listeners.abort();if(release!==null)clearTimeout(release);
   if(disposeNearbyFinder===dispose){disposeNearbyFinder=null;refreshNearbyFinder=null}
  };
  finder.addEventListener('close',()=>{if(!finder.open)dispose()},{signal});
- disposeNearbyFinder=dispose;refreshNearbyFinder=()=>paint();paint(true);
+ disposeNearbyFinder=dispose;refreshNearbyFinder=()=>{refreshTypedFinderScope?.();paint()};paint(true);
 }
 function openDestinationFinder(shortcut=null){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
