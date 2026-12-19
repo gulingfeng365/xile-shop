@@ -5514,13 +5514,15 @@ function installDestinationSearch(){
  const count=document.createElement('p');count.setAttribute('aria-live','polite');
  const list=document.createElement('div');list.className='destinationMatches';
  results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
- let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
+ let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null,finderSilverReady=false;
  const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
  $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));
  refreshFinderBusLookup=()=>{
   if(!$('travel').open||!busSearchName)return;
   const next=readBusLookup();
-  if(next===busLookup)return;
+  const silverReady=silverRightSurvey.state(world)==='operating';
+  if(next===busLookup&&silverReady===finderSilverReady)return;
+  finderSilverReady=silverReady;
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
  const select=entry=>{
@@ -5594,6 +5596,7 @@ function installDestinationSearch(){
   busSearchName=normalized.replace(/站牌$/u,'站');
   xuelinFinderQuery=isXuelinFinderStop(busSearchName)?busSearchName:null;
   busLookup=readBusLookup();
+  finderSilverReady=silverRightSurvey.state(world)==='operating';
   if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();
   $('lines').hidden=!!term;results.hidden=!term;
   if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';return}
