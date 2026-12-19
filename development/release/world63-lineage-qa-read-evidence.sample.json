@@ -1,0 +1,29 @@
+{
+  "schema": "world63-lineage-qa-read-evidence/v1",
+  "environment": "isolated-loopback-http",
+  "officialAcceptance": false,
+  "writeApproval": false,
+  "observedAt": "2026-12-19T06:46:25.314Z",
+  "browser": null,
+  "viewport": null,
+  "path": "/__lineage_qa/options",
+  "method": "GET",
+  "observations": [
+    {
+      "state": "unauthenticated",
+      "http": 401,
+      "accountHash": null
+    },
+    {
+      "state": "authenticated-native-role-required",
+      "http": 409,
+      "accountHash": "f965e947a646ea432786894b6a65eeec5416a04d2db504d08aa956bd0a9c5ce6"
+    },
+    {
+      "state": "authenticated-native-role-no-event",
+      "http": 409,
+      "accountHash": "f965e947a646ea432786894b6a65eeec5416a04d2db504d08aa956bd0a9c5ce6"
+    }
+  ],
+  "readSideWrites": 0
+}
