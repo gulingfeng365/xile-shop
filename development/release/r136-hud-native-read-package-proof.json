@@ -1,0 +1,104 @@
+{
+  "issue": "#29",
+  "status": "HOLD absent a naturally occurring formal old ordinary role with no native CID; exact packaging proved, not deployed and not accepted on the website",
+  "productCheckpoint": "c0a63b50675a56523f229d10417f23b92168bec3",
+  "exactHtmlHunk": {
+    "line": 5,
+    "before": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+    "after": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-hud-native-proof-c0a63b5\""
+  },
+  "preparation": {
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "worker": {
+      "before": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+      "after": "347b0cfe938a33f5a8a8bf17af71a47c850e82d6a51f7aea57db90846318dc46",
+      "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+      "beforeBytes": 2337854,
+      "afterBytes": 2338042,
+      "assetCount": 134
+    },
+    "assets": {
+      "/city2d.js": {
+        "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "after": "c81aaf39c54e1085ca174b675b8ef9095ce69fe990e8d22b559aabbc9e3e6bc1",
+        "rollback": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "beforeBytes": 358830,
+        "afterBytes": 359211,
+        "gzipBefore": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+        "gzipAfter": "25b076ee11c37e2f57a98b0aad988cc4ee53855042cce69f32d61226c5b16399",
+        "gzipBeforeBytes": 120584,
+        "gzipAfterBytes": 120707
+      },
+      "/open-world.html": {
+        "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "after": "941412e431a71c8afe679e3ff9c75306bd2aaa29e61529f220a781f7a6f41e03",
+        "rollback": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "beforeBytes": 14201,
+        "afterBytes": 14226,
+        "gzipBefore": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+        "gzipAfter": "a06ed64760477e328348e41b8855510ad36823bcd6214dcd1af4d4617905ac60",
+        "gzipBeforeBytes": 5419,
+        "gzipAfterBytes": 5438
+      }
+    },
+    "untouched": {
+      "/city2d-scene-condition.js": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+      "/city2d-society.js": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "/city2d-visual-return.js": "766933624dff316d98b07c453e7fb1b9d362465455b66f66a4b97213e4809c9c",
+      "/city2d-region.js": "b70c7161f056f934fc16b3b18b26771ab9dadf735d12d0d7f4fca23dff9fdefc",
+      "/city2d-roam.js": "a667722a1776357f878d2ce9fba32d0e51e95f937609226560a75d8c878e26ca",
+      "/city2d-geometry.js": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "/city2d-grid.js": "33ab56401784d634dd089c025e0470c1c39e1089baf083fee839ef426546d0ad",
+      "/city2d-nation-data.js": "f03f315e689ac55a465bfed49b6f756333d48d391833a642e3583d81fc3f2604",
+      "/city2d-streets.js": "36be6169c2bc3a202ddb5b48df521dba482843d48eef69236ab2af014b6c0f2a",
+      "/city2d.css": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1"
+    },
+    "cache": {
+      "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "new": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-hud-native-proof-c0a63b5",
+      "path": "/world63-assets/city2d.js",
+      "oldUses": 1,
+      "newUses": 1,
+      "variantWasUnused": true,
+      "changedOnlyHtmlOneAttr": true
+    },
+    "backendChanged": false,
+    "candidateOrder": {
+      "mapProductHunksDisjoint": true,
+      "mapForwardAndInverseOrdersIdentical": true,
+      "independentLakeMap": "c62039291dc1310b546f6c6df7383ed570115417d70147b98919213ea13f8809",
+      "independentHudMap": "c81aaf39c54e1085ca174b675b8ef9095ce69fe990e8d22b559aabbc9e3e6bc1",
+      "knownCombinedMapForComparisonOnly": "3b0549cc50ee0270b467e89a780c86b567233e7c1d10e5c430ccaf5dabed42c7",
+      "htmlSharesOnePreimage": true,
+      "htmlSecondStrictPatchMustRejectBothOrders": true,
+      "combinedArtifactPacked": false,
+      "implication": "Independent candidates each derive from this exact R136. After any future approved deployment, the other must re-read my current baseline, rebase the single entry and assign a new proved cache identity. No bundle of the two was built or deployed."
+    },
+    "transport": "Cloudflare hosted V8 Web CompressionStream gzip; no network request other than read-only management metadata + artifact; exact asset re-decompression twice, not browser cache behavior or public-route execution."
+  },
+  "deployedRouteObservation": {
+    "route": "let h=g.pathname===\"/open-world\",p=h?\"/open-world.html\":g.pathname.startsWith(bs)?\"/\"+g.pathname.slice(bs.length):\"\",x=p&&m.get(p);if(!x||!h&&p.endsWith(\".html\"))return new Response(null,{status:404,headers:b1});if(![\"GET\",\"HEAD\"].includes(u.method))return new Response(null,{status:405,headers:{...b1,Allow:\"GET, HEAD\"}});let b=!1,w=!1;if(h)",
+    "hasPrivateNoStore": true,
+    "hasCookieVary": true,
+    "boundary": "Static route path lookup uses pathname rather than search; we did not request a public or logged-in route."
+  },
+  "deliveryScope": "Only /city2d.js (two already-proved c0a63b5 HUD display hunks) and /open-world.html (one script src version parameter on L5). No new request, identity permission, read slot, backend record, storage, economy, visual styling, player value, inventory, access rule, map position or binding changes.",
+  "rollback": "Original compressed members /city2d.js and /open-world.html replaced verbatim. Both uncompressed sources and the whole Worker module match the original bytes after rollback. Never reconstruct the rollback from fresh gzip bytes.",
+  "compatibility": {
+    "priorLakeProduct": "925ff53ad6a2d7c946485d3cbe5223338adc3747",
+    "priorLakePackaging": "f959f5d971497941e2cfea44f533a02fd70be34b",
+    "map": "Both map text hunks apply in either order and independently undo byte-for-byte; combined map SHA measured for order evidence only. It is not a manufactured merged release.",
+    "html": "Same single old script-source anchor; suffixes are intentionally different. The other exact HTML patch would correctly reject in either order after the first. No adding two tags, overwriting the preceding cache ID, reporting untested materials as both shipped, or bypassing the release queue. Re-read Cloudflare and rebase after any intervening release."
+  },
+  "reproduction": {
+    "readOnly": "Run the adjacent .cloud-check.js async function against the authorized pinned Cloudflare management connector: only read-only deployment details and the code archive; no website session, users or public/game requests. Dates, credentials, raw module/gzip source and sensitive records are not reported.",
+    "bytes": "Web CompressionStream gzip. If compression differs by engine, verify both decoded source SHAs, compute a new exact full fingerprint and prove whole rollback again; never report the measured candidate SHA for a different artifact.",
+    "boundaries": "This is a bundle and cache-identity proof. Do not repeat the existing seven application cases or treat decompression/recompression as browser or production verification."
+  },
+  "acceptance": {
+    "status": "HOLD",
+    "firstMissing": "No naturally missing-CID ordinary test case is currently verified on the official site. A normal authorized older test role with an already confirmed positive CID can exercise existing display as a positive only; this does not prove the missing-role behavior live. No account checks were performed this turn.",
+    "ifAuthorizedLater": "Use existing legitimate account/actual role and normal reload or reopen of map, observe the original meters under ordinary use with no asset actions or numerical change. When both identity proofs are genuinely present they continue rendering permitted current values. Only use an already naturally observed missing identity as the failure scenario; no revoking IDs, causing outages, fabricating proof, changing any player or using an administrator."
+  }
+}
