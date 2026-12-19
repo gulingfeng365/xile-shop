@@ -1,0 +1,142 @@
+{
+  "kind": "R136 official Worker read-only sequence preflight; do not deploy together",
+  "sources": [
+    "d93978979450864ab778f3c38e44ab2bce1b6ac3",
+    "7db32700b8e471e97fd7397d3eb50c22c3d0b96d"
+  ],
+  "base": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "hashVars": {
+    "city2d.js": [
+      "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "d9e3ed96b453a42cb9884e6687622dd5cc5f1e401743597adec55f0fed9e00b7",
+      "a475cde45b484e9923ad73a6c279564dc960c5076cbcac58a8619a77bd80eee2"
+    ],
+    "city2d-society.js": [
+      "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "544f12bb17ce57519c7213391082fb852766a347d5184e34f0810d9053806457",
+      "544f12bb17ce57519c7213391082fb852766a347d5184e34f0810d9053806457"
+    ],
+    "city2d-traffic-clock.js": [
+      "3aae3a18a330101a0b32b89562e02cf9f6c1910a9025e6e226f75fdea842b6c8",
+      "977d91a621f903a86c1aa6cc700eba209b9b456c19351b0c632be694d9648360",
+      "977d91a621f903a86c1aa6cc700eba209b9b456c19351b0c632be694d9648360"
+    ],
+    "open-world.html": [
+      "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "7147df9f77685c67e66488b0b6523df866c426c510a86f28899248f64efc5c45",
+      "ab8418e6d7a198bbb5cf1627358d50d790ba0a1e4a0d96749914fb29b2d40f7e"
+    ]
+  },
+  "firstRaw": "cbc01c56e79770976bab2bc4e01dd29ee01bdfc135ddff346f8072a6ed24ea97",
+  "followRaw": "1593d70bb5ab2049de4cd365bac4f63eec29b032ee399a1f03004151536a2965",
+  "subDirectMissing": [
+    " const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);  if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}"
+  ],
+  "cache": {
+    "first": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-apricot6-dispatch-d939789\"",
+    "follow": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-apricot6-dispatch-d939789-apricot6-wait-seat-7db3270\""
+  },
+  "inverse": [
+    true,
+    true
+  ],
+  "dependencyEdits": [
+    [
+      "city2d-traffic-clock.js?v=w63owner2-bridge-walk'",
+      "city2d-traffic-clock.js?v=w63owner2-bridge-walk-apricot6-dispatch-d939789'"
+    ],
+    [
+      "city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e'",
+      "city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e-apricot6-dispatch-d939789'"
+    ],
+    [
+      "city2d-traffic-clock.js?v=w63owner2-bridge-walk'",
+      "city2d-traffic-clock.js?v=w63owner2-bridge-walk-apricot6-dispatch-d939789'"
+    ]
+  ],
+  "edits": {
+    "city2d-society.js": [
+      [
+        " const ambientRoadClock=createTrafficClock();\n const sceneClock=createWorldSceneClock();\n const trafficTime=()=>ambientRoadClock.phase(performance.now());\n const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());\n const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();\n const residentAgeTime=()=>{",
+        " const ambientRoadClock=createTrafficClock();\n const sceneClock=createWorldSceneClock();\n const trafficTime=()=>ambientRoadClock.phase(performance.now());\n const busDispatchTime=()=>ambientRoadClock.dispatchPhase?.(performance.now())??null;\n const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());\n const npcWorldTime=()=>world63OwnerPlay||world63ReadOnly?sceneClock.worldMs(performance.now()):incident.time();\n const residentAgeTime=()=>{"
+      ],
+      [
+        "residentAgeTime,trafficTime,roadVisualTime,sceneClockReady",
+        "residentAgeTime,trafficTime,busDispatchTime,roadVisualTime,sceneClockReady"
+      ],
+      [
+        "city2d-traffic-clock.js?v=w63owner2-bridge-walk'",
+        "city2d-traffic-clock.js?v=w63owner2-bridge-walk-apricot6-dispatch-d939789'"
+      ]
+    ],
+    "city2d-traffic-clock.js": [
+      [
+        "   sample={...next,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;\n  },\n  paused(){return sample?.paused??null},\n  phase:strictPhase,visualPhase\n };\n}",
+        "   sample={...next,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;\n  },\n  paused(){return sample?.paused??null},\n  // Optional short-lived published phase for over-the-curb schedule UI.\n  // This is not a vehicle arrival witness and does not change visual/riding phase.\n  dispatchPhase(frameAt){\n   if(!sample||sample.paused||!Number.isFinite(frameAt)||\n      frameAt<sample.receivedAt||frameAt-sample.receivedAt>=roadVisualStaleMs)return null;\n   return strictPhase(frameAt)\n  },\n  phase:strictPhase,visualPhase\n };\n}"
+      ]
+    ],
+    "city2d.js": [
+      [
+        "  arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&\n  visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});\n}\nfunction enterSilverBus(){\n const phase=society?.trafficTime(),bus=silverTraffic(busWait?.route,phase);\n const scope=society?.visualReturnScope();\n if(!canEnterSilver(bus)||busSeatScope(scope,scope,society?.sessionRejected())!=='same')return false;\n rememberStreetView(true);",
+        "  arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&\n  visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});\n}\nfunction busWaitPhase(route){\n return route===apricotBus.key?society?.busDispatchTime?.()??null:society?.trafficTime()\n}\nfunction busDispatchHold(stop){\n return apricotBusNextArrival(busWaitPhase(apricotBus.key),getApricotRoute(),stop)==null||!!society?.boardingIssue()\n}\nconst apricotWaitUnverified='本站班次暂未核实，仍在原站点。同步后继续候车。';\nfunction enterSilverBus(){\n const phase=busWaitPhase(busWait?.route),bus=silverTraffic(busWait?.route,phase);\n const scope=society?.visualReturnScope();\n if(!canEnterSilver(bus)||busSeatScope(scope,scope,society?.sessionRejected())!=='same')return false;\n rememberStreetView(true);"
+      ],
+      [
+        "  if(autoTrip)cancelAutoTrip();\n  busWait=null;busHud.hidden=true;return;\n }\n const bus=silverTraffic(leg.route),canBoard=canEnterSilver(bus);\n const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);\n if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}\n if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){\n  if(enterSilverBus())return;\n }\n busBoard.hidden=!canBoard;busCancel.hidden=false;\n const t=society?.trafficTime();\n const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??\n  (leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null)??\n  (leg.route===civicFeeder.key?civicValidation.nextArrival(world,t,leg.from):null)??\n  apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);\n const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;",
+        "  if(autoTrip)cancelAutoTrip();\n  busWait=null;busHud.hidden=true;return;\n }\n const t=busWaitPhase(leg.route);\n const apricotNext=leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null;\n if(leg.route===apricotBus.key&&apricotNext==null){\n  busBoard.hidden=true;busCancel.hidden=false;\n  label(society?.boardingIssue()||apricotWaitUnverified);return;\n }\n const bus=silverTraffic(leg.route,t),canBoard=canEnterSilver(bus);\n const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);\n if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}\n if(canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned){\n  if(enterSilverBus())return;\n }\n busBoard.hidden=!canBoard;busCancel.hidden=false;\n const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??\n  apricotNext??\n  (leg.route===civicFeeder.key?civicValidation.nextArrival(world,t,leg.from):null)??\n  apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);\n const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;"
+      ],
+      [
+        "  const curb=transitPlatformPoint(station,'公交');\n  if(curb&&Math.hypot(x-curb.x,y-curb.y)<.15&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){\n   transitGuide.cancel();autoTrip.state='wait';\n   tell('已到 '+autoTrip.leg.from+'，正在候车。');\n  }\n }else if(autoTrip.state==='last'){\n  const p=autoTrip.destination;",
+        "  const curb=transitPlatformPoint(station,'公交');\n  if(curb&&Math.hypot(x-curb.x,y-curb.y)<.15&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){\n   transitGuide.cancel();autoTrip.state='wait';\n   tell(autoTrip.leg.line?.route===apricotBus.key&&busDispatchHold(autoTrip.leg.from)?\n    (society?.boardingIssue()||apricotWaitUnverified):'已到 '+autoTrip.leg.from+'，正在候车。');\n  }\n }else if(autoTrip.state==='last'){\n  const p=autoTrip.destination;"
+      ],
+      [
+        "city2d-traffic-clock.js?v=w63owner2-bridge-walk'",
+        "city2d-traffic-clock.js?v=w63owner2-bridge-walk-apricot6-dispatch-d939789'"
+      ],
+      [
+        "city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e'",
+        "city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e-apricot6-dispatch-d939789'"
+      ]
+    ],
+    "open-world.html": [
+      [
+        "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+        "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-apricot6-dispatch-d939789\""
+      ]
+    ]
+  },
+  "follow": {
+    "city2d.js": [
+      [
+        " if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);\n return world63OwnerPlay?silverRightRunAt(phase,getSilverRightRoute(),key):silverBusAt(phase,silverPoints(),key);\n}\nfunction canEnterSilver(bus){\n const rendered=renderedBuses.get(bus?.route);\n return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&\n  !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&\n  bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&",
+        " if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);\n return world63OwnerPlay?silverRightRunAt(phase,getSilverRightRoute(),key):silverBusAt(phase,silverPoints(),key);\n}\nfunction apricotWaitSeatAuthorized(){\n const scope=society?.visualReturnScope();\n return busSeatScope(scope,scope,society?.sessionRejected())==='same'\n}\nfunction canEnterSilver(bus){\n const rendered=renderedBuses.get(bus?.route);\n if(bus?.route===apricotBus.key&&!apricotWaitSeatAuthorized())return false;\n return !document.hidden&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&\n  !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&\n  bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&"
+      ],
+      [
+        "  busBoard.hidden=true;busCancel.hidden=false;\n  label(society?.boardingIssue()||apricotWaitUnverified);return;\n }\n const bus=silverTraffic(leg.route,t),canBoard=canEnterSilver(bus);\n const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);\n if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}",
+        "  busBoard.hidden=true;busCancel.hidden=false;\n  label(society?.boardingIssue()||apricotWaitUnverified);return;\n }\n if(leg.route===apricotBus.key&&!apricotWaitSeatAuthorized()){\n  busBoard.hidden=true;busCancel.hidden=false;\n  label(society?.boardingIssue()||'正在核对当前角色，仍在原站点候车。');return;\n }\n const bus=silverTraffic(leg.route,t),canBoard=canEnterSilver(bus);\n const menuWait=canBoard&&autoTrip?.state==='wait'&&autoTrip.leg===leg.planned&&pocketModalOpen($);\n if(menuWait){busBoard.hidden=true;label('请合上背包或手机；会继续在实际站点等候。');return}"
+      ]
+    ],
+    "open-world.html": [
+      [
+        "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-apricot6-dispatch-d939789\"",
+        "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-apricot6-dispatch-d939789-apricot6-wait-seat-7db3270\""
+      ]
+    ]
+  },
+  "disposition": "First independently verify d939 on the website, then use the exact accepted version as the basis for 7db. These are installation/display gates, not cold-resume, boarding proof, or a company timetable. If either actual version/cache stamp drifts, read the actual asset, apply unique source anchors and current version suffixes; never substitute a whole candidate tree.",
+  "rollback": "First rollback restores the pre-d939 version and four original encoded asset members; 7db rollback restores accepted d939 and its two preceding encoded members. Both inverses were checked against the preceding raw Worker bytes; encoded lengths/hashes of recompressed candidates may depend on the compressor.",
+  "acceptance": {
+    "websiteRun": false,
+    "route": "杏花北苑 6 路，杏花北苑西南站 → 杏花北苑",
+    "entrance": [
+      7895460,
+      8367325
+    ],
+    "requires": "Ordinary existing approved QA role with legitimately assigned persistent character identifier; open street only. Authorized active service and actual visible matching vehicle required for native vehicle-interaction route.",
+    "steps": [
+      "Find Places → only walking → 杏花北苑西南站; go to original right-side curb naturally, no state injection.",
+      "At the stop if the original action appears and identifies the same route visually, select 查看车辆 then 在本站候车. Do not confirm automatic public transport: it can board automatically. Do not press 上车.",
+      "Witness correct route and direction before waiting ETA. If the actual vehicle or original action is missing, mark the first failure rather than clicking a different route. Stop after a normal wait/read-only visual.",
+      "Missing identity while a fresh schedule/map vehicle remains visible is an isolated first regression, not verified under a naturally occurring official session; do not fake session, move test data, or alter identity to reproduce."
+    ]
+  }
+}
