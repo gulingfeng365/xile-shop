@@ -1616,7 +1616,8 @@ function draw(t){
   const {w,h,d}=size,base=Math.min(2.15,Math.max(w/840,h/560,.93));
   const scale=Math.max(base*zoom,indoor()?Math.min(w/840,h/560):Math.max(w/1280,h/960));
   const [driveLookX,driveLookY]=world63OwnerPlay?drivingLook.sample(t,{
-   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale
+   active:car&&!indoor()&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,
+   heading:reverse&&!parking?heading+Math.PI:heading,speed:throttle,scale
   }):car?drivingLookTarget(heading,throttle):[0,0];
   const ox=clamp(w/2-(x+(scene?scene.dir*Math.min(80,w/scale*.18):0)+driveLookX)*scale,w-(indoor()?840:world.w)*scale,0);
   // Retain the original framing on Silver Ginkgo Road, ease into the north at the junction.
