@@ -1,0 +1,100 @@
+{
+  "schema": "xile-worker-dependent-two-asset-preflight-v1",
+  "status": "exact isolated two-step preflight only; not deployed. Finish 7a7e official browser verification before publishing or testing this add-on on the official website.",
+  "prerequisite": {
+    "git": "7a7e3275457884770867cb7f98273b43f992e9ca",
+    "manifestGit": "1d959df3fd96cf54f1208916ab66754822ec7d3d",
+    "manifest": "development/release/preflight-r136-walk-continuation-ground-cache.json",
+    "workerSha256": "82b48b1a7d6203378145c0c2cf9e8f51b29e427ab2fdaee1cd73586df95fdbba",
+    "originalR136WorkerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "originalR136Deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "candidate": {
+    "git": "c6c5e7584abbac47e9cc8768d29a07715a3b6bd0",
+    "workerSha256": "ea37c288b013753b7e161c89217bf974e8a1cfaf19dbdaedb0a7c13ea9af6a84",
+    "scope": "Only explicit official Finder walkTrip initial plain street walk. Uses existing 7a7e single-search static cache via one-shot raw point identity permission; doesn't alter raw point fields, movement, public preview, boarding, regular initial non-Finder entries or arrive/retry/controller API."
+  },
+  "rollback": {
+    "workerSha256": "82b48b1a7d6203378145c0c2cf9e8f51b29e427ab2fdaee1cd73586df95fdbba",
+    "procedure": "Keep exact previous two encoded gzip literals from validated 7a7e predecessor. Restore those literals without recompressing, and require exact equality to 82b48b1a…; reverting to original R136 would wrongly remove 7a7e. Keep its cache suffix and prior verified feature."
+  },
+  "cache": {
+    "previous": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-walk-continuation-7a7e327",
+    "candidate": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-walk-continuation-7a7e327-first-walk-c6c5e75",
+    "staticScriptDeclarations": 1,
+    "networkLoadPending": true
+  },
+  "changes": [
+    {
+      "path": "/city2d.js",
+      "rawBefore": "54695752fbca8d00769144c66628512df2f010f2c1851ff0e834f338efa7c4f6",
+      "rawAfter": "2dfaa7470fddc1f8183d738dd3e32e52c9df70a8b762a9ce3bc45070b0fd0d05",
+      "gzipBefore": "1d35ee1506ec230fdf9255a1b7a07ebc31a3f702eb43b11c6cd6c2b446e94e67",
+      "gzipAfter": "1c483b57cd5107dbf8073d5f20515aa2bb19314a94478e9573a991fba2f7ea6c",
+      "hunks": [
+        {
+          "before": "function startFootSegment(target){",
+          "after": "function startFootSegment(target,{cacheInitialGround=false}={}){"
+        },
+        {
+          "before": "const terrain=world63OwnerPlay&&target.transit===true&&target.mode==='步行'&&!exactBusPoint&&!indoor()?new Map():null;",
+          "after": "const ordinaryGround=cacheInitialGround===true||target.transit===true&&target.mode==='步行';\n const terrain=world63OwnerPlay&&ordinaryGround&&!exactBusPoint&&!indoor()?new Map():null;"
+        },
+        {
+          "before": "function guideWalkingDestination(name,u,v,{allowBridge=true}={}){",
+          "after": "const firstFootGroundCachePoints=new WeakSet();\nfunction guideWalkingDestination(name,u,v,{allowBridge=true,cacheInitialGround=false}={}){"
+        },
+        {
+          "before": " transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})",
+          "after": " const point={x:u,y:v};\n // Grant only this raw point's synchronous initial planner call; marker,\n // mode, arrival and retry semantics stay unchanged.\n if(cacheInitialGround===true&&world63OwnerPlay)firstFootGroundCachePoints.add(point);\n try{transitGuide?.start({name,point:{x:u,y:v}},'步行',point,{retryObstructions:true})}\n finally{firstFootGroundCachePoints.delete(point)}"
+        },
+        {
+          "before": " startWalk:point=>{stop();clearInput();return startFootSegment(point)},",
+          "after": " startWalk:point=>{\n  const cacheInitialGround=firstFootGroundCachePoints.delete(point);\n  stop();clearInput();return startFootSegment(point,{cacheInitialGround})\n },"
+        },
+        {
+          "before": "function selectFormalDestination(name,point){\n if(blockIndoorFinderRoute())return;\n if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){\n  $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return\n }\n if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){\n  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return\n }\n $('travel').close();if(autoTrip)cancelAutoTrip();\n const [u,v]=point;\n // A public preview is not a commitment: its survey may fail, or the\n // player may cancel. Keep the existing ordinary walking guide until a\n // new completed choice calls startAutoWalk or guideWalkingDestination.\n if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}\n transitGuide?.cancel();\n guideWalkingDestination(name,u,v)\n}",
+          "after": "function selectFormalDestination(name,point){\n if(blockIndoorFinderRoute())return;\n if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){\n  $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return\n }\n if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){\n  $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return\n }\n $('travel').close();if(autoTrip)cancelAutoTrip();\n const [u,v]=point;\n // A public preview is not a commitment: its survey may fail, or the\n // player may cancel. Keep the existing ordinary walking guide until a\n // new completed choice calls startAutoWalk or guideWalkingDestination.\n if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}\n transitGuide?.cancel();\n guideWalkingDestination(name,u,v,{cacheInitialGround:$('walkTrip')?.checked===true})\n}"
+        }
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "rawBefore": "9e02892b402b5309a84bfb11e9ba8aa7ae54e948ec4a38618848a2ffbd9a138a",
+      "rawAfter": "b8cc76354ec058eed2e1865d276bbda45ce9a932350561b51402f69b751c0197",
+      "gzipBefore": "de74efdfc8a3d43571535f2e1d68c343406aecabb0842a0d70039526b5778be4",
+      "gzipAfter": "dc7948826f37a5f3023a2c7c23d73827f10b26211e964c1819d04af68e40d7f2",
+      "hunks": [
+        {
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-walk-continuation-7a7e327",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-walk-continuation-7a7e327-first-walk-c6c5e75"
+        }
+      ]
+    }
+  ],
+  "deploymentOrder": "Do not apply this Worker directly to original R136. Starting from the exact currently served and browser-verified predecessor, apply c6 only; if the exact prerequisite digest differs due to other intervening changes, anchor narrowly and generate fresh hashes without dropping feature or cache state. Sequential preflight verified that historical original R136 can reconstruct the declared parent byte-for-byte, not a recommendation for combined deployment.",
+  "exactVsGit": "R136 contains distinct deployed Finder public-preview sequencing: call offerAutomaticTrip and return before transitGuide.cancel. In the official anchor this is preserved. The sole selectFormalDestination edit is adding {cacheInitialGround:$('walkTrip')?.checked===true} to the existing ordinary guide invocation after that branch. Never replace this function with the older mirror.",
+  "acceptance": {
+    "state": "isolated real authored geometry passed; actual browser performance, route, and release not done. #32 continuation-only run does not cover this feature.",
+    "start": {
+      "name": "潮生公馆（潮生西路）",
+      "door": "road-890897205",
+      "foot": [
+        8932345,
+        7698576
+      ],
+      "tileKey": 222724301
+    },
+    "goal": {
+      "name": "潮生商行（潮生渔市 · 潮生东街）",
+      "door": "road-891063835",
+      "foot": [
+        8931514,
+        7700360
+      ],
+      "tileKey": 222765958
+    },
+    "procedure": "On the same eligible already-authorized 云埠 outdoor QA character, use normal walking to the original public door, not relocation or fabricated vehicle. In Finder explicitly select 步行, then select exact 潮生商行; compare click-to-first-active-path and JS duration with one matching older 7a7e run, same foot and fresh document opening the expected module URL. Inspect the first solve only; natural continuation tests the older parent, not this add-on. Do not claim browser success if no authorized street candidate exists. Test one separate public-transit preview cancel with an existing walking route only if a safe official session is authorized; expected prior route remains, no booking.",
+    "evidence": "Real map case 201 unchanged points, endpoint [8931410,7699550], raw input x/y unchanged and no early coordinate movement. Isolated timings 610→239 /595→217 /624→209 /583→216ms; static ground reads 94850→24641; actual northbound ordinary car pose 13520ms enforces same 200-point detour. These are isolation results, not browser FPS or Android conclusions."
+  }
+}
