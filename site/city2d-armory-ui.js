@@ -374,13 +374,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    fireGesture.dragged=true;
    const point=dragAimPoint(position(),dx,dy,weaponReach());
    dragAim=point;
-   aim=[point.x,point.y];
-   aimRoom=position().room;
-  }
-  if(isThrowableHeld(inventory())){
-   fireGesture.zone=zone.zone;
-   setJoystickVisual(zone.zone,dx,dy);
-   return;
+   if(!manualPinned){aim=[point.x,point.y];aimRoom=position().room}
   }
   applyJoystickIntent(intent);
   fireGesture.zone=zone.zone;
@@ -389,12 +383,11 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  function endFireGesture(e,cancelled=false){
   if(!fireGesture||(e&&(e.pointerId!==fireGesture.id||e.pointerId!==firePointer)))return;
   const dragged=fireGesture.dragged;
-  const throwable=isThrowableHeld(inventory());
   stopAuto();
   triggerLatched=false;
   fireGesture=null;firePointer=null;
   setJoystickVisual('idle');
-  if(!cancelled&&(!dragged||throwable))fire();
+  if(!cancelled&&!dragged)fire();
   dragAim=null;
   if(manualPinned&&aim)aimRoom=position().room;
  }
@@ -405,7 +398,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   firePad.addEventListener('pointermove',e=>{if(e.pointerId!==firePointer)return;e.preventDefault();moveFireGesture(e)});
   firePad.addEventListener('pointerup',e=>{if(e.pointerId!==firePointer)return;e.preventDefault();endFireGesture(e)});
   firePad.addEventListener('pointercancel',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e,true)});
-  firePad.addEventListener('lostpointercapture',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e)});
+  firePad.addEventListener('lostpointercapture',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e,true)});
  }
  if(reloadPad)reloadPad.onclick=()=>reload();
  if(autoTargetPad){
