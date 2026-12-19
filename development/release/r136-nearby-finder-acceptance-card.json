@@ -15,7 +15,7 @@
     "status": "source-reachable, not run; local cross-block, not cross-city",
     "preconditions": "An already authorized enrolled ordinary coastal QA; existing Xiaogang coastal pilot; actual vessel visibly docked and on the real berth. No account, world or balance changes to create a case. If seat/berth, Finder, or active shared position not verifiable, stop at that step.",
     "steps": [
-      "Start at the legal land side at 晓港北湾海港码头; use the existing on-map 上渡轮 action only after the actual right-side access predicate. It is the existing free pilot and no fabricated vehicle, fee, or receipt is allowed.",
+      "Start at the legal land side at 晓港北湾海港码头; use the existing on-map 上渡轮 action only after the actual surveyed same-vessel pier access check. It is the existing free pilot and no fabricated vehicle, fee, or receipt is allowed.",
       "After the real boarding state appears, open 找地点 through the existing visible map action, leave query blank, and keep this exact Finder dialog open. Do not tap a nearby row while occupying the ship.",
       "During the ride the candidate must not project vessel/cabin coordinates as a legal nearby origin; a safe "尚未核对当前位置" hint is acceptable.",
       "Keep watching until actual 晓港东湾海港码头 dock and legitimate disembarkation puts the role on the actual pier. updateCoastRide then clears coastRide and calls destinations before refresh. Do not close and reopen Finder to make this pass.",
