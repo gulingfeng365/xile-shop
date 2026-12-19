@@ -1,0 +1,25 @@
+{
+  "status": "HOLD; source seam, default off, no official practice provider, no deploy or real device",
+  "base139Version": "f6a3cf84-fa07-47d4-9ea2-262317dae559",
+  "dependsOnReceiverPackage": "7fc38d100520d37b3e3f7315023c4928b26feed3",
+  "baseCandidate": "7fc38d100520d37b3e3f7315023c4928b26feed3",
+  "hashes": {
+    "R139": "dcffb09ed491641336a04122df3e27025c32ad75715a3460c86c305a950828e8",
+    "base7fc": "4ede2419231669f345a014eb29c2498e88ad2f8e89f8db0639bb3bbd6efecfad",
+    "after": "a6ac28542e7d11e03c730189e83f121885aeada84332ebf8c9db1a6c5ad4301a",
+    "inverse": "4ede2419231669f345a014eb29c2498e88ad2f8e89f8db0639bb3bbd6efecfad"
+  },
+  "asset": "/city2d.js",
+  "hunks": [
+    [
+      "function showLakeStatus(footing){",
+      "// No official practice provider is installed. The optional callback is a\n// presentation seam only; a future server must independently authorize entry.\nfunction createShorePracticeOffer({offer,footing,host,space,visible,identity,focusBack,create}){\n let node=null;\n function current(){\n  if(!visible()||!space())return null;\n  const p=offer();\n  if(p?.enabled!==true)return null; // zero extra tile or identity reads while off\n  const foot=footing(),who=identity();\n  if(foot?.kind!=='shore'||!who?.cid||!who.scope||!Number.isSafeInteger(who.generation))return null;\n  if(p.scope!==who.scope||p.cid!==who.cid||p.generation!==who.generation||\n     p.lake!==foot.lake||p.x!==foot.x||p.y!==foot.y||typeof p.open!=='function')return null;\n  return p;\n }\n return ()=>{\n  if(!current()){\n   if(node){const owned=node===document.activeElement;node.remove();node=null;if(owned)focusBack()}\n   return;\n  }\n  if(node)return;\n  const parent=host();if(!parent)return;\n  node=create();\n  node.addEventListener('click',()=>current()?.open());\n  parent.append(node);\n };\n}\nconst shorePracticeSpace=world63OwnerPlay?matchMedia('(min-width:360px) and (min-height:560px)'):null;\nconst syncShorePracticeOffer=world63OwnerPlay?createShorePracticeOffer({\n // Existence is not capability: no provider is registered in this bundle.\n offer:()=>society?.shorePracticeOffer?.()??null,\n footing:()=>{const p=manualLakeFooting();return p?{...p,x,y}:null},\n host:()=>worldFrame,\n space:()=>shorePracticeSpace.matches&&!worldFrame?.hasAttribute('data-map-presentation'),\n visible:()=>!document.hidden&&!paused()&&!society?.sessionRejected(),\n identity:()=>{\n  const who=society?.pedestrianIntentIdentity?.(),me=society?.tradeSnapshot()?.me;\n  return who?.cid&&who.cid===me?.cid&&who?.scope===society?.visualReturnScope()?{...who,generation:me?.generation??1}:null;\n },\n focusBack:()=>{\n  const assist=$('world63LakeAssist');\n  if(!assist.disabled&&!$('world63Lake').hidden)assist.focus({preventScroll:true});\n  else canvas.focus({preventScroll:true});\n },\n create:()=>{const b=document.createElement('button');b.type='button';b.id='world63ShorePractice';b.textContent='湖边练习';return b}\n}):null;\nfunction showLakeStatus(footing){"
+    ],
+    [
+      "  showLakeStatus(footing);",
+      "  showLakeStatus(footing);\n  syncShorePracticeOffer?.();"
+    ]
+  ],
+  "scope": "R139 original return button, reader, UI, eligibility/assistance, no CSS, no routes or navigation writes. Trusted future provider is absent, not wireable through query/DOM. Future offer requires current verified scope/CID/generation and exact shallow body/footprint and size; one explicit click may hand off, no automatic route. Below 360×560 or in fullscreen/immersive, hidden until independently proven. Unknown swimming certification alone does not block practice.",
+  "tests": "Node semantic 7 paths: off, small, deep, accepted only once, stale click no open, current explicit click once, foreground loss removes only practice and returns focus. No Chromium."
+}
