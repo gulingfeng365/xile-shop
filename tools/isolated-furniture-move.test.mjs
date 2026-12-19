@@ -144,7 +144,7 @@ const {checkout}=await import('data:text/javascript;base64,'+Buffer.from(fixture
  assert.deepEqual(await trial(a,fixtureRoomFurnishings,undefined,200),display(atThird.unit,[viewLamp(completed.item)]));
  await trial(a,fixtureRoomFurnishings+'?unit='+encodeURIComponent(to.unit),undefined,400);
  await trial(a,fixtureRoomFurnishings,{unit:atThird.unit},405);
- await call(a,fixtureRoomFurnishings,undefined,404); // Not in the formal app.
+ assert.equal((await app.fetch(req(a,fixtureRoomFurnishings),env)).status,404); // Formal 404 has no JSON body.
  await trial(b,fixtureRoomFurnishings,undefined,409); // Their own old lease expired.
  assert.deepEqual(await trial(a,'/__isolated/furniture/move',thirdAction,200),{...completed,replay:true});
  await trial(a,'/__isolated/furniture/move',{...thirdAction,action:cmd.action},409);
