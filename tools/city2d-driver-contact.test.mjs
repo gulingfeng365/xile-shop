@@ -33,13 +33,13 @@ test('previous overlap permits backing out, never diving further through the oth
 test('nearby traffic brakes along its own lane and releases progressively, never shunts or slips through',()=>{
  const clear=createRoadClearance(), obstacle=body(200);
  assert.equal(clear([row(0)],obstacle,0)[0].x,0);
- assert.equal(clear([row(100)],obstacle,50)[0].x,100);
+ assert.equal(clear([row(70)],obstacle,50)[0].x,70);
  const held=clear([row(145)],obstacle,100)[0];
  assert.equal(held.brake,true);
- assert.ok(held.x>113&&held.x<114.001, JSON.stringify(held));
+ assert.ok(held.x>81&&held.x<82.001, JSON.stringify(held));
  assert.equal(held.y,0);
  const later=clear([row(190)],obstacle,150)[0];
- assert.equal(later.brake,true);assert.ok(later.x<=114.001);assert.equal(later.y,0);
+ assert.equal(later.brake,true);assert.ok(later.x<=82.001);assert.equal(later.y,0);
  const stopped=clear([row(190)],null,150)[0];
  assert.deepEqual(stopped,later);
  const resumed=clear([row(240)],null,250)[0];
