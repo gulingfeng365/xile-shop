@@ -1,0 +1,68 @@
+{
+  "featureCommit": "308701e262302dc1f354951af9f18c1898759f9a",
+  "scope": "只调整普通地图站牌的说明，旧银杏1引导、原 Finder、候车和付款不变",
+  "exactWorker": {
+    "before": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "after": "2be46be1ecab2772c5e46c2b87b3c01f9c35c35f71b12399d9a671322fea28b4",
+    "bytes": 2336034,
+    "beforeBytes": 2337854,
+    "assets": {
+      "/city2d.js": {
+        "old": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "new": "cf378fd58bc7c6a491c5ad24bfdf56db10ea1733c625d364ae9eea2932f9c317",
+        "gzipOld": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+        "gzipNew": "ceeef0b7737584becc7bb82bbbbfae1683730e6d136b899e8d028696507214cd"
+      },
+      "/open-world.html": {
+        "old": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "new": "2704e792d526bb476d0fa0cd0c4b4e9376349ae692ac29f731ff956e4047572a",
+        "gzipOld": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+        "gzipNew": "0c53f2320fc27e7d0bbc66391a9716486296ec14b2519f6b75ca9049ee17d67e"
+      }
+    },
+    "cacheNew": "w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-stop-finder-308701e",
+    "reverse": true,
+    "python": "3.12.16"
+  },
+  "packer": "Python 3.12.16 gzip.compress(level=9, mtime=0); gzip token replacement exactly once per path",
+  "edits": [
+    {
+      "asset": "/city2d.js",
+      "before": "你在公交站。可查看本站班次与票务。",
+      "after": "这是公交站牌。点「找地点」可查已核实的公交站牌和线路。此处不售票。"
+    },
+    {
+      "asset": "/open-world.html",
+      "before": "/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-stop-finder-308701e"
+    }
+  ],
+  "rollback": "先确认仍为本候选，替换两个压缩资产 token 回原 R136 中各自唯一的原始 token；逐字恢复 R136 Worker，不用重新压缩的等价资产当回退。若已有其他发布，按当时版本做精确重基。",
+  "sourceGeometry": [
+    {
+      "destination": "杏花北苑站牌",
+      "area": "杏花北苑 · 杏花北路",
+      "id": "stop241989896",
+      "foot": [
+        7898820,
+        8364449
+      ]
+    },
+    {
+      "destination": "杏花北苑西南站牌",
+      "area": "杏花北苑 · 杏花南街",
+      "id": "stop242073208",
+      "foot": [
+        7895460,
+        8367329
+      ]
+    }
+  ],
+  "officialAcceptance": [
+    "各在找地点选只步行、搜索该站牌，确认前往原站牌。",
+    "点击街面的查看公交站牌，核实显示新文案且没有任何购票/模式入口。",
+    "点找地点，核实只打开现有 Finder，然后关闭；不候车、不登乘、不走账。若真站无法进，记录首失败，不从其他站冒认。",
+    "若顺路访问旧银杏站牌，仍应显示独立的原银杏1右门引导，此项源码未改变。"
+  ],
+  "notVerified": "正式浏览器、QA 会话和生产未操作；两个真实街区站点坐标由实际 R136 源地图解析，无收费/上车。"
+}
