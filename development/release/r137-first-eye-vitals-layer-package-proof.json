@@ -1,0 +1,90 @@
+{
+  "issue": "#29",
+  "title": "R137 exact-package forward preparation for the existing first-person character status HUD",
+  "state": "Prepared only; not deployed or tested on the official site.",
+  "productSource": "e83e77e5f514a1ca8ecfbeecfd0ff4eb1226c8a2",
+  "currentGitEvidence": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "baselineMethod": "Cloudflare immutable version API, include=modules. Its worker.mjs bytes matched the R137 Git archive. The active traffic deployment was checked separately.",
+  "packageProof": {
+    "immutableVersion": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "archiveSource": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "runningAtCheck": {
+      "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+      "versions": [
+        {
+          "version_id": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+          "percentage": 100
+        }
+      ]
+    },
+    "candidate": "c4195eb2c2ed0522316eb3b3cf6430b7203209a4d423af0df4c1fd9b80249878",
+    "originalBytes": 2338042,
+    "candidateBytes": 2338094,
+    "reverted": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "onlyChanged": [
+      "/open-world.html",
+      "/city2d.css"
+    ],
+    "embeddedCount": 135,
+    "unchanged": 133,
+    "assets": [
+      {
+        "path": "/city2d.css",
+        "line": 363,
+        "before": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+        "after": "f924f794d78ed3ecdeea199ac2d1a56114def08db3d36ca760c8527672d66449"
+      },
+      {
+        "path": "/open-world.html",
+        "line": 5,
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "9c56fdcbd5a32c7b1af0370d4c4e07b93c9261b596d451fcbba409ac1facbc9e"
+      }
+    ],
+    "preserved": {
+      "/city2d.js": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "/city2d-scene-condition.js": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+      "/city2d-perspective.js": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95"
+    },
+    "unchangedE6ScriptURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+    "uniqueNewCssURL": "/world63-assets/city2d.css?v=w63owner2-bridge-walk-r137-first-eye-vitals-layer-e83e77e",
+    "browser": "not tested; no deployment or game/account access"
+  },
+  "patches": [
+    {
+      "path": "/city2d.css",
+      "before": ".eye-level :is(#tools,#useItem,#surrender,#orderHud,#breath){z-index:4}",
+      "after": ".eye-level :is(#tools,#useItem,#surrender,#orderHud,#breath){z-index:4}\n.eye-level > #world63Condition{z-index:2}",
+      "line": 363
+    },
+    {
+      "path": "/open-world.html",
+      "line": 5,
+      "before": "href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"",
+      "after": "href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk-r137-first-eye-vitals-layer-e83e77e\""
+    }
+  ],
+  "provenanceGuard": {
+    "activeTrafficDeployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "archivedFirstDeployment": "1652b80d-2cb6-4ee1-802f-fc574e701a7a",
+    "sameImmutableVersion": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "plainUnversionedContentExcluded": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "reason": "The documented unversioned script-content endpoint returned other uploaded bytes (different map hash and extra metro cache stamp). It is not used as the traffic-serving source or included in the package."
+  },
+  "verification": "Only two original gzip literals change, both round-trip, and inserting the original two literals returns the original matching R137 Worker bytes. E6 map/URL, static condition binder and first-person canvas modules remain byte-identical. Prior R136 exact component checks were not repeated because both relevant modules and CSS input/output bytes match.",
+  "rollback": {
+    "workerSha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "unchangedE6": true
+  },
+  "acceptance": {
+    "actor": "Existing ordinary game character with visible Life/Shield and eligible existing first-person camera. No new role, permission, equipment, currency or state manipulation.",
+    "steps": [
+      "On the street in the normal overhead map, record the two existing values.",
+      "On a narrow phone viewport, use 视角 → 第一人称; desktop can use 第一人称 directly. Use only the standard browser fullscreen flow.",
+      "Observe both numbers visible over the opaque canvas while turning the camera, then return via 俯视地图. Record first blocked step if needed; no successful verification inferred from DOM text alone."
+    ],
+    "browser": "Not run. An earlier offline data: page was rejected by browser policy; no alternate browser/session or official page was opened.",
+    "releaseRisk": "Visual-only. Still check current release/lock and role visibility before any official acceptance. No payment, item, route, gameplay or authorization operation."
+  }
+}
