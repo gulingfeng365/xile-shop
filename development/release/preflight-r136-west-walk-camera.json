@@ -1,0 +1,132 @@
+{
+  "type": "exact-reversible-release-preflight",
+  "issue": 29,
+  "source": "eba0b33fdd86599369c60001f3fc8bfb8dcb6eed",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "release": "R136",
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "staged": {
+    "workerSha256": "fd11729fafb52afb4dcd0a945fae1b4f25a2bb3bd54401bbb0c3b8f34eb8c3d2",
+    "mapOnlyWithoutRequiredCacheUpdate": "610c86073fda78f4b9871dda73e767d927266944ff5282dc8573a39548e1c4be",
+    "unchangedCssSha256": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+    "status": "preflight-only; not deployed"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "sourceBeforeSHA256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "sourceAfterSHA256": "c0915fb853e75c295989b2566e267e0e8f1eb8112222ce5ccce37a9a157d21cd",
+      "assignedGzipBeforeSHA256": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+      "assignedGzipAfterSHA256": "621c3fc4d71545d96bceee5647b2d4e9fdc2a81092f602e8c47f2662c9e8eed6",
+      "edits": [
+        {
+          "old": "  const framing=lead-(lead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;",
+          "next": "  // The core's east edge already eases over 160 units. Apply the same\n  // visual envelope on its west edge for the ordinary street camera.\n  const onFoot=world63OwnerPlay&&!yaw&&!perspective&&!car&&!cab&&!cycleRide&&!passage&&!bridgeRide&&\n   !trainRide&&!silverRide&&!coastRide&&!drawingLandscape&&!scene;\n  const streetLead=onFoot?lead*clamp((x-coreX)/160,0,1):lead;\n  const framing=streetLead-(streetLead+Math.max(0,Math.min(h*.72,h-123,343*scale)-h/2))*gateFocus;"
+        }
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "sourceBeforeSHA256": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "sourceAfterSHA256": "111d9bfc2641cb82190bf02d4ac036ebb1dfba5b970758841a64475bfbcf34a6",
+      "assignedGzipBeforeSHA256": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+      "assignedGzipAfterSHA256": "2c15e69a9b63dbed2b095fec887cf6fb85b19cbb66c68dee9bd8092de98a3d2f",
+      "edits": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+          "next": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-west-walk-eba0b33\""
+        }
+      ]
+    }
+  ],
+  "rebuild": [
+    "Require exact active release and Worker SHA-256; extract its single worker.mjs module and exact two embedded gzip asset values.",
+    "For each asset save original quoted gzip bytes for rollback, verify decompressed and gzip inputs, replace the one matching exact source hunk, gzip UTF-8 bytes with CompressionStream('gzip'), verify the asset hashes, and replace only its single embedded gzip value.",
+    "Apply both assets together. Do not independently use the HTML-only or Map-only inverse; CSS, bindings, credentials and every other payload entry must remain byte-identical. Recompute hashes if compression implementation changes."
+  ],
+  "rollback": {
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "method": "Replace both candidate compressed values with their exact original values taken from the verified base Worker. Do not reconstruct original gzip from decompressed text.",
+    "actualReverseByteIdentical": true
+  },
+  "legitimateFixture": {
+    "originalAccess": {
+      "landmark": "学校（原公开学校入口）",
+      "id": "school",
+      "foot": [
+        7843270,
+        8347480
+      ]
+    },
+    "edge": {
+      "worldX": 7843080,
+      "y": 8347312,
+      "tiles": [
+        241489933,
+        0
+      ],
+      "ordinaryClearSupport": [
+        7843064,
+        8347312,
+        7843096,
+        8347312
+      ]
+    },
+    "preflightApproach": {
+      "type": "Existing pedestrian route from original school frontage, offline verified against real map geometry; no changes to destination planning",
+      "scanCellWorldUnits": 6,
+      "lengthWorldUnits": 380.8284271247462,
+      "seenMotorLanes": 0,
+      "finalPoints": [
+        [
+          7843086,
+          8347326
+        ],
+        [
+          7843086,
+          8347320
+        ],
+        [
+          7843086,
+          8347314
+        ],
+        [
+          7843080,
+          8347314
+        ],
+        [
+          7843074,
+          8347314
+        ],
+        [
+          7843068,
+          8347314
+        ],
+        [
+          7843062,
+          8347314
+        ]
+      ]
+    }
+  },
+  "siteAcceptance": {
+    "status": "pending authorized production browser; do not treat isolation as site or Android acceptance",
+    "steps": [
+      "Use an already-authorized ordinary QA role, on the actual open-world map, near the school reached by ordinary public walking. Confirm current website asset URL has -west-walk-eba0b33. No shortcuts, private coordinates, fare or new entitlement.",
+      "On 390×568 portrait if possible (otherwise record actual device/browser and CSS viewport), select 北 / 视角回正 and 100% zoom, stand on the known open pedestrian area near the original school entrance, then approach the westward east-west walkway across x7843080 within y8347312±2. Use coordinates only for matching captured evidence; reach them by normal game walk. Do not cross an unmarked carriageway.",
+      "With no route/card/backpack open and the canvas box unchanged, walk across the seam and run back if permitted by ordinary stamina. Capture the first before/after adjacent canvas frames; compare canvas bounding rect and a fixed ground reference or actor vertical offset. Expected: no abrupt vertical snap around the seam; physical foot movement and original near interactions remain.",
+      "If there is no valid ordinary role, no access to the legal point, traffic/overlay changes the scene, compass is not north, or viewport/scroll moves canvas, mark HOLD rather than passing or moving the role by a special mechanism. Note observed result per controlled step. This does not test frame rate or half-second performance."
+    ]
+  },
+  "negativeLayoutProof": {
+    "exactSourceHtmlSHA256": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+    "exactCssSHA256": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+    "farmShortcutHost": ".directions > #places",
+    "northMobilePresentationRule": ".frame[data-map-presentation] > main > :is(#keys,.directions){display:none}",
+    "result": "The visible farm shortcut's ancestor is hidden in both native and in-page map presentations. The standard non-immersive view is distinct; no fullscreen canvas delta from this shortcut. CSS unchanged."
+  }
+}
