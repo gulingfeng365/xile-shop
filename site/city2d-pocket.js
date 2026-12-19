@@ -582,6 +582,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   detail.textContent=({umbrella:'雨天出行',flute:'演奏',camera:'拍照',kite:'放风筝',lantern:'照明',bubble:'追彩球',rod:'湖畔垂钓',bouquet:'送花',tableKnife:'切分营养餐'})[item]||'收回背包';
   title.textContent=name;title.append(detail);card.append(art,title);card.onclick=()=>select(item);grid.append(card)
  }
+ function cameraReady(q=state()?.me?.carried){
+  return !official||(!document.hidden&&!!officialIdentity()&&q?.tool==='camera'&&!q.packed&&
+   Number.isSafeInteger(q.firm)&&q.firm>=0&&Number.isSafeInteger(q.ticket)&&q.ticket>0&&!!cabinetTool(q.tool,q.firm%12))
+ }
  function use(){
   if(!key||!allowed())return;
   if(key===notebookKey){
@@ -605,6 +609,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    return
   }
   if(key==='camera'){
+   if(!cameraReady()){
+    release();pad.hidden=true;shown=false;
+    tell('暂时无法确认手持拍立得，请等角色同步后再试。');return
+   }
    const image=canvas.toDataURL('image/png');
    snap.querySelector('img').src=image;snap.querySelector('a').href=image;
    clear();snap.showModal();return
@@ -687,8 +695,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function paint(c,t,x,y,active){
   const current=official?state()?.me?.carried:null;
   if(key===notebookKey&&!notebook.current())clearNotebook();
-  const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
-  if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
+  const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed)&&(key!=='camera'||cameraReady(current));
+  if(ok!==shown||key==='camera'&&pad.hidden===ok){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}
   if(!ok){release();last=t;return}
   const dt=Math.min(.06,(t-last)/1000);last=t;elapsed+=dt;
   c.save();c.lineCap='round';
@@ -743,13 +751,13 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(key!==next){
     // An authoritative update may occur while viewing the equipment panel.
     // Update the hands without dismissing the dialog or moving focus.
-    reset();key=next;canvas.dataset.item=key;pad.hidden=!key;
+    reset();key=next;canvas.dataset.item=key;pad.hidden=!key||key==='camera'&&!cameraReady(q);
     if(key)pad.firstElementChild.textContent=({camera:'拍照',flute:'吹奏',lantern:'萤火'})[key];
    }
    return
   }
   if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')
- },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
+ },pose:()=>({item:key===notebookKey||key==='camera'&&!cameraReady()?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
 }
 
 export function renderItem(c,p,x,t){

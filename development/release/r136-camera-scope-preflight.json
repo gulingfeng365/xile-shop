@@ -1,0 +1,47 @@
+{
+  "schema": "xile-independent-preflight-v1",
+  "issue": 29,
+  "name": "Keep the ordinary in-game camera shortcut unavailable while its confirmed role is missing",
+  "archiveBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "before": {
+    "asset": "/city2d-pocket.js",
+    "productionBaseline": "R136",
+    "exactSha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+    "companionReadSha256": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+    "confirmedAnchor": "Original camera use/PNG, frame current tool/packed, and ordinary pose by root; ordinary non-401 shared GET catch clears current scope without clearing data. Re-check unique hunks against the exact current asset before release."
+  },
+  "edits": [
+    {
+      "old": " function use(){\n  if(!key||!allowed())return;",
+      "next": " function cameraReady(q=state()?.me?.carried){\n  return !official||(!document.hidden&&!!officialIdentity()&&q?.tool==='camera'&&!q.packed&&\n   Number.isSafeInteger(q.firm)&&q.firm>=0&&Number.isSafeInteger(q.ticket)&&q.ticket>0&&!!cabinetTool(q.tool,q.firm%12))\n }\n function use(){\n  if(!key||!allowed())return;"
+    },
+    {
+      "old": "  if(key==='camera'){\n   const image=canvas.toDataURL('image/png');",
+      "next": "  if(key==='camera'){\n   if(!cameraReady()){\n    release();pad.hidden=true;shown=false;\n    tell('暂时无法确认手持拍立得，请等角色同步后再试。');return\n   }\n   const image=canvas.toDataURL('image/png');"
+    },
+    {
+      "old": "  const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);",
+      "next": "  const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed)&&(key!=='camera'||cameraReady(current));"
+    },
+    {
+      "old": "  if(ok!==shown){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}",
+      "next": "  if(ok!==shown||key==='camera'&&pad.hidden===ok){pad.hidden=!ok;score.hidden=!ok||key!=='bubble';shown=ok}"
+    },
+    {
+      "old": "reset();key=next;canvas.dataset.item=key;pad.hidden=!key;",
+      "next": "reset();key=next;canvas.dataset.item=key;pad.hidden=!key||key==='camera'&&!cameraReady(q);"
+    },
+    {
+      "old": "},pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:",
+      "next": "},pose:()=>({item:key===notebookKey||key==='camera'&&!cameraReady()?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:"
+    }
+  ],
+  "scope": "One ordinary already-authenticated game camera controller, no grant, camera/photos access, inventory or consumable update, new requests, changes to other tools, live roles or production data. Existing title and photograph behavior is not redesigned. Hide stale camera shortcut/drawing/pose while existing role or ordinary cabinet confirmation is invalid; preserve normal eligible user behavior.",
+  "preflight": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-camera-scope.test.mjs",
+    "before": "0/3; a real Worker 503 preserved a cached loan and live() and the original J handler still invoked the fake Canvas image id; old shortcut was visible before first paint with missing proof",
+    "after": "3/3 using original Worker, memory SQLite and original ordinary keyboard/pad/world refresh/paint paths; no real sensors, images, file/network access or additional game write. A successful same borrower read restores both controls without delay; new unprivileged actor cannot carry prior camera."
+  },
+  "gate": "Not deployed; no official browser acceptance. Only verify an already authorized ordinary QA camera loan in the official map when a normal signed read exists. Do not interfere with production to force 503, grant a real loan or generate a photograph for this gate. No production writes in the preflight.",
+  "rollback": "Apply/reverse only the six camera availability anchors. Archive asset is recovered byte for byte. Upstream society remains unchanged. Do not accidentally include f06711f loan panel replay or ced0ecf durability candidate."
+}
