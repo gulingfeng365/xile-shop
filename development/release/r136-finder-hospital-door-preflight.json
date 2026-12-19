@@ -1,0 +1,71 @@
+{
+  "source": "e786c22",
+  "base": {
+    "release": "R136",
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "rawWorkerSHA256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "assets": {
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "b77b01a7d80346de637e4c607784a7206bc387d220f9755af248839de3551fe2",
+      "edits": [
+        [
+          "const destinationTile=(i,j)=>world.at(i*width,originY(j));",
+          "const destinationTile=(i,j)=>world.at(i*width,originY(j));\nfunction finderDestinationPoint(tile,id){\n const point=tile?.stops[id];\n // This published hospital marker lies inside the wall. Use only a verified\n // standing point that can still interact with this exact public door.\n if(id!=='district-0-4'||!point)return point;\n if(!tile.lots?.some(lot=>lot.plotId===id&&lot.use==='healthcare'))return null;\n const door=rentalDoorAccess(tile,id,(u,v)=>walkable(u,v,0),\n  (u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),point);\n // Ordinary walking can stop within 16u of its goal; keep it inside the\n // interaction range of this registered door, not on a generic far marker.\n return door&&Math.hypot(door.point[0]-point[0],door.point[1]-point[1])<13?door.point:null\n}"
+        ],
+        [
+          "point:()=>destinationTile(i,j)?.stops[key]}));",
+          "point:()=>finderDestinationPoint(destinationTile(i,j),key)}));"
+        ],
+        [
+          "return tile?.stops[q.id??(tile.key?'stop'+tile.key:'bus')];",
+          "return finderDestinationPoint(tile,q.id??(tile?.key?'stop'+tile.key:'bus'));"
+        ]
+      ]
+    },
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "e3d59d8f8ccbcd28661585f53a2f5476fe4e19e6a93f256210b1eb316ba7cdc1",
+      "edits": [
+        [
+          "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+          "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-hospital-door-e786c22\""
+        ]
+      ]
+    }
+  },
+  "prepare": {
+    "documentOnly": true,
+    "sourceWasActualCloudflareWorker": true,
+    "rawWorkerExampleSHA256": "f6cfe3b53d95083025bc2b0b997a4413d95ad48b8bac678f8f1e40906c488d06",
+    "bytes": 2338270,
+    "gzipMayDifferByRuntime": true,
+    "rollbackReplayByteIdentical": true
+  },
+  "bundledWithOtherChanges": false,
+  "acceptance": {
+    "state": "ready for live candidate queue, not live tested",
+    "destination": "喜乐城中心医院",
+    "unmodifiedPublishedWallMarker": [
+      7893688,
+      8350736
+    ],
+    "knownOldApproximation": [
+      7893736,
+      8350736
+    ],
+    "verifiedPublicFoot": [
+      7893680,
+      8350740
+    ],
+    "steps": [
+      "Use an ordinary enrolled test role already nearby or reach the block naturally. Existing west/south public sidewalk has a known legal footpoint (7893680,8350830); this is a QA bound, not a teleport step.",
+      "Open current Finder; choose only walking; search 喜乐城中心医院 and select its formal published row without manually targeting the map wall.",
+      "Baseline negative: generic 近似/附近 marker can stop outside this hospital's 29u interaction radius. Read the action and record the first mismatch without entering any paid flow.",
+      "Candidate positive: from a legal nearby point repeat the same named Finder search (and nearby result if shown). Follow actual navigation to the newly verified safe footpoint. The hospital's original interaction should be available; if opening it is needed, stop at its original entry and return outside without taking appointments/items or paying.",
+      "Record version and viewport/time, selected row, actual target, movement ending at the public door and scope. Do not use another building, exact-coordinate injection, test balance, or official auth change."
+    ],
+    "safety": "No new building, entitlement, seat, payment or data; no movement in test preflight."
+  }
+}

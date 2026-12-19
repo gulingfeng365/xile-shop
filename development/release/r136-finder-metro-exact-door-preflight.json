@@ -1,0 +1,71 @@
+{
+  "source": "ba53f1b63024fcd6e8b24d8923bf5a49a7cf6a99",
+  "base": {
+    "release": "R136",
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "rawWorkerSHA256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "assets": {
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "84c9c1c99e6f9a1ac256cdb60fba507a7bf7ac4b61cb37234299a15615bb7a57",
+      "edits": [
+        [
+          "  .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,",
+          "  .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,\n   exactMetroEntrance:key==='metro-'+tile.key&&!tile.terminal?.mode&&metro2Stops.includes(tile.subway?.name),"
+        ],
+        [
+          "   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{",
+          "   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,\n    exactMetroEntrance:mode==='地铁'&&existingRailStops.has(id),point:()=>{"
+        ],
+        [
+          "  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});",
+          "  const resolve=()=>resolveMapAccess(entry.name,entry.point(),{approximate:!entry.exactMetroEntrance&&!entry.key.startsWith('bus:')});\n  const live=resolve();"
+        ],
+        [
+          "$('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return",
+          "$('travel').close();beginRoad(entry.city,entry.exactMetroEntrance?resolve:()=>resolveMapAccess(entry.name,entry.point()));return"
+        ]
+      ]
+    },
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "e46c57b868836c2c7751d519387db5f81ac5681a247603b0a84a369cafc3245b",
+      "edits": [
+        [
+          "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+          "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-metro-exact-door-ba53f1b\""
+        ]
+      ]
+    }
+  },
+  "prepare": {
+    "documentOnly": true,
+    "sourceWasActualCloudflareWorker": true,
+    "rawWorkerExampleSHA256": "bcd965c11b017d9557aced1bf58f87cdae287a05a569d9babcb58a6bd0589117",
+    "bytes": 2338006,
+    "gzipMayDifferByRuntime": true,
+    "rollbackReplayByteIdentical": true
+  },
+  "bundledWithOtherChanges": false,
+  "acceptance": {
+    "state": "wait; official browser not used",
+    "documentedDoors": {
+      "银杏路": [
+        7843645,
+        8347164
+      ],
+      "喜乐市政厅": [
+        7894120,
+        8350068
+      ]
+    },
+    "positive": [
+      "Use the original ordinary street Finder and only walking.",
+      "For one genuine registered 喜乐2 entrance, use the canonical row and, if shown, neighborhood same-door row; preview/keep both at the original registered gate without 近似 or changing modes.",
+      "Do not board, enter a purchase workflow, or alter the world."
+    ],
+    "naturalNegative": "Not known. The legal stock gates both pass static walkability. The guard does not read an obstructing vehicle or roadBodies. No owned maintenance mechanism should be forced; previous injected missing-walkability result is preflight only.",
+    "firstFailure": "Stop as unverified negative rather than recreating an artificial failure."
+  }
+}
