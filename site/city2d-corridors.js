@@ -146,13 +146,15 @@ export function metro2AutoJourney({from,to,modes,gate,walk,longWalk}){
   const dst=metro2Stops.find(other=>other!==src),start=gate(src),end=gate(dst);
   if(!start||!end)continue;
   const a=gap(from,start),b=gap(end,to);
-  if(!Number.isFinite(a+b)||a>750||a+b+36>=gap(from,to))continue;
+  if(!Number.isFinite(a+b)||a+b>=gap(from,to))continue;
   const access=walk(from,start);
-  if(!Number.isFinite(access)||access<a-1e-6||access>750)continue;
+  const accessProof=!Number.isFinite(access)||access>1700?longWalk?.(from,start):null;
+  const walkedAccess=Number.isFinite(access)&&access<=1700?access:accessProof?.distance;
+  if(!Number.isFinite(walkedAccess)||walkedAccess<a-1e-6)continue;
   const proof=b>1700?longWalk?.(end,to):null;
   const exit=proof?.points?.length?proof.distance:walk(end,to);
-  if(!Number.isFinite(exit)||exit<b-1e-6||(b>1700&&!proof?.points?.length)||access+exit+36>=gap(from,to))continue;
-  if(!best||access+exit<best.score)best={kind:'metro2',from:src,to:dst,gate:start,longEgress:!!proof,score:access+exit};
+  if(!Number.isFinite(exit)||exit<b-1e-6||(b>1700&&!proof?.points?.length)||walkedAccess+exit>=gap(from,to))continue;
+  if(!best||walkedAccess+exit<best.score)best={kind:'metro2',from:src,to:dst,gate:start,longEgress:!!proof,score:walkedAccess+exit};
  }
  return best
 }

@@ -80,6 +80,6 @@ test('far destination may use a real, closer terminal without claiming a walk th
  const common={modes,from:points.a,destination:{name:'总统府',x:5000,y:200},floorPoint:n=>points[n],
   verifiedWalking:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),maxBoardings:1};
  const near=planVerifiedPublicTrip({...common,services:[leg('a','b','real')]});
- assert.equal(near.kind,'bus-partial');assert.equal(near.to,'b');assert.equal(near.remaining,4100);assert.equal(near.walkCandidate,false);
- assert.deepEqual(planVerifiedPublicTrip({...common,services:[leg('a','away','outbound')]}),{kind:'unavailable'});
+ assert.equal(near.kind,'bus');assert.equal(near.to,'b');
+ assert.deepEqual(planVerifiedPublicTrip({...common,services:[leg('a','away','outbound')]}),{kind:'walk'});
 });
