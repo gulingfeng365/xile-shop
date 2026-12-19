@@ -1,7 +1,9 @@
 // Local evidence projection for an already observed, authorized normal GET.
 // Do not add network/DevTools/session/storage access. Pass the response in
 // memory, never on the shell command line. Save only JSON.stringify(result).
-// It reports field validity, not UI↔GET equality or a deployment verdict.
+// It reports booleans only. For the optional browser sample, capture the two
+// loaded pathname+query strings and visible meter readings from the same tab
+// and same observed response, not a DOM script href or a previous snapshot.
 export function vitalsQaFlags(status,packet){
  const me=packet?.me,actorPresent=me!==null&&typeof me==='object'&&!Array.isArray(me);
  const cid=actorPresent?me.cid:null;
@@ -18,4 +20,20 @@ export function vitalsQaFlags(status,packet){
   validWorldVersion:Number.isSafeInteger(packet?.worldVersion)&&packet.worldVersion>=0,
   healthPresent:readable(me?.sceneCondition?.health,100),shieldPresent:readable(me?.sceneCondition?.shield,140)
  }
+}
+
+const EXPECTED_ROOT='/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920-vitals-read-gate-r139';
+const EXPECTED_SOCIETY='/world63-assets/city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e-vitals-read-gate-r139';
+
+export function vitalsReadCandidateFlags(status,packet,browser){
+ const base=vitalsQaFlags(status,packet);
+ const responseEligible=base.http200&&base.actorPresent&&base.readOnly&&base.scope64&&
+  (base.nativeCid||base.legacyCid)&&base.validGeneration&&base.validWorldVersion;
+ const renderableVitals=base.healthPresent&&base.shieldPresent;
+ const candidateRootLoaded=browser?.rootResource===EXPECTED_ROOT;
+ const candidateSocietyLoaded=browser?.societyResource===EXPECTED_SOCIETY;
+ const mirrors=(projected,visible)=>visible?.visible===true&&projected.value===visible.value&&projected.max===visible.max;
+ const sameResponseVitalsMatch=Boolean(responseEligible&&renderableVitals&&candidateRootLoaded&&candidateSocietyLoaded&&
+  mirrors(packet.me.sceneCondition.health,browser?.health)&&mirrors(packet.me.sceneCondition.shield,browser?.shield));
+ return {...base,responseEligible,renderableVitals,candidateRootLoaded,candidateSocietyLoaded,sameResponseVitalsMatch};
 }
