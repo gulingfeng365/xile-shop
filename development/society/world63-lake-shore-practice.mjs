@@ -9,6 +9,7 @@ import {blocker,lakeFooting,parkLakeSurface} from '../../site/city2d-geometry.js
 import {readWorld63LakeSafetyFooting} from './world63-lake-exposure-candidate.mjs';
 import {createWorld63SwimPracticeHandler,createWorld63SwimPracticeSessions,isolatedSwimPracticePolicy} from './world63-swim-practice.mjs';
 import {openWorld63SwimPracticeSqlite} from './world63-swim-practice-sqlite.mjs';
+import {isIsolatedSwimRevisionSource} from './world63-swim-practice-revision-sqlite.mjs';
 
 // Loopback-only, fictional actor. A practice affordance at the real mapped
 // lake entrance, not a claim of a working facility and not a Worker route.
@@ -39,11 +40,13 @@ function place(){
 const hasCookie=(request,value)=>(request.headers.get('cookie')??'').split(';').filter(s=>s.trim().startsWith('practice_role='))
  .map(s=>s.trim()).join(';')===value;
 
-export async function createIsolatedShorePractice({policy,mobility,html,practiceHtml,image}){
+export async function createIsolatedShorePractice({policy,mobility,html,practiceHtml,image,qualificationSource}){
  if(policy!==isolatedShorePracticePolicy||typeof mobility?.isolatedLakeMotionProducer!=='function'||
-    typeof mobility?.isolatedCommittedLakeObservation!=='function'||!html?.includes('data-isolated-lake-shore'))
+    typeof mobility?.isolatedCommittedLakeObservation!=='function'||!html?.includes('data-isolated-lake-shore')||
+    qualificationSource!==undefined&&(!isIsolatedSwimRevisionSource(qualificationSource)||image!==undefined))
   throw Error('isolation and verified lake dependencies required');
- const shore=place(),owner={},ledger=openWorld63SwimPracticeSqlite(image?{image}:{});
+ const shore=place(),owner={},ledger=qualificationSource??openWorld63SwimPracticeSqlite(image?{image}:{});
+ const closeOwned=()=>{if(!qualificationSource)ledger.close()};
  const sessions=createWorld63SwimPracticeSessions(isolatedSwimPracticePolicy,{ledger});
  const token=sessions.open('A'),cookie='practice_role='+token;
  const practice=createWorld63SwimPracticeHandler({html:practiceHtml,sessions});
@@ -54,7 +57,7 @@ export async function createIsolatedShorePractice({policy,mobility,html,practice
   streamId:'isolated-shore-stream',officialWorld:shore.world,readHead:async()=>({...head,initialFoot:{
    ...beginning,committed:true,commitId:'isolated:shore-bank',room:'street',mode:'foot',x:shore.bank[0],y:shore.bank[1]}}),
   captureBlockers:async(pin,coverage)=>({...pin,owner,committed:true,coverage,boxes:[]})});
- if(!(await provider.seed(owner)).ok){ledger.close();throw Error('verified dry shore entry unavailable')}
+ if(!(await provider.seed(owner)).ok){closeOwned();throw Error('verified dry shore entry unavailable')}
  const read=mobility.isolatedCommittedLakeObservation({owner,producer:provider,officialWorld:shore.world,
   readLifeHead:()=>head,detectFooting:readWorld63LakeSafetyFooting,
   env:{SOCIETY:'sandbox',WORLD63_DUAL_PHASE:'isolated-v1',WORLD_CLOCK:{fetch:async()=>({ok:true,json:async()=>head.clock})}}});
@@ -111,7 +114,7 @@ export async function createIsolatedShorePractice({policy,mobility,html,practice
    return json({ok,state:await state()},ok?200:409);
   }finally{busy=false}
  }
- return {handle,close:()=>ledger.close()};
+ return {handle,close:closeOwned};
 }
 
 export async function serveIsolatedShorePractice(options){
