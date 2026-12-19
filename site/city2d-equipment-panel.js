@@ -1,0 +1,101 @@
+// Pure equipment-panel model: owned-first lists, equipped slots, catalog tab.
+import {catalogItem,catalogItems,itemsByCategory,WANTED_IMMUNITY_ID} from './city2d-gear-catalog.js';
+import {isArmoredVehicle} from './city2d-gear-catalog.js';
+
+const ownedCount=(armory,id)=>Number(armory?.gear?.owned?.[id]||0);
+
+export function equippedSlots(armory,actor){
+ const slots=[];
+ const held=armory?.selected&&armory?.items?.[armory.selected]&&catalogItem(armory.selected)?.kind!=='vehicle'
+  ?armory.selected:null;
+ slots.push({
+  slot:'weapon',
+  id:held,
+  name:held?(catalogItem(held)?.name||held):'空手',
+  action:held?'卸下武器':'空手',
+  equipped:!!held
+ });
+ const helmet=actor?.vitals?.armor?.head;
+ slots.push({
+  slot:'helmet',
+  id:helmet?.key||null,
+  name:helmet?.key?(catalogItem(helmet.key)?.name||helmet.key):'未戴头盔',
+  action:'卸下',
+  equipped:!!helmet?.key
+ });
+ const vest=actor?.vitals?.armor?.torso;
+ slots.push({
+  slot:'vest',
+  id:vest?.key||null,
+  name:vest?.key?(catalogItem(vest.key)?.name||vest.key):'未穿防弹衣',
+  action:'卸下',
+  equipped:!!vest?.key
+ });
+ const badge=armory?.gear?.worn?.immunity===WANTED_IMMUNITY_ID;
+ slots.push({
+  slot:'badge',
+  id:badge?WANTED_IMMUNITY_ID:null,
+  name:badge?'免通缉徽章':'未佩戴徽章',
+  action:'卸下',
+  equipped:badge
+ });
+ return slots;
+}
+
+function ownsItem(armory,actor,spec){
+ if(!spec)return false;
+ if(spec.kind==='ammo')return Number(armory?.ammoByType?.[spec.ammo]||0)>0||ownedCount(armory,spec.id)>0;
+ if(armory?.items?.[spec.id])return true;
+ if(ownedCount(armory,spec.id)>0)return true;
+ if(spec.kind==='armor'&&actor?.vitals?.armor?.[spec.slot]?.key===spec.id)return true;
+ if(spec.id==='riotshield'&&actor?.vitals?.riotShield?.key==='riotshield')return true;
+ return false;
+}
+
+export function ownedEquipmentCards(armory,actor){
+ const cards=[];
+ for(const spec of Object.values(catalogItems)){
+  if(spec.id==='superwalk'||spec.id==='fists')continue;
+  if(!ownsItem(armory,actor,spec))continue;
+  const vehicle=isArmoredVehicle(spec.id);
+  const worn=spec.kind==='immunity'?armory?.gear?.worn?.immunity===spec.id
+   :spec.kind==='armor'?actor?.vitals?.armor?.[spec.slot]?.key===spec.id
+   :spec.id==='riotshield'?actor?.vitals?.riotShield?.key==='riotshield'
+   :armory?.selected===spec.id;
+  cards.push({
+   id:spec.id,
+   name:spec.name,
+   subtitle:spec.kind==='ammo'
+    ?(spec.ammo+' ×'+Number(armory?.ammoByType?.[spec.ammo]||0))
+    :(spec.ammo||spec.category||''),
+   status:worn?'已装备':vehicle?'已拥有 · 载具':'已拥有',
+   action:vehicle?'出车':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
+   vehicle
+  });
+ }
+ return cards;
+}
+
+export function catalogEquipmentCards(armory,actor,{ownedOnly=true}={}){
+ if(ownedOnly)return ownedEquipmentCards(armory,actor);
+ const cards=[];
+ for(const spec of Object.values(catalogItems)){
+  if(spec.id==='superwalk'||spec.id==='fists')continue;
+  const owned=ownsItem(armory,actor,spec);
+  cards.push({
+   id:spec.id,
+   name:spec.name,
+   subtitle:spec.ammo||spec.category||'',
+   status:owned?(armory?.selected===spec.id||armory?.gear?.worn?.immunity===spec.id?'已装备':'已拥有'):'未拥有',
+   action:owned?(isArmoredVehicle(spec.id)?'出车':'装备'):'领取',
+   owned
+  });
+ }
+ return cards;
+}
+
+export function catalogHasUnowned(armory,actor){
+ return Object.values(catalogItems).some(spec=>spec.id!=='superwalk'&&spec.id!=='fists'&&!ownsItem(armory,actor,spec));
+}
+
+export {itemsByCategory};

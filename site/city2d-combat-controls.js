@@ -14,12 +14,17 @@ export function heldCombatItem(armory){
 export function combatSpec(model){
  return catalogItem(model)||models[model]||null;
 }
+export function isVehicleItem(model){
+ const spec=combatSpec(model);
+ return spec?.kind==='vehicle';
+}
 export function isCombatHeld(armory){
  const item=heldCombatItem(armory);
  if(!item)return false;
+ if(isVehicleItem(item.model))return false;
  const spec=combatSpec(item.model);
  const kind=spec?.kind||(models[item.model]?'firearm':null);
- return combatKinds.has(kind)||!!spec?.cannon||!!models[item.model];
+ return combatKinds.has(kind)||!!models[item.model];
 }
 export function isThrowableHeld(armory){
  const item=heldCombatItem(armory);
@@ -108,7 +113,7 @@ export const AUTO_TARGET_DEFAULT=true;
 export const FIRE_DRAG_DEADZONE=14;
 export const FIRE_DRAG_CANCEL=10;
 export const FIRE_JOYSTICK_RADIUS=56;
-export const FIRE_TRIGGER_RATIO=0.75;
+export const FIRE_TRIGGER_RATIO=0.45;
 
 const protectedJob=/医生|医师|护士|药师/;
 
@@ -177,10 +182,11 @@ export function fireJoystickZone({
 
 export function fireJoystickIntent({zone,previousZone='idle',auto=false,tapped=false}={}){
  if(tapped)return {aim:false,fire:'tap',zone:'idle'};
- if(zone==='trigger'||zone==='aim'){
+ if(zone==='trigger'){
   if(auto)return {aim:true,fire:'auto',zone};
-  return {aim:true,fire:previousZone==='trigger'||previousZone==='aim'?'hold':'once',zone};
+  return {aim:true,fire:previousZone==='trigger'?'hold':'once',zone};
  }
+ if(zone==='aim')return {aim:true,fire:'stop',zone};
  return {aim:false,fire:'stop',zone:zone||'idle'};
 }
 

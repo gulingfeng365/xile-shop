@@ -5,8 +5,9 @@ import {contrabandAction,contrabandOps} from './contraband.mjs';
 import {inCustody} from '../../site/city2d-law.js';
 import {noteArmoryTheft,noteArmoryWitnesses,resolveArmoryImpact,stationExit} from './armory-impact.mjs';
 import {models,finishes,nearMarket,officerAt,seconds} from '../../site/city2d-armory.js';
-import {catalogItem,weaponClassOf,ammoTypeOf,WANTED_IMMUNITY_ID} from '../../site/city2d-gear-catalog.js';
-import {equipWorld63Armor,grantCatalogLoadout,reloadWorld63Magazine,resolveWorld63Throw,useWorld63Consumable,applyWorld63CombatHit} from './world63-combat.mjs';
+import {catalogItem,weaponClassOf,ammoTypeOf,WANTED_IMMUNITY_ID,armorTiers} from '../../site/city2d-gear-catalog.js';
+import {equipWorld63Armor,unequipWorld63Armor,grantCatalogLoadout,reloadWorld63Magazine,resolveWorld63Throw,useWorld63Consumable,applyWorld63CombatHit} from './world63-combat.mjs';
+import {sanitizeHandheldVehicles,mountedCannonState} from '../../site/city2d-combat-vehicles.js';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 export function armoryView(s){
@@ -24,6 +25,7 @@ function signal(s,spot,kind,extra={}){
 }
 export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  const a=p.armory??=freshArmory();
+ sanitizeHandheldVehicles(a);
  const {op,model}=command;
  const item=Object.hasOwn(models,model)?a.items[model]:null;
  const spec=Object.hasOwn(models,model)?models[model]:null;
@@ -45,13 +47,20 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   police.target={x:spot.x,y:spot.y};
   return [0,'民警正在追赶'];
  }
- if(op==='stow'){
-  if(a.gear?.worn?.immunity===WANTED_IMMUNITY_ID&&(!model||model===WANTED_IMMUNITY_ID||a.selected==null)){
-   delete a.gear.worn.immunity;
-   a.selected=null;
-   return [0,'已卸下免通缉徽章'];
+ if(op==='stow'||op==='unequip'){
+  if(model===WANTED_IMMUNITY_ID||(!model&&a.gear?.worn?.immunity===WANTED_IMMUNITY_ID&&!a.selected)){
+   if(a.gear?.worn?.immunity===WANTED_IMMUNITY_ID){
+    delete a.gear.worn.immunity;
+    return [0,'已卸下免通缉徽章'];
+   }
   }
-  a.selected=null;return [0,'已收纳'];
+  if(model&&(armorTiers[model]||model==='riotshield'||model==='head'||model==='torso'||model==='shield')){
+   const worn=unequipWorld63Armor(p,model);
+   check(worn.ok,'当前没有穿戴该护甲');
+   p.vitals=worn.actor.vitals;
+   return [0,'已卸下护甲'];
+  }
+  a.selected=null;return [0,'已卸下武器'];
  }
  if(op==='issue'){
   const granted=grantCatalogLoadout(a,model);
@@ -82,14 +91,9 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
    return [0,'已装备'+granted.item.name+'，射击与爆炸不再触发通缉'];
   }
   if(granted.item.kind==='vehicle'){
-   a.gear??={owned:{},worn:{}};
-   a.gear.owned[model]=1;
-   if(granted.item.cannon){
-    a.selected=model;
-    signal(s,spot||{room:'street',x:0,y:0},'armed',{model});
-    return [0,'已登记'+granted.item.name+' · 主炮 '+granted.item.ammo];
-   }
-   return [0,'已登记'+granted.item.name+'，耐久高于民用车辆'];
+   a.selected=a.selected===model?null:a.selected;
+   if(a.items?.[model])delete a.items[model];
+   return [0,'已领取'+granted.item.name+'，可在车库出车驾驶'+(granted.item.cannon?'并使用主炮':'')];
   }
   if(['optic','recon','stealth','mobility','support','legacy-mobility'].includes(granted.item.kind)){
    a.gear??={owned:{},worn:{}};
@@ -101,7 +105,8 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   return [0,'已装备'+granted.item.name+(granted.item.ammo?' · '+granted.item.ammo:'')];
  }
  if(op==='reload'){
-  const loaded=reloadWorld63Magazine(a,a.selected);
+  const reloadModel=command.mounted&&catalogItem(model)?.cannon?model:a.selected;
+  const loaded=reloadWorld63Magazine(a,reloadModel);
   check(loaded.ok,loaded.reason==='no-ammo'?(loaded.ammoType||'弹药')+'不足':'无法装填');
   return [0,'已装填'+(loaded.ammoType||'弹药')+' '+loaded.item.rounds+' · 剩余 '+(loaded.ammoType||'弹药')+' '+loaded.ammo];
  }
@@ -183,7 +188,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   a.items[drop.item.model]=drop.item;
   return [0,'已拾取'+models[drop.item.model].name];
  }
- check(item,'未持有该道具');
+ if(!(op==='fire'&&command.mounted===true&&catalogItem(model)?.cannon))check(item,'未持有该道具');
  if(op==='finish'){
   check(Number.isInteger(command.finish)&&finishes[command.finish],'无效的外观');
   if(command.trim===true&&!item.trim){check(a.parts>=1,'需要 1 份通用零件');a.parts--}
@@ -204,13 +209,22 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   if(a.selected===model)a.selected=null;
   return [0,'已丢弃'+spec.name];
  }
- check(op==='fire'&&a.selected===model,'请先装备');
+ const mounted=command.mounted===true&&catalogItem(model)?.cannon;
+ const cannon=mounted?mountedCannonState(a,model):null;
+ if(mounted){
+  check(cannon,'请先领取该主战坦克');
+  check(spot,'请在载具位置同步后再发射主炮');
+ }else{
+  check(op==='fire'&&a.selected===model,'请先装备');
+ }
  check(!(a.nextShot>s.now),'请等发射动作结束');
+ const fireSpec=mounted?{range:cannon.spec.range,delay:cannon.spec.delay,impact:cannon.spec.impact,name:cannon.spec.name,ammo:cannon.spec.ammo}:spec;
+ check(fireSpec,'请先装备');
  const {dx,dy}=command;
  const reach=Math.hypot(dx,dy);
- check(Number.isFinite(reach)&&reach<=Math.max(280,spec.range||0)+0.001,'目标不在游戏互动范围');
- const ratio=Math.min(1,spec.range/Math.max(1,reach));
- const held=a.items[model];
+ check(Number.isFinite(reach)&&reach<=Math.max(280,fireSpec.range||0)+0.001,'目标不在游戏互动范围');
+ const ratio=Math.min(1,fireSpec.range/Math.max(1,reach));
+ const held=mounted?cannon.record:a.items[model];
  if(held&&held.rounds!=null){
   if(held.rounds<=0){
    const loaded=reloadWorld63Magazine(a,model);
@@ -219,13 +233,13 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   check(held.rounds>0,'子弹不足');
   held.rounds--;
  }
- const shot=resolveArmoryImpact(s,spot,dx*ratio,dy*ratio,spec.impact,peers,personFor,{
+ const shot=resolveArmoryImpact(s,spot,dx*ratio,dy*ratio,fireSpec.impact,peers,personFor,{
   weapon:weaponClassOf(model)||'pistol',model,location:command.location||'torso',
   attacker:p,frontal:command.frontal===true,damage:catalogItem(model)?.class==='airgun'?8:undefined
  });
- a.nextShot=s.now+seconds*spec.delay;
- a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item,source:spot.alias,
-  weapon:weaponClassOf(model),ammo:spec.ammo||ammoTypeOf(model),explosive:!!catalogItem(model)?.explosive});
+ a.nextShot=s.now+seconds*fireSpec.delay;
+ a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item:held||{model},source:spot.alias,
+  weapon:weaponClassOf(model),ammo:fireSpec.ammo||ammoTypeOf(model),explosive:!!catalogItem(model)?.explosive});
  if(catalogItem(model)?.explosive){
   s.combatBlasts=(s.combatBlasts||[]).filter(b=>b.at+6*seconds>s.now).slice(-11);
   s.combatBlasts.push({x:spot.x+shot.dx,y:spot.y+shot.dy,room:spot.room,at:s.now,buildingsIntact:true,model});
@@ -234,7 +248,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  const struck=shot.impact?.kind;
  const aimedAtSomeone=struck==='player'||struck==='npc';
  const assault=aimedAtSomeone||struck==='protected';
- reportHealthIncident(s,p,spot,{law:assault?'assault':'discharge',label:assault?(shot.impact?.down&&struck==='player'?'持枪致人重伤倒地':aimedAtSomeone?'持枪伤人':'持枪袭击未遂'):'公共区域发射'+spec.name,
+ reportHealthIncident(s,p,spot,{law:assault?'assault':'discharge',label:assault?(shot.impact?.down&&struck==='player'?'持枪致人重伤倒地':aimedAtSomeone?'持枪伤人':'持枪袭击未遂'):'公共区域发射'+fireSpec.name,
   criminal:assault,loss:assault?13:7,level:assault?3:2,harm:shot.impact?.damage,
   severity:shot.impact?.down?6:assault?3:0,evidence:a.lastShot});
  const detail=aimedAtSomeone?'命中人物':struck==='protected'?'对方受到保护':shot.impact?.to?'命中地上物品':struck?'命中场景':'已发射';

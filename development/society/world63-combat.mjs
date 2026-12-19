@@ -5,6 +5,7 @@ import {resolveWorld63Damage,world63FistShieldDamage} from './world63-damage-rul
 import {catalogItem,weaponClassOf,armorTiers,defense,support,ammoTypeOf,reserveAmmo,addAmmoReserve,spendAmmoReserve,AMMO_BULLET} from '../../site/city2d-gear-catalog.js';
 import {seconds} from '../../site/city2d-armory.js';
 import {magazineSize,resolveThrowLanding} from '../../site/city2d-combat-controls.js';
+import {grantCombatVehicle,sanitizeHandheldVehicles} from '../../site/city2d-combat-vehicles.js';
 import {npcCombatRecoverMs,npcTakesActualCombatDamage,world63NpcCombatPolicy} from './world63-life-policy.mjs';
 
 const locations=new Set(['head','torso','chest','body','thigh','leg','legs']);
@@ -177,6 +178,25 @@ export function equipWorld63Armor(actor,itemId){
  return {ok:true,actor:next,condition:sceneCondition(next,0)};
 }
 
+export function unequipWorld63Armor(actor,itemId){
+ if(!actor)return {ok:false,reason:'unknown-armor',actor};
+ const item=armorTiers[itemId]||(itemId==='riotshield'?defense.riotshield:null);
+ const vitals={...actor.vitals,armor:{...actor.vitals?.armor}};
+ if(!item){
+  if(itemId==='head'||itemId==='torso')delete vitals.armor[itemId];
+  else if(itemId==='shield')delete vitals.riotShield;
+  else return {ok:false,reason:'unknown-armor',actor};
+ }else if(item.slot==='shield'||item.id==='riotshield'){
+  if(vitals.riotShield?.key&&vitals.riotShield.key!==item.id)return {ok:false,reason:'not-worn',actor};
+  delete vitals.riotShield;
+ }else{
+  if(vitals.armor[item.slot]?.key&&vitals.armor[item.slot].key!==item.id)return {ok:false,reason:'not-worn',actor};
+  delete vitals.armor[item.slot];
+ }
+ const next={...actor,vitals};
+ return {ok:true,actor:next,condition:sceneCondition(next,0)};
+}
+
 export function useWorld63Consumable(actor,itemId){
  const item=support[itemId]||defense[itemId];
  if(!actor||!item||item.kind!=='consumable')return {ok:false,reason:'unknown-item',actor};
@@ -196,6 +216,7 @@ export function useWorld63Consumable(actor,itemId){
 export function grantCatalogLoadout(armory,itemId){
  const item=catalogItem(itemId);
  if(!armory||!item)return {ok:false,reason:'unknown-item'};
+ sanitizeHandheldVehicles(armory);
  armory.items??={};
  armory.ammoByType??={};
  if(item.kind==='ammo'){
@@ -204,9 +225,16 @@ export function grantCatalogLoadout(armory,itemId){
   armory.gear.owned[item.id]=(armory.gear.owned[item.id]||0)+1;
   return {ok:true,item};
  }
- if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'||item.cannon){
-  armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'||item.cannon?magazineSize(item.id):1};
-  if((item.kind==='firearm'||item.cannon)&&item.ammo){
+ if(item.kind==='vehicle'){
+  const granted=grantCombatVehicle(armory,item);
+  if(item.cannon&&item.ammo){
+   addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
+  }
+  return granted;
+ }
+ if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'){
+  armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'?magazineSize(item.id):1};
+  if(item.kind==='firearm'&&item.ammo){
    addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
   }
  }
@@ -221,7 +249,7 @@ export function oldSaveCompatible(actor){
 }
 
 export function reloadWorld63Magazine(armory,model){
- const item=armory?.items?.[model];
+ const item=armory?.items?.[model]||armory?.gear?.vehicles?.[model];
  if(!item)return {ok:false,reason:'no-item'};
  const ammoType=ammoTypeOf(model)||item.ammo||AMMO_BULLET;
  const size=magazineSize(model);

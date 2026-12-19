@@ -240,3 +240,30 @@ export function vestProtectsOnlyTorso(){
 export function polishTanks(){
  return ['pt91-twardy','leopard-2pl','pl-01'].map(id=>armoredVehicles[id]);
 }
+export function isArmoredVehicle(id){
+ return !!armoredVehicles[id];
+}
+export function catalogOwnershipLabel(spec,armory,actor){
+ if(!spec)return '';
+ if(spec.kind==='immunity'){
+  if(armory?.gear?.worn?.immunity===spec.id)return ' · 已装备';
+  if(Number(armory?.gear?.owned?.[spec.id]||0)>0)return ' · 已拥有';
+  return '';
+ }
+ if(spec.kind==='armor'||spec.id==='riotshield'){
+  const worn=spec.slot==='shield'||spec.id==='riotshield'
+   ?actor?.vitals?.riotShield?.key===spec.id
+   :actor?.vitals?.armor?.[spec.slot]?.key===spec.id;
+  if(worn)return ' · 已装备';
+  if(Number(armory?.gear?.owned?.[spec.id]||0)>0)return ' · 已拥有';
+  return '';
+ }
+ if(spec.kind==='vehicle'){
+  if(Number(armory?.gear?.owned?.[spec.id]||0)>0)return ' · 已拥有';
+  return '';
+ }
+ if(armory?.selected===spec.id)return ' · 已装备';
+ if(armory?.items?.[spec.id]||Number(armory?.gear?.owned?.[spec.id]||0)>0)return ' · 已拥有';
+ if(spec.kind==='ammo'&&Number(armory?.ammoByType?.[spec.ammo]||0)>0)return ' · 已拥有';
+ return '';
+}

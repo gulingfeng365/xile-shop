@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123f39"><title>银杏路 · 喜乐街区</title>
-<link rel="stylesheet" href="/city2d.css?v=r79"><script type="module" src="/city2d.js?v=r79"></script></head>
+<link rel="stylesheet" href="/city2d.css?v=r80"><script type="module" src="/city2d.js?v=r80"></script></head>
 <body><div class="frame">
 <header><div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="0" width="40" height="40" rx="14" fill="#15473e"/><path fill="#f7c35f" d="M21 29C20 22 8 23 5 16Q7 11 16 9L19 16L20 7Q30 6 35 14C33 21 23 21 22 29L24 34H22Z"/></svg><h1>银杏路</h1></div>
 <span class="local">喜乐街区 · 步行地图</span>
@@ -46,12 +46,16 @@
 <dialog id="armory" aria-label="装备">
 <h2>装备</h2>
 <nav id="kitNav" aria-label="装备分区"><button type="button" data-jump="kitTools">随身用品</button><button type="button" data-jump="kitLoans">领用与拾获</button><button type="button" data-jump="kitOther">其他装备</button><form method="dialog"><button aria-label="关闭装备面板">×</button></form></nav>
+<section id="equippedBar" aria-label="当前装备"><h3>当前装备</h3><div id="equippedSlots"></div><button id="unequipWeapon" type="button">卸下武器</button></section>
+<p id="armorySummary"></p><output id="armoryResult" aria-live="polite"></output>
+<nav id="armoryTabs" aria-label="装备分页"><button type="button" data-armory-tab="owned" aria-pressed="true">我的装备</button><button type="button" data-armory-tab="catalog" aria-pressed="false">军械库</button></nav>
+<div id="ownedGear" aria-label="我的装备"></div>
+<div id="armoryFilters" role="group" aria-label="枪支分类" hidden><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">制式</button><button type="button" aria-pressed="false">土制</button></div>
+<div id="combatCatalog" aria-label="作战装备目录" hidden></div>
 <div id="kitTools"><p id="kitNow" role="status"></p><div id="kitGrid"></div></div>
 <section id="kitLoans"><h3>领用与拾获</h3><div></div></section>
-<h3 id="kitOther">其他装备</h3><p id="armorySummary"></p><output id="armoryResult" aria-live="polite"></output>
-<div id="armoryFilters" role="group" aria-label="枪支分类"><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">制式</button><button type="button" aria-pressed="false">土制</button></div>
-<div id="combatCatalog" aria-label="作战装备目录"></div>
-<div id="armorySupply"></div><div id="armoryControls"></div><details id="armoryMarket"><summary>街坊交易</summary><div id="armoryTrade"></div></details><ul id="armoryCases" aria-label="违法记录"></ul></dialog>
+<h3 id="kitOther">其他装备</h3>
+<div id="armorySupply"></div><div id="armoryControls" hidden></div><details id="armoryMarket"><summary>街坊交易</summary><div id="armoryTrade"></div></details><ul id="armoryCases" aria-label="违法记录"></ul></dialog>
 <dialog id="inventory" aria-label="随身物品"><form method="dialog"><button aria-label="关闭背包">×</button></form>
 <h2>随身物品</h2><p>装备后按 J，或用屏幕右侧的操作盘。</p><section></section></dialog>
 <dialog id="photo" aria-label="留影"><form method="dialog"><button aria-label="关闭照片">×</button></form><h2>银杏路留影</h2><img alt="刚拍下的街景"><a download="银杏路.png">保存照片</a></dialog>

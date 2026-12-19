@@ -63,6 +63,8 @@ import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
+import {catalogItem} from './city2d-gear-catalog.js';
+import {combatVehicleFleetIndex} from './city2d-combat-vehicles.js';
 import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
@@ -2549,7 +2551,7 @@ function pad(){
  const show=!stage||warning||rail;
  if(!show&&stickPointer!==null)release();
  $('everyday').hidden=!!(car||cab||stage);
- stickEl.hidden=!show;$('thumb').hidden=!show;
+ stickEl.hidden=!show;$('thumb').hidden=!show||document.body.classList.contains('combat-armed');
  const lever=$('lever');lever.hidden=!(cab||rail||warning);
  if(!lever.hidden){
   const power=rail&&$('incidentChoices').querySelector('[data-power]');
@@ -4025,6 +4027,27 @@ function pickupGuard(index=garage.selected){
 function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
 }
+function combatParkedRecord(){
+ return registeredParked?.key?.startsWith?.('combat:')?registeredParked:null;
+}
+function drivingCannonId(){
+ if(!car)return null;
+ const style=cars[garage.selected]?.[4];
+ const vehicles=society?.tradeSnapshot()?.me?.armory?.gear?.vehicles||{};
+ for(const [id,record] of Object.entries(vehicles)){
+  if(record?.garageStyle===style&&catalogItem(id)?.cannon)return id;
+ }
+ return null;
+}
+function spawnClaimedCombatVehicle(modelId){
+ const spec=catalogItem(modelId),index=combatVehicleFleetIndex(modelId);
+ if(!spec||index<0||indoor()||car||cab)return;
+ garage.selected=index;garage.paint=paintFor(garage,index);
+ const spot={x:x+52,y,heading};
+ if(world63OwnerPlay)registeredParked={key:'combat:'+modelId,model:index,scope:society?.visualReturnScope?.()||'',spot,city:0};
+ else garage.parked=spot;
+ tell('已出车 '+spec.name+'，走到车门旁上车');
+}
 function localRegisteredPlate(key){
  if(!world63OwnerPlay||!key||!registeredParked)return null;
  return ownerVehiclePlate(registeredParked,society?.visualReturnScope(),registeredTitle(registeredParked.model),key)
@@ -4084,9 +4107,15 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   if(indoor()||(!revoked&&paused())||bridgeRide)return;
   const depotKey=world63OwnerPlay&&on?waypoint?.depotKey:null;
   const depot=depotKey?registeredParked:null;
-  if(on&&world63OwnerPlay&&!depotKey){markRegisteredPickup();return}
+  if(on&&world63OwnerPlay&&!depotKey){
+   const combat=combatParkedRecord();
+   if(combat&&vehicleDoor(combat.spot,x,y,pickupGuard(combat.model))){
+    drivingRegistered=combat.key;garage.selected=combat.model;garage.paint=paintFor(garage,combat.model);
+    ({x,y,heading}=vehicleDoor(combat.spot,x,y,pickupGuard(combat.model)));
+   }else{markRegisteredPickup();return}
+  }
   if(depotKey&&(cab||passage)){tell('请先离开其他交通工具。');return}
-  if(depotKey&&(!depot||depot.key!==depotKey||depot.scope!==society?.visualReturnScope()||registeredTitle(depot.model)?.key!==depotKey)){
+  if(depotKey&&(!depot||depot.key!==depotKey||depot.scope!==society?.visualReturnScope()||(!depot.key.startsWith?.('combat:')&&registeredTitle(depot.model)?.key!==depotKey))){
    registeredParked=null;setWaypoint(null);tell('营运车辆状态已变更，请重新查看提车点。');return
   }
   if(on&&!society.canDrive(depot?.model??garage.selected)){
@@ -4094,7 +4123,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   }
   if(!on&&roadTrip)leaveRoad();
   stopParking();
-  if(on&&world63OwnerPlay){
+  if(on&&world63OwnerPlay&&depot){
    const {model:index,spot:p}=depot;
    const door=vehicleDoor(p,x,y,pickupGuard(index));
    if(!door){guideParkedCar(p,index,depot?.key);return}
@@ -4109,7 +4138,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
    }
    ({x,y,heading}=door);
    if(waypoint?.pickup)setWaypoint(null);
-  }else if(on){
+  }else if(on&&!world63OwnerPlay){
     const tile=world.at(x,y);
     if(tile.lake){tell('公园内请步行，到附近街道再开车。');return}
     const lane=throughLane(tile,x-tile.x,1);
@@ -4195,7 +4224,7 @@ function readyOfficialVehicleDoor(){
  if(!parked?.spot||!waypoint?.depotKey||waypoint.depotKey!==parked.key||
     indoor()||cab||bridgeRide||passage||cycleRide||silverRide||coastRide||
     Math.hypot(parked.spot.x-x,parked.spot.y-y)>180)return false;
- return parked.scope===society?.visualReturnScope()&&registeredTitle(parked.model)?.key===parked.key&&
+ return parked.scope===society?.visualReturnScope()&&(combatParkedRecord()||registeredTitle(parked.model)?.key===parked.key)&&
    !!vehicleDoor(parked.spot,x,y,pickupGuard(parked.model))
 }
 function syncOfficialVehicleAction(){
@@ -6563,7 +6592,9 @@ const armory=armoryUI({
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),
  submit:async command=>{await online.refresh();return society.compete(command)},
- available:()=>!inDetention()&&!paused()&&!car&&!cab&&!bridgeRide&&!!society?.live(),
+ available:()=>!inDetention()&&!paused()&&!cab&&!bridgeRide&&!!society?.live()&&(!car||!!drivingCannonId()),
+ drivingCannon:()=>drivingCannonId(),
+ spawnVehicle:id=>spawnClaimedCombatVehicle(id),
  clear:clearInput,notice:tell,walkable,solid:(u,v)=>blocker(roomKey(),u,v,world),ordinary:()=>gear?.pose().item,
  refreshWorld:()=>society?.compete(),
  lockPoint:([a,b])=>{

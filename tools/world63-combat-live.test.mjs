@@ -10,14 +10,17 @@ import {
 import {participantsNear,resolveArmoryImpact} from '../development/society/armory-impact.mjs';
 import {world63NpcCombatPolicy} from '../development/society/world63-life-policy.mjs';
 import {
- catalogCategories,catalogItem,firearms,helmetProtectsOnlyHead,itemsByCategory,vestProtectsOnlyTorso,
+ catalogCategories,catalogItem,catalogOwnershipLabel,firearms,helmetProtectsOnlyHead,itemsByCategory,vestProtectsOnlyTorso,
  AMMO_9MM,AMMO_762x39,AMMO_PELLET,AMMO_125MM,AMMO_120MM,WANTED_IMMUNITY_ID,polishTanks,reserveAmmo
 } from '../site/city2d-gear-catalog.js';
 import {
  combatJoystickVisible,fireButtonState,fireJoystickIntent,fireJoystickZone,firePadGesture,isAutoFire,
- isHostileCombatTarget,isReleaseFire,mapTapIntent,resolveCombatAim,resolveThrowLanding,selectAutoTarget,
- throwRangeByPhysique,throwScatterByPhysique
+ isCombatHeld,isHostileCombatTarget,isReleaseFire,mapTapIntent,resolveCombatAim,resolveThrowLanding,selectAutoTarget,
+ throwRangeByPhysique,throwScatterByPhysique,FIRE_TRIGGER_RATIO
 } from '../site/city2d-combat-controls.js';
+import {catalogEquipmentCards,equippedSlots,ownedEquipmentCards} from '../site/city2d-equipment-panel.js';
+import {combatVehicleFleetIndex} from '../site/city2d-combat-vehicles.js';
+import {heldWeaponScale} from '../site/city2d-weapon-art.js';
 import {
  CASING_POOL_CAP,createCasingPool,createExplosionPool,explosionKeepsBuildingsIntact,muzzleFlashSpec
 } from '../site/city2d-combat-fx.js';
@@ -288,10 +291,13 @@ test('Polish tanks lead 装甲车辆 with distinct cannon ammo and non-building 
  const s=create(clock);
  const city=JSON.stringify(s.firms.map(f=>({name:f.name,open:f.open})));
  command(s,'owner','issue',{model:'pt91-twardy'});
- assert.equal(s.people.owner.armory.selected,'pt91-twardy');
- assert.equal(s.people.owner.armory.items['pt91-twardy'].ammo,AMMO_125MM);
+ assert.equal(s.people.owner.armory.selected,null);
+ assert.equal(s.people.owner.armory.items['pt91-twardy'],undefined);
+ assert.equal(s.people.owner.armory.gear.owned['pt91-twardy'],1);
+ assert.equal(s.people.owner.armory.gear.vehicles['pt91-twardy'].ammo,AMMO_125MM);
+ assert.equal(isCombatHeld(s.people.owner.armory),false);
  advance(s,s.now+seconds*2);
- command(s,'owner','fire',{dx:40,dy:0,model:'pt91-twardy'});
+ command(s,'owner','fire',{dx:40,dy:0,model:'pt91-twardy',mounted:true});
  assert.equal(JSON.stringify(s.firms.map(f=>({name:f.name,open:f.open}))),city);
  assert.equal(s.combatBlasts.at(-1).buildingsIntact,true);
  assert.equal(s.combatBlasts.at(-1).model,'pt91-twardy');
@@ -375,23 +381,27 @@ test('right combat joystick stays hidden unarmed and appears for firearms or thr
 });
 
 test('one-step fire-button drag aims and fires without a prior map tap',()=>{
- const inner=fireJoystickZone({dx:28,dy:0,radius:56});
+ assert.equal(FIRE_TRIGGER_RATIO,0.45);
+ const inner=fireJoystickZone({dx:20,dy:0,radius:56});
  assert.equal(inner.zone,'aim');
+ assert.ok(Math.abs(inner.trigger/inner.radius-0.45)<0.02);
  const innerIntent=fireJoystickIntent({zone:inner.zone,previousZone:'idle',auto:true});
  assert.equal(innerIntent.aim,true);
- assert.equal(innerIntent.fire,'auto');
+ assert.equal(innerIntent.fire,'stop');
  const semiDrag=fireJoystickIntent({zone:'aim',previousZone:'idle',auto:false});
- assert.equal(semiDrag.fire,'once');
+ assert.equal(semiDrag.fire,'stop');
  assert.equal(isReleaseFire('frag'),true);
- const outer=fireJoystickZone({dx:46,dy:0,radius:56});
+ const outer=fireJoystickZone({dx:28,dy:0,radius:56});
  assert.equal(outer.zone,'trigger');
  assert.ok(outer.dist>=outer.trigger);
+ const wide=fireJoystickZone({dx:50,dy:0,radius:56});
+ assert.equal(wide.zone,'trigger');
  const autoTrigger=fireJoystickIntent({zone:'trigger',previousZone:'aim',auto:true});
  assert.equal(autoTrigger.fire,'auto');
  const semiTrigger=fireJoystickIntent({zone:'trigger',previousZone:'aim',auto:false});
- assert.equal(semiTrigger.fire,'hold');
- const pulled=fireJoystickIntent({zone:'idle',previousZone:'aim',auto:true});
- assert.equal(pulled.aim,false);
+ assert.equal(semiTrigger.fire,'once');
+ const pulled=fireJoystickIntent({zone:'aim',previousZone:'trigger',auto:true});
+ assert.equal(pulled.aim,true);
  assert.equal(pulled.fire,'stop');
  const tap=fireJoystickIntent({tapped:true,zone:'idle'});
  assert.equal(tap.fire,'tap');
@@ -468,6 +478,13 @@ test('source wiring keeps tap-aim, fire button, dual bars and 超级跑 compatib
  assert.match(ui,/manualPinned\?raw:lockPoint\(raw\)/);
  assert.match(html,/id="combatFire"/);
  assert.match(html,/id="combatAutoTarget"/);
+ assert.match(html,/id="combatReload"/);
+ assert.match(html,/id="useItem"/);
+ assert.match(html,/我的装备/);
+ assert.match(html,/军械库/);
+ assert.match(html,/卸下武器/);
+ assert.match(ui,/combat-armed/);
+ assert.match(ui,/armoryTab/);
  assert.match(html,/id="combatFire"[^>]*>[\s\S]*<i>/);
  assert.match(ui,/fireJoystickZone/);
  assert.match(ui,/firePointer/);
@@ -483,4 +500,95 @@ test('source wiring keeps tap-aim, fire button, dual bars and 超级跑 compatib
  assert.ok(preview.theoretical.actor.health<100||preview.theoretical.actor.vitals.natural<30);
  const resolved=resolveWorld63Damage({health:100,fitness:50},{weapon:'pistol',location:'thigh'});
  assert.equal(resolved.injury,'minor');
+});
+
+test('claiming armored vehicles never puts them in hand and keeps them owned for garage driving',()=>{
+ const s=create(clock);
+ for(const id of ['pt91-twardy','leopard-2pl','pl-01','armored-suv']){
+  command(s,'owner','issue',{model:id});
+  const armory=s.people.owner.armory;
+  assert.equal(armory.selected,null,id);
+  assert.equal(armory.items[id],undefined,id);
+  assert.equal(armory.gear.owned[id],1,id);
+  assert.equal(isCombatHeld(armory),false,id);
+  assert.ok(combatVehicleFleetIndex(id)>=0,id);
+ }
+ assert.equal(catalogItem('pt91-twardy').kind,'vehicle');
+ assert.equal(s.people.owner.armory.gear.vehicles['leopard-2pl'].cannon,true);
+ assert.equal(s.people.owner.armory.gear.vehicles['armored-suv'].cannon,false);
+});
+
+test('owned-but-unworn gear shows 已拥有 and worn gear shows 已装备',()=>{
+ const s=create(clock);
+ command(s,'owner','issue',{model:WANTED_IMMUNITY_ID});
+ const worn=s.people.owner.armory;
+ assert.equal(catalogOwnershipLabel(catalogItem(WANTED_IMMUNITY_ID),worn,s.people.owner),' · 已装备');
+ command(s,'owner','stow',{model:WANTED_IMMUNITY_ID});
+ const owned=s.people.owner.armory;
+ assert.equal(owned.gear.worn.immunity,undefined);
+ assert.equal(owned.gear.owned[WANTED_IMMUNITY_ID],1);
+ assert.equal(catalogOwnershipLabel(catalogItem(WANTED_IMMUNITY_ID),owned,s.people.owner),' · 已拥有');
+});
+
+test('equipment panel defaults to owned items and unequip clears held weapon, badge and armor',()=>{
+ const s=create(clock);
+ command(s,'owner','issue',{model:'ak47'});
+ command(s,'owner','issue',{model:'helmet-lv2'});
+ command(s,'owner','issue',{model:'vest-lv3'});
+ command(s,'owner','issue',{model:WANTED_IMMUNITY_ID});
+ command(s,'owner','issue',{model:'armored-suv'});
+ const armory=s.people.owner.armory,actor=s.people.owner;
+ const owned=ownedEquipmentCards(armory,actor);
+ assert.ok(owned.some(card=>card.id==='ak47'));
+ assert.ok(owned.some(card=>card.id==='armored-suv'&&card.action==='出车'));
+ assert.equal(owned.some(card=>card.id==='awp'),false);
+ assert.equal(owned.some(card=>card.id==='deagle'),false);
+ const catalog=catalogEquipmentCards(armory,actor,{ownedOnly:false});
+ assert.ok(catalog.some(card=>card.id==='awp'&&card.owned===false));
+ const slots=equippedSlots(armory,actor);
+ assert.equal(slots.find(slot=>slot.slot==='weapon').id,'ak47');
+ assert.equal(slots.find(slot=>slot.slot==='helmet').equipped,true);
+ assert.equal(slots.find(slot=>slot.slot==='badge').equipped,true);
+ command(s,'owner','stow',{});
+ assert.equal(s.people.owner.armory.selected,null);
+ command(s,'owner','stow',{model:WANTED_IMMUNITY_ID});
+ assert.equal(s.people.owner.armory.gear.worn.immunity,undefined);
+ assert.equal(s.people.owner.armory.gear.owned[WANTED_IMMUNITY_ID],1);
+ command(s,'owner','stow',{model:'helmet-lv2'});
+ assert.equal(s.people.owner.vitals.armor.head,undefined);
+ assert.equal(s.people.owner.armory.gear.owned['helmet-lv2'],1);
+ command(s,'owner','stow',{model:'vest-lv3'});
+ assert.equal(s.people.owner.vitals.armor.torso,undefined);
+});
+
+test('combat HUD keeps the right joystick in the bottom-right slot and clear of vitals on phone and desktop',async()=>{
+ const css=await readFile(new URL('../site/city2d.css',import.meta.url),'utf8');
+ const html=await readFile(new URL('../site/open-world.html',import.meta.url),'utf8');
+ assert.match(css,/\.world\.combat-armed #thumb/);
+ assert.match(css,/#combatFire::before\{[^}]*inset:27\.5%/);
+ assert.match(css,/\.world\.combat-armed #combatFire\{right:var\(--inset\);bottom:var\(--base\)/);
+ assert.match(html,/id="useItem"/);
+ assert.match(html,/id="combatReload"/);
+ const overlap=(a,b)=>!(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);
+ const layout=(width,height,pad,inset,base)=>{
+  const joy={x:width-inset-pad,y:height-base-pad,w:pad,h:pad};
+  const fire={x:width-inset-52,y:height-(base+pad+10)-52,w:52,h:52};
+  const auto={x:width-inset-76,y:height-(base+pad+70)-32,w:76,h:32};
+  const reload={x:width-inset-72,y:height-(base+pad+108)-32,w:72,h:32};
+  const vitals={x:14,y:109,w:160,h:48};
+  const left={x:inset,y:height-base-pad,w:pad,h:pad};
+  const dock={x:width/2-110,y:height-52,w:220,h:44};
+  const center={x:width/2-40,y:height/2-40,w:80,h:80};
+  for(const piece of [joy,fire,auto,reload]){
+   assert.equal(overlap(piece,vitals),false);
+   assert.equal(overlap(piece,center),false);
+   assert.equal(overlap(piece,dock),false);
+   assert.equal(overlap(piece,left),false);
+  }
+ };
+ layout(390,844,90,10,63);
+ layout(1280,800,106,16,18);
+ assert.ok(heldWeaponScale({model:'deagle'})>=0.60&&heldWeaponScale({model:'deagle'})<=0.70);
+ assert.ok(heldWeaponScale({model:'ak47'})>=0.60&&heldWeaponScale({model:'ak47'})<=0.70);
+ assert.ok(heldWeaponScale({model:'awp'})>=0.60&&heldWeaponScale({model:'awp'})<=0.70);
 });

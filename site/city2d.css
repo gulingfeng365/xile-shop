@@ -221,22 +221,43 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
 #world63Condition label[hidden]{display:none}
 #world63Condition meter[data-vital="shield"]{accent-color:#6ec8ff}
 #world63Condition meter[data-vital="health"]{accent-color:#7ee08a}
-#combatFire{position:absolute;right:96px;bottom:calc(var(--base,63px) + 118px);z-index:4;width:112px;height:112px;border-radius:50%;border:2px solid #ffd7a8;background:#8a3d2acc;color:#fff6de;touch-action:none;user-select:none;box-shadow:0 3px 8px #2a120c66;padding:0}
+#combatFire{position:absolute;right:var(--inset,16px);bottom:var(--base,18px);z-index:4;width:var(--pad,106px);height:var(--pad,106px);border-radius:50%;border:2px solid #ffd7a8;background:#8a3d2acc;color:#fff6de;touch-action:none;user-select:none;box-shadow:0 3px 8px #2a120c66;padding:0}
 #combatFire i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#ffd7a8cc;pointer-events:none}
-#combatFire::before{content:'';position:absolute;inset:18%;border-radius:50%;border:1px solid #ffd7a888;pointer-events:none}
-#combatFire::after{content:'';position:absolute;inset:3px;border-radius:50%;border:3px solid #ffb34733;pointer-events:none}
-#combatFire span{display:block;font-size:14px;font-weight:700;position:relative;z-index:1;margin-top:38px}
-#combatFire b{display:block;font-size:10px;font-weight:600;opacity:.92;position:relative;z-index:1}
+#combatFire::before{content:'';position:absolute;inset:27.5%;border-radius:50%;border:2px solid #ffd7a8cc;pointer-events:none}
+#combatFire::after{content:'';position:absolute;inset:3px;border-radius:50%;border:3px solid #ffb34755;pointer-events:none}
+#combatFire span{display:block;font-size:13px;font-weight:700;position:relative;z-index:1;margin-top:34px}
+#combatFire b{display:block;font-size:9px;font-weight:600;opacity:.92;position:relative;z-index:1;max-width:78%;margin:0 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #combatFire[data-zone="aim"]{box-shadow:0 0 0 2px #ffd27a88}
 #combatFire[data-zone="trigger"]::after{border-color:#ffe08a;box-shadow:0 0 14px #ffb347}
 #combatFire[data-zone="trigger"]{background:#a3442d}
-#combatReload{position:absolute;right:112px;bottom:calc(var(--base,63px) + 214px);z-index:4;min-width:64px;min-height:32px;border-radius:16px;border:1px solid #ffe3b0;background:#204e46;color:#fff6de}
-#combatAutoTarget{position:absolute;right:184px;bottom:calc(var(--base,63px) + 214px);z-index:4;min-width:76px;min-height:32px;border-radius:16px;border:1px solid #ffe3b0;background:#204e46;color:#fff6de;touch-action:manipulation}
+#combatReload,#combatAutoTarget{position:absolute;right:var(--inset,16px);z-index:4;min-width:72px;min-height:32px;border-radius:16px;border:1px solid #ffe3b0;background:#204e46;color:#fff6de;touch-action:manipulation}
+#combatReload{bottom:calc(var(--base,18px) + var(--pad,106px) + 96px)}
+#combatAutoTarget{bottom:calc(var(--base,18px) + var(--pad,106px) + 60px)}
 #combatAutoTarget[aria-pressed="true"]{background:#8a3d2a;border-color:#ffd7a8}
 #combatFire[data-dragging="true"]{box-shadow:0 0 0 3px #ffd27a}
-#combatCatalog{display:grid;gap:8px;margin:8px 0 12px}
-.combat-catalog-row{display:flex;flex-wrap:wrap;gap:6px}
-.combat-catalog-row button{min-height:36px}
+.world.combat-armed #thumb,.world.combat-armed #thumb:not([hidden]){display:none!important}
+.world.combat-armed #combatFire{right:var(--inset);bottom:var(--base);width:var(--pad);height:var(--pad)}
+.world.combat-armed #useItem{right:var(--inset);bottom:calc(var(--base) + var(--pad) + 10px);width:52px;height:52px}
+.world.combat-armed #useItem span{width:38px;line-height:38px;font-size:13px}
+.world.combat-armed #combatAutoTarget{right:var(--inset);bottom:calc(var(--base) + var(--pad) + 70px)}
+.world.combat-armed #combatReload{right:var(--inset);bottom:calc(var(--base) + var(--pad) + 108px)}
+#combatCatalog,#ownedGear{display:grid;gap:8px;margin:8px 0 12px}
+#combatCatalog[hidden],#ownedGear[hidden],#armoryFilters[hidden],#armoryControls[hidden]{display:none!important}
+.combat-catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.combat-gear-card{display:grid;gap:4px;padding:10px;border:1px solid #dfcead;border-radius:12px;background:#fff8e7;min-width:0}
+.combat-gear-card strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.combat-gear-card small{font-size:12px;color:#5e5947;line-height:1.35}
+.combat-gear-card button{min-height:40px;margin:0}
+.combat-gear-empty{margin:8px 0;color:#5e5947}
+#equippedBar{margin:10px 0;padding:10px;border:1px solid #d8c29e;border-radius:12px;background:#fffaf0}
+#equippedBar h3{margin:0 0 8px}
+#equippedSlots{display:grid;gap:6px}
+.equipped-slot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.equipped-slot button,#unequipWeapon{min-height:40px;margin:0}
+#unequipWeapon{margin-top:8px;width:100%}
+#armoryTabs{display:flex;gap:6px;margin:8px 0}
+#armoryTabs button{flex:1;min-height:40px}
+#armoryTabs button[aria-pressed=true]{background:#285c50;color:#fff7df}
 #game[data-combat-aim="aim"]{cursor:crosshair}
 #breath{position:absolute;left:14px;top:66px;background:#153f39ee;color:#fff7d4;padding:6px 12px;border-radius:12px;font-weight:bold;font-size:13px;pointer-events:none}
 #breath meter{display:block;width:100%;height:12px;accent-color:#92da7f}
@@ -831,7 +852,13 @@ body[data-world63-owner-play] #places[hidden]{display:none}
   bottom:5px;gap:2px;padding:3px;max-width:calc(100% - 16px);
   box-sizing:border-box;overflow-x:auto;overscroll-behavior-x:contain;
  }
+ body[data-world63-owner-play] .world[data-map-tools-open] #tools:not([hidden]){
+  display:grid;grid-template-columns:repeat(2,minmax(72px,1fr));gap:6px;
+  left:50%;transform:translateX(-50%);width:min(280px,calc(100% - 24px));
+  white-space:normal;overflow:visible
+ }
  body[data-world63-owner-play] #tools button{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px}
+ body[data-world63-owner-play] .world[data-map-tools-open] #tools button{width:100%;min-height:44px}
  body[data-world63-owner-play] #tools #mapToolsToggle{display:block}
  body[data-world63-owner-play] #tools #mapToolsToggle[aria-expanded=true]{background:#e8efdc;color:#244737}
  body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools #pocket{
