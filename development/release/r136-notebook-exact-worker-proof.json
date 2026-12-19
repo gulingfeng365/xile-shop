@@ -1,0 +1,79 @@
+{
+  "record": "R136 59b notebook: actual exact compressed Worker preflight",
+  "scope": "One module, only two targeted compressed resource slots, no deployment or browser acceptance",
+  "base": {
+    "git": "90b5abe6f99377958658d6ec00b100c71a5c80dd",
+    "officialCloudflare": {
+      "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+      "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+      "rawIndexModuleSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+    }
+  },
+  "worker": {
+    "before": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "after": "3a53d62389802fb8522bb74a037eb92d81f93ec9c73caac5b165d1764ef55ed7",
+    "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "beforeBytes": 2337854,
+    "afterBytes": 2337918,
+    "zlib": "1.4-02826db",
+    "node": "24.24.0",
+    "assets": [
+      {
+        "path": "/city2d.js",
+        "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "after": "da6cd76f7af05a32381be5b16cb22544abf4512d77bae2d60bc0b37b248b713c",
+        "anchors": 2,
+        "zippedBeforeBytes": 120584,
+        "zippedAfterBytes": 120642
+      },
+      {
+        "path": "/city2d-society.js",
+        "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+        "after": "aa4a72d1ba84dbe73286790c04407ca6c7d998366e88d0f41518537d3b779075",
+        "anchors": 2,
+        "zippedBeforeBytes": 30739,
+        "zippedAfterBytes": 30731
+      }
+    ]
+  },
+  "baselineCold": {
+    "denied": 303,
+    "page": 200,
+    "html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+    "map": 200,
+    "society": 200,
+    "mapURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "societyURL": "/world63-assets/city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e",
+    "moduleHashes": [
+      "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b"
+    ],
+    "cache": "private, no-store",
+    "vary": "Cookie"
+  },
+  "candidateCold": {
+    "denied": 303,
+    "page": 200,
+    "html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+    "map": 200,
+    "society": 200,
+    "mapURL": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "societyURL": "/world63-assets/city2d-society.js?v=w63owner2-bridge-walk-1b54df3-federal-market-card-db0e20e",
+    "moduleHashes": [
+      "da6cd76f7af05a32381be5b16cb22544abf4512d77bae2d60bc0b37b248b713c",
+      "aa4a72d1ba84dbe73286790c04407ca6c7d998366e88d0f41518537d3b779075"
+    ],
+    "cache": "private, no-store",
+    "vary": "Cookie"
+  },
+  "checked": "actual exact Worker modules in fresh isolated VM contexts, no website or browser",
+  "command": "node --experimental-vm-modules development/release/r136-notebook-exact-worker-preflight.mjs /approved/local/r136-worker-index.mjs",
+  "artifact": "buildExactNotebookWorker(original, manifest).candidate produces the verified whole Worker module; the CLI prints proof only. No raw baseline or candidate bundle stored in Git.",
+  "boundary": "Synthetic in-memory SQLite session solely for the Worker document endpoint; external fetch disabled. No production account, location, player asset, permission, contact or database access.",
+  "officialGate": "Same verified host and Worker deployment/version, then authorized no-cost QA from r136-notebook-keeps-walk-acceptance.md. Rebase/recompute on a different live module. Both resource slots are one release and one rollback.",
+  "notVerified": [
+    "browser/module cache behavior on an actual device",
+    "any deployment of the candidate",
+    "official route continuation by a legitimately notebook-owning QA"
+  ]
+}
