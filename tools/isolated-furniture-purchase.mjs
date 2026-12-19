@@ -25,8 +25,9 @@ CREATE TABLE IF NOT EXISTS fixture_furniture_move(
 export const fixtureOrigin='https://furniture-integration.invalid';
 const offer='/api/checkout',store='/__isolated/furniture/store',home='/api/world/world63/home-build',
  move='/__isolated/furniture/move',location='/__isolated/furniture/location';
+export const fixtureRoomFurnishings='/__isolated/furniture/current-room';
 const idLike=s=>typeof s==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s);
-const reply=(status,value)=>Response.json(value,{status});
+const reply=(status,value)=>Response.json(value,{status,headers:{'Cache-Control':'private, no-store'}});
 const unavailable=()=>reply(409,{error:'lease-or-role-changed'});
 
 export function isolatedFurnitureWorker(env,checkout){
@@ -193,9 +194,41 @@ export function isolatedFurnitureWorker(env,checkout){
   if(p.x!==null){item.x=p.x;item.y=p.y}
   return reply(200,{unit:p.unit,item});
  }
+ async function currentRoomFurnishings(req,a){
+  const read=await db.prepare(`SELECT p.placement,m.x,m.y FROM fixture_furniture_purchase p
+    LEFT JOIN fixture_furniture_move m ON m.order_id=p.order_id AND
+      m.to_lease_until=(SELECT MAX(n.to_lease_until) FROM fixture_furniture_move n WHERE n.order_id=p.order_id)
+    WHERE p.actor=? AND p.cid=? AND p.generation=? AND p.compatible=1 AND p.placement IS NOT NULL
+      AND COALESCE(m.to_scope,p.scope)=? AND COALESCE(m.to_unit,p.unit)=?
+      AND COALESCE(m.to_lease_until,p.lease_until)=?
+    ORDER BY p.order_id LIMIT 17`).bind(a.actor,a.person.cid,a.person.generation,a.view.layoutScope,
+     a.view.unit,a.person.lease.until).all();
+  const after=await readState(db);
+  if(req.signal.aborted||after.version!==a.version||after.previous?.get('people/'+a.actor)!==a.prior||
+     !await freshness(a))return unavailable();
+  const rows=read.results;
+  if(!Array.isArray(rows)||rows.length>16)return reply(409,{error:'current-room-placements-unverified'});
+  const items=[];
+  for(const row of rows){
+   let origin;
+   try{origin=JSON.parse(row.placement)}catch{return reply(409,{error:'current-room-placements-unverified'})}
+   const x=row.x??origin?.x,y=row.y??origin?.y,kind=origin?.kind;
+   if(kind!=='lamp'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||
+      x<0||x>840||y<0||y>560)return reply(409,{error:'current-room-placements-unverified'});
+   items.push({kind,name:catalog[kind].name,x,y})
+  }
+  return reply(200,{unit:a.view.unit,source:'isolated-paid-placements',items});
+ }
  return async req=>{
   const url=new URL(req.url);
   if(url.origin!==fixtureOrigin)return reply(404,{error:'fixture-only'});
+  if(url.pathname===fixtureRoomFurnishings){
+   if(url.search)return reply(400,{error:'uses-current-lease-only'});
+   if(req.method!=='GET')return reply(405,{error:'read-only'});
+   if(req.headers.get('origin')!==fixtureOrigin)return reply(403,{error:'fixture-origin'});
+   const a=await context(req);
+   return a?currentRoomFurnishings(req,a):unavailable()
+  }
   if(url.pathname===location&&req.method==='GET'&&req.headers.get('origin')===fixtureOrigin){
    const order=url.searchParams.get('order');
    if([...url.searchParams].length!==1||!idLike(order))return reply(400,{error:'one-order-required'});

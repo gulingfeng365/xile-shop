@@ -9,7 +9,8 @@ import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs'
 import {shiftMs} from '../site/city2d-jobs.js';
 import {national} from '../site/city2d-grid.js';
 import {wards} from '../site/city2d-atlas.js';
-import {fixtureSku,fixtureFurnitureSql,fixtureOrigin,isolatedFurnitureWorker} from './isolated-furniture-purchase.mjs';
+import {catalog} from '../site/city2d-build-model.js';
+import {fixtureSku,fixtureFurnitureSql,fixtureOrigin,isolatedFurnitureWorker,fixtureRoomFurnishings} from './isolated-furniture-purchase.mjs';
 
 const workerSource=readFileSync(new URL('../site/_worker.js',import.meta.url),'utf8');
 const fixtureSource=workerSource+'\nCATALOG.push('+JSON.stringify(fixtureSku)+
@@ -63,12 +64,19 @@ const {checkout}=await import('data:text/javascript;base64,'+Buffer.from(fixture
  assert.equal(oldLease.me.lease.unit,first);
  assert.equal(oldLease.account.deposit,1470);
  const from=await view(a),foreign=await view(b),originalWallet=balance().wallet;
+ const display=(unit,items=[])=>({unit,source:'isolated-paid-placements',items});
+ const viewLamp=item=>({kind:'lamp',name:catalog.lamp.name,x:item.x,y:item.y});
+ assert.deepEqual(await trial(a,fixtureRoomFurnishings,undefined,200),display(from.unit));
+ assert.ok(from.plan.items.length>0,'template furniture is separate from the empty owned display');
  const offer=await trial(a,'/api/checkout',{requestId:crypto.randomUUID(),payment:'wallet',zone:'residential',
   shownTotal:fixtureSku.price,items:[{id:fixtureSku.id,quantity:1}]},201);
  const order=offer.order.id,position='/__isolated/furniture/location?order='+order;
  const payload=(h,x=530,y=370)=>({order,unit:h.unit,scope:h.layoutScope,revision:h.revision,
   action:crypto.randomUUID(),x,y});
+ assert.deepEqual(await trial(a,fixtureRoomFurnishings,undefined,200),display(from.unit),'paid without actual placement is not in the room');
  const origin=await trial(a,'/__isolated/furniture/store',payload(from),201);
+ assert.deepEqual(await trial(a,fixtureRoomFurnishings,undefined,200),display(from.unit,[viewLamp(origin.item)]));
+ assert.deepEqual(await trial(b,fixtureRoomFurnishings,undefined,200),display(foreign.unit));
  assert.deepEqual(await trial(a,position,undefined,200),{unit:from.unit,item:origin.item});
  const originRow=sql.prepare('SELECT * FROM fixture_furniture_purchase WHERE order_id=?').get(order);
  const paidAtOrigin=balance();
@@ -99,6 +107,7 @@ const {checkout}=await import('data:text/javascript;base64,'+Buffer.from(fixture
  const to=await view(a);
  assert.notEqual(to.unit,from.unit);assert.notEqual(to.layoutScope,from.layoutScope);
  await trial(a,position,undefined,404); // Legal new lease alone does not duplicate the item.
+ assert.deepEqual(await trial(a,fixtureRoomFurnishings,undefined,200),display(to.unit));
  const before=world(),beforeTransfer=balance();
  await trial(a,'/__isolated/furniture/move',payload(from),409);
  await trial(a,'/__isolated/furniture/move',payload(to,410,490),400);
@@ -132,6 +141,11 @@ const {checkout}=await import('data:text/javascript;base64,'+Buffer.from(fixture
  const completed=await trial(a,'/__isolated/furniture/move',thirdAction,201);
  assert.equal(completed.item.id,origin.item.id);
  assert.deepEqual(await trial(a,position,undefined,200),{unit:atThird.unit,item:completed.item});
+ assert.deepEqual(await trial(a,fixtureRoomFurnishings,undefined,200),display(atThird.unit,[viewLamp(completed.item)]));
+ await trial(a,fixtureRoomFurnishings+'?unit='+encodeURIComponent(to.unit),undefined,400);
+ await trial(a,fixtureRoomFurnishings,{unit:atThird.unit},405);
+ await call(a,fixtureRoomFurnishings,undefined,404); // Not in the formal app.
+ await trial(b,fixtureRoomFurnishings,undefined,409); // Their own old lease expired.
  assert.deepEqual(await trial(a,'/__isolated/furniture/move',thirdAction,200),{...completed,replay:true});
  await trial(a,'/__isolated/furniture/move',{...thirdAction,action:cmd.action},409);
  await trial(b,position,undefined,409);
