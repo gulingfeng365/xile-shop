@@ -1,24 +1,32 @@
 {
+  "status": "preflight-only; no deployment or official acceptance",
   "source": "3d64c3ca69121a5570d0ee7dc300dfd33362725a",
-  "priorExact": "014dfb166dbaab23fefc2c0b2507b80b7ce976d4",
+  "priorR136Exact": "014dfb166dbaab23fefc2c0b2507b80b7ce976d4",
+  "invalidated": {
+    "commit": "573a873b9a3cd830c7544c568beb64c2cd951af0",
+    "packedWorkerSHA256": "1710b0f92d0a0445cc17119f4c7b4d62400095d7a092b21494c2c69ba310dd0c",
+    "removedBaseline": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "reason": "Latest uploaded script content reported rolled-back R138 module while deployment listed R137. Never publish this invalidated candidate."
+  },
   "base": {
     "release": "R137",
     "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
     "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
     "source": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
-    "worker": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
-    "bytes": 2338202
+    "worker": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "bytes": 2338042,
+    "moduleRead": "published version by ID with include=modules, not latest upload"
   },
   "candidate": {
-    "worker": "1710b0f92d0a0445cc17119f4c7b4d62400095d7a092b21494c2c69ba310dd0c",
-    "bytes": 2339170,
+    "worker": "2429cd73c5b15c80f8673d392d70db3408ea89b9bc1e7c05a0b34abe0ccb7b79",
+    "bytes": 2339010,
     "exactByteReversal": true,
     "onlyThreeAssets": true
   },
   "assets": {
     "/city2d.js": {
-      "before": "628bd8cf49b6306567a133f570d3c023d8800b669eaef6fb6dcd92b6094d0552",
-      "after": "aab15f30a050712416a7ed62dde5ad2534c0f4f7f4077eaeaa416765cbd4f669",
+      "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "after": "0921c1144d9592b8faa58250551722272822a588459827bb1856d17a90919655",
       "anchorLinesBefore": [
         50,
         3552
@@ -48,15 +56,15 @@
       ]
     },
     "/open-world.html": {
-      "before": "1c882395226cad0fd0745e744abe8c785a4631547cd5ba0fb9cb4f611aa85aa3",
-      "after": "76b71b02c959e6e5080ced9ab5380a4e2d5e83f1de742b5122660d175383e39a",
+      "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "after": "bcfd5735be4eddf61da7ee4f9e5f3165495a0dc9c28bb6b21d7b9612a16395fa",
       "anchorLinesBefore": [
         5
       ],
       "edits": [
         [
-          "\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9\"",
-          "\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9-retail-service-read-3d64c3c\""
+          "\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"",
+          "\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-retail-service-read-3d64c3c\""
         ]
       ]
     }
@@ -69,7 +77,7 @@
         [
           [
             5,
-            "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9-retail-service-read-3d64c3c\"></script></head>"
+            "<link rel=\"stylesheet\" href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"><link rel=\"preload\" as=\"style\" href=\"/world63-assets/city2d-build.css?v=w63owner2-bridge-walk\"><script type=\"module\" src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-retail-service-read-3d64c3c\"></script></head>"
           ]
         ]
       ],
@@ -94,6 +102,6 @@
     "local": "CITY_NATIONAL=1 node --test development/freedom/life/official-retail-service-preview.test.mjs (1/1; actual generated map/original desk and own read snapshot). Choosing an existing shop preview does not issue a buy/enterprise command.",
     "requiresNpc": false,
     "notRun": "No site operation, account, payment, or settlement tests repeated.",
-    "rollback": "Only current R137 previously verified official deployment. Do not use earlier R136 package."
+    "rollback": "Only active pinned prior R137 cd920eb6… fad3. Never use R138 latest script bytes or R136 package."
   }
 }
