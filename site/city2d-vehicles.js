@@ -394,6 +394,7 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color,detail.coach,detail.section);
  const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
  const p=shell(ctx,x,y,angle,.43);
+ let redrawHull=null;
  const {ring,band,face,stroke,box,shade,side,end}=p;
  const [length,breadth,h]=transitSize[mode]||transitSize['公交'];
  const l=length/2,w=breadth/2;
@@ -416,26 +417,31 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
   stroke([[-33,0,56],[-33,0,77]],ink,2);
   face([[-32,0,77],[-57,0,70],[-32,0,64]],'#ed7744')
  }else{
-  shade(-l,l,w);
-  box(-l+5,l-5,w-2,6,10,ink,dark);
-  const base=ring(-l,l,w,10,5),top=ring(-l+2,l-4,w-1,h,5);
-  band(base,top,rail?ivory:color);
-  face(top,roof);
-  const crown=ring(-l+5,l-7,w-4,h+3,4);
-  band(top,crown,hi);face(crown,rail?'#e4ddd0':roof);
-  for(const a of (l>140?[-l+26,-44,22,l-59]:[-47,5]))box(a,a+28,9,h+3,3,'#819790','#e3e5cb');
-  for(let u=-44;u<=-24;u+=4)stroke([[u,-7,h+6],[u,7,h+6]],'#88998d',1.7);
-  panel(-l+4,l-5,side*w,13,19,rail?color:'#ffdb8d',null);
-  for(const a of rail?[16-l,32-l,l-32,l-16]:[27-l,l-31])p.wheel(a,side*(w-1),rail?7:9,0,time/100,true);
-  if(p.visibleEnd>.08){
-   const u=end*l,glass=rail?15:w-6;
-   face([[u,-glass,22],[u,glass,22],[u-4*end,glass-1,h-3],[u-4*end,1-glass,h-3]],'#396367',ink);
-   stroke([[u-3*end,2-glass,h-7],[u-3*end,glass-2,h-7]],'#b4dbca',3);
-   for(const s of [-1,1]){
-   const k=end>0?(detail.lowBeam?'#fffff2':'#fff8cc'):(detail.brake?'#ff7652':detail.lowBeam?'#ff563f':'#f95a39');
-   stroke([[u,s*(glass-6),15],[u,s*(glass-1),15]],k,detail.lowBeam||detail.brake?5:4)
-  }
-  }
+  const drawHull=()=>{
+   shade(-l,l,w);
+   box(-l+5,l-5,w-2,6,10,ink,dark);
+   const base=ring(-l,l,w,10,5),top=ring(-l+2,l-4,w-1,h,5);
+   band(base,top,rail?ivory:color);
+   face(top,roof);
+   const crown=ring(-l+5,l-7,w-4,h+3,4);
+   band(top,crown,hi);face(crown,rail?'#e4ddd0':roof);
+   for(const a of (l>140?[-l+26,-44,22,l-59]:[-47,5]))box(a,a+28,9,h+3,3,'#819790','#e3e5cb');
+   for(let u=-44;u<=-24;u+=4)stroke([[u,-7,h+6],[u,7,h+6]],'#88998d',1.7);
+   panel(-l+4,l-5,side*w,13,19,rail?color:'#ffdb8d',null);
+   const wheelSpin=detail.stopped?detail.spin??0:Number.isFinite(detail.spin)?detail.spin:0;
+   for(const a of rail?[16-l,32-l,l-32,l-16]:[27-l,l-31])p.wheel(a,side*(w-1),rail?7:9,0,wheelSpin,true);
+   if(p.visibleEnd>.08){
+    const u=end*l,glass=rail?15:w-6;
+    face([[u,-glass,22],[u,glass,22],[u-4*end,glass-1,h-3],[u-4*end,1-glass,h-3]],'#396367',ink);
+    stroke([[u-3*end,2-glass,h-7],[u-3*end,glass-2,h-7]],'#b4dbca',3);
+    for(const s of [-1,1]){
+    const k=end>0?(detail.lowBeam?'#fffff2':'#fff8cc'):(detail.brake?'#ff7652':detail.lowBeam?'#ff563f':'#f95a39');
+    stroke([[u,s*(glass-6),15],[u,s*(glass-1),15]],k,detail.lowBeam||detail.brake?5:4)
+   }
+   }
+  };
+  drawHull();
+  redrawHull=drawHull;
  }
  const streetDoor=detail.streetDoor;
  const roadCoach=mode==='公交'||mode==='大巴';
@@ -478,9 +484,14 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  else if(dualSide){paintFace(-side);paintFace(side)}
  else if(roadCoach){
   // Keep the right-hand passenger door on the body even when the camera
-  // currently faces the doorless left flank.
-  if(side!==1)paintFace(-1);
-  paintFace(1);
+  // currently faces the doorless left flank. Paint that far face first,
+  // then redraw the opaque hull so the far windows cannot sit on the roof
+  // as a second deck.
+  if(side!==1){
+   paintFace(1);
+   redrawHull?.();
+   paintFace(-1);
+  }else paintFace(1);
  }else paintFace(side);
  ctx.restore()
 }
@@ -514,7 +525,7 @@ export function tramSet(ctx,x,y,d,color,t,doors=0){
    ctx.restore()
   }
   const step=Math.sin(a)<0?-tramSpacing:tramSpacing;
-  for(const delta of [-step,0,step])transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors});
+  for(const delta of [-step,0,step])transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors,spin:t/100});
   stand(ctx);ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();
   ctx.moveTo(-10,-57);ctx.lineTo(4,-71);ctx.lineTo(-10,-84);ctx.stroke();
   ctx.fillStyle=ink;ctx.fillRect(-25,-85,30,3);ctx.restore();return
@@ -527,7 +538,7 @@ export function tramSet(ctx,x,y,d,color,t,doors=0){
   }
  }
  for(const delta of [-tramSpacing,0,tramSpacing]){
-  transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors})
+  transitVehicle(ctx,delta,0,d<0?Math.PI:0,'有轨电车',color,t,{doors,spin:t/100})
  }
  for(const sign of [-1,1]){
   const end=sign*(tramLength/2-2);

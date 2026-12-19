@@ -30,7 +30,7 @@ test('ambient crossing is continuous, reciprocal and no two accepted vehicle pos
 });
 test('same-lane following waits at bumper distance and a new overlapping nominal actor is not published',()=>{
  const world={},advance=createAmbientMotion();
- const front=make('front',175,0),rear=make('rear',0,0),solid=make('parked',270,0);
+ const front=make('front',175,0),rear=make('rear',0,0),solid=make('parked',290,0);
  const frame=(t,rearX)=>{
   const next=advance([front,make('rear',rearX,0),make('not-seen',175,1)],t,{world,footprint,solid:[footprint(solid)]});
   assert.equal(next.length,2);

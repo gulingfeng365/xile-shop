@@ -31,7 +31,7 @@ export function flows(tile,t,vehicle){
   const vehicleSpec=bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d);
   const motion=signal&&!bus?laneMotion(t/1000,0,d,false,
    bodyStopBeforeBar(vehicleSpec,signal.bars[0],d*(signal.x-tile.x-420))):null;
-  let dx=d*(motion?.x??f*840),stopped=false;
+  let dx=d*(motion?.x??f*840),stopped=!!motion?.stopped;
   if(bus){
    const stop=layout(tile).stop;
    // Ease throughout the whole approach/departure. Compressing the old
@@ -54,7 +54,11 @@ export function flows(tile,t,vehicle){
     const shift=side*localLane/2;
     const mix=smooth((340-distance)/218);
     y+=mix*shift;
-    angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix)
+    angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix);
+    // Yielding must never pull a vehicle across the centre line into the
+    // opposing lane. Right-hand traffic keeps eastbound south and westbound north.
+    if(d>0)y=Math.max(y,streetY(j)+8);
+    else y=Math.min(y,streetY(j)-8);
    }
   }
   out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,stopped,brake:motion?.braking??false,...vehicleSpec,spin:dx/8})
@@ -72,14 +76,18 @@ export function flows(tile,t,vehicle){
   const fraction=motion?motion.x/840:f;
   const y=streetY(center)+Math.abs(fraction)*(streetY(center+(fraction*d>0?1:-1))-streetY(center)),v=y-tile.y;
   if(v<0||v>=tile.dy+560)continue;
-  let x=tile.x+420+bendAt(tile,v)-d*localLane/2;
+  const laneX=tile.x+420+bendAt(tile,v)-d*localLane/2;
+  let x=laneX;
   const angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
   if(vehicle&&Math.abs(vehicle.x-x)<42){
    const mix=smooth((300-Math.abs(vehicle.y-y))/184);
    const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
    x+=mix*(vehicle.x-x+side*localLane/2)
   }
-  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,brake:motion?.braking??false,...vehicleSpec,spin:f*88})
+  // Keep north/south traffic in its own lane so opposing noses cannot meet.
+  if(d>0)x=Math.min(x,laneX);
+  else x=Math.max(x,laneX);
+  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})
   }
  }
  return out
@@ -167,7 +175,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
     c.strokeStyle='#fbcd76';c.lineWidth=2.6;c.beginPath();
     c.moveTo(door.thresholdX-a.x,door.thresholdY-a.y);c.lineTo(standing.x-a.x,standing.y-a.y);c.stroke();
    }
-   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{streetDoor:door,lowBeam,brake:a.brake});
+   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{streetDoor:door,lowBeam,brake:a.brake,spin:a.spin??0,stopped:!!a.stopped});
    if(door){
     c.translate(standing.x-a.x,standing.y-a.y);stand(c);
     c.fillStyle='#fbcd76';c.beginPath();c.arc(0,0,4,0,2*Math.PI);c.fill();
@@ -320,7 +328,7 @@ export function junctionTraffic(){
     if(!lanes){lanes=Array.from({length:12},()=>[]);queues.set(node.key,lanes)}
     const lane=lanes[key],last=lane.at(-1);
     const radius=Math.max(64,roadVehicleFootprint(car).halfLength+13);
-    const stop=last?last.pos-last.radius-radius-21:-bar-4-radius;
+    const stop=last?last.pos-last.radius-radius-vehicleFollowingGap:-bar-4-radius;
     if(dist<stop-32)continue;
     lane.push({car,radius,pos:Math.min(stop,dist),at:time,speed:0});
     diverted.set(car.route,time+45000);
@@ -342,7 +350,7 @@ export function junctionTraffic(){
      const stop=-node.bars[axis]-4-radius;
      const permitted=entry.pos>stop||lights[axis]===2;
      let limit=permitted?Infinity:stop;
-     if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-21);
+     if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-vehicleFollowingGap);
      const room=Math.max(0,limit-entry.pos);
      entry.speed=Math.min(505,entry.speed+420*dt,Math.sqrt(720*room));
      const next=entry.pos+Math.min(room,dt*entry.speed);
@@ -359,7 +367,7 @@ export function junctionTraffic(){
      if(continued)entry.pos=next;
      else entry.speed=0;
      entry.pose={...car,...(continued?pose:entry.pose),brake:!continued||room<35,
-      stopped:false,spin:entry.pos/8};
+      stopped:!continued||room<1e-3&&entry.speed<1e-3,spin:entry.pos/8};
      result.push(entry.pose);
      lead=entry
     }
@@ -379,6 +387,34 @@ export function roadVehicleFootprint(v){
  const [length,width]=v.bus?transitSize[busMode(v)]:models[v.shape??v.style]||models.sedan;
  const halfLength=v.bus?length/2:length,halfWidth=v.bus?width/2:width;
  return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth};
+}
+
+// Same-lane queues keep a visible bumper gap. Adjacent opposing lanes stay
+// independent; only bodies that share a corridor are given this extra room.
+export const vehicleFollowingGap=32;
+export function rollWheelSpin(prev,from,to){
+ if(!from||!to||![from.x,from.y,to.x,to.y].every(Number.isFinite))return Number.isFinite(prev)?prev:0;
+ const angle=from.angle??Math.atan2(from.s??0,from.c??1);
+ const dist=(to.x-from.x)*Math.cos(angle)+(to.y-from.y)*Math.sin(angle);
+ if(Math.abs(dist)<1e-6)return Number.isFinite(prev)?prev:0;
+ return (Number.isFinite(prev)?prev:0)+dist/8;
+}
+const vehicleBody=b=>!!b&&b.kind!=='pedestrian'&&(b.halfLength??0)>12;
+export function followingVehicleEnvelope(mover,moverBody,other){
+ if(!moverBody||!vehicleBody(other))return other;
+ if(moverBody.level!==undefined&&other.level!==undefined&&moverBody.level!==other.level)return other;
+ const headingDot=moverBody.c*other.c+moverBody.s*other.s;
+ const dx=other.x-moverBody.x,dy=other.y-moverBody.y;
+ const lng=dx*moverBody.c+dy*moverBody.s,lat=Math.abs(-dx*moverBody.s+dy*moverBody.c);
+ if(lat>moverBody.halfWidth+other.halfWidth+8)return other;
+ const gap=vehicleFollowingGap;
+ if(headingDot>.7&&lng>moverBody.halfLength-2){
+  return {...other,x:other.x-other.c*gap/2,y:other.y-other.s*gap/2,halfLength:other.halfLength+gap/2,vehicleHeadway:true};
+ }
+ if(headingDot<-.7&&Math.abs(lng)<moverBody.halfLength+other.halfLength+gap+10){
+  return {...other,halfLength:other.halfLength+gap/2,vehicleHeadway:true};
+ }
+ return other;
 }
 
 // Paint and pedestrian reveal must use the same bus body as ground collision,
@@ -570,7 +606,7 @@ export function createRoadClearance(){
    const delay=place==='road'&&eligible?passageDelay(car.route):null,asking=delay!==null;
    const episode=yielding?'zebra':asking?'road':null;
    const start=episode?(entry?.episode===episode?entry.yieldSince:time):null;
-   const dt=start===null?0:time-start,pose={...car,brake:true};
+   const dt=start===null?0:time-start,pose={...car,brake:true,spin:entry?.car?.spin??car.spin};
    delete pose.yieldPrompt;
    if(yielding&&dt<2200)pose.yieldPrompt='您先过';
    // A single short request per continuous blockage, never at a crossing.
@@ -604,7 +640,7 @@ export function createRoadClearance(){
       const hit=blockers.filter(b=>stationaryRoadOverlap(check,b));
       if(!hit.length)break;
       for(const b of hit)back=Math.max(back,(v.x-b.x)*c+(v.y-b.y)*s+
-       pose.halfLength+projectedHalf(b,c,s)+.25);
+       pose.halfLength+projectedHalf(b,c,s)+(vehicleBody(b)?vehicleFollowingGap:.25));
      }
      const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};
      hold(held,overlaps.some(b=>b.kind!=='pedestrian')?null:overlaps[0],entry,v);continue
@@ -636,7 +672,8 @@ export function createRoadClearance(){
    // collision shapes or paths. Existing overlap still permits separation.
    const guarded=nearSweep.flatMap(foot=>{
     const safe=followingFootEnvelope(prior,before,foot);
-    return safe===foot?[foot]:[foot,safe]
+    const gap=followingVehicleEnvelope(prior,before,safe);
+    return [...new Set([foot,safe,gap].filter(Boolean))]
    });
    const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
    if(contact){
@@ -649,7 +686,7 @@ export function createRoadClearance(){
      const candidate=roadVehicleContact(guarded,before,footprint(point));
      if(candidate){hi=f;first=candidate}else lo=f
     }
-    const held={...at(lo),brake:true,hazard:false};
+    const held={...at(lo),brake:true,hazard:false,spin:rollWheelSpin(prior.spin,prior,at(lo))};
     hold(held,first,entry,v);continue
    }
    const held=ratio<1;
@@ -657,10 +694,11 @@ export function createRoadClearance(){
    // outside braking range; the first overlap isn't a new actor.
    const following=entry.held&&guarded.some(b=>b.footHeadway&&
     stationaryRoadOverlap({...b,halfLength:b.halfLength+12},footprint(next)));
-   tracked.set(v.route,{car:next,held:held||following,...(following?{
+   const rolled={...next,spin:rollWheelSpin(prior.spin,prior,next)};
+   tracked.set(v.route,{car:rolled,held:held||following,...(following?{
     yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt
    }:{})});
-   output.push(next)
+   output.push(rolled)
   }
   for(const [route,entry] of tracked){
    if(visited.has(route))continue;
@@ -672,12 +710,13 @@ export function createRoadClearance(){
     if(forcedStop===route||!step){output.push(before);continue}
     const prior=footprint(before),guarded=blockers.flatMap(foot=>{
      const safe=followingFootEnvelope(before,prior,foot);
-     return safe===foot?[foot]:[foot,safe]
+     const gap=followingVehicleEnvelope(before,prior,safe);
+     return [...new Set([foot,safe,gap].filter(Boolean))]
     });
     const contact=roadVehicleContact(guarded,prior,footprint(next));
     if(contact)hold(before,contact,entry,entry.episode?{brake:false}:before);
     else{
-     const resumed={...next,brake:false,yieldPrompt:false};
+     const resumed={...next,brake:false,yieldPrompt:false,spin:rollWheelSpin(before.spin,before,next)};
      tracked.set(route,{car:resumed,held:true});output.push(resumed);
     }
    }else tracked.delete(route)
