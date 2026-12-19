@@ -2841,7 +2841,7 @@ addEventListener('keydown',e=>{
    return
   }
   if(car&&!e.repeat){
-   if(e.code==='KeyR')toggleReverse();
+   if(e.code==='KeyR')requestDirectionShift();
    if(e.code==='KeyL')cycleLamp();
    if(e.code==='KeyH')honk();
    if(e.code==='KeyF'&&!$('operate').hidden)operate(!operating);
@@ -3649,6 +3649,15 @@ function toggleReverse(){
  $('reverse').textContent=reverse?'前进挡':'倒挡';
  tell(reverse?'已挂倒挡，方向键控制车头方向。':'已挂前进挡。')
 }
+// Both dashboard presentations use this manual command, not the internal
+// forward selection used when a parking or cruise assist takes control.
+function requestDirectionShift(){
+ if(!car)return;
+ if(world63OwnerPlay&&(throttle>0||parking||roadTrip&&(roadTrip.speed>0||roadTrip.cruise))){
+  tell('车辆停稳后才能切换挡位。');return
+ }
+ toggleReverse()
+}
 function currentVehicleLights(t,below=false,road=world.at(x,y)){
  const h=hour();
  const roadBrake=roadTrip&&(stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'))>.26);
@@ -3675,7 +3684,7 @@ function honk(){
   node.connect(gain);gain.connect(hornSound.destination);node.start();node.stop(t+.33)
  }
 }
-$('reverse').onclick=toggleReverse;$('headlamp').onclick=cycleLamp;$('horn').onclick=honk;
+$('reverse').onclick=requestDirectionShift;$('headlamp').onclick=cycleLamp;$('horn').onclick=honk;
 let car=false,throttle=0,heading=0,wheelTurn=0,running=false,air=-1000,trail=[],friend=null,job=null;
 const book={epoch:Date.now(),credit:0,contacts:{},flowers:0,fish:0,jobs:0,best:0,visited:[]};
 try{
