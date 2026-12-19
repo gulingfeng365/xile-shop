@@ -395,6 +395,13 @@ function destinations(){
   }
   $('places').hidden=world63OwnerPlay&&!$('places').children.length;
 }
+function syncG101PassengerAction(action){
+ const leg=passage?.leg;
+ if(!world63OwnerPlay||!trainRide||action.disabled||leg?.line?.mode!=='高铁'||leg.line.name!=='G101'||
+    leg.from===leg.to||![leg.from,leg.to].every(name=>name==='喜乐西站'||name==='云埠东站'))return;
+ if(exterior())action.textContent='回车厢';
+ else if(canvas.dataset.cabin&&near()==='service'&&!path.length)action.textContent='自由行动';
+}
 function refresh(){
   const k=near(),point=nav||target(),guiding=hasWalkingGuide(world63OwnerPlay,waypoint);
   const canStopGuide=world63OwnerPlay&&!!waypoint?.transit;
@@ -413,6 +420,7 @@ function refresh(){
    shopDoorNotice(world.venues.get(k),k,companyList))action.textContent='查看店门告示';
   else if(k&&world63OwnerPlay&&!indoor()&&freightPickupCounter(world,k))action.textContent='查看提车办事点';
   streetInspectionAction(action,k);
+  syncG101PassengerAction(action);
   if(car){
     action.disabled=false;action.textContent='停车下车';
     $('guide').textContent='下车';$('routeMode').textContent='自由驾驶';
@@ -4287,6 +4295,7 @@ function boardPassenger(leg){
    }
   }
   leave.onview?.(inside);
+  syncG101PassengerAction($('action'));
   lastPaint='';resize()
  };
  leave.view(!['高铁','普通铁路'].includes(line.mode));
@@ -5146,11 +5155,13 @@ const openTransit=transport({
 
    yaw=railYawOffset=0;labelOrbit();lastPaint='';resize();return
   }
-  if(!trainRide){
+  const firstRailFrame=!trainRide;
+  if(firstRailFrame){
    delete canvas.dataset.floor;
    canvas.dataset.train=route.line;railYawOffset=0;resize()
   }
   trainRide=route;yaw=wrap(route.bearing+railYawOffset);labelOrbit();
+  if(firstRailFrame)syncG101PassengerAction($('action'));
   if(exterior()){
    canvas.dataset.x=Math.round(route.playerX);canvas.dataset.y=Math.round(route.playerY)
   }
