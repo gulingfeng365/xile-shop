@@ -4367,6 +4367,7 @@ if(world63OwnerPlay){
 function startFootSegment(target){
  if(watching)stopWatching();
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
+ const preferFootway=exactBusPoint&&(target.apricotCurbFootway===true||target.station?.point?.apricotCurbFootway===true);
  // Match the swept walking hull. A wide safety expansion here can seal
  // real, walkable gaps between a bus, bicycle racks and a wall.
  const occupied=(i,j)=>roadBodies.some(b=>{
@@ -4415,7 +4416,7 @@ function startFootSegment(target){
   if(verge)return verge;
   const points=route(u,v,{maxNodes,cell,passable,edgePassable,costAt:(i,j)=>{
    const surface=roadPlace(i,j);
-   return surface==='road'?.7*cell:0
+   return surface==='road'?(preferFootway?2.8:.7)*cell:0
   }});
   if(!exact||!points.length)return points;
   // Grid path endpoints can be several units short of the selected curb.
@@ -4864,6 +4865,8 @@ function cancelAutoTrip(){
  delete canvas.dataset.autoTrip;
  tell('已取消自动出行，可继续手动操作。');return true;
 }
+// Only the original surveyed southwest Apricot 6 approach has this footway preference.
+const apricotCurbFootway=leg=>leg?.line?.route===apricotBus.key&&leg.from==='杏花北苑西南站';
 function startAutoWalk(point,exactBusPoint=false){
  if(exactBusPoint)point={...point,exactBusPoint:true};
  stop();clearInput();
@@ -4902,7 +4905,8 @@ function updateAutoTrip(){
   }
   busHud.hidden=true;busLastWalk.hidden=true;
   autoTrip.leg=continuation.next;autoTrip.state=continuation.kind==='transfer'?'approach':'last';
-  if(!startAutoWalk(continuation.point,continuation.kind==='transfer')){
+  const point=apricotCurbFootway(continuation.next)?{...continuation.point,apricotCurbFootway:true}:continuation.point;
+  if(!startAutoWalk(point,continuation.kind==='transfer')){
    cancelAutoTrip();tell('仍在真实站点，未能开始下一段步行。')
   }
   return
@@ -5112,7 +5116,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(!platform)return;
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
   autoTrip={state:'approach',origin:fresh.from,destination,scope,partial,longEgress:plan.longEgress,index:0,legs,leg:legs[0]};
-  startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof},true);
+  startAutoWalk({name:plan.from,...platform,walkingProof:plan.accessProof,apricotCurbFootway:apricotCurbFootway(plan)},true);
  };
  if(!tripApproval.open)tripApproval.showModal();
 }
