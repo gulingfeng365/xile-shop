@@ -1,0 +1,7 @@
+# R137 联邦大道 1 路 return boarding gate (read only)
+
+Run `CITY_NATIONAL=1 node --test development/society/world63-r137-federal-return-board-window.test.mjs`. Existing regional registration/physical schedule, main map waiting update and standing-radius functions, and original draw marker; isolated host and HUD stand-ins, not a browser or signed-in session.
+
+Direction tested: 喜乐西站公交站 → 总统府站. Existing actual berth tile241469164, standing (7893210,8346604); route federal-avenue-bus:01, vehicle federal-avenue-bus:01:vehicle, cycle 0. Replay uses authoritative-source-format synthetic motion phases 73074.817355456 to 82074.817355456 for the dwell. A millisecond before arrival or exactly on departure, same bus has no open-door marker/boarding button; within the stop and after same-frame render, the right-side marker and button agree. Removing the same-frame rendered entry keeps the person waiting, no button. Moving beyond the existing 29-unit waiting radius into an observed walkable point while this bus is still stopped automatically closes the waiting state; returning to the marker does not rearm without a new choice.
+
+This checkpoint only observes a local eligibility decision. The fixture makes any seat-write method throw and proves it was never called. No payment, actual ride, resumption, or real account/production action. The dwell values are sampled motion-clock phases, not an observed actual arrival time. Do not use it to imply 学苑联邦 2 路 works.
