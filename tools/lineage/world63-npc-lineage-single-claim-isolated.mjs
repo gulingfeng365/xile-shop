@@ -26,9 +26,9 @@ export function makeIsolatedNpcClaims(db,scope){
  const record=db.prepare('INSERT INTO npc_lineage_claim VALUES (?,?,?,?,?)');
  const advance=db.prepare('UPDATE npc_lineage_cursor SET version=version+1 WHERE id=1 AND version=?');
  const wait=code=>({status:'waiting',code});
- return function commit(eventId,expectedVersion){
+ const attempt=(eventId,expectedVersion,{preview=false,expectedCid}={})=>{
   if(typeof eventId!=='string'||!Number.isSafeInteger(expectedVersion)||expectedVersion<0)return wait('invalid-request');
-  db.exec('BEGIN IMMEDIATE');
+  db.exec(preview?'BEGIN':'BEGIN IMMEDIATE');
   try{
    const term=ended.get(eventId), current=cur.get();
    const terminal=term&&{...term,state:'confirmed-death',actorKind:'npc'};
@@ -44,6 +44,10 @@ export function makeIsolatedNpcClaims(db,scope){
    if(plan.status!=='candidate'){
     db.exec('ROLLBACK');return plan;
    }
+   if(preview){
+    db.exec('ROLLBACK');
+    return plan.nextCid===expectedCid?{...plan,status:'trace-ready'}:wait('birth-candidate-changed');
+   }
    if(reserve.run(plan.ownerId,plan.nextCid).changes!==1||advance.run(expectedVersion).changes!==1){
     db.exec('ROLLBACK');return wait('stale-birth-version');
    }
@@ -51,4 +55,7 @@ export function makeIsolatedNpcClaims(db,scope){
    db.exec('COMMIT');return {...plan,status:'recorded'};
   }catch(e){db.exec('ROLLBACK');throw e}
  };
+ const commit=(eventId,expectedVersion)=>attempt(eventId,expectedVersion);
+ commit.preview=(eventId,expectedVersion,expectedCid)=>attempt(eventId,expectedVersion,{preview:true,expectedCid});
+ return commit;
 }
