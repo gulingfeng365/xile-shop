@@ -55,7 +55,7 @@ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
 import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
-import {g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
+import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
@@ -1270,7 +1270,11 @@ function update(dt){
     (!coastService||!nearCoastFerry(x,y)),
    freeFoot:!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!nextMarchPoint&&!watching,
    sprint:wants});
-  const waterPace=fast.manual*lakePace(waterBefore,swimTraining());
+  const cabinJourney=society?.tradeSnapshot()?.me?.railJourney;
+  const cabinCarry=g102CabinCarryPace(!!canvas.dataset.cabin&&isG102CabinLeg(passage?.leg),cabinJourney);
+  const waterPace=fast.manual*lakePace(waterBefore,swimTraining())*cabinCarry;
+  if(canvas.dataset.cabin&&isG102CabinLeg(passage?.leg))canvas.dataset.cabinLuggage=g102LuggageCarrying(cabinJourney)?'carrying':'stowed';
+  else delete canvas.dataset.cabinLuggage;
   const noteStep=()=>{if(x!==px||y!==py){
     wasMoving=true;if(sprint&&!manualLakeFooting()){sprintedThisFrame=true;frameSprintSeconds+=dt}
     if(!car)footPaceThisFrame=waterPace
@@ -2321,6 +2325,10 @@ function draw(t){
    helper.paint(ctx,t);
    if(item)armory.weapon(ctx,item,facing,shot);
    else if(carried&&!carried.packed&&!carried.tool)parcel(ctx,carried.firm%12);
+   else if(canvas.dataset.cabinLuggage==='carrying'){
+    ctx.fillStyle='#c9844a';ctx.beginPath();ctx.roundRect(8,-16,12,10,2);ctx.fill();
+    ctx.fillStyle='#e8d3b0';ctx.fillRect(12,-18,4,3);
+   }
    else if(!canvas.dataset.item&&!bounce)drawHobby(ctx,hobby,t);
    ctx.restore()
   }

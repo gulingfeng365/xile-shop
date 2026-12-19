@@ -53,6 +53,7 @@ test('touch layout remains out of the map grid and every expanded control is rea
  assert.match(css,/#trainHud:not\(\[hidden\]\)\{\s*position:absolute/);
  assert.match(css,/\.railJourneyNext\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
  assert.match(css,/#trainHud button\{[^}]*min-width:44px;min-height:44px/);
+ assert.match(css,/\.railJourneyTray:not\(\[hidden\]\)\{[^}]*max-height:min\(41dvh,215px\)/);
  assert.match(css,/\.railJourneyTray:not\(\[hidden\]\)\{[^}]*overflow:auto;overscroll-behavior:contain/);
  assert.doesNotMatch(css,/#routeCard\.journey[^\n]*#trainHud/);
 });
