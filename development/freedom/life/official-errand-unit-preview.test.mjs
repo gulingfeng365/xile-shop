@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {industries,shiftMs} from '../../../site/city2d-jobs.js';
+import {errands,tagChoices} from '../../../site/city2d-trades.js';
+import {tradeAct} from '../../society/trades.mjs';
+
+test('the original nearby bakery worker quotes the exact errand fee in the official unit without changing its delivery',async t=>{
+ const attrs=new Set(),node=()=>({children:[],textContent:'',hidden:false,
+  append(x){this.children.push(x)},replaceChildren(){this.children=[]}});
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'document');
+ t.after(()=>descriptor?Object.defineProperty(globalThis,'document',descriptor):delete globalThis.document);
+ globalThis.document={createElement:node,body:{hasAttribute:x=>attrs.has(x),classList:{add(){},remove(){}}}};
+ const panel=node(),title=node(),text=node(),buttons=node();panel.children=[title,text,buttons];
+ const person={energy:90,firm:0,bag:{}};
+ const firms=Array.from({length:36},(_,i)=>({city:Math.floor(i/12),sector:i%12,name:industries[i%12].place,open:true,cash:200,stock:12}));
+ const s={now:shiftMs,tick:1,npcs:Array.from({length:36},()=>({})),firms};
+ const nearWorker={id:'civic-30',name:'面包房原岗位'};
+ const hits=[],snapshot=()=>({me:person,firms,tick:s.tick});
+ const post=async cmd=>{
+  const [delta,message]=tradeAct(s,person,cmd,assert.ok,()=>{});
+  hits.push({cmd,delta});person.history=[message];return {me:person};
+ };
+ const ui=errands(panel,post,()=>assert.fail('did not route'),()=>{},snapshot);
+ attrs.add('data-world63-owner-play');ui.offer(nearWorker);
+ assert.match(text.textContent,/同城 4 联邦币，消耗 6 体力。跨城 7 联邦币，消耗 6 体力/);
+ assert.equal(hits.length,0);
+ await buttons.children.find(x=>x.textContent==='同城接单').onclick();
+ assert.deepEqual(hits[0],{cmd:{type:'takeTrade',resident:30,cross:false},delta:0});
+ ui.update(person.trade,s.now,'street',true);
+ assert.match(title.textContent,/4 联邦币/);
+ s.now=person.trade.ready;
+ const tag=tagChoices(person.trade).indexOf(industries[6].product);
+ assert.ok(tag>=0);
+ ui.update(person.trade,s.now,'street',true);
+ await buttons.children.filter(x=>x.textContent.startsWith('贴签'))[tag].onclick();
+ assert.equal(hits[1].delta,0);
+ const trade={...person.trade}, src=firms[trade.source], dest=firms[trade.target];
+ const [saleCash,buyCash]=[src.cash,dest.cash];
+ s.now=person.trade.ready;
+ const at='district-'+Math.floor(trade.target/12)+'-'+trade.target%12;
+ ui.update(person.trade,s.now,at,true);
+ buttons.children.find(x=>x.textContent.startsWith('E · 交付')).onclick();
+ await Promise.resolve();
+ assert.deepEqual(hits[2],{cmd:{type:'deliverTrade',number:trade.number,target:trade.target},delta:4});
+ assert.equal(src.cash-saleCash,30);assert.equal(buyCash-dest.cash,34);
+ assert.throws(()=>tradeAct(s,person,hits[2].cmd,assert.ok,()=>{}));
+ assert.equal(src.cash-saleCash,30);assert.equal(buyCash-dest.cash,34);
+ ui.update(null,s.now,at,true);
+ person.energy=45;
+ attrs.clear();ui.offer(nearWorker);
+ assert.match(text.textContent,/同城 4 元，消耗 6 体力。跨城 7 元，消耗 6 体力/);
+ assert.match(buttons.children.find(x=>x.textContent.startsWith('购买营养餐')).textContent,/ 元$/);
+ attrs.add('data-world63-auth-readonly');ui.offer(nearWorker);
+ assert.match(text.textContent,/同城 4 联邦币/);
+ assert.match(buttons.children.find(x=>x.textContent.startsWith('购买营养餐')).textContent,/ 元$/);
+ assert.equal(hits.length,3,'rendering quotes never sends commands');
+});

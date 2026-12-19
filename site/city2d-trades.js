@@ -33,6 +33,7 @@ export function tagChoices(q){
 export function errands(panel,post,route,tell,snapshot){
  const [title,text,buttons]=panel.children;
  let q,last='',busy=false,isHere=false,session=0,feedback='';
+ const rewardUnit=()=>document.body.hasAttribute('data-world63-owner-play')||document.body.hasAttribute('data-world63-auth-readonly')?' 联邦币':' 元';
  function action(label,fn,disabled=false){
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.disabled=disabled;buttons.append(b)
  }
@@ -75,7 +76,7 @@ export function errands(panel,post,route,tell,snapshot){
   const {me,firms,tick}=snapshot();
   const offers=[false,true].map(cross=>tradeTerms(firms,me,source,cross));
   const tired=offers.every(v=>me.energy<v.cost);
-  const lines=offers.map(({cost,fee},i)=>(i?'跨城':'同城')+' '+fee+' 元，消耗 '+cost+' 体力');
+  const lines=offers.map(({cost,fee},i)=>(i?'跨城':'同城')+' '+fee+rewardUnit()+'，消耗 '+cost+' 体力');
   const message=tired?'你看起来有点累，先歇一会儿吧。':trade.prepare+'，把'+item+'送到'+industries[trade.receiver].place+'。';
   show(trade.title+' · '+p.name,message+lines.join('。')+'。当前体力 '+me.energy+'。'+note);
   for(const [i,{cost}] of offers.entries())action(i?'跨城接单':'同城接单',()=>send({type:'takeTrade',resident:n,cross:!!i}),me.energy<cost);
@@ -111,7 +112,7 @@ export function errands(panel,post,route,tell,snapshot){
   const pack=q.stage==='pack',a={number:q.number};
   const target=industries[trade.receiver].place;
   const task=pack?trade.prepare:trade.deliver;
-  show(trade.title+' · '+q.fee+' 元',task+' · '+product+' · '+Math.max(0,left)+' 秒'+(feedback?'。'+feedback:''));
+  show(trade.title+' · '+q.fee+rewardUnit(),task+' · '+product+' · '+Math.max(0,left)+' 秒'+(feedback?'。'+feedback:''));
   if(pack){
    if(wait)action('整理中 '+wait+' 秒',()=>{},true);
    else for(const [tag,s] of tagChoices(q).entries())action('贴签 · '+s,()=>send({...a,type:'packTrade',tag}))
