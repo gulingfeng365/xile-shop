@@ -17,10 +17,25 @@ const groups=[
  {name:'违法犯罪',contest:'conflict',tip:'可能引起旁人制止、物品纠纷或受伤。行动前会再次确认。'}
 ];
 
-export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident,publicCabinetTools=false}){
+export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal,tell,stop,clearInput,location,people,state,post,remember,sceneActions,meetResident,publicCabinetTools=false,counterScope=null}){
  const el=id=>document.getElementById(id);
- let act=null,watch;
+ let act=null,watch,lanternRead=null;
+ const changedLantern='纸灯笼的领用状态待重新核对，请关闭后再打开柜台。';
  function update(){
+  if(lanternRead){
+   const {control,scope,firm,ticket,room,back}=lanternRead;
+   if(!modal.open||!choices.contains(control))lanternRead=null;
+   else {
+    const here=location(),data=state(),held=data?.me?.carried;
+    if(document.hidden||scope!==counterScope()||
+       data?.visualReturnScope!=null&&data.visualReturnScope!==scope||
+       here.room!==room||here.firm!==firm||held?.tool!=='lantern'||held.firm!==firm||
+       held.ticket!==ticket){
+     lanternRead=null;body.textContent=changedLantern;choices.replaceChildren();
+     if(back)choices.append(button('回到自由行动',back));
+    }
+   }
+  }
   if(!watch)return;
   if(!modal.open||!choices.contains(watch.tabs)){watch=null;return}
   const q=classNow();
@@ -33,10 +48,16 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   choices.replaceChildren();if(!modal.open)modal.showModal()
  }
  function counter(restricted=false,back){
-  const {firm}=location(),data=state(),f=data?.firms[firm];
+  const {firm,room}=location(),data=state(),f=data?.firms[firm];
   if(!f)return tell('共享服务暂未连接');
   const [name,item,host]=counters[f.sector],held=data.me.carried;
   const tool=publicCabinetTools&&cabinetTools.find(row=>row.sector===f.sector);
+  const myLantern=!restricted&&typeof counterScope==='function'&&tool?.id==='lantern'&&held?.tool==='lantern'&&held.firm===firm;
+  const scope=myLantern?counterScope():null;
+  if(myLantern&&(!scope||document.hidden||data.visualReturnScope!=null&&data.visualReturnScope!==scope)){
+   menu(f.name+' · '+name,changedLantern);
+   if(back)choices.append(button('回到自由行动',back));return
+  }
   const theft=data.law?.statutes.find(rule=>rule.id==='theft')?.enabled??true;
   menu(f.name+' · '+name,host+'在岗 · '+item+' × '+(f.onShelf??4)+' · 信任变化 '+(data.me.counterTrust||0)+
    (held?' · 随身携带'+loanItemName(held)+(held.missing?'（未登记）':held.found?'（拾获）':'（已登记）'):''));
@@ -59,7 +80,7 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
     const line=choice==='visit'?'有你帮忙，轻松多了！':choice==='take'?'等等，请回来登记！':choice==='return'?'收到了，谢谢！':choice==='tidy'?'谢谢帮忙清点！':'登记好了。';
     act={room:location().room,end:performance.now()+4200,line}
    });
-   choices.append(b)
+   choices.append(b);return b
   }
   if(restricted){
    if(!held)add('未经允许拿走','take');
@@ -67,7 +88,10 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   }
   if(tool){
    body.textContent+=' · '+tool.name+(f.loanTool?'已借出':'可领用');
-   if(held?.firm===firm&&held?.tool===tool.id)add('归还'+tool.name,'returnTool',{tool:tool.id});
+   if(held?.firm===firm&&held?.tool===tool.id){
+    const control=add('归还'+tool.name,'returnTool',{tool:tool.id});
+    if(myLantern)lanternRead={control,scope,firm,ticket:held.ticket,room,back};
+   }
    else if(!held&&!f.loanTool)add('登记领用'+tool.name,'borrowTool',{tool:tool.id});
   }
   const task=held&&!held.tool&&cabinetVisit(held,data.tick);

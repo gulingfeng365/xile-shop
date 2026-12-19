@@ -6356,6 +6356,7 @@ const daily=everyday({follow:id=>watchResident(identity(id)),meetResident:greet,
   return actions
  },
  publicCabinetTools:world63OwnerPlay,
+ counterScope:()=>society?.visualReturnScope(),
  location:()=>({room:roomKey(),x,y,firm:atCabinet()?cabinetId():null,counter:atCabinet()&&near()==='counter'}),
  state:()=>society?.tradeSnapshot(),post:async a=>{if(a?.type==='outing')return socialAction(a);await online.refresh();return society.compete(a)}});
 $('everyday').onclick=()=>{if(!paused()&&!cab&&!car)daily.gestures()};

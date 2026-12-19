@@ -1,0 +1,74 @@
+{
+  "issue": "#29",
+  "status": "exact live input, local isolated comparison only; not deployed or accepted in browser",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "worker": "xile-world63-official",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "6fa002543a110db556ccae7d300baa35f5ee389366ef6777967f5194cd597bdc",
+      "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 358878,
+      "hunks": [
+        {
+          "before": " publicCabinetTools:world63OwnerPlay,\n location:()=>",
+          "after": " publicCabinetTools:world63OwnerPlay,\n counterScope:()=>society?.visualReturnScope(),\n location:()=>",
+          "line": 6411
+        }
+      ]
+    },
+    {
+      "path": "/city2d-everyday.js",
+      "beforeSha256": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+      "afterSha256": "1cc24eeaba7e33e7df8f7157285e7eed28e6cb261c06eea6311b8d62238e1094",
+      "rollbackSha256": "4b805d920dab0952ec6749858f54eebb84341bf7e30c70fff9cc4c73b60f354d",
+      "beforeBytes": 28659,
+      "afterBytes": 29919,
+      "hunks": [
+        {
+          "before": "publicCabinetTools=false}){\n const el=id=>document.getElementById(id);\n let act=null,watch;\n function update(){\n  if(!watch)return;",
+          "after": "publicCabinetTools=false,counterScope=null}){\n const el=id=>document.getElementById(id);\n let act=null,watch,lanternRead=null;\n const changedLantern='纸灯笼的领用状态待重新核对，请关闭后再打开柜台。';\n function update(){\n  if(lanternRead){\n   const {control,scope,firm,ticket,room,back}=lanternRead;\n   if(!modal.open||!choices.contains(control))lanternRead=null;\n   else {\n    const here=location(),data=state(),held=data?.me?.carried;\n    if(document.hidden||scope!==counterScope()||\n       data?.visualReturnScope!=null&&data.visualReturnScope!==scope||\n       here.room!==room||here.firm!==firm||held?.tool!=='lantern'||held.firm!==firm||\n       held.ticket!==ticket){\n     lanternRead=null;body.textContent=changedLantern;choices.replaceChildren();\n     if(back)choices.append(button('回到自由行动',back));\n    }\n   }\n  }\n  if(!watch)return;",
+          "line": 20
+        },
+        {
+          "before": "  const {firm}=location(),data=state(),f=data?.firms[firm];\n  if(!f)return tell('共享服务暂未连接');\n  const [name,item,host]=counters[f.sector],held=data.me.carried;\n  const tool=publicCabinetTools&&cabinetTools.find(row=>row.sector===f.sector);\n  const theft=",
+          "after": "  const {firm,room}=location(),data=state(),f=data?.firms[firm];\n  if(!f)return tell('共享服务暂未连接');\n  const [name,item,host]=counters[f.sector],held=data.me.carried;\n  const tool=publicCabinetTools&&cabinetTools.find(row=>row.sector===f.sector);\n  const myLantern=!restricted&&typeof counterScope==='function'&&tool?.id==='lantern'&&held?.tool==='lantern'&&held.firm===firm;\n  const scope=myLantern?counterScope():null;\n  if(myLantern&&(!scope||document.hidden||data.visualReturnScope!=null&&data.visualReturnScope!==scope)){\n   menu(f.name+' · '+name,changedLantern);\n   if(back)choices.append(button('回到自由行动',back));return\n  }\n  const theft=",
+          "line": 36
+        },
+        {
+          "before": "   });\n   choices.append(b)\n  }\n  if(restricted){",
+          "after": "   });\n   choices.append(b);return b\n  }\n  if(restricted){",
+          "line": 61
+        },
+        {
+          "before": "   if(held?.firm===firm&&held?.tool===tool.id)add('归还'+tool.name,'returnTool',{tool:tool.id});",
+          "after": "   if(held?.firm===firm&&held?.tool===tool.id){\n    const control=add('归还'+tool.name,'returnTool',{tool:tool.id});\n    if(myLantern)lanternRead={control,scope,firm,ticket:held.ticket,room,back};\n   }",
+          "line": 70
+        }
+      ]
+    }
+  ],
+  "unchanged": {
+    "jobs": "cef17afef5ed3dc02d6e036820d58b6ae9a47c28c301813ce95f619b152f8435",
+    "openWorldHtml": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4"
+  },
+  "test": {
+    "path": "development/society/world63-counter-lantern-current-read.test.mjs",
+    "command": "node --experimental-vm-modules --test development/society/world63-counter-lantern-current-read.test.mjs",
+    "node": "v24.24.0",
+    "old": "3/6",
+    "exactCandidate": "6/6",
+    "gitMirror": "6/6",
+    "firstFailure": "The original already-open city-hall counter kept both 随身携带纸灯笼 and 归还纸灯笼 even after its current-role data now had no carried lantern. A role/frame change had the same stale old control.",
+    "controls": "Same valid role/room and ticket retains existing usability, missing or mismatched proof does not present prior private status, and the caller with no new hook preserves legacy behavior."
+  },
+  "scope": "Only current-role label and pre-existing control visibility in the ordinary lantern counter. The old in-flight action and server authentication are unchanged. No inventory action was posted by the test; actual cabinet controller and type catalog with two entirely synthetic snapshots. Not an online cross-account reproduction, claimed affected bug, real photographed item, or broad privacy fix.",
+  "pairing": "Publish/read both exact product assets as one version. The new listener does nothing when the original caller lacks the optional callback, and the old consumer ignores the new callback. A mixed version retains the prior experience, not the stale-occurrence fix. HTML, other equipment, possession, ownership, clock, projections and client networking unchanged.",
+  "officialAcceptance": "Pending. Separately authorized ordinary character already at the city-hall counter and already borrowing an existing game paper lantern; never procure a real or paid asset to test. Read the current row; independent existing authorized return or authenticated role transition refresh produces data only through official game actions, then check stale title/control is removed and native Return remains. If no natural existing legal transition, record first unmet precondition rather than use an override."
+}
