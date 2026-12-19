@@ -11,7 +11,9 @@ import {inCustody} from '../../site/city2d-law.js';
 import {seconds} from '../../site/city2d-armory.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {rosterEntry} from './workforce.mjs';
-import {applyGearArmor} from './gear.mjs';
+import {applyWorld63CombatHit,markWorld63NpcCombatInjury,npcHitFeedbackLabel,previewWorld63NpcHit} from './world63-combat.mjs';
+import {weaponClassOf} from '../../site/city2d-gear-catalog.js';
+import {world63NpcCombatPolicy} from './world63-life-policy.mjs';
 
 let world;
 const safetyWindow=2.4*seconds;
@@ -100,33 +102,32 @@ function moveProp(target,shotX,shotY,spot,map,length){
  target.body.x=x;target.body.y=y;
  return {x,y};
 }
-const hpFloor=1;
 function bruise(person,now,value){
  const health=person.health??100;
- // Development mortality stays disabled: HP stops at 1 and never writes death.
- const after=Math.max(hpFloor,health-value);
+ const after=Math.max(0,health-value);
  if(after===health)return 0;
  person.health=after;
  person.lastGameHit=now;
  return health-after;
 }
-function absorbArmor(person,value,location='torso'){
- applyGearArmor(person);
- const armor=person.vitals?.armor?.[location]||person.vitals?.protection;
- if(!armor||!(armor.durability>0)||!(value>0))return value;
- const spent=Math.min(armor.durability,value);
- armor.durability-=spent;
- if(person.armory?.gear?.durability&&armor.key)person.armory.gear.durability[armor.key]=armor.durability;
- return value-spent;
-}
-function shieldBlocks(person,spot,body){
- if(person?.armory?.gear?.equipped?.offhand!=='riot-shield')return false;
- const facing=person.dir||person.facing||1;
- const incoming=Math.sign((spot.x-body.x)||facing);
- return incoming===Math.sign(facing)||Math.abs(spot.x-body.x)<8;
+function applyCombat(person,now,strike,attacker){
+ const beforeHealth=person.health??100;
+ const beforeShield=person.vitals?.natural;
+ const hit=applyWorld63CombatHit(person,{...strike,at:now},attacker);
+ if(!hit.applied){
+  const damage=bruise(person,now,strike?.fallback??8);
+  return {damage,shield:0,health:damage,knockdown:person.health<=1};
+ }
+ person.health=hit.actor.health;
+ person.vitals=hit.actor.vitals;
+ if(hit.actor.combatKnockdown)person.combatKnockdown=hit.actor.combatKnockdown;
+ person.lastGameHit=now;
+ const healthLost=Math.max(0,beforeHealth-(person.health??beforeHealth));
+ const shieldLost=Math.max(0,(beforeShield??hit.natural?.max??30)-(person.vitals?.natural??0));
+ return {damage:healthLost+shieldLost,health:healthLost,shield:shieldLost,knockdown:!!hit.requiresCare||!!hit.lethalThreshold,injury:hit.injury,bars:hit.condition};
 }
 
-export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor){
+export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor,combat={}){
  const map=currentMap(s);
  const wall=firstWall(spot,dx,dy,map);
  const people=scenePeople(s,spot,map,255);
@@ -155,93 +156,63 @@ export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor){
    const person=personFor(body.actor);
    const immune=person.incident||person.tram||inCustody(person.armory?.case)||
     s.firms[person.firm]?.sector===4||person.unit?.branch===2||(person.lastGameHit??-Infinity)+safetyWindow>s.now;
-   let incoming=value;
-   if(!immune&&shieldBlocks(person,spot,body))incoming=Math.ceil(incoming*.35);
-   if(!immune)incoming=absorbArmor(person,incoming,value>=14?'head':'torso');
-   const damage=immune?0:bruise(person,s.now,incoming);
+   const strike={weapon:combat.weapon||weaponClassOf(combat.model)||'pistol',location:combat.location||'torso',
+    frontal:combat.frontal===true,damage:combat.damage,fallback:value};
+   const hit=immune?{damage:0}:applyCombat(person,s.now,strike,combat.attacker);
+   const damage=hit.damage;
    impact.kind=damage?'player':'protected';
    if(damage){
     impact.damage=damage;
-    if(person.health<=hpFloor)impact.down=true;
+    impact.health=hit.health;
+    impact.shield=hit.shield;
+    impact.injury=hit.injury;
+    impact.bars=hit.bars;
+    if(hit.knockdown||person.health<=1){
+     impact.down=true;
+     person.health=Math.max(1,person.health??1);
+     person.combatKnockdown??={at:s.now,until:s.now+12*seconds,reason:'emergency-rescue'};
+    }
    }
   }else if(kind==='npc'){
    const index=/^civic-(\d+)$/.exec(id)?.[1],citizen=index==null?null:s.npcs[index];
    if(roleProtected(body)||(citizen?.lastGameHit??-Infinity)+safetyWindow>s.now)impact.kind='protected';
    else if(citizen){
-    impact.damage=bruise(citizen,s.now,value);
-    if(citizen.health<=hpFloor){
-     citizen.knockedOutUntil=s.now+25*seconds;
-     impact.down=true;
-     citizen.memory='我在枪击中失去意识，恢复后再回到工作。';
-    }else citizen.memory='刚才被击中，我得先缓一缓。';
+    const strike={weapon:combat.weapon||weaponClassOf(combat.model)||'pistol',location:combat.location||'torso',
+     frontal:combat.frontal===true,damage:combat.damage,fallback:value};
+    const preview=previewWorld63NpcHit(citizen,{...strike,at:s.now},combat.attacker,combat.npcPolicy||world63NpcCombatPolicy);
+    const theoretical=preview.theoretical;
+    impact.feedback=preview.feedback;
+    impact.location=preview.feedback.location;
+    impact.injury=preview.feedback.injury;
+    impact.label=preview.feedback.label;
+    impact.theoretical={
+     health:theoretical.actor?.health,shield:theoretical.condition?.shield,
+     injury:theoretical.injury,lethal:preview.feedback.lethal,
+     absorbed:theoretical.absorbed
+    };
+    impact.npcDamage='applied';
+    if(theoretical.applied){
+     const hit=applyCombat(citizen,s.now,strike,combat.attacker);
+     markWorld63NpcCombatInjury(citizen,s.now,combat.npcPolicy||world63NpcCombatPolicy);
+     impact.damage=hit.damage;
+     impact.health=hit.health;
+     impact.shield=hit.shield;
+     impact.injury=hit.injury||preview.feedback.injury;
+     impact.label=npcHitFeedbackLabel(theoretical);
+     if(hit.knockdown||citizen.health<=1){
+      citizen.health=Math.max(1,citizen.health??1);
+      citizen.knockedOutUntil=citizen.combatRecoverAt;
+      citizen.combatKnockdown={at:s.now,until:citizen.combatRecoverAt,reason:'incapacitated'};
+      impact.down=true;
+      citizen.memory='我被击倒了，十分钟后会恢复，身份不变。';
+     }else citizen.memory='刚才被击中，'+(impact.label||'轻伤')+'，稍后会恢复。';
+    }
    }
   }else impact.to=moveProp(target,dx,dy,spot,map,Math.hypot(dx,dy));
  }else if(wall.kind){
   impact={kind:wall.kind,x:spot.x+dx*closest,y:spot.y+dy*closest};
  }
  return {dx:dx*closest,dy:dy*closest,impact,people};
-}
-
-export function snapshotBuildingState(map){
- const tiles=[];
- if(!map?.at)return tiles;
- for(let j=-2;j<=2;j++){
-  for(let i=-2;i<=2;i++){
-   const tile=map.at(i*840,j*560);
-   if(!tile)continue;
-   tiles.push({key:tile.key,lots:(tile.lots||tile.homes||[]).map(lot=>({id:lot.id,u:lot.u,v:lot.v,w:lot.w,use:lot.use}))});
-  }
- }
- return tiles;
-}
-
-export function resolveAreaBlast(s,spot,dx,dy,spec,peers,personFor){
- const map=currentMap(s);
- const before=snapshotBuildingState(map);
- const x=spot.x+dx,y=spot.y+dy;
- const radius=spec.blast||48;
- const people=scenePeople(s,spot,map,radius+40);
- const hits=[];
- const hurt=(person,body,kind,id)=>{
-  if(!person||distance({x,y},body)>radius)return;
-  const falloff=1-distance({x,y},body)/radius;
-  const raw=Math.max(0,Math.round((spec.impact||0)*falloff));
-  if(spec.smoke||spec.daze){
-   hits.push({kind,id,x:body.x,y:body.y,damage:0,daze:!!spec.daze,smoke:!!spec.smoke});
-   return;
-  }
-  let incoming=raw;
-  if(kind==='player'){
-   incoming=absorbArmor(person,incoming,'torso');
-   const damage=bruise(person,s.now,incoming);
-   if(damage){
-    const push=10*falloff,len=Math.max(1,distance(spot,body));
-    person.blastKnock=(person.blastKnock||0)+push;
-    hits.push({kind:'player',id,x:body.x,y:body.y,damage,down:person.health<=hpFloor,knock:{x:(body.x-x)/len*push,y:(body.y-y)/len*push}});
-   }
-  }else if(kind==='npc'){
-   const damage=bruise(person,s.now,incoming);
-   if(person.health<=hpFloor){person.knockedOutUntil=s.now+25*seconds;person.health=Math.max(hpFloor,person.health)}
-   hits.push({kind:'npc',id,x:body.x,y:body.y,damage,down:person.health<=hpFloor});
-  }
- };
- for(const peer of peers||[]){
-  const person=personFor(peer.actor);
-  hurt(person,peer,'player',peer.alias);
- }
- for(const npc of people){
-  const index=/^civic-(\d+)$/.exec(npc.id)?.[1],citizen=index==null?null:s.npcs[index];
-  if(citizen&&!roleProtected(npc))hurt(citizen,npc,'npc',npc.id);
- }
- for(const ride of s.fleet||s.vehicles||[]){
-  if(ride?.room&&ride.room!==spot.room)continue;
-  if(!Number.isFinite(ride?.x)||distance({x,y},ride)>radius)continue;
-  ride.condition=Math.max(8,(ride.condition??80)-Math.round((spec.impact||8)*.45));
-  hits.push({kind:'vehicle',id:ride.id||ride.plate||'vehicle',x:ride.x,y:ride.y,damage:Math.round((spec.impact||8)*.45)});
- }
- const after=snapshotBuildingState(map);
- return {x,y,radius,hits,buildingsIntact:JSON.stringify(before)===JSON.stringify(after),buildingSnapshot:after,people,
-  destroyBuildings:false,kind:spec.class||'frag'};
 }
 
 export function noteArmoryWitnesses(s,p,spot,people,kind){

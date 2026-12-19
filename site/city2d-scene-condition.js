@@ -29,6 +29,8 @@ export function bindSceneCondition(panel){
    const value=bar?.value??0,text=bar?bar.value+'/'+bar.max:'';
    if(meter.value!==value)meter.value=value;
    if(count&&count.textContent!==text)count.textContent=text;
+   if(show&&meter.style&&key==='shield')meter.style.accentColor='#6ec8ff';
+   if(show&&meter.style&&key==='health')meter.style.accentColor='#7ee08a';
   }
   if(injury){
    const health=reading(snapshot,'health');

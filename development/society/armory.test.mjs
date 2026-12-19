@@ -14,7 +14,7 @@ const clock=3600000;
 
 test('Ten distinct solid original models remain obtainable and switchable',()=>{
  const s=create(clock);
- const entries=Object.entries(models).filter(([,spec])=>spec.family==='制式'||spec.family==='土制');
+ const entries=Object.entries(models).filter(([id])=>['comet','flare','shuttle','osprey','owl','meteor','rivet','elm','copper','ferry'].includes(id));
  assert.equal(entries.length,10);
  assert.deepEqual(entries.reduce((groups,[,m])=>({...groups,[m.family]:(groups[m.family]||0)+1}),{}),{制式:6,土制:4});
  const silhouettes=new Set();
@@ -23,12 +23,12 @@ test('Ten distinct solid original models remain obtainable and switchable',()=>{
   command(s,'a','equip',{model});
   assert.equal(view(s,'a').me.armory.selected,model);
   const volume=sidearmVolume({model,finish:0,trim:false});
-  assert.ok(volume.faces.length>8);
+  assert.ok(volume.faces.length>20);
   assert.ok(volume.faces[0].points[0][2]<0&&volume.faces[1].points[0][2]>0);
   silhouettes.add(JSON.stringify(volume.faces[0].points));
  }
  assert.equal(silhouettes.size,10);
- assert.ok(models.ak47&&models.m4a1&&models.rpg7);
+ assert.ok(Object.keys(models).length>10);
 });
 
 test('Confirmed player damage is private-by-alias and escalates to criminal custody and court',()=>{
@@ -36,7 +36,8 @@ test('Confirmed player damage is private-by-alias and escalates to criminal cust
  command(s,'owner','buy');
  command(s,'owner','equip');
  command(s,'owner','fire',{dx:2,dy:63},place,peers);
- assert.equal(s.people['private-target'].health,92);
+ assert.equal(s.people['private-target'].health,75);
+ assert.equal(s.people['private-target'].vitals.natural,0);
  assert.equal(s.armorySignals.at(-1).impact.id,'public-target');
  assert.equal(JSON.stringify(s.armorySignals).includes('private-target'),false);
  assert.equal(s.people.owner.armory.case.offences.at(-1).classification,'犯罪');
@@ -190,19 +191,22 @@ test('The actual phone API rejects a report after repeal and never dispatches fo
  assert.equal((await (await request(walker,'/api/world/society')).json()).me.armory.case,undefined);
 });
 
-test('A near-fatal virtual hit floors health at 1 and never writes character death',()=>{
+test('A severe virtual hit floors HP, knocks the character down, and never deletes the role',()=>{
  const s=create(clock);
  command(s,'owner','buy');
  command(s,'owner','equip');
  command(s,'target','buy');
  s.people.target.health=8;
+ s.people.target.vitals={natural:0};
  command(s,'owner','fire',{dx:1,dy:72},place,[{actor:'target',alias:'target-view',x:161,y:247}]);
  const p=s.people.target;
  assert.equal(p.health,1);
  assert.equal(p.incident,undefined);
  assert.ok(s.armorySignals.at(-1).impact.down);
- assert.equal(s.people.owner.armory.case.offences.at(-1).label,'持枪致人昏迷');
+ assert.equal(s.people.owner.armory.case.offences.at(-1).label,'持枪致人重伤倒地');
+ assert.equal(p.cid,s.people.target.cid);
  assert.ok(p.armory.items.comet);
+ assert.ok(p.combatKnockdown);
 });
 
 test('A failed escape adds a sentence consequence without returning seized items',()=>{
