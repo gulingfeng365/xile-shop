@@ -2537,16 +2537,28 @@ function leverInput(v){
  }
  return true
 }
-function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
+let walkingStickOrigin=null;
+function release(){walkingStickOrigin=null;leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
 function clearInput(){cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
+  if(walkingStickOrigin){
+   const [x,y]=walkingStickOrigin;
+   if(Math.hypot(e.clientX-x,e.clientY-y)<14)return;
+   walkingStickOrigin=null
+  }
   const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);
   stick=len<6?[0,0]:[dx/Math.max(len,r*.6),dy/Math.max(len,r*.6)];
   leverInput(stick[1]);
   stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'
 }
-stickEl.onpointerdown=e=>{if(!mapEntryPainted||stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};
+stickEl.onpointerdown=e=>{
+ if(!mapEntryPainted||stickPointer!==null)return;
+ stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);
+ // Grabbing off-centre does not by itself replace an ordinary foot route.
+ if(world63OwnerPlay&&waypoint?.transit&&waypoint.mode==='步行'&&canPlanAtFeet())walkingStickOrigin=[e.clientX,e.clientY];
+ joystick(e)
+};
 stickEl.onpointermove=joystick;
 stickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer){release();rememberStreetView(true)}};
 // Follow the resident's route, without moving the resident to the player.
