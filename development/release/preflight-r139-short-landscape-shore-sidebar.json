@@ -1,0 +1,72 @@
+{
+  "status": "exact offline preflight; no browser, device or website acceptance",
+  "version": "f6a3cf84-fa07-47d4-9ea2-262317dae559",
+  "parent": "afc5a7d085476981b0533808cbe2d21cdc81a632",
+  "scope": "only same existing lake HUD on short coarse-pointer horizontal presentation (native or immersive); preserve the shoreline physics, location/risk/identity, event listener, all text and button access guards. No changes to normal map, desktop, vertical, exit or compass.",
+  "before": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+  "after": "69d9bc2c67cf832759518fa3fd3315a872b090f270f67cb6fd4faff00b7999ba",
+  "rollback": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+  "files": {
+    "/city2d.js": [
+      "dcffb09ed491641336a04122df3e27025c32ad75715a3460c86c305a950828e8",
+      "d088726a0bec0593f5c3b8a6a0998745515bc1ab1a5d27983601be5f2e12aee0"
+    ],
+    "/city2d.css": [
+      "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+      "ea3753e0f1eadef6b8a3862a2aef56c37799431529632e28a1b1bae562f7a2da"
+    ],
+    "/open-world.html": [
+      "0a9e43f78ffd2517230cd1bb251a142283a64e1f47b1e42f186c593dda75f408",
+      "f9bfc4b3418e27cd9233cf5aa2c9a4b9d453b8fd1dd72c5f114ea18fc0e3ba14"
+    ]
+  },
+  "edits": {
+    "/city2d.js": [
+      [
+        "function showLakeStatus(footing){\n const panel=$('world63Lake');\n if(!panel)return;\n if(!footing)shoreAssist=null;\n panel.hidden=!footing;",
+        "const lakeShortLandscape=world63OwnerPlay?matchMedia('(pointer:coarse) and (orientation:landscape) and (max-height:500px)'):null;\nlet lakeHudHome=null;\nfunction showLakeStatus(footing){\n const panel=$('world63Lake');\n if(!panel)return;\n const button=$('world63LakeAssist'),focused=document.activeElement===button;\n const wasDocked=!!lakeHudHome&&panel.parentElement!==lakeHudHome.parentElement;\n const dock=footing&&lakeShortLandscape?.matches&&worldFrame?.hasAttribute('data-map-presentation')\n  ?$('play')?.querySelector(':scope > .act'):null;\n if(dock&&panel.parentElement!==dock){\n  if(!lakeHudHome){lakeHudHome=document.createComment('lake status home');panel.before(lakeHudHome)}\n  dock.prepend(panel);\n  if(focused)button.focus({preventScroll:true});\n }else if(!dock&&lakeHudHome&&panel.parentElement!==lakeHudHome.parentElement){\n  lakeHudHome.after(panel);\n  if(footing&&focused)button.focus({preventScroll:true});\n }\n if(!footing)shoreAssist=null;\n panel.hidden=!footing;\n if(!footing&&wasDocked&&focused)canvas.focus({preventScroll:true});"
+      ]
+    ],
+    "/city2d.css": [
+      [
+        "#world63LakeAssist{font:inherit;white-space:nowrap}",
+        "#world63LakeAssist{font:inherit;white-space:nowrap}\n@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){\n body[data-world63-owner-play] .frame[data-map-presentation] #play > .act > #world63Lake:not([hidden]){\n  position:static;inset:auto;max-width:100%;min-width:0;display:grid;gap:4px;text-align:left;\n  overflow-wrap:anywhere;scroll-margin-block:4px\n }\n body[data-world63-owner-play] .frame[data-map-presentation] #play > .act > #world63Lake #world63LakeAssist{\n  min-width:44px;min-height:44px;padding:4px 6px;white-space:normal\n }\n}"
+      ]
+    ],
+    "/open-world.html": [
+      [
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920\"",
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920-shore-sidebar-short-landscape\""
+      ],
+      [
+        "/world63-assets/city2d.css?v=w63owner2-bridge-walk\"",
+        "/world63-assets/city2d.css?v=w63owner2-bridge-walk-shore-sidebar-short-landscape\""
+      ]
+    ]
+  },
+  "model": {
+    "short": {
+      "docked": true,
+      "stable": 1,
+      "back": true,
+      "hidden": true,
+      "canvasFocus": 1
+    },
+    "wide": {
+      "docked": false,
+      "stable": 0,
+      "back": true,
+      "hidden": true,
+      "canvasFocus": 0
+    },
+    "ordinary": {
+      "docked": false,
+      "stable": 0,
+      "back": true,
+      "hidden": true,
+      "canvasFocus": 0
+    }
+  },
+  "build": "Use pinned Worker immutable include=modules, UTF-8 Web Streams gzip; patch exact original text; replace ONLY indicated compressed asset literals; keep original encodings for exact rollback.",
+  "hold": "No real Chromium/hardware in this round. Validate authorized isolated 520×200 and safe-area reduction with true pointer/keyboard before shipping, plus normal portrait/desktop negatives. Use same existing registered shallow-footing scene, no flight teleport or real damaged actor. Verify Play sidebar is independently scrollable under a long risk label, exit/compass/stick actual targets unaffected, map dimensions unchanged, single handler and keyboard focus. If min height cannot be reached by scrolling, HOLD; do not claim CSS model covers smaller viewports/browser safe area."
+}
