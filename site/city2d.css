@@ -818,6 +818,13 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body.handling #viewToolsToggle,body.competing #viewToolsToggle,body.driving-tram #viewToolsToggle{visibility:hidden;pointer-events:none}
 }
 
+/* Keep the existing shift handoff reachable beside open view controls.
+   Ordinary dry portrait has a 365px minimum scene; presentation/ride do not. */
+@media(pointer:coarse) and (orientation:portrait) and (max-width:420px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level,.flying,.riding,.onHighway):has(> #world63Lake[hidden]):has(> #game:not([data-passenger],[data-car="true"]))
+  > #shiftAlert:not([hidden]){top:168px;left:8px;right:auto;max-width:calc(100% - 156px);padding-inline:8px}
+}
+
 #world63Lake:not([hidden]){position:absolute;left:14px;top:165px;z-index:3;display:flex;align-items:center;gap:6px;max-width:calc(100% - 28px);padding:6px 8px;border-radius:8px;background:#153f39ee;color:#fff7d4;font-size:12px}
 #world63LakeAssist{font:inherit;white-space:nowrap}
 

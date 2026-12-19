@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R136 phone shift alert/view tools fixture</title>
+<style>body{font:14px system-ui;margin:8px}label{margin-right:8px}iframe{display:block;border:0}pre{white-space:pre-wrap}</style>
+<p>仅隔离预检，无账户或数据。由具备粗指针的 Chromium 打开这个文件的既有隔离 HTTP 入口。
+“绘制命中”是几何，点击统计需真的点该框里的右转与交接。</p>
+<label>视口 <select id="form-factor"><option value="320,568">320×568</option><option value="390,844">390×844</option><option value="520,300">520×300 横屏</option></select></label>
+<label><input id="baseline" type="checkbox">原 CSS</label><label><input id="tools-open" type="checkbox" checked>视角打开</label>
+<label><input id="alert-on" type="checkbox" checked>离岗可见</label><label><input id="ride" type="checkbox">乘车负控</label>
+<button id="mount" type="button">载入夹具</button>
+<pre id="evidence"></pre>
+<iframe title="只读地图控件夹具"></iframe>
+<script type="module">
+const get=id=>document.getElementById(id), frame=document.querySelector('iframe');
+const [baseCss,template]=await Promise.all(['city2d.css','open-world.html'].map(x=>fetch('../site/'+x).then(r=>{if(!r.ok)throw Error('fixture requires repository HTTP files');return r.text()})));
+const patch="/* Keep the existing shift handoff reachable beside open view controls.\n   Ordinary dry portrait has a 365px minimum scene; presentation/ride do not. */\n@media(pointer:coarse) and (orientation:portrait) and (max-width:420px){\n body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level,.flying,.riding,.onHighway):has(> #world63Lake[hidden]):has(> #game:not([data-passenger],[data-car=\"true\"]))\n  > #shiftAlert:not([hidden]){top:168px;left:8px;right:auto;max-width:calc(100% - 156px);padding-inline:8px}\n}\n\n";
+if(!baseCss.includes(patch))throw Error('exact proposed shift CSS not installed in this fixture checkout');
+const templateDoc=new DOMParser().parseFromString(template,'text/html');
+const ids=['game','shiftAlert','world63Condition','world63Lake','orbit','zoom','stick','thumb','eyeToggle'];
+const nodes=ids.map(id=>{const n=templateDoc.getElementById(id);if(!n)throw Error(id);return n.outerHTML;}).join('');
+function init(){
+ const [width,height]=get('form-factor').value.split(',').map(Number);
+ const baseline=get('baseline').checked,open=get('tools-open').checked,alert=get('alert-on').checked,ride=get('ride').checked;
+ frame.width=width;frame.height=height;
+ const scope=baseline?baseCss.replace(patch,''):baseCss;
+ frame.srcdoc='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+
+  scope+'</style><body data-world63-owner-play><div class="frame"><main><section class="world">'+nodes+
+  '<button id="viewToolsToggle">视角</button><button id="mapPresentationEnter">全屏游戏</button></section></main></div></body>';
+ frame.onload=()=>{
+  const doc=frame.contentDocument, win=frame.contentWindow, world=doc.querySelector('.world'), box=id=>doc.getElementById(id);
+  world.toggleAttribute('data-view-tools-open',open);
+  box('shiftAlert').textContent='离岗 0 / 30 秒 · 交接';box('shiftAlert').hidden=!alert;
+  box('world63Condition').hidden=false;
+  for(const l of box('world63Condition').querySelectorAll('label')){l.hidden=false;l.querySelector('[data-vital-value]').textContent='79/100'}
+  if(ride)box('game').dataset.passenger='公交';
+  const count={right:0,shift:0};
+  const report=()=>{
+   const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
+   const hits=(n)=>{
+    const q=rect(n),ots=[];
+    for(const fy of [.15,.5,.85])for(const fx of [.15,.5,.85]){
+     const target=doc.elementFromPoint(q.x+q.w*fx,q.y+q.h*fy);
+     ots.push(target?.closest('button')?.id??target?.id??null);
+    }
+    return ots;
+   };
+   const ids=['shiftAlert','turnRight','mapPresentationEnter','stick','thumb','game','world63Condition'];
+   get('evidence').textContent=JSON.stringify({baseline,viewport:[win.innerWidth,win.innerHeight],
+    coarse:win.matchMedia('(pointer:coarse)').matches,open:world.hasAttribute('data-view-tools-open'),alert,ride,count,
+    rects:Object.fromEntries(ids.map(id=>[id,rect(box(id))])),
+    shiftHits:alert?hits(box('shiftAlert')):[],rightHits:open?hits(box('turnRight')):[]},null,2);
+  };
+  box('viewToolsToggle').onclick=()=>{world.toggleAttribute('data-view-tools-open');box('mapPresentationEnter').hidden=world.hasAttribute('data-view-tools-open')===false;report()};
+  box('turnRight').onclick=()=>{count.right++;report()};
+  box('shiftAlert').onclick=()=>{count.shift++;report()};
+  report();
+ };
+}
+get('mount').onclick=init;
+init();
+</script></html>
