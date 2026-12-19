@@ -1,0 +1,64 @@
+{
+  "status": "hold-until-authorized-foot-approach-at-original-city-hall-M-sign",
+  "featureCommit": "73e0db4e89c6d06d83fc26cb6837344965beca1d",
+  "baseArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "proof": {
+    "activeDeploy": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "activeVersion": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "uploaded": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "base": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "baseBytes": 2338042,
+    "packed": "7e84d248c9e5f78bbd6ec802cfa2f3885af779130e2162b5474e55aff0daa3f1",
+    "packedBytes": 2338354,
+    "oldCompressedLiteralsRecovered": true,
+    "exactRollback": true,
+    "rawRollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "assets": {
+      "/city2d.js": {
+        "old": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "new": "7f38d9c9176d5d405982671e93e5205a14d209dd18b64fd9a972cde28d201b25",
+        "oldBytes": 359188,
+        "newBytes": 359738
+      },
+      "/open-world.html": {
+        "old": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "new": "cc565444b0aa04804d04e48fca5beeecca888414af471cac6382cbe3c8061fd1",
+        "oldBytes": 14219,
+        "newBytes": 14239
+      }
+    },
+    "assetsCount": 134,
+    "entry": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-city-hall-m-73e0db4"
+  },
+  "reconstruction": "Cloudflare deployments verify active R137 at 100%. Unversioned content returns uploaded but rolled-back R138. In memory only, reverse precisely the R138 alias map delta and cache suffix, gzip two recovered assets, and require exact R137 asset hashes, full module SHA-256 and length before applying the M sign delta. The rollback reproduced original recovered R137 gzip literals byte-for-byte by bundle equality, not theoretical source equivalence.",
+  "recoverActiveBase": {
+    "/city2d.js": [
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  const aliases=[id+mode+'站'];\n  // The published metro stops share their place names with street bus stops.\n  // Keep the named rail entrance discoverable for the ordinary “某某站” query.\n  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }",
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }"
+    ],
+    "/open-world.html": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98"
+    ]
+  },
+  "edits": {
+    "/city2d.js": [
+      "  if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}",
+      "  // The unrotated City Hall M sign sits above its original ground interaction.\n  // Use the same nearby on-foot action, never the painted sign as a walk target.\n  if((!k||k==='district-0-1')&&world63OwnerPlay&&!indoor()&&!bridgeRide&&!passage&&!cycleRide&&!silverRide&&cam.a===0&&!path.length){\n   const tile=world.at(x,y),id='metro-'+tile.key,door=tile.stops[id];\n   if(!tile.terminal&&tile.subway?.name==='喜乐市政厅'&&door&&near()===id&&walkable(...door.slice(0,2),0)&&\n      inside(a,b,[door[0]-54,door[1]-60,108,31]))return interact()\n  }\n  if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}"
+    ],
+    "/open-world.html": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-city-hall-m-73e0db4"
+    ]
+  },
+  "exclusions": [
+    "No R138 alias source/cache",
+    "No changed transit, payment or station route",
+    "Keep E6 accepted route intent guard and all existing cache prefixes",
+    "No production login, ledgers, or deployment"
+  ],
+  "acceptance": [
+    "Use ordinary authorized role already able to walk naturally to the existing City Hall Metro door (7894120,8350068). Stop at original E range, default top-down.",
+    "Click existing M sign center (7894120,8350022); enter actual public hall and stop. Do not wait, board, buy a ticket or pay."
+  ]
+}
