@@ -552,15 +552,18 @@ function passageDelay(route){
  const value=seed>>>0;
  return value%5>=2?null:4200+Math.floor(value/5)%3*900;
 }
+// Same-frame local ground pedestrians affect only ordinary scheduled street cars.
+export const streetCrowdAffectsCar=v=>!v?.bus&&!v?.driver&&/^[hva][0-9]/.test(v?.route??'');
 export function createRoadClearance(){
  const tracked=new Map();
  let last=null;
- return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world)=>{
+ return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world,streetFeet=[])=>{
   if(!Number.isFinite(time)){tracked.clear();last=null;return traffic}
   const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));
   if(last!=null&&time<last-1){tracked.clear()}
   last=time;
-  const blockers=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];
+  const base=Array.isArray(obstacle)?obstacle.filter(Boolean):obstacle?[obstacle]:[];
+  const street=streetFeet.length?base.concat(streetFeet):base;
   const output=[],visited=new Set();
   function hold(car,blocker,entry,nominal){
    const place=blocker?.kind==='pedestrian'?blocker.roadPlace:null;
@@ -583,6 +586,7 @@ export function createRoadClearance(){
    if(!v.route){output.push(v);continue}
    if(visited.has(v.route))continue;visited.add(v.route);
    const entry=tracked.get(v.route);
+   const blockers=streetCrowdAffectsCar(v)?street:base;
    if(forcedStop===v.route){
     const held={...(entry?.car??v),brake:true,hazard:true,yieldPrompt:false};
     tracked.set(v.route,{car:held,held:true,forced:true,priorBrake:entry?.forced?entry.priorBrake:(entry?.car??v).brake});output.push(held);continue
@@ -663,6 +667,7 @@ export function createRoadClearance(){
   }
   for(const [route,entry] of tracked){
    if(visited.has(route))continue;
+   const blockers=streetCrowdAffectsCar(entry.car)?street:base;
    const before=entry.forced&&forcedStop!==route?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car;
    // A stopped car's analytic timetable may leave the camera while its
    // actual occupied lane position is still visible.

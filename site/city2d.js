@@ -1588,6 +1588,7 @@ function draw(t){
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
   roadBodies=[];visibleRoadScenes=[];roadWalkers=[];
+  let paintRoadFrame=null;
   const addRoadBody=(v,ambient=false)=>{
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
    const body=localRoadBody(v);
@@ -1870,8 +1871,18 @@ function draw(t){
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,roadTime,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
-   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world),
-    ambientTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
+   const insertRoadActors=actors.length;
+   const finishRoadFrame=(walkers=[])=>{
+   // Existing crowd paint already bounded these bodies to the local 225 map units.
+   // Only surface road and zebra feet, sampled on this frame, affect ordinary traffic.
+   const streetFeet=[];
+   for(const foot of walkers){
+    if(foot.level!=='surface')continue;
+    const roadPlace=pedestrianRoadPlace(world.at(foot.x,foot.y),foot.x,foot.y);
+    if(roadPlace==='road'||roadPlace==='zebra')streetFeet.push({...foot,roadPlace});
+   }
+   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world,streetFeet),
+    ambientTime,{world,footprint:localRoadBody,solid,streetFeet,busPriority,canAdvance:ordinaryApproachGuard(rules),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;
@@ -1880,6 +1891,7 @@ function draw(t){
    const cos=Math.cos(cam.a),sin=Math.sin(cam.a);
    const held=busFrame?busVisualContinuity.visualOnly(busFrame):[];
    const paintVehicles=held.length?moving.concat(held):moving;
+   const roadActors=[];
    for(let i=0;i<paintVehicles.length;i++){
     const v=paintVehicles[i],visualOnly=i>=moving.length;
     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
@@ -1889,13 +1901,16 @@ function draw(t){
      if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
      addRoadBody(v,true);
     }
-    actors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{
+    roadActors.push({x:v.x,y:v.y,focus:v.driver?cameraFocus(v):undefined,...(v.bus?busOcclusionBounds(v):null),draw:()=>{
      if(visualOnly){ctx.save();ctx.globalAlpha*=v.opacity}
      drawTraffic(ctx,[v],t,{lowBeam:night&&(world63OwnerPlay||world63ReadOnly)});
      if(visualOnly)ctx.restore()
     }});
    }
+   actors.splice(insertRoadActors,0,...roadActors);
    if(busFrame)busVisualContinuity.remember(busFrame,renderedBuses.values());
+   };
+   if(world63OwnerPlay)paintRoadFrame=finishRoadFrame;else finishRoadFrame();
   }
   if(!indoor())for(const event of streetEvents){
    if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
@@ -2191,6 +2206,8 @@ function draw(t){
    };
    actors.push({x:p.x,y:p.y,draw:drawPerson})
   }
+  // The paint/collision sample above is already final for these local pedestrians.
+  if(paintRoadFrame)paintRoadFrame(roadWalkers);
   canvas.dataset.people=visiblePeople;
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
@@ -5360,6 +5377,14 @@ function selectFormalDestination(name,point){
  if(blockIndoorFinderRoute())return;
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
   $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return
+ }
+ if($('motorwayMode')?.checked){
+  const note=nearestSeat(...point)===nearestSeat(x,y)
+   ?'目的地在本市，尚未接通同城自动驾车。请改选只步行或公共交通。'
+   :'这个入口不能开始城际自驾。请在「找地点」搜索跨市目的地。';
+  $('tripIntro').textContent=note;
+  if(!$('travel').open)tell(note);
+  return
  }
  if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){
   $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return

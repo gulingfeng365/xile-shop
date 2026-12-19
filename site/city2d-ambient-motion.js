@@ -1,4 +1,4 @@
-import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator} from './city2d-traffic.js';
+import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,streetCrowdAffectsCar} from './city2d-traffic.js';
 
 const angleBetween=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const radius=b=>b.halfLength+b.halfWidth;
@@ -79,7 +79,7 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false}={})=>{
+ return (actors,now,{world,footprint,solid=[],streetFeet=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
@@ -89,6 +89,7 @@ export function createAmbientMotion(){
    if(!wanted.route){output.push(wanted);continue}
    if(!pending.has(wanted.route))pending.set(wanted.route,wanted)
   }
+  const street=streetFeet.length?solid.concat(streetFeet):solid;
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
    if(!pending.has(key)&&!(entry.held&&isVisible(entry.car)))continue;
@@ -103,12 +104,13 @@ export function createAmbientMotion(){
   for(const [key,wanted] of sample){
    const entry=previous.get(key),current=entry?.car;
    unmoved.delete(key);
+   const fixed=streetCrowdAffectsCar(wanted)?street:solid;
    const wantedBody=footprint(wanted);
    if(!wantedBody)continue;
    if(!entry){
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
-    if(solid.some(b=>overlap(wantedBody,b))||
+    if(fixed.some(b=>overlap(wantedBody,b))||
        busPriority.some(group=>group.some(b=>crossing(wantedBody,b)&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>stationaryRoadOverlap(wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,q.to)))continue;
@@ -128,7 +130,7 @@ export function createAmbientMotion(){
      spin:Number.isFinite(current.spin)&&Number.isFinite(wanted.spin)?current.spin+f*(wanted.spin-current.spin):wanted.spin}
    };
    let accepted=wantedStep,pose=at(accepted),body=footprint(pose)??entry.body;
-   const obstacles=[...solid,...unmoved.values()];
+   const obstacles=[...fixed,...unmoved.values()];
    // A driver already occupying the certified path must be able to clear
    // it, rather than being frozen in front of the approaching bus.
    const reserving=busPriority.map(group=>group.filter(b=>near(entry.body,b,55)&&crossing(entry.body,b)))
