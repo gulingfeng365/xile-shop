@@ -11,7 +11,7 @@ Do not implement a second scene/foot/D1 validator; the already-exercised 0d/c4b/
  
 ## Composable module sketch using the audited APIs
  
-`notice` must be produced by that native private commit callback, not by request JSON. `readNativeHead` returns the b436 scope and trusted processed epoch/world clock fields required by c4b. `readCommittedActionFrame` returns one exact admitted receipt+frame from its native transaction, including a *private* authoritative settled foot. The window is bounded and derived from the observed map tile, not from a client's chosen rectangle. No official provider exists to supply these callbacks today. The bridge remains configured only for isolated sandbox. A future operator must explicitly authorize any new native World-owner service, state schema, bindings or enablement; use dedicated role fixtures, no shared or privileged account elevation.
+`notice` must be produced by that native private commit callback, not by request JSON. `readNativeHead` returns the b436 scope and trusted processed epoch/world clock fields required by c4b. `readCommittedActionFrame` returns one exact admitted receipt+frame from its native transaction, including a *private* authoritative settled foot and `processedWorldMs`. Keep producer-local motion sequence separate from the native scene frame revision. The window is bounded and derived from the observed map tile, not from a client's chosen rectangle. No official provider exists to supply these callbacks today. The bridge remains configured only for isolated sandbox. A future operator must explicitly authorize any new native World-owner service, state schema, bindings or enablement; use dedicated role fixtures, no shared or privileged account elevation.
  
 ```js
 import {isolatedLakeActionReadiness,isolatedLakeActionReadinessPolicy} from './world63-lake-action-readiness.mjs';
@@ -36,10 +36,11 @@ export function composeIsolatedLakeShadow({
     const row=await readCommittedActionFrame(cap,pin,commitId);
     if(row?.commitId!==commitId||row.actionId!==actionId||row.room!=='street'||
        row.locomotion!=='foot'||row.sceneFrameRevision!==pin.frameRevision||
-       row.controlRevision!==pin.controlRevision||row.blockerRevision!==pin.blockerRevision)return null;
+       row.controlRevision!==pin.controlRevision||row.blockerRevision!==pin.blockerRevision||
+       !Number.isSafeInteger(row.processedWorldMs))return null;
     const foot=row.settledFoot;
     const window=lakeWindowFor(foot); // original game-map scope; never from the notice
-    if(!window||!await cover(pin,window,foot))return null;
+    if(!window||!await cover({...pin,processedWorldMs:row.processedWorldMs},window,foot))return null;
     return row;
    },
   });
