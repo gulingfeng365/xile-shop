@@ -1,0 +1,94 @@
+{
+  "status": "hold-no-authorized-natural-in-flight-high-speed-role",
+  "featureCommit": "e0f43f8949c253cb17818f521363d5c4af3d7c68",
+  "baseArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11:development/release/r137-finder-intercity-no-fallback.json",
+  "proof": {
+    "deploy": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "download": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "base": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "baseBytes": 2338042,
+    "bundle": "ecd786a48f7ff6b411d1c11ca03afa221fd7a471c9b4470e27e404adc90e3ddd",
+    "bytes": 2338710,
+    "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "byteExact": true,
+    "assetCount": 134,
+    "assets": {
+      "/city2d-transit.js": {
+        "before": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+        "after": "79a6ad1530e2970982a705ea4194974d16de67d40b7aa1f87d7a9aa2b2249052",
+        "oldBytes": 70564,
+        "newBytes": 70977
+      },
+      "/city2d.js": {
+        "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "after": "745b74cc66847bde007ce422734b63a35192df822785be11c98033a8e039ab01",
+        "oldBytes": 359188,
+        "newBytes": 359220
+      },
+      "/open-world.html": {
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "019c4f05d6a93e6d66a5acc3c8032e03ca1792114509a9ee73b92741968b08ca",
+        "oldBytes": 14219,
+        "newBytes": 14251
+      }
+    },
+    "refs": [
+      {
+        "f": "/city2d.js",
+        "ref": "./city2d-transit.js?v=w63owner2-bridge-walk-high-speed-first-follow-e0f43f8"
+      }
+    ],
+    "latestEntry": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-high-speed-first-follow-e0f43f8"
+  },
+  "edits": [
+    {
+      "asset": "/city2d-transit.js",
+      "before": "  const railRide=line.mode==='高铁'||line.mode==='普通铁路';\n  const ordinary=line.mode==='普通铁路';\n  let start=metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;\n  const paintRailPosition=()=>{\n   if(!route||railRatio===null)return;\n   const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);\n   // The selected outside car may change; the cabin's own window may not.\n   const windowPose=restore.windowSide?.()?trainPosition(route.alignment,leg.from,railRatio,1,consist.pitch):null;\n   track({...route,...pose,windowPose});\n  };\n  reset(line.mode+' · '+line.name);\n  if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');",
+      "after": "  const railRide=line.mode==='高铁'||line.mode==='普通铁路';\n  const ordinary=line.mode==='普通铁路';\n  let start=metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;\n  let railPositionReady=false,updateRailViewLabel;\n  const paintRailPosition=()=>{\n   if(!route||railRatio===null)return;\n   const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);\n   // The selected outside car may change; the cabin's own window may not.\n   const windowPose=restore.windowSide?.()?trainPosition(route.alignment,leg.from,railRatio,1,consist.pitch):null;\n   track({...route,...pose,windowPose});\n   if(!railPositionReady&&Number.isFinite(pose.x)&&Number.isFinite(pose.y)){\n    railPositionReady=true;updateRailViewLabel?.();\n   }\n  };\n  reset(line.mode+' · '+line.name);\n  if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');",
+      "occurrences": 1
+    },
+    {
+      "asset": "/city2d-transit.js",
+      "before": "   const car=btn(panel,'',()=>cameraControl.follow(()=>focusCar((route.focus+1)%consist.cars)));\n   const tail=btn(panel,'',()=>cameraControl.follow(()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1)));\n   focusCar(0);\n   const view=btn(panel,cameraControl.label(),()=>cameraControl.toggle());\n   view.dataset.railCameraToggle='';\n   // The primary switch must not sit below three rows in a short phone tray.\n   // Move the same button so its focus order matches the on-screen order.\n   if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);\n   restore.onview=inside=>{view.textContent=cameraControl.label();refreshTurnLabels(inside)}\n  }else if(!flightHud&&transitSize[line.mode]){\n   const turn=btn(panel,'车辆视角 1/16',()=>{\n    bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'",
+      "after": "   const car=btn(panel,'',()=>cameraControl.follow(()=>focusCar((route.focus+1)%consist.cars)));\n   const tail=btn(panel,'',()=>cameraControl.follow(()=>focusCar(route.focus===consist.cars-1?0:consist.cars-1)));\n   focusCar(0);\n   const viewLabel=()=>formalVehicles&&line.mode==='高铁'&&!game.dataset.cabin&&!railPositionReady\n    ?'正在定位列车':cameraControl.label();\n   const view=btn(panel,viewLabel(),()=>cameraControl.toggle());\n   view.dataset.railCameraToggle='';\n   // The primary switch must not sit below three rows in a short phone tray.\n   // Move the same button so its focus order matches the on-screen order.\n   if(formalVehicles&&isG102CabinLeg(leg))panel.prepend(view);\n   updateRailViewLabel=()=>{const label=viewLabel();if(view.textContent!==label)view.textContent=label};\n   restore.onview=inside=>{updateRailViewLabel();refreshTurnLabels(inside)}\n  }else if(!flightHud&&transitSize[line.mode]){\n   const turn=btn(panel,'车辆视角 1/16',()=>{\n    bearing=(bearing+1)%16;turn.textContent='车辆视角 '+(bearing+1)+'/16'",
+      "occurrences": 1
+    },
+    {
+      "asset": "/city2d.js",
+      "before": "./city2d-transit.js?v=w63owner2-bridge-walk",
+      "after": "./city2d-transit.js?v=w63owner2-bridge-walk-high-speed-first-follow-e0f43f8",
+      "occurrences": 1
+    },
+    {
+      "asset": "/open-world.html",
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-high-speed-first-follow-e0f43f8",
+      "occurrences": 1
+    }
+  ],
+  "recoverActiveBase": {
+    "/city2d.js": [
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  const aliases=[id+mode+'站'];\n  // The published metro stops share their place names with street bus stops.\n  // Keep the named rail entrance discoverable for the ordinary “某某站” query.\n  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }",
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }"
+    ],
+    "/open-world.html": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98"
+    ]
+  },
+  "scope": "Existing formal high-speed exterior camera label only. While no finite first rail pose this new leg, label changes to 正在定位列车; the same original button remains callable. On first finite pose original labels resume. Ordinary rail K102 label, frame position, orbit/toggle commands, consist identity, gate/ticket, route clocks, arrival handling and authority all unchanged.",
+  "overlap": "Separate from K102 Escape 1ed918e (different source hunk but same version/import edges). G101 d10b3bb edits map view handling, not this label. G101/K102 compact return 58f31a6 and some exterior label candidates touch this same button block; apply only one or explicitly reconcile source and test before combining. Do not link unrelated candidates or alias rollback.",
+  "validation": {
+    "source": "Pin active deployment and inverse exactly two known upload-only R138 changes, demanding exact R137 whole archive SHA and untouched original assets before applying. Only two unique transit source hunks plus two cache references. Sole versioned transit loader, preserve E6 shell suffix, no R138 aliases, exact bundle rollback with original gzip entries.",
+    "prior": "tools/city2d-high-speed-first-follow-label.test.mjs at feature commit drives both G102 directions and zero/mid-leg first valid frames through extracted callbacks; valid after pending/early; unchanged ordinary label, toggles and coordinates. Not re-run; no browser."
+  },
+  "acceptance": {
+    "prerequisite": "Existing lawfully in-flight ordinary QA role on a real high-speed journey in before-arrival phase; safe reconnect/fresh client shows actual first-frame wait. Do not start any ride, issue ticket, inject clock or create/bind a role.",
+    "steps": [
+      "While screen is still outside and rail frame missing, note existing camera control reads 正在定位列车. It is not a new UI button or armed route.",
+      "After first valid rail frame, same button reads 回车厢; switch inside and outside once, verify ongoing original sign/route identity and correct existing label. If first frame already arrived before observation, record first-step unobservable; do not report a live pass."
+    ],
+    "negative": "K102 never shows the new locating label. No action called from waiting label automatically; no travel/asset operation. No official login or deployment was performed."
+  }
+}
