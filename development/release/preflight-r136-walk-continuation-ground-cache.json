@@ -1,0 +1,84 @@
+{
+  "schema": "xile-worker-two-asset-preflight-v1",
+  "status": "R136 exact in-memory preflight only. Chromium Performance and official natural walking check remain pending.",
+  "baseline": {
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "gitArchive": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "candidate": {
+    "logicGit": "7a7e3275457884770867cb7f98273b43f992e9ca",
+    "workerSha256": "82b48b1a7d6203378145c0c2cf9e8f51b29e427ab2fdaee1cd73586df95fdbba",
+    "compiler": "Web CompressionStream gzip in Cloudflare read-only connector; use raw digest if a different gzip implementation is used."
+  },
+  "rollback": {
+    "sha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "procedure": "Replace both candidate gzip literals by their original literals from verified R136, then verify whole Worker byte equality. Do not recompress originals. No other assets, release config, bindings or data were changed."
+  },
+  "cache": {
+    "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "new": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-walk-continuation-7a7e327",
+    "scriptLoads": 1,
+    "evidence": "Exactly one static HTML map-module script. Actual single network load is a browser check, not claimed. Use a fresh document. If release base moved, rebuild the source hunk and one current HTML suffix together; never apply this older entire Worker."
+  },
+  "patches": [
+    {
+      "path": "/city2d.js",
+      "rawBefore": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "rawAfter": "54695752fbca8d00769144c66628512df2f010f2c1851ff0e834f338efa7c4f6",
+      "gzipBefore": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+      "gzipAfter": "1d35ee1506ec230fdf9255a1b7a07ebc31a3f702eb43b11c6cd6c2b446e94e67",
+      "oldCount": 1,
+      "newCount": 1,
+      "before": "function startFootSegment(target){\n if(watching)stopWatching();\n const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;\n // Match the swept walking hull. A wide safety expansion here can seal\n // real, walkable gaps between a bus, bicycle racks and a wall.\n const occupied=(i,j)=>roadBodies.some(b=>{\n  const dx=i-b.x,dy=j-b.y;\n  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7\n });\n const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);\n const edgePassable=(a,b,u,v)=>{\n  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;\n  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));\n  for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;\n  return true\n };\n // A bus can sweep over someone standing on a narrow verge. Leave its\n // expanded envelope by the first swept opening, then retry the same trip\n // from the real feet. Never loosen either collision map or the door radius.\n if(occupied(...from)){\n  const lead=outwardFootSegment(from,{walkable,occupied,edgePassable});\n  if(!lead)return null;\n  nav='';path=lead;refresh();return path;\n }\n const roadPlace=(i,j)=>pedestrianRoadPlace(world.at(i,j),i,j);\n const avoidLane=(point,keepOnSide=false)=>roadsideWalkingPath(from,point,{roadPlace,edgePassable,keepOnSide});\n // A continuous short finish avoids snapping to a cell outside the real\n // arrival radius. Use the same collision predicate, never a teleport.\n const remaining=Math.hypot(target.x-x,target.y-y);\n if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){\n  nav='';path=[[target.x,target.y]];refresh();return path\n }\n // Start and retry use the same surveyed path owner. A blocked zebra\n // waits for clearance instead of skipping to another unmarked crossing.\n const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)\n  ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})\n  :null;\n const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;\n if(proof){\n  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>\n   avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});\n  if(!next)return null;\n  nav='';path=next;refresh();return next\n }\n const planner=(cell,maxNodes)=>(u,v)=>{\n  if(!walkable(u,v))return null;\n  const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;\n  const verge=avoidLane([u,v],!final);\n  if(verge)return verge;\n  const points=route(u,v,{maxNodes,cell,passable,edgePassable,costAt:(i,j)=>{\n   const surface=roadPlace(i,j);\n   return surface==='road'?.7*cell:0\n  }});\n  if(!exact||!points.length)return points;\n  // Grid path endpoints can be several units short of the selected curb.\n  // Keep the final metres on foot; do not widen the actual bus door check.\n  const end=points.at(-1);\n  return edgePassable(end[0],end[1],u,v)?[...points,[u,v]]:null\n };\n const ordinary=nextFootSegment({from,target,plan:planner(10,3500)});\n // Use finer coordinates only to get through the immediate bottleneck,\n // never to expand an entire distant leg. Motion still uses normal steer().\n const next=ordinary??nextFootSegment({from,target,maxSpan:260,plan:planner(2,7800)});\n if(next){nav='';path=next;refresh();return next}\n if(!world63OwnerPlay||exactBusPoint)return null;\n // Both radial bands can land entirely inside buildings even when the\n // player can reach the footway directly. Exit this road, then replan the\n // original destination on foot from that verified, exact curb.\n const exit=surveyedCurbExit(world.at(x,y),from,target,(a,b,u,v)=>\n  edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v));\n if(!exit)return null;\n nav='';curbEgressPath=path=[exit];refresh();return path\n}",
+      "after": "function startFootSegment(target){\n if(watching)stopWatching();\n const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;\n // Match the swept walking hull. A wide safety expansion here can seal\n // real, walkable gaps between a bus, bicycle racks and a wall.\n const occupied=(i,j)=>roadBodies.some(b=>{\n  const dx=i-b.x,dy=j-b.y;\n  return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7\n });\n // Synchronous ordinary-walk continuation tests many of the same ground\n // points in A* and its edge sweeps. Reuse only terrain within this call;\n // moving bodies, search budget and the swept path are unchanged.\n const terrain=world63OwnerPlay&&target.transit===true&&target.mode==='步行'&&!exactBusPoint&&!indoor()?new Map():null;\n let samples=0;\n function groundPassable(i,j){\n  if(!terrain||coastService&&nearCoastFerry(i,j))return walkable(i,j);\n  let row=terrain.get(j);\n  if(row?.has(i))return row.get(i);\n  const valid=walkable(i,j);\n  if(samples<16384){\n   if(!row)terrain.set(j,row=new Map());\n   row.set(i,valid);samples++\n  }\n  return valid\n }\n const passable=(i,j)=>groundPassable(i,j)&&!occupied(i,j);\n const edgePassable=(a,b,u,v)=>{\n  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;\n  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));\n  for(let i=1;i<=n;i++)if(!groundPassable(a+(u-a)*i/n,b+(v-b)*i/n))return false;\n  return true\n };\n // A bus can sweep over someone standing on a narrow verge. Leave its\n // expanded envelope by the first swept opening, then retry the same trip\n // from the real feet. Never loosen either collision map or the door radius.\n if(occupied(...from)){\n  const lead=outwardFootSegment(from,{walkable,occupied,edgePassable});\n  if(!lead)return null;\n  nav='';path=lead;refresh();return path;\n }\n const roadPlace=(i,j)=>pedestrianRoadPlace(world.at(i,j),i,j);\n const avoidLane=(point,keepOnSide=false)=>roadsideWalkingPath(from,point,{roadPlace,edgePassable,keepOnSide});\n // A continuous short finish avoids snapping to a cell outside the real\n // arrival radius. Use the same collision predicate, never a teleport.\n const remaining=Math.hypot(target.x-x,target.y-y);\n if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){\n  nav='';path=[[target.x,target.y]];refresh();return path\n }\n // Start and retry use the same surveyed path owner. A blocked zebra\n // waits for clearance instead of skipping to another unmarked crossing.\n const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)\n  ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})\n  :null;\n const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;\n if(proof){\n  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>\n   avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});\n  if(!next)return null;\n  nav='';path=next;refresh();return next\n }\n const planner=(cell,maxNodes)=>(u,v)=>{\n  if(!groundPassable(u,v))return null;\n  const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;\n  const verge=avoidLane([u,v],!final);\n  if(verge)return verge;\n  const points=route(u,v,{maxNodes,cell,passable,edgePassable,costAt:(i,j)=>{\n   const surface=roadPlace(i,j);\n   return surface==='road'?.7*cell:0\n  }});\n  if(!exact||!points.length)return points;\n  // Grid path endpoints can be several units short of the selected curb.\n  // Keep the final metres on foot; do not widen the actual bus door check.\n  const end=points.at(-1);\n  return edgePassable(end[0],end[1],u,v)?[...points,[u,v]]:null\n };\n const ordinary=nextFootSegment({from,target,plan:planner(10,3500)});\n // Use finer coordinates only to get through the immediate bottleneck,\n // never to expand an entire distant leg. Motion still uses normal steer().\n const next=ordinary??nextFootSegment({from,target,maxSpan:260,plan:planner(2,7800)});\n if(next){nav='';path=next;refresh();return next}\n if(!world63OwnerPlay||exactBusPoint)return null;\n // Both radial bands can land entirely inside buildings even when the\n // player can reach the footway directly. Exit this road, then replan the\n // original destination on foot from that verified, exact curb.\n const exit=surveyedCurbExit(world.at(x,y),from,target,(a,b,u,v)=>\n  edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v));\n if(!exit)return null;\n nav='';curbEgressPath=path=[exit];refresh();return path\n}"
+    },
+    {
+      "path": "/open-world.html",
+      "rawBefore": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "rawAfter": "9e02892b402b5309a84bfb11e9ba8aa7ae54e948ec4a38618848a2ffbd9a138a",
+      "gzipBefore": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+      "gzipAfter": "de74efdfc8a3d43571535f2e1d68c343406aecabb0842a0d70039526b5778be4",
+      "oldCount": 1,
+      "newCount": 1,
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-walk-continuation-7a7e327"
+    }
+  ],
+  "audit": {
+    "activation": "Official World63, live plain walking continuation marker, on street, not exact bus/foot endpoint. New Map only lives inside one synchronous startFootSegment call; at most 16,384 sampled ground points, then uncached fallback. No initial route click optimization or retained cross-frame data.",
+    "staticInputs": "The repeated source read is outdoor blocker: fixed global extent, world.at tile room, same map-generation street-light bases, water/park-lake footprint, core fixture and tile boxes (including walking bus-sign pole base). Official world can update separate syncWorks/syncSites/syncFronts state between calls; no await/timer/update inside this path. Accessing a cold tile can populate the original cache and register door data; registration does not modify physical geometry, and every first ground probe still reads the original blocker. The per-call memo is dropped before other callbacks. No IDs, locks or data are written by the memo.",
+    "liveInputs": "Indoor/room, official room layout and floor are excluded while indoor. If coastService selects an active nearCoastFerry area, evaluate original walkable for that point every time (including live coastFerryWater, coastSea, coastDeck). Conditions/start still come from original guide and canWalk; no memo for authorization, pause, gate or access. Dynamic roadBodies exact occupancy and pedestrianVehicleBlocked swept check, separate roadWalkers on curb fallback, and roadPlace across road/zebra remain direct original calls. Geometry tests leave vehicle/collision authorization, drawn map, position, waypoints, rates and route planning budgets unchanged.",
+    "isolation": "Test stored alongside logic. Four alternating exact entry replays observed continuation elapsed old 332/329/336/323ms, new 178/221/195/219ms, static calls 51851→25277. Original first/next point arrays 190/126 exactly equal. With original northbound car `v10632/10694/-1` sampled at motion 640, ordinary126-point path crosses that fixed footprint; each variant instead returns same111-point unblocked path. These are isolated wall clock timings, not real browser/device timings; no guarantee and no inference about all half-second freezes."
+  },
+  "acceptance": {
+    "start": {
+      "name": "潮生调度站",
+      "streetDoor": [
+        8930223,
+        7698588
+      ],
+      "tile": [
+        10631,
+        10692
+      ],
+      "tileKey": 222724299
+    },
+    "destination": {
+      "name": "潮生商行",
+      "source": "road-891063835",
+      "streetDoor": [
+        8931514,
+        7700360
+      ],
+      "tile": [
+        10632,
+        10694
+      ],
+      "tileKey": 222765958,
+      "area": "潮生渔市 · 潮生东街"
+    },
+    "finder": "For a legitimately already present or normally arrived independent QA in 云埠, physically walk to original 潮生调度站 street door. Then 找地点, choose 步行, search 潮生商行 and select the checked 潮生渔市 · 潮生东街 entry (about 91m straight-line). Source Finder local survey radius is 2 tiles; this real entry is offset (+1,+2) from start. If not visible through the real search or legally reachable by the existing QA, mark blocked, never set a coordinate or stage a new route/ride.",
+    "continuation": "Let walking proceed naturally, keep the same destination and untouched map controls; only compare a comparable segment-end near [8931020,7699680]. Record RAF wall time on baseline and candidate in matched browser/conditions, unchanged layout/canvas and destination, and arrival as separate measurements. If a real pedestrian/vehicle detours before that continuation record as a different run, not a matched pass. Release gate: actual QA entry and browser performance evidence pending."
+  }
+}
