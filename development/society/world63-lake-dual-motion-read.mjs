@@ -24,7 +24,15 @@ function snapshot(h,clock){
  return Object.freeze(Object.fromEntries(headFields.map(k=>[k,h[k]])));
 }
 
-export function isolatedLakeMotionRead({env,owner,readLifeHead,readCommittedFoot,officialWorld,detectFooting}={}){
+export function isolatedLakeMotionRead(sources){return createObservation(sources,false)}
+export function isolatedLakeMotionReadWithProvenance(sources){return createObservation(sources,true)}
+
+// Internal-only: these two clocks came from the same trusted sample and keep
+// their original domain. The motion range is not a world-time interval.
+function createObservation({env,owner,readLifeHead,readCommittedFoot,officialWorld,detectFooting}={},includeProvenance){
+ let latest=null;
+ const lifeFields=headFields.slice(0,7);
+ const clockFields=['protocol','paused','rate','revision','worldMs','motionMs'];
  const enabled=env?.SOCIETY==='sandbox'&&env.WORLD63_DUAL_PHASE==='isolated-v1'&&typeof env?.WORLD_CLOCK?.fetch==='function'&&
   !!owner&&typeof owner==='object'&&typeof readLifeHead==='function'&&typeof readCommittedFoot==='function'&&
   typeof officialWorld?.at==='function'&&typeof detectFooting==='function';
@@ -47,6 +55,10 @@ export function isolatedLakeMotionRead({env,owner,readLifeHead,readCommittedFoot
       !['continuous-footing','continuous-foot-immersion'].includes(frame.motion.kind)||
       frame.motion.room!=='street'||!Array.isArray(frame.motion.segments)||frame.motion.segments.length<1||
       frame.motion.segments.length>64)return none('no-current-committed-foot-path');
+   const provenance=includeProvenance?Object.freeze({
+    source:frame.source,commitId,frameRevision:frame.frameRevision,blockerRevision:frame.blockerRevision,
+    clock,motionFromMs:frame.motion.from,motionAtMs:frame.motion.at,
+   }):null;
    const points=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
    // Snapshot the private sequence before another await; providers cannot mutate
    // the submitted trace while the current account and phase are being re-read.
@@ -63,10 +75,22 @@ export function isolatedLakeMotionRead({env,owner,readLifeHead,readCommittedFoot
    if(!current||!same(current,head,headFields)||!same(currentClock,clock,['protocol','rate','revision'])||
       currentClock.worldMs<clock.worldMs||currentClock.motionMs<clock.motionMs||
       currentClock.motionMs-clock.motionMs>250)return none('motion-head-changed');
+   if(provenance&&latest&&same(latest.head,head,lifeFields)){
+    const old=latest.provenance;
+    const repeated=provenance.commitId===old.commitId&&provenance.frameRevision===old.frameRevision&&
+     provenance.blockerRevision===old.blockerRevision&&provenance.motionFromMs===old.motionFromMs&&
+     same(clock,old.clock,clockFields);
+    if(!repeated&&(provenance.commitId===old.commitId||provenance.frameRevision<=old.frameRevision||
+       provenance.blockerRevision<old.blockerRevision||clock.revision<old.clock.revision||
+       clock.motionMs<=old.clock.motionMs||clock.worldMs<old.clock.worldMs))
+     return none('committed-motion-out-of-order');
+   }
    const foot=detectFooting(officialWorld,record);
    if(!foot||!['dry','shore','deep'].includes(foot.region)||typeof foot.completeDeep!=='boolean'||
       (foot.completeDeep&&foot.region!=='deep'))return none('footing-not-verified');
-   return Object.freeze({observed:true,region:foot.region,completeDeep:foot.completeDeep,maySettle:false});
+   if(provenance)latest={head,provenance};
+   return Object.freeze({observed:true,region:foot.region,completeDeep:foot.completeDeep,maySettle:false,
+    ...(provenance?{provenance}:{})});
   }catch{return none('motion-read-failed')}
  };
 }
