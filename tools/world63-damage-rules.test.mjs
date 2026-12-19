@@ -243,7 +243,7 @@ test('malformed vitals, unknown strikes, and historical terminal records are rej
  for(const [target,strike,reason] of [
   [malformed,{weapon:'pistol',location:'thigh'},'invalid-vitals'],
   [{...healthy,vitals:{armor:{head:{key:'bad',max:12,durability:13}}}},{weapon:'pistol',location:'head'},'invalid-armor'],
-  [healthy,{weapon:'rifle',location:'thigh'},'unknown-weapon'],
+  [healthy,{weapon:'laser',location:'thigh'},'unknown-weapon'],
   [healthy,{weapon:'pistol',location:'wing'},'unknown-location'],
   [{...healthy,health:0,incident:{stage:'dead'}},{weapon:'pistol',location:'head'},'unavailable-life'],
   [{...healthy,deceased:true},{weapon:'fist',location:'torso'},'unavailable-life']

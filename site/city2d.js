@@ -2824,6 +2824,7 @@ canvas.onclick=e=>{
    pickingDestination=false;
    openDestinationFinder({selected:{...selected,id:groundOnly?'map-ground':hit||'map-marker'},resolve,mapPick:true});return
   }
+  if(armory.holdingCombat?.()||armory.mapTapIntent?.()==='aim'){armory.choose([a,b]);if(a>=x)dir=1;else dir=-1;return}
   if(armory.aiming()){armory.choose([a,b]);if(armory.canUse())return}
   let person,closest=Infinity;
   for(const p of crowd){

@@ -138,7 +138,11 @@ flower 鲜花售卖车 pickup 93 37 39 1 4 71 flower 89800`],
 fieldclinic 驻军卫生保障车 panel 119 40 48 5 3 78 ambulance 528000
 signal 驻军通信保障车 expedition 108 39 44 4 3 85 satellite 458000
 shelter 驻军宿营保障车 heavy 140 41 54 3 12 68 tarp 598000
-fieldbus 驻军人员接驳车 coach 130 41 55 14 4 82 coach 668000`]
+fieldbus 驻军人员接驳车 coach 130 41 55 14 4 82 coach 668000`],
+ ['装甲车辆',`
+armoredsuv 装甲SUV utility 102 40 46 5 4 78 spare 428000
+tacticalapc 战术装甲运兵车 heavy 128 41 52 8 6 68 tarp 868000
+armoredtruck 装甲巡逻卡车 crew 114 40 46 4 5 74 boards 598000`]
 ];
 export const groups=['常用六款',...series.map(([group])=>group)];
 const shapes={

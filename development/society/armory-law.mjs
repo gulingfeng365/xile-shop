@@ -6,7 +6,7 @@ import {height,width} from '../../site/city2d-region.js';
 import {confinement,detention,detentionRoom,inCustody} from '../../site/city2d-law.js';
 import {duel,spendEffort} from '../../site/city2d-body.js';
 
-export const freshArmory=()=>({items:{},parts:0,selected:null,reputation:100,records:[]});
+export const freshArmory=()=>({items:{},parts:0,selected:null,reputation:100,records:[],ammo:90});
 export function lawRecord(a,now,label,loss,classification='违法'){
  a.reputation=Math.max(0,a.reputation-loss);
  a.records.unshift({at:now,label,classification});

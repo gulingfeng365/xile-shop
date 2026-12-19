@@ -1,6 +1,13 @@
 // Bound to the authenticated owner-mode World63 Worker dispatch; never read
 // from a browser-supplied command, query, UI toggle or world clock sample.
 export const world63LifePolicy=Object.freeze({mortality:'disabled',revision:'development-nonlethal-v1'});
+// Development NPCs take real Shield + HP and bloodless injury, then recover
+// fully after 10 in-game minutes. Permanent death and identity replacement stay off.
+export const world63NpcCombatPolicy=Object.freeze({
+ npcDamage:'applied',recoverMs:10*60*1000,revision:'development-npc-recover-10m-v1'
+});
+export const npcTakesActualCombatDamage=policy=>policy?.npcDamage!=='feedback-only';
+export const npcCombatRecoverMs=policy=>Number.isSafeInteger(policy?.recoverMs)?policy.recoverMs:10*60*1000;
 export const continuationBlocked=policy=>policy?.mortality==='disabled';
 export const continuationBlockedMessage='开发阶段暂停角色死亡与接续，现有历史记录不变。';
 const terminal=p=>p?.incident?.stage==='dead'||p?.lifeStatus==='deceased'||p?.deceased===true;
