@@ -58,6 +58,8 @@ function createObservation({env,owner,readLifeHead,readCommittedFoot,officialWor
    const provenance=includeProvenance?Object.freeze({
     source:frame.source,commitId,frameRevision:frame.frameRevision,blockerRevision:frame.blockerRevision,
     clock,motionFromMs:frame.motion.from,motionAtMs:frame.motion.at,
+    ...(integer(frame.sceneFrameRevision)&&integer(frame.sceneControlRevision)?{
+     sceneFrameRevision:frame.sceneFrameRevision,sceneControlRevision:frame.sceneControlRevision}:{}),
    }):null;
    const points=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
    // Snapshot the private sequence before another await; providers cannot mutate
@@ -79,6 +81,7 @@ function createObservation({env,owner,readLifeHead,readCommittedFoot,officialWor
     const old=latest.provenance;
     const repeated=provenance.commitId===old.commitId&&provenance.frameRevision===old.frameRevision&&
      provenance.blockerRevision===old.blockerRevision&&provenance.motionFromMs===old.motionFromMs&&
+     provenance.sceneFrameRevision===old.sceneFrameRevision&&provenance.sceneControlRevision===old.sceneControlRevision&&
      same(clock,old.clock,clockFields);
     if(!repeated&&(provenance.commitId===old.commitId||provenance.frameRevision<=old.frameRevision||
        provenance.blockerRevision<old.blockerRevision||clock.revision<old.clock.revision||

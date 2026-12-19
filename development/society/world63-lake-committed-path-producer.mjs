@@ -92,7 +92,9 @@ export function isolatedLakeMotionProducer({policy,owner,streamId,officialWorld,
    const record=Object.freeze({kind:'continuous-footing',room:'street',from,at,
     segments:Object.freeze([Object.freeze({from,to:at,start,end,motion})])});
    latest=Object.freeze({...head,owner,committed:true,source:'isolated-world63-committed-foot-v1',
-    commitId:idKey,frameRevision:sequence,blockerRevision:revision,motion:record});
+    commitId:idKey,frameRevision:sequence,blockerRevision:revision,
+    ...(nat(pinned.sceneFrameRevision)&&nat(pinned.sceneControlRevision)?{
+     sceneFrameRevision:pinned.sceneFrameRevision,sceneControlRevision:pinned.sceneControlRevision}:{}),motion:record});
    cursor={head,x,y,tile:old.tile};
    return Object.freeze({ok:true,commitId:idKey,maySettle:false});
   }catch{return rejected('motion-authority-unavailable')}finally{busy=false}

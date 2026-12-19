@@ -25,30 +25,7 @@ export function isolatedLakeSceneOperations({policy,enabled=false,env,owner,read
     env.WORLD63_DUAL_PHASE!=='isolated-v1'||env.WORLD63_LAKE_DURABLE!=='isolated-v1')return inert;
  if(!owner||typeof owner!=='object'||typeof readHead!=='function'||typeof localScene?.read!=='function')
   return inert;
- async function captureBlockers(pin,extent,oldFoot){
-  try{
-   if(!Number.isFinite(oldFoot?.x)||!Number.isFinite(oldFoot?.y))return null;
-   const head=await readHead();
-   if(!same(head,pin,headKeys)||!same(head.clock,pin.clock,clockKeys)||
-      !nat(head.controlRevision)||!nat(head.frameRevision))return null;
-   const wanted=Object.freeze(ext(extent));
-   if(!Object.values(wanted).every(nat))return null;
-   const scene=await localScene.read(owner,pin.clock,wanted);
-   if(scene?.source!=='isolated-world63-local-physics-v1'||scene.complete!==true||!inside(scene.coverage,wanted)||
-      !same(scene,head,sceneKeys)||scene.clockRevision!==pin.clock.revision||
-      scene.motionMs!==pin.clock.motionMs||scene.worldMs!==pin.clock.worldMs||
-      scene.foot?.level!=='surface'||scene.foot?.mode!=='foot'||scene.foot.x!==oldFoot.x||scene.foot.y!==oldFoot.y||
-      scene.foot.frameRevision!==scene.frameRevision||scene.foot.motionMs!==scene.motionMs||
-      !Array.isArray(scene.vehicles)||!Array.isArray(scene.obstacles)||scene.obstacles.length>128||
-      scene.vehicles.some(x=>!layers.has(x?.level)||x.level==='surface')||
-      scene.obstacles.some(x=>!layers.has(x?.level)))return null;
-   const boxes=scene.obstacles.filter(x=>x.level==='surface').map(surfaceBox);
-   if(boxes.some(x=>!x))return null;
-   const current=await readHead();
-   if(!same(current,head,[...headKeys,...sceneKeys])||!same(current.clock,head.clock,clockKeys))return null;
-   return {...pin,owner,committed:true,coverage:scene.coverage,boxes};
-  }catch{return null}
- }
+ const captureBlockers=isolatedLakeSceneCoverage({owner,readHead,localScene});
  const bridge=isolatedLakeDurableBridge({...sources,policy:isolatedLakeDurableBridgePolicy,env,owner,readHead,captureBlockers});
  const denied=reason=>Object.freeze({ok:false,reason,maySettle:false});
  const life=['uid','cid','sessionBinding','generation','worldEpoch','epochWorldMs','topologyVersion','authorityId','entityId','version'];
@@ -88,4 +65,35 @@ export function isolatedLakeSceneOperations({policy,enabled=false,env,owner,read
   }catch{return denied('resync-identity-not-authorized')}
  }
  return Object.freeze({restore,resync,step:bridge.step,readCommittedFoot:bridge.readCommittedFoot});
+}
+
+// Private original Fleet scene gate, shared by movement and read-only observations.
+export function isolatedLakeSceneCoverage({owner,readHead,localScene}={}){
+ if(!owner||typeof owner!=='object'||typeof readHead!=='function'||typeof localScene?.read!=='function')return async()=>null;
+ async function captureBlockers(pin,extent,oldFoot){
+  try{
+   if(!Number.isFinite(oldFoot?.x)||!Number.isFinite(oldFoot?.y))return null;
+   const head=await readHead();
+   if(!same(head,pin,headKeys)||!same(head.clock,pin.clock,clockKeys)||
+      !nat(head.controlRevision)||!nat(head.frameRevision))return null;
+   const wanted=Object.freeze(ext(extent));
+   if(!Object.values(wanted).every(nat))return null;
+   const scene=await localScene.read(owner,pin.clock,wanted);
+   if(scene?.source!=='isolated-world63-local-physics-v1'||scene.complete!==true||!inside(scene.coverage,wanted)||
+      !same(scene,head,sceneKeys)||scene.clockRevision!==pin.clock.revision||
+      scene.motionMs!==pin.clock.motionMs||scene.worldMs!==pin.clock.worldMs||
+      scene.foot?.level!=='surface'||scene.foot?.mode!=='foot'||scene.foot.x!==oldFoot.x||scene.foot.y!==oldFoot.y||
+      scene.foot.frameRevision!==scene.frameRevision||scene.foot.motionMs!==scene.motionMs||
+      !Array.isArray(scene.vehicles)||!Array.isArray(scene.obstacles)||scene.obstacles.length>128||
+      scene.vehicles.some(x=>!layers.has(x?.level)||x.level==='surface')||
+      scene.obstacles.some(x=>!layers.has(x?.level)))return null;
+   const boxes=scene.obstacles.filter(x=>x.level==='surface').map(surfaceBox);
+   if(boxes.some(x=>!x))return null;
+   const current=await readHead();
+   if(!same(current,head,[...headKeys,...sceneKeys])||!same(current.clock,head.clock,clockKeys))return null;
+   return {...pin,owner,committed:true,coverage:scene.coverage,boxes,
+    sceneFrameRevision:scene.frameRevision,sceneControlRevision:scene.controlRevision};
+  }catch{return null}
+ }
+ return captureBlockers;
 }

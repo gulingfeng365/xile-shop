@@ -23,16 +23,16 @@ function nearBank(world,m,expectedTile){
  const inSame=(px,py)=>world.at(px,py)===tile&&!blocker('street',px,py,world,true,true);
  if(!inSame(...s.start)||!inSame(x,y))return null;
  const bank=lakeReturnPoint(tile,x,y,(px,py,final)=>inSame(px,py)&&(!final||!lakeFooting(tile,px,py)));
- return bank&&Math.hypot(bank.x-x,bank.y-y)<=nearReach?{region:'shore',completeDeep:false}:null;
+ return bank&&Math.hypot(bank.x-x,bank.y-y)<=nearReach?{x,y,bank}:null;
 }
-export function isolatedPracticeShoreRead({policy,enabled=false,env,owner,officialWorld,readLifeHead,readCommittedFoot,lakeVenue,lakeTileKey}={}){
+export function isolatedPracticeShoreRead({policy,enabled=false,env,owner,officialWorld,readLifeHead,readCommittedFoot,lakeVenue,lakeTileKey,checkCurrentShore}={}){
  const on=policy===isolatedPracticeShorePolicy&&enabled===true&&env?.SOCIETY==='sandbox'&&
   env.WORLD63_DUAL_PHASE==='isolated-v1'&&env.WORLD63_LAKE_PRACTICE==='isolated-v1'&&
   !!owner&&typeof owner==='object'&&typeof readLifeHead==='function'&&
   key(lakeVenue)&&Number.isSafeInteger(lakeTileKey)&&lakeTileKey>0;
  return async (caller,frameRef)=>{
   if(!on||caller!==owner)return absent();
-  let before;
+  let before,near;
   const currentLife=async()=>{
    const head=await readLifeHead();
    if(!floor(head))return null;
@@ -40,7 +40,10 @@ export function isolatedPracticeShoreRead({policy,enabled=false,env,owner,offici
    return same(head,before,scope)?head:null;
   };
   const observe=isolatedLakeMotionReadWithProvenance({env,owner,officialWorld,
-   readLifeHead:currentLife,readCommittedFoot,detectFooting:(world,motion)=>nearBank(world,motion,lakeTileKey)});
+   readLifeHead:currentLife,readCommittedFoot,detectFooting:(world,motion)=>{
+    near=nearBank(world,motion,lakeTileKey);
+    return near?{region:'shore',completeDeep:false}:null;
+   }});
   const result=await observe(owner,frameRef);
   if(!result.observed||result.region!=='shore')return absent();
   try{
@@ -50,6 +53,7 @@ export function isolatedPracticeShoreRead({policy,enabled=false,env,owner,offici
    const check=await r.json(),head=await currentLife();
    if(!head||!same(check,expected,phase)||!Number.isSafeInteger(check.worldMs)||!Number.isSafeInteger(check.motionMs)||
       check.worldMs<expected.worldMs||check.motionMs<expected.motionMs||check.motionMs-expected.motionMs>60)return absent();
+   if(checkCurrentShore&&await checkCurrentShore(head,receipt,near)!==true)return absent();
    return Object.freeze({available:true,source:'isolated-world63-shallow-shore-v1',lakeVenue,frameRef:receipt.commitId,
     clock:Object.freeze({worldMs:expected.worldMs,motionMs:expected.motionMs,revision:expected.revision}),
     shore:'shallow',maySettle:false});
