@@ -1,0 +1,43 @@
+{
+  "issue": "#29",
+  "status": "production-input isolated preflight only; not deployed or browser acceptance",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "worker": "xile-world63-official",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "96e2ea5064c1a04cba06f5661dbd232aceb03b29b841c44971074293ea349070",
+      "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 359467,
+      "hunks": [
+        {
+          "line": 3452,
+          "before": "const sunnyLight=showcaseLight();\nlet sunnyShowcaseLit=false;\nfunction setSunnyShowcaseLit(on){\n sunnyShowcaseLit=on;lastPaint='';\n if(on)canvas.dataset.sunnyShowcase='lit';else delete canvas.dataset.sunnyShowcase;\n}\nfunction sunnyContext(radius){\n const scope=society?.visualReturnScope();\n return world63OwnerPlay&&scope&&!society.sessionRejected()&&society.live()&&indoor()&&\n  sunnyMallFloor(world.venues.get(here()),floor)&&!document.hidden&&walkable(x,y)&&\n  Math.hypot(x-sunnyShowcase.x,y-sunnyShowcase.y)<=radius?{room:roomKey(),scope}:null;\n}\nfunction openSunnyShowcase(){\n const context=sunnyContext(sunnyShowcase.front);\n if(!context||near()!=='mall-showcase'){tell('请走近展柜再查看。');return}\n const on=sunnyLight.current(context,performance.now());\n $('title').textContent='晴日商场 · 橱窗展柜';\n $('body').textContent='这是展示柜，不是收银柜台。可点亮灯光观察现有陈列，不买卖展品。';\n $('visit').hidden=true;\n $('rides').replaceChildren(button(on?'关闭展柜灯':'点亮展柜灯',()=>{\n  const current=sunnyContext(sunnyShowcase.front);\n  if(!current||current.scope!==context.scope||near()!=='mall-showcase'){\n   $('body').textContent='请留在展柜旁再操作。';return\n  }\n  const next=sunnyLight.toggle(current,performance.now());\n  if(next===null)return;\n  setSunnyShowcaseLit(next);modal.close();\n  tell(next?'展柜灯已点亮。约 15 秒后或走开展柜时会自动熄灭。':'展柜灯已关闭。');\n }));\n clearInput();modal.showModal();\n}\n",
+          "after": "const sunnyLight=showcaseLight(),sunnyShowcaseLabel=on=>on?'关闭展柜灯':'点亮展柜灯';\nlet sunnyShowcaseLit=false,sunnyShowcaseButton=null;\nfunction setSunnyShowcaseLit(on){\n sunnyShowcaseLit=on;lastPaint='';\n if(on)canvas.dataset.sunnyShowcase='lit';else delete canvas.dataset.sunnyShowcase;\n if(sunnyShowcaseButton&&modal.open&&$('rides').contains(sunnyShowcaseButton)){\n  const label=sunnyShowcaseLabel(on);\n  if(sunnyShowcaseButton.textContent!==label)sunnyShowcaseButton.textContent=label;\n }\n}\nfunction sunnyContext(radius){\n const scope=society?.visualReturnScope();\n return world63OwnerPlay&&scope&&!society.sessionRejected()&&society.live()&&indoor()&&\n  sunnyMallFloor(world.venues.get(here()),floor)&&!document.hidden&&walkable(x,y)&&\n  Math.hypot(x-sunnyShowcase.x,y-sunnyShowcase.y)<=radius?{room:roomKey(),scope}:null;\n}\nfunction openSunnyShowcase(){\n const context=sunnyContext(sunnyShowcase.front);\n if(!context||near()!=='mall-showcase'){tell('请走近展柜再查看。');return}\n const on=sunnyLight.current(context,performance.now());\n $('title').textContent='晴日商场 · 橱窗展柜';\n $('body').textContent='这是展示柜，不是收银柜台。可点亮灯光观察现有陈列，不买卖展品。';\n $('visit').hidden=true;\n const control=button(sunnyShowcaseLabel(on),()=>{\n  if(!modal.open||!$('rides').contains(control))return;\n  const current=sunnyContext(sunnyShowcase.front);\n  if(!current||current.scope!==context.scope||near()!=='mall-showcase'){\n   $('body').textContent='请留在展柜旁再操作。';return\n  }\n  const t=performance.now(),active=sunnyLight.current(current,t);\n  if(control.textContent!==sunnyShowcaseLabel(active)){setSunnyShowcaseLit(active);return}\n  const next=sunnyLight.toggle(current,t);\n  if(next===null)return;\n  setSunnyShowcaseLit(next);modal.close();\n  tell(next?'展柜灯已点亮。约 15 秒后或走开展柜时会自动熄灭。':'展柜灯已关闭。');\n });\n sunnyShowcaseButton=control;\n $('rides').replaceChildren(control);\n modal.addEventListener('close',()=>{if(sunnyShowcaseButton===control)sunnyShowcaseButton=null},{once:true});\n clearInput();modal.showModal();\n}\n"
+        }
+      ]
+    }
+  ],
+  "unchangedSource": {
+    "path": "/city2d-enterprise.js",
+    "officialSha256": "cfaf40903654de8a2fedb2c555be1054daca8e8a6196e4e81347e20fbd59c50f",
+    "fixture": "actual showcaseLight, sunnyMallFloor, plot and geometry; no added rights or game assets"
+  },
+  "test": {
+    "path": "development/society/world63-showcase-current-lamp.test.mjs",
+    "command": "node --experimental-vm-modules --test development/society/world63-showcase-current-lamp.test.mjs",
+    "node": "v24.24.0",
+    "old": "2/5",
+    "candidate": "5/5",
+    "gitMirror": "5/5",
+    "firstFailure": "At the existing 15-second expiry the original room lamp was off, but its visible button still advertised 关闭展柜灯. A click with no intervening frame toggled it back on."
+  },
+  "scope": "Existing free fictional ground-floor glass display only. The old map frame turns the lamp off on its existing timer and updates just the open original button. A click with expired display state is read-only, relabels, and cannot reenable lighting unless a deliberate following click is delivered. Removed controls and unrelated dialogs do not affect the lamp. No clock, rates, camera, map position, economy, outside provider, account or game data changes.",
+  "officialAcceptance": "If separately authorized and published, use the original free 晴日商场 ground-floor exhibit under an ordinary test identity with no transactions. Read the existing display, press 点亮展柜灯, reopen before 15 seconds at the same legal in-game position and initially read 关闭展柜灯. Keep the panel open through 15 actual seconds; verify the light and label change once. For the no-frame case leave the pane hidden then return under an authorized QA; first stale close must not light it. Do not claim pending when the ordinary screen has never been seen."
+}

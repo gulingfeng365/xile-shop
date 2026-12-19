@@ -3403,11 +3403,15 @@ function readPublicLibraryTable(){
  };
  show();modal.showModal();
 }
-const sunnyLight=showcaseLight();
-let sunnyShowcaseLit=false;
+const sunnyLight=showcaseLight(),sunnyShowcaseLabel=on=>on?'关闭展柜灯':'点亮展柜灯';
+let sunnyShowcaseLit=false,sunnyShowcaseButton=null;
 function setSunnyShowcaseLit(on){
  sunnyShowcaseLit=on;lastPaint='';
  if(on)canvas.dataset.sunnyShowcase='lit';else delete canvas.dataset.sunnyShowcase;
+ if(sunnyShowcaseButton&&modal.open&&$('rides').contains(sunnyShowcaseButton)){
+  const label=sunnyShowcaseLabel(on);
+  if(sunnyShowcaseButton.textContent!==label)sunnyShowcaseButton.textContent=label;
+ }
 }
 function sunnyContext(radius){
  const scope=society?.visualReturnScope();
@@ -3422,16 +3426,22 @@ function openSunnyShowcase(){
  $('title').textContent='晴日商场 · 橱窗展柜';
  $('body').textContent='这是展示柜，不是收银柜台。可点亮灯光观察现有陈列，不买卖展品。';
  $('visit').hidden=true;
- $('rides').replaceChildren(button(on?'关闭展柜灯':'点亮展柜灯',()=>{
+ const control=button(sunnyShowcaseLabel(on),()=>{
+  if(!modal.open||!$('rides').contains(control))return;
   const current=sunnyContext(sunnyShowcase.front);
   if(!current||current.scope!==context.scope||near()!=='mall-showcase'){
    $('body').textContent='请留在展柜旁再操作。';return
   }
-  const next=sunnyLight.toggle(current,performance.now());
+  const t=performance.now(),active=sunnyLight.current(current,t);
+  if(control.textContent!==sunnyShowcaseLabel(active)){setSunnyShowcaseLit(active);return}
+  const next=sunnyLight.toggle(current,t);
   if(next===null)return;
   setSunnyShowcaseLit(next);modal.close();
   tell(next?'展柜灯已点亮。约 15 秒后或走开展柜时会自动熄灭。':'展柜灯已关闭。');
- }));
+ });
+ sunnyShowcaseButton=control;
+ $('rides').replaceChildren(control);
+ modal.addEventListener('close',()=>{if(sunnyShowcaseButton===control)sunnyShowcaseButton=null},{once:true});
  clearInput();modal.showModal();
 }
 function desk(){
