@@ -1,0 +1,56 @@
+{
+  "schema": "xile-worker-two-asset-preflight-v1",
+  "status": "exact-memory-preflight; Chromium and official acceptance pending",
+  "scope": "Existing official World63 plain walking guidance only: neutral initial press on the existing joystick must not be interpreted as player takeover.",
+  "baseline": {
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "gitArchive": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "candidate": {
+    "logicGit": "a38cc8d3dfbe139c43ee89ded96336046dccaa77",
+    "workerSha256": "a6c41ea7c2e1d70d4a1b5944b86bca2ced5f6b6e1aa918b70ab0bb6259e1bb8d",
+    "compiler": "Web CompressionStream gzip in Cloudflare read-only connector; other compressors may yield different gzip/Worker SHA, not different raw asset SHA."
+  },
+  "rollback": {
+    "sha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "procedure": "Keep both original base64 gzip literals from verified original Worker; replace candidate literals with originals, then require whole Worker byte equality. Do not re-compress the originals for rollback. Other assets, deployment bindings and account data unchanged."
+  },
+  "cache": {
+    "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+    "new": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-neutral-walk-stick-a38cc8d",
+    "scriptLoads": 1,
+    "evidence": "Exactly one static HTML map script declaration; this is not a browser network capture. Use a fresh isolated document; inspect the single candidate root URL and no request to its prior root URL in that new document. Never mix from different release bases."
+  },
+  "patches": [
+    {
+      "path": "/city2d.js",
+      "rawBefore": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "rawAfter": "a12e2372a9007c1d1758103daee60d77d0a8b92f71f0f6763f0628382b95a089",
+      "gzipBefore": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+      "gzipAfter": "a347793eb8568dbcdf5f8dd2b0565f8434ae9bc72ca53cac801ff2258dfc801a",
+      "oldCount": 1,
+      "newCount": 1,
+      "before": "function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}\nfunction clearInput(){cab?.stop();gear?.release();release();down.clear()}\nfunction joystick(e){\n  if(stickPointer!==e.pointerId)return;\n  const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);\n  stick=len<6?[0,0]:[dx/Math.max(len,r*.6),dy/Math.max(len,r*.6)];\n  leverInput(stick[1]);\n  stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'\n}\nstickEl.onpointerdown=e=>{if(!mapEntryPainted||stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};\nstickEl.onpointermove=joystick;\nstickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer){release();rememberStreetView(true)}};",
+      "after": "let walkingStickOrigin=null;\nfunction release(){walkingStickOrigin=null;leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}\nfunction clearInput(){cab?.stop();gear?.release();release();down.clear()}\nfunction joystick(e){\n  if(stickPointer!==e.pointerId)return;\n  if(walkingStickOrigin){\n   const [x,y]=walkingStickOrigin;\n   if(Math.hypot(e.clientX-x,e.clientY-y)<14)return;\n   walkingStickOrigin=null\n  }\n  const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);\n  stick=len<6?[0,0]:[dx/Math.max(len,r*.6),dy/Math.max(len,r*.6)];\n  leverInput(stick[1]);\n  stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'\n}\nstickEl.onpointerdown=e=>{\n if(!mapEntryPainted||stickPointer!==null)return;\n stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);\n // Grabbing off-centre does not by itself replace an ordinary foot route.\n if(world63OwnerPlay&&waypoint?.transit&&waypoint.mode==='步行'&&canPlanAtFeet())walkingStickOrigin=[e.clientX,e.clientY];\n joystick(e)\n};\nstickEl.onpointermove=joystick;\nstickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer){release();rememberStreetView(true)}};"
+    },
+    {
+      "path": "/open-world.html",
+      "rawBefore": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "rawAfter": "f218028eb5b6605e833e47d28f6b14a70b8d0cb433a666ebb59121f7a5376218",
+      "gzipBefore": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+      "gzipAfter": "f325902f3ed57d620a74bd2679f4a30eaf20c74a3f6eaa0391c0c1b4caf78813",
+      "oldCount": 1,
+      "newCount": 1,
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-neutral-walk-stick-a38cc8d"
+    }
+  ],
+  "isolationAcceptance": {
+    "available": false,
+    "entry": "On baseline and candidate separately, load /open-world on the existing authorized isolated fixture only; real deployed HTML/JS asset shapes, coarse touch points and initial visible map. Use the actual 找地点 destination result 总统府, choosing 步行 and starting the existing route; only use a fixture whose current real street start shows a nontrivial active walking route there. No bootstrapped waypoint, injected route, tile relocation or official sign-in. Confirm #bearing names 总统府 and #journeyStatus says 步行导航中 before starting. If the fixture is not ready or route blocked/arrives before the gesture, report blocked.",
+    "gesture": "Read the live #stick box. Begin one touch at its horizontal center+12 CSS px and vertical center (inside stick). Hold 450ms without moving and then, while the same captured trusted touch id is still down, sample net +13 CSS px then +14 CSS px horizontally to the right of the initial touch. Listen passively for target/pointerId/pointerType/isTrusted and capture; use a real touch engine or genuine CDP touch input, never dispatchEvent. Compare route identity via #bearing and #journeyStatus; old zero-net hold is expected to take over wrongly, candidate 0/13 stays ordinary walking with same destination and at 14 hands over to manual controls without swapping destination. Release before repeating.",
+    "negative": "With no other dialog open, start the same route and hold a neutral touch, press Escape with map focus. Confirm active guidance cancels. While that same touch remains held it may cross +14 and control ordinary walking, but must not restart the route. Repeat with a short naturally completed route if fixture has a known unblocked nearby real destination: after arrival while held, test same-id +14, release, and fresh touch (no latch left; new press without a route acts immediately). Pointer up/cancel/lost capture clear the owner latch; changes are not forced by cancel/arrival. Never test e.g. in bus/tram or transform Escape handling.",
+    "report": "Record fixture and candidate digest, view box and coarse pointer match, actual route/ID, first divergent action, computed deltas and trusted pointer sequence. Chromium emulation is not Android or official acceptance; no frame-rate claim."
+  }
+}
