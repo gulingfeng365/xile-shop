@@ -26,9 +26,10 @@ export function encodeIsolatedLakeAuthority({authorityId,entityId,streamId,head}
     !positive(head.generation)||!positive(head.version)||!positive(head.blockerRevision)||!nat(head.epochWorldMs)||
     !nat(head.processedWorldMs)||head.epochWorldMs>head.processedWorldMs||!clockOK(head.clock)||
     head.processedWorldMs>head.clock.worldMs)return null;
- return JSON.stringify({authorityId,entityId,streamId,head:{...pick(head,keys),clock:pick(head.clock,clockKeys)}});
+ const native=positive(head.frameRevision)&&positive(head.controlRevision)?pick(head,['frameRevision','controlRevision']):{};
+ return JSON.stringify({authorityId,entityId,streamId,head:{...pick(head,keys),clock:pick(head.clock,clockKeys),...native}});
 }
-export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoot,readWetTile}={}){
+export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoot,readWetTile,readNativeAdmission}={}){
  if(policy!==isolatedLakeDurablePolicy||env?.SOCIETY!=='sandbox'||env.WORLD63_LAKE_DURABLE!=='isolated-v1'||
   typeof db?.prepare!=='function'||!owner||typeof owner!=='object'||!id(slot)||
   typeof readCommittedFoot!=='function'||typeof readWetTile!=='function')throw Error('private isolated lake storage required');
@@ -71,7 +72,7 @@ export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoo
    who.head.uid,who.head.cid,who.head.generation,who.head.worldEpoch,who.head.epochWorldMs,who.head.topologyVersion,who.head.version);
   return r?Object.freeze({fence:r.fence,revision:r.revision}):null;
  }
- async function commitEntityFrame(caller,who,fence,previous,commitId){
+ async function commitEntityFrame(caller,who,fence,previous,commitId,nativeTicket){
   const pinned=valid(caller,who);
   if(!pinned||!positive(fence)||!id(previous)||!id(commitId))return null;who=snapshot(who,pinned);
   // The request contains no coordinate. Only the exact trusted producer output
@@ -87,20 +88,58 @@ export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoo
      (s.motion==='held')!==(s.start[0]===s.end[0]&&s.start[1]===s.end[1]))return null;
   const [sx,sy]=s.start,[x,y]=s.end,tileKey=readWetTile(x,y);
   if(!positive(tileKey))return null;
+  let action=null;
+  if(nativeTicket!==undefined){
+   if(typeof readNativeAdmission!=='function')return null;
+   const proof=await readNativeAdmission(owner,nativeTicket);
+   const delta=[x-sx,y-sy],allowed={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]};
+   const d=allowed[proof?.direction];
+   if(proof?.issuer!==owner||proof?.kind!=='isolated-live-native-action-v1'||!id(proof.actionId)||!positive(proof.actionSequence)||
+      !d||!same(proof,who.head,keys)||!same(proof.clock,who.head.clock,clockKeys)||proof.fence!==fence||
+      s.motion!=='linear'||Math.sign(delta[0])!==d[0]||Math.sign(delta[1])!==d[1]||
+      !positive(f.sceneFrameRevision)||!positive(f.sceneControlRevision)||
+      f.sceneFrameRevision!==proof.sceneFrameRevision||f.sceneControlRevision!==proof.sceneControlRevision||
+      f.sceneFrameRevision!==who.head.frameRevision||f.sceneControlRevision!==who.head.controlRevision||
+      proof.authorityId!==who.authorityId||proof.entityId!==who.entityId||proof.streamId!==who.streamId||
+      proof.processKey!==who.processKey)return null;
+   action={actionId:proof.actionId,actionSequence:proof.actionSequence,
+    sceneFrameRevision:f.sceneFrameRevision,controlRevision:f.sceneControlRevision};
+  }
   const body=JSON.stringify({...pick(f,keys),clock:pick(f.clock,clockKeys),
    authorityId:who.authorityId,entityId:who.entityId,streamId:who.streamId,
-   committed:true,source:iso,lastCommitId:commitId,room:'street',mode:'foot',x,y,tileKey});
+   committed:true,source:iso,lastCommitId:commitId,room:'street',mode:'foot',x,y,tileKey,
+   ...(action?{nativeAction:action}:{})});
   const written=await ps(`UPDATE isolated_lake_entity AS e SET revision=?,frame=?,body=?,anchor_motion=NULL
    WHERE slot=? AND revision=? AND frame+1=? AND process=? AND fence=? AND fenced=0 AND ${auth}
    AND json_extract(body,'$.authorityId')=? AND json_extract(body,'$.entityId')=? AND json_extract(body,'$.streamId')=?
    AND json_extract(body,'$.uid')=? AND json_extract(body,'$.cid')=? AND json_extract(body,'$.generation')=?
    AND json_extract(body,'$.worldEpoch')=? AND json_extract(body,'$.epochWorldMs')=? AND json_extract(body,'$.topologyVersion')=?
    AND json_extract(body,'$.version')=? AND json_extract(body,'$.x')=? AND json_extract(body,'$.y')=?
-   AND COALESCE(anchor_motion,json_extract(body,'$.clock.motionMs'))=? RETURNING revision`,
+   AND COALESCE(anchor_motion,json_extract(body,'$.clock.motionMs'))=?
+   AND (?=0 OR COALESCE(json_extract(body,'$.nativeAction.actionSequence'),0)<?) RETURNING revision`,
    commitId,f.frameRevision,body,slot,previous,f.frameRevision,who.processKey,fence,pinned,
    who.authorityId,who.entityId,who.streamId,who.head.uid,who.head.cid,who.head.generation,
-   who.head.worldEpoch,who.head.epochWorldMs,who.head.topologyVersion,who.head.version,sx,sy,m.from);
+   who.head.worldEpoch,who.head.epochWorldMs,who.head.topologyVersion,who.head.version,sx,sy,m.from,action?.actionSequence??0,action?.actionSequence??0);
   return written?Object.freeze({revision:written.revision,maySettle:false}):null;
  }
- return Object.freeze({loadCommittedEntity,claimCommittedEntity,activeFence,commitEntityFrame});
+ // One scoped SELECT of the very row written by the action CAS. No second
+ // store, synthesized acknowledgement or fallback to UI coordinates.
+ async function readAtomicActionFrame(caller,who,fence,commitId){
+  const pinned=valid(caller,who);if(!pinned||!positive(fence)||!id(commitId))return null;who=snapshot(who,pinned);
+  const row=await ps(`SELECT body FROM isolated_lake_entity e
+   WHERE slot=? AND process=? AND fence=? AND fenced=0 AND revision=? AND ${auth}`,
+   slot,who.processKey,fence,commitId,pinned);
+  const body=row?JSON.parse(row.body):null,action=body?.nativeAction;
+  if(body?.source!==iso||body.committed!==true||body.lastCommitId!==commitId||
+     !id(action?.actionId)||!positive(action?.actionSequence)||!same(body,who.head,keys)||
+     !same(body.clock,who.head.clock,clockKeys)||!same(body,who,['authorityId','entityId','streamId'])||
+     action.sceneFrameRevision!==who.head.frameRevision||action.controlRevision!==who.head.controlRevision)return null;
+  return Object.freeze({...pick(body,keys),clock:Object.freeze(pick(body.clock,clockKeys)),
+   authorityId:body.authorityId,entityId:body.entityId,fence,commitId,
+   actionId:action.actionId,actionSequence:action.actionSequence,
+   sceneFrameRevision:action.sceneFrameRevision,frameRevision:action.sceneFrameRevision,controlRevision:action.controlRevision,
+   source:'isolated-world63-action-frame-durable-v1',committed:true,room:'street',locomotion:'foot',
+   settledFoot:Object.freeze({x:body.x,y:body.y})});
+ }
+ return Object.freeze({loadCommittedEntity,claimCommittedEntity,activeFence,commitEntityFrame,readAtomicActionFrame});
 }
