@@ -17,6 +17,19 @@ const inverseBody=p=>{
  return same
 };
 const rowsEqual=(x,y)=>x==null||y==null?x===y:isDeepStrictEqual(JSON.parse(JSON.stringify(x)),JSON.parse(JSON.stringify(y)));
+export const isolatedRecoveryWindowMs=300000;
+const rehearsalProofs=new WeakMap();
+// Only the completed local SQLite rehearsal can mint a handle. This read
+// exports status, not a backup object, identity, secret, or action.
+export function checkIsolatedRecoveryEvidence(handle,{uid,cid,generation,epoch,version,worldMs}={}){
+ const m=handle&&(typeof handle==='object'||typeof handle==='function')?rehearsalProofs.get(handle):null;
+ if(!m)return 'missing';
+ if(uid!==m.uid||cid!==m.cid||generation!==m.generation||epoch?.request_id!==m.epoch||
+    epoch?.world_ms!==m.epochMs||version!==m.version)return 'scope-mismatch';
+ if(!natural(worldMs)||worldMs<m.worldMs||worldMs>=m.expires||performance.now()-m.localIssued>=isolatedRecoveryWindowMs)
+  return 'expired';
+ return 'verified-isolated';
+}
 const walletSql=`SELECT u.balance,b.deposit,b.frozen,
  (SELECT count(*) FROM bank_events r WHERE r.user_id=u.id) AS bank_n,
  (SELECT count(*) FROM wallet_ledger r WHERE r.user_id=u.id) AS wallet_n,
@@ -124,5 +137,21 @@ export function createIsolatedLineageRecoveryFixture(initial){
   }
   return stop('latest-state-changed');
  }
- return {...fixture,capture,seal,undo};
+ async function recoveryEvidence(uid,token){
+  const b=memo.get(token),f=b?.forward;
+  if(b?.uid!==uid||!f)return null;
+  const reversed=await receipt(uid,undoKey(f.event)),s=await readState(db),epoch=await readWorld63Epoch(db);
+  const target=await person(uid),clock=await readClock(env);
+  if(!reversed||reversed.delta!==0||reversed.version!==s.version||target?.revision!==reversed.version||
+     target.body!==b.row.body||!rowsEqual(epoch,b.epoch)||clock.paused||clock.worldMs<reversed.world_ms||
+     clock.worldMs>=reversed.world_ms+isolatedRecoveryWindowMs||
+     reversed.command!==JSON.stringify({type:'isolatedLineageUndo',event:f.event,forwardVersion:f.version}))return null;
+  if(b.proof)return b.proof;
+  const old=JSON.parse(b.row.body),handle=Object.freeze(Object.create(null));
+  rehearsalProofs.set(handle,{uid,cid:old.cid,generation:old.generation,epoch:epoch.request_id,epochMs:epoch.world_ms,
+   version:reversed.version,worldMs:reversed.world_ms,expires:reversed.world_ms+isolatedRecoveryWindowMs,localIssued:performance.now()});
+  b.proof=handle;
+  return handle;
+ }
+ return {...fixture,capture,seal,undo,recoveryEvidence};
 }
