@@ -2,6 +2,8 @@ import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOffici
 import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
 import {counters,towns,industries,cabinetVisit,cabinetTool,loanItemName} from './city2d-jobs.js';
+import {counters as produceCounters} from './city2d-market.js';
+const produceNames=new Set(produceCounters.flatMap(({goods})=>goods));
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
 export const items=[
@@ -359,7 +361,12 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    if(!localEnabled||state()?.paused!==false)return;
    if(await save(command)&&dialog.open)renderMapBag()
   };
-  const me=data?.me;
+  const me=data?.me,basket=me?.basket;
+  if(officialIdentity()&&basket&&typeof basket==='object'&&!Array.isArray(basket)){
+   for(const [name,quantity] of Object.entries(basket))
+    if(produceNames.has(name)&&Number.isSafeInteger(quantity)&&quantity>0)
+     make(mapItems,'li','自带食材 · '+name+' × '+quantity);
+  }
   if(me?.servings>0){
    const row=make(mapItems,'li','分餐 × '+me.servings+' ');
    mapAction(row,'吃一份',()=>runMapAction({type:'eatServing'}));
