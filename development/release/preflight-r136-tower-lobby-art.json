@@ -1,0 +1,34 @@
+{
+  "state": "offline preflight; no deployment or official acceptance",
+  "source": "b7771b729c3594c4a919ff01187727658f388319",
+  "exactR136": {
+    "commit": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "proof": {
+    "baseline": {
+      "worker": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+      "art": "38b0180f85144a3d2d43f5ba68cabe27b74021df9bcbaca775c67781cf0e9407"
+    },
+    "candidate": {
+      "worker": "04c46bc8f9e01a994761919c52beec9f4d27dae489b7cdf8dbe8da4d5c80a4f2",
+      "art": "d6c0d5ebab379da434ac7f74dd9b4d292f00a7eabcfd12ea627dcd8194c1a134"
+    },
+    "changedAsset": "/city2d-art.js",
+    "method": "CompressionStream gzip",
+    "rollback": "replace the one new compressed encoded value with its exact original encoded bytes",
+    "cache": {
+      "route": "/world63-assets/city2d-art.js?v=w63owner2-bridge-walk",
+      "headers": "private, no-store; Vary: Cookie",
+      "rehydrate": "full document reload (existing live module instance retains old art until navigation)",
+      "dependencyChanges": 0
+    },
+    "roundtrip": true
+  },
+  "uniquePatch": {
+    "before": "  r(570,472,128,61,accent,6);for(let i=0;i<4;i++)r(579+i*9,514-i*10,48,7,cream,2);text('2F ↑',670,495,17,cream);",
+    "after": "  r(570,472,128,61,accent,6);\n  if(lot.tower?.floors>2)text('电梯',634,502,17,cream);\n  else{for(let i=0;i<4;i++)r(579+i*9,514-i*10,48,7,cream,2);text('2F ↑',670,495,17,cream)}"
+  },
+  "acceptance": "Open existing first-floor lobby at 杏花商街金融中心5号楼; observe 电梯; same original control opens 17-floor list, cancel without travelling; 杏花药房 retains ordinary 2F stairs as control. Use authorized account in a direct round only. No Chromium evidence for 390px phone layout."
+}
