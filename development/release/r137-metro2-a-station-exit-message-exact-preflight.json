@@ -1,0 +1,221 @@
+{
+  "status": "packaged-offline-ordinary-site-walk-through-pending",
+  "baseArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11:development/release/r137-finder-intercity-no-fallback.json",
+  "proof": {
+    "deploy": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "download": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "base": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "baseBytes": 2338042,
+    "bundle": "0ce19851113b2d78bcdf3b8210b8520a377f68e2cb25c9e481f8122622d76044",
+    "bytes": 2338150,
+    "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "byteExact": true,
+    "assetCount": 134,
+    "assets": {
+      "/city2d.js": {
+        "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "after": "7a792afa53b1980e8734398ddc227e99883ea8f4bee371afd4299582b132c00a",
+        "oldBytes": 359188,
+        "newBytes": 359371
+      },
+      "/open-world.html": {
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "9c0684da3ad0226ab6d1b9021f481b544a2fa8b49aaa82577ff5414892755416",
+        "oldBytes": 14219,
+        "newBytes": 14249
+      }
+    },
+    "refs": [
+      {
+        "f": "/city2d.js",
+        "ref": "./city2d-transit.js?v=w63owner2-bridge-walk"
+      }
+    ],
+    "latestEntry": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro2-a-station-exit-message"
+  },
+  "recoverActiveBase": {
+    "/city2d.js": [
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  const aliases=[id+mode+'站'];\n  // The published metro stops share their place names with street bus stops.\n  // Keep the named rail entrance discoverable for the ordinary “某某站” query.\n  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }",
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }"
+    ],
+    "/open-world.html": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98"
+    ]
+  },
+  "edits": [
+    {
+      "asset": "/city2d.js",
+      "before": "  else if(k==='exit'){\n   const origin=officialRentalExit();\n   if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}\n   officialHomeBuild=rentalEntryFoot=null;\n   [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);\n   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')\n  }",
+      "after": "  else if(k==='exit'){\n   const origin=officialRentalExit();\n   if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}\n   const exitStation=world63OwnerPlay&&inMetro()&&!passage&&!metro?.mode&&metro2Stops.includes(metro?.name)?metro.name:null;\n   officialHomeBuild=rentalEntryFoot=null;\n   [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);\n   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':exitStation?'已从 '+exitStation+' A 口回到街道。':'回到银杏路。')\n  }"
+    },
+    {
+      "asset": "/open-world.html",
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro2-a-station-exit-message"
+    }
+  ],
+  "scope": "True Metro2 original A exit only in official world, existing public hall with an existing rail-aware street exit; City Hall and Ginkgo. Only changes text after original place transition. No exit movement/passenger logic, no sign graphics, ticket, rail camera/3D layout, rental behavior or payment change.",
+  "replay": {
+    "runtime": "V8 source blocks before and after evaluated through same exit branch; no browser/account used. City Hall home-foot fixture from exact layout, Silver and negative examples are sentinel coordinates used only to prove equality. Actual exact Worker anchors applied once.",
+    "setup": "const {role,foot,metro,owner=true,passage=false,rent}=f;let locationId=role,x=0,y=0,officialHomeBuild={},rentalEntryFoot={},roomArt={};const k='exit',street={[role]:foot},world63OwnerPlay=owner,metro2Stops=['银杏路','喜乐市政厅'],companyList=[],world={syncFronts(){}},canvas={dataset:{floor:1}};const inMetro=()=>role.startsWith('metro-'),officialRentalExit=()=>rent,destinations=()=>{},tell=msg=>rec.msg=msg; if(false){}\n",
+    "cases": [
+      {
+        "role": "metro-241573310",
+        "foot": [
+          7894120,
+          8350068
+        ],
+        "metro": {
+          "name": "喜乐市政厅"
+        },
+        "expected": "已从 喜乐市政厅 A 口回到街道。"
+      },
+      {
+        "role": "metro-0",
+        "foot": [
+          420,
+          420
+        ],
+        "metro": {
+          "name": "银杏路"
+        },
+        "expected": "已从 银杏路 A 口回到街道。"
+      },
+      {
+        "role": "metro-rail",
+        "foot": [
+          1,
+          2
+        ],
+        "metro": {
+          "name": "喜乐西站",
+          "mode": "高铁"
+        },
+        "expected": "回到银杏路。"
+      },
+      {
+        "role": "metro-241573310",
+        "foot": [
+          7894120,
+          8350068
+        ],
+        "metro": {
+          "name": "喜乐市政厅"
+        },
+        "owner": false,
+        "expected": "回到银杏路。"
+      },
+      {
+        "role": "rental",
+        "foot": [
+          3,
+          4
+        ],
+        "rent": [
+          9,
+          10
+        ],
+        "expected": "已回到公寓门前。"
+      }
+    ],
+    "result": [
+      [
+        {
+          "msg": "回到银杏路。",
+          "after": [
+            7894120,
+            8350068,
+            "street"
+          ]
+        },
+        {
+          "msg": "已从 喜乐市政厅 A 口回到街道。",
+          "after": [
+            7894120,
+            8350068,
+            "street"
+          ]
+        }
+      ],
+      [
+        {
+          "msg": "回到银杏路。",
+          "after": [
+            420,
+            420,
+            "street"
+          ]
+        },
+        {
+          "msg": "已从 银杏路 A 口回到街道。",
+          "after": [
+            420,
+            420,
+            "street"
+          ]
+        }
+      ],
+      [
+        {
+          "msg": "回到银杏路。",
+          "after": [
+            1,
+            2,
+            "street"
+          ]
+        },
+        {
+          "msg": "回到银杏路。",
+          "after": [
+            1,
+            2,
+            "street"
+          ]
+        }
+      ],
+      [
+        {
+          "msg": "回到银杏路。",
+          "after": [
+            7894120,
+            8350068,
+            "street"
+          ]
+        },
+        {
+          "msg": "回到银杏路。",
+          "after": [
+            7894120,
+            8350068,
+            "street"
+          ]
+        }
+      ],
+      [
+        {
+          "msg": "已回到公寓门前。",
+          "after": [
+            9,
+            10,
+            "street"
+          ]
+        },
+        {
+          "msg": "已回到公寓门前。",
+          "after": [
+            9,
+            10,
+            "street"
+          ]
+        }
+      ]
+    ]
+  },
+  "qa": {
+    "path": "Existing ordinary user on street near 喜乐市政厅 takes the original M doorway to the public first-floor hall; walk to original central A exit (420,499), use original exit once. Verify lands back at original City Hall street door at (7894120,8350068), status names the current existing 喜乐市政厅 A 口, not 银杏路. No ride, queue, fare or new role.",
+    "negative": "Existing 银杏路 points to its own A and same foot; the untouched 01/02, rental and unrelated exits remain as before. No official account opened.",
+    "separate": "Do not combine with active competing map artifacts, 54a3e68 static arrow nor 6e1a734 on-arrival menu tip."
+  }
+}
