@@ -1,0 +1,59 @@
+{
+  "release": "R136",
+  "productionRead": {
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "percentage": 100,
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "asset": "/city2d.js",
+  "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+  "hunks": [
+    {
+      "line": 2980,
+      "before": " const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();\n if(state!=='ready'||changed){",
+      "after": " const changed=state==='identity-changed'||state==='ready'&&!resumeStreetView();\n if(world63OwnerPlay){\n  // World admission can open a legacy map without a native character ID.\n  // Only the ordinary GET's current scope and matching CID prove these bars.\n  const current=state==='ready'&&!changed&&!document.hidden&&society?.pedestrianIntentIdentity?.();\n  updateSceneCondition(current?society.tradeSnapshot()?.me?.sceneCondition:null);\n }\n if(state!=='ready'||changed){"
+    },
+    {
+      "line": 3093,
+      "before": "  stride=society?.exert(sprintedThisFrame);\n  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);",
+      "after": "  stride=society?.exert(sprintedThisFrame);\n  if(!world63OwnerPlay)updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);"
+    }
+  ],
+  "scope": "R136 exact map-only candidate. Reuse the existing ordinary GET scope plus the matching native CID; no fetches, no backend/permission/numeric changes. Archive mirror does not include the deployed read-proof/frame stack; do not replace it wholesale or apply this candidate to it.",
+  "otherProofAssets": {
+    "/city2d-scene-condition.js": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+    "/city2d-society.js": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+    "/open-world.html": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+    "/city2d-visual-return.js": "766933624dff316d98b07c453e7fb1b9d362465455b66f66a4b97213e4809c9c"
+  },
+  "afterSha256": "c81aaf39c54e1085ca174b675b8ef9095ce69fe990e8d22b559aabbc9e3e6bc1",
+  "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+  "beforeBytes": 358830,
+  "afterBytes": 359211,
+  "observedBefore": "The actual format-1 SQLite reader reopened an old player with no native CID. The real server projection gave a valid world/generation scope and policy defaults 100/100, 26/26. The ordinary open-world frame displayed both as the current character's bars before both identity proofs existed. A missing scope with CID displayed 0/100 and 0/26, failed read retained old values, and the identity-change early return did not clear them.",
+  "expectedAfter": "On the official map, only use the original scene condition with the existing verified ordinary GET scope and matching CID while in the ready frame. When unavailable clear the existing display, never invent or refill values. Valid stored zero and optional missing bars keep their original meaning; ordinary valid action responses for the same confirmed CID and unrelated preview still render normally. No new GET or POST, no auth change, no storage, no game-value semantics changed.",
+  "fixture": {
+    "entry": "actual ordinary map frame up to the existing readiness return + original meter renderer/HTML + actual society GET acceptance/read-error/proof accessors; with real deployed format-1 SQLite reader, player projection and world/generation scope on isolated records",
+    "controls": [
+      "legacy scope only: stale default full hidden",
+      "CID only: unauthorized zeros hidden",
+      "both proofs: measured zero and partial unknown",
+      "failed GET: previously drawn data clears, valid same-role GET restores",
+      "legitimate existing same CID reply unchanged, different CID cannot reuse proof",
+      "identity lock clears and preview unchanged",
+      "whole candidate assets parse and revert"
+    ],
+    "baselinePassed": 2,
+    "candidatePassed": 7,
+    "total": 7,
+    "command": "XILE_EXACT_R136_WORKER=/path/to/verified-r136-worker.mjs node --experimental-vm-modules --test development/release/r136-hud-native-read-proof.test.mjs",
+    "baselineFlag": "XILE_HUD_BASELINE=1 (expected exit 1 due five reproduced failures)"
+  },
+  "limits": {
+    "deployment": "Not deployed; no official login, QA session, stored character edit or live browser test.",
+    "followup": "This is a cold/read-proof presentation repair, not a new on-foreground or BFCache fetch. It retains the engine's server-projected default for an already verified current character and does not certify that an absent save field was explicitly written. Legacy accounts lacking native CID intentionally have no formal HUD values until identity exists; no CID backfill is part of this change.",
+    "compatibility": "Pure static map asset keyed to live R136. Exact same logical frame area as the separate R134 resume/rail candidates 58448ab and 0b4634b; do not add their old unguarded render calls. 71d840f concerns a separately gated backpack UI and is not included. The pinned archive mirror lacks the exact ordinary GET proof and newer frame parity; this reversible overlay (not a whole-file Git merge) is the authority for integration.",
+    "officialSmoke": "After approval in the shared release queue, a normal authorized QA can refresh the original map and verify the existing known bars still show and can return from opening/closing the backpack unchanged, with no own values modified. A true one-proof/expiry edge is only eligible for production verification if it can be observed without editing player data, creating fake proof, revoking scope by hand or interfering with the session; otherwise remain isolated."
+  }
+}
