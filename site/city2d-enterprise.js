@@ -73,14 +73,25 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
+    const books=shop.pnl;
+    if(books)text.push('损益 收入 '+books.revenue+' − 工资 '+books.wages+' − 成本 '+books.costs+' = 净利 '+books.netProfit+' 元');
+    if(Number.isFinite(shop.complaintIndex))text.push('公众投诉指数 '+shop.complaintIndex+(shop.protest?.triggered?' · 总部外出现'+shop.protest.tierName:''));
+    if(shop.pendingPrice)text.push('待审批报价 '+shop.pendingPrice.price+' 元');
+    if(shop.priceHistory?.length)text.push('价格档案 '+shop.priceHistory.length+' 条，现行 '+shop.price+' 元');
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
     const d=shop.delivery;
     if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/50000))+' 秒后到货');
     else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 元','order');
     add(shop.open?'暂停营业':'开始营业',shop.open?'close':'open');
-    if(shop.price>licence.price-8)add('降价至 '+(shop.price-2)+' 元','price',shop.price-2);
-    if(shop.price<licence.price+8)add('提价至 '+(shop.price+2)+' 元','price',shop.price+2);
+    if(shop.pendingPrice){
+     add('审批调价至 '+shop.pendingPrice.price+' 元','approvePrice');
+     add('撤回调价提案','rejectPrice')
+    }else{
+     if(shop.price>1)add('提案降价至 '+(shop.price-2)+' 元','proposePrice',shop.price-2);
+     if(shop.price<200)add('提案提价至 '+(shop.price+2)+' 元','proposePrice',shop.price+2)
+    }
+    add('发放工资 12 元','payWages');
     add('追加 60 元','deposit');
     if(shop.cash>=orderCost+30)add('取回 30 元','withdraw');
     text.push(...shop.journal.slice(0,3))
