@@ -476,7 +476,9 @@ test('source wiring keeps tap-aim, fire button, dual bars and 超级跑 compatib
  const js=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
  const html=await readFile(new URL('../site/open-world.html',import.meta.url),'utf8');
  const ui=await readFile(new URL('../site/city2d-armory-ui.js',import.meta.url),'utf8');
+ const css=await readFile(new URL('../site/city2d.css',import.meta.url),'utf8');
  const pocket=await readFile(new URL('../site/city2d-pocket.js',import.meta.url),'utf8');
+ assert.match(css,/#detentionBanner\[hidden\]\{display:none!important\}/);
  assert.match(js,/holdingCombat/);
  assert.match(js,/assignCombatVehicleBay/);
  assert.doesNotMatch(js,/已出车 /);
