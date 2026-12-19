@@ -5451,9 +5451,12 @@ function destinationEntries(){
    const q={...address(city,sector),city};
    place(q,name+' · 地图中的'+product.place,sector===10?[name+'菜市场']:[]);
    if(sector===8)rows.push({key:'pickup:'+q.id,name:q.name+' · 提车办事点',
-    near:[q.i*width+420,originY(q.j)+360],detail:'货运站 · 营运车辆交付',city,
+    near:[q.i*width+420,originY(q.j)+360],detail:'营运车辆交付 · 非 4S 店，不在此处租车',city,
     aliases:[name+'提车点','营运车辆提车','提车点','提车办事点'],
-    point:()=>freightPickupCounter(world,q.id)?.point});
+    point:()=>{
+     const counter=freightPickupCounter(world,q.id),venue=counter&&world.venues.get(q.id);
+     return venue&&!venue.closed&&!venue.site?counter.point:null;
+    }});
   }
  }
  for(const firm of society?.tradeSnapshot()?.firms??[]){
@@ -5521,10 +5524,11 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
-  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
-  if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
+  const pickup=entry.key.startsWith('pickup:');
+  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!pickup&&!entry.key.startsWith('bus:')});
+  if(!live){count.textContent=pickup?'未核对到这个提车办事点开放、可步行的正门。':'没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
-   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
+   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point(),pickup?{approximate:false}:undefined));return
   }
   selectFormalDestination(live.name,live.point)
  };
