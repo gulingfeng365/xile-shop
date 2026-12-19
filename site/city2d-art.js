@@ -354,6 +354,14 @@ function textVertical(s,x,y,size,k='#224840'){
   const chars=[...String(s)],gap=size+2,top=y-(chars.length-1)*gap/2;
   chars.forEach((ch,i)=>c.fillText(ch,x,top+i*gap));
 }
+function paintSignText(name,sign,k='#224840'){
+  const span=Math.max(8,Math.max(sign.w,sign.h)-12);
+  const size=Math.min(17,span/Math.max(1,[...String(name)].length));
+  c.save();c.translate(sign.tx,sign.ty);c.rotate(sign.angle||0);
+  c.fillStyle=k;c.textAlign='center';c.textBaseline='middle';
+  c.font='bold '+size+'px "Noto Sans CJK SC",sans-serif';
+  c.fillText(name,0,0,span);c.restore();
+}
 // Shared front-of-building anchors so paint, tests and door stops agree.
 export function frontLayout(lot={}){
   const facing=['N','E','S','W'].includes(lot.facing)?lot.facing:'S';
@@ -365,7 +373,7 @@ export function frontLayout(lot={}){
     return {facing,along:'u',
       facade:{x:left,y:v-h,w,h,side:'S'},
       door:{x:u,y:v,side:'S'},
-      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+15,side:'S'},
+      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+signH/2,side:'S',angle:0},
       awning:{x:retail?left-7:left,y:retail?v-83:v-62,w:retail?w+14:w,h:retail?24:8,side:'S'},
       apron:{x:u-39,y:v-8,w:78,h:v>400?78:54,side:'S'},
       windows:{x:u,y:v-58,side:'S'}};
@@ -375,7 +383,7 @@ export function frontLayout(lot={}){
     return {facing,along:'u',
       facade:{x:left,y:north,w,h:Math.min(h,fp),side:'N'},
       door:{x:u,y:north,side:'N'},
-      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+15,side:'N'},
+      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+signH/2,side:'N',angle:Math.PI},
       awning:{x:retail?left-7:left,y:retail?north-24:north-8,w:retail?w+14:w,h:retail?24:8,side:'N'},
       apron:{x:u-39,y:north-(v>400?78:54),w:78,h:v>400?78:54,side:'N'},
       windows:{x:u,y:north+40,side:'N'}};
@@ -385,7 +393,7 @@ export function frontLayout(lot={}){
     return {facing,along:'v',
       facade:{x:right-frontW,y:north,w:frontW,h:fp,side:'E'},
       door:{x:right,y:mid,side:'E'},
-      sign:{x:right-frontW+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:right-frontW/2,ty:mid-36,side:'E'},
+      sign:{x:right-frontW+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:right-frontW/2,ty:mid,side:'E',angle:-Math.PI/2},
       awning:{x:right,y:retail?north-7:north,w:retail?24:8,h:retail?fp+14:fp,side:'E'},
       apron:{x:right-8,y:mid-39,w:v>400?70:54,h:78,side:'E'},
       windows:{x:right-frontW/2,y:mid,side:'E'}};
@@ -393,7 +401,7 @@ export function frontLayout(lot={}){
   return {facing,along:'v',
     facade:{x:left,y:north,w:frontW,h:fp,side:'W'},
     door:{x:left,y:mid,side:'W'},
-    sign:{x:left+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:left+frontW/2,ty:mid-36,side:'W'},
+    sign:{x:left+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:left+frontW/2,ty:mid,side:'W',angle:Math.PI/2},
     awning:{x:retail?left-24:left-8,y:retail?north-7:north,w:retail?24:8,h:retail?fp+14:fp,side:'W'},
     apron:{x:left-(v>400?62:46),y:mid-39,w:v>400?70:54,h:78,side:'W'},
     windows:{x:left+frontW/2,y:mid,side:'W'}};
@@ -476,8 +484,7 @@ function orientedSite(lot,layout,wall,k){
   }
   const sign=layout.sign;
   r(sign.x,sign.y,sign.w,sign.h,k,4);
-  if(face==='E'||face==='W')textVertical(name,sign.tx,sign.ty,Math.min(15,96/Math.max(1,[...name].length)),cream);
-  else text(name,sign.tx,sign.ty,Math.min(17,114/Math.max(1,name.length)),cream);
+  paintSignText(name,sign,cream);
 }
 function orientedFacade(lot){
   const layout=frontLayout(lot),[wall,k,a]=wallPalette(lot);
@@ -513,8 +520,7 @@ function orientedFacade(lot){
   const sign=layout.sign;
   r(sign.x,sign.y,sign.w,sign.h,k,5);
   r(sign.x+3,sign.y+2,sign.w-6,sign.h-4,cream,4);
-  if(face==='E'||face==='W')textVertical(name,sign.tx,sign.ty,Math.min(15,100/Math.max(1,[...name].length)));
-  else text(name,sign.tx,sign.ty,Math.min(17,114/Math.max(1,name.length)));
+  paintSignText(name,sign);
   if(closed){
     if(face==='E'||face==='W'){r(layout.door.x+(face==='E'?-46:8),layout.door.y+28,38,22,'#9d4437',4);textVertical('停业',layout.door.x+(face==='E'?-27:27),layout.door.y+39,13,cream)}
     else if(face==='N'){r(u-36,n+52,72,25,'#9d4437',4);text('停业',u,n+64,15,cream)}
