@@ -119,7 +119,7 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
  const adapter=spec=>{
   if(!cache.has(spec.key)){
    const keep=new Set([candidate?.key,finder?.key,...shortlist.map(s=>s.key)]);
-   while(cache.size>=5){
+   while(cache.size>=18){
     const oldest=[...cache.keys()].find(key=>!keep.has(key));
     if(!oldest)break;
     cache.delete(oldest)
@@ -187,9 +187,9 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
    if(!world||![from?.x,from?.y,to?.x,to?.y,accessUnits].every(Number.isFinite)||accessUnits<=0){
     shortlist=[];return []
    }
-   shortlist=specs.filter(s=>boxDistance(s,from)<=Math.min(accessUnits,12000))
+   shortlist=specs.filter(s=>boxDistance(s,from)<=accessUnits||boxDistance(s,to)<=accessUnits)
     .sort((a,b)=>boxDistance(a,from)+boxDistance(a,to)-boxDistance(b,from)-boxDistance(b,to)||
-      distance(a,from.x,from.y)-distance(b,from.x,from.y)||a.key.localeCompare(b.key)).slice(0,3);
+      distance(a,from.x,from.y)-distance(b,from.x,from.y)||a.key.localeCompare(b.key)).slice(0,16);
    return shortlist.flatMap(s=>cache.get(s.key)?.services(world)??[])
   },
   planningPending(world){

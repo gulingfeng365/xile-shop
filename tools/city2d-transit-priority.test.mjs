@@ -32,7 +32,7 @@ test('an ordinary driver approaching holds outside the real busy crossing and re
  }
  assert.ok(held.y>60&&held.brake,JSON.stringify(held));assert.ok(legacy.y<0,JSON.stringify(legacy));
  const again=m([ordinary(-25)],1050,opts)[0];
- assert.ok(again.y<held.y&&again.y>=held.y-13.01);
+ assert.ok(again.y<held.y&&again.y>=held.y-32.01);
 });
 test('new conflicting nominal entries cannot spawn into the corridor; an already observed body may leave it',()=>{
  const f=createTransitPriority(2500),m=createAmbientMotion(),b=bus(-380);

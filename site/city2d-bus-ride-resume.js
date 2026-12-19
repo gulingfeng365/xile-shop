@@ -1,0 +1,94 @@
+// Boarded-bus continuity across hide, freeze, and same-tab resume.
+// This never grants a new seat or a fare; it only keeps an already accepted
+// ride on the current traffic clock and alights at the planned destination.
+
+const prefix='xile.world63.bus-ride.v1:';
+const finite=n=>Number.isFinite(n);
+const point=p=>p&&finite(p.x)&&finite(p.y);
+
+export function boardedRideKeepsClock({silverRide,autoTrip,hidden}={}){
+ return !!silverRide&&(hidden!==true||true);
+}
+
+export function rideClockPhase({lastPhase,trafficPhase,confirmedPhase,wallBefore,wallAfter,slackMs=2000}={}){
+ if(finite(confirmedPhase)&&(!finite(lastPhase)||confirmedPhase>=lastPhase-slackMs)){
+  return finite(lastPhase)?Math.max(lastPhase,confirmedPhase):confirmedPhase;
+ }
+ let next=finite(trafficPhase)?trafficPhase:lastPhase;
+ if(!finite(next))return finite(lastPhase)?lastPhase:null;
+ if(finite(lastPhase)&&next<lastPhase)next=lastPhase;
+ if(finite(lastPhase)&&finite(wallBefore)&&finite(wallAfter)&&wallAfter>=wallBefore){
+  const cap=lastPhase+Math.max(0,wallAfter-wallBefore)+slackMs;
+  if(next>cap)next=cap;
+ }
+ return next;
+}
+
+export function boardedArrivalPhase(ride){
+ if(finite(ride?.arrivalPhase))return ride.arrivalPhase;
+ if(finite(ride?.apricotStamp?.arrivalPhase))return ride.apricotStamp.arrivalPhase;
+ return null;
+}
+
+export function boardedBusShouldAlight({ride,phase,proof,bus}={}){
+ if(!ride||!finite(phase))return false;
+ if(proof&&point(proof))return true;
+ const arrival=boardedArrivalPhase(ride);
+ if(finite(arrival)&&phase>=arrival)return true;
+ return !!bus&&bus.atStop===ride.to&&(!finite(arrival)||phase>=arrival);
+}
+
+export function boardedAlightPoint({ride,proof,destinationCurb,bus}={}){
+ if(point(proof))return {x:proof.x,y:proof.y};
+ if(point(destinationCurb))return {x:destinationCurb.x,y:destinationCurb.y};
+ if(bus&&bus.atStop===ride?.to&&point(bus))return {x:bus.footX??bus.x,y:bus.footY??bus.y};
+ return null;
+}
+
+export function boardedRidePose({ride,phase,bus,originCurb}={}){
+ if(!ride||!finite(phase))return null;
+ if(bus&&finite(bus.x)&&finite(bus.y))return {x:bus.x,y:bus.y,riding:true};
+ return null;
+}
+
+export function persistBoardedRide(storage,scope,ride,autoTrip=null){
+ if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!ride?.key||!ride.to||!ride.from)return false;
+ const payload={
+  version:1,scope,key:ride.key,from:ride.from,to:ride.to,
+  arrivalPhase:boardedArrivalPhase(ride),lastPhase:ride.lastPhase,wallAt:ride.wallAt,
+  serviceRevision:ride.serviceRevision??null,silverStop:!!ride.silverStop,
+  boardedPhase:ride.boardedPhase??ride.apricotStamp?.boardedPhase??null,
+  apricotStamp:ride.apricotStamp??null,line:ride.line??null,
+  autoTrip:autoTrip?{
+   destination:autoTrip.destination??null,legs:autoTrip.legs??null,index:autoTrip.index??0,
+   partial:!!autoTrip.partial,longEgress:!!autoTrip.longEgress,scope:autoTrip.scope??scope
+  }:null
+ };
+ try{storage.setItem(prefix+scope,JSON.stringify(payload));return true}
+ catch{return false}
+}
+
+export function readBoardedRide(storage,scope){
+ if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope))return null;
+ try{
+  const value=JSON.parse(storage.getItem(prefix+scope));
+  if(value?.version!==1||value.scope!==scope||!value.key||!value.from||!value.to)return null;
+  return value;
+ }catch{return null}
+}
+
+export function clearBoardedRide(storage,scope){
+ if(!storage||typeof scope!=='string')return false;
+ try{storage.removeItem(prefix+scope);return true}
+ catch{return false}
+}
+
+export function restoreBoardedRide(saved,scope){
+ if(!saved||saved.scope!==scope||!saved.key||!saved.from||!saved.to)return null;
+ return {
+  key:saved.key,from:saved.from,to:saved.to,line:saved.line??{label:saved.key,route:saved.key},
+  arrivalPhase:saved.arrivalPhase,serviceRevision:saved.serviceRevision,
+  apricotStamp:saved.apricotStamp,scope,lastPhase:saved.lastPhase,wallAt:saved.wallAt??Date.now(),
+  ...(saved.silverStop?{silverStop:true,boardedPhase:saved.boardedPhase}:{})
+ };
+}
