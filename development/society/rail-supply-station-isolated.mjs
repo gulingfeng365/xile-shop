@@ -13,7 +13,10 @@ export function createIsolatedG102StationRead({testScope,readSupply,checkout}){
    return json({},405);
   const from=url.searchParams.get('from');
   if(!from||url.searchParams.size!==1)return json({},400);
-  const resolved=resolveIsolatedG102Supply(await readSupply(from));
+  // No source snapshot is not a timetable, inventory, or quote.
+  let source;
+  try{source=await readSupply(from)}catch{source=null}
+  const resolved=resolveIsolatedG102Supply(source??undefined);
   const row=resolved.row;
   if(!row||row.from!==from){
    if(request.method==='POST')return json({code:'not-on-sale'},409);
