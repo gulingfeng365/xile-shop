@@ -1,0 +1,203 @@
+{
+  "schema": "xile-r136-g102-window-pane-exact-preflight/v1",
+  "status": "exact independent asset preflight; HOLD for authorized in-progress browser verification",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "candidate": "2176e0420f4a91c3c1ed64effa78b929474da661",
+  "assets": {
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "3c1c08b8235ce2fa23af45a79d6fd582011eb8424cbe97e694e905a8833ba7db",
+      "bytes": 14145,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+          "next": "/world63-assets/city2d.js?v=r136-g102-window-pane-2176e04"
+        }
+      ],
+      "hunks": 0
+    },
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "b4ac288868040745e41c4f217e0ed1dbea4f82166627131a46db5b4e3b4579b4",
+      "bytes": 359077,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "./city2d-transit.js?v=w63owner2-bridge-walk",
+          "next": "./city2d-transit.js?v=r136-g102-window-pane-2176e04"
+        },
+        {
+          "old": "./city2d-g102-cabin.js",
+          "next": "./city2d-g102-cabin.js?v=r136-g102-window-pane-2176e04"
+        }
+      ],
+      "hunks": 2
+    },
+    "/city2d-society.js": {
+      "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "after": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "bytes": 83059,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-transit.js": {
+      "before": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "after": "09baaa50a0e0114d89c6f1bb02c6d4e6a264670470e455d865792c4e5bbbe778",
+      "bytes": 71003,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "./city2d-g102-cabin.js",
+          "next": "./city2d-g102-cabin.js?v=r136-g102-window-pane-2176e04"
+        }
+      ],
+      "hunks": 2
+    },
+    "/city2d-g102-cabin.js": {
+      "before": "d2b3d23c4d1c825129f8da62c194ec9f5dd38b39842f5a1957289672a17861f4",
+      "after": "ce46b38d241606586ed34eb79104bf4d9e0fd0199655e245a6b466704fe72a4c",
+      "bytes": 2804,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 1
+    },
+    "/city2d-terminal.js": {
+      "before": "a807b1c9b965200f8eb4b0374307f222672b879e97ebf5d11c5560ff0433198e",
+      "after": "a807b1c9b965200f8eb4b0374307f222672b879e97ebf5d11c5560ff0433198e",
+      "bytes": 30112,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-geometry.js": {
+      "before": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "after": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "bytes": 8526,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-journey-guide.js": {
+      "before": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "after": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "bytes": 14335,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    }
+  },
+  "anchors": {
+    "originalEnds": true,
+    "existingWindowApproachAndSide": true,
+    "existingClickCameraTransforms": true,
+    "opaqueCurrentRideID": true,
+    "expectedTripDirectionAndLimits": true,
+    "originalSameLivePassengerAndSide": true,
+    "noDoorOrTicketOperation": true,
+    "explicitReadScopeAtClick": false
+  },
+  "composition": {
+    "onlyRead": true,
+    "combined": false,
+    "data": {
+      "bbdd0a3": {
+        "sharedResources": [
+          "/city2d-transit.js",
+          "/city2d.js"
+        ],
+        "checked": 4,
+        "baseDifferent": [],
+        "newContextMismatch": []
+      },
+      "7a228bc": {
+        "sharedResources": [
+          "/city2d-g102-cabin.js",
+          "/city2d-transit.js"
+        ],
+        "checked": 7,
+        "baseDifferent": [],
+        "newContextMismatch": []
+      },
+      "d3e15d3": {
+        "sharedResources": [
+          "/city2d-transit.js",
+          "/city2d.js"
+        ],
+        "checked": 6,
+        "baseDifferent": [],
+        "newContextMismatch": [
+          {
+            "path": "/city2d.js",
+            "run": 1,
+            "before": 1,
+            "after": 0,
+            "signature": "import {g102CabinEndYaw} from './city2d-g102-cabin-ends.js';"
+          }
+        ]
+      },
+      "3347e3c": {
+        "sharedResources": [],
+        "checked": 0,
+        "baseDifferent": [],
+        "newContextMismatch": []
+      },
+      "dfe1154": {
+        "sharedResources": [
+          "/city2d.js"
+        ],
+        "checked": 1,
+        "baseDifferent": [],
+        "newContextMismatch": []
+      },
+      "f170642": {
+        "sharedResources": [
+          "/city2d-transit.js",
+          "/city2d.js"
+        ],
+        "checked": 4,
+        "baseDifferent": [],
+        "newContextMismatch": []
+      },
+      "9f05358": {
+        "sharedResources": [
+          "/city2d.js"
+        ],
+        "checked": 1,
+        "baseDifferent": [],
+        "newContextMismatch": []
+      },
+      "84dd0a6": {
+        "sharedResources": [
+          "/city2d.js"
+        ],
+        "checked": 1,
+        "baseDifferent": [],
+        "newContextMismatch": []
+      }
+    },
+    "issue": "d3e15d3 insertion into the same adjacent city2d.js import lines needs a fresh import-block anchor. Other loaded candidate code anchors remain separate; do not replay previously packaged hash/version metadata on a new site version."
+  },
+  "method": "The exact Cloudflare Worker was fetched read-only, production SHA verified, the unique candidate source ranges applied without a Git file replacement, and affected assets restored byte-for-byte. Freeze the new cabin module tag in city2d.js and transit.js. Other consumers of cabin geometry use only unchanged exports; their code and dependency versions were not changed. No whole Worker packaged or published in this check.",
+  "scope": {
+    "invariant": "The view action uses the exact current server railJourney opaque ID, generation, line, ordered endpoints and departure/arrival domain, requires usable clock, current visual passage/indoor cabin and original existing window-side check. The cabin room key alone is only line and endpoints; it does not identify an individual run. The action is local view-only and never opens a car door, selects a seat, calls an accounting or board endpoint.",
+    "outstanding": "2176e04 does not explicitly pass the GET visualReturnScope into the new click action. Active authenticated same role/epoch and legitimate same in-flight ride must be established independently at both old button and new pane at future browser acceptance. If explicit declared click-layer scope proof is required, add only under a new authorization; do not promote static same-room/same-generation evidence to full scope proof."
+  },
+  "acceptance": {
+    "status": "not_run",
+    "precondition": "Already lawfully inside a G102 between 喜乐西站 and 松泽湖站 (either direction) in a legitimate isolated browser, with authorized same arrival-scope and no terminal/end receipt. Do not locate or create a production rider.",
+    "steps": [
+      "At a real seat-side approach (original 16 panes, marker distance at most 12), note the active ride/role/room evidence without publishing private identifiers.",
+      "Tap the interior pixels of the corresponding visible pane. The same original side view opens; close via 离开车窗. The HUD's old 看窗外 opens the same view at the same footpoint.",
+      "At that same spot the opposite/adjacent-pane click must not open the view. Exterior view, stale/wrong ride or scope, elapsed/unconfirmed destination or missing clock remain negative. No boarding, payment, door or character action."
+    ],
+    "productionLogin": false,
+    "liveTest": false,
+    "deployment": false
+  }
+}
