@@ -157,7 +157,8 @@ export function terminalHall(c,station,t,ownerWayfinding=false){
   box(c,x,175,12,60,ink,4);box(c,x+2,175,6,59,'#88aba5',2);dot(c,x+6,181,4,sun)
  }
  box(c,302,124,236,50,ink,8);box(c,304,124,232,4,sun);
- label(c,420,150,air?'A  登机口  ↑':'01  检票口  ↑',20);
+ const gateLabel=air?'A  登机口  ↑':hasOrdinaryRail(station.name)?'01 高铁检票口 ↑':'01  检票口  ↑';
+ label(c,420,150,gateLabel,20);
  const [guideX,guideY,guideW,guideH]=terminalGuideSign.box;
  box(c,guideX,guideY+7,guideW-4,guideH-14,accent,8);
  label(c,guideX+(guideW-4)/2,guideY+31,ownerWayfinding&&hasTerminalGuide(station)?'站内导览  →':'换乘查询  →',17);
