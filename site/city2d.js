@@ -1770,6 +1770,10 @@ function draw(t){
   if(!indoor()&&cropStage&&crop?.site===outdoorFarmTrial.id)drawFarmCrop(ctx,cropStage,outdoorFarmTrial);
   const railLayers=blocks.length?streetRails(blocks):[];
   const sceneHour=hour(),nightMix=lighting(),night=nightMix>=.5;
+  // The official veil and lamp pools already use this continuous amount.
+  // Use it for the visible bulb too, once per frame rather than per lamp.
+  const streetLampLens=world63OwnerPlay||world63ReadOnly
+    ?`rgb(${Math.round(232+23*nightMix)},${Math.round(215+2*nightMix)},${Math.round(170-38*nightMix)})`:undefined;
   if(world63OwnerPlay)canvas.dataset.worldHour=sceneHour===null?'':String(sceneHour);
   const rules=new Map(),paintSpecial=world63OwnerPlay?operatingSurveyedCurbs():[];
   const silverCurb=world63OwnerPlay&&silverRightSurvey.relevant(x,y)?silverRightPlatform(silverRightBus.stops[0].name):null;
@@ -1798,7 +1802,7 @@ function draw(t){
    }
    for(const p of tile.streetLights??[]){
     const u=tile.x+p.x,v=tile.y+p.y;
-    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLight(ctx,p,u,v,night)})
+    actors.push({x:u,y:v,range:85,draw:()=>drawStreetLight(ctx,p,u,v,night,streetLampLens)})
    }
    if(world63OwnerPlay&&!indoor()){
     const freight=tile.lots.find(lot=>lot.sector===8&&tile.stops?.['district-'+lot.city+'-8']);
