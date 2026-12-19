@@ -1,0 +1,120 @@
+{
+  "type": "exact-reversible-release-preflight",
+  "issue": 29,
+  "source": "cacbbeceac13cbd05fc88e0dde090abc960a3ffc",
+  "releaseBase": {
+    "name": "R136",
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "sha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "preflight": {
+    "candidateWorkerSha256": "e608165fada9a943c305501b1a0554dc36efdc9aa352af2a1ac49414d095282f",
+    "revertedWorkerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "actualByteIdenticalReverse": true,
+    "published": false,
+    "websiteAcceptance": false
+  },
+  "assets": [
+    {
+      "path": "/open-world.html",
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "c578fe59edf722dee64795670bd3830a38207fd9b150d7fb3d8360e885b3c90a",
+      "gzipBefore": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+      "gzipAfter": "74822465877c67d409f1e2b8cb6bc547b3c2d0ee14a32f8ed1ef39b47b5c69aa",
+      "edits": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+          "next": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-lamp-twilight-cacbbec\""
+        }
+      ]
+    },
+    {
+      "path": "/city2d.js",
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "8ceeeacda351273c2a35bb08ce76eb34465a1a68ea9e2eb77099cee76a7baf88",
+      "gzipBefore": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+      "gzipAfter": "fb74678a2bce3441c2ec741c26d8aebc7d3969c50f437996fa88c0f722433351",
+      "edits": [
+        {
+          "old": "  const sceneHour=hour(),nightMix=lighting(),night=nightMix>=.5;",
+          "next": "  const sceneHour=hour(),nightMix=lighting(),night=nightMix>=.5;\n  // The official veil and lamp pools already use this continuous amount.\n  // Use it for the visible bulb too, once per frame rather than per lamp.\n  const streetLampLens=world63OwnerPlay||world63ReadOnly\n    ?`rgb(${Math.round(232+23*nightMix)},${Math.round(215+2*nightMix)},${Math.round(170-38*nightMix)})`:undefined;"
+        },
+        {
+          "old": "draw:()=>drawStreetLight(ctx,p,u,v,night)",
+          "next": "draw:()=>drawStreetLight(ctx,p,u,v,night,streetLampLens)"
+        }
+      ]
+    },
+    {
+      "path": "/city2d-streets.js",
+      "before": "36be6169c2bc3a202ddb5b48df521dba482843d48eef69236ab2af014b6c0f2a",
+      "after": "c91b7ebc5b52370e6689559ee47433deec56e0ac367f814634c0a60247538004",
+      "gzipBefore": "73677321da23d8a45c310209a734e63715637d6d569f40e56540827fb361ebc2",
+      "gzipAfter": "6690916fe14f4597bc4bc143f355e9077081dce3ad5618d0210ac10573d7ba48",
+      "edits": [
+        {
+          "old": "export function drawStreetLight(c,p,x,y,night){",
+          "next": "export function drawStreetLight(c,p,x,y,night,lensColor){"
+        },
+        {
+          "old": "c.fillStyle=night?'#ffd984':'#e8d7aa';c.fillRect(5,-p.height+3,14,3);",
+          "next": "c.fillStyle=lensColor??(night?'#ffd984':'#e8d7aa');c.fillRect(5,-p.height+3,14,3);"
+        }
+      ]
+    }
+  ],
+  "moduleIdentity": {
+    "assetReferencesScanned": 132,
+    "rootScriptConsumers": [
+      [
+        "/open-world.html",
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e"
+      ]
+    ],
+    "rootURI": {
+      "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-lamp-twilight-cacbbec"
+    },
+    "streetImporters": [
+      "/city2d-routine.js",
+      "/city2d-footfall.js",
+      "/city2d-coast-ferry.js",
+      "/city2d-hubs.js",
+      "/city2d.js",
+      "/city2d-art.js",
+      "/city2d-geometry.js",
+      "/city2d-perspective.js",
+      "/city2d-region.js",
+      "/city2d-roam.js",
+      "/city2d-boulevard.js",
+      "/city2d-road-camera.js",
+      "/city2d-junction.js",
+      "/city2d-traffic.js",
+      "/city2d-drive-ground.js",
+      "/city2d-depot-bays.js",
+      "/city2d-physical-bus.js",
+      "/city2d-crowd.js"
+    ],
+    "streetReferences": 19,
+    "streetCanonicalModuleUri": "/world63-assets/city2d-streets.js?v=w63owner2-bridge-walk",
+    "allStreetReferencesUnchanged": true,
+    "compiledAssetVia": "X-City2D-Version: world63-auth-r1; Cache-Control: private, no-store; Vary: Cookie; pathname-based asset lookup",
+    "rule": "Keep the existing shared city2d-streets.js URL. Never retag only its imports in the root map initializer. A fresh authenticated document/module graph after full reload is required; do not claim existing open documents or BFCache have switched."
+  },
+  "buildAndRevert": [
+    "Check currently active exact base Worker SHA before applying this standalone recipe. If any other patch (including the west-walk cache suffix) has deployed, rebase the three exact edits onto that active Worker and chain the HTML suffix; do not ship the older whole Worker.",
+    "Extract each of the three embedded assets, check compressed/uncompressed baselines, apply each old→next source edit once, encode UTF-8 with CompressionStream('gzip'), validate hashes and replace only the three original asset literals.",
+    "Retain the three original base64 gzip literals locally (including their original gzip byte form). Roll back all three together: replace candidate literals with their exact originals, then require the restored Worker SHA to equal the active preflight base; no recompression of original source."
+  ],
+  "acceptance": {
+    "status": "Pending naturally occurring authorised official scene; not mobile or site-accepted",
+    "steps": [
+      "Use a real pre-authorised non-admin test role in a normal street near Silver Ginkgo (e.g. existing publicly visible fixture closest to [7843301,8347159]); no clock edits, movement teleport or data changes.",
+      "Full top-level reload. Verify unique root import includes -lamp-twilight-cacbbec and all street geometry imports use the same unchanged shared reference from the loaded resource set.",
+      "With fixed zoom/camera, during natural 18:45 or 05:45, observe the small visible lamp lens on an existing pole changing smoothly without shape/brightness pool/collision changes. Use a cold start after dark only as a separate scope check. If no naturally valid twilight window or normal authorised geometry is available, HOLD.",
+      "Record observed version, viewport, browser, before/after time, and control. This only tests the existing lamp lens color, not background day/night, screen FPS, window or vehicle headlamp thresholds."
+    ]
+  }
+}
