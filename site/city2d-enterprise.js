@@ -58,9 +58,16 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
   actions.replaceChildren();
   function add(label,op,price){
    const b=button(label,async()=>{
+    if(!modal.open||!actions.contains(b)||b.disabled)return;
     for(const child of actions.children)child.disabled=true;
     const reply=await society.compete(op?{type:'enterprise',id,op,price}:undefined);
     if(!modal.open||!actions.contains(b))return;
+    if(op==='buy'&&data.preview===false&&reply?.error==='请在已竣工楼内的一楼服务台办理'){
+     title.textContent=licence.desk+' · 柜台位置未确认';
+     body.textContent='本次购买未扣款。请到已开放门牌的一楼服务台，重新打开柜台后再选择商品。';
+     actions.replaceChildren(button('返回场景',()=>modal.close()));
+     return
+    }
     show(reply?.me?reply:data,reply?.error||(!reply?'同步中，请稍后重试':op?reply.me.history[0]:'已刷新'))
    });
    actions.append(b)
