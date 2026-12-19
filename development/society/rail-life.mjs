@@ -5,6 +5,7 @@ import {blockKey,placeBlock} from '../../site/city2d-grid.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
+import {g102LuggageCooldown,g102LuggageRelief,g102NearbyRack,g102RackApproaches} from '../../site/city2d-g102-cabin.js';
 import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
@@ -130,9 +131,13 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
    ...(dual?{id:a.request,generation:p.generation??0,motionProtocol:railMotionProtocol,
     departMotion:clock.motionMs,arriveMotion:clock.motionMs+line.seconds*1000}:{}),
    scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
-   home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt};
+   home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt,
+   ...(dual&&line.mode==='高铁'&&line.name==='G102'?{cabinLuggage:{carrying:true,stowed:false}}:{})};
   return [0,p.railJourney.scene]
  }
+function g102Luggage(active){
+ return active.cabinLuggage??{carrying:true,stowed:false}
+}
  const journey=p.railJourney;
  if(a.op==='askNextStop'){
   const active=railwayPassage(journey,g102,p.generation);
@@ -168,6 +173,35 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   const gain=Math.min(6,100-p.energy);
   p.energy+=gain;existing.completedAt=s.now;existing.recovered=gain;
   return [0,gain?'小憩结束 · 体力 +'+gain:'小憩结束 · 体力已满'];
+ }
+ if(a.op==='cabinLuggageStow'||a.op==='cabinLuggageRetrieve'){
+  const active=railwayPassage(journey,g102,p.generation);
+  check(active&&a.line===g102.name&&a.journey===active.id&&validMotion(clock)&&
+   clock.motionMs>=active.departMotion&&clock.motionMs<active.arriveMotion,'当前没有可存取行李的 G102 在途行程');
+  const nearby=spot?.room===transitCabinLocation('高铁',active.line,active.from,active.to)+':1'&&
+   g102NearbyRack({line:{mode:'高铁',name:'G102'},from:active.from,to:active.to},spot.x,spot.y);
+  check(nearby,'请先走到车厢内标有「大件行李」的行李架旁，等位置同步。');
+  const bag=g102Luggage(active);
+  check(!Number.isSafeInteger(bag.lastMotion)||clock.motionMs>=bag.lastMotion+g102LuggageCooldown,'行李刚放下或取回，请稍后再试');
+  if(a.op==='cabinLuggageStow'){
+   check(bag.carrying!==false&&bag.stowed!==true,'行李已经放在行李架上');
+   const first=!bag.relieved;
+   let recovered=0;
+   if(first){
+    check(Number.isFinite(p.energy)&&p.energy>=0&&p.energy<=100,'体力状态暂不可用');
+    recovered=Math.min(g102LuggageRelief,100-p.energy);
+    p.energy+=recovered;
+   }
+   active.cabinLuggage={carrying:false,stowed:true,rack:nearby.rack,lastMotion:clock.motionMs,changedAt:s.now,
+    relieved:true,recovered:(bag.recovered||0)+recovered};
+   return [0,recovered?'已把行李放到'+(nearby.rack?'右侧':'左侧')+'行李架 · 体力 +'+recovered:
+    '已把行李放到'+(nearby.rack?'右侧':'左侧')+'行李架'];
+  }
+  check(bag.stowed===true&&Number.isInteger(bag.rack)&&g102RackApproaches[bag.rack],'请先把行李放到行李架');
+  check(nearby.rack===bag.rack,'请走到放着自己行李的那一侧行李架');
+  active.cabinLuggage={carrying:true,stowed:false,rack:null,lastMotion:clock.motionMs,changedAt:s.now,
+   relieved:!!bag.relieved,recovered:bag.recovered||0};
+  return [0,'已从'+(bag.rack?'右侧':'左侧')+'行李架取回行李'];
  }
  if(a.op==='talk'){
   check(journey&&railInProgress(journey,s.now,clock)&&journey.line===a.line&&!journey.spoke,'已经交谈过或列车已到站');
