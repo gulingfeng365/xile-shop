@@ -9,5 +9,5 @@ export function resolveNativeLineageRole(uid,body){
  const role=world63LifeSnapshot({people:{[uid]:p}}).people.get(uid);
  const native=Object.hasOwn(p,'cid')&&id(role?.cid)&&Object.hasOwn(p,'generation')&&
    Number.isSafeInteger(role.generation)&&role.generation>=1&&role.generation<Number.MAX_SAFE_INTEGER;
- return {native,suspended:!!p.suspended};
+ return {native,suspended:!!p.suspended,terminal:role.terminal};
 }

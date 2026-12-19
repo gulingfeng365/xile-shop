@@ -18,7 +18,7 @@ const miss=()=>reply({code:'options-unavailable'},404);
 const details=(data,http=200)=>{
  const available=data.options[0],finished=data.status==='completed';
  const section=available?`<p>当前可选：${available.label}（第 ${available.generation} 代）</p>`:
-  `<p>${finished?'这次接续已有回执，请查看结果。':data.code==='native-role-required'?'账号与租约保持原状；角色需另行核验正式身份，本次不能接续。':'当前没有已确认且仍有效的自有候选。'}</p>`;
+  `<p>${finished?'这次接续已有回执，请查看结果。':data.code==='native-role-required'?'账号与租约保持原状；角色需另行核验正式身份，本次不能接续。':data.code==='native-role-no-eligible-event'?'已核验当前角色，但没有可接续的历史记录，可返回原角色。':'当前没有已确认且仍有效的自有候选。'}</p>`;
  const rows=data.personalCategories.map(x=>`<li>${titles[x]}</li>`).join('');
  const result=finished?`<p><a href="${data.resultPath}">查看接续结果</a></p>`:'';
  const html=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -73,6 +73,7 @@ export function makeIsolatedLineageOptions(config){
    if(!role||role.suspended)return miss();
    if(!role.native)return out({...common,status:'waiting',code:'native-role-required'},409);
    const row=own.get(uid,event),p=readJson(row?.body);
+   if(!row&&!role.terminal)return out({...common,status:'waiting',code:'native-role-no-eligible-event'},409);
    if(row&&row.body!==prior)return out({...common,status:'refresh-needed'},409);
    if(!p||p.suspended||row.world!==f.world||row.epoch!==row.current_epoch)return miss();
    if(row.command!==null){
