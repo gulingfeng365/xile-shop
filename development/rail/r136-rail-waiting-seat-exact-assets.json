@@ -1,0 +1,110 @@
+{
+  "schema": "r136-rail-waiting-seat-exact-preflight/v1",
+  "status": "exact-asset-precheck-only",
+  "base": {
+    "source": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "candidate": {
+    "source": "455a7f56eb1c091445e78a7cde7f63bc82f00b6a",
+    "deploy": false,
+    "siteAcceptance": false
+  },
+  "method": "Read Cloudflare script content by GET only and authenticate its exact R136 SHA. Apply 455a7f5 changed runs with unique adjacent real source anchors; retain all other active bytes. Only version the shell’s map import and map’s geometry import. Reverse every changed asset to exact original bytes. No compressed candidate upload/build or browser executed.",
+  "assets": {
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "5ce58c9636a07ca67b46eaa1a294974c137acc48dc47fbc52e227abd0904fb78",
+      "bytes": 14146,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+          "next": "/world63-assets/city2d.js?v=r136-rail-waiting-seat-455a7f5"
+        }
+      ],
+      "hunks": 0
+    },
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "12150dbbf6ed58d80efe56ace5f3e677719598e7bc1c8456c63571e36d95462a",
+      "bytes": 360310,
+      "reverseByteExact": true,
+      "versionEdges": [
+        {
+          "old": "./city2d-geometry.js?v=w63owner2-bridge-walk",
+          "next": "./city2d-geometry.js?v=r136-rail-waiting-seat-455a7f5"
+        }
+      ],
+      "hunks": 10
+    },
+    "/city2d-society.js": {
+      "before": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "after": "8853ca4cb115b799ba7a73050a52f5214b83a248e46ff86df2d238bb9affae2b",
+      "bytes": 83059,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-transit.js": {
+      "before": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "after": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "bytes": 70564,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-geometry.js": {
+      "before": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "after": "62dc1556c013b8bea3c06230d95ec19bb1dbf434e34ed4c6e34d0b11e3551aa2",
+      "bytes": 8947,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 1
+    },
+    "/city2d-terminal.js": {
+      "before": "a807b1c9b965200f8eb4b0374307f222672b879e97ebf5d11c5560ff0433198e",
+      "after": "a807b1c9b965200f8eb4b0374307f222672b879e97ebf5d11c5560ff0433198e",
+      "bytes": 30112,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    },
+    "/city2d-journey-guide.js": {
+      "before": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "after": "17a8883e8f7bb69512f87891a9031f1ee71a7bb3723c8602616545fc0d1a2d99",
+      "bytes": 14335,
+      "reverseByteExact": true,
+      "versionEdges": [],
+      "hunks": 0
+    }
+  },
+  "staticChecks": {
+    "sameTransit": true,
+    "sameTerminalArt": true,
+    "ownerPublicMapHtml": true,
+    "originalOnCourtPhysicalGates": true,
+    "realActionButton": true,
+    "keyboardUsesSameInteraction": true,
+    "sharedActionStillAfterRailClickGuard": true,
+    "originalPlayerPose": true,
+    "originalStandMotion": true,
+    "noSeatBlockedAtAnchor": true
+  },
+  "acceptance": {
+    "preconditions": [
+      "authorized ordinary QA with finished role/map initialization",
+      "already in either existing public G102/K102 first-floor hall (喜乐西站 / 云埠东站); no paid ride or ticket needed",
+      "no active movement, held equipment, or open modal"
+    ],
+    "steps": [
+      "From the original hall, use the normal 候车座 point or walk down the center then to front of the aisle-end seat on the east row (map feet 488,360).",
+      "When the action says 坐下候车, use Android 互动, original action button, or E. Verify a seated pose and same position; no transport dialog or railLife request.",
+      "Click 从候车座起身 / Android 互动 / E for stand, or take one step and verify automatic stand. Do not press a rail gate. The independently original sign labels 01/02 only provide a negative visual control."
+    ],
+    "browser": "not run",
+    "production": "not touched",
+    "rollback": "Revert both JS assets and the HTML entry reference together."
+  }
+}
