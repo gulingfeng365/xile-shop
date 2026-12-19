@@ -2810,7 +2810,11 @@ canvas.onclick=e=>{
   if(face&&street[face])return face===near()&&!path.length?interact():plan(face);
   if(!inside(a,b,[0,indoor()?0:world.top,indoor()?840:world.w-1,indoor()?560:world.h-world.top-1]))return;
 
-  const k=Object.keys(indoor()?pois():world.at(a,b).stops).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);
+  let k=Object.keys(indoor()?pois():world.at(a,b).stops).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);
+  // A player already within the real high-speed gate can use the same
+  // floor-trigger on touch as E. Keep other room hits and the gate authority.
+  if(!k&&world63OwnerPlay&&!passage&&!path.length&&inMetro()&&floor===1&&metro?.mode==='高铁'&&near()==='service'&&
+     Math.hypot(a-room.service[0],b-room.service[1])<metro2Gate.radius&&walkable(a,b,1))k='service';
   if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}
   if(k&&k===near()&&!path.length)interact();else plan(k,a,b)
 };
