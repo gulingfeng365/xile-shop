@@ -4,7 +4,7 @@
 import {metre} from './city2d-grid.js';
 import {layout,pedestrianRoadPlace} from './city2d-streets.js';
 
-export const INTENTS=['commute_work','return_home','shop','lunch_errand','civic_visit','dwell','wait_transit'];
+export const INTENTS=['commute_work','commute_school','return_home','shop','lunch_errand','civic_visit','visit','travel','dwell','wait_transit'];
 export const WALK_UNITS_PER_GAME_SECOND={min:18,max:38};
 export const WALK_KMH={min:2.6,max:6.2};
 export const COMMUTE_PACE=32;
@@ -13,8 +13,11 @@ export const DAY_SECONDS=1728;
 const activityIntent=[
  [/午餐|面包房|买午餐/, 'lunch_errand'],
  [/买饭|选购|购物|采购|买食材|买鲜奶|超市|商店/, 'shop'],
- [/通勤|交班|上班|在岗|工作|求职|代班/, 'commute_work'],
+ [/上学|放学|在校|上课|校园/, 'commute_school'],
+ [/通勤|交班|上班|在岗|工作|求职|代班|轮班/, 'commute_work'],
  [/回家|在家|晚饭|门口/, 'return_home'],
+ [/探访|探亲|亲友/, 'visit'],
+ [/跨聚居点|出行|赶路/, 'travel'],
  [/市政|办事|大厅|医院|复诊|学校|图书|站务|参观|写生|长椅|画/, 'civic_visit'],
  [/候车|站牌|等车|等人/, 'wait_transit']
 ];
@@ -144,7 +147,8 @@ export function roleAnchors(tile,role){
   workPhase:'办事停留',workPurpose:'在办事地点停留',work:base.civic};
  if(role==='wait')return {...base,morningIntent:'wait_transit',morningPhase:'前往车站',
   morningPurpose:'去车站候车',workIntent:'wait_transit',workPhase:'候车',workPurpose:'在车站候车'};
- if(role==='education'||role==='classmate'||role==='teacher')return {...base,work:tile?.lots?.find(l=>l.use==='education')?.name||'学校',
-  morningIntent:'commute_work',morningPhase:'上学通勤',morningPurpose:'前往学校'};
+ if(role==='education'||role==='classmate'||role==='teacher'||role==='student')return {...base,work:tile?.lots?.find(l=>l.use==='education')?.name||'学校',
+  morningIntent:'commute_school',morningPhase:'上学通勤',morningPurpose:'前往学校',
+  workIntent:'commute_school',workPhase:'在校上课',workPurpose:'在学校上课'};
  return base;
 }
