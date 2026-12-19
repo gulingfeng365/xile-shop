@@ -5415,7 +5415,11 @@ function tileDestinationEntries(tile){
  if(!tile)return [];
  const i=column(tile.x),j=row(tile.y),city=tile.place?.area?.city??tile.urbanCity??nearestSeat(tile.x+420,tile.y+360),
   label=tile.area||cityNames[city]||'地图地点';
- return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))
+ // The official Xile West shared hall is already listed as its registered rail entrance.
+ const station=tile.terminal?.name==='喜乐西站'?transportStops.get(tile.terminal.name):null;
+ const registered=station?.mode==='高铁'?transitPlatformPoint(station,station.mode):null;
+ return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站')&&
+  !(registered?.tile===tile&&registered.id===key&&registered.x===p[0]&&registered.y===p[1]&&station.name===p[2]))
   .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>destinationTile(i,j)?.stops[key]}));
