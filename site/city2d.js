@@ -4455,10 +4455,18 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  if(manualLakeFooting()){tell('请先手动返回岸上，再继续导航。');return}
  if(indoor()){tell('请先走到街上，再开始全程步行。');return}
  stop();clearInput();bridgeApproach=null;
- const tile=world.at(x,y),destination={name,x:u,y:v};
- const crossing=allowBridge&&canPlanAtFeet()&&tile===world.at(u,v)?footbridgeRoute(tile,{x,y},destination,{
+ const tile=world.at(x,y),goalTile=world.at(u,v),destination={name,x:u,y:v};
+ const a=tile?.avenue,b=goalTile?.avenue;
+ const adjacent=tile!==goalTile&&a&&b&&a.city===b.city&&a.j===b.j&&a.left===b.left&&
+  a.road===b.road&&Math.abs(a.n-b.n)===1;
+ const bridgeTile=tile===goalTile?tile:adjacent?(a.bridge?tile:b.bridge?goalTile:null):null;
+ let crossing=allowBridge&&canPlanAtFeet()&&bridgeTile?footbridgeRoute(bridgeTile,{x,y},destination,{
   walkable,connection:(from,to)=>walkingConnectionDistance(from,to,{width:world.w,walkable})
  }):null;
+ // A nearby same-avenue tile seam is not a physical barrier. Keep the
+ // expanded search local to the two genuine stair footpaths.
+ if(crossing&&tile!==goalTile&&(Math.hypot(x-crossing.entry.x,y-crossing.entry.y)>160||
+    Math.hypot(u-crossing.exit.x,v-crossing.exit.y)>160))crossing=null;
  if(crossing){
   transitGuide.cancel();
   bridgeApproach={route:crossing,destination,marker:null};
