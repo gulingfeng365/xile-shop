@@ -370,6 +370,21 @@ body.errand #routeCard{display:none}
 #world63PolicePanel :is(button,a){min-height:44px}
 #world63PolicePanel a{display:inline-flex;align-items:center}
 
+@media (max-height:480px){
+ body[data-world63-owner-play] #streetPhoneDialog[open]:has(> #world63PolicePanel){
+  display:flex;flex-direction:column;overflow:hidden
+ }
+ body[data-world63-owner-play] #streetPhoneDialog[open]:has(> #world63PolicePanel)>form[method="dialog"]{
+  position:sticky;inset-block-start:0;flex:none
+ }
+ body[data-world63-owner-play] #streetPhoneDialog[open]:has(> #world63PolicePanel)>form[method="dialog"]>button{
+  margin-block-start:0
+ }
+ body[data-world63-owner-play] #streetPhoneDialog[open]>#world63PolicePanel{
+  min-block-size:0;overflow-y:auto
+ }
+}
+
 #placeNote:has(.courtSheet){width:min(94vw,400px);max-width:94vw;max-height:92dvh;padding:20px}
 .courtSheet{grid-column:1/-1;background:#f4efdd;border-radius:14px;padding:8px 14px;margin-bottom:6px}
 .courtSheet div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0}

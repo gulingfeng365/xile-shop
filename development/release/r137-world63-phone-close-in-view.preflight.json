@@ -1,0 +1,64 @@
+{
+  "task": 29,
+  "status": "development checkpoint only; not deployed / verified on the official site",
+  "baseGit": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "immutablePackage": {
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "sha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "unchangedMap": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+    "unchangedPocket": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+    "hunks": [
+      {
+        "path": "/city2d.css",
+        "old": "#world63PolicePanel a{display:inline-flex;align-items:center}",
+        "next": "#world63PolicePanel a{display:inline-flex;align-items:center}\n\n@media (max-height:480px){\n body[data-world63-owner-play] #streetPhoneDialog[open]:has(> #world63PolicePanel){\n  display:flex;flex-direction:column;overflow:hidden\n }\n body[data-world63-owner-play] #streetPhoneDialog[open]:has(> #world63PolicePanel)>form[method=\"dialog\"]{\n  position:sticky;inset-block-start:0;flex:none\n }\n body[data-world63-owner-play] #streetPhoneDialog[open]:has(> #world63PolicePanel)>form[method=\"dialog\"]>button{\n  margin-block-start:0\n }\n body[data-world63-owner-play] #streetPhoneDialog[open]>#world63PolicePanel{\n  min-block-size:0;overflow-y:auto\n }\n}",
+        "sha256": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1"
+      },
+      {
+        "path": "/open-world.html",
+        "old": "/world63-assets/city2d.css?v=w63owner2-bridge-walk\">",
+        "next": "/world63-assets/city2d.css?v=w63owner2-bridge-walk-r137-phone-close-in-view-v1\">",
+        "sha256": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1"
+      }
+    ]
+  },
+  "verifiedPackage": {
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "original": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "new": "6f83d39646895300e64307f62f73e188eb527eb241c9795c5dbb0c88532b188a",
+    "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "nAssets": 135,
+    "unchanged": 133,
+    "report": [
+      {
+        "path": "/city2d.css",
+        "old": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+        "new": "1eff105397ad02fefd67129287353cf02e673a30abcb5d714f704ba536da8142",
+        "oneAnchor": true,
+        "byteExactTextRollback": true
+      },
+      {
+        "path": "/open-world.html",
+        "old": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "new": "408638b722acbb37e37c2cdc17fa7550b26320e18f3b467fb6b10f0809aba6f7",
+        "oneAnchor": true,
+        "byteExactTextRollback": true
+      }
+    ],
+    "unchangedMap": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+    "unchangedPocket": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+    "changedHeadLinksOnly": true,
+    "sentRequests": 0
+  },
+  "behavior": "In a short viewport keep the existing native close form in its own sticky header row and give the existing panel its own scroller. Panel cannot cover the header or vice versa. Keep original button, form method, actions, loading states, ordering and focus restoration.",
+  "rootCause": {
+    "selector": "Original normal-flow form was a child inside the same modal vertical scroll region as the long action panel.",
+    "proof": "At width 320px, action tracks must occupy two rows, close uses 70px and controls alone with spacing produce a total of at least 358px. At 320px high, the 88dvh dialog can display at most 281.6px. Bottom scroll moves the full child close button above the view.",
+    "spec": "https://html.spec.whatwg.org/multipage/rendering.html#flow-content-3"
+  },
+  "exactCompatibility": "CSS and its atomic HTML cache stamp only. R137 E6 city2d.js tag, original dialog markup, city2d.js and city2d-pocket.js unchanged. Official HTML diff is represented in this exact package; do not overwrite it with the older site/open-world.html Git preview.",
+  "data": "No phone/number/message, reporting action, transaction, session/permission changes, player state or calls outside the offline fixture. On official acceptance open the map phone using an authorized ordinary test account, scroll to the existing Refresh area without pressing it or any game request/phone link; test original close tap and return focus, then ordinary control layout on a tall screen.",
+  "test": "Static source/bounds plus versioned whole-worker pack check passed. Real browser viewport test pending: Chromium launcher /usr/bin/chromium found, executable /usr/lib/chromium/chromium absent. Replay is gated instead of pretending run. No Android/Chrome/browser acceptance.",
+  "replay": "XILE_R137_WORKER=/path/to/exact-worker.mjs XILE_TEST_CHROMIUM=/path/to/chromium node --test development/release/r137-world63-phone-close-in-view.test.mjs"
+}
