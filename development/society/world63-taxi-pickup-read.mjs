@@ -35,7 +35,7 @@ export function makeTaxiPickupRead({source='disabled',readClock,readPrincipal,re
    if(matches.length!==1)return report('pickup-unavailable');
    const place=matches[0],foot={x:place.foot.x,y:place.foot.y,layer:0},validUntil=place.validUntil;
    const pickup={id:place.id,name:place.name.trim()};
-   if(typeof captureFrame!=='function')return report('checking',{pickup});
+   if(typeof captureFrame!=='function')return report('checking');
    const frame=await captureFrame({principal:{...own},pickupId:pickup.id,foot:{...foot},topologyRevision:topology});
    const latestTopology=await readTopology(),now=await readClock(),current=await readPrincipal();
    if(!compatible(own,current))return report('not-authorized');

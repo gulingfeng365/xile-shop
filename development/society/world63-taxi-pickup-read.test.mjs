@@ -79,3 +79,8 @@ test('No externally supplied location and no raw quote/assignment fields',async(
  // Even disabled/misconfigured implementations do not accept raw position input.
  assert.equal(result.state,'invalid-pickup');
 });
+
+test('No pickup metadata escapes before a producer can complete the final identity check',async()=>{
+ const result=await testRead({captureFrame:null});
+ assert.deepEqual(result,{state:'checking',pickup:null,reachable:null,availability:'unknown',synthetic:true});
+});
