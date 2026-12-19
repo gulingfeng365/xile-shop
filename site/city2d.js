@@ -2811,6 +2811,13 @@ canvas.onclick=e=>{
   if(!inside(a,b,[0,indoor()?0:world.top,indoor()?840:world.w-1,indoor()?560:world.h-world.top-1]))return;
 
   const k=Object.keys(indoor()?pois():world.at(a,b).stops).find(k=>inside(a,b,pois()[k][4])||Math.hypot(a-pois()[k][0],b-pois()[k][1])<24);
+  // The unrotated City Hall M sign sits above its original ground interaction.
+  // Use the same nearby on-foot action, never the painted sign as a walk target.
+  if((!k||k==='district-0-1')&&world63OwnerPlay&&!indoor()&&!bridgeRide&&!passage&&!cycleRide&&!silverRide&&cam.a===0&&!path.length){
+   const tile=world.at(x,y),id='metro-'+tile.key,door=tile.stops[id];
+   if(!tile.terminal&&tile.subway?.name==='喜乐市政厅'&&door&&near()===id&&walkable(...door.slice(0,2),0)&&
+      inside(a,b,[door[0]-54,door[1]-60,108,31]))return interact()
+  }
   if(inStore()&&inside(a,b,[621,240,45,70])){if(near()==='desk'&&!path.length)interact();else plan('desk');return}
   if(k&&k===near()&&!path.length)interact();else plan(k,a,b)
 };
