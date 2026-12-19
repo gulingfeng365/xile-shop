@@ -1,5 +1,7 @@
 // Original fictional models. All lengths, timing and hit values are game units.
-export const models = {
+import {extraWeapons,legacyWeaponMeta,weaponSpec,fireCooldownMs,fireReachLimit,weaponFilters} from './city2d-weapon-catalog.js';
+
+export const legacyModels = {
  comet: {name:'彗星', family:'制式', cost:320, parts:2, range:192, delay:.75, impact:8},
  flare: {name:'晚霞', family:'制式', cost:460, parts:3, range:178, delay:.75, impact:12},
  shuttle: {name:'银梭', family:'制式', cost:520, parts:4, range:214, delay:.61, impact:8},
@@ -11,6 +13,11 @@ export const models = {
  copper: {name:'赤铜', family:'土制', cost:245, parts:3, range:165, delay:.88, impact:9},
  ferry: {name:'旧渡', family:'土制', cost:305, parts:4, range:181, delay:1.12, impact:11}
 };
+export const models = Object.fromEntries([
+ ...Object.entries(legacyModels).map(([id,spec])=>[id,{...spec,...legacyWeaponMeta[id]}]),
+ ...Object.entries(extraWeapons)
+]);
+export {weaponFilters,weaponSpec,fireCooldownMs,fireReachLimit};
 export const finishes = ['原色','青瓷','莓果','金杏'];
 export const market = {room:'street',x:160,y:200};
 export const seconds = 50000;

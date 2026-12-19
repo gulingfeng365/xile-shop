@@ -7,7 +7,9 @@ import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
-import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
+import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,sidearmVolume} from './city2d-armory-art.js';
+import {drawLayeredMuzzleFlash} from './city2d-weapon-fx.js';
+import {models,weaponSpec} from './city2d-armory.js';
 
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
@@ -307,7 +309,7 @@ function heldModel(ctx,item,shot,walking,steps,w,h){
   if(shot.displayResidue)drawDisplayResidue(ctx,shot,{scale:size/95,reduced});
   if(age<225){
    ctx.globalAlpha=(1-age/230)*(reduced?.24:1);
-   drawMuzzleFlash(ctx,size*(reduced?.10:.17));
+   drawLayeredMuzzleFlash(ctx,weaponSpec(models,item.model)||item,age,reduced);
   }
   ctx.restore();
  }

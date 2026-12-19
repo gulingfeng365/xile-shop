@@ -3,8 +3,9 @@ import {observeCase,statute} from './statutes.mjs';
 import {confinementAction,freshArmory,reportHealthIncident,takeIntoCustody} from './armory-law.mjs';
 import {contrabandAction,contrabandOps} from './contraband.mjs';
 import {inCustody} from '../../site/city2d-law.js';
-import {noteArmoryTheft,noteArmoryWitnesses,resolveArmoryImpact,stationExit} from './armory-impact.mjs';
-import {models,finishes,nearMarket,officerAt,seconds} from '../../site/city2d-armory.js';
+import {noteArmoryTheft,noteArmoryWitnesses,resolveArmoryImpact,resolveAreaBlast,stationExit} from './armory-impact.mjs';
+import {models,finishes,nearMarket,officerAt,seconds,weaponSpec,fireCooldownMs,fireReachLimit} from '../../site/city2d-armory.js';
+import {gearAction,gearOps,ensureGear} from './gear.mjs';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 export function armoryView(s){
@@ -22,9 +23,10 @@ function signal(s,spot,kind,extra={}){
 }
 export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  const a=p.armory??=freshArmory();
+ ensureGear(a);
  const {op,model}=command;
  const item=Object.hasOwn(models,model)?a.items[model]:null;
- const spec=Object.hasOwn(models,model)?models[model]:null;
+ const spec=Object.hasOwn(models,model)?weaponSpec(models,model):null;
  const police=a.case;
  if(inCustody(police))return confinementAction(s,p,command,spot,check,stationExit);
  if(op==='police'||op==='surrender'){
@@ -48,6 +50,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  }
  check(spot&&!p.tram,'请在步行位置同步后再操作');
  if(contrabandOps.has(op))return contrabandAction(s,p,a,command,spot,check);
+ if(gearOps.has(op))return gearAction(s,p,command,spot,check);
  if(['buy','parts','steal'].includes(op))check(nearMarket(spot),'请到银杏路家门口的地下交易点');
  if(op==='parts'){
   check(a.parts<=8,'零件已满');
@@ -107,18 +110,28 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  check(!(a.nextShot>s.now),'请等发射动作结束');
  const {dx,dy}=command;
  const reach=Math.hypot(dx,dy);
- check(Number.isFinite(reach)&&reach<=240.001,'目标不在游戏互动范围');
+ check(Number.isFinite(reach)&&reach<=fireReachLimit(spec),'目标不在游戏互动范围');
  const ratio=Math.min(1,spec.range/Math.max(1,reach));
- const shot=resolveArmoryImpact(s,spot,dx*ratio,dy*ratio,spec.impact,peers,personFor);
- a.nextShot=s.now+seconds*spec.delay;
- a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item,source:spot.alias});
+ const shotDx=dx*ratio,shotDy=dy*ratio;
+ let shot,blast=null;
+ if(spec.kind==='throwable'||spec.explosive){
+  shot=resolveArmoryImpact(s,spot,shotDx,shotDy,0,peers,personFor);
+  blast=resolveAreaBlast(s,spot,shot.dx,shot.dy,spec,peers,personFor);
+  if(blast.hits[0]&&!shot.impact)shot.impact={...blast.hits[0],x:blast.x,y:blast.y};
+ }else{
+  shot=resolveArmoryImpact(s,spot,shotDx,shotDy,spec.impact,peers,personFor);
+ }
+ a.nextShot=s.now+fireCooldownMs(spec);
+ a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item,source:spot.alias,
+  blast:blast?{x:blast.x,y:blast.y,radius:blast.radius,kind:spec.class,destroyBuildings:false,buildingsIntact:blast.buildingsIntact}:undefined});
  noteArmoryWitnesses(s,p,spot,shot.people,'shot');
  const struck=shot.impact?.kind;
- const aimedAtSomeone=struck==='player'||struck==='npc';
+ const aimedAtSomeone=struck==='player'||struck==='npc'||!!blast?.hits.some(h=>h.kind==='player'||h.kind==='npc');
  const assault=aimedAtSomeone||struck==='protected';
- reportHealthIncident(s,p,spot,{law:assault?'assault':'discharge',label:assault?(shot.impact?.down&&struck==='player'?'持枪致人死亡':aimedAtSomeone?'持枪伤人':'持枪袭击未遂'):'公共区域发射'+spec.name,
+ const down=shot.impact?.down||blast?.hits.some(h=>h.down);
+ reportHealthIncident(s,p,spot,{law:assault?'assault':'discharge',label:assault?(down&&struck==='player'?'持枪致人昏迷':aimedAtSomeone?'持枪伤人':'持枪袭击未遂'):(spec.kind==='melee'?'公共区域使用':'公共区域发射')+spec.name,
   criminal:assault,loss:assault?13:7,level:assault?3:2,harm:shot.impact?.damage,
-  severity:shot.impact?.down?6:assault?3:0,evidence:a.lastShot});
- const detail=aimedAtSomeone?'命中人物':struck==='protected'?'对方受到保护':shot.impact?.to?'命中地上物品':struck?'命中场景':'已发射';
+  severity:down?3:assault?3:0,evidence:a.lastShot});
+ const detail=aimedAtSomeone?'命中人物':struck==='protected'?'对方受到保护':shot.impact?.to?'命中地上物品':struck?'命中场景':spec.kind==='melee'?'已挥击':spec.kind==='throwable'?'已投出':'已发射';
  return [0,detail];
 }

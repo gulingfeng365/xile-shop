@@ -1,4 +1,8 @@
 // Side profiles drawn for Ginkgo Road. The coordinate origin is the hand.
+import {drawDetailedWeapon,detailedMuzzle,detailedVolume,weaponLayout} from './city2d-weapon-art.js';
+import {drawLayeredMuzzleFlash} from './city2d-weapon-fx.js';
+import {models} from './city2d-armory.js';
+import {weaponSpec} from './city2d-weapon-catalog.js';
 const profiles = {
  comet: {
   shell:'M-9-8 -5-12 18-12 25-8 26-2 21 3 8 4 4 13 -4 14 -7 10 -4 1 -9-2Z',
@@ -121,6 +125,10 @@ function drawTrim(ctx,x,y,accent){
  ctx.fillRect(x-2,y-3,3,7);
 }
 export function drawSidearm(ctx,item,{age=1000,preview=false}={}){
+ if(item?.model){
+  drawDetailedWeapon(ctx,item,{age,preview});
+  return;
+ }
  const profile=spriteProfile(item);
  const [light,base,deep]=paintFinishes[item.finish]||profile.palette;
  const {shell,crown,plate,grip,marks,emblem,nose,accent}=profile;
@@ -157,6 +165,7 @@ export function drawSidearm(ctx,item,{age=1000,preview=false}={}){
  ctx.restore();
 }
 export function sidearmMuzzle(item,age){
+ if(item?.model)return detailedMuzzle(item,age);
  const [x,y]=spriteProfile(item).nose;
  const recoil=Math.max(0,1-age/160);
  const angle=-.115*recoil;
@@ -165,7 +174,11 @@ export function sidearmMuzzle(item,age){
   spriteScale*(reach*Math.sin(angle)+y*Math.cos(angle))];
 }
 
-export function drawMuzzleFlash(ctx,size){
+export function drawMuzzleFlash(ctx,size,spec,age=0){
+ if(spec){
+  drawLayeredMuzzleFlash(ctx,typeof spec==='string'?weaponSpec(models,spec)||{class:spec}:spec,age);
+  return;
+ }
  const radius=size*1.85;
  const halo=ctx.createRadialGradient(0,0,0,0,0,radius);
  halo.addColorStop(0,'#fff4bbbe');
@@ -295,6 +308,11 @@ const vertices=shape=>shape.match(/-?\d+(?:\.\d+)?/g).map(Number);
 export function sidearmVolume(item){
  const key=item.model+':'+(item.finish||0)+':'+Boolean(item.trim);
  if(volumes.has(key))return volumes.get(key);
+ if(item?.model&&weaponLayout(item.model)){
+  const result=detailedVolume(item);
+  volumes.set(key,result);
+  return result;
+ }
  const p=spriteProfile(item),[light,base,deep]=paintFinishes[item.finish]||p.palette;
  const faces=[];
  function layer(shape,depth,color){

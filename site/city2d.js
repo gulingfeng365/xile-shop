@@ -62,9 +62,9 @@ import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHa
 import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,detention,detentionRoom,inCustody} from './city2d-law.js';
-import {armoryUI} from './city2d-armory-ui.js?v=r75';
+import {armoryUI} from './city2d-armory-ui.js?v=r80';
 import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js';
-import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
+import {market,nearMarket,officerAt} from './city2d-armory.js?v=r80';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
@@ -2501,8 +2501,10 @@ function draw(t){
     props.push({...propPose(o,'drop:'+o.key),draw:brush=>armory.groundItem(brush,o.item)});
    perspective.frame({x,y,room:place,world,people,props,item:armory.held(),aiming:armory.aiming(),shot:combat.shots.get(alias),hit:ownHit,night,nightMix,t});
   }
+  armory.paintWorldFx?.(ctx);
   armory.finishFrame(canvas);
   armory.drawReticle(ctx,cam,x,y,w,h,d);
+  armory.visionOverlay?.(ctx,w,h,d,nightMix,crowd);
   // A location cue remains visible when the body is behind a passing vehicle.
   if(!cab&&!car&&!sports.active()&&!manualLakeFooting()){
    const lift=bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t);

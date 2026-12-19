@@ -11,6 +11,7 @@ import {inCustody} from '../../site/city2d-law.js';
 import {seconds} from '../../site/city2d-armory.js';
 import {profile} from '../../site/city2d-reactions.js';
 import {rosterEntry} from './workforce.mjs';
+import {applyGearArmor} from './gear.mjs';
 
 let world;
 const safetyWindow=2.4*seconds;
@@ -99,13 +100,30 @@ function moveProp(target,shotX,shotY,spot,map,length){
  target.body.x=x;target.body.y=y;
  return {x,y};
 }
+const hpFloor=1;
 function bruise(person,now,value){
  const health=person.health??100;
- const after=Math.max(0,health-value);
+ // Development mortality stays disabled: HP stops at 1 and never writes death.
+ const after=Math.max(hpFloor,health-value);
  if(after===health)return 0;
  person.health=after;
  person.lastGameHit=now;
  return health-after;
+}
+function absorbArmor(person,value,location='torso'){
+ applyGearArmor(person);
+ const armor=person.vitals?.armor?.[location]||person.vitals?.protection;
+ if(!armor||!(armor.durability>0)||!(value>0))return value;
+ const spent=Math.min(armor.durability,value);
+ armor.durability-=spent;
+ if(person.armory?.gear?.durability&&armor.key)person.armory.gear.durability[armor.key]=armor.durability;
+ return value-spent;
+}
+function shieldBlocks(person,spot,body){
+ if(person?.armory?.gear?.equipped?.offhand!=='riot-shield')return false;
+ const facing=person.dir||person.facing||1;
+ const incoming=Math.sign((spot.x-body.x)||facing);
+ return incoming===Math.sign(facing)||Math.abs(spot.x-body.x)<8;
 }
 
 export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor){
@@ -137,24 +155,21 @@ export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor){
    const person=personFor(body.actor);
    const immune=person.incident||person.tram||inCustody(person.armory?.case)||
     s.firms[person.firm]?.sector===4||person.unit?.branch===2||(person.lastGameHit??-Infinity)+safetyWindow>s.now;
-   const damage=immune?0:bruise(person,s.now,value);
+   let incoming=value;
+   if(!immune&&shieldBlocks(person,spot,body))incoming=Math.ceil(incoming*.35);
+   if(!immune)incoming=absorbArmor(person,incoming,value>=14?'head':'torso');
+   const damage=immune?0:bruise(person,s.now,incoming);
    impact.kind=damage?'player':'protected';
    if(damage){
     impact.damage=damage;
-    if(person.health===0){
-     impact.down=true;
-     const number=s.nextIncident=(s.nextIncident||0)+1;
-     person.incident={number,stage:'dead',cause:'shooting',start:s.now,detail:'角色在枪击事件中死亡。'};
-     (person.recordLife??=[]).unshift('在枪击事件中死亡');
-     person.recordLife.length=Math.min(person.recordLife.length,12);
-    }
+    if(person.health<=hpFloor)impact.down=true;
    }
   }else if(kind==='npc'){
    const index=/^civic-(\d+)$/.exec(id)?.[1],citizen=index==null?null:s.npcs[index];
    if(roleProtected(body)||(citizen?.lastGameHit??-Infinity)+safetyWindow>s.now)impact.kind='protected';
    else if(citizen){
     impact.damage=bruise(citizen,s.now,value);
-    if(citizen.health===0){
+    if(citizen.health<=hpFloor){
      citizen.knockedOutUntil=s.now+25*seconds;
      impact.down=true;
      citizen.memory='我在枪击中失去意识，恢复后再回到工作。';
@@ -165,6 +180,68 @@ export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor){
   impact={kind:wall.kind,x:spot.x+dx*closest,y:spot.y+dy*closest};
  }
  return {dx:dx*closest,dy:dy*closest,impact,people};
+}
+
+export function snapshotBuildingState(map){
+ const tiles=[];
+ if(!map?.at)return tiles;
+ for(let j=-2;j<=2;j++){
+  for(let i=-2;i<=2;i++){
+   const tile=map.at(i*840,j*560);
+   if(!tile)continue;
+   tiles.push({key:tile.key,lots:(tile.lots||tile.homes||[]).map(lot=>({id:lot.id,u:lot.u,v:lot.v,w:lot.w,use:lot.use}))});
+  }
+ }
+ return tiles;
+}
+
+export function resolveAreaBlast(s,spot,dx,dy,spec,peers,personFor){
+ const map=currentMap(s);
+ const before=snapshotBuildingState(map);
+ const x=spot.x+dx,y=spot.y+dy;
+ const radius=spec.blast||48;
+ const people=scenePeople(s,spot,map,radius+40);
+ const hits=[];
+ const hurt=(person,body,kind,id)=>{
+  if(!person||distance({x,y},body)>radius)return;
+  const falloff=1-distance({x,y},body)/radius;
+  const raw=Math.max(0,Math.round((spec.impact||0)*falloff));
+  if(spec.smoke||spec.daze){
+   hits.push({kind,id,x:body.x,y:body.y,damage:0,daze:!!spec.daze,smoke:!!spec.smoke});
+   return;
+  }
+  let incoming=raw;
+  if(kind==='player'){
+   incoming=absorbArmor(person,incoming,'torso');
+   const damage=bruise(person,s.now,incoming);
+   if(damage){
+    const push=10*falloff,len=Math.max(1,distance(spot,body));
+    person.blastKnock=(person.blastKnock||0)+push;
+    hits.push({kind:'player',id,x:body.x,y:body.y,damage,down:person.health<=hpFloor,knock:{x:(body.x-x)/len*push,y:(body.y-y)/len*push}});
+   }
+  }else if(kind==='npc'){
+   const damage=bruise(person,s.now,incoming);
+   if(person.health<=hpFloor){person.knockedOutUntil=s.now+25*seconds;person.health=Math.max(hpFloor,person.health)}
+   hits.push({kind:'npc',id,x:body.x,y:body.y,damage,down:person.health<=hpFloor});
+  }
+ };
+ for(const peer of peers||[]){
+  const person=personFor(peer.actor);
+  hurt(person,peer,'player',peer.alias);
+ }
+ for(const npc of people){
+  const index=/^civic-(\d+)$/.exec(npc.id)?.[1],citizen=index==null?null:s.npcs[index];
+  if(citizen&&!roleProtected(npc))hurt(citizen,npc,'npc',npc.id);
+ }
+ for(const ride of s.fleet||s.vehicles||[]){
+  if(ride?.room&&ride.room!==spot.room)continue;
+  if(!Number.isFinite(ride?.x)||distance({x,y},ride)>radius)continue;
+  ride.condition=Math.max(8,(ride.condition??80)-Math.round((spec.impact||8)*.45));
+  hits.push({kind:'vehicle',id:ride.id||ride.plate||'vehicle',x:ride.x,y:ride.y,damage:Math.round((spec.impact||8)*.45)});
+ }
+ const after=snapshotBuildingState(map);
+ return {x,y,radius,hits,buildingsIntact:JSON.stringify(before)===JSON.stringify(after),buildingSnapshot:after,people,
+  destroyBuildings:false,kind:spec.class||'frag'};
 }
 
 export function noteArmoryWitnesses(s,p,spot,people,kind){

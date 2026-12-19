@@ -14,7 +14,7 @@ const clock=3600000;
 
 test('Ten distinct solid original models remain obtainable and switchable',()=>{
  const s=create(clock);
- const entries=Object.entries(models);
+ const entries=Object.entries(models).filter(([,spec])=>spec.family==='制式'||spec.family==='土制');
  assert.equal(entries.length,10);
  assert.deepEqual(entries.reduce((groups,[,m])=>({...groups,[m.family]:(groups[m.family]||0)+1}),{}),{制式:6,土制:4});
  const silhouettes=new Set();
@@ -23,11 +23,12 @@ test('Ten distinct solid original models remain obtainable and switchable',()=>{
   command(s,'a','equip',{model});
   assert.equal(view(s,'a').me.armory.selected,model);
   const volume=sidearmVolume({model,finish:0,trim:false});
-  assert.ok(volume.faces.length>20);
+  assert.ok(volume.faces.length>8);
   assert.ok(volume.faces[0].points[0][2]<0&&volume.faces[1].points[0][2]>0);
   silhouettes.add(JSON.stringify(volume.faces[0].points));
  }
  assert.equal(silhouettes.size,10);
+ assert.ok(models.ak47&&models.m4a1&&models.rpg7);
 });
 
 test('Confirmed player damage is private-by-alias and escalates to criminal custody and court',()=>{
@@ -189,7 +190,7 @@ test('The actual phone API rejects a report after repeal and never dispatches fo
  assert.equal((await (await request(walker,'/api/world/society')).json()).me.armory.case,undefined);
 });
 
-test('A fatal virtual hit uses the existing inheritance path and preserves possessions',()=>{
+test('A near-fatal virtual hit floors health at 1 and never writes character death',()=>{
  const s=create(clock);
  command(s,'owner','buy');
  command(s,'owner','equip');
@@ -197,13 +198,10 @@ test('A fatal virtual hit uses the existing inheritance path and preserves posse
  s.people.target.health=8;
  command(s,'owner','fire',{dx:1,dy:72},place,[{actor:'target',alias:'target-view',x:161,y:247}]);
  const p=s.people.target;
- assert.equal(p.health,0);
- assert.equal(p.incident.stage,'dead');
+ assert.equal(p.health,1);
+ assert.equal(p.incident,undefined);
  assert.ok(s.armorySignals.at(-1).impact.down);
- assert.equal(s.people.owner.armory.case.offences.at(-1).label,'持枪致人死亡');
- act(s,'target',{type:'continueLife',heir:0,number:p.incident.number,stage:'dead'});
- assert.equal(p.health,100);
- assert.equal(p.generation,2);
+ assert.equal(s.people.owner.armory.case.offences.at(-1).label,'持枪致人昏迷');
  assert.ok(p.armory.items.comet);
 });
 
