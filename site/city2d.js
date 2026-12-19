@@ -1,6 +1,6 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
-import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
+import {busFinderIdentity,civicDestination,ginkgoWorksDoor,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
@@ -5373,11 +5373,14 @@ function resolveMapAccess(name,point,{approximate=true}={}){
  const p=destinationAccess(point,(u,v)=>walkable(u,v,0),{approximate});
  return p?{...p,name:p.approximate?name+'（附近）':name}:null;
 }
+function resolveCivicFinderDoor(target){
+ return civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),
+  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true});
+}
 function openCivicRoute(target,driving=false){
  // Seed the regular Finder without moving, boarding, ejecting, or selecting
  // a generic shuttle origin. Resolve the exact endpoint again at selection.
- const resolve=()=>civicDestination(target,{lookup:(i,j)=>world.at(i*width,originY(j)),walkable:(u,v)=>walkable(u,v,0),
-  streetPlace:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v),approximate:true});
+ const resolve=()=>resolveCivicFinderDoor(target);
  const selected=resolve();
  if(!selected){tell('未核对到「'+(target?.name||'这个地点')+'」的可导航入口。');return}
  openDestinationFinder({selected,resolve,driving});
@@ -5521,10 +5524,13 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
-  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
+  const works=entry.key==='door:'+ginkgoWorksDoor;
+  const resolve=()=>works?resolveCivicFinderDoor({...address(0,9),city:0}):
+   resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
+  const live=resolve();
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
-   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
+   $('travel').close();beginRoad(entry.city,works?resolve:()=>resolveMapAccess(entry.name,entry.point()));return
   }
   selectFormalDestination(live.name,live.point)
  };

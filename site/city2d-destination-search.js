@@ -114,6 +114,16 @@ export function rentalDoorAccess(tile,id,walkable,streetPlace,preferred){
  return best?{point:best,approximate:false}:null
 }
 
+// This registered civic entry is a working door, not a "nearby" marker.
+// A normal walk can stop within 16 units; leave it inside the 29-unit
+// interaction radius even at that stopping tolerance (strictly under 13).
+export const ginkgoWorksDoor='district-0-9';
+function ginkgoWorksAccess(tile,walkable,streetPlace){
+ const lot=tile.lots?.find(q=>q.plotId===ginkgoWorksDoor&&q.city===0&&q.sector===9&&q.use==='office'&&!q.site);
+ if(!lot)return null;
+ const door=tile.stops[ginkgoWorksDoor],walk=rentalDoorAccess(tile,ginkgoWorksDoor,walkable,streetPlace);
+ return walk&&Math.hypot(walk.point[0]-door[0],walk.point[1]-door[1])<13?walk:null
+}
 export function civicDestination(target,{lookup,walkable,streetPlace,approximate=false}){
  if(!target?.name||!Number.isInteger(target.i)||!Number.isInteger(target.j))return null;
  const tile=lookup(target.i,target.j);
@@ -126,7 +136,7 @@ export function civicDestination(target,{lookup,walkable,streetPlace,approximate
   id=civic?.plotId;
  }
  id??=tile.key?'stop'+tile.key:'bus';
- const result=target.kind==='rented-apartment'
+ const result=id===ginkgoWorksDoor?ginkgoWorksAccess(tile,walkable,streetPlace):target.kind==='rented-apartment'
   ?rentalDoorAccess(tile,id,walkable,streetPlace):destinationAccess(tile.stops[id],walkable,{approximate});
  return result?{id,name:target.name,city:target.city,point:result.point,...(result.approximate?{approximate:true}:{})}:null;
 }
