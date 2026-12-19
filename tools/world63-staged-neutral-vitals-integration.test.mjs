@@ -10,6 +10,8 @@ import {sceneCondition,sceneVitals} from '../development/society/player-scene-co
 import {inspectIsolatedSameRoleWornEvidence} from '../development/society/world63-scoped-worn-readonly.mjs';
 import {isolatedNeutralVitalsDDL,makeIsolatedNeutralVitals} from '../development/society/world63-isolated-neutral-vitals.mjs';
 
+import {projectScopedSceneCondition} from '../development/society/world63-scoped-scene-condition.mjs';
+
 // Reuse the original counter staging fixture and storage triggers unchanged.
 // All writes are to two separate in-memory stores; no production feature.
 const source=readFileSync(new URL('./world63-protection-counter.test.mjs',import.meta.url),'utf8');
@@ -102,4 +104,29 @@ test('withdrawn source or wrong caller: neither visible bar, the worn slots, nor
  assert.deepEqual(s.get(),snapshot);
  assert.deepEqual(sceneCondition(s.get(),1500),view);
  assert.equal(s.count(),0);
+});
+
+test('latest real cabinet-snapshot withdrawal hides shield bonus, without changing natural shield or life',async t=>{
+ const s=await preexistingWorn(t),{original,r,a2,who}=s;
+ const context=current=>({
+  uid:who.uid,cid:who.cid,generation:who.generation,worldScope:who.scope,
+  epochKey:who.worldEpoch,worldVersion:current.version
+ });
+ const scoped=current=>projectScopedSceneCondition({...current,epochKey:who.worldEpoch},context(current),1500);
+ const before=scoped(r);
+ assert.deepEqual(before,sceneCondition(a2,1500));
+ assert.deepEqual([before.health.value,before.shield.value,before.protection.value],[9,19,14]);
+ const stock=r.state.privateProtectionCounters;
+ original.commit({...r.state,privateProtectionCounters:{...stock,1:{...stock[1],enabled:false}}},
+  {actor:'',request:'fixture-issuer-withdrawn',command:'fixture-issuer-status-only',delta:0,version:r.version+1},r.previous);
+ const latest=await readState(original.db),latestBefore=JSON.stringify(latest.state);
+ assert.equal(f.proof(latest,f.helmet),null);
+ const actual=scoped(latest);
+ assert.deepEqual(actual,{health:before.health,shield:{value:5,max:30},swimTrained:before.swimTrained,injury:before.injury});
+ assert.equal(sceneCondition(latest.state.people[who.uid],1500).shield.value,19,'old ungated shape still has old slot storage');
+ assert.deepEqual(latest.state.people[who.uid],r.state.people[who.uid],'withdrawal does not rewrite wearable custody');
+ assert.equal(projectScopedSceneCondition({...latest,epochKey:who.worldEpoch},context(r),1500),null);
+ assert.equal(projectScopedSceneCondition({...latest,epochKey:who.worldEpoch},{...context(latest),generation:2},1500),null);
+ assert.equal(projectScopedSceneCondition({...latest,epochKey:who.worldEpoch},{...context(latest),worldScope:'b'.repeat(64)},1500),null);
+ assert.equal(JSON.stringify(latest.state),latestBefore);
 });
