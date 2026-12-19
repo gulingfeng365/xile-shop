@@ -348,7 +348,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function renderMapBag(){
   syncOwnerEquipment();
   const data=state();
-  counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
+  const bag=data?.me?.bag,names=mapBackpackRows(data,industries);
+  const knownEmpty=bag&&typeof bag==='object'&&!Array.isArray(bag)&&Object.entries(bag).every(([id,qty])=>
+   qty===0&&String(Number(id))===id&&industries[id]?.product);
+  counts(mapItems,names,knownEmpty?'地图背包暂无商品。':
+   data?.me?'人物随身物品的存档暂未核实，官网商品仍可单独读取。':'本次尚无可读取的角色物品，官网商品仍可查看。');
   toolsTitle.textContent='公共器材';
   list.hidden=true;
   equipment.replaceChildren();
