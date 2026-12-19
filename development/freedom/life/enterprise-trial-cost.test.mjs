@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {sandbox,guest} from '../../society/preview.mjs';
 import worker from '../../society/worker.mjs';
 import {readState} from '../../society/storage.mjs';
-import {enableIsolatedEnterpriseCost,prepareTrialBatch,receiveTrialBatch,recordTrialSale} from '../../society/enterprise-trial-cost.mjs';
+import {enableIsolatedEnterpriseCost,prepareTrialBatch,receiveTrialBatch,recordTrialSale,recordTrialCashFlow} from '../../society/enterprise-trial-cost.mjs';
 import {national,streetTop,streetInset} from '../../../site/city2d-grid.js';
 import {districtSites} from '../../../site/city2d-development.js';
 import {licences} from '../../../site/city2d-enterprise.js';
@@ -31,7 +31,8 @@ import {licences} from '../../../site/city2d-enterprise.js';
  await desk(owner);
  const registered=await action(owner,'register');
  assert.equal(registered.enterprises[id].stock,0);
- env.SOCIETY_ENTERPRISE_COST='isolated';
+ env.SOCIETY_ENTERPRISE_COST='isolated';env.SOCIETY_ENTERPRISE_SHADOW='isolated';
+ const orderAt=now;
  const ordered=await action(owner,'order');
  const order=ordered.enterprises[id].delivery;
  assert.ok(order?.due>now);
@@ -71,10 +72,26 @@ import {licences} from '../../../site/city2d-enterprise.js';
  assert.equal(sales[0].command.inventoryLot,undefined);
  assert.equal(sales[0].command.unitCostMinor,undefined);
  assert.equal(a.inventoryLots,undefined);
+ assert.equal(a.inventoryCostTrial,undefined);
  const {state}=await readState(env.XILE_DB), privateProof=state.enterprises[id].inventoryCostTrial;
  assert.deepEqual(privateProof.batches,[{id:'econ-proof-order',units:6,procurement:36,freight:12,usedUnits:1}]);
  assert.deepEqual(privateProof.sales,[{number:1,request:'econ-proof-buy',channel:'到店',gross:18,tax:1,batch:'econ-proof-order',cost:8}]);
  assert.equal(privateProof.sales.length,1,'the genuine Worker replay does not allocate again');
+ const shadow=privateProof.cashShadow;
+ assert.deepEqual([shadow.site,shadow.owner,shadow.licence],[id,owner.id,state.enterprises[id].number]);
+ assert.deepEqual(shadow.entries,[
+  {actor:owner.id,request:'econ-proof-order',worldMs:orderAt,kind:'supply',procurement:36,freight:12,debited:48},
+  {actor:buyer.id,request:'econ-proof-buy',worldMs:now,kind:'retail',gross:18,tax:1,credited:17}
+ ]);
+ const [supply,retail]=shadow.entries;
+ assert.equal(supply.procurement+supply.freight,supply.debited);
+ assert.equal(retail.credited+retail.tax,buyerBefore.account.deposit-sold.account.deposit);
+ const anchor=env.db.prepare('SELECT world_ms,delta FROM society_receipts WHERE actor=? AND request_id=?');
+ assert.equal(anchor.get(supply.actor,supply.request).world_ms,supply.worldMs);
+ assert.equal(anchor.get(supply.actor,supply.request).delta,0);
+ assert.equal(anchor.get(retail.actor,retail.request).world_ms,retail.worldMs);
+ assert.equal(anchor.get(retail.actor,retail.request).delta,-retail.gross);
+ assert.ok(!Object.hasOwn(shadow,'netProfit'));
  const known={
   confirmedSales:sales.length,grossSales:sales.reduce((total,r)=>total-r.delta,0),
   observedSalesTax:tax,costOfGoodsSold:privateProof.sales[0].cost,netProfit:null
@@ -121,4 +138,17 @@ test('nondivisible procurement and shipping costs conserve the original integer 
  for(let i=0;i<6;i++){recordTrialSale(world,q,18,1,'到店');q.stock--;q.sales++}
  assert.deepEqual(q.inventoryCostTrial.sales.map(x=>x.cost),[8,8,8,8,8,9]);
  assert.equal(q.inventoryCostTrial.sales.reduce((n,x)=>n+x.cost,0),49);
+});
+
+test('the shadow has a separate default-off switch and rejects financial rows that do not conserve money',()=>{
+ const s={now:0},q={owner:'test',number:'licence',kind:1,stock:0};
+ const proof={site:'existing-food-counter',actor:'test',request:'req',kind:'retail',gross:18,tax:1,credited:17};
+ enableIsolatedEnterpriseCost(s,{SOCIETY:'sandbox',SOCIETY_ENTERPRISE_COST:'isolated'});
+ recordTrialCashFlow(s,q,proof);
+ assert.equal(q.inventoryCostTrial,undefined);
+ enableIsolatedEnterpriseCost(s,{SOCIETY:'sandbox',SOCIETY_ENTERPRISE_COST:'isolated',SOCIETY_ENTERPRISE_SHADOW:'isolated'});
+ recordTrialCashFlow(s,q,{...proof,credited:18});
+ assert.equal(q.inventoryCostTrial,undefined);
+ recordTrialCashFlow(s,q,proof);recordTrialCashFlow(s,q,proof);
+ assert.equal(q.inventoryCostTrial.cashShadow.entries.length,1);
 });

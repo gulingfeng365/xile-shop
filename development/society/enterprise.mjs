@@ -6,7 +6,7 @@ import {address,shiftMs} from '../../site/city2d-jobs.js';
 import {originY} from '../../site/city2d-region.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {inCustody} from '../../site/city2d-law.js';
-import {prepareTrialBatch,receiveTrialBatch,recordTrialSale} from './enterprise-trial-cost.mjs';
+import {prepareTrialBatch,receiveTrialBatch,recordTrialSale,recordTrialCashFlow} from './enterprise-trial-cost.mjs';
 
 function entry(q,text){
  q.journal.unshift(text);q.journal.length=Math.min(6,q.journal.length)
@@ -94,7 +94,11 @@ export function enterprise(s,id,p,a,spot,check){
   check(kind!==3||p.tuitionDay!==localDay(s.now),'今天已经补习');
   check(kind!==2||(p.health??100)<100,'当前无需康复');
   check(kind>=2||(p.energy??75)<100,'当前体力已满');
-  sale(s,q,'到店',a.request);benefit(p,kind,s.now);return [-q.price,license.benefit]
+  const beforeCash=q.cash,beforeTax=s.treasury,gross=q.price;
+  sale(s,q,'到店',a.request);benefit(p,kind,s.now);
+  recordTrialCashFlow(s,q,{site:door,actor:id,request:a.request,kind:'retail',
+   gross,tax:s.treasury-beforeTax,credited:q.cash-beforeCash});
+  return [-gross,license.benefit]
  }
  check(q.owner===id,'仅经营者可以管理此店');
  switch(a.op){
@@ -111,10 +115,12 @@ export function enterprise(s,id,p,a,spot,check){
   check(Number.isFinite(distance),'暂无可达公路');
   const carrier=s.firms[f.city*12+8];
   check(carrier.open&&!carrier.sealed,'本期承运站暂停营业');
-  const procurement=36,freight=12;
+  const procurement=36,freight=12,oldSupplier=f.cash,oldCarrier=carrier.cash,oldStore=q.cash;
   f.stock-=2;f.cash+=procurement;q.cash-=orderCost;carrier.cash+=freight;
   q.delivery={source:f.name,carrier:carrier.name,km:+distance.toFixed(1),due:s.now+300000+Math.ceil(distance*60000)};
   prepareTrialBatch(s,q,a.request,procurement,freight);
+  recordTrialCashFlow(s,q,{site:door,actor:id,request:a.request,kind:'supply',
+   procurement:f.cash-oldSupplier,freight:carrier.cash-oldCarrier,debited:oldStore-q.cash});
   entry(q,'订货 36 元，承运 12 元 · '+q.delivery.km+' km');break
  }
  case 'open':case 'close':

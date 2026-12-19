@@ -1,8 +1,11 @@
 // Trial-only costing. The world worker explicitly opts an isolated snapshot in.
 // These evidence rows never move funds and are not exposed by enterpriseView.
-const worlds=new WeakSet();
+const worlds=new WeakSet(),shadowWorlds=new WeakSet();
 export function enableIsolatedEnterpriseCost(s,env){
- if(env?.SOCIETY==='sandbox'&&env.SOCIETY_ENTERPRISE_COST==='isolated')worlds.add(s)
+ if(env?.SOCIETY==='sandbox'&&env.SOCIETY_ENTERPRISE_COST==='isolated'){
+  worlds.add(s);
+  if(env.SOCIETY_ENTERPRISE_SHADOW==='isolated')shadowWorlds.add(s)
+ }
 }
 const enabled=s=>worlds.has(s);
 const uint=n=>Number.isSafeInteger(n)&&n>=0;
@@ -51,4 +54,17 @@ export function recordTrialSale(s,q,gross,tax,channel,request=null){
   }else b.inconsistent=true;
  }
  b.sales.push({number:q.sales+1,request,channel,gross,tax,batch,cost});
+}
+
+export function recordTrialCashFlow(s,q,{site,actor,request,kind,gross,tax,credited,procurement,freight,debited}){
+ if(!shadowWorlds.has(s)||q.kind!==1||!uint(s.now)||
+    ![site,actor,request,q.owner,q.number].every(x=>typeof x==='string'&&x.length>0&&x.length<=160))return;
+ if(kind==='retail'&&(![gross,tax,credited].every(uint)||!gross||gross-tax!==credited))return;
+ if(kind==='supply'&&(![procurement,freight,debited].every(uint)||!debited||!uint(procurement+freight)||procurement+freight!==debited||actor!==q.owner))return;
+ if(!['retail','supply'].includes(kind))return;
+ const proof=get(s,q),book=proof.cashShadow??={site,owner:q.owner,licence:q.number,entries:[]};
+ if(book.site!==site||book.owner!==q.owner||book.licence!==q.number){book.incomplete=true;return}
+ if(book.entries.some(x=>x.actor===actor&&x.request===request))return;
+ if(book.entries.length>=64){book.incomplete=true;return}
+ book.entries.push({actor,request,worldMs:s.now,kind,...(kind==='retail'?{gross,tax,credited}:{procurement,freight,debited})});
 }
