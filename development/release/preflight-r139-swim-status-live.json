@@ -1,0 +1,84 @@
+{
+  "status": "offline exact recipe; pending browser/TalkBack and deployment",
+  "version": "f6a3cf84-fa07-47d4-9ea2-262317dae559",
+  "before": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9",
+  "after": "6d56ad202028be885aea8331e744e3a461fd583c03462c2e933644dd4781615d",
+  "rollback": "Use old compressed literals from pinned Worker. Apply only these exact unique map/HTML hunks in Web UTF-8 CompressionStream(gzip); cache only map ref. HTML's single new describedby references the already present unique span.",
+  "files": {
+    "/city2d.js": [
+      "dcffb09ed491641336a04122df3e27025c32ad75715a3460c86c305a950828e8",
+      "ada503af0354b2bdfa4a4c4e46ac974e54d8c2ad3a69eec641daf559a6121c37"
+    ],
+    "/open-world.html": [
+      "0a9e43f78ffd2517230cd1bb251a142283a64e1f47b1e42f186c593dda75f408",
+      "b5e7a1835156df85f07acf8d28f485e3ffca68537c59f9dd620589bc8c7fa1c0"
+    ]
+  },
+  "edits": {
+    "/city2d.js": [
+      [
+        "function showLakeStatus(footing){\n const panel=$('world63Lake');\n if(!panel)return;\n if(!footing)shoreAssist=null;\n panel.hidden=!footing;\n if(!footing)return;\n const label=footing.kind==='shore'?'湖边浅水':lakeSwimAssessment()==='trained'?'湖中深水 · 已核验游泳资格':'湖中深水 · 游泳资格未核实，建议回岸';\n const message=$('world63LakeStatus'),control=$('world63LakeAssist');\n if(message.textContent!==label)message.textContent=label;\n const action=shoreAssist?'取消辅助':'辅助回岸';\n if(control.textContent!==action)control.textContent=action;\n control.disabled=!canAssistShore();\n}\n",
+        "function showLakeStatus(footing){\n const panel=$('world63Lake');\n if(!panel)return;\n const wasVisible=!panel.hidden;\n if(!footing)shoreAssist=null;\n panel.hidden=!footing;\n if(!footing)return;\n const label=footing.kind==='shore'?'湖边浅水':lakeSwimAssessment()==='trained'?'湖中深水 · 已核验游泳资格':'湖中深水 · 游泳资格未核实，建议回岸';\n const message=$('world63LakeStatus'),control=$('world63LakeAssist');\n if(message.textContent!==label){\n  // Entry/exit is already announced by movement; don't overwrite other status messages.\n  const changedInDeep=wasVisible&&footing.kind==='deep'&&message.textContent.startsWith('湖中深水 · ');\n  message.textContent=label;\n  if(changedInDeep&&$('status').textContent.startsWith('湖中深水 · '))tell(label);\n }\n const action=shoreAssist?'取消辅助':'辅助回岸';\n if(control.textContent!==action)control.textContent=action;\n control.disabled=!canAssistShore();\n}\n"
+      ]
+    ],
+    "/open-world.html": [
+      [
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920",
+        "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-swim-evidence-a5a4920-swim-status-live"
+      ],
+      [
+        "<button id=\"world63LakeAssist\" type=\"button\">",
+        "<button id=\"world63LakeAssist\" type=\"button\" aria-describedby=\"world63LakeStatus\">"
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "hidden": false,
+      "status": "湖中深水 · 游泳资格未核实，请靠近岸边。",
+      "writes": 0
+    },
+    {
+      "hidden": false,
+      "status": "湖中深水 · 游泳资格未核实，请靠近岸边。",
+      "writes": 0
+    },
+    {
+      "hidden": false,
+      "status": "湖中深水 · 已核验游泳资格",
+      "writes": 1
+    },
+    {
+      "hidden": false,
+      "status": "湖中深水 · 已核验游泳资格",
+      "writes": 1
+    },
+    {
+      "hidden": true,
+      "status": "已回到岸上。",
+      "writes": 1
+    },
+    {
+      "hidden": true,
+      "status": "已回到岸上。",
+      "writes": 1
+    },
+    {
+      "hidden": false,
+      "status": "湖边浅水 · 用方向键或摇杆可返回岸上。",
+      "writes": 1
+    },
+    {
+      "hidden": false,
+      "status": "湖中深水 · 游泳资格未核实，请靠近岸边。",
+      "writes": 1
+    },
+    {
+      "hidden": false,
+      "status": "正在沿可通行方向返回岸上。",
+      "writes": 1
+    }
+  ],
+  "scope": "One existing status owner only. Announce same-depth qualification changes only while the existing node still carries the deep-water message. Other status messages retain priority, and the original shore button describes itself via the existing lake text. No DOM reorder, swim qualification, movement, damage, shields, new live region, layout or transport edits. No mobile subscription UI added.",
+  "hold": "Validate screen reader same-depth change in authorized fixture, no audible surprise on first frame/return. CSS sidebar experiment not included. DOM write count does not prove an announcement on TalkBack."
+}
