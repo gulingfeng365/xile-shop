@@ -141,5 +141,59 @@ export function isolatedLakeDurableD1({policy,env,db,owner,slot,readCommittedFoo
    source:'isolated-world63-action-frame-durable-v1',committed:true,room:'street',locomotion:'foot',
    settledFoot:Object.freeze({x:body.x,y:body.y})});
  }
- return Object.freeze({loadCommittedEntity,claimCommittedEntity,activeFence,commitEntityFrame,readAtomicActionFrame});
+ const postLife=keys.slice(0,8);
+ async function postRow(caller,who,fence,commitId){
+  const pinned=valid(caller,who);
+  if(!pinned||!positive(fence)||!id(commitId))return null;
+  who=snapshot(who,pinned);
+  const row=await ps(`SELECT body FROM isolated_lake_entity e
+   WHERE slot=? AND process=? AND fence=? AND fenced=0 AND revision=? AND ${auth}`,
+   slot,who.processKey,fence,commitId,pinned);
+  const data=row?JSON.parse(row.body):null,action=data?.nativeAction;
+  if(data?.source!==iso||data.committed!==true||data.lastCommitId!==commitId||
+     !id(action?.actionId)||!positive(action?.actionSequence)||!same(data,who.head,postLife)||
+     !same(data,who,['authorityId','entityId','streamId'])||!clockOK(data.clock)||
+     !positive(who.head.frameRevision)||who.head.frameRevision<=action.sceneFrameRevision||
+     !positive(who.head.controlRevision)||who.head.controlRevision<=action.controlRevision||
+     who.head.blockerRevision<data.blockerRevision||
+     !same(data.clock,who.head.clock,['protocol','rate','revision','paused'])||
+     who.head.clock.motionMs<=data.clock.motionMs||who.head.clock.motionMs-data.clock.motionMs>240||
+     who.head.clock.worldMs<data.clock.worldMs)return null;
+  return {pinned,who,data,action};
+ }
+ async function readActionForPostScene(caller,who,fence,commitId){
+  const row=await postRow(caller,who,fence,commitId);
+  return row&&!row.data.postScene?Object.freeze({x:row.data.x,y:row.data.y,actionId:row.action.actionId,
+   actionSequence:row.action.actionSequence,sceneFrameRevision:row.action.sceneFrameRevision}):null;
+ }
+ async function commitPostActionScene(caller,who,fence,commitId,observation){
+  const row=await postRow(caller,who,fence,commitId);
+  if(!row||row.data.postScene||observation?.issuer!==owner||observation.source!=='isolated-scene-post-action-v1'||
+     observation.commitId!==commitId||observation.x!==row.data.x||observation.y!==row.data.y||
+     observation.actionId!==row.action.actionId||observation.actionSequence!==row.action.actionSequence||
+     !same(observation,row.who.head,[...keys,'frameRevision','controlRevision'])||
+     !same(observation.clock,row.who.head.clock,clockKeys))return false;
+  const record=JSON.stringify({...pick(observation,keys),clock:pick(observation.clock,clockKeys),
+   frameRevision:observation.frameRevision,controlRevision:observation.controlRevision});
+  return !!await ps(`UPDATE isolated_lake_entity AS e SET body=json_set(body,'$.postScene',json(?))
+   WHERE slot=? AND process=? AND fence=? AND fenced=0 AND revision=? AND ${auth}
+    AND json_type(body,'$.postScene') IS NULL AND json_extract(body,'$.nativeAction.actionId')=?
+    AND json_extract(body,'$.nativeAction.actionSequence')=? AND json_extract(body,'$.x')=? AND json_extract(body,'$.y')=?
+    RETURNING revision`,record,slot,row.who.processKey,fence,commitId,row.pinned,row.action.actionId,row.action.actionSequence,row.data.x,row.data.y);
+ }
+ async function readPostActionScene(caller,who,fence,commitId){
+  const row=await postRow(caller,who,fence,commitId),post=row?.data.postScene;
+  if(!post||!same(post,row.who.head,[...keys,'frameRevision','controlRevision'])||
+     !same(post.clock,row.who.head.clock,clockKeys))return null;
+  return Object.freeze({...pick(post,keys),clock:Object.freeze(pick(post.clock,clockKeys)),
+   authorityId:row.data.authorityId,entityId:row.data.entityId,fence,commitId,
+   actionId:row.action.actionId,actionSequence:row.action.actionSequence,
+   actionClock:Object.freeze(pick(row.data.clock,clockKeys)),actionSceneFrameRevision:row.action.sceneFrameRevision,
+   actionControlRevision:row.action.controlRevision,
+   frameRevision:post.frameRevision,sceneFrameRevision:post.frameRevision,controlRevision:post.controlRevision,
+   source:'isolated-world63-post-action-scene-v1',committed:true,room:'street',locomotion:'foot',maySettle:false,
+   settledFoot:Object.freeze({x:row.data.x,y:row.data.y})});
+ }
+ return Object.freeze({loadCommittedEntity,claimCommittedEntity,activeFence,commitEntityFrame,readAtomicActionFrame,
+  readActionForPostScene,commitPostActionScene,readPostActionScene});
 }

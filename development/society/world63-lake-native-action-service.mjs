@@ -12,7 +12,8 @@ const identity=['uid','cid','sessionBinding','generation','worldEpoch','epochWor
 const clocks=['protocol','rate','paused','revision','motionMs','worldMs'];
 const dirs=['east','west','north','south'];
 const inert=Object.freeze({restore:async()=>no('native-action-not-mounted'),
- commit:async()=>no('native-action-not-mounted'),readAtomicActionFrame:async()=>null});
+ commit:async()=>no('native-action-not-mounted'),readAtomicActionFrame:async()=>null,
+ observePostActionScene:async()=>no('native-action-not-mounted'),readPostActionScene:async()=>null});
 export function isolatedLakeNativeActionService({policy,enabled=false,env,owner,db,slot,streamId,processKey,lakeTileKey,
  officialWorld,readHead,localScene,readNativeAdmission}={}){
  if(policy!==isolatedLakeNativeActionPolicy||enabled!==true||env?.SOCIETY!=='sandbox'||
@@ -87,5 +88,31 @@ export function isolatedLakeNativeActionService({policy,enabled=false,env,owner,
    return await port.readAtomicActionFrame(owner,p,fence.fence,commitId);
   }catch{return null}
  }
- return Object.freeze({restore,commit,readAtomicActionFrame});
+ async function observePostActionScene(caller,commitId){
+  if(caller!==owner||!ready||busy||!key(commitId))return no('post-scene-unavailable');
+  busy=true;
+  try{
+   const p=who(await readHead()),fence=await port.activeFence(owner,p);
+   if(!fence||fence.revision!==commitId)return no('post-scene-action-not-current');
+   const old=await port.readActionForPostScene(owner,p,fence.fence,commitId);
+   if(!old||!selected(old.x,old.y))return no('post-scene-not-new');
+   const area={left:old.x-12,right:old.x+12,top:old.y-12,bottom:old.y+12};
+   const scene=await cover(p.head,area,{x:old.x,y:old.y});
+   if(!scene||!scene.boxes.every(b=>old.x<b.left-7||old.x>b.right+7||old.y<b.top-7||old.y>b.bottom+7))
+    return no('post-scene-foot-not-covered');
+   const proof={...p.head,issuer:owner,source:'isolated-scene-post-action-v1',commitId,
+    x:old.x,y:old.y,actionId:old.actionId,actionSequence:old.actionSequence};
+   if(!await port.commitPostActionScene(owner,p,fence.fence,commitId,proof))return no('post-scene-authority-changed');
+   return Object.freeze({ok:true,commitId,maySettle:false});
+  }catch{return no('post-scene-unavailable')}finally{busy=false}
+ }
+ async function readPostActionScene(caller,commitId){
+  if(caller!==owner||!ready||busy||!key(commitId))return null;
+  try{
+   const p=who(await readHead()),fence=await port.activeFence(owner,p);
+   if(!fence||fence.revision!==commitId)return null;
+   return await port.readPostActionScene(owner,p,fence.fence,commitId);
+  }catch{return null}
+ }
+ return Object.freeze({restore,commit,readAtomicActionFrame,observePostActionScene,readPostActionScene});
 }
