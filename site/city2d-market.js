@@ -41,6 +41,15 @@ export function cartAgent(offer){
 export function marketCard({city,data,button,card,el,dialog,travel,counter,selected,formalCurrency=false}){
  const q=address(city,10);
  const r=card(towns[city]+'菜市场','农场一楼 · 到摊前挑菜，备齐两份食材可做一份营养餐。');
+ if(formalCurrency){
+  const firm=data.firms?.[city*12+10];
+  const known=firm?.city===city&&firm?.sector===10&&typeof firm.open==='boolean';
+  const status=!known?'营业状态暂未核实':
+   firm.sealed?'本市场供应单位已查封，暂不可交易':
+   !firm.open?'本市场供应单位当前未营业，暂不可交易':
+   '本市场供应单位营业中，各摊是否可购以当班状态为准';
+  el(r,'small',status)
+ }
  button(r,'去菜市场',()=>{dialog.close();travel({...q,name:towns[city]+'菜市场'})});
  if(national){
   const bay=cartBay(city),cart=data.bazaars?.[city]?.find(q=>q.cart);
