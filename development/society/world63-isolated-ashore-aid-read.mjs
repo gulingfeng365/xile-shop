@@ -1,5 +1,7 @@
 // Isolated view-side read only; accepts an explicit current game-rescue
 // completion, never positions, medical instructions or a client status.
+const sealedAshoreReads=new WeakSet();
+export const isIsolatedVerifiedAshoreRead=value=>!!value&&sealedAshoreReads.has(value);
 const keys=['uid','cid','generation','worldEpoch','scope','session','revision'];
 const frameKeys=['source','commitId','frameRevision','blockerRevision','motionFromMs','motionAtMs'];
 const clockKeys=['protocol','paused','rate','revision','worldMs','motionMs'];
@@ -10,7 +12,7 @@ const valid=a=>a&&['uid','cid','worldEpoch','session'].every(k=>id(a[k]))&&
  int(a.generation,1)&&int(a.revision,1)&&typeof a.scope==='string'&&/^[0-9a-f]{64}$/.test(a.scope);
 
 export function createIsolatedAshoreAidRead({owner,env,readLifeHead,makeCommittedObserver,
- readActiveDown,readLatestRescue,...movement}={}){
+ readActiveDown,readLatestRescue,onVerifiedAshore,...movement}={}){
  if(!owner||typeof owner!=='object'||env?.SOCIETY!=='sandbox'||env.WORLD63_DUAL_PHASE!=='isolated-v1'||
     typeof readLifeHead!=='function'||typeof makeCommittedObserver!=='function'||
     typeof readActiveDown!=='function'||typeof readLatestRescue!=='function')return async()=>null;
@@ -62,7 +64,12 @@ export function createIsolatedAshoreAidRead({owner,env,readLifeHead,makeCommitte
     if(matching(latest?.active,resolved.active)&&latest.resultId===resolved.resultId&&latest.nonce===resolved.nonce&&
        latest.committed===true&&latest.state===resolved.state&&latest.source===resolved.source&&
        latest.topologyVersion===resolved.topologyVersion&&matching(latest.witness,witness,frameKeys)&&
-       matching(latest.witness.clock,witness.clock,clockKeys))return null;
+       matching(latest.witness.clock,witness.clock,clockKeys)){
+      const proof=Object.freeze({mode:'safe-shore-completed',active:attempt.active});
+      sealedAshoreReads.add(proof);
+      if(typeof onVerifiedAshore==='function')onVerifiedAshore(proof);
+      return null;
+    }
    }
    return stillWaiting();
   }catch{

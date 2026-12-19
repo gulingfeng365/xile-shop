@@ -16,7 +16,7 @@ function officialShape(s){
  return Object.freeze({health,shield,swimTrained:s.swimTrained===true,
   ...(injury?{injury}:{}),...(protection?{protection}:{})});
 }
-export function createIsolatedRiskReadLossView({enabled=false,owner,readRisk,paint}={}){
+export function createIsolatedRiskReadLossView({enabled=false,owner,readRisk,paint,verifyAshoreCompletion}={}){
  let active=null,base=null,advice=unknown,serial=0;
  const owns=c=>enabled===true&&!!owner&&typeof owner==='object'&&c===owner;
  const show=()=>paint?.(base?Object.freeze({condition:base.condition,aid:base.aid,risk:advice}):null);
@@ -61,5 +61,13 @@ export function createIsolatedRiskReadLossView({enabled=false,owner,readRisk,pai
    show();return true;
   }catch{return lose()}
  }
- return Object.freeze({activate,revoke,acceptCommitted,refreshRisk});
+ // A current condition revision can also receive the separately sealed
+ // ashore read; don’t replay the whole condition or clear the risk channel.
+ function clearAshore(c,proof){
+  if(!owns(c)||!base?.aid||!eq(active,proof?.active)||proof.active.revision!==base.revision||
+     proof.mode!=='safe-shore-completed'||typeof verifyAshoreCompletion!=='function'||
+     verifyAshoreCompletion(proof)!==true)return false;
+  base={...base,aid:null};show();return true;
+ }
+ return Object.freeze({activate,revoke,acceptCommitted,refreshRisk,clearAshore});
 }
