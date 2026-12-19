@@ -699,7 +699,7 @@ function pinch(e){
  pinchSpan=span;blockTap=performance.now()+400
 }
 for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pinch);
-function subway(tile){
+function subway(tile,{metroArrival=false}={}){
  stop();clearInput();metro=tile.terminal||tile.subway||tile.avenue.station;locationId='metro-'+tile.key;floor=1;
  x=420;y=470;
  room={service:[metro2Gate.x,metro2Gate.y,'候车区','乘地铁',[280,83,276,122]],
@@ -728,7 +728,8 @@ function subway(tile){
   guideLines.service='走到'+gate+'选择目的地。';
   room.exit[2]='出站'
  }
- destinations();refresh();tell(metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')
+ destinations();refresh();tell(metroArrival?'已到 '+metro.name+'，可从本层 A 口出站。':
+  metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')
 }
 function walkBridge(dt){
  const {tile,dir}=bridgeRide;
@@ -5197,7 +5198,7 @@ const openTransit=transport({
    Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)
   },
   locate(p){if(world63OwnerPlay)markRegisteredPickup();else setWaypoint({...p,name:'停车处'})},
-  arrive({i,j,name,x:homeX,y:homeY,door},mode){
+  arrive({i,j,name,x:homeX,y:homeY,door},mode,{metroAlightedAt}={}){
     bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;
     if(car){setCar(false);if(car)return}
     const tile=world.at(i*width,originY(j));
@@ -5211,7 +5212,9 @@ const openTransit=transport({
     if(mode==='公交'&&Number.isFinite(homeX)&&Number.isFinite(homeY)){x=homeX;y=homeY}
     if(!book.visited.includes(name)){book.visited.push(name);saveBook()}
     if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){
-     subway(tile);
+     const metroArrival=world63OwnerPlay&&!autoTrip&&mode==='地铁'&&metroAlightedAt===name&&
+      metro2Stops.includes(name)&&!tile.terminal&&(tile.subway||tile.avenue?.station)?.name===name;
+     subway(tile,{metroArrival});
      if(mode==='地铁'&&autoTrip?.metro&&autoTrip.state==='metro-riding'&&name===autoTrip.to&&
         society.tradeSnapshot()?.me?.metro2History?.id===autoTrip.service&&society.tradeSnapshot()?.me?.metro2History?.to===autoTrip.to){
       autoTrip.state='metro-exit';

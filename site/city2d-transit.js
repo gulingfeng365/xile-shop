@@ -924,9 +924,11 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   async function next(){
    if(finishing)return;
    finishing=true;
+   let metroAlightedAt;
    if(metroRide){
     const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);
     if(result?.me?.metro2History?.id!==metroRide.id){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}
+    if(result.me.metro2History.to===leg.to)metroAlightedAt=leg.to;
    }
    if(journey){
     await journey;
@@ -948,7 +950,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
 
    releaseKeys?.();leave();trip.shift();from=leg.to;
    if(!trip.length||alight){
-    trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return
+    trip=null;dialog.close();
+    const target=leg.target||stops.get(from);
+    if(metroAlightedAt)arrive(target,line.mode,{metroAlightedAt});else arrive(target,line.mode);
+    return
    }
    if(enforcePlatforms&&transfersAtArrival(leg,trip[0])){
     const final=trip.at(-1).to,nextLeg=trip[0];
