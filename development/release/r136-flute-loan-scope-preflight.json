@@ -1,0 +1,51 @@
+{
+  "schema": "xile-independent-preflight-v1",
+  "issue": 29,
+  "name": "One held ordinary choir-tool gesture belongs to its verified character and cabinet ticket",
+  "archiveBase": "54c21074aa3a2de26297b827200d48522b43a1e2",
+  "before": {
+    "asset": "/city2d-pocket.js",
+    "productionBaseline": "R136",
+    "exactSha256": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+    "sourceEvidence": "L613 original flute use, L743 original unchanged-key reconciliation, L752 original NPC note cue verified in exact R136; recheck latest actual full anchor before packaging"
+  },
+  "edits": [
+    {
+      "old": "let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;",
+      "next": "let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0,fluteLoan=null;"
+    },
+    {
+      "old": "  if(key==='flute'&&window.AudioContext){audio??=new AudioContext();audio.resume().catch(()=>{})}",
+      "next": "  if(key==='flute'){\n   if(!fluteReady()){release();celebrate=0;return}\n   if(window.AudioContext){audio??=new AudioContext();audio.resume().catch(()=>{})}\n  }"
+    },
+    {
+      "old": " function paint(c,t,x,y,active){\n  const current=official?state()?.me?.carried:null;",
+      "next": " function fluteLoanProof(q=state()?.me?.carried){\n  const scope=officialIdentity();\n  return !document.hidden&&scope&&q?.tool==='flute'&&!q.packed&&\n   Number.isSafeInteger(q.firm)&&q.firm>=0&&Number.isSafeInteger(q.ticket)&&q.ticket>0&&cabinetTool(q.tool,q.firm%12)\n   ?scope+':'+q.firm+':'+q.ticket:null\n }\n const fluteReady=()=>!official||!!fluteLoan&&fluteLoan===fluteLoanProof();\n function paint(c,t,x,y,active){\n  if(key==='flute'&&!fluteReady()){\n   release();celebrate=0;last=t;shown=false;pad.hidden=true;score.hidden=true;return\n  }\n  const current=official?state()?.me?.carried:null;"
+    },
+    {
+      "old": "   const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';",
+      "next": "   const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';\n   const proof=next==='flute'?fluteLoanProof(q):null,differentFlute=next==='flute'&&fluteLoan!==proof;\n   fluteLoan=proof;"
+    },
+    {
+      "old": "   if(key!==next){\n    // An authoritative update may occur while viewing the equipment panel.",
+      "next": "   if(key!==next||differentFlute){\n    // An authoritative update may occur while viewing the equipment panel."
+    },
+    {
+      "old": "    if(key)pad.firstElementChild.textContent=({camera:'拍照',flute:'吹奏',lantern:'萤火'})[key];",
+      "next": "    if(key)pad.firstElementChild.textContent=({camera:'拍照',flute:'吹奏',lantern:'萤火'})[key];\n    if(key==='flute'&&!fluteLoan)pad.hidden=true;"
+    },
+    {
+      "old": "dancing:()=>key==='flute'&&celebrate>elapsed",
+      "next": "dancing:()=>key==='flute'&&fluteReady()&&celebrate>elapsed"
+    }
+  ],
+  "behavior": "Current scope and ordinary loan mark only the active local game flute gesture. A new confirmed loan or role stops the old gesture without changing possession; a fresh explicit action can use the new loan. Same receipt and normal release tail retained. No new read/write, dates, prices, entitlements, photographs or outside audio communication.",
+  "tests": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-flute-loan-scope.test.mjs",
+    "before": "0/2 on original Worker/UI ticket and same-account fixture life tests (earlier held input triggers two fresh old notes); unchanged-ticket control run separately on same product function.",
+    "after": "2/2 authentic in-memory original world setup / cabinet return+borrow / formal reads and toy control, plus unchanged-ticket control independently executed 1/1. No formal role switch opened: second case seeds a separate synthetic life in isolated storage before reading; formal mortality remains disabled. No real audio/recording."
+  },
+  "compatibility": "Applying and independently reversing these hunks and the afc9742 ordinary camera qualification hunks in either order on archived R136 yields the same combined bytes; neither candidate is deployed by this checkpoint.",
+  "verification": "Not deployed or officially accepted. With an existing regular QA borrower holding an already authorized fictional flute, approved on-site QA can confirm current same-ticket use is unchanged; only ordinary already permitted return/borrow in a proper QA scenario can test the reticket workflow on official. Do not enable mortality, change any real role, use an unrelated player loan or force a production failure.",
+  "rollback": "Reverse exactly the seven independent original pocket asset hunks after actual live verification. Other asset and backend untouched."
+}

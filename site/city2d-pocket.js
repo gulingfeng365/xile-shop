@@ -244,7 +244,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   return !!person&&!document.hidden&&notebookAllowed()&&free()&&(!person.carried||person.carried.packed===true);
  };
  const notebook=official?createOfficialNotebook({identity:officialIdentity,eligible:notebookEligible}):null;
- let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0;
+ let key='',held=false,pointer=null,aim,last=0,elapsed=0,emitted=0,celebrate=0,fluteLoan=null;
  let origin,sequence=0,points=0,high=0,stage=1,audio,shown=false,wind=0,lastX,lastY;
  const balls=[],ribbons=[],sparks=[];
  try{high=Number(localStorage.getItem('ginkgo:fair'))||0}catch{}
@@ -610,7 +610,10 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    clear();snap.showModal();return
   }
   if(key==='umbrella'||key==='kite'){set('');return}
-  if(key==='flute'&&window.AudioContext){audio??=new AudioContext();audio.resume().catch(()=>{})}
+  if(key==='flute'){
+   if(!fluteReady()){release();celebrate=0;return}
+   if(window.AudioContext){audio??=new AudioContext();audio.resume().catch(()=>{})}
+  }
   held=true;emitted=-1000
  }
  function release(){
@@ -684,7 +687,17 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const line='彩球 '+points+'　·　第 '+stage+' 轮　·　最佳 '+high;
   if(score.textContent!==line)score.textContent=line
  }
+ function fluteLoanProof(q=state()?.me?.carried){
+  const scope=officialIdentity();
+  return !document.hidden&&scope&&q?.tool==='flute'&&!q.packed&&
+   Number.isSafeInteger(q.firm)&&q.firm>=0&&Number.isSafeInteger(q.ticket)&&q.ticket>0&&cabinetTool(q.tool,q.firm%12)
+   ?scope+':'+q.firm+':'+q.ticket:null
+ }
+ const fluteReady=()=>!official||!!fluteLoan&&fluteLoan===fluteLoanProof();
  function paint(c,t,x,y,active){
+  if(key==='flute'&&!fluteReady()){
+   release();celebrate=0;last=t;shown=false;pad.hidden=true;score.hidden=true;return
+  }
   const current=official?state()?.me?.carried:null;
   if(key===notebookKey&&!notebook.current())clearNotebook();
   const ok=!!key&&active&&free()&&(!official||key===notebookKey||current?.tool===key&&!current.packed);
@@ -736,20 +749,23 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  return {paint,release,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
   if(official){
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
+   const proof=next==='flute'?fluteLoanProof(q):null,differentFlute=next==='flute'&&fluteLoan!==proof;
+   fluteLoan=proof;
    if(key===notebookKey){
     if(!next&&notebook.current())return;
     clearNotebook()
    }
-   if(key!==next){
+   if(key!==next||differentFlute){
     // An authoritative update may occur while viewing the equipment panel.
     // Update the hands without dismissing the dialog or moving focus.
     reset();key=next;canvas.dataset.item=key;pad.hidden=!key;
     if(key)pad.firstElementChild.textContent=({camera:'拍照',flute:'吹奏',lantern:'萤火'})[key];
+    if(key==='flute'&&!fluteLoan)pad.hidden=true;
    }
    return
   }
   if(key&&(q&&!q.packed||key==='bouquet'&&!flowers()))set('')
- },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&celebrate>elapsed}
+ },pose:()=>({item:key===notebookKey?'':key,playing:held||key==='tableKnife'&&performance.now()<cutUntil}),enable:on=>{localEnabled=!!on;open.hidden=!on&&!official;if(!on&&key&&!official)set('');if(official&&dialog.open)renderMapBag()},dancing:()=>key==='flute'&&fluteReady()&&celebrate>elapsed}
 }
 
 export function renderItem(c,p,x,t){
