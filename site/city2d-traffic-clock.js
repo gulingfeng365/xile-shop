@@ -36,10 +36,12 @@ export function createTrafficClock(){
    const drift=oldPhase===null?0:oldPhase-next.phase;
    // New/pause/resume/revision/large-skew samples retain their existing
    // signed-anchor semantics. Do not blend between different clock eras.
-   const slewing=next.epoch!==null&&sample?.epoch===next.epoch&&sample.revision===next.revision&&
-    !sample.paused&&!next.paused&&receivedAt-sample.receivedAt<=roadVisualStaleMs&&Math.abs(drift)<=roadVisualMaxDriftMs;
+   const sameEra=next.epoch!==null&&sample?.epoch===next.epoch&&sample.revision===next.revision&&
+    !sample.paused&&!next.paused&&receivedAt-sample.receivedAt<=roadVisualStaleMs;
+   const slewing=sameEra&&Number.isFinite(drift);
    const correctionMs=slewing?drift:0;
-   const correctionWindow=Math.max(1000,Math.abs(correctionMs)/.15);
+   const blendRate=Math.abs(drift)>roadVisualMaxDriftMs?.08:.15;
+   const correctionWindow=Math.max(1000,Math.abs(correctionMs)/blendRate);
    sample={...next,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;
   },
   paused(){return sample?.paused??null},

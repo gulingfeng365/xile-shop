@@ -89,20 +89,50 @@ export function takeIntoCustody(s,p){
  lawRecord(a,s.now,'刑事拘留，扣押 '+seized.length+' 件枪支及 '+goods+' 件违禁品',12,'刑事程序');
  return '已刑事拘留，押送至'+c.station.name;
 }
+function releaseCustody(p,now){
+ const a=p.armory,c=a?.case;
+ if(!c)return false;
+ lawRecord(a,now,c.criminal?'刑期届满，自动离所':'行政拘留期满，自动离所',0,c.criminal?'刑事判决':'行政处置');
+ if(c.criminal)a.returnStation=c.station;
+ delete a.case;
+ return true;
+}
 export function progressLaw(s){
  let changed=false;
  for(const p of [...Object.values(s.people),...s.npcs]){
   const a=p.armory,c=a?.case;
-  if(c?.stage!=='criminalHold'||s.now<c.hearing)continue;
-  if(c.docket)s.courtCalls=(s.courtCalls||[]).filter(q=>q.number!==c.docket);
-  c.judgment=judgment(c,a);
-  const {term}=c.judgment;
-  c.stage='sentence';
-  c.until=c.hearing+term*seconds;
-  a.convictions=(a.convictions||0)+1;
-  lawRecord(a,c.hearing,'法院宣判 · 服刑 '+term+' 秒',8,'刑事判决');
-  a.records[0].judgment=c.judgment;
-  changed=true;
+  if(!c)continue;
+  if(c.stage==='criminalHold'&&s.now>=c.hearing){
+   if(c.docket)s.courtCalls=(s.courtCalls||[]).filter(q=>q.number!==c.docket);
+   c.judgment=judgment(c,a);
+   const {term}=c.judgment;
+   c.stage='sentence';
+   c.until=c.hearing+term*seconds;
+   a.convictions=(a.convictions||0)+1;
+   lawRecord(a,c.hearing,'法院宣判 · 服刑 '+term+' 秒',8,'刑事判决');
+   a.records[0].judgment=c.judgment;
+   changed=true;
+   continue;
+  }
+  if((c.stage==='custody'||c.stage==='sentence')&&Number.isFinite(c.until)&&s.now>=c.until){
+   if(Object.values(s.people).includes(p))changed=releaseCustody(p,s.now)||changed;
+   continue;
+  }
+  if(!inCustody(c)&&Object.values(s.people).includes(p)){
+   const last=c.offences?.at(-1)?.at??c.arrival??s.now;
+   const quiet=s.now-last;
+   const seen=c.lastSeen??last;
+   if(quiet>14*seconds&&s.now-seen>8*seconds){
+    if((c.level||1)>1&&quiet> (16+(c.level||1)*4)*seconds){
+     c.level=Math.max(1,(c.level||1)-1);
+     changed=true;
+    }
+    if(quiet>32*seconds){
+     delete a.case;
+     changed=true;
+    }
+   }
+  }
  }
  return changed;
 }

@@ -212,7 +212,8 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   const cut=q?.hair??style?.hair??0;
   const hair=model?.elder?'#a49b8c':['#4c3026','#6b4030','#3e3631','#8a5935','#523533','#594032','#44302e'][cut];
   c.scale(size,size);o(1,0,14*width,5,shadow);
-  if(style?.flinch)c.rotate(-.11*style.flinch*(dir||1));
+  if(style?.downed){c.rotate((dir||1)>0?1.35:-1.35);c.translate(10,8)}
+  else if(style?.flinch)c.rotate(-.11*style.flinch*(dir||1));
   phase*=model?.stride??1;
   const seated=style?.seated,drop=seated?6:0;
   const hip=(seated?-15:-11)*legs,neck=-42+19*head+drop;

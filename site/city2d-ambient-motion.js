@@ -121,7 +121,10 @@ export function createAmbientMotion(){
    const dx=wanted.x-current.x,dy=wanted.y-current.y,da=angleBetween(current.angle,wanted.angle);
    // No snap to a newly clipped queue or a far-away nominal position.
    const back=dx*entry.body.c+dy*entry.body.s;
-   const ratio=Math.min(1,dt*640/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
+   const nominal=Math.hypot(wanted.x-(entry.wx??current.x),wanted.y-(entry.wy??current.y))/Math.max(dt,1e-6);
+   const cruise=entry.cruise?entry.cruise*.75+Math.min(220,nominal)*.25:Math.max(48,Math.min(220,nominal||130));
+   const catchSpeed=Math.max(36,cruise*1.3);
+   const ratio=Math.min(1,dt*catchSpeed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
    const wantedStep=dt===0||back<-.01?0:ratio;
    const lane=verticalLaneInterpolator(world,current,wanted);
    const at=f=>{
@@ -157,7 +160,7 @@ export function createAmbientMotion(){
    const stopped=!!wanted.stopped||held&&travel<1e-4;
    const car=held?{...pose,brake:true,spin,stopped}:{...pose,spin,stopped:!!wanted.stopped&&travel<1e-4};
    output.push(car);committed.push({from:entry.body,to:body});
-   nextFrame.set(key,{car,body,held:held||accepted<1,since:held?entry.since:now})
+   nextFrame.set(key,{car,body,held:held||accepted<1,since:held?entry.since:now,cruise,wx:wanted.x,wy:wanted.y})
   }
   // A blocked, visible vehicle doesn't vanish just because its nominal
   // clock position left the pane. It remains occupied, stopped, and can

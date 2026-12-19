@@ -7,6 +7,8 @@ export const detention = {
 export const detentionRoom=city=>'detention-'+city;
 export const confinement=file=>file?.stage==='criminalHold'||file?.stage==='sentence';
 export const inCustody=file=>file?.stage==='custody'||confinement(file);
+export const custodyExpired=(file,now)=>!!file&&(file.stage==='custody'||file.stage==='sentence')&&Number.isFinite(file.until)&&Number.isFinite(now)&&now>=file.until;
+export const custodyHoldsMovement=(file,now)=>file?.stage==='custody'&&!custodyExpired(file,now);
 export const illegalGoods={
  a:{name:'毒品 A',form:'扁匣',color:'#a474a6',buy:90,sell:65,difficulty:35,risk:'一般'},
  b:{name:'毒品 B',form:'封签瓶',color:'#4e9b83',buy:145,sell:100,difficulty:52,risk:'剧毒'},

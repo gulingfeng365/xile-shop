@@ -1,16 +1,18 @@
-import {confinement,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-law.js';
+import {confinement,custodyExpired,goodsPrice,illegalGoods,inCustody,qualities} from './city2d-law.js';
 import {createDisplayCueAges,displayCueAge,displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
 import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
-import {catalogCategories,catalogItem,itemsByCategory} from './city2d-gear-catalog.js';
+import {catalogCategories,catalogItem,catalogOwnershipLabel,itemsByCategory} from './city2d-gear-catalog.js';
 import {
  AUTO_TARGET_DEFAULT,FIRE_JOYSTICK_RADIUS,combatJoystickVisible,dragAimPoint,fireButtonState,
- fireJoystickIntent,fireJoystickZone,isAutoFire,isCombatHeld,isThrowableHeld,mapTapIntent,
- resolveCombatAim,selectAutoTarget,throwPreview
+ fireJoystickIntent,fireJoystickZone,isAutoFire,isCombatHeld,isMeleeHeld,isThrowableHeld,isVehicleItem,mapTapIntent,
+ resolveCombatAim,selectAutoTarget,throwPreview,weaponFireDelayMs
 } from './city2d-combat-controls.js';
-import {createCasingPool,createExplosionPool,drawBloodlessImpact,drawLayeredMuzzleFlash,drawTracer,muzzleFlashSpec} from './city2d-combat-fx.js';
+import {cameraShakeOffset,createCasingPool,createExplosionPool,createSmokePool,drawBloodlessImpact,drawImpactSpark,drawLayeredMuzzleFlash,drawMeleeArc,drawPredictedShotFx,drawThrowArc,drawTracer,muzzleFlashSpec,MUZZLE_FLASH_MS,TRACER_MS} from './city2d-combat-fx.js';
 import {weaponClassOf} from './city2d-gear-catalog.js';
+import {catalogEquipmentCards,equippedSlots,filterEquipmentTab} from './city2d-equipment-panel.js';
+import {drawCatalogWeapon} from './city2d-weapon-art.js';
 
-export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null}){
+export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null}){
  const panel=document.getElementById('armory');
  const open=document.getElementById('armoryOpen');
  const pad=document.getElementById('useItem');
@@ -21,33 +23,61 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const firePad=document.getElementById('combatFire');
  const reloadPad=document.getElementById('combatReload');
  const autoTargetPad=document.getElementById('combatAutoTarget');
- const casings=createCasingPool(),blasts=createExplosionPool();
- let autoTimer=0,holdingFire=false,lastFxShot=null;
+ const casings=createCasingPool(),blasts=createExplosionPool(),smoke=createSmokePool();
+ let autoTimer=0,holdingFire=false,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
+ const localShots=[],combatQueue=[];
+ let combatPumping=false,ownedTab='weapon',fxStamp=0;
  let autoTargetEnabled=AUTO_TARGET_DEFAULT,manualPinned=false,dragAim=null,fireGesture=null,lockTarget=null;
  let firePointer=null,triggerLatched=false;
  const cueAge=createDisplayCueAges();
  const hitNotice=document.getElementById('hitNotice');
  const filters=document.getElementById('armoryFilters');
- let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false;
- for(const button of filters.querySelectorAll('button')){
+ let family='全部', lastSync=-Infinity, receivedHit, activeMuzzle=false, armoryTab='owned', releasePosted=false;
+ for(const button of filters?.querySelectorAll('button')||[]){
   button.onclick=()=>{family=button.textContent;render();controls.scrollIntoView({block:'nearest'})};
  }
+ for(const button of document.getElementById('armoryTabs')?.querySelectorAll('[data-armory-tab]')||[]){
+  button.onclick=()=>{
+   armoryTab=button.dataset.armoryTab;
+   for(const other of document.getElementById('armoryTabs').querySelectorAll('[data-armory-tab]'))
+    other.setAttribute('aria-pressed',String(other===button));
+   render();
+  };
+ }
+ for(const button of document.getElementById('kitCategoryTabs')?.querySelectorAll('[data-kit-tab]')||[]){
+  button.onclick=()=>{
+   ownedTab=button.dataset.kitTab;
+   for(const other of document.getElementById('kitCategoryTabs').querySelectorAll('[data-kit-tab]'))
+    other.setAttribute('aria-pressed',String(other===button));
+   render();
+  };
+ }
  const inventory=()=>snapshot()?.me.armory;
+ const actor=()=>snapshot()?.me;
  const held=()=>{
   const a=inventory();
-  return a?.items[a.selected];
+  const item=a?.items?.[a.selected];
+  if(!item||isVehicleItem(item.model))return undefined;
+  return item;
  };
+ const mounted=()=>{
+  const id=drivingCannon?.();
+  if(!id||!catalogItem(id)?.cannon)return null;
+  const record=inventory()?.gear?.vehicles?.[id];
+  return record?{model:id,rounds:record.rounds,ammo:record.ammo}: {model:id};
+ };
+ const combatHeld=()=>held()||mounted();
  const carried=()=>{
   const item=snapshot()?.me.carried;
   return item?.packed?undefined:item;
  };
- const canUse=()=>available()&&(held()||tossing&&carried());
- const aiming=()=>available()&&(held()||carried()||ordinary());
- const holdingCombat=()=>available()&&isCombatHeld(inventory());
+ const canUse=()=>available()&&(combatHeld()||tossing&&carried());
+ const aiming=()=>available()&&(combatHeld()||carried()||ordinary());
+ const holdingCombat=()=>available()&&(isCombatHeld(inventory())||!!mounted());
  const throwMode=document.getElementById('throwMode');
  throwMode.onclick=()=>{tossing=!tossing;update()};
  function weaponReach(){
-  const item=held();
+  const item=combatHeld();
   if(isThrowableHeld(inventory()))return throwPreview(position(),position(),snapshot()?.me.fitness??50).maxRange;
   return models[item?.model]?.range||catalogItem(item?.model)?.range||200;
  }
@@ -119,6 +149,83 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   node.onclick=action;
   return node;
  };
+ function gearAction(spec,a,me){
+  if(spec.kind==='vehicle')return ()=>{
+   if(Number(a?.gear?.owned?.[spec.id]||0)>0)guideVehicle(spec.id);
+   else post('issue',{model:spec.id});
+  };
+  if(spec.kind==='consumable'&&a?.gear?.owned?.[spec.id])return ()=>post('use',{model:spec.id});
+  if(spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id)return ()=>post('stow',{model:spec.id});
+  if((spec.kind==='armor'||spec.id==='riotshield')&&(
+   me?.vitals?.armor?.[spec.slot]?.key===spec.id||me?.vitals?.riotShield?.key===spec.id
+  ))return ()=>post('stow',{model:spec.id});
+  if(a?.selected===spec.id)return ()=>post('stow',{model:spec.id});
+  if(a?.items?.[spec.id])return ()=>post('equip',{model:spec.id});
+  return ()=>post('issue',{model:spec.id});
+ }
+ function gearCard(spec,a,me,catalogMode){
+  const card=document.createElement('article');
+  card.className='combat-gear-card';
+  card.dataset.model=spec.id;
+  const art=document.createElement('canvas');
+  art.width=160;art.height=56;art.setAttribute('aria-hidden','true');
+  const brush=art.getContext('2d');
+  brush.translate(28,32);brush.scale(.92,.92);
+  if(spec.kind==='firearm'||spec.kind==='melee')drawCatalogWeapon(brush,{model:spec.id},{preview:true});
+  const title=document.createElement('strong');
+  title.textContent=spec.name;
+  const sub=document.createElement('small');
+  const owned=!!(a?.items?.[spec.id]||Number(a?.gear?.owned?.[spec.id]||0)>0||(spec.kind==='ammo'&&Number(a?.ammoByType?.[spec.ammo]||0)>0));
+  const bay=spec.kind==='vehicle'&&owned?vehicleBay(spec.id):null;
+  sub.textContent=(spec.kind==='ammo'?spec.name+' ×'+Number(a?.ammoByType?.[spec.ammo]||0):(spec.category||''))
+   +(catalogMode?(owned?catalogOwnershipLabel(spec,a,me):' · 未拥有'):catalogOwnershipLabel(spec,a,me))
+   +(bay?.label?' · 停靠点：'+bay.label:'');
+  const action=document.createElement('button');
+  action.type='button';
+  const worn=a?.selected===spec.id||a?.gear?.worn?.immunity===spec.id
+   ||me?.vitals?.armor?.[spec.slot]?.key===spec.id||me?.vitals?.riotShield?.key===spec.id;
+  action.textContent=spec.kind==='vehicle'?(owned?(bay?.driving?'驾驶中':'去停靠点取车'):'领取'):worn?'卸下':owned?(spec.kind==='consumable'?'使用':'装备'):'领取';
+  action.onclick=gearAction(spec,a,me);
+  card.append(art,title,sub,action);
+  return card;
+ }
+ function fillGearGrid(host,cards,a,me){
+  const grid=document.createElement('div');
+  grid.className='combat-catalog-grid';
+  if(!cards.length){
+   const empty=document.createElement('p');
+   empty.className='combat-gear-empty';
+   empty.textContent='还没有已拥有的作战装备。打开「军械库」领取。';
+   host.append(empty);
+   return;
+  }
+  for(const card of cards){
+   const spec=catalogItem(card.id);
+   if(spec)grid.append(gearCard(spec,a,me,false));
+  }
+  host.append(grid);
+ }
+ function renderEquippedBar(a,me){
+  const host=document.getElementById('equippedSlots');
+  if(!host)return;
+  host.replaceChildren();
+  for(const slot of equippedSlots(a,me)){
+   const row=document.createElement('div');
+   row.className='equipped-slot';
+   row.dataset.slot=slot.slot;
+   const label=document.createElement('span');
+   label.textContent=slot.name;
+   row.append(label);
+   if(slot.equipped){
+    const off=document.createElement('button');
+    off.type='button';
+    off.textContent='卸下';
+    off.onclick=()=>post('stow',{model:slot.id||undefined});
+    row.append(off);
+   }
+   host.append(row);
+  }
+ }
  function beep(){
   try{
    audio??=new AudioContext();
@@ -134,16 +241,38 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    };
   }catch{return ()=>{}}
  }
- async function post(op,fields={}){
-  if(pending)return null;
-  pending=true;
+ async function pumpCombat(){
+  if(combatPumping)return;
+  combatPumping=true;
   try{
-   const result=await submit({type:'armory',op,...fields});
-   lastResult=result?.error||result?.me.history[0]||'正在同步，请再试一次';
+   while(combatQueue.length){
+    const job=combatQueue[0];
+    const result=await submit(job.command);
+    if(result==null){await new Promise(r=>setTimeout(r,40));continue}
+    combatQueue.shift();
+    if(result?.error)notice(result.error);
+    job.resolve(result);
+   }
+  }finally{combatPumping=false}
+ }
+ function queueCombat(command){
+  return new Promise(resolve=>{
+   combatQueue.push({command,resolve});
+   pumpCombat();
+  });
+ }
+ async function post(op,fields={}){
+  const combat=['fire','throw','strike','reload'].includes(op);
+  if(!combat&&pending)return null;
+  if(!combat)pending=true;
+  try{
+   const result=combat?await queueCombat({type:'armory',op,...fields}):await submit({type:'armory',op,...fields});
+   lastResult=result?.error||result?.me?.history?.[0]||'正在同步，请再试一次';
+   if(!result?.error&&op==='issue'&&catalogItem(fields.model)?.kind==='vehicle')parkVehicle(fields.model);
    if(panel.open)render();
-   else if(op!=='police'||result?.error)notice(lastResult);
+   else if(!combat&&(op!=='police'||result?.error)&&lastResult&&lastResult!=='已发射')notice(lastResult);
    return result;
-  }finally{pending=false}
+  }finally{if(!combat)pending=false}
  }
  function render(){
   const adjunct=document.getElementById('armoryTrade');
@@ -175,57 +304,80 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const local=nearMarket(position());
   const supply=document.getElementById('armorySupply');
   supply.replaceChildren(local?button('购买 2 份零件 · 36 元',()=>post('parts')):'地下交易点在银杏路的家门口。');
+  renderEquippedBar(a,data.me);
+  const ownedHost=document.getElementById('ownedGear');
   const catalogHost=document.getElementById('combatCatalog');
-  if(catalogHost){
-   catalogHost.replaceChildren();
-   for(const category of catalogCategories){
-    const title=document.createElement('h3');title.textContent=category;catalogHost.append(title);
-    const row=document.createElement('div');row.className='combat-catalog-row';
-    for(const spec of itemsByCategory(category)){
-     if(spec.id==='superwalk'||spec.id==='fists')continue;
-     const card=document.createElement('button');
-     card.type='button';
-     card.textContent=spec.kind==='ammo'
-      ? spec.name+' ×'+(a?.ammoByType?.[spec.ammo]||0)
-      : spec.name+(spec.ammo?' · '+spec.ammo:'')+(spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id?' · 已装备':'');
-     card.onclick=()=>post(spec.kind==='consumable'&&a?.gear?.owned?.[spec.id]?'use':spec.kind==='immunity'&&a?.gear?.worn?.immunity===spec.id?'stow':'issue',{model:spec.id});
-     row.append(card);
-    }
-    catalogHost.append(row);
+  const catalogTab=armoryTab==='catalog';
+  const kitTabs=document.getElementById('kitCategoryTabs');
+  if(kitTabs)kitTabs.hidden=catalogTab;
+  if(ownedHost){
+   ownedHost.hidden=catalogTab;
+   ownedHost.replaceChildren();
+   if(!catalogTab){
+    const cards=filterEquipmentTab(catalogEquipmentCards(a,data.me,{ownedOnly:true}),ownedTab==='pocket'?'none':ownedTab);
+    fillGearGrid(ownedHost,cards,a,data.me,false);
    }
   }
-  for(const [model,spec] of Object.entries(models)){
-   if(family!=='全部'&&family!==spec.family)continue;
-   const item=a?.items[model],group=document.createElement('section');
-   const art=document.createElement('canvas');
-   art.width=208;art.height=104;art.dataset.model=model;art.setAttribute('aria-hidden','true');
-   const brush=art.getContext('2d');
-   brush.translate(72,53);
-   brush.scale(2.42,2.42);
-   drawSidearm(brush,item||{model},{preview:true});
-   const name=document.createElement('h3'), badge=document.createElement('span');
-   name.textContent=spec.name+(a?.selected===model?' · 手持':'');
-   badge.textContent=spec.family;
-   badge.className='armory-family';
-   group.append(art,badge,name);
-   const tools=document.createElement('div');
-   tools.className='armory-card-actions';
-   if(item){
-    const palette=document.createElement('select');
-    palette.setAttribute('aria-label',spec.name+'涂装');
-    for(const [index,finish] of finishes.entries())palette.add(new Option(finish,index,index===item.finish,index===item.finish));
-    palette.onchange=()=>post('finish',{model,finish:Number(palette.value),trim:item.trim});
-    tools.append(button(a.selected===model?'收纳':'装备',()=>post(a.selected===model?'stow':'equip',{model})),palette,
-     button(item.trim?'卸下外壳':'装上外壳 · 1 零件',()=>post('finish',{model,finish:item.finish,trim:!item.trim})),
-     button('丢弃',()=>post('drop',{model})));
-   }else if(['制式','土制'].includes(spec.family)){
-    tools.append(button('组装 · '+spec.parts+' 零件',()=>post('assemble',{model})));
-    if(local)tools.append(button('地下购买 · '+spec.cost+' 元',()=>post('buy',{model})),
-     button('从储物箱偷取',()=>post('steal',{model})));
-   }else{
-    tools.append(button('领取并装备',()=>post('issue',{model})));
+  const kitTools=document.getElementById('kitTools');
+  if(kitTools)kitTools.hidden=ownedTab!=='pocket'||catalogTab;
+  const ownedHostEl=document.getElementById('ownedGear');
+  if(ownedHostEl&&!catalogTab)ownedHostEl.hidden=ownedTab==='pocket';
+  for(const id of ['kitLoans','kitOther','armoryMarket','armoryCases','armorySupply']){
+   const node=document.getElementById(id);
+   if(node)node.hidden=ownedTab!=='pocket'||catalogTab;
+  }
+  if(catalogHost){
+   catalogHost.hidden=!catalogTab;
+   catalogHost.replaceChildren();
+   if(catalogTab){
+    for(const category of catalogCategories){
+     const title=document.createElement('h3');title.textContent=category;catalogHost.append(title);
+     const row=document.createElement('div');row.className='combat-catalog-grid';
+     for(const spec of itemsByCategory(category)){
+      if(spec.id==='superwalk'||spec.id==='fists')continue;
+      row.append(gearCard(spec,a,data.me,true));
+     }
+     catalogHost.append(row);
+    }
    }
-   group.append(tools);controls.append(group);
+  }
+  if(filters)filters.hidden=!catalogTab;
+  controls.hidden=!catalogTab;
+  if(catalogTab){
+   for(const [model,spec] of Object.entries(models)){
+    if(family!=='全部'&&family!==spec.family)continue;
+    if(!['制式','土制'].includes(spec.family)&&!a?.items[model])continue;
+    const item=a?.items[model],group=document.createElement('section');
+    const art=document.createElement('canvas');
+    art.width=208;art.height=104;art.dataset.model=model;art.setAttribute('aria-hidden','true');
+    const brush=art.getContext('2d');
+    brush.translate(72,53);
+    brush.scale(2.42,2.42);
+    drawSidearm(brush,item||{model},{preview:true});
+    const name=document.createElement('h3'), badge=document.createElement('span');
+    name.textContent=spec.name+(a?.selected===model?' · 手持':'');
+    badge.textContent=spec.family;
+    badge.className='armory-family';
+    group.append(art,badge,name);
+    const tools=document.createElement('div');
+    tools.className='armory-card-actions';
+    if(item){
+     const palette=document.createElement('select');
+     palette.setAttribute('aria-label',spec.name+'涂装');
+     for(const [index,finish] of finishes.entries())palette.add(new Option(finish,index,index===item.finish,index===item.finish));
+     palette.onchange=()=>post('finish',{model,finish:Number(palette.value),trim:item.trim});
+     tools.append(button(a.selected===model?'卸下':'装备',()=>post(a.selected===model?'stow':'equip',{model})),palette,
+      button(item.trim?'卸下外壳':'装上外壳 · 1 零件',()=>post('finish',{model,finish:item.finish,trim:!item.trim})),
+      button('丢弃',()=>post('drop',{model})));
+    }else if(['制式','土制'].includes(spec.family)){
+     tools.append(button('组装 · '+spec.parts+' 零件',()=>post('assemble',{model})));
+     if(local)tools.append(button('地下购买 · '+spec.cost+' 元',()=>post('buy',{model})),
+      button('从储物箱偷取',()=>post('steal',{model})));
+    }else{
+     tools.append(button('领取并装备',()=>post('issue',{model})));
+    }
+    group.append(tools);controls.append(group);
+   }
   }
   const pos=position();
   for(const drop of data.armoryDrops){
@@ -276,7 +428,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  function trajectory(){
   const pos=position(),raw=targetPoint(),target=tossing||firstPerson()||manualPinned?raw:lockPoint(raw);
   let dx=target[0]-pos.x,dy=target[1]-pos.y;
-  const limit=tossing||isThrowableHeld(inventory())?throwPreview(pos,{x:target[0],y:target[1]},snapshot()?.me.fitness??50).maxRange:models[held().model].range;
+  const limit=tossing||isThrowableHeld(inventory())?throwPreview(pos,{x:target[0],y:target[1]},snapshot()?.me.fitness??50).maxRange:(models[combatHeld()?.model]?.range||catalogItem(combatHeld()?.model)?.range||200);
   const ratio=Math.min(1,limit/Math.max(1,Math.hypot(dx,dy)));
   dx*=ratio;dy*=ratio;
   const steps=Math.ceil(Math.hypot(dx,dy)/3);
@@ -288,42 +440,68 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   return {dx,dy};
  }
+ function predictShot(item,dx,dy){
+  const pos=position();
+  const spec=catalogItem(item.model);
+  const side=dx<0?-1:1;
+  const muzzleX=pos.x+dx*0.08,muzzleY=pos.y+dy*0.08-10;
+  lastFxShot={model:item.model,dx,dy,x:pos.x,y:pos.y,at:performance.now(),item};
+  lastFxAt=performance.now();
+  shakeAt=performance.now();
+  if(spec?.kind!=='melee'&&spec?.kind!=='throwable'){
+   casings.spawn({
+    x:muzzleX-side*6,y:muzzleY+2,dx,dy,key:item.model+':'+(++localSeq),
+    side,color:spec?.class==='shotgun'?'#c4503a':'#d4a24a'
+   });
+   smoke.spawn({x:muzzleX,y:muzzleY,dx,dy,smoke:muzzleFlashSpec(spec?.class||'rifle').smoke});
+  }
+  if(spec?.kind==='throwable'||spec?.explosive)blasts.spawn({x:pos.x+dx,y:pos.y+dy,radius:48,kind:spec?.class});
+  localShots.push({
+   key:'local-'+(++localSeq),kind:spec?.kind==='throwable'?'throw':'shot',
+   room:pos.room,x:pos.x,y:pos.y,dx,dy,at:clock(),item,source:snapshot()?.me?.alias||'local',born:performance.now()
+  });
+  if(localShots.length>12)localShots.shift();
+  if(item.rounds>0)item.rounds--;
+  const canvas=document.getElementById('game');
+  if(canvas)canvas.dataset.muzzleFlash='true';
+ }
  function fire(){
-  if(!canUse()||pending)return;
-  const item=held(),{dx,dy}=trajectory();
+  if(!canUse())return;
+  const item=combatHeld(),{dx,dy}=trajectory();
   if(tossing){
    if(Math.hypot(dx,dy)<8){notice('这里太近了，换一个落点');return}
    const {firm,ticket}=carried();
-   pending=true;
-   submit({type:'throwObject',firm,ticket,dx,dy}).then(result=>{
-    notice(result?.error||result?.me.history[0]||'正在同步，请再试一次');
-   }).finally(()=>{pending=false});
+   queueCombat({type:'throwObject',firm,ticket,dx,dy}).then(result=>{
+    if(result?.error)notice(result.error);
+   });
    return;
   }
   if(isThrowableHeld(inventory())){
-   post('throw',{model:item.model,dx,dy,seed:item.model+':'+Math.round(dx)+':'+Math.round(dy)});
+   predictShot(item,dx,dy);
+   post('throw',{model:item.model,dx,dy,seed:item.model+':'+Math.round(dx)+':'+Math.round(dy)+':'+localSeq});
    return;
   }
-  const play=beep();
-  post('fire',{model:item.model,dx,dy}).then(r=>{
-   if(r&&!r.error&&!r.replay){
-    play();
-    const pos=position();
-    casings.spawn({x:pos.x,y:pos.y,dx,dy,key:item.model,side:dx<0?-1:1,color:catalogItem(item.model)?.class==='shotgun'?'#c4503a':'#c9964e'});
-    if(catalogItem(item.model)?.explosive)blasts.spawn({x:pos.x+dx,y:pos.y+dy,radius:48});
-   }
-  });
+  if(isMeleeHeld(inventory())){
+   lastFxShot={model:item.model,dx,dy,x:position().x,y:position().y,at:performance.now(),item,melee:true};
+   lastFxAt=performance.now();
+   post('strike',{model:item.model,dx,dy});
+   return;
+  }
+  if(item?.rounds===0){notice('子弹不足');return}
+  predictShot(item,dx,dy);
+  beep()();
+  post('fire',{model:item.model,dx,dy,mounted:!!mounted()&&!held()});
  }
  function reload(){
-  const item=held();
-  if(!item||isThrowableHeld(inventory()))return;
-  post('reload',{model:item.model});
+  const item=combatHeld();
+  if(!item||isThrowableHeld(inventory())||isMeleeHeld(inventory()))return;
+  post('reload',{model:item.model,mounted:!!mounted()&&!held()});
  }
  function startAuto(){
   holdingFire=true;fire();
-  if(isAutoFire(held()?.model)){
+  if(isAutoFire(combatHeld()?.model)){
    clearInterval(autoTimer);
-   autoTimer=setInterval(()=>{if(holdingFire)fire()},180);
+   autoTimer=setInterval(()=>{if(holdingFire)fire()},weaponFireDelayMs(combatHeld()?.model));
   }
  }
  function stopAuto(){holdingFire=false;clearInterval(autoTimer);autoTimer=0}
@@ -368,7 +546,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const zone=fireJoystickZone({dx,dy,radius:joystickRadius()});
   const tapped=false;
   const intent=fireJoystickIntent({
-   zone:zone.zone,previousZone:fireGesture.zone,auto:isAutoFire(held()?.model)&&!isThrowableHeld(inventory()),tapped
+   zone:zone.zone,previousZone:fireGesture.zone,auto:isAutoFire(combatHeld()?.model)&&!isThrowableHeld(inventory()),tapped
   });
   if(zone.zone!=='idle'){
    fireGesture.dragged=true;
@@ -398,8 +576,15 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   dragAim=null;
   if(manualPinned&&aim)aimRoom=position().room;
  }
- pad.addEventListener('pointerdown',e=>{if(canUse())e.stopImmediatePropagation()},true);
- pad.addEventListener('click',e=>{if(canUse()){e.stopImmediatePropagation();fire()}},true);
+ pad.addEventListener('pointerdown',e=>{
+  if(!canUse())return;
+  e.stopImmediatePropagation();
+  if(isAutoFire(combatHeld()?.model)&&!isThrowableHeld(inventory())&&!isMeleeHeld(inventory()))startAuto();
+  else fire();
+ },true);
+ pad.addEventListener('pointerup',e=>{if(holdingFire){e.stopImmediatePropagation();stopAuto()}},true);
+ pad.addEventListener('pointercancel',()=>{if(holdingFire)stopAuto()},true);
+ pad.addEventListener('click',e=>{if(canUse())e.stopImmediatePropagation()},true);
  if(firePad){
   firePad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopImmediatePropagation();beginFireGesture(e)});
   firePad.addEventListener('pointermove',e=>{if(e.pointerId!==firePointer)return;e.preventDefault();moveFireGesture(e)});
@@ -447,12 +632,24 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    delete pad.dataset.sidearm;delete pad.dataset.throw;
    pad.hidden=true;pad.firstElementChild.textContent='使用';pad.setAttribute('aria-label','使用手持物品')
   }
-  const fireState=fireButtonState(inventory());
+  const mountedCannon=!!mounted()&&!held();
+  const fireState=mountedCannon
+   ?{visible:true,label:'射击',rounds:mounted().rounds??5,reserve:0,ammo:mounted().ammo||catalogItem(mounted().model)?.ammo,reload:true}
+   :fireButtonState(inventory());
+  const combatHud=!!available()&&(combatJoystickVisible(inventory())||mountedCannon);
+  const world=document.querySelector?.('.world');
+  world?.classList?.toggle('combat-armed',combatHud);
+  document.body?.classList?.toggle('combat-armed',combatHud);
+  const thumb=document.getElementById('thumb');
+  if(thumb){
+   if(combatHud){thumb.hidden=true;thumb.dataset.combatHidden='1'}
+   else if(thumb.dataset?.combatHidden==='1'){thumb.hidden=false;delete thumb.dataset.combatHidden}
+  }
   if(firePad){
-   firePad.hidden=!available()||!combatJoystickVisible(inventory());
+   firePad.hidden=!combatHud;
    firePad.setAttribute('aria-label',fireState.label||'射击');
    const badge=firePad.querySelector('[data-ammo]');
-   if(badge)badge.textContent=fireState.visible?(fireState.rounds+'/'+(fireState.reserve||0)+' '+ (fireState.ammo||'弹药')):'';
+   if(badge)badge.textContent=fireState.visible?(fireState.rounds+'/'+(fireState.reserve||0)):'';
    const caption=firePad.querySelector('span');
    if(caption)caption.textContent=fireState.label||'射击';
   }
@@ -463,28 +660,57 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    autoTargetPad.textContent=autoTargetEnabled?'自动索敌':'手动瞄准';
   }
   const canvasAim=document.getElementById('game');
-  if(canvasAim)canvasAim.dataset.combatAim=mapTapIntent(inventory());
+  if(canvasAim)canvasAim.dataset.combatAim=combatHud?'aim':mapTapIntent(inventory());
   surrender.hidden=true;status.hidden=!c;
-  if(!c)return;
+  const wantedHud=document.getElementById('wantedHud');
+  const detentionBanner=document.getElementById('detentionBanner');
+  const stars=Math.max(0,Math.min(5,c?.level||0));
+  if(wantedHud){
+   wantedHud.hidden=!c||inCustody(c);
+   wantedHud.textContent=c&&!inCustody(c)?('★'.repeat(stars)+'☆'.repeat(Math.max(0,5-stars))):'';
+  }
+  if(!c){
+   if(detentionBanner)detentionBanner.hidden=true;
+   releasePosted=false;
+   return;
+  }
   let label;
   if(inCustody(c)){
    if(c.stage==='criminalHold'){
     label='刑事拘留 · '+Math.max(0,Math.ceil((c.hearing-now)/seconds))+' 秒后审理';
    }else{
     const what=c.stage==='sentence'?'服刑':'拘留';
-    label=now<c.until?what+' · '+Math.ceil((c.until-now)/seconds)+' 秒':what+'期满';
+    const remain=Math.max(0,Math.ceil((c.until-now)/seconds));
+    label=now<c.until?what+' · 剩余 '+remain+' 秒':what+'期满 · 正在离所';
     surrender.hidden=now<c.until;
     surrender.textContent='办理离所';
+    if(custodyExpired(c,now)&&!releasePosted){
+     releasePosted=true;
+     post('release');
+    }
    }
-   if(confinement(c)&&performance.now()-lastSync>2200){
+   if(detentionBanner){
+    detentionBanner.hidden=false;
+    const remain=c.stage==='criminalHold'?Math.max(0,Math.ceil((c.hearing-now)/seconds)):Math.max(0,Math.ceil(((c.until??now)-now)/seconds));
+    detentionBanner.querySelector('[data-detention-copy]').textContent=c.stage==='criminalHold'
+     ?('刑事拘留中 · '+remain+' 秒后审理')
+     :(now<(c.until??0)?((c.stage==='sentence'?'服刑':'拘留')+'中 · 剩余 '+remain+' 秒'):'拘留期满，可以离所');
+    const leave=detentionBanner.querySelector('[data-detention-leave]');
+    if(leave){
+     leave.hidden=c.stage==='criminalHold'||now<(c.until??0);
+     leave.onclick=()=>post('release');
+    }
+   }
+   if((confinement(c)||custodyExpired(c,now))&&performance.now()-lastSync>1200){
     lastSync=performance.now();refreshWorld()
    }
   }else{
+   if(detentionBanner)detentionBanner.hidden=true;
    const same=c.room===pos.room, officer=officerAt(c,now), range=Math.hypot(officer.x-pos.x,officer.y-pos.y);
-   label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+c.level+' 级 · '+(!same?'请返回事发地点':now<c.arrival?'报警已受理，警员赶来中':'警员到场');
+   label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+stars+' 星 · '+(!same?'请返回事发地点':now<c.arrival?'报警已受理，警员赶来中':'警员正在追捕');
    surrender.hidden=!same||now<c.arrival||range>64||!available();
    surrender.textContent='停下配合';
-   if(!pending&&same&&available()&&now>=c.arrival+5*seconds&&now-lastPursuit>=3*seconds){
+   if(same&&available()&&now>=c.arrival+5*seconds&&now-lastPursuit>=3*seconds){
     lastPursuit=now;post('police')
    }
   }
@@ -492,11 +718,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function frameEffects(events,t,now,alias,visualClock){
   const hits=new Map(), shots=new Map(), drawing=[];
-  for(const ev of events){
-   if(ev.kind!=='shot'||now-ev.at>seconds*3)continue;
-   const age=cueAge(ev.key,t),since=t-age;
+  const merged=[...events,...localShots.filter(shot=>performance.now()-shot.born<900)];
+  for(const ev of merged){
+   if((ev.kind!=='shot'&&ev.kind!=='throw')||now-ev.at>seconds*3)continue;
+   const local=String(ev.key||'').startsWith('local-');
+   const age=local?Math.max(0,performance.now()-(ev.born||performance.now())):cueAge(ev.key,t),since=t-age;
    if(!Number.isFinite(age))continue;
-   const visualAge=displayCueAge(age,ev.at,visualClock);
+   const visualAge=local?age:displayCueAge(age,ev.at,visualClock);
    const shot={...ev,age:visualAge};
    if(ev.source&&(visualClock===undefined||visualAge<displayResidueMs))shots.set(ev.source,shot);
    if(ev.impact?.id){
@@ -529,8 +757,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const show=receivedHit&&t-receivedHit.t<1900;
   hitNotice.hidden=!show;
   if(show){
+   const loc=receivedHit.feedback?.location;
+   const locLabel=loc==='head'||loc==='头部'?'头部':loc==='thigh'||loc==='大腿'?'大腿':loc==='arm'||loc==='手臂'?'手臂':(loc||'躯干');
    const feedback=receivedHit.feedback
-    ?('命中 · '+(receivedHit.feedback.location||'')+' · '+(receivedHit.label||receivedHit.feedback.label)+' · 无血伤势')
+    ?('命中 · '+locLabel+' · '+(receivedHit.label||receivedHit.feedback.label)+' · 无血伤势')
     :('受到击中 · 生命 −'+receivedHit.damage);
    if(hitNotice.textContent!==feedback)hitNotice.textContent=feedback;
   }
@@ -542,18 +772,20 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const age=shot?.age??1000;
   ctx.save();ctx.scale(dir<0?-1:1,1);ctx.translate(7.5,-17);
   drawSidearm(ctx,item,{age});
-  if(shot&&age>=0&&(age<230||shot.displayResidue&&age<displayResidueMs)){
-   const [u,v]=sidearmMuzzle(item,age),reduced=displayFxReducedMotion();
+  const localAge=lastFxShot&&lastFxShot.model===item.model?performance.now()-lastFxAt:1000;
+  const flashAge=Math.min(age,localAge);
+  if((shot&&age>=0&&(age<MUZZLE_FLASH_MS||shot.displayResidue&&age<displayResidueMs))||localAge<MUZZLE_FLASH_MS){
+   const [u,v]=sidearmMuzzle(item,flashAge),reduced=displayFxReducedMotion();
    ctx.translate(u,v);
-   if(shot.displayResidue)drawDisplayResidue(ctx,shot,{reduced});
-   if(age<230){
-    ctx.globalAlpha=(age<75?1:1-(age-75)/155)*(reduced?.24:1);
+   if(shot?.displayResidue)drawDisplayResidue(ctx,shot,{reduced});
+   if(flashAge<MUZZLE_FLASH_MS){
     const spec=catalogItem(item.model);
-    if(spec)drawLayeredMuzzleFlash(ctx,age,muzzleFlashSpec(spec.class,{suppressed:spec.suppressed}),{reduced});
-    else drawMuzzleFlash(ctx,(reduced?8:14)*(.65+.35*(1-age/230)));
+    if(spec)drawLayeredMuzzleFlash(ctx,flashAge,muzzleFlashSpec(spec.class,{suppressed:spec.suppressed}),{reduced});
+    else drawMuzzleFlash(ctx,(reduced?8:14)*(.65+.35*(1-flashAge/MUZZLE_FLASH_MS)));
     activeMuzzle=true;
    }
   }
+  if(lastFxShot?.melee&&localAge<220)drawMeleeArc(ctx,localAge);
   ctx.restore();
  }
  function groundItem(ctx,item){
@@ -562,35 +794,97 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function flight(ctx,shot,stand,side){
   const {age,dx,dy,x,y,impact}=shot;
-  if(age<155&&Math.hypot(dx,dy)>3){
-   const progress=Math.min(1,.24+age/140),tail=Math.max(0,progress-.38);
+  if(age<TRACER_MS&&Math.hypot(dx,dy)>3){
    const height=[16,impact?.kind==='player'||impact?.kind==='npc'||impact?.kind==='protected'?15:5];
    const [muzzle]=sidearmMuzzle(shot.item,age);
-   const points=[tail,progress].map(f=>{
+   const pointAt=f=>{
     const lift=height[0]+(height[1]-height[0])*f;
-    // At the start, align the streak with the hand and the painted muzzle.
     const hand=(7.5+muzzle)*side*(1-f);
     const a=ctx.orbit||0,pitch=a?.62:1;
     return [x+dx*f+Math.cos(a)*hand-Math.sin(a)*lift/pitch,
      y+dy*f-Math.sin(a)*hand-Math.cos(a)*lift/pitch];
-   });
-   ctx.save();ctx.globalAlpha=1-age/175;ctx.lineCap='round';
-   ctx.beginPath();ctx.moveTo(...points[0]);ctx.lineTo(...points[1]);
-   ctx.strokeStyle='#e79441';ctx.lineWidth=3.6;ctx.stroke();
-   ctx.strokeStyle='#fff2bd';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
-   drawTracer(ctx,{...shot,pellets:catalogItem(shot.item?.model)?.pellets||1,airgun:weaponClassOf(shot.item?.model)==='airgun'},age);
+   };
+   const muzzlePoint=pointAt(0),impactPoint=pointAt(1);
+   drawTracer(ctx,{
+    x:muzzlePoint[0],y:muzzlePoint[1],
+    dx:impactPoint[0]-muzzlePoint[0],dy:impactPoint[1]-muzzlePoint[1],
+    pellets:catalogItem(shot.item?.model)?.pellets||1,
+    airgun:weaponClassOf(shot.item?.model)==='airgun'
+   },age);
   }
-  casings.step(1/60);casings.draw(ctx);
-  blasts.step(1/60);blasts.draw(ctx);
-  if(!impact||age<65||age>600)return;
+  if(shot.kind==='throw')drawThrowArc(ctx,shot,age);
+  if(!impact||age>1400)return;
   const human=impact.kind==='player'||impact.kind==='npc'||impact.kind==='protected';
   ctx.save();ctx.translate(impact.x,impact.y);stand(ctx);
   ctx.translate(0,human?-17:impact.id?-5:-1);
-  if(human)drawBloodlessImpact(ctx,impact.kind,age-65);
-  else drawImpact(ctx,impact.kind,age-65);
-  if(impact.feedback||impact.label){
-   ctx.fillStyle='#fff6d2';ctx.font='11px sans-serif';ctx.textAlign='center';
-   ctx.fillText((impact.label||impact.feedback.label)+' · '+(impact.location||impact.feedback?.location||''),0,-28);
+  if(age<260)drawImpactSpark(ctx,age);
+  if(age>=40){
+   if(human)drawBloodlessImpact(ctx,impact.kind,age-40);
+   else drawImpact(ctx,impact.kind,age-40);
+  }
+  ctx.restore();
+ }
+ function tickFx(dt){
+  const step=Number.isFinite(dt)?dt:1/60;
+  casings.step(step);smoke.step(step);blasts.step(step);
+ }
+ function drawFx(ctx){
+  casings.draw(ctx);smoke.draw(ctx);blasts.draw(ctx);
+  if(lastFxShot){
+   const age=performance.now()-lastFxAt;
+   const spec=catalogItem(lastFxShot.model);
+   drawPredictedShotFx(ctx,{
+    ...lastFxShot,
+    weaponClass:spec?.class||'rifle',
+    pellets:spec?.pellets||1,
+    airgun:spec?.class==='airgun'
+   },age);
+   if(age<MUZZLE_FLASH_MS)activeMuzzle=true;
+  }
+ }
+ function cameraShake(now=performance.now()){
+  return cameraShakeOffset(now-shakeAt,1);
+ }
+ function drawScreenFx(ctx,cam,dpr=1){
+  if(!lastFxShot||!cam)return;
+  const age=performance.now()-lastFxAt;
+  if(age>Math.max(TRACER_MS,640))return;
+  const origin=cam.point?.(cam.sx,cam.sy);
+  const project=(wx,wy)=>{
+   if(!origin)return [wx,wy];
+   const a=cam.a||0,c=Math.cos(a),s=Math.sin(a);
+   const rx=(wx-origin[0])*c-(wy-origin[1])*s;
+   const ry=(wx-origin[0])*s+(wy-origin[1])*c;
+   return [cam.sx+rx*cam.scale,cam.sy+ry*cam.scale*(cam.pitch||1)];
+  };
+  const muzzle=project(lastFxShot.x,lastFxShot.y-16);
+  const impact=project(lastFxShot.x+(lastFxShot.dx||0),lastFxShot.y+(lastFxShot.dy||0)-8);
+  ctx.save();
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(age<TRACER_MS){
+   const fade=age<150?1:1-(age-150)/Math.max(1,TRACER_MS-150);
+   ctx.globalAlpha=Math.max(0,fade);
+   ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(muzzle[0],muzzle[1]);ctx.lineTo(impact[0],impact[1]);
+   ctx.strokeStyle='#ff9a2e';ctx.lineWidth=8;ctx.stroke();
+   ctx.strokeStyle='#fff6c8';ctx.lineWidth=3.5;ctx.stroke();
+   ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.stroke();
+   const travel=Math.min(1,.2+age/90);
+   const tipX=muzzle[0]+(impact[0]-muzzle[0])*travel,tipY=muzzle[1]+(impact[1]-muzzle[1])*travel;
+   ctx.fillStyle='#fffef2';ctx.beginPath();ctx.arc(tipX,tipY,5.5,0,Math.PI*2);ctx.fill();
+  }
+  if(age<MUZZLE_FLASH_MS){
+   ctx.globalAlpha=age<90?1:1-(age-90)/Math.max(1,MUZZLE_FLASH_MS-90);
+   const glow=ctx.createRadialGradient(muzzle[0],muzzle[1],0,muzzle[0],muzzle[1],28);
+   glow.addColorStop(0,'#ffffff');glow.addColorStop(.35,'#ffe27a');glow.addColorStop(1,'#ff8a2200');
+   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(muzzle[0],muzzle[1],28,0,Math.PI*2);ctx.fill();
+  }
+  if(age<520){
+   ctx.globalAlpha=Math.max(0,1-age/520)*.7;
+   ctx.fillStyle='#ece6da';
+   for(let i=0;i<3;i++){
+    ctx.beginPath();ctx.ellipse(muzzle[0]+8+i*7,muzzle[1]-10-i*8-age/40,10+i*3,7+i*2,-.3,0,Math.PI*2);ctx.fill();
+   }
   }
   ctx.restore();
  }
@@ -598,5 +892,5 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const next=String(activeMuzzle);
   if(canvas.dataset.muzzleFlash!==next)canvas.dataset.muzzleFlash=next;
  }
- return {held,canUse,aiming,holdingCombat,choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,mapTapIntent:()=>mapTapIntent(inventory()),autoTargetEnabled:()=>autoTargetEnabled};
+ return {held,canUse,aiming,holdingCombat,choose,update,frameEffects,weapon,groundItem,flight,finishFrame,drawReticle,post,fire,reload,tickFx,drawFx,drawScreenFx,cameraShake,mapTapIntent:()=>holdingCombat()?'aim':'walk',autoTargetEnabled:()=>autoTargetEnabled};
 }

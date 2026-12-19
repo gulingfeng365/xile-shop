@@ -5,15 +5,17 @@ import {resolveWorld63Damage,world63FistShieldDamage} from './world63-damage-rul
 import {catalogItem,weaponClassOf,armorTiers,defense,support,ammoTypeOf,reserveAmmo,addAmmoReserve,spendAmmoReserve,AMMO_BULLET} from '../../site/city2d-gear-catalog.js';
 import {seconds} from '../../site/city2d-armory.js';
 import {magazineSize,resolveThrowLanding} from '../../site/city2d-combat-controls.js';
-import {npcCombatRecoverMs,npcTakesActualCombatDamage,world63NpcCombatPolicy} from './world63-life-policy.mjs';
+import {grantCombatVehicle,sanitizeHandheldVehicles} from '../../site/city2d-combat-vehicles.js';
+import {combatRecoverWorldMs,npcCombatRecoverMs,npcTakesActualCombatDamage,world63NpcCombatPolicy} from './world63-life-policy.mjs';
 
-const locations=new Set(['head','torso','chest','body','thigh','leg','legs']);
-const rescueMs=12*seconds;
+const locations=new Set(['head','torso','chest','body','thigh','leg','legs','arm','arms','hand']);
+const rescueMs=combatRecoverWorldMs;
 
 export function combatWeaponClass(model){
  return weaponClassOf(model)||'pistol';
 }
 export function combatLocation(raw){
+ if(raw==='arm'||raw==='arms'||raw==='hand')return 'torso';
  return locations.has(raw)?raw:'torso';
 }
 
@@ -41,12 +43,26 @@ export function applyWorld63CombatHit(target,strike,attacker){
  return {...resolved,actor:next,condition:sceneCondition(next,0),weaponClass:weapon,location};
 }
 
+export function hitLocationLabel(location){
+ if(location==='head')return '头部';
+ if(location==='thigh'||location==='leg'||location==='legs')return '大腿';
+ if(location==='arm'||location==='arms'||location==='hand')return '手臂';
+ return '躯干';
+}
 export function npcHitFeedbackLabel(result){
  if(!result?.applied)return '未命中';
- if(result.lethalThreshold||result.fatalThreshold||result.injury==='requires-care')return '致命命中';
+ if(result.lethalThreshold||result.fatalThreshold||result.injury==='requires-care')return '倒地';
  if(result.injury==='major')return '重伤';
  if(result.injury==='minor')return '轻伤';
  return '擦伤';
+}
+export function combatFeedbackLine(result){
+ const loc=hitLocationLabel(result?.location||result?.feedback?.location);
+ const shield=result?.absorbed?.natural??result?.feedback?.shieldLost??result?.shield??0;
+ const label=npcHitFeedbackLabel(result?.theoretical||result);
+ if((result?.lethalThreshold||result?.injury==='requires-care'||label==='倒地'))return '倒地 · '+loc;
+ if(shield>0&&(result?.actor?.health??result?.health??100)>=100)return '护盾 -'+Math.round(shield);
+ return label+' · '+loc;
 }
 
 // Pure theoretical NPC outcome. Callers decide whether to write vitals.
@@ -76,16 +92,32 @@ export function previewWorld63NpcHit(target,strike,attacker,policy=world63NpcCom
  };
 }
 
-export function recoverWorld63Combatant(actor,now){
+export function markWorld63CombatInjury(actor,now,policy=world63NpcCombatPolicy){
+ if(!actor||!Number.isSafeInteger(now))return actor;
+ actor.combatInjuredAt=now;
+ actor.combatRecoverAt=now+npcCombatRecoverMs(policy);
+ if(actor.combatKnockdown)actor.combatKnockdown.until=actor.combatRecoverAt;
+ return actor;
+}
+
+export function recoverWorld63Combatant(actor,now,policy=world63NpcCombatPolicy){
  if(!actor||typeof actor!=='object')return {applied:false,actor};
- const down=actor.combatKnockdown;
- if(!down||!Number.isSafeInteger(now)||now<(down.until??0))return {applied:false,actor};
- const {naturalMax}=sceneVitals(actor);
- const next={...actor,health:Math.max(actor.health??1,42),
-  vitals:{...actor.vitals,natural:Math.max(actor.vitals?.natural??0,Math.min(naturalMax,20))}};
+ const due=actor.combatRecoverAt??actor.combatKnockdown?.until??
+  (Number.isSafeInteger(actor.combatInjuredAt)?actor.combatInjuredAt+npcCombatRecoverMs(policy):null);
+ if(!Number.isSafeInteger(now)||!Number.isSafeInteger(due)||now<due)return {applied:false,actor};
+ const {naturalMax}=sceneVitals({...actor,health:100});
+ const vitals={...actor.vitals,natural:naturalMax};
+ if(vitals.armor)vitals.armor=restoreArmorBag(vitals.armor);
+ if(vitals.protection&&Number.isSafeInteger(vitals.protection.max))
+  vitals.protection={...vitals.protection,durability:vitals.protection.max};
+ if(vitals.riotShield&&Number.isSafeInteger(vitals.riotShield.max))
+  vitals.riotShield={...vitals.riotShield,durability:vitals.riotShield.max};
+ const next={...actor,health:100,vitals};
  delete next.combatKnockdown;
+ delete next.combatInjuredAt;
+ delete next.combatRecoverAt;
  delete next.incident;
- return {applied:true,actor:next,condition:sceneCondition(next,0),message:'紧急救援完成，已送医恢复，角色保留。'};
+ return {applied:true,actor:next,condition:sceneCondition(next,0),message:'10秒后已恢复满护盾与生命，角色保留。'};
 }
 
 function restoreArmorBag(armor){
@@ -99,10 +131,7 @@ function restoreArmorBag(armor){
 }
 
 export function markWorld63NpcCombatInjury(npc,now,policy=world63NpcCombatPolicy){
- if(!npc||!Number.isSafeInteger(now))return npc;
- npc.combatInjuredAt=now;
- npc.combatRecoverAt=now+npcCombatRecoverMs(policy);
- return npc;
+ return markWorld63CombatInjury(npc,now,policy);
 }
 
 export function recoverWorld63NpcCombatant(npc,now,policy=world63NpcCombatPolicy){
@@ -125,7 +154,7 @@ export function recoverWorld63NpcCombatant(npc,now,policy=world63NpcCombatPolicy
  delete next.deceased;
  delete next.lifeStatus;
  return {applied:true,actor:next,condition:sceneCondition(next,0),
-  message:'十分钟后该街坊已恢复满护盾与生命，身份不变。'};
+  message:'10秒后该街坊已恢复满护盾与生命，身份不变。'};
 }
 
 export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy){
@@ -133,13 +162,27 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
  let changed=false;
  const now=state.now??0;
  for(const person of Object.values(state.people??{})){
-  if(!person?.combatKnockdown)continue;
-  const recovered=recoverWorld63Combatant(person,now);
+  if(!person?.combatKnockdown&&!person?.combatRecoverAt&&!person?.combatInjuredAt)continue;
+  const recovered=recoverWorld63Combatant(person,now,policy);
   if(!recovered.applied)continue;
   Object.assign(person,recovered.actor);
   delete person.combatKnockdown;
+  delete person.combatInjuredAt;
+  delete person.combatRecoverAt;
   delete person.incident;
   changed=true;
+ }
+ for(const person of Object.values(state.people??{})){
+  for(const unit of person?.armory?.case?.units||[]){
+   if(!unit?.combatRecoverAt&&!unit?.combatInjuredAt&&!unit?.combatKnockdown)continue;
+   const recovered=recoverWorld63NpcCombatant(unit,now,policy);
+   if(!recovered.applied)continue;
+   Object.assign(unit,recovered.actor);
+   delete unit.combatKnockdown;
+   delete unit.combatInjuredAt;
+   delete unit.combatRecoverAt;
+   changed=true;
+  }
  }
  for(const npc of state.npcs??[]){
   if(!npc?.combatRecoverAt&&!npc?.combatInjuredAt&&!npc?.combatKnockdown)continue;
@@ -157,6 +200,17 @@ export function progressWorld63CombatRescue(state,policy=world63NpcCombatPolicy)
   if(id!=null){npc.cid??=id;npc.id??=id}
   changed=true;
  }
+ for(const [id,npc] of Object.entries(state.streetCombat??{})){
+  if(!npc?.combatRecoverAt&&!npc?.combatInjuredAt&&!npc?.combatKnockdown)continue;
+  const recovered=recoverWorld63NpcCombatant(npc,now,policy);
+  if(!recovered.applied)continue;
+  state.streetCombat[id]={...recovered.actor,id};
+  delete state.streetCombat[id].combatKnockdown;
+  delete state.streetCombat[id].combatInjuredAt;
+  delete state.streetCombat[id].combatRecoverAt;
+  delete state.streetCombat[id].knockedOutUntil;
+  changed=true;
+ }
  return changed;
 }
 
@@ -172,6 +226,25 @@ export function equipWorld63Armor(actor,itemId){
   vitals.riotShield=armorRecord({...item,slot:'shield'});
  }else{
   vitals.armor[item.slot]=armorRecord(item);
+ }
+ const next={...actor,vitals};
+ return {ok:true,actor:next,condition:sceneCondition(next,0)};
+}
+
+export function unequipWorld63Armor(actor,itemId){
+ if(!actor)return {ok:false,reason:'unknown-armor',actor};
+ const item=armorTiers[itemId]||(itemId==='riotshield'?defense.riotshield:null);
+ const vitals={...actor.vitals,armor:{...actor.vitals?.armor}};
+ if(!item){
+  if(itemId==='head'||itemId==='torso')delete vitals.armor[itemId];
+  else if(itemId==='shield')delete vitals.riotShield;
+  else return {ok:false,reason:'unknown-armor',actor};
+ }else if(item.slot==='shield'||item.id==='riotshield'){
+  if(vitals.riotShield?.key&&vitals.riotShield.key!==item.id)return {ok:false,reason:'not-worn',actor};
+  delete vitals.riotShield;
+ }else{
+  if(vitals.armor[item.slot]?.key&&vitals.armor[item.slot].key!==item.id)return {ok:false,reason:'not-worn',actor};
+  delete vitals.armor[item.slot];
  }
  const next={...actor,vitals};
  return {ok:true,actor:next,condition:sceneCondition(next,0)};
@@ -196,6 +269,7 @@ export function useWorld63Consumable(actor,itemId){
 export function grantCatalogLoadout(armory,itemId){
  const item=catalogItem(itemId);
  if(!armory||!item)return {ok:false,reason:'unknown-item'};
+ sanitizeHandheldVehicles(armory);
  armory.items??={};
  armory.ammoByType??={};
  if(item.kind==='ammo'){
@@ -204,9 +278,16 @@ export function grantCatalogLoadout(armory,itemId){
   armory.gear.owned[item.id]=(armory.gear.owned[item.id]||0)+1;
   return {ok:true,item};
  }
- if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'||item.cannon){
-  armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'||item.cannon?magazineSize(item.id):1};
-  if((item.kind==='firearm'||item.cannon)&&item.ammo){
+ if(item.kind==='vehicle'){
+  const granted=grantCombatVehicle(armory,item);
+  if(item.cannon&&item.ammo){
+   addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
+  }
+  return granted;
+ }
+ if(item.kind==='firearm'||item.kind==='throwable'||item.kind==='melee'){
+  armory.items[item.id]={model:item.id,finish:0,trim:false,ammo:item.ammo,rounds:item.kind==='firearm'?magazineSize(item.id):1};
+  if(item.kind==='firearm'&&item.ammo){
    addAmmoReserve(armory,item.ammo,Math.max(0,90-reserveAmmo(armory,item.ammo)));
   }
  }
@@ -221,7 +302,7 @@ export function oldSaveCompatible(actor){
 }
 
 export function reloadWorld63Magazine(armory,model){
- const item=armory?.items?.[model];
+ const item=armory?.items?.[model]||armory?.gear?.vehicles?.[model];
  if(!item)return {ok:false,reason:'no-item'};
  const ammoType=ammoTypeOf(model)||item.ammo||AMMO_BULLET;
  const size=magazineSize(model);

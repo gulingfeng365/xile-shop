@@ -243,7 +243,7 @@ export function drawElevation(c,tile,lot,x,y,night,target,focus=[],fadeBuildings
  const {b,W,H}=art;
  const u=tile.x+lot.u,v=tile.y+lot.v,left=u-157,top=v-H+14;
  if(!fadeBuildings){c.drawImage(b,left,top,W,H);return}
- const hides=(a,b)=>b<v-6&&b>v-H&&Math.abs(a-u-14)<lot.w*.61;
+ const hides=(a,b)=>b<v-6&&b>v-H&&Math.abs(a-u-14)<lot.w*1.16;
  const player=hides(x,y),goal=target&&hides(target[0],target[1]);
  const holes=focus.filter(([u,v])=>hides(u,v));
  if(!player&&!goal&&!holes.length){c.drawImage(b,left,top,W,H);return}
@@ -251,9 +251,9 @@ export function drawElevation(c,tile,lot,x,y,night,target,focus=[],fadeBuildings
  // obscured actor or door. Other floors keep their full occlusion and colour.
  // Only composite the strip which contains people. Copying a 36-storey
  // elevation on every step was more expensive than painting the street.
- const points=holes.map(([a,b])=>[a,b,130]);
- if(player)points.push([x,y,146]);
- if(goal)points.push([target[0],target[1],92]);
+ const points=holes.map(([a,b])=>[a,b,247]);
+ if(player)points.push([x,y,277]);
+ if(goal)points.push([target[0],target[1],175]);
  const start=Math.max(0,Math.floor(Math.min(...points.map(([,b,r])=>b-top-21-r))));
  const end=Math.min(H,Math.ceil(Math.max(...points.map(([,b,r])=>b-top-21+r))));
  const height=end-start;

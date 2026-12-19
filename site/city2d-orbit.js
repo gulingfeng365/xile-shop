@@ -321,9 +321,9 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
   let image=q.b;
-  const holes=focus.filter(([x,y])=>x-i>=-q.left-40&&x-i<=q.width-q.left+40&&y-j>=-q.top-60&&y-j<=q.height-q.top+60&&
-   (hitFace(shapes,x,y-18)||hitFace(shapes,x,y-1)||hitFace(shapes,x,y-41)||
-   focus.length>1&&(hitFace(shapes,x-35,y-26)||hitFace(shapes,x+35,y-26))));
+  const holes=focus.filter(([x,y])=>x-i>=-q.left-76&&x-i<=q.width-q.left+76&&y-j>=-q.top-114&&y-j<=q.height-q.top+114&&
+   (hitFace(shapes,x,y-34)||hitFace(shapes,x,y-2)||hitFace(shapes,x,y-78)||
+   focus.length>1&&(hitFace(shapes,x-66,y-50)||hitFace(shapes,x+66,y-50))));
   if(holes.length){
    // Repainting a source canvas after a draw forces Chromium to flush
    // pending commands. A stationary camera needs the same cutout each frame.
@@ -338,8 +338,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     for(const [x,y] of holes){
      const u=q.left-i+x,v=q.top-j-16+y;
      // A pedestrian occupies about 32 units. Leave nearby storeys intact.
-     const group=focus.length>1,r=group?116:60;
-     const shade=g.createRadialGradient(u,v,group?26:19,u,v,r);
+     const group=focus.length>1,r=group?220:114;
+     const shade=g.createRadialGradient(u,v,group?50:36,u,v,r);
      shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
      rect(g,shade,u-r,v-r,r*2,r*2)
     }
@@ -385,7 +385,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     const dx=b.x+l.u-x,dy=b.y+l.v-inset-y;
     // Keep a wall behind the player opaque, even if their hat overlaps it.
     // Multi-point rescue scenes still need a wide view of the vehicle.
-    const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,l.tower?towerExtent(l):1000);
+    const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2*1.9,inset*1.9,l.tower?towerExtent(l)*1.35:1000);
     add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    // Furniture is upright in screen space. Anchor each piece to the
