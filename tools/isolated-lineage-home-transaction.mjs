@@ -16,6 +16,10 @@ const tuple=(l)=>[l?.city,l?.unit,l?.until];
 const sameLease=(a,b)=>tuple(a).every((v,i)=>v===tuple(b)[i]);
 const reject=(status,code)=>Response.json({code},{status});
 const isTerminal=p=>p?.deceased===true||p?.lifeStatus==='deceased'||p?.incident?.stage==='dead';
+// The old journey and fare remain bound to the old life. Elapsed wall/game
+// time alone is not an authoritative arrival or a settled seat release.
+const unresolvedJourney=p=>['railJourney','metro2Journey','flight','busRide','coastRide','tram','ride']
+ .some(k=>p[k]!=null);
 
 export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
  if(!Number.isSafeInteger(initial)||initial<0)throw TypeError('invalid fixture clock');
@@ -69,9 +73,10 @@ export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
     return Response.json({status:'already-recorded'});
    return reject(409,'receipt-scope');
   }
-  if(p.cid!==data.fromCid||p.generation!==proof.generation||!isTerminal(p)||p.suspended||p.railJourney||
-    p.busRide||p.coastRide||p.tram||p.assignment||p.work||Object.values(state.people).some(q=>q.cid===data.toCid)||
+  if(p.cid!==data.fromCid||p.generation!==proof.generation||!isTerminal(p)||p.suspended||
+    p.assignment||p.work||Object.values(state.people).some(q=>q.cid===data.toCid)||
     state.npcs?.some(q=>(q?.cid??q?.id)===data.toCid))return reject(409,'actor-scope');
+  if(unresolvedJourney(p))return reject(409,'journey-in-progress');
   const selected=chooseOwnHumanContinuation({
    terminal:{eventId:input.event,state:'confirmed-death',actorKind:'human',ownerId:uid,cid:p.cid,
     worldMs:proof.terminal_ms,generation:p.generation},
