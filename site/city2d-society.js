@@ -760,6 +760,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }));
    else button(r,'前往'+s.place,()=>visit(city,sector));
    if(tab===1){
+    const cleaner=data.cleanerRecruitment;
+    if(world63OwnerPlay&&data.readOnly===true&&visualReturnScope&&data.visualReturnScope===visualReturnScope&&
+       cleaner?.id==='district-0-9:cleaner-lobby:v1'&&cleaner.state==='directory-only'&&
+       cleaner.firm===firm&&me.firm===firm&&f.staff.includes(me.role)){
+     card('保洁员 · 招聘目录','仅本单位在职角色查看。当前尚未开放应聘、接班、清扫或领薪。')
+    }
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);

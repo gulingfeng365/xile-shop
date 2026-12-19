@@ -14,6 +14,7 @@ import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
+import {readCleanerRecruitment} from './world63-cleaner-directory.mjs';
 
 const root='/world63-assets/';
 export const ownerAk47DisplayPath='/api/world/world63/society/owner-ak47-display';
@@ -97,8 +98,11 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
   !projected.me.suspended&&!projected.me.incident;
+ const cleanerRecruitment=visualReturnScope&&env.WORLD63_CLEANER_DIRECTORY==='read-only-review-v1'?
+  readCleanerRecruitment(state,user):null;
  return Response.json({...projected,...(superWalk?{ownerEquipment:['super-walk']}:{}),account:authority.account,ledger,readOnly:true,preview:false,
   ...(crop?{officialFarm:crop}:{}),
+  ...(cleanerRecruitment?{cleanerRecruitment}:{}),
   ...(court?{ownCourtReview:court}:{}),
   ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
   trafficClock:trafficClockProjection(authority.clock),
