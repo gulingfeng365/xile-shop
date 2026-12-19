@@ -39,6 +39,19 @@ export function similarShopDestinations(source,firms,{x,y,locate}){
  }).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
 }
 
+// View-only menu for an existing registered grocery/retail worker desk. No
+// supplier lookup, stock allocation, checkout or write-capable callback.
+export function showRetailServicePreview(shop,{title,body,actions,button,back}){
+ if(!shop)return false;
+ title.textContent=shop.name+' · 营业信息';
+ const status=shop.sealed?'查封中，暂停营业':shop.open?'营业中':'店铺停业';
+ const stock=shop.stock===0?'当前售罄':shop.stock==null?'余量未核实':'余 '+shop.stock+' 份';
+ const price=shop.open&&shop.stock>0&&shop.price>0?' · 当前标价 '+shop.price+' 联邦币':'';
+ body.textContent=status+'。供应：'+shop.product+' · '+stock+price+'。此处仅查看，不购买或扣费。';
+ actions.replaceChildren(button('返回服务台',back));
+ return true
+}
+
 // National service licences. Sector indexes point into the existing suppliers.
 export const licences=[
  {office:'housing',desk:'住房登记',service:'短租一晚',item:'住宿',input:9,price:32,benefit:'恢复 24 体力'},

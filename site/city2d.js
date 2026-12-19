@@ -47,7 +47,7 @@ import {silverRightStationAt} from './city2d-physical-bus.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
-import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js';
+import {shopCounter,shopDoorNotice,showRetailServicePreview,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js';
 import {byDoor,districtSites,builds} from './city2d-development.js';
 import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
@@ -3501,6 +3501,25 @@ function desk(){
     await online.refresh();
     if(!modal.open||here()!==lot.plotId)return;
     shopCounter({id:lot.plotId,kind:development[lot.plotId].kind,society,button,title:$('title'),body:$('body'),actions:$('rides'),modal})
+   })
+  }
+  if(world63OwnerPlay&&floor===1&&near()==='service'&&lot.use==='retail'&&society?.live()===true){
+   const id=lot.plotId,scope=society.visualReturnScope();
+   const current=()=>!document.hidden&&!!scope&&scope===society.visualReturnScope()&&!society.sessionRejected()&&
+    society.live()===true&&here()===id&&floor===1&&near()==='service';
+   const read=()=>{
+    if(!current())return null;
+    const firms=society.tradeSnapshot()?.firms;
+    const shop=shopDoorNotice(world.venues.get(id),id,firms);
+    return shop&&typeof firms[shop.index]?.open==='boolean'?shop:null
+   };
+   if(read())add('查看本店营业信息',()=>{
+    if(!modal.open)return;
+    if(!showRetailServicePreview(read(),{title:$('title'),body:$('body'),actions:$('rides'),button,
+     back:()=>{if(modal.open&&current())desk()}})){
+     $('body').textContent='尚未核实此处的营业信息，请留在本店一楼服务台。';
+     $('rides').replaceChildren()
+    }
    })
   }
   if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
