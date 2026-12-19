@@ -611,7 +611,7 @@ html[data-nation="63"] #worksDialog{width:min(470px,95vw);max-height:86dvh;overf
 
 /* Match the map's warm palette while the authenticated first frame loads. */
 body[data-world63-map-loading] .world>:not(#world63Loading),
-body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibility:hidden;pointer-events:none}
+body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys,#errand){visibility:hidden;pointer-events:none}
 #world63Loading:not([hidden]){position:absolute;inset:0;z-index:10;display:grid;place-items:center;text-align:center;padding:24px;
  color:#15473e;background:radial-gradient(ellipse at 66% 32%,#fcf5df 0,#eef1d8 55%,#dbe7bc 100%)}
 #world63Loading h2{font-size:clamp(20px,4vw,32px);line-height:1.2}
