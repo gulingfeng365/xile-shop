@@ -1,35 +1,36 @@
 {
   "schema": "xile-worker-two-asset-preflight-v1",
-  "status": "exact R137 preflight; awaiting #32 genuine isolated Chromium continuation trace; not deployed or browser-tested",
+  "status": "Corrected exact version-pinned R137 preflight; awaiting #32 genuine isolated Chromium continuation trace; not deployed or browser-tested",
   "baseline": {
     "release": "R137",
     "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
     "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
     "git": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
-    "workerSha256": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5"
+    "workerSha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "source": "Immutable Workers version 27efe3b1-0af4-4424-87c1-084dc7b28824 with include=modules. Require active deployment equals version and source SHA matches. Do not use script content/v2 as a deployed-version lookup."
   },
   "candidate": {
     "source": "7a7e3275457884770867cb7f98273b43f992e9ca",
-    "workerSha256": "7f2621a861f703c9eebc439da13a981fcc1133ae2934a230a63a36c5eaea6026",
+    "workerSha256": "937884694ffec20bc82f2c2f6a8280a4a80a0bbfd539c704d0e269058cf71656",
     "compiler": "Web CompressionStream gzip via Cloudflare read-only connector"
   },
   "rollback": {
-    "workerSha256": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
-    "procedure": "Restore both exact older gzip literals from live R137, no recompress. Require whole Worker byte equality and preserve pre-existing R137 intercity and metro station alias URL components; do not revert to R136 or R138."
+    "workerSha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "procedure": "Restore both original version-pinned R137 gzip literals, no recompress. Require whole Worker byte equality. Preserve the existing intercity suffix; there is no metro alias experiment in this R137. Never use a newer uploaded but rolled-back version."
   },
   "cache": {
-    "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
-    "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9-walk-continuation-7a7e327",
+    "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+    "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-walk-continuation-7a7e327",
     "singleStaticScriptDeclarations": 1,
     "browserLoadPending": true
   },
   "changes": [
     {
       "path": "/city2d.js",
-      "rawBefore": "628bd8cf49b6306567a133f570d3c023d8800b669eaef6fb6dcd92b6094d0552",
-      "rawAfter": "0e62ab3e29f54ea6b1a15d118885bf4a28ceb818938e767570c9e19d82ec02e2",
-      "gzipBefore": "43df36c50226f0e92c85861b18f20339e10b2511208785b6ba1b911b4486dafa",
-      "gzipAfter": "7cb838bd32c12a156068bf3d769061b4322d13fa1a62a683d16564826b510b13",
+      "rawBefore": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "rawAfter": "5125d23400f93ffbf8afcd7818a68571d36e7916fd638fce051f2d93670a8813",
+      "gzipBefore": "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+      "gzipAfter": "e87a2f63c2a09661cc0e66e8d55065bd2c508193c6a799d9c3f6fae169173c45",
       "oldCount": 1,
       "newCount": 1,
       "hunks": [
@@ -41,16 +42,16 @@
     },
     {
       "path": "/open-world.html",
-      "rawBefore": "1c882395226cad0fd0745e744abe8c785a4631547cd5ba0fb9cb4f611aa85aa3",
-      "rawAfter": "ee69a772fe9df8a1432cfcd175c6201fe83a11f07732e484123d8f1aa0ff3965",
-      "gzipBefore": "4e76159834283f7ef64bfc55aa30bc7e215e5d2e27f9fd7bce669e5879ec957d",
-      "gzipAfter": "871bcdd74ec092012f247e9e31058e31a1f82cc5abdab22a4def32b488c5ffb6",
+      "rawBefore": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "rawAfter": "b416f269352525f948676ed938307d2c7a6e9091772c9a093f42b597e152b29a",
+      "gzipBefore": "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+      "gzipAfter": "0ac7f9097d046699a57234037d7f05cdfdaea17549d6c2ea1300f9da418d67ee",
       "oldCount": 1,
       "newCount": 1,
       "hunks": [
         {
-          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
-          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9-walk-continuation-7a7e327"
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-walk-continuation-7a7e327"
         }
       ]
     }
@@ -61,5 +62,11 @@
     "target": "Original hard stop example: natural switch from 潮生调度站 to 潮生商行, from outdoor lawful start. Await named real Chromium route/Performance evidence; no coordinate injection, production account or deployment.",
     "separatelyDeferred": "c6c5e75 explicit FIRST-search addon is not present in 7a7e. Do not build/publish together. Rebase only after this exact 7a7e predecessor is verified, and its rollback must preserve that later validated predecessor.",
     "previousEvidence": "1d959df3fd96cf54f1208916ab66754822ec7d3d baseline R136, original proven route 126 points unaltered and original same vehicle case reroutes. Not rerun; this preflight validates only narrow byte-level adaptation to actual R137."
+  },
+  "supersedes": {
+    "commit": "0d354209437f7064fe0f87963efb2e72f32d8492",
+    "candidateInvalid": "7f2621a861f703c9eebc439da13a981fcc1133ae2934a230a63a36c5eaea6026",
+    "reportedBaseInvalid": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "reason": "Script /content/v2 served the newer uploaded R138 artifact even while the 100% deployment pointed to the rolled-back R137. Disqualified; never publish or cite it as R137."
   }
 }
