@@ -69,3 +69,47 @@ const node=()=>({
  assert.equal(wallet(),109);
  assert.equal(env.db.prepare('SELECT COUNT(*) n FROM fixture_farm_seed_use').get().n,1);
 });
+
+(national?test:test.skip)('a sow receipt only accepts the original paid seed order when a second seed is held',async t=>{
+ const env=sandbox(':memory:');t.after(()=>env.db.close());
+ const origin='http://127.0.0.1',soc='/api/world/society',reader=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const a=await guest(env.db);
+ env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:0,rate:50,paused:false});
+ const app=await enableManagedOrderedFarm(env,worker,reader,{database:':memory:',managed:true});
+ app.seedNewGuest(a.id);
+ const req=(path,body)=>app.fetch(new Request(origin+path,{
+  ...(body?{method:'POST',body:JSON.stringify(body)}:{}),
+  headers:{origin,'content-type':'application/json',cookie:'trial_id='+a.token}
+ }));
+ async function call(path,body,status=200,label=''){
+  const r=await req(path,body),p=await r.json();
+  assert.equal(r.status,status,label||JSON.stringify(p));return p;
+ }
+ const wallet=()=>env.db.prepare('SELECT balance FROM users WHERE id=?').get(a.id).balance;
+ const buy=async()=>call(seed,{op:'buy',request:crypto.randomUUID()},201);
+ await call(soc+'/presence',{room:field.room,x:field.x,y:field.y});
+ await buy();
+ const first=(await call(seed)).order;
+ assert.ok(first);
+ const sow={op:'sow',order:first,request:'managed-sow-id-original'};
+ assert.deepEqual(await call(seed,sow),{accepted:true});
+ assert.equal((await call(seed)).order,null);
+ assert.deepEqual(await call(seed,sow),{accepted:true});
+ const started=(await call(soc)).farmTrial.plot;
+ assert.ok(started);
+ await buy();
+ const second=(await call(seed)).order;
+ assert.ok(second&&second!==first);
+ assert.equal(wallet(),98);
+ assert.deepEqual(await call(seed,{...sow,order:second},409,'another paid seed cannot inherit a previous sow receipt'),{accepted:false});
+ assert.equal((await call(seed)).order,second,'second paid seed remains available');
+ assert.deepEqual(await call(seed,sow),{accepted:true});
+ const current=await call(soc);
+ assert.deepEqual(current.farmTrial.plot,started);
+ assert.equal(current.farmTrial.seed,1);
+ assert.equal(current.me.bag[10]??0,0);
+ assert.equal(wallet(),98);
+ const saved=env.db.prepare('SELECT order_id,request_id,site FROM fixture_farm_seed_use').all().map(r=>({...r}));
+ assert.deepEqual(saved,[{order_id:first,request_id:sow.request,site:field.id}]);
+ assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id=? AND actor=?").get(sow.request,a.id).n,1);
+});

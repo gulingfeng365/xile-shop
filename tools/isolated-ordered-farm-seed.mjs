@@ -82,6 +82,9 @@ export function orderedSeedFixture(env,worker){
   if(!paid)return reject();
   const use=await db.prepare('SELECT actor,request_id,site FROM fixture_farm_seed_use WHERE order_id=?').bind(a.order).first();
   if(use&&(use.actor!==actor||use.request_id!==a.request||use.site!==a.site))return reject();
+  const committed=()=>db.prepare('SELECT order_id,site FROM fixture_farm_seed_use WHERE actor=? AND request_id=?').bind(actor,a.request).first();
+  const previous=await committed();
+  if(previous&&(previous.order_id!==a.order||previous.site!==a.site))return reject();
   const normalized=new Request(req.url,{method:'POST',headers:req.headers,signal:req.signal,
    body:JSON.stringify({type:'farmTrial',op:'sow',site:a.site,request:a.request})});
   const isolated={...env,[trusted]:{actor,request:a.request,site:a.site},XILE_DB:{
@@ -98,6 +101,13 @@ export function orderedSeedFixture(env,worker){
     return db.batch([...statements,consume])
    }
   }};
-  return projected(await worker.fetch(normalized,isolated),actor)
+  const result=await worker.fetch(normalized,isolated);
+  if(!result.ok)return result;
+  // The underlying Worker deduplicates the normalized sow, which does not
+  // carry the order ID. Recheck the atomically recorded binding after that
+  // replay or concurrent commit rather than confirming the wrong seed.
+  const proof=await committed();
+  if(proof?.order_id!==a.order||proof.site!==a.site)return reject();
+  return projected(result,actor)
  }
 }
