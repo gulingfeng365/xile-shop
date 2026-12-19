@@ -1,0 +1,28 @@
+{
+  "task": "XL-29 nearby Finder rows follow the current legal street footpoint",
+  "source": "23b0105f98e319331891fe1c52058d77096f3dc2",
+  "release": "R136-independent; exact map packaging handled separately by SHARK",
+  "crossCitySameOpenDialog": {
+    "status": "blocked for natural reproduction; existing isolated read-only control only",
+    "reason": [
+      "Opening the travel modal blocks map input and pauses ordinary walking/driving.",
+      "Boarded rail/metro/air enters cabin-local coordinates. The public Finder control is hidden there and canLookupFromRoom only allows the existing public frontage of store/building, not transit cabin or metro.",
+      "Closing Finder for a natural cross-city trip and reopening at the destination is a useful smoke test but creates a new list even on the old release. It is not an acceptance of retaining the same dialog across a city change."
+    ],
+    "existingEvidence": "tools/world63-nearby-retained-city.test.mjs isolates admitted legal street points in two actual cities, three measured times at 1.5x, original click path, stale buttons and retained dialog. It is not browser or official gameplay evidence."
+  },
+  "sameDocumentRealArrivalAlternative": {
+    "status": "source-reachable, not run; local cross-block, not cross-city",
+    "preconditions": "An already authorized enrolled ordinary coastal QA; existing Xiaogang coastal pilot; actual vessel visibly docked and on the real berth. No account, world or balance changes to create a case. If seat/berth, Finder, or active shared position not verifiable, stop at that step.",
+    "steps": [
+      "Start at the legal land side at 晓港北湾海港码头; use the existing on-map 上渡轮 action only after the actual right-side access predicate. It is the existing free pilot and no fabricated vehicle, fee, or receipt is allowed.",
+      "After the real boarding state appears, open 找地点 through the existing visible map action, leave query blank, and keep this exact Finder dialog open. Do not tap a nearby row while occupying the ship.",
+      "During the ride the candidate must not project vessel/cabin coordinates as a legal nearby origin; a safe "尚未核对当前位置" hint is acceptable.",
+      "Keep watching until actual 晓港东湾海港码头 dock and legitimate disembarkation puts the role on the actual pier. updateCoastRide then clears coastRide and calls destinations before refresh. Do not close and reopen Finder to make this pass.",
+      "With the same dialog still open, verify nearby rows recompute against the new verified shore point, or accurately report no verified walkable entry there. Verify no old rows are still actionable and no added fare or asset mutation."
+    ],
+    "strictEvidence": "Actual version query and timestamp; browser/viewport; real aboard and arrived marker; same dialog element retained; before/after visible titles and nearest row, qualified by active role/session; record the first missing step rather than declaring pass.",
+    "doesNotProve": "Cross-city retention, signed passenger data, rail/metro cabin integration, or acceptance of 59dc/ba53."
+  },
+  "isolatedBrowser": "Not run. The attached local Chromium wrapper's executable is absent and a new official-account/production session was not opened."
+}
