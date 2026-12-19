@@ -1,0 +1,63 @@
+{
+  "schema": "xile-worker-two-asset-preflight-v1",
+  "status": "isolated byte-level preflight; actual native Android pointer acceptance not executed; not deployed",
+  "baseline": {
+    "release": "R137",
+    "deploymentId": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "versionId": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "gitArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+    "workerSha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "source": "Immutable Workers version with include=modules; compare active deployment and original digest. Do not use /content/v2 as deployed version lookup."
+  },
+  "candidate": {
+    "logicGit": "a38cc8d3dfbe139c43ee89ded96336046dccaa77",
+    "workerSha256": "d1eeb3a56204c0dc11b8d82b6e663ec43a3e75dddf6dcd99a80c3b053a4154ed",
+    "compiler": "Web CompressionStream gzip in Cloudflare read-only connector",
+    "scope": "Existing official open-street walking waypoint marker only; no 7a7e replan cache or rolled-back metro station alias. During a route it delays off-centre neutral finger takeover; it isn't a frame-rate or all navigation fix."
+  },
+  "cache": {
+    "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+    "new": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-neutral-walk-stick-a38cc8d",
+    "staticScriptDeclarations": 1,
+    "actualBrowserLoadPending": true
+  },
+  "patches": [
+    {
+      "path": "/city2d.js",
+      "rawBefore": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+      "rawAfter": "7d5193f830c9e4aa7d49fba55c4ef8db762669c6614ca93c7af791672bbdc076",
+      "gzipBefore": "ece57f26bb3dae0f6036bd63eed2f9c1da03906f38d0a69c31ae37f6b444c4a4",
+      "gzipAfter": "0668a0f71373ac9d1d63349949bfdfdbf2c6326623d5dd890b662c9ae45713a9",
+      "oldCount": 1,
+      "newCount": 1,
+      "hunk": {
+        "before": "function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}\nfunction clearInput(){cab?.stop();gear?.release();release();down.clear()}\nfunction joystick(e){\n  if(stickPointer!==e.pointerId)return;\n  const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);\n  stick=len<6?[0,0]:[dx/Math.max(len,r*.6),dy/Math.max(len,r*.6)];\n  leverInput(stick[1]);\n  stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'\n}\nstickEl.onpointerdown=e=>{if(!mapEntryPainted||stickPointer!==null)return;stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);joystick(e)};\nstickEl.onpointermove=joystick;\nstickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer){release();rememberStreetView(true)}};",
+        "after": "let walkingStickOrigin=null;\nfunction release(){walkingStickOrigin=null;leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}\nfunction clearInput(){cab?.stop();gear?.release();release();down.clear()}\nfunction joystick(e){\n  if(stickPointer!==e.pointerId)return;\n  if(walkingStickOrigin){\n   const [x,y]=walkingStickOrigin;\n   if(Math.hypot(e.clientX-x,e.clientY-y)<14)return;\n   walkingStickOrigin=null\n  }\n  const rect=stickEl.getBoundingClientRect(),r=rect.width/2,dx=e.clientX-rect.left-r,dy=e.clientY-rect.top-r,len=Math.hypot(dx,dy);\n  stick=len<6?[0,0]:[dx/Math.max(len,r*.6),dy/Math.max(len,r*.6)];\n  leverInput(stick[1]);\n  stickEl.firstElementChild.style.transform='translate('+stick[0]*r*.5+'px,'+stick[1]*r*.5+'px)'\n}\nstickEl.onpointerdown=e=>{\n if(!mapEntryPainted||stickPointer!==null)return;\n stickPointer=e.pointerId;stickEl.setPointerCapture(e.pointerId);\n // Grabbing off-centre does not by itself replace an ordinary foot route.\n if(world63OwnerPlay&&waypoint?.transit&&waypoint.mode==='步行'&&canPlanAtFeet())walkingStickOrigin=[e.clientX,e.clientY];\n joystick(e)\n};\nstickEl.onpointermove=joystick;\nstickEl.onpointerup=stickEl.onpointercancel=stickEl.onlostpointercapture=e=>{if(e.pointerId===stickPointer){release();rememberStreetView(true)}};"
+      }
+    },
+    {
+      "path": "/open-world.html",
+      "rawBefore": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+      "rawAfter": "dbb885948227b5cfd1cc2f83be6fd680e932c3adac03a7e5126e5de6d927d062",
+      "gzipBefore": "3d1e89a77e012aa680e920004d0cd25525490f429ab0a9b865f8d9a0186b2dfe",
+      "gzipAfter": "60f3995e1a50c7f7bece8b053f73073a33514a74ba4216edb32bcefa41d04cbc",
+      "oldCount": 1,
+      "newCount": 1,
+      "hunk": {
+        "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+        "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-neutral-walk-stick-a38cc8d"
+      }
+    }
+  ],
+  "rollback": {
+    "workerSha256": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "procedure": "Replace the two new encoded gzip literals by both version-pinned original R137 literals, never re-compress the originals. Require worker byte equality and preserve intercity selection. If a different candidate has landed, rebase this small scope to the exact active worker before any human-approved publication."
+  },
+  "nativeAndroidAcceptance": {
+    "state": "No repeated V8 fixture, no new Chromium, no Android device or actual session used. Prior synthetic wrong-pointer and exactly-14px assertions remain synthetic; real client measurements pending.",
+    "entry": "Use already authorised isolated Android real Chrome (not Playwright emulated touch). Open the normal official map-shaped fixture entry without an official player account. Use 找地点, explicitly choose 步行 and select an existing open-street target, e.g. 总统府, on a role with a long enough naturally active route. With no open dialog, #bearing must retain that destination and #journeyStatus indicate 步行导航中. No teleports or seeded browser state. Check fresh page asset link before gestures.",
+    "positive": "With a real finger, touch #stick horizontally about 12 CSS pixels off centre (farther than original 6px centre dead zone). Hold 450ms with measured near-zero net displacement, then slowly drag outward on the same finger. Use a passive test listener (pointerdown/move/cancel/up/lostpointercapture) if available to log pointerType, isTrusted, pointerId and client coordinate deltas, not any accounts. Original may wrongly take over at zero; candidate must only preserve active route below 14 CSS pixels and hand over on the first delivered sample at or above 14, with existing joystick deflection. Finger may skip exact 14 on a real screen; do not claim exact-boundary measurement unless it is observed.",
+    "negatives": "Release/cancel mid-neutral hold: route remains and next finger starts independently. During the next hold, physical Escape if available or a natural nearby arrival must clear route using existing path; later finger movement must not recreate it, after release a fresh no-waypoint touch retains original direct control. Normal no-waypoint manual walking and existing transit/indoor controls are separate untouched inputs. Transparent UI overlay or a wrong target is a blocked test, not route cancellation. After ordinary manual takeover its marker may still show directions; follow that trial separately from the explicit no-marker case.",
+    "evidence": "Record Android model/browser/version, CSS viewport, actual fetched candidate map URL, first divergent trusted pointer sample, nav state and screenshots only if safely redacted. Do not treat an isolated replay or synthetic pointer as native Android or official acceptance."
+  }
+}
