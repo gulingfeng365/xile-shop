@@ -4,7 +4,7 @@
 export async function traceIsolatedNpcBirth({readReceiptCandidate,compareWithoutClaim,input}){
  const evidence=await readReceiptCandidate(input);
  if(evidence?.status!=='candidate')return evidence;
- const {birthSnapshot,eventId,nextCid}=evidence;
+ const {birthSnapshot,eventId}=evidence;
  if(!birthSnapshot||!Number.isSafeInteger(birthSnapshot.worldVersion))return {status:'waiting',code:'birth-window-unverified'};
- return compareWithoutClaim(eventId,birthSnapshot.worldVersion,nextCid);
+ return compareWithoutClaim(eventId,birthSnapshot.worldVersion,evidence);
 }

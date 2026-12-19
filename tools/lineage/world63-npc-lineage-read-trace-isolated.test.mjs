@@ -43,6 +43,11 @@ test('verified synthetic receipt and CAS read both select the first permitted bi
  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM npc_lineage_claim').get().n,0);
  assert.deepEqual(await trace(),r);
  assert.equal(f.changes(),before);
+ // A contradictory terminal under the same event ID cannot be accepted.
+ f.db.exec("UPDATE npc_lineage_terminal SET generation=5 WHERE event='synthetic-ended'");
+ const changedStart=f.changes();
+ assert.deepEqual(await trace(),{status:'waiting',code:'birth-candidate-changed'});
+ assert.equal(f.changes(),changedStart);
  f.db.exec('UPDATE npc_lineage_cursor SET version=version+1 WHERE id=1');
  const staleStart=f.changes();
  assert.deepEqual(await trace(),{status:'waiting',code:'stale-birth-version'});

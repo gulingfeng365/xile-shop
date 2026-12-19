@@ -26,7 +26,7 @@ export function makeIsolatedNpcClaims(db,scope){
  const record=db.prepare('INSERT INTO npc_lineage_claim VALUES (?,?,?,?,?)');
  const advance=db.prepare('UPDATE npc_lineage_cursor SET version=version+1 WHERE id=1 AND version=?');
  const wait=code=>({status:'waiting',code});
- const attempt=(eventId,expectedVersion,{preview=false,expectedCid}={})=>{
+ const attempt=(eventId,expectedVersion,{preview=false,expectedPlan}={})=>{
   if(typeof eventId!=='string'||!Number.isSafeInteger(expectedVersion)||expectedVersion<0)return wait('invalid-request');
   db.exec(preview?'BEGIN':'BEGIN IMMEDIATE');
   try{
@@ -46,7 +46,8 @@ export function makeIsolatedNpcClaims(db,scope){
    }
    if(preview){
     db.exec('ROLLBACK');
-    return plan.nextCid===expectedCid?{...plan,status:'trace-ready'}:wait('birth-candidate-changed');
+    const same=['eventId','ownerId','fromCid','nextCid','generation','source'].every(k=>plan[k]===expectedPlan?.[k]);
+    return same?{...plan,status:'trace-ready'}:wait('birth-candidate-changed');
    }
    if(reserve.run(plan.ownerId,plan.nextCid).changes!==1||advance.run(expectedVersion).changes!==1){
     db.exec('ROLLBACK');return wait('stale-birth-version');
@@ -56,6 +57,6 @@ export function makeIsolatedNpcClaims(db,scope){
   }catch(e){db.exec('ROLLBACK');throw e}
  };
  const commit=(eventId,expectedVersion)=>attempt(eventId,expectedVersion);
- commit.preview=(eventId,expectedVersion,expectedCid)=>attempt(eventId,expectedVersion,{preview:true,expectedCid});
+ commit.preview=(eventId,expectedVersion,expectedPlan)=>attempt(eventId,expectedVersion,{preview:true,expectedPlan});
  return commit;
 }
