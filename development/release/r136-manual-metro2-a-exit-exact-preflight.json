@@ -1,0 +1,116 @@
+{
+  "status": "hold-no-authorized-in-flight-Metro-2-role",
+  "featureCommit": "6e1a7348f575802b42545330c8aef232e22a30b6",
+  "base": {
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "mirror": "54c21074aa3a2de26297b827200d48522b43a1e2"
+  },
+  "proof": {
+    "old": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "new": "d809a81c5c734047bebf815d5a31d03f535fcf297bf79ad2668ba69dfd138d0f",
+    "oldBytes": 2337854,
+    "newBytes": 2338550,
+    "rawRollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "byteIdenticalRollback": true,
+    "assets": {
+      "/city2d-transit.js": {
+        "old": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+        "new": "bafe04f5b93e22b182817d2559fa5c9abe5df18ec7092aae2f5a60045b942917",
+        "oldBytes": 70564,
+        "newBytes": 70757,
+        "hunks": 2
+      },
+      "/city2d.js": {
+        "old": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "new": "1a6dc0f1b11a1ef6d79b5e1a5774a868a571417a189ed653dd524b1431ae5781",
+        "oldBytes": 358830,
+        "newBytes": 359172,
+        "hunks": 5
+      },
+      "/open-world.html": {
+        "old": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "new": "5d1bf77e000f132b0231d4b2ab7a9f65a6dabebb244fc8424da6085d184e5b30",
+        "oldBytes": 14201,
+        "newBytes": 14218,
+        "hunks": 1
+      }
+    },
+    "refs": [
+      {
+        "f": "/city2d.js",
+        "ref": "./city2d-transit.js?v=w63owner2-bridge-walk-metro2-a-6e1a734"
+      }
+    ],
+    "total": 134
+  },
+  "patch": [
+    {
+      "asset": "/city2d-transit.js",
+      "edits": [
+        {
+          "before": "  async function next(){\n   if(finishing)return;\n   finishing=true;\n   if(metroRide){\n    const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);\n    if(result?.me?.metro2History?.id!==metroRide.id){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}\n   }\n   if(journey){\n    await journey;",
+          "after": "  async function next(){\n   if(finishing)return;\n   finishing=true;\n   let metroAlightedAt;\n   if(metroRide){\n    const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);\n    if(result?.me?.metro2History?.id!==metroRide.id){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}\n    if(result.me.metro2History.to===leg.to)metroAlightedAt=leg.to;\n   }\n   if(journey){\n    await journey;",
+          "occurrences": 1
+        },
+        {
+          "before": "\n   releaseKeys?.();leave();trip.shift();from=leg.to;\n   if(!trip.length||alight){\n    trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return\n   }\n   if(enforcePlatforms&&transfersAtArrival(leg,trip[0])){\n    const final=trip.at(-1).to,nextLeg=trip[0];",
+          "after": "\n   releaseKeys?.();leave();trip.shift();from=leg.to;\n   if(!trip.length||alight){\n    trip=null;dialog.close();\n    const target=leg.target||stops.get(from);\n    if(metroAlightedAt)arrive(target,line.mode,{metroAlightedAt});else arrive(target,line.mode);\n    return\n   }\n   if(enforcePlatforms&&transfersAtArrival(leg,trip[0])){\n    const final=trip.at(-1).to,nextLeg=trip[0];",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "asset": "/city2d.js",
+      "edits": [
+        {
+          "before": " pinchSpan=span;blockTap=performance.now()+400\n}\nfor(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pinch);\nfunction subway(tile){\n stop();clearInput();metro=tile.terminal||tile.subway||tile.avenue.station;locationId='metro-'+tile.key;floor=1;\n x=420;y=470;\n room={service:[metro2Gate.x,metro2Gate.y,'候车区','乘地铁',[280,83,276,122]],",
+          "after": " pinchSpan=span;blockTap=performance.now()+400\n}\nfor(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pinch);\nfunction subway(tile,{metroArrival=false}={}){\n stop();clearInput();metro=tile.terminal||tile.subway||tile.avenue.station;locationId='metro-'+tile.key;floor=1;\n x=420;y=470;\n room={service:[metro2Gate.x,metro2Gate.y,'候车区','乘地铁',[280,83,276,122]],",
+          "occurrences": 1
+        },
+        {
+          "before": "  guideLines.service='走到'+gate+'选择目的地。';\n  room.exit[2]='出站'\n }\n destinations();refresh();tell(metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')\n}\nfunction walkBridge(dt){\n const {tile,dir}=bridgeRide;",
+          "after": "  guideLines.service='走到'+gate+'选择目的地。';\n  room.exit[2]='出站'\n }\n destinations();refresh();tell(metroArrival?'已到 '+metro.name+'，可从本层 A 口出站。':\n  metro.mode?'已到'+metro.name+'，走到'+room.service[2]+'出发。':'已进站，过闸后到候车区上车。')\n}\nfunction walkBridge(dt){\n const {tile,dir}=bridgeRide;",
+          "occurrences": 1
+        },
+        {
+          "before": "   Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)\n  },\n  locate(p){if(world63OwnerPlay)markRegisteredPickup();else setWaypoint({...p,name:'停车处'})},\n  arrive({i,j,name,x:homeX,y:homeY,door},mode){\n    bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;\n    if(car){setCar(false);if(car)return}\n    const tile=world.at(i*width,originY(j));",
+          "after": "   Object.assign(garage,{selected,paint});saveBook();setCar(true,dir)\n  },\n  locate(p){if(world63OwnerPlay)markRegisteredPickup();else setWaypoint({...p,name:'停车处'})},\n  arrive({i,j,name,x:homeX,y:homeY,door},mode,{metroAlightedAt}={}){\n    bridgeRide=null;delete canvas.dataset.height;locationId='street';floor=1;delete canvas.dataset.floor;\n    if(car){setCar(false);if(car)return}\n    const tile=world.at(i*width,originY(j));",
+          "occurrences": 1
+        },
+        {
+          "before": "    if(mode==='公交'&&Number.isFinite(homeX)&&Number.isFinite(homeY)){x=homeX;y=homeY}\n    if(!book.visited.includes(name)){book.visited.push(name);saveBook()}\n    if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){\n     subway(tile);\n     if(mode==='地铁'&&autoTrip?.metro&&autoTrip.state==='metro-riding'&&name===autoTrip.to&&\n        society.tradeSnapshot()?.me?.metro2History?.id===autoTrip.service&&society.tradeSnapshot()?.me?.metro2History?.to===autoTrip.to){\n      autoTrip.state='metro-exit';",
+          "after": "    if(mode==='公交'&&Number.isFinite(homeX)&&Number.isFinite(homeY)){x=homeX;y=homeY}\n    if(!book.visited.includes(name)){book.visited.push(name);saveBook()}\n    if((mode==='地铁'||mode==='航空'||mode==='高铁'||mode==='普通铁路')&&tile.stops['metro-'+tile.key]){\n     const metroArrival=world63OwnerPlay&&!autoTrip&&mode==='地铁'&&metroAlightedAt===name&&\n      metro2Stops.includes(name)&&!tile.terminal&&(tile.subway||tile.avenue?.station)?.name===name;\n     subway(tile,{metroArrival});\n     if(mode==='地铁'&&autoTrip?.metro&&autoTrip.state==='metro-riding'&&name===autoTrip.to&&\n        society.tradeSnapshot()?.me?.metro2History?.id===autoTrip.service&&society.tradeSnapshot()?.me?.metro2History?.to===autoTrip.to){\n      autoTrip.state='metro-exit';",
+          "occurrences": 1
+        },
+        {
+          "before": "./city2d-transit.js?v=w63owner2-bridge-walk",
+          "after": "./city2d-transit.js?v=w63owner2-bridge-walk-metro2-a-6e1a734",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "asset": "/open-world.html",
+      "edits": [
+        {
+          "before": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+          "after": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-metro2-a-6e1a734",
+          "occurrences": 1
+        }
+      ]
+    }
+  ],
+  "merge": {
+    "notCombinedWith": "4557b791d5ed2157dbf75c0c807ed28f7a105658",
+    "reason": "Both touch the subway signature/message, arrive signature/hall call, and next() terminal exit callback. Never apply in sequence as separate methods. A later deliberate common contract may carry metroAlightedAt and railAlightedAt from their respective native receipt only; keep mode and exact current hall checks separate, preserve automatic subway transfer."
+  },
+  "qa": {
+    "prerequisite": "Authorized existing manual Metro 2 passenger naturally in flight returning after same official receipt. Do not board or create a new ride for this preflight. No ticket/payment.",
+    "steps": [
+      "On same manual trip, wait for native receipt at 银杏路 or 喜乐市政厅. The normal hall opens and the status names current station and existing A exit.",
+      "Walk to the original marked A exit and leave once. Do not continue from the other station or initiate a new ride."
+    ],
+    "skip": "No existing authorized in-flight sample. No real browser, login, or deployment in this verification."
+  }
+}
