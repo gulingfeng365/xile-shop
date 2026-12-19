@@ -209,14 +209,19 @@ const back=cityBackdrops();
 const modal=$('placeNote'),talk=$('npcTalk');
 const sports=sport($('contest'),figure,async a=>{if(a.seat!=null)await online.refresh();return society.compete(a)});
 let nearbyPerson,helping=false;
+let aidEvent,aidView=0;
 const assist=$('assist');
 for(const button of assist.children)button.onclick=async()=>{
  if(helping||paused()||assist.hidden||button.hidden)return;
+ const number=Number(assist.dataset.number),view=aidView,scope=society.visualReturnScope();
  helping=true;
  try{
-  const result=await society.compete({type:'interveneRide',number:Number(assist.dataset.number),help:button.dataset.help});
+  const result=await society.compete({type:'interveneRide',number,help:button.dataset.help});
+  // Keep the accepted game request unchanged; its notice belongs to the original visible visit.
+  if(view!==aidView||document.hidden||paused()||car||cab||indoor()||
+     (world63OwnerPlay&&(!scope||scope!==society.visualReturnScope()||society.sessionRejected())))return;
   if(result?.me){
-   const e=result.streetAlerts.find(r=>r.number===Number(assist.dataset.number));
+   const e=result.streetAlerts.find(r=>r.number===number);
    if(e)assist.dataset.done=[e.aid?'aid':'',e.team?'team':''].join(' ');
    tell(result.me.history[0])
   }else tell(result?.error||'正在同步，请稍后再试')
@@ -226,6 +231,8 @@ function nearbyAid(scenes){
  const event=!paused()&&!car&&!cab&&!indoor()&&scenes.find(s=>s.tram&&
    ['driving','lastCall'].includes(s.e.stage)&&Math.hypot(s.x-x,s.y-y)<705&&
    society.sceneTime()<=(s.e.broadcastUntil??s.e.start+4500000))?.e;
+ const number=event?.number;
+ if(aidEvent!==number){aidEvent=number;aidView++}
  if(!event){assist.hidden=true;return}
  if(assist.dataset.number!==String(event.number)){
   assist.dataset.number=event.number;assist.dataset.done=''

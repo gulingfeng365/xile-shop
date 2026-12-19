@@ -1,0 +1,136 @@
+{
+  "scope": "游戏中原『联系急救／疏导乘客』普通控件，已启动操作的可见回执只留在发起它的同次在场、同一游戏角色。退出／重入仅取消显示，不能撤销既已发生的服务端结果。",
+  "exclusions": [
+    "不发送任何现实通信",
+    "不增加/改变游戏操作、位置、权限、支付、个人资料、伤害、援助判定或持久写入",
+    "未登录官网或使用玩家账号"
+  ],
+  "baseline": {
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "gitArchive": "54c21074aa3a2de26297b827200d48522b43a1e2"
+  },
+  "input": {
+    "path": "/city2d.js",
+    "sha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "gitPath": "site/city2d.js",
+    "gitBeforeBlob": "9b148354b6ebe112d4f38974a3d63aa62a94742b",
+    "mustApplyExactHunksForWorker": true
+  },
+  "output": {
+    "sha256": "b94dcda92ae8304dcc5ef81727c0fe62b0eaa97482d7653d370bfb3df863e354",
+    "reverseSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "hunks": [
+      {
+        "line": 211,
+        "before": "let nearbyPerson,helping=false;\nconst assist=$('assist');",
+        "after": "let nearbyPerson,helping=false;\nlet aidEvent,aidView=0;\nconst assist=$('assist');"
+      },
+      {
+        "line": 214,
+        "before": " if(helping||paused()||assist.hidden||button.hidden)return;\n helping=true;\n try{\n  const result=await society.compete({type:'interveneRide',number:Number(assist.dataset.number),help:button.dataset.help});\n  if(result?.me){\n   const e=result.streetAlerts.find(r=>r.number===Number(assist.dataset.number));",
+        "after": " if(helping||paused()||assist.hidden||button.hidden)return;\n const number=Number(assist.dataset.number),view=aidView,scope=society.visualReturnScope();\n helping=true;\n try{\n  const result=await society.compete({type:'interveneRide',number,help:button.dataset.help});\n  // Keep the accepted game request unchanged; its notice belongs to the original visible visit.\n  if(view!==aidView||document.hidden||paused()||car||cab||indoor()||\n     (world63OwnerPlay&&(!scope||scope!==society.visualReturnScope()||society.sessionRejected())))return;\n  if(result?.me){\n   const e=result.streetAlerts.find(r=>r.number===number);"
+      },
+      {
+        "line": 229,
+        "before": " if(!event){assist.hidden=true;return}\n if(assist.dataset.number!==String(event.number)){",
+        "after": " const number=event?.number;\n if(aidEvent!==number){aidEvent=number;aidView++}\n if(!event){assist.hidden=true;return}\n if(assist.dataset.number!==String(event.number)){"
+      }
+    ]
+  },
+  "replication": {
+    "testPath": "development/release/r136-nearby-game-aid-visit.test.mjs",
+    "environment": "XILE_EXACT_R136_WORKER points to the previously authorized exact local Worker file; no internet needed.",
+    "command": "XILE_EXACT_R136_WORKER=/absolute/worker.mjs node --experimental-vm-modules --test development/release/r136-nearby-game-aid-visit.test.mjs",
+    "validated": "Hosted V8 executed exact current bound map controller and prospective exact-hunk overlay with delayed in-memory replies and original map selector driven by game coordinates. No browser, network, server-side action, or official account used.",
+    "firstFailure": {
+      "name": "leaving visible game scene suppresses the pending receipt without a second request",
+      "ok": false,
+      "reason": "late receipt overwrote the new location after leaving"
+    },
+    "original": [
+      {
+        "name": "same visible, confirmed ordinary visit keeps one original action and its actual receipt",
+        "ok": true
+      },
+      {
+        "name": "leaving visible game scene suppresses the pending receipt without a second request",
+        "ok": false,
+        "reason": "late receipt overwrote the new location after leaving"
+      },
+      {
+        "name": "first event receipt cannot enter replacement scene or copy flags from replacement entry",
+        "ok": false,
+        "reason": "late A applied an unrelated B entry or notice"
+      },
+      {
+        "name": "discontinuity is not undone by walking back to the same game event; a new explicit click may retry",
+        "ok": false,
+        "reason": "old visit leaked into the return"
+      },
+      {
+        "name": "current character changes while a successful reply is pending",
+        "ok": false,
+        "reason": "unverified or different role received old notice"
+      },
+      {
+        "name": "page no longer visible also suppresses late display when no additional render ran",
+        "ok": false,
+        "reason": "hidden tab emitted stale notice"
+      },
+      {
+        "name": "same visible visit still displays a real denial and can retry explicitly",
+        "ok": true
+      },
+      {
+        "name": "valid scene remains current when its buttons naturally disappear after accepted read",
+        "ok": true
+      },
+      {
+        "name": "ordinary legacy playground is unchanged and does not depend on a formal scope",
+        "ok": true
+      }
+    ],
+    "candidate": [
+      {
+        "name": "same visible, confirmed ordinary visit keeps one original action and its actual receipt",
+        "ok": true
+      },
+      {
+        "name": "leaving visible game scene suppresses the pending receipt without a second request",
+        "ok": true
+      },
+      {
+        "name": "first event receipt cannot enter replacement scene or copy flags from replacement entry",
+        "ok": true
+      },
+      {
+        "name": "discontinuity is not undone by walking back to the same game event; a new explicit click may retry",
+        "ok": true
+      },
+      {
+        "name": "current character changes while a successful reply is pending",
+        "ok": true
+      },
+      {
+        "name": "page no longer visible also suppresses late display when no additional render ran",
+        "ok": true
+      },
+      {
+        "name": "same visible visit still displays a real denial and can retry explicitly",
+        "ok": true
+      },
+      {
+        "name": "valid scene remains current when its buttons naturally disappear after accepted read",
+        "ok": true
+      },
+      {
+        "name": "ordinary legacy playground is unchanged and does not depend on a formal scope",
+        "ok": true
+      }
+    ]
+  },
+  "release": "NOT DEPLOYED. Current official code must be rechecked and map's HTML cache tag advanced in a later integrated package. HOLD formal action-based acceptance unless an existing legal ordinary game-role/test situation and permission for the normal game action are available; opening/leaving without clicking alone does not prove late-reply behavior.",
+  "rollback": "Reinsert original exact map byte stream / original embedded gzip and HTML cache version only for this isolated publication. No player data rollback requested or affected."
+}
