@@ -1,0 +1,58 @@
+{
+  "status": "hold-await-existing-authenticated-in-flight-G101-sample",
+  "featureCommit": "d10b3bb1be1ffe202610635025f42ff1991bc28a",
+  "baseArchive": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+  "proof": {
+    "deploy": "85ff505e-c678-416e-9c90-ee28110fbe23",
+    "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+    "download": "fcd796281c7788787dde9f56dab35e1a356f7fd93416c5de3770669f1bd920c5",
+    "base": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "baseBytes": 2338042,
+    "bundle": "634de4b220f9a1c88da0230df5e879117171cffbbfed70a9ebae9fa33bb1c7c0",
+    "bytes": 2338218,
+    "rollback": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+    "byteExact": true,
+    "assetCount": 134,
+    "assets": {
+      "/city2d.js": {
+        "before": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "after": "37dd4e71988563dd4f96ca338a8bde5d44df51ff46248f090da6779eb571d34f",
+        "oldBytes": 359188,
+        "newBytes": 359453
+      },
+      "/open-world.html": {
+        "before": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "after": "5f180201057d20fb13038d502e39d5eb4c852fff48cb77a65bfad653c7d777dd",
+        "oldBytes": 14219,
+        "newBytes": 14244
+      }
+    },
+    "latestEntry": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-g101-cabin-orbit-d10b3bb"
+  },
+  "recoverActiveBase": {
+    "/city2d.js": [
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  const aliases=[id+mode+'站'];\n  // The published metro stops share their place names with street bus stops.\n  // Keep the named rail entrance discoverable for the ordinary “某某站” query.\n  if(mode==='地铁'&&existingRailStops.has(id)&&!id.endsWith('站'))aliases.push(id+'站');\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases,city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }",
+      " for(const [id,q] of transportStops){\n  const mode=q.mode||(existingRailStops.has(id)?'地铁':null);\n  if(!mode||!['地铁','有轨电车','高铁','航空'].includes(mode))continue;\n  rows.push({key:'station:'+mode+':'+id,name:id,near:[q.i*width+420,originY(q.j)+360],\n   detail:mode+'入口 · 乘车条件另行核对',aliases:[id+mode+'站'],city:q.city,point:()=>{\n    const p=transitPlatformPoint(q,mode);return p?[p.x,p.y]:null;\n   }});\n }"
+    ],
+    "/open-world.html": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-metro-station-alias-77b34d9",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98"
+    ]
+  },
+  "edits": {
+    "/city2d.js": [
+      " passage=leave;leave.leg=leg;\n canvas.dataset.passenger=line.mode;\n worldViewport.classList.add('riding');\n if(hasWindow&&world63OwnerPlay){\n  leave.cabinYaw=()=>cabinYaw;\n  leave.turnCabin=step=>{\n   if(passage!==leave||!trainRide||!canvas.dataset.cabin||windowSide||paused())return false;",
+      " passage=leave;leave.leg=leg;\n canvas.dataset.passenger=line.mode;\n worldViewport.classList.add('riding');\n // G101 uses its original cabin art and collision shape, not G102's window layout.\n const g101Cabin=line.mode==='高铁'&&line.name==='G101'&&(\n  leg.from==='喜乐西站'&&leg.to==='云埠东站'||leg.from==='云埠东站'&&leg.to==='喜乐西站');\n if((hasWindow||g101Cabin)&&world63OwnerPlay){\n  leave.cabinYaw=()=>cabinYaw;\n  leave.turnCabin=step=>{\n   if(passage!==leave||!trainRide||!canvas.dataset.cabin||windowSide||paused())return false;"
+    ],
+    "/open-world.html": [
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98",
+      "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-g101-cabin-orbit-d10b3bb"
+    ]
+  },
+  "scope": "Exact active original R137 only; remove uploaded non-active R138 alias delta in memory and verify original full hash/bytes before applying. Preserve E6, no merged city hall, Finder, K102, ticket or ride state changes.",
+  "acceptance": [
+    "Only already-authorized natural in-flight G101, with route identity unmodified: from the original follow HUD choose 回车厢.",
+    "Use the original ↷ button. Verify 车厢 90°, same active cabin/ride, original feet and controls. No ticket, boarding, new journey or payment."
+  ],
+  "validation": "Offline package/rollback only; prior targeted event evidence belongs to d10b3bb. Did not login, deploy, or rerun candidate UI."
+}
