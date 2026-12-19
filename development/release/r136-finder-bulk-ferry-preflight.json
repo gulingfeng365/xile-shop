@@ -1,0 +1,46 @@
+{
+  "kind": "Exact independent R136 asset preflight; no deploy",
+  "source": "8f40bc3fd1f156852ffb1ada7b5928ed69f5403f",
+  "base": {
+    "versionId": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deploymentId": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "rawWorkerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "rawWorkerBytes": 2337854
+  },
+  "composedExample": {
+    "runtime": "Cloudflare read-only content GET plus in-memory CompressionStream",
+    "rawWorkerSha256": "b9fdcb41d41dce166fdbab03a2a5c8a71efd9906c8f90072537284c7b181e22e",
+    "rawWorkerBytes": 2337970,
+    "assetCompressionBytesMayDifferAcrossTools": true,
+    "inverseRestoringOriginalEncodedMembersByteIdentical": true
+  },
+  "assets": {
+    "/city2d.js": {
+      "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "after": "7635ca9889f801876064bd5ad80dad703cc2d1a239e877ce5555e298554fca39",
+      "anchor": "   for(const mode of enabledModes())mode.checked=state.next;\n   refreshAllModes();",
+      "replacement": "   for(const mode of enabledModes())mode.checked=state.next;\n   // A global choice remains explicit if the existing ferry is temporarily detached.\n   // A detached mode never enters the live checked-and-enabled planner selector.\n   ferryChoice.checked=state.next;\n   refreshAllModes();"
+    },
+    "/open-world.html": {
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "adde9a40e213c9902e60ee8d907c2cd2f2f16185038278497200e2e265fb6ddd",
+      "anchor": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+      "replacement": "city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-bulk-ferry-8f40bc3\""
+    }
+  },
+  "scope": "Only the single global checkbox choice plus HTML cache stamp. No changes to auth, permissions, database, bindings, traffic schedule, tickets or unrelated candidate. The source branch's d939 ancestor is not included by this exact hunk.",
+  "acceptance": {
+    "notRun": true,
+    "nativeChromium": "configured wrapper exists, binary absent",
+    "livePreconditions": "Authorized public pilot server binding verified read-only; use an existing ordinary enrolled QA account whose unchanged open-world page can see its ferry choice while connected, without modifying world state.",
+    "steps": [
+      "Open Find Places and choose 公共交通优先; confirm the existing pilot ferry checkbox is present.",
+      "Take only that tab/browser session offline without reloading. Allow the ordinary authenticated society refresh (poll interval) to fail, then close and reopen Finder. Wait for the ferry choice to be absent; abort if it never disappears.",
+      "While the ferry is absent use the real 全部交通方式 control to clear both remaining mode choices; if not all were selected, use it twice until no checks remain.",
+      "Restore network. Wait for the standard society refresh to succeed; close/reopen Finder on the same document. Verify the ferry checkbox is present again but no options are checked, including ferry.",
+      "Use the real bulk control once to select all available modes; exclude ferry manually and verify it stays excluded on normal Finder reopen. Do not confirm a public route or trigger boarding/payment."
+    ],
+    "doNotDo": "Do not modify world time, guild data, pilot bindings, account permissions, or insert synthetic receipt or boat."
+  },
+  "independentQueue": "The e6 route uses development/release/r136-finder-intercity-no-fallback-preflight.json from a5707ccd; same official raw/map/HTML fingerprints verified unchanged. Do not combine with 8f40bc3."
+}
