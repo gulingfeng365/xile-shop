@@ -36,7 +36,7 @@ const accountActivity=`SELECT u.balance,b.deposit,b.frozen,
  (SELECT count(*) FROM orders r WHERE r.user_id=u.id) AS orders_n
  FROM users u JOIN bank_accounts b ON b.user_id=u.id WHERE u.id=?`;
 const fields=['balance','deposit','frozen','bank_n','wallet_n','orders_n'];
-function bindProvedBatch(db,steps,version,uid,actorBody,money){
+function bindProvedBatch(db,steps,version,uid,actorBody,money,guard){
  const [{args:[actor,request,command,delta,nextVersion,worldMs]},...tail]=steps;
  // The NOT NULL assertion deliberately aborts the entire D1 batch. A mere
  // conditional INSERT could silently do nothing while the original tail writes.
@@ -45,12 +45,13 @@ function bindProvedBatch(db,steps,version,uid,actorBody,money){
    AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND body=?)
    AND EXISTS(SELECT 1 FROM (${accountActivity}) a WHERE a.balance=? AND a.deposit=?
     AND a.frozen=? AND a.bank_n=? AND a.wallet_n=? AND a.orders_n=?)
+   ${guard?'AND EXISTS('+guard.sql+')':''}
    THEN ? ELSE NULL END,?,?,?,?`).bind(actor,version,uid,actorBody,uid,...fields.map(k=>money[k]),
-    request,command,delta,nextVersion,worldMs);
+    ...(guard?.args??[]),request,command,delta,nextVersion,worldMs);
  return [receipt,...tail.map(x=>db.prepare(x.sql).bind(...x.args))];
 }
 
-export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
+export function createIsolatedLineageHomeFixture(initial,{parkedCar=false,joinPreview}={}){
  if(!Number.isSafeInteger(initial)||initial<0)throw TypeError('invalid fixture clock');
  const local=sandbox(':memory:'), db=local.XILE_DB;
  const parking=parkedCar===true?makeParkedLineageFixture(db):null;
@@ -90,6 +91,10 @@ export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
     !sameLease(lease,JSON.parse(proof.lease))||Object.entries(state.people).some(([other,q])=>
      other!==uid&&q?.lease?.unit===lease.unit&&(!Number.isSafeInteger(q.lease.until)||q.lease.until>expiry)))
    return reject(409,'lease');
+  // No preview guard is loaded by the original isolated callers. A separate
+  // explicit joint fixture can require server-built evidence in this same batch.
+  const guard=joinPreview&&await joinPreview({request,uid,input,world,epoch,version,p,now});
+  if(joinPreview&&(!guard||parking))return reject(409,'preview-stale');
   const data={type:'isolatedLineageHome',event:input.event,world,epoch:epoch.request_id,epochMs:epoch.world_ms,
    fromCid:proof.old_cid,toCid:input.nextCid,generation:proof.generation+1,lease:tuple(lease)};
   if(parking){
@@ -138,7 +143,7 @@ export function createIsolatedLineageHomeFixture(initial,{parkedCar=false}={}){
    if(!proofOfWrites.ok)return reject(409,'write-scope:'+proofOfWrites.reason);
    const actorBody=previous.get('people/'+uid);
    if(typeof actorBody!=='string')return reject(409,'write-scope:old-actor-body');
-   steps=bindProvedBatch(db,proofOfWrites.steps,version,uid,actorBody,money);
+   steps=bindProvedBatch(db,proofOfWrites.steps,version,uid,actorBody,money,guard);
   }else steps.push(...writeState(db,state,version+1,previous));
   try{
    await db.batch(steps);
