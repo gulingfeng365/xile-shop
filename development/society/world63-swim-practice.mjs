@@ -11,10 +11,19 @@ const direction=Object.freeze({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]});
 const allowed=new Set(['start','leave',...Object.keys(direction)]);
 const initial=Object.freeze({x:0,y:1,progress:0});
 const venue='practice';
+// These fixed synthetic identities are the only choices. The formal site,
+// its sessions and its account store are deliberately not dependencies.
+const fake=(key,cid,generation,tag)=>Object.freeze({actor:Object.freeze({key,cid,generation}),scope:tag.repeat(64)});
+const fixtures=Object.freeze({
+ A:fake('practice-account-A','practice-CID-A',1,'a'),
+ B:fake('practice-account-B','practice-CID-B',1,'b'),
+ A_NEXT:fake('practice-account-A','practice-CID-A',2,'c')
+});
+const trustedPracticeSessions=new WeakMap();
 
-export function createWorld63SwimPractice(policy){
- if(policy!==isolatedSwimPracticePolicy)throw Error('isolated game practice only');
- const actor=Object.freeze({key:'practice-account-A',cid:'practice-CID-A',generation:1});
+export function createWorld63SwimPractice(policy,fixtureId='A'){
+ if(policy!==isolatedSwimPracticePolicy||!Object.hasOwn(fixtures,fixtureId))throw Error('isolated game practice only');
+ const {actor,scope}=fixtures[fixtureId];
  const epoch=Object.freeze({id:'practice-epoch-A',at:1000});
  const person=Object.freeze({cid:actor.cid,generation:actor.generation,health:74,fitness:50,
   vitals:Object.freeze({natural:19}),possessions:Object.freeze({keepsake:1})});
@@ -24,6 +33,8 @@ export function createWorld63SwimPractice(policy){
  const propose=createWorld63SwimTrainingCandidate({policy:isolatedSwimTrainingPolicy,stage,
   readHead:()=>head,lookup:query=>events.get(query.eventId)});
  let run={...initial,phase:'ready',attempt:0},busy=false,message='按顺序点亮 A、B，再走到终点。';
+ const scene=()=>Object.freeze({readOnly:true,visualReturnScope:scope,me:Object.freeze({cid:actor.cid,
+  generation:actor.generation,sceneCondition:sceneCondition(head.state.people[actor.key],head.clock.worldMs)})});
  const read=()=>{
   const current=head.state.people[actor.key],receipts=Object.values(head.state.isolatedSwimTrainingReceipts??{});
   const trained=sceneCondition(current,head.clock.worldMs).swimTrained;
@@ -38,7 +49,7 @@ export function createWorld63SwimPractice(policy){
   head={...head,version:head.version+1,state:{...head.state,now},clock:{...head.clock,worldMs:now}};
  }
  async function seal(outcome){
-  const eventId='practice-result-'+run.attempt;
+  const eventId='practice-'+fixtureId+'-result-'+run.attempt;
   if(!events.has(eventId))events.set(eventId,Object.freeze({eventId,op,...stage,
    actor,epoch,completedAt:head.clock.worldMs,verification:'verified',outcome}));
   const existing=events.get(eventId);
@@ -79,21 +90,52 @@ export function createWorld63SwimPractice(policy){
    return {ok:true,state:read()};
   }finally{busy=false}
  }
- return Object.freeze({read,perform});
+ return Object.freeze({read,scene,perform});
+}
+
+// Test harness only. It creates and revokes opaque in-process fake sessions;
+// no path lets HTTP callers select a fixture by posting a UID or character ID.
+export function createWorld63SwimPracticeSessions(policy){
+ if(policy!==isolatedSwimPracticePolicy)throw Error('isolated game practice only');
+ const practices=new Map(),tokens=new Map(),prefix='practice_role=';
+ const handle=Object.freeze({
+  open(fixtureId){
+   if(!Object.hasOwn(fixtures,fixtureId))throw Error('unregistered practice role');
+   if(!practices.has(fixtureId))practices.set(fixtureId,createWorld63SwimPractice(policy,fixtureId));
+   const token=crypto.randomUUID();
+   tokens.set(token,practices.get(fixtureId));
+   return token;
+  },
+  revoke(token){return tokens.delete(token)}
+ });
+ trustedPracticeSessions.set(handle,req=>{
+  const matching=(req.headers.get('cookie')??'').split(';').map(s=>s.trim()).filter(s=>s.startsWith(prefix));
+  return matching.length===1?tokens.get(matching[0].slice(prefix.length)):null;
+ });
+ return handle;
 }
 
 // The only JSON input is an arrow/start/leave action; completion and identity
 // are selected by the isolated simulator, never supplied in a request body.
-export function createWorld63SwimPracticeHandler({html}){
+export function createWorld63SwimPracticeHandler({html,sessions}){
  if(typeof html!=='string'||!html.includes('data-isolated-swim-practice'))throw Error('explicit practice page required');
- const practice=createWorld63SwimPractice(isolatedSwimPracticePolicy);
+ const resolve=sessions===undefined?null:trustedPracticeSessions.get(sessions);
+ if(sessions!==undefined&&!resolve)throw Error('isolated fixture sessions required');
+ const demo=resolve?null:createWorld63SwimPractice(isolatedSwimPracticePolicy);
  const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
  const json=(body,status=200)=>Response.json(body,{status,headers});
  return async function handle(req){
   const url=new URL(req.url);
   if(req.method==='GET'&&url.pathname==='/practice')return new Response(html,{headers:{...headers,'content-type':'text/html; charset=utf-8'}});
-  if(req.method==='GET'&&url.pathname==='/practice/state')return json(practice.read());
-  if(req.method!=='POST'||url.pathname!=='/practice/action')return json({ok:false},404);
+  const reads=req.method==='GET'&&['/practice/state','/practice/scene-condition'].includes(url.pathname);
+  const action=req.method==='POST'&&url.pathname==='/practice/action';
+  if(!reads&&!action)return json({ok:false},404);
+  const practice=resolve?resolve(req):demo;
+  if(!practice)return json({ok:false},401);
+  if(reads){
+   if(url.pathname==='/practice/state')return json(practice.read());
+   return resolve?json(practice.scene()):json({ok:false},404);
+  }
   if(req.headers.get('origin')!==url.origin||!req.headers.get('content-type')?.startsWith('application/json'))
    return json({ok:false},403);
   let body;

@@ -4,8 +4,8 @@ import {pathToFileURL} from 'node:url';
 import {createWorld63SwimPracticeHandler} from './world63-swim-practice.mjs';
 
 // Dot-local/test-only launcher. No routing, binding, cookies or production data.
-export async function serveWorld63SwimPractice(html){
- const handle=createWorld63SwimPracticeHandler({html});
+export async function serveWorld63SwimPractice(html,{sessions}={}){
+ const handle=createWorld63SwimPracticeHandler({html,sessions});
  let origin;
  const server=createServer(async(req,res)=>{
   try{
