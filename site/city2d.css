@@ -361,6 +361,7 @@ body.errand #routeCard{display:none}
 .eye-level :is(#zoom,#orbit,#pin,#wallet,#meet){visibility:hidden}
 .eye-level #eyeToggle{left:16px;top:16px}
 .eye-level :is(#tools,#useItem,#surrender,#orderHud,#breath){z-index:4}
+.eye-level > #world63Condition{z-index:2}
 #streetPhoneDialog{width:min(440px,calc(100vw - 24px));padding:0;max-height:88dvh;border:1px solid #ae9677;border-radius:16px;background:#163e36}
 #streetPhoneDialog form{display:flex;justify-content:flex-end;padding:4px 8px}
 #streetPhoneFrame{display:block;width:100%;height:min(72dvh,680px);border:0}

@@ -1,0 +1,97 @@
+{
+  "issue": "#29",
+  "effect": "Restore the existing Life and Shield meters in first-person view only when the existing current-role binder already displays them.",
+  "evidence": [
+    "Pinned HTML puts #eyeView and #world63Condition under .world. Exact map toggles eye-level after displaying eyeView.",
+    "The real perspective canvas requests alpha:false and fills the full width and height. Existing CSS makes it z-index:1.",
+    "Existing position:absolute and pointer-events:none for #world63Condition are unchanged. The new direct-child first-person rule paints layer 2 above the canvas and below the unchanged existing controls on layer 4."
+  ],
+  "exclusions": [
+    "No new GET/POST or decision/refill of any value, role, world state, equipment, item, or injury.",
+    "No first-person controller, other visual overlays, other controls or mobile layout changed.",
+    "No credentials, login, browser account, external communication, production deploy or player data."
+  ],
+  "base": {
+    "gitArchive": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "percent": 100,
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+    "modelBindingsPreservedByExactOverlay": true
+  },
+  "assets": [
+    {
+      "path": "/city2d.css",
+      "before": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+      "after": "f924f794d78ed3ecdeea199ac2d1a56114def08db3d36ca760c8527672d66449",
+      "matchCount": 1,
+      "line": 363,
+      "hunk": {
+        "path": "/city2d.css",
+        "before": ".eye-level :is(#tools,#useItem,#surrender,#orderHud,#breath){z-index:4}",
+        "after": ".eye-level :is(#tools,#useItem,#surrender,#orderHud,#breath){z-index:4}\n.eye-level > #world63Condition{z-index:2}",
+        "line": 363
+      }
+    },
+    {
+      "path": "/open-world.html",
+      "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "after": "13c014edb5e02c9bcd150a1e1cb99833dcbf34b43a5fbc4ec78b6e500daa0010",
+      "matchCount": 1,
+      "line": 5,
+      "hunk": {
+        "path": "/open-world.html",
+        "before": "href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk\"",
+        "after": "href=\"/world63-assets/city2d.css?v=w63owner2-bridge-walk-first-eye-vitals-layer-v1\"",
+        "line": 5
+      }
+    }
+  ],
+  "candidateWorkerSha256": "3931ada5cc0743f848d884e73d134305356b0e259c096004901f4879f7e99eb8",
+  "revertedWorkerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+  "verifiedUnmodifiedBindAndCanvas": {
+    "condition": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+    "perspective": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95",
+    "relatedCssAssets": 2,
+    "matchingSelectors": [
+      {
+        "p": "/city2d.css",
+        "found": 38
+      }
+    ],
+    "alpha": [
+      " const ctx=canvas.getContext('2d',{alpha:false});",
+      "  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);"
+    ]
+  },
+  "runtime": {
+    "before": {
+      "readable": true,
+      "firstAboveOpaqueCanvas": false,
+      "firstBelowControls": true,
+      "topDownSame": true,
+      "sameRoleReread": true,
+      "unknownRemainsHidden": true
+    },
+    "after": {
+      "readable": true,
+      "firstAboveOpaqueCanvas": true,
+      "firstBelowControls": true,
+      "topDownSame": true,
+      "sameRoleReread": true,
+      "unknownRemainsHidden": true
+    },
+    "method": "Exact original JS Dom binder with synthetic same-character/unknown read-only inputs; exact CSS and DOM stack-order source check, not a browser pixel/screenshot test.",
+    "browser": "NOT TESTED. A data: browser test was blocked by the environment; no attempt to navigate a production page."
+  },
+  "acceptance": {
+    "status": "OFFICIAL NOT TESTED, no deployment",
+    "steps": [
+      "With one authorized ordinary role with the existing HUD visible, record Life/Shield values in overhead view.",
+      "Use the original 第一人称 control, confirm both values are still visible over the opaque scene, and verify existing pointer interaction/switch-back remains usable.",
+      "Optionally check after the next legitimate automatic same-role response in first-person without forcing a value change, then exit. Compare desktop and phone viewports if available. No equipment or purchase action required.",
+      "Record exact office version, first failed step and actual visual evidence; not met if only DOM text or z-index appears."
+    ]
+  },
+  "rollback": "Precisely replace original two archived gzip literal values to restore exact older Worker and old stylesheet version tag. Package only against matching current release under the unified lock; never promote archived Git site CSS as a complete production baseline."
+}
