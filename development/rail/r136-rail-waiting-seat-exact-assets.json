@@ -95,7 +95,7 @@
   "acceptance": {
     "preconditions": [
       "authorized ordinary QA with finished role/map initialization",
-      "already in either existing public G102/K102 first-floor hall (喜乐西站 / 云埠东站); no paid ride or ticket needed",
+      "already in either existing public G102/K102 first-floor hall (喜乐西站 / 松泽湖站); no paid ride or ticket needed",
       "no active movement, held equipment, or open modal"
     ],
     "steps": [
@@ -106,5 +106,10 @@
     "browser": "not run",
     "production": "not touched",
     "rollback": "Revert both JS assets and the HTML entry reference together."
+  },
+  "catalogue": {
+    "from": "喜乐西站",
+    "to": "松泽湖站",
+    "source": "site/city2d-hubs.js (G102 and K102 catalogues); existing acceptance source test reads K102.path rather than hard-coded names"
   }
 }
