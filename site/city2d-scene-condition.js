@@ -52,7 +52,8 @@ export function bindWornProtection(row,vitals=null){
   const condition=readable?snapshot.me?.sceneCondition:null;
   const bar=reading(condition,'protection');
   if(vitals){
-   const health=reading(condition,'health'),shield=reading(condition,'shield');
+   const confirmed=snapshot?.readOnly===true&&snapshot.visualReturnScope===scope?condition:null;
+   const health=reading(confirmed,'health'),shield=reading(confirmed,'shield');
    const text=[health&&'生命值 '+health.value+'/'+health.max,shield&&'护盾值 '+shield.value+'/'+shield.max].filter(Boolean).join(' · ');
    if(vitals.textContent!==text)vitals.textContent=text;
    if(vitals.hidden!==!text)vitals.hidden=!text

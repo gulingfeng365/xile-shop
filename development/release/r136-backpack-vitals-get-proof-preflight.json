@@ -1,0 +1,49 @@
+{
+  "schema": "xile-independent-preflight-v1",
+  "issue": 29,
+  "name": "Require the current authenticated read proof for the new private backpack values",
+  "replacesOriginalCandidateForPackaging": "3eeb45340cd06af2e256a15d9d02b35d76cd7be7",
+  "productionVersion": "R136",
+  "finalAssets": [
+    {
+      "path": "site/city2d-scene-condition.js",
+      "exactBefore": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+      "exactAfter": "8dd22ec669e939a3dd64da0cc1509cd610c5de772d26bfe09da7f797462281f0",
+      "exactRollback": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+      "beforeSize": 2676,
+      "afterSize": 3161,
+      "levels": "consolidated final edits directly from actual R136 digest-identical scene asset; do not apply original candidate's already-absorbed edits afterward",
+      "edits": [
+        {
+          "old": "export function bindWornProtection(row){",
+          "next": "export function bindWornProtection(row,vitals=null){"
+        },
+        {
+          "old": "  const bar=readable?reading(snapshot.me?.sceneCondition,'protection'):null;",
+          "next": "  const condition=readable?snapshot.me?.sceneCondition:null;\n  const bar=reading(condition,'protection');\n  if(vitals){\n   const confirmed=snapshot?.readOnly===true&&snapshot.visualReturnScope===scope?condition:null;\n   const health=reading(confirmed,'health'),shield=reading(confirmed,'shield');\n   const text=[health&&'生命值 '+health.value+'/'+health.max,shield&&'护盾值 '+shield.value+'/'+shield.max].filter(Boolean).join(' · ');\n   if(vitals.textContent!==text)vitals.textContent=text;\n   if(vitals.hidden!==!text)vitals.hidden=!text\n  }"
+        }
+      ]
+    },
+    {
+      "path": "site/city2d-pocket.js",
+      "exactBefore": "a3f7e8684851528dc84ad7a8b46eae539c4ca7c379c00f043e8ff74d4e40e32f",
+      "archivedBeforeOnly": "e25f38168545ddc41f921801d28417ea210e58fb3a02ca25680f8de419214aa7",
+      "exactAfter": null,
+      "required": "R136 actual same L520 glue anchor confirmed by parent. Apply only the anchored old/new text to the actual current worker asset, not the Git archive asset. Record its resulting/rollback hashes before package.",
+      "edits": [
+        {
+          "old": "  const protection=make(profile,'p','');protection.hidden=true;\n  protection.setAttribute('data-worn-protection','');\n  wornProtection=bindWornProtection(protection);",
+          "next": "  const vitals=make(profile,'p','');vitals.hidden=true;\n  vitals.setAttribute('data-backpack-vitals','');\n  const protection=make(profile,'p','');protection.hidden=true;\n  protection.setAttribute('data-worn-protection','');\n  wornProtection=bindWornProtection(protection,vitals);"
+        }
+      ]
+    }
+  ],
+  "gate": "The extra numbers use the same existing private action state after a verified read with readOnly true and visualReturnScope equal to current. A different signed role body or command body lacking the read proof cannot repopulate. Original wear display, effect and equipment permission stay unchanged, no extra GET or write. Next authentic same-reader GET immediately shows the current valid values again.",
+  "mixedAssets": "The old condition binder ignores the new optional row; old pocket supplies no row to the new binder. Source-mixed tested on initial local optional interface and no interface change in this corrective hunk. No production pair or actual browser acceptance.",
+  "checks": {
+    "command": "CITY_NATIONAL=1 node --test development/society/world63-backpack-current-vitals-read-proof.test.mjs",
+    "beforePriorCandidate": "0/2 prior candidate rendered extra values on mixed signed A/B fixture and genuine same-reader command response without read proof",
+    "after": "2/2 real original authorized Worker GET and safe ordinary same-reader command in isolated SQLite; explicitly mismatched paste rejected in existing UI handler, later proper GET restores, original wear and funds unchanged."
+  },
+  "releaseRestrictions": "Do not deploy 3eeb453 by itself. Still no production browser, user/watch scope or deployment here. Do not attempt to reproduce an invented formal leak, manufacture a case, or modify player data; check actual hashes and fail closed on unresolved mismatch."
+}
