@@ -1,0 +1,136 @@
+{
+  "schema": "xile-r136-ordinary-rail-02-plaque-exact/v1",
+  "status": "exact independent build and font preflight; browser and site acceptance not run",
+  "source": "1262b8e26e995aac9ebe80842761a73a892017cf",
+  "base": {
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSha256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "candidate": {
+    "workerSha256": "dfcb6095e39b5940830c8b90b1514e91f6aa405622614b5e2d2ce1f8190dd2d2",
+    "bytes": 2337958,
+    "reverseByteExact": true,
+    "method": "Cloudflare read-only raw worker export, in-memory compression and exact backwards substitution, never deploy; gzip CompressionStream."
+  },
+  "assets": {
+    "/open-world.html": {
+      "beforeSha256": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+      "afterSha256": "a16ae54baaf7aad702c5e842b39bb6a37c035c5ab224a648a107f01586504840",
+      "afterBytes": 14147,
+      "changed": true
+    },
+    "/city2d.js": {
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "961edcdf956d57520a279f541af50e7096875e19d25ffc83ed76ff06dbae6309",
+      "afterBytes": 358840,
+      "changed": true
+    },
+    "/city2d-terminal.js": {
+      "beforeSha256": "a807b1c9b965200f8eb4b0374307f222672b879e97ebf5d11c5560ff0433198e",
+      "afterSha256": "5647d06bd34af516a4de1041ca319d522448f85b66a293561be803e01e9d5dbd",
+      "afterBytes": 30122,
+      "changed": true
+    },
+    "/city2d-boulevard.js": {
+      "beforeSha256": "1f199a0d2a3efcd5720c726b961e432cf6e95f03bcabc6f58d9c5f1560cc8df8",
+      "afterSha256": "1f199a0d2a3efcd5720c726b961e432cf6e95f03bcabc6f58d9c5f1560cc8df8",
+      "afterBytes": 16534,
+      "changed": false
+    },
+    "/city2d-transit.js": {
+      "beforeSha256": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "afterSha256": "2dee77ebcf69f48d4384f47e44b7861208c1695549bcbc441a4fb50d90da5203",
+      "afterBytes": 70564,
+      "changed": false
+    },
+    "/city2d-geometry.js": {
+      "beforeSha256": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "afterSha256": "f9abdbcd3ce961b5578e7d82edbd637f3c89fc420de8e2a1fe1ba8de5687b9f5",
+      "afterBytes": 8526,
+      "changed": false
+    },
+    "/city2d-hubs.js": {
+      "beforeSha256": "2296b2398650b0509447317d52be19589fd800f333ee5743df4de5dbd87aacf5",
+      "afterSha256": "2296b2398650b0509447317d52be19589fd800f333ee5743df4de5dbd87aacf5",
+      "afterBytes": 13843,
+      "changed": false
+    }
+  },
+  "versions": [
+    {
+      "old": "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e",
+      "next": "/world63-assets/city2d.js?v=r136-ordinary-02-plaque-1262b8e"
+    },
+    {
+      "old": "./city2d-terminal.js?v=w63owner2-bridge-walk",
+      "next": "./city2d-terminal.js?v=r136-ordinary-02-plaque-1262b8e"
+    }
+  ],
+  "checks": {
+    "originalBox": true,
+    "originalType": true,
+    "sameTextCenter": true,
+    "registeredGate": true,
+    "fullOldLabelRestores": true,
+    "retains01": true,
+    "aExitIndependent": true,
+    "noWalkingOrPointerEdits": true,
+    "styleAnchor": "c.font='bold '+size+'px sans-serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(value,x,y)"
+  },
+  "contrast": {
+    "gate01Touch": "does not change pointer or original 01 label",
+    "metroAExit": "unchanged city2d-boulevard.js",
+    "hallSeat": "unchanged geometry and all map logic; shared cache edge must be re-versioned independently if releasing after another candidate"
+  },
+  "metrics": {
+    "plaque": [
+      367,
+      273,
+      106,
+      21
+    ],
+    "labelCenter": [
+      420,
+      283
+    ],
+    "gate": [
+      420,
+      305
+    ],
+    "font": "bold 14px sans-serif",
+    "actualLocalMeasurement": {
+      "method": "Pillow FreeType getlength and getbbox, anchor mm, font size 14; not browsers' chosen system fallback",
+      "fonts": [
+        {
+          "family": "Noto Sans CJK SC Bold",
+          "advance": 92.875,
+          "horizontalPaddingEach": 6.562,
+          "ink": [
+            -46,
+            -7,
+            47,
+            9
+          ]
+        },
+        {
+          "family": "Noto Serif CJK SC Bold",
+          "advance": 93.609,
+          "horizontalPaddingEach": 6.195,
+          "ink": [
+            -47,
+            -6,
+            47,
+            10
+          ]
+        }
+      ]
+    }
+  },
+  "acceptance": {
+    "precondition": "Authorized ordinary QA already lawfully in the first-floor public rail hall in 喜乐西站 (松泽湖站 is the only second matching 02 hall). No trip required.",
+    "procedure": "From the same original hall look at the green plaque at x420 y283 reading 02 普铁检票 ↓, inspect the lower existing route location x420 y305; the upper 01 检票口 ↑ still looks separate. Check characters and arrow entirely fit on an actual browser viewport at its normal scaling. Do not touch either gate, open a purchasing panel, create a journey, or debit money.",
+    "browser": false,
+    "officialLogin": false,
+    "deployed": false
+  }
+}
