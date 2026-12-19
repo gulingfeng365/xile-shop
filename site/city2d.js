@@ -3505,6 +3505,28 @@ function desk(){
   }
   if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
   if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
+  if(world63OwnerPlay&&floor===1&&lot.plotId==='district-0-11'&&lot.city===0&&lot.sector===11&&!lot.site&&near()==='service'){
+   const id=lot.plotId,scope=society?.visualReturnScope();
+   const current=()=>!document.hidden&&!!scope&&scope===society?.visualReturnScope()&&society?.live()===true&&
+    !society.sessionRejected()&&here()===id&&floor===1&&near()==='service';
+   if(current())add('阅览本市社区公告',()=>{
+    if(!modal.open)return;
+    if(!current()){
+     $('body').textContent='请回到报社一楼服务台再阅览。';
+     $('rides').replaceChildren();return
+    }
+    const latest=society.tradeSnapshot(),rows=latest?.communityBulletins?.[lot.city];
+    const stamp=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    const messages=(Array.isArray(rows)?rows.slice(0,8):[]).flatMap(q=>Number.isSafeInteger(q?.publishedAt)&&
+     q.publishedAt>=0&&Number.isFinite(latest?.now)&&q.publishedAt<=latest.now&&q.publishedAt<=8640000000000000&&
+     typeof q.name==='string'&&q.name&&typeof q.summary==='string'&&q.summary&&typeof q.success==='boolean'
+      ?[stamp.format(q.publishedAt)+' · '+q.name+' · '+(q.success?'已完成':'未达标')+'：'+q.summary]:[]);
+    $('title').textContent=lot.name+' · 社区公告';
+    $('body').textContent=messages.length?messages.join('\n'):'目前没有可展示的本市社区公告。';
+    $('visit').hidden=true;
+    $('rides').replaceChildren(button('返回服务台',()=>{if(modal.open&&current())desk()}));
+   })
+  }
   if(room.produce0)add('逛菜市场',()=>{modal.close();society.open(lot.city,10,undefined,5)});
   if(lot.plotId==='school'&&floor===1){
    add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室，三楼图书馆。'});
