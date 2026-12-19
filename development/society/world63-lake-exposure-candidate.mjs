@@ -102,3 +102,31 @@ export async function stageWorld63LakeExposure(snapshot,{exposureId,clock,policy
   receipt:{actor:'',delta:0,requestId:'sys:verified-lake-exposure:'+exposureId},
   state:{...state,people:{...state.people,[record.actor]:effect.actor}}};
 }
+
+
+// The isolated continuation preview consumes the same real park-lake
+// geometry. This does not authenticate a motion record: its private host
+// must bind the returned observation to the current in-game scene first.
+export function readWorld63LakeSafetyFooting(officialWorld,record){
+ const geometry=lakeGeometry(officialWorld);
+ if(!geometry||!['continuous-foot-immersion','continuous-footing'].includes(record?.kind)||record.room!=='street')return null;
+ const {tile,boxes}=geometry,{segments,from,at}=record;
+ if(!Array.isArray(segments)||segments.length<1||segments.length>64||!int(from,0,at-1)||
+    !int(at)||at-from>tickWindow)return null;
+ let last=from,prior=null;
+ const validFoot=p=>point(p)&&officialWorld.at(...p)===tile&&
+    !blocker('street',...p,officialWorld,true,true);
+ for(const segment of segments){
+  if(!segment||segment.from!==last||!int(segment.to,last+1,at)||
+     !validFoot(segment.start)||!validFoot(segment.end)||
+     prior&&!same(prior,segment.start)||!['linear','held'].includes(segment.motion)||
+     segment.motion==='held'&&!same(segment.start,segment.end)||
+     boxes.some(box=>meetsBox(segment.start,segment.end,box)))return null;
+  last=segment.to;prior=segment.end;
+ }
+ if(last!==at)return null;
+ const region=lakeFooting(tile,...prior)?.kind??'dry';
+ if(region==='dry'&&tailBlocked())return null;
+ return Object.freeze({region,completeDeep:region==='deep'&&provesDeep(officialWorld,geometry,record)});
+ function tailBlocked(){return blocker('street',...prior,officialWorld,true)}
+}
