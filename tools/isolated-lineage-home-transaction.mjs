@@ -1,0 +1,94 @@
+// Dev-only: this transaction can only use a new local :memory: database.
+import {createHash} from 'node:crypto';
+import {authorizeWorld63} from '../development/society/world63-auth-entry.mjs';
+import {chooseOwnHumanContinuation} from '../development/society/world63-lineage-candidate.mjs';
+import {sandbox} from '../development/society/preview.mjs';
+import {readState,writeState} from '../development/society/storage.mjs';
+import {readWorld63Epoch} from '../development/society/world63-visual-return.mjs';
+import {shiftMs} from '../site/city2d-jobs.js';
+
+const world='isolated-lineage-home',endpoint='https://isolated-lineage.invalid/continue';
+const valid=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(v);
+const key=(uid,cid,g,epoch,lease)=>createHash('sha256')
+ .update(JSON.stringify([uid,cid,g,epoch.request_id,epoch.world_ms,lease.unit,lease.until])).digest('hex');
+const tuple=(l)=>[l?.city,l?.unit,l?.until];
+const sameLease=(a,b)=>tuple(a).every((v,i)=>v===tuple(b)[i]);
+const reject=(status,code)=>Response.json({code},{status});
+const isTerminal=p=>p?.deceased===true||p?.lifeStatus==='deceased'||p?.incident?.stage==='dead';
+
+export function createIsolatedLineageHomeFixture(initial){
+ if(!Number.isSafeInteger(initial)||initial<0)throw TypeError('invalid fixture clock');
+ const local=sandbox(':memory:'), db=local.XILE_DB;
+ let now=initial;
+ const env={...local,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
+  WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json({
+   protocol:'world63-dual-phase-v1',worldMs:now,motionMs:now-initial,rate:1.5,paused:false,revision:1
+  })}};
+ const scope=Object.freeze({...env});
+ local.db.exec(`
+ CREATE TABLE fixture_lineage(
+  event TEXT PRIMARY KEY, uid TEXT NOT NULL, world TEXT NOT NULL,
+  epoch TEXT NOT NULL, epoch_ms INTEGER NOT NULL, terminal_ms INTEGER NOT NULL, old_cid TEXT NOT NULL,
+  generation INTEGER NOT NULL, lease TEXT NOT NULL, next_cid TEXT UNIQUE NOT NULL
+ );
+ `);
+ const select=sql=>db.prepare(sql);
+ const receiptKey=event=>'isolated-lineage-home:'+event;
+ async function apply(request){
+  if(request.url!==endpoint||request.method!=='POST')return reject(404,'fixture-only');
+  const uid=await authorizeWorld63(request,scope);
+  if(typeof uid!=='string')return uid instanceof Response?uid:reject(401,'auth');
+  let input;try{input=await request.json()}catch{return reject(400,'input')}
+  if(!input||Object.keys(input).sort().join(',')!=='event,nextCid,world'||
+     !valid(input.event)||!valid(input.nextCid)||input.world!==world)return reject(400,'input');
+  const proof=await select('SELECT * FROM fixture_lineage WHERE event=? AND uid=?').bind(input.event,uid).first();
+  if(proof?.uid!==uid||proof.world!==world||proof.next_cid!==input.nextCid)return reject(403,'reservation');
+  const {state,version,previous}=await readState(db),epoch=await readWorld63Epoch(db),p=state?.people?.[uid];
+  if(epoch?.request_id!==proof.epoch||epoch?.world_ms!==proof.epoch_ms||proof.terminal_ms>now)
+   return reject(409,'world-epoch');
+  if(!p||p.suspended||!Number.isSafeInteger(state.tick))return reject(409,'actor-scope');
+  const lease=p.lease, expiry=Math.max(state.tick,Math.floor(now/shiftMs));
+  if(!lease||!tuple(lease).every(v=>Number.isSafeInteger(v)&&v>=0)||lease.until<=expiry||
+    !sameLease(lease,JSON.parse(proof.lease))||Object.entries(state.people).some(([other,q])=>
+     other!==uid&&q?.lease?.unit===lease.unit&&(!Number.isSafeInteger(q.lease.until)||q.lease.until>expiry)))
+   return reject(409,'lease');
+  const data={type:'isolatedLineageHome',event:input.event,world,epoch:epoch.request_id,epochMs:epoch.world_ms,
+   fromCid:proof.old_cid,toCid:input.nextCid,generation:proof.generation+1,lease:tuple(lease)};
+  const serialized=JSON.stringify(data);
+  const existing=await select('SELECT command,delta,version FROM society_receipts WHERE actor=? AND request_id=?')
+   .bind(uid,receiptKey(input.event)).first();
+  if(existing){
+   if(existing.command===serialized&&existing.delta===0&&existing.version<=version&&p.cid===data.toCid&&
+      p.generation===data.generation&&!isTerminal(p)&&p.leasedHomeBuild?.leaseKey===key(uid,p.cid,p.generation,epoch,lease))
+    return Response.json({status:'already-recorded'});
+   return reject(409,'receipt-scope');
+  }
+  if(p.cid!==data.fromCid||p.generation!==proof.generation||!isTerminal(p)||p.suspended||p.railJourney||
+    p.busRide||p.coastRide||p.tram||p.assignment||p.work||Object.values(state.people).some(q=>q.cid===data.toCid)||
+    state.npcs?.some(q=>(q?.cid??q?.id)===data.toCid))return reject(409,'actor-scope');
+  const selected=chooseOwnHumanContinuation({
+   terminal:{eventId:input.event,state:'confirmed-death',actorKind:'human',ownerId:uid,cid:p.cid,
+    worldMs:proof.terminal_ms,generation:p.generation},
+   authenticatedUid:uid,selection:{confirmed:true,method:'create-own',eventId:input.event,currentCid:p.cid,nextCid:data.toCid},
+   avatar:{ownerId:uid,cid:data.toCid,state:'available',reservedFor:input.event}
+  });
+  if(selected.status!=='candidate'||selected.generation!==data.generation)return reject(409,'candidate');
+  const row=p.leasedHomeBuild;
+  if(!row||!Object.hasOwn(row,'diff')||!Number.isSafeInteger(row.revision)||row.revision<1||
+     row.leaseKey!==key(uid,p.cid,p.generation,epoch,lease))return reject(409,'layout-proof');
+  const next=structuredClone(p);
+  next.cid=data.toCid;next.generation=data.generation;next.health=100;
+  delete next.incident;delete next.lifeStatus;delete next.deceased;
+  next.leasedHomeBuild.leaseKey=key(uid,next.cid,next.generation,epoch,lease);
+  state.people[uid]=next;
+  try{
+   await db.batch([select('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
+    .bind(uid,receiptKey(input.event),serialized,0,version+1,now),...writeState(db,state,version+1,previous)]);
+  }catch(err){
+   if(/society_conflict|UNIQUE constraint/.test(String(err)))return reject(409,'race-retry');
+   return reject(503,'rollback');
+  }
+  return Response.json({status:'committed'},{status:201});
+ }
+ return {env,world,endpoint,apply,clock(v){if(!Number.isSafeInteger(v)||v<now)throw TypeError('bad clock');now=v}};
+}
