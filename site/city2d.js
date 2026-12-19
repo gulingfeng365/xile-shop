@@ -3474,9 +3474,23 @@ function desk(){
    $('body').textContent=host.name+' · '+host.greeting;$('visit').hidden=true;
    $('rides').replaceChildren(button('打听楼里的事',()=>{$('body').textContent=host.reply}));
    if(floor===lot.tower.floors){
-    const day=society?.day?.()??Math.floor((Date.now()-book.epoch)/1440000);
+    const dayAt=()=>{
+     if(!world63OwnerPlay)return society?.day?.()??Math.floor((Date.now()-book.epoch)/1440000);
+     const now=society?.npcWorldTime();
+     return Number.isFinite(now)&&now>=0?Math.floor((now+28800000)/86400000):null;
+    };
+    const day=dayAt(),scope=world63OwnerPlay?society?.visualReturnScope():null;
     const uid=lot.plotId;
     $('rides').append(button('照料屋顶花园',()=>{
+     if(world63OwnerPlay){
+      const currentDay=dayAt();
+      if(!scope||scope!==society?.visualReturnScope()||document.hidden||day===null||currentDay===null){
+       $('body').textContent='暂未核对到当前角色和游戏日期，请重新打开屋顶服务台。';return
+      }
+      if(currentDay!==day){
+       $('body').textContent='游戏日期已更新，请重新打开屋顶服务台查看今天的照料记录。';return
+      }
+     }
      book.garden??={};
      if(book.garden[uid]===day){$('body').textContent='今天已经浇过水，明天再来看看。';return}
      book.garden[uid]=day;book.flowers=(book.flowers||0)+1;remember(host,1);saveBook();

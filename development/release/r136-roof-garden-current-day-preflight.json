@@ -1,0 +1,43 @@
+{
+  "issue": "#29",
+  "status": "exact-production-input-preflight-only; not deployed or browser tested",
+  "base": {
+    "git": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "worker": "xile-world63-official",
+    "version": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298"
+  },
+  "assets": [
+    {
+      "path": "/city2d.js",
+      "beforeSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "afterSha256": "965aa0817da28dad90564bf346aadfdf5fb5b627fa464842294af75d7bedbaee",
+      "rollbackSha256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+      "beforeBytes": 358830,
+      "afterBytes": 359535,
+      "hunks": [
+        {
+          "line": 3522,
+          "before": "   if(floor===lot.tower.floors){\n    const day=society?.day?.()??Math.floor((Date.now()-book.epoch)/1440000);\n    const uid=lot.plotId;\n    $('rides').append(button('照料屋顶花园',()=>{\n     book.garden??={};\n     if(book.garden[uid]===day){$('body').textContent='今天已经浇过水，明天再来看看。';return}\n     book.garden[uid]=day;book.flowers=(book.flowers||0)+1;remember(host,1);saveBook();\n     $('body').textContent='园丁送来一束花。回到街上可以送给朋友。'",
+          "after": "   if(floor===lot.tower.floors){\n    const dayAt=()=>{\n     if(!world63OwnerPlay)return society?.day?.()??Math.floor((Date.now()-book.epoch)/1440000);\n     const now=society?.npcWorldTime();\n     return Number.isFinite(now)&&now>=0?Math.floor((now+28800000)/86400000):null;\n    };\n    const day=dayAt(),scope=world63OwnerPlay?society?.visualReturnScope():null;\n    const uid=lot.plotId;\n    $('rides').append(button('照料屋顶花园',()=>{\n     if(world63OwnerPlay){\n      const currentDay=dayAt();\n      if(!scope||scope!==society?.visualReturnScope()||document.hidden||day===null||currentDay===null){\n       $('body').textContent='暂未核对到当前角色和游戏日期，请重新打开屋顶服务台。';return\n      }\n      if(currentDay!==day){\n       $('body').textContent='游戏日期已更新，请重新打开屋顶服务台查看今天的照料记录。';return\n      }\n     }\n     book.garden??={};\n     if(book.garden[uid]===day){$('body').textContent='今天已经浇过水，明天再来看看。';return}\n     book.garden[uid]=day;book.flowers=(book.flowers||0)+1;remember(host,1);saveBook();\n     $('body').textContent='园丁送来一束花。回到街上可以送给朋友。'"
+        }
+      ]
+    }
+  ],
+  "unchangedClock": {
+    "asset": "/city2d-world-calendar.js",
+    "sha256": "de981e53138260a5dd2defe84dfbbba9d4448a43117317af89f3f245b48bdfbf",
+    "sceneDay": "authoritative scene raw world milliseconds + UTC+08, sampled again when original rooftop desk button is activated"
+  },
+  "test": {
+    "path": "development/society/world63-roof-garden-current-day.test.mjs",
+    "command": "node --experimental-vm-modules --test development/society/world63-roof-garden-current-day.test.mjs",
+    "baseline": "3/6",
+    "exactCandidate": "6/6",
+    "gitMapWithSameClockExecutableSource": "6/6",
+    "node": "v24.24.0",
+    "firstFailure": "The previously open panel showed 今天已经浇过水 after the authoritative clock crossed into the next game date."
+  },
+  "scope": "Change only display gating at the original button. A stale or unconfirmed original panel does not consume a repeat or grant any local flower. Once reopened at a confirmed matching day, the established local game behavior is intact. Reopening must be deliberate. No server requests, new persistence, shared state or assets. Preview, route, other desk buttons, and clock runtime unchanged. Test uses exact desk slice, real clock module and synthetic DOM/control/role; no real garden, login or live workflow.",
+  "actualAcceptance": "Use an already authorized ordinary test role with a station-free accessible existing rooftop garden service desk. Open 照料屋顶花园 before the next game date; do not use time overrides. After date advances, press the original button without reopening; verify it asks to reopen, no old daily confirmation or local flower. Stop there if not authorized to perform a game action. Test unchanged cases from the fixture; official result remains pending."
+}
