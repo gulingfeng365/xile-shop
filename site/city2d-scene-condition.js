@@ -29,6 +29,14 @@ export function bindSceneCondition(panel){
    const value=bar?.value??0,text=bar?bar.value+'/'+bar.max:'';
    if(meter.value!==value)meter.value=value;
    if(count&&count.textContent!==text)count.textContent=text;
+   if(key==='health'||key==='shield'){
+    // Keep the absolute readout available to screen readers that format meters as percentages.
+    const spoken=bar?'当前 '+bar.value+'，满值 '+bar.max:null;
+    if(meter.getAttribute('aria-valuetext')!==spoken){
+     if(spoken===null)meter.removeAttribute('aria-valuetext');
+     else meter.setAttribute('aria-valuetext',spoken);
+    }
+   }
   }
   if(injury){
    const health=reading(snapshot,'health');

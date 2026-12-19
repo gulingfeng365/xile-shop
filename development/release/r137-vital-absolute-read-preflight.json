@@ -1,0 +1,181 @@
+{
+  "issue": "#29",
+  "status": "Exact standalone R137 browser-accessibility semantic candidate, no official use/deployment.",
+  "sourceAuthority": {
+    "primary": "https://www.w3.org/WAI/ARIA/apg/patterns/meter/",
+    "native": "https://www.w3.org/TR/html-aam-1.0/",
+    "reason": "Native meter names and ranges already exist. Accessible meter clients commonly provide percentage output. The exact written values are aria-hidden by design. Provide the same validated absolute numbers as explicit value text while preserving native semantics."
+  },
+  "change": "Life and Shield only: expose '当前 X，满值 Y' as aria-valuetext when the existing snapshot reader accepts the bar; remove it when the original row is hidden. No new live announcements, input, style, values, access rules, protection upgrades, or health/weapon logic.",
+  "originalGit": {
+    "base": "11de6102ecb5e9ed87b9fbc6a841523074e3bd11",
+    "oldBlob": "2b3d001a827840aacfa109512ab72fbc07f8288e",
+    "wasByteIdenticalToExact": true
+  },
+  "actualRuntime": {
+    "base": {
+      "version": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+      "traffic": {
+        "deployment": "85ff505e-c678-416e-9c90-ee28110fbe23",
+        "versions": [
+          {
+            "version_id": "27efe3b1-0af4-4424-87c1-084dc7b28824",
+            "percentage": 100
+          }
+        ]
+      },
+      "original": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+      "candidate": "2df84a2bff0aec5fc6c1dd50099b5ccc38c38e82944acbaa022e72f0149fe9ab",
+      "reverted": "cd920eb69edb902c920b25f3ee15447d1931e741bf2118d7058b69c969c4fad3",
+      "proof": [
+        {
+          "path": "/city2d-scene-condition.js",
+          "original": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+          "candidate": "6c31ad87401361c398b2a4dbcba339228d6eb469ed64b768e1b7efd9d9bff720",
+          "line": 30
+        },
+        {
+          "path": "/city2d.js",
+          "original": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+          "candidate": "e2350ed7e8146a2b60ce69a60ea09936f6acc5158eecac5a80e3f56b4d207647",
+          "line": 91
+        },
+        {
+          "path": "/open-world.html",
+          "original": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+          "candidate": "d2b8bb6c2b167f975192418122a0262095bb2e42b527ea4871ae28a792bb1a6e",
+          "line": 5
+        }
+      ],
+      "only": [
+        "/open-world.html",
+        "/city2d-scene-condition.js",
+        "/city2d.js"
+      ],
+      "untouched": 132,
+      "linked": [
+        {
+          "name": "/city2d.js",
+          "canonicalAssetPreserved": true,
+          "imports": [
+            "import {bindSceneCondition} from './city2d-scene-condition.js?v=w63owner2-bridge-walk';"
+          ]
+        },
+        {
+          "name": "/city2d-pocket.js",
+          "canonicalAssetPreserved": true,
+          "imports": [
+            "import {bindWornProtection} from './city2d-scene-condition.js?v=w63owner2-bridge-walk';"
+          ]
+        }
+      ]
+    },
+    "exactHunks": [
+      {
+        "path": "/city2d-scene-condition.js",
+        "sha": "c802986735b09d6a1e66fa7a6607466de679447ea1fa28eb228f7a736dad5d0c",
+        "hunk": {
+          "before": "   if(meter.value!==value)meter.value=value;\n   if(count&&count.textContent!==text)count.textContent=text;",
+          "after": "   if(meter.value!==value)meter.value=value;\n   if(count&&count.textContent!==text)count.textContent=text;\n   if(key==='health'||key==='shield'){\n    // Keep the absolute readout available to screen readers that format meters as percentages.\n    const spoken=bar?'当前 '+bar.value+'，满值 '+bar.max:null;\n    if(meter.getAttribute('aria-valuetext')!==spoken){\n     if(spoken===null)meter.removeAttribute('aria-valuetext');\n     else meter.setAttribute('aria-valuetext',spoken);\n    }\n   }",
+          "line": 29
+        }
+      },
+      {
+        "path": "/city2d.js",
+        "sha": "c9c7a55ea469d3fdeba540a20bebb40dbf1b9b246f064d73fbfebd7a4163c6e4",
+        "hunk": {
+          "before": "'./city2d-scene-condition.js?v=w63owner2-bridge-walk'",
+          "after": "'./city2d-scene-condition.js?v=w63owner2-bridge-walk-r137-vital-absolute-read-v1'",
+          "line": 91
+        }
+      },
+      {
+        "path": "/open-world.html",
+        "sha": "54b194eae45624b23634b35e5199cc40dcce1eeab9f51a70b72e495f93c17da1",
+        "hunk": {
+          "before": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98\"",
+          "after": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-intercity-e6e2d98-r137-vital-absolute-read-v1\"",
+          "line": 5
+        }
+      }
+    ],
+    "dependencies": "Map import and HTML map cache tags advanced uniquely; E6 prefix remains. Pocket still loads the old pure module only for unchanged bindWornProtection, which has no shared module-level state or cross-version compatibility concern."
+  },
+  "verified": {
+    "method": "Hosted V8 invoked both exact bindSceneCondition implementations with instrumented synthetic meter/attribute nodes and exact HTML names. Names, native numeric values and display text were never overwritten; original/new attributes are observed, not actual screen reader audio.",
+    "beforePassed": 4,
+    "newPassed": 6,
+    "n": 6,
+    "cases": {
+      "original": [
+        {
+          "check": "Distinct absolute accessibility text for equal 50% values",
+          "passed": false,
+          "actual": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "check": "Existing native and visual values untouched",
+          "passed": true
+        },
+        {
+          "check": "An equal fresh data sample does not publish another accessibility text change",
+          "passed": true
+        },
+        {
+          "check": "Known zero exposes absolute accessibility text with the original valid maximum",
+          "passed": false
+        },
+        {
+          "check": "Unaccepted row removes old substitute text and keeps original hidden row",
+          "passed": true
+        },
+        {
+          "check": "No verified sample leaves neither stale text nor an extra visible meter",
+          "passed": true
+        }
+      ],
+      "candidate": [
+        {
+          "check": "Distinct absolute accessibility text for equal 50% values",
+          "passed": true,
+          "actual": [
+            "当前 50，满值 100",
+            "当前 13，满值 26",
+            null
+          ]
+        },
+        {
+          "check": "Existing native and visual values untouched",
+          "passed": true
+        },
+        {
+          "check": "An equal fresh data sample does not publish another accessibility text change",
+          "passed": true
+        },
+        {
+          "check": "Known zero exposes absolute accessibility text with the original valid maximum",
+          "passed": true
+        },
+        {
+          "check": "Unaccepted row removes old substitute text and keeps original hidden row",
+          "passed": true
+        },
+        {
+          "check": "No verified sample leaves neither stale text nor an extra visible meter",
+          "passed": true
+        }
+      ]
+    },
+    "exclusions": "No accessibility tree or spoken output measured on Android TalkBack/iOS VoiceOver, no real account or browser session, no gameplay state tested or mutated."
+  },
+  "laterOfficialAcceptance": [
+    "Use an existing lawful ordinary player whose paired meters already render; access the original map with standard phone browser and actual TalkBack/VoiceOver enabled by the user.",
+    "Explore the two separate accessible meter elements: each should carry its own name and absolute current and maximum values (same content as the printed readouts), not merely percentage. Verify distinct output even when both have the same percentage if natural values permit.",
+    "Do not make requests to change values or equipment for test setup. If actual browser/reader ignores aria-valuetext, record device/browser and first failed step instead of claiming pass. No test requires a new character."
+  ],
+  "rollback": "Reinsert original three embedded gzip literals to restore exact preceding R137 and existing E6 cache tags. No data recovery needed."
+}
