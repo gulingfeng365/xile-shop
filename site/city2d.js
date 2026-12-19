@@ -2927,6 +2927,8 @@ function revealStreetView(){
 }
 function frame(t){
  world63Phone?.();
+ // A rejected session has no successful map callback to clear the plate HUD.
+ if(world63OwnerPlay&&society?.sessionRejected()&&$('vehiclePlate')?.hidden===false)syncVehiclePlate();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
  if(officialHomeRead)void resumeOfficialHomeRead();
  // The authenticated position must be resolved before the same frame paints
