@@ -352,6 +352,26 @@ export function streetBusAccess(v,mode='公交'){
  if((-(curbX-v.x)*s+(curbY-v.y)*c)*side<w-.5)return null;
  return {u,side,curbX,curbY,thresholdX:v.x+u*c-side*w*s,thresholdY:v.y+u*s+side*w*c}
 }
+// Local +v is the vehicle-right face. Road coaches keep a single right door;
+// rail, tram and metro keep passenger doors on both body sides.
+export function transitPassengerDoorSides(mode='公交'){
+ if(mode==='航空'||mode==='渡轮')return [];
+ if(mode==='公交'||mode==='大巴')return [1];
+ return [-1,1];
+}
+export function transitDoorAccess(v,mode='公交',side=1){
+ if(!transitPassengerDoorSides(mode).includes(side))return null;
+ if(mode==='公交'||mode==='大巴'){
+  const door=streetBusAccess(v,mode);
+  return door&&door.side===side?door:null;
+ }
+ if(!v||![v.x,v.y,v.angle].every(Number.isFinite))return null;
+ const size=transitSize[mode]??transitSize['地铁'],half=size[1]/2;
+ const c=Math.cos(v.angle),s=Math.sin(v.angle),u=Number.isFinite(v.doorU)?v.doorU:0;
+ if(Math.abs(u)>size[0]/2-15)return null;
+ return {u,side,thresholdX:v.x+u*c-side*half*s,thresholdY:v.y+u*s+side*half*c,
+  curbX:v.x+u*c-side*(half+10)*s,curbY:v.y+u*s+side*(half+10)*c};
+}
 export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  if(mode==='高铁'||mode==='航空')return longDistance(ctx,x,y,angle,mode,color,detail.coach,detail.section);
  const rail=['地铁','城际','有轨电车'].includes(mode),boat=mode==='渡轮',highway=mode==='大巴';
@@ -400,44 +420,57 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
   }
  }
  const streetDoor=detail.streetDoor;
- const aperture=streetDoor?.side===side?{lo:streetDoor.u-12,hi:streetDoor.u+12}:null;
- const physicalStreetCoach=Object.hasOwn(detail,'streetDoor');
+ const roadCoach=mode==='公交'||mode==='大巴';
+ const dualSide=['地铁','城际','有轨电车','普通铁路'].includes(mode);
+ const doorSides=transitPassengerDoorSides(mode);
  const count=boat?6:tram?5:rail?14:8;
- const width=boat?17:(length-21)/count;
- for(let i=0;i<count;i++){
-  const a=(i-count/2)*width,v=side*(boat?18:w-.4),b=a+width-2;
-  const door=!boat&&(tram?i===2:rail?i%4===0:!physicalStreetCoach&&(i===count-1||i===2&&!highway));
-  // No decorative window/passenger may cover the real aperture.
-  if(aperture&&b>aperture.lo&&a<aperture.hi)continue;
-  if(door){
-   const mid=(a+b)/2,open=(detail.doors||0)*(b-a)*.43;
-   panel(a,b,v,8,h-6,ink);
-   panel(a+1,b-1,v,9,12,'#efbd68',null);
-   for(const d of [-1,1]){
-    const u=(d<0?a:mid)+d*open,z=u+(b-a)/2;
-    panel(u,z,v,9,h-6,rail?color:dark);
-    panel(u+1.4,z-1.4,v,h-27,h-9,'#8dc4c1');
-    stroke([[u+1,v,14],[z-1,v,14]],ivory,1.4)
+ const slot=boat?17:(length-21)/count;
+ const paintFace=faceSide=>{
+  const aperture=roadCoach&&streetDoor?.side===faceSide&&faceSide===1?{lo:streetDoor.u-12,hi:streetDoor.u+12}:null;
+  for(let i=0;i<count;i++){
+   const a=(i-count/2)*slot,v=faceSide*(boat?18:w-.4),b=a+slot-2;
+   const doorSlot=!boat&&(tram?i===2:rail?i%4===0:i===count-1||i===2&&!highway);
+   const door=doorSlot&&doorSides.includes(faceSide);
+   // No decorative window/passenger may cover the real aperture.
+   if(aperture&&b>aperture.lo&&a<aperture.hi)continue;
+   if(door){
+    const mid=(a+b)/2,open=(detail.doors||0)*(b-a)*.43;
+    panel(a,b,v,8,h-6,ink);
+    panel(a+1,b-1,v,9,12,'#efbd68',null);
+    for(const d of [-1,1]){
+     const u=(d<0?a:mid)+d*open,z=u+(b-a)/2;
+     panel(u,z,v,9,h-6,rail?color:dark);
+     panel(u+1.4,z-1.4,v,h-27,h-9,'#8dc4c1');
+     stroke([[u+1,v,14],[z-1,v,14]],ivory,1.4)
+    }
+    continue
    }
-   continue
+   panel(a,b,v,h-(boat?14:27),h-3,'#294648');
+   panel(a+1.5,b-1.5,v,h-(boat?12:25),h-5,'#86b9b4',null);
+   if(i%2===0){
+    const X=a+7;
+    const disc=(z,r,k)=>face(Array.from({length:10},(_,j)=>[X+r*Math.cos(tau*j/10),v,z+r*Math.sin(tau*j/10)]),k,null);
+    const eye=h-(boat?7:17);
+    if(!boat)panel(a+2,b-2,v,h-25,h-20,['#427168','#ae5b3a','#46638a'][i%3],null);
+    disc(eye,boat?4:6,'#5c4030');disc(eye-2,boat?3:4.6,'#f7bd88')
+   }
+   stroke([[a+3,v,h-11],[a+7,v,h-6]],'#fffdea99',1.6)
   }
-  panel(a,b,v,h-(boat?14:27),h-3,'#294648');
-  panel(a+1.5,b-1.5,v,h-(boat?12:25),h-5,'#86b9b4',null);
-  if(i%2===0){
-   const X=a+7;
-   const disc=(z,r,k)=>face(Array.from({length:10},(_,j)=>[X+r*Math.cos(tau*j/10),v,z+r*Math.sin(tau*j/10)]),k,null);
-   const eye=h-(boat?7:17);
-   if(!boat)panel(a+2,b-2,v,h-25,h-20,['#427168','#ae5b3a','#46638a'][i%3],null);
-   disc(eye,boat?4:6,'#5c4030');disc(eye-2,boat?3:4.6,'#f7bd88')
+  if(aperture){
+   const {lo,hi}=aperture,v=faceSide*(w-.25);
+   panel(lo,hi,v,8,h-6,'#1b322c');
+   panel(lo+1,hi-1,v,9,14,'#fbcd76',null);
+   stroke([[lo+1,v,18],[lo+1,v,h-8],[hi-1,v,h-8],[hi-1,v,18]],'#f9dfab',1.5);
   }
-  stroke([[a+3,v,h-11],[a+7,v,h-6]],'#fffdea99',1.6)
- }
- if(aperture){
-  const {lo,hi}=aperture,v=side*(w-.25);
-  panel(lo,hi,v,8,h-6,'#1b322c');
-  panel(lo+1,hi-1,v,9,14,'#fbcd76',null);
-  stroke([[lo+1,v,18],[lo+1,v,h-8],[hi-1,v,h-8],[hi-1,v,18]],'#f9dfab',1.5);
- }
+ };
+ if(boat)paintFace(side);
+ else if(dualSide){paintFace(-side);paintFace(side)}
+ else if(roadCoach){
+  // Keep the right-hand passenger door on the body even when the camera
+  // currently faces the doorless left flank.
+  if(side!==1)paintFace(-1);
+  paintFace(1);
+ }else paintFace(side);
  ctx.restore()
 }
 
@@ -561,11 +594,18 @@ function longDistance(ctx,x,y,angle,mode,color,coach=false,section=null){
   stroke([[-145,0,84],[-122,0,81]],'#ffbd48',5);
   wing(side)
  }
- if(coach){
-  for(const u of [-165,165]){
-   if(p.visibleSide>.05)face([[u-10,w,6],[u+10,w,6],[u+10,w,45],[u-10,w,45]],color);
-   stroke([[u-20,0,57],[u+20,0,57]],'#a2b4b1',6)
+ if(!aircraft){
+  for(const faceSide of [-side,side]){
+   const vw=faceSide*26;
+   for(const u of coach?[-165,-40,90,165]:[-150,-40,70]){
+    face([[u-10,vw,7],[u+10,vw,7],[u+10,vw,44],[u-10,vw,44]],color,ink,.8);
+    face([[u-8,vw,11],[u+8,vw,11],[u+8,vw,40],[u-8,vw,40]],'#8dc4c1',null);
+    face([[u-9,vw,7],[u+9,vw,7],[u+9,vw,12],[u-9,vw,12]],'#efbd68',null);
+   }
   }
+ }
+ if(coach){
+  for(const u of [-165,165])stroke([[u-20,0,57],[u+20,0,57]],'#a2b4b1',6)
  }else if(end>0||p.visibleSide>.5){
   const windshield=aircraft?[[96,-15,52],[96,15,52],[125,12,46],[125,-12,46]]:
     [[119,-18,51],[119,18,51],[158,18,36],[158,-18,36]];

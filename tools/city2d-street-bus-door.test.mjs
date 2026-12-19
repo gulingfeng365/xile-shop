@@ -43,7 +43,8 @@ for(const [i,label] of [[0,'银杏路东向'],[1,'大学路西向']]){
   // moving the camera by 180° never moves the stop or changes phase.
   const a=canvas(0),b=canvas(Math.PI);
   drawTraffic(a.c,[bus],0);drawTraffic(b.c,[bus],0);
-  assert.notEqual(a.fills.includes('#1b322c'),b.fills.includes('#1b322c'));
+  assert.equal(a.fills.includes('#1b322c')||a.fills.includes('#efbd68'),true);
+  assert.equal(b.fills.includes('#1b322c')||b.fills.includes('#efbd68'),true);
   assert.deepEqual(a.labels,mark);assert.deepEqual(b.labels,mark);
   for(const r of [a,b]){
    assert.deepEqual(r.groundTrails,[[[door.thresholdX-bus.x,door.thresholdY-bus.y],[stand.x-bus.x,stand.y-bus.y]]]);
@@ -89,7 +90,8 @@ test('legacy eastbound left door is rejected; curb on opposite side is rejected;
  assert.equal(door.side,1);assert.ok(Math.abs(door.thresholdX+30)<1e-7);
  const a=canvas(Math.PI/2),b=canvas(-Math.PI/2);
  drawTraffic(a.c,[bus],0);drawTraffic(b.c,[bus],0);
- assert.notEqual(a.fills.includes('#1b322c'),b.fills.includes('#1b322c'));
+ assert.equal(a.fills.includes('#1b322c')||a.fills.includes('#efbd68'),true);
+ assert.equal(b.fills.includes('#1b322c')||b.fills.includes('#efbd68'),true);
  assert.deepEqual(a.labels,b.labels);
  assert.equal(silverBusAt(0,[{x:100,y:200,doorY:150},{x:940,y:200,doorY:150}]).doorY,150);
 });

@@ -77,7 +77,8 @@ function assertFiveInvariants(bus,route,mode='公交'){
  }
  const seen=canvas(0),hidden=canvas(Math.PI);
  drawTraffic(seen.c,[bus],0);drawTraffic(hidden.c,[bus],0);
- assert.notEqual(seen.fills.includes('#1b322c'),hidden.fills.includes('#1b322c'),bus.atStop+' door render follows the physical side, not a fixed screen edge');
+ assert.equal(seen.fills.includes('#1b322c')||seen.fills.includes('#efbd68'),true,bus.atStop+' right door remains visible');
+ assert.equal(hidden.fills.includes('#1b322c')||hidden.fills.includes('#efbd68'),true,bus.atStop+' reverse orbit still shows the right door');
  assert.deepEqual(seen.labels,['车门侧']);
  assert.deepEqual(hidden.labels,['车门侧']);
  assert.deepEqual(seen.groundTrails,[[[door.thresholdX-bus.x,door.thresholdY-bus.y],[stand.x-bus.x,stand.y-bus.y]]]);
