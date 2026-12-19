@@ -69,3 +69,12 @@ header{display:grid;grid-template-columns:auto auto auto;grid-template-areas:"lo
 .portrait[data-person=customer] .uniform{fill:#ab5949}
 .portrait[data-person=manager] .uniform{fill:#436790}
 #npcLogin{white-space:nowrap;flex-shrink:0}#npcReload{width:auto;flex:1}#npcMessage{max-width:100%}
+.directions{grid-area:places;min-width:0}
+#routes:not([hidden]),#rides{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#routes{margin-top:7px}
+#far{min-width:0;border:1px solid #99b9a4;border-radius:12px;padding:6px;color:#15473e;background:#f9ffed;font:inherit;font-size:14px}
+#grow,#rides button{font-size:14px;padding:5px}
+#rides button{margin:0;background:#e0ebcf;color:#17473e}
+#places{overflow-x:auto}
+#places button{min-width:max-content}
+@media(max-width:640px){#routes{margin-top:4px}#grow{min-height:36px}#places button{min-height:38px}}

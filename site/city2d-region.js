@@ -1,0 +1,91 @@
+// Project the dynamic-city-engine region onto the original four-corner blocks.
+// Each plot keeps its ID through planning, construction and occupancy.
+import {generateCity,advanceCity,WORLD_YEAR_MS,RATE} from './city-lab-engine.mjs';
+
+export const width=840, height=720, offset=160;
+export const column=x=>Math.floor(x/width), row=y=>Math.floor((y+offset)/height);
+export const originY=j=>j*height-offset*(j>0);
+const catalog={
+  residential:['松庭公寓','桂香里','晴川小筑','枫林人家'],
+  office:['云帆大厦','长风中心','海棠大厦','晨光大厦'],
+  retail:['麦香面包房','山茶书店','杏仁咖啡','晴日商场'],
+  education:['银杏小学','喜乐大学','明德中学','青禾学院'],
+  healthcare:['仁心医院','市立医院','杏林医院','康宁医院'],
+  civic:['石桥邮局','南湾客运站','文化馆','银杏车站']
+};
+export const services={
+  residential:['会客厅','客厅的留言板上贴着周末邻里茶会的邀请。'],
+  office:['接待台','楼层索引　2 楼设计室 · 5 楼共享办公 · 顶楼观景台'],
+  retail:['展示台','今日橱窗主题是银杏路的秋天。'],
+  education:['讲台','黑板上画着银杏叶的扇形叶脉，窗边放着标本。'],
+  healthcare:['导诊台','左侧为候诊区，右侧为诊室。'],
+  civic:['问询处','沿街走到绿色站牌，可以搭乘街区巴士。']
+};
+const landmarks={361:'晨光大厦',2:'桂香里',3:'喜乐大学',122:'松庭公寓',123:'银杏小学',5:'石桥邮局',7:'仁心医院',241:'云帆大厦',245:'南湾客运站',240:'东湖花市'};
+// Bring the hospital and post office east, and group four park plots at the lake.
+const swaps=new Map([[123,7],[7,123],[122,5],[5,122],[242,8],[8,242],[243,128],[128,243],[362,248],[248,362],[363,368],[368,363]]);
+export function simulate(years){
+  if(!Number.isInteger(years)||years<0||years>200)throw new RangeError('Invalid city year');
+  const initial=generateCity({scope:'region'});
+  return years?advanceCity(initial,{worldMs:years*WORLD_YEAR_MS,rate:RATE}).state:initial;
+}
+export function region(city){
+  const {columns,rows}=city.region;
+  const built=new Map([...city.projects,...city.buildings].map(b=>[b.plotId,b]));
+  const tiles=new Map(),venues=new Map();
+  for(let j=0;j<rows/2;j++)for(let i=0;i<columns/2;i++){
+    const x=i*width,y=originY(j),dy=j?offset:0,key=j*columns+i;
+    const block={key,x,y,dy,lots:[],trees:[],boxes:[],stops:{},lake:i===1&&j===1};
+    tiles.set(key,block);
+    // Reserve the original authored street and lake, preserving all plot IDs.
+    const indices=[0,1,columns,columns+1].map(delta=>{
+      const index=j*2*columns+i*2+delta;
+      return swaps.get(index)??index;
+    });
+    block.plotIds=indices.map(id=>city.plots[id].plotId);
+    if(!key)continue;
+    function place(id,u,v,name,action,box){
+      block.stops[id]=[u+x,v+y,name,action,box.map((a,n)=>a+(n===0?x:n===1?y:0))];
+    }
+    if(block.lake){
+      block.water=[420,343,218,124];
+      for(const [u,v,title] of [[174,493,'入口'],[174,213,'银杏坡'],[532,178,'湖心桥'],[660,437,'风铃亭']])
+        place(title,u,v,title,'欣赏湖景',[u-32,v-28,64,42]);
+      block.trees=[[58,625,0],[218,598,1],[626,618,1],[753,658,0],[81,82,1],[738,98,2],[95,182,0],[256,143,1],[376,119,0],[671,196,1],[741,337,0],[720,510,2],[112,426,1],[345,560,2],[540,548,0],[610,124,1],[92,303,1]];
+    }else{
+      for(let n=0;n<4;n++){
+        const id=indices[n];
+        const plot=city.plots[id],b=built.get(plot.plotId);
+        const u=(n%2?640:180)+(id%3-1)*10,v=(n<2?170:490)+dy;
+        const use=b?.use,site=b&&b.projectId,tall=dy&&n<2&&['office','residential'].includes(use);
+        const w=use==='residential'?184:224,h=tall?Math.min(266,90+b.floors*30):94;
+        const name=site?'建设工地':b?(landmarks[id]||catalog[use][(id*7+j+i+2*(n>>1))%4]):'';
+        const lot={u,v,w,h,use,name,id,site,terrain:plot.terrain,variant:(id*7+i+j+2*(n>>1))%4,plotId:plot.plotId};
+        block.lots.push(lot);
+        if(b){
+          const box=[u-w/2-9,v-h-40,w+18,h+47];
+          block.boxes.push(box);
+          place(plot.plotId,u,v+30,name,site?'查看建设进度':'进入'+name,box);
+          venues.set(plot.plotId,lot);
+        }else if(['wetland','waterfront'].includes(plot.terrain))block.boxes.push([u-116,v-124,232,128]);
+        for(const side of [-1,1])block.trees.push([u+side*(w/2+42),v-15-(id*43+side*21+100)%70,(id+side+3)%3]);
+        if(!b&&plot.terrain==='forest')for(let k=0;k<8;k++)block.trees.push([u-90+k%4*59,v-20-80*(k>>2),k%3]);
+      }
+    }
+    if(!block.lake){
+      block.boxes.push([65,dy+205,60,13],[522,dy+196,9,20]);
+      if(dy){
+        block.trees.push([36,78,1],[326,85,0],[496,89,0],[793,65,1]);
+        for(const lot of block.lots.slice(0,2))if(lot.h<150){
+          block.trees.push([lot.u-62,128,lot.id%3],[lot.u+55,102,(lot.id+1)%3]);
+        }
+      }
+    }
+    const sy=block.lake?628:dy+216;
+    block.boxes.push([282,sy-43,48,43]);
+    place('stop'+key,300,sy+20,'公交站','选择线路',[282,sy-43,48,43]);
+    for(const [a,b] of block.trees)block.boxes.push([a-11,b-12,22,16]);
+  }
+  return {venues,tiles,w:columns/2*width,h:rows/2*height-offset,
+    at:(x,y)=>tiles.get(row(y)*columns+column(x))};
+}
