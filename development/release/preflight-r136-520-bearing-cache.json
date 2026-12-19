@@ -1,0 +1,73 @@
+{
+  "scope": "preflight-only; no deployment or official acceptance",
+  "base": {
+    "release": "R136",
+    "mirror": "54c21074aa3a2de26297b827200d48522b43a1e2",
+    "activeDeployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "activeVersion": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "workerSHA256": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77"
+  },
+  "source": "3d74c374e81e0a1930889a6980ad849910e3c945",
+  "bundle": {
+    "kind": "single worker.mjs; embedded gzip asset map",
+    "expectedWorkerSHA256": "e4b50793fef443940ae909632758374e78a34ddd7f61910c1dbcb147a88b84c8",
+    "compressor": "Web CompressionStream('gzip')",
+    "untouchedCity2dJsSHA256": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+    "changes": [
+      {
+        "asset": "/city2d.css",
+        "beforeSHA256": "49bcb0a94a2aed7650735b6a1f31ad29882d0f66884d207da42819f14136e8e1",
+        "afterSHA256": "e7f89ce05f948fb03a8d3eba1d0e327276cb1d78ae5b42e8371ac21fdbdaf043",
+        "operation": "append only; entire existing CSS is a byte-for-byte prefix",
+        "append": "\n/* Short phone fullscreen: use the plaque's row for an ordinary navigation\n   marker while the view controls occupy the two rows underneath. */\n@media(pointer:coarse) and (orientation:landscape) and (min-width:480px) and (max-width:560px) and (max-height:220px){\n body[data-world63-owner-play] .frame[data-map-presentation] .world[data-view-tools-open]:not(.eye-level,.flying,.riding,.onHighway):has(> #bearing:not([hidden],[data-walking])) > .pin{display:none}\n body[data-world63-owner-play] .frame[data-map-presentation] .world[data-view-tools-open]:not(.eye-level,.flying,.riding,.onHighway) > #bearing:not([hidden],[data-walking]){\n  top:4px;max-width:calc(100% - 86px);max-height:48px;box-sizing:border-box\n }\n body[data-world63-owner-play] .frame[data-map-presentation] .world[data-view-tools-open]:not(.eye-level,.flying,.riding,.onHighway) > #bearing:not([hidden],[data-walking]) #bearingCopy{\n  max-height:36px;overflow:auto;overflow-wrap:anywhere\n }\n}\n"
+      },
+      {
+        "asset": "/open-world.html",
+        "beforeSHA256": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "afterSHA256": "2dd3e488e4b15e5b749c44b45b5e71ebc77ed8186177ab9292717a7269d7f8d0",
+        "operation": "replace unique literal followed by double quote",
+        "before": "/world63-assets/city2d.css?v=w63owner2-bridge-walk",
+        "after": "/world63-assets/city2d.css?v=w63owner2-bridge-walk-bearing-520-3d74c37"
+      }
+    ],
+    "verification": "Cloudflare GET deployments and content/v2 confirmed exact base Worker. Extract exact multipart worker.mjs; replace each original embedded base64 gzip value once. Reinsert original two encoded values to prove full byte-for-byte rollback; keep the original verified Worker for rollback. Recompressing old texts is not a byte-identity proof."
+  },
+  "collaborator": {
+    "claim": "Chromium 143 isolated trusted touch 4/4; not production/mobile phone",
+    "issueComment": "https://github.com/gulingfeng365/xile-shop/issues/32#issuecomment-7857162441",
+    "viewport": [
+      520,
+      200
+    ],
+    "canvas": [
+      392,
+      200
+    ],
+    "originalLabelRect": [
+      8,
+      53,
+      223.44,
+      46
+    ],
+    "newLabelRect": [
+      8,
+      4,
+      236.5,
+      44
+    ],
+    "textRect": [
+      16,
+      17,
+      207.625,
+      17
+    ],
+    "measuredTestLabel": "→ 喜乐城市政厅（附近） · 直线 128 米",
+    "exitIsFixtureListenerOnly": true,
+    "existingZoomStickOverlapRemains": true
+  },
+  "officialGate": {
+    "status": "HOLD: no currently approved armed ordinary marker at a 520x200 actual device session",
+    "requires": "Actual narrow coarse landscape + phone map presentation + view tools expanded + a visible ordinary long bearing (no data-walking), on foot. Normal walk/transit and registered pickup are negatives; Finder walking is not a way to arm the positive. Use only an already authorized ended intercity drive destination returning to ordinary (leaveRoad), or an already active eligible existing errand '前往' >4400 units. Do not purchase or create a trip for this scope.",
+    "check": "Read full long label and distance at default and 90% against zoom/orbit/joystick; trusted right/interaction/cancel; explicitly exercise actual exit and observe map presentation removed. Preserve walking marker, closed view tools, old narrow bus and joystick behavior. No claim of Android or just querying an ordinary Finder search."
+  }
+}
