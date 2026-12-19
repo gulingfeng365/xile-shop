@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World63 swimming course production preflight; not an activation manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "reviewIntent",
+    "mapScope",
+    "rollbackTarget",
+    "privateOperations",
+    "gameCourse",
+    "issuerGrant",
+    "privateSourceProofs"
+  ],
+  "properties": {
+    "kind": {
+      "const": "world63-swim-predeploy-v1"
+    },
+    "reviewIntent": {
+      "enum": [
+        "HOLD",
+        "REVIEW_CANDIDATE"
+      ]
+    },
+    "mapScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "world",
+        "cityId",
+        "i",
+        "j",
+        "regionTileKey",
+        "nationalBlockKey",
+        "archiveSha",
+        "mapProofSha",
+        "bankScope"
+      ],
+      "properties": {
+        "world": {
+          "const": "world63-national"
+        },
+        "cityId": {
+          "const": "YD-XL-XLC"
+        },
+        "i": {
+          "const": 9338
+        },
+        "j": {
+          "const": 11594
+        },
+        "regionTileKey": {
+          "const": 121
+        },
+        "nationalBlockKey": {
+          "const": 241510764
+        },
+        "archiveSha": {
+          "const": "afc5a7d085476981b0533808cbe2d21cdc81a632"
+        },
+        "mapProofSha": {
+          "const": "b15c33b4b76258c73dfb44544bcde45b528ffac7"
+        },
+        "bankScope": {
+          "const": "east-bank-current-committed-shallow"
+        }
+      }
+    },
+    "rollbackTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "release",
+        "workerVersion",
+        "deploymentId",
+        "artifactSHA256"
+      ],
+      "properties": {
+        "release": {
+          "const": "R139"
+        },
+        "workerVersion": {
+          "const": "f6a3cf84-fa07-47d4-9ea2-262317dae559"
+        },
+        "deploymentId": {
+          "const": "cc250991-f117-4db0-bb67-1172a7e136c1"
+        },
+        "artifactSHA256": {
+          "const": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9"
+        }
+      }
+    },
+    "privateOperations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "close",
+        "rollback",
+        "preservePlayerRecords"
+      ],
+      "properties": {
+        "close": {
+          "const": "withdraw-private-course-registration"
+        },
+        "rollback": {
+          "const": "restore-verified-artifact-only"
+        },
+        "preservePlayerRecords": {
+          "const": true
+        }
+      }
+    },
+    "gameCourse": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "courseId",
+            "stageId",
+            "venueId",
+            "lakeId",
+            "courseRevision",
+            "courseRegistryRef",
+            "approvalRef"
+          ],
+          "properties": {
+            "kind": {
+              "const": "player-gameplay-course"
+            },
+            "courseId": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{2,95}$"
+            },
+            "stageId": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{2,95}$"
+            },
+            "venueId": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{2,95}$"
+            },
+            "lakeId": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{2,95}$"
+            },
+            "courseRevision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "courseRegistryRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            },
+            "approvalRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            }
+          }
+        }
+      ]
+    },
+    "issuerGrant": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "issuerId",
+            "authorityRecordRef",
+            "approvalRef",
+            "permission",
+            "permissionRevision",
+            "notBeforeWorldMs",
+            "expiresAtWorldMs"
+          ],
+          "properties": {
+            "issuerId": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{2,95}$"
+            },
+            "authorityRecordRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            },
+            "approvalRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            },
+            "permission": {
+              "const": "world63:swim:verified-completion:issue"
+            },
+            "permissionRevision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "notBeforeWorldMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "expiresAtWorldMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      ]
+    },
+    "privateSourceProofs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "committedShoreRef",
+            "roleSessionRef",
+            "transactionalReceiptRef",
+            "privateQualificationReadRef",
+            "revocationAndRollbackRef"
+          ],
+          "properties": {
+            "committedShoreRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            },
+            "roleSessionRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            },
+            "transactionalReceiptRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            },
+            "privateQualificationReadRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            },
+            "revocationAndRollbackRef": {
+              "type": "string",
+              "pattern": "^urn:xile-shop:review:[a-z0-9][a-z0-9_.-]{3,63}$"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

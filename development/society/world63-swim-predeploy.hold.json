@@ -1,0 +1,29 @@
+{
+  "kind": "world63-swim-predeploy-v1",
+  "reviewIntent": "HOLD",
+  "mapScope": {
+    "world": "world63-national",
+    "cityId": "YD-XL-XLC",
+    "i": 9338,
+    "j": 11594,
+    "regionTileKey": 121,
+    "nationalBlockKey": 241510764,
+    "archiveSha": "afc5a7d085476981b0533808cbe2d21cdc81a632",
+    "mapProofSha": "b15c33b4b76258c73dfb44544bcde45b528ffac7",
+    "bankScope": "east-bank-current-committed-shallow"
+  },
+  "rollbackTarget": {
+    "release": "R139",
+    "workerVersion": "f6a3cf84-fa07-47d4-9ea2-262317dae559",
+    "deploymentId": "cc250991-f117-4db0-bb67-1172a7e136c1",
+    "artifactSHA256": "f35abb64860adbf3fb76734ce65de8728174b59441fdbdf8020db89676c6aec9"
+  },
+  "privateOperations": {
+    "close": "withdraw-private-course-registration",
+    "rollback": "restore-verified-artifact-only",
+    "preservePlayerRecords": true
+  },
+  "gameCourse": null,
+  "issuerGrant": null,
+  "privateSourceProofs": null
+}
