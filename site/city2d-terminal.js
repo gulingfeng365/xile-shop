@@ -133,7 +133,7 @@ export function terminalHall(c,station,t,ownerWayfinding=false){
  for(let i=0;i<9;i++){box(c,i*105,46,7,137,ink);box(c,i*105,46,2,137,'#86a597')}
  box(c,0,0,840,52,ink);box(c,0,47,840,5,sun);
  label(c,420,24,station.name+'  ·  '+(air?'国内出发':hasOrdinaryRail(station.name)?'铁路客运':'高速铁路'),23);
- if(hasOrdinaryRail(station.name)){box(c,367,273,106,21,'#38674b',4);label(c,420,283,'02 普铁',14)}
+ if(hasOrdinaryRail(station.name)){box(c,367,273,106,21,'#38674b',4);label(c,420,283,'02 普铁检票 ↓',14)}
  for(const x of [70,469]){
   box(c,x+5,317,301,30,'#795a3844',8);
   for(let n=0;n<7;n++){
