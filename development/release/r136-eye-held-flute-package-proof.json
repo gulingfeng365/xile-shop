@@ -1,0 +1,130 @@
+{
+  "issue": "#29",
+  "state": "Prepared for independent release review only; existing lawful held clay flute and ordinary first-person live acceptance not verified; HOLD.",
+  "sourceCheckpoint": "9c2d0417f53c436684815c0fabf1dec0b32702d4",
+  "exactProof": {
+    "release": "8439e1bd-5569-402d-ba68-7b512e1b800c",
+    "deployment": "cbc9f634-6e1f-4020-978d-d850dc330298",
+    "artifact": {
+      "before": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+      "packaged": "89d70186efb8977d7f0fc61d4f2b37ea51b6fde11cc5bb7709b64e42a145f9bd",
+      "rollback": "7075b0c5a277cb1acec32c8ca2f78761deb3cb14b80d4e54270858327ac03e77",
+      "beforeBytes": 2337854,
+      "afterBytes": 2338390
+    },
+    "assets": {
+      "/city2d.js": {
+        "before": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "packaged": "45f6a56c824159f01af501ae6eaa8a2b6b61f39b107563146b0bd49bbe13e02f",
+        "afterRemovingCacheOnly": "93a63715d434cad47e074539710a44759e7a1757adc80752ca39851e914aa53f",
+        "rollback": "8fb290ee808620662b80f0e36b6db9a247764fd4ef13b4d0c10094ecb1059e53",
+        "beforeBytes": 358830,
+        "afterBytes": 359595,
+        "gzipBefore": "4f15833ccec147234be2810ac4f21ab007f8cb04444b9da5d78c545e55846fee",
+        "gzipAfter": "ccd4c86f1960037f5c1fd4987bb86c1cb3b6744c0bbf2dd09995bbe0cb6b37e4",
+        "gzipBeforeBytes": 120584,
+        "gzipAfterBytes": 120901
+      },
+      "/city2d-perspective.js": {
+        "before": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95",
+        "packaged": "77760c519514c1d64727f2c8614532da7c59d761de54c74822aac1a7b24b277c",
+        "afterRemovingCacheOnly": "77760c519514c1d64727f2c8614532da7c59d761de54c74822aac1a7b24b277c",
+        "rollback": "b07b585966178d0ffc1128df28474f1be1f324d01540f2f4c6c3ed1d4c8f0d95",
+        "beforeBytes": 14235,
+        "afterBytes": 14316,
+        "gzipBefore": "db60eab0d037eb5c2ff3796c70afa9eeaf87bfb9d5465e007f840da9986f05cd",
+        "gzipAfter": "4e05c733d891e72766dbc65aebe40bf14303b1dc4081604fa9fcc824e8583794",
+        "gzipBeforeBytes": 5634,
+        "gzipAfterBytes": 5701
+      },
+      "/open-world.html": {
+        "before": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "packaged": "1cb08b819514a4b1a1d89ca235ee96ab1cb7a001a90cd24b07c5da0c9eedae01",
+        "afterRemovingCacheOnly": "1cb08b819514a4b1a1d89ca235ee96ab1cb7a001a90cd24b07c5da0c9eedae01",
+        "rollback": "d48196b7d2d234edb1e32d5e83974aca8ff21b36cabe0923501a3d129c4946e4",
+        "beforeBytes": 14201,
+        "afterBytes": 14219,
+        "gzipBefore": "1613083985a635a22d517b96555d49c9f45765415ad865ab7b68adfdce5075ce",
+        "gzipAfter": "052e8e5a09b94b28206a39a3688668d507f6111c8a1c262ef7e8b194e5bfcfb4",
+        "gzipBeforeBytes": 5419,
+        "gzipAfterBytes": 5434
+      }
+    },
+    "replacementPaths": [
+      "/city2d-perspective.js",
+      "/city2d.js",
+      "/open-world.html"
+    ],
+    "otherOriginalGzipMembers": 131,
+    "referenceAudit": {
+      "before": {
+        "site": [
+          {
+            "path": "/open-world.html",
+            "line": 5,
+            "uris": [
+              "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e"
+            ]
+          },
+          {
+            "path": "/city2d.js",
+            "line": 632,
+            "uris": [
+              "./city2d-perspective.js?v=w63owner2-bridge-walk"
+            ]
+          }
+        ],
+        "scanned": 2377668
+      },
+      "after": {
+        "site": [
+          {
+            "path": "/open-world.html",
+            "line": 5,
+            "uris": [
+              "/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-eye-flute-9c2d041"
+            ]
+          },
+          {
+            "path": "/city2d.js",
+            "line": 632,
+            "uris": [
+              "./city2d-perspective.js?v=w63owner2-bridge-walk-eye-flute-9c2d041"
+            ]
+          }
+        ],
+        "scanned": 2378532
+      },
+      "assetNames": [
+        "/city2d-perspective.js"
+      ],
+      "resolvedPath": [
+        "/world63-assets/city2d.js",
+        "/world63-assets/city2d-perspective.js"
+      ],
+      "onlyOneCurrentChain": true,
+      "cacheSuffix": "-eye-flute-9c2d041",
+      "aliasesAbsent": "/city2d-first-person.js is not an embedded R136 world asset and has no literal world bundle reference"
+    },
+    "htmlHunk": {
+      "line": 5,
+      "before": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e\"",
+      "after": "src=\"/world63-assets/city2d.js?v=w63owner2-bridge-walk-c4086f1-dayjob-unit-preview-053876b-federal-market-card-db0e20e-eye-flute-9c2d041\""
+    },
+    "dynamicHunk": {
+      "line": 632,
+      "before": "import('./city2d-perspective.js?v=w63owner2-bridge-walk')",
+      "after": "import('./city2d-perspective.js?v=w63owner2-bridge-walk-eye-flute-9c2d041')"
+    },
+    "transport": "Read-only management GET and in-memory exact CompressionStream/gzip decode; no request to a live page or published route; not browser caching acceptance."
+  },
+  "moduleIdentity": "Scanned 134 exact R136 script/style/HTML members. The only first-person resource is /city2d-perspective.js; /city2d-first-person.js has neither an embedded path nor a literal in this exact world Worker. Actual HTML L5 imports city2d.js, then that asset L632 dynamically imports only city2d-perspective.js. Both retain their original path and each gets the same new release suffix -eye-flute-9c2d041, with no stale alternate query for those references.",
+  "existingPayload": "Source check on packaged map after stripping only the new dynamic import query exactly matches the previously tested 93a63715 file. Perspective decoded bytes are the original product candidate 77760c51. Existing ordinary hand state, use action, audio, data and all other assets are untouched.",
+  "reversible": "Only map, static first-person renderer and HTML gzip members changed. The other 131 exactly match original encoded members. Restoring the original three members gives the exact original Worker bytes, not a recompressed approximation.",
+  "recipe": {
+    "run": "The adjacent .cloud-check.js is the executed async arrow for the authorized read-only Cloudflare connector. It fetches exact deployed metadata and module, verifies the unique asset dependency graph, validates the full composition in memory and returns hashes. If the active exact deployment changes, stop rather than applying to a stale bundle.",
+    "compression": "Hosted Web CompressionStream gzip used; revalidate exact compressed digest if a different runtime compresses differently. No original or packaged Worker bytes are stored here, no published HTTP requests, and no deployment.",
+    "limits": "Cache identity and reversible packaging only. The old four game cases were not rerun; no browser cache/route execution, instrumentation against players or official site acceptance."
+  },
+  "heldInstrumentAcceptance": "Do not generate a test account, issue or alter inventory, use admin, or replace the first-person experience. A future approved ordinary session must already legitimately hold the actual in-game flute and support the original first-person view. Confirm the static held artwork is visible while that same ordinary record remains handed, and disappears when an already legitimate case has zero verified held record. Without natural prerequisite, retain not-tested/HOLD, not a no-bug statement."
+}
