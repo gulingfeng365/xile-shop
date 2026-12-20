@@ -5045,12 +5045,13 @@ function startFootSegment(target){
    const surface=roadPlace(i,j);
    return surface==='road'?.7*cell:0
   }});
-  if(!exact||!points.length)return points;
+  if(!points.length||(!exact&&cell<=10))return points;
   // Grid path endpoints can be several units short of the selected curb.
   // Keep the final metres on foot; do not widen the actual bus door check.
   const end=points.at(-1);
   return edgePassable(end[0],end[1],u,v)?[...points,[u,v]]:null
  };
+ const wideRetry=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&!exactBusPoint&&remaining>320;
  let next=null,timedOut=false;
  for(let slice=0;slice<4&&!next;slice++){
   walkDeadline=performance.now()+UI_PATH_SLICE_MS;
@@ -5058,12 +5059,17 @@ function startFootSegment(target){
    if(performance.now()>walkDeadline){timedOut=true;return null}
    return planner(cell,maxNodes)(u,v);
   };
-  const ordinary=nextFootSegment({from,target,plan:plannerBudget(10,900)});
+  // A second identical 10-unit search exhausts the same node budget at
+  // long building fronts. Try wider grids within the existing four slices.
+  // Every edge is still swept at two-unit intervals, including the last
+  // link to the real door. Keep exact transit and short approaches intact.
+  const cell=wideRetry?[10,20,30,10][slice]:10;
+  const ordinary=nextFootSegment({from,target,plan:plannerBudget(cell,900)});
   // Use finer coordinates only to get through the immediate bottleneck,
   // never to expand an entire distant leg. Motion still uses normal steer().
   next=ordinary??(performance.now()>walkDeadline?null:nextFootSegment({from,target,maxSpan:260,plan:plannerBudget(2,700)}));
   if(!next&&performance.now()<=walkDeadline)timedOut=false;
-  if(!next&&!timedOut)break;
+  if(!next&&!timedOut&&(!wideRetry||slice>=2))break;
  }
  if(next){nav='';path=next;refresh();return next}
  if(remaining>1){
