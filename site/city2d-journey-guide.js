@@ -2,12 +2,20 @@ import {advanceSprint,outdoorRunScale} from './city2d-body.js';
 
 // Temporary sheets don't replace a physical route. The custody/incident
 // and vehicle checks remain in canWalk and continue to stop unsafe motion.
-const walkingOverlayIds=['armory','photo','placeNote','npcTalk','transport','travel'];
+const walkingOverlayIds=['photo','placeNote','npcTalk','transport','travel'];
 // Pocket sheets allow ordinary movement and route continuation, but cannot
 // trigger a new boarding/door transition until the player sees the map.
 export const pocketModalOpen=lookup=>['inventory','streetPhoneDialog','armory'].some(id=>lookup(id)?.open);
-export const walkingOverlaySuspends=(lookup,hidden,allowHidden=false)=>
- !!hidden&&allowHidden!==true||walkingOverlayIds.some(id=>lookup(id)?.open);
+// The official backpack shares #armory with equipment and catalog pages.
+// Keep only ordinary walking and the bus/metro approaches from 097ad0d.
+export function pocketFootRoute(lookup,marker){
+ if(marker?.transit!==true||!pocketModalOpen(lookup))return false;
+ if(lookup('armory')?.open&&lookup('kitTools')?.hidden!==false)return false;
+ return marker.mode==='步行'||!!marker.station&&['公交','地铁'].includes(marker.mode);
+}
+export const walkingOverlaySuspends=(lookup,hidden,allowHidden=false,allowPocketFoot=false)=>
+ (!!hidden&&allowHidden!==true)||(!allowPocketFoot&&!!lookup('armory')?.open)||
+ walkingOverlayIds.some(id=>lookup(id)?.open);
 
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
