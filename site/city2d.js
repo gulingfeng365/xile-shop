@@ -1038,10 +1038,11 @@ function interact(preferStall=false){
   else if(k==='shop'){locNames.exit='超市出口';guideLines.exit='回到银杏路。';locationId='shop';floor=1;x=420;y=490;destinations();tell('去货架选商品，或到服务台聊天。')}
   else if(k==='exit'){
    const origin=officialRentalExit();
+   const stationName=inMetro()?metro?.name:null;
    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
    officialHomeBuild=rentalEntryFoot=null;
    [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);
-   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':'回到银杏路。')
+   delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':stationName?'已从'+stationName+'出站。':'回到银杏路。')
   }
   else if(residents[k])talkTo(k);
   else dialogAt(k);
