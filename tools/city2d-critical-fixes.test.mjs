@@ -137,8 +137,9 @@ test('firearm aim angle is exposed and weapon draw rotates with aim',()=>{
  const ui=read('site/city2d-armory-ui.js'),js=read('site/city2d.js');
  assert.match(ui,/function aimAngle\(/);
  assert.match(ui,/function aimFacing\(/);
- assert.match(ui,/ctx\.rotate\(angle\)/);
- assert.match(ui,/if\(face<0\)ctx\.scale\(1,-1\)/);
+ assert.match(ui,/applyHeldWeaponTransform/);
+ assert.match(read('site/city2d-weapon-art.js'),/ctx\.rotate\(angle\)/);
+ assert.match(read('site/city2d-weapon-art.js'),/if\(Math\.cos\(angle\)<0\)ctx\.scale\(1,-1\)/);
  assert.match(js,/armory\.aimFacing/);
  assert.match(js,/dataset\.aimAngle/);
 });

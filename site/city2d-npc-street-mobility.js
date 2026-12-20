@@ -1,8 +1,10 @@
-// Street NPC private-car and public-transit boarding. Visual only: cars stay
-// at real bays, never summon, and never enter anyone's hand.
+// Street NPC cars and public-transit boarding. Cars stay at real bays and
+// never summon; players may take over a regular street car in person.
 import {parkingBays,layout,throughLane} from './city2d-streets.js';
 import {rail,railClock,railY} from './city2d-corridors.js';
-import {transitPassengerDoorSides,transitDoorSlots} from './city2d-vehicles.js';
+import {models,transitPassengerDoorSides,transitDoorSlots} from './city2d-vehicles.js';
+import {catalog} from './city2d-catalog.js';
+import {colors} from './city2d-fleet.js';
 
 export const NPC_CAR_CYCLE_MS=28000;
 export const NPC_TRANSIT_CYCLE_MS=24000;
@@ -12,6 +14,48 @@ const hash=s=>{
  for(const ch of String(s||''))n=Math.imul(n^ch.charCodeAt(0),16777619);
  return n>>>0;
 };
+
+const CIVILIAN_BASE_SHAPES=['compact','sedan','suv','wagon','van','truck'];
+const BLOCKED_KITS=new Set(['taxi','hail','police','command','ambulance','school','rescue','engine','ranger','tow','tarp','relief','wedding']);
+const BLOCKED_BODIES=new Set(['bus','coach','school','minibus','tour','freight','heavy','tractor','tank']);
+
+export function npcCarFootprint(shape='sedan'){
+ const spec=models[shape]||models.sedan;
+ return {halfLength:spec[0],halfWidth:spec[1]};
+}
+
+export function civilianStreetShapes(bayLength=126){
+ const maxHalf=Math.max(30,(Number(bayLength)||126)/2-1);
+ const shapes=[...CIVILIAN_BASE_SHAPES];
+ for(const [style,spec] of Object.entries(catalog)){
+  if(!spec||spec.group<1||spec.group>5)continue;
+  if(BLOCKED_KITS.has(spec.kit)||BLOCKED_BODIES.has(spec.body))continue;
+  shapes.push(style);
+ }
+ return shapes.filter(shape=>{
+  const {halfLength}=npcCarFootprint(shape);
+  return halfLength<=maxHalf;
+ });
+}
+
+export function npcStreetCarLook(seed,bayLength=126){
+ const pool=civilianStreetShapes(bayLength);
+ const n=hash(seed);
+ const shape=pool[n%pool.length]||'sedan';
+ const color=colors[(n>>>7)%colors.length]||'#c45b3a';
+ // Subtle optional roof/stripe finish; most cars stay plain paint.
+ const livery=((n>>>18)%5)===0?1+((n>>>23)%4):0;
+ return {shape,color,livery,...npcCarFootprint(shape)};
+}
+
+export function isSpecialStreetShape(shape){
+ const spec=catalog[shape];
+ if(!spec)return false;
+ if(spec.group>=8)return true;
+ if(BLOCKED_KITS.has(spec.kit))return spec.kit!=='taxi'&&spec.kit!=='hail';
+ if(spec.group===6||BLOCKED_BODIES.has(spec.body)&&['bus','coach','school','minibus','tour'].includes(spec.body))return true;
+ return false;
+}
 const lerp=(a,b,t)=>a+(b-a)*t;
 const walkStep=ms=>Math.sin(ms/82)*2.6;
 
@@ -74,13 +118,14 @@ function transitCycle(ms,seed){
  return {phase:'leave',u:(t-18000)/6000};
 }
 
-const SEDAN_HALF_LENGTH=43,SEDAN_HALF_WIDTH=18,LANE_FOLLOW_GAP=32;
+const LANE_FOLLOW_GAP=32;
 
 function carBody(car){
  const heading=car.heading??car.angle??(Number.isFinite(car.c)?Math.atan2(car.s||0,car.c):0);
+ const fallback=npcCarFootprint(car.shape||car.style||'sedan');
  return {
   x:car.x,y:car.y,c:Math.cos(heading),s:Math.sin(heading),
-  halfLength:car.halfLength||SEDAN_HALF_LENGTH,halfWidth:car.halfWidth||SEDAN_HALF_WIDTH
+  halfLength:car.halfLength||fallback.halfLength,halfWidth:car.halfWidth||fallback.halfWidth
  };
 }
 
@@ -113,7 +158,7 @@ function pickFreeBay(tile,slots,preferred,occupied){
 
 function laneBlocked(pose,occupied){
  return (occupied||[]).some(other=>{
-  if(!other||!npcCarOverlaps(pose,{...other,halfLength:(other.halfLength||SEDAN_HALF_LENGTH)+LANE_FOLLOW_GAP/2},2))return false;
+  if(!other||!npcCarOverlaps(pose,{...other,halfLength:(other.halfLength||npcCarFootprint(other.shape||other.style||'sedan').halfLength)+LANE_FOLLOW_GAP/2},2))return false;
   return true;
  });
 }
@@ -134,12 +179,13 @@ function yieldDrive(tile,start,end,u,occupied){
 }
 
 export function sampleNpcStreetMobility({
- tiles=[],crowd=[],ms=0,buses=[],metroDoors=0,metroStop=null,occupied=[]
+ tiles=[],crowd=[],ms=0,buses=[],metroDoors=0,metroStop=null,occupied=[],stolen=[]
 }={}){
  const people=[],cars=[],hidden=new Set();
  const stats={carBoard:0,carAlight:0,carDrive:0,transitWait:0,transitBoard:0,transitRide:0,transitAlight:0};
  const used=new Set();
  const claimed=[...(occupied||[])];
+ const stolenIds=stolen instanceof Set?stolen:new Set(stolen||[]);
 
  for(const tile of tiles){
   if(!tile||tile.lake||tile.avenue)continue;
@@ -155,22 +201,44 @@ export function sampleNpcStreetMobility({
   const cycle=carCycle(ms,seed);
   const id='npc-car-'+(tile.key||seed);
   const owner=crowd.find(p=>p&&!p.child&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
-   ||{id,name:'街坊车主',job:'私家车车主',color:'#3d6b8a',dir:1,step:0};
+   ||{id,name:'街坊车主',job:'车主',color:'#3d6b8a',dir:1,step:0};
   used.add(owner.id);
+  const bayLength=Math.min(...slots.map(slot=>slot.length||126));
+  const look=npcStreetCarLook(hash('look:'+id+':'+(tile.key||seed)),bayLength);
   const door=doorBeside(bay);
   const curb=sidewalkNear(tile,door.x,door.y);
   const destDoor=doorBeside(other);
   const destCurb=sidewalkNear(tile,destDoor.x,destDoor.y);
-  let car={...bay,shape:'sedan',color:'#c45b3a',route:id,selfParked:true,npcOwned:true};
+  const stamp=extra=>({
+   ...look,route:id,id,npcOwned:true,ownerId:owner.id,special:false,
+   ...extra
+  });
+  let car=stamp({...bay,selfParked:true,driverInside:false});
   let person={...owner,id:owner.id,npcMobility:'car'};
 
-  const parkPose=slot=>({...slot,shape:'sedan',color:'#c45b3a',route:id,selfParked:true,npcOwned:true,halfLength:SEDAN_HALF_LENGTH,halfWidth:SEDAN_HALF_WIDTH});
+  if(stolenIds.has(id)){
+   let pose=bay;
+   if(cycle.phase==='drive')pose=yieldDrive(tile,bay,other,cycle.u,claimed).pose;
+   else if(cycle.phase==='park'||cycle.phase==='alight'||cycle.phase==='leave')
+    pose=bayTaken(other,claimed)?bay:other;
+   const slotCurb=sidewalkNear(tile,pose.x,pose.y);
+   person.x=slotCurb.x;person.y=slotCurb.y;
+   person.dir=slotCurb.x>=pose.x?1:-1;
+   person.step=0;
+   person.travel='站在人行道';
+   person.greeting=person.greeting||'我的车停在街边车位，用完会开回来。';
+   person.reply=person.reply||'上车前我会先走到车门边。';
+   people.push(person);
+   continue;
+  }
+
+  const parkPose=slot=>stamp({...slot,selfParked:true,driverInside:cycle.phase==='park'});
   if(cycle.phase==='walk'){
    person.x=lerp(curb.x-40,door.x,cycle.u);
    person.y=lerp(curb.y,door.y,cycle.u);
    person.dir=door.x>=person.x?1:-1;
    person.step=walkStep(ms);
-   person.travel='走向私家车';
+   person.travel='走向车辆';
    cars.push(car);
   }else if(cycle.phase==='board'){
    person.x=lerp(door.x,bay.x,cycle.u);
@@ -178,12 +246,13 @@ export function sampleNpcStreetMobility({
    person.step=cycle.u<1?walkStep(ms):0;
    person.travel='上车';
    stats.carBoard++;
-   cars.push(car);
    if(cycle.u>.85)hidden.add(person.id);
+   car=stamp({...bay,selfParked:true,driverInside:hidden.has(person.id)});
+   cars.push(car);
   }else if(cycle.phase==='drive'){
    hidden.add(person.id);
    const yielded=yieldDrive(tile,bay,other,cycle.u,claimed);
-   car={...car,...yielded.pose,selfParked:!!yielded.holdBay,spin:yielded.holdBay?0:ms/40,yielding:yielded.yielding};
+   car=stamp({...car,...yielded.pose,selfParked:!!yielded.holdBay,spin:yielded.holdBay?0:ms/40,yielding:yielded.yielding,driverInside:true});
    cars.push(car);
    stats.carDrive++;
   }else if(cycle.phase==='park'||cycle.phase==='alight'||cycle.phase==='leave'){
@@ -198,20 +267,22 @@ export function sampleNpcStreetMobility({
     person.travel='下车';
     person.step=walkStep(ms);
     stats.carAlight++;
+    car.driverInside=cycle.u<.35;
     void slotCurb;
    }else{
     const slotDoor=doorBeside(slot),slotCurb=sidewalkNear(tile,slotDoor.x,slotDoor.y);
     person.x=lerp(slotDoor.x,slotCurb.x+36,cycle.u);
     person.y=lerp(slotDoor.y,slotCurb.y,cycle.u);
-    person.travel='离开私家车';
+    person.travel='离开车辆';
     person.step=walkStep(ms);
+    car.driverInside=false;
    }
   }
   if(car&&occupiedHit(car,claimed,10)){
    if(cars.length&&cars[cars.length-1]===car)cars.pop();
    car=null;
   }
-  if(car)claimed.push({...car,halfLength:SEDAN_HALF_LENGTH,halfWidth:SEDAN_HALF_WIDTH});
+  if(car)claimed.push({...car,halfLength:car.halfLength,halfWidth:car.halfWidth});
   person.greeting=person.greeting||'我的车停在街边车位，用完会开回来。';
   person.reply=person.reply||'上车前我会先走到车门边。';
   if(!hidden.has(person.id))people.push(person);
