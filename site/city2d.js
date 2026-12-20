@@ -7523,14 +7523,24 @@ function installStreetActions(){
   if(car){setCar(false);delete canvas.dataset.hijacked;return}
   if(streetTramRide){alightStreetTram();return}
   if(silverRide){
-   const bus=silverTraffic(silverRide.key);
-   if(bus&&(bus.stopped||bus.atStop||(bus.doors??0)>=.6)){
-    const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交')||{x:bus.footX??bus.x,y:bus.footY??(bus.y+28)};
+   // The destination belongs to the automatic arrival handler. While
+   // still at the origin, leave only by this departure's visible door.
+   const ride=silverRide,phase=society?.trafficTime();
+   if(!Number.isFinite(phase)||!society?.live()||ride.waitingClock||ride.scopeChanged||
+      busSeatScope(ride.scope,society.visualReturnScope(),society.sessionRejected())!=='same'){
+    tell('正在核对当前乘车状态。');return
+   }
+   const bus=silverTraffic(ride.key,phase);
+   const standing=bus?.stopped&&bus.route===ride.key&&bus.atStop===ride.from&&bus.nextStop===ride.to&&
+    Number.isFinite(ride.arrivalPhase)&&bus.arrivalPhase===ride.arrivalPhase&&phase<ride.arrivalPhase&&
+    phase>=ride.lastPhase&&streetBusStandingPoint(bus);
+   if(standing&&visibleStreetBusBoarding(bus,renderedBuses.get(ride.key),standing.x,standing.y,{walkable,bodies:roadBodies})){
     [x,y]=[standing.x,standing.y];
-    clearBoardedRide(sessionStorage,silverRide.scope);
+    clearBoardedRide(sessionStorage,ride.scope);
     silverRide=null;busHud.hidden=true;
-    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;
-    tell('已从公交车下车。');
+    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
+    cancelAutoTrip();stop();destinations();refresh();rememberStreetView(true);
+    tell('已在 '+ride.from+' 下车。');
     return;
    }
    tell('请等本站停稳开门后再下车。');return
