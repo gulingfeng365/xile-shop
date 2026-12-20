@@ -76,6 +76,7 @@ import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehic
 import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js';
 import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,projectileBlocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js';
 import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
+import {createPoliceMotionTracker,drawPoliceHeldWeapon,policeOfficerVisual,policePerspectivePerson} from './city2d-police-visual.js';
 import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
 import {quay} from './city2d-quay.js';
 import {errands} from './city2d-trades.js';
@@ -90,6 +91,7 @@ import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
+const policeMotion=createPoliceMotionTracker();
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
@@ -2270,18 +2272,29 @@ function draw(t){
    return pose;
   };
   const patrols=[...players.map(p=>p.enforcement),...(data?.npcPolicing||[]),...(livePoliceUnits.length?[]:[police])].filter(c=>c?.room===place&&now>=c.arrival&&!inCustody(c));
+  const policeCase=data?.me?.armory?.case||police;
+  const policeVisuals=[];
+  const policeVisualById=new Map();
+  const rememberPoliceVisual=(visual,extra={})=>{
+   policeVisualById.set(visual.id,visual);
+   policeVisuals.push({id:visual.id,weapon:visual.weapon?.model||'',state:visual.state,stride:+visual.stride.toFixed(3),phase:+visual.phase.toFixed(3),speed:+visual.speed.toFixed(2),facing:visual.facing,...extra});
+  };
   for(const [index,police] of patrols.entries()){
    const officer=clearPolicePose(officerAt(police,now));
    const leadId=police.leadId||('police-lead-'+(police.id??police.number??index));
    police.leadId=leadId;
    const persist=combatStateFor(leadId);
-   const downed=!!persist?.down;
+   const sample=policeMotion.sample(leadId,officer.x,officer.y,t);
+   const visual=policeOfficerVisual({
+    officer,id:leadId,index,t,now,speed:sample.speed,player:{x,y},persist,
+    shot:combat.shots.get(leadId),caseFile:police,lead:true
+   });
+   rememberPoliceVisual(visual);
    actors.push({...officer,id:leadId,draw:()=>{
-    figure(ctx,officer.x,officer.y,'#365781',
-     downed?0:now<police.arrival+250000?Math.sin(t/90)*3:0,true,Math.sign(x-officer.x),
-     downed?{downed:true,hat:true}:{gesture:'direct',wave:Math.sin(t/180),flinch:!!persist});
+    figure(ctx,officer.x,officer.y,'#365781',visual.stride,true,visual.facing,visual.style);
+    drawPoliceHeldWeapon(ctx,stand,officer,visual,combat.shots.get(leadId));
     ctx.save();ctx.translate(officer.x,officer.y);stand(ctx);
-    ctx.fillStyle=Math.sin(t/80)>0?'#ff3b3b':'#3b7bff';
+    ctx.fillStyle=Math.sin(t/80+visual.phase)>0?'#ff3b3b':'#3b7bff';
     ctx.beginPath();ctx.arc(0,-40,3.2,0,Math.PI*2);ctx.fill();
     if(persist){
      drawCombatBars(ctx,persist);
@@ -2290,10 +2303,19 @@ function draw(t){
     ctx.restore();
    }});
   }
-  for(const raw of data?.policeUnits||[]){
+  for(const [index,raw] of (data?.policeUnits||[]).entries()){
    if(raw.room&&raw.room!==place)continue;
    const unit=raw.cruiser?raw:clearPolicePose(raw);
    const persist=unit.cruiser?null:(combatStateFor(unit.id)||unit);
+   let visual=null;
+   if(!unit.cruiser){
+    const sample=policeMotion.sample(unit.id,unit.x,unit.y,t);
+    visual=policeOfficerVisual({
+     officer:unit,id:unit.id,index,t,now,speed:sample.speed,player:{x,y},persist,
+     shot:combat.shots.get(unit.id),caseFile:policeCase,lead:!!unit.lead
+    });
+    rememberPoliceVisual(visual,{lead:!!unit.lead,armed:!!unit.armed});
+   }
    actors.push({x:unit.x,y:unit.y,draw:()=>{
     if(unit.cruiser){
      ctx.save();ctx.translate(unit.x,unit.y);stand(ctx);
@@ -2302,11 +2324,10 @@ function draw(t){
      ctx.restore();
      return;
     }
-    const downed=!!persist?.down||!!unit.down;
-    figure(ctx,unit.x,unit.y,'#365781',downed?0:Math.sin(t/90)*2,true,Math.sign(x-unit.x),
-     downed?{downed:true,hat:true}:{gesture:'direct',wave:Math.sin(t/180),flinch:!!persist&&(persist.health??100)<100});
+    figure(ctx,unit.x,unit.y,'#365781',visual.stride,true,visual.facing,visual.style);
+    drawPoliceHeldWeapon(ctx,stand,unit,visual,combat.shots.get(unit.id));
     ctx.save();ctx.translate(unit.x,unit.y);stand(ctx);
-    ctx.fillStyle=Math.sin(t/80)>0?'#ff3b3b':'#3b7bff';
+    ctx.fillStyle=Math.sin(t/80+visual.phase)>0?'#ff3b3b':'#3b7bff';
     ctx.beginPath();ctx.arc(8,-40,3.2,0,Math.PI*2);ctx.fill();
     if(persist&&((persist.health??100)<100||persist.down||persist.label)){
      drawCombatBars(ctx,persist);
@@ -2315,6 +2336,7 @@ function draw(t){
     ctx.restore();
    }});
   }
+  canvas.dataset.policeVisual=JSON.stringify(policeVisuals);
   nearbyAid(scenes);
   const stimuli=scenes.map(incidentSignal);
   const localContact=world63OwnerPlay&&!indoor()&&trafficContact&&t<trafficContact.until?trafficContact:null;
@@ -2807,7 +2829,19 @@ function draw(t){
   }
   if(bridgeRide||sports.active())drawPlayer();
   if(perspective){
-   const policePeople=[...patrols.map(c=>({...clearPolicePose(officerAt(c,now)),color:'#365781',hat:true})),...livePoliceUnits.filter(unit=>!unit.cruiser).map(unit=>({...clearPolicePose(unit),color:'#365781',hat:true}))];
+   const policePeople=[
+    ...patrols.map((c,index)=>{
+     const officer=clearPolicePose(officerAt(c,now));
+     const leadId=c.leadId||('police-lead-'+(c.id??c.number??index));
+     const visual=policeVisualById.get(leadId)||policeOfficerVisual({officer,id:leadId,index,t,now,player:{x,y},persist:combatStateFor(leadId),shot:combat.shots.get(leadId),caseFile:c,lead:true});
+     return policePerspectivePerson(officer,visual);
+    }),
+    ...livePoliceUnits.filter(unit=>!unit.cruiser).map((unit,index)=>{
+     const pose=clearPolicePose(unit);
+     const visual=policeVisualById.get(unit.id)||policeOfficerVisual({officer:unit,id:unit.id,index,t,now,player:{x,y},persist:combatStateFor(unit.id)||unit,shot:combat.shots.get(unit.id),caseFile:policeCase,lead:!!unit.lead});
+     return policePerspectivePerson(pose,visual);
+    })
+   ];
    const people=[...crowd,...players.filter(p=>!p.vehicle),...policePeople];
    for(const [i,[u,v]] of (inStore()?shopStaff:inMetro()?metroRidersAt(roomKey()):[]).entries())
     people.push({x:u,y:v,color:['#3e7561','#88664c','#5d6694'][i%3]});

@@ -1,5 +1,5 @@
 import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js';
-import {groundPitch,heightFactor} from './city2d-projection.js';
+import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
 import {metre,localLane} from './city2d-grid.js';
 import {storeyMetres} from './city2d-towers.js';
 import {roadCenter} from './city2d-streets.js';
@@ -9,6 +9,7 @@ import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
+import {drawPoliceHeldWeapon} from './city2d-police-visual.js';
 
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
@@ -241,6 +242,12 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     // Two people can pass closer than a metre at busy doors.
     ctx.globalAlpha=Math.min(1,Math.max(0,(q[2]-10)/(1.25*metre)));
     figure(ctx,0,0,entity.color||'#975477',entity.step||0,entity.hat,entity.dir,entity);
+    if(entity.policeVisual||entity.weapon||entity.dropWeapon){
+     drawPoliceHeldWeapon(ctx,stand,{x:0,y:0},entity.policeVisual||{
+      weapon:entity.weapon,dropWeapon:entity.dropWeapon,downed:!!entity.downed,
+      facing:entity.dir||1,aimAngle:entity.aimAngle,firing:!!entity.firing,id:entity.id
+     },entity.shot||null);
+    }
     ctx.restore()
    }});
   }

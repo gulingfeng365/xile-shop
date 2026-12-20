@@ -42,8 +42,9 @@ export function armoryView(s){
  for(const p of Object.values(s.people||{})){
   const c=p.armory?.case;
   if(!c||inCustody(c))continue;
-  for(const unit of c.units||[])policeUnits.push({...combatSnapshot(unit),id:unit.id,x:unit.x,y:unit.y,armed:!!unit.armed,room:c.room,siren:true});
-  if(c.leadOfficer)policeUnits.push({...combatSnapshot(c.leadOfficer),id:c.leadOfficer.id||c.leadId,x:c.leadOfficer.x,y:c.leadOfficer.y,armed:!!c.leadOfficer.armed,room:c.room,siren:true,lead:true});
+  const stars=Math.max(0,Math.min(5,Number(c.level)||0));
+  for(const unit of c.units||[])policeUnits.push({...combatSnapshot(unit),id:unit.id,x:unit.x,y:unit.y,armed:!!unit.armed,room:c.room,siren:true,level:stars,role:unit.role||(stars>=3?'tactical':unit.armed?'armed':'patrol')});
+  if(c.leadOfficer)policeUnits.push({...combatSnapshot(c.leadOfficer),id:c.leadOfficer.id||c.leadId,x:c.leadOfficer.x,y:c.leadOfficer.y,armed:!!c.leadOfficer.armed,room:c.room,siren:true,lead:true,level:stars,role:c.leadOfficer.role||'patrol'});
   if(c.cruiser)policeUnits.push({id:'cruiser',x:c.cruiser.x,y:c.cruiser.y,cruiser:true,siren:true,room:c.room});
  }
  return {npcPolicing:s.npcs.flatMap(n=>{
