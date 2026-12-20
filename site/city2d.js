@@ -5339,6 +5339,13 @@ let civicIdle=false,xuelinFinderQuery=null;
 const activeXuelinFinderStop=()=>$('travel').open?xuelinFinderQuery:null;
 const xuelinFinderState=name=>xuelinValidation.finderState(world,civicValidation.compiled(world),name,
  civicValidation.settled(world)||apricotSix.state(world)==='unavailable');
+// The feeder is certified in idle slices after its short-line dependency.
+// An uncompiled route at a feeder stop is not yet a negative result.
+function civicStopPending(){
+ return !!(world63OwnerPlay&&world&&civicFeederPhasePolicy&&
+  civicFeeder.stops.some(s=>s.i===column(x)&&s.j===row(y))&&
+  !civicValidation.settled(world)&&apricotSix.state(world)!=='unavailable');
+}
 function maybeValidateCivic(){
  if(!civicFeederPhasePolicy||!world||civicIdle||civicValidation.settled(world))return;
  const {west,east,north,south}=civicFeeder.bounds;
@@ -5745,7 +5752,8 @@ function updateAutoTrip(){
   const leg=trip.leg;
   if(!matchingBusLine(leg)){
    if(silverService.localState()==='validating'||
-      apricotLocal.pendingRoute?.(world,leg.line.route))return;
+      apricotLocal.pendingRoute?.(world,leg.line.route)||
+      (leg.line.route===civicFeeder.key&&civicStopPending()))return;
   }else if(silverService.wait(leg)){
    trip.state='wait';return
   }
@@ -5985,6 +5993,12 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
   const checking=pending||campusPending||shortPending||xuelinPending;
   const readyPlan=['walk','bus','bus-partial','metro2','coast-ferry'].includes(plan.kind);
+  if(busRequested&&!readyPlan&&civicStopPending()){
+   // Leave the idle slices to the feeder survey instead of starting a new
+   // city-wide path search on every animation frame and every timer tick.
+   tripConfirm.hidden=true;tripWalkInstead.hidden=true;
+   tripSummary.textContent='正在核对社区接驳的车道和停靠点…';return
+  }
   if(busRequested&&plan.kind==='walk'&&apricotLocal.pendingOrigin(world,column(x),row(y))){
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
    tripSummary.textContent='正在核对出发站的公交线路…';return
@@ -6036,6 +6050,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  }
  refreshTripPlanning=()=>{
   if(openedSerial!==tripApprovalSerial||!tripApproval.open||!canPlanAtFeet())return;
+  if(busRequested&&['pending','unavailable'].includes(preview.plan.kind)&&civicStopPending())return;
   preview=planWithBudget();
   describe(preview.plan);
  };

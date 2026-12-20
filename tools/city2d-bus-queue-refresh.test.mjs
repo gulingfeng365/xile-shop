@@ -112,3 +112,29 @@ test('reject metro-first queues, invalid stations, invented routes, repeated met
   assert.equal(takeBusQueue(s,scope,pose),null);
  }
 });
+
+import {civicFeeder} from '../site/city2d-apricot-civic-geometry.js';
+test('a cold civic feeder waits for its own survey, then verifies the curb or fails closed',()=>{
+ const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const helper=js.slice(js.indexOf('function civicStopPending()'),js.indexOf('function maybeValidateCivic()'));
+ const tick=js.slice(js.indexOf('function updateAutoTrip(){'),js.indexOf('const tripApproval=document'));
+ for(const outcome of ['valid','unavailable','offsite','rejected','moved']){
+  const first={from:'杏花北苑',to:'喜乐市政厅',line:{mode:'公交',name:civicFeeder.name,route:civicFeeder.key}};
+  let surveyed=false,attempts=0;
+  const ctx={world63OwnerPlay:true,world:{},civicFeederPhasePolicy:{},civicFeeder,x:0,y:0,
+   column:()=>outcome==='offsite'?1:9403,row:()=>11617,civicValidation:{settled:()=>surveyed},
+   apricotSix:{state:()=>outcome==='unavailable'?'unavailable':'operating'},apricotLocal:{pendingRoute:()=>false},
+   autoTrip:{state:'verify-wait',leg:first,scope},canvas:{dataset:{}},walkingSheetOpen:()=>false,
+   society:{sessionRejected:()=>false,visualReturnScope:()=>scope,live:()=>true,roadClockPaused:()=>false},
+   document:{hidden:false},canPlanAtFeet:()=>true,matchingBusLine:()=>surveyed&&outcome!=='rejected'?first.line:null,
+   silverService:{localState:()=> 'operating',wait:()=>{attempts++;return outcome!=='moved'}},
+   cancelAutoTrip:()=>{ctx.autoTrip=null},tell:()=>{}};
+  const run=()=>runInNewContext(helper+tick+';updateAutoTrip()',ctx);
+  run();assert.equal(attempts,0);
+  if(['unavailable','offsite'].includes(outcome)){assert.equal(ctx.autoTrip,null);continue}
+  assert.equal(ctx.autoTrip.state,'verify-wait');
+  surveyed=true;run();
+  assert.equal(ctx.autoTrip?.state,outcome==='valid'?'wait':undefined);
+  assert.equal(attempts,outcome==='rejected'?0:1);
+ }
+});

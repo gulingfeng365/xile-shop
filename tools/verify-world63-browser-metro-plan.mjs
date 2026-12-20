@@ -23,14 +23,17 @@ const [, ,bundle,chrome]=process.argv;
 assert.ok(bundle&&chrome,'Pass the built Worker and local Chromium/headless-shell executable');
 const {default:edge}=await import(pathToFileURL(resolve(bundle)).href);
 const scene=region(simulate(0));scene.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(scene,0,()=>{});
+import {civicFeeder} from '../site/city2d-apricot-civic-geometry.js';
+const civic=process.argv.includes('--civic');
 const transfer=process.argv.includes('--transfer');
 const reverse=process.argv.includes('--reverse'),mixed=transfer||process.argv.includes('--mixed');
 installSilverMetro2Entrance(scene,stops.get(metro2Stops[0]),()=>true);
-const src=stops.get(metro2Stops[+reverse]),target=transfer&&reverse?'大学路':metro2Stops[+!reverse];
+const src=stops.get(metro2Stops[+reverse]),target=civic?'银杏路':transfer&&reverse?'大学路':metro2Stops[+!reverse];
 const tile=scene.at(src.i*width,originY(src.j));
-const university=transfer&&!reverse?compilePhysicalBus(scene,silverRightBus).stations.find(s=>s.name==='大学路'):null;
+const university=transfer&&!reverse?compilePhysicalBus(scene,civic?civicFeeder:silverRightBus).stations.find(s=>s.name===(civic?'杏花北苑':'大学路')):null;
 const [sx,sy]=university?[university.footX,university.footY]:tile.stops['metro-'+tile.key];
-const env=sandbox(),raw=1802480205842;
+// Leave time to observe the restored queue before the feeder opens its doors.
+const env=sandbox(),raw=1802480205842-(civic?45000*50:0);
 let clockPaused=true,clockSamplingAt;
 Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
  WORLD_CLOCK:{fetch:()=>Response.json({worldMs:clockPaused?raw:raw+Math.max(0,Date.now()-clockSamplingAt)*50,paused:clockPaused,rate:clockPaused?0:50,revision:clockPaused?1:2})}});
@@ -180,12 +183,12 @@ try{
  assert.ok(match.includes(target)&&match.includes(transfer&&reverse?'站牌':'地铁入口'));
  assert.equal(await evalIn("document.querySelector('#findMapDestination').value"),target);
  await evalIn("document.querySelector('#destinationSearchResults button').click();true");
- const plan=await until(()=>evalIn("document.querySelector('#autoTripApproval[open]')?.innerText.match(/确认并开始|改为步行/)"),'no verified destination',10000);
+ const plan=await until(()=>evalIn("document.querySelector('#autoTripApproval[open]')?.innerText.match(/确认并开始|改为步行/)"),'no verified destination',civic?60000:10000);
  assert.ok(plan);
  const summary=await evalIn("document.querySelector('#autoTripApproval').innerText");
  console.log(pose,summary);
  if(transfer){
-  assert.match(summary,reverse?/喜乐市政厅.*喜乐 2 号线.*银杏路.*A 口.*银杏路公交.*大学路/:/大学路.*银杏路公交.*银杏路.*喜乐 2 号线.*喜乐市政厅.*A 口/);
+  assert.match(summary,civic?/杏花北苑社区接驳.*喜乐市政厅.*喜乐 2 号线.*银杏路.*A 口/:reverse?/喜乐市政厅.*喜乐 2 号线.*银杏路.*A 口.*银杏路公交.*大学路/:/大学路.*银杏路公交.*银杏路.*喜乐 2 号线.*喜乐市政厅.*A 口/);
  }else assert.ok(summary.includes('步行到 '+src.name)&&summary.includes('喜乐 2 号线')&&summary.includes('在 '+target+' 下车')&&summary.includes('从 A 口走出'));
  assert.equal((await getMap()).passenger,undefined);
  if(reload){
@@ -194,8 +197,8 @@ try{
   try{
    const busRide=()=>until(async()=>{
     const p=await getMap();
-    return p?.passenger==='公交'&&p.busVehicle==='silver-bus:01'&&p.busVehicle===p.visibleBus;
-   },'no visible Silver bus',180000);
+    return p?.passenger==='公交'&&p.busVehicle===(civic?civicFeeder.key:'silver-bus:01')&&p.busVehicle===p.visibleBus;
+   },'no visible bus',civic?650000:180000);
    const queueReload=transfer&&!reverse&&process.argv.includes('--queue-reload');
    if(queueReload){
     await until(async()=> (await view())?.state==='wait','no pending bus');
@@ -211,7 +214,7 @@ try{
     assert.equal((await getMap()).passenger,undefined);
    }
    if(transfer&&!reverse)await busRide();
-   await until(async()=> (await view())?.state==='metro-riding','no ride',transfer?180000:38000);
+   await until(async()=> (await view())?.state==='metro-riding','no ride',civic?400000:transfer?180000:38000);
    console.log('onboard',await view(),trips);
    if(transfer&&!queueReload)await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
    await call('Page.reload',{ignoreCache:true});
