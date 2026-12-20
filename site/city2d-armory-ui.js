@@ -10,7 +10,7 @@ import {
 import {cameraShakeOffset,createCasingPool,createExplosionPool,createSmokePool,drawBloodlessImpact,drawImpactSpark,drawLayeredMuzzleFlash,drawMeleeArc,drawPredictedShotFx,drawThrowArc,drawTracer,muzzleFlashSpec,MUZZLE_FLASH_MS,TRACER_MS} from './city2d-combat-fx.js';
 import {weaponClassOf} from './city2d-gear-catalog.js';
 import {catalogEquipmentCards,equippedSlots,filterEquipmentTab} from './city2d-equipment-panel.js';
-import {drawCatalogWeapon} from './city2d-weapon-art.js';
+import {applyHeldWeaponTransform,drawCatalogWeapon,heldWeaponWorldMuzzle} from './city2d-weapon-art.js';
 
 export function armoryUI({snapshot,clock,position,submit,available,clear,notice,aimPoint,walkable,ordinary,facing,solid,lockPoint,refreshWorld,firstPerson,standalone=true,combatTargets=()=>[],combatViewport=()=>null,drivingCannon=()=>null,parkVehicle=()=>{},guideVehicle=()=>{},vehicleBay=()=>null,onStreetShot=()=>null}){
  const panel=document.getElementById('armory');
@@ -134,9 +134,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(angle==null)return null;
   return Math.cos(angle)<0?-1:1;
  }
- function rotatedMuzzle(pos,dx,dy){
-  const angle=Math.atan2(dy,dx),reach=Math.hypot(dx,dy)*0.08+18;
-  return {x:pos.x+Math.cos(angle)*reach,y:pos.y+Math.sin(angle)*reach-10,angle};
+ function rotatedMuzzle(pos,dx,dy,item){
+  const angle=Math.atan2(dy,dx);
+  const face=Math.cos(angle)<0?-1:1;
+  return heldWeaponWorldMuzzle(pos,item||combatHeld()||{model:'ak47'},angle,face,0);
  }
  function drawReticle(ctx,cam,x,y,w,h,d){
   if(!aiming()||firstPerson())return;
@@ -511,9 +512,9 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const pos=position();
   const spec=catalogItem(item.model);
   const side=dx<0?-1:1;
-  const muzzle=rotatedMuzzle(pos,dx,dy);
+  const muzzle=rotatedMuzzle(pos,dx,dy,item);
   const muzzleX=muzzle.x,muzzleY=muzzle.y;
-  lastFxShot={model:item.model,dx,dy,x:pos.x,y:pos.y,at:performance.now(),item};
+  lastFxShot={model:item.model,dx,dy,x:pos.x,y:pos.y,muzzleX,muzzleY,at:performance.now(),item};
   lastFxAt=performance.now();
   shakeAt=performance.now();
   if(spec?.kind!=='melee'&&spec?.kind!=='throwable'){
@@ -596,7 +597,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   firePad.dataset.zone=zone||'idle';
   firePad.toggleAttribute('data-dragging',zone==='aim'||zone==='trigger');
   const knob=firePad.querySelector('i');
-  if(knob)knob.style.transform=zone==='idle'?'':`translate(${dx*0.45}px,${dy*0.45}px)`;
+  if(knob){
+   if(zone==='idle')knob.style.transform='';
+   else{
+    const held=clampKnob(dx,dy);
+    knob.style.transform=`translate(${held.dx*0.62}px,${held.dy*0.62}px)`;
+   }
+  }
  }
  function applyJoystickIntent(intent){
   if(intent.fire==='auto'){
@@ -644,7 +651,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   applyJoystickIntent(intent);
   fireGesture.zone=zone.zone;
-  setJoystickVisual(zone.zone,dx,dy);
+   setJoystickVisual(zone.zone,dx,dy);
+ }
+ function clampKnob(dx,dy){
+  const radius=joystickRadius();
+  const dist=Math.hypot(dx,dy);
+  if(dist<=radius||dist<1)return {dx,dy};
+  return {dx:dx/dist*radius,dy:dy/dist*radius};
  }
  function endFireGesture(e,cancelled=false){
   if(!fireGesture||(e&&(e.pointerId!==fireGesture.id||e.pointerId!==firePointer)))return;
@@ -729,6 +742,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   if(firePad){
    firePad.hidden=!combatHud;
+   firePad.style.display=combatHud?'block':'none';
    firePad.setAttribute('aria-label',fireState.label||'射击');
    const badge=firePad.querySelector('[data-ammo]');
    if(badge)badge.textContent=fireState.visible?(fireState.rounds+'/'+(fireState.reserve||0)):'';
@@ -857,12 +871,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const angle=aimAngle();
   const face=angle==null?(dir<0?-1:1):(Math.cos(angle)<0?-1:1);
   ctx.save();
-  if(angle==null){ctx.scale(face,1);ctx.translate(7.5,-17)}
-  else{
-   ctx.rotate(angle);
-   if(face<0)ctx.scale(1,-1);
-   ctx.translate(7.5,face<0?17:-17);
-  }
+  applyHeldWeaponTransform(ctx,{angle,face});
   drawSidearm(ctx,item,{age});
   const localAge=lastFxShot&&lastFxShot.model===item.model?performance.now()-lastFxAt:1000;
   const flashAge=Math.min(age,localAge);
@@ -888,12 +897,12 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const {age,dx,dy,x,y,impact}=shot;
   if(age<TRACER_MS&&Math.hypot(dx,dy)>3){
    const height=[16,impact?.kind==='player'||impact?.kind==='npc'||impact?.kind==='protected'?15:5];
-   const [muzzle]=sidearmMuzzle(shot.item,age);
    const aim=Math.atan2(dy,dx);
+   const face=Math.cos(aim)<0?-1:1;
+   const muzzle=heldWeaponWorldMuzzle({x,y},shot.item,aim,face,age);
    const pointAt=f=>{
     const lift=height[0]+(height[1]-height[0])*f;
-    const hand=(7.5+muzzle)*(1-f);
-    const hx=Math.cos(aim)*hand,hy=Math.sin(aim)*hand;
+    const hx=(muzzle.x-x)*(1-f),hy=(muzzle.y-y)*(1-f);
     const a=ctx.orbit||0,pitch=a?.62:1;
     return [x+dx*f+Math.cos(a)*hx-Math.sin(a)*hy-Math.sin(a)*lift/pitch,
      y+dy*f+Math.sin(a)*hx+Math.cos(a)*hy-Math.cos(a)*lift/pitch];
@@ -951,7 +960,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    const ry=(wx-origin[0])*s+(wy-origin[1])*c;
    return [cam.sx+rx*cam.scale,cam.sy+ry*cam.scale*(cam.pitch||1)];
   };
-  const muzzle=project(lastFxShot.x,lastFxShot.y-16);
+  const muzzle=project(lastFxShot.muzzleX??lastFxShot.x,lastFxShot.muzzleY??(lastFxShot.y-16));
   const impact=project(lastFxShot.x+(lastFxShot.dx||0),lastFxShot.y+(lastFxShot.dy||0)-8);
   ctx.save();
   ctx.setTransform(dpr,0,0,dpr,0,0);
