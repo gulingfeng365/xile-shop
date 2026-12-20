@@ -1150,7 +1150,12 @@ function combatStreetTargets(){
 }
 function resolveVehicleImpacts(now){
  if(!world63OwnerPlay||indoor()||car){lastVehiclePose.clear();return}
- const people=crowd.map(p=>({id:p.id,x:p.x,y:p.y}));
+ // The render pass applies the accumulated knockback to each fresh street
+ // pose. Test that same position without mutating the crowd a second time.
+ const people=crowd.map(p=>{
+  const offset=impactOffsets.get(p.id);
+  return {id:p.id,x:p.x+(offset?.x??0),y:p.y+(offset?.y??0),base:p};
+ });
  // A rider shares the vehicle pose. Keep testing other pedestrians on the road.
  if(!silverRide&&!streetTramRide&&!trainRide&&!coastRide&&!cab&&!bridgeRide&&!passage)
   people.unshift({id:'player',x,y,player:true});
@@ -1184,7 +1189,8 @@ function resolveVehicleImpacts(now){
     const hit=applyImpactVitals(playerImpact||{health:society?.tradeSnapshot()?.me?.health??100,vitals:{natural:society?.tradeSnapshot()?.me?.vitals?.natural??30}},speed,now);
     if(hit.applied){playerImpact=hit.actor;tell(impactCaption(hit.hit))}
    }else{
-    impactOffsets.set(person.id,{x:pushed.x-person.x,y:pushed.y-person.y});
+    person.x=pushed.x;person.y=pushed.y;
+    impactOffsets.set(person.id,{x:pushed.x-person.base.x,y:pushed.y-person.base.y});
     const hit=applyImpactVitals(impactActors.get(person.id)||{health:100,vitals:{natural:30}},speed,now);
     if(hit.applied){
      impactActors.set(person.id,hit.actor);
