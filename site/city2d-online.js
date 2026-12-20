@@ -138,7 +138,9 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
  }
  addEventListener('pagehide',leave);
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
- setInterval(refresh,1200);
+ // A slow heartbeat must not enqueue more ticks ahead of explicit actions.
+ // Each actual request samples the latest position when it starts.
+ setInterval(()=>{if(!pending)refresh()},1200);
  setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing)refresh()}},240);
  return {
   refresh,walkingFresh,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,

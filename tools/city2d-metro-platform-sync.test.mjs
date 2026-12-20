@@ -42,3 +42,23 @@ test('arrival on an existing train does not require platform presence',async()=>
  assert.equal((await send({...ride,op:'arrive'})).ok,true);
  assert.deepEqual(calls,['arrive']);
 });
+
+test('periodic presence cannot build a queue ahead of a platform confirmation',async()=>{
+ const timers=[],calls=[],release=[];
+ const ctx={document:{hidden:false,addEventListener(){},getElementById:()=>null},performance:{now:()=>5},
+  addEventListener(){},setInterval:(fn,ms)=>{timers[ms]=fn},AbortSignal:{timeout:()=>null},
+  fetch:async(url,{body})=>{calls.push(JSON.parse(body).room);await new Promise(r=>release.push(r));
+   return {ok:true,json:async()=>({nearby:[]})}}};
+ let room='street';
+ const net=runInNewContext(neighborhood+';neighborhood',ctx)(()=>({room,x:420,y:220}),()=>true);
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ timers[1200]();await tick();
+ for(let i=0;i<5;i++)timers[1200]();
+ room='metro-0:1';
+ const confirm=net.refresh();
+ release.shift()();await tick();
+ assert.deepEqual(calls,['street','metro-0:1']);
+ release.shift()();await tick();
+ assert.equal(calls.length,2);
+ assert.equal(await confirm,true);
+});
