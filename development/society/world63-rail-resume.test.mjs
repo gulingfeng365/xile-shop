@@ -9,7 +9,7 @@ import {connections,terminals,railAxes} from '../../site/city2d-hubs.js';
 import {metro2Gate} from '../../site/city2d-corridors.js';
 import {consist} from '../../site/city2d-terminal.js';
 import {trainPosition} from '../../site/city2d-alignment.js';
-import {railwayPassage,railwayElapsed,railMotionProtocol} from '../../site/city2d-rail-resume.js';
+import {railwayPassage,railwayRestorablePassage,railwayElapsed,railMotionProtocol,matchesRailwayArrival,railwayArrivalMemory} from '../../site/city2d-rail-resume.js';
 
 test('official G102 continued across two authenticated sessions, after pause and beyond arrival',{skip:!national},async()=>{
  const {db,XILE_DB}=sandbox();
@@ -21,6 +21,8 @@ test('official G102 continued across two authenticated sessions, after pause and
   act(state,person.id,{type:'shop',firm:6,price:18});
   Object.assign(state.people[person.id],{cid:'fixture-'+person.id,generation:2});
  }
+ const epochId='national-initial-world.formal.v1',epochMs=worldMs-1000;
+ db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',epochId,'initial-national-world',0,1,epochMs);
  db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
  const clock={protocol:railMotionProtocol,revision:3,motionMs,worldMs,paused:false,rate:1.5};
  const env={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB,WORLD_CLOCK:{fetch:()=>Response.json(clock)}};
@@ -42,6 +44,8 @@ test('official G102 continued across two authenticated sessions, after pause and
  const created=await commit.json();
  const raw=created.me.railJourney,auth=railwayPassage(raw,line,created.me.generation);
  assert.ok(auth);
+ assert.equal(auth.cid,created.me.cid);
+ assert.match(auth.worldScope,/^[a-f0-9]{64}$/);
  assert.equal(auth.departMotion,motionMs);
  assert.equal(auth.arriveMotion,motionMs+line.seconds*1000);
  assert.notEqual(auth.departMotion,Math.floor(auth.departedAt/50));
@@ -56,6 +60,8 @@ test('official G102 continued across two authenticated sessions, after pause and
  const rebound=await get(refresh);
  assert.equal(rebound.me.cid,created.me.cid);
  assert.equal(rebound.me.railJourney.id,auth.id);
+ assert.equal(rebound.visualReturnScope,auth.worldScope);
+ assert.deepEqual(railwayRestorablePassage(rebound.me.railJourney,line,rebound.me,rebound.visualReturnScope),auth);
  const elapsed=railwayElapsed(rebound.me.railJourney,rebound.trafficClock.motionMs);
  assert.equal(elapsed,17781);
  const axis=railAxes.find(it=>it.name===line.name);
@@ -75,10 +81,89 @@ test('official G102 continued across two authenticated sessions, after pause and
  assert.equal(railwayElapsed(arrivedView.me.railJourney,arrivedView.trafficClock.motionMs),line.seconds*1000);
  assert.equal((await req(refresh,{...arrive,journey:'different-trip',request:'different-arrival'})).status,409);
  assert.equal((await req(stranger.token,arrive)).status,409);
- const arrived=await (await req(refresh,arrive)).json();
+
+ // A different native life at the same account/generation cannot claim the
+ // in-flight result. Synthetic DB-only role rotation, with no backfill.
+ const setCID=cid=>db.prepare(`UPDATE society_entities SET body=json_set(body,'$.cid',?)
+  WHERE kind='people' AND entity_id=?`).run(cid,rider.id);
+ const receipts=()=>db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=?').get(rider.id).n;
+ assert.equal(receipts(),1);
+ setCID('fixture-replaced-role');
+ const rotated=await get(refresh);
+ assert.equal(rotated.visualReturnScope,auth.worldScope);
+ assert.equal(rotated.me.generation,auth.generation);
+ assert.equal(railwayRestorablePassage(rotated.me.railJourney,line,rotated.me,rotated.visualReturnScope),null);
+ assert.equal((await req(refresh,{...arrive,request:'fixture-arrive-other-role'})).status,409);
+ assert.equal(receipts(),1);
+ setCID(auth.cid);
+
+ // A genuine but different initialization epoch also refuses continuation.
+ const setEpoch=ms=>db.prepare("UPDATE society_receipts SET world_ms=? WHERE actor='' AND request_id=?").run(ms,epochId);
+ setEpoch(epochMs+1);
+ const nextEpoch=await get(refresh);
+ assert.notEqual(nextEpoch.visualReturnScope,auth.worldScope);
+ assert.equal(railwayRestorablePassage(nextEpoch.me.railJourney,line,nextEpoch.me,nextEpoch.visualReturnScope),null);
+ assert.equal((await req(refresh,{...arrive,request:'fixture-arrive-other-epoch'})).status,409);
+ assert.equal(receipts(),1);
+ setEpoch(epochMs);
+
+ const local = new Map();
+ const storage=()=>({
+  getItem:key=>local.get(key)??null,
+  setItem:(key,value)=>local.set(key,value),
+  removeItem:key=>local.delete(key)
+ });
+ const pending=()=>railwayArrivalMemory({storage,now:()=>10000});
+ assert.equal(pending().remember(auth,rebound.me,rebound.visualReturnScope),true);
+ // Commit reached the server, but reload can discard the answer before the
+ // old frame places the rider in the new hall.
+ const lostReply=await req(refresh,arrive);
+ assert.equal(lostReply.status,200);
+ await lostReply.body?.cancel();
+ const arrived=await get(refresh);
  assert.equal(arrived.me.railJourney,undefined);
  assert.equal(arrived.me.railHistory[0].id,auth.id);
  assert.equal(arrived.me.railHistory[0].to,to);
+ assert.equal(arrived.me.railHistory[0].from,from);
+ assert.equal(arrived.me.railHistory[0].cid,auth.cid);
+ assert.equal(arrived.me.railHistory[0].worldScope,auth.worldScope);
+ assert.equal(arrived.me.railHistory[0].confirmedMotion,clock.motionMs);
+ const reloaded=pending();
+ assert.equal(reloaded.receipt(arrived.me,arrived.visualReturnScope,clock.motionMs-1),null);
+ const handoff=reloaded.receipt(arrived.me,arrived.visualReturnScope,clock.motionMs);
+ assert.deepEqual(handoff,arrived.me.railHistory[0]);
+ assert.equal(handoff.to,to);
+ assert.equal(reloaded.markPlaced(handoff,arrived.me,arrived.visualReturnScope,clock.motionMs),true);
+ const nextReload=pending();
+ assert.equal(nextReload.receipt(arrived.me,arrived.visualReturnScope,clock.motionMs),null);
+ assert.equal(nextReload.placed(arrived.me,arrived.visualReturnScope,clock.motionMs).acceptedRoom,null);
+ const destination=terminals.find(q=>q.name===to);
+ const sample={room:'metro-'+blockKey(destination.i,destination.j)+':1',x:metro2Gate.x,y:metro2Gate.y};
+ const matchesDestination=s=>s.room===sample.room;
+ const pos=()=>db.prepare('SELECT room,x,y FROM society_presence WHERE actor=?').get(rider.id);
+ const oldPosition=pos();
+ assert.notEqual(oldPosition.room,sample.room);
+ assert.equal(nextReload.presenceTicket(arrived.me,arrived.visualReturnScope,clock.motionMs,oldPosition,matchesDestination),null);
+ const sent=nextReload.presenceTicket(arrived.me,arrived.visualReturnScope,clock.motionMs,sample,matchesDestination);
+ assert.ok(sent);
+ assert.equal(nextReload.acceptPresence(sent,{nearby:[]},arrived.me,arrived.visualReturnScope,clock.motionMs),false);
+ // The verified owner's real application presence handler must write the
+ // sampled destination room and return its acknowledgement (synthetic D1).
+ const ack=await app.fetch(new Request(url+'/presence',{method:'POST',headers:{
+  Origin:'https://example.invalid','X-Xile-Map-Mode':'national-63','Content-Type':'application/json',Cookie:'__Host-xile_session='+refresh
+ },body:JSON.stringify(sample)}),env);
+ assert.equal(ack.status,200);
+ const acknowledged=await ack.json();
+ assert.equal(typeof acknowledged.alias,'string');
+ assert.deepEqual({...pos()},sample);
+ assert.equal(nextReload.acceptPresence(sent,acknowledged,arrived.me,arrived.visualReturnScope,clock.motionMs),true);
+ assert.equal(pending().placed(arrived.me,arrived.visualReturnScope,clock.motionMs).acceptedRoom,sample.room);
+ // No ordinary new tab is placed by completed history alone.
+ assert.equal(railwayArrivalMemory({storage:()=>null}).receipt(arrived.me,arrived.visualReturnScope,clock.motionMs),null);
+ const afterReload=await get(refresh);
+ assert.equal(afterReload.me.railJourney,undefined);
+ assert.equal(matchesRailwayArrival(afterReload.me.railHistory[0],auth,afterReload.me,afterReload.visualReturnScope),true);
+ assert.equal((await req(refresh,{...arrive,request:'fixture-second-arrival'})).status,409);
  assert.equal((await (await req(rider.token,arrive)).json()).replay,true);
  assert.deepEqual((await get(rider.token)).me.railHistory,arrived.me.railHistory);
  assert.deepEqual(db.prepare('SELECT delta FROM society_receipts WHERE actor=? ORDER BY version').all(rider.id).map(r=>r.delta),[0,0]);

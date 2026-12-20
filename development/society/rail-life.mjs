@@ -6,12 +6,24 @@ import {profile} from '../../site/city2d-reactions.js';
 import {freshArmory,lawRecord} from './armory-law.mjs';
 import {statute} from './statutes.mjs';
 import {g102LuggageCooldown,g102LuggageRelief,g102NearbyRack,g102RackApproaches} from '../../site/city2d-g102-cabin.js';
-import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
+import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,hasRailwayRoleBinding,legacyRailArrival,railMotionProtocol,railwayPassage,railwayRoleBinding,transitCabinLocation} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
 const second=50000;
 const trains=connections.filter(q=>q.mode==='高铁'||q.mode==='普通铁路');
 const g102=trains.find(q=>q.name==='G102'&&q.mode==='高铁');
+
+// An authenticated fresh, fully certified high-speed board is the only
+// point that can bind a native CID/epoch. No old journey is restamped.
+export function freshOfficialRailJourneyBinding({formal,role,previous,action,worldScope}={}){
+ const ride=role?.railJourney;
+ const binding=railwayRoleBinding(role,worldScope);
+ if(formal!==true||!binding||previous===undefined||action?.type!=='railLife'||action.op!=='board'||
+    !ride||ride===previous||ride.id===previous?.id||hasRailwayRoleBinding(ride)||
+    ride.id!==action.request||ride.line!==action.line||ride.from!==action.from||ride.to!==action.to)return null;
+ const line=trains.find(c=>c.mode==='高铁'&&c.name===ride.line);
+ return railwayPassage(ride,line,role.generation)?binding:null;
+}
 
 const limit=habits.tobacco.limit;
 function onBoard(s,p,line){
@@ -72,11 +84,14 @@ export function commuter(s,line,from,roll=Math.random){
   tempted?n.name+'攥紧衣角：“有点难熬，等下车再说吧。”':n.name+'放好行李，坐在窗边看风景。';
  return n.last
 }
-function completeJourney(p,worldNow){
+function completeJourney(p,worldNow,motionNow){
  const journey=p.railJourney;
  const {line,from,to,until,departedAt}=journey;
  const entry={line,from,to,arrivedAt:journey.motionProtocol?worldNow:until};
- if(journey.motionProtocol)Object.assign(entry,{id:journey.id,generation:journey.generation});
+ if(journey.motionProtocol){
+  Object.assign(entry,{id:journey.id,generation:journey.generation});
+  if(hasRailwayRoleBinding(journey))Object.assign(entry,{cid:journey.cid,worldScope:journey.worldScope,confirmedMotion:motionNow});
+ }
  if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
  p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
  delete p.railJourney
@@ -251,7 +266,7 @@ function g102Luggage(active){
   check(journey?.line===a.line,'车次不匹配');
   if(journey.motionProtocol)check(validMotion(clock)&&journey.id===a.journey&&journey.generation===(p.generation??0),'未找到此行程');
   check(!railInProgress(journey,s.now,clock),'列车尚未到站');
-  completeJourney(p,s.now);return [0,'已下车']
+  completeJourney(p,s.now,clock?.motionMs);return [0,'已下车']
  }
  check(a.op==='smoke'&&p.tobacco>0&&!p.tram,'没有烟草或正在值乘');
  check(p.lighter>0||p.matches>0,'需要打火机或火柴');
