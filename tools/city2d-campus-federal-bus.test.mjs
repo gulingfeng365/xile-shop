@@ -21,7 +21,7 @@ test('both long bus sections physically compile and join walking from the old Un
  assert.ok(route.stations.every(p=>Math.hypot(p.footX-p.doorX,p.footY-p.doorY)<44));
  const [campus,north]=route.stations;
  const configs={width:world.w,maxNodes:70000,passable:(u,v)=>!blocker('street',u,v,world,true)};
- for(const [i,a,b] of [[0,[7844220,8347169],foot(campus)],[1,foot(north),[7890300,8343720]]]){
+ for(const [i,a,b] of [[0,[7844220,8347161],foot(campus)],[1,foot(north),[7890300,8343720]]]){
   for(const [from,to] of [[a,b],[b,a]]){
    const path=findFootPath(from,to,configs);
    assert.ok(path.length>20&&path.length<500);
@@ -56,7 +56,7 @@ test('near either physical stop the shared adapter remains hidden until it valid
 test('destination search from the public University sign offers the proved ride with a real final walk to the Palace',()=>{
  const [a,b]=route.stations,names=[a.name,b.name],line={route:spec.key,mode:'公交',path:names};
  const stops=new Map(route.stations.map(p=>[p.name,{x:p.footX,y:p.footY}]));
- const old={x:7844220,y:8347169},palace={name:'总统府',x:7890300,y:8343720};
+ const old={x:7844220,y:8347161},palace={name:'总统府',x:7890300,y:8343720};
  const mode=new Set(['公交']), walkable=(x,y)=>!blocker('street',x,y,world,true);
  const cfg={width:world.w,walkable};
  const walk=(a,b)=>walkingConnectionDistance(a,b,cfg);

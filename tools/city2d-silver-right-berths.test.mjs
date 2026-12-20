@@ -25,7 +25,8 @@ test('official Silver closed loop keeps both right-hand curbs, the published cro
  const survey=silverRightPedestrianApproach(world);
  assert.ok(survey);assert.deepEqual(survey.points[0],streetStops.bus.slice(0,2));
  const curb=route.stations.map(s=>({x:s.footX,y:s.footY}));
- assert.deepEqual(curb,[{x:7843625,y:8346762},{x:7844220,y:8347169}]);
+ assert.equal(pedestrianRoadPlace(world.at(curb[1].x,curb[1].y),curb[1].x,curb[1].y),null);
+ assert.deepEqual(curb,[{x:7843625,y:8346762},{x:7844220,y:8347161}]);
  assert.deepEqual(survey.points.at(-1),[curb[0].x,curb[0].y]);
  assert.ok(survey.distance<650);
  const pz=survey.points[2];assert.equal(pedestrianRoadPlace(world.at(pz[0]-30,pz[1]),pz[0]-30,pz[1]),'zebra');
