@@ -1,3 +1,4 @@
+import {metro2Link,metro2Name} from './city2d-corridors.js';
 const validScope=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const prefix='xile.world63.visual-return.v1:';
 const coord=n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
@@ -128,6 +129,15 @@ function busQueuePlan(scope,pose,source){
  const legs=[],seen=new Set();
  for(const part of source.legs){
   const {from,to,line}=part??{};
+  // Restore itinerary intent only. The first leg remains a bus verified
+  // against the live curb. Metro boarding still requires a fresh service.
+  if(line?.mode==='地铁'){
+   if(!legs.length||legs.some(l=>l.line.mode==='地铁')||!metro2Link(from,to)||
+      line.route!=='metro2:'+from+'>'+to||seen.has(line.route))return null;
+   seen.add(line.route);
+   legs.push({from,to,line:{mode:'地铁',route:line.route,label:metro2Name,path:[from,to]}});
+   continue;
+  }
   if(line?.mode!=='公交'||from===to||![from,to,line.name,line.route].every(text)||seen.has(line.route))return null;
   seen.add(line.route);
   legs.push({from,to,line:{mode:'公交',name:line.name,route:line.route}});

@@ -81,3 +81,34 @@ test('the real pagehide and map reveal keep a waiting trip distinct from a saved
  runInNewContext(reveal+';revealStreetView()',ctx);
  assert.equal(ctx.busCaption.textContent,'正在核对候车点「杏花北苑东站」和实车班次。');
 });
+
+import {persistBoardedRide,readBoardedRide} from '../site/city2d-bus-ride-resume.js';
+import {metro2Name,metro2Stops} from '../site/city2d-corridors.js';
+const train=(from,to)=>({from,to,line:{mode:'地铁',route:'metro2:'+from+'>'+to,label:metro2Name,path:[from,to]}});
+test('reload while waiting for a bus keeps a later Metro 2 transfer, never a boarding proof',()=>{
+ for(const [from,to] of [metro2Stops,[...metro2Stops].reverse()]){
+  const s=tab(),first={...leg,from:'大学路',to:from},metro=train(from,to);
+  const tail={from:to,to:'杏花北苑',line:{mode:'公交',name:'社区接驳',route:'feeder'}};
+  const plan={...trip,legs:[{},first,{...metro,service:'untrusted',paid:true},tail],leg:first};
+  saveBusQueue(s,scope,pose,plan,{...wait,from:first.from,to:first.to,planned:first});
+  const result=takeBusQueue(s,scope,pose);
+  assert.equal(result?.state,'verify-wait');
+  assert.deepEqual(result.legs,[first,metro,tail]);
+  assert.equal(result.leg,result.legs[0]);
+  assert.equal(takeBusQueue(s,scope,pose),null);
+  saveBusQueue(s,scope,pose,result,null);
+  assert.deepEqual(takeBusQueue(s,scope,pose),result);
+  assert.equal(readBoardedRide(s(),scope),null);
+  assert.ok(persistBoardedRide(s(),scope,{key:'bus',from:first.from,to:from},result));
+  assert.deepEqual(readBoardedRide(s(),scope).autoTrip.legs,result.legs);
+ }
+});
+test('reject metro-first queues, invalid stations, invented routes, repeated metro or rail',()=>{
+ const metro=train(...metro2Stops);
+ for(const legs of [[metro],[leg,train('未知','银杏路')],[leg,{...metro,line:{...metro.line,route:'fake'}}],
+  [leg,metro,train(...[...metro2Stops].reverse())],[leg,{...metro,line:{...metro.line,mode:'高铁'}}]]){
+  const s=tab();
+  saveBusQueue(s,scope,pose,{...trip,state:'verify-wait',index:0,leg:legs[0],legs},null);
+  assert.equal(takeBusQueue(s,scope,pose),null);
+ }
+});

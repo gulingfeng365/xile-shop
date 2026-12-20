@@ -196,10 +196,24 @@ try{
     const p=await getMap();
     return p?.passenger==='公交'&&p.busVehicle==='silver-bus:01'&&p.busVehicle===p.visibleBus;
    },'no visible Silver bus',180000);
+   const queueReload=transfer&&!reverse&&process.argv.includes('--queue-reload');
+   if(queueReload){
+    await until(async()=> (await view())?.state==='wait','no pending bus');
+    await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
+    const previous=await evalIn('performance.timeOrigin');
+    console.log('before queue reload',await view());
+    await call('Page.reload',{ignoreCache:true});
+    await until(async()=>{
+     const next=await evalIn('performance.timeOrigin');
+     return next&&next!==previous&&(await view())?.state==='wait';
+    },'missing restored queue');
+    console.log('after queue reload',await view());
+    assert.equal((await getMap()).passenger,undefined);
+   }
    if(transfer&&!reverse)await busRide();
    await until(async()=> (await view())?.state==='metro-riding','no ride',transfer?180000:38000);
    console.log('onboard',await view(),trips);
-   if(transfer)await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
+   if(transfer&&!queueReload)await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
    await call('Page.reload',{ignoreCache:true});
    if(transfer&&reverse)await busRide();
    await until(async()=> (await view())?.text?.includes('已到目的地：'+target),'missing exit after reload',transfer?120000:20000);
