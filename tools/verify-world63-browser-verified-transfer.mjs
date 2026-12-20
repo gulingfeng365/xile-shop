@@ -115,6 +115,9 @@ try{
    const p=await getMap();
    return p?.passenger==='公交'&&p.busVehicle===ride.busVehicle&&await state()==='ride'&&p
   },'Lost boarded vehicle on reload',14000);
+  await waitVehicle(()=>evalIn(`document.querySelector('#pin').textContent==='公交车内'&&
+   document.querySelector('#action').disabled&&document.querySelector('#quick').disabled&&
+   document.querySelector('#action').textContent==='乘车中'`),'Stale street location or action after boarding',4000);
   console.log({restored:saved.busVehicle});
  };
  await waitVehicle(async()=>await state()==='wait','No first bus wait state',12000);
@@ -132,6 +135,7 @@ try{
  await resume(eastRide);
 
  const done=await until(async()=>{const p=await getMap();return !p?.busVehicle&&await state()==='arrived'&&p},'No confirmed destination arrival',64000);
+ assert.equal(await evalIn("document.querySelector('#pin').textContent==='公交车内'"),false);
  assert.ok(Math.hypot(done.x-lastStop.footX,done.y-lastStop.footY)<17);
  assert.equal(env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(a.id).deposit,2000);
  assert.deepEqual(exceptions,[]);

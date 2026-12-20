@@ -1199,6 +1199,14 @@ function streetInspection(){
  })?.vehicle??null
 }
 function streetInspectionAction(action,k){
+ // Street interactions are unavailable until the passenger alights.
+ if(silverRide){
+  delete action.dataset.roadInspection;delete action.dataset.silverPlatform;
+  const pin=$('pin');
+  if(pin.textContent!=='公交车内')pin.textContent='公交车内';
+  if(action.textContent!=='乘车中')action.textContent='乘车中';
+  action.disabled=true;return
+ }
  const leg=silverPlatformInteraction(k);
  if(leg){
   delete action.dataset.roadInspection;
@@ -2940,6 +2948,7 @@ function pad(){
  }
  const byStall=marketHere(),rally=nearbyAssembly();
  streetInspectionAction($('action'),near());
+ if(silverRide){quick.disabled=true;if(quick.textContent!=='乘车中')quick.textContent='乘车中';return}
  const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
  quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
