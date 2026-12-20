@@ -5685,6 +5685,8 @@ function updateAutoTrip(){
   if(next?.line?.mode==='地铁'){
    const gate=metroStreetGate(next.from);
    if(!gate||!startAutoWalk({...gate,name:next.from},true)){cancelAutoTrip();tell('已下车，但未能开始前往地铁站。');return}
+   // Metro stores the index of the leg after the train, as at initial departure.
+   autoTrip.leg=next;autoTrip.index++;
    autoTrip.metro=true;autoTrip.from=next.from;autoTrip.to=next.to;autoTrip.state='metro-approach';
    return
   }
