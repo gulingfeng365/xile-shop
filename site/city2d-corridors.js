@@ -159,7 +159,7 @@ export function metro2AutoJourney({from,to,modes,gate,walk,longWalk}){
  return best
 }
 
-// This tab remembers a final walk, never a seat, position or arrival.
+// This tab remembers route intent, never a seat, position or arrival.
 // The caller must have already resumed a server-confirmed metro journey.
 const metroWalkKey='xile.world63.metro-walk.v1';
 function metroWalkIdentity(scope,me){
@@ -171,13 +171,35 @@ function metroWalkIdentity(scope,me){
 export function clearMetroWalk(storage){
  try{storage().removeItem(metroWalkKey)}catch{}
 }
+// Copy only the identifiers used to look up live bus lines. The planner
+// permits six boardings in all, including the currently accepted metro.
+function remainingBuses(legs){
+ if(!Array.isArray(legs)||!legs.length||legs.length>5)return null;
+ const result=[],seen=new Set();
+ for(const leg of legs){
+  const {from,to,line}=leg??{};
+  if(line?.mode!=='公交'||from===to||seen.has(line.route)||
+     ![from,to,line.route,line.name].every(v=>typeof v==='string'&&v.trim()&&v.length<=160))return null;
+  seen.add(line.route);
+  result.push({from,to,line:{mode:'公交',route:line.route,name:line.name}});
+ }
+ return result;
+}
 export function rememberMetroWalk(storage,me,trip){
  clearMetroWalk(storage);
  const key=metroWalkIdentity(trip.scope,me),ride=me?.metro2Journey;
  if(!key||trip.service!==ride.id||trip.from!==ride.from||trip.to!==ride.to||
-    trip.state!=='metro-riding'||trip.legs?.[trip.index])return;
+    trip.state!=='metro-riding')return;
+ let buses;
+ if(trip.legs!=null){
+  if(!Array.isArray(trip.legs)||!Number.isInteger(trip.index)||trip.index<1||trip.index>trip.legs.length)return;
+  if(trip.index<trip.legs.length){
+   buses=remainingBuses(trip.legs.slice(trip.index));
+   if(!buses)return;
+  }
+ }
  const {name,x,y}=trip.destination;
- try{storage().setItem(metroWalkKey,JSON.stringify({key,name,x,y}))}catch{}
+ try{storage().setItem(metroWalkKey,JSON.stringify({key,name,x,y,buses}))}catch{}
 }
 export function resumeMetroWalk(storage,scope,me){
  const key=metroWalkIdentity(scope,me);
@@ -186,8 +208,11 @@ export function resumeMetroWalk(storage,scope,me){
   const saved=JSON.parse(storage().getItem(metroWalkKey));
   if(saved?.key!==key||typeof saved.name!=='string'||!saved.name||saved.name.length>160||
      !Number.isFinite(saved.x)||!Number.isFinite(saved.y))return null;
+  const legs=saved.buses===undefined?undefined:remainingBuses(saved.buses);
+  if(legs===null)return null;
   const {id,from,to}=me.metro2Journey;
   return {metro:true,state:'metro-riding',service:id,scope,from,to,
+   ...(legs?{legs,index:0}:{}),
    destination:{name:saved.name,x:saved.x,y:saved.y}};
  }catch{return null}
 }
