@@ -1173,15 +1173,23 @@ function resolveVehicleImpacts(now){
  for(const [vid,body] of samples){
   if(!body)continue;
   const prev=previous.get(vid);
-  lastVehiclePose.set(vid,{x:body.x,y:body.y,at:now});
+  const pose={x:body.x,y:body.y,at:now};
+  lastVehiclePose.set(vid,pose);
   const elapsed=now-prev?.at;
-  if(!(elapsed>0&&elapsed<=250)||body.stopped)continue;
-  const speed=Math.hypot(body.x-prev.x,body.y-prev.y)*1000/elapsed;
-  if(speed<=IMPACT_CRAWL_SPEED)continue;
+  const speed=elapsed>0&&elapsed<=250&&!body.stopped
+   ?Math.hypot(body.x-prev.x,body.y-prev.y)*1000/elapsed:0;
+  if(speed<=IMPACT_CRAWL_SPEED&&!prev?.contacts)continue;
   for(const person of people){
+   // Keep a contact through a stop or crawl until the bodies separate.
+   // Only actual impacts start a contact, so a parked car can still pull away.
+   if(prev?.contacts?.has(person.id)){
+    if(vehiclePersonOverlap(body,person,8))(pose.contacts??=new Set()).add(person.id);
+    continue;
+   }
+   if(speed<=IMPACT_CRAWL_SPEED||!vehiclePersonOverlap(body,person,8))continue;
    const tile=world.at(person.x,person.y);
    if(sidewalkSafeFromTraffic(pedestrianRoadPlace(tile,person.x,person.y)))continue;
-   if(!vehiclePersonOverlap(body,person,8))continue;
+   (pose.contacts??=new Set()).add(person.id);
    if(!impactTracker.allow(vid,person.id,now))continue;
    const pushed=knockbackPerson(body,person,{speed,walkable:(u,v)=>walkable(u,v,0)});
    if(person.player){
