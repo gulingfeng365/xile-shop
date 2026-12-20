@@ -12,28 +12,32 @@ export function vehiclePersonOverlap(body,person,radius=8){
 
 export function impactNormal(body,person){
  const dx=person.x-body.x,dy=person.y-body.y;
- const p=dx*(body.c||1)+dy*(body.s||0),q=dy*(body.c||1)-dx*(body.s||0);
+ const p=dx*(body.c??1)+dy*(body.s??0),q=dy*(body.c??1)-dx*(body.s??0);
  const absP=Math.abs(p),absQ=Math.abs(q);
  const along=absP/(body.halfLength||1),across=absQ/(body.halfWidth||1);
  if(across>=along){
-  const sign=q===0?(body.s||0)>=0?1:-1:Math.sign(q);
-  return {x:-(body.s||0)*sign,y:(body.c||1)*sign};
+  const sign=q===0?(body.s??0)>=0?1:-1:Math.sign(q);
+  return {x:-(body.s??0)*sign,y:(body.c??1)*sign};
  }
  const sign=p===0?1:Math.sign(p);
- return {x:(body.c||1)*sign,y:(body.s||0)*sign};
+ return {x:(body.c??1)*sign,y:(body.s??0)*sign};
 }
 
 export function knockbackPerson(body,person,{speed=80,walkable=()=>true}={}){
  const normal=impactNormal(body,person);
  const push=Math.max(14,Math.min(42,10+Math.abs(speed)*0.08));
  const reach=(body.halfWidth||12)+(body.halfLength||20)*0.15+10;
- let x=person.x+normal.x*Math.max(push,reach*0.35);
- let y=person.y+normal.y*Math.max(push,reach*0.35);
- if(!walkable(x,y)){
-  x=person.x-normal.x*push;
-  y=person.y-normal.y*push;
+ // A clear endpoint may be beyond a wall. Stop at the first obstruction
+ // without reversing through the vehicle or inventing an unchecked escape.
+ const distance=Math.max(push,reach*0.35);
+ const steps=Math.ceil(distance);
+ let x=person.x,y=person.y;
+ for(let i=1;i<=steps;i++){
+  const d=distance*i/steps;
+  const u=person.x+normal.x*d,v=person.y+normal.y*d;
+  if(!walkable(u,v))break;
+  x=u;y=v;
  }
- if(!walkable(x,y)){x=person.x+normal.x*8;y=person.y+normal.y*8}
  return {x,y,nx:normal.x,ny:normal.y,push};
 }
 
