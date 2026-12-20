@@ -109,6 +109,7 @@ try{
  }
  await shot('zero');
 
+ clockPaused=false; // Exercise live equipment controls with the fixture clock only.
  assert.equal((await call('Network.setCookie',{name:'__Host-xile_session',value:equipped.token,url:origin+'/',secure:true,path:'/'})).success,true);
  await call('Page.navigate',{url:origin+'/open-world'});
  const modern=await until(async()=>{const r=await hud();return r?.b.shield.value==='4/46'&&r},'slotted shield did not paint');
@@ -129,6 +130,8 @@ try{
  };
  await touch('#mapToolsToggle');
  await touch('#pocket');
+ const helmetRow=()=>evalIn("document.querySelector('#equippedSlots [data-slot=helmet]')?.textContent");
+ assert.equal(await helmetRow(),'防弹头盔 Lv2卸下');
  assert.equal(await evalIn("document.querySelector('#armory').open"),true,JSON.stringify(exceptions));
  await until(async()=>await pocket()==='已穿戴防具 · 耐久 4/16','slotted durability missing in backpack');
  const visibility=hidden=>evalIn(`(()=>{
@@ -144,6 +147,9 @@ try{
  const refreshed=await until(async()=>{const r=await hud();return r?.b.protection.value==='0/16'&&r},'reload lost saved zero durability');
  assert.equal(refreshed.b.shield.value,'0/46');
  assert.equal(refreshed.b.health.value,'100/100');
+ await touch('#mapToolsToggle');
+ await touch('#pocket');
+ assert.equal(await helmetRow(),'防弹头盔 Lv2卸下');
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor!=''").get().n,0);
  assert.deepEqual(exceptions,[]);

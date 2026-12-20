@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
-import {create,act} from './model.mjs';
+import {create,act,view} from './model.mjs';
 import {sceneCondition} from './player-scene-condition.mjs';
 import {applyWorld63SceneVitals} from './world63-scene-vitals.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
@@ -237,4 +237,20 @@ test('packed map HUD renders old and changed saved states from the actual author
   assert.equal(rows.protection.meter.value,0);
   assert.deepEqual(injury,{hidden:true,textContent:''});
  }finally{env.db.close()}
+});
+
+test('own removable equipment projects only recognized slot keys and never raw vitals',()=>{
+ const s=create(1802480205842);
+ const p=s.people.fixture={...view(s,'fixture').me,vitals:{
+  armor:{head:{key:'helmet-lv2',privateNote:'omit'},torso:{key:'vest-lv1'}},
+  riotShield:{key:'riotshield'},protection:{key:'old-private'}
+ }};
+ const me=view(s,'fixture').me;
+ assert.deepEqual(me.wornArmor,{armor:{head:{key:'helmet-lv2'},torso:{key:'vest-lv1'}},riotShield:{key:'riotshield'}});
+ assert.equal(me.vitals,undefined);
+ assert.equal(view(s,'other').me.wornArmor,undefined);
+ p.vitals.armor={head:{key:'vest-lv1'},torso:{key:'unknown'}};
+ delete p.vitals.riotShield;
+ p.wornArmor=me.wornArmor;
+ assert.equal(view(s,'fixture').me.wornArmor,undefined);
 });

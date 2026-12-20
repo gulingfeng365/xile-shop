@@ -1,4 +1,5 @@
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
+import {armorTiers} from '../../site/city2d-gear-catalog.js';
 import {sceneCondition} from './player-scene-condition.mjs';
 import {newBlankPlayer as person} from './player-shape.mjs';
 import {itemLoanView} from './item-loans.mjs';
@@ -701,8 +702,16 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
+ const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
  visible.sceneCondition=sceneCondition(person,worldMs);
+ // Only project recognized, removable equipment. Keep raw vitals private.
+ const armor={};
+ for(const slot of ['head','torso']){
+  const key=vitals?.armor?.[slot]?.key;
+  if(typeof key==='string'&&Object.hasOwn(armorTiers,key)&&armorTiers[key].slot===slot)armor[slot]={key};
+ }
+ const riot=vitals?.riotShield?.key==='riotshield';
+ if(armor.head||armor.torso||riot)visible.wornArmor={armor,...(riot?{riotShield:{key:'riotshield'}}:{})};
  if(offer)visible.offer={id:offer.id,item:offer.item,price:offer.price};
  // The invitation renderer receives only a decision input about this player,
  // not relationship scores, event IDs or the counterpart's private record.

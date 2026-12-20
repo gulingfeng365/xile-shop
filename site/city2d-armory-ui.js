@@ -393,7 +393,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const local=nearMarket(position());
   const supply=document.getElementById('armorySupply');
   supply.replaceChildren(local?button('购买 2 份零件 · 36 元',()=>post('parts')):'地下交易点在银杏路的家门口。');
-  renderEquippedBar(a,data.me);
+  const wearer=data.me?.wornArmor?{vitals:data.me.wornArmor}:data.me;
+  renderEquippedBar(a,wearer);
   const ownedHost=document.getElementById('ownedGear');
   const catalogHost=document.getElementById('combatCatalog');
   const catalogTab=armoryTab==='catalog';
@@ -403,8 +404,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    ownedHost.hidden=catalogTab;
    ownedHost.replaceChildren();
    if(!catalogTab){
-    const cards=filterEquipmentTab(catalogEquipmentCards(a,data.me,{ownedOnly:true}),ownedTab==='pocket'?'none':ownedTab);
-    fillGearGrid(ownedHost,cards,a,data.me,false);
+    const cards=filterEquipmentTab(catalogEquipmentCards(a,wearer,{ownedOnly:true}),ownedTab==='pocket'?'none':ownedTab);
+    fillGearGrid(ownedHost,cards,a,wearer,false);
    }
   }
   const kitTools=document.getElementById('kitTools');
@@ -424,7 +425,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
      const row=document.createElement('div');row.className='combat-catalog-grid';
      for(const spec of itemsByCategory(category)){
       if(spec.id==='superwalk'||spec.id==='fists')continue;
-      row.append(gearCard(spec,a,data.me,true));
+      row.append(gearCard(spec,a,wearer,true));
      }
      catalogHost.append(row);
     }
