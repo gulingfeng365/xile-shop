@@ -1,5 +1,5 @@
 import {blocker,streetBench,streetFixtureBoxes} from './city2d-geometry.js';
-import {national} from './city2d-grid.js';
+import {national,localLane} from './city2d-grid.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {capitals} from './city2d-cities.js';
 import {pavement} from './city2d-corridors.js';
@@ -212,8 +212,12 @@ function plan(tile){
    // Leave the original front gate and its interaction area clear.
    const left=right?(road||core?502:mid+92):core&&!bottom?251:55;
    const rightEnd=right?791:road||core?337:mid-92;
-   const y=core?(bottom?514:201):road?pavement(road.tram,bottom?1:-1):tile.dy+(bottom?330:190);
-   const gap=bottom&&!road&&!core?16:21;
+   // The widened national road reaches 72 units either side of the centre.
+   // The south building line leaves only a single file of walkable pavement.
+   const frontage=national&&!road&&!core;
+   const single=frontage&&bottom;
+   const y=frontage?tile.dy+280+(bottom?localLane+2:-localLane-21):core?(bottom?514:201):road?pavement(road.tram,bottom?1:-1):tile.dy+(bottom?330:190);
+   const gap=frontage?(bottom?0:18):bottom&&!road&&!core?16:21;
    // Find a clear strip wide enough for two streams moving in opposite directions.
    let best=0,lo=left,hi=left;
    const spans=[];
@@ -246,12 +250,17 @@ function plan(tile){
    const group=reserved[count],stagger=((i*7+j*13+s*17)%29+29)%29;
    // Most quiet strips have conventional morning/evening errands. Dense
    // strips start early enough that their last guest returns before midnight.
+   const reserveLunch=frontage&&s===0&&tile.lots.some(lot=>lot.sector===6&&lot.plotId==='district-'+city+'-6');
    const morning=Math.max(0,Math.min(420+stagger,1700-2*group-18-stagger));
-   const evening=morning+group+18;
+   // Keep returning shoppers out of the shared bakery approach at noon.
+   const evening=reserveLunch?Math.max(1000,morning+group+18):morning+group+18;
    for(let n=0;n<count;n++){
     const slot=s*16+n,p=visitor('walk-'+city+'-'+i+'-'+j+'-'+slot);
-    people[slot]={p,x:tile.x+lo,y:tile.y+y,length,n,count,gap,
-     names:right?[stop,front]:[front,stop],speed,out:morning+reserved[n],back:evening+reserved[n]}
+    // On a single-file frontage, divide the lane into non-overlapping
+    // sections so moving visitors cannot walk through waiting neighbours.
+    const section=single?length/count:length;
+    people[slot]={p,x:tile.x+lo+(single?n*section:0),y:tile.y+y,length:section,n,count,gap,single,reverseGap:frontage&&!bottom,
+     names:right?[stop,front]:[front,stop],speed:single?Math.min(speed,(section-12)/2):speed,out:morning+reserved[n],back:evening+reserved[n]}
    }
   }
  }
@@ -261,16 +270,17 @@ function plan(tile){
 }
 function lanePose(lane,local){
  const {p,x,y,length,n,speed,out,back,gap}=lane;
- const inset=5+n*11,start=x+inset,end=x+length-inset;
+ const inset=lane.single?6:5+n*11,start=x+inset,end=x+length-inset;
  const period=daySeconds;
  const visiting=local>=out&&local<back;
  const elapsed=visiting?local-out:local>=back?local-back:local+period-back;
  const east=visiting===!!(p.seed&1),dir=east?1:-1;
  const finish=east?end:start,begin=east?start:end,span=end-start;
  const total=2*gap+span,d=Math.min(total,elapsed*speed);
- const atEnd=d===total,feet=y+gap;
+ const atEnd=d===total,feet=lane.reverseGap?y:y+gap;
  const u=begin+dir*Math.max(0,Math.min(span,d-gap));
- const v=y+(d<gap?gap-d:Math.max(0,d-gap-span));
+ const offset=d<gap?gap-d:Math.max(0,d-gap-span);
+ const v=y+(lane.reverseGap?gap-offset:offset);
  return {u,v,dir,east,finish,feet,total,d,atEnd,elapsed,visiting}
 }
 function sample(lane,now,note,delay){
