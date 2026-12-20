@@ -138,3 +138,22 @@ test('a cold civic feeder waits for its own survey, then verifies the curb or fa
   assert.equal(attempts,outcome==='rejected'?0:1);
  }
 });
+
+test('a boarded civic feeder rebuilds even if refresh starts outside its viewport',()=>{
+ const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const survey=js.slice(js.indexOf('function maybeValidateCivic(){'),js.indexOf('const regionalInitial='));
+ for(const key of [null,'silver-bus:01',civicFeeder.key]){
+  let queued,requests=0,pumps=0;
+  const world={},route={};
+  const ctx={civicFeeder,civicFeederPhasePolicy:{},world,civicIdle:false,x:160,y:200,
+   silverRide:key?{key}:null,xuelinValidation:{state:()=> 'out-of-area'},activeXuelinFinderStop:()=>null,
+   getApricotRoute(){requests++;return route},requestIdleCallback(fn){queued=fn},
+   civicValidation:{settled:()=>false,pump(w,r,budget){
+    assert.equal(w,world);assert.equal(r,route);assert.equal(budget,2);pumps++;
+   }}};
+  runInNewContext(survey+';maybeValidateCivic();maybeValidateCivic()',ctx);
+  assert.equal(requests,key===civicFeeder.key?1:0);
+  queued?.();
+  assert.equal(pumps,requests);
+ }
+});

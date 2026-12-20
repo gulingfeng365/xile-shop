@@ -5350,7 +5350,7 @@ function maybeValidateCivic(){
  if(!civicFeederPhasePolicy||!world||civicIdle||civicValidation.settled(world))return;
  const {west,east,north,south}=civicFeeder.bounds;
  if((x<west-840||x>east+840||y<north-840||y>south+840)&&xuelinValidation.state(world,null,x,y)==='out-of-area'&&
-    !activeXuelinFinderStop())return;
+    !activeXuelinFinderStop()&&silverRide?.key!==civicFeeder.key)return;
  const surveyedWorld=world,short=getApricotRoute();
  // The short survey has its own frame budget; don't enqueue an idle callback
  // every frame while it is unverified or has been rejected.
