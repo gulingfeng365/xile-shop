@@ -90,10 +90,38 @@ try{
  const signed=await edge.fetch(new Request(origin+'/api/world/world63/society',{headers:{'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session='+a.token}}),env);
  const data=await signed.json();
  assert.match(data.visualReturnScope,/^[a-f0-9]{64}$/);
- const pose={version:1,mode:'national-63',scene:'street',x:sx,y:sy};
+ const hall=process.argv.includes('--hall');
+ const station=stops.get(reverse?'松泽湖站':'喜乐西站');
+ const block=scene.at(station.i*width,originY(station.j));
+ const pose=hall?{version:2,mode:'national-63',scene:'indoor',locationId:'metro-'+block.key,floor:1,x:420,y:220}:
+  {version:1,mode:'national-63',scene:'street',x:sx,y:sy};
  const seed=await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify('xile.world63.visual-return.v1:'+data.visualReturnScope)+','+JSON.stringify(JSON.stringify(pose))+')'});
  await call('Page.navigate',{url:origin+'/open-world'});
 
+ if(hall){
+  await until(async()=> (await getMap())?.clock.includes('50'),'no entry');
+  await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
+  const state=()=>evalIn("({pin:document.querySelector('#pin').textContent,action:document.querySelector('#action').textContent,notice:document.querySelector('#status').textContent})");
+  const click=async text=>evalIn("(()=>{const el=[...document.querySelectorAll('button')].find(b=>b.offsetWidth&&b.textContent.trim()==="+JSON.stringify(text)+");if(el)el.click();return !!el})()");
+  try{
+   await until(async()=> (await state()).action==='选择高铁','lost station',4500);
+   assert.ok((await state()).pin.includes(station.name));
+   for(const [start,line,gate,finish] of [['选择高铁','K102','02 普铁检票口','选择普通铁路'],['选择普通铁路','G102','01 高铁检票口','选择高铁']]){
+    assert.ok(await click(start));
+    assert.ok(await click(line+' → '+(reverse?'喜乐西站':'松泽湖站')));
+    assert.ok(await click('步行到'+gate));
+    await until(async()=> (await state()).action===finish,'gate walk failed',9000);
+    console.log(await state());
+   }
+   assert.ok(await click('出站'));
+   await until(async()=> (await state()).action==='回到街道','no street exit',8000);
+   assert.ok(await click('回到街道'));
+   const current=await until(async()=>{const p=await getMap();return p?.x>10000&&p},'room coordinates leaked');
+   const [x,y]=block.stops[pose.locationId];
+   assert.ok(Math.hypot(x-current.x,y-current.y)<2);
+   console.log('PASS',station.name,current.x,current.y);
+  }finally{console.log(await state(),exceptions.slice(0,2))}
+ }else{
  const home=await until(async()=>{const p=await getMap();return p?.x===pose.x&&p.y===pose.y&&(p.clock.includes('50 倍')||p.clock.includes('50倍'))&&p},'No valid street pose/admission '+JSON.stringify(exceptions));
  assert.equal(home.passenger,undefined);
  await until(()=>evalIn("!!document.querySelector('#game')?.dataset.x&&!document.querySelector('#world63Loading:not([hidden])')"),"map not ready");
@@ -149,6 +177,7 @@ try{
   }finally{console.log(await view(),trips,exceptions.slice(0,2))}
  }
  console.log('PASS',match);
+ }
  }
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');

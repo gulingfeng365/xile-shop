@@ -51,7 +51,7 @@ import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js';
 import {replay} from './city2d-replay.js';
 import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
-import {coreX,coreY} from './city2d-grid.js';
+import {coreX,coreY,blockCoords} from './city2d-grid.js';
 import {silverRightStationAt} from './city2d-physical-bus.js';
 import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
@@ -3289,15 +3289,31 @@ function stableStreetView(data){
 function applySavedPose(saved){
  if(!saved)return false;
  if(saved.scene==='indoor'&&saved.locationId){
-  const lot=world.venues.get(saved.locationId);
+  // Station halls are generated on demand, outside the ordinary venue map.
+  const station=/^metro-(0|[1-9]\d*)$/.exec(saved.locationId);
+  if(station&&saved.floor===1){
+   const key=Number(station[1]),cell=blockCoords(key);
+   const tile=key===0?world.at(coreX,coreY):cell&&world.at(cell.i*width,originY(cell.j));
+   const entrance=tile?.stops?.[saved.locationId];
+   if(tile?.key===key&&entrance&&(tile.terminal||tile.subway||tile.avenue?.station)&&
+      walkable(entrance[0],entrance[1],0)){
+    subway(tile);
+    lastSafeStreet={x:entrance[0],y:entrance[1]};
+    if(walkable(saved.x,saved.y,1)){x=saved.x;y=saved.y}
+    lastPaint='';visualChanged=true;destinations();refresh();return true
+   }
+  }
+  const lot=!station&&world.venues.get(saved.locationId);
   if(lot&&!lot.site){
    enterFloor(lot,saved.floor||1);
    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
    lastPaint='';visualChanged=true;destinations();refresh();
    return true;
   }
-  if(coordStreet(saved.streetX,saved.streetY)){x=saved.streetX;y=saved.streetY}
-  else {x=saved.x;y=saved.y}
+  // Cabin and room coordinates have no meaning in the national street grid.
+  if(!coordStreet(saved.streetX,saved.streetY)||!world.at(saved.streetX,saved.streetY)||
+     !walkable(saved.streetX,saved.streetY,0))return false;
+  x=saved.streetX;y=saved.streetY;
  }else{
   x=saved.x;y=saved.y;
   if(saved.scene==='drive'&&Number.isFinite(saved.heading))heading=bodyYaw=saved.heading;

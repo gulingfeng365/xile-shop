@@ -85,3 +85,21 @@ test('one plain walk, same tab, authenticated scope and checkpoint only',()=>{
  assert.equal(takeWalkIntent(tab,scope,pose),null);
  assert.equal(takeWalkIntent(()=>{throw Error('blocked')},scope,pose),null);
 });
+
+test('a missing hall or expired cabin must never turn a room point into a national street pose',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+ const source=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const restore=source.slice(source.indexOf('function applySavedPose('),source.indexOf('function resumeStreetView('));
+ const check=(locationId,extra={})=>{
+  const saved={scene:'indoor',locationId,floor:1,x:420,y:220,...extra};
+  const state={saved,x:7843240,y:8347160,world:{at:()=>({}),venues:new Map()},blockCoords:()=>null,
+   walkable:x=>x>10000,destinations(){},refresh(){}};
+  runInNewContext(restore+'\napplySavedPose(saved)',state);
+  return [state.x,state.y];
+ };
+ for(const id of ['metro-999999999999','train-old','missing-room']){
+  assert.deepEqual(check(id),[7843240,8347160]);
+  assert.deepEqual(check(id,{streetX:420,streetY:220}),[7843240,8347160]);
+  assert.deepEqual(check(id,{streetX:7893290,streetY:8346600}),[7893290,8346600]);
+ }
+});
