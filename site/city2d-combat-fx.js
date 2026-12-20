@@ -223,7 +223,9 @@ export function drawPredictedShotFx(ctx,shot,age){
  const reduced=false;
  if(age<MUZZLE_FLASH_MS){
   ctx.save();
-  ctx.translate(shot.x+(shot.dx||0)*0.06,shot.y+(shot.dy||0)*0.06-18);
+  const muzzleX=Number.isFinite(shot.muzzleX)?shot.muzzleX:shot.x+(shot.dx||0)*0.06;
+  const muzzleY=Number.isFinite(shot.muzzleY)?shot.muzzleY:shot.y+(shot.dy||0)*0.06-18;
+  ctx.translate(muzzleX,muzzleY);
   const dir=Math.atan2(shot.dy||0,shot.dx||1);
   ctx.rotate(dir);
   drawLayeredMuzzleFlash(ctx,age,muzzleFlashSpec(shot.weaponClass||'rifle'),{reduced});
@@ -231,7 +233,9 @@ export function drawPredictedShotFx(ctx,shot,age){
  }
   if(age<TRACER_MS&&Math.hypot(shot.dx||0,shot.dy||0)>3){
   const len=Math.hypot(shot.dx,shot.dy),boost=len<90?90/Math.max(1,len):1;
-  drawTracer(ctx,{x:shot.x,y:shot.y-18,dx:shot.dx*boost,dy:shot.dy*boost,pellets:shot.pellets||1,airgun:!!shot.airgun},age);
+  const tracerX=Number.isFinite(shot.muzzleX)?shot.muzzleX:shot.x;
+  const tracerY=Number.isFinite(shot.muzzleY)?shot.muzzleY:shot.y-18;
+  drawTracer(ctx,{x:tracerX,y:tracerY,dx:shot.dx*boost,dy:shot.dy*boost,pellets:shot.pellets||1,airgun:!!shot.airgun},age);
   if(age<280){
    ctx.save();ctx.translate(shot.x+(shot.dx||0),shot.y+(shot.dy||0)-8);
    drawImpactSpark(ctx,age);

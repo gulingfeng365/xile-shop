@@ -183,10 +183,12 @@ export function fireJoystickZone({
  dx=0,dy=0,radius=FIRE_JOYSTICK_RADIUS,deadzone=FIRE_DRAG_DEADZONE,triggerRatio=FIRE_TRIGGER_RATIO
 }={}){
  const dist=Math.hypot(dx,dy);
- const trigger=Math.max(deadzone+1,(Number.isFinite(radius)?radius:FIRE_JOYSTICK_RADIUS)*(Number.isFinite(triggerRatio)?triggerRatio:FIRE_TRIGGER_RATIO));
- if(dist<=deadzone)return {zone:'idle',dist,trigger,radius,dx,dy};
- if(dist<trigger)return {zone:'aim',dist,trigger,radius,dx,dy};
- return {zone:'trigger',dist,trigger,radius,dx,dy};
+ const pad=Number.isFinite(radius)?radius:FIRE_JOYSTICK_RADIUS;
+ const zoneDeadzone=Math.min(Number.isFinite(deadzone)?deadzone:FIRE_DRAG_DEADZONE,Math.max(8,pad*0.28));
+ const trigger=Math.max(zoneDeadzone+8,pad*(Number.isFinite(triggerRatio)?triggerRatio:FIRE_TRIGGER_RATIO));
+ if(dist<=zoneDeadzone)return {zone:'idle',dist,trigger,radius:pad,dx,dy};
+ if(dist<trigger)return {zone:'aim',dist,trigger,radius:pad,dx,dy};
+ return {zone:'trigger',dist,trigger,radius:pad,dx,dy};
 }
 
 export function fireJoystickIntent({zone,previousZone='idle',auto=false,tapped=false}={}){

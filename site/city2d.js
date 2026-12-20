@@ -2082,9 +2082,18 @@ function draw(t){
   if(world63OwnerPlay&&!indoor()){
    const metroTile=blocks.find(tile=>tile.subway||tile.terminal);
    const metroStop=metroTile?{x:metroTile.stops?.['metro-'+metroTile.key]?.[0]??metroTile.x+420,y:metroTile.stops?.['metro-'+metroTile.key]?.[1]??metroTile.y+220}:null;
+   const occupiedCars=[
+    ...visibleRoadScenes,
+    ...[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered).map(record=>({
+     ...record.spot,heading:record.spot.heading,halfLength:43,halfWidth:18
+    })),
+    registeredParked&&!drivingRegistered?{...registeredParked.spot,heading:registeredParked.spot.heading,halfLength:43,halfWidth:18}:null,
+    hijackedCar?.parked?{...hijackedCar,halfLength:43,halfWidth:18}:null,
+    car?{x,y,heading:bodyYaw,halfLength:43,halfWidth:18}:null
+   ].filter(Boolean);
    npcStreetMobility=sampleNpcStreetMobility({
     tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:npcArtTime,
-    buses:[...renderedBuses.values()],metroDoors:0.8,metroStop
+    buses:[...renderedBuses.values()],metroDoors:0.8,metroStop,occupied:occupiedCars
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
    crowd.push(...npcStreetMobility.people);
@@ -2094,6 +2103,7 @@ function draw(t){
    canvas.dataset.npcTransitWait=String(npcStreetMobility.stats.transitWait);
    canvas.dataset.npcTransitBoard=String(npcStreetMobility.stats.transitBoard);
    canvas.dataset.npcTransitAlight=String(npcStreetMobility.stats.transitAlight);
+   canvas.dataset.npcCars=JSON.stringify((npcStreetMobility.cars||[]).map(car=>({x:Math.round(car.x),y:Math.round(car.y),parked:!!car.selfParked})));
   }else npcStreetMobility=null;
   // Let the player pass without losing the NPC's click target.
   for(const p of crowd){

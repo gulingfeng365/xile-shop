@@ -233,11 +233,13 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
 #world63Condition label[hidden]{display:none}
 #world63Condition meter[data-vital="shield"]{accent-color:#6ec8ff}
 #world63Condition meter[data-vital="health"]{accent-color:#7ee08a}
-#combatFire{position:absolute;right:var(--inset,16px);bottom:var(--base,18px);z-index:4;width:var(--pad,106px);height:var(--pad,106px);border-radius:50%;border:2px solid #ffd7a8;background:#8a3d2acc;color:#fff6de;touch-action:none;user-select:none;box-shadow:0 3px 8px #2a120c66;padding:0}
-#combatFire i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#ffd7a8cc;pointer-events:none}
-#combatFire::before{content:'';position:absolute;inset:27.5%;border-radius:50%;border:2px solid #ffd7a8cc;pointer-events:none}
-#combatFire::after{content:'';position:absolute;inset:3px;border-radius:50%;border:3px solid #ffb34755;pointer-events:none}
-#combatFire span{display:block;font-size:13px;font-weight:700;position:relative;z-index:1;margin-top:34px}
+#combatFire{position:absolute;right:var(--inset,16px);bottom:var(--base,18px);z-index:7;width:var(--pad,106px);height:var(--pad,106px);border-radius:50%;border:2px solid #ffd7a8;background:#8a3d2acc;color:#fff6de;touch-action:none;user-select:none;box-shadow:0 3px 8px #2a120c66;padding:0}
+#combatFire[hidden]{display:none!important}
+#combatFire:not([hidden]){display:block}
+#combatFire i{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fff1c8,#ffd7a8);border:2px solid #fff6de;box-shadow:0 2px 6px #2a120c66;pointer-events:none}
+#combatFire::before{content:'';position:absolute;inset:27.5%;border-radius:50%;border:2px solid #ffe7b8;pointer-events:none}
+#combatFire::after{content:'';position:absolute;inset:4px;border-radius:50%;border:3px solid #ffb347aa;pointer-events:none}
+#combatFire span{display:block;font-size:12px;font-weight:700;position:relative;z-index:1;margin-top:58px}
 #combatFire b{display:block;font-size:9px;font-weight:600;opacity:.92;position:relative;z-index:1;max-width:78%;margin:0 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #combatFire[data-zone="aim"]{box-shadow:0 0 0 2px #ffd27a88}
 #combatFire[data-zone="trigger"]::after{border-color:#ffe08a;box-shadow:0 0 14px #ffb347}
@@ -248,7 +250,12 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
 #combatAutoTarget[aria-pressed="true"]{background:#8a3d2a;border-color:#ffd7a8}
 #combatFire[data-dragging="true"]{box-shadow:0 0 0 3px #ffd27a}
 .world.combat-armed #thumb,.world.combat-armed #thumb:not([hidden]){display:none!important}
-.world.combat-armed #combatFire{right:var(--inset);bottom:var(--base);width:var(--pad);height:var(--pad)}
+.world.combat-armed{--pad:106px}
+.world.combat-armed #combatFire{right:var(--inset);bottom:var(--base);width:var(--pad);height:var(--pad);z-index:7}
+body[data-world63-owner-play] .world.combat-armed:not(.eye-level){--pad:98px}
+@media(max-width:1060px),(max-height:625px){
+ .world.combat-armed{--pad:96px}
+}
 .world.combat-armed #useItem{right:var(--inset);bottom:calc(var(--base) + var(--pad) + 10px);width:52px;height:52px}
 .world.combat-armed #useItem span{width:38px;line-height:38px;font-size:13px}
 .world.combat-armed #combatAutoTarget{right:var(--inset);bottom:calc(var(--base) + var(--pad) + 70px)}
