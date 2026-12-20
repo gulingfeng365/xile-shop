@@ -5132,7 +5132,14 @@ function startFootSegment(target){
   const cell=wideRetry?[10,20,30,10][slice]:10;
   // A long search can consume every slice before a near detour is tried.
   // Reserve the final repeated grid for a short, swept leg in that case.
-  const maxSpan=wideRetry&&slice===3&&timedOut?260:1350;
+  let maxSpan=1350;
+  if(wideRetry&&slice===3&&timedOut){
+   // When a fixed obstacle blocks the very first stride, stop the
+   // near search before the next lane. Its queue can exhaust this slice
+   // even though there is a clear path around the obstacle at our feet.
+   const stride=10/remaining;
+   maxSpan=walkable(x+(target.x-x)*stride,y+(target.y-y)*stride)?260:96;
+  }
   const ordinary=nextFootSegment({from,target,maxSpan,plan:plannerBudget(cell,900)});
   // Use finer coordinates only to get through the immediate bottleneck,
   // never to expand an entire distant leg. Motion still uses normal steer().

@@ -63,3 +63,25 @@ test('West station can pass the parked car when each distant search exhausts its
  assert.ok(ctx.y>car.y+car.halfWidth+7);
  assert.ok(Math.hypot(ctx.x-dest.x,ctx.y-dest.y)<Math.hypot(feet[0]-dest.x,feet[1]-dest.y)-100);
 });
+
+test('reverse 94m: walk around the tree even if the next lane consumes a full search slice',()=>{
+ const car={kind:'car',x:7893399,y:8348716,c:1,s:0,halfLength:70.7,halfWidth:24};
+ const {ctx}=scenario([car]);
+ const goal={name:'喜乐西站',mode:'步行',x:7893290,y:8346600};
+ const feet=[7893450,8348860];
+ [ctx.x,ctx.y]=feet;
+ assert.equal(Math.round(Math.hypot(ctx.x-goal.x,ctx.y-goal.y)/24),94);
+ assert.equal(solid(ctx.x,ctx.y-10),'wood');
+ let tick=performance.now()+10000;
+ ctx.performance={now:()=>tick};
+ const route=ctx.route;
+ ctx.route=(x,y,options)=>{
+  // Emulate the slow crossing search on the far side of the vehicle.
+  if(Math.hypot(x-ctx.x,y-ctx.y)>120){tick=options.deadline+1;return []}
+  return route(x,y,options);
+ };
+ const next=ctx.startFootSegment(goal);
+ assert.deepEqual([ctx.x,ctx.y],feet);
+ walkPhysical(ctx,next);
+ assert.ok(ctx.y<feet[1]-50&&ctx.y>car.y+car.halfWidth+7);
+});
