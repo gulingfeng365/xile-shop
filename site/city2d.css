@@ -883,13 +883,15 @@ body[data-world63-owner-play] #places[hidden]{display:none}
   bottom:5px;gap:2px;padding:3px;max-width:calc(100% - 16px);
   box-sizing:border-box;overflow-x:auto;overscroll-behavior-x:contain;
  }
+ /* Keep the expanded tools in the same 50px row below both thumb controls. */
  body[data-world63-owner-play] .world[data-map-tools-open] #tools:not([hidden]){
-  display:grid;grid-template-columns:repeat(2,minmax(72px,1fr));gap:6px;
-  left:50%;transform:translateX(-50%);width:min(280px,calc(100% - 24px));
-  white-space:normal;overflow:visible
+  width:min(280px,calc(100% - 24px));background:#123f39
+ }
+ body[data-world63-owner-play] :is(.world:fullscreen,.frame[data-map-presentation] .world):has(#tools:not([hidden])){
+  --base:max(63px,env(safe-area-inset-bottom,0px))
  }
  body[data-world63-owner-play] #tools button{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px}
- body[data-world63-owner-play] .world[data-map-tools-open] #tools button{width:100%;min-height:44px}
+ body[data-world63-owner-play] .world[data-map-tools-open] #tools button{flex-grow:1}
  body[data-world63-owner-play] #tools #mapToolsToggle{display:block}
  body[data-world63-owner-play] #tools #mapToolsToggle[aria-expanded=true]{background:#e8efdc;color:#244737}
  body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools #pocket{

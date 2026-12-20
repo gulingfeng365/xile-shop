@@ -115,7 +115,6 @@ try{
  await shot('slotted');
  assert.equal(modern.b.protection.value,'4/16','equipped helmet durability must appear after loading');
  assert.ok(modern.b.protection.fits);
- await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  const pocket=()=>evalIn("document.querySelector('[data-worn-protection]:not([hidden])')?.textContent ?? null");
  const touch=async selector=>{
   const point=await evalIn(`(()=>{
@@ -127,10 +126,48 @@ try{
   await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:point.x,y:point.y}]});
   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  };
- await touch('#mapToolsToggle');
- await touch('#pocket');
- assert.equal(await evalIn("document.querySelector('#armory').open"),true,JSON.stringify(exceptions));
- await until(async()=>await pocket()==='已穿戴防具 · 耐久 4/16','slotted durability missing in backpack');
+ // Measure both sides of the overlap. Raising the menu alone would make
+ // the backpack tappable at the cost of the joystick and action buttons.
+ const tools=async (width,height,mode='map')=>{
+  await touch('#mapToolsToggle');
+  await until(()=>evalIn("document.querySelector('#mapToolsToggle').getAttribute('aria-expanded')==='true'"),'tools did not open');
+  const controls=await evalIn(`['pocket','trip','mapToolsToggle','stick','run','jump','everyday','quick'].map(id=>{
+   const target=document.getElementById(id),r=target.getBoundingClientRect();
+   const x=r.left+r.width/2,y=r.top+r.height/2;
+   const misses=[];
+   for(const [dx,dy] of [[0,0],[-19,0],[19,0],[0,-19],[0,19]]){
+    const hit=document.elementFromPoint(x+dx,y+dy);
+    if(!target.contains(hit))misses.push([dx,dy,hit?.id]);
+   }
+   return {id,x,y,w:r.width,h:r.height,misses};
+  })`);
+  await shot('tools-'+mode+'-'+width+'x'+height);
+  console.log(JSON.stringify({mode,width,height,controls}));
+  for(const control of controls){
+   assert.ok(control.w>=44&&control.h>=44,control.id);
+   assert.deepEqual(control.misses,[],mode+' '+width+'x'+height+' '+control.id+' covered');
+  }
+  await touch('#pocket');
+  assert.equal(await evalIn("document.querySelector('#armory').open"),true,JSON.stringify(exceptions));
+  await until(async()=>await pocket()==='已穿戴防具 · 耐久 4/16','slotted durability missing in backpack');
+ };
+ for(const [width,height] of [[320,740],[320,568],[360,740],[375,812],[412,915],[740,320],[390,844]]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+  await evalIn("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))");
+  await tools(width,height);
+  if(width===390)break; // Leave the last backpack open for the foreground refresh checks.
+  await touch('#armory [aria-label="关闭背包"]');
+  await until(()=>evalIn("!document.querySelector('#armory').open"),'backpack did not close');
+  if((width===320&&height===740)||width===740){
+   await touch('#viewToolsToggle');await touch('#mapPresentationEnter');
+   const mode=await until(()=>evalIn("document.querySelector('.frame').dataset.mapPresentation"),'presentation did not open');
+   await evalIn("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))");
+   await tools(width,height,mode);
+   await touch('#armory [aria-label="关闭背包"]');
+   await touch('#mapPresentationExit');
+   await until(()=>evalIn("!document.querySelector('.frame').dataset.mapPresentation"),'presentation did not close');
+  }
+ }
  const visibility=hidden=>evalIn(`(()=>{
   Object.defineProperty(document,'hidden',{configurable:true,value:${hidden}});
   document.dispatchEvent(new Event('visibilitychange'));
