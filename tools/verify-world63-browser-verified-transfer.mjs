@@ -130,8 +130,35 @@ try{
    document.querySelector('#action').textContent==='乘车中'`),'Stale street location or action after boarding',4000);
   console.log({restored:saved.busVehicle});
  };
+ const resumeWait=async line=>{
+  if(!process.argv.includes('--reload-wait')&&!process.argv.includes('--cancel-wait'))return;
+  const initialOrigin=await evalIn('performance.timeOrigin');
+  const before=await getMap();
+  await call('Page.reload',{ignoreCache:true});
+  await until(async()=>await evalIn('performance.timeOrigin')>initialOrigin,'No fresh queue document');
+  const after=await waitVehicle(async()=>{
+   const p=await getMap();
+   const label=await evalIn("document.querySelector('#silverBusHud span')?.textContent");
+   return p&&!p.passenger&&await state()==='wait'&&label?.includes(line)&&p;
+  },'Lost the verified queue on reload',12500);
+  assert.deepEqual([after.x,after.y],[before.x,before.y]);
+  console.log({restoredQueue:line,x:after.x,y:after.y});
+ };
  await waitVehicle(async()=>await state()==='wait','No first bus wait state',12000);
 
+ await resumeWait(west.name);
+ if(process.argv.includes('--cancel-wait')){
+  await evalIn("Array.from(document.querySelectorAll('#silverBusHud button')).find(b=>b.textContent==='取消出行').click();true");
+  await until(async()=>!(await state()),'Cancel did not clear the queue');
+  const prior=await evalIn('performance.timeOrigin');
+  await call('Page.reload',{ignoreCache:true});
+  await until(async()=>await evalIn('performance.timeOrigin')>prior,'No fresh cancellation document');
+  const after=await until(async()=>{const p=await getMap();return p?.x===home.x&&p?.y===home.y&&p.clock.includes('50')&&p},'No map after cancellation');
+  assert.ok(!after.passenger&&!(await state()));
+  assert.ok(await evalIn("document.querySelector('#silverBusHud').hidden"));
+  assert.deepEqual(exceptions,[]);
+  console.log({cancelled:true});
+ }else{
  const westRide=await waitVehicle(async()=>{const p=await getMap();return p?.passenger==='公交'&&p},'No actual first automatic boarding',40000);
  await until(async()=>{const p=await getMap();return p?.busVehicle===westRide.busVehicle&&Math.hypot(p.x-westRide.x,p.y-westRide.y)>80},'First vehicle did not move',20000);
  console.log(JSON.stringify({first:westRide.busVehicle,worldPhase:now()/50}));
@@ -139,6 +166,7 @@ try{
 
  await waitVehicle(async()=>{const p=await getMap();return !p?.busVehicle&&await state()==='wait'&&p},'No automatic wait at actual transfer hub',66000);
 
+ await resumeWait(east.name);
  const eastRide=await waitVehicle(async()=>{const p=await getMap();return p?.busVehicle&&p.busVehicle!==westRide.busVehicle&&p},'No actual second automatic boarding',60000);
  await until(async()=>{const p=await getMap();return p?.busVehicle===eastRide.busVehicle&&Math.hypot(p.x-eastRide.x,p.y-eastRide.y)>80},'Second vehicle did not move',20000);
  console.log(JSON.stringify({second:eastRide.busVehicle,worldPhase:now()/50}));
@@ -150,6 +178,7 @@ try{
  assert.equal(env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(a.id).deposit,2000);
  assert.deepEqual(exceptions,[]);
  console.log(JSON.stringify({home,plan,westRide,eastRide,done,usedFixtureClockSeek:false,exceptions}));
+ }
  }
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
