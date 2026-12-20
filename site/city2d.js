@@ -2163,9 +2163,18 @@ function draw(t){
     hijackedCar?.parked?{...hijackedCar,...npcCarFootprint(hijackedCar.shape||hijackedCar.style||'sedan')}:null,
     car?{x,y,heading:bodyYaw,...npcCarFootprint(drivenStreetStyle())}:null
    ].filter(Boolean);
+   const buses=[...renderedBuses.values()];
+   const waitingStops=[];
+   for(const bus of buses){
+    if(bus.stopped||!bus.nextStop)continue;
+    const station=transportStops.get(bus.nextStop);
+    if(!station||!blocks.some(tile=>column(tile.x)===station.i&&row(tile.y)===station.j))continue;
+    const curb=transitPlatformPoint(station,'公交');
+    if(curb&&Math.hypot(curb.x-bus.x,curb.y-bus.y)<520)waitingStops.push(curb);
+   }
    npcStreetMobility=sampleNpcStreetMobility({
     tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:npcArtTime,
-    buses:[...renderedBuses.values()],metroDoors:0.8,metroStop,occupied:occupiedCars,stolen:stolenNpcCars
+    buses,waitingStops,metroDoors:0.8,metroStop,occupied:occupiedCars,stolen:stolenNpcCars
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
    crowd.push(...npcStreetMobility.people);

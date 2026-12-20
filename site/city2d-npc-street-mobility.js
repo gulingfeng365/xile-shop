@@ -4,6 +4,7 @@ import {parkingBays,layout,throughLane} from './city2d-streets.js';
 import {rail,railClock,railY} from './city2d-corridors.js';
 import {models,transitPassengerDoorSides,transitDoorSlots} from './city2d-vehicles.js';
 import {catalog} from './city2d-catalog.js';
+import {column,row} from './city2d-region.js';
 import {colors} from './city2d-fleet.js';
 
 export const NPC_CAR_CYCLE_MS=28000;
@@ -179,7 +180,7 @@ function yieldDrive(tile,start,end,u,occupied){
 }
 
 export function sampleNpcStreetMobility({
- tiles=[],crowd=[],ms=0,buses=[],metroDoors=0,metroStop=null,occupied=[],stolen=[]
+ tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,occupied=[],stolen=[]
 }={}){
  const people=[],cars=[],hidden=new Set();
  const stats={carBoard:0,carAlight:0,carDrive:0,transitWait:0,transitBoard:0,transitRide:0,transitAlight:0};
@@ -288,15 +289,19 @@ export function sampleNpcStreetMobility({
   if(!hidden.has(person.id))people.push(person);
  }
 
- const stopBuses=(buses||[]).filter(b=>b&&(b.stopped||b.atStop||(b.doors??0)>=.6));
+ // Moving poses have no curb. Never derive a passenger position from a passing hull.
+ const stopBuses=(buses||[]).filter(b=>b?.stopped&&b.atStop&&(b.doors==null||b.doors>=.6)&&
+  [b.footX,b.footY,b.doorX,b.doorY].every(Number.isFinite));
  for(const tile of tiles){
   if(!tile||tile.lake)continue;
   const seed=hash('transit-'+(tile.key||tile.x));
   const cycle=transitCycle(ms,seed);
-  const bus=stopBuses.find(b=>Math.abs(b.x-(tile.x+420))<520&&Math.abs(b.y-(tile.y+280))<420)
-   ||(buses||[]).find(b=>Math.abs((b.x??0)-(tile.x+420))<520);
+  const owns=(x,y)=>column(x)===column(tile.x)&&row(y)===row(tile.y);
+  const bus=stopBuses.find(b=>owns(b.footX,b.footY));
+  const waiting=waitingStops.find(p=>p&&owns(p.x,p.y));
   const tram=tile.avenue?.tram?tramPose(tile,ms,1):null;
-  const platform=bus?{x:bus.footX??bus.doorX??bus.x,y:bus.footY??bus.doorY??(bus.y+28),mode:'公交',vehicle:bus}
+  const platform=bus?{x:bus.footX,y:bus.footY,mode:'公交',vehicle:bus}
+   :waiting?{x:waiting.x,y:waiting.y,mode:'公交',vehicle:null}
    :tram&&tile.avenue.station?{x:tile.x+631,y:tile.y+rail.mid+rail.platform,mode:'有轨电车',vehicle:tram}
    :metroStop&&Math.hypot((metroStop.x??0)-(tile.x+420),(metroStop.y??0)-(tile.y+280))<500
     ?{x:metroStop.x,y:metroStop.y,mode:'地铁',vehicle:{doors:metroDoors,x:metroStop.x,y:metroStop.y}}
@@ -311,15 +316,15 @@ export function sampleNpcStreetMobility({
    npcMobility:'transit',dir:1,step:0
   };
   const doorsOpen=platform.mode==='公交'
-   ?!!(platform.vehicle.stopped||platform.vehicle.atStop||(platform.vehicle.doors??0)>=.6)
+   ?!!bus
    :platform.mode==='有轨电车'?platform.vehicle.doors>=.6
    :metroDoors>=.6;
-  if(cycle.phase==='wait'||!doorsOpen&&cycle.phase==='board'){
+  if(!platform.vehicle||cycle.phase==='wait'||!doorsOpen&&cycle.phase==='board'){
    rider.x=platform.x;rider.y=platform.y;rider.travel='候车';rider.step=0;
    stats.transitWait++;
    people.push(rider);
   }else if(cycle.phase==='board'){
-   const vx=platform.vehicle.x??platform.x,vy=platform.vehicle.y??platform.y;
+   const vx=bus?.doorX??platform.vehicle.x??platform.x,vy=bus?.doorY??platform.vehicle.y??platform.y;
    rider.x=lerp(platform.x,vx,cycle.u);rider.y=lerp(platform.y,vy,cycle.u);
    rider.travel='上车';rider.step=walkStep(ms);
    stats.transitBoard++;
@@ -328,13 +333,14 @@ export function sampleNpcStreetMobility({
    stats.transitRide++;
    // Hidden while riding with the vehicle; the moving bus/tram is the visible ride.
   }else if(cycle.phase==='alight'){
-   const vx=platform.vehicle.x??platform.x,vy=platform.vehicle.y??platform.y;
-   rider.x=lerp(vx,platform.x,cycle.u);rider.y=lerp(vy,platform.y+10,cycle.u);
+   const vx=bus?.doorX??platform.vehicle.x??platform.x,vy=bus?.doorY??platform.vehicle.y??platform.y;
+   rider.x=lerp(vx,platform.x,cycle.u);rider.y=lerp(vy,platform.y+(bus?0:10),cycle.u);
    rider.travel='下车';rider.step=walkStep(ms);
    stats.transitAlight++;
    people.push(rider);
   }else{
-   rider.x=platform.x+lerp(0,48,cycle.u);rider.y=platform.y;
+   const direction=bus?Math.sign(bus.footX-bus.doorX):0;
+   rider.x=platform.x+(direction?0:lerp(0,48,cycle.u));rider.y=platform.y+(direction?lerp(0,48,cycle.u):0);
    rider.travel='出站';rider.step=walkStep(ms);
    people.push(rider);
   }
