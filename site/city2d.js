@@ -1,4 +1,4 @@
-import {transitCabinLocation} from './city2d-rail-resume.js';
+import {misplacedRailArrival,transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
@@ -3379,6 +3379,38 @@ if(world63OwnerPlay){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeMainFrame()});
  addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden)resumeMainFrame()});
 }
+function offerMisplacedRailExit(pose,scope){
+ const receipt=()=>{
+  const data=society?.tradeSnapshot();
+  if(!scope||scope!==society?.visualReturnScope()||society.sessionRejected()||
+     !pose||x!==pose.x||y!==pose.y||!stableStreetView(data)||!canPlanAtFeet()||
+     autoTrip||waypoint||path.length||busWait)return null;
+  return misplacedRailArrival(pose,data?.me,data?.now,transportLines,[metro2Gate,ordinaryRailGate]);
+ };
+ const arrival=receipt();
+ if(!arrival)return;
+ const key='xile.world63.corrected-rail-exit.v1:'+scope;
+ try{if(localStorage.getItem(key)===arrival.id)return}catch{return}
+ const repair=button('修复站厅错位 · 返回'+arrival.to+'入口',()=>{
+  repair.remove();
+  if(document.hidden||receipt()?.id!==arrival.id)return;
+  const point=transitPlatformPoint(transportStops.get(arrival.to),arrival.mode);
+  if(!point||!walkable(point.x,point.y,0))return;
+  try{
+   if(localStorage.getItem(key)===arrival.id)return;
+   localStorage.setItem(key,arrival.id);
+  }catch{return}
+  stop();clearInput();x=point.x;y=point.y;lastPaint='';
+  destinations();refresh();rememberStreetView(true);
+  tell('已根据最近的到站记录回到'+arrival.to+'入口。');
+ });
+ $('orderHud').append(repair);
+ const watch=setInterval(()=>{
+  if(!repair.isConnected||x!==pose.x||y!==pose.y||scope!==society?.visualReturnScope()){
+   clearInterval(watch);repair.remove()
+  }
+ },250);
+}
 function revealStreetView(){
  if(mapEntryPainted)return;
  mapEntryPainted=true;
@@ -3387,6 +3419,7 @@ function revealStreetView(){
  document.body.removeAttribute('data-world63-map-loading');
  if(visualReturn){
   const pose=visualReturn.pose(),target=takeWalkIntent(()=>sessionStorage,visualScope,pose);
+  if(pose?.scene==='street'&&pose.x<width&&pose.y<720)offerMisplacedRailExit(pose,visualScope);
   const data=society?.tradeSnapshot();
   if(target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)&&world.at(target.x,target.y)&&walkable(target.x,target.y,0))

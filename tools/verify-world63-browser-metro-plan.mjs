@@ -32,8 +32,12 @@ let clockPaused=true,clockSamplingAt;
 Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
  WORLD_CLOCK:{fetch:()=>Response.json({worldMs:clockPaused?raw:raw+Math.max(0,Date.now()-clockSamplingAt)*50,paused:clockPaused,rate:clockPaused?0:50,revision:clockPaused?1:2})}});
 const a=await guest(env.db);
+const legacyGate=process.argv.includes('--legacy-gate'),player=newBlankPlayer();
+if(legacyGate)player.railHistory=[{id:'test-ride-1',generation:player.generation??0,line:'G102',
+ from:'松泽湖站',to:'喜乐西站',departedAt:raw-500000,arrivedAt:raw-10000}];
 env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(a.id,JSON.stringify(newBlankPlayer()));
 assert.equal((await initializePausedNationalWorld(env,{worldMs:raw,revision:1})).ok,true);
+if(legacyGate)env.db.prepare("UPDATE society_entities SET body=? WHERE kind='people' AND entity_id=?").run(JSON.stringify(player),a.id);
 clockSamplingAt=Date.now();clockPaused=false;
 const reload=process.argv.includes('--reload'),trips=[];
 let origin;
@@ -93,12 +97,27 @@ try{
  const hall=process.argv.includes('--hall');
  const station=stops.get(reverse?'松泽湖站':'喜乐西站');
  const block=scene.at(station.i*width,originY(station.j));
- const pose=hall?{version:2,mode:'national-63',scene:'indoor',locationId:'metro-'+block.key,floor:1,x:420,y:220}:
+ const pose=legacyGate?{version:2,mode:'national-63',scene:'street',x:420,y:220,at:Date.UTC(2026,11,20,16,57)}:hall?{version:2,mode:'national-63',scene:'indoor',locationId:'metro-'+block.key,floor:1,x:420,y:220}:
   {version:1,mode:'national-63',scene:'street',x:sx,y:sy};
  const seed=await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify('xile.world63.visual-return.v1:'+data.visualReturnScope)+','+JSON.stringify(JSON.stringify(pose))+')'});
  await call('Page.navigate',{url:origin+'/open-world'});
 
- if(hall){
+ if(legacyGate){
+  await until(async()=> (await getMap())?.clock.includes('50'),'no entry');
+  const repair="Array.from(document.querySelectorAll('#orderHud button')).find(b=>b.textContent.includes('修复站厅错位'))";
+  console.log('before',await getMap());
+  await until(()=>evalIn('!!'+repair),'missing recovery',5500);
+  await evalIn(repair+'.click();true');
+  const after=await until(async()=>{const p=await getMap();return p?.x>10000&&p},'not moved',3500);
+  const [x,y]=block.stops[pose.locationId??'metro-'+block.key];
+  assert.ok(Math.hypot(x-after.x,y-after.y)<2);
+  console.log('after',after);
+  const previous=await evalIn('performance.timeOrigin');
+  await call('Page.reload',{ignoreCache:true});
+  await until(async()=>{const next=await evalIn('performance.timeOrigin');return next&&next!==previous&&(await getMap())?.clock.includes('50')},'not reloaded');
+  assert.equal(await evalIn('!!'+repair),false);
+  console.log('PASS one receipt used once');
+ }else if(hall){
   await until(async()=> (await getMap())?.clock.includes('50'),'no entry');
   await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
   const state=()=>evalIn("({pin:document.querySelector('#pin').textContent,action:document.querySelector('#action').textContent,notice:document.querySelector('#status').textContent})");

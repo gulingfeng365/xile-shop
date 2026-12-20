@@ -59,3 +59,18 @@ export const g102JourneyNeighbor=Object.freeze({x:300,y:225,radius:55});
 export function atG102JourneyNeighbor(x,y){
  return Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x-g102JourneyNeighbor.x,y-g102JourneyNeighbor.y)<=g102JourneyNeighbor.radius
 }
+
+// Older hall reloads could persist the local gate point as a street pose in
+// the NW corner. A timestamped, completed trip is the only station source.
+export function misplacedRailArrival(pose,me,now,lines,gates){
+ if(pose?.scene!=='street'||!Number.isFinite(pose.at)||pose.at>=Date.UTC(2026,11,20,17)||!gates.some(g=>
+    Math.hypot(pose.x-g.x,pose.y-g.y)<g.radius))return null;
+ const q=me?.railHistory?.[0];
+ if(!q||me.railJourney||me.metro2Journey||me.tram||me.incident||
+    typeof q.id!=='string'||!q.id||q.generation!==(me.generation??0)||
+    !natural(q.arrivedAt)||!natural(q.departedAt)||q.departedAt>=q.arrivedAt||
+    !natural(now)||now<q.arrivedAt||now-q.arrivedAt>3600000||q.from===q.to)return null;
+ const line=lines.find(l=>l.name===q.line&&['普通铁路','高铁'].includes(l.mode));
+ if(!line?.path.includes(q.from)||!line.path.includes(q.to))return null;
+ return {id:q.id,to:q.to,mode:line.mode};
+}
