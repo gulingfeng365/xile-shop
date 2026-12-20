@@ -62,7 +62,12 @@ test('stopped and queuing vehicles keep a positive bumper gap and opposing noses
     if((actors[i].brake||actors[i].stopped||actors[j].brake||actors[j].stopped)&&p.gap<vehicleFollowingGap-1)
      assert.fail('queued vehicles closed inside the safe gap: '+JSON.stringify({t,gap:p.gap,a:actors[i].route,b:actors[j].route}));
    }
-   if(p.headingDot<-.7&&p.lat<Math.max(p.A.halfWidth,p.B.halfWidth)+4){
+   // For straight horizontal streets compare actual lanes. Projecting the
+   // steering angle of a merging bus across blocks produces false conflicts.
+   // Retain the original heading test for nearby vehicles and full hull checks.
+   const distantHorizontal=p.gap>840&&actors[i].axis===0&&actors[j].axis===0;
+   const lateral=distantHorizontal?Math.abs(actors[i].y-actors[j].y):p.lat;
+   if(p.headingDot<-.7&&lateral<Math.max(p.A.halfWidth,p.B.halfWidth)+4){
     opposingNose++;
     minOpposingClear=Math.min(minOpposingClear,p.gap);
    }
@@ -84,7 +89,13 @@ test('stopped and queuing vehicles keep a positive bumper gap and opposing noses
  const leadBody=footprint(lead);
  clear([rear(0)],[leadBody],0);
  let held;
- for(let t=50;t<=800;t+=50)held=clear([rear(Math.min(190,t*.4))],[leadBody],t)[0];
+ // At 92 units/s the rear reaches the 82-unit braking point after 891 ms.
+ // Check every earlier sample too, including the old 800 ms cutoff.
+ for(let t=50;t<=1000;t+=50){
+  held=clear([rear(Math.min(190,t*.4))],[leadBody],t)[0];
+  assert.ok(bumperGap(held,lead).gap>=vehicleFollowingGap-1.5);
+  if(t===800)assert.ok(Math.abs(held.x-73.6)<.01);
+ }
  const gap=bumperGap(held,lead).gap;
  assert.ok(held.brake);
  assert.ok(gap>=vehicleFollowingGap-1.5,JSON.stringify({held,gap}));

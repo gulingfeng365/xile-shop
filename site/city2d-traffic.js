@@ -34,7 +34,7 @@ export function flows(tile,t,vehicle){
    bodyStopBeforeBar(vehicleSpec,signal.bars[0],d*(signal.x-tile.x-420))):null;
   let dx=d*(motion?.x??f*840),stopped=!!motion?.stopped;
   if(bus){
-   const stop=layout(tile).stop;
+   const stop=geometry.stop;
    // Ease throughout the whole approach/departure. Compressing the old
    // catch-up sprint after the stop into .14 of a cycle oversped the bus.
    const eased=(a,b,u,v,start,end)=>{
@@ -47,7 +47,15 @@ export function flows(tile,t,vehicle){
   }
   const x=tile.x+420+dx;
   let y=streetY(j)+d*localLane/2,angle=d>0?0:Math.PI;
-  if(bus&&stopped)y-=9;
+  if(bus){
+   // Curve toward the curb by distance, with a flat tangent at the door
+   // and at both ends of the merge. Keep the same dwell and wheel phase.
+   const offset=420+dx-geometry.stop;
+   const span=Math.max(1,Math.min(210,geometry.stop,840-geometry.stop));
+   const u=Math.min(1,Math.abs(offset)/span);
+   y-=9*(1-smooth(u));
+   angle+=Math.atan(54*u*(1-u)*Math.sign(offset)/span);
+  }
   if(vehicle){
    const distance=Math.abs(vehicle.x-x),gap=y-vehicle.y;
    if(distance<340&&Math.abs(gap)<40){

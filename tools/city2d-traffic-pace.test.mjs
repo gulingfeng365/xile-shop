@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {flows,junctionTraffic} from '../site/city2d-traffic.js';
-import {kmh,expressTrafficPace,streetTrafficPace,streetMotionMs} from '../site/city2d-grid.js';
+import {national,kmh,expressTrafficPace,streetTrafficPace,streetMotionMs} from '../site/city2d-grid.js';
 import {laneMotion} from '../site/city2d-boulevard.js';
 import {signalPhase} from '../site/city2d-streets.js';
 import {instruction} from '../site/city2d-junction.js';
@@ -109,4 +109,26 @@ test('after a real road block a delayed car regains speed, including repeated cl
   if(t===850)assert.ok(car.x>start&&car.x<start+1);
  }
  assert.ok(car.x-start>32&&car.x-start<40);
+});
+test('local westbound bus approaches the curb and leaves without a lateral step',()=>{
+ const bus=t=>flows({...tile,x:0},t/streetTrafficPace).find(v=>v.bus);
+ const parked=bus(1500);
+ const curb=national?395:235;
+ assert.ok(parked.stopped);
+ assert.deepEqual([parked.x,parked.y,parked.angle],[235,curb,Math.PI]);
+ assert.equal(bus(-4500).y,curb+9);
+ assert.equal(bus(4900).y,curb+9);
+ let prev=bus(-4500),inbound=false,outbound=false;
+ for(let t=-4497.5;t<=4900;t+=2.5){
+  const v=bus(t);
+  assert.equal(v.route,parked.route);
+  assert.ok(v.y>=curb&&v.y<=curb+9);
+  assert.ok(Math.abs(v.y-prev.y)<.06,'side shift at '+t);
+  assert.ok(Math.abs(v.angle-prev.angle)<.004,'yaw step at '+t);
+  if(v.stopped)assert.deepEqual([v.x,v.y,v.angle],[parked.x,parked.y,parked.angle]);
+  if(v.y<prev.y&&v.angle>Math.PI)inbound=true;
+  if(v.y>prev.y&&v.angle<Math.PI)outbound=true;
+  prev=v;
+ }
+ assert.ok(inbound&&outbound);
 });
