@@ -300,8 +300,9 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
     return people
   }
   const kind=(n,fallback)=>use[n]||fallback;
-  add('wait',key?265:326,dy+(key?224:161),-1,0,purposeTrip(ms/1000,20,24,key+3,roleAnchors(tile,'wait')));
-  add('wait',key?339:266,dy+(key?228:163),1,0,purposeTrip(ms/1000,20,24,key+4,roleAnchors(tile,'wait')));
+  const university=national&&key===1;
+  add('wait',university?266:key?265:326,dy+(university?201:key?224:161),-1,0,purposeTrip(ms/1000,20,24,key+3,roleAnchors(tile,'wait')));
+  add('wait',university?328:key?339:266,dy+(university?201:key?228:163),1,0,purposeTrip(ms/1000,20,24,key+4,roleAnchors(tile,'wait')));
   if(national&&!key){
     // The original block uses fixed building footprints and lamp bases.
     // Keep the same walker slots and phases on their own reachable frontage.
@@ -311,6 +312,15 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
     walk('office',493,183,493,71,0);
     walk(kind(2,'classmate'),53,548,317,548,4);
     walk(kind(3,'office'),517,548,771,548,8);
+  }else if(university){
+    // University Road has a bench and bus sign on the north pavement.
+    // The south frontage is a narrow strip between the lane and buildings.
+    walk(kind(0,'stroll'),138,198,240,198,0);
+    walk(kind(1,'errand'),512,199,776,199,5);
+    walk('stroll',343,72,343,187,6);
+    walk('office',780,183,780,71,0);
+    walk(kind(2,'classmate'),53,354,317,354,4);
+    walk(kind(3,'office'),517,354,771,354,8);
   }else{
     walk(kind(0,'stroll'),62,dy+231,352,dy+231,0);
     walk(kind(1,'errand'),493,dy+226,778,dy+226,5);

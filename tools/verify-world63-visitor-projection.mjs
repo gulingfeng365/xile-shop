@@ -5,6 +5,7 @@ import {readFile,mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {outsideCrowd} from '../site/city2d-crowd.js';
 import {passers} from '../site/city2d-footfall.js';
 import {region,simulate,column,row,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -22,6 +23,7 @@ function functionAt(marker){
  assert.ok(at>0&&at===code.lastIndexOf(marker),marker);
  return code.slice(code.lastIndexOf('function ',at),at).match(/^function ([\w$]+)\(/)[1];
 }
+const crowd=functionAt('265:326');
 const doors=functionAt('Missing station forecourt');
 const plan=functionAt('.lunch=');
 const pattern=new RegExp('function ([\\w$]+)\\([^)]*\\)\\{for\\(let [\\w$]+ of '+plan.replaceAll('$','\\$')+'\\(');
@@ -30,12 +32,18 @@ assert.ok(visitors,'update probe for changed bundle structure');
 const dir=await mkdtemp(join(tmpdir(),'visitor-check-'));
 try{
  const file=join(dir,'sample.mjs');
- await writeFile(file,code+'\nexport { '+doors+' as doors, '+visitors+' as visitors };\n');
+ await writeFile(file,code+'\nexport { '+crowd+' as crowd, '+doors+' as doors, '+visitors+' as visitors };\n');
  const worker=await import(pathToFileURL(file).href);
  const map=region(simulate(0));
  map.at(coreX,coreY).stops=streetStops;
  expand(map,0,()=>{});
  const tiles=[map.at(coreX,coreY)];
+ for(const tile of [tiles[0],map.at(coreX+width,coreY)]){
+  const poses=list=>list.map(p=>[p.id,p.x,p.y]);
+  for(let t=0;t<1728;t+=13){
+   assert.deepEqual(poses(worker.crowd(tile,t*1000,9,false,true)),poses(outsideCrowd(tile,t*1000,9,false,true)));
+  }
+ }
  for(const [city] of capitals.entries())for(const sector of [0,6,8]){
   const {i,j}=address(city,sector);
   tiles.push(map.at(i*width,originY(j)));
