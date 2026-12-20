@@ -1092,7 +1092,7 @@ const streetCombat=createStreetCombatState();
 const impactTracker=createImpactTracker();
 const impactActors=new Map();
 const impactOffsets=new Map();
-const lastVehiclePose=new Map();
+let lastVehiclePose=new Map();
 let playerImpact=null,hijackedCar=null,npcStreetMobility=null,streetTramRide=null;
 const stolenNpcCars=new Set();
 const robberyMemory=createRobberyMemory();
@@ -1149,21 +1149,34 @@ function combatStreetTargets(){
  return targets;
 }
 function resolveVehicleImpacts(now){
- if(!world63OwnerPlay||indoor()||car)return;
+ if(!world63OwnerPlay||indoor()||car){lastVehiclePose.clear();return}
  const people=crowd.map(p=>({id:p.id,x:p.x,y:p.y}));
  // A rider shares the vehicle pose. Keep testing other pedestrians on the road.
  if(!silverRide&&!streetTramRide&&!trainRide&&!coastRide&&!cab&&!bridgeRide&&!passage)
   people.unshift({id:'player',x,y,player:true});
+ // Compare consecutive visible samples only. A hidden tab or a vehicle
+ // returning to view cannot establish a continuous approach.
+ const samples=new Map();
  for(const body of roadBodies){
-  const prev=lastVehiclePose.get(body.depotKey||body.route||body.id|| (body.x+':'+body.y));
-  const speed=prev?Math.hypot(body.x-prev.x,body.y-prev.y)*60:Math.abs(body.spin||0);
-  lastVehiclePose.set(body.depotKey||body.route||body.id||(body.x+':'+body.y),{x:body.x,y:body.y});
+  const vid=body.depotKey||body.route||body.id;
+  if(!vid)continue;
+  if(samples.has(vid)){samples.set(vid,null);continue}
+  samples.set(vid,body);
+ }
+ const previous=lastVehiclePose;
+ lastVehiclePose=samples;
+ for(const [vid,body] of samples){
+  if(!body)continue;
+  const prev=previous.get(vid);
+  lastVehiclePose.set(vid,{x:body.x,y:body.y,at:now});
+  const elapsed=now-prev?.at;
+  if(!(elapsed>0&&elapsed<=250)||body.stopped)continue;
+  const speed=Math.hypot(body.x-prev.x,body.y-prev.y)*1000/elapsed;
   if(speed<=IMPACT_CRAWL_SPEED)continue;
   for(const person of people){
    const tile=world.at(person.x,person.y);
    if(sidewalkSafeFromTraffic(pedestrianRoadPlace(tile,person.x,person.y)))continue;
    if(!vehiclePersonOverlap(body,person,8))continue;
-   const vid=body.depotKey||body.route||body.id||'car';
    if(!impactTracker.allow(vid,person.id,now))continue;
    const pushed=knockbackPerson(body,person,{speed,walkable:(u,v)=>walkable(u,v,0)});
    if(person.player){
@@ -1787,6 +1800,7 @@ function draw(t){
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
    const body=localRoadBody(v);
    if(body){
+    body.stopped=!!v.stopped;
     roadBodies.push(body);
     if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,
      livery:v.livery||0,dx:v.dx||0,dy:v.dy||0,brake:!!v.brake,stopped:!!v.stopped,yielding:!!v.yielding,
