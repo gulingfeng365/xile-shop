@@ -214,10 +214,11 @@ function plan(tile){
    const rightEnd=right?791:road||core?337:mid-92;
    // The widened national road reaches 72 units either side of the centre.
    // The south building line leaves only a single file of walkable pavement.
+   const silverNorth=national&&core&&!bottom;
    const frontage=national&&!road&&!core;
    const single=frontage&&bottom;
-   const y=frontage?tile.dy+280+(bottom?localLane+2:-localLane-21):core?(bottom?514:201):road?pavement(road.tram,bottom?1:-1):tile.dy+(bottom?330:190);
-   const gap=frontage?(bottom?0:18):bottom&&!road&&!core?16:21;
+   const y=silverNorth?194:frontage?tile.dy+280+(bottom?localLane+2:-localLane-21):core?(bottom?514:201):road?pavement(road.tram,bottom?1:-1):tile.dy+(bottom?330:190);
+   const gap=silverNorth?12:frontage?(bottom?0:18):bottom&&!road&&!core?16:21;
    // Find a clear strip wide enough for two streams moving in opposite directions.
    let best=0,lo=left,hi=left;
    const spans=[];

@@ -217,7 +217,7 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
   if(!key||tile.place?.area){
    const firm=(tile.place?.area?.city||0)*12+6;
    if(!key||tile.lots.some(l=>l.firm===firm)){
-    const p=person(key,86,'errand',x+220,y+dy+201,-1,0);
+    const p=person(key,86,'errand',x+(!key&&national?240:220),y+dy+201,-1,0);
     people.push(annotateAmbient({...p,...resident(firm,2),job:'面包房采购员',greeting:'我去面包房采购，办完就回店里。',reply:'采购清单在店里，我按开门时间往返。'},tile,
       purposeTrip(ms/1000,40,26,firm+2,roleAnchors(tile,'errand'))))
    }
@@ -302,13 +302,23 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
   const kind=(n,fallback)=>use[n]||fallback;
   add('wait',key?265:326,dy+(key?224:161),-1,0,purposeTrip(ms/1000,20,24,key+3,roleAnchors(tile,'wait')));
   add('wait',key?339:266,dy+(key?228:163),1,0,purposeTrip(ms/1000,20,24,key+4,roleAnchors(tile,'wait')));
-  walk(kind(0,'stroll'),62,dy+231,352,dy+231,0);
-  walk(kind(1,'errand'),493,dy+226,778,dy+226,5);
-  walk('stroll',360,dy+72,360,dy+188,6);
-  walk('office',496,dy+183,496,dy+71,0);
-  walk(kind(2,'classmate'),53,dy+337,317,dy+337,4);
-  walk(kind(3,'office'),517,dy+338,771,dy+338,8);
-
+  if(national&&!key){
+    // The original block uses fixed building footprints and lamp bases.
+    // Keep the same walker slots and phases on their own reachable frontage.
+    walk(kind(0,'stroll'),76,202,190,202,0);
+    walk(kind(1,'errand'),525,200,692,200,5);
+    walk('stroll',293,156,293,188,6);
+    walk('office',493,183,493,71,0);
+    walk(kind(2,'classmate'),53,548,317,548,4);
+    walk(kind(3,'office'),517,548,771,548,8);
+  }else{
+    walk(kind(0,'stroll'),62,dy+231,352,dy+231,0);
+    walk(kind(1,'errand'),493,dy+226,778,dy+226,5);
+    walk('stroll',360,dy+72,360,dy+188,6);
+    walk('office',496,dy+183,496,dy+71,0);
+    walk(kind(2,'classmate'),53,dy+337,317,dy+337,4);
+    walk(kind(3,'office'),517,dy+338,771,dy+338,8);
+  }
   if(!key){
     add('classmate',120,520,1);add('education',151,530,-1);add('errand',714,199,-1);
   }else{
