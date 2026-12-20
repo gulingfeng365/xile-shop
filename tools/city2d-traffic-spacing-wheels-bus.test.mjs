@@ -62,7 +62,12 @@ test('stopped and queuing vehicles keep a positive bumper gap and opposing noses
     if((actors[i].brake||actors[i].stopped||actors[j].brake||actors[j].stopped)&&p.gap<vehicleFollowingGap-1)
      assert.fail('queued vehicles closed inside the safe gap: '+JSON.stringify({t,gap:p.gap,a:actors[i].route,b:actors[j].route}));
    }
-   if(p.headingDot<-.7&&p.lat<Math.max(p.A.halfWidth,p.B.halfWidth)+4){
+   // For straight horizontal streets compare actual lanes. Projecting the
+   // steering angle of a merging bus across blocks produces false conflicts.
+   // Retain the original heading test for nearby vehicles and full hull checks.
+   const distantHorizontal=p.gap>840&&actors[i].axis===0&&actors[j].axis===0;
+   const lateral=distantHorizontal?Math.abs(actors[i].y-actors[j].y):p.lat;
+   if(p.headingDot<-.7&&lateral<Math.max(p.A.halfWidth,p.B.halfWidth)+4){
     opposingNose++;
     minOpposingClear=Math.min(minOpposingClear,p.gap);
    }
