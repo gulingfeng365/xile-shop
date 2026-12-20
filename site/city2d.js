@@ -1308,7 +1308,16 @@ function manualLakeFooting(){
  return world63ScopedPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!coastRide&&!inDetention()
   ?lakeFooting(world?.at(x,y),x,y):null
 }
-function swimTraining(){return society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true}
+function swimTraining(){
+ const snapshot=society?.tradeSnapshot(),actor=snapshot?.me,scope=society?.visualReturnScope();
+ // The official GET binds this projection to the account and current life.
+ // An old or unconfirmed read cannot certify the swimmer.
+ if(snapshot?.readOnly!==true||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
+    snapshot.visualReturnScope!==scope||society.sessionRejected()||
+    typeof actor?.cid!=='string'||!actor.cid)return false;
+ const generation=actor.generation===undefined?1:actor.generation;
+ return Number.isSafeInteger(generation)&&generation>=1&&actor.sceneCondition?.swimTrained===true;
+}
 let shoreAssist=null;
 const canAssistShore=()=>!document.hidden&&!paused()&&(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)!==true;
 $('world63LakeAssist')?.addEventListener('click',()=>{
@@ -1428,7 +1437,8 @@ function update(dt){
    sprint:wants});
   const cabinJourney=society?.tradeSnapshot()?.me?.railJourney;
   const cabinCarry=g102CabinCarryPace(!!canvas.dataset.cabin&&isG102CabinLeg(passage?.leg),cabinJourney);
-  const waterPace=fast.manual*lakePace(waterBefore,swimTraining())*cabinCarry;
+  const swimPaceTraining=society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true;
+  const waterPace=fast.manual*lakePace(waterBefore,swimPaceTraining)*cabinCarry;
   if(canvas.dataset.cabin&&isG102CabinLeg(passage?.leg))canvas.dataset.cabinLuggage=g102LuggageCarrying(cabinJourney)?'carrying':'stowed';
   else delete canvas.dataset.cabinLuggage;
   const noteStep=()=>{if(x!==px||y!==py){
@@ -1590,7 +1600,7 @@ function update(dt){
   if(waterHere?.kind!==waterBefore?.kind){
    if(!waterHere)tell('已回到岸上。');
    else if(waterHere.kind==='shore')tell('湖边浅水 · 用方向键或摇杆可返回岸上。');
-   else tell(swimTraining()?'湖中深水 · 正在游泳。':'湖中深水 · 未确认游泳能力，请靠近岸边。');
+   else tell('进入湖中深水。需要时可使用辅助回岸。');
   }
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
