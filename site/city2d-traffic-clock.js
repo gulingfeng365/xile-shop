@@ -167,6 +167,25 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   }
   return longCache.get(key);
  }
+ // A cross-town walking proof can exhaust the UI slice before a rider
+ // already at a platform gets a chance to check the two short connectors.
+ // A verified walk shorter than straight-line distance beats any all-foot path.
+ if(pathBudget&&modes?.has('公交')&&maxBoardings>=1){
+  let directRide=null,leastWalk=Math.min(29,straight);
+  for(const leg of services??[]){
+   if(leastWalk===0||budgetExpired(pathBudget))break;
+   if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
+   const end=floorPoint(leg.to);
+   if(!point(end)||gap(end,destination)>=leastWalk)continue;
+   const start=floorPoint(leg.from);
+   if(!point(start)||gap(from,start)+gap(end,destination)>=leastWalk)continue;
+   const access=connection(from,start,stopWalkLimit(leg.from,maxAccess));
+   if(access>=leastWalk)continue;
+   const walk=access+connection(end,destination,maxWalk);
+   if(walk<leastWalk){leastWalk=walk;directRide=leg}
+  }
+  if(directRide)return {kind:'bus',...directRide,legs:[directRide],accessProof:undefined};
+ }
  const shortDirect=connection(from,destination,maxWalk);
  const directProof=Number.isFinite(shortDirect)?null:longConnection(from,destination);
  const direct=directProof?.distance??shortDirect;
