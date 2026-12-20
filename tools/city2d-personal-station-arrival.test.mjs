@@ -36,3 +36,19 @@ test('personal walking stops at an actionable city hall gate without walking thr
   assert.equal(probe.atPlatform(station,'步行'),false);
  }
 });
+
+test('city hall gate and police station overlap selects the closest usable outdoor door',{skip:!national},()=>{
+ const world=expand(region(simulate(0)),0,()=>{});
+ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const code=source.slice(source.indexOf('const near=()=>'),source.indexOf('function target(){'));
+ const stops=world.at(7894120,8350068).stops;
+ const where=(x,y,local=stops)=>runInNewContext(code+';near()',{
+  x,y,officialHomeBuild:null,world63OwnerPlay:true,indoor:()=>false,local:()=>local,pois:()=>local
+ });
+ for(const entries of [stops,Object.fromEntries(Object.entries(stops).reverse())]){
+  assert.equal(entries[where(7894120,8350054,entries)][3],'进站乘地铁');
+  assert.equal(entries[where(7894110,8350042,entries)][3],'进入喜乐城警察局');
+ }
+ assert.equal(where(7894149,8350068),undefined);
+ assert.equal(where(0,0,{first:[0,2],second:[2,0]}),'first');
+});

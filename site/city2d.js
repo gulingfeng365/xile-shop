@@ -213,9 +213,19 @@ const down=new Set();
 let curbEgressPath=null;
 const cycleRack=world63FixturePlay?createTwoWheelRack(coreX,coreY):[];
 let cycleRide=null;
-const near=()=>officialHomeBuild&&officialHomeBuild.room===room&&indoor()
- ?officialHomeBuild.view.near(x,y)
- :Object.keys(local()).find(k=>Math.hypot(pois()[k][0]-x,pois()[k][1]-y)<29);
+const near=()=>{
+ if(officialHomeBuild&&officialHomeBuild.room===room&&indoor())return officialHomeBuild.view.near(x,y);
+ const points=pois(),keys=Object.keys(local());
+ if(indoor()||!world63OwnerPlay)return keys.find(k=>Math.hypot(points[k][0]-x,points[k][1]-y)<29);
+ // Nearby doors can share part of their interaction circles. Keep the
+ // original order only for ties, never let a farther door steal the action.
+ let best,distance=29;
+ for(const key of keys){
+  const point=points[key],d=Math.hypot(point[0]-x,point[1]-y);
+  if(d<distance){best=key;distance=d}
+ }
+ return best
+};
 function target(){
   if(indoor())return inStore()?'desk':'service';
   if(!world.at(x,y).key)return 'shop';

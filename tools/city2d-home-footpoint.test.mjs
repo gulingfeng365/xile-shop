@@ -24,7 +24,7 @@ test('a moved original chair near the desk remains independently reachable and a
  const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  const start=src.indexOf('const near=()=>');
  const code=src.slice(start,src.indexOf('function target(){',start));
- const frame=createContext({officialHomeBuild:{room:view.stops,view},room:view.stops,indoor:()=>true,
+ const frame=createContext({world63OwnerPlay:false,officialHomeBuild:{room:view.stops,view},room:view.stops,indoor:()=>true,
   local:()=>view.stops,pois:()=>view.stops,x:position[0],y:position[1]});
  const run=s=>runInContext(s,frame);
  run(code);
