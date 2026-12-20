@@ -158,7 +158,7 @@ function separateUnits(units,minGap=32){
  }
 }
 
-export function progressPoliceCombat(s){
+export function progressPoliceCombat(s,downAtStart){
  let changed=false;
  for(const [actor,p] of Object.entries(s.people||{})){
   const a=p.armory,c=a?.case;
@@ -207,7 +207,9 @@ export function progressPoliceCombat(s){
    }
    c.cruiser.siren=true;
   }
-  if(stars<2)continue;
+  // A repeat hit at the HP floor used to restart the rescue timer forever.
+  // Pursuit and surrender remain live throughout the knockdown.
+  if(stars<2||p.combatKnockdown||downAtStart?.has(p))continue;
   if((c.nextReturnFire??0)>s.now)continue;
   const shooters=[leadState,...(c.units||[])].filter(Boolean);
   const shooter=shooters.find(u=>u.armed&&!(u.combatKnockdown&&s.now<u.combatKnockdown.until)&&distance(u,spot)<=210);
