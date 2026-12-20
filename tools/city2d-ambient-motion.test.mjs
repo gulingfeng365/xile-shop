@@ -79,3 +79,16 @@ test('drive assists check interior swept samples and the real final orientation 
  assert.equal(sweptDriveGround(p,{x:180,y:30,heading:0},()=>true),false,'no jump to a distant bay');
  assert.equal(sweptDriveGround({...p,heading:Math.PI-.02},{...p,heading:-Math.PI+.02},()=>true),true,'yaw wraps by shortest movement');
 });
+
+test('a rolling car shows the upstream brake signal until released, including an interpolated frame',()=>{
+ const world={},advance=createAmbientMotion();
+ const frame=(time,x,brake)=>advance([{...make('east',x,0),brake}],time,{world,footprint})[0];
+ frame(0,0,false);
+ const rolling=frame(50,4,true);
+ assert.ok(rolling.x>0&&!rolling.stopped);
+ assert.equal(rolling.brake,true);
+ const interpolated=frame(100,24,true);
+ assert.ok(interpolated.x>rolling.x&&interpolated.x<24);
+ assert.equal(interpolated.brake,true);
+ assert.equal(frame(150,30,false).brake,false);
+});
