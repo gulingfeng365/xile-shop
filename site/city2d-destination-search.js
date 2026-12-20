@@ -143,15 +143,16 @@ export function unboardedTripCaption(name,kind,busRequested){
 // Empty Finder results come from surveyed local cells, never default favourites.
 export function nearbyDestinations(entries,from,{resolve,maxDistance=2880,limit=12}={}){
  if(!finite(from)||!Number.isFinite(maxDistance)||maxDistance<=0||typeof resolve!=='function')return [];
- const seenKeys=new Set(),seenDoors=new Set(),list=[];
+ const seenKeys=new Set(),seenDoors=new Set(),seenNames=new Set(),list=[];
  const gap=p=>finite(p)?Math.hypot(p[0]-from[0],p[1]-from[1]):Infinity;
  for(const entry of entries){
-  if(!entry?.key||!fold(entry.name)||seenKeys.has(entry.key)||gap(entry.near)>maxDistance)continue;
+  const label=fold(entry?.name);
+  if(!entry?.key||!label||seenKeys.has(entry.key)||seenNames.has(label)||gap(entry.near)>maxDistance)continue;
   const p=resolve(entry);
   if(gap(p)>maxDistance)continue;
   const door=p[0]+','+p[1];
   if(seenDoors.has(door))continue;
-  seenKeys.add(entry.key);seenDoors.add(door);list.push({entry,point:p,distance:gap(p)});
+  seenKeys.add(entry.key);seenDoors.add(door);seenNames.add(label);list.push({entry,point:p,distance:gap(p)});
  }
  return list.sort((a,b)=>a.distance-b.distance||a.entry.key.localeCompare(b.entry.key)).slice(0,limit)
 }

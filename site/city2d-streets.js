@@ -498,6 +498,11 @@ export function prepareRoadPlantings(tile){
  });
  if(removed.size)tile.boxes=tile.boxes.filter(([u,v,w,h])=>
   !(w===22&&h===16&&removed.has(u+'/'+v)));
+ if(national&&tile.key){
+  const bayDoors=parkingBays(tile);
+  tile.trees=tile.trees.filter(([u,v])=>bayDoors.every(bay=>Math.hypot(u-bay.x,v-bay.y)>=72));
+  tile.boxes=tile.boxes.filter(([a,b,w,h])=>!(w===22&&h===16)||tile.trees.some(([u,v])=>u-11===a&&v-12===b));
+ }
  // The scenic grove was previously drawn separately without regard to the
  // road or any matching root collider. Admit only valid, distinct roots.
  if(tile.center&&tile.zone==='forest'){
