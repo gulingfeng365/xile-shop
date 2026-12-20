@@ -1,3 +1,6 @@
+import {streetBusStandingPoint,roadVehicleFootprint} from '../site/city2d-traffic.js';
+import {vehiclePersonOverlap} from '../site/city2d-vehicle-impact.js';
+import {pedestrianRoadPlace} from '../site/city2d-streets.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {region,simulate} from '../site/city2d-region.js';
@@ -33,7 +36,14 @@ test('actual Apricot physical service registry exposes seven routes, 14 directed
   assert.deepEqual(reg.arrived(world,arrivalPhase+3*beat,{key:spec.key,to:dest,arrivalPhase,serviceRevision:current.groundRevision}),expected);
   const unloading=reg.at(world,arrivalPhase+10,spec.key);
   assert.equal(unloading.atStop,dest);assert.equal(unloading.alightOnly,true);
-  assert.deepEqual(expected,{x:unloading.footX,y:unloading.footY});
+  assert.deepEqual(expected,streetBusStandingPoint(unloading));
+  assert.deepEqual(reg.finderPlatform(world,dest),expected);
+  const hub=reg.arrived(world,offset+beat*7,{key:spec.key,to:current.atStop,arrivalPhase:offset+beat*7,serviceRevision:0});
+  assert.deepEqual(hub,streetBusStandingPoint(current));
+  for(const [bus,p] of [[unloading,expected],[current,hub]]){
+   assert.equal(vehiclePersonOverlap(roadVehicleFootprint(bus),p,8),false,spec.name);
+   assert.notEqual(pedestrianRoadPlace(world.at(p.x,p.y),p.x,p.y),'road',spec.name);
+  }
   const during=reg.at(world,arrivalPhase+4000,spec.key);
   assert.equal(during.atStop,null);
   const eta=reg.nextArrival(world,arrivalPhase+4000,spec.key,dest);
