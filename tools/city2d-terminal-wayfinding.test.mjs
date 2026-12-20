@@ -11,7 +11,7 @@ import {findFootPath} from '../site/city2d-journey-guide.js';
 const code=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
 const subway=code.slice(code.indexOf('function subway(tile){'),code.indexOf('function walkBridge(dt){'));
 const noOp=()=>{};
-const context=vm.createContext({locationId:'street',locNames:{},guideLines:{},stop:noOp,clearInput:noOp,destinations:noOp,refresh:noOp,tell:noOp,
+const context=vm.createContext({locationId:'street',locNames:{},guideLines:{},stop:noOp,clearInput:noOp,closeNavDialogs:noOp,destinations:noOp,refresh:noOp,tell:noOp,
  world63OwnerPlay:true,metro2Gate,ordinaryRailGate,hasOrdinaryRail,flightGate,terminalGuideSign,terminalAccessCounter,hasTerminalGuide:v=>['高铁','航空'].includes(v?.mode),
  store:{exit:[0,0,'','',[341,495,158,60]]}});
 const enter=station=>{

@@ -13,6 +13,7 @@ import {ownCourtReview} from './personal-legal-history.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
+import {readWorld63OrdinaryIndoorReturn} from './world63-indoor-return.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
@@ -94,6 +95,8 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const epoch=await readWorld63Epoch(env.XILE_DB);
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
+ const ordinaryIndoorReturn=ownerVisualReturn
+  ?await readWorld63OrdinaryIndoorReturn(env.XILE_DB,user):null;
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
   !projected.me.suspended&&!projected.me.incident;
@@ -103,6 +106,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   ...(ownerCommunications?{worldLifePolicy:world63LifePolicy}:{}),
   trafficClock:trafficClockProjection(authority.clock),
   ...(visualReturnScope?{visualReturnScope}:{}),
+  ...(ordinaryIndoorReturn?{ordinaryIndoorReturn}:{}),
   ...(epoch?{npcAgeOriginMs:epoch.world_ms}:{}),
   worldVersion:version,...(backpack?{officialBackpackAvailable:true}:{}),paused:authority.clock.paused,...(ownerCommunications&&!authority.clock.paused?{communications:true}:{}),...(authority.clock.calendar?{calendar:authority.clock.calendar}:{})},
  {headers})

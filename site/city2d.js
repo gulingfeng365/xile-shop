@@ -40,6 +40,7 @@ import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,dri
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
+import {isCabinRoom,validateOrdinaryIndoorSpot} from './city2d-indoor-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -3184,8 +3185,8 @@ if(world63OwnerPlay){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCycleInput()});
 }
 let lastTrainFrame=0;
-// Visual-only national resume with either official clock state. No presence
-// payload, game transaction, interior entrance or transport state is restored.
+// Street camera resume stays visual-only. Ordinary station halls restore from
+// the authenticated server projection, never from client cabin coordinates.
 const visualReturn=world63OwnerPlay?visualReturnMemory({storage:()=>localStorage,
  walkable:(a,b)=>!!world?.at(a,b)&&walkable(a,b,0)}):null;
 let visualChanged=false,visualScope=null,lastSafeStreet=null,previousStreetMovement=false;
@@ -3193,18 +3194,39 @@ function stableStreetView(data){
  return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
   !data?.me?.incident&&!data?.me?.tram&&!data?.me?.metro2Journey&&!inCustody(data?.me?.armory?.case);
 }
+function restoreOrdinaryIndoorHall(data){
+ if(!world63OwnerPlay||!world||passage||data?.me?.railJourney||data?.me?.metro2Journey)return false;
+ if(readBoardedRide(sessionStorage,society?.visualReturnScope()))return false;
+ const spot=validateOrdinaryIndoorSpot(data?.ordinaryIndoorReturn);
+ if(!spot||isCabinRoom(spot.room))return false;
+ const tile=world.at(spot.i*width,originY(spot.j));
+ if(!tile||tile.key!==spot.key||!(tile.terminal||tile.subway||tile.avenue?.station))return false;
+ const streetX=x,streetY=y;
+ subway(tile);
+ if(locationId+':'+floor!==spot.room||!walkable(spot.x,spot.y,1)){
+  locationId='street';floor=1;roomArt=null;delete canvas.dataset.floor;
+  x=streetX;y=streetY;
+  return false;
+ }
+ x=spot.x;y=spot.y;lastPaint='';
+ visualChanged=true;destinations();refresh();
+ tell('已回到'+spot.name+'室内。');
+ return true;
+}
 function applySavedPose(saved){
  if(!saved)return false;
  if(saved.scene==='indoor'&&saved.locationId){
-  const lot=world.venues.get(saved.locationId);
+  const cabin=isCabinRoom(saved.locationId+':'+(saved.floor||1))||String(saved.locationId).startsWith('metro-ride-');
+  const lot=cabin?null:world.venues.get(saved.locationId);
   if(lot&&!lot.site){
    enterFloor(lot,saved.floor||1);
    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
    lastPaint='';visualChanged=true;destinations();refresh();
    return true;
   }
+  // Station halls and cabins are not restored from unauthenticated client pose.
   if(coordStreet(saved.streetX,saved.streetY)){x=saved.streetX;y=saved.streetY}
-  else {x=saved.x;y=saved.y}
+  else if(!cabin&&!String(saved.locationId).startsWith('metro-')){x=saved.x;y=saved.y}
  }else{
   x=saved.x;y=saved.y;
   if(saved.scene==='drive'&&Number.isFinite(saved.heading))heading=bodyYaw=saved.heading;
@@ -3216,10 +3238,12 @@ const coordStreet=(a,b)=>Number.isFinite(a)&&Number.isFinite(b);
 function resumeStreetView(){
  if(!visualReturn||!world)return true;
  const scope=society?.visualReturnScope()??null;
+ const data=society?.tradeSnapshot();
  const candidate=visualReturn.observe(scope);
  const saved=visualReturn.pose();
  if(visualReturn.locked())return false;
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
+ if(!mapEntryPainted&&restoreOrdinaryIndoorHall(data))return true;
  if(!mapEntryPainted&&(saved||candidate)&&!readBoardedRide(sessionStorage,scope)){
   const origin=originPose(coreX,coreY);
   const pose=preferLocalPose(saved||candidate,null,origin);
