@@ -31,3 +31,20 @@ test('only a current, valid reduced health projects the ordinary injury band',()
  for(const terminal of [{incident:{stage:'dead'}},{deceased:true},{lifeStatus:'deceased'}])
   assert.equal(sceneCondition({health:1,...terminal},0).injury,undefined);
 });
+
+test('water rescue exposes only a committed flag for the current life and time',()=>{
+ const rescue={cid:'self',generation:2,kind:'water',stage:'assisted-return',at:55};
+ const sceneHazard={cid:'self',generation:2,processedAt:55,rescue};
+ const p={cid:'self',generation:2,health:1,sceneHazard};
+ const projected=sceneCondition(p,55);
+ assert.equal(projected.waterRescue,'assisted-return');
+ assert.equal(projected.injury,'requires-care');
+ for(const key of ['sceneHazard','cid','generation','at','rescue'])assert.equal(Object.hasOwn(projected,key),false);
+ for(const [invalid,time] of [
+  [p,54],[{...p,cid:'other'},55],[{...p,generation:3},55],
+  [{...p,health:35},55],[{...p,lifeStatus:'deceased'},55],
+  [{...p,sceneHazard:{...sceneHazard,generation:1}},55],
+  [{...p,sceneHazard:{...sceneHazard,rescue:{...rescue,generation:1}}},55],
+  [{...p,sceneHazard:{...sceneHazard,rescue:undefined},lakeExposure:{...rescue,rescue:'assisted-return'}},55],
+ ])assert.equal(sceneCondition(invalid,time).waterRescue,undefined);
+});

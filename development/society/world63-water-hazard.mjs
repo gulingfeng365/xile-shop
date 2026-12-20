@@ -79,12 +79,21 @@ export function readWaterExposure(actor){
 export function readWaterRescue(actor){
  const generation=actor?.generation??1;
  const cid=typeof actor?.cid==='string'?actor.cid:null;
- const marks=[actor?.sceneHazard?.rescue,actor?.lakeExposure?.rescue,actor?.sceneHazard?.water?.rescue];
- for(const mark of marks){
-  if(mark==='assisted-return')return {kind:'water',stage:'assisted-return',cid,generation};
-  if(mark&&typeof mark==='object'&&mark.stage==='assisted-return'&&
-    (mark.cid==null||mark.cid===cid)&&(mark.generation==null||mark.generation===generation))
-   return {kind:'water',stage:'assisted-return',at:bounded(mark.at,0)?mark.at:undefined,cid,generation};
+ if(!cid||!bounded(generation,1))return null;
+ const h=actor.sceneHazard,lake=actor.lakeExposure;
+ const sameLife=parent=>parent?.cid===cid&&parent.generation===generation;
+ const marks=[
+  [h,h?.rescue,h?.water?.at],
+  [lake,lake?.rescue,lake?.at],
+  [h,h?.water?.rescue,h?.water?.at]
+ ];
+ for(const [parent,mark,fallbackAt] of marks){
+  if(!sameLife(parent))continue;
+  if(mark==='assisted-return'&&bounded(fallbackAt,0))
+   return {kind:'water',stage:'assisted-return',at:fallbackAt,cid,generation};
+  if(mark&&typeof mark==='object'&&mark.kind==='water'&&mark.stage==='assisted-return'&&
+    mark.cid===cid&&mark.generation===generation&&bounded(mark.at,0))
+   return {kind:'water',stage:'assisted-return',at:mark.at,cid,generation};
  }
  return null;
 }
