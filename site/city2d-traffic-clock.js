@@ -185,6 +185,33 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
    if(walk<leastWalk){leastWalk=walk;directRide=leg}
   }
   if(directRide)return {kind:'bus',...directRide,legs:[directRide],accessProof:undefined};
+  // Match a single shared platform before an expensive city-wide walk.
+  // Keep the same walking proofs and route-reuse constraints as the queue.
+  if(maxBoardings>=2){
+   const departures=new Map();
+   for(const leg of services??[]){
+    if(budgetExpired(pathBudget))break;
+    if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
+    const end=floorPoint(leg.to);
+    if(!point(end)||gap(end,destination)>=leastWalk)continue;
+    if(!departures.has(leg.from))departures.set(leg.from,[]);
+    departures.get(leg.from).push({leg,end});
+   }
+   let transferRide=null;
+   for(const first of services??[]){
+    if(leastWalk===0||budgetExpired(pathBudget))break;
+    if(first.line?.mode!=='公交'||!first.line.route||first.from===first.to||!departures.has(first.to))continue;
+    const start=floorPoint(first.from),hub=floorPoint(first.to);
+    if(!point(start)||!point(hub)||gap(from,start)>=leastWalk)continue;
+    for(const {leg,end} of departures.get(first.to)){
+     if(first.line.route===leg.line.route||leg.to===first.from)continue;
+     const walk=connection(from,start,stopWalkLimit(first.from,maxAccess))+
+      connection(hub,hub,stopWalkLimit(leg.from,maxTransfer))+connection(end,destination,maxWalk);
+     if(walk<leastWalk){leastWalk=walk;transferRide={kind:'bus',...first,legs:[first,leg],accessProof:undefined}}
+    }
+   }
+   if(transferRide)return transferRide;
+  }
  }
  const shortDirect=connection(from,destination,maxWalk);
  const directProof=Number.isFinite(shortDirect)?null:longConnection(from,destination);
