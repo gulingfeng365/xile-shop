@@ -11,6 +11,7 @@ import {readWorld63OwnerCollection} from './world63-owner-cosmetic.mjs';
 import {ownerAk47Display} from './world63-owner-ak47-display.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
+import {world63Nutrition} from './world63-nutrition.mjs';
 
 const api='/api/world/world63/society', presence=api+'/presence',backpack=api+'/official-backpack',homeBuild='/api/world/world63/home-build';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
@@ -39,6 +40,10 @@ export function world63OwnerEntry(files){
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
    if(url.pathname===ownerAk47DisplayPath)return ak47(request,env);
+   if(url.pathname==='/api/nutrition'){
+    const nutrition=await world63Nutrition(request,env);
+    if(nutrition)return nutrition;
+   }
     if(url.pathname===homeBuild){
     if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
     if(!['GET','POST'].includes(request.method))return reply('请求方法不支持。',405,{Allow:'GET, POST'});

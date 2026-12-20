@@ -20,8 +20,8 @@ test('formal residence desk does not offer the local 20-credit pseudo lease; old
  const owner=desk(true),legacy=desk(false);
  assert.deepEqual([...owner.clicks.keys()],['上楼帮忙']);
  assert.deepEqual(owner.book,{credit:45});
- assert.ok(legacy.clicks.has('租住 · 20 券'));
- legacy.clicks.get('租住 · 20 券')();
+ assert.ok(legacy.clicks.has('租住 · 20 联邦币'));
+ legacy.clicks.get('租住 · 20 联邦币')();
  assert.equal(legacy.book.credit,25);
  assert.equal(legacy.book.home.id,'road-fixture-original');
  const authoritative=code('city2d-society.js');

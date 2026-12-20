@@ -31,6 +31,7 @@ import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
 import {createRobberyMemory,nearbyBoardTarget,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js';
+import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic} from './city2d-npc-street-mobility.js';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js';
 import {weaponClassOf} from './city2d-gear-catalog.js';
 import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js';
@@ -83,7 +84,7 @@ import {sport} from './city2d-sport.js';
 import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js';
 import {pickup} from './city2d-escort.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
-import {avenues,rail,express,pavement} from './city2d-corridors.js';
+import {avenues,rail,express,pavement,railClock} from './city2d-corridors.js';
 import {paintFor,liveryFor,paintNames} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
@@ -511,12 +512,21 @@ const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeTo
 if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('inventory'));
 const stickViewport=installStickViewportSync({
  world:worldViewport,stick:$('stick'),frame:worldViewport.closest('.frame'),doc:document,win:window,
- compactMedia:matchMedia('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')
+ compactMedia:matchMedia('(max-width:680px), (orientation:landscape) and (max-height:500px)')
 });
 if(world63ScopedPlay)installCompactMapSpace({
  main:worldViewport.closest('main'),directions:document.querySelector('.directions'),
  play:$('play'),keys:$('keys'),world:worldViewport,doc:document
 });
+function syncTouchKeysPanel(){
+ const keys=$('keys');if(!keys)return;
+ const touch=matchMedia('(pointer:coarse)').matches||matchMedia('(max-width:680px)').matches||matchMedia('(orientation:landscape) and (max-height:500px)').matches;
+ keys.textContent=touch
+  ?'点地图步行 · 拖动摇杆移动 · 点互动/动作 · 点上车或下车 · 点工具打开背包 · 点街坊交谈'
+  :'长按重叠建筑选门口 · Q / C 旋转 · X 回正 · 方向键移动 · Shift 加速 · V 驾驶 · 空格跳跃 · E 互动 · 点街坊接委托';
+}
+syncTouchKeysPanel();
+addEventListener('resize',syncTouchKeysPanel);
 function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  if(!world||!play||!dashboard||!reverse)return null;
  const toggle=doc.createElement('button'),readout=doc.createElement('output');
@@ -559,7 +569,7 @@ function compactDrivingDashboard({world,play,dashboard,reverse,media,doc}){
  }};
 }
 const drivingDashboard=world63OwnerPlay?compactDrivingDashboard({world:worldViewport,play:$('play'),dashboard:$('dashboard'),
- reverse:$('reverse'),doc:document,media:matchMedia('(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px)')}):null;
+ reverse:$('reverse'),doc:document,media:matchMedia('(max-width:680px), (orientation:landscape) and (max-height:500px)')}):null;
 function phoneWorldPresentation({frame,enter,leave,returnFocus,media,doc,notice}){
  let mode=null,pending=false;
  function show(next){
@@ -912,7 +922,7 @@ function nearbyAssembly(){
  return society?.tradeSnapshot()?.associations?.events.find(e=>nearAssembly(e,society.sceneTime(),x,y))
 }
 function interact(preferStall=false){
- if(silverRide||coastRide)return;
+ if(silverRide||coastRide||streetTramRide)return;
   if(cycleRide){dismountCycle();return}
   if(passage&&!paused()){
    if(exterior()){passage.view(true);return}
@@ -1069,7 +1079,7 @@ const impactTracker=createImpactTracker();
 const impactActors=new Map();
 const impactOffsets=new Map();
 const lastVehiclePose=new Map();
-let playerImpact=null,hijackedCar=null;
+let playerImpact=null,hijackedCar=null,npcStreetMobility=null,streetTramRide=null;
 const robberyMemory=createRobberyMemory();
 function recoverStreetImpacts(now){
  for(const [id,actor] of impactActors){
@@ -1132,7 +1142,9 @@ function resolveVehicleImpacts(now){
   lastVehiclePose.set(body.depotKey||body.route||body.id||(body.x+':'+body.y),{x:body.x,y:body.y});
   if(speed<=IMPACT_CRAWL_SPEED)continue;
   for(const person of people){
-   if(!vehiclePersonOverlap(body,person,16))continue;
+   const tile=world.at(person.x,person.y);
+   if(sidewalkSafeFromTraffic(pedestrianRoadPlace(tile,person.x,person.y)))continue;
+   if(!vehiclePersonOverlap(body,person,8))continue;
    const vid=body.depotKey||body.route||body.id||'car';
    if(!impactTracker.allow(vid,person.id,now))continue;
    const pushed=knockbackPerson(body,person,{speed,walkable:(u,v)=>walkable(u,v,0)});
@@ -1832,7 +1844,7 @@ function draw(t){
     ctx.stroke();ctx.restore()
    }else ownerAk47Pulse=null;
   }
-  const visible=[],blocks=[],players=online?.nearby()||[];
+  const visible=[],blocks=[],players=online?.nearby()||[],npcMobilityTiles=[];
   const scenes=scene?[scene]:[];
   const seenCases=new Set();
   for(const p of players){
@@ -1888,6 +1900,7 @@ function draw(t){
        crowd.push(...residents.filter(v=>!v.id.startsWith('civic-')||(!tile.key&&v.id==='civic-32'&&companyList[6]?.open&&!companyList[6].sealed)));
        crowd.push(...rosterPeople(tile,null,companyList,npcArtTime))
       }
+      if(world63OwnerPlay)npcMobilityTiles.push(tile);
     }
   if(!reuse){
    groundView='';
@@ -2013,6 +2026,9 @@ function draw(t){
     ambientTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
+   if(hijackedCar?.route){
+    for(let i=moving.length-1;i>=0;i--)if(moving[i]?.route===hijackedCar.route&&!moving[i].bus)moving.splice(i,1);
+   }
    renderedBuses.clear();
    delete canvas.dataset.visibleBus;
    moving.push(...localBuses);
@@ -2036,6 +2052,9 @@ function draw(t){
     }});
    }
    if(busFrame)busVisualContinuity.remember(busFrame,renderedBuses.values());
+   if(world63OwnerPlay)canvas.dataset.nearbyRoad=JSON.stringify(visibleRoadScenes.filter(v=>!v.bus).slice(0,8).map(v=>({
+    x:Math.round(v.x),y:Math.round(v.y),shape:v.shape||v.style||'sedan',route:v.route||''
+   })));
   }
   if(!indoor())for(const event of streetEvents){
    if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
@@ -2060,6 +2079,22 @@ function draw(t){
    const place=roomKey();
    crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,npcFrame?.worldMs??society.sceneTime(),changes(),crowd);
   }
+  if(world63OwnerPlay&&!indoor()){
+   const metroTile=blocks.find(tile=>tile.subway||tile.terminal);
+   const metroStop=metroTile?{x:metroTile.stops?.['metro-'+metroTile.key]?.[0]??metroTile.x+420,y:metroTile.stops?.['metro-'+metroTile.key]?.[1]??metroTile.y+220}:null;
+   npcStreetMobility=sampleNpcStreetMobility({
+    tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:npcArtTime,
+    buses:[...renderedBuses.values()],metroDoors:0.8,metroStop
+   });
+   crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
+   crowd.push(...npcStreetMobility.people);
+   canvas.dataset.npcCarBoard=String(npcStreetMobility.stats.carBoard);
+   canvas.dataset.npcCarAlight=String(npcStreetMobility.stats.carAlight);
+   canvas.dataset.npcCarDrive=String(npcStreetMobility.stats.carDrive);
+   canvas.dataset.npcTransitWait=String(npcStreetMobility.stats.transitWait);
+   canvas.dataset.npcTransitBoard=String(npcStreetMobility.stats.transitBoard);
+   canvas.dataset.npcTransitAlight=String(npcStreetMobility.stats.transitAlight);
+  }else npcStreetMobility=null;
   // Let the player pass without losing the NPC's click target.
   for(const p of crowd){
     const dx=p.x-x,dy=p.y-y,dist=Math.hypot(dx,dy);
@@ -2476,6 +2511,22 @@ function draw(t){
       ?[{spot:registeredParked.spot,model:registeredParked.model,key:registeredParked.key}]:[])
     :!car&&garage.parked?[{spot:garage.parked,model:garage.selected}]:[])
   ];
+  if(!indoor()&&npcStreetMobility)for(const npcCar of npcStreetMobility.cars){
+   if(Math.abs(x-npcCar.x)>=1900||Math.abs(y-npcCar.y)>=1500)continue;
+   addRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,depotKey:npcCar.route});
+   actors.push({x:npcCar.x,y:npcCar.y,draw:()=>{
+    motor(ctx,npcCar.x,npcCar.y,npcCar.heading,npcCar.color||'#c45b3a',false,npcCar.shape||'sedan',{spin:(npcCar.spin||0)});
+    ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center';
+    ctx.fillStyle='#173e36ee';ctx.fillRect(npcCar.x-28,npcCar.y-46,56,16);
+    ctx.fillStyle='#fff6d1';ctx.fillText('私家车',npcCar.x,npcCar.y-34);ctx.restore();
+   }});
+  }
+  if(!indoor()&&hijackedCar?.parked){
+   addRoadBody({...hijackedCar,style:hijackedCar.shape||'sedan',angle:hijackedCar.heading,selfParked:true,depotKey:'hijacked'});
+   actors.push({x:hijackedCar.x,y:hijackedCar.y,draw:()=>{
+    motor(ctx,hijackedCar.x,hijackedCar.y,hijackedCar.heading,hijackedCar.color||'#8a3d32',false,hijackedCar.shape||'sedan',{});
+   }});
+  }
   if(!indoor())for(const {spot,model,key} of parkMocks){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
    addRoadBody({...spot,style:cars[model][4],angle:spot.heading,selfParked:!key&&!drivingRegistered,depotKey:key});
@@ -2493,7 +2544,7 @@ function draw(t){
 
   let pedestrianPainted=false,occluded=false;
   function drawPlayer(){
-   if(silverRide||coastRide)return;
+   if(silverRide||coastRide||streetTramRide)return;
    if(cab){cab.paint(ctx,x,y,t,figure);return}
    if(cycleRide){drawTwoWheel(ctx,cycleRide,true);return}
    ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
@@ -3005,7 +3056,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 canvas.addEventListener('pointerdown',e=>{
  if(pickingDestination)mapPickPress=e.isPrimary&&e.button===0?e.pointerId:null;
- if(silverRide||coastRide)return;
+ if(silverRide||coastRide||streetTramRide)return;
  parcelPress=!pickingDestination&&e.isPrimary&&e.button===0&&!indoor()&&!car&&!cab&&!paused()?
   {x:e.clientX,y:e.clientY,id:e.pointerId,start:e.timeStamp}:null
 });
@@ -3298,7 +3349,7 @@ function frame(t){
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.();refreshFinderBusLookup?.()}
   else if(finderXuelin||$('travel').open&&regionalBus.finderStatus(world))refreshFinderBusLookup?.();
   updateSilverApproachWait();
-  maybeValidateCivic();updateAutoTrip();updateSilverBus();updateMetro2();
+  maybeValidateCivic();updateAutoTrip();updateSilverBus();updateStreetTramRide();updateMetro2();
  }
  updateBridgeApproach(manual);
  transitGuide?.tick({manual});
@@ -3362,7 +3413,7 @@ function frame(t){
    canvas.dataset.stamina=level;
    canvas.dataset.pace=Math.round(footPaceThisFrame)
   }
-  if(!indoor()&&!footRoutePaused()&&!silverRide&&!coastRide){
+  if(!indoor()&&!footRoutePaused()&&!silverRide&&!coastRide&&!streetTramRide){
     if(!trail.length||Math.hypot(x-trail[0].x,y-trail[0].y)>6){trail.unshift({x,y});trail.length=Math.min(32,trail.length)}
     if(!cab&&job)trackJob();
     if(waypoint)compass()
@@ -3647,7 +3698,7 @@ function enterFloor(lot,n){
   if(!up||office&&n===2)room.stairs=[630,450,n===2?'电梯':'楼梯',n===2?'前往'+area:'上楼',[570,472,128,61]];
   if(room.seat&&room.stairs)room.stairs=[665,490,'电梯','前往'+area,[601,478,128,49]];
   locNames.stairs=n===2?area:title;guideLines.stairs=n===2?'搭乘电梯到三楼。':'上楼可以帮忙'+activity+'。';
-  locNames.service=label;guideLines.service=n===3?activity+'。':up?'去值班台'+activity+'，赚取旅行券。':'走到'+label+'前查看。';
+  locNames.service=label;guideLines.service=n===3?activity+'。':up?'去值班台'+activity+'，赚取联邦币。':'走到'+label+'前查看。';
   if(n===2&&lot.schoolIndex!=null){locNames.service='实训台';guideLines.service='到实训台参加专业实训。'}
   locNames.exit=up?'下楼':'出口';guideLines.exit=up?'回到'+(n-1)+'楼。':'回到'+lot.name+'门前。';
   if(lot.tower){
@@ -3831,31 +3882,31 @@ function desk(){
    add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室，三楼图书馆。'});
    if(national&&society.live())add('学籍与升学',()=>{modal.close();society.open(0,5,undefined,11)})
   }
-  const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 券';
+  const note=t=>$('body').textContent=t+' · 现有 '+book.credit+' 联邦币';
   if(floor===2){
     const [title,activity,role]=shifts[lot.use];
     $('title').textContent=title+' · '+activity;
     const colleague=indoorCrowd(lot,0,npcSceneSample(society?.npcWorldTime())?.hour??hour(),floor)[0];
     const sequence=Array.from({length:4},()=>Math.floor(Math.random()*4));
     const signs=['◆','●','★','▲'];let progress=0;
-    const prompt=()=>{$('body').textContent=role+colleague.name+' 请你按顺序操作。正确完成获得 12 券。\n'+sequence.map((s,i)=>i<progress?'✓':signs[s]).join('　')};
+    const prompt=()=>{$('body').textContent=role+colleague.name+' 请你按顺序操作。正确完成获得 12 联邦币。\n'+sequence.map((s,i)=>i<progress?'✓':signs[s]).join('　')};
     prompt();
     signs.forEach((sign,i)=>add(sign,()=>{
       if(sequence[progress]!==i){progress=0;prompt();return}
       if(++progress<4){prompt();return}
       $('rides').replaceChildren();changeCredit(12);remember(colleague,1);
-      note(activity+'完成，获得 12 券。'+colleague.name+' 会记得你帮过忙。')
+      note(activity+'完成，获得 12 联邦币。'+colleague.name+' 会记得你帮过忙。')
     }));
     return
   }
   if(lot.use==='retail'){
-    add('买花 · 5 券',()=>{
-      if(book.credit<5)return note('旅行券不足，可去楼上帮忙');
+    add('买花 · 5 联邦币',()=>{
+      if(book.credit<5)return note('联邦币不足，可去楼上帮忙');
       book.flowers++;changeCredit(-5);note('买到鲜花，点街坊可以送花')
     });
     add('出售渔获',()=>{
       if(!book.fish)return note('可以在湖心桥钓鱼');
-      const value=book.fish*8;book.fish=0;changeCredit(value);note('卖出渔获，获得 '+value+' 券')
+      const value=book.fish*8;book.fish=0;changeCredit(value);note('卖出渔获，获得 '+value+' 联邦币')
     })
   }
   if(lot.use==='residential'){
@@ -3864,8 +3915,8 @@ function desk(){
     });
     // A local preview home spends travel credits and does not create a
     // formal lease. Never offer that second rental button in the owner map.
-    if(!world63OwnerPlay)add('租住 · 20 券',()=>{
-      if(book.credit<20)return note('旅行券不足');
+    if(!world63OwnerPlay)add('租住 · 20 联邦币',()=>{
+      if(book.credit<20)return note('联邦币不足');
       if(book.home?.id===lot.plotId)return note('这里已经是你的住处');
       const [a,b]=street[lot.plotId];
       book.home={id:lot.plotId,x:a,y:b,name:lot.name};changeCredit(-20);note('已租住，可用地点导航回家')
@@ -3949,7 +4000,7 @@ function rally(t){
     if(race.index===5){
       const pay=friend?20:15;
       book.race=Math.min(book.race||Infinity,Math.round(elapsed*10)/10);
-      changeCredit(pay);tell('冲线！获得 '+pay+' 券，个人最佳 '+book.race+' 秒。');
+      changeCredit(pay);tell('冲线！获得 '+pay+' 联邦币，个人最佳 '+book.race+' 秒。');
       race=null;$('run').textContent='计时赛';return
     }
   }
@@ -4266,6 +4317,35 @@ function pickupGuard(index=garage.selected){
 function registeredTitle(model){
  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
 }
+function clearCombatBayCorridor(record){
+ const spot=record?.spot;if(!spot||!world)return;
+ const origin=world.at(spot.x,spot.y);if(!origin)return;
+ const tiles=[origin];
+ for(const [dx,dy] of [[840,0],[-840,0],[0,720],[0,-720]]){
+  const near=world.at(spot.x+dx,spot.y+dy);if(near&&!tiles.includes(near))tiles.push(near);
+ }
+ for(const tile of tiles){
+ if(!tile?.trees)continue;
+ const halfWidth=models[cars[record.model]?.[4]]?.[1]||20;
+ const doors=[-1,1].map(side=>({
+  x:spot.x-side*(halfWidth+18)*Math.sin(spot.heading||0),
+  y:spot.y+side*(halfWidth+18)*Math.cos(spot.heading||0)
+ }));
+ const blocked=([u,v])=>{
+  const tx=tile.x+u,ty=tile.y+v;
+  if(Math.hypot(tx-spot.x,ty-spot.y)<120)return true;
+  return doors.some(door=>Math.hypot(tx-door.x,ty-door.y)<80);
+ };
+ const before=tile.trees.length;
+ tile.trees=tile.trees.filter(tree=>!blocked(tree));
+ tile.boxes=(tile.boxes||[]).filter(([a,b,w,h])=>{
+  if(w===22&&h===16)return tile.trees.some(([u,v])=>u-11===a&&v-12===b);
+  const cx=tile.x+a+w/2,cy=tile.y+b+h/2;
+  return Math.hypot(cx-spot.x,cy-spot.y)>=70;
+ });
+ cache.delete(tile.key);grounds.delete(tile.key);lastPaint='';
+ }
+}
 function combatParkedRecord(){
  if(registeredParked?.key?.startsWith?.('combat:')&&vehicleDoor(registeredParked.spot,x,y,pickupGuard(registeredParked.model)))
   return registeredParked;
@@ -4293,7 +4373,7 @@ function assignCombatVehicleBay(modelId,{announce=false}={}){
  const spec=catalogItem(modelId),index=combatVehicleFleetIndex(modelId);
  if(!spec||index<0||!world)return null;
  const existing=combatParkedVehicles.get(modelId);
- if(existing&&drivingRegistered!==existing.key)return existing;
+ if(existing&&drivingRegistered!==existing.key){clearCombatBayCorridor(existing);return existing}
  const scope=society?.visualReturnScope?.()||'';
  const persisted=scope?parkedLocations.get(scope,combatParkingKey(modelId)):existing?.spot;
  const chosen=chooseCombatVehicleBay(world,{id:modelId,model:index,city:nearestSeat(x,y)},{
@@ -4308,7 +4388,8 @@ function assignCombatVehicleBay(modelId,{announce=false}={}){
   spot:{x:chosen.pickup.x,y:chosen.pickup.y,heading:chosen.pickup.heading},
   label:combatParkLabel(world,chosen.pickup)
  };
- combatParkedVehicles.set(modelId,record);
+  combatParkedVehicles.set(modelId,record);
+ clearCombatBayCorridor(record);
  if(scope)parkedLocations.put(scope,record.key,record.spot);
  if(announce)tell(spec.name+' 已停在'+record.label+'。走到停靠点取车。');
  return record;
@@ -4316,10 +4397,17 @@ function assignCombatVehicleBay(modelId,{announce=false}={}){
 function syncOwnedCombatVehicles(){
  const owned=new Set(ownedCombatVehicles(society?.tradeSnapshot()?.me?.armory));
  for(const id of [...combatParkedVehicles.keys()])if(!owned.has(id)&&drivingRegistered!==combatParkingKey(id))combatParkedVehicles.delete(id);
- for(const id of owned)assignCombatVehicleBay(id);
- if(world63OwnerPlay)canvas.dataset.combatBay=JSON.stringify([...combatParkedVehicles.entries()].map(([id,record])=>({
-  id,x:Math.round(record.spot.x),y:Math.round(record.spot.y),label:record.label,key:record.key
- })));
+ for(const id of owned){
+  const record=assignCombatVehicleBay(id);
+  if(record)clearCombatBayCorridor(record);
+ }
+ if(world63OwnerPlay) canvas.dataset.combatBay=JSON.stringify([...combatParkedVehicles.entries()].map(([id,record])=>{
+  const door=pickupDoorPoint(record.spot,x,y,pickupGuard(record.model));
+  const tile=world.at(record.spot.x,record.spot.y);
+  return {id,x:Math.round(record.spot.x),y:Math.round(record.spot.y),label:record.label,key:record.key,
+   doorX:door?Math.round(door.x):null,doorY:door?Math.round(door.y):null,
+  };
+ }));
 }
 function combatVehicleBayInfo(modelId){
  const record=combatParkedVehicles.get(modelId)||assignCombatVehicleBay(modelId);
@@ -4417,6 +4505,9 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
     registeredParked=combat;
     drivingRegistered=combat.key;garage.selected=combat.model;garage.paint=paintFor(garage,combat.model);
     ({x,y,heading}=vehicleDoor(combat.spot,x,y,pickupGuard(combat.model)));
+   }else if(hijackedCar&&!hijackedCar.parked){
+    const seat=hijackSeatPose(hijackedCar);
+    if(seat){x=seat.x;y=seat.y;heading=seat.heading}
    }else if(world63OwnerPlay){
     const ownedCombat=combatParkedRecord()||[...combatParkedVehicles.values()][0];
     if(ownedCombat){guideToCombatVehicle(String(ownedCombat.key).slice(7));return}
@@ -4478,6 +4569,9 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
     if(tile.lake&&Math.abs(Math.cos(heading))>.7)x=tile.x+(x-tile.x<420?-92:932);
     else y=tile.y+(tile.lake?(y-tile.y<360?-92:812):(pavement(tile.avenue?.tram,y-tile.y<rail.mid?-1:1)))
   }
+  if(hijackedCar&&!on){
+   hijackedCar={...hijackedCar,x,y,heading,parked:true};
+  }
   if(drivingRegistered){
    if(!on){
     const spot={x,y,heading};
@@ -4529,7 +4623,7 @@ function jump(){
 $('jump').onclick=jump;
 if(world63OwnerPlay)$('run').title='切换跑步／慢走，导航时也有效；按住 Shift 临时跑步';
 $('run').onclick=()=>{
-  if(silverRide||coastRide)return;
+  if(silverRide||coastRide||streetTramRide)return;
   if(roadTrip){parkAssist();return}
   if(car){toggleRace();return}
   running=!running;$('run').textContent=running?'慢走':'跑步';
@@ -4590,7 +4684,7 @@ function syncCycleHud(){
  lastPaint='';canvas.focus({preventScroll:true});
 }
 function mountCycle(vehicle){
- if(silverRide||coastRide)return;
+ if(silverRide||coastRide||streetTramRide)return;
  if(!world63FixturePlay||paused()||indoor()||car||cab||passage||bridgeRide||inDetention()||cycleRide)return;
  const options={walkable:(u,v)=>walkable(u,v,0),passage:(u,v)=>cycleParkingPassage(vehicle,u,v),clear:clearCycle};
  if(!cycleCanMount(vehicle,{x,y},options)){
@@ -6556,7 +6650,7 @@ function finishJob(k){
   const time=Math.round((performance.now()-job.start)/100)/10;
   const pay=friend?14:10;remember({id:job.sender,name:job.from},2);changeCredit(pay);
   book.jobs++;book.best=Math.min(book.best||Infinity,time);saveBook();
-  tell(job.from+' 收到回执，获得 '+pay+' 券！用时 '+time+' 秒。');
+  tell(job.from+' 收到回执，获得 '+pay+' 联邦币！用时 '+time+' 秒。');
   job=null;$('task').hidden=true;refresh();return true
 }
 function social(p){
@@ -7213,20 +7307,53 @@ addEventListener('pageshow',()=>{
 });
 function nearbyBoardableBus(){
  for(const bus of renderedBuses?.values?.()||[]){
-  if(!bus||Math.hypot(bus.x-x,bus.y-y)>70)continue;
+  if(!bus||Math.hypot(bus.x-x,bus.y-y)>78)continue;
   if(bus.doors>=.6||bus.stopped||bus.atStop)return bus;
  }
  return null;
 }
+function nearbyBoardableTram(){
+ const tile=world?.at(x,y);
+ if(!tile?.avenue?.tram||!tile.avenue.station)return null;
+ const ms=society?.trafficTime?.()??0;
+ for(const dir of [-1,1]){
+  const tram=tramPose(tile,ms,dir);
+  if(tram&&tram.doors>=.6&&Math.hypot(tram.x-x,tram.y-y)<92)return tram;
+ }
+ return null;
+}
+function updateStreetTramRide(){
+ if(!streetTramRide)return;
+ const tile=world.at(streetTramRide.x,streetTramRide.y)||world.at(x,y);
+ const tram=tramPose(tile,society?.trafficTime?.()??0,streetTramRide.dir);
+ if(tram){x=tram.x;y=tram.y;streetTramRide.x=tram.x;streetTramRide.y=tram.y;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)}
+ canvas.dataset.passenger='有轨电车';
+ if(tram?.doors>=.6&&tile?.avenue?.station&&streetTramRide.boardedAt!==tile.key){
+  streetTramRide.arrived=true;
+ }
+}
+function alightStreetTram(){
+ if(!streetTramRide)return false;
+ const tile=world.at(x,y);
+ const platform=tile?.avenue?.station?{x:tile.x+631,y:tile.y+rail.mid+rail.platform}:{x,y:y+36};
+ x=platform.x;y=platform.y;streetTramRide=null;delete canvas.dataset.passenger;
+ tell('已从电车下车。');
+ return true;
+}
 function tryStreetCarjack(){
  if(inDetention())return {error:'当前处于羁押状态，暂不可使用武器或装备。'};
+ if(car)return {error:'请先下车，再抢其他车辆。'};
  const target=nearbyCarjackTarget(visibleRoadScenes,x,y);
  if(!target)return {error:'请先走到附近的街边车辆旁，再选择抢车。'};
  const result=resolveCarjack({vehicle:target,immune:!!society?.tradeSnapshot()?.me?.armory?.gear?.worn?.immunity});
  if(!result.ok)return {error:result.message};
- hijackedCar=target;
- garage.selected=Math.max(0,cars.findIndex(row=>row[4]===(target.shape||target.style)));
+ hijackedCar={...target,heading:target.angle??target.heading??0,parked:false,shape:target.shape||target.style||'sedan'};
+ const seat=hijackSeatPose(hijackedCar);
+ if(seat){x=seat.x;y=seat.y;heading=seat.heading}
+ garage.selected=Math.max(0,cars.findIndex(row=>row[4]===(target.shape||target.style||'sedan')));
  setCar(true,0,true,true);
+ if(!car)return {error:'没能坐进驾驶座，请靠近车辆后再试。'};
+ canvas.dataset.hijacked='1';
  if(result.wanted)void society?.compete({type:'armory',op:'streetCrime',kind:'carjack',message:result.message});
  return {message:result.message};
 }
@@ -7242,27 +7369,53 @@ function syncStreetActions(){
  const host=$('streetActions');
  if(!host||!world63OwnerPlay)return;
  const board=$('streetBoard');
- if(car){
+ if(car||streetTramRide||silverRide){
   host.hidden=false;board.hidden=false;board.textContent='下车';
   return;
  }
  board.textContent='上车';
- const parked=[...combatParkedVehicles.values(),registeredParked].filter(Boolean);
- const boardTarget=nearbyBoardTarget({parked,bus:nearbyBoardableBus(),x,y});
+ const parked=[...combatParkedVehicles.values(),registeredParked,hijackedCar?.parked?{spot:hijackedCar}:null].filter(Boolean);
+ const boardTarget=nearbyBoardTarget({parked,bus:nearbyBoardableBus(),x,y})||nearbyBoardableTram();
  board.hidden=!boardTarget&&!readyOfficialVehicleDoor();
  host.hidden=board.hidden;
 }
 function installStreetActions(){
  if(!world63OwnerPlay||!$('streetActions'))return;
  $('streetBoard').onclick=()=>{
-  if(car){setCar(false);return}
+  if(car){setCar(false);delete canvas.dataset.hijacked;return}
+  if(streetTramRide){alightStreetTram();return}
+  if(silverRide){
+   const bus=silverTraffic(silverRide.key);
+   if(bus&&(bus.stopped||bus.atStop||(bus.doors??0)>=.6)){
+    const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交')||{x:bus.footX??bus.x,y:bus.footY??(bus.y+28)};
+    [x,y]=[standing.x,standing.y];
+    clearBoardedRide(sessionStorage,silverRide.scope);
+    silverRide=null;busHud.hidden=true;
+    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;
+    tell('已从公交车下车。');
+    return;
+   }
+   tell('请等本站停稳开门后再下车。');return
+  }
   const bus=nearbyBoardableBus();
   if(bus&&typeof enterSilverBus==='function'){
-   busWait=busWait||{route:bus.route,from:bus.from,to:bus.to,line:bus.line||{label:bus.route}};
+   busWait={route:bus.route,from:bus.atStop||bus.from,to:bus.nextStop||bus.to,line:bus.line||{label:bus.route,name:bus.route}};
    if(enterSilverBus())return;
+   tell('已在站台候车。请等公交车停稳并打开右侧车门后再上车。');
+   return;
+  }
+  const tram=nearbyBoardableTram();
+  if(tram){
+   streetTramRide={dir:tram.dir,x:tram.x,y:tram.y,boardedAt:world.at(x,y)?.key};
+   canvas.dataset.passenger='有轨电车';
+   tell('已上有轨电车，两侧车门已打开。到站后可下车。');
+   return;
+  }
+  if(hijackedCar?.parked&&Math.hypot(hijackedCar.x-x,hijackedCar.y-y)<58){
+   hijackedCar.parked=false;setCar(true,0,true,true);return;
   }
   if(readyOfficialVehicleDoor()||combatParkedRecord()){setCar(true);return}
-  tell('请先走到自己的车门或停稳开门的公交车旁。');
+  tell('请先走到自己的车门、停稳开门的公交车或电车站台旁。');
  };
 }
 installStreetActions();

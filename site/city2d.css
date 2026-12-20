@@ -282,6 +282,10 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
 #orbit button:hover,#orbit button:active{background:#49796a}
 #orbit #facadeFade{display:flex;align-items:center;gap:4px;width:auto;padding:0 8px 0 11px;font-size:12px;white-space:nowrap}
 #facadeFade span{border-radius:10px;padding:4px;background:#ffda83;color:#163f38}
+.facadeFadeShort{display:none}
+#worksDialog>.travelHeading{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -26px 10px;padding:10px 18px;background:#fffdf6;border-bottom:1px solid #d8dccb}
+#worksDialog>.travelHeading>form{order:1;margin:0}
+#worksDialog>.travelHeading button{width:44px;min-width:44px;min-height:44px;padding:0}
 #facadeFade[aria-pressed=false] span{background:#e8eee6;color:#4b5c51}
 #orbit #north{width:48px;font-size:12px;color:#ffda83}
 #bearing{top:108px}
@@ -764,7 +768,7 @@ body[data-world63-owner-play] main:not(:has(> #routeCard > :is(#transport.aboard
 #autoTripApproval .travelHeading button{
  width:44px;min-width:44px;min-height:44px;margin:0;padding:0;background:#e8ead9;color:#21483c
 }
-@media (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+@media (max-width:680px), (orientation:landscape) and (max-height:500px){
  body[data-world63-owner-play] #travel:has(> #destinationSearch){
   max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:60px;
   padding:0 14px 14px
@@ -807,7 +811,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 
 /* Official compact map HUD. On wide desktop the original controls remain inline. */
 #viewToolsToggle,#mapToolsToggle{display:none}
-@media (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+@media (max-width:680px), (orientation:landscape) and (max-height:500px){
  body[data-world63-owner-play] .world:not(.eye-level):not(.flying) #viewToolsToggle{
   display:block;position:absolute;top:8px;right:8px;z-index:6;min-height:44px;padding:4px 11px;
   font-size:13px;background:#fffdf3ef;color:#244737;box-shadow:0 2px 7px #1d352233
@@ -838,8 +842,11 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #north{font-size:12px}
  body[data-world63-owner-play] .world[data-view-tools-open] #orbit :is(#turnLeft,#turnRight){min-width:44px}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade{
-  width:44px;padding:0;flex-direction:column;justify-content:center;gap:2px;font-size:10px
+  width:auto;min-width:52px;padding:0 6px;flex-direction:row;justify-content:center;gap:3px;font-size:11px;white-space:nowrap
  }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade .facadeFadeWide{display:none}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade .facadeFadeShort{display:inline}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade span:last-child{display:none}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade span{padding:1px 5px}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit button:hover{
   color:#254d40;background:#dae9d9
@@ -895,7 +902,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 /* Keep the full names in wide layouts and for assistive technology. In
    the official mobile map, secondary services fit beside the game title. */
 .mapHeaderShort{display:none}
-@media(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+@media(max-width:680px), (orientation:landscape) and (max-height:500px){
  body[data-world63-owner-play] .frame>header{
   display:flex;align-items:center;flex-wrap:nowrap;height:44px;min-height:44px;
   gap:4px;margin-bottom:5px
@@ -1207,4 +1214,37 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
  #orderHud{top:auto;bottom:112px}
  #world63Condition{top:102px}
  #wantedHud{top:102px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]){
+  max-width:none;padding:4px 8px;height:100dvh;overflow:hidden
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation])>header{height:36px;margin:0 0 4px}
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) main{
+  grid-template-columns:1fr;grid-template-areas:"map" "play" "keys";
+  grid-template-rows:minmax(0,1fr) auto auto;gap:4px;min-height:calc(100dvh - 44px)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) #routeCard,
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .directions{display:none}
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world{
+  min-height:0;height:100%;max-height:none
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) #play{
+  padding:0 4px;gap:4px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) #play .act p{display:none}
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level) .pin{
+  max-width:min(38%, 200px)
+ }
+ body[data-world63-owner-play] #travel:has(> #destinationSearch){
+  max-height:96dvh;overflow-y:auto
+ }
+ body[data-world63-owner-play] #destinationSearch{margin:6px 0 8px}
+ body[data-world63-owner-play] #destinationSearch input{min-height:40px}
+ body[data-world63-owner-play] .world:not(.eye-level) .pin{
+  max-width:min(42%, 220px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+ }
+ body[data-world63-owner-play] .world:not(.eye-level) #bearing:not([hidden]){
+  top:46px;max-width:min(52%,280px)
+ }
 }
