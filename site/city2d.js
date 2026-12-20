@@ -7796,8 +7796,21 @@ function syncStreetActions(){
 }
 function installStreetActions(){
  if(!world63OwnerPlay||!$('streetActions'))return;
- $('streetBoard').onclick=()=>{
+ const board=$('streetBoard');
+ // This control changes meaning while traffic moves. A press belongs to
+ // the action that was visible at the start, including keyboard activation.
+ let pressed=null;
+ board.onpointerdown=()=>{pressed=board.textContent};
+ board.onpointercancel=()=>{pressed=null};
+ board.onkeydown=e=>{
+  if(!e.repeat&&(e.key===' '||e.key==='Enter'))pressed=board.textContent;
+ };
+ board.onclick=()=>{
+  const intent=pressed??board.textContent;
+  pressed=null;
   if(indoor())return;
+  syncStreetActions();
+  if(board.hidden||board.textContent!==intent)return;
   if(car){setCar(false);delete canvas.dataset.hijacked;return}
   if(streetTramRide){alightStreetTram();return}
   if(silverRide){

@@ -35,3 +35,26 @@ test('street button cannot board indoors or use a remote parked record as door e
  `);
  assert.deepEqual(run(),{room:true,far:true,near:true,exit:'下车',mounts:2,car:false});
 });
+
+test('a departing bus cannot turn a boarding click into a carjack between press and release',()=>{
+ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const actions=source.slice(source.indexOf('function syncStreetActions(){'),source.indexOf('\ninstallStreetActions();'));
+ const run=new Function('refresh','input',`
+ const world63OwnerPlay=true,streetActions={},streetBoard={},canvas={dataset:{}},$=id=>({streetActions,streetBoard})[id];
+ let bus={},car=false,streetTramRide=null,silverRide=null,hijackedCar=null,jacks=0;
+ const x=10,y=10,visibleRoadScenes=[],indoor=()=>false,nearbyBoardableBus=()=>bus,
+  nearbyBoardableTram=()=>null,readyOfficialVehicleDoor=()=>false,nearbyCarjackTarget=()=>({x,y,route:'taxi'}),
+  tryStreetCarjack=()=>{jacks++;return {}},tell=()=>{};
+ ${actions}
+ installStreetActions();syncStreetActions();
+ const press=()=>input==='key'?streetBoard.onkeydown?.({key:' '}):streetBoard.onpointerdown?.({});
+ const before=streetBoard.textContent;
+ press();bus=null;if(refresh)syncStreetActions();streetBoard.onclick();
+ const intercepted=jacks;
+ syncStreetActions();press();streetBoard.onclick();
+ return [before,intercepted,streetBoard.textContent,jacks];
+ `);
+ for(const input of ['key','pointer'])for(const refresh of [false,true]){
+  assert.deepEqual(run(refresh,input),['上车',0,'抢车',1]);
+ }
+});
