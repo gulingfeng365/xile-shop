@@ -94,12 +94,28 @@ try{
   await click('#silverBusHud button');
   await until(async()=>(await getMap())?.passenger==='公交','seat unavailable',3000);
   await until(async()=>(await ui()).board==='下车','exit missing',1800);
-  await click('#streetBoard');
-  await until(async()=>!(await getMap()).passenger,'exit blocked',2500);
-  await sleep(750); // Observe the next map paint after relinquishing the seat.
-  const exit=await getMap();
-  console.log({home,exit,ui:await ui()});
-  assert.ok(Math.hypot(exit.x-home.x,exit.y-home.y)<30,'did not return to the origin curb');
+  if(process.argv.includes('--ride')){
+   await evalIn(`(()=>{
+    const status=document.querySelector('#status');
+    window.impacts=[];
+    new MutationObserver(()=>{if(game.dataset.passenger==='公交'&&status.textContent.includes('车辆撞击'))
+     window.impacts.push(status.textContent)}).observe(status,{childList:true,subtree:true,characterData:true});
+    return true})()`);
+   const ride=await until(async()=>{
+    const p=await getMap();
+    return p?.passenger==='公交'&&Math.hypot(p.x-home.x,p.y-home.y)>300&&p
+   },'vehicle did not leave',30000);
+   const impacts=await evalIn("window.impacts");
+   console.log({home,ride,impactCount:impacts.length});
+   assert.deepEqual(impacts.slice(0,3),[]);
+  }else{
+   await click('#streetBoard');
+   await until(async()=>!(await getMap()).passenger,'exit blocked',2500);
+   await sleep(750); // Observe the next map paint after relinquishing the seat.
+   const exit=await getMap();
+   console.log({home,exit,ui:await ui()});
+   assert.ok(Math.hypot(exit.x-home.x,exit.y-home.y)<30,'did not return to the origin curb');
+  }
   assert.deepEqual(exceptions,[]);
  }catch(e){console.log(await ui(),await getMap(),exceptions);throw e}
 }finally{

@@ -1150,7 +1150,10 @@ function combatStreetTargets(){
 }
 function resolveVehicleImpacts(now){
  if(!world63OwnerPlay||indoor()||car)return;
- const people=[{id:'player',x,y,player:true},...crowd.map(p=>({id:p.id,x:p.x,y:p.y}))];
+ const people=crowd.map(p=>({id:p.id,x:p.x,y:p.y}));
+ // A rider shares the vehicle pose. Keep testing other pedestrians on the road.
+ if(!silverRide&&!streetTramRide&&!trainRide&&!coastRide&&!cab&&!bridgeRide&&!passage)
+  people.unshift({id:'player',x,y,player:true});
  for(const body of roadBodies){
   const prev=lastVehiclePose.get(body.depotKey||body.route||body.id|| (body.x+':'+body.y));
   const speed=prev?Math.hypot(body.x-prev.x,body.y-prev.y)*60:Math.abs(body.spin||0);
