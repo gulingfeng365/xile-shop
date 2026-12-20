@@ -144,10 +144,18 @@ try{
  const refreshed=await until(async()=>{const r=await hud();return r?.b.protection.value==='0/16'&&r},'reload lost saved zero durability');
  assert.equal(refreshed.b.shield.value,'0/46');
  assert.equal(refreshed.b.health.value,'100/100');
+ const mixedVest={key:'legacy-vest',max:12,durability:5};
+ setPerson(equipped,{...slotted,vitals:{...slotted.vitals,protection:mixedVest}});
+ await call('Page.reload');
+ const mixed=await until(async()=>{const r=await hud();return r?.b.shield.value==='9/58'&&r},'legacy vest missing beside helmet');
+ assert.equal(mixed.b.protection.value,'9/28');
+ await touch('#mapToolsToggle');
+ await touch('#pocket');
+ await until(async()=>await pocket()==='已穿戴防具 · 耐久 9/28','mixed durability missing in backpack');
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor!=''").get().n,0);
  assert.deepEqual(exceptions,[]);
- console.log(JSON.stringify({noArmor,worn,modern,refreshed,exceptions}));
+ console.log(JSON.stringify({noArmor,worn,modern,refreshed,mixed,exceptions}));
 }finally{
  sock?.close();
  child.kill('SIGTERM');
