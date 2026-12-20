@@ -1441,7 +1441,7 @@ function update(dt){
    sprint:wants});
   const cabinJourney=society?.tradeSnapshot()?.me?.railJourney;
   const cabinCarry=g102CabinCarryPace(!!canvas.dataset.cabin&&isG102CabinLeg(passage?.leg),cabinJourney);
-  const swimPaceTraining=society?.tradeSnapshot()?.me?.sceneCondition?.swimTrained===true;
+  const swimPaceTraining=waterBefore?.kind==='deep'&&currentLakeCondition()?.swimTrained===true;
   const waterPace=fast.manual*lakePace(waterBefore,swimPaceTraining)*cabinCarry;
   if(canvas.dataset.cabin&&isG102CabinLeg(passage?.leg))canvas.dataset.cabinLuggage=g102LuggageCarrying(cabinJourney)?'carrying':'stowed';
   else delete canvas.dataset.cabinLuggage;

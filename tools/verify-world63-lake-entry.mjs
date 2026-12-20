@@ -87,3 +87,25 @@ for(const options of [{actual:null},{rejected:true},{actual:'b'.repeat(64)}])
  assert.match(read(exhausted,options),/未确认游泳能力/);
 assert.match(read({...exhausted,readOnly:false}),/未确认游泳能力/);
 assert.match(read(snapshot({...trained,health:1,sceneHazard:{...hazard,generation:1}})),/已具备游泳能力/);
+
+// A failed owner read clears the verified scope but can leave the previous
+// snapshot available. Exercise movement against that same stale snapshot.
+const actualPace=new Function('society','waterBefore','lakePace',`
+ const fast={manual:1},cabinCarry=1;
+ ${extract('function currentLakeCondition(){','let shoreAssist=null;')}
+ ${extract('const swimPaceTraining=', 'if(canvas.dataset.cabin&&isG102CabinLeg')}
+ return waterPace;
+`);
+let activeScope=scope;
+const swimmer={tradeSnapshot:()=>snapshot(trained),visualReturnScope:()=>activeScope,sessionRejected:()=>false};
+const move=(kind='deep')=>actualPace(swimmer,{kind},lakePace);
+assert.equal(move(),.74);
+activeScope=null;
+assert.equal(move(),.40,'unverified training must not accelerate movement');
+assert.equal(move('shore'),.62);
+assert.equal(actualPace(swimmer,null,lakePace),1);
+activeScope='b'.repeat(64);
+assert.equal(move(),.40);
+activeScope=scope;
+assert.equal(move(),.74);
+assert.equal(actualPace({...swimmer,sessionRejected:()=>true},{kind:'deep'},lakePace),.40);
