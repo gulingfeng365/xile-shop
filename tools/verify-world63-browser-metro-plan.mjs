@@ -214,9 +214,21 @@ try{
     assert.equal((await getMap()).passenger,undefined);
    }
    if(transfer&&!reverse)await busRide();
+   if(process.argv.includes('--platform-reload')){
+    await until(async()=> (await view())?.state==='metro-platform'&&(await view()).action==='乘地铁','missing platform wait',180000);
+    if(!queueReload)await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
+    const previous=await evalIn('performance.timeOrigin');
+    console.log('platform before',await view());
+    await call('Page.reload',{ignoreCache:true});
+    await until(async()=>{
+     const next=await evalIn('performance.timeOrigin');
+     return next&&next!==previous&&['metro-platform','metro-boarding','metro-riding'].includes((await view())?.state);
+    },'missing restored platform intent',16000);
+    console.log('platform after',await view());
+   }
    await until(async()=> (await view())?.state==='metro-riding','no ride',civic?400000:transfer?180000:38000);
    console.log('onboard',await view(),trips);
-   if(transfer&&!queueReload)await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
+   if(transfer&&!queueReload&&!process.argv.includes('--platform-reload'))await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
    await call('Page.reload',{ignoreCache:true});
    if(transfer&&reverse)await busRide();
    await until(async()=> (await view())?.text?.includes('已到目的地：'+target),'missing exit after reload',transfer?120000:20000);

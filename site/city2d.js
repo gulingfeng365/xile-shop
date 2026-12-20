@@ -1,7 +1,7 @@
 import {misplacedRailArrival,transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
+import {savePlatformWait,takePlatformWait,clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -3424,6 +3424,11 @@ if(visualReturn){
  addEventListener('pagehide',()=>{
   flushPose();
   const pose=visualReturn.pose();
+  if(pose?.scene==='indoor'){
+   const onGate=mapEntryPainted&&pose.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
+    autoTrip?.state==='metro-platform'&&!path.length&&arrivedAtTransitPlatform(transportStops.get(autoTrip.from),'地铁');
+   savePlatformWait(()=>sessionStorage,visualScope,pose,society?.tradeSnapshot()?.me,onGate?autoTrip:null);
+  }
   const active=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !autoTrip&&!bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive;
   saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null);
@@ -3484,6 +3489,15 @@ function revealStreetView(){
   const pose=visualReturn.pose(),target=takeWalkIntent(()=>sessionStorage,visualScope,pose);
   if(pose?.scene==='street'&&pose.x<width&&pose.y<720)offerMisplacedRailExit(pose,visualScope);
   const data=society?.tradeSnapshot();
+  if(pose?.scene==='indoor'){
+   const wait=takePlatformWait(()=>sessionStorage,visualScope,pose,data?.me);
+   if(wait&&!autoTrip&&!busWait&&!passage&&!coastRide&&pose.x===x&&pose.y===y&&visualScope===society.visualReturnScope()&&
+      !society.sessionRejected()&&!inCustody(data.me.armory?.case)&&metro?.name===wait.from&&
+      arrivedAtTransitPlatform(transportStops.get(wait.from),'地铁')){
+    autoTrip=wait;
+    tell('已恢复站台候车，正在核对开往'+wait.to+'的列车。');
+   }
+  }
   const queued=takeBusQueue(()=>sessionStorage,visualScope,pose);
   if(queued&&!target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){

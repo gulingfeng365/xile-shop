@@ -83,3 +83,36 @@ test('a confirmed metro arrival starts only a walk to the real bus stop, not an 
  assert.equal(restored.metro,false);
  assert.deepEqual(restored.leg,bus);
 });
+
+import {savePlatformWait,takePlatformWait} from '../site/city2d-corridors.js';
+const platform={scene:'indoor',locationId:'metro-0',floor:1,x:420,y:220,at:12345};
+const self={generation:2};
+const queue={...trip,state:'metro-platform',service:'expired',legs:[{},{
+ from:to,to:'大学路',line:{mode:'公交',name:'银杏 1 路',route:'silver-bus:01'},seat:true
+}]};
+test('platform intent resumes once without a seat, with only the untravelled bus suffix',()=>{
+ const s=tab();
+ savePlatformWait(s,scope,platform,self,queue);
+ const result=takePlatformWait(s,scope,platform,self);
+ assert.equal(result.state,'metro-platform');
+ assert.equal(result.service,undefined);
+ assert.equal(result.legs[result.index].line.route,'silver-bus:01');
+ assert.equal(result.legs[result.index].seat,undefined);
+ assert.equal(takePlatformWait(s,scope,platform,self),null);
+});
+test('different owner, position, generation, real ride and cancelled waits cannot inherit boarding',()=>{
+ for(const [key,pose,person] of [['d'.repeat(64),platform,self],[scope,{...platform,at:12346},self],
+  [scope,{...platform,x:421},self],[scope,{...platform,locationId:'metro-1'},self],
+  [scope,platform,{generation:3}],[scope,platform,me],[scope,platform,{...self,ride:{}}]]){
+  const s=tab();
+  savePlatformWait(s,scope,platform,self,queue);
+  assert.equal(takePlatformWait(s,key,pose,person),null);
+  assert.equal(takePlatformWait(s,scope,platform,self),null);
+ }
+ for(const state of ['metro-boarding','metro-approach','metro-riding',null]){
+  const s=tab();
+  savePlatformWait(s,scope,platform,self,queue);
+  savePlatformWait(s,scope,platform,self,state?{...queue,state}:null);
+  assert.equal(takePlatformWait(s,scope,platform,self),null);
+ }
+});

@@ -216,3 +216,39 @@ export function resumeMetroWalk(storage,scope,me){
    destination:{name:saved.name,x:saved.x,y:saved.y}};
  }catch{return null}
 }
+
+// A pending platform wait is a one-shot instruction, never a train ticket.
+const platformKey='xile.world63.metro-platform.v1';
+function platformIdentity(scope,pose,me){
+ if(!/^[a-f0-9]{64}$/.test(scope??'')||!me||me.metro2Journey||me.ride||me.tram||me.incident||
+    me.railJourney||pose?.scene!=='indoor'||pose.floor!==1||!/^metro-\d+$/.test(pose.locationId)||
+    ![pose.x,pose.y,pose.at].every(Number.isFinite)||
+    Math.hypot(pose.x-metro2Gate.x,pose.y-metro2Gate.y)>=metro2Gate.radius)return null;
+ return JSON.stringify([scope,me.generation??0,pose.locationId,pose.at,pose.x,pose.y]);
+}
+export function savePlatformWait(storage,scope,pose,me,trip){
+ try{
+  storage().removeItem(platformKey);
+  const key=platformIdentity(scope,pose,me);
+  if(!key||trip?.scope!==scope||trip.state!=='metro-platform'||!metro2Link(trip.from,trip.to)||
+     !Number.isInteger(trip.index)||!Array.isArray(trip.legs)||trip.index<1||trip.index>trip.legs.length)return;
+  const left=trip.legs.slice(trip.index),buses=left.length?remainingBuses(left):undefined;
+  if(buses===null)return;
+  const {x,y,name}=trip.destination;
+  storage().setItem(platformKey,JSON.stringify({key,from:trip.from,to:trip.to,x,y,name,buses}));
+ }catch{}
+}
+export function takePlatformWait(storage,scope,pose,me){
+ try{
+  const raw=storage().getItem(platformKey);
+  storage().removeItem(platformKey);
+  const key=platformIdentity(scope,pose,me),p=JSON.parse(raw);
+  if(!key||p?.key!==key||!metro2Link(p.from,p.to)||typeof p.name!=='string'||!p.name.trim()||p.name.length>160||
+     ![p.x,p.y].every(Number.isFinite))return null;
+  const buses=p.buses===undefined?[]:remainingBuses(p.buses);
+  if(!buses)return null;
+  const {from,to,x,y,name}=p;
+  return {scope,metro:true,from,to,state:'metro-platform',index:1,destination:{x,y,name},
+   legs:[{from,to,line:{mode:'地铁'}},...buses]};
+ }catch{return null}
+}
