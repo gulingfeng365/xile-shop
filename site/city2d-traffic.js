@@ -659,10 +659,13 @@ export function createRoadClearance(){
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.
-   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt,heldSince:entry.heldSince??time});output.push(prior);continue}
+   if(entry.held&&elapsed===0){output.push(prior);continue}
    const cruise=TRAFFIC_CRUISE;
-   const resume=entry.held||(entry.speed??cruise)<cruise-1;
-   const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,elapsed,TRAFFIC_ACCEL):cruise;
+   // A capped step can lag its nominal pose without stopping. Only a
+   // physical hold stores zero speed. Keep partial acceleration across frames.
+   const priorSpeed=entry.speed??(entry.held?0:cruise);
+   const resume=priorSpeed<cruise;
+   const speed=resume?rampSpeed(priorSpeed,cruise,elapsed,TRAFFIC_ACCEL):cruise;
    const step=speed*elapsed;
    const ratio=Math.min(1,Math.max(0,step)/Math.max(eps,d));
    const lane=verticalLaneInterpolator(world,prior,v);
@@ -738,7 +741,7 @@ export function createRoadClearance(){
     if(contact)hold(before,contact,entry,entry.episode?{brake:false}:before);
     else{
      const resumed={...next,brake:false,yieldPrompt:false,spin:rollWheelSpin(before.spin,before,next)};
-     tracked.set(route,{car:resumed,held:true});output.push(resumed);
+     tracked.set(route,{car:resumed,held:true,speed});output.push(resumed);
     }
    }else tracked.delete(route)
   }

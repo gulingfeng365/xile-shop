@@ -77,3 +77,36 @@ test('right-of-way timing is unchanged; the moving car crosses the tile seam con
  assert.ok(free.length>100);
  assert.ok(free.every(p=>Math.abs(p.km-30.24*streetTrafficPace)<1e-6&&!p.v.brake));
 });
+
+test('a speed-limited sample keeps its cruise speed at different frame rates',async()=>{
+ const {createRoadClearance}=await import('../site/city2d-traffic.js');
+ const {TRAFFIC_CRUISE}=await import('../site/city2d-traffic-panic.js');
+ for(const fps of [15,20,30,60,120]){
+  const clear=createRoadClearance();
+  let car;
+  for(let i=0;i<=fps;i++){
+   const t=i*1000/fps;
+   [car]=clear([{route:'free',x:t*.21,y:0,angle:0,shape:'sedan'}],[],t);
+  }
+  assert.ok(Math.abs(car.x-TRAFFIC_CRUISE)<.001,JSON.stringify({fps,x:car.x}));
+ }
+});
+
+test('after a real road block a delayed car regains speed, including repeated clock ticks',async()=>{
+ const {createRoadClearance,roadVehicleFootprint}=await import('../site/city2d-traffic.js');
+ const clear=createRoadClearance();
+ const rear={route:'behind',x:0,y:0,shape:'sedan',angle:0};
+ const block={...roadVehicleFootprint({...rear,x:130}),kind:'car',route:'front'};
+ let car;
+ for(let t=0;t<=800;t+=50)[car]=clear([{...rear,x:t*.2}],[block],t);
+ assert.ok(car.brake);
+ const start=car.x;
+ for(let t=850;t<=1850;t+=50){
+  const wanted=[{...rear,x:t*.2}];
+  [car]=clear(wanted,[],t);
+  const [repeat]=clear(wanted,[],t);
+  assert.equal(repeat.x,car.x);
+  if(t===850)assert.ok(car.x>start&&car.x<start+1);
+ }
+ assert.ok(car.x-start>32&&car.x-start<40);
+});
