@@ -92,3 +92,27 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
   }
  }
 }
+
+// Single-tab walking intent. Never restore an old path, arrival callback,
+// transport leg or position. The current street pose must match independently.
+const walkKey='xile.world63.walk-intent.v1';
+export function saveWalkIntent(storage,scope,pose,marker){
+ try{
+  storage().removeItem(walkKey);
+  if(!validScope(scope)||pose?.scene!=='auto'||!coord(pose.x)||!coord(pose.y)||
+     !marker?.station?.point?.personalWalk||marker.mode!=='步行'||!marker.transit)return;
+  const {x,y,name}=marker;
+  storage().setItem(walkKey,JSON.stringify({scope,at:pose.at,px:pose.x,py:pose.y,x,y,name}));
+ }catch{}
+}
+export function takeWalkIntent(storage,scope,pose){
+ try{
+  const raw=storage().getItem(walkKey);
+  storage().removeItem(walkKey);
+  if(!raw||!validScope(scope)||pose?.scene!=='auto')return null;
+  const p=JSON.parse(raw);
+  if(p?.scope!==scope||p.px!==pose.x||p.py!==pose.y||!Number.isFinite(p.at)||p.at!==pose.at||
+     !coord(p.x)||!coord(p.y)||typeof p.name!=='string'||!p.name||p.name.length>160)return null;
+  return {x:p.x,y:p.y,name:p.name}
+ }catch{return null}
+}

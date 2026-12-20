@@ -91,7 +91,7 @@ try{
  const data=await signed.json();
  assert.match(data.visualReturnScope,/^[a-f0-9]{64}$/);
  const pose={version:1,mode:'national-63',scene:'street',x:sx,y:sy};
- await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify('xile.world63.visual-return.v1:'+data.visualReturnScope)+','+JSON.stringify(JSON.stringify(pose))+')'});
+ const seed=await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify('xile.world63.visual-return.v1:'+data.visualReturnScope)+','+JSON.stringify(JSON.stringify(pose))+')'});
  await call('Page.navigate',{url:origin+'/open-world'});
 
  const home=await until(async()=>{const p=await getMap();return p?.x===pose.x&&p.y===pose.y&&(p.clock.includes('50 倍')||p.clock.includes('50倍'))&&p},'No valid street pose/admission '+JSON.stringify(exceptions));
@@ -99,6 +99,31 @@ try{
  await until(()=>evalIn("!!document.querySelector('#game')?.dataset.x&&!document.querySelector('#world63Loading:not([hidden])')"),"map not ready");
  await evalIn(`(()=>{document.querySelector('#trip').click();return true})()`);
  await until(()=>evalIn("!!document.querySelector('#destinationShortcuts button')"),'nearby not ready');
+ if(process.argv.includes('--walk-reload')){
+  await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
+  await evalIn(`(()=>{document.querySelector('#walkTrip').click();
+   const q=document.querySelector('#findMapDestination');q.value='喜乐西站';q.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+  await until(()=>evalIn("document.querySelector('#destinationSearchResults button')?.textContent.includes('喜乐西站')"),'missing station');
+  await evalIn("document.querySelector('#destinationSearchResults button').click();true");
+  const walking=async()=>{const p=await getMap();return p?.guide?.includes('喜乐西站')&&p};
+  const before=await until(async()=>{const p=await walking();return p&&Math.hypot(p.x-sx,p.y-sy)>32&&p},'no movement');
+  console.log('before',before);
+  const reloadWalk=async()=>{
+   const previous=await evalIn('performance.timeOrigin');
+   await call('Page.reload',{ignoreCache:true});
+   await until(async()=>{const next=await evalIn('performance.timeOrigin');return next&&next!==previous&&(await getMap())?.clock.includes('50')},'not reloaded');
+  };
+  await reloadWalk();
+  const after=await until(walking,'lost walking route',12000);
+  assert.ok(Math.hypot(after.x-before.x,after.y-before.y)<100);
+  assert.equal(after.passenger,undefined);
+  console.log('after',after);
+  await until(async()=>{const p=await walking();return p&&Math.hypot(p.x-after.x,p.y-after.y)>32},'not walking again');
+  await evalIn("document.querySelector('#bearing').click();true");
+  await reloadWalk();
+  assert.ok(!await walking());
+  console.log('PASS continued on refresh and stayed cancelled');
+ }else{
  await evalIn(`(()=>{document.querySelector('#autoPublicTrip').click();if(!${mixed})document.querySelector('#publicModeFilters input[value=公交]').click();
  const q=document.querySelector('#findMapDestination');q.value=${JSON.stringify(target)};q.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
  const match=await until(()=>evalIn("document.querySelector('#destinationSearchResults button')?.textContent"),'missing metro entrance',16000);
@@ -124,6 +149,7 @@ try{
   }finally{console.log(await view(),trips,exceptions.slice(0,2))}
  }
  console.log('PASS',match);
+ }
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
  server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close();await rm(dir,{recursive:true,force:true})

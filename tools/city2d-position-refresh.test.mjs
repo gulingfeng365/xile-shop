@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {visualReturnMemory,preferLocalPose,originPose} from '../site/city2d-visual-return.js';
+import {saveWalkIntent,takeWalkIntent,visualReturnMemory,preferLocalPose,originPose} from '../site/city2d-visual-return.js';
 
 const scope='a'.repeat(64);
 const store=()=>{
@@ -63,4 +63,25 @@ test('legacy street records still restore after refresh',()=>{
  storage.setItem('xile.world63.visual-return.v1:'+scope,JSON.stringify({version:1,mode:'national-63',scene:'street',x:12,y:34}));
  const mem=visualReturnMemory({storage:()=>storage,walkable:(x,y)=>x===12&&y===34});
  assert.deepEqual(mem.observe(scope),{x:12,y:34});
+});
+
+test('one plain walk, same tab, authenticated scope and checkpoint only',()=>{
+ const storage=store(),tab=()=>storage;
+ const pose={scene:'auto',x:5,y:6,at:7},dest={name:'喜乐西站',x:120,y:360};
+ const marker={...dest,station:{point:{personalWalk:true}},mode:'步行',transit:true};
+ const save=()=>saveWalkIntent(tab,scope,pose,marker);
+ save();
+ assert.deepEqual(takeWalkIntent(tab,scope,pose),dest);
+ assert.equal(takeWalkIntent(tab,scope,pose),null);
+ for(const changed of [{scene:'drive'},{at:8},{x:6},{y:7}]){
+  save();assert.equal(takeWalkIntent(tab,scope,{...pose,...changed}),null);
+ }
+ save();assert.equal(takeWalkIntent(tab,'f'.repeat(64),pose),null);
+ for(const change of [{mode:'公交'},{station:{}},{transit:false},{x:-1},{name:''}]){
+  saveWalkIntent(tab,scope,pose,{...marker,...change});
+  assert.equal(takeWalkIntent(tab,scope,pose),null);
+ }
+ save();saveWalkIntent(tab,scope,pose,null);
+ assert.equal(takeWalkIntent(tab,scope,pose),null);
+ assert.equal(takeWalkIntent(()=>{throw Error('blocked')},scope,pose),null);
 });

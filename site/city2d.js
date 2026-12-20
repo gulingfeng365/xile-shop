@@ -39,7 +39,7 @@ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedR
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
-import {visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
+import {saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -3345,7 +3345,13 @@ function rememberStreetView(force=false){
 }
 if(visualReturn){
  const flushPose=()=>rememberStreetView(true);
- addEventListener('pagehide',flushPose);
+ addEventListener('pagehide',()=>{
+  flushPose();
+  const pose=visualReturn.pose();
+  const active=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
+   !autoTrip&&!bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive;
+  saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null);
+ });
  addEventListener('beforeunload',flushPose);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPose()});
 }
@@ -3363,6 +3369,13 @@ function revealStreetView(){
  $('world63Loading')?.setAttribute('hidden','');
  canvas.parentElement.removeAttribute('aria-busy');
  document.body.removeAttribute('data-world63-map-loading');
+ if(visualReturn){
+  const pose=visualReturn.pose(),target=takeWalkIntent(()=>sessionStorage,visualScope,pose);
+  const data=society?.tradeSnapshot();
+  if(target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
+     !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)&&world.at(target.x,target.y)&&walkable(target.x,target.y,0))
+   guideWalkingDestination(target.name,target.x,target.y);
+ }
 }
 function frame(t){
  world63Phone?.();
@@ -5117,7 +5130,7 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
   transitGuide.start({name:name+' · 经天桥',point},'步行',point,{retryObstructions:true});
   bridgeApproach.marker=waypoint;return;
  }
- transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
+ transitGuide?.start({name,point:{x:u,y:v,personalWalk:true}},'步行',{x:u,y:v},{retryObstructions:true})
 }
 const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
 // Both the route controller and movement tick must agree. Boarding and
@@ -5125,6 +5138,7 @@ const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
 const pocketFootAllowed=()=>world63OwnerPlay&&pocketFootRoute($,waypoint)&&!streetTramRide&&canPlanAtFeet();
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden,autoNavKeepsMoving(),pocketFootAllowed());
 const footRoutePaused=()=>paused(pocketFootAllowed());
+let personalWalkActive=false;
 const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
@@ -5143,6 +5157,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  setMarker:setWaypoint,
  clearMarker:marker=>{if(waypoint===marker){setWaypoint(null);refresh()}},
  publish:update=>{
+  personalWalkActive=update?.mode==='步行'&&['walking','waiting','blocked'].includes(update.state);
   journeyHud.hidden=!update;
   if(!update){retryJourney.hidden=true;return}
   const {station,state,mode}=update;
