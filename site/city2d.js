@@ -5735,6 +5735,15 @@ function metroPlanningServices(modes){
  })));
 }
 function sampleAutomaticTrip(destination,modes){
+ // Check the signed metro entrances before spending the shared path slice
+ // on walking across the city. Keep mixed-mode comparisons for other trips.
+ if(modes?.has('地铁')&&canPlanAtFeet()){
+  const from={x,y},onlyMetro=modes.size===1;
+  const direct=metro2AutoJourney({from,to:destination,modes,gate:metroStreetGate,
+   walk:(a,b)=>onlyMetro||Math.hypot(a.x-b.x,a.y-b.y)<29?walkingStationDistance(a,b):null,
+   longWalk:onlyMetro?newLongWalkingBudget():null});
+  if(direct&&(onlyMetro||direct.score<29))return {from,plan:direct};
+ }
  const base=tripPlanner.sample(destination,modes);
  const rail=metro2AutoJourney({from:base.from,to:destination,modes,gate:metroStreetGate,
   walk:walkingStationDistance,longWalk:newLongWalkingBudget()});
