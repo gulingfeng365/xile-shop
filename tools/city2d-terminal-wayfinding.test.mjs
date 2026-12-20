@@ -130,3 +130,23 @@ test('manual station exit names the actual station and preserves the street entr
   assert.equal(message,'已从'+name+'出站。');
  }
 });
+
+test('changing train type in the same hall walks to the signed gate, never boards or exits',()=>{
+ const station=terminals.find(t=>t.mode==='高铁'&&hasOrdinaryRail(t.name));
+ const hall=enter(station),walks=[],messages=[];
+ const scope={world63OwnerPlay:true,inMetro:()=>true,indoor:()=>true,passage:null,
+  floor:1,metro:station,room:hall,terminalWayfinding,walkable:()=>true,
+  plan:id=>walks.push(id),tell:message=>messages.push(message)};
+ const part=code.slice(code.indexOf('guideToTransitStop:('),code.indexOf('tramPlatform:name=>'));
+ const gate=code.slice(code.indexOf('function currentRailGate('),code.indexOf('const openTransit=transport('));
+ const fn=vm.runInNewContext(gate+'\n({'+part+'}).guideToTransitStop',scope);
+ const opts={onArrival:()=>assert.fail('unexpected boarding')};
+ fn(station,'普通铁路',opts);fn(station,'高铁',opts);
+ assert.deepEqual(walks,['ordinaryRail','service']);
+ assert.deepEqual(messages,[]);
+ fn({...station,name:'其他站'},'高铁');
+ scope.walkable=()=>false;fn(station,'普通铁路');
+ scope.walkable=()=>true;scope.passage={};fn(station,'高铁');
+ assert.equal(walks.length,2);
+ assert.equal(messages.length,3);
+});

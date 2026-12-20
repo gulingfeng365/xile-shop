@@ -5915,7 +5915,14 @@ function offerAutomaticTrip(name,px,py,allowedModes){
 }
 tripApproval.addEventListener('close',()=>{tripApprovalSerial++;refreshTripPlanning=null;regionalBus.planningServices?.(world);campusFederalValidation.planningServices(world)});
 bindDialogDismiss(tripApproval);
+function currentRailGate(station,mode){
+ if(!world63OwnerPlay||passage||!inMetro()||floor!==1||metro?.mode!=='高铁'||
+    !station?.name||metro.name!==station.name||!['普通铁路','高铁'].includes(mode))return null;
+ const id=mode==='普通铁路'?'ordinaryRail':'service';
+ return terminalWayfinding(metro,room).find(row=>row.id===id&&walkable(...row.point,1));
+}
 const openTransit=transport({
+ currentRailGate,
  streetBus:world63OwnerPlay?silverService:null,
  busPlatform:name=>transitPlatformPoint(transportStops.get(name),'公交'),
  busWalkingConnection:(from,to)=>canPlanAtFeet()?walkingStationDistance(from,to):null,
@@ -5940,6 +5947,8 @@ const openTransit=transport({
   return stop===(key?'stop'+key:'bus')||stop==='tram-'+key||stop==='metro-'+key
  },
  guideToTransitStop:(station,mode=station?.mode??'公交',opts)=>{
+  const gate=currentRailGate(station,mode);
+  if(gate){plan(gate.id);return}
   if(indoor()){tell('请先出站，再从街上导航到出发站。');return}
   const point=transitPlatformPoint(station,mode);
   if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return}
