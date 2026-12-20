@@ -322,9 +322,12 @@ function nearbyWalkablePoint(walkable,point){
  return null;
 }
 export function walkingConnectionDistance(from,point,{width,walkable,budget=null,maxNodes=null}={}){
- const start=nearbyWalkablePoint(walkable,from),goal=nearbyWalkablePoint(walkable,point);
- if(!Number.isFinite(width)||!start||!goal)return null;
- from=start;point=goal;
+ // Recover an imprecise origin only. A nearby substitute cannot prove
+ // that the requested transfer platform or final door is reachable.
+ const start=nearbyWalkablePoint(walkable,from);
+ if(!Number.isFinite(width)||!start||!Number.isFinite(point?.x)||!Number.isFinite(point.y)||
+    !walkable(point.x,point.y))return null;
+ from=start;
  const passable=budget?budget.wrap(walkable):walkable;
  if(budgetExpired(budget))return null;
  const edge=(a,b,u,v)=>{
