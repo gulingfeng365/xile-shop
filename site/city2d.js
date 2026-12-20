@@ -3478,7 +3478,7 @@ function revealStreetView(){
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){
    autoTrip=queued;
    busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=true;
-   busCaption.textContent='正在核对 '+queued.leg.from+' 站和实车班次。';
+   busCaption.textContent='正在核对候车点「'+queued.leg.from+'」和实车班次。';
   }
   if(target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)&&world.at(target.x,target.y)&&walkable(target.x,target.y,0))

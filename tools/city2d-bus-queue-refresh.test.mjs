@@ -75,4 +75,9 @@ test('the real pagehide and map reveal keep a waiting trip distinct from a saved
  assert.equal(ctx.autoTrip?.state,'verify-wait');
  assert.equal(ctx.busWait,null);
  assert.equal(ctx.busBoard.hidden,true);
+ assert.equal(ctx.busCaption.textContent,'正在核对候车点「银杏路」和实车班次。');
+ ctx.autoTrip=null;ctx.mapEntryPainted=false;
+ ctx.takeBusQueue=()=>({state:'verify-wait',leg:{from:'杏花北苑东站'}});
+ runInNewContext(reveal+';revealStreetView()',ctx);
+ assert.equal(ctx.busCaption.textContent,'正在核对候车点「杏花北苑东站」和实车班次。');
 });
