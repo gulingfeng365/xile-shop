@@ -5702,7 +5702,9 @@ function matchingBusLine(leg){
 }
 const silverService={
  serves:leg=>!!matchingBusLine(leg),
- localState:()=>{
+ localState:route=>{
+  // At the Palace, Federal 1 may be ready before the saved Campus 2 service.
+  if(route===campusFederalBus.key)return campusFederalValidation.state(world,x,y);
   if(world63OwnerPlay&&silverRightSurvey.relevant(x,y)){
    getSilverRightRoute();
    if(silverRightSurvey.state(world)==='validating')return 'validating';
@@ -5799,7 +5801,7 @@ function updateAutoTrip(){
   if(!society?.visualReturnScope()||!society.live()||society.roadClockPaused()!==false||document.hidden)return;
   const leg=trip.leg;
   if(!matchingBusLine(leg)){
-   if(silverService.localState()==='validating'||
+   if(silverService.localState(leg.line.route)==='validating'||
       apricotLocal.pendingRoute?.(world,leg.line.route)||
       (leg.line.route===civicFeeder.key&&civicStopPending()))return;
   }else if(silverService.wait(leg)){

@@ -73,3 +73,41 @@ test('destination search from the public University sign offers the proved ride 
  assert.equal(rev.kind,'bus');assert.equal(rev.from,b.name);assert.equal(rev.to,a.name);
  assert.equal(campusFederalWalkLimit('银杏路',750),750);
 });
+
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {regionalCityBuses} from '../site/city2d-regional-bus.js';
+
+test('return queue waits for its own campus bus while Federal 1 already operates nearby',()=>{
+ const {footX:x,footY:y}=route.stations[1];
+ const regionalBus=regionalCityBuses({specs:[federalAvenueBus]});
+ const campusFederalValidation=regionalCityBuses({specs:[spec]});
+ const pump=adapter=>{
+  for(let i=0;i<2000&&adapter.state(world,x,y)==='validating';i++)adapter.pump(world,{x,y});
+  assert.equal(adapter.state(world,x,y),'operating');
+ };
+ pump(regionalBus);
+ assert.equal(campusFederalValidation.state(world,x,y),'validating');
+ const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const service=js.slice(js.indexOf('function matchingBusLine('),js.indexOf('let autoTrip=null;'));
+ const tick=js.slice(js.indexOf('function updateAutoTrip(){'),js.indexOf('const tripApproval=document'));
+ const empty={state:()=> 'out-of-area',services:()=>[],relevant:()=>false};
+ const leg={from:spec.stops[1].name,to:spec.stops[0].name,line:{mode:'公交',name:spec.name,route:spec.key}};
+ const ctx={world,x,y,regionalBus,campusFederalValidation,campusFederalBus:spec,world63OwnerPlay:true,
+  apricotLocal:empty,qingheBus:empty,apricotSix:empty,silverRightSurvey:empty,xuelinValidation:empty,
+  civicValidation:{compiled:()=>null,settled:()=>true},silverBusStops:[],apricotLine:{},civicLine:{},civicFeeder:{},
+  autoTrip:{state:'verify-wait',scope:'role',leg},canvas:{dataset:{}},walkingSheetOpen:()=>false,
+  society:{sessionRejected:()=>false,visualReturnScope:()=> 'role',live:()=>true,roadClockPaused:()=>false},
+  document:{hidden:false},canPlanAtFeet:()=>true,cancelAutoTrip:()=>{ctx.autoTrip=null},tell:()=>{},
+  silverRide:null,transportStops:new Map([[leg.from,spec.stops[1]]]),arrivedAtTransitPlatform:p=>p===spec.stops[1],
+  busLastWalk:{},busHud:{},updateSilverBus:()=>{},busWait:null};
+ const run=()=>runInNewContext('{' + service+tick+';updateAutoTrip()}',ctx);
+ run();
+ assert.equal(ctx.autoTrip?.state,'verify-wait');
+ assert.equal(ctx.busWait,null);
+ pump(campusFederalValidation);
+ run();
+ assert.equal(ctx.autoTrip.state,'wait');
+ assert.equal(ctx.busWait.route,spec.key);
+ assert.equal(ctx.busWait.to,leg.to);
+});
