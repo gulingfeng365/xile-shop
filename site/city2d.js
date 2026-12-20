@@ -5130,7 +5130,10 @@ function startFootSegment(target){
   // Every edge is still swept at two-unit intervals, including the last
   // link to the real door. Keep exact transit and short approaches intact.
   const cell=wideRetry?[10,20,30,10][slice]:10;
-  const ordinary=nextFootSegment({from,target,plan:plannerBudget(cell,900)});
+  // A long search can consume every slice before a near detour is tried.
+  // Reserve the final repeated grid for a short, swept leg in that case.
+  const maxSpan=wideRetry&&slice===3&&timedOut?260:1350;
+  const ordinary=nextFootSegment({from,target,maxSpan,plan:plannerBudget(cell,900)});
   // Use finer coordinates only to get through the immediate bottleneck,
   // never to expand an entire distant leg. Motion still uses normal steer().
   next=ordinary??(performance.now()>walkDeadline?null:nextFootSegment({from,target,maxSpan:260,plan:plannerBudget(2,700)}));
