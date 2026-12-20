@@ -3492,7 +3492,14 @@ function frame(t){
    xuelinBefore=xuelinValidation.state(world,civicRef,x,y,civicValidation.settled(world)),finderXuelin=activeXuelinFinderStop();
   const offscreenXuelin=finderXuelin&&xuelinFinderState(finderXuelin)==='validating';
   if(silverRightSurvey.relevant(x,y))getSilverRightRoute();
-  if(silverRightSurvey.state(world)==='validating'){
+  // Reload may start outside the service area. Rebuild the existing seat
+  // first and its connector next, sharing the normal per-frame work slice.
+  const connector=autoTrip?.state==='ride'?autoTrip.legs?.[autoTrip.index+1]:
+   autoTrip?.state==='resume-connector'?autoTrip.legs?.[autoTrip.index]:null;
+  const priority=[silverRide?.key,connector?.line?.route].find(key=>apricotLocal.pendingRoute(world,key));
+  if(priority){
+   serviceChanged=apricotLocal.pump(world,{x,y,priority});
+  }else if(silverRightSurvey.state(world)==='validating'){
    serviceChanged=silverRightSurvey.pump(world);
   }else if(apricotSix.state(world)==='validating'){
    serviceChanged=apricotSix.pump(world);
@@ -5525,6 +5532,9 @@ function updateSilverBus(confirmedPhase=null){
   const now=phase;
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const alight=boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;
+  if(alight&&apricotLocal.pendingRoute(world,silverRide.key)){
+   label('正在核对到站位置。');return
+  }
   if(alight){
    const standing=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
    const p=boardedAlightPoint({ride:silverRide,proof:world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof,destinationCurb:standing,bus});
@@ -5687,6 +5697,9 @@ function updateAutoTrip(){
    if(!gate||!startAutoWalk({...gate,name:next.from},true)){cancelAutoTrip();tell('已下车，但未能开始前往地铁站。');return}
    autoTrip.metro=true;autoTrip.from=next.from;autoTrip.to=next.to;autoTrip.state='metro-approach';
    return
+  }
+  if(apricotLocal.pendingRoute(world,next?.line?.route)){
+   busHud.hidden=false;busCaption.textContent='已下车，正在核对换乘站台和实车线路。';return
   }
   const continuation=verifyBusContinuation(autoTrip,{x,y},{
    currentScope,floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交')??metroStreetGate(n),walk:walkingStationDistance,

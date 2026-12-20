@@ -40,6 +40,10 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
  }
  return {
   owns:key=>routeKeys.has(key),
+  pendingRoute(world,key){
+   reset(world);
+   return routeKeys.has(key)&&!checked.has(key);
+  },
   requestFinderStop(world,name){
    reset(world);
    requested=finderCandidate(name)??null;
@@ -52,10 +56,11 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
    const stop=service?.route.stations.find(s=>s.name===name);
    return stop&&[stop.footX,stop.footY].every(Number.isFinite)?{x:stop.footX,y:stop.footY}:null
   },
-  pump(world,{x,y,radius=1400,budgetMs=2,maxSteps=160,finder=false}={}){
+  pump(world,{x,y,radius=1400,budgetMs=2,maxSteps=160,finder=false,priority=null}={}){
    reset(world);
    const nearArea=specs.some(s=>near(s,x,y,radius));
-   const wanted=finder&&requested&&!checked.has(requested.key)?requested:null;
+   const active=priority&&!checked.has(priority)?specs.find(s=>s.key===priority):null;
+   const wanted=active??(finder&&requested&&!checked.has(requested.key)?requested:null);
    if(!world||!nearArea&&!wanted)return false;
    const deadline=timer()+budgetMs;
    let changed=false;

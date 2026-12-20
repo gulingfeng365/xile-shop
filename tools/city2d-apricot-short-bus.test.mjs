@@ -46,3 +46,35 @@ test('actual Apricot physical service registry exposes seven routes, 14 directed
  assert.equal(reg.at(world,1,apricotShortSpecs[0].key),null);
  assert.equal(reg.arrived(world,10000,{key:apricotShortSpecs[0].key,to:'杏花北苑',arrivalPhase:100,serviceRevision:0}),null);
 });
+
+test('offscreen reload surveys only certified active and connecting routes and respects revision',()=>{
+ const map=region(simulate(0));expand(map,0,()=>{});
+ const reg=apricotShortBus();
+ const routes=[4,5].map(n=>apricotShortSpecs.find(s=>s.name.endsWith(' '+n+' 路')).key);
+ const base={x:1,y:1,budgetMs:500,maxSteps:32};
+ assert.equal(reg.pendingRoute(map,'not-an-apricot-route'),false);
+ assert.equal(reg.pump(map,{...base,priority:'unknown'}),false);
+ assert.deepEqual(reg.services(map),[]);
+ for(const priority of routes){
+  assert.equal(reg.pendingRoute(map,priority),true);
+  for(let i=0;i<2000&&reg.pendingRoute(map,priority);i++)reg.pump(map,{...base,priority});
+  assert.equal(reg.pendingRoute(map,priority),false);
+  assert.ok(reg.at(map,beat*6+sharedBusTimetable[priority].offset+20,priority));
+ }
+ assert.deepEqual([...new Set(reg.services(map).map(s=>s.line.route))],routes);
+ map.busGroundRevision=()=>100;
+ assert.ok(reg.pendingRoute(map,routes[0]));
+ assert.deepEqual(reg.services(map),[]);
+});
+
+test('a failed priority survey settles without fabricating a service or stranding the next route',()=>{
+ const [first,second]=apricotShortSpecs;
+ const reg=apricotShortBus({work:function*(){yield;return null}});
+ const step=priority=>reg.pump(world,{x:1,y:1,priority,maxSteps:1});
+ step(first.key);
+ assert.ok(reg.pendingRoute(world,first.key));
+ step(first.key);
+ assert.equal(reg.pendingRoute(world,first.key),false);
+ assert.ok(reg.pendingRoute(world,second.key));
+ assert.deepEqual(reg.services(world),[]);
+});
