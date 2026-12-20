@@ -6127,6 +6127,19 @@ const openTransit=transport({
  },
  tramPlatform:name=>transitPlatformPoint(transportStops.get(name),'有轨电车'),
  metro2:async action=>{
+  if(action.op==='board'){
+   // A walk can finish between the periodic presence samples. Publish the
+   // platform position before requesting a seat, then recheck this train.
+   const owner=autoTrip,scope=society.visualReturnScope();
+   if(!scope||document.hidden||!await online.refresh())return {error:'未同步站台位置，请稍后重试。'};
+   const unit=metro2SampleAtMotion(society.trafficTime());
+   if(document.hidden||owner!==autoTrip||scope!==society.visualReturnScope()||
+      !society.live()||society.boardingIssue()||!inMetro()||metro?.name!==action.from||near()!=='service'||
+      Math.hypot(Math.round(x)-metro2Gate.x,Math.round(y)-metro2Gate.y)>=metro2Gate.radius||
+      unit?.id!==action.service||unit.from!==action.from||unit.to!==action.to||!unit.docked||unit.doors<.8)
+    return {error:'当前位置或班次已变化，请在站台等候下一次开门。'};
+   return society.compete({type:'metro2',...action});
+  }
   for(let n=0;n<30;n++){const pending=society.compete({type:'metro2',...action});if(pending)return pending;await new Promise(r=>setTimeout(r,50))}
   return {error:'同步繁忙，请稍后重试'}
  },

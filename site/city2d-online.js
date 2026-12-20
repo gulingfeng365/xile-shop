@@ -125,6 +125,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
     peers.set(p.alias,{...p,room:sample.room,last:now});seen.add(p.alias)
    }
    for(const key of peers.keys())if(!seen.has(key))peers.delete(key)
+   return true;
   }catch{notifyCourt(false);peers.clear()}finally{pending=false}
  }
  function refresh(){
