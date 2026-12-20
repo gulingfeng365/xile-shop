@@ -1217,7 +1217,7 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
 }
 #world63Condition{top:108px;left:8px;z-index:5}
 #wantedHud{top:108px;right:8px;z-index:5}
-#playerHitFlash{padding:118px 14px 0}
+#playerHitFlash{padding:66px 8px 0;text-align:center;font-size:14px;line-height:22px;text-shadow:0 1px 3px #301912,0 0 4px #301912}
 #detentionBanner{top:188px}
 @media(max-width:768px){
  #routeCard:not(:has(#transport.aboard[open],#roadStop:not([hidden]))){display:none!important}

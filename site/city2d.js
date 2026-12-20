@@ -2916,8 +2916,13 @@ function draw(t){
    if(flash){
     flash.hidden=false;
     flash.dataset.level=(hurt.health??100)<=40||hurt.combatKnockdown?'heavy':'light';
-    const remain=hurt.combatRecoverAt?Math.max(0,Math.ceil((hurt.combatRecoverAt-(data.now||0))/50/1000)):0;
-    flash.textContent=(hurt.combatKnockdown?'倒地':hurt.sceneCondition?.injury==='major'?'重伤':'轻伤')+(remain?' · '+remain+'秒':'');
+    // Local impacts expire on the same monotonic clock as recoverStreetImpacts.
+    const remainingMs=playerImpact?hurt.combatRecoverAt-performance.now():
+     (hurt.combatRecoverAt-(data?.now||0))/50;
+    const remain=Number.isFinite(remainingMs)?Math.max(0,Math.ceil(remainingMs/1000)):0;
+    const injury=playerImpact?hurt.injury:hurt.sceneCondition?.injury;
+    const caption=(hurt.combatKnockdown?'倒地':injury==='major'?'重伤':'轻伤')+(remain?' · '+remain+'秒':'');
+    if(flash.textContent!==caption)flash.textContent=caption;
    }
   }else if($('playerHitFlash'))$('playerHitFlash').hidden=true;
   armory.drawReticle(ctx,cam,x,y,w,h,d);
