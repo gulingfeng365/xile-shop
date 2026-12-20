@@ -553,7 +553,10 @@ export function installStreetLights(tile,coreBoxes=[]){
    admit(cx-132,cy-84,83,42);admit(cx+132,cy+84,83,42)
   }
  }else if(!tile.key){
-  for(const x of [55,221,350,493,607,779])admit(x,cy-(localLane+9),113,56);
+  // The north-east corner is the only footway from the Silver curb
+  // around the shop to the metro. A post at x=493 seals that turn.
+  for(const x of [55,221,350,607,779])admit(x,cy-(localLane+9),113,56);
+  admit(520,16,113,56);
   for(const x of [20,346,493,803])admit(x,cy+(localLane+(x===20?28:9)),113,56)
  }else{
   const bays=parkingBays(tile);
