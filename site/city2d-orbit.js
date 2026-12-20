@@ -97,6 +97,12 @@ export function footprint(lot){
  if(lot.original)return southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);
  return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
 }
+// Projected coordinates select painted pixels. World offsets determine
+// whether this wall actually stands between each pedestrian and the camera.
+export function facadeFocus(lot,dx,dy,a,points){
+ const inset=footprint(lot)/2,height=lot.tower?towerExtent(lot)*1.35:1000;
+ return points.filter(([, ,u,v])=>coversPerson(dx-u,dy-v,a,lot.w/2,inset,height))
+}
 // Upper bound of the uncropped facade canvas, including shadow padding.
 // Used only to skip a bake that cannot enter the padded viewport.
 export function facadeAllocation(lot){
@@ -313,7 +319,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   bounds.set(key,{left:entry.left,top:entry.top,width:entry.width,height:entry.height});
   projections.set(key,entry);return entry
  }
- function stamp(c,l,i,j,a,night,hits,focus){
+ function stamp(c,l,i,j,a,night,hits,focus,wide){
   const q=bake(l,a,night,i,j);
   // Apply the exact crop on a cold bake too. Otherwise the first and
   // later frames disagree about entirely offscreen raster faces.
@@ -323,12 +329,12 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   let image=q.b;
   const holes=focus.filter(([x,y])=>x-i>=-q.left-76&&x-i<=q.width-q.left+76&&y-j>=-q.top-114&&y-j<=q.height-q.top+114&&
    (hitFace(shapes,x,y-34)||hitFace(shapes,x,y-2)||hitFace(shapes,x,y-78)||
-   focus.length>1&&(hitFace(shapes,x-66,y-50)||hitFace(shapes,x+66,y-50))));
+   wide&&(hitFace(shapes,x-66,y-50)||hitFace(shapes,x+66,y-50))));
   if(holes.length){
    // Repainting a source canvas after a draw forces Chromium to flush
    // pending commands. A stationary camera needs the same cutout each frame.
    const mask=cutout??=document.createElement('canvas');
-   const key=[i,j,focus.length,...holes.flat()].join(',');
+   const key=[i,j,wide,...holes.flat()].join(',');
    if(cutoutSource!==q||cutoutKey!==key){
     cutoutSource=q;cutoutKey=key;
     if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
@@ -338,8 +344,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     for(const [x,y] of holes){
      const u=q.left-i+x,v=q.top-j-16+y;
      // A pedestrian occupies about 32 units. Leave nearby storeys intact.
-     const group=focus.length>1,r=group?220:114;
-     const shade=g.createRadialGradient(u,v,group?50:36,u,v,r);
+     const r=wide?220:114;
+     const shade=g.createRadialGradient(u,v,wide?50:36,u,v,r);
      shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
      rect(g,shade,u-r,v-r,r*2,r*2)
     }
@@ -352,11 +358,13 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
   screen=viewportScreen(cam,w,h);
-  const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0]],behind=[];
-  if(enabled)for(const actor of actors)if(actor.focus){
-   for(const [u,v] of actor.focus){
+  const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0,0,0]],behind=[];
+  let wide=false;
+  if(enabled)for(const actor of actors)if(actor.focus||actor.pedestrians){
+   if(actor.focus?.length)wide=true;
+   for(const [u,v] of [...(actor.focus||[]),...(actor.pedestrians||[])]){
     const [dx,dy]=rotate(u-x,v-y,a);
-    focus.push([dx,dy*groundPitch])
+    focus.push([dx,dy*groundPitch,u-x,v-y])
    }
   }
   function add(u,v,r,t,draw,depth=0,foot={}){
@@ -385,8 +393,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     const dx=b.x+l.u-x,dy=b.y+l.v-inset-y;
     // Keep a wall behind the player opaque, even if their hat overlaps it.
     // Multi-point rescue scenes still need a wide view of the vehicle.
-    const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2*1.9,inset*1.9,l.tower?towerExtent(l)*1.35:1000);
-    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    const reveal=wide?focus:facadeFocus(l,dx,dy,a,focus);
+    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal,wide),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    // Furniture is upright in screen space. Anchor each piece to the
    // physical kerb instead of baking it into the foreshortened ground.

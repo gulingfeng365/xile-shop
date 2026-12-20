@@ -2704,7 +2704,7 @@ function draw(t){
     if(!person||!Number.isFinite(person.x)||!Number.isFinite(person.y))continue;
     if(Math.hypot(person.x-x,person.y-y)<=280)nearbyCombat.push([person.x,person.y]);
    }
-   actors.push({x,y,range:350,long:!!cab,rx:cab?204:8,ry:cab?23:6,draw:drawPlayer,focus:[...visibility,...nearbyCombat]})
+   actors.push({x,y,range:350,long:!!cab,rx:cab?204:8,ry:cab?23:6,draw:drawPlayer,focus:visibility,pedestrians:nearbyCombat})
   }
   const focus=[];
   if(cab)for(const u of [-175,-80,80,175])focus.push([x+u,y]);
