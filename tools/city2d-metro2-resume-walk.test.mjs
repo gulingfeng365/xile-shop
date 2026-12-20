@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {rememberMetroWalk,resumeMetroWalk,clearMetroWalk,metro2Sample} from '../site/city2d-corridors.js';
 const scope='b'.repeat(64);
 const {id,from,to}=metro2Sample(1802480400000);
@@ -32,4 +34,45 @@ test('manual, pending and intermediate rides cannot skip a transfer; storage fai
  const denied=()=>{throw Error('blocked')};
  rememberMetroWalk(denied,me,trip);
  assert.equal(resumeMetroWalk(denied,scope,me),null);
+});
+
+test('resume the approved bus suffix once, never a stored vehicle or a boarding claim',()=>{
+ const bus={from:'银杏路',to:'大学路',line:{mode:'公交',route:'silver-bus:01',name:'银杏 1 路'}};
+ const s=tab();
+ rememberMetroWalk(s,me,{...trip,index:2,legs:[{},{},{...bus,seat:true,paid:true}]});
+ const resumed=resumeMetroWalk(s,scope,me);
+ assert.deepEqual(resumed?.legs,[bus]);
+ assert.equal(resumed?.index,0);
+ assert.equal(resumed?.state,'metro-riding');
+ assert.equal(resumeMetroWalk(s,'d'.repeat(64),me),null);
+ assert.equal(resumeMetroWalk(s,scope,{...me,generation:3}),null);
+ const data=JSON.parse(s().getItem());
+ for(const buses of [null,[],[{}],[bus,bus],Array(6).fill(bus),
+  [{...bus,to:bus.from}],[{...bus,line:{...bus.line,mode:'高铁'}}],[{...bus,line:{...bus.line,route:''}}]]){
+  s().setItem('',JSON.stringify({...data,buses}));
+  assert.equal(resumeMetroWalk(s,scope,me),null);
+ }
+});
+
+test('a confirmed metro arrival starts only a walk to the real bus stop, not an immediate seat',()=>{
+ const bus={from:'银杏路',to:'大学路',line:{mode:'公交',route:'silver-bus:01',name:'银杏 1 路'}};
+ const s=tab();
+ rememberMetroWalk(s,me,{...trip,legs:[{},bus]});
+ const restored=resumeMetroWalk(s,scope,me);
+ restored.state='metro-exit';
+ const script=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const fn=script.slice(script.indexOf('function updateAutomaticMetro('),script.indexOf('function metroPlanningServices('));
+ const calls=[];
+ const ticket={metro2History:{id:'different',to}};
+ const ctx={paused:()=>false,society:{visualReturnScope:()=>scope,tradeSnapshot:()=>({me:ticket})},
+  inMetro:()=>true,metro:{name:to},path:[],near:()=> 'exit',interact:()=>calls.push('exit'),
+  canPlanAtFeet:()=>true,transportStops:new Map([[bus.from,{x:21,y:32}]]),
+  transitPlatformPoint:p=>p,startAutoWalk:(p,exact)=>{calls.push([p.name,p.x,p.y,exact]);return true},restored};
+ const step=()=>runInNewContext(fn+';updateAutomaticMetro(restored)',ctx);
+ step();assert.deepEqual(calls,[]);
+ ticket.metro2History.id=id;
+ step();assert.deepEqual(calls,['exit',['银杏路',21,32,true]]);
+ assert.equal(restored.state,'approach');
+ assert.equal(restored.metro,false);
+ assert.deepEqual(restored.leg,bus);
 });
