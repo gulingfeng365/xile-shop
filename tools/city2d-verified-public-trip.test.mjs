@@ -105,3 +105,26 @@ test('a short verified direct bus beats spending the UI slice on an all-foot det
  assert.equal(run({maxWalk:1}).kind,'bus-partial');
  assert.equal(run({pathBudget:{exhausted:()=>true}}).kind,'pending');
 });
+
+test('same-platform change is verified before a cross-town walk consumes the UI slice',()=>{
+ const from={x:0,y:0},destination={x:720,y:0};
+ const stops={a:{x:4,y:0},hub:{x:360,y:0},b:{x:718,y:0}};
+ const services=[leg('a','hub','west'),leg('hub','b','east')];
+ const run=(options={},blocked=null)=>{
+  let spent=false;
+  return planVerifiedPublicTrip({from,destination,modes,services,
+   floorPoint:n=>stops[n],pathBudget:{exhausted:()=>spent},
+   verifiedWalking:(a,b)=>{
+    if(a===from&&b===destination)spent=true;
+    if(a===blocked||b===blocked)return null;
+    return Math.hypot(a.x-b.x,a.y-b.y)
+   },...options})
+ };
+ assert.deepEqual(run().legs,services);
+ for(const stop of Object.values(stops))assert.equal(run({},stop).kind,'walk');
+ assert.equal(run({maxBoardings:1}).kind,'walk');
+ assert.equal(run({maxAccess:2}).kind,'walk');
+ assert.equal(run({modes:new Set(['地铁'])}).kind,'walk');
+ assert.equal(run({services:[services[0],leg('hub','b','west')]}).kind,'walk');
+ assert.equal(run({maxWalks:2}).kind,'unavailable');
+});
