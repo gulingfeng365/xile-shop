@@ -254,3 +254,23 @@ test('own removable equipment projects only recognized slot keys and never raw v
  p.wornArmor=me.wornArmor;
  assert.equal(view(s,'fixture').me.wornArmor,undefined);
 });
+
+test('backpack shows verified base and worn locations only to the active wearer',()=>{
+ const s=create(1802480205842),mode='d'.repeat(64);
+ const item=(durability,max)=>({key:'private-gear',privateNote:'omit',durability,max});
+ s.people.fixture={...view(s,'fixture').me,fitness:50,vitals:{natural:7,
+  protection:item(5,12),armor:{head:item(4,16),legs:item(0,20)},riotShield:item(10,30)}};
+ const data=view(s,'fixture'),row={},detail={},bag=bindWornProtection(row,detail);
+ bag.update(data,mode);
+ assert.equal(detail.textContent,'基础护盾 7/30 · 头部 4/16 · 躯干 5/12 · 腿部 0/20 · 防暴盾 10/30。护具按部位生效。');
+ assert.equal(detail.hidden,false);
+ assert.doesNotMatch(JSON.stringify(data.me.sceneCondition),/private-gear|omit/);
+ bag.suspend(data);
+ assert.deepEqual(detail,{hidden:true,textContent:''});
+ bag.update(data,mode);
+ assert.equal(detail.hidden,true);
+ bag.update(view(s,'fixture'),mode);
+ assert.equal(detail.hidden,false);
+ bag.update(view(s,'other'),'e'.repeat(64));
+ assert.deepEqual(detail,{hidden:true,textContent:''});
+});

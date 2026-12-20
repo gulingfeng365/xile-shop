@@ -703,7 +703,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
 }
 function playerView(person,worldMs){
  const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
- visible.sceneCondition=sceneCondition(person,worldMs);
+ visible.sceneCondition=sceneCondition(person,worldMs,true);
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
  for(const slot of ['head','torso']){

@@ -46,7 +46,22 @@ export function bindSceneCondition(panel){
 
 // The backpack reads the same authorized condition as the HUD; worn gear is
 // not a shop or cabinet item. No local comparison invents a wear event.
-export function bindWornProtection(row){
+function describeShield(parts,bar){
+ const valid=(v,limit)=>Number.isSafeInteger(v?.value)&&Number.isSafeInteger(v.max)&&
+  v.value>=0&&v.value<=v.max&&v.max>0&&v.max<=limit;
+ if(!bar||!valid(parts?.base,40))return '';
+ const lines=['基础护盾 '+parts.base.value+'/'+parts.base.max];
+ let sum=0,capacity=0;
+ for(const [slot,name] of [['head','头部'],['torso','躯干'],['legs','腿部'],['riotShield','防暴盾']]){
+  if(!Object.hasOwn(parts,slot))continue;
+  const piece=parts[slot];
+  if(!valid(piece,100))return '';
+  sum+=piece.value;capacity+=piece.max;
+  lines.push(name+' '+piece.value+'/'+piece.max);
+ }
+ return sum===bar.value&&capacity===bar.max?lines.join(' · ')+'。护具按部位生效。':'';
+}
+export function bindWornProtection(row,details){
  let withheld,previous,previousScope;
  function update(snapshot,scope){
   if(snapshot===previous&&scope===previousScope)return;
@@ -58,6 +73,11 @@ export function bindWornProtection(row){
    (bar.value===0?' · 已耗尽，不再提供额外护盾':''):'';
   if(row.textContent!==value)row.textContent=value;
   if(row.hidden!==!value)row.hidden=!value;
+  if(details){
+   const text=bar?describeShield(snapshot.me.sceneCondition.shieldDetails,bar):'';
+   if(details.textContent!==text)details.textContent=text;
+   if(details.hidden!==!text)details.hidden=!text;
+  }
  }
  const clear=()=>update(null,null);
  return {update,clear,suspend(snapshot){withheld=snapshot;clear()}};

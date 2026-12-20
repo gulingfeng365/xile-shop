@@ -519,7 +519,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   ownerCollection=bindOwnerDisplayCollection(collection,{identity:activeScope,visible:collectionVisible,install});
   const protection=make(profile,'p','');protection.hidden=true;
   protection.setAttribute('data-worn-protection','');
-  wornProtection=bindWornProtection(protection);
+  const details=make(profile,'p','');details.hidden=true;
+  details.setAttribute('data-shield-details','');
+  wornProtection=bindWornProtection(protection,details);
   make(profile,'h3','已领用／拾获装备');equipment=make(profile,'div','');
   toolsTitle=make(profile,'h3','公共器材');publicKit=make(profile,'div','');
   make(profile,'p','拍立得可到报社器材室借用，陶笛可到大学图书角借用，纸灯笼可到市政厅便民柜借用。使用后请归还原柜台。');

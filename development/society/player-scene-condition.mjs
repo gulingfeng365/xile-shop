@@ -35,17 +35,23 @@ export function readWorld63LocationArmor(actor,location){
  return cover===slot?{ok:true,armor:piece,slot,origin:'protection'}:{ok:true,armor:null,slot,origin:null};
 }
 
-function stackedArmor(actor){
+function stackedArmor(actor,parts){
  const pieces=[];
  for(const slot of ['head','torso','legs']){
   const {armor}=readWorld63LocationArmor(actor,slot);
-  if(armor)pieces.push(armor);
+  if(armor){
+   pieces.push(armor);
+   if(parts)parts[slot]={value:armor.durability,max:armor.max};
+  }
  }
  const riot=validPiece(actor.vitals?.riotShield);
- if(riot)pieces.push(riot);
+ if(riot){
+  pieces.push(riot);
+  if(parts)parts.riotShield={value:riot.durability,max:riot.max};
+ }
  return pieces;
 }
-export function sceneVitals(actor){
+export function sceneVitals(actor,parts){
  const fitness=range(actor.fitness,0,100)?actor.fitness:50;
  const naturalMax=20+Math.floor(fitness/5),v=actor.vitals;
  const worn=v?.protection;
@@ -54,7 +60,7 @@ export function sceneVitals(actor){
  // must not refill a meter or silently become a valid damage state.
  const health=actor.health===undefined?100:range(actor.health,0,100)?actor.health:null;
  const natural=v?.natural===undefined?naturalMax:range(v.natural,0,highestNaturalShield)?Math.min(v.natural,naturalMax):null;
- return {health,natural,naturalMax,protection,armorPieces:stackedArmor(actor)};
+ return {health,natural,naturalMax,protection,armorPieces:stackedArmor(actor,parts)};
 }
 // A persisted zero is not a fresh injury (it can belong to historical life
 // data). Do not infer severity from an absent or malformed health value.
@@ -62,8 +68,9 @@ export function sceneInjury(health){
  if(!range(health,1,100))return null;
  return health===1?'requires-care':health<=40?'major':health<100?'minor':'none';
 }
-export function sceneCondition(actor,worldMs){
- const {health,natural,naturalMax,armorPieces:extra}=sceneVitals(actor);
+export function sceneCondition(actor,worldMs,ownEquipment=false){
+ const parts=ownEquipment===true?{}:null;
+ const {health,natural,naturalMax,armorPieces:extra}=sceneVitals(actor,parts);
  const extraValue=extra.reduce((n,p)=>n+p.durability,0),extraMax=extra.reduce((n,p)=>n+p.max,0);
  const shield=natural===null?null:{value:Math.min(140,natural+extraValue),max:Math.min(140,naturalMax+extraMax)};
  const training=actor.swimming,currentLife=actor.generation??1;
@@ -73,5 +80,6 @@ export function sceneCondition(actor,worldMs){
   ?null:sceneInjury(actor.health);
  return {health:health===null?null:{value:health,max:100},shield,swimTrained,
   ...(injury&&injury!=='none'?{injury}:{}),
+  ...(parts&&extra.length&&natural!==null?{shieldDetails:{base:{value:natural,max:naturalMax},...parts}}:{}),
   ...(extra.length?{protection:{value:extraValue,max:extraMax}}:{})};
 }

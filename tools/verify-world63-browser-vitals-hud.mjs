@@ -135,11 +135,14 @@ try{
  assert.equal(await helmetRow(),'防弹头盔 Lv2卸下');
  assert.equal(await evalIn("document.querySelector('#armory').open"),true,JSON.stringify(exceptions));
  await until(async()=>await pocket()==='已穿戴防具 · 耐久 4/16','slotted durability missing in backpack');
+ const detail=()=>evalIn("document.querySelector('[data-shield-details]:not([hidden])')?.textContent ?? null");
+ assert.equal(await detail(),'基础护盾 0/30 · 头部 4/16。护具按部位生效。');
  const visibility=hidden=>evalIn(`(()=>{
   Object.defineProperty(document,'hidden',{configurable:true,value:${hidden}});
   document.dispatchEvent(new Event('visibilitychange'));
  })()`);
  await visibility(true);
+ assert.equal(await detail(),null);
  assert.equal(await pocket(),null);
  setPerson(equipped,{...slotted,vitals:{...slotted.vitals,armor:{head:{...helmet,durability:0}}}});
  await visibility(false);
@@ -164,6 +167,7 @@ try{
  await touch('#mapToolsToggle');
  await touch('#pocket');
  await until(async()=>await pocket()==='已穿戴防具 · 耐久 9/28','mixed durability missing in backpack');
+ assert.equal(await detail(),'基础护盾 0/30 · 头部 4/16 · 躯干 5/12。护具按部位生效。');
  // Hold a simulated equipment rejection in this page. Never send a write.
  await evalIn(`(()=>{
   const original=window.fetch;
