@@ -48,8 +48,8 @@ with sync_playwright() as pw:
         expect(contact).to_be_attached()
         rider.locator("#civic").tap()
         contact.tap()
-        expect(society.get_by_text("已完成的高铁行程", exact=True)).to_be_visible()
-        expect(society.get_by_text("G101 · 喜乐西站 → 云埠东站", exact=False)).to_be_visible()
+        expect(society.get_by_text("已完成的铁路行程", exact=True)).to_be_visible()
+        expect(society.get_by_text("高铁 · G101 · 喜乐西站 → 云埠东站", exact=False)).to_be_visible()
         rider.screenshot(path=shots/"touch-completed-trip.png")
         assert not errors, errors
         print("touch completed a real high-speed rail leg and retrieved the private history after reload", flush=True)

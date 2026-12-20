@@ -1,3 +1,4 @@
+import {connections} from './city2d-hubs.js';
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
 import {courtReviewGuide,createJournalReader,formatLegalJournalRow} from './city2d-personal-journal.js';
@@ -499,9 +500,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     for(const [,q] of memories)el(notes,'p',q.name+' · 交情 '+q.trust+'　'+q.memory);
    }
    if(me.railHistory?.length){
-    const itinerary=card('已完成的高铁行程','仅自己可见 · 世界时间');
-    for(const q of me.railHistory)
-     el(itinerary,'p',q.line+' · '+q.from+' → '+q.to+' · '+format.format(q.arrivedAt)+' 到站');
+    const itinerary=card('已完成的铁路行程','仅自己可见 · 世界时间');
+    for(const q of me.railHistory){
+     const mode=connections.find(l=>l.name===q.line&&['普通铁路','高铁'].includes(l.mode)&&
+      l.path.includes(q.from)&&l.path.includes(q.to))?.mode??'铁路';
+     el(itinerary,'p',mode+' · '+q.line+' · '+q.from+' → '+q.to+' · '+format.format(q.arrivedAt)+' 到站');
+    }
    }
    const passengers=Object.entries(me.railContacts||{}).sort((a,b)=>b[1].at-a[1].at);
    if(passengers.length){
