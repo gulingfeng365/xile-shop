@@ -49,6 +49,11 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
  }
  return {
   owns:key=>routeKeys.has(key),
+  pendingOrigin(world,i,j){
+   reset(world);
+   // A Finder destination can finish before the line serving our own block.
+   return specs.find(s=>s.stops[1]?.i===i&&s.stops[1]?.j===j&&!checked.has(s.key))?.key??null;
+  },
   pendingRoute(world,key){
    reset(world);
    return routeKeys.has(key)&&!checked.has(key);

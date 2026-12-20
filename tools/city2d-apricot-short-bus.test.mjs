@@ -88,3 +88,36 @@ test('a failed priority survey settles without fabricating a service or strandin
  assert.ok(reg.pendingRoute(world,second.key));
  assert.deepEqual(reg.services(world),[]);
 });
+
+test('after cold eastern reload, a verified western destination cannot settle the departure survey',()=>{
+ const reg=apricotShortBus();
+ const west=apricotShortSpecs.find(s=>s.name.endsWith(' 4 路'));
+ const east=apricotShortSpecs.find(s=>s.name.endsWith(' 5 路'));
+ const finish=priority=>{
+  for(let k=0;k<2000&&reg.pendingRoute(world,priority);k++)
+   reg.pump(world,{x:1,y:1,priority,budgetMs:500,maxSteps:32});
+ };
+ finish(west.key);
+ assert.equal(reg.requestFinderStop(world,'杏花北苑西站'),'ready');
+ assert.equal(reg.state(world,7902180,8364445),'operating');
+ assert.equal(reg.services(world).some(s=>s.from==='杏花北苑东站'),false);
+ assert.equal(reg.pendingOrigin(world,9407,11617),east.key);
+ assert.equal(reg.pendingOrigin(world,9399,11617),null);
+ assert.equal(reg.pendingOrigin(world,0,0),null);
+ finish(east.key);
+ assert.equal(reg.pendingOrigin(world,9407,11617),null);
+ assert.ok(reg.services(world).some(s=>s.from==='杏花北苑东站'));
+});
+
+test('unavailable departure releases the preview, revision change requires another check',()=>{
+ const reg=apricotShortBus({work:function*(){return null}});
+ let rev=1;
+ const map={busGroundRevision:()=>rev};
+ const key=reg.pendingOrigin(map,9407,11617);
+ assert.ok(key);
+ reg.pump(map,{x:1,y:1,priority:key});
+ assert.equal(reg.pendingOrigin(map,9407,11617),null);
+ assert.deepEqual(reg.services(map),[]);
+ rev++;
+ assert.equal(reg.pendingOrigin(map,9407,11617),key);
+});

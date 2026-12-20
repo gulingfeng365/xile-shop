@@ -3505,7 +3505,8 @@ function frame(t){
   // first and its connector next, sharing the normal per-frame work slice.
   const connector=autoTrip?.state==='ride'?autoTrip.legs?.[autoTrip.index+1]:
    autoTrip?.state==='resume-connector'?autoTrip.legs?.[autoTrip.index]:null;
-  const priority=[silverRide?.key,connector?.line?.route].find(key=>apricotLocal.pendingRoute(world,key));
+  const priority=[silverRide?.key,connector?.line?.route].find(key=>apricotLocal.pendingRoute(world,key))??
+   (tripApproval.open&&!silverRide?apricotLocal.pendingOrigin(world,column(x),row(y)):null);
   if(priority){
    serviceChanged=apricotLocal.pump(world,{x,y,priority});
   }else if(silverRightSurvey.state(world)==='validating'){
@@ -5919,6 +5920,10 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
   const checking=pending||campusPending||shortPending||xuelinPending;
   const readyPlan=['walk','bus','bus-partial','metro2','coast-ferry'].includes(plan.kind);
+  if(busRequested&&plan.kind==='walk'&&apricotLocal.pendingOrigin(world,column(x),row(y))){
+   tripConfirm.hidden=true;tripWalkInstead.hidden=true;
+   tripSummary.textContent='正在核对出发站的公交线路…';return
+  }
   if(plan.kind==='pending'&&pendingSlices<8||checking&&!readyPlan){
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
    tripSummary.textContent=plan.kind==='pending'?'正在规划前往 '+name+' 的路线…':'正在核对附近已登记公交的车道和停靠点…';

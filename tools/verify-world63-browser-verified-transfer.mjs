@@ -79,21 +79,31 @@ try{
  assert.ok(initial.success);
  const signed=await edge.fetch(new Request(origin+'/api/world/world63/society',{headers:{'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session='+a.token}}),env);
  const data=await signed.json();assert.match(data.visualReturnScope,/^[a-f0-9]{64}$/);
- const pose={version:1,mode:'national-63',scene:'street',x:firstStop.footX,y:firstStop.footY};
+ const reverse=process.argv.includes('--reverse-preview');
+ // Replay the observed east alighting point four units outside the legacy paint anchor.
+ const originStop=reverse?lastStop:firstStop;
+ const pose={version:1,mode:'national-63',scene:'street',x:originStop.footX,y:reverse?originStop.footY-4:originStop.footY};
  const seed=await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify('xile.world63.visual-return.v1:'+data.visualReturnScope)+','+JSON.stringify(JSON.stringify(pose))+')'});
  await call('Page.navigate',{url:origin+'/open-world'});
- const home=await until(async()=>{const p=await getMap();return p?.x===pose.x&&p.y===pose.y&&p.clock.includes('50')&&p},'No real west-side bus stop '+JSON.stringify(exceptions));
+ const home=await until(async()=>{const p=await getMap();return p?.x===pose.x&&p.y===pose.y&&p.clock.includes('50')&&p},'No initial bus stop '+JSON.stringify(exceptions));
  await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
  await evalIn("document.querySelector('#trip').click();true");
  await until(()=>evalIn("!!document.querySelector('#destinationShortcuts button')"),'Finder not ready');
  await evalIn(`(()=>{
   document.querySelector('#autoPublicTrip').click();
   document.querySelector('#publicModeFilters input[value=地铁]:checked')?.click();
-  const search=document.querySelector('#findMapDestination');search.value='杏花北苑东站';
+  const search=document.querySelector('#findMapDestination');search.value='${reverse?'杏花北苑西站':'杏花北苑东站'}';
   search.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
  await until(()=>evalIn(`(()=>{
-  const stop=Array.from(document.querySelectorAll('#destinationSearchResults button')).find(b=>b.textContent.includes('杏花北苑东站牌'));
-  if(!stop)return false;stop.click();return true})()`),'No verified east stop',20000);
+  const stop=Array.from(document.querySelectorAll('#destinationSearchResults button')).find(b=>b.textContent.includes('${reverse?'杏花北苑西站牌':'杏花北苑东站牌'}'));
+  if(!stop)return false;stop.click();return true})()`),'No verified destination stop',20000);
+ if(reverse){
+  const preview=await until(()=>evalIn(`Array.from(document.querySelectorAll('#autoTripApproval[open] button:not([hidden])')).some(b=>b.textContent==='确认并开始')&&
+   document.querySelector('#autoTripApproval p').textContent`),'No confirmed return preview',15000);
+  assert.match(preview,/杏花北苑东站.*杏花北苑 5 路.*在 杏花北苑 下车.*杏花北苑 4 路.*杏花北苑西站/);
+  assert.deepEqual(exceptions,[]);
+  console.log(JSON.stringify({home,preview}));
+ }else{
  const plan=await until(()=>evalIn(`(()=>{
   const dialog=document.querySelector('#autoTripApproval[open]');
   const summary=dialog?.querySelector('p')?.textContent;
@@ -140,6 +150,7 @@ try{
  assert.equal(env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(a.id).deposit,2000);
  assert.deepEqual(exceptions,[]);
  console.log(JSON.stringify({home,plan,westRide,eastRide,done,usedFixtureClockSeek:false,exceptions}));
+ }
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
  server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close();await rm(dir,{recursive:true,force:true})
