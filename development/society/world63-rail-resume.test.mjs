@@ -5,14 +5,18 @@ import {create,act} from './model.mjs';
 import {hash} from './worker.mjs';
 import {world63OwnerEntry} from './world63-owner-entry.mjs';
 import {national,blockKey} from '../../site/city2d-grid.js';
-import {connections,terminals,railAxes} from '../../site/city2d-hubs.js';
+import {connections,terminals,railAxes,ordinaryRailGate} from '../../site/city2d-hubs.js';
 import {metro2Gate} from '../../site/city2d-corridors.js';
 import {consist} from '../../site/city2d-terminal.js';
 import {trainPosition} from '../../site/city2d-alignment.js';
 import {railwayPassage,railwayElapsed,railMotionProtocol} from '../../site/city2d-rail-resume.js';
 
-test('official G102 continued across two authenticated sessions, after pause and beyond arrival',{skip:!national},async()=>{
+for(const [service,mode,door,other] of [['G102','高铁',metro2Gate,'K102'],['K102','普通铁路',ordinaryRailGate,'G102']])
+for(const reverse of [false,true])
+test(`official ${service} ${reverse?'return':'outbound'} continues across two sessions, pause and arrival`,{skip:!national},async t=>{
+
  const {db,XILE_DB}=sandbox();
+ t.after(()=>db.close());
  const rider=await guest(db,123),stranger=await guest(db,41),refresh=crypto.randomUUID();
  db.prepare("INSERT INTO sessions VALUES(?,?,'2099-01-01','')").run(await hash(refresh),rider.id);
  const worldMs=1700000000000,motionMs=33000000000;
@@ -30,13 +34,13 @@ test('official G102 continued across two authenticated sessions, after pause and
   Origin:'https://example.invalid','X-Xile-Map-Mode':'national-63','Content-Type':'application/json',Cookie:'__Host-xile_session='+token
  },...(body?{body:JSON.stringify(body)}:{})}),env);
  const get=async token=>{const r=await req(token);assert.equal(r.status,200);return r.json()};
- const line=connections.find(it=>it.name==='G102'&&it.mode==='高铁');
- const [from,to]=line.path,gate=terminals.find(q=>q.name===from);
- const board={type:'railLife',op:'board',line:line.name,from,to,request:'fixture-g102-depart'};
+ const line=connections.find(it=>it.name===service&&it.mode===mode);
+ const [from,to]=reverse?[...line.path].reverse():line.path,gate=terminals.find(q=>q.name===from);
+ const board={type:'railLife',op:'board',line:line.name,from,to,request:'fixture-'+service+'-depart'};
  assert.equal((await req(rider.token,board)).status,409,'a journey is not issued away from the current gate');
  // Fixture of existing accepted gate-position input; not ticket or physical train proof.
  db.prepare('INSERT INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)')
-  .run(rider.id,'metro-'+blockKey(gate.i,gate.j)+':1',metro2Gate.x,metro2Gate.y,0,Date.now(),'test');
+  .run(rider.id,'metro-'+blockKey(gate.i,gate.j)+':1',door.x,door.y,0,Date.now(),'test');
  const commit=await req(rider.token,board);
  assert.equal(commit.status,200);
  const created=await commit.json();
@@ -47,7 +51,7 @@ test('official G102 continued across two authenticated sessions, after pause and
  assert.notEqual(auth.departMotion,Math.floor(auth.departedAt/50));
  assert.equal(railwayPassage(raw,line,1),null);
  assert.equal(railwayPassage({...raw,id:undefined,motionProtocol:undefined},line,2),null);
- assert.equal(railwayPassage(raw,connections.find(it=>it.name==='K102'),2),null);
+ assert.equal(railwayPassage(raw,connections.find(it=>it.name===other),2),null);
  const same=await (await req(rider.token,board)).json();
  assert.equal(same.replay,true);
  assert.equal(same.me.railJourney.id,auth.id);
@@ -58,12 +62,12 @@ test('official G102 continued across two authenticated sessions, after pause and
  assert.equal(rebound.me.railJourney.id,auth.id);
  const elapsed=railwayElapsed(rebound.me.railJourney,rebound.trafficClock.motionMs);
  assert.equal(elapsed,17781);
- const axis=railAxes.find(it=>it.name===line.name);
+ const axis=railAxes.find(it=>it.name===(line.alignment??line.name));
  const initial=trainPosition(axis,from,0,0,consist.pitch),inMotion=trainPosition(axis,from,elapsed/(line.seconds*1000),0,consist.pitch);
  assert.ok(Number.isFinite(inMotion.at));
  assert.notEqual(inMotion.at,initial.at);
  assert.equal((await get(stranger.token)).me.railJourney,undefined);
- const arrive={type:'railLife',op:'arrive',line:line.name,journey:auth.id,request:'fixture-g102-arrive'};
+ const arrive={type:'railLife',op:'arrive',line:line.name,journey:auth.id,request:'fixture-'+service+'-arrive'};
  clock.paused=true;clock.rate=0;clock.revision++;
  assert.equal((await req(refresh,arrive)).status,409);
  assert.equal((await get(refresh)).me.railJourney.id,auth.id);
@@ -83,5 +87,4 @@ test('official G102 continued across two authenticated sessions, after pause and
  assert.deepEqual((await get(rider.token)).me.railHistory,arrived.me.railHistory);
  assert.deepEqual(db.prepare('SELECT delta FROM society_receipts WHERE actor=? ORDER BY version').all(rider.id).map(r=>r.delta),[0,0]);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(rider.id).deposit,123);
- db.close()
 });
