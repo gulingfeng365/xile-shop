@@ -1,9 +1,25 @@
 // Wanted police response: spawn, pursue, return fire, and stay damageable.
 import {inCustody} from '../../site/city2d-law.js';
-import {seconds,officerAt} from '../../site/city2d-armory.js';
+import {seconds,officerAt,policeStandoff,policeChaseDest,POLICE_PURSUIT_SPEED,POLICE_ARMED_STANDOFF} from '../../site/city2d-armory.js';
+import {blocker} from '../../site/city2d-geometry.js';
+import {simulate,region} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
 import {applyWorld63CombatHit,markWorld63NpcCombatInjury} from './world63-combat.mjs';
 import {world63NpcCombatPolicy} from './world63-life-policy.mjs';
 import {sceneCondition} from './player-scene-condition.mjs';
+
+let streets;
+function streetWorld(){
+ streets??=expand(region(simulate(0)),0,()=>{});
+ return streets;
+}
+function streetBlocked(x,y){
+ try{
+  const world=streetWorld();
+  if(!world?.at?.(x,y))return false;
+  return !!blocker('street',x,y,world,true);
+ }catch{return false}
+}
 
 const distance=(a,b)=>Math.hypot((a?.x??0)-(b?.x??0),(a?.y??0)-(b?.y??0));
 
@@ -34,9 +50,14 @@ export function ensurePoliceUnits(s,p,actor,spot){
  c.leadId=c.leadId||('police-lead-'+actor);
  c.units??=[];
  const origin=c.origin||spot||{x:0,y:0};
+ const anchor=spot||c.target||origin;
+ const radius=(stars>=2?POLICE_ARMED_STANDOFF:70)+10;
  while(c.units.length<count){
   const i=c.units.length;
-  c.units.push(freshUnit('police-'+actor+'-'+i,origin.x+(i-1)*18,origin.y+10+i*6,stars>=2));
+  const angle=(i/Math.max(1,count))*Math.PI*2+0.55;
+  let x=anchor.x+Math.cos(angle)*radius, y=anchor.y+Math.sin(angle)*radius;
+  if(streetBlocked(x,y)){x=origin.x+(i-1)*28;y=origin.y+14+i*10}
+  c.units.push(freshUnit('police-'+actor+'-'+i,x,y,stars>=2));
  }
  if(stars>=3)c.cruiser??={x:origin.x-28,y:origin.y+16,siren:true};
  else delete c.cruiser;
@@ -99,6 +120,44 @@ function playerSpot(p,fallback){
  return p?.armory?.lastSpot||fallback||null;
 }
 
+function stepToward(unit,dest,maxStep){
+ const dx=dest.x-unit.x,dy=dest.y-unit.y,dist=Math.hypot(dx,dy);
+ if(!(dist>1)||!(maxStep>0))return false;
+ const step=Math.min(dist,maxStep);
+ const next={x:unit.x+dx/dist*step,y:unit.y+dy/dist*step};
+ if(!streetBlocked(next.x,next.y)){
+  unit.x=next.x;unit.y=next.y;
+  return true;
+ }
+ const px=-dy/dist,py=dx/dist;
+ for(const sign of [1,-1]){
+  const side={x:unit.x+px*sign*step,y:unit.y+py*sign*step};
+  if(!streetBlocked(side.x,side.y)){
+   unit.x=side.x;unit.y=side.y;
+   return true;
+  }
+ }
+ return false;
+}
+
+function flankPoint(spot,index,count,radius){
+ const angle=(index/Math.max(1,count))*Math.PI*2+0.55;
+ return {x:spot.x+Math.cos(angle)*radius,y:spot.y+Math.sin(angle)*radius};
+}
+
+function separateUnits(units,minGap=32){
+ for(let i=0;i<units.length;i++){
+  for(let j=i+1;j<units.length;j++){
+   const a=units[i],b=units[j];
+   const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||0.01;
+   if(dist>=minGap)continue;
+   const push=(minGap-dist)/2;
+   a.x-=dx/dist*push;a.y-=dy/dist*push;
+   b.x+=dx/dist*push;b.y+=dy/dist*push;
+  }
+ }
+}
+
 export function progressPoliceCombat(s){
  let changed=false;
  for(const [actor,p] of Object.entries(s.people||{})){
@@ -108,25 +167,45 @@ export function progressPoliceCombat(s){
   const spot=playerSpot(p,{x:c.target?.x,y:c.target?.y,room:c.room});
   if(!spot)continue;
   ensurePoliceUnits(s,p,actor,spot);
+  const moved=Math.hypot((c.target?.x??spot.x)-spot.x,(c.target?.y??spot.y)-spot.y);
+  const cooperating=moved<10;
   c.target={x:spot.x,y:spot.y};
+  const last=Number.isFinite(c.policeAt)?c.policeAt:(c.arrival??s.now);
+  const dt=Math.max(0,Math.min(8,(s.now-last)/seconds));
+  c.policeAt=s.now;
+  const maxStep=POLICE_PURSUIT_SPEED*Math.max(dt,1/60);
+  const standoff=policeStandoff(c);
   const lead=officerAt(c,s.now);
+  c.chaseFrom={x:lead.x,y:lead.y};
+  c.chaseAt=s.now;
   const leadState=leadOfficer(p,actor);
-  if(leadState&&lead){leadState.x=lead.x;leadState.y=lead.y;}
-  if(leadState?.combatKnockdown&&s.now<(leadState.combatKnockdown.until??0)){
-   // Downed lead stays on the ground; remaining units keep pursuing.
+  if(leadState&&lead&&!(leadState.combatKnockdown&&s.now<(leadState.combatKnockdown.until??0))){
+   const leadGap=distance(leadState,spot);
+   const hold=policeChaseDest(c,leadState);
+   if(leadGap<standoff-6){
+    if(stepToward(leadState,hold,maxStep))changed=true;
+   }else if(cooperating&&leadGap<=standoff+10){
+    // Hold the arrest ring while the player stands still to cooperate.
+   }else if(stepToward(leadState,cooperating?hold:lead,maxStep))changed=true;
   }
-  for(const [i,unit] of (c.units||[]).entries()){
-   if(unit.combatKnockdown&&s.now<(unit.combatKnockdown.until??0))continue;
-   const dest=i===0?lead:{x:spot.x+(i-1)*22,y:spot.y+16};
-   const dx=dest.x-unit.x,dy=dest.y-unit.y,dist=Math.hypot(dx,dy);
-   const step=Math.min(dist,stars>=2?7.4:5.2);
-   if(dist>2){unit.x+=dx/dist*step;unit.y+=dy/dist*step;changed=true}
+  const live=(c.units||[]).filter(unit=>!(unit.combatKnockdown&&s.now<(unit.combatKnockdown.until??0)));
+  for(const [i,unit] of live.entries()){
+   const dest=flankPoint(spot,i,live.length,standoff+(unit.armed?8:0));
+   const gap=distance(unit,spot);
+   if(gap<standoff-6){
+    if(stepToward(unit,dest,maxStep))changed=true;
+    continue;
+   }
+   if(cooperating&&gap<=standoff+16)continue;
+   if(stepToward(unit,dest,maxStep))changed=true;
   }
+  separateUnits([leadState,...live].filter(Boolean));
   if(c.cruiser){
-   const dx=spot.x-c.cruiser.x,dy=spot.y-c.cruiser.y,dist=Math.hypot(dx,dy)||1;
-   const step=Math.min(dist,9);
-   c.cruiser.x+=dx/dist*step;c.cruiser.y+=dy/dist*step;c.cruiser.siren=true;
-   changed=true;
+   const hold=Math.max(118,standoff+26);
+   if(distance(c.cruiser,spot)>hold){
+    if(stepToward(c.cruiser,flankPoint(spot,2,3,hold),Math.min(maxStep,64*Math.max(dt,1/30))))changed=true;
+   }
+   c.cruiser.siren=true;
   }
   if(stars<2)continue;
   if((c.nextReturnFire??0)>s.now)continue;

@@ -28,6 +28,13 @@ export function localRoutines(notes,room,x,y,now){
  }));
 }
 const styles=new Set(['tram',...fleet.map(v=>v[4])]);
+// Walking actions used to require a 5s heartbeat. Mobile resume, first load,
+// and vehicle dismount often miss that window, so keep a longer walking sample.
+export const WALKING_PRESENCE_MS=18000;
+export function walkingPresenceSince(now=Date.now()){
+ return now-WALKING_PRESENCE_MS;
+}
+
 // Positions are ephemeral visual hints, never authority for money or roles.
 export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing){
  if(a.leave===true){

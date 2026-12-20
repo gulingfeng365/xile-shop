@@ -10,7 +10,8 @@ const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 
 test('hijack seats the player and setCar reads hijackedCar instead of guiding away',()=>{
  const js=read('site/city2d.js');
- assert.match(js,/hijackedCar=\{\.\.\.target/);
+ assert.match(js,/hijackedCar=\{/);
+ assert.match(js,/target\.shape\|\|target\.style/);
  assert.match(js,/hijackedCar&&!hijackedCar\.parked/);
  assert.match(js,/hijackSeatPose/);
  assert.match(js,/canvas\.dataset\.hijacked/);

@@ -31,7 +31,7 @@ import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
 import {createRobberyMemory,nearbyBoardTarget,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js';
-import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic} from './city2d-npc-street-mobility.js';
+import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js';
 import {weaponClassOf} from './city2d-gear-catalog.js';
 import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js';
@@ -1080,6 +1080,7 @@ const impactActors=new Map();
 const impactOffsets=new Map();
 const lastVehiclePose=new Map();
 let playerImpact=null,hijackedCar=null,npcStreetMobility=null,streetTramRide=null;
+const stolenNpcCars=new Set();
 const robberyMemory=createRobberyMemory();
 function recoverStreetImpacts(now){
  for(const [id,actor] of impactActors){
@@ -1262,8 +1263,20 @@ function localRoadBody(v){
  if(!body)return null;
  return {...body,level:inTunnel(world.at(v.x,v.y),v.x,v.y,v.angle??0)?'underpass':'surface',kind:v.bus?'bus':'car',route:v.route,selfParked:!!v.selfParked,depotKey:v.depotKey}
 }
+function drivenStreetStyle(){
+ return hijackedCar&&!hijackedCar.parked?(hijackedCar.shape||hijackedCar.style||cars[garage.selected][4]):cars[garage.selected][4]
+}
+function drivenStreetColor(){
+ return hijackedCar&&!hijackedCar.parked?(hijackedCar.color||colors[garage.paint]):colors[garage.paint]
+}
+function drivenStreetLivery(){
+ return hijackedCar&&!hijackedCar.parked?(hijackedCar.livery||0):liveryFor(garage,garage.selected)
+}
+function drivenStreetModel(){
+ return models[drivenStreetStyle()]||models[cars[garage.selected][4]]||models.sedan
+}
 function driverBody(a=x,b=y,angle=bodyYaw){
- return localRoadBody({x:a,y:b,angle,style:cars[garage.selected][4]})
+ return localRoadBody({x:a,y:b,angle,style:drivenStreetStyle()})
 }
 function carContactAt(a,b,angle,prior=bodyYaw){
  if(!world63OwnerPlay||!roadBodies.length&&!roadWalkers.length)return null;
@@ -1463,7 +1476,7 @@ function update(dt){
       const hullAngle=world63OwnerPlay?heading+laneYaw:heading;
       if(!clearRoad(nx,ny,hullAngle,false,world63OwnerPlay,hullAngle)){
        let movingContact=null;
-       const settled=world63OwnerPlay&&approachDriveFixture(world,models[cars[garage.selected][4]],
+       const settled=world63OwnerPlay&&approachDriveFixture(world,drivenStreetModel(),
         {x,y,heading:hullAngle},{x:nx,y:ny,heading:hullAngle},q=>{
          if(!clearRoad(q.x,q.y,hullAngle,false,false,hullAngle))return false;
          movingContact=carContactAt(q.x,q.y,hullAngle,hullAngle);
@@ -1739,6 +1752,9 @@ function draw(t){
    if(body){
     roadBodies.push(body);
     if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,
+     livery:v.livery||0,dx:v.dx||0,dy:v.dy||0,brake:!!v.brake,stopped:!!v.stopped,yielding:!!v.yielding,
+     angle:v.angle??v.heading??Math.atan2(body.s,body.c),heading:v.heading??v.angle??Math.atan2(body.s,body.c),
+     special:!!v.bus||isSpecialStreetShape(v.shape??v.style),npcOwned:!!v.npcOwned,
      atStop:!!v.stopped,waiting:!!(v.brake||v.stopped||v.hazard)})
    }
   };
@@ -1783,8 +1799,8 @@ function draw(t){
   ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#264f43';ctx.fillRect(0,0,w,h);
   if(roadTrip&&car&&!scene){
    paintRoad(ctx,roadTrip,w,h,zoom,yawAngle,transportTime(),{
-    style:cars[garage.selected][4],color:colors[garage.paint],livery:liveryFor(garage,garage.selected),
-    spin:wheelRoll/models[cars[garage.selected][4]][10],...currentVehicleLights(t),time:t,plate:localRegisteredPlate(drivingRegistered)
+    style:drivenStreetStyle(),color:drivenStreetColor(),livery:drivenStreetLivery(),
+    spin:wheelRoll/models[drivenStreetStyle()][10],...currentVehicleLights(t),time:t,plate:hijackedCar&&!hijackedCar.parked?null:localRegisteredPlate(drivingRegistered)
    },treeStamp);
    return
   }
@@ -2052,9 +2068,6 @@ function draw(t){
     }});
    }
    if(busFrame)busVisualContinuity.remember(busFrame,renderedBuses.values());
-   if(world63OwnerPlay)canvas.dataset.nearbyRoad=JSON.stringify(visibleRoadScenes.filter(v=>!v.bus).slice(0,8).map(v=>({
-    x:Math.round(v.x),y:Math.round(v.y),shape:v.shape||v.style||'sedan',route:v.route||''
-   })));
   }
   if(!indoor())for(const event of streetEvents){
    if(Math.abs(event.x-x)<2000&&Math.abs(event.y-y)<1600)streetMeeting(ctx,event,t)
@@ -2085,15 +2098,15 @@ function draw(t){
    const occupiedCars=[
     ...visibleRoadScenes,
     ...[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered).map(record=>({
-     ...record.spot,heading:record.spot.heading,halfLength:43,halfWidth:18
+     ...record.spot,heading:record.spot.heading,...npcCarFootprint(cars[record.model]?.[4]||'sedan')
     })),
-    registeredParked&&!drivingRegistered?{...registeredParked.spot,heading:registeredParked.spot.heading,halfLength:43,halfWidth:18}:null,
-    hijackedCar?.parked?{...hijackedCar,halfLength:43,halfWidth:18}:null,
-    car?{x,y,heading:bodyYaw,halfLength:43,halfWidth:18}:null
+    registeredParked&&!drivingRegistered?{...registeredParked.spot,heading:registeredParked.spot.heading,...npcCarFootprint(cars[registeredParked.model]?.[4]||'sedan')}:null,
+    hijackedCar?.parked?{...hijackedCar,...npcCarFootprint(hijackedCar.shape||hijackedCar.style||'sedan')}:null,
+    car?{x,y,heading:bodyYaw,...npcCarFootprint(drivenStreetStyle())}:null
    ].filter(Boolean);
    npcStreetMobility=sampleNpcStreetMobility({
     tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:npcArtTime,
-    buses:[...renderedBuses.values()],metroDoors:0.8,metroStop,occupied:occupiedCars
+    buses:[...renderedBuses.values()],metroDoors:0.8,metroStop,occupied:occupiedCars,stolen:stolenNpcCars
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
    crowd.push(...npcStreetMobility.people);
@@ -2103,7 +2116,9 @@ function draw(t){
    canvas.dataset.npcTransitWait=String(npcStreetMobility.stats.transitWait);
    canvas.dataset.npcTransitBoard=String(npcStreetMobility.stats.transitBoard);
    canvas.dataset.npcTransitAlight=String(npcStreetMobility.stats.transitAlight);
-   canvas.dataset.npcCars=JSON.stringify((npcStreetMobility.cars||[]).map(car=>({x:Math.round(car.x),y:Math.round(car.y),parked:!!car.selfParked})));
+   canvas.dataset.npcCars=JSON.stringify((npcStreetMobility.cars||[]).map(car=>({
+    x:Math.round(car.x),y:Math.round(car.y),parked:!!car.selfParked,shape:car.shape,color:car.color,livery:car.livery||0,id:car.id||car.route
+   })));
   }else npcStreetMobility=null;
   // Let the player pass without losing the NPC's click target.
   for(const p of crowd){
@@ -2244,9 +2259,19 @@ function draw(t){
    ctx.fillStyle='#624638';ctx.fillText('地下交易点',0,20);ctx.restore();
   }
   const police=data?.me.armory?.case;
-  const patrols=[...players.map(p=>p.enforcement),...(data?.npcPolicing||[]),police].filter(c=>c?.room===place&&now>=c.arrival&&!inCustody(c));
+  const livePoliceUnits=(data?.policeUnits||[]).filter(unit=>!unit.room||unit.room===place);
+  const clearPolicePose=pose=>{
+   if(!pose||walkable(pose.x,pose.y))return pose;
+   for(const radius of [12,24,36,48,64]){
+    for(const [dx,dy] of [[radius,0],[-radius,0],[0,radius],[0,-radius],[radius,radius],[-radius,radius],[radius,-radius],[-radius,-radius]]){
+     if(walkable(pose.x+dx,pose.y+dy))return {...pose,x:pose.x+dx,y:pose.y+dy};
+    }
+   }
+   return pose;
+  };
+  const patrols=[...players.map(p=>p.enforcement),...(data?.npcPolicing||[]),...(livePoliceUnits.length?[]:[police])].filter(c=>c?.room===place&&now>=c.arrival&&!inCustody(c));
   for(const [index,police] of patrols.entries()){
-   const officer=officerAt(police,now);
+   const officer=clearPolicePose(officerAt(police,now));
    const leadId=police.leadId||('police-lead-'+(police.id??police.number??index));
    police.leadId=leadId;
    const persist=combatStateFor(leadId);
@@ -2265,8 +2290,9 @@ function draw(t){
     ctx.restore();
    }});
   }
-  for(const unit of data?.policeUnits||[]){
-   if(unit.room&&unit.room!==place)continue;
+  for(const raw of data?.policeUnits||[]){
+   if(raw.room&&raw.room!==place)continue;
+   const unit=raw.cruiser?raw:clearPolicePose(raw);
    const persist=unit.cruiser?null:(combatStateFor(unit.id)||unit);
    actors.push({x:unit.x,y:unit.y,draw:()=>{
     if(unit.cruiser){
@@ -2316,7 +2342,7 @@ function draw(t){
   for(const p of players)if(p.dispute)stimuli.push(p.dispute);
   const talking=witnesses.update(crowd,stimuli,t,walkable,place);
   for(const police of patrols){
-   const officer=officerAt(police,now);
+   const officer=clearPolicePose(officerAt(police,now));
    talking.unshift({...officer,speech:'警察，请停下配合。'});
   }
   if(lesson?.line&&!crowd[1].witness)talking.unshift({...crowd[1],speech:lesson.line});
@@ -2523,20 +2549,30 @@ function draw(t){
   ];
   if(!indoor()&&npcStreetMobility)for(const npcCar of npcStreetMobility.cars){
    if(Math.abs(x-npcCar.x)>=1900||Math.abs(y-npcCar.y)>=1500)continue;
-   addRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,depotKey:npcCar.route});
+   if(stolenNpcCars.has(npcCar.route||npcCar.id))continue;
+   addRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});
+   if(world63OwnerPlay&&Math.abs(npcCar.x-x)<=410&&Math.abs(npcCar.y-y)<=410){
+    const body=localRoadBody({...npcCar,style:npcCar.shape||'sedan',angle:npcCar.heading,selfParked:!!npcCar.selfParked,route:npcCar.route});
+    if(body)visibleRoadScenes.push({
+     ...body,shape:npcCar.shape||'sedan',style:npcCar.shape||'sedan',color:npcCar.color,livery:npcCar.livery||0,
+     heading:npcCar.heading,angle:npcCar.heading,npcOwned:true,selfParked:!!npcCar.selfParked,route:npcCar.route,
+     id:npcCar.id||npcCar.route,ownerId:npcCar.ownerId,driverInside:!!npcCar.driverInside,yielding:!!npcCar.yielding,
+     stopped:!!npcCar.selfParked||!!npcCar.yielding,special:false,bus:false
+    });
+   }
    actors.push({x:npcCar.x,y:npcCar.y,draw:()=>{
-    motor(ctx,npcCar.x,npcCar.y,npcCar.heading,npcCar.color||'#c45b3a',false,npcCar.shape||'sedan',{spin:(npcCar.spin||0)});
-    ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center';
-    ctx.fillStyle='#173e36ee';ctx.fillRect(npcCar.x-28,npcCar.y-46,56,16);
-    ctx.fillStyle='#fff6d1';ctx.fillText('私家车',npcCar.x,npcCar.y-34);ctx.restore();
+    motor(ctx,npcCar.x,npcCar.y,npcCar.heading,npcCar.color||'#c45b3a',false,npcCar.shape||'sedan',{spin:(npcCar.spin||0),livery:npcCar.livery||0});
    }});
   }
   if(!indoor()&&hijackedCar?.parked){
-   addRoadBody({...hijackedCar,style:hijackedCar.shape||'sedan',angle:hijackedCar.heading,selfParked:true,depotKey:'hijacked'});
+   addRoadBody({...hijackedCar,style:hijackedCar.shape||'sedan',angle:hijackedCar.heading,selfParked:true,depotKey:'hijacked',ownVehicle:true});
    actors.push({x:hijackedCar.x,y:hijackedCar.y,draw:()=>{
-    motor(ctx,hijackedCar.x,hijackedCar.y,hijackedCar.heading,hijackedCar.color||'#8a3d32',false,hijackedCar.shape||'sedan',{});
+    motor(ctx,hijackedCar.x,hijackedCar.y,hijackedCar.heading,hijackedCar.color||'#8a3d32',false,hijackedCar.shape||'sedan',{livery:hijackedCar.livery||0});
    }});
   }
+  if(world63OwnerPlay)canvas.dataset.nearbyRoad=JSON.stringify(visibleRoadScenes.filter(v=>!v.bus).slice(0,8).map(v=>({
+   x:Math.round(v.x),y:Math.round(v.y),shape:v.shape||v.style||'sedan',route:v.route||'',npcOwned:!!v.npcOwned
+  })));
   if(!indoor())for(const {spot,model,key} of parkMocks){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
    addRoadBody({...spot,style:cars[model][4],angle:spot.heading,selfParked:!key&&!drivingRegistered,depotKey:key});
@@ -2560,12 +2596,12 @@ function draw(t){
    ctx.beginPath();ctx.ellipse(x,y,16,6,0,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
    if(car){
     gear?.paint(ctx,t,x,y,false);
-    const style=cars[garage.selected][4];
+    const style=drivenStreetStyle();
     const road=world.at(x,y),below=inTunnel(road,x,y,heading);
     if(below)tunnelView(ctx,road,heading);
     const lights=currentVehicleLights(t,below,road);
     beams(ctx,x,y,bodyYaw,style,lights.beam);
-    motor(ctx,x,y,bodyYaw,colors[garage.paint],lights.brake,style,{livery:liveryFor(garage,garage.selected),working:operating,spin:wheelRoll/models[style][10],steer:wheelTurn,time:t,...lights,plate:localRegisteredPlate(drivingRegistered)});
+    motor(ctx,x,y,bodyYaw,drivenStreetColor(),lights.brake,style,{livery:drivenStreetLivery(),working:operating,spin:wheelRoll/(models[style]||models.sedan)[10],steer:wheelTurn,time:t,...lights,plate:hijackedCar&&!hijackedCar.parked?null:localRegisteredPlate(drivingRegistered)});
 
     if(t<honkUntil){
      ctx.save();ctx.strokeStyle='#fff5b8';ctx.lineWidth=3;
@@ -2596,6 +2632,7 @@ function draw(t){
    const shirt=['#2468b6','#b75237','#2d856f','#86548a'][((society?.generation()||1)-1)%4];
    if(sports.active()){ctx.restore();sports.paint(ctx,t,x,y,shirt,data?.avatar);return}
    const gesture=daily.key(),item=armory.held();
+   canvas.dataset.heldWeapon=item?.model||'';
    const hobby=activeHobby(data?.me.leisure?.active,{room:place,x,y},now);
    canvas.dataset.hobby=hobbies[hobby]?.name||'';
    const shot=combat.shots.get(alias);
@@ -2625,7 +2662,7 @@ function draw(t){
   if(!drawingLandscape&&!scene&&!bridgeRide&&!sports.active()){
    // A pedestrian-sized window can make a sedan look painted onto the
    // facade. Include its front and rear at the current driving angle.
-   const length=car?models[cars[garage.selected][4]][0]:0;
+   const length=car?drivenStreetModel()[0]:0;
    const visibility=cab?[[x-174,y],[x+174,y]]:car?
     [-length,length].map(d=>[x+d*Math.cos(bodyYaw),y+d*Math.sin(bodyYaw)]):[];
    const nearbyCombat=[];
@@ -2770,7 +2807,7 @@ function draw(t){
   }
   if(bridgeRide||sports.active())drawPlayer();
   if(perspective){
-   const policePeople=patrols.map(c=>({...officerAt(c,now),color:'#365781',hat:true}));
+   const policePeople=[...patrols.map(c=>({...clearPolicePose(officerAt(c,now)),color:'#365781',hat:true})),...livePoliceUnits.filter(unit=>!unit.cruiser).map(unit=>({...clearPolicePose(unit),color:'#365781',hat:true}))];
    const people=[...crowd,...players.filter(p=>!p.vehicle),...policePeople];
    for(const [i,[u,v]] of (inStore()?shopStaff:inMetro()?metroRidersAt(roomKey()):[]).entries())
     people.push({x:u,y:v,color:['#3e7561','#88664c','#5d6694'][i%3]});
@@ -4137,7 +4174,7 @@ function parkAssist(){
  if(!car)return;
  if(parking){stopParking();return}
  const tile=world.at(x,y),d=Math.cos(heading)>=0?1:-1;
- const [length]=models[cars[garage.selected][4]];
+ const [length]=drivenStreetModel();
  if(Math.abs(y-tile.y-tile.dy-280)>72||Math.abs(Math.sin(heading))>.48){
   tell('在横向车道直行时按 P 可自动泊入前方车位。');return
  }
@@ -4206,7 +4243,7 @@ function clearRoad(u,v,a,parkingMove=false,drivingStep=false,prior=bodyYaw){
    if(inTunnel(localTile,x,y,heading)&&side>=arterialHalf&&gap<express.half)return false
   }
   if(world63OwnerPlay){
-   const model=models[cars[garage.selected][4]];
+   const model=drivenStreetModel();
    if(coastService&&nearCoastFerry(u,v)){
     const c=Math.cos(a),s=Math.sin(a);
     for(const i of [-model[0],0,model[0]])for(const j of [-model[1],0,model[1]])
@@ -4216,7 +4253,7 @@ function clearRoad(u,v,a,parkingMove=false,drivingStep=false,prior=bodyYaw){
     {x,y,heading:prior},{x:u,y:v,heading:a})
   }
   const r=Math.cos(a),s=Math.sin(a);
-  const [length,half]=models[cars[garage.selected][4]];
+  const [length,half]=drivenStreetModel();
   for(const i of [5-length,0,length-5])for(const j of [6-half,half-6])
     {
      const px=u+i*r-j*s,py=v+i*s+j*r;
@@ -4613,10 +4650,11 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   $('speedometer').textContent='D　0 km/h';
   const style=cars[garage.selected][4];
   $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
-  operate(false);canvas.dataset.model=style;
+  operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
   drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
-  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint=''
+  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint='';
+  if(!on)void online?.refresh?.();
 }
 function jumpHeight(t){
   const u=(t-air)/560;
@@ -7121,10 +7159,17 @@ const armory=armoryUI({
  standalone:!world63OwnerPlay,
  snapshot:()=>society?.tradeSnapshot(),clock:()=>society?.sceneTime(),
  position:()=>({x,y,room:roomKey()}),
- submit:async command=>{
+  submit:async command=>{
   const combat=command?.type==='armory'&&['fire','throw','strike','reload'].includes(command.op);
-  if(!combat)await online.refresh();
-  return society.compete(command);
+  const walkingAction=command?.type==='armory'&&['fire','throw','strike','reload','surrender','police'].includes(command.op);
+  const walking=!car||!!drivingCannonId()&&command?.mounted===true;
+  if(!combat||walkingAction||!online.walkingFresh())await online.refresh();
+  let result=await society.compete(command);
+  if(result?.error==='请在步行位置同步后再操作'&&walking){
+   await online.refresh();
+   result=await society.compete(command);
+  }
+  return result;
  },
  available:()=>!inDetention()&&!paused()&&!cab&&!bridgeRide&&!!society?.live()&&(!car||!!drivingCannonId()),
  drivingCannon:()=>drivingCannonId(),
@@ -7196,7 +7241,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:liveryFor(garage,garage.selected),style:cars[garage.selected][4],working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!coastRide&&society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!coastRide&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{
@@ -7206,6 +7251,14 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
   society.refreshResidents()
  }
 },sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample));
+void online.refresh();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void online.refresh()});
+const presenceBoot=setInterval(()=>{
+ if(document.hidden||!society?.live())return;
+ void online.refresh();
+ if(car||online.walkingFresh(2500))clearInterval(presenceBoot);
+},350);
+setTimeout(()=>clearInterval(presenceBoot),10000);
 society=connect((target,navigate,source)=>{
   const {i,j,id,name,field}=target??{};
   if(field===outdoorFarmTrial.id){walkToOutdoorFarm();return}
@@ -7357,13 +7410,24 @@ function tryStreetCarjack(){
  if(!target)return {error:'请先走到附近的街边车辆旁，再选择抢车。'};
  const result=resolveCarjack({vehicle:target,immune:!!society?.tradeSnapshot()?.me?.armory?.gear?.worn?.immunity});
  if(!result.ok)return {error:result.message};
- hijackedCar={...target,heading:target.angle??target.heading??0,parked:false,shape:target.shape||target.style||'sedan'};
+ const shape=target.shape||target.style||'sedan';
+ hijackedCar={
+  ...target,heading:target.angle??target.heading??0,parked:false,shape,
+  color:target.color||'#8a3d32',livery:target.livery||0,route:target.route||target.id,id:target.id||target.route
+ };
  const seat=hijackSeatPose(hijackedCar);
  if(seat){x=seat.x;y=seat.y;heading=seat.heading}
- garage.selected=Math.max(0,cars.findIndex(row=>row[4]===(target.shape||target.style||'sedan')));
+ const matched=cars.findIndex(row=>row[4]===shape);
+ garage.selected=matched>=0?matched:0;
  setCar(true,0,true,true);
- if(!car)return {error:'没能坐进驾驶座，请靠近车辆后再试。'};
+ if(!car){
+  hijackedCar=null;
+  return {error:'没能坐进驾驶座，请靠近车辆后再试。'};
+ }
+ if(target.npcOwned&&(target.route||target.id))stolenNpcCars.add(target.route||target.id);
  canvas.dataset.hijacked='1';
+ canvas.dataset.hijackedShape=shape;
+ canvas.dataset.hijackedColor=hijackedCar.color;
  if(result.wanted)void society?.compete({type:'armory',op:'streetCrime',kind:'carjack',message:result.message});
  return {message:result.message};
 }
@@ -7385,8 +7449,14 @@ function syncStreetActions(){
  }
  board.textContent='上车';
  const parked=[...combatParkedVehicles.values(),registeredParked,hijackedCar?.parked?{spot:hijackedCar}:null].filter(Boolean);
- const boardTarget=nearbyBoardTarget({parked,bus:nearbyBoardableBus(),x,y})||nearbyBoardableTram();
- board.hidden=!boardTarget&&!readyOfficialVehicleDoor();
+ const boardTarget=nearbyBoardTarget({parked,bus:nearbyBoardableBus(),x,y})||nearbyBoardableTram()||readyOfficialVehicleDoor()||combatParkedRecord();
+ if(boardTarget){
+  board.hidden=false;host.hidden=false;return;
+ }
+ const jack=nearbyCarjackTarget(visibleRoadScenes,x,y);
+ canvas.dataset.carjackTarget=jack?JSON.stringify({x:Math.round(jack.x),y:Math.round(jack.y),shape:jack.shape||jack.style||'',npcOwned:!!jack.npcOwned,route:jack.route||''}):'';
+ board.textContent=jack?'抢车':'上车';
+ board.hidden=!jack;
  host.hidden=board.hidden;
 }
 function installStreetActions(){
@@ -7425,7 +7495,14 @@ function installStreetActions(){
    hijackedCar.parked=false;setCar(true,0,true,true);return;
   }
   if(readyOfficialVehicleDoor()||combatParkedRecord()){setCar(true);return}
-  tell('请先走到自己的车门、停稳开门的公交车或电车站台旁。');
+  const jack=nearbyCarjackTarget(visibleRoadScenes,x,y);
+  if(jack){
+   const result=tryStreetCarjack();
+   if(result?.error)tell(result.error);
+   else if(result?.message)tell(result.message);
+   return;
+  }
+  tell('请先走到自己的车门、附近的街边车辆、停稳开门的公交车或电车站台旁。');
  };
 }
 installStreetActions();

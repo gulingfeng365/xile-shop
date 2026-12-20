@@ -153,7 +153,8 @@ test('held-item switching never puts vehicles in hand and unarmed clears combat 
  assert.equal(isCombatHeld(s.people.owner.armory),false);
  assert.equal(isVehicleItem('pl-01'),true);
  assert.throws(()=>command(s,'owner','equip',{model:'pl-01'}),/未持有|载具/);
- assert.match(read('site/city2d-armory-ui.js'),/if\(face<0\)ctx\.scale\(1,-1\)/);
+ assert.match(read('site/city2d-armory-ui.js'),/applyHeldWeaponTransform/);
+ assert.match(read('site/city2d-weapon-art.js'),/if\(Math\.cos\(angle\)<0\)ctx\.scale\(1,-1\)/);
  assert.match(read('site/city2d-combat-vehicles.js'),/sanitizeHandheldVehicles/);
 });
 

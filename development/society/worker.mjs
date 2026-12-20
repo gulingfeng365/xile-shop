@@ -12,7 +12,7 @@ import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
-import {presence} from './presence.mjs';
+import {presence,walkingPresenceSince} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -74,6 +74,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     observers.set(index,rows.results);
    }
   }
+  if(!paused){
+   for(const [actor,person] of Object.entries(s.people||{})){
+    if(!person?.armory?.case||person.armory.case.stage==='criminalHold')continue;
+    const at=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',actor,walkingPresenceSince()).first();
+    if(at)person.armory.lastSpot={room:at.room,x:at.x,y:at.y,at:now};
+   }
+  }
   const courtChanged=!paused&&advance(s,now,observers);
   let delta=0,replay=false,payout;
   if(command){
@@ -94,13 +101,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     }
     if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
-     at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
+     at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
     }
     if(command.type==='armory'){
      const drivingCannon=command.mounted===true&&['fire','reload'].includes(command.op);
      at=await query(drivingCannon
       ?'SELECT room,x,y,alias,vehicle FROM society_presence WHERE actor=? AND seen>?'
-      :'SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
+      :'SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
     }
     if(at&&(command.type==='social'||command.type==='leisure'&&command.op==='join')&&typeof command.alias==='string'){
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE alias=? AND actor<>? AND room=? AND vehicle=0 AND seen>? LIMIT 1',

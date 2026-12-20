@@ -76,21 +76,22 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
   }
  }
  let active=false,alias='',pending=false,sequence=0,routines={},signals=[],legal=[],legalStage;
+ let chain=Promise.resolve(),lastWalkingSync=0,lastWalkingVehicle=true;
  function request(payload,keepalive=false){
   return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(payload),keepalive,signal:AbortSignal.timeout(5000)})
  }
  function leave(){
+  lastWalkingSync=0;lastWalkingVehicle=true;
   if(!active)return;
   sequence++;active=false;peers.clear();signals=[];legal=[];legalStage=undefined;notifyCourt(false);
   request({leave:true},true).catch(()=>{})
  }
- async function refresh(){
+ async function refreshOnce(){
   if(document.hidden){cropFrame=null;leave();return}
   const sample=position();
   const observingCrop=!!observeCrop?.(sample);
   if(!enabled()&&!observingCrop){cropFrame=null;leave();return}
-  if(pending)return;
   pending=true;
   const ticket=sequence;
   try{
@@ -113,6 +114,8 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
    routines=result.routines||{};
    legalStage=result.legalStage;notifyCourt(!!result.courtNotice);
    active=!result.paused;alias=result.alias||'';
+   lastWalkingVehicle=!!sample.vehicle;
+   if(!sample.vehicle)lastWalkingSync=Date.now();
    const now=performance.now(),seen=new Set();
    for(const p of result.nearby){
     const old=peers.get(p.alias);
@@ -124,12 +127,20 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
    for(const key of peers.keys())if(!seen.has(key))peers.delete(key)
   }catch{notifyCourt(false);peers.clear()}finally{pending=false}
  }
+ function refresh(){
+  const run=chain.then(()=>refreshOnce(),()=>refreshOnce());
+  chain=run.catch(()=>{});
+  return run;
+ }
+ function walkingFresh(maxAge=4000){
+  return !lastWalkingVehicle&&lastWalkingSync>0&&Date.now()-lastWalkingSync<=maxAge;
+ }
  addEventListener('pagehide',leave);
  document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
  setInterval(refresh,1200);
  setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing)refresh()}},240);
  return {
-  refresh,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
+  refresh,walkingFresh,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){
    const now=performance.now(),{room}=position();
    return [...peers.values()].filter(p=>p.room===room&&now-p.last<7000).map(p=>{

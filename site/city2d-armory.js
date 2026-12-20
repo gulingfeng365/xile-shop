@@ -23,14 +23,38 @@ export const seconds = 50000;
 export function nearMarket(spot){
  return spot?.room===market.room && Math.hypot(spot.x-market.x,spot.y-market.y)<=85;
 }
+// Outdoor units are 24 per metre. Jog a bit slower than a healthy player run.
+export const POLICE_PURSUIT_SPEED=72;
+export const POLICE_HOLD_STANDOFF=28;
+export const POLICE_ARMED_STANDOFF=92;
+export const SURRENDER_RANGE=96;
+export function policeStandoff(caseFile){
+ return (caseFile?.level||1)>=2?POLICE_ARMED_STANDOFF:POLICE_HOLD_STANDOFF;
+}
+export function policeChaseDest(caseFile,from=caseFile?.chaseFrom||caseFile?.origin){
+ const target=caseFile?.target;
+ if(!target||!from)return target||from||{x:0,y:0};
+ const standoff=policeStandoff(caseFile);
+ const dx=from.x-target.x,dy=from.y-target.y,distance=Math.hypot(dx,dy);
+ if(distance<1)return {x:target.x+standoff,y:target.y};
+ return {x:target.x+dx/distance*standoff,y:target.y+dy/distance*standoff};
+}
 export function officerAt(caseFile,now){
- const elapsed = Math.max(0,(now-caseFile.arrival)/seconds);
- const fraction = Math.min(1,elapsed/5);
- const dx=caseFile.target.x-caseFile.origin.x;
- const dy=caseFile.target.y-caseFile.origin.y;
- const distance=Math.hypot(dx,dy);
- const approach=fraction*Math.max(0,distance-23)/Math.max(1,distance);
- return {x:caseFile.origin.x+dx*approach,y:caseFile.origin.y+dy*approach};
+ const from=caseFile?.chaseFrom||caseFile?.origin;
+ const fromAt=Number.isFinite(caseFile?.chaseAt)?caseFile.chaseAt:caseFile?.arrival;
+ if(!from||!caseFile?.target)return {x:from?.x??caseFile?.origin?.x??0,y:from?.y??caseFile?.origin?.y??0};
+ const dest=policeChaseDest(caseFile,from);
+ const elapsed=Math.max(0,(now-(fromAt??now))/seconds);
+ const dx=dest.x-from.x,dy=dest.y-from.y,distance=Math.hypot(dx,dy);
+ const travel=Math.min(distance,elapsed*POLICE_PURSUIT_SPEED);
+ const approach=distance>0?travel/distance:0;
+ return {x:from.x+dx*approach,y:from.y+dy*approach};
+}
+export function nearestPoliceDistance(caseFile,now,spot,units=[]){
+ const poses=[officerAt(caseFile,now),caseFile?.leadOfficer,...(units||caseFile?.units||[])]
+  .filter(pose=>pose&&Number.isFinite(pose.x)&&Number.isFinite(pose.y)&&!pose.cruiser);
+ if(!spot||!poses.length)return Infinity;
+ return Math.min(...poses.map(pose=>Math.hypot(pose.x-spot.x,pose.y-spot.y)));
 }
 export function throwRange(fitness=50){
  return 35+Math.min(100,Math.max(0,fitness))*1.7;
