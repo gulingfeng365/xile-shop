@@ -200,3 +200,34 @@ test('stale or unbound saved rescue marks cannot transfer to a new character lif
   rescue:{kind:'water',stage:'assisted-return',cid:person.cid,generation:1,at:50}}}),false);
  assert.equal(needsWaterRescue({...person,lakeExposure:{...old,generation:2}}),true);
 });
+
+test('dual-phase water intervals use world time and retain the nonlethal recovery flow',()=>{
+ const dual={protocol:'world63-dual-phase-v1',rate:1.5,paused:false,revision:4,worldMs:5*minute,motionMs:90};
+ const p={sequence:1,from:0,at:dual.worldMs,depth:'deep'};
+ const start={...person,health:9,vitals:{natural:2}};
+ const result=applyScene(start,p,dual);
+ assert.equal(result.applied,true);
+ assert.equal(result.actor.health,1);
+ assert.equal(result.actor.vitals.natural,0);
+ assert.equal(needsWaterRescue(result.actor),true);
+ assert.equal(applyScene(result.actor,p,dual).applied,false);
+ const care=applyScene(result.actor,{kind:'care',care:'assisted-recovery',sequence:1,at:p.at+1},
+  {...dual,worldMs:p.at+1,motionMs:91});
+ assert.equal(care.actor.health,36);
+ assert.equal(needsWaterRescue(care.actor),false);
+ assert.equal(applyWater(start,p,{...dual,worldMs:p.at-1,motionMs:10*minute}).applied,false);
+ const swimmer={...start,swimming:trainedSwim(start)};
+ assert.equal(applyWater(swimmer,p,dual).actor.health,9);
+ assert.equal(applyScene(start,{...p,kind:'care',care:'assisted-recovery'},dual).applied,false);
+ assert.equal(applyScene(start,{...p,kind:'contact',load:'light'},dual).applied,false);
+});
+test('alternate rate needs an active admitted dual-phase shape and the trusted policy',()=>{
+ const start={...person};
+ const dual={protocol:'world63-dual-phase-v1',rate:1.5,paused:false,revision:4,worldMs:5*minute,motionMs:90};
+ const p={sequence:1,from:0,at:dual.worldMs,depth:'deep'};
+ for(const change of [{protocol:null},{rate:2},{motionMs:undefined},{revision:null},{motionMs:-1},{revision:2.3},{paused:true}]){
+  for(const fn of [applyWater,applyScene])assert.equal(fn(start,p,{...dual,...change}).actor,start);
+ }
+ assert.equal(applyWater(start,p,dual,{}).applied,false);
+ assert.equal(applyScene(start,p,{...clockAt(p.at),rate:1.5}).applied,false);
+});
