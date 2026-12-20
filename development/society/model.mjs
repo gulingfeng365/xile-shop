@@ -326,8 +326,10 @@ export function advance(s,now,observers){
  const populationChanged=npcProperty(s,observers);
  const changedWorks=settleWorks(s,now),built=settleSites(s,now),delivered=processDeliveries(s,now);
  if(changedWorks||built)snapshot(s);
+ // Keep a recovered player out of return fire for this same advance only.
+ const downAtStart=new Set(Object.values(s.people).filter(p=>p?.combatKnockdown));
  const rescued=progressWorld63CombatRescue(s);
- const police=progressPoliceCombat(s);
+ const police=progressPoliceCombat(s,downAtStart);
  return progressLaw(s)||changedWorks||built||delivered||reported||populationChanged||outings||shopping||drivers||rescued||police;
 }
 function checkDeparture(s,id,p,settling=false){
