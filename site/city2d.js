@@ -30,7 +30,7 @@ import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSl
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
-import {createRobberyMemory,nearbyBoardTarget,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js';
+import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js';
 import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js';
 import {weaponClassOf} from './city2d-gear-catalog.js';
@@ -427,6 +427,7 @@ function destinations(){
   $('places').hidden=world63OwnerPlay&&!$('places').children.length;
 }
 function refresh(){
+  if(world63OwnerPlay&&indoor())syncStreetActions();
   const k=near(),point=nav||target(),guiding=hasWalkingGuide(world63OwnerPlay,waypoint);
   const canStopGuide=world63OwnerPlay&&!!waypoint?.transit;
   $('step').textContent=guiding?waypoint.name:(path.length&&!nav?'地图标记':locNames[point]);
@@ -7492,13 +7493,20 @@ function syncStreetActions(){
  const host=$('streetActions');
  if(!host||!world63OwnerPlay)return;
  const board=$('streetBoard');
+ if(indoor()){
+  board.hidden=host.hidden=true;
+  delete canvas.dataset.carjackTarget;
+  return;
+ }
  if(car||streetTramRide||silverRide){
   host.hidden=false;board.hidden=false;board.textContent='下车';
   return;
  }
  board.textContent='上车';
- const parked=[...combatParkedVehicles.values(),registeredParked,hijackedCar?.parked?{spot:hijackedCar}:null].filter(Boolean);
- const boardTarget=nearbyBoardTarget({parked,bus:nearbyBoardableBus(),x,y})||nearbyBoardableTram()||readyOfficialVehicleDoor()||combatParkedRecord();
+ // A parked record may exist anywhere on the map. Use the same door
+ // check as the map control, including the player's current ownership.
+ const boardTarget=nearbyBoardableBus()||nearbyBoardableTram()||readyOfficialVehicleDoor()||
+  (hijackedCar?.parked&&Math.hypot(hijackedCar.x-x,hijackedCar.y-y)<58);
  if(boardTarget){
   board.hidden=false;host.hidden=false;return;
  }
@@ -7511,6 +7519,7 @@ function syncStreetActions(){
 function installStreetActions(){
  if(!world63OwnerPlay||!$('streetActions'))return;
  $('streetBoard').onclick=()=>{
+  if(indoor())return;
   if(car){setCar(false);delete canvas.dataset.hijacked;return}
   if(streetTramRide){alightStreetTram();return}
   if(silverRide){
@@ -7543,7 +7552,7 @@ function installStreetActions(){
   if(hijackedCar?.parked&&Math.hypot(hijackedCar.x-x,hijackedCar.y-y)<58){
    hijackedCar.parked=false;setCar(true,0,true,true);return;
   }
-  if(readyOfficialVehicleDoor()||combatParkedRecord()){setCar(true);return}
+  if(readyOfficialVehicleDoor()){setCar(true);return}
   const jack=nearbyCarjackTarget(visibleRoadScenes,x,y);
   if(jack){
    const result=tryStreetCarjack();

@@ -13,3 +13,25 @@ test('official standalone controls are hidden, Finder locates vehicles, and map 
  const result=new Function(fixture+guard+sequence)();
  assert.deepEqual(result,{"hiddenBefore":true,"remote":true,"other":true,"label":"上车","visible":true,"exit":"下车","mounts":2,"finder":1,"car":false});
 });
+
+test('street button cannot board indoors or use a remote parked record as door evidence',()=>{
+ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const actions=source.slice(source.indexOf('function syncStreetActions(){'),source.indexOf('\ninstallStreetActions();'));
+ const run=new Function(`
+ const world63OwnerPlay=true,streetActions={},streetBoard={},canvas={dataset:{}},$=id=>({streetActions,streetBoard})[id];
+ const registeredParked={key:'combat:test',spot:{x:900,y:800}},combatParkedVehicles=new Map(),x=420,y=490;
+ let inside=true,door=false,car=false,streetTramRide=null,silverRide=null,hijackedCar=null,mounts=0;
+ const indoor=()=>inside,nearbyBoardTarget=()=>null,nearbyBoardableBus=()=>null,nearbyBoardableTram=()=>null,
+  nearbyCarjackTarget=()=>null,visibleRoadScenes=[],readyOfficialVehicleDoor=()=>door,
+  combatParkedRecord=()=>registeredParked,setCar=on=>{mounts++;car=on},tell=()=>{};
+ ${actions}
+ installStreetActions();
+ const hidden=()=>{syncStreetActions();return streetBoard.hidden&&streetActions.hidden};
+ const room=hidden();streetBoard.onclick();
+ inside=false;const far=hidden();streetBoard.onclick();
+ door=true;const near=!hidden();streetBoard.onclick();syncStreetActions();
+ const exit=streetBoard.textContent;streetBoard.onclick();
+ return {room,far,near,exit,mounts,car};
+ `);
+ assert.deepEqual(run(),{room:true,far:true,near:true,exit:'下车',mounts:2,car:false});
+});
