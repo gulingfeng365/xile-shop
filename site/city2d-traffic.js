@@ -550,8 +550,10 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
 export const footFollowingGap=30;
 function followingFootEnvelope(car,body,foot){
  if(!body||body.level!=='surface'||foot?.level!=='surface'||foot.kind!=='pedestrian'||
-    !['road','zebra'].includes(foot.roadPlace)||car.bus||car.axis!==0||!/^h[0-9]/.test(car.route)||
-    Math.abs(body.c)<.95)return foot;
+    !['road','zebra'].includes(foot.roadPlace)||car.bus)return foot;
+ const straight=car.axis===0&&/^h[0-9]/.test(car.route)&&Math.abs(body.c)>=.95||
+  car.axis===1&&/^v[0-9]/.test(car.route)&&Math.abs(body.s)>=.95;
+ if(!straight)return foot;
  const dx=foot.x-body.x,dy=foot.y-body.y;
  const lng=dx*body.c+dy*body.s,lat=dy*body.c-dx*body.s;
  if(lng<body.halfLength-2||
