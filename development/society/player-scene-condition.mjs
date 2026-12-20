@@ -4,15 +4,44 @@ const highestNaturalShield=40; // 20 + floor(100 / 5)
 function validPiece(worn){
  return typeof worn?.key==='string'&&worn.key.length>0&&range(worn.max,1,100)&&range(worn.durability,0,worn.max)?worn:null;
 }
-function stackedArmor(v){
- const bag=v?.armor,pieces=[];
- if(bag&&typeof bag==='object'&&!Array.isArray(bag)){
-  for(const slot of ['head','torso','legs']){
-   const piece=validPiece(bag[slot]);
-   if(piece)pieces.push(piece);
-  }
+const slots=Object.freeze({head:'head',thigh:'legs',leg:'legs',legs:'legs',torso:'torso',chest:'torso',body:'torso'});
+export function armorSlot(location){
+ return typeof location==='string'?slots[location]??null:null;
+}
+function protectionSlot(worn){
+ if(!worn||typeof worn!=='object')return null;
+ const marked=worn.slot??worn.location;
+ if(marked==null)return 'torso';
+ return armorSlot(marked);
+}
+
+// Location armor wins. A legacy single `vitals.protection` without a slot is
+// treated as torso covering, matching the existing worn-gear record. Old
+// users missing both fields are unarmored at every location.
+export function readWorld63LocationArmor(actor,location){
+ const slot=armorSlot(location);
+ if(!slot)return {ok:false,reason:'unknown-location',armor:null,slot:null,origin:null};
+ const bag=actor?.vitals?.armor;
+ if(bag!=null&&(typeof bag!=='object'||Array.isArray(bag)))return {ok:false,reason:'invalid-armor',armor:null,slot,origin:null};
+ if(bag&&Object.hasOwn(bag,slot)){
+  if(bag[slot]==null)return {ok:true,armor:null,slot,origin:null};
+  const piece=validPiece(bag[slot]);
+  return piece?{ok:true,armor:piece,slot,origin:'armor'}:{ok:false,reason:'invalid-armor',armor:null,slot,origin:null};
  }
- const riot=validPiece(v?.riotShield);
+ const worn=actor?.vitals?.protection;
+ if(worn==null)return {ok:true,armor:null,slot,origin:null};
+ const piece=validPiece(worn),cover=protectionSlot(worn);
+ if(!piece||!cover)return {ok:false,reason:'invalid-armor',armor:null,slot,origin:null};
+ return cover===slot?{ok:true,armor:piece,slot,origin:'protection'}:{ok:true,armor:null,slot,origin:null};
+}
+
+function stackedArmor(actor){
+ const pieces=[];
+ for(const slot of ['head','torso','legs']){
+  const {armor}=readWorld63LocationArmor(actor,slot);
+  if(armor)pieces.push(armor);
+ }
+ const riot=validPiece(actor.vitals?.riotShield);
  if(riot)pieces.push(riot);
  return pieces;
 }
@@ -25,7 +54,7 @@ export function sceneVitals(actor){
  // must not refill a meter or silently become a valid damage state.
  const health=actor.health===undefined?100:range(actor.health,0,100)?actor.health:null;
  const natural=v?.natural===undefined?naturalMax:range(v.natural,0,highestNaturalShield)?Math.min(v.natural,naturalMax):null;
- return {health,natural,naturalMax,protection,armorPieces:stackedArmor(v)};
+ return {health,natural,naturalMax,protection,armorPieces:stackedArmor(actor)};
 }
 // A persisted zero is not a fresh injury (it can belong to historical life
 // data). Do not infer severity from an absent or malformed health value.
@@ -34,9 +63,7 @@ export function sceneInjury(health){
  return health===1?'requires-care':health<=40?'major':health<100?'minor':'none';
 }
 export function sceneCondition(actor,worldMs){
- const {health,natural,naturalMax,protection:legacyProtection,armorPieces}=sceneVitals(actor);
- const extra=armorPieces.length?armorPieces:legacyProtection?[legacyProtection]:[];
- // Location armor and a legacy torso vest never stack twice for the same save.
+ const {health,natural,naturalMax,armorPieces:extra}=sceneVitals(actor);
  const extraValue=extra.reduce((n,p)=>n+p.durability,0),extraMax=extra.reduce((n,p)=>n+p.max,0);
  const shield=natural===null?null:{value:Math.min(140,natural+extraValue),max:Math.min(140,naturalMax+extraMax)};
  const training=actor.swimming,currentLife=actor.generation??1;

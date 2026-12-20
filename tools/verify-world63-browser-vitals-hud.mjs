@@ -119,11 +119,12 @@ try{
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  const pocket=()=>evalIn("document.querySelector('[data-worn-protection]:not([hidden])')?.textContent ?? null");
  const touch=async selector=>{
-  const point=await evalIn(`(()=>{
+  const point=await until(()=>evalIn(`(()=>{
    const target=document.querySelector(${JSON.stringify(selector)}),r=target.getBoundingClientRect();
    const x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);
+   if(hit?.closest("#world63Loading"))return null;
    return {x,y,id:hit?.id,hit:target.contains(hit)};
-  })()`);
+  })()`),"map is still loading");
   assert.ok(point.hit,selector+' is covered by '+point.id);
   await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:point.x,y:point.y}]});
   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
@@ -143,17 +144,30 @@ try{
  setPerson(equipped,{...slotted,vitals:{...slotted.vitals,armor:{head:{...helmet,durability:0}}}});
  await visibility(false);
  await until(async()=>await pocket()==='已穿戴防具 · 耐久 0/16 · 已耗尽，不再提供额外护盾','foreground did not read depleted armor');
- await call('Page.reload');
+ const reloadMap=async()=>{
+  const before=await evalIn("performance.timeOrigin");
+  await call('Page.reload');
+  await until(()=>evalIn(`performance.timeOrigin!==${before}&&!!document.querySelector('#game')?.dataset.x`),'new map did not load');
+ };
+ await reloadMap();
  const refreshed=await until(async()=>{const r=await hud();return r?.b.protection.value==='0/16'&&r},'reload lost saved zero durability');
  assert.equal(refreshed.b.shield.value,'0/46');
  assert.equal(refreshed.b.health.value,'100/100');
  await touch('#mapToolsToggle');
  await touch('#pocket');
  assert.equal(await helmetRow(),'防弹头盔 Lv2卸下');
+ const mixedVest={key:'legacy-vest',max:12,durability:5};
+ setPerson(equipped,{...slotted,vitals:{...slotted.vitals,protection:mixedVest}});
+ await reloadMap();
+ const mixed=await until(async()=>{const r=await hud();return r?.b.shield.value==='9/58'&&r},'legacy vest missing beside helmet');
+ assert.equal(mixed.b.protection.value,'9/28');
+ await touch('#mapToolsToggle');
+ await touch('#pocket');
+ await until(async()=>await pocket()==='已穿戴防具 · 耐久 9/28','mixed durability missing in backpack');
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor!=''").get().n,0);
  assert.deepEqual(exceptions,[]);
- console.log(JSON.stringify({noArmor,worn,modern,refreshed,exceptions}));
+ console.log(JSON.stringify({noArmor,worn,modern,refreshed,mixed,exceptions}));
 }finally{
  sock?.close();
  child.kill('SIGTERM');
