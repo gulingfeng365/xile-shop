@@ -164,6 +164,34 @@ try{
  await touch('#mapToolsToggle');
  await touch('#pocket');
  await until(async()=>await pocket()==='已穿戴防具 · 耐久 9/28','mixed durability missing in backpack');
+ // Hold a simulated equipment rejection in this page. Never send a write.
+ await evalIn(`(()=>{
+  const original=window.fetch;
+  window.stowCount=0;
+  window.fetch=(url,options)=>{
+   if(options?.method==='POST'&&JSON.parse(options.body).op==='stow'){
+    window.stowCount++;
+    return new Promise(resolve=>{window.rejectStow=()=>resolve(Response.json({error:'测试卸下失败'},{status:409}))});
+   }
+   return original(url,options);
+  };
+ })()`);
+ const pendingState=()=>evalIn(`[document.querySelector('#equippedSlots [data-slot=helmet] button')?.disabled,document.querySelector('#armoryResult').textContent]`);
+ await touch('#equippedSlots [data-slot=helmet] button');
+ assert.deepEqual(await pendingState(),[true,'正在卸下防弹头盔 Lv2…']);
+ await evalIn("document.querySelector('[data-kit-tab=armor]').click()");
+ assert.deepEqual(await pendingState(),[true,'正在卸下防弹头盔 Lv2…']);
+ await evalIn("document.querySelector('#equippedSlots [data-slot=helmet] button').click()");
+ await until(()=>evalIn("!!window.rejectStow"),'missing stow submission');
+ await evalIn("window.rejectStow()");
+ await until(async()=>!(await pendingState())[0],'retry button not restored');
+ assert.deepEqual(await pendingState(),[false,'测试卸下失败']);
+ assert.equal(await evalIn("window.stowCount"),1);
+ await touch('#equippedSlots [data-slot=helmet] button');
+ assert.deepEqual(await pendingState(),[true,'正在卸下防弹头盔 Lv2…']);
+ await until(()=>evalIn("window.stowCount===2"),'manual retry did not submit');
+ await evalIn("window.rejectStow()");
+ await until(async()=>!(await pendingState())[0],'retry stuck');
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor!=''").get().n,0);
  assert.deepEqual(exceptions,[]);

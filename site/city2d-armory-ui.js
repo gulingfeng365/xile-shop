@@ -26,6 +26,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const casings=createCasingPool(),blasts=createExplosionPool(),smoke=createSmokePool();
  let autoTimer=0,holdingFire=false,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
  const localShots=[],combatQueue=[];
+ const pendingArmor=new Map();
  let combatPumping=false,ownedTab='weapon',fxStamp=0;
  let autoTargetEnabled=AUTO_TARGET_DEFAULT,manualPinned=false,dragAim=null,fireGesture=null,lockTarget=null;
  let firePointer=null,triggerLatched=false;
@@ -234,7 +235,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const worn=a?.selected===spec.id||a?.gear?.worn?.immunity===spec.id
    ||me?.vitals?.armor?.[spec.slot]?.key===spec.id||me?.vitals?.riotShield?.key===spec.id;
   action.textContent=seized?'已扣押':spec.kind==='vehicle'?(owned?(bay?.driving?'驾驶中':'去停靠点取车'):'领取'):worn?'卸下':owned?(spec.kind==='consumable'?'使用':'装备'):'领取';
-  action.disabled=seized;
+  action.disabled=seized||pendingArmor.has(spec.id);
   action.onclick=gearAction(spec,a,me);
   card.append(art,title,sub,action);
   return card;
@@ -270,6 +271,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
     const off=document.createElement('button');
     off.type='button';
     off.textContent='卸下';
+    off.disabled=pendingArmor.has(slot.id);
     off.onclick=()=>post('stow',{model:slot.id||undefined});
     row.append(off);
    }
@@ -347,21 +349,32 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
     if(pending){notice('正在同步，请再点一次停下配合');return null}
    }else return null;
   }
+  const spec=catalogItem(fields.model);
+  const armor=(spec?.kind==='armor'||spec?.id==='riotshield')&&['issue','equip','stow','unequip'].includes(op);
+  if(armor&&pendingArmor.has(spec.id))return null;
   if(!queued)pending=true;
   try{
+   if(armor){
+    const verb=op==='stow'||op==='unequip'?'卸下':'穿戴';
+    pendingArmor.set(spec.id,'正在'+verb+spec.name+'…');
+    if(panel.open)render();
+   }
    if(op==='surrender')notice('正在停下配合…');
    const result=queued?await queueCombat({type:'armory',op,...fields}):await submit({type:'armory',op,...fields});
-   const spec=catalogItem(fields.model);
    lastResult=result?.error||result?.me?.history?.[0]||(!result?.error&&result?.me
     ?(op==='stow'||op==='unequip'?'已卸下':op==='use'?'已使用 '+(spec?.name||fields.model||'物品'):op==='equip'||op==='issue'?'已装备 '+(spec?.name||fields.model||'装备'):'已完成')
     :queued?(result?.error||lastResult||''):'正在同步，请再试一次');
    if(!result?.error&&op==='issue'&&catalogItem(fields.model)?.kind==='vehicle')parkVehicle(fields.model);
+   if(armor)pendingArmor.delete(spec.id);
    if(panel.open)render();
    else if(!combat&&(op!=='police'||result?.error)&&lastResult&&lastResult!=='已发射')notice(lastResult);
    if((op==='surrender'||op==='release')&&result?.error)notice(result.error);
    if((op==='surrender'||op==='release')&&!result)notice('停下配合没有完成，请再试一次');
    return result;
-  }finally{if(!queued)pending=false}
+  }finally{
+   if(!queued)pending=false;
+   if(armor&&pendingArmor.delete(spec.id)&&panel.open)render();
+  }
  }
  function render(){
   const adjunct=document.getElementById('armoryTrade');
@@ -370,7 +383,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   controls.replaceChildren();
   for(const button of filters.querySelectorAll('button'))button.setAttribute('aria-pressed',String(family===button.textContent));
   cases.replaceChildren();
-  document.getElementById('armoryResult').textContent=lastResult;
+  document.getElementById('armoryResult').textContent=pendingArmor.values().next().value??lastResult;
   document.getElementById('armorySummary').textContent=!data?'共享世界未连接':data.paused?'世界时钟已暂停':
    '通用零件 '+(a?.parts||0)+' · 社会信誉 '+(a?.reputation??100)+' · 通缉 '+(a?.case?.level??0)+(a?.gear?.worn?.immunity?' · 免通缉':'');
   if(!data||data.paused)return;
