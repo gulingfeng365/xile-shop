@@ -5943,17 +5943,19 @@ function metroPlanningServices(modes){
  })));
 }
 function sampleAutomaticTrip(destination,modes){
- // Check the signed metro entrances before spending the shared path slice
- // on walking across the city. Keep mixed-mode comparisons for other trips.
+ // Prove same-block connectors before longer searches spend the shared
+ // walking budget. Still compare the result against shorter bus routes.
+ let localMetro=null;
  if(modes?.has('地铁')&&canPlanAtFeet()){
   const from={x,y},onlyMetro=modes.size===1;
-  const direct=metro2AutoJourney({from,to:destination,modes,gate:metroStreetGate,
-   walk:(a,b)=>onlyMetro||Math.hypot(a.x-b.x,a.y-b.y)<29?walkingStationDistance(a,b):null,
+  localMetro=metro2AutoJourney({from,to:destination,modes,gate:metroStreetGate,
+   walk:(a,b)=>onlyMetro||Math.hypot(a.x-b.x,a.y-b.y)<29||
+    column(a.x)===column(b.x)&&row(a.y)===row(b.y)?walkingStationDistance(a,b):null,
    longWalk:onlyMetro?newLongWalkingBudget():null});
-  if(direct&&(onlyMetro||direct.score<29))return {from,plan:direct};
+  if(localMetro&&(onlyMetro||localMetro.score<29))return {from,plan:localMetro};
  }
  const base=tripPlanner.sample(destination,modes);
- const rail=metro2AutoJourney({from:base.from,to:destination,modes,gate:metroStreetGate,
+ const rail=localMetro??metro2AutoJourney({from:base.from,to:destination,modes,gate:metroStreetGate,
   walk:walkingStationDistance,longWalk:newLongWalkingBudget()});
  const walkOf=plan=>{
   if(!plan||plan.kind==='unavailable')return Infinity;
