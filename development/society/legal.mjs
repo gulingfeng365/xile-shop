@@ -8,6 +8,7 @@ import {address,shiftMs} from '../../site/city2d-jobs.js';
 import {column,row} from '../../site/city2d-region.js';
 import {areaAt} from '../../site/city2d-atlas.js';
 import {coreI,coreJ,national} from '../../site/city2d-grid.js';
+import {walkingPresenceSince} from './presence.mjs';
 
 function report(s,event,reporter){
  const c=openCaseRule(s,event);
@@ -77,7 +78,7 @@ function handleReview(s,id,a,spot,check,formal){
 // Presence scopes visible scene notices; it is not proof of any new offense.
 export async function caseDesk(db,s,id,{worldMs,paused},formal=false){
  const presence=actor=>db.prepare('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?')
-  .bind(actor,Date.now()-5000).first();
+  .bind(actor,walkingPresenceSince()).first();
  const at=await presence(id);
  const clocked={...s,now:worldMs},law=codeView(s,Object.hasOwn(s.people,id)?s.people[id]:{});
  const own=Object.hasOwn(s.people,id)?s.people[id]?.policeCall:null;

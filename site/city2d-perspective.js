@@ -8,6 +8,7 @@ import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
+import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
 
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
@@ -281,6 +282,20 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
 }
 
 function heldModel(ctx,item,shot,walking,steps,w,h){
+ if(isCatalogWeapon(item)){
+  const age=shot?.age??1000;
+  const size=Math.min(w,h)*.42;
+  const sway=Math.sin(steps)*walking*.02;
+  ctx.save();
+  ctx.translate(w*.64+size*sway,h*.80);
+  ctx.scale(size/70,size/70);
+  drawCatalogWeapon(ctx,item,{age});
+  ctx.restore();
+  if(shot&&age>=0&&age<225){
+   ctx.save();ctx.translate(w*.78,h*.74);drawMuzzleFlash(ctx,Math.min(w,h)*.08);ctx.restore();
+  }
+  return;
+ }
  const volume=sidearmVolume(item);
  const age=shot?.age??1000;
  const kick=Math.max(0,1-age/195);

@@ -31,10 +31,8 @@ export function nearbyCarjackTarget(vehicles,x,y,range=CARJACK_RANGE){
  let best=null,bestD=range;
  for(const v of vehicles||[]){
   if(isProtectedStreetVehicle(v))continue;
-  const speed=Math.hypot(v.dx||0,v.dy||0);
-  // NPC street cars stay takeable while parked, yielding, or driving.
-  // Other ambient cars still need to be slow, stopped, braking, or yielding.
-  if(!v.npcOwned&&speed>90&&!v.stopped&&!v.brake&&!v.yielding&&!v.waiting)continue;
+  // Regular street cars stay takeable while parked, yielding, or driving
+  // once the player is already within CARJACK_RANGE.
   const d=Math.hypot((v.x??0)-x,(v.y??0)-y);
   if(d<=bestD){best=v;bestD=d}
  }

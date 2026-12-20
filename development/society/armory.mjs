@@ -6,7 +6,7 @@ import {combatantFor} from './armory-impact.mjs';
 import {contrabandAction,contrabandOps} from './contraband.mjs';
 import {inCustody} from '../../site/city2d-law.js';
 import {noteArmoryTheft,noteArmoryWitnesses,resolveArmoryImpact,stationExit} from './armory-impact.mjs';
-import {models,finishes,nearMarket,officerAt,seconds} from '../../site/city2d-armory.js';
+import {models,finishes,nearMarket,officerAt,seconds,nearestPoliceDistance,SURRENDER_RANGE} from '../../site/city2d-armory.js';
 import {catalogItem,weaponClassOf,ammoTypeOf,WANTED_IMMUNITY_ID,armorTiers} from '../../site/city2d-gear-catalog.js';
 import {equipWorld63Armor,unequipWorld63Armor,grantCatalogLoadout,reloadWorld63Magazine,resolveWorld63Throw,useWorld63Consumable,applyWorld63CombatHit} from './world63-combat.mjs';
 import {sanitizeHandheldVehicles,mountedCannonState} from '../../site/city2d-combat-vehicles.js';
@@ -92,15 +92,17 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  if(op==='police'||op==='surrender'){
   check(police&&spot?.room===police.room&&s.now>=police.arrival,'警员还未到场');
   const officer=officerAt(police,s.now);
-  const range=distance(officer,spot);
+  const range=nearestPoliceDistance(police,s.now,spot,[police.leadOfficer,...(police.units||[])]);
   if(op==='surrender'){
-   check(range<=64,'请走到警员附近');
+   check(range<=SURRENDER_RANGE,'请走到警员附近');
    const message=takeIntoCustody(s,p);
    recordCooperation(s,actor,spot,peers);
    return [0,message];
   }
   police.stage='pursuit';
   police.origin=officer;
+  police.chaseFrom={x:officer.x,y:officer.y};
+  police.chaseAt=s.now;
   police.arrival=s.now;
   police.target={x:spot.x,y:spot.y};
   police.lastSeen=s.now;

@@ -1,6 +1,6 @@
 import {confinement,custodyExpired,goodsPrice,illegalGoods,inCustody,qualities,weaponConfiscated} from './city2d-law.js';
 import {createDisplayCueAges,displayCueAge,displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
-import {finishes,models,nearMarket,officerAt,seconds,throwRange} from './city2d-armory.js';
+import {finishes,models,nearMarket,officerAt,seconds,throwRange,nearestPoliceDistance,SURRENDER_RANGE} from './city2d-armory.js';
 import {catalogCategories,catalogItem,catalogOwnershipLabel,itemsByCategory,reserveAmmo} from './city2d-gear-catalog.js';
 import {
  AUTO_TARGET_DEFAULT,FIRE_JOYSTICK_RADIUS,combatJoystickVisible,dragAimPoint,fireButtonState,
@@ -76,8 +76,16 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const actor=()=>snapshot()?.me;
  const held=()=>{
   const a=inventory();
-  const item=a?.items?.[a.selected];
-  if(!item||isVehicleItem(item.model))return undefined;
+  const selected=a?.selected;
+  if(!selected)return undefined;
+  const raw=a.items?.[selected]||Object.values(a.items||{}).find(entry=>entry?.model===selected||entry?.id===selected);
+  const spec=catalogItem(selected);
+  if(!raw){
+   if(spec&&spec.kind!=='vehicle')return {model:selected,rounds:spec.kind==='firearm'?1:1};
+   return undefined;
+  }
+  const item=raw.model?raw:{...raw,model:selected};
+  if(isVehicleItem(item.model))return undefined;
   return item;
  };
  const mounted=()=>{
@@ -198,7 +206,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(a?.selected===spec.id)return ()=>{touchOptimistic({selected:null});update();post('stow',{model:spec.id})};
   if(a?.items?.[spec.id]&&spec.kind!=='vehicle')return ()=>{touchOptimistic({selected:spec.id});update();post('equip',{model:spec.id})};
   if(weaponConfiscated(spec,a))return ()=>notice('已扣押，暂不可免费重新领取或装备');
-  return ()=>post('issue',{model:spec.id});
+  return ()=>{
+   if(['firearm','melee','throwable'].includes(spec.kind)){touchOptimistic({selected:spec.id});update()}
+   post('issue',{model:spec.id});
+  };
  }
  function gearCard(spec,a,me,catalogMode){
   const card=document.createElement('article');
@@ -328,9 +339,17 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  async function post(op,fields={}){
   const combat=['fire','throw','strike','reload'].includes(op);
   const queued=combat||['equip','stow','issue','use','unequip'].includes(op);
-  if(!queued&&pending)return null;
+  if(!queued&&pending){
+   if(op==='surrender'||op==='release'){
+    notice('正在同步，马上停下配合…');
+    const started=performance.now();
+    while(pending&&performance.now()-started<2500)await new Promise(resolve=>setTimeout(resolve,40));
+    if(pending){notice('正在同步，请再点一次停下配合');return null}
+   }else return null;
+  }
   if(!queued)pending=true;
   try{
+   if(op==='surrender')notice('正在停下配合…');
    const result=queued?await queueCombat({type:'armory',op,...fields}):await submit({type:'armory',op,...fields});
    const spec=catalogItem(fields.model);
    lastResult=result?.error||result?.me?.history?.[0]||(!result?.error&&result?.me
@@ -339,6 +358,8 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    if(!result?.error&&op==='issue'&&catalogItem(fields.model)?.kind==='vehicle')parkVehicle(fields.model);
    if(panel.open)render();
    else if(!combat&&(op!=='police'||result?.error)&&lastResult&&lastResult!=='已发射')notice(lastResult);
+   if((op==='surrender'||op==='release')&&result?.error)notice(result.error);
+   if((op==='surrender'||op==='release')&&!result)notice('停下配合没有完成，请再试一次');
    return result;
   }finally{if(!queued)pending=false}
  }
@@ -442,7 +463,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
      if(local)tools.append(button('地下购买 · '+spec.cost+' 元',()=>post('buy',{model})),
       button('从储物箱偷取',()=>post('steal',{model})));
     }else{
-     tools.append(button('领取并装备',()=>post('issue',{model})));
+     tools.append(button('领取并装备',()=>{
+      if(['firearm','melee','throwable'].includes(catalogItem(model)?.kind)){touchOptimistic({selected:model});update()}
+      post('issue',{model});
+     }));
     }
     group.append(tools);controls.append(group);
    }
@@ -707,7 +731,10 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   if(!manualPinned)aim=null;
  });
  const surrender=document.getElementById('surrender');
- surrender.onclick=()=>post(inCustody(inventory()?.case)?'release':'surrender');
+ surrender.onclick=()=>{
+  notice(inCustody(inventory()?.case)?'正在办理离所…':'正在停下配合…');
+  post(inCustody(inventory()?.case)?'release':'surrender');
+ };
  function update(){
   const a=inventory(), now=clock(), c=a?.case, pos=position();
   open.hidden=true;
@@ -804,9 +831,9 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    }
   }else{
    if(detentionBanner)detentionBanner.hidden=true;
-   const same=c.room===pos.room, officer=officerAt(c,now), range=Math.hypot(officer.x-pos.x,officer.y-pos.y);
+   const same=c.room===pos.room, range=nearestPoliceDistance(c,now,pos,[c.leadOfficer,...(c.units||[]),...(snapshot()?.policeUnits||[])]);
    label=(c.criminal?'刑事案件 · ':'违法事件 · ')+'通缉 '+stars+' 星 · '+(!same?'请返回事发地点':now<c.arrival?'报警已受理，警员赶来中':'警员正在追捕');
-   surrender.hidden=!same||now<c.arrival||range>64||!available();
+   surrender.hidden=!same||now<c.arrival||range>SURRENDER_RANGE||!available();
    surrender.textContent='停下配合';
    if(same&&available()&&now>=c.arrival+5*seconds&&now-lastPursuit>=3*seconds){
     lastPursuit=now;post('police')
@@ -867,6 +894,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function weapon(ctx,item,dir,shot){
   if(!item)return;
+  if(!item.model&&item.id)item={...item,model:item.id};
   const age=shot?.age??1000;
   const angle=aimAngle();
   const face=angle==null?(dir<0?-1:1):(Math.cos(angle)<0?-1:1);
