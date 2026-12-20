@@ -314,3 +314,33 @@ export function navigationFrameSlot({request,cancel,advance,reset}){
   handle=null;reset();queue()
  }};
 }
+
+// A long diagonal search can place every candidate inside a building.
+// Advance along a clear sidewalk before replanning from the new position.
+export function frontageWalk([x,y],target,{roadPlace,clear}){
+ const dx=target.x-x,dy=target.y-y,prior=Math.hypot(dx,dy);
+ if(!Number.isFinite(prior)||prior<=320||roadPlace(x,y)!=null)return null;
+ function pavement(a,b){
+  if(!clear(...a,...b))return false;
+  const count=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);
+  for(let n=1;n<=count;n++){
+   if(roadPlace(a[0]+(b[0]-a[0])*n/count,a[1]+(b[1]-a[1])*n/count)!=null)return false;
+  }
+  return true;
+ }
+ const horizontalFirst=Math.abs(dx)>=Math.abs(dy);
+ for(const horizontal of [horizontalFirst,!horizontalFirst]){
+  const sign=Math.sign(horizontal?dx:dy);
+  if(!sign)continue;
+  for(const offset of [0,10,-10,16,-16,24,-24]){
+   const corner=horizontal?[x,y+offset]:[x+offset,y];
+   if(offset&&!pavement([x,y],corner))continue;
+   for(const span of [128,80]){
+    const end=horizontal?[x+sign*span,corner[1]]:[corner[0],y+sign*span];
+    if(prior-Math.hypot(target.x-end[0],target.y-end[1])>=16&&pavement(corner,end))
+     return offset?[corner,end]:[end];
+   }
+  }
+ }
+ return null
+}
