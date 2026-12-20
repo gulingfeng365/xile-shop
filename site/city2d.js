@@ -3438,7 +3438,7 @@ function frame(t){
    if(campusFederalValidation.planningPending(world))campusFederalValidation.pumpPlanning(world);
    refreshTripPlanning?.();
   }
-  if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.();refreshFinderBusLookup?.()}
+  if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.();refreshFinderBusLookup?.(true)}
   else if(finderXuelin||$('travel').open&&regionalBus.finderStatus(world))refreshFinderBusLookup?.();
   updateSilverApproachWait();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateStreetTramRide();updateMetro2();
@@ -6207,18 +6207,21 @@ function tileDestinationEntries(tile){
    point:()=>destinationTile(i,j)?.stops[key]}));
 }
 let destinationEntryCache=null,destinationEntryCacheKey='';
-function destinationEntriesStamp(){
+function destinationEntriesStamp(operating){
  const firms=society?.tradeSnapshot()?.firms??[];
  return [
   book.home?.id??'',book.home?.x??'',book.home?.y??'',
   firms.map(firm=>firm.name+':'+(firm.sites||[]).join(',')).join('|'),
   regionalBus.finderStatus?.(world)??'',
+  JSON.stringify(operating.map(({from,to,line})=>[from,to,line?.route,line?.name])),
   coastScope()||'',
   society?.live()===true?'1':'0'
  ].join('~');
 }
 function destinationEntries(){
- const stamp=destinationEntriesStamp();
+ // Validation can finish without changing the regional lookup status.
+ const operating=[...silverService.services(),...regionalBus.finderServices(world)];
+ const stamp=destinationEntriesStamp(operating);
  if(destinationEntryCache&&destinationEntryCacheKey===stamp)return destinationEntryCache;
  const rows=[];
  const place=(q,detail,aliases=[],kind='site')=>{
@@ -6283,7 +6286,6 @@ function destinationEntries(){
   rows.push({key:'coast:'+s.name,name:s.name,near:[s.x,s.landY],detail:'晓港海岸渡轮试点 · 陆侧入口',
    aliases:['晓港渡轮','晓港码头'],point:()=>coastScope()&&society?.live()===true?[s.x,s.landY]:null});
  }
- const operating=[...silverService.services(),...regionalBus.finderServices(world)];
  for(const id of new Set(operating.flatMap(s=>[s.from,s.to]))){
   const q=transportStops.get(id),p=q&&transitPlatformPoint(q,'公交');
   if(!p)continue;
@@ -6315,10 +6317,10 @@ function installDestinationSearch(){
  let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
  const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
  $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));
- refreshFinderBusLookup=()=>{
+ refreshFinderBusLookup=(servicesChanged=false)=>{
   if(!$('travel').open||!busSearchName)return;
   const next=readBusLookup();
-  if(next===busLookup)return;
+  if(next===busLookup&&!servicesChanged)return;
   busLookup=next;catalogue=destinationEntries();renderMatches(input.value.trim(),false);
  };
  const select=entry=>{
@@ -6387,12 +6389,11 @@ function installDestinationSearch(){
  }
  function update(){
   const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);
-  const priorRegional=regionalBus.finderStatus(world);
   regionalBus.requestFinder(world,normalized);
   busSearchName=normalized.replace(/站牌$/u,'站');
   xuelinFinderQuery=isXuelinFinderStop(busSearchName)?busSearchName:null;
   busLookup=readBusLookup();
-  if(busLookup==='ready'||priorRegional==='ready')catalogue=destinationEntries();
+  catalogue=destinationEntries();
   $('lines').hidden=!!term;results.hidden=!term;
   if(!term){matched=[];shownMatches=[];list.replaceChildren();count.textContent='';return}
   renderMatches(term,true);
@@ -6422,7 +6423,7 @@ function installDestinationSearch(){
  input.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&matched.length===1){e.preventDefault();select(matched[0])}
  });
- return (term='')=>{catalogue=destinationEntries();generated=new Map();input.value=term;update()}
+ return (term='')=>{generated=new Map();input.value=term;update()}
 }
 const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
