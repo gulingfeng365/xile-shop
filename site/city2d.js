@@ -1,7 +1,7 @@
 import {transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
+import {clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
 import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
@@ -5705,7 +5705,8 @@ function updateAutomaticMetro(trip){
   openTransit.boardMetro2(trip.from).then(reply=>{
    if(trip!==autoTrip)return;
    if(reply?.ok||society.tradeSnapshot()?.me?.metro2Journey?.id===trip.service){
-    trip.state='metro-riding';return
+    trip.state='metro-riding';
+    rememberMetroWalk(()=>sessionStorage,society.tradeSnapshot()?.me,trip);return
    }
    trip.state='metro-platform';trip.nextAttempt=performance.now()+1500;
    if(reply?.error)tell(reply.error)
@@ -6008,6 +6009,7 @@ const openTransit=transport({
      subway(tile);
      if(mode==='地铁'&&autoTrip?.metro&&autoTrip.state==='metro-riding'&&name===autoTrip.to&&
         society.tradeSnapshot()?.me?.metro2History?.id===autoTrip.service&&society.tradeSnapshot()?.me?.metro2History?.to===autoTrip.to){
+      clearMetroWalk(()=>sessionStorage);
       autoTrip.state='metro-exit';
       if(!metroIndoorWalk({x:room.exit[0],y:room.exit[1],id:'exit'})){cancelAutoTrip();tell('已真实到站，请从 A 口出站。')}
      }
@@ -6046,7 +6048,9 @@ function updateMetro2(){
  }
  if(!passage&&!cab&&!car&&!cycleRide&&!silverRide&&!coastRide&&!inDetention()&&!document.hidden&&!metro2Busy){
   if(me?.railJourney)openTransit.resumeRail(me);
-  if(!passage&&me?.metro2Journey)openTransit.resumeMetro2(me.metro2Journey,me.generation);
+  if(!passage&&me?.metro2Journey&&openTransit.resumeMetro2(me.metro2Journey,me.generation)&&!autoTrip){
+   autoTrip=resumeMetroWalk(()=>sessionStorage,society.visualReturnScope(),me);
+  }
  }
  const platform=!passage&&!coastRide&&inMetro()&&metro2Stops.includes(metro?.name)&&near()==='service';
  metro2Board.hidden=!platform;

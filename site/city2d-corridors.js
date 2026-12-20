@@ -158,3 +158,36 @@ export function metro2AutoJourney({from,to,modes,gate,walk,longWalk}){
  }
  return best
 }
+
+// This tab remembers a final walk, never a seat, position or arrival.
+// The caller must have already resumed a server-confirmed metro journey.
+const metroWalkKey='xile.world63.metro-walk.v1';
+function metroWalkIdentity(scope,me){
+ const ride=me?.metro2Journey;
+ if(!/^[a-f0-9]{64}$/.test(scope??'')||!ride||ride.generation!==(me.generation??0)||
+    !metro2Link(ride.from,ride.to)||typeof ride.id!=='string'||!ride.id)return null;
+ return JSON.stringify([scope,ride.generation,ride.id,ride.from,ride.to]);
+}
+export function clearMetroWalk(storage){
+ try{storage().removeItem(metroWalkKey)}catch{}
+}
+export function rememberMetroWalk(storage,me,trip){
+ clearMetroWalk(storage);
+ const key=metroWalkIdentity(trip.scope,me),ride=me?.metro2Journey;
+ if(!key||trip.service!==ride.id||trip.from!==ride.from||trip.to!==ride.to||
+    trip.state!=='metro-riding'||trip.legs?.[trip.index])return;
+ const {name,x,y}=trip.destination;
+ try{storage().setItem(metroWalkKey,JSON.stringify({key,name,x,y}))}catch{}
+}
+export function resumeMetroWalk(storage,scope,me){
+ const key=metroWalkIdentity(scope,me);
+ if(!key)return null;
+ try{
+  const saved=JSON.parse(storage().getItem(metroWalkKey));
+  if(saved?.key!==key||typeof saved.name!=='string'||!saved.name||saved.name.length>160||
+     !Number.isFinite(saved.x)||!Number.isFinite(saved.y))return null;
+  const {id,from,to}=me.metro2Journey;
+  return {metro:true,state:'metro-riding',service:id,scope,from,to,
+   destination:{name:saved.name,x:saved.x,y:saved.y}};
+ }catch{return null}
+}

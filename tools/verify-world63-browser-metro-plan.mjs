@@ -35,14 +35,23 @@ const a=await guest(env.db);
 env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(a.id,JSON.stringify(newBlankPlayer()));
 assert.equal((await initializePausedNationalWorld(env,{worldMs:raw,revision:1})).ok,true);
 clockSamplingAt=Date.now();clockPaused=false;
+const reload=process.argv.includes('--reload'),trips=[];
 let origin;
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,origin);
-  if(req.method!=='GET'){res.writeHead(405);res.end();return}
+  if(req.method!=='GET'&&!(reload&&req.method==='POST'&&url.pathname.startsWith('/api/world/world63/'))){res.writeHead(405);res.end();return}
   // Never resolve a fixture request off-loopback.
   assert.equal(url.origin,origin);
-  const out=await edge.fetch(new Request(url,{headers:req.headers}),env);
+  let body;
+  if(req.method==='POST'){
+   const chunks=[];for await(const part of req)chunks.push(part);
+   body=Buffer.concat(chunks);
+   const action=JSON.parse(body);
+   if(action.type==='metro2')trips.push([action.op,action.service]);
+  }
+  const out=await edge.fetch(new Request(url,{headers:req.headers,method:req.method,body}),env);
+  if(req.method==='POST'&&!out.ok)console.log(url.pathname,out.status,(await out.clone().json()).error);
   res.writeHead(out.status,Object.fromEntries(out.headers));res.end(Buffer.from(await out.arrayBuffer()))
  }catch(e){console.error(e);res.writeHead(500);res.end()}
 });
@@ -102,6 +111,18 @@ try{
  console.log(pose,summary);
  assert.ok(summary.includes('步行到 '+src.name)&&summary.includes('喜乐 2 号线')&&summary.includes('在 '+target+' 下车')&&summary.includes('从 A 口走出'));
  assert.equal((await getMap()).passenger,undefined);
+ if(reload){
+  await evalIn("Array.from(document.querySelectorAll('#autoTripApproval button')).find(b=>b.textContent==='确认并开始').click();true");
+  const view=()=>evalIn("({state:document.querySelector('#game')?.dataset.autoTrip,text:document.querySelector('#status').textContent,action:document.querySelector('#action').textContent})");
+  try{
+   await until(async()=> (await view())?.state==='metro-riding','no ride',38000);
+   console.log('onboard',await view(),trips);
+   await call('Page.reload',{ignoreCache:true});
+   await until(async()=> (await view())?.text?.includes('已到目的地：'+target),'missing exit after reload',20000);
+   assert.deepEqual(trips.map(r=>r[0]),['board','arrive']);
+   assert.equal(trips[0][1],trips[1][1]);
+  }finally{console.log(await view(),trips,exceptions.slice(0,2))}
+ }
  console.log('PASS',match);
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
