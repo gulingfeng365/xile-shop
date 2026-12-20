@@ -74,9 +74,14 @@ test('combat parked vehicles are not wiped by registeredTitle and stay off throu
 test('street actions expose 上车 抢车 抢劫 helpers',()=>{
  const html=read('site/open-world.html'),js=read('site/city2d.js');
  assert.match(html,/id="streetBoard"/);
- assert.match(html,/id="streetCarjack"/);
- assert.match(html,/id="streetRob"/);
+ assert.doesNotMatch(html,/id="streetCarjack"/);
+ assert.doesNotMatch(html,/id="streetRob"/);
  assert.match(js,/function syncStreetActions/);
+ assert.match(js,/label:'抢车'/);
+ assert.match(js,/label:'抢劫'/);
+ assert.match(js,/tryStreetCarjack/);
+ assert.match(js,/tryStreetRobbery/);
+ assert.match(read('site/city2d-everyday.js'),/group===groups\[4\]\?'crime'/);
  const npc=nearbyRobberyTarget([{id:'n1',x:10,y:10}],12,10);
  assert.equal(npc.id,'n1');
  const car=nearbyCarjackTarget([{x:20,y:8,shape:'sedan',stopped:true}],18,8);
@@ -99,6 +104,9 @@ test('equip commands wait in a FIFO queue instead of dropping with 正在同步'
  assert.match(ui,/\['equip','stow','issue','use','unequip'\]/);
  assert.match(ui,/已装备/);
  assert.match(ui,/已卸下/);
+ assert.match(ui,/touchOptimistic/);
+ assert.match(ui,/nextLocalShot/);
+ assert.match(ui,/queued\?\(result\?\.error\|\|lastResult/);
 });
 
 test('street gunshots hit NPCs, show bloodless labels, and recover after 10 seconds',()=>{

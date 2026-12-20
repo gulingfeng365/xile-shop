@@ -128,7 +128,7 @@ try{
  await sleep(150);
  await shot('/opt/cursor/artifacts/unified-backpack-superwalk.png');
 
- const actions=await evalIn("!!document.querySelector('#streetBoard')&&!!document.querySelector('#streetCarjack')&&!!document.querySelector('#streetRob')");
+ const actions=await evalIn("!!document.querySelector('#streetBoard')&&!document.querySelector('#streetCarjack')&&!document.querySelector('#streetRob')");
  assert.equal(actions,true);
  console.log(JSON.stringify({clicks,bag,exceptions},null,2));
 }finally{

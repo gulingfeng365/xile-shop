@@ -308,11 +308,10 @@ body.errand #routeCard{display:none}
 .world #stick:before,.world #stick:after{background:#fff3cd99}
 .world #stick i{background:radial-gradient(circle at 45% 30%,#538571,#15524a);border:2px solid #fff3ce;pointer-events:none}
 .world #stick i:before{content:"";position:absolute;inset:27%;border-radius:50%;border:2px solid #fff3ce88}
-#streetActions{position:absolute;right:var(--inset,16px);bottom:calc(var(--base,18px) + 128px);z-index:5;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
+#streetActions{position:absolute;left:auto;right:var(--inset,16px);bottom:calc(var(--base,18px) + 188px);z-index:5;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
 #streetActions[hidden]{display:none!important}
 #streetActions button{pointer-events:auto;min-width:68px;min-height:40px;border-radius:12px;border:2px solid #fff5ced9;background:#17493eee;color:#fff8dc;font-weight:700;padding:0 12px}
-#streetActions #streetCarjack,#streetActions #streetRob{background:#7a2f24ee}
-.world.combat-armed #streetActions{bottom:calc(var(--base,18px) + var(--pad,106px) + 10px)}
+.world.combat-armed #streetActions{left:auto;right:calc(var(--inset,16px) + var(--pad,106px) + 14px);bottom:var(--base,18px);align-items:flex-end}
 #thumb:not([hidden]){position:absolute;right:var(--inset);bottom:var(--base);z-index:3;display:grid;grid-template-columns:repeat(2,50px);gap:6px;justify-items:end;pointer-events:none}
 #thumb button{border-radius:50%;height:50px;width:50px;padding:0;font-size:14px;color:#fff8dc;background:#17493ede;border:2px solid #fff5ced9;box-shadow:0 3px 7px #102b2b55;touch-action:none;user-select:none;pointer-events:auto}
 #thumb #quick{grid-column:1/3;width:60px;height:60px;color:#563817;background:#ffd274}

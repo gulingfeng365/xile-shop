@@ -174,7 +174,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null,partial=null,longBus=null;
  const bestScore=()=>best?.kind==='walk'&&verifiedLongWalking?Infinity:best?.score??Infinity;
  const transitModes=new Set(['公交','地铁','有轨电车','高铁','普通铁路','大巴','渡轮']);
- if(![...transitModes].some(mode=>modes?.has(mode)))return best?walkPlan:{kind:'unavailable'};
+ if(![...transitModes].some(mode=>modes?.has(mode)))return best?walkPlan:budgetExpired(pathBudget)?{kind:'pending'}:{kind:'unavailable'};
  const routes=[];
  for(const leg of services??[]){
   if(!modes?.has(leg.line?.mode)||!transitModes.has(leg.line.mode)||!leg.line.route||leg.from===leg.to)continue;
@@ -250,7 +250,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  }
  if(best?.kind==='walk')return walkPlan;
  if(!best){
-  if(!partial)return {kind:'unavailable'};
+  if(!partial)return budgetExpired(pathBudget)?{kind:'pending'}:{kind:'unavailable'};
   const legs=partial.path.map(p=>p.leg);
   return {kind:'bus-partial',...legs[0],legs,accessProof:partial.path[0].approach,remaining:partial.remaining,walkCandidate:false}
  }
@@ -311,9 +311,21 @@ export function currentTripPlanner(position,options){
 // The origin and both terminal connectors must be on real pedestrian
 // ground. Route scoring never considers a claimed position or a street
 // vehicle's x/y to be a station.
+function nearbyWalkablePoint(walkable,point){
+ if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||typeof walkable!=='function')return null;
+ if(walkable(point.x,point.y))return point;
+ for(const radius of [6,12,18,28,40]){
+  for(const [dx,dy] of [[radius,0],[-radius,0],[0,radius],[0,-radius],[radius,radius],[radius,-radius],[-radius,radius],[-radius,-radius]]){
+   if(walkable(point.x+dx,point.y+dy))return {x:point.x+dx,y:point.y+dy};
+  }
+ }
+ return null;
+}
 export function walkingConnectionDistance(from,point,{width,walkable,budget=null,maxNodes=null}={}){
+ const start=nearbyWalkablePoint(walkable,from),goal=nearbyWalkablePoint(walkable,point);
+ if(!Number.isFinite(width)||!start||!goal)return null;
+ from=start;point=goal;
  const passable=budget?budget.wrap(walkable):walkable;
- if(!Number.isFinite(width)||!passable(from.x,from.y)||!passable(point.x,point.y))return null;
  if(budgetExpired(budget))return null;
  const edge=(a,b,u,v)=>{
   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/3));

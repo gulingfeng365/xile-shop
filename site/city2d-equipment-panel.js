@@ -1,6 +1,7 @@
 // Pure equipment-panel model: owned-first lists, equipped slots, catalog tab.
 import {catalogItem,catalogItems,itemsByCategory,WANTED_IMMUNITY_ID} from './city2d-gear-catalog.js';
 import {isArmoredVehicle} from './city2d-gear-catalog.js';
+import {weaponConfiscated} from './city2d-law.js';
 
 const ownedCount=(armory,id)=>Number(armory?.gear?.owned?.[id]||0);
 
@@ -58,6 +59,7 @@ export function ownedEquipmentCards(armory,actor){
   if(spec.id==='superwalk'||spec.id==='fists')continue;
   if(!ownsItem(armory,actor,spec))continue;
   const vehicle=isArmoredVehicle(spec.id);
+  const seized=weaponConfiscated(spec,armory);
   const worn=spec.kind==='immunity'?armory?.gear?.worn?.immunity===spec.id
    :spec.kind==='armor'?actor?.vitals?.armor?.[spec.slot]?.key===spec.id
    :spec.id==='riotshield'?actor?.vitals?.riotShield?.key==='riotshield'
@@ -68,9 +70,10 @@ export function ownedEquipmentCards(armory,actor){
    subtitle:spec.kind==='ammo'
     ?(spec.ammo+' ×'+Number(armory?.ammoByType?.[spec.ammo]||0))
     :(spec.ammo||spec.category||''),
-   status:worn?'已装备':vehicle?'已拥有 · 载具':'已拥有',
-   action:vehicle?'去停靠点取车':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
+   status:seized?'已扣押':worn?'已装备':vehicle?'已拥有 · 载具':'已拥有',
+   action:seized?'已扣押':vehicle?'去停靠点取车':worn?(spec.kind==='ammo'?'领取':'卸下'):(spec.kind==='consumable'?'使用':'装备'),
    vehicle,
+   seized,
    tab:spec.kind==='ammo'?'ammo':vehicle?'vehicle':spec.kind==='armor'||spec.kind==='immunity'||spec.id==='riotshield'?'armor':'weapon'
   });
  }

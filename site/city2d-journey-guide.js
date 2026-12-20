@@ -86,7 +86,6 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   job.walk=startWalk(point)??null;
   if(job.walk!==null)view('walking');
   else if(job.retryObstructions&&(retryWhen(point)||blockedRetryDelay)){
-   if(!retryWhen(point))job.retries=4;
    waitForRoad()
   }else view('blocked');
   return true

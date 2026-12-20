@@ -1,5 +1,5 @@
 import {fillScene,roomTile} from '../../site/city2d-routine.js';
-import {blocker,isClassroom,metroRiders,shopStaff} from '../../site/city2d-geometry.js';
+import {blocker,isClassroom,metroRiders,projectileBlocker,shopStaff} from '../../site/city2d-geometry.js';
 import {classmates} from '../../site/city2d-lesson.js';
 import {outsideCrowd,indoorCrowd,rosterPeople} from '../../site/city2d-crowd.js';
 import {column,row,originY,width,region,simulate} from '../../site/city2d-region.js';
@@ -66,7 +66,7 @@ function scenePeople(s,spot,map,range){
  return floor===2?people.slice(0,3):populate(people);
 }
 function wallAt(spot,x,y,map){
- return blocker(spot.room,x,y,map);
+ return projectileBlocker(spot.room,x,y,map);
 }
 function firstWall(spot,dx,dy,map){
  const steps=Math.ceil(Math.hypot(dx,dy)/3);

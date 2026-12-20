@@ -74,6 +74,8 @@ export function takeIntoCustody(s,p){
  const goods=Object.values(a.goods||{}).flat().reduce((sum,n)=>sum+(n||0),0);
  a.items={};
  delete a.goods;
+ a.selected=null;
+ a.confiscated=[...new Set([...(a.confiscated||[]),...seized])];
  c.seized=(c.seized||[]).concat(seized);
  c.seizedGoods=(c.seizedGoods||0)+goods;
  c.station=address(c.city,1);
