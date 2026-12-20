@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {sceneCondition} from '../development/society/player-scene-condition.mjs';
 process.env.CITY_NATIONAL='1';
 const [{lakeFooting,blocker,lakePace,lakeReturnPoint,parkLakeSurface},{simulate,region},{expand},{coreI,coreJ,streetTop}]=await Promise.all([
  import('../site/city2d-geometry.js'),import('../site/city2d-region.js'),
@@ -37,3 +39,42 @@ assert.ok(south?.y>from.y,'find another bank when approaching dry land to the no
 const avoidBank=(u,v,final)=>clear(u,v,final)&&Math.hypot(u-bank.x,v-bank.y)>20;
 assert.notDeepEqual(lakeReturnPoint(lake,from.x,from.y,avoidBank),bank);
 console.log('World63 shore assist: actual exit is dry and reachable, respects obstacles, finds another bank or fails closed.');
+
+// Exercise the actual map HUD with the same projection used by the Worker.
+const map=readFileSync(process.argv[2]??new URL('../site/city2d.js',import.meta.url),'utf8');
+const extract=(start,end)=>{
+ const a=map.indexOf(start),b=map.indexOf(end,a+1);
+ assert.ok(a>=0&&b>a,start);
+ return map.slice(a,b);
+};
+const renderLake=new Function('society','footing',`
+ const controls={},$=key=>controls[key]??={};
+ let shoreAssist=null;
+ const canAssistShore=()=>true;
+ ${extract('function swimTraining(){','let shoreAssist=null;')}
+ ${extract('function showLakeStatus(footing){','function steer(')}
+ showLakeStatus(footing);
+ return controls.world63LakeStatus?.textContent;
+`);
+const scope='a'.repeat(64),cid='fixture-life',generation=2;
+const trained={cid,generation,swimming:{actorCid:cid,generation,trained:true,certifiedAt:50}};
+const snapshot=(actor,overrides={})=>({
+ readOnly:true,visualReturnScope:scope,
+ me:actor&&{cid:actor.cid,generation:actor.generation,sceneCondition:sceneCondition(actor,100)},...overrides
+});
+const read=(view,{actual=scope,rejected=false,kind='deep'}={})=>renderLake({
+ tradeSnapshot:()=>view,visualReturnScope:()=>actual,sessionRejected:()=>rejected
+},{kind});
+assert.match(read(snapshot(trained)),/已具备游泳能力/);
+assert.equal(read(snapshot(trained),{kind:'shore'}),'湖边浅水');
+for(const [view,options] of [
+ [snapshot(trained),{actual:'b'.repeat(64)}],
+ [snapshot(trained),{actual:null}],
+ [snapshot(trained),{rejected:true}],
+ [snapshot(trained,{readOnly:false})],
+ [snapshot({...trained,swimming:{...trained.swimming,generation:1}})],
+ [snapshot({...trained,swimming:{...trained.swimming,certifiedAt:101}})],
+ [snapshot({health:100})],
+ [snapshot(null)]
+])assert.match(read(view,options),/未确认游泳能力/);
+console.log('World63 lake HUD: only a current, verified character read asserts swimming ability.');
