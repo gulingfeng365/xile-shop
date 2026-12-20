@@ -38,7 +38,7 @@ try{
  map.at(coreX,coreY).stops=streetStops;
  expand(map,0,()=>{});
  const tiles=[map.at(coreX,coreY)];
- for(const tile of [tiles[0],map.at(coreX+width,coreY)]){
+ for(const tile of [tiles[0],map.at(coreX+width,coreY),map.at(coreX+2*width,coreY),map.at(coreX+2*width,coreY+720)]){
   const poses=list=>list.map(p=>[p.id,p.x,p.y]);
   for(let t=0;t<1728;t+=13){
    assert.deepEqual(poses(worker.crowd(tile,t*1000,9,false,true)),poses(outsideCrowd(tile,t*1000,9,false,true)));
