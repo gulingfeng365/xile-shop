@@ -1310,15 +1310,15 @@ function manualLakeFooting(){
  return world63ScopedPlay&&!indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!coastRide&&!inDetention()
   ?lakeFooting(world?.at(x,y),x,y):null
 }
-function swimTraining(){
+function currentLakeCondition(){
  const snapshot=society?.tradeSnapshot(),actor=snapshot?.me,scope=society?.visualReturnScope();
  // The official GET binds this projection to the account and current life.
  // An old or unconfirmed read cannot certify the swimmer.
  if(snapshot?.readOnly!==true||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||
     snapshot.visualReturnScope!==scope||society.sessionRejected()||
-    typeof actor?.cid!=='string'||!actor.cid)return false;
+    typeof actor?.cid!=='string'||!actor.cid)return null;
  const generation=actor.generation===undefined?1:actor.generation;
- return Number.isSafeInteger(generation)&&generation>=1&&actor.sceneCondition?.swimTrained===true;
+ return Number.isSafeInteger(generation)&&generation>=1?actor.sceneCondition:null;
 }
 let shoreAssist=null;
 const canAssistShore=()=>!document.hidden&&!paused()&&(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)!==true;
@@ -1337,7 +1337,9 @@ function showLakeStatus(footing){
  if(!footing)shoreAssist=null;
  panel.hidden=!footing;
  if(!footing)return;
- const label=footing.kind==='shore'?'湖边浅水':swimTraining()?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
+ const condition=currentLakeCondition();
+ const label=condition?.waterRescue==='assisted-return'?(shoreAssist?'体力不支 · 正在辅助回岸':'体力不支 · 请使用辅助回岸'):
+  footing.kind==='shore'?'湖边浅水':condition?.swimTrained===true?'湖中深水 · 已具备游泳能力':'湖中深水 · 未确认游泳能力，建议回岸';
  const message=$('world63LakeStatus'),control=$('world63LakeAssist');
  if(message.textContent!==label)message.textContent=label;
  const action=shoreAssist?'取消辅助':'辅助回岸';

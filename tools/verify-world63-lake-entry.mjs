@@ -51,7 +51,7 @@ const renderLake=new Function('society','footing',`
  const controls={},$=key=>controls[key]??={};
  let shoreAssist=null;
  const canAssistShore=()=>true;
- ${extract('function swimTraining(){','let shoreAssist=null;')}
+ ${extract('function currentLakeCondition(){','let shoreAssist=null;')}
  ${extract('function showLakeStatus(footing){','function steer(')}
  showLakeStatus(footing);
  return controls.world63LakeStatus?.textContent;
@@ -60,7 +60,7 @@ const scope='a'.repeat(64),cid='fixture-life',generation=2;
 const trained={cid,generation,swimming:{actorCid:cid,generation,trained:true,certifiedAt:50}};
 const snapshot=(actor,overrides={})=>({
  readOnly:true,visualReturnScope:scope,
- me:actor&&{cid:actor.cid,generation:actor.generation,sceneCondition:sceneCondition(actor,100)},...overrides
+ me:actor&&{cid:actor.cid,generation:actor.generation,sceneCondition:sceneCondition(actor,100,true)},...overrides
 });
 const read=(view,{actual=scope,rejected=false,kind='deep'}={})=>renderLake({
  tradeSnapshot:()=>view,visualReturnScope:()=>actual,sessionRejected:()=>rejected
@@ -78,3 +78,12 @@ for(const [view,options] of [
  [snapshot(null)]
 ])assert.match(read(view,options),/未确认游泳能力/);
 console.log('World63 lake HUD: only a current, verified character read asserts swimming ability.');
+
+const hazard={cid,generation,rescue:{cid,generation,stage:'assisted-return',kind:'water',at:70}};
+const exhausted=snapshot({...trained,health:1,sceneHazard:hazard});
+assert.equal(read(exhausted),'体力不支 · 请使用辅助回岸');
+assert.equal(read(exhausted,{kind:'shore'}),'体力不支 · 请使用辅助回岸');
+for(const options of [{actual:null},{rejected:true},{actual:'b'.repeat(64)}])
+ assert.match(read(exhausted,options),/未确认游泳能力/);
+assert.match(read({...exhausted,readOnly:false}),/未确认游泳能力/);
+assert.match(read(snapshot({...trained,health:1,sceneHazard:{...hazard,generation:1}})),/已具备游泳能力/);
