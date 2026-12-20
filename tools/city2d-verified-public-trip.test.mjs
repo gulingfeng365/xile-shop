@@ -128,3 +128,21 @@ test('same-platform change is verified before a cross-town walk consumes the UI 
  assert.equal(run({services:[services[0],leg('hub','b','west')]}).kind,'walk');
  assert.equal(run({maxWalks:2}).kind,'unavailable');
 });
+
+test('a distant bus stop can be reached from a verified nearby walk before a cross-city search',()=>{
+ const from={x:7844220,y:8347161},destination={x:7888670,y:8342284};
+ const stops={east:{x:7845380,y:8347164},north:destination};
+ const run=(maxAccess=1700,blocked=false)=>{
+  let spent=false;
+  return planVerifiedPublicTrip({from,destination,modes,maxAccess,services:[leg('east','north','campus-federal:02')],
+   floorPoint:n=>stops[n],pathBudget:{exhausted:()=>spent},
+   verifiedWalking:(a,b)=>{
+    if(a===from&&b===destination)spent=true;
+    if(blocked&&b===stops.east)return null;
+    return Math.hypot(a.x-b.x,a.y-b.y);
+   }});
+ };
+ assert.equal(run().kind,'bus');
+ assert.notEqual(run(750).kind,'bus');
+ assert.notEqual(run(1700,true).kind,'bus');
+});

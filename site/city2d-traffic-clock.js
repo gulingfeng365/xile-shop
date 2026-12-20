@@ -171,12 +171,14 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  // already at a platform gets a chance to check the two short connectors.
  // A verified walk shorter than straight-line distance beats any all-foot path.
  if(pathBudget&&modes?.has('公交')&&maxBoardings>=1){
-  let directRide=null,leastWalk=Math.min(29,straight);
+  // For a distant destination at the stop itself, prove a short walk
+  // to the departure before spending the slice on a cross-city footpath.
+  let directRide=null,leastWalk=straight>1700?1700:Math.min(29,straight);
   for(const leg of services??[]){
    if(leastWalk===0||budgetExpired(pathBudget))break;
    if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
    const end=floorPoint(leg.to);
-   if(!point(end)||gap(end,destination)>=leastWalk)continue;
+   if(!point(end)||gap(end,destination)>=Math.min(29,leastWalk))continue;
    const start=floorPoint(leg.from);
    if(!point(start)||gap(from,start)+gap(end,destination)>=leastWalk)continue;
    const access=connection(from,start,stopWalkLimit(leg.from,maxAccess));

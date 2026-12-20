@@ -37,5 +37,5 @@ test('after reaching the chosen curb the trip can enter waiting without a sub-me
  assert.match(source,/silverService\.wait\(autoTrip\.leg\)/);
  assert.match(source,/未能从当前位置走到最近的可乘车站/);
  assert.match(source,/const readyPlan=\['walk','bus','bus-partial','metro2','coast-ferry'\]\.includes\(plan\.kind\)/);
- assert.match(source,/if\(checking&&!readyPlan\)/);
+ assert.match(source,/if\(plan\.kind==='pending'&&pendingSlices<8\|\|checking&&!readyPlan\)/);
 });
