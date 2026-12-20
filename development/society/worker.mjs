@@ -81,6 +81,9 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     if(at)person.armory.lastSpot={room:at.room,x:at.x,y:at.y,at:now};
    }
   }
+  // An idle map may still send a pursuit heartbeat after the expiry deadline.
+  const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
+   ?s.people[user]?.armory?.case:null;
   const courtChanged=!paused&&advance(s,now,observers);
   let delta=0,replay=false,payout;
   if(command){
@@ -171,7 +174,12 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
      }
     }
-    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
+    // Acknowledge only an existing dispatch/pursuit cleared by this advance.
+    // Running the stale action would throw and roll back expiry and rescue.
+    const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
+     at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
+     !s.people[user].incident&&!s.people[user].armory?.case;
+    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
