@@ -21,8 +21,8 @@ function setup(change=()=>{}){
    change(ctx,unit);
    return {ok:!ctx.offline,json:async()=>({nearby:[]})}
   }};
- ctx.online=runInNewContext(neighborhood+';neighborhood',ctx)(()=>({room:'metro-0:1',x:ctx.x,y:ctx.y}),()=>true);
- return {calls,send:runInNewContext('({'+submit+'}).metro2',ctx)};
+ ctx.online=runInNewContext(neighborhood+';neighborhood',ctx)(()=>({room:ctx.location||'metro-0:1',x:ctx.x,y:ctx.y}),()=>true,null,null,null,()=>ctx.scope);
+ return {calls,ctx,send:runInNewContext('({'+submit+'}).metro2',ctx)};
 }
 test('publish the actual platform before requesting the seat once',async()=>{
  const {calls,send}=setup();
@@ -61,4 +61,23 @@ test('periodic presence cannot build a queue ahead of a platform confirmation',a
  release.shift()();await tick();
  assert.equal(calls.length,2);
  assert.equal(await confirm,true);
+});
+
+test('an unchanged recent acknowledged gate does not require another network round trip',async()=>{
+ const {calls,send,ctx}=setup();
+ await ctx.online.refresh();
+ assert.equal((await send(ride)).ok,true);
+ assert.deepEqual(calls,['metro-0:1','board']);
+});
+test('changed coordinates, expiry, loss of presence and a different room require fresh publication',async()=>{
+ for(const change of [ctx=>ctx.x++,ctx=>ctx.scope="different",ctx=>ctx.performance.now=()=>6000,
+  async ctx=>{ctx.offline=true;await ctx.online.refresh();ctx.offline=false},
+  ctx=>ctx.location='metro-1:1']){
+  const {calls,send,ctx}=setup();
+  await ctx.online.refresh();
+  await change(ctx);
+  calls.length=0;
+  await send(ride);
+  assert.equal(calls[0],ctx.location||'metro-0:1');
+ }
 });

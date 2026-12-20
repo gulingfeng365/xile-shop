@@ -6175,10 +6175,10 @@ const openTransit=transport({
  tramPlatform:name=>transitPlatformPoint(transportStops.get(name),'有轨电车'),
  metro2:async action=>{
   if(action.op==='board'){
-   // A walk can finish between the periodic presence samples. Publish the
-   // platform position before requesting a seat, then recheck this train.
+   // Reuse only a recent acknowledgement at these exact feet and floor.
+   // A changed position still needs publication before rechecking the train.
    const owner=autoTrip,scope=society.visualReturnScope();
-   if(!scope||document.hidden||!await online.refresh())return {error:'未同步站台位置，请稍后重试。'};
+   if(!scope||document.hidden||(!online.confirmedFooting()&&!await online.refresh()))return {error:'未同步站台位置，请稍后重试。'};
    const unit=metro2SampleAtMotion(society.trafficTime());
    if(document.hidden||owner!==autoTrip||scope!==society.visualReturnScope()||
       !society.live()||society.boardingIssue()||!inMetro()||metro?.name!==action.from||near()!=='service'||
@@ -7570,7 +7570,7 @@ const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
   tell('交警抓拍 · 闯红灯，罚款 60 元。城市生活 → 交警 查看记录');
   society.refreshResidents()
  }
-},sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample));
+},sample=>!!society?.tradeSnapshot()?.farmTrial&&!!farmPresenceSite(sample),()=>society?.visualReturnScope());
 void online.refresh();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void online.refresh()});
 const presenceBoot=setInterval(()=>{

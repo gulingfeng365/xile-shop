@@ -65,7 +65,7 @@ export function createGearResumeCache({storage=()=>null,now=()=>Date.now()}={}){
  };
 }
 
-export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
+export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,currentScope=()=>null){
  let socialAt,cropFrame=null,cropRoom='';
  const endpoint='/api/world/society/presence',peers=new Map();
  function notifyCourt(active){
@@ -76,27 +76,36 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
   }
  }
  let active=false,alias='',pending=false,sequence=0,routines={},signals=[],legal=[],legalStage;
+ let acknowledged=null;
+ const sameFooting=p=>acknowledged&&acknowledged.scope===currentScope()&&!p.vehicle&&p.room===acknowledged.room&&
+  p.x===acknowledged.x&&p.y===acknowledged.y;
+ function confirmedFooting(){
+  if(!active||document.hidden||!enabled()||!currentScope()||!sameFooting(position()))return false;
+  const age=performance.now()-acknowledged.sent;
+  return age>=0&&age<4000;
+ }
  let chain=Promise.resolve(),lastWalkingSync=0,lastWalkingVehicle=true;
  function request(payload,keepalive=false){
   return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(payload),keepalive,signal:AbortSignal.timeout(5000)})
  }
  function leave(){
-  lastWalkingSync=0;lastWalkingVehicle=true;
+  acknowledged=null;lastWalkingSync=0;lastWalkingVehicle=true;
   if(!active)return;
   sequence++;active=false;peers.clear();signals=[];legal=[];legalStage=undefined;notifyCourt(false);
   request({leave:true},true).catch(()=>{})
  }
  async function refreshOnce(){
   if(document.hidden){cropFrame=null;leave();return}
-  const sample=position();
+  const sample=position(),sent=performance.now(),scope=currentScope();
+  if(!sameFooting(sample))acknowledged=null;
   const observingCrop=!!observeCrop?.(sample);
   if(!enabled()&&!observingCrop){cropFrame=null;leave();return}
   pending=true;
   const ticket=sequence;
   try{
    const response=await request(sample);
-   if(!response.ok){notifyCourt(false);peers.clear();return}
+   if(!response.ok){acknowledged=null;notifyCourt(false);peers.clear();return}
    const result=await response.json();
    if(ticket!==sequence)return;
    if(position().room===sample.room){
@@ -125,8 +134,9 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
     peers.set(p.alias,{...p,room:sample.room,last:now});seen.add(p.alias)
    }
    for(const key of peers.keys())if(!seen.has(key))peers.delete(key)
+   acknowledged=active&&!sample.vehicle&&ticket===sequence?{room:sample.room,x:sample.x,y:sample.y,sent,scope}:null;
    return true;
-  }catch{notifyCourt(false);peers.clear()}finally{pending=false}
+  }catch{acknowledged=null;notifyCourt(false);peers.clear()}finally{pending=false}
  }
  function refresh(){
   const run=chain.then(()=>refreshOnce(),()=>refreshOnce());
@@ -143,7 +153,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop){
  setInterval(()=>{if(!pending)refresh()},1200);
  setInterval(()=>{if(!pending&&!document.hidden&&enabled()){const p=position();if(p.driving||p.directing)refresh()}},240);
  return {
-  refresh,walkingFresh,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
+  refresh,walkingFresh,confirmedFooting,farmCrop:room=>{if(room!==cropRoom)cropFrame=null;return cropFrame},routines:()=>routines,alias:()=>alias,signals:()=>signals,legalEvents:()=>legal,legalStage:()=>legalStage,
   nearby(){
    const now=performance.now(),{room}=position();
    return [...peers.values()].filter(p=>p.room===room&&now-p.last<7000).map(p=>{
