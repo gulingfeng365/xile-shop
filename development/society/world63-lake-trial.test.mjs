@@ -1,3 +1,4 @@
+import {beginTrialLakeMotion} from './world63-lake-motion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sandbox} from './preview.mjs';
@@ -110,4 +111,61 @@ test('a role edit while waiting for proof cannot be overwritten even at the same
  assert.equal(actor.bag.corn,99);
  assert.equal(actor.health,6);
  assert.deepEqual(receipts(),[]);
+});
+
+async function motionFixture(t,changes={}){
+ const f=setup(t);
+ const player=(await f.read()).people[trial.uid];
+ const initial={...f.server.clock,worldMs:from};
+ const cfg={player,trial,anchor:[...start],version:1,exposureId,sequence:1,
+  officialWorld:world,clock:initial,...changes};
+ const path=beginTrialLakeMotion(cfg);
+ return {...f,path,cfg,frame:ms=>({...initial,worldMs:from+ms*50})};
+}
+test('60 server ticks steer a bounded path and settle exactly once through the existing official geometry',async t=>{
+ const {path,frame,server,run,read,cfg}=await motionFixture(t);
+ cfg.anchor[0]+=10000;
+ for(let n=1;n<=60;n++)assert.equal(path.step(frame(n*100),n<11?[1,1]:[0,0]),true);
+ server.authority=path.seal();
+ const ref={exposureId,worldVersion:1,clockRevision:17};
+ const record=server.authority.lookup(ref);
+ assert.ok(Object.isFrozen(record.segments));
+ assert.equal(record.segments.length,60);
+ assert.deepEqual(record.segments[0].start,start);
+ const end=record.segments.at(-1).end;
+ assert.ok(Math.hypot(end[0]-start[0],end[1]-start[1])<15);
+ assert.equal(server.authority.lookup({...ref,worldVersion:2}),null);
+ assert.equal(path.seal(),null);
+ assert.equal((await run()).applied,true);
+ assert.equal((await read()).people[trial.uid].health,1);
+});
+test('pause, clock change, missed movement, repeated tick or unsupported control cancels the entire interval',async t=>{
+ for(const [ms,patch,axis] of [[200,{paused:true},[0,0]],[200,{revision:18},[0,0]],
+  [351,{},[0,0]],[100,{},[0,0]],[200,{},[Infinity,1]],[200,{},[1,1,1]],[200,{},[2,0]]]){
+  const {path,frame}=await motionFixture(t);
+  assert.ok(path.step(frame(100),[1,0]));
+  assert.equal(path.step({...frame(ms),...patch},axis),false);
+  assert.equal(path.step(frame(200),[0,0]),false);
+  assert.equal(path.seal(),null);
+ }
+});
+test('a path beginning outside the real lake is not settlement evidence',async t=>{
+ const {path,frame,server,run,receipts}=await motionFixture(t,{anchor:[start[0]+500,start[1]]});
+ for(let n=1;n<=60;n++)assert.ok(path.step(frame(n*100),[0,0]));
+ server.authority=path.seal();
+ assert.equal((await run()).applied,false);
+ assert.deepEqual(receipts(),[]);
+});
+test('dual-phase time measures swimming by motion and damage by the world clock',async t=>{
+ const clock={worldMs:from,protocol:'world63-dual-phase-v1',revision:17,rate:1.5,paused:false,motionMs:0};
+ const {path,cfg}=await motionFixture(t,{clock});
+ for(let n=1;n<=10;n++)assert.ok(path.step({...clock,worldMs:from+150*n,motionMs:100*n},[1,0]));
+ const r=path.seal().lookup({exposureId,worldVersion:1,clockRevision:17});
+ const distance=r.segments.at(-1).end[0]-start[0];
+ assert.ok(distance>8&&distance<15);
+ assert.equal(r.at-r.from,1500);
+ const bad=beginTrialLakeMotion(cfg);
+ assert.equal(bad.step({...clock,worldMs:from+10000,motionMs:100},[1,0]),false);
+ assert.equal(bad.seal(),null);
+ assert.equal(beginTrialLakeMotion({...cfg,player:{...cfg.player,cid:'other'}}),null);
 });
