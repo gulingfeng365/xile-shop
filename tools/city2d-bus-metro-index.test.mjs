@@ -50,3 +50,15 @@ test('a blocked entrance cannot advance the index',()=>{
  assert.equal(ctx.autoTrip,null);
  assert.equal(trip.index,1);
 });
+
+test('a temporary obstruction on the walk from the bus cannot cancel the pending metro',()=>{
+ const {ctx,trip}=transfer([bus,metro]);
+ Object.assign(ctx,{indoor:()=>false,journeyHud:{hidden:false},journeyStatus:{textContent:'暂时没有可走的路。可以等候、点「重新找路」，或自行绕行。'},
+  x:80,y:0,transitGuide:{cancel:()=>assert.fail('not at the entrance')}});
+ runInNewContext(train+';updateAutomaticMetro(autoTrip)',ctx);
+ assert.equal(ctx.autoTrip,trip);
+ assert.equal(trip.state,'metro-approach');
+ ctx.journeyStatus.textContent='保留目的地方向，可接管继续步行。';
+ runInNewContext(train+';updateAutomaticMetro(autoTrip)',ctx);
+ assert.equal(ctx.autoTrip,null);
+});

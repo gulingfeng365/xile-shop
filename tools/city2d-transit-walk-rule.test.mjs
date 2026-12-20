@@ -65,3 +65,23 @@ test('enabled bus and metro legs can transfer when that walk is shorter than the
   ['metroBoard','metroAlight','地铁']
  ]);
 });
+
+test('same-name metro gate and bus curb need a separate walking proof in both directions',()=>{
+ const city={x:7894120,y:8350068},gate={x:7843645,y:8347164};
+ const curb={x:7843625,y:8346762},university={x:7844220,y:8347165};
+ const floorPoint=(name,mode)=>name==='市政厅'?city:name==='大学路'?university:mode==='地铁'?gate:curb;
+ for(const reverse of [false,true]){
+  const services=reverse?[leg('大学路','银杏路','bus'),leg('银杏路','市政厅','metro','地铁')]:
+    [leg('市政厅','银杏路','metro','地铁'),leg('银杏路','大学路','bus')];
+  const from=reverse?university:city,destination=reverse?city:university;
+  const plan=(ok,options={})=>planVerifiedPublicTrip({from,destination,modes,services,floorPoint,
+   pathBudget:{exhausted:()=>false},verifiedWalking:(a,b)=>a===b?0:
+    ok&&a===(reverse?curb:gate)&&b===(reverse?gate:curb)?walk(a,b):null,...options});
+  assert.deepEqual(plan(true).legs,services);
+  assert.equal(plan(false).kind,'unavailable');
+  assert.equal(plan(true,{maxTransfer:390}).kind,'unavailable');
+  assert.equal(plan(true,{maxBoardings:1}).kind,'unavailable');
+  assert.equal(plan(true,{modes:new Set(['公交'])}).kind,'unavailable');
+  assert.equal(plan(true,{modes:new Set(['地铁'])}).kind,'unavailable');
+ }
+});

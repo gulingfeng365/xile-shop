@@ -71,6 +71,13 @@ test('a confirmed metro arrival starts only a walk to the real bus stop, not an 
  const step=()=>runInNewContext(fn+';updateAutomaticMetro(restored)',ctx);
  step();assert.deepEqual(calls,[]);
  ticket.metro2History.id=id;
+ const platform=ctx.transitPlatformPoint;
+ ctx.transitPlatformPoint=()=>null;
+ ctx.silverService={localState:()=> 'validating'};
+ step();step();
+ assert.deepEqual(calls,['exit']);
+ assert.equal(restored.state,'metro-connector');
+ ctx.transitPlatformPoint=platform;
  step();assert.deepEqual(calls,['exit',['银杏路',21,32,true]]);
  assert.equal(restored.state,'approach');
  assert.equal(restored.metro,false);

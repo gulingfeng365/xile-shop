@@ -211,6 +211,30 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
     }
    }
    if(transferRide)return transferRide;
+   // At a signed endpoint, check the short interchange before a city-wide
+   // walking search. Same-name platforms can be across several streets.
+   if(modes.has('地铁')){
+    let bestMixed=null,bestWalk=Math.min(straight,1700);
+    for(const rail of services){
+     if(rail.line?.mode!=='地铁'||!rail.line.route||rail.from===rail.to)continue;
+     for(const bus of services){
+      if(budgetExpired(pathBudget))break;
+      if(bus.line?.mode!=='公交'||!bus.line.route||bus.from===bus.to||bus.line.route===rail.line.route)continue;
+      const [a,b]=rail.to===bus.from?[rail,bus]:[bus,rail];
+      if(a.to!==b.from||a.from===b.to)continue;
+      const start=floorPoint(a.from,a.line.mode),end=floorPoint(b.to,b.line.mode);
+      if(!point(start)||!point(end)||gap(from,start)+gap(end,destination)>=29)continue;
+      const arrive=floorPoint(a.to,a.line.mode),depart=floorPoint(b.from,b.line.mode);
+      const access=connection(from,start,stopWalkLimit(a.from,maxAccess));
+      const exit=connection(end,destination,maxWalk);
+      const walk=access+exit+connection(arrive,depart,stopWalkLimit(b.from,Math.min(1700,maxTransfer)));
+      if(walk<bestWalk){
+       bestWalk=walk;bestMixed={kind:'bus',...a,legs:[a,b],lastWalkDistance:exit};
+      }
+     }
+    }
+    if(bestMixed)return bestMixed;
+   }
   }
  }
  const shortDirect=connection(from,destination,maxWalk);
@@ -224,7 +248,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  const routes=[];
  for(const leg of services??[]){
   if(!modes?.has(leg.line?.mode)||!transitModes.has(leg.line.mode)||!leg.line.route||leg.from===leg.to)continue;
-  const start=floorPoint(leg.from),end=floorPoint(leg.to);
+  const start=floorPoint(leg.from,leg.line.mode),end=floorPoint(leg.to,leg.line.mode);
   if(point(start)&&point(end))routes.push({leg,start,end,route:leg.line.route,
     cost:90+gap(start,end)*.08})
  }

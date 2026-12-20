@@ -13,6 +13,7 @@ import {sandbox,guest} from '../development/society/preview.mjs';
 import {initializePausedNationalWorld} from '../development/society/fresh-national-world.mjs';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
+import {compilePhysicalBus,silverRightBus} from '../site/city2d-physical-bus.js';
 import {streetStops} from '../site/city2d-geometry.js';
 
 import {newBlankPlayer} from '../development/society/player-shape.mjs';
@@ -22,11 +23,13 @@ const [, ,bundle,chrome]=process.argv;
 assert.ok(bundle&&chrome,'Pass the built Worker and local Chromium/headless-shell executable');
 const {default:edge}=await import(pathToFileURL(resolve(bundle)).href);
 const scene=region(simulate(0));scene.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(scene,0,()=>{});
-const reverse=process.argv.includes('--reverse'),mixed=process.argv.includes('--mixed');
+const transfer=process.argv.includes('--transfer');
+const reverse=process.argv.includes('--reverse'),mixed=transfer||process.argv.includes('--mixed');
 installSilverMetro2Entrance(scene,stops.get(metro2Stops[0]),()=>true);
-const src=stops.get(metro2Stops[+reverse]),target=metro2Stops[+!reverse];
+const src=stops.get(metro2Stops[+reverse]),target=transfer&&reverse?'大学路':metro2Stops[+!reverse];
 const tile=scene.at(src.i*width,originY(src.j));
-const [sx,sy]=tile.stops['metro-'+tile.key];
+const university=transfer&&!reverse?compilePhysicalBus(scene,silverRightBus).stations.find(s=>s.name==='大学路'):null;
+const [sx,sy]=university?[university.footX,university.footY]:tile.stops['metro-'+tile.key];
 const env=sandbox(),raw=1802480205842;
 let clockPaused=true,clockSamplingAt;
 Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
@@ -174,23 +177,32 @@ try{
  await evalIn(`(()=>{document.querySelector('#autoPublicTrip').click();if(!${mixed})document.querySelector('#publicModeFilters input[value=公交]').click();
  const q=document.querySelector('#findMapDestination');q.value=${JSON.stringify(target)};q.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
  const match=await until(()=>evalIn("document.querySelector('#destinationSearchResults button')?.textContent"),'missing metro entrance',16000);
- assert.ok(match.includes(target)&&match.includes('地铁入口'));
+ assert.ok(match.includes(target)&&match.includes(transfer&&reverse?'站牌':'地铁入口'));
  assert.equal(await evalIn("document.querySelector('#findMapDestination').value"),target);
  await evalIn("document.querySelector('#destinationSearchResults button').click();true");
  const plan=await until(()=>evalIn("document.querySelector('#autoTripApproval[open]')?.innerText.match(/确认并开始|改为步行/)"),'no verified destination',10000);
  assert.ok(plan);
  const summary=await evalIn("document.querySelector('#autoTripApproval').innerText");
  console.log(pose,summary);
- assert.ok(summary.includes('步行到 '+src.name)&&summary.includes('喜乐 2 号线')&&summary.includes('在 '+target+' 下车')&&summary.includes('从 A 口走出'));
+ if(transfer){
+  assert.match(summary,reverse?/喜乐市政厅.*喜乐 2 号线.*银杏路.*A 口.*银杏路公交.*大学路/:/大学路.*银杏路公交.*银杏路.*喜乐 2 号线.*喜乐市政厅.*A 口/);
+ }else assert.ok(summary.includes('步行到 '+src.name)&&summary.includes('喜乐 2 号线')&&summary.includes('在 '+target+' 下车')&&summary.includes('从 A 口走出'));
  assert.equal((await getMap()).passenger,undefined);
  if(reload){
   await evalIn("Array.from(document.querySelectorAll('#autoTripApproval button')).find(b=>b.textContent==='确认并开始').click();true");
-  const view=()=>evalIn("({state:document.querySelector('#game')?.dataset.autoTrip,text:document.querySelector('#status').textContent,action:document.querySelector('#action').textContent})");
+  const view=()=>evalIn("({state:document.querySelector('#game')?.dataset.autoTrip,text:document.querySelector('#status')?.textContent,action:document.querySelector('#action')?.textContent})");
   try{
-   await until(async()=> (await view())?.state==='metro-riding','no ride',38000);
+   const busRide=()=>until(async()=>{
+    const p=await getMap();
+    return p?.passenger==='公交'&&p.busVehicle==='silver-bus:01'&&p.busVehicle===p.visibleBus;
+   },'no visible Silver bus',180000);
+   if(transfer&&!reverse)await busRide();
+   await until(async()=> (await view())?.state==='metro-riding','no ride',transfer?180000:38000);
    console.log('onboard',await view(),trips);
+   if(transfer)await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
    await call('Page.reload',{ignoreCache:true});
-   await until(async()=> (await view())?.text?.includes('已到目的地：'+target),'missing exit after reload',20000);
+   if(transfer&&reverse)await busRide();
+   await until(async()=> (await view())?.text?.includes('已到目的地：'+target),'missing exit after reload',transfer?120000:20000);
    assert.deepEqual(trips.map(r=>r[0]),['board','arrive']);
    assert.equal(trips[0][1],trips[1][1]);
   }finally{console.log(await view(),trips,exceptions.slice(0,2))}

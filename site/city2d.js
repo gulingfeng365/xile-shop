@@ -5726,7 +5726,7 @@ function updateAutoTrip(){
  if(walkingSheetOpen()&&(['approach','last','resume-connector'].includes(autoTrip.state)||autoTrip.metro))return;
  if(autoTrip.coast&&autoTrip.state.startsWith('coast-')){updateAutomaticCoast(autoTrip);return}
  if(autoTrip.metro&&autoTrip.state.startsWith('metro-')){
-  if(pocketModalOpen($)&&['metro-approach','metro-platform','metro-exit'].includes(autoTrip.state))return;
+  if(pocketModalOpen($)&&['metro-approach','metro-platform','metro-exit','metro-connector'].includes(autoTrip.state))return;
   updateAutomaticMetro(autoTrip);return
  }
  if(autoTrip.state==='verify-wait'){
@@ -5839,7 +5839,7 @@ const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destin
  services:[...new Map([...silverService.services(),...metroPlanningServices(modes),...(regionalBus.planningServices?.(world,modes?.has('公交')?
   {from,to:destination,accessUnits:Math.max(regionalPlanningAccess,Math.hypot(destination.x-from.x,destination.y-from.y))}:undefined)??[]),
   ...campusFederalValidation.planningServices(world,modes?.has('公交')?{from,to:destination,accessUnits:Math.max(regionalPlanningAccess,Math.hypot(destination.x-from.x,destination.y-from.y))}:undefined)].map(l=>[JSON.stringify([l.from,l.to,l.line.route]),l])).values()],
- floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交')??metroStreetGate(n),
+ floorPoint:(n,mode)=>mode==='地铁'?metroStreetGate(n):transitPlatformPoint(transportStops.get(n),'公交'),
  verifiedWalking:walkingStationDistance,verifiedLongWalking:newLongWalkingBudget(),verifiedLongAccess:true,maxBoardings:6,stopWalkLimit:campusFederalWalkLimit,pathBudget:uiPathBudget,maxWalks:uiPathBudget?36:480
 }));
 function metroStreetGate(name){
@@ -5865,7 +5865,7 @@ function updateAutomaticMetro(trip){
  if(trip.state==='metro-approach'){
   const entrance=metroStreetGate(trip.from);
   if(!entrance||indoor())return;
-  if(!journeyHud.hidden&&/暂时没有可走|可接管继续步行/.test(journeyStatus.textContent)){
+  if(!journeyHud.hidden&&/可接管继续步行/.test(journeyStatus.textContent)){
    cancelAutoTrip();tell('暂时无法走到进站口。');return;
   }
   if(Math.hypot(x-entrance.x,y-entrance.y)>=.15||pedestrianVehicleBlocked(roadBodies,x,y,entrance.x,entrance.y))return;
@@ -5894,9 +5894,15 @@ function updateAutomaticMetro(trip){
   if(!inMetro()||metro?.name!==trip.to||path.length||near()!=='exit'||ticket?.metro2History?.id!==trip.service||ticket.metro2History.to!==trip.to)return;
   interact();
   if(!canPlanAtFeet())return;
+  trip.state='metro-connector';
+ }
+ if(trip.state==='metro-connector'){
+  if(!canPlanAtFeet()||ticket?.metro2History?.id!==trip.service||ticket.metro2History.to!==trip.to)return;
   const upcoming=trip.legs?.[trip.index];
   if(upcoming?.line?.mode==='公交'){
    const platform=transitPlatformPoint(transportStops.get(upcoming.from),'公交');
+   // A tab reloaded on the train may still be surveying the curb.
+   if(!platform&&silverService.localState()==='validating')return;
    if(!platform||!startAutoWalk({name:upcoming.from,...platform},true)){cancelAutoTrip();tell('已出站，但未能开始前往下一班公交。');return}
    trip.metro=false;trip.leg=upcoming;trip.state='approach';return
   }
@@ -6012,7 +6018,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const partial=plan.kind==='bus-partial',bus=partial||plan.kind==='bus';
   const lastWalk=plan.longEgress?'（已核对步行路径，约 '+Math.round(kilometres(plan.lastWalkDistance)*1000)+' 米）':'';
   if(plan.legs?.length>1){
-   const steps=plan.legs.map(l=>'步行到 '+l.from+' → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车');
+   const steps=plan.legs.map(l=>l.line.mode==='地铁'?'步行到 '+l.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车 → 从 A 口走出':'步行到 '+l.from+' → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车');
    const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），下车后会核对剩余步行路线；没有确认可走的路就留在站边。':' → 步行到 '+name+lastWalk+'。已核对换乘和末段步行。';
    tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+steps.join(' → ')+ending+' 本次这些班线不扣费。';
    return
