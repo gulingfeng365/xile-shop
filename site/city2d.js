@@ -3506,6 +3506,13 @@ function offerMisplacedRailExit(pose,scope){
 }
 function revealStreetView(){
  if(mapEntryPainted)return;
+ // Do not reveal the fallback home camera while the saved route compiles.
+ // Keep running frame updates and leave recovery controls usable on timeout.
+ if(silverRide?.awaitingPoseUntil&&silverRide.awaitingPoseUntil>performance.now()){
+  const note=$('world63LoadingText');
+  if(note&&note.textContent!=='正在恢复公交位置和班次。')note.textContent='正在恢复公交位置和班次。';
+  return
+ }
  mapEntryPainted=true;
  $('world63Loading')?.setAttribute('hidden','');
  canvas.parentElement.removeAttribute('aria-busy');
@@ -5367,6 +5374,7 @@ function restorePersistedBusRide(){
  const saved=readBoardedRide(sessionStorage,scope);
  const ride=restoreBoardedRide(saved,scope);
  if(!ride||!Number.isFinite(society?.trafficTime()))return;
+ ride.awaitingPoseUntil=performance.now()+10000;
  silverRide=ride;busHud.hidden=false;
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=ride.key;canvas.dataset.busRoute=ride.key;
  if(saved.autoTrip?.destination&&Array.isArray(saved.autoTrip.legs)){
@@ -5661,7 +5669,7 @@ function updateSilverBus(confirmedPhase=null){
    rememberStreetView(true);return;
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
-  if(bus){[x,y]=[bus.x,bus.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+  if(bus){[x,y]=[bus.x,bus.y];silverRide.awaitingPoseUntil=0;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
    if(apricotLocal.owns(bus.route)&&Number.isFinite(now))canvas.dataset.busPhase=now;
   }
   label(silverRide.line.label+' · 前往 '+silverRide.to+(bus?'':' · 正在恢复时钟'));
