@@ -116,3 +116,42 @@ export function takeWalkIntent(storage,scope,pose){
   return {x:p.x,y:p.y,name:p.name}
  }catch{return null}
 }
+
+// A tab can remember an approved queue, never a seat or a vehicle position.
+const busQueueKey='xile.world63.bus-queue.v1';
+function busQueuePlan(scope,pose,source){
+ if(!validScope(scope)||pose?.scene!=='auto'||!coord(pose.x)||!coord(pose.y)||!Number.isFinite(pose.at)||
+    source?.scope!==scope||!Array.isArray(source.legs)||!source.legs.length||source.legs.length>6)return null;
+ const text=v=>typeof v==='string'&&v.trim()&&v.length<=160;
+ const {x,y,name}=source.destination??{};
+ if(!coord(x)||!coord(y)||!text(name))return null;
+ const legs=[],seen=new Set();
+ for(const part of source.legs){
+  const {from,to,line}=part??{};
+  if(line?.mode!=='公交'||from===to||![from,to,line.name,line.route].every(text)||seen.has(line.route))return null;
+  seen.add(line.route);
+  legs.push({from,to,line:{mode:'公交',name:line.name,route:line.route}});
+ }
+ return {scope,legs,destination:{x,y,name},partial:source.partial===true,longEgress:source.longEgress===true};
+}
+export function saveBusQueue(storage,scope,pose,trip,wait){
+ try{
+  storage().removeItem(busQueueKey);
+  if(!Number.isInteger(trip?.index)||trip.index<0||!trip.leg||trip.leg!==trip.legs?.[trip.index])return;
+  if(trip.state!=='verify-wait'&&(trip.state!=='wait'||!wait||trip.leg!==wait.planned||
+     wait.route!==trip.leg.line.route||wait.from!==trip.leg.from||wait.to!==trip.leg.to))return;
+  const plan=busQueuePlan(scope,pose,{...trip,legs:trip.legs.slice(trip.index)});
+  if(plan)storage().setItem(busQueueKey,JSON.stringify({...plan,at:pose.at,px:pose.x,py:pose.y}));
+ }catch{}
+}
+export function takeBusQueue(storage,scope,pose){
+ try{
+  const raw=storage().getItem(busQueueKey);
+  storage().removeItem(busQueueKey);
+  if(!raw||!pose)return null;
+  const p=JSON.parse(raw);
+  if(p?.px!==pose.x||p.py!==pose.y||p.at!==pose.at)return null;
+  const plan=busQueuePlan(scope,pose,p);
+  return plan?{...plan,index:0,leg:plan.legs[0],state:'verify-wait'}:null;
+ }catch{return null}
+}

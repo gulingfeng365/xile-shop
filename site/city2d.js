@@ -39,7 +39,7 @@ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedR
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
-import {saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
+import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -3382,6 +3382,9 @@ if(visualReturn){
   const active=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !autoTrip&&!bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive;
   saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null);
+  const waiting=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
+   !silverRide&&(busWait||autoTrip?.state==='verify-wait')&&canPlanAtFeet();
+  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,busWait);
  });
  addEventListener('beforeunload',flushPose);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPose()});
@@ -3436,6 +3439,13 @@ function revealStreetView(){
   const pose=visualReturn.pose(),target=takeWalkIntent(()=>sessionStorage,visualScope,pose);
   if(pose?.scene==='street'&&pose.x<width&&pose.y<720)offerMisplacedRailExit(pose,visualScope);
   const data=society?.tradeSnapshot();
+  const queued=takeBusQueue(()=>sessionStorage,visualScope,pose);
+  if(queued&&!target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
+     !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){
+   autoTrip=queued;
+   busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=true;
+   busCaption.textContent='正在核对 '+queued.leg.from+' 站和实车班次。';
+  }
   if(target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)&&world.at(target.x,target.y)&&walkable(target.x,target.y,0))
    guideWalkingDestination(target.name,target.x,target.y);
@@ -5673,6 +5683,21 @@ function updateAutoTrip(){
  if(autoTrip.metro&&autoTrip.state.startsWith('metro-')){
   if(pocketModalOpen($)&&['metro-approach','metro-platform','metro-exit'].includes(autoTrip.state))return;
   updateAutomaticMetro(autoTrip);return
+ }
+ if(autoTrip.state==='verify-wait'){
+  const trip=autoTrip;
+  if(society?.sessionRejected()||(society?.visualReturnScope()&&trip.scope!==society.visualReturnScope())||!canPlanAtFeet()){
+   cancelAutoTrip();return
+  }
+  if(!society?.visualReturnScope()||!society.live()||society.roadClockPaused()!==false||document.hidden)return;
+  const leg=trip.leg;
+  if(!matchingBusLine(leg)){
+   if(silverService.localState()==='validating'||
+      apricotLocal.pendingRoute?.(world,leg.line.route))return;
+  }else if(silverService.wait(leg)){
+   trip.state='wait';return
+  }
+  cancelAutoTrip();tell('未确认原候车点或运营线路，请重新选择出行路线。');return
  }
  if(autoTrip.state==='resume-connector'){
   // Re-evaluate from the real alighting point. Do not run the next
