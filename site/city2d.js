@@ -26,7 +26,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
@@ -264,7 +264,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&$('streetPhoneDialog').open||$('armory').open||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 const gearResume=createGearResumeCache({storage:()=>sessionStorage});
 const gearScope=()=>society?.visualReturnScope()||society?.ownerSuperWalkScope()||null;
 const gearHeld=()=>world63OwnerPlay&&gearResume.equipped(gearScope());
@@ -5102,12 +5102,11 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
  transitGuide?.start({name,point:{x:u,y:v}},'步行',{x:u,y:v},{retryObstructions:true})
 }
 const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
-const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden,autoNavKeepsMoving());
-function footRoutePaused(){
- const route=waypoint?.transit===true&&waypoint.mode==='步行';
- const other=indoor()||manualLakeFooting()||car||cab||cycleRide||passage||bridgeRide||silverRide||coastRide||roadTrip||inDetention();
- return paused(world63OwnerPlay&&route&&!other&&pocketModalOpen($));
-}
+// Both the route controller and movement tick must agree. Boarding and
+// actual equipment pages keep their independent modal guards.
+const pocketFootAllowed=()=>world63OwnerPlay&&pocketFootRoute($,waypoint)&&!streetTramRide&&canPlanAtFeet();
+const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden,autoNavKeepsMoving(),pocketFootAllowed());
+const footRoutePaused=()=>paused(pocketFootAllowed());
 const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
