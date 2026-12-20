@@ -357,7 +357,14 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
   for(const action of sceneActions?.(group===groups[1]?'language':group===groups[3]?'misconduct':
    group===groups[4]?'crime':group===groups[2]?'scene':'kind',selected)||[]){
    const choice=button(action.label,async e=>{
-    const b=e.currentTarget;b.disabled=true;
+    const b=e.currentTarget;
+    if(action.confirm&&!b.dataset.confirm){
+     b.dataset.confirm='1';
+     b.textContent='确认'+action.label;
+     body.textContent=action.confirm;
+     return;
+    }
+    b.disabled=true;
     if(typeof action.local==='function'){
      const result=action.local();
      if(!result?.message){body.textContent=result?.error||'这里现在不能这样做。';b.disabled=false;return}

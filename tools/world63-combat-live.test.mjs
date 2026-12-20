@@ -324,6 +324,7 @@ test('wanted-immunity badge suppresses combat wanted status until unequipped',()
  command(s,'owner','fire',{dx:18,dy:0,model:'glock18'});
  assert.equal(s.people.owner.armory.case,undefined);
  command(s,'owner','issue',{model:'frag'});
+ advance(s,s.now+seconds);
  command(s,'owner','throw',{model:'frag',dx:24,dy:0,seed:'immune-frag'});
  assert.equal(s.people.owner.armory.case,undefined);
  command(s,'owner','issue',{model:WANTED_IMMUNITY_ID});

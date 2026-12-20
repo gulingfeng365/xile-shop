@@ -162,7 +162,7 @@ export function vehicleDoor(parked,x,y,{halfWidth=20,walkable,clear}){
  const physicalSide=halfWidth+8,maxOut=Math.max(35,halfWidth+9)+16;
  // Only a narrow band along an actual side door, not the bonnet or boot.
  // Never reach through the hull from the far side.
- if(Math.abs(longitudinal)>24||Math.abs(lateral)<physicalSide||Math.abs(lateral)>maxOut)return null;
+ if(Math.abs(longitudinal)>28||Math.abs(lateral)<physicalSide-2||Math.abs(lateral)>maxOut+4)return null;
  const {x:u,y:v}=vehicleSide(parked,Math.sign(lateral),physicalSide);
  for(let f=.25;f<=1;f+=.25)if(!walkable(x+(u-x)*f,y+(v-y)*f))return null;
  return {x:parked.x,y:parked.y,heading:parked.heading};

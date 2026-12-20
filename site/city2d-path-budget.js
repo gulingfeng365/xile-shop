@@ -2,6 +2,7 @@
 // stops the current slice so Find Place and walking stay responsive.
 export const UI_PATH_SLICE_MS=14;
 export const UI_PATH_MAX_NODES=900;
+export const UI_PATH_RETRY_SLICES=4;
 
 export function createPathBudget({sliceMs=UI_PATH_SLICE_MS,maxProbes=9000,now=()=>performance.now()}={}){
  const started=now();

@@ -164,3 +164,20 @@ export function blocker(room,x,y,world,walking=false,manualLake=false){
  if(isClassroom(room)&&y>=418&&y<=461&&(x<330||x>455))return 'stone';
  return furniture.some(box=>inside(x,y,box,walking?10:0))?'wood':undefined;
 }
+
+// Bullets ignore pedestrian clutter. Street shots stop only at map edges
+// and solid building footprints, never lamps, signs, poles, benches or water.
+export function projectileBlocker(room,x,y,world){
+ if(room==='street'){
+  if(!world||!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return 'stone';
+  const tile=world.at(x,y);
+  if(!tile)return 'stone';
+  if(!tile.key){
+   const hit=coreFixtures.find(([box,material])=>material==='stone'&&inside(x-tile.x,y-tile.y,box));
+   return hit?'stone':undefined;
+  }
+  const box=tile.boxes?.find(b=>b?.[4]!=='bus-sign'&&b[2]>100&&inside(x-tile.x,y-tile.y,b));
+  return box?'stone':undefined;
+ }
+ return blocker(room,x,y,world);
+}

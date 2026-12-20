@@ -12,6 +12,22 @@ import {equipWorld63Armor,unequipWorld63Armor,grantCatalogLoadout,reloadWorld63M
 import {sanitizeHandheldVehicles,mountedCannonState} from '../../site/city2d-combat-vehicles.js';
 
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const FIRE_SPAM_MS=80;
+function combatActionReady(a,s){
+ const lastWall=Number(a?.lastShotAt)||0;
+ const lastWorld=Number(a?.lastShotWorld);
+ const wallGap=lastWall>0?Date.now()-lastWall:Infinity;
+ const worldJumped=Number.isFinite(lastWorld)&&s.now-lastWorld>=seconds;
+ // Live shots follow real time so a quantized world clock cannot reject Negev
+ // or pistol fire. Unit tests that jump a full game second still count.
+ if(wallGap<FIRE_SPAM_MS&&!worldJumped)return false;
+ return true;
+}
+function markCombatAction(a,s,delaySeconds){
+ a.lastShotAt=Date.now();
+ a.lastShotWorld=s.now;
+ a.nextShot=s.now+seconds*(Number(delaySeconds)||.42);
+}
 export function armoryView(s){
  const npcCombat={};
  (s.npcs||[]).forEach((n,i)=>{
@@ -27,6 +43,7 @@ export function armoryView(s){
   const c=p.armory?.case;
   if(!c||inCustody(c))continue;
   for(const unit of c.units||[])policeUnits.push({...combatSnapshot(unit),id:unit.id,x:unit.x,y:unit.y,armed:!!unit.armed,room:c.room,siren:true});
+  if(c.leadOfficer)policeUnits.push({...combatSnapshot(c.leadOfficer),id:c.leadOfficer.id||c.leadId,x:c.leadOfficer.x,y:c.leadOfficer.y,armed:!!c.leadOfficer.armed,room:c.room,siren:true,lead:true});
   if(c.cruiser)policeUnits.push({id:'cruiser',x:c.cruiser.x,y:c.cruiser.y,cruiser:true,siren:true,room:c.room});
  }
  return {npcPolicing:s.npcs.flatMap(n=>{
@@ -55,17 +72,22 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  const police=a.case;
  if(inCustody(police))return confinementAction(s,p,command,spot,check,stationExit);
  if(op==='streetCrime'){
-  const kind=command.kind==='carjack'?'carjack':'robbery';
+  const kind=command.kind==='carjack'?'carjack':command.kind==='shooting'?'shooting':'robbery';
   const immune=hasWantedImmunity(p);
   if(kind==='robbery'){
    const amount=Math.max(20,Math.min(180,Number(command.amount)||20));
    if(command.success!==false)p.streetLoot=(p.streetLoot||0)+amount;
   }
   if(!immune){
-   reportHealthIncident(s,p,spot,{law:'theft',label:kind==='carjack'?'抢夺车辆':'抢劫路人',loss:kind==='carjack'?12:8,level:kind==='carjack'?2:1});
-   ensurePoliceUnits(s,p,actor,spot);
+   if(kind==='shooting'){
+    reportHealthIncident(s,p,spot,{law:'assault',label:'枪击警员',loss:13,level:3,criminal:true});
+    notePoliceAssault(s,p,actor,spot);
+   }else{
+    reportHealthIncident(s,p,spot,{law:'theft',label:kind==='carjack'?'抢夺车辆':'抢劫路人',loss:kind==='carjack'?12:8,level:kind==='carjack'?2:1});
+    ensurePoliceUnits(s,p,actor,spot);
+   }
   }else clearWantedIfImmune(p);
-  return [0,command.message|| (kind==='carjack'?'已抢到车辆':'抢劫完成')];
+  return [0,command.message|| (kind==='carjack'?'已抢到车辆':kind==='shooting'?'警员遭到枪击，正在还击':'抢劫完成')];
  }
  if(op==='police'||op==='surrender'){
   check(police&&spot?.room===police.room&&s.now>=police.arrival,'警员还未到场');
@@ -101,6 +123,13 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   a.selected=null;return [0,'已卸下武器'];
  }
  if(op==='issue'){
+  const pending=catalogItem(model);
+  if(pending&&['firearm','melee','throwable'].includes(pending.kind)){
+   const held=!!a.items?.[model];
+   const seized=Array.isArray(a.confiscated)&&a.confiscated.includes(model)
+    ||Array.isArray(a.case?.seized)&&a.case.seized.includes(model);
+   check(!seized,'该武器已被扣押，暂不可免费重新领取');
+  }
   const granted=grantCatalogLoadout(a,model);
   check(granted.ok,'未知装备');
   if(granted.item.kind==='armor'||granted.item.id==='riotshield'){
@@ -152,12 +181,13 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   check(spot&&!p.tram,'请在步行位置同步后再操作');
   const held=a.items[a.selected];
   check(held&&catalogItem(held.model)?.kind==='throwable','请先装备投掷物');
+  check(combatActionReady(a,s),'请等发射动作结束');
   const fitness=p.fitness??p.physique??50;
   const landing=resolveWorld63Throw({
    from:{x:spot.x,y:spot.y},crosshair:{x:spot.x+(command.dx||0),y:spot.y+(command.dy||0)},
    fitness,seed:(command.seed||a.selected)+':'+s.now,model:held.model
   });
-  a.nextShot=s.now+seconds*(catalogItem(held.model)?.delay||1);
+  markCombatAction(a,s,catalogItem(held.model)?.delay||1);
   a.lastShot=signal(s,spot,'throw',{dx:landing.x-spot.x,dy:landing.y-spot.y,item:held,source:spot.alias,
    landing,explosive:landing.explosive,buildingsIntact:true});
   s.combatBlasts=(s.combatBlasts||[]).filter(b=>b.at+6*seconds>s.now).slice(-11);
@@ -198,11 +228,12 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  }
  if(op==='strike'){
   check(spot&&!p.tram,'请在步行位置同步后再操作');
+  check(combatActionReady(a,s),'请等发射动作结束');
   const weapon=weaponClassOf(model)||'fist';
   const shot=resolveArmoryImpact(s,spot,command.dx||12,command.dy||0,weapon==='fist'?12:18,peers,personFor,{
    weapon,model,location:command.location||'torso',attacker:p,frontal:command.frontal===true
   });
-  a.nextShot=s.now+seconds*.42;
+  markCombatAction(a,s,.42);
   a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item:{model:model||'fists'},source:spot.alias});
   return [0,shot.impact?.kind==='player'||shot.impact?.kind==='npc'?'近战命中':'已挥击'];
  }
@@ -232,6 +263,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
    }
   }
   a.items[model]={model,finish:0,trim:false};
+  if(Array.isArray(a.confiscated))a.confiscated=a.confiscated.filter(id=>id!==model);
   return [op==='buy'?-spec.cost:0,'已获得'+spec.name];
  }
  if(op==='pick'){
@@ -251,6 +283,8 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   return [0,'外观已更新'];
  }
  if(op==='equip'){
+  check(item,'未持有该道具');
+  check(catalogItem(model)?.kind!=='vehicle','载具不能拿在手里');
   a.selected=model;
   signal(s,spot,'armed',{model});
   return [0,'已装备'+spec.name];
@@ -271,7 +305,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  }else{
   check(op==='fire'&&a.selected===model,'请先装备');
  }
- check(!(a.nextShot>s.now),'请等发射动作结束');
+ check(combatActionReady(a,s),'请等发射动作结束');
  const fireSpec=mounted?{range:cannon.spec.range,delay:cannon.spec.delay,impact:cannon.spec.impact,name:cannon.spec.name,ammo:cannon.spec.ammo}:spec;
  check(fireSpec,'请先装备');
  const {dx,dy}=command;
@@ -291,7 +325,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
   weapon:weaponClassOf(model)||'pistol',model,location:command.location||'torso',
   attacker:p,frontal:command.frontal===true,damage:catalogItem(model)?.class==='airgun'?8:undefined
  });
- a.nextShot=s.now+seconds*fireSpec.delay;
+ markCombatAction(a,s,fireSpec.delay);
  a.lastShot=signal(s,spot,'shot',{dx:shot.dx,dy:shot.dy,hit:!!shot.impact,impact:shot.impact,item:held||{model},source:spot.alias,
   weapon:weaponClassOf(model),ammo:fireSpec.ammo||ammoTypeOf(model),explosive:!!catalogItem(model)?.explosive});
  if(catalogItem(model)?.explosive){
@@ -300,7 +334,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  }
  noteArmoryWitnesses(s,p,spot,shot.people,'shot');
  const struck=shot.impact?.kind;
- const aimedAtSomeone=struck==='player'||struck==='npc';
+ const aimedAtSomeone=struck==='player'||struck==='npc'||struck==='police'||!!shot.impact?.police;
  const assault=aimedAtSomeone||struck==='protected';
  if(shot.impact?.police)notePoliceAssault(s,p,actor,spot);
  reportHealthIncident(s,p,spot,{law:assault?'assault':'discharge',label:assault?(shot.impact?.down&&struck==='player'?'持枪致人重伤倒地':aimedAtSomeone?'持枪伤人':'持枪袭击未遂'):'公共区域发射'+fireSpec.name,
