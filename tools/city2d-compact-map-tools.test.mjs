@@ -34,18 +34,15 @@ test('real entry keeps Find and Equipment separate and compact chrome below the 
  assert.match(controls,/aria-controls="pocket" aria-expanded="false"/);
  assert.match(css,/#viewToolsToggle,#mapToolsToggle\{display:none\}/);
  const touch=css.slice(css.indexOf('/* Official compact map HUD'),css.indexOf('#world63Lake:not([hidden])'));
- assert.match(touch,/\(pointer:coarse\) and \(orientation:landscape\) and \(max-height:500px\)/);
+ assert.match(touch,/@media \(max-width:680px\), \(orientation:landscape\) and \(max-height:500px\)/);
  assert.match(touch,/bottom:5px;gap:2px;padding:3px;max-width:calc\(100% - 16px\)/);
  assert.match(touch,/min-width:44px;min-height:44px/);
  assert.doesNotMatch(touch,/#tools #vehicle\{\s*display:none/);
  assert.match(css,/\.world\{--pad:90px;--inset:10px;--base:63px\}/);
- // Two short labels and full touch targets fit; toolbar top is 55px from
- // the bottom (44px buttons + 6px shell + 5px inset), below the 63px pad.
- for(const w of [320,360,390]){
-  const expandedWorstWidth=5*48+4*2+6;
-  assert.ok(expandedWorstWidth<=w-16);
-  assert.ok(44+6+5<63);
- }
+ assert.match(css,/#tools:not\(\[hidden\]\)\{[^}]*display:flex[^}]*white-space:nowrap/);
+ assert.match(touch,/\.world\[data-map-tools-open\] #tools button\{flex-grow:1\}/);
+ assert.doesNotMatch(touch,/\.world\[data-map-tools-open\] #tools:not\(\[hidden\]\)\{[^}]*display:grid/);
+ assert.match(touch,/--base:max\(63px,env\(safe-area-inset-bottom,0px\)\)/);
  assert.match(js,/if\(world63OwnerPlay\)installCompactMapTools/);
 });
 
