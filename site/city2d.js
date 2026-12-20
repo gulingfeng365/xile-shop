@@ -2160,8 +2160,10 @@ function draw(t){
    crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,npcFrame?.worldMs??society.sceneTime(),changes(),crowd);
   }
   if(world63OwnerPlay&&!indoor()){
-   const metroTile=blocks.find(tile=>tile.subway||tile.terminal);
-   const metroStop=metroTile?{x:metroTile.stops?.['metro-'+metroTile.key]?.[0]??metroTile.x+420,y:metroTile.stops?.['metro-'+metroTile.key]?.[1]??metroTile.y+220}:null;
+   const metroTile=blocks.find(tile=>(tile.subway||tile.terminal)&&tile.stops?.['metro-'+tile.key]);
+   const gate=metroTile?.stops['metro-'+metroTile.key];
+   const clearFootway=(u,v)=>!pedestrianRoadPlace(world.at(u,v),u,v)&&walkable(u,v,0);
+   const metroStop=gate&&clearFootway(gate[0],gate[1])?{x:gate[0],y:gate[1]}:null;
    const occupiedCars=[
     ...visibleRoadScenes,
     ...[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered).map(record=>({
@@ -2182,7 +2184,7 @@ function draw(t){
    }
    npcStreetMobility=sampleNpcStreetMobility({
     tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:npcArtTime,
-    buses,waitingStops,metroDoors:0.8,metroStop,occupied:occupiedCars,stolen:stolenNpcCars
+    buses,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
    crowd.push(...npcStreetMobility.people);

@@ -38,3 +38,28 @@ test('approaching buses leave the waiting rider at the surveyed point throughout
   assert.ok(riders.every(p=>p.travel==='候车'&&p.x===380&&p.y===330));
  }
 });
+
+test('metro street exit follows the pavement and never duplicates a rider in another block',
+ {skip:process.env.CITY_NATIONAL!=='1'},async()=>{
+ const {coreX,coreY}=await import('../site/city2d-grid.js');
+ const {pedestrianRoadPlace}=await import('../site/city2d-streets.js');
+ const tile={key:0,x:coreX,y:coreY,dy:0,boxes:[]};
+ const metroStop={x:coreX+565,y:coreY+204};
+ const clear=(x,y)=>!pedestrianRoadPlace(tile,x,y)&&x<metroStop.x+16;
+ const xs=[];
+ for(let ms=0;ms<24000;ms+=100){
+  const {people}=sampleNpcStreetMobility({tiles:[tile],ms,metroStop,metroDoors:1,clearFootway:clear});
+  const rider=people.find(p=>p.npcMobility==='transit');
+  if(!rider)continue;
+  assert.ok(clear(rider.x,rider.y),rider.travel);
+  xs.push(rider.x);
+ }
+ assert.ok(Math.max(...xs)-Math.min(...xs)>=25);
+ for(let i=1;i<xs.length;i++)assert.ok(Math.abs(xs[i]-xs[i-1])<=2);
+ const other={...tile,key:1,x:tile.x+840};
+ const nearEdge={x:tile.x+832,y:tile.y+280};
+ for(let ms=0;ms<24000;ms+=500){
+  const {people}=sampleNpcStreetMobility({tiles:[tile,other],ms,metroStop:nearEdge,metroDoors:1});
+  assert.ok(people.filter(p=>p.npcMobility==='transit').length<=1);
+ }
+});

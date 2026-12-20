@@ -180,7 +180,7 @@ function yieldDrive(tile,start,end,u,occupied){
 }
 
 export function sampleNpcStreetMobility({
- tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,occupied=[],stolen=[]
+ tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[]
 }={}){
  const people=[],cars=[],hidden=new Set();
  const stats={carBoard:0,carAlight:0,carDrive:0,transitWait:0,transitBoard:0,transitRide:0,transitAlight:0};
@@ -303,7 +303,7 @@ export function sampleNpcStreetMobility({
   const platform=bus?{x:bus.footX,y:bus.footY,mode:'公交',vehicle:bus}
    :waiting?{x:waiting.x,y:waiting.y,mode:'公交',vehicle:null}
    :tram&&tile.avenue.station?{x:tile.x+631,y:tile.y+rail.mid+rail.platform,mode:'有轨电车',vehicle:tram}
-   :metroStop&&Math.hypot((metroStop.x??0)-(tile.x+420),(metroStop.y??0)-(tile.y+280))<500
+   :metroStop&&owns(metroStop.x,metroStop.y)
     ?{x:metroStop.x,y:metroStop.y,mode:'地铁',vehicle:{doors:metroDoors,x:metroStop.x,y:metroStop.y}}
     :null;
   if(!platform)continue;
@@ -334,9 +334,25 @@ export function sampleNpcStreetMobility({
    // Hidden while riding with the vehicle; the moving bus/tram is the visible ride.
   }else if(cycle.phase==='alight'){
    const vx=bus?.doorX??platform.vehicle.x??platform.x,vy=bus?.doorY??platform.vehicle.y??platform.y;
-   rider.x=lerp(vx,platform.x,cycle.u);rider.y=lerp(vy,platform.y+(bus?0:10),cycle.u);
+   rider.x=lerp(vx,platform.x,cycle.u);rider.y=lerp(vy,platform.y+(tram&&!bus?10:0),cycle.u);
    rider.travel='下车';rider.step=walkStep(ms);
    stats.transitAlight++;
+   people.push(rider);
+  }else if(platform.mode==='地铁'){
+   // Exit along a clear pavement and return before the next waiting cycle.
+   // The outside gate is not a train door on the neighbouring traffic lane.
+   let reach=0;
+   for(const sign of [1,-1]){
+    for(let d=2;d<=48;d+=2){
+     const u=platform.x+sign*d;
+     if(!owns(u,platform.y)||!clearFootway(u,platform.y))break;
+     if(d>Math.abs(reach))reach=sign*d;
+    }
+    if(reach===48)break;
+   }
+   rider.x=platform.x+reach*(1-Math.abs(2*cycle.u-1));rider.y=platform.y;
+   rider.dir=Math.sign(reach)*(cycle.u<.5?1:-1)||1;
+   rider.travel=reach?'出站':'候车';rider.step=reach?walkStep(ms):0;
    people.push(rider);
   }else{
    const direction=bus?Math.sign(bus.footX-bus.doorX):0;
