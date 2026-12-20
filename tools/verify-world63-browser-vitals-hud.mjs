@@ -192,6 +192,15 @@ try{
  await until(()=>evalIn("window.stowCount===2"),'manual retry did not submit');
  await evalIn("window.rejectStow()");
  await until(async()=>!(await pendingState())[0],'retry stuck');
+ // A cleared torso must not resurrect legacy armor when no other piece remains.
+ setPerson(equipped,{...slotted,vitals:{natural:0,protection:mixedVest,armor:{torso:null}}});
+ await reloadMap();
+ const empty=await until(async()=>{const r=await hud();return r?.b.shield.value&&r},'missing shield after removing last piece');
+ assert.equal(empty.b.shield.value,'0/30');
+ assert.equal(empty.b.protection.hidden,true);
+ await touch('#mapToolsToggle');
+ await touch('#pocket');
+ assert.equal(await pocket(),null);
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor!=''").get().n,0);
  assert.deepEqual(exceptions,[]);
