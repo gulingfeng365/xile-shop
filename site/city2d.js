@@ -5204,7 +5204,19 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
  suspended:walkingSheetOpen,arrivalHeld:mode=>mode!=='步行'&&pocketModalOpen($),
- atPlatform:(station,mode)=>mode==='步行'?!indoor()&&Math.hypot(x-station.point.x,y-station.point.y)<((station.point.exactBusPoint||station.point.exactFootPoint) ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,station.point.x,station.point.y):arrivedAtTransitPlatform(station,mode),
+ atPlatform:(station,mode)=>{
+  if(mode!=='步行')return arrivedAtTransitPlatform(station,mode);
+  if(indoor())return false;
+  const point=station.point,exact=point.exactBusPoint||point.exactFootPoint;
+  const distance=Math.hypot(x-point.x,y-point.y);
+  // An idle pedestrian can already use this exact station entrance. Finish
+  // the marker only, without stepping into a bumper or initiating a ride.
+  if(point.personalWalk&&!exact&&distance<29&&!path.length&&canPlanAtFeet()&&!$('action').disabled){
+   const id=near(),gate=id?.startsWith('metro-')&&local()[id];
+   if(gate&&gate[0]===point.x&&gate[1]===point.y)return true;
+  }
+  return distance<(exact ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,point.x,point.y)
+ },
  canWalk:()=>(!document.hidden||autoNavKeepsMoving())&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!roadTrip&&!inDetention(),
  canDepart:()=>society?.live()===true,
  currentPosition:()=>[x,y],
