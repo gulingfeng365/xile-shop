@@ -18,14 +18,17 @@ const env=sandbox(),raw=1802480205842;
 let clockPaused=true;
 Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
  WORLD_CLOCK:{fetch:()=>Response.json({worldMs:raw,paused:clockPaused,rate:clockPaused?0:50,revision:1})}});
-const a=await guest(env.db),member=await guest(env.db);
+const a=await guest(env.db),member=await guest(env.db),equipped=await guest(env.db);
 const legacy=newBlankPlayer();delete legacy.generation;delete legacy.vitals;
 const armored={...newBlankPlayer(),cid:'fixture-actual-role',generation:2,fitness:100,health:56,
  vitals:{natural:0,protection:{key:'fixture-only-armor',max:12,durability:0}}};
-for(const u of [a,member])env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(u.id,JSON.stringify(newBlankPlayer()));
+const helmet={key:'helmet-lv2',max:16,durability:4};
+const slotted={...newBlankPlayer(),cid:'fixture-slotted-role',vitals:{natural:0,armor:{head:helmet}}};
+for(const u of [a,member,equipped])env.db.prepare("INSERT INTO society_entities VALUES('people',?,0,?)").run(u.id,JSON.stringify(newBlankPlayer()));
 assert.equal((await initializePausedNationalWorld(env,{worldMs:raw,revision:1})).ok,true);
 // Fixture-only private database values. Browser HTTP stays GET-only.
-for(const [u,row] of [[a,legacy],[member,armored]])env.db.prepare("UPDATE society_entities SET body=? WHERE kind='people' AND entity_id=?").run(JSON.stringify(row),u.id);
+const setPerson=(u,row)=>env.db.prepare("UPDATE society_entities SET body=? WHERE kind='people' AND entity_id=?").run(JSON.stringify(row),u.id);
+for(const [u,row] of [[a,legacy],[member,armored],[equipped,slotted]])setPerson(u,row);
 
 let origin,ownerReads=0;
 const server=createServer(async(req,res)=>{
@@ -41,7 +44,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
 const dir=await mkdtemp(join(tmpdir(),'xlf-refresh-browser.'));
-const child=spawn(chrome,['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
+const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
  '--disable-gpu','--single-process','--no-proxy-server','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:['ignore','ignore','pipe']});
 let stderr='';
 child.stderr.on('data',x=>stderr=(stderr+x).slice(-5000));
@@ -105,10 +108,46 @@ try{
   assert.ok(Object.values(r.b).every(n=>n.fits),JSON.stringify(r));
  }
  await shot('zero');
+
+ assert.equal((await call('Network.setCookie',{name:'__Host-xile_session',value:equipped.token,url:origin+'/',secure:true,path:'/'})).success,true);
+ await call('Page.navigate',{url:origin+'/open-world'});
+ const modern=await until(async()=>{const r=await hud();return r?.b.shield.value==='4/46'&&r},'slotted shield did not paint');
+ await shot('slotted');
+ assert.equal(modern.b.protection.value,'4/16','equipped helmet durability must appear after loading');
+ assert.ok(modern.b.protection.fits);
+ await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ const pocket=()=>evalIn("document.querySelector('[data-worn-protection]:not([hidden])')?.textContent ?? null");
+ const touch=async selector=>{
+  const point=await evalIn(`(()=>{
+   const target=document.querySelector(${JSON.stringify(selector)}),r=target.getBoundingClientRect();
+   const x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);
+   return {x,y,id:hit?.id,hit:target.contains(hit)};
+  })()`);
+  assert.ok(point.hit,selector+' is covered by '+point.id);
+  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:point.x,y:point.y}]});
+  await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ };
+ await touch('#mapToolsToggle');
+ await touch('#pocket');
+ assert.equal(await evalIn("document.querySelector('#armory').open"),true,JSON.stringify(exceptions));
+ await until(async()=>await pocket()==='已穿戴防具 · 耐久 4/16','slotted durability missing in backpack');
+ const visibility=hidden=>evalIn(`(()=>{
+  Object.defineProperty(document,'hidden',{configurable:true,value:${hidden}});
+  document.dispatchEvent(new Event('visibilitychange'));
+ })()`);
+ await visibility(true);
+ assert.equal(await pocket(),null);
+ setPerson(equipped,{...slotted,vitals:{...slotted.vitals,armor:{head:{...helmet,durability:0}}}});
+ await visibility(false);
+ await until(async()=>await pocket()==='已穿戴防具 · 耐久 0/16 · 已耗尽，不再提供额外护盾','foreground did not read depleted armor');
+ await call('Page.reload');
+ const refreshed=await until(async()=>{const r=await hud();return r?.b.protection.value==='0/16'&&r},'reload lost saved zero durability');
+ assert.equal(refreshed.b.shield.value,'0/46');
+ assert.equal(refreshed.b.health.value,'100/100');
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal(env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor!=''").get().n,0);
  assert.deepEqual(exceptions,[]);
- console.log(JSON.stringify({noArmor,worn,exceptions}));
+ console.log(JSON.stringify({noArmor,worn,modern,refreshed,exceptions}));
 }finally{
  sock?.close();
  child.kill('SIGTERM');

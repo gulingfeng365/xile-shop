@@ -1,6 +1,7 @@
 // Display only the last accepted server projection. No local refill, wear,
 // damage, health prediction or new write is allowed on this surface.
-const allowed=Object.freeze({health:100,shield:140,protection:100});
+// Three armor slots and one equipped shield can each contribute up to 100.
+const allowed=Object.freeze({health:100,shield:140,protection:400});
 const injuryLabels=new Map([['minor','轻伤'],['major','重伤'],['requires-care','需要救助']]);
 function reading(snapshot,key){
  const bar=Object.hasOwn(allowed,key)&&snapshot?.[key];

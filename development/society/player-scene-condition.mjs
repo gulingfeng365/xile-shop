@@ -34,8 +34,8 @@ export function sceneInjury(health){
  return health===1?'requires-care':health<=40?'major':health<100?'minor':'none';
 }
 export function sceneCondition(actor,worldMs){
- const {health,natural,naturalMax,protection,armorPieces}=sceneVitals(actor);
- const extra=armorPieces?.length?armorPieces:protection?[protection]:[];
+ const {health,natural,naturalMax,protection:legacyProtection,armorPieces}=sceneVitals(actor);
+ const extra=armorPieces.length?armorPieces:legacyProtection?[legacyProtection]:[];
  // Location armor and a legacy torso vest never stack twice for the same save.
  const extraValue=extra.reduce((n,p)=>n+p.durability,0),extraMax=extra.reduce((n,p)=>n+p.max,0);
  const shield=natural===null?null:{value:Math.min(140,natural+extraValue),max:Math.min(140,naturalMax+extraMax)};
@@ -46,5 +46,5 @@ export function sceneCondition(actor,worldMs){
   ?null:sceneInjury(actor.health);
  return {health:health===null?null:{value:health,max:100},shield,swimTrained,
   ...(injury&&injury!=='none'?{injury}:{}),
-  ...(protection?{protection:{value:protection.durability,max:protection.max}}:{})};
+  ...(extra.length?{protection:{value:extraValue,max:extraMax}}:{})};
 }

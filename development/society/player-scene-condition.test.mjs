@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sceneCondition,sceneInjury} from './player-scene-condition.mjs';
+import {equipWorld63Armor,unequipWorld63Armor} from './world63-combat.mjs';
 
 test('ability belongs to the current character and time; stats remain read-only',()=>{
  const actor={cid:'life-2',generation:2,health:100};
@@ -20,6 +21,31 @@ test('missing meters read as healthy; malformed meters do not self-repair; agein
  assert.deepEqual(sceneCondition({fitness:10,vitals:{natural:30}},0).shield,{value:22,max:22});
  assert.deepEqual(sceneCondition({vitals:{natural:15,protection:{key:'vest',max:12,durability:0}}},0).shield,{value:15,max:42});
  assert.deepEqual(sceneCondition({vitals:{natural:15,protection:{max:12,durability:8}}},0).shield,{value:15,max:30});
+});
+
+test('durability reports the same worn armor counted by the shield, including depleted slots',()=>{
+ const legacy={health:83,vitals:{natural:12,protection:{key:'old-vest',max:12,durability:5}}};
+ assert.deepEqual(sceneCondition(legacy,100).protection,{value:5,max:12});
+
+ const helmet=equipWorld63Armor(legacy,'helmet-lv2');
+ assert.equal(helmet.ok,true);
+ assert.deepEqual(helmet.condition.protection,{value:16,max:16});
+ assert.deepEqual(helmet.condition.shield,{value:28,max:46});
+ const vested=equipWorld63Armor(helmet.actor,'vest-lv4').actor;
+ const armed=equipWorld63Armor(vested,'riotshield').actor;
+ assert.deepEqual(sceneCondition(armed,100).protection,{value:66,max:66});
+ const spent={...armed,vitals:{...armed.vitals,armor:{
+  head:{...armed.vitals.armor.head,durability:0},
+  torso:{...armed.vitals.armor.torso,durability:0}
+ },riotShield:{...armed.vitals.riotShield,durability:0}}};
+ assert.deepEqual(sceneCondition(spent,100).protection,{value:0,max:66});
+ assert.deepEqual(sceneCondition(spent,100).shield,{value:12,max:96});
+ const withoutHelmet=unequipWorld63Armor(spent,'head').actor;
+ assert.deepEqual(sceneCondition(withoutHelmet,100).protection,{value:0,max:50});
+ const withoutVest=unequipWorld63Armor(withoutHelmet,'torso').actor;
+ const legacyOnly=unequipWorld63Armor(withoutVest,'shield').actor;
+ assert.deepEqual(sceneCondition(legacyOnly,100).protection,{value:5,max:12});
+ assert.equal(legacy.vitals.protection.durability,5);
 });
 
 test('only a current, valid reduced health projects the ordinary injury band',()=>{

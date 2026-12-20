@@ -69,7 +69,9 @@ test('worn protection is an authenticated, read-only backpack row and a hidden t
  assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 0/12 · 已耗尽，不再提供额外护盾'});
  bag.update(make(12),'c'.repeat(64));
  assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 12/12'});
- for(const invalid of [make(-1),make(21),make(1,101),make(1,0),make('0'),{me:{sceneCondition:{}}},null]){
+ bag.update(make(150,180),scope);
+ assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 150/180'});
+ for(const invalid of [make(-1),make(21),make(1,401),make(1,0),make('0'),{me:{sceneCondition:{}}},null]){
   bag.update(invalid,scope);
   assert.deepEqual(row,{hidden:true,textContent:''});
  }
