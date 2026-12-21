@@ -11,6 +11,7 @@ import {build,candidate,loop} from './city2d-apricot-grid.mjs';
 import {crossings,crossingBox,compatible,signalPeriod,timetable} from './city2d-bus-slot.mjs';
 import {departures,rebook,requestSlot} from './city2d-apricot-rebook.mjs';
 import {replay,passed} from './city2d-apricot-replay.mjs';
+import {extraFleet} from './city2d-apricot-extra.mjs';
 import {recover} from './city2d-apricot-recover.mjs';
 
 const check=(name,fn)=>test(name,{skip:!national},fn);
@@ -152,4 +153,32 @@ check('同样的总次数不能掩盖路口错配或站停不足',()=>{
  const short=checkLine({...six,service:{...six.service,dwell:9100}});
  assert.ok(short.shortDwell>0);
  assert.ok(!passed(short,1))
+});
+
+check('六路双车试算只使用独立模拟编号，重新搜索可复现 132 秒间隔',()=>{
+ const fleet=extraFleet(plans);
+ const rows=list=>list.map(q=>[q.service.route.key,q.period,q.offset]).sort();
+ assert.deepEqual(rows(extraFleet(plans,true)),rows(fleet));
+ assert.equal(new Set(fleet.map(q=>q.sample(0).route)).size,9);
+ assert.ok(fleet.every(q=>q.sample(0).route.startsWith('simulation/')));
+ const [a,b]=fleet.filter(q=>q.name===six.name);
+ assert.equal(b.offset-a.offset,132000);
+ assert.equal(a.period,264000);
+ assert.equal(b.period,264000);
+ for(let t=0;t<loop;t+=1000)close(a.sample(t),b.sample(t+132000));
+ assert.notEqual(a.service.route.key,b.service.route.key);
+ assert.equal(JSON.stringify(specs),before);
+ assert.throws(()=>extraFleet(plans.slice(1)));
+ const r=replay(fleet,all,10);
+ assert.ok(passed(r,9),JSON.stringify(r));
+ assert.equal(r.pairs,36);
+ assert.equal(r.entries,568);
+ assert.equal(r.dwells,40)
+});
+check('六路双车不共用通行申请或班次窗口',()=>{
+ const [a,b]=extraFleet(plans);
+ const w=a.windows[0],n=all.get(w.key),now={...frame,at:w.from};
+ assert.equal(requestSlot(a,w,n,now).route,a.service.route.key);
+ assert.equal(requestSlot(b,w,n,now),null);
+ assert.equal(rebook([a,b],b,w,4000),null)
 });
