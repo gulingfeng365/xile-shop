@@ -106,6 +106,11 @@ function farmJunction(c,block,cy,end){
 // those have their own dedicated approaches and waterways.
 export function localFootwaySpan(tile,axis,a,side,bays=null){
  const {cx,cy,end,rural,walk}=layout(tile);
+ if(tile.fourLane&&[-1,1].includes(side)){
+  const m=axis==='horizontal'?cy:420;
+  if(Math.abs(a-(axis==='horizontal'?420:cy))<144)return null;
+  return [m+side*161-15,m+side*161+15]
+ }
  if(!tile.key||![-1,1].includes(side)||tile?.lake||tile?.harbor||tile?.avenue||rural)return null;
  if(axis==='vertical'){
   // A canal's crossing and railway flange retain their own surfaces;
@@ -203,6 +208,12 @@ export function pedestrianRoadPlace(tile,x,y){
        v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
   return onRoad(tile,x,y)?'road':null;
  }
+ if(tile.fourLane){
+  const a=Math.abs(u-420),b=Math.abs(v-cy);
+  if(!rural&&(Math.abs(a-166)<=12&&b<=144||Math.abs(b-166)<=12&&a<=144))return 'zebra';
+  return a<=144||b<=144?'road':null
+ }
+ if(tile.busCourt&&u<365&&v>=cy-144&&v<=cy-70)return 'road';
  if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
  if(!rural&&!walk&&[-1,1].some(d=>
   Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68&&v<=cy+67.8||
@@ -213,7 +224,38 @@ export function pedestrianRoadPlace(tile,x,y){
   (tile.network?.spine?Math.abs(u-420)<spineHalf(tile,v):Math.abs(u-roadCenter(tile,v))<=localLane);
  return along||across?'road':null;
 }
+function districtStreet(c,block){
+ const cy=440,mid=420;
+ c.save();
+ rect(c,0,cy-178,840,356,'#d8c7a3');
+ rect(c,mid-178,0,356,720,'#d8c7a3');
+ for(const d of [-1,1]){
+  for(let i=0;i<840;i+=24){
+   line(c,i,cy+144*d,i,cy+178*d,'#c4af89');
+   line(c,mid+144*d,i,mid+178*d,i,'#c4af89')
+  }
+ }
+ rect(c,0,cy-144,840,288,asphalt);rect(c,mid-144,0,288,720,asphalt);
+ for(const vertical of [false,true]){
+  c.save();c.translate(mid,cy);if(vertical)c.rotate(Math.PI/2);
+  for(const d of [-1,1]){
+   const end=vertical?(d>0?280:440):420;
+   for(const s of [-1,1]){
+    line(c,145*d,140*s,d*end,140*s,ivory,2);
+    line(c,196*d,3*s,d*end,3*s,yellow,2);
+    for(let z=207;z<end;z+=39)line(c,z*d,72*s,d*Math.min(z+19,end),72*s,ivory,2)
+   }
+   if(!block.rural){
+    for(let j=-136;j<140;j+=12)rect(c,d*166-12,j,24,6,ivory);
+    line(c,d*190,-d*6,d*190,-d*138,ivory,4)
+   }
+  }
+  c.restore()
+ }
+ c.restore()
+}
 export function streetSurface(c,block={}){
+ if(block.fourLane)return districtStreet(c,block);
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
  if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
   farmJunction(c,block,cy,end);return
@@ -342,6 +384,7 @@ export function streetSurface(c,block={}){
 }
 // Shared road reference used by the painted stop bar, the patrol, and traffic.
 export function roadSignalGround(tile,geometry=layout(tile)){
+ if(tile.fourLane)return {x:tile.x+420,y:tile.y+440,bars:[190,190]};
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;
  return {x:tile.x+(avenue||spine?420:geometry.cx),y:tile.y+(avenue?rail.mid:geometry.cy),
@@ -361,7 +404,7 @@ export function junctionLights(c,tile,t,override){
  c.save();c.translate(tile.x+cx,tile.y+cy);
  for(const [x,y,axis] of [[-85,-86,0],[85,86,0],[-85,86,1],[85,-86,1]]){
   const u=x;
-  c.save();if(tile.network?.spine)c.translate(Math.sign(u)*76,0);
+  c.save();if(tile.fourLane)c.translate(Math.sign(x)*74,Math.sign(y)*74);else if(tile.network?.spine)c.translate(Math.sign(u)*76,0);
   if(c.orbit){c.translate(x,y);stand(c);c.translate(-x,-y)}
   rect(c,x-2,y-25,4,26,'#39473e',1);rect(c,x-5,y-3,10,5,'#495146',2);
   rect(c,x-6,y-49,12,28,'#273b34',4);
@@ -385,7 +428,7 @@ export function roadCenter(tile,v){
 // Bay coordinates drive striping, parking assistance and the driving envelope.
 export function parkingBays(block){
  const {cx,cy,rural}=layout(block);
- if(rural||block.lake||block.avenue)return [];
+ if(rural||block.lake||block.avenue||block.fourLane||block.busCourt)return [];
  const slots=[];
  const right=Math.min(700,cx+178);
  for(const [u,v,length,dir] of [[right,cy+86,126,1],[right+132,cy+86,105,1],[cx+164,cy-86,122,-1]]){
@@ -401,6 +444,8 @@ export function parkingBays(block){
 export function onRoad(tile,x,y){
  if(!tile)return false;
  const u=x-tile.x,v=y-tile.y,dy=v-tile.dy-280;
+ if(tile.fourLane)return Math.abs(dy)<=144||Math.abs(u-420)<=144;
+ if(tile.busCourt&&u<365&&dy>=-144&&dy<=-70)return true;
  if(tile.lake)return Math.abs(dy)<=localLane||Math.abs(u-420)<=localLane;
  if(onRamp(tile,u,v))return true;
  if(tile.network?.spine&&Math.abs(u-420)<spineHalf(tile,v))return true;
@@ -547,6 +592,10 @@ export function installStreetLights(tile,coreBoxes=[]){
    // Outside asphalt and on the street verge, away from station doors and rail.
    admit(x,mid+side*(half+43),125,64)
   }
+ }else if(tile.fourLane){
+  if(!rural||tile.roadTier>=2)for(const s of [-1,1])for(const x of [54,780])admit(x,cy+s*152,138,62)
+ }else if(tile.busCourt){
+  admit(560,cy-88,128,58);admit(80,cy+88,128,58)
  }else if(rural){
   // Quiet country tracks leave the sky dark. Sparse civic or paved sites only.
   if(tile.center||tile.roadTier>=2){
