@@ -1,3 +1,4 @@
+import {createLakeStreamHost} from "./world63-lake-stream.mjs";
 import {beginTrialLakeMotion} from './world63-lake-motion.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +30,7 @@ function setup(t){
  const read=async()=> (await readState(store)).state;
  const receipts=()=>db.prepare('SELECT actor,delta,version FROM society_receipts ORDER BY version').all()
   .map(r=>[r.actor,r.delta,r.version]);
- return {server,trace,db,run,read,receipts};
+ return {server,trace,db,run,read,receipts,store};
 }
 test('only the scoped life receives nonlethal water loss, with exact single-use compensation',async t=>{
  const {read,run,receipts}=setup(t);
@@ -168,4 +169,66 @@ test('dual-phase time measures swimming by motion and damage by the world clock'
  assert.equal(bad.step({...clock,worldMs:from+10000,motionMs:100},[1,0]),false);
  assert.equal(bad.seal(),null);
  assert.equal(beginTrialLakeMotion({...cfg,player:{...cfg.player,cid:'other'}}),null);
+});
+
+async function feed(t){
+ const f=await motionFixture(t);
+ const tick={...trial,room:'street',mode:'foot',tick:0,version:1,foot:start,player:f.cfg.player,clock:f.frame(0)};
+ const host=createLakeStreamHost({trial,officialWorld:world,readTick:()=>tick,db:f.store});
+ function step(axis=[0,0]){
+  tick.tick++;tick.clock=f.frame(tick.tick*100);
+  return host.steer(axis);
+ }
+ return {...f,tick,host,step};
+}
+test('private stream binds server pose, life and 60 inputs, one concurrent settlement and guarded rollback',async t=>{
+ const {host,read,receipts,step}=await feed(t);
+ const before=await read();
+ assert.ok(host.begin());
+ for(let n=1;n<=60;n++)assert.ok(step(n<8?[1,0]:[0,0]));
+ const [ok,replay]=await Promise.all([host.settle(),host.settle()]);
+ assert.equal(ok.applied,true,ok.reason);
+ assert.equal(replay.applied,false);
+ const after=await read(),p=after.people[trial.uid];
+ assert.equal(p.health,1);
+ assert.equal(p.vitals.natural,0);
+ assert.deepEqual(p.vitals.armor,before.people[trial.uid].vitals.armor);
+ assert.deepEqual(after.people.other,before.people.other);
+ assert.equal((await ok.rollback()).applied,true);
+ assert.equal((await ok.rollback()).applied,false);
+ assert.deepEqual(await read(),before);
+ assert.deepEqual(receipts(),[['',0,2],['',0,3]]);
+ assert.equal(host.begin(),false);
+});
+test('no client pose, skipped ticks, life switch, stale origin or two-sample settlement',async t=>{
+ for(const patch of [{tick:3},{generation:4},{uid:'other'},{cid:'other-life'},{mode:'car'},{version:2},{room:'home'}]){
+  const {host,step,tick,receipts}=await feed(t);
+  assert.ok(host.begin());assert.ok(step());
+  Object.assign(tick,patch);
+  assert.equal(step(),false);
+  assert.equal((await host.settle()).applied,false);
+  assert.deepEqual(receipts(),[]);
+ }
+ for(const bad of [{x:0,y:0},[1,0,1],[0,NaN],Object.assign([1,0],{at:1})]){
+  const {host,step}=await feed(t);
+  assert.ok(host.begin());assert.equal(step(bad),false);
+ }
+ const {host,step,tick}=await feed(t);
+ tick.foot=undefined;
+ assert.equal(host.begin(),false);
+ tick.foot=[0,0];assert.equal(host.begin(),false);
+ tick.foot=start;assert.ok(host.begin());
+ assert.ok(step());assert.ok(step());
+ assert.equal((await host.settle()).applied,false);
+});
+test('reject changed persisted swimmer or revoked identity at final lookup',async t=>{
+ for(const revoke of [true,false]){
+  const {host,db,step,tick,receipts}=await feed(t);
+  assert.ok(host.begin());
+  for(let i=0;i<60;i++)assert.ok(step());
+  if(revoke)tick.uid='other';
+  else db.prepare("UPDATE society_entities SET body=json_set(body,'$.fitness',81) WHERE entity_id=?").run(trial.uid);
+  assert.equal((await host.settle()).applied,false);
+  assert.deepEqual(receipts(),[]);
+ }
 });
