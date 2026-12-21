@@ -103,6 +103,24 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
  return !!roadVehicleContact([body],moverFrom,relative,{allowSeparatingTurn:true});
 }
 
+// Only the surveyed westbound berths. A person in the lane just beyond
+// the stop can strand a long vehicle across the passenger door. Hold new
+// entries upstream, leaving existing actors free to clear the approach.
+function blockedBerths(berths,solid){
+ const boxes=[];
+ for(const {x,y} of berths){
+  const lane=y+40;
+  if(!solid.some(p=>p.kind==='pedestrian'&&p.level==='surface'&&
+   (p.roadPlace==='road'||p.roadPlace==='zebra')&&p.x>=x-360&&p.x<x&&Math.abs(p.y-lane)<36))continue;
+  // A 240-unit bus centred 36 units east of the door. If its rear
+  // reaches the junction, leave the entire crossing unobstructed.
+  const left=x-84,right=x+156,cross=Math.floor(x/840)*840+420;
+  const limit=right>=cross-80&&right<cross+80?cross+80:right;
+  boxes.push({x:(left+limit)/2,y:lane,c:1,s:0,halfLength:(limit-left)/2,halfWidth:30,level:'surface'});
+ }
+ return boxes;
+}
+
 // Ordinary traffic's physical street pose, shared by rendering *and* the
 // local pedestrian/car collision solver. A timetable/clock provides targets;
 // no overlapping pose is published just because it appears in that sample.
@@ -111,11 +129,12 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[]}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
   lastTime=now;
+  const boxes=blockedBerths(berths,solid);
   const pending=new Map(),output=[];
   for(const wanted of actors){
    if(!wanted.route){output.push(wanted);continue}
@@ -142,10 +161,12 @@ export function createAmbientMotion(){
    unmoved.delete(key);
    const wantedBody=footprint(wanted);
    if(!wantedBody)continue;
+   const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
+    ?boxes.filter(box=>!entry||entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
    if(!entry){
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
-    if(solid.some(b=>tooClose(wanted,wantedBody,b))||
+    if(keepClear.some(b=>overlap(wantedBody,b))||solid.some(b=>tooClose(wanted,wantedBody,b))||
        busPriority.some(group=>group.some(b=>(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
@@ -176,7 +197,7 @@ export function createAmbientMotion(){
     return {...wanted,x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f)}
    };
    let accepted=wantedStep,pose=at(accepted),body=footprint(pose)??entry.body;
-   const obstacles=[...solid,...unmoved.values()];
+   const obstacles=[...solid,...keepClear,...unmoved.values()];
    // A driver already occupying the certified path must be able to clear
    // it, rather than being frozen in front of the approaching bus.
    const reserving=busPriority.map(group=>group.filter(b=>!b.departureOnly&&near(entry.body,b,55)&&crossing(entry.body,b)))
