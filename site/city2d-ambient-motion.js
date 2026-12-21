@@ -251,7 +251,16 @@ export function createAmbientMotion(){
      const front=(c.y-node.y)*c.d+body.halfLength;
      return front>=-node.bars[1]-12&&front<=-node.bars[1]
     });
-    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[waiting?0:2,2]}]])))
+    // When an approaching bus cannot obtain a full-length exit gap
+    // between right turners, leave it one turn. The three-second
+    // yield above remains in force for a waiting side street.
+    const busWaiting=!waiting&&[...previous.values()].some(({car:c,body,heldSince})=>{
+     if(!c.bus||c.axis!==0||c.d!==-t.network.closed||c.parkTurn||
+        heldSince==null||now-heldSince<6000||Math.abs(c.y-node.y)>72)return false;
+     const front=(c.x-node.x)*c.d+body.halfLength;
+     return front>=-node.bars[0]-12&&front<=-node.bars[0]
+    });
+    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[waiting?0:2,busWaiting?0:2]}]])))
    }
    return giveWay.get(t)
   }
