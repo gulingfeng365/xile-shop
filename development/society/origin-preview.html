@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN" data-nation="63">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出生地与点数 · 隔离试玩</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f2e34;color:#e6f6e9;font:16px/1.6 system-ui}
+main{width:min(540px,94vw);margin:6vh auto;padding:20px;border:1px solid #456865;border-radius:22px;background:#163d41}
+small,p{color:#b2d3ca}h1{font-size:25px;margin:0 0 8px}fieldset{border:0;padding:0;display:grid;gap:10px}
+select,button{font:inherit;color:#103831;background:#d5efe6;border-radius:10px;border:none;padding:10px;min-height:45px;width:100%}
+button{font-weight:700;background:#ffda89;margin-top:10px;cursor:pointer}button:disabled,select:disabled{opacity:.5}
+output{color:#ffd689}li{padding:8px 0;border-bottom:1px solid #456865}ol{padding-left:24px}
+</style>
+<main>
+<small>隔离试玩 · 不连接账号或钱包</small>
+<h1>选择出生地</h1>
+<p>每名测试角色有 3 点。可以选择指定区域，也可以保留点数随机分配。确认后会在本页保留空位记录。</p>
+<div id="choices"></div>
+<button id="add" disabled>分配第一名角色</button>
+<p id="message" role="status"></p>
+<ol id="log"></ol>
+<small>仅检查街区的静态通行条件。刷新页面会清空测试角色。</small>
+</main>
+<script type="module">
+import {allocateOrigin,mountOriginChoice} from './origin-preview.mjs';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {streetStops} from '../../site/city2d-geometry.js';
+import {wards} from '../../site/city2d-atlas.js';
+import {cityNames} from '../../site/city2d-cities.js';
+const el=id=>document.getElementById(id);
+const world=region(simulate(0)),scenario={actors:{}};
+world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
+const add=el('add'),message=el('message');let amount=0,choice;
+mountOriginChoice(el('choices'),()=>3,event=>{
+ choice=event.choice;add.disabled=!event.valid;message.textContent=''
+});
+add.onclick=()=>{
+ const id='preview'+amount;
+ const actor=scenario.actors[id]={seed:amount*7919,newPlayer:true,points:3};
+ try{
+  const point=allocateOrigin(world,scenario,id,choice,()=>true);
+  const city=cityNames[point.city],area=wards[point.ward].name;
+  const title=area.startsWith(city)?area:city+area;
+  const row=document.createElement('li');
+  row.textContent=title+'　'+point.i+' · '+point.j+'，落点 ('+point.x+', '+point.y+')，剩余 '+actor.points+' 点';
+  el('log').prepend(row);amount++;
+  message.textContent='已分配 '+amount+' 名测试角色';add.textContent='继续分配新角色'
+ }catch(error){delete scenario.actors[id];message.textContent=error.message}
+};
+</script>
+</html>
