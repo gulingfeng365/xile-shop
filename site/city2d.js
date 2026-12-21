@@ -6216,6 +6216,12 @@ function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,slice
  }
  return best;
 }
+function previewBusServices(from,to){
+ const request={from,to,accessUnits:Math.max(regionalPlanningAccess,Math.hypot(to.x-from.x,to.y-from.y))};
+ const lines=[...silverService.services(),...regionalBus.planningServices(world,request),
+  ...campusFederalValidation.planningServices(world,request)];
+ return [...new Map(lines.map(leg=>[JSON.stringify([leg.line.route,leg.from,leg.to]),leg])).values()];
+}
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
   tell('请先到街上并离开正在使用的车辆，再使用自动出行。');return;
@@ -6232,7 +6238,8 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(!surveyResult||!canPlanAtFeet()||!samePoint(surveyResult.from,{x,y})||!surveyResult.scope||
      surveyResult.scope!==society.visualReturnScope()||society.sessionRejected())return false;
   const p=surveyResult.plan;
-  return silverService.serves(p)&&samePoint(p.checkedStart,platform(p.from))&&samePoint(p.checkedEnd,platform(p.to))&&
+  return previewBusServices(surveyResult.from,destination).some(leg=>leg.line.mode==='公交'&&leg.line.route===p.line.route&&
+   leg.from===p.from&&leg.to===p.to&&leg.line.name===p.line.name)&&samePoint(p.checkedStart,platform(p.from))&&samePoint(p.checkedEnd,platform(p.to))&&
    walkable(x,y,0)&&walkable(destination.x,destination.y,0);
  };
  function resumeSurvey(){
@@ -6286,7 +6293,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   if(busRequested&&!checking&&!surveyDone&&['unavailable','walk'].includes(plan.kind)&&Math.hypot(x-px,y-py)>3400){
    if(!survey){
     const from={x,y},scope=society.visualReturnScope();
-    const search=surveyBusWalks(from,destination,silverService.services(),platform,{width:world.w,passable:(u,v)=>walkable(u,v,0),
+    const search=surveyBusWalks(from,destination,previewBusServices(from,destination),platform,{width:world.w,passable:(u,v)=>walkable(u,v,0),
      roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
     survey={search,from,scope};setTimeout(resumeSurvey,0);
    }
