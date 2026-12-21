@@ -91,8 +91,9 @@ export function section(road,u){
  return {mid:440+(rail.mid-440)*f,half:localLane+((road.tram?rail.half:express.half)-localLane)*f,mix:f}
 }
 export function railClock(t,dir=1){
- const phase=((streetMotionMs(t)/1000+(dir<0?7:0))%16+16)%16;
- return {phase,waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
+ const seconds=streetMotionMs(t)/1000+(dir<0?7:0);
+ const phase=((seconds%16)+16)%16;
+ return {phase,cycle:Math.floor(seconds/16),waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
 }
 
 // 2号线首开两站。时间源是正式世界；线路没有单独启动时间。
