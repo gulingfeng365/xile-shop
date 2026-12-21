@@ -1,6 +1,6 @@
 import {g102LuggageCarrying,g102LuggageCooldown,g102NearbyRack,g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
-import {atG102JourneyNeighbor,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
+import {atG102JourneyNeighbor,g102RestSeat,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
 import {transitVehicle,transitSize} from './city2d-vehicles.js';
@@ -409,13 +409,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
- function draw(mode,color,style,update,model,controls){
+ function draw(mode,color,style,update,model,controls,onMissingClock){
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
    if(!dialog.open&&hud.hidden&&!flightHud)return;
    frame=requestAnimationFrame(tick);
-   if(!hud.hidden||flightHud){if(clockReady())update(clock());return}
+   if(!hud.hidden||flightHud){if(clockReady())update(clock());else onMissingClock?.();return}
    else if(model!=null)distanceScene(screen,t,mode,model,bearing+(controls?.state.heading||0)*8/Math.PI,controls?.state.altitude);
    else if(bearing&&transitSize[mode]){
     const c=screen.getContext('2d'),a=bearing*Math.PI/8;
@@ -819,26 +819,39 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
      status.setAttribute('role','status');
      let busy=false;
      const resting=()=>{const current=railRecord?.()?.railJourney;return current?.id===seat.id?current:null};
+     // Mirror the server's strict finish-before-arrival check. A rest
+     // already registered may still finish in the last few seconds.
+     const restAction=t=>{
+      const me=railRecord?.(),current=railwayPassage(me?.railJourney,line,me?.generation);
+      if(!current||current.id!==seat.id||current.generation!==seat.generation||current.from!==seat.from||current.to!==seat.to||
+         !Number.isFinite(t)||t<current.departMotion)return ['正在核对行程'];
+      if(t>=current.arriveMotion)return ['正在到站'];
+      const data=current.cabinRest;
+      if(data?.completedAt!=null)return ['本程已小憩'];
+      if(!data&&t+g102RestSeat.duration>=current.arriveMotion)return ['即将到站，暂停小憩'];
+      if(!Number.isFinite(me.energy)||me.energy<0||me.energy>100)return ['正在核对体力'];
+      if(!data&&me.energy===100)return ['体力已满'];
+      if(data&&!Number.isFinite(data.readyMotion))return ['正在核对小憩'];
+      if(data&&t<data.readyMotion)return ['小憩中 · '+Math.ceil((data.readyMotion-t)/1000)+' 秒'];
+      const [u,v]=position();
+      if(!game.dataset.cabin||!atG102RestSeat(u,v))return ['请走到小憩位'];
+      return data?['结束小憩','cabinRestFinish']:['在座位旁小憩','cabinRest'];
+     };
      const rest=btn(details,'在座位旁小憩',async()=>{
-      const current=resting(),before=current?.cabinRest,now=clock(),[u,v]=position();
-      if(busy||!current||!game.dataset.cabin||!Number.isFinite(now)||!atG102RestSeat(u,v)||
-         before&&now<before.readyMotion||before?.completedAt!=null)return;
+      const [,op]=restAction(clock());
+      if(busy||!op)return;
       busy=true;rest.disabled=true;
       try{
-       const result=await railLife({op:before?'cabinRestFinish':'cabinRest',line:'G102',journey:seat.id});
+       const result=await railLife({op,line:'G102',journey:seat.id});
        if(status.isConnected)status.textContent=result?.error||result?.me?.history?.[0]||'暂未确认，请再试。'
       }catch{
        if(status.isConnected)status.textContent='暂未确认，请再试。'
       }finally{busy=false;paintCabinRest?.(clock())}
      });
      paintCabinRest=t=>{
-      const current=resting(),data=current?.cabinRest,[u,v]=position();
-      const nearby=atG102RestSeat(u,v);
-      const wait=data&&Number.isFinite(t)?Math.max(0,Math.ceil((data.readyMotion-t)/1000)):0;
-      const label=data?.completedAt!=null?'本程已小憩':wait?'小憩中 · '+wait+' 秒':
-       !nearby?'请走到小憩位':data?'结束小憩':'在座位旁小憩';
+      const [label,op]=restAction(t);
       if(rest.textContent!==label)rest.textContent=label;
-      rest.disabled=busy||!current||!nearby||!!wait||data?.completedAt!=null||!Number.isFinite(t)
+      rest.disabled=busy||!op
      };
      paintCabinRest(clock());
      if(isG102CabinLeg(leg)){
@@ -1048,7 +1061,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     railRatio=progress.position;
     paintRailPosition()
    }
-  },line.model,controls)
+  },line.model,controls,()=>paintCabinRest?.(null))
  }
  function carsPage(){
   reset('私家车库');
