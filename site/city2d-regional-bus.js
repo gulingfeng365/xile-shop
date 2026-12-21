@@ -182,6 +182,19 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
   finderServices(world){
    return finderStatus(world)==='ready'?cache.get(finder.key).services(world):[]
   },
+  approachService(world,leg){
+   scope(world);
+   if(!world||leg?.line?.mode!=='公交'||leg.from===leg.to)return null;
+   const spec=byStop.get(leg.from)?.find(s=>s.key===leg.line.route&&s.stops.some(p=>p.name===leg.to));
+   if(!spec)return null;
+   const a=adapter(spec),at=center(spec);
+   if(a.state(world,at.x,at.y)==='validating'){
+    a.pump(world,{...at,budgetMs:3,maxSteps:128});
+    return 'validating';
+   }
+   return a.services(world).find(l=>l.from===leg.from&&l.to===leg.to&&l.line.route===leg.line.route&&
+    l.line.name===leg.line.name)??null;
+  },
   planningServices(world,{from,to,accessUnits}={}){
    scope(world);
    if(!world||![from?.x,from?.y,to?.x,to?.y,accessUnits].every(Number.isFinite)||accessUnits<=0){

@@ -203,3 +203,30 @@ test('a distant verified route can be previewed without spawning or boarding a l
  campus.planningServices(world);
  assert.equal(campus.services(world).length,0);
 });
+
+test('remote approach reload surveys only the selected live direction and cannot mint a local seat',()=>{
+ const api=regionalCityBuses({specs:[campusFederalBus]});
+ const leg=services.find(l=>l.from==='总统府西北站');
+ assert.equal(api.state(world,goal.x,goal.y),'out-of-area');
+ const load=()=>api.approachService(world,leg);
+ assert.equal(api.approachService(world,{...leg,to:leg.from}),null);
+ assert.equal(api.approachService(world,{...leg,line:{...leg.line,route:'missing'}}),null);
+ let result=load();
+ assert.equal(result,'validating');
+ for(let n=0;result==='validating'&&n<2000;n++)result=load();
+ assert.equal(result?.from,leg.from);
+ assert.equal(result.to,leg.to);
+ assert.equal(api.services(world).length,0);
+ assert.equal(api.at(world,1200,campusFederalBus.key),null);
+ const stop=api.platform(world,leg.from);
+ assert.ok(Math.hypot(stop.x-goal.x,stop.y-goal.y)>4000);
+ const run=new Function('regionalBus','campusFederalValidation','world','x','y','walkable','pedestrianRoadPlace',
+ 'transportStops','transitPlatformPoint','surveyBusWalks',
+ entry.slice(entry.indexOf('function remoteBusApproach('),entry.indexOf('function updateAutoTrip('))+'return remoteBusApproach')(
+  api,api,world,goal.x,goal.y,walkable,pedestrianRoadPlace,points,n=>n,survey);
+ const trip={leg,destination:old,legs:[leg],longEgress:true,state:'verify-approach'};
+ let next=run(trip);
+ for(let i=0;i<1000&&next==='validating';i++)next=run(trip);
+ assert.equal(next?.name,leg.from);
+ assert.deepEqual(next.walkingProof.points.at(-1),[stop.x,stop.y]);
+});
