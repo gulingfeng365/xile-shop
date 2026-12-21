@@ -109,3 +109,35 @@ for(const fps of [15,30,60,120])test('driver checks the pedestrian at the last r
  const rolling=run(9000+1000/fps).find(v=>v.route==='east');
  assert.ok(rolling.x>start.x&&rolling.x-start.x<=220/fps);
 });
+
+const berth={x:7888670,y:8342284},laneY=berth.y+40;
+const blockingFoot={x:berth.x-92,y:laneY,halfLength:8.25,halfWidth:8.25,c:1,s:0,
+ level:'surface',kind:'pedestrian',roadPlace:'road'};
+const westbound=(dx,route='h11586/9436/-1')=>({...make(route,berth.x+dx,laneY,Math.PI),axis:0,d:-1,shape:'v-coach'});
+for(const fps of [15,30,60,120])test('keep the surveyed Northwest berth clear and release after a crossing '+fps,()=>{
+ const world={},advance=createAmbientMotion();
+ let stopped=false,passed=false;
+ for(let i=0;i<fps*16;i++){
+  const t=i/fps;
+  const [car]=advance([westbound(620-t*110)],t*1000,
+   {world,footprint,berths:[berth],solid:t<10?[blockingFoot]:[],isVisible:()=>true});
+  assert.ok(car);
+  if(t<10){
+   assert.ok(car.x-footprint(car).halfLength>=berth.x+270-1e-5);
+   stopped||=!!car.brake;
+  }else if(car.x<berth.x)passed=true;
+ }
+ assert.ok(stopped&&passed);
+});
+test('berth protection preserves existing poses, other lanes, and an unblocked stop',()=>{
+ const world={},solid=[blockingFoot],advance=createAmbientMotion(),args={world,solid,footprint,berths:[berth]};
+ const atStop=westbound(75);
+ assert.equal(advance([atStop],0,args).length,0);
+ assert.equal(advance([atStop],40,{...args,solid:[]})[0].x,atStop.x);
+ const kept=advance([atStop],80,args);
+ assert.equal(kept[0].x,atStop.x);
+ const east={...make('h11586/9435/1',berth.x+40,laneY+72),axis:0,d:1};
+ assert.ok(createAmbientMotion()([east],0,args).length);
+ for(const foot of [{...blockingFoot,level:'underpass'},{...blockingFoot,y:laneY+72},{...blockingFoot,roadPlace:null}])
+  assert.ok(createAmbientMotion()([atStop],0,{...args,solid:[foot]}).length);
+});
