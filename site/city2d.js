@@ -5581,7 +5581,9 @@ const releasedDistricts=regionalSeparatedRelease({
 },transportStops);
 const spokes=world63OwnerPlay&&national?districtSpokes(transportLines,transportStops,width,originY):[];
 const spaced=interlineDistricts(releasedDistricts,spokes);
-const {primary:regionalOpening,pending:regionalPending}=interlineDistricts({primary:spaced.primary,pending:[]},spaced.pending,true);
+const parallel=interlineDistricts({primary:spaced.primary,pending:[]},spaced.pending,true);
+const regradedSpokes=world63OwnerPlay&&national?districtSpokes(transportLines,transportStops,width,originY,true):[];
+const {primary:regionalOpening,pending:regionalPending}=interlineDistricts(parallel,regradedSpokes,true);
 const regionalRoutes=regionalOpening.flatMap(s=>s.runs??[s]);
 regionalPending.push(...existingRegional.pending);
 const regionalBus=regionalCityBuses({specs:regionalOpening,cityName:city=>cityNames[city]});
