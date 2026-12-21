@@ -226,3 +226,20 @@ test('city-qualified searches select registered areas before similarly named doo
  }
  assert.equal(searchDestinations(rows,'云埠市 杏花旧坊').length,0);
 });
+test('repeated finder updates recompute distance, aliases, eligibility and current row',()=>{
+ const a={key:'a',name:'小路',aliases:['站台'],near:[2,3]},b={key:'b',name:'车场',aliases:['站台'],near:[80,3]};
+ const find=(rows,query='站台',at=[2,3])=>searchDestinations(rows,query,at);
+ assert.deepEqual(find([a,b]),[a,b]);
+ assert.deepEqual(find([a,b],'站台',[80,3]),[b,a]);
+ a.aliases[0]='商店';
+ assert.deepEqual(find([a,b]),[b]);
+ a.name='站台';
+ assert.deepEqual(find([a,b]),[a,b]);
+ assert.deepEqual(find([a,b],'商店'),[a]);
+ a.aliases.length=0;
+ assert.deepEqual(find([a,b],'商店'),[]);
+ assert.deepEqual(find([b]),[b]);
+ const replacement={...b,name:'当前站',aliases:[]};
+ assert.deepEqual(find([replacement]),[]);
+ assert.equal(find([replacement],'当前站')[0],replacement);
+});
