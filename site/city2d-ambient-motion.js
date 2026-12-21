@@ -228,8 +228,17 @@ export function createAmbientMotion(){
   const giveWay=new Map();
   function approach(car){
    if(!car?.route||!world?.at||!(/^[hv][0-9]/.test(car.route)))return canAdvance;
-   const t=world.at(car.x,car.y);
-   if(!t?.network?.closed)return canAdvance;
+   let t=world.at(car.x,car.y);
+   if(!t?.network?.closed){
+    // A coach can reach the give-way bar while its centre is still
+    // in the previous block. Check the next tile before the crossing.
+    if(!t||car.axis!==1||car.parkTurn||Math.abs(car.d)!==1)return canAdvance;
+    const edge=t.y+(car.d>0?560+t.dy:0);
+    if((edge-car.y)*car.d>92)return canAdvance;
+    const next=world.at(car.x,edge+car.d);
+    if(next?.network?.closed!==car.d)return canAdvance;
+    t=next
+   }
    if(!giveWay.has(t)){
     const node={signal:true,x:t.x+420,y:t.y+280+t.dy,bars:[232,158],widths:[72,72]};
     // A continuous stream on the main road can otherwise starve
