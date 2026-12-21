@@ -4383,6 +4383,12 @@ function setWaypoint(next){
 }
 $('bearing').onclick=()=>{
  const focused=document.activeElement===$('bearing');
+ if(waypoint?.entry&&car&&Math.hypot(waypoint.x-x,waypoint.y-y)<=64){
+  const e=waypoint.entry;
+  if(e.vehicle===drivingRegistered&&!reverse&&Math.cos(bodyYaw-e.angle)>=.5){
+   beginRoad(e.destination,e.finish,e.expressId);return
+  }
+ }
  if(waypoint?.transit){
   if(!cancelAutoTrip())transitGuide?.cancel();
  }else setWaypoint(null);
@@ -4399,6 +4405,12 @@ function compass(){
     if(!waypoint.depotKey)setWaypoint(null);
     else $('bearingCopy').textContent=arrivedCopy;
     return
+  }
+  if(waypoint.entry&&car&&waypoint.entry.vehicle===drivingRegistered&&Math.hypot(dx,dy)<=64){
+   const ready=!reverse&&Math.cos(bodyYaw-waypoint.entry.angle)>=.5;
+   const label=ready?'点此驶入 '+waypoint.name:'请挂前进挡并对准入口 · 点击取消';
+   if($('bearingCopy').textContent!==label)$('bearingCopy').textContent=label;
+   $('bearing').setAttribute('aria-label',label);return
   }
   if(Math.hypot(dx,dy)<=22&&!waypoint.transit&&!waypoint.pickup){
     tell('已到 '+waypoint.name+'。');
@@ -4704,6 +4716,60 @@ function roadPassFor(key){
  try{storage=window.localStorage}catch{}
  return roadAccount(storage,'xile.road.trial.1:'+JSON.stringify([society?.visualReturnScope()??'guest',key]))
 }
+// The practice car never joins the player's world, garage or ledger.
+function tollExercise(link,etc){
+ const q=motorway(...seats[link.from].center.map(n=>n*24000),link.to,{surveyOnly:true,expressId:link.id});
+ if(!q?.gates?.length)return;
+ const mem=new Map(),account=roadAccount({getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)},'practice');
+ account.enable(etc);q.etc=etc;q.issue=account.issue;
+ const gate=q.gates[0];
+ q.at=Math.max(0,gate.at-960);q.speed=390;q.cruise=true;
+ return {q,gate,account,step(dt){
+  if(q.waitingGate||q.at>=gate.at+420)return;
+  driveRoad(q,dt,true,0,false,false,660,410)
+ },pay(){
+  if(!q.waitingGate||!passGate(q,gate,'人工'))return false;
+  delete q.waitingGate;return true
+ }}
+}
+function openTollPractice(link){
+ const popup=document.createElement('dialog'),title=document.createElement('strong'),view=document.createElement('canvas');
+ const status=document.createElement('p'),note=document.createElement('small'),controls=document.createElement('div');
+ popup.style.cssText='width:min(540px,92vw);box-sizing:border-box;max-height:90dvh;overflow:auto;background:#103c40;color:#fff;border:1px solid #609893;border-radius:16px;padding:16px';
+ title.textContent=link.id+' · '+cityNames[link.from]+' → '+cityNames[link.to]+' · 收费站练习';
+ view.width=780;view.height=470;view.style.cssText='position:static;display:block;width:100%;height:auto;margin:12px 0;border-radius:10px';
+ const c=view.getContext('2d');
+ note.textContent='独立练习车自动驶近，每次从 100 点开始。不改变角色位置、车辆或余额。';
+ status.style.cssText='font-size:15px;line-height:1.6;margin:6px 0';
+ controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';
+ let run,frame,last;
+ const manual=button('练习人工通道',()=>start(false)),auto=button('练习 ETC',()=>start(true));
+ const pay=button('人工缴费 2 点',()=>{if(run.pay()){last=performance.now();draw(last)}});
+ const close=button('结束练习',()=>popup.close());
+ for(const b of [pay,manual,auto,close]){
+  b.style.cssText='padding:9px 12px;font-size:14px;border:0;border-radius:8px;color:#133e40;background:#e2f3ed';
+  controls.append(b)
+ }
+ pay.style.background='#ffda87';
+ popup.append(title,view,status,note,controls);document.body.append(popup);
+ popup.onclose=()=>{cancelAnimationFrame(frame);popup.remove()};
+ function draw(now){
+  if(!popup.open)return;
+  const {q,gate,account}=run;
+  let dt=Math.max(0,Math.min(.2,(now-last)/1000));last=now;
+  while(dt>0){const t=Math.min(dt,.025);run.step(t);dt-=t}
+  const yaw=-Math.PI/2-q.point(q.at).heading;
+  paintRoad(c,q,view.width,view.height,1,yaw,now,{style:'sedan',color:'#ecb348',brake:!!q.waitingGate,beam:'off',spin:q.at/8},treeStamp);
+  pay.hidden=!q.waitingGate;
+  const done=q.at>=gate.at+420;
+  status.textContent=(gate.paid?q.receipt.method+' 已放行 · 余额 '+account.read().balance+' 点':q.waitingGate?'车辆已停稳，请点击人工缴费':roadLabel(q))+' · '+Math.round(kmh(q.speed))+' km/h';
+  if(!done&&!q.waitingGate)frame=requestAnimationFrame(draw)
+ }
+ function start(etc){
+  cancelAnimationFrame(frame);run=tollExercise(link,etc);last=performance.now();draw(last)
+ }
+ popup.showModal();start(false)
+}
 function fillRoadGuide(){
  const box=$('roadGuide');
  if(!box)return;
@@ -4729,11 +4795,15 @@ function fillRoadGuide(){
   line('当前车辆 · '+data.balance+' 点 · '+(data.etc?'ETC 已开启':'人工收费'));
   box.append(button(data.etc?'关闭 ETC':'开启 ETC',()=>{
    if(!account.enable(!data.etc)){line('无法保存，请允许本机存储。');return}
+   if(roadTrip&&drivingRegistered===key)roadTrip.etc=!data.etc;
    fillRoadGuide()
   }));
   if(data.balance<100)box.append(button('免费补至 100 点',()=>{if(account.refill())fillRoadGuide()}));
   for(const r of data.log.slice(0,5))line(r.id+' '+cityNames[r.from]+' → '+cityNames[r.to]+' · '+r.method+' −'+r.fee+' 点')
  }else line('取得车辆后可在此为车辆开启 ETC。');
+ const links=expressLinks();
+ const example=links.find(l=>l.from===city)||links[0];
+ if(example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
  const list=document.createElement('details'),title=document.createElement('summary');
  title.textContent='全国高速路段与收费站';list.append(title);
  for(const edge of expressLinks()){
@@ -4766,8 +4836,13 @@ function refreshToll(trip){
  const refill=button('免费补至 100 点',()=>{
   copy.textContent=trip.account.refill()?'余额 100 点，请点人工缴费。':'无法保存，请允许本机存储。'
  });
- box.append(copy,pay,refill);
- for(const b of [pay,refill])b.style.cssText='padding:9px;margin:3px;background:#eefbf4;color:#124840;border:0;border-radius:7px';
+ const exit=button('挂倒挡退出收费口',()=>{
+  if(roadTrip!==trip||trip.waitingGate!==gate||trip.speed!==0||gate.paid)return;
+  if(!reverse)toggleReverse();
+  if(reverse){delete trip.waitingGate;box.remove();tell('已挂倒挡，向上加速退离收费口。本段未扣费。')}
+ });
+ box.append(copy,pay,refill,exit);
+ for(const b of [pay,refill,exit])b.style.cssText='padding:9px;margin:3px;background:#eefbf4;color:#124840;border:0;border-radius:7px';
  worldViewport.append(box)
 }
 let nextRegisteredRoad=null;
@@ -4797,9 +4872,10 @@ function beginRoad(destination,finish=null,expressId=null){
   },{canEnter:p=>driveSurface(world.at(p.x,p.y),p.x,p.y)==='paved'&&clearDriveHull(world,drivenStreetModel(),p.x,p.y,p.heading)});
   if(mouth.state!=='ready'){
    nextRegisteredRoad=null;
-   if(mouth.state==='before-entry'&&driveSurface(world.at(mouth.target.x,mouth.target.y),mouth.target.x,mouth.target.y)==='paved'){
-    setWaypoint({name:'公路接入参考点',x:mouth.target.x,y:mouth.target.y});
-    tell('还未到可接入的位置。已标记公路参考点；请沿实际道路驶近，再选择城际自驾。');return
+   if((mouth.state==='before-entry'||mouth.state==='blocked-entry')&&driveSurface(world.at(mouth.target.x,mouth.target.y),mouth.target.x,mouth.target.y)==='paved'){
+    setWaypoint({name:route.steps[0].id+' → '+cityNames[destination],x:mouth.target.x,y:mouth.target.y,
+     entry:{destination,finish,expressId,vehicle:drivingRegistered,angle:mouth.target.heading}});
+    tell('已标记入口。驶近并对准后点指路条进入，若受阻请调整位置。');return
    }
    tell(mouth.state==='blocked-entry'?'当前位置与公路间没有通过核对的车辆通道。请对齐道路或绕开障碍，未驶入公路。':'已找到跨城路线，但这里没有核实可用的入口；未驶入公路。');
    return
