@@ -6911,6 +6911,24 @@ function requestCampusFinder(term){
  const city=cityNames[campusFederalBus.stops[0].city];
  campusFederalValidation.requestFinder(world,exact?city+query:query);
 }
+function distinguishMapDoors(rows,at){
+ if(!at)return rows;
+ const names=new Set(),repeated=new Set();
+ for(const q of rows){
+  if(names.has(q.name))repeated.add(q.name);
+  names.add(q.name);
+ }
+ return rows.map(q=>{
+  // Only exact street points carry the original frontage label.
+  // Tile centres used to rank distant areas are not door coordinates.
+  if(!repeated.has(q.name)||!q.key.startsWith('door:')||!q.near?.[2])return q;
+  const dx=q.near[0]-at[0],dy=q.near[1]-at[1];
+  const distance=destinationDistanceLabel(metresFor(Math.hypot(dx,dy)));
+  if(!distance)return q;
+  const bearing=['东','东南','南','西南','西','西北','北','东北'][(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8];
+  return {...q,detail:q.detail+' · '+(dx||dy?bearing+'侧直线 ':'')+distance};
+ });
+}
 function installDestinationSearch(){
  const group=document.createElement('div');group.id='destinationSearch';
  const label=document.createElement('label');label.htmlFor='findMapDestination';label.textContent='搜索目的地';
@@ -6986,7 +7004,7 @@ function installDestinationSearch(){
  }
  function renderMatches(term,searching){
   const at=finderWorldPoint();
-  matched=searchDestinations([...catalogue,...generated.values()],term,at);
+  matched=distinguishMapDoors(searchDestinations([...catalogue,...generated.values()],term,at),at);
   count.textContent=matched.length?(indoorFinderReadOnly()?'室内可查看搜索结果':'选择地点查看路线')+(searching&&at?' · 继续核对附近地点':''):
    busLookup==='validating'?'正在核对该公交站的实车线路与站牌。':
    busLookup==='unavailable'?'该站实车路线未通过核验，暂不能作为候车站。可改搜街区。':
