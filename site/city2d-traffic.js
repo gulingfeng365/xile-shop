@@ -171,6 +171,12 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
    !pedestrianVehicleBlocked(surface.filter(q=>q.kind!=='bus'||q.route!==bus.route||
     Math.hypot(q.x-bus.x,q.y-bus.y)>.01),a,b,u,v)
 }
+export function streetBusStyle(bus){
+ const id=String(bus.vehicleId??bus.route??'');
+ let hash=0;
+ for(let i=0;i<id.length;i++)hash=(Math.imul(hash,31)+id.charCodeAt(i))>>>0;
+ return hash%3;
+}
 export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
   if(a.bus){
@@ -184,7 +190,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
     c.strokeStyle='#fbcd76';c.lineWidth=2.6;c.beginPath();
     c.moveTo(door.thresholdX-a.x,door.thresholdY-a.y);c.lineTo(standing.x-a.x,standing.y-a.y);c.stroke();
    }
-   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{streetDoor:door,lowBeam,brake:a.brake,spin:a.spin??0,stopped:!!a.stopped});
+   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{fleetStyle:streetBusStyle(a),streetDoor:door,lowBeam,brake:a.brake,spin:a.spin??0,stopped:!!a.stopped});
    if(door){
     c.translate(standing.x-a.x,standing.y-a.y);stand(c);
     c.fillStyle='#fbcd76';c.beginPath();c.arc(0,0,4,0,2*Math.PI);c.fill();
