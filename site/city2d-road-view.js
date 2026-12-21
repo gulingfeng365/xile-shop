@@ -8,7 +8,7 @@ import {streetTop,national} from './city2d-grid.js';
 import {installation} from './city2d-junction.js';
 import {signalPhase,streetSurface,junctionLights} from './city2d-streets.js';
 import {createAmbientMotion} from './city2d-ambient-motion.js';
-import {drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js';
+import {replayRoadLevel,drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js';
 import {clearDriveHull,sweptDriveGround} from './city2d-drive-ground.js';
 import {wards} from './city2d-atlas.js';
 import {cityNames} from './city2d-cities.js';
@@ -22,7 +22,7 @@ export function* streetReplay(city,slot=0){
  const anchor=wards[index],i=anchor.i+1,j=anchor.j+2;
  const fps=25,seconds=300,start=1800000000000+sampleId*127,lag=sampleId%4*45;
 const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});
-const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',route:v.route,level:'surface'});
+const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',route:v.route,level:replayRoadLevel(w,v)});
 const resumeGround=(from,to,body)=>sweptDriveGround({...from,heading:from.angle},{...to,heading:to.angle},(x,y,a)=>{
  const tile=w.at(x,y);
  return !tile.place?.bend&&!tile.avenue&&!tile.network?.tunnel&&!tile.lake&&clearDriveHull(w,[body.halfLength,body.halfWidth],x,y,a)
@@ -61,7 +61,7 @@ const sample=(i,j)=>w.at(i*840+420,streetTop(j)+280);
   }
   stats.peak=Math.max(stats.peak,occupied);
   for(const [key,p] of last)if(p.inside&&!next.has(key))stats.lost++;
-  yield {tile,n,cars,lights,time,elapsed:frame/fps,occupied,stats};
+  yield {tile,n,cars:cars.filter(c=>replayRoadLevel(w,c)!=='underpass'),lights,time,elapsed:frame/fps,occupied,stats};
   last=next;
  }
  return stats
