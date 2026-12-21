@@ -148,11 +148,11 @@ function parkApproach(world,car){
  const {axis,d}=car,x=t.x+420,y=t.y+280+t.dy;
  if(!(axis===1&&t.network?.closed===d)&&(far||!world.at(axis?x:x+840*d,axis?y+720*d:y)?.lake))return;
  const at=(axis?car.y-y:car.x-x)*d;
- return {axis,d,x,y,at}
+ return {axis,d,x,y,at,radius:t.network?.closed?48:84}
 }
 export function parkTurnStep(turn,car,dt){
  const {axis,d,x,y}=turn,rx=axis?-d:0,ry=axis?0:d,fx=ry,fy=-rx;
- const r=84,side=localLane/2,begin=-side-r;
+ const r=turn.radius??84,side=localLane/2,begin=-side-r;
  const u=(car.x-x)*fx+(car.y-y)*fy,v=(car.x-x)*rx+(car.y-y)*ry;
  const progress=Math.atan2(u-begin,side+r-v);
  const a=Math.max(0,Math.min(Math.PI/2,progress+Math.min(dt*1.9,0.25)));
@@ -186,7 +186,7 @@ export function createAmbientMotion(){
   if(resumeGround)for(const [key,entry] of previous){
    const {car,body}=entry;
    const turn=car.parkTurn||parkApproach(world,car);
-   const divert=turn?.at>=-120;
+   const divert=turn&&turn.at>=-localLane/2-turn.radius;
    if((pending.has(key)&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
       !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(key)||body.level!=='surface')continue;
    // Timetable IDs can be negative. Keep delayed, visible traffic rolling
@@ -199,10 +199,10 @@ export function createAmbientMotion(){
    // The legacy straight-only callback rejects every bend. The surveyed
    // continuation now has a heading and a fresh full hull sweep there.
    const before=world?.at?.(car.x,car.y),after=world?.at?.(target.x,target.y);
-   const surveyed=!before?.network?.closed&&!after?.network?.closed&&(before?.place?.bend||after?.place?.bend||before?.avenue||after?.avenue);
+   const surveyed=(before?.place?.bend||after?.place?.bend||before?.avenue||after?.avenue);
    const pass=dt>0&&(surveyed?sweptDriveGround({...car,heading:car.angle},{...target,heading:target.angle},(x,y,a)=>{
     const t=world.at(x,y);
-    return t&&!t.lake&&!t.network?.tunnel&&!t.network?.closed&&
+    return t&&!t.lake&&!t.network?.tunnel&&
      clearDriveHull(world,[body.halfLength,body.halfWidth],x,y,a)
    }):resumeGround(car,target,body));
    pending.set(key,pass?target:{...car,stopped:true,brake:true});
@@ -215,8 +215,15 @@ export function createAmbientMotion(){
    const t=world.at(car.x,car.y);
    if(!t?.network?.closed)return canAdvance;
    if(!giveWay.has(t)){
-    const node={signal:true,x:t.x+420,y:t.y+280+t.dy,bars:[128,128],widths:[72,72]};
-    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[2,2]}]])))
+    const node={signal:true,x:t.x+420,y:t.y+280+t.dy,bars:[232,158],widths:[72,72]};
+    // A continuous stream on the main road can otherwise starve
+    // the terminating lane. Leave one gap after a three-second wait.
+    const waiting=[...previous.values()].some(({car:c,body,heldSince})=>{
+     if(c.axis!==1||c.d!==t.network.closed||c.parkTurn||heldSince==null||now-heldSince<3000||Math.abs(c.x-node.x)>72)return false;
+     const front=(c.y-node.y)*c.d+body.halfLength;
+     return front>=-node.bars[1]-12&&front<=-node.bars[1]
+    });
+    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[waiting?0:2,2]}]])))
    }
    return giveWay.get(t)
   }
