@@ -6223,7 +6223,7 @@ function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,slice
   const start=platform(leg.from),end=platform(leg.to);
   if(!start||!end)continue;
   const access=gap(from,start),exit=gap(end,to);
-  if(access+exit<direct&&Math.min(access,exit)<=1700)candidates.push({leg,start,end,lower:access+exit});
+  if(access+exit<direct)candidates.push({leg,start,end,lower:access+exit});
  }
  function clear(x,y,u,v){
   const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
