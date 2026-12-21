@@ -39,8 +39,13 @@ test(`official ${service} ${reverse?'return':'outbound'} continues across two se
  const board={type:'railLife',op:'board',line:line.name,from,to,request:'fixture-'+service+'-depart'};
  assert.equal((await req(rider.token,board)).status,409,'a journey is not issued away from the current gate');
  // Fixture of existing accepted gate-position input; not ticket or physical train proof.
+ const wrong=door===metro2Gate?ordinaryRailGate:metro2Gate;
+ assert.ok(Math.hypot(door.x-wrong.x,door.y-wrong.y)>door.radius+wrong.radius);
  db.prepare('INSERT INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)')
-  .run(rider.id,'metro-'+blockKey(gate.i,gate.j)+':1',door.x,door.y,0,Date.now(),'test');
+  .run(rider.id,'metro-'+blockKey(gate.i,gate.j)+':1',wrong.x,wrong.y,0,Date.now(),'test');
+ assert.equal((await req(rider.token,board)).status,409,'wrong gate in the right terminal');
+ assert.equal((await get(refresh)).me.railJourney,undefined);
+ db.prepare('UPDATE society_presence SET x=?,y=?,seen=? WHERE actor=?').run(door.x,door.y,Date.now(),rider.id);
  const commit=await req(rider.token,board);
  assert.equal(commit.status,200);
  const created=await commit.json();
@@ -62,6 +67,11 @@ test(`official ${service} ${reverse?'return':'outbound'} continues across two se
  assert.equal(rebound.me.railJourney.id,auth.id);
  const elapsed=railwayElapsed(rebound.me.railJourney,rebound.trafficClock.motionMs);
  assert.equal(elapsed,17781);
+ clock.motionMs+=2000;clock.worldMs+=3000;
+ const second=await get(rider.token);
+ assert.equal(second.me.cid,rebound.me.cid);
+ assert.deepEqual(second.me.railJourney,rebound.me.railJourney);
+ assert.equal(railwayElapsed(second.me.railJourney,second.trafficClock.motionMs),19781);
  const axis=railAxes.find(it=>it.name===(line.alignment??line.name));
  const initial=trainPosition(axis,from,0,0,consist.pitch),inMotion=trainPosition(axis,from,elapsed/(line.seconds*1000),0,consist.pitch);
  assert.ok(Number.isFinite(inMotion.at));
@@ -81,6 +91,7 @@ test(`official ${service} ${reverse?'return':'outbound'} continues across two se
  assert.equal((await req(stranger.token,arrive)).status,409);
  const arrived=await (await req(refresh,arrive)).json();
  assert.equal(arrived.me.railJourney,undefined);
+ assert.equal(arrived.me.railHistory.filter(item=>item.id===auth.id).length,1);
  assert.equal(arrived.me.railHistory[0].id,auth.id);
  assert.equal(arrived.me.railHistory[0].to,to);
  assert.equal((await (await req(rider.token,arrive)).json()).replay,true);
