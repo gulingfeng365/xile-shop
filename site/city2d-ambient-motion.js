@@ -2,7 +2,7 @@ import {curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInt
 import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
-import {localLane} from './city2d-grid.js';
+import {localLane,coreX,coreY} from './city2d-grid.js';
 import {roadCenter,throughLane} from './city2d-streets.js';
 
 // A stalled queue may use spare lane width, never the platform. Compare
@@ -133,7 +133,31 @@ function blockedBerths(berths,solid){
 // Never use a viewer-local pose for injury, ownership, fines, or a shared
 // transit vehicle. Shared transit/remote players can only be obstacles here.
 function ambientLimit(car,world){
- return !car.bus&&car.route?.startsWith('a')&&world?.at?.(car.x,car.y)?.network?.tunnel?504:220
+ return !car.bus&&car.route?.startsWith('a')&&world?.at?.(car.x,car.y)?.network?.tunnel?504:245
+}
+// The park interrupts both axes. Turn at the last junction instead
+// of building a permanent queue at the water. Keep the same route ID
+// and advance only the distance accepted by the collision solver.
+function parkApproach(world,car){
+ if(!/^[hv][0-9]/.test(car.route)||car.parkTurn||
+    Math.abs(car.x-coreX-1260)>1280||Math.abs(car.y-coreY-1000)>1180)return;
+ const t=world?.at?.(car.x,car.y);
+ if(!t||t.lake||t.fourLane||t.avenue||t.network||t.place?.bend)return;
+ const {axis,d}=car,x=t.x+420,y=t.y+280+t.dy;
+ if(!world.at(axis?x:x+840*d,axis?y+720*d:y)?.lake)return;
+ const at=(axis?car.y-y:car.x-x)*d;
+ return {axis,d,x,y,at}
+}
+export function parkTurnStep(turn,car,dt){
+ const {axis,d,x,y}=turn,rx=axis?-d:0,ry=axis?0:d,fx=ry,fy=-rx;
+ const r=84,side=localLane/2,begin=-side-r;
+ const u=(car.x-x)*fx+(car.y-y)*fy,v=(car.x-x)*rx+(car.y-y)*ry;
+ const progress=Math.atan2(u-begin,side+r-v);
+ const a=Math.max(0,Math.min(Math.PI/2,progress+Math.min(dt*1.9,0.25)));
+ const along=begin+r*Math.sin(a),across=side+r*(1-Math.cos(a));
+ const exit=a>=Math.PI/2;
+ return {x:x+along*fx+across*rx,y:y+along*fy+across*ry,angle:Math.atan2(fy,fx)+a,
+  axis:exit?1-axis:axis,d:exit&&axis?-d:d,outer:false,lane:0,parkTurn:turn}
 }
 export function createAmbientMotion(){
  const previous=new Map();
@@ -147,6 +171,7 @@ export function createAmbientMotion(){
   const pending=new Map(),output=[];
   for(const wanted of actors){
    if(!wanted.route){output.push(wanted);continue}
+   if(!previous.has(wanted.route)&&parkApproach(world,wanted)?.at>=-120)continue;
    if(!pending.has(wanted.route))pending.set(wanted.route,wanted)
   }
   // A real impact holds the last rendered pose, even when the timetable
@@ -158,14 +183,17 @@ export function createAmbientMotion(){
   const clearing=new Set();
   if(resumeGround)for(const [key,entry] of previous){
    const {car,body}=entry;
-   if(pending.has(key)||Math.abs(car.d)!==1||!isVisible(car)||
+   const turn=car.parkTurn||parkApproach(world,car);
+   const divert=turn?.at>=-120;
+   if((pending.has(key)&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
       !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(key)||body.level!=='surface')continue;
    // Timetable IDs can be negative. Keep delayed, visible traffic rolling
    // even after its nominal sample has left the loaded blocks.
    clearing.add(key);
-   const along=car.axis?'y':'x',pos=car[along]+car.d*Math.min(25,dt*200);
+   const along=car.axis?'y':'x',pos=car[along]+car.d*Math.min(30,dt*245);
    const pose=curvedQueuePose(world,car,pos)??{[along]:pos,angle:car.axis?car.d*Math.PI/2:car.d>0?0:Math.PI};
-   const target={...car,x:pose.x??car.x,y:pose.y??car.y,angle:pose.angle,brake:false,stopped:false};
+   const next=divert&&car.axis===turn.axis?parkTurnStep(turn,car,dt):pose;
+   const target={...car,...next,brake:false,stopped:false};
    // The legacy straight-only callback rejects every bend. The surveyed
    // continuation now has a heading and a fresh full hull sweep there.
    const before=world?.at?.(car.x,car.y),after=world?.at?.(target.x,target.y);
@@ -248,17 +276,17 @@ export function createAmbientMotion(){
    const back=dx*entry.body.c+dy*entry.body.s;
    const nominal=Math.hypot(wanted.x-(entry.wx??current.x),wanted.y-(entry.wy??current.y))/Math.max(dt,1e-6);
    const scare=typeof panic==='function'?panic(current,now):null;
-   const street=/^[hv][0-9]/.test(key);
-   const cruise=Math.min(ambientLimit(wanted,world),Math.max(street&&back>55?200:70,nominal||130))*(scare?.scale||1);
+   const street=/^[hva][0-9]/.test(key);
+   const cruise=Math.min(ambientLimit(wanted,world),Math.max(street&&back>45?230:70,nominal||130))*(scare?.scale||1);
    const resume=!!entry.held||(entry.speed??0)<cruise;
-   const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:street?175:TRAFFIC_ACCEL):cruise;
+   const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:street?270:TRAFFIC_ACCEL):cruise;
    const ratio=Math.min(1,dt*speed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
    const wantedStep=dt===0||back<-.01?0:ratio;
-   const lane=verticalLaneInterpolator(world,current,wanted);
+   const lane=wanted.parkTurn?null:verticalLaneInterpolator(world,current,wanted);
    const at=f=>{
     if(f===0)return current;
     if(f===1)return wanted;
-    return {...wanted,x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f)}
+    return {...wanted,...(wanted.parkTurn?{axis:current.axis,d:current.d}:{}),x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f)}
    };
    let accepted=wantedStep,pose=at(accepted),body=footprint(pose)??entry.body;
    const obstacles=[...solid,...keepClear,...unmoved.values()];
