@@ -43,10 +43,13 @@ export function createTransitPriority(horizon=3600,stepMs=180){
    const key=Math.ceil(phase/stepMs)*stepMs,revision=bus.groundRevision??world?.busGroundRevision?.()??0;
    const prior=memo.get(bus.route),prev=prior?.revision===revision&&prior.vehicleId===bus.vehicleId?prior:null,samples=[];
    let last=first,lastTime=phase;
-   // A surveyed stop lasts up to 9s. Look through the remaining dwell
-   // for parallel spawns only. Keep live traffic on its original horizon.
+   // Allow for a 9s dwell. At the campus crossing a 240-unit bus at
+   // 70 units/s needs another 1.5s to clear its rear. Extra samples
+   // apply only to long crossing vehicles, never to parallel spawns.
    const end=phase+horizon;
-   let until=end+(bus.atStop&&bus.stopped?9000:0),departed=false;
+   const dwell=bus.atStop&&bus.stopped;
+   const extra=bus.route==='campus-federal:02'?1500:0;
+   let until=end+(dwell?9000:extra),departed=false;
    for(let t=key+stepMs;t<=until;t+=stepMs){
     let b=prev?.samples.get(t);
     if(!b){
@@ -57,7 +60,7 @@ export function createTransitPriority(horizon=3600,stepMs=180){
     if(!b||b.level!==first.level||Math.hypot(b.x-last.x,b.y-last.y)>(t-lastTime)*.64+2||
        Math.abs(Math.atan2(last.c*b.s-last.s*b.c,last.c*b.c+last.s*b.s))>.55)break;
     if(!departed&&Math.hypot(b.x-first.x,b.y-first.y)>1){
-     departed=true;until=Math.min(until,t+horizon);
+     departed=true;until=Math.min(until,t+horizon+extra);
     }
     samples.push([t,b]);last=b;lastTime=t;
    }
@@ -67,13 +70,15 @@ export function createTransitPriority(horizon=3600,stepMs=180){
     const moving=samples.findIndex(([,b])=>b.x!==first.x||b.y!==first.y||b.c!==first.c||b.s!==first.s);
     if(moving>0)samples.splice(0,moving);
    }
+   const spawnEnd=dwell?samples[0][0]+horizon:end;
    const bodies=samples.map(([t,b],i)=>{
     const prev=i?samples[i-1][1]:first;
     const dx=b.x-prev.x,dy=b.y-prev.y,dyaw=Math.abs(Math.atan2(prev.c*b.s-prev.s*b.c,prev.c*b.c+prev.s*b.s));
     // A padded envelope bridges each sampled interval without just testing pixel
     // endpoints or trusting a straight guessed route down another road.
     const along=Math.abs(dx*b.c+dy*b.s),across=Math.abs(dy*b.c-dx*b.s),turn=radius(b)*dyaw+2;
-    return {...b,departureOnly:t>end,x:(b.x+prev.x)/2,y:(b.y+prev.y)/2,
+    return {...b,departureOnly:t>end,longCrossing:t<=end+extra,extended:extra>0&&t>spawnEnd,
+     x:(b.x+prev.x)/2,y:(b.y+prev.y)/2,
      halfLength:b.halfLength+along/2+turn,halfWidth:b.halfWidth+across/2+turn}
    });
    if(bodies.length)groups.push(bodies);
@@ -203,7 +208,7 @@ export function createAmbientMotion(){
      return !canAdvance(wanted,front,{...front,x:box.signalProbe-200});
     });
     if(blocked||solid.some(b=>tooClose(wanted,wantedBody,b))||
-       busPriority.some(group=>group.some(b=>(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
+       busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
     const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
@@ -236,7 +241,9 @@ export function createAmbientMotion(){
    const obstacles=[...solid,...keepClear,...unmoved.values()];
    // A driver already occupying the certified path must be able to clear
    // it, rather than being frozen in front of the approaching bus.
-   const reserving=busPriority.map(group=>group.filter(b=>!b.departureOnly&&near(entry.body,b,55)&&crossing(entry.body,b)))
+   const longBus=current.bus&&entry.body.halfLength>=110;
+   const reserving=busPriority.map(group=>group.filter(b=>
+    (!b.departureOnly||longBus&&b.longCrossing)&&near(entry.body,b,55)&&crossing(entry.body,b)))
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
