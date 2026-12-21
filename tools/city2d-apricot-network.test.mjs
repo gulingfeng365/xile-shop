@@ -123,3 +123,14 @@ check('道路版本变化清除旧表，过期验线拒绝发车',()=>{
  assert.equal(service.at(world,1,key),null);
  assert.equal(service.pendingRoute(world,key),true)
 });
+check('异地查询指定线路优先验该线，同站其他线路不能代替查询结果',()=>{
+ const w=fixture(),finder=apricotNetwork({now:()=>0});
+ const plan=apricotLines[7],key=plan.runs[0].key;
+ const remote={finder:true,x:0,y:0};
+ assert.equal(finder.requestFinderStop(w,key),'validating');
+ for(let n=0;n<500&&!finder.pump(w,remote);n++){}
+ assert.equal(finder.requestFinderStop(w,key),'ready');
+ assert.equal(finder.services(w).length,2*plan.runs.length);
+ assert.ok(finder.services(w).every(s=>s.line.route.startsWith(plan.key+'/')));
+ assert.equal(finder.requestFinderStop(w,apricotLines[0].runs[0].key),'validating')
+});
