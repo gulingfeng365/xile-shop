@@ -5649,10 +5649,8 @@ const busLastWalk=button('查找剩余步行路线',()=>{
 });busLastWalk.hidden=true;
 busHud.append(busCaption,busBoard,busLastWalk,busCancel);
 worldViewport.append(busHud);
-const federalBoardPrompt=button('查看本站实车',()=>{
- const leg=federalHere();
- if(leg&&silverService.wait(leg))federalBoardPrompt.hidden=true;
-});
+const federalBoardPrompt=button('本站选线',openManualBusMenu);
+let nextStationCheck=0;
 federalBoardPrompt.id='federalBusPrompt';federalBoardPrompt.hidden=true;
 if(world63OwnerPlay){
  const transitDock=document.createElement('aside'),main=worldViewport.closest('main');
@@ -5681,9 +5679,49 @@ function federalServices(){
 function operatingSurveyedCurbs(){
  return federalServices().map(q=>transportStops.get(q.from)).filter(q=>q?.busCurb)
 }
-function federalHere(){
- if(!world63OwnerPlay||busWait||silverRide||!society?.live()||paused())return null;
- return federalServices().find(q=>arrivedAtTransitPlatform(transportStops.get(q.from),'公交'))??null
+function manualBusChoices(){
+ if(!world63OwnerPlay||!world||busWait||silverRide||coastRide||autoTrip||path.length||
+    indoor()||car||cab||cycleRide||passage||bridgeRide||!society?.live()||paused())return [];
+ const stopsHere=new Map(),choices=new Map();
+ for(const leg of silverService.services()){
+  if(!stopsHere.has(leg.from))stopsHere.set(leg.from,arrivedAtTransitPlatform(transportStops.get(leg.from),'公交'));
+  if(stopsHere.get(leg.from)&&leg.from!==leg.to&&leg.line.route)
+   choices.set(JSON.stringify([leg.from,leg.line.route,leg.to]),leg);
+ }
+ return [...choices.values()]
+}
+function openManualBusMenu(){
+ const legs=manualBusChoices();
+ if(!legs.length)return tell('请站在运营中的公交站牌旁。');
+ clearInput();
+ const shared=legs.every(q=>q.from===legs[0].from);
+ $('title').textContent=shared?legs[0].from:'附近公交站牌';
+ $('body').textContent='选一条线路候车。实车停稳开门后，点「上车」。到所选站点会自动下车。';
+ $('visit').hidden=true;$('visit').removeAttribute('href');
+ const rows=legs.map(leg=>{
+  const label=leg.line.name+' · '+(shared?'':leg.from+' → ')+'开往 '+leg.to;
+  const row=button(label,()=>{
+   modal.close();
+   const current=manualBusChoices().find(q=>q.from===leg.from&&q.to===leg.to&&q.line.route===leg.line.route);
+   if(!current||!silverService.wait(current))tell('本站或班次已变化，请重新选线。');
+  });
+  row.style.gridColumn='1 / -1';
+  return row
+ });
+ $('rides').replaceChildren(...rows,button('暂不乘车',()=>modal.close()));
+ modal.showModal()
+}
+function updateStationPrompt(){
+ if(busWait||silverRide||autoTrip||path.length){federalBoardPrompt.hidden=true;nextStationCheck=0;return}
+ const now=performance.now();
+ if(now<nextStationCheck)return;
+ nextStationCheck=now+300;
+ const choices=manualBusChoices();
+ federalBoardPrompt.hidden=!choices.length;
+ if(choices.length){
+  const name=choices[0].from+' · 本站选线（'+choices.length+'）';
+  if(federalBoardPrompt.textContent!==name)federalBoardPrompt.textContent=name;
+ }
 }
 function silverPlatformInteraction(k){
  if(!world63OwnerPlay||!world||!silverRightSurvey.relevant(x,y)||path.length||indoor()||car||cab||cycleRide||
@@ -5779,12 +5817,7 @@ function enterSilverBus(){
  });
  addEventListener('pagehide',()=>{if(silverRide)persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip)});
 function updateSilverBus(confirmedPhase=null){
- const federal=federalHere();
- federalBoardPrompt.hidden=!federal;
- if(federal){
-  const name=federal.from+' · 候车';
-  if(federalBoardPrompt.textContent!==name)federalBoardPrompt.textContent=name;
- }
+ if(world63OwnerPlay)updateStationPrompt();
  if(!silverRide&&!busWait)return;
  const label=s=>{if(busCaption.textContent!==s)busCaption.textContent=s};
  if(silverRide){
