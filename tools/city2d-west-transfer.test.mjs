@@ -296,3 +296,14 @@ for(const [a,b] of [[residence,palace],[palace,residence],[residence,goal],[goal
   assert.equal(end.kind,'last');
   assert.deepEqual([end.point.x,end.point.y],[b.x,b.y]);
  });
+
+test('duplicate platform pairs cannot exhaust all four survey candidates',()=>{
+ const service=services.find(s=>s.from==='大学路东站');
+ const blocked=Array.from({length:4},(_,i)=>({from:'closed',to:'near',line:{mode:'公交',route:'fixture'+i}}));
+ const lookup=n=>n==='closed'?{x:old.x+1,y:old.y}:n==='near'?goal:floorPoint(n);
+ const scan=survey(old,goal,[...blocked,service],lookup,{width:world.w,roadway,
+  passable:(u,v)=>!(u===old.x+1&&v===old.y)&&walkable(u,v)});
+ let q;
+ do{q=scan.next()}while(!q.done);
+ assert.equal(q.value?.line.route,campusFederalBus.key);
+});

@@ -6216,14 +6216,20 @@ const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route?
 // stops. The preview lives only for this dialog and never authorizes a seat.
 function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,sliceMs=5}){
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- const direct=gap(from,to),candidates=[];
+ const direct=gap(from,to),candidates=[],pairs=new Set();
  if(!(direct>3400))return null;
  for(const leg of services){
   if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
   const start=platform(leg.from),end=platform(leg.to);
   if(!start||!end)continue;
   const access=gap(from,start),exit=gap(end,to);
-  if(access+exit<direct)candidates.push({leg,start,end,lower:access+exit});
+  if(!(access+exit<direct))continue;
+  // Different lines at identical curbs require the same two walks.
+  // Preserve direction and the first real service for confirmation.
+  const pair=[start.x,start.y,end.x,end.y].join(',');
+  if(pairs.has(pair))continue;
+  pairs.add(pair);
+  candidates.push({leg,start,end,lower:access+exit});
  }
  function clear(x,y,u,v){
   const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
