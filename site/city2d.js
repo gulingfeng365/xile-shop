@@ -865,6 +865,7 @@ function showClosedShopNotice(id){
  }
  modal.showModal();return true;
 }
+import {titleLabel} from './city2d-registered-owner.js';
 function showFreightPickupCounter(id){
  const scope=society?.visualReturnScope();
  const current=()=>!document.hidden&&scope&&scope===society?.visualReturnScope()&&society?.live()===true&&
@@ -877,6 +878,7 @@ function showFreightPickupCounter(id){
  $('visit').hidden=true;choices.replaceChildren();
  body.textContent='这是已登记营运车辆的提车办事点，不提供试驾车辆，也不是公共收费停车场。';
  if(vehicle){
+  if(world63OwnerPlay)body.append(' '+titleLabel(society?.tradeSnapshot()?.me?.caravan)+'。');
   body.append(' 你的可提车型：'+cars[vehicle.model][0]+(vehicle.plate?' · 车牌 '+vehicle.plate:'')+'。须步行到实际车门才能上车。');
   choices.append(button('定位我的车辆',()=>{
    const live=current(),verified=live&&title();
@@ -4789,6 +4791,7 @@ function fillRoadGuide(){
  if(!box)return;
  box.replaceChildren();
  const city=nearestSeat(x,y),road=avenues.find(a=>!a.tram&&a.city===city);
+ const titleCar=world63OwnerPlay&&society?.live()&&!society.sessionRejected()?society.tradeSnapshot()?.me?.caravan:null;
  const key=drivingRegistered||registeredTitle()?.key;
  const account=key&&roadPassFor(key),data=account?.read();
  function line(copy){
@@ -4817,6 +4820,7 @@ function fillRoadGuide(){
  }else line('取得车辆后可在此为车辆开启 ETC。');
  const links=expressLinks();
  const example=links.find(l=>l.from===city)||links[0];
+ if(titleCar)line('营运车辆 · '+titleLabel(titleCar));
  if(example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
  if(world63OwnerPlay)box.append(button('驾驶练习 · 转向与刹车',async()=>{
   try{
