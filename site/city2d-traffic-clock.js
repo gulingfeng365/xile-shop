@@ -608,13 +608,20 @@ export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,
   return path?.length&&edgePassable(...path.at(-1),...p)?rejoin(i,[...path,p]):null
  }
  if(proof.rejoinGoal!=null){
-  const i=proof.rejoinGoal,preferred=swept(i)??around(i);
+  const i=proof.rejoinGoal,preferred=swept(i)??(preserveWaypoints?null:around(i));
   if(preferred)return preferred;
+  if(preserveWaypoints)return null;
   // Do not turn back toward the blocked bend. Rejoin farther ahead if the
   // geometry permits it, or keep waiting at the actual position.
+  const ahead=[];
   for(let j=Math.min(points.length-1,i+4);j>i;j--){
-   if(gap(points[j])<=560){const forward=swept(j);if(forward)return forward}
+   if(gap(points[j])>560||!passable(...points[j]))continue;
+   const forward=swept(j);if(forward)return forward;
+   ahead.push(j);
   }
+  // The old bend can be occupied while a second vehicle cuts off the
+  // straight chord. Try a swept detour to the next clear forward bend.
+  if(ahead.length)return around(ahead[0]);
   return null
  }
  const path=[];let [u,v]=from,distance=0;

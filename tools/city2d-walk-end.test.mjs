@@ -243,3 +243,26 @@ test('repeated finder updates recompute distance, aliases, eligibility and curre
  assert.deepEqual(find([replacement]),[]);
  assert.equal(find([replacement],'当前站')[0],replacement);
 });
+
+import {nextProvenWalkingChunk} from '../site/city2d-traffic-clock.js';
+test('a second obstacle at Nanwan coach stop can rejoin beyond a blocked bend without crossing the bus',()=>{
+ const tile=world.at(9392*width,originY(11581)),p=(u,v)=>[tile.x+u,tile.y+v];
+ assert.ok(Object.values(tile.stops).some(q=>q[2]==='南湾客运站'));
+ const from=p(320,480),points=[p(320,432),p(272,432),p(224,432),p(176,432),p(128,432)];
+ const bus={x:tile.x+290,y:tile.y+432,c:1,s:0,halfLength:120,halfWidth:30,kind:'bus',level:'surface'};
+ const car={...bus,x:tile.x+220,y:tile.y+475,halfLength:45,halfWidth:18,kind:'car'};
+ const bodies=[bus,car];
+ const passable=(x,y)=>walkable(x,y)&&bodies.every(b=>Math.abs(b.x-x)>b.halfLength+7||Math.abs(b.y-y)>b.halfWidth+7);
+ const edgePassable=(a,b,u,v)=>clear(a,b,u,v)&&!pedestrianVehicleBlocked(bodies,a,b,u,v);
+ const detour=to=>findFootPath(from,to,{width:world.w,passable,edgePassable,cell:10,maxNodes:1300});
+ assert.ok(passable(...from)&&passable(...points.at(-1)));
+ assert.ok(!edgePassable(...from,...points.at(-1)));
+ const proof={points,cursor:0,rejoinGoal:1};
+ const path=nextProvenWalkingChunk(proof,from,{passable,edgePassable,detour});
+ assert.ok(path?.length);
+ let previous=from;
+ for(const q of path){assert.ok(edgePassable(...previous,...q));previous=q}
+ assert.deepEqual(previous,points.at(-1));
+ assert.equal(nextProvenWalkingChunk({points,cursor:0,rejoinGoal:1},from,{passable,edgePassable,detour,preserveWaypoints:true}),null);
+ assert.equal(nextProvenWalkingChunk({points,cursor:0,rejoinGoal:1},from,{passable,edgePassable,detour:()=>null}),null);
+});
