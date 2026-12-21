@@ -687,7 +687,7 @@ export function createRoadClearance(){
    // block's curb. Ease back into the actual straight through lane.
    if(prior.bus&&prior.axis===0&&prior.d===-1&&/^h[0-9]/.test(v.route)&&ratio<1&&
       Math.abs(prior.angle-Math.PI)<.1&&prior.x>next.x){
-    const bay=berths.find(b=>b.campusEast&&Math.abs(prior.x-b.x)<520&&Math.abs(prior.y-b.y-40)<=10);
+    const bay=berths.find(b=>(b.campusEast||b.campusNorthwest)&&Math.abs(prior.x-b.x)<520&&Math.abs(prior.y-b.y-40)<=10);
     if(bay){
      const shift=(prior.x-next.x)*.04;
      next.angle=prior.angle+Math.max(-shift/10,Math.min(shift/10,Math.PI-prior.angle));
