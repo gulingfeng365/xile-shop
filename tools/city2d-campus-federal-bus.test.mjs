@@ -459,3 +459,55 @@ test('regional directory groups by city, pages six routes and only launches a lo
  assert.equal(rows.children[0].textContent,'线路7 · 西 ↔ 东');
  reset(1);box.open=true;box.ontoggle();assert.ok(prev.disabled);
 });
+
+import {districtSpokes} from '../site/city2d-city-bus-regional-gap.js';
+import {interlineDistricts} from '../site/city2d-regional-bus.js';
+test('regional shared curbs rotate a single vehicle through surveyed spokes in both directions',()=>{
+ const extra=districtSpokes(registry.lines,registry.stops,width,originY);
+ const {primary}=interlineDistricts(released,extra);
+ const routes=primary.flatMap(g=>g.runs??[g]),keys=new Set(routes.map(s=>s.key));
+ assert.equal(keys.size,routes.length);assert.equal(routes.length,3868);
+ assert.equal(new Set(routes.flatMap(s=>s.stops.map(p=>p.name))).size,5410);
+ for(const s of released.primary)assert.ok(keys.has(s.key));
+ const api=regionalCityBuses({specs:primary,cityName:i=>cityNames[i]});
+ let checked=0;
+ for(const [i,g] of primary.entries()){
+  if(process.env.STOP_SHARD!==undefined&&g.stops[0].city%6!==Number(process.env.STOP_SHARD))continue;
+  const a=g.bounds;
+  for(const q of primary.slice(0,i)){
+   const b=q.bounds;
+   assert.ok(Math.max(b.west-a.east,a.west-b.east,b.north-a.south,a.north-b.south)>=2400,g.name);
+  }
+  if(!g.runs&&i<released.primary.length)continue;
+  const runs=g.runs??[g];
+  api.requestFinder(world,runs.at(-1).name);
+  for(let j=0;j<10000&&api.finderStatus(world)==='validating';j++)api.pumpFinder(world);
+  assert.equal(api.finderStatus(world),'ready',g.name);
+  assert.equal(api.finderServices(world).length,runs.length*2);
+  let vehicle,previous=0;
+  for(const s of runs){
+   for(const [idx,p] of s.stops.entries()){
+    const key=s.key,to=s.stops[1-idx].name,at=api.platform(world,p.name,key);
+    assert.ok(at,p.name);
+    assert.equal(api.state(world,at.x,at.y),'operating',s.name);
+    const t=api.nextArrival(world,0,key,p.name);
+    assert.ok(Number.isFinite(t)&&Math.abs(t-previous)<.001,s.name);
+    const bus=api.at(world,t+1,key);
+    assert.equal(bus.atStop,p.name);assert.equal(bus.nextStop,to);
+    vehicle??=bus.vehicleId;assert.equal(bus.vehicleId,vehicle);
+    const nearby=api.nearby(world,t+1,at.x,at.y);
+    assert.equal(nearby.length,1);assert.equal(nearby[0].route,key);
+    assert.ok(visibleStreetBusBoarding(bus,nearby[0],at.x,at.y,{walkable:(x,y)=>!blocker('street',x,y,world,true),
+     bodies:[{...roadVehicleFootprint(bus),kind:'bus',route:key}]}));
+    const ride={key,to,arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision};
+    const mid=api.at(world,(t+9000+bus.arrivalPhase)/2,key);
+    assert.equal(mid.vehicleId,vehicle);assert.ok(!mid.stopped);
+    assert.equal(api.arrived(world,bus.arrivalPhase-1,ride),null);
+    assert.ok(api.arrived(world,bus.arrivalPhase+1,ride));
+    previous=bus.arrivalPhase;checked++;
+   }
+  }
+  assert.equal(api.at(world,previous+1,g.key).atStop,g.stops[0].name);
+ }
+ console.log({interlinedDirections:checked});
+});
