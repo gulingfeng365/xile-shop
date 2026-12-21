@@ -9,7 +9,6 @@ import {metre} from './city2d-grid.js';
 const dwell=9000;
 const valid=t=>Number.isFinite(t)&&t>=0;
 const close=(s,x,y,r)=>x>=s.bounds.west-r&&x<=s.bounds.east+r&&y>=s.bounds.north-r&&y<=s.bounds.south+r;
-const mod=(t,p)=>((t%p)+p)%p;
 function platform(w,b){
  const p=streetBusStandingPoint(b);
  if(!p||pedestrianRoadPlace(w.at(p.x,p.y),p.x,p.y))return null;
@@ -64,10 +63,10 @@ export function cityRunAt(table,t,revision=0){
  if(!table||!valid(t))return null;
  const {line,policy,runs}=table,{offset,period}=policy;
  const cycle=Math.floor((t-offset)/period),base=cycle*period+offset,u=t-base;
- const run=runs.find(s=>u<s.end);
+ const run=runs.find(s=>t<base+s.end);
  // The final sub-cycle residue is at the origin, never carried through a light.
  const {r,dir,board,start,end,holds}=run??runs[0];
- const elapsed=run?u-board:u-period;
+ const elapsed=run?t-(base+board):u-period;
  let nominal=Math.max(0,elapsed),brake=false;
  for(let k=0;k<holds.length;k+=2){
   if(nominal<holds[k])break;
@@ -165,8 +164,9 @@ export function apricotNetwork({now=()=>performance.now()}={}){
    const table=tables.get(byKey.get(key)),run=table?.index.get(key)?.get(name);
    if(!run||!valid(t))return null;
    const {period,offset}=table.policy;
-   const past=mod(t-offset-run.board,period);
-   return past<dwell?t:t+period-past
+   const base=Math.floor((t-offset)/period)*period+offset;
+   const board=base+run.board;
+   return t<board?board:t<board+dwell?t:base+period+run.board
   },
   arrived(w,t,ride){
    reset(w);
