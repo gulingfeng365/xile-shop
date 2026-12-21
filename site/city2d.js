@@ -1545,13 +1545,14 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
+import {streetInput,steerStreet,streetMotion} from './city2d-steering.js';
 function update(dt){
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
   const [inputX,inputY]=streetMovementInput(stick,down);
   if(roadTrip&&car){
    const [,top,accel]=cars[garage.selected];
-   const braking=down.has('Space')||inputY>.26||performance.now()<brakeUntil;
+   const braking=brakePointer!==null||down.has('Space')||inputY>.26||performance.now()<brakeUntil;
    const trip=roadTrip;
    if(roadPosting)return;
    const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);
@@ -1629,9 +1630,11 @@ function update(dt){
 
   if(car){
     const [,top,accel,turn]=cars[garage.selected];
-    const moving=a||b;
+    const control=world63OwnerPlay?streetInput(down,a,b):null;
+    const moving=control?control.strength>0:a||b;
+    const braking=brakePointer!==null||down.has('Space')||control?.brake||performance.now()<brakeUntil;
     if(moving&&operating)operate(false);
-    if(parking&&(moving||down.has('Space')))stopParking();
+    if(parking&&(moving||control?.steer||braking))stopParking();
     if(parking){rollIntoBay(dt);return}
     if(planned&&!ramp&&moving){
       const ahead=world.at(x+132*Math.cos(heading),y+132*Math.sin(heading));
@@ -1639,17 +1642,23 @@ function update(dt){
       if(plan){ramp={...plan,distance:0};canvas.dataset.ramp='turning'}
     }
     if(ramp){
-     throttle=roadMotion(throttle,dt,moving,down.has('Space'),Math.min(165,top),accel).speed;
+     throttle=roadMotion(throttle,dt,moving,braking,Math.min(165,top),accel).speed;
      takeRamp(dt)
     }else{
-    const desired=moving?Math.atan2(b,a):heading;
-    const change=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
-    wheelTurn+=(clamp(change,-.48,.48)-wheelTurn)*Math.min(1,dt*11);
-    const rate=throttle<30?turn*2:turn;
-    const target=clamp(change*11,-rate,rate);
-    yawRate+=(target-yawRate)*(1-Math.exp(-18*dt));
-    const step=change*yawRate>0?Math.sign(change)*Math.min(Math.abs(change),Math.abs(yawRate*dt)):0;
-    const nextHeading=heading+(Math.abs(change)<.006?change:step);
+    let nextHeading;
+    if(control){
+     const pose=steerStreet(control,dt,heading,throttle,turn,reverse,yawRate,wheelTurn);
+     nextHeading=pose.heading;yawRate=pose.yawRate;wheelTurn=pose.wheelTurn;
+    }else{
+     const desired=moving?Math.atan2(b,a):heading;
+     const change=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
+     wheelTurn+=(clamp(change,-.48,.48)-wheelTurn)*Math.min(1,dt*11);
+     const rate=throttle<30?turn*2:turn;
+     const target=clamp(change*11,-rate,rate);
+     yawRate+=(target-yawRate)*(1-Math.exp(-18*dt));
+     const step=change*yawRate>0?Math.sign(change)*Math.min(Math.abs(change),Math.abs(yawRate*dt)):0;
+     nextHeading=heading+(Math.abs(change)<.006?change:step);
+    }
     if(clearRoad(x,y,world63OwnerPlay?nextHeading+laneYaw:nextHeading,false,world63OwnerPlay)&&
        !carContactAt(x,y,nextHeading+laneYaw))heading=nextHeading;
     else yawRate=0;
@@ -1659,7 +1668,8 @@ function update(dt){
     const ground=world63OwnerPlay?driveSurface(world.at(x,y),x,y):'paved';
     const limit=rawLimit*(driveSurfaceSpeed(ground)||1);
     if(world63OwnerPlay)canvas.dataset.driveSurface=ground??'';
-    const motion=roadMotion(throttle,dt,moving,down.has('Space')||performance.now()<brakeUntil,limit,accel);
+    const motion=control?streetMotion(throttle,dt,control,braking,limit,accel,heading):
+     roadMotion(throttle,dt,moving,braking,limit,accel);
     throttle=motion.speed;
     const direction=reverse?-1:1;
     for(let left=motion.distance;left>0;left-=4){
@@ -3179,7 +3189,7 @@ function leverInput(v){
  return true
 }
 function release(){leverChoice='';stickPointer=null;stick=[0,0];stickEl.firstElementChild.style.transform=''}
-function clearInput(){cab?.stop();gear?.release();release();down.clear()}
+function clearInput(){brakePointer=null;cab?.stop();gear?.release();release();down.clear()}
 function joystick(e){
   if(stickPointer!==e.pointerId)return;
   stickViewport.sync();
@@ -3496,7 +3506,7 @@ addEventListener('keydown',e=>{
   if(!indoor()&&!e.repeat&&e.code==='KeyV'){
    if(world63OwnerPlay)useOfficialMapVehicleAction();else setCar(!car)
   }
-  if(e.code==='Space'&&!indoor()&&e.target.tagName!=='BUTTON'){
+  if(e.code==='Space'&&!indoor()&&((car&&world63OwnerPlay)||e.target.tagName!=='BUTTON')){
     e.preventDefault();if(car)down.add(e.code);else if(!e.repeat)jump()
   }
   if(['ShiftLeft','ShiftRight'].includes(e.code))down.add(e.code);
@@ -4468,6 +4478,7 @@ function rally(t){
   tell('旗门 '+(race.index+1)+'/5 · '+(race.sign>0?'向东':'向西')+(next[1]<y-28?'偏上':next[1]>y+28?'偏下':'直行')+' · 剩余 '+Math.ceil(18-elapsed)+' 秒')
 }
 
+var brakePointer=null;
 let operating=false,reverse=false,lamp=0,wheelRoll=0,brakeUntil=0,honkUntil=0,hornSound;
 function operate(enabled){
  if(enabled&&(throttle>1||parking||inTunnel(world.at(x,y),x,y,heading))){tell('到地面靠边停稳后再操作设备。');return}
@@ -4488,7 +4499,7 @@ function toggleReverse(){
 function currentVehicleLights(t,below=false,road=world.at(x,y)){
  const h=hour();
  const roadBrake=roadTrip&&(stick[1]+Number(down.has('ArrowDown')||down.has('KeyS'))-Number(down.has('ArrowUp')||down.has('KeyW'))>.26);
- return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||down.has('Space')||t<brakeUntil,
+ return vehicleLights(lamp,{driving:car,reverse,brake:roadBrake||brakePointer!==null||(world63OwnerPlay&&down.has('KeyS'))||down.has('Space')||t<brakeUntil,
   dark:below||(h!==null&&(h>=18||h<7))||Boolean(weather[road.place?.area?.city??road.place?.city]?.active)});
 }
 function cycleLamp(){
@@ -4804,6 +4815,12 @@ function fillRoadGuide(){
  const links=expressLinks();
  const example=links.find(l=>l.from===city)||links[0];
  if(example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
+ if(world63OwnerPlay)box.append(button('驾驶练习 · 转向与刹车',async()=>{
+  try{
+   const {openDrivePractice}=await import('./city2d-drive-practice.js');
+   if($('travel').open)openDrivePractice()
+  }catch{tell('驾驶练习未能加载，请稍后重试。')}
+ }));
  if(world63OwnerPlay)box.append(button('路口车流演练',async()=>{
   try{
    const {openRoadView}=await import('./city2d-road-view.js');
@@ -5212,7 +5229,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
   drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
-  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+' · 方向键或摇杆驾驶。':'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint='';
+  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?' · W 加速，A/D 转向，S 或空格刹车，R 换挡。也可用方向键或摇杆。':' · 方向键或摇杆驾驶。'):'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint='';
   if(!on)void online?.refresh?.();
 }
 function jumpHeight(t){
@@ -5222,12 +5239,30 @@ function jumpHeight(t){
 function jump(){
  if(manualLakeFooting())return;
   if(cycleRide){cycleRide.speed=0;brakeUntil=performance.now()+420;return}
+  if(car&&world63OwnerPlay){applyStreetBrake(240);return}
   if(roadTrip){roadTrip.speed=0;roadTrip.cruise=false}
   if(car){stopParking();throttle=0;brakeUntil=performance.now()+450;return}
   if(performance.now()-air>570)air=performance.now();
   canvas.focus({preventScroll:true})
 }
-$('jump').onclick=jump;
+function applyStreetBrake(ms){
+ if(parking)stopParking();
+ if(roadTrip)roadTrip.cruise=false;
+ brakeUntil=Math.max(brakeUntil,performance.now()+ms)
+}
+if(world63OwnerPlay){
+ const pedal=$('jump');
+ pedal.style.touchAction='none';
+ pedal.addEventListener('pointerdown',e=>{
+  if(!car||e.button!==0||brakePointer!==null)return;
+  e.preventDefault();brakePointer=e.pointerId;
+  pedal.setPointerCapture(e.pointerId);applyStreetBrake(130)
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  pedal.addEventListener(type,e=>{if(brakePointer===e.pointerId)brakePointer=null})
+ }
+}
+$('jump').onclick=e=>{if(!world63OwnerPlay||!car||e.detail===0)jump()};
 if(world63OwnerPlay)$('run').title='切换跑步／慢走，导航时也有效；按住 Shift 临时跑步';
 function setFootRunning(value){
  running=value;$('run').textContent=running?'慢走':'跑步';
