@@ -39,7 +39,7 @@ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedR
 import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
-import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
+import {saveMetroApproach,takeMetroApproach,saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
 import {drawCameras} from './city2d-road-camera.js';
 import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
 import {streetDesk} from './city2d-traffic-desk.js';
@@ -3619,6 +3619,15 @@ function hallWalkAllowed(pose){
   pose?.scene==='indoor'&&inMetro()&&metro?.mode==='高铁'&&floor===1&&here()===pose.locationId&&
   x===pose.x&&y===pose.y&&walkable(x,y,1);
 }
+function metroWalkReady(pose,data){
+ if(!mapEntryPainted||!visualScope||visualScope!==society?.visualReturnScope()||
+    society.sessionRejected()||!data?.me||data.me.incident||data.me.railJourney||
+    data.me.metro2Journey||data.me.tram||inCustody(data.me.armory?.case)||
+    pose?.x!==x||pose.y!==y||busWait||streetTramRide||bridgeApproach||
+    passage||coastRide||silverRide||trainRide||bridgeRide||car||cycleRide||cab||roadTrip)return false;
+ if(pose.scene==='auto')return canPlanAtFeet()&&walkable(x,y,0);
+ return pose.scene==='indoor'&&inMetro()&&here()===pose.locationId&&floor===1&&walkable(x,y,1)
+}
 if(visualReturn){
  const flushPose=()=>rememberStreetView(true);
  addEventListener('pagehide',()=>{
@@ -3637,6 +3646,9 @@ if(visualReturn){
   const waiting=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !silverRide&&(busWait||['verify-wait','verify-approach','approach'].includes(autoTrip?.state))&&canPlanAtFeet();
   saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,busWait,waiting&&running);
+  const approaching=metroWalkReady(pose,society?.tradeSnapshot())&&
+   (autoTrip?.state==='metro-approach'||(autoTrip?.state==='metro-platform'&&path.length));
+  saveMetroApproach(()=>sessionStorage,visualScope,pose,approaching?autoTrip:null,metro?.name,running);
  });
  addEventListener('beforeunload',flushPose);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPose()});
@@ -3711,6 +3723,20 @@ function revealStreetView(){
    }
   }
   const queued=takeBusQueue(()=>sessionStorage,visualScope,pose);
+  const approach=takeMetroApproach(()=>sessionStorage,visualScope,pose,metro?.name);
+  if(approach&&!queued&&!target&&!hallGoal&&!autoTrip&&!waypoint&&!path.length&&!nav&&metroWalkReady(pose,data)){
+   const outside=approach.state==='metro-approach';
+   const gate=outside?metroStreetGate(approach.from):metro2Gate;
+   // Replan only the walk, from the independently restored position.
+   // The normal station flow still verifies the train, doors and ticket.
+   if(gate&&society.live()&&!society.boardingIssue()&&
+      (outside?startAutoWalk({...gate,name:approach.from},true):metroIndoorWalk({...gate,id:'service'}))){
+    autoTrip=approach;
+    if(approach.runToGate&&personalWalkActive)setFootRunning(true);
+    delete approach.runToGate;
+    tell('已恢复步行，正前往'+approach.from+'站'+(outside?'入口。':'站台。'));
+   }else tell('暂时无法恢复进站步行，请重新规划路线。');
+  }
   if(queued&&!target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){
    autoTrip=queued;
