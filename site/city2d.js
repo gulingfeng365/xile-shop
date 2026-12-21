@@ -6152,11 +6152,9 @@ function sampleAutomaticTrip(destination,modes){
   if(!plan||plan.kind==='unavailable')return Infinity;
   if(plan.kind==='walk')return plan.walkingProof?.distance??Math.hypot(destination.x-base.from.x,destination.y-base.from.y);
   if(plan.kind==='metro2')return plan.score??Infinity;
-  if(plan.kind==='bus'||plan.kind==='bus-partial'){
-   const access=plan.accessProof?.distance??walkingStationDistance(base.from,transitPlatformPoint(transportStops.get(plan.from),'公交'))??Infinity;
-   const last=plan.kind==='bus'?(plan.lastWalkDistance??walkingStationDistance(transitPlatformPoint(transportStops.get(plan.to),'公交'),destination)??Infinity):Infinity;
-   return access+(Number.isFinite(last)?last:0);
-  }
+  // Compare complete journeys. The planner already checked the walks
+  // between platforms, which can be longer than both end walks combined.
+  if(plan.kind==='bus'&&Number.isFinite(plan.walkingDistance))return plan.walkingDistance;
   return Infinity;
  };
  let chosen=base.plan;
