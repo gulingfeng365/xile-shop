@@ -239,6 +239,55 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
    }
   }
  }
+ // For a long trip between two local catchments, verify the short
+ // approaches and the physical interchange before the city-wide walk
+ // can spend every UI slice on the same unsuccessful search.
+ if(pathBudget&&verifiedLongWalking&&straight>3400&&modes?.has('公交')&&maxBoardings>=2){
+  const nearStart=[],nearEnd=[],options=[];
+  for(const leg of services??[]){
+   if(budgetExpired(pathBudget))break;
+   if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
+   const a=floorPoint(leg.from,'公交'),b=floorPoint(leg.to,'公交');
+   if(!point(a)||!point(b))continue;
+   if(gap(from,a)<=1700){
+    const first={leg,a,b};
+    nearStart.push(first);
+    if(gap(b,destination)<=1700)options.push({first,last:first,lower:gap(from,a)+gap(b,destination)});
+   }
+   if(gap(b,destination)<=1700)nearEnd.push({leg,a,b});
+  }
+  for(const first of nearStart)for(const last of nearEnd){
+   if(budgetExpired(pathBudget))break;
+   if(first.leg.line.route===last.leg.line.route||first.leg.from===last.leg.to)continue;
+   const bridge=gap(first.b,last.a),lower=gap(from,first.a)+bridge+gap(last.b,destination);
+   if(bridge<=Math.min(4000,maxTransfer)&&lower<straight)options.push({first,last,lower});
+  }
+  let offer=null,least=straight;
+  for(const {first,last,lower} of options.sort((a,b)=>a.lower-b.lower)){
+   if(lower>=least||budgetExpired(pathBudget))break;
+   const limit=stopWalkLimit(first.leg.from,maxAccess);
+   const access=connection(from,first.a,limit),exit=connection(last.b,destination,maxWalk);
+   if(access+exit+(first===last?0:gap(first.b,last.a))>=least)continue;
+   const approach=access>750?longConnection(from,first.a):undefined;
+   if(access>750&&(!approach||approach.distance>limit||
+      approach.points.at(-1)?.[0]!==first.a.x||approach.points.at(-1)?.[1]!==first.a.y))continue;
+   const legs=[first.leg];
+   let walk=(approach?.distance??access)+exit;
+   if(first!==last){
+    const bridge=gap(first.b,last.a);
+    if(bridge>1700){
+     const transfer=longConnection(first.b,last.a),end=transfer?.points.at(-1);
+     if(end?.[0]!==last.a.x||end?.[1]!==last.a.y||transfer.distance>maxTransfer)continue;
+     walk+=transfer.distance;
+    }else walk+=connection(first.b,last.a,maxTransfer);
+    legs.push(last.leg);
+   }
+   if(walk<least){
+    least=walk;offer={kind:'bus',...first.leg,legs,accessProof:approach,lastWalkDistance:exit};
+   }
+  }
+  if(offer)return offer;
+ }
  const shortDirect=connection(from,destination,maxWalk);
  const directProof=Number.isFinite(shortDirect)?null:longConnection(from,destination);
  const direct=directProof?.distance??shortDirect;
@@ -342,10 +391,13 @@ export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,
   const far=walk(from,point);
   if(Number.isFinite(far)&&far>=gap-1e-6&&far<=limit)return {...point,name:leg?.from??destination.name};
  }
- if(leg||!verifiedLongWalking)return null;
+ if(!verifiedLongWalking||leg&&(gap<=1700||gap>maxTransfer||leg.line?.mode!=='公交'))return null;
  const proof=verifiedLongWalking(from,point);
- return proof&&Array.isArray(proof.points)&&proof.points.length&&Number.isFinite(proof.distance)&&proof.distance>=gap-1e-6
-  ?{...point,walkingProof:proof}:null
+ if(!Array.isArray(proof?.points)||!proof.points.length||!Number.isFinite(proof.distance)||proof.distance<gap-1e-6)return null;
+ if(!leg)return {...point,walkingProof:proof};
+ const end=proof.points.at(-1);
+ return proof.distance<=maxTransfer&&end?.[0]===point.x&&end?.[1]===point.y
+  ?{...point,name:leg.from,walkingProof:proof}:null
 }
 // Revalidate from the curb where the same page actually let the player off.
 // A planned stop, a future ticket, or a stale client point cannot launch this.
@@ -358,9 +410,12 @@ export function verifyBusContinuation(trip,from,{currentScope,floorPoint,walk,se
   return {kind:'invalid'};
  const next=legs[i]??null,dest=trip.destination;
  if(!Number.isFinite(dest?.x)||!Number.isFinite(dest.y)||!dest.name)return {kind:'invalid'};
- const canSearchFar=!next&&(trip.longEgress||trip.partial)&&typeof verifiedLongWalking==='function'&&
-  Math.hypot(dest.x-from.x,dest.y-from.y)<=maxLongWalk;
+ const busChange=next?.line?.mode==='公交'&&legs[i-1].line?.mode==='公交'&&
+  next.line.route&&legs[i-1].line.route&&next.line.route!==legs[i-1].line.route;
+ const canSearchFar=typeof verifiedLongWalking==='function'&&(busChange||
+  !next&&(trip.longEgress||trip.partial)&&Math.hypot(dest.x-from.x,dest.y-from.y)<=maxLongWalk);
  const verifiedFar=canSearchFar?(a,b)=>{
+  if(next&&Math.hypot(a.x-b.x,a.y-b.y)>maxLongWalk)return null;
   const proof=verifiedLongWalking(a,b),end=proof?.points?.at?.(-1);
   return Array.isArray(end)&&end.length===2&&end[0]===b.x&&end[1]===b.y?proof:null;
  }:null;
