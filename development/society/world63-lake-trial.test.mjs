@@ -1,3 +1,7 @@
+import {physique} from '../../site/city2d-body.js';
+import {footGait} from '../../site/city2d-journey-guide.js';
+import {lakePace} from '../../site/city2d-geometry.js';
+import {sceneCondition} from './player-scene-condition.mjs';
 import {createLakeStreamHost} from "./world63-lake-stream.mjs";
 import {beginTrialLakeMotion} from './world63-lake-motion.mjs';
 import test from 'node:test';
@@ -182,10 +186,15 @@ async function feed(t){
  return {...f,tick,host,step};
 }
 test('private stream binds server pose, life and 60 inputs, one concurrent settlement and guarded rollback',async t=>{
- const {host,read,receipts,step}=await feed(t);
+ const {host,read,receipts,step,tick}=await feed(t);
  const before=await read();
  assert.ok(host.begin());
- for(let n=1;n<=60;n++)assert.ok(step(n<8?[1,0]:[0,0]));
+ const pace=footGait({stride:physique(tick.player,from)}).walking*
+  lakePace({kind:'deep'},sceneCondition(tick.player,from).swimTrained);
+ for(let n=1;n<=60;n++){
+  tick.foot=[start[0]+Math.min(7,n)*pace/10,start[1]];
+  assert.ok(step(n<8?[1,0]:[0,0]));
+ }
  const [ok,replay]=await Promise.all([host.settle(),host.settle()]);
  assert.equal(ok.applied,true,ok.reason);
  assert.equal(replay.applied,false);
@@ -231,4 +240,21 @@ test('reject changed persisted swimmer or revoked identity at final lookup',asyn
   assert.equal((await host.settle()).applied,false);
   assert.deepEqual(receipts(),[]);
  }
+});
+
+test('server foot must match each simulated endpoint and remain valid at lookup',async t=>{
+ for(const late of [false,true])for(const pose of [undefined,[NaN,0],[start[0]+1,start[1]]]){
+  const {host,tick,step,receipts,read}=await feed(t);
+  const before=await read();
+  assert.ok(host.begin());
+  for(let n=0;n<(late?60:3);n++)assert.ok(step());
+  tick.foot=pose;
+  if(!late)assert.equal(step(),false);
+  assert.equal((await host.settle()).applied,false);
+  assert.deepEqual(receipts(),[]);
+  assert.deepEqual(await read(),before);
+ }
+ const {host,step}=await feed(t);
+ assert.ok(host.begin());
+ assert.equal(step([1,0]),false,'a stale foot cannot attest movement');
 });
