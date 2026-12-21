@@ -163,3 +163,25 @@ for(const dir of [-1,1])test('background gap stops at first station '+dir,()=>{
  assert.deepEqual(step(1000),moving);
  assert.deepEqual(step(75000),{x:tile.x+631+dir*2520,y:tile.y+360+dir*86,on:false});
 });
+
+import {createRoadClearance,stationaryRoadOverlap} from '../site/city2d-traffic.js';
+for(const fps of [10,30,60,120])for(const bus of [false,true])
+ test('stationary queue stays solid after 7s and 8s then releases '+fps+' fps bus='+bus,()=>{
+ const clear=createRoadClearance();
+ const footprint=v=>({...roadVehicleFootprint(v),route:v.route,kind:v.bus?'bus':'car',level:'surface'});
+ const parked=Object.freeze({...footprint({x:280,y:0,angle:Math.PI/2,shape:'compact'}),kind:'parked',depotKey:'bay:7'});
+ const moving={route:'h11593/9465/-1',axis:0,d:-1,x:600,y:0,angle:Math.PI,shape:'compact',bus};
+ let held=false,last=moving.x;
+ for(let i=0;i<=fps*20;i++){
+  const ms=i*1000/fps;
+  const [p]=clear([{...moving,x:600-ms*.09}],ms<16000?[parked]:[],ms,footprint);
+  assert.ok(Math.abs(p.y)<1e-6);
+  assert.ok(p.x<=last+1e-6);
+  if(ms<16000){
+   assert.equal(stationaryRoadOverlap(footprint(p),parked),false,'hit parked body at '+ms);
+   held||=!!p.brake;
+  }
+  last=p.x;
+ }
+ assert.ok(held&&last<parked.x);
+});
