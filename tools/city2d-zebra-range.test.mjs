@@ -17,12 +17,12 @@ const sample=new Function('x','y','u','v','placeAt',`
 `);
 const tile={x:0,y:0,dy:0},world={at:()=>tile};
 const footprint=v=>({...roadVehicleFootprint(v),kind:'car',level:'surface',route:v.route});
-for(const fps of [15,30,60,120])for(const offset of [200,225,300,400,450])for(const margin of [0,7.5,10])test('margin '+margin+' '+'zebra approach at camera offset '+offset+' at '+fps+' fps',()=>{
+for(const place of ['road','zebra'])for(const fps of [15,30,60,120])for(const offset of [200,225,300,400,450])for(const margin of [0,7.5,10])test(place+' margin '+margin+' '+'zebra approach at camera offset '+offset+' at '+fps+' fps',()=>{
  const lane=280+localLane/2;
  const half=roadVehicleFootprint({x:0,y:0,shape:'sedan'}).halfWidth;
- const person={x:420+streetZebraOffset,y:lane-(margin?half+margin:0)};
+ const person={x:place==='zebra'?420+streetZebraOffset:650,y:lane-(margin?half+margin:0)};
  const placeAt=(u,v)=>pedestrianRoadPlace(tile,u,v);
- assert.equal(placeAt(person.x,person.y),'zebra');
+ assert.equal(placeAt(person.x,person.y),place);
  const resolve=createRoadClearance(),move=createAmbientMotion();
  let last,brake=false;
  for(let i=0;i<=fps*5;i++){
@@ -38,9 +38,10 @@ for(const fps of [15,30,60,120])for(const offset of [200,225,300,400,450])for(co
  assert.ok(last.x>person.x);
 });
 
-test('outer collection feeds only crossings and expires each frame',()=>{
+test('outer collection feeds only road and zebra walkers and expires each frame',()=>{
  assert.match(source,/crossingWalkers\(outerCrossings.length\?roadWalkers.concat\(outerCrossings\):roadWalkers,t-lastFootFrame/);
  assert.match(source,/roadWalkers=\[\];outerCrossings=\[\];/);
- assert.equal(sample(0,0,300,0,()=>'road').length,0);
+ assert.equal(sample(0,0,300,0,()=>'road')[0].roadPlace,'road');
+ assert.equal(sample(0,0,300,0,()=>null).length,0);
  assert.equal(sample(0,0,571,0,()=>'zebra').length,0);
 });

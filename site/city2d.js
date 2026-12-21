@@ -1816,7 +1816,8 @@ function crossingWalkers(walkers,elapsed,placeAt){
   if(p.kind!=='pedestrian'||p.level!=='surface'||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
   // Injury checks include an 8-unit radius, even at exact contact.
   // Pad only this traffic copy, leaving the interaction footprint intact.
-  if(placeAt(p.x,p.y)==='zebra')visible.push({...p,roadPlace:'zebra',
+  const roadPlace=placeAt(p.x,p.y);
+  if(roadPlace==='zebra'||roadPlace==='road')visible.push({...p,roadPlace,
    halfLength:Math.max(p.halfLength??0,8.25),halfWidth:Math.max(p.halfWidth??0,8.25)});
  }
  return visible;
@@ -2103,7 +2104,7 @@ function draw(t){
    // The vehicle supplies its own hull. A seated rider has no separate feet on the road.
    const feet=!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&
     !silverRide&&!streetTramRide&&!coastRide&&!sports.active()
-    ?{x,y,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(world.at(x,y),x,y)}:null;
+    ?{x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(world.at(x,y),x,y)}:null;
    const obstacles=[car?driverBody():cycleRide?twoWheelProps(cycleRide):feet,parked].filter(Boolean);
    const forcedStop=trafficContact&&t<trafficContact.until?trafficContact.route:null;
    const localBuses=[],busPhase=world63OwnerPlay?society?.trafficTime():null;
