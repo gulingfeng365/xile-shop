@@ -248,7 +248,10 @@ export function streetBusStandingPoint(bus,door=streetBusAccess(bus,busMode(bus)
  if(![bus.footX,bus.footY].every(Number.isFinite))return {x:curbX,y:curbY};
  const s=Math.sin(bus.angle)*side,c=Math.cos(bus.angle)*side;
  const margin=(thresholdX-curbX)*s+(curbY-thresholdY)*c;
- const shift=Math.max(0,footRadius+2-margin);
+ // Keep the existing nine-unit curb margin on straight streets.
+ // On a bend the corner of an axis-aligned foot extends farther.
+ const reach=footHalf*(Math.abs(c)+Math.abs(s));
+ const shift=Math.max(0,reach+.75-margin);
  return {x:curbX-shift*s,y:curbY+shift*c};
 }
 // Keep the boarding gate anchored to exactly the same aperture/ground
@@ -579,37 +582,35 @@ export function busOcclusionBounds(vehicle){
   occlusionHeight:transitSize[busMode(vehicle)][2]+3};
 }
 
-const footRadius=7;
+// The controlled pedestrian also presents this axis-aligned square to
+// approaching traffic. Project all four axes on a bend, including corners.
+const footHalf=8.25;
 export function pedestrianVehicleBlocked(bodies,x,y,u,v){
  if(x===u&&y===v)return false;
+ let from,to;
  for(const body of bodies){
-  if(body.level==='underpass')continue;
-  const {x:cx,y:cy,c,s,halfLength,halfWidth}=body;
-  const a=halfLength+footRadius,b=halfWidth+footRadius;
-  const radius=a+b;
-  if(Math.min(x,u)>cx+radius||Math.max(x,u)<cx-radius||
-     Math.min(y,v)>cy+radius||Math.max(y,v)<cy-radius)continue;
-  const px=x-cx,py=y-cy,dx=u-x,dy=v-y;
-  const p=px*c+py*s,q=py*c-px*s,dp=dx*c+dy*s,dq=dy*c-dx*s;
-  const l=a-Math.abs(p),w=b-Math.abs(q);
-  if(l>=0&&w>=0){
-   // A moving vehicle may arrive over a stationary pedestrian, and a
-   // save/entrance can also start inside. Allow an outward step toward a
-   // nearest edge, never toward the engine or out through the far side.
-   if((l<=w+1e-7&&Math.abs(p+dp)>Math.abs(p)+1e-7&&(Math.abs(p)<1e-7||p*dp>=0))||
-      (w<=l+1e-7&&Math.abs(q+dq)>Math.abs(q)+1e-7&&(Math.abs(q)<1e-7||q*dq>=0)))continue;
-   return true;
+  if(!body||body.level==='underpass')continue;
+  const radius=body.halfLength+body.halfWidth+2*footHalf;
+  if(Math.min(x,u)>body.x+radius||Math.max(x,u)<body.x-radius||
+     Math.min(y,v)>body.y+radius||Math.max(y,v)<body.y-radius)continue;
+  from??={x,y,c:1,s:0,halfLength:footHalf,halfWidth:footHalf};
+  to??={...from,x:u,y:v};
+  const overlap=depth(from,body);
+  if(overlap>=-eps){
+   // A refresh may leave feet inside a vehicle. Permit a step out
+   // across a nearest face, never a shortcut through the opposite side.
+   const escaping=contactAxes(from,body).some(([a,b])=>{
+    const prior=(x-body.x)*a+(y-body.y)*b,delta=(u-x)*a+(v-y)*b;
+    const penetration=projectedHalf(from,a,b)+projectedHalf(body,a,b)-Math.abs(prior);
+    return penetration<=overlap+eps&&Math.abs(prior+delta)>Math.abs(prior)+eps&&
+     (Math.abs(prior)<eps||prior*delta>=0)
+   });
+   if(escaping)continue;
+   return true
   }
-  let first=0,last=1;
-  for(const [z,d,r] of [[p,dp,a],[q,dq,b]]){
-   if(Math.abs(d)<1e-9){if(Math.abs(z)>r){first=2;break}continue}
-   const low=(-r-z)/d,high=(r-z)/d;
-   first=Math.max(first,Math.min(low,high));last=Math.min(last,Math.max(low,high));
-   if(first>last)break
-  }
-  if(first<=last)return true;
+  if(sweep(from,to,body))return true
  }
- return false;
+ return false
 }
 
 // The same ground rectangles used by the sprites: four separating axes and
