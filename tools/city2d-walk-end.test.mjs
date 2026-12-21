@@ -184,13 +184,27 @@ test('registered public entrances stay within interaction reach after a normal w
   )(world,walkable,pedestrianRoadPlace,onRoad);
  const sites=cityNames.flatMap((_,n)=>industries.map((_,i)=>address(n,i)));
  const entries=[...schools,...landmarks,...sites],failures=[];
- let adjusted=0;
+ let adjusted=0,connections=0;
  for(const {i,j,id,name} of entries){
   const tile=world.at(i*width,originY(j)),door=tile.stops[id],point=find(tile,id);
   if(!point||!walkable(...point)||Math.hypot(point[0]-door[0],point[1]-door[1])>12){
    failures.push(name);continue;
   }
   const [u,v]=point;
+  const anchor=tile.stops[tile.key?'stop'+tile.key:'bus'];
+  const access=destinationAccess(anchor,walkable,{approximate:true,safeArea});
+  assert.ok(access,id);
+  for(const [a,b] of [[access.point,[u,v]],[[u,v],access.point]]){
+   const proof=longWalkingConnection({x:a[0],y:a[1]},{x:b[0],y:b[1]},{width:world.w,walkable});
+   assert.ok(proof,id+' missing connection');
+   let prior=a;
+   for(const p of proof.points){
+    assert.ok(clear(...prior,...p),id+' blocked '+prior+' to '+p);
+    prior=p;
+   }
+   assert.deepEqual(prior,b);
+   connections++;
+  }
   if(!walkable(...door)){
    adjusted++;
    assert.ok(safeArea(u,v));
@@ -202,7 +216,7 @@ test('registered public entrances stay within interaction reach after a normal w
    assert.equal(nearest[0],id);
   }
  }
- console.log({doors:entries.length,adjusted,missed:failures.length,examples:failures.slice(0,3)});
+ console.log({doors:entries.length,connections,adjusted,missed:failures.length,examples:failures.slice(0,3)});
  assert.equal(failures.length,0);
  assert.equal(find({stops:{}},'missing'),undefined);
 });
