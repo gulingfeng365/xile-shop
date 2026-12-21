@@ -19,8 +19,8 @@ export function createLakeStreamHost({trial,officialWorld,readTick,db}={}){
      !Number.isSafeInteger(f.tick)||f.tick<0)return null;
   return {...f,foot:[...f.foot],clock:{...f.clock}};
  };
- let active=null,high=-1;
- const stop=()=>{active?.path.cancel();active=null;return false};
+ let active=null,high=-1,epoch=0;
+ const stop=()=>{epoch++;active?.path.cancel();active=null;return false};
  return Object.freeze({
   begin(){
    if(active)return false;
@@ -48,27 +48,27 @@ export function createLakeStreamHost({trial,officialWorld,readTick,db}={}){
     if(!f||f.tick!==high+1||f.version!==active.version||
        JSON.stringify(f.player)!==active.body||!active.path.step(f.clock,[input[0],input[1]])||
        !active.path.matchesFoot(f.foot))return stop();
-    high=f.tick;active.clock=f.clock;active.foot=f.foot;active.count++;
+    high=f.tick;active.clock=f.clock;active.foot=f.foot;active.tick=f.tick;active.count++;
     return true;
    }catch{return stop()}
   },
   cancel:stop,
   async settle(){
-   const s=active;active=null;
+   const s=active,issued=epoch;active=null;
    if(!s||s.count<3)return reject();
    try{
     const authority=s.path.seal();
     // Pin the exact player used for pace/training, including changes made
     // between simulation and SQLite read. The transaction checks it again.
-    const guard={...authority,lookup:ref=>{
+    const stillCurrent=()=>{
      const f=read();
-     if(!f||f.tick!==high||f.foot.some((v,i)=>v!==s.foot[i])||f.version!==s.version||JSON.stringify(f.player)!==s.body||
-        f.clock.paused!==false||f.clock.revision!==s.clock.revision||f.clock.rate!==s.clock.rate||
-        f.clock.protocol!==s.clock.protocol||f.clock.worldMs!==s.clock.worldMs||
-        motion(f.clock)!==motion(s.clock))return null;
-     return authority.lookup(ref);
-    }};
-    return await settleTrialLake(db,scope.uid,s.exposureId,{trial:scope,clock:s.clock,authority:guard,expectedBody:s.body});
+     return !!f&&epoch===issued&&f.tick===high&&f.tick===s.tick&&f.foot.every((v,i)=>v===s.foot[i])&&
+      f.version===s.version&&JSON.stringify(f.player)===s.body&&f.clock.paused===false&&
+      f.clock.revision===s.clock.revision&&f.clock.rate===s.clock.rate&&f.clock.protocol===s.clock.protocol&&
+      f.clock.worldMs===s.clock.worldMs&&motion(f.clock)===motion(s.clock);
+    };
+    const guard={...authority,lookup:ref=>stillCurrent()?authority.lookup(ref):null};
+    return await settleTrialLake(db,scope.uid,s.exposureId,{trial:scope,clock:s.clock,authority:guard,expectedBody:s.body,stillCurrent});
    }catch{return reject()}
   }
  });
