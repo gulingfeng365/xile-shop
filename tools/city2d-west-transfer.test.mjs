@@ -321,3 +321,24 @@ test('regional shortlist keeps access at both ends of a long rural trip within 1
  }
  assert.deepEqual(api.planningServices(world,{from:{x:3000,y:0},to:{x:4000,y:0},accessUnits:10}),[]);
 });
+
+test('manual stop menu selects the requested direction without navigation or a default ride',async()=>{
+ const src=await (await import('node:fs/promises')).readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const code=src.slice(src.indexOf('function manualBusChoices()'),src.indexOf('function updateStationPrompt()'));
+ const leg=(route,from='甲',to='乙')=>({from,to,line:{name:route+'路',route}});
+ const a=leg('2'),b=leg('5'),c=leg('5','甲','丙');
+ let services=[a,b,b,c,leg('5','乙','甲')],rows,chosen,open=false,here=true;
+ const fields={title:{},body:{},visit:{removeAttribute(){}},rides:{replaceChildren(...items){rows=items}}};
+ const context={world63OwnerPlay:true,world:{},path:[],indoor:()=>false,society:{live:()=>true},
+  paused:()=>open,transportStops:{get:n=>n},arrivedAtTransitPlatform:n=>here&&n==='甲',
+  silverService:{services:()=>services,wait:l=>chosen=l},clearInput(){},$:id=>fields[id],tell(){},
+  modal:{close(){open=false},showModal(){open=true}},button:(label,click)=>({label,click,style:{}})};
+ const menu=Function(...Object.keys(context),'let busWait,silverRide,coastRide,autoTrip,car,cab,cycleRide,passage,bridgeRide;'+code+';return openManualBusMenu')(...Object.values(context));
+ menu();
+ assert.deepEqual(rows.map(r=>r.label),['2路 · 开往 乙','5路 · 开往 乙','5路 · 开往 丙','暂不乘车']);
+ assert.equal(chosen,undefined);
+ rows.at(-1).click();assert.equal(chosen,undefined);
+ menu();services=[a,b];rows[2].click();assert.equal(chosen,undefined);
+ menu();here=false;rows[1].click();assert.equal(chosen,undefined);
+ here=true;menu();rows[1].click();assert.equal(chosen,b);assert.equal(open,false);
+});
