@@ -120,3 +120,55 @@ test('hall intent requires exact original snapshot, scope and allowed ID, never 
  save('exit');assert.equal(memory.takeHallWalk(session,scope,pose,data),'exit');
  assert.equal(memory.takeHallWalk(session,scope,pose,data),null);
 });
+
+const leg=(from,to,route)=>({from,to,line:{name:route,route,mode:'公交'}});
+const legs=[leg('喜乐西站公交站','总统府站','federal-avenue-bus:01'),leg('总统府西北站','大学路东站','campus')];
+const streetPose={x:7893290,y:8346600,at:5000,scene:'auto'};
+function saveApproach(index=0,patch={}){
+ const tab=storage();
+ const trip={scope,index,leg:legs[index],legs,state:'approach',destination:{x:7844220,y:8347161,name:'大学路站牌'},...patch};
+ memory.saveBusQueue(()=>tab,scope,streetPose,trip,null);
+ return (id=scope,pose=streetPose)=>memory.takeBusQueue(()=>tab,id,pose);
+}
+for(const i of [0,1])test('bus approach before leg '+i+' restores only the remaining intent once',()=>{
+ const take=saveApproach(i,{walkingProof:{points:[[0,0]]},vehicleId:'stale'});
+ const goal=take();
+ assert.equal(goal?.state,'verify-approach');
+ assert.equal(goal.legs.length,2-i);assert.equal(goal.leg,goal.legs[0]);
+ assert.equal(goal.leg.from,legs[i].from);
+ assert.equal(goal.walkingProof,undefined);assert.equal(goal.vehicleId,undefined);
+ assert.equal(take(),null);
+});
+test('changed actor, pose, trip, seat or indoor room cannot launch a bus approach',()=>{
+ assert.equal(saveApproach()('e'.repeat(64)),null);
+ for(const patch of [{scene:'indoor'},{x:0},{at:5}])assert.equal(saveApproach()(scope,{...streetPose,...patch}),null);
+ for(const patch of [{state:'ride'},{leg:legs[1]},{state:'last'},{metro:true},{coast:true}])
+  assert.equal(saveApproach(0,patch)(),null);
+});
+
+import {verifyBusConnector} from '../site/city2d-traffic-clock.js';
+function resumeApproach({connected=true,valid=true,hidden=false,clear=true,gap=80}={}){
+ const env={verifyBusConnector,autoTrip:saveApproach()(),document:{hidden},society:{live:()=>connected,
+  roadClockPaused:()=>false,sessionRejected:()=>false,visualReturnScope:()=>scope}};
+ const run=new Function('env',`
+ let {autoTrip,society,document,verifyBusConnector,valid,clear,gap}=env;
+ const x=7893290,y=8346600,stop={x:x-gap,y:y+4},busHud={},calls=[];
+ const canPlanAtFeet=()=>true,matchingBusLine=()=>valid,walkingSheetOpen=()=>false,footRoutePaused=()=>false,
+ silverService={localState:()=>null,serves:()=>valid,wait:()=>{throw Error('premature boarding')}},
+ apricotLocal={},civicFeeder={},transportStops=new Map([[autoTrip.leg.from,stop]]),transitPlatformPoint=p=>p,
+ walkingStationDistance=()=>clear?Math.hypot(gap,4):Infinity,newLongWalkingBudget=()=>()=>null,
+ startAutoWalk=(point,exact)=>calls.push([point,exact]),tell=()=>{},cancelAutoTrip=()=>autoTrip=null;
+ function run(){
+ ${snippet(" if(autoTrip.state==='verify-wait'||"," if(autoTrip.state==='resume-connector')")}
+ }
+ run();
+ return {calls,state:autoTrip?.state};`);
+ return run({...env,valid,clear,gap});
+}
+test('restored approach obtains the live curb and starts walking, not waiting or boarding',()=>{
+ const {calls,state}=resumeApproach();
+ assert.equal(state,'approach');
+ assert.deepEqual(calls,[[{name:legs[0].from,x:7893210,y:8346604},true]]);
+ for(const opt of [{hidden:true},{connected:false}])assert.equal(resumeApproach(opt).state,'verify-approach');
+ for(const opt of [{valid:false},{clear:false},{gap:5000}])assert.equal(resumeApproach(opt).state,undefined);
+});

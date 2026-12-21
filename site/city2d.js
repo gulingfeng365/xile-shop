@@ -3563,7 +3563,7 @@ if(visualReturn){
    !autoTrip&&!bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive;
   saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null);
   const waiting=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
-   !silverRide&&(busWait||autoTrip?.state==='verify-wait')&&canPlanAtFeet();
+   !silverRide&&(busWait||['verify-wait','verify-approach','approach'].includes(autoTrip?.state))&&canPlanAtFeet();
   saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,busWait);
  });
  addEventListener('beforeunload',flushPose);
@@ -5911,7 +5911,7 @@ function updateAutoTrip(){
   if(pocketModalOpen($)&&['metro-approach','metro-platform','metro-exit','metro-connector'].includes(autoTrip.state))return;
   updateAutomaticMetro(autoTrip);return
  }
- if(autoTrip.state==='verify-wait'){
+ if(autoTrip.state==='verify-wait'||autoTrip.state==='verify-approach'){
   const trip=autoTrip;
   if(society?.sessionRejected()||(society?.visualReturnScope()&&trip.scope!==society.visualReturnScope())||!canPlanAtFeet()){
    cancelAutoTrip();return
@@ -5922,6 +5922,19 @@ function updateAutoTrip(){
    if(silverService.localState(leg.line.route)==='validating'||
       apricotLocal.pendingRoute?.(world,leg.line.route)||
       (leg.line.route===civicFeeder.key&&civicStopPending()))return;
+  }else if(trip.state==='verify-approach'){
+   if(walkingSheetOpen()||footRoutePaused())return;
+   // Keep just the approved stop names. Never trust a saved footpath,
+   // stop coordinate or vehicle pose after reloading the street.
+   const point=verifyBusConnector(leg,{x,y},trip.destination,{
+    floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
+    serves:silverService.serves,walk:walkingStationDistance,maxTransfer:4000,
+    verifiedLongWalking:newLongWalkingBudget()
+   });
+   if(point){
+    busHud.hidden=true;trip.state='approach';
+    if(startAutoWalk(point,true))return;
+   }
   }else if(silverService.wait(leg)){
    trip.state='wait';return
   }

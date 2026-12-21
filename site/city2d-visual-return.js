@@ -149,10 +149,12 @@ export function saveBusQueue(storage,scope,pose,trip,wait){
  try{
   storage().removeItem(busQueueKey);
   if(!Number.isInteger(trip?.index)||trip.index<0||!trip.leg||trip.leg!==trip.legs?.[trip.index])return;
-  if(trip.state!=='verify-wait'&&(trip.state!=='wait'||!wait||trip.leg!==wait.planned||
+  const approach=trip.state==='approach'||trip.state==='verify-approach';
+  if(approach&&(trip.metro||trip.coast||wait||trip.leg.line?.mode!=='公交'))return;
+  if(!approach&&trip.state!=='verify-wait'&&(trip.state!=='wait'||!wait||trip.leg!==wait.planned||
      wait.route!==trip.leg.line.route||wait.from!==trip.leg.from||wait.to!==trip.leg.to))return;
   const plan=busQueuePlan(scope,pose,{...trip,legs:trip.legs.slice(trip.index)});
-  if(plan)storage().setItem(busQueueKey,JSON.stringify({...plan,at:pose.at,px:pose.x,py:pose.y}));
+  if(plan)storage().setItem(busQueueKey,JSON.stringify({...plan,approach,at:pose.at,px:pose.x,py:pose.y}));
  }catch{}
 }
 export function takeBusQueue(storage,scope,pose){
@@ -163,7 +165,7 @@ export function takeBusQueue(storage,scope,pose){
   const p=JSON.parse(raw);
   if(p?.px!==pose.x||p.py!==pose.y||p.at!==pose.at)return null;
   const plan=busQueuePlan(scope,pose,p);
-  return plan?{...plan,index:0,leg:plan.legs[0],state:'verify-wait'}:null;
+  return plan?{...plan,index:0,leg:plan.legs[0],state:p.approach===true?'verify-approach':'verify-wait'}:null;
  }catch{return null}
 }
 
