@@ -6711,7 +6711,7 @@ function destinationEntries(){
  for(const q of descriptors)rows.push({key:'door:'+q.id,name:q.name,near:[q.i*width+420,originY(q.j)+360],
   detail:cityNames[q.city]||'喜乐城 · 联邦大道',
   point:()=>publicDoorPoint(destinationTile(q.i,q.j),q.id)});
- for(const q of destinationAreas)place(q,q.village?'乡镇 · 区域落点':'街区 · 区域落点',[], 'area');
+ for(const q of destinationAreas)place(q,q.village?'乡镇 · 区域落点':'街区 · 区域落点',cityNames[q.city]?[cityNames[q.city]+q.name]:[], 'area');
  for(const [city,name] of cityNames.entries()){
   for(const [sector,product] of products.entries()){
    const q={...address(city,sector),city};
