@@ -464,10 +464,11 @@ import {districtSpokes} from '../site/city2d-city-bus-regional-gap.js';
 import {interlineDistricts} from '../site/city2d-regional-bus.js';
 test('regional shared curbs rotate a single vehicle through surveyed spokes in both directions',()=>{
  const extra=districtSpokes(registry.lines,registry.stops,width,originY);
- const {primary}=interlineDistricts(released,extra);
+ const spaced=interlineDistricts(released,extra);
+ const {primary}=interlineDistricts({primary:spaced.primary,pending:[]},spaced.pending,true);
  const routes=primary.flatMap(g=>g.runs??[g]),keys=new Set(routes.map(s=>s.key));
- assert.equal(keys.size,routes.length);assert.equal(routes.length,3868);
- assert.equal(new Set(routes.flatMap(s=>s.stops.map(p=>p.name))).size,5410);
+ assert.equal(keys.size,routes.length);assert.equal(routes.length,6979);
+ assert.equal(new Set(routes.flatMap(s=>s.stops.map(p=>p.name))).size,8703);
  for(const s of released.primary)assert.ok(keys.has(s.key));
  const api=regionalCityBuses({specs:primary,cityName:i=>cityNames[i]});
  let checked=0;
@@ -476,7 +477,7 @@ test('regional shared curbs rotate a single vehicle through surveyed spokes in b
   const a=g.bounds;
   for(const q of primary.slice(0,i)){
    const b=q.bounds;
-   assert.ok(Math.max(b.west-a.east,a.west-b.east,b.north-a.south,a.north-b.south)>=2400,g.name);
+   assert.ok(Math.max(b.west-a.east,a.west-b.east,b.north-a.south,a.north-b.south)>=(g.surveyedEnvelope&&q.surveyedEnvelope?0:2400),g.name);
   }
   if(!g.runs&&i<released.primary.length)continue;
   const runs=g.runs??[g];
@@ -489,6 +490,7 @@ test('regional shared curbs rotate a single vehicle through surveyed spokes in b
    for(const [idx,p] of s.stops.entries()){
     const key=s.key,to=s.stops[1-idx].name,at=api.platform(world,p.name,key);
     assert.ok(at,p.name);
+    for(let j=0;j<10000&&api.state(world,at.x,at.y)==='validating';j++)api.pump(world,at);
     assert.equal(api.state(world,at.x,at.y),'operating',s.name);
     const t=api.nextArrival(world,0,key,p.name);
     assert.ok(Number.isFinite(t)&&Math.abs(t-previous)<.001,s.name);
@@ -496,8 +498,9 @@ test('regional shared curbs rotate a single vehicle through surveyed spokes in b
     assert.equal(bus.atStop,p.name);assert.equal(bus.nextStop,to);
     vehicle??=bus.vehicleId;assert.equal(bus.vehicleId,vehicle);
     const nearby=api.nearby(world,t+1,at.x,at.y);
-    assert.equal(nearby.length,1);assert.equal(nearby[0].route,key);
-    assert.ok(visibleStreetBusBoarding(bus,nearby[0],at.x,at.y,{walkable:(x,y)=>!blocker('street',x,y,world,true),
+    assert.equal(nearby.filter(b=>b.vehicleId===vehicle).length,1);
+    const visible=nearby.find(b=>b.route===key);assert.ok(visible);
+    assert.ok(visibleStreetBusBoarding(bus,visible,at.x,at.y,{walkable:(x,y)=>!blocker('street',x,y,world,true),
      bodies:[{...roadVehicleFootprint(bus),kind:'bus',route:key}]}));
     const ride={key,to,arrivalPhase:bus.arrivalPhase,serviceRevision:bus.groundRevision};
     const mid=api.at(world,(t+9000+bus.arrivalPhase)/2,key);
@@ -510,4 +513,23 @@ test('regional shared curbs rotate a single vehicle through surveyed spokes in b
   assert.equal(api.at(world,previous+1,g.key).atStop,g.stops[0].name);
  }
  console.log({interlinedDirections:checked});
+});
+
+test('separate adjacent circuits stay visible together and never share an arrival',()=>{
+ const specs=[0,1].map(i=>({key:'bus'+i,surveyedEnvelope:true,stops:[],
+  bounds:{west:i*1100,east:i*1100+1000,north:0,south:900}}));
+ const make=({specs:[s]})=>{
+  let ready=false;
+  return {state:()=>ready?'operating':'validating',pump:()=>{ready=true;return 1},
+   nearby:()=>ready?[s.key]:[],at:()=>ready?s.key:null,services:()=>ready?[s.key]:[],
+   nextArrival:()=>ready?s.bounds.east:null};
+ };
+ const api=regionalCityBuses({specs,make}),point={x:1050,y:400};
+ api.pump(world,point);assert.equal(api.nearby(world,1,point.x,point.y).length,1);
+ api.pump(world,point);assert.deepEqual(api.nearby(world,1,point.x,point.y),['bus0','bus1']);
+ assert.equal(api.nextArrival(world,1,'bus0','a'),1000);
+ assert.equal(api.nextArrival(world,1,'bus1','a'),2100);
+ assert.equal(api.at(world,1,'bus1'),'bus1');
+ api.state(world,-500,400);assert.equal(api.at(world,1,'bus1'),null);
+ assert.equal(api.at(world,1,'bus0'),'bus0');
 });
