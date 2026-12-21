@@ -29,10 +29,13 @@ const padded=(mover,moverBody,other)=>followingVehicleEnvelope(mover,moverBody,o
 // the split. Measure headway along the road rather than the yaw of a
 // long bus or the front car. Keep fully parallel lanes independent.
 export function taperConflict(b,q){
- if(!b?.route||!q?.route||b.route[0]!==q.route[0]||
-    b.level!==q.level||b.c*q.c+b.s*q.s<.72)return false;
- const h=b.route[0]==='h';
- if(!h&&b.route[0]!=='v')return false;
+ if(!b?.route||!q?.route||b.level!==q.level||b.c*q.c+b.s*q.s<.72)return false;
+ const a=b.route[0],z=q.route[0];
+ if((a!=='h'&&a!=='v')||(z!=='h'&&z!=='v'))return false;
+ // A turning vehicle keeps its original route ID. Once it aligns
+ // with the receiving street, measure the taper on that street.
+ const h=Math.abs(b.c)>Math.abs(b.s);
+ if(h!==(Math.abs(q.c)>Math.abs(q.s)))return false;
  const side=h?'y':'x',u=h?'x':'y',dir=h?'c':'s',yaw=h?'s':'c';
  if(Math.abs(b[side]-q[side])>=localLane||
     Math.max(Math.abs(b[yaw]),Math.abs(q[yaw]))<.045)return false;

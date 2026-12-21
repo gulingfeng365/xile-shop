@@ -25,7 +25,8 @@ export function ownershipLabel(v){
   if(![i,j,family].every(Number.isInteger)||a.firm!=null)return '';
   const area=areaAt(i,j);
   if(!area||area.city!==a.city||!residentsAt(area,i,j,0).some(r=>r.family===family&&r.home===i))return '';
-  return '家庭 · '+towns[a.city]+area.name+' '+i+' · '+j+' 第'+(family+1)+'户'
+  const district=area.name.startsWith(towns[a.city])?area.name:towns[a.city]+area.name;
+  return '家庭 · '+district+' '+i+' · '+j+' 第'+(family+1)+'户'
  }
  if(!Number.isSafeInteger(a.firm)||a.firm<0||a.family!=null||Math.floor(a.firm/12)!==a.city)return '';
  const sector=a.firm%12;
