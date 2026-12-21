@@ -24,7 +24,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const reloadPad=document.getElementById('combatReload');
  const autoTargetPad=document.getElementById('combatAutoTarget');
  const casings=createCasingPool(),blasts=createExplosionPool(),smoke=createSmokePool();
- let autoTimer=0,holdingFire=false,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
+ let autoTimer=0,holdingFire=false,fireSource=null,lastFxShot=null,lastFxAt=0,shakeAt=-Infinity,localSeq=0;
  const localShots=[],combatQueue=[];
  const pendingArmor=new Map();
  let combatPumping=false,ownedTab='weapon',fxStamp=0;
@@ -598,7 +598,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    post('strike',{model:item.model,dx,dy});
    return;
   }
-  if(item?.rounds===0){notice('子弹不足');return}
+  if(item?.rounds===0){stopAuto();notice('子弹不足');return}
   nextLocalShot=performance.now()+weaponFireDelayMs(item.model);
   predictShot(item,dx,dy);
   if(item?.model)touchOptimistic({rounds:{[item.model]:Math.max(0,(item.rounds??1)-1)}});
@@ -608,6 +608,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   update();
  }
  function reload(){
+  stopAuto();
   const item=combatHeld();
   if(!item||isThrowableHeld(inventory())||isMeleeHeld(inventory()))return;
   const size=magazineSize(item.model),have=item.rounds??0,ammo=catalogItem(item.model)?.ammo||item.ammo;
@@ -618,14 +619,27 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
   post('reload',{model:item.model,mounted:!!mounted()&&!held(),seq:optimistic?.seq});
  }
- function startAuto(){
-  holdingFire=true;fire();
-  if(isAutoFire(combatHeld()?.model)){
-   clearInterval(autoTimer);
-   autoTimer=setInterval(()=>{if(holdingFire)fire()},weaponFireDelayMs(combatHeld()?.model));
-  }
+ // Schedule against the actual local cooldown. setInterval could arrive
+ // fractionally early, miss a shot and then wait a whole extra period.
+ function startAuto(source='stick'){
+  if(holdingFire||!canUse()||document.hidden)return;
+  const model=combatHeld()?.model;
+  if(!model||!isAutoFire(model)||tossing||isThrowableHeld(inventory())||isMeleeHeld(inventory())){fire();return}
+  holdingFire=true;fireSource=source;
+  const pulse=()=>{
+   if(!holdingFire||fireSource!==source)return;
+   if(document.hidden||!canUse()||tossing||combatHeld()?.model!==model){stopAuto();return}
+   // Bound prediction under slow acknowledgements. No queued burst on release.
+   if(combatInFlight<2&&performance.now()>=nextLocalShot)fire();
+   if(holdingFire&&fireSource===source)
+    autoTimer=setTimeout(pulse,Math.max(16,Math.ceil(nextLocalShot-performance.now())));
+  };
+  pulse()
  }
- function stopAuto(){holdingFire=false;clearInterval(autoTimer);autoTimer=0}
+ function stopAuto(source){
+  if(source!=null&&source!==fireSource)return;
+  holdingFire=false;fireSource=null;clearTimeout(autoTimer);autoTimer=0
+ }
  function joystickRadius(){
   const rect=firePad?.getBoundingClientRect?.();
   return rect?.width?rect.width/2:FIRE_JOYSTICK_RADIUS;
@@ -660,7 +674,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   }
  }
  function beginFireGesture(e){
-  if(firePointer!==null&&firePointer!==e.pointerId)return;
+  if(holdingFire||firePointer!==null&&firePointer!==e.pointerId)return;
   firePointer=e.pointerId;
   fireGesture={id:e.pointerId,start:{x:e.clientX,y:e.clientY},dragged:false,zone:'idle'};
   firePad?.setPointerCapture?.(e.pointerId);
@@ -706,40 +720,51 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   fireGesture=null;firePointer=null;
   setJoystickVisual('idle');
   if(!cancelled&&(!dragged||throwable))fire();
+  if(cancelled&&dragged){aim=null;manualPinned=false}
   dragAim=null;
   if(manualPinned&&aim)aimRoom=position().room;
  }
  pad.addEventListener('pointerdown',e=>{
-  if(!canUse())return;
+  if(!canUse()||e.button>0||holdingFire)return;
   e.stopImmediatePropagation();
-  if(isAutoFire(combatHeld()?.model)&&!isThrowableHeld(inventory())&&!isMeleeHeld(inventory()))startAuto();
+  pad.setPointerCapture?.(e.pointerId);
+  if(isAutoFire(combatHeld()?.model)&&!isThrowableHeld(inventory())&&!isMeleeHeld(inventory()))startAuto(e.pointerId);
   else fire();
  },true);
- pad.addEventListener('pointerup',e=>{if(holdingFire){e.stopImmediatePropagation();stopAuto()}},true);
- pad.addEventListener('pointercancel',()=>{if(holdingFire)stopAuto()},true);
+ pad.addEventListener('pointerup',e=>{if(fireSource===e.pointerId){e.stopImmediatePropagation();stopAuto(e.pointerId)}},true);
+ for(const type of ['pointercancel','lostpointercapture'])pad.addEventListener(type,e=>stopAuto(e.pointerId),true);
  pad.addEventListener('click',e=>{if(canUse())e.stopImmediatePropagation()},true);
  if(firePad){
-  firePad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopImmediatePropagation();beginFireGesture(e)});
+  firePad.addEventListener('pointerdown',e=>{if(e.button>0||!canUse())return;e.preventDefault();e.stopImmediatePropagation();beginFireGesture(e)});
   firePad.addEventListener('pointermove',e=>{if(e.pointerId!==firePointer)return;e.preventDefault();moveFireGesture(e)});
   firePad.addEventListener('pointerup',e=>{if(e.pointerId!==firePointer)return;e.preventDefault();endFireGesture(e)});
   firePad.addEventListener('pointercancel',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e,true)});
-  firePad.addEventListener('lostpointercapture',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e)});
+  firePad.addEventListener('lostpointercapture',e=>{if(e.pointerId!==firePointer)return;endFireGesture(e,true)});
  }
  if(reloadPad)reloadPad.onclick=()=>reload();
  if(autoTargetPad){
   autoTargetPad.onclick=()=>{
    autoTargetEnabled=!autoTargetEnabled;
+   if(autoTargetEnabled){cursor=null;aim=null;manualPinned=false;lockTarget=null}
    autoTargetPad.setAttribute('aria-pressed',String(autoTargetEnabled));
    autoTargetPad.textContent=autoTargetEnabled?'自动索敌':'手动瞄准';
   };
  }
  addEventListener('keydown',e=>{
   if(e.code==='Escape'&&tossing&&available()){tossing=false;update();return}
-  if(!canUse()||e.code!=='KeyJ'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select,textarea'))return;
-  e.preventDefault();e.stopImmediatePropagation();fire()
+  if(!canUse()||e.code!=='KeyJ'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target?.isContentEditable||e.target?.matches?.('input,select,textarea'))return;
+  e.preventDefault();e.stopImmediatePropagation();startAuto('keyboard')
  },true);
+ addEventListener('keyup',e=>{if(e.code==='KeyJ')stopAuto('keyboard')},true);
+ function cancelInput(){
+  stopAuto();
+  if(fireGesture)endFireGesture(null,true);
+ }
+ addEventListener('blur',cancelInput);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelInput()});
  document.getElementById('game').addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse')return;
+  if(e.pointerType!=='mouse'||fireGesture)return;
+  if(manualPinned&&holdingCombat()&&Math.hypot(e.movementX||0,e.movementY||0)>0)manualPinned=false;
   cursor={clientX:e.clientX,clientY:e.clientY};
   aimRoom=position().room;
   if(!manualPinned)aim=null;
