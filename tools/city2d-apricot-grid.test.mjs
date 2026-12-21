@@ -11,6 +11,7 @@ import {build,candidate,loop} from './city2d-apricot-grid.mjs';
 import {crossings,crossingBox,compatible,signalPeriod,timetable} from './city2d-bus-slot.mjs';
 import {departures,rebook,requestSlot} from './city2d-apricot-rebook.mjs';
 import {replay,passed} from './city2d-apricot-replay.mjs';
+import {report} from './city2d-apricot-report.mjs';
 import {extraFleet} from './city2d-apricot-extra.mjs';
 import {recover} from './city2d-apricot-recover.mjs';
 
@@ -181,4 +182,25 @@ check('六路双车不共用通行申请或班次窗口',()=>{
  assert.equal(requestSlot(a,w,n,now).route,a.service.route.key);
  assert.equal(requestSlot(b,w,n,now),null);
  assert.equal(rebook([a,b],b,w,4000),null)
+});
+
+check('分段日志按实际时刻表核对，不把等待、截断、重复或错车计作通过',()=>{
+ const rows=routes.flatMap(q=>q.windows.map(w=>({route:q.name,vehicle:q.service.route.key,junction:w.key,from:w.from,status:'hold'})));
+ const logs=[1,2].map(part=>{
+  const data=rows.filter((_,k)=>k%2===part-1);
+  return [...data,{part,count:2,dt:10,extra:false,adaptive:false,singleTrip:false,
+   total:data.length,replayed:0,failed:0,adjusted:0,idle:data.length}]
+ });
+ const r=report(plans,[logs[1],logs[0]]);
+ assert.equal(r.total,238);
+ assert.equal(r.verified,0);
+ assert.equal(r.hold,238);
+ assert.throws(()=>report(plans,[logs[0]]));
+ assert.throws(()=>report(plans,[logs[0],logs[0]]));
+ assert.throws(()=>report(plans,[logs[0],logs[1].slice(0,-1)]));
+ for(const change of [{vehicle:'unknown'},{status:'verified'},{status:'failed'},{delay:4000}]){
+  const altered=structuredClone(logs);
+  Object.assign(altered[0][0],change);
+  assert.throws(()=>report(plans,altered))
+ }
 });
