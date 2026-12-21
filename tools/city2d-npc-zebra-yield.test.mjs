@@ -42,7 +42,7 @@ function replay(){
  impactTracker=createImpactTracker(),tell=()=>hits++;
  let x=0,y=0,hits=0,roadBodies=[],lastVehiclePose=new Map(),playerImpact=null;
  ${source.slice(source.indexOf('function localRoadBody('),source.indexOf('function drivenStreetStyle('))}
- ${source.slice(source.indexOf('function resolveVehicleImpacts('),source.indexOf('const keepRoadClear='))}
+ ${source.slice(source.indexOf('const roadsideChecks='),source.indexOf('const keepRoadClear='))}
  return (v,person,now)=>{
   x=person;y=0;
   const body=localRoadBody(v);body.stopped=!!v.stopped;
@@ -77,4 +77,50 @@ test('an actual moving car still hits once through continuous contact',()=>{
 });
 test('registered parking draw pass marks all bays even without a self flag',()=>{
  assert.match(source,/addRoadBody\(\{\.\.\.spot,[^}]*parked:true[^}]*depotKey:key/);
+});
+
+function aidFixture(){
+ return new Function(`
+ let time=0,x=0,y=0,world={},buttons=[],said='',open=false;
+ const performance={now:()=>time},car=false,cab=false,passage=false,trainRide=false,bridgeRide=false,
+ cycleRide=false,silverRide=false,streetTramRide=false,coastRide=false,indoor=()=>false,path=[],
+ clearInput=()=>{},tell=line=>said=line,button=(label,click)=>({label,click}),
+ modal={close(){open=false},showModal(){open=true}},
+ $=()=>({removeAttribute(){},replaceChildren(...args){buttons=args}});
+ ${source.slice(source.indexOf('const roadsideChecks='),source.indexOf('function resolveVehicleImpacts('))}
+ return {begin:startRoadCheck,checks:roadsideChecks,near:nearbyRoadCheck,question:roadCheckQuestion,
+  open:openRoadCheck,door:roadCheckDoor,buttons:()=>buttons,say:()=>said,
+  tick:t=>{time=t;expireRoadChecks(t)},move:u=>x=u};
+ `)();
+}
+const sedan={x:0,y:0,c:1,s:0,halfLength:35,halfWidth:15,ordinary:true,level:'surface',route:'car1'};
+test('driver checks door clearance, never steps into a blocked side',()=>{
+ const f=aidFixture();
+ assert.equal(f.door(sedan,()=>false),null);
+ assert.ok(f.door(sedan,()=>true).y<-sedan.halfWidth);
+ assert.ok(f.door(sedan,(x,y)=>y>0).y>sedan.halfWidth);
+ assert.ok(f.door({...sedan,s:1,c:0},()=>true).x>sedan.halfWidth);
+});
+test('one local scene per actual ordinary car, no parked, special or underground response',()=>{
+ const f=aidFixture(),p={id:'player',player:true},hit={injury:'minor'};
+ for(const flag of [{parked:true},{stopped:true},{ordinary:false},{level:'underpass'}])
+  f.begin({...sedan,...flag},p,hit,0);
+ assert.equal(f.checks.size,0);
+ f.begin(sedan,p,hit,0);f.begin(sedan,p,hit,800);
+ const q=f.near();assert.equal(q.start,0);
+ assert.match(f.question(q),/陪您/);
+ f.tick(6000);f.open(q);f.buttons()[0].click();
+ assert.match(f.say(),/陪着/);assert.equal(f.near(),null);
+ f.tick(14999);assert.equal(f.checks.size,1);
+ f.tick(15000);assert.equal(f.checks.size,0);
+});
+test('witness gets an injury-specific response and stale buttons cannot extend a scene',()=>{
+ const f=aidFixture();
+ f.begin(sedan,{id:'npc'},{injury:'major'},0);
+ const q=f.near();
+ assert.match(f.question(q),/很疼/);
+ f.open(q);f.move(180);f.buttons()[0].click();
+ assert.match(f.say(),/变化/);assert.equal(q.until,10000);
+ f.move(0);f.open(q);f.buttons()[1].click();assert.match(f.say(),/谢谢关心/);
+ f.move(600);f.tick(3000);assert.equal(f.checks.size,0);
 });
