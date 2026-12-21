@@ -1,3 +1,4 @@
+import {npcHousehold} from './city2d-vehicle-owner.js';
 // Street NPC cars and public-transit boarding. Cars stay at real bays and
 // never summon; players may take over a regular street car in person.
 import {parkingBays,layout,throughLane} from './city2d-streets.js';
@@ -257,17 +258,19 @@ export function sampleNpcStreetMobility({
   const bay=choose(journey);
   if(!bay)continue;
   const other=choose(journey+1)||bay;
-  const owner=crowd.find(p=>p&&!p.child&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
-   ||{id,name:'街坊车主',job:'车主',color:'#3d6b8a',dir:1,step:0};
-  used.add(owner.id);
+  const owner=npcHousehold(column(tile.x+420),row(tile.y+280),tile.place?.area?.city??tile.place?.city,seed);
+  const ownerId='local-'+owner.i+'-'+owner.j+'-'+(owner.family*3);
+  const driver=crowd.find(p=>p&&!p.child&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
+   ||{id,name:'街坊司机',job:'司机',color:'#3d6b8a',dir:1,step:0};
+  used.add(driver.id);
   const door=doorBeside(bay);
   const curb=sidewalkNear(tile,door.x,door.y);
   const stamp=extra=>({
-   ...look,route:id,id,npcOwned:true,ownerId:owner.id,special:false,
+   ...look,route:id,id,npcOwned:true,owner,ownerId,driverId:driver.id,special:false,
    ...extra
   });
   let car=stamp({...bay,selfParked:true,driverInside:false});
-  let person={...owner,id:owner.id,npcMobility:'car'};
+  let person={...driver,id:driver.id,npcMobility:'car'};
 
   if(stolenIds.has(id)){
    let pose=bay;
@@ -278,7 +281,7 @@ export function sampleNpcStreetMobility({
    person.dir=slotCurb.x>=pose.x?1:-1;
    person.step=0;
    person.travel='站在人行道';
-   person.greeting=person.greeting||'我的车停在街边车位，用完会开回来。';
+   person.greeting=person.greeting||'我开的车停在街边车位，用完会开回来。';
    person.reply=person.reply||'上车前我会先走到车门边。';
    people.push(person);
    continue;
@@ -336,7 +339,7 @@ export function sampleNpcStreetMobility({
   }
   if(car?.selfParked&&(prev?.stay!==stay||prev.x!==car.x||prev.y!==car.y))parkedBays.set(tile,{stay,x:car.x,y:car.y});
   if(car)claimed.push({...car,halfLength:car.halfLength,halfWidth:car.halfWidth});
-  person.greeting=person.greeting||'我的车停在街边车位，用完会开回来。';
+  person.greeting=person.greeting||'我开的车停在街边车位，用完会开回来。';
   person.reply=person.reply||'上车前我会先走到车门边。';
   if(!hidden.has(person.id))people.push(person);
  }
