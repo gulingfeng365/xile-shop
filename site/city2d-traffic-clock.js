@@ -186,7 +186,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
    const walk=access+connection(end,destination,maxWalk);
    if(walk<leastWalk){leastWalk=walk;directRide=leg}
   }
-  if(directRide)return {kind:'bus',...directRide,legs:[directRide],accessProof:undefined};
+  if(directRide)return {kind:'bus',...directRide,legs:[directRide],walkingDistance:leastWalk,accessProof:undefined};
   // Match a single shared platform before an expensive city-wide walk.
   // Keep the same walking proofs and route-reuse constraints as the queue.
   if(maxBoardings>=2){
@@ -209,7 +209,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
      if(first.line.route===leg.line.route||leg.to===first.from)continue;
      const walk=connection(from,start,stopWalkLimit(first.from,maxAccess))+
       connection(hub,hub,stopWalkLimit(leg.from,maxTransfer))+connection(end,destination,maxWalk);
-     if(walk<leastWalk){leastWalk=walk;transferRide={kind:'bus',...first,legs:[first,leg],accessProof:undefined}}
+     if(walk<leastWalk){leastWalk=walk;transferRide={kind:'bus',...first,legs:[first,leg],walkingDistance:walk,accessProof:undefined}}
     }
    }
    if(transferRide)return transferRide;
@@ -231,7 +231,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
       const exit=connection(end,destination,maxWalk);
       const walk=access+exit+connection(arrive,depart,stopWalkLimit(b.from,Math.min(1700,maxTransfer)));
       if(walk<bestWalk){
-       bestWalk=walk;bestMixed={kind:'bus',...a,legs:[a,b],lastWalkDistance:exit};
+       bestWalk=walk;bestMixed={kind:'bus',...a,legs:[a,b],walkingDistance:walk,lastWalkDistance:exit};
       }
      }
     }
@@ -283,7 +283,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
     legs.push(last.leg);
    }
    if(walk<least){
-    least=walk;offer={kind:'bus',...first.leg,legs,accessProof:approach,lastWalkDistance:exit};
+    least=walk;offer={kind:'bus',...first.leg,legs,walkingDistance:walk,accessProof:approach,lastWalkDistance:exit};
    }
   }
   if(offer)return offer;
@@ -367,7 +367,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  }
  if(longBus&&(!best||best.kind==='walk')){
   const legs=longBus.path.map(p=>p.leg);
-  return {kind:'bus',...legs[0],legs,accessProof:longBus.path[0].approach,longEgress:true,lastWalkDistance:longBus.finalWalk};
+  return {kind:'bus',...legs[0],legs,walkingDistance:longBus.walking,accessProof:longBus.path[0].approach,longEgress:true,lastWalkDistance:longBus.finalWalk};
  }
  if(best?.kind==='walk')return walkPlan;
  if(!best){
@@ -377,7 +377,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  }
  const legs=best.path.map(p=>p.leg);
  const longEgress=best.lastWalk>1700;
- return {kind:'bus',...legs[0],legs,accessProof:best.path[0].approach,...(longEgress?{longEgress:true,lastWalkDistance:best.lastWalk}:{})};
+ return {kind:'bus',...legs[0],legs,walkingDistance:best.walking,accessProof:best.path[0].approach,...(longEgress?{longEgress:true,lastWalkDistance:best.lastWalk}:{})};
 }
 export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,maxTransfer=Infinity,maxWalk=Infinity,verifiedLongWalking=null}){
  const point=leg?serves(leg)?floorPoint(leg.from):null:destination;
