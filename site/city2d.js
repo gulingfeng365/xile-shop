@@ -53,7 +53,7 @@ import {workPanel} from './city2d-works.js';
 import {drawStall,closeStall} from './city2d-stalls.js';
 import {coreX,coreY,blockCoords} from './city2d-grid.js';
 import {silverRightStationAt} from './city2d-physical-bus.js';
-import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth} from './city2d-highway.js';
+import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth,roadMotion,passGate,roadAccount,expressLinks} from './city2d-highway.js';
 import {availableTopics,streetInvite} from './city2d-life.js';
 import {directoryPanel,landmarks} from './city2d-institutions.js';
 import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js';
@@ -1555,6 +1555,7 @@ function update(dt){
    const trip=roadTrip;
    if(roadPosting)return;
    const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);
+   refreshToll(trip);
    [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;
    garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;
    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
@@ -1638,7 +1639,7 @@ function update(dt){
       if(plan){ramp={...plan,distance:0};canvas.dataset.ramp='turning'}
     }
     if(ramp){
-     throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,Math.min(165,top));
+     throttle=roadMotion(throttle,dt,moving,down.has('Space'),Math.min(165,top),accel).speed;
      takeRamp(dt)
     }else{
     const desired=moving?Math.atan2(b,a):heading;
@@ -1653,13 +1654,15 @@ function update(dt){
        !carContactAt(x,y,nextHeading+laneYaw))heading=nextHeading;
     else yawRate=0;
     let tangent=heading;
-    const rawLimit=reverse?Math.min(156,top):top;
+    const block=world.at(x,y),fast=block?.avenue&&!block.avenue.tram&&Math.abs(y-block.y-rail.mid)<=express.half&&!inTunnel(block,x,y,heading);
+    const rawLimit=reverse?Math.min(156,top):fast?Math.min(top,80*24/3.6):top;
     const ground=world63OwnerPlay?driveSurface(world.at(x,y),x,y):'paved';
     const limit=rawLimit*(driveSurfaceSpeed(ground)||1);
     if(world63OwnerPlay)canvas.dataset.driveSurface=ground??'';
-    throttle=clamp(throttle+(down.has('Space')?-1450:moving?accel:-630)*dt,0,limit);
+    const motion=roadMotion(throttle,dt,moving,down.has('Space')||performance.now()<brakeUntil,limit,accel);
+    throttle=motion.speed;
     const direction=reverse?-1:1;
-    for(let left=throttle*dt;left>0;left-=4){
+    for(let left=motion.distance;left>0;left-=4){
       const len=Math.min(left,4),road=world.at(x,y);
       const stepX=direction*len*Math.cos(heading),stepY=direction*len*Math.sin(heading);
       const [dx,dy]=!world63OwnerPlay||driveSurface(road,x,y)==='paved'
@@ -1701,11 +1704,13 @@ function update(dt){
     bodyYaw=heading+laneYaw;
     }
     const speed=Math.round(kmh(throttle));
-    $('step').textContent=speed+' km/h';
+    const fastRoad=world.at(x,y)?.avenue;
+    const fastTag=fastRoad&&!fastRoad.tram&&!inTunnel(world.at(x,y),x,y,heading)&&Math.abs(y-world.at(x,y).y-rail.mid)<=express.half?'快 · 80 | ':'';
+    $('step').textContent=fastTag+speed+' km/h';
     const condition=world63OwnerPlay&&drivingRegistered?society?.tradeSnapshot()?.me?.caravan?.condition:null;
     const label=(reverse?'R':'D')+'　'+speed+' km/h'+(Number.isSafeInteger(condition)&&condition>=0&&condition<=100?' · 车况 '+condition+'%':'');
     if($('speedometer').textContent!==label)$('speedometer').textContent=label;
-    drivingDashboard?.speed((reverse?'R':'D')+' · '+speed+' km/h');
+    drivingDashboard?.speed(fastTag+(reverse?'R':'D')+' · '+speed+' km/h');
     canvas.dataset.heading=bodyYaw.toFixed(3);canvas.dataset.speed=speed;
     const tile=world.at(x,y),below=inTunnel(tile,x,y,heading);
     canvas.dataset.tunnel=String(below);
@@ -4461,6 +4466,8 @@ function operate(enabled){
 $('operate').onclick=()=>operate(!operating);
 function toggleReverse(){
  if(!car)return;
+ if((roadTrip?.speed??throttle)>1){tell('请先刹停再换挡。');return}
+ if(roadTrip){roadTrip.speed=0;roadTrip.cruise=false}
  resetRamp();throttle=0;reverse=!reverse;
  $('reverse').setAttribute('aria-pressed',String(reverse));
  $('reverse').textContent=reverse?'前进挡':'倒挡';
@@ -4692,16 +4699,87 @@ async function postStop(op){
 }
 function freeway(q){return q&&q.at<q.length&&q.point(q.at).edge.level===3}
 
+function roadPassFor(key){
+ let storage;
+ try{storage=window.localStorage}catch{}
+ return roadAccount(storage,'xile.road.trial.1:'+JSON.stringify([society?.visualReturnScope()??'guest',key]))
+}
+function fillRoadGuide(){
+ const box=$('roadGuide');
+ if(!box)return;
+ box.replaceChildren();
+ const city=nearestSeat(x,y),road=avenues.find(a=>!a.tram&&a.city===city);
+ const key=drivingRegistered||registeredTitle()?.key;
+ const account=key&&roadPassFor(key),data=account?.read();
+ function line(copy){
+  const p=document.createElement('p');p.style.cssText='margin:6px 0;line-height:1.5';p.textContent=copy;box.append(p)
+ }
+ if(road){
+  line(cityNames[city]+' · '+road.road+' · 市内快速路 80 km/h · 免费');
+  for(const [name,n] of [['西口',0],['东口',71]]){
+   box.append(button('标记'+road.road+name,()=>{
+    $('travel').close();
+    setWaypoint({name:road.road+name,x:(road.left+n)*width+420,y:originY(road.j)+rail.mid+44});
+    tell('已标记快速路'+name+'，请沿街道驶入。')
+   }))
+  }
+ }
+ line('城际自驾沿公路行驶，进入高速每段收 2 点。人工停车缴费，ETC 自动减速至 20 km/h 通行。试运行点数仅存本机，不扣联邦币。');
+ if(account){
+  line('当前车辆 · '+data.balance+' 点 · '+(data.etc?'ETC 已开启':'人工收费'));
+  box.append(button(data.etc?'关闭 ETC':'开启 ETC',()=>{
+   if(!account.enable(!data.etc)){line('无法保存，请允许本机存储。');return}
+   fillRoadGuide()
+  }));
+  if(data.balance<100)box.append(button('免费补至 100 点',()=>{if(account.refill())fillRoadGuide()}));
+  for(const r of data.log.slice(0,5))line(r.id+' '+cityNames[r.from]+' → '+cityNames[r.to]+' · '+r.method+' −'+r.fee+' 点')
+ }else line('取得车辆后可在此为车辆开启 ETC。');
+ const list=document.createElement('details'),title=document.createElement('summary');
+ title.textContent='全国高速路段与收费站';list.append(title);
+ for(const edge of expressLinks()){
+  const row=document.createElement('p');
+  row.textContent=edge.id+' · '+cityNames[edge.from]+' ↔ '+cityNames[edge.to]+' · '+edge.km.toFixed(1)+' km';
+  if(edge.from===city||edge.to===city){
+   const dest=edge.from===city?edge.to:edge.from;
+   row.append(button('走 '+edge.id+' 去'+cityNames[dest],()=>{
+    $('travel').close();beginRoad(dest,null,edge.id)
+   }))
+  }
+  list.append(row)
+ }
+ box.append(list)
+}
+function refreshToll(trip){
+ const gate=trip?.waitingGate;
+ if(!gate){$('tollPanel')?.remove();return}
+ if($('tollPanel'))return;
+ const box=document.createElement('aside');
+ box.id='tollPanel';box.style.cssText='position:fixed;top:19%;left:50%;transform:translateX(-50%);width:min(310px,84vw);padding:14px;background:#103e40;color:white;border:1px solid #98d2ba;border-radius:14px;z-index:2000;pointer-events:auto;text-align:center';
+ const copy=document.createElement('p');
+ copy.textContent=gate.id+' · '+cityNames[gate.from]+'收费站 · 2 点 · 余额 '+trip.account.read().balance+' 点';
+ const pay=button('人工缴费并放行',()=>{
+  if(trip!==roadTrip||gate!==trip.waitingGate)return;
+  if(passGate(trip,gate,'人工')){
+   delete trip.waitingGate;box.remove();tell('已缴 2 点，请起步。')
+  }else copy.textContent='请补足试运行点数或允许本机存储，也可以挂倒挡退出。'
+ });
+ const refill=button('免费补至 100 点',()=>{
+  copy.textContent=trip.account.refill()?'余额 100 点，请点人工缴费。':'无法保存，请允许本机存储。'
+ });
+ box.append(copy,pay,refill);
+ for(const b of [pay,refill])b.style.cssText='padding:9px;margin:3px;background:#eefbf4;color:#124840;border:0;border-radius:7px';
+ worldViewport.append(box)
+}
 let nextRegisteredRoad=null;
-function beginRoad(destination,finish=null){
+function beginRoad(destination,finish=null,expressId=null){
  if(cycleRide){tell('两轮试骑仅在本地街道。请先停稳下车。');return}
- if(!national||indoor()||bridgeRide||cab)return;
- const route=motorway(x,y,destination,{surveyOnly:world63OwnerPlay});
+ if(!national||indoor()||bridgeRide||cab||roadTrip)return;
+ const route=motorway(x,y,destination,{surveyOnly:world63OwnerPlay,expressId});
  if(!route){nextRegisteredRoad=null;tell(nearestSeat(x,y)===destination?'已在本市，可使用街道导航。':'没有可核对的跨城公路线路；尚未开始自驾。');return}
  if(!car){
   if(world63OwnerPlay){
    if(!registeredTitle()){nextRegisteredRoad=null;tell('尚无可驾驶的正式车辆。请先在车行购买或租借。');return}
-   nextRegisteredRoad={destination,finish};
+   nextRegisteredRoad={destination,finish,expressId};
    if(!markRegisteredPickup())nextRegisteredRoad=null;
    return; // Choosing a destination never presses the vehicle-door action.
   }
@@ -4716,7 +4794,7 @@ function beginRoad(destination,finish=null){
     if(driveSurface(world.at(u,v),u,v)!=='paved'||!clearRoad(u,v,to.heading))return false
    }
    return true
-  });
+  },{canEnter:p=>driveSurface(world.at(p.x,p.y),p.x,p.y)==='paved'&&clearDriveHull(world,drivenStreetModel(),p.x,p.y,p.heading)});
   if(mouth.state!=='ready'){
    nextRegisteredRoad=null;
    if(mouth.state==='before-entry'&&driveSurface(world.at(mouth.target.x,mouth.target.y),mouth.target.x,mouth.target.y)==='paved'){
@@ -4729,6 +4807,9 @@ function beginRoad(destination,finish=null){
   route.at=mouth.at; // already reached this exact segment on local paved roads
  }
  nextRegisteredRoad=null;
+ route.account=roadPassFor(drivingRegistered||'garage-'+garage.selected);
+ route.etc=route.account.read().etc;
+ route.issue=route.account.issue;
  setWaypoint(null);roadTrip=route;route.finish=finish;
  worldViewport.classList.add('onHighway');
  canvas.dataset.highway=cityNames[destination];
@@ -4739,7 +4820,7 @@ function beginRoad(destination,finish=null){
 }
 function leaveRoad(){
  const finish=roadTrip?.finish;
- stopAdvice();roadTrip=null;
+ refreshToll(null);stopAdvice();roadTrip=null;
  worldViewport.classList.remove('onHighway');
  delete canvas.dataset.highway;delete canvas.dataset.routeMetres;
  $('rampAssist').textContent='匝道';$('parkAssist').textContent='泊车';
@@ -5097,7 +5178,7 @@ function useOfficialMapVehicleAction(){
  if(car){setCar(false);return}
  if(!readyOfficialVehicleDoor())return openDestinationFinder();
  setCar(true);
- if(car&&nextRegisteredRoad)beginRoad(nextRegisteredRoad.destination,nextRegisteredRoad.finish)
+ if(car&&nextRegisteredRoad)beginRoad(nextRegisteredRoad.destination,nextRegisteredRoad.finish,nextRegisteredRoad.expressId)
 }
 $('vehicle').onclick=()=>world63OwnerPlay?useOfficialMapVehicleAction():setCar(!car);
 function cycleSurface(u,v){return coastService&&coastSea(u,v)?null:driveSurface(world.at(u,v),u,v)}
@@ -7478,6 +7559,12 @@ if(national){
   };
   const stationsOnly=document.createElement('small');stationsOnly.textContent='高铁和普通火车只导航到车站，须在站内自行检票乘车。';
   modes.append(stationsOnly);
+  const guide=document.createElement('details'),head=document.createElement('summary'),info=document.createElement('div');
+  head.textContent='高速公路 · 市内快速路 · ETC';info.id='roadGuide';
+  guide.style.cssText='grid-column:1/-1;flex:1 0 100%;font-size:14px;padding:6px;max-height:36vh;overflow:auto;text-align:left';
+  head.style.cssText='cursor:pointer;font-weight:bold;padding:5px';
+  guide.append(head,info);guide.ontoggle=()=>{if(guide.open)fillRoadGuide()};
+  modes.append(guide);
   refreshAllModes();
   auto.onchange=()=>{filters.hidden=!auto.checked};
   filters.hidden=true;
@@ -7546,6 +7633,7 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
 function openDestinationFinder(shortcut=null){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
   finder.toggleAttribute('data-finder-lookup-only',lookupOnly);
+  if($('roadGuide')?.parentElement.open)fillRoadGuide();
   const resumePick=shortcut?null:mapPickSearch;
   restoreMapPickStatus(mapPickSearch);
   mapPickSearch=null;mapPickPress=null;pickingDestination=false;
