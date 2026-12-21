@@ -4,7 +4,7 @@ import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,de
 import {savePlatformWait,takePlatformWait,clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
-import {regionalGapCityBusSpecs} from './city2d-city-bus-regional-gap.js';
+import {regionalGapCityBusSpecs,districtBusNetwork} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
 import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
 import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js';
@@ -5574,7 +5574,12 @@ function maybeValidateCivic(){
 }
 const regionalInitial=regionalFirstRelease(
  [federalAvenueBus,...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],transportStops);
-const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease(regionalInitial,transportStops);
+const existingRegional=regionalSeparatedRelease(regionalInitial,transportStops);
+const districtPairs=world63OwnerPlay&&national?districtBusNetwork(transportLines,transportStops,width,originY):[];
+const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease({
+ primary:existingRegional.primary,pending:districtPairs
+},transportStops);
+regionalPending.push(...existingRegional.pending);
 const regionalBus=regionalCityBuses({specs:regionalOpening,cityName:city=>cityNames[city]});
 if(world63OwnerPlay)registerRegionalStops(transportStops,[...regionalOpening,campusFederalBus,xuelinBus]);
 function silverApproachContext(control){

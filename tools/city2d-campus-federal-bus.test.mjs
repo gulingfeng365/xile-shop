@@ -337,3 +337,103 @@ test('Baixi route 5 keeps both turns and the whole bus inside the original servi
   }
  }
 });
+
+import {surveyStopNetwork} from '../site/city2d-regional-bus.js';
+import {districtBusNetwork,districtCircuit} from '../site/city2d-city-bus-regional-gap.js';
+import {width,originY} from '../site/city2d-region.js';
+import {placeBlock} from '../site/city2d-grid.js';
+import {wards,villages} from '../site/city2d-atlas.js';
+import {capitals} from '../site/city2d-cities.js';
+import {districts} from '../site/city2d-roam.js';
+import {terminals,connections} from '../site/city2d-hubs.js';
+import {railways,stations} from '../site/city2d-corridors.js';
+const source=readFileSync(new URL('../site/city2d-transit.js',import.meta.url),'utf8');
+const registry=new Function('districts','placeBlock','capitals','stations','terminals','railways','connections','wards','villages',
+ source.slice(source.indexOf('export const stops='),source.indexOf('// A graph edge')).replaceAll('export const','const')+
+ 'return {lines,stops}')(districts,placeBlock,capitals,stations,terminals,railways,connections,wards,villages);
+const additions=districtBusNetwork(registry.lines,registry.stops,width,originY);
+const released=regionalSeparatedRelease({primary:allRegional,pending:additions},registry.stops);
+test('nationwide stop inventory excludes coaches, confirms curb geometry and discards obsolete scans',()=>{
+ const bus=registry.lines.filter(l=>l.mode==='公交');
+ const names=new Set(bus.flatMap(l=>l.path));
+ const work=surveyStopNetwork(world,bus,registry.stops);
+ let step;do{step=work.next()}while(!step.done);
+ const {nodes,links,rejected}=step.value;
+ console.log({records:bus.length,names:names.size,berths:nodes.size,linked:links.length});
+ assert.equal(nodes.size+rejected.size,names.size);
+ assert.ok(nodes.size>16000&&links.length>16000);
+ for(const s of additions)for(const p of s.stops)assert.ok(nodes.has(p.name),p.name);
+ for(const p of villages)assert.ok(!nodes.has(p.name));
+ let rev=0;
+ const stale=surveyStopNetwork({busGroundRevision:()=>rev},bus,registry.stops);
+ assert.equal(stale.next().done,false);rev++;assert.equal(stale.next().value,null);
+});
+test('physical expansion retains every prior bus and excludes conflicting envelopes and rural coaches',()=>{
+ assert.deepEqual(released.primary.slice(0,allRegional.length),allRegional);
+ assert.equal(released.primary.length,1368);
+ assert.equal(new Set(released.primary.flatMap(s=>s.stops.map(p=>p.name))).size,2736);
+ for(const [i,s] of released.primary.entries()){
+  if(i<allRegional.length)continue;
+  const a=s.bounds;
+  for(const q of released.primary.slice(0,i)){
+   const b=q.bounds;
+   assert.ok(Math.max(b.west-a.east,a.west-b.east,b.north-a.south,a.north-b.south)>=2400);
+  }
+ }
+});
+test('each district vehicle runs both directions with its own doors, continuous identity and arrival',()=>{
+ const api=regionalCityBuses({specs:released.primary,cityName:i=>cityNames[i]});
+ let checked=0;
+ for(const s of released.primary.slice(allRegional.length)){
+  if(process.env.STOP_SHARD!==undefined&&s.stops[0].city%5!==Number(process.env.STOP_SHARD))continue;
+  const key=s.key;
+  api.requestFinder(world,s.name);
+  for(let k=0;k<1000&&api.finderStatus(world)==='validating';k++)api.pumpFinder(world);
+  assert.equal(api.finderStatus(world),'ready',s.name);
+  for(const [i,station] of s.stops.entries()){
+   const p=api.platform(world,station.name,key),to=s.stops[1-i].name;
+   assert.ok(p,station.name);
+   assert.equal(api.state(world,p.x,p.y),'operating',station.name);
+   const t=api.nextArrival(world,0,key,station.name);
+   assert.ok(Number.isFinite(t));
+   const b=api.at(world,t+1,key);
+   assert.equal(b.atStop,station.name);
+   assert.equal(b.nextStop,to);
+   const shown=api.nearby(world,t+1,p.x,p.y)[0];
+   assert.ok(visibleStreetBusBoarding(b,shown,p.x,p.y,{walkable:(x,y)=>!blocker('street',x,y,world,true),
+    bodies:[{...roadVehicleFootprint(b),kind:'bus',route:key}]}),station.name);
+   const mid=api.at(world,(t+9000+b.arrivalPhase)/2,key);
+   assert.ok(!mid.stopped&&mid.vehicleId===b.vehicleId);
+   const ride={key,to,arrivalPhase:b.arrivalPhase,serviceRevision:b.groundRevision};
+   assert.equal(api.arrived(world,b.arrivalPhase-1,ride),null);
+   assert.equal(api.at(world,b.arrivalPhase+1,key).atStop,to);
+   assert.ok(api.arrived(world,b.arrivalPhase+1,ride));
+   checked++;
+  }
+ }
+ console.log({checked});
+ assert.equal(checked,process.env.STOP_SHARD===undefined?2592:2*released.primary.slice(allRegional.length).filter(s=>s.stops[0].city%5===Number(process.env.STOP_SHARD)).length);
+});
+
+// Rebuild the compact table after a terrain or catalogue change. Run
+// REBUILD_DISTRICT_LOOPS=1 CITY_NATIONAL=1 node --test --test-name-pattern='regenerate district' ...
+if(process.env.REBUILD_DISTRICT_LOOPS==='1')test('regenerate district loop choices',()=>{
+ const table=cityNames.map(()=>Array(30).fill(0));
+ const known=new Set();
+ for(const delta of [1,2,3])for(const line of registry.lines){
+  if(line.mode!=='公交'||line.path.length!==2)continue;
+  const [a,b]=line.path.map(n=>registry.stops.get(n));
+  if(!a?.city||a.city!==b?.city||a.j!==b.j||Math.abs(a.i-b.i)!==4||known.has(a.name))continue;
+  const candidate=districtCircuit(line,a,b,delta,width,originY);
+  const api=regionalCityBuses({specs:[candidate],cityName:i=>cityNames[i]});
+  api.requestFinder(world,a.name);
+  for(let n=0;n<500&&api.finderStatus(world)==='validating';n++)api.pumpFinder(world);
+  if(api.finderStatus(world)!=='ready')continue;
+  known.add(a.name);
+  table[a.city][a.n]=delta+(a.i<b.i?3:0);
+ }
+ const rebuilt=table.map(row=>row.join(''));
+ console.log(JSON.stringify(rebuilt));
+ const code=readFileSync(new URL('../site/city2d-city-bus-regional-gap.js',import.meta.url),'utf8');
+ assert.deepEqual(rebuilt,[...code.matchAll(/'([0-6]{30})'/g)].map(m=>m[1]));
+});
