@@ -93,7 +93,7 @@ function passing(moverFrom,moverTo,otherFrom,otherTo){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
@@ -102,6 +102,11 @@ export function createAmbientMotion(){
   for(const wanted of actors){
    if(!wanted.route){output.push(wanted);continue}
    if(!pending.has(wanted.route))pending.set(wanted.route,wanted)
+  }
+  // A real impact holds the last rendered pose, even when the timetable
+  // sample has moved offscreen. Keep the hull in the normal obstacle list.
+  if(aidStops?.size)for(const [key,entry] of previous){
+   if(aidStops.has(key)&&!entry.car.bus)pending.set(key,entry.car);
   }
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
@@ -129,6 +134,12 @@ export function createAmbientMotion(){
     const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
     output.push(spawned);committed.push({from:wantedBody,to:wantedBody});
     nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false,speed:wanted.stopped?0:130});continue
+   }
+   if(aidStops?.has(key)&&!current.bus){
+    const car={...current,stopped:true,brake:true,hazard:true};
+    output.push(car);committed.push({from:entry.body,to:entry.body});
+    nextFrame.set(key,{...entry,car,held:true,heldSince:now,speed:0});
+    continue;
    }
    const dx=wanted.x-current.x,dy=wanted.y-current.y,da=angleBetween(current.angle,wanted.angle);
    // No snap to a newly clipped queue or a far-away nominal position.
