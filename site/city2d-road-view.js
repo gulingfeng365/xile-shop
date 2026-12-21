@@ -8,7 +8,7 @@ import {streetTop,national} from './city2d-grid.js';
 import {installation} from './city2d-junction.js';
 import {signalPhase,streetSurface,junctionLights,pedestrianRoadPlace,streetZebraOffset} from './city2d-streets.js';
 import {createAmbientMotion} from './city2d-ambient-motion.js';
-import {stationaryRoadOverlap,pedestrianVehicleBlocked,replayRoadLevel,drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js';
+import {stationaryRoadOverlap,roadVehicleContact,replayRoadLevel,drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js';
 import {clearDriveHull,sweptDriveGround} from './city2d-drive-ground.js';
 import {wards} from './city2d-atlas.js';
 import {cityNames} from './city2d-cities.js';
@@ -30,9 +30,10 @@ function crossingTrial(lane,stats,n){
  let y=lane.low,d=1,ready=2,walking=false,bodies=[],touching=new Set();
  const {x}=lane;
  const foot=y=>({x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,id:'trial',kind:'pedestrian',level:'surface'});
- // Sweep the same square that drivers see. A rounded foot probe can
- // otherwise miss the corner of a coach at a slight angle.
- const blocked=v=>pedestrianVehicleBlocked(bodies,x,y,x,v);
+ // Use the explicit hull here. A tab opened before the pedestrian
+ // update can still have the old, smaller walking probe in memory
+ // when it first imports this dialog. Both engines support hull sweeps.
+ const blocked=v=>roadVehicleContact(bodies,foot(y),foot(v));
  // Let vehicles which entered legally on the preceding phase clear
  // the box. Test the full length of long vehicles, not just the nose.
  const occupied=b=>Math.abs(b.c)>.6&&

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {national} from '../site/city2d-grid.js';
 import {streetReplay,replayCrossing} from '../site/city2d-road-view.js';
-import {ordinaryApproachGuard} from '../site/city2d-traffic.js';
+import {ordinaryApproachGuard,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
 
 test('a foot on the pavement cannot hold both through lanes at a green light',()=>{
  const node={x:0,y:0,widths:[144,144],bars:[190,190],signal:true};
@@ -25,12 +25,18 @@ test('the mixed option cannot create a surface crossing over a portal',()=>{
  assert.equal(replayCrossing({avenue:{bridge:true}},{signal:true}),null)
 });
 
-for(const ward of [0,129,185,390,1590]){
+for(const ward of [0,129,185,390,1590,1859]){
  test('a walker and delayed street traffic clear the junction in ward '+ward,{skip:!national},()=>{
   let previous,count=0,last;
   for(const frame of streetReplay(Math.floor(ward/30),ward%30,true)){
    const {person,lights,stats}=frame;
    assert.ok(person);
+   if(ward===1859||ward===129){
+    for(const vehicle of frame.cars){
+     if(Math.abs(vehicle.x-person.x)>220||Math.abs(vehicle.y-person.y)>220)continue;
+     assert.ok(!stationaryRoadOverlap(roadVehicleFootprint(vehicle),person),vehicle.route+' '+frame.elapsed)
+    }
+   }
    if(previous){
     assert.ok(Math.abs(previous.y-person.y)<=1.441);
     if(!previous.walking&&person.walking)assert.equal(lights[1],2);
