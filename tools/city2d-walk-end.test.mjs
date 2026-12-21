@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {region,simulate} from '../site/city2d-region.js';
+import {streetStops,blocker} from '../site/city2d-geometry.js';
+import {expand} from '../site/city2d-roam.js';
+import {longWalkingConnection} from '../site/city2d-traffic-clock.js';
+import {findFootPath} from '../site/city2d-journey-guide.js';
+import {createPathBudget} from '../site/city2d-path-budget.js';
+
+const world=region(simulate(0));
+world.at(...streetStops.home.slice(0,2)).stops=streetStops;
+expand(world,0,()=>{});
+const target=[7844220,8347161],point={x:target[0],y:target[1]};
+const walkable=(x,y)=>!blocker('street',x,y,world,true);
+function clear(x,y,u,v){
+ const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)*2));
+ for(let i=1;i<=n;i++)if(!walkable(x+(u-x)*i/n,y+(v-y)*i/n))return false;
+ return true;
+}
+const starts=[...world.tiles.values()].flatMap(t=>Object.values(t.stops??{}))
+ .filter(([x,y])=>Math.hypot(x-point.x,y-point.y)<1250&&walkable(x,y)&&!clear(x,y,...target));
+
+test('University Road sign has a clear approach despite its pole blocking the closest grid node',()=>{
+ assert.deepEqual(world.at(...target).stops.stop1.slice(0,2),target);
+ assert.ok(walkable(...target)&&walkable(7844208,8347152));
+ assert.equal(clear(7844208,8347152,...target),false);
+ assert.equal(starts.length,16);
+ for(const cell of [24,48]){
+  const path=findFootPath(streetStops.home,target,{width:world.w,cell,maxNodes:900,passable:walkable,edgePassable:clear});
+  assert.ok(path.length&&clear(...path.at(-1),...target));
+ }
+});
+for(const [x,y,name] of starts)test('verified final walk from '+name+' '+x+','+y,()=>{
+ const proof=longWalkingConnection({x,y},point,{width:world.w,walkable,budget:createPathBudget({sliceMs:1000})});
+ assert.ok(proof);
+ let prev=[x,y],total=0;
+ for(const q of proof.points){
+  assert.ok(clear(...prev,...q));
+  total+=Math.hypot(q[0]-prev[0],q[1]-prev[1]);prev=q;
+ }
+ assert.deepEqual(prev,target);
+ assert.ok(Math.abs(total-proof.distance)<1e-6);
+});
+test('no substitute for a sealed, missing or over-budget endpoint',()=>{
+ const from={x:streetStops.home[0],y:streetStops.home[1]};
+ for(const radius of [0,2]){
+  const restricted=(x,y)=>walkable(x,y)&&Math.hypot(x-point.x,y-point.y)>radius;
+  assert.equal(longWalkingConnection(from,point,{width:world.w,walkable:restricted}),null);
+ }
+ assert.equal(longWalkingConnection(from,point,{width:world.w,walkable,spend:()=>false}),null);
+ const isolated=(x,y)=>walkable(x,y)&&(!(Math.hypot(x-point.x,y-point.y)<10)||x===point.x&&y===point.y);
+ assert.equal(longWalkingConnection(from,point,{width:world.w,walkable:isolated}),null);
+});
