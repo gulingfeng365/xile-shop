@@ -179,7 +179,7 @@ export function ordinaryApproachGuard(rules){
     const dist=(q[u]-node[u])*d,along=extent(q,axis),across=extent(q,1-axis);
     if(dist+along<=-bar||dist-along>=exitSpace)return false;
     if(merge&&(axis?q.s:q.c)*d>.6&&(q[v]-node[v])*d*(axis?-1:1)>0)return true;
-    if(Math.abs(axis?q.s:q.c)<.6&&Math.abs(q[v]-node[v])-across<node.widths[axis]+2&&Math.abs(dist)-along<bar)return true;
+    if(Math.abs(axis?q.s:q.c)<.6&&Math.abs(q[v]-node[v])-across<node.bars[1-axis]&&Math.abs(dist)-along<bar)return true;
     return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
    };
    if(obstacles.some(blocked)||committed.some(q=>blocked(q.to)))return false;
