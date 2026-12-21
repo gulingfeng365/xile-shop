@@ -46,7 +46,7 @@ export function busFinderIdentity(station,city,services){
   (l.from===station||l.to===station)).map(l=>l.line.name).filter(Boolean))];
  if(!names.length)return null;
  const aliases=[station];
- if(city)aliases.push(city+station);
+ if(city)aliases.push(city+station,city+station+(station.endsWith('站')?'牌':'站牌'));
  for(const line of names){
   aliases.push(line,line+station);
   if(city)aliases.push(city+line,city+line+station);
