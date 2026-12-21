@@ -12,6 +12,19 @@ function nose(b,at){
 function zone(n){
  return {x:n.x,y:n.y,c:1,s:0,halfLength:n.bars[0],halfWidth:n.bars[1],level:'surface'};
 }
+// Reserve both ends and the space between consecutive host samples.
+// Project into vehicle axes so parallel traffic does not block other lanes.
+function sweptObstacle(previous,b,elapsed){
+ if(!previous||previous.level!==b.level||previous.kind!==b.kind||
+    previous.halfWidth!==b.halfWidth||previous.halfLength!==b.halfLength)return b;
+ const dx=b.x-previous.x,dy=b.y-previous.y;
+ if(Math.hypot(dx,dy)>elapsed*.64+2)return b; // replaced actor, not a continuous track
+ const yaw=Math.abs(Math.atan2(previous.c*b.s-previous.s*b.c,previous.c*b.c+previous.s*b.s));
+ const pad=Math.hypot(b.halfLength,b.halfWidth)*yaw;
+ return {...b,x:b.x-dx/2,y:b.y-dy/2,
+  halfLength:b.halfLength+Math.abs(dx*b.c+dy*b.s)/2+pad,
+  halfWidth:b.halfWidth+Math.abs(dy*b.c-dx*b.s)/2+pad};
+}
 const snapshots=new WeakSet();
 export function createDispatch({routes,initialMs,nodes,checkpoint}){
  if(!Number.isFinite(initialMs)||initialMs<0||!Array.isArray(nodes))throw Error('invalid dispatch');
@@ -20,7 +33,7 @@ export function createDispatch({routes,initialMs,nodes,checkpoint}){
   checkpoint.fleet.length!==routes.length||checkpoint.nodes.length!==nodes.length||
   nodes.some((n,i)=>n!==checkpoint.nodes[i])))throw Error('invalid checkpoint');
  const fleet=new Map(),locks=new Map();
- let last=initialMs;
+ let last=initialMs,tracks=new Map(checkpoint?.tracks);
  for(const sample of routes){
   const saved=checkpoint?.fleet.find(s=>s.sample===sample);
   if(checkpoint&&!saved)throw Error('service changed');
@@ -33,7 +46,7 @@ export function createDispatch({routes,initialMs,nodes,checkpoint}){
  if(checkpoint)for(const [k,v] of checkpoint.locks)locks.set(k,v);
  function snapshot(){
   const token=Object.freeze({at:last,fleet:Object.freeze([...fleet.values()].map(f=>Object.freeze({...f,bus:Object.freeze({...f.bus})}))),
-   nodes:Object.freeze([...nodes]),locks:Object.freeze([...locks].map(Object.freeze))});
+   tracks:Object.freeze([...tracks].map(Object.freeze)),nodes:Object.freeze([...nodes]),locks:Object.freeze([...locks].map(Object.freeze))});
   snapshots.add(token);
   return token;
  }
@@ -47,10 +60,16 @@ export function createDispatch({routes,initialMs,nodes,checkpoint}){
  function advance({motionMs,bodies,orders=[],events=[]}){
   if(!(Number.isFinite(motionMs)&&motionMs>last&&motionMs-last<=250)||
    !Array.isArray(bodies)||!bodies.every(valid))return false;
-  const next=new Map(),claims=new Map(locks);
+  const next=new Map(),claims=new Map(locks),seen=new Map();
+  for(const b of bodies){
+   if(typeof b.route!=='string'||!b.route)continue;
+   if(seen.has(b.route))return false;
+   seen.set(b.route,Object.freeze({...b}));
+  }
+  const occupancy=bodies.map(b=>sweptObstacle(tracks.get(b.route),b,motionMs-last));
   for(const [key,f] of fleet){
    let {phase,bus}=f,reason=null;
-   const fixed=bodies.concat([...fleet].filter(([id])=>id!==key).flatMap(([id,v])=>
+   const fixed=occupancy.concat([...fleet].filter(([id])=>id!==key).flatMap(([id,v])=>
     [hull(v.bus),...(next.has(id)?next.get(id).sweep:[])]));
    const sweep=[];
    for(let at=last;at<motionMs;){
@@ -82,7 +101,7 @@ export function createDispatch({routes,initialMs,nodes,checkpoint}){
   }
   for(const [key,{sweep,...f}] of next)fleet.set(key,f);
   locks.clear();for(const [k,v] of claims)locks.set(k,v);
-  last=motionMs;
+  tracks=seen;last=motionMs;
   return true;
  }
  return Object.freeze({advance,read,snapshot,reservation:key=>locks.get(key)??null});
