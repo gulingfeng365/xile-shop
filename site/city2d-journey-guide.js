@@ -239,6 +239,23 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
         if(d<best&&passable(i*cell,j*cell)&&
            (!from||!edgePassable||edgePassable(a,b,i*cell,b)&&edgePassable(i*cell,b,i*cell,j*cell))){best=d;key=j*stride+i}
       }
+    // A passable grid point can sit across a pole or a wall corner from
+    // the actual door. Retry the same bounded window on the accessible
+    // side, keeping the original approach for an occupied destination.
+    if(!from&&edgePassable&&key!=null&&best>0&&passable(a,b)&&!edgePassable(...point(key),a,b)){
+      const choices=[];
+      for(let j=Math.round(b/cell)-2;j<=Math.round(b/cell)+2;j++)
+        for(let i=Math.round(a/cell)-2;i<=Math.round(a/cell)+2;i++){
+          const id=j*stride+i;
+          if(id!==key&&i>=0&&i*cell<=width)choices.push({id,d:(a-i*cell)**2+(b-j*cell)**2});
+        }
+      for(const {id} of choices.sort((u,v)=>u.d-v.d)){
+        if(deadline!=null&&performance.now()>deadline)return undefined;
+        const p=point(id);
+        if(passable(...p)&&edgePassable(...p,a,b))return id;
+      }
+      return undefined;
+    }
     return key
   }
   const start=snap(x,y,true),end=snap(tx,ty);
