@@ -2,6 +2,7 @@ import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadO
 import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
+import {express,rail} from './city2d-corridors.js';
 import {localLane,coreX,coreY} from './city2d-grid.js';
 import {roadCenter,throughLane} from './city2d-streets.js';
 
@@ -221,7 +222,11 @@ export function createAmbientMotion(){
    const surveyed=(before?.place?.bend||after?.place?.bend||before?.avenue||after?.avenue);
    const pass=dt>0&&(surveyed?sweptDriveGround({...car,heading:car.angle},{...target,heading:target.angle},(x,y,a)=>{
     const t=world.at(x,y);
-    return t&&!t.lake&&!t.network?.tunnel&&
+    // At a grade separation only the perpendicular spine runs below
+    // ground. The horizontal express lanes continue on the surface.
+    const deck=car.axis===0&&/^a[0-9]/.test(key)&&t?.avenue&&!t.avenue.tram&&
+     Math.abs(Math.sin(a))<.1&&Math.abs(y-t.y-rail.mid)+body.halfWidth<=express.half;
+    return t&&!t.lake&&(!t.network?.tunnel||deck)&&
      clearDriveHull(world,[body.halfLength,body.halfWidth],x,y,a)
    }):resumeGround(car,target,body));
    pending.set(key,pass?target:{...car,stopped:true,brake:true});
