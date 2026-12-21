@@ -244,3 +244,48 @@ test('far campus stop searches verify the operating line without creating a loca
   request(destinationSearchTerm(q));assert.deepEqual(api.finderServices(world),[]);
  }
 });
+import {regionalGapCityBusSpecs} from '../site/city2d-city-bus-regional-gap.js';
+import {regionalFirstRelease,regionalSeparatedRelease} from '../site/city2d-regional-bus.js';
+import {northeastCivicBusSpecs} from '../site/city2d-northeast-civic-bus-specs.js';
+import {southwestCityBusSpecs} from '../site/city2d-city-bus-southwest.js';
+import {southCityBusSpecs} from '../site/city2d-city-bus-south.js';
+import {westCityBusSpecs} from '../site/city2d-city-bus-west.js';
+const allRegional=regionalSeparatedRelease(regionalFirstRelease([federalAvenueBus,...northeastCivicBusSpecs,
+ ...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs])).primary;
+test('regional finder accepts exact unique signs and never guesses an ambiguous name',()=>{
+ const api=regionalCityBuses({specs:allRegional,cityName:i=>cityNames[i]});
+ const missing=[];
+ for(const s of allRegional)for(const p of s.stops){
+  for(const name of [p.name,p.name.endsWith('站')?p.name+'牌':p.name+'站牌',cityNames[p.city]+p.name]){
+   if(api.requestFinder(world,name)!=='validating')missing.push(name);
+  }
+ }
+ assert.equal(missing.length,0,JSON.stringify(missing.slice(0,4)));
+ const other={...federalAvenueBus,key:'another',stops:federalAvenueBus.stops.map(p=>({...p,city:1}))};
+ const ambiguous=regionalCityBuses({specs:[federalAvenueBus,other],cityName:i=>cityNames[i]});
+ assert.equal(ambiguous.requestFinder(world,'总统府站'),null);
+ assert.equal(ambiguous.requestFinder(world,'总统府'),null);
+ assert.equal(ambiguous.requestFinder(world,'喜乐城总统府站'),'validating');
+});
+test('regional names only expose verified pairs of physical stops',{skip:process.env.CITY_NATIONAL!=='1'},()=>{
+ const api=regionalCityBuses({specs:allRegional,cityName:i=>cityNames[i]});
+ const rejected=[];
+ let checked=0;
+ for(const spec of allRegional){
+  api.requestFinder(world,spec.stops[0].name);
+  for(let i=0;i<2500&&api.finderStatus(world)==='validating';i++)api.pumpFinder(world);
+  const lines=api.finderServices(world);
+  if(!lines.length){
+   assert.equal(api.finderStatus(world),'unavailable');
+   rejected.push(spec.name);continue;
+  }
+  assert.equal(lines.length,2);
+  for(const p of spec.stops){
+   assert.ok(lines.some(l=>l.line.route===spec.key&&l.from===p.name&&l.to!==p.name));
+   assert.ok(api.platform(world,p.name,spec.key));checked++;
+  }
+ }
+ console.log({checked,rejected});
+ assert.ok(checked>=142);
+ assert.equal(api.services(world).length,0);
+});

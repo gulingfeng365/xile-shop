@@ -99,8 +99,10 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
  for(const spec of specs){
   const city=cityName(spec.stops[0]?.city);
   if(!city)continue;
-  for(const label of [spec.name,...spec.stops.map(p=>p.name)]){
-   const query=destinationSearchTerm(city+label);
+  // Some signs already contain their city. Keep the exact printed
+  // spelling, and do not silently bind a shared name to the first bus.
+  const labels=new Set([spec.name,...spec.stops.flatMap(p=>[p.name,p.name+(p.name.endsWith('站')?'牌':'站牌')])]);
+  for(const label of labels)for(const query of [destinationSearchTerm(label),destinationSearchTerm(city+label)]){
    if(!query)continue;
    if(!byExactFinder.has(query))byExactFinder.set(query,spec);
    else if(byExactFinder.get(query)!==spec)byExactFinder.set(query,null);
