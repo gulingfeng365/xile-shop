@@ -944,6 +944,7 @@ function interact(preferStall=false){
   if(cab){cab.key('KeyE');return}
   if(bridgeRide){bridgeRide.dir*=-1;bridgeRide.continuation=null;if(bridgeRide.marker===waypoint)setWaypoint(null);return}
   if(paused()||path.length)return;
+  const check=nearbyRoadCheck();if(check){openRoadCheck(check);return}
   const event=nearbyAssembly();
   if(event&&preferStall===true){society.open(event.city,0,undefined,12);return}
   const stall=marketHere();
@@ -1148,6 +1149,77 @@ function combatStreetTargets(){
   add({id:unit.id,x:unit.x,y:unit.y,police:true,job:'警员',name:'警员'});
  return targets;
 }
+// Local street response only. No ticket, ambulance dispatch or save mutation.
+const roadsideChecks=new Map();
+function startRoadCheck(body,person,hit,now){
+ if(!body.ordinary||!body.route||body.stopped||body.parked||body.level!=='surface'||roadsideChecks.has(body.route))return;
+ roadsideChecks.set(body.route,{body,world,start:now,until:now+10000,player:!!person.player,
+  victim:person.id,serious:hit.injury!=='minor',reply:'',door:null});
+}
+function expireRoadChecks(now){
+ for(const [id,q] of roadsideChecks)if(q.world!==world||q.until<=now||now<q.start||indoor()||
+  Math.hypot(x-q.body.x,y-q.body.y)>520)roadsideChecks.delete(id);
+}
+function nearbyRoadCheck(){
+ if(!roadsideChecks.size||car||cab||passage||trainRide||bridgeRide||cycleRide||silverRide||streetTramRide||coastRide||indoor()||path.length)return null;
+ for(const q of roadsideChecks.values())if(q.world===world&&!q.reply&&performance.now()<q.until&&
+  Math.hypot(x-q.body.x,y-q.body.y)<110)return q;
+ return null;
+}
+function roadCheckQuestion(q){
+ if(q.player)return '司机：对不起，您还好吗？需要我留下来陪您吗？';
+ return '司机：您还好吗？ '+(q.serious?'行人：我很疼，请先别走。':'行人：我有点疼，想缓一缓。');
+}
+function openRoadCheck(q){
+ clearInput();
+ $('title').textContent='路边查看';
+ $('body').textContent=roadCheckQuestion(q);
+ $('visit').hidden=true;$('visit').removeAttribute('href');
+ const answer=(label,reply,stay)=>button(label,()=>{
+  modal.close();
+  if(nearbyRoadCheck()!==q){tell('现场情况已变化。');return}
+  q.reply=reply;
+  if(stay)q.until=Math.max(q.until,performance.now()+9000);
+  tell(reply);
+ });
+ $('rides').replaceChildren(
+  answer(q.player?'请陪我一会儿':'请司机留下照看','司机：好，我陪着您。',true),
+  answer(q.player?'我能自己走':'询问行人感受',q.player?'司机：抱歉，我会注意。':q.serious?'行人：还有些疼，谢谢关心。':'行人：好多了，谢谢。',false),
+  button('暂不回应',()=>modal.close()));
+ modal.showModal();
+}
+function roadCheckDoor(body,clear){
+ // Driver's left, then the curb side if the passing lane is occupied.
+ for(const side of [-1,1]){
+  const d=side*(body.halfWidth+12),a=body.halfLength*.24;
+  const u=body.x+a*body.c-d*body.s,v=body.y+a*body.s+d*body.c;
+  if(clear(u,v))return {x:u,y:v};
+ }
+ return null;
+}
+function drawRoadChecks(actors,ctx,now){
+ for(const [route,q] of roadsideChecks){
+  const b=roadBodies.find(v=>v.route===route&&v.ordinary&&v.stopped);
+  if(!b||Math.hypot(b.x-q.body.x,b.y-q.body.y)>1||now-q.start<450)continue;
+  const clear=(u,v)=>walkable(u,v,0)&&Math.hypot(x-u,y-v)>16&&
+   !crowd.some(p=>Math.hypot(p.x-u,p.y-v)<16)&&
+   !roadBodies.some(other=>other!==b&&other.level!=='underpass'&&vehiclePersonOverlap(other,{x:u,y:v},9));
+  if(!q.door)q.door=roadCheckDoor(b,clear);
+  const door=q.door;
+  if(!door)continue;
+  const {x:u,y:v}=door;
+  roadWalkers.push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:'aid:'+route,level:'surface'});
+  const caption=q.reply||(now-q.start<2600||q.player?'司机：您还好吗？':q.serious?'行人：请先别走。':'行人：我缓一缓。');
+  actors.push({x:u,y:v,draw:()=>{
+   figure(ctx,u,v,'#426580',0,false,x>=u?1:-1,{gesture:'talk',wave:Math.sin(now/220)});
+   ctx.save();ctx.translate(u,v);stand(ctx);
+   ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+   const w=ctx.measureText(caption).width+18;
+   ctx.fillStyle='#214d42';ctx.beginPath();ctx.roundRect(-w/2,-76,w,23,10);ctx.fill();
+   ctx.fillStyle='#fff2cc';ctx.fillText(caption,0,-60);ctx.restore()
+  }});
+ }
+}
 function resolveVehicleImpacts(now){
  if(!world63OwnerPlay||indoor()||car){lastVehiclePose.clear();return}
  // The render pass applies the accumulated knockback to each fresh street
@@ -1198,12 +1270,16 @@ function resolveVehicleImpacts(now){
    if(person.player){
     x=pushed.x;y=pushed.y;
     const hit=applyImpactVitals(playerImpact||{health:society?.tradeSnapshot()?.me?.health??100,vitals:{natural:society?.tradeSnapshot()?.me?.vitals?.natural??30}},speed,now);
-    if(hit.applied){playerImpact=hit.actor;tell(impactCaption(hit.hit))}
+    if(hit.applied){
+     playerImpact=hit.actor;tell(impactCaption(hit.hit));
+     startRoadCheck(body,person,hit.hit,now);
+    }
    }else{
     person.x=pushed.x;person.y=pushed.y;
     impactOffsets.set(person.id,{x:pushed.x-person.base.x,y:pushed.y-person.base.y});
     const hit=applyImpactVitals(impactActors.get(person.id)||{health:100,vitals:{natural:30}},speed,now);
     if(hit.applied){
+     startRoadCheck(body,person,hit.hit,now);
      impactActors.set(person.id,hit.actor);
      const view=streetCombat.ensure(person.id);
      view.health=hit.actor.health;view.shield=hit.actor.vitals?.natural??0;
@@ -1229,6 +1305,14 @@ function streetInspection(){
  })?.vehicle??null
 }
 function streetInspectionAction(action,k){
+ if(nearbyRoadCheck()){
+  action.dataset.roadCheck='1';action.disabled=false;action.textContent='查看情况';return
+ }
+ if(action.dataset.roadCheck){
+  delete action.dataset.roadCheck;
+  action.disabled=!k||!!path.length;
+  action.textContent=path.length?'步行中…':k?pois()[k][3]:'靠近入口互动'
+ }
  // Street interactions are unavailable until the passenger alights.
  if(silverRide){
   delete action.dataset.roadInspection;delete action.dataset.silverPlatform;
@@ -1828,6 +1912,7 @@ let lastFootFrame=null,outerCrossings=[];
 function draw(t){
   // Use the last painted street actors. The current crowd still includes
   // drivers and riders until the mobility pass has settled their poses.
+  if(roadsideChecks.size)expireRoadChecks(performance.now());
   const crossers=world63OwnerPlay&&!indoor()&&lastFootFrame!==null
    ?crossingWalkers(outerCrossings.length?roadWalkers.concat(outerCrossings):roadWalkers,t-lastFootFrame,(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v)):[];
   lastFootFrame=world63OwnerPlay&&!indoor()?t:null;
@@ -1839,6 +1924,7 @@ function draw(t){
    const body=localRoadBody(v);
    if(body){
     body.stopped=!!v.stopped;
+    body.ordinary=ambient&&!v.bus&&!v.special&&!v.npcOwned&&!isSpecialStreetShape(v.shape??v.style);
     roadBodies.push(body);
     if(ambient)visibleRoadScenes.push({...body,shape:v.shape??v.style,bus:!!v.bus,color:v.color,
      livery:v.livery||0,dx:v.dx||0,dy:v.dy||0,brake:!!v.brake,stopped:!!v.stopped,yielding:!!v.yielding,
@@ -2130,7 +2216,7 @@ function draw(t){
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world),
-    ambientTime,{world,footprint:localRoadBody,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),
+    ambientTime,{world,footprint:localRoadBody,solid,busPriority,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    if(hijackedCar?.route){
@@ -2509,6 +2595,7 @@ function draw(t){
   streetCombat.recover(performance.now());
   recoverStreetImpacts(performance.now());
   resolveVehicleImpacts(performance.now());
+  if(roadsideChecks.size)drawRoadChecks(actors,ctx,performance.now());
   crowd.sort((a,b)=>a.y-b.y);
   let visiblePeople=0,visibleVisitors=0;
   for(const p of crowd){
@@ -3019,7 +3106,7 @@ function pad(){
  const byStall=marketHere(),rally=nearbyAssembly();
  streetInspectionAction($('action'),near());
  if(silverRide){quick.disabled=true;if(quick.textContent!=='乘车中')quick.textContent='乘车中';return}
- const label=rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
+ const label=!stage&&$('action').dataset.roadCheck?'查看情况':rally?'集会':byStall?'摊位':warning?'收手':rail?'停车':car?'下车':bridgeRide?'折返':$('action').dataset.silverPlatform&&!$('action').disabled?'候车':$('action').dataset.roadInspection==='1'&&!$('action').disabled?(nearbyPerson?'互动':'查看车辆'):nearbyPerson?'交谈':'互动';
  if(quick.textContent!==label)quick.textContent=label;
  quick.disabled=!passage&&!(rally||byStall||warning||rail||bridgeRide||nearbyPerson||!$('action').disabled&&!path.length)
 }
