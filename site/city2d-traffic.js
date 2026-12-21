@@ -1,5 +1,5 @@
 import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
-import {localLane} from './city2d-grid.js';
+import {localLane,across} from './city2d-grid.js';
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
@@ -14,7 +14,7 @@ const cycle=10000,mod=(n,m)=>(n%m+m)%m;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const bendAt=(tile,y)=>roadCenter(tile,y)-420;
 function streetY(j){return streetTop(j)+streetInset(j)+280}
-export function flows(tile,t,vehicle){
+export function flows(tile,t,vehicle,wideBlocks){
  if(tile.lake)return [];
  if(tile.avenue)return corridorFlow(tile,t,vehicle);
  const out=[],i=tile.x/840,j=streetRow(tile.y);
@@ -26,7 +26,7 @@ export function flows(tile,t,vehicle){
  for(const d of [-1,1]){
   const origin=i-d*Math.floor(seconds+.5);
   const n=mod(origin+j*7+(d>0?1:0),8);
-  if(n%2===1&&d<0||n%2===0&&d>0)continue;
+  if((n%2===1&&d<0||n%2===0&&d>0)&&(!tile.fourLane||n===1||n===0))continue;
   const bus=n===0;
   const f=mod(seconds+.5,1)-.5;
   const vehicleSpec=bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d);
@@ -47,6 +47,10 @@ export function flows(tile,t,vehicle){
   }
   const x=tile.x+420+dx;
   let y=streetY(j)+d*localLane/2,angle=d>0?0:Math.PI;
+  if(tile.fourLane&&!bus&&n%2===(d>0?0:1)){
+   const f=wideBlocks?.has(tile.key+Math.sign(dx))?1:Math.min(1,(420-Math.abs(dx))/235);
+   y+=d*72*smooth(f);angle+=Math.atan(-Math.sign(dx)*d*432*f*(1-f)/235)
+  }
   if(bus){
    // Curve toward the curb by distance, with a flat tangent at the door
    // and at both ends of the merge. Keep the same dwell and wheel phase.
@@ -77,7 +81,7 @@ export function flows(tile,t,vehicle){
  for(const d of [-1,1]){
   for(const center of [j-1,j,j+1]){
   const id=center-d*Math.floor(seconds);
-  if(mod(id+i*3+(d<0?2:0),4)!==0)continue;
+  if(mod(id+i*3+(d<0?2:0),tile.fourLane?2:4)!==0)continue;
   const vehicleSpec=streetCar(id*59+i*13+d);
   const inboundSpacing=Math.abs(streetY(center)-streetY(center-d));
   const motion=signal?laneMotion(t/1000+5,0,d,false,
@@ -87,7 +91,11 @@ export function flows(tile,t,vehicle){
   if(v<0||v>=tile.dy+560)continue;
   const laneX=tile.x+420+bendAt(tile,v)-d*localLane/2;
   let x=laneX;
-  const angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
+  let angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
+  if(tile.fourLane&&mod(id+i*3+(d<0?2:0),4)===2){
+   const f=wideBlocks?.has(tile.key+(v<360?-across:across))?1:Math.min(1,v/210,(720-v)/210);
+   x-=d*72*smooth(f);angle+=Math.atan((v<360?1:-1)*d*432*f*(1-f)/210)
+  }
   if(vehicle&&Math.abs(vehicle.x-x)<42){
    const mix=smooth((300-Math.abs(vehicle.y-y))/184);
    const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
