@@ -154,3 +154,30 @@ test('an early Northwest wait can be pushed out of range by the actual inbound b
  }
  assert.ok(displaced);
 });
+
+import {visibleStreetBusBoarding} from '../site/city2d-traffic.js';
+const stopTime=route.legs[0].travel+9001;
+const waitingBus=compiledPhysicalBusAt(stopTime,route);
+function streetOffer({bus=waitingBus,wait=null,block=false,paused=false}={}){
+ const x=waitingBus.footX,y=waitingBus.footY;
+ const roadBodies=[{...roadVehicleFootprint(waitingBus),kind:'bus',route:waitingBus.route}];
+ if(block)roadBodies.push({x,y:y+14,c:1,s:0,halfLength:28,halfWidth:18,kind:'car'});
+ const env={x,y,renderedBuses:new Map([[bus.route,bus]]),silverTraffic:()=>waitingBus,roadBodies,
+  visibleStreetBusBoarding,walkable:(u,v)=>!blocker('street',u,v,world,true),document:{hidden:false},
+  autoTrip:wait?{state:'wait'}:null,busWait:wait,silverRide:null,society:{live:()=>true,boardingIssue:()=>null},
+  car:false,cab:false,cycleRide:false,passage:false,paused:()=>paused,indoor:()=>false,inDetention:()=>false,
+  transportStops:new Map([[waitingBus.atStop,waitingBus]]),arrivedAtTransitPlatform:p=>p===waitingBus};
+ return new Function(...Object.keys(env),
+  js.slice(js.indexOf('function canEnterSilver('),js.indexOf('function enterSilverBus('))+
+  js.slice(js.indexOf('function nearbyBoardableBus('),js.indexOf('function nearbyBoardableTram('))+
+  'return nearbyBoardableBus()')(...Object.values(env));
+}
+test('street action agrees with the actual bus doorway and selected queue',()=>{
+ const wait={from:waitingBus.atStop,to:waitingBus.nextStop,route:waitingBus.route};
+ assert.ok(streetOffer());
+ assert.ok(streetOffer({wait}));
+ for(const opt of [{block:true},{block:true,wait},{paused:true},{wait:{...wait,to:'另一站'}},
+  {bus:{...waitingBus,cycle:12}},{bus:{...waitingBus,stopped:false}},{bus:{...waitingBus,alightOnly:true}}]){
+  assert.equal(streetOffer(opt),null);
+ }
+});
