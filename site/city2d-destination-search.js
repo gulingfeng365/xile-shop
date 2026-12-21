@@ -3,15 +3,31 @@
 const fold=s=>typeof s==='string'?s.normalize('NFKC').toLocaleLowerCase().replace(/[\s·・]/gu,''):'';
 export const destinationSearchTerm=fold;
 const finite=p=>Number.isFinite(p?.[0])&&Number.isFinite(p?.[1]);
+// A neighbourhood survey repaints the same catalogue in batches. Retain
+// only the last text match, never a location, route or service decision.
+const lastMatch=new WeakMap();
+function destinationRank(entry,term){
+ let saved=lastMatch.get(entry);
+ const names=entry.aliases;
+ if(!saved||entry.name!==saved.name||saved.names.length!==(names?.length??0)||
+    saved.names.some((name,i)=>name!==names[i])){
+  saved={name:entry.name,names:names?.slice()??[],label:fold(entry.name),aliases:(names??[]).map(fold)};
+  lastMatch.set(entry,saved);
+ }
+ if(saved.term===term)return saved.rank;
+ const {label,aliases}=saved;
+ const rank=!label?Infinity:label===term?0:aliases.includes(term)?1:label.startsWith(term)?2:label.includes(term)?3:
+  aliases.some(x=>x.startsWith(term))?4:aliases.some(x=>x.includes(term))?5:Infinity;
+ saved.term=term;saved.rank=rank;
+ return rank;
+}
 export function searchDestinations(entries,query,from,{limit=12}={}){
  const term=fold(String(query??'').slice(0,80));
  if(!term)return [];
  const out=[],seen=new Map();
  for(const entry of entries){
-  if(!entry?.key||!fold(entry.name))continue;
-  const label=fold(entry.name),aliases=(entry.aliases??[]).map(fold);
-  let rank=label===term?0:aliases.includes(term)?1:label.startsWith(term)?2:label.includes(term)?3:
-   aliases.some(x=>x.startsWith(term))?4:aliases.some(x=>x.includes(term))?5:Infinity;
+  if(!entry?.key||!entry.name)continue;
+  const rank=destinationRank(entry,term);
   if(rank===Infinity)continue;
   const distance=finite(from)&&finite(entry.near)?Math.hypot(from[0]-entry.near[0],from[1]-entry.near[1]):Infinity;
   const match={entry,rank,distance},before=seen.get(entry.key);
