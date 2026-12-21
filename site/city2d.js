@@ -5679,6 +5679,15 @@ function federalServices(){
 function operatingSurveyedCurbs(){
  return federalServices().map(q=>transportStops.get(q.from)).filter(q=>q?.busCurb)
 }
+function stationWaitText(leg,t){
+ if(!Number.isFinite(t)||society?.boardingIssue())return '';
+ const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??
+  (leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null)??
+  (leg.route===civicFeeder.key?civicValidation.nextArrival(world,t,leg.from):null)??
+  apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);
+ const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
+ return remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒')+'（现实时间）':next===t?' · 已到站':'';
+}
 function manualBusChoices(){
  if(!world63OwnerPlay||!world||busWait||silverRide||coastRide||autoTrip||path.length||
     indoor()||car||cab||cycleRide||passage||bridgeRide||!society?.live()||paused())return [];
@@ -5706,9 +5715,19 @@ function openManualBusMenu(){
    if(!current||!silverService.wait(current))tell('本站或班次已变化，请重新选线。');
   });
   row.style.gridColumn='1 / -1';
-  return row
+  return {row,label,route:leg.line.route,from:leg.from}
  });
- $('rides').replaceChildren(...rows,button('暂不乘车',()=>modal.close()));
+ const refreshTimes=()=>{
+  const now=society.trafficTime();
+  for(const item of rows){
+   const text=item.label+stationWaitText(item,now);
+   if(item.row.textContent!==text)item.row.textContent=text;
+  }
+ };
+ refreshTimes();
+ const timer=setInterval(refreshTimes,1000);
+ modal.addEventListener('close',()=>clearInterval(timer),{once:true});
+ $('rides').replaceChildren(...rows.map(item=>item.row),button('暂不乘车',()=>modal.close()));
  modal.showModal()
 }
 function updateStationPrompt(){
@@ -5891,13 +5910,7 @@ function updateSilverBus(confirmedPhase=null){
    paused()?'请先关闭操作面板':'车门通道尚未确认畅通，继续候车';
   label(issue||leg.line.label+' · '+message);return;
  }
- const t=society?.trafficTime();
- const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??
-  (leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null)??
-  (leg.route===civicFeeder.key?civicValidation.nextArrival(world,t,leg.from):null)??
-  apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);
- const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
- const wait=remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒')+'（现实时间）':'';
+ const wait=stationWaitText(leg,society?.trafficTime());
  label(canBoard?leg.line.label+'已停稳开门 · 开往 '+leg.to:
   society?.boardingIssue()||'在 '+leg.from+' 等候开往 '+leg.to+' 的'+leg.line.label+'实车'+wait);
 }
@@ -8275,6 +8288,10 @@ function syncStreetActions(){
   host.hidden=false;board.hidden=false;board.textContent='下车';
   return;
  }
+ // A selected bus already owns the boarding control in silverBusHud.
+ if(busWait){
+  board.hidden=host.hidden=true;delete canvas.dataset.carjackTarget;return;
+ }
  board.textContent='上车';
  // A parked record may exist anywhere on the map. Use the same door
  // check as the map control, including the player's current ownership.
@@ -8283,7 +8300,7 @@ function syncStreetActions(){
  if(boardTarget){
   board.hidden=false;host.hidden=false;return;
  }
- if(busWait||autoTrip){
+ if(autoTrip){
   board.hidden=host.hidden=true;delete canvas.dataset.carjackTarget;return;
  }
  const jack=nearbyCarjackTarget(visibleRoadScenes,x,y);
