@@ -84,3 +84,40 @@ test('actual through-vehicle overlap remains excluded even after selecting a bay
  assert.ok(!npcCarOverlaps(alternate,blocker,0));
  assert.deepEqual(bay(sample(tile,15040)),bay(alternate));
 });
+
+import {readFileSync} from 'node:fs';
+import {trackScene} from '../site/city2d-boulevard.js';
+import {avenues} from '../site/city2d-corridors.js';
+import {tramPose} from '../site/city2d-npc-street-mobility.js';
+const page=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+const route=avenues.find(q=>q.tram),station=route.stops[0];
+const block=world.at(station.i*width,originY(station.j));
+const render=new Function('tile','streetTime','roadTime','animateBlock',`
+ const ctx=new Proxy({orbit:0},{get:(o,k)=>o[k]??(()=>{})}),actors=[],rule={lights:[0,0]},track=null,cab=null;
+ ${page.slice(page.indexOf('   if(rule)rules.set(tile,')+page.match(/   if\(rule\)rules.set\(tile,.*\n/)[0].length,page.indexOf('   for(const station of paintSpecial)'))}
+ return actors.filter(a=>a.tramBody);
+`);
+for(const d of [-1,1])test('tram drawing and collision match the observed vehicle under a split clock '+d,()=>{
+ let sampled=0,opens=0;
+ for(let t=0;t<6400;t+=100){
+  const tram=tramPose(block,t,d),actors=render(block,t*2/3,t,trackScene);
+  const body=actors.find(a=>a.tramBody.c===d)?.tramBody;
+  if(!tram){assert.equal(body,undefined);continue}
+  assert.ok(body);
+  assert.equal(body.x,tram.x);assert.equal(body.y,tram.y);
+  if(tram.doors>=.6)opens++;
+  sampled++;
+ }
+ assert.ok(opens&&sampled>opens);
+});
+test('unobserved or mismatched tram never offers a street boarding',()=>{
+ const ms=800,tram=tramPose(block,ms,1),actors=render(block,0,ms,trackScene);
+ const offer=new Function('world','x','y','society','roadBodies','tramPose',
+  page.slice(page.indexOf('function nearbyBoardableTram('),page.indexOf('function updateStreetTramRide('))+'return nearbyBoardableTram()');
+ const check=(t,bodies)=>offer(world,tram.x,tram.y+36,{trafficTime:()=>t},bodies,tramPose);
+ const bodies=actors.map(a=>a.tramBody);
+ assert.equal(check(ms,bodies).dir,1);
+ assert.equal(check(null,bodies),null);
+ assert.equal(check(ms,[]),null);
+ assert.equal(check(ms,bodies.map(b=>({...b,x:b.x+100}))),null);
+});
