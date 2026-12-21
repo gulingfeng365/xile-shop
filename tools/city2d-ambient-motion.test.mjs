@@ -92,3 +92,20 @@ test('a rolling car shows the upstream brake signal until released, including an
  assert.equal(interpolated.brake,true);
  assert.equal(frame(150,30,false).brake,false);
 });
+
+for(const fps of [15,30,60,120])test('driver checks the pedestrian at the last rendered pose '+fps,()=>{
+ const world={},move=createAmbientMotion(),held=new Set(['east']);
+ const run=(t,show=true)=>move([...(show?[make('east',t*.1,0)]:[]),make('other',t*.1,190)],t,
+  {world,footprint,isVisible:()=>true,aidStops:held});
+ const [start]=run(0);
+ for(let i=1;i<=fps*9;i++){
+  const cars=run(i*1000/fps,i<fps*4||i>fps*6);
+  const car=cars.find(v=>v.route==='east');
+  assert.ok(car?.stopped&&car.brake&&car.hazard);
+  assert.equal(car.x,start.x);assert.equal(car.spin,start.spin);
+  assert.ok(cars.find(v=>v.route==='other').x>0);
+ }
+ held.clear();
+ const rolling=run(9000+1000/fps).find(v=>v.route==='east');
+ assert.ok(rolling.x>start.x&&rolling.x-start.x<=220/fps);
+});
