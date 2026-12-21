@@ -54,6 +54,7 @@ for(const {name,i,j,city} of wards){
  let k=0;
  for(const dy of [-4,0,4])for(const dx of [-4,0,4]){
   if(!dx&&!dy)continue;
+  if(national&&city===0&&name==='杏花北苑')continue;
   const label=name+compass[k++]+'站',key=(i+dx)+','+(j+dy);
   if(occupied.has(key))continue;
   const stop={name:label,i:i+dx,j:j+dy,city};
