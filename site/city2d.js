@@ -1370,6 +1370,7 @@ function chooseStreetInteraction(){
  $('rides').replaceChildren(talk,view);
  modal.showModal()
 }
+import {ownershipLabel} from './city2d-vehicle-owner.js';
 function openStreetInspection(v){
  const pausedWorld=(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)===true;
  const model=v.bus?'公交车':catalog[v.shape]?.name||roadModels[v.shape]||'道路车辆';
@@ -1379,6 +1380,8 @@ function openStreetInspection(v){
  $('body').textContent=v.bus&&v.atStop?'这辆公交正在站边停靠。乘车请走到站牌。':
   pausedWorld?'世界时钟暂停，画面中的车保持当前位置。':
   v.waiting?'这辆车正在减速或等候。':'这辆车正在沿当前车道行驶。';
+ const ownership=world63OwnerPlay&&!v.bus?ownershipLabel(v):'';
+ if(ownership)$('body').textContent+=' '+(v.owner?'车主 · ':'')+ownership+'。';
  $('visit').hidden=true;$('visit').removeAttribute('href');
  if(world63OwnerPlay&&v.bus){
   const services=silverService.services();
