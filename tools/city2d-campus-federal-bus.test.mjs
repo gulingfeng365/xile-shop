@@ -185,7 +185,7 @@ test('street action agrees with the actual bus doorway and selected queue',()=>{
 import {installation,instruction} from '../site/city2d-junction.js';
 import {createRoadClearance,ordinaryApproachGuard,junctionTraffic,flows} from '../site/city2d-traffic.js';
 import {createTransitPriority,createAmbientMotion} from '../site/city2d-ambient-motion.js';
-for(const [index,cycle,scenario] of [[1,0,'pedestrian queue'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']])
+for(const [index,cycle,scenario] of [[1,0,'pedestrian queue'],[1,1,'northwest return queue'],[1,10,'initial curb dwell'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']])
 test(spec.stops[index].name+' keeps the door and departure clear during '+scenario,()=>{
  const {footX:x,footY:y}=route.stations[index];
  const api=regionalCityBuses({specs:[spec]});
@@ -200,9 +200,9 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
  const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface',route:v.route});
  const visible=v=>Math.abs(v.x-x)<=720&&Math.abs(v.y-y)<=660;
  const q=junctionTraffic(),clear=createRoadClearance(),priority=createTransitPriority(),move=createAmbientMotion();
- const {reserveCampusEast,resumeGround}=new Function('world','campusFederalBus','campusFederalValidation','clearDriveHull','sweptDriveGround',
-  js.slice(js.indexOf('function reserveCampusEast('),js.indexOf('function localRoadBody('))+
-  'return {reserveCampusEast,resumeGround:resumeAmbientGround}')(world,spec,api,clearDriveHull,sweptDriveGround);
+ const {reserveCampusBerths,resumeGround}=new Function('world','campusFederalBus','campusFederalValidation','clearDriveHull','sweptDriveGround',
+  js.slice(js.indexOf('function reserveCampusBerths('),js.indexOf('function localRoadBody('))+
+  'return {reserveCampusBerths,resumeGround:resumeAmbientGround}')(world,spec,api,clearDriveHull,sweptDriveGround);
  const moving=new Set();
  let doors=0,braked=false,resumed=false;
  for(let elapsed=0;elapsed<=135000;elapsed+=80){
@@ -212,12 +212,19 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
    if(node?.signal)rules.set(tile,{node,...instruction(node,time*50)});
   }
   const actors=q(tiles.flatMap(item=>flows(item,time)),rules,time,world,visible);
-  const buses=api.nearby(world,time,x,y),solid=[feet,...(index?[foot]:[]),...buses.map(footprint)];
+  const buses=api.nearby(world,time,x,y),solid=[feet,...(index&&!cycle?[foot]:[]),...buses.map(footprint)];
   const busPriority=priority(buses,time,{world,sample:(_,t)=>api.at(world,t,spec.key),footprint});
-  const berths=[{x,y,campusEast:index===0}];
-  reserveCampusEast(berths,time);
+  const berths=[{x,y,campusEast:index===0,campusNorthwest:index===1}];
+  reserveCampusBerths(berths,time);
   const traffic=move(clear(actors,solid,time,footprint,null,world,berths),time,
    {world,footprint,solid,busPriority,berths,resumeGround,canAdvance:ordinaryApproachGuard(rules),isVisible:visible}).concat(buses);
+  if(index&&cycle){
+   assert.equal(berths[0].arriving,elapsed>=96000&&elapsed<129000);
+   const bus=buses.find(v=>v.route===spec.key);
+   if(bus&&elapsed>=(cycle===10?120000:114000)&&elapsed<129000)for(const v of traffic){
+    if(v.route!==spec.key)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(bus)),v.route);
+   }
+  }
   if(!index){
    assert.equal(berths[0].turn,elapsed>=117000&&elapsed<132000);
    const actual=buses.find(v=>v.route===spec.key);
@@ -238,7 +245,9 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
    {walkable:(u,v)=>!blocker('street',u,v,world,true),bodies}));
   doors++;
  }
- assert.equal(doors,113);
+ // A fractional cycle can put the first sample just before the door opens.
+ const openAtStart=api.at(world,phase,spec.key)?.atStop===spec.stops[index].name;
+ assert.equal(doors,openAtStart?113:112);
  if(!index)assert.ok(moving.size>=10);
  if(cycle===2)assert.ok(braked&&resumed);
 });
