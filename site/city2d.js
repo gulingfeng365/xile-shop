@@ -2126,7 +2126,10 @@ function draw(t){
    if(node)drawCameras(ctx,node,actors);
    const rule=roadTime!==null&&node?.signal&&instruction(node,roadTime*50,dutyOrders,streetEventsNow);
    if(rule)rules.set(tile,{...rule,node});
-   animateBlock(ctx,tile,streetTime,track?.dir??cab?.direction,actors,rule?.lights);
+   // The tram and its collision hull must follow the same traffic phase
+   // used at its doors. Keep unrelated street animation on scene time.
+   const blockTime=tile.avenue?.tram&&Number.isFinite(roadTime)?roadTime:streetTime;
+   animateBlock(ctx,tile,blockTime,track?.dir??cab?.direction,actors,rule?.lights);
    for(const station of paintSpecial){
     if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
     const p=station.resolved??paintSurveyedCurb(world,station,tile);
@@ -7903,17 +7906,21 @@ function nearbyBoardableBus(){
 function nearbyBoardableTram(){
  const tile=world?.at(x,y);
  if(!tile?.avenue?.tram||!tile.avenue.station)return null;
- const ms=society?.trafficTime?.()??0;
+ const ms=society?.trafficTime?.();
+ if(!Number.isFinite(ms))return null;
  for(const dir of [-1,1]){
   const tram=tramPose(tile,ms,dir);
-  if(tram&&tram.doors>=.6&&Math.hypot(tram.x-x,tram.y-y)<92)return tram;
+  if(tram&&tram.doors>=.6&&Math.hypot(tram.x-x,tram.y-y)<92&&
+   roadBodies.some(b=>b.kind==='tram'&&b.c===dir&&Math.hypot(b.x-tram.x,b.y-tram.y)<.01))return tram;
  }
  return null;
 }
 function updateStreetTramRide(){
  if(!streetTramRide)return;
  const tile=world.at(streetTramRide.x,streetTramRide.y)||world.at(x,y);
- const tram=tramPose(tile,society?.trafficTime?.()??0,streetTramRide.dir);
+ const ms=society?.trafficTime?.();
+ if(!Number.isFinite(ms))return;
+ const tram=tramPose(tile,ms,streetTramRide.dir);
  if(tram){x=tram.x;y=tram.y;streetTramRide.x=tram.x;streetTramRide.y=tram.y;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)}
  canvas.dataset.passenger='有轨电车';
  if(tram?.doors>=.6&&tile?.avenue?.station&&streetTramRide.boardedAt!==tile.key){
