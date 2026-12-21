@@ -3729,16 +3729,16 @@ function frame(t){
   }else if($('travel').open&&regionalBus.finderStatus(world)==='validating'){
    serviceChanged=regionalBus.pumpFinder(world);
   }else if(tripApproval.open&&regionalBus.planningPending?.(world)){
-   regionalBus.pumpPlanning?.(world)&&refreshTripPlanning?.();
+   regionalBus.pumpPlanning?.(world)&&refreshTripPlanning?.(true);
   }else if(tripApproval.open&&campusFederalValidation.planningPending(world)){
-   campusFederalValidation.pumpPlanning(world)&&refreshTripPlanning?.();
+   campusFederalValidation.pumpPlanning(world)&&refreshTripPlanning?.(true);
   }else serviceChanged=apricotLocal.pump(world,{x,y,finder:$('travel').open});
   if(tripApproval.open){
    if(regionalBus.planningPending?.(world))regionalBus.pumpPlanning?.(world);
    if(campusFederalValidation.planningPending(world))campusFederalValidation.pumpPlanning(world);
    refreshTripPlanning?.();
   }
-  if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.();refreshFinderBusLookup?.(true)}
+  if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.(true);refreshFinderBusLookup?.(true)}
   else if(finderXuelin||$('travel').open&&regionalBus.finderStatus(world))refreshFinderBusLookup?.();
   updateSilverApproachWait();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateStreetTramRide();updateMetro2();
@@ -6261,11 +6261,12 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  const busRequested=chosen.has('公交');
  let preview={from:{x,y},plan:{kind:'unavailable'}};
  const openedSerial=tripApprovalSerial;
+ let stablePreview=null;
  let pendingSlices=0,survey=null,surveyResult=null,surveyDone=false;
  const platform=n=>transitPlatformPoint(transportStops.get(n),'公交');
  const samePoint=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y;
  const reusable=()=>{
-  if(!surveyResult||!canPlanAtFeet()||!samePoint(surveyResult.from,{x,y})||!surveyResult.scope||
+  if(!surveyResult||surveyResult.rev!==world.busGroundRevision?.()||!canPlanAtFeet()||!samePoint(surveyResult.from,{x,y})||!surveyResult.scope||
      surveyResult.scope!==society.visualReturnScope()||society.sessionRejected())return false;
   const p=surveyResult.plan;
   return previewBusServices(surveyResult.from,destination).some(leg=>leg.line.mode==='公交'&&leg.line.route===p.line.route&&
@@ -6274,11 +6275,11 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  };
  function resumeSurvey(){
   if(openedSerial!==tripApprovalSerial||!tripApproval.open||!survey)return;
-  const {search,from,scope}=survey;
+  const {search,from,scope,rev}=survey;
   const step=search.next();
   if(!step.done){setTimeout(resumeSurvey,0);return}
   survey=null;surveyDone=true;
-  if(step.value)surveyResult={from,scope,plan:step.value};
+  if(step.value)surveyResult={from,scope,rev,plan:step.value};
   preview=planWithBudget();describe(preview.plan);
  }
  const planWithBudget=()=>{
@@ -6291,6 +6292,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  };
  function describe(plan,changed=false){
   if(openedSerial!==tripApprovalSerial)return;
+  stablePreview=null;
   const pending=busRequested&&regionalBus.planningPending?.(world),campusPending=busRequested&&campusFederalValidation.planningPending(world),
    shortPending=busRequested&&(silverRightSurvey.relevant(x,y,regionalPlanningAccess)&&silverRightSurvey.state(world)==='validating'||apricotSix.relevant(x,y,regionalPlanningAccess)&&apricotSix.state(world)==='validating'),
    xuelinPending=busRequested&&xuelinValidation.state(world,civicValidation.compiled(world),x,y,civicValidation.settled(world))==='validating';
@@ -6325,12 +6327,14 @@ function offerAutomaticTrip(name,px,py,allowedModes){
     const from={x,y},scope=society.visualReturnScope();
     const search=surveyBusWalks(from,destination,previewBusServices(from,destination),platform,{width:world.w,passable:(u,v)=>walkable(u,v,0),
      roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
-    survey={search,from,scope};setTimeout(resumeSurvey,0);
+    survey={search,from,scope,rev:world.busGroundRevision?.()};setTimeout(resumeSurvey,0);
    }
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
    tripSummary.textContent='正在核对公交站与目的地之间的步行路线…';return
   }
   if(survey){survey=null;surveyDone=true}
+  if(!checking&&(!busRequested||!civicStopPending())&&plan.kind!=='coast-ferry')
+   stablePreview={x,y,scope:society.visualReturnScope(),rev:world.busGroundRevision?.()};
   const noRoute=plan.kind==='unavailable';
   tripConfirm.hidden=noRoute;tripWalkInstead.hidden=!noRoute;
   tripWalkInstead.onclick=()=>{
@@ -6362,8 +6366,11 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+(partial?'步行到 '+plan.from+'，候车并乘实车到 '+plan.to+'。后段无实车，离 '+name+' 约 '+rem+' 米（直线）'+
   '；到站后重新核对，能走才继续。'+' 本次不扣费。':bus?'步行到 '+plan.from+' → 等实车停稳开门 → 自动上 '+plan.line.label+' → 在 '+plan.to+' 下车 → 步行到 '+name+lastWalk+'。这条班线未接入票务，本次不扣费。':unboardedTripCaption(name,plan.kind,busRequested))
  }
- refreshTripPlanning=()=>{
+ refreshTripPlanning=(changed=false)=>{
   if(openedSerial!==tripApprovalSerial||!tripApproval.open||!canPlanAtFeet())return;
+  if(!changed&&stablePreview&&samePoint(stablePreview,{x,y})&&stablePreview.rev===world.busGroundRevision?.()&&
+     stablePreview.scope===society.visualReturnScope())return;
+  if(!changed&&survey)return;
   if(busRequested&&['pending','unavailable'].includes(preview.plan.kind)&&civicStopPending())return;
   preview=planWithBudget();
   describe(preview.plan);
