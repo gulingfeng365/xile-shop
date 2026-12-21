@@ -13,7 +13,7 @@ const seen=new Map();
 function measure(s){
  const key=s.stops.map(x=>x.n).join('-');
  if(seen.has(key))return seen.get(key);
- const r=compilePhysicalBus(w,{...s,corridor:false});
+ const r=compilePhysicalBus(w,{...s,corridor:!!s.extension});
  if(!r||r.legs.some(l=>l.viaOriginal))throw Error(key);
  const nodes=new Map();
  for(const l of r.legs)for(const p of l.poses){

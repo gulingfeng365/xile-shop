@@ -32,7 +32,7 @@ check('新线路双向使用实际站点和车道，未复用旧站间距',()=>{
   assert.ok(line.stops.slice(1).every(s=>!s.name.startsWith('杏花北苑')));
   for(const dir of [0,1]){
    const legs=runs.filter(s=>s.dir===dir);
-   assert.ok(legs.reduce((n,r)=>n+r.leg.length,0)>=2400*metre);
+   assert.ok(legs.reduce((n,r)=>n+r.leg.length,0)>=12000*metre);
    const seen=new Map();let length=0;
    for(const run of legs){
     const p=table.points.get(run.from),q=table.points.get(run.to);
@@ -60,9 +60,9 @@ check('未校验前不显示班次，核验后开放全部双向车段',()=>{
  assert.equal(service.requestFinderStop(world,'朱雀北苑'),'validating');
  assert.equal(service.pump(world,{...origin,maxSteps:1}),false);
  assert.deepEqual(service.services(world),[]);
- for(let n=0;n<5000&&service.state(world,origin.x,origin.y)==='validating';n++)service.pump(world,origin);
+ for(let n=0;n<24000&&service.state(world,origin.x,origin.y)==='validating';n++)service.pump(world,origin);
  assert.equal(service.state(world,origin.x,origin.y),'operating');
- assert.equal(service.services(world).length,68);
+ assert.equal(service.services(world).length,324);
  assert.equal(service.requestFinderStop(world,'朱雀北苑'),'ready')
 });
 check('车门开放、离站、到达、同车续乘及折返按站序连续',()=>{
@@ -128,7 +128,7 @@ check('异地查询指定线路优先验该线，同站其他线路不能代替�
  const plan=apricotLines[7],key=plan.runs[0].key;
  const remote={finder:true,x:0,y:0};
  assert.equal(finder.requestFinderStop(w,key),'validating');
- for(let n=0;n<500&&!finder.pump(w,remote);n++){}
+ for(let n=0;n<2000&&!finder.pump(w,remote);n++){}
  assert.equal(finder.requestFinderStop(w,key),'ready');
  assert.equal(finder.services(w).length,2*plan.runs.length);
  assert.ok(finder.services(w).every(s=>s.line.route.startsWith(plan.key+'/')));

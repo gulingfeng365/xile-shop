@@ -1,3 +1,4 @@
+import {previousService,previousLines} from './city2d-apricot-previous.js';
 import {misplacedRailArrival,transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
@@ -2281,8 +2282,8 @@ function draw(t){
     localBuses.push(...qingheBus.nearby(world,busPhase,x,y),
      ...regionalBus.nearby(world,busPhase,x,y),...apricotLocal.nearby(world,busPhase,x,y),
      ...campusFederalValidation.nearby(world,busPhase,x,y),...xuelinValidation.nearby(world,busPhase,x,y));
-    if(retiredApricot.owns(silverRide?.key)){
-     const old=retiredApricot.at(world,busPhase,silverRide.key);
+    if(previousApricot.owns(silverRide?.key)||retiredApricot.owns(silverRide?.key)){
+     const old=silverTraffic(silverRide.key,busPhase)??retiredApricot.at(world,busPhase,silverRide.key);
      if(old)localBuses.push(old)
     }
     for(const route of (silverRide?.key===apricotBus.key?[apricotBus,civicFeeder]:[civicFeeder])){
@@ -3793,7 +3794,9 @@ function frame(t){
    autoTrip?.state==='resume-connector'?autoTrip.legs?.[autoTrip.index]:null;
   const priority=[silverRide?.key,connector?.line?.route].find(key=>apricotLocal.pendingRoute(world,key))??
    (tripApproval.open&&!silverRide?apricotLocal.pendingOrigin(world,column(x),row(y)):null);
-  if(world63OwnerPlay&&retiredApricot.pendingRoute(world,silverRide?.key)){
+  if(world63OwnerPlay&&previousApricot.pendingRoute(world,silverRide?.key)){
+   serviceChanged=previousApricot.pump(world,{x,y,priority:silverRide.key});
+  }else if(world63OwnerPlay&&retiredApricot.pendingRoute(world,silverRide?.key)){
    serviceChanged=retiredApricot.pump(world,{x,y,priority:silverRide.key});
   }else if(priority){
    serviceChanged=apricotLocal.pump(world,{x,y,priority});
@@ -5785,7 +5788,7 @@ function restorePersistedBusRide(){
 const silverCurbWait=silverRightApproachWait();
 const busVisualContinuity=createBusVisualContinuity();
 const renderedBuses=new Map(),qingheBus=interlinedCityBus({specs:linkDistrict({runs:qingheSpecs}).runs}),apricotLocal=world63OwnerPlay?apricotNetwork():apricotShortBus(),
- retiredApricot=apricotShortBus(),apricotSix=apricotSixSurvey(),
+ previousApricot=previousService(),retiredApricot=apricotShortBus(),apricotSix=apricotSixSurvey(),
  silverRightSurvey=silverRightBusSurvey();
 const civicValidation=world63OwnerPlay?transferRegistry():civicFeederRegistry(civicFeederPhasePolicy);
 const campusFederalValidation=regionalCityBuses({specs:[campusFederalBus],cityName:city=>cityNames[city]});
@@ -5847,12 +5850,12 @@ function cityBusBook(groups){
    if(runs.length>1&&!run.corridor)stops.push({city,name:hub});
   }
   if(runs[0].corridor){
-   for(const leg of legs.slice().reverse())legs.push({key:leg.key,from:leg.to,to:leg.from})
+   for(const leg of legs.slice().reverse())legs.push({key:runs.find(r=>r.key===leg.key)?.reverseKey??leg.key,from:leg.to,to:leg.from})
   }
   const entry={city,number,name:number+' 路',hub,stops,legs,query:runs[0].name};
   list.push(entry);numbers.set(city+'|'+number,entry);
   if(runs.length>1)hubs.add(hub);
-  for(const run of runs)byKey.set(run.key,entry);
+  for(const leg of legs)byKey.set(leg.key,entry);
  }
  return {list,byKey,numbers,hubs}
 }
@@ -5869,6 +5872,12 @@ function continueCityBus(ride,phase,book,pose){
      bus.route!==next.key||bus.atStop!==ride.to||next.from!==ride.to||bus.nextStop!==next.to||
      !(bus.arrivalPhase>ride.arrivalPhase))return;
   Object.assign(ride,next,{arrivalPhase:bus.arrivalPhase,line:{...ride.line,route:next.key,path:[next.from,next.to]}});
+ }
+}
+if(world63OwnerPlay)for(const line of apricotLines)for(const stop of line.stops){
+ if(stop.outerBay){
+  if(transportStops.has(stop.name))throw Error('duplicate urban stop '+stop.name);
+  transportStops.set(stop.name,stop)
  }
 }
 const cityBuses=cityBusBook([federalAvenueBus,campusFederalBus,xuelinBus,silverRightBus,
@@ -6023,7 +6032,9 @@ function drawBusSigns(c,view,zoom,markerLift=null){
   for(const {from,line} of silverService.services()){
    lines.set(line.route,busNumber(line));
    if(stops.has(from))continue;
-   const p=transitPlatformPoint(transportStops.get(from),'公交');
+   const station=transportStops.get(from);
+   if(station&&(Math.abs(station.i-column(x))>12||Math.abs(station.j-row(y))>12))continue;
+   const p=transitPlatformPoint(station,'公交');
    if(p)stops.set(from,{x:p.x,y:p.y});
   }
   signCache={world,rev:revision,x,y,until:now+500,stops,lines};
@@ -6140,6 +6151,7 @@ function silverPoints(){
 }
 function silverTraffic(key,phase=society?.trafficTime()){
  if(key===apricotBus.key)return !world63OwnerPlay||silverRide?.key===key?apricotBusAt(phase,getApricotRoute()):null;
+ if(world63OwnerPlay&&previousApricot.owns(key))return silverRide&&previousApricot.owns(silverRide.key)?previousApricot.at(world,phase,key):null;
  if(world63OwnerPlay&&retiredApricot.owns(key))return silverRide?.key===key?retiredApricot.at(world,phase,key):null;
  if(key===civicFeeder.key)return civicValidation.at(world,phase);
  if(key===campusFederalBus.key)return campusFederalValidation.at(world,phase,key);
@@ -6243,7 +6255,7 @@ function updateSilverBus(confirmedPhase=null){
    if(silverRide.awaitingPoseUntil>performance.now()&&!bus&&silverService.localState(before)==='validating'){
     label('正在恢复沿途班次。');return
    }
-   continueCityBus(silverRide,phase,cityBuses,silverTraffic);
+   continueCityBus(silverRide,phase,previousApricot.owns(silverRide.key)?cityBusBook(previousLines):cityBuses,silverTraffic);
    if(before!==silverRide.key&&autoTrip?.state==='ride'){
     const i=autoTrip.legs.findIndex((l,n)=>n>autoTrip.index&&l.line.route===silverRide.key&&l.from===silverRide.from&&l.to===silverRide.to);
     if(i>=0){autoTrip.index=i;autoTrip.leg=autoTrip.legs[i]}
@@ -6253,12 +6265,12 @@ function updateSilverBus(confirmedPhase=null){
   bus=silverTraffic(silverRide.key,phase);
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
-  if(apricotLocal.pendingRoute(world,silverRide.key)||retiredApricot.pendingRoute(world,silverRide.key)){
+  if(previousApricot.pendingRoute(world,silverRide.key)||apricotLocal.pendingRoute(world,silverRide.key)||retiredApricot.pendingRoute(world,silverRide.key)){
    label('正在核对乘车线路。');return
   }
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
   const proof=(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
-   (continued?.state==='arrived'?continued.curb:null)??retiredApricot.arrived(world,phase,silverRide)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
+   (continued?.state==='arrived'?continued.curb:null)??previousApricot.arrived(world,phase,silverRide)??retiredApricot.arrived(world,phase,silverRide)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const alight=boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;
