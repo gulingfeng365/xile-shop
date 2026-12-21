@@ -45,7 +45,10 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
   const base=bus.cycle*service.period+service.offset;
   const first=bus.nextStop===service.route.stations[1].name;
   const arrivalPhase=base+(first?arrivals(service).physical[1]:service.period);
-  return {...bus,arrivalPhase,groundRevision:revision,vehicleId:service.route.key};
+  const hold=service.extra>0&&service.layoverAt===1;
+  const elapsed=t-base-service.holdStart;
+  return {...bus,passengerLayover:hold&&elapsed>=0&&elapsed<service.extra?{...service.route.stations[1],elapsed}:null,
+   departureOnly:hold&&!first,arrivalPhase,groundRevision:revision,vehicleId:service.route.key};
  }
  return {
   owns:key=>routeKeys.has(key),
