@@ -7,6 +7,17 @@ import {blocker} from './city2d-geometry.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {metre} from './city2d-grid.js';
 const dwell=9000;
+export const headway=1260000;
+export function fleet(table,t,revision=0){
+ if(!table||!valid(t))return [];
+ const {period}=table.policy,result=[];
+ for(let lag=0;lag<period;lag+=headway){
+  const shifted={...table,policy:{...table.policy,offset:table.policy.offset+lag}};
+  const b=cityRunAt(shifted,t,revision);
+  if(b)result.push({...b,...(b.layover?{route:b.route+'#rest'}:{}),vehicleId:lag?table.line.key+'#'+lag/headway:b.vehicleId})
+ }
+ return result
+}
 const valid=t=>Number.isFinite(t)&&t>=0;
 const close=(s,x,y,r)=>x>=s.bounds.west-r&&x<=s.bounds.east+r&&y>=s.bounds.north-r&&y<=s.bounds.south+r;
 function platform(w,b){
@@ -21,7 +32,7 @@ export function* surveyLine(w,line,cache=new Map(),policy=apricotTiming[line.num
  for(const spec of line.runs){
   const id=spec.stops.map(p=>p.n).join('/');
   if(!cache.has(id)){
-   const route=yield* physicalBusWork(w,{...spec,corridor:false});
+   const route=yield* physicalBusWork(w,{...spec,corridor:!!spec.extension});
    if(!route||route.legs.some(l=>l.viaOriginal||l.length<400*metre))return null;
    cache.set(id,{route,stamp:busGeometryStamp(route)})
   }
@@ -38,7 +49,8 @@ export function* surveyLine(w,line,cache=new Map(),policy=apricotTiming[line.num
  }
  const runs=[],index=new Map();
  let end=0;
- for(const dir of [0,1])for(const {r,stamp} of dir?sections.slice().reverse():sections){
+ for(const dir of [0,1])for(const section of dir?sections.slice().reverse():sections){
+  const {stamp}=section,r=dir?{...section.r,key:section.r.key+'/back'}:section.r;
   const [expected,holds]=policy.runs[runs.length];
   if(stamp!==expected||holds.length%2)return null;
   const leg=r.legs[dir],prior=runs.at(-1)?.leg.poses.at(-1),first=leg.poses[0];
@@ -57,6 +69,11 @@ export function* surveyLine(w,line,cache=new Map(),policy=apricotTiming[line.num
   runs.push(run)
  }
  if(Math.abs(end+policy.tail-policy.period)>.001||policy.tail<0||policy.turn<0)return null;
+ for(const dir of [0,1]){
+  const metres=runs.filter(r=>r.dir===dir).reduce((n,r)=>n+r.leg.length/metre,0);
+  if(metres<12000||metres>20000)return null
+ }
+ if(policy.period%headway||runs.some(r=>r.end-r.board>=headway))return null;
  return {line,runs,index,points,policy}
 }
 export function cityRunAt(table,t,revision=0){
@@ -83,7 +100,7 @@ export function cityRunAt(table,t,revision=0){
   segmentMetres:r.legs[dir].length/metre}
 }
 export function apricotNetwork({now=()=>performance.now()}={}){
- const byKey=new Map(apricotLines.flatMap(line=>line.runs.map(r=>[r.key,line])));
+ const byKey=new Map(apricotLines.flatMap(line=>line.runs.flatMap(r=>[[r.key,line],[r.key+'/back',line]])));
  const tables=new Map(),checked=new Set(),cache=new Map(),jobs=new Map();
  let scope,revision,request;
  function reset(w){
@@ -94,7 +111,7 @@ export function apricotNetwork({now=()=>performance.now()}={}){
   }
  }
  const forStop=name=>byKey.has(name)?[byKey.get(name)]:apricotLines.filter(l=>l.stops.some(s=>s.name===name));
- function pump(w,{x,y,radius=1400,priority,finder=false,budgetMs=2,maxSteps=256}={}){
+ function pump(w,{x,y,radius=1400,priority,finder=false,budgetMs=finder||priority?5:3,maxSteps=1536}={}){
   reset(w);
   const forced=byKey.get(priority);
   const line=forced&&!checked.has(forced)?forced:
@@ -147,14 +164,13 @@ export function apricotNetwork({now=()=>performance.now()}={}){
     line:{name:r.name,label:r.name,route:r.key,mode:'公交',path:[from,to],color:r.color,metres:leg.length/metre}})))
   },
   at(w,t,key){
-   reset(w);const b=cityRunAt(tables.get(byKey.get(key)),t,revision);
-   return b?.route===key?b:null
+   reset(w);return fleet(tables.get(byKey.get(key)),t,revision).find(b=>b.route===key)??null
   },
   nearby(w,t,x,y,radius=1700){
    reset(w);const out=[];
    for(const table of tables.values()){
     if(!close(table.line,x,y,radius))continue;
-    const b=cityRunAt(table,t,revision);
+    for(const b of fleet(table,t,revision))
     if(b&&Math.abs(b.x-x)<=radius&&Math.abs(b.y-y)<=radius)out.push(b)
    }
    return out
@@ -163,8 +179,8 @@ export function apricotNetwork({now=()=>performance.now()}={}){
    reset(w);
    const table=tables.get(byKey.get(key)),run=table?.index.get(key)?.get(name);
    if(!run||!valid(t))return null;
-   const {period,offset}=table.policy;
-   const base=Math.floor((t-offset)/period)*period+offset;
+   const {offset}=table.policy,period=headway;
+   const base=Math.floor((t-offset-run.board+.001)/period)*period+offset;
    const board=base+run.board;
    return t<board?board:t<board+dwell?t:base+period+run.board
   },
@@ -172,7 +188,7 @@ export function apricotNetwork({now=()=>performance.now()}={}){
    reset(w);
    const table=tables.get(byKey.get(ride?.key)),run=table?.index.get(ride?.key)?.get(ride?.from);
    if(!run||run.to!==ride.to||ride.serviceRevision!==revision||!valid(t)||!valid(ride.arrivalPhase)||t<ride.arrivalPhase)return null;
-   const {period,offset}=table.policy,delta=ride.arrivalPhase-offset-run.end;
+   const {offset}=table.policy,period=headway,delta=ride.arrivalPhase-offset-run.end;
    if(Math.abs(delta-Math.round(delta/period)*period)>.005)return null;
    return table.points.get(ride.to)??null
   }
