@@ -228,7 +228,13 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  return best
 }
 
-export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,passable,cell=10,edgePassable=null,deadline=null,lazySweep=false}={}){
+export function findFootPath(start,end,options){
+ const search=footSearch(start,end,options);
+ return options?.sliceMs>0?search:search.next().value;
+}
+// A long preview can suspend between expansions without forgetting which
+// edges cleared. Synchronous walking keeps its original deadline.
+function* footSearch([x,y],[tx,ty],{sliceMs=0,width,maxNodes=Infinity,costAt=null,passable,cell=10,edgePassable=null,deadline=null,lazySweep=false}={}){
   const stride=Math.ceil(width/cell)+2;
   const point=n=>[((n%stride)+stride)%stride*cell,Math.floor(n/stride)*cell];
   function snap(a,b,from=false){
@@ -265,7 +271,12 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
   // queue candidates first but publish no predecessor until the full edge
   // sweeps clear. Keep alternate parents available if a cheap edge fails.
   const pending=lazySweep&&edgePassable?new Set([start]):null;
+  let until=sliceMs>0?performance.now()+sliceMs:Infinity;
   while(queue.length){
+    if(sliceMs>0&&performance.now()>=until){
+      yield;
+      until=performance.now()+sliceMs;
+    }
     if((pending??prev).size+closed.size>maxNodes)return [];
     if(deadline!=null&&performance.now()>deadline)return [];
     const [n,cost,,parent]=queue.pop();
