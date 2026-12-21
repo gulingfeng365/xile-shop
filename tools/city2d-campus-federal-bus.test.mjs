@@ -437,3 +437,21 @@ if(process.env.REBUILD_DISTRICT_LOOPS==='1')test('regenerate district loop choic
  const code=readFileSync(new URL('../site/city2d-city-bus-regional-gap.js',import.meta.url),'utf8');
  assert.deepEqual(rebuilt,[...code.matchAll(/'([0-6]{30})'/g)].map(m=>m[1]));
 });
+
+test('regional directory groups by city, pages six routes and only launches a lookup on selection',()=>{
+ const doc={createElement:()=>({children:[],append(...items){this.children.push(...items)},
+  replaceChildren(...items){this.children=items},setAttribute(){}})};
+ const make=new Function('document','button','cityNames',js.slice(js.indexOf('function regionalDirectory('),js.indexOf('function installDestinationSearch('))+';return regionalDirectory');
+ const directory=make(doc,(textContent,onclick)=>({textContent,onclick}),['甲','乙']);
+ const picked=[],routes=Array.from({length:8},(_,i)=>({name:'线路'+i,stops:[{city:i===7?0:1,name:'西'},{name:'东'}]}));
+ const {box,reset}=directory(routes,name=>picked.push(name));
+ const [,city,,rows,prev,next]=box.children;
+ reset(1);box.open=true;box.ontoggle();
+ assert.equal(rows.children.length,6);assert.ok(prev.disabled);
+ next.onclick();assert.equal(rows.children.length,1);assert.ok(next.disabled);
+ assert.deepEqual(picked,[]);
+ rows.children[0].onclick();assert.deepEqual(picked,['线路6']);assert.equal(box.open,false);
+ city.value='0';city.onchange();assert.ok(prev.disabled&&next.disabled);
+ assert.equal(rows.children[0].textContent,'线路7 · 西 ↔ 东');
+ reset(1);box.open=true;box.ontoggle();assert.ok(prev.disabled);
+});
