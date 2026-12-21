@@ -230,3 +230,23 @@ test('remote approach reload surveys only the selected live direction and cannot
  assert.equal(next?.name,leg.from);
  assert.deepEqual(next.walkingProof.points.at(-1),[stop.x,stop.y]);
 });
+
+test('a stable preview does not plan every frame, movement, services and confirm do recheck',()=>{
+ const simulate=new Function('entryMode',`
+ let x=1,y=2,refreshTripPlanning,tripApprovalSerial=1,uiPathBudget,calls=0,closed=false,rev=0;
+ const tripApproval={open:true},tripConfirm={},tripSummary={},tripWalkInstead={},canvas={dataset:{}};
+ const world={busGroundRevision:()=>rev},society={visualReturnScope:()=>'scope'},canPlanAtFeet=()=>true;
+ const createPathBudget=()=>({}),UI_PATH_SLICE_MS=14,setTimeout=f=>f(),sameAutoPlan=()=>true;
+ const sampleAutomaticTrip=()=>{calls++;return {from:{x,y},plan:{kind:'walk'}}};
+ const closeTripApproval=()=>closed=true,autoTrip=null,guideWalkingDestination=()=>{},unboardedTripCaption=()=>entryMode;
+ ${entry.slice(entry.indexOf('function offerAutomaticTrip('),entry.indexOf("tripApproval.addEventListener('close'"))}
+ offerAutomaticTrip('街区',300,50,new Set(['步行']));
+ for(let i=0;i<120;i++)refreshTripPlanning();
+ const initial=calls;
+ x++;refreshTripPlanning();rev++;refreshTripPlanning();refreshTripPlanning(true);
+ const changes=calls;
+ tripConfirm.onclick();
+ return {initial,changes,calls,closed};
+ `);
+ assert.deepEqual(simulate('步行'),{initial:1,changes:4,calls:5,closed:true});
+});
