@@ -110,13 +110,13 @@ function blockedBerths(berths,solid){
  const boxes=[];
  for(const {x,y} of berths){
   const lane=y+40;
-  if(!solid.some(p=>p.kind==='pedestrian'&&p.level==='surface'&&
-   (p.roadPlace==='road'||p.roadPlace==='zebra')&&p.x>=x-360&&p.x<x&&Math.abs(p.y-lane)<36))continue;
+  const crossingFoot=solid.some(p=>p.kind==='pedestrian'&&p.level==='surface'&&
+   (p.roadPlace==='road'||p.roadPlace==='zebra')&&p.x>=x-360&&p.x<x&&Math.abs(p.y-lane)<36);
   // A 240-unit bus centred 36 units east of the door. If its rear
   // reaches the junction, leave the entire crossing unobstructed.
   const left=x-84,right=x+156,cross=Math.floor(x/840)*840+420;
   const limit=right>=cross-80&&right<cross+80?cross+80:right;
-  boxes.push({x:(left+limit)/2,y:lane,c:1,s:0,halfLength:(limit-left)/2,halfWidth:30,level:'surface'});
+  boxes.push({signalProbe:crossingFoot?null:x,x:(left+limit)/2,y:lane,c:1,s:0,halfLength:(limit-left)/2,halfWidth:30,level:'surface'});
  }
  return boxes;
 }
@@ -162,11 +162,20 @@ export function createAmbientMotion(){
    const wantedBody=footprint(wanted);
    if(!wantedBody)continue;
    const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
-    ?boxes.filter(box=>!entry||entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
+    ?boxes.filter(box=>!entry||box.signalProbe===null&&entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
    if(!entry){
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
-    if(keepClear.some(b=>overlap(wantedBody,b))||solid.some(b=>tooClose(wanted,wantedBody,b))||
+    // A delayed queue sample may first appear at a red light with
+    // its tail across the door. Probe the westbound bumper path
+    // past the stop bar. Never relocate an already rendered vehicle.
+    const blocked=keepClear.some(box=>{
+     if(!overlap(wantedBody,box))return false;
+     if(box.signalProbe===null)return true;
+     const front={...wantedBody,x:box.signalProbe+156,halfLength:0,halfWidth:0};
+     return !canAdvance(wanted,front,{...front,x:box.signalProbe-200});
+    });
+    if(blocked||solid.some(b=>tooClose(wanted,wantedBody,b))||
        busPriority.some(group=>group.some(b=>(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
