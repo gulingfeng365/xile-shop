@@ -1,3 +1,4 @@
+import {createDispatch} from '../development/society/world63-bus-dispatch.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {region,simulate} from '../site/city2d-region.js';
@@ -20,17 +21,89 @@ for(const fps of [15,30,60,120])for(const speed of [0,70]){
   const origin=sample(null,0);
   const resolve=createRoadClearance(),move=createAmbientMotion(),priority=createTransitPriority();
   const start=route.cycleMs-9500;
+  const fleet=createDispatch({routes:[t=>sample(null,t)],initialMs:start,nodes:[]});
   let contact=null;
   for(let i=0;i<=fps*10;i++){
-   const t=start+i*1000/fps,bus=sample(null,t),solid=[footprint(bus)];
+   const t=start+i*1000/fps,bus=fleet.read(spec.key),solid=[footprint(bus)];
    const car={x:origin.x-100+speed*(i/fps-9.5),y:origin.y,angle:0,axis:0,d:1,shape:'sedan',route:'h1/1/1',stopped:!speed,brake:!speed};
-   const busPriority=priority([bus],t,{world,sample,footprint});
+   const busPriority=priority([bus],bus.phase,{world,sample,footprint});
    const [actual]=move(resolve([car],solid,t,footprint,null,world),t,{world,solid,footprint,busPriority,isVisible:()=>true});
    assert.ok(actual,'pre-existing queue must remain visible');
    const body=footprint(actual);
+   if(i<fps*10)assert.ok(fleet.advance({motionMs:start+(i+1)*1000/fps,bodies:[body]}));
    if(!i)assert.equal(car.x,actual.x);
    if(stationaryRoadOverlap(body,solid[0]))contact??={ms:Math.round(t-start),dx:body.x-bus.x,dy:body.y-bus.y};
   }
   assert.equal(contact,null);
+  const passenger=fleet.read(spec.key);
+  assert.ok(passenger.phase<route.cycleMs);
+  assert.equal(passenger.boardable,false);
+  assert.deepEqual(fleet.read(spec.key),passenger);
+  assert.equal(fleet.advance({motionMs:passenger.observedMs,bodies:[]}),false);
+  for(let n=1;n<=70;n++){
+   assert.ok(fleet.advance({motionMs:passenger.observedMs+n*100,bodies:[]}));
+   const station=fleet.read(spec.key);
+   assert.ok(station.phase<=passenger.phase+n*100+.001);
+   if(station.boardable){assert.equal(station.atStop,origin.atStop);break}
+  }
+  assert.ok(fleet.read(spec.key).boardable);
  });
 }
+
+import {installation,instruction} from '../site/city2d-junction.js';
+import {originY,width} from '../site/city2d-region.js';
+import {compileApricotBus,apricotBusAt} from '../site/city2d-physical-bus.js';
+const apricot=compileApricotBus(world);
+const node=installation(world.at(9404*width,originY(11617)));
+const bar=node.y-node.bars[1];
+const service=t=>apricotBusAt(t,apricot);
+const front=b=>b.y+footprint(b).halfLength;
+test('apricot 6, 24 cycles, stop behind bar, respect occupied zebra, release after rear',()=>{
+ let waited=0;
+ for(let cycle=0;cycle<24;cycle++){
+  const start=cycle*apricot.cycleMs+26000;
+  const fleet=createDispatch({initialMs:start,routes:[service],nodes:[node]});
+  const person={x:node.x-30,y:node.y-50,c:1,s:0,halfLength:8,halfWidth:8,level:'surface',kind:'pedestrian'};
+  let held=false,entered=false;
+  for(let i=1;i<=1800;i++){
+   const t=start+i*10,prev=fleet.read(apricot.key);
+   assert.ok(fleet.advance({motionMs:t,bodies:i<=700?[person]:[]}));
+   const b=fleet.read(apricot.key);
+   if(b.reason==='signal'){held=true;assert.ok(front(b)<bar)}
+   if(front(prev)<bar&&front(b)>=bar){
+    assert.ok(i>700);
+    assert.equal(instruction(node,Math.round(t)*50).lights[1],2);
+    assert.equal(fleet.reservation(node.key),apricot.key);
+    entered=true;
+   }
+   if(entered&&b.y-footprint(b).halfLength>node.y+node.bars[1]+1){
+    assert.equal(fleet.reservation(node.key),null);break;
+   }
+  }
+  if(held)waited++;
+  assert.ok(entered);
+  assert.equal(fleet.reservation(node.key),null);
+ }
+ assert.ok(waited);
+});
+
+test('a delayed run survives host handoff without clock catch-up or fake doors',()=>{
+ const routes=[service],nodes=[node],initialMs=26000;
+ const f=createDispatch({routes,nodes,initialMs});
+ const block={x:node.x,y:node.y,c:1,s:0,halfLength:10,halfWidth:10,kind:'pedestrian'};
+ for(let i=1;i<=100;i++)assert.ok(f.advance({motionMs:initialMs+100*i,bodies:[block]}));
+ const checkpoint=f.snapshot(),before=f.read(apricot.key);
+ assert.ok(before.reason&&before.stopped&&!before.boardable);
+ const opts={routes,nodes,initialMs:checkpoint.at,checkpoint};
+ assert.throws(()=>createDispatch({...opts,checkpoint:{...checkpoint}}));
+ assert.throws(()=>createDispatch({...opts,routes:[t=>service(t+2000)]}));
+ const g=createDispatch(opts);
+ assert.deepEqual(g.read(apricot.key),before);
+ assert.ok(!g.advance({motionMs:checkpoint.at+500,bodies:[]}));
+ for(let n=1;n<=120;n++){
+  const tick={motionMs:checkpoint.at+n*100,bodies:[]};
+  assert.ok(g.advance(tick)&&f.advance(tick));
+  assert.deepEqual(g.read(apricot.key),f.read(apricot.key));
+ }
+ assert.ok(g.read(apricot.key).phase>before.phase);
+});
