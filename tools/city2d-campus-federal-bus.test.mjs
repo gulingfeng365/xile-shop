@@ -185,12 +185,12 @@ test('street action agrees with the actual bus doorway and selected queue',()=>{
 import {installation,instruction} from '../site/city2d-junction.js';
 import {createRoadClearance,ordinaryApproachGuard,junctionTraffic,flows} from '../site/city2d-traffic.js';
 import {createTransitPriority,createAmbientMotion} from '../site/city2d-ambient-motion.js';
-test('Northwest pedestrian queue leaves the real campus doorway available throughout dwell',()=>{
- const {footX:x,footY:y}=route.stations[1];
+for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear during '+(index?'pedestrian queue':'delayed red-light spawn'),()=>{
+ const {footX:x,footY:y}=route.stations[index];
  const api=regionalCityBuses({specs:[spec]});
  api.state(world,x,y);
  for(let i=0;i<2000&&api.state(world,x,y)==='validating';i++)api.pump(world,{x,y});
- const phase=api.nextArrival(world,0,spec.key,spec.stops[1].name);
+ const phase=api.nextArrival(world,0,spec.key,spec.stops[index].name)+(index?0:route.cycleMs);
  assert.ok(Number.isFinite(phase));
  const tiles=[];
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)tiles.push(world.at(x+i*840,y+j*720));
@@ -207,11 +207,11 @@ test('Northwest pedestrian queue leaves the real campus doorway available throug
    if(node?.signal)rules.set(tile,{node,...instruction(node,time*50)});
   }
   const actors=q(tiles.flatMap(item=>flows(item,time)),rules,time,world,visible);
-  const buses=api.nearby(world,time,x,y),solid=[feet,foot,...buses.map(footprint)];
+  const buses=api.nearby(world,time,x,y),solid=[feet,...(index?[foot]:[]),...buses.map(footprint)];
   const busPriority=priority(buses,time,{world,sample:(_,t)=>api.at(world,t,spec.key),footprint});
   const traffic=move(clear(actors,solid,time,footprint,null,world),time,
    {world,footprint,solid,busPriority,berths:[{x,y}],canAdvance:ordinaryApproachGuard(rules),isVisible:visible}).concat(buses);
-  const shown=buses.find(v=>v.route===spec.key&&v.atStop===spec.stops[1].name);
+  const shown=buses.find(v=>v.route===spec.key&&v.atStop===spec.stops[index].name);
   if(!shown)continue;
   const bodies=traffic.filter(v=>Math.abs(v.x-x)<=410&&Math.abs(v.y-y)<=410).map(footprint);
   assert.ok(visibleStreetBusBoarding(api.at(world,time,spec.key),shown,x,y,
