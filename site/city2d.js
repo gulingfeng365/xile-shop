@@ -7568,7 +7568,8 @@ function installDestinationSearch(){
   const line=numberedQuery(normalized);
   const lookup=line?destinationSearchTerm(cityNames[line.city]+line.query):normalized;
   regionalBus.requestFinder(world,lookup);requestCampusFinder(lookup);
-  busSearchName=(line?.hub??normalized).replace(/站牌$/u,'站');
+  const selectedRoute=line?.legs[0]?.key;
+  busSearchName=world63OwnerPlay&&apricotLocal.owns(selectedRoute)?selectedRoute:(line?.hub??normalized).replace(/站牌$/u,'站');
   xuelinFinderQuery=isXuelinFinderStop(busSearchName)?busSearchName:null;
   busLookup=readBusLookup();
   catalogue=destinationEntries();
