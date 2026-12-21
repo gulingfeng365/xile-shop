@@ -104,12 +104,14 @@ function farmJunction(c,block,cy,end){
 // The walking apron is flush with real road geometry. Do not reuse it
 // for park lake, coastal bridge, tram/rail avenue, or ordinary farm roads;
 // those have their own dedicated approaches and waterways.
+const roadHalf=(tile,axis,pos)=>tile.streetSection?.(axis,pos).half??144;
 export function localFootwaySpan(tile,axis,a,side,bays=null){
  const {cx,cy,end,rural,walk}=layout(tile);
  if(tile.fourLane&&[-1,1].includes(side)){
   const m=axis==='horizontal'?cy:420;
-  if(Math.abs(a-(axis==='horizontal'?420:cy))<144)return null;
-  return [m+side*161-15,m+side*161+15]
+  if(Math.abs(a-(axis==='horizontal'?420:cy))<=144)return null;
+  const offset=roadHalf(tile,Number(axis==='vertical'),a)+17;
+  return [m+side*offset-15,m+side*offset+15]
  }
  if(!tile.key||![-1,1].includes(side)||tile?.lake||tile?.harbor||tile?.avenue||rural)return null;
  if(axis==='vertical'){
@@ -150,7 +152,7 @@ export function surveyedCurbExit(tile,[x,y],target,clearEdge){
   {axis:'horizontal',along:u,across:v,mid:cy},
   {axis:'vertical',along:v,across:u,mid:roadCenter(tile,v)}
  ]){
-  if(Math.abs(across-mid)>localLane)continue; // use the road we're already in
+  if(Math.abs(across-mid)>(tile.fourLane?roadHalf(tile,Number(axis==='vertical'),along):localLane))continue; // use the road we're already in
   for(const side of [-1,1]){
    const span=localFootwaySpan(tile,axis,along,side,bays);
    if(!span)continue;
@@ -210,8 +212,9 @@ export function pedestrianRoadPlace(tile,x,y){
  }
  if(tile.fourLane){
   const a=Math.abs(u-420),b=Math.abs(v-cy);
-  if(!rural&&(Math.abs(a-166)<=12&&b<=144||Math.abs(b-166)<=12&&a<=144))return 'zebra';
-  return a<=144||b<=144?'road':null
+  const h=roadHalf(tile,0,u),k=roadHalf(tile,1,v);
+  if(!rural&&(Math.abs(a-166)<=12&&b<=h||Math.abs(b-166)<=12&&a<=k))return 'zebra';
+  return a<=k||b<=h?'road':null
  }
  if(tile.busCourt&&u<365&&v>=cy-144&&v<=cy-70)return 'road';
  if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
@@ -227,30 +230,61 @@ export function pedestrianRoadPlace(tile,x,y){
 function districtStreet(c,block){
  const cy=440,mid=420;
  c.save();
- rect(c,0,cy-178,840,356,'#d8c7a3');
- rect(c,mid-178,0,356,720,'#d8c7a3');
- for(const d of [-1,1]){
-  for(let i=0;i<840;i+=24){
-   line(c,i,cy+144*d,i,cy+178*d,'#c4af89');
-   line(c,mid+144*d,i,mid+178*d,i,'#c4af89')
-  }
+ // Paint both pedestrian aprons first, then both road surfaces. Crossings
+ // stay clear and the far kerb is continuous right through the tile seam.
+ const arms=[];
+ for(const axis of [0,1])for(const d of [-1,1]){
+  const center=axis?cy:mid,end=axis?(d>0?280:440):420;
+  const width=z=>roadHalf(block,axis,center+d*z);
+  const taper=width(end)<144;
+  const points=[0,140];
+  if(taper)for(let z=148;z<end;z+=8)points.push(z);
+  points.push(end);
+  arms.push({axis,d,end,width,points,taper})
  }
- rect(c,0,cy-144,840,288,asphalt);rect(c,mid-144,0,288,720,asphalt);
- for(const vertical of [false,true]){
-  c.save();c.translate(mid,cy);if(vertical)c.rotate(Math.PI/2);
-  for(const d of [-1,1]){
-   const end=vertical?(d>0?280:440):420;
-   for(const s of [-1,1]){
-    line(c,145*d,140*s,d*end,140*s,ivory,2);
-    line(c,196*d,3*s,d*end,3*s,yellow,2);
-    for(let z=207;z<end;z+=39)line(c,z*d,72*s,d*Math.min(z+19,end),72*s,ivory,2)
-   }
-   if(!block.rural){
-    for(let j=-136;j<140;j+=12)rect(c,d*166-12,j,24,6,ivory);
-    line(c,d*190,-d*6,d*190,-d*138,ivory,4)
-   }
+ for(const apron of [34,0])for(const {axis,d,end,width,points} of arms){
+  c.save();c.translate(mid,cy);if(axis)c.rotate(Math.PI/2);
+  c.beginPath();
+  for(const z of points)c.lineTo(z*d,-width(z)-apron);
+  for(let i=points.length-1;i>=0;i--){
+   const z=points[i];c.lineTo(z*d,width(z)+apron)
+  }
+  c.closePath();c.fillStyle=apron?'#d8c7a3':asphalt;c.fill();
+  if(apron)for(let z=168;z<end;z+=24)for(const side of [-1,1]){
+   const h=width(z);line(c,z*d,h*side,z*d,(h+34)*side,'#c4af89')
   }
   c.restore()
+ }
+ for(const {axis,d,end,width,taper} of arms){
+  c.save();c.translate(mid,cy);if(axis)c.rotate(Math.PI/2);
+  for(const side of [-1,1]){
+   const step=taper?8:end;
+   for(let z=145;z<end;z+=step){
+    const next=Math.min(z+step,end);
+    line(c,z*d,(width(z)-4)*side,next*d,(width(next)-4)*side,ivory,2)
+   }
+   line(c,196*d,3*side,d*end,3*side,yellow,2);
+   for(let z=207;z<end;z+=39){
+    const next=Math.min(z+19,end);
+    if(width(next)>105)line(c,z*d,72*side,d*next,72*side,ivory,2)
+   }
+  }
+  if(!block.rural){
+   const h=Math.floor((width(178)-4)/12)*12;
+   for(let j=-h;j<h;j+=12)rect(c,d*166-12,j,24,6,ivory);
+   line(c,d*190,-d*6,d*190,-d*(width(190)-6),ivory,4)
+  }
+  // Only the outbound side loses its outer lane.
+  if(taper&&end>=360){
+   const z=end-161;
+   arrow(c,z*d,d*(width(z)-34),d>0?-.42:Math.PI-.42)
+  }
+  c.restore()
+ }
+ if(block.place?.canal){
+  for(const x of [240,592])for(let y=0;y<95;y+=16){
+   rect(c,x,y,8,15,'#774d36');rect(c,x,y,8,5,'#f3cf79')
+  }
  }
  c.restore()
 }
@@ -444,7 +478,7 @@ export function parkingBays(block){
 export function onRoad(tile,x,y){
  if(!tile)return false;
  const u=x-tile.x,v=y-tile.y,dy=v-tile.dy-280;
- if(tile.fourLane)return Math.abs(dy)<=144||Math.abs(u-420)<=144;
+ if(tile.fourLane)return Math.abs(dy)<=roadHalf(tile,0,u)||Math.abs(u-420)<=roadHalf(tile,1,v);
  if(tile.busCourt&&u<365&&dy>=-144&&dy<=-70)return true;
  if(tile.lake)return Math.abs(dy)<=localLane||Math.abs(u-420)<=localLane;
  if(onRamp(tile,u,v))return true;
@@ -470,6 +504,21 @@ export function throughLane(tile,u,d){
  return mid+d*(laneOffset(tile.avenue.tram,mix))
 }
 export function followLane(tile,u,v,dx,dy){
+ if(tile.fourLane&&tile.streetSection){
+  // Retain steering input. Straight travel in an outer lane follows the
+  // loss of one lane on approach; entering from a narrow street stays inside.
+  const axis=Math.abs(dy)>Math.abs(dx)?1:0;
+  const along=axis?dy:dx,across=axis?dx:dy,a=axis?v:u,b=axis?u-420:v-440;
+  if(along&&Math.abs(across/along)<.065&&Math.abs(b)>36){
+   const half=roadHalf(tile,axis,a),next=roadHalf(tile,axis,a+along);
+   if(next<half&&Math.abs(b)<=half){
+    const assist=Math.min(1,(.065-Math.abs(across/along))/.025);
+    const correction=-Math.sign(b)*Math.min(Math.abs(b)-36,half-next)*assist;
+    if(axis)dx+=correction;else dy+=correction
+   }
+  }
+  return [dx,dy]
+ }
  if(dy&&tile.place?.bend&&!tile.avenue&&Math.abs(u-roadCenter(tile,v))<52){
   // A phone thumb or rotated camera rarely lands on the exact world axis.
   // Up to ~2.3° retain the curve correction, blending to zero by ~3.7°.

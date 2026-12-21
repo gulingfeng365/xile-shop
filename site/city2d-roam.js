@@ -88,9 +88,17 @@ const narrowFrontage=new Set(),busCourts=new Set([221911937, 222411809, 22241182
 function widenDistrict(t){
  const key=t.key,stop=t.stops['stop'+key],yard=busCourts.has(key);
  if(!stop||t.dy!==160||!yard&&narrowFrontage.has(key)||t.lake||t.avenue||t.network||t.terminal||t.harbor||
-    t.water||t.portBasin||t.center||!yard&&t.place?.canal||t.place?.promenade||t.roadWorks||
+    t.water||t.portBasin||t.center||t.place?.promenade||t.roadWorks||
     t.lots.length!==4||t.lots.some(l=>l.rebuilt||l.site||l.officeCode||l.schoolIndex!=null||l.branch!=null||l.firm!=null||l.terminal))return;
  if(!yard&&t.place?.bend)t.place={...t.place,bend:0};
+ // Keep the canal and both banks. The deck spans the whole carriageway
+ // plus two sidewalks, matching the widths used by the road renderer.
+ if(!yard&&t.place?.canal){
+  for(const b of t.boxes)if(b[1]===0&&b[3]===91){
+   if(b[0]===0&&b[2]===339)b[2]=240;
+   else if(b[0]===501&&b[2]===339){b[0]=600;b[2]=240}
+  }
+ }
  const moved=[];
  for(const [n,l] of t.lots.entries()){
   if(yard&&n!==0)continue;
@@ -196,8 +204,18 @@ export function expand(world,years,register,survey=false){
   }
   // Inspect only the four neighbouring street profiles. A probe must not
   // register doors, evict visible blocks or retain a chain of tile objects.
+  const fullSection=Object.freeze({half:144,mix:1,slope:0});
   function linkRoads(tile){
     let revision=-1,links;
+    if(tile.fourLane)Object.defineProperty(tile,'streetSection',{value(axis,pos){
+      const size=axis?560+tile.dy:840;
+      const sign=pos<size/2?-1:1;
+      const span=axis?210:235;
+      const distance=sign<0?pos:size-pos;
+      if(distance>=span||tile.roadLink(sign*(axis?across:1))?.wide)return fullSection;
+      const f=Math.max(0,distance/span),mix=f*f*(3-2*f);
+      return {half:72*(1+mix),mix,slope:-sign*6*f*(1-f)/span}
+    }});
     Object.defineProperty(tile,'roadLink',{value(direction){
       if(revision!==busGroundRevision){links={};revision=busGroundRevision}
       if(direction in links)return links[direction];
