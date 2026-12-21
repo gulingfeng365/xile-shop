@@ -1,4 +1,4 @@
-import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
+import {civilPace,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
 import {localLane} from './city2d-grid.js';
@@ -218,7 +218,7 @@ export function createAmbientMotion(){
        committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
     const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
     output.push(spawned);committed.push({from:wantedBody,to:wantedBody});
-    nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false,speed:wanted.stopped?0:130});continue
+    nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false,speed:wanted.stopped?0:Math.max(130,civilPace(wanted,world))});continue
    }
    if(aidStops?.has(key)&&!current.bus){
     const car={...current,stopped:true,brake:true,hazard:true};
@@ -231,8 +231,8 @@ export function createAmbientMotion(){
    const back=dx*entry.body.c+dy*entry.body.s;
    const nominal=Math.hypot(wanted.x-(entry.wx??current.x),wanted.y-(entry.wy??current.y))/Math.max(dt,1e-6);
    const scare=typeof panic==='function'?panic(current,now):null;
-   const cruise=Math.min(220,Math.max(70,nominal||130))*(scare?.scale||1);
-   const resume=!!entry.held||(entry.speed??0)<=1;
+   const cruise=Math.min(Math.max(220,civilPace(wanted,world)),Math.max(70,nominal||130))*(scare?.scale||1);
+   const resume=!!entry.held||(entry.speed??0)<cruise;
    const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:TRAFFIC_ACCEL):cruise;
    const ratio=Math.min(1,dt*speed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
    const wantedStep=dt===0||back<-.01?0:ratio;
