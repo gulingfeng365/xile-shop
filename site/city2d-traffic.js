@@ -16,6 +16,10 @@ const bendAt=(tile,y)=>roadCenter(tile,y)-420;
 // Keep the same deterministic departure slots on both sides of a merge.
 // Width controls lateral placement only. A camera pan never moves a car.
 function laneBlend(tile,axis,pos,wideBlocks){
+ if(tile.streetSection){
+  const {mix,slope}=tile.streetSection(axis,pos);
+  return [mix,slope]
+ }
  const length=axis?560+tile.dy:840;
  const sign=pos<length/2?-1:1,delta=sign*(axis?across:1);
  const spine=tile.network?.spine;
