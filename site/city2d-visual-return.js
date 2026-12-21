@@ -53,6 +53,7 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
  const validStreet=p=>p?.version===1&&p.mode==='national-63'&&p.scene==='street'&&
    coord(p.x)&&coord(p.y)&&walkable(p.x,p.y);
  return {
+  saveHallWalk,takeHallWalk,
   observe(scope){
    if(!validScope(scope)){active=null;return null}
    if(first&&scope!==first){active=null;changed=true;return null}
@@ -163,5 +164,34 @@ export function takeBusQueue(storage,scope,pose){
   if(p?.px!==pose.x||p.py!==pose.y||p.at!==pose.at)return null;
   const plan=busQueuePlan(scope,pose,p);
   return plan?{...plan,index:0,leg:plan.legs[0],state:'verify-wait'}:null;
+ }catch{return null}
+}
+
+// One tab may resume a walk to a public hall sign. The goal is only a
+// local landmark ID, never a saved path, ticket, seat or board operation.
+const hallWalkKey='xile.world63.hall-walk.v1';
+const hallGoals=new Set(['service','ordinaryRail','exit']);
+function hallIdentity(scope,pose,data){
+ const me=data?.me,life=me?.generation??data?.life?.generation;
+ if(!validScope(scope)||data?.visualReturnScope!==scope||!me||me.railJourney||me.metro2Journey||
+    me.ride||me.tram||me.incident||!Number.isSafeInteger(life)||life<1||
+    data.life?.generation!=null&&data.life.generation!==life||
+    pose?.scene!=='indoor'||pose.floor!==1||!/^metro-(0|[1-9]\d*)$/.test(pose.locationId)||
+    ![pose.x,pose.y,pose.at].every(coord))return null;
+ return JSON.stringify([scope,life,pose.locationId,pose.at,pose.x,pose.y]);
+}
+export function saveHallWalk(storage,scope,pose,data,id){
+ try{
+  const tab=storage();tab.removeItem(hallWalkKey);
+  const key=hallIdentity(scope,pose,data);
+  if(key&&hallGoals.has(id))tab.setItem(hallWalkKey,JSON.stringify({key,id}));
+ }catch{}
+}
+export function takeHallWalk(storage,scope,pose,data){
+ try{
+  const tab=storage(),raw=tab.getItem(hallWalkKey);
+  tab.removeItem(hallWalkKey);
+  const key=hallIdentity(scope,pose,data),saved=JSON.parse(raw);
+  return key&&saved?.key===key&&hallGoals.has(saved.id)?saved.id:null;
  }catch{return null}
 }

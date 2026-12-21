@@ -3446,11 +3446,20 @@ function rememberStreetView(force=false){
  }
  visualReturn.rememberPose(pose,force);
 }
+function hallWalkAllowed(pose){
+ return mapEntryPainted&&visualScope&&visualScope===society?.visualReturnScope()&&
+  !society.sessionRejected()&&!inCustody(society.tradeSnapshot()?.me?.armory?.case)&&
+  !autoTrip&&!busWait&&!passage&&!silverRide&&!coastRide&&!trainRide&&!bridgeRide&&!car&&!cycleRide&&!cab&&
+  pose?.scene==='indoor'&&inMetro()&&metro?.mode==='高铁'&&floor===1&&here()===pose.locationId&&
+  x===pose.x&&y===pose.y&&walkable(x,y,1);
+}
 if(visualReturn){
  const flushPose=()=>rememberStreetView(true);
  addEventListener('pagehide',()=>{
   flushPose();
   const pose=visualReturn.pose();
+  visualReturn.saveHallWalk?.(()=>sessionStorage,visualScope,pose,society?.tradeSnapshot(),
+   path.length&&hallWalkAllowed(pose)?nav:null);
   if(pose?.scene==='indoor'){
    const onGate=mapEntryPainted&&pose.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
     autoTrip?.state==='metro-platform'&&!path.length&&arrivedAtTransitPlatform(transportStops.get(autoTrip.from),'地铁');
@@ -3523,6 +3532,9 @@ function revealStreetView(){
   const pose=visualReturn.pose(),target=takeWalkIntent(()=>sessionStorage,visualScope,pose);
   if(pose?.scene==='street'&&pose.x<width&&pose.y<720)offerMisplacedRailExit(pose,visualScope);
   const data=society?.tradeSnapshot();
+  const hallGoal=visualReturn.takeHallWalk?.(()=>sessionStorage,visualScope,pose,data);
+  if(hallGoal&&!path.length&&!nav&&hallWalkAllowed(pose)&&
+     terminalWayfinding(metro,room).some(q=>q.id===hallGoal&&walkable(...q.point,1)))plan(hallGoal);
   if(pose?.scene==='indoor'){
    const wait=takePlatformWait(()=>sessionStorage,visualScope,pose,data?.me);
    if(wait&&!autoTrip&&!busWait&&!passage&&!coastRide&&pose.x===x&&pose.y===y&&visualScope===society.visualReturnScope()&&
