@@ -3040,7 +3040,7 @@ function draw(t){
 
     ctx.restore()
   }
-  if(world63OwnerPlay&&!indoor()&&!scene)drawBusSigns(ctx,cam,scale);
+  if(world63OwnerPlay&&!indoor()&&!scene)drawBusSigns(ctx,cam,scale,occluded?77+(bridgeRide?bridgePoint(bridgeRide.tile,bridgeRide.f).lift:jumpHeight(t)):null);
   canvas.dataset.speech=speech(ctx,talking,cam,x,y,w,h,d).join(' / ');
   if(scene){
    if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
@@ -5708,7 +5708,7 @@ function clearBusLabel(y,x,w,h,occupied){
  }
 }
 let signCache=null;
-function drawBusSigns(c,view,zoom){
+function drawBusSigns(c,view,zoom,markerLift=null){
  const now=performance.now(),revision=world.busGroundRevision?.();
  if(!signCache||signCache.world!==world||signCache.rev!==revision||now>=signCache.until||
     Math.hypot(x-signCache.x,y-signCache.y)>400){
@@ -5724,6 +5724,10 @@ function drawBusSigns(c,view,zoom){
  const {stops,lines}=signCache;
  const occupied=[],angle=c.orbit||0,cs=Math.cos(angle),sn=Math.sin(angle);
  const projected=p=>({x:p.x*cs-p.y*sn,y:(p.x*sn+p.y*cs)*(angle&&!c.flatOrbit?groundPitch:1)});
+ if(markerLift!==null){
+  const marker=projected({x,y});
+  occupied.push({x:marker.x,y:marker.y-markerLift,w:13,h:13});
+ }
  for(const bus of renderedBuses.values()){
   const door=streetBusStandingPoint(bus);
   if(door){
