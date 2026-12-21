@@ -452,7 +452,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    if(!destination||!navigateBusDestination)return;
    dialog.close();navigateBusDestination(destination);
   };
-  const presented=official?officialTransitPresentation(legList,l=>streetBus.serves(l),streetBus.services?.()):null;
+  const presented=official?officialTransitPresentation(legList,l=>streetBus.serves(l),streetBus.publicServices?.()??streetBus.services?.()):null;
   // The official game has one destination planner (Find Place). This
   // panel is retained only for real station interactions or an active trip.
   if(official){
@@ -516,7 +516,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     const throughGate=presented.gated.includes(leg);
     if(!operating&&!throughGate)continue;
     const text=operating?'实车运行 · 到站候车':'按本站流程核对乘车条件';
-    const row=add(panel,'div',line.mode+' · '+line.name+'　'+start+' → '+end+'　'+text);
+    const row=add(panel,'div',line.mode+' · '+(operating&&streetBus.displayName?streetBus.displayName(leg):line.name)+'　'+start+' → '+end+'　'+text);
     row.dataset.service=operating?'active':'station-gate';row.style.borderColor=line.color;
    }
    if(presented.airUnavailable)note('普通民航客运尚未开放。只显示可核对的地面接驳；如要申请民用直升机，请本人走到实际机场登机口。');
@@ -1160,7 +1160,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const [x,y]=position();
   if(streetBus){
    reset('查车次与路线');
-   const operating=officialTransitPresentation([],l=>streetBus.serves(l),streetBus.services?.()).operating;
+   const operating=officialTransitPresentation([],l=>streetBus.serves(l),streetBus.publicServices?.()??streetBus.services?.()).operating;
    const check=targetBusReachability(target.name,operating,{x,y},busPlatform,busWalkingConnection,streetBus.localState?.());
    const message={
     'walk-to-running':'有开往「'+target.name+'」的运营线路。先步行到站；车辆未到时在站牌候车。',
