@@ -352,3 +352,21 @@ test('selected bus owns the only board button even beside other vehicles',async(
  sync(find,{});assert.ok(host.hidden&&board.hidden);
  sync(find,null);assert.ok(!host.hidden&&!board.hidden);
 });
+
+test('same NPC boards, travels and alights on shared bus even on route change',async()=>{
+ const {scheduledBusRiders}=await import('../site/city2d-npc-street-mobility.js');
+ const bus={vehicleId:'shared',route:'2',arrivalPhase:30000,atStop:'甲',nextStop:'乙',footX:5,footY:5,doorX:10,doorY:10,stopped:true};
+ for(const fps of [15,30,60,120]){
+  const sample=(t,fields={})=>scheduledBusRiders([{...bus,legElapsed:t,...fields}],10000+t);
+  const person=sample(4000+1000/fps).people[0];
+  assert.equal(person.travel,'上车');
+  assert.equal(sample(12000,{stopped:false}).onboard[0].id,person.id);
+  const arrived=sample(21000,{route:'3',atStop:'乙',nextStop:'丙',legElapsed:1000,arrivalPhase:50000});
+  assert.equal(arrived.people[0].id,person.id);
+  assert.equal(arrived.people[0].travel,'下车');
+  assert.equal(arrived.people[0].stop,'乙');
+  assert.equal(sample(5000,{doors:0}).people.length,0);
+  assert.equal(sample(5000,{stopped:false}).people.length,0);
+  assert.equal(scheduledBusRiders([{...bus,legElapsed:5000},{...bus,vehicleId:'other',legElapsed:5000}],15000).people.length,2);
+ }
+});
