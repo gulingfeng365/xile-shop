@@ -367,6 +367,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       const ref=[city,model,type,price].join('/');
       if(offer===ref){
        el(row,'p',towns[city]+' · '+name+' · '+label+'，扣款后存款 '+yuan(funds-price));
+       if(world63OwnerPlay)el(row,'p',type==='rentCar'?'车主仍为'+address(city,8).name+'，日租只取得使用权。':'购入后登记为本人家庭车辆。');
        action(row,'确认支付 '+yuan(price),type,{model,price,city},funds<price||!!data.account?.frozen);
        button(row,'取消',()=>{offer=null;render()})
       }else button(row,label+' '+yuan(price),()=>{offer=ref;render();body.querySelector('[data-listing="'+model+'"]').scrollIntoView({block:'nearest'})},data.paused||funds<price||!!data.account?.frozen)
