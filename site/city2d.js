@@ -6171,6 +6171,51 @@ function sampleAutomaticTrip(destination,modes){
 }
 const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route??a.line?.name,a.remaining,a.walkCandidate,a.longEgress,a.legs?.map(l=>[l.from,l.to,l.line.route])])===
  JSON.stringify([b.kind,b.from,b.to,b.id,b.line?.route??b.line?.name,b.remaining,b.walkCandidate,b.longEgress,b.legs?.map(l=>[l.from,l.to,l.line.route])]);
+// When a normal preview cannot finish, look for a direct operating line
+// whose two walks together beat even the straight-line walk. No synthetic
+// stops. The preview lives only for this dialog and never authorizes a seat.
+function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,sliceMs=5}){
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const direct=gap(from,to),candidates=[];
+ if(!(direct>3400))return null;
+ for(const leg of services){
+  if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
+  const start=platform(leg.from),end=platform(leg.to);
+  if(!start||!end)continue;
+  const access=gap(from,start),exit=gap(end,to);
+  if(access+exit<direct&&Math.min(access,exit)<=1700)candidates.push({leg,start,end,lower:access+exit});
+ }
+ function clear(x,y,u,v){
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
+  for(let i=1;i<=n;i++)if(!passable(x+(u-x)*i/n,y+(v-y)*i/n))return false;
+  return true;
+ }
+ function* prove(a,b){
+  if(!passable(a.x,a.y)||!passable(b.x,b.y))return null;
+  if(gap(a,b)<29&&clear(a.x,a.y,b.x,b.y))return {points:[[b.x,b.y]],distance:gap(a,b)};
+  const points=yield* findFootPath([a.x,a.y],[b.x,b.y],{width,passable,cell:48,maxNodes:7200,
+   sliceMs,lazySweep:true,edgePassable:clear,costAt:(u,v)=>6*roadway(u,v)});
+  if(!points.length||!clear(...points.at(-1),b.x,b.y))return null;
+  points.push([b.x,b.y]);
+  let u=a.x,v=a.y,distance=0;
+  for(const [px,py] of points){distance+=Math.hypot(px-u,py-v);u=px;v=py}
+  return {points,distance};
+ }
+ let best=null;
+ for(const {leg,start,end,lower} of candidates.sort((a,b)=>a.lower-b.lower).slice(0,4)){
+  if(best&&lower>=best.walkingDistance)break;
+  yield;
+  const approach=yield* prove(from,start);
+  if(!approach||approach.distance+gap(end,to)>=direct)continue;
+  yield;
+  const exit=yield* prove(end,to);
+  if(!exit)continue;
+  const total=approach.distance+exit.distance;
+  if(total<(best?.walkingDistance??direct))best={...leg,kind:'bus',legs:[leg],accessProof:approach,
+   walkingDistance:total,longEgress:true,lastWalkDistance:exit.distance,checkedStart:{x:start.x,y:start.y},checkedEnd:{x:end.x,y:end.y}};
+ }
+ return best;
+}
 function offerAutomaticTrip(name,px,py,allowedModes){
  if(!canPlanAtFeet()){
   tell('请先到街上并离开正在使用的车辆，再使用自动出行。');return;
@@ -6180,10 +6225,31 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  const busRequested=chosen.has('公交');
  let preview={from:{x,y},plan:{kind:'unavailable'}};
  const openedSerial=tripApprovalSerial;
- let pendingSlices=0;
+ let pendingSlices=0,survey=null,surveyResult=null,surveyDone=false;
+ const platform=n=>transitPlatformPoint(transportStops.get(n),'公交');
+ const samePoint=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y;
+ const reusable=()=>{
+  if(!surveyResult||!canPlanAtFeet()||!samePoint(surveyResult.from,{x,y})||!surveyResult.scope||
+     surveyResult.scope!==society.visualReturnScope()||society.sessionRejected())return false;
+  const p=surveyResult.plan;
+  return silverService.serves(p)&&samePoint(p.checkedStart,platform(p.from))&&samePoint(p.checkedEnd,platform(p.to))&&
+   walkable(x,y,0)&&walkable(destination.x,destination.y,0);
+ };
+ function resumeSurvey(){
+  if(openedSerial!==tripApprovalSerial||!tripApproval.open||!survey)return;
+  const {search,from,scope}=survey;
+  const step=search.next();
+  if(!step.done){setTimeout(resumeSurvey,0);return}
+  survey=null;surveyDone=true;
+  if(step.value)surveyResult={from,scope,plan:step.value};
+  preview=planWithBudget();describe(preview.plan);
+ }
  const planWithBudget=()=>{
   uiPathBudget=createPathBudget({sliceMs:UI_PATH_SLICE_MS,maxProbes:7000});
-  try{return sampleAutomaticTrip(destination,chosen)}
+  try{
+   if(reusable())return surveyResult;
+   return sampleAutomaticTrip(destination,chosen)
+  }
   finally{uiPathBudget=null}
  };
  function describe(plan,changed=false){
@@ -6217,6 +6283,17 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    return;
   }
   if(plan.kind==='pending')plan={kind:'unavailable'};
+  if(busRequested&&!checking&&!surveyDone&&['unavailable','walk'].includes(plan.kind)&&Math.hypot(x-px,y-py)>3400){
+   if(!survey){
+    const from={x,y},scope=society.visualReturnScope();
+    const search=surveyBusWalks(from,destination,silverService.services(),platform,{width:world.w,passable:(u,v)=>walkable(u,v,0),
+     roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
+    survey={search,from,scope};setTimeout(resumeSurvey,0);
+   }
+   tripConfirm.hidden=true;tripWalkInstead.hidden=true;
+   tripSummary.textContent='正在核对公交站与目的地之间的步行路线…';return
+  }
+  if(survey){survey=null;surveyDone=true}
   const noRoute=plan.kind==='unavailable';
   tripConfirm.hidden=noRoute;tripWalkInstead.hidden=!noRoute;
   tripWalkInstead.onclick=()=>{
