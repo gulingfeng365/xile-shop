@@ -266,3 +266,23 @@ test('a second obstacle at Nanwan coach stop can rejoin beyond a blocked bend wi
  assert.equal(nextProvenWalkingChunk({points,cursor:0,rejoinGoal:1},from,{passable,edgePassable,detour,preserveWaypoints:true}),null);
  assert.equal(nextProvenWalkingChunk({points,cursor:0,rejoinGoal:1},from,{passable,edgePassable,detour:()=>null}),null);
 });
+
+import {destinationDistanceLabel} from '../site/city2d-destination-search.js';
+import {metresFor} from '../site/city2d-grid.js';
+test('namesake map doors show bearing and distance without changing the selected entrance',()=>{
+ const show=new Function('destinationDistanceLabel','metresFor',
+  section('function distinguishMapDoors(','function installDestinationSearch(')+'return distinguishMapDoors;'
+ )(destinationDistanceLabel,metresFor);
+ const q=(id,x,y)=>({key:'door:'+id,name:'枫林人家',detail:'地图地点',near:[x,y,'枫林人家'],point:()=>[x,y]});
+ const rows=[q('a',240,0),q('b',0,-480),q('c',-240,240),q('d',0,0),{...q('e',48,0),name:'家门口'}];
+ const shown=show(rows,[0,0]);
+ assert.match(shown[0].detail,/东.*10 米/);
+ assert.match(shown[1].detail,/北.*20 米/);
+ assert.match(shown[2].detail,/西南/);
+ assert.match(shown[3].detail,/当前位置/);
+ assert.equal(shown[4],rows[4]);
+ assert.deepEqual(shown.map(p=>p.key),rows.map(p=>p.key));
+ assert.deepEqual(shown.map(p=>p.point()),rows.map(p=>p.point()));
+ assert.ok(rows.every(p=>p.detail==='地图地点'));
+ assert.deepEqual(show(rows,null),rows);
+});
