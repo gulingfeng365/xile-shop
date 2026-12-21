@@ -276,21 +276,39 @@ export function createAmbientMotion(){
     const node={signal:true,x:t.x+420,y:t.y+280+t.dy,bars:[232,158],widths:[72,72]};
     // A continuous stream on the main road can otherwise starve
     // the terminating lane. Leave one gap after a three-second wait.
+    // On a short link from a tracked busy crossing, protect the
+    // first four units of the side street's launch. Otherwise a slow
+    // first step can restart its three-second wait every cycle.
+    const trackedFeeder=()=>{
+     const dir=t.network.closed;
+     const upstream=world.at(node.x,t.y+(dir<0?561+(t.dy||0):-1));
+     if(!upstream?.avenue?.tram&&!upstream?.fourLane)return false;
+     const bar=roadSignalGround(upstream);
+     if(!isVisible(bar))return false;
+     // At an ordinary four-lane junction only reserve a launch when
+     // both the feeder and the upstream approach are being tracked.
+     return upstream.avenue?.tram||isVisible(node)&&
+      isVisible({x:bar.x,y:bar.y-dir*bar.bars[1]})
+    };
     const waiting=[...previous.values()].some(({car:c,body,heldSince})=>{
-     if(c.axis!==1||c.d!==t.network.closed||c.parkTurn||heldSince==null||now-heldSince<3000||Math.abs(c.x-node.x)>72)return false;
+     if(c.axis!==1||c.d!==t.network.closed||c.parkTurn||Math.abs(c.x-node.x)>72)return false;
      const front=(c.y-node.y)*c.d+body.halfLength;
-     return front>=-node.bars[1]-12&&front<=-node.bars[1]
+     return front>=-node.bars[1]-12&&front<=-node.bars[1]&&
+      (heldSince!=null&&now-heldSince>=3000||front > -node.bars[1]-4+1e-6&&trackedFeeder())
     });
-    // When an approaching bus cannot obtain a full-length exit gap
+    // When a through vehicle cannot obtain a full-length exit gap
     // between right turners, leave it one turn. The three-second
     // yield above remains in force for a waiting side street.
-    const busWaiting=!waiting&&[...previous.values()].some(({car:c,body,heldSince})=>{
-     if(!c.bus||c.axis!==0||c.d!==-t.network.closed||c.parkTurn||
+    const mainWaiting=!waiting&&[...previous.values()].some(({car:c,body,heldSince})=>{
+     // Outside the tracked area an ordinary timetable slot can expire
+     // before it takes the gap. Never hold the feeder for such a slot.
+     if(!c.bus&&(!isVisible(c)||!isVisible(node)))return false;
+     if(c.axis!==0||c.d!==-t.network.closed||c.parkTurn||
         heldSince==null||now-heldSince<6000||Math.abs(c.y-node.y)>72)return false;
      const front=(c.x-node.x)*c.d+body.halfLength;
      return front>=-node.bars[0]-12&&front<=-node.bars[0]
     });
-    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[waiting?0:2,busWaiting?0:2]}]])))
+    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[waiting?0:2,mainWaiting?0:2]}]])))
    }
    return giveWay.get(t)
   }
