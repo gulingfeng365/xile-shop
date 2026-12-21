@@ -205,13 +205,22 @@ export function scheduledBusRiders(buses,phase){
    color:'#2f6f62',hat:false,greeting:'我在这站坐公交。',reply:'等车停稳，先下后上。',
    npcMobility:'transit',dir:1,step:0
   });
+  const held=b.passengerLayover;
+  if(held){
+   const {elapsed,name,footX,footY,doorX,doorY}=held;
+   if(elapsed>=0&&elapsed<2400&&[footX,footY,doorX,doorY].every(Number.isFinite))
+    people.push({...rider(phase-elapsed,name),travel:'下车',step:walkStep(phase),
+     x:lerp(doorX,footX,elapsed/2400),y:lerp(doorY,footY,elapsed/2400)});
+   continue;
+  }
+  if(b.layover)continue;
   const next=rider(b.arrivalPhase,b.nextStop);
   if(!b.stopped||t>=6400){onboard.push(next);continue}
   if(!b.atStop||b.doors<.6||![b.footX,b.footY,b.doorX,b.doorY].every(Number.isFinite))continue;
   const place=(person,u,travel)=>people.push({...person,travel,
    x:lerp(b.footX,b.doorX,u),y:lerp(b.footY,b.doorY,u),step:travel==='候车'?0:walkStep(phase)});
-  if(t<2400&&phase-t>0)place(rider(phase-t,b.atStop),1-t/2400,'下车');
-  if(t>=2400)place(next,Math.max(0,(t-4000)/2400),t<4000?'候车':'上车');
+  if(!b.departureOnly&&t<2400&&phase-t>0)place(rider(phase-t,b.atStop),1-t/2400,'下车');
+  if(!b.alightOnly&&t>=2400)place(next,Math.max(0,(t-4000)/2400),t<4000?'候车':'上车');
  }
  return {people,onboard,handled}
 }
