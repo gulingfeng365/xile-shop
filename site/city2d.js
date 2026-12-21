@@ -3730,6 +3730,8 @@ function frame(t){
    serviceChanged=xuelinValidation.pump(world,civicRef,{x,y,finderStop:finderXuelin});
   }else if($('travel').open&&regionalBus.finderStatus(world)==='validating'){
    serviceChanged=regionalBus.pumpFinder(world);
+  }else if($('travel').open&&campusFederalValidation.finderStatus(world)==='validating'){
+   serviceChanged=campusFederalValidation.pumpFinder(world);
   }else if(tripApproval.open&&regionalBus.planningPending?.(world)){
    regionalBus.pumpPlanning?.(world)&&refreshTripPlanning?.(true);
   }else if(tripApproval.open&&campusFederalValidation.planningPending(world)){
@@ -3741,7 +3743,7 @@ function frame(t){
    refreshTripPlanning?.();
   }
   if(serviceChanged){openTransit.refreshPhysicalServices?.();refreshTripPlanning?.(true);refreshFinderBusLookup?.(true)}
-  else if(finderXuelin||$('travel').open&&regionalBus.finderStatus(world))refreshFinderBusLookup?.();
+  else if(finderXuelin||$('travel').open&&(regionalBus.finderStatus(world)||campusFederalValidation.finderStatus(world)))refreshFinderBusLookup?.();
   updateSilverApproachWait();
   maybeValidateCivic();updateAutoTrip();updateSilverBus();updateStreetTramRide();updateMetro2();
  }
@@ -5509,7 +5511,7 @@ const busVisualContinuity=createBusVisualContinuity();
 const renderedBuses=new Map(),qingheBus=interlinedCityBus(),apricotLocal=apricotShortBus(),apricotSix=apricotSixSurvey(),
  silverRightSurvey=silverRightBusSurvey();
 const civicValidation=civicFeederRegistry(civicFeederPhasePolicy);
-const campusFederalValidation=regionalCityBuses({specs:[campusFederalBus]});
+const campusFederalValidation=regionalCityBuses({specs:[campusFederalBus],cityName:city=>cityNames[city]});
 const xuelinValidation=xuelinCivicBusRegistry();
 let civicIdle=false,xuelinFinderQuery=null;
 const activeXuelinFinderStop=()=>$('travel').open?xuelinFinderQuery:null;
@@ -6811,7 +6813,7 @@ function destinationEntriesStamp(operating){
 }
 function destinationEntries(){
  // Validation can finish without changing the regional lookup status.
- const operating=[...silverService.services(),...regionalBus.finderServices(world)];
+ const operating=[...silverService.services(),...regionalBus.finderServices(world),...campusFederalValidation.finderServices(world)];
  const stamp=destinationEntriesStamp(operating);
  if(destinationEntryCache&&destinationEntryCacheKey===stamp)return destinationEntryCache;
  const rows=[];
@@ -6885,7 +6887,7 @@ function destinationEntries(){
   if(!identity)continue;
   rows.push({key:'bus:'+id,name:id+(id.endsWith('站')?'牌':'站牌'),near:[p.x,p.y],
    ...identity,point:()=>{
-    if(![...silverService.services(),...regionalBus.finderServices(world)].some(l=>l.from===id||l.to===id))return null;
+    if(![...silverService.services(),...regionalBus.finderServices(world),...campusFederalValidation.finderServices(world)].some(l=>l.from===id||l.to===id))return null;
     const p=transitPlatformPoint(q,'公交');return [p?.x,p?.y]
    }});
  }
@@ -6895,6 +6897,12 @@ function destinationEntries(){
 }
 let refreshFinderBusLookup=null;
 let finderNearbyTicket=0;
+function requestCampusFinder(term){
+ const query=term.replace(/站牌$/u,'站');
+ const exact=[campusFederalBus.name,...campusFederalBus.stops.map(s=>s.name)].some(v=>destinationSearchTerm(v)===query);
+ const city=cityNames[campusFederalBus.stops[0].city];
+ campusFederalValidation.requestFinder(world,exact?city+query:query);
+}
 function installDestinationSearch(){
  const group=document.createElement('div');group.id='destinationSearch';
  const label=document.createElement('label');label.htmlFor='findMapDestination';label.textContent='搜索目的地';
@@ -6906,8 +6914,8 @@ function installDestinationSearch(){
  const list=document.createElement('div');list.className='destinationMatches';
  results.append(count,list);group.append(label,input);$('tripIntro').after(group);$('lines').before(results);
  let catalogue=[],generated=new Map(),matched=[],serial=0,busSearchName='',busLookup=null;
- const readBusLookup=()=>regionalBus.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
- $('travel').addEventListener('close',()=>regionalBus.requestFinder(world,''));
+ const readBusLookup=()=>regionalBus.finderStatus(world)??campusFederalValidation.finderStatus(world)??xuelinFinderState(busSearchName)??apricotLocal.requestFinderStop(world,busSearchName);
+ $('travel').addEventListener('close',()=>{regionalBus.requestFinder(world,'');requestCampusFinder('')});
  refreshFinderBusLookup=(servicesChanged=false)=>{
   if(!$('travel').open||!busSearchName)return;
   const next=readBusLookup();
@@ -6981,7 +6989,7 @@ function installDestinationSearch(){
  }
  function update(){
   const job=++serial,term=input.value.trim(),normalized=destinationSearchTerm(term);
-  regionalBus.requestFinder(world,normalized);
+  regionalBus.requestFinder(world,normalized);requestCampusFinder(normalized);
   busSearchName=normalized.replace(/站牌$/u,'站');
   xuelinFinderQuery=isXuelinFinderStop(busSearchName)?busSearchName:null;
   busLookup=readBusLookup();

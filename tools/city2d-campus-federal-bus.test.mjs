@@ -220,3 +220,27 @@ test('Northwest pedestrian queue leaves the real campus doorway available throug
  }
  assert.equal(doors,113);
 });
+
+import {destinationSearchTerm,busFinderIdentity,searchDestinations} from '../site/city2d-destination-search.js';
+import {cityNames} from '../site/city2d-cities.js';
+test('far campus stop searches verify the operating line without creating a local vehicle',()=>{
+ const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const make=new Function('regionalCityBuses','campusFederalBus','cityNames','destinationSearchTerm','world',
+ js.slice(js.indexOf('const campusFederalValidation='),js.indexOf('\n',js.indexOf('const campusFederalValidation=')))+
+ js.slice(js.indexOf('function requestCampusFinder('),js.indexOf('function installDestinationSearch('))+
+ 'return {api:campusFederalValidation,request:requestCampusFinder}');
+ const {api,request}=make(regionalCityBuses,spec,cityNames,destinationSearchTerm,world);
+ assert.equal(api.state(world,7898800,8330032),'out-of-area');
+ for(const q of ['总统府西北站','喜乐城 总统府西北站','大学路东站牌','学苑联邦 2 路']){
+  request(destinationSearchTerm(q));
+  for(let i=0;i<2000&&api.finderStatus(world)==='validating';i++)api.pumpFinder(world);
+  const services=api.finderServices(world);
+  assert.equal(services.length,2);
+  const rows=spec.stops.map(s=>({name:s.name+'牌',key:s.name,...busFinderIdentity(s.name,cityNames[0],services)}));
+  assert.ok(searchDestinations(rows,q).length);
+  assert.equal(api.at(world,1000,spec.key),null);
+ }
+ for(const q of ['云埠市总统府西北站','总统府','']){
+  request(destinationSearchTerm(q));assert.deepEqual(api.finderServices(world),[]);
+ }
+});
