@@ -462,6 +462,8 @@ test('regional directory groups by city, pages six routes and only launches a lo
 
 import {districtSpokes} from '../site/city2d-city-bus-regional-gap.js';
 import {interlineDistricts} from '../site/city2d-regional-bus.js';
+import {certifiedCityBusSpecs} from '../site/city2d-city-bus-certified.js';
+import {silverRightBus,apricotBus} from '../site/city2d-physical-bus.js';
 test('regional shared curbs rotate a single vehicle through surveyed spokes in both directions',()=>{
  const extra=districtSpokes(registry.lines,registry.stops,width,originY);
  const spaced=interlineDistricts(released,extra);
@@ -471,8 +473,8 @@ test('regional shared curbs rotate a single vehicle through surveyed spokes in b
  const previous=parallel.primary.flatMap(g=>g.runs??[g]);
  assert.equal(previous.length,6979);
  const routes=primary.flatMap(g=>g.runs??[g]),keys=new Set(routes.map(s=>s.key));
- assert.equal(keys.size,routes.length);assert.equal(routes.length,12185);
- assert.equal(new Set(routes.flatMap(s=>s.stops.map(p=>p.name))).size,13966);
+ assert.equal(keys.size,routes.length);assert.equal(routes.length,12350);
+ assert.equal(new Set(routes.flatMap(s=>s.stops.map(p=>p.name))).size,14158);
  for(const s of previous)assert.ok(keys.has(s.key));
  const api=regionalCityBuses({specs:primary,cityName:i=>cityNames[i]});
  let checked=0;
@@ -482,6 +484,13 @@ test('regional shared curbs rotate a single vehicle through surveyed spokes in b
   for(const q of primary.slice(0,i)){
    const b=q.bounds;
    assert.ok(Math.max(b.west-a.east,a.west-b.east,b.north-a.south,a.north-b.south)>=(g.surveyedEnvelope&&q.surveyedEnvelope?0:2400),g.name);
+  }
+  if(g.stops[0].city===0&&i>=released.primary.length){
+   const protectedAreas=[spec,apricotBus,silverRightBus,...certifiedCityBusSpecs].map(s=>s.bounds);
+   // Civic feeder and Xuelin have separate schedule owners.
+   protectedAreas.push({west:7891800,east:7901040,north:8348240,south:8365520},
+    {west:9402*width,east:9408*width,north:originY(11596),south:originY(11604)});
+   for(const b of protectedAreas)assert.ok(Math.max(b.west-a.east,a.west-b.east,b.north-a.south,a.north-b.south)>=200,g.name);
   }
   if(!g.runs&&i<released.primary.length)continue;
   const runs=g.runs??[g];
