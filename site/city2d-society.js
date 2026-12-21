@@ -1,3 +1,4 @@
+import {titleLabel} from './city2d-registered-owner.js';
 import {connections} from './city2d-hubs.js';
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
@@ -339,6 +340,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      for(const car of used){
       const q=secondHand(car,data.now),ref='used/'+city+'/'+car.listing+'/'+q.total;
       const row=card(fleet[car.model][0]+' · '+yuan(q.asking),'车龄 '+q.age+' 天 · 车况 '+car.condition+'% · 历史营运 '+car.priorTrips+' 单');
+      if(world63OwnerPlay)el(row,'p',titleLabel(car,city));
       displayCar(row,car.model);
       if(restricted(row,car.model))continue;
       el(row,'p','过户 '+yuan(q.transfer)+' · '+(q.insurance?'续保 '+yuan(q.insurance):'原保险随车转入'));
@@ -376,6 +378,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // Keep the saved value unchanged. A historic invalid prefix is not a verified plate.
    const displayPlate=parseFleetPlate(car.plate)?.city===car.city?car.plate:(car.plate||'无记录')+'（旧牌待核验）';
    const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
+   if(world63OwnerPlay)el(intro,'p',titleLabel(car));
    displayCar(intro,car.model);
    if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
     official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
