@@ -99,3 +99,40 @@ test('respect direct service, excluded modes, shared route identity and boarding
   assert.ok(!plan.legs||plan.legs.length<2);
  }
 });
+
+import {installation,instruction} from '../site/city2d-junction.js';
+import {createRoadClearance,ordinaryApproachGuard,junctionTraffic,flows,roadVehicleFootprint,pedestrianVehicleBlocked} from '../site/city2d-traffic.js';
+import {createTransitPriority,createAmbientMotion} from '../site/city2d-ambient-motion.js';
+
+test('a long queue beside West Station leaves the station-to-bus walk open',()=>{
+ const api=regionalCityBuses({specs:[federalAvenueBus]}),target=points.get('喜乐西站公交站');
+ api.planningServices(world,request);
+ for(let i=0;i<2000&&api.planningPending(world);i++)api.pumpPlanning(world);
+ api.state(world,x,y);
+ const tiles=[];
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)tiles.push(world.at(x+i*840,y+j*720));
+ const feet={x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,kind:'pedestrian',level:'surface',roadPlace:pedestrianRoadPlace(tile,x,y)};
+ const foot={...feet,x:target.x-50,y:tile.y+404};
+ foot.roadPlace=pedestrianRoadPlace(tile,foot.x,foot.y);
+ assert.equal(foot.roadPlace,'zebra');
+ const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface',route:v.route});
+ const visible=v=>Math.abs(v.x-x)<=720&&Math.abs(v.y-y)<=660;
+ const q=junctionTraffic(),clear=createRoadClearance(),priority=createTransitPriority(),move=createAmbientMotion();
+ let queued=false;
+ for(let time=0;time<=140000;time+=40){
+  const rules=new Map();
+  for(const item of tiles){
+   const node=installation(item);
+   if(node?.signal)rules.set(item,{node,...instruction(node,time*50)});
+  }
+  const actors=q(tiles.flatMap(item=>flows(item,time)),rules,time,world,visible);
+  const buses=api.nearby(world,time,x,y),solid=[feet,foot,...buses.map(footprint)];
+  const busPriority=priority(buses,time,{world,sample:(_,t)=>api.at(world,t,federalAvenueBus.key),footprint});
+  const traffic=move(clear(actors,solid,time,footprint,null,world),time,
+   {world,footprint,solid,busPriority,canAdvance:ordinaryApproachGuard(rules),isVisible:visible}).concat(buses);
+  queued||=traffic.some(v=>v.route==='h11592/9398/-1'&&v.brake);
+  const nearby=traffic.filter(v=>Math.abs(v.x-x)<=410&&Math.abs(v.y-y)<=410).map(footprint);
+  assert.equal(pedestrianVehicleBlocked(nearby,x,y,target.x,target.y),false,'blocked at '+time);
+ }
+ assert.ok(queued);
+});
