@@ -250,3 +250,23 @@ test('a stable preview does not plan every frame, movement, services and confirm
  `);
  assert.deepEqual(simulate('步行'),{initial:1,changes:4,calls:5,closed:true});
 });
+
+test('a cold dialog waits for real service validation before using its one long route preview',()=>{
+ const simulate=new Function('surveyBusWalks','services','goal','old','points','world','walkable','pedestrianRoadPlace',`
+ const {x,y}=goal,timers=[],setTimeout=f=>timers.push(f),transportStops=points,transitPlatformPoint=p=>p;
+ let refreshTripPlanning,tripApprovalSerial=1,uiPathBudget,started=false,ready=false;
+ const tripApproval={open:false,showModal(){this.open=true}},tripConfirm={},tripSummary={},tripWalkInstead={},canvas={dataset:{}};
+ const society={visualReturnScope:()=>'scope',sessionRejected:()=>false},canPlanAtFeet=()=>true;
+ const createPathBudget=()=>({}),UI_PATH_SLICE_MS=14,kilometres=n=>n/24000,regionalPlanningAccess=240000;
+ const sampleAutomaticTrip=()=>{started=true;return {from:{x,y},plan:{kind:'unavailable'}}};
+ const campusFederalValidation={planningPending:()=>started&&!ready},regionalBus={},silverRightSurvey={relevant:()=>false},
+ apricotSix=silverRightSurvey,civicValidation={compiled(){},settled(){}},xuelinValidation={state:()=>null},
+ civicStopPending=()=>false,unboardedTripCaption=()=>'unavailable',previewBusServices=()=>ready?services:[];
+ ${entry.slice(entry.indexOf('function offerAutomaticTrip('),entry.indexOf("tripApproval.addEventListener('close'"))}
+ offerAutomaticTrip(old.name,old.x,old.y,new Set(['公交']));
+ const drain=()=>{for(let i=0;i<1000&&timers.length;i++)timers.shift()()};
+ drain();ready=true;refreshTripPlanning(true);drain();
+ return tripSummary.textContent;
+ `);
+ assert.match(simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace),/总统府西北站.*学苑联邦 2 路.*大学路东站/);
+});
