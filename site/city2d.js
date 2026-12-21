@@ -3569,7 +3569,7 @@ if(visualReturn){
   saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null,autoTrip,active&&running);
   const waiting=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !silverRide&&(busWait||['verify-wait','verify-approach','approach'].includes(autoTrip?.state))&&canPlanAtFeet();
-  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,busWait);
+  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,busWait,waiting&&running);
  });
  addEventListener('beforeunload',flushPose);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPose()});
@@ -5962,13 +5962,19 @@ function updateAutoTrip(){
   }
   if(!society?.visualReturnScope()||!society.live()||society.roadClockPaused()!==false||document.hidden)return;
   const leg=trip.leg;
+  const resumeWalk=point=>{
+   busHud.hidden=true;trip.state='approach';
+   const started=startAutoWalk(point,true);
+   if(started&&trip.runToStop===true&&personalWalkActive)setFootRunning(true);
+   delete trip.runToStop;
+   return started;
+  };
   if(trip.state==='verify-approach'&&trip.longEgress&&trip.legs.length===1){
    if(walkingSheetOpen()||footRoutePaused())return;
    const target=remoteBusApproach(trip);
    if(target==='validating')return;
    if(target){
-    busHud.hidden=true;trip.state='approach';
-    if(startAutoWalk(target,true))return;
+    if(resumeWalk(target))return;
     cancelAutoTrip();tell('未能继续走向原站台。');return;
    }
   }
@@ -5985,10 +5991,7 @@ function updateAutoTrip(){
     serves:silverService.serves,walk:walkingStationDistance,maxTransfer:4000,
     verifiedLongWalking:newLongWalkingBudget()
    });
-   if(point){
-    busHud.hidden=true;trip.state='approach';
-    if(startAutoWalk(point,true))return;
-   }
+   if(point&&resumeWalk(point))return;
   }else if(silverService.wait(leg)){
    trip.state='wait';return
   }

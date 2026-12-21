@@ -124,10 +124,10 @@ test('hall intent requires exact original snapshot, scope and allowed ID, never 
 const leg=(from,to,route)=>({from,to,line:{name:route,route,mode:'公交'}});
 const legs=[leg('喜乐西站公交站','总统府站','federal-avenue-bus:01'),leg('总统府西北站','大学路东站','campus')];
 const streetPose={x:7893290,y:8346600,at:5000,scene:'auto'};
-function saveApproach(index=0,patch={}){
+function saveApproach(index=0,patch={},run=false){
  const tab=storage();
  const trip={scope,index,leg:legs[index],legs,state:'approach',destination:{x:7844220,y:8347161,name:'大学路站牌'},...patch};
- memory.saveBusQueue(()=>tab,scope,streetPose,trip,null);
+ memory.saveBusQueue(()=>tab,scope,streetPose,trip,null,run);
  return (id=scope,pose=streetPose)=>memory.takeBusQueue(()=>tab,id,pose);
 }
 for(const i of [0,1])test('bus approach before leg '+i+' restores only the remaining intent once',()=>{
@@ -206,4 +206,14 @@ test('only an explicit run toggle follows the matched walking goal, once',()=>{
  }
  assert.equal(hideLast('last',{running:true}).read('a'.repeat(64)),null);
  assert.equal(hideLast('ride',{running:true}).read(),null);
+});
+
+test('only a saved approach toggle may resume ordinary running before the bus',()=>{
+ const take=saveApproach(1,{},true);
+ assert.equal(take().runToStop,true);
+ assert.equal(take(),null);
+ assert.equal(saveApproach(1,{},true)('d'.repeat(64)),null);
+ assert.ok(!saveApproach(1,{},'true')().runToStop);
+ assert.ok(!saveApproach(1,{state:'verify-wait'},true)().runToStop);
+ assert.equal(saveApproach(1,{state:'verify-approach',runToStop:true})().runToStop,true);
 });
