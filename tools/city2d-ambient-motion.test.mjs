@@ -170,3 +170,27 @@ test('east approach reserves only new same-lane traffic, existing drivers retain
  assert.equal(moving.route,car.route);
  assert.equal(moving.y,car.y);
 });
+test('campus right turn holds entering north and east traffic, releases both and lets exiting drivers clear',()=>{
+ const rules={world:{},footprint:v=>({...footprint(v),level:'surface'}),isVisible:()=>true,
+  berths:[{x:0,y:0,campusEast:true,turn:true}]};
+ for(const vertical of [false,true]){
+  const advance=createAmbientMotion();
+  const car=d=>vertical?{...make('v1',-164,-d,-Math.PI/2),axis:1,d:-1}:
+   {...make('h1',d,112),axis:0,d:1};
+  const position=v=>vertical?-v.y:v.x;
+  const line=vertical?-148:-320;
+  assert.equal(advance([car(line+45)],0,rules).length,0);
+  assert.equal(advance([car(line-110)],100,rules).length,1);
+  let held;
+  for(let t=200;t<=2500;t+=100){
+   [held]=advance([car(line+90)],t,rules);
+   assert.ok(position(held)+footprint(held).halfLength<=line);
+  }
+  assert.ok(held.brake);
+  const [go]=advance([car(line+90)],2600,{...rules,berths:[]});
+  assert.ok(position(go)>position(held));
+  const exiting=createAmbientMotion();
+  exiting([car(line+70)],0,{...rules,berths:[]});
+  assert.ok(position(exiting([car(line+100)],100,rules)[0])>line+70);
+ }
+});
