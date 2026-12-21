@@ -25,7 +25,11 @@ export function createTransitPriority(horizon=3600,stepMs=180){
    const key=Math.ceil(phase/stepMs)*stepMs,revision=bus.groundRevision??world?.busGroundRevision?.()??0;
    const prior=memo.get(bus.route),prev=prior?.revision===revision&&prior.vehicleId===bus.vehicleId?prior:null,samples=[];
    let last=first,lastTime=phase;
-   for(let t=key+stepMs;t<=phase+horizon;t+=stepMs){
+   // A surveyed stop lasts up to 9s. Look through the remaining dwell
+   // for parallel spawns only. Keep live traffic on its original horizon.
+   const end=phase+horizon;
+   let until=end+(bus.atStop&&bus.stopped?9000:0),departed=false;
+   for(let t=key+stepMs;t<=until;t+=stepMs){
     let b=prev?.samples.get(t);
     if(!b){
      const q=sample(bus.route,t);
@@ -34,17 +38,24 @@ export function createTransitPriority(horizon=3600,stepMs=180){
     }
     if(!b||b.level!==first.level||Math.hypot(b.x-last.x,b.y-last.y)>(t-lastTime)*.64+2||
        Math.abs(Math.atan2(last.c*b.s-last.s*b.c,last.c*b.c+last.s*b.s))>.55)break;
+    if(!departed&&Math.hypot(b.x-first.x,b.y-first.y)>1){
+     departed=true;until=Math.min(until,t+horizon);
+    }
     samples.push([t,b]);last=b;lastTime=t;
    }
    memo.set(bus.route,{vehicleId:bus.vehicleId,revision,samples:new Map(samples)});
-   if(!samples.some(([,b])=>Math.hypot(b.x-first.x,b.y-first.y)>1))continue;
-   const bodies=samples.map(([,b],i)=>{
+   if(!departed)continue;
+   if(bus.stopped&&bus.atStop){
+    const moving=samples.findIndex(([,b])=>b.x!==first.x||b.y!==first.y||b.c!==first.c||b.s!==first.s);
+    if(moving>0)samples.splice(0,moving);
+   }
+   const bodies=samples.map(([t,b],i)=>{
     const prev=i?samples[i-1][1]:first;
     const dx=b.x-prev.x,dy=b.y-prev.y,dyaw=Math.abs(Math.atan2(prev.c*b.s-prev.s*b.c,prev.c*b.c+prev.s*b.s));
     // A padded envelope bridges each sampled interval without just testing pixel
     // endpoints or trusting a straight guessed route down another road.
     const along=Math.abs(dx*b.c+dy*b.s),across=Math.abs(dy*b.c-dx*b.s),turn=radius(b)*dyaw+2;
-    return {...b,x:(b.x+prev.x)/2,y:(b.y+prev.y)/2,
+    return {...b,departureOnly:t>end,x:(b.x+prev.x)/2,y:(b.y+prev.y)/2,
      halfLength:b.halfLength+along/2+turn,halfWidth:b.halfWidth+across/2+turn}
    });
    if(bodies.length)groups.push(bodies);
@@ -112,7 +123,7 @@ export function createAmbientMotion(){
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
     if(solid.some(b=>tooClose(wanted,wantedBody,b))||
-       busPriority.some(group=>group.some(b=>overlap(wantedBody,b)))||
+       busPriority.some(group=>group.some(b=>(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
     const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
@@ -139,7 +150,7 @@ export function createAmbientMotion(){
    const obstacles=[...solid,...unmoved.values()];
    // A driver already occupying the certified path must be able to clear
    // it, rather than being frozen in front of the approaching bus.
-   const reserving=busPriority.map(group=>group.filter(b=>near(entry.body,b,55)&&crossing(entry.body,b)))
+   const reserving=busPriority.map(group=>group.filter(b=>!b.departureOnly&&near(entry.body,b,55)&&crossing(entry.body,b)))
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const clear=b=>{
     const paddedObstacles=obstacles.map(o=>padded(b,b,o));
