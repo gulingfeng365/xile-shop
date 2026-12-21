@@ -151,6 +151,7 @@ export function drive(q,dt,gas,steer,brake,reverse,top,accel){
  const remaining=(q.stopAt??q.length)-q.at;
  const gate=q.gates?.find(g=>!g.paid);
  const gap=gate?gate.at-q.at:Infinity;
+ if(q.failedGate&&(q.failedGate!==gate||gap>0))delete q.failedGate;
  const target=q.etc?unit*20/3600:0;
  const limit=[40,60,90,120][q.point(q.at).edge.level]??90;
  const max=reverse?Math.min(156,top):Math.min(top,limit*unit/3600,
@@ -162,9 +163,9 @@ export function drive(q,dt,gas,steer,brake,reverse,top,accel){
  q.at=Math.max(0,Math.min(q.stopAt??q.length,gate?.at??Infinity,last+motion.distance*(reverse?-1:1)));
  if(gate&&q.at===gate.at&&!reverse){
   q.speed=Math.min(target,q.speed);
-  if(!passGate(q,gate,'ETC')){q.speed=0;q.cruise=false;q.waitingGate=gate}
+  if(q.failedGate===gate||!passGate(q,gate,'ETC')){q.speed=0;q.cruise=false;q.failedGate=gate;q.waitingGate=gate}
  }
- if(reverse||gate?.paid)delete q.waitingGate;
+ if(reverse||q.waitingGate?.paid)delete q.waitingGate;
  const distance=q.at-last;
  if(!q.at&&reverse)q.speed=0;
  const lanes=laneCount(q.point(q.at).edge.level);
