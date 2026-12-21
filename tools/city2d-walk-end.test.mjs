@@ -78,3 +78,33 @@ test('a blocked lazy edge never claims the destination or excludes a valid alter
  assert.deepEqual(search(()=>false,{maxNodes:1}),[]);
  assert.deepEqual(search(()=>false,{deadline:-1}),[]);
 });
+
+import {readFileSync} from 'node:fs';
+import {rail,express} from '../site/city2d-corridors.js';
+import {arterialHalf} from '../site/city2d-network.js';
+import {pedestrianVehicleBlocked,roadVehicleFootprint} from '../site/city2d-traffic.js';
+
+const streetSource=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+function section(start,end){
+ const i=streetSource.indexOf(start),j=streetSource.indexOf(end,i);
+ assert.ok(i>=0&&j>i);
+ return streetSource.slice(i,j);
+}
+const tunnelBody=new Function('world','arterialHalf','rail','express','roadVehicleFootprint',
+ section('function inTunnel(','function clearRoad(')+section('function localRoadBody(','function drivenStreetStyle(')+'return localRoadBody;'
+)({at:()=>({x:0,y:0,network:{tunnel:true}})},arterialHalf,rail,express,roadVehicleFootprint);
+const occupied=new Function('roadBodies',section('const occupied=(i,j)=>roadBodies.some','const passable=(i,j)=>walkable')+'return occupied;');
+const below=tunnelBody({x:420,y:rail.mid,angle:Math.PI/2,shape:'sedan'});
+const above=tunnelBody({x:420,y:rail.mid,angle:0,shape:'sedan'});
+for(const d of [-1,1])test('street walker crosses only the projected underground lane '+d,()=>{
+ assert.equal(below.level,'underpass');
+ assert.equal(above.level,'surface');
+ const blocked=bodies=>pedestrianVehicleBlocked(bodies,420-80*d,rail.mid,420+80*d,rail.mid);
+ assert.equal(blocked([below]),false);
+ for(const same of [above,{...above,level:undefined}])assert.ok(blocked([below,same]));
+});
+test('point search respects surface occupancy directly over a tunnel',()=>{
+ assert.equal(occupied([below])(420,rail.mid),false);
+ assert.ok(occupied([below,above])(420,rail.mid));
+ assert.ok(occupied([{...above,level:undefined}])(420,rail.mid));
+});
