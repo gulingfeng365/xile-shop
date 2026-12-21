@@ -112,7 +112,7 @@ export function createAmbientMotion(){
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
     if(solid.some(b=>tooClose(wanted,wantedBody,b))||
-       busPriority.some(group=>group.some(b=>crossing(wantedBody,b)&&overlap(wantedBody,b)))||
+       busPriority.some(group=>group.some(b=>overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
     const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
