@@ -57,6 +57,9 @@ export async function settleTrialLake(db,authenticatedUid,exposureId,server){
   vitals:{...person.vitals,natural:next.vitals.natural},
   sceneHazard:next.sceneHazard,lakeExposure:next.lakeExposure});
  const id=result.receipt.requestId;
+ // The asynchronous geometry check may have yielded to cancellation or
+ // a life change. Re-read synchronously immediately before the guarded batch.
+ if(server.stillCurrent!==undefined&&server.stillCurrent()!==true)return reject('trial-snapshot-changed');
  const saved=await swap(db,scope.uid,row.version,row.at_ms,row.body,body,id);
  if(!saved.applied)return saved;
  const version=saved.version;
