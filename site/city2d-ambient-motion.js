@@ -208,7 +208,8 @@ export function createAmbientMotion(){
    const turn=car.parkTurn||parkApproach(world,car);
    const divert=turn&&turn.at>=-localLane/2-turn.radius;
    if((pending.has(key)&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
-      !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(key)||body.level!=='surface')continue;
+      !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(key)||
+      (body.level!=='surface'&&!(body.level==='underpass'&&car.axis===1&&world?.at?.(car.x,car.y)?.network?.tunnel)))continue;
    // Timetable IDs can be negative. Keep delayed, visible traffic rolling
    // even after its nominal sample has left the loaded blocks.
    clearing.add(key);
@@ -226,7 +227,9 @@ export function createAmbientMotion(){
     // ground. The horizontal express lanes continue on the surface.
     const deck=car.axis===0&&/^a[0-9]/.test(key)&&t?.avenue&&!t.avenue.tram&&
      Math.abs(Math.sin(a))<.1&&Math.abs(y-t.y-rail.mid)+body.halfWidth<=express.half;
-    return t&&!t.lake&&(!t.network?.tunnel||deck)&&
+    const below=car.axis===1&&/^v[0-9]/.test(key)&&t?.network?.tunnel&&t.network.spine&&
+     Math.abs(Math.sin(a))>.98&&Math.abs(x-t.x-420)+body.halfWidth<=2*localLane;
+    return t&&!t.lake&&(!t.network?.tunnel||deck||below)&&
      clearDriveHull(world,[body.halfLength,body.halfWidth],x,y,a)
    }):resumeGround(car,target,body));
    pending.set(key,pass?target:{...car,stopped:true,brake:true});
