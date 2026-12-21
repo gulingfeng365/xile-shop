@@ -1,6 +1,6 @@
 import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
 import {localLane,across,national} from './city2d-grid.js';
-import {rail} from './city2d-corridors.js';
+import {rail,section} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
@@ -65,7 +65,8 @@ export function flows(tile,t,vehicle,wideBlocks){
   }
   const x=tile.x+420+dx;
   let y=streetY(j)+d*localLane/2,angle=d>0?0:Math.PI;
-  const outer=!bus&&n%2===(d>0?0:1);
+  // Long overhangs cut across opposing noses on a short taper.
+  const outer=!bus&&models[vehicleSpec.shape][0]<=54&&n%2===(d>0?0:1);
   if(tile.fourLane&&outer){
    const [mix,slope]=laneBlend(tile,0,420+dx,wideBlocks);
    y+=d*localLane*mix;angle+=Math.atan(d*localLane*slope)
@@ -115,7 +116,7 @@ export function flows(tile,t,vehicle,wideBlocks){
   const laneX=tile.x+420+bendAt(tile,v)-d*localLane/2;
   let x=laneX;
   let angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
-  const outer=mod(id+i*3+(d<0?2:0),4)===2;
+  const outer=models[vehicleSpec.shape][0]<=54&&mod(id+i*3+(d<0?2:0),4)===2;
   if((tile.fourLane||national&&tile.network?.spine)&&outer){
    const [mix,slope]=laneBlend(tile,1,v,wideBlocks);
    x-=d*localLane*mix;angle+=Math.atan(d*localLane*slope)
@@ -137,27 +138,44 @@ export function flows(tile,t,vehicle,wideBlocks){
 // may reach that same bar later in a new signal phase. Apply the live rule
 // to the final swept local pose as well; a car already across may clear.
 export function ordinaryApproachGuard(rules){
- const red=[...rules.values()].filter(q=>q.node?.signal&&q.lights?.some(v=>v!==2));
- return (actor,from,to)=>{
-  if(!actor||actor.bus||!actor.route||!(/^[hva][0-9]/.test(actor.route))||
-     !from||!to||from.level==='underpass'||to.level==='underpass')return true;
+ const junctions=[];
+ for(const [tile,q] of rules)if(q.node?.signal&&q.lights)junctions.push({...q,tile});
+ // A green light is necessary, but the far side must also have room
+ // for this entire body. A perpendicular tail still in the box has
+ // priority over a new phase. Never stop a committed vehicle halfway.
+ const advance=(actor,from,to,obstacles=[],committed=[],newArrival=false)=>{
+  if(!actor||!to||!(/^[hva][0-9]/.test(actor.route))||
+     actor.bus&&!/^h[0-9]/.test(actor.route)||from?.level==='underpass'||to.level==='underpass')return true;
   const {axis,d}=actor;
   if((d!==1&&d!==-1)||(axis!==0&&axis!==1))return true;
   const u=axis?'y':'x',v=axis?'x':'y';
-  if((to[u]-from[u])*d<=0)return true;
-  const extent=q=>axis?Math.abs(q.s)*q.halfLength+Math.abs(q.c)*q.halfWidth:
+  const extent=(q,k)=>k?Math.abs(q.s)*q.halfLength+Math.abs(q.c)*q.halfWidth:
    Math.abs(q.c)*q.halfLength+Math.abs(q.s)*q.halfWidth;
-  const a=from[u]+d*extent(from),b=to[u]+d*extent(to);
-  if((b-a)*d<=0)return true;
-  for(const {node,lights} of red){
-   if(lights[axis]===2)continue;
-   const stop=node[u]-(node.bars[axis]+1)*d;
-   if((a-stop)*d>1e-7||(b-stop)*d<=0)continue;
-   const f=(stop-a)/(b-a),side=((from[v]+f*(to[v]-from[v]))-node[v])*d*(axis?-1:1);
-   if(side>=Math.max(2,axis?2:node.median||0)&&side<=node.widths[axis]+2)return false;
+  const length=extent(to,axis),a=from&&from[u]+d*extent(from,axis),b=to[u]+d*length;
+  if(from&&(b-a)*d<=0)return true;
+  for(const {node,lights,tile} of junctions){
+   const bar=node.bars[axis],stop=node[u]-(bar+4)*d;
+   if((b-stop)*d<=0||(from?(a-node[u])*d> -bar+1e-7:(to[u]-node[u])*d-length>=bar))continue;
+   const side=((from?from[v]+Math.max(0,Math.min(1,(stop-a)/(b-a)))*(to[v]-from[v]):to[v])-node[v])*d*(axis?-1:1);
+   if(side<Math.max(2,axis?2:node.median||0)||side>node.widths[axis]+2)continue;
+   if(lights[axis]!==2||newArrival)return false;
+   // Reserve one shared exit when the two lanes taper into one.
+   const merge=tile?.streetSection?.(axis,d<0?0:axis?560+tile.dy:840)?.mix===0;
+   const exitSpace=bar+2*length+vehicleFollowingGap;
+   const blocked=q=>{
+    if(!q||q.level==='underpass'||Math.abs(q[v]-node[v])>node.widths[axis]+300)return false;
+    const dist=(q[u]-node[u])*d,along=extent(q,axis),across=extent(q,1-axis);
+    if(dist+along<=-bar||dist-along>=exitSpace)return false;
+    if(merge&&(axis?q.s:q.c)*d>.6&&(q[v]-node[v])*d*(axis?-1:1)>0)return true;
+    if(Math.abs(axis?q.s:q.c)<.6&&Math.abs(q[v]-node[v])-across<node.widths[axis]+2&&Math.abs(dist)-along<bar)return true;
+    return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
+   };
+   if(obstacles.some(blocked)||committed.some(q=>blocked(q.to)))return false;
   }
   return true;
- }
+ };
+ advance.admit=(actor,body,obstacles,committed,visible)=>advance(actor,null,body,obstacles,committed,visible);
+ return advance
 }
 function busMode(v){
  return v.mode==='大巴'||v.shape==='v-coach'||v.style==='v-coach'?'大巴':'公交'
@@ -306,8 +324,17 @@ export function responseTraffic(vehicles,scenes,closures=[]){
 // accepted queue distance. Neither a queue nor its release puts the car on a
 // straight chord through a bend. Horizontal/ramp/transit paths keep their
 // separate surveyed or analytic geometry.
-function curvedQueuePose(world,car,y){
+export function curvedQueuePose(world,car,y){
  if(!world?.at)return null;
+ if(car.axis===0&&/^a[0-9]/.test(car.route)){
+  const t=world.at(y,car.y);
+  if(!t?.avenue)return null;
+  const height=x=>{
+   const {mid,mix}=section(t.avenue,x-t.x);
+   return mid+car.d*(36+((car.offset??36)-36)*mix)
+  };
+  return {x:y,y:t.y+height(y),angle:(car.d>0?0:Math.PI)+Math.atan((height(y+2)-height(y-2))/4),bends:true}
+ }
  if(car.axis===0&&car.outer&&/^h[0-9]/.test(car.route)){
   const row=Number(car.route.slice(1).split('/')[0]),mid=streetY(row);
   const t=world.at(y,mid);
@@ -335,11 +362,11 @@ function curvedQueuePose(world,car,y){
 // along the surveyed lane, not a chord to the now-distant timetable target.
 export function verticalLaneInterpolator(world,from,to){
  if(!from||!to||from.route!==to.route||from.d!==to.d||
-    (to.axis===0&&(!to.outer||Math.abs(to.x-from.x)>840))||
-    !Number.isFinite(from.y)||!Number.isFinite(to.y)||Math.abs(to.y-from.y)>840)return null;
+    (to.axis===0&&!to.outer&&!/^a[0-9]/.test(to.route))||
+    !Number.isFinite(from.y)||!Number.isFinite(to.y))return null;
  const along=to.axis===0?'x':'y',side=to.axis===0?'y':'x';
  const a=curvedQueuePose(world,to,from[along]),b=curvedQueuePose(world,to,to[along]);
- if(!a||!b||!a.bends&&!b.bends||Math.abs(a[side]-from[side])>18||Math.abs(b[side]-to[side])>18)return null;
+ if(!a||!b||!a.bends&&!b.bends&&!to.outer||Math.abs(a[side]-from[side])>18||Math.abs(b[side]-to[side])>18)return null;
  const delta=(x,y)=>Math.atan2(Math.sin(x-y),Math.cos(x-y));
  const aYaw=delta(from.angle,a.angle),bYaw=delta(to.angle,b.angle);
  return f=>{
