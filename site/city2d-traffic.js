@@ -149,6 +149,12 @@ export function flows(tile,t,vehicle,wideBlocks){
 // Analytic targets are nominal. A body held up by traffic or pedestrians
 // may reach that same bar later in a new signal phase. Apply the live rule
 // to the final swept local pose as well; a car already across may clear.
+function mergingExit(tile,axis,d){
+ // Collectors use laneBlend rather than streetSection. The last block
+ // tapers on its outward edge, including before a four-lane district.
+ if(axis===1&&tile?.network?.spine&&tile.network.edge===d)return true;
+ return tile?.streetSection?.(axis,d<0?0:axis?560+tile.dy:840)?.mix===0
+}
 export function ordinaryApproachGuard(rules){
  const junctions=[];
  for(const [tile,q] of rules)if(q.node?.signal&&q.lights)junctions.push({...q,tile});
@@ -166,13 +172,34 @@ export function ordinaryApproachGuard(rules){
   const length=extent(to,axis),a=from&&from[u]+d*extent(from,axis),b=to[u]+d*length;
   if(from&&(b-a)*d<=0)return true;
   for(const {node,lights,tile} of junctions){
+   // Late timetable samples can first appear just beyond the far bar.
+   // They must not claim the stopping space of a vehicle already inside.
+   // Test the tail, including the full length of a merging vehicle.
+   if(!from&&obstacles.length+committed.length){
+    const tail=(to[u]-node[u])*d-length,edge=node.bars[axis];
+    if(tail>=edge&&tail<edge+400){
+     const lane=(to[v]-node[v])*d*(axis?-1:1);
+     if(lane>0&&lane<node.widths[axis]+80){
+      const merges=mergingExit(tile,axis,d);
+      const reserved=q=>{
+       if(!q||q.level==='underpass'||(axis?q.s:q.c)*d<.6)return false;
+       const side=(q[v]-node[v])*d*(axis?-1:1);
+       if(side<=0||side>node.widths[axis]+8)return false;
+       if(!merges&&Math.abs(q[v]-to[v])>=extent(q,1-axis)+extent(to,1-axis)+8)return false;
+       const dist=(q[u]-node[u])*d,r=extent(q,axis);
+       return dist+r> -edge&&dist-r<edge&&tail<edge+2*r+vehicleFollowingGap+4
+      };
+      if(obstacles.some(reserved)||committed.some(q=>reserved(q.to)))return false
+     }
+    }
+   }
    const bar=node.bars[axis],stop=node[u]-(bar+4)*d;
    if((b-stop)*d<=0||(from?(a-node[u])*d> -bar+1e-7:(to[u]-node[u])*d-length>=bar))continue;
    const side=((from?from[v]+Math.max(0,Math.min(1,(stop-a)/(b-a)))*(to[v]-from[v]):to[v])-node[v])*d*(axis?-1:1);
    if(side<Math.max(2,axis?2:node.median||0)||side>node.widths[axis]+2)continue;
    if(lights[axis]!==2||newArrival)return false;
    // Reserve one shared exit when the two lanes taper into one.
-   const merge=tile?.streetSection?.(axis,d<0?0:axis?560+tile.dy:840)?.mix===0;
+   const merge=mergingExit(tile,axis,d);
    const exitSpace=bar+2*length+vehicleFollowingGap;
    const blocked=q=>{
     if(!q||q.level==='underpass'||Math.abs(q[v]-node[v])>node.widths[axis]+300)return false;
