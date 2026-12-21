@@ -191,7 +191,33 @@ function yieldDrive(tile,start,end,u,occupied){
  return {u:0,pose:{x:start.x,y:start.y,heading:start.heading??0},yielding:true,holdBay:true};
 }
 
+// A shared bus can change route at the hub. Link both sides by physical
+// vehicle and scheduled arrival, independent of frame rate and player seat.
+export function scheduledBusRiders(buses,phase){
+ const people=[],onboard=[],handled=new Set();
+ if(!Number.isFinite(phase))return {people,onboard,handled};
+ for(const b of buses){
+  if(!Number.isFinite(b.legElapsed)||!Number.isFinite(b.arrivalPhase)||!b.nextStop||!b.route)continue;
+  handled.add(b);
+  const vehicle=b.vehicleId??b.route,t=b.legElapsed;
+  const rider=(arrival,stop)=>({
+   id:'npc-ride-'+vehicle+'-'+Math.round(arrival),vehicle,stop,name:'公交乘客',job:'公交乘客',
+   color:'#2f6f62',hat:false,greeting:'我在这站坐公交。',reply:'等车停稳，先下后上。',
+   npcMobility:'transit',dir:1,step:0
+  });
+  const next=rider(b.arrivalPhase,b.nextStop);
+  if(!b.stopped||t>=6400){onboard.push(next);continue}
+  if(!b.atStop||b.doors<.6||![b.footX,b.footY,b.doorX,b.doorY].every(Number.isFinite))continue;
+  const place=(person,u,travel)=>people.push({...person,travel,
+   x:lerp(b.footX,b.doorX,u),y:lerp(b.footY,b.doorY,u),step:travel==='候车'?0:walkStep(phase)});
+  if(t<2400&&phase-t>0)place(rider(phase-t,b.atStop),1-t/2400,'下车');
+  if(t>=2400)place(next,Math.max(0,(t-4000)/2400),t<4000?'候车':'上车');
+ }
+ return {people,onboard,handled}
+}
+
 export function sampleNpcStreetMobility({
+ busPhase=null,
  tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[]
 }={}){
  const people=[],cars=[],hidden=new Set();
@@ -307,7 +333,13 @@ export function sampleNpcStreetMobility({
  }
 
  // Moving poses have no curb. Never derive a passenger position from a passing hull.
- const stopBuses=(buses||[]).filter(b=>b?.stopped&&b.atStop&&(b.doors==null||b.doors>=.6)&&
+ const scheduled=scheduledBusRiders(buses||[],busPhase);
+ stats.transitRide+=scheduled.onboard.length;
+ for(const rider of scheduled.people){
+  people.push(rider);
+  stats[rider.travel==='候车'?'transitWait':rider.travel==='上车'?'transitBoard':'transitAlight']++;
+ }
+ const stopBuses=(buses||[]).filter(b=>!scheduled.handled.has(b)&&b?.stopped&&b.atStop&&(b.doors==null||b.doors>=.6)&&
   [b.footX,b.footY,b.doorX,b.doorY].every(Number.isFinite));
  for(const tile of tiles){
   if(!tile||tile.lake)continue;
@@ -379,7 +411,7 @@ export function sampleNpcStreetMobility({
   }
  }
 
- return {people,cars,hidden,stats};
+ return {people,cars,hidden,stats,onboard:scheduled.onboard};
 }
 
 export function hijackSeatPose(vehicle){
