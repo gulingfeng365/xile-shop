@@ -1,5 +1,5 @@
 // Exhaustive one-missed-window experiment, one scenario at a time.
-// CITY_NATIONAL=1 node tools/city2d-apricot-missed.mjs [stepMs] [--single-trip] [--recover] [--extra]
+// CITY_NATIONAL=1 node tools/city2d-apricot-missed.mjs [stepMs] [--single-trip] [--recover] [--extra] [--part=1/4]
 import {build,candidate,loop} from './city2d-apricot-grid.mjs';
 import {extraFleet} from './city2d-apricot-extra.mjs';
 import {recover} from './city2d-apricot-recover.mjs';
@@ -11,8 +11,14 @@ const {plans,all}=build(),adaptive=process.argv.includes('--recover'),singleTrip
 const extra=process.argv.includes('--extra');
 const routes=(extra?extraFleet(plans):candidate(plans)).map(q=>singleTrip?departures(q,loop):q),dt=Number(process.argv[2]??10);
 if(!Number.isSafeInteger(dt)||dt<1||dt>20||loop%dt)throw Error('invalid replay step');
-const summary={total:0,replayed:0,idle:0,failed:0,dt,singleTrip,adaptive,extra,adjusted:0};
+const parts=process.argv.slice(3).filter(a=>a.startsWith('--part'));
+const match=/^--part=([1-9][0-9]*)\/([1-9][0-9]*)$/.exec(parts[0]??'--part=1/1');
+if(parts.length>1||!match||+match[1]>+match[2]||+match[2]>64)throw Error('invalid part');
+const part=+match[1],count=+match[2];
+let ordinal=0;
+const summary={total:0,replayed:0,idle:0,failed:0,dt,singleTrip,adaptive,extra,adjusted:0,part,count};
 for(const q of routes)for(const w of q.windows){
+ if(ordinal++%count!==part-1)continue;
  const node=all.get(w.key),frame={at:w.from,bodies:[],orders:[],events:[]};
  const pedestrian={kind:'pedestrian',level:'surface',x:node.x,y:node.y,c:1,s:0,halfLength:8.25,halfWidth:8.25};
  if(!requestSlot(q,w,node,frame)||requestSlot(q,w,node,{...frame,bodies:[pedestrian]}))
