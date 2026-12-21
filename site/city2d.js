@@ -3040,6 +3040,7 @@ function draw(t){
 
     ctx.restore()
   }
+  if(world63OwnerPlay&&!indoor()&&!scene)drawBusSigns(ctx,cam,scale);
   canvas.dataset.speech=speech(ctx,talking,cam,x,y,w,h,d).join(' / ');
   if(scene){
    if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
@@ -5687,6 +5688,44 @@ function stationWaitText(leg,t){
   apricotLocal.nextArrival(world,t,leg.route,leg.from)??qingheBus.nextArrival(world,t,leg.route,leg.from)??regionalBus.nextArrival(world,t,leg.route,leg.from)??campusFederalValidation.nextArrival(world,t,leg.route,leg.from)??xuelinValidation.nextArrival(world,t,leg.route,leg.from);
  const remaining=next!=null&&next>t?Math.ceil((next-t)/1000):0;
  return remaining?' · 预计等候 '+(remaining>=60?Math.floor(remaining/60)+' 分 '+remaining%60+' 秒':remaining+' 秒')+'（现实时间）':next===t?' · 已到站':'';
+}
+function busSignText(bus,lineNames){
+ const name=lineNames.get(bus.route)||bus.name;
+ return name?name.replace(/\s+/g,''):'非载客';
+}
+let signCache=null;
+function drawBusSigns(c,view,zoom){
+ const now=performance.now(),revision=world.busGroundRevision?.();
+ if(!signCache||signCache.world!==world||signCache.rev!==revision||now>=signCache.until||
+    Math.hypot(x-signCache.x,y-signCache.y)>400){
+  const stops=new Map(),lines=new Map();
+  for(const {from,line} of silverService.services()){
+   lines.set(line.route,line.name);
+   if(stops.has(from))continue;
+   const p=transitPlatformPoint(transportStops.get(from),'公交');
+   if(p)stops.set(from,{x:p.x,y:p.y});
+  }
+  signCache={world,rev:revision,x,y,until:now+500,stops,lines};
+ }
+ const {stops,lines}=signCache;
+ const plate=(p,label,station)=>{
+  if(p.x<view.left-100||p.x>view.right+100||p.y<view.top-100||p.y>view.bottom+220)return;
+  c.save();c.translate(p.x,p.y);stand(c);
+  c.translate(station?40:0,station?-122:-73);
+  const size=clamp(1/zoom,.8,1.65);
+  c.scale(size,size);
+  c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle';
+  const width=Math.min(218,Math.ceil(c.measureText(label).width)+20);
+  c.fillStyle=station?'#f9edc7':'#102d32';c.strokeStyle=station?'#18594f':'#ffce65';c.lineWidth=1.5;
+  if(station){
+   c.beginPath();c.moveTo(0,11);c.lineTo(0,60/size);c.stroke();
+  }
+  c.beginPath();c.roundRect(-width/2,-12,width,24,station?4:7);c.fill();c.stroke();
+  c.fillStyle=station?'#134a41':'#ffdf7c';c.fillText(label,0,1,width-12);
+  c.restore();
+ };
+ for(const [name,p] of stops)plate(p,name,true);
+ for(const bus of renderedBuses.values())plate(bus,busSignText(bus,lines),false);
 }
 function manualBusChoices(){
  if(!world63OwnerPlay||!world||busWait||silverRide||coastRide||autoTrip||path.length||
