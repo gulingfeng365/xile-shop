@@ -4,7 +4,7 @@ import {roadVehicleFootprint,pedestrianVehicleBlocked} from '../site/city2d-traf
 import {footGait} from '../site/city2d-journey-guide.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
-import {streetStops} from '../site/city2d-geometry.js';
+import {streetStops,blocker} from '../site/city2d-geometry.js';
 import {parkingBays,throughLane} from '../site/city2d-streets.js';
 import {sampleNpcStreetMobility,npcCarOverlaps,NPC_CAR_CYCLE_MS} from '../site/city2d-npc-street-mobility.js';
 const world=region(simulate(0));
@@ -87,7 +87,7 @@ test('actual through-vehicle overlap remains excluded even after selecting a bay
 
 import {readFileSync} from 'node:fs';
 import {trackScene} from '../site/city2d-boulevard.js';
-import {avenues} from '../site/city2d-corridors.js';
+import {avenues,railClock} from '../site/city2d-corridors.js';
 import {tramPose} from '../site/city2d-npc-street-mobility.js';
 const page=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const route=avenues.find(q=>q.tram),station=route.stops[0];
@@ -114,10 +114,52 @@ test('unobserved or mismatched tram never offers a street boarding',()=>{
  const ms=800,tram=tramPose(block,ms,1),actors=render(block,0,ms,trackScene);
  const offer=new Function('world','x','y','society','roadBodies','tramPose',
   page.slice(page.indexOf('function nearbyBoardableTram('),page.indexOf('function updateStreetTramRide('))+'return nearbyBoardableTram()');
- const check=(t,bodies)=>offer(world,tram.x,tram.y+36,{trafficTime:()=>t},bodies,tramPose);
+ const check=(t,bodies,offset=36)=>offer(world,tram.x,tram.y+offset,{trafficTime:()=>t},bodies,tramPose);
  const bodies=actors.map(a=>a.tramBody);
  assert.equal(check(ms,bodies).dir,1);
+ assert.equal(check(ms,bodies,-36),null);
  assert.equal(check(null,bodies),null);
  assert.equal(check(ms,[]),null);
  assert.equal(check(ms,bodies.map(b=>({...b,x:b.x+100}))),null);
+});
+
+function streetRide(dir,ms=dir===1?800:4400){
+ const p=route.stops[3],tile=world.at(p.i*width,originY(p.j)),tram=tramPose(tile,ms,dir);
+ const runner=new Function('railClock','rail','world','tramPose','tile','tram','ms','readClock','walkable',`
+ const society={trafficTime:readClock},canvas={dataset:{}},tell=()=>{},roadBodies=[],path=[];
+ let x=tram.x,y=tram.y,streetTramRide={x,y,dir:tram.dir,boardedAt:tile.key,departure:ms};
+ ${page.slice(page.indexOf('function updateStreetTramRide('),page.indexOf('function tryStreetCarjack('))}
+ return (manual=false)=>{
+  if(manual)alightStreetTram();else updateStreetTramRide();
+  return {x,y,on:!!streetTramRide};
+ };
+ `);
+ let t=ms;
+ const run=runner(railClock,{mid:360,platform:86},world,tramPose,tile,tram,ms,()=>t,(u,v)=>!blocker('street',u,v,world,true));
+ return {tram,tile,step:(dt,manual=false)=>{t=dt==null?null:ms+dt;return run(manual)}};
+}
+for(const dir of [-1,1]){
+ test('same street tram crosses three blocks to the correct platform '+dir,()=>{
+  const {tram,tile,step}=streetRide(dir);
+  let last=tram.x;
+  for(let dt=0;dt<11900;dt+=40){
+   const q=step(dt);
+   assert.ok(q.on);
+   assert.ok((q.x-last)*dir>=-1e-5&&Math.abs(q.x-last)<17);
+   last=q.x;
+  }
+  assert.deepEqual(step(12800),{x:tile.x+631+dir*2520,y:tile.y+360+dir*86,on:false});
+ });
+ test('clock interruption or mid-block tap cannot eject a rider '+dir,()=>{
+  const {step}=streetRide(dir);
+  const current=step(3000);
+  assert.deepEqual(step(null),current);
+  assert.deepEqual(step(3000,true),current);
+ });
+}
+for(const dir of [-1,1])test('background gap stops at first station '+dir,()=>{
+ const {tile,step}=streetRide(dir);
+ const moving=step(4400);
+ assert.deepEqual(step(1000),moving);
+ assert.deepEqual(step(75000),{x:tile.x+631+dir*2520,y:tile.y+360+dir*86,on:false});
 });

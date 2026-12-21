@@ -7910,30 +7910,44 @@ function nearbyBoardableTram(){
  if(!Number.isFinite(ms))return null;
  for(const dir of [-1,1]){
   const tram=tramPose(tile,ms,dir);
-  if(tram&&tram.doors>=.6&&Math.hypot(tram.x-x,tram.y-y)<92&&
-   roadBodies.some(b=>b.kind==='tram'&&b.c===dir&&Math.hypot(b.x-tram.x,b.y-tram.y)<.01))return tram;
+  if(tram&&tram.doors>=.6&&(y-tram.y)*dir>0&&tile.avenue.stops[tile.avenue.station.index+dir]&&Math.hypot(tram.x-x,tram.y-y)<92&&
+   roadBodies.some(b=>b.kind==='tram'&&b.c===dir&&Math.hypot(b.x-tram.x,b.y-tram.y)<.01))return {...tram,departure:ms};
  }
  return null;
 }
-function updateStreetTramRide(){
- if(!streetTramRide)return;
- const tile=world.at(streetTramRide.x,streetTramRide.y)||world.at(x,y);
+function updateStreetTramRide(manual=false){
+ const ride=streetTramRide;
+ if(!ride)return false;
  const ms=society?.trafficTime?.();
- if(!Number.isFinite(ms))return;
- const tram=tramPose(tile,ms,streetTramRide.dir);
- if(tram){x=tram.x;y=tram.y;streetTramRide.x=tram.x;streetTramRide.y=tram.y;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)}
+ if(!Number.isFinite(ms)||ms<(ride.lastMs??ride.departure))return false;
+ const {dir,departure}=ride;
+ ride.originX??=ride.x;
+ const clock=railClock(ms,dir),cycles=clock.cycle-railClock(departure,dir).cycle;
+ // Two 1260-unit runs separate stations. A suspended tab may miss the entire door window.
+ const arrived=cycles>2||cycles===2&&clock.phase>=.3;
+ const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
+ const expected=ride.originX+dir*1260*(arrived?2:cycles+f*f*(3-2*f));
+ const tile=world.at(expected,ride.y);
+ // At the next stop the same opening phase repeats exactly two cycles later.
+ const tram=tramPose(tile,arrived?departure:ms,dir);
+ if(!tram||Math.abs(tram.x-expected)>.01||tram.y!==ride.y)return false;
+ ride.lastMs=ms;
+ x=ride.x=tram.x;y=ride.y=tram.y;
  canvas.dataset.passenger='有轨电车';
- if(tram?.doors>=.6&&tile?.avenue?.station&&streetTramRide.boardedAt!==tile.key){
-  streetTramRide.arrived=true;
+ if((manual||arrived)&&tram.doors>=.6&&tile.avenue.station){
+  const px=tile.x+631,py=tile.y+rail.mid+dir*rail.platform;
+  if(walkable(px,py,0)){
+   x=px;y=py;streetTramRide=null;delete canvas.dataset.passenger;
+   tell('已在'+tile.avenue.station.name+'站下车。');
+  }
  }
+ canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+ return !streetTramRide;
 }
 function alightStreetTram(){
- if(!streetTramRide)return false;
- const tile=world.at(x,y);
- const platform=tile?.avenue?.station?{x:tile.x+631,y:tile.y+rail.mid+rail.platform}:{x,y:y+36};
- x=platform.x;y=platform.y;streetTramRide=null;delete canvas.dataset.passenger;
- tell('已从电车下车。');
- return true;
+ if(updateStreetTramRide(true))return true;
+ tell('请等待电车到站开门。');
+ return false;
 }
 function tryStreetCarjack(){
  if(inDetention())return {error:'当前处于羁押状态，暂不可使用武器或装备。'};
@@ -8054,9 +8068,9 @@ function installStreetActions(){
   }
   const tram=nearbyBoardableTram();
   if(tram){
-   streetTramRide={dir:tram.dir,x:tram.x,y:tram.y,boardedAt:world.at(x,y)?.key};
+   streetTramRide={dir:tram.dir,x:tram.x,y:tram.y,departure:tram.departure};
    canvas.dataset.passenger='有轨电车';
-   tell('已上有轨电车，两侧车门已打开。到站后可下车。');
+   tell('已上有轨电车，下一站将自动下车。');
    return;
   }
   if(hijackedCar?.parked&&Math.hypot(hijackedCar.x-x,hijackedCar.y-y)<58){
