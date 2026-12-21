@@ -70,6 +70,9 @@ check('车门开放、离站、到达、同车续乘及折返按站序连续',()
   const {runs,policy,line}=table;
   const base=policy.offset+policy.period*1500000;
   for(const [i,r] of runs.entries()){
+   const exact=service.nextArrival(world,1800000000000,r.r.key,r.from);
+   assert.equal(service.at(world,exact,r.r.key)?.atStop,r.from);
+   assert.equal(service.nextArrival(world,exact,r.r.key,r.from),exact);
    const t=base+r.board+1,b=service.at(world,t,r.r.key);
    assert.equal(b.vehicleId,line.key);
    assert.equal(b.atStop,r.from);
