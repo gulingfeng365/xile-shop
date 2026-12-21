@@ -38,3 +38,21 @@ for(const fps of [15,30,60,120])for(const d of [1,-1]){
   }
  });
 }
+
+import {readFileSync} from 'node:fs';
+const page=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+const reserve=new Function('roadTime','busPhase','localBuses','busRightOfWay','world','silverTraffic','localRoadBody','cam',`
+ const world63OwnerPlay=true,society={roadClockPaused:()=>false};
+ ${page.slice(page.indexOf('   const busPriority=world63OwnerPlay'),page.indexOf('   const moving=world63OwnerPlay'))}
+ return busPriority;
+`);
+for(const d of [-1,1])for(const lag of [0,250,800])test('campus bus reserves from visible phase after '+lag+'ms draw, direction '+d,()=>{
+ const t=d>0?120000:route.cycleMs-120000,bus=sample(null,t),times=[];
+ const cam={left:bus.x-150,right:bus.x+150,top:bus.y-150,bottom:bus.y+150};
+ const groups=reserve(t-lag,t,[bus],createTransitPriority(),world,(k,at)=>{times.push(at);return sample(k,at)},footprint,cam);
+ assert.ok(groups.length);
+ assert.ok(times.every(at=>at>t),'reservation sampled behind the rendered bus');
+ assert.ok(times.at(-1)>=t+3420);
+ const future=sample(null,t+3350);
+ assert.ok(groups[0].some(b=>stationaryRoadOverlap(footprint(future),b)));
+});
