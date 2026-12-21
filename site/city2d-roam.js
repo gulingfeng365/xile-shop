@@ -148,7 +148,7 @@ function genericPlots(key,dense,terrain,zone,reserve,center,years){
     }
     return plots
 }
-export function expand(world,years,register,survey=false){
+export function expand(world,years,register,survey=false,fringe=null){
   const core=world.at,coreW=world.w,coreH=world.h,cache=new Map();
   const shops=new Map(),cleared=new WeakSet();
   let busGroundRevision=0;
@@ -245,7 +245,8 @@ export function expand(world,years,register,survey=false){
     if(cache.has(key))return cache.get(key);
     const old=legacyBlock(i,j)||national&&(landmarks.some(q=>q.i===i&&q.j===j)||districts.some(([,a,b])=>i===a&&j===b));
     const unplanned=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j);
-    const urban=unplanned&&urbanFootprint(i,j);
+    const urban=unplanned&&(urbanFootprint(i,j)??(national&&fringe&&!works.has(key)&&!sites.has(key)&&
+      countryside(i,j).name!=='境外水域'?fringe(i,j):null));
     const reserve=unplanned&&!urban&&(national?countryside(i,j):reserveAt(i,j));
     const [name,a,b,zone,title]=reserve?[reserve.name,Infinity,Infinity,reserve.zone]:district(i,j);
     const distance=Math.hypot(i-a,j-b);
