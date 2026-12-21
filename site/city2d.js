@@ -3566,7 +3566,7 @@ if(visualReturn){
   }
   const active=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive&&!streetTramRide;
-  saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null,autoTrip);
+  saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null,autoTrip,active&&running);
   const waiting=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !silverRide&&(busWait||['verify-wait','verify-approach','approach'].includes(autoTrip?.state))&&canPlanAtFeet();
   saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,busWait);
@@ -3651,8 +3651,10 @@ function revealStreetView(){
    busCaption.textContent='正在核对候车点「'+queued.leg.from+'」和实车班次。';
   }
   if(target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
-     !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)&&world.at(target.x,target.y)&&walkable(target.x,target.y,0))
+     !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)&&world.at(target.x,target.y)&&walkable(target.x,target.y,0)){
    guideWalkingDestination(target.name,target.x,target.y);
+   if(target.running&&personalWalkActive&&waypoint?.transit)setFootRunning(true);
+  }
  }
 }
 function frame(t){
@@ -5015,12 +5017,15 @@ function jump(){
 }
 $('jump').onclick=jump;
 if(world63OwnerPlay)$('run').title='切换跑步／慢走，导航时也有效；按住 Shift 临时跑步';
+function setFootRunning(value){
+ running=value;$('run').textContent=running?'慢走':'跑步';
+ $('run').setAttribute('aria-pressed',running);
+}
 $('run').onclick=()=>{
   if(silverRide||coastRide||streetTramRide)return;
   if(roadTrip){parkAssist();return}
   if(car){toggleRace();return}
-  running=!running;$('run').textContent=running?'慢走':'跑步';
-  $('run').setAttribute('aria-pressed',running);canvas.focus({preventScroll:true})
+  setFootRunning(!running);canvas.focus({preventScroll:true})
 };
 // Navigation to a car belongs to Find a Place. The map button is only
 // the existing in-world interaction at a real door or while driving.
