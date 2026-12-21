@@ -117,11 +117,11 @@ function* regionalWork(world,spec){
  return route;
 }
 
-// One visible circuit and three off-camera planning candidates per map viewer.
+// Nearby buses may be visible together on separate roads.
 // Its selected vehicle is still driven by the shared canonical time phase;
 // selection and local geometry validation never advance the timetable.
 export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>null}){
- let candidate=null,service=null,scene=null,revision,shortlist=[],finder=null;
+ let local=[],scene=null,revision,shortlist=[],finder=null;
  const vicinity=envelopeIndex(specs,1200);
  const runs=s=>s.runs??[s];
  const serves=(s,key)=>s&&(s.key===key||s.runs?.some(r=>r.key===key));
@@ -145,12 +145,12 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
  const scope=world=>{
   const stamp=world?.busGroundRevision?.()??0;
   if(scene!==world||stamp!==revision){
-   scene=world;revision=stamp;candidate=null;service=null;shortlist=[];cache.clear()
+   scene=world;revision=stamp;local=[];shortlist=[];cache.clear()
   }
  };
  const adapter=spec=>{
   if(!cache.has(spec.key)){
-   const keep=new Set([candidate?.key,finder?.key,...shortlist.map(s=>s.key)]);
+   const keep=new Set([...local.map(s=>s.key),finder?.key,...shortlist.map(s=>s.key)]);
    while(cache.size>=18){
     const oldest=[...cache.keys()].find(key=>!keep.has(key));
     if(!oldest)break;
@@ -168,15 +168,15 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
                                       Math.max(0,s.bounds.north-p.y,p.y-s.bounds.south));
  function select(world,x,y){
   scope(world);
-  // For the two tight lakeside envelopes the threshold plus the 1,300u
-  // vehicle view radius stays below the surveyed >3,000u separation.
-  if(scene===world&&candidate&&near(candidate,x,y,candidate.surveyedEnvelope?1500:1900))return;
-  const chosen=world&&Number.isFinite(x)&&Number.isFinite(y)?vicinity.at(x,y).filter(s=>near(s,x,y,1200))
-   .sort((a,b)=>distance(a,x,y)-distance(b,x,y)||(a.key<b.key?-1:a.key>b.key?1:0))[0]:null;
-  if(scene===world&&chosen===candidate)return;
-  scene=world;candidate=chosen;service=chosen?adapter(chosen):null;
+  local=world&&Number.isFinite(x)&&Number.isFinite(y)?vicinity.at(x,y)
+   .filter(s=>near(s,x,y,1200)).sort((a,b)=>distance(a,x,y)-distance(b,x,y)||a.key.localeCompare(b.key)):[];
+  for(const s of local)adapter(s);
  }
- const valid=world=>{scope(world);return service};
+ function current(world,key){
+  scope(world);
+  const s=local.find(s=>serves(s,key));
+  return s&&cache.get(s.key);
+ }
  function finderStatus(world){
   scope(world);
   if(!world||!finder)return null;
@@ -200,8 +200,19 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
   return null
  }
  return {
-  pump(world,p){select(world,p.x,p.y);return service?.pump(world,p)??0},
-  state(world,x,y){select(world,x,y);return service?.state(world,x,y)??'out-of-area'},
+  pump(world,p){
+   select(world,p.x,p.y);
+   for(const s of local){
+    const a=cache.get(s.key);
+    if(a.state(world,p.x,p.y)==='validating')return a.pump(world,p);
+   }
+   return 0
+  },
+  state(world,x,y){
+   select(world,x,y);
+   const states=local.map(s=>cache.get(s.key).state(world,x,y));
+   return ['validating','operating','unavailable'].find(v=>states.includes(v))??'out-of-area';
+  },
   requestFinder(world,query){
    scope(world);
    finder=byExactFinder.get(destinationSearchTerm(query))??null;
@@ -270,16 +281,16 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
    }
    return false
   },
-  services(world){return valid(world)?service.services(world):[]},
-  nearby(world,t,x,y){return valid(world)?service.nearby(world,t,x,y):[]},
-  at(world,t,key){return valid(world)&&serves(candidate,key)?service.at(world,t,key):null},
+  services(world){scope(world);return local.flatMap(s=>cache.get(s.key).services(world))},
+  nearby(world,t,x,y){scope(world);return local.flatMap(s=>cache.get(s.key).nearby(world,t,x,y))},
+  at(world,t,key){return current(world,key)?.at(world,t,key)??null},
   platform,
   arrived(world,t,ride){
-   if(!valid(world)||!serves(candidate,ride?.key)||!service.arrived(world,t,ride))return null;
+   if(!current(world,ride?.key)?.arrived(world,t,ride))return null;
    const p=platform(world,ride.to,ride.key);
    return p?{x:p.x,y:p.y}:null
   },
-  nextArrival(world,t,key,stop){return valid(world)&&serves(candidate,key)?service.nextArrival(world,t,key,stop):null},
+  nextArrival(world,t,key,stop){return current(world,key)?.nextArrival(world,t,key,stop)??null},
  };
 }
 
@@ -312,9 +323,9 @@ export function* surveyStopNetwork(world,lines,stops){
 // Extend only ordinary district loops. Each accepted group keeps one bus,
 // a single timetable and a common physical home curb. Recheck the entire
 // enlarged area against every other bus before admitting each new leg.
-export function interlineDistricts(release,extras){
+export function interlineDistricts(release,extras,adjacent=false){
  const primary=release.primary.slice(),pending=release.pending.slice();
- const keys=new Set(primary.map(s=>s.key)),hubs=new Map(),index=envelopeIndex(primary,2400);
+ const keys=new Set(primary.flatMap(s=>s.runs??[s]).map(s=>s.key)),hubs=new Map(),index=envelopeIndex(primary,2400);
  const home=p=>[p.city,p.i,p.j,p.name].join(':');
  const eligible=s=>s.key.startsWith('city-physical-bus:')&&s.surveyedEnvelope&&
   s.stops.every(p=>!p.busCurb&&!p.surveyedFoot&&!p.village&&(p.heading??-1)===-1);
@@ -327,7 +338,10 @@ export function interlineDistricts(release,extras){
   if(index.around({bounds}).some(q=>{
    if(q.key===prior?.key)return false;
    const p=q.bounds;
-   return Math.max(p.west-bounds.east,bounds.west-p.east,p.north-bounds.south,bounds.north-p.south)<2400;
+   // Both rectangles already include the rotating chassis plus 8 units
+   // on every side. Keep the full legacy margin for unsurveyed traffic.
+   const gap=adjacent&&q.surveyedEnvelope?0:2400;
+   return Math.max(p.west-bounds.east,bounds.west-p.east,p.north-bounds.south,bounds.north-p.south)<gap;
   })){pending.push(s);continue}
   const group=prior?{...prior,bounds,runs:[...(prior.runs??[prior]),s]}:s;
   if(prior)primary[i]=group;
