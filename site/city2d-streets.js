@@ -555,7 +555,9 @@ export function installStreetLights(tile,coreBoxes=[]){
  }else if(!tile.key){
   // The north-east corner is the only footway from the Silver curb
   // around the shop to the metro. A post at x=493 seals that turn.
-  for(const x of [55,221,350,607,779])admit(x,cy-(localLane+9),113,56);
+  for(const x of [55,221,350,607])admit(x,cy-(localLane+9),113,56);
+  // Keep the shop corner open between its east wall and the metal cabinet.
+  admit(824,164,113,56);
   admit(520,16,113,56);
   for(const x of [20,346,493,803])admit(x,cy+(localLane+(x===20?28:9)),113,56)
  }else{
