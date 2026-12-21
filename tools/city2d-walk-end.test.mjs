@@ -108,3 +108,37 @@ test('point search respects surface occupancy directly over a tunnel',()=>{
  assert.ok(occupied([below,above])(420,rail.mid));
  assert.ok(occupied([{...above,level:undefined}])(420,rail.mid));
 });
+
+import {destinationSurveyCells,nearbyDestinations,usableDestination} from '../site/city2d-destination-search.js';
+function slowSurvey(cost,cancel=false){
+ const cells=[],tasks=[],items=[];
+ const shortcuts={isConnected:true,replaceChildren(){items.length=0},append:b=>items.push(b),get childElementCount(){return items.length}};
+ const launch=new Function('destinationSurveyCells','nearbyDestinations','usableDestination','tasks','shortcuts','cost','cells',`
+ let now=0,finderNearbyTicket=1;
+ const performance={now:()=>now},setTimeout=f=>tasks.push(f),UI_PATH_SLICE_MS=14,
+  $=()=>({open:true}),silverService={services:()=>[]},destinationTile=(i,j)=>[i,j],
+  tileDestinationEntries=cell=>{
+   now+=cost;cells.push(cell.join(','));
+   return [{name:'door'+cell,key:'real'+cell,near:cell,point:()=>cell}];
+  },walkable=()=>true,document={createElement:()=>({})},button=name=>({name,dataset:{},append(){}}),
+  destinationDistanceLabel=String,metresFor=n=>n;
+ ${section('function fillNearbyDestinationShortcuts(','function openDestinationFinder(')}
+ fillNearbyDestinationShortcuts(shortcuts,1,false,{i:50,j:60},[50,60]);
+ return ()=>finderNearbyTicket++;
+ `)(destinationSurveyCells,nearbyDestinations,usableDestination,tasks,shortcuts,cost,cells);
+ if(cancel)launch();
+ for(let i=0;i<12&&tasks.length;i++)tasks.shift()();
+ return {cells,items,pending:tasks.length};
+}
+for(const cost of [1,6,16])test('nearby doors finish once across '+cost+' ms tile slices',()=>{
+ const {cells,items,pending}=slowSurvey(cost);
+ assert.equal(pending,0);
+ assert.equal(cells.length,9);
+ assert.equal(new Set(cells).size,9);
+ assert.equal(items.length,9);
+ assert.equal(items[0].name,'door50,60');
+});
+test('a superseded nearby survey cannot publish stale destinations',()=>{
+ const result=slowSurvey(16,true);
+ assert.equal(result.items.length,0);assert.equal(result.cells.length,1);
+});

@@ -6954,7 +6954,6 @@ if(national){
 }
 function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,worldPoint){
  if(ticket!==finderNearbyTicket||!$('travel').open||!shortcuts.isConnected)return;
- const sliceUntil=performance.now()+UI_PATH_SLICE_MS;
  const closeEntries=[];
  // Add only confirmed operating bus stops; the generic corner marker is
  // not proof that a bus can actually be boarded there.
@@ -6967,35 +6966,46 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
  // A 3×3 local survey is enough for the first nearby list and keeps the
  // click path off the 25-tile world.at walk.
  const cells=destinationSurveyCells(localCell,[],9);
- for(const cell of cells){
-  if(performance.now()>sliceUntil){setTimeout(()=>fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,worldPoint),0);return}
-  closeEntries.push(...tileDestinationEntries(destinationTile(...cell)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
+ // Resume the same iterator after a slow tile. Recreating it on each
+ // timeout prevents the outer cells from ever reaching the shortlist.
+ function scan(){
+  if(ticket!==finderNearbyTicket||!$('travel').open||!shortcuts.isConnected)return;
+  const until=performance.now()+UI_PATH_SLICE_MS;
+  do{
+   const step=cells.next();
+   if(step.done){renderNearby();return}
+   closeEntries.push(...tileDestinationEntries(destinationTile(...step.value)).filter(q=>!/^door:(?:home$|bus$|stop|metro|tram)/.test(q.key)));
+  }while(performance.now()<until);
+  setTimeout(scan,0);
  }
- const ranked=closeEntries
-  .filter(entry=>Array.isArray(entry.near)&&Number.isFinite(worldPoint?.[0]))
-  .map(entry=>({entry,distance:Math.hypot(entry.near[0]-worldPoint[0],entry.near[1]-worldPoint[1])}))
-  .sort((a,b)=>a.distance-b.distance||a.entry.key.localeCompare(b.entry.key))
-  .slice(0,16)
-  .map(row=>row.entry);
- const close=nearbyDestinations(ranked,worldPoint,{
-  resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
- });
- shortcuts.replaceChildren();
- for(const {entry,distance} of close){
-  const choice=button(entry.name,()=>{
-   const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
-   if(current)selectFormalDestination(entry.name,current);
-   else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
+ scan();
+ function renderNearby(){
+  const ranked=closeEntries
+   .filter(entry=>Array.isArray(entry.near)&&Number.isFinite(worldPoint?.[0]))
+   .map(entry=>({entry,distance:Math.hypot(entry.near[0]-worldPoint[0],entry.near[1]-worldPoint[1])}))
+   .sort((a,b)=>a.distance-b.distance||a.entry.key.localeCompare(b.entry.key))
+   .slice(0,16)
+   .map(row=>row.entry);
+  const close=nearbyDestinations(ranked,worldPoint,{
+   resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
   });
-  choice.dataset.destination=entry.key;
-  if(entry.busSide)choice.dataset.busSide=entry.busSide;
-  const detail=document.createElement('small');detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));choice.append(detail);
-  shortcuts.append(choice);
- }
- if(!shortcuts.childElementCount){
-  const hint=document.createElement('p');
-  hint.textContent=lookupOnly?'附近暂未核对到步行入口，可以按名称搜索。':'附近暂未核对到步行入口。可搜索地点，或在地图上选点。';
-  shortcuts.append(hint);
+  shortcuts.replaceChildren();
+  for(const {entry,distance} of close){
+   const choice=button(entry.name,()=>{
+    const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
+    if(current)selectFormalDestination(entry.name,current);
+    else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
+   });
+   choice.dataset.destination=entry.key;
+   if(entry.busSide)choice.dataset.busSide=entry.busSide;
+   const detail=document.createElement('small');detail.textContent='直线 '+destinationDistanceLabel(metresFor(distance));choice.append(detail);
+   shortcuts.append(choice);
+  }
+  if(!shortcuts.childElementCount){
+   const hint=document.createElement('p');
+   hint.textContent=lookupOnly?'附近暂未核对到步行入口，可以按名称搜索。':'附近暂未核对到步行入口。可搜索地点，或在地图上选点。';
+   shortcuts.append(hint);
+  }
  }
 }
 function openDestinationFinder(shortcut=null){
