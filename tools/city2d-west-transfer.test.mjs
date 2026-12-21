@@ -381,3 +381,21 @@ test('roof sign follows current route, never the shared vehicle or a made-up num
  assert.equal(sign({name:'社区接驳'},names),'社区接驳');
  assert.equal(sign({},names),'非载客');
 });
+
+test('civic and Xuelin holds unload once and stay empty before departure',async()=>{
+ const {scheduledBusRiders}=await import('../site/city2d-npc-street-mobility.js');
+ const {civicFeederAt}=await import('../site/city2d-apricot-civic-bus.js');
+ const {xuelinBusAt}=await import('../site/city2d-xuelin-bus.js');
+ const route={key:'test',cycleMs:38000,stations:['甲','乙'].map(name=>({name,footX:5,footY:2,doorX:0,doorY:2})),
+  legs:[0,1].map(i=>({travel:10000,poses:[{travel:0,x:i,y:0,length:0,angle:0},{travel:10000,x:1-i,y:0,length:1,angle:0}]}))};
+ for(const [at,end] of [[t=>civicFeederAt(t,{period:50000,hold:12000,offset:0,route}),50000],
+  [t=>xuelinBusAt(t,{proof:true,period:50000,departures:[0],local:route}),38000]]){
+  const sample=t=>scheduledBusRiders([at(t)],t);
+  const rider=sample(end-1000).onboard[0];
+  assert.equal(sample(end+1000).people[0].id,rider.id);
+  assert.equal(sample(end+1000).people[0].travel,'下车');
+  assert.equal(sample(end+7000).onboard.length+sample(end+7000).people.length,0);
+  assert.equal(sample(end+13000).people.length,0);
+  assert.equal(sample(end+17000).people[0].travel,'上车');
+ }
+});
