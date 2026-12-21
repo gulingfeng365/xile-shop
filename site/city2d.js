@@ -5693,6 +5693,20 @@ function busSignText(bus,lineNames){
  const name=lineNames.get(bus.route)||bus.name;
  return name?name.replace(/\s+/g,''):'非载客';
 }
+function busCompanion(bus,mobility){
+ if(!bus)return '';
+ const id=bus.vehicleId??bus.route;
+ if(mobility?.onboard?.some(p=>p.vehicle===id&&p.stop===bus.nextStop))return ' · 有乘客同行';
+ const action=mobility?.people?.find(p=>p.vehicle===id&&['上车','下车'].includes(p.travel));
+ return action?' · 乘客正在'+action.travel:'';
+}
+function clearBusLabel(y,x,w,h,occupied){
+ for(;;){
+  const hit=occupied.find(b=>Math.abs(x-b.x)<w+b.w+4&&Math.abs(y-b.y)<h+b.h+4);
+  if(!hit)return y;
+  y=hit.y-hit.h-h-5;
+ }
+}
 let signCache=null;
 function drawBusSigns(c,view,zoom){
  const now=performance.now(),revision=world.busGroundRevision?.();
@@ -5708,14 +5722,26 @@ function drawBusSigns(c,view,zoom){
   signCache={world,rev:revision,x,y,until:now+500,stops,lines};
  }
  const {stops,lines}=signCache;
+ const occupied=[],angle=c.orbit||0,cs=Math.cos(angle),sn=Math.sin(angle);
+ const projected=p=>({x:p.x*cs-p.y*sn,y:(p.x*sn+p.y*cs)*(angle&&!c.flatOrbit?groundPitch:1)});
+ for(const bus of renderedBuses.values()){
+  const door=streetBusStandingPoint(bus);
+  if(door){
+   const p=projected(door);
+   occupied.push({x:p.x,y:p.y-44,w:25,h:10});
+  }
+ }
  const plate=(p,label,station)=>{
   if(p.x<view.left-100||p.x>view.right+100||p.y<view.top-100||p.y>view.bottom+220)return;
   c.save();c.translate(p.x,p.y);stand(c);
-  c.translate(station?40:0,station?-122:-73);
+  const pos=projected(p),cx=pos.x+(station?40:0);
   const size=clamp(1/zoom,.8,1.65);
-  c.scale(size,size);
   c.font='bold 14px system-ui';c.textAlign='center';c.textBaseline='middle';
   const width=Math.min(218,Math.ceil(c.measureText(label).width)+20);
+  const w=width*size/2,h=12*size;
+  const cy=clearBusLabel(pos.y-(station?122:96),cx,w,h,occupied);
+  occupied.push({x:cx,y:cy,w,h});
+  c.translate(cx-pos.x,cy-pos.y);c.scale(size,size);
   c.fillStyle=station?'#f9edc7':'#102d32';c.strokeStyle=station?'#18594f':'#ffce65';c.lineWidth=1.5;
   if(station){
    c.beginPath();c.moveTo(0,11);c.lineTo(0,60/size);c.stroke();
@@ -5724,8 +5750,8 @@ function drawBusSigns(c,view,zoom){
   c.fillStyle=station?'#134a41':'#ffdf7c';c.fillText(label,0,1,width-12);
   c.restore();
  };
- for(const [name,p] of stops)plate(p,name,true);
  for(const bus of renderedBuses.values())plate(bus,busSignText(bus,lines),false);
+ for(const [name,p] of stops)plate(p,name,true);
 }
 function manualBusChoices(){
  if(!world63OwnerPlay||!world||busWait||silverRide||coastRide||autoTrip||path.length||
@@ -5927,7 +5953,7 @@ function updateSilverBus(confirmedPhase=null){
   if(bus){[x,y]=[bus.x,bus.y];silverRide.awaitingPoseUntil=0;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
    if(apricotLocal.owns(bus.route)&&Number.isFinite(now))canvas.dataset.busPhase=now;
   }
-  label(silverRide.line.label+' · 前往 '+silverRide.to+(bus?'':' · 正在恢复时钟'));
+  label(silverRide.line.label+' · 前往 '+silverRide.to+(bus?busCompanion(bus,npcStreetMobility):' · 正在恢复时钟'));
   return;
  }
  const leg=busWait;
