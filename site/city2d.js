@@ -5921,6 +5921,26 @@ function needsCurbApproach(leg,curb=transitPlatformPoint(transportStops.get(leg.
  if(![campusFederalBus.key,federalAvenueBus.key].includes(leg.line.route))return false;
  return !curb||Math.hypot(x-curb.x,y-curb.y)>=2;
 }
+function remoteBusApproach(trip){
+ const leg=trip.leg;
+ const service=campusFederalValidation.approachService(world,leg)??regionalBus.approachService(world,leg);
+ if(!service||service==='validating')return service;
+ const platform=n=>transitPlatformPoint(transportStops.get(n),'公交');
+ const p=platform(leg.from);
+ if(!p||Math.hypot(x-p.x,y-p.y)<=4000&&matchingBusLine(leg))return null;
+ const rev=world.busGroundRevision?.()??0;
+ const job=trip.approachSearch;
+ if(!job||job.x!==x||job.y!==y||job.rev!==rev){
+  const search=surveyBusWalks({x,y},trip.destination,[service],platform,{width:world.w,passable:(u,v)=>walkable(u,v,0),
+   roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
+  trip.approachSearch={x,y,rev,search};
+ }
+ const {done,value}=trip.approachSearch.search.next();
+ if(!done)return 'validating';
+ delete trip.approachSearch;
+ if(!value||value.checkedStart.x!==p.x||value.checkedStart.y!==p.y)return null;
+ return {...p,name:leg.from,walkingProof:value.accessProof};
+}
 function updateAutoTrip(){
  if(!autoTrip)return;
  canvas.dataset.autoTrip=autoTrip.state;
@@ -5937,6 +5957,16 @@ function updateAutoTrip(){
   }
   if(!society?.visualReturnScope()||!society.live()||society.roadClockPaused()!==false||document.hidden)return;
   const leg=trip.leg;
+  if(trip.state==='verify-approach'&&trip.longEgress&&trip.legs.length===1){
+   if(walkingSheetOpen()||footRoutePaused())return;
+   const target=remoteBusApproach(trip);
+   if(target==='validating')return;
+   if(target){
+    busHud.hidden=true;trip.state='approach';
+    if(startAutoWalk(target,true))return;
+    cancelAutoTrip();tell('未能继续走向原站台。');return;
+   }
+  }
   if(!matchingBusLine(leg)){
    if(silverService.localState(leg.line.route)==='validating'||
       apricotLocal.pendingRoute?.(world,leg.line.route)||
