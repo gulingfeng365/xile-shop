@@ -142,3 +142,30 @@ test('parallel car and rejected duplicate frame do not jam the adjacent lane',()
  assert.equal(f.read(spec.key).phase,start+200);
 });
 import {localLane} from '../site/city2d-grid.js';
+
+import {campusFederalBus} from '../site/city2d-campus-federal-bus.js';
+import {compiledPhysicalBusAt} from '../site/city2d-physical-bus.js';
+const campus=compilePhysicalBus(world,campusFederalBus);
+const scheduled=t=>({...compiledPhysicalBusAt(t,campus),vehicleId:campusFederalBus.key+':vehicle'});
+for(const dt of [16,80,250])test('University East: a queued street bus behind the door blocks the entire scheduled hull '+dt,()=>{
+ const at=scheduled(100);
+ assert.equal(at.atStop,'大学路东站');
+ const queue=footprint({route:'h11593/9465/-1',bus:true,x:at.footX+128.25,y:at.footY+36.94,angle:Math.PI});
+ assert.ok(stationaryRoadOverlap(footprint(at),queue));
+ const routes=[scheduled],nodes=[],f=createDispatch({routes,nodes,initialMs:100});
+ assert.equal(f.read(at.route).boardable,false);
+ assert.ok(f.advance({motionMs:100+dt,bodies:[queue]}));
+ const held=f.read(at.route);
+ assert.equal(held.boardable,false);
+ assert.equal(held.phase,100);
+ assert.equal(held.reason,'traffic');
+ const restored=createDispatch({routes,nodes,initialMs:100+dt,checkpoint:f.snapshot()});
+ assert.deepEqual(restored.read(at.route),held);
+ for(const host of [f,restored]){
+  assert.ok(host.advance({motionMs:100+2*dt,bodies:[{...queue,route:'other',y:at.y+72}]}));
+  const open=host.read(at.route);
+  assert.equal(open.phase,100+dt);
+  assert.equal(open.boardable,true);
+  assert.equal(open.vehicleId,at.vehicleId);
+ }
+});
