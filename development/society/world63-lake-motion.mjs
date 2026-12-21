@@ -42,6 +42,10 @@ export function beginTrialLakeMotion({trial,player,officialWorld,clock,anchor,ve
    last=next.worldMs;motion=phase(next);start=end;
    return true;
   },
+  // Compare with the host's post-integration tick. Never steer toward it.
+  matchesFoot(foot){
+   return !closed&&pair(foot)&&foot.every((v,i)=>Math.abs(v-start[i])<=1e-7);
+  },
   cancel(){abort()},
   // The consumer must still check the full official lake geometry, every
   // segment, current clock, saved life, sequence and version in the trial.
