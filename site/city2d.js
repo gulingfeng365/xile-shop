@@ -6383,7 +6383,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   preview=planWithBudget();
   describe(preview.plan);
  };
- describe(preview.plan);
+ // Only a sampled plan may start the one-shot long walk survey.
  tripConfirm.onclick=()=>{
   if(!canPlanAtFeet()){closeTripApproval();tell('当前位置不能开始自动出行，请先回到街上。');return}
   const fresh=planWithBudget();
