@@ -5,11 +5,11 @@ import {streetTop,coreI,coreJ,national} from '../site/city2d-grid.js';
 import {installation} from '../site/city2d-junction.js';
 import {signalPhase} from '../site/city2d-streets.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
-import {createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from '../site/city2d-traffic.js';
+import {replayRoadLevel,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from '../site/city2d-traffic.js';
 import {clearDriveHull,sweptDriveGround} from '../site/city2d-drive-ground.js';
 if(!national)throw Error('Set CITY_NATIONAL=1');
 const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});
-const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',route:v.route,level:'surface'});
+const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',route:v.route,level:replayRoadLevel(w,v)});
 const resumeGround=(from,to,body)=>sweptDriveGround({...from,heading:from.angle},{...to,heading:to.angle},(x,y,a)=>{
  const tile=w.at(x,y);
  return !tile.place?.bend&&!tile.avenue&&!tile.network?.tunnel&&!tile.lake&&clearDriveHull(w,[body.halfLength,body.halfWidth],x,y,a)
