@@ -97,3 +97,26 @@ test('practice uses real roads and a fresh isolated balance',national,()=>{
   assert.equal(r.pay(),false);
  }
 });
+
+test('failed ETC waits for explicit manual payment or a new approach',national,()=>{
+ for(const fps of [25,60,120])for(const retry of [false,true]){
+  const q=motorway(...seats[0].center.map(x=>x*24000),17,{surveyOnly:true});
+  const g=q.gates[0],calls=[];
+  q.at=g.at-1;q.speed=100;q.etc=true;
+  q.issue=(_,method)=>calls.push(method)>1;
+  const tick=back=>drive(q,1/fps,true,0,false,back,660,410);
+  for(let i=0;i<fps;i++)tick(false);
+  assert.deepEqual(calls,['ETC']);
+  assert.equal(q.waitingGate,g);assert.equal(q.speed,0);
+  drive(q,1/fps,false,0,false,true,660,410);tick(false);
+  assert.deepEqual(calls,['ETC']);
+  if(retry){
+   for(let i=0;i<fps;i++)tick(true);
+   assert.ok(q.at<g.at);
+   for(let i=0;i<fps*2;i++)tick(false);
+  }else assert.ok(passGate(q,g,'人工'));
+  tick(false);
+  assert.deepEqual(calls,['ETC',retry?'ETC':'人工']);
+  assert.ok(g.paid&&!q.waitingGate&&q.at>g.at)
+ }
+});
