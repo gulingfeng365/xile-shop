@@ -93,7 +93,7 @@ export function apricotNetwork({now=()=>performance.now()}={}){
    tables.clear();checked.clear();cache.clear();jobs.clear()
   }
  }
- const forStop=name=>apricotLines.filter(l=>l.stops.some(s=>s.name===name));
+ const forStop=name=>byKey.has(name)?[byKey.get(name)]:apricotLines.filter(l=>l.stops.some(s=>s.name===name));
  function pump(w,{x,y,radius=1400,priority,finder=false,budgetMs=2,maxSteps=256}={}){
   reset(w);
   const forced=byKey.get(priority);
