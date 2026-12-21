@@ -136,3 +136,17 @@ test('a long queue beside West Station leaves the station-to-bus walk open',()=>
  }
  assert.ok(queued);
 });
+
+import {readFileSync} from 'node:fs';
+const entry=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+const effort=new Function('base','destination','walkingStationDistance','transitPlatformPoint','transportStops',
+ entry.slice(entry.indexOf(' const walkOf=plan=>'),entry.indexOf(' let chosen=base.plan;'))+'return walkOf(base.plan)');
+for(const [from,to] of [[old,west],[west,old]])test('compare rail with the entire verified bus walk from '+from.name,()=>{
+ const cfg=options(from,to),plan=planVerifiedPublicTrip(cfg);
+ const [a,b]=plan.legs,p=floorPoint(a.to),q=floorPoint(b.from);
+ const lower=Math.hypot(p.x-q.x,p.y-q.y)+Math.hypot(from.x-floorPoint(a.from).x,from.y-floorPoint(a.from).y)+
+  Math.hypot(to.x-floorPoint(b.to).x,to.y-floorPoint(b.to).y);
+ const cost=effort({from,plan},to,cfg.verifiedWalking,s=>s,points);
+ assert.ok(Number.isFinite(cost)&&cost>=lower-1e-5,'compared '+cost+' against minimum '+lower);
+ assert.equal(cost,plan.walkingDistance);
+});
