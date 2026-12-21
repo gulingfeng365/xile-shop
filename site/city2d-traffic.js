@@ -604,7 +604,7 @@ function passageDelay(route){
 export function createRoadClearance(){
  const tracked=new Map();
  let last=null;
- return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world)=>{
+ return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world,berths=[])=>{
   if(!Number.isFinite(time)){tracked.clear();last=null;return traffic}
   const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));
   if(last!=null&&time<last-1){tracked.clear()}
@@ -683,6 +683,17 @@ export function createRoadClearance(){
    const at=f=>({...prior,...(lane?.(f)??{x:prior.x+dx*f,y:prior.y+dy*f})});
    const point=ratio===1?v:at(ratio);
    const next=ratio===1?v:{...v,x:point.x,y:point.y,angle:point.angle,spin:prior.spin};
+   // A delayed ambient bus can still have the yaw of a different
+   // block's curb. Ease back into the actual straight through lane.
+   if(prior.bus&&prior.axis===0&&prior.d===-1&&/^h[0-9]/.test(v.route)&&ratio<1&&
+      Math.abs(prior.angle-Math.PI)<.1&&prior.x>next.x){
+    const bay=berths.find(b=>b.campusEast&&Math.abs(prior.x-b.x)<520&&Math.abs(prior.y-b.y-40)<=10);
+    if(bay){
+     const shift=(prior.x-next.x)*.04;
+     next.angle=prior.angle+Math.max(-shift/10,Math.min(shift/10,Math.PI-prior.angle));
+     next.y=prior.y+Math.max(-shift,Math.min(shift,bay.y+40-prior.y));
+    }
+   }
    const nearSweep=blockers.filter(b=>Math.max(prior.x,next.x)>b.x-530&&Math.min(prior.x,next.x)<b.x+530&&
     Math.max(prior.y,next.y)>b.y-530&&Math.min(prior.y,next.y)<b.y+530);
    const before=nearSweep.length?footprint(prior):null;

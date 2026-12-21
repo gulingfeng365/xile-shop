@@ -129,7 +129,7 @@ function blockedBerths(berths,solid){
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[]}={})=>{
+ return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
@@ -144,6 +144,18 @@ export function createAmbientMotion(){
   // sample has moved offscreen. Keep the hull in the normal obstacle list.
   if(aidStops?.size)for(const [key,entry] of previous){
    if(aidStops.has(key)&&!entry.car.bus)pending.set(key,entry.car);
+  }
+  // Continue a delayed street queue after its last timetable sample.
+  const clearing=new Set();
+  if(resumeGround)for(const [key,entry] of previous){
+   const {car,body}=entry;
+   if(pending.has(key)||!(entry.held||entry.clearing)||Math.abs(car.d)!==1||
+      !/^[hv][0-9]+\/[0-9]+\/-?1$/.test(key)||body.level!=='surface'||
+      (car.axis===0?body.c:body.s)*car.d<.999999||!isVisible(car)||
+      !entry.clearing&&!berths.some(b=>b.campusEast&&Math.abs(b.x-car.x)<800&&Math.abs(b.y-car.y)<760))continue;
+   clearing.add(key);
+   const target={...car,x:car.x+body.c*dt*TRAFFIC_CRUISE,y:car.y+body.s*dt*TRAFFIC_CRUISE,brake:false,stopped:false};
+   pending.set(key,dt>0&&resumeGround(car,target,body)?target:{...car,stopped:true,brake:true});
   }
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
@@ -164,6 +176,11 @@ export function createAmbientMotion(){
    const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
     ?boxes.filter(box=>!entry||box.signalProbe===null&&entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
    if(!entry){
+    // Keep new traffic out of the final two westbound blocks while
+    // the scheduled bus approaches. Existing vehicles keep moving.
+    if(wantedBody.level==='surface'&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)&&
+       berths.some(q=>q.campusEast&&q.arriving&&wantedBody.x>=q.x-200&&wantedBody.x<q.x+1600&&
+        Math.abs(wantedBody.y-q.y-40)<34))continue;
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
     // A delayed queue sample may first appear at a red light with
@@ -211,9 +228,10 @@ export function createAmbientMotion(){
    // it, rather than being frozen in front of the approaching bus.
    const reserving=busPriority.map(group=>group.filter(b=>!b.departureOnly&&near(entry.body,b,55)&&crossing(entry.body,b)))
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
+   const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
     const paddedObstacles=obstacles.map(o=>padded(b,b,o));
-    return canAdvance(wanted,entry.body,b)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
+    return canAdvance(signalActor,entry.body,b)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
      !committed.some(q=>passing(entry.body,b,q.from,padded(b,b,q.to)));
    };
@@ -232,7 +250,7 @@ export function createAmbientMotion(){
    const stuckFor=held?now-(entry.heldSince??entry.since??now):0;
    // Ambient deadlock breaker: after 7s behind a non-signal stall, creep
    // sideways or ease forward. Scheduled red-light stops stay untouched.
-   if(held&&stuckFor>=7000&&!wanted.stopped){
+   if(held&&!clearing.has(key)&&stuckFor>=7000&&!wanted.stopped){
     const bodyNow=footprint(pose)??entry.body;
     let freed=null;
     for(const side of [1,-1,0]){
@@ -248,7 +266,7 @@ export function createAmbientMotion(){
    const stopped=!!wanted.stopped||held&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4;
    const car=held?{...pose,brake:true,spin,stopped,hazard:!!scare,panicCue:scare?.cue}:{...pose,spin,stopped:!!wanted.stopped&&Math.hypot(pose.x-current.x,pose.y-current.y)<1e-4,hazard:!!scare,panicCue:scare?.cue,brake:!!wanted.brake};
    output.push(car);committed.push({from:entry.body,to:body});
-   nextFrame.set(key,{car,body,held:!!held,since:held?(entry.held?entry.since:now):now,heldSince:held?(entry.heldSince??entry.since??now):null,cruise,speed:held?0:speed,wx:wanted.x,wy:wanted.y})
+   nextFrame.set(key,{car,body,clearing:clearing.has(key),held:!!held,since:held?(entry.held?entry.since:now):now,heldSince:held?(entry.heldSince??entry.since??now):null,cruise,speed:held?0:speed,wx:wanted.x,wy:wanted.y})
   }
   // A blocked, visible vehicle doesn't vanish just because its nominal
   // clock position left the pane. It remains occupied, stopped, and can

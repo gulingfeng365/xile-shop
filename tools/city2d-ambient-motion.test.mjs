@@ -151,3 +151,22 @@ test('a red downstream bar only defers new westbound spawns across the surveyed 
  for(const other of [westbound(450),{...late,y:laneY+84},{...late,d:1,angle:0}])
   assert.equal(createAmbientMotion()([other],0,red).length,1);
 });
+test('east approach reserves only new same-lane traffic, existing drivers retain collision and red-light checks',()=>{
+ const world={},advance=createAmbientMotion(),rules={world,footprint:v=>({...footprint(v),level:'surface'}),
+  isVisible:()=>true,berths:[{...berth,campusEast:true,arriving:true}],resumeGround:()=>true};
+ const car=westbound(310);
+ assert.equal(advance([car],0,rules).length,0);
+ const across={...car,y:car.y+72,d:1,angle:0};
+ assert.equal(createAmbientMotion()([across],0,rules).length,1);
+ assert.equal(advance([car],100,{...rules,berths:[]})[0].x,car.x);
+ const red={...rules,canAdvance:()=>false};
+ const held=advance([westbound(270)],200,red)[0];
+ assert.equal(held.x,car.x);
+ assert.ok(held.brake);
+ assert.equal(advance([],300,red)[0].x,car.x);
+ assert.equal(advance([],400,{...rules,resumeGround:()=>false})[0].x,car.x);
+ const moving=advance([],500,rules)[0];
+ assert.ok(moving.x<car.x&&moving.x>=car.x-10);
+ assert.equal(moving.route,car.route);
+ assert.equal(moving.y,car.y);
+});
