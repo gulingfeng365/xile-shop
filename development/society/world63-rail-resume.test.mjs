@@ -46,7 +46,11 @@ test(`official ${service} ${reverse?'return':'outbound'} continues across two se
  assert.equal((await req(rider.token,board)).status,409,'wrong gate in the right terminal');
  assert.equal((await get(refresh)).me.railJourney,undefined);
  db.prepare('UPDATE society_presence SET x=?,y=?,seen=? WHERE actor=?').run(door.x,door.y,Date.now(),rider.id);
- const commit=await req(rider.token,board);
+ const competingBoard={...board,request:board.request+'-second'};
+ const attempts=await Promise.all([req(rider.token,board),req(refresh,competingBoard)]);
+ assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+ const first=attempts.findIndex(r=>r.status===200);
+ const commit=attempts[first];
  assert.equal(commit.status,200);
  const created=await commit.json();
  const raw=created.me.railJourney,auth=railwayPassage(raw,line,created.me.generation);
@@ -57,7 +61,7 @@ test(`official ${service} ${reverse?'return':'outbound'} continues across two se
  assert.equal(railwayPassage(raw,line,1),null);
  assert.equal(railwayPassage({...raw,id:undefined,motionProtocol:undefined},line,2),null);
  assert.equal(railwayPassage(raw,connections.find(it=>it.name===other),2),null);
- const same=await (await req(rider.token,board)).json();
+ const same=await (await req(first===0?refresh:rider.token,first===0?board:competingBoard)).json();
  assert.equal(same.replay,true);
  assert.equal(same.me.railJourney.id,auth.id);
  // New cookie, same persisted actor. Reads do not mutate the fare or receipt log.
@@ -89,12 +93,19 @@ test(`official ${service} ${reverse?'return':'outbound'} continues across two se
  assert.equal(railwayElapsed(arrivedView.me.railJourney,arrivedView.trafficClock.motionMs),line.seconds*1000);
  assert.equal((await req(refresh,{...arrive,journey:'different-trip',request:'different-arrival'})).status,409);
  assert.equal((await req(stranger.token,arrive)).status,409);
- const arrived=await (await req(refresh,arrive)).json();
+ // A second session can confirm the same arrival under a different request ID.
+ const competing={...arrive,request:arrive.request+'-second'};
+ const replies=await Promise.all([req(refresh,arrive),req(rider.token,competing)]);
+ assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
+ const winner=replies.findIndex(r=>r.status===200);
+ const accepted=winner===0?arrive:competing;
+ const arrived=await replies[winner].json();
+ assert.equal((await req(refresh,winner===0?competing:arrive)).status,409);
  assert.equal(arrived.me.railJourney,undefined);
  assert.equal(arrived.me.railHistory.filter(item=>item.id===auth.id).length,1);
  assert.equal(arrived.me.railHistory[0].id,auth.id);
  assert.equal(arrived.me.railHistory[0].to,to);
- assert.equal((await (await req(rider.token,arrive)).json()).replay,true);
+ assert.equal((await (await req(winner===0?rider.token:refresh,accepted)).json()).replay,true);
  assert.deepEqual((await get(rider.token)).me.railHistory,arrived.me.railHistory);
  assert.deepEqual(db.prepare('SELECT delta FROM society_receipts WHERE actor=? ORDER BY version').all(rider.id).map(r=>r.delta),[0,0]);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(rider.id).deposit,123);
