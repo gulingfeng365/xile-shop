@@ -51,3 +51,30 @@ test('no substitute for a sealed, missing or over-budget endpoint',()=>{
  const isolated=(x,y)=>walkable(x,y)&&(!(Math.hypot(x-point.x,y-point.y)<10)||x===point.x&&y===point.y);
  assert.equal(longWalkingConnection(from,point,{width:world.w,walkable:isolated}),null);
 });
+
+test('bounded search verifies chosen edges while skipping unused open-frontier sweeps',()=>{
+ let calls=0;
+ for(const [x,y] of starts){
+  const proof=longWalkingConnection({x,y},point,{width:world.w,
+   walkable:(u,v)=>{calls++;return walkable(u,v)},budget:createPathBudget({sliceMs:1000,maxProbes:7000})});
+  assert.ok(proof);
+ }
+ // R233 spent 22,206 static terrain reads on these same 16 verified walks.
+ assert.ok(calls<=18000,'terrain reads: '+calls);
+});
+
+test('a blocked lazy edge never claims the destination or excludes a valid alternate parent',()=>{
+ const search=(blocked,options={})=>findFootPath([0,10],[20,10],{
+  width:30,cell:10,lazySweep:true,maxNodes:100,
+  passable:(x,y)=>x>=0&&x<=20&&y>=0&&y<=20,
+  edgePassable:(x,y,u,v)=>!blocked(x,y,u,v),...options
+ });
+ const barrier=(x,y,u,v)=>y===10&&v===10&&x===10&&u===20;
+ const around=search(barrier);
+ assert.deepEqual(around.at(-1),[20,10]);
+ assert.ok(around.length>=5);
+ for(let i=1;i<around.length;i++)assert.equal(barrier(...around[i-1],...around[i]),false);
+ assert.deepEqual(search((x,y,u,v)=>u===20&&v===10),[]);
+ assert.deepEqual(search(()=>false,{maxNodes:1}),[]);
+ assert.deepEqual(search(()=>false,{deadline:-1}),[]);
+});
