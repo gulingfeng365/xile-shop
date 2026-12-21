@@ -89,12 +89,27 @@ export function motorway(x,y,destination,{surveyOnly=false,expressId}={}){
 // Distance in street units, dt in real seconds. Integrate the partial
 // interval before reaching the cap (or zero) even on a slow frame.
 export function roadMotion(v,dt,gas,brake,top,accel){
- const a=brake?-220:gas?accel*.28:-66;
- const cap=Math.max(0,top);
- v=Math.min(v,cap);
- const end=Math.max(0,Math.min(cap,v+a*dt));
- const moving=a?(end-v)/a:0;
- return {speed:end,distance:end*dt+(v-end)*moving/2}
+ // Responsive launch and low-speed parking, then the original power
+ // curve at cruising speed. Split the frame exactly at the speed knee.
+ const cap=Math.max(0,top),knee=Math.min(180,cap);
+ let speed=Math.max(0,Math.min(v,cap)),distance=0,left=Math.max(0,dt);
+ const segment=(a,end)=>{
+  if(!left||!a)return;
+  const elapsed=Math.max(0,Math.min(left,(end-speed)/a));
+  const next=elapsed===left?speed+a*elapsed:end;
+  distance+=(speed+next)*.5*elapsed;
+  left-=elapsed;
+  speed=next
+ };
+ if(brake)segment(-340,0);
+ else if(gas){
+  if(speed<knee)segment(accel*.44,knee);
+  segment(accel*.28,cap)
+ }else{
+  if(speed>knee)segment(-85,knee);
+  segment(-124,0)
+ }
+ return {speed:Math.max(0,Math.min(cap,speed)),distance:distance+left*speed}
 }
 export function roadGates(steps){
  const gates=[];
@@ -169,7 +184,13 @@ export function drive(q,dt,gas,steer,brake,reverse,top,accel){
  const distance=q.at-last;
  if(!q.at&&reverse)q.speed=0;
  const lanes=laneCount(q.point(q.at).edge.level);
- if(!q.pullOver)q.side=Math.max(44,Math.min(lanes*78-8,q.side+Math.abs(distance)*steer*.26));
+ if(!q.pullOver){
+  // Fine corrections around centre, with full travel for parking.
+  const axis=Math.min(1,Math.max(-1,steer));
+  const steering=axis*(.6+.4*Math.abs(axis));
+  const gain=.32-.12*Math.min(1,q.speed/500);
+  q.side=Math.max(44,Math.min(lanes*78-8,q.side+Math.abs(distance)*steering*gain))
+ }
  if(q.pullOver){
   q.side=Math.min(lanes*78+42,q.side+Math.abs(distance)*.35);
   if(q.at>=q.stopAt){q.speed=0;q.cruise=false}
