@@ -5902,6 +5902,13 @@ function startAutoWalk(point,exactBusPoint=false){
  stop();clearInput();
  return transitGuide.start({name:point.name,point},'步行',point,{retryObstructions:true});
 }
+// The two surveyed avenues put the foot marker 40 units from the
+// approaching bus centre. Leave room for the half-width (30) and feet
+// (8). The general 29-unit interaction radius can include the live lane.
+function needsCurbApproach(leg,curb=transitPlatformPoint(transportStops.get(leg.from),'公交')){
+ if(![campusFederalBus.key,federalAvenueBus.key].includes(leg.line.route))return false;
+ return !curb||Math.hypot(x-curb.x,y-curb.y)>=2;
+}
 function updateAutoTrip(){
  if(!autoTrip)return;
  canvas.dataset.autoTrip=autoTrip.state;
@@ -5922,7 +5929,7 @@ function updateAutoTrip(){
    if(silverService.localState(leg.line.route)==='validating'||
       apricotLocal.pendingRoute?.(world,leg.line.route)||
       (leg.line.route===civicFeeder.key&&civicStopPending()))return;
-  }else if(trip.state==='verify-approach'){
+  }else if(trip.state==='verify-approach'||needsCurbApproach(leg)){
    if(walkingSheetOpen()||footRoutePaused())return;
    // Keep just the approved stop names. Never trust a saved footpath,
    // stop coordinate or vehicle pose after reloading the street.
@@ -5983,7 +5990,7 @@ function updateAutoTrip(){
  if(autoTrip.state==='approach'){
   const station=transportStops.get(autoTrip.leg.from);
   const curb=transitPlatformPoint(station,'公交');
-  if(curb&&Math.hypot(x-curb.x,y-curb.y)<29&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
+  if(curb&&!needsCurbApproach(autoTrip.leg,curb)&&Math.hypot(x-curb.x,y-curb.y)<29&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
    transitGuide.cancel();autoTrip.state='wait';
    tell('已到 '+autoTrip.leg.from+'，正在候车。');
   }
