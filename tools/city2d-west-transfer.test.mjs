@@ -150,3 +150,38 @@ for(const [from,to] of [[old,west],[west,old]])test('compare rail with the entir
  assert.ok(Number.isFinite(cost)&&cost>=lower-1e-5,'compared '+cost+' against minimum '+lower);
  assert.equal(cost,plan.walkingDistance);
 });
+
+import {findFootPath} from '../site/city2d-journey-guide.js';
+import {wards} from '../site/city2d-atlas.js';
+import {onRoad} from '../site/city2d-streets.js';
+import {destinationAccess} from '../site/city2d-destination-search.js';
+const survey=new Function('findFootPath',entry.slice(entry.indexOf('function* surveyBusWalks('),entry.indexOf('function offerAutomaticTrip('))+'return surveyBusWalks')(findFootPath);
+const area=wards.find(q=>q.name==='杏花旧坊'),block=world.at(area.i*width,originY(area.j));
+const safeArea=(u,v)=>{
+ const tile=world.at(u,v);
+ return !!tile&&!tile.lake&&!tile.network?.tunnel&&!pedestrianRoadPlace(tile,u,v)&&!onRoad(tile,u,v);
+};
+const [ax,ay]=destinationAccess(block.stops['stop'+block.key],walkable,{approximate:true,safeArea}).point;
+const goal={name:area.name,x:ax,y:ay};
+function surveyPlan(a,b,legs=services,passable=walkable){
+ const search=survey(a,b,legs,floorPoint,{width:world.w,roadway,passable,sliceMs:2});
+ let q,steps=0;
+ do{q=search.next();steps++}while(!q.done&&steps<2000);
+ assert.ok(q.done);
+ return {plan:q.value,steps};
+}
+for(const [a,b] of [[old,goal],[goal,old]])test('resumable campus bus survey '+a.name+' to '+b.name,()=>{
+ const {plan,steps}=surveyPlan(a,b);
+ assert.ok(steps>=3);
+ assert.equal(plan?.line.route,campusFederalBus.key);
+ assert.ok(plan.walkingDistance<Math.hypot(b.x-a.x,b.y-a.y));
+ assert.deepEqual(plan.accessProof.points.at(-1),[floorPoint(plan.from).x,floorPoint(plan.from).y]);
+ const stop=floorPoint(plan.to);
+ const continuation=verifyBusContinuation({...plan,actualAlight:stop,index:1,scope,destination:b},stop,check);
+ assert.equal(continuation.kind,'last');
+ assert.equal(continuation.point.x,b.x);
+});
+test('a disconnected entrance or no operating vehicle offers no campus trip',()=>{
+ assert.equal(surveyPlan(old,goal,[]).plan,null);
+ assert.equal(surveyPlan(old,goal,services,(u,v)=>u!==goal.x&&walkable(u,v)).plan,null);
+});
