@@ -165,12 +165,16 @@ export function laneMotion(seconds,lane,dir,free=false,stopBefore=0){
  const cycle=Math.floor((seconds+5)/10),t=seconds-cycle*10;
  const reaction=.12+.19*lane+(dir<0?.14:0);
  const halt=-3.38+.21*lane,go=-2.5+reaction,cross=go+1.25;
- const stop=-Math.max(159+8*lane,stopBefore);
+ // A long coach on a short approach can have almost no braking space
+ // inside this cycle. Limit the Hermite tangent to three times the
+ // secant so the trajectory never overshoots and reverses at the bar.
+ const stop=-Math.min(420,Math.max(159+8*lane,stopBefore));
+ const entrySpeed=Math.min(84,3*(420+stop)/(halt+5));
  function segment(a,b,u,v,start,end){
   const f=(t-a)/(b-a),g=1-f;
   return u+(v-u)*f*f*(3-2*f)+(b-a)*f*g*(g*start-f*end)
  }
- const x=free?84*t:t<halt?segment(-5,halt,-420,stop,84,0):t<go?stop:
+ const x=free?84*t:t<halt?segment(-5,halt,-420,stop,entrySpeed,0):t<go?stop:
   t<cross?segment(go,cross,stop,0,0,190):
   t<cross+1?segment(cross,cross+1,0,158,190,102):segment(cross+1,5,158,420,102,84);
  return {cycle,x,braking:!free&&t>=halt-.48&&t<go,stopped:!free&&t>=halt&&t<go}
