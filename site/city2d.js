@@ -2217,7 +2217,7 @@ function draw(t){
    const combatSolids=[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered)
     .map(record=>localRoadBody({...record.spot,angle:record.spot.heading,style:cars[record.model][4],depotKey:record.key})).filter(Boolean);
    const solid=[...obstacles,...crossers,...combatSolids,...localBuses.map(localRoadBody).filter(Boolean)];
-   const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,roadTime,{
+   const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,busPhase,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world),
