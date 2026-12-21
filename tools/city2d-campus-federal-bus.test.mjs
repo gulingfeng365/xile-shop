@@ -465,11 +465,15 @@ import {interlineDistricts} from '../site/city2d-regional-bus.js';
 test('regional shared curbs rotate a single vehicle through surveyed spokes in both directions',()=>{
  const extra=districtSpokes(registry.lines,registry.stops,width,originY);
  const spaced=interlineDistricts(released,extra);
- const {primary}=interlineDistricts({primary:spaced.primary,pending:[]},spaced.pending,true);
+ const parallel=interlineDistricts({primary:spaced.primary,pending:[]},spaced.pending,true);
+ const fresh=districtSpokes(registry.lines,registry.stops,width,originY,true);
+ const {primary}=interlineDistricts(parallel,fresh,true);
+ const previous=parallel.primary.flatMap(g=>g.runs??[g]);
+ assert.equal(previous.length,6979);
  const routes=primary.flatMap(g=>g.runs??[g]),keys=new Set(routes.map(s=>s.key));
- assert.equal(keys.size,routes.length);assert.equal(routes.length,6979);
- assert.equal(new Set(routes.flatMap(s=>s.stops.map(p=>p.name))).size,8703);
- for(const s of released.primary)assert.ok(keys.has(s.key));
+ assert.equal(keys.size,routes.length);assert.equal(routes.length,12185);
+ assert.equal(new Set(routes.flatMap(s=>s.stops.map(p=>p.name))).size,13966);
+ for(const s of previous)assert.ok(keys.has(s.key));
  const api=regionalCityBuses({specs:primary,cityName:i=>cityNames[i]});
  let checked=0;
  for(const [i,g] of primary.entries()){

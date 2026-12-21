@@ -257,6 +257,12 @@ export function expand(world,years,register,survey=false){
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
     if(record)replacePlots(plots,record);
     const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
+    // Regrade local approaches after parcel and curb placement. Retain
+    // original building entrances, bus signs and reserved road works.
+    if(national&&area?.city>0&&!area.village&&!arterial&&!network?.spine&&!network?.closed&&
+       !record&&!terminal&&!harbor&&Math.abs(plan.bend)>9){
+      plan.bend=Math.sign(plan.bend)*9;
+    }
     if(national){
       // Exactly the tile centre in the shared coordinate frame; no coordinate-
       // hash biography or interpolation from the nearest city.
