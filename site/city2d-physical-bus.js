@@ -372,7 +372,7 @@ export function compiledPhysicalBusAt(t,route){
  const q=phase-(from?dwell+route.legs[0].travel:0),stopped=q<dwell;
  const station=route.stations[from],pose=stopped?route.legs[from].poses[0]:runPose(route.legs[from],q-dwell);
  return {route:route.key,name:route.name,cycle,x:pose.x,y:pose.y,angle:pose.angle,bus:true,
-  color:route.color,stopped,atStop:stopped?station.name:null,nextStop:route.stations[to].name,
+  color:route.color,legElapsed:q,stopped,atStop:stopped?station.name:null,nextStop:route.stations[to].name,
   doorX:stopped?station.doorX:undefined,doorY:stopped?station.doorY:undefined,
   footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8,brake:stopped}
 }

@@ -464,6 +464,7 @@ import {districtSpokes} from '../site/city2d-city-bus-regional-gap.js';
 import {interlineDistricts} from '../site/city2d-regional-bus.js';
 import {certifiedCityBusSpecs} from '../site/city2d-city-bus-certified.js';
 import {silverRightBus,apricotBus} from '../site/city2d-physical-bus.js';
+import {scheduledBusRiders} from '../site/city2d-npc-street-mobility.js';
 test('regional shared curbs rotate a single vehicle through surveyed spokes in both directions',()=>{
  const extra=districtSpokes(registry.lines,registry.stops,width,originY);
  const spaced=interlineDistricts(released,extra);
@@ -492,7 +493,7 @@ test('regional shared curbs rotate a single vehicle through surveyed spokes in b
     {west:9402*width,east:9408*width,north:originY(11596),south:originY(11604)});
    for(const b of protectedAreas)assert.ok(Math.max(b.west-a.east,a.west-b.east,b.north-a.south,a.north-b.south)>=200,g.name);
   }
-  if(!g.runs&&i<released.primary.length)continue;
+
   const runs=g.runs??[g];
   api.requestFinder(world,runs.at(-1).name);
   for(let j=0;j<10000&&api.finderStatus(world)==='validating';j++)api.pumpFinder(world);
@@ -520,6 +521,13 @@ test('regional shared curbs rotate a single vehicle through surveyed spokes in b
     assert.equal(mid.vehicleId,vehicle);assert.ok(!mid.stopped);
     assert.equal(api.arrived(world,bus.arrivalPhase-1,ride),null);
     assert.ok(api.arrived(world,bus.arrivalPhase+1,ride));
+    const leaving=scheduledBusRiders([api.at(world,t+5200,key)],t+5200).people[0];
+    assert.equal(leaving?.travel,'上车',s.name);
+    assert.equal(scheduledBusRiders([mid],(t+9000+bus.arrivalPhase)/2).onboard[0]?.id,leaving.id,s.name);
+    const end=bus.arrivalPhase+1000,dest=api.platform(world,to,key);
+    const arriving=scheduledBusRiders(api.nearby(world,end,dest.x,dest.y),end).people.find(q=>q.id===leaving.id);
+    assert.equal(arriving?.travel,'下车',s.name);
+    assert.equal(arriving.stop,to);
     previous=bus.arrivalPhase;checked++;
    }
   }
