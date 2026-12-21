@@ -33,6 +33,7 @@ if(import.meta.main){
  const officialSkuFixture=process.env.TRIAL_OFFICIAL_SKU_FIXTURE==='1';
  if(officialSkuFixture&&(process.env.TRIAL_DB!==':memory:'||process.env.TRIAL_MANAGED!=='1'||
     env.SOCIETY_OFFICIAL_BACKPACK!=='isolated'))throw Error('Official inventory fixture requires a managed memory-only preview');
+ if(process.env.SOCIETY_HOME_MARKET==='isolated')env.SOCIETY_HOME_MARKET='isolated';
  if(process.env.SOCIETY_CULTURE==='isolated')env.SOCIETY_CULTURE='isolated';
  if(process.env.SOCIETY_FARM==='isolated')env.SOCIETY_FARM='isolated';
  if(process.env.SOCIETY_WORLD_EVENTS==='isolated'){
