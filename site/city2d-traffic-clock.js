@@ -457,8 +457,12 @@ export function walkingConnectionDistance(from,point,{width,walkable,budget=null
  from=start;
  const passable=budget?budget.wrap(walkable):walkable;
  if(budgetExpired(budget))return null;
+ // A short diagonal can graze a corner between ordinary ground samples.
+ // Refine only the endpoint edges within the existing local retry range.
+ const local=Math.hypot(point.x-from.x,point.y-from.y)<=420;
  const edge=(a,b,u,v)=>{
-  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/3));
+  const precise=local&&(a===from.x&&b===from.y||u===point.x&&v===point.y);
+  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/(precise ? 0.5 : 3)));
   for(let i=1;i<=n;i++)if(!passable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
@@ -499,7 +503,8 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
   return result
  };
  const edge=(x,y,u,v)=>{
-  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
+  const precise=span<=420&&(x===a[0]&&y===a[1]||u===b[0]&&v===b[1]);
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/(precise ? 0.5 : 3)));
   if(n>probes)return false;
   for(let i=1;i<=n;i++)if(!passable(x+(u-x)*i/n,y+(v-y)*i/n))return false;
   return true
@@ -539,7 +544,7 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
  // Keep a proven baseline even if the optional safer-ground search
  // exhausts its remaining work budget or no quieter route is found.
  let baseline=direct;
- if(!baseline)for(const cell of [48,24]){
+ if(!baseline)for(const cell of (span<=420?[48,24,12]:[48,24])){
   if(probes<=0||baselineLeft<=0)break;
   baseline=search(cell);
   if(baseline)break
