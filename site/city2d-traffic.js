@@ -2,7 +2,7 @@ import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
 import {localLane,across,national,coreI,coreJ} from './city2d-grid.js';
 import {rail,section} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
-import {streetCar} from './city2d-fleet.js';
+import {streetCar,streetOwner} from './city2d-fleet.js';
 import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
 import {layout,onRoad,roadCenter,roadSignalGround} from './city2d-streets.js';
 import {automobile,beams,models,transitSize,transitVehicle,streetBusAccess} from './city2d-vehicles.js';
@@ -42,7 +42,7 @@ function localFleet(seed,park){
   const retry=streetCar(seed+i*131);
   if(models[retry.shape][0]<=50)return retry
  }
- return {...car,shape:'compact'}
+ return {...car,shape:'compact',owner:streetOwner(seed,1)}
 }
 export function flows(tile,t,vehicle,wideBlocks){
  if(tile.lake)return [];
@@ -488,7 +488,7 @@ export function roadVehicleFootprint(v){
  if(!v||![v.x,v.y,angle].every(Number.isFinite))return null;
  const [length,width]=v.bus?transitSize[busMode(v)]:models[v.shape??v.style]||models.sedan;
  const halfLength=v.bus?length/2:length,halfWidth=v.bus?width/2:width;
- return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth};
+ return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth,...(v.owner?{owner:v.owner}:{})};
 }
 
 // Same-lane queues keep a visible bumper gap. Adjacent opposing lanes stay
