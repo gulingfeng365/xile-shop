@@ -1163,6 +1163,9 @@ function resolveVehicleImpacts(now){
  // returning to view cannot establish a continuous approach.
  const samples=new Map();
  for(const body of roadBodies){
+  // Parking snapshots can be corrected between frames. Neither correction
+  // nor the first pose after leaving a bay establishes a moving approach.
+  if(body.parked)continue;
   const vid=body.depotKey||body.route||body.id;
   if(!vid)continue;
   if(samples.has(vid)){samples.set(vid,null);continue}
@@ -1313,7 +1316,7 @@ function openStreetInspection(v){
 function localRoadBody(v){
  const body=roadVehicleFootprint(v);
  if(!body)return null;
- return {...body,level:inTunnel(world.at(v.x,v.y),v.x,v.y,v.angle??0)?'underpass':'surface',kind:v.bus?'bus':'car',route:v.route,selfParked:!!v.selfParked,depotKey:v.depotKey}
+ return {...body,level:inTunnel(world.at(v.x,v.y),v.x,v.y,v.angle??0)?'underpass':'surface',kind:v.bus?'bus':'car',route:v.route,parked:!!(v.parked||v.selfParked),selfParked:!!v.selfParked,depotKey:v.depotKey}
 }
 function drivenStreetStyle(){
  return hijackedCar&&!hijackedCar.parked?(hijackedCar.shape||hijackedCar.style||cars[garage.selected][4]):cars[garage.selected][4]
@@ -2693,7 +2696,7 @@ function draw(t){
   })));
   if(!indoor())for(const {spot,model,key} of parkMocks){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
-   addRoadBody({...spot,style:cars[model][4],angle:spot.heading,selfParked:!key&&!drivingRegistered,depotKey:key});
+   addRoadBody({...spot,style:cars[model][4],angle:spot.heading,parked:true,selfParked:!key&&!drivingRegistered,depotKey:key});
    const plate=localRegisteredPlate(key);
    actors.push({x:spot.x,y:spot.y,draw:()=>{
     motor(ctx,spot.x,spot.y,spot.heading,colors[paintFor(garage,model)],false,cars[model][4],{livery:liveryFor(garage,model),plate});
