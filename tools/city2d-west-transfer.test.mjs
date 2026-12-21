@@ -185,3 +185,21 @@ test('a disconnected entrance or no operating vehicle offers no campus trip',()=
  assert.equal(surveyPlan(old,goal,[]).plan,null);
  assert.equal(surveyPlan(old,goal,services,(u,v)=>u!==goal.x&&walkable(u,v)).plan,null);
 });
+
+test('a distant verified route can be previewed without spawning or boarding a local bus',()=>{
+ const campus=regionalCityBuses({specs:[campusFederalBus]});
+ const regionals=regionalCityBuses({specs:[federalAvenueBus]});
+ const local={services:()=>campus.services(world)};
+ assert.equal(campus.state(world,goal.x,goal.y),'out-of-area');
+ const choose=new Function('silverService','regionalBus','campusFederalValidation','world','regionalPlanningAccess',
+  entry.slice(entry.indexOf('function previewBusServices('),entry.indexOf('function offerAutomaticTrip('))+'return previewBusServices')(local,regionals,campus,world,1200);
+ assert.deepEqual(choose(goal,old),[]);
+ for(let n=0;n<2000&&campus.planningPending(world);n++)campus.pumpPlanning(world);
+ const available=choose(goal,old);
+ assert.equal(available.length,2);
+ assert.equal(surveyPlan(goal,old,available).plan?.from,'总统府西北站');
+ assert.equal(campus.services(world).length,0);
+ assert.equal(campus.at(world,1200,campusFederalBus.key),null);
+ campus.planningServices(world);
+ assert.equal(campus.services(world).length,0);
+});
