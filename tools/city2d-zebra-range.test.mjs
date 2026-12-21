@@ -17,14 +17,16 @@ const sample=new Function('x','y','u','v','placeAt',`
 `);
 const tile={x:0,y:0,dy:0},world={at:()=>tile};
 const footprint=v=>({...roadVehicleFootprint(v),kind:'car',level:'surface',route:v.route});
-for(const fps of [15,30,60,120])for(const offset of [200,225,300,400,450])test('zebra approach at camera offset '+offset+' at '+fps+' fps',()=>{
- const person={x:420+streetZebraOffset,y:280+localLane/2};
+for(const fps of [15,30,60,120])for(const offset of [200,225,300,400,450])for(const margin of [0,7.5,10])test('margin '+margin+' '+'zebra approach at camera offset '+offset+' at '+fps+' fps',()=>{
+ const lane=280+localLane/2;
+ const half=roadVehicleFootprint({x:0,y:0,shape:'sedan'}).halfWidth;
+ const person={x:420+streetZebraOffset,y:lane-(margin?half+margin:0)};
  const placeAt=(u,v)=>pedestrianRoadPlace(tile,u,v);
  assert.equal(placeAt(person.x,person.y),'zebra');
  const resolve=createRoadClearance(),move=createAmbientMotion();
  let last,brake=false;
  for(let i=0;i<=fps*5;i++){
-  const t=i/fps,car={x:person.x-155+85*t,y:person.y,axis:0,d:1,angle:0,shape:'sedan',route:'h1/1/1'};
+  const t=i/fps,car={x:person.x-155+85*t,y:lane,axis:0,d:1,angle:0,shape:'sedan',route:'h1/1/1'};
   const solid=t<3?sample(person.x-offset,person.y,person.x,person.y,placeAt):[];
   const [p]=move(resolve([car],solid,t*1000,footprint,null,world),t*1000,{world,solid,footprint});
   if(last&&Math.abs(p.x-(person.x-offset))<=410&&t<3&&Math.abs(p.x-last.x)*fps>IMPACT_CRAWL_SPEED)
@@ -32,7 +34,8 @@ for(const fps of [15,30,60,120])for(const offset of [200,225,300,400,450])test('
   brake||=!!p.brake;
   last=p;
  }
- assert.ok(brake&&last.x>person.x);
+ assert.equal(brake,margin!==10);
+ assert.ok(last.x>person.x);
 });
 
 test('outer collection feeds only crossings and expires each frame',()=>{

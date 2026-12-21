@@ -12,7 +12,10 @@ const zebra=(x,y)=>x===91&&y===20?'zebra':null;
 
 test('only the last visible surface crossing blocks the approaching traffic',()=>{
  const list=[foot,{...foot,x:92},{...foot,level:'underpass'},{...foot,kind:'car'}];
- assert.deepEqual(sample(list,16,zebra),[{...foot,roadPlace:'zebra'}]);
+ assert.deepEqual(sample(list,16,zebra),[{...foot,roadPlace:'zebra',halfLength:8.25,halfWidth:8.25}]);
+ assert.equal(foot.halfLength,7);
+ assert.equal(foot.halfWidth,7);
+ assert.equal(sample([{...foot,halfWidth:12}],16,zebra)[0].halfWidth,12);
  assert.equal(foot.roadPlace,undefined);
  for(const dt of [-1,251,Infinity,NaN])assert.deepEqual(sample(list,dt,zebra),[]);
  assert.deepEqual(sample([],16,zebra),[]);
