@@ -5748,7 +5748,11 @@ function drawBusSigns(c,view,zoom,markerLift=null){
   c.translate(cx-pos.x,cy-pos.y);c.scale(size,size);
   c.fillStyle=station?'#f9edc7':'#102d32';c.strokeStyle=station?'#18594f':'#ffce65';c.lineWidth=1.5;
   if(station){
-   c.beginPath();c.moveTo(0,11);c.lineTo(0,60/size);c.stroke();
+   let end=cy+60;
+   for(const b of occupied){
+    if(b.y>cy&&Math.abs(cx-b.x)<b.w+2)end=Math.min(end,b.y-b.h-3);
+   }
+   if(end>cy+h){c.beginPath();c.moveTo(0,11);c.lineTo(0,(end-cy)/size);c.stroke()}
   }
   c.beginPath();c.roundRect(-width/2,-12,width,24,station?4:7);c.fill();c.stroke();
   c.fillStyle=station?'#134a41':'#ffdf7c';c.fillText(label,0,1,width-12);
