@@ -206,3 +206,23 @@ test('registered public entrances stay within interaction reach after a normal w
  assert.equal(failures.length,0);
  assert.equal(find({stops:{}},'missing'),undefined);
 });
+
+import {searchDestinations} from '../site/city2d-destination-search.js';
+test('city-qualified searches select registered areas before similarly named doors',()=>{
+ const areas=[...wards,...villages];
+ const rows=new Function('destinationAreas','cityNames','width','originY',
+ 'const rows=[];'+section(' const place=(q,detail,aliases=', ' const door=(id,name,near,detail')+
+ section(' for(const q of destinationAreas)place(', ' for(const [city,name] of cityNames.entries()')+'return rows;'
+ )(areas,cityNames,width,originY);
+ assert.equal(rows.length,areas.length);
+ const school={key:'school',name:'喜乐城·杏花旧坊小学'};
+ assert.equal(searchDestinations([...rows,school],'喜乐城 杏花旧坊')[0]?.name,'杏花旧坊');
+ for(const [index,area] of areas.entries()){
+  const row=rows[index],city=cityNames[area.city];
+  assert.ok(city);
+  assert.equal(searchDestinations([row],city+' · '+area.name)[0],row);
+  assert.equal(searchDestinations([row],area.name)[0],row);
+  assert.equal(row.key,'area:'+area.i+':'+area.j);
+ }
+ assert.equal(searchDestinations(rows,'云埠市 杏花旧坊').length,0);
+});
