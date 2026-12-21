@@ -107,3 +107,38 @@ test('a delayed run survives host handoff without clock catch-up or fake doors',
  }
  assert.ok(g.read(apricot.key).phase>before.phase);
 });
+
+for(const dt of [100,200,250])test('silver nose waits for a crossing car clearing between two frames '+dt,()=>{
+ const start=12000,bus=sample(null,start),shape=footprint(bus),routes=[t=>sample(null,t)];
+ const fleet=createDispatch({routes,nodes:[],initialMs:start-10});
+ const car=footprint({angle:Math.PI/2,x:bus.x,y:bus.y,shape:'sedan',route:'cross:1'});
+ car.x+=shape.halfLength+car.halfWidth+dt*.05;
+ car.y+=shape.halfWidth+car.halfLength-dt*.10;
+ assert.ok(fleet.advance({motionMs:start,bodies:[car]}));
+ const token=fleet.snapshot();
+ const restored=createDispatch({routes,nodes:[],initialMs:start,checkpoint:token});
+ const mid={...car,y:car.y+dt*.08},exit={...car,y:car.y+dt*.16};
+ assert.ok(stationaryRoadOverlap(footprint(sample(null,start+dt/2)),mid));
+ assert.ok(!stationaryRoadOverlap(footprint(sample(null,start+dt)),exit));
+ car.y+=1000; // source frames are mutable, the retained pose must be independent
+ for(const f of [fleet,restored]){
+  assert.ok(f.advance({motionMs:start+dt,bodies:[exit]}));
+  const held=f.read(spec.key);
+  assert.equal(held.reason,'traffic');
+  assert.ok(held.x+shape.halfLength<exit.x-exit.halfWidth);
+  assert.ok(f.advance({motionMs:start+2*dt,bodies:[{...exit,y:exit.y+dt*.16}]}));
+  assert.ok(f.read(spec.key).x>held.x);
+ }
+});
+test('parallel car and rejected duplicate frame do not jam the adjacent lane',()=>{
+ const start=12000,bus=sample(null,start),routes=[t=>sample(null,t)];
+ const f=createDispatch({routes,nodes:[],initialMs:start});
+ const car=footprint({angle:0,x:bus.x+150,y:bus.y+localLane,shape:'sedan',route:'east:2'});
+ assert.ok(f.advance({motionMs:start+100,bodies:[car]}));
+ const before=f.read(spec.key);
+ assert.equal(f.advance({motionMs:start+200,bodies:[car,car]}),false);
+ assert.deepEqual(f.read(spec.key),before);
+ assert.ok(f.advance({motionMs:start+200,bodies:[{...car,x:car.x+15}]}));
+ assert.equal(f.read(spec.key).phase,start+200);
+});
+import {localLane} from '../site/city2d-grid.js';
