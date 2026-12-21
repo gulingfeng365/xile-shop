@@ -6635,6 +6635,20 @@ function destinationShortcut(id){
 // Use the same doors and physical stop projections used by the map.
 const destinationAreas=[...wards,...villages];
 const destinationTile=(i,j)=>world.at(i*width,originY(j));
+function publicDoorPoint(tile,key){
+ const door=tile?.stops?.[key];
+ if(!door||!/^(road|district)-/.test(key)||walkable(door[0],door[1],0))return door;
+ // Keep 16 units for the existing walking arrival threshold inside
+ // the 29-unit door interaction circle. Never substitute a neighbour.
+ const [a,b]=door,stops=Object.entries(tile.stops);
+ for(let r=1;r<=12;r++)for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
+  const u=a+dx*r,v=b+dy*r;
+  if(world.at(u,v)!==tile||!publicAreaGround(u,v)||!walkable(u,v,0))continue;
+  if(stops.some(([id,p])=>id!==key&&Math.hypot(p[0]-u,p[1]-v)<=r))continue;
+  return [u,v];
+ }
+ return door;
+}
 function tileDestinationEntries(tile){
  if(!tile)return [];
  const i=column(tile.x),j=row(tile.y),city=tile.place?.area?.city??tile.urbanCity??nearestSeat(tile.x+420,tile.y+360),
@@ -6642,7 +6656,7 @@ function tileDestinationEntries(tile){
  return Object.entries(tile.stops).filter(([key,p])=>p?.[2]&&(!key.startsWith('stop')||p[2]!=='公交站'))
   .map(([key,p])=>({key:'door:'+key,name:p[2],near:p,detail:label,city,
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
-   point:()=>destinationTile(i,j)?.stops[key]}));
+   point:()=>publicDoorPoint(destinationTile(i,j),key)}));
 }
 let destinationEntryCache=null,destinationEntryCacheKey='';
 function destinationEntriesStamp(operating){
@@ -6667,7 +6681,7 @@ function destinationEntries(){
    name:q.name,near:[q.i*width+420,originY(q.j)+360],detail,aliases,city:q.city,
    point:()=>{
     const tile=destinationTile(q.i,q.j);
-    return tile?.stops[q.id??(tile.key?'stop'+tile.key:'bus')];
+    return q.id?publicDoorPoint(tile,q.id):tile?.stops[tile.key?'stop'+tile.key:'bus'];
    }});
  };
  const door=(id,name,near,detail,aliases=[])=>{
@@ -6684,7 +6698,7 @@ function destinationEntries(){
  const descriptors=[...landmarks,...schools];
  for(const q of descriptors)rows.push({key:'door:'+q.id,name:q.name,near:[q.i*width+420,originY(q.j)+360],
   detail:cityNames[q.city]||'喜乐城 · 联邦大道',
-  point:()=>world.at(q.i*width,originY(q.j))?.stops[q.id]});
+  point:()=>publicDoorPoint(destinationTile(q.i,q.j),q.id)});
  for(const q of destinationAreas)place(q,q.village?'乡镇 · 区域落点':'街区 · 区域落点',[], 'area');
  for(const [city,name] of cityNames.entries()){
   for(const [sector,product] of products.entries()){
