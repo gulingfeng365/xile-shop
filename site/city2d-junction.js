@@ -12,7 +12,7 @@ export function installation(tile){
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;
  return {key:tile.x+'-'+tile.y,...roadSignalGround(tile,geometry),
-  widths:[half,spine?144:72],median:avenue?(avenue.tram?96:8):0,
+  widths:tile.fourLane?[144,144]:tile.busCourt?[162,72]:[half,spine?144:72],median:avenue?(avenue.tram?96:8):0,
   signal:!tile.network?.tunnel&&!tile.network?.closed&&!!(avenue||signal),
   road:{x:tile.x,y:tile.y,roadTier:tile.roadTier,area:tile.area,dy:tile.dy||0,bend:tile.place?.bend||0,city:avenue?.city??tile.place?.city??0,
    spine,name:tile.network?.spine?.name,number:tile.network?.spine?.number,edge:tile.network?.edge||0,avenue:avenue?{tram:!!avenue.tram,city:avenue.city,edge:avenue.edge,bridge:avenue.bridge,station:!!avenue.station}:null}}
