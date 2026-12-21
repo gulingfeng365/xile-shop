@@ -932,7 +932,7 @@ export function blockArt(block,flat=false,resolution=2){
     }
     roadDetails(c,block);
     if(!flat){
-    const sy=dy+188,bench=streetBench(block);
+    const sy=dy+(block.fourLane||block.busCourt?100:188),bench=streetBench(block);
     if(bench){
      for(const x of [bench.u-25,bench.u+21])r(x,sy-18,5,19,ink);
      r(bench.u-30,sy-19,60,11,'#ae6339',3);r(bench.u-30,sy-9,60,6,'#ea9f50',3);
@@ -958,6 +958,17 @@ export function blockArt(block,flat=false,resolution=2){
       }else if(terrain!=='forest')for(let j=0;j<3;j++)planter(u-76,v-85+j*32,152);
     }
     for(let i=0;i<86;i++){const x=rand()*840,y=rand()*(560+dy);if(Math.abs(x-420)<68||Math.abs(y-280-dy)<56)poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
+  }
+  if(block.busCourt){
+   r(0,242,322,55,'#e3cfac',4);r(0,296,365,73,'#55716c',4);
+   for(const y of [298,365])line(4,y,312,y,'#f3dea0',3);
+   for(const x of [30,290])line(x,303,x,360,'#fff3ce',3);
+   text('公交待发区',160,337,16,cream);
+   if(!flat){
+    r(228,219,80,52,'#236454',4);r(221,215,94,10,'#153f42',3);
+    r(235,229,65,17,'#c4e8e1',2);text('调度室',268,259,12,cream);
+    r(52,243,106,8,'#295954',3);r(55,249,3,23,ink);r(151,249,3,23,ink)
+   }
   }
   if(flat)return b;
   for(const t of block.trees)seasonalTree(...t,block.climate);
