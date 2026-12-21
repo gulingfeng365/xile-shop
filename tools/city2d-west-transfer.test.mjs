@@ -252,13 +252,13 @@ test('a stable preview does not plan every frame, movement, services and confirm
 });
 
 test('a cold dialog waits for real service validation before using its one long route preview',()=>{
- const simulate=new Function('surveyBusWalks','services','goal','old','points','world','walkable','pedestrianRoadPlace',`
+ const simulate=new Function('surveyBusWalks','services','goal','old','points','world','walkable','pedestrianRoadPlace','given',`
  const {x,y}=goal,timers=[],setTimeout=f=>timers.push(f),transportStops=points,transitPlatformPoint=p=>p;
  let refreshTripPlanning,tripApprovalSerial=1,uiPathBudget,started=false,ready=false;
  const tripApproval={open:false,showModal(){this.open=true}},tripConfirm={},tripSummary={},tripWalkInstead={},canvas={dataset:{}};
  const society={visualReturnScope:()=>'scope',sessionRejected:()=>false},canPlanAtFeet=()=>true;
  const createPathBudget=()=>({}),UI_PATH_SLICE_MS=14,kilometres=n=>n/24000,regionalPlanningAccess=240000;
- const sampleAutomaticTrip=()=>{started=true;return {from:{x,y},plan:{kind:'unavailable'}}};
+ const sampleAutomaticTrip=()=>{started=true;return {from:{x,y},plan:given??{kind:'unavailable'}}};
  const campusFederalValidation={planningPending:()=>started&&!ready},regionalBus={},silverRightSurvey={relevant:()=>false},
  apricotSix=silverRightSurvey,civicValidation={compiled(){},settled(){}},xuelinValidation={state:()=>null},
  civicStopPending=()=>false,unboardedTripCaption=()=>'unavailable',previewBusServices=()=>ready?services:[];
@@ -268,7 +268,16 @@ test('a cold dialog waits for real service validation before using its one long 
  drain();ready=true;refreshTripPlanning(true);drain();
  return tripSummary.textContent;
  `);
- assert.match(simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace),/总统府西北站.*学苑联邦 2 路.*大学路东站/);
+ const summary=simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace);
+ assert.match(summary,/总统府西北站.*学苑联邦 2 路.*大学路东站/);
+ const {plan}=surveyPlan(goal,old);
+ const legs=[services[0],services[2]];
+ const preview=plan=>simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace,plan);
+ const transfer={kind:'bus',legs,walkingDistance:2400};
+ assert.match(preview(transfer),/室外步行共约 100 米/);
+ assert.doesNotMatch(preview({...transfer,kind:'bus-partial',remaining:6000}),/室外步行共约/);
+ assert.doesNotMatch(preview({...transfer,walkingDistance:Infinity}),/室外步行共约/);
+ assert.ok(summary.includes('室外步行共约 '+Math.round(plan.walkingDistance/24)+' 米'));
 });
 
 import {landmarks} from '../site/city2d-institutions.js';
