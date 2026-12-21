@@ -194,11 +194,32 @@ export function expand(world,years,register,survey=false){
       at(old.x,old.y).changed=true
     }
   }
-  function at(x,y){
+  // Inspect only the four neighbouring street profiles. A probe must not
+  // register doors, evict visible blocks or retain a chain of tile objects.
+  function linkRoads(tile){
+    let revision=-1,links;
+    Object.defineProperty(tile,'roadLink',{value(direction){
+      if(revision!==busGroundRevision){links={};revision=busGroundRevision}
+      if(direction in links)return links[direction];
+      const vertical=Math.abs(direction)===across;
+      const x=tile.x+(vertical?420:direction<0?-1:840);
+      const y=tile.y+(vertical?(direction<0?-1:560+tile.dy):280);
+      const t=at(x,y,true);
+      if(!t)return links[direction]=null;
+      const spine=t.network?.spine;
+      const wide=!!t.fourLane||!!(vertical&&spine&&!t.avenue&&!(spine.kind>=2)&&t.network.edge!==-Math.sign(direction));
+      // Only a small snapshot is needed to derive the neighbouring signal.
+      return links[direction]={wide,fourLane:t.fourLane,x:t.x,y:t.y,dy:t.dy,rural:t.rural,
+        lake:t.lake,place:t.place&&{bend:t.place.bend,promenade:t.place.promenade},
+        network:t.network&&{spine:!!spine,tunnel:t.network.tunnel,closed:t.network.closed},
+        avenue:t.avenue&&{tram:t.avenue.tram}}
+    }})
+  }
+  function at(x,y,probe=false){
     if(x<0||y<world.top||x>=world.w||y>=world.h)return;
     if(x>=coreX&&x<coreX+coreW&&y>=coreY&&y<coreY+coreH){
       const tile=core(x,y);
-      if(tile&&!cleared.has(tile)){if(national&&tile.key)prepareRoadPlantings(tile);railPlantings(tile);
+      if(tile&&!probe&&!cleared.has(tile)){if(national&&tile.key)prepareRoadPlantings(tile);railPlantings(tile);
         if(national)installStreetLights(tile,tile.key?[]:Object.values(coreStops).map(s=>s[4]));cleared.add(tile)}
       return tile
     }
@@ -306,7 +327,7 @@ export function expand(world,years,register,survey=false){
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
     if(record)replacePlots(plots,record);
-    const tile=makeBlock(i,j,key,plots,world.venues,plan,!!network?.spine);
+    const tile=makeBlock(i,j,key,plots,probe?new Map():world.venues,plan,!!network?.spine);
     // Regrade local approaches after parcel and curb placement. Retain
     // original building entrances, bus signs and reserved road works.
     if(national&&area?.city>0&&!area.village&&!arterial&&!network?.spine&&!network?.closed&&
@@ -369,6 +390,7 @@ export function expand(world,years,register,survey=false){
       const {x,y,id}=cartBay(place.city);
       tile.stops[id]=[x+37,y+10,'街市','逛街市',[x-33,y-48,66,52]]
     }
+    if(probe)return tile;
     if(national)prepareRoadPlantings(tile);
     railPlantings(tile);
     if(national)installStreetLights(tile);
@@ -378,8 +400,9 @@ export function expand(world,years,register,survey=false){
       register(block,false);
       for(const lot of block.lots)world.venues.delete(lot.plotId);
     }
+    if(national)linkRoads(tile);
     cache.set(key,tile);register(tile,true);
     return tile
   }
-  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at,syncFronts,syncSites,syncWorks})
+  return Object.assign(world,{w:across*width,top:-north*height,h:deep*height-offset,at:(x,y)=>at(x,y),syncFronts,syncSites,syncWorks})
 }

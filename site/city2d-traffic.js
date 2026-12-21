@@ -1,5 +1,5 @@
 import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
-import {localLane,across} from './city2d-grid.js';
+import {localLane,across,national} from './city2d-grid.js';
 import {rail} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
@@ -13,6 +13,20 @@ const busLines=['#317865','#b54d36','#3169a6','#cb8837','#81598b','#3e898f'];
 const cycle=10000,mod=(n,m)=>(n%m+m)%m;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const bendAt=(tile,y)=>roadCenter(tile,y)-420;
+// Keep the same deterministic departure slots on both sides of a merge.
+// Width controls lateral placement only. A camera pan never moves a car.
+function laneBlend(tile,axis,pos,wideBlocks){
+ const length=axis?560+tile.dy:840;
+ const sign=pos<length/2?-1:1,delta=sign*(axis?across:1);
+ const spine=tile.network?.spine;
+ if(spine){
+  if(spine.kind>=2||tile.avenue)return [0,0];
+  if(tile.network.edge!==sign)return [1,0]
+ }else if(tile.roadLink?tile.roadLink(delta)?.wide:wideBlocks?.has(tile.key+delta))return [1,0];
+ const span=spine?180:axis?210:235;
+ const f=Math.min(1,Math.max(0,(sign<0?pos:length-pos)/span));
+ return [smooth(f),-sign*6*f*(1-f)/span]
+}
 function streetY(j){return streetTop(j)+streetInset(j)+280}
 export function flows(tile,t,vehicle,wideBlocks){
  if(tile.lake)return [];
@@ -26,7 +40,7 @@ export function flows(tile,t,vehicle,wideBlocks){
  for(const d of [-1,1]){
   const origin=i-d*Math.floor(seconds+.5);
   const n=mod(origin+j*7+(d>0?1:0),8);
-  if((n%2===1&&d<0||n%2===0&&d>0)&&(!tile.fourLane||n===1||n===0))continue;
+  if((n%2===1&&d<0||n%2===0&&d>0)&&(!national&&!tile.fourLane||n===1||n===0))continue;
   const bus=n===0;
   const f=mod(seconds+.5,1)-.5;
   const vehicleSpec=bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d);
@@ -47,9 +61,10 @@ export function flows(tile,t,vehicle,wideBlocks){
   }
   const x=tile.x+420+dx;
   let y=streetY(j)+d*localLane/2,angle=d>0?0:Math.PI;
-  if(tile.fourLane&&!bus&&n%2===(d>0?0:1)){
-   const f=wideBlocks?.has(tile.key+Math.sign(dx))?1:Math.min(1,(420-Math.abs(dx))/235);
-   y+=d*72*smooth(f);angle+=Math.atan(-Math.sign(dx)*d*432*f*(1-f)/235)
+  const outer=!bus&&n%2===(d>0?0:1);
+  if(tile.fourLane&&outer){
+   const [mix,slope]=laneBlend(tile,0,420+dx,wideBlocks);
+   y+=d*localLane*mix;angle+=Math.atan(d*localLane*slope)
   }
   if(bus){
    // Curve toward the curb by distance, with a flat tangent at the door
@@ -74,27 +89,32 @@ export function flows(tile,t,vehicle,wideBlocks){
     else y=Math.min(y,streetY(j)-8);
    }
   }
-  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,stopped,brake:motion?.braking??false,...vehicleSpec,spin:dx/8})
+  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,outer,lane:outer&&tile.fourLane?1:0,stopped,brake:motion?.braking??false,...vehicleSpec,spin:dx/8})
  }
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
  for(const d of [-1,1]){
   for(const center of [j-1,j,j+1]){
   const id=center-d*Math.floor(seconds);
-  if(mod(id+i*3+(d<0?2:0),tile.fourLane?2:4)!==0)continue;
+  if(mod(id+i*3+(d<0?2:0),national||tile.fourLane?2:4)!==0)continue;
   const vehicleSpec=streetCar(id*59+i*13+d);
   const inboundSpacing=Math.abs(streetY(center)-streetY(center-d));
-  const motion=signal?laneMotion(t/1000+5,0,d,false,
-   bodyStopBeforeBar(vehicleSpec,signal.bars[1],0,inboundSpacing/840)):null;
+  // A north/south cycle extends into the adjacent block. Evaluate the
+  // stop bar at the cycle centre on both sides, avoiding duplicate poses.
+  const other=center===j?null:tile.roadLink?.((center-j)*across);
+  const phase=other?(layout(other).signal&&!other.network?.tunnel?roadSignalGround(other):null):signal;
+  const motion=phase?laneMotion(t/1000+5,0,d,false,
+   bodyStopBeforeBar(vehicleSpec,phase.bars[1],0,inboundSpacing/840)):null;
   const fraction=motion?motion.x/840:f;
   const y=streetY(center)+Math.abs(fraction)*(streetY(center+(fraction*d>0?1:-1))-streetY(center)),v=y-tile.y;
   if(v<0||v>=tile.dy+560)continue;
   const laneX=tile.x+420+bendAt(tile,v)-d*localLane/2;
   let x=laneX;
   let angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
-  if(tile.fourLane&&mod(id+i*3+(d<0?2:0),4)===2){
-   const f=wideBlocks?.has(tile.key+(v<360?-across:across))?1:Math.min(1,v/210,(720-v)/210);
-   x-=d*72*smooth(f);angle+=Math.atan((v<360?1:-1)*d*432*f*(1-f)/210)
+  const outer=mod(id+i*3+(d<0?2:0),4)===2;
+  if((tile.fourLane||national&&tile.network?.spine)&&outer){
+   const [mix,slope]=laneBlend(tile,1,v,wideBlocks);
+   x-=d*localLane*mix;angle+=Math.atan(d*localLane*slope)
   }
   if(vehicle&&Math.abs(vehicle.x-x)<42){
    const mix=smooth((300-Math.abs(vehicle.y-y))/184);
@@ -104,7 +124,7 @@ export function flows(tile,t,vehicle,wideBlocks){
   // Keep north/south traffic in its own lane so opposing noses cannot meet.
   if(d>0)x=Math.min(x,laneX);
   else x=Math.max(x,laneX);
-  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})
+  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,outer,lane:outer&&Math.abs(x-laneX)>36?1:0,stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})
   }
  }
  return out
@@ -283,33 +303,45 @@ export function responseTraffic(vehicles,scenes,closures=[]){
 // straight chord through a bend. Horizontal/ramp/transit paths keep their
 // separate surveyed or analytic geometry.
 function curvedQueuePose(world,car,y){
- if(car.axis!==1||!/^v[0-9]/.test(car.route)||!world?.at)return null;
+ if(!world?.at)return null;
+ if(car.axis===0&&car.outer&&/^h[0-9]/.test(car.route)){
+  const row=Number(car.route.slice(1).split('/')[0]),mid=streetY(row);
+  const t=world.at(y,mid);
+  if(!t||t.lake||t.avenue)return null;
+  const [mix,slope]=t.fourLane?laneBlend(t,0,y-t.x):[0,0];
+  return {x:y,y:mid+car.d*localLane*(.5+mix),
+   angle:(car.d>0?0:Math.PI)+Math.atan(car.d*localLane*slope),bends:true}
+ }
+ if(car.axis!==1||!/^v[0-9]/.test(car.route))return null;
  const col=Number(car.route.slice(1).split('/')[0]),anchor=col*840+420;
  const tile=world.at(anchor,y);
- const usable=t=>t&&!t.lake&&!t.avenue&&!t.network?.spine&&!t.network?.tunnel&&
+ const usable=t=>t&&!t.lake&&!t.avenue&&(!t.network?.spine||car.outer)&&!t.network?.tunnel&&
   !t.place?.promenade&&!t.network?.closed;
  if(!usable(tile))return null;
  const v=y-tile.y,d=car.d;
- const x=tile.x+roadCenter(tile,v)-d*localLane/2;
+ const [mix,slope]=car.outer&&(tile.fourLane||tile.network?.spine)?laneBlend(tile,1,v):[0,0];
+ const x=tile.x+roadCenter(tile,v)-d*localLane*(.5+mix);
  const left=world.at(anchor,y-4),right=world.at(anchor,y+4);
  const sample=(at,t)=>usable(t)?t.x+roadCenter(t,at-t.y):tile.x+roadCenter(tile,at-tile.y);
  const rise=sample(y+4,right)-sample(y-4,left);
- return {x,y,angle:Math.atan2(d*8,d*rise),bends:!!(tile.place?.bend||left?.place?.bend||right?.place?.bend)}
+ return {x,y,angle:Math.atan2(d*8,d*rise)+Math.atan(d*localLane*slope),bends:!!(car.outer||tile.place?.bend||left?.place?.bend||right?.place?.bend)}
 }
 
 // When resuming after a blockage, interpolate progress and small real offsets
 // along the surveyed lane, not a chord to the now-distant timetable target.
 export function verticalLaneInterpolator(world,from,to){
  if(!from||!to||from.route!==to.route||from.d!==to.d||
+    (to.axis===0&&(!to.outer||Math.abs(to.x-from.x)>840))||
     !Number.isFinite(from.y)||!Number.isFinite(to.y)||Math.abs(to.y-from.y)>840)return null;
- const a=curvedQueuePose(world,to,from.y),b=curvedQueuePose(world,to,to.y);
- if(!a||!b||!a.bends&&!b.bends||Math.abs(a.x-from.x)>18||Math.abs(b.x-to.x)>18)return null;
+ const along=to.axis===0?'x':'y',side=to.axis===0?'y':'x';
+ const a=curvedQueuePose(world,to,from[along]),b=curvedQueuePose(world,to,to[along]);
+ if(!a||!b||!a.bends&&!b.bends||Math.abs(a[side]-from[side])>18||Math.abs(b[side]-to[side])>18)return null;
  const delta=(x,y)=>Math.atan2(Math.sin(x-y),Math.cos(x-y));
  const aYaw=delta(from.angle,a.angle),bYaw=delta(to.angle,b.angle);
  return f=>{
-  const y=from.y+(to.y-from.y)*f,pose=curvedQueuePose(world,to,y);
+  const distance=from[along]+(to[along]-from[along])*f,pose=curvedQueuePose(world,to,distance);
   if(!pose)return null;
-  return {x:pose.x+(from.x-a.x)*(1-f)+(to.x-b.x)*f,y,angle:pose.angle+aYaw*(1-f)+bYaw*f}
+  return {[side]:pose[side]+(from[side]-a[side])*(1-f)+(to[side]-b[side])*f,[along]:distance,angle:pose.angle+aYaw*(1-f)+bYaw*f}
  }
 }
 
