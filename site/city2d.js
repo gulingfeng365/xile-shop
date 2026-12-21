@@ -4804,6 +4804,12 @@ function fillRoadGuide(){
  const links=expressLinks();
  const example=links.find(l=>l.from===city)||links[0];
  if(example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
+ if(world63OwnerPlay)box.append(button('路口车流演练',async()=>{
+  try{
+   const {openRoadView}=await import('./city2d-road-view.js');
+   if($('travel').open)openRoadView(city)
+  }catch{tell('路口演练未能加载，请稍后重试。')}
+ }));
  const list=document.createElement('details'),title=document.createElement('summary');
  title.textContent='全国高速路段与收费站';list.append(title);
  for(const edge of expressLinks()){

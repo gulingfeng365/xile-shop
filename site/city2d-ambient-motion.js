@@ -25,6 +25,22 @@ const radius=b=>b.halfLength+b.halfWidth;
 const near=(a,b,pad=0)=>Math.abs(a.x-b.x)<radius(a)+radius(b)+pad&&Math.abs(a.y-b.y)<radius(a)+radius(b)+pad;
 const overlap=(a,b)=>near(a,b)&&stationaryRoadOverlap(a,b);
 const padded=(mover,moverBody,other)=>followingVehicleEnvelope(mover,moverBody,other)??other;
+// Along a taper, two headings differ until the rear axle has cleared
+// the split. Measure headway along the road rather than the yaw of a
+// long bus or the front car. Keep fully parallel lanes independent.
+export function taperConflict(b,q){
+ if(!b?.route||!q?.route||b.route[0]!==q.route[0]||
+    b.level!==q.level||b.c*q.c+b.s*q.s<.72)return false;
+ const h=b.route[0]==='h';
+ if(!h&&b.route[0]!=='v')return false;
+ const side=h?'y':'x',u=h?'x':'y',dir=h?'c':'s',yaw=h?'s':'c';
+ if(Math.abs(b[side]-q[side])>=localLane||
+    Math.max(Math.abs(b[yaw]),Math.abs(q[yaw]))<.045)return false;
+ const along=(q[u]-b[u])*Math.sign(b[dir]);
+ if(along<=0||along>b.halfLength+q.halfLength+65)return false;
+ const extent=v=>Math.abs(v[dir])*v.halfLength+Math.abs(v[yaw])*v.halfWidth;
+ return along<extent(q)+extent(b)+24
+}
 const tooClose=(mover,moverBody,other)=>overlap(moverBody,padded(mover,moverBody,other));
 const crossing=(a,b)=>Math.abs(a.c*b.c+a.s*b.s)<.59;
 
@@ -280,6 +296,8 @@ export function createAmbientMotion(){
     });
     if(blocked||
        rule.admit&&!rule.admit(wanted,wantedBody,[...solid,...unmoved.values()],committed,previous.size>0&&isVisible(wanted))||
+       [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||
+       committed.some(q=>taperConflict(wantedBody,q.to)||taperConflict(q.to,wantedBody))||
        solid.some(b=>tooClose(wanted,wantedBody,b))||
        busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
@@ -300,7 +318,10 @@ export function createAmbientMotion(){
    const nominal=Math.hypot(wanted.x-(entry.wx??current.x),wanted.y-(entry.wy??current.y))/Math.max(dt,1e-6);
    const scare=typeof panic==='function'?panic(current,now):null;
    const street=/^[hva][0-9]/.test(key);
-   const cruise=Math.min(ambientLimit(wanted,world),Math.max(street&&back>45?230:70,nominal||130))*(scare?.scale||1);
+   // The resumed target is relative to the current pose. Differencing
+   // consecutive targets feeds the last slow step back as a speed cap.
+   const freeSpeed=clearing.has(key)&&!wanted.parkTurn&&!world?.at?.(current.x,current.y)?.network?.closed?210:70;
+   const cruise=Math.min(ambientLimit(wanted,world),Math.max(street&&back>45?230:freeSpeed,nominal||130))*(scare?.scale||1);
    const resume=!!entry.held||(entry.speed??0)<cruise;
    const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:street?270:TRAFFIC_ACCEL):cruise;
    const ratio=Math.min(1,dt*speed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
@@ -321,6 +342,7 @@ export function createAmbientMotion(){
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
+    if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>padded(b,b,o));
     return rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
