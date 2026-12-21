@@ -2112,7 +2112,7 @@ function draw(t){
   const railLayers=blocks.length?streetRails(blocks):[];
   const sceneHour=hour(),nightMix=lighting(),night=nightMix>=.5;
   if(world63OwnerPlay)canvas.dataset.worldHour=sceneHour===null?'':String(sceneHour);
-  const rules=new Map(),paintSpecial=world63OwnerPlay?operatingSurveyedCurbs():[];
+  const rules=new Map(),berths=[],paintSpecial=world63OwnerPlay?operatingSurveyedCurbs():[];
   const silverCurb=world63OwnerPlay&&silverRightSurvey.relevant(x,y)?silverRightPlatform(silverRightBus.stops[0].name):null;
   if(silverCurb)paintSpecial.push({i:column(silverCurb.x),j:row(silverCurb.y),name:'银杏1路 · 东向',resolved:silverCurb});
   for(const tile of blocks){
@@ -2130,6 +2130,8 @@ function draw(t){
    for(const station of paintSpecial){
     if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
     const p=station.resolved??paintSurveyedCurb(world,station,tile);
+    if(p&&station.busCurb&&[campusFederalBus,federalAvenueBus].some(service=>
+     service.stops.some(stop=>stop.busCurb.id===station.busCurb.id)))berths.push(p);
     if(p)actors.push({x:p.x+16,y:p.y-16,range:85,draw:()=>{
      ctx.save();const u=p.x+16,v=p.y-16;stand(ctx,u,v);
      ctx.fillStyle='#274f42';ctx.fillRect(u-1,v-28,2,28);ctx.fillRect(u-37,v-41,74,15);
@@ -2216,7 +2218,7 @@ function draw(t){
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world),
-    ambientTime,{world,footprint:localRoadBody,solid,busPriority,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
+    ambientTime,{world,footprint:localRoadBody,solid,busPriority,berths,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    if(hijackedCar?.route){
