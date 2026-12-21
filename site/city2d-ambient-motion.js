@@ -1,4 +1,5 @@
-import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
+import {curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
+import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
 import {localLane} from './city2d-grid.js';
@@ -157,13 +158,24 @@ export function createAmbientMotion(){
   const clearing=new Set();
   if(resumeGround)for(const [key,entry] of previous){
    const {car,body}=entry;
-   if(pending.has(key)||!(entry.held||entry.clearing)||Math.abs(car.d)!==1||
-      !/^[hv][0-9]+\/[0-9]+\/-?1$/.test(key)||body.level!=='surface'||
-      (car.axis===0?body.c:body.s)*car.d<.999999||!isVisible(car)||
-      !entry.clearing&&!berths.some(b=>(b.campusEast||b.campusNorthwest)&&Math.abs(b.x-car.x)<800&&Math.abs(b.y-car.y)<760))continue;
+   if(pending.has(key)||Math.abs(car.d)!==1||!isVisible(car)||
+      !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(key)||body.level!=='surface')continue;
+   // Timetable IDs can be negative. Keep delayed, visible traffic rolling
+   // even after its nominal sample has left the loaded blocks.
    clearing.add(key);
-   const target={...car,x:car.x+body.c*dt*TRAFFIC_CRUISE,y:car.y+body.s*dt*TRAFFIC_CRUISE,brake:false,stopped:false};
-   pending.set(key,dt>0&&resumeGround(car,target,body)?target:{...car,stopped:true,brake:true});
+   const along=car.axis?'y':'x',pos=car[along]+car.d*Math.min(25,dt*200);
+   const pose=curvedQueuePose(world,car,pos)??{[along]:pos,angle:car.axis?car.d*Math.PI/2:car.d>0?0:Math.PI};
+   const target={...car,x:pose.x??car.x,y:pose.y??car.y,angle:pose.angle,brake:false,stopped:false};
+   // The legacy straight-only callback rejects every bend. The surveyed
+   // continuation now has a heading and a fresh full hull sweep there.
+   const before=world?.at?.(car.x,car.y),after=world?.at?.(target.x,target.y);
+   const surveyed=before?.place?.bend||after?.place?.bend||before?.avenue||after?.avenue;
+   const pass=dt>0&&(surveyed?sweptDriveGround({...car,heading:car.angle},{...target,heading:target.angle},(x,y,a)=>{
+    const t=world.at(x,y);
+    return t&&!t.lake&&!t.network?.tunnel&&!t.network?.closed&&
+     clearDriveHull(world,[body.halfLength,body.halfWidth],x,y,a)
+   }):resumeGround(car,target,body));
+   pending.set(key,pass?target:{...car,stopped:true,brake:true});
   }
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
@@ -215,7 +227,9 @@ export function createAmbientMotion(){
      const front={...wantedBody,x:box.signalProbe+156,halfLength:0,halfWidth:0};
      return !canAdvance(wanted,front,{...front,x:box.signalProbe-200});
     });
-    if(blocked||solid.some(b=>tooClose(wanted,wantedBody,b))||
+    if(blocked||
+       canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,[...solid,...unmoved.values()],committed,previous.size>0&&isVisible(wanted))||
+       solid.some(b=>tooClose(wanted,wantedBody,b))||
        busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
        committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
@@ -234,9 +248,10 @@ export function createAmbientMotion(){
    const back=dx*entry.body.c+dy*entry.body.s;
    const nominal=Math.hypot(wanted.x-(entry.wx??current.x),wanted.y-(entry.wy??current.y))/Math.max(dt,1e-6);
    const scare=typeof panic==='function'?panic(current,now):null;
-   const cruise=Math.min(ambientLimit(wanted,world),Math.max(70,nominal||130))*(scare?.scale||1);
+   const street=/^[hv][0-9]/.test(key);
+   const cruise=Math.min(ambientLimit(wanted,world),Math.max(street&&back>55?200:70,nominal||130))*(scare?.scale||1);
    const resume=!!entry.held||(entry.speed??0)<cruise;
-   const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:TRAFFIC_ACCEL):cruise;
+   const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:street?175:TRAFFIC_ACCEL):cruise;
    const ratio=Math.min(1,dt*speed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
    const wantedStep=dt===0||back<-.01?0:ratio;
    const lane=verticalLaneInterpolator(world,current,wanted);
@@ -256,7 +271,7 @@ export function createAmbientMotion(){
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
     const paddedObstacles=obstacles.map(o=>padded(b,b,o));
-    return canAdvance(signalActor,entry.body,b)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
+    return canAdvance(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
      !committed.some(q=>passing(entry.body,b,q.from,padded(b,b,q.to)));
    };
@@ -275,7 +290,7 @@ export function createAmbientMotion(){
    const stuckFor=held?now-(entry.heldSince??entry.since??now):0;
    // Ambient deadlock breaker: after 7s behind a non-signal stall, creep
    // sideways or ease forward. Scheduled red-light stops stay untouched.
-   if(held&&!clearing.has(key)&&stuckFor>=7000&&!wanted.stopped){
+   if(held&&!/^[hva][0-9]/.test(key)&&!clearing.has(key)&&stuckFor>=7000&&!wanted.stopped){
     const bodyNow=footprint(pose)??entry.body;
     let freed=null;
     for(const side of [1,-1,0]){
