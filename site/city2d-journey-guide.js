@@ -228,7 +228,7 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  return best
 }
 
-export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,passable,cell=10,edgePassable=null,deadline=null}={}){
+export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,passable,cell=10,edgePassable=null,deadline=null,lazySweep=false}={}){
   const stride=Math.ceil(width/cell)+2;
   const point=n=>[((n%stride)+stride)%stride*cell,Math.floor(n/stride)*cell];
   function snap(a,b,from=false){
@@ -261,10 +261,18 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
   const start=snap(x,y,true),end=snap(tx,ty);
   if(start==null||end==null)return [];
   const queue=[[start,0]],prev=new Map([[start,null]]),best=new Map([[start,0]]),closed=new Set();
+  // Long terrain checks are expensive. With a static edge predicate,
+  // queue candidates first but publish no predecessor until the full edge
+  // sweeps clear. Keep alternate parents available if a cheap edge fails.
+  const pending=lazySweep&&edgePassable?new Set([start]):null;
   while(queue.length){
-    if(prev.size+closed.size>maxNodes)return [];
+    if((pending??prev).size+closed.size>maxNodes)return [];
     if(deadline!=null&&performance.now()>deadline)return [];
-    const [n,cost]=queue.pop();
+    const [n,cost,,parent]=queue.pop();
+    if(pending&&parent!=null){
+      if(cost>=(best.get(n)??Infinity)||!edgePassable(...point(parent),...point(n)))continue;
+      prev.set(n,parent);best.set(n,cost);
+    }
     if(n===end)break;
     if(cost!==best.get(n))continue;
     const [a,b]=point(n);
@@ -273,14 +281,14 @@ export function findFootPath([x,y],[tx,ty],{width,maxNodes=Infinity,costAt=null,
       if((!costAt&&prev.has(p))||closed.has(p))continue;
       const [i,j]=point(p);
       if(!passable(i,j)){closed.add(p);continue}
-      if(!passable((a+i)/2,(b+j)/2)||edgePassable&&!edgePassable(a,b,i,j))continue;
+      if(!passable((a+i)/2,(b+j)/2)||!pending&&edgePassable&&!edgePassable(a,b,i,j))continue;
       const next=cost+cell+(costAt?costAt(i,j):0);
       if(next>=(best.get(p)??Infinity))continue;
-      prev.set(p,n);best.set(p,next);
+      if(pending)pending.add(p);else{prev.set(p,n);best.set(p,next)}
       const score=next+1.15*(Math.abs(i-tx)+Math.abs(j-ty));
       let l=0,r=queue.length;
       while(l<r){const m=(l+r)>>1;if(queue[m][2]>score)l=m+1;else r=m}
-      queue.splice(l,0,[p,next,score]);
+      queue.splice(l,0,[p,next,score,n]);
     }
   }
   if(!prev.has(end))return [];

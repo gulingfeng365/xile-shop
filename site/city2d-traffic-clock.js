@@ -475,7 +475,7 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
   return risk
  }):null;
  const search=(cell,costAt=null)=>{
-  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(budget?900:7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt,deadline:budget?.deadline??null});
+  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(budget?900:7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt,lazySweep:!!budget&&!costAt,deadline:budget?.deadline??null});
   if(!path.length||!edge(...path.at(-1),...b))return null;
   const head=path[0],entry=edge(...a,...head)?[]:[[head[0],a[1]]];
   if(entry.length&&(!edge(...a,...entry[0])||!edge(...entry[0],...head)))return null;
