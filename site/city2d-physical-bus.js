@@ -187,14 +187,10 @@ export function surveyedBusCurbPaint(){
   return point
  }
 }
-export function* physicalBusWork(world,spec){
- if(spec===silverRightBus&&!silverRightPedestrianApproach(world))return null;
- const tile=(i,j)=>world.at(i*width,originY(j));
- const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
- const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
- const stop=station=>{
+// Station surveys and route compilation must agree on lane, curb and door.
+export function physicalStopPose(world,station,roadY){
   const {name,i,j,busCurb}=station;
-  const t=tile(i,j);
+  const t=world.at(i*width,originY(j));
   if(!t||column(t.x)!==i||row(t.y)!==j)return null;
   const curb=busCurb&&resolveSurveyedBusCurb(world,station,t);
   const d=station.heading??-1;
@@ -207,12 +203,27 @@ export function* physicalBusWork(world,spec){
    if(pedestrianRoadPlace(t,foot[0],foot[1]))return null;
   }
   if(!foot||foot[2]!=='公交站'||blocker('street',foot[0],foot[1],world,true))return null;
-  const x=foot[0]-d*36,y=roadY(j)+d*lane;
+  const x=foot[0]-d*36,y=(roadY?roadY(j):t.y+t.dy+280)+d*lane;
   const door=[x+d*36,y+d*model[1]];
   const n=Math.max(1,Math.ceil(distance(door,foot)/2));
   for(let k=0;k<=n;k++)if(blocker('street',door[0]+(foot[0]-door[0])*k/n,door[1]+(foot[1]-door[1])*k/n,world,true))return null;
   return {x,y,footX:foot[0],footY:foot[1],doorX:door[0],doorY:door[1],name,d}
- };
+}
+export function surveyBusBerth(world,station){
+ const pose=physicalStopPose(world,station);
+ if(!pose)return null;
+ const {x,y,d}=pose,angle=d===1?0:Math.PI;
+ const t=world.at(x,y);
+ if(!t||t.lake||t.wilderness||t.network?.tunnel||!onRoad(t,x,y)||
+    !clearDriveHull(world,model,x,y,angle))return null;
+ return {...pose,angle};
+}
+export function* physicalBusWork(world,spec){
+ if(spec===silverRightBus&&!silverRightPedestrianApproach(world))return null;
+ const tile=(i,j)=>world.at(i*width,originY(j));
+ const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
+ const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
+ const stop=station=>physicalStopPose(world,station,roadY);
  function* line(a,b,i){
   const n=Math.max(1,Math.ceil(distance(a,b)/8)),off=-Math.sign(b[1]-a[1])*lane;
   const points=[];
