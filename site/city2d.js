@@ -5654,12 +5654,12 @@ function silverTraffic(key,phase=society?.trafficTime()){
  if(key&&key!==silverLine.route)return qingheBus.at(world,phase,key)??regionalBus.at(world,phase,key);
  return world63OwnerPlay?silverRightRunAt(phase,getSilverRightRoute(),key):silverBusAt(phase,silverPoints(),key);
 }
-function canEnterSilver(bus){
+function canEnterSilver(bus,queue=busWait){
  const rendered=renderedBuses.get(bus?.route);
- return (!document.hidden||!!autoTrip)&&!silverRide&&!!busWait&&society?.live()===true&&!society.boardingIssue()&&
+ return (!document.hidden||!!autoTrip)&&!silverRide&&!!queue&&!!bus&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
-  bus?.route===busWait.route&&bus.atStop===busWait.from&&bus.nextStop===busWait.to&&
-  arrivedAtTransitPlatform(transportStops.get(busWait.from),'公交')&&
+  bus?.route===queue.route&&bus.atStop===queue.from&&bus.nextStop===queue.to&&
+  arrivedAtTransitPlatform(transportStops.get(queue.from),'公交')&&
   visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});
 }
 function enterSilverBus(){
@@ -5797,6 +5797,13 @@ function updateSilverBus(confirmedPhase=null){
   if(enterSilverBus())return;
  }
  busBoard.hidden=!canBoard;busCancel.hidden=false;
+ if(!canBoard&&bus?.stopped&&bus.atStop===leg.from&&bus.nextStop===leg.to){
+  const issue=society?.boardingIssue();
+  const rendered=renderedBuses.get(leg.route);
+  const message=!rendered||rendered.cycle!==bus.cycle||rendered.atStop!==bus.atStop?'正在核对同班实车':
+   paused()?'请先关闭操作面板':'车门通道尚未确认畅通，继续候车';
+  label(issue||leg.line.label+' · '+message);return;
+ }
  const t=society?.trafficTime();
  const next=(leg.route===silverRightBus.key&&world63OwnerPlay?silverRightNextArrival(t,getSilverRightRoute(),leg.from):null)??
   (leg.route===apricotBus.key?apricotBusNextArrival(t,getApricotRoute(),leg.from):null)??
@@ -7885,7 +7892,9 @@ addEventListener('pageshow',()=>{
 function nearbyBoardableBus(){
  for(const bus of renderedBuses?.values?.()||[]){
   if(!bus||Math.hypot(bus.x-x,bus.y-y)>78)continue;
-  if(bus.doors>=.6||bus.stopped||bus.atStop)return bus;
+  if(!bus.stopped||!bus.atStop||!bus.nextStop)continue;
+  const queue=busWait??{route:bus.route,from:bus.atStop,to:bus.nextStop};
+  if(canEnterSilver(silverTraffic(bus.route),queue))return bus;
  }
  return null;
 }
@@ -7974,6 +7983,9 @@ function syncStreetActions(){
  if(boardTarget){
   board.hidden=false;host.hidden=false;return;
  }
+ if(busWait||autoTrip){
+  board.hidden=host.hidden=true;delete canvas.dataset.carjackTarget;return;
+ }
  const jack=nearbyCarjackTarget(visibleRoadScenes,x,y);
  canvas.dataset.carjackTarget=jack?JSON.stringify({x:Math.round(jack.x),y:Math.round(jack.y),shape:jack.shape||jack.style||'',npcOwned:!!jack.npcOwned,route:jack.route||''}):'';
  board.textContent=jack?'抢车':'上车';
@@ -8024,7 +8036,9 @@ function installStreetActions(){
   }
   const bus=nearbyBoardableBus();
   if(bus&&typeof enterSilverBus==='function'){
-   busWait={route:bus.route,from:bus.atStop||bus.from,to:bus.nextStop||bus.to,line:bus.line||{label:bus.route,name:bus.route}};
+   // Preserve the planned leg identity when a manual tap and an
+   // automatic boarding attempt meet at the edge of a door window.
+   busWait??={route:bus.route,from:bus.atStop,to:bus.nextStop,line:bus.line||{label:bus.name||bus.route,name:bus.name||bus.route}};
    if(enterSilverBus())return;
    tell('已在站台候车。请等公交车停稳并打开右侧车门后再上车。');
    return;
