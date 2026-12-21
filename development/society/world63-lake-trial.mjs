@@ -41,6 +41,7 @@ export async function settleTrialLake(db,authenticatedUid,exposureId,server){
  try{
   row=await db.prepare(readActor).bind(scope.uid).first();
   person=JSON.parse(row.body);
+  if(server.expectedBody!==undefined&&server.expectedBody!==row.body)return reject('trial-snapshot-changed');
  }catch{return reject('trial-unavailable')}
  if(!person||!sameLife(person,scope)||!Number.isSafeInteger(row.version+2)||
     !Number.isInteger(person.health)||person.health<1||person.health>100||
