@@ -1,6 +1,6 @@
 import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
 import {localLane,across,national,coreI,coreJ} from './city2d-grid.js';
-import {rail,section} from './city2d-corridors.js';
+import {express,rail,section} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar,streetOwner} from './city2d-fleet.js';
 import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
@@ -385,10 +385,12 @@ export function curvedQueuePose(world,car,y){
  if(car.axis!==1||!/^v[0-9]/.test(car.route))return null;
  const col=Number(car.route.slice(1).split('/')[0]),anchor=col*840+420;
  const tile=world.at(anchor,y);
- // A surface cross street continues in the inner lane through a boulevard.
- // Resolve the taper before crossing so long delayed vehicles cannot drag
- // their old lateral offset into the signal mast or the opposing queue.
- if(tile?.avenue&&!tile.network?.tunnel)return {x:anchor-car.d*localLane/2,y,angle:car.d*Math.PI/2,bends:true};
+ if(tile?.avenue){
+  // The arterial continues at full width across a tram avenue and below
+  // an expressway. Never jump one lane sideways at the block boundary.
+  const outer=car.outer&&tile.network?.spine&&!(tile.network.spine.kind>=2);
+  return {x:anchor-car.d*localLane*(outer?1.5:.5),y,angle:car.d*Math.PI/2,bends:true}
+ }
  const usable=t=>t&&!t.lake&&!t.avenue&&(!t.network?.spine||car.outer)&&!t.network?.tunnel&&
   !t.place?.promenade&&!t.network?.closed;
  if(!usable(tile))return null;
@@ -903,4 +905,11 @@ export function inspectableRoadVehicle(list,x,y,clear=()=>true,reach=72){
   best={vehicle:v,distance:d};
  }
  return best
+}
+
+// Match the playable map's vertical underpass envelope in the street replay.
+export function replayRoadLevel(world,v){
+ const t=world.at(v.x,v.y);
+ return t?.network?.tunnel&&Math.abs(v.x-t.x-420)<2*localLane&&
+  Math.abs(v.y-t.y-rail.mid)<express.half&&Math.abs(Math.sin(v.angle??0))>.7?'underpass':'surface'
 }
