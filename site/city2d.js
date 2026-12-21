@@ -1811,7 +1811,10 @@ function crossingWalkers(walkers,elapsed,placeAt){
  const visible=[];
  for(const p of walkers){
   if(p.kind!=='pedestrian'||p.level!=='surface'||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
-  if(placeAt(p.x,p.y)==='zebra')visible.push({...p,roadPlace:'zebra'});
+  // Injury checks include an 8-unit radius, even at exact contact.
+  // Pad only this traffic copy, leaving the interaction footprint intact.
+  if(placeAt(p.x,p.y)==='zebra')visible.push({...p,roadPlace:'zebra',
+   halfLength:Math.max(p.halfLength??0,8.25),halfWidth:Math.max(p.halfWidth??0,8.25)});
  }
  return visible;
 }
