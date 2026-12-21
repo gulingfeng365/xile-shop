@@ -141,3 +141,13 @@ test('berth protection preserves existing poses, other lanes, and an unblocked s
  for(const foot of [{...blockingFoot,level:'underpass'},{...blockingFoot,y:laneY+72},{...blockingFoot,roadPlace:null}])
   assert.ok(createAmbientMotion()([atStop],0,{...args,solid:[foot]}).length);
 });
+test('a red downstream bar only defers new westbound spawns across the surveyed door',()=>{
+ const world={},advance=createAmbientMotion(),args={world,footprint,berths:[berth]};
+ const late=westbound(-60);
+ const red={...args,canAdvance:(actor,from,to)=>!(actor.d===-1&&from.x>berth.x-140&&to.x<berth.x-140)};
+ assert.equal(advance([late],0,red).length,0);
+ assert.equal(advance([late],80,args)[0].x,late.x);
+ assert.equal(advance([late],160,red)[0].x,late.x);
+ for(const other of [westbound(450),{...late,y:laneY+84},{...late,d:1,angle:0}])
+  assert.equal(createAmbientMotion()([other],0,red).length,1);
+});
