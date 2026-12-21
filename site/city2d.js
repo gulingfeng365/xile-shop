@@ -4990,6 +4990,7 @@ function mountCycle(vehicle){
    setWaypoint({x:at[0],y:at[1],name:twoWheelTypes[vehicle.id].label+'停放处'});
    if(Math.hypot(at[0]-x,at[1]-y)<620){
     const clearWay=(u,w)=>walkable(u,w,0)&&!roadBodies.some(h=>{
+     if(h.level==='underpass')return false;
      const dx=u-h.x,dy=w-h.y;
      return Math.abs(dx*h.c+dy*h.s)<=h.halfLength+8&&Math.abs(dy*h.c-dx*h.s)<=h.halfWidth+8;
     });
@@ -5193,6 +5194,7 @@ function startFootSegment(target){
  // Match the swept walking hull. A wide safety expansion here can seal
  // real, walkable gaps between a bus, bicycle racks and a wall.
  const occupied=(i,j)=>roadBodies.some(b=>{
+  if(b.level==='underpass')return false;
   const dx=i-b.x,dy=j-b.y;
   return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
  });
