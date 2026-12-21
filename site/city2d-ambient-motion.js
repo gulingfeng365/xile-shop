@@ -180,6 +180,7 @@ export function parkTurnStep(turn,car,dt){
  return {x:x+along*fx+across*rx,y:y+along*fy+across*ry,angle:Math.atan2(fy,fx)+a,
   axis:exit?1-axis:axis,d:exit&&axis?-d:d,outer:false,lane:0,parkTurn:turn}
 }
+const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
@@ -215,6 +216,10 @@ export function createAmbientMotion(){
   const pending=new Map(),output=[];
   for(const wanted of actors){
    if(!wanted.route){output.push(wanted);continue}
+   // Clearance extrapolates when a timetable ends. For a visible
+   // street vehicle use its last rendered pose below, and never
+   // introduce an extrapolated vehicle that was not on screen.
+   if(resumeGround&&wanted.unscheduled&&streetRoute.test(wanted.route)&&!previous.has(wanted.route))continue;
    if(!previous.has(wanted.route)&&parkApproach(world,wanted)?.at>=-120)continue;
    if(!pending.has(wanted.route))pending.set(wanted.route,wanted)
   }
@@ -229,8 +234,8 @@ export function createAmbientMotion(){
    const {car,body}=entry;
    const turn=car.parkTurn||parkApproach(world,car);
    const divert=turn&&turn.at>=-localLane/2-turn.radius;
-   if((pending.has(key)&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
-      !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(key)||
+   if((pending.has(key)&&!pending.get(key).unscheduled&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
+      !streetRoute.test(key)||
       (body.level!=='surface'&&!(body.level==='underpass'&&car.axis===1&&world?.at?.(car.x,car.y)?.network?.tunnel)))continue;
    // Timetable IDs can be negative. Keep delayed, visible traffic rolling
    // even after its nominal sample has left the loaded blocks.
@@ -381,8 +386,14 @@ export function createAmbientMotion(){
      const front={...wantedBody,x:box.signalProbe+156,halfLength:0,halfWidth:0};
      return !canAdvance(wanted,front,{...front,x:box.signalProbe-200});
     });
+    // A coach may reach a side street before the tail has cleared the
+    // preceding signal. The local give-way rule is additional, never a
+    // substitute for the signal's full-length entry reservation.
+    const arriving=previous.size>0&&isVisible(wanted);
+    const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
-       rule.admit&&!rule.admit(wanted,wantedBody,[...solid,...unmoved.values()],committed,previous.size>0&&isVisible(wanted))||
+       rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
+       rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||
        committed.some(q=>taperConflict(wantedBody,q.to)||taperConflict(q.to,wantedBody))||
        solid.some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||

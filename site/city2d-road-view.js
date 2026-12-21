@@ -6,16 +6,65 @@ import {expand} from './city2d-roam.js';
 import {streetStops} from './city2d-geometry.js';
 import {streetTop,national} from './city2d-grid.js';
 import {installation} from './city2d-junction.js';
-import {signalPhase,streetSurface,junctionLights} from './city2d-streets.js';
+import {signalPhase,streetSurface,junctionLights,pedestrianRoadPlace,streetZebraOffset} from './city2d-streets.js';
 import {createAmbientMotion} from './city2d-ambient-motion.js';
-import {replayRoadLevel,drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js';
+import {stationaryRoadOverlap,roadVehicleContact,replayRoadLevel,drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js';
 import {clearDriveHull,sweptDriveGround} from './city2d-drive-ground.js';
 import {wards} from './city2d-atlas.js';
 import {cityNames} from './city2d-cities.js';
 
+// One walker, one surveyed crossing. Launch on a parallel green and
+// finish a crossing already started, even after the light changes.
+export function replayCrossing(tile,n){
+ if(!n?.signal||tile.avenue||tile.busCourt||tile.network?.spine||tile.place?.promenade)return null;
+ const x=n.x+(tile.fourLane?166:streetZebraOffset);
+ if(pedestrianRoadPlace(tile,x,n.y)!=='zebra')return null;
+ let half=0;
+ while(half<=160&&pedestrianRoadPlace(tile,x,n.y+half))half++;
+ if(half>160)return null;
+ const low=n.y-half-16,high=n.y+half+16;
+ if(pedestrianRoadPlace(tile,x,low)||pedestrianRoadPlace(tile,x,high))return null;
+ return {x,low,high}
+}
+function crossingTrial(lane,stats,n){
+ let y=lane.low,d=1,ready=2,walking=false,bodies=[],touching=new Set();
+ const {x}=lane;
+ const foot=y=>({x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,id:'trial',kind:'pedestrian',level:'surface'});
+ // Sweep the same square that drivers see. A rounded foot probe can
+ // otherwise miss the corner of a coach at a slight angle.
+ const blocked=v=>roadVehicleContact(bodies,foot(y),foot(v));
+ // Let vehicles which entered legally on the preceding phase clear
+ // the box. Test the full length of long vehicles, not just the nose.
+ const occupied=b=>Math.abs(b.c)>.6&&
+  Math.abs(b.x-n.x)<n.bars[0]+Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth&&
+  Math.abs(b.y-n.y)<n.widths[0]+b.halfWidth;
+ return {
+  step(elapsed,dt,lights){
+   const end=d>0?lane.high:lane.low;
+   if(!walking&&elapsed>=ready&&lights[1]===2&&!bodies.some(occupied)&&!blocked(end))walking=true;
+   if(walking){
+    const next=y+d*Math.min(Math.abs(y-end),36*dt);
+    if(!blocked(next))y=next;
+    if(y===end){stats.crossed++;d=-d;walking=false;ready=elapsed+6}
+   }
+   return {...foot(y),walking}
+  },
+  record(person,cars,footprint){
+   const surface=cars.map(footprint).filter(b=>b.level!=='underpass');
+   bodies=surface;
+   const contacts=new Set();
+   for(const b of surface)if(stationaryRoadOverlap(b,person)){
+    contacts.add(b.route);
+    if(!touching.has(b.route))stats.contacts++
+   }
+   touching=contacts
+  }
+ }
+}
+
 // Private, deterministic street simulation. No character, wallet, shared
 // clock, or network writes. Uses the same map, lights and traffic solver.
-export function* streetReplay(city,slot=0){
+export function* streetReplay(city,slot=0,mixed=false){
  if(!national||!Number.isInteger(city)||!cityNames[city])throw Error('无效的城市');
  if(!Number.isInteger(slot)||slot<0||slot>=30)throw Error('无效的演练片区');
  const index=city*30+slot,sampleId=slot===0?city:index+63;
@@ -36,12 +85,19 @@ const sample=(i,j)=>w.at(i*840+420,streetTop(j)+280);
  const widths=new Set(tiles.filter(t=>t.fourLane).map(t=>t.key));
  const q=junctionTraffic(),clear=createRoadClearance(),move=createAmbientMotion();
  let last=new Map(),stats={i,j,signal:n.signal,wide:!!tile.fourLane,fps,seconds,entry:0,red:0,busRed:0,insideSpawn:0,exit:0,lost:0,peak:0,stall:0,maxWait:0,maxInside:0};
+ const lane=mixed&&replayCrossing(tile,n);
+ const trial=lane?crossingTrial(lane,Object.assign(stats,{crossed:0,contacts:0}),n):null;
  for(let frame=0;frame<=fps*seconds;frame++){
   const time=start+1000*frame/fps,lights=signalPhase(time-lag);
   for(const rule of rules.values())rule.lights=lights;
   const traffic=tiles.flatMap(t=>flows(t,time,undefined,widths));
-  const desired=clear(q(traffic,rules,time,w,visible),[],time,footprint,null,w,[]);
-  const cars=move(desired,time,{world:w,footprint,resumeGround,isVisible:visible,canAdvance:ordinaryApproachGuard(rules)});
+  const person=trial?.step(frame/fps,1/fps,lights);
+  // Match the controlled character. Feet remain solid on the pavement.
+  if(person)person.roadPlace=pedestrianRoadPlace(tile,person.x,person.y);
+  const solid=person?[person]:[];
+  const desired=clear(q(traffic,rules,time,w,visible),solid,time,footprint,null,w,[]);
+  const cars=move(desired,time,{world:w,solid,footprint,resumeGround,isVisible:visible,canAdvance:ordinaryApproachGuard(rules)});
+  trial?.record(person,cars,footprint);
   const next=new Map();let occupied=0;
   for(const c of cars){
    const a=c.axis,d=c.d,u=a?'y':'x',v=a?'x':'y',b=footprint(c),p=last.get(c.route);
@@ -61,7 +117,7 @@ const sample=(i,j)=>w.at(i*840+420,streetTop(j)+280);
   }
   stats.peak=Math.max(stats.peak,occupied);
   for(const [key,p] of last)if(p.inside&&!next.has(key))stats.lost++;
-  yield {tile,n,cars:cars.filter(c=>replayRoadLevel(w,c)!=='underpass'),lights,time,elapsed:frame/fps,occupied,stats};
+  yield {tile,n,person,cars:cars.filter(c=>replayRoadLevel(w,c)!=='underpass'),lights,time,elapsed:frame/fps,occupied,stats};
   last=next;
  }
  return stats
@@ -101,6 +157,9 @@ export function openRoadView(city=0){
  status.style.cssText='color:#abe0ce;font-size:14px;margin-top:7px';
  summary.style.cssText='margin-bottom:10px;font-variant-numeric:tabular-nums';
  const pause=create('button','暂停'),again=create('button','重新演练'),pace=create('button','1×'),close=create('button','返回');
+ const switchMode=create('button','加入行人'),walkingInfo=create('div');
+ walkingInfo.style.cssText='color:#ffe4a4;font-size:14px;margin:0 0 8px';
+ let mixed=false;
  const inspect=create('button','查看车主'),details=create('div');
  const fast=create('button','快速统计'),progress=create('progress'),report=create('div');
  progress.max=300;progress.style.cssText='width:100%;height:6px;accent-color:#77dfb5;display:block;margin:6px 0';
@@ -109,15 +168,15 @@ export function openRoadView(city=0){
  report.style.cssText='color:#b6efda;font-size:14px;margin-top:6px';
  details.style.cssText='margin:8px 0;font-size:13px;color:#dcebe1;line-height:1.65';
  details.hidden=true;
- for(const b of [pause,again,pace,close,pick,ward,inspect,fast]){
+ for(const b of [pause,again,pace,close,pick,ward,inspect,fast,switchMode]){
   b.style.cssText='position:static;width:auto;min-height:40px;padding:7px 12px;background:#dbefe4;color:#153a36;border:0;border-radius:10px;font:600 14px system-ui;cursor:pointer';
   if(b!==pick&&b!==ward)b.type='button'
  }
  close.style.background='#f6d48a';
- const caption=create('p','每个片区选取一处路口，演练 5 分钟。只模拟街道车流，不含玩家、行人和公交优先调度。快速统计会减少画面刷新，仍逐帧计算。');
+ const caption=create('p','每个片区选取一处路口，演练 5 分钟。切换模式会重新计时。行人模式模拟一人沿斑马线往返，不含玩家和公交优先调度。快速统计会减少画面刷新，仍逐帧计算。');
  caption.style.cssText='font-size:13px;color:#acc8c6;margin:10px 0 0';
- ward.style.maxWidth='100%';head.append(title,pick,ward);row.append(pause,pace,fast,again,inspect,close);
- popup.append(head,status,progress,canvas,counts,summary,row,report,details,caption);
+ ward.style.maxWidth='100%';head.append(title,pick,ward);row.append(pause,pace,fast,again,switchMode,inspect,close);
+ popup.append(head,status,progress,canvas,counts,summary,walkingInfo,row,report,details,caption);
  let raf,timer,run,scene,speed=1,paused=false,then=0,debt=0,quick=false,lastPaint=0;
  function cancel(){
   cancelAnimationFrame(raf);clearTimeout(timer);
@@ -139,7 +198,18 @@ export function openRoadView(city=0){
   ctx.drawImage(base,0,0);
   ctx.save();ctx.translate(420-n.x,340-n.y);
   drawTraffic(ctx,cars.filter(c=>Math.abs(c.x-n.x)<610&&Math.abs(c.y-n.y)<530),time);
-  junctionLights(ctx,tile,time,lights);ctx.restore();
+  junctionLights(ctx,tile,time,lights);
+  const p=scene.person;
+  if(p){
+   ctx.save();ctx.translate(p.x,p.y);
+   ctx.lineWidth=3;ctx.strokeStyle='#122b34';
+   ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);
+   ctx.fillStyle=p.walking?'#79ffe0':'#ffda76';ctx.fill();ctx.stroke();
+   ctx.fillStyle='#112e34';ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillText('人',0,7);
+   ctx.restore();
+   walkingInfo.textContent=(p.walking?'正在过街':'路边等候')+'　完成 '+s.crossed+' 次　人车接触 '+s.contacts+' 次'
+  }
+  ctx.restore();
   const stamp=Math.floor(elapsed/60)+'′ '+String(Math.floor(elapsed%60)).padStart(2,'0')+'″';
   progress.value=elapsed;
   if(elapsed===300){
@@ -195,14 +265,23 @@ export function openRoadView(city=0){
  }
  function start(){
   cancel();
-  hideOwners();run?.return();run=streetReplay(+pick.value,+ward.value);scene=run.next().value;
+  hideOwners();run?.return();run=streetReplay(+pick.value,+ward.value,mixed);scene=run.next().value;
   const {n,tile}=scene;
+  const available=!!replayCrossing(tile,n);
+  if(!available)mixed=false;
+  switchMode.disabled=!available;
+  switchMode.textContent=mixed?'仅看车流':'加入行人';
+  switchMode.style.opacity=available?'1':'.55';
+  switchMode.style.background=mixed?'#79ffe0':'#dbefe4';
+  walkingInfo.hidden=available&&!mixed;
+  walkingInfo.textContent=available?'':'该路口不支持行人演练，请换有信号灯和地面斑马线的普通路口。';
   bg.fillStyle='#839879';bg.fillRect(0,0,840,680);
   bg.save();bg.translate(tile.x-n.x+420,tile.y-n.y+340);if(tile.avenue)boulevard(bg,tile,true);else streetSurface(bg,tile);bg.restore();
   paused=false;mode(false);pause.textContent='暂停';pause.disabled=fast.disabled=false;
   report.textContent='';
   paint();schedule()
  }
+ switchMode.onclick=()=>{mixed=!mixed;start()};
  pause.onclick=()=>{
   hideOwners();paused=!paused;pause.textContent=paused?'继续':'暂停';then=0;
   cancel();if(paused)mode(false);paint();schedule()

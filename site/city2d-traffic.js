@@ -220,6 +220,11 @@ export function ordinaryApproachGuard(rules){
     if(!q||q.level==='underpass'||Math.abs(q[v]-node[v])>node.widths[axis]+300)return false;
     const dist=(q[u]-node[u])*d,along=extent(q,axis),across=extent(q,1-axis);
     if(dist+along<=-bar||dist-along>=exitSpace)return false;
+    // A sidewalk foot is an axis-aligned box, not a vehicle crossing
+    // every lane. Keep real path conflicts, including a body protruding
+    // from the curb. A pedestrian on the carriageway still has priority.
+    if(q.kind==='pedestrian'&&q.roadPlace===null)
+     return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
     if(merge&&(axis?q.s:q.c)*d>.6&&(q[v]-node[v])*d*(axis?-1:1)>0)return true;
     if(Math.abs(axis?q.s:q.c)<.6&&Math.abs(q[v]-node[v])-across<node.bars[1-axis]&&Math.abs(dist)-along<bar)return true;
     return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
@@ -884,7 +889,11 @@ export function createRoadClearance(){
    if(entry.held&&blockers.some(b=>Math.abs(before.x-b.x)<550&&Math.abs(before.y-b.y)<550)){
     const speed=rampSpeed(entry.speed??0,TRAFFIC_CRUISE,elapsed,TRAFFIC_ACCEL);
     const step=speed*elapsed,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
-    if(forcedStop===route||!step){output.push(before);continue}
+    if(forcedStop===route){output.push(before);continue}
+    // This is a fallback after the route's timetable sample ended.
+    // A downstream solver with a visible pose can continue on the
+    // actual lane instead of following this extrapolated tangent.
+    if(!step){output.push({...before,unscheduled:true});continue}
     const prior=footprint(before),guarded=blockers.flatMap(foot=>{
      const safe=followingFootEnvelope(before,prior,foot);
      const gap=followingVehicleEnvelope(before,prior,safe);
@@ -896,6 +905,7 @@ export function createRoadClearance(){
      const resumed={...next,brake:false,yieldPrompt:false,spin:rollWheelSpin(before.spin,before,next)};
      tracked.set(route,{car:resumed,held:true,speed});output.push(resumed);
     }
+    output[output.length-1]={...output.at(-1),unscheduled:true};
    }else tracked.delete(route)
   }
   return output

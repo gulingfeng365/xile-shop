@@ -55,6 +55,19 @@ test('fast statistics keep all frames and cancel on hide, reset and close',{skip
  assert.equal(s.insideSpawn+s.lost+s.stall,0);
  press('重新演练');press('快速统计');ward.value=4;ward.onchange();
  assert.equal(scheduled.size,1);assert.equal(progress.value,0);
- press('快速统计');press('返回');
+ const city=nodes.find(n=>n['aria-label']==='选择演练城市');
+ ward.value=0;city.value=0;city.onchange();
+ press('快速统计');step();press('加入行人');
+ const info=nodes.find(n=>n.textContent?.includes('人车接触'));
+ assert.ok(info&&!info.hidden&&info.textContent.includes('完成 0 次'));
+ assert.equal(scheduled.size,1);assert.equal(progress.value,0);
+ press('仅看车流');assert.ok(info.hidden);
+ press('加入行人');press('快速统计');step();
+ city.value=2;city.onchange();
+ assert.ok(info.textContent.includes('不支持')&&!info.hidden);
+ assert.ok(nodes.some(n=>n.textContent==='加入行人'&&n.disabled));
+ assert.equal(progress.value,0);assert.equal(scheduled.size,1);
+ city.value=0;city.onchange();assert.ok(info.hidden);
+ press('加入行人');press('快速统计');press('返回');
  assert.equal(scheduled.size+listeners.size,0)
 });
