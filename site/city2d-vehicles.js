@@ -425,9 +425,22 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
    face(top,roof);
    const crown=ring(-l+5,l-7,w-4,h+3,4);
    band(top,crown,hi);face(crown,rail?'#e4ddd0':roof);
+   const style=mode==='公交'?detail.fleetStyle:0;
+   if(style===1){
+    box(-83,49,19,h+3,3,dark,'#cce8df',5);
+    for(let u=-76;u<44;u+=12)stroke([[u,-15,h+6],[u,15,h+6]],'#739e99',2);
+    panel(-l+4,l-5,side*w,20,27,'#e1fff7',null);
+   }else if(style===2){
+    for(const u of [-82,26]){
+     box(u,u+56,17,h+3,3,dark,'#394e5c',4);
+     for(let j=5;j<55;j+=8)stroke([[u+j,-13,h+6],[u+j,13,h+6]],'#8eabba',2);
+    }
+    panel(-l+4,l-5,side*w,20,29,'#143450',null);
+   }else{
    for(const a of (l>140?[-l+26,-44,22,l-59]:[-47,5]))box(a,a+28,9,h+3,3,'#819790','#e3e5cb');
    for(let u=-44;u<=-24;u+=4)stroke([[u,-7,h+6],[u,7,h+6]],'#88998d',1.7);
-   panel(-l+4,l-5,side*w,13,19,rail?color:'#ffdb8d',null);
+   }
+   panel(-l+4,l-5,side*w,13,19,rail?color:style===1?'#16a392':style===2?'#ff914d':'#ffdb8d',null);
    const wheelSpin=detail.stopped?detail.spin??0:Number.isFinite(detail.spin)?detail.spin:0;
    for(const a of rail?[16-l,32-l,l-32,l-16]:[27-l,l-31])p.wheel(a,side*(w-1),rail?7:9,0,wheelSpin,true);
    if(p.visibleEnd>.08){
