@@ -1,3 +1,4 @@
+import {boulevard} from './city2d-boulevard.js';
 import {ownershipLabel} from './city2d-vehicle-owner.js';
 import {catalog} from './city2d-catalog.js';
 import {region,simulate} from './city2d-region.js';
@@ -14,10 +15,12 @@ import {cityNames} from './city2d-cities.js';
 
 // Private, deterministic street simulation. No character, wallet, shared
 // clock, or network writes. Uses the same map, lights and traffic solver.
-export function* streetReplay(city){
+export function* streetReplay(city,slot=0){
  if(!national||!Number.isInteger(city)||!cityNames[city])throw Error('无效的城市');
- const anchor=wards[city*30],i=anchor.i+1,j=anchor.j+2;
- const fps=25,seconds=300,start=1800000000000+city*127,lag=city%4*45;
+ if(!Number.isInteger(slot)||slot<0||slot>=30)throw Error('无效的演练片区');
+ const index=city*30+slot,sampleId=slot===0?city:index+63;
+ const anchor=wards[index],i=anchor.i+1,j=anchor.j+2;
+ const fps=25,seconds=300,start=1800000000000+sampleId*127,lag=sampleId%4*45;
 const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});
 const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',route:v.route,level:'surface'});
 const resumeGround=(from,to,body)=>sweptDriveGround({...from,heading:from.angle},{...to,heading:to.angle},(x,y,a)=>{
@@ -77,6 +80,17 @@ export function openRoadView(city=0){
   const item=create('option',name);item.value=id;pick.append(item)
  }
  pick.value=cityNames[city]?city:0;
+ const ward=create('select');
+ ward.setAttribute('aria-label','选择演练片区');
+ function resetWard(){
+  ward.replaceChildren();
+  for(let slot=0;slot<30;slot++){
+   const area=wards[Number(pick.value)*30+slot];
+   const option=create('option',String(slot+1).padStart(2,'0')+' · '+area.name);
+   option.value=slot;ward.append(option)
+  }
+ }
+ resetWard();
  const head=create('div'),row=create('div'),canvas=create('canvas'),base=create('canvas');
  head.style.cssText=row.style.cssText='display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap';
  canvas.width=base.width=840;canvas.height=base.height=680;
@@ -90,14 +104,14 @@ export function openRoadView(city=0){
  const inspect=create('button','查看车主'),details=create('div');
  details.style.cssText='margin:8px 0;font-size:13px;color:#dcebe1;line-height:1.65';
  details.hidden=true;
- for(const b of [pause,again,pace,close,pick,inspect]){
+ for(const b of [pause,again,pace,close,pick,ward,inspect]){
   b.style.cssText='position:static;width:auto;min-height:40px;padding:7px 12px;background:#dbefe4;color:#153a36;border:0;border-radius:10px;font:600 14px system-ui;cursor:pointer';
-  if(b!==pick)b.type='button'
+  if(b!==pick&&b!==ward)b.type='button'
  }
  close.style.background='#f6d48a';
- const caption=create('p','每座城市选取一处路口，演练 5 分钟。只模拟街道车流，不含玩家、行人和公交优先调度。');
+ const caption=create('p','每个片区选取一处路口，演练 5 分钟。只模拟街道车流，不含玩家、行人和公交优先调度。');
  caption.style.cssText='font-size:13px;color:#acc8c6;margin:10px 0 0';
- head.append(title,pick);row.append(pause,pace,again,inspect,close);
+ ward.style.maxWidth='100%';head.append(title,pick,ward);row.append(pause,pace,again,inspect,close);
  popup.append(head,status,canvas,counts,summary,row,details,caption);
  let raf,run,scene,speed=1,paused=false,then=0,debt=0;
  function paint(){
@@ -142,10 +156,10 @@ export function openRoadView(city=0){
  }
  function start(){
   cancelAnimationFrame(raf);
-  hideOwners();run=streetReplay(+pick.value);scene=run.next().value;
+  hideOwners();run?.return();run=streetReplay(+pick.value,+ward.value);scene=run.next().value;
   const {n,tile}=scene;
   bg.fillStyle='#839879';bg.fillRect(0,0,840,680);
-  bg.save();bg.translate(tile.x-n.x+420,tile.y-n.y+340);streetSurface(bg,tile);bg.restore();
+  bg.save();bg.translate(tile.x-n.x+420,tile.y-n.y+340);if(tile.avenue)boulevard(bg,tile,true);else streetSurface(bg,tile);bg.restore();
   paused=false;then=debt=0;pause.textContent='暂停';pause.disabled=false;
   paint();raf=requestAnimationFrame(tick)
  }
@@ -154,7 +168,7 @@ export function openRoadView(city=0){
   cancelAnimationFrame(raf);paint();if(!paused)raf=requestAnimationFrame(tick)
  };
  pace.onclick=()=>{speed=speed===1?2:speed===2?4:1;pace.textContent=speed+'×'};
- again.onclick=pick.onchange=start;close.onclick=()=>popup.close();
+ pick.onchange=()=>{resetWard();start()};again.onclick=ward.onchange=start;close.onclick=()=>popup.close();
  popup.onclose=()=>{cancelAnimationFrame(raf);run?.return();popup.remove()};
  document.body.append(popup);popup.showModal();
  try{start()}catch(err){popup.close();throw err}
