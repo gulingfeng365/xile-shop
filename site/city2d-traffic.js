@@ -615,6 +615,13 @@ function passageDelay(route){
  const value=seed>>>0;
  return value%5>=2?null:4200+Math.floor(value/5)%3*900;
 }
+// Real seconds, 24 street units per metre. Keep the low recovery
+// speed for delayed queues and routes without a known street axis.
+export function civilPace(v,world){
+ if(v.bus||!world||!/^([ahv])\d+\//.test(v.route))return TRAFFIC_CRUISE;
+ if(v.route[0]==='a'&&world.at(v.x,v.y)?.network?.tunnel)return 504;
+ return v.axis===1?180:210
+}
 export function createRoadClearance(){
  const tracked=new Map();
  let last=null;
@@ -671,7 +678,7 @@ export function createRoadClearance(){
      const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};
      hold(held,overlaps.some(b=>b.kind!=='pedestrian')?null:overlaps[0],entry,v);continue
     }
-    tracked.set(v.route,{car:v,held:false,heldSince:null,speed:TRAFFIC_CRUISE});output.push(v);continue
+    tracked.set(v.route,{car:v,held:false,heldSince:null,speed:civilPace(v,world)});output.push(v);continue
    }
    const prior=entry.forced?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car,dx=v.x-prior.x,dy=v.y-prior.y,d=Math.hypot(dx,dy);
    // A queue crossing/temporary closure may project its newly stopped
@@ -685,7 +692,7 @@ export function createRoadClearance(){
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.
    if(entry.held&&elapsed===0){output.push(prior);continue}
-   const cruise=TRAFFIC_CRUISE;
+   const cruise=civilPace(v,world);
    // A capped step can lag its nominal pose without stopping. Only a
    // physical hold stores zero speed. Keep partial acceleration across frames.
    const priorSpeed=entry.speed??(entry.held?0:cruise);
