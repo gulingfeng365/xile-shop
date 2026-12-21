@@ -14,9 +14,10 @@ export function createLakeStreamHost({trial,officialWorld,readTick,db}={}){
  const scope=Object.freeze({uid:trial.uid,cid:trial.cid,generation:trial.generation});
  const read=()=>{
   const f=readTick();
-  if(!same(f,scope)||f.room!=='street'||f.mode!=='foot'||!f.clock||
+  if(!same(f,scope)||!Array.isArray(f.foot)||f.foot.length!==2||
+     !Number.isFinite(f.foot[0])||!Number.isFinite(f.foot[1])||f.room!=='street'||f.mode!=='foot'||!f.clock||
      !Number.isSafeInteger(f.tick)||f.tick<0)return null;
-  return {...f,clock:{...f.clock}};
+  return {...f,foot:[...f.foot],clock:{...f.clock}};
  };
  let active=null,high=-1;
  const stop=()=>{active?.path.cancel();active=null;return false};
@@ -26,7 +27,6 @@ export function createLakeStreamHost({trial,officialWorld,readTick,db}={}){
    try{
     const f=read();
     if(!f||f.tick<=high||!f.player||f.player.generation!==scope.generation||
-       !Array.isArray(f.foot)||f.foot.length!==2||!f.foot.every(Number.isFinite)||
        classifyLakeSample(officialWorld.at(...f.foot),...f.foot)!=='deep-lake')return false;
     const last=readWaterExposure(f.player);
     if(last.rescue||last.at>f.clock.worldMs)return false;
@@ -46,8 +46,9 @@ export function createLakeStreamHost({trial,officialWorld,readTick,db}={}){
        !Number.isFinite(input[0])||!Number.isFinite(input[1]))return stop();
     const f=read();
     if(!f||f.tick!==high+1||f.version!==active.version||
-       JSON.stringify(f.player)!==active.body||!active.path.step(f.clock,[input[0],input[1]]))return stop();
-    high=f.tick;active.clock=f.clock;active.count++;
+       JSON.stringify(f.player)!==active.body||!active.path.step(f.clock,[input[0],input[1]])||
+       !active.path.matchesFoot(f.foot))return stop();
+    high=f.tick;active.clock=f.clock;active.foot=f.foot;active.count++;
     return true;
    }catch{return stop()}
   },
@@ -61,7 +62,7 @@ export function createLakeStreamHost({trial,officialWorld,readTick,db}={}){
     // between simulation and SQLite read. The transaction checks it again.
     const guard={...authority,lookup:ref=>{
      const f=read();
-     if(!f||f.tick!==high||f.version!==s.version||JSON.stringify(f.player)!==s.body||
+     if(!f||f.tick!==high||f.foot.some((v,i)=>v!==s.foot[i])||f.version!==s.version||JSON.stringify(f.player)!==s.body||
         f.clock.paused!==false||f.clock.revision!==s.clock.revision||f.clock.rate!==s.clock.rate||
         f.clock.protocol!==s.clock.protocol||f.clock.worldMs!==s.clock.worldMs||
         motion(f.clock)!==motion(s.clock))return null;
