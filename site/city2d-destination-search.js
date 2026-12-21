@@ -63,16 +63,31 @@ export function bulkTransitModes(operable){
 
 // A blocked surveyed entrance can use a clearly labelled nearby ground
 // point. A missing anchor is different: never invent an area or station.
-export function destinationAccess(point,walkable,{approximate=false,maxRadius=432}={}){
- const exact=usableDestination(point,walkable);
+export function destinationAccess(point,walkable,{approximate=false,maxRadius=432,safeArea=null}={}){
+ // Area markers are often nominal road centres. A nearby destination
+ // needs a foot-sized margin and a continuous approach from at least
+ // one side. This predicate is deliberately opt-in for area rows only.
+ const accept=safeArea?(x,y)=>{
+  if(!safeArea(x,y)||!walkable(x,y))return false;
+  let approach=false;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   if(!safeArea(x+dx*8,y+dy*8))return false;
+   if(approach)continue;
+   let open=true;
+   for(let i=2;i<=24;i+=2)if(!walkable(x+dx*i,y+dy*i)||!safeArea(x+dx*i,y+dy*i)){open=false;break}
+   if(open)approach=true;
+  }
+  return approach;
+ }:walkable;
+ const exact=usableDestination(point,accept);
  if(exact)return {point:exact,approximate:false};
  if(!approximate||!finite(point))return null;
- const step=48; // two metres in the formal world
+ const step=safeArea?12:48;
  for(let radius=step;radius<=Math.min(maxRadius,432);radius+=step){
   const count=radius<144?8:16;
   for(let n=0;n<count;n++){
    const angle=n/count*Math.PI*2,p=[point[0]+Math.cos(angle)*radius,point[1]+Math.sin(angle)*radius];
-   if(walkable(...p))return {point:p,approximate:true};
+   if(accept(...p))return {point:p,approximate:true};
   }
  }
  return null;
