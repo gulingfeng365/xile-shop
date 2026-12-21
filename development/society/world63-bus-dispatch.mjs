@@ -41,7 +41,7 @@ export function createDispatch({routes,initialMs,nodes,checkpoint}){
   if(!bus?.route||!bus.bus||!valid(hull(bus))||fleet.has(bus.route))throw Error('invalid service');
   if(saved&&(bus.route!==saved.bus.route||bus.vehicleId!==saved.bus.vehicleId||
    bus.groundRevision!==saved.bus.groundRevision||bus.x!==saved.bus.x||bus.y!==saved.bus.y))throw Error('route changed');
-  fleet.set(bus.route,{sample,phase,bus,reason:saved?.reason??null});
+  fleet.set(bus.route,{sample,phase,bus,reason:saved?saved.reason:bus.atStop?'unverified':null});
  }
  if(checkpoint)for(const [k,v] of checkpoint.locks)locks.set(k,v);
  function snapshot(){
@@ -77,6 +77,11 @@ export function createDispatch({routes,initialMs,nodes,checkpoint}){
     if(!q?.bus||q.route!==key||q.vehicleId!==bus.vehicleId||q.groundRevision!==bus.groundRevision)return false;
     const a=hull(bus),b=hull(q);
     if(!valid(b)||Math.hypot(b.x-a.x,b.y-a.y)>dt*.64+2)return false;
+    // A stationary doorway can be clear even when the rear chassis
+    // intersects a queue. An initial overlap is not a new contact.
+    if((bus.atStop||q.atStop)&&fixed.some(o=>stationaryRoadOverlap(a,o)||stationaryRoadOverlap(b,o))){
+     reason='traffic';break;
+    }
     const blockers=fixed.map(o=>followingVehicleEnvelope(bus,a,o));
     if(roadVehicleContact(blockers,a,b)||blockers.some(o=>stationaryRoadOverlap(b,o)&&!stationaryRoadOverlap(a,o))){
      reason='traffic';break;
