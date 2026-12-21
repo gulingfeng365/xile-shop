@@ -370,3 +370,14 @@ test('same NPC boards, travels and alights on shared bus even on route change',a
   assert.equal(scheduledBusRiders([{...bus,legElapsed:5000},{...bus,vehicleId:'other',legElapsed:5000}],15000).people.length,2);
  }
 });
+
+test('roof sign follows current route, never the shared vehicle or a made-up number',async()=>{
+ const src=await (await import('node:fs/promises')).readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const sign=Function(src.slice(src.indexOf('function busSignText('),src.indexOf('let signCache='))+';return busSignText')();
+ const names=new Map([['a','联邦大道 1 路'],['b','学苑联邦 2 路']]);
+ const bus={vehicleId:'same',route:'a',name:'旧车次'};
+ assert.equal(sign(bus,names),'联邦大道1路');
+ assert.equal(sign({...bus,route:'b'},names),'学苑联邦2路');
+ assert.equal(sign({name:'社区接驳'},names),'社区接驳');
+ assert.equal(sign({},names),'非载客');
+});
