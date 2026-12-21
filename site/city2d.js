@@ -1397,8 +1397,14 @@ function openStreetInspection(v){
  modal.showModal()
 }
 
-function reserveCampusEast(berths,phase){
+function reserveCampusBerths(berths,phase){
  if(!Number.isFinite(phase))return;
+ const northwest=berths.find(q=>q.campusNorthwest);
+ if(northwest){
+  const stop=campusFederalBus.stops[1];
+  const arrival=campusFederalValidation.nextArrival(world,phase,campusFederalBus.key,stop.name);
+  northwest.arriving=Number.isFinite(arrival)&&arrival>=phase&&arrival-phase<=24000;
+ }
  const east=berths.find(q=>q.campusEast);
  if(!east)return;
  const stop=campusFederalBus.stops[0];
@@ -2155,7 +2161,10 @@ function draw(t){
     if(station.i!==column(tile.x)||station.j!==row(tile.y))continue;
     const p=station.resolved??paintSurveyedCurb(world,station,tile);
     if(p&&station.busCurb&&[campusFederalBus,federalAvenueBus].some(service=>
-     service.stops.some(stop=>stop.busCurb.id===station.busCurb.id)))berths.push(station.busCurb.id===campusFederalBus.stops[0].busCurb.id?{...p,campusEast:true}:p);
+     service.stops.some(stop=>stop.busCurb.id===station.busCurb.id))){
+     const index=campusFederalBus.stops.findIndex(stop=>stop.busCurb.id===station.busCurb.id);
+     berths.push({...p,campusEast:index===0,campusNorthwest:index===1});
+    }
     if(p)actors.push({x:p.x+16,y:p.y-16,range:85,draw:()=>{
      ctx.save();const u=p.x+16,v=p.y-16;stand(ctx,u,v);
      ctx.fillStyle='#274f42';ctx.fillRect(u-1,v-28,2,28);ctx.fillRect(u-37,v-41,74,15);
@@ -2224,7 +2233,7 @@ function draw(t){
    const busFrame=world63OwnerPlay?{world,city:busTile?.place?.city??busTile?.urbanCity??nearestSeat(x,y),
     scope:society?.visualReturnScope(),rejected:society?.sessionRejected(),now:t,phase:busPhase}:null;
    if(Number.isFinite(busPhase)){
-    reserveCampusEast(berths,busPhase);
+    reserveCampusBerths(berths,busPhase);
     const silver=silverTraffic(undefined,busPhase);if(silver)localBuses.push(silver);
     localBuses.push(...qingheBus.nearby(world,busPhase,x,y),
      ...regionalBus.nearby(world,busPhase,x,y),...apricotLocal.nearby(world,busPhase,x,y),
