@@ -1,10 +1,11 @@
+import {aimZone,relativeAim} from './city2d-aim-gesture.js';
 import {confinement,custodyExpired,goodsPrice,illegalGoods,inCustody,qualities,weaponConfiscated} from './city2d-law.js';
 import {createDisplayCueAges,displayCueAge,displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,drawSidearm,sidearmMuzzle} from './city2d-armory-art.js';
 import {finishes,models,nearMarket,officerAt,seconds,throwRange,nearestPoliceDistance,SURRENDER_RANGE} from './city2d-armory.js';
 import {catalogCategories,catalogItem,catalogOwnershipLabel,itemsByCategory,reserveAmmo} from './city2d-gear-catalog.js';
 import {
- AUTO_TARGET_DEFAULT,FIRE_JOYSTICK_RADIUS,combatJoystickVisible,dragAimPoint,fireButtonState,
- fireJoystickIntent,fireJoystickZone,isAutoFire,isCombatHeld,isMeleeHeld,isThrowableHeld,isVehicleItem,mapTapIntent,
+ AUTO_TARGET_DEFAULT,FIRE_JOYSTICK_RADIUS,combatJoystickVisible,fireButtonState,
+ fireJoystickIntent,isAutoFire,isCombatHeld,isMeleeHeld,isThrowableHeld,isVehicleItem,mapTapIntent,
  magazineSize,resolveCombatAim,selectAutoTarget,throwPreview,weaponFireDelayMs
 } from './city2d-combat-controls.js';
 import {cameraShakeOffset,createCasingPool,createExplosionPool,createSmokePool,drawBloodlessImpact,drawImpactSpark,drawLayeredMuzzleFlash,drawMeleeArc,drawPredictedShotFx,drawThrowArc,drawTracer,muzzleFlashSpec,MUZZLE_FLASH_MS,TRACER_MS} from './city2d-combat-fx.js';
@@ -104,7 +105,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  const aiming=()=>available()&&(combatHeld()||carried()||ordinary());
  const holdingCombat=()=>available()&&(isCombatHeld(inventory())||!!mounted());
  const throwMode=document.getElementById('throwMode');
- throwMode.onclick=()=>{tossing=!tossing;update()};
+ throwMode.onclick=()=>{cancelInput();tossing=!tossing;update()};
  function weaponReach(){
   const item=combatHeld();
   if(isThrowableHeld(inventory()))return throwPreview(position(),position(),snapshot()?.me.fitness??50).maxRange;
@@ -119,6 +120,9 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  function targetPoint(){
   const pos=position(),angle=facing();
   if(firstPerson())return [pos.x+Math.cos(angle)*240,pos.y+Math.sin(angle)*240];
+  if(fireGesture?.delta&&fireGesture.room===pos.room){
+   dragAim=relativeAim(pos,fireGesture.start,fireGesture.delta,aimPoint,weaponReach());
+  }
   const pinned=aimRoom===pos.room&&aim?{x:aim[0],y:aim[1]}:null;
   const cursorPoint=!pinned&&aimRoom===pos.room&&cursor?aimPoint(cursor):null;
   const facingAim={x:pos.x+Math.cos(angle)*(holdingCombat()?weaponReach():92),y:pos.y+Math.sin(angle)*(holdingCombat()?weaponReach():92)};
@@ -522,7 +526,18 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    }
   }
  }
- open.onclick=()=>{clear();render();panel.showModal()};
+ if(!standalone){
+  const practice=button('射击练习 · 不耗弹药',async()=>{
+   try{
+    const {openAimPractice}=await import('./city2d-aim-practice.js?v=w63-r311');
+    if(panel.open){cancelInput();openAimPractice()}
+   }catch{notice('射击练习加载失败，请稍后重试。')}
+  });
+  practice.type='button';
+  practice.style.cssText='position:static;width:auto;min-height:38px;padding:6px 12px;margin:6px 0;background:#c7e6d5;color:#103b34;border:0;border-radius:10px;font:600 14px system-ui;cursor:pointer';
+  document.getElementById('armoryTabs')?.before(practice);
+ }
+ open.onclick=()=>{cancelInput();clear();render();panel.showModal()};
  function choose(point){
   aim=[point[0],point[1]];
   aimRoom=position().room;
@@ -532,7 +547,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   cursor=null;
  }
  function trajectory(){
-  const pos=position(),raw=targetPoint(),target=tossing||firstPerson()||manualPinned?raw:lockPoint(raw);
+  const pos=position(),raw=targetPoint(),target=tossing||firstPerson()||manualPinned||dragAim||!autoTargetEnabled?raw:lockPoint(raw);
   let dx=target[0]-pos.x,dy=target[1]-pos.y;
   const limit=tossing||isThrowableHeld(inventory())?throwPreview(pos,{x:target[0],y:target[1]},snapshot()?.me.fitness??50).maxRange:(models[combatHeld()?.model]?.range||catalogItem(combatHeld()?.model)?.range||200);
   const ratio=Math.min(1,limit/Math.max(1,Math.hypot(dx,dy)));
@@ -608,7 +623,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   update();
  }
  function reload(){
-  stopAuto();
+  cancelInput();
   const item=combatHeld();
   if(!item||isThrowableHeld(inventory())||isMeleeHeld(inventory()))return;
   const size=magazineSize(item.model),have=item.rounds??0,ammo=catalogItem(item.model)?.ammo||item.ammo;
@@ -622,13 +637,13 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  // Schedule against the actual local cooldown. setInterval could arrive
  // fractionally early, miss a shot and then wait a whole extra period.
  function startAuto(source='stick'){
-  if(holdingFire||!canUse()||document.hidden)return;
-  const model=combatHeld()?.model;
+  if(holdingFire||!canUse()||document.hidden||(fireGesture&&source!=='stick'))return;
+  const model=combatHeld()?.model,room=position().room;
   if(!model||!isAutoFire(model)||tossing||isThrowableHeld(inventory())||isMeleeHeld(inventory())){fire();return}
   holdingFire=true;fireSource=source;
   const pulse=()=>{
    if(!holdingFire||fireSource!==source)return;
-   if(document.hidden||!canUse()||tossing||combatHeld()?.model!==model){stopAuto();return}
+   if(document.hidden||!canUse()||tossing||combatHeld()?.model!==model||position().room!==room){stopAuto();return}
    // Bound prediction under slow acknowledgements. No queued burst on release.
    if(combatInFlight<2&&performance.now()>=nextLocalShot)fire();
    if(holdingFire&&fireSource===source)
@@ -659,7 +674,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function applyJoystickIntent(intent){
   if(intent.fire==='auto'){
-   if(!holdingFire)startAuto();
+   if(!triggerLatched&&!holdingFire)startAuto();
    triggerLatched=true;
    return;
   }
@@ -669,41 +684,50 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
    return;
   }
   if(intent.fire==='stop'){
-   stopAuto();
+   stopAuto('stick');
    triggerLatched=false;
   }
  }
+ function validGesture(g){
+  return !!g&&g===fireGesture&&!document.hidden&&canUse()&&g.model===combatHeld()?.model&&
+    g.room===position().room&&g.tossing===tossing
+ }
  function beginFireGesture(e){
-  if(holdingFire||firePointer!==null&&firePointer!==e.pointerId)return;
+  if(holdingFire||firePointer!==null)return;
   firePointer=e.pointerId;
-  fireGesture={id:e.pointerId,start:{x:e.clientX,y:e.clientY},dragged:false,zone:'idle'};
+  const g=fireGesture={id:e.pointerId,start:{x:e.clientX,y:e.clientY},dragged:false,zone:'idle',
+   model:combatHeld()?.model,room:position().room,tossing,used:false,delay:null};
   firePad?.setPointerCapture?.(e.pointerId);
   triggerLatched=false;
   setJoystickVisual('idle');
+  if(!tossing&&isAutoFire(g.model)&&!isThrowableHeld(inventory())&&!isMeleeHeld(inventory())){
+   g.delay=setTimeout(()=>{
+    if(!validGesture(g)||g.dragged||g.used)return;
+    g.used=true;triggerLatched=true;setJoystickVisual('trigger');
+    startAuto()
+   },210)
+  }
  }
  function moveFireGesture(e){
-  if(!fireGesture||e.pointerId!==fireGesture.id||e.pointerId!==firePointer)return;
-  const dx=e.clientX-fireGesture.start.x,dy=e.clientY-fireGesture.start.y;
-  const zone=fireJoystickZone({dx,dy,radius:joystickRadius()});
-  const tapped=false;
-  const intent=fireJoystickIntent({
-   zone:zone.zone,previousZone:fireGesture.zone,auto:isAutoFire(combatHeld()?.model)&&!isThrowableHeld(inventory()),tapped
-  });
-  if(zone.zone!=='idle'){
-   fireGesture.dragged=true;
-   const point=dragAimPoint(position(),dx,dy,weaponReach());
-   dragAim=point;
-   aim=[point.x,point.y];
-   aimRoom=position().room;
+  const g=fireGesture;
+  if(!g||e.pointerId!==g.id||e.pointerId!==firePointer)return;
+  if(!validGesture(g)){endFireGesture(null,true);return}
+  const dx=e.clientX-g.start.x,dy=e.clientY-g.start.y;
+  const zone=aimZone(dx,dy,joystickRadius(),g.zone);
+  if(zone==='idle'&&!g.dragged)return;
+  if(g.delay!==null){clearTimeout(g.delay);g.delay=null}
+  if(zone!=='idle'){
+   g.dragged=true;g.delta={dx,dy};
+   dragAim=relativeAim(position(),g.start,g.delta,aimPoint,weaponReach());
+   lockTarget=null;
+  }else{g.delta=null;dragAim=null}
+  if(!isThrowableHeld(inventory())&&!tossing){
+   const intent=fireJoystickIntent({zone,previousZone:g.zone,auto:isAutoFire(g.model)});
+   if(zone==='trigger')g.used=true;
+   applyJoystickIntent(intent);
   }
-  if(isThrowableHeld(inventory())){
-   fireGesture.zone=zone.zone;
-   setJoystickVisual(zone.zone,dx,dy);
-   return;
-  }
-  applyJoystickIntent(intent);
-  fireGesture.zone=zone.zone;
-   setJoystickVisual(zone.zone,dx,dy);
+  g.zone=zone;
+  setJoystickVisual(zone,dx,dy)
  }
  function clampKnob(dx,dy){
   const radius=joystickRadius();
@@ -713,19 +737,18 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  }
  function endFireGesture(e,cancelled=false){
   if(!fireGesture||(e&&(e.pointerId!==fireGesture.id||e.pointerId!==firePointer)))return;
-  const dragged=fireGesture.dragged;
-  const throwable=isThrowableHeld(inventory());
-  stopAuto();
+  const g=fireGesture;
+  if(g.delay!==null)clearTimeout(g.delay);
+  const release=!cancelled&&validGesture(g)&&!g.used&&(!g.dragged||
+   (g.zone!=='idle'&&(isThrowableHeld(inventory())||tossing)));
+  stopAuto('stick');
   triggerLatched=false;
-  fireGesture=null;firePointer=null;
   setJoystickVisual('idle');
-  if(!cancelled&&(!dragged||throwable))fire();
-  if(cancelled&&dragged){aim=null;manualPinned=false}
-  dragAim=null;
-  if(manualPinned&&aim)aimRoom=position().room;
+  if(release)fire();
+  fireGesture=null;firePointer=null;dragAim=null;
  }
  pad.addEventListener('pointerdown',e=>{
-  if(!canUse()||e.button>0||holdingFire)return;
+  if(!canUse()||e.button>0||holdingFire||fireGesture)return;
   e.stopImmediatePropagation();
   pad.setPointerCapture?.(e.pointerId);
   if(isAutoFire(combatHeld()?.model)&&!isThrowableHeld(inventory())&&!isMeleeHeld(inventory()))startAuto(e.pointerId);
@@ -744,15 +767,16 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
  if(reloadPad)reloadPad.onclick=()=>reload();
  if(autoTargetPad){
   autoTargetPad.onclick=()=>{
-   autoTargetEnabled=!autoTargetEnabled;
+   cancelInput();autoTargetEnabled=!autoTargetEnabled;
    if(autoTargetEnabled){cursor=null;aim=null;manualPinned=false;lockTarget=null}
    autoTargetPad.setAttribute('aria-pressed',String(autoTargetEnabled));
    autoTargetPad.textContent=autoTargetEnabled?'自动索敌':'手动瞄准';
   };
  }
  addEventListener('keydown',e=>{
+  if(e.code==='Escape')cancelInput();
   if(e.code==='Escape'&&tossing&&available()){tossing=false;update();return}
-  if(!canUse()||e.code!=='KeyJ'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target?.isContentEditable||e.target?.matches?.('input,select,textarea'))return;
+  if(fireGesture||!canUse()||e.code!=='KeyJ'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target?.isContentEditable||e.target?.matches?.('input,select,textarea'))return;
   e.preventDefault();e.stopImmediatePropagation();startAuto('keyboard')
  },true);
  addEventListener('keyup',e=>{if(e.code==='KeyJ')stopAuto('keyboard')},true);
@@ -778,6 +802,7 @@ export function armoryUI({snapshot,clock,position,submit,available,clear,notice,
   const a=inventory(), now=clock(), c=a?.case, pos=position();
   open.hidden=true;
   if(!carried()||held())tossing=false;
+  if(fireGesture&&!validGesture(fireGesture))cancelInput();
   throwMode.hidden=!available()||!carried()||!!held();
   throwMode.setAttribute('aria-pressed',String(tossing));
   const canvas=document.getElementById('game');
