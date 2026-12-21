@@ -1,6 +1,6 @@
 import {destinationSearchTerm} from './city2d-destination-search.js';
 import {interlinedCityBus} from './city2d-interlined-bus.js';
-import {compiledPhysicalBusAt,physicalBusWork} from './city2d-physical-bus.js';
+import {compiledPhysicalBusAt,physicalBusWork,surveyBusBerth} from './city2d-physical-bus.js';
 import {blocker} from './city2d-geometry.js';
 import {transitSize} from './city2d-vehicles.js';
 import {roadVehicleFootprint,streetBusStandingPoint,visibleStreetBusBoarding} from './city2d-traffic.js';
@@ -42,8 +42,35 @@ export function regionalFirstRelease(specs,stops=new Map()){
 // Two adapters may share a municipality, but not their geometry, viewed
 // vicinity, names, or local cache. Keep a gap beyond the 1,900u cache
 // retention and the 500u visible approach. Both keep the shared clock.
+// Spatial buckets cover the whole envelope, not only its centre. A
+// missing or exceptionally large rectangle falls back to a full scan.
+function envelopeIndex(specs,padding){
+ const bins=new Map(),wide=[];
+ function keys({bounds:b}){
+  if(!b||![b.west,b.east,b.north,b.south].every(Number.isSafeInteger)||b.east<=b.west||b.south<=b.north||
+    b.east-b.west>250000||b.south-b.north>250000)return null;
+  const result=[];
+  for(let i=Math.floor((b.west-padding)/16000);i<=Math.floor((b.east+padding)/16000);i++)
+   for(let j=Math.floor((b.north-padding)/16000);j<=Math.floor((b.south+padding)/16000);j++)result.push(i+','+j);
+  return result;
+ }
+ function insert(s){
+  const cells=keys(s);
+  if(!cells){wide.push(s);return}
+  for(const k of cells){
+   if(!bins.has(k))bins.set(k,[]);
+   bins.get(k).push(s);
+  }
+ }
+ for(const s of specs)insert(s);
+ return {insert,around(s){
+  const cells=keys(s);
+  return cells?[...new Set(wide.concat(...cells.map(k=>bins.get(k)??[])))]:specs;
+ },at(x,y){return wide.concat(bins.get(Math.floor(x/16000)+','+Math.floor(y/16000))??[])}};
+}
 export function regionalSeparatedRelease(initial,stops=new Map()){
  const primary=initial.primary.slice(),pending=[];
+ const index=envelopeIndex(primary,2400);
  const keys=new Set(primary.map(s=>s.key)),known=new Map(stops);
  for(const spec of primary)for(const stop of spec.stops)known.set(stop.name,stop);
  const finite=b=>b&&[b.west,b.east,b.north,b.south].every(Number.isFinite)&&b.east>b.west&&b.south>b.north;
@@ -53,8 +80,8 @@ export function regionalSeparatedRelease(initial,stops=new Map()){
   if(keys.has(spec.key)||!Number.isSafeInteger(city)||spec.stops.length!==2||spec.stops[0].name===spec.stops[1].name||
     spec.stops.some(p=>{const prior=known.get(p.name);return p.city!==city||typeof p.name!=='string'||
       !Number.isSafeInteger(p.i)||!Number.isSafeInteger(p.j)||prior&&(prior.i!==p.i||prior.j!==p.j)})||
-    !primary.every(q=>separated(q.bounds,spec.bounds))){pending.push(spec);continue}
-  primary.push(spec);keys.add(spec.key);
+    !index.around(spec).every(q=>separated(q.bounds,spec.bounds))){pending.push(spec);continue}
+  index.insert(spec);primary.push(spec);keys.add(spec.key);
   for(const stop of spec.stops)known.set(stop.name,stop)
  }
  return {primary,pending}
@@ -95,6 +122,7 @@ function* regionalWork(world,spec){
 // selection and local geometry validation never advance the timetable.
 export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>null}){
  let candidate=null,service=null,scene=null,revision,shortlist=[],finder=null;
+ const vicinity=envelopeIndex(specs,1200);
  const cache=new Map(),byStop=new Map(),byExactFinder=new Map();
  for(const spec of specs){
   const city=cityName(spec.stops[0]?.city);
@@ -138,7 +166,7 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
   // For the two tight lakeside envelopes the threshold plus the 1,300u
   // vehicle view radius stays below the surveyed >3,000u separation.
   if(scene===world&&candidate&&near(candidate,x,y,candidate.surveyedEnvelope?1500:1900))return;
-  const chosen=world&&Number.isFinite(x)&&Number.isFinite(y)?specs.filter(s=>near(s,x,y,1200))
+  const chosen=world&&Number.isFinite(x)&&Number.isFinite(y)?vicinity.at(x,y).filter(s=>near(s,x,y,1200))
    .sort((a,b)=>distance(a,x,y)-distance(b,x,y)||(a.key<b.key?-1:a.key>b.key?1:0))[0]:null;
   if(scene===world&&chosen===candidate)return;
   scene=world;candidate=chosen;service=chosen?adapter(chosen):null;
@@ -232,4 +260,31 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
   },
   nextArrival(world,t,key,stop){return valid(world)&&candidate.key===key?service.nextArrival(world,t,key,stop):null},
  };
+}
+
+// A name in the transport directory is not permission to board. Resolve
+// the physical waiting spot once per station, then join the original legs.
+export function* surveyStopNetwork(world,lines,stops){
+ const revision=world.busGroundRevision?.()??0;
+ const nodes=new Map(),links=[],rejected=new Set();
+ for(const line of lines){
+  if(line.mode!=='公交'||line.path.length<2)continue;
+  const path=[];
+  for(const name of line.path){
+   if(!nodes.has(name)&&!rejected.has(name)){
+    yield;
+    if(revision!==(world.busGroundRevision?.()??0))return null;
+    const s=stops.get(name);
+    const pose=s&&Number.isInteger(s.i)&&Number.isInteger(s.j)&&surveyBusBerth(world,s);
+    const p=pose&&boardableRegionalPoint(world,{...pose,route:'survey',atStop:name,bus:true,stopped:true});
+    if(p)nodes.set(name,{name,i:s.i,j:s.j,x:p.x,y:p.y,pose,lines:[]});
+    else rejected.add(name);
+   }
+   path.push(nodes.get(name));
+  }
+  if(path.some(p=>!p))continue;
+  for(const p of path)p.lines.push(line.name);
+  links.push({line,path});
+ }
+ return {revision,nodes,links,rejected};
 }
