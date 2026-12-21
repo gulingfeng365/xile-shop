@@ -6965,6 +6965,40 @@ function distinguishMapDoors(rows,at){
   return {...q,detail:q.detail+' · '+(dx||dy?bearing+'侧直线 ':'')+distance};
  });
 }
+function regionalDirectory(specs,choose){
+ const box=document.createElement('details'),title=document.createElement('summary');
+ title.textContent='区域公交站网';
+ const city=document.createElement('select'),rows=document.createElement('div'),info=document.createElement('p');
+ city.setAttribute('aria-label','公交所在城市');rows.className='destinationMatches';
+ info.setAttribute('aria-live','polite');
+ const groups=new Map();
+ for(const s of specs){
+  const id=s.stops[0].city;
+  if(!groups.has(id))groups.set(id,[]);
+  groups.get(id).push(s);
+ }
+ for(const id of [...groups.keys()].sort((a,b)=>a-b)){
+  const opt=document.createElement('option');opt.value=String(id);opt.textContent=cityNames[id];city.append(opt);
+ }
+ let page=0;
+ const prev=button('上一页',()=>render(page-1)),next=button('下一页',()=>render(page+1));
+ function render(n){
+  const lines=groups.get(Number(city.value))??[],pages=Math.max(1,Math.ceil(lines.length/6));
+  page=Math.max(0,Math.min(n,pages-1));
+  info.textContent=lines.length+' 条线路 · 第 '+(page+1)+' / '+pages+' 页 · 选线路核对两端站牌及运营状态';
+  prev.disabled=!page;next.disabled=page+1>=pages;
+  rows.replaceChildren(...lines.slice(page*6,page*6+6).map(s=>button(s.name+' · '+s.stops.map(p=>p.name).join(' ↔ '),()=>{
+   box.open=false;choose(s.name);
+  })));
+ }
+ city.onchange=()=>render(0);
+ box.ontoggle=()=>{if(box.open)render(page)};
+ box.append(title,city,info,rows,prev,next);
+ return {box,reset(id){
+  box.open=false;page=0;
+  city.value=String(groups.has(id)?id:groups.keys().next().value);
+ }};
+}
 function installDestinationSearch(){
  const group=document.createElement('div');group.id='destinationSearch';
  const label=document.createElement('label');label.htmlFor='findMapDestination';label.textContent='搜索目的地';
@@ -7081,11 +7115,18 @@ function installDestinationSearch(){
   };
   setTimeout(pump,32);
  }
+ const directory=regionalDirectory([...regionalOpening,campusFederalBus],name=>{
+  input.value=name;update();input.focus();
+ });
+ group.after(directory.box);
  input.addEventListener('input',update);
  input.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&matched.length===1){e.preventDefault();select(matched[0])}
  });
- return (term='')=>{generated=new Map();input.value=term;update()}
+ return (term='')=>{
+  directory.reset(nearestSeat(...(finderWorldPoint()??[x,y])));
+  generated=new Map();input.value=term;update()
+ }
 }
 const resetDestinationSearch=world63OwnerPlay?installDestinationSearch():null;
 if(world63OwnerPlay){
