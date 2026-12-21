@@ -3565,8 +3565,8 @@ if(visualReturn){
    savePlatformWait(()=>sessionStorage,visualScope,pose,society?.tradeSnapshot()?.me,onGate?autoTrip:null);
   }
   const active=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
-   !autoTrip&&!bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive;
-  saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null);
+   !bridgeApproach&&!busWait&&canPlanAtFeet()&&personalWalkActive&&!streetTramRide;
+  saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null,autoTrip);
   const waiting=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !silverRide&&(busWait||['verify-wait','verify-approach','approach'].includes(autoTrip?.state))&&canPlanAtFeet();
   saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,busWait);

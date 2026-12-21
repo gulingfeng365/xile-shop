@@ -172,3 +172,27 @@ test('restored approach obtains the live curb and starts walking, not waiting or
  for(const opt of [{hidden:true},{connected:false}])assert.equal(resumeApproach(opt).state,'verify-approach');
  for(const opt of [{valid:false},{clear:false},{gap:5000}])assert.equal(resumeApproach(opt).state,undefined);
 });
+
+function hideLast(state='last',patch={}){
+ const store=storage(),pose={x:7844400,y:8347200,scene:'auto',at:98765};
+ const destination={x:7844220,y:8347161,name:'大学路站牌'};
+ const env={...memory,pose,x:pose.x,y:pose.y,sessionStorage:store,visualScope:scope,society:{visualReturnScope:()=>scope},
+  mapEntryPainted:true,canPlanAtFeet:()=>true,personalWalkActive:true,autoTrip:{scope,state,destination,legs},
+  waypoint:{...destination,mode:'步行',transit:true,station:{point:destination}},
+  bridgeApproach:null,busWait:null,silverRide:null,streetTramRide:null,...patch};
+ new Function(...Object.keys(env),snippet('  const active=mapEntryPainted','  const waiting=mapEntryPainted'))(...Object.values(env));
+ return {destination,read:(s=scope,p=pose)=>memory.takeWalkIntent(()=>store,s,p),pose};
+}
+test('after alighting only the final walking destination survives once',()=>{
+ const {read,destination}=hideLast();
+ assert.deepEqual(read(),destination);
+ assert.equal(read(),null);
+});
+test('no last walk from a transfer, changed identity, different pose or stale waypoint',()=>{
+ for(const state of ['approach','wait','ride','resume-connector','paused-at-stop'])assert.equal(hideLast(state).read(),null);
+ for(const patch of [{personalWalkActive:false},{busWait:{}},{streetTramRide:{}},{waypoint:null},{mapEntryPainted:false},
+  {autoTrip:{scope,state:'last',destination:{x:5,y:6,name:'别处'}}}])assert.equal(hideLast('last',patch).read(),null);
+ assert.equal(hideLast().read('f'.repeat(64)),null);
+ const {pose,read}=hideLast();
+ assert.equal(read(scope,{...pose,at:pose.at+1}),null);
+});
