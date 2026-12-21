@@ -1,3 +1,4 @@
+import {wards} from './city2d-atlas.js';
 import {catalog,extended} from './city2d-catalog.js';
 import {territories} from './city2d-territories.js';
 // The free street garage remains available. Business vehicles carry a separate
@@ -64,6 +65,29 @@ function mix(n){
  n=Math.imul(n^(n>>>15),0x846ca68b);
  return (n^(n>>>16))>>>0
 }
+// Generated road traffic only. Never replace registered garage records.
+// Address and household number match residentsAt, including during a commute.
+// The route seed survives block boundaries, lane changes and clock catch-up.
+const exempt=new Set([60,64,78,82,86,87,89,96,97,106]);
+export function streetOwner(seed,index){
+ if(exempt.has(index))return null;
+ const key=mix(seed^0x156ade31),ward=wards[key%wards.length];
+ const roll=mix(key^0x5aad1ed1);
+ let sector;
+ if(index===116)sector=6;
+ else if(index===122)sector=11;
+ else if(index===76)sector=9;
+ else if(index===45)sector=10;
+ else if(index>=66||index===21||index===5)sector=8;
+ else if(roll%10===0)sector=4+(roll>>>16)%2;
+ else if(roll%10<3)sector=6+(roll>>>16)%4;
+ else {
+  const slot=roll>>>8;
+  return {kind:'household',city:ward.city,i:ward.i-6+slot%12,
+   j:ward.j-6+Math.floor(slot/12)%12,family:Math.floor(slot/144)%3}
+ }
+ return {kind:sector===4||sector===5?'institution':'enterprise',city:ward.city,firm:ward.city*12+sector}
+}
 export function streetCar(seed,lane){
  const n=mix(seed),choice=mix(seed^0x257a3d);
  const i=streetFleet[n%streetFleet.length],shape=fleet[i][4];
@@ -71,7 +95,7 @@ export function streetCar(seed,lane){
  // Taxis, rescue and utility vehicles keep their identifying livery.
  const paint=i<56&&i!==21?swatches[family][choice>>>30]:stockPaint(i);
  const livery=i<56&&i!==21&&(n>>>24)<76?1+((n>>>16)%4):0;
- return {shape,color:colors[paint],livery}
+ return {shape,color:colors[paint],livery,owner:streetOwner(seed,i)}
 }
 
 // Indicative mainland market prices for fictional models, in whole yuan.
