@@ -2,7 +2,7 @@
 // the same off-carriageway side of their associated doors.
 const W=[-1,0],N=[0,-1],E=[1,0],S=[0,1];
 export const federalAvenueBus=Object.freeze({
- key:'federal-avenue-bus:01',name:'联邦大道 1 路',mode:'公交',color:'#245a85',
+ key:'federal-avenue-bus:01',surveyedEnvelope:true,name:'联邦大道 1 路',mode:'公交',color:'#245a85',
  stops:[
   {name:'总统府站',i:9393,j:11588,city:0,busCurb:{id:'stop-federal-palace',u:260,v:364,entrance:'road-965543380',entranceName:'总统府'}},
   {name:'喜乐西站公交站',i:9396,j:11592,city:0,busCurb:{id:'stop-federal-west',u:570,v:364,entrance:'rail-terminal',entranceName:'喜乐西站'}}
