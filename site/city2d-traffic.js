@@ -696,21 +696,8 @@ export function createRoadClearance(){
    });
    const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
    if(contact){
-    const heldFor=entry.held?(time-(entry.heldSince??entry.yieldSince??time)):0;
-    const stationary=contact.kind!=='pedestrian'&&(contact.kind==='parked'||contact.selfParked||contact.depotKey||!contact.route);
-    if(heldFor>=7000&&stationary&&!v.stopped){
-     const creep={...prior,x:prior.x+Math.cos(prior.angle)*Math.min(18,elapsed*90),y:prior.y+Math.sin(prior.angle)*Math.min(18,elapsed*90),brake:false};
-     const creepBody=footprint(creep);
-     if(creepBody&&!roadVehicleContact(guarded.filter(b=>b.kind==='pedestrian'),before,creepBody)){
-      tracked.set(v.route,{car:creep,held:false});output.push(creep);continue
-     }
-     const side=heldFor>=8000?1:-1;
-     const yieldPose={...prior,x:prior.x-Math.sin(prior.angle)*side*10,y:prior.y+Math.cos(prior.angle)*side*10,brake:false};
-     const yieldBody=footprint(yieldPose);
-     if(yieldBody&&!roadVehicleContact(guarded.filter(b=>b.kind==='pedestrian'),before,yieldBody)){
-      tracked.set(v.route,{car:yieldPose,held:false});output.push(yieldPose);continue
-     }
-    }
+    // Elapsed queue time never authorizes a step through a parked
+    // vehicle. Recheck the full swept lane each frame, including release.
     let lo=0,hi=ratio,first=contact;
     // Fixed-count bisection holds just outside the first contact, not a
     // magic shift sideways. Restrict the angular basis to the same lane.
