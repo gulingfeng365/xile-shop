@@ -157,7 +157,7 @@ export function createAmbientMotion(){
    if(pending.has(key)||!(entry.held||entry.clearing)||Math.abs(car.d)!==1||
       !/^[hv][0-9]+\/[0-9]+\/-?1$/.test(key)||body.level!=='surface'||
       (car.axis===0?body.c:body.s)*car.d<.999999||!isVisible(car)||
-      !entry.clearing&&!berths.some(b=>b.campusEast&&Math.abs(b.x-car.x)<800&&Math.abs(b.y-car.y)<760))continue;
+      !entry.clearing&&!berths.some(b=>(b.campusEast||b.campusNorthwest)&&Math.abs(b.x-car.x)<800&&Math.abs(b.y-car.y)<760))continue;
    clearing.add(key);
    const target={...car,x:car.x+body.c*dt*TRAFFIC_CRUISE,y:car.y+body.s*dt*TRAFFIC_CRUISE,brake:false,stopped:false};
    pending.set(key,dt>0&&resumeGround(car,target,body)?target:{...car,stopped:true,brake:true});
@@ -191,10 +191,15 @@ export function createAmbientMotion(){
      keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
    }
    if(!entry){
+    // A long vehicle may first be sampled in its curb dwell, too close
+    // to pass the waiting pedestrian. Admit it once back in its lane.
+    if(wanted.bus&&wantedBody.level==='surface'&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)&&
+       berths.some(q=>q.campusNorthwest&&Math.abs(wantedBody.x-q.x)<520&&
+        wantedBody.y>q.y+10&&wantedBody.y<q.y+39))continue;
     // Keep new traffic out of the final two westbound blocks while
     // the scheduled bus approaches. Existing vehicles keep moving.
     if(wantedBody.level==='surface'&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)&&
-       berths.some(q=>q.campusEast&&q.arriving&&wantedBody.x>=q.x-200&&wantedBody.x<q.x+1600&&
+       berths.some(q=>(q.campusEast||q.campusNorthwest)&&q.arriving&&wantedBody.x>=q.x-200&&wantedBody.x<q.x+1600&&
         Math.abs(wantedBody.y-q.y-40)<34))continue;
     // A not-yet-visible nominal actor may wait to spawn; a rendered actor
     // below is never moved backward or removed to make space.
