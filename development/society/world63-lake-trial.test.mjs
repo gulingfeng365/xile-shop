@@ -258,3 +258,34 @@ test('server foot must match each simulated endpoint and remain valid at lookup'
  assert.ok(host.begin());
  assert.equal(step([1,0]),false,'a stale foot cannot attest movement');
 });
+
+test('cancelling an in-flight lake settlement before dispatch leaves no effect or receipt',async t=>{
+ for(const mode of ['cancel','life','foot','clock','generation','paused']){
+  const {host,step,tick,read,receipts}=await feed(t);
+  const before=await read();
+  assert.ok(host.begin());
+  const pace=footGait({stride:physique(tick.player,from)}).walking*lakePace({kind:"deep"},sceneCondition(tick.player,from).swimTrained);
+  tick.foot=[start[0]+pace/10,start[1]];
+  assert.ok(step([1,0]));
+  for(let n=1;n<60;n++)assert.ok(step());
+  const pending=host.settle();
+  if(mode==='cancel')host.cancel();
+  else{
+   const first=tick.player;
+   let reads=0;
+   Object.defineProperty(tick,'player',{get(){
+    if(++reads===1)queueMicrotask(()=>{
+     if(mode==='life')tick.cid='next-life';
+     if(mode==='foot')tick.foot=[start[0]+5,start[1]];
+     if(mode==='clock')tick.clock={...tick.clock,worldMs:tick.clock.worldMs+1};
+     if(mode==='generation')tick.generation++;
+     if(mode==='paused')tick.clock={...tick.clock,paused:true};
+    });
+    return first;
+   }});
+  }
+  assert.equal((await pending).applied,false,mode);
+  assert.deepEqual(receipts(),[]);
+  assert.deepEqual(await read(),before);
+ }
+});
