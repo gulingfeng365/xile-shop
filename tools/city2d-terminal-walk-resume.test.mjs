@@ -177,7 +177,7 @@ function hideLast(state='last',patch={}){
  const store=storage(),pose={x:7844400,y:8347200,scene:'auto',at:98765};
  const destination={x:7844220,y:8347161,name:'大学路站牌'};
  const env={...memory,pose,x:pose.x,y:pose.y,sessionStorage:store,visualScope:scope,society:{visualReturnScope:()=>scope},
-  mapEntryPainted:true,canPlanAtFeet:()=>true,personalWalkActive:true,autoTrip:{scope,state,destination,legs},
+  mapEntryPainted:true,running:false,canPlanAtFeet:()=>true,personalWalkActive:true,autoTrip:{scope,state,destination,legs},
   waypoint:{...destination,mode:'步行',transit:true,station:{point:destination}},
   bridgeApproach:null,busWait:null,silverRide:null,streetTramRide:null,...patch};
  new Function(...Object.keys(env),snippet('  const active=mapEntryPainted','  const waiting=mapEntryPainted'))(...Object.values(env));
@@ -195,4 +195,15 @@ test('no last walk from a transfer, changed identity, different pose or stale wa
  assert.equal(hideLast().read('f'.repeat(64)),null);
  const {pose,read}=hideLast();
  assert.equal(read(scope,{...pose,at:pose.at+1}),null);
+});
+
+test('only an explicit run toggle follows the matched walking goal, once',()=>{
+ const {read,destination}=hideLast('last',{running:true});
+ assert.deepEqual(read(),{...destination,running:true});
+ assert.equal(read(),null);
+ for(const patch of [{running:false,down:new Set(['ShiftLeft'])},{running:'true'},{running:1}]){
+  assert.deepEqual(hideLast('last',patch).read(),destination);
+ }
+ assert.equal(hideLast('last',{running:true}).read('a'.repeat(64)),null);
+ assert.equal(hideLast('ride',{running:true}).read(),null);
 });
