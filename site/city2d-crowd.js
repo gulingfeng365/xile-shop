@@ -6,7 +6,7 @@ import {counters as marketStands} from './city2d-market.js';
 import {localJob} from './city2d-cities.js';
 import {pavement as sidewalk,rail,railClock,railways} from './city2d-corridors.js';
 import {streetMotionMs} from './city2d-grid.js';
-import {roadCenter} from './city2d-streets.js';
+import {roadCenter,localFootwaySpan} from './city2d-streets.js';
 import {branches} from './city2d-service.js';
 import {residentsAt} from './city2d-atlas.js';
 import {resident,industries} from './city2d-jobs.js';
@@ -171,15 +171,68 @@ function pavement(tile,a,b,u,v){
  }
  cache.set(key,best);return best;
 }
+// Widened streets have curved pavement edges. Select a continuous
+// stretch on the original corner, keeping the same resident and trip.
+const districtWalks=new WeakMap();
+function districtPath(tile,a,b,u,v){
+ let paths=districtWalks.get(tile);
+ if(!paths)districtWalks.set(tile,paths=new Map());
+ const key=[a,b,u,v].join(',');
+ if(paths.has(key))return paths.get(key);
+ const vertical=a===u,axis=vertical?'vertical':'horizontal';
+ const side=vertical?(a<420?-1:1):(b<440?-1:1);
+ const start=vertical?b:a,end=vertical?v:u;
+ const mid=vertical?440:420,low=(start+end)/2<mid;
+ const lo=low?(vertical&&tile.place?.canal?110:15):mid+159;
+ const hi=low?mid-159:vertical?705:825;
+ let best=[],score=-Infinity;
+ for(const offset of [0,5,-5]){
+  let run=[];
+  for(let i=lo;i<=hi;i+=4){
+   const span=localFootwaySpan(tile,axis,i,side);
+   if(!span){run=[];continue}
+   const z=(span[0]+span[1])/2+offset;
+   const x=vertical?z:i,y=vertical?i:z;
+   if(blockedLocal(tile,x,y)){run=[];continue}
+   run.push([x,y]);
+   const size=Math.max(1,Math.round(Math.abs(end-start)/4)+1);
+   const first=Math.max(0,run.length-size);
+   const fit=4*(run.length-first)-Math.abs((i-2*(run.length-first-1))-(start+end)/2)*.5-Math.abs(offset);
+   if(fit>score){score=fit;best=run.slice(first)}
+  }
+ }
+ if(start>end)best.reverse();
+ paths.set(key,best);
+ return best
+}
+function onDistrictPath(points,f){
+ const k=Math.min(1,Math.max(0,f))*(points.length-1),i=Math.floor(k);
+ const [x,y]=points[i],[u,v]=points[i+1]||points[i];
+ return [x+(u-x)*(k-i),y+(v-y)*(k-i)]
+}
 export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,platformMs=ms){
   if(tile.wilderness)return [];
   const {key,x,y,dy}=tile,people=[];
   let reserved=0;
   const add=(role,u,v,d=0,s=0,trip=null)=>{
+    if(tile.fourLane&&role==='wait'&&s===0&&v===dy+201){
+     const spot=u<300?164:206,points=districtPath(tile,spot,280,spot+1,280);
+     if(points.length)[u,v]=points[0]
+    }
     const p=person(key,people.length+reserved,role,x+u,y+v,d,s);
     people.push(trip?annotateAmbient(p,tile,trip):p);
   };
   const walk=(role,a,b,u,v,phase)=>{
+    if(tile.fourLane){
+      const points=districtPath(tile,a,b,u,v);
+      if(points.length){
+       const speed=clampWalkSpeed(24+(people.length*5)%11);
+       const trip=purposeTrip(ms/1000,4*(points.length-1),speed,key*31+Math.round(phase*10)+people.length,roleAnchors(tile,role));
+       const [uu,vv]=onDistrictPath(points,trip.f);
+       add(role,uu,vv,Math.sign(u-a||1)*trip.dir,trip.step,trip);
+       return
+      }
+    }
     if(tile.lake||tile.place){
       if(tile.place&&!tile.avenue&&(a===u||b===v)){
        const segment=pavement(tile,a,b,u,v);
@@ -271,6 +324,12 @@ export function outsideCrowd(tile,ms,hour=9,interrupted=false,scheduled=false,pl
     if(!scheduled)for(const [k,p] of locals(home,hour,-1).entries()){
       const v=sidewalkBand(tile,k%4<2?373:522),mid=roadCenter(tile,v);
       const trip=purposeTrip(ms/1000,270,27,key*31+k,roleAnchors(tile,'office'));
+      const points=tile.fourLane?districtPath(tile,k%2?590:38,v,k%2?790:250,v):null;
+      if(points?.length){
+       const [du,dv]=onDistrictPath(points,trip.f);
+       people.push(annotateAmbient({...p,x:x+du,y:y+dv,dir:trip.dir,step:trip.step},tile,trip));
+       continue
+      }
       const u=k%2?mid+87+(736-mid-87)*trip.f/270:38+(mid-130)*trip.f/270;
       people.push(annotateAmbient({...p,x:x+u,y:y+v,dir:trip.dir,step:trip.step},tile,trip))
     }

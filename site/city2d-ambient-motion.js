@@ -1,4 +1,4 @@
-import {curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
+import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
 import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
@@ -139,12 +139,14 @@ function ambientLimit(car,world){
 // of building a permanent queue at the water. Keep the same route ID
 // and advance only the distance accepted by the collision solver.
 function parkApproach(world,car){
- if(!/^[hv][0-9]/.test(car.route)||car.parkTurn||
-    Math.abs(car.x-coreX-1260)>1280||Math.abs(car.y-coreY-1000)>1180)return;
+ if(!/^[hv][0-9]/.test(car.route)||car.parkTurn)return;
+ const far=
+    Math.abs(car.x-coreX-1260)>1280||Math.abs(car.y-coreY-1000)>1180;
+ if(far&&car.axis!==1)return;
  const t=world?.at?.(car.x,car.y);
- if(!t||t.lake||t.fourLane||t.avenue||t.network||t.place?.bend)return;
+ if(!t||t.lake||t.fourLane||t.avenue||t.place?.bend)return;
  const {axis,d}=car,x=t.x+420,y=t.y+280+t.dy;
- if(!world.at(axis?x:x+840*d,axis?y+720*d:y)?.lake)return;
+ if(!(axis===1&&t.network?.closed===d)&&(far||!world.at(axis?x:x+840*d,axis?y+720*d:y)?.lake))return;
  const at=(axis?car.y-y:car.x-x)*d;
  return {axis,d,x,y,at}
 }
@@ -197,13 +199,26 @@ export function createAmbientMotion(){
    // The legacy straight-only callback rejects every bend. The surveyed
    // continuation now has a heading and a fresh full hull sweep there.
    const before=world?.at?.(car.x,car.y),after=world?.at?.(target.x,target.y);
-   const surveyed=before?.place?.bend||after?.place?.bend||before?.avenue||after?.avenue;
+   const surveyed=!before?.network?.closed&&!after?.network?.closed&&(before?.place?.bend||after?.place?.bend||before?.avenue||after?.avenue);
    const pass=dt>0&&(surveyed?sweptDriveGround({...car,heading:car.angle},{...target,heading:target.angle},(x,y,a)=>{
     const t=world.at(x,y);
     return t&&!t.lake&&!t.network?.tunnel&&!t.network?.closed&&
      clearDriveHull(world,[body.halfLength,body.halfWidth],x,y,a)
    }):resumeGround(car,target,body));
    pending.set(key,pass?target:{...car,stopped:true,brake:true});
+  }
+  // Unlit T junctions have no entry in the signal map. Give traffic
+  // already in the junction priority without inventing a light cycle.
+  const giveWay=new Map();
+  function approach(car){
+   if(!car?.route||!world?.at||!(/^[hv][0-9]/.test(car.route)))return canAdvance;
+   const t=world.at(car.x,car.y);
+   if(!t?.network?.closed)return canAdvance;
+   if(!giveWay.has(t)){
+    const node={signal:true,x:t.x+420,y:t.y+280+t.dy,bars:[128,128],widths:[72,72]};
+    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[2,2]}]])))
+   }
+   return giveWay.get(t)
   }
   const committed=[],unmoved=new Map();
   for(const [key,entry] of previous){
@@ -221,6 +236,7 @@ export function createAmbientMotion(){
    unmoved.delete(key);
    const wantedBody=footprint(wanted);
    if(!wantedBody)continue;
+   const rule=approach(current??wanted);
    const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
     ?boxes.filter(box=>!entry||box.signalProbe===null&&entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
    // The bus sweeps across the eastbound lane before joining the
@@ -256,7 +272,7 @@ export function createAmbientMotion(){
      return !canAdvance(wanted,front,{...front,x:box.signalProbe-200});
     });
     if(blocked||
-       canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,[...solid,...unmoved.values()],committed,previous.size>0&&isVisible(wanted))||
+       rule.admit&&!rule.admit(wanted,wantedBody,[...solid,...unmoved.values()],committed,previous.size>0&&isVisible(wanted))||
        solid.some(b=>tooClose(wanted,wantedBody,b))||
        busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
        [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
@@ -299,7 +315,7 @@ export function createAmbientMotion(){
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
     const paddedObstacles=obstacles.map(o=>padded(b,b,o));
-    return canAdvance(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
+    return rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
      !committed.some(q=>passing(entry.body,b,q.from,padded(b,b,q.to)));
    };
