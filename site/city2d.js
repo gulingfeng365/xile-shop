@@ -1815,16 +1815,18 @@ function crossingWalkers(walkers,elapsed,placeAt){
  }
  return visible;
 }
-let lastFootFrame=null;
+// Only expand the ambient crossing sample. Keep the player's nearby
+// driving, parking and foot-contact list at its original distance.
+let lastFootFrame=null,outerCrossings=[];
 function draw(t){
   // Use the last painted street actors. The current crowd still includes
   // drivers and riders until the mobility pass has settled their poses.
   const crossers=world63OwnerPlay&&!indoor()&&lastFootFrame!==null
-   ?crossingWalkers(roadWalkers,t-lastFootFrame,(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v)):[];
+   ?crossingWalkers(outerCrossings.length?roadWalkers.concat(outerCrossings):roadWalkers,t-lastFootFrame,(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v)):[];
   lastFootFrame=world63OwnerPlay&&!indoor()?t:null;
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
-  roadBodies=[];visibleRoadScenes=[];roadWalkers=[];
+  roadBodies=[];visibleRoadScenes=[];roadWalkers=[];outerCrossings=[];
   const addRoadBody=(v,ambient=false)=>{
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
    const body=localRoadBody(v);
@@ -2517,8 +2519,8 @@ function draw(t){
    const bounce=otherBounce||recoils&&Math.sin(Math.max(0,Math.min(1,(localContact.until-t)/1050))*Math.PI);
    const downed=!!persist?.down||!!impact?.down&&persist?.down!==false&&(persist?.down||impact?.age<10000);
    const limp=persist?.injury==='major'?.4:persist?.injury==='minor'?.65:1;
-   if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)<225&&Math.abs(v-y)<225)
-    roadWalkers.push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});
+   if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
+    (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});
    aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
    const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
    const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
@@ -2601,8 +2603,8 @@ function draw(t){
     const facing=shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:Math.sign(-p.dx||1);
     if(!p.vehicle)aimSubjects.push({x:u,y:v,height:34,original:[p.actualX??p.x,p.actualY??p.y]});
     if(p.vehicle&&!tram)addRoadBody({x:u,y:v,style:p.style,angle:p.angle});
-    if(world63OwnerPlay&&!indoor()&&!p.vehicle&&Math.abs(u-x)<225&&Math.abs(v-y)<225)
-     roadWalkers.push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.alias,level:'surface'});
+    if(world63OwnerPlay&&!indoor()&&!p.vehicle&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
+     (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.alias,level:'surface'});
     actors.push({x:p.x,y:p.y,focus:p.vehicle&&!tram?cameraFocus(p):undefined,range:tram?300:145,long:tram,rx:tram?tramLength/2:9,ry:tram?23:6,
      tramBody:tram?tramGroundBody(u,v,Math.cos(p.angle||0)):null,draw:()=>{
      if(tram)peerTram(ctx,u,v,p.angle,t);
