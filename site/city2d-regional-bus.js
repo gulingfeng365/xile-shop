@@ -230,9 +230,25 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
    if(!world||![from?.x,from?.y,to?.x,to?.y,accessUnits].every(Number.isFinite)||accessUnits<=0){
     shortlist=[];return []
    }
-   shortlist=specs.filter(s=>boxDistance(s,from)<=accessUnits||boxDistance(s,to)<=accessUnits)
-    .sort((a,b)=>boxDistance(a,from)+boxDistance(a,to)-boxDistance(b,from)-boxDistance(b,to)||
-      distance(a,from.x,from.y)-distance(b,from.x,from.y)||a.key.localeCompare(b.key)).slice(0,16);
+   const ranked=specs.map(s=>({s,a:boxDistance(s,from),b:boxDistance(s,to)}))
+    .filter(q=>Math.min(q.a,q.b)<=accessUnits)
+    .sort((u,v)=>u.a+u.b-v.a-v.b||distance(u.s,from.x,from.y)-distance(v.s,from.x,from.y)||
+     u.s.key.localeCompare(v.s.key));
+   // Keep the original corridor order, reserving up to two places at
+   // each end before filling the remaining survey budget.
+   if(ranked.length<=16)shortlist=ranked.map(q=>q.s);
+   else{
+    const keep=new Set();
+    for(const side of ['a','b']){
+     const local=ranked.filter(q=>q[side]<=accessUnits).sort((u,v)=>u[side]-v[side]);
+     for(const q of local.slice(0,2))keep.add(q);
+    }
+    for(const q of ranked){
+     if(keep.size===16)break;
+     keep.add(q);
+    }
+    shortlist=ranked.filter(q=>keep.has(q)).map(q=>q.s);
+   }
    return shortlist.flatMap(s=>cache.get(s.key)?.services(world)??[])
   },
   planningPending(world){

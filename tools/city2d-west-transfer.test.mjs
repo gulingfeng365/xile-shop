@@ -307,3 +307,17 @@ test('duplicate platform pairs cannot exhaust all four survey candidates',()=>{
  do{q=scan.next()}while(!q.done);
  assert.equal(q.value?.line.route,campusFederalBus.key);
 });
+
+test('regional shortlist keeps access at both ends of a long rural trip within 16 surveys',()=>{
+ const specs=Array.from({length:24},(_,i)=>({key:'r'+i,stops:[],bounds:{west:i*100,east:i*100,north:0,south:0}}));
+ const api=regionalCityBuses({specs,make:({specs:[s]})=>({state:()=>'ready',services:()=>[s.key]})});
+ const a={x:0,y:0},b={x:2300,y:0};
+ for(const [from,to] of [[a,b],[b,a]]){
+  const request={from,to,accessUnits:2300};
+  api.planningServices(world,request);api.pumpPlanning(world);
+  const lines=api.planningServices(world,request);
+  assert.equal(new Set(lines).size,16);
+  assert.ok(lines.includes('r0')&&lines.includes('r23'));
+ }
+ assert.deepEqual(api.planningServices(world,{from:{x:3000,y:0},to:{x:4000,y:0},accessUnits:10}),[]);
+});
