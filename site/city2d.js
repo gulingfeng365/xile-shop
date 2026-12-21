@@ -1405,6 +1405,11 @@ function reserveCampusEast(berths,phase){
  const arrival=campusFederalValidation.nextArrival(world,phase,campusFederalBus.key,stop.name);
  // Two blocks at 92 units/s plus a signal cycle. Only this real berth.
  east.arriving=Number.isFinite(arrival)&&arrival>=phase&&arrival-phase<=24000;
+ // nextArrival returns its input during dwell. Probe three seconds back
+ // to cover the rear of the bus as it clears the first intersection.
+ const prior=phase-3000;
+ east.turn=east.arriving&&arrival-phase<=3000||
+  prior>=0&&campusFederalValidation.nextArrival(world,prior,campusFederalBus.key,stop.name)===prior;
 }
 function resumeAmbientGround(from,to,body){
  const model=[body.halfLength,body.halfWidth];

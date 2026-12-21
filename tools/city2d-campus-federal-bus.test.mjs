@@ -204,7 +204,7 @@ for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear duri
   'return {reserveCampusEast,resumeGround:resumeAmbientGround}')(world,spec,api,clearDriveHull,sweptDriveGround);
  const moving=new Set();
  let doors=0;
- for(let elapsed=0;elapsed<=130000;elapsed+=80){
+ for(let elapsed=0;elapsed<=133000;elapsed+=80){
   const time=phase-120000+elapsed,rules=new Map();
   for(const tile of tiles){
    const node=installation(tile);
@@ -218,11 +218,12 @@ for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear duri
   const traffic=move(clear(actors,solid,time,footprint,null,world,berths),time,
    {world,footprint,solid,busPriority,berths,resumeGround,canAdvance:ordinaryApproachGuard(rules),isVisible:visible}).concat(buses);
   if(!index){
+   assert.equal(berths[0].turn,elapsed>=117000&&elapsed<132000);
    const actual=buses.find(v=>v.route===spec.key);
    for(const v of traffic){
     if(v.route===spec.key)continue;
     if(visible(v)&&v.axis===0&&v.d===-1&&!v.stopped&&Math.abs(v.y-y-40)<18)moving.add(v.route);
-    if(actual&&elapsed>=114000&&elapsed<129000)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
+    if(actual&&elapsed>=114000&&elapsed<132000)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
    }
   }
   const shown=buses.find(v=>v.route===spec.key&&v.atStop===spec.stops[index].name);

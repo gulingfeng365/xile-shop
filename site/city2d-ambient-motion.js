@@ -175,6 +175,16 @@ export function createAmbientMotion(){
    if(!wantedBody)continue;
    const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
     ?boxes.filter(box=>!entry||box.signalProbe===null&&entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
+   // The bus sweeps across the eastbound lane before joining the
+   // northbound lane. Hold only approaching bumpers outside that turn.
+   for(const q of berths){
+    if(!q.campusEast||!q.turn||wantedBody.level!=='surface')continue;
+    const b=entry?.body??wantedBody;
+    const east=wanted.axis===0&&wanted.d===1&&/^h[0-9]/.test(key)&&Math.abs(b.y-q.y-112)<34;
+    const north=wanted.axis===1&&wanted.d===-1&&/^v[0-9]/.test(key)&&Math.abs(b.x-q.x+164)<34;
+    if(east&&(!entry||b.x+b.halfLength<q.x-320)||north&&(!entry||b.y-b.halfLength>q.y+148))
+     keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
+   }
    if(!entry){
     // Keep new traffic out of the final two westbound blocks while
     // the scheduled bus approaches. Existing vehicles keep moving.
