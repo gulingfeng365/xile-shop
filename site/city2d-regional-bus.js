@@ -123,20 +123,22 @@ function* regionalWork(world,spec){
 export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>null}){
  let candidate=null,service=null,scene=null,revision,shortlist=[],finder=null;
  const vicinity=envelopeIndex(specs,1200);
+ const runs=s=>s.runs??[s];
+ const serves=(s,key)=>s&&(s.key===key||s.runs?.some(r=>r.key===key));
  const cache=new Map(),byStop=new Map(),byExactFinder=new Map();
  for(const spec of specs){
   const city=cityName(spec.stops[0]?.city);
   if(!city)continue;
   // Some signs already contain their city. Keep the exact printed
   // spelling, and do not silently bind a shared name to the first bus.
-  const labels=new Set([spec.name,...spec.stops.flatMap(p=>[p.name,p.name+(p.name.endsWith('站')?'牌':'站牌')])]);
+  const labels=new Set(runs(spec).flatMap(r=>[r.name,...r.stops.flatMap(p=>[p.name,p.name+(p.name.endsWith('站')?'牌':'站牌')])]));
   for(const label of labels)for(const query of [destinationSearchTerm(label),destinationSearchTerm(city+label)]){
    if(!query)continue;
    if(!byExactFinder.has(query))byExactFinder.set(query,spec);
    else if(byExactFinder.get(query)!==spec)byExactFinder.set(query,null);
   }
  }
- for(const spec of specs)for(const stop of spec.stops){
+ for(const spec of specs)for(const stop of new Set(runs(spec).flatMap(r=>r.stops))){
   if(!byStop.has(stop.name))byStop.set(stop.name,[]);
   byStop.get(stop.name).push(spec);
  }
@@ -154,11 +156,14 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
     if(!oldest)break;
     cache.delete(oldest)
    }
-   cache.set(spec.key,make({specs:[spec],vehicleId:spec.key+':vehicle',work:regionalWork}))
+   cache.set(spec.key,make({specs:runs(spec),vehicleId:spec.key+':vehicle',work:regionalWork}))
   }
   return cache.get(spec.key)
  };
- const center=s=>({x:(s.bounds.west+s.bounds.east)/2,y:(s.bounds.north+s.bounds.south)/2});
+ const center=s=>{
+  const b=(s.runs?.[0]??s).bounds;
+  return {x:(b.west+b.east)/2,y:(b.north+b.south)/2};
+ };
  const boxDistance=(s,p)=>Math.hypot(Math.max(0,s.bounds.west-p.x,p.x-s.bounds.east),
                                       Math.max(0,s.bounds.north-p.y,p.y-s.bounds.south));
  function select(world,x,y){
@@ -183,9 +188,9 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
   scope(world);
   const choices=byStop.get(stop);
   if(!choices)return undefined;
-  for(const spec of choices){
+  for(const group of choices)for(const spec of runs(group)){
    if(key&&key!==spec.key)continue;
-   const a=cache.get(spec.key),phase=a?.nextArrival(world,0,spec.key,stop);
+   const a=cache.get(group.key),phase=a?.nextArrival(world,0,spec.key,stop);
    if(!Number.isFinite(phase))continue;
    const bus=a.at(world,phase+1,spec.key);
    if(bus?.atStop!==stop)continue;
@@ -215,7 +220,7 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
   approachService(world,leg){
    scope(world);
    if(!world||leg?.line?.mode!=='公交'||leg.from===leg.to)return null;
-   const spec=byStop.get(leg.from)?.find(s=>s.key===leg.line.route&&s.stops.some(p=>p.name===leg.to));
+   const spec=byStop.get(leg.from)?.find(s=>runs(s).some(r=>r.key===leg.line.route&&r.stops.some(p=>p.name===leg.from)&&r.stops.some(p=>p.name===leg.to)));
    if(!spec)return null;
    const a=adapter(spec),at=center(spec);
    if(a.state(world,at.x,at.y)==='validating'){
@@ -267,14 +272,14 @@ export function regionalCityBuses({specs,make=interlinedCityBus,cityName=()=>nul
   },
   services(world){return valid(world)?service.services(world):[]},
   nearby(world,t,x,y){return valid(world)?service.nearby(world,t,x,y):[]},
-  at(world,t,key){return valid(world)&&candidate.key===key?service.at(world,t,key):null},
+  at(world,t,key){return valid(world)&&serves(candidate,key)?service.at(world,t,key):null},
   platform,
   arrived(world,t,ride){
-   if(!valid(world)||candidate.key!==ride?.key||!service.arrived(world,t,ride))return null;
+   if(!valid(world)||!serves(candidate,ride?.key)||!service.arrived(world,t,ride))return null;
    const p=platform(world,ride.to,ride.key);
    return p?{x:p.x,y:p.y}:null
   },
-  nextArrival(world,t,key,stop){return valid(world)&&candidate.key===key?service.nextArrival(world,t,key,stop):null},
+  nextArrival(world,t,key,stop){return valid(world)&&serves(candidate,key)?service.nextArrival(world,t,key,stop):null},
  };
 }
 
@@ -303,4 +308,31 @@ export function* surveyStopNetwork(world,lines,stops){
   links.push({line,path});
  }
  return {revision,nodes,links,rejected};
+}
+// Extend only ordinary district loops. Each accepted group keeps one bus,
+// a single timetable and a common physical home curb. Recheck the entire
+// enlarged area against every other bus before admitting each new leg.
+export function interlineDistricts(release,extras){
+ const primary=release.primary.slice(),pending=release.pending.slice();
+ const keys=new Set(primary.map(s=>s.key)),hubs=new Map(),index=envelopeIndex(primary,2400);
+ const home=p=>[p.city,p.i,p.j,p.name].join(':');
+ const eligible=s=>s.key.startsWith('city-physical-bus:')&&s.surveyedEnvelope&&
+  s.stops.every(p=>!p.busCurb&&!p.surveyedFoot&&!p.village&&(p.heading??-1)===-1);
+ for(const [i,s] of primary.entries())if(eligible(s))hubs.set(home(s.stops[0]),i);
+ for(const s of extras){
+  if(!eligible(s)||keys.has(s.key))continue;
+  const id=home(s.stops[0]),i=hubs.get(id),prior=primary[i],b=s.bounds,a=prior?.bounds;
+  const bounds=a?{west:Math.min(a.west,b.west),east:Math.max(a.east,b.east),
+   north:Math.min(a.north,b.north),south:Math.max(a.south,b.south)}:b;
+  if(index.around({bounds}).some(q=>{
+   if(q.key===prior?.key)return false;
+   const p=q.bounds;
+   return Math.max(p.west-bounds.east,bounds.west-p.east,p.north-bounds.south,bounds.north-p.south)<2400;
+  })){pending.push(s);continue}
+  const group=prior?{...prior,bounds,runs:[...(prior.runs??[prior]),s]}:s;
+  if(prior)primary[i]=group;
+  else{hubs.set(id,primary.length);primary.push(group)}
+  index.insert(group);keys.add(s.key);
+ }
+ return {primary,pending};
 }
