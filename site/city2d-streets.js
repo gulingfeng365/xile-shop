@@ -421,8 +421,11 @@ export function roadSignalGround(tile,geometry=layout(tile)){
  if(tile.fourLane)return {x:tile.x+420,y:tile.y+440,bars:[190,190]};
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;
+ // On tram boulevards the outer arterial lane is one lane farther
+ // from the centre. Hold cross traffic outside its full width.
+ const avenueBar=109+(avenue?.tram&&spine?localLane:0);
  return {x:tile.x+(avenue||spine?420:geometry.cx),y:tile.y+(avenue?rail.mid:geometry.cy),
-  bars:[avenue?109:spine?188:128,half+(spine?54:avenue?38:56)]}
+  bars:[avenue?avenueBar:spine?188:128,half+(spine?54:avenue?38:56)]}
 }
 
 export function signalPhase(t){

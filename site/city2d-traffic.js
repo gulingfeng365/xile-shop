@@ -198,6 +198,21 @@ export function ordinaryApproachGuard(rules){
    const side=((from?from[v]+Math.max(0,Math.min(1,(stop-a)/(b-a)))*(to[v]-from[v]):to[v])-node[v])*d*(axis?-1:1);
    if(side<Math.max(2,axis?2:node.median||0)||side>node.widths[axis]+2)continue;
    if(lights[axis]!==2||newArrival)return false;
+   // A long vehicle waiting at this tram crossing may still occupy
+   // the previous junction. Leave it the next gap without overriding red.
+   if(axis===0&&tile?.avenue?.tram&&tile.network?.spine){
+    const stranded=q=>{
+     if(!q||q.level==='underpass'||Math.abs(q.s)<.95||Math.abs(q.x-node.x)>node.widths[1])return false;
+     const dir=Math.sign(q.s),length=extent(q,1),dist=(q.y-node.y)*dir;
+     if(Math.abs(dist+length+node.bars[1]+4)>5)return false;
+     return junctions.some(({node:prior})=>{
+      if(prior===node||Math.abs(prior.x-q.x)>prior.widths[1])return false;
+      const rear=(q.y-prior.y)*dir-length;
+      return rear>=0&&rear<prior.bars[1]
+     })
+    };
+    if(obstacles.some(stranded)||committed.some(q=>stranded(q.to)))return false
+   }
    // Reserve one shared exit when the two lanes taper into one.
    const merge=mergingExit(tile,axis,d);
    const exitSpace=bar+2*length+vehicleFollowingGap;
