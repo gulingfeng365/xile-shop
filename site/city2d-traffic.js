@@ -441,6 +441,7 @@ const footRadius=7;
 export function pedestrianVehicleBlocked(bodies,x,y,u,v){
  if(x===u&&y===v)return false;
  for(const body of bodies){
+  if(body.level==='underpass')continue;
   const {x:cx,y:cy,c,s,halfLength,halfWidth}=body;
   const a=halfLength+footRadius,b=halfWidth+footRadius;
   const radius=a+b;
