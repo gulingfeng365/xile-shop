@@ -82,3 +82,18 @@ test('each direction has a visible gate, manual stop and automatic passage',nati
   assert.ok(q.at>g.at&&g.paid)
  }
 });
+
+import {readFileSync} from 'node:fs';
+test('practice uses real roads and a fresh isolated balance',national,()=>{
+ const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const run=Function('motorway','seats','driveRoad','passGate','roadAccount',src.slice(src.indexOf('function tollExercise('),src.indexOf('function openTollPractice('))+';return tollExercise')(motorway,seats,drive,passGate,roadAccount);
+ for(const l of expressLinks())for(const etc of [true,false]){
+  const r=run(l,etc);
+  assert.equal(r.account.read().balance,100);
+  for(let i=0;i<500;i++)r.step(.025);
+  if(!etc)assert.ok(r.pay());
+  assert.ok(r.gate.paid);
+  assert.equal(r.account.read().balance,98);
+  assert.equal(r.pay(),false);
+ }
+});
