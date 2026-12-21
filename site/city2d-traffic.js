@@ -1,5 +1,5 @@
 import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
-import {localLane,across,national} from './city2d-grid.js';
+import {localLane,across,national,coreI,coreJ} from './city2d-grid.js';
 import {rail,section} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
@@ -32,6 +32,18 @@ function laneBlend(tile,axis,pos,wideBlocks){
  return [smooth(f),-sign*6*f*(1-f)/span]
 }
 function streetY(j){return streetTop(j)+streetInset(j)+280}
+// A through road ending at the park needs a tight right turn. Pick a
+// short chassis for the entire route so the identity cannot change at
+// the last block. Scheduled transit retains its own surveyed paths.
+function localFleet(seed,park){
+ const car=streetCar(seed);
+ if(!park||models[car.shape][0]<=50)return car;
+ for(let i=1;i<24;i++){
+  const retry=streetCar(seed+i*131);
+  if(models[retry.shape][0]<=50)return retry
+ }
+ return {...car,shape:'compact'}
+}
 export function flows(tile,t,vehicle,wideBlocks){
  if(tile.lake)return [];
  if(tile.avenue)return corridorFlow(tile,t,vehicle);
@@ -45,9 +57,9 @@ export function flows(tile,t,vehicle,wideBlocks){
   const origin=i-d*Math.floor(seconds+.5);
   const n=mod(origin+j*7+(d>0?1:0),8);
   if((n%2===1&&d<0||n%2===0&&d>0)&&(!national&&!tile.fourLane||n===1||n===0))continue;
-  const bus=n===0;
+  const bus=n===0&&(!national||j!==coreJ+1);
   const f=mod(seconds+.5,1)-.5;
-  const vehicleSpec=bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d);
+  const vehicleSpec=bus?{color:busLines[mod(j,6)]}:localFleet(origin*97+j*41+d,national&&j===coreJ+1);
   const motion=signal&&!bus?laneMotion(t/1000,0,d,false,
    bodyStopBeforeBar(vehicleSpec,signal.bars[0],d*(signal.x-tile.x-420))):null;
   let dx=d*(motion?.x??f*840),stopped=!!motion?.stopped;
@@ -102,7 +114,7 @@ export function flows(tile,t,vehicle,wideBlocks){
   for(const center of [j-1,j,j+1]){
   const id=center-d*Math.floor(seconds);
   if(mod(id+i*3+(d<0?2:0),national||tile.fourLane?2:4)!==0)continue;
-  const vehicleSpec=streetCar(id*59+i*13+d);
+  const vehicleSpec=localFleet(id*59+i*13+d,national&&i===coreI+1);
   const inboundSpacing=Math.abs(streetY(center)-streetY(center-d));
   // A north/south cycle extends into the adjacent block. Evaluate the
   // stop bar at the cycle centre on both sides, avoiding duplicate poses.
@@ -346,6 +358,10 @@ export function curvedQueuePose(world,car,y){
  if(car.axis!==1||!/^v[0-9]/.test(car.route))return null;
  const col=Number(car.route.slice(1).split('/')[0]),anchor=col*840+420;
  const tile=world.at(anchor,y);
+ // A surface cross street continues in the inner lane through a boulevard.
+ // Resolve the taper before crossing so long delayed vehicles cannot drag
+ // their old lateral offset into the signal mast or the opposing queue.
+ if(tile?.avenue&&!tile.network?.tunnel)return {x:anchor-car.d*localLane/2,y,angle:car.d*Math.PI/2,bends:true};
  const usable=t=>t&&!t.lake&&!t.avenue&&(!t.network?.spine||car.outer)&&!t.network?.tunnel&&
   !t.place?.promenade&&!t.network?.closed;
  if(!usable(tile))return null;

@@ -42,7 +42,10 @@ export function streetDriveBoxes(tile){
  const stamp=String(spine)+String(!!tile.avenue)+String(!!tile.omitted?.lamp)+':'+lamps.length;
  const cached=driveBoxesByTile.get(tile);
  if(cached?.source===boxes&&cached.stamp===stamp&&cached.count===boxes.length)return cached.boxes;
- let result=boxes;
+ // Core roadside posts include elevated artwork over the lane. Keep their
+ // solid feet on the pavement edge, outside the traffic envelope.
+ let result=national&&tile.key===0?boxes.map(b=>b[1]===189&&b[2]===19&&b[3]===32?
+  [b[0],189,19,19]:b):boxes;
  if(tile.key){
   const dy=tile.dy||0,oldX=spine?583:522;
   result=boxes.flatMap(b=>{
