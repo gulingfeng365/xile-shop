@@ -370,8 +370,12 @@ test('nationwide stop inventory excludes coaches, confirms curb geometry and dis
 });
 test('physical expansion retains every prior bus and excludes conflicting envelopes and rural coaches',()=>{
  assert.deepEqual(released.primary.slice(0,allRegional.length),allRegional);
- assert.equal(released.primary.length,1368);
- assert.equal(new Set(released.primary.flatMap(s=>s.stops.map(p=>p.name))).size,2736);
+ const original=regionalSeparatedRelease({primary:allRegional,pending:additions.slice(0,1638)},registry.stops);
+ assert.equal(original.primary.length,1368);
+ assert.deepEqual(released.primary.slice(0,1368),original.primary);
+ assert.equal(released.primary.length,1495);
+ assert.ok(released.primary.slice(1368).some(s=>s.name==='白沙船埠 5 路'));
+ assert.equal(new Set(released.primary.flatMap(s=>s.stops.map(p=>p.name))).size,2990);
  for(const [i,s] of released.primary.entries()){
   if(i<allRegional.length)continue;
   const a=s.bounds;
@@ -412,7 +416,7 @@ test('each district vehicle runs both directions with its own doors, continuous 
   }
  }
  console.log({checked});
- assert.equal(checked,process.env.STOP_SHARD===undefined?2592:2*released.primary.slice(allRegional.length).filter(s=>s.stops[0].city%5===Number(process.env.STOP_SHARD)).length);
+ assert.equal(checked,process.env.STOP_SHARD===undefined?2846:2*released.primary.slice(allRegional.length).filter(s=>s.stops[0].city%5===Number(process.env.STOP_SHARD)).length);
 });
 
 // Rebuild the compact table after a terrain or catalogue change. Run

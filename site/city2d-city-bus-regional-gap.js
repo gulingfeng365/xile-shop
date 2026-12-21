@@ -100,24 +100,60 @@ const districtLoops=[
  '000000104215011440041050104215',
 ];
 const W=[-1,0],E=[1,0],N=[0,-1],S=[0,1];
-export function districtCircuit(line,a,b,delta,width,originY){
- const {j,city}=a,left=Math.min(a.i,b.i)-delta,right=Math.max(a.i,b.i)+1;
+export function districtCircuit(line,a,b,delta,width,originY,eastOffset=1){
+ const {j,city}=a,left=Math.min(a.i,b.i)-delta,right=Math.max(a.i,b.i)+eastOffset;
  const turns=[[left,j,W,N],[left,j-1,N,E],[right,j-1,E,S],[right,j,S,W]];
  return {key:'city-physical-bus:'+city+':'+a.i+':'+j+':'+b.i+':'+j,
   name:line.name,color:line.color,mode:'公交',stops:[a,b],surveyedEnvelope:true,
   turns:a.i<b.i?[turns,[]]:[[],turns],
   bounds:{west:left*width,east:(right+1)*width,north:originY(j-1),south:originY(j+1)}};
 }
+// Retain the original selection order. Only after all approved loops
+// have priority, try the opposite sign or the next clear eastern turn.
+// [city, ward, signed stop displacement, west turn offset, east turn offset]
+const alternateTurns=[
+ [1,4,4,1,1],[4,5,4,1,1],[4,29,4,1,1],[8,15,4,1,1],[8,17,4,1,1],
+ [13,5,4,1,1],[13,29,4,1,1],[14,2,4,1,1],[14,20,4,1,1],[16,23,4,1,1],
+ [18,1,4,1,1],[20,17,4,1,1],[25,29,4,1,1],[28,11,4,1,1],[33,21,4,1,1],
+ [33,29,4,1,1],[40,5,4,1,1],[40,17,4,1,1],[43,1,4,1,1],[43,29,4,1,1],
+ [46,23,4,1,1],[48,14,4,1,1],[48,29,4,1,1],[49,3,4,1,1],[49,26,4,1,1],
+ [52,15,4,1,1],[52,17,4,1,1],[53,11,4,1,1],[53,13,4,1,1],[53,23,4,1,1],
+ [56,23,4,1,1],[57,23,4,1,1],[61,22,4,1,1],[61,26,4,1,1],[29,5,4,2,1],
+ [29,17,4,2,1],[29,29,4,2,1],[1,26,4,3,1],[27,22,4,3,1],[61,7,4,3,1],
+ [1,18,-4,1,2],[2,10,4,1,2],[2,11,4,1,2],[2,29,4,1,2],[3,10,4,1,2],
+ [3,25,-4,1,2],[6,14,4,1,2],[9,3,4,1,2],[9,10,-4,1,2],[9,16,-4,1,2],
+ [9,18,-4,1,2],[9,22,-4,1,2],[9,28,-4,1,2],[10,1,4,1,2],[11,20,-4,1,2],
+ [14,5,4,1,2],[14,23,4,1,2],[15,6,-4,1,2],[15,13,-4,1,2],[15,15,4,1,2],
+ [15,19,-4,1,2],[18,22,4,1,2],[18,25,-4,1,2],[19,1,4,1,2],[19,10,4,1,2],
+ [19,13,-4,1,2],[19,19,-4,1,2],[19,21,4,1,2],[21,23,4,1,2],[23,2,-4,1,2],
+ [23,20,-4,1,2],[23,24,-4,1,2],[23,25,-4,1,2],[30,5,4,1,2],[31,1,4,1,2],
+ [31,17,-4,1,2],[31,19,-4,1,2],[31,24,-4,1,2],[31,28,-4,1,2],[33,16,-4,1,2],
+ [33,23,4,1,2],[34,2,-4,1,2],[34,16,-4,1,2],[35,7,-4,1,2],[35,17,4,1,2],
+ [35,25,-4,1,2],[35,27,4,1,2],[37,5,4,1,2],[37,29,4,1,2],[38,5,4,1,2],
+ [38,16,4,1,2],[39,6,-4,1,2],[39,16,-4,1,2],[39,28,4,1,2],[41,17,4,1,2],
+ [41,29,4,1,2],[42,25,-4,1,2],[42,29,-4,1,2],[45,26,-4,1,2],[46,2,-4,1,2],
+ [46,28,4,1,2],[48,11,4,1,2],[49,5,4,1,2],[49,29,4,1,2],[50,3,-4,1,2],
+ [50,5,4,1,2],[50,21,-4,1,2],[50,23,4,1,2],[52,5,4,1,2],[54,1,4,1,2],
+ [54,23,-4,1,2],[57,1,4,1,2],[57,10,4,1,2],[57,12,-4,1,2],[57,26,-4,1,2],
+ [58,2,-4,1,2],[58,7,-4,1,2],[60,0,-4,1,2],[61,3,-4,1,2],[61,5,4,1,2],
+ [61,29,4,1,2],[2,2,4,2,2],[39,3,-4,2,2],[42,13,4,2,2],[46,16,4,2,2],
+ [54,5,4,2,2],[54,11,4,2,2],
+];
 export function districtBusNetwork(lines,stops,width,originY){
- const out=[];
+ const out=[],pairs=new Map();
  for(const line of lines){
   if(line.mode!=='公交'||line.path.length!==2)continue;
   const [a,b]=line.path.map(name=>stops.get(name));
   if(!a||!b||a.village||b.village||a.city!==line.city||a.city!==b.city||a.j!==b.j||
      !Number.isInteger(a.n)||!Number.isInteger(a.j)||!Number.isInteger(a.i)||!Number.isInteger(b.i))continue;
+  if(Math.abs(b.i-a.i)===4)pairs.set([a.city,a.n,b.i-a.i].join(),[line,a,b]);
   const code=Number(districtLoops[a.city]?.[a.n]);
   if(!code||b.i-a.i!==(code>3?4:-4))continue;
   out.push(districtCircuit(line,a,b,(code-1)%3+1,width,originY));
+ }
+ for(const [city,ward,dx,west,east] of alternateTurns){
+  const pair=pairs.get([city,ward,dx].join());
+  if(pair)out.push(districtCircuit(...pair,west,width,originY,east));
  }
  return out;
 }
