@@ -1,3 +1,5 @@
+import {ownershipLabel} from './city2d-vehicle-owner.js';
+import {catalog} from './city2d-catalog.js';
 import {region,simulate} from './city2d-region.js';
 import {expand} from './city2d-roam.js';
 import {streetStops} from './city2d-geometry.js';
@@ -85,15 +87,18 @@ export function openRoadView(city=0){
  status.style.cssText='color:#abe0ce;font-size:14px;margin-top:7px';
  summary.style.cssText='margin-bottom:10px;font-variant-numeric:tabular-nums';
  const pause=create('button','暂停'),again=create('button','重新演练'),pace=create('button','1×'),close=create('button','返回');
- for(const b of [pause,again,pace,close,pick]){
+ const inspect=create('button','查看车主'),details=create('div');
+ details.style.cssText='margin:8px 0;font-size:13px;color:#dcebe1;line-height:1.65';
+ details.hidden=true;
+ for(const b of [pause,again,pace,close,pick,inspect]){
   b.style.cssText='position:static;width:auto;min-height:40px;padding:7px 12px;background:#dbefe4;color:#153a36;border:0;border-radius:10px;font:600 14px system-ui;cursor:pointer';
   if(b!==pick)b.type='button'
  }
  close.style.background='#f6d48a';
  const caption=create('p','每座城市选取一处路口，演练 5 分钟。只模拟街道车流，不含玩家、行人和公交优先调度。');
  caption.style.cssText='font-size:13px;color:#acc8c6;margin:10px 0 0';
- head.append(title,pick);row.append(pause,pace,again,close);
- popup.append(head,status,canvas,counts,summary,row,caption);
+ head.append(title,pick);row.append(pause,pace,again,inspect,close);
+ popup.append(head,status,canvas,counts,summary,row,details,caption);
  let raf,run,scene,speed=1,paused=false,then=0,debt=0;
  function paint(){
   const {tile,n,cars,lights,time,elapsed,stats:s}=scene;
@@ -106,6 +111,25 @@ export function openRoadView(city=0){
   counts.textContent='进入 '+s.entry+'　驶离 '+s.exit+'　'+(n.signal?'红黄灯越线 '+(s.red+s.busRed):'路口内 '+scene.occupied);
   summary.textContent='最长等候 '+s.maxWait+' 秒　路口内最长停滞 '+s.maxInside.toFixed(1)+' 秒';
  }
+ function showOwners(){
+  const {cars,n}=scene;
+  const visible=cars.filter(v=>Math.abs(v.x-n.x)<420&&Math.abs(v.y-n.y)<340)
+   .sort((a,b)=>a.y-b.y||a.x-b.x);
+  details.replaceChildren(create('strong',visible.length?'当前画面 · 从上到下':'当前画面暂无车辆'));
+  for(const v of visible){
+   const label=ownershipLabel(v)||'归属待核实';
+   const model=v.bus?'公交车':catalog[v.shape]?.name||'街道车辆';
+   details.append(create('div',model+'　'+label))
+  }
+ }
+ function hideOwners(){
+  details.hidden=true;inspect.textContent='查看车主';inspect.setAttribute('aria-expanded','false')
+ }
+ inspect.onclick=()=>{
+  if(!details.hidden){hideOwners();return}
+  if(!paused&&scene.elapsed<300)pause.click();
+  showOwners();details.hidden=false;inspect.textContent='收起车主';inspect.setAttribute('aria-expanded','true')
+ };
  function tick(now){
   if(!popup.open||paused)return;
   if(then)debt+=Math.min(160,now-then)*speed;
@@ -118,7 +142,7 @@ export function openRoadView(city=0){
  }
  function start(){
   cancelAnimationFrame(raf);
-  run=streetReplay(+pick.value);scene=run.next().value;
+  hideOwners();run=streetReplay(+pick.value);scene=run.next().value;
   const {n,tile}=scene;
   bg.fillStyle='#839879';bg.fillRect(0,0,840,680);
   bg.save();bg.translate(tile.x-n.x+420,tile.y-n.y+340);streetSurface(bg,tile);bg.restore();
@@ -126,7 +150,7 @@ export function openRoadView(city=0){
   paint();raf=requestAnimationFrame(tick)
  }
  pause.onclick=()=>{
-  paused=!paused;pause.textContent=paused?'继续':'暂停';then=0;
+  hideOwners();paused=!paused;pause.textContent=paused?'继续':'暂停';then=0;
   cancelAnimationFrame(raf);paint();if(!paused)raf=requestAnimationFrame(tick)
  };
  pace.onclick=()=>{speed=speed===1?2:speed===2?4:1;pace.textContent=speed+'×'};
