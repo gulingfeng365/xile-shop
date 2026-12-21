@@ -90,10 +90,10 @@ test('return queue waits for its own campus bus while Federal 1 already operates
  assert.equal(campusFederalValidation.state(world,x,y),'validating');
  const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  const service=js.slice(js.indexOf('function matchingBusLine('),js.indexOf('let autoTrip=null;'));
- const tick=js.slice(js.indexOf('function updateAutoTrip(){'),js.indexOf('const tripApproval=document'));
+ const tick=js.slice(js.indexOf('function needsCurbApproach('),js.indexOf('const tripApproval=document'));
  const empty={state:()=> 'out-of-area',services:()=>[],relevant:()=>false};
  const leg={from:spec.stops[1].name,to:spec.stops[0].name,line:{mode:'公交',name:spec.name,route:spec.key}};
- const ctx={world,x,y,regionalBus,campusFederalValidation,campusFederalBus:spec,world63OwnerPlay:true,
+ const ctx={world,x,y,federalAvenueBus,transitPlatformPoint:()=>({x,y}),regionalBus,campusFederalValidation,campusFederalBus:spec,world63OwnerPlay:true,
   apricotLocal:empty,qingheBus:empty,apricotSix:empty,silverRightSurvey:empty,xuelinValidation:empty,
   civicValidation:{compiled:()=>null,settled:()=>true},silverBusStops:[],apricotLine:{},civicLine:{},civicFeeder:{},
   autoTrip:{state:'verify-wait',scope:'role',leg},canvas:{dataset:{}},walkingSheetOpen:()=>false,
@@ -110,4 +110,47 @@ test('return queue waits for its own campus bus while Federal 1 already operates
  assert.equal(ctx.autoTrip.state,'wait');
  assert.equal(ctx.busWait.route,spec.key);
  assert.equal(ctx.busWait.to,leg.to);
+});
+
+import {compiledPhysicalBusAt} from '../site/city2d-physical-bus.js';
+import {vehiclePersonOverlap,knockbackPerson} from '../site/city2d-vehicle-impact.js';
+import {roadVehicleFootprint} from '../site/city2d-traffic.js';
+import {pedestrianRoadPlace} from '../site/city2d-streets.js';
+const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+function decide(spec,p,x,y){
+ const start=js.indexOf(" if(autoTrip.state==='approach'){"),end=js.indexOf("}else if(autoTrip.state==='last')",start);
+ assert.ok(start>0&&end>start);
+ return new Function('campusFederalBus','federalAvenueBus','spec','p','x','y',`
+ const autoTrip={state:'approach',leg:{from:p.name,line:{route:spec.key}}},transportStops=new Map([[p.name,p]]),
+  transitPlatformPoint=()=>({x:p.footX,y:p.footY}),arrivedAtTransitPlatform=()=>Math.hypot(x-p.footX,y-p.footY)<29,
+  silverService={wait:()=>true},transitGuide={cancel(){}},tell=()=>{};
+ ${js.slice(js.indexOf('function needsCurbApproach('),js.indexOf('function updateAutoTrip('))}
+ ${js.slice(start,end)}}
+ return autoTrip.state;`)(campusRoute,federalAvenueBus,spec,p,x,y);
+}
+const campusRoute=spec;
+for(const [service,line] of [[spec,route],[federalAvenueBus,federal]])for(const p of line.stations){
+ test(p.name+' continues to its surveyed waiting point before releasing the walking guide',()=>{
+  assert.equal(decide(service,p,p.footX,p.footY),'wait');
+  for(const [dx,dy] of [[-25,8],[0,15],[14,0],[0,-9]])
+   assert.equal(decide(service,p,p.footX+dx,p.footY+dy),'approach');
+ });
+}
+test('an early Northwest wait can be pushed out of range by the actual inbound bus',()=>{
+ const p=route.stations[1],person={x:p.footX-26,y:p.footY+8};
+ const gap=q=>Math.hypot(q.x-p.footX,q.y-p.footY);
+ assert.ok(gap(person)<29);
+ assert.equal(pedestrianRoadPlace(world.at(person.x,person.y),person.x,person.y),'road');
+ let displaced=false;
+ for(let ms=1800;ms>0;ms-=16){
+  const t=9000+route.legs[0].travel-ms,bus=compiledPhysicalBusAt(t,route),prior=compiledPhysicalBusAt(t-16,route);
+  const body=roadVehicleFootprint(bus),speed=Math.hypot(bus.x-prior.x,bus.y-prior.y)/.016;
+  assert.ok(!vehiclePersonOverlap(body,{x:p.footX,y:p.footY}));
+  if(speed>28&&vehiclePersonOverlap(body,person)){
+   const pushed=knockbackPerson(body,person,{speed,walkable:(u,v)=>!blocker('street',u,v,world,true)});
+   displaced=gap(pushed)>=29;
+   break;
+  }
+ }
+ assert.ok(displaced);
 });
