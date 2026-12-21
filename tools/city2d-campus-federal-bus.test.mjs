@@ -185,12 +185,13 @@ test('street action agrees with the actual bus doorway and selected queue',()=>{
 import {installation,instruction} from '../site/city2d-junction.js';
 import {createRoadClearance,ordinaryApproachGuard,junctionTraffic,flows} from '../site/city2d-traffic.js';
 import {createTransitPriority,createAmbientMotion} from '../site/city2d-ambient-motion.js';
-for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear during '+(index?'pedestrian queue':'delayed red-light spawn'),()=>{
+for(const [index,cycle,scenario] of [[1,0,'pedestrian queue'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']])
+test(spec.stops[index].name+' keeps the door and departure clear during '+scenario,()=>{
  const {footX:x,footY:y}=route.stations[index];
  const api=regionalCityBuses({specs:[spec]});
  api.state(world,x,y);
  for(let i=0;i<2000&&api.state(world,x,y)==='validating';i++)api.pump(world,{x,y});
- const phase=api.nextArrival(world,0,spec.key,spec.stops[index].name)+(index?0:route.cycleMs);
+ const phase=api.nextArrival(world,0,spec.key,spec.stops[index].name)+cycle*route.cycleMs;
  assert.ok(Number.isFinite(phase));
  const tiles=[];
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)tiles.push(world.at(x+i*840,y+j*720));
@@ -203,8 +204,8 @@ for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear duri
   js.slice(js.indexOf('function reserveCampusEast('),js.indexOf('function localRoadBody('))+
   'return {reserveCampusEast,resumeGround:resumeAmbientGround}')(world,spec,api,clearDriveHull,sweptDriveGround);
  const moving=new Set();
- let doors=0;
- for(let elapsed=0;elapsed<=133000;elapsed+=80){
+ let doors=0,braked=false,resumed=false;
+ for(let elapsed=0;elapsed<=135000;elapsed+=80){
   const time=phase-120000+elapsed,rules=new Map();
   for(const tile of tiles){
    const node=installation(tile);
@@ -222,8 +223,12 @@ for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear duri
    const actual=buses.find(v=>v.route===spec.key);
    for(const v of traffic){
     if(v.route===spec.key)continue;
+    if(cycle===2&&v.route==='h11592/9632/-1'&&elapsed>130000){
+     if(v.brake)braked=true;
+     if(braked&&!v.brake&&v.x<x-30)resumed=true;
+    }
     if(visible(v)&&v.axis===0&&v.d===-1&&!v.stopped&&Math.abs(v.y-y-40)<18)moving.add(v.route);
-    if(actual&&elapsed>=114000&&elapsed<132000)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
+    if(actual&&elapsed>=114000&&elapsed<(cycle===2?135000:132000))assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
    }
   }
   const shown=buses.find(v=>v.route===spec.key&&v.atStop===spec.stops[index].name);
@@ -235,6 +240,7 @@ for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear duri
  }
  assert.equal(doors,113);
  if(!index)assert.ok(moving.size>=10);
+ if(cycle===2)assert.ok(braked&&resumed);
 });
 
 import {destinationSearchTerm,busFinderIdentity,searchDestinations} from '../site/city2d-destination-search.js';
