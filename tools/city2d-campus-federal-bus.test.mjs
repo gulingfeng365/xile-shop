@@ -286,6 +286,23 @@ test('regional names only expose verified pairs of physical stops',{skip:process
   }
  }
  console.log({checked,rejected});
- assert.ok(checked>=142);
+ assert.deepEqual(rejected,[]);assert.equal(checked,2*allRegional.length);
  assert.equal(api.services(world).length,0);
+});
+import {clearDriveHull} from '../site/city2d-drive-ground.js';
+import {onRoad} from '../site/city2d-streets.js';
+test('Baixi route 5 keeps both turns and the whole bus inside the original service area',()=>{
+ const line=allRegional.find(s=>s.name==='白溪老城 5 路');
+ const route=compilePhysicalBus(world,line);
+ assert.ok(route);
+ const model=transitSize['公交'].slice(0,2).map(v=>v/2);
+ const {west,east,north,south}=line.bounds;
+ for(const {poses} of route.legs)for(let i=1;i<poses.length;i++){
+  const a=poses[i-1],b=poses[i],turn=Math.atan2(Math.sin(b.angle-a.angle),Math.cos(b.angle-a.angle));
+  for(let j=0;j<=8;j++){
+   const f=j/8,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f;
+   assert.ok(x-132>=west&&x+132<=east&&y-132>=north&&y+132<=south,[x,y].join());
+   assert.ok(onRoad(world.at(x,y),x,y)&&clearDriveHull(world,model,x,y,a.angle+turn*f),[x,y].join());
+  }
+ }
 });
