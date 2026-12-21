@@ -199,6 +199,10 @@ for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear duri
  const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface',route:v.route});
  const visible=v=>Math.abs(v.x-x)<=720&&Math.abs(v.y-y)<=660;
  const q=junctionTraffic(),clear=createRoadClearance(),priority=createTransitPriority(),move=createAmbientMotion();
+ const {reserveCampusEast,resumeGround}=new Function('world','campusFederalBus','campusFederalValidation','clearDriveHull','sweptDriveGround',
+  js.slice(js.indexOf('function reserveCampusEast('),js.indexOf('function localRoadBody('))+
+  'return {reserveCampusEast,resumeGround:resumeAmbientGround}')(world,spec,api,clearDriveHull,sweptDriveGround);
+ const moving=new Set();
  let doors=0;
  for(let elapsed=0;elapsed<=130000;elapsed+=80){
   const time=phase-120000+elapsed,rules=new Map();
@@ -209,8 +213,18 @@ for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear duri
   const actors=q(tiles.flatMap(item=>flows(item,time)),rules,time,world,visible);
   const buses=api.nearby(world,time,x,y),solid=[feet,...(index?[foot]:[]),...buses.map(footprint)];
   const busPriority=priority(buses,time,{world,sample:(_,t)=>api.at(world,t,spec.key),footprint});
-  const traffic=move(clear(actors,solid,time,footprint,null,world),time,
-   {world,footprint,solid,busPriority,berths:[{x,y}],canAdvance:ordinaryApproachGuard(rules),isVisible:visible}).concat(buses);
+  const berths=[{x,y,campusEast:index===0}];
+  reserveCampusEast(berths,time);
+  const traffic=move(clear(actors,solid,time,footprint,null,world,berths),time,
+   {world,footprint,solid,busPriority,berths,resumeGround,canAdvance:ordinaryApproachGuard(rules),isVisible:visible}).concat(buses);
+  if(!index){
+   const actual=buses.find(v=>v.route===spec.key);
+   for(const v of traffic){
+    if(v.route===spec.key)continue;
+    if(visible(v)&&v.axis===0&&v.d===-1&&!v.stopped&&Math.abs(v.y-y-40)<18)moving.add(v.route);
+    if(actual&&elapsed>=114000&&elapsed<129000)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
+   }
+  }
   const shown=buses.find(v=>v.route===spec.key&&v.atStop===spec.stops[index].name);
   if(!shown)continue;
   const bodies=traffic.filter(v=>Math.abs(v.x-x)<=410&&Math.abs(v.y-y)<=410).map(footprint);
@@ -219,6 +233,7 @@ for(const index of [1,0])test(spec.stops[index].name+' keeps the door clear duri
   doors++;
  }
  assert.equal(doors,113);
+ if(!index)assert.ok(moving.size>=10);
 });
 
 import {destinationSearchTerm,busFinderIdentity,searchDestinations} from '../site/city2d-destination-search.js';
@@ -289,7 +304,7 @@ test('regional names only expose verified pairs of physical stops',{skip:process
  assert.deepEqual(rejected,[]);assert.equal(checked,2*allRegional.length);
  assert.equal(api.services(world).length,0);
 });
-import {clearDriveHull} from '../site/city2d-drive-ground.js';
+import {clearDriveHull,sweptDriveGround} from '../site/city2d-drive-ground.js';
 import {onRoad} from '../site/city2d-streets.js';
 test('Baixi route 5 keeps both turns and the whole bus inside the original service area',()=>{
  const line=allRegional.find(s=>s.name==='白溪老城 5 路');
