@@ -4,9 +4,9 @@ import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,de
 import {savePlatformWait,takePlatformWait,clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
 import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
 import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
-import {regionalGapCityBusSpecs,districtBusNetwork} from './city2d-city-bus-regional-gap.js';
+import {regionalGapCityBusSpecs,districtBusNetwork,districtSpokes} from './city2d-city-bus-regional-gap.js';
 import {apricotShortBus} from './city2d-apricot-short-bus.js';
-import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease} from './city2d-regional-bus.js';
+import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease,interlineDistricts} from './city2d-regional-bus.js';
 import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js';
 import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js';
 import {southCityBusSpecs} from './city2d-city-bus-south.js';
@@ -5576,12 +5576,15 @@ const regionalInitial=regionalFirstRelease(
  [federalAvenueBus,...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],transportStops);
 const existingRegional=regionalSeparatedRelease(regionalInitial,transportStops);
 const districtPairs=world63OwnerPlay&&national?districtBusNetwork(transportLines,transportStops,width,originY):[];
-const {primary:regionalOpening,pending:regionalPending}=regionalSeparatedRelease({
+const releasedDistricts=regionalSeparatedRelease({
  primary:existingRegional.primary,pending:districtPairs
 },transportStops);
+const spokes=world63OwnerPlay&&national?districtSpokes(transportLines,transportStops,width,originY):[];
+const {primary:regionalOpening,pending:regionalPending}=interlineDistricts(releasedDistricts,spokes);
+const regionalRoutes=regionalOpening.flatMap(s=>s.runs??[s]);
 regionalPending.push(...existingRegional.pending);
 const regionalBus=regionalCityBuses({specs:regionalOpening,cityName:city=>cityNames[city]});
-if(world63OwnerPlay)registerRegionalStops(transportStops,[...regionalOpening,campusFederalBus,xuelinBus]);
+if(world63OwnerPlay)registerRegionalStops(transportStops,[...regionalRoutes,campusFederalBus,xuelinBus]);
 function silverApproachContext(control){
  return {world,scope:society?.visualReturnScope(),control,x,y,now:performance.now(),
   valid:!!(world63OwnerPlay&&modal.open&&control?.isConnected&&$('rides').contains(control)&&
@@ -7115,7 +7118,7 @@ function installDestinationSearch(){
   };
   setTimeout(pump,32);
  }
- const directory=regionalDirectory([...regionalOpening,campusFederalBus],name=>{
+ const directory=regionalDirectory([...regionalRoutes,campusFederalBus],name=>{
   input.value=name;update();input.focus();
  });
  group.after(directory.box);
