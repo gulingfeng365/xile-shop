@@ -102,18 +102,38 @@ export function openRoadView(city=0){
  summary.style.cssText='margin-bottom:10px;font-variant-numeric:tabular-nums';
  const pause=create('button','暂停'),again=create('button','重新演练'),pace=create('button','1×'),close=create('button','返回');
  const inspect=create('button','查看车主'),details=create('div');
+ const fast=create('button','快速统计'),progress=create('progress'),report=create('div');
+ progress.max=300;progress.style.cssText='width:100%;height:6px;accent-color:#77dfb5;display:block;margin:6px 0';
+ progress.setAttribute('aria-label','演练进度');
+ report.setAttribute('role','status');
+ report.style.cssText='color:#b6efda;font-size:14px;margin-top:6px';
  details.style.cssText='margin:8px 0;font-size:13px;color:#dcebe1;line-height:1.65';
  details.hidden=true;
- for(const b of [pause,again,pace,close,pick,ward,inspect]){
+ for(const b of [pause,again,pace,close,pick,ward,inspect,fast]){
   b.style.cssText='position:static;width:auto;min-height:40px;padding:7px 12px;background:#dbefe4;color:#153a36;border:0;border-radius:10px;font:600 14px system-ui;cursor:pointer';
   if(b!==pick&&b!==ward)b.type='button'
  }
  close.style.background='#f6d48a';
- const caption=create('p','每个片区选取一处路口，演练 5 分钟。只模拟街道车流，不含玩家、行人和公交优先调度。');
+ const caption=create('p','每个片区选取一处路口，演练 5 分钟。只模拟街道车流，不含玩家、行人和公交优先调度。快速统计会减少画面刷新，仍逐帧计算。');
  caption.style.cssText='font-size:13px;color:#acc8c6;margin:10px 0 0';
- ward.style.maxWidth='100%';head.append(title,pick,ward);row.append(pause,pace,again,inspect,close);
- popup.append(head,status,canvas,counts,summary,row,details,caption);
- let raf,run,scene,speed=1,paused=false,then=0,debt=0;
+ ward.style.maxWidth='100%';head.append(title,pick,ward);row.append(pause,pace,fast,again,inspect,close);
+ popup.append(head,status,progress,canvas,counts,summary,row,report,details,caption);
+ let raf,timer,run,scene,speed=1,paused=false,then=0,debt=0,quick=false,lastPaint=0;
+ function cancel(){
+  cancelAnimationFrame(raf);clearTimeout(timer);
+  raf=timer=undefined
+ }
+ function schedule(){
+  if(!popup.open||paused||document.hidden||scene.elapsed>=300)return;
+  if(quick)timer=setTimeout(batch,0);
+  else raf=requestAnimationFrame(tick)
+ }
+ function mode(value){
+  quick=value;
+  fast.textContent=quick?'恢复播放':'快速统计';
+  pace.disabled=quick||scene.elapsed>=300;
+  then=debt=0
+ }
  function paint(){
   const {tile,n,cars,lights,time,elapsed,stats:s}=scene;
   ctx.drawImage(base,0,0);
@@ -121,7 +141,14 @@ export function openRoadView(city=0){
   drawTraffic(ctx,cars.filter(c=>Math.abs(c.x-n.x)<610&&Math.abs(c.y-n.y)<530),time);
   junctionLights(ctx,tile,time,lights);ctx.restore();
   const stamp=Math.floor(elapsed/60)+'′ '+String(Math.floor(elapsed%60)).padStart(2,'0')+'″';
-  status.textContent=[tile.place?.street||cityNames[+pick.value],s.i+' · '+s.j,stamp,elapsed===300?'完成':paused?'暂停':n.signal?'信号灯路口':'无灯路口'].join('　');
+  progress.value=elapsed;
+  if(elapsed===300){
+   pause.disabled=pace.disabled=fast.disabled=true;
+   fast.textContent='快速统计';
+   report.textContent='5 分钟统计 · 路口内最多 '+s.peak+' 辆 · 结束时 '+scene.occupied+' 辆'+
+    (s.insideSpawn||s.lost?' · 路口内新增 '+s.insideSpawn+' 辆、消失 '+s.lost+' 辆':'')
+  }
+  status.textContent=[tile.place?.street||cityNames[+pick.value],s.i+' · '+s.j,stamp,elapsed===300?'完成':paused?'暂停':quick?'快速统计中':tile.network?.tunnel?'立体交叉':n.signal?'信号灯路口':'无灯路口'].join('　');
   counts.textContent='进入 '+s.entry+'　驶离 '+s.exit+'　'+(n.signal?'红黄灯越线 '+(s.red+s.busRed):'路口内 '+scene.occupied);
   summary.textContent='最长等候 '+s.maxWait+' 秒　路口内最长停滞 '+s.maxInside.toFixed(1)+' 秒';
  }
@@ -144,32 +171,54 @@ export function openRoadView(city=0){
   if(!paused&&scene.elapsed<300)pause.click();
   showOwners();details.hidden=false;inspect.textContent='收起车主';inspect.setAttribute('aria-expanded','true')
  };
+ // Bound CPU work per turn and let input, close and visibility changes
+ // interrupt a long run. Advance the exact same generator, never skip ticks.
+ function batch(){
+  if(!popup.open||paused||document.hidden||!quick)return;
+  const deadline=performance.now()+12;
+  for(let i=0;i<40&&scene.elapsed<300;i++){
+   scene=run.next().value;
+   if(performance.now()>=deadline)break
+  }
+  const now=performance.now();
+  if(now-lastPaint>=240||scene.elapsed===300){paint();lastPaint=now}
+  schedule()
+ }
  function tick(now){
-  if(!popup.open||paused)return;
+  if(!popup.open||paused||document.hidden||quick)return;
   if(then)debt+=Math.min(160,now-then)*speed;
   then=now;
   let update=false;
   while(debt>=40&&scene.elapsed<300){debt-=40;scene=run.next().value;update=true}
   if(update)paint();
-  if(scene.elapsed>=300){pause.disabled=true;return}
-  raf=requestAnimationFrame(tick)
+  schedule()
  }
  function start(){
-  cancelAnimationFrame(raf);
+  cancel();
   hideOwners();run?.return();run=streetReplay(+pick.value,+ward.value);scene=run.next().value;
   const {n,tile}=scene;
   bg.fillStyle='#839879';bg.fillRect(0,0,840,680);
   bg.save();bg.translate(tile.x-n.x+420,tile.y-n.y+340);if(tile.avenue)boulevard(bg,tile,true);else streetSurface(bg,tile);bg.restore();
-  paused=false;then=debt=0;pause.textContent='暂停';pause.disabled=false;
-  paint();raf=requestAnimationFrame(tick)
+  paused=false;mode(false);pause.textContent='暂停';pause.disabled=fast.disabled=false;
+  report.textContent='';
+  paint();schedule()
  }
  pause.onclick=()=>{
   hideOwners();paused=!paused;pause.textContent=paused?'继续':'暂停';then=0;
-  cancelAnimationFrame(raf);paint();if(!paused)raf=requestAnimationFrame(tick)
+  cancel();if(paused)mode(false);paint();schedule()
  };
+ fast.onclick=()=>{
+  cancel();hideOwners();paused=false;pause.textContent='暂停';
+  mode(!quick);lastPaint=performance.now();paint();schedule()
+ };
+ const visibility=()=>{cancel();then=0;schedule()};
  pace.onclick=()=>{speed=speed===1?2:speed===2?4:1;pace.textContent=speed+'×'};
  pick.onchange=()=>{resetWard();start()};again.onclick=ward.onchange=start;close.onclick=()=>popup.close();
- popup.onclose=()=>{cancelAnimationFrame(raf);run?.return();popup.remove()};
+ popup.onclose=()=>{
+  cancel();document.removeEventListener('visibilitychange',visibility);
+  run?.return();popup.remove()
+ };
  document.body.append(popup);popup.showModal();
+ document.addEventListener('visibilitychange',visibility);
  try{start()}catch(err){popup.close();throw err}
 }
