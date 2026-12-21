@@ -6569,8 +6569,12 @@ function selectFormalDestination(name,point){
  if($('autoPublicTrip')?.checked){offerAutomaticTrip(name,u,v);return}
  guideWalkingDestination(name,u,v)
 }
-function resolveMapAccess(name,point,{approximate=true}={}){
- const p=destinationAccess(point,(u,v)=>walkable(u,v,0),{approximate});
+function publicAreaGround(u,v){
+ const tile=world.at(u,v);
+ return !!tile&&!tile.lake&&!tile.network?.tunnel&&!pedestrianRoadPlace(tile,u,v)&&!onRoad(tile,u,v);
+}
+function resolveMapAccess(name,point,{approximate=true,safeArea=null}={}){
+ const p=destinationAccess(point,(u,v)=>walkable(u,v,0),{approximate,safeArea});
  return p?{...p,name:p.approximate?name+'（附近）':name}:null;
 }
 function openCivicRoute(target,driving=false){
@@ -6739,10 +6743,11 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
-  const live=resolveMapAccess(entry.name,entry.point(),{approximate:!entry.key.startsWith('bus:')});
+  const access={approximate:!entry.key.startsWith('bus:'),safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null};
+  const live=resolveMapAccess(entry.name,entry.point(),access);
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
-   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point()));return
+   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point(),access));return
   }
   selectFormalDestination(live.name,live.point)
  };
