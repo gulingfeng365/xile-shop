@@ -142,3 +142,33 @@ test('a superseded nearby survey cannot publish stale destinations',()=>{
  const result=slowSurvey(16,true);
  assert.equal(result.items.length,0);assert.equal(result.cells.length,1);
 });
+
+import {wards,villages} from '../site/city2d-atlas.js';
+import {capitals,wilds} from '../site/city2d-cities.js';
+import {originY,width} from '../site/city2d-region.js';
+import {pedestrianRoadPlace,onRoad} from '../site/city2d-streets.js';
+import {destinationAccess} from '../site/city2d-destination-search.js';
+const safeArea=new Function('world','pedestrianRoadPlace','onRoad',
+ section('function publicAreaGround(','function resolveMapAccess(')+'return publicAreaGround;'
+)(world,pedestrianRoadPlace,onRoad);
+test('all named district, village and city anchors lead to a safe public approach',{skip:process.env.CITY_NATIONAL!=='1'},()=>{
+ const missed=[],catalog=[...wards,...villages,...capitals,...wilds];
+ let repaired=0,max=0;
+ for(const q of catalog){
+  const tile=world.at(q.i*width,originY(q.j)),p=tile.stops[tile.key?'stop'+tile.key:'bus'];
+  const a=destinationAccess(p,walkable,{approximate:true,safeArea});
+  if(!a||!safeArea(...a.point)||!walkable(...a.point)){missed.push(q.name);continue}
+  const gap=Math.hypot(a.point[0]-p[0],a.point[1]-p[1]);
+  assert.equal(a.approximate,gap>0);
+  max=Math.max(max,gap);repaired+=Number(a.approximate);
+ }
+ console.log({anchors:catalog.length,repaired,max,missing:missed.length,sample:missed.slice(0,3)});
+ assert.equal(missed.length,0);
+});
+test('area fallback cannot invent a stop, use restricted terrain or move a boarding point',()=>{
+ const options={approximate:true,safeArea:()=>false};
+ assert.equal(destinationAccess(null,()=>true,options),null);
+ assert.equal(destinationAccess([80,90],()=>true,options),null);
+ assert.equal(destinationAccess([80,90],()=>false,{approximate:true,safeArea:()=>true}),null);
+ assert.deepEqual(destinationAccess([80,90],()=>true,{approximate:false}),{point:[80,90],approximate:false});
+});
