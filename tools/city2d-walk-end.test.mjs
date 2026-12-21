@@ -172,3 +172,37 @@ test('area fallback cannot invent a stop, use restricted terrain or move a board
  assert.equal(destinationAccess([80,90],()=>false,{approximate:true,safeArea:()=>true}),null);
  assert.deepEqual(destinationAccess([80,90],()=>true,{approximate:false}),{point:[80,90],approximate:false});
 });
+
+import {schools} from '../site/city2d-schools.js';
+import {landmarks} from '../site/city2d-institutions.js';
+import {address,industries} from '../site/city2d-jobs.js';
+import {cityNames} from '../site/city2d-cities.js';
+test('registered public entrances stay within interaction reach after a normal walking finish',{skip:process.env.CITY_NATIONAL!=='1'},()=>{
+ const find=
+  new Function('world','walkable','pedestrianRoadPlace','onRoad',
+   section('function publicAreaGround(','function resolveMapAccess(')+section('function publicDoorPoint(','function tileDestinationEntries(')+'return publicDoorPoint;'
+  )(world,walkable,pedestrianRoadPlace,onRoad);
+ const sites=cityNames.flatMap((_,n)=>industries.map((_,i)=>address(n,i)));
+ const entries=[...schools,...landmarks,...sites],failures=[];
+ let adjusted=0;
+ for(const {i,j,id,name} of entries){
+  const tile=world.at(i*width,originY(j)),door=tile.stops[id],point=find(tile,id);
+  if(!point||!walkable(...point)||Math.hypot(point[0]-door[0],point[1]-door[1])>12){
+   failures.push(name);continue;
+  }
+  const [u,v]=point;
+  if(!walkable(...door)){
+   adjusted++;
+   assert.ok(safeArea(u,v));
+   assert.equal(world.at(u,v),tile);
+   const nearest=Object.keys(tile.stops).sort((a,b)=>{
+    const dist=k=>Math.hypot(tile.stops[k][0]-u,tile.stops[k][1]-v);
+    return dist(a)-dist(b);
+   });
+   assert.equal(nearest[0],id);
+  }
+ }
+ console.log({doors:entries.length,adjusted,missed:failures.length,examples:failures.slice(0,3)});
+ assert.equal(failures.length,0);
+ assert.equal(find({stops:{}},'missing'),undefined);
+});
