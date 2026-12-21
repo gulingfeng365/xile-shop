@@ -114,7 +114,7 @@ export function localFootwaySpan(tile,axis,a,side,bays=null){
      a<0||a>end||Math.abs(a-cy)<localLane||tile.place?.canal&&a<101||
      tile.place?.city===1&&a>=692)return null;
   const mid=roadCenter(tile,a);
-  const u=mid+side*(localLane+3),v=mid+side*(localLane+24);
+  const u=mid+side*(localLane+3),v=mid+side*(localLane+39);
   return [Math.min(u,v),Math.max(u,v)];
  }
  if(axis==='horizontal'){
@@ -124,7 +124,7 @@ export function localFootwaySpan(tile,axis,a,side,bays=null){
   if(a<0||a>840||Math.abs(a-cx)<w)return null;
   const bypass=(bays??parkingBays(tile)).reduce((f,q)=>q.dir!==side?f:
    Math.max(f,Math.min(1,Math.max(0,(q.length/2+33-Math.abs(a-q.x))/18))),0);
-  const u=cy+side*(localLane+4+bypass*35),v=cy+side*(localLane+24+bypass*35);
+  const u=cy+side*(localLane+4+bypass*35),v=cy+side*(localLane+40+bypass*35);
   return [Math.min(u,v),Math.max(u,v)];
  }
  return null;
