@@ -270,3 +270,20 @@ test('a cold dialog waits for real service validation before using its one long 
  `);
  assert.match(simulate(survey,services,goal,old,points,world,walkable,pedestrianRoadPlace),/总统府西北站.*学苑联邦 2 路.*大学路东站/);
 });
+
+import {landmarks} from '../site/city2d-institutions.js';
+const residence={name:'银杏路的家',x:streetStops.home[0],y:streetStops.home[1]};
+const palaceSite=landmarks.find(p=>p.name==='总统府');
+const door=world.at(palaceSite.i*width,originY(palaceSite.j)).stops[palaceSite.id];
+const palace={name:palaceSite.name,x:door[0],y:door[1]};
+for(const [a,b] of [[residence,palace],[palace,residence],[residence,goal],[goal,residence]])
+ test('two long walks around one operating bus '+a.name+' to '+b.name,()=>{
+  const {plan}=surveyPlan(a,b);
+  assert.equal(plan?.line.route,campusFederalBus.key);
+  assert.ok(plan.accessProof.distance>1700&&plan.lastWalkDistance>1700);
+  assert.ok(plan.walkingDistance<Math.hypot(a.x-b.x,a.y-b.y));
+  const stop=floorPoint(plan.to);
+  const end=verifyBusContinuation({...plan,actualAlight:stop,index:1,scope,destination:b},stop,check);
+  assert.equal(end.kind,'last');
+  assert.deepEqual([end.point.x,end.point.y],[b.x,b.y]);
+ });
