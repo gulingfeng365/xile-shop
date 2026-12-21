@@ -1,6 +1,24 @@
 import {roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
+import {localLane} from './city2d-grid.js';
+import {roadCenter,throughLane} from './city2d-streets.js';
+
+// A stalled queue may use spare lane width, never the platform. Compare
+// with the surveyed centre, not the previous pose (already displaced).
+function creepInLane(world,car,b){
+ const tile=world?.at?.(b.x,b.y);
+ if(!tile||car.bus||Math.abs(car.d)!==1)return false;
+ const horizontal=car.axis===0&&/^h\d/.test(car.route);
+ const vertical=car.axis===1&&/^v\d/.test(car.route);
+ if(!horizontal&&!vertical)return false;
+ const projected=horizontal?Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth:
+  Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth;
+ const offset=horizontal?b.y-tile.y-throughLane(tile,b.x-tile.x,car.d):
+  b.x-tile.x-roadCenter(tile,b.y-tile.y)+car.d*localLane/2;
+ return Math.abs(offset)+projected<=localLane/2;
+}
+
 const angleBetween=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const radius=b=>b.halfLength+b.halfWidth;
 const near=(a,b,pad=0)=>Math.abs(a.x-b.x)<radius(a)+radius(b)+pad&&Math.abs(a.y-b.y)<radius(a)+radius(b)+pad;
@@ -192,7 +210,7 @@ export function createAmbientMotion(){
       ?{...pose,x:pose.x+bodyNow.c*10,y:pose.y+bodyNow.s*10}
       :{...pose,x:pose.x-bodyNow.s*side*12,y:pose.y+bodyNow.c*side*12};
      const probe=footprint(creep);
-     if(probe&&clear(probe)){freed={pose:creep,body:probe};break}
+     if(probe&&creepInLane(world,wanted,probe)&&clear(probe)){freed={pose:creep,body:probe};break}
     }
     if(freed){pose=freed.pose;body=freed.body;held=false}
    }
