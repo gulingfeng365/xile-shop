@@ -7857,6 +7857,86 @@ function distinguishMapDoors(rows,at){
   return {...q,detail:q.detail+' · '+(dx||dy?bearing+'侧直线 ':'')+distance};
  });
 }
+// Read-only graph index. A station sequence is not an operating service.
+// Keep distinct modes, regional stop identities and every line alias.
+function* indexPlanningRoutes(lines,stops,cityCount,locate){
+ const groups=new Map(),cities=new Map();
+ let invalid=0,processed=0;
+ for(const line of lines){
+  if(++processed%400===0)yield processed;
+  const path=line.path;
+  if(!line.mode||!line.name||!Array.isArray(path)||path.length<2){invalid++;continue}
+  const regions=[];
+  for(const name of path){
+   const s=stops.get(name);
+   if(!s||!Number.isFinite(s.i)||!Number.isFinite(s.j))break;
+   if(!cities.has(name))cities.set(name,Number.isInteger(s.city)?s.city:locate(s.i*840+420,s.j*720+360));
+   const city=cities.get(name);
+   if(!Number.isInteger(city)||city<0||city>=cityCount)break;
+   regions.push(city)
+  }
+  if(regions.length!==path.length){invalid++;continue}
+  const a=JSON.stringify(path),b=JSON.stringify(path.slice().reverse());
+  const key=JSON.stringify([line.mode,a<b?a:b]);
+  let group=groups.get(key);
+  if(!group){
+   group={mode:line.mode,path:path.slice(),regions:[...new Set(regions)],aliases:new Set(),forward:new Set(),reverse:new Set(),count:0};
+   groups.set(key,group)
+  }
+  group.aliases.add(line.name);group.count++;
+  const names=group.path.every((v,i)=>path[i]===v)?group.forward:group.reverse;
+  names.add(line.name)
+ }
+ return {rows:[...groups.values()],invalid}
+}
+function routeIndexPanel(){
+ const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+ const box=make('details'),summary=make('summary','全国线路规划查询'),info=make('p'),list=make('div');
+ info.setAttribute('aria-live','polite');
+ const select=(name,choices)=>{
+  const e=make('select');e.setAttribute('aria-label',name);
+  for(const [value,label] of choices){const option=make('option',label);option.value=value;e.append(option)}
+  e.onchange=()=>show(0);return e
+ };
+ const mode=select('规划交通方式',[['','全部方式'],...[...new Set(transportLines.map(l=>l.mode))].map(m=>[m,m])]);
+ const region=select('规划途经城市',[['','全国'],...cityNames.map((name,i)=>[String(i),name])]);
+ const order=select('查看站序',[['','原站序'],['reverse','反向查看']]);
+ const search=make('input');search.type='search';search.placeholder='线路名或沿途站名';search.maxLength=64;
+ search.setAttribute('aria-label','筛选规划线路');search.oninput=()=>show(0);
+ let page=0,index=null,building=false;
+ const prev=button('前六条',()=>show(page-1)),next=button('后六条',()=>show(page+1));
+ function show(n){
+  if(!index)return;
+  const term=search.value.trim().toLowerCase();
+  const rows=index.rows.filter(g=>(!mode.value||mode.value===g.mode)&&
+   (!region.value||g.regions.includes(Number(region.value)))&&
+   (!term||[...g.aliases,...g.path].some(label=>label.toLowerCase().includes(term))));
+  const pages=Math.max(1,Math.ceil(rows.length/6));
+  page=Math.max(0,Math.min(n,pages-1));prev.disabled=page===0;next.disabled=page+1===pages;
+  info.textContent='全国 '+transportLines.length+' 条记录，归并为 '+index.rows.length+' 组'+(index.invalid?'，待核对 '+index.invalid+' 条':'')+
+   '。匹配 '+rows.length+' 组 · '+(page+1)+' / '+pages+' 页';
+  list.replaceChildren(...rows.slice(page*6,page*6+6).map(g=>{
+   const p=make('p'),same=order.value?g.reverse:g.forward,back=order.value?g.forward:g.reverse;
+   const names=make('strong',g.mode+' · '+(same.size?[...same].join('、'):'此方向无独立记录'));
+   if(back.size)names.append(make('br'),'相反站序 · '+[...back].join('、'));
+   const path=order.value?g.path.slice().reverse():g.path;
+   const places=order.value?g.regions.slice().reverse():g.regions;
+   p.append(names,make('br'),places.map(i=>cityNames[i]).join(' / '),make('br'),path.join(' → '));return p
+  }))
+ }
+ const builder=indexPlanningRoutes(transportLines,baseTransportStops,cityNames.length,nearestSeat);
+ function pump(){
+  if(!box.open||!box.isConnected){building=false;return}
+  const {done,value}=builder.next();
+  if(done){index=value;building=false;show(0);return}
+  info.textContent='正在整理规划站序 · '+value+' / '+transportLines.length;
+  setTimeout(pump,0)
+ }
+ box.ontoggle=()=>{if(box.open&&!index&&!building){building=true;pump()}};
+ prev.disabled=next.disabled=true;
+ box.append(summary,make('p','按交通方式和完整站序归并，保留线路别名。缺少辖区的站点按最近城市归类。仅供查图，反向查看不代表有返程班次。乘车请在找地点中核对运营状态。'),region,mode,order,search,info,list,prev,next);
+ return box
+}
 function regionalDirectory(specs,choose){
  const box=document.createElement('details'),title=document.createElement('summary');
  title.textContent='区域公交站网';
@@ -8032,7 +8112,7 @@ function installDestinationSearch(){
  const directory=regionalDirectory(cityBuses.list,name=>{
   input.value=name;update();input.focus();
  });
- group.after(directory.box);
+ group.after(directory.box,routeIndexPanel());
  input.addEventListener('input',update);
  input.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&matched.length===1){e.preventDefault();select(matched[0])}
