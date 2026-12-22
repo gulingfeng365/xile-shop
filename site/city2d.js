@@ -7714,7 +7714,7 @@ function birthLandmark(){
  const lot=world.at(b.x,b.y)?.lots?.find(l=>l.plotId===b.door);
  if(!lot?.name||![...residentialUnits(lot)].some(u=>u.home===b.home&&u.floor===b.floor&&u.room===b.room))return null;
  const scope=visualScope,{x:u,y:v,door,home,floor,room}=b;
- return {key:'birth:entrance',name:lot.name,near:[u,v],detail:'我的出生住宅 · 楼栋入口',
+ return {key:'birth:entrance',doorKey:'door:'+door,name:lot.name,near:[u,v],detail:'我的出生住宅 · 楼栋入口',
   aliases:['出生住宅','出生地','出生门牌',...(!book.home?['回家','我的家']:[])],
   point:()=>{
    if(society.sessionRejected()||scope!==visualScope||scope!==society.visualReturnScope())return null;
@@ -7840,6 +7840,10 @@ function requestCampusFinder(term){
  campusFederalValidation.requestFinder(world,exact?city+query:query);
 }
 function distinguishMapDoors(rows,at){
+ // Materializing the birth block also adds the same public map door.
+ // Retain its verified personal action, without hiding namesakes.
+ const birth=rows.find(q=>q.key==='birth:entrance');
+ if(birth?.doorKey)rows=rows.filter(q=>q.key!==birth.doorKey);
  if(!at)return rows;
  const names=new Set(),repeated=new Set();
  for(const q of rows){
@@ -7849,7 +7853,7 @@ function distinguishMapDoors(rows,at){
  return rows.map(q=>{
   // Only exact street points carry the original frontage label.
   // Tile centres used to rank distant areas are not door coordinates.
-  if(!repeated.has(q.name)||!q.key.startsWith('door:')||!q.near?.[2])return q;
+  if(q!==birth&&(!repeated.has(q.name)||!q.key.startsWith('door:')||!q.near?.[2]))return q;
   const dx=q.near[0]-at[0],dy=q.near[1]-at[1];
   const distance=destinationDistanceLabel(metresFor(Math.hypot(dx,dy)));
   if(!distance)return q;
