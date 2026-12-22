@@ -1,3 +1,4 @@
+import {titleLabel} from './city2d-registered-owner.js';
 import {connections} from './city2d-hubs.js';
 import {createStrideSync} from './city2d-stride-sync.js';
 import {createTrafficClock,departureIssue} from './city2d-traffic-clock.js';
@@ -44,7 +45,7 @@ function strideWorldTime(serverNow,receivedAt,now,rate){
  return serverNow+Math.min(30_000,Math.max(0,now-receivedAt))*rate
 }
 
-export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
+export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -339,6 +340,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      for(const car of used){
       const q=secondHand(car,data.now),ref='used/'+city+'/'+car.listing+'/'+q.total;
       const row=card(fleet[car.model][0]+' · '+yuan(q.asking),'车龄 '+q.age+' 天 · 车况 '+car.condition+'% · 历史营运 '+car.priorTrips+' 单');
+      if(world63OwnerPlay)el(row,'p',titleLabel(car,city));
       displayCar(row,car.model);
       if(restricted(row,car.model))continue;
       el(row,'p','过户 '+yuan(q.transfer)+' · '+(q.insurance?'续保 '+yuan(q.insurance):'原保险随车转入'));
@@ -365,6 +367,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       const ref=[city,model,type,price].join('/');
       if(offer===ref){
        el(row,'p',towns[city]+' · '+name+' · '+label+'，扣款后存款 '+yuan(funds-price));
+       if(world63OwnerPlay)el(row,'p',type==='rentCar'?'车主仍为'+address(city,8).name+'，日租只取得使用权。':'购入后登记为本人家庭车辆。');
        action(row,'确认支付 '+yuan(price),type,{model,price,city},funds<price||!!data.account?.frozen);
        button(row,'取消',()=>{offer=null;render()})
       }else button(row,label+' '+yuan(price),()=>{offer=ref;render();body.querySelector('[data-listing="'+model+'"]').scrollIntoView({block:'nearest'})},data.paused||funds<price||!!data.account?.frozen)
@@ -376,6 +379,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // Keep the saved value unchanged. A historic invalid prefix is not a verified plate.
    const displayPlate=parseFleetPlate(car.plate)?.city===car.city?car.plate:(car.plate||'无记录')+'（旧牌待核验）';
    const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
+   if(world63OwnerPlay)el(intro,'p',titleLabel(car));
    displayCar(intro,car.model);
    if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
     official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
@@ -663,10 +667,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
+   const roomInfo=home=>{
+    const unit=unitAt?.(home);
+    return unit?unit.name+' · '+unit.floor+'楼 '+unit.room+'室 · 全楼 '+unit.capacity+' 户':'暂无楼栋门牌资料'
+   };
    const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;
    if(world63OwnerPlay?homeTiming?.active===true:me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,world63OwnerPlay?homeLeaseTimingText(homeTiming):'租期还剩 '+(me.lease.until-data.tick)+' 班');
+    el(lease,'p',roomInfo(home));
     button(lease,'回公寓',()=>{dialog.close();travel(world63OwnerPlay?{...home,kind:'rented-apartment'}:home)});
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else{
@@ -676,11 +685,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     cityNames.forEach((name,i)=>el(region,'option',name).value=i);region.value=String(city);
     const list=el(rent,'select');list.setAttribute('aria-label','可租住房');
     const note=el(rent,'small');
-    const apply=button(rent,'租住七天',()=>sync({type:'lease',unit:Number(list.value)}));
+    const address=el(rent,'p');address.setAttribute('aria-live','polite');
+    list.onchange=()=>{
+     address.textContent=list.value===''?'本市暂无可租房源':roomInfo(apartment(Number(list.value)))
+    };
+    const apply=button(rent,'租住七天',()=>{
+     if(list.value===''||apply.disabled)return;
+     const unit=Number(list.value);
+     if(wards[unit]?.city!==Number(region.value)||data.occupied.includes(unit))return;
+     return sync({type:'lease',unit})
+    });
     region.onchange=()=>{
      const target=Number(region.value);list.replaceChildren();
      wards.forEach((ward,n)=>{if(ward.city===target&&!data.occupied.includes(n))el(list,'option',ward.name).value=n});
      note.textContent=target<towns.length?'由本市营造社出租':'市属公寓，租金进入公共财政';
+     list.disabled=!list.options.length;list.onchange();
      apply.disabled=!list.options.length||data.paused||world63OwnerPlay&&!!me.lease&&!homeTiming
     };
     region.onchange()

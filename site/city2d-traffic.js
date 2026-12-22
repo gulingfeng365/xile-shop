@@ -1,6 +1,6 @@
 import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
 import {localLane,across,national,coreI,coreJ} from './city2d-grid.js';
-import {rail,section} from './city2d-corridors.js';
+import {express,rail,section} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
 import {streetCar,streetOwner} from './city2d-fleet.js';
 import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
@@ -198,6 +198,21 @@ export function ordinaryApproachGuard(rules){
    const side=((from?from[v]+Math.max(0,Math.min(1,(stop-a)/(b-a)))*(to[v]-from[v]):to[v])-node[v])*d*(axis?-1:1);
    if(side<Math.max(2,axis?2:node.median||0)||side>node.widths[axis]+2)continue;
    if(lights[axis]!==2||newArrival)return false;
+   // A long vehicle waiting at this tram crossing may still occupy
+   // the previous junction. Leave it the next gap without overriding red.
+   if(axis===0&&tile?.avenue?.tram&&tile.network?.spine){
+    const stranded=q=>{
+     if(!q||q.level==='underpass'||Math.abs(q.s)<.95||Math.abs(q.x-node.x)>node.widths[1])return false;
+     const dir=Math.sign(q.s),length=extent(q,1),dist=(q.y-node.y)*dir;
+     if(Math.abs(dist+length+node.bars[1]+4)>5)return false;
+     return junctions.some(({node:prior})=>{
+      if(prior===node||Math.abs(prior.x-q.x)>prior.widths[1])return false;
+      const rear=(q.y-prior.y)*dir-length;
+      return rear>=0&&rear<prior.bars[1]
+     })
+    };
+    if(obstacles.some(stranded)||committed.some(q=>stranded(q.to)))return false
+   }
    // Reserve one shared exit when the two lanes taper into one.
    const merge=mergingExit(tile,axis,d);
    const exitSpace=bar+2*length+vehicleFollowingGap;
@@ -205,6 +220,11 @@ export function ordinaryApproachGuard(rules){
     if(!q||q.level==='underpass'||Math.abs(q[v]-node[v])>node.widths[axis]+300)return false;
     const dist=(q[u]-node[u])*d,along=extent(q,axis),across=extent(q,1-axis);
     if(dist+along<=-bar||dist-along>=exitSpace)return false;
+    // A sidewalk foot is an axis-aligned box, not a vehicle crossing
+    // every lane. Keep real path conflicts, including a body protruding
+    // from the curb. A pedestrian on the carriageway still has priority.
+    if(q.kind==='pedestrian'&&q.roadPlace===null)
+     return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
     if(merge&&(axis?q.s:q.c)*d>.6&&(q[v]-node[v])*d*(axis?-1:1)>0)return true;
     if(Math.abs(axis?q.s:q.c)<.6&&Math.abs(q[v]-node[v])-across<node.bars[1-axis]&&Math.abs(dist)-along<bar)return true;
     return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
@@ -228,7 +248,10 @@ export function streetBusStandingPoint(bus,door=streetBusAccess(bus,busMode(bus)
  if(![bus.footX,bus.footY].every(Number.isFinite))return {x:curbX,y:curbY};
  const s=Math.sin(bus.angle)*side,c=Math.cos(bus.angle)*side;
  const margin=(thresholdX-curbX)*s+(curbY-thresholdY)*c;
- const shift=Math.max(0,footRadius+2-margin);
+ // Keep the existing nine-unit curb margin on straight streets.
+ // On a bend the corner of an axis-aligned foot extends farther.
+ const reach=footHalf*(Math.abs(c)+Math.abs(s));
+ const shift=Math.max(0,reach+.75-margin);
  return {x:curbX-shift*s,y:curbY+shift*c};
 }
 // Keep the boarding gate anchored to exactly the same aperture/ground
@@ -385,10 +408,12 @@ export function curvedQueuePose(world,car,y){
  if(car.axis!==1||!/^v[0-9]/.test(car.route))return null;
  const col=Number(car.route.slice(1).split('/')[0]),anchor=col*840+420;
  const tile=world.at(anchor,y);
- // A surface cross street continues in the inner lane through a boulevard.
- // Resolve the taper before crossing so long delayed vehicles cannot drag
- // their old lateral offset into the signal mast or the opposing queue.
- if(tile?.avenue&&!tile.network?.tunnel)return {x:anchor-car.d*localLane/2,y,angle:car.d*Math.PI/2,bends:true};
+ if(tile?.avenue){
+  // The arterial continues at full width across a tram avenue and below
+  // an expressway. Never jump one lane sideways at the block boundary.
+  const outer=car.outer&&tile.network?.spine&&!(tile.network.spine.kind>=2);
+  return {x:anchor-car.d*localLane*(outer?1.5:.5),y,angle:car.d*Math.PI/2,bends:true}
+ }
  const usable=t=>t&&!t.lake&&!t.avenue&&(!t.network?.spine||car.outer)&&!t.network?.tunnel&&
   !t.place?.promenade&&!t.network?.closed;
  if(!usable(tile))return null;
@@ -557,37 +582,35 @@ export function busOcclusionBounds(vehicle){
   occlusionHeight:transitSize[busMode(vehicle)][2]+3};
 }
 
-const footRadius=7;
+// The controlled pedestrian also presents this axis-aligned square to
+// approaching traffic. Project all four axes on a bend, including corners.
+const footHalf=8.25;
 export function pedestrianVehicleBlocked(bodies,x,y,u,v){
  if(x===u&&y===v)return false;
+ let from,to;
  for(const body of bodies){
-  if(body.level==='underpass')continue;
-  const {x:cx,y:cy,c,s,halfLength,halfWidth}=body;
-  const a=halfLength+footRadius,b=halfWidth+footRadius;
-  const radius=a+b;
-  if(Math.min(x,u)>cx+radius||Math.max(x,u)<cx-radius||
-     Math.min(y,v)>cy+radius||Math.max(y,v)<cy-radius)continue;
-  const px=x-cx,py=y-cy,dx=u-x,dy=v-y;
-  const p=px*c+py*s,q=py*c-px*s,dp=dx*c+dy*s,dq=dy*c-dx*s;
-  const l=a-Math.abs(p),w=b-Math.abs(q);
-  if(l>=0&&w>=0){
-   // A moving vehicle may arrive over a stationary pedestrian, and a
-   // save/entrance can also start inside. Allow an outward step toward a
-   // nearest edge, never toward the engine or out through the far side.
-   if((l<=w+1e-7&&Math.abs(p+dp)>Math.abs(p)+1e-7&&(Math.abs(p)<1e-7||p*dp>=0))||
-      (w<=l+1e-7&&Math.abs(q+dq)>Math.abs(q)+1e-7&&(Math.abs(q)<1e-7||q*dq>=0)))continue;
-   return true;
+  if(!body||body.level==='underpass')continue;
+  const radius=body.halfLength+body.halfWidth+2*footHalf;
+  if(Math.min(x,u)>body.x+radius||Math.max(x,u)<body.x-radius||
+     Math.min(y,v)>body.y+radius||Math.max(y,v)<body.y-radius)continue;
+  from??={x,y,c:1,s:0,halfLength:footHalf,halfWidth:footHalf};
+  to??={...from,x:u,y:v};
+  const overlap=depth(from,body);
+  if(overlap>=-eps){
+   // A refresh may leave feet inside a vehicle. Permit a step out
+   // across a nearest face, never a shortcut through the opposite side.
+   const escaping=contactAxes(from,body).some(([a,b])=>{
+    const prior=(x-body.x)*a+(y-body.y)*b,delta=(u-x)*a+(v-y)*b;
+    const penetration=projectedHalf(from,a,b)+projectedHalf(body,a,b)-Math.abs(prior);
+    return penetration<=overlap+eps&&Math.abs(prior+delta)>Math.abs(prior)+eps&&
+     (Math.abs(prior)<eps||prior*delta>=0)
+   });
+   if(escaping)continue;
+   return true
   }
-  let first=0,last=1;
-  for(const [z,d,r] of [[p,dp,a],[q,dq,b]]){
-   if(Math.abs(d)<1e-9){if(Math.abs(z)>r){first=2;break}continue}
-   const low=(-r-z)/d,high=(r-z)/d;
-   first=Math.max(first,Math.min(low,high));last=Math.min(last,Math.max(low,high));
-   if(first>last)break
-  }
-  if(first<=last)return true;
+  if(sweep(from,to,body))return true
  }
- return false;
+ return false
 }
 
 // The same ground rectangles used by the sprites: four separating axes and
@@ -867,7 +890,11 @@ export function createRoadClearance(){
    if(entry.held&&blockers.some(b=>Math.abs(before.x-b.x)<550&&Math.abs(before.y-b.y)<550)){
     const speed=rampSpeed(entry.speed??0,TRAFFIC_CRUISE,elapsed,TRAFFIC_ACCEL);
     const step=speed*elapsed,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
-    if(forcedStop===route||!step){output.push(before);continue}
+    if(forcedStop===route){output.push(before);continue}
+    // This is a fallback after the route's timetable sample ended.
+    // A downstream solver with a visible pose can continue on the
+    // actual lane instead of following this extrapolated tangent.
+    if(!step){output.push({...before,unscheduled:true});continue}
     const prior=footprint(before),guarded=blockers.flatMap(foot=>{
      const safe=followingFootEnvelope(before,prior,foot);
      const gap=followingVehicleEnvelope(before,prior,safe);
@@ -879,6 +906,7 @@ export function createRoadClearance(){
      const resumed={...next,brake:false,yieldPrompt:false,spin:rollWheelSpin(before.spin,before,next)};
      tracked.set(route,{car:resumed,held:true,speed});output.push(resumed);
     }
+    output[output.length-1]={...output.at(-1),unscheduled:true};
    }else tracked.delete(route)
   }
   return output
@@ -903,4 +931,11 @@ export function inspectableRoadVehicle(list,x,y,clear=()=>true,reach=72){
   best={vehicle:v,distance:d};
  }
  return best
+}
+
+// Match the playable map's vertical underpass envelope in the street replay.
+export function replayRoadLevel(world,v){
+ const t=world.at(v.x,v.y);
+ return t?.network?.tunnel&&Math.abs(v.x-t.x-420)<2*localLane&&
+  Math.abs(v.y-t.y-rail.mid)<express.half&&Math.abs(Math.sin(v.angle??0))>.7?'underpass':'surface'
 }

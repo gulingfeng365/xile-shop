@@ -2,8 +2,9 @@ import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadO
 import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
 import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
+import {express,rail} from './city2d-corridors.js';
 import {localLane,coreX,coreY} from './city2d-grid.js';
-import {roadCenter,throughLane} from './city2d-streets.js';
+import {roadSignalGround,roadCenter,throughLane} from './city2d-streets.js';
 
 // A stalled queue may use spare lane width, never the platform. Compare
 // with the surveyed centre, not the previous pose (already displaced).
@@ -44,7 +45,6 @@ export function taperConflict(b,q){
  const extent=v=>Math.abs(v[dir])*v.halfLength+Math.abs(v[yaw])*v.halfWidth;
  return along<extent(q)+extent(b)+24
 }
-const tooClose=(mover,moverBody,other)=>overlap(moverBody,padded(mover,moverBody,other));
 const crossing=(a,b)=>Math.abs(a.c*b.c+a.s*b.s)<.59;
 
 // Read the *published* moving bus poses, never amend their clock or dwell.
@@ -180,6 +180,7 @@ export function parkTurnStep(turn,car,dt){
  return {x:x+along*fx+across*rx,y:y+along*fy+across*ry,angle:Math.atan2(fy,fx)+a,
   axis:exit?1-axis:axis,d:exit&&axis?-d:d,outer:false,lane:0,parkTurn:turn}
 }
+const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
 export function createAmbientMotion(){
  const previous=new Map();
  let lastTime=null,scope=null;
@@ -188,10 +189,37 @@ export function createAmbientMotion(){
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
   lastTime=now;
+  // Keep the front and rear of a vertical vehicle on the lower deck
+  // while either end is beneath the expressway. Only ambient pairs
+  // use this projection. Render visibility still uses the centre.
+  const bodyAt=car=>{
+   const b=footprint(car);
+   if(!b||!/^v[0-9]/.test(car.route)||Math.abs(b.s)<.98)return b;
+   const t=world?.at?.(b.x,b.y);
+   if(!t?.network?.tunnel||!t.avenue||t.avenue.tram||
+      Math.abs(b.x-t.x-420)>=2*localLane)return b;
+   const reach=Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth;
+   if(Math.abs(b.y-t.y-rail.mid)>=express.half+reach)return b;
+   return {...b,portal:true}
+  };
+  // A vertical queue is continuous across the portal. A crossing
+  // express lane never shares the portal, even for a long vehicle.
+  const adjacent=(b,o)=>{
+   if(!o||!b||!(b.portal||o.portal))return o;
+   const other=b.portal?o:b;
+   if(/^a[0-9]/.test(other.route)&&Math.abs(other.c)>.98)return {...o,level:'separate'};
+   if(/^v[0-9]/.test(other.route)&&Math.abs(other.s)>.98&&b.level!==o.level)return {...o,level:b.level};
+   return o
+  };
+  const neighbor=(b,o)=>padded(b,b,adjacent(b,o));
   const boxes=blockedBerths(berths,solid);
   const pending=new Map(),output=[];
   for(const wanted of actors){
    if(!wanted.route){output.push(wanted);continue}
+   // Clearance extrapolates when a timetable ends. For a visible
+   // street vehicle use its last rendered pose below, and never
+   // introduce an extrapolated vehicle that was not on screen.
+   if(resumeGround&&wanted.unscheduled&&streetRoute.test(wanted.route)&&!previous.has(wanted.route))continue;
    if(!previous.has(wanted.route)&&parkApproach(world,wanted)?.at>=-120)continue;
    if(!pending.has(wanted.route))pending.set(wanted.route,wanted)
   }
@@ -206,8 +234,9 @@ export function createAmbientMotion(){
    const {car,body}=entry;
    const turn=car.parkTurn||parkApproach(world,car);
    const divert=turn&&turn.at>=-localLane/2-turn.radius;
-   if((pending.has(key)&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
-      !/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/.test(key)||body.level!=='surface')continue;
+   if((pending.has(key)&&!pending.get(key).unscheduled&&!divert)||Math.abs(car.d)!==1||!isVisible(car)||
+      !streetRoute.test(key)||
+      (body.level!=='surface'&&!(body.level==='underpass'&&car.axis===1&&world?.at?.(car.x,car.y)?.network?.tunnel)))continue;
    // Timetable IDs can be negative. Keep delayed, visible traffic rolling
    // even after its nominal sample has left the loaded blocks.
    clearing.add(key);
@@ -221,7 +250,13 @@ export function createAmbientMotion(){
    const surveyed=(before?.place?.bend||after?.place?.bend||before?.avenue||after?.avenue);
    const pass=dt>0&&(surveyed?sweptDriveGround({...car,heading:car.angle},{...target,heading:target.angle},(x,y,a)=>{
     const t=world.at(x,y);
-    return t&&!t.lake&&!t.network?.tunnel&&
+    // At a grade separation only the perpendicular spine runs below
+    // ground. The horizontal express lanes continue on the surface.
+    const deck=car.axis===0&&/^a[0-9]/.test(key)&&t?.avenue&&!t.avenue.tram&&
+     Math.abs(Math.sin(a))<.1&&Math.abs(y-t.y-rail.mid)+body.halfWidth<=express.half;
+    const below=car.axis===1&&/^v[0-9]/.test(key)&&t?.network?.tunnel&&t.network.spine&&
+     Math.abs(Math.sin(a))>.98&&Math.abs(x-t.x-420)+body.halfWidth<=2*localLane;
+    return t&&!t.lake&&(!t.network?.tunnel||deck||below)&&
      clearDriveHull(world,[body.halfLength,body.halfWidth],x,y,a)
    }):resumeGround(car,target,body));
    pending.set(key,pass?target:{...car,stopped:true,brake:true});
@@ -246,12 +281,39 @@ export function createAmbientMotion(){
     const node={signal:true,x:t.x+420,y:t.y+280+t.dy,bars:[232,158],widths:[72,72]};
     // A continuous stream on the main road can otherwise starve
     // the terminating lane. Leave one gap after a three-second wait.
+    // On a short link from a tracked busy crossing, protect the
+    // first four units of the side street's launch. Otherwise a slow
+    // first step can restart its three-second wait every cycle.
+    const trackedFeeder=()=>{
+     const dir=t.network.closed;
+     const upstream=world.at(node.x,t.y+(dir<0?561+(t.dy||0):-1));
+     if(!upstream?.avenue?.tram&&!upstream?.fourLane)return false;
+     const bar=roadSignalGround(upstream);
+     if(!isVisible(bar))return false;
+     // At an ordinary four-lane junction only reserve a launch when
+     // both the feeder and the upstream approach are being tracked.
+     return upstream.avenue?.tram||isVisible(node)&&
+      isVisible({x:bar.x,y:bar.y-dir*bar.bars[1]})
+    };
     const waiting=[...previous.values()].some(({car:c,body,heldSince})=>{
-     if(c.axis!==1||c.d!==t.network.closed||c.parkTurn||heldSince==null||now-heldSince<3000||Math.abs(c.x-node.x)>72)return false;
+     if(c.axis!==1||c.d!==t.network.closed||c.parkTurn||Math.abs(c.x-node.x)>72)return false;
      const front=(c.y-node.y)*c.d+body.halfLength;
-     return front>=-node.bars[1]-12&&front<=-node.bars[1]
+     return front>=-node.bars[1]-12&&front<=-node.bars[1]&&
+      (heldSince!=null&&now-heldSince>=3000||front > -node.bars[1]-4+1e-6&&trackedFeeder())
     });
-    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[waiting?0:2,2]}]])))
+    // When a through vehicle cannot obtain a full-length exit gap
+    // between right turners, leave it one turn. The three-second
+    // yield above remains in force for a waiting side street.
+    const mainWaiting=!waiting&&[...previous.values()].some(({car:c,body,heldSince})=>{
+     // Outside the tracked area an ordinary timetable slot can expire
+     // before it takes the gap. Never hold the feeder for such a slot.
+     if(!c.bus&&(!isVisible(c)||!isVisible(node)))return false;
+     if(c.axis!==0||c.d!==-t.network.closed||c.parkTurn||
+        heldSince==null||now-heldSince<6000||Math.abs(c.y-node.y)>72)return false;
+     const front=(c.x-node.x)*c.d+body.halfLength;
+     return front>=-node.bars[0]-12&&front<=-node.bars[0]
+    });
+    giveWay.set(t,ordinaryApproachGuard(new Map([[t,{node,lights:[waiting?0:2,mainWaiting?0:2]}]])))
    }
    return giveWay.get(t)
   }
@@ -269,7 +331,7 @@ export function createAmbientMotion(){
   for(const [key,wanted] of sample){
    const entry=previous.get(key),current=entry?.car;
    unmoved.delete(key);
-   const wantedBody=footprint(wanted);
+   const wantedBody=bodyAt(wanted);
    if(!wantedBody)continue;
    const rule=approach(current??wanted);
    const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
@@ -285,6 +347,24 @@ export function createAmbientMotion(){
      keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
    }
    if(!entry){
+    // A missed timetable slot must wait outside the crossing.
+    // No signal guard exists for the two decks of an overpass.
+    if(previous.size&&isVisible(wanted)&&/^[av][0-9]/.test(key)){
+     const b=wantedBody;
+     const extent=wanted.axis?Math.abs(b.s)*b.halfLength+Math.abs(b.c)*b.halfWidth:
+      Math.abs(b.c)*b.halfLength+Math.abs(b.s)*b.halfWidth;
+     let t=world?.at?.(b.x,b.y);
+     // A coach can straddle the next block while its rear remains
+     // in the crossing. Check either end near a block boundary.
+     if(wanted.axis&&t&&!t.network?.tunnel){
+      if(b.y-t.y<extent)t=world.at(b.x,b.y-extent);
+      else if(b.y+extent>=t.y+560+(t.dy||0))t=world.at(b.x,b.y+extent)
+     }
+     if(t?.network?.tunnel&&t.avenue&&!t.avenue.tram){
+      const n=roadSignalGround(t);
+      if(Math.abs(wanted.axis?b.y-n.y:b.x-n.x)<n.bars[wanted.axis]+extent)continue
+     }
+    }
     // A long vehicle may first be sampled in its curb dwell, too close
     // to pass the waiting pedestrian. Admit it once back in its lane.
     if(wanted.bus&&wantedBody.level==='surface'&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)&&
@@ -306,14 +386,20 @@ export function createAmbientMotion(){
      const front={...wantedBody,x:box.signalProbe+156,halfLength:0,halfWidth:0};
      return !canAdvance(wanted,front,{...front,x:box.signalProbe-200});
     });
+    // A coach may reach a side street before the tail has cleared the
+    // preceding signal. The local give-way rule is additional, never a
+    // substitute for the signal's full-length entry reservation.
+    const arriving=previous.size>0&&isVisible(wanted);
+    const obstaclesAtEntry=[...solid,...unmoved.values()];
     if(blocked||
-       rule.admit&&!rule.admit(wanted,wantedBody,[...solid,...unmoved.values()],committed,previous.size>0&&isVisible(wanted))||
+       rule.admit&&!rule.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
+       rule!==canAdvance&&canAdvance.admit&&!canAdvance.admit(wanted,wantedBody,obstaclesAtEntry,committed,arriving)||
        [...unmoved.values()].some(b=>taperConflict(wantedBody,b)||taperConflict(b,wantedBody))||
        committed.some(q=>taperConflict(wantedBody,q.to)||taperConflict(q.to,wantedBody))||
-       solid.some(b=>tooClose(wanted,wantedBody,b))||
+       solid.some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||
        busPriority.some(group=>group.some(b=>!b.extended&&(!b.departureOnly||!crossing(wantedBody,b))&&overlap(wantedBody,b)))||
-       [...unmoved.values()].some(b=>tooClose(wanted,wantedBody,b))||
-       committed.some(q=>passing(wantedBody,wantedBody,q.from,padded(wanted,wantedBody,q.to))))continue;
+       [...unmoved.values()].some(b=>overlap(wantedBody,neighbor(wantedBody,b)))||
+       committed.some(q=>passing(wantedBody,wantedBody,q.from,neighbor(wantedBody,q.to))))continue;
     const spawned={...wanted,spin:Number.isFinite(wanted.spin)?wanted.spin:0};
     output.push(spawned);committed.push({from:wantedBody,to:wantedBody});
     nextFrame.set(key,{car:spawned,body:wantedBody,since:now,held:false,speed:wanted.stopped?0:Math.max(130,ambientLimit(wanted,world))});continue
@@ -344,7 +430,7 @@ export function createAmbientMotion(){
     if(f===1)return wanted;
     return {...wanted,...(wanted.parkTurn?{axis:current.axis,d:current.d}:{}),x:current.x+f*dx,y:current.y+f*dy,angle:current.angle+f*da,...lane?.(f)}
    };
-   let accepted=wantedStep,pose=at(accepted),body=footprint(pose)??entry.body;
+   let accepted=wantedStep,pose=at(accepted),body=bodyAt(pose)??entry.body;
    const obstacles=[...solid,...keepClear,...unmoved.values()];
    // A driver already occupying the certified path must be able to clear
    // it, rather than being frozen in front of the approaching bus.
@@ -355,20 +441,20 @@ export function createAmbientMotion(){
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;
    const clear=b=>{
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
-    const paddedObstacles=obstacles.map(o=>padded(b,b,o));
+    const paddedObstacles=obstacles.map(o=>neighbor(b,o));
     return rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
-     !committed.some(q=>passing(entry.body,b,q.from,padded(b,b,q.to)));
+     !committed.some(q=>passing(entry.body,b,q.from,neighbor(b,q.to)));
    };
    // Leave a little bumper gap on contact. Bounded search with no tunneling
    // and collision consumers use precisely this accepted pose this frame.
    if(accepted>0&&!clear(body)){
     let lo=0,hi=accepted;
     for(let k=0;k<7;k++){
-     const mid=(lo+hi)/2,probe=footprint(at(mid));
+     const mid=(lo+hi)/2,probe=bodyAt(at(mid));
      if(probe&&clear(probe))lo=mid;else hi=mid
     }
-    accepted=lo;pose=at(accepted);body=footprint(pose)??entry.body;
+    accepted=lo;pose=at(accepted);body=bodyAt(pose)??entry.body;
    }
    const travel=Math.hypot(pose.x-current.x,pose.y-current.y);
    let held=accepted+1e-7<wantedStep||wantedStep===0&&dt>0&&Math.hypot(dx,dy)>.1||travel<1e-4&&(wanted.stopped||wanted.brake);
@@ -376,7 +462,7 @@ export function createAmbientMotion(){
    // Ambient deadlock breaker: after 7s behind a non-signal stall, creep
    // sideways or ease forward. Scheduled red-light stops stay untouched.
    if(held&&!/^[hva][0-9]/.test(key)&&!clearing.has(key)&&stuckFor>=7000&&!wanted.stopped){
-    const bodyNow=footprint(pose)??entry.body;
+    const bodyNow=bodyAt(pose)??entry.body;
     let freed=null;
     for(const side of [1,-1,0]){
      const creep=side===0

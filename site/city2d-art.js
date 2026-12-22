@@ -974,7 +974,7 @@ export function blockArt(block,flat=false,resolution=2){
   for(const t of block.trees)seasonalTree(...t,block.climate);
   const stop=block.stops['stop'+block.key],y=stop[1]-block.y-20;
   c.translate(stop[0]-block.x-300,0);
-  r(302,y-42,6,43,ink);r(284,y-45,44,25,ink,5);text(block.wilderness?'歇脚':'公交',306,y-33,14,cream);
+  r(302,y-42,6,43,ink);r(284,y-45,44,25,ink,5);text(block.wilderness?'歇脚':block.streetMarker?'路标':'公交',306,y-33,14,cream);
   return b
 }
 export function lobby(lot,label){

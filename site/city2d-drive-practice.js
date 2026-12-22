@@ -1,3 +1,4 @@
+import {stickGeometry,stickFromDelta} from './city2d-map-hud.js';
 import {streetInput,steerStreet,streetMotion} from './city2d-steering.js';
 import {automobile} from './city2d-vehicles.js';
 import {fleet} from './city2d-fleet.js';
@@ -18,7 +19,7 @@ export function openDrivePractice(){
  const ctx=canvas.getContext('2d');
  const speed=make('strong','','font:700 17px system-ui;color:#f7d789');
  const status=make('div','','margin:4px 0 10px;font-size:14px;font-variant-numeric:tabular-nums');
- const info=make('p','W 加速，A/D 转向，S 或空格刹车，R 换挡。方向键可直接选择车头方向。练习不消耗车辆或点数。','margin:9px 0 0;font-size:13px;color:#b8cece');
+ const info=make('p','W 加速，A/D 转向，S 或空格刹车，R 换挡。方向键或左侧摇杆控制车头，轻推慢行，松开滑行。练习不消耗车辆或点数。','margin:9px 0 0;font-size:13px;color:#b8cece');
  const button=(label,fill='#dbefe4')=>{
   const el=make('button',label,'position:static;min-height:44px;width:auto;padding:7px 9px;background:'+fill+';color:#123637;border:0;border-radius:10px;font:600 14px system-ui;touch-action:none;user-select:none;cursor:pointer');
   el.type='button';return el
@@ -27,15 +28,38 @@ export function openDrivePractice(){
  const keys=new Set(),touch=new Map(),pads=new Map(),events=new AbortController();
  const on=(node,type,fn)=>node.addEventListener(type,fn,{capture:true,signal:events.signal});
  const [name,limit,accel,turn,style]=fleet[0];
- let car,then,raf;
- const clear=()=>{touch.clear();keys.clear()};
+ let car,then,raf,noticeUntil=0;
+ const stick=make('div','','width:clamp(96px,24vw,120px);aspect-ratio:1;flex:none;border-radius:50%;background:radial-gradient(circle,#244b53 40%,#16363e 41%,#27575b 68%,#8ecfc1 69%);display:grid;place-items:center;touch-action:none;user-select:none');
+ stick.setAttribute('aria-label','练习方向摇杆');
+ stick.setAttribute('role','group');
+ const knob=make('span','方向','display:grid;place-items:center;width:44%;aspect-ratio:1;border-radius:50%;font:600 13px system-ui;background:#bce6de;color:#143c3c;pointer-events:none');
+ stick.append(knob);
+ let pointer=null,axis={x:0,y:0};
+ function center(){
+  pointer=null;axis={x:0,y:0};knob.style.transform=''
+ }
+ function move(e){
+  if(pointer!==e.pointerId)return;
+  const r=stick.getBoundingClientRect();
+  axis=stickFromDelta(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,stickGeometry(r.width,r.height));
+  knob.style.transform='translate('+axis.knobX+'px,'+axis.knobY+'px)'
+ }
+ on(stick,'pointerdown',e=>{
+  if(e.button!==0||pointer!==null)return;
+  e.preventDefault();stick.setPointerCapture(e.pointerId);pointer=e.pointerId;move(e)
+ });
+ on(stick,'pointermove',move);
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])on(stick,event,e=>{if(e.pointerId===pointer)center()});
+ stick.oncontextmenu=e=>e.preventDefault();
+ on(window,'resize',center);
+ const clear=()=>{touch.clear();keys.clear();center()};
  function restart(){
-  clear();car={x:0,y:0,speed:0,heading:-Math.PI/2,yawRate:0,wheelTurn:0,reverse:false,spin:0};
+  clear();noticeUntil=0;car={x:0,y:0,speed:0,heading:-Math.PI/2,yawRate:0,wheelTurn:0,reverse:false,spin:0};
   gear.textContent='倒挡';then=0
  }
  function shift(){
-  if(car.speed>1){status.textContent='请先刹停再换挡';return}
-  car.reverse=!car.reverse;gear.textContent=car.reverse?'前进挡':'倒挡'
+  if(car.speed>1){noticeUntil=performance.now()+1400;return}
+  noticeUntil=0;car.reverse=!car.reverse;gear.textContent=car.reverse?'前进挡':'倒挡'
  }
  for(const [label,code,fill] of [['左转','KeyA'],['右转','KeyD'],['刹车','KeyS','#ffb49e'],['加速','KeyW','#83e5bc']]){
   const el=button(label,fill);actions.append(el);pads.set(code,el);
@@ -59,7 +83,10 @@ export function openDrivePractice(){
  dialog.onclose=()=>{events.abort();cancelAnimationFrame(raf);dialog.remove()};
  const bottom=make('div','',row+';margin-top:8px');
  bottom.append(gear,reset,back);head.append(title,speed);
- dialog.append(head,canvas,status,actions,bottom,info);
+ const controlsRow=make('div','',row+';flex-wrap:nowrap;margin-top:8px');
+ actions.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';actions.style.flex='1';actions.style.minWidth='0';
+ controlsRow.append(stick,actions);
+ dialog.append(head,canvas,status,controlsRow,bottom,info);
  document.body.append(dialog);restart();dialog.showModal();
  function paint(now,braking){
   const {x,y,heading,speed:v,wheelTurn,spin,reverse}=car;
@@ -90,7 +117,7 @@ export function openDrivePractice(){
   automobile(ctx,x,y,heading,'#80dafa',braking,style,{steer:wheelTurn,spin,time:now,reverse});
   ctx.restore();
   speed.textContent=(reverse?'R':'D')+' · '+Math.round(v*.15)+' km/h';
-  const tip=inside&&v<1?'已停稳，练习成功':Math.abs(x)>253?'驶出车道，请转向返回或重来':
+  const tip=now<noticeUntil?'请先刹停再换挡':inside&&v<1?'已停稳，练习成功':Math.abs(x)>253?'驶出车道，请转向返回或重来':
     inside?'刹车停稳':distance<0?'已越过中心，停车后可倒车':'将车停在黄色区域';
   const label=tip+' · '+(distance<0?'超过':'距中心 ')+Math.abs(distance).toFixed(1)+' 米';
   if(status.textContent!==label)status.textContent=label
@@ -102,7 +129,7 @@ export function openDrivePractice(){
    const active=held.has(code)||code==='KeyS'&&held.has('Space');
    el.style.filter=active?'brightness(.69)':'none'
   }
-  const input=streetInput(held,Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft')),Number(held.has('ArrowDown'))-Number(held.has('ArrowUp')));
+  const input=streetInput(held,axis.x+Number(held.has('ArrowRight'))-Number(held.has('ArrowLeft')),axis.y+Number(held.has('ArrowDown'))-Number(held.has('ArrowUp')));
   const dt=then?Math.min(.1,(now-then)/1000):0;then=now;
   Object.assign(car,steerStreet(input,dt,car.heading,car.speed,turn,car.reverse,car.yawRate,car.wheelTurn));
   const motion=streetMotion(car.speed,dt,input,false,car.reverse?156:limit,accel,car.heading);
