@@ -94,6 +94,23 @@
         "site/city2d-bus-ride-resume.js": "0fcd003747da9f166f6b0426de5e103cd0a2e3f8",
         "tests/xl29-ride-scope.test.mjs": "a7f4d2759ea4fa3b65c3e5d948a32187275ccb61"
       }
+    },
+    {
+      "pr": 331,
+      "sha": "3436a6d719e7f488f44cb64553b39c057a2194b1",
+      "files": {
+        "site/city2d-traffic.js": "269ae2108044e63521342060a7b6d84046253814",
+        "tests/xl29-turn-contact.test.mjs": "538d14ff0b3d050a64ffc41d3375eadf570db796"
+      }
+    },
+    {
+      "pr": 332,
+      "sha": "829524ad40a0ec427dd4178ef12307688e19da56",
+      "files": {
+        "site/city2d-ambient-motion.js": "f7315b6228611f7d8b0557b40c228cf7b6fad207",
+        "tests/xl29-bus-priority.test.mjs": "548d2ddb36fad63d97c2ad587fceb3e3d390e8b5",
+        "tools/xl29-priority-audit.mjs": "7bc421a697519db2c61bc08bd8c2001c13cb267d"
+      }
     }
   ],
   "tests": [
@@ -126,6 +143,9 @@
     "tests/xl29-ticket-resume.test.mjs",
     "development/society/world63-bus-surface.test.mjs",
     "tests/xl29-ride-scope.test.mjs",
-    "development/society/world63-paid-owner.test.mjs"
+    "development/society/world63-paid-owner.test.mjs",
+    "tests/xl29-turn-contact.test.mjs",
+    "tests/xl29-bus-priority.test.mjs",
+    "tools/xl29-priority-audit.mjs"
   ]
 }
