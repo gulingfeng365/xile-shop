@@ -152,5 +152,9 @@ export function mountOriginChoice(root,available,onChange){
   update()
  };
  ward.onchange=update;state.onchange();
- return {refresh:update,remove:()=>group.remove()}
+ return {refresh:update,remove:()=>group.remove(),restore(choice){
+  state.value=choice.state??'';state.onchange();
+  city.value=String(choice.city??'');city.onchange();
+  ward.value=String(choice.ward??'');update()
+ }}
 }

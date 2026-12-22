@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN" data-nation="63">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>初始属性与出生地 · 隔离试玩</title>
+<style>
+*{box-sizing:border-box}body{background:#0f2e34;color:#f5fff9;font:16px/1.55 system-ui;margin:0}
+main{margin:4vh auto;padding:20px;width:min(96%,550px);background:#163d41;border:1px solid #426467;border-radius:20px}
+h1{font-size:25px;margin:.3em 0}p,small{color:#c2d9d4}
+fieldset{min-width:0;border:0;padding:0;display:grid;gap:10px;margin:0 0 16px}
+legend,h2{font-size:19px;font-weight:bold;padding:0;margin:0 0 8px}
+#traits{grid-template-columns:repeat(3,minmax(0,1fr))}output{grid-column:1/-1;color:#ffd389}
+input,button,select{display:block;width:100%;min-height:44px;padding:9px;border:0;border-radius:9px;color:#153839;background:#e2f3ec;font:inherit}
+button{background:#ffda89;cursor:pointer;font-weight:650}button:disabled,select:disabled{opacity:.6}
+[hidden]{display:none}#receipt{overflow-wrap:anywhere}#status{color:#ffdf9b}
+</style>
+<main>
+<small>隔离试玩 · 无正式账号与钱包写入</small>
+<h1>初始属性与出生地</h1>
+<p>六项属性共 36 点，每项 2–10 点。出生地另有 3 点，选择地区不会改变属性。同胎成员需分别确认同一出生范围。</p>
+<form hidden>
+<fieldset id="traits"><legend>人物属性</legend></fieldset>
+<div id="choices"></div>
+<button disabled>确认初始分配</button>
+</form>
+<section id="receipt" hidden></section>
+<p role="status" id="status">读取角色资料中…</p>
+<button id="refresh" hidden>重新核对登记</button>
+</main>
+<script type="module">
+import {mountAllocation,traits} from './origin-allocation.mjs';
+import {mountOriginChoice} from './origin-preview.mjs';
+import {wards} from '../../site/city2d-atlas.js';
+import {cityNames} from '../../site/city2d-cities.js';
+const el=id=>document.getElementById(id);
+const form=document.querySelector('form'),button=form.querySelector('button');
+const status=el('status'),refresh=el('refresh'),receipt=el('receipt');
+let attributes,area,busy=false;
+function update(){button.disabled=busy||!attributes||!area?.valid}
+async function request(body){
+ const response=await fetch('./preview-enrollment',{cache:'no-store',
+  ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+ const data=await response.json();
+ if(!response.ok)throw Error(data.error||'无法读取初始分配');
+ return data
+}
+function show(data){
+ form.hidden=!!data.origin;receipt.hidden=!data.origin;
+ refresh.hidden=!data.pending;
+ if(data.origin){
+  const p=data.origin;
+  const heading=document.createElement('h2');
+  heading.textContent=cityNames[p.city]+' · '+wards[p.ward].name;
+  const address=document.createElement('p');
+  address.textContent=p.homeName+' · '+p.floor+'楼 '+p.room+'室';
+  const stats=document.createElement('p');
+  stats.textContent=Object.entries(traits).map(([k,v])=>v+' '+data.attributes[k]).join(' · ');
+  receipt.replaceChildren(heading,address,stats);
+  status.textContent='登记完成 · 出生地剩余 '+data.points+' 点';return
+ }
+ el('traits').querySelectorAll('label,output').forEach(n=>n.remove());
+ el('choices').replaceChildren();
+ mountAllocation(el('traits'),a=>{attributes=a;update()},data.attributes);
+ const choices=mountOriginChoice(el('choices'),()=>data.points,a=>{area=a;update()});
+ if(data.choice)choices.restore(data.choice);
+ status.textContent=data.pending?'已保存本人的选择，等待同胎成员确认。尚未扣点或占房。':'确认登记后不能重选。'
+}
+async function submit(save){
+ if(busy)return;
+ busy=true;update();refresh.disabled=true;
+ try{
+  if(save)await request({revision:0,attributes,choice:area.choice});
+  show(await request())
+ }catch(e){status.textContent=e.message+'。请重新核对登记。';refresh.hidden=false}
+ finally{busy=false;refresh.disabled=false;update()}
+}
+form.onsubmit=e=>{e.preventDefault();if(!button.disabled)submit(true)};
+refresh.onclick=()=>submit(false);
+submit(false)
+</script>
+</html>
