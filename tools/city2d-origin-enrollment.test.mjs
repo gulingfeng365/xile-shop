@@ -81,3 +81,56 @@ check('cohort changes invalidate pending consents and preserve unconfirmed balan
  assert.equal(run('b').origin.home,a.origin.home);
  assert.equal(run('c').origin.home,a.origin.home)
 });
+
+import {enrollWithInventory,housingSnapshot} from '../development/society/origin-inventory.mjs';
+import {originSites} from '../development/society/origin-preview.mjs';
+import {apartment} from '../site/city2d-atlas.js';
+import {streetTop} from '../site/city2d-grid.js';
+import {residentialUnits} from '../site/city2d-residential-units.js';
+function housing(t){
+ const {db,all}=setup(t);
+ db.exec(`CREATE TABLE society_world(singleton PRIMARY KEY,version,body);
+ CREATE TABLE society_entities(kind,entity_id PRIMARY KEY,revision,body);
+ INSERT INTO society_world VALUES(1,15,'{"tick":10,"format":2}')`);
+ const add=(key,body)=>db.prepare("INSERT INTO society_entities VALUES('people',?,1,?)").run(key,JSON.stringify(body));
+ const run=(id,read=scene)=>enrollWithInventory(db,world,id,form,read,()=>100);
+ return {db,all,add,run}
+}
+check('honor existing single-account receipts and legacy entrances without changing either',t=>{
+ const {db,add,run}=housing(t);
+ const p=originSites(world,0,0).next().value;
+ add('prior',{birthHome:{home:p.home,door:p.door,room:p.room,floor:p.floor}});
+ db.prepare('INSERT INTO preview_unavailable_homes VALUES(?)').run(p.home);
+ const c=run('c');
+ assert.equal(c.origin.door,p.door);assert.notEqual(c.origin.home,p.home);
+ add('legacy',{birthHome:{door:p.door}});
+ const source=db.prepare('SELECT * FROM society_entities'),before=source.all();
+ assert.notEqual(run('d').origin.door,p.door);
+ assert.deepEqual(source.all(),before);
+ assert.deepEqual(db.prepare('SELECT home FROM preview_unavailable_homes').all().map(r=>r.home),[p.home])
+});
+check('only unexpired leases and titles block numbered units, and bad room data fails closed',t=>{
+ const {db,add,run,all}=housing(t);
+ const a=apartment(0);
+ const lot=world.at(a.i*840+420,streetTop(a.j)+280).lots.find(l=>l.plotId===a.id);
+ const [first,second,third]=[...residentialUnits(lot)];
+ add('owner',{homeTitle:{unit:0,city:0}});
+ add('tenant',{lease:{unit:0,until:11,home:second.home}});
+ add('expired',{lease:{unit:0,until:10,home:third.home}});
+ assert.deepEqual(housingSnapshot(db,world).homes,new Set([first.home,second.home]));
+ db.exec("UPDATE society_world SET version=16,body=json_set(body,'$.tick',11)");
+ assert.deepEqual(housingSnapshot(db,world).homes,new Set([first.home]));
+ add('invalid',{homeTitle:{unit:0,home:a.id+'#99904'}});
+ assert.throws(()=>run('c'),/不存在/);
+ assert.deepEqual(all('character_stats'),[])
+});
+check('revision change during a scene check rolls back all new members and preserves the first consent',t=>{
+ const {db,run,all}=housing(t);
+ assert.ok(run('a').pending);
+ const before=all('origins');
+ assert.throws(()=>run('b',()=>{db.exec('UPDATE society_world SET version=version+1');return scene()}),/发生变化/);
+ assert.deepEqual(all('origins'),before);
+ assert.deepEqual(all('character_stats'),[]);
+ assert.equal(all('enrollment').length,1);
+ assert.equal(run('b').pending,false)
+});
