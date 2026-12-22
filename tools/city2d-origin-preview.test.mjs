@@ -57,11 +57,34 @@ test('three simultaneous choices per district remain distinct and on walkable si
    assert.equal(points.has(key),false);
    points.add(key);
    assert.equal(homes.has(p.home),false);homes.add(p.home);
-   const lot=w.at(p.x,p.y).lots.find(l=>l.plotId===p.home);
+   const lot=w.at(p.x,p.y).lots.find(l=>l.plotId===p.door);
    assert.equal(lot.use,"residential");assert.ok(!lot.closed&&!lot.site);
    assert.equal(driveSurface(w.at(p.x,p.y),p.x,p.y),'sidewalk');
    assert.ok(!blocker('street',p.x,p.y,w,true))
   }
  }
  assert.equal(points.size,wards.length*3)
+});
+
+import {residentialUnits,residentialCapacity} from '../site/city2d-residential-units.js';
+test('capacity uses the building ledger and never creates a missing top-floor unit',()=>{
+ const lot={plotId:'a',use:'residential',levels:3,units:10};
+ assert.deepEqual([...residentialUnits(lot)].map(p=>p.room),['101','102','103','104','201','202','203','204','301','302']);
+ for(const invalid of [{units:13},{units:0},{site:'building'},{closed:true},{use:'office'}])
+  assert.equal(residentialCapacity({...lot,...invalid}),0);
+ const city=simulate(0),world=region(city);
+ let count=0;
+ for(const b of city.buildings.filter(b=>b.use==='residential')){
+  const mapped=world.venues.get(b.plotId);
+  if(!mapped)continue;
+  assert.equal(residentialCapacity(mapped),b.units);count++
+ }
+ assert.ok(count>0)
+});
+test('elevator levels supersede base geometry without assigning the lobby, office, gardens or roof',()=>{
+ const lot={plotId:'t',use:'residential',levels:2,units:8,tower:{floors:15}};
+ const rooms=[...residentialUnits(lot)];
+ assert.equal(rooms.length,36);
+ assert.deepEqual([...new Set(rooms.map(r=>r.floor))],[4,5,6,8,9,10,12,13,14]);
+ assert.equal(rooms.at(-1).room,'1404')
 });

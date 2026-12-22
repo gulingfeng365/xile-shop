@@ -9,12 +9,12 @@ main{width:min(540px,94vw);margin:6vh auto;padding:20px;border:1px solid #456865
 small,p{color:#b2d3ca}h1{font-size:25px;margin:0 0 8px}fieldset{border:0;padding:0;display:grid;gap:10px}
 select,button{font:inherit;color:#103831;background:#d5efe6;border-radius:10px;border:none;padding:10px;min-height:45px;width:100%}
 button{font-weight:700;background:#ffda89;margin-top:10px;cursor:pointer}button:disabled,select:disabled{opacity:.5}
-output{color:#ffd689}li{padding:8px 0;border-bottom:1px solid #456865}ol{padding-left:24px}
+output{color:#ffd689}li{overflow-wrap:anywhere;padding:8px 0;border-bottom:1px solid #456865}ol{padding-left:24px}
 </style>
 <main>
 <small>隔离试玩 · 不连接账号或钱包</small>
 <h1>选择出生地</h1>
-<p>每名测试角色有 3 点。可以选择指定区域，也可以保留点数随机分配。同一片区可分配多户。普通角色各用一处住宅，同胎测试组共用一处住宅。</p>
+<p>每名测试角色有 3 点。可以选择指定区域，也可以保留点数随机分配。按楼栋、楼层和室号分配。普通角色可同楼不同户，同胎测试组共用一处住宅。</p>
 <div id="choices"></div>
 <button id="add" disabled>分配第一名角色</button>
 <button id="pair" disabled>模拟已登记的双胞胎</button>
@@ -48,7 +48,7 @@ function assign(count){
    const title=area.startsWith(city)?area:city+area;
    const row=document.createElement('li');
    row.textContent=(count===2?'双胞胎 '+(k+1)+' · ':'')+title+' · '+point.homeName+
-    '（住宅 '+point.home+'），剩余 '+actor.points+' 点';
+    ' · '+point.floor+'楼 '+point.room+'室（住宅 '+point.home+'，全楼 '+point.capacity+' 户），剩余 '+actor.points+' 点';
    rows.push(row)
   }
   scenario.actors=draft.actors;

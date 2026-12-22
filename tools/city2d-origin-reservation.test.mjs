@@ -40,7 +40,7 @@ check('two submissions for the same character debit once and replay after moveme
  assert.deepEqual(p,other);assert.equal(read('a').points,1);
  a.exec("UPDATE preview_origins SET x=50,y=60 WHERE actor='a'");
  assert.deepEqual(run(b,'a',()=>false),p);assert.equal(read('a').x,50);
- const q=run(b,'b');assert.ok(Math.hypot(q.x-p.x,q.y-p.y)>=32)
+ const q=run(b,'b');assert.notEqual(q.home,p.home);assert.ok(Math.hypot(q.x-50,q.y-60)>=32)
 });
 check('an obstacle arriving before commit leaves both fields unchanged',t=>{
  const {a,read}=fixture(t);let calls=0;
@@ -68,7 +68,9 @@ check('different addresses even when the original resident leaves the street',t=
  const second=run(b,'b');
  assert.equal(first.ward,second.ward);
  assert.notEqual(first.home,second.home);
- assert.equal(first.home,first.door);
+ assert.equal(first.door,second.door);
+ assert.equal(first.home,first.door+'#401');
+ assert.equal(second.home,first.door+'#402');
 });
 check('only registry-confirmed multiple births share a residence, including concurrent submissions',t=>{
  const {a,b,read}=fixture(t);
@@ -103,4 +105,29 @@ check('address is checked again after a last-moment external reservation',t=>{
   return true
  });
  assert.notEqual(p.home,blocked)
+});
+
+check('fill every unit before moving to the next building, without reusing a moved household',t=>{
+ const {a}=fixture(t);
+ const add=a.prepare('INSERT INTO preview_origins VALUES(?,4,0,1,NULL,NULL,NULL)');
+ const first=run(a,'a'),seen=new Set([first.home]);
+ assert.equal(first.capacity,36);
+ for(let i=1;i<=first.capacity;i++){
+  a.exec("UPDATE preview_origins SET x=50,y=60 WHERE origin IS NOT NULL");
+  const id='new'+i;
+  add.run(id);
+  const p=run(a,id);
+  assert.equal(seen.has(p.home),false);
+  assert.equal(p.door===first.door,i<first.capacity);
+  seen.add(p.home)
+ }
+ assert.deepEqual([...seen].slice(0,8).map(v=>v.split('#')[1]),['401','402','403','404','501','502','503','504'])
+});
+check('legacy unnumbered address blocks the building without changing the original save',t=>{
+ const {a,read}=fixture(t);
+ const old=run(a,'a');
+ a.exec("UPDATE preview_origins SET origin=json_set(origin,'$.home',json_extract(origin,'$.door')) WHERE actor='a'");
+ const before=read('a');
+ assert.notEqual(run(a,'b').door,old.door);
+ assert.deepEqual(read('a'),before)
 });

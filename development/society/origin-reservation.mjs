@@ -38,9 +38,9 @@ export function reserveOrigin(db,world,actor,choice,clear) {
  // Check the address separately from physical space. A player walking away
  // frees the pavement but never releases the registered birth address.
  const occupied=`SELECT 1 FROM preview_origins WHERE ${circle('x','y')}
-   UNION ALL SELECT 1 FROM preview_unavailable_homes WHERE home=$home
+   UNION ALL SELECT 1 FROM preview_unavailable_homes WHERE home IN ($home,$door)
    UNION ALL SELECT 1 FROM preview_origins WHERE
-     coalesce(json_extract(origin,'$.home'),json_extract(origin,'$.door'))=$home
+     coalesce(json_extract(origin,'$.home'),json_extract(origin,'$.door')) IN ($home,$door)
      AND actor NOT IN (${sameGroup})
    UNION ALL SELECT 1 FROM preview_origins WHERE actor IN (${sameGroup})
      AND origin IS NOT NULL AND json_extract(origin,'$.home') IS NOT $home`;
@@ -50,7 +50,7 @@ export function reserveOrigin(db,world,actor,choice,clear) {
      AND seed=$seed AND points=$points AND points>=$cost
      AND NOT EXISTS (${occupied})`);
  const near=db.prepare(occupied+' LIMIT 1');
- const bounds=({x,y,home})=>({actor,home,loX:x-31,hiX:x+31,loY:y-31,hiY:y+31,px:x,py:y});
+ const bounds=({x,y,home,door})=>({actor,home,door,loX:x-31,hiX:x+31,loY:y-31,hiY:y+31,px:x,py:y});
  for(let attempt=0;attempt<12;attempt++){
   const row=read.get(actor);
   if(!row)throw Error('角色未登记');

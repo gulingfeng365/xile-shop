@@ -130,6 +130,10 @@ export function makeBlock(i,j,key,plots,venues,placeInfo,spine=false){
         const base=({education:3,healthcare:3,office:3,residential:2,retail:1,civic:2})[use]??1;
         lot.levels=Math.max(base,Math.round(b.height/68))
       }
+      if(use==='residential'&&!site){
+        lot.residentialFloors=b.floors??lot.levels;
+        lot.units=b.units??lot.residentialFloors*4
+      }
       if(b?.officeCode)lot.officeCode=b.officeCode;
       if(b?.sector!=null)Object.assign(lot,{city:b.city??placeInfo.city,sector:b.sector,firm:b.firm,form:b.form,closed:b.closed});
       if(b?.branch!=null)Object.assign(lot,{city:b.city,branch:b.branch});

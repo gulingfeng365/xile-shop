@@ -5,8 +5,8 @@ import {streetTop,national} from '../../site/city2d-grid.js';
 import {driveSurface} from '../../site/city2d-drive-ground.js';
 import {blocker} from '../../site/city2d-geometry.js';
 
-// A plot is one household until the map provides stable unit IDs.
-// Existing market apartments have their own lease/title ledger.
+import {residentialUnits,residentialCapacity} from '../../site/city2d-residential-units.js';
+// The existing market lists unit one, not the entire building.
 const marketHomes=new Set(wards.map((_,i)=>apartment(i).id));
 
 // Isolated preview only. The registering service must supply its own locked
@@ -37,8 +37,8 @@ export function* originSites(world,index,seed=0){
      tile.place?.area?.n!==area.n||tile.network?.tunnel)continue;
   for(const [door,point] of Object.entries(tile.stops||{})){
    const lot=tile.lots?.find(l=>l.plotId===door);
-   if(lot?.use!=='residential'||lot.site||lot.closed||lot.firm!=null||
-      lot.branch!=null||marketHomes.has(door)||/民宿|旅馆|酒店/.test(lot.name))continue;
+   if(!residentialCapacity(lot))continue;
+   const reserved=marketHomes.has(door)?residentialUnits(lot).next().value?.home:null;
    const [u,v]=point;
    if(!Number.isFinite(u)||!Number.isFinite(v))continue;
    for(const distance of [24,40,56,72])for(const sign of [-1,1]){
@@ -50,7 +50,10 @@ export function* originSites(world,index,seed=0){
      const a=x+(u-x)*n/distance,b=y+(v-y)*n/distance;
      if(world.at(a,b)!==tile||blocker('street',a,b,world,true)||driveSurface(tile,a,b)==='paved'){clear=false;break}
     }
-    if(clear)yield {x,y,city:area.city,ward:index,door,home:door,homeName:lot.name,i,j}
+    if(clear)for(const unit of residentialUnits(lot,seed)){
+     if(unit.home===reserved)continue;
+     yield {x,y,city:area.city,ward:index,...unit,homeName:lot.name,i,j}
+    }
    }
   }
  }
@@ -67,7 +70,7 @@ export function allocateOrigin(world,scenario,actor,choice,clear){
  // birthGroup is authenticated server data, never a choice field.
  const group=row.birthGroup;
  if(group!=null&&(typeof group!=='string'||!group.trim()))throw Error('出生关系无效');
- const used=[],taken=new Set();let shared;
+ const used=[],taken=new Set(scenario.unavailableHomes??[]);let shared;
  for(const other of Object.values(scenario.actors)){
   if(other.position)used.push(other.position);
   if(other.home)taken.add(other.home);
@@ -85,7 +88,7 @@ export function allocateOrigin(world,scenario,actor,choice,clear){
  for(let k=0;k<areas.length;k++){
   const index=areas[(row.seed%areas.length+k)%areas.length];
   for(const point of originSites(world,index,row.seed)){
-   if(shared&&shared.home!==point.home||taken.has(point.home))continue;
+   if(shared&&shared.home!==point.home||taken.has(point.door)||taken.has(point.home))continue;
    if(used.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<32)||clear(point)!==true)continue;
    const origin={...point,cost};
    row.points-=cost;row.origin=origin;row.position={x:point.x,y:point.y};
