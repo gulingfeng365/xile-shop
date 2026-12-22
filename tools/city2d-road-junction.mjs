@@ -5,21 +5,21 @@ import {streetTop,coreI,coreJ,national} from '../site/city2d-grid.js';
 import {installation} from '../site/city2d-junction.js';
 import {signalPhase} from '../site/city2d-streets.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
-import {createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from '../site/city2d-traffic.js';
+import {replayRoadLevel,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from '../site/city2d-traffic.js';
 import {clearDriveHull,sweptDriveGround} from '../site/city2d-drive-ground.js';
 if(!national)throw Error('Set CITY_NATIONAL=1');
 const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});
-const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',route:v.route,level:'surface'});
+const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',route:v.route,level:replayRoadLevel(w,v)});
 const resumeGround=(from,to,body)=>sweptDriveGround({...from,heading:from.angle},{...to,heading:to.angle},(x,y,a)=>{
  const tile=w.at(x,y);
  return !tile.place?.bend&&!tile.avenue&&!tile.network?.tunnel&&!tile.lake&&clearDriveHull(w,[body.halfLength,body.halfWidth],x,y,a)
 });
 const sample=(i,j)=>w.at(i*840+420,streetTop(j)+280);
-export function run(i,j,fps=15,seconds=90,start=1800000000000,lag=0,debug=false){
+export function run(i,j,fps=15,seconds=90,start=1800000000000,lag=0,debug=false,{halfWidth=780,halfHeight=690}={}){
  const tile=sample(i,j),n=installation(tile),tiles=[];
  for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)tiles.push(sample(i+u,j+v));
  const rules=new Map(tiles.map(t=>[t,{node:installation(t),mode:'自动'}]).filter(([,r])=>r.node?.signal));
- const visible=c=>Math.abs(c.x-n.x)<780&&Math.abs(c.y-n.y)<690;
+ const visible=c=>Math.abs(c.x-n.x)<halfWidth&&Math.abs(c.y-n.y)<halfHeight;
  const widths=new Set(tiles.filter(t=>t.fourLane).map(t=>t.key));
  const q=junctionTraffic(),clear=createRoadClearance(),move=createAmbientMotion();
  let last=new Map(),stats={i,j,signal:n.signal,wide:!!tile.fourLane,fps,seconds,entry:0,red:0,busRed:0,insideSpawn:0,exit:0,lost:0,peak:0,stall:0,maxWait:0};

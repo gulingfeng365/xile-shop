@@ -37,6 +37,7 @@ function track(c,x,y,width){
 }
 export function boulevard(c,tile,flat=false){
  const {avenue:road}=tile,{tram,city,station,bridge}=road;
+ const barShift=tram&&tile.network?.spine?roadSignalGround(tile).bars[0]-109:0;
  const halfRoad=tram?rail.half:express.half,extra=halfRoad-140;
  c.save();c.lineJoin='round';c.lineCap='butt';
  rect(c,0,0,840,720,['#adcb70','#a4c27d','#9cbc66'][city%3]);
@@ -65,7 +66,7 @@ export function boulevard(c,tile,flat=false){
   }
   if(!road.edge){
    for(const lane of tram?[rail.inner,rail.outer]:express.lanes){
-    const x=420-140*d,y=rail.mid+lane*d;
+    const x=420-(140+barShift)*d,y=rail.mid+lane*d;
     line(c,x-d*11,y,x+d*9,y,cream,3);
     line(c,x+d*9,y,x+d*3,y-5,cream,2.7);line(c,x+d*9,y,x+d*3,y+5,cream,2.7)
    }
@@ -79,7 +80,7 @@ export function boulevard(c,tile,flat=false){
   const crossingY=boulevardSideZebraY(road,d);
   for(let n=0;n<14;n++)rect(c,352+n*10,crossingY-24,6,48,cream);
   rect(c,420+(d<0?-66:2),crossingY+d*30,64,3,cream);
-  const x=420+d*86;
+  const x=420+d*(86+barShift);
   if(!bridge)for(let k=0;k<halfRoad/5;k++)rect(c,x-10,rail.mid-137-extra+k*10,20,5.5,'#f4edd2');
   rect(c,x+d*22,d<0?rail.mid+3:rail.mid-138-extra,3,135+extra,cream)
  }

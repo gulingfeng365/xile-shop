@@ -125,10 +125,16 @@ export function takeWalkIntent(storage,scope,pose){
 
 // A tab can remember an approved queue, never a seat or a vehicle position.
 const busQueueKey='xile.world63.bus-queue.v1';
-function busQueuePlan(scope,pose,source){
- if(!validScope(scope)||pose?.scene!=='auto'||!coord(pose.x)||!coord(pose.y)||!Number.isFinite(pose.at)||
-    source?.scope!==scope||!Array.isArray(source.legs)||!source.legs.length||source.legs.length>6)return null;
+function busQueuePlan(scope,pose,source,continues){
+ if(!validScope(scope)||pose?.scene!==(source?.manual===true?'street':'auto')||!coord(pose.x)||!coord(pose.y)||!Number.isFinite(pose.at)||
+    source?.scope!==scope||!Array.isArray(source.legs)||!source.legs.length||source.legs.length>192)return null;
  const text=v=>typeof v==='string'&&v.trim()&&v.length<=160;
+ if(source.manual===true){
+  const {from,to,line,throughTo}=source.legs[0]??{};
+  if(source.legs.length!==1||source.approach||line?.mode!=='公交'||from===to||
+     ![from,to,line.name,line.route].every(text)||throughTo!=null&&!text(throughTo))return null;
+  return {scope,manual:true,legs:[{from,to,throughTo,line:{mode:'公交',name:line.name,route:line.route}}]}
+ }
  const {x,y,name}=source.destination??{};
  if(!coord(x)||!coord(y)||!text(name))return null;
  const legs=[],seen=new Set();
@@ -147,29 +153,33 @@ function busQueuePlan(scope,pose,source){
   seen.add(line.route);
   legs.push({from,to,line:{mode:'公交',name:line.name,route:line.route}});
  }
+ if(legs.filter((leg,i)=>!i||!continues?.(legs[i-1],leg)).length>6)return null;
  return {scope,legs,destination:{x,y,name},partial:source.partial===true,longEgress:source.longEgress===true};
 }
-export function saveBusQueue(storage,scope,pose,trip,wait,running=false){
+export function saveBusQueue(storage,scope,pose,trip,wait,running=false,continues=null){
  try{
   storage().removeItem(busQueueKey);
+  if(!trip&&wait?.planned&&wait.from===wait.planned.from&&wait.to===wait.planned.to&&wait.route===wait.planned.line?.route){
+   trip={index:0,scope,manual:true,leg:wait.planned,legs:[wait.planned],state:'wait'}
+  }
   if(!Number.isInteger(trip?.index)||trip.index<0||!trip.leg||trip.leg!==trip.legs?.[trip.index])return;
   const approach=trip.state==='approach'||trip.state==='verify-approach';
   if(approach&&(trip.metro||trip.coast||wait||trip.leg.line?.mode!=='公交'))return;
   if(!approach&&trip.state!=='verify-wait'&&(trip.state!=='wait'||!wait||trip.leg!==wait.planned||
      wait.route!==trip.leg.line.route||wait.from!==trip.leg.from||wait.to!==trip.leg.to))return;
-  const plan=busQueuePlan(scope,pose,{...trip,legs:trip.legs.slice(trip.index)});
+  const plan=busQueuePlan(scope,pose,{...trip,legs:trip.legs.slice(trip.index)},continues);
   const runToStop=approach&&(trip.state==='verify-approach'?trip.runToStop===true:running===true);
   if(plan)storage().setItem(busQueueKey,JSON.stringify({...plan,approach,runToStop,at:pose.at,px:pose.x,py:pose.y}));
  }catch{}
 }
-export function takeBusQueue(storage,scope,pose){
+export function takeBusQueue(storage,scope,pose,continues=null){
  try{
   const raw=storage().getItem(busQueueKey);
   storage().removeItem(busQueueKey);
   if(!raw||!pose)return null;
   const p=JSON.parse(raw);
   if(p?.px!==pose.x||p.py!==pose.y||p.at!==pose.at)return null;
-  const plan=busQueuePlan(scope,pose,p);
+  const plan=busQueuePlan(scope,pose,p,continues);
   return plan?{...plan,index:0,leg:plan.legs[0],...(p.approach===true&&p.runToStop===true?{runToStop:true}:{}),state:p.approach===true?'verify-approach':'verify-wait'}:null;
  }catch{return null}
 }

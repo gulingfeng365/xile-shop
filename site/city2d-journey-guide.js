@@ -380,3 +380,46 @@ export function frontageWalk([x,y],target,{roadPlace,clear}){
  }
  return null
 }
+
+// A stopped vehicle may block every forward approach. Walk sideways on
+// the same pavement to a marked crossing before resuming the main route.
+export function markedDetour([x,y],target,{roadPlace,clear}){
+ const dx=target.x-x,dy=target.y-y,d=Math.hypot(dx,dy);
+ if(!Number.isFinite(d)||d<=320||roadPlace(x,y)!=null)return null;
+ const vertical=Math.abs(dy)>=Math.abs(dx),sign=Math.sign(vertical?dy:dx);
+ const at=(side,forward)=>vertical?[x+side,y+sign*forward]:[x+sign*forward,y+side];
+ let entry=0;
+ for(let n=2;n<=80;n+=2){
+  if(roadPlace(...at(0,n))!=null){entry=n;break}
+ }
+ if(!entry)return null;
+ const prefer=Math.sign(vertical?dx:dy)||1;
+ const sides=[prefer,-prefer];
+ for(let offset=0;offset<=480&&sides.length;offset+=8){
+  for(const side of [...sides]){
+   const shift=side*offset,corner=at(shift,0);
+   if(offset){
+    const prev=at(shift-side*8,0);
+    if([2,4,6,8].some(n=>roadPlace(...at(shift-side*8+side*n,0))!=null)||!clear(...prev,...corner)){
+     sides.splice(sides.indexOf(side),1);continue
+    }
+   }
+   // The painted stripe ends a few units inside each curb.
+   if(roadPlace(...at(shift,entry+6))!=='zebra')continue;
+   let stripe=0,rim=0;
+   for(let n=entry;n<=entry+216;n+=2){
+    const end=at(shift,n),surface=roadPlace(...end);
+    if(surface==='zebra'){if(rim)break;stripe+=2;continue}
+    if(n<entry+6)continue;
+    if(stripe<24)break;
+    if(surface==='road'&&(rim+=2)<=6)continue;
+    if(surface!=null)break;
+    const finish=at(shift,n+2);
+    if(roadPlace(...finish)==null&&d-Math.hypot(finish[0]-target.x,finish[1]-target.y)>=16&&
+       clear(...corner,...finish))return offset?[corner,finish]:[finish];
+    break
+   }
+  }
+ }
+ return null
+}

@@ -203,11 +203,12 @@ export function physicalStopPose(world,station,roadY){
    if(pedestrianRoadPlace(t,foot[0],foot[1]))return null;
   }
   if(!foot||foot[2]!=='公交站'||blocker('street',foot[0],foot[1],world,true))return null;
-  const x=foot[0]-d*36,y=(roadY?roadY(j):t.y+t.dy+280)+d*lane-(t.busCourt?72:0);
+  const pullIn=station.outerBay&&t.fourLane?57:0;
+  const x=foot[0]-d*36,y=(roadY?roadY(j):t.y+t.dy+280)+d*lane-(t.busCourt?72:0)-pullIn;
   const door=[x+d*36,y+d*model[1]];
   const n=Math.max(1,Math.ceil(distance(door,foot)/2));
   for(let k=0;k<=n;k++)if(blocker('street',door[0]+(foot[0]-door[0])*k/n,door[1]+(foot[1]-door[1])*k/n,world,true))return null;
-  return {x,y,footX:foot[0],footY:foot[1],doorX:door[0],doorY:door[1],name,d,court:!!t.busCourt}
+  return {x,y,pullIn,footX:foot[0],footY:foot[1],doorX:door[0],doorY:door[1],name,d,court:!!t.busCourt}
 }
 export function surveyBusBerth(world,station){
  const pose=physicalStopPose(world,station);
@@ -253,7 +254,7 @@ export function* physicalBusWork(world,spec){
   })
  }
  function* compile(from,to,turns){
-  let p=[from.x,from.y+(from.court?72:0)],points=[];
+  let p=[from.x,from.y+(from.court?72:from.pullIn)],points=[];
   let tangent=[from.d,0];
   for(const [i,j,enter,exit,radius=turnRadius] of turns){
    if(tangent[0]!==enter[0]||tangent[1]!==enter[1])return null;
@@ -268,18 +269,19 @@ export function* physicalBusWork(world,spec){
    p=last(curve)
   }
   if(tangent[0]!==to.d||tangent[1]!==0||to.d*(to.x-p[0])<100)return null;
-  const straight=yield* line(p,[to.x,to.y+(to.court?72:0)]);if(!straight.length)return null;
+  const straight=yield* line(p,[to.x,to.y+(to.court?72:to.pullIn)]);if(!straight.length)return null;
   points.push(...straight);
   // Shift the axle progressively over the court throat and leave the
   // last 35 units tangent to the passenger platform at both ends.
-  for(const station of [from,to])if(station.court){
+  for(const station of [from,to])if(station.court||station.pullIn){
    const step=station===from?1:-1;
    for(let j=step>0?0:points.length-1;j>=0&&j<points.length;j+=step){
     const p=points[j],offset=Math.abs(p[0]-station.x);
-    if(offset>=285)break;
-    if(Math.abs(p[1]-station.y-72)>.01)return null;
-    const u=Math.max(0,(offset-35)/250);
-    p[1]-=72*(1-u*u*(3-2*u))
+    const span=station.pullIn?365:285;
+    if(offset>=span)break;
+    if(Math.abs(p[1]-station.y-(station.pullIn||72))>.01)return null;
+    const u=Math.max(0,(offset-35)/(span-35));
+    p[1]-=(station.pullIn||72)*(1-u*u*(3-2*u))
    }
   }
   let length=0,travel=0;
