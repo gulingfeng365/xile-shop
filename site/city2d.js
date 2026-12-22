@@ -7711,18 +7711,24 @@ function birthLandmark(){
  if(!world63OwnerPlay||!visualScope||society?.sessionRejected()||society?.visualReturnScope()!==visualScope)return null;
  const me=society.tradeSnapshot()?.me,b=me?.birthHome;
  if(!b||!b.home||!b.door||!Number.isSafeInteger(b.x)||!Number.isSafeInteger(b.y))return null;
- const lot=world.at(b.x,b.y)?.lots?.find(l=>l.plotId===b.door);
+ // Registration stores a safe sidewalk spawn 24–40 units away.
+ // Navigation must end at the actual interactable frontage.
+ const tile=world.at(b.x,b.y),entry=tile?.stops?.[b.door];
+ if(!Number.isFinite(entry?.[0])||!Number.isFinite(entry[1]))return null;
+ const lot=tile.lots?.find(l=>l.plotId===b.door);
  if(!lot?.name||![...residentialUnits(lot)].some(u=>u.home===b.home&&u.floor===b.floor&&u.room===b.room))return null;
  const scope=visualScope,{x:u,y:v,door,home,floor,room}=b;
- return {key:'birth:entrance',doorKey:'door:'+door,name:lot.name,near:[u,v],detail:'我的出生住宅 · 楼栋入口',
+ return {key:'birth:entrance',doorKey:'door:'+door,name:lot.name,near:entry.slice(0,2),detail:'我的出生住宅 · 楼栋入口',
   aliases:['出生住宅','出生地','出生门牌',...(!book.home?['回家','我的家']:[])],
   point:()=>{
    if(society.sessionRejected()||scope!==visualScope||scope!==society.visualReturnScope())return null;
    const latest=society.tradeSnapshot()?.me?.birthHome;
    if(latest?.home!==home||latest.door!==door||latest.room!==room||latest.floor!==floor||latest.x!==u||latest.y!==v)return null;
-   const fresh=world.at(u,v)?.lots?.find(l=>l.plotId===door);
+   const block=world.at(u,v),front=block?.stops?.[door];
+   if(!front||front[0]!==entry[0]||front[1]!==entry[1])return null;
+   const fresh=block.lots?.find(l=>l.plotId===door);
    if(!fresh||![...residentialUnits(fresh)].some(unit=>unit.home===home&&unit.floor===floor&&unit.room===room))return null;
-   return walkable(u,v,0)?[u,v]:null
+   return walkable(front[0],front[1],0)?front.slice(0,2):null
   }}
 }
 let destinationEntryCache=null,destinationEntryCacheKey='';
