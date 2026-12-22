@@ -72,7 +72,8 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath}=
    const ongoing=p.sceneHazard?.cid===cid&&p.sceneHazard.generation===generation&&
     p.sceneHazard.lakeAssist?.epoch===a.worldEpoch&&p.sceneHazard.lakeAssist?.receipt===row.receipt;
    if((direction==='help'||ongoing||severe)&&(!start||from!==lake))return fail('not-in-lake');
-   const body=endurance(p,row.world_ms);
+   // Judge fatigue at the committed foot before granting this step any rest.
+   const body=endurance(p,row.world_ms,{...c,worldMs:row.world_ms,motionMs:row.motion_ms});
    const assist=!!start&&(direction==='help'||severe||ongoing||body.winded);
    const pace=footGait({stride:body}).walking*(assist?1:lakePace(start,condition.swimTrained));
    const limit=Math.floor(pace*dt/1000);
