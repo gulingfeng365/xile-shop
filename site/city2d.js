@@ -3818,6 +3818,7 @@ function revealStreetView(){
   if(queued&&!target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){
    autoTrip=queued;
+   if(queued.runAfterWait===true)setFootRunning(true);
    busHud.hidden=false;busCancel.hidden=false;busBoard.hidden=true;busLastWalk.hidden=true;
    busCaption.textContent='正在核对候车点「'+queued.leg.from+'」和实车班次。';
   }
@@ -6319,7 +6320,7 @@ function enterSilverBus(){
   observed:renderedBuses.get(bus.route)
  }):null;
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
- silverRide={key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line.throughTo?{...busWait.line,throughVehicle:bus.vehicleId}:busWait.line,
+ silverRide={runAfterRide:running===true,key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line.throughTo?{...busWait.line,throughVehicle:bus.vehicleId}:busWait.line,
   arrivalPhase:bus.arrivalPhase??apricotStamp?.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
@@ -6423,6 +6424,7 @@ function updateSilverBus(confirmedPhase=null){
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
   if(previousApricot.pendingRoute(world,silverRide.key)||apricotLocal.pendingRoute(world,silverRide.key)||retiredApricot.pendingRoute(world,silverRide.key)){
+   if(world63OwnerPlay&&apricotLocal.owns(silverRide.key))scheduleQueueSurvey(silverRide,true);
    label('正在核对乘车线路。');return
   }
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
@@ -6448,6 +6450,7 @@ function updateSilverBus(confirmedPhase=null){
    const stopName=silverRide.to;
    tell('已到 '+stopName+'，已从站边下车。');
    clearBoardedRide(sessionStorage,silverRide.scope);
+   if(silverRide.runAfterRide===true)setFootRunning(true);
    silverRide=null;busHud.hidden=true;
    delete canvas.dataset.passenger;delete canvas.dataset.busVehicle;delete canvas.dataset.busRoute;delete canvas.dataset.busPhase;
    stop();destinations();refresh();
@@ -6661,12 +6664,13 @@ function remoteBusApproach(trip){
 // Rendering an entire dense block may take much longer than the route
 // validation budget. Resume just one saved line between expensive paints.
 // The normal frame remains the sole owner of walking and boarding.
-function scheduleQueueSurvey(trip){
+function scheduleQueueSurvey(trip,aboard=false){
  if(trip.surveyScheduled)return;
- const route=trip.leg.line.route,scene=world;
- const active=()=>autoTrip===trip&&world===scene&&!document.hidden&&!silverRide&&
-  (trip.state==='verify-wait'||trip.state==='verify-approach')&&trip.leg.line.route===route&&
+ const route=aboard?trip.key:trip.leg.line.route,scene=world;
+ const active=()=>world===scene&&!document.hidden&&!!trip.scope&&
   !society?.sessionRejected()&&trip.scope===society?.visualReturnScope()&&
+  (aboard?silverRide===trip&&trip.key===route&&!trip.waitingClock&&!trip.scopeChanged:
+   autoTrip===trip&&!silverRide&&(trip.state==='verify-wait'||trip.state==='verify-approach')&&trip.leg.line.route===route)&&
   apricotLocal.pendingRoute(scene,route);
  if(!active())return;
  trip.surveyScheduled=true;

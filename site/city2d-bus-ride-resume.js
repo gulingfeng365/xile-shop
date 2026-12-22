@@ -55,7 +55,7 @@ export function boardedRidePose({ride,phase,bus,originCurb}={}){
 export function persistBoardedRide(storage,scope,ride,autoTrip=null){
  if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!ride?.key||!ride.to||!ride.from)return false;
  const payload={
-  version:1,scope,key:ride.key,from:ride.from,to:ride.to,
+  version:1,scope,runAfterRide:ride.runAfterRide===true,key:ride.key,from:ride.from,to:ride.to,
   arrivalPhase:boardedArrivalPhase(ride),lastPhase:ride.lastPhase,wallAt:ride.wallAt,
   serviceRevision:ride.serviceRevision??null,silverStop:!!ride.silverStop,
   boardedPhase:ride.boardedPhase??ride.apricotStamp?.boardedPhase??null,
@@ -87,7 +87,7 @@ export function clearBoardedRide(storage,scope){
 export function restoreBoardedRide(saved,scope){
  if(!saved||saved.scope!==scope||!saved.key||!saved.from||!saved.to)return null;
  return {
-  key:saved.key,from:saved.from,to:saved.to,line:saved.line??{label:saved.key,route:saved.key},
+  runAfterRide:saved.runAfterRide===true,key:saved.key,from:saved.from,to:saved.to,line:saved.line??{label:saved.key,route:saved.key},
   arrivalPhase:saved.arrivalPhase,serviceRevision:saved.serviceRevision,
   apricotStamp:saved.apricotStamp,scope,lastPhase:saved.lastPhase,wallAt:saved.wallAt??Date.now(),
   ...(saved.silverStop?{silverStop:true,boardedPhase:saved.boardedPhase}:{})
