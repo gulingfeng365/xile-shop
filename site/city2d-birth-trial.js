@@ -93,6 +93,10 @@ async function load(){
   for(const [key,node] of Object.entries({state,city,ward}))if(node.value!=='')choice[key]=Number(node.value);
   try{
    const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(choice)});
+   if(r.status===409){
+    status.textContent='未能分配空户或安全落点，或已过首次登记阶段。请刷新核对，未成功不会扣点。';
+    confirm.disabled=false;return
+   }
    if(!r.ok)throw Error();
    show((await r.json()).home)
   }catch{status.textContent='未能确认登记，请刷新核对或重选片区。';confirm.disabled=false}
