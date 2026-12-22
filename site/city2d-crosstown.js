@@ -100,6 +100,20 @@ export function crosstown(old,stations){
    return null
   },
   book:{list,byKey,numbers,hubs},service,owns:key=>runs.has(key),point,
+  // Finder only. The render and door checks retain their local radius.
+  boardingStops(x,y){
+   if(!Number.isFinite(x)||!Number.isFinite(y))return [];
+   const limit=1200*metre,nearest=new Map();
+   for(const e of close(x,y,Math.ceil(limit/720)+1)){
+    for(const leg of e.legs){
+     const {p}=runs.get(leg.key),q=point(p),distance=Math.hypot(x-q.x,y-q.y);
+     if(distance>limit)continue;
+     const key=e.id+'/'+p.d;
+     if((nearest.get(key)?.distance??Infinity)>distance)nearest.set(key,{station:p,line:e.name,distance});
+    }
+   }
+   return [...nearest.values()].sort((a,b)=>a.distance-b.distance).slice(0,4)
+  },
   services(x,y,selected){
    const set=new Set(close(x,y,3));
    if(selected?.id)set.add(selected);

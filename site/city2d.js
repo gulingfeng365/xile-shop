@@ -31,7 +31,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
@@ -5675,6 +5675,11 @@ function startFootSegment(target){
   return edgePassable(end[0],end[1],u,v)?[...points,[u,v]]:null
  };
  const wideRetry=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&!exactBusPoint&&remaining>320;
+ if(wideRetry){
+  const crossing=markedDetour(from,target,{roadPlace,clear:(a,b,u,v)=>
+   edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
+  if(crossing){nav='';curbEgressPath=path=crossing;refresh();return path}
+ }
  let next=null,timedOut=false;
  for(let slice=0;slice<4&&!next;slice++){
   walkDeadline=performance.now()+UI_PATH_SLICE_MS;
@@ -7821,7 +7826,7 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
  // not proof that a bus can actually be boarded there.
  for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
   const station=transportStops.get(id);
-  if(!station||!localCell||Math.abs(station.i-localCell.i)>1||Math.abs(station.j-localCell.j)>1)continue;
+  if(!station||station.crosstown||!localCell||Math.abs(station.i-localCell.i)>1||Math.abs(station.j-localCell.j)>1)continue;
   const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
   const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
  }
@@ -7851,9 +7856,17 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
   const close=nearbyDestinations(ranked,worldPoint,{
    resolve:q=>usableDestination(q.point(),(u,v)=>walkable(u,v,0))
   });
+  // Don't let dense storefronts crowd out every actual departure.
+  const stops=[];
+  if(cross&&worldPoint)for(const {station,line,distance} of cross.boardingStops(...worldPoint)){
+   const id=station.name;
+   const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
+   if(point())stops.push({entry:{name:id+'站牌',key:'bus:'+id,busSide:id,point,line},distance});
+  }
+  close.unshift(...stops);
   shortcuts.replaceChildren();
   for(const {entry,distance} of close){
-   const choice=button(entry.name,()=>{
+   const choice=button(entry.line?entry.line+' · '+entry.name:entry.name,()=>{
     const current=usableDestination(entry.point(),(u,v)=>walkable(u,v,0));
     if(current)selectFormalDestination(entry.name,current);
     else $('tripIntro').textContent='这个入口暂时无法步行到达，请换一个地点。';
