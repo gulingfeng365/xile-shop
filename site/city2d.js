@@ -98,6 +98,7 @@ import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const policeMotion=createPoliceMotionTracker();
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
+import {residentialUnits} from './city2d-residential-units.js';
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js';
@@ -4040,8 +4041,14 @@ function elevator(lot){
  clearInput();$('title').textContent=lot.name+' · 电梯';
  $('body').textContent='当前 '+floor+' 楼，选择目的楼层。';
  $('rides').replaceChildren();$('visit').hidden=true;
+ const byFloor=new Map();
+ for(const unit of residentialUnits(lot)){
+  const rooms=byFloor.get(unit.floor)??[];
+  rooms.push(unit.room);byFloor.set(unit.floor,rooms)
+ }
  for(let n=lot.tower.floors;n>=1;n--){
-  const btn=button(n+'F · '+floorLabel(lot,n),()=>{
+  const rooms=byFloor.get(n);
+  const btn=button(n+'F · '+floorLabel(lot,n)+(rooms?' · '+rooms[0]+'–'+rooms.at(-1)+'室':''),()=>{
    modal.close();enterFloor(lot,n)
   });
   btn.disabled=n===floor;$('rides').append(btn)
@@ -8704,7 +8711,13 @@ society=connect((target,navigate,source)=>{
  if(!indoor())return nearestSeat(x,y);
  const lot=world.venues.get(here());
  return lot?.city??lot?.address?.area?.city??metro?.city??0
-},joinWalk);
+},joinWalk,home=>{
+ const tile=world.at(home.i*width+420,originY(home.j)+280);
+ const lot=tile?.lots?.find(item=>item.plotId===home.id);
+ if(!lot)return null;
+ const first=residentialUnits(lot).next().value;
+ return first?{...first,name:lot.name}:null
+});
 for(const dialog of document.querySelectorAll('dialog'))bindDialogDismiss(dialog);
 document.addEventListener('visibilitychange',()=>{
  const scope=gearScope();

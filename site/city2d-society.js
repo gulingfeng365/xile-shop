@@ -45,7 +45,7 @@ function strideWorldTime(serverNow,receivedAt,now,rate){
  return serverNow+Math.min(30_000,Math.max(0,now-receivedAt))*rate
 }
 
-export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow){
+export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
@@ -667,10 +667,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
+   const roomInfo=home=>{
+    const unit=unitAt?.(home);
+    return unit?unit.name+' · '+unit.floor+'楼 '+unit.room+'室 · 全楼 '+unit.capacity+' 户':'暂无楼栋门牌资料'
+   };
    const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;
    if(world63OwnerPlay?homeTiming?.active===true:me.lease?.until>data.tick){
     const home=apartment(me.lease.unit);
     const lease=card(cityNames[home.city]+' · '+home.name,world63OwnerPlay?homeLeaseTimingText(homeTiming):'租期还剩 '+(me.lease.until-data.tick)+' 班');
+    el(lease,'p',roomInfo(home));
     button(lease,'回公寓',()=>{dialog.close();travel(world63OwnerPlay?{...home,kind:'rented-apartment'}:home)});
     action(lease,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
    }else{
@@ -680,11 +685,21 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     cityNames.forEach((name,i)=>el(region,'option',name).value=i);region.value=String(city);
     const list=el(rent,'select');list.setAttribute('aria-label','可租住房');
     const note=el(rent,'small');
-    const apply=button(rent,'租住七天',()=>sync({type:'lease',unit:Number(list.value)}));
+    const address=el(rent,'p');address.setAttribute('aria-live','polite');
+    list.onchange=()=>{
+     address.textContent=list.value===''?'本市暂无可租房源':roomInfo(apartment(Number(list.value)))
+    };
+    const apply=button(rent,'租住七天',()=>{
+     if(list.value===''||apply.disabled)return;
+     const unit=Number(list.value);
+     if(wards[unit]?.city!==Number(region.value)||data.occupied.includes(unit))return;
+     return sync({type:'lease',unit})
+    });
     region.onchange=()=>{
      const target=Number(region.value);list.replaceChildren();
      wards.forEach((ward,n)=>{if(ward.city===target&&!data.occupied.includes(n))el(list,'option',ward.name).value=n});
      note.textContent=target<towns.length?'由本市营造社出租':'市属公寓，租金进入公共财政';
+     list.disabled=!list.options.length;list.onchange();
      apply.disabled=!list.options.length||data.paused||world63OwnerPlay&&!!me.lease&&!homeTiming
     };
     region.onchange()
