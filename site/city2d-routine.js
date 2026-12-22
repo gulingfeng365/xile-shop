@@ -294,14 +294,35 @@ function schoolDoor(map,city){
  const {i,j}=address(city,5),tile=tileAt(map,i,j);
  return door(tile,tile?.lots?.find(l=>l.use==='education')||tile?.lots?.[0]);
 }
-function occasionalLocate(map,p,now){
+function occasionalLocate(map,p,now,rate=1.5){
  const book=block(map,p.i,p.j);
  if(!book?.home||!book?.shop)return;
  const outing=occasionalSchedule(p,now);
+ // Preserve the appointment, including a stop inside the destination.
+ // Both legs reuse one surveyed route and the return reverses that route.
+ if(outing.active&&(outing.kind==='shop'||outing.kind==='errand')){
+  const {home,shop}=book;
+  const path=protectedCommute(map,home.at,shop.at);
+  if(!path)return;
+  const seconds=outing.duration*50,elapsed=mod(now+28800000,86400000)/1000-outing.start*50;
+  const travel=path.total/commutePace*rate;
+  if(2*travel>=seconds)return;
+  const back=elapsed>=seconds-travel,walking=elapsed<travel||back;
+  const f=walking?Math.min(1,(back?seconds-elapsed:elapsed)/travel):1;
+  const pos=walking?{room:'street',...walk(map,home.at,shop.at,f,p.seed,path)}:
+   {room:shop.room,...insideStop(p,shop)};
+  if(back)pos.dir*=-1;
+  const end=back?home:shop,phase=back?'购物后回家':walking?'出门购物':shop.room==='street'?'在餐车购物':'在店购物';
+  return {...p,...pos,activity:phase,phase,intent:back?'return_home':'shop',
+   origin:walking&&!back?home.name:shop.name,destination:end.name,home:home.name,workplace:null,
+   progress:back?1-f:f,role:'intermittent',door:end.at,entrance:end.room,
+   color:p.color??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
+   commuting:false,purpose:phase,reply:'我从附近过来买点东西。',greeting:'我现在'+phase+'。'};
+ }
  const dest=outing.kind==='visit'?(book.visit||book.home):
   outing.kind==='travel'?book.office||book.shop:
   outing.kind==='shift'?book.office||book.shop:book.shop;
- const from=outing.active&&outing.progress<0.45?book.home:dest;
+ const from=!outing.active||outing.progress<0.45?book.home:dest;
  const to=outing.active?(outing.progress<0.45?dest:book.home):book.home;
  const moving=outing.active&&from!==to&&(from.room!==to.room||distance(from.at,to.at)>0);
  let pos;
@@ -467,8 +488,35 @@ export function scheduled(id){
  return id.startsWith('local-')||id.startsWith('civic-')&&id!=='civic-32'&&Number(id.slice(6))<fixedWorkers;
 }
 
-export function fillScene(map,tiles,room,companies,now,changes,people){
+export function fillScene(map,tiles,room,companies,now,changes,people,rate){
+
  const local=routineScene(map,tiles,room,companies,now,changes);
+ if(national&&Number.isFinite(now)&&(rate===1.5||rate===50)){
+  const areas=new Set(tiles.map(t=>t?.place?.area).filter(Boolean));
+  for(const area of areas){
+   // Only materialize scheduled shoppers near their own block.
+   if(!tiles.some(t=>t&&[area.i,area.i+1].includes(column(t.x))&&row(t.y)===area.j))continue;
+   for(let k=0;k<5;k++){
+    const p=identity('occasional-'+area.i+'-'+area.j+'-'+k);
+    if(!p||p.seed%5<0||p.seed%5>1||!occasionalSchedule(p,now).active)continue;
+    const q=occasionalLocate(map,p,now,rate);
+    if(!q||q.room!==room||room==='street'&&!tiles.some(t=>t&&t.key===map.at(q.x,q.y)?.key))continue;
+    const taken=({x,y})=>blocker(room,x,y,map)||local.some(n=>Math.hypot(n.x-x,n.y-y)<12)||
+      people.some(n=>Math.hypot(n.x-x,n.y-y)<12);
+    if(taken(q)){
+     if(room==='street')continue;
+     let alternate;
+     for(let d=1;d<21;d++){
+      const spot=insideStop({seed:p.seed+d},{room});
+      if(!taken(spot)){alternate=spot;break}
+     }
+     if(!alternate)continue;
+     Object.assign(q,alternate);
+    }
+    local.push(q);
+   }
+  }
+ }
  if(room==='street')for(const tile of tiles)if(tile)passers(tile,now,changes||{},delayAt,local);
  return people.filter(n=>!scheduled(n.id)).concat(local).map(n=>{
   if(n.intent)return n;

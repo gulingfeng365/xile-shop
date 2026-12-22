@@ -2404,7 +2404,7 @@ function draw(t){
   }
   if(companyList.length&&!inDetention()&&!inMetro()&&(!indoor()||floor===1||floor===3)){
    const place=roomKey();
-   crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,npcFrame?.worldMs??society.sceneTime(),changes(),crowd);
+   crowd=fillScene(world,indoor()?[roomTile(world,place)]:blocks,place,companyList,npcFrame?.worldMs??society.sceneTime(),changes(),crowd,walkingClockScale*50);
   }
   if(world63OwnerPlay&&!indoor()){
    const metroTile=blocks.find(tile=>(tile.subway||tile.terminal)&&tile.stops?.['metro-'+tile.key]);
