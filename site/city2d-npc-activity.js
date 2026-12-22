@@ -83,16 +83,18 @@ export function annotateAmbient(person,tile,trip){
  });
 }
 
-export function purposeTrip(seconds,length,speed,seed,anchors){
+export function purposeTrip(seconds,length,speed,seed,anchors,scale=1){
  const pace=clampWalkSpeed(speed);
  const day=DAY_SECONDS,local=((seconds+576)%day+day)%day;
  const hash=Math.imul((seed|0)+17,2654435761)>>>0;
- const travel=Math.max(8,Math.ceil(Math.max(1,length)/pace));
+ // The appointment stays in the local day. Only the duration of
+ // physical travel changes with the calendar to motion ratio.
+ const travel=scale===1?Math.max(8,Math.ceil(Math.max(1,length)/pace)):Math.max(1,length)/pace*scale;
  const out=72*6+hash%280;
  const lunch=72*11+hash%90;
  const back=72*16+(hash>>>9)%220;
  const shopOpen=anchors?.shopOpen!==false;
- const lunchTravel=Math.max(6,Math.ceil(travel*0.6));
+ const lunchTravel=scale===1?Math.max(6,Math.ceil(travel*0.6)):travel*.35;
  let f=0,dir=1,moving=false,intent='return_home',phase='在家休息',purpose='回家休息';
  let origin=anchors.home,destination=anchors.home;
  const lunchEnd=lunch+lunchTravel*2+36;
@@ -118,7 +120,7 @@ export function purposeTrip(seconds,length,speed,seed,anchors){
   f=1;intent=anchors.workIntent;phase=anchors.workPhase;purpose=anchors.workPurpose;
   origin=anchors.work;destination=anchors.work;
  }
- const step=moving?Math.sin(local*10)*2.4:0;
+ const step=moving?Math.sin(local*10/scale)*2.4:0;
  return {f:Math.min(1,Math.max(0,f)),dir,step,moving,intent,phase,purpose,origin,destination,
   progress:Math.min(1,Math.max(0,f)),home:anchors.home,workplace:anchors.work,shop:anchors.shop,
   travel,pace};
@@ -133,14 +135,14 @@ export function tileAnchors(tile){
  const shopLot=named('retail');
  const shop=shopLot?.name||(!tile?.key?'喜乐超市':'商店');
  const civic=named('civic')?.name||named('healthcare')?.name||work;
- return {home,work,shop,civic,shopOpen:!shopLot||!shopLot.closed,
+ return {home,work,shop,civic,shopOpen:!!shopLot||!tile?.key,
   morningIntent:'commute_work',morningPhase:'出门通勤',morningPurpose:'前往工作地点',
   workIntent:'commute_work',workPhase:'在岗',workPurpose:'在工作地点办事'};
 }
 
 export function roleAnchors(tile,role){
  const base=tileAnchors(tile);
- if(role==='errand'||role==='retail')return {...base,morningIntent:'shop',morningPhase:'出门购物',
+ if((role==='errand'||role==='retail')&&base.shopOpen)return {...base,work:base.shop,shopOpen:false,morningIntent:'shop',morningPhase:'出门购物',
   morningPurpose:'去商店办事',workIntent:'shop',workPhase:'店内办事',workPurpose:'在商店停留'};
  if(role==='civic'||role==='healthcare'||role==='visit')return {...base,morningIntent:'civic_visit',
   morningPhase:'前往办事',morningPurpose:'去公共场所办事',workIntent:'civic_visit',
