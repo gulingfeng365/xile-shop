@@ -85,6 +85,14 @@
         "site/city2d-society.js": "95d0dc742d1cc671b04ac1680473b2df2b137867",
         "tests/xl29-stride-phase.test.mjs": "922f13fb51f5bbc1b90d357cb672dc3a5dd0ea62"
       }
+    },
+    {
+      "pr": 329,
+      "sha": "8c8f7d87a4fe3074958d1e024074be3e703eb4cf",
+      "files": {
+        "site/city2d-bus-ride-resume.js": "0fcd003747da9f166f6b0426de5e103cd0a2e3f8",
+        "tests/xl29-ride-scope.test.mjs": "a7f4d2759ea4fa3b65c3e5d948a32187275ccb61"
+      }
     }
   ],
   "tests": [
@@ -115,6 +123,7 @@
     "tools/city2d-bus-demand-store.test.mjs",
     "tools/city2d-bus-demand.test.mjs",
     "tests/xl29-ticket-resume.test.mjs",
-    "development/society/world63-bus-surface.test.mjs"
+    "development/society/world63-bus-surface.test.mjs",
+    "tests/xl29-ride-scope.test.mjs"
   ]
 }
