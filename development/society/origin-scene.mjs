@@ -45,3 +45,27 @@ export function reserveSceneOrigin(db,world,actor,choice,readScene,clock=Date.no
  // reserveOrigin evaluates the guard again just before the atomic debit.
  return reserveOrigin(db,world,actor,choice,p=>originSceneClear(p,readScene(),clock()))
 }
+
+// Internal registration hook. The caller authenticates the initiating actor.
+// The trusted registry supplies the whole cohort, never the submitted form.
+// Keep point debits, addresses and initial positions in one transaction.
+export function reserveBirthCohort(db,world,actor,choice,readScene,clock=Date.now){
+ if(typeof actor!=='string'||!actor)throw Error('缺少出生登记身份');
+ db.exec('SAVEPOINT reserve_birth_cohort');
+ try{
+  const members=db.prepare(`SELECT actor FROM preview_birth_groups
+   WHERE cohort=(SELECT cohort FROM preview_birth_groups WHERE actor=?)
+   ORDER BY actor`).all(actor);
+  if(members.length<2)throw Error('缺少完整同胎登记');
+  const reserved=members.map(({actor:id})=>({
+   actor:id,point:reserveSceneOrigin(db,world,id,choice,readScene,clock)
+  }));
+  const first=reserved[0].point;
+  if(!first.home||reserved.some(r=>r.point.home!==first.home))throw Error('同胎住宅记录冲突');
+  db.exec('RELEASE reserve_birth_cohort');
+  return reserved
+ }catch(error){
+  db.exec('ROLLBACK TO reserve_birth_cohort; RELEASE reserve_birth_cohort');
+  throw error
+ }
+}

@@ -52,3 +52,36 @@ test('recheck movement before debit and move new actors to another safe site',{s
  assert.equal(read().points,1);
  assert.deepEqual(attempt(()=>{throw Error('should not query')}),alternate)
 });
+
+import {reserveBirthCohort} from '../development/society/origin-scene.mjs';
+test('registered triplets commit together and retry without changing any position or balance',{skip:!national},t=>{
+ const world=region(simulate(0));
+ world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec(originSchema);
+ db.exec(`INSERT INTO preview_origins VALUES
+  ('a',4,0,1,NULL,NULL,NULL),('b',3,1,1,NULL,NULL,NULL),
+  ('c',2,2,1,NULL,NULL,NULL),('d',4,3,1,NULL,NULL,NULL);
+  INSERT INTO preview_birth_groups VALUES ('a','same'),('b','same'),('c','same')`);
+ const choice={state:seats[0].state,city:0,ward:0};
+ const run=(actor,read=()=>frame)=>reserveBirthCohort(db,world,actor,choice,read,()=>120);
+ const all=()=>db.prepare('SELECT * FROM preview_origins ORDER BY actor').all();
+ const before=all();
+ assert.throws(()=>run('d'),/同胎登记/);
+ assert.throws(()=>run('b'),/点数不足/);
+ assert.deepEqual(all(),before);
+ db.exec("UPDATE preview_origins SET points=3 WHERE actor='c'");
+ const ready=all();
+ let calls=0;
+ assert.throws(()=>run('a',()=>++calls>2?{...frame,complete:false}:frame),/现场/);
+ assert.deepEqual(all(),ready);
+ const settled=run('c');
+ assert.deepEqual(settled.map(r=>r.actor),['a','b','c']);
+ assert.equal(new Set(settled.map(r=>r.point.home)).size,1);
+ assert.equal(new Set(settled.map(r=>[r.point.x,r.point.y].join())).size,3);
+ assert.deepEqual(all().map(r=>r.points),[1,0,0,4]);
+ db.exec("UPDATE preview_origins SET x=10,y=20 WHERE actor='b'");
+ const moved=all();
+ assert.deepEqual(run('a',()=>{throw Error('unexpected scene read')}),settled);
+ assert.deepEqual(all(),moved)
+});
