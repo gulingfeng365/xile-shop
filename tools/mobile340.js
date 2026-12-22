@@ -372,3 +372,29 @@ lab.continuity354=()=>{
  change340(at+201);updateSilverBus(at+201);
  return !silverRide&&!readBoardedRide(sessionStorage,testScope)
 };
+lab.signal355=()=>{
+ const saved=society,orders=dutyOrders,node={x,y,key:'street-test'};
+ try{
+  let calendar=2700000000000,motion=2000;
+  society={...society,npcWorldTime:()=>calendar,trafficTime:()=>motion};
+  dutyOrders=[];
+  const rule=()=>streetInstruction(node,[]);
+  const a=rule();calendar+=100000;const b=rule();
+  motion=4000;const c=rule();
+  dutyOrders=[{key:node.key,at:calendar-150000,until:calendar+120000,mode:'南北放行'}];
+  const d=rule();calendar+=119999;const e=rule();calendar++;
+  const f=rule();motion=null;
+  return [a,b,c,d,e,f,rule()]
+ }finally{society=saved;dutyOrders=orders}
+};
+lab.stall355=driving=>{
+ if(driving){
+  const ex=expressLinks().map(l=>tollExercise(l,false)).find(Boolean);
+  roadTrip=ex.q;car=true
+ }else down.add('KeyD');
+ const pos=()=>driving?roadTrip.at:x;
+ const a=pos(),t=performance.now();
+ last=t-600000;frame(t);
+ const b=pos();frame(t+120);
+ return [a,b,pos()]
+};
