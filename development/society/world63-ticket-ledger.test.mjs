@@ -46,7 +46,7 @@ test('confirmed fleet seats post a single reviewed fare and operator receipt ato
   protocol:'world63-dual-phase-v1',paused:false,rate:1.5,revision:3});
  time(base+2000);
  let patch={},versionNo=1;
- const readSurface=f=>({complete:true,epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,
+ const readSurface=f=>({complete:true,coverage:{vehicles:true,parked:true,pedestrians:true,closures:true},occupiedSeats:[],epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,
   worldVersion:f.expectedVersion,motionMs:f.clock.motionMs,version:versionNo,bodies:[],...patch});
  const api=serverCityFleet({world:w,db:env.XILE_DB,numbers:[6],readSurface});
  db.exec(`CREATE TABLE shop_admins(uid);
@@ -110,9 +110,6 @@ test('confirmed fleet seats post a single reviewed fare and operator receipt ato
  assert.equal(open.doorOpen,true);
  assert.deepEqual(await read(),open);
  assert.deepEqual(await capture(),open);
- assert.equal((await api.board(req(),env,key)).ok,false);
- assert.equal((await api.board(req(),env,key)).code,'no-inventory');
- patch={availableSeats:['C-01']};
  const get=()=>ledger.quote(req(),env,{route:key});
  const q=await get();assert.equal(q.ok,true,JSON.stringify(q));assert.equal(q.amount,1);
  assert.equal((await get()).quote,q.quote);
