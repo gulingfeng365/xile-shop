@@ -398,3 +398,149 @@ lab.stall355=driving=>{
  const b=pos();frame(t+120);
  return [a,b,pos()]
 };
+lab.ferry355=()=>{
+ coastService=createCoastFerry(world);
+ if(!coastService)throw Error('no route');
+ const half=coastService.result.period/2;
+ const real=Date.now,log=[];
+ let tick=100;
+ society.trafficTime=()=>tick;
+ Date.now=()=>1700000000000+tick;
+ try{
+  for(let i=0;i<2;i++){
+   const boat=coastService.at(tick);
+   [x,y]=boat.pier;
+   draw(performance.now());
+   if(!boardCoast(tick,null))throw Error('board '+JSON.stringify(coastRendered));
+   const at=half*(i+1);
+   while(tick<at-1){
+    tick=Math.min(at-1,tick+500);
+    updateCoastRide();
+    if(!coastRide)throw Error('early');
+   }
+   tick=at+1;
+   const target=coastService.at(tick);
+   const [a,b]=target.pier;
+   roadBodies=[{x:a,y:b,c:1,s:0,halfLength:20,halfWidth:5}];
+   updateCoastRide();
+   if(!coastRide)throw Error('blocked');
+   roadBodies=[];
+   updateCoastRide();
+   if(coastRide||x!==a||y!==b)throw Error('arrival');
+   log.push([boat.atPort,target.atPort,at]);
+  }
+ }finally{Date.now=real}
+ return log
+};
+import {roadCenter as center356} from './city2d-streets.js?v=w63owner2-r149-pr71';
+lab.bend356=(dir,block)=>{
+ const [i,j,v]=dir>0?[8349,10885,90]:[10633,10691,605],tile=world.at(i*840+420,originY(j)+300);
+ const cx=u=>tile.x+center356(tile,u)-36*dir;
+ const spot={x:cx(v),y:tile.y+v,heading:dir*Math.PI/2};
+ testMe={caravan:{model:0,plate:'测试356',city:0,purchased:1,rentedUntil:1000000}};
+ society={...society,canDrive:n=>n===0,tradeSnapshot:()=>({...state340(),now:2,me:testMe})};
+ const title=registeredTitle(0);
+ registeredParked={...title,spot,scope:testScope};
+ x=spot.x-36*dir;y=spot.y;roadBodies=[];roadWalkers=[];
+ waypoint={...spot,depotKey:title.key,pickup:true};
+ setCar(true);
+ if(!car||drivingRegistered!==title.key)throw Error('door '+JSON.stringify([spot,x,y,title]));
+ const u=v+dir*154;
+ if(block)roadBodies.push({x:cx(u),y:tile.y+u,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'});
+ const h=spot.heading+Math.PI/90;
+ stick=[Math.cos(h),Math.sin(h)];
+ let peak=0,err=0,off=0,steps=0;
+ for(;steps<300&&dir*(y-spot.y)<278;steps++){
+  update(.016);
+  peak=Math.max(peak,Math.abs(bodyYaw-heading));
+  err=Math.max(err,Math.abs(x-cx(y-tile.y)));
+  if(driveSurface(tile,x,y)!=='paved')off++;
+  if(steps>10&&!throttle)break
+ }
+ draw(performance.now());
+ return {dir,block,model:cars[0][0],steps,peak,err,off,travel:dir*(y-spot.y),bend:tile.place?.bend}
+};
+lab.world356=()=>world;
+lab.resume356=resumeAmbientGround;
+import {spines as spines356} from './city2d-network.js?v=w63owner2-r149-pr71';
+import {streetDriveBoxes as boxes356} from './city2d-drive-ground.js?v=w63owner2-r149-pr71';
+lab.ramp356=(vertical,d,block)=>{
+ let tile;
+ outer:for(const s of spines356)for(let j=s.top;j<s.top+60;j++){
+  const t=world.at(s.i*840+420,originY(j)+300);
+  if(t?.network?.tunnel){tile=t;break outer}
+ }
+ const u=tile.x+420,v=tile.y+rail.mid;
+ x=u+d*(vertical?-108:-380);y=v+d*(vertical?-400:188);
+ bodyYaw=heading=vertical?d*Math.PI/2:d===1?0:Math.PI;
+ car=true;roadBodies=[];roadWalkers=[];throttle=100;toggleRamp();down.add('KeyW');
+ const plan=rampPlan(tile,x,y,heading);
+ if(!plan)throw Error('missing ramp');
+ if(block){const [a,b]=rampPoint(plan,plan.lead+plan.radius);roadBodies.push({x:a,y:b,c:1,s:0,halfLength:7,halfWidth:7,kind:"pedestrian",level:"surface"})}
+ let err=0,delta=0,n=0;
+ for(;n<420&&planned;n++){
+  const prior=bodyYaw;
+  update(.02);
+  const [a,b]=rampPoint(plan,ramp?.distance??plan.length);
+  err=Math.max(err,Math.hypot(x-a,y-b));
+  delta=Math.max(delta,Math.abs(Math.atan2(Math.sin(bodyYaw-prior),Math.cos(bodyYaw-prior))))
+ }
+ return {near:boxes356(tile).filter(([a,b,w,h])=>Math.abs(tile.x+a+w/2-x)<70+w/2&&Math.abs(tile.y+b+h/2-y)<70+h/2),spot:[x-tile.x,y-tile.y],u,v,n,err,delta,heading,phase:canvas.dataset.ramp,throttle}
+};
+import {avenues as avenues356} from './city2d-corridors.js?v=w63owner2-r149-pr71';
+lab.sweep356=()=>{
+ let count=0,bad=[],cities=new Set();
+ for(const s of spines356){
+  const j=avenues356.find(a=>a.city===s.city&&!a.tram)?.j;
+  if(!Number.isFinite(j))continue;
+  const tile=world.at(s.i*840+420,originY(j)+300);
+  if(!tile?.network?.tunnel)continue;
+  cities.add(s.city);
+  install356(tile);
+  for(const d of [1,-1])for(const vertical of [true,false]){
+   const plan=rampPlan(tile,tile.x+420+d*(vertical?-108:-380),tile.y+360+d*(vertical?-400:188),vertical?d*Math.PI/2:d===1?0:Math.PI);
+   if(!plan)throw Error('plan');
+   count++;
+   let [a,b]=rampPoint(plan,0);
+   for(let i=1;i<plan.length+1;i++){
+    const [x,y]=rampPoint(plan,Math.min(i,plan.length));
+    if(!clearDriveHull(world,[54,20],x,y,Math.atan2(y-b,x-a))){
+     bad.push([s.city,s.i,j,d,vertical,Math.round(x-tile.x),Math.round(y-tile.y)]);break
+    }
+    a=x;b=y
+   }
+  }
+ }
+ return [count,cities.size,bad.length,bad.slice(0,5)]
+};
+import {installStreetLights as install356} from './city2d-streets.js?v=w63owner2-r149-pr71';
+lab.cruise356=()=>{
+ let routes=0,bends=0,maxAngle=0,maxGap=0;
+ for(const l of expressLinks()){
+  const q=motorway(...seats[l.from].center.map(n=>n*24000),l.to,{surveyOnly:true,expressId:l.id});
+  if(!q)continue;
+  routes++;
+  for(let i=0;i<500;i++){
+   const at=i*q.length/500,p=q.point(at),b=q.point(at+q.length/500);
+   const turn=Math.atan2(Math.sin(b.heading-p.heading),Math.cos(b.heading-p.heading));
+   if(Math.abs(turn)<.003||q.gates.some(g=>g.at>=at&&g.at<=at+q.length/500+1000))continue;
+   let lo=at,hi=at+q.length/500;
+   while(hi-lo>1){
+    let mid=(lo+hi)/2;
+    if(Math.abs(q.point(mid).heading-p.heading)<.0001)lo=mid;else hi=mid
+   }
+   q.gates=q.gates.filter(g=>g.at>=at);q.at=lo;q.speed=410;q.cruise=true;
+   let prev=q.point(q.at,q.side);
+   for(let k=0;k<60;k++){
+    const step=driveRoad(q,.02,false,0,false,false,660,410),now=q.point(q.at,q.side);
+    const d=now.heading-prev.heading;
+    maxAngle=Math.max(maxAngle,Math.abs(Math.atan2(Math.sin(d),Math.cos(d))));
+    maxGap=Math.max(maxGap,Math.hypot(now.x-prev.x,now.y-prev.y));
+    if(step.heading!==now.heading||!step.delta)throw Error('cruise');
+    prev=now
+   }
+   bends++;break
+  }
+ }
+ return {routes,bends,maxAngle,maxGap}
+};

@@ -23,6 +23,11 @@ export function crossing(tile){
 }
 export function cameraAt(node,dir){
  const axis=dir%2,d=dir<2?1:-1;
+ // A grade-separated crossing has four curved slip roads. Mount the
+ // camera on the outside verge beyond their swept vehicle envelopes.
+ if(node.road?.spine&&node.road.avenue&&!node.road.avenue.tram&&!node.signal){
+  return {id:node.key+'-'+dir,x:node.x-d*243,y:node.y+(axis?-d:d)*253,dir}
+ }
  const side=node.widths[axis]+18;
  const ahead=Math.max(node.widths[1-axis]+13,node.bars[axis]-43);
  const dx=axis?-side:-ahead,dy=axis?-ahead:side;
