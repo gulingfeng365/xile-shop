@@ -73,6 +73,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function renderJournal(){
   const snapshot=journal.state();
   const box=card('正式个人记录','仅当前账号可见，按各类别由近到远。记录查询不会代办。');
+  box.dataset.personalJournal='';
   const birth=data?.me?.birthHome;
   if(birth)el(box,'p','出生住宅 · '+birth.floor+'楼 '+birth.room+'室');
   if(birth||data?.life?.generation===1||data?.me?.generation===1){
@@ -125,13 +126,27 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    ()=>journal.load(()=>{if(dialog.open&&tab===3&&data)render()}),snapshot.status==='busy');
  }
  if(journal){
-  dialog.addEventListener('close',()=>journal.reset());
+  dialog.addEventListener('close',resetPersonalView);
   document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){journal.reset();if(dialog.open&&tab===3)render()}
+   if(document.hidden){resetPersonalView();if(dialog.open&&tab===3)render()}
   });
+ }
+ function resetPersonalView(){
+  journal?.reset();
+  officialShelf={state:'idle'};
+  body.querySelector('[data-personal-shelf]')?.remove();
+  body.querySelector('[data-personal-journal]')?.remove()
+ }
+ function observePersonalScope(next){
+  if(next!==visualReturnScope)resetPersonalView();
+  visualReturnScope=next
  }
  function renderOfficialShelf(){
   const shelf=card('官网背包','这里仅查看。要吃喝，请打开地图上的「背包与装备」，会直接使用官网库存；其他物品不复制到地图背包。');
+  shelf.dataset.personalShelf='';
+  if(world63OwnerPlay&&(!visualReturnScope||document.hidden)){
+   el(shelf,'p','等待确认当前角色。');return
+  }
   if(officialShelf.state==='error')el(shelf,'p','官网背包暂不可用，未将它当成空背包。');
   if(officialShelf.state==='ready'){
    if(!officialShelf.items.length)el(shelf,'p','当前没有可用的官网商品。');
@@ -139,7 +154,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(officialShelf.truncated)el(shelf,'small','仅显示前 100 种，不能视作完整背包。');
   }
   button(shelf,officialShelf.state==='busy'?'正在读取官网背包…':'读取官网背包', async()=>{
-   officialShelf={state:'busy'}; if(dialog.open&&tab===3)render();
+   const scope=visualReturnScope;
+   if(!shelf.isConnected||document.hidden||world63OwnerPlay&&!scope)return;
+   const pending=officialShelf={state:'busy'};
+   const current=()=>officialShelf===pending&&scope===visualReturnScope&&!document.hidden&&dialog.open&&tab===3; if(dialog.open&&tab===3)render();
    try{
     const r=await fetch(endpoint+'/official-backpack',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(4500)});
     if(!r.ok)throw Error('official backpack unavailable');
@@ -148,8 +166,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
        !Array.isArray(value.items)||value.items.length>100||
        value.items.some(p=>typeof p?.id!=='string'||typeof p?.name!=='string'||
         !Number.isSafeInteger(p?.quantity)||p.quantity<=0))throw Error('official backpack invalid');
+    if(!current())return;
     officialShelf={state:'ready',items:value.items,truncated:value.truncated};
-   }catch{officialShelf={state:'error'}}
+   }catch{if(!current())return;officialShelf={state:'error'}}
    if(dialog.open&&tab===3)render()
   },officialShelf.state==='busy');
  }
@@ -250,7 +269,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};
  function show(n=tab){
-  if(n!==tab)journal?.reset();
+  if(n!==tab)resetPersonalView();
   offer=null;
   tab=n;body.scrollTop=0;render()
  }
@@ -1093,7 +1112,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      (!!result.me||result.admission==='new-player');
    if((world63ReadOnly||world63OwnerPlay)&&['world-not-ready','new-player'].includes(result.admission)){
     strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;journal?.reset();data=null;officialFarm=null;
-    visualReturnScope=world63OwnerPlay?result.visualReturnScope??null:null;
+    observePersonalScope(world63OwnerPlay?result.visualReturnScope??null:null);
     officialShelf={state:'idle'};
     if(world63OwnerPlay)showCommunications(false);
     status.textContent='正式登录 · '+(result.admission==='new-player'?'暂无地图存档':'世界尚未初始化')+
@@ -1106,7 +1125,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;visualReturnScope=result.visualReturnScope??null}
+   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null)}
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
    clearTimeout(endTimer);
@@ -1140,7 +1159,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
-    visualReturnScope=null;npcAgeOrigin=null;
+    observePersonalScope(null);npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
     // A stale shared GET cannot cancel a newer foreground authorization.
     if(issuedGearEpoch===ownerLease.epoch()){
@@ -1161,7 +1180,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }
  }
  function open(c,k,index,section=1,stand){
-  journal?.reset();
+  resetPersonalView();
   selectedStand=stand;
   if(section===12)associationPage.index=2;
   clear();
@@ -1195,7 +1214,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;visualReturnScope=null;showCommunications(false)
+    sessionRejected=true;observePersonalScope(null);showCommunications(false)
    }
   }});
  if(world63OwnerPlay){
