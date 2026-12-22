@@ -7,7 +7,7 @@ function normalize(r){
  const {state,seq,route,from,to,x,y,leaseId,vehicleId,cycle}=r;
  const foot=state==='walking'||state==='waiting';
  if(!foot&&state!=='riding'&&state!=='awaiting-exit')return null;
- const point={state};
+ const point={ok:true,state};
  if(state!=='awaiting-exit'){
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
   Object.assign(point,{x,y})
