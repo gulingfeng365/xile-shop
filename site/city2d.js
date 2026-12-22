@@ -5862,7 +5862,7 @@ const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
 const pocketFootAllowed=()=>world63OwnerPlay&&pocketFootRoute($,waypoint)&&!streetTramRide&&canPlanAtFeet();
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden,autoNavKeepsMoving(),pocketFootAllowed());
 const footRoutePaused=()=>paused(pocketFootAllowed());
-let personalWalkActive=false;
+let personalWalkActive=false,blockedFootApproach=false;
 function withinUsableDoor(point){
  if(indoor()||!canPlanAtFeet()||Math.hypot(x-point.x,y-point.y)>=29||$('action').disabled)return false;
  const id=near(),door=id&&local()[id];
@@ -5900,6 +5900,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  setMarker:setWaypoint,
  clearMarker:marker=>{if(waypoint===marker){setWaypoint(null);refresh()}},
  publish:update=>{
+  blockedFootApproach=update?.mode==='步行'&&update.state==='blocked';
   personalWalkActive=update?.mode==='步行'&&['walking','waiting','blocked'].includes(update.state);
   journeyHud.hidden=!update;
   if(!update){retryJourney.hidden=true;return}
@@ -6697,6 +6698,38 @@ function scheduleQueueSurvey(trip,aboard=false){
  };
  setTimeout(work,12)
 }
+// A distant stop may sit several blocks past a permanently obstructed
+// bend. Rebuild just the remaining walk, never a vehicle or an arrival.
+function resurveyBlockedApproach(trip,curb){
+ const point=waypoint?.station?.point;
+ if(!blockedFootApproach||!curb||!point?.exactBusPoint||!point.walkingProof||
+    point.x!==curb.x||point.y!==curb.y||waypoint.name!==trip.leg.from||
+    document.hidden||footRoutePaused()||!canPlanAtFeet()||!trip.scope||
+    society?.visualReturnScope()!==trip.scope||society.sessionRejected()||
+    !society.live()||society.roadClockPaused()!==false||silverRightSurvey.relevant(curb.x,curb.y)){
+  delete trip.curbSurvey;return
+ }
+ const rev=world.busGroundRevision?.()??0;
+ let job=trip.curbSurvey;
+ if(!job||job.scene!==world||job.rev!==rev||job.x!==x||job.y!==y||job.point!==point||
+    job.proof!==point.walkingProof||job.u!==curb.x||job.v!==curb.y){
+  if(performance.now()<(trip.nextCurbSurvey??0))return;
+  // Freeze local obstructions for this search only. Every selected step
+  // goes through the live swept collision checks in startFootSegment.
+  const obstacles=roadBodies.filter(b=>b&&b.level!=='underpass'&&Math.hypot(b.x-x,b.y-y)<800).map(b=>({...b}));
+  const search=surveyBoardingWalk({x,y},{x:curb.x,y:curb.y},{width:world.w,sliceMs:3,
+   passable:(u,v)=>walkable(u,v,0)&&!occupiedLanding(obstacles,u,v),
+   roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
+  job=trip.curbSurvey={scene:world,rev,x,y,point,proof:point.walkingProof,u:curb.x,v:curb.y,search};
+ }
+ const {done,value}=job.search.next();
+ if(!done)return;
+ delete trip.curbSurvey;
+ trip.nextCurbSurvey=performance.now()+6000;
+ if(!value||world.busGroundRevision&&world.busGroundRevision()!==rev)return;
+ point.walkingProof=value;
+ transitGuide.retry()
+}
 function updateAutoTrip(){
  if(!autoTrip)return;
  canvas.dataset.autoTrip=autoTrip.state;
@@ -6811,6 +6844,7 @@ function updateAutoTrip(){
  if(autoTrip.state==='approach'){
   const station=transportStops.get(autoTrip.leg.from);
   const curb=transitPlatformPoint(station,'公交');
+  if(blockedFootApproach||autoTrip.curbSurvey)resurveyBlockedApproach(autoTrip,curb);
   if(curb&&!needsCurbApproach(autoTrip.leg,curb)&&Math.hypot(x-curb.x,y-curb.y)<29&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
    transitGuide.cancel();autoTrip.state='wait';
    tell('已到 '+autoTrip.leg.from+'，正在候车。');
