@@ -716,13 +716,17 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   const railArrived=me=>!!railTrip&&(me?.generation??0)===railTrip.generation&&
    !me?.railJourney&&Array.isArray(me?.railHistory)&&me.railHistory.some(row=>
     sameRail(row)&&Number.isSafeInteger(row.arrivedAt)&&row.arrivedAt>=0);
+  const metroArrived=me=>!!metroRide&&me?.metro2History?.id===metroRide.id&&
+   me.metro2History.to===metroRide.to&&Number.isFinite(me.metro2History.at);
   const checkTime=passengerClock?.(me=>{
    if(railTrip){
     const live=railwayPassage(me.railJourney,line,me.generation);
     return railArrived(me)||sameRail(live)&&live.departMotion===railTrip.departMotion&&
      live.arriveMotion===railTrip.arriveMotion
    }
-   if(metroRide)return me.metro2Journey?.id===metroRide.id||me.metro2History?.id===metroRide.id;
+   if(metroRide)return me.metro2Journey?
+    ['id','from','to','generation','depart','until','motionProtocol'].every(k=>me.metro2Journey[k]===metroRide[k]):
+    metroArrived(me);
    return true
   });
   if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
@@ -1027,7 +1031,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
    finishing=true;
    if(metroRide){
     const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);
-    if(result?.me?.metro2History?.id!==metroRide.id){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}
+    if(!metroArrived(result?.me)){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}
    }
    if(journey){
     await journey;

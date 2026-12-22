@@ -7,6 +7,7 @@ lab.monitor=()=>{
   sample.me={...testMe};
   if(mode==='late')sample.trafficClock.motionMs+=900000;
   if(mode==='paused'){sample.paused=sample.trafficClock.paused=true;sample.trafficClock.rate=0}
+  if(mode==='different'&&testMe.metro2Journey)sample.me.metro2Journey={...testMe.metro2Journey,until:testMe.metro2Journey.until+1};
   if(mode==='different')sample.me.railJourney={...testMe.railJourney,id:'other'};
   return sample
  };

@@ -32,7 +32,7 @@ for i,mode in enumerate(['G102','K102','metro','tram']):
  p.evaluate("lab.mode('paused')")
  p.wait_for_function('lab.snapshot()[3]>=2')
  assert p.evaluate('lab.snapshot()')[:3]==b[:3]
- if mode in ['G102','K102']:
+ if mode in ['G102','K102','metro']:
   p.evaluate("lab.mode('different')")
   p.wait_for_function('lab.snapshot()[3]>=3')
   assert p.evaluate('lab.snapshot()')[:3]==b[:3]
