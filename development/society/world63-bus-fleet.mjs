@@ -1,3 +1,6 @@
+import {readClock} from './worker.mjs';
+import {dualPhaseV1} from './world-clock-contract.mjs';
+import {readWorld63Epoch} from './world63-visual-return.mjs';
 // Workload for the private simulation owner. Never import this into browser code.
 // R357 routes are independent of retired apricot-north-bus:06 geometry.
 import {surveyLine,fleet} from '../../site/city2d-apricot-network.js';
@@ -126,10 +129,14 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   if(env?.XILE_DB!==db||typeof key!=='string'||!byRoute.has(key))return denied('invalid-service');
   const f=await readSceneFrame(req,env);
   if(!f.ok)return f;
+  return captureFrame(f,key,write);
+ }
+ async function captureFrame(f,key,write,verify){
   const current=scene(f,key);
   if(!current)return denied('vehicle-unavailable');
   const {bus}=current;
   const surface=await readSurface(f,bus.vehicleId);
+  if(verify&&!await verify())return denied('scene-changed');
   const token=await seal(f,current,surface,write);
   if(!token)return denied('surface-unavailable');
   const row=await last(f,bus.vehicleId),old=row&&JSON.parse(row.body);
@@ -388,5 +395,52 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   if(!result.ok&&(!frame.ok||!frame.doorOpen))return state;
   return result.ok?{...await status(req,env),stop:result.stop}:result;
  };
- return Object.freeze({capture:invoke(true),read,board,resume,release,status,wait,tick,place:walk('place'),step:walk('step')});
+ // Run from the private serial world owner only. No session retention, fare,
+ // boarding or player mutation. Never reconstruct a missed historical frame.
+ let observing=false;
+ async function observeArrivals(env){
+  if(env?.XILE_DB!==db||observing)return denied('owner-unavailable');
+  observing=true;
+  try{
+   const clock=await readClock(env);
+   if(clock.paused||clock.protocol!==dualPhaseV1||!natural(clock.revision)||!natural(clock.motionMs))
+    return denied('motion-unavailable');
+   const start=await readWorld63Epoch(db);
+   if(!start)return denied('epoch-required');
+   const id=start.request_id+':'+start.world_ms;
+   const head=await db.prepare("SELECT version,json_extract(body,'$.now') AS processed FROM society_world WHERE singleton=1").first();
+   if(!natural(head?.version)||!head.version||!natural(head.processed)||head.processed>clock.worldMs)
+    return denied('world-unavailable');
+   const {results}=await db.prepare(`SELECT DISTINCT r.route_key,r.vehicle_id,r.cycle,r.to_stop
+    FROM world63_confirmed_bus_rides r JOIN world63_bus_board_evidence b ON b.lease_id=r.lease_id
+    JOIN world63_bus_motion m ON m.lease=r.lease_id AND m.receipt=r.boarding_receipt
+    LEFT JOIN world63_bus_arrival_windows w ON w.lease_id=r.lease_id
+    WHERE r.world_epoch=? AND r.clock_revision=? AND r.geometry_digest=? AND r.topology_version=?
+     AND r.arrival_phase<=? AND r.delivered_motion_ms IS NULL AND w.lease_id IS NULL`)
+    .bind(id,clock.revision,await geometry,topology,clock.motionMs).all();
+   const f=Object.freeze({ok:true,epoch:Object.freeze({id:start.request_id,at:start.world_ms}),
+    clock:Object.freeze(clock),expectedVersion:head.version});
+   let sampled=0,opened=0;
+   for(const row of results){
+    const info=byRoute.get(row.route_key);
+    if(!info)continue;
+    const {table,run}=info,next=table.runs[table.runs.indexOf(run)+1];
+    if(!next||next.dir!==run.dir||next.from!==row.to_stop)continue;
+    const key=next.r.key,current=scene(f,key);
+    if(!current?.dwell||current.bus.vehicleId!==row.vehicle_id||current.bus.cycle!==row.cycle)continue;
+    const event=await captureFrame(f,key,true,async()=>{
+     const end=await readWorld63Epoch(db),now=await readClock(env);
+     return end?.request_id===start.request_id&&end.world_ms===start.world_ms&&!now.paused&&
+      now.protocol===clock.protocol&&now.revision===clock.revision&&now.rate===clock.rate&&
+      now.worldMs>=clock.worldMs&&now.motionMs>=clock.motionMs&&now.motionMs-clock.motionMs<=100;
+    });
+    if(!event.ok)return event;
+    sampled++;
+    if(event.doorOpen)opened++;
+   }
+   return {ok:true,sampled,opened};
+  }catch{return denied('observer-unavailable')}
+  finally{observing=false}
+ }
+ return Object.freeze({observeArrivals,capture:invoke(true),read,board,resume,release,status,wait,tick,place:walk('place'),step:walk('step')});
 }
