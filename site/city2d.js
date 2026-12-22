@@ -116,7 +116,7 @@ let gear;
 import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {address,frontage,counters,industries as products} from './city2d-jobs.js';
-import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs,createGearResumeCache} from './city2d-online.js';
+import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71';
 import {connect} from './city2d-society.js';
 let weather=[],society,development={},companyList=[],streetEvents=[];
@@ -289,15 +289,6 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
 const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
-const gearResume=createGearResumeCache({storage:()=>sessionStorage});
-const gearScope=()=>society?.visualReturnScope()||society?.ownerSuperWalkScope()||null;
-const gearHeld=()=>world63OwnerPlay&&gearResume.equipped(gearScope());
-function syncGearResume(equipped=society?.ownerSuperWalkEquipped()===true||society?.ownerSuperWalkIntended()===true){
- const scope=gearScope();
- if(!world63OwnerPlay||!scope)return;
- if(equipped)gearResume.save(scope,true);
- else if(society?.ownerSuperWalkAllowed()===true)gearResume.save(scope,false);
-}
 function closeNavDialogs(){
  closeDialog($('travel'));
  closeDialog($('autoTripApproval'));
@@ -1654,8 +1645,8 @@ function update(dt){
   const {exerting:requested,sprint,walking,pace,pathPace}=footGait({
    wantsRun:wants&&!waterBefore,moving:!!(a||b||path.length),outside:!car&&!indoor(),formal:world63OwnerPlay,stride,seconds:dt,alreadyRan:frameSprintSeconds});
   exerting||=requested;
-  const fast=superWalkPaces(pace,pathPace,{authorized:world63OwnerPlay&&(society?.ownerSuperWalkAllowed()||gearHeld()),
-   equipped:gear?.superWalkEquipped()||gearHeld(),focused:!document.hidden,land:!indoor()&&!waterBefore&&
+  const fast=superWalkPaces(pace,pathPace,{authorized:world63OwnerPlay&&society?.ownerSuperWalkAllowed()===true,
+   equipped:gear?.superWalkEquipped(),focused:!document.hidden,land:!indoor()&&!waterBefore&&
     (!coastService||!nearCoastFerry(x,y)),
    freeFoot:!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!trainRide&&!silverRide&&!nextMarchPoint&&!watching,
    sprint:wants});
@@ -3857,8 +3848,6 @@ function frame(t){
   if(seated&&canvas.dataset.benchSeated!==seated)canvas.dataset.benchSeated=seated;
   else if(!seated&&canvas.dataset.benchSeated)delete canvas.dataset.benchSeated;
   gear?.syncOwnerEquipment();
-  syncGearResume();
-  if(society?.sessionRejected())gearResume.clear();
   if(autoTrip&&manual&&!silverRide)cancelAutoTrip();
   let serviceChanged=false;
   // Only one local service validation budget may run on each frame.
@@ -8543,16 +8532,11 @@ if(talk&&!world63ReadOnly&&(!world63ScopedPlay||world63OwnerPlay))setupNpcDialog
 
 gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&!paused()&&society?.live(),tell,clearInput,{
  official:world63OwnerPlay,
- ownerSuperWalkAllowed:()=>society?.ownerSuperWalkAllowed()===true||gearHeld(),
+ ownerSuperWalkAllowed:()=>society?.ownerSuperWalkAllowed()===true,
  ownerSuperWalkIntended:()=>society?.ownerSuperWalkIntended()===true,
- ownerSuperWalkEquipped:()=>society?.ownerSuperWalkEquipped()===true||gearHeld(),
- ownerSuperWalkScope:()=>society?.ownerSuperWalkScope()||gearScope(),
- setOwnerSuperWalkIntent:(value,scope)=>{
-  const ok=society?.setOwnerSuperWalkIntent(value,scope)===true;
-  if(value===false)gearResume.save(scope||gearScope(),false);
-  else if(ok)gearResume.save(scope||gearScope(),true);
-  return ok||value===false&&gearHeld();
- },
+ ownerSuperWalkEquipped:()=>society?.ownerSuperWalkEquipped()===true,
+ ownerSuperWalkScope:()=>society?.ownerSuperWalkScope()??null,
+ setOwnerSuperWalkIntent:(value,scope)=>society?.setOwnerSuperWalkIntent(value,scope)===true,
  refreshOwnerEquipment:()=>society?.refreshOwnerEquipment(),
  confirmOwnerSuperWalk:async()=>{const r=await society?.refreshOwnerEquipment(true);return r?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed()===true},
  officialIdentity:()=>society?.visualReturnScope(),
@@ -8948,19 +8932,8 @@ society=connect((target,navigate,source)=>{
  return first?{...first,name:lot.name}:null
 });
 for(const dialog of document.querySelectorAll('dialog'))bindDialogDismiss(dialog);
-document.addEventListener('visibilitychange',()=>{
- const scope=gearScope();
- if(!world63OwnerPlay||!scope)return;
- if(document.hidden){
-  if(gearHeld()||society?.ownerSuperWalkIntended()===true||society?.ownerSuperWalkEquipped()===true)gearResume.save(scope,true);
-  return;
- }
- syncGearResume(gearHeld()||society?.ownerSuperWalkIntended()===true);
-});
 addEventListener('pageshow',()=>{
- if(document.hidden)return;
- syncGearResume(gearHeld()||society?.ownerSuperWalkIntended()===true);
- resumeMainFrame();
+ if(!document.hidden)resumeMainFrame();
 });
 function nearbyBoardableBus(){
  for(const bus of renderedBuses?.values?.()||[]){
