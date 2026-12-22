@@ -31,6 +31,20 @@ function bumperGap(a,b){
   headingDot:A.c*B.c+A.s*B.s,overlap:stationaryRoadOverlap(A,B),A,B};
 }
 
+function laneDistance(a,b,p=bumperGap(a,b)){
+ if(a.axis!==b.axis||![0,1].includes(a.axis))return p.lat;
+ const across=a.axis===0?Math.abs(a.y-b.y):Math.abs(a.x-b.x);
+ return p.gap<=2*vehicleFollowingGap?Math.min(across,p.lat):across
+}
+test('lane comparison keeps both close steering conflicts and distant same-lane opposition',()=>{
+ for(const axis of [0,1]){
+  const a={axis,x:0,y:0},b={axis,x:axis?72:640,y:axis?640:72};
+  assert.equal(laneDistance(a,b,{gap:500,lat:0}),72);
+  assert.equal(laneDistance(a,b,{gap:30,lat:3}),3);
+  assert.equal(laneDistance(a,{...b,[axis?'x':'y']:0},{gap:500,lat:75}),0)
+ }
+});
+
 function canvas(orbit=0){
  const fills=[];
  const noop=()=>{};
@@ -62,11 +76,10 @@ test('stopped and queuing vehicles keep a positive bumper gap and opposing noses
     if((actors[i].brake||actors[i].stopped||actors[j].brake||actors[j].stopped)&&p.gap<vehicleFollowingGap-1)
      assert.fail('queued vehicles closed inside the safe gap: '+JSON.stringify({t,gap:p.gap,a:actors[i].route,b:actors[j].route}));
    }
-   // For straight horizontal streets compare actual lanes. Projecting the
-   // steering angle of a merging bus across blocks produces false conflicts.
-   // Retain the original heading test for nearby vehicles and full hull checks.
-   const distantHorizontal=p.gap>840&&actors[i].axis===0&&actors[j].axis===0;
-   const lateral=distantHorizontal?Math.abs(actors[i].y-actors[j].y):p.lat;
+   // Steering through a taper points the tangent across unrelated lanes.
+   // Check the road axis on BOTH axes. Keep the local heading check as
+   // well whenever two braking envelopes can meet. Hull checks always run.
+   const lateral=laneDistance(actors[i],actors[j],p);
    if(p.headingDot<-.7&&lateral<Math.max(p.A.halfWidth,p.B.halfWidth)+4){
     opposingNose++;
     minOpposingClear=Math.min(minOpposingClear,p.gap);
