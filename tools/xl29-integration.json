@@ -21,26 +21,28 @@
       }
     },
     {
-      "pr": 321,
-      "sha": "a55fd52795789d49e4efa89163846a722c3fba24",
+      "pr": 327,
+      "sha": "028261c81308671d993c2877fbacce9472e6b52f",
       "files": {
-        "development/society/WORLD63_PRIVATE_BUS_SERVICE.md": "75d36c23c25d5bcd0143d59f5a4fff31fd388cf7",
+        "development/society/WORLD63_PRIVATE_BUS_SERVICE.md": "91c5034ec2f906eebf4c56508a765693a69768dc",
         "development/society/confirmed-bus-rides.mjs": "2a5d3b5c6504bdd93c6eeccdedb567d1c19339a0",
         "development/society/world63-bus-continuous-evidence.mjs": "fe22ed3af81ea64dbdec6d351e74e843368ca81f",
-        "development/society/world63-bus-fleet.mjs": "86ebb9bedb6cde8d2675159cbea01c90abb2a9d8",
-        "development/society/world63-bus-fleet.test.mjs": "b0a22a2b32d748616d424e2bcb5261f9b9bf035d",
+        "development/society/world63-bus-fleet.mjs": "7f481f007b749a022e6b19ba639bcf08abd309a4",
+        "development/society/world63-bus-fleet.test.mjs": "e766188a2d4b4ea182c4977f53257926489dd454",
         "development/society/world63-bus-inventory.mjs": "7a1eda57b16b450a8977de00b8925c88edee4261",
         "development/society/world63-bus-motion.mjs": "86a301c95ba92a7a3a21a7029cd8ba4f7db2ba1c",
         "development/society/world63-bus-motion.sql": "d446c8f43e0807bce102c9ae29baef0fc1393c95",
-        "development/society/world63-bus-service.mjs": "edd9c4e1e0f6ffe52b6c2e8cc6c2617117492b5c",
-        "development/society/world63-bus-service.test.mjs": "2b5a2faf9201cc114863ed34bbc77a4e3652f660",
+        "development/society/world63-bus-service.mjs": "f551ea2e417e5b23e44d0fcb38d680e23b677b4a",
+        "development/society/world63-bus-service.test.mjs": "b239c0a6eef29114cc23c85745055943e6cf6f6c",
         "development/society/world63-initial-placement.mjs": "b56ef63f18d1e520e025865a3ad31b8db982fa20",
         "development/society/world63-initial-placement.test.mjs": "e51e3ec4e9434c04097879be0b6bef219a7ddbe0",
         "development/society/world63-scene-authority.mjs": "45ead6948f9500c5594889e1489a090306695f9a",
         "development/society/world63-shared-confirmed-bus-seat.mjs": "7c1bf797f57f5d245e952adb36e29c9a8a22f560",
         "development/society/world63-shared-confirmed-bus-seat.test.mjs": "8aeee7c7bec9e2d11bfcb49120c85076355ab8d5",
         "development/society/world63-street-hop.mjs": "c69db907f76342964602c436b4ff6d58ecac3ffd",
-        "development/society/world63-street-hop.test.mjs": "2fa7e9af884ed33f2036817ed2260491037b4661"
+        "development/society/world63-street-hop.test.mjs": "2fa7e9af884ed33f2036817ed2260491037b4661",
+        "development/society/world63-bus-surface.mjs": "256e87fdf435139e80316f0edd4b1298d31da1f2",
+        "development/society/world63-bus-surface.test.mjs": "52d821ac173822be82e1093c92c82a05bb6ba9d0"
       }
     },
     {
@@ -112,6 +114,7 @@
     "tests/xl29-stride-phase.test.mjs",
     "tools/city2d-bus-demand-store.test.mjs",
     "tools/city2d-bus-demand.test.mjs",
-    "tests/xl29-ticket-resume.test.mjs"
+    "tests/xl29-ticket-resume.test.mjs",
+    "development/society/world63-bus-surface.test.mjs"
   ]
 }
