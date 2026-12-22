@@ -1,0 +1,66 @@
+-- Dormant candidate. Install only after the same authoritative motion owner
+-- can verify a real board receipt and atomically commit the destination curb.
+CREATE TABLE IF NOT EXISTS world63_confirmed_bus_rides(
+ lease_id TEXT PRIMARY KEY,
+ boarding_receipt TEXT NOT NULL UNIQUE,
+ foot_receipt TEXT UNIQUE, clock_revision INTEGER,
+ uid TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+ cid TEXT,
+ generation INTEGER NOT NULL CHECK(generation>=1),
+ world_epoch TEXT NOT NULL,
+ topology_version TEXT NOT NULL,
+ geometry_digest TEXT NOT NULL CHECK(length(geometry_digest)=64),
+ route_key TEXT NOT NULL CHECK(route_key='apricot-north-bus:06'),
+ vehicle_id TEXT NOT NULL CHECK(vehicle_id=route_key),
+ seat_id TEXT NOT NULL CHECK(length(seat_id) BETWEEN 1 AND 64),
+ cycle INTEGER NOT NULL CHECK(cycle>=0),
+ from_stop TEXT NOT NULL,
+ to_stop TEXT NOT NULL,
+ boarded_world_ms INTEGER NOT NULL CHECK(boarded_world_ms>=0),
+ boarded_motion_ms INTEGER NOT NULL CHECK(boarded_motion_ms>=0),
+ arrival_phase REAL NOT NULL CHECK(arrival_phase>boarded_motion_ms),
+ curb_x INTEGER NOT NULL,
+ curb_y INTEGER NOT NULL,
+ delivered_world_ms INTEGER,
+ delivered_motion_ms INTEGER,
+ CHECK(from_stop<>to_stop),
+ CHECK((delivered_world_ms IS NULL AND delivered_motion_ms IS NULL) OR
+       (delivered_world_ms IS NOT NULL AND delivered_motion_ms IS NOT NULL AND
+        delivered_world_ms>=boarded_world_ms AND delivered_motion_ms>=arrival_phase))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS world63_confirmed_bus_rides_active ON world63_confirmed_bus_rides
+ (uid,generation,world_epoch) WHERE delivered_world_ms IS NULL;
+-- The sealed topology is proof validation, not part of a physical seat ID.
+-- Both directions of the same vehicle cycle share this inventory.
+CREATE UNIQUE INDEX IF NOT EXISTS world63_confirmed_bus_seat_active ON world63_confirmed_bus_rides
+ (world_epoch,vehicle_id,cycle,seat_id) WHERE delivered_world_ms IS NULL;
+
+-- Private integration schema only. No HTTP handler or production migration.
+CREATE TABLE IF NOT EXISTS world63_bus_motion (
+ uid TEXT NOT NULL REFERENCES users(id),
+ cid TEXT NOT NULL, generation INTEGER NOT NULL CHECK(generation>0), world_epoch TEXT NOT NULL,
+ topology TEXT NOT NULL, revision INTEGER NOT NULL, seq INTEGER NOT NULL CHECK(seq>=0),
+ receipt TEXT NOT NULL UNIQUE, world_ms INTEGER NOT NULL, motion_ms INTEGER NOT NULL,
+ x INTEGER, y INTEGER, lease TEXT UNIQUE REFERENCES world63_confirmed_bus_rides(lease_id),
+ PRIMARY KEY(uid,cid,generation,world_epoch),
+ CHECK((lease IS NULL AND x IS NOT NULL AND y IS NOT NULL) OR
+       (lease IS NOT NULL AND x IS NULL AND y IS NULL))
+);
+-- The same SQL statement claims the seat and retires precisely the last step.
+CREATE TRIGGER IF NOT EXISTS world63_bus_board AFTER INSERT ON world63_confirmed_bus_rides
+WHEN NEW.foot_receipt IS NOT NULL BEGIN
+ UPDATE world63_bus_motion SET x=NULL,y=NULL,lease=NEW.lease_id,seq=seq+1,
+  receipt=NEW.boarding_receipt,world_ms=NEW.boarded_world_ms,motion_ms=NEW.boarded_motion_ms
+ WHERE uid=NEW.uid AND cid=NEW.cid AND generation=NEW.generation AND world_epoch=NEW.world_epoch
+  AND lease IS NULL AND receipt=NEW.foot_receipt AND revision=NEW.clock_revision
+  AND topology=NEW.geometry_digest AND motion_ms<=NEW.boarded_motion_ms AND world_ms<=NEW.boarded_world_ms;
+ SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'stale-foot') END;
+END;
+CREATE TRIGGER IF NOT EXISTS world63_bus_exit AFTER UPDATE OF delivered_motion_ms ON world63_confirmed_bus_rides
+WHEN OLD.foot_receipt IS NOT NULL AND OLD.delivered_motion_ms IS NULL AND NEW.delivered_motion_ms IS NOT NULL BEGIN
+ UPDATE world63_bus_motion SET x=OLD.curb_x,y=OLD.curb_y,lease=NULL,seq=seq+1,
+  receipt='exit:'||OLD.lease_id,world_ms=NEW.delivered_world_ms,motion_ms=NEW.delivered_motion_ms
+ WHERE uid=OLD.uid AND cid=OLD.cid AND generation=OLD.generation AND world_epoch=OLD.world_epoch
+  AND lease=OLD.lease_id AND topology=OLD.geometry_digest AND receipt=OLD.boarding_receipt;
+ SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'stale-ride') END;
+END;
