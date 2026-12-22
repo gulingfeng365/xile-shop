@@ -6743,7 +6743,7 @@ function updateAutoTrip(){
    busLastWalk.textContent=next?'重新核对换乘路线':'查找剩余步行路线';
    const remaining=Math.max(1,Math.round(metresFor(Math.hypot(x-autoTrip.destination.x,y-autoTrip.destination.y))));
    busCaption.textContent=next?'已在 '+autoTrip.actualAlight.name+' 下车，未确认可走的换乘路线。':
-    '公共交通已到最后一站 · 离 '+autoTrip.destination.name+' 约 '+remaining+' 米（直线），未确认可走的步行路线。';
+    '已在最后一站「'+autoTrip.actualAlight.name+'」下车。距 '+autoTrip.destination.name+' 约 '+remaining+' 米（直线），未确认可走的步行路线。';
    return
   }
   busHud.hidden=true;busLastWalk.hidden=true;
