@@ -70,6 +70,7 @@ export function resolveWorld63Damage(target,strike,attacker){
 
  const priorInjury=sceneInjury(health)??'none';
  let damage=strikeDamage(weapon,attacker,strike);
+ if(damage===0)return reject('no-damage',target);
  const riot=target?.vitals?.riotShield;
  const riotLive=riot&&typeof riot.key==='string'&&range(riot.max,1,100)&&range(riot.durability,1,riot.max)&&strike?.frontal===true;
  let riotAbsorbed=0,nextRiot=riot?.durability;
@@ -108,16 +109,16 @@ export function resolveWorld63Damage(target,strike,attacker){
  const nextVitals=writeArmor({...target.vitals,natural:nextNatural,...(riot?{riotShield:{...riot,durability:nextRiot??riot.durability}}:{})},found,nextArmorDurability??0);
  const actor={...target,health:nextHealth,vitals:nextVitals};
  const locationArmor=found.armor?{key:found.armor.key,max:found.armor.max,durability:nextArmorDurability,slot}:{durability:0,max:0,slot};
- const shield={value:nextNatural+locationArmor.durability,max:naturalMax+locationArmor.max};
+ const condition=sceneCondition(actor,0);
  return {
   applied:true,reason:null,actor,weapon,location,slot,damage,
   absorbed:{armor:armorAbsorbed,natural:naturalAbsorbed,health:hpAbsorbed},
   extraAbsorbed:{riot:riotAbsorbed,bleed:bled},
   injury,severity:severityOf(injury),priorInjury,escalated:(injuryRank[injury]??0)>(injuryRank[priorInjury]??0),
   lethalThreshold,fatalThreshold:lethalThreshold,requiresCare:injury==='requires-care',incapacitated:injury==='requires-care',
-  bars:{health:{value:nextHealth,max:100},shield},
+  bars:{health:condition.health,shield:condition.shield},
   armor:locationArmor,natural:{value:nextNatural,max:naturalMax},
-  condition:sceneCondition(actor,0)
+  condition
  };
 }
 

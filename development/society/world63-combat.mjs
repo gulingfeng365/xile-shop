@@ -19,13 +19,12 @@ export function combatLocation(raw){
  return locations.has(raw)?raw:'torso';
 }
 
-function cloneActor(actor){
- return actor&&typeof actor==='object'?actor:{};
+function unavailable(actor){
+ return actor?.incident?.stage==='dead'||actor?.lifeStatus==='deceased'||actor?.deceased===true;
 }
 
 export function applyWorld63CombatHit(target,strike,attacker){
- const actor=cloneActor(target);
- if(actor.health===0)actor.health=1;
+ const actor=target;
  const weapon=combatWeaponClass(strike?.weapon??strike?.model??strike?.class);
  const location=combatLocation(strike?.location);
  const resolved=resolveWorld63Damage(actor,{
@@ -58,11 +57,29 @@ export function npcHitFeedbackLabel(result){
 }
 export function combatFeedbackLine(result){
  const loc=hitLocationLabel(result?.location||result?.feedback?.location);
- const shield=result?.absorbed?.natural??result?.feedback?.shieldLost??result?.shield??0;
+ const shield=result?.absorbed?shieldSpent(result):result?.feedback?.shieldLost??result?.shield??0;
  const label=npcHitFeedbackLabel(result?.theoretical||result);
  if((result?.lethalThreshold||result?.injury==='requires-care'||label==='倒地'))return '倒地 · '+loc;
  if(shield>0&&(result?.actor?.health??result?.health??100)>=100)return '护盾 -'+Math.round(shield);
  return label+' · '+loc;
+}
+
+function shieldSpent(hit){
+ return (hit.absorbed?.natural??0)+(hit.absorbed?.armor??0)+(hit.extraAbsorbed?.riot??0);
+}
+
+// Called only with a trusted combat result. Never bypass a rejected hit
+// with raw HP subtraction. Armor-only hits count as contact too.
+export function commitWorld63CombatHit(person,now,hit,policy=world63NpcCombatPolicy){
+ if(!hit?.applied||unavailable(person)||!Number.isSafeInteger(now))
+  return {damage:0,health:0,shield:0,knockdown:false};
+ const health=hit.absorbed.health,shield=shieldSpent(hit);
+ person.health=hit.actor.health;
+ person.vitals=hit.actor.vitals;
+ if(hit.actor.combatKnockdown)person.combatKnockdown=hit.actor.combatKnockdown;
+ person.lastGameHit=now;
+ markWorld63CombatInjury(person,now,policy);
+ return {damage:health+shield,health,shield,knockdown:hit.requiresCare||hit.lethalThreshold,injury:hit.injury,bars:hit.condition};
 }
 
 // Pure theoretical NPC outcome. Callers decide whether to write vitals.
@@ -72,7 +89,7 @@ export function previewWorld63NpcHit(target,strike,attacker,policy=world63NpcCom
  const applied=npcTakesActualCombatDamage(policy);
  return {
   applied:theoretical.applied===true,
-  mutate:applied,
+  mutate:applied&&theoretical.applied===true,
   policy,
   theoretical,
   feedback:{
@@ -83,7 +100,7 @@ export function previewWorld63NpcHit(target,strike,attacker,policy=world63NpcCom
    label:npcHitFeedbackLabel(theoretical),
    lethal:!!(theoretical.lethalThreshold||theoretical.fatalThreshold),
    healthLost:theoretical.absorbed?.health??0,
-   shieldLost:(theoretical.absorbed?.natural??0)+(theoretical.absorbed?.armor??0),
+   shieldLost:shieldSpent(theoretical),
    bars:theoretical.bars,
    bloodless:true
   },
@@ -101,7 +118,7 @@ export function markWorld63CombatInjury(actor,now,policy=world63NpcCombatPolicy)
 }
 
 export function recoverWorld63Combatant(actor,now,policy=world63NpcCombatPolicy){
- if(!actor||typeof actor!=='object')return {applied:false,actor};
+ if(!actor||typeof actor!=='object'||unavailable(actor))return {applied:false,actor};
  const due=actor.combatRecoverAt??actor.combatKnockdown?.until??
   (Number.isSafeInteger(actor.combatInjuredAt)?actor.combatInjuredAt+npcCombatRecoverMs(policy):null);
  if(!Number.isSafeInteger(now)||!Number.isSafeInteger(due)||now<due)return {applied:false,actor};
@@ -135,7 +152,7 @@ export function markWorld63NpcCombatInjury(npc,now,policy=world63NpcCombatPolicy
 }
 
 export function recoverWorld63NpcCombatant(npc,now,policy=world63NpcCombatPolicy){
- if(!npc||typeof npc!=='object')return {applied:false,actor:npc};
+ if(!npc||typeof npc!=='object'||unavailable(npc))return {applied:false,actor:npc};
  const due=npc.combatRecoverAt??(Number.isSafeInteger(npc.combatInjuredAt)?npc.combatInjuredAt+npcCombatRecoverMs(policy):null);
  if(!Number.isSafeInteger(now)||!Number.isSafeInteger(due)||now<due)return {applied:false,actor:npc};
  const {naturalMax}=sceneVitals({...npc,health:100});
