@@ -9,12 +9,12 @@
  import {createHash} from 'node:crypto';
  import {apricotTiming} from '../../site/city2d-apricot-timing.js';
  import {apricotLines} from '../../site/city2d-apricot-lines.js';
--test('R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
-+for(const mode of ['leave','ride'])test(mode+' R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
+-for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
++for(const [mode,offline] of [['leave',false],['ride',false],['resume',true]])test(mode+' R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
   const env=sandbox();t.after(()=>env.db.close());const {db}=env;
   const start=1_802_480_205_842,clock={worldMs:start,paused:true,rate:0,revision:1};
   Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
-@@ -71,6 +72,9 @@
+@@ -79,6 +80,9 @@
    assert.equal(res.headers.get('Cache-Control'),'private, no-store');
    return res.json();
   };
@@ -24,12 +24,12 @@
   time(opens-75000);
   assert.equal((await call()).ok,false);
   assert.equal((await call({op:'place',x:1,y:1})).code,'invalid-intent');
-@@ -96,28 +100,37 @@
+@@ -104,11 +108,20 @@
   time(clock.motionMs+400);
   const wait={op:'wait',route,sequence:seq+1};
   blocked=true;assert.equal((await call(wait)).ok,false);blocked=false;
 - const standing=await call(wait);
-+ assert.ok(await client.read());assert.ok(await client.wait(route));const standing=JSON.parse(JSON.stringify({...view,ok:true}));
++ assert.ok(await client.read());assert.ok(await client.wait(route));const standing=view;
   assert.equal(standing.state,'waiting',JSON.stringify(standing));
   assert.deepEqual([standing.from,standing.to],['清河旧坊','喜乐青峰南街']);
   assert.equal((await call()).state,'waiting');
@@ -46,23 +46,42 @@
   const board={op:'board',route,sequence:standing.seq};
   time(opens+1500);
   assert.equal((await call({...board,sequence:seq})).code,'waiting-intent-changed');
+@@ -118,12 +131,12 @@
+  }
   const first=await call(board);assert.equal(first.doorOpen,false,JSON.stringify(first));
   time(clock.motionMs+60);
 - const riding=await call(board);assert.equal(riding.state,'riding',JSON.stringify(riding));
 + assert.ok(await client.advance());assert.ok(view.doorOpen);time(clock.motionMs+60);assert.ok(await client.boardFree());const riding=view;assert.equal(riding.state,'riding',JSON.stringify(riding));
   assert.equal((await call(board)).leaseId,riding.leaseId);
+  if(offline)assert.equal(db.prepare('SELECT external_count FROM world63_bus_board_evidence').get().external_count,34);
   time(clock.motionMs+20000);
-  service=createWorld63BusService(config);
+  service=offline?owner.handle:createWorld63BusService(config);
 - const refreshed=await call();
 + client.close();client=boot();assert.ok(await client.read());const refreshed=view;
   assert.equal(refreshed.leaseId,riding.leaseId);assert.equal(refreshed.vehicleId,riding.vehicleId);
   assert.notDeepEqual([refreshed.x,refreshed.y],[riding.x,riding.y]);
   assert.equal((await call(null,reopened)).leaseId,riding.leaseId);
-  const advance={op:'advance'};
+@@ -131,6 +144,7 @@
   time(arrival-1);assert.equal((await call(advance)).state,'riding');
-  time(arrival+2);assert.equal((await call(advance)).state,'awaiting-exit');
-- time(arrival+62);const landed=await call(advance);
-+ time(arrival+62);assert.ok(await client.advance());const landed=view;
+  if(offline){
+   assert.equal((await call({op:'onFrame'})).code,'invalid-intent');
++  client.suspend();
+   time(arrival+2);
+   complete=false;assert.equal((await owner.onFrame(env)).ok,false);complete=true;
+   const firstFrame=owner.onFrame(env);
+@@ -140,12 +154,13 @@
+   assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:1,opened:1});
+   time(arrival+3600000);
+   assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:0,opened:0});
+-  assert.equal((await call(null,reopened)).state,'awaiting-exit');
++  assert.ok(await client.resume());assert.equal(view.state,'awaiting-exit');
++  assert.equal(view.leaseId,riding.leaseId);assert.equal(view.vehicleId,riding.vehicleId);
+  }else{
+   time(arrival+2);assert.equal((await call(advance)).state,'awaiting-exit');
+   time(arrival+62);
+  }
+- const landed=await call(advance);
++ assert.ok(await client.advance());const landed=view;
   assert.equal(landed.state,'walking',JSON.stringify(landed));assert.equal(landed.stop,standing.to);
   assert.deepEqual([landed.x,landed.y],[(await call()).x,(await call()).y]);
   assert.equal((await call(board)).state,'walking');
@@ -73,7 +92,40 @@
  import test from 'node:test';
  import assert from 'node:assert/strict';
  import {readFileSync} from 'node:fs';
-@@ -100,7 +101,9 @@
+@@ -16,5 +17,5 @@
+ import {call as enrollBirth} from '../../tools/enroll348.mjs';
+-import {createWorld63BusService} from './world63-bus-service.mjs';
++import {createWorld63PaidBusOwner} from './world63-bus-service.mjs';
+ import {execFileSync} from 'node:child_process';
+ import {fileURLToPath} from 'node:url';
+ import {createHash} from 'node:crypto';
+@@ -22,7 +23,6 @@
+ import {apricotLines} from '../../site/city2d-apricot-lines.js';
+ import {createWorld63TicketService} from './world63-ticket-service.mjs';
+ import {sessionActor} from './world63-shared-confirmed-bus-seat.mjs';
+-import {serverCityFleet} from './world63-bus-fleet.mjs';
+ import {createManagedCompany} from './enterprise.mjs';
+ test('waiting quote, explicit purchase on actual open door, reload and retry after exit',async t=>{
+  const env=sandbox();t.after(()=>env.db.close());const {db}=env;
+@@ -61,11 +61,12 @@
+  const policy=apricotTiming[6],route=apricotLines[6].runs[5].key;
+  const opens=policy.offset+policy.period+766901,arrival=policy.offset+policy.period+919071;
+  let blocked=false;
+- const config={world:w,db:env.XILE_DB,numbers:[7],readSurface:f=>({
+-  complete:true,coverage:{vehicles:true,parked:true,pedestrians:true,closures:true},occupiedSeats:[],epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,worldVersion:f.expectedVersion,
+-  motionMs:f.clock.motionMs,version:1,
+-  bodies:blocked?[{x:7949032,y:8330045,c:1,s:0,halfLength:12,halfWidth:12}]:[]})};
+- let service=createWorld63BusService(config);
++ const owner=createWorld63PaidBusOwner({world:w,db:env.XILE_DB,numbers:[7],
++  readSnapshot:key=>({...key,version:1,vehicles:[],parked:[],pedestrians:[],occupiedSeats:[],
++   coverage:{vehicles:true,parked:true,pedestrians:true,closures:true,seats:true},
++   closures:blocked?[{id:'work',x:7949032,y:8330045,c:1,s:0,halfLength:12,halfWidth:12,level:'surface'}]:[]
++  })},createWorld63TicketService);
++ const service=owner.handle;
+  const origin='https://fixture.invalid';
+  const call=async(msg,p=player,site=origin)=>{
+   const req=new Request(origin+'/bus?uid=ignored&x=1&y=0',{
+@@ -100,14 +101,16 @@
   time(clock.motionMs+400);
   const wait={op:'wait',route,sequence:seq+1};
   blocked=true;assert.equal((await call(wait)).ok,false);blocked=false;
@@ -84,7 +136,16 @@
   assert.equal(standing.state,'waiting',JSON.stringify(standing));
   assert.deepEqual([standing.from,standing.to],['清河旧坊','喜乐青峰南街']);
   assert.equal((await call()).state,'waiting');
-@@ -221,7 +224,7 @@
+  assert.equal((await call(null,other)).ok,false);
+  db.exec(readFileSync(new URL('./world63-ticket-ledger.sql',import.meta.url),'utf8'));
+- const fleet=serverCityFleet(config);
+- const tickets=createWorld63TicketService({db:env.XILE_DB,fleet});
++ const tickets=owner.ticket;
++ assert.equal((await call({op:'board',route,sequence:standing.seq})).code,'ticket-required');
+  const req=(msg,p=player,site=origin)=>new Request(origin+'/ticket',{method:'POST',
+   headers:{cookie:'__Host-xile_session='+p.token,origin:site,'content-type':'application/json'},body:JSON.stringify(msg)});
+  const callTicket=async(...args)=>{
+@@ -221,22 +224,26 @@
    assert.equal(button.disabled,true);ui.destroy();
   }
   assert.equal(ticket.state,'issued',JSON.stringify(ticket));
@@ -93,6 +154,29 @@
   assert.equal((await callTicket(confirm,reopened)).replay,true);
   const riding=await call();
   assert.equal(riding.state,'riding',JSON.stringify(riding));
+  assert.equal(riding.leaseId,ticket.leaseId);
+  time(clock.motionMs+20000);
+- service=createWorld63BusService(config);
++ client.suspend();assert.ok(await client.resume());assert.equal(standing.leaseId,ticket.leaseId);
+  const refreshed=await call();
+  assert.equal(refreshed.leaseId,riding.leaseId);assert.equal(refreshed.vehicleId,riding.vehicleId);
+  assert.notDeepEqual([refreshed.x,refreshed.y],[riding.x,riding.y]);
+  assert.equal((await call(null,reopened)).leaseId,riding.leaseId);
+  const advance={op:'advance'};
+  time(arrival-1);assert.equal((await call(advance)).state,'riding');
+- time(arrival+2);assert.equal((await call(advance)).state,'awaiting-exit');
+- time(arrival+62);const landed=await call(advance);
+- assert.equal(landed.state,'walking',JSON.stringify(landed));assert.equal(landed.stop,standing.to);
++ client.suspend();
++ time(arrival+2);assert.equal((await owner.onFrame(env)).opened,0);
++ time(arrival+62);assert.equal((await owner.onFrame(env)).opened,1);
++ time(arrival+20000);assert.ok(await client.resume());assert.equal(standing.state,'awaiting-exit');
++ assert.equal(standing.leaseId,ticket.leaseId);
++ assert.ok(await client.advance());const landed=standing;
++ assert.equal(landed.state,'walking',JSON.stringify(landed));assert.equal(landed.stop,riding.to);
+  assert.deepEqual([landed.x,landed.y],[(await call()).x,(await call()).y]);
+  assert.equal((await callTicket(confirm,reopened)).replay,true);
+  assert.equal((await call()).state,'walking');
 --- a/development/society/control-integration.mjs
 +++ b/development/society/control-integration.mjs
 @@ -1,3 +1,4 @@

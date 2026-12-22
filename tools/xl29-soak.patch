@@ -1,0 +1,60 @@
+--- a/development/society/xl29-soak.mjs
++++ b/development/society/xl29-soak.mjs
+@@ -22,3 +22,4 @@
+ import {apricotLines} from '../../site/city2d-apricot-lines.js';
+-for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
++test('real elapsed offline ride, no passenger requests until exit',async t=>{
++ const offline=true;
+  const env=sandbox();t.after(()=>env.db.close());const {db}=env;
+@@ -130,19 +131,35 @@
+  const advance={op:'advance'};
+- time(arrival-1);assert.equal((await call(advance)).state,'riding');
+- if(offline){
+-  assert.equal((await call({op:'onFrame'})).code,'invalid-intent');
+-  time(arrival+2);
+-  complete=false;assert.equal((await owner.onFrame(env)).ok,false);complete=true;
+-  const firstFrame=owner.onFrame(env);
+-  assert.equal((await owner.onFrame(env)).code,'owner-busy');
+-  assert.deepEqual(await firstFrame,{ok:true,sampled:1,opened:0});
+-  time(arrival+62);
+-  assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:1,opened:1});
+-  time(arrival+3600000);
+-  assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:0,opened:0});
+-  assert.equal((await call(null,reopened)).state,'awaiting-exit');
+- }else{
+-  time(arrival+2);assert.equal((await call(advance)).state,'awaiting-exit');
+-  time(arrival+62);
++ const {setTimeout:delay}=await import('node:timers/promises');
++ const {performance}=await import('node:perf_hooks');
++ const startAt=performance.now(),originMs=clock.motionMs;
++ const duration=Number(process.env.XL29_SOAK_SECONDS)*1000;
++ assert.ok(Number.isSafeInteger(duration)&&duration>=155000);
++ let count=0,opened=0,sampled=0,report=0;
++ const inspect=db.prepare('SELECT lease_id,vehicle_id,delivered_motion_ms FROM world63_confirmed_bus_rides');
++ const windows=db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows');
++ for(;;){
++  const elapsed=Math.floor(performance.now()-startAt);
++  time(originMs+elapsed);
++  const event=await owner.onFrame(env);
++  assert.ok(event.ok,JSON.stringify(event));
++  sampled+=event.sampled;opened+=event.opened;count++;
++  const lease=inspect.get();
++  assert.equal(lease.lease_id,riding.leaseId);
++  assert.equal(lease.vehicle_id,riding.vehicleId);
++  assert.equal(lease.delivered_motion_ms,null);
++  assert.equal(windows.get().n,opened);
++  assert.ok(opened<=1);
++  if(clock.motionMs<arrival)assert.equal(opened,0);
++  if(clock.motionMs>arrival+15000)assert.equal(opened,1);
++  if(elapsed>=report||event.sampled||elapsed>=duration){
++   console.log(JSON.stringify({elapsed,count,sampled,opened,rss:process.memoryUsage.rss(),wall:new Date().toISOString()}));
++   report=elapsed+60000
++  }
++  if(elapsed>=duration)break;
++  await delay(Math.min(duration-elapsed,clock.motionMs>arrival-1500&&!opened?65:Math.max(1,Math.min(30000,opened?30000:arrival-clock.motionMs-1000))));
+  }
++ assert.equal(opened,1);
++ const final=await call(null,reopened);
++ assert.equal(final.state,'awaiting-exit');
++ assert.equal(final.leaseId,riding.leaseId);
+  const landed=await call(advance);
