@@ -359,7 +359,27 @@ export function transitPassengerDoorSides(mode='公交'){
  if(mode==='公交'||mode==='大巴')return [1];
  return [-1,1];
 }
+// Both physicalStopPose and the crosstown timetable place the right
+// boarding threshold 36 units forward of the axle midpoint. Keep door IDs
+// 0 and 7 stable, with two windows ahead of the passenger entrance.
+// The same layout is used in motion, while stopped, and for NPC queries.
+function streetPanels(mode){
+ const step=(transitSize[mode][0]-21)/8;
+ const front=36-(step-2)/2;
+ const panels=[];
+ for(const [n,i] of [0,1,2,3,4,7,5,6].entries()){
+  const a=n===5?front:n===6?front+step:(n-4)*step;
+  const end=n===4?front:n===5?front+step:(n-3)*step;
+  const b=end-2;
+  panels[i]=Object.freeze({i,a,b,u:(a+b)/2})
+ }
+ return Object.freeze(panels)
+}
+const cityPanels=streetPanels('公交'),coachPanels=streetPanels('大巴');
+const roadPanels=mode=>mode==='公交'?cityPanels:mode==='大巴'?coachPanels:null;
 export function transitDoorSlots(mode='公交'){
+ const panels=roadPanels(mode);
+ if(panels)return [panels[0],panels[7]];
  if(mode==='航空'||mode==='渡轮'||mode==='高铁')return [];
  const rail=['地铁','城际','有轨电车','普通铁路'].includes(mode),tram=mode==='有轨电车',highway=mode==='大巴';
  const roadCoach=mode==='公交'||mode==='大巴';
@@ -462,10 +482,11 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  const doorSides=transitPassengerDoorSides(mode);
  const count=boat?6:tram?5:rail?14:8;
  const slot=boat?17:(length-21)/count;
+ const panels=roadPanels(mode);
  const paintFace=faceSide=>{
   const openingAll=roadCoach&&streetDoor?.side===faceSide&&faceSide===1;
   for(let i=0;i<count;i++){
-   const a=(i-count/2)*slot,v=faceSide*(boat?18:w-.4),b=a+slot-2;
+   const a=panels?.[i].a??(i-count/2)*slot,v=faceSide*(boat?18:w-.4),b=panels?.[i].b??a+slot-2;
    const doorSlot=!boat&&(tram?i===2:rail?i%4===0:roadCoach?(i===0||i===count-1):false);
    const door=doorSlot&&doorSides.includes(faceSide);
    if(door){
