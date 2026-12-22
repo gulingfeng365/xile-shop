@@ -7158,7 +7158,53 @@ function currentRailGate(station,mode){
  const id=mode==='普通铁路'?'ordinaryRail':'service';
  return terminalWayfinding(metro,room).find(row=>row.id===id&&walkable(...row.point,1));
 }
+// A page can miss both the stop and a visibility event. Keep each leg on
+// its last accepted phase until a foreground read matches the original rider.
+let travelEpoch=0;
+function invalidateTravel(){travelEpoch++}
+document.addEventListener('visibilitychange',invalidateTravel);
+document.addEventListener('freeze',invalidateTravel);
+window.addEventListener('pagehide',invalidateTravel);
+window.addEventListener('pageshow',event=>{if(event.persisted)invalidateTravel()});
+function passengerClock(owns=()=>true){
+ if(!world63OwnerPlay)return phase=>phase;
+ const scope=society?.visualReturnScope();
+ let epoch=travelEpoch,wall=Date.now(),phase=society?.trafficTime();
+ let pending=false,waiting=false,retry=0,changed=false;
+ return current=>{
+  const now=Date.now(),gap=now-wall;
+  const identity=busSeatScope(scope,society?.visualReturnScope(),society?.sessionRejected());
+  if(identity==='changed')changed=true;
+  if(changed||document.hidden)return null;
+  if(epoch!==travelEpoch||identity!=='same'||society?.roadClockPaused()!==false||
+     gap<0||gap>2500||!Number.isFinite(current)||current<phase-2000||current>phase+gap+2000){
+   if(!waiting)tell('正在核对原行程和世界时间。');
+   waiting=true
+  }
+  if(!waiting){
+   phase=Math.max(phase,current);wall=now;return phase
+  }
+  if(!pending&&performance.now()>=retry){
+   const requested=travelEpoch;
+   pending=true;
+   society.refreshResidents().then(result=>{
+    if(document.hidden||requested!==travelEpoch||changed)return;
+    const status=busSeatScope(scope,result?.visualReturnScope,society.sessionRejected());
+    if(status==='changed'){changed=true;return}
+    if(status!=='same'||scope!==society.visualReturnScope()||!result?.me||
+       result.paused!==false||result.trafficClock?.paused!==false||!owns(result.me))return;
+    const received=Date.now();
+    const observed=confirmedBusResumePhase({before:phase,wallBefore:wall,sample:result.trafficClock,wallAfter:received});
+    const projected=society.trafficTime();
+    if(observed===null||!Number.isFinite(projected)||Math.abs(projected-observed)>2000)return;
+    phase=observed;wall=received;epoch=requested;waiting=false
+   }).catch(()=>{}).finally(()=>{pending=false;retry=performance.now()+1000})
+  }
+  return null
+ }
+}
 const openTransit=transport({
+ passengerClock,
  currentRailGate,
  streetBus:world63OwnerPlay?silverService:null,
  busPlatform:name=>transitPlatformPoint(transportStops.get(name),'公交'),
@@ -7357,7 +7403,7 @@ function boardCoast(phase,trip){
  if(!coastCanBoard(boat))return false;
  if(trip&&!coastAutoBoard({trip,scope:coastScope(),service:coastService,voyage:boat,feet:[x,y],
   running:society?.live(),painted:coastRendered,now:coastNow()}))return false;
- coastRide={id:boat.id,cycle:boat.cycle,to:boat.to,trip};
+ coastRide={clock:passengerClock(),id:boat.id,cycle:boat.cycle,to:boat.to,trip};
  if(trip){transitGuide.cancel();trip.state='coast-riding'}
  canvas.dataset.coastFerry='aboard';
  [x,y]=[boat.x,boat.y];stop();clearInput();setWaypoint(null);
@@ -7394,7 +7440,10 @@ function coastCanBoard(boat){
    coastBerthVisible(boat,coastRendered,coastNow()))
 }
 function updateCoastRide(){
- const boat=coastService.at(society?.trafficTime());
+ const time=society?.trafficTime();
+ const checked=coastRide?coastRide.clock(time):time;
+ if(coastRide&&!Number.isFinite(checked))return;
+ const boat=coastService.at(checked);
  const stop=coastFerryStops.find(s=>Math.hypot(x-s.x,y-s.landY)<650);
  coastHud.hidden=(!coastRide&&!stop)||indoor();
  coastBoard.hidden=!coastCanBoard(boat);
@@ -8859,7 +8908,7 @@ function nearbyBoardableTram(){
 function updateStreetTramRide(manual=false){
  const ride=streetTramRide;
  if(!ride)return false;
- const ms=society?.trafficTime?.();
+ const ms=ride.clock(society?.trafficTime?.());
  if(!Number.isFinite(ms)||ms<(ride.lastMs??ride.departure))return false;
  const {dir,departure}=ride;
  ride.originX??=ride.x;
@@ -9013,7 +9062,7 @@ function installStreetActions(){
   }
   const tram=nearbyBoardableTram();
   if(tram){
-   streetTramRide={dir:tram.dir,x:tram.x,y:tram.y,departure:tram.departure};
+   streetTramRide={clock:passengerClock(),dir:tram.dir,x:tram.x,y:tram.y,departure:tram.departure};
    canvas.dataset.passenger='有轨电车';
    tell('已上有轨电车，下一站将自动下车。');
    return;

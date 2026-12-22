@@ -17,9 +17,15 @@ for back in [False,True]:
  assert ride()[2]>seat[2]
  p.evaluate('lab.failClock()')
  cdp=p.context.new_cdp_session(p)
- cdp.send('Page.setWebLifecycleState',{'state':'frozen'})
+ cdp.send('Debugger.enable')
+ stopped=[]
+ cdp.on('Debugger.paused',lambda _:stopped.append(True))
+ cdp.send('Debugger.pause')
+ p.wait_for_timeout(150)
+ assert stopped
  time.sleep(3.2)
- cdp.send('Page.setWebLifecycleState',{'state':'active'})
+ cdp.send('Debugger.resume')
+ cdp.send('Debugger.disable')
  p.evaluate('lab.badClock()')
  p.wait_for_timeout(600)
  print('frozen + missing sample',ride(),flush=True)
