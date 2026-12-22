@@ -10,10 +10,10 @@ export function competitor(npc,index){
  return {...npc,fitness:npc.fitness??(32+(index*23+17)%44),health:npc.health??100,energy:npc.energy??70}
 }
 const nameOf=n=>resident(Math.floor(n/5),n%5).name;
-function ready(p,kind,s,check){
+function ready(p,kind,s,check,clock=null){
  check(!p.suspended&&!p.incident&&!p.tram&&!p.assignment&&!p.work,'请先结束当前任务');
  check(!(p.nextContest>s.now),'还没缓过劲来');
- const b=endurance(p,s.now);
+ const b=endurance(p,s.now,clock);
  check(b.energy>=challenges[kind].cost&&b.health>=35&&b.ratio>=.18,'体力、耐力或健康不足，请先休息或去医院')
 }
 function save(p,result,now){
@@ -45,7 +45,7 @@ function remember(p,n,delta){
  const bond=((p.friends??={})[n]??={trust:0});
  bond.trust=Math.max(0,Math.min(10,bond.trust+delta))
 }
-export function contestAct(s,p,a,check,log,roll=random,spot,actor){
+export function contestAct(s,p,a,check,log,roll=random,spot,actor,clock=null){
  if(a.type==='returnParcel'){
   const q=p.disputed;
   check(q&&q.number===a.number&&p.bag[q.item]>0,'请先从市集购回一件同类物品');
@@ -63,7 +63,7 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
  }
  if(a.type==='issueChallenge'){
   check(['race','tug','seize'].includes(a.kind)&&Number.isInteger(a.city)&&s.districts[a.city]);
-  ready(p,a.kind,s,check);
+  ready(p,a.kind,s,check,clock);
   const item=a.kind==='seize'?a.item:null;
   if(item!==null)check(Number.isInteger(item)&&p.bag[item]>0,'需要一件可交接的物品');
   check(!p.challenge||p.challenge.until<=s.now,'请先收起旧约赛');
@@ -82,7 +82,7 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
   }
   check(!match.pending&&(!p.challenge||p.challenge.until<=s.now),'已有人应约或你已发起约赛');
   check(!Object.values(s.people).some(v=>v.challenge?.number===p.entry&&v.challenge?.until>s.now),'请先退出之前的约赛');
-  ready(p,match.kind,s,check);ready(owner,match.kind,s,check);
+  ready(p,match.kind,s,check,clock);ready(owner,match.kind,s,check,clock);
   if(match.item!==null)check(p.bag[match.item]>0,'你没有约定的物品');
   p.entry=match.number;match.pending=true;
   return '已应约，等待发起人确认'
@@ -92,15 +92,15 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
   check(match&&match.number===a.number&&match.pending&&match.until>s.now,'约赛已过期');
   const other=Object.values(s.people).find(v=>v.entry===match.number);
   check(other&&other!==p,'对方已离开');
-  ready(p,match.kind,s,check);ready(other,match.kind,s,check);
-  const q=duel(p,other,match.kind,s.now,roll);
+  ready(p,match.kind,s,check,clock);ready(other,match.kind,s,check,clock);
+  const q=duel(p,other,match.kind,s.now,roll,clock);
   if(match.item!==null){
    const item=match.item;
    check(p.bag[item]>0&&other.bag[item]>0,'双方都需要持有约定的物品');
    const [from,to]=q.won?[other,p]:[p,other];
    from.bag[item]--;to.bag[item]++
   }
-  spendEffort(p,match.kind,s.now);spendEffort(other,match.kind,s.now);
+  spendEffort(p,match.kind,s.now,clock);spendEffort(other,match.kind,s.now,clock);
   delete other.entry;delete p.challenge;
   const caption=challenges[q.kind].name+' · '+(match.item===null?'友谊赛':industries[match.item].product+' 1 件');
   const friendly=match.item===null&&['race','tug'].includes(q.kind);
@@ -116,11 +116,11 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
   const target=classmates(city)[a.seat];
   if(target?.seat===1)reactInClass(lessonState(city,s.lessons?.[city],p,s.now,spot.x,spot.y),target,0);
   check(target&&Math.hypot(spot.x-target.x,spot.y-target.y)<125,'对方已经走远');
-  ready(p,a.kind,s,check);
+  ready(p,a.kind,s,check,clock);
   const other=(s.classmates??={})[target.id]??={fitness:profile(target).fitness,energy:80,health:100};
   check(!(other.nextContest>s.now),'对方已离开冲突现场');
-  const q=duel(p,other,a.kind,s.now,roll);
-  spendEffort(p,a.kind,s.now);
+  const q=duel(p,other,a.kind,s.now,roll,clock);
+  spendEffort(p,a.kind,s.now,clock);
   other.nextContest=s.now+15*second;
   p.health=Math.max(10,(p.health??100)-(q.won?5:18));
   p.disturbances=(p.disturbances||0)+1;
@@ -134,7 +134,7 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
  const {kind,npc:n}=a;
  const unregulated=kind==='seize'&&!statute(s,'theft').enabled;
  check(['race','tug','seize','scuffle'].includes(kind)&&Number.isInteger(n)&&n>=0&&n<180);
- ready(p,kind,s,check);
+ ready(p,kind,s,check,clock);
  const npc=s.npcs[n],opponent=competitor(npc,n),firm=Math.floor(n/5),f=s.firms[firm],d=s.districts[f.city];
  check(npc.nextContest==null||npc.nextContest<=s.now,'街坊正在休息');
  check(opponent.energy>=challenges[kind].cost&&opponent.health>=35,'街坊需要休息');
@@ -143,8 +143,8 @@ export function contestAct(s,p,a,check,log,roll=random,spot,actor){
   check(unregulated||!p.disputed,'上一次的物品纠纷尚未解决');
   npc.parcelAt=s.tick
  }
- const q=duel(p,opponent,kind,s.now,roll),other=nameOf(n);
- spendEffort(p,kind,s.now);spendEffort(npc,kind,s.now);npc.nextContest=s.now+15*second;
+ const q=duel(p,opponent,kind,s.now,roll,clock),other=nameOf(n);
+ spendEffort(p,kind,s.now,clock);spendEffort(npc,kind,s.now,clock);npc.nextContest=s.now+15*second;
  delete p.challenge;
  let summary=challenges[kind].name+' · '+(q.won?'你胜出':other+'胜出');
  if(unregulated){

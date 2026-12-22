@@ -363,12 +363,22 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  p.bag??={};p.energy??=70;initializeCommunity(s);
  check(!p.tram||!['start','reportIn','rest'].includes(a.type),'电车正在值乘');
  if(a.type==='pulse')heartbeat(p,s.now,spot);
+ const runningClock=formalWorld63?authorityClock:null;
+ if(formalWorld63&&Number.isSafeInteger(p.effort?.motionAt)&&(a.type==='stride'||p.effort.running&&a.type!=='pulse')){
+  // In a coordinated rollback, allow a stop without back-billing or
+  // awarding rest. Never treat a malformed dual packet as a legacy one.
+  const legacyStop=runningClock?.rate===50&&runningClock.paused===false&&runningClock.protocol===undefined&&
+   runningClock.motionMs===undefined&&(a.type!=='stride'||a.run===false||!p.effort.running);
+  check(legacyStop||runningClock?.protocol==='world63-dual-phase-v1'&&runningClock.paused===false&&
+   Number.isSafeInteger(runningClock.motionMs)&&runningClock.motionMs>=p.effort.motionAt&&
+   Number.isSafeInteger(runningClock.revision)&&runningClock.revision>=p.effort.motionRevision&&s.now>=p.effort.at,'运动状态待同步');
+ }
  if(a.type==='stride'){
   check(typeof a.run==='boolean'&&!p.tram,'当前无法跑动');
-  resolveEffort(p,s.now,a.run);
+  resolveEffort(p,s.now,a.run,runningClock);
   return 0
  }
- if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false);
+ if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false,runningClock);
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now)){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
@@ -377,13 +387,13 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check,s.now,p,id);
  else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
  else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log,formalWorld63);
- else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id);
+ else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id,runningClock);
  else if(a.type==='lesson')message=lessonAction(s,p,a,spot,check);
  else if(['setDown','pickUp','throwObject'].includes(a.type))message=moveObject(s,p,a,spot,check);
  else if(a.type==='counter')message=counterAction(s,p,a,check,log,id,spot);
  else if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
- else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id);
- else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule);
+ else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id,runningClock);
+ else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule,runningClock);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);

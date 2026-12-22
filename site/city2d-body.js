@@ -1,5 +1,5 @@
 import {profileAt} from './city2d-avatar.js';
-// One real second advances the shared clock by 50,000 ms. The server
+// Legacy effort records use the original calendar scale. The server
 // and the renderer sample the same curve, including a lost heartbeat.
 const second=50000;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -42,10 +42,23 @@ export function advanceSprint(b,reserve,seconds){
  const delta=Math.min(reserve,-(reserve+b.capacity*speedMinimum/speedDecline)*Math.expm1(-active*k));
  return {active,reserve:reserve-delta,distance:b.sprintUnits*delta/b.capacity}
 }
-export function endurance(p,now){
+// Calendar time still controls age. The accepted physical phase alone
+// drives dual-clock exertion and recovery. Never infer elapsed movement
+// from a display offset, an unaccepted sample or a backwards clock.
+function stridePhase(clock){
+ return clock?.protocol==='world63-dual-phase-v1'&&Number.isSafeInteger(clock.motionMs)&&clock.motionMs>=0&&
+  Number.isSafeInteger(clock.revision)&&clock.revision>=0
+}
+function effortElapsed(r,now,clock){
+ if(!r)return 0;
+ if(!Number.isSafeInteger(r.motionAt))return Math.max(0,(now-r.at)/second);
+ if(!stridePhase(clock)||clock.revision<r.motionRevision||clock.motionMs<r.motionAt||now<r.at)return 0;
+ return (clock.motionMs-r.motionAt)/1000
+}
+export function endurance(p,now,clock=null){
  const body=physique(p,now),{capacity,recovery}=body;
  const r=p.effort;
- const elapsed=r?Math.max(0,(now-r.at)/second):0;
+ const elapsed=effortElapsed(r,now,clock);
  const initial=Math.min(r?.reserve??capacity,capacity);
  const sprint=r?.running?advanceSprint(body,initial,Math.min(elapsed,6)):{active:0,reserve:initial};
  const {active}=sprint;
@@ -62,20 +75,24 @@ export function endurance(p,now){
  return {...body,active,reserve,ratio,winded,sprinting,speed,strain,
   remaining:runSecondsLeft(body,reserve),canRun:!winded&&body.health>30&&body.energy>=5}
 }
-export function resolveEffort(p,now,run){
- const b=endurance(p,now);
+export function resolveEffort(p,now,run,clock=null){
+ const b=endurance(p,now,clock);
  const prev=p.effort;
  // Record a rest only once. Repeated reads, menus and unrelated actions
  // cannot restart the recovery delay or award the same distance twice.
  if(run||prev?.running){
   const running=!!run&&b.canRun;
   p.effort={at:now,reserve:b.reserve,running,tired:b.winded,strain:b.reserve>=b.capacity?0:b.strain};
+  if(stridePhase(clock)){
+   p.effort.motionAt=clock.motionMs;
+   p.effort.motionRevision=clock.revision
+  }
   p.runSeconds=(p.runSeconds||0)+b.active
  }
  return b
 }
-export function contestRating(p,now){
- const b=endurance(p,now);
+export function contestRating(p,now,clock=null){
+ const b=endurance(p,now,clock);
  return Math.round((b.fitness*.65+b.energy*.25+b.health*.10)*(.5+.5*b.ratio))
 }
 
@@ -88,10 +105,10 @@ export const challenges={
  tug:{name:'拔河',cost:6,drain:26},
  race:{name:'折返跑',cost:6,drain:30}
 };
-export function duel(p,opponent,kind,now,roll){
+export function duel(p,opponent,kind,now,roll,clock=null){
  const q=challenges[kind];
  const score=actor=>{
-  const base=contestRating(actor,now),body=endurance(actor,now);
+  const base=contestRating(actor,now,clock),body=endurance(actor,now,clock);
   const value=kind==='race'?base*.65+body.speed*.04+body.remaining*.57:
    kind==='tug'?base*.7+body.fitness*.3:base;
   return {base,fitness:body.fitness,health:body.health,energy:body.energy,
@@ -102,11 +119,15 @@ export function duel(p,opponent,kind,now,roll){
  const margin=left.total-right.total-chance;
  return {kind,left,right,chance,margin,won:margin>0,cost:q.cost}
 }
-export function spendEffort(p,kind,now){
- const b=endurance(p,now),q=challenges[kind];
+export function spendEffort(p,kind,now,clock=null){
+ const b=endurance(p,now,clock),q=challenges[kind];
  p.energy=Math.max(0,b.energy-q.cost);
  const reserve=Math.max(0,b.reserve-q.drain);
- p.effort={at:now,reserve,running:false,tired:reserve<1,strain:b.strain}
+ p.effort={at:now,reserve,running:false,tired:reserve<1,strain:b.strain};
+ if(stridePhase(clock)){
+  p.effort.motionAt=clock.motionMs;
+  p.effort.motionRevision=clock.revision
+ }
 }
 
 
@@ -115,8 +136,8 @@ export function spendEffort(p,kind,now){
 export function createEffortDisplay(){
  let previousAt,localReserve,wasRunning=false;
  return {
-  sample(p,worldMs,now,running,{hold=false}={}){
-   const b=endurance(p,worldMs);
+  sample(p,worldMs,now,running,{hold=false,clock=null}={}){
+   const b=endurance(p,worldMs,clock);
    if(running||(hold||p.effort?.running)&&localReserve!==undefined){
     const dt=running&&wasRunning?clamp((now-previousAt)/1000,0,.16):0;
     localReserve=Math.min(b.reserve,localReserve===undefined?b.reserve:advanceSprint(b,Math.min(localReserve,b.capacity),dt).reserve);
