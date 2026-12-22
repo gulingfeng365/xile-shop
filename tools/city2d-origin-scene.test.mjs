@@ -85,3 +85,35 @@ test('registered triplets commit together and retry without changing any positio
  assert.deepEqual(run('a',()=>{throw Error('unexpected scene read')}),settled);
  assert.deepEqual(all(),moved)
 });
+
+import {originSites} from '../development/society/origin-preview.mjs';
+test('skip a doorway with room for only one person and recheck the first sibling at commit',{skip:!national},t=>{
+ const world=region(simulate(0));
+ world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec(originSchema);
+ db.exec(`INSERT INTO preview_origins VALUES
+  ('a',3,0,1,NULL,NULL,NULL),('b',3,19,1,NULL,NULL,NULL);
+  INSERT INTO preview_birth_groups VALUES ('a','pair'),('b','pair')`);
+ const choice={state:seats[0].state,city:0,ward:0};
+ const first=originSites(world,0).next().value,people=[];
+ for(const p of originSites(world,0)){
+  if(p.door!==first.door)break;
+  if(Math.abs(p.x-first.x)>=32&&!people.some(q=>q.x===p.x))people.push({x:p.x,y:p.y})
+ }
+ const scene={...frame,people};
+ assert.ok(originSceneClear(first,scene,120));
+ const records=()=>db.prepare('SELECT * FROM preview_origins ORDER BY actor').all();
+ const run=read=>reserveBirthCohort(db,world,'b',choice,read,()=>120);
+ const before=records();
+ assert.throws(()=>run(()=>{
+  const [a,b]=records();
+  return b.origin?{...frame,people:[{x:a.x,y:a.y}]}:scene
+ }),/占用/);
+ assert.deepEqual(records(),before);
+ const [{point:a},{point:b}]=run(()=>scene);
+ assert.notEqual(a.door,first.door);
+ assert.equal(a.home,b.home);
+ assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>=32);
+ assert.deepEqual(records().map(r=>r.points),[0,0])
+});

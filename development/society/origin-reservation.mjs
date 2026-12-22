@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS preview_birth_groups(
 CREATE INDEX IF NOT EXISTS preview_cohort ON preview_birth_groups(cohort);
 CREATE TABLE IF NOT EXISTS preview_unavailable_homes(home TEXT PRIMARY KEY) STRICT;`;
 
-export function reserveOrigin(db,world,actor,choice,clear) {
+export function reserveOrigin(db,world,actor,choice,clear,count=1) {
  if(typeof actor!=='string'||!actor||typeof clear!=='function')throw Error('出生请求缺少身份或现场校验');
  const read=db.prepare('SELECT * FROM preview_origins WHERE actor=?');
  const circle=(x,y)=>`(${x} BETWEEN $loX AND $hiX AND ${y} BETWEEN $loY AND $hiY
@@ -62,7 +62,7 @@ export function reserveOrigin(db,world,actor,choice,clear) {
    if(sibling.actor!==actor)actors[sibling.actor]={birthGroup:'peer',origin:JSON.parse(sibling.origin)}
   }
   const point=allocateOrigin(world,{actors},actor,choice,
-   p=>!near.get(bounds(p))&&clear(Object.freeze({...p}))===true);
+   p=>!near.get(bounds(p))&&clear(Object.freeze({...p}))===true,count);
   // A live obstacle may have entered while searching. Fail without charging.
   if(clear(Object.freeze({...point}))!==true)throw Error('落点刚被占用，请重试');
   if(commit.run({...bounds(point),cost:point.cost,origin:JSON.stringify(point),actor,seed:row.seed,points:row.points}).changes===1)return point;

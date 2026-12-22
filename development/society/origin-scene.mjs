@@ -40,10 +40,10 @@ export function originSceneClear(point,scene,now){
  }
  return true
 }
-export function reserveSceneOrigin(db,world,actor,choice,readScene,clock=Date.now){
+export function reserveSceneOrigin(db,world,actor,choice,readScene,clock=Date.now,count=1){
  if(typeof readScene!=='function'||typeof clock!=='function')throw Error('缺少现场数据源');
  // reserveOrigin evaluates the guard again just before the atomic debit.
- return reserveOrigin(db,world,actor,choice,p=>originSceneClear(p,readScene(),clock()))
+ return reserveOrigin(db,world,actor,choice,p=>originSceneClear(p,readScene(),clock()),count)
 }
 
 // Internal registration hook. The caller authenticates the initiating actor.
@@ -53,15 +53,27 @@ export function reserveBirthCohort(db,world,actor,choice,readScene,clock=Date.no
  if(typeof actor!=='string'||!actor)throw Error('缺少出生登记身份');
  db.exec('SAVEPOINT reserve_birth_cohort');
  try{
-  const members=db.prepare(`SELECT actor FROM preview_birth_groups
+  const members=db.prepare(`SELECT g.actor,o.origin,o.points FROM preview_birth_groups g
+   LEFT JOIN preview_origins o ON o.actor=g.actor
    WHERE cohort=(SELECT cohort FROM preview_birth_groups WHERE actor=?)
-   ORDER BY actor`).all(actor);
-  if(members.length<2)throw Error('缺少完整同胎登记');
-  const reserved=members.map(({actor:id})=>({
-   actor:id,point:reserveSceneOrigin(db,world,id,choice,readScene,clock)
+   ORDER BY g.actor`).all(actor);
+  if(members.length<2||members.some(m=>m.points==null))throw Error('缺少完整同胎登记');
+  const pending=members.filter(m=>!m.origin);
+  if(pending.length>4)throw Error('单个住宅入口暂无足够的安全落点');
+  let remaining=pending.length;
+  const reserved=members.map(({actor:id,origin})=>({
+   actor:id,point:origin?JSON.parse(origin):reserveSceneOrigin(db,world,id,choice,readScene,clock,remaining--)
   }));
   const first=reserved[0].point;
   if(!first.home||reserved.some(r=>r.point.home!==first.home))throw Error('同胎住宅记录冲突');
+  if(pending.length){
+   // Recheck every new landing against one final frame. Replays and
+   // siblings who already moved must not be repositioned.
+   const scene=readScene(),now=clock();
+   for(const [i,m] of members.entries()){
+    if(!m.origin&&!originSceneClear(reserved[i].point,scene,now))throw Error('落点刚被占用，请重试')
+   }
+  }
   db.exec('RELEASE reserve_birth_cohort');
   return reserved
  }catch(error){

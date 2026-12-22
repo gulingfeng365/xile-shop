@@ -18,6 +18,7 @@ output{color:#ffd689}li{overflow-wrap:anywhere;padding:8px 0;border-bottom:1px s
 <div id="choices"></div>
 <button id="add" disabled>分配第一名角色</button>
 <button id="pair" disabled>模拟已登记的双胞胎</button>
+<button id="triple" disabled>模拟已登记的三胞胎</button>
 <p id="message" role="status"></p>
 <ol id="log"></ol>
 <small>仅检查街区的静态通行条件。刷新页面会清空测试角色。</small>
@@ -34,7 +35,7 @@ const world=region(simulate(0)),scenario={actors:{}};
 world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
 const add=el('add'),message=el('message');let amount=0,choice;
 mountOriginChoice(el('choices'),()=>3,event=>{
- choice=event.choice;el('pair').disabled=add.disabled=!event.valid;message.textContent=''
+ choice=event.choice;el('triple').disabled=el('pair').disabled=add.disabled=!event.valid;message.textContent=''
 });
 function assign(count){
  const draft=structuredClone(scenario),rows=[];
@@ -42,12 +43,12 @@ function assign(count){
   for(let k=0;k<count;k++){
    const id='preview'+(amount+k);
    const actor=draft.actors[id]={seed:(amount+k)*7919,newPlayer:true,points:3};
-   if(count===2)actor.birthGroup='pair'+amount;
-   const point=allocateOrigin(world,draft,id,choice,()=>true);
+   if(count>1)actor.birthGroup='pair'+amount;
+   const point=allocateOrigin(world,draft,id,choice,()=>true,count-k);
    const city=cityNames[point.city],area=wards[point.ward].name;
    const title=area.startsWith(city)?area:city+area;
    const row=document.createElement('li');
-   row.textContent=(count===2?'双胞胎 '+(k+1)+' · ':'')+title+' · '+point.homeName+
+   row.textContent=(count>1?(count===2?'双胞胎 ':'三胞胎 ')+(k+1)+' · ':'')+title+' · '+point.homeName+
     ' · '+point.floor+'楼 '+point.room+'室（住宅 '+point.home+'，全楼 '+point.capacity+' 户），剩余 '+actor.points+' 点';
    rows.push(row)
   }
@@ -59,5 +60,6 @@ function assign(count){
 }
 add.onclick=()=>assign(1);
 el('pair').onclick=()=>assign(2);
+el('triple').onclick=()=>assign(3);
 </script>
 </html>

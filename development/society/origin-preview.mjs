@@ -59,7 +59,28 @@ export function* originSites(world,index,seed=0){
  }
 }
 // Each scenario owns its journal. Saving it never writes to live accounts.
-export function allocateOrigin(world,scenario,actor,choice,clear){
+// One doorway has a single horizontal sidewalk. Earliest x first maximizes
+// the number of people spaced at least 32 units apart. Keep only one
+// building in memory even when the request covers the entire country.
+function* groupSites(sites,count,clear){
+ if(count===1){for(const p of sites)if(clear(p))yield p;return}
+ let door,homes;
+ for(const point of sites){
+  if(door!==point.door){door=point.door;homes=new Map()}
+  if(!clear(point))continue;
+  const spots=homes.get(point.home)??[];
+  homes.set(point.home,spots);
+  spots.push(point);spots.sort((a,b)=>a.x-b.x);
+  let last=-Infinity,n=0;
+  for(const spot of spots){
+   if(spot.x-last<32)continue;
+   last=spot.x;
+   if(++n===count){yield spots[0];return}
+  }
+ }
+}
+export function allocateOrigin(world,scenario,actor,choice,clear,count=1){
+ if(!Number.isSafeInteger(count)||count<1)throw Error('同胎人数无效');
  if(!actor||!Object.hasOwn(scenario.actors,actor))throw Error('无效试玩角色');
  const row=scenario.actors[actor];
  if(row.origin)return row.origin;
@@ -87,9 +108,9 @@ export function allocateOrigin(world,scenario,actor,choice,clear){
  const areas=shared?[shared.ward]:matches;
  for(let k=0;k<areas.length;k++){
   const index=areas[(row.seed%areas.length+k)%areas.length];
-  for(const point of originSites(world,index,row.seed)){
-   if(shared&&shared.home!==point.home||taken.has(point.door)||taken.has(point.home))continue;
-   if(used.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<32)||clear(point)!==true)continue;
+  const available=point=>(!shared||shared.home===point.home)&&!taken.has(point.door)&&!taken.has(point.home)&&
+   !used.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<32)&&clear(point)===true;
+  for(const point of groupSites(originSites(world,index,row.seed),count,available)){
    const origin={...point,cost};
    row.points-=cost;row.origin=origin;row.position={x:point.x,y:point.y};
    return origin
