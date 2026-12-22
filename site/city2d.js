@@ -6392,6 +6392,7 @@ function updateSilverBus(confirmedPhase=null){
    confirmedPhase,wallBefore:silverRide.wallAt,wallAfter:Date.now()});
   if(!Number.isFinite(held)){silverRide.waitingClock=true;return}
   phase=held;
+  if(world63OwnerPlay&&apricotLocal.owns(silverRide.key))apricotLocal.reconcile(world,silverRide);
   if(silverRide.line.throughTo){
    const before=silverRide.key;
    if(silverRide.awaitingPoseUntil>performance.now()&&!bus&&silverService.localState(before)==='validating'){

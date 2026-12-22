@@ -4,7 +4,7 @@ import {physicalBusWork,compiledPhysicalBusAt} from './city2d-physical-bus.js';
 import {streetBusStandingPoint,visibleStreetBusBoarding,roadVehicleFootprint} from './city2d-traffic.js';
 import {busGeometryStamp} from './city2d-bus-schedule.js';
 import {blocker} from './city2d-geometry.js';
-import {pedestrianRoadPlace} from './city2d-streets.js';
+import {roadSignalGround,pedestrianRoadPlace} from './city2d-streets.js';
 import {metre} from './city2d-grid.js';
 const dwell=9000;
 export const headway=1260000;
@@ -63,7 +63,17 @@ export function* surveyLine(w,line,cache=new Map(),policy=apricotTiming[line.num
   }
   end=board+dwell+leg.travel+delay;
   const from=r.stations[dir].name,to=r.stations[1-dir].name;
-  const run={r,dir,leg,from,to,start,board,end,holds};
+  // Use part of the stationary window on each side of the berth for
+  // constant acceleration. Never shift a scheduled signal hold.
+  const ground=roadSignalGround(w.at(first.x,first.y));
+  const clearance=(ground.x-first.x)*Math.sign(Math.cos(first.angle))-ground.bars[0]-
+   roadVehicleFootprint({...first,bus:true}).halfLength;
+  // If we start just before a stop line, return to the reserved timetable
+  // before the front bumper enters. Westbound departures past it are clear.
+  const room=clearance>0?Math.max(0,Math.floor((clearance-1)/.18)):1000;
+  const launch=Math.min(room,1000,holds.length?holds[0]-dwell:leg.travel/2);
+  const settle=Math.min(1000,holds.length?dwell+leg.travel-holds.at(-2):leg.travel/2);
+  const run={r,dir,leg,from,to,start,board,end,holds,launch,settle};
   if(!index.has(r.key))index.set(r.key,new Map());
   index.get(r.key).set(from,run);
   runs.push(run)
@@ -74,13 +84,19 @@ export function* surveyLine(w,line,cache=new Map(),policy=apricotTiming[line.num
   if(metres<12000||metres>20000)return null
  }
  if(policy.period%headway||runs.some(r=>r.end-r.board>=headway))return null;
+ for(const [k,run] of runs.entries()){
+  const prev=runs.at(k-1);
+  run.open=run.board+(run.board===run.start?prev.settle:0);
+  run.close=run.board+dwell-run.launch;
+  run.arrival=run.end+run.settle;
+ }
  return {line,runs,index,points,policy}
 }
 export function cityRunAt(table,t,revision=0){
  if(!table||!valid(t))return null;
  const {line,policy,runs}=table,{offset,period}=policy;
- const cycle=Math.floor((t-offset)/period),base=cycle*period+offset,u=t-base;
- const run=runs.find(s=>t<base+s.end);
+ const cycle=Math.floor((t-offset-table.runs.at(-1).settle)/period),base=cycle*period+offset,u=t-base;
+ const run=runs.find(s=>t<base+s.arrival);
  // The final sub-cycle residue is at the origin, never carried through a light.
  const {r,dir,board,start,end,holds}=run??runs[0];
  const elapsed=run?t-(base+board):u-period;
@@ -90,12 +106,20 @@ export function cityRunAt(table,t,revision=0){
   if(nominal<holds[k]+holds[k+1]){nominal=holds[k];brake=true;break}
   nominal-=holds[k+1]
  }
+ const leg=r.legs[dir];
+ if(run&&elapsed>=dwell-run.launch&&elapsed<dwell+run.launch){
+  nominal=dwell+(elapsed-dwell+run.launch)**2/(4*run.launch)
+ }
+ if(run&&run.settle>0&&t>=base+end-run.settle){
+  nominal=dwell+leg.travel-(base+run.arrival-t)**2/(4*run.settle);
+  brake=true
+ }
  const begin=dir?dwell+r.legs[0].travel:0;
  const bus=compiledPhysicalBusAt(begin+Math.min(nominal,dwell+r.legs[dir].travel-1e-5),r);
  if(!bus)return null;
  const rest=elapsed<0;
  return {...bus,cycle:run?cycle:cycle+1,vehicleId:line.key,groundRevision:revision,
-  arrivalPhase:base+(run?0:period)+end,brake:rest||brake||bus.brake,
+  arrivalPhase:base+(run?0:period)+end+(run??runs[0]).settle,brake:rest||brake||bus.brake,
   ...(rest?{layover:true,alightOnly:true,stopped:false,atStop:null}:{}),
   segmentMetres:r.legs[dir].length/metre}
 }
@@ -154,7 +178,7 @@ export function apricotNetwork({now=()=>performance.now()}={}){
    for(const run of table.runs.slice(table.runs.indexOf(first))){
     if(run.dir!==first.dir)break;
     metres+=run.leg.length/metre;count++;
-    if(run.to===destination)return {metres,count,seconds:Math.ceil((run.end-first.board-dwell)/1000)}
+    if(run.to===destination)return {metres,count,seconds:Math.ceil((run.arrival-first.close)/1000)}
    }
    return null
   },
@@ -181,14 +205,22 @@ export function apricotNetwork({now=()=>performance.now()}={}){
    if(!run||!valid(t))return null;
    const {offset}=table.policy,period=headway;
    const base=Math.floor((t-offset-run.board+.001)/period)*period+offset;
-   const board=base+run.board;
-   return t<board?board:t<board+dwell?t:base+period+run.board
+   const board=base+run.open;
+   return t<board?board:t<base+run.close?t:base+period+run.open
+  },
+  reconcile(w,ride){
+   reset(w);
+   const table=tables.get(byKey.get(ride?.key)),run=table?.index.get(ride?.key)?.get(ride?.from);
+   if(!run||run.to!==ride.to||ride.serviceRevision!==revision||!valid(ride.arrivalPhase))return;
+   // An occupied pre-upgrade seat keeps its vehicle and waits for braking.
+   const delta=ride.arrivalPhase-table.policy.offset-run.end;
+   if(Math.abs(delta-Math.round(delta/headway)*headway)<=.005)ride.arrivalPhase+=run.settle
   },
   arrived(w,t,ride){
    reset(w);
    const table=tables.get(byKey.get(ride?.key)),run=table?.index.get(ride?.key)?.get(ride?.from);
    if(!run||run.to!==ride.to||ride.serviceRevision!==revision||!valid(t)||!valid(ride.arrivalPhase)||t<ride.arrivalPhase)return null;
-   const {offset}=table.policy,period=headway,delta=ride.arrivalPhase-offset-run.end;
+   const {offset}=table.policy,period=headway,delta=ride.arrivalPhase-offset-run.arrival;
    if(Math.abs(delta-Math.round(delta/period)*period)>.005)return null;
    return table.points.get(ride.to)??null
   }

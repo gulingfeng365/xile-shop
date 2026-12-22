@@ -544,3 +544,53 @@ lab.cruise356=()=>{
  }
  return {routes,bends,maxAngle,maxGap}
 };
+import {surveyLine as survey357,cityRunAt as bus357} from './city2d-apricot-network.js?v=w63owner2-r357';
+lab.audit357=()=>{
+ let cache=new Map(),turns=0,err=0,maxStep=0,runs=0,curves=0,peak=0,doorSpeed=0,nearHold=Infinity;
+ for(const line of apricotLines){
+  let work=survey357(world,line,cache),q;do q=work.next();while(!q.done);
+  if(!q.value)throw Error(line.name);
+  const table=q.value;
+  for(const run of table.runs){
+   runs++;
+   const {leg,dir,holds}=run;
+   const base=table.policy.period+table.policy.offset;
+   const opening=base+run.open,closing=base+run.close,due=base+run.arrival;
+   const at=t=>bus357(table,t);
+   const open=at(opening+1),closed=at(closing+1),arrive=at(due+1);
+   if(!open.stopped||open.atStop!==run.from||closed.stopped||at(closing-1).atStop!==run.from||open.nextStop!==run.to||Math.abs(open.arrivalPhase-due)>.01||at(due-1).stopped||Math.hypot(at(due-1).x-arrive.x,at(due-1).y-arrive.y)>.02||closing-opening<7000)throw Error(JSON.stringify([run.from,run.to,open.atStop,closed.stopped,at(due-1).stopped,at(due+1).atStop,closing-opening]));
+   for(let k=0;k<holds.length;k+=2)nearHold=Math.min(nearHold,holds[k]-9000,leg.travel+9000-holds[k]);
+   for(const t of [base+run.close,base+run.arrival-20]){
+    const a=bus357(table,t),b=bus357(table,t+19.99);
+    doorSpeed=Math.max(doorSpeed,Math.hypot(b.x-a.x,b.y-a.y)*150/19.99);
+   }
+   let last;
+   for(let t=base+run.close;t<base+run.arrival;t+=100){
+    const b=bus357(table,t);
+    if(last){
+     const dx=b.x-last.x,dy=b.y-last.y,len=Math.hypot(dx,dy);
+     if(len>1){
+      const change=Math.atan2(Math.sin(b.angle-last.angle),Math.cos(b.angle-last.angle));
+      const diff=Math.atan2(dy,dx)-last.angle-change/2;
+      if(Math.abs(change)>.02)curves++;
+      err=Math.max(err,Math.abs(Math.atan2(Math.sin(diff),Math.cos(diff))));
+      maxStep=Math.max(maxStep,len);
+      peak=Math.max(peak,Math.abs(change))
+     }
+    }
+    last=b
+   }
+  }
+ }
+ return {runs,curves,err,peak,maxStep,doorSpeed,nearHold}
+};
+lab.migrate357=()=>{
+ const ride=silverRide,due=ride.arrivalPhase;
+ ride.arrivalPhase-=1000;
+ change340(due-500);updateSilverBus(due-500);
+ if(ride!==silverRide||ride.arrivalPhase!==due)throw Error('old trip lost or early');
+ apricotLocal.reconcile(world,ride);
+ if(ride.arrivalPhase!==due)throw Error('duplicate correction');
+ change340(due+1);updateSilverBus(due+1);
+ return !silverRide
+};
