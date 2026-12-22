@@ -3626,6 +3626,17 @@ function resumeStreetView(){
  const saved=visualReturn.pose();
  if(visualReturn.locked())return false;
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
+ if(!mapEntryPainted&&!saved&&!candidate&&stableStreetView(society.tradeSnapshot())){
+  const birth=society.tradeSnapshot()?.me?.birthHome;
+  if(birth&&Number.isSafeInteger(birth.x)&&Number.isSafeInteger(birth.y)&&!readBoardedRide(sessionStorage,scope)){
+   const lot=world.at(birth.x,birth.y)?.lots?.find(q=>q.plotId===birth.door);
+   if(lot&&[...residentialUnits(lot)].some(q=>q.home===birth.home)&&walkable(birth.x,birth.y,0)&&
+      !pedestrianVehicleBlocked(roadBodies,birth.x,birth.y,birth.x,birth.y)){
+    applySavedPose({scene:'street',x:birth.x,y:birth.y});
+    tell(lot.name+' · 出生住宅 '+birth.room+'室')
+   }
+  }
+ }
  if(!mapEntryPainted&&(saved||candidate)&&!readBoardedRide(sessionStorage,scope)){
   const origin=originPose(coreX,coreY);
   const pose=preferLocalPose(saved||candidate,null,origin);
