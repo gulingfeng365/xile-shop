@@ -357,7 +357,9 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
-  screen=viewportScreen(cam,w,h);
+  // The image bounds already include roof, facade, stroke and shadow.
+  // Keep a two-unit guard for subpixel sampling, without a second offscreen band.
+  screen=viewportScreen(cam,w,h,0);
   const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0,0,0]],behind=[];
   let wide=false;
   if(enabled)for(const actor of actors)if(actor.focus||actor.pedestrians){

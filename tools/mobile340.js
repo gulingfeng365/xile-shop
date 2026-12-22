@@ -1,0 +1,177 @@
+// Intercepted by check340.py only. No live route, cookie, database or account.
+if(!world)rebuild();
+const testScope='a'.repeat(64);
+let clock340=1800000000000,origin340=performance.now();
+const phase340=()=>Math.round(clock340+performance.now()-origin340);
+const state340=()=>({visualReturnScope:testScope,paused:false,armoryDrops:[],law:{statutes:[]},me:{},trafficClock:{revision:1,protocol:'world63-dual-phase-v1',motionMs:phase340(),worldMs:Math.round(phase340()*1.5),rate:1.5,paused:false}});
+society={...society,sceneClockReady:()=>true,visualReturnPending:()=>false,visualReturnScope:()=>testScope,
+ tradeSnapshot:state340,live:()=>true,boardingIssue:()=>null,sessionRejected:()=>false,roadClockPaused:()=>false,
+ sceneLightHour:()=>11,trafficTime:phase340,roadVisualTime:phase340,refreshResidents:async()=>state340()};
+x=7894172;y=8325628;
+let trace340=[],start340=performance.now();
+const originalDraw340=draw;
+draw=t=>{const a=performance.now();originalDraw340(t);trace340.push([t,performance.now()-a,x,y,cam.sx,cam.sy,roadBodies.length,phase340()])};
+window.lab={active:()=>mapEntryPainted,info:()=>[x,y,trace340[0],grounds.size,performance.now()-start340],trace:()=>trace340};
+import {connections as lines340} from './city2d-hubs.js?v=w63owner2-r149-pr71';
+let testMe={};const base340=society.tradeSnapshot;
+society.tradeSnapshot=()=>({...base340(),me:testMe});
+const change340=p=>{clock340=p;origin340=performance.now()};
+Object.assign(lab,{
+ info2:()=>[x,y,path.length,waypoint?.name,personalWalkActive,canvas.dataset.yaw,trace340.at(-1),$('pin').textContent],
+ plan:(dx,dy)=>startAutoWalk({name:'街边步行',x:x+dx,y:y+dy}),
+ road:()=>Array.from({length:15},(_,i)=>[i*30,walkable(x+i*30,y,0),walkable(x-i*30,y,0),walkable(x,y+i*30,0),walkable(x,y-i*30,0)]),
+ rail:(name,back)=>{
+  const line=lines340.find(l=>l.name===name),[from,to]=back?[...line.path].reverse():line.path;
+  const departMotion=phase340()-5200;
+  testMe={energy:64,generation:2,railJourney:{id:'fixture-'+name,line:name,from,to,generation:2,motionProtocol:'world63-dual-phase-v1',departMotion,arriveMotion:departMotion+line.seconds*1000,passenger:'同行旅客',scene:'车厢测试'}};
+  return openTransit.resumeRail(testMe)
+ },
+ seat:()=>[canvas.dataset.passenger,canvas.dataset.train,canvas.dataset.cabin,canvas.dataset.cabinYaw,passage?.leg.from,passage?.leg.to,testMe.railJourney?.id,x,y,canvas.dataset.chainage],
+ view:()=>[...document.querySelectorAll('#trainHud button')].map(b=>b.textContent),
+});
+Object.assign(lab,{
+ atBusStop(back){
+  const from=back?'杏花商街':'杏花旧坊',to=back?'杏花旧坊':'杏花商街';
+  const line=cityBuses.numbers.get('0|8'),route=line.legs.find(q=>q.from===from&&q.to===to).key;
+  let n=0;
+  while(apricotLocal.pendingRoute(world,route)&&++n<500)apricotLocal.pump(world,{x,y,priority:route});
+  const stop=transportStops.get(from),p=transitPlatformPoint(stop,'公交');
+  x=p.x;y=p.y;
+  const at=apricotLocal.nextArrival(world,phase340()+50000,route,from);
+  change340(at+500);
+  const b=silverTraffic(route,phase340());
+  busWait={from,to,route,line:{name:line.name,route,label:'8 路',mode:'公交'}};
+  busHud.hidden=false;
+  return [x,y,b.atStop,b.vehicleId,b.arrivalPhase,route]
+ },
+ gate(){
+  const bus=silverTraffic(busWait.route,phase340());
+  if(!bus||!canEnterSilver(bus))return false;
+  const old=x,v=y;
+  x=2*bus.x-old;y=2*bus.y-v;
+  const wrong=canEnterSilver(bus);
+  x=old;y=v;
+  if(wrong)throw Error('cross-body entry');
+  const obstacle={...localRoadBody(bus),route:'fixture',kind:'car',x,y,halfLength:8,halfWidth:8};
+  roadBodies.push(obstacle);const blocked=canEnterSilver(bus);roadBodies.pop();
+  if(blocked)throw Error('obstacle ignored');
+  return enterSilverBus()
+ },
+ ride:()=>[silverRide?.key,silverRide?.to,silverRide?.lastPhase,silverRide?.waitingClock,x,y,canvas.dataset.yaw,document.hidden,busCaption.textContent],
+ failClock(){society.refreshResidents=async()=>null},
+ recover(){society.refreshResidents=async()=>state340();silverRide.nextClockRead=0;refreshBoardedBusClock()},
+ badClock(){society.trafficTime=()=>phase340()+900000},
+ normal(){society.trafficTime=phase340},
+ finish(){
+  const dest=transitPlatformPoint(transportStops.get(silverRide.to),'公交');
+  change340(silverRide.arrivalPhase-1);updateSilverBus(silverRide.arrivalPhase-1);
+  if(!silverRide)throw Error('early alight');
+  change340(silverRide.arrivalPhase+1);updateSilverBus(silverRide.arrivalPhase+1);
+  return [!silverRide,Math.hypot(x-dest.x,y-dest.y),readBoardedRide(sessionStorage,testScope)]
+ }
+});
+import {stations as tram340} from './city2d-corridors.js?v=w63owner2-r149-pr71';
+Object.assign(lab,{
+ metro(){
+  const now=phase340(),from='银杏路',to='喜乐市政厅',depart=now*50-10000;
+  const auth={from,to,id:'metro-fixture',generation:2,depart,until:depart+250000};
+  testMe={generation:2,metro2Journey:auth};
+  return openTransit.resumeMetro2(auth,2)
+ },
+ tram(){
+  const q=tram340[2],tile=world.at(q.i*840+420,originY(q.j)+280);
+  for(let t=0;t<64000;t+=50){
+   const pose=tramPose(tile,t,1);
+   if(pose?.doors===1){
+    x=pose.x;y=tile.y+rail.mid+rail.platform;
+    change340(t);
+    return [q.name,x,y,t,pose]
+   }
+  }
+ },
+ impact(){
+  let count=0;
+  const hit=()=>count++;
+  canvas.addEventListener('xile:local-vehicle-contact',hit);
+  const d=driverBody(x,y,0),other={...d,kind:'car',route:'test-road',x:x+d.halfLength*2+1};
+  roadBodies=[other];roadWalkers=[];roadContactEpisodes.reset();
+  const initial=[x,y];
+  car=true;heading=0;throttle=660;
+  drivingLook.reset();
+  let t=performance.now();
+  for(let k=0;k<60;k++)drivingLook.sample(t-1200+k*20,{active:true,speed:throttle,heading,scale:cam.scale});
+  draw(t);
+  const before=cam.sx;
+  roadBodies=[other];roadWalkers=[];
+  const impact=()=>{const contact=carContactAt(x+2,y,0,0);if(!contact)throw Error('no contact');stopOnVehicleContact(contact)};
+  for(let k=0;k<180;k++)impact();
+  const first=count;
+  roadContactEpisodes.observe(d,[{...other,x:other.x+25}]);impact();
+  const after=[x,y,throttle];draw(t+33);
+  const delta=Math.abs(cam.sx-before);
+  car=false;canvas.removeEventListener('xile:local-vehicle-contact',hit);
+  return {initial,after,delta,first,count}
+ },
+ yielding(){
+  const solve=createRoadClearance(),base={shape:'sedan',axis:0,angle:0,y,route:'h30',spin:0,dx:1,dy:0};
+  const foot={x:x+200,y,c:1,s:0,halfLength:8,halfWidth:8,kind:'pedestrian',level:'surface',roadPlace:'road'};
+  const frames=[];let min=Infinity;
+  for(let i=0;i<=250;i++){
+   if(i>70&&i<=170)foot.x+=1;
+   const v=solve([{...base,x:x+i*6}],i>170?[]:[foot],i*40,localRoadBody,null,world)[0];
+   if(!v)throw Error('car disappeared');
+   const body=roadVehicleFootprint(v);
+   if(i<=170)min=Math.min(min,foot.x-v.x-body.halfLength-8);
+   frames.push(v.x)
+  }
+  return [min,frames[170]-frames[70],frames[250]-frames[170]]
+ }
+});
+lab.compare=prior=>{
+ const options={fade:()=>true,original:back.street,trees,treeStamp,frontStamp};
+ const old=prior(options),next=streetscape(options),results=[];
+ for(let i=0;i<16;i++){
+  const w=i%2?844:390,h=i%2?390:844;
+  const view=camera(streetBearing(i),x,y,w,h,1.13,0,0);
+  const blocks=[];
+  for(let j=row(view.skyline.top);j<=row(view.skyline.bottom);j++)for(let k=column(view.skyline.left);k<=column(view.skyline.right);k++)blocks.push(world.at(k*840,originY(j)));
+  function paint(fn){
+   const layer=document.createElement('canvas');layer.width=w;layer.height=h;
+   const c=layer.getContext('2d');view.apply(c);
+   let count=0;const create=document.createElement;
+   document.createElement=function(name,...args){if(name==='canvas')count++;return create.call(this,name,...args)};
+   try{fn(c,blocks,view,x,y,i%3===0,w,h,[],1000)}finally{document.createElement=create}
+   return [count,new Uint32Array(c.getImageData(0,0,w,h).data.buffer)]
+  }
+  const [a,u]=paint(old),[b,v]=paint(next);
+  let diff=0;for(let j=0;j<v.length;j++)if(u[j]!==v[j])diff++;
+  results.push([a,b,diff])
+ }
+ return results
+};
+import {createTrafficClock as createClock340} from './city2d-traffic-clock.js?v=w63owner2-r340';
+lab.delay=async()=>{
+ const c=createClock340(),a=performance.now();
+ c.observe(state340().trafficClock,a);
+ society.trafficTime=()=>c.phase(performance.now());
+ society.roadVisualTime=()=>c.visualPhase(performance.now());
+ const frames=[];
+ const end=performance.now()+7000;
+ function record(now){
+  frames.push([now,c.phase(now),c.visualPhase(now),x,y,roadBodies.length]);
+  if(now<end)requestAnimationFrame(record)
+ }
+ requestAnimationFrame(record);
+ const reads=[];
+ for(const lag of [520,710,540]){
+  await new Promise(r=>setTimeout(r,900));
+  const t=performance.now(),packet=state340().trafficClock;
+  const response=await fetch('/delayed?ms='+lag);
+  if(!response.ok)throw Error('clock fixture unavailable');
+  const at=performance.now(),before=c.phase(at);
+  if(!c.observe(packet,at,t))throw Error('rejected');
+  reads.push([at-t,before-c.phase(at)])
+ }
+ await new Promise(r=>setTimeout(r,Math.max(0,end-performance.now()+100)));
+ return {reads,frames}
+};

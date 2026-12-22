@@ -331,9 +331,12 @@ export function railJourneyHud(world){
  bar.append(number,next,left,toggle);hud.append(bar,tray);world.append(hud);expanded(false);
  return {element:hud,show(panel,{name,to,remaining}){
   number.textContent=name;next.textContent=to;next.title='下一站：'+to;
-  left.textContent='剩 '+remaining+' 站';
+  left.textContent='剩 '+remaining+' 站';left.setAttribute('aria-live','polite');
   bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent);
   tray.replaceChildren(panel);tray.scrollTop=0;expanded(false);hud.hidden=false
+ },requestStop(active,remaining){
+  left.textContent=active?'下站下车':'剩 '+remaining+' 站';
+  bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent)
  },collapse(){expanded(false)},hide(){
   expanded(false);hud.hidden=true
  }};
@@ -948,7 +951,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
       paintCabinLuggage(clock());
      }
     }
-    if(!seat.spoke){
+    if(!seat.spoke&&typeof seat.passenger==='string'&&seat.passenger.trim()){
      const chat=btn(panel,seat.action==='restless'?'陪'+seat.passenger+'说说话':'和'+seat.passenger+'打招呼',async()=>{
       chat.disabled=true;
       const result=await railLife({op:'talk',line:line.name});
@@ -983,7 +986,13 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   const phase=line.mode==='航空'?add(flightHud||panel,'p','准备离港'):null;
   let alight=false;
   if(trip.length>1||line.mode!=='航空'){
-  const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{alight=!alight;exit.textContent=alight?'取消下车':'下一站下车'});
+  const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{
+   alight=!alight;
+   exit.textContent=alight?'取消下车':line.mode==='航空'?'抵达后出站':'下一站下车';
+   exit.setAttribute('aria-pressed',String(alight));
+   if(railRide)railHud.requestStop(alight,trip.length)
+  });
+  exit.setAttribute('aria-pressed','false');
   }
   async function next(){
    if(finishing)return;

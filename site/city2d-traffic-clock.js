@@ -11,7 +11,7 @@ export function createTrafficClock(){
  let sample=null,lastAccepted=null;
  const strictPhase=frameAt=>{
   if(!sample||!Number.isFinite(frameAt))return null;
-  return Math.max(sample.floorPhase,sample.phase+(sample.paused?0:Math.max(0,frameAt-sample.receivedAt)))
+  return Math.max(sample.floorPhase,sample.phase+(sample.paused?0:Math.max(0,frameAt-sample.receivedAt)+sample.transitDelay))
  };
  const visualPhase=frameAt=>{
   if(!sample||!Number.isFinite(frameAt))return null;
@@ -27,7 +27,7 @@ export function createTrafficClock(){
   return Math.max(sample.visualFloorPhase,sample.phase+elapsed)
  };
  return {
-  observe(value,receivedAt){
+  observe(value,receivedAt,requestAt=null){
    const next=readPublicClock(value);
    if(!next){sample=null;if(value===null)lastAccepted=null;return false}
    if(!clockAnchorAccepted(lastAccepted,next,receivedAt))return false;
@@ -39,11 +39,19 @@ export function createTrafficClock(){
    // signed-anchor semantics. Do not blend between different clock eras.
    const sameEra=next.epoch!==null&&sample?.epoch===next.epoch&&sample.revision===next.revision&&
     !sample.paused&&!next.paused&&receivedAt-sample.receivedAt<=roadVisualStaleMs;
+   // A response sent before its own network transit can land behind the
+   // previous projection. Keep that projection ONLY inside this request's
+   // measured uncertainty. Never add a round trip to the returned phase.
+   // Keep the original sample for validation, pause, and revision checks.
+   const lag=lastStrict-next.phase,roundTrip=receivedAt-requestAt;
+   const transitDelay=sameEra&&next.rate===sample.rate&&Number.isFinite(requestAt)&&
+    requestAt>=sample.receivedAt&&roundTrip>=0&&roundTrip<=roadVisualMaxDriftMs&&
+    lag>0&&lag<=roundTrip+1?Math.min(lag,roundTrip):0;
    const slewing=sameEra&&Number.isFinite(drift);
    const correctionMs=slewing?drift:0;
    const blendRate=Math.abs(drift)>roadVisualMaxDriftMs?.08:.15;
    const correctionWindow=Math.max(1000,Math.abs(correctionMs)/blendRate);
-   sample={...next,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;
+   sample={...next,transitDelay,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;
   },
   paused(){return sample?.paused??null},
   phase:strictPhase,visualPhase

@@ -2000,6 +2000,16 @@ function crossingWalkers(walkers,elapsed,placeAt){
 // Only expand the ambient crossing sample. Keep the player's nearby
 // driving, parking and foot-contact list at its original distance.
 let lastFootFrame=null,outerCrossings=[];
+// Only skip the ground raster. Keep the lot, roofs, hit boxes, traffic
+// and actors even when the ground rectangle misses a rotated screen.
+function visibleGround(tile,cam,w,h,x,y){
+ const c=Math.cos(cam.a),s=Math.sin(cam.a),a=width/2,b=(560+tile.dy)/2;
+ const u=tile.x+a-x,v=tile.y+b-y;
+ const px=cam.sx+(u*c-v*s)*cam.scale,py=cam.sy+(u*s+v*c)*cam.scale*cam.pitch;
+ const dx=(a*Math.abs(c)+b*Math.abs(s))*cam.scale+2;
+ const dy=(a*Math.abs(s)+b*Math.abs(c))*cam.scale*cam.pitch+2;
+ return !(px+dx<0||px-dx>w||py+dy<0||py-dy>h)
+}
 function draw(t){
   // Use the last painted street actors. The current crowd still includes
   // drivers and riders until the mobility pass has settled their poses.
@@ -2165,13 +2175,14 @@ function draw(t){
     for(let i=column(Math.max(0,cam.left));i<=column(cam.right)&&i<across;i++){
       const tile=world.at(i*width,originY(j));
       if(!tile)continue;
-      const store=yawAngle?grounds:cache;
-      let img=tile.key||yawAngle?store.get(tile.key):back.street();
-      if(!img){
-        img=blockArt(renderedBlock(tile),!!yawAngle);store.set(tile.key,img);
+      if(!reuse&&visibleGround(tile,cam,w,h,x,y)){
+       const store=yawAngle?grounds:cache;
+       let img=tile.key||yawAngle?store.get(tile.key):back.street();
+       if(!img){
+        img=blockArt(renderedBlock(tile),!!yawAngle);
+        store.set(tile.key,img);
         if(store.size>16)store.delete(store.keys().next().value);
-      }
-      if(!reuse){
+       }
        ctx.drawImage(img,tile.x,tile.y,width,560+tile.dy);
        groundSources.push([tile,img]);
       }
@@ -5847,6 +5858,8 @@ function restorePersistedBusRide(){
  const ride=restoreBoardedRide(saved,scope);
  if(!ride||!Number.isFinite(society?.trafficTime()))return;
  ride.awaitingPoseUntil=performance.now()+10000;
+ ride.waitingClock=true;
+ tell('正在核对原公交班次和下车站。');
  silverRide=ride;busHud.hidden=false;
  canvas.dataset.passenger='公交';canvas.dataset.busVehicle=ride.key;canvas.dataset.busRoute=ride.key;
  if(saved.autoTrip?.destination&&Array.isArray(saved.autoTrip.legs)){
@@ -6275,16 +6288,18 @@ function enterSilverBus(){
  function refreshBoardedBusClock(){
   const ride=silverRide;
   if(!ride||ride.scopeChanged||ride.refreshing||performance.now()<(ride.nextClockRead??0))return;
+  const epoch=ride.resumeEpoch;
   ride.refreshing=true;
   society?.refreshResidents().then(sample=>{
-   if(ride!==silverRide)return;
+   if(ride!==silverRide||document.hidden||epoch!==ride.resumeEpoch)return;
    const identity=busSeatScope(ride.scope,sample?.visualReturnScope,society?.sessionRejected());
    if(identity==='changed')ride.scopeChanged=true;
    if(identity!=='same'||sample.visualReturnScope!==society?.visualReturnScope())return;
    const phase=confirmedBusResumePhase({before:ride.lastPhase,wallBefore:ride.wallAt,
     sample:sample?.trafficClock,wallAfter:Date.now()});
-   if(sample?.me&&sample.paused===sample.trafficClock?.paused&&phase!==null&&(!ride.apricotStamp||phase>=ride.apricotStamp.boardedPhase)){
+   if(sample?.me&&sample.paused===false&&sample.trafficClock?.paused===false&&phase!==null&&(!ride.apricotStamp||phase>=ride.apricotStamp.boardedPhase)){
     ride.waitingClock=false;
+    tell('已恢复 '+busNumber(ride.line)+'，前往 '+(ride.line.throughTo??ride.to)+'。');
     // Chromium can drop a queued RAF during a Page freeze. Complete the
     // same existing ride from this verified sample before scheduling paint.
     updateSilverBus(phase);
@@ -6302,11 +6317,15 @@ function enterSilverBus(){
   if(!silverRide)return;
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
   clearTimeout(silverRide.clockRetry);
-  if(document.hidden){updateSilverBus();return}
+  // Invalidate any in-flight read from the previous foreground lifetime.
+  silverRide.resumeEpoch=(silverRide.resumeEpoch??0)+1;
+  silverRide.waitingClock=true;
+  if(document.hidden)return;
   silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus();
  });
  addEventListener('pageshow',e=>{
   if(e.persisted&&silverRide){
+   silverRide.waitingClock=true;
    silverRide.nextClockRead=0;resumeMainFrame();refreshBoardedBusClock();updateSilverBus()
   }
  });
@@ -6324,8 +6343,17 @@ function updateSilverBus(confirmedPhase=null){
    silverRide.scopeChanged=silverRide.waitingClock=true;
    label('当前角色或世界已变更，暂不恢复旧乘车状态。');return
   }
-  if(identity==='pending'){
-   label('正在核对正式时钟与下车站。');return
+  // Never consume a discontinuity in repeated two-second increments.
+  // A suspended page may miss visibilitychange or receive an old reply.
+  const gap=Date.now()-silverRide.wallAt;
+  if(confirmedPhase===null&&(identity==='pending'||document.hidden||gap<0||gap>2500||
+     !Number.isFinite(phase)||phase>silverRide.lastPhase+gap+2000||society?.roadClockPaused()!==false)){
+   silverRide.waitingClock=true
+  }
+  if(silverRide.waitingClock){
+   label('正在核对正式时钟与下车站。');
+   if(!document.hidden)refreshBoardedBusClock();
+   return
   }
   const held=rideClockPhase({lastPhase:silverRide.lastPhase,trafficPhase:society?.trafficTime(),
    confirmedPhase,wallBefore:silverRide.wallAt,wallAfter:Date.now()});
@@ -6493,6 +6521,9 @@ let autoTrip=null;
 let autoNavTimer=null,lastAutoNavAdvance=0;
 function advanceAutoNavByElapsed(elapsedSeconds){
  if(!autoNavKeepsMoving()||!(elapsedSeconds>0))return;
+ // Riding never integrates walking inputs. Reconcile once when visible,
+ // before a connector can start or an arrival can clear the saved seat.
+ if(silverRide){if(!document.hidden)updateSilverBus();return}
  for(const dt of integrateElapsedSteps(elapsedSeconds))update(dt);
  transitGuide?.tick({manual:false});
  updateAutoTrip();updateSilverBus();updateMetro2();
