@@ -73,6 +73,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function renderJournal(){
   const snapshot=journal.state();
   const box=card('正式个人记录','仅当前账号可见，按各类别由近到远。记录查询不会代办。');
+  const birth=data?.me?.birthHome;
+  if(birth)el(box,'p','出生住宅 · '+birth.floor+'楼 '+birth.room+'室');
+  if(birth||data?.me?.generation===1){
+   const scope=visualReturnScope;
+   const offer=()=>{
+    if(scope!==visualReturnScope||!box.isConnected)return;
+    const link=el(box,'a',birth?'查看出生登记和楼层':'首次出生登记 · 选择出生地');
+    link.href='/open-world/birth-trial';link.target='_blank';link.rel='noopener'
+   };
+   if(birth)offer();
+   else if(scope)fetch('/open-world/birth-trial?eligibility',{cache:'no-store'})
+    .then(r=>r.ok?r.json():null).then(r=>{if(r?.eligible)offer()}).catch(()=>{})
+  }
   const guide=visualReturnScope&&data?.visualReturnScope===visualReturnScope&&!document.hidden
    ?courtReviewGuide(data.ownCourtReview,data.trafficClock,data.calendar,npcWorldTime()):null;
   if(guide){
