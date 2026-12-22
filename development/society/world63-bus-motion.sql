@@ -92,3 +92,13 @@ BEGIN
       (request_id='national-initial-world.formal.v2' AND version=2))
  ORDER BY version DESC LIMIT 1;
 END;
+
+-- Only the latest vehicle observation is needed. Never retain passenger
+-- account IDs, coordinates reported by clients or a location history here.
+CREATE TABLE IF NOT EXISTS world63_bus_vehicle_frames(
+ world_epoch TEXT NOT NULL,vehicle_id TEXT NOT NULL,revision INTEGER NOT NULL,
+ world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,motion_ms INTEGER NOT NULL,
+ surface_version INTEGER NOT NULL,ground_revision INTEGER NOT NULL,
+ capture_id TEXT NOT NULL UNIQUE,body TEXT NOT NULL CHECK(json_valid(body)),
+ PRIMARY KEY(world_epoch,vehicle_id)
+);
