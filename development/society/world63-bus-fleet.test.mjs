@@ -18,7 +18,7 @@ import {call as enrollBirth} from '../../tools/enroll348.mjs';
 import {serverCityFleet} from './world63-bus-fleet.mjs';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
-for(const mode of ['present','away','missed'])test(mode+' R357 committed fleet door frames use actual right door, traffic, motion phase and database fences',async t=>{
+for(const mode of ['present','away','missed','blocked'])test(mode+' R357 committed fleet door frames use actual right door, traffic, motion phase and database fences',async t=>{
  const env=sandbox();t.after(()=>env.db.close());const {db}=env;
  const start=1_802_480_205_842,clock={worldMs:start,paused:true,rate:0,revision:1};
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
@@ -158,13 +158,28 @@ for(const mode of ['present','away','missed'])test(mode+' R357 committed fleet d
   assert.equal(db.prepare('SELECT count(*) n FROM society_receipts WHERE delta<>0').get().n,0);
   return;
  }
- if(mode==='present'){
+ if(mode==='present'||mode==='blocked'){
  assert.equal((await api.resume(req(),env)).state,'awaiting-exit');
  assert.equal((await api.release(req(),env)).ok,false);
  assert.equal((await api.capture(req(),env,nextKey)).doorOpen,false);
  time(clock.motionMs+50);
  const destination=await api.capture(req(),env,nextKey);
  assert.equal(destination.doorOpen,true,JSON.stringify(destination));
+ if(mode==='blocked'){
+  // Another person can step onto the curb between capture and delivery.
+  const curb=db.prepare('SELECT curb_x x,curb_y y FROM world63_confirmed_bus_rides').get();
+  const move=db.prepare('UPDATE world63_bus_motion SET x=?,y=? WHERE uid=? AND lease IS NULL');
+  assert.equal(move.run(curb.x+16,curb.y,other.id).changes,1);
+  assert.equal((await api.release(req(reopened),env)).ok,false);
+  assert.equal((await api.resume(req(),env)).leaseId,joined.leaseId);
+  assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL').get().n,1);
+  assert.equal(move.run(curb.x+17,curb.y,other.id).changes,1);
+  assert.equal((await api.release(req(),env)).state,'arrived');
+  assert.equal((await api.release(req(reopened),env)).ok,false);
+  const foot=db.prepare('SELECT x,y,lease FROM world63_bus_motion WHERE uid=?').get(player.id);
+  assert.deepEqual([foot.x,foot.y,foot.lease],[curb.x,curb.y,null]);
+  return;
+ }
  }else{
  // No passenger request between approach and departure.
  assert.equal((await api.observeArrivals({})).ok,false);
