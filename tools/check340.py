@@ -17,6 +17,7 @@ def launch(browser):
    time.sleep(int(url.query.split('=')[1])/1000)
    return route.fulfill(status=200,json={})
   f=site/n
+  if n=="npc356.js":return route.fulfill(body=(root/"tools/npc356.js").read_text(),content_type="text/javascript;charset=utf-8")
   if n=='compare-orbit.js':return route.fulfill(body=(site/'city2d-orbit.js').read_text().replace('screen=viewportScreen(cam,w,h,0);','screen=viewportScreen(cam,w,h);'),content_type='text/javascript;charset=utf-8')
   if not f.is_file() or f.suffix not in ('.js','.mjs','.html','.css'):return route.fulfill(status=503,json={})
   s=f.read_text()
