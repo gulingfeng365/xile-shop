@@ -201,3 +201,34 @@ lab.advance345=()=>{
  }
  return [autoTrip?.state??canvas.dataset.autoTrip,x,y,path.length,delta,silverRide?.line.throughVehicle??null,busCaption.textContent.slice(0,55),journeyStatus.textContent.slice(0,36)]
 };
+lab.remote346=()=>{
+ const e=cross.book.numbers.get('0|1'),mid=e.legs.length/4;
+ const dest=e.stops[mid],start=e.stops[mid-6];
+ const curb=cross.point(start);
+ x=curb.x;y=curb.y;
+ for(let offset=64;offset<=68;offset++){
+  const tile=destinationTile(dest.i,dest.j-offset);
+  for(const key of Object.keys(tile.stops)){
+   if(!key.startsWith('road-'))continue;
+   const point=publicDoorPoint(tile,key);
+   if(!point||!walkable(point[0],point[1],0))continue;
+   lab.summary=()=>[tripSummary.textContent,tripConfirm.hidden,tripConfirm.disabled,autoTrip?.state,x,y];
+   offerAutomaticTrip(point[2],point[0],point[1],new Set(['公交']));
+   return [point.slice(0,4),key,start.name,dest.name]
+  }
+ }
+};
+lab.blocked346=()=>{
+ const e=cross.book.numbers.get('0|1'),mid=e.legs.length/4;
+ const leg=cross.service(e.legs[mid-1].key),stop=cross.point(e.stops[mid]);
+ const {i,j,busCurb}=federalAvenueBus.stops[0];
+ const tile=destinationTile(i,j),door=publicDoorPoint(tile,busCurb.entrance);
+ const [u,v,w,h]=door[4],destination={name:'封闭地块',x:u+w/2,y:v+h/2};
+ if(walkable(destination.x,destination.y,0))throw Error('unexpected access');
+ x=stop.x;y=stop.y;
+ autoTrip={scope:testScope,state:'resume-connector',legs:[leg],leg,index:1,longEgress:true,
+  actualAlight:{name:leg.to,x,y},destination};
+ lab.hold=()=>[autoTrip?.state,busCaption.textContent,busLastWalk.hidden,x,y];
+ updateAutoTrip();
+ return lab.hold()
+};
