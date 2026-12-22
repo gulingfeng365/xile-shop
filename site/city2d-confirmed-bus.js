@@ -75,7 +75,7 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch}){
  return {
   read:()=>send(),close:clear,
   step:direction=>['east','west','north','south'].includes(direction)&&
-   use('walking',s=>({op:'step',direction,sequence:s.seq+1})),
+   use(current?.state==='waiting'?'waiting':'walking',s=>({op:'step',direction,sequence:s.seq+1})),
   wait:route=>routeKey(route)&&use('walking',s=>({op:'wait',route,sequence:s.seq+1})),
   advance:()=>send({op:'advance'}),
   // Only a fresh open-door status may enable explicit free pilot boarding.
@@ -89,7 +89,9 @@ export function confirmedBusPanel({container,onPosition,freePilot=false,...optio
  note.setAttribute('role','status');action.type=check.type='button';
  check.textContent='核对乘车状态';action.textContent='上车';action.hidden=true;
  container.replaceChildren(note,action,check);
+ let needsFrame=false;
  const client=confirmedBusClient({...options,render(s,phase){
+  needsFrame=phase==='ready'&&['waiting','riding','awaiting-exit'].includes(s?.state);
   action.hidden=!freePilot||phase!=='ready'||s?.state!=='waiting'||!s.doorOpen;
   check.disabled=phase==='checking'||phase==='closed';
   if(phase==='closed'){container.replaceChildren();onPosition(null);return}
@@ -100,7 +102,7 @@ export function confirmedBusPanel({container,onPosition,freePilot=false,...optio
    s.state==='riding'?'乘车中 · 下一站 '+s.to:'等待安全下车 · '+s.to;
   onPosition(s)
  }});
- check.onclick=client.read;
+ check.onclick=()=>needsFrame?client.advance():client.read();
  action.onclick=()=>freePilot&&client.boardFree();
  return client
 }
