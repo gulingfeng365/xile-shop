@@ -1,5 +1,6 @@
 // Opt-in handler factory for an owner-mounted route only. No production
 // routing or D1 migration is installed by this module.
+import {sceneSurface} from './world63-bus-surface.mjs';
 import {serverCityFleet} from './world63-bus-fleet.mjs';
 
 const ownKeys=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&
@@ -27,7 +28,9 @@ async function readIntent(req){
 }
 export function createWorld63BusService(options){
  const fleet=serverCityFleet(options);
- if(!fleet)return null;
+ return fleet?handler(fleet):null;
+}
+function handler(fleet){
  return async(req,env)=>{
   try{
    const url=new URL(req.url);
@@ -50,4 +53,25 @@ export function createWorld63BusService(options){
    return reject('invalid-intent',400);
   }catch{return reject('service-unavailable',503)}
  };
+}
+
+// Construct once per private serial world. The simulation calls onFrame
+// after committing a real frame, including while all passengers are offline.
+// Reject overlap instead of queuing stale movement or door samples.
+export function createWorld63BusOwner({world,db,numbers,readSnapshot}){
+ if(typeof readSnapshot!=='function')return null;
+ const fleet=serverCityFleet({world,db,numbers,readSurface:sceneSurface(readSnapshot)});
+ if(!fleet)return null;
+ let busy=false;
+ const run=async action=>{
+  if(busy)return {ok:false,code:'owner-busy'};
+  busy=true;
+  try{return await action()}finally{busy=false}
+ };
+ // Body decoding stays outside the lock. No HTTP operation exposes onFrame.
+ const methods={};
+ for(const name of ['status','place','tick','step','wait']){
+  methods[name]=(...args)=>run(()=>fleet[name](...args))
+ }
+ return Object.freeze({handle:handler(methods),onFrame:env=>run(()=>fleet.observeArrivals(env))})
 }
