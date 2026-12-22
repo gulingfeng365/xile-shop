@@ -52,18 +52,31 @@ export function boardedRidePose({ride,phase,bus,originCurb}={}){
  return null;
 }
 
+// A route plan can outlive its character or the segment currently aboard.
+// Discard an unrelated connector independently of the existing ride.
+function connector(trip,ride,scope){
+ if(!trip||trip.scope!==scope||!point(trip.destination))return null;
+ const {legs,index=0,destination}=trip;
+ if(!Array.isArray(legs)||!legs.length||legs.length>192||
+   !Number.isSafeInteger(index)||index<0||index>=legs.length)return null;
+ for(const leg of legs){
+  if(![leg?.from,leg?.to,leg?.line?.route].every(v=>typeof v==='string'&&v.trim())||
+    leg.from===leg.to)return null;
+ }
+ const leg=legs[index];
+ if(leg.line.route!==ride.key||leg.from!==ride.from||leg.to!==ride.to)return null;
+ return {destination,legs,index,partial:trip.partial===true,longEgress:trip.longEgress===true,scope};
+}
+
 export function persistBoardedRide(storage,scope,ride,autoTrip=null){
- if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!ride?.key||!ride.to||!ride.from)return false;
+ if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!ride?.key||(ride.scope!=null&&ride.scope!==scope)||!ride.to||!ride.from)return false;
  const payload={
   version:1,scope,runAfterRide:ride.runAfterRide===true,key:ride.key,from:ride.from,to:ride.to,
   arrivalPhase:boardedArrivalPhase(ride),lastPhase:ride.lastPhase,wallAt:ride.wallAt,
   serviceRevision:ride.serviceRevision??null,silverStop:!!ride.silverStop,
   boardedPhase:ride.boardedPhase??ride.apricotStamp?.boardedPhase??null,
   apricotStamp:ride.apricotStamp??null,line:ride.line??null,
-  autoTrip:autoTrip?{
-   destination:autoTrip.destination??null,legs:autoTrip.legs??null,index:autoTrip.index??0,
-   partial:!!autoTrip.partial,longEgress:!!autoTrip.longEgress,scope:autoTrip.scope??scope
-  }:null
+  autoTrip:connector(autoTrip,ride,scope)
  };
  try{storage.setItem(prefix+scope,JSON.stringify(payload));return true}
  catch{return false}
@@ -74,6 +87,7 @@ export function readBoardedRide(storage,scope){
  try{
   const value=JSON.parse(storage.getItem(prefix+scope));
   if(value?.version!==1||value.scope!==scope||!value.key||!value.from||!value.to)return null;
+  value.autoTrip=connector(value.autoTrip,value,scope);
   return value;
  }catch{return null}
 }
