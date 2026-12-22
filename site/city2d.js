@@ -5708,8 +5708,9 @@ function startFootSegment(target){
  // A bus can sweep over someone standing on a narrow verge. Leave its
  // expanded envelope by the first swept opening, then retry the same trip
  // from the real feet. Never loosen either collision map or the door radius.
- if(occupied(...from)){
-  const lead=outwardFootSegment(from,{walkable,occupied,edgePassable});
+ const atVehicle=(i,j)=>occupiedLanding(roadBodies,i,j);
+ if(atVehicle(...from)){
+  const lead=outwardFootSegment(from,{walkable,occupied:atVehicle,edgePassable});
   if(!lead)return null;
   nav='';path=lead;refresh();return path;
  }
@@ -5739,8 +5740,14 @@ function startFootSegment(target){
  if(proof){
   const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>
    avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});
-  if(!next)return null;
-  nav='';path=next;refresh();return next
+  if(next){nav='';path=next;refresh();return next}
+  // A retry can strand the walker at a vehicle-blocked bend. Within
+  // local range use the same swept curb planner as a resumed approach.
+  // Keep authored crossings and all other itineraries on their proof.
+  const curb=target.station?.point;
+  if(surveyed||!curb?.exactBusPoint||remaining>1350||autoTrip?.state!=='approach'||
+     autoTrip.leg?.from!==target.name||curb.x!==target.x||curb.y!==target.y||
+     !autoTrip.scope||autoTrip.scope!==society?.visualReturnScope()||society.sessionRejected())return null;
  }
  let walkDeadline=performance.now()+UI_PATH_SLICE_MS;
  const planner=(cell,maxNodes)=>(u,v)=>{
@@ -5793,7 +5800,12 @@ function startFootSegment(target){
   if(!next&&performance.now()<=walkDeadline)timedOut=false;
   if(!next&&!timedOut&&(!wideRetry||slice>=2))break;
  }
- if(next){nav='';path=next;refresh();return next}
+ if(next){
+  // Once off the old polyline, never lead the walker back to that bend.
+  if(proof)delete target.station.point.walkingProof;
+  nav='';path=next;refresh();return next
+ }
+ if(proof)return null;
  if(remaining>1){
   const step=Math.min(28,remaining),nx=x+(target.x-x)/remaining*step,ny=y+(target.y-y)/remaining*step;
   if(edgePassable(x,y,nx,ny)){nav='';path=[[nx,ny]];refresh();return path}
