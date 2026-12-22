@@ -46,13 +46,17 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath}=
    const a=await sessionActor(request,env),c=a?.clock;
    if(!a?.ok||!integer(a.expectedVersion)||!a.expectedVersion||a.uid!==uid||a.cid!==cid||a.generation!==generation||!a.worldEpoch||
       !waterClockRunning(c)||!integer(c.motionMs)||!integer(a.expectedVersion+1))return fail('trial-inactive');
+   // processWorld may simulate a no-op without writing a new world head.
+   // Only the server loop supplies that verified evaluation watermark.
+   const head=a.lakeTick?.persistedAt??c.worldMs;
+   if(!integer(head)||head>c.worldMs||a.lakeTick&&a.lakeTick.evaluatedAt!==c.worldMs)return fail('stale-simulation');
    const keys=[uid,cid,generation,a.worldEpoch,digest,c.revision];
    const row=await db.prepare(`SELECT m.*,e.body AS person FROM world63_bus_motion m
     JOIN society_entities e ON e.kind='people' AND e.entity_id=m.uid
     JOIN society_world w ON w.singleton=1 AND e.revision<=w.version
     WHERE m.uid=? AND m.cid=? AND m.generation=? AND m.world_epoch=? AND m.topology=? AND m.revision=?
     AND m.lease IS NULL AND w.version=? AND json_extract(w.body,'$.now')=? AND json_extract(w.body,'$.format')=2`)
-    .bind(...keys,a.expectedVersion,c.worldMs).first();
+    .bind(...keys,a.expectedVersion,head).first();
    if(!row||!integer(row.seq)||row.seq+1!==sequence||!integer(row.world_ms)||!integer(row.motion_ms)||
       !integer(row.x)||!integer(row.y))return fail('missing-or-stale-foot');
    const p=JSON.parse(row.person);
@@ -118,13 +122,17 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath}=
    // Single D1 batch. society_guard rejects a concurrent seat, stale
    // cursor, changed player or advanced world before any mutation.
    const version=a.expectedVersion+1;
+   const session=a.lakeTick?.session;
+   if(a.lakeTick&&(!session||!a.lakeTick.current()))return fail('revoked');
+   const sessionCheck=session?' AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>?)':'';
+   const sessionArgs=session?[session,uid,new Date().toISOString()]:[];
    await db.batch([
     db.prepare(`INSERT INTO society_receipts VALUES('',?,'tick',0,CASE WHEN
      EXISTS(SELECT 1 FROM world63_bus_motion WHERE `+scope+` AND seq=? AND receipt=? AND x=? AND y=? AND world_ms=? AND motion_ms=?)
      AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND body=?)
-     AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)
+     AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)${sessionCheck}
      THEN ? ELSE -1 END,?)`).bind(receipt,...keys,row.seq,row.receipt,row.x,row.y,row.world_ms,row.motion_ms,
-      uid,row.person,a.expectedVersion,c.worldMs,version,c.worldMs),
+      uid,row.person,a.expectedVersion,head,...sessionArgs,version,c.worldMs),
     db.prepare('UPDATE world63_bus_motion SET seq=?,receipt=?,world_ms=?,motion_ms=?,x=?,y=? WHERE '+scope)
      .bind(sequence,receipt,c.worldMs,c.motionMs,x,y,...keys),
     ...(next===p?[]:[db.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='people' AND entity_id=?")
