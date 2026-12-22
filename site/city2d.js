@@ -6537,11 +6537,16 @@ function startAutoWalk(point,exactBusPoint=false){
  stop();clearInput();
  return transitGuide.start({name:point.name,point},'步行',point,{retryObstructions:true});
 }
-// The two surveyed avenues put the foot marker 40 units from the
-// approaching bus centre. Leave room for the half-width (30) and feet
-// (8). The general 29-unit interaction radius can include the live lane.
+// The station's 29-unit interaction area can extend into the lane or
+// beyond the door. Finish the exact walk before entering the automatic
+// queue, including after a reload. Manual boarding still uses the live gate.
 function needsCurbApproach(leg,curb=transitPlatformPoint(transportStops.get(leg.from),'公交')){
- if(![campusFederalBus.key,federalAvenueBus.key].includes(leg.line.route))return false;
+ const route=leg.line.route;
+ if(cross?.owns(route)||apricotLocal.owns?.(route)){
+  return !curb||Math.hypot(x-curb.x,y-curb.y)>=.15||
+   pedestrianVehicleBlocked(roadBodies,x,y,curb.x,curb.y)
+ }
+ if(![campusFederalBus.key,federalAvenueBus.key].includes(route))return false;
  return !curb||Math.hypot(x-curb.x,y-curb.y)>=2;
 }
 function remoteBusApproach(trip){
