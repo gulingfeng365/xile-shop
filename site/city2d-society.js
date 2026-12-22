@@ -37,7 +37,12 @@ function strideClockAnchor(snapshot,clockAccepted){
  // A successful read-only GET projects persisted society state without
  // advancing it. Its processed instant may correctly lag the live clock.
  return clock&&Number.isSafeInteger(processedMs)&&processedMs>=0&&processedMs<=clock.worldMs&&clock.paused===snapshot.paused
-  ?{worldMs:clock.worldMs,rate:clock.rate}:{worldMs:processedMs,rate:0}
+  ?{worldMs:clock.worldMs,rate:clock.rate,...(clock.epoch?{motionMs:clock.phase,revision:clock.revision}:{})}:{worldMs:processedMs,rate:0}
+}
+function strideMotionClock(anchor,receivedAt,now){
+ if(!Number.isSafeInteger(anchor?.motionMs))return null;
+ const dt=anchor.rate?Math.min(30000,Math.max(0,Math.floor(now-receivedAt))):0;
+ return {protocol:'world63-dual-phase-v1',revision:anchor.revision,motionMs:anchor.motionMs+dt}
 }
 function strideWorldTime(serverNow,receivedAt,now,rate){
  // The routine society read runs every 30 seconds. If it cannot refresh,
@@ -1338,18 +1343,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}
   const now=performance.now(),visibleRun=!!running&&!document.hidden;
   const projected=world63OwnerPlay||world63ReadOnly?strideWorldTime(effortClock?.worldMs??data.now,last,now,effortClock?.rate??0):data.now+Math.max(0,now-last)*50;
+  const clock=strideMotionClock(effortClock,last,now);
   const serverRunning=data.me.effort?.running===true;
   if(!visibleRun)strideSync.input(false,projected,serverRunning,immediate);
   else if(strideSync.stopping())strideSync.input(effortShown?.canRun!==false,projected,serverRunning);
   if(strideSync.stopping()){
-   haltedEffort??=effortShown??effortDisplay.sample(data.me,strideSync.project(projected),now,false,{hold:true});
+   haltedEffort??=effortShown??effortDisplay.sample(data.me,strideSync.project(projected),now,false,{hold:true,clock});
    strideSync.pump();
    return {...haltedEffort,stopPending:true}
   }
   if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}
   else if(haltedEffort)effortDisplay.resetTiming();
   haltedEffort=null;
-  const b=effortDisplay.sample(data.me,projected,now,visibleRun,{hold:strideSync.holding()});
+  const b=effortDisplay.sample(data.me,projected,now,visibleRun,{hold:strideSync.holding(),clock});
   if(visibleRun)strideSync.input(b.canRun,projected,serverRunning);
   strideSync.pump();effortShown=b;
   return {...b,stopPending:strideSync.stopping()}
