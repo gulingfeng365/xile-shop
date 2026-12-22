@@ -17,7 +17,7 @@ import {call as enrollBirth} from '../../tools/enroll348.mjs';
 import {serverCityFleet} from './world63-bus-fleet.mjs';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
-test('R357 committed fleet door frames use actual right door, traffic, motion phase and database fences',async t=>{
+for(const mode of ['present','away','missed'])test(mode+' R357 committed fleet door frames use actual right door, traffic, motion phase and database fences',async t=>{
  const env=sandbox();t.after(()=>env.db.close());const {db}=env;
  const start=1_802_480_205_842,clock={worldMs:start,paused:true,rate:0,revision:1};
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
@@ -129,19 +129,46 @@ test('R357 committed fleet door frames use actual right door, traffic, motion ph
  assert.equal((await api.resume(req(other),env)).state,'none');
  const nextKey=line.runs[1].key;
  time(Math.ceil(open.arrivalPhase)+1);
+ if(mode==='missed'){
+  time(clock.motionMs+20000);
+  assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:0,opened:0});
+  assert.equal((await api.release(req(reopened),env)).ok,false);
+  assert.equal((await api.resume(req(reopened),env)).state,'awaiting-exit');
+  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_motion WHERE lease IS NOT NULL').get().n,1);
+  return;
+ }
+ if(mode==='present'){
  assert.equal((await api.resume(req(),env)).state,'awaiting-exit');
  assert.equal((await api.release(req(),env)).ok,false);
  assert.equal((await api.capture(req(),env,nextKey)).doorOpen,false);
  time(clock.motionMs+50);
  const destination=await api.capture(req(),env,nextKey);
  assert.equal(destination.doorOpen,true,JSON.stringify(destination));
+ }else{
+ // No passenger request between approach and departure.
+ assert.equal((await api.observeArrivals({})).ok,false);
+ clock.paused=true;clock.rate=0;
+ assert.equal((await api.observeArrivals(env)).ok,false);
+ time(Math.ceil(open.arrivalPhase)+1);
+ assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:1,opened:0});
+ const active=api.observeArrivals(env);
+ assert.equal((await api.observeArrivals(env)).ok,false);
+ assert.equal((await active).opened,0);
+ time(clock.motionMs+50);
+ patch={complete:false};
+ assert.equal((await api.observeArrivals(env)).ok,false);
+ patch={};
+ assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:1,opened:1});
+ assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:0,opened:0});
+ }
  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,1);
  const audit=db.prepare('SELECT capacity,npc,external_count FROM world63_bus_board_evidence').get();
  assert.deepEqual([audit.capacity,audit.npc,audit.external_count],[36,1,34]);
  // Advance far past the real destination window, retaining its original evidence.
  time(clock.motionMs+20000);
- const moved=await api.capture(req(),env,nextKey);
- assert.equal(moved.doorOpen,false);
+ if(mode==='present')assert.equal((await api.capture(req(),env,nextKey)).doorOpen,false);
+ assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:0,opened:0});
  const curb=db.prepare('SELECT curb_x x,curb_y y FROM world63_confirmed_bus_rides').get();
  patch={bodies:[{...curb,c:1,s:0,halfLength:10,halfWidth:10}]};versionNo++;
  assert.equal((await api.release(req(reopened),env)).ok,false);
