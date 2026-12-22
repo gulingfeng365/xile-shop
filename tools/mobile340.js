@@ -281,3 +281,78 @@ lab.depot347=city=>{
  const old=freightPickupCounter(world,id),p=old?.apron??survey347(world,city);
  return p?[p.x-tile.x,p.y-tile.y,Math.round(p.heading/(Math.PI/2)+4)%4,p.access.x-tile.x,p.access.y-tile.y]:null
 };
+lab.doors350=()=>{
+ const faults=[],other=[],stats={cross:0,local:0,east:0,west:0};
+ const sample=(line,l,b,pt)=>{
+  const fail=e=>faults.push([line.name,l.key,l.from,e]);
+  if(!b?.stopped||b.atStop!==l.from||!pt)return fail('missing');
+  const right=(pt.y-b.y)*Math.cos(b.angle)-(pt.x-b.x)*Math.sin(b.angle);
+  if(!(right>0)||!streetBusStandingPoint(b))return fail('side');
+  const allow=(x,y,bodies=[])=>visibleStreetBusBoarding(b,b,x,y,{walkable:(u,v)=>walkable(u,v,0),bodies});
+  if(!allow(pt.x,pt.y))return fail('gate');
+  if(allow(2*b.x-pt.x,2*b.y-pt.y))return fail('wrong');
+  if(allow(pt.x,pt.y,[{x:pt.x,y:pt.y,c:1,s:0,halfWidth:6,halfLength:8,kind:'car'}]))return fail('blocked');
+  stats[Math.cos(b.angle)>0?'east':'west']++
+ };
+ for(const line of cityBuses.list){
+  if(!line.id&&!apricotLocal.owns(line.legs[0].key)){other.push([line.name,line.legs[0].key]);continue}
+  for(const l of line.legs){
+   const t=1800000000000;
+   if(cross.owns(l.key)){
+    stats.cross++;
+    const b=cross.at(world,cross.next(t,l.key,l.from),l.key);
+    sample(line,l,b,cross.point(transportStops.get(l.from)))
+   }else if(apricotLocal.owns(l.key)){
+    let n=0;
+    while(apricotLocal.pendingRoute(world,l.key)&&++n<500)apricotLocal.pump(world,{x,y,priority:l.key});
+    stats.local++;
+    const b=silverTraffic(l.key,apricotLocal.nextArrival(world,t,l.key,l.from));
+    sample(line,l,b,transitPlatformPoint(transportStops.get(l.from),'公交'))
+   }else other.push([line.name,l.key])
+  }
+ }
+ return [stats,faults.length,faults.slice(0,8),other.slice(0,12)]
+};
+lab.alight350=()=>{
+ const ride=silverRide,dest=transitPlatformPoint(transportStops.get(ride.to),'公交');
+ const obstruction={x:dest.x+11,y:dest.y,c:0,s:1,halfLength:20,halfWidth:5};
+ const at=ride.arrivalPhase;
+ change340(at-1);updateSilverBus(at-1);
+ if(ride!==silverRide)throw Error('early');
+ roadBodies.push(obstruction);
+ change340(at+1);updateSilverBus(at+1);
+ if(ride!==silverRide||!readBoardedRide(sessionStorage,testScope)||!busCaption.textContent.includes('站边有车辆'))throw Error('occupied');
+ obstruction.level='underpass';
+ change340(at+201);updateSilverBus(at+201);
+ roadBodies.pop();
+ return [!silverRide,Math.hypot(x-dest.x,y-dest.y),readBoardedRide(sessionStorage,testScope)]
+};
+lab.silver350=()=>{
+ const stages=[];getSilverRightRoute();
+ for(let i=0;i<500&&silverRightSurvey.state(world)==='validating';i++)silverRightSurvey.pump(world);
+ const route=getSilverRightRoute();
+ if(!route)return silverRightSurvey.state(world);
+ for(const s of route.stations){
+  const t=silverRightNextArrival(1800000000000,route,s.name);
+  const b=silverRightRunAt(t+1,route),pt=silverRightPlatform(s.name);
+  const gate=(x,y)=>visibleStreetBusBoarding(b,b,x,y,{walkable:(a,v)=>walkable(a,v,0)});
+  stages.push([s.name,b.atStop,gate(pt.x,pt.y),gate(b.x*2-pt.x,b.y*2-pt.y)])
+ }
+ return stages
+};
+import {transitDoorAccess as access350,transitPassengerDoorSides as sides350} from './city2d-vehicles.js?v=w63owner2-r338';
+lab.coach350=()=>{
+ let passes=0;
+ for(const mode of ['公交','大巴']){
+  if(String(sides350(mode))!=='1')throw Error(mode);
+  for(let i=0;i<64;i++){
+   const angle=i*Math.PI/32,c=Math.cos(angle),s=Math.sin(angle);
+   const b={mode,bus:true,stopped:true,atStop:'站',x:0,y:0,angle,route:'sample',doorX:36*c-30*s,doorY:36*s+30*c,footX:36*c-44*s,footY:36*s+44*c};
+   const allow=bodies=>visibleStreetBusBoarding(b,b,b.footX,b.footY,{walkable:()=>true,bodies});
+   if(access350(b,mode,-1)||access350(b,mode,1)?.side!==1||!allow([])||allow([{x:b.footX,y:b.footY,c,s,halfLength:7,halfWidth:6}]))throw Error(mode+i);
+   passes++
+  }
+ }
+ for(const m of ['地铁','高铁','有轨电车'])if(sides350(m).length!==2)throw Error(m);
+ return passes
+};

@@ -107,7 +107,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
+import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
 import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js';
@@ -3652,7 +3652,7 @@ function resumeStreetView(){
    if(!saved&&!candidate||placeholder&&!applied){
     const lot=world.at(birth.x,birth.y)?.lots?.find(q=>q.plotId===birth.door);
     if(lot&&[...residentialUnits(lot)].some(q=>q.home===birth.home&&q.floor===birth.floor&&q.room===birth.room)&&
-       walkable(birth.x,birth.y,0)&&!pedestrianVehicleBlocked(roadBodies,birth.x,birth.y,birth.x,birth.y)){
+       walkable(birth.x,birth.y,0)&&!occupiedLanding(roadBodies,birth.x,birth.y)){
      const pose={scene:'street',x:birth.x,y:birth.y};
      applySavedPose(pose);
      if(visualReturn.rememberPose(pose,true))try{localStorage.setItem(marker,birth.home)}catch{}
@@ -6413,6 +6413,9 @@ function updateSilverBus(confirmedPhase=null){
    const standing=world63OwnerPlay&&silverRide.key===apricotBus.key?apricotSixPlatform(silverRide.to):transitPlatformPoint(transportStops.get(silverRide.to),'公交');
    const p=boardedAlightPoint({ride:silverRide,proof:world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof,destinationCurb:standing,bus});
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
+   if(world63OwnerPlay&&occupiedLanding(roadBodies,p.x,p.y)){
+    label('站边有车辆，请稍候，等下车位置空出。');return
+   }
    [x,y]=[p.x,p.y];
    const stopName=silverRide.to;
    tell('已到 '+stopName+'，已从站边下车。');

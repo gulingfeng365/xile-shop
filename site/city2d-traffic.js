@@ -589,6 +589,13 @@ export function busOcclusionBounds(vehicle){
 // The controlled pedestrian also presents this axis-aligned square to
 // approaching traffic. Project all four axes on a bend, including corners.
 const footHalf=8.25;
+// A zero-length movement check allows standing still to escape overlaps.
+// Spawning or stepping off a bus instead needs an unoccupied footprint.
+export function occupiedLanding(bodies,x,y){
+ if(!Number.isFinite(x)||!Number.isFinite(y))return true;
+ const feet={x,y,c:1,s:0,halfLength:footHalf,halfWidth:footHalf};
+ return bodies.some(body=>body&&body.level!=='underpass'&&stationaryRoadOverlap(feet,body))
+}
 export function pedestrianVehicleBlocked(bodies,x,y,u,v){
  if(x===u&&y===v)return false;
  let from,to;
