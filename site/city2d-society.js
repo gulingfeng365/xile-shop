@@ -594,7 +594,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(!x.volunteered){
      action(box,'当志愿者','volunteer',args,me.energy<10);
      if(x.kind==='library'&&(employer?.sector===5||me.training?.[me.firm]))action(box,'来讲一堂课','tutor',args);
-     if(x.kind==='shelter'&&me.lease?.city===city&&me.lease.until>=x.due)action(box,'借出客房','openRoom',args);
+     const home=me.homeTitle??(me.lease?.until>=x.due?me.lease:null);
+     if(x.kind==='shelter'&&x.due>data.tick&&home?.city===city&&!(home.sharedUntil>data.tick))action(box,'借出客房','openRoom',args);
      if(employer?.sector===8&&work?.done)action(box,'调接驳车 · 6','busSeats',args,work.shuttle)
     }
     if(me.bag?.[6])action(box,'捐一份餐','donate',args);
@@ -695,7 +696,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      el(market,'p','自有住房 · '+cityNames[home.city]+' · '+home.name);
      button(market,'回公寓',()=>{dialog.close();travel(home)});
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
-     button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
+     if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
+     else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
     }else if(me.lease?.until>data.tick){
      const home=apartment(me.lease.unit);
      el(market,'p','已租住 '+home.name+' · 剩余 '+(me.lease.until-data.tick)+' 班');

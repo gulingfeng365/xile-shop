@@ -67,3 +67,43 @@ test('demand applies only in the target city and the server rejects stale prices
  s.people.x={homeTitle:{unit:2}};
  assert.throws(()=>homeInventory(s))
 });
+
+import {communityAction} from '../development/society/community.mjs';
+import {perform} from '../development/society/life.mjs';
+import {apartment} from '../site/city2d-atlas.js';
+import {national} from '../site/city2d-grid.js';
+const check=(ok,why)=>assert.ok(ok,why);
+test('owner can offer a local room, with resale blocked only until the promised shift',()=>{
+ const s=state(),p=s.people.a;
+ p.energy=50;p.lease={until:s.tick,unit:30,city:1};
+ settleHome(s,'a',offer(s,'a',0,'buy'));
+ assert.equal(p.lease,undefined);
+ const act=a=>communityAction(s,'a',p,a,{check,log:()=>{}});
+ act({type:'organize',kind:'shelter',city:0});
+ const x=s.projects[0];
+ x.city=1;
+ assert.throws(()=>act({type:'openRoom',project:x.id}));
+ x.city=0;
+ act({type:'openRoom',project:x.id});
+ assert.equal(x.progress,3);
+ const {sale,revision}=homeMarketView(s,'a');
+ const sell={type:'homeMarket',op:'sell',revision,...sale};
+ reject(s,'a',sell);
+ s.tick=x.due;
+ settleHome(s,'a',sell);
+ assert.equal(p.homeTitle,undefined)
+});
+test('family visits follow current title and stop after resale',{skip:!national},()=>{
+ const s=state(),p=s.people.a;
+ s.now=3600000;
+ settleHome(s,'a',offer(s,'a',0,'buy'));
+ const run=(op,unit,index=0)=>perform(s,p,{op,index,day:0},{room:apartment(unit).id+':1'},check);
+ run('call',0);
+ assert.throws(()=>run('visit',1));
+ run('visit',0);
+ assert.equal(p.daily.familyHelp.city,0);
+ const {sale,revision}=homeMarketView(s,'a');
+ settleHome(s,'a',{type:'homeMarket',op:'sell',revision,...sale});
+ run('call',0,1);
+ assert.throws(()=>run('visit',0,1))
+});

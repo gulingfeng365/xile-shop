@@ -152,8 +152,9 @@ export function communityAction(s,id,p,a,tools){
   if(a.type==='tutor'){
    check(kind==='library'&&(local?.sector===5||p.training?.[p.firm]));message='志愿教师来上公开课';score=3
   }else if(a.type==='openRoom'){
-   check(kind==='shelter'&&p.lease?.until>s.tick&&p.lease.until>=x.due&&p.lease.city===x.city);
-   p.lease.sharedUntil=x.due;message='住户腾出一间客房';score=3
+   const home=p.homeTitle??(p.lease?.until>=x.due?p.lease:null);
+   check(kind==='shelter'&&x.due>s.tick&&home?.city===x.city&&!(home.sharedUntil>s.tick),'需要本市可用住房，且入住期覆盖活动');
+   home.sharedUntil=x.due;message='住户腾出一间客房';score=3
   }else if(a.type==='busSeats'){
    check(local?.sector===8&&p.work?.done&&!p.work.shuttle&&local.cash>=6);
    p.work.shuttle=true;local.cash-=6;s.treasury+=6;score=2;message='调度员安排接驳车'

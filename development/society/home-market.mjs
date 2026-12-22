@@ -62,6 +62,7 @@ export function settleHome(s,id,a,check=requireHome){
  let price;
  if(sale){
   check(p.homeTitle?.unit===a.unit&&p.homeTitle.serial===a.serial&&revision===a.serial,'产权已变化，请重新核对');
+  check(!(p.homeTitle.sharedUntil>s.tick),'客房仍在临时安置期内，暂不能售回');
   price=buyback(p.homeTitle);
   check(firm.cash>=price,'营造社暂无足够回购资金')
  }else{
@@ -80,6 +81,7 @@ export function settleHome(s,id,a,check=requireHome){
   p.lease={city:house.city,unit:a.unit,until:s.tick+homeTerm};
   message='已租住'+house.name+'七天，预付 '+price+' 元，到期不续费'
  }else{
+  delete p.lease; // expired tenancy cannot identify the new home
   p.homeTitle={city:house.city,unit:a.unit,paid:price,serial:next};
   message='已购入'+house.name+'，支付 '+price+' 元'
  }
