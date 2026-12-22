@@ -1,7 +1,7 @@
 import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
 import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
-import {counters,towns,industries,cabinetVisit,cabinetTool,loanItemName} from './city2d-jobs.js';
+import {counters,towns,industries,cabinetVisit,cabinetTools,cabinetTool,loanItemName} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
 export const items=[
@@ -103,8 +103,53 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    notice(message);
   }finally{saving=false}
  }
+ function selectOfficial(item){
+  const data=state(),q=data?.me?.carried;
+  const status=byId('kitNow');
+  const inform=message=>{
+   notice(message);
+   status.scrollIntoView?.({block:'nearest'});
+  };
+  if(!item&&key===notebookKey){clearNotebook();refreshKit();return}
+  if(!item&&(!q||q.packed))return inform(free()?'当前已是空手。':'请在装备栏收起手持装备。');
+  const tool=cabinetTools.find(t=>t.id===item);
+  if(item&&!tool)return inform(items.find(([id])=>id===item)[1]+'暂未开放正式领用，不能直接装备。');
+  if(!localEnabled||!data?.me||data.paused!==false)return inform('当前只能查看背包，请在世界恢复后重试。');
+  if(q&&(!item||item===q.tool&&cabinetTool(item,q.firm%12))){
+   if(item&&!q.packed)return inform('已手持'+loanItemName(q)+'。关闭背包后可使用。');
+   if(item&&!free())return inform('请先收起当前手持装备。');
+   // Rebuild from the latest snapshot and reuse the ticket-checked action.
+   renderMapBag();
+   const toggle=equipment.querySelector('[data-pack-toggle]');
+   if(!toggle||toggle.disabled)return inform('领用状态已变化，请重新打开背包。');
+   return toggle.onclick();
+  }
+  if(q)return inform('请先归还'+loanItemName(q)+'，再借用'+tool.name+'。');
+  const sector=tool.sector;
+  const cityPicker=publicKit.querySelector('select');
+  const city=Number(cityPicker?.value??homeCity());
+  const firm=city*12+sector;
+  const f=data.firms?.[firm];
+  if(!Number.isInteger(city)||!towns[city]||!f)return inform('该城市暂未登记此物品柜，请在公共器材中切换城市。');
+  if(!f.open||f.sealed)return inform(f.name+'暂时停业，请在公共器材中切换城市。');
+  const here=atCounter(firm);
+  const scope=officialIdentity();
+  inform(tool.name+' · '+towns[city]+' · '+industries[sector].place+'一楼'+counters[sector][0]+' ');
+  const go=make(status,'button',here?'打开物品柜':'规划到物品柜');
+  go.type='button';
+  go.onclick=()=>{
+   const latest=state(),target=latest?.firms?.[firm];
+   if(!localEnabled||scope!==officialIdentity()||!latest?.me||latest.paused!==false||latest.me.carried||
+      !target?.open||target.sealed||here!==atCounter(firm)||cityPicker&&Number(cityPicker.value)!==city){
+    inform('状态已变化，请重新选择物品。');return
+   }
+   sheet.close();
+   if(here)visitCounter();else travel(city,sector)
+  };
+ }
  async function select(item){
-  if(saving||official)return;
+  if(saving)return;
+  if(official)return selectOfficial(item);
   const q=state()?.me.carried;
   if(item==='bouquet'&&!flowers()){
    const message='还没有鲜花，可到花店购买或照料屋顶花园。';
@@ -372,7 +417,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    const row=make(equipment,'p',loanItemName(q)+' · '+(q.packed?'已收纳':'手持'));
    if(!q.tool)row.prepend(loanArt(q.firm%12));
    const action=make(equipment,'button',q.packed?'拿到手里':'收进背包');
-   action.type='button';action.disabled=!canManage;
+   action.type='button';action.disabled=!canManage;action.setAttribute('data-pack-toggle','');
    action.onclick=async()=>{
     const latest=state()?.me?.carried;
     if(!localEnabled||state()?.paused!==false||latest?.firm!==q.firm||latest.ticket!==q.ticket||Boolean(latest.packed)!==Boolean(q.packed)){
@@ -382,7 +427,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     action.disabled=true;
     try{
      if(await save({type:'packObject',firm:q.firm,ticket:q.ticket,packed:!q.packed})){
-      if(q.packed&&key)set('');renderMapBag()
+      if(q.packed&&key===notebookKey)clearNotebook();renderMapBag();if(sheet.open)refreshKit()
      }
     }finally{if(action.isConnected) action.disabled=!localEnabled||state()?.paused!==false}
    };
