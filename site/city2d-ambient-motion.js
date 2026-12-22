@@ -50,9 +50,14 @@ const crossing=(a,b)=>Math.abs(a.c*b.c+a.s*b.s)<.59;
 // Read the *published* moving bus poses, never amend their clock or dwell.
 // Cache coarse future samples across render frames, retaining an exact current body.
 export function createTransitPriority(horizon=3600,stepMs=180){
- let scope=null,memo=new Map();
+ if(!Number.isFinite(stepMs)||stepMs<=0||!Number.isFinite(horizon)||horizon<0)
+  throw RangeError('Invalid transit priority interval');
+ let scope=null,memo=new Map(),lastPhase=null;
  return (buses,phase,{world,sample,footprint,view}={})=>{
-  if(world!==scope){scope=world;memo=new Map()}
+  if(world!==scope||!Number.isFinite(phase)||lastPhase!==null&&phase<lastPhase){
+   scope=world;memo.clear()
+  }
+  lastPhase=phase;
   if(!Number.isFinite(phase)||typeof sample!=='function'||typeof footprint!=='function')return [];
   const groups=[],live=new Set();
   for(const bus of buses){
@@ -60,7 +65,9 @@ export function createTransitPriority(horizon=3600,stepMs=180){
    live.add(bus.route);
    const first=footprint(bus);
    if(!first)continue;
-   const key=Math.ceil(phase/stepMs)*stepMs,revision=bus.groundRevision??world?.busGroundRevision?.()??0;
+   // The loop advances once before sampling. Anchor to the previous grid
+   // boundary so a render just after a tick cannot skip the next bus pose.
+   const key=Math.floor(phase/stepMs)*stepMs,revision=bus.groundRevision??world?.busGroundRevision?.()??0;
    const prior=memo.get(bus.route),prev=prior?.revision===revision&&prior.vehicleId===bus.vehicleId?prior:null,samples=[];
    let last=first,lastTime=phase;
    // Allow for a 9s dwell. At the campus crossing a 240-unit bus at
@@ -74,7 +81,8 @@ export function createTransitPriority(horizon=3600,stepMs=180){
     let b=prev?.samples.get(t);
     if(!b){
      const q=sample(bus.route,t);
-     if(!q?.bus||q.route!==bus.route||q.vehicleId!==bus.vehicleId)break;
+     if(!q?.bus||q.route!==bus.route||q.vehicleId!==bus.vehicleId||
+        (q.groundRevision!=null&&q.groundRevision!==revision))break;
      b=footprint(q)
     }
     if(!b||b.level!==first.level||Math.hypot(b.x-last.x,b.y-last.y)>(t-lastTime)*.64+2||
