@@ -21,8 +21,8 @@
       }
     },
     {
-      "pr": 327,
-      "sha": "028261c81308671d993c2877fbacce9472e6b52f",
+      "pr": 330,
+      "sha": "a6c28eceb7e644079b9146e7886f50fc879c20c8",
       "files": {
         "development/society/WORLD63_PRIVATE_BUS_SERVICE.md": "91c5034ec2f906eebf4c56508a765693a69768dc",
         "development/society/confirmed-bus-rides.mjs": "2a5d3b5c6504bdd93c6eeccdedb567d1c19339a0",
@@ -32,7 +32,7 @@
         "development/society/world63-bus-inventory.mjs": "7a1eda57b16b450a8977de00b8925c88edee4261",
         "development/society/world63-bus-motion.mjs": "86a301c95ba92a7a3a21a7029cd8ba4f7db2ba1c",
         "development/society/world63-bus-motion.sql": "d446c8f43e0807bce102c9ae29baef0fc1393c95",
-        "development/society/world63-bus-service.mjs": "f551ea2e417e5b23e44d0fcb38d680e23b677b4a",
+        "development/society/world63-bus-service.mjs": "f4138054758671d99f6de895a0a48bfb869d39c7",
         "development/society/world63-bus-service.test.mjs": "b239c0a6eef29114cc23c85745055943e6cf6f6c",
         "development/society/world63-initial-placement.mjs": "b56ef63f18d1e520e025865a3ad31b8db982fa20",
         "development/society/world63-initial-placement.test.mjs": "e51e3ec4e9434c04097879be0b6bef219a7ddbe0",
@@ -42,7 +42,8 @@
         "development/society/world63-street-hop.mjs": "c69db907f76342964602c436b4ff6d58ecac3ffd",
         "development/society/world63-street-hop.test.mjs": "2fa7e9af884ed33f2036817ed2260491037b4661",
         "development/society/world63-bus-surface.mjs": "256e87fdf435139e80316f0edd4b1298d31da1f2",
-        "development/society/world63-bus-surface.test.mjs": "52d821ac173822be82e1093c92c82a05bb6ba9d0"
+        "development/society/world63-bus-surface.test.mjs": "52d821ac173822be82e1093c92c82a05bb6ba9d0",
+        "development/society/world63-paid-owner.test.mjs": "b35f4ef0669c44485e6b3784810f8533edf805dc"
       }
     },
     {
@@ -124,6 +125,7 @@
     "tools/city2d-bus-demand.test.mjs",
     "tests/xl29-ticket-resume.test.mjs",
     "development/society/world63-bus-surface.test.mjs",
-    "tests/xl29-ride-scope.test.mjs"
+    "tests/xl29-ride-scope.test.mjs",
+    "development/society/world63-paid-owner.test.mjs"
   ]
 }
