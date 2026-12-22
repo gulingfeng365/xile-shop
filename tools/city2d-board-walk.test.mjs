@@ -32,3 +32,31 @@ test('pending approach and wait use the saved route after an active seat',()=>{
  assert.equal(get('ride',{key:'seat'}),'seat');
  assert.equal(get('last'),null)
 });
+test('one survey chain per queue, with no stale work after identity, scene or ride changes',()=>{
+ const survey=part('function scheduleQueueSurvey','function updateAutoTrip');
+ for(const end of ['identity','scene','ride','hidden','cancel','finish']){
+  const tasks=[],scope='a',trip={scope,state:'verify-wait',leg:{line:{route:'bus'}}};
+  let calls=0,refresh=0;
+  const scene={},document={hidden:false},society={sessionRejected:()=>false,visualReturnScope:()=>scope};
+  const network={pendingRoute:()=>true,pump:(w,opt)=>{
+   assert.equal(w,scene);assert.equal(opt.priority,'bus');assert.equal(opt.budgetMs,5);
+   return ++calls===2
+  }};
+  const run=Function('autoTrip','world','document','society','apricotLocal','openTransit','setTimeout',
+   'let silverRide=null,x=0,y=0,refreshFinderBusLookup;'+survey+
+   ';return {start:scheduleQueueSurvey,stop:()=>{autoTrip=null},replace:()=>{world={}},ride:()=>{silverRide={}}}')(
+    trip,scene,document,society,network,{refreshPhysicalServices:()=>refresh++},fn=>tasks.push(fn));
+  run.start(trip);run.start(trip);
+  assert.equal(tasks.length,1);
+  tasks.shift()();
+  if(end==='identity')society.visualReturnScope=()=>null;
+  if(end==='scene')run.replace();
+  if(end==='ride')run.ride();
+  if(end==='hidden')document.hidden=true;
+  if(end==='cancel')run.stop();
+  tasks.shift()();
+  assert.equal(calls,end==='finish'?2:1);
+  assert.equal(refresh,end==='finish'?1:0);
+  assert.equal(tasks.length,0);assert.equal(trip.surveyScheduled,false)
+ }
+});

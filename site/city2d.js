@@ -6568,6 +6568,29 @@ function remoteBusApproach(trip){
  if(!value)return null;
  return {...p,name:leg.from,walkingProof:value};
 }
+// Rendering an entire dense block may take much longer than the route
+// validation budget. Resume just one saved line between expensive paints.
+// The normal frame remains the sole owner of walking and boarding.
+function scheduleQueueSurvey(trip){
+ if(trip.surveyScheduled)return;
+ const route=trip.leg.line.route,scene=world;
+ const active=()=>autoTrip===trip&&world===scene&&!document.hidden&&!silverRide&&
+  (trip.state==='verify-wait'||trip.state==='verify-approach')&&trip.leg.line.route===route&&
+  !society?.sessionRejected()&&trip.scope===society?.visualReturnScope()&&
+  apricotLocal.pendingRoute(scene,route);
+ if(!active())return;
+ trip.surveyScheduled=true;
+ const work=()=>{
+  if(!active()){trip.surveyScheduled=false;return}
+  if(apricotLocal.pump(scene,{x,y,priority:route,budgetMs:5})){
+   trip.surveyScheduled=false;
+   openTransit.refreshPhysicalServices?.();refreshFinderBusLookup?.(true);
+   return
+  }
+  setTimeout(work,12)
+ };
+ setTimeout(work,12)
+}
 function updateAutoTrip(){
  if(!autoTrip)return;
  canvas.dataset.autoTrip=autoTrip.state;
@@ -6582,8 +6605,20 @@ function updateAutoTrip(){
   if(society?.sessionRejected()||(society?.visualReturnScope()&&trip.scope!==society.visualReturnScope())||!canPlanAtFeet()){
    cancelAutoTrip();return
   }
-  if(!society?.visualReturnScope()||!society.live()||society.roadClockPaused()!==false||document.hidden)return;
+  if(document.hidden)return;
   const leg=trip.leg;
+  const note=text=>{if(busCaption.textContent!==text)busCaption.textContent=text};
+  if(!society?.visualReturnScope()||!society.live()||society.roadClockPaused()!==false){
+   note(society?.roadClockPaused()===true?'世界已暂停，恢复后继续核对班次。':'等待角色和交通时钟同步。');return
+  }
+  if(apricotLocal.pendingRoute(world,leg.line.route)){
+   scheduleQueueSurvey(trip);
+   trip.surveyStart??=performance.now();
+   const seconds=Math.floor((performance.now()-trip.surveyStart)/1000);
+   note('正在核对'+busNumber(leg.line)+' · '+leg.from+' → '+leg.to+' · 已用 '+seconds+' 秒');
+   return
+  }
+  note(trip.state==='verify-approach'?'正在重新计算步行到「'+leg.from+'」的路线。':'正在核对「'+leg.from+'」的实际候车位置。');
   const resumeWalk=point=>{
    busHud.hidden=true;trip.state='approach';
    const started=startAutoWalk(point,true);
@@ -6592,7 +6627,7 @@ function updateAutoTrip(){
    return started;
   };
   if(trip.state==='verify-approach'&&trip.longEgress){
-   if(walkingSheetOpen()||footRoutePaused())return;
+   if(walkingSheetOpen()||footRoutePaused()){note('地图操作暂停，返回地图后继续步行。');return}
    const target=remoteBusApproach(trip);
    if(target==='validating')return;
    if(target){
