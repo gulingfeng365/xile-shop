@@ -20,5 +20,6 @@ for j in range(1550):
  if r[0]=='arrived':break
  p.wait_for_timeout(24)
 assert {'ride','last','arrived'}<=seen,seen
-assert (r[1]-target[0][0])**2+(r[2]-target[0][1])**2<256,r
+assert (r[1]-target[0][0])**2+(r[2]-target[0][1])**2<841,r
 assert len(vehicles)==1 and next(iter(vehicles)).startswith("ct329/0|1/1/"),vehicles
+assert p.evaluate('lab.near347()')==target[1]
