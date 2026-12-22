@@ -98,6 +98,7 @@ import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const policeMotion=createPoliceMotionTracker();
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
+import {restoreResidentialLot,corridorLabel} from './city2d-housing-return.js';
 import {residentialUnits} from './city2d-residential-units.js';
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
@@ -3597,7 +3598,9 @@ function applySavedPose(saved){
     lastPaint='';visualChanged=true;destinations();refresh();return true
    }
   }
-  const lot=!station&&world.venues.get(saved.locationId);
+  const known=!station&&world.venues.get(saved.locationId);
+  const lot=!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')
+   ?restoreResidentialLot(world,saved):known;
   if(lot&&!lot.site){
    enterFloor(lot,saved.floor||1);
    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
@@ -4171,7 +4174,8 @@ function enterFloor(lot,n){
   const library=lot.plotId==='school'||lot.schoolIndex!=null;
   const up=n>1,office=library||lot.sector!=null&&lot.h>=140;
   const area=library?'图书馆':['市政会议室','勤务调度室','监察听证厅','信贷审批室','院务办公室','教务处','经理室','生产计划室','调度室','工程项目部','经营室','新闻编辑室'][lot.sector];
-  const [title,activity]=lot.tower?[floorLabel(lot,n),n===lot.tower.floors?'打理花圃':'拜访街坊']:n===3?[area,library?'查看书目':lot.sector<3?'查看案件':'查看经营']:shifts[lot.use];
+  const corridor=corridorLabel(lot,n);
+  const [title,activity]=corridor&&!lot.tower&&n>2?[corridor,'查看本层门牌']:lot.tower?[floorLabel(lot,n),n===lot.tower.floors?'打理花圃':'拜访街坊']:n===3?[area,library?'查看书目':lot.sector<3?'查看案件':'查看经营']:shifts[lot.use];
   const officeInfo=landmarks.find(q=>q.code===lot.officeCode);
   const label=officeInfo?(up?officeInfo.hall:officeInfo.desk):lot.tower?title:n===3?area:up?'值班台':services[lot.use][0];
   room={service:[420,250,label,up?activity:'查看'+label,furniture[4]],
@@ -4224,6 +4228,10 @@ function enterFloor(lot,n){
    guideLines.service=activity+'。';
    if(up){room.exit[3]='返回一楼大厅';guideLines.exit='回到一楼大厅。'}
   }
+  if(corridor&&!lot.tower&&n<lot.levels&&!room.stairs){
+   room.stairs=[630,450,'楼梯','上楼',[570,472,128,61]];
+   locNames.stairs='楼梯';guideLines.stairs='前往'+(n+1)+'楼'
+  }
   if(officeInfo){
    room.service[3]='查阅机构与服务';
    guideLines.service=room.service[3];locNames.stairs=officeInfo.hall;
@@ -4231,7 +4239,7 @@ function enterFloor(lot,n){
   }
   roomArt=up?upperRoom(lot,officeInfo?.hall||title,n,office||!!lot.tower):lobby(lot,label);
   locationId=lot.plotId;x=room.seat?161:420;y=490;destinations();
-  canvas.dataset.floor=n;tell(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。');
+  canvas.dataset.floor=n;tell(corridor||(up?title+' · '+activity:'走近'+label+'互动，右下角可上楼。'));
   void loadOfficialHomeBuild(lot,n,room,roomArt);
   lastPaint=''
 }
@@ -4373,6 +4381,11 @@ function desk(){
     }))
    }
    modal.showModal();return
+  }
+  if(!lot.tower&&lot.use==='residential'&&floor>2){
+   $('title').textContent=lot.name+' · 住宅走廊';
+   $('body').textContent=corridorLabel(lot,floor);
+   $('rides').replaceChildren();$('visit').hidden=true;modal.showModal();return
   }
   if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
   dialogAt('service');
