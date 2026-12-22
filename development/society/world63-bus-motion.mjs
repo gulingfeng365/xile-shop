@@ -35,44 +35,7 @@ export async function persistentSeatService({db,world,clearPath,vehicleFrame}){
  if(typeof clearPath!=='function'||typeof vehicleFrame!=='function')return null;
  const route=surveyedSeatRoute(world),digest=await readConfirmedRideGeometry(route);
  if(!digest)return null;
- const foot=a=>db.prepare('SELECT * FROM world63_bus_motion WHERE '+scope+
-  ' AND lease IS NULL AND topology=? AND revision=? AND '+current)
-  .bind(...keys(a),digest,a.clock.revision,a.expectedVersion).first();
- async function place(connection,a){
-  if(connection!==db||a.generation!==1||officialBusMotion(a.clock)===null||a.clock.paused)
-   return fail('initial-scene-unavailable');
-  const origin=await db.prepare(`SELECT o.x,o.y,o.registration FROM world63_birth_motion_origin o
-   JOIN society_entities e ON e.kind='people' AND e.entity_id=o.uid AND e.revision=o.revision
-   WHERE o.uid=? AND o.cid=? AND o.world_epoch=? AND o.revision<=?
-   AND json_extract(e.body,'$.cid')=o.cid AND json_extract(e.body,'$.birthHome.registration')=o.registration
-   AND json_extract(e.body,'$.birthHome.x')=o.x AND json_extract(e.body,'$.birthHome.y')=o.y
-   AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=o.uid)`)
-   .bind(a.uid,a.cid,a.worldEpoch,a.expectedVersion).first();
-  if(!origin||!sidewalk(world,origin.x,origin.y)||await clearPath(a,origin,origin)!==true)
-   return fail('no-new-safe-placement');
-  const row=await db.prepare(`INSERT INTO world63_bus_motion
-   (uid,cid,generation,world_epoch,topology,revision,seq,receipt,world_ms,motion_ms,x,y)
-   SELECT ?,?,?,?,?,?,0,?,?,?,?,? WHERE `+current+`
-   ON CONFLICT DO NOTHING RETURNING seq,x,y`)
-   .bind(...keys(a),digest,a.clock.revision,crypto.randomUUID(),a.clock.worldMs,a.clock.motionMs,
-     origin.x,origin.y,a.expectedVersion).first();
-  return row?{ok:true,...row}:fail('already-placed-or-stale');
- }
- async function step(connection,a,intent){
-  if(connection!==db)return fail('different-world');
-  const row=await foot(a);
-  if(!row)return fail('no-foot-source');
-  const accepted={source:'street-hop',cid:a.cid,worldEpoch:a.worldEpoch,generation:a.generation,
-   room:'street',topologyVersion:digest,clockRevision:row.revision,worldMs:row.world_ms,
-   motionMs:row.motion_ms,x:row.x,y:row.y,sequence:row.seq};
-  const plan=planWorld63StreetHop({actor:a,accepted,step:intent,world,clock:a.clock,topologyVersion:digest});
-  if(!plan||await clearPath(a,plan.expected,plan.next)!==true)return fail('step-blocked');
-  const {x,y,worldMs,motionMs,sequence}=plan.next;
-  const changed=await db.prepare('UPDATE world63_bus_motion SET seq=?,receipt=?,world_ms=?,motion_ms=?,x=?,y=? WHERE '+
-   scope+' AND seq=? AND receipt=? AND lease IS NULL AND topology=? AND revision=? AND '+current+' RETURNING seq,x,y')
-   .bind(sequence,crypto.randomUUID(),worldMs,motionMs,x,y,...keys(a),row.seq,row.receipt,digest,row.revision,a.expectedVersion).first();
-  return changed?{ok:true,...changed}:fail('step-race');
- }
+ const {foot,step,place}=streetMotion({world,db,digest,clearPath});
  async function observeBoarding(ctx,a){
   const row=await foot(a);
   if(!row||row.seq<1||!sidewalk(world,row.x,row.y))return null;
@@ -116,4 +79,46 @@ export async function persistentSeatService({db,world,clearPath,vehicleFrame}){
  // Don't mix the identity lookup of one environment with another's poses.
  return Object.fromEntries(Object.entries(api).map(([name,fn])=>[name,(req,env,arg)=>
   env?.XILE_DB===db?fn(req,env,arg):fail('different-world')]));
+}
+
+export function streetMotion({world,db,digest,clearPath}){
+ const foot=a=>db.prepare('SELECT * FROM world63_bus_motion WHERE '+scope+
+  ' AND lease IS NULL AND topology=? AND revision=? AND '+current)
+  .bind(...keys(a),digest,a.clock.revision,a.expectedVersion).first();
+ async function place(connection,a){
+  if(connection!==db||a.generation!==1||officialBusMotion(a.clock)===null||a.clock.paused)
+   return fail('initial-scene-unavailable');
+  const origin=await db.prepare(`SELECT o.x,o.y,o.registration FROM world63_birth_motion_origin o
+   JOIN society_entities e ON e.kind='people' AND e.entity_id=o.uid AND e.revision=o.revision
+   WHERE o.uid=? AND o.cid=? AND o.world_epoch=? AND o.revision<=?
+   AND json_extract(e.body,'$.cid')=o.cid AND json_extract(e.body,'$.birthHome.registration')=o.registration
+   AND json_extract(e.body,'$.birthHome.x')=o.x AND json_extract(e.body,'$.birthHome.y')=o.y
+   AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=o.uid)`)
+   .bind(a.uid,a.cid,a.worldEpoch,a.expectedVersion).first();
+  if(!origin||!sidewalk(world,origin.x,origin.y)||await clearPath(a,origin,origin)!==true)
+   return fail('no-new-safe-placement');
+  const row=await db.prepare(`INSERT INTO world63_bus_motion
+   (uid,cid,generation,world_epoch,topology,revision,seq,receipt,world_ms,motion_ms,x,y)
+   SELECT ?,?,?,?,?,?,0,?,?,?,?,? WHERE `+current+`
+   ON CONFLICT DO NOTHING RETURNING seq,x,y`)
+   .bind(...keys(a),digest,a.clock.revision,crypto.randomUUID(),a.clock.worldMs,a.clock.motionMs,
+     origin.x,origin.y,a.expectedVersion).first();
+  return row?{ok:true,...row}:fail('already-placed-or-stale');
+ }
+ async function step(connection,a,intent){
+  if(connection!==db)return fail('different-world');
+  const row=await foot(a);
+  if(!row)return fail('no-foot-source');
+  const accepted={source:'street-hop',cid:a.cid,worldEpoch:a.worldEpoch,generation:a.generation,
+   room:'street',topologyVersion:digest,clockRevision:row.revision,worldMs:row.world_ms,
+   motionMs:row.motion_ms,x:row.x,y:row.y,sequence:row.seq};
+  const plan=planWorld63StreetHop({actor:a,accepted,step:intent,world,clock:a.clock,topologyVersion:digest});
+  if(!plan||await clearPath(a,plan.expected,plan.next)!==true)return fail('step-blocked');
+  const {x,y,worldMs,motionMs,sequence}=plan.next;
+  const changed=await db.prepare('UPDATE world63_bus_motion SET seq=?,receipt=?,world_ms=?,motion_ms=?,x=?,y=? WHERE '+
+   scope+' AND seq=? AND receipt=? AND lease IS NULL AND topology=? AND revision=? AND '+current+' RETURNING seq,x,y')
+   .bind(sequence,crypto.randomUUID(),worldMs,motionMs,x,y,...keys(a),row.seq,row.receipt,digest,row.revision,a.expectedVersion).first();
+  return changed?{ok:true,...changed}:fail('step-race');
+ }
+ return {foot,step,place};
 }

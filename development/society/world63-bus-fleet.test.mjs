@@ -13,6 +13,7 @@ import {streetStops} from '../../site/city2d-geometry.js';
 
 
 
+import {call as enrollBirth} from '../../tools/enroll348.mjs';
 import {serverCityFleet} from './world63-bus-fleet.mjs';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
@@ -43,6 +44,25 @@ test('R357 committed fleet door frames use actual right door, traffic, motion ph
  const readSurface=f=>({complete:true,epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,
   worldVersion:f.expectedVersion,motionMs:f.clock.motionMs,version:versionNo,bodies:[],...patch});
  const api=serverCityFleet({world:w,db:env.XILE_DB,numbers:[6],readSurface});
+ db.exec(`CREATE TABLE shop_admins(uid);
+ CREATE TABLE xile_character_stats_v1(user_id TEXT PRIMARY KEY,fitness,agility,learning,craft,social,presence,revision,updated_at);
+ UPDATE users SET created_at='2026-12-23T00:00:00Z';
+ UPDATE society_entities SET revision=0,body=json_set(body,'$.generation',1) WHERE kind='people'`);
+ const registration={op:'confirm',choice:{state:0,city:0,ward:0},members:[],
+  stats:{fitness:6,agility:6,learning:6,craft:6,social:6,presence:6}};
+ const users=[player,other];
+ time(base+1500);
+ for(const [i,p] of users.entries()){
+  const catalog=[[0,0,10+i,401,7898657+(i?12:-12),8364445]];
+  assert.equal((await enrollBirth(env,p.id,registration,catalog)).status,200);
+  assert.equal((await api.place(req(p),env)).ok,true);
+ }
+ time(base+1900);
+ for(const [i,p] of users.entries()){
+  const step=await api.step(req(p),env,{sequence:1,direction:i?'west':'east'});
+  assert.equal(step.ok,true,JSON.stringify(step));
+ }
+ time(base+2000);
  const capture=()=>api.capture(req(),env,key);
  const read=()=>api.read(req(reopened),env,key);
  assert.equal((await api.capture(req(),env,{...clock,key,atStop:'杏花北苑',doorOpen:true})).ok,false);
@@ -66,6 +86,14 @@ test('R357 committed fleet door frames use actual right door, traffic, motion ph
  assert.equal(open.doorOpen,true);
  assert.deepEqual(await read(),open);
  assert.deepEqual(await capture(),open);
+ assert.equal((await api.board(req(),env,key)).ok,false);
+ assert.equal((await api.board(req(),env,key)).code,'no-inventory');
+ patch={availableSeats:['C-01']};
+ const joined=await api.board(req(),env,key);
+ assert.ok(joined.ok,JSON.stringify(joined));
+ assert.equal((await api.board(req(other),env,key)).ok,false);
+ assert.equal((await api.board(req(reopened),env,key)).replay,true);
+ assert.equal((await api.release(req(),env)).ok,false);
  time(base+2055);assert.deepEqual(await read(),open);
  patch={bodies:[{x:open.doorX,y:open.doorY,c:1,s:0,halfLength:10,halfWidth:10,level:'surface'}]};
  assert.equal((await read()).ok,false);
@@ -85,7 +113,24 @@ test('R357 committed fleet door frames use actual right door, traffic, motion ph
  clock.paused=true;clock.rate=0;assert.equal((await capture()).ok,false);
  time(base+10080);
  patch={motionMs:base+10000};assert.equal((await capture()).ok,false);
- assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides').get().n,0);
+ patch={};time(base+13000);
+ const ride=await api.resume(req(reopened),env);
+ assert.equal(ride.state,'riding');assert.equal(ride.leaseId,joined.leaseId);
+ assert.equal(ride.vehicleId,open.vehicleId);assert.notEqual(ride.x,open.x);
+ assert.equal((await api.resume(req(other),env)).state,'none');
+ const nextKey=line.runs[1].key;
+ time(Math.ceil(open.arrivalPhase)+1);
+ assert.equal((await api.resume(req(),env)).state,'awaiting-exit');
+ assert.equal((await api.release(req(),env)).ok,false);
+ assert.equal((await api.capture(req(),env,nextKey)).doorOpen,false);
+ time(clock.motionMs+50);
+ const destination=await api.capture(req(),env,nextKey);
+ assert.equal(destination.doorOpen,true,JSON.stringify(destination));
+ assert.equal((await api.release(req(reopened),env)).state,'arrived');
+ assert.equal((await api.release(req(),env)).ok,false);
+ assert.equal((await api.resume(req(),env)).state,'none');
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_motion WHERE lease IS NOT NULL').get().n,0);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts WHERE delta<>0').get().n,0);
 });
 

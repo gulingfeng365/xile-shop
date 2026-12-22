@@ -7,6 +7,10 @@ import {clearDriveHull} from '../../site/city2d-drive-ground.js';
 import {streetBusAccess} from '../../site/city2d-vehicles.js';
 import {flows,createRoadClearance,stationaryRoadOverlap,roadVehicleFootprint,
  streetBusStandingPoint,visibleStreetBusBoarding} from '../../site/city2d-traffic.js';
+import {apricotTiming} from '../../site/city2d-apricot-timing.js';
+import {streetMotion} from './world63-bus-motion.mjs';
+import {occupiedLanding,pedestrianVehicleBlocked} from '../../site/city2d-traffic.js';
+import {sessionActor} from './world63-shared-confirmed-bus-seat.mjs';
 import {readSceneFrame} from './world63-scene-authority.mjs';
 
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -56,7 +60,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
  }
  // Dynamic vehicles outside this service, parked cars, crossing people and
  // other authorities must be supplied by the same server scene version.
- function clear(f,{bus,all,dwell,point},surface){
+ function clear(f,{bus,all,dwell,point},surface,foot=point){
   if(!dwell||!streetBusAccess(bus)||!point)return false;
   const standing=streetBusStandingPoint(bus);
   if(!standing||Math.hypot(point.x-standing.x,point.y-standing.y)>.001)return false;
@@ -77,7 +81,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   const traffic=[...tiles.values()].flatMap(tile=>flows(tile,t));
   const lane=createRoadClearance()(traffic,bodies,t,bodyOf,null,world).map(bodyOf);
   if(lane.some(b=>stationaryRoadOverlap(own,b)))return false;
-  return visibleStreetBusBoarding(bus,bus,point.x,point.y,{
+  return visibleStreetBusBoarding(bus,bus,foot.x,foot.y,{
    walkable:(x,y)=>!blocker('street',x,y,world,true),bodies:bodies.concat(lane)});
  }
  async function sample(req,env,key,write){
@@ -137,5 +141,116 @@ export function serverCityFleet({world,db,numbers,readSurface}){
  const invoke=write=>async(req,env,key)=>{
   try{return await sample(req,env,key,write)}catch{return denied('frame-unavailable')}
  };
- return Object.freeze({capture:invoke(true),read:invoke(false)});
+ const read=invoke(false);
+ const topology='apricot-city-v2/verified-frame/1';
+ const active=(a)=>db.prepare(`SELECT r.* FROM world63_confirmed_bus_rides r
+  JOIN world63_bus_motion m ON m.lease=r.lease_id AND m.receipt=r.boarding_receipt
+  WHERE r.uid=? AND r.cid=? AND r.generation=? AND r.world_epoch=? AND r.topology_version=?
+   AND r.delivered_motion_ms IS NULL AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)`)
+  .bind(a.uid,a.cid,a.generation,a.worldEpoch,topology,a.expectedVersion).first();
+ const privateAction=fn=>async(req,env,key)=>{
+  if(env?.XILE_DB!==db||ground(world)!==revision)return denied('invalid-scene');
+  try{
+   const a=await sessionActor(req,env);
+   if(!a.ok)return a;
+   if(!natural(a.clock.motionMs))return denied('motion-clock-required');
+   return await fn(req,env,a,key);
+  }catch{return denied('seat-operation-unavailable')}
+ };
+ const geometry=crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([topology,revision,apricotLines,apricotTiming])))
+  .then(buffer=>Array.from(new Uint8Array(buffer),n=>n.toString(16).padStart(2,'0')).join(''));
+ const frameOf=a=>({epoch:a.epoch,clock:a.clock,expectedVersion:a.expectedVersion,
+  actor:{uid:a.uid,cid:a.cid,generation:a.generation}});
+ const clearPath=async(a,from,to)=>{
+  const f=frameOf(a),s=await readSurface(f,null);
+  if(!exactSurface(f,s)||ground(world)!==revision)return false;
+  const bodies=s.bodies.concat(tables.flatMap(table=>fleet(table,a.clock.motionMs,revision)).map(bodyOf));
+  return !occupiedLanding(bodies,to.x,to.y)&&!pedestrianVehicleBlocked(bodies,from.x,from.y,to.x,to.y);
+ };
+ const walk=op=>privateAction(async(req,env,a,intent)=>{
+  const motion=streetMotion({db,world,digest:await geometry,clearPath});
+  return motion[op](db,a,intent);
+ });
+ const board=privateAction(async(req,env,a,key)=>{
+  if(!byRoute.has(key))return denied('invalid-service');
+  const current=await active(a);
+  if(current)return current.route_key===key?{ok:true,leaseId:current.lease_id,replay:true}:denied('already-riding');
+  const event=await read(req,env,key);
+  if(!event.ok||!event.doorOpen||event.version!==a.expectedVersion||event.epoch!==a.worldEpoch||
+   event.revision!==a.clock.revision||event.motionMs>a.clock.motionMs||a.clock.motionMs-event.motionMs>100)
+   return denied('not-at-open-door');
+  const {table,run}=byRoute.get(key);
+  const next=table.runs[table.runs.indexOf(run)+1];
+  // Until an alight-only dwell is certified, never sell or assign a ride
+  // that would depend on a terminal's return service for its release.
+  if(!next||next.dir!==run.dir)return denied('terminal-unavailable');
+  const row=await db.prepare(`SELECT * FROM world63_bus_motion WHERE uid=? AND cid=? AND generation=?
+   AND world_epoch=? AND seq>0 AND revision=? AND lease IS NULL`)
+   .bind(a.uid,a.cid,a.generation,a.worldEpoch,a.clock.revision).first();
+  const point=table.points.get(run.from),end=table.points.get(run.to);
+  if(!row||row.topology!==await geometry||row.motion_ms>event.motionMs||row.world_ms>event.worldMs||Math.hypot(row.x-point.x,row.y-point.y)>12)
+   return denied('verified-foot-required');
+  const frame=frameOf(a);
+  const surface=await readSurface(frame,event.vehicleId);
+  if(!exactSurface(frame,surface)||surface.version!==event.surfaceVersion||
+   !Array.isArray(surface.availableSeats)||!surface.availableSeats.length||
+   surface.availableSeats.some(id=>typeof id!=='string'||!/^[a-zA-Z0-9:_-]{1,64}$/.test(id)))return denied('no-inventory');
+  const live=scene(frame,key);
+  if(!live||!clear(frame,live,surface,row))return denied('no-safe-door-path');
+  const leaseId=crypto.randomUUID();
+  const ok=await db.prepare(`INSERT INTO world63_confirmed_bus_rides
+   (lease_id,boarding_receipt,uid,cid,generation,world_epoch,topology_version,geometry_digest,route_key,
+    vehicle_id,seat_id,cycle,from_stop,to_stop,boarded_world_ms,boarded_motion_ms,arrival_phase,
+    curb_x,curb_y,foot_receipt,clock_revision)
+   SELECT ?,?,?,?,?,?,?,?,?,?,s.value,?,?,?,?,?,?,?,?,?,?
+    FROM json_each(?) s WHERE EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
+    AND EXISTS(SELECT 1 FROM world63_bus_vehicle_frames WHERE capture_id=?)
+    AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE world_epoch=? AND vehicle_id=?
+     AND seat_id=s.value AND delivered_motion_ms IS NULL) ORDER BY s.key LIMIT 1
+   ON CONFLICT DO NOTHING RETURNING lease_id`).bind(
+    leaseId,crypto.randomUUID(),a.uid,a.cid,a.generation,a.worldEpoch,topology,row.topology,key,
+    event.vehicleId,event.cycle,run.from,run.to,event.worldMs,event.motionMs,event.arrivalPhase,
+    end.x,end.y,row.receipt,event.revision,JSON.stringify(surface.availableSeats),event.version,event.id,
+    a.worldEpoch,event.vehicleId).first();
+  return ok?{ok:true,leaseId,replay:false}:denied('stale-frame-or-full');
+ });
+ const resume=privateAction(async(req,env,a)=>{
+  const held=await active(a);
+  if(!held)return {ok:true,state:'none'};
+  const record=byRoute.get(held.route_key);
+  if(!record||held.geometry_digest!==await geometry||held.clock_revision!==a.clock.revision||held.boarded_motion_ms>a.clock.motionMs)
+   return denied('seat-revalidation-required');
+  const {table,run}=record;
+  const origin=fleet(table,held.boarded_motion_ms,revision).find(b=>b.vehicleId===held.vehicle_id);
+  if(!origin?.stopped||origin.cycle!==held.cycle||origin.route!==held.route_key||
+   origin.arrivalPhase!==held.arrival_phase||origin.atStop!==held.from_stop||origin.nextStop!==held.to_stop)
+   return denied('seat-revalidation-required');
+  const id={ok:true,leaseId:held.lease_id,vehicleId:held.vehicle_id,cycle:held.cycle,
+   route:held.route_key,from:held.from_stop,to:held.to_stop};
+  if(a.clock.motionMs<held.arrival_phase){
+   const pose=fleet(table,a.clock.motionMs,revision).find(b=>b.vehicleId===held.vehicle_id);
+   if(!pose||pose.cycle!==held.cycle||pose.route!==held.route_key)return denied('vehicle-changed');
+   return {...id,state:'riding',x:pose.x,y:pose.y};
+  }
+  return {...id,state:'awaiting-exit'};
+ });
+ const release=privateAction(async(req,env,a)=>{
+  const held=await active(a);
+  if(!held)return denied('no-lease');
+  const record=byRoute.get(held.route_key);
+  if(!record||held.geometry_digest!==await geometry||held.clock_revision!==a.clock.revision||a.clock.motionMs<held.arrival_phase)
+   return denied('not-arrived');
+  const {table,run}=record;
+  const key=table.runs[table.runs.indexOf(run)+1]?.r.key;
+  const event=await read(req,env,key);
+  if(!event.ok||!event.doorOpen||event.epoch!==a.worldEpoch||event.version!==a.expectedVersion||
+    event.revision!==a.clock.revision||event.vehicleId!==held.vehicle_id||event.cycle!==held.cycle||
+    event.atStop!==held.to_stop||event.motionMs<held.arrival_phase)return denied('exit-not-clear');
+  const done=await db.prepare(`UPDATE world63_confirmed_bus_rides SET delivered_world_ms=?,delivered_motion_ms=?
+   WHERE lease_id=? AND delivered_motion_ms IS NULL AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
+   AND EXISTS(SELECT 1 FROM world63_bus_vehicle_frames WHERE capture_id=?) RETURNING lease_id`)
+   .bind(event.worldMs,event.motionMs,held.lease_id,event.version,event.id).first();
+  return done?{ok:true,state:'arrived',stop:held.to_stop}:denied('stale-exit');
+ });
+ return Object.freeze({capture:invoke(true),read,board,resume,release,place:walk('place'),step:walk('step')});
 }

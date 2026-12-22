@@ -5,8 +5,7 @@ import {readWorld63SceneAuthority} from './world63-scene-authority.mjs';
 import {keepConfirmedApricotRide,describeConfirmedApricotRide,settleConfirmedApricotArrival} from './confirmed-bus-rides.mjs';
 const fail=code=>({ok:false,code});
 
-export function sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fencedArrival,step,place}={}){
- async function sessionActor(request,env){
+export async function sessionActor(request,env){
   const view=await readWorld63SceneAuthority(request,env);
   if(!view.ok)return view;
   const {actor,epoch,clock,expectedVersion}=view;
@@ -22,6 +21,7 @@ export function sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fence
    return fail('character-unavailable');
   return {ok:true,...actor,clock,epoch,expectedVersion,worldEpoch:epoch.id+':'+epoch.at};
  }
+export function sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fencedArrival,step,place}={}){
  const run=operation=>async (request,env,id)=>{
   try{
    const actor=await sessionActor(request,env);
