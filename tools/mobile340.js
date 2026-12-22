@@ -594,3 +594,52 @@ lab.migrate357=()=>{
  change340(due+1);updateSilverBus(due+1);
  return !silverRide
 };
+lab.fields359=()=>{
+ const fields=new Map(),cities=new Set(),kinds=new Set(),stages=[],seen=new Set();
+ let count=0;
+ for(const area of villages){
+  const t=world.at(area.i*840+420,originY(area.j)+300);
+  if(!t?.place?.area?.village||fieldPhase(t,0)===null)continue;
+  count++;cities.add(area.city);kinds.add(t.landscape?.kind??'local');
+  const crop=t.landscape?.crop??'小麦';
+  fields.set(crop,t)
+ }
+ const out=document.createElement('canvas');out.width=1100;out.height=fields.size*138;
+ const g=out.getContext('2d');
+ let i=0;
+ for(const [name,t] of fields){
+  const lot=t.lots.find(l=>!l.use&&!l.tower);
+  const hashes=new Set();
+  for(let j=0;j<5;j++){
+   let time=0;
+   while(fieldPhase(t,time)!==j&&time<4000000)time+=10000;
+   if(time>=4000000)throw Error('phase '+j);
+   const b=blockArt(t,false,1,fieldPhase(t,time));
+   g.drawImage(b,lot.u-110,lot.v-125,220,138,j*220,i*138,220,138);
+   const data=g.getImageData(j*220,i*138,220,138).data;
+   hashes.add(data.reduce((a,n)=>(a*31+n)>>>0,0));
+  }
+  stages.push([name,hashes.size]);i++
+ }
+ const t=fields.values().next().value,lot=t.lots.find(l=>!l.use&&!l.tower);
+ x=t.x+lot.u;y=t.y+lot.v-35;
+ let m=0;
+ society.npcWorldTime=()=>m;
+ lab.grow359=ms=>{m=ms;draw(performance.now());refresh();return [(angle()?grounds:cache).get(t.key)?.fieldPhase,fieldPhase(t,ms),fieldCaption(t)]};
+ return {count,cities:cities.size,kinds:[...kinds],stages,preview:out.toDataURL()}
+};
+lab.ponds359=()=>{
+ const list=[],scenes={},uses=new Set(),seen=new Set();
+ for(const area of wards){
+  const t=world.at(area.i*840+420,originY(area.j)+300);
+  if(t?.water){
+   list.push([area.city,area.n]);
+   const b=blockArt(t,false,1),[u,v]=t.water;
+   const data=b.getContext('2d').getImageData(u-100,v-65,200,130).data;
+   seen.add(data.reduce((a,n)=>(a*31+n)>>>0,0))
+  }
+  if(t?.scenery)scenes[t.scenery]=(scenes[t.scenery]||0)+1;
+  for(const lot of t?.lots??[])if(lot.use)uses.add(lot.use)
+ }
+ return [list,seen.size,scenes,[...uses]]
+};
