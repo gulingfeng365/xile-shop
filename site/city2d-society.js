@@ -75,7 +75,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const box=card('正式个人记录','仅当前账号可见，按各类别由近到远。记录查询不会代办。');
   const birth=data?.me?.birthHome;
   if(birth)el(box,'p','出生住宅 · '+birth.floor+'楼 '+birth.room+'室');
-  if(birth||data?.me?.generation===1){
+  if(birth||data?.life?.generation===1||data?.me?.generation===1){
    const scope=visualReturnScope;
    const offer=()=>{
     if(scope!==visualReturnScope||!box.isConnected)return;

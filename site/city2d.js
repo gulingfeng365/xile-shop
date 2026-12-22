@@ -3637,14 +3637,29 @@ function resumeStreetView(){
  const saved=visualReturn.pose();
  if(visualReturn.locked())return false;
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
- if(!mapEntryPainted&&!saved&&!candidate&&stableStreetView(society.tradeSnapshot())){
-  const birth=society.tradeSnapshot()?.me?.birthHome;
-  if(birth&&Number.isSafeInteger(birth.x)&&Number.isSafeInteger(birth.y)&&!readBoardedRide(sessionStorage,scope)){
-   const lot=world.at(birth.x,birth.y)?.lots?.find(q=>q.plotId===birth.door);
-   if(lot&&[...residentialUnits(lot)].some(q=>q.home===birth.home)&&walkable(birth.x,birth.y,0)&&
-      !pedestrianVehicleBlocked(roadBodies,birth.x,birth.y,birth.x,birth.y)){
-    applySavedPose({scene:'street',x:birth.x,y:birth.y});
-    tell(lot.name+' · 出生住宅 '+birth.room+'室')
+ if(!mapEntryPainted&&stableStreetView(society.tradeSnapshot())){
+  const me=society.tradeSnapshot()?.me,birth=me?.birthHome;
+  const origin=originPose(coreX,coreY);
+  const placeholder=saved?.scene==='street'&&saved.x===origin.x&&saved.y===origin.y;
+  const marker='xile.world63.birth-applied.v1:'+scope;
+  let applied=false;
+  try{applied=!!birth&&localStorage.getItem(marker)===birth.home}catch{}
+  // A first visit to the allocation form can save the unassigned map
+  // origin. It is never allowed to supersede an actual trip or a move.
+  if(birth&&!me.railJourney&&Number.isSafeInteger(birth.x)&&Number.isSafeInteger(birth.y)&&
+     !readBoardedRide(sessionStorage,scope)){
+   if(!saved&&!candidate||placeholder&&!applied){
+    const lot=world.at(birth.x,birth.y)?.lots?.find(q=>q.plotId===birth.door);
+    if(lot&&[...residentialUnits(lot)].some(q=>q.home===birth.home&&q.floor===birth.floor&&q.room===birth.room)&&
+       walkable(birth.x,birth.y,0)&&!pedestrianVehicleBlocked(roadBodies,birth.x,birth.y,birth.x,birth.y)){
+     const pose={scene:'street',x:birth.x,y:birth.y};
+     applySavedPose(pose);
+     if(visualReturn.rememberPose(pose,true))try{localStorage.setItem(marker,birth.home)}catch{}
+     tell(lot.name+' · 出生住宅 '+birth.room+'室');
+     return true
+    }
+   }else if(saved&&!placeholder&&!applied){
+    try{localStorage.setItem(marker,birth.home)}catch{}
    }
   }
  }
