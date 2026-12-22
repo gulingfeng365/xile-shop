@@ -1,3 +1,4 @@
+import {headway} from '../../site/city2d-apricot-network.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -136,6 +137,25 @@ for(const mode of ['present','away','missed'])test(mode+' R357 committed fleet d
   assert.equal((await api.resume(req(reopened),env)).state,'awaiting-exit');
   assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,0);
   assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_motion WHERE lease IS NOT NULL').get().n,1);
+  assert.ok(policy.period>headway);
+  time(Math.ceil(open.arrivalPhase)+headway+1);
+  assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:0,opened:0});
+  time(clock.motionMs+50);
+  assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:0,opened:0});
+  assert.equal((await api.release(req(reopened),env)).ok,false);
+  const back=Math.ceil(open.arrivalPhase)+policy.period+1;
+  time(back);
+  assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:1,opened:0});
+  assert.equal((await api.release(req(reopened),env)).ok,false);
+  time(back+50);
+  assert.deepEqual(await api.observeArrivals(env),{ok:true,sampled:1,opened:1});
+  const evidence=db.prepare('SELECT opened_motion_ms FROM world63_bus_arrival_windows').get();
+  assert.equal(evidence.opened_motion_ms,back+50);
+  time(back+20000);
+  const recovered=await api.release(req(reopened),env);
+  assert.equal(recovered.recovered,true,JSON.stringify(recovered));
+  assert.equal((await api.release(req(reopened),env)).ok,false);
+  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts WHERE delta<>0').get().n,0);
   return;
  }
  if(mode==='present'){
