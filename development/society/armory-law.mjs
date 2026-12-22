@@ -138,7 +138,7 @@ export function progressLaw(s){
  }
  return changed;
 }
-export function confinementAction(s,p,command,spot,check,stationExit){
+export function confinementAction(s,p,command,spot,check,stationExit,clock=null){
  const a=p.armory,c=a.case,op=command.op;
  if(op==='release'){
   check(c.stage!=='criminalHold'&&s.now>=c.until,'拘留或服刑尚未结束');
@@ -172,8 +172,8 @@ export function confinementAction(s,p,command,spot,check,stationExit){
  check(Math.hypot(spot.x-detention.gate[0],spot.y-detention.gate[1])<=54,'请先走到羁押区铁门附近');
  check(p.energy>=12&&!(c.nextEscape>s.now),'体力不足，或警员正在警戒');
  const test=duel(p,{fitness:63,energy:78,health:100},'seize',s.now,
-  ()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296);
- spendEffort(p,'seize',s.now);
+  ()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,clock);
+ spendEffort(p,'seize',s.now,clock);
  c.escapeAttempts=(c.escapeAttempts||0)+1;
  c.nextEscape=s.now+12*seconds;
  const escapeLaw=statute(s,'escape');
