@@ -12,7 +12,7 @@ import {seconds} from '../../site/city2d-armory.js';
 import {combatRecoverWorldMs,world63NpcCombatPolicy} from './world63-life-policy.mjs';
 import {profile} from '../../site/city2d-reactions.js';
 import {rosterEntry} from './workforce.mjs';
-import {applyWorld63CombatHit,combatFeedbackLine,hitLocationLabel,markWorld63CombatInjury,markWorld63NpcCombatInjury,npcHitFeedbackLabel,previewWorld63NpcHit} from './world63-combat.mjs';
+import {applyWorld63CombatHit,combatFeedbackLine,hitLocationLabel,markWorld63CombatInjury,commitWorld63CombatHit,npcHitFeedbackLabel,previewWorld63NpcHit} from './world63-combat.mjs';
 import {policeCombatant,policeUnitsNear} from './police-combat.mjs';
 import {weaponClassOf} from '../../site/city2d-gear-catalog.js';
 
@@ -129,32 +129,6 @@ function moveProp(target,shotX,shotY,spot,map,length){
  target.body.x=x;target.body.y=y;
  return {x,y};
 }
-function bruise(person,now,value){
- const health=person.health??100;
- const after=Math.max(0,health-value);
- if(after===health)return 0;
- person.health=after;
- person.lastGameHit=now;
- return health-after;
-}
-function applyCombat(person,now,strike,attacker){
- const beforeHealth=person.health??100;
- const beforeShield=person.vitals?.natural;
- const hit=applyWorld63CombatHit(person,{...strike,at:now},attacker);
- if(!hit.applied){
-  const damage=bruise(person,now,strike?.fallback??8);
-  return {damage,shield:0,health:damage,knockdown:person.health<=1};
- }
- person.health=hit.actor.health;
- person.vitals=hit.actor.vitals;
- if(hit.actor.combatKnockdown)person.combatKnockdown=hit.actor.combatKnockdown;
- person.lastGameHit=now;
- markWorld63CombatInjury(person,now);
- const healthLost=Math.max(0,beforeHealth-(person.health??beforeHealth));
- const shieldLost=Math.max(0,(beforeShield??hit.natural?.max??30)-(person.vitals?.natural??0));
- return {damage:healthLost+shieldLost,health:healthLost,shield:shieldLost,knockdown:!!hit.requiresCare||!!hit.lethalThreshold,injury:hit.injury,bars:hit.condition};
-}
-
 export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor,combat={}){
  const map=currentMap(s);
  const wall=firstWall(spot,dx,dy,map);
@@ -186,8 +160,8 @@ export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor,combat={}
    const immune=person.incident||person.tram||inCustody(person.armory?.case)||
     s.firms[person.firm]?.sector===4||person.unit?.branch===2||(person.lastGameHit??-Infinity)+safetyWindow>s.now;
    const strike={weapon:combat.weapon||weaponClassOf(combat.model)||'pistol',location:combat.location||'torso',
-    frontal:combat.frontal===true,damage:combat.damage,fallback:value};
-   const hit=immune?{damage:0}:applyCombat(person,s.now,strike,combat.attacker);
+    frontal:combat.frontal===true,damage:combat.damage,at:s.now};
+   const hit=immune?{damage:0}:commitWorld63CombatHit(person,s.now,applyWorld63CombatHit(person,strike,combat.attacker));
    const damage=hit.damage;
    impact.kind=damage?'player':'protected';
    if(damage){
@@ -209,7 +183,7 @@ export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor,combat={}
    else if(citizen){
     const location=combat.location||inferHitLocation(spot,body);
     const strike={weapon:combat.weapon||weaponClassOf(combat.model)||'pistol',location,
-     frontal:combat.frontal===true,damage:combat.damage,fallback:value};
+     frontal:combat.frontal===true,damage:combat.damage,at:s.now};
     const preview=previewWorld63NpcHit(citizen,{...strike,at:s.now},combat.attacker,combat.npcPolicy||world63NpcCombatPolicy);
     const theoretical=preview.theoretical;
     impact.kind=kind==='police'?'npc':'npc';
@@ -223,17 +197,16 @@ export function resolveArmoryImpact(s,spot,dx,dy,value,peers,personFor,combat={}
      injury:theoretical.injury,lethal:preview.feedback.lethal,
      absorbed:theoretical.absorbed
     };
-    impact.npcDamage='applied';
-    if(theoretical.applied){
-     const hit=applyCombat(citizen,s.now,strike,combat.attacker);
-     markWorld63NpcCombatInjury(citizen,s.now,combat.npcPolicy||world63NpcCombatPolicy);
+    impact.npcDamage=preview.mutate?'applied':'feedback-only';
+    if(preview.mutate){
+     const hit=commitWorld63CombatHit(citizen,s.now,theoretical,preview.policy);
      impact.damage=hit.damage;
      impact.health=hit.health;
      impact.shield=hit.shield;
      impact.injury=hit.injury||preview.feedback.injury;
      impact.label=npcHitFeedbackLabel(theoretical);
      impact.line=combatFeedbackLine({...theoretical,location,shield:hit.shield,health:citizen.health});
-     impact.bars={health:citizen.health??100,shield:citizen.vitals?.natural??0};
+     impact.bars={health:citizen.health??100,shield:hit.bars.shield.value};
      if(hit.knockdown||citizen.health<=1){
       citizen.health=Math.max(1,citizen.health??1);
       citizen.knockedOutUntil=citizen.combatRecoverAt;
