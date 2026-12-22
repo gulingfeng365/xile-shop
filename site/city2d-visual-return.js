@@ -169,7 +169,7 @@ export function saveBusQueue(storage,scope,pose,trip,wait,running=false,continue
      wait.route!==trip.leg.line.route||wait.from!==trip.leg.from||wait.to!==trip.leg.to))return;
   const plan=busQueuePlan(scope,pose,{...trip,legs:trip.legs.slice(trip.index)},continues);
   const runToStop=approach&&(trip.state==='verify-approach'?trip.runToStop===true:running===true);
-  if(plan)storage().setItem(busQueueKey,JSON.stringify({...plan,approach,runToStop,at:pose.at,px:pose.x,py:pose.y}));
+  if(plan)storage().setItem(busQueueKey,JSON.stringify({...plan,approach,runToStop,runAfterWait:!approach&&running===true,at:pose.at,px:pose.x,py:pose.y}));
  }catch{}
 }
 export function takeBusQueue(storage,scope,pose,continues=null){
@@ -180,7 +180,7 @@ export function takeBusQueue(storage,scope,pose,continues=null){
   const p=JSON.parse(raw);
   if(p?.px!==pose.x||p.py!==pose.y||p.at!==pose.at)return null;
   const plan=busQueuePlan(scope,pose,p,continues);
-  return plan?{...plan,index:0,leg:plan.legs[0],...(p.approach===true&&p.runToStop===true?{runToStop:true}:{}),state:p.approach===true?'verify-approach':'verify-wait'}:null;
+  return plan?{...plan,...(p.approach===false&&p.runAfterWait===true?{runAfterWait:true}:{}),index:0,leg:plan.legs[0],...(p.approach===true&&p.runToStop===true?{runToStop:true}:{}),state:p.approach===true?'verify-approach':'verify-wait'}:null;
  }catch{return null}
 }
 
