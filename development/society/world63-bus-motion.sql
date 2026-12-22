@@ -119,3 +119,62 @@ CREATE TRIGGER IF NOT EXISTS world63_leave_platform AFTER UPDATE OF receipt ON w
 WHEN OLD.receipt<>NEW.receipt BEGIN
  DELETE FROM world63_bus_wait WHERE receipt=OLD.receipt;
 END;
+
+-- The collision and allocation snapshots are scoped to the current vehicle.
+-- A blocked, newer or partial observation invalidates a stale boarding read.
+CREATE TABLE IF NOT EXISTS world63_bus_surfaces(
+ world_epoch TEXT NOT NULL,vehicle_id TEXT NOT NULL,revision INTEGER NOT NULL,
+ world_version INTEGER NOT NULL,motion_ms INTEGER NOT NULL,surface_version INTEGER NOT NULL,
+ token TEXT NOT NULL UNIQUE,body TEXT NOT NULL CHECK(json_valid(body)),
+ PRIMARY KEY(world_epoch,vehicle_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS world63_bus_seat_active_all_cycles
+ ON world63_confirmed_bus_rides(world_epoch,vehicle_id,seat_id)
+ WHERE delivered_motion_ms IS NULL AND topology_version='apricot-city-v2/verified-frame/1';
+
+-- A claim and its signed-off server observations are one SQLite operation.
+-- Only derived operational evidence is kept, not the surrounding bodies.
+CREATE TABLE IF NOT EXISTS world63_bus_board_evidence(
+ lease_id TEXT PRIMARY KEY REFERENCES world63_confirmed_bus_rides(lease_id),
+ frame TEXT NOT NULL,surface TEXT NOT NULL,capacity INTEGER NOT NULL,npc INTEGER NOT NULL,
+ external_count INTEGER NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS world63_commit_seat AFTER INSERT ON world63_confirmed_bus_rides
+WHEN NEW.topology_version='apricot-city-v2/verified-frame/1' BEGIN
+ INSERT INTO world63_bus_board_evidence
+ SELECT NEW.lease_id,f.capture_id,v.token,json_extract(v.body,'$.inventory.capacity'),
+  json_extract(v.body,'$.inventory.reserved'),json_array_length(v.body,'$.inventory.external')
+ FROM world63_bus_vehicle_frames f JOIN world63_bus_surfaces v
+ ON v.token=json_extract(f.body,'$.surfaceToken') AND v.world_epoch=f.world_epoch AND v.vehicle_id=f.vehicle_id
+ WHERE f.world_epoch=NEW.world_epoch AND f.vehicle_id=NEW.vehicle_id
+ AND f.revision=NEW.clock_revision AND f.revision=v.revision AND f.surface_version=v.surface_version
+ AND f.motion_ms=v.motion_ms AND f.motion_ms=NEW.boarded_motion_ms AND f.world_ms=NEW.boarded_world_ms
+ AND f.world_version=v.world_version AND f.world_version=(SELECT version FROM society_world WHERE singleton=1)
+ AND json_extract(f.body,'$.doorOpen')=1 AND json_extract(f.body,'$.safe')=1
+ AND json_extract(f.body,'$.route')=NEW.route_key AND json_extract(f.body,'$.cycle')=NEW.cycle
+ AND json_extract(f.body,'$.atStop')=NEW.from_stop AND json_extract(f.body,'$.nextStop')=NEW.to_stop
+ AND NEW.seat_id IN (SELECT value FROM json_each(v.body,'$.inventory.seats'));
+ SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'stale-seat-evidence') END;
+END;
+
+-- The frame row advances in place for each vehicle. Retain the first
+-- accepted door-open instant for each occupied destination, so a reload
+-- after that dwell can still verify it. Never manufacture a past stop.
+CREATE TABLE IF NOT EXISTS world63_bus_arrival_windows(
+ lease_id TEXT PRIMARY KEY REFERENCES world63_confirmed_bus_rides(lease_id),
+ frame TEXT NOT NULL, surface TEXT NOT NULL, opened_motion_ms INTEGER NOT NULL,
+ opened_world_ms INTEGER NOT NULL,ground_revision INTEGER NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS world63_note_verified_exit AFTER UPDATE ON world63_bus_vehicle_frames
+WHEN json_extract(NEW.body,'$.doorOpen')=1 AND json_extract(NEW.body,'$.safe')=1 BEGIN
+ INSERT INTO world63_bus_arrival_windows
+ SELECT r.lease_id,NEW.capture_id,s.token,NEW.motion_ms,NEW.world_ms,NEW.ground_revision
+ FROM world63_confirmed_bus_rides r
+ JOIN world63_bus_board_evidence b ON b.lease_id=r.lease_id
+ JOIN world63_bus_surfaces s ON s.token=json_extract(NEW.body,'$.surfaceToken')
+ WHERE r.delivered_motion_ms IS NULL AND r.world_epoch=NEW.world_epoch AND r.vehicle_id=NEW.vehicle_id
+ AND r.clock_revision=NEW.revision AND r.arrival_phase<=NEW.motion_ms
+ AND r.cycle=json_extract(NEW.body,'$.cycle') AND r.to_stop=json_extract(NEW.body,'$.atStop')
+ AND NEW.world_version=(SELECT version FROM society_world WHERE singleton=1)
+ ON CONFLICT(lease_id) DO NOTHING;
+END;

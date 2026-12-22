@@ -40,8 +40,9 @@ test('R357 committed fleet door frames use actual right door, traffic, motion ph
  const time=motionMs=>Object.assign(clock,{motionMs,worldMs:start+Math.floor(motionMs*1.5),
   protocol:'world63-dual-phase-v1',paused:false,rate:1.5,revision:3});
  time(base+2000);
- let patch={},versionNo=1;
- const readSurface=f=>({complete:true,epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,
+ const extra=Array.from({length:34},(_,i)=>'v-city:'+(i+3));
+ let patch={occupiedSeats:extra},versionNo=1;
+ const readSurface=f=>({complete:true,coverage:{vehicles:true,parked:true,pedestrians:true,closures:true},occupiedSeats:[],epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,
   worldVersion:f.expectedVersion,motionMs:f.clock.motionMs,version:versionNo,bodies:[],...patch});
  const api=serverCityFleet({world:w,db:env.XILE_DB,numbers:[6],readSurface});
  db.exec(`CREATE TABLE shop_admins(uid);
@@ -86,9 +87,14 @@ test('R357 committed fleet door frames use actual right door, traffic, motion ph
  assert.equal(open.doorOpen,true);
  assert.deepEqual(await read(),open);
  assert.deepEqual(await capture(),open);
+ const layout=JSON.parse(db.prepare('SELECT body FROM world63_bus_surfaces').get().body).inventory;
+ assert.deepEqual([layout.capacity,layout.reserved,layout.seats],[36,1,['v-city:2']]);
+ db.exec(`CREATE TRIGGER race_surface BEFORE INSERT ON world63_confirmed_bus_rides
+  BEGIN DELETE FROM world63_bus_surfaces; END`);
  assert.equal((await api.board(req(),env,key)).ok,false);
- assert.equal((await api.board(req(),env,key)).code,'no-inventory');
- patch={availableSeats:['C-01']};
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides').get().n,0);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_motion WHERE lease IS NOT NULL').get().n,0);
+ db.exec('DROP TRIGGER race_surface');
  const joined=await api.board(req(),env,key);
  assert.ok(joined.ok,JSON.stringify(joined));
  assert.equal((await api.board(req(other),env,key)).ok,false);
@@ -104,7 +110,10 @@ test('R357 committed fleet door frames use actual right door, traffic, motion ph
  time(base+2190);assert.equal((await capture()).doorOpen,true);
  time(base+2590);assert.equal((await capture()).doorOpen,false);
  time(base+2640);assert.equal((await capture()).doorOpen,true);
+ patch={coverage:{vehicles:true}};assert.equal((await read()).ok,false);
+ patch={availableSeats:['client-seat']};assert.equal((await read()).ok,false);
  patch={complete:false};assert.equal((await read()).ok,false);patch={};
+ assert.equal((await read()).ok,false);
  time(base+2600);assert.equal((await capture()).ok,false);
  time(base+8000);assert.equal((await capture()).doorOpen,false);
  time(base+10000);const moving=await capture();
@@ -126,7 +135,19 @@ test('R357 committed fleet door frames use actual right door, traffic, motion ph
  time(clock.motionMs+50);
  const destination=await api.capture(req(),env,nextKey);
  assert.equal(destination.doorOpen,true,JSON.stringify(destination));
- assert.equal((await api.release(req(reopened),env)).state,'arrived');
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,1);
+ const audit=db.prepare('SELECT capacity,npc,external_count FROM world63_bus_board_evidence').get();
+ assert.deepEqual([audit.capacity,audit.npc,audit.external_count],[36,1,34]);
+ // Advance far past the real destination window, retaining its original evidence.
+ time(clock.motionMs+20000);
+ const moved=await api.capture(req(),env,nextKey);
+ assert.equal(moved.doorOpen,false);
+ const curb=db.prepare('SELECT curb_x x,curb_y y FROM world63_confirmed_bus_rides').get();
+ patch={bodies:[{...curb,c:1,s:0,halfLength:10,halfWidth:10}]};versionNo++;
+ assert.equal((await api.release(req(reopened),env)).ok,false);
+ patch={};versionNo++;time(clock.motionMs+100);
+ const late=await api.release(req(reopened),env);
+ assert.equal(late.state,'arrived',JSON.stringify(late));assert.equal(late.recovered,true);
  assert.equal((await api.release(req(),env)).ok,false);
  assert.equal((await api.resume(req(),env)).state,'none');
  assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides').get().n,1);

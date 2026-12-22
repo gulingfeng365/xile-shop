@@ -58,8 +58,8 @@ test('R348 pinned address, real street, platform, same-session refresh, verified
  const opens=policy.offset+policy.period+766901,arrival=policy.offset+policy.period+919071;
  let blocked=false;
  const config={world:w,db:env.XILE_DB,numbers:[7],readSurface:f=>({
-  complete:true,epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,worldVersion:f.expectedVersion,
-  motionMs:f.clock.motionMs,version:1,availableSeats:['trial:01'],
+  complete:true,coverage:{vehicles:true,parked:true,pedestrians:true,closures:true},occupiedSeats:[],epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,worldVersion:f.expectedVersion,
+  motionMs:f.clock.motionMs,version:1,
   bodies:blocked?[{x:7949032,y:8330045,c:1,s:0,halfLength:12,halfWidth:12}]:[]})};
  let service=createWorld63BusService(config);
  const origin='https://fixture.invalid';

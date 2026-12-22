@@ -6,7 +6,7 @@
 
 用 createWorld63BusService({world,db,numbers,readSurface}) 建立实例，复用至地图版本变更。db 必须与 env.XILE_DB 是同一实例。numbers 是需要预先勘路的杏花长线编号。全量勘路耗时，禁止放在每次请求中。返回的处理函数使用标准 Request、env，响应为 private, no-store 的 JSON。服务器按原有 cookie 会话核验 UID、CID、世代、世界纪元、时钟和世界版本。请求的查询参数不参与身份、坐标、钟表和车门判断。
 
-readSurface(frame, vehicleId) 只能由可信场景提供。vehicleId 为空时检查步行。返回 complete、epoch、revision、worldVersion、motionMs、version、bodies 和上车时的 availableSeats。bodies 应包括该时点未被当前车队模拟的其它车辆、静止车辆和行人等真实障碍，不包含当前人物自己的脚点；座位清单只能读取该实车的合法空位。缺少场景或座位即拒绝对应操作。隔离用例注入测试障碍和测试余座，上线前必须替换并让外部占用变更与签发处于同一个可核验的事务边界。
+readSurface(frame, vehicleId) 只能由可信场景提供。vehicleId 为空时检查步行。返回 complete、coverage、epoch、revision、worldVersion、motionMs、version、bodies 和 occupiedSeats。coverage 必须逐项确认 vehicles、parked、pedestrians、closures 已齐备；occupiedSeats 只允许提供其它服务已占用的本车座位 ID，禁止传入 availableSeats。bodies 应包括该时点未被当前车队模拟的其它车辆、静止车辆和行人等真实障碍，不包含当前人物自己的脚点；车辆容量取自与公交车体尺寸相同的 v-city 车型（36 席），用同车次 scheduledBusRiders 生成的 NPC 名单预留座位，再由 SQLite 在同一占座事务内排除已有租约。尚无完整、权威的生产外部障碍供给；测试使用隔离障碍及其它服务占用数。已持久化快照与车门帧通过事务复核，外部提供方还必须在实车占用变化时同步使旧快照失效。
 
 ## 调用顺序
 
@@ -20,7 +20,7 @@ GET 只读取持久位置、候车或同车座位。POST 限同源 application/j
 | advance | 无 | 复核当前状态，候车时采样实车，抵达后采样同一车次的站台并尝试下车。不会主动上车 |
 | board | route、sequence | 使用当前候车 route 和当前 seq。必须连续观测同一辆车在同一站稳停、右门和实际上下车通道均畅通，且存在可用座位 |
 
-步行离站或登车都会在同一事务中清掉候车意图。采样间隔必须正且不超过 200 运动毫秒，至少 40 毫秒连续静止才可开门。服务端调度仍需覆盖到站窗口，不能用客户端补报过去的时间。当前只支持非折返的单个区段。未接通持续调度、错过下车窗口的补救、跨区段、终点站以及时钟换版。没有扣费逻辑。
+步行离站或登车都会在同一事务中清掉候车意图。采样间隔必须正且不超过 200 运动毫秒，至少 40 毫秒连续静止才可开门。错过下车窗口时可凭已落库的同一车次、方向与终点开门记录进行恢复，另需检查当前落点净空。服务端调度仍需覆盖到站窗口，不能用客户端补报过去的时间。当前只支持非折返的单个区段。未接通持续调度、整个停靠窗口均无实测记录时的处理、跨区段、终点站以及时钟换版。没有扣费逻辑。
 
 ## 验证
 
