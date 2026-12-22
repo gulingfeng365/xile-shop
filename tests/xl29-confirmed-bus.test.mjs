@@ -84,3 +84,41 @@ test('a rider cannot walk off the vehicle',async()=>{
  const h=setup(ride);await h.client.read();
  assert.equal(h.client.step('west'),false);assert.deepEqual(h.log,['GET'])
 });
+test('hide invalidates open doors, resume reads once and close detaches',async()=>{
+ const doc=Object.assign(new EventTarget(),{defaultView:new EventTarget(),createElement:()=>({setAttribute(){}})});
+ const container={ownerDocument:doc,replaceChildren(...els){this.els=els}};
+ const h=setup({...wait,doorOpen:true},wait);
+ const c=confirmedBusPanel({...h,container,freePilot:true,onPosition:()=>{}});
+ await c.read();
+ const [note,board,check]=container.els;
+ assert.equal(board.hidden,false);
+ doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+ doc.defaultView.dispatchEvent(new Event('pagehide'));
+ assert.ok(board.hidden&&check.disabled);assert.equal(c.boardFree(),false);
+ assert.equal(await c.advance(),false);
+ doc.hidden=false;doc.defaultView.dispatchEvent(new Event('pageshow'));
+ doc.dispatchEvent(new Event('visibilitychange'));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(note.textContent,/等候/);assert.ok(board.hidden&&!check.disabled);
+ c.close();doc.defaultView.dispatchEvent(new Event('pagehide'));doc.defaultView.dispatchEvent(new Event('pageshow'));
+ assert.deepEqual(h.log,['GET','GET'])
+});
+test('late board failure cannot close a resumed ride or replay a boarding',async()=>{
+ let finish;
+ const h=setup({...wait,doorOpen:true},()=>new Promise(resolve=>finish=resolve),ride);
+ const c=h.client;await c.read();const pending=c.boardFree();
+ c.suspend();assert.ok(await c.resume());
+ finish(new Response(null,{status:401}));assert.equal(await pending,false);
+ assert.equal(h.view.leaseId,ride.leaseId);
+ assert.deepEqual(h.log,['GET',{op:'board',route,sequence:wait.seq},'GET'])
+});
+test('resume after account change closes without reading',async()=>{
+ const h=setup(ride);await h.client.read();h.client.suspend();h.user='other';
+ assert.equal(await h.client.resume(),false);assert.equal(h.phase,'closed');assert.deepEqual(h.log,['GET'])
+});
+test('connection loss and repeated reads do not erase the original seat',async()=>{
+ const other={...ride,vehicleId:'next'};
+ const h=setup(ride,()=>{throw Error('offline')},other,other,ride);
+ const c=h.client;await c.read();c.suspend();assert.equal(await c.resume(),false);
+ assert.equal(await c.read(),false);assert.equal(await c.read(),false);assert.ok(await c.read())
+});
