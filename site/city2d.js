@@ -3836,7 +3836,8 @@ function frame(t){
   // Reload may start outside the service area. Rebuild the existing seat
   // first and its connector next, sharing the normal per-frame work slice.
   const connector=autoTrip?.state==='ride'?autoTrip.legs?.[autoTrip.index+1]:
-   autoTrip?.state==='resume-connector'?autoTrip.legs?.[autoTrip.index]:null;
+   autoTrip?.state==='resume-connector'?autoTrip.legs?.[autoTrip.index]:
+   autoTrip?.state==='verify-approach'||autoTrip?.state==='verify-wait'?autoTrip.leg:null;
   const priority=[silverRide?.key,connector?.line?.route].find(key=>apricotLocal.pendingRoute(world,key))??
    (tripApproval.open&&!silverRide?apricotLocal.pendingOrigin(world,column(x),row(y)):null);
   if(world63OwnerPlay&&previousApricot.pendingRoute(world,silverRide?.key)){
@@ -6545,23 +6546,27 @@ function needsCurbApproach(leg,curb=transitPlatformPoint(transportStops.get(leg.
 }
 function remoteBusApproach(trip){
  const leg=trip.leg;
- const service=campusFederalValidation.approachService(world,leg)??regionalBus.approachService(world,leg);
+ const verified=matchingBusLine(leg);
+ const service=verified?{from:leg.from,to:leg.to,line:verified}:
+  campusFederalValidation.approachService(world,leg)??regionalBus.approachService(world,leg);
  if(!service||service==='validating')return service;
  const platform=n=>transitPlatformPoint(transportStops.get(n),'公交');
  const p=platform(leg.from);
- if(!p||Math.hypot(x-p.x,y-p.y)<=4000&&matchingBusLine(leg))return null;
+ if(!p||Math.hypot(x-p.x,y-p.y)<=1700&&verified)return null;
  const rev=world.busGroundRevision?.()??0;
  const job=trip.approachSearch;
- if(!job||job.x!==x||job.y!==y||job.rev!==rev){
-  const search=surveyBusWalks({x,y},trip.destination,[service],platform,{width:world.w,passable:(u,v)=>walkable(u,v,0),
+ if(!job||job.x!==x||job.y!==y||job.rev!==rev||job.u!==p.x||job.v!==p.y){
+  // Resume the approved approach only. The final walk may be many stops
+  // away and is checked again from the actual alighting point.
+  const search=surveyBoardingWalk({x,y},p,{width:world.w,passable:(u,v)=>walkable(u,v,0),
    roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
-  trip.approachSearch={x,y,rev,search};
+  trip.approachSearch={x,y,u:p.x,v:p.y,rev,search};
  }
  const {done,value}=trip.approachSearch.search.next();
  if(!done)return 'validating';
  delete trip.approachSearch;
- if(!value||value.checkedStart.x!==p.x||value.checkedStart.y!==p.y)return null;
- return {...p,name:leg.from,walkingProof:value.accessProof};
+ if(!value)return null;
+ return {...p,name:leg.from,walkingProof:value};
 }
 function updateAutoTrip(){
  if(!autoTrip)return;
@@ -6586,7 +6591,7 @@ function updateAutoTrip(){
    delete trip.runToStop;
    return started;
   };
-  if(trip.state==='verify-approach'&&trip.longEgress&&trip.legs.length===1){
+  if(trip.state==='verify-approach'&&trip.longEgress){
    if(walkingSheetOpen()||footRoutePaused())return;
    const target=remoteBusApproach(trip);
    if(target==='validating')return;
@@ -6839,6 +6844,23 @@ const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route?
 // When a normal preview cannot finish, look for a direct operating line
 // whose two walks together beat even the straight-line walk. No synthetic
 // stops. The preview lives only for this dialog and never authorizes a seat.
+function* surveyBoardingWalk(a,b,{width,passable,roadway,sliceMs=5}){
+ const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ function clear(x,y,u,v){
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
+  for(let i=1;i<=n;i++)if(!passable(x+(u-x)*i/n,y+(v-y)*i/n))return false;
+  return true;
+ }
+ if(!passable(a.x,a.y)||!passable(b.x,b.y))return null;
+ if(gap(a,b)<29&&clear(a.x,a.y,b.x,b.y))return {points:[[b.x,b.y]],distance:gap(a,b)};
+ const points=yield* findFootPath([a.x,a.y],[b.x,b.y],{width,passable,cell:48,maxNodes:7200,
+  sliceMs,lazySweep:true,edgePassable:clear,costAt:(u,v)=>6*roadway(u,v)});
+ if(!points.length||!clear(...points.at(-1),b.x,b.y))return null;
+ points.push([b.x,b.y]);
+ let u=a.x,v=a.y,distance=0;
+ for(const [px,py] of points){distance+=Math.hypot(px-u,py-v);u=px;v=py}
+ return {points,distance};
+}
 function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,sliceMs=5}){
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const direct=gap(from,to),candidates=[],pairs=new Set();
@@ -6856,22 +6878,7 @@ function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,slice
   pairs.add(pair);
   candidates.push({leg,start,end,lower:access+exit});
  }
- function clear(x,y,u,v){
-  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
-  for(let i=1;i<=n;i++)if(!passable(x+(u-x)*i/n,y+(v-y)*i/n))return false;
-  return true;
- }
- function* prove(a,b){
-  if(!passable(a.x,a.y)||!passable(b.x,b.y))return null;
-  if(gap(a,b)<29&&clear(a.x,a.y,b.x,b.y))return {points:[[b.x,b.y]],distance:gap(a,b)};
-  const points=yield* findFootPath([a.x,a.y],[b.x,b.y],{width,passable,cell:48,maxNodes:7200,
-   sliceMs,lazySweep:true,edgePassable:clear,costAt:(u,v)=>6*roadway(u,v)});
-  if(!points.length||!clear(...points.at(-1),b.x,b.y))return null;
-  points.push([b.x,b.y]);
-  let u=a.x,v=a.y,distance=0;
-  for(const [px,py] of points){distance+=Math.hypot(px-u,py-v);u=px;v=py}
-  return {points,distance};
- }
+ const prove=(a,b)=>surveyBoardingWalk(a,b,{width,passable,roadway,sliceMs});
  let best=null;
  for(const {leg,start,end,lower} of candidates.sort((a,b)=>a.lower-b.lower).slice(0,4)){
   if(best&&lower>=best.walkingDistance)break;
