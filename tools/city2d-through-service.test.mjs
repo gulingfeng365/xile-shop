@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {saveBusQueue,takeBusQueue} from '../site/city2d-visual-return.js';
-import {rideGroups,sameRun,throughTrip} from '../site/city2d-through-service.js';
+import {rideGroups,sameRun,throughTrip,throughCandidates} from '../site/city2d-through-service.js';
 const scope='a'.repeat(64),pose={scene:'auto',x:420,y:280,at:1234};
 const legs=Array.from({length:28},(_,i)=>({from:String(i),to:String(i+1),line:{mode:'公交',name:'4 路',route:'run/'+i}}));
 const rev=legs.slice().reverse().map(({from,to,line})=>({from:to,to:from,line:{...line,route:line.route+'/back'}}));
@@ -45,4 +45,17 @@ test('双向直达须证明两端可步行，缺段则不推荐',()=>{
   assert.equal(find(path,()=>null),null);
   assert.equal(find(path.filter((_,i)=>i!==6),()=>0),null)
  }
+});
+test('两端步行候选按同向站序保留，中断或折返不拼接',()=>{
+ const make=(name,x)=>({name,x,y:0});
+ const stops=[make('A',0),make('B',10000),make('C',20000),make('D',20000),make('E',10000),make('F',0)];
+ const legs=[0,1,3,4].map(k=>({key:k,from:stops[k].name,to:stops[k+1].name}));
+ const network={point:p=>p,lookup:()=>({stops,legs}),service:k=>legs.find(l=>l.key===k),
+  boardingStops:x=>[{station:stops[x===0?0:3],distance:2000}]};
+ const a={x:0,y:2000},b={x:20000,y:2000};
+ assert.deepEqual(throughCandidates(network,a,b,3000).map(l=>[l.from,l.to,l.legs.length]),[['A','C',2]]);
+ assert.deepEqual(throughCandidates(network,b,a,3000).map(l=>[l.from,l.to,l.legs.length]),[['D','F',2]]);
+ assert.deepEqual(throughCandidates(network,a,b,1000),[]);
+ assert.deepEqual(throughCandidates(network,a,{x:20000,y:5000},3000),[]);
+ assert.deepEqual(throughCandidates({...network,service:k=>k===1?null:network.service(k)},a,b,3000),[]);
 });
