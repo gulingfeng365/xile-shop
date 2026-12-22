@@ -5,6 +5,15 @@
  import test from 'node:test';
  import assert from 'node:assert/strict';
  import {readFileSync} from 'node:fs';
+@@ -20,7 +21,7 @@
+ import {createHash} from 'node:crypto';
+ import {apricotTiming} from '../../site/city2d-apricot-timing.js';
+ import {apricotLines} from '../../site/city2d-apricot-lines.js';
+-test('R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
++for(const mode of ['leave','ride'])test(mode+' R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
+  const env=sandbox();t.after(()=>env.db.close());const {db}=env;
+  const start=1_802_480_205_842,clock={worldMs:start,paused:true,rate:0,revision:1};
+  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
 @@ -71,6 +72,9 @@
    assert.equal(res.headers.get('Cache-Control'),'private, no-store');
    return res.json();
@@ -15,7 +24,7 @@
   time(opens-75000);
   assert.equal((await call()).ok,false);
   assert.equal((await call({op:'place',x:1,y:1})).code,'invalid-intent');
-@@ -96,7 +100,7 @@
+@@ -96,28 +100,37 @@
   time(clock.motionMs+400);
   const wait={op:'wait',route,sequence:seq+1};
   blocked=true;assert.equal((await call(wait)).ok,false);blocked=false;
@@ -24,7 +33,18 @@
   assert.equal(standing.state,'waiting',JSON.stringify(standing));
   assert.deepEqual([standing.from,standing.to],['清河旧坊','喜乐青峰南街']);
   assert.equal((await call()).state,'waiting');
-@@ -106,18 +110,18 @@
+  assert.equal((await call(null,other)).ok,false);
++ if(mode==='leave'){
++  time(clock.motionMs+500);
++  assert.ok(await client.step('west'));
++  assert.equal(view.state,'walking');
++  assert.equal((await call()).state,'walking');
++  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_wait').get().n,0);
++  assert.equal((await call({op:'board',route,sequence:standing.seq})).state,'walking');
++  return;
++ }
+  const board={op:'board',route,sequence:standing.seq};
+  time(opens+1500);
   assert.equal((await call({...board,sequence:seq})).code,'waiting-intent-changed');
   const first=await call(board);assert.equal(first.doorOpen,false,JSON.stringify(first));
   time(clock.motionMs+60);
