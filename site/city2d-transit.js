@@ -709,12 +709,18 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
  }
  function ride({through=false,resumed=false}={}){
   const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
-  const railTrip=verified?.me?.railJourney;
+  // Keep the original boarding anchors even when the live snapshot changes.
+  const railTrip=verified&&{...verified.me.railJourney};
+  const sameRail=row=>!!railTrip&&row?.id===railTrip.id&&row.generation===railTrip.generation&&
+   row.from===leg.from&&row.to===leg.to&&row.line===line.name;
+  const railArrived=me=>!!railTrip&&(me?.generation??0)===railTrip.generation&&
+   !me?.railJourney&&Array.isArray(me?.railHistory)&&me.railHistory.some(row=>
+    sameRail(row)&&Number.isSafeInteger(row.arrivedAt)&&row.arrivedAt>=0);
   const checkTime=passengerClock?.(me=>{
    if(railTrip){
-    const same=r=>r?.id===railTrip.id&&r.generation===railTrip.generation&&
-     r.from===leg.from&&r.to===leg.to&&r.line===line.name;
-    return same(me.railJourney)||me.railHistory?.some(same)
+    const live=railwayPassage(me.railJourney,line,me.generation);
+    return railArrived(me)||sameRail(live)&&live.departMotion===railTrip.departMotion&&
+     live.arriveMotion===railTrip.arriveMotion
    }
    if(metroRide)return me.metro2Journey?.id===metroRide.id||me.metro2History?.id===metroRide.id;
    return true
@@ -1027,10 +1033,9 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
     await journey;
     if(boarded){
      const record=railRecord?.();
-     const matches=row=>row?.id===railTrip?.id&&row.generation===railTrip.generation&&row.line===line.name&&row.to===leg.to;
-     const alreadyArrived=railTrip&&record?.railHistory?.some(matches);
+     const alreadyArrived=railArrived(record);
      const reply=alreadyArrived?{me:record}:await railLife({op:'arrive',line:line.name,...(railTrip?{journey:railTrip.id}:{})}).catch(()=>null);
-     if(!reply?.me||railTrip&&!reply.me.railHistory?.some(matches)){
+     if(!reply?.me||railTrip&&!railArrived(reply.me)){
       progress.title=reply?.error||'等待到站确认';
       setTimeout(()=>{finishing=false},1000);return
      }
