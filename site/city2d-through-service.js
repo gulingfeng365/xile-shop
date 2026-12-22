@@ -57,3 +57,29 @@ export function throughTrip(book,services,from,destination,station,platform,walk
  }
  return best
 }
+
+// Cheap shortlist only. The idle pedestrian survey still has to prove both
+// walks. Never join the outbound and return halves across a layover.
+export function throughCandidates(network,from,to,limit){
+ const candidates=[];
+ const gap=p=>Math.hypot(p.x-to.x,p.y-to.y);
+ for(const {station,distance} of network.boardingStops(from.x,from.y)){
+  const entry=network.lookup(station.name);
+  if(!entry||distance>limit)continue;
+  const start=entry.legs.findIndex(l=>l.from===station.name);
+  if(start<0)continue;
+  const half=entry.legs.length/2,end=start<half?half:entry.legs.length;
+  const legs=[];
+  for(let i=start;i<end;i++){
+   const leg=network.service(entry.legs[i].key);
+   if(!leg||leg.from!==(legs.at(-1)?.to??station.name))break;
+   legs.push(leg);
+   // Stops include a separate arrival platform at each terminal.
+   const stop=entry.stops[i+1+(i>=half?1:0)];
+   if(stop?.name!==leg.to)break;
+   const exit=gap(network.point(stop));
+   if(exit<=limit&&distance+exit<gap(from))candidates.push({...legs[0],to:leg.to,legs:legs.slice(),lower:distance+exit})
+  }
+ }
+ return candidates.sort((a,b)=>a.lower-b.lower).slice(0,4)
+}
