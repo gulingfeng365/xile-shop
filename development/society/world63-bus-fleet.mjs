@@ -316,6 +316,14 @@ export function serverCityFleet({world,db,numbers,readSurface}){
     a.expectedVersion,a.worldEpoch,point.x,point.y).first();
   return released?{ok:true,state:'arrived',stop:held.to_stop,recovered:true}:denied('stale-exit');
  }
+ // The unique active seat spans cycles. A subsequent service at this
+ // stop is usable only if the original vehicle physically returns on the
+ // same directed segment and has completed the intervening laps.
+ function returned(row,event,table){
+  const laps=event.cycle-row.cycle;
+  return event.vehicleId===row.vehicle_id&&natural(laps)&&
+   event.motionMs>=row.arrival_phase+laps*table.policy.period;
+ }
  const release=privateAction(async(req,env,a)=>{
   const held=await active(a);
   if(!held)return denied('no-lease');
@@ -326,7 +334,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   const key=table.runs[table.runs.indexOf(run)+1]?.r.key;
   const event=await read(req,env,key);
   if(!event.ok||!event.doorOpen||event.epoch!==a.worldEpoch||event.version!==a.expectedVersion||
-    event.revision!==a.clock.revision||event.vehicleId!==held.vehicle_id||event.cycle!==held.cycle||
+    event.revision!==a.clock.revision||!returned(held,event,table)||
     event.atStop!==held.to_stop||event.motionMs<held.arrival_phase)return recover(a,held,record);
   const done=await db.prepare(`UPDATE world63_confirmed_bus_rides SET delivered_world_ms=?,delivered_motion_ms=?
    WHERE lease_id=? AND delivered_motion_ms IS NULL AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
@@ -411,7 +419,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
    const head=await db.prepare("SELECT version,json_extract(body,'$.now') AS processed FROM society_world WHERE singleton=1").first();
    if(!natural(head?.version)||!head.version||!natural(head.processed)||head.processed>clock.worldMs)
     return denied('world-unavailable');
-   const {results}=await db.prepare(`SELECT DISTINCT r.route_key,r.vehicle_id,r.cycle,r.to_stop
+   const {results}=await db.prepare(`SELECT DISTINCT r.route_key,r.vehicle_id,r.cycle,r.to_stop,r.arrival_phase
     FROM world63_confirmed_bus_rides r JOIN world63_bus_board_evidence b ON b.lease_id=r.lease_id
     JOIN world63_bus_motion m ON m.lease=r.lease_id AND m.receipt=r.boarding_receipt
     LEFT JOIN world63_bus_arrival_windows w ON w.lease_id=r.lease_id
@@ -427,7 +435,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
     const {table,run}=info,next=table.runs[table.runs.indexOf(run)+1];
     if(!next||next.dir!==run.dir||next.from!==row.to_stop)continue;
     const key=next.r.key,current=scene(f,key);
-    if(!current?.dwell||current.bus.vehicleId!==row.vehicle_id||current.bus.cycle!==row.cycle)continue;
+    if(!current?.dwell||!returned(row,{...current.bus,motionMs:clock.motionMs},table))continue;
     const event=await captureFrame(f,key,true,async()=>{
      const end=await readWorld63Epoch(db),now=await readClock(env);
      return end?.request_id===start.request_id&&end.world_ms===start.world_ms&&!now.paused&&
@@ -436,7 +444,28 @@ export function serverCityFleet({world,db,numbers,readSurface}){
     });
     if(!event.ok)return event;
     sampled++;
-    if(event.doorOpen)opened++;
+    if(!event.doorOpen)continue;
+    if(event.cycle>row.cycle){
+     // Original SQL trigger covers the booked cycle only. Bind the later
+     // observation to the persisted capture and current surface in one write.
+     await db.prepare(`INSERT INTO world63_bus_arrival_windows
+      SELECT r.lease_id,f.capture_id,s.token,f.motion_ms,f.world_ms,f.ground_revision
+      FROM world63_confirmed_bus_rides r
+      JOIN world63_bus_motion m ON m.lease=r.lease_id AND m.receipt=r.boarding_receipt
+      JOIN world63_bus_board_evidence b ON b.lease_id=r.lease_id
+      JOIN world63_bus_vehicle_frames f ON f.world_epoch=r.world_epoch AND f.vehicle_id=r.vehicle_id
+      JOIN world63_bus_surfaces s ON s.token=json_extract(f.body,'$.surfaceToken')
+      WHERE r.delivered_motion_ms IS NULL AND r.world_epoch=? AND r.vehicle_id=? AND r.route_key=?
+       AND r.cycle=? AND r.arrival_phase=? AND r.geometry_digest=? AND r.topology_version=?
+       AND r.clock_revision=f.revision AND r.to_stop=json_extract(f.body,'$.atStop')
+       AND f.capture_id=? AND s.token=? AND json_extract(f.body,'$.doorOpen')=1
+       AND json_extract(f.body,'$.safe')=1 AND json_extract(f.body,'$.route')=?
+       AND f.world_version=(SELECT version FROM society_world WHERE singleton=1)
+      ON CONFLICT(lease_id) DO NOTHING`)
+      .bind(id,row.vehicle_id,row.route_key,row.cycle,row.arrival_phase,await geometry,topology,
+       event.id,event.surfaceToken,key).run();
+    }
+    opened++;
    }
    return {ok:true,sampled,opened};
   }catch{return denied('observer-unavailable')}
