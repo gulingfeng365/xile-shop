@@ -153,3 +153,14 @@ test('changing an accepted foot or equipment during the async clearance check in
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM society_receipts').get().n,0);
  }
 });
+
+test('recovered swimmer stays in place after 120 committed motion seconds across a clock revision',async t=>{
+ const f=setup(t,{y:y+102,player:{health:100,energy:90,effort:{
+  at:start-6000000,motionAt:0,motionRevision:1,running:false,tired:true,reserve:0,strain:0
+ }}});
+ f.clock.motionMs=120000;
+ f.db.prepare('UPDATE world63_bus_motion SET motion_ms=?').run(120000);
+ const r=await f.step('hold');
+ assert.equal(r.assist,null);
+ assert.equal(r.y,y+102);
+});
