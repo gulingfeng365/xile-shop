@@ -44,7 +44,7 @@ test('occupied live point is skipped before allocation',()=>{
 });
 test('three simultaneous choices per district remain distinct and on walkable sidewalks',()=>{
  if(!national)return;
- const w=preview(),points=new Set();
+ const w=preview(),points=new Set(),homes=new Set();
  for(let ward=0;ward<wards.length;ward++){
   const city=wards[ward].city,state=seats[city].state,s={actors:{}};
   for(let i=0;i<3;i++){
@@ -56,6 +56,9 @@ test('three simultaneous choices per district remain distinct and on walkable si
    assert.equal(s.actors[id].points,0);
    assert.equal(points.has(key),false);
    points.add(key);
+   assert.equal(homes.has(p.home),false);homes.add(p.home);
+   const lot=w.at(p.x,p.y).lots.find(l=>l.plotId===p.home);
+   assert.equal(lot.use,"residential");assert.ok(!lot.closed&&!lot.site);
    assert.equal(driveSurface(w.at(p.x,p.y),p.x,p.y),'sidewalk');
    assert.ok(!blocker('street',p.x,p.y,w,true))
   }

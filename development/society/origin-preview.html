@@ -14,9 +14,10 @@ output{color:#ffd689}li{padding:8px 0;border-bottom:1px solid #456865}ol{padding
 <main>
 <small>隔离试玩 · 不连接账号或钱包</small>
 <h1>选择出生地</h1>
-<p>每名测试角色有 3 点。可以选择指定区域，也可以保留点数随机分配。确认后会在本页保留空位记录。</p>
+<p>每名测试角色有 3 点。可以选择指定区域，也可以保留点数随机分配。同一片区可分配多户。普通角色各用一处住宅，同胎测试组共用一处住宅。</p>
 <div id="choices"></div>
 <button id="add" disabled>分配第一名角色</button>
+<button id="pair" disabled>模拟已登记的双胞胎</button>
 <p id="message" role="status"></p>
 <ol id="log"></ol>
 <small>仅检查街区的静态通行条件。刷新页面会清空测试角色。</small>
@@ -33,20 +34,30 @@ const world=region(simulate(0)),scenario={actors:{}};
 world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
 const add=el('add'),message=el('message');let amount=0,choice;
 mountOriginChoice(el('choices'),()=>3,event=>{
- choice=event.choice;add.disabled=!event.valid;message.textContent=''
+ choice=event.choice;el('pair').disabled=add.disabled=!event.valid;message.textContent=''
 });
-add.onclick=()=>{
- const id='preview'+amount;
- const actor=scenario.actors[id]={seed:amount*7919,newPlayer:true,points:3};
+function assign(count){
+ const draft=structuredClone(scenario),rows=[];
  try{
-  const point=allocateOrigin(world,scenario,id,choice,()=>true);
-  const city=cityNames[point.city],area=wards[point.ward].name;
-  const title=area.startsWith(city)?area:city+area;
-  const row=document.createElement('li');
-  row.textContent=title+'　'+point.i+' · '+point.j+'，落点 ('+point.x+', '+point.y+')，剩余 '+actor.points+' 点';
-  el('log').prepend(row);amount++;
-  message.textContent='已分配 '+amount+' 名测试角色';add.textContent='继续分配新角色'
- }catch(error){delete scenario.actors[id];message.textContent=error.message}
-};
+  for(let k=0;k<count;k++){
+   const id='preview'+(amount+k);
+   const actor=draft.actors[id]={seed:(amount+k)*7919,newPlayer:true,points:3};
+   if(count===2)actor.birthGroup='pair'+amount;
+   const point=allocateOrigin(world,draft,id,choice,()=>true);
+   const city=cityNames[point.city],area=wards[point.ward].name;
+   const title=area.startsWith(city)?area:city+area;
+   const row=document.createElement('li');
+   row.textContent=(count===2?'双胞胎 '+(k+1)+' · ':'')+title+' · '+point.homeName+
+    '（住宅 '+point.home+'），剩余 '+actor.points+' 点';
+   rows.push(row)
+  }
+  scenario.actors=draft.actors;
+  el('log').prepend(...rows);amount+=count;
+  message.textContent='已分配 '+amount+' 名测试角色，共 '+new Set(Object.values(scenario.actors).map(a=>a.origin.home)).size+' 处住宅';
+  add.textContent='继续分配新角色'
+ }catch(error){message.textContent=error.message}
+}
+add.onclick=()=>assign(1);
+el('pair').onclick=()=>assign(2);
 </script>
 </html>

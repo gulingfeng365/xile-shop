@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {originSites} from "../development/society/origin-preview.mjs";
 import {originSchema,reserveOrigin} from '../development/society/origin-reservation.mjs';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -58,4 +59,48 @@ check('failed transaction cannot persist a partial charge',t=>{
  const {a,read}=fixture(t);const old=read('a');
  a.exec("CREATE TRIGGER fail AFTER UPDATE ON preview_origins BEGIN SELECT RAISE(ABORT,'test failure'); END");
  assert.throws(()=>run(a,'a'),/test failure/);assert.deepEqual(read('a'),old)
+});
+
+check('different addresses even when the original resident leaves the street',t=>{
+ const {a,b}=fixture(t);
+ const first=run(a,'a');
+ a.exec("UPDATE preview_origins SET x=50,y=60 WHERE actor='a'");
+ const second=run(b,'b');
+ assert.equal(first.ward,second.ward);
+ assert.notEqual(first.home,second.home);
+ assert.equal(first.home,first.door);
+});
+check('only registry-confirmed multiple births share a residence, including concurrent submissions',t=>{
+ const {a,b,read}=fixture(t);
+ a.exec("UPDATE preview_origins SET seed=87 WHERE actor='b'");
+ a.exec("INSERT INTO preview_birth_groups VALUES('a','pair'),('b','pair')");
+ assert.throws(()=>reserveOrigin(a,world,'a',{...choice,birthGroup:'pair'},()=>true),/不匹配/);
+ let other;
+ const first=run(a,'a',()=>{other??=run(b,'b');return true});
+ assert.equal(first.home,other.home);
+ assert.ok(Math.hypot(first.x-other.x,first.y-other.y)>=32);
+ assert.equal(read('a').points,1);
+ assert.equal(read('b').points,1);
+});
+check('full district never takes points or falls back to an unrelated district',t=>{
+ const {a,read}=fixture(t);
+ const before=read('a');
+ const unavailable=a.prepare('INSERT OR IGNORE INTO preview_unavailable_homes VALUES(?)');
+ for(const p of originSites(world,0))unavailable.run(p.home);
+ assert.throws(()=>run(a,'a'),/住宅/);
+ assert.deepEqual(read('a'),before);
+ a.exec('DELETE FROM preview_unavailable_homes');
+ const first=run(a,'a');
+ assert.ok(first.home)
+});
+check('address is checked again after a last-moment external reservation',t=>{
+ const {a,b}=fixture(t);let blocked;
+ const p=run(a,'a',q=>{
+  if(!blocked){
+   blocked=q.home;
+   b.prepare('INSERT INTO preview_unavailable_homes VALUES(?)').run(blocked)
+  }
+  return true
+ });
+ assert.notEqual(p.home,blocked)
 });

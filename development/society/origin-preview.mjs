@@ -1,9 +1,13 @@
 import {seats} from '../../site/city2d-nation-data.js';
 import {cityNames} from '../../site/city2d-cities.js';
-import {wards} from '../../site/city2d-atlas.js';
+import {wards,apartment} from '../../site/city2d-atlas.js';
 import {streetTop,national} from '../../site/city2d-grid.js';
 import {driveSurface} from '../../site/city2d-drive-ground.js';
 import {blocker} from '../../site/city2d-geometry.js';
+
+// A plot is one household until the map provides stable unit IDs.
+// Existing market apartments have their own lease/title ledger.
+const marketHomes=new Set(wards.map((_,i)=>apartment(i).id));
 
 // Isolated preview only. The registering service must supply its own locked
 // point balance and reservations. Never accept those from the form.
@@ -32,6 +36,9 @@ export function* originSites(world,index,seed=0){
   if(!tile||tile.lake||tile.water||tile.avenue||tile.place?.area?.city!==area.city||
      tile.place?.area?.n!==area.n||tile.network?.tunnel)continue;
   for(const [door,point] of Object.entries(tile.stops||{})){
+   const lot=tile.lots?.find(l=>l.plotId===door);
+   if(lot?.use!=='residential'||lot.site||lot.closed||lot.firm!=null||
+      lot.branch!=null||marketHomes.has(door)||/民宿|旅馆|酒店/.test(lot.name))continue;
    const [u,v]=point;
    if(!Number.isFinite(u)||!Number.isFinite(v))continue;
    for(const distance of [24,40,56,72])for(const sign of [-1,1]){
@@ -43,7 +50,7 @@ export function* originSites(world,index,seed=0){
      const a=x+(u-x)*n/distance,b=y+(v-y)*n/distance;
      if(world.at(a,b)!==tile||blocker('street',a,b,world,true)||driveSurface(tile,a,b)==='paved'){clear=false;break}
     }
-    if(clear)yield {x,y,city:area.city,ward:index,door,i,j}
+    if(clear)yield {x,y,city:area.city,ward:index,door,home:door,homeName:lot.name,i,j}
    }
   }
  }
@@ -57,17 +64,35 @@ export function allocateOrigin(world,scenario,actor,choice,clear){
  const {cost,matches}=originChoice(choice);
  if(!Number.isSafeInteger(row.points)||row.points<cost)throw Error('点数不足');
  if(typeof clear!=='function'||!Number.isSafeInteger(row.seed)||row.seed<0)throw Error('缺少落点校验');
- const used=Object.values(scenario.actors).flatMap(a=>[a.position,a.origin]).filter(Boolean);
- for(let k=0;k<matches.length;k++){
-  const index=matches[(row.seed%matches.length+k)%matches.length];
+ // birthGroup is authenticated server data, never a choice field.
+ const group=row.birthGroup;
+ if(group!=null&&(typeof group!=='string'||!group.trim()))throw Error('出生关系无效');
+ const used=[],taken=new Set();let shared;
+ for(const other of Object.values(scenario.actors)){
+  if(other.position)used.push(other.position);
+  if(other.home)taken.add(other.home);
+  const prior=other.origin;
+  if(!prior)continue;
+  if(!other.position)used.push(prior);
+  const home=prior.home??prior.door;
+  if(group&&other.birthGroup===group){
+   if(!prior.home||shared&&shared.home!==home)throw Error('同胎住宅记录冲突');
+   shared=prior
+  }else taken.add(home)
+ }
+ if(shared&&!matches.includes(shared.ward))throw Error('请选择同胎成员所在地区');
+ const areas=shared?[shared.ward]:matches;
+ for(let k=0;k<areas.length;k++){
+  const index=areas[(row.seed%areas.length+k)%areas.length];
   for(const point of originSites(world,index,row.seed)){
+   if(shared&&shared.home!==point.home||taken.has(point.home))continue;
    if(used.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<32)||clear(point)!==true)continue;
    const origin={...point,cost};
    row.points-=cost;row.origin=origin;row.position={x:point.x,y:point.y};
    return origin
   }
  }
- throw Error('所选区域暂时没有安全空位，请换一个地区')
+ throw Error('所选区域暂无可用住宅或安全落点，请稍后重试')
 }
 
 export function mountOriginChoice(root,available,onChange){
