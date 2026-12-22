@@ -59,7 +59,7 @@ function signal(s,spot,kind,extra={}){
  signals.push({key,kind,room:spot.room,x:spot.x,y:spot.y,at:s.now,...extra});
  return key;
 }
-export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
+export function armoryAction(s,p,command,spot,check,peers,personFor,actor,clock=null){
  const a=p.armory??=freshArmory();
  sanitizeHandheldVehicles(a);
  if(spot)a.lastSpot={room:spot.room,x:spot.x,y:spot.y,alias:spot.alias,at:s.now};
@@ -71,7 +71,7 @@ export function armoryAction(s,p,command,spot,check,peers,personFor,actor){
  const item=Object.hasOwn(models,model)?a.items[model]:null;
  const spec=Object.hasOwn(models,model)?models[model]:null;
  const police=a.case;
- if(inCustody(police))return confinementAction(s,p,command,spot,check,stationExit);
+ if(inCustody(police))return confinementAction(s,p,command,spot,check,stationExit,clock);
  if(op==='streetCrime'){
   const kind=command.kind==='carjack'?'carjack':command.kind==='shooting'?'shooting':'robbery';
   const immune=hasWantedImmunity(p);
