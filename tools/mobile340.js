@@ -175,3 +175,29 @@ lab.delay=async()=>{
  await new Promise(r=>setTimeout(r,Math.max(0,end-performance.now()+100)));
  return {reads,frames}
 };
+lab.palace=()=>{
+ const {i,j,busCurb}=federalAvenueBus.stops[0];
+ const tile=destinationTile(i,j),point=publicDoorPoint(tile,busCurb.entrance);
+ const from=transitPlatformPoint(transportStops.get('大学路东站'),'公交');
+ x=from.x;y=from.y;
+ const dest={name:point[2],x:point[0],y:point[1]};
+ lab.summary=()=>[tripSummary.textContent,tripConfirm.hidden,tripConfirm.disabled,autoTrip?.state,x,y];
+ offerAutomaticTrip(point[2],point[0],point[1],new Set(["公交"]));
+ return [point.slice(0,3),throughCandidates(cross,{x,y},dest,72000).map(l=>[l.from,l.to,Math.round(l.lower/24)]).slice(0,5)]
+};
+lab.advance345=()=>{
+ const state=autoTrip?.state;
+ let delta=0;
+ for(let i=0;i<160&&state&&autoTrip?.state===state;i++){
+  if(state==='ride'||state==='wait'){
+   clock340+=800;
+   updateAutoTrip();updateSilverBus();
+   if(state==='wait'&&silverTraffic(busWait?.route,phase340())?.atStop===busWait?.from)break
+  }else{
+   const a=x,b=y;
+   update(.04);updateAutoTrip();transitGuide.tick();
+   if(state==='approach'||state==='last')delta=Math.max(delta,Math.hypot(a-x,b-y))
+  }
+ }
+ return [autoTrip?.state??canvas.dataset.autoTrip,x,y,path.length,delta,silverRide?.line.throughVehicle??null,busCaption.textContent.slice(0,55),journeyStatus.textContent.slice(0,36)]
+};

@@ -6981,7 +6981,7 @@ function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,slice
  return best;
 }
 function previewBusServices(from,to){
- if(cross)return [...throughCandidates(cross,from,to,1200/metresFor(1)),...silverService.services()];
+ if(cross)return [...throughCandidates(cross,from,to,3000/metresFor(1)),...silverService.services()];
  const request={from,to,accessUnits:Math.max(regionalPlanningAccess,Math.hypot(to.x-from.x,to.y-from.y))};
  const lines=[...silverService.services(),...regionalBus.planningServices(world,request),
   ...campusFederalValidation.planningServices(world,request)];

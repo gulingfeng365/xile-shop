@@ -63,7 +63,7 @@ export function throughTrip(book,services,from,destination,station,platform,walk
 export function throughCandidates(network,from,to,limit){
  const candidates=[];
  const gap=p=>Math.hypot(p.x-to.x,p.y-to.y);
- for(const {station,distance} of network.boardingStops(from.x,from.y)){
+ for(const {station,distance} of network.boardingStops(from.x,from.y,true)){
   const entry=network.lookup(station.name);
   if(!entry||distance>limit)continue;
   const start=entry.legs.findIndex(l=>l.from===station.name);
@@ -81,5 +81,5 @@ export function throughCandidates(network,from,to,limit){
    if(exit<=limit&&distance+exit<gap(from))candidates.push({...legs[0],to:leg.to,legs:legs.slice(),lower:distance+exit})
   }
  }
- return candidates.sort((a,b)=>a.lower-b.lower).slice(0,4)
+ return candidates.sort((a,b)=>a.lower-b.lower).slice(0,16)
 }
