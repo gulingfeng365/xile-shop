@@ -25,3 +25,16 @@ GET 只读取持久位置、候车或同车座位。POST 限同源 application/j
 ## 验证
 
 从仓库根目录运行 CITY_NATIONAL=1 node --test development/society/world63-bus-service.test.mjs 。重建 R348 的住宅目录和布局，两份哈希都与 tools/birth-release348.mjs 对齐。用隔离账号正式登记，经过 172 个真实半米步进及最后 3 个地图单位的站台对齐，乘杏花北苑 7 路清河旧坊到喜乐青峰南街；重建服务实例后，原会话与同账号另一会话都能读取原车原座。另测拒绝自报坐标、异源提交、错误序号、站边占用和早到下车。仅使用隔离 SQLite 和可控双相时钟，未操作生产数据。
+
+## 关页后到站的私有宿主
+
+同一世界只创建一个 `createWorld63BusOwner({world,db,numbers,readSnapshot})` 实例。将普通公交请求交给 `owner.handle(req,env)`。即使无人在线，每次世界宿主提交真实运动帧后也调用并等待 `owner.onFrame(env)`。不要从 HTTP 发起此操作。两者互斥，遇到 owner-busy 时等下一次真实帧，不能伪造历史帧或重放上车。请求体解析在互斥区外。此接口不启动计时器，不改变时钟，也不负责扣款。
+
+场景所有者必须在同一快照读取全部数据，调用期间禁止并发修改。readSnapshot 收到查询键 epoch、revision、worldVersion、worldMs、motionMs、vehicleId。返回值必须来自相同版本与双时钟的已提交场景，逐项核对查询键，禁止给旧数据改时间戳。另须返回以下字段。
+
+- version 为非负整数场景版本。外部状态变动时推进版本，同一事务使受影响的 world63_bus_surfaces 记录失效。
+- coverage 的 vehicles、parked、pedestrians、closures、seats 五项均须明确为 true。四种实体数组只提供内置车队和车流之外的真实障碍，清单不完整时返回 null。
+- 每个实体提供全局唯一 id、x、y、朝向 c 和 s、正数 halfLength 和 halfWidth、level（surface 或 underpass）。行人可附 actor（uid、cid、generation），只排除完整匹配的当前本人。后台观察保留全部行人。
+- occupiedSeats 只列当前车辆的外部已占座位。步行查询 vehicleId 为 null，此时提供空座位列表。缺失的来源不得以空数组替代。
+
+本分支只提供接入点，仍需正式世界所有者提供连续帧和可信快照。测试使用内存 SQLite、临时角色、受控双时钟，覆盖 172 步、封路、34 个外部占座、两个真实模拟到站帧、跳过一小时运动时间后的凭证恢复。间隔跳时仅用于测试，不代表现场持续运行一小时。回退时移除宿主接入，恢复原 createWorld63BusService 入口。无数据库结构变动。
