@@ -336,11 +336,16 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   if(!event.ok||!event.doorOpen||event.epoch!==a.worldEpoch||event.version!==a.expectedVersion||
     event.revision!==a.clock.revision||!returned(held,event,table)||
     event.atStop!==held.to_stop||event.motionMs<held.arrival_phase)return recover(a,held,record);
+  // Match the recovery path's two 8.25-unit footprints. A pedestrian can
+  // occupy the landing after the door frame and before this atomic write.
   const done=await db.prepare(`UPDATE world63_confirmed_bus_rides SET delivered_world_ms=?,delivered_motion_ms=?
    WHERE lease_id=? AND delivered_motion_ms IS NULL AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
    AND EXISTS(SELECT 1 FROM world63_bus_surfaces WHERE token=?)
-   AND EXISTS(SELECT 1 FROM world63_bus_vehicle_frames WHERE capture_id=?) RETURNING lease_id`)
-   .bind(event.worldMs,event.motionMs,held.lease_id,event.version,event.surfaceToken,event.id).first();
+   AND EXISTS(SELECT 1 FROM world63_bus_vehicle_frames WHERE capture_id=?)
+   AND NOT EXISTS(SELECT 1 FROM world63_bus_motion WHERE world_epoch=? AND lease IS NULL
+    AND abs(x-?)<=16.5 AND abs(y-?)<=16.5) RETURNING lease_id`)
+   .bind(event.worldMs,event.motionMs,held.lease_id,event.version,event.surfaceToken,event.id,
+    a.worldEpoch,held.curb_x,held.curb_y).first();
   return done?{ok:true,state:'arrived',stop:held.to_stop}:denied('stale-exit');
  });
  const status=privateAction(async(req,env,a)=>{
