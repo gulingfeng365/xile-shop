@@ -356,3 +356,9 @@ lab.coach350=()=>{
  for(const m of ['地铁','高铁','有轨电车'])if(sides350(m).length!==2)throw Error(m);
  return passes
 };
+lab.homes352=()=>wards.map((w,i)=>{
+ const a=apartment(i),t=destinationTile(a.i,a.j),l=t?.lots?.find(l=>l.plotId===a.id);
+ const r=l&&residentialUnits(l).next().value;
+ const p=r&&rentalDoorAccess(t,a.id,(u,v)=>walkable(u,v,0),(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v));
+ return [i,r?.room,p?.point,a.id,r?.capacity,l?.use,l?.name]
+});

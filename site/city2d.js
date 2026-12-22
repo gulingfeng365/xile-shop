@@ -4097,26 +4097,29 @@ function elevator(lot){
  }
  modal.showModal()
 }
-// Only the actual first-floor address of the current official lease can load
-// the home editor. The server independently resolves the same identity.
+function activeHousing(data){
+ const title=data?.me?.homeTitle;
+ return title&&title.serial===data.me.homeRevision?{...title,until:'owner-'+title.serial}:data?.me?.lease
+}
 function officialHomeBinding(){
- if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
+ if(!world63OwnerPlay||!indoor()||inStore()||inMetro()||inDetention()||
     society?.live()!==true||society.sessionRejected())return null;
- const data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
+ const data=society.tradeSnapshot(),lease=activeHousing(data),scope=society.visualReturnScope();
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
-    !Number.isInteger(lease?.unit)||!wards[lease.unit]||homeLeaseTiming(data)?.active!==true)return null;
- const address=apartment(lease.unit),key=address.id+':1';
+    !Number.isInteger(lease?.unit)||!wards[lease.unit]||floor!==(lease.floor??1)||
+    (!data.me.homeTitle&&homeLeaseTiming(data)?.active!==true))return null;
+ const address=apartment(lease.unit),key=address.id+':'+floor;
  return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
 }
 function officialRentalExit(){
  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
     society?.sessionRejected()!==false)return undefined;
- const id=here(),data=society.tradeSnapshot(),lease=data?.me?.lease,scope=society.visualReturnScope();
+ const id=here(),data=society.tradeSnapshot(),lease=activeHousing(data),scope=society.visualReturnScope();
  // A signed-in occupant must keep a safe way out even when the rent
  // expires or the world pauses. This grants no permission to re-enter or
  // edit the apartment, and still requires its recorded unit to match.
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
-    !Number.isInteger(lease?.unit)||!wards[lease.unit]||!Number.isSafeInteger(lease.until))return undefined;
+    !Number.isInteger(lease?.unit)||!wards[lease.unit]||(!data.me.homeTitle&&!Number.isSafeInteger(lease.until)))return undefined;
  const address=apartment(lease.unit);
  if(address.id!==id||roomKey()!==id+':1'||address.city!==lease.city)return undefined;
  const door=street[id];
@@ -4152,7 +4155,7 @@ function applyOfficialHome(data,ctx){
  return true
 }
 async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
- if(n!==1||lot.use!=='residential')return false;
+ if(n!==floor||lot.use!=='residential')return false;
  const binding=officialHomeBinding();
  if(!binding)return false;
  if(restart?(officialHomeRead!==restart||room!==ordinary||!sameOfficialHome(restart.binding)):
@@ -4188,7 +4191,7 @@ function resumeOfficialHomeRead(){
  if(!read)return;
  if(room!==read.ordinary||!sameOfficialHome(read.binding)){officialHomeRead=null;return}
  if(!read.waiting||document.hidden||path.length||paused())return;
- return loadOfficialHomeBuild(read.lot,1,read.ordinary,read.ordinaryArt,read)
+ return loadOfficialHomeBuild(read.lot,floor,read.ordinary,read.ordinaryArt,read)
 }
 function editOfficialHome(){
  const current=officialHomeBuild;
