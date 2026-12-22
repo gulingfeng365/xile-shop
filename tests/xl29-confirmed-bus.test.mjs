@@ -55,3 +55,7 @@ test('default panel does not expose pilot boarding',async()=>{
  await c.read();assert.equal(container.els[1].hidden,true);assert.match(container.els[0].textContent,/车门已开/);
  c.close();assert.equal(container.els.length,0)
 });
+test('verified waiting state can feed ticket control without extra credentials',async()=>{
+ const h=setup({...wait,cookie:'invalid',user:'not-needed',balance:123});await h.client.read();
+ assert.deepEqual(h.view,{...wait,doorOpen:false});assert.ok(Object.isFrozen(h.view))
+});
