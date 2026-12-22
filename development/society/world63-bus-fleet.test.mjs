@@ -43,8 +43,11 @@ for(const mode of ['present','away','missed','blocked'])test(mode+' R357 committ
  time(base+2000);
  const extra=Array.from({length:34},(_,i)=>'v-city:'+(i+3));
  let patch={occupiedSeats:extra},versionNo=1;
- const readSurface=f=>({complete:true,coverage:{vehicles:true,parked:true,pedestrians:true,closures:true},occupiedSeats:[],epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,
-  worldVersion:f.expectedVersion,motionMs:f.clock.motionMs,version:versionNo,bodies:[],...patch});
+ let interrupt=null;
+ const readSurface=f=>{
+  if(interrupt)interrupt(f);
+  return {complete:true,coverage:{vehicles:true,parked:true,pedestrians:true,closures:true},occupiedSeats:[],epoch:f.epoch.id+':'+f.epoch.at,revision:f.clock.revision,
+  worldVersion:f.expectedVersion,motionMs:f.clock.motionMs,version:versionNo,bodies:[],...patch}};
  const api=serverCityFleet({world:w,db:env.XILE_DB,numbers:[6],readSurface});
  db.exec(`CREATE TABLE shop_admins(uid);
  CREATE TABLE xile_character_stats_v1(user_id TEXT PRIMARY KEY,fitness,agility,learning,craft,social,presence,revision,updated_at);
@@ -57,10 +60,24 @@ for(const mode of ['present','away','missed','blocked'])test(mode+' R357 committ
  for(const [i,p] of users.entries()){
   const catalog=[[0,0,10+i,401,7898657+(i?12:-12),8364445]];
   assert.equal((await enrollBirth(env,p.id,registration,catalog)).status,200);
+  if(mode==='blocked'&&i===0){
+   interrupt=()=>{clock.paused=true;clock.rate=0};
+   assert.equal((await api.place(req(p),env)).ok,false,'a paused world cannot commit placement');
+   assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_motion').get().n,0);
+   interrupt=null;time(base+1500)
+  }
   assert.equal((await api.place(req(p),env)).ok,true);
  }
  time(base+1900);
  for(const [i,p] of users.entries()){
+  if(mode==='blocked'&&i===0){
+   const token=await hash(reopened.token);
+   interrupt=()=>db.prepare('DELETE FROM sessions WHERE token_hash=?').run(token);
+   assert.equal((await api.step(req(reopened),env,{sequence:1,direction:'east'})).ok,false);
+   assert.equal(db.prepare('SELECT seq FROM world63_bus_motion WHERE uid=?').get(p.id).seq,0);
+   interrupt=null;
+   db.prepare("INSERT INTO sessions VALUES(?,?,'2099-01-01','')").run(token,p.id)
+  }
   const step=await api.step(req(p),env,{sequence:1,direction:i?'west':'east'});
   assert.equal(step.ok,true,JSON.stringify(step));
  }
@@ -96,6 +113,13 @@ for(const mode of ['present','away','missed','blocked'])test(mode+' R357 committ
  assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides').get().n,0);
  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_motion WHERE lease IS NOT NULL').get().n,0);
  db.exec('DROP TRIGGER race_surface');
+ if(mode==='blocked'){
+  let reads=0;
+  interrupt=()=>{if(++reads===2)clock.revision++};
+  assert.equal((await api.board(req(),env,key)).ok,false);
+  assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides').get().n,0);
+  interrupt=null;time(base+2040)
+ }
  const joined=await api.board(req(),env,key);
  assert.ok(joined.ok,JSON.stringify(joined));
  assert.equal((await api.board(req(other),env,key)).ok,false);
@@ -152,6 +176,10 @@ for(const mode of ['present','away','missed','blocked'])test(mode+' R357 committ
   const evidence=db.prepare('SELECT opened_motion_ms FROM world63_bus_arrival_windows').get();
   assert.equal(evidence.opened_motion_ms,back+50);
   time(back+20000);
+  interrupt=()=>{clock.paused=true;clock.rate=0};
+  assert.equal((await api.release(req(reopened),env)).ok,false);
+  assert.equal(db.prepare('SELECT lease FROM world63_bus_motion WHERE uid=?').get(player.id).lease,joined.leaseId);
+  interrupt=null;time(clock.motionMs);
   const recovered=await api.release(req(reopened),env);
   assert.equal(recovered.recovered,true,JSON.stringify(recovered));
   assert.equal((await api.release(req(reopened),env)).ok,false);
@@ -174,6 +202,10 @@ for(const mode of ['present','away','missed','blocked'])test(mode+' R357 committ
   assert.equal((await api.resume(req(),env)).leaseId,joined.leaseId);
   assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL').get().n,1);
   assert.equal(move.run(curb.x+17,curb.y,other.id).changes,1);
+  interrupt=()=>{clock.paused=true;clock.rate=0};
+  assert.equal((await api.release(req(reopened),env)).ok,false);
+  assert.equal(db.prepare('SELECT lease FROM world63_bus_motion WHERE uid=?').get(player.id).lease,joined.leaseId);
+  interrupt=null;time(clock.motionMs);
   assert.equal((await api.release(req(),env)).state,'arrived');
   assert.equal((await api.release(req(reopened),env)).ok,false);
   const foot=db.prepare('SELECT x,y,lease FROM world63_bus_motion WHERE uid=?').get(player.id);
