@@ -36,11 +36,21 @@ CREATE VIEW IF NOT EXISTS bus_active_rate AS
     AND json_extract(e.value,'$.sector')='transit' AND json_extract(e.value,'$.open')=1
     AND COALESCE(json_extract(e.value,'$.sealed'),0)=0
  ) AND a.revision=(SELECT MAX(revision) FROM bus_rates WHERE grant_id=o.grant_id);
+-- A waiting passenger may inspect the price before the bus arrives. This
+-- token cannot establish a position or hold a seat. It lives for 30 motion seconds.
+CREATE TABLE IF NOT EXISTS bus_wait_offer(
+ id TEXT PRIMARY KEY, rate_id TEXT NOT NULL REFERENCES bus_rates(id),uid TEXT NOT NULL,
+ cid TEXT NOT NULL,generation INTEGER NOT NULL,epoch TEXT NOT NULL,
+ route TEXT NOT NULL,sequence INTEGER NOT NULL,foot TEXT NOT NULL,
+ revision INTEGER NOT NULL,issued INTEGER NOT NULL,expires INTEGER NOT NULL,
+ UNIQUE(uid,cid,generation,epoch,route,sequence,rate_id,revision,issued)
+) STRICT;
 CREATE TABLE IF NOT EXISTS bus_quote(
  id TEXT PRIMARY KEY, rate_id TEXT NOT NULL REFERENCES bus_rates(id), uid TEXT NOT NULL,
  cid TEXT NOT NULL, generation INTEGER NOT NULL, epoch TEXT NOT NULL,
  route TEXT NOT NULL, capture TEXT NOT NULL, foot TEXT NOT NULL,
  version INTEGER NOT NULL, payee TEXT NOT NULL, amount INTEGER NOT NULL, accepted INTEGER NOT NULL DEFAULT 0,
+ offer TEXT REFERENCES bus_wait_offer(id),
  UNIQUE(rate_id,uid,cid,generation,epoch,route,capture,foot)
 ) STRICT;
 CREATE TABLE IF NOT EXISTS bus_ticket(
@@ -54,33 +64,39 @@ CREATE TABLE IF NOT EXISTS bus_ticket(
 ) STRICT;
 -- One SQLite statement claims the seat, consumes the cursor, records the
 -- ticket and posts both bank entries. No client-provided fare or recipient.
-CREATE TRIGGER IF NOT EXISTS world63_paid_board AFTER INSERT ON world63_confirmed_bus_rides
-WHEN EXISTS(SELECT 1 FROM bus_route_operators o WHERE o.epoch=NEW.world_epoch
- AND substr(NEW.route_key,1,length(o.line)+1)=o.line||'/')
+-- Post only after #305 has sealed the seat evidence. Two independent AFTER
+-- INSERT triggers on the lease would otherwise race the world revision CAS.
+CREATE TRIGGER IF NOT EXISTS world63_paid_board AFTER INSERT ON world63_bus_board_evidence
+WHEN EXISTS(SELECT 1 FROM bus_route_operators o JOIN world63_confirmed_bus_rides r
+ ON r.lease_id=NEW.lease_id AND o.epoch=r.world_epoch AND substr(r.route_key,1,length(o.line)+1)=o.line||'/')
 BEGIN
  INSERT INTO bus_ticket
- SELECT NEW.lease_id,q.id,NEW.boarding_receipt,NEW.uid,a.payee,a.rate_id,a.amount,
- NEW.world_epoch,NEW.vehicle_id,NEW.cycle,NEW.route_key,NEW.cid,NEW.generation,w.version+1
- FROM bus_quote q JOIN bus_active_rate a ON a.rate_id=q.rate_id AND a.epoch=q.epoch
+ SELECT r.lease_id,q.id,r.boarding_receipt,r.uid,a.payee,a.rate_id,a.amount,
+ r.world_epoch,r.vehicle_id,r.cycle,r.route_key,r.cid,r.generation,w.version+1
+ FROM world63_confirmed_bus_rides r JOIN bus_quote q ON r.lease_id=NEW.lease_id AND q.capture=NEW.frame JOIN bus_active_rate a ON a.rate_id=q.rate_id AND a.epoch=q.epoch
  JOIN world63_bus_vehicle_frames f ON q.capture=f.capture_id
  JOIN society_world w ON w.singleton=1 AND w.version=q.version
- WHERE q.accepted=1 AND q.uid=NEW.uid AND q.cid=NEW.cid AND q.generation=NEW.generation
- AND q.epoch=NEW.world_epoch AND q.route=NEW.route_key AND q.foot=NEW.foot_receipt
+ WHERE q.accepted=1 AND q.uid=r.uid AND q.cid=r.cid AND q.generation=r.generation
+ AND q.epoch=r.world_epoch AND q.route=r.route_key AND q.foot=r.foot_receipt
  AND substr(q.route,1,length(a.line)+1)=a.line||'/'
- AND q.amount=a.amount AND q.payee=a.payee AND a.payee<>NEW.uid
- AND a.approved_at<=NEW.boarded_world_ms AND f.world_epoch=q.epoch
- AND f.vehicle_id=NEW.vehicle_id AND f.world_version=q.version AND f.revision=NEW.clock_revision
- AND f.world_ms=NEW.boarded_world_ms AND f.motion_ms=NEW.boarded_motion_ms
+ AND (q.offer IS NULL OR EXISTS (SELECT 1 FROM bus_wait_offer t WHERE t.id=q.offer
+   AND t.rate_id=q.rate_id AND t.uid=q.uid AND t.cid=q.cid AND t.generation=q.generation
+   AND t.epoch=q.epoch AND t.route=q.route AND t.foot=q.foot AND t.revision=r.clock_revision
+   AND t.issued<=r.boarded_motion_ms AND t.expires>r.boarded_motion_ms))
+ AND q.amount=a.amount AND q.payee=a.payee AND a.payee<>r.uid
+ AND a.approved_at<=r.boarded_world_ms AND f.world_epoch=q.epoch
+ AND f.vehicle_id=r.vehicle_id AND f.world_version=q.version AND f.revision=r.clock_revision
+ AND f.world_ms=r.boarded_world_ms AND f.motion_ms=r.boarded_motion_ms
  AND json_extract(f.body,'$.doorOpen')=1 AND json_extract(f.body,'$.safe')=1
- AND json_extract(f.body,'$.route')=q.route AND json_extract(f.body,'$.cycle')=NEW.cycle
- AND json_extract(f.body,'$.atStop')=NEW.from_stop AND json_extract(f.body,'$.nextStop')=NEW.to_stop
- AND json_extract(f.body,'$.arrivalPhase')=NEW.arrival_phase;
+ AND json_extract(f.body,'$.route')=q.route AND json_extract(f.body,'$.cycle')=r.cycle
+ AND json_extract(f.body,'$.atStop')=r.from_stop AND json_extract(f.body,'$.nextStop')=r.to_stop
+ AND json_extract(f.body,'$.arrivalPhase')=r.arrival_phase;
  SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'ticket-missing-or-stale') END;
  INSERT INTO society_receipts(actor,request_id,command,delta,version,world_ms)
- SELECT uid,'ride:'||lease,'bus-fare',-amount,version,NEW.boarded_world_ms FROM bus_ticket WHERE lease=NEW.lease_id;
+ SELECT uid,'ride:'||lease,'bus-fare',-amount,version,(SELECT boarded_world_ms FROM world63_confirmed_bus_rides WHERE lease_id=NEW.lease_id) FROM bus_ticket WHERE lease=NEW.lease_id;
  SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'fare-not-debited') END;
  INSERT INTO society_receipts(actor,request_id,command,delta,version,world_ms)
- SELECT payee,'ride:'||lease,'bus-revenue',amount,version,NEW.boarded_world_ms FROM bus_ticket WHERE lease=NEW.lease_id;
+ SELECT payee,'ride:'||lease,'bus-revenue',amount,version,(SELECT boarded_world_ms FROM world63_confirmed_bus_rides WHERE lease_id=NEW.lease_id) FROM bus_ticket WHERE lease=NEW.lease_id;
  SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'fare-not-credited') END;
  UPDATE society_world SET version=version+1 WHERE singleton=1
   AND version+1=(SELECT version FROM bus_ticket WHERE lease=NEW.lease_id);
