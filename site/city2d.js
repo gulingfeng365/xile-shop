@@ -1581,6 +1581,13 @@ function joinWalk(e){
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
 import {streetInput,steerStreet,streetMotion} from './city2d-steering.js';
+function streetInstruction(node,events,motion){
+ const shared=world63OwnerPlay||world63ReadOnly;
+ if(motion===undefined)motion=shared?society?.trafficTime():transportTime();
+ const calendar=shared?society?.npcWorldTime():motion*50;
+ if(!Number.isFinite(motion)||!Number.isFinite(calendar))return {mode:'等待同步',lights:[0,0]};
+ return instruction(node,calendar,dutyOrders,events,motion)
+}
 function update(dt){
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
@@ -1765,7 +1772,7 @@ function update(dt){
     const delta=axis?node?.y-y:node?.x-x;
     const ahead=delta*Math.sign(axis?Math.sin(bodyYaw):Math.cos(bodyYaw));
     if(node&&ahead>0&&!reverse){
-     const rule=instruction(node,transportTime()*50,dutyOrders,society?.tradeSnapshot()?.associations?.events);
+     const rule=streetInstruction(node,society?.tradeSnapshot()?.associations?.events);
      const light=['红灯','黄灯','绿灯'][rule.lights[axis]];
      $('speedometer').textContent=label+' · '+light+(rule.mode==='自动'?'':' · '+rule.mode);
      canvas.dataset.signal=light
@@ -2226,7 +2233,7 @@ function draw(t){
    const track=scenes.find(s=>s.tram&&s.y>=tile.y&&s.y<tile.y+720);
    const node=installation(tile);
    if(node)drawCameras(ctx,node,actors);
-   const rule=roadTime!==null&&node?.signal&&instruction(node,roadTime*50,dutyOrders,streetEventsNow);
+   const rule=node?.signal&&streetInstruction(node,streetEventsNow,roadTime);
    if(rule)rules.set(tile,{...rule,node});
    // The tram and its collision hull must follow the same traffic phase
    // used at its doors. Keep unrelated street animation on scene time.
@@ -2279,7 +2286,7 @@ function draw(t){
    const traffic=ambientTime===null?[]:blocks.flatMap(tile=>flows(tile,ambientTime,
     world63OwnerPlay?undefined:car?{x,y}:garage.parked,wideBlocks));
    const closures=[];
-   const stamp=society?.sceneTime();
+   const stamp=society?.npcWorldTime();
    for(const e of society?.tradeSnapshot()?.associations?.events||[]){
     const box=assemblyBounds(e,stamp);
     if(box&&box.l<cam.right+250&&box.r>cam.left-250&&box.t<cam.bottom+250&&box.b>cam.top-250)closures.push(box)
@@ -3930,9 +3937,9 @@ function frame(t){
   }
   updateDetention();updateWalk(t);if(coastService)updateCoastRide();
   const work=society?.tradeSnapshot()?.me.work;
-  const post=work?.post,stamp=society?.sceneTime();
+  const post=work?.post,stamp=society?.npcWorldTime();
   const onPost=post?.until>stamp&&!indoor()&&!car&&!cab&&!bridgeRide&&Math.hypot(x-post.x,y-post.y)<=265;
-  updateDesk(onPost?post:null,onPost?instruction(post,stamp,dutyOrders,society?.tradeSnapshot()?.associations?.events).mode:'',stamp);
+  updateDesk(onPost?post:null,onPost?streetInstruction(post,society?.tradeSnapshot()?.associations?.events).mode:'',stamp);
   const alert=$('shiftAlert');
   alert.hidden=!work?.offSite||!!work.done||!!watching||!!car||!!cab||inDetention();
   if(!alert.hidden){
@@ -3943,9 +3950,9 @@ function frame(t){
   wasMoving=exerting=sprintedThisFrame=false;frameSprintSeconds=footPaceThisFrame=0;
   // Manual motion still refuses to replay a hidden tab. Auto-navigation
   // may catch up by real elapsed time, in the same short collision steps.
-  if(active&&!(document.hidden&&autoNavKeepsMoving())){
+  if(active&&!document.hidden){
    const raw=Math.max(0,(t-last)/1000);
-   const elapsed=(autoNavKeepsMoving()?autoNavElapsedSeconds(raw*1000,{maxSeconds:120}):Math.min(raw,.16))*(t<staggerUntil?.52:1);
+   const elapsed=(autoNavKeepsMoving()&&!car&&!cycleRide&&!roadTrip&&!manual?autoNavElapsedSeconds(raw*1000,{maxSeconds:120}):raw>2.5?0:Math.min(raw,.16))*(t<staggerUntil?.52:1);
    const count=Math.max(1,Math.ceil(elapsed/.04));
    if(elapsed>0)for(let n=0;n<count;n++)update(elapsed/count)
   }
@@ -6552,7 +6559,7 @@ const silverService={
 let autoTrip=null;
 let autoNavTimer=null,lastAutoNavAdvance=0;
 function advanceAutoNavByElapsed(elapsedSeconds){
- if(!autoNavKeepsMoving()||!(elapsedSeconds>0))return;
+ if(!autoNavKeepsMoving()||car||cycleRide||roadTrip||!(elapsedSeconds>0))return;
  // Riding never integrates walking inputs. Reconcile once when visible,
  // before a connector can start or an arrival can clear the saved seat.
  if(silverRide){if(!document.hidden)updateSilverBus();return}
@@ -6577,7 +6584,7 @@ function syncAutoNavBackground(){
   return;
  }
  if(autoNavTimer!=null){clearInterval(autoNavTimer);autoNavTimer=null}
- if(autoNavKeepsMoving()&&lastAutoNavAdvance){
+ if(lastAutoNavAdvance){
   const elapsed=autoNavElapsedSeconds(performance.now()-lastAutoNavAdvance);
   lastAutoNavAdvance=0;
   advanceAutoNavByElapsed(elapsed);

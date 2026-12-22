@@ -39,14 +39,14 @@ export function cameraGroundFixtures(tile){
   return [x-tile.x+a,y-tile.y+b,w,h]
  });
 }
-export function instruction(node,now,orders=[],events=[]){
+export function instruction(node,now,orders=[],events=[],motionMs=now/50){
  for(const e of events){
   const b=assemblyBounds(e,now);
   if(b&&b.l<node.x+132&&b.r>node.x-132&&b.t<node.y+132&&b.b>node.y-132)
    return {mode:'人群过街',lights:[0,0]}
  }
  const order=orders.find(o=>o.key===node.key&&now>=o.at&&now<o.until);
- if(!order)return {mode:'自动',lights:signalPhase(now/50)};
+ if(!order)return {mode:'自动',lights:signalPhase(motionMs)};
  if(now-order.at<100000||(order.scheduledEnd??order.until)-now<=100000)return {mode:'清空路口',lights:[0,0]};
  return {mode:order.mode,lights:[order.mode==='东西放行'?2:0,order.mode==='南北放行'?2:0]}
 }
