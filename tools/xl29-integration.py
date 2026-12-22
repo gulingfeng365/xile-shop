@@ -1,0 +1,65 @@
+"""Node 24 + Python 3.12+. Fetch PR heads in xl29-integration.json before running."""
+import argparse
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+
+here = Path(__file__).resolve().parent
+spec = json.loads((here / 'xl29-integration.json').read_text())
+copies = {
+    'client-integration': 'world63-bus-service.test',
+    'client-ticket-integration': 'world63-ticket-service.test',
+    'control-integration': 'world63-lake-service.integration',
+}
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=here.parent)
+
+
+def assemble(root, prepared):
+    folders = ['database', 'site', 'tests', 'tools', 'development/society', 'development/freedom']
+    if prepared:
+        for folder in folders:
+            shutil.copytree(prepared / folder, root / folder, symlinks=True)
+    else:
+        data = git('archive', spec['base'], *folders)
+        with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+            archive.extractall(root, filter='data')
+    if any(p.is_symlink() for p in root.rglob('*')):
+        raise SystemExit('Unsupported symlink in test snapshot')
+    seen = set()
+    for branch in spec['branches']:
+        for name, sha in branch['files'].items():
+            dest = (root / name).resolve()
+            if not dest.is_relative_to(root) or dest in seen:
+                raise SystemExit(f'Unexpected overlay {name}')
+            seen.add(dest)
+            if not prepared:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(git('show', branch['sha'] + ':' + name))
+            if git('hash-object', str(dest)).decode().strip() != sha:
+                raise SystemExit(f'Overlay mismatch {name}')
+    print(f'Checked {len(seen)} files', flush=True)
+    society = root / 'development/society'
+    for target, source in copies.items():
+        shutil.copyfile(society / (source + '.mjs'), society / (target + '.mjs'))
+    subprocess.run(['git', 'apply', str(here / 'xl29-controls.patch')], cwd=root, check=True)
+    return spec['tests'] + ['development/society/' + name + '.mjs' for name in copies]
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--prepared', type=Path, help='Trusted combined checkout, verify overlays only')
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        tests = assemble(Path(tmp), args.prepared)
+        run = subprocess.run(['node', '--test', '--test-concurrency=3', *tests],
+                             cwd=tmp, env={'PATH': os.environ['PATH'], 'HOME': tmp,
+                                           'CITY_NATIONAL': '1'})
+        raise SystemExit(run.returncode)
