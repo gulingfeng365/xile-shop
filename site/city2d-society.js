@@ -131,7 +131,13 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(document.hidden){resetPersonalView();if(dialog.open&&tab===3)render()}
   });
  }
+ let currentListing=null;
+ function clearListing(){
+  currentListing?.node.remove();
+  currentListing=null
+ }
  function resetPersonalView(){
+  clearListing();
   journal?.reset();
   officialShelf={state:'idle'};
   body.querySelector('[data-personal-shelf]')?.remove();
@@ -707,9 +713,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     return unit?unit.name+' · '+unit.floor+'楼 '+unit.room+'室 · 全楼 '+unit.capacity+' 户':'暂无楼栋门牌资料'
    };
    const homeTiming=world63OwnerPlay?homeLeaseTiming(data):null;
-   if(data.homeMarket&&(data.preview||world63OwnerPlay)){
+   // Reuse only the unchanged selection and explicit quote. No auto-submit.
+   // Drop it on a balance, inventory, role or housing revision change.
+   const signature=world63OwnerPlay&&visualReturnScope&&!document.hidden&&data.homeMarket&&
+    !(me.lease?.until>data.tick)?JSON.stringify([visualReturnScope,city,data.homeMarket,data.account,me.homeTitle,me.homeTitle?[data.tick,me.energy,me.rested,!!work]:null,
+     data.paused,me.suspended,!!me.incident]):null;
+   if(signature&&currentListing?.signature===signature){
+    body.append(currentListing.node)
+   }else if(data.homeMarket&&(data.preview||world63OwnerPlay)){
     const {sale,quotes,revision}=data.homeMarket;
     const market=card(data.preview?'公寓交易 · 隔离试玩':'公寓交易', (data.preview?'使用试玩账户结算。':'使用原耽银行存款结算。每栋仅挂牌所示的一户。')+'每名角色限租或购一套。租期为含当前班在内的 42 班，预付租金。营造社回购价为购入价的九折，取整到元。');
+    if(!data.preview)currentListing=signature?{signature,node:market}:null;
     const marketScope=data.preview?null:visualReturnScope;
     const prompt=el(market,'div');
     const confirmOffer=(op,unit,price,serial)=>{
@@ -735,7 +749,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       if(!data.preview&&(document.hidden||!confirm.isConnected||!marketScope||visualReturnScope!==marketScope))return;
       void sync({type:'homeMarket',op,unit,price,revision,...(marketScope?{scope:marketScope}:{}),...(op==='sell'?{serial}:{})}).finally(()=>{confirm.disabled=false})
      },!usable);
-     button(prompt,'取消',()=>prompt.replaceChildren())
+     button(prompt,'取消',()=>prompt.replaceChildren());
+     if(!data.preview)prompt.scrollIntoView({block:'nearest'})
     };
     if(sale){
      const home=apartment(sale.unit);
@@ -1219,6 +1234,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){
     notice.textContent=data.me.history[0];
+    if(command.type==='homeMarket')clearListing();
     if(command.type==='avatar')drafting=null;
     if(['apply','found'].includes(command.type))tab=3;
     if(command.type==='introduce')tab=7;
