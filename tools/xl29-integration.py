@@ -58,10 +58,20 @@ def assemble(root, prepared):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared', type=Path, help='Trusted combined checkout, verify overlays only')
+    parser.add_argument('--soak-seconds', type=int, metavar='SECONDS',
+                        help='Run only the real elapsed offline ride check (minimum 155, e.g. 18000 for five hours)')
     args = parser.parse_args()
+    if args.soak_seconds is not None and args.soak_seconds < 155:
+        parser.error('Offline run needs at least 155 seconds for the scheduled arrival and departure')
     with tempfile.TemporaryDirectory() as tmp:
         tests = assemble(Path(tmp), args.prepared)
+        if args.soak_seconds is not None:
+            target = 'development/society/xl29-soak.mjs'
+            shutil.copyfile(Path(tmp) / 'development/society/world63-bus-service.test.mjs',
+                            Path(tmp) / target)
+            subprocess.run(['git', 'apply', str(here / 'xl29-soak.patch')], cwd=tmp, check=True)
+            tests = [target]
         run = subprocess.run(['node', '--test', '--test-concurrency=3', *tests],
                              cwd=tmp, env={'PATH': os.environ['PATH'], 'HOME': tmp,
-                                           'CITY_NATIONAL': '1'})
+                                           'CITY_NATIONAL': '1', 'XL29_SOAK_SECONDS': str(args.soak_seconds or 0)})
         raise SystemExit(run.returncode)
