@@ -20,14 +20,14 @@
       }
     },
     {
-      "pr": 305,
-      "sha": "d80fcb82dddbd56752ca69bc4699f4e64f42f8d3",
+      "pr": 321,
+      "sha": "a55fd52795789d49e4efa89163846a722c3fba24",
       "files": {
         "development/society/WORLD63_PRIVATE_BUS_SERVICE.md": "75d36c23c25d5bcd0143d59f5a4fff31fd388cf7",
         "development/society/confirmed-bus-rides.mjs": "2a5d3b5c6504bdd93c6eeccdedb567d1c19339a0",
         "development/society/world63-bus-continuous-evidence.mjs": "fe22ed3af81ea64dbdec6d351e74e843368ca81f",
-        "development/society/world63-bus-fleet.mjs": "cf8a7df18aa6db77ed5c003bad10b4a43bd289cf",
-        "development/society/world63-bus-fleet.test.mjs": "9e30c73bad5b1d88b840007baacdbcaa1ca2fd77",
+        "development/society/world63-bus-fleet.mjs": "86ebb9bedb6cde8d2675159cbea01c90abb2a9d8",
+        "development/society/world63-bus-fleet.test.mjs": "b0a22a2b32d748616d424e2bcb5261f9b9bf035d",
         "development/society/world63-bus-inventory.mjs": "7a1eda57b16b450a8977de00b8925c88edee4261",
         "development/society/world63-bus-motion.mjs": "86a301c95ba92a7a3a21a7029cd8ba4f7db2ba1c",
         "development/society/world63-bus-motion.sql": "d446c8f43e0807bce102c9ae29baef0fc1393c95",
@@ -54,11 +54,11 @@
       }
     },
     {
-      "pr": 315,
-      "sha": "bf03a281a205f8f5a1b7f5ae98047115801ee872",
+      "pr": 322,
+      "sha": "ff17c58ccd208503d077a08efc9f427ac9750c35",
       "files": {
-        "site/city2d-confirmed-bus.js": "6a9ced931d284c01c5ee308efd9249bfd41804d5",
-        "tests/xl29-confirmed-bus.test.mjs": "758ae0acfbeca6701b92a87e95cfe76dbdc55292"
+        "site/city2d-confirmed-bus.js": "03a73baf93465d72913d99ea7368709a8889d0b6",
+        "tests/xl29-confirmed-bus.test.mjs": "eb824976133d0ef837ba2ad409841a319f37f7cb"
       }
     },
     {
