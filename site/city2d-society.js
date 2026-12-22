@@ -58,6 +58,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
+ let trafficFocusEpoch=0;
+ document.addEventListener("visibilitychange",()=>{trafficFocusEpoch++});
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
@@ -1046,6 +1048,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const requestBody=()=>JSON.stringify({...command,request:command.type==='stride'?command.request??crypto.randomUUID():crypto.randomUUID()});
    if(command&&!heartbeat&&payload!==pending?.key)pending={key:payload,body:requestBody()};
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
+   const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
@@ -1058,7 +1061,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if((world63ReadOnly||world63OwnerPlay)&&(!command||result.trafficClock)){
     const receiptTime=performance.now();
-    ambientRoadClock.observe(result.trafficClock,receiptTime);
+    const continuous=world63OwnerPlay&&requestEpoch===trafficFocusEpoch&&!document.hidden&&requestScope&&
+     requestScope===visualReturnScope&&requestScope===result.visualReturnScope;
+    ambientRoadClock.observe(result.trafficClock,receiptTime,continuous?requestAt:null);
     effortClockAccepted=sceneClock.observe(result.trafficClock,result.calendar,receiptTime);
    }
    if(world63OwnerPlay){

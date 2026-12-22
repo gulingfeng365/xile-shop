@@ -277,6 +277,10 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
  const {thresholdX:u,thresholdY:v}=door;
  const {x:a,y:b}=streetBusStandingPoint(bus,door);
  const surface=bodies.filter(q=>q&&q.level!=='underpass');
+ // Walking may escape an existing overlap. Boarding must start from a
+ // clear platform, even if the approach is zero length at the exact curb.
+ const standing={x:a,y:b,c:1,s:0,halfLength:footHalf,halfWidth:footHalf};
+ if(surface.some(q=>stationaryRoadOverlap(standing,q)||stationaryRoadOverlap({...standing,x,y},q)))return false;
  // On the street side walkers still respect every body. Only the last leg
  // through this bus's own door may approach its target chassis.
  return clear(x,y,a,b)&&clear(a,b,u,v)&&!pedestrianVehicleBlocked(surface,x,y,a,b)&&
