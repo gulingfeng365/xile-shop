@@ -80,3 +80,24 @@ export function enrollWithInventory(db,world,actor,form,readScene,clock=Date.now
   db.exec(nested?'ROLLBACK TO inventory_enrollment; RELEASE inventory_enrollment':'ROLLBACK');throw error
  }
 }
+
+// Resolve the authenticated actor's receipt against the map, never a client
+// supplied building. The directory contains no names or occupancy of others.
+export function birthDirectory(db,world,actor){
+ const row=db.prepare('SELECT origin FROM preview_origins WHERE actor=? AND fresh=0').get(actor);
+ if(!row?.origin)return null;
+ const p=JSON.parse(row.origin);
+ if(!Number.isSafeInteger(p.i)||!Number.isSafeInteger(p.j)||!p.home)return null;
+ const tile=world.at(p.i*840+420,streetTop(p.j)+280);
+ const lot=tile?.lots?.find(l=>l.plotId===p.door);
+ if(!lot)return null;
+ const floors=new Map();
+ let own=false,capacity=0;
+ for(const u of residentialUnits(lot)){
+  if(u.home===p.home&&u.floor===p.floor&&u.room===p.room)own=true;
+  if(!floors.has(u.floor))floors.set(u.floor,[]);
+  floors.get(u.floor).push(u.room);capacity++
+ }
+ if(!own)return null;
+ return {capacity,floors:Array.from(floors,([floor,rooms])=>({floor,rooms}))}
+}

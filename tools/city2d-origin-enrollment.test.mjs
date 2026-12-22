@@ -148,3 +148,20 @@ check('an enclosing registration transaction retains control of commit and rollb
  assert.equal(run('c').pending,false);
  assert.equal(db.isTransaction,false)
 });
+
+import {birthDirectory} from '../development/society/origin-inventory.mjs';
+check('directory shows real floor capacity for the registered home without leaking another household',t=>{
+ const {db,run}=housing(t);
+ assert.equal(birthDirectory(db,world,'c'),null);
+ const p=run('c').origin,layout=birthDirectory(db,world,'c');
+ assert.equal(layout.capacity,p.capacity);
+ const rooms=layout.floors.flatMap(f=>f.rooms);
+ assert.equal(new Set(rooms).size,p.capacity);
+ assert.ok(layout.floors.find(f=>f.floor===p.floor).rooms.includes(p.room));
+ run('d');
+ assert.deepEqual(birthDirectory(db,world,'d'),layout);
+ assert.deepEqual(birthDirectory(db,world,'c'),layout);
+ assert.equal(birthDirectory(db,world,'old'),null);
+ db.exec("UPDATE preview_origins SET origin=json_set(origin,'$.room','99904') WHERE actor='c'");
+ assert.equal(birthDirectory(db,world,'c'),null)
+});

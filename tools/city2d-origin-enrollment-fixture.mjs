@@ -3,7 +3,7 @@
 import {createInterface} from 'node:readline';
 import {DatabaseSync} from 'node:sqlite';
 import {originSchema} from '../development/society/origin-reservation.mjs';
-import {enrollWithInventory} from '../development/society/origin-inventory.mjs';
+import {enrollWithInventory,birthDirectory} from '../development/society/origin-inventory.mjs';
 import {enrollmentSchema,enrollmentStatus} from '../development/society/origin-enrollment.mjs';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -28,7 +28,7 @@ for await(const line of createInterface({input:process.stdin})){
   const {session,method,body}=JSON.parse(line);
   if(method==='POST')enrollWithInventory(db,world,session,JSON.parse(body),frame);
   else if(method!=='GET')throw Error('请求无效');
-  console.log(JSON.stringify([200,enrollmentStatus(db,session)]))
+  console.log(JSON.stringify([200,{...enrollmentStatus(db,session),directory:birthDirectory(db,world,session)}]))
  }catch(error){console.log(JSON.stringify([409,{error:error.message}]))}
 }
 db.close()

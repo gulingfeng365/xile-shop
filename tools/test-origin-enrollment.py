@@ -51,6 +51,11 @@ def simulate(browser, process):
     def receipt(page, fitness):
         expect(page.locator('#status')).to_contain_text('登记完成')
         expect(page.locator('#receipt')).to_contain_text('体魄 ' + str(fitness))
+        page.locator('#receipt summary').click()
+        expect(page.locator('.floor [aria-current]')).to_have_count(1)
+        room = page.locator('.floor [aria-current]').inner_text()
+        expect(page.locator('#receipt p').first).to_contain_text(room + '室')
+        expect(page.locator('#receipt summary')).to_contain_text('共 ' + str(page.locator('.floor span').count()) + ' 户')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         return page.locator('#receipt p').first.inner_text()
 

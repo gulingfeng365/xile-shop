@@ -13,6 +13,10 @@ legend,h2{font-size:19px;font-weight:bold;padding:0;margin:0 0 8px}
 input,button,select{display:block;width:100%;min-height:44px;padding:9px;border:0;border-radius:9px;color:#153839;background:#e2f3ec;font:inherit}
 button{background:#ffda89;cursor:pointer;font-weight:650}button:disabled,select:disabled{opacity:.6}
 [hidden]{display:none}#receipt{overflow-wrap:anywhere}#status{color:#ffdf9b}
+details{border-block:1px solid #426467;padding:10px 0}summary{cursor:pointer;padding:8px 0}
+.floor{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:4px;margin:6px 0;font-size:14px}
+.floor span{text-align:center;padding:6px 0;background:#255055;border-radius:6px;font-variant-numeric:tabular-nums}
+.floor [aria-current]{background:#ffda89;color:#153839;font-weight:700}
 </style>
 <main>
 <small>隔离试玩 · 无正式账号与钱包写入</small>
@@ -56,6 +60,28 @@ function show(data){
   const stats=document.createElement('p');
   stats.textContent=Object.entries(traits).map(([k,v])=>v+' '+data.attributes[k]).join(' · ');
   receipt.replaceChildren(heading,address,stats);
+  if(data.directory){
+   const {capacity,floors}=data.directory;
+   const panel=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent='本楼住宅分布 · '+floors.length+' 个住宅层 · 共 '+capacity+' 户';
+   panel.append(summary);
+   for(const {floor,rooms} of floors){
+    const row=document.createElement('div'),label=document.createElement('strong');
+    row.className='floor';label.textContent=floor+'楼';row.append(label);
+    for(const room of rooms){
+     const cell=document.createElement('span');cell.textContent=room;
+     if(room===p.room){
+      cell.setAttribute('aria-current','true');
+      cell.setAttribute('aria-label',room+'室，本人出生住宅')
+     }
+     row.append(cell)
+    }
+    panel.append(row)
+   }
+   const note=document.createElement('small');
+   note.textContent='高亮为本人出生住宅。门牌仅表示楼层布局，不代表房屋空置或归属。';
+   panel.append(note);receipt.append(panel)
+  }
   status.textContent='登记完成 · 出生地剩余 '+data.points+' 点';return
  }
  el('traits').querySelectorAll('label,output').forEach(n=>n.remove());
