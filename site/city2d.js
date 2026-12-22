@@ -1,4 +1,4 @@
-import {sameRun,rideGroups,throughTrip} from './city2d-through-service.js';
+import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js';
 import {previousService,previousLines} from './city2d-apricot-previous.js';
 import {misplacedRailArrival,transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
@@ -6851,13 +6851,13 @@ function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,slice
   const exit=yield* prove(end,to);
   if(!exit)continue;
   const total=approach.distance+exit.distance;
-  if(total<(best?.walkingDistance??direct))best={...leg,kind:'bus',legs:[leg],accessProof:approach,
+  if(total<(best?.walkingDistance??direct))best={...leg,kind:'bus',legs:leg.legs??[leg],accessProof:approach,
    walkingDistance:total,longEgress:true,lastWalkDistance:exit.distance,checkedStart:{x:start.x,y:start.y},checkedEnd:{x:end.x,y:end.y}};
  }
  return best;
 }
 function previewBusServices(from,to){
- if(cross)return silverService.services();
+ if(cross)return [...throughCandidates(cross,from,to,1200/metresFor(1)),...silverService.services()];
  const request={from,to,accessUnits:Math.max(regionalPlanningAccess,Math.hypot(to.x-from.x,to.y-from.y))};
  const lines=[...silverService.services(),...regionalBus.planningServices(world,request),
   ...campusFederalValidation.planningServices(world,request)];
@@ -6881,7 +6881,8 @@ function offerAutomaticTrip(name,px,py,allowedModes){
      surveyResult.scope!==society.visualReturnScope()||society.sessionRejected())return false;
   const p=surveyResult.plan;
   return previewBusServices(surveyResult.from,destination).some(leg=>leg.line.mode==='公交'&&leg.line.route===p.line.route&&
-   leg.from===p.from&&leg.to===p.to&&leg.line.name===p.line.name)&&samePoint(p.checkedStart,platform(p.from))&&samePoint(p.checkedEnd,platform(p.to))&&
+   leg.from===p.from&&leg.to===p.to&&leg.line.name===p.line.name&&
+   (!leg.legs||sameAutoPlan({...leg,kind:p.kind,longEgress:p.longEgress},p)))&&samePoint(p.checkedStart,platform(p.from))&&samePoint(p.checkedEnd,platform(p.to))&&
    walkable(x,y,0)&&walkable(destination.x,destination.y,0);
  };
  function resumeSurvey(){
@@ -6971,7 +6972,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   const lastWalk=plan.longEgress?'（已核对步行路径，约 '+Math.round(kilometres(plan.lastWalkDistance)*1000)+' 米）':'';
   if(plan.legs?.length>1){
    const steps=rideGroups(cityBuses,plan.legs).map(l=>l.line.mode==='地铁'?'步行到 '+l.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车 → 从 A 口走出':'步行到 '+l.from+' → 等实车停稳开门，乘 '+(typeof busNumber==='function'?busNumber(l.line):l.line.label)+' → 在 '+l.to+' 下车');
-   const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），下车后会核对剩余步行路线；没有确认可走的路就留在站边。':' → 步行到 '+name+lastWalk+'。已核对换乘和末段步行。';
+   const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），下车后会核对剩余步行路线；没有确认可走的路就留在站边。':' → 步行到 '+name+lastWalk+(steps.length>1?'。已核对换乘和末段步行。':'。全程同车，无需换乘。');
    tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+totalWalk+steps.join(' → ')+ending+' 本次这些班线不扣费。';
    return
   }
