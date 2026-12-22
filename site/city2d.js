@@ -3612,6 +3612,22 @@ function stableStreetView(data){
  return !indoor()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!coastRide&&
   !data?.me?.incident&&!data?.me?.tram&&!data?.me?.metro2Journey&&!inCustody(data?.me?.armory?.case);
 }
+// Public district venues are generated lazily. A cold map has no venue
+// entry until the official address block is materialized. Validate the
+// last outdoor step against the door, including on subsequent reloads.
+function districtReturnLot(saved){
+ const m=/^district-(0|[1-9]\d?)-(0|[1-9]|1[01])$/.exec(saved.locationId);
+ if(!m||!national||!world63OwnerPlay||+m[1]>=63||!Number.isSafeInteger(saved.floor)||
+    saved.floor<1||!coordStreet(saved.streetX,saved.streetY))return null;
+ const {id,i,j}=address(+m[1],+m[2]);
+ const tile=world.at(i*width,originY(j)),door=tile?.stops?.[id];
+ const lot=tile?.lots?.find(q=>q.plotId===id);
+ if(!door||!lot||lot!==world.venues.get(id)||lot.site||lot.closed||lot.use==='residential'||
+    lot.city!==+m[1]||lot.sector!==+m[2]||saved.floor>(lot.h>=140?3:2)||
+    !(Math.hypot(saved.streetX-door[0],saved.streetY-door[1])<29)||
+    !walkable(saved.streetX,saved.streetY,0))return null;
+ return lot
+}
 function applySavedPose(saved){
  if(!saved)return false;
  if(saved.scene==='indoor'&&saved.locationId){
@@ -3629,10 +3645,12 @@ function applySavedPose(saved){
     lastPaint='';visualChanged=true;destinations();refresh();return true
    }
   }
-  const known=!station&&world.venues.get(saved.locationId);
+  const district=saved.locationId.startsWith('district-');
+  const known=!station&&(district?districtReturnLot(saved):world.venues.get(saved.locationId));
   const lot=!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')
    ?restoreResidentialLot(world,saved):known;
-  if(lot&&!lot.site){
+  if(lot&&!lot.site&&!lot.closed){
+   if(district)lastSafeStreet={x:saved.streetX,y:saved.streetY};
    enterFloor(lot,saved.floor||1);
    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
    lastPaint='';visualChanged=true;destinations();refresh();
