@@ -232,3 +232,52 @@ lab.blocked346=()=>{
  updateAutoTrip();
  return lab.hold()
 };
+lab.pick347=()=>{
+ const rect=canvas.getBoundingClientRect(),found={};
+ for(let j=40;j<rect.height-30;j+=8)for(let i=18;i<rect.width-16;i+=8){
+  const px=i+rect.left,py=j+rect.top;
+  if(document.elementFromPoint(px,py)!==canvas)continue;
+  const [a,b]=cam.point(i,j),tile=world.at(a,b),hit=hitFace(faces,(i-cam.sx)/cam.scale,(j-cam.sy)/cam.scale);
+  const key=hit?'building':!walkable(a,b,0)?'wall':pedestrianRoadPlace(tile,a,b)||onRoad(tile,a,b)?'road':'blank';
+  if(!found[key]&&(!hit||street[hit]?.[2]))found[key]=[px,py,a,b,hit,street[hit]?.[2]]
+ }
+ return found
+};
+lab.picked347=()=>[pickingDestination,$('status').textContent,$('travel').open,document.querySelector('[data-civic-destination]')?.parentNode.textContent,waypoint?.name];
+lab.entrances347=()=>{
+ let n=0,missing=0,changed=0,cities=new Set();
+ for(const ward of wards){
+  const tile=destinationTile(ward.i,ward.j);
+  for(const [id,d] of Object.entries(tile?.stops??{})){
+   if(!id.startsWith('road-'))continue;
+   const r=mapPickDestination(d[0],d[1],id,false);
+   n++;cities.add(ward.city);
+   if(!r){missing++;continue}
+   if(r.approximate)changed++;
+   if(!walkable(...r.point,0)||!r.name.startsWith(d[2]))throw Error('bad door')
+  }
+ }
+ return [n,missing,changed,cities.size]
+};
+lab.index347=()=>{
+ const stats={},bad=[];
+ for(const e of destinationEntries()){
+  const type=e.key.split(':')[0];
+  if(type==='bus')continue;
+  const p=e.point();
+  const live=resolveMapAccess(e.name,p,{safeArea:type==='area'||type==='center'?publicAreaGround:
+   p&&!walkable(p[0],p[1],0)?(a,b)=>world.at(a,b)===world.at(p[0],p[1])&&publicAreaGround(a,b):null});
+  const row=stats[type]??=[0,0,0];
+  row[0]++;
+  if(!live){row[1]++;if(bad.length<6)bad.push([type,e.name,e.key,p?.slice(0,2)])}
+  if(live?.approximate)row[2]++
+ }
+ return [stats,bad]
+};
+lab.near347=()=>near();
+import {surveyFreightApron as survey347} from './city2d-depot-bays.js?v=w63owner2-r347';
+lab.depot347=city=>{
+ const {i,j,id}=address(city,8),tile=destinationTile(i,j);
+ const old=freightPickupCounter(world,id),p=old?.apron??survey347(world,city);
+ return p?[p.x-tile.x,p.y-tile.y,Math.round(p.heading/(Math.PI/2)+4)%4,p.access.x-tile.x,p.access.y-tile.y]:null
+};

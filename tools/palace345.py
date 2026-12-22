@@ -20,5 +20,6 @@ for j in range(950):
  if r[0]=='arrived':break
  p.wait_for_timeout(24)
 assert {'approach','wait','ride','last','arrived'}<=seen,seen
-assert (r[1]-7890300)**2+(r[2]-8343720)**2<256,r
+assert (r[1]-7890300)**2+(r[2]-8343720)**2<841,r
 assert len(vehicles)==1 and next(iter(vehicles)).startswith("ct329/0|1/1/"),vehicles
+assert p.evaluate('lab.near347()')=='road-965543380'

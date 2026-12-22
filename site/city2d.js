@@ -3498,12 +3498,13 @@ canvas.onclick=e=>{
    if(!tile){tell('这个点不在可导航地图上，请换一个地点。');return}
    const groundOnly=pickingDestination==='ground';
    const hit=groundOnly?null:hitFace(faces,(i-cam.sx)/cam.scale,(j-cam.sy)/cam.scale);
-   const exact=hit&&street[hit],point=exact??[a,b];
-   const name=exact?.[2]??((groundOnly?'地面标记 ':'地图标记 ')+(column(a)+1)+' · '+(row(b)+1));
-   const resolve=()=>resolveMapAccess(name,exact&&hit?[street[hit]?.[0],street[hit]?.[1]]:point,{approximate:!groundOnly});
+   const anchor=hit&&street[hit];
+   const resolve=()=>mapPickDestination(a,b,hit,groundOnly,anchor);
    const selected=resolve();
    if(!selected){
-    tell(groundOnly?'这个地面点不能步行到达。请另点街道、广场或岸边；不会自动移到附近。':'这附近暂时找不到可步行的落点，请选择岸边或街道。');return
+    const warning=groundOnly?'这个地面点不能步行到达。请另点街道、广场或岸边；不会自动移到附近。':hit?'没有核对到这栋建筑的安全入口，请改选附近可通行的街道。':'这里没有可用入口或通行道路。请改选建筑、路面，或用「只选地面」指定可走的空地。';
+    if(mapPickSearch)mapPickSearch.hint=warning;
+    tell(warning);return
    }
    pickingDestination=false;
    openDestinationFinder({selected:{...selected,id:groundOnly?'map-ground':hit||'map-marker'},resolve,mapPick:true});return
@@ -5825,6 +5826,12 @@ const pocketFootAllowed=()=>world63OwnerPlay&&pocketFootRoute($,waypoint)&&!stre
 const walkingSheetOpen=()=>walkingOverlaySuspends($,document.hidden,autoNavKeepsMoving(),pocketFootAllowed());
 const footRoutePaused=()=>paused(pocketFootAllowed());
 let personalWalkActive=false;
+function withinUsableDoor(point){
+ if(indoor()||!canPlanAtFeet()||Math.hypot(x-point.x,y-point.y)>=29||$('action').disabled)return false;
+ const id=near(),door=id&&local()[id];
+ return !!door&&door[0]===point.x&&door[1]===point.y&&walkable(x,y,0)&&
+  !pedestrianVehicleBlocked(roadBodies,x,y,point.x,point.y)
+}
 const transitGuide=world63OwnerPlay?journeyGuide({
  // A temporary photo/context/equipment sheet pauses walking without
  // cancelling the still-owned route or performing an arrival action.
@@ -5840,6 +5847,7 @@ const transitGuide=world63OwnerPlay?journeyGuide({
    const id=near(),gate=id?.startsWith('metro-')&&local()[id];
    if(gate&&gate[0]===point.x&&gate[1]===point.y)return true;
   }
+  if(!exact&&point.personalWalk&&withinUsableDoor(point))return true;
   return distance<(exact ? .15 : 16)&&!pedestrianVehicleBlocked(roadBodies,x,y,point.x,point.y)
  },
  canWalk:()=>(!document.hidden||autoNavKeepsMoving())&&!!world&&!footRoutePaused()&&!indoor()&&!manualLakeFooting()&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!silverRide&&!roadTrip&&!inDetention(),
@@ -6762,7 +6770,7 @@ function updateAutoTrip(){
   }
  }else if(autoTrip.state==='last'){
   const p=autoTrip.destination;
-  if(!indoor()&&Math.hypot(x-p.x,y-p.y)<16&&!pedestrianVehicleBlocked(roadBodies,x,y,p.x,p.y)){
+  if(withinUsableDoor(p)||!indoor()&&Math.hypot(x-p.x,y-p.y)<16&&!pedestrianVehicleBlocked(roadBodies,x,y,p.x,p.y)){
    autoTrip=null;transitGuide.cancel();canvas.dataset.autoTrip='arrived';
    tell('已到目的地：'+p.name);return;
   }
@@ -7493,10 +7501,33 @@ function blockIndoorFinderRoute(){
  $('tripIntro').textContent='室内只查地点。走到街上后，再开始导航。';
  return true;
 }
+// A screen hit identifies the rendered facade, not the ground behind it.
+// Re-read the same door when the player confirms. Blank land has no POI.
+function mapPickDestination(u,v,hit,groundOnly,anchor=street[hit]){
+ if(!Number.isFinite(u)||!Number.isFinite(v))return null;
+ if(!groundOnly&&hit){
+  if(!anchor?.[2])return null;
+  const tile=world.at(anchor[0],anchor[1]),door=tile?.stops?.[hit];
+  if(!door||door[2]!==anchor[2])return null;
+  const point=publicDoorPoint(tile,hit);
+  const exact=resolveMapAccess(door[2],point,{approximate:false});
+  if(exact)return exact;
+  return resolveMapAccess(door[2],point,{safeArea:(a,b)=>world.at(a,b)===tile&&publicAreaGround(a,b)})
+ }
+ const tile=world.at(u,v);
+ if(!tile||!walkable(u,v,0)||tile.network?.tunnel)return null;
+ if(groundOnly)return {point:[u,v],name:'所选地面',approximate:false};
+ const road=pedestrianRoadPlace(tile,u,v)||onRoad(tile,u,v);
+ if(!road)return null;
+ return resolveMapAccess('所选路面',[u,v],{safeArea:(a,b)=>world.at(a,b)===tile&&publicAreaGround(a,b)})
+}
 function selectFormalDestination(name,point){
  if(blockIndoorFinderRoute())return;
  if(!point||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
   $('tripIntro').textContent='没有核对到可导航的入口，请另选地点。';return
+ }
+ if(!walkable(point[0],point[1],0)){
+  $('tripIntro').textContent='入口已经无法通行，请重新选择地点。';return
  }
  if(car||cab||cycleRide||passage||silverRide||bridgeRide||coastRide){
   $('tripIntro').textContent=car?'本站附近尚无已接通的自动驾车路线。可先停车下车，再用自动步行或公交。':'你正在乘车；请结束当前行程后再选择目的地。';return
@@ -7540,7 +7571,7 @@ function destinationShortcut(id){
  const point=street[id],name=locNames[id]||point?.[2];
  if(!point||!name)return null;
  const label=mapDistanceTo(point),action=button(name,()=>{
-  const live=resolveMapAccess(name,street[id]);
+  const live=mapPickDestination(point[0],point[1],id,false,point);
   if(live)selectFormalDestination(live.name,live.point);
   else $('tripIntro').textContent='这个地点的入口目前不可导航，请另选目的地。'
  });
@@ -7603,7 +7634,13 @@ function destinationEntries(){
    }});
  };
  const door=(id,name,near,detail,aliases=[])=>{
-  const actual=()=>street[id];
+  const actual=()=>{
+   if(!near)return null;
+   const tile=world.at(near[0],near[1]);
+   const door=tile?.stops?.[id];
+   if(!door||door[2]!==near[2])return null;
+   return publicDoorPoint(tile,id)
+  };
   rows.push({key:'door:'+id,name,near,detail,aliases,point:actual});
  };
  // Core door metadata has short HUD labels, but the frontage is the
@@ -7754,10 +7791,19 @@ function installDestinationSearch(){
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
   const access={approximate:!entry.key.startsWith('bus:'),safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null};
-  const live=resolveMapAccess(entry.name,entry.point(),access);
+  const resolve=()=>{
+   const point=entry.point();
+   if(!point)return null;
+   if(entry.key.startsWith('door:')&&!walkable(point[0],point[1],0)){
+    const tile=world.at(point[0],point[1]);
+    return resolveMapAccess(entry.name,point,{safeArea:(u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)})
+   }
+   return resolveMapAccess(entry.name,point,access)
+  };
+  const live=resolve();
   if(!live){count.textContent='没有核对到可步行入口。你可改选附近的街道。';return}
   if($('motorwayMode')?.checked&&Number.isInteger(entry.city)&&nearestSeat(x,y)!==entry.city){
-   $('travel').close();beginRoad(entry.city,()=>resolveMapAccess(entry.name,entry.point(),access));return
+   $('travel').close();beginRoad(entry.city,resolve);return
   }
   selectFormalDestination(live.name,live.point)
  };
