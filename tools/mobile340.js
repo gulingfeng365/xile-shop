@@ -362,3 +362,13 @@ lab.homes352=()=>wards.map((w,i)=>{
  const p=r&&rentalDoorAccess(t,a.id,(u,v)=>walkable(u,v,0),(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v));
  return [i,r?.room,p?.point,a.id,r?.capacity,l?.use,l?.name]
 });
+lab.continuity354=()=>{
+ const ride=silverRide,original=ride.line,at=ride.arrivalPhase;
+ if(boardedBusShouldAlight({ride,phase:at-1,proof:{x,y}}))throw Error('premature proof');
+ ride.line={...original,throughTo:ride.from,throughVehicle:'missing-vehicle'};
+ change340(at+1);updateSilverBus(at+1);
+ if(silverRide!==ride||!busCaption.textContent.includes('核对原班次')||!readBoardedRide(sessionStorage,testScope))throw Error('dropped at intermediate');
+ ride.line=original;
+ change340(at+201);updateSilverBus(at+201);
+ return !silverRide&&!readBoardedRide(sessionStorage,testScope)
+};

@@ -32,8 +32,9 @@ export function boardedArrivalPhase(ride){
 
 export function boardedBusShouldAlight({ride,phase,proof,bus}={}){
  if(!ride||!finite(phase))return false;
- if(proof&&point(proof))return true;
  const arrival=boardedArrivalPhase(ride);
+ if(finite(arrival)&&phase<arrival)return false;
+ if(proof&&point(proof))return true;
  if(finite(arrival)&&phase>=arrival)return true;
  return !!bus&&bus.atStop===ride.to&&(!finite(arrival)||phase>=arrival);
 }

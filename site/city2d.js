@@ -6409,6 +6409,9 @@ function updateSilverBus(confirmedPhase=null){
   const now=phase;
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;
   const alight=boardedBusShouldAlight({ride:silverRide,phase,proof,bus})||civicArrived;
+  if(alight&&silverRide.line?.throughTo&&silverRide.line.throughTo!==silverRide.to){
+   label('正在核对原班次，继续乘车到 '+silverRide.line.throughTo+'。');return
+  }
   if(alight&&world63OwnerPlay&&(cross?.owns(silverRide.key)||apricotLocal.owns(silverRide.key))&&!proof){
    label('正在核对到站位置。');return
   }
@@ -7484,7 +7487,7 @@ function updateCoastRide(){
   if(!boat||boat.id!==coastRide.id||trip&&(!coastScope()||society?.live()!==true))return;
   [x,y]=[boat.x,boat.y];canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
   if(coastArrival(coastRide,boat)&&(!trip||coastBerthVisible(boat,coastRendered,coastNow()))&&walkable(...boat.pier,0)&&
-   !pedestrianVehicleBlocked(roadBodies,...boat.pier,...boat.pier)){
+   !occupiedLanding(roadBodies,...boat.pier)){
    [x,y]=boat.pier;if(trip)trip.state='coast-egress';coastRide=null;canvas.dataset.coastFerry='arrived';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
    tell('已在'+boat.atPort+'停船靠岸'+(trip?'，继续步行导航。':'，请沿栈桥步行。'));destinations();refresh()
   }else if(coastCaption.textContent!=='海岸渡轮 · 前往 '+coastRide.to)coastCaption.textContent='海岸渡轮 · 前往 '+coastRide.to;
