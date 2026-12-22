@@ -102,7 +102,7 @@ function succeed(s,id,p,e,a,check){
  const entry=previous+' → '+name+' · '+(a.heir==='new'?'新角色':relatives[a.heir].kin)+'接续资产与债务';
  history(p,entry);return entry
 }
-export function handleIncident(s,id,p,a,check,log,random=roll,lifeRule=null){
+export function handleIncident(s,id,p,a,check,log,random=roll,lifeRule=null,clock=null){
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const e=p.incident;
  if(a.type==='estatePay'){
@@ -166,10 +166,10 @@ export function handleIncident(s,id,p,a,check,log,random=roll,lifeRule=null){
   }
   check(choice==='continue','请先确认警告');
   const driver=s.npcs[e.city*60+40];
-  const q=e.test=duel(p,{...driver,fitness:56+2*e.city},'steering',s.now,random);
+  const q=e.test=duel(p,{...driver,fitness:56+2*e.city},'steering',s.now,random,clock);
   e.strength=q.left.total;
   e.contest=q.right.total+q.chance;
-  spendEffort(p,'steering',s.now);spendEffort(driver,'steering',s.now);
+  spendEffort(p,'steering',s.now,clock);spendEffort(driver,'steering',s.now,clock);
   const district=s.districts[e.city];
   driver.memory='驾驶台受到干扰，向调度报告了情况';
   s.npcs[e.city*60+43].memory='收到司机报告，协助安排接驳车';
