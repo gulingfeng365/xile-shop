@@ -3,7 +3,8 @@
 export function mountTransitTicket(root,{endpoint,onIssued=()=>{},request=fetch}={}){
  const url=new URL(endpoint,location.href);
  if(!endpoint||url.origin!==location.origin||url.protocol!=='https:')throw Error('same-origin ticket service required');
- const box=document.createElement('section'),text=document.createElement('p'),button=document.createElement('button');
+ const doc=root.ownerDocument||document,win=doc.defaultView;
+ const box=doc.createElement('section'),text=doc.createElement('p'),button=doc.createElement('button');
  button.type='button';text.setAttribute('role','status');text.setAttribute('aria-live','polite');
  box.setAttribute('aria-label','公交购票');
  box.style.cssText='display:grid;gap:8px;padding:12px;min-width:0;overflow-wrap:anywhere;background:#132c38;color:white;border-radius:12px';
@@ -14,9 +15,15 @@ export function mountTransitTicket(root,{endpoint,onIssued=()=>{},request=fetch}
  const paint=(message,label,disabled=false)=>{
   text.textContent=message;button.textContent=label;button.disabled=disabled;
  };
+ // A suspended page may have missed a boarding, a new fare or a change
+ // of character. Only the owner's next verified waiting state may reopen it.
+ let away=false;
+ function pageHide(){away=true;update(null)}
+ function pageShow(){away=false}
+ function visibility(){if(doc.hidden)update(null)}
  function update(next){
   if(disposed)return;
-  const wait=next?.ok===true&&next.state==='waiting'&&Number.isSafeInteger(next.seq)&&next.seq>0&&
+  const wait=!away&&!doc.hidden&&next?.ok===true&&next.state==='waiting'&&Number.isSafeInteger(next.seq)&&next.seq>0&&
    typeof next.route==='string'&&typeof next.from==='string'&&typeof next.to==='string';
   if(!wait){
    version++;state=null;offer=null;active=false;done=false;box.style.display='none';return;
@@ -27,7 +34,7 @@ export function mountTransitTicket(root,{endpoint,onIssued=()=>{},request=fetch}
   paint(state.from+' → '+state.to+' · 候车中','查询票价');
  }
  async function act(){
-  if(!state||disposed||active||done)return;
+  if(!state||disposed||active||done||away||doc.hidden)return;
   const id=version,buy=!!offer,{route,seq:sequence,from,to}=state;
   active=true;paint(from+' → '+to,buy?'核验车门与座位…':'查询中…',true);
   let result;
@@ -67,6 +74,16 @@ export function mountTransitTicket(root,{endpoint,onIssued=()=>{},request=fetch}
   }
   paint('请核对乘车状态，当前回执无法确认。',buy?'重试原购票请求':'重新查询');
  }
+ doc.addEventListener?.('visibilitychange',visibility);
+ win?.addEventListener('pagehide',pageHide);
+ win?.addEventListener('pageshow',pageShow);
  button.addEventListener('click',act);update(null);
- return {update,destroy(){disposed=true;version++;button.removeEventListener('click',act);box.remove()}};
+ return {update,destroy(){
+  if(disposed)return;
+  update(null);disposed=true;
+  doc.removeEventListener?.('visibilitychange',visibility);
+  win?.removeEventListener('pagehide',pageHide);
+  win?.removeEventListener('pageshow',pageShow);
+  button.removeEventListener('click',act);box.remove()
+ }};
 }
