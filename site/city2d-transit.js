@@ -341,7 +341,7 @@ export function railJourneyHud(world){
   expanded(false);hud.hidden=true
  }};
 }
-export function transport({flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,currentRailGate,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({passengerClock,flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,currentRailGate,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const dialogHome=formalVehicles?dialog.parentElement:document.body;
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
@@ -413,7 +413,19 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     dialog.close();guideToTransitStop(origin,mode,{onArrival:go});
    });
  }
+ // Some mobile pages discard the RAF queued before a freeze. Replace it
+ // instead of creating a second animation loop on every visibility event.
+ let activeRideFrame=null;
+ const resumePassenger=()=>{
+  if(!trip||document.hidden||!activeRideFrame)return;
+  cancelAnimationFrame(frame);
+  frame=requestAnimationFrame(activeRideFrame)
+ };
+ document.addEventListener('visibilitychange',resumePassenger);
+ document.addEventListener('resume',resumePassenger);
+ window.addEventListener('pageshow',e=>{if(e.persisted)resumePassenger()});
  function draw(mode,color,style,update,model,controls,onMissingClock){
+  activeRideFrame=trip&&update?tick:null;
   screen.hidden=false;
   cancelAnimationFrame(frame);
   function tick(t){
@@ -432,7 +444,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     c.restore()
    }else if(mode==='高铁'||mode==='航空')distanceScene(screen,t,mode);
    else vehicleScene(screen,t,mode,color,style);
-   if(clockReady())update?.(clock())
+   if(clockReady())update?.(clock());else onMissingClock?.()
   }
   frame=requestAnimationFrame(tick)
  }
@@ -698,6 +710,15 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
  function ride({through=false,resumed=false}={}){
   const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
   const railTrip=verified?.me?.railJourney;
+  const checkTime=passengerClock?.(me=>{
+   if(railTrip){
+    const same=r=>r?.id===railTrip.id&&r.generation===railTrip.generation&&
+     r.from===leg.from&&r.to===leg.to&&r.line===line.name;
+    return same(me.railJourney)||me.railHistory?.some(same)
+   }
+   if(metroRide)return me.metro2Journey?.id===metroRide.id||me.metro2History?.id===metroRide.id;
+   return true
+  });
   if(!clockReady()||(!through&&!resumed&&(!departureReady()||!atBoardingPoint(leg)))||
      (national&&line.mode==='航空'&&(!approvedFlights.has(leg)||!atAirportGate(leg.from)))||
      (line.mode==='普通铁路'&&!confirmedOrdinary.has(leg)&&!railTrip)||
@@ -740,6 +761,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
    dock.append(dialog);dialog.classList.add('aboard');dialog.show();
   }
   function leave(){
+   activeRideFrame=null;
    flightHud?.remove();flightHud=null;world.classList.remove('flying');
    dock.classList.remove('journey');
    restore();
@@ -1047,6 +1069,10 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
   }
   draw(line.mode,line.color,null,t=>{
    if(finishing||boardingPending)return;
+   if(checkTime){
+    t=checkTime(t);
+    if(!Number.isFinite(t))return
+   }
    if(interfere)interfere.disabled=t<start;
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
@@ -1071,7 +1097,7 @@ export function transport({flight,enforcePlatforms=false,formalVehicles=false,st
     railRatio=progress.position;
     paintRailPosition()
    }
-  },line.model,controls,()=>paintCabinRest?.(null))
+  },line.model,controls,()=>{checkTime?.(null);paintCabinRest?.(null)})
  }
  function carsPage(){
   reset('私家车库');
