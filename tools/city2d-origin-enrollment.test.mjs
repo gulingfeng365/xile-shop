@@ -134,3 +134,17 @@ check('revision change during a scene check rolls back all new members and prese
  assert.equal(all('enrollment').length,1);
  assert.equal(run('b').pending,false)
 });
+check('an enclosing registration transaction retains control of commit and rollback',t=>{
+ const {db,run,all}=housing(t);
+ const before=all('origins');
+ db.exec('BEGIN');
+ assert.equal(run('c').pending,false);
+ assert.throws(()=>run('old'),/保留/);
+ assert.equal(db.isTransaction,true);
+ assert.equal(all('character_stats').length,1);
+ db.exec('ROLLBACK');
+ assert.deepEqual(all('origins'),before);
+ assert.deepEqual(all('character_stats'),[]);
+ assert.equal(run('c').pending,false);
+ assert.equal(db.isTransaction,false)
+});

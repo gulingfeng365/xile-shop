@@ -60,8 +60,12 @@ export function housingSnapshot(db,world){
 }
 
 export function enrollWithInventory(db,world,actor,form,readScene,clock=Date.now){
- db.exec('SAVEPOINT inventory_enrollment');
+ // Acquire the SQLite writer before reading the housing snapshot. Concurrent
+ // deferred readers cannot safely upgrade a stale WAL snapshot to a writer.
+ const nested=db.isTransaction;
+ db.exec(nested?'SAVEPOINT inventory_enrollment':'BEGIN IMMEDIATE');
  try{
+  if(nested)db.exec('UPDATE preview_unavailable_homes SET home=home WHERE 0');
   const {version,homes}=housingSnapshot(db,world);
   const add=db.prepare('INSERT OR IGNORE INTO preview_unavailable_homes(home) VALUES(?)');
   const remove=db.prepare('DELETE FROM preview_unavailable_homes WHERE home=?');
@@ -71,8 +75,8 @@ export function enrollWithInventory(db,world,actor,form,readScene,clock=Date.now
   if(db.prepare('SELECT version FROM society_world WHERE singleton=1').get()?.version!==version)
    throw Error('住房快照发生变化，请重试');
   for(const key of temporary)remove.run(key);
-  db.exec('RELEASE inventory_enrollment');return result
+  db.exec(nested?'RELEASE inventory_enrollment':'COMMIT');return result
  }catch(error){
-  db.exec('ROLLBACK TO inventory_enrollment; RELEASE inventory_enrollment');throw error
+  db.exec(nested?'ROLLBACK TO inventory_enrollment; RELEASE inventory_enrollment':'ROLLBACK');throw error
  }
 }
