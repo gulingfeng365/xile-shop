@@ -50,7 +50,9 @@ def assemble(root, prepared):
     for target, source in copies.items():
         shutil.copyfile(society / (source + '.mjs'), society / (target + '.mjs'))
     subprocess.run(['git', 'apply', str(here / 'xl29-controls.patch')], cwd=root, check=True)
-    return spec['tests'] + ['development/society/' + name + '.mjs' for name in copies]
+    resume = 'tests/xl29-resume.integration.mjs'
+    shutil.copyfile(here / 'xl29-resume.integration.mjs', root / resume)
+    return spec['tests'] + [resume] + ['development/society/' + name + '.mjs' for name in copies]
 
 
 if __name__ == '__main__':
