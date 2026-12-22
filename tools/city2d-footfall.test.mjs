@@ -1,3 +1,4 @@
+import {placeBlock} from '../site/city2d-grid.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
@@ -47,7 +48,7 @@ test('Visitor paths stay off buildings and out of road lanes, with continuous tu
  assert.ok(min>10)
 });
 test('A conversation freezes a visitor for everyone and catches up without permanent rows',()=>{
- const t=at(64,3),now=72*second,p=visitors(t,now)[3];
+ const t=at(...placeBlock(0,64,3)),now=72*second,p=visitors(t,now)[3];
  const notes={[p.id]:{delay:6*second,until:now+6*second,end:now+30*second,label:'驻足聊天'}};
  const paused=visitors(t,now+4*second,notes).find(a=>a.id===p.id);
  assert.equal(paused.activity,'驻足聊天');

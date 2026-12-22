@@ -2020,6 +2020,7 @@ function visibleGround(tile,cam,w,h,x,y){
  const dy=(a*Math.abs(s)+b*Math.abs(c))*cam.scale*cam.pitch+2;
  return !(px+dx<0||px-dx>w||py+dy<0||py-dy>h)
 }
+let walkingClockScale=1;
 function draw(t){
   // Use the last painted street actors. The current crowd still includes
   // drivers and riders until the mobility pass has settled their poses.
@@ -2118,6 +2119,8 @@ function draw(t){
   // Actual signal rules, all scheduled vehicles and boarding retain roadTime.
   const ambientTime=world63OwnerPlay?society?.roadVisualTime()??roadTime:roadTime;
   const npcFrame=world63OwnerPlay||world63ReadOnly?npcSceneSample(society?.npcWorldTime()):null;
+  const rate=npcFrame&&society?.tradeSnapshot()?.trafficClock?.rate;
+  if(rate===1.5||rate===50)walkingClockScale=rate/50;
   const npcArtTime=npcFrame?.artMs??streetTime,npcHour=npcFrame?.hour??hour();
   const post=society?.tradeSnapshot()?.me.work?.post;
   const observing=post?.until>streetTime*50&&!indoor()&&Math.hypot(x-post.x,y-post.y)<=265;
@@ -2154,7 +2157,7 @@ function draw(t){
    if(p.encounter)seenCases.add(p.encounter.number);
    if(other)scenes.push({...other,avatar:p.avatar})
   }
-  crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),npcArtTime,npcHour,floor):[];
+  crowd=indoor()&&!inStore()&&!inMetro()&&!inDetention()?indoorCrowd(world.venues.get(here()),npcArtTime,npcHour,floor,undefined,walkingClockScale):[];
   if(crowd.length&&companyList.length){
    const lot=world.venues.get(here());
    if(lot.sector!=null&&!lot.tower){
@@ -2197,7 +2200,7 @@ function draw(t){
        groundSources.push([tile,img]);
       }
       visible.push(tile.stops);blocks.push(tile);
-      const residents=outsideCrowd(tile,npcArtTime,npcHour,!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-rail.mid)<rail.half),companyList.length>0,roadTime??streetTime);
+      const residents=outsideCrowd(tile,npcArtTime,npcHour,!!cab||scenes.some(s=>s.tram&&Math.abs(s.x-tile.x-631)<720&&Math.abs(s.y-tile.y-rail.mid)<rail.half),companyList.length>0,roadTime??streetTime,walkingClockScale);
       if(!companyList.length)crowd.push(...residents);
       else{
        crowd.push(...residents.filter(v=>!v.id.startsWith('civic-')||(!tile.key&&v.id==='civic-32'&&companyList[6]?.open&&!companyList[6].sealed)));
@@ -2427,7 +2430,7 @@ function draw(t){
     if(curb&&Math.hypot(curb.x-bus.x,curb.y-bus.y)<520)waitingStops.push(curb);
    }
    npcStreetMobility=sampleNpcStreetMobility({
-    tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:npcArtTime,
+    tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:roadTime??npcArtTime,
     buses,busPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
@@ -3436,6 +3439,12 @@ function greet(p){
     });
     $('rides').append(routeAsk);
    }
+  }
+  if(world63OwnerPlay&&p.purpose&&p.origin&&p.destination&&!p.witness){
+   const detail=document.createElement('div');
+   detail.className='strollInfo';
+   detail.textContent=p.phase+' · '+(p.origin===p.destination?p.destination:p.origin+' → '+p.destination);
+   $('rides').append(detail)
   }
   if(p.vendor!=null)$('rides').prepend(button('看看摊上的菜',()=>{
    modal.close();society.open(p.city,10,undefined,5,p.vendor)
