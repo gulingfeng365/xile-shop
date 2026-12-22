@@ -226,6 +226,20 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   };
   row.append(b)
  }
+ function syncRegisteredHand(q,item){
+  const loan=q&&!q.packed?q:null;
+  const selected=loan?cabinetTool(loan.tool,loan.firm%12)?.id??null:item;
+  const available=free();
+  for(const b of grid.children){
+   const pressed=String(available&&b.dataset.item===selected);
+   if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
+  }
+  const slot=byId('equippedSlots')?.querySelector('[data-slot="weapon"]');
+  const label=slot?.querySelector('span');
+  if(!available||!label||slot.querySelector('button'))return;
+  const name=loan?loanItemName(loan):item===notebookKey?'笔记本':'空手';
+  if(label.textContent!==name)label.textContent=name;
+ }
  function refreshKit(){
   supplies(byId('kitTools'));
   const data=state(),me=data?.me;
@@ -234,7 +248,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const active=q&&!q.packed?name:items.find(([id])=>id===key)?.[1];
   byId('kitNow').textContent='手中 · '+(active||(!free()?'其他装备':'空手'))+'　营养餐 '+(me.bag?.[6]||0)+'　分餐 '+(me.servings||0);
   grid.querySelector('[data-item=bouquet] small').textContent='送花 · '+flowers()+' 束';
-  for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.item===key&&(!q||q.packed)&&free()));
+  if(official)syncRegisteredHand(q,key);
+  else for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.item===key&&(!q||q.packed)&&free()));
   const line=document.createElement('p');
   line.textContent=q?name+' · '+data.firms[q.firm].name+' · '+(q.missing?'未登记':q.found?'拾获':'已登记')+(q.packed?' · 已收纳':' · 手持'):
     '当前没有领用或拾获的物品。到单位一楼的物品柜可领用。';
@@ -787,6 +802,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  return {paint,release,syncOwnerEquipment,superWalkEquipped:ownerSuperWalkEquipped,reconcile:q=>{
   if(official){
+   if(sheet.open)syncRegisteredHand(q,key===notebookKey?key:'');
    const next=localEnabled&&!q?.packed&&cabinetTool(q?.tool,q?.firm%12)?.id||'';
    if(key===notebookKey){
     if(!next&&notebook.current())return;
