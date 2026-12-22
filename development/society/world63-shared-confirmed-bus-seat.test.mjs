@@ -130,6 +130,7 @@ test('existing Metro 2 rejects early or wrong-generation arrivals, consumes one 
  assert.equal(existingMetro2Arrival(p,{worldMs:service.until}),null);
 });
 
+import {call as enrollBirth} from '../../tools/enroll348.mjs';
 import {persistentSeatService,surveyedSeatRoute} from './world63-bus-motion.mjs';
 test('private motion commits one step, same physical seat and exact exit with stale-frame, obstacle and race rejection',async t=>{
  const env=sandbox();t.after(()=>env.db.close());const {db}=env;
@@ -161,9 +162,26 @@ test('private motion commits one step, same physical seat and exact exit with st
  const api=await persistentSeatService(dependencies);
  const step={direction:'east',sequence:1};
  assert.equal((await api.step(req(),env,step)).code,'no-foot-source');
- // Simulate an existing private spawn/entrance frame 0.5 m west of the stop.
- db.prepare('INSERT INTO world63_bus_motion VALUES(?,?,?,?,?,?,0,?,?,?,?,?,NULL)')
-  .run(player.id,'actual-cid',1,epochId,digest,clock.revision,'placement',clock.worldMs,clock.motionMs,at.footX-12,at.footY);
+ assert.equal((await api.place(req(),env)).ok,false,'login must not place a player');
+ db.exec(`CREATE TABLE shop_admins(uid);
+ CREATE TABLE xile_character_stats_v1(user_id TEXT PRIMARY KEY,fitness,agility,learning,craft,social,presence,revision,updated_at);
+ UPDATE users SET created_at='2026-12-23T00:00:00Z';
+ UPDATE society_entities SET revision=0,body=json_set(body,'$.generation',1) WHERE kind='people'`);
+ const registration={op:'confirm',choice:{state:0,city:0,ward:0},members:[],
+  stats:{fitness:6,agility:6,learning:6,craft:6,social:6,presence:6}};
+ // The test catalog places a synthetic home half a metre from this real stop.
+ // Its SQLite write uses the unmodified R348 registration handler.
+ const enroll=()=>enrollBirth(env,player.id,registration,[[0,0,10,401,at.footX-12,at.footY]]);
+ db.exec("CREATE TRIGGER birth_fault BEFORE INSERT ON xile_character_stats_v1 BEGIN SELECT RAISE(ABORT,'test');END;");
+ await assert.rejects(enroll(),/test/);
+ assert.equal(db.prepare('SELECT count(*) n FROM world63_birth_motion_origin').get().n,0);
+ db.exec('DROP TRIGGER birth_fault');
+ assert.equal((await enroll()).status,200);
+ assert.equal((await api.place(req(other),env)).ok,false);
+ blocked=true;assert.equal((await api.place(req(),env)).ok,false);blocked=false;
+ assert.equal((await api.place(req(),env)).ok,true);
+ assert.equal((await api.place(req(reopened),env)).ok,false);
+ assert.equal(actorState().x,at.footX-12);
  advanceTo(motionOrigin+339);
  assert.equal((await api.step(req(),env,step)).code,'step-blocked');
  advanceTo(motionOrigin+340);
@@ -224,4 +242,40 @@ test('private motion commits one step, same physical seat and exact exit with st
  assert.deepEqual([end.x,end.y,end.seq,end.lease],[destination.footX,destination.footY,3,null]);
  assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides').get().n,1);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts WHERE delta<>0').get().n,0);
+});
+
+import {setup as setupEnrollment} from '../../tools/enroll348.mjs';
+test('new family enrollment captures both independent sidewalk positions once, never imports prior residences',async t=>{
+ const {env,db}=setupEnrollment();
+ t.after(()=>db.close());
+ db.exec(`ALTER TABLE society_receipts ADD COLUMN request_id;
+ ALTER TABLE society_receipts ADD COLUMN world_ms;
+ ALTER TABLE society_receipts ADD COLUMN command;
+ ALTER TABLE society_receipts ADD COLUMN delta;
+ ALTER TABLE society_receipts ADD COLUMN version;
+ INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1',100,'initial-national-world',0,1);
+ INSERT INTO society_receipts VALUES('','national-initial-world.formal.v2',200,'initial-national-world',0,2)`);
+ const form={op:'confirm',choice:{state:0,city:0,ward:0},members:[],
+  stats:{fitness:6,agility:6,learning:6,craft:6,social:6,presence:6}};
+ assert.equal((await enrollBirth(env,2,form)).status,200);
+ db.exec(readFileSync(new URL('./world63-bus-motion.sql',import.meta.url),'utf8'));
+ assert.equal((await enrollBirth(env,2,form)).status,200);
+ for(const i of [0,1]){
+  assert.equal((await enrollBirth(env,i,{op:'issue'})).status,200);
+  form.members.push((await (await enrollBirth(env,i)).json()).invitation.code);
+ }
+ const positions=()=>db.prepare('SELECT * FROM world63_birth_motion_origin ORDER BY uid').all();
+ assert.equal((await enrollBirth(env,0,form)).status,202);
+ assert.deepEqual(positions(),[]);
+ assert.equal((await enrollBirth(env,1,form)).status,200);
+ const rows=positions();
+ assert.equal(rows.length,2);
+ assert.notEqual(rows[0].x,rows[1].x);
+ for(const [i,p] of rows.entries()){
+  const {home}=await(await enrollBirth(env,i)).json();
+  assert.deepEqual([p.uid,p.cid,p.x,p.y,p.registration,p.world_epoch],
+   [String(i),'id'+i,home.x,home.y,home.registration,'national-initial-world.formal.v2:200']);
+ }
+ assert.equal((await enrollBirth(env,1,form)).status,200);
+ assert.deepEqual(positions(),rows);
 });

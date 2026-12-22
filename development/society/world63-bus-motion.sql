@@ -64,3 +64,31 @@ WHEN OLD.foot_receipt IS NOT NULL AND OLD.delivered_motion_ms IS NULL AND NEW.de
   AND lease=OLD.lease_id AND topology=OLD.geometry_digest AND receipt=OLD.boarding_receipt;
  SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'stale-ride') END;
 END;
+
+-- Capture only a new, consented enrollment in its own transaction. Existing
+-- addresses and browser positions never create an initial motion cursor.
+CREATE TABLE IF NOT EXISTS world63_birth_motion_origin(
+ uid TEXT NOT NULL REFERENCES users(id),cid TEXT NOT NULL,world_epoch TEXT NOT NULL,
+ registration TEXT NOT NULL, revision INTEGER NOT NULL,x INTEGER NOT NULL,y INTEGER NOT NULL,
+ PRIMARY KEY(uid,cid,world_epoch)
+);
+CREATE TRIGGER IF NOT EXISTS world63_motion_origin AFTER UPDATE OF body ON society_entities
+WHEN OLD.kind='people' AND NEW.kind='people' AND OLD.revision=0
+ AND OLD.entity_id=NEW.entity_id AND json_type(OLD.body,'$.birthHome') IS NULL
+ AND json_extract(NEW.body,'$.generation')=1 AND json_extract(OLD.body,'$.generation')=1
+ AND json_extract(OLD.body,'$.cid')=json_extract(NEW.body,'$.cid')
+ AND json_extract(OLD.body,'$.birthInvite.cid')=json_extract(NEW.body,'$.cid')
+ AND json_type(OLD.body,'$.birthInvite.consent')='text'
+ AND json_type(NEW.body,'$.birthHome.registration')='text'
+ AND json_type(NEW.body,'$.birthHome.x')='integer' AND json_type(NEW.body,'$.birthHome.y')='integer'
+ AND NEW.revision=(SELECT version+1 FROM society_world WHERE singleton=1)
+BEGIN
+ INSERT INTO world63_birth_motion_origin
+ SELECT NEW.entity_id,json_extract(NEW.body,'$.cid'),request_id||':'||world_ms,
+  json_extract(NEW.body,'$.birthHome.registration'),NEW.revision,
+  json_extract(NEW.body,'$.birthHome.x'),json_extract(NEW.body,'$.birthHome.y')
+ FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0
+ AND ((request_id='national-initial-world.formal.v1' AND version=1) OR
+      (request_id='national-initial-world.formal.v2' AND version=2))
+ ORDER BY version DESC LIMIT 1;
+END;

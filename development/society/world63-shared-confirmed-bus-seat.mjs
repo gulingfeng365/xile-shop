@@ -5,7 +5,7 @@ import {readWorld63SceneAuthority} from './world63-scene-authority.mjs';
 import {keepConfirmedApricotRide,describeConfirmedApricotRide,settleConfirmedApricotArrival} from './confirmed-bus-rides.mjs';
 const fail=code=>({ok:false,code});
 
-export function sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fencedArrival,step}={}){
+export function sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fencedArrival,step,place}={}){
  async function sessionActor(request,env){
   const view=await readWorld63SceneAuthority(request,env);
   if(!view.ok)return view;
@@ -53,6 +53,7 @@ export function sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fence
    readVerifiedBoarding:()=>consumeApricotBoardObservation(actor,id,{observeBoarding,route,verifiedCurb})});
   }),
   describe:run(describe),
+  place:run((db,actor)=>place(db,actor)),
   step:run((db,actor,intent)=>step(db,actor,intent)),
   // Private progression hook, not callable by a browser endpoint or Cron here.
   advanceVerifiedTransit:run(async (db,actor)=>{

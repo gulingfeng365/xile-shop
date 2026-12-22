@@ -1,11 +1,11 @@
 // Private bridge for an authoritative scene, never a player request body.
-// The motion owner supplies initial placement and current vehicle/obstacle
+// The enrollment trigger captures placement. The scene supplies vehicle/obstacle
 // observations. Missing samples fail closed; no automatic spawn on login.
 import {compileApricotBus,apricotBusAt} from '../../site/city2d-physical-bus.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {planWorld63StreetHop} from './world63-street-hop.mjs';
-import {readConfirmedRideGeometry} from './confirmed-bus-rides.mjs';
+import {readConfirmedRideGeometry,officialBusMotion} from './confirmed-bus-rides.mjs';
 import {sharedConfirmedBusSeat} from './world63-shared-confirmed-bus-seat.mjs';
 
 function sidewalk(world,x,y){
@@ -38,6 +38,26 @@ export async function persistentSeatService({db,world,clearPath,vehicleFrame}){
  const foot=a=>db.prepare('SELECT * FROM world63_bus_motion WHERE '+scope+
   ' AND lease IS NULL AND topology=? AND revision=? AND '+current)
   .bind(...keys(a),digest,a.clock.revision,a.expectedVersion).first();
+ async function place(connection,a){
+  if(connection!==db||a.generation!==1||officialBusMotion(a.clock)===null||a.clock.paused)
+   return fail('initial-scene-unavailable');
+  const origin=await db.prepare(`SELECT o.x,o.y,o.registration FROM world63_birth_motion_origin o
+   JOIN society_entities e ON e.kind='people' AND e.entity_id=o.uid AND e.revision=o.revision
+   WHERE o.uid=? AND o.cid=? AND o.world_epoch=? AND o.revision<=?
+   AND json_extract(e.body,'$.cid')=o.cid AND json_extract(e.body,'$.birthHome.registration')=o.registration
+   AND json_extract(e.body,'$.birthHome.x')=o.x AND json_extract(e.body,'$.birthHome.y')=o.y
+   AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=o.uid)`)
+   .bind(a.uid,a.cid,a.worldEpoch,a.expectedVersion).first();
+  if(!origin||!sidewalk(world,origin.x,origin.y)||await clearPath(a,origin,origin)!==true)
+   return fail('no-new-safe-placement');
+  const row=await db.prepare(`INSERT INTO world63_bus_motion
+   (uid,cid,generation,world_epoch,topology,revision,seq,receipt,world_ms,motion_ms,x,y)
+   SELECT ?,?,?,?,?,?,0,?,?,?,?,? WHERE `+current+`
+   ON CONFLICT DO NOTHING RETURNING seq,x,y`)
+   .bind(...keys(a),digest,a.clock.revision,crypto.randomUUID(),a.clock.worldMs,a.clock.motionMs,
+     origin.x,origin.y,a.expectedVersion).first();
+  return row?{ok:true,...row}:fail('already-placed-or-stale');
+ }
  async function step(connection,a,intent){
   if(connection!==db)return fail('different-world');
   const row=await foot(a);
@@ -92,7 +112,7 @@ export async function persistentSeatService({db,world,clearPath,vehicleFrame}){
     await clearPath(a,{x:s.doorX,y:s.doorY},point)!==true)return false;
   return !!await statement.first();
  }
- const api=sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fencedArrival,step});
+ const api=sharedConfirmedBusSeat({route,verifiedCurb,observeBoarding,fencedArrival,step,place});
  // Don't mix the identity lookup of one environment with another's poses.
  return Object.fromEntries(Object.entries(api).map(([name,fn])=>[name,(req,env,arg)=>
   env?.XILE_DB===db?fn(req,env,arg):fail('different-world')]));
