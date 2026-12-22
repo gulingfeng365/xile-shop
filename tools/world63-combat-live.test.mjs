@@ -26,6 +26,7 @@ import {heldWeaponScale} from '../site/city2d-weapon-art.js';
 import {
  CASING_POOL_CAP,createCasingPool,createExplosionPool,explosionKeepsBuildingsIntact,muzzleFlashSpec
 } from '../site/city2d-combat-fx.js';
+import {coreX,coreY} from '../site/city2d-grid.js';
 import {market,models,seconds} from '../site/city2d-armory.js';
 import {armoredVehicleProfile,reduceArmoredVehicleDurability} from '../site/city2d-vehicle-durability.js';
 import {readFile} from 'node:fs/promises';
@@ -489,7 +490,7 @@ test('source wiring keeps tap-aim, fire button, dual bars and 超级跑 compatib
  assert.match(js,/combatTargets/);
  assert.match(ui,/manualPinned/);
  assert.match(ui,/if\(!manualPinned\)aim=null/);
- assert.match(ui,/manualPinned\?raw:lockPoint\(raw\)/);
+ assert.match(ui,/tossing\|\|firstPerson\(\)\|\|manualPinned\|\|dragAim\|\|!autoTargetEnabled\?raw:lockPoint\(raw\)/);
  assert.match(html,/id="combatFire"/);
  assert.match(html,/id="combatAutoTarget"/);
  assert.match(html,/id="combatReload"/);
@@ -506,7 +507,8 @@ test('source wiring keeps tap-aim, fire button, dual bars and 超级跑 compatib
  assert.match(ui,/combat-armed/);
  assert.match(ui,/armoryTab/);
  assert.match(html,/id="combatFire"[^>]*>[\s\S]*<i>/);
- assert.match(ui,/fireJoystickZone/);
+ assert.match(ui,/const zone=aimZone\(dx,dy,joystickRadius\(\),g.zone\)/);
+ assert.match(ui,/const intent=fireJoystickIntent\(\{zone,previousZone:g.zone,auto:isAutoFire\(g.model\)\}\)/);
  assert.match(ui,/firePointer/);
  assert.match(html,/data-vital="shield"/);
  assert.match(html,/data-vital="health"/);
@@ -627,13 +629,15 @@ test('administrative detention auto-releases the player when the timer ends',()=
 test('street NPCs and police take bloodless damage and recover after 10 real seconds',()=>{
  const s=create(clock);
  command(s,'owner','issue',{model:'ak47'});
- const street=participantsNear(s,place).find(n=>/^(local-|ginkgo-)/.test(n.id)&&!n.child&&!n.nurse&&Math.hypot(n.x-place.x,n.y-place.y)>8);
+ const origin={...place,x:place.x+coreX,y:place.y+coreY};
+ const street=participantsNear(s,origin).find(n=>/^(local-|ginkgo-|walk-)/.test(n.id)&&!n.child&&!n.nurse&&Math.hypot(n.x-origin.x,n.y-origin.y)>8);
  assert.ok(street,'need a street NPC away from the shooter');
  const stand={...place,x:street.x-8,y:street.y};
  command(s,'owner','fire',{dx:8,dy:0,model:'ak47'},stand);
  const hit=s.armorySignals.at(-1).impact;
  assert.equal(hit.kind,'npc');
  assert.equal(hit.npcDamage,'applied');
+ assert.equal(hit.id,street.id);
  assert.ok(s.streetCombat?.[hit.id]||hit.damage>0);
  s.people.owner.armory.case={stage:'pursuit',arrival:s.now,level:3,room:'street',city:0,
   origin:{x:stand.x+20,y:stand.y},target:{x:stand.x,y:stand.y},
