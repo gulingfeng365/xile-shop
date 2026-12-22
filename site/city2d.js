@@ -7642,11 +7642,32 @@ function tileDestinationEntries(tile){
    aliases:label.includes(' · ')?[label.split(' · ')[0]+p[2]]:[],
    point:()=>publicDoorPoint(destinationTile(i,j),key)}));
 }
+// Birth registration is a personal landmark, never a tenancy or entry grant.
+function birthLandmark(){
+ if(!world63OwnerPlay||!visualScope||society?.sessionRejected()||society?.visualReturnScope()!==visualScope)return null;
+ const me=society.tradeSnapshot()?.me,b=me?.birthHome;
+ if(!b||!b.home||!b.door||!Number.isSafeInteger(b.x)||!Number.isSafeInteger(b.y))return null;
+ const lot=world.at(b.x,b.y)?.lots?.find(l=>l.plotId===b.door);
+ if(!lot?.name||![...residentialUnits(lot)].some(u=>u.home===b.home&&u.floor===b.floor&&u.room===b.room))return null;
+ const scope=visualScope,{x:u,y:v,door,home,floor,room}=b;
+ return {key:'birth:entrance',name:lot.name,near:[u,v],detail:'我的出生住宅 · 楼栋入口',
+  aliases:['出生住宅','出生地','出生门牌',...(!book.home?['回家','我的家']:[])],
+  point:()=>{
+   if(society.sessionRejected()||scope!==visualScope||scope!==society.visualReturnScope())return null;
+   const latest=society.tradeSnapshot()?.me?.birthHome;
+   if(latest?.home!==home||latest.door!==door||latest.room!==room||latest.floor!==floor||latest.x!==u||latest.y!==v)return null;
+   const fresh=world.at(u,v)?.lots?.find(l=>l.plotId===door);
+   if(!fresh||![...residentialUnits(fresh)].some(unit=>unit.home===home&&unit.floor===floor&&unit.room===room))return null;
+   return walkable(u,v,0)?[u,v]:null
+  }}
+}
 let destinationEntryCache=null,destinationEntryCacheKey='';
 function destinationEntriesStamp(operating){
+ const birth=society?.tradeSnapshot()?.me?.birthHome;
  const firms=society?.tradeSnapshot()?.firms??[];
  return [
   book.home?.id??'',book.home?.x??'',book.home?.y??'',
+  visualScope??'',birth?.home??'',birth?.x??'',birth?.y??'',birth?.room??'',birth?.floor??'',birth?.door??'',
   firms.map(firm=>firm.name+':'+(firm.sites||[]).join(',')).join('|'),
   regionalBus.finderStatus?.(world)??'',
   JSON.stringify(operating.map(({from,to,line})=>[from,to,line?.route,line?.name])),
@@ -7682,9 +7703,11 @@ function destinationEntries(){
  // canonical place name. This includes the original in-world bank.
  for(const s of southFronts)door(s.plotId,s.name,street[s.plotId],cityNames[s.city]+' · 银杏路',[street[s.plotId]?.[2]]);
  door('shop','喜乐超市',street.shop,'喜乐城 · 银杏路',['超市']);
+ const landmark=birthLandmark();
+ if(landmark)rows.push(landmark);
  if(book.home)rows.push({key:'home:registered',name:book.home.name,near:[book.home.x,book.home.y],
   detail:'我的住所',aliases:['家','回家'],point:()=>[book.home?.x,book.home?.y]});
- else door('home','家门口',street.home,'喜乐城 · 银杏路',['家']);
+ else if(!landmark)door('home','家门口',street.home,'喜乐城 · 银杏路',['家']);
  const descriptors=[...landmarks,...schools];
  for(const q of descriptors)rows.push({key:'door:'+q.id,name:q.name,near:[q.i*width+420,originY(q.j)+360],
   detail:cityNames[q.city]||'喜乐城 · 联邦大道',
@@ -8208,6 +8231,8 @@ function openDestinationFinder(shortcut=null){
    const saved=document.createElement('details'),savedLabel=document.createElement('summary');
    saved.id='destinationSaved';
    savedLabel.textContent='家与喜乐城常用地点';saved.append(savedLabel);
+   const birthEntry=birthLandmark();
+   if(birthEntry)saved.append(button('出生住宅 · '+birthEntry.name,()=>selectFormalDestination(birthEntry.name,birthEntry.point())));
    if(book.home){
     const choice=button('我的住所 · '+book.home.name,()=>{
      const current=resolveMapAccess(book.home.name,[book.home.x,book.home.y]);
@@ -8217,7 +8242,7 @@ function openDestinationFinder(shortcut=null){
     saved.append(choice)
    }
    for(const id of new Set([...Object.keys(oldStreet),...favorites])){
-    if(book.home&&id==='home')continue;
+    if((book.home||birthEntry)&&id==='home')continue;
     const choice=destinationShortcut(id);if(choice)saved.append(choice)
    }
    $('lines').prepend(familiar,shortcuts,saved);
