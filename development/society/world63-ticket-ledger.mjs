@@ -78,7 +78,7 @@ export function ticketLedger({sessionActor,fleet,verifyAdminDuty}){
   if(!event.ok||!event.doorOpen||!event.safe||event.route!==v.route||event.epoch!==a.worldEpoch||
      event.revision!==a.clock.revision||event.version!==a.expectedVersion)return fail('no-live-frame');
   const q=await db.prepare(`INSERT INTO bus_quote
-    SELECT ?,a.rate_id,m.uid,m.cid,m.generation,m.world_epoch,?,f.capture_id,m.receipt,w.version,a.payee,a.amount,0
+    SELECT ?,a.rate_id,m.uid,m.cid,m.generation,m.world_epoch,?,f.capture_id,m.receipt,w.version,a.payee,a.amount,0,NULL
     FROM world63_bus_motion m JOIN bus_active_rate a ON a.epoch=m.world_epoch AND a.line=?
     JOIN world63_bus_vehicle_frames f ON f.world_epoch=m.world_epoch AND f.capture_id=?
     JOIN society_world w ON w.singleton=1 AND w.version=f.world_version
@@ -92,19 +92,27 @@ export function ticketLedger({sessionActor,fleet,verifyAdminDuty}){
   return q?{ok:true,quote:q.id,amount:q.amount,rate:q.rate_id,currency:'federal-coins'}:fail('no-current-quote');
  });
  const accept=run(async(db,a,v,request,env)=>{
-  if(!fields(v,['quote','route'])||!token(v.quote)||!routes.has(v.route))return fail('invalid-acceptance');
+  const waiting=fields(v,['quote','route','sequence','offer']);
+  if((!waiting&&!fields(v,['quote','route']))||!token(v.quote)||!routes.has(v.route)||
+     (waiting&&(!token(v.offer)||!Number.isSafeInteger(v.sequence))))return fail('invalid-acceptance');
   const old=await db.prepare(`SELECT lease FROM bus_ticket WHERE quote=? AND uid=? AND cid=? AND generation=?
     AND epoch=? AND route=?`).bind(v.quote,a.uid,a.cid,a.generation,a.worldEpoch,v.route).first();
   if(old)return {ok:true,leaseId:old.lease,replay:true};
-  const current=await db.prepare(`UPDATE bus_quote SET accepted=1 WHERE id=? AND uid=? AND cid=? AND generation=?
+  const current=await db.prepare(`UPDATE bus_quote SET accepted=1,offer=? WHERE id=? AND uid=? AND cid=? AND generation=?
     AND epoch=? AND route=? AND version=? AND EXISTS(SELECT 1 FROM bus_active_rate a
     WHERE a.rate_id=bus_quote.rate_id AND a.payee=bus_quote.payee AND a.amount=bus_quote.amount)
     AND EXISTS(SELECT 1 FROM world63_bus_vehicle_frames f WHERE f.capture_id=bus_quote.capture)
-    RETURNING id`).bind(v.quote,a.uid,a.cid,a.generation,a.worldEpoch,v.route,a.expectedVersion).first();
+    AND (accepted=0 OR offer IS ?)
+    AND (? IS NULL OR EXISTS(SELECT 1 FROM bus_wait_offer t WHERE t.id=? AND t.sequence=?
+      AND t.uid=bus_quote.uid AND t.cid=bus_quote.cid AND t.generation=bus_quote.generation
+      AND t.epoch=bus_quote.epoch AND t.route=bus_quote.route AND t.rate_id=bus_quote.rate_id
+      AND t.foot=bus_quote.foot AND t.revision=? AND t.issued<=? AND t.expires>?))
+    RETURNING id`).bind(v.offer??null,v.quote,a.uid,a.cid,a.generation,a.worldEpoch,v.route,a.expectedVersion,
+     v.offer??null,v.offer??null,v.offer??null,v.sequence??null,a.clock.revision,a.clock.motionMs,a.clock.motionMs).first();
   if(!current)return fail('expired-quote');
   // The seat insert's AFTER trigger is the only point that posts money.
   // An active seat with a different quote is not a sale of this ticket.
-  const seat=await fleet.board(request,env,v.route);
+  const seat=await fleet.board(request,env,v.route,v.sequence);
   const ticket=await db.prepare('SELECT lease FROM bus_ticket WHERE quote=? AND uid=? AND cid=? AND generation=? AND epoch=?')
     .bind(v.quote,a.uid,a.cid,a.generation,a.worldEpoch).first();
   if(!ticket)return fail('ticket-not-issued');
