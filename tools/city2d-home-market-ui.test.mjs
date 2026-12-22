@@ -6,7 +6,7 @@ import {wards,apartment} from '../site/city2d-atlas.js';
 import {cityNames} from '../site/city2d-cities.js';
 
 const src=readFileSync(new URL('../site/city2d-society.js',import.meta.url),'utf8');
-const start=src.indexOf('   if(data.homeMarket&&(data.preview||world63OwnerPlay)){');
+const start=src.indexOf('if(data.homeMarket&&(data.preview||world63OwnerPlay)){');
 const end=src.indexOf('else if(world63OwnerPlay?homeTiming',start);
 function scene(deposit=10000,extra=[]){
  const calls=[];

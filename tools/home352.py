@@ -49,7 +49,13 @@ window.market352={
   print(p.locator('dialog[open]').inner_text()[-180:])
  def click(name):p.get_by_role('button',name=name).first.tap()
  def unit(n):p.get_by_label('房源',exact=True).select_option(str(n))
- start();panel();unit(6);click('购买 ');click('取消')
+ start();panel();unit(6);click('购买 ')
+ p.evaluate('document.activeElement.blur()')
+ p.wait_for_timeout(6800)
+ assert p.get_by_role('button',name='确认购入').is_visible()
+ assert p.get_by_label('房源',exact=True).input_value()=='6'
+ print('selection survived poll')
+ click('取消')
  assert p.evaluate('market352.snapshot()[4]')==100000
  click('购买 ');click('确认购入')
  p.wait_for_function('market352.snapshot()[5]')
