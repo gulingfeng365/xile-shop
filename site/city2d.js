@@ -1,3 +1,4 @@
+import {sameRun,rideGroups,throughTrip} from './city2d-through-service.js';
 import {previousService,previousLines} from './city2d-apricot-previous.js';
 import {misplacedRailArrival,transitCabinLocation} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
@@ -3633,6 +3634,7 @@ function resumeStreetView(){
 function currentPose(){
  if(indoor())return {scene:'indoor',x,y,locationId:here(),floor,streetX:lastSafeStreet?.x,streetY:lastSafeStreet?.y};
  if(car)return {scene:'drive',x,y,heading};
+ if(autoTrip?.manual)return {scene:'street',x,y};
  if(autoTrip||waypoint?.transit)return {scene:'auto',x,y};
  return {scene:'street',x,y};
 }
@@ -3660,7 +3662,8 @@ function hallWalkAllowed(pose){
 }
 if(visualReturn){
  const flushPose=()=>rememberStreetView(true);
- addEventListener('pagehide',()=>{
+ const checkpointTravel=()=>{
+  if(!mapEntryPainted)return;
   flushPose();
   const pose=visualReturn.pose();
   visualReturn.saveHallWalk?.(()=>sessionStorage,visualScope,pose,society?.tradeSnapshot(),
@@ -3675,10 +3678,11 @@ if(visualReturn){
   saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null,autoTrip,active&&running);
   const waiting=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !silverRide&&(busWait||['verify-wait','verify-approach','approach'].includes(autoTrip?.state))&&canPlanAtFeet();
-  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,busWait,waiting&&running);
- });
- addEventListener('beforeunload',flushPose);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)flushPose()});
+  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,waiting?busWait:null,waiting&&running,(a,b)=>sameRun(cityBuses,a,b));
+ };
+ addEventListener('pagehide',checkpointTravel);
+ addEventListener('beforeunload',checkpointTravel);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpointTravel()});
 }
 const mainFrames=navigationFrameSlot({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),
  advance:t=>frame(t),reset:()=>{last=performance.now()}});
@@ -3749,7 +3753,7 @@ function revealStreetView(){
     tell('已恢复站台候车，正在核对开往'+wait.to+'的列车。');
    }
   }
-  const queued=takeBusQueue(()=>sessionStorage,visualScope,pose);
+  const queued=takeBusQueue(()=>sessionStorage,visualScope,pose,(a,b)=>sameRun(cityBuses,a,b));
   if(queued&&!target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){
    autoTrip=queued;
@@ -6438,7 +6442,7 @@ const silverService={
   if(line&&autoTrip?.legs?.[autoTrip.index]===leg){
    const entry=cityBuses.byKey.get(line.route);
    const pos=entry?.legs.findIndex(l=>l.key===line.route&&l.from===leg.from&&l.to===leg.to);
-   if(pos>=0)for(let i=1;i<entry.legs.length;i++){
+   if(pos>=0)for(let i=1;pos+i<entry.legs.length&&pos+i!==entry.legs.length/2;i++){
     const p=autoTrip.legs[autoTrip.index+i],q=entry.legs[pos+i];
     if(!p||!q||p.line.route!==q.key||p.from!==q.from||p.to!==q.to||q.to===leg.from)break;
     line.throughTo=p.to
@@ -6559,6 +6563,14 @@ function updateAutoTrip(){
    if(silverService.localState(leg.line.route)==='validating'||
       apricotLocal.pendingRoute?.(world,leg.line.route)||
       (leg.line.route===civicFeeder.key&&civicStopPending()))return;
+  }else if(trip.manual){
+   // Use the freshly enumerated curb choices. Manual riders must still press Board.
+   const current=silverService.manual().find(s=>s.line.route===leg.line.route&&s.from===leg.from&&s.to===leg.to&&s.throughTo===leg.throughTo);
+   if(current){
+    autoTrip=null;delete canvas.dataset.autoTrip;
+    if(silverService.wait(current))return;
+    autoTrip=trip
+   }
   }else if(trip.state==='verify-approach'||needsCurbApproach(leg)){
    if(walkingSheetOpen()||footRoutePaused())return;
    // Keep just the approved stop names. Never trust a saved footpath,
@@ -6760,7 +6772,9 @@ function sampleAutomaticTrip(destination,modes){
    longWalk:onlyMetro?newLongWalkingBudget():null});
   if(localMetro&&(onlyMetro||localMetro.score<29))return {from,plan:localMetro};
  }
- const base=tripPlanner.sample(destination,modes);
+ const through=cross&&modes?.has('公交')&&canPlanAtFeet()&&throughTrip(cityBuses,silverService.services(),{x,y},destination,
+  name=>transportStops.get(name),s=>transitPlatformPoint(s,'公交'),walkingStationDistance);
+ const base=through?{from:{x,y},plan:through}:tripPlanner.sample(destination,modes);
  const rail=localMetro??metro2AutoJourney({from:base.from,to:destination,modes,gate:metroStreetGate,
   walk:walkingStationDistance,longWalk:newLongWalkingBudget()});
  const walkOf=plan=>{
@@ -6951,7 +6965,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    ?'室外步行共约 '+Math.round(kilometres(plan.walkingDistance)*1000)+' 米。':'';
   const lastWalk=plan.longEgress?'（已核对步行路径，约 '+Math.round(kilometres(plan.lastWalkDistance)*1000)+' 米）':'';
   if(plan.legs?.length>1){
-   const steps=plan.legs.map(l=>l.line.mode==='地铁'?'步行到 '+l.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车 → 从 A 口走出':'步行到 '+l.from+' → 等实车停稳开门，乘 '+(typeof busNumber==='function'?busNumber(l.line):l.line.label)+' → 在 '+l.to+' 下车');
+   const steps=rideGroups(cityBuses,plan.legs).map(l=>l.line.mode==='地铁'?'步行到 '+l.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车 → 从 A 口走出':'步行到 '+l.from+' → 等实车停稳开门，乘 '+(typeof busNumber==='function'?busNumber(l.line):l.line.label)+' → 在 '+l.to+' 下车');
    const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），下车后会核对剩余步行路线；没有确认可走的路就留在站边。':' → 步行到 '+name+lastWalk+'。已核对换乘和末段步行。';
    tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+totalWalk+steps.join(' → ')+ending+' 本次这些班线不扣费。';
    return
