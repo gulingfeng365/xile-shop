@@ -1,0 +1,114 @@
+--- a/development/society/client-integration.mjs
++++ b/development/society/client-integration.mjs
+@@ -1,3 +1,4 @@
++import {confirmedBusClient} from '../../site/city2d-confirmed-bus.js';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import {readFileSync} from 'node:fs';
+@@ -71,6 +72,9 @@
+   assert.equal(res.headers.get('Cache-Control'),'private, no-store');
+   return res.json();
+  };
++ let view;
++ const boot=()=>confirmedBusClient({endpoint:'/bus',scope:()=> 'a',render:s=>view=s,request:async(_,o)=>Response.json(await call(o.body?JSON.parse(o.body):null))});
++ let client=boot();
+  time(opens-75000);
+  assert.equal((await call()).ok,false);
+  assert.equal((await call({op:'place',x:1,y:1})).code,'invalid-intent');
+@@ -96,7 +100,7 @@
+  time(clock.motionMs+400);
+  const wait={op:'wait',route,sequence:seq+1};
+  blocked=true;assert.equal((await call(wait)).ok,false);blocked=false;
+- const standing=await call(wait);
++ assert.ok(await client.read());assert.ok(await client.wait(route));const standing=JSON.parse(JSON.stringify({...view,ok:true}));
+  assert.equal(standing.state,'waiting',JSON.stringify(standing));
+  assert.deepEqual([standing.from,standing.to],['清河旧坊','喜乐青峰南街']);
+  assert.equal((await call()).state,'waiting');
+@@ -106,18 +110,18 @@
+  assert.equal((await call({...board,sequence:seq})).code,'waiting-intent-changed');
+  const first=await call(board);assert.equal(first.doorOpen,false,JSON.stringify(first));
+  time(clock.motionMs+60);
+- const riding=await call(board);assert.equal(riding.state,'riding',JSON.stringify(riding));
++ assert.ok(await client.advance());assert.ok(view.doorOpen);time(clock.motionMs+60);assert.ok(await client.boardFree());const riding=view;assert.equal(riding.state,'riding',JSON.stringify(riding));
+  assert.equal((await call(board)).leaseId,riding.leaseId);
+  time(clock.motionMs+20000);
+  service=createWorld63BusService(config);
+- const refreshed=await call();
++ client.close();client=boot();assert.ok(await client.read());const refreshed=view;
+  assert.equal(refreshed.leaseId,riding.leaseId);assert.equal(refreshed.vehicleId,riding.vehicleId);
+  assert.notDeepEqual([refreshed.x,refreshed.y],[riding.x,riding.y]);
+  assert.equal((await call(null,reopened)).leaseId,riding.leaseId);
+  const advance={op:'advance'};
+  time(arrival-1);assert.equal((await call(advance)).state,'riding');
+  time(arrival+2);assert.equal((await call(advance)).state,'awaiting-exit');
+- time(arrival+62);const landed=await call(advance);
++ time(arrival+62);assert.ok(await client.advance());const landed=view;
+  assert.equal(landed.state,'walking',JSON.stringify(landed));assert.equal(landed.stop,standing.to);
+  assert.deepEqual([landed.x,landed.y],[(await call()).x,(await call()).y]);
+  assert.equal((await call(board)).state,'walking');
+--- a/development/society/client-ticket-integration.mjs
++++ b/development/society/client-ticket-integration.mjs
+@@ -1,3 +1,4 @@
++import {confirmedBusClient} from '../../site/city2d-confirmed-bus.js';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import {readFileSync} from 'node:fs';
+@@ -100,7 +101,9 @@
+  time(clock.motionMs+400);
+  const wait={op:'wait',route,sequence:seq+1};
+  blocked=true;assert.equal((await call(wait)).ok,false);blocked=false;
+- const standing=await call(wait);
++ let standing;
++ const client=confirmedBusClient({endpoint:'/bus',scope:()=> 'a',render:s=>standing=s,request:async(_,o)=>Response.json(await call(o.body?JSON.parse(o.body):null))});
++ assert.ok(await client.read());assert.ok(await client.wait(route));
+  assert.equal(standing.state,'waiting',JSON.stringify(standing));
+  assert.deepEqual([standing.from,standing.to],['清河旧坊','喜乐青峰南街']);
+  assert.equal((await call()).state,'waiting');
+@@ -221,7 +224,7 @@
+   assert.equal(button.disabled,true);ui.destroy();
+  }
+  assert.equal(ticket.state,'issued',JSON.stringify(ticket));
+- assert.equal(ticket.amount,2);
++ assert.equal(ticket.amount,2);assert.ok(await client.read());assert.equal(standing.leaseId,ticket.leaseId);
+  assert.equal((await callTicket(confirm,reopened)).replay,true);
+  const riding=await call();
+  assert.equal(riding.state,'riding',JSON.stringify(riding));
+--- a/development/society/control-integration.mjs
++++ b/development/society/control-integration.mjs
+@@ -1,3 +1,4 @@
++import {lakeControl} from '../../site/city2d-lake-control.js';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import {readFileSync} from 'node:fs';
+@@ -66,23 +67,26 @@
+ 
+ test('server drives from dry park into shallows and deep water, then accepts a voluntary call and returns uninjured',async t=>{
+  const f=await setup(t);
++ let view;
++ const client=lakeControl({scope:()=> 'a',render:s=>view=s,request:(_,o)=>f.call(o.body?JSON.parse(o.body):null)});
++ assert.ok(await client.read());assert.equal(view.zone,'dry');
+  assert.equal((await f.get()).zone,'dry');
+  assert.equal((await f.send('help')).status,409);
+- assert.equal((await f.send('north')).status,202);
++ assert.ok(await client.steer('north'));
+  const zones=[];
+  for(let n=0;n<36;n++){
+-  if(n%5===4)assert.equal((await f.send('north')).status,202);
++  if(n%5===4)assert.ok(await client.steer('north'));
+   await f.tick();
+-  const status=await f.get();
++  assert.ok(await client.read());const status=view;
+   assert.equal(status.running,true,JSON.stringify(status));
+   zones.push(status.zone);
+   if(status.zone==='deep')break;
+  }
+  assert.ok(zones.includes('shore'));
+  assert.equal(zones.at(-1),'deep');
+- assert.equal((await f.send('help')).status,202);
++ assert.ok(await client.help());assert.ok(view.assisting);
+  while(f.waits.length)await f.tick();
+- const done=await f.get();
++ assert.ok(await client.read());assert.equal(view.zone,'dry');const done=await f.get();
+  assert.equal(done.reason,'ashore');
+  assert.equal(done.zone,'dry');
+  assert.equal((await f.current()).health,6);
