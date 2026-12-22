@@ -51,10 +51,11 @@ export function perform(s,p,a,spot,check,now=s.now,shift=p,actorId){
    if(kin.pending==='later')kin.closeness--;
    delete kin.pending;return done('好，我自己安排。')
   }
-  const home=national&&p.lease?.until>s.tick&&apartment(p.lease.unit);
+  const residence=p.homeTitle??(p.lease?.until>s.tick?p.lease:null);
+  const home=national&&residence&&apartment(residence.unit);
   check(spot.room==='street'&&Math.hypot(spot.x-coreX-160,spot.y-coreY-200)<78||spot.relativePresent||
-   home&&spot.room===home.id+':1','请到银杏路家门口或租住房一楼');
-  if(home&&spot.room===home.id+':1')book.familyHelp={city:home.city,day};
+   home&&spot.room===home.id+':'+(residence.floor??1),'请到银杏路家门口或自有、在租公寓所在楼层');
+  if(home&&spot.room===home.id+':'+(residence.floor??1))book.familyHelp={city:home.city,day};
   delete kin.pending;kin.closeness++;
   p.energy=Math.min(100,(p.energy??75)+6);
   return done(task+' · '+reply,hobby)

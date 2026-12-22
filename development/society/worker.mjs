@@ -1,3 +1,5 @@
+import {world63VisualReturnScope} from './world63-visual-return.mjs';
+import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
 import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
@@ -40,6 +42,7 @@ export async function sample(env){
 export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
+ const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
 
@@ -53,6 +56,10 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
+  if(env[existingWorld63]&&command?.type==='homeMarket'){
+   const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
+   if(!scope||scope!==command.scope)throw new RuleError('角色已变化，请重新核对住房报价')
+  }
   if(env[existingWorld63]&&command?.type==='attemptSpecial')throw new RuleError('正式街区须先核实实际车辆；此车型演练只在隔离试玩版开放。');
  if(env[existingWorld63]&&command?.type==='highway'&&command.op==='board')
   throw new RuleError('正式车辆须从实际车门上车。');
@@ -179,7 +186,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
      !s.people[user].incident&&!s.people[user].armory?.case;
-    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
+    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
@@ -226,6 +233,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }

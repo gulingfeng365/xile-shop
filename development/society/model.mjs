@@ -1,3 +1,4 @@
+import {settleHome} from './home-market.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {armorTiers} from '../../site/city2d-gear-catalog.js';
 import {sceneCondition} from './player-scene-condition.mjs';
@@ -348,7 +349,7 @@ function collectFullShift(p,w,job,period,xp){
  p.xp[p.firm]=xp+1;p.work=null;
  return earned
 }
-export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false){
+export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false){
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
@@ -396,9 +397,14 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'flight':[delta,message]=dispatchFlight(s,p,a,spot,check);break
  case 'reportIn':case 'dutyPay':case 'cancelDuty':
   [delta,message]=publicShift(s,p,id,a,check,period);break
+ case 'homeMarket':{
+  check(homeMarketEnabled,'本环境未开放公寓交易');
+  [delta,message]=settleHome(s,id,a,check);break
+ }
  case 'lease':{
+  check(!homeMarketEnabled&&!p.homeTitle,'请按公寓交易页的新报价办理');
   check(Number.isInteger(a.unit)&&wards[a.unit]&&(!p.lease||p.lease.until<=s.tick),'请先等当前租期结束');
-  check(!Object.values(s.people).some(q=>q.lease?.unit===a.unit&&q.lease.until>s.tick),'这套住房已被租用');
+  check(!Object.values(s.people).some(q=>q.homeTitle?.unit===a.unit||q.lease?.unit===a.unit&&q.lease.until>s.tick),'这套住房已被租用');
   const house=apartment(a.unit);
   if(house.city<towns.length){
    const landlord=s.firms[house.city*12+9];
@@ -414,7 +420,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   check(!p.tram,'请先结束值乘');
   message=habitAction(p,a,check,s.now);p.habitAt??=s.now;break;
  case 'rest':
-  check(!w&&!p.assignment&&(p.lease?.until>s.tick||Number.isInteger(a.city)&&s.districts[a.city]?.housingUntil>s.tick)&&p.rested!==s.tick&&p.energy<100);
+  check(!w&&!p.assignment&&(!!p.homeTitle||p.lease?.until>s.tick||Number.isInteger(a.city)&&s.districts[a.city]?.housingUntil>s.tick)&&p.rested!==s.tick&&p.energy<100);
   recover(p,15);p.rested=s.tick;p.energy=Math.min(100,p.energy+30);message='休息后体力 '+p.energy;break;
  case 'study':
  case 'clinic':{
@@ -736,7 +742,7 @@ export function view(s,id,focus){
    proof:agent||boss||audit?c.proof:[],reply:agent||audit?(c.reply||''):c.reply?'已处理':'',appeal:c.appeal,published:c.published,result:c.result})
  }
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>privateListingView(p.offer,k===id,id,s.now));
- const occupied=Object.values(s.people).filter(p=>p.lease?.until>s.tick).map(p=>p.lease.unit);
+ const occupied=Object.values(s.people).flatMap(p=>p.homeTitle?[p.homeTitle.unit]:p.lease?.until>s.tick?[p.lease.unit]:[]);
  const reunions=reunionAgenda(s,me);
  return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:[],...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,...f},i)=>({...f,loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,

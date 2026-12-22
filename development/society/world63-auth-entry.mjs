@@ -1,3 +1,4 @@
+import {homeMarketView} from './home-market.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
 // Independent namespaced release candidate. No origin proxy, mutable command,
 // player presence, account bootstrap, Cron, or new world state.
@@ -94,6 +95,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  const epoch=await readWorld63Epoch(env.XILE_DB);
  const visualReturnScope=ownerVisualReturn
   ?await world63VisualReturnScope(env.XILE_DB,user,state.people[user],epoch):null;
+ if(visualReturnScope)projected.homeMarket=homeMarketView(state,user);
  const superWalk=ownerSuperWalk===true&&typeof env.XILE_OWNER_UID==='string'&&
   env.XILE_OWNER_UID.length>0&&user===env.XILE_OWNER_UID&&!authority.clock.paused&&
   !projected.me.suspended&&!projected.me.incident;
