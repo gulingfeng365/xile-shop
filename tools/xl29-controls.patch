@@ -9,12 +9,12 @@
  import {createHash} from 'node:crypto';
  import {apricotTiming} from '../../site/city2d-apricot-timing.js';
  import {apricotLines} from '../../site/city2d-apricot-lines.js';
--test('R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
-+for(const mode of ['leave','ride'])test(mode+' R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
+-for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
++for(const [mode,offline] of [['leave',false],['ride',false],['resume',true]])test(mode+' R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
   const env=sandbox();t.after(()=>env.db.close());const {db}=env;
   const start=1_802_480_205_842,clock={worldMs:start,paused:true,rate:0,revision:1};
   Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
-@@ -71,6 +72,9 @@
+@@ -79,6 +80,9 @@
    assert.equal(res.headers.get('Cache-Control'),'private, no-store');
    return res.json();
   };
@@ -24,12 +24,12 @@
   time(opens-75000);
   assert.equal((await call()).ok,false);
   assert.equal((await call({op:'place',x:1,y:1})).code,'invalid-intent');
-@@ -96,28 +100,37 @@
+@@ -104,11 +108,20 @@
   time(clock.motionMs+400);
   const wait={op:'wait',route,sequence:seq+1};
   blocked=true;assert.equal((await call(wait)).ok,false);blocked=false;
 - const standing=await call(wait);
-+ assert.ok(await client.read());assert.ok(await client.wait(route));const standing=JSON.parse(JSON.stringify({...view,ok:true}));
++ assert.ok(await client.read());assert.ok(await client.wait(route));const standing=view;
   assert.equal(standing.state,'waiting',JSON.stringify(standing));
   assert.deepEqual([standing.from,standing.to],['清河旧坊','喜乐青峰南街']);
   assert.equal((await call()).state,'waiting');
@@ -46,23 +46,42 @@
   const board={op:'board',route,sequence:standing.seq};
   time(opens+1500);
   assert.equal((await call({...board,sequence:seq})).code,'waiting-intent-changed');
+@@ -118,12 +131,12 @@
+  }
   const first=await call(board);assert.equal(first.doorOpen,false,JSON.stringify(first));
   time(clock.motionMs+60);
 - const riding=await call(board);assert.equal(riding.state,'riding',JSON.stringify(riding));
 + assert.ok(await client.advance());assert.ok(view.doorOpen);time(clock.motionMs+60);assert.ok(await client.boardFree());const riding=view;assert.equal(riding.state,'riding',JSON.stringify(riding));
   assert.equal((await call(board)).leaseId,riding.leaseId);
+  if(offline)assert.equal(db.prepare('SELECT external_count FROM world63_bus_board_evidence').get().external_count,34);
   time(clock.motionMs+20000);
-  service=createWorld63BusService(config);
+  service=offline?owner.handle:createWorld63BusService(config);
 - const refreshed=await call();
 + client.close();client=boot();assert.ok(await client.read());const refreshed=view;
   assert.equal(refreshed.leaseId,riding.leaseId);assert.equal(refreshed.vehicleId,riding.vehicleId);
   assert.notDeepEqual([refreshed.x,refreshed.y],[riding.x,riding.y]);
   assert.equal((await call(null,reopened)).leaseId,riding.leaseId);
-  const advance={op:'advance'};
+@@ -131,6 +144,7 @@
   time(arrival-1);assert.equal((await call(advance)).state,'riding');
-  time(arrival+2);assert.equal((await call(advance)).state,'awaiting-exit');
-- time(arrival+62);const landed=await call(advance);
-+ time(arrival+62);assert.ok(await client.advance());const landed=view;
+  if(offline){
+   assert.equal((await call({op:'onFrame'})).code,'invalid-intent');
++  client.suspend();
+   time(arrival+2);
+   complete=false;assert.equal((await owner.onFrame(env)).ok,false);complete=true;
+   const firstFrame=owner.onFrame(env);
+@@ -140,12 +154,13 @@
+   assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:1,opened:1});
+   time(arrival+3600000);
+   assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:0,opened:0});
+-  assert.equal((await call(null,reopened)).state,'awaiting-exit');
++  assert.ok(await client.resume());assert.equal(view.state,'awaiting-exit');
++  assert.equal(view.leaseId,riding.leaseId);assert.equal(view.vehicleId,riding.vehicleId);
+  }else{
+   time(arrival+2);assert.equal((await call(advance)).state,'awaiting-exit');
+   time(arrival+62);
+  }
+- const landed=await call(advance);
++ assert.ok(await client.advance());const landed=view;
   assert.equal(landed.state,'walking',JSON.stringify(landed));assert.equal(landed.stop,standing.to);
   assert.deepEqual([landed.x,landed.y],[(await call()).x,(await call()).y]);
   assert.equal((await call(board)).state,'walking');
