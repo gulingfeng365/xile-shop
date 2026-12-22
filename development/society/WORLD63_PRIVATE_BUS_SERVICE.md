@@ -1,0 +1,27 @@
+# 私有地面公交联调接口
+
+供隔离场景所有者调用。未在 Worker 挂载路径，未在正式 D1 执行 world63-bus-motion.sql。禁止把测试 SQL 直接当成生产迁移。
+
+## 绑定
+
+用 createWorld63BusService({world,db,numbers,readSurface}) 建立实例，复用至地图版本变更。db 必须与 env.XILE_DB 是同一实例。numbers 是需要预先勘路的杏花长线编号。全量勘路耗时，禁止放在每次请求中。返回的处理函数使用标准 Request、env，响应为 private, no-store 的 JSON。服务器按原有 cookie 会话核验 UID、CID、世代、世界纪元、时钟和世界版本。请求的查询参数不参与身份、坐标、钟表和车门判断。
+
+readSurface(frame, vehicleId) 只能由可信场景提供。vehicleId 为空时检查步行。返回 complete、epoch、revision、worldVersion、motionMs、version、bodies 和上车时的 availableSeats。bodies 应包括该时点未被当前车队模拟的其它车辆、静止车辆和行人等真实障碍，不包含当前人物自己的脚点；座位清单只能读取该实车的合法空位。缺少场景或座位即拒绝对应操作。隔离用例注入测试障碍和测试余座，上线前必须替换并让外部占用变更与签发处于同一个可核验的事务边界。
+
+## 调用顺序
+
+GET 只读取持久位置、候车或同车座位。POST 限同源 application/json，最多 512 字节。输入只允许下表所列字段。除 op、route、sequence、direction 外，不接收凭证、实体、坐标、余额、时钟或车门字段。
+
+| op | 额外字段 | 行为 |
+| --- | --- | --- |
+| place | 无 | 从本架构启用后原登记事务产生的落点开始，一人一次。无旧地址补录 |
+| step | direction、sequence | 东西南北之一，用 east、west、south、north。序号为上一 seq 加一，半米一步，最少 340 运动毫秒 |
+| wait | route、sequence | 选当前方向的实际区段，序号为上一 seq 加一。距真实站台至多半米并且短接路段可通行时才对齐持久脚点 |
+| advance | 无 | 复核当前状态，候车时采样实车，抵达后采样同一车次的站台并尝试下车。不会主动上车 |
+| board | route、sequence | 使用当前候车 route 和当前 seq。必须连续观测同一辆车在同一站稳停、右门和实际上下车通道均畅通，且存在可用座位 |
+
+步行离站或登车都会在同一事务中清掉候车意图。采样间隔必须正且不超过 200 运动毫秒，至少 40 毫秒连续静止才可开门。服务端调度仍需覆盖到站窗口，不能用客户端补报过去的时间。当前只支持非折返的单个区段。未接通持续调度、错过下车窗口的补救、跨区段、终点站以及时钟换版。没有扣费逻辑。
+
+## 验证
+
+从仓库根目录运行 CITY_NATIONAL=1 node --test development/society/world63-bus-service.test.mjs 。重建 R348 的住宅目录和布局，两份哈希都与 tools/birth-release348.mjs 对齐。用隔离账号正式登记，经过 172 个真实半米步进及最后 3 个地图单位的站台对齐，乘杏花北苑 7 路清河旧坊到喜乐青峰南街；重建服务实例后，原会话与同账号另一会话都能读取原车原座。另测拒绝自报坐标、异源提交、错误序号、站边占用和早到下车。仅使用隔离 SQLite 和可控双相时钟，未操作生产数据。

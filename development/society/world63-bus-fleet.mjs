@@ -2,6 +2,7 @@
 // R357 routes are independent of retired apricot-north-bus:06 geometry.
 import {surveyLine,fleet} from '../../site/city2d-apricot-network.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {clearDriveHull} from '../../site/city2d-drive-ground.js';
 import {streetBusAccess} from '../../site/city2d-vehicles.js';
@@ -148,13 +149,13 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   WHERE r.uid=? AND r.cid=? AND r.generation=? AND r.world_epoch=? AND r.topology_version=?
    AND r.delivered_motion_ms IS NULL AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)`)
   .bind(a.uid,a.cid,a.generation,a.worldEpoch,topology,a.expectedVersion).first();
- const privateAction=fn=>async(req,env,key)=>{
+ const privateAction=fn=>async(req,env,key,guard)=>{
   if(env?.XILE_DB!==db||ground(world)!==revision)return denied('invalid-scene');
   try{
    const a=await sessionActor(req,env);
    if(!a.ok)return a;
    if(!natural(a.clock.motionMs))return denied('motion-clock-required');
-   return await fn(req,env,a,key);
+   return await fn(req,env,a,key,guard);
   }catch{return denied('seat-operation-unavailable')}
  };
  const geometry=crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([topology,revision,apricotLines,apricotTiming])))
@@ -171,7 +172,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   const motion=streetMotion({db,world,digest:await geometry,clearPath});
   return motion[op](db,a,intent);
  });
- const board=privateAction(async(req,env,a,key)=>{
+ const board=privateAction(async(req,env,a,key,guard)=>{
   if(!byRoute.has(key))return denied('invalid-service');
   const current=await active(a);
   if(current)return current.route_key===key?{ok:true,leaseId:current.lease_id,replay:true}:denied('already-riding');
@@ -190,6 +191,8 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   const point=table.points.get(run.from),end=table.points.get(run.to);
   if(!row||row.topology!==await geometry||row.motion_ms>event.motionMs||row.world_ms>event.worldMs||Math.hypot(row.x-point.x,row.y-point.y)>12)
    return denied('verified-foot-required');
+  if(guard!==undefined&&(row.seq!==guard||!await db.prepare('SELECT 1 FROM world63_bus_wait WHERE receipt=? AND route=?')
+    .bind(row.receipt,key).first()))return denied('waiting-intent-changed');
   const frame=frameOf(a);
   const surface=await readSurface(frame,event.vehicleId);
   if(!exactSurface(frame,surface)||surface.version!==event.surfaceVersion||
@@ -252,5 +255,65 @@ export function serverCityFleet({world,db,numbers,readSurface}){
    .bind(event.worldMs,event.motionMs,held.lease_id,event.version,event.id).first();
   return done?{ok:true,state:'arrived',stop:held.to_stop}:denied('stale-exit');
  });
- return Object.freeze({capture:invoke(true),read,board,resume,release,place:walk('place'),step:walk('step')});
+ const status=privateAction(async(req,env,a)=>{
+  const row=await db.prepare(`SELECT m.x,m.y,m.seq,m.lease,w.route FROM world63_bus_motion m
+    LEFT JOIN world63_bus_wait w ON w.receipt=m.receipt
+    WHERE m.uid=? AND m.cid=? AND m.generation=? AND m.world_epoch=? AND m.topology=? AND m.revision=?
+    AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)`)
+   .bind(a.uid,a.cid,a.generation,a.worldEpoch,await geometry,a.clock.revision,a.expectedVersion).first();
+  if(!row)return denied('position-not-established');
+  if(row.lease){
+   const seat=await resume(req,env);
+   return seat.ok&&seat.leaseId===row.lease?seat:denied('seat-revalidation-required');
+  }
+  const run=byRoute.get(row.route)?.run;
+  if(row.route&&!run)return denied('service-changed');
+  return {ok:true,state:run?'waiting':'walking',x:row.x,y:row.y,seq:row.seq,
+   ...(run?{route:row.route,from:run.from,to:run.to}:{})};
+ });
+ const wait=privateAction(async(req,env,a,{route,sequence})=>{
+  const info=byRoute.get(route);
+  if(!info||!natural(sequence))return denied('invalid-service');
+  const {table,run}=info,next=table.runs[table.runs.indexOf(run)+1];
+  if(!next||next.dir!==run.dir)return denied('terminal-unavailable');
+  const motion=streetMotion({db,world,digest:await geometry,clearPath});
+  const row=await motion.foot(a),target=table.points.get(run.from);
+  if(!row||!row.seq||row.seq+1!==sequence||!target)return denied('stale-approach');
+  const distance=Math.hypot(row.x-target.x,row.y-target.y);
+  if(distance>12||a.clock.motionMs-row.motion_ms<Math.ceil(340*distance/12)||
+    a.clock.worldMs<row.world_ms)return denied('not-at-platform');
+  const steps=Math.max(1,Math.ceil(distance));
+  for(let n=0;n<=steps;n++){
+   const x=row.x+(target.x-row.x)*n/steps,y=row.y+(target.y-row.y)*n/steps,tile=world.at(x,y);
+   if(!tile||tile.lake||tile.network?.tunnel||blocker('street',x,y,world,true)||
+      pedestrianRoadPlace(tile,x,y)==='road')return denied('unsafe-platform');
+  }
+  if(!await clearPath(a,row,target))return denied('obstructed-platform');
+  const receipt=crypto.randomUUID();
+  const saved=await db.prepare(`INSERT INTO world63_bus_wait(prior,receipt,route,x,y,motion_ms,world_ms)
+   SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
+   AND EXISTS(SELECT 1 FROM world63_bus_motion WHERE receipt=? AND lease IS NULL) RETURNING route`)
+   .bind(row.receipt,receipt,route,target.x,target.y,a.clock.motionMs,a.clock.worldMs,a.expectedVersion,row.receipt).first();
+  return saved?{ok:true,state:'waiting',from:run.from,to:run.to,route,seq:sequence,x:target.x,y:target.y}:denied('step-race');
+ });
+ const tick=async(req,env,boardNow=null)=>{
+  const state=await status(req,env);
+  if(!state.ok)return state;
+  if(boardNow&&state.state==='waiting'&&(boardNow.route!==state.route||boardNow.sequence!==state.seq))return denied('waiting-intent-changed');
+  if(state.state==='waiting'){
+   const frame=await invoke(true)(req,env,state.route);
+   if(!frame.ok&&frame.code!=='vehicle-unavailable')return frame;
+   if(!boardNow||!frame.doorOpen)return {...state,doorOpen:!!frame.doorOpen};
+   const result=await board(req,env,state.route,state.seq);
+   return result.ok?status(req,env):result;
+  }
+  if(state.state!=='awaiting-exit')return state;
+  const {table,run}=byRoute.get(state.route);
+  const next=table.runs[table.runs.indexOf(run)+1];
+  const frame=await invoke(true)(req,env,next.r.key);
+  if(!frame.ok||!frame.doorOpen)return state;
+  const result=await release(req,env);
+  return result.ok?{...await status(req,env),stop:result.stop}:result;
+ };
+ return Object.freeze({capture:invoke(true),read,board,resume,release,status,wait,tick,place:walk('place'),step:walk('step')});
 }

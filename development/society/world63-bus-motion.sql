@@ -102,3 +102,20 @@ CREATE TABLE IF NOT EXISTS world63_bus_vehicle_frames(
  capture_id TEXT NOT NULL UNIQUE,body TEXT NOT NULL CHECK(json_valid(body)),
  PRIMARY KEY(world_epoch,vehicle_id)
 );
+
+-- Intent and the final short alignment are committed together. Only this
+-- exact stationary cursor can authorize the next private boarding action.
+CREATE TABLE IF NOT EXISTS world63_bus_wait(
+ prior TEXT NOT NULL UNIQUE, receipt TEXT PRIMARY KEY, route TEXT NOT NULL,
+ x REAL NOT NULL,y REAL NOT NULL,motion_ms INTEGER NOT NULL,world_ms INTEGER NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS world63_wait_on_arrival AFTER INSERT ON world63_bus_wait BEGIN
+ UPDATE world63_bus_motion SET seq=seq+1,receipt=NEW.receipt,x=NEW.x,y=NEW.y,
+  motion_ms=NEW.motion_ms,world_ms=NEW.world_ms
+ WHERE receipt=NEW.prior AND lease IS NULL AND motion_ms<=NEW.motion_ms AND world_ms<=NEW.world_ms;
+ SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'stale-platform') END;
+END;
+CREATE TRIGGER IF NOT EXISTS world63_leave_platform AFTER UPDATE OF receipt ON world63_bus_motion
+WHEN OLD.receipt<>NEW.receipt BEGIN
+ DELETE FROM world63_bus_wait WHERE receipt=OLD.receipt;
+END;
