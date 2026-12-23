@@ -7071,15 +7071,28 @@ function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,slice
   pairs.add(pair);
   candidates.push({leg,start,end,lower:access+exit});
  }
- const prove=(a,b)=>surveyBoardingWalk(a,b,{width,passable,roadway,sliceMs});
+ // The previous four pairs could spend eight searches on the same
+ // blocked curb. Count unique directed walks instead, for this preview only.
+ const approaches=new Map(),exits=new Map(),keyOf=p=>p.x+','+p.y;
+ let remaining=8;
+ function* prove(cache,curb,a,b){
+  const key=keyOf(curb);
+  if(!cache.has(key)){
+   if(!remaining)return null;
+   remaining--;
+   yield;
+   const proof=yield* surveyBoardingWalk(a,b,{width,passable,roadway,sliceMs});
+   cache.set(key,proof)
+  }
+  return cache.get(key)
+ }
  let best=null;
- for(const {leg,start,end,lower} of candidates.sort((a,b)=>a.lower-b.lower).slice(0,4)){
-  if(best&&lower>=best.walkingDistance)break;
-  yield;
-  const approach=yield* prove(from,start);
-  if(!approach||approach.distance+gap(end,to)>=direct)continue;
-  yield;
-  const exit=yield* prove(end,to);
+ for(const {leg,start,end,lower} of candidates.sort((a,b)=>a.lower-b.lower)){
+  if(lower>=(best?.walkingDistance??direct))break;
+  if(exits.get(keyOf(end))===null)continue;
+  const approach=yield* prove(approaches,start,from,start);
+  if(!approach||approach.distance+gap(end,to)>=(best?.walkingDistance??direct))continue;
+  const exit=yield* prove(exits,end,end,to);
   if(!exit)continue;
   const total=approach.distance+exit.distance;
   if(total<(best?.walkingDistance??direct))best={...leg,kind:'bus',legs:leg.legs??[leg],accessProof:approach,
