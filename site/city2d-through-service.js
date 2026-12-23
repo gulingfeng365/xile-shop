@@ -60,9 +60,13 @@ export function throughTrip(book,services,from,destination,station,platform,walk
  for(const c of candidates.sort((a,b)=>a.gap-b.gap)){
   if(c.gap>=(best?.walkingDistance??direct))break;
   const a=check(approaches,c.start,from,c.start);
-  if(!Number.isFinite(a)||a<0)continue;
+  // A corrected origin may shorten the measured path. Check each curb
+  // independently; a detour at the other end cannot prove this walk.
+  if(!Number.isFinite(a)||a<0||a<dist(from,c.start)-1e-6)continue;
+  const exitGap=dist(c.end,destination);
+  if(a+exitGap>=(best?.walkingDistance??direct))continue;
   const b=check(exits,c.end,c.end,destination);
-  if(!Number.isFinite(b)||b<0||a+b<c.gap-1e-6||a+b>=(best?.walkingDistance??direct))continue;
+  if(!Number.isFinite(b)||b<0||b<exitGap-1e-6||a+b>=(best?.walkingDistance??direct))continue;
   best={kind:'bus',...c.legs[0],to:c.legs.at(-1).to,legs:c.legs,walkingDistance:a+b}
  }
  return best

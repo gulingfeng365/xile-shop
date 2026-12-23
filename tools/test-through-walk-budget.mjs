@@ -72,3 +72,12 @@ test('a longer lower bound does not consume the remaining budget',()=>{
  assert.equal(result?.to,'C0');
  assert.deepEqual(calls,[[100,1600],[3700,5100]]);
 });
+
+test('a detour on one side cannot cover an impossible shortcut on the other',()=>{
+ // Each walk spans 400 units. Their sum can look valid even if one is short.
+ for(const [approach,exit] of [[370,480],[480,370]]){
+  const trip=plan([[500,5500]],(a,b)=>a===origin?approach:exit);
+  assert.equal(trip,null);
+ }
+ assert.equal(plan([[500,5500]],()=>400)?.walkingDistance,800);
+});
