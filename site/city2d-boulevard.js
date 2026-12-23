@@ -239,6 +239,12 @@ export function trackScene(c,tile,t,direction,actors,lights){
      const x=tile.x+u,y=tile.y+v;
      const left=tile.x+(road.edge<0?360:0);
      const tramBody=tramGroundBody(x,y,d,road.edge?{left,right:left+480}:null);
+     // A vehicle advances one 1260-unit spacing per clock cycle. Cancel
+     // that wrap so crossing a tile or a dwell boundary keeps its identity.
+     if(tramBody){
+      const slot=Math.round((u+road.n*840-631-travel*d)/1260)-d*clock.cycle;
+      tramBody.id='tram/'+road.city+'/'+d+'/'+slot
+     }
      actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,draw:()=>{
       c.save();
       if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}

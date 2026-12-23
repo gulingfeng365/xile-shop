@@ -2349,6 +2349,9 @@ function draw(t){
    const combatSolids=[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered)
     .map(record=>localRoadBody({...record.spot,angle:record.spot.heading,style:cars[record.model][4],depotKey:record.key})).filter(Boolean);
    const solid=[...obstacles,...crossers,...combatSolids,...localBuses.map(localRoadBody).filter(Boolean)];
+   // Use this frame's clipped train bodies before either traffic pass.
+   // The driven cab is already excluded by trackScene.
+   if(world63OwnerPlay)for(const a of actors)if(a.tramBody)solid.push(a.tramBody);
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,busPhase,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];

@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {trackScene} from '../site/city2d-boulevard.js';
+import {railY,avenues,corridor} from '../site/city2d-corridors.js';
+import {tramLength} from '../site/city2d-vehicles.js';
+import {createRoadContactEpisodes,createRoadClearance,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
+import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
+
+const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+const start=src.indexOf('const solid=[...obstacles,...crossers,...combatSolids');
+const end=src.indexOf('const busPriority=',start);
+assert.ok(start>0&&end>start);
+const solids=runInNewContext('(actors,world63OwnerPlay=true)=>{const obstacles=[],crossers=[],combatSolids=[],localBuses=[],localRoadBody=v=>v;'+src.slice(start,end)+'return solid}');
+const ctx=new Proxy({orbit:0},{get:(c,k)=>c[k]??(()=>{})});
+const road=avenues[0];
+function scene(t,dir,ns=[3,4,5]){
+ const actors=[];
+ for(const n of ns)trackScene(ctx,{x:840*n,y:0,avenue:corridor(road.left+n,road.j)},t,dir,actors);
+ return actors
+}
+const footprint=v=>({...roadVehicleFootprint(v),level:v.level??'surface',kind:'car',route:v.route});
+const car=(x,y,level='surface')=>({x,y,angle:Math.PI/2,route:'v1/tram-check',axis:1,d:1,style:'sedan',level});
+test('scheduled trams reach ambient traffic in the same frame',()=>{
+ const actors=scene(0,-1);
+ const train=actors.find(a=>a.x===4*840+631).tramBody;
+ const solid=solids([{draw(){}},...actors]);
+ assert.ok(solid.includes(train));
+ assert.equal(solids(actors,false).length,0);
+ assert.equal(solids(scene(0,1)).some(b=>b.c===1),false);
+ const spawn=createAmbientMotion();
+ const v=car(train.x,train.y);
+ assert.equal(spawn([v],0,{solid,footprint}).length,0);
+ assert.equal(spawn([car(v.x,v.y,'underpass')],40,{solid,footprint}).length,1);
+});
+test('a road car brakes for the painted tram and moves again when it leaves',()=>{
+ const solid=solids(scene(0,-1));
+ const clear=createRoadClearance(),x=4*840+631;
+ const train=scene(0,-1).find(a=>a.x===x).tramBody;
+ let held;
+ for(let t=0;t<=1400;t+=40){
+  [held]=clear([car(x,railY(1)-150+t*.18)],solid,t,footprint);
+  assert.ok(held);
+  assert.ok(!stationaryRoadOverlap(footprint(held),train));
+ }
+ assert.ok(held.brake);
+ let after;
+ for(let t=1440;t<=4800;t+=40)[after]=clear([car(x,railY(1)+250)],[],t,footprint);
+ assert.ok(after.y>railY(1)+70,JSON.stringify({held,after}));
+});
+test('one contact identity across tile and clock boundaries in either direction',()=>{
+ for(const d of [-1,1]){
+  const tracker=createRoadContactEpisodes();
+  let prior;
+  const offset=d===1?0:2800;
+  for(let t=0;t<=6460;t+=20){
+   const list=scene(t+6400-offset,-d,[2,3,4,5,6,7]).filter(a=>a.tramBody);
+   const train=list.find(a=>Math.abs(a.x-(prior?.x??3991))<10);
+   assert.ok(train,JSON.stringify({d,t,x:prior?.x,list:list.map(a=>a.x)}));
+   assert.ok(Math.abs(train.tramBody.halfLength-tramLength/2)<1e-8);
+   assert.equal(tracker.enter(train.tramBody),t===0);
+   prior=train;
+  }
+  tracker.observe(footprint(car(prior.x,prior.y+300)),[prior.tramBody]);
+  assert.equal(tracker.enter(prior.tramBody),true);
+ }
+});
