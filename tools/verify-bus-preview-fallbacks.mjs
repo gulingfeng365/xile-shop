@@ -1,5 +1,7 @@
 // Run with CITY_NATIONAL=1. --all-stops covers all starts.
 // --blocked-exit reverses the obstacle scenario to exercise the final walk.
+// --both blocks the nearest boarding and exit platforms simultaneously.
+// --guards also checks closed access, a changed scope and loss of the original bus.
 // No game account or deployment. Use real route geometry and a controlled
 // obstruction at the nearest stop to exercise the asynchronous page planner.
 import assert from 'node:assert/strict';
@@ -24,8 +26,9 @@ const list=Object.keys(survey).map(id=>{
 });
 const n=crosstown({list},stations);
 const platform=name=>n.point(stations.get(name));
-const blockedExit=process.argv.includes('--blocked-exit');
-const stats={blockedExit,lines:0,checks:0,alternate:0,anotherRoute:0,noRoute:0};
+const both=process.argv.includes('--both'),blockedExit=both||process.argv.includes('--blocked-exit');
+const guards=process.argv.includes('--guards'),otherScope='b'.repeat(64);
+const stats={blockedExit,both,guards,lines:0,checks:0,alternate:0,otherPair:0,noRoute:0};
 const advance=runInNewContext(src.slice(src.indexOf('function continueCityBus('),
  src.indexOf('if(world63OwnerPlay)for(',src.indexOf('function continueCityBus(')))+'\ncontinueCityBus');
 const scope='a'.repeat(64),world={busGroundRevision:()=>1};
@@ -38,6 +41,12 @@ function validateChain(plan,from,to,passable){
  const trip={...plan,state:'approach',scope,destination,index:0,leg:plan.legs[0]};
  let pose={scene:'auto',...from,at:50};
  saveBusQueue(()=>storage,scope,pose,trip,null,true,continues);
+ if(guards){
+  assert.equal(takeBusQueue(()=>storage,otherScope,pose,continues),null);
+  saveBusQueue(()=>storage,scope,pose,trip,null,true,continues);
+  assert.equal(takeBusQueue(()=>storage,scope,{...pose,x:pose.x+1},continues),null);
+  saveBusQueue(()=>storage,scope,pose,trip,null,true,continues);
+ }
  const walking=takeBusQueue(()=>storage,scope,pose,continues);
  assert.equal(walking?.state,'verify-approach');
  assert.equal(walking.runToStop,true);
@@ -61,6 +70,23 @@ function validateChain(plan,from,to,passable){
  assert.ok(persistBoardedRide(storage,scope,initial,queue));
  const saved=readBoardedRide(storage,scope);
  assert.equal(saved.autoTrip.legs.length,plan.legs.length);
+ if(guards){
+  assert.equal(readBoardedRide(storage,otherScope),null);
+  assert.equal(restoreBoardedRide(saved,otherScope),null);
+  if(plan.legs.length>1){
+   for(const missing of [
+    ()=>null,
+    (route,time)=>({...poseAt(route,time),vehicleId:'different'}),
+    (route,time)=>({...poseAt(route,time),stopped:false}),
+    (route,time)=>({...poseAt(route,time),groundRevision:2})
+   ]){
+    const held=restoreBoardedRide(saved,scope);
+    advance(held,held.arrivalPhase,n.book,missing);
+    assert.equal(held.key,key);
+    assert.equal(held.arrivalPhase,bus.arrivalPhase);
+   }
+  }
+ }
  const ride=restoreBoardedRide(saved,scope);
  assert.ok(ride.runAfterRide);
  for(let i=1;i<plan.legs.length;i++){
@@ -84,19 +110,28 @@ function validateChain(plan,from,to,passable){
 }
 function check(e,base,k,count){
  const first=base+k,last=base+count;
- const blocked=blockedExit?last:first,adjacent=blockedExit?last-1:first+1;
- const a=n.point(e.stops[blocked]),b=n.point(e.stops[adjacent]);
- const near={x:a.x+.49*(b.x-a.x),y:a.y};
- const from=blockedExit?n.point(e.stops[first]):near;
- const to=blockedExit?near:n.point(e.stops[last]);
+ const board=first+Number(!blockedExit||both),alight=last-Number(blockedExit);
+ const start=n.point(e.stops[first]),finish=n.point(e.stops[last]);
+ const near=(a,b)=>({x:a.x+.49*(b.x-a.x),y:a.y});
+ const from=near(start,n.point(e.stops[board])),to=near(finish,n.point(e.stops[alight]));
  const options=throughCandidates(n,from,to,3000*metre);
- const passable=(x,y)=>Math.hypot(x-a.x,y-a.y)>32;
- const it=search(from,to,options,platform,{width:18000000,passable,roadway:()=>0});
- let step;
- do step=it.next();while(!step.done);
+ const passable=(x,y)=>(board===first||Math.hypot(x-start.x,y-start.y)>32)&&
+  (alight===last||Math.hypot(x-finish.x,y-finish.y)>32);
+ const preview=walkable=>{
+  const it=search(from,to,options,platform,{width:18000000,passable:walkable,roadway:()=>0});
+  let step;
+  do step=it.next();while(!step.done);
+  return step.value
+ };
+ if(guards){
+  const closed=new Set(options.map(c=>{
+   const p=platform(c.from);return p.x+','+p.y
+  }));
+  assert.equal(preview((x,y)=>!closed.has(x+','+y)),null);
+ }
  stats.checks++;
- const plan=step.value;
- if(!plan){stats.noRoute++;return}
+ const plan=preview(passable);
+ if(!plan){if(!stats.noRoute)console.log('no route',e.id,base,k,count);stats.noRoute++;return}
  assert.ok(plan.walkingDistance<Math.hypot(to.x-from.x,to.y-from.y));
  assert.ok(passable(plan.checkedStart.x,plan.checkedStart.y));
  assert.ok(passable(plan.checkedEnd.x,plan.checkedEnd.y));
@@ -104,14 +139,13 @@ function check(e,base,k,count){
  assert.equal(plan.accessProof.points.at(-1)[1],plan.checkedStart.y);
  assert.equal(n.journey(plan.line.route,plan.to).count,plan.legs.length);
  validateChain(plan,from,to,passable);
- const board=blockedExit?first:adjacent,alight=blockedExit?adjacent:last;
  if(plan.from===e.stops[board].name&&plan.to===e.stops[alight].name)stats.alternate++;
- else stats.anotherRoute++;
+ else stats.otherPair++;
 }
 for(const e of n.book.list){
  const count=e.legs.length/2;
  for(const base of [0,count+1]){
-  for(let k=0;k<count-1;k+=all?1:count)check(e,base,k,count)
+  for(let k=0;k<count-(both?2:1);k+=all?1:count)check(e,base,k,count)
  }
  if(++stats.lines%100===0)console.log(JSON.stringify(stats));
 }
