@@ -48,11 +48,21 @@ export function throughTrip(book,services,from,destination,station,platform,walk
    if(end)candidates.push({start,end,legs:legs.slice(),gap:dist(start,from)+dist(end,destination)})
   }
  }
+ // Share identical walks only within this synchronous planning pass.
+ // Keep directions separate and never reuse a result after the map changes.
+ const approaches=new Map(),exits=new Map();
+ function check(cache,point,a,b){
+  const key=point.x+','+point.y;
+  if(!cache.has(key))cache.set(key,walk(a,b));
+  return cache.get(key)
+ }
  let best=null;
  for(const c of candidates.sort((a,b)=>a.gap-b.gap)){
   if(c.gap>=(best?.walkingDistance??direct))break;
-  const a=walk(from,c.start),b=walk(c.end,destination);
-  if(![a,b].every(n=>Number.isFinite(n)&&n>=0)||a+b<c.gap-1e-6||a+b>=(best?.walkingDistance??direct))continue;
+  const a=check(approaches,c.start,from,c.start);
+  if(!Number.isFinite(a)||a<0)continue;
+  const b=check(exits,c.end,c.end,destination);
+  if(!Number.isFinite(b)||b<0||a+b<c.gap-1e-6||a+b>=(best?.walkingDistance??direct))continue;
   best={kind:'bus',...c.legs[0],to:c.legs.at(-1).to,legs:c.legs,walkingDistance:a+b}
  }
  return best
