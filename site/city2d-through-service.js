@@ -71,25 +71,52 @@ export function throughTrip(book,services,from,destination,station,platform,walk
 // Cheap shortlist only. The idle pedestrian survey still has to prove both
 // walks. Never join the outbound and return halves across a layover.
 export function throughCandidates(network,from,to,limit){
- const candidates=[];
- const gap=p=>Math.hypot(p.x-to.x,p.y-to.y);
+ const candidates=[],visited=new Map();
+ const direct=Math.hypot(from.x-to.x,from.y-to.y);
+ if(!(direct>0))return [];
+ // boardingStops supplies one nearest stop per line and direction. It
+ // need not be reachable on foot. Inspect the other curbs on that run
+ // without changing the local boarding/door search radius.
  for(const {station,distance} of network.boardingStops(from.x,from.y,true)){
   const entry=network.lookup(station.name);
   if(!entry||distance>limit)continue;
-  const start=entry.legs.findIndex(l=>l.from===station.name);
-  if(start<0)continue;
-  const half=entry.legs.length/2,end=start<half?half:entry.legs.length;
-  const legs=[];
-  for(let i=start;i<end;i++){
-   const leg=network.service(entry.legs[i].key);
-   if(!leg||leg.from!==(legs.at(-1)?.to??station.name))break;
-   legs.push(leg);
-   // Stops include a separate arrival platform at each terminal.
-   const stop=entry.stops[i+1+(i>=half?1:0)];
-   if(stop?.name!==leg.to)break;
-   const exit=gap(network.point(stop));
-   if(exit<=limit&&distance+exit<gap(from))candidates.push({...legs[0],to:leg.to,legs:legs.slice(),lower:distance+exit})
+  const index=entry.legs.findIndex(l=>l.from===station.name);
+  if(index<0)continue;
+  const half=entry.legs.length/2,reverse=index>=half,bit=reverse?2:1;
+  if(visited.get(entry)&bit)continue;
+  visited.set(entry,(visited.get(entry)??0)|bit);
+  const begin=reverse?half:0,end=begin+half,offset=reverse?1:0;
+  const starts=[];
+  for(let i=begin;i<=end;i++){
+   // Each terminal has separate arrival and departure platforms.
+   const stop=entry.stops[i+offset];
+   if(!stop)continue;
+   const curb=network.point(stop);
+   if(starts.length&&Math.abs(curb.x-to.x)<=limit){
+    const walk=Math.hypot(curb.x-to.x,curb.y-to.y);
+    if(walk<=limit&&walk<direct)for(const start of starts){
+     const lower=start.access+walk;
+     if(lower<direct)candidates.push({entry,first:start.i,end:i,offset,lower})
+    }
+   }
+   if(i===end||Math.abs(curb.x-from.x)>limit)continue;
+   const access=Math.hypot(curb.x-from.x,curb.y-from.y);
+   if(access<=limit&&access<direct)starts.push({i,access})
   }
  }
- return candidates.sort((a,b)=>a.lower-b.lower).slice(0,16)
+ // Expand only the best pairs. Reject any gap in the live service and
+ // keep searching so a missing upstream segment doesn't hide later stops.
+ const results=[];
+ for(const {entry,first,end,offset,lower} of candidates.sort((a,b)=>a.lower-b.lower)){
+  const legs=[];
+  for(let i=first;i<end;i++){
+   const leg=network.service(entry.legs[i].key);
+   if(!leg||leg.from!==entry.stops[i+offset]?.name||leg.to!==entry.stops[i+offset+1]?.name)break;
+   legs.push(leg)
+  }
+  if(legs.length!==end-first)continue;
+  results.push({...legs[0],to:legs.at(-1).to,legs,lower});
+  if(results.length===16)break
+ }
+ return results
 }
