@@ -395,17 +395,20 @@ export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,
  const gap=Math.hypot(point.x-from.x,point.y-from.y);
  const measured=gap<=limit&&gap<=1700?walk(from,point):null;
  if(Number.isFinite(measured)&&measured>=gap-1e-6&&measured<=limit)return {...point,name:leg?.from??destination.name};
- if(gap<=limit&&!verifiedLongWalking){
+ if(gap>1700&&gap<=limit&&!verifiedLongWalking){
   const far=walk(from,point);
   if(Number.isFinite(far)&&far>=gap-1e-6&&far<=limit)return {...point,name:leg?.from??destination.name};
  }
- if(!verifiedLongWalking||leg&&(gap<=1700||gap>maxTransfer||leg.line?.mode!=='公交'))return null;
+ // A short straight-line gap can still need a long walk around a wall.
+ // Only retry an inconclusive local search, never override a measured limit.
+ if(!verifiedLongWalking||leg&&(gap>maxTransfer||leg.line?.mode!=='公交'||
+    gap<=1700&&measured!=null))return null;
  const proof=verifiedLongWalking(from,point);
  if(!Array.isArray(proof?.points)||!proof.points.length||!Number.isFinite(proof.distance)||proof.distance<gap-1e-6)return null;
- if(!leg)return {...point,walkingProof:proof};
  const end=proof.points.at(-1);
- return proof.distance<=maxTransfer&&end?.[0]===point.x&&end?.[1]===point.y
-  ?{...point,name:leg.from,walkingProof:proof}:null
+ if(!Array.isArray(end)||end.length!==2||end[0]!==point.x||end[1]!==point.y)return null;
+ if(!leg)return {...point,walkingProof:proof};
+ return proof.distance<=maxTransfer?{...point,name:leg.from,walkingProof:proof}:null
 }
 // Revalidate from the curb where the same page actually let the player off.
 // A planned stop, a future ticket, or a stale client point cannot launch this.

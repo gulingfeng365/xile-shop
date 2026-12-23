@@ -52,17 +52,28 @@ export function boardedRidePose({ride,phase,bus,originCurb}={}){
  return null;
 }
 
+// A valid passenger record may outlive a cancelled or replaced itinerary.
+// A stale transfer must not redirect the rider after the current leg.
+function matchesItinerary(trip,ride,scope){
+ if(!trip||trip.scope!==scope||!point(trip.destination)||!Array.isArray(trip.legs)||
+    !Number.isInteger(trip.index)||trip.index<0||trip.index>=trip.legs.length)return false;
+ const leg=trip.legs[trip.index];
+ return leg?.line?.mode==='公交'&&leg.line.route===ride.key&&leg.from===ride.from&&leg.to===ride.to&&
+  trip.legs.every(l=>l?.line&&typeof l.from==='string'&&typeof l.to==='string'&&l.from!==l.to)
+}
+
 export function persistBoardedRide(storage,scope,ride,autoTrip=null){
- if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!ride?.key||!ride.to||!ride.from)return false;
+ if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!ride?.key||!ride.to||!ride.from||
+    (ride.scope!=null&&ride.scope!==scope))return false;
  const payload={
   version:1,scope,runAfterRide:ride.runAfterRide===true,key:ride.key,from:ride.from,to:ride.to,
   arrivalPhase:boardedArrivalPhase(ride),lastPhase:ride.lastPhase,wallAt:ride.wallAt,
   serviceRevision:ride.serviceRevision??null,silverStop:!!ride.silverStop,
   boardedPhase:ride.boardedPhase??ride.apricotStamp?.boardedPhase??null,
   apricotStamp:ride.apricotStamp??null,line:ride.line??null,
-  autoTrip:autoTrip?{
-   destination:autoTrip.destination??null,legs:autoTrip.legs??null,index:autoTrip.index??0,
-   partial:!!autoTrip.partial,longEgress:!!autoTrip.longEgress,scope:autoTrip.scope??scope
+  autoTrip:matchesItinerary(autoTrip,ride,scope)?{
+   destination:autoTrip.destination,legs:autoTrip.legs,index:autoTrip.index,
+   partial:!!autoTrip.partial,longEgress:!!autoTrip.longEgress,scope
   }:null
  };
  try{storage.setItem(prefix+scope,JSON.stringify(payload));return true}
@@ -74,6 +85,7 @@ export function readBoardedRide(storage,scope){
  try{
   const value=JSON.parse(storage.getItem(prefix+scope));
   if(value?.version!==1||value.scope!==scope||!value.key||!value.from||!value.to)return null;
+  if(value.autoTrip&&!matchesItinerary(value.autoTrip,value,scope))value.autoTrip=null;
   return value;
  }catch{return null}
 }
