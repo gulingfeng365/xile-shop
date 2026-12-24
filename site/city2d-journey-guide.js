@@ -191,8 +191,8 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  const [x,y]=from,[u,v]=target,dx=u-x,dy=v-y,span=Math.hypot(dx,dy);
  const horizontal=Math.abs(dx)>=Math.abs(dy);
  if(!Number.isFinite(span)||span<96||span>1600||Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22)return null;
- function exposure([a,b],[c,d]){
-  const length=Math.hypot(c-a,d-b),samples=Math.max(1,Math.ceil(length/9));
+ function exposure([a,b],[c,d],spacing=9){
+  const length=Math.hypot(c-a,d-b),samples=Math.max(1,Math.ceil(length/spacing));
   let road=0,zebra=0;
   for(let j=0;j<samples;j++){
    const t=(j+.5)/samples,place=roadPlace(a+(c-a)*t,b+(d-b)*t);
@@ -203,6 +203,41 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  }
  const prior=exposure(from,target).road;
  if(prior<Math.min(96,span*.60))return null;
+ // A clicked point can be just INSIDE the carriageway, even when the
+ // user expects the far curb. Do not convert a deliberate road target into
+ // a different destination: approach along surveyed verges and a real
+ // zebra, then use only the short final ingress to that exact point.
+ if(span<=420&&roadPlace(x,y)==null&&roadPlace(u,v)==='road'){
+  let bestRoad=null,lowestRoad=Infinity;
+  const directRoad=exposure(from,target,3).road;
+  for(const side of [-1,1]){
+   for(let n=2;n<=192;n+=2){
+    const landing=horizontal?[u+side*n,v]:[u,v+side*n];
+    if(roadPlace(...landing)!=null)continue;
+    const entryRoad=exposure(landing,target,3).road;
+    // Do not spend another local path search proving a detour whose
+    // unavoidable final access alone is almost the original exposure.
+    if(entryRoad+12>=directRoad||Math.hypot(landing[0]-x,landing[1]-y)>420||
+       !edgePassable(...landing,...target))break;
+    // The first non-road landing along this axis is the shortest observed
+    // entrance on this side. The two off-road endpoints make the recursive
+    // check a normal verge/zebra route, never another road-target search.
+    const approach=roadsideWalkingPath(from,landing,{roadPlace,edgePassable})??
+     (edgePassable(...from,...landing)?[landing]:null);
+    if(!approach||!approach.every((q,i)=>edgePassable(...(i?approach[i-1]:from),...q)))break;
+    let road=0,distance=0,a=from;
+    for(const q of approach){road+=exposure(a,q,3).road;distance+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}
+    if(road>12)break;
+    if(road+entryRoad+12>=directRoad)break;
+    const score=distance+n+5*(road+entryRoad);
+    if(score<lowestRoad){
+     lowestRoad=score;bestRoad=keepOnSide?approach:[...approach,target];
+    }
+    break
+   }
+  }
+  if(bestRoad)return bestRoad;
+ }
  let best=null,lowest=span+2.8*prior;
  // 80u reaches the authored collector shoulder, 96/116u cover the
  // adjacent paved strip/verge behind existing obstacles without widening it.

@@ -5,6 +5,7 @@ import {expand} from '../site/city2d-roam.js';
 import {pedestrianRoadPlace,pedestrianWalkingPenalty,localFootwaySpan} from '../site/city2d-streets.js';
 import {blocker} from '../site/city2d-geometry.js';
 import {findFootPath,nextFootSegment,roadsideWalkingPath,preferPedestrianPath} from '../site/city2d-journey-guide.js';
+import {longWalkingConnection,nextProvenWalkingChunk} from '../site/city2d-traffic-clock.js';
 
 const world=expand(region(simulate(0)),0,()=>{});
 const roadPlace=(x,y)=>pedestrianRoadPlace(world.at(x,y),x,y);
@@ -92,4 +93,73 @@ test('tile 177 crosses the actual vertical street between two painted sidewalks'
  const measured=risk(from,path);
  assert.ok(measured.zebra>=130&&measured.road<=12,JSON.stringify(measured));
  assert.ok(path.every((p,i)=>clear(...(i?path[i-1]:from),...p)));
+});
+
+
+const liveNorth=[7842945,8347150],liveSouth=[7842960,8347337],chosenRoad=[7842950,8347311];
+test('R450 observed two directions remain on the actual zebra when their destinations are verges',()=>{
+ for(const [from,to] of [[liveSouth,liveNorth],[liveNorth,[7842959,8347324]]]){
+  assert.equal(roadPlace(...from),null);assert.equal(roadPlace(...to),null);
+  const q=localWalk(from,to);
+  assert.deepEqual(q?.at(-1),to);
+  const measured=risk(from,q);
+  assert.ok(measured.road<=12&&measured.zebra>=130,JSON.stringify(measured));
+ }
+});
+test('R450 observed north-to-road target: prefer the zebra, then finish the short ingress at the exact selected point',()=>{
+ const from=liveNorth,to=chosenRoad;
+ assert.equal(world.at(...from).key,241489933);
+ assert.equal(roadPlace(...from),null);assert.equal(roadPlace(...to),'road');
+ const sampled=[7178,7181,7209,7228,7236,7252,7270,7286,7304,7311];
+ for(const y of sampled)assert.equal(roadPlace(7842950,8340000+y),'road');
+ assert.ok(risk(from,[to]).road>140);
+ const path=localWalk(from,to);
+ assert.deepEqual(path?.at(-1),to);
+ const measured=risk(from,path);
+ assert.ok(measured.road<=14&&measured.zebra>=130,JSON.stringify(measured));
+ const curb=path.at(-2);
+ assert.equal(roadPlace(...curb),null);
+ assert.ok(Math.hypot(curb[0]-to[0],curb[1]-to[1])<=8);
+ assert.ok(path.every((q,i)=>clear(...(i?path[i-1]:from),...q)));
+ const proof=longWalkingConnection({x:from[0],y:from[1]},{x:to[0],y:to[1]},
+  {width:world.w,walkable,roadway:(x,y)=>roadPlace(x,y)==='road'?1:0,
+    walkCost:(x,y)=>pedestrianWalkingPenalty(world.at(x,y),x,y)});
+ assert.deepEqual(proof?.points?.at(-1),to);
+ // Both a newly generated proof and an older saved direct polyline
+ // must retain the exact selected point but use the safe approach.
+ for(const candidate of [proof,{points:[to],cursor:0}]){
+  const restored=nextProvenWalkingChunk(candidate,from,{edgePassable:clear,passable:walkable,
+   preferPath:points=>preferPedestrianPath(from,points,{roadPlace,edgePassable:clear,
+    plan:point=>findFootPath(from,point,{width:world.w,cell:12,maxNodes:1300,
+     passable:walkable,edgePassable:clear,costAt:(x,y)=>60*pedestrianWalkingPenalty(world.at(x,y),x,y)})})});
+  assert.deepEqual(restored?.at(-1),to);
+  assert.ok(risk(from,restored).road<=14);
+ }
+});
+test('personal walk 16-unit arrival tolerance cannot complete this cross-road trip in a motor lane',()=>{
+ for(const [from,to] of [[liveNorth,chosenRoad],[liveSouth,[7842945,8347170]]]){
+  assert.equal(roadPlace(...to),'road');
+  const path=localWalk(from,to);
+  assert.deepEqual(path?.at(-1),to);
+  const measured=risk(from,path);
+  assert.ok(measured.road<=14&&measured.zebra>=130,JSON.stringify(measured));
+  // The real atPlatform guard in city2d.js uses strict <16 (with
+  // clear vehicle edge) for non-door personal walking points.
+  let arrived=null,last=from;
+  for(const end of path){
+   const d=Math.hypot(end[0]-last[0],end[1]-last[1]),n=Math.max(1,Math.ceil(d/2));
+   for(let i=0;i<=n;i++){
+    const q=[last[0]+(end[0]-last[0])*i/n,last[1]+(end[1]-last[1])*i/n];
+    if(Math.hypot(q[0]-to[0],q[1]-to[1])<16){arrived=q;break}
+   }
+   if(arrived)break;
+   last=end;
+  }
+  assert.ok(arrived);
+  assert.equal(roadPlace(...arrived),null,'arrive at a clear verge before the intended short ingress');
+ }
+});
+test('an obstructed crossing cannot be used to reach the selected road point',()=>{
+ const edgePassable=(a,b,u,v)=>!(Math.min(b,v)<8347240&&Math.max(b,v)>8347240)&&clear(a,b,u,v);
+ assert.equal(roadsideWalkingPath(liveNorth,chosenRoad,{roadPlace,edgePassable}),null);
 });
