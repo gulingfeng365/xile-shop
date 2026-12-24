@@ -29,7 +29,9 @@ test('opt-in real SQLite issue, nonce replay, concurrent resale and reopened sto
  let sold=await send(0,{type:'sellCar',plate:title.plate,minimum:0});
  const listing=sold.districts[0].preowned[0];assert.equal(listing.vehicleInstanceId,undefined);
  const buy={type:'buyUsed',city:0,listing:listing.listing,price:secondHand(listing,now).total};
- let result=await Promise.allSettled([send(1,buy),send(2,buy)]);assert.equal(result.filter(x=>x.status==='fulfilled').length,1);
+ let result;const second=config(sandbox(path));
+ try{result=await Promise.allSettled([send(1,buy),processWorld(second,users[2].id,{request:crypto.randomUUID(),...buy})])}finally{second.db.close()}
+ assert.equal(result.filter(x=>x.status==='fulfilled').length,1);
  const uid=users[result[0].status==='fulfilled'?1:2].id;
  e.db.close();e=config(sandbox(path));const car=body(e.db,uid).caravan;assert.equal(car.vehicleInstanceId,id);
  assert.equal(body(e.db,users[0].id).caravan,undefined);assert.equal(car.plate,title.plate);
