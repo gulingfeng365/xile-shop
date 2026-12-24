@@ -493,7 +493,7 @@ export function walkingConnectionDistance(from,point,{width,walkable,budget=null
 
 // Approximate longer routes on a coarser grid, but verify the resulting
 // path on actual pedestrian ground. Budget exhaustion never proves access.
-export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend=()=>true,budget=null}={}){
+export function longWalkingConnection(from,to,{width,walkable,roadway=null,walkCost=roadway,spend=()=>true,budget=null}={}){
  const a=[from.x,from.y],b=[to.x,to.y],span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  if(!Number.isFinite(width)||!Number.isFinite(span))return null;
  let probes=budget?12000:192000,baselineLeft=budget?8000:95000,weightedLeft=budget?4000:97000,weighted=false;
@@ -567,19 +567,22 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
   const roadside=roadsideWalkingPath(a,b,{
     roadPlace:(x,y)=>{const value=roadway(x,y);return value>=1?'road':value>0?'zebra':null},edgePassable:edge
   });
-  if(!roadside)return baseline;
-  const preferred=proof(roadside),originalRisk=exposure(baseline.points);
-  if(preferred.distance+2.8*exposure(preferred.points)>=baseline.distance+2.8*originalRisk)return baseline;
-  preferred.comparisonDistance=Math.min(baseline.distance,preferred.distance);
-  return preferred
+  if(roadside){
+   const preferred=proof(roadside),originalRisk=exposure(baseline.points);
+   if(preferred.distance+2.8*exposure(preferred.points)<baseline.distance+2.8*originalRisk){
+    preferred.comparisonDistance=Math.min(baseline.distance,preferred.distance);
+    return preferred
+   }
+  }
  }
  const priorRisk=exposure(baseline.points);
- if(priorRisk<=Math.max(140,baseline.distance*.13))return baseline;
+ if(priorRisk<=Math.max(24,baseline.distance*.13))return baseline;
  // A crossing remains legal. Discourage walking along live vehicle lanes
  // without treating a missing sidewalk as a wall.
  weighted=true;
- const roadAware=search(span>9000?96:48,(x,y)=>roadway(x,y)*(span>9000?72:36));
- if(!roadAware||roadAware.distance+.75*exposure(roadAware.points)>=baseline.distance+.75*priorRisk)
+ const cell=span<=900?12:span<=1700?24:span>9000?96:48;
+ const roadAware=search(cell,(x,y)=>5*cell*walkCost(x,y));
+ if(!roadAware||roadAware.distance+5*exposure(roadAware.points)>=baseline.distance+5*priorRisk)
   return baseline;
  // Never call a weighted cost metres or exaggerate savings against a route
  // whose actual baseline geometry already has a shorter walk.
@@ -590,7 +593,7 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
 // Preserve a detour's forward rejoin point if a second live obstruction
 // interrupts it. Without the sticky target, the player can repeatedly walk
 // back toward an older bend instead of getting around the road body.
-export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,maxChunk=800,preserveWaypoints=false}){
+export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,preferPath=null,maxChunk=800,preserveWaypoints=false}){
  if(proof.pending){
   const {start,count,remaining,rejoin}=proof.pending;
   if(rejoin!=null){
@@ -615,7 +618,9 @@ export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,
  }
  function swept(i){
   const p=points[i];
-  return passable(...p)&&edgePassable(x,y,...p)?rejoin(i,[p]):null
+  if(!passable(...p)||!edgePassable(x,y,...p))return null;
+  const preferred=!preserveWaypoints&&preferPath?.([p]);
+  return rejoin(i,preferred||[p])
  }
  function around(i){
   const p=points[i];
@@ -646,7 +651,11 @@ export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,
   if((path.length&&distance+d>maxChunk)||!edgePassable(u,v,a,b))break;
   path.push([a,b]);distance+=d;u=a;v=b
  }
- if(path.length){proof.pending={start:cursor,count:path.length,remaining:path};return path}
+ if(path.length){
+  const preferred=!preserveWaypoints&&preferPath?.(path);
+  if(preferred)return rejoin(cursor+path.length-1,preferred);
+  proof.pending={start:cursor,count:path.length,remaining:path};return path
+ }
  if(preserveWaypoints)return null; // Do not bypass an authored crossing's next waypoint.
  const candidates=[];
  for(let i=Math.min(points.length-1,cursor+8);i>=cursor;i--){

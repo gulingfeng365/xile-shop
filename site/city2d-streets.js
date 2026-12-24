@@ -227,6 +227,24 @@ export function pedestrianRoadPlace(tile,x,y){
   (tile.network?.spine?Math.abs(u-420)<spineHalf(tile,v):Math.abs(u-roadCenter(tile,v))<=localLane);
  return along||across?'road':null;
 }
+// Route cost is separate from collision/traffic classification. Prefer the
+// same painted walkways that streetSurface/districtStreet use; a missing
+// urban pavement or country shoulder never becomes an invented obstacle.
+export function pedestrianWalkingPenalty(tile,x,y){
+ const place=pedestrianRoadPlace(tile,x,y);
+ if(place==='zebra')return .035;
+ if(place==='road'||onRoad(tile,x,y))return 1;
+ if(!tile||tile.rural||tile.lake||tile.harbor||tile.avenue)return 0;
+ const u=x-tile.x,v=y-tile.y;
+ for(const [axis,a,b] of [['horizontal',u,v],['vertical',v,u]])for(const side of [-1,1]){
+  const span=localFootwaySpan(tile,axis,a,side);
+  if(span&&b>=span[0]&&b<=span[1]&&dryFootway(tile,axis,a,span[0],span[1]))return 0;
+ }
+ // The original home street (key 0) uses the base painter's curb strips.
+ const {cx,cy}=layout(tile);
+ if(Math.abs(u-cx)>=74&&Math.abs(v-cy)>=localLane+2&&Math.abs(v-cy)<=localLane+20)return 0;
+ return .12;
+}
 function districtStreet(c,block){
  const cy=440,mid=420;
  c.save();

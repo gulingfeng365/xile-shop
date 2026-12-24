@@ -31,7 +31,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,preferPedestrianPath,buildingDoorDetour,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
@@ -67,7 +67,7 @@ import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
-import {streetSurface as railStreet,pedestrianRoadPlace,surveyedCurbExit} from './city2d-streets.js';
+import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
@@ -5733,6 +5733,7 @@ function startFootSegment(target){
   nav='';path=lead;refresh();return path;
  }
  const roadPlace=(i,j)=>pedestrianRoadPlace(world.at(i,j),i,j);
+ const walkCost=(i,j)=>pedestrianWalkingPenalty(world.at(i,j),i,j);
  const avoidLane=(point,keepOnSide=false)=>roadsideWalkingPath(from,point,{roadPlace,edgePassable,keepOnSide});
  // A continuous short finish avoids snapping to a cell outside the real
  // arrival radius. Use the same collision predicate, never a teleport.
@@ -5755,9 +5756,20 @@ function startFootSegment(target){
   ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})
   :null;
  const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;
+ // Match only an actual mapped destination door, never a synthetic
+ // station/marker; the collision engine validates the entire detour.
+ if(!exactBusPoint&&!surveyed&&remaining<900){
+  const door=Object.values(world.at(target.x,target.y)?.stops??{}).find(q=>
+   Array.isArray(q)&&q[0]===target.x&&q[1]===target.y&&Array.isArray(q[4]));
+  const detour=door&&buildingDoorDetour(from,[target.x,target.y],door[4],{roadPlace,edgePassable});
+  if(detour){nav='';path=detour;refresh();return path}
+ }
  if(proof){
-  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,detour:point=>
-   avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable})});
+  const next=nextProvenWalkingChunk(proof,from,{edgePassable,passable,preserveWaypoints:!!surveyed,
+   preferPath:points=>preferPedestrianPath(from,points,{roadPlace,edgePassable,
+    plan:point=>route(...point,{cell:12,maxNodes:1300,passable,edgePassable,
+      costAt:(i,j)=>60*walkCost(i,j),deadline:performance.now()+UI_PATH_SLICE_MS})}),
+   detour:point=>avoidLane(point)??route(...point,{cell:10,maxNodes:1300,passable,edgePassable,costAt:(i,j)=>50*walkCost(i,j)})});
   if(next){nav='';path=next;refresh();return next}
   // A retry can strand the walker at a vehicle-blocked bend. Within
   // local range use the same swept curb planner as a resumed approach.
@@ -5773,10 +5785,7 @@ function startFootSegment(target){
   const final=u===target.x&&v===target.y,exact=exactBusPoint&&final;
   const verge=avoidLane([u,v],!final);
   if(verge)return verge;
-  const points=route(u,v,{maxNodes,cell,passable,edgePassable,deadline:walkDeadline,costAt:(i,j)=>{
-   const surface=roadPlace(i,j);
-   return surface==='road'?.7*cell:0
-  }});
+  const points=route(u,v,{maxNodes,cell,passable,edgePassable,deadline:walkDeadline,costAt:(i,j)=>5*cell*walkCost(i,j)});
   if(!points.length||(!exact&&cell<=10))return points;
   // Grid path endpoints can be several units short of the selected curb.
   // Keep the final metres on foot; do not widen the actual bus door check.
@@ -6683,7 +6692,8 @@ function remoteBusApproach(trip){
   // Resume the approved approach only. The final walk may be many stops
   // away and is checked again from the actual alighting point.
   const search=surveyBoardingWalk({x,y},p,{width:world.w,passable:(u,v)=>walkable(u,v,0),
-   roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
+   roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0},
+   walkCost:(u,v)=>pedestrianWalkingPenalty(world.at(u,v),u,v)});
   trip.approachSearch={x,y,u:p.x,v:p.y,rev,search};
  }
  const {done,value}=trip.approachSearch.search.next();
@@ -6737,7 +6747,8 @@ function resurveyBlockedApproach(trip,curb){
   const obstacles=roadBodies.filter(b=>b&&b.level!=='underpass'&&Math.hypot(b.x-x,b.y-y)<800).map(b=>({...b}));
   const search=surveyBoardingWalk({x,y},{x:curb.x,y:curb.y},{width:world.w,sliceMs:3,
    passable:(u,v)=>walkable(u,v,0)&&!occupiedLanding(obstacles,u,v),
-   roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
+   roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0},
+   walkCost:(u,v)=>pedestrianWalkingPenalty(world.at(u,v),u,v)});
   job=trip.curbSurvey={scene:world,rev,x,y,point,proof:point.walkingProof,u:curb.x,v:curb.y,search};
  }
  const {done,value}=job.search.next();
@@ -6906,7 +6917,7 @@ const newLongWalkingBudget=()=>{
   const place=pedestrianRoadPlace(world?.at(x,y),x,y);
   return place==='road'?1:place==='zebra'?.18:0
  };
- return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,roadway,budget:uiPathBudget,spend:kind=>kind==='roadside'?roadside-->0:remaining-->0})
+ return (from,to)=>longWalkingConnection(from,to,{width:world?.w,walkable,roadway,walkCost:(x,y)=>pedestrianWalkingPenalty(world?.at(x,y),x,y),budget:uiPathBudget,spend:kind=>kind==='roadside'?roadside-->0:remaining-->0})
 };
 const canPlanAtFeet=()=>!!world&&!indoor()&&!manualLakeFooting()&&!silverRide&&!coastRide&&!trainRide&&!car&&!cycleRide&&!cab&&!passage&&!bridgeRide&&!roadTrip&&!inDetention();
 let refreshTripPlanning=null,refreshPublicCoastMode=null;
@@ -7037,7 +7048,7 @@ const sameAutoPlan=(a,b)=>JSON.stringify([a.kind,a.from,a.to,a.id,a.line?.route?
 // When a normal preview cannot finish, look for a direct operating line
 // whose two walks together beat even the straight-line walk. No synthetic
 // stops. The preview lives only for this dialog and never authorizes a seat.
-function* surveyBoardingWalk(a,b,{width,passable,roadway,sliceMs=5}){
+function* surveyBoardingWalk(a,b,{width,passable,roadway,walkCost=roadway,sliceMs=5}){
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  function clear(x,y,u,v){
   const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
@@ -7046,15 +7057,30 @@ function* surveyBoardingWalk(a,b,{width,passable,roadway,sliceMs=5}){
  }
  if(!passable(a.x,a.y)||!passable(b.x,b.y))return null;
  if(gap(a,b)<29&&clear(a.x,a.y,b.x,b.y))return {points:[[b.x,b.y]],distance:gap(a,b)};
- const points=yield* findFootPath([a.x,a.y],[b.x,b.y],{width,passable,cell:48,maxNodes:7200,
-  sliceMs,lazySweep:true,edgePassable:clear,costAt:(u,v)=>6*roadway(u,v)});
+ // A 48-unit lattice can miss a 24-unit zebra completely. On local
+ // approaches use a crossing-scale grid, and scale the road penalty
+ // with the actual edge length rather than the former fixed six units.
+ // A coarse fallback is retained for genuinely long or constrained links.
+ let points=[];
+ for(const cell of gap(a,b)<=900?[12,24,48]:gap(a,b)<=1700?[24,48]:[48]){
+  points=yield* findFootPath([a.x,a.y],[b.x,b.y],{width,passable,cell,maxNodes:7200,
+   sliceMs,lazySweep:true,edgePassable:clear,costAt:(u,v)=>5*cell*walkCost(u,v)});
+  if(points.length&&clear(...points.at(-1),b.x,b.y))break;
+  points=[]
+ }
+ if(!points.length){
+  // If the finite preference search found no viable geometry (e.g.
+  // an unpaved country road), preserve the swept existing connector.
+  points=yield* findFootPath([a.x,a.y],[b.x,b.y],{width,passable,cell:48,maxNodes:7200,
+   sliceMs,lazySweep:true,edgePassable:clear,costAt:(u,v)=>6*roadway(u,v)});
+ }
  if(!points.length||!clear(...points.at(-1),b.x,b.y))return null;
  points.push([b.x,b.y]);
  let u=a.x,v=a.y,distance=0;
  for(const [px,py] of points){distance+=Math.hypot(px-u,py-v);u=px;v=py}
  return {points,distance};
 }
-function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,sliceMs=5}){
+function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,walkCost=roadway,sliceMs=5}){
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const direct=gap(from,to),candidates=[],pairs=new Set();
  if(!(direct>3400))return null;
@@ -7081,7 +7107,7 @@ function* surveyBusWalks(from,to,services,platform,{width,passable,roadway,slice
    if(!remaining)return null;
    remaining--;
    yield;
-   const proof=yield* surveyBoardingWalk(a,b,{width,passable,roadway,sliceMs});
+   const proof=yield* surveyBoardingWalk(a,b,{width,passable,roadway,walkCost,sliceMs});
    cache.set(key,proof)
   }
   return cache.get(key)
@@ -7182,7 +7208,8 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    if(!survey){
     const from={x,y},scope=society.visualReturnScope();
     const search=surveyBusWalks(from,destination,previewBusServices(from,destination),platform,{width:world.w,passable:(u,v)=>walkable(u,v,0),
-     roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0}});
+     roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0},
+   walkCost:(u,v)=>pedestrianWalkingPenalty(world.at(u,v),u,v)});
     survey={search,from,scope,rev:world.busGroundRevision?.()};setTimeout(resumeSurvey,0);
    }
    tripConfirm.hidden=true;tripWalkInstead.hidden=true;
