@@ -170,3 +170,20 @@ test('real untagged mutation conflict does not move or revoke; freshly scoped GE
  assert.ok(await h.east.onclick());assert.equal(h.canvas.dataset.x,'7949012');
  assert.deepEqual(h.calls,['GET','GET',{op:'step',direction:'east',sequence:173},'GET',{op:'step',direction:'east',sequence:173},'GET']);
 });
+
+test('independent boarding explicitly attempts secure server door proof even before open-door status; original seat remains invariant',async()=>{
+ const caps={walk:true,wait:true,board:true,advance:false,place:false,lake:true};
+ const waiting={...wait,clockDomain:'isolated-independent-d1-wall-v1',pilotCapabilities:caps};
+ const boarded={...ride,clockDomain:waiting.clockDomain,pilotCapabilities:caps,seatId:'v-city:3'};
+ const conflict=Response.json({ok:false,code:'isolated-board-not-at-stopped-door'},{status:409});
+ const h=setup(result(waiting),result(waiting),conflict,result(waiting),result(waiting),result(boarded),result({...boarded,x:7949050,seatId:'v-city:4'}));
+ h.ui.refresh();await flush();assert.ok(await h.entry.onclick());
+ const [note,board,check]=h.panel.children;
+ assert.equal(board.hidden,false);assert.match(board.textContent,/尝试/);
+ assert.equal(await board.onclick(),false);assert.match(note.textContent,/重新核对/);
+ assert.ok(await check.onclick());assert.equal(board.hidden,false);
+ assert.ok(await board.onclick());
+ // Next read must not silently accept a different original seat.
+ assert.match(note.textContent,/座位 v-city:3/);
+ assert.equal(await check.onclick(),false);assert.equal(h.canvas.dataset.state,'unconfirmed');
+});
