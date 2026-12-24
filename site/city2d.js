@@ -1270,7 +1270,16 @@ function drawRoadChecks(actors,ctx,now){
   }});
  }
 }
-function resolveVehicleImpacts(now){
+// Scheduled trams are already in the outdoor actor list. Add their exact
+// painted hulls once, before resolving foot contacts. Peer vehicles are
+// drawn later and cannot establish a scheduled tram impact.
+function collectStreetTrams(actors){
+ if(!world63OwnerPlay||indoor()||drawingLandscape)return;
+ for(const {tramFrame,tramBody:b} of actors){
+  if(tramFrame&&b&&Math.abs(b.x-x)<=b.halfLength+200&&Math.abs(b.y-y)<=200)roadBodies.push(b)
+ }
+}
+function resolveVehicleImpacts(now,roadTime){
  if(!world63OwnerPlay||indoor()||car){lastVehiclePose.clear();return}
  // The render pass applies the accumulated knockback to each fresh street
  // pose. Test that same position without mutating the crowd a second time.
@@ -1294,6 +1303,7 @@ function resolveVehicleImpacts(now){
   samples.set(vid,body);
  }
  const previous=lastVehiclePose;
+ let feet;
  lastVehiclePose=samples;
  for(const [vid,body] of samples){
   if(!body)continue;
@@ -1301,8 +1311,26 @@ function resolveVehicleImpacts(now){
   const pose={x:body.x,y:body.y,at:now};
   lastVehiclePose.set(vid,pose);
   const elapsed=now-prev?.at;
-  const speed=elapsed>0&&elapsed<=250&&!body.stopped
-   ?Math.hypot(body.x-prev.x,body.y-prev.y)*1000/elapsed:0;
+  const tram=body.kind==='tram';
+  let speed;
+  if(tram){
+   // A rail is outside the ordinary car lanes. Only the approaching
+   // front can start a local hit, never an overlap on first sight.
+   const scope=society?.visualReturnScope();
+   if(!scope||society.sessionRejected()||society.live()!==true||
+      document.hidden||society.roadClockPaused()!==false||!Number.isFinite(roadTime)||
+      body.level!=='surface'||Math.abs(body.halfLength-tramLength/2)>1e-6)continue;
+   feet??=new Map(people.map(p=>[p.id,{x:p.x,y:p.y}]));
+   Object.assign(pose,{feet,scope,phase:roadTime,epoch:travelEpoch,d:body.c,world});
+   if(!prev?.feet||prev.scope!==scope||prev.world!==world||prev.epoch!==travelEpoch||prev.d!==body.c||
+      prev.y!==body.y||!(elapsed>0&&elapsed<=250))continue;
+   const dt=roadTime-prev.phase,advance=(body.x-prev.x)*body.c;
+   if(!(dt>0&&dt<=250&&advance>0&&advance<=.48*dt+1e-5))continue;
+   speed=advance*1000/dt;
+  }else{
+   speed=elapsed>0&&elapsed<=250&&!body.stopped
+    ?Math.hypot(body.x-prev.x,body.y-prev.y)*1000/elapsed:0;
+  }
   if(speed<=IMPACT_CRAWL_SPEED&&!prev?.contacts)continue;
   for(const person of people){
    // Keep a contact through a stop or crawl until the bodies separate.
@@ -1313,7 +1341,14 @@ function resolveVehicleImpacts(now){
    }
    if(speed<=IMPACT_CRAWL_SPEED||!vehiclePersonOverlap(body,person,8))continue;
    const tile=world.at(person.x,person.y);
-   if(sidewalkSafeFromTraffic(pedestrianRoadPlace(tile,person.x,person.y)))continue;
+   const place=pedestrianRoadPlace(tile,person.x,person.y);
+   if(tram){
+    const before=prev.feet.get(person.id);
+    if(!before||person.base?.npcMobility==='transit'||!tile?.avenue?.tram||tile.network?.tunnel||
+       place==='zebra'||Math.abs(person.y-tile.y-rail.mid)>=rail.platform-12||
+       Math.abs(before.y-prev.y)>body.halfWidth+8||
+       (Math.min(before.x*body.c,person.x*body.c)-prev.x*body.c)<=body.halfLength+8)continue;
+   }else if(sidewalkSafeFromTraffic(place))continue;
    (pose.contacts??=new Set()).add(person.id);
    if(!impactTracker.allow(vid,person.id,now))continue;
    const pushed=knockbackPerson(body,person,{speed,walkable:(u,v)=>walkable(u,v,0)});
@@ -2742,7 +2777,8 @@ function draw(t){
   if(inMetro())for(const [u,v] of metroRidersAt(roomKey()))aimSubjects.push({x:u,y:v,height:31});
   streetCombat.recover(performance.now());
   recoverStreetImpacts(performance.now());
-  resolveVehicleImpacts(performance.now());
+  collectStreetTrams(actors);
+  resolveVehicleImpacts(performance.now(),roadTime);
   if(roadsideChecks.size)drawRoadChecks(actors,ctx,performance.now());
   crowd.sort((a,b)=>a.y-b.y);
   let visiblePeople=0,visibleVisitors=0;
@@ -3066,7 +3102,7 @@ function draw(t){
   // No rail-wide wall, own cab obstacle, or collision record/health mutation.
   if(world63OwnerPlay&&!indoor()&&!drawingLandscape)for(const actor of actors){
    const body=actor.tramBody;
-   if(body&&Math.abs(body.x-x)<=body.halfLength+200&&Math.abs(body.y-y)<=200)roadBodies.push(body);
+   if(!actor.tramFrame&&body&&Math.abs(body.x-x)<=body.halfLength+200&&Math.abs(body.y-y)<=200)roadBodies.push(body);
   }
   if(world63OwnerPlay&&!indoor()&&!drawingLandscape&&!document.hidden&&Number.isFinite(roadTime))
    tramRoadFrame={x,y,time:roadTime,epoch:travelEpoch};

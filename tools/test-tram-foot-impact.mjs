@@ -1,0 +1,125 @@
+// Isolated street render samples. No server, account writes or saved health.
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {avenues,corridor,rail} from '../site/city2d-corridors.js';
+import {streetTop} from '../site/city2d-grid.js';
+import {trackScene} from '../site/city2d-boulevard.js';
+import {tramLength} from '../site/city2d-vehicles.js';
+import {pedestrianRoadPlace} from '../site/city2d-streets.js';
+import {sidewalkSafeFromTraffic} from '../site/city2d-npc-street-mobility.js';
+import * as impact from '../site/city2d-vehicle-impact.js';
+
+const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+const start=src.indexOf('function collectStreetTrams('),end=src.indexOf('const keepRoadClear=',start);
+assert.ok(start>0&&end>start);
+assert.match(src,/collectStreetTrams\(actors\);\s*resolveVehicleImpacts\(performance.now\(\),roadTime\)/);
+const ctx=new Proxy({orbit:0},{get:(obj,k)=>obj[k]??(()=>{})});
+const road=avenues.find(a=>a.tram);
+function fixture(dir,city=road){
+ const time=dir===1?3200:400;
+ const tile=i=>({x:i*840,y:streetTop(city.j),avenue:corridor(i,city.j)});
+ const tiles=Array.from({length:7},(_,n)=>tile(city.left+5+n));
+ const world={at:x=>tile(Math.floor(x/840))};
+ const scene=t=>{
+  const list=[];
+  for(const q of tiles)trackScene(ctx,q,t,-dir,list);
+  return list;
+ };
+ const train=scene(time).find(a=>a.tramBody&&a.x>tiles[2].x).tramBody;
+ const x=train.x+dir*(train.halfLength+10),y=train.y;
+ const notes=[],me=Object.freeze({health:100,vitals:Object.freeze({natural:30})});
+ const page={...impact,x,y,world,tramLength,rail,sidewalkSafeFromTraffic,pedestrianRoadPlace,
+  crowd:[],world63OwnerPlay:true,indoor:()=>false,drawingLandscape:false,document:{hidden:false},
+  car:false,silverRide:null,streetTramRide:null,trainRide:null,coastRide:null,cab:null,bridgeRide:null,passage:null,
+  streetCombat:{ensure:()=>({}),float(){}},lastVehiclePose:new Map(),impactOffsets:new Map(),
+  impactActors:new Map(),impactTracker:impact.createImpactTracker(),playerImpact:null,
+  society:{visualReturnScope:()=>'a'.repeat(64),sessionRejected:()=>false,live:()=>true,roadClockPaused:()=>false,tradeSnapshot:()=>({me})},travelEpoch:1,
+  tell:s=>notes.push(s),walkable:()=>true,startRoadCheck(){}};
+ runInNewContext(src.slice(start,end),page);
+ function tick(dt,actors=scene(time+dt),phase=time+dt){
+  page.roadBodies=[];
+  page.collectStreetTrams(actors);
+  page.resolveVehicleImpacts(5000+dt,phase);
+ }
+ return {x,y,page,notes,me,tick,scene,time,train};
+}
+
+test('a visible advancing front hits a pedestrian once, shield first, with recovery',()=>{
+ for(const d of [-1,1]){
+  const {page,tick,notes,me,x}=fixture(d);
+  tick(0);
+  assert.equal(page.playerImpact,null);
+  tick(40);
+  assert.equal(page.playerImpact.vitals.natural,0);
+  assert.equal(page.playerImpact.health,1);
+  assert.ok((page.x-x)*d>0);
+  for(let dt=80;dt<1800;dt+=40)tick(dt);
+  assert.equal(notes.length,1);
+  assert.equal(me.health,100);
+  assert.equal(me.vitals.natural,30);
+  const due=page.playerImpact.combatRecoverAt;
+  assert.equal(impact.recoverImpactActor(page.playerImpact,due-1).applied,false);
+  assert.equal(impact.recoverImpactActor(page.playerImpact,due).actor.health,100);
+ }
+});
+
+test('a rider is protected while an exposed NPC still uses local impact rules',()=>{
+ const {page,x,y,tick}=fixture(1);
+ page.streetTramRide={};
+ page.crowd=[{id:'on-foot',x,y},{id:'boarding',npcMobility:'transit',x,y}];
+ tick(0);tick(40);
+ assert.equal(page.playerImpact,null);
+ assert.equal(page.impactActors.size,1);
+ assert.ok(page.impactActors.has('on-foot'));
+ assert.equal(page.impactOffsets.has('boarding'),false);
+});
+
+test('platform, bridge, missing frames and stale traffic do not inflict injury',()=>{
+ for(const mode of ['scope','rejected','platform','bridge','missing','peer','hidden','paused','epoch','clock','jump','spawn','duplicate']){
+  const {page,scene,time,tick,train}=fixture(1);
+  if(mode==='platform')page.y+=rail.platform-rail.offset;
+  if(mode==='bridge')page.bridgeRide={};
+  if(mode!=='spawn')tick(0);
+  if(mode==='scope')page.society.visualReturnScope=()=>'b'.repeat(64);
+  if(mode==='rejected')page.society.sessionRejected=()=>true;
+  if(mode==='hidden')page.document.hidden=true;
+  if(mode==='paused')page.society.roadClockPaused=()=>true;
+  if(mode==='epoch')page.travelEpoch++;
+  const actors=scene(time+40);
+  if(mode==='peer')for(const a of actors)delete a.tramFrame;
+  if(mode==='duplicate')actors.push(...actors.slice());
+  if(mode==='jump')actors.find(a=>a.tramBody?.id===train.id).tramBody.x+=120;
+  tick(40,mode==='missing'?[]:actors,mode==='clock'?time:time+40);
+  assert.equal(page.playerImpact,null,mode);
+  page.document.hidden=false;
+  tick(80);
+  assert.equal(page.playerImpact,null,mode);
+ }
+});
+
+test('a crawl causes no injury and minor contact only consumes shield',()=>{
+ for(const speed of [0,20,28,60,110]){
+  const {page,tick,train}=fixture(1);
+  page.x=train.x+train.halfLength+8.5;
+  tick(0);
+  tick(100,[{tramFrame:{},tramBody:{...train,x:train.x+speed/10}}]);
+  if(speed<=28)assert.equal(page.playerImpact,null);
+  else{
+   assert.equal(page.playerImpact.vitals.natural,speed===60?18:8);
+   assert.equal(page.playerImpact.health,speed===60?100:82);
+  }
+ }
+});
+
+test('both rail directions use the local street impact path across every available city',()=>{
+ const routes=avenues.filter(q=>q.tram);
+ assert.ok(routes.length);
+ for(const city of routes)for(const d of [-1,1]){
+  const {page,tick,notes}=fixture(d,city);
+  tick(0);tick(40);
+  assert.equal(notes.length,1,city.road+' '+d);
+  assert.equal(page.playerImpact.health,1);
+ }
+});
