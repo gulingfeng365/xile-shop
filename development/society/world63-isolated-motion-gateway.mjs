@@ -4,7 +4,7 @@
 // binding provisioning. This module provides no account or session issuance.
 const domain='isolated-motion-v1',prefix='/api/world/world63/isolated-motion-v1/';
 const paths=new Map([[prefix+'motion','/api/world/world63/society/private-motion-pilot'],
- [prefix+'lake','/api/world/world63/lake']]);
+ [prefix+'lake','/api/world/world63/lake'],[prefix+'continuous-walk','/api/world/world63/society/private-continuous-walk']]);
 const internalOrigin='https://isolated-motion.internal';
 const isolatedCookie='__Host-xile_isolated_session',innerCookie='__Host-xile_session';
 const hex=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
@@ -63,8 +63,14 @@ const exact=(obj,keys)=>obj&&typeof obj==='object'&&!Array.isArray(obj)&&
  Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k));
 const directions=new Set(['north','south','east','west']);
 const route=s=>typeof s==='string'&&/^apricot-city-v2\/[1-8]\/\d{1,2}(?:\/back)?$/.test(s);
-function validIntent(msg,lake){
- if(lake){
+function validIntent(msg,path){
+ if(path.endsWith('/private-continuous-walk')){
+  if(exact(msg,['op','request','direction','steps'])&&msg.op==='walkStart'&&
+   typeof msg.request==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(msg.request)&&
+   directions.has(msg.direction)&&natural(msg.steps)&&msg.steps>=1&&msg.steps<=64)return true;
+  return exact(msg,['op','jobId'])&&['walkPause','walkStop','walkResume'].includes(msg.op)&&nonceOk(msg.jobId)
+ }
+ if(path.endsWith('/lake')){
   if(exact(msg,['op','sequence'])&&natural(msg.sequence)&&['help','disconnect'].includes(msg.op))return true;
   return exact(msg,['op','direction','sequence'])&&msg.op==='steer'&&
    (directions.has(msg.direction)||msg.direction==='hold')&&natural(msg.sequence)
@@ -138,7 +144,7 @@ export function withIsolatedMotionGateway(base){
    let msg;
    if(req.method==='POST'){
     msg=await bounded(req.body,512);
-    if(!validIntent(msg,innerPath.endsWith('/lake')))return fail('invalid-intent',400)
+    if(!validIntent(msg,innerPath))return fail('invalid-intent',400)
    }
    const nonce=crypto.randomUUID();
    const headers={'X-Xile-Map-Mode':'national-63','X-Xile-Expected-Pilot-Scope':a.pilotScope,

@@ -10,12 +10,15 @@ import {withIndependentLake} from './world63-independent-lake-owner.mjs';
 import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain} from './world63-isolated-independent-clock.mjs';
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
+import {continuousIsolatedWalkDispatch} from './world63-isolated-continuous-walk.mjs';
 const Owner=withIndependentLake(withIndependentAutoArrival(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))))));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);const scoped=independentIsolatedClockEnv(env),owner=new Owner(ctx,scoped);
   this.owner=owner;
-  const dispatch=scoped[isolatedD1ClockAuthority]?independentOwnerDispatch(owner):owner;
+  const dispatch=scoped[isolatedD1ClockAuthority]?
+   (scoped.WORLD63_ISOLATED_CONTINUOUS_WALK==='bounded-writer-walk-v1'?continuousIsolatedWalkDispatch(owner):independentOwnerDispatch(owner)):owner;
+  this.dispatch=dispatch;
   this.proof=withExclusiveIsolationProof({async fetch(req){
    const res=await dispatch.fetch(req);
    if(!scoped[isolatedD1ClockAuthority])return res;
@@ -24,13 +27,13 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
    // independently running isolated game-time domain; not shared-clock parity.
    if(payload.ok||payload.code==='position-not-established'){
     return Response.json({...payload,clockDomain:isolatedClockDomain,
-     pilotCapabilities:{walk:true,wait:scoped.WORLD63_ISOLATED_WAIT_ROLLOUT==='independent-d1-wait-v1',board:scoped.WORLD63_ISOLATED_BOARD_ROLLOUT==='independent-d1-board-v1',advance:scoped.WORLD63_ISOLATED_ARRIVAL_ROLLOUT==='independent-d1-arrival-v1',place:false,lake:scoped.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'}},{status:res.status,headers:res.headers})
+     pilotCapabilities:{walk:true,continuousWalk:scoped.WORLD63_ISOLATED_CONTINUOUS_WALK==='bounded-writer-walk-v1',wait:scoped.WORLD63_ISOLATED_WAIT_ROLLOUT==='independent-d1-wait-v1',board:scoped.WORLD63_ISOLATED_BOARD_ROLLOUT==='independent-d1-board-v1',advance:scoped.WORLD63_ISOLATED_ARRIVAL_ROLLOUT==='independent-d1-arrival-v1',place:false,lake:scoped.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'}},{status:res.status,headers:res.headers})
    }
    return Response.json(payload,{status:res.status,headers:res.headers})
   }},scoped)
  }
  fetch(req){return this.proof.fetch(req)}
- alarm(){return this.owner.alarm()}
+ alarm(){return this.dispatch.alarm?this.dispatch.alarm():this.owner.alarm()}
 }
 export default {async fetch(req,env){
  try{
