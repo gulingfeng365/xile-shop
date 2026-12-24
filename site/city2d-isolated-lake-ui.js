@@ -11,7 +11,14 @@ const meterOk=m=>m===null||m&&integer(m.value)&&integer(m.max)&&m.max>0&&m.value
 // map lake. The server coordinate must also belong to its designated tile.
 const inPilotPark=s=>s.x>=(coreI+1)*width&&s.x<(coreI+2)*width&&
  s.y>=streetTop(coreJ+1)&&s.y<streetTop(coreJ+2);
-const statusOk=s=>s?.ok===true&&integer(s.sequence)&&integer(s.x)&&integer(s.y)&&inPilotPark(s)&&
+const approachDirs={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0]};
+function approachOk(s){
+ const a=s.approach,d=approachDirs[a?.direction];
+ return s.zone==='dry'&&a&&d&&integer(a.distance)&&a.distance>0&&a.distance<=12&&
+  !inPilotPark(s)&&inPilotPark({x:s.x+d[0]*a.distance,y:s.y+d[1]*a.distance});
+}
+const statusOk=s=>s?.ok===true&&integer(s.sequence)&&integer(s.x)&&integer(s.y)&&
+ (inPilotPark(s)&&s.approach==null||approachOk(s))&&
  ['dry','shore','deep'].includes(s.zone)&&typeof s.running==='boolean'&&typeof s.assisting==='boolean'&&
  s.condition&&meterOk(s.condition.health)&&meterOk(s.condition.shield)&&typeof s.condition.swimTrained==='boolean';
 const headers={'X-Xile-Map-Mode':'national-63'};
@@ -65,7 +72,7 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
  function clearTimer(){if(timer!==null){cancel(timer);timer=null}}
  function controls(){
   const ready=!!life&&!!state&&dialog.open&&!asleep&&!doc.hidden&&!flight;
-  for(const [,b] of directions)b.disabled=!ready||state?.assisting===true;
+  for(const [direction,b] of directions)b.disabled=!ready||state?.assisting===true||(state?.approach&&direction!==state.approach.direction);
   help.disabled=!ready||state?.zone==='dry'||(state?.assisting===true&&state?.running===true);
   help.textContent=state?.assisting===true&&!state?.running?'继续返岸救援':'请求返岸救援';
   stop.disabled=!ready||state?.running!==true;
@@ -79,7 +86,7 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
    paint(canvas,s);position.textContent=zoneName[s.zone]+' · 服务器确认脚点 '+s.x+', '+s.y;
    health.textContent='生命：'+text(s.condition.health);shield.textContent='护盾：'+text(s.condition.shield);valueBar(healthBar,s.condition.health);valueBar(shieldBar,s.condition.shield);
    training.textContent=s.condition.swimTrained?'已核实游泳训练':'游泳训练未核实';
-   message.textContent=detail||(s.assisting||s.condition.waterRescue==='assisted-return'?'服务器正在核对返岸救援，不保证立即抵岸。':
+   message.textContent=detail||(s.approach?'已确认邻近公园干岸入口；仅能沿服务器核实方向步入，尚未进入水域。':s.assisting||s.condition.waterRescue==='assisted-return'?'服务器正在核对返岸救援，不保证立即抵岸。':
     s.reason==='ashore'?'服务器确认已经返岸。':s.running?'服务器正在推进本次水域动作。':'等待你的步行、入水或救援指令。');
   }else{
    delete canvas.dataset.x;delete canvas.dataset.y;paint(canvas,null);position.textContent='当前未核实隔离水域位置';
@@ -148,7 +155,7 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
  }
  function command(op,direction){
   if(!state||flight||asleep||doc.hidden||!dialog.open)return false;
-  if(op==='steer'&&state.assisting||op==='help'&&(state.zone==='dry'||state.assisting&&state.running)||op==='disconnect'&&!state.running)return false;
+  if(op==='steer'&&(state.assisting||state.approach&&direction!==state.approach.direction)||op==='help'&&(state.zone==='dry'||state.assisting&&state.running)||op==='disconnect'&&!state.running)return false;
   return perform({op,...(direction?{direction}:{}),sequence:state.sequence})
  }
  for(const [direction,b] of directions)b.onclick=e=>!repeat(e)&&command('steer',direction);
