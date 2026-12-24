@@ -224,6 +224,38 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  // only if the ordinary local/ rural road offsets found no safe path.
  if(best)break
  }
+ // A short crossing from one real verge to the other can have its
+ // painted zebra farther along the curb than the fixed shoulder offsets.
+ // The distance score above alone can reject it, exhausting the local
+ // grid before the walker reaches a safe crossing. Search the existing
+ // markings on each side, not an invented crossing or new pavement.
+ if(!best&&span<=420&&roadPlace(x,y)==null&&roadPlace(u,v)==null){
+  let probes=0;
+  const precise=([a,b],[c,d])=>{
+   const length=Math.hypot(c-a,d-b),n=Math.max(1,Math.ceil(length/3));
+   let road=0,zebra=0;
+   for(let k=0;k<n;k++){
+    const t=(k+.5)/n,p=roadPlace(a+(c-a)*t,b+(d-b)*t);
+    if(p==='road')road+=length/n;else if(p==='zebra')zebra+=length/n;
+   }
+   return {road,zebra}
+  };
+  for(let shift=8;shift<=480&&probes<16&&!best;shift+=8)for(const side of [-1,1]){
+   const offset=side*shift,[sx,sy]=horizontal?[0,offset]:[offset,0];
+   const entry=[x+sx,y+sy],exit=[u+sx,v+sy];
+   if(roadPlace((x+u)/2+sx,(y+v)/2+sy)!=='zebra'||
+      roadPlace(...entry)!=null||roadPlace(...exit)!=null)continue;
+   if(++probes>16)break;
+   const crossing=precise(entry,exit);
+   if(crossing.zebra<Math.max(24,prior*.8)||crossing.road>Math.min(12,crossing.zebra*.08))continue;
+   if(precise(from,entry).road>2||precise(exit,target).road>2)continue;
+   if(!edgePassable(...from,...entry)||!edgePassable(...entry,...exit)||
+      !edgePassable(...exit,...target))continue;
+   // Even an intermediate goal is already off-road. Finish on that same
+   // verified verge, never stop at a provisional point inside the lane.
+   best=[entry,exit,target];break
+  }
+ }
  if(!best&&keepOnSide&&span>420){
   // A long intermediate target can span several real unmarked country
   // junctions. First advance on the verified near verge, then replan at
