@@ -262,6 +262,18 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  let screen;
  let cutout,cutoutSource,cutoutKey;
  let pixels=0;
+ // These canvases are owned by this renderer, not the caller's atlas,
+ // shared tree stamps, frontStamp provider, or destination canvas. Canvas2D
+ // drawImage has already consumed the source before we release its backing.
+ const release=image=>{if(image){image.width=0;image.height=0}};
+ function evict(entry){
+  // The last feathered mask otherwise retains an old source outside the
+  // projection LRU budget, even after walking far away without fading.
+  if(cutoutSource===entry){
+   cutoutSource=null;cutoutKey=null;release(cutout);cutout=null
+  }
+  release(entry.b)
+ }
  function bake(lot,a,night,i,j){
   const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
   const box=bounds.get(key);
@@ -309,10 +321,13 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   const crop=document.createElement('canvas');
   crop.width=maxX-minX;crop.height=maxY-minY;
   crop.getContext('2d').drawImage(b,-minX,-minY);
+  // Only the crop survives. Dispose the uncropped temporary raster now
+  // instead of leaving its large pixel backing to eventual collection.
+  release(b);
   const size=crop.width*crop.height;
   while(pixels+size>20000000&&projections.size){
    const [id,v]=projections.entries().next().value;
-   projections.delete(id);pixels-=v.size
+   projections.delete(id);pixels-=v.size;evict(v)
   }
   pixels+=size;entry={b:crop,out,left:left-minX/scale,top:top-minY/scale,size,scale,width:crop.width/scale,height:crop.height/scale};
   if(bounds.size>=1024)bounds.delete(bounds.keys().next().value);
