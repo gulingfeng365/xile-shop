@@ -27,7 +27,7 @@ function normalize(r){
   point.doorOpen=r.doorOpen===true
  }else{
   if(!str(leaseId)||!str(vehicleId)||!Number.isSafeInteger(cycle))return null;
-  Object.assign(point,{leaseId,vehicleId,cycle})
+  Object.assign(point,{leaseId,vehicleId,cycle,...(str(r.seatId)?{seatId:r.seatId}:{})})
  }
  if(!routeKey(route)||!str(from)||!str(to)||from===to)return null;
  return Object.assign(point,{route,from,to})
@@ -90,7 +90,7 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckC
    if(raw?.unplaced&&!seat){unplaced=true;return emit(null,'unplaced')}
    const next=normalize(raw);
    if(!next)return emit(null,'recheck');
-   if(previous?.leaseId&&next.leaseId&&['leaseId','vehicleId','cycle','route','from','to'].some(k=>previous[k]!==next[k]))
+   if(previous?.leaseId&&next.leaseId&&(['leaseId','vehicleId','cycle','route','from','to'].some(k=>previous[k]!==next[k])||previous.seatId&&previous.seatId!==next.seatId))
     return emit(null,'recheck');
    if(previous?.state==='awaiting-exit'&&next.state==='riding')return emit(null,'recheck');
    // Keep the last verified seat across failed reads, never the door permission.
@@ -113,7 +113,7 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckC
   advance:()=>current?.pilotCapabilities?.advance!==false&&['waiting','riding','awaiting-exit'].includes(current?.state)&&send({op:'advance'}),
   // Only a fresh open-door status may enable explicit free pilot boarding.
   // Paid lines need a separate, freshly accepted quote and atomic fare call.
-  boardFree:()=>current?.pilotCapabilities?.board!==false&&current?.doorOpen===true&&use('waiting',s=>({op:'board',route:s.route,sequence:s.seq}))
+  boardFree:()=>current?.pilotCapabilities?.board!==false&&(current?.doorOpen===true||!!current?.clockDomain&&current?.pilotCapabilities?.board===true)&&use('waiting',s=>({op:'board',route:s.route,sequence:s.seq}))
  }
 }
 export function confirmedBusPanel({container,onPosition,freePilot=false,...options}){
@@ -135,7 +135,9 @@ export function confirmedBusPanel({container,onPosition,freePilot=false,...optio
  const client=confirmedBusClient({...options,render(s,phase){
   needsPlace=phase==='unplaced';
   needsFrame=phase==='ready'&&s?.pilotCapabilities?.advance!==false&&['waiting','riding','awaiting-exit'].includes(s?.state);
-  action.hidden=!freePilot||phase!=='ready'||s?.state!=='waiting'||!s.doorOpen||s?.pilotCapabilities?.board===false;
+  const canProbeBoard=!!s?.clockDomain&&s?.pilotCapabilities?.board===true;
+  action.hidden=!freePilot||phase!=='ready'||s?.state!=='waiting'||(!s.doorOpen&&!canProbeBoard)||s?.pilotCapabilities?.board===false;
+  action.textContent=canProbeBoard&&!s?.doorOpen?'核对并尝试上车':'上车';
   check.textContent=freePilot&&needsPlace?'登记试点出发位置':s?.clockDomain?'核对隔离世界状态':'核对乘车状态';
   check.disabled=phase==='checking'||phase==='closed';
   if(phase==='paused'){check.disabled=true;note.textContent='返回后重新核对行程';onPosition(null);return}
@@ -146,7 +148,7 @@ export function confirmedBusPanel({container,onPosition,freePilot=false,...optio
   if(phase==='blocked'){note.textContent='暂时无法执行此动作，已重新核对当前位置。';onPosition(s);return}
   note.textContent=s.state==='walking'?(s.stop?'已下车 · '+s.stop:s.clockDomain?'独立时钟 · 步行中':'步行中'):
    s.state==='waiting'?s.from+' → '+s.to+(s.doorOpen?' · 车门已开':' · 等候车辆停稳开门'):
-   s.state==='riding'?'乘车中 · 下一站 '+s.to:'等待安全下车 · '+s.to;
+   s.state==='riding'?'乘车中 · 下一站 '+s.to+(s.seatId?' · 座位 '+s.seatId:''):'等待安全下车 · '+s.to;
   onPosition(s)
  }});
  check.onclick=()=>freePilot&&needsPlace?client.place():needsFrame?client.advance():client.read();
