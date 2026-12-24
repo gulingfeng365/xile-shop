@@ -63,8 +63,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
  const ambientRoadClock=createTrafficClock();
- let trafficFocusEpoch=0;
+ let trafficFocusEpoch=0,sceneWakeEpoch=0,sceneWakePending=false,sceneAsleep=false;
+ // A background page may miss a speed/pause change. Reuse the ordinary
+ // society GET on return, even for a pedestrian with no active work/gear.
+ // A GET already sent before hiding does not satisfy this read.
+ const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true};
+ const readSceneOnWake=()=>{
+  if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy)void sync()
+ };
  document.addEventListener("visibilitychange",()=>{trafficFocusEpoch++});
+ const resumeScene=()=>{if(!document.hidden){sceneAsleep=false;readSceneOnWake()}};
  const sceneClock=createWorldSceneClock();
  const trafficTime=()=>ambientRoadClock.phase(performance.now());
  const roadVisualTime=()=>ambientRoadClock.visualPhase(performance.now());
@@ -1165,6 +1173,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(busy)return;
   let admissionReceived=false,effortClockAccepted=false;
   const issuedGearEpoch=ownerLease.epoch();
+  const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
+  if(!command&&issuedInForeground)sceneWakePending=false;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -1188,7 +1198,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const continuous=world63OwnerPlay&&requestEpoch===trafficFocusEpoch&&!document.hidden&&requestScope&&
      requestScope===visualReturnScope&&requestScope===result.visualReturnScope;
     ambientRoadClock.observe(result.trafficClock,receiptTime,continuous?requestAt:null);
-    effortClockAccepted=sceneClock.observe(result.trafficClock,result.calendar,receiptTime);
+    effortClockAccepted=issuedSceneEpoch===sceneWakeEpoch&&issuedInForeground&&!document.hidden&&!sceneAsleep&&
+     sceneClock.observe(result.trafficClock,result.calendar,receiptTime);
    }
    if(world63OwnerPlay){
     if(!command){
@@ -1269,7 +1280,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }finally{
    if(!command)visualReturnPending=false;
    busy=false;
-   if(command?.type!=='stride')flushPending()
+   if(command?.type!=='stride')flushPending();
+   readSceneOnWake()
   }
  }
  function open(c,k,index,section=1,stand){
@@ -1314,18 +1326,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   document.addEventListener('visibilitychange',()=>{
    ownerLease.suspend();ownerEquipmentLastRead=-Infinity;
    if(document.hidden)return;
-   if(data?.me?.lease)void refreshOwnerEquipment(true); // coalesced read; not a world pulse
    if(ownerLease.intended()&&ownerLease.scope())void ownerForeground.wake().then(valid=>{
     if(!valid&&!document.hidden&&ownerLease.intended()&&!ownerLease.valid())void refreshOwnerEquipment(true)
    });
-   else if(ownerEquipSeen&&!data?.me?.lease)void refreshOwnerEquipment(true)
   });
   window.addEventListener('pagehide',()=>{ownerLease.suspend();ownerEquipmentLastRead=-Infinity});
   window.addEventListener('pageshow',e=>{
    if(!e.persisted||document.hidden)return;
-   if(data?.me?.lease)void refreshOwnerEquipment(true);
    if(ownerLease.intended()&&!ownerLease.valid())void ownerForeground.wake()
   })
+ }
+ if(world63OwnerPlay||world63ReadOnly){
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)armSceneWake();else resumeScene()});
+  window.addEventListener('pagehide',armSceneWake);
+  window.addEventListener('pageshow',event=>{if(event.persisted)resumeScene()})
  }
  function flushPending(){
   if(busy||strideSync.pump(true))return;
