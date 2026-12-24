@@ -24,11 +24,11 @@ const emptyCivic=`COALESCE(json_type(w.body,'$.couriers'),'array')='array'
 const epochSQL=`SELECT request_id||':'||world_ms AS epoch,command FROM society_receipts
  WHERE actor='' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1)
  OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1`;
-const token=req=>{
+export const independentWaitSessionToken=req=>{
  const cs=(req.headers.get('cookie')??'').split(/;\s*/).filter(s=>s.startsWith('__Host-xile_session='));
  return cs.length===1&&/^[A-Za-z0-9_-]{16,256}$/.test(cs[0].slice(20))?cs[0].slice(20):null
 };
-async function parse(req){
+export async function parseIndependentWaitIntent(req){
  if(req.method!=='POST'||req.headers.get('content-type')?.split(';')[0].trim()!=='application/json'||
    req.headers.get('origin')!==new URL(req.url).origin)return null;
  const cl=req.headers.get('content-length');if(cl&&Number(cl)>512)return null;
@@ -38,7 +38,7 @@ async function parse(req){
   if(size>512){await reader.cancel();return null}s+=dec.decode(value,{stream:true})}
   return JSON.parse(s+dec.decode())}catch{return null}
 }
-async function prepare(db,a,session){
+export async function prepareIndependentWait(db,a,session){
  return db.prepare(`WITH e AS (${epochSQL})
  SELECT w.version,json_extract(w.body,'$.now') AS processed,json_extract(w.body,'$.works') AS works,p.body AS person,
  e.epoch,m.seq,m.receipt,m.topology,m.revision,m.x,m.y,m.motion_ms,m.world_ms,q.route AS waiting
@@ -112,10 +112,10 @@ export const withIndependentWait=(Base=LatencyFencedExclusiveOwner)=>class Indep
  constructor(ctx,env){super(ctx,env);this.waitCatalog=null}
  async waitIndependentPlatform(req,intent){
   if(!await this.init()||this.controller?.lakeTask||this.controller?.lakeRequest)return fail('isolated-owner-in-use');
-  const a=this.a,raw=token(req);if(!raw)return fail('isolated-wait-session-required');
+  const a=this.a,raw=independentWaitSessionToken(req);if(!raw)return fail('isolated-wait-session-required');
   const db=this.outer.WORLD63_PRIVATE_SIM_DB,registry=this.outer.WORLD63_ISOLATED_SCENE_DB,session=await hash(raw);
   // Preflight all cross-D1 and ground/catalog reads before the deadline starts.
-  const [from,roads,manifest]=await Promise.all([prepare(db,a,session),readMunicipalRoadGround(db),
+  const [from,roads,manifest]=await Promise.all([prepareIndependentWait(db,a,session),readMunicipalRoadGround(db),
    registry.prepare(`SELECT roster,(SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN
     ('isolated_scene_manifest_update','isolated_scene_manifest_delete')) AS immutable
     FROM isolated_scene_manifest WHERE singleton=1 AND domain=? AND owner_id='apricot-north-exclusive-v1'`).bind(a.domain).first()]);
@@ -147,7 +147,7 @@ export const withIndependentWait=(Base=LatencyFencedExclusiveOwner)=>class Indep
  async fetch(req){
   if(this.outer.WORLD63_ISOLATED_WAIT_ROLLOUT!=='independent-d1-wait-v1'||!this.outer[isolatedD1ClockAuthority])return super.fetch(req);
   const u=new URL(req.url);
-  const intent=u.origin==='https://isolated-motion.internal'&&u.pathname===regionalMotionPath&&!u.search&&req.headers.get('X-Xile-Map-Mode')==='national-63'?await parse(req):null;
+  const intent=u.origin==='https://isolated-motion.internal'&&u.pathname===regionalMotionPath&&!u.search&&req.headers.get('X-Xile-Map-Mode')==='national-63'?await parseIndependentWaitIntent(req):null;
   if(intent?.op!=='wait')return super.fetch(req);
   if(Object.keys(intent).length!==3||!nat(intent.sequence)||typeof intent.route!=='string'||!/^apricot-city-v2\/7\/\d{1,2}(?:\/back)?$/.test(intent.route))
    return fail('invalid-intent');

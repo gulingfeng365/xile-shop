@@ -9,10 +9,29 @@ const fail=()=>Response.json({ok:false,code:'isolated-clock-unavailable'},{statu
 const epochSQL=`SELECT request_id||':'||world_ms AS epoch,command FROM society_receipts
  WHERE actor='' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1)
  OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1`;
-const identitySQL=`WITH e AS (${epochSQL})
+// Only this exact opt-in service can extend the existing immutable clock
+// to an actually committed same-role lease. Old/public leases remain closed.
+const validIndependentLease=`m.lease IS NOT NULL AND m.x IS NULL AND m.y IS NULL
+ AND (SELECT count(*) FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)=1
+ AND EXISTS(SELECT 1 FROM isolated_independent_board_receipts b
+ JOIN world63_confirmed_bus_rides r ON r.lease_id=b.lease_id AND r.boarding_receipt=b.boarding_receipt
+ JOIN world63_bus_board_evidence e ON e.lease_id=r.lease_id AND e.frame=b.frame AND e.surface=b.surface
+ WHERE b.domain=i.domain AND b.uid=i.uid AND b.cid=i.cid AND b.generation=i.generation
+ AND b.epoch=m.world_epoch AND b.lease_id=m.lease AND b.boarding_receipt=m.receipt
+ AND b.topology=m.topology AND b.revision=m.revision AND b.seq=m.seq
+ AND b.motion_ms=m.motion_ms AND b.world_ms=m.world_ms AND b.world_version=w.version
+ AND r.uid=i.uid AND r.cid=i.cid AND r.generation=i.generation AND r.world_epoch=m.world_epoch
+ AND r.geometry_digest=b.topology AND r.clock_revision=b.revision AND r.route_key=b.route
+ AND r.vehicle_id=b.vehicle AND r.seat_id=b.seat AND r.cycle=b.cycle
+ AND r.foot_receipt=b.foot_receipt AND r.boarded_motion_ms=b.motion_ms AND r.boarded_world_ms=b.world_ms
+ AND r.topology_version='apricot-city-v2/verified-frame/1' AND r.delivered_motion_ms IS NULL)`;
+const noLease="m.lease IS NULL AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)";
+const leaseAllowed=enabled=>enabled?`((${noLease}) OR (${validIndependentLease}))`:noLease;
+const identitySQL=enabled=>`WITH e AS (${epochSQL})
  SELECT i.domain,i.uid,i.cid,i.generation,e.epoch,w.version,
  json_extract(w.body,'$.now') AS processed,
  m.revision AS foot_revision,m.motion_ms AS foot_motion,m.world_ms AS foot_world,m.lease AS foot_lease,
+ CASE WHEN ${leaseAllowed(enabled)} THEN 1 ELSE 0 END AS scoped_lease_ok,
  (SELECT count(*) FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL) AS active_rides,
  COALESCE((SELECT max(motion_ms) FROM world63_bus_vehicle_frames WHERE world_epoch=e.epoch),0) AS vehicle_motion,
  COALESCE((SELECT max(world_ms) FROM world63_bus_vehicle_frames WHERE world_epoch=e.epoch),0) AS vehicle_world
@@ -23,7 +42,7 @@ const identitySQL=`WITH e AS (${epochSQL})
  AND json_extract(p.body,'$.cid')=i.cid AND COALESCE(json_extract(p.body,'$.generation'),1)=i.generation
  AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
  AND NOT EXISTS(SELECT 1 FROM shop_admins)`;
-const sampleSQL=`WITH now AS MATERIALIZED(SELECT ${wall} AS at),e AS (${epochSQL}), frame AS MATERIALIZED (
+const sampleSQL=enabled=>`WITH now AS MATERIALIZED(SELECT ${wall} AS at),e AS (${epochSQL}), frame AS MATERIALIZED (
  SELECT a.domain,a.epoch,a.revision,a.rate,now.at AS serverMs,
    a.anchor_motion_ms+now.at-a.anchor_wall_ms AS motionMs,
    a.anchor_world_ms+CAST((now.at-a.anchor_wall_ms)*a.rate AS INTEGER) AS worldMs
@@ -33,7 +52,7 @@ const sampleSQL=`WITH now AS MATERIALIZED(SELECT ${wall} AS at),e AS (${epochSQL
  LEFT JOIN world63_bus_motion m ON m.uid=i.uid AND m.cid=i.cid AND m.generation=i.generation AND m.world_epoch=a.epoch
  WHERE a.singleton=1 AND a.domain=?1 AND a.epoch=e.epoch AND e.command='initial-national-world'
  AND now.at>=a.anchor_wall_ms
- AND m.lease IS NULL AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)
+ AND ${leaseAllowed(enabled)}
  AND a.revision=COALESCE(m.revision,a.revision)
  AND a.anchor_motion_ms+now.at-a.anchor_wall_ms>=COALESCE(m.motion_ms,0)
  AND a.anchor_world_ms+CAST((now.at-a.anchor_wall_ms)*a.rate AS INTEGER)>=COALESCE(m.world_ms,0)
@@ -43,7 +62,7 @@ const sampleSQL=`WITH now AS MATERIALIZED(SELECT ${wall} AS at),e AS (${epochSQL
  AND now.at>=COALESCE((SELECT wall_ms FROM isolated_clock_physical_sample WHERE singleton=1),0)
 )`;
 class IndependentD1Clock{
- constructor(outer){this.outer=outer;this.db=outer.WORLD63_PRIVATE_SIM_DB;this.name=outer.WORLD63_ISOLATED_SCENE_DOMAIN;this.pending=null;this.anchor=null;this.last=null}
+ constructor(outer){this.outer=outer;this.db=outer.WORLD63_PRIVATE_SIM_DB;this.name=outer.WORLD63_ISOLATED_SCENE_DOMAIN;this.pending=null;this.anchor=null;this.last=null;this.board=outer.WORLD63_ISOLATED_BOARD_ROLLOUT==='independent-d1-board-v1'}
  async init(){
   if(this.anchor)return true;
   if(this.pending)return this.pending;
@@ -55,11 +74,11 @@ class IndependentD1Clock{
    if(this.outer.XILE_DB||this.outer.WORLD63_EXCLUSIVE_ROLLOUT!=='single-pilot-isolated-v1'||
      this.outer.WORLD63_ISOLATED_CLOCK_ROLLOUT!=='independent-d1-wall-v1'||
      !this.db?.prepare||!this.outer.WORLD_CLOCK?.fetch)return false;
-   const a=await this.db.prepare(identitySQL).first();
-   if(!a||a.domain!==this.name||!nat(a.processed)||!nat(a.version)||a.foot_lease!==null||a.active_rides!==0)return false;
+   const a=await this.db.prepare(identitySQL(this.board)).first();
+   if(!a||a.domain!==this.name||!nat(a.processed)||!nat(a.version)||a.scoped_lease_ok!==1)return false;
    let anchor=await this.db.prepare('SELECT * FROM isolated_clock_anchor WHERE singleton=1').first();
    if(!anchor){
-    if(this.outer.WORLD63_ISOLATED_CLOCK_BOOTSTRAP!=='owner-approved-once-v1')return false;
+    if(this.outer.WORLD63_ISOLATED_CLOCK_BOOTSTRAP!=='owner-approved-once-v1'||a.foot_lease!==null||a.active_rides!==0)return false;
     const res=await this.outer.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
     if(!res.ok)return false;
     const raw=await res.json(),c=admittedWorldClock(raw,{dual:true});
@@ -87,7 +106,7 @@ class IndependentD1Clock{
    // A physical sample is issued by the D1 writer, stored in a singleton
    // row. The following hop will atomically compare that exact row/anchor
    // and the same database's current wall, not Worker Date.now().
-   const query=physical?sampleSQL+`
+   const query=physical?sampleSQL(this.board)+`
     INSERT INTO isolated_clock_physical_sample
     SELECT 1,?2,domain,epoch,revision,serverMs,motionMs,worldMs FROM frame WHERE 1
     ON CONFLICT(singleton) DO UPDATE SET sample_id=excluded.sample_id,domain=excluded.domain,epoch=excluded.epoch,
@@ -95,7 +114,7 @@ class IndependentD1Clock{
     WHERE excluded.domain=isolated_clock_physical_sample.domain AND excluded.epoch=isolated_clock_physical_sample.epoch
        AND excluded.revision=isolated_clock_physical_sample.revision AND excluded.wall_ms>=isolated_clock_physical_sample.wall_ms
     RETURNING domain,epoch,revision,wall_ms AS serverMs,motion_ms AS motionMs,world_ms AS worldMs,sample_id`:
-    sampleSQL+' SELECT * FROM frame';
+    sampleSQL(this.board)+' SELECT * FROM frame';
    const stmt=this.db.prepare(query),r=await (physical?stmt.bind(this.name,sampleId):stmt.bind(this.name)).first();
    if(!r||r.domain!==this.anchor.domain||r.epoch!==this.anchor.epoch||r.revision!==this.anchor.revision||
      ![r.serverMs,r.motionMs,r.worldMs].every(nat)||this.last!==null&&r.serverMs<this.last||
