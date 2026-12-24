@@ -140,8 +140,8 @@ test('impact cooldown isolates vehicle and passenger keys, including separators'
  assert.equal(tracker.allow('a','b',NaN),false);
 });
 
-function driverFixture(dir){
- const {page,scene,time,train,notes,me}=fixture(dir);
+function driverFixture(dir,city=road){
+ const {page,scene,time,train,notes,me}=fixture(dir,city);
  const driver={x:train.x+dir*(train.halfLength+45),y:train.y,halfLength:43,halfWidth:18,c:dir,s:0,level:'surface'};
  const events=[];
  Object.assign(page,{car:true,x:driver.x,y:driver.y,driverBody:()=>driver,tramApproachContact:createTramApproachContact(),
@@ -189,5 +189,17 @@ test('driver safety braking cannot grant injury from stale or ambiguous samples'
   sample(100,mode==='wall gap'?5000:100,mode==='duplicate'?[actor,actor]:[actor]);
   assert.equal(page.playerImpact,null,mode);
   assert.equal(events.length,['paused','hidden','epoch'].includes(mode)?0:1,mode);
+ }
+});
+
+test('each city and direction yields a single local driver impact across frame rates',()=>{
+ for(const city of avenues.filter(a=>a.tram))for(const dir of [-1,1])for(const dt of [16,40,100,200]){
+  const {sample,page,events,notes,me}=driverFixture(dir,city);
+  sample(0);sample(dt);sample(dt*2);
+  assert.equal(events.length,1,[city.road,dir,dt].join('/'));
+  assert.equal(notes.length,1);
+  assert.equal(page.playerImpact.injury,'requires-care');
+  assert.equal(page.playerImpact.combatRecoverAt,15000+dt);
+  assert.equal(me.health,100);
  }
 });
