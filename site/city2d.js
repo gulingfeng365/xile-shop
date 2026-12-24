@@ -170,6 +170,58 @@ const coastPilotEnabled=world63OwnerPlay&&document.body.hasAttribute('data-world
 let coastService=null,coastRide=null,coastRendered=null;
 const mapEntryStarted=world63OwnerPlay?performance.now():0;
 let mapEntryPainted=!world63OwnerPlay;
+// Only an explicitly built trial can load this optional module; the private
+// GET independently verifies the authenticated role before exposing its UI.
+let privateMotionView=null,privateMotionLoad=false;
+const privateMotionTiles=new Map();
+function paintPrivateMotionMap(pilotCanvas,pose){
+ const c=pilotCanvas.getContext('2d'),w=pilotCanvas.width,h=pilotCanvas.height;
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
+ if(!pose)return;
+ const u=pose.x,v=pose.y,scale=.75;
+ c.save();c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-u,-v);
+ for(let j=row(v-h/2/scale);j<=row(v+h/2/scale);j++)for(let i=column(u-w/2/scale);i<=column(u+w/2/scale);i++){
+  const tile=world.at(i*width,originY(j));if(!tile)continue;
+  let art=privateMotionTiles.get(tile);
+  if(!art||tile.key&&art.fieldPhase!==fieldAt(tile)){
+   art=tile.key?blockArt(renderedBlock(tile),false,.5,fieldAt(tile)):back.street();
+   if(privateMotionTiles.size>=12)privateMotionTiles.delete(privateMotionTiles.keys().next().value);
+   privateMotionTiles.set(tile,art)
+  }
+  c.drawImage(art,tile.x,tile.y,width,560+tile.dy)
+ }
+ c.restore();
+ // The API reports an actual vehicle center or a foot point, not a heading,
+ // body orientation or other actors. Mark the confirmed center only.
+ c.lineWidth=2;c.strokeStyle='#fff';c.fillStyle=pose.state==='riding'?'#25836c':'#2167b0';
+ if(pose.state==='riding'){c.fillRect(w/2-13,h/2-8,26,16);c.strokeRect(w/2-13,h/2-8,26,16)}
+ else{c.beginPath();c.arc(w/2,h/2,7,0,Math.PI*2);c.fill();c.stroke()}
+}
+function privatePilotRequested(marker,search){
+ const flags=new URLSearchParams(search).getAll('isolatedPilot');
+ return marker&&flags.length===1&&flags[0]==='1'
+}
+const privatePilotOptIn=world63OwnerPlay&&privatePilotRequested(document.body.hasAttribute('data-world63-private-motion-pilot'),location.search);
+function preparePrivateMotion(){
+ if(!privatePilotOptIn)return;
+ if(privateMotionView){privateMotionView.refresh();return}
+ if(privateMotionLoad)return;privateMotionLoad=true;
+ void Promise.all([import('./city2d-private-motion-ui.js'),import('./city2d-isolated-lake-ui.js').catch(()=>null),import('./city2d-isolated-login-ui.js').catch(()=>null)]).then(([{installPrivateMotionUI},lakeModule,loginModule])=>{
+  const shared={host:$('routes'),request:lakeModule?.serializeIsolatedAdmission(fetch)??fetch,
+   scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,
+   canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&
+    !streetTramRide&&!silverRide&&!coastRide&&!autoTrip&&!busWait&&!path.length&&!walkingMarch&&!perspective&&!streetMovementInput(stick,down).some(Boolean),
+   paint:paintPrivateMotionMap};
+  const clear=()=>{privateMotionTiles.clear();clearInput()};
+  const bus=installPrivateMotionUI({...shared,onExit:()=>{clear();lake?.refresh(true)}});
+  const lake=lakeModule?.installIsolatedLakeUI({...shared,onExit:()=>{clear();bus.refresh(true)}});
+  const login=loginModule?.installIsolatedLoginUI({...shared,enabled:true,onChange:()=>{
+   bus.close();lake?.close();bus.refresh(true);lake?.refresh(true)
+  }});
+  privateMotionView={refresh:()=>{bus.refresh();lake?.refresh();login?.refresh()},active:()=>bus.active()||lake?.active()||login?.active()};
+  privateMotionView.refresh()
+ }).catch(()=>{/* Ordinary map remains available if optional resources are missing. */})
+}
 const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play');
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
@@ -291,7 +343,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>privateMotionView?.active()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 function closeNavDialogs(){
  closeDialog($('travel'));
  closeDialog($('autoTripApproval'));
@@ -1592,6 +1644,7 @@ function streetInstruction(node,events,motion){
  return instruction(node,calendar,dutyOrders,events,motion)
 }
 function update(dt){
+  if(privateMotionView?.active())return;
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
   const [inputX,inputY]=streetMovementInput(stick,down);
@@ -3548,6 +3601,7 @@ canvas.onclick=e=>{
   if(k&&k===near()&&!path.length)interact();else plan(k,a,b)
 };
 addEventListener('keydown',e=>{
+  if(privateMotionView?.active())return;
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
   if(perspective&&['KeyQ','KeyC'].includes(e.code)){
@@ -3718,6 +3772,7 @@ function currentPose(){
  return {scene:'street',x,y};
 }
 function rememberStreetView(force=false){
+ if(privateMotionView?.active())return;
  if(!visualReturn||!world||!mapEntryPainted||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();
  if(inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
@@ -3848,6 +3903,12 @@ function revealStreetView(){
  }
 }
 function frame(t){
+ preparePrivateMotion();
+ if(privateMotionView?.active()){
+  // The modal paints its own authoritative sample. The normal map frame,
+  // local movement, navigation, view saving and impact simulation do not run.
+  last=t;queueMainFrame();return
+ }
  world63Phone?.();
  if(officialHomeBuild&&!sameOfficialHome(officialHomeBuild.binding))clearOfficialHomeBuild();
  if(officialHomeRead)void resumeOfficialHomeRead();
@@ -9101,7 +9162,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!coastRide&&society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!privateMotionView?.active()&&!coastRide&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{

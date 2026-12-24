@@ -17,7 +17,11 @@ parser.add_argument('--world63-play-fixture', action='store_true',
                     help='emit a localhost-only in-memory playable 63-city fixture')
 parser.add_argument('--world63-owner-rollout', action='store_true',
                     help='emit the namespaced owner-gated 63-city play route; does not deploy')
+parser.add_argument('--world63-motion-pilot-assets', action='store_true',
+                    help='include the private bus client only in an explicit regional pilot bundle')
 args = parser.parse_args()
+if args.world63_motion_pilot_assets and not args.world63_owner_rollout:
+    parser.error('--world63-motion-pilot-assets requires the owner rollout entry')
 if args.world63_owner_rollout and (args.integrated or args.national_route_candidate or args.world63_auth_readonly or args.world63_play_fixture):
     parser.error('--world63-owner-rollout has its own isolated entry')
 scoped_play = args.world63_play_fixture or args.world63_owner_rollout
@@ -120,14 +124,28 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
                 content += '\nbody:is([data-world63-fixture-play],[data-world63-owner-play]) :is(#streetPhone,#eyeToggle){display:none!important}\nbody[data-world63-fixture-play] #npcOpen{display:none!important}\n'
                 if args.world63_owner_rollout:
                     content += '\nbody[data-world63-owner-play] :is(#world63NpcLink,#npcOpen)[hidden]{display:none!important}\n'
+    if args.world63_motion_pilot_assets and name == 'open-world.html':
+        marker='<body data-world63-owner-play data-world63-map-loading>'
+        if content.count(marker)!=1:
+            raise ValueError('Private motion pilot requires the normal authenticated owner route')
+        content=content.replace(marker,marker[:-1]+' data-world63-private-motion-pilot>',1)
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
+if args.world63_motion_pilot_assets:
+    for pilot_name in ('city2d-confirmed-bus.js', 'city2d-private-motion-ui.js', 'city2d-isolated-lake-ui.js', 'city2d-isolated-login-ui.js'):
+        pilot_client=(site / pilot_name).read_text()
+        pilot_client=re.sub(r"(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['\"])",r'\1?v=r78',pilot_client)
+        assets['/'+pilot_name]=base64.b64encode(gzip.compress(pilot_client.encode(),mtime=0)).decode()
 for asset, encoded in assets.items():
     if not asset.endswith(('.js', '.mjs')):
         continue
     code = gzip.decompress(base64.b64decode(encoded)).decode()
     for specifier in re.findall(r'''(?:from\s*|import\s*\()\s*['"]([./a-z0-9-]+\.m?js)(?:\?[^'"]*)?['"]''', code):
         needed = '/' + specifier.removeprefix('./').removeprefix('/world63-assets/').removeprefix('/')
+        if asset == '/city2d.js' and needed in ('/city2d-private-motion-ui.js', '/city2d-isolated-lake-ui.js', '/city2d-isolated-login-ui.js') and not args.world63_motion_pilot_assets:
+            if "privatePilotRequested(document.body.hasAttribute('data-world63-private-motion-pilot'),location.search)" not in code:
+                raise ValueError('Ordinary build includes an unguarded pilot loader')
+            continue
         if needed.startswith('/city2d') and needed not in assets:
             raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')
 if args.world63_owner_rollout:
