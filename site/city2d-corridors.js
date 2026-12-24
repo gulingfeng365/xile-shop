@@ -103,14 +103,14 @@ export const metro2Gate=Object.freeze({x:420,y:220,radius:29});
 // Formal station centres are 2.103 km apart (24,000 world units/km).
 // 150 physical seconds gives a mean running speed of about 50.5 km/h.
 // A 20 s station dwell allows real clients time to confirm actual doors.
-export const metro2LegacyRun=250000,metro2Dwell=1000000,metro2Run=7500000;
+export const metro2LegacyRun=250000,metro2PhysicalRun=7500000,metro2Dwell=200000,metro2Run=metro2LegacyRun;
 // Old accepted 5-second journeys retain their saved arrival anchor.
 // A new service ID cannot alias a legacy timetable cycle even if due matches.
 export function metro2JourneyDuration(journey){
  if(!journey||!metro2Link(journey.from,journey.to)||
   !Number.isSafeInteger(journey.depart)||journey.depart<0||!Number.isSafeInteger(journey.until))return null;
  const duration=journey.until-journey.depart;
- return duration===metro2LegacyRun||duration===metro2Run?duration:null;
+ return duration===metro2LegacyRun||duration===metro2PhysicalRun?duration:null;
 }
 export const metro2Cycle=2*(metro2Dwell+metro2Run);
 export function metro2Link(from,to){
@@ -128,7 +128,7 @@ export function metro2Sample(now){
  const due=start+n*leg,elapsed=now-due,from=metro2Stops[n],to=metro2Stops[1-n];
  const depart=due+metro2Dwell,until=depart+metro2Run;
  const doors=Math.max(0,Math.min(1,elapsed/25000,(metro2Dwell-elapsed)/25000));
- return {id:metro2Name+':v2:'+due,from,to,due,depart,until,docked:elapsed<metro2Dwell,doors,
+ return {id:metro2Name+':'+due,from,to,due,depart,until,docked:elapsed<metro2Dwell,doors,
    fraction:Math.max(0,Math.min(1,(now-depart)/metro2Run))};
 }
 // Call only after world.expand has installed the national collision bounds.
