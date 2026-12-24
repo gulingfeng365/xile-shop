@@ -32,8 +32,8 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
  schedule=setTimeout,cancel=clearTimeout,onExit=()=>{}}){
  const doc=host.ownerDocument;
  const element=(tag,caption)=>{const e=doc.createElement(tag);if(caption)e.textContent=caption;return e};
- const entry=element('button','隔离世界 · 公交试点');entry.type='button';entry.hidden=true;host.append(entry);
- const dialog=element('dialog');dialog.setAttribute('aria-label','独立隔离世界公交试点');
+ const entry=element('button','隔离世界 · 运行试点');entry.type='button';entry.hidden=true;host.append(entry);
+ const dialog=element('dialog');dialog.setAttribute('aria-label','独立隔离世界试点');
  dialog.style.cssText='width:min(94vw,640px);max-height:92dvh;overflow:auto;padding:12px;box-sizing:border-box';
  const title=element('h2','独立隔离世界 · 杏花北苑 7 路');
  const note=element('p','此试点使用独立账号、角色和世界存档，绝不把位置、物品或行程写回普通地图。离开后普通地图保留原位置；隔离世界的原座由服务端保存。');

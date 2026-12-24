@@ -1,21 +1,26 @@
 // Optional signed exclusive-domain entry. Normal website clock untouched.
 import {DurableObject} from 'cloudflare:workers';
 import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs';
+import {withIndependentWait} from './world63-independent-wait-owner.mjs';
+import {withIndependentLake} from './world63-independent-lake-owner.mjs';
 import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain} from './world63-isolated-independent-clock.mjs';
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
+import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
+const Owner=withIndependentLake(withIndependentWait(LatencyFencedExclusiveOwner));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  constructor(ctx,env){
-  super(ctx,env);const scoped=independentIsolatedClockEnv(env),owner=new LatencyFencedExclusiveOwner(ctx,scoped);
+  super(ctx,env);const scoped=independentIsolatedClockEnv(env),owner=new Owner(ctx,scoped);
   this.owner=owner;
+  const dispatch=scoped[isolatedD1ClockAuthority]?independentOwnerDispatch(owner):owner;
   this.proof=withExclusiveIsolationProof({async fetch(req){
-   const res=await owner.fetch(req);
+   const res=await dispatch.fetch(req);
    if(!scoped[isolatedD1ClockAuthority])return res;
    const payload=await res.json();
    // Explicitly tell authorized client that these positions use a distinct
    // independently running isolated game-time domain; not shared-clock parity.
    if(payload.ok||payload.code==='position-not-established'){
     return Response.json({...payload,clockDomain:isolatedClockDomain,
-     pilotCapabilities:{walk:true,wait:false,board:false,advance:false,place:false,lake:false}},{status:res.status,headers:res.headers})
+     pilotCapabilities:{walk:true,wait:scoped.WORLD63_ISOLATED_WAIT_ROLLOUT==='independent-d1-wait-v1',board:false,advance:false,place:false,lake:scoped.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'}},{status:res.status,headers:res.headers})
    }
    return Response.json(payload,{status:res.status,headers:res.headers})
   }},scoped)

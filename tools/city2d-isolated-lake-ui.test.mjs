@@ -95,3 +95,14 @@ test('two read-only entry probes share one regional admission slot; commands are
  assert.deepEqual(seen,[['bus','GET'],['explicit','POST']]);
  assert.equal(await q('lake',{method:'GET',headers:{}}),'ok')
 });
+
+test('confirmed stopped assistance permits only explicit resume rescue, never automatic replay',async()=>{
+ const stalled={...sample,x:baseX-75,zone:'deep',sequence:12,assisting:true,running:false,reason:'unconfirmed'};
+ const resumed={...stalled,running:true,sequence:13};
+ const h=setup(r(stalled),r(stalled),r({ok:true,running:true,sequence:12},202),r(resumed));
+ h.ui.refresh();await tick();assert.ok(await h.entry.onclick());
+ assert.equal(h.help.disabled,false);assert.match(h.help.textContent,/继续/);assert.equal(h.east.disabled,true);
+ assert.deepEqual(h.calls,['GET','GET']);
+ assert.ok(await h.help.onclick());assert.equal(h.help.disabled,true);
+ assert.deepEqual(h.calls,['GET','GET',{op:'help',sequence:12},'GET']);h.close.onclick();
+});
