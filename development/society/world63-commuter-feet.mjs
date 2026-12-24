@@ -1,4 +1,5 @@
-// Private read-only source. Three genuine city-0 roster members, on their
+// Private read-only source. Three genuine city-0 roster members by default; eight only in the private
+// explicit v2 candidate, on their
 // mapped home-to-work leg, at home, or in the workplace. Echoing a clock key is not
 // authentication: only the regional owner may supply it, never an HTTP client.
 import {national} from '../../site/city2d-grid.js';
@@ -8,19 +9,20 @@ import {identity,locate,routinePhase} from '../../site/city2d-routine.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
-const indices=Object.freeze([1,21,36]);
-const reserved=new Set(indices.map(i=>'civic-'+i));
+const original=Object.freeze([1,21,36]);
+const recovered=Object.freeze([0,1,5,21,28,31,36,51]);
+const rosterFor=version=>version===2?recovered:version===1?original:null;
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const sameFields=(a,b,fields)=>fields.every(p=>a[p]===b[p]);
 const fields=['x','y','c','s','level','halfLength','halfWidth'];
 const extent=8.25; // same ground footprint as registered walking feet
 const groups=['vehicles','parked','pedestrians','closures'];
 
-// Three indexed NPC and employer pairs, one epoch and one committed head.
+// Bounded fixed NPC and employer pairs, one epoch and one committed head.
 // No player table and no raw text, savings, private addresses or social data.
 // Positive positions require the surveyed base topology; do not guess around
 // later works, new frontages, absences, timetable overrides or group events.
-const sql=`WITH sample(idx) AS (VALUES(1),(21),(36)), epoch AS (
+const sqlFor=indices=>`WITH sample(idx) AS (VALUES${indices.map(i=>`(${i})`).join(',')}), epoch AS (
  SELECT request_id,world_ms,command FROM society_receipts WHERE actor='' AND delta=0 AND
  ((request_id='national-initial-world.formal.v1' AND version=1) OR
  (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1
@@ -49,7 +51,10 @@ WHERE e.command='initial-national-world' AND (e.request_id||':'||e.world_ms)=?2
   json_extract(g.body,'$.city')=0 AND json_array_length(g.body,'$.sites')>0)
  ORDER BY i.idx`;
 
-export function createCommuterFootReader(db){
+export function createCommuterFootReader(db,version=1){
+ const indices=rosterFor(version);
+ if(!indices)return async()=>null;
+ const sql=sqlFor(indices);
  let map;
  return async function read(key,bounds){
   if(!national||!key||!nat(key.worldVersion)||!key.worldVersion||!nat(key.worldMs)||
@@ -76,15 +81,18 @@ export function createCommuterFootReader(db){
       q.x-extent>bounds.right||q.y-extent>bounds.bottom))continue;
     bodies.push({id:p.id,x:q.x,y:q.y,c:1,s:0,halfLength:extent,halfWidth:extent,level:'surface'});
    }
-   return {...key,partition:'city0-roster-commuters-v1',complete:false,pedestrians:bodies};
+   return {...key,partition:'city0-roster-commuters-v'+version,complete:false,pedestrians:bodies};
   }catch{return null}
  };
 }
 
 // Compose with, never substitute for, a trusted complete external snapshot.
 // Do not let an actor alias turn a real NPC foot into an excluded player foot.
-export function withCommuterFeet(db,external){
- const read=createCommuterFootReader(db);
+export function withCommuterFeet(db,external,version=1){
+ const indices=rosterFor(version);
+ if(!indices)return async()=>null;
+ const reserved=new Set(indices.map(i=>'civic-'+i));
+ const read=createCommuterFootReader(db,version);
  return async key=>{
   try{
    const snap=structuredClone(await external(key));
