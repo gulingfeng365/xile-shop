@@ -1,0 +1,219 @@
+// Dedicated isolated-D1 lake patrol. The normal realm clock and lake paths
+// remain unchanged. An established owner foot and exact closed roster are
+// mandatory, never a coordinate from HTTP. No production bindings/teleport.
+import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs';
+import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs';
+import {declaredIsolatedRoster} from './world63-exclusive-isolated-owner.mjs';
+import {lakePath} from './world63-regional-lake-owner.mjs';
+import {createLakePatrol} from './world63-lake-patrol.mjs';
+import {readMunicipalRoadGround} from './world63-municipal-road-ground.mjs';
+import {sceneCondition} from './player-scene-condition.mjs';
+import {hash} from './worker.mjs';
+import {coreI,coreJ,streetTop} from '../../site/city2d-grid.js';
+import {width} from '../../site/city2d-region.js';
+import {lakeFooting} from '../../site/city2d-geometry.js';
+import {apricotLines} from '../../site/city2d-apricot-lines.js';
+import {apricotTiming} from '../../site/city2d-apricot-timing.js';
+import {fleet} from '../../site/city2d-apricot-network.js';
+import {flows,roadVehicleFootprint,occupiedLanding,pedestrianVehicleBlocked,createRoadClearance} from '../../site/city2d-traffic.js';
+
+const wall="CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
+const nat=n=>Number.isSafeInteger(n)&&n>=0;
+const fail=(code,status=409)=>reply({ok:false,code},status);
+const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const directions=new Set(['north','south','east','west','hold']);
+const emptyCivic=`COALESCE(json_type(w.body,'$.couriers'),'array')='array'
+ AND COALESCE(json_array_length(w.body,'$.couriers'),0)=0
+ AND COALESCE(json_type(w.body,'$.assemblies'),'array')='array'
+ AND COALESCE(json_array_length(w.body,'$.assemblies'),0)=0`;
+const epochSQL=`SELECT request_id||':'||world_ms AS epoch,command FROM society_receipts
+ WHERE actor='' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1)
+ OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1`;
+const token=req=>{
+ const cs=(req.headers.get('cookie')??'').split(/;\s*/).filter(s=>s.startsWith('__Host-xile_session='));
+ return cs.length===1&&/^[A-Za-z0-9_-]{16,256}$/.test(cs[0].slice(20))?cs[0].slice(20):null
+};
+async function intent(req){
+ if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||
+   req.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return null;
+ const stream=req.body?.getReader();if(!stream)return null;
+ let n=0,data='';const dec=new TextDecoder('utf-8',{fatal:true});
+ try{for(;;){const {done,value}=await stream.read();if(done)break;
+  if((n+=value.byteLength)>256){await stream.cancel();return null}
+  data+=dec.decode(value,{stream:true})}
+  const m=JSON.parse(data+dec.decode());
+  if(!m||!nat(m.sequence)||Array.isArray(m))return null;
+  if(m.op==='steer'&&directions.has(m.direction)&&Object.keys(m).length===3)return m;
+  if(['help','disconnect'].includes(m.op)&&Object.keys(m).length===2)return m;
+ }catch{}
+ return null
+}
+const inPark=t=>t?.lake===true&&t.x===(coreI+1)*width&&t.y===streetTop(coreJ+1);
+const admitted=p=>p&&!p.incident&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.combatKnockdown&&!p.ride&&!p.tram&&!p.busRide&&
+ !p.railJourney&&!p.metro2Journey&&!p.coastRide&&!p.serverDrive&&!['custody','criminalHold','sentence'].includes(p.armory?.case?.stage)&&
+ nat(p.health)&&p.health>=1&&p.health<=100;
+async function evidence(db,a,session){
+ return db.prepare(`WITH e AS (${epochSQL})
+ SELECT w.version,json_extract(w.body,'$.now') AS processed,json_extract(w.body,'$.works') AS works,p.body AS person,
+ e.epoch,m.seq,m.receipt,m.topology,m.revision,m.x,m.y,m.motion_ms,m.world_ms
+ FROM society_world w CROSS JOIN e
+ JOIN isolated_motion_identity i ON i.singleton=1 AND i.domain=? AND i.uid=? AND i.cid=? AND i.generation=?
+ JOIN society_entities p ON p.kind='people' AND p.entity_id=i.uid AND p.revision<=w.version
+ JOIN world63_bus_motion m ON m.uid=i.uid AND m.cid=i.cid AND m.generation=i.generation AND m.world_epoch=e.epoch
+ JOIN sessions s ON s.user_id=i.uid AND s.token_hash=? AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
+ WHERE w.singleton=1 AND e.command='initial-national-world' AND m.lease IS NULL
+ AND json_extract(w.body,'$.format')=2 AND json_type(w.body,'$.now')='integer' AND ${emptyCivic}
+ AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
+ AND NOT EXISTS(SELECT 1 FROM shop_admins) AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)
+ AND NOT EXISTS(SELECT 1 FROM world63_bus_motion WHERE uid<>i.uid OR cid<>i.cid OR generation<>i.generation)`)
+ .bind(a.domain,a.uid,a.cid,a.generation,session).first();
+}
+const bodyOf=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface'});
+function clearPath(g,f,from,to){
+ const tiles=new Map();
+ for(const dx of [-320,0,320])for(const dy of [-320,0,320]){
+  const t=g.world.at(to.x+dx,to.y+dy);if(!t)return false;tiles.set(t.key,t)
+ }
+ const buses=fleet(g.table,f.motionMs,g.world.busGroundRevision()).map(bodyOf);
+ if(buses.length!==g.ids.length)return false;
+ const ambient=[...tiles.values()].flatMap(t=>flows(t,f.motionMs));
+ const lanes=createRoadClearance()(ambient,buses,f.motionMs,bodyOf,null,g.world);
+ const bodies=buses.concat(ambient.map(bodyOf),lanes.map(bodyOf));
+ if(!bodies.every(b=>[b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite)&&b.halfLength>0&&b.halfWidth>0))return false;
+ return !occupiedLanding(bodies,to.x,to.y)&&!pedestrianVehicleBlocked(bodies,from.x,from.y,to.x,to.y);
+}
+function commitFence(a,row,from,session){
+ const c=a.clock,p=c.d1Proof;
+ if(!p||p.domain!==a.domain||p.epoch!==a.worldEpoch||row.seq!==from.seq||row.receipt!==from.receipt||
+   row.person!==from.person||row.x!==from.x||row.y!==from.y||
+   row.motion_ms!==from.motion_ms||row.world_ms!==from.world_ms)return null;
+ return {sql:` AND ${wall} BETWEEN ? AND ?
+ AND EXISTS(SELECT 1 FROM isolated_clock_physical_sample s JOIN isolated_clock_anchor k ON k.singleton=1
+  AND s.domain=k.domain AND s.epoch=k.epoch AND s.revision=k.revision
+  WHERE s.singleton=1 AND s.sample_id=? AND s.domain=? AND s.epoch=? AND s.revision=? AND s.wall_ms=?
+  AND s.motion_ms=? AND s.world_ms=? AND s.motion_ms=k.anchor_motion_ms+s.wall_ms-k.anchor_wall_ms
+  AND s.world_ms=k.anchor_world_ms+CAST((s.wall_ms-k.anchor_wall_ms)*k.rate AS INTEGER))
+ AND EXISTS(SELECT 1 FROM society_world w CROSS JOIN isolated_motion_identity i CROSS JOIN (${epochSQL}) e
+  WHERE w.singleton=1 AND i.singleton=1 AND i.domain=? AND i.uid=? AND i.cid=? AND i.generation=?
+  AND e.epoch=? AND e.command='initial-national-world' AND w.version=? AND json_extract(w.body,'$.works') IS ?
+  AND ${emptyCivic}
+  AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
+  AND NOT EXISTS(SELECT 1 FROM shop_admins) AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)
+  AND NOT EXISTS(SELECT 1 FROM world63_bus_motion WHERE uid<>i.uid OR cid<>i.cid OR generation<>i.generation))
+ AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))`,
+ args:[c.serverMs,c.serverMs+100,p.sampleId,p.domain,p.epoch,c.revision,c.serverMs,c.motionMs,c.worldMs,
+ a.domain,a.uid,a.cid,a.generation,a.worldEpoch,from.version,from.works,session,a.uid]}
+}
+export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
+ return class IndependentLakeOwner extends Base{
+ constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false}
+ enabled(){return this.outer.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'&&!!this.outer[isolatedD1ClockAuthority]}
+ async prepareLake(session){
+  if(!await this.init())return null;
+  const a=this.a,db=this.outer.WORLD63_PRIVATE_SIM_DB,reg=this.outer.WORLD63_ISOLATED_SCENE_DB;
+  const [from,roads,manifest]=await Promise.all([evidence(db,a,session),readMunicipalRoadGround(db),
+   reg.prepare(`SELECT roster,(SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN
+    ('isolated_scene_manifest_update','isolated_scene_manifest_delete')) AS immutable FROM isolated_scene_manifest
+    WHERE singleton=1 AND domain=? AND owner_id='apricot-north-exclusive-v1'`).bind(a.domain).first()]);
+  if(!from||!roads||roads.epoch!==from.epoch||roads.version!==from.version||![from.seq,from.x,from.y,from.motion_ms,from.world_ms].every(nat))return null;
+  const person=JSON.parse(from.person);
+  if(!admitted(person)||person.cid!==a.cid||(person.generation??1)!==a.generation)return null;
+  if(!this.lakeCatalog||roads.signature!==this.lakeCatalog.signature){
+   const g=declaredIsolatedRoster(roads);if(!g)return null;
+   this.lakeCatalog={...g,signature:roads.signature,digest:await hash(JSON.stringify(['apricot-city-v2/verified-frame/1',g.world.busGroundRevision(),apricotLines,apricotTiming]))}
+  }
+  const g=this.lakeCatalog;
+  if(manifest?.immutable!==2||manifest.roster!==JSON.stringify(g.roster)||g.digest!==from.topology)return null;
+  return {a,db,from,person,g}
+ }
+ // Only a true physical D1 tick can alter life, foot or assistance state.
+ // A gap is a frozen pose rebind, never retroactive water exposure.
+ async tick(run){
+  const q=await this.prepareLake(run.session);
+  if(!q||q.from.seq!==run.sequence||!inPark(q.g.world.at(q.from.x,q.from.y)))return {ok:false,code:'lake-foot-changed'};
+  const {a,db,from,g}=q;
+  const c=await this.outer[isolatedD1ClockAuthority].samplePhysical();
+  if(!c?.ok||c.d1Proof?.domain!==a.domain||c.d1Proof?.epoch!==from.epoch||c.revision!==from.revision||
+    c.worldMs<from.processed)return {ok:false,code:'lake-clock-unavailable'};
+  const dt=c.motionMs-from.motion_ms;
+  if(dt<100)return dt<0?{ok:false,code:'clock-regressed'}:{ok:true,skip:true};
+  const direction=dt>250?'resume':run.help?'help':c.motionMs-run.input.at<=1000?run.input.direction:'hold';
+  const env={XILE_DB:db};
+  const ticket={...a,ok:true,clock:c,epoch:from.epoch,worldEpoch:from.epoch,expectedVersion:from.version,
+   lakeTick:{persistedAt:from.processed,evaluatedAt:c.worldMs,session:run.session,current:()=>this.lakeRun===run}};
+  // Existing lake/patrol state machine, shore path and nonfatal algorithm
+  // are reused unchanged. The extra atomic SQL fence is the only write
+  // admission: same sample, identity, head, roster exclusivity, expiry.
+  const advance=createLakePatrol({trial:a,db,world:g.world,digest:g.digest,sessionActor:async()=>ticket,
+   clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),commitFence:({a,row})=>commitFence(a,row,from,run.session)});
+  if(!advance)return {ok:false,code:'lake-surface-unavailable'};
+  return advance(ticket,env,{direction,sequence:from.seq+1})
+ }
+ async runLake(run){
+  let reason='window-ended';
+  try{
+   for(let n=0;n<100&&this.lakeRun===run;n++){
+    await pause(130);
+    if(this.lakeRun!==run)return;
+    if(this.lakeBusy||this.fencedBusy)continue;
+    this.lakeBusy=true;
+    let r;try{r=await this.tick(run)}finally{this.lakeBusy=false}
+    if(!r.ok){reason=r.code;break}
+    if(r.skip)continue;
+    run.sequence=r.sequence;
+    if(r.assist==='returning')run.help=true;
+    if(r.assist==='ashore'||r.zone==='dry'&&run.wet){reason='ashore';break}
+    if(r.zone!=='dry')run.wet=true;
+   }
+  }catch{reason='lake-tick-unavailable'}
+  finally{if(this.lakeRun===run){this.lakeRun=null;this.lakeReason=reason}}
+ }
+ async fetch(req){
+  if(!this.enabled())return super.fetch(req);
+  const u=new URL(req.url);
+  if(u.pathname!==lakePath){
+   if(this.lakeRun||this.lakeBusy)return fail('lake-owner-active');
+   return super.fetch(req)
+  }
+  if(u.origin!=='https://isolated-motion.internal'||u.search||req.headers.get('X-Xile-Map-Mode')!=='national-63')return fail('invalid-lake-intent',400);
+  if(!['GET','POST'].includes(req.method))return fail('method',405);
+  if(this.fencedBusy||this.lakeBusy)return fail('owner-busy');
+  this.lakeBusy=true;
+  try{
+   const raw=token(req);if(!raw)return fail('session',403);
+   const session=await hash(raw),q=await this.prepareLake(session);
+   if(!q)return fail('lake-foot-unavailable');
+   const {from,g,person}=q,tile=g.world.at(from.x,from.y);
+   if(!inPark(tile))return fail('outside-park');
+   const water=lakeFooting(tile,from.x,from.y);
+   const res=await this.outer.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
+   if(!res.ok)return fail('lake-clock-unavailable');
+   const clock=await res.json();
+   if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
+   const condition=sceneCondition(person,clock.worldMs,true);
+   if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
+    running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,assisting:!!this.lakeRun?.help||
+    !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
+   const m=await intent(req);if(!m)return fail('invalid-lake-intent',400);
+   if(m.sequence!==from.seq)return fail('stale-control');
+   if(this.lakeRun&&(this.lakeRun.session!==session||this.lakeRun.sequence!==from.seq))return fail('lake-owner-active');
+   if(m.op==='disconnect'){this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false})}
+   if(m.op==='help'&&!water)return fail('not-in-water');
+   const input={direction:m.direction??'hold',at:clock.motionMs};
+   if(this.lakeRun){this.lakeRun.input=input;if(m.op==='help')this.lakeRun.help=true}
+   else{
+    if(typeof this.ctx.waitUntil!=='function')return fail('no-scheduler',503);
+    const run={session,sequence:from.seq,input,help:m.op==='help'||condition.waterRescue==='assisted-return'||
+     !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:!!water};
+    this.lakeRun=run;
+    try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=null;return fail('no-scheduler',503)}
+   }
+   return reply({ok:true,running:true,sequence:from.seq},202)
+  }catch{return fail('lake-unavailable',503)}
+  finally{this.lakeBusy=false}
+ }
+}
+
+}
+export const IndependentLakeOwner=withIndependentLake();
