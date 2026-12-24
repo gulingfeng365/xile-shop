@@ -81,7 +81,7 @@ export async function persistentSeatService({db,world,clearPath,vehicleFrame}){
   env?.XILE_DB===db?fn(req,env,arg):fail('different-world')]));
 }
 
-export function streetMotion({world,db,digest,clearPath}){
+export function streetMotion({world,db,digest,clearPath,exclusiveFirst=()=>false}){
  const foot=a=>db.prepare('SELECT * FROM world63_bus_motion WHERE '+scope+
   ' AND lease IS NULL AND topology=? AND revision=? AND '+current)
   .bind(...keys(a),digest,a.clock.revision,a.expectedVersion).first();
@@ -97,12 +97,32 @@ export function streetMotion({world,db,digest,clearPath}){
    .bind(a.uid,a.cid,a.worldEpoch,a.expectedVersion).first();
   if(!origin||!sidewalk(world,origin.x,origin.y)||await clearPath(a,origin,origin)!==true)
    return fail('no-new-safe-placement');
+  // Exclusive first-placement proof is valid only while the same unplaced
+  // closed domain still exists. Recheck its mutable simulation predicates in
+  // the INSERT statement, not by trusting an earlier independent DB read.
+  const guarded=exclusiveFirst(),additional=guarded?` AND EXISTS(
+   SELECT 1 FROM society_world w WHERE singleton=1
+    AND COALESCE(json_type(w.body,'$.assemblies'),'array')='array'
+    AND COALESCE(json_array_length(w.body,'$.assemblies'),0)=0
+    AND COALESCE(json_type(w.body,'$.couriers'),'array')='array'
+    AND COALESCE(json_array_length(w.body,'$.couriers'),0)=0)
+   AND NOT EXISTS(SELECT 1 FROM world63_bus_motion)
+   AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides)
+   AND NOT EXISTS(SELECT 1 FROM society_receipts WHERE actor=?)
+   AND EXISTS(SELECT 1 FROM world63_birth_motion_origin o JOIN society_entities e
+     ON e.kind='people' AND e.entity_id=o.uid AND e.revision=o.revision
+     WHERE o.uid=? AND o.cid=? AND o.world_epoch=?
+     AND o.x=? AND o.y=? AND o.registration=?
+     AND json_extract(e.body,'$.cid')=o.cid
+     AND json_extract(e.body,'$.birthHome.registration')=o.registration
+     AND json_extract(e.body,'$.birthHome.x')=o.x AND json_extract(e.body,'$.birthHome.y')=o.y)
+   `:'';
   const row=await db.prepare(`INSERT INTO world63_bus_motion
    (uid,cid,generation,world_epoch,topology,revision,seq,receipt,world_ms,motion_ms,x,y)
-   SELECT ?,?,?,?,?,?,0,?,?,?,?,? WHERE `+current+`
+   SELECT ?,?,?,?,?,?,0,?,?,?,?,? WHERE `+current+additional+`
    ON CONFLICT DO NOTHING RETURNING seq,x,y`)
    .bind(...keys(a),digest,a.clock.revision,crypto.randomUUID(),a.clock.worldMs,a.clock.motionMs,
-     origin.x,origin.y,a.expectedVersion).first();
+     origin.x,origin.y,a.expectedVersion,...(guarded?[a.uid,a.uid,a.cid,a.worldEpoch,origin.x,origin.y,origin.registration]:[])).first();
   return row?{ok:true,...row}:fail('already-placed-or-stale');
  }
  async function step(connection,a,intent){

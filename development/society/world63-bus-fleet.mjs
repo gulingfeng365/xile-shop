@@ -17,6 +17,7 @@ import {occupiedLanding,pedestrianVehicleBlocked} from '../../site/city2d-traffi
 import {completeCoverage,citySeatInventory} from './world63-bus-inventory.mjs';
 import {sessionActor} from './world63-shared-confirmed-bus-seat.mjs';
 import {readSceneFrame} from './world63-scene-authority.mjs';
+import {isolatedFirstPlacement} from './world63-isolated-first-placement.mjs';
 
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const validBody=b=>b&&[b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite)&&
@@ -238,7 +239,25 @@ export function serverCityFleet({world,db,numbers,readSurface,actorScope=null}){
   return !occupiedLanding(bodies,to.x,to.y)&&!pedestrianVehicleBlocked(bodies,from.x,from.y,to.x,to.y)&&stillCurrent(req,env,a);
  };
  const walk=op=>privateAction(async(req,env,a,intent)=>{
-  const motion=streetMotion({db,world,digest:await geometry,clearPath:clearPath(req,env)});
+  const staticFirst=op==='place'?isolatedFirstPlacement(env):null;
+  let exclusiveFirst=false;
+  const clear=staticFirst?async(actor,from,to)=>{
+   // This capability exists only inside the exclusive, closed single-role
+   // owner. Its proof covers the birth footprint at ALL schedule phases;
+   // no historical/completed dynamic frame is invented or reused.
+   if(from.x!==to.x||from.y!==to.y||!await staticFirst(actor,from))return clearPath(req,env)(actor,from,to);
+   const current=await sessionActor(req,env);
+   if(!current.ok||current.uid!==actor.uid||current.cid!==actor.cid||current.generation!==actor.generation||
+      current.worldEpoch!==actor.worldEpoch||current.expectedVersion!==actor.expectedVersion||
+      current.clock.revision!==actor.clock.revision||current.clock.protocol!==actor.clock.protocol||
+      current.clock.rate!==actor.clock.rate||current.clock.paused||current.clock.worldMs<actor.clock.worldMs||
+      current.clock.motionMs<actor.clock.motionMs||ground(world)!==revision)return false;
+   if(Math.abs(current.clock.worldMs-actor.clock.worldMs-
+     (current.clock.motionMs-actor.clock.motionMs)*current.clock.rate)>current.clock.rate+1)return false;
+   exclusiveFirst=true;
+   return true;
+  }:clearPath(req,env);
+  const motion=streetMotion({db,world,digest:await geometry,clearPath:clear,exclusiveFirst:()=>exclusiveFirst});
   return motion[op](db,a,intent);
  });
  const board=privateAction(async(req,env,a,key,guard)=>{

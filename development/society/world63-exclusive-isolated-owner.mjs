@@ -5,6 +5,7 @@ import {RegionalMotionWithLake,lakePath} from './world63-regional-lake-owner.mjs
 import {regionalMotionPath} from './world63-regional-motion-owner.mjs';
 import {readMunicipalRoadGround} from './world63-municipal-road-ground.mjs';
 import {commitIsolatedScene} from './world63-private-scene-source.mjs';
+import {registerIsolatedFirstPlacement,verifyIsolatedFirstPlacement} from './world63-isolated-first-placement.mjs';
 import source from './world63-private-scene-source.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -108,6 +109,8 @@ export class ExclusiveIsolatedMotionOwner{
   const initial=initialGround&&declaredIsolatedRoster(initialGround);
   if(!initial)return false;
   this.catalog={...initial,signature:initialGround.signature};
+  registerIsolatedFirstPlacement(env,(actor,origin)=>verifyIsolatedFirstPlacement(env,actor,origin,
+   this.catalog,approved,()=>domain(this.outer)));
   env.WORLD63_SCENE_SOURCE={fetch:async request=>{
    try{
     if(request.headers.has('cookie')||new URL(request.url).pathname!=='/v1/apricot-north/snapshot'||
