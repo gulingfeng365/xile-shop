@@ -227,6 +227,12 @@ test('a crossing car cannot enter through the departing tram tail between frames
  const guarded=frame(target,40,next);
  assert.ok(guarded.y< -65.95);
  assert.ok(frame(target,80,{...next,x:242}).y>guarded.y);
+ // During catch-up, 200 ms of rail motion can span 230 visual ms.
+ // The train is still a consecutive sample on its own clock.
+ const catchUp=createAmbientMotion();
+ catchUp([start],0,{world,solid:[train],footprint,roadTime:0});
+ const [slow]=catchUp([target],230,{world,solid:[next],footprint,roadTime:200});
+ assert.ok(slow.y< -65.95);
  // A previous view cannot block a new world.
  const reset=createAmbientMotion();
  reset([start],0,{world,solid:[train],footprint});
@@ -253,11 +259,11 @@ test('departed vehicles cannot exhaust new notices during a long drive',()=>{
 });
 
 test('a visual clock correction delays entry only until ordinary traffic catches up',()=>{
- const run=lag=>{
+ const run=(lag,coach)=>{
   const move=createAmbientMotion(),world={at:()=>null};
   const train={kind:'tram',tramWindow:'slowLong',extended:true,c:1,s:0,
    halfLength:204,halfWidth:73,level:'surface',x:0,y:0};
-  const start={...car(0,-205.01),style:'v-coach'};
+  const start={...car(0,coach?-205.01:-127.01),style:coach?'v-coach':'truck'};
   const frame=(t,roadTime,y)=>move([{...start,y}],t,
    {world,footprint,busPriority:[[train]],roadTime})[0];
   frame(0,0,start.y);
@@ -266,6 +272,9 @@ test('a visual clock correction delays entry only until ordinary traffic catches
   assert.ok(released.y>next.y);
   return next.y
  };
- assert.ok(run(true)<=-205);
- assert.ok(run(false)>-205);
+ for(const coach of [false,true]){
+  const edge=coach?-205:-127;
+  assert.ok(run(true,coach)<=edge);
+  assert.ok(run(false,coach)>edge);
+ }
 });

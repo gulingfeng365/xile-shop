@@ -196,7 +196,7 @@ export function createAmbientMotion(){
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
   // A tram tail clearing between two samples must not release a car
   // for the whole preceding interval. Compare both bodies in motion.
-  const continuous=lastTime!==null&&now>lastTime&&now-lastTime<=200;
+  const continuous=lastTime!==null&&now>lastTime&&railStep>0&&railStep<=200;
   const movingTrams=[],nextTrams=new Map();
   for(const b of solid){
    if(b?.kind!=='tram'||!b.id)continue;
@@ -205,7 +205,7 @@ export function createAmbientMotion(){
    if(!continuous||!prior||prior.c!==b.c||prior.y!==b.y||
       Math.abs(prior.halfLength-b.halfLength)>1e-6)continue;
    const distance=(b.x-prior.x)*b.c;
-   if(distance>0&&distance<=96+1e-5)movingTrams.push({from:prior,to:b});
+   if(distance>0&&distance<=.48*railStep+1e-5)movingTrams.push({from:prior,to:b});
   }
   priorTrams=nextTrams;
   lastTime=now;
@@ -467,8 +467,9 @@ export function createAmbientMotion(){
      return longVehicle&&crossingDirection===b.c&&(starting?'farFromStop':'far')===b.tramWindow
     }
     // At the slow approach speed of 92, a coach needs up to 4.46 s
-    // to clear both rails. Shorten the hold once it can catch up.
-    return (b.tramWindow==='slowLong')===longVehicle&&
+    // to clear both rails. During a 15% visual slowdown even a truck
+    // needs 254 / (92 * .85) > 3 s, so use the long window for both.
+    return (b.tramWindow==='slowLong')===(longVehicle||correcting)&&
      (correcting||back-catchUpGap+nominal*1.5<2*(entry.body.halfLength+b.halfWidth)+8)
    };
    const reserving=busPriority.map(group=>group.filter(b=>needsWindow(b)&&
