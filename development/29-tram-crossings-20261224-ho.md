@@ -38,6 +38,25 @@ node tools/verify-tram-riders.mjs --realtime
 | 三类路口的车队，16 和 100 毫秒步长 | 各 9,216 辆全部通过 |
 | 227 个路口的单车，100 毫秒步长 | 43,584 辆全部通过 |
 
+## 与 #334 的联合回归
+
+在隔离目录中，仅合并共同基线上的改动。以下命令需要同时包含 PR #334 的公交脚本。
+
+```sh
+export CITY_NATIONAL=1
+node tools/verify-tram-crossings.mjs --all --step=16 --phases=8
+node tools/verify-tram-crossings.mjs --all --step=40 --phases=32
+node tools/verify-tram-passengers.mjs --realtime
+node tools/verify-bus-through-reload.mjs
+node tools/verify-bus-through-reload.mjs --realtime
+node tools/verify-through-stops.mjs
+```
+
+- 合并后的 227 个路口，两个步长分别通过 21,792 和 87,168 次单车测试。乘客实时回放 2,646 段全部到站，途中核对 693,000 次。
+- NPC 逐城实时回放覆盖 63 城的 2,646 个有方向相邻站对，核对上下车时的乘客身份、列车身份、开门状态与站台位置。
+- 公交加速回放 3,626 趟全部到站，模拟恢复 87,060 次。经过站替代方案检查覆盖 1,813 条线路和 83,434 个场景，全部找到替代方案。
+- 公交实时抽样覆盖 63 城，126 趟全部到站，2,980 次模拟恢复和 2,854 次续乘转换通过。
+
 ## 仍需实机和服务端验收
 
 1. 在隔离账号中从两侧站台上车，切换视角、后台挂起并恢复，检查同一班次、目的站、手动下车和自动下车。复核下车点被占用时的镜头、提示和恢复。
