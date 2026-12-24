@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--long] [--step=40] [--phases=8]
+// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--long] [--blocked-exit] [--step=40] [--phases=8]
 // Inject through-cars into the map, signal and two motion passes.
 import assert from 'node:assert/strict';
 import {trackScene,tramPriority} from '../site/city2d-boulevard.js';
@@ -17,7 +17,8 @@ const long=process.argv.includes('--long');
 const approach=long?520:405,exit=long?400:310;
 // Street fleet vehicles longer than a truck use the inner lane.
 const lengths=['v-coach','v-moon','v-crane','v-steel','v-mixer','v-cool','v-water','v-box','v-cycle','v-crate'];
-const summary={step,phases,long,sites:0,cars:0,hits:0,held:0,red:0,longest:0};
+const blockedExit=process.argv.includes('--blocked-exit');
+const summary={step,phases,long,blockedExit,sites:0,cars:0,hits:0,held:0,red:0,longest:0};
 function makeSite(road,n){
  const tileAt=i=>{
   const avenue=corridor(i,road.j);
@@ -43,20 +44,34 @@ function drive(site,d,lane,start,style){
  const {world,tile,node,frame,i}=site;
  const clear=createRoadClearance(),move=createAmbientMotion();
  const x=node.x-lane*d,route='v'+i+'/0/'+d;
- let hit=false,prior=null,entered=false;
- for(let t=0;t<=32000;t+=step){
+ let hit=false,prior=null,entered=false,blockedAt=null;
+ const parked={x,y:node.y+d*170,c:0,s:d,halfLength:43,halfWidth:18,kind:'car',level:'surface',parked:true};
+ for(let t=0;t<=(blockedExit?48000:32000);t+=step){
   const time=start+t,{solid,buses}=frame(time),lights=signalPhase(time);
   const target={x,y:node.y+d*(-approach+.18*t),d,axis:1,style,angle:d*Math.PI/2,route,outer:lane===108};
-  const queued=clear([target],[],time,footprint,null,world);
+  // The player parks across the exit only after this vehicle has
+  // crossed the signal bar. Remove the obstruction after eight seconds.
+  const present=blockedAt!==null&&t-blockedAt<8000;
+  const obstacles=present?[parked]:[];
+  const queued=clear([target],obstacles,time,footprint,null,world);
   const canAdvance=ordinaryApproachGuard(new Map([[tile,{node,lights}]]));
-  const [car]=move(queued,time,{world,solid,footprint,busPriority:buses,canAdvance});
+  const [car]=move(queued,time,{world,solid:present?[...solid,parked]:solid,footprint,busPriority:buses,canAdvance});
   assert.ok(car,'actor disappeared '+[x,d,lane,start,t]);
   const b=footprint(car);
-  if(!entered&&(b.y-node.y)*d+b.halfLength> -node.bars[1]-4+1e-6){entered=true;if(lights[1]!==2)summary.red++}
+  const nose=(b.y-node.y)*d+b.halfLength;
+  if(blockedExit&&blockedAt===null&&nose> -190)blockedAt=t;
+  if(present){
+   assert.ok(nose<=-rail.offset-23,'blocked track entry '+[i,d,lane,style,start,t]);
+   assert.ok(!stationaryRoadOverlap(b,parked));
+  }
+  if(!entered&&nose> -node.bars[1]-4+1e-6){entered=true;if(lights[1]!==2)summary.red++}
   if(solid.some(train=>stationaryRoadOverlap(b,train)))hit=true;
   if(prior){assert.ok((b.y-prior.y)*d>=-1e-6);assert.ok(Math.abs(b.y-prior.y)<=.245*step+1e-5)}
   prior=b;
-  if((b.y-node.y)*d>exit)return {hit,time:t}
+  if((b.y-node.y)*d>exit){
+   if(blockedExit)assert.ok(blockedAt!==null&&t-blockedAt>=8000);
+   return {hit,time:t}
+  }
  }
  return {hit,time:null}
 }
@@ -95,6 +110,7 @@ function platoon(site,start,speed,spacing){
  throw Error('stalled '+JSON.stringify([i,start,speed,spacing,[...active].map(([key,b])=>[key,b.y-node.y])]));
 }
 const queues=process.argv.includes('--queues');
+assert.ok(!queues||!blockedExit,'--blocked-exit runs one vehicle at a time');
 const sample=new Set();
 for(const road of avenues.filter(a=>a.tram)){
  for(let n=0;n<72;n++){

@@ -194,6 +194,22 @@ export function ordinaryApproachGuard(rules){
     }
    }
    const bar=node.bars[axis],stop=node[u]-(bar+4)*d;
+   // A vehicle may block the exit after the signal bar has been passed.
+   // Check once more at the first rail, while braking can still leave
+   // both tracks clear. Never hold a vehicle already on the tracks.
+   if(axis===1&&tile?.avenue?.tram&&tile.network?.spine&&from){
+    const edge=rail.offset+transitSize['有轨电车'][1]/2;
+    if((a-node.y)*d<=-edge&&(b-node.y)*d> -edge-4&&
+       Math.abs(to.x-node.x)<=node.widths[1]+2){
+     const occupied=q=>{
+      if(!q||q.level==='underpass'||q.kind==='tram'||
+         Math.abs(q.x-to.x)>=extent(q,0)+extent(to,0)+3)return false;
+      const distance=(q.y-node.y)*d,radius=extent(q,1);
+      return distance+radius> -edge&&distance-radius<edge+2*length+vehicleFollowingGap+4
+     };
+     if(obstacles.some(occupied)||committed.some(q=>occupied(q.to)))return false;
+    }
+   }
    if((b-stop)*d<=0||(from?(a-node[u])*d> -bar+1e-7:(to[u]-node[u])*d-length>=bar))continue;
    const side=((from?from[v]+Math.max(0,Math.min(1,(stop-a)/(b-a)))*(to[v]-from[v]):to[v])-node[v])*d*(axis?-1:1);
    if(side<Math.max(2,axis?2:node.median||0)||side>node.widths[axis]+2)continue;

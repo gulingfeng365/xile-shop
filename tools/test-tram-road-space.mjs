@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 import {trackScene,tramPriority} from '../site/city2d-boulevard.js';
 import {railY,avenues,corridor} from '../site/city2d-corridors.js';
 import {tramLength,tramSpacing} from '../site/city2d-vehicles.js';
-import {createTramApproachContact,createRoadContactEpisodes,createRoadClearance,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
+import {ordinaryApproachGuard,createTramApproachContact,createRoadContactEpisodes,createRoadClearance,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
 
 const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
@@ -193,5 +193,24 @@ test('long vehicle reservations track each rail and keep the early far-rail gap'
   }
   const far=group.find(b=>b.tramWindow==='far');
   assert.ok(Math.abs(trainAt(0).x-far.x)+tramLength/2>far.halfLength);
+ }
+});
+
+test('a newly blocked exit stops entry without trapping cars already on the rails',()=>{
+ const tile={avenue:{tram:true},network:{spine:true}};
+ const node={x:0,y:0,widths:[240,144],bars:[181,294],signal:true};
+ const guard=ordinaryApproachGuard(new Map([[tile,{node,lights:[2,0]}]]));
+ for(const d of [-1,1]){
+  const vehicle={...car(-36*d,0),d,angle:d*Math.PI/2,route:'v1/0/'+d};
+  const at=nose=>footprint({...vehicle,y:d*(nose-43)});
+  const before=at(-78),enter=at(-72);
+  const parked={...at(210),parked:true};
+  assert.equal(guard(vehicle,before,enter,[parked]),false);
+  assert.equal(guard(vehicle,before,enter,[],[{to:parked}]),false);
+  assert.equal(guard(vehicle,before,enter,[{...parked,level:'underpass'}]),true);
+  assert.equal(guard(vehicle,before,enter,[{...parked,x:-108*d}]),true);
+  assert.equal(guard(vehicle,before,enter,[at(420)]),true);
+  assert.equal(guard(vehicle,before,enter,[]),true);
+  assert.equal(guard(vehicle,enter,at(-64),[parked]),true);
  }
 });
