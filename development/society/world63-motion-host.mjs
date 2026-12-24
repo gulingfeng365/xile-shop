@@ -3,6 +3,11 @@
 // regional scene owner, a committed external surface and a reviewed schema.
 import {createWorld63BusOwner,createWorld63PaidBusOwner} from './world63-bus-service.mjs';
 
+// Server-local capability: sibling services may read this particular owner's
+// ground and validated snapshot; neither is accepted from HTTP or serialized.
+const privateScene=new WeakMap();
+export const readMotionHostScene=host=>privateScene.get(host)??null;
+
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const validId=id=>typeof id==='string'&&id.length>0&&id.length<=128&&!/\s/.test(id);
 const groups=['vehicles','parked','pedestrians','closures','seats'];
@@ -122,7 +127,7 @@ export function createWorld63MotionHost({world,db,numbers,readExternalSnapshot,m
  if(!owner)return null;
  let running=false;
  const onFrame=env=>owner.onFrame(env);
- return Object.freeze({handle:owner.handle,...(owner.ticket?{ticket:owner.ticket}:{}),onFrame,
+ const host=Object.freeze({handle:owner.handle,...(owner.ticket?{ticket:owner.ticket}:{}),onFrame,
   async runContinuous(env,{signal,intervalMs=100,onObservation}={}){
    if(running)return {ok:false,code:'host-running'};
    if(env?.XILE_DB!==db||!signal||typeof signal.addEventListener!=='function'||
@@ -146,4 +151,6 @@ export function createWorld63MotionHost({world,db,numbers,readExternalSnapshot,m
    }finally{running=false}
   }
  })
+ privateScene.set(host,Object.freeze({world,readSnapshot:options.readSnapshot}));
+ return host
 }
