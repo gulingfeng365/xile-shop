@@ -21,6 +21,9 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
+import {worksOrder,settleWorks} from './works.mjs';
+import {options as civicRoadOptions} from '../../site/city2d-works.js';
+import {capitals} from '../../site/city2d-cities.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
 for(const offline of [false,true,'durable'])test((offline==='durable'?'durable alarm ':offline?'offline ':'online ')+'R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
  const durable=offline==='durable';
@@ -179,7 +182,19 @@ for(const offline of [false,true,'durable'])test((offline==='durable'?'durable a
   assert.equal(db.prepare('SELECT external_count FROM world63_bus_board_evidence').get().external_count,34);
   assert.deepEqual((await readPrivateBusFeet(env.XILE_DB,footKey())).map(p=>p.actor.uid),[other.id]);
  }
- if(durable)assert.ok(alarmAt>Date.now());
+ if(durable){
+  assert.ok(alarmAt>Date.now());
+  // A real isolated conversion in another town rebuilds the national map,
+  // but does not invalidate a previously verified unchanged line/lease.
+  const {state,version,previous}=await readState(env.XILE_DB),town=capitals.find(c=>c.city===1);
+  const spot={room:'street',x:town.i*840+300,y:town.j*720+200};
+  const street=civicRoadOptions(w,spot.x,spot.y,town.city).find(b=>b.road==='walk');
+  state.now=clock.worldMs-1000000;
+  worksOrder(state,{firm:null},{op:'apply',i:street.i,j:street.j,slot:4,kind:'walk',revision:0},spot,assert.ok);
+  state.now=clock.worldMs;settleWorks(state,state.now);
+  assert.equal(state.works[street.key+'-4'].phase,'done');
+  await env.XILE_DB.batch(writeState(env.XILE_DB,state,version+1,previous));
+ }
  time(clock.motionMs+20000);
  if(durable){owner=new RegionalMotionOwner({storage},env);service=req=>owner.fetch(req)}
  else service=offline?owner.handle:createWorld63BusService(config);

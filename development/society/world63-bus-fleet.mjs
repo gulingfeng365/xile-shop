@@ -22,7 +22,10 @@ const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const validBody=b=>b&&[b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite)&&
  Math.abs(b.c*b.c+b.s*b.s-1)<.0001&&b.halfLength>0&&b.halfWidth>0;
 const bodyOf=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface',route:v.route});
-const ground=w=>w.busGroundRevision?.()??0;
+// A new immutable road layer is fully re-surveyed. Every route pose must still
+// match the approved timetable geometry before an old seat can resume. Counts
+// of unrelated roadworks in other towns are not a seat or foot topology.
+const ground=w=>(w.busGroundRevision?.()??0)-(w.municipalInitialGroundDelta??0);
 const epoch=f=>f.epoch.id+':'+f.epoch.at;
 const denied=code=>({ok:false,code});
 const stamp=(f,surface)=>[f.clock.revision,f.expectedVersion,f.clock.worldMs,f.clock.motionMs,surface.version];
@@ -207,6 +210,8 @@ export function serverCityFleet({world,db,numbers,readSurface,actorScope=null}){
    if(!a.ok)return a;
    if(!allowed(a))return denied('actor-not-authorized');
    if(!natural(a.clock.motionMs))return denied('motion-clock-required');
+   if(world.currentMunicipalRoads&&!await world.currentMunicipalRoads({epoch:a.worldEpoch,worldVersion:a.expectedVersion,
+    ...a.clock}))return denied('road-ground-changed');
    return await fn(req,env,a,key,guard);
   }catch{return denied('seat-operation-unavailable')}
  };

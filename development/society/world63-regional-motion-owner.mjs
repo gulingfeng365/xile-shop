@@ -7,6 +7,7 @@ import {readClock} from './worker.mjs';
 import {dualPhaseV1} from './world-clock-contract.mjs';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
 import {readWorld63SceneAuthority} from './world63-scene-authority.mjs';
+import {municipalRoadHosts} from './world63-municipal-road-ground.mjs';
 import {withCivicObstacles} from './world63-civic-obstacles.mjs';
 import {createWorld63MotionHost} from './world63-motion-host.mjs';
 
@@ -69,11 +70,17 @@ export async function readExternalRegionalSnapshot(env,key){
   return JSON.parse(data+decoder.decode());
  }catch{return null}
 }
-function buildHost(env,actorScope){
+function buildHost(env,actorScope,roads,current){
  const world=region(simulate(0));
  world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
+ const originRevision=world.busGroundRevision();
+ world.syncWorks(roads.records);
+ world.municipalInitialGroundDelta=world.busGroundRevision()-originRevision;
+ world.currentMunicipalRoads=current;
  return createWorld63MotionHost({world,db:env.XILE_DB,numbers:[7],actorScope,
-  readExternalSnapshot:withCivicObstacles(env.XILE_DB,key=>readExternalRegionalSnapshot(env,key))});
+  readExternalSnapshot:withCivicObstacles(env.XILE_DB,async key=>{
+   const snap=await readExternalRegionalSnapshot(env,key);return snap&&await current(key)?snap:null
+  })});
 }
 
 // Scheduling is advisory; the actual observation, identity and seat write
@@ -115,10 +122,9 @@ async function armNoLaterThan(storage,at){
  if(prior===null||prior>at)await storage.setAlarm(at)
 }
 export class RegionalMotionOwner {
- constructor(ctx,env){this.ctx=ctx;this.env=env;this.host=null;this.busy=false}
- async getHost(scope){
-  if(!this.host)this.host=buildHost(this.env,scope);
-  return this.host
+ constructor(ctx,env){
+  this.ctx=ctx;this.env=env;this.busy=false;
+  this.getHost=municipalRoadHosts(env.XILE_DB,(scope,roads,current)=>buildHost(env,scope,roads,current));
  }
  async schedule({retryDue=false}={}){
   const storage=this.ctx.storage;
