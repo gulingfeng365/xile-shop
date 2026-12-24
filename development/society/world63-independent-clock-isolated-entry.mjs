@@ -5,11 +5,12 @@ import {withIndependentWait} from './world63-independent-wait-owner.mjs';
 import {withIndependentBoard} from './world63-independent-board-owner.mjs';
 import {withIndependentArrival} from './world63-independent-arrival-owner.mjs';
 import {withIndependentAutoBoard} from './world63-independent-autoboard-owner.mjs';
+import {withIndependentAutoArrival} from './world63-independent-autoarrival-owner.mjs';
 import {withIndependentLake} from './world63-independent-lake-owner.mjs';
 import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain} from './world63-isolated-independent-clock.mjs';
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
-const Owner=withIndependentLake(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner)))));
+const Owner=withIndependentLake(withIndependentAutoArrival(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))))));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);const scoped=independentIsolatedClockEnv(env),owner=new Owner(ctx,scoped);

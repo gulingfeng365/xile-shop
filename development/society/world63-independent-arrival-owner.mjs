@@ -23,7 +23,7 @@ const epochSQL=`SELECT request_id||':'||world_ms AS epoch,command FROM society_r
 const emptyCivic=`COALESCE(json_type(w.body,'$.couriers'),'array')='array' AND COALESCE(json_array_length(w.body,'$.couriers'),0)=0
  AND COALESCE(json_type(w.body,'$.assemblies'),'array')='array' AND COALESCE(json_array_length(w.body,'$.assemblies'),0)=0`;
 const placeholders=n=>Array(n).fill('?').join(',');
-async function heldRead(db,a,session){
+export async function readIndependentHeldLease(db,a,session){
  return db.prepare(`WITH e AS (${epochSQL}) SELECT b.*,p.body AS person,json_extract(w.body,'$.works') AS works,
  json_extract(w.body,'$.now') AS processed
  FROM isolated_independent_board_receipts b JOIN world63_bus_motion m ON m.lease=b.lease_id AND m.receipt=b.boarding_receipt
@@ -111,10 +111,15 @@ function riding(h,c,g){
 }
 export const withIndependentArrival=(Base=withIndependentBoard())=>class IndependentArrivalOwner extends Base{
  async arrivalIndependent(req){
-  if(!await this.init()||this.controller?.lakeTask||this.controller?.lakeRequest)return fail('isolated-owner-in-use');
-  const a=this.a,raw=independentWaitSessionToken(req);if(!raw)return fail('isolated-arrival-session-required');
-  const db=this.outer.WORLD63_PRIVATE_SIM_DB,registry=this.outer.WORLD63_ISOLATED_SCENE_DB,session=await hash(raw);
-  const [h,roads,manifest,completed]=await Promise.all([heldRead(db,a,session),readMunicipalRoadGround(db),
+  const raw=independentWaitSessionToken(req);if(!raw)return fail('isolated-arrival-session-required');
+  return this.arrivalIndependentSession(await hash(raw))
+ }
+ // Private server capability for a durable explicit arrival intent.
+ // Every sample and atomic release still checks the exact D1 session.
+ async arrivalIndependentSession(session){
+  if(!/^[0-9a-f]{64}$/.test(session)||!await this.init()||this.controller?.lakeTask||this.controller?.lakeRequest)return fail('isolated-owner-in-use');
+  const a=this.a,db=this.outer.WORLD63_PRIVATE_SIM_DB,registry=this.outer.WORLD63_ISOLATED_SCENE_DB;
+  const [h,roads,manifest,completed]=await Promise.all([readIndependentHeldLease(db,a,session),readMunicipalRoadGround(db),
    registry.prepare(`SELECT roster,(SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN
     ('isolated_scene_manifest_update','isolated_scene_manifest_delete')) AS immutable
     FROM isolated_scene_manifest WHERE singleton=1 AND domain=? AND owner_id='apricot-north-exclusive-v1'`).bind(a.domain).first(),
