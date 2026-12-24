@@ -6,7 +6,8 @@ import {prepareIndependentWait,independentWaitSessionToken} from './world63-inde
 import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs';
 import {hash} from './worker.mjs';
 import {headway} from '../../site/city2d-apricot-network.js';
-const key='world63-isolated-autoboard-v1';
+export const independentAutoBoardKey='world63-isolated-autoboard-v1';
+const key=independentAutoBoardKey;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const reply=data=>Response.json(data,{status:data.ok?200:409,headers:{'Cache-Control':'private, no-store'}});
 const safeRetry=new Set(['isolated-board-not-at-stopped-door','isolated-board-observation-expired','isolated-board-continuity-expired',
@@ -31,8 +32,12 @@ export const withIndependentAutoBoard=(Base=withIndependentBoard())=>class Indep
   const r=await this.outer.WORLD_CLOCK.fetch(new Request('https://isolated-motion.internal/api/world/clock'));
   if(!r.ok)return null;const c=await r.json();return c.ok&&nat(c.motionMs)?c:null
  }
+ // Hooks permit a composed arrival scheduler to arbitrate the one DO
+ // alarm without either service clearing the other's durable intent.
+ async setAutoBoardAlarm(at){return this.ctx.storage.setAlarm(at)}
+ async clearAutoBoardAlarm(){return this.ctx.storage.deleteAlarm()}
  async cancelAutoBoard(){
-  await this.ctx.storage.delete(key);await this.ctx.storage.deleteAlarm();
+  await this.ctx.storage.delete(key);await this.clearAutoBoardAlarm();
  }
  async scheduleAutoBoard(p,c,window){
   const storage=this.ctx.storage;
@@ -41,7 +46,7 @@ export const withIndependentAutoBoard=(Base=withIndependentBoard())=>class Indep
   // for the relative delay; never compare its server wall to Worker wall.
   const delay=c.motionMs<window.open-5000?window.open-c.motionMs-5000:
    c.motionMs<window.open?Math.max(80,window.open-c.motionMs):100;
-  await storage.put(key,p);await storage.setAlarm(Date.now()+delay);return true
+  await storage.put(key,p);await this.setAutoBoardAlarm(Date.now()+delay);return true
  }
  async boardIndependent(req,intent){
   const result=await super.boardIndependent(req,intent);
@@ -70,7 +75,7 @@ export const withIndependentAutoBoard=(Base=withIndependentBoard())=>class Indep
   if(!this.autoBoardEnabled())return super.alarm();
   const p=await this.ctx.storage.get(key);if(!valid(p))return super.alarm();
   if(this.lakeRun||this.lakeBusy||this.controller?.lakeTask||this.controller?.lakeRequest){await this.cancelAutoBoard();return}
-  if(this.fencedBusy){await this.ctx.storage.setAlarm(Date.now()+300);return}
+  if(this.fencedBusy){await this.setAutoBoardAlarm(Date.now()+300);return}
   this.fencedBusy=true;
   try{
    if(!await this.init()){await this.cancelAutoBoard();return}
