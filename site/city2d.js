@@ -9170,6 +9170,8 @@ function nearbyBoardableBus(){
 function nearbyBoardableTram(){
  if(!canPlanAtFeet()||busWait||document.hidden||paused()||society?.live()!==true||
     society.roadClockPaused()!==false||society.boardingIssue())return null;
+ const scope=society.visualReturnScope();
+ if(busSeatScope(scope,scope,society.sessionRejected())!=='same')return null;
  const tile=world?.at(x,y);
  if(!tile?.avenue?.tram||!tile.avenue.station)return null;
  const ms=society?.trafficTime?.();

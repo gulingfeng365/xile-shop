@@ -8,14 +8,15 @@ import {avenues,corridor,rail,railClock} from '../site/city2d-corridors.js';
 import {trackScene} from '../site/city2d-boulevard.js';
 import {tramPose} from '../site/city2d-npc-street-mobility.js';
 import {tramOffset,tramSpacing} from '../site/city2d-vehicles.js';
+import {busSeatScope} from '../site/city2d-bus-continuation.js';
 import {occupiedLanding} from '../site/city2d-traffic.js';
 const code=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const part=code.slice(code.indexOf('function nearbyBoardableTram('),code.indexOf('function alightStreetTram('));
 const ctx=new Proxy({orbit:0},{get:(target,k)=>target[k]??(()=>{})});
-const page={occupiedLanding,railClock,tramPose,tramOffset,tramSpacing,rail,canvas:{dataset:{}},
+const page={busSeatScope,occupiedLanding,railClock,tramPose,tramOffset,tramSpacing,rail,canvas:{dataset:{}},
  walkable:()=>true,tell(){},rememberStreetView(){},clearInput(){},canPlanAtFeet:()=>true,
  busWait:null,document:{hidden:false},paused:()=>false,
- society:{trafficTime:()=>page.time,live:()=>true,boardingIssue:()=>null,roadClockPaused:()=>false}};
+ society:{visualReturnScope:()=>page.scope,sessionRejected:()=>false,trafficTime:()=>page.time,live:()=>true,boardingIssue:()=>null,roadClockPaused:()=>false}};
 runInNewContext(part,page);
 const original=avenues.filter(a=>a.tram);
 const live=process.argv.includes('--realtime');
@@ -39,6 +40,9 @@ for(const world of routes)for(const dir of [-1,1]){
   page.roadBodies=roadBodies;page.time=departure+1100;
   assert.equal(page.nearbyBoardableTram(),null);stats.closed++;
   page.time=departure;
+  page.scope=null;
+  assert.equal(page.nearbyBoardableTram(),null);
+  page.scope='a'.repeat(64);
   const bus=page.nearbyBoardableTram();
   assert.equal(bus?.dir,dir);assert.equal(bus.boardingX,x);
   const id=roadBodies.find(b=>b.c===dir).id;
