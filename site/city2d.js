@@ -197,11 +197,16 @@ function paintPrivateMotionMap(pilotCanvas,pose){
  if(pose.state==='riding'){c.fillRect(w/2-13,h/2-8,26,16);c.strokeRect(w/2-13,h/2-8,26,16)}
  else{c.beginPath();c.arc(w/2,h/2,7,0,Math.PI*2);c.fill();c.stroke()}
 }
+function privatePilotRequested(marker,search){
+ const flags=new URLSearchParams(search).getAll('isolatedPilot');
+ return marker&&flags.length===1&&flags[0]==='1'
+}
+const privatePilotOptIn=world63OwnerPlay&&privatePilotRequested(document.body.hasAttribute('data-world63-private-motion-pilot'),location.search);
 function preparePrivateMotion(){
- if(!world63OwnerPlay||!document.body.hasAttribute('data-world63-private-motion-pilot'))return;
+ if(!privatePilotOptIn)return;
  if(privateMotionView){privateMotionView.refresh();return}
  if(privateMotionLoad)return;privateMotionLoad=true;
- void Promise.all([import('./city2d-private-motion-ui.js'),import('./city2d-isolated-lake-ui.js').catch(()=>null)]).then(([{installPrivateMotionUI},lakeModule])=>{
+ void Promise.all([import('./city2d-private-motion-ui.js'),import('./city2d-isolated-lake-ui.js').catch(()=>null),import('./city2d-isolated-login-ui.js').catch(()=>null)]).then(([{installPrivateMotionUI},lakeModule,loginModule])=>{
   const shared={host:$('routes'),request:lakeModule?.serializeIsolatedAdmission(fetch)??fetch,
    scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,
    canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&
@@ -210,7 +215,10 @@ function preparePrivateMotion(){
   const clear=()=>{privateMotionTiles.clear();clearInput()};
   const bus=installPrivateMotionUI({...shared,onExit:()=>{clear();lake?.refresh(true)}});
   const lake=lakeModule?.installIsolatedLakeUI({...shared,onExit:()=>{clear();bus.refresh(true)}});
-  privateMotionView={refresh:()=>{bus.refresh();lake?.refresh()},active:()=>bus.active()||lake?.active()};
+  const login=loginModule?.installIsolatedLoginUI({...shared,enabled:true,onChange:()=>{
+   bus.close();lake?.close();bus.refresh(true);lake?.refresh(true)
+  }});
+  privateMotionView={refresh:()=>{bus.refresh();lake?.refresh();login?.refresh()},active:()=>bus.active()||lake?.active()||login?.active()};
   privateMotionView.refresh()
  }).catch(()=>{/* Ordinary map remains available if optional resources are missing. */})
 }
