@@ -436,10 +436,19 @@ export function createAmbientMotion(){
    // A driver already occupying the certified path must be able to clear
    // it, rather than being frozen in front of the approaching bus.
    const longBus=current.bus&&entry.body.halfLength>=110;
-   const reserving=busPriority.map(group=>group.filter(b=>
-    // Slow targets need a larger gap until their queue has advanced
-    // far enough to clear both tracks at normal acceleration.
-    (!b.slowTramCrossing||back-catchUpGap+nominal*1.5<2*(entry.body.halfLength+b.halfWidth)+8)&&
+   const longVehicle=entry.body.halfLength>54;
+   const crossingDirection=Math.sign(entry.body.s);
+   const needsWindow=b=>{
+    if(!b.tramWindow)return true;
+    if(b.tramWindow==='short')return !longVehicle;
+    if(b.tramWindow==='near')return longVehicle&&crossingDirection!==b.c;
+    if(b.tramWindow==='far')return longVehicle&&crossingDirection===b.c;
+    // At the slow approach speed of 92, a coach needs up to 4.46 s
+    // to clear both rails. Shorten the hold once it can catch up.
+    return (b.tramWindow==='slowLong')===longVehicle&&
+     back-catchUpGap+nominal*1.5<2*(entry.body.halfLength+b.halfWidth)+8
+   };
+   const reserving=busPriority.map(group=>group.filter(b=>needsWindow(b)&&
     (!b.departureOnly||longBus&&b.longCrossing)&&near(entry.body,b,55)&&crossing(entry.body,b)))
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;

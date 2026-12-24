@@ -87,6 +87,7 @@ test('no obstacle extends past a clipped corridor end',()=>{
  for(const n of [0,71])for(let t=0;t<6400;t+=80){
   const actors=scene(t,null,[n]);
   for(const b of [...solids(actors),...tramPriority(actors,t).flat()]){
+   assert.ok(b.halfLength>0);
    assert.ok(b.x-b.halfLength>=840*n+(n===0?360:0)-1e-7);
    assert.ok(b.x+b.halfLength<=840*n+(n===0?840:480)+1e-7);
   }
@@ -173,4 +174,24 @@ test('tram passengers cannot drive, walk or overwrite their safe street pose',()
  scope.silverRide=null;
  scope.update(.016);scope.setCar(true);scope.rememberStreetView(true);
  assert.equal(scope.streetTramRide.departure,800);
+});
+
+test('long vehicle reservations track each rail and keep the early far-rail gap',()=>{
+ for(const dir of [-1,1]){
+  const t=3100;
+  const actors=scene(t,-dir,[6,7,8]);
+  const group=tramPriority(actors,t)[0];
+  const trainAt=offset=>scene(t+offset,-dir,[3,4,5,6,7,8,9,10,11])
+   .find(a=>a.tramBody?.id===group[0].id).tramBody;
+  for(const [name,start,end] of [['near',0,1820],['far',400,2260],['slowLong',0,5000]]){
+   const box=group.find(b=>b.tramWindow===name);
+   assert.ok(box.extended);
+   const from=trainAt(start),to=trainAt(end);
+   assert.ok(Math.abs(box.x-(from.x+to.x)/2)<1e-6);
+   assert.ok(Math.abs(box.halfLength-from.halfLength-Math.abs(to.x-from.x)/2)<1e-6);
+   assert.ok(Math.abs(box.y-from.y)+from.halfWidth<=box.halfWidth);
+  }
+  const far=group.find(b=>b.tramWindow==='far');
+  assert.ok(Math.abs(trainAt(0).x-far.x)+tramLength/2>far.halfLength);
+ }
 });

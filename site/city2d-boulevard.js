@@ -384,16 +384,26 @@ export function tramPriority(actors,t){
   const b=a.tramBody,frame=a.tramFrame;
   if(!b||!frame)continue;
   const d=b.c,cycle=railClock(t,d).cycle;
-  const sweep=ms=>{
+  const position=ms=>{
    const next=railClock(t+ms,d),cycles=next.cycle-cycle;
    const end=tramOffset(next,d,cycles%2?!frame.intermediate:frame.intermediate);
    const delta=d*1260*cycles+end-frame.shift;
-   const left=Math.max(a.tramClip?.left??-Infinity,Math.min(a.x,a.x+delta)-tramLength/2);
-   const right=Math.min(a.tramClip?.right??Infinity,Math.max(a.x,a.x+delta)+tramLength/2);
-   return {...b,x:(left+right)/2,y:b.y-d*rail.offset,
+   return a.x+delta
+  };
+  const sweep=(ms,window,start=0)=>{
+   const from=start?position(start):a.x,to=position(ms);
+   const left=Math.max(a.tramClip?.left??-Infinity,Math.min(from,to)-tramLength/2);
+   const right=Math.min(a.tramClip?.right??Infinity,Math.max(from,to)+tramLength/2);
+   if(right<=left)return null;
+   return {...b,tramWindow:window,extended:window!=='short',x:(left+right)/2,y:b.y-d*rail.offset,
     halfLength:(right-left)/2,halfWidth:b.halfWidth+rail.offset}
   };
-  groups.push([sweep(1600),{...sweep(3000),extended:true,slowTramCrossing:true}]);
+  // A 264-unit coach accelerating from rest at 270 to 230 clears
+  // the first rail (310 units) in 1.78 s and both (410) in 2.21 s.
+  // At 245 it still needs 400 ms to reach the far rail. An earlier
+  // train leaving that rail must not consume the entire crossing gap.
+  groups.push([sweep(1600,'short'),sweep(1820,'near'),sweep(2260,'far',400),
+   sweep(3000,'slow'),sweep(5000,'slowLong')].filter(Boolean));
  }
  return groups
 }

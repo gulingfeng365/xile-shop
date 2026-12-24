@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--step=40] [--phases=8]
+// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--long] [--step=40] [--phases=8]
 // Inject through-cars into the map, signal and two motion passes.
 import assert from 'node:assert/strict';
 import {trackScene,tramPriority} from '../site/city2d-boulevard.js';
@@ -13,7 +13,11 @@ const footprint=v=>({...roadVehicleFootprint(v),kind:'car',route:v.route,level:'
 const arg=(k,d)=>Number(process.argv.find(a=>a.startsWith(k+'='))?.split('=')[1]??d);
 const step=arg('--step',40),phases=arg('--phases',8),all=process.argv.includes('--all');
 assert.ok(Number.isInteger(step)&&step>=5&&step<=200&&Number.isInteger(phases)&&phases>0);
-const summary={step,phases,sites:0,cars:0,hits:0,held:0,red:0,longest:0};
+const long=process.argv.includes('--long');
+const approach=long?520:405,exit=long?400:310;
+// Street fleet vehicles longer than a truck use the inner lane.
+const lengths=['v-coach','v-moon','v-crane','v-steel','v-mixer','v-cool','v-water','v-box','v-cycle','v-crate'];
+const summary={step,phases,long,sites:0,cars:0,hits:0,held:0,red:0,longest:0};
 function makeSite(road,n){
  const tileAt=i=>{
   const avenue=corridor(i,road.j);
@@ -42,7 +46,7 @@ function drive(site,d,lane,start,style){
  let hit=false,prior=null,entered=false;
  for(let t=0;t<=32000;t+=step){
   const time=start+t,{solid,buses}=frame(time),lights=signalPhase(time);
-  const target={x,y:node.y+d*(-405+.18*t),d,axis:1,style,angle:d*Math.PI/2,route,outer:lane===108};
+  const target={x,y:node.y+d*(-approach+.18*t),d,axis:1,style,angle:d*Math.PI/2,route,outer:lane===108};
   const queued=clear([target],[],time,footprint,null,world);
   const canAdvance=ordinaryApproachGuard(new Map([[tile,{node,lights}]]));
   const [car]=move(queued,time,{world,solid,footprint,busPriority:buses,canAdvance});
@@ -52,7 +56,7 @@ function drive(site,d,lane,start,style){
   if(solid.some(train=>stationaryRoadOverlap(b,train)))hit=true;
   if(prior){assert.ok((b.y-prior.y)*d>=-1e-6);assert.ok(Math.abs(b.y-prior.y)<=.245*step+1e-5)}
   prior=b;
-  if((b.y-node.y)*d>310)return {hit,time:t}
+  if((b.y-node.y)*d>exit)return {hit,time:t}
  }
  return {hit,time:null}
 }
@@ -61,8 +65,8 @@ function platoon(site,start,speed,spacing){
  const clear=createRoadClearance(),move=createAmbientMotion();
  const cars=[],active=new Map(),ahead=new Set();
  for(const d of [-1,1])for(const lane of [36,108])for(let k=0;k<3;k++){
-  cars.push({x:node.x-d*lane,y:node.y-d*(405+k*spacing),d,axis:1,outer:lane===108,
-   style:['truck','compact','sedan'][k],angle:d*Math.PI/2,route:'v'+i+'/'+lane+'/'+d+'/'+k});
+  cars.push({x:node.x-d*lane,y:node.y-d*(approach+k*spacing),d,axis:1,outer:lane===108,
+   style:long&&lane===36?lengths[k]:['truck','compact','sedan'][k],angle:d*Math.PI/2,route:'v'+i+'/'+lane+'/'+d+'/'+k});
  }
  for(let t=0;t<=80000;t+=step){
   const time=start+t,{solid,buses}=frame(time),lights=signalPhase(time);
@@ -84,7 +88,7 @@ function platoon(site,start,speed,spacing){
     if((previous.y-node.y)*d+previous.halfLength<=bar&&(b.y-node.y)*d+b.halfLength>bar&&lights[1]!==2)fail('red');
    }
    bodies.push(b);active.set(b.route,b);
-   if((b.y-node.y)*d>310)ahead.add(b.route);
+   if((b.y-node.y)*d>exit)ahead.add(b.route);
   }
   if(ahead.size===cars.length)return t;
  }
@@ -100,13 +104,13 @@ for(const road of avenues.filter(a=>a.tram)){
   sample.add(n%3);
   if(queues){
    // Two directions, two lanes each and three different vehicle lengths.
-   for(const speed of [.12,.092,.18,.22])for(const spacing of [195,260])for(let p=0;p<phases;p++){
+   for(const speed of [.12,.092,.18,.22])for(const spacing of long?[360]:[195,260])for(let p=0;p<phases;p++){
     const start=Math.round(p*32000/phases);
     summary.longest=Math.max(summary.longest,platoon(site,start,speed,spacing));
     summary.cars+=12;
    }
-  }else for(const lane of [36,108])for(const d of [-1,1]){
-   for(const style of ['compact','sedan','truck'])for(let p=0;p<phases;p++){
+  }else for(const lane of long?[36]:[36,108])for(const d of [-1,1]){
+   for(const style of long?lengths:['compact','sedan','truck'])for(let p=0;p<phases;p++){
     const start=Math.round(p*32000/phases);
     const result=drive(site,d,lane,start,style);
     if((result.hit||!result.time)&&summary.held+summary.hits<5)console.log({n,d,lane,start,style,result});
