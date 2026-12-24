@@ -39,8 +39,8 @@ mismatch, omitted coverage, reserved-ID conflict and departure replay.
 No genuine browser or production test has been done.
 
 Remaining blockers before a region can use this for official acceptance:
-a real initial parking anchor from the authoritative physical scene (purchase,
-title, selected lot and client coordinates are not a pose); the singleton
+production-grade developer-approved dealership delivery with authoritative occupancy,
+not a title, a client coordinate or a selected lot alone; the singleton
 trusted scene owner, full continuous occupancy/actor control, movement and
 door-exit handoff, and parked-to-road/out-of-scene recovery across process
 restart; unexpired vehicle authority, persistent D1 transaction/CAS under
@@ -49,3 +49,44 @@ isolated test deliberately seeds an existing initial park position and supplies
 controlled occupancy. It must not be used as proof of any production park
 or full city coverage. Rollback for this candidate is removal of these private
 modules; no production data is touched.
+
+## Initial registered depot delivery (isolated increment)
+
+The original fixture anchor is no longer needed for a new private car in
+the dedicated pilot. Only an explicitly installed isolated server owner,
+a new server-issued instance, a valid existing role, the same world
+head/epoch and a running dual-phase clock are admitted. The legitimate
+dealer order already uses the city sector-8 employer; the current real
+map's verified freight/dealer handover apron is resolved from that same
+district by the existing freightPickupCounter and chooseRegisteredDepotBay.
+This is an off-road actual authored parcel, **not** a buyer position, a
+browser spawn or an invented 4S shop. This pilot admits only one verified
+handover bay per city, not all city parking. A trusted owner must certify
+the current exact occupancy, and the existing database exclusivity prevents
+a second concurrent delivery. If the bay is unavailable, the transaction
+does not sell the car or charge the buyer.
+
+`WORLD63_INITIAL_DEPOT=isolated-v1` applies solely under sandbox with
+`WORLD63_VEHICLE_INSTANCE=new-issues-v1` and the private server symbol owner.
+The normal production path remains unchanged and no binding is created.
+The existing purchase batch writes the receipt/debit, new title, exclusive
+parking anchor and its issue event together. A read verifies the exact
+committed purchase receipt, persisted invoice, epoch, instance, role and
+physical parcel before contributing a footprint. If evidence becomes
+unknown, the source refuses rather than deleting/relocating a parked car.
+Older titles without role IDs, or without a new issue, are not backfilled
+or shifted. No public location is emitted, no production data changes.
+
+Five additional real SQLite tests: purchase with forged client coordinates
+and instance; same real-map R78 driving start from the resulting initial
+anchor and proven departure allowing a second purchase; two independent
+connections, winner only; blocked/uncertain occupancy and forced failure
+after receipt and title statements, whole batch rollback; legacy/missing
+CID preservation; invalidated receipt rejects read. Both the occupancy
+provider and role identity are controlled isolated inputs; no coordinates
+are manually planted as the initial parked pose. The isolated test schema
+only adds the issue event case. Real D1 persistence and external coverage,
+production dealer vehicle-stock continuity, authorized sale/rental handoff,
+vehicle identity recovery on real role changes and a trusted physical
+actor/terminal owner are still necessary before enabling a production
+version. That is explicitly out of scope for this candidate.

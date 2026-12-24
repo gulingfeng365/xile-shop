@@ -24,7 +24,7 @@ CREATE UNIQUE INDEX r74_depot_exclusive_bay ON r74_depot_parking(epoch,epoch_at,
 CREATE UNIQUE INDEX r74_depot_exclusive_instance ON r74_depot_parking(epoch,epoch_at,instance_id) WHERE occupied=1;
 CREATE TABLE r74_depot_frames (
  uid TEXT NOT NULL, cid TEXT NOT NULL, generation INTEGER NOT NULL, epoch TEXT NOT NULL, epoch_at INTEGER NOT NULL,
- title TEXT NOT NULL, instance_id TEXT NOT NULL, event TEXT NOT NULL, op TEXT NOT NULL CHECK(op IN ('park','depart')),
+ title TEXT NOT NULL, instance_id TEXT NOT NULL, event TEXT NOT NULL, op TEXT NOT NULL CHECK(op IN ('park','depart','issue')),
  rev INTEGER NOT NULL CHECK(rev>0), motion INTEGER NOT NULL, clock_revision INTEGER NOT NULL, world_version INTEGER NOT NULL,
  PRIMARY KEY(uid,cid,generation,epoch,epoch_at,title,instance_id,event),
  UNIQUE(uid,cid,generation,epoch,epoch_at,title,instance_id,rev)

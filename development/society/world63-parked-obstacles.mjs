@@ -20,12 +20,18 @@ const sql=`WITH h AS MATERIALIZED (
  OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1
 )
 SELECT h.version AS head,h.processed,p.*,u.body AS holder,
- f.op AS event_op,f.motion AS event_motion,f.clock_revision,f.world_version AS event_world_version
+ f.op AS event_op,f.motion AS event_motion,f.clock_revision,f.world_version AS event_world_version,
+ r.world_ms AS issue_at,r.version AS issue_version,r.delta AS issue_delta,
+ CASE WHEN json_valid(r.command) THEN json_extract(r.command,'$.type') END AS issue_type,
+ CASE WHEN json_valid(r.command) THEN json_extract(r.command,'$.city') END AS issue_city,
+ CASE WHEN json_valid(r.command) THEN json_extract(r.command,'$.model') END AS issue_model,
+ CASE WHEN json_valid(r.command) THEN json_extract(r.command,'$.price') END AS issue_price
 FROM h CROSS JOIN e LEFT JOIN r74_depot_parking p
  ON p.epoch=e.request_id AND p.epoch_at=e.world_ms AND p.occupied=1
 LEFT JOIN society_entities u ON u.kind='people' AND u.entity_id=p.uid AND u.revision<=h.version
 LEFT JOIN r74_depot_frames f ON f.uid=p.uid AND f.cid=p.cid AND f.generation=p.generation
  AND f.epoch=p.epoch AND f.epoch_at=p.epoch_at AND f.title=p.title AND f.instance_id=p.instance_id AND f.rev=p.rev
+LEFT JOIN society_receipts r ON f.op='issue' AND r.actor=p.uid AND r.request_id=f.event
 WHERE e.command='initial-national-world' AND e.request_id||':'||e.world_ms=?2
 LIMIT 257`;
 export async function readParkedObstacles(db,world,key){
@@ -39,7 +45,7 @@ export async function readParkedObstacles(db,world,key){
    if(!nat(r.processed)||r.processed>key.worldMs)return null;
    if(r.uid===null)continue; // no current occupied rows: never create an initial car
    if(!vehicleInstanceId(r.instance_id)||instances.has(r.instance_id)||!nat(r.rev)||r.rev<1||
-      !nat(r.motion)||r.motion>key.motionMs||r.event_op!=='park'||r.event_motion!==r.motion||
+      !nat(r.motion)||r.motion>key.motionMs||!['park','issue'].includes(r.event_op)||r.event_motion!==r.motion||
       r.clock_revision!==key.revision||!nat(r.event_world_version)||!r.event_world_version||r.event_world_version>r.head)return null;
    instances.add(r.instance_id);
    const actor=JSON.parse(r.holder??'null'),caravan=actor?.caravan;
@@ -50,6 +56,9 @@ export async function readParkedObstacles(db,world,key){
    const title=activeDepotTitle({me:{caravan},now:key.worldMs},()=>true);
    if(!title||title.key!==r.title||title.city!==r.city||title.model!==r.model||
       parseFleetPlate(title.plate)?.city!==title.city)return null;
+   if(r.event_op==='issue'&&(r.rev!==1||r.issue_type!=='registerCar'||r.issue_city!==r.city||
+      r.issue_model!==r.model||(!nat(r.issue_price)||r.issue_price===0||r.issue_price!==caravan.invoice?.total)||r.issue_delta!==-r.issue_price||
+      r.issue_version!==r.event_world_version||r.issue_at!==caravan.purchased||caravan.rentedUntil!==undefined))return null;
    const p=verifiedDepotParkingPose(world,title,r.bay,r);
    if(!p)return null;
    const id=ns+r.bay;
