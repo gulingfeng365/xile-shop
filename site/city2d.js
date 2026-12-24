@@ -5958,7 +5958,7 @@ function restorePersistedBusRide(){
  ride.waitingClock=true;
  tell('正在核对原公交班次和下车站。');
  silverRide=ride;busHud.hidden=false;
- canvas.dataset.passenger='公交';canvas.dataset.busVehicle=ride.key;canvas.dataset.busRoute=ride.key;
+ canvas.dataset.passenger='公交';delete canvas.dataset.busVehicle;delete canvas.dataset.busPhase;canvas.dataset.busRoute=ride.key;
  if(saved.autoTrip?.destination&&Array.isArray(saved.autoTrip.legs)){
   autoTrip={state:'ride',destination:saved.autoTrip.destination,scope,partial:saved.autoTrip.partial,
    longEgress:saved.autoTrip.longEgress,index:saved.autoTrip.index??0,legs:saved.autoTrip.legs,
@@ -6371,6 +6371,7 @@ function enterSilverBus(){
  if(bus.route===apricotBus.key&&!apricotStamp)return false;
  silverRide={runAfterRide:running===true,key:bus.route,to:busWait.to,from:busWait.from,line:busWait.line.throughTo?{...busWait.line,throughVehicle:bus.vehicleId}:busWait.line,
   arrivalPhase:bus.arrivalPhase??apricotStamp?.arrivalPhase,serviceRevision:bus.groundRevision,apricotStamp,
+  ...(cross?.owns(bus.route)?{vehicleId:bus.vehicleId,cycle:bus.cycle}:{}),
   ...(world63OwnerPlay&&bus.route===silverRightBus.key?{silverStop:true,silverGeometry:getSilverRightRoute(),boardedPhase:phase}:{}),
   scope,lastPhase:phase,wallAt:Date.now()};
  if(autoTrip?.state==='wait')autoTrip.state='ride';busWait=null;transitGuide?.cancel();
@@ -6456,6 +6457,16 @@ function updateSilverBus(confirmedPhase=null){
    confirmedPhase,wallBefore:silverRide.wallAt,wallAfter:Date.now()});
   if(!Number.isFinite(held)){silverRide.waitingClock=true;return}
   phase=held;
+  if(cross?.owns(silverRide.key)){
+   const identity=cross.rideIdentity(world,silverRide);
+   if(!identity){
+    delete canvas.dataset.busVehicle;delete canvas.dataset.busPhase;
+    label('原公交班次暂无法核验，不会换乘其他车辆。');return
+   }
+   // Recover legacy saves from the original exact arrival stamp, never from
+   // whichever bus happens to be passing this segment after a refresh.
+   silverRide.vehicleId=identity.vehicleId;silverRide.cycle=identity.cycle;
+  }
   if(world63OwnerPlay&&apricotLocal.owns(silverRide.key))apricotLocal.reconcile(world,silverRide);
   if(silverRide.line.throughTo){
    const before=silverRide.key;
@@ -6469,7 +6480,14 @@ function updateSilverBus(confirmedPhase=null){
    }
    canvas.dataset.busRoute=silverRide.key;
   }
-  bus=silverTraffic(silverRide.key,phase);
+  if(cross?.owns(silverRide.key)){
+   const identity=cross.rideIdentity(world,silverRide);
+   if(!identity){
+    delete canvas.dataset.busVehicle;delete canvas.dataset.busPhase;
+    label('沿途原班次暂无法核验，不会换乘其他车辆。');return
+   }
+   bus=cross.rideAt(world,phase,silverRide);
+  }else bus=silverTraffic(silverRide.key,phase);
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
   if(previousApricot.pendingRoute(world,silverRide.key)||apricotLocal.pendingRoute(world,silverRide.key)||retiredApricot.pendingRoute(world,silverRide.key)){
@@ -6512,6 +6530,7 @@ function updateSilverBus(confirmedPhase=null){
   }
   // Follow the same ordinary map actor and leave the current seat in place on clock faults.
   if(bus){[x,y]=[bus.x,bus.y];silverRide.awaitingPoseUntil=0;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+   canvas.dataset.busRoute=bus.route;canvas.dataset.busVehicle=bus.vehicleId??bus.route;
    if((cross?.owns(bus.route)||apricotLocal.owns(bus.route))&&Number.isFinite(now))canvas.dataset.busPhase=now;
   }
   label(busNumber(silverRide.line)+(silverRide.line.throughTo?' · 到 '+silverRide.line.throughTo+' · 下一站 ':' · 前往 ')+silverRide.to+(bus?busCompanion(bus,npcStreetMobility):' · 正在恢复时钟'));
