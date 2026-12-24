@@ -7,6 +7,7 @@ import {readClock} from './worker.mjs';
 import {dualPhaseV1} from './world-clock-contract.mjs';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
 import {readWorld63SceneAuthority} from './world63-scene-authority.mjs';
+import {withCivicObstacles} from './world63-civic-obstacles.mjs';
 import {createWorld63MotionHost} from './world63-motion-host.mjs';
 
 export const regionalMotionPath='/api/world/world63/society/private-motion-pilot';
@@ -72,7 +73,7 @@ function buildHost(env,actorScope){
  const world=region(simulate(0));
  world.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(world,0,()=>{});
  return createWorld63MotionHost({world,db:env.XILE_DB,numbers:[7],actorScope,
-  readExternalSnapshot:key=>readExternalRegionalSnapshot(env,key)});
+  readExternalSnapshot:withCivicObstacles(env.XILE_DB,key=>readExternalRegionalSnapshot(env,key))});
 }
 
 // Scheduling is advisory; the actual observation, identity and seat write
