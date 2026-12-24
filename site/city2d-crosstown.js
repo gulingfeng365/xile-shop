@@ -80,6 +80,21 @@ export function crosstown(old,stations){
   const {p,q,entry,metres}=r;
   return {from:p.name,to:q.name,line:{name:entry.name,label:entry.name,route:key,mode:'公交',path:[p.name,q.name],color:entry.color,metres}}
  }
+ // Recover the actual scheduled vehicle, not the current occupant of a
+ // route segment. The persisted arrival is a precise stamp on its timetable.
+ // Legacy local rides lack the explicit ID; only this exact stamp can recover
+ // it. A route-only string, a different cycle or stale ground revision cannot.
+ function rideIdentity(w,ride){
+  const r=runs.get(ride?.key);
+  if(!r||ride.from!==r.p.name||ride.to!==r.q.name||ride.serviceRevision!==(w.busGroundRevision?.()??0)||
+    !Number.isFinite(ride.arrivalPhase))return null;
+  const diff=ride.arrivalPhase-r.start-r.duration,cycle=Math.round(diff/headway);
+  if(!Number.isSafeInteger(cycle)||Math.abs(diff-cycle*headway)>=.005)return null;
+  const vehicleId=r.entry.id+'/'+r.p.d+'/'+cycle;
+  if(ride.vehicleId!=null&&ride.vehicleId!==vehicleId||ride.cycle!=null&&ride.cycle!==cycle||
+    ride.line?.throughVehicle!=null&&ride.line.throughVehicle!==vehicleId)return null;
+  return {vehicleId,cycle,start:r.start+cycle*headway,arrivalPhase:ride.arrivalPhase}
+ }
  function close(x,y,radius){
   const out=[],j=Math.round((y-280)/720);
   for(let a=j-radius;a<=j+radius;a++)for(const e of rows.get(a)??[]){
@@ -121,6 +136,14 @@ export function crosstown(old,stations){
   },
   lookup:name=>names.get(name),
   at(w,t,key){const b=pose(w,runs.get(key),t);return b?.layover?null:b},
+  rideIdentity,
+  rideAt(w,t,ride){
+   const proof=rideIdentity(w,ride);
+   if(!proof||!Number.isFinite(t)||t<proof.start||t>=proof.arrivalPhase)return null;
+   const b=pose(w,runs.get(ride.key),t);
+   return b&&!b.layover&&b.vehicleId===proof.vehicleId&&b.cycle===proof.cycle&&
+    Math.abs(b.arrivalPhase-proof.arrivalPhase)<.005?b:null
+  },
   nearby(w,t,x,y){
    const out=[];
    for(const e of close(x,y,3))for(const l of e.legs){
@@ -137,11 +160,9 @@ export function crosstown(old,stations){
    return t-start<dwell?t:start+headway
   },
   arrived(w,t,ride){
-   const r=runs.get(ride.key);
-   if(!r||ride.from!==r.p.name||ride.to!==r.q.name||ride.serviceRevision!==(w.busGroundRevision?.()??0)||
-     !Number.isFinite(t)||!Number.isFinite(ride.arrivalPhase)||t<ride.arrivalPhase)return null;
-   const diff=ride.arrivalPhase-r.start-r.duration;
-   return Math.abs(diff-Math.round(diff/headway)*headway)<.005?point(r.q):null
+   const proof=rideIdentity(w,ride);
+   if(!proof||!Number.isFinite(t)||t<proof.arrivalPhase)return null;
+   return point(runs.get(ride.key).q)
   },
   journey(key,to){
    const r=runs.get(key);if(!r)return null;
