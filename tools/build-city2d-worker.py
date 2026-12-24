@@ -132,14 +132,20 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
 if args.world63_motion_pilot_assets:
-    pilot_client=(site / 'city2d-confirmed-bus.js').read_text()
-    assets['/city2d-confirmed-bus.js']=base64.b64encode(gzip.compress(pilot_client.encode(),mtime=0)).decode()
+    for pilot_name in ('city2d-confirmed-bus.js', 'city2d-private-motion-ui.js'):
+        pilot_client=(site / pilot_name).read_text()
+        pilot_client=re.sub(r"(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=r[0-9]+)?(?=['\"])",r'\1?v=r78',pilot_client)
+        assets['/'+pilot_name]=base64.b64encode(gzip.compress(pilot_client.encode(),mtime=0)).decode()
 for asset, encoded in assets.items():
     if not asset.endswith(('.js', '.mjs')):
         continue
     code = gzip.decompress(base64.b64decode(encoded)).decode()
     for specifier in re.findall(r'''(?:from\s*|import\s*\()\s*['"]([./a-z0-9-]+\.m?js)(?:\?[^'"]*)?['"]''', code):
         needed = '/' + specifier.removeprefix('./').removeprefix('/world63-assets/').removeprefix('/')
+        if asset == '/city2d.js' and needed == '/city2d-private-motion-ui.js' and not args.world63_motion_pilot_assets:
+            if "!document.body.hasAttribute('data-world63-private-motion-pilot')" not in code:
+                raise ValueError('Ordinary build includes an unguarded pilot loader')
+            continue
         if needed.startswith('/city2d') and needed not in assets:
             raise ValueError(f'{asset}: map module missing from release asset manifest: {needed}')
 if args.world63_owner_rollout:

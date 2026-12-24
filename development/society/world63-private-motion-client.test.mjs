@@ -15,6 +15,7 @@ import {createHash} from 'node:crypto';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
 import {openPrivateMotionPilot} from '../../site/city2d-confirmed-bus.js';
+import {installPrivateMotionUI} from '../../site/city2d-private-motion-ui.js';
 
 // Isolated end-to-end client/owner test uses the pinned R348 real route and address. Time is controlled to avoid waiting for a real vehicle.
 test('private panel exercises actual owner route, walking, boarding and original seat recovery',async t=>{
@@ -67,11 +68,7 @@ test('private panel exercises actual owner route, walking, boarding and original
  const router=withRegionalMotion({fetch:()=>new Response('existing')});
  env.WORLD63_REGION_OWNER={idFromName(name){assert.equal(name,regionalMotionName);return 'scoped-object'},get(){return {fetch:req=>owner.fetch(req)}}};
  const http=[],origin='https://fixture.invalid';
- const makePanel=(account=player,from=env,enabled=true)=>{
-  const own={scope:'a'.repeat(64),position:null};
-  const doc=Object.assign(new EventTarget(),{defaultView:new EventTarget(),createElement:()=>({setAttribute(){}})});
-  const container={ownerDocument:doc,replaceChildren(...els){this.els=els}};
-  const request=async(url,options)=>{
+ const requestFor=(account,from)=>async(url,options)=>{
    assert.equal(url,regionalMotionPath);assert.equal(options.headers['X-Xile-Map-Mode'],'national-63');
    assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');
    const headers={...options.headers,cookie:'__Host-xile_session='+account.token};
@@ -79,8 +76,12 @@ test('private panel exercises actual owner route, walking, boarding and original
    const res=await router.fetch(new Request(origin+url,{...options,headers}),from);
    http.push([options.method,options.body?JSON.parse(options.body).op:null,res.status]);
    return res
-  };
-  own.client=openPrivateMotionPilot({enabled,container,scope:()=>own.scope,onPosition:s=>own.position=s,request});
+ };
+ const makePanel=(account=player,from=env,enabled=true)=>{
+  const own={scope:'a'.repeat(64),position:null};
+  const doc=Object.assign(new EventTarget(),{defaultView:new EventTarget(),createElement:()=>({setAttribute(){}})});
+  const container={ownerDocument:doc,replaceChildren(...els){this.els=els}};
+  own.client=openPrivateMotionPilot({enabled,container,scope:()=>own.scope,onPosition:s=>own.position=s,request:requestFor(account,from)});
   own.container=container;return own
  };
  // Ordinary builds, unauthorized characters and missing scene facilities
@@ -115,17 +116,42 @@ test('private panel exercises actual owner route, walking, boarding and original
  time(clock.motionMs+20000);owner=new RegionalMotionOwner({storage},env);
  assert.ok(await c.resume());assert.equal(h.position.leaseId,held.leaseId);assert.equal(h.position.vehicleId,held.vehicleId);
  assert.notDeepEqual([h.position.x,h.position.y],[held.x,held.y]);
- c.close();const reload=makePanel(reopened);assert.ok(await reload.client.read());assert.equal(reload.position.leaseId,held.leaseId);
+ c.close();
+ // Exercise the mounted map-entry controller using the same real Owner,
+ // same CID and a second valid session. DOM and painter are isolated doubles.
+ class E extends EventTarget{
+  children=[];dataset={};style={};open=false;
+  setAttribute(){} append(...els){this.children.push(...els)}
+  replaceChildren(...els){this.children=els}
+  showModal(){this.open=true}
+  close(){this.open=false;this.dispatchEvent(new Event('close'))}
+ }
+ const doc=Object.assign(new EventTarget(),{defaultView:new EventTarget(),body:new E(),hidden:false});
+ doc.createElement=()=>Object.assign(new E(),{ownerDocument:doc});
+ const host=doc.createElement();let painted=null,readComplete;
+ const ui=installPrivateMotionUI({host,scope:()=> 'a'.repeat(64),canEnter:()=>true,
+  paint:(_canvas,s)=>{painted=s},schedule:()=>0,cancel:()=>{},
+  request:async(...args)=>{const r=await requestFor(reopened,env)(...args);readComplete?.();return r}});
+ t.after(()=>ui.close());
+ const admitted=new Promise(resolve=>readComplete=resolve);ui.refresh();await admitted;readComplete=null;
+ for(let n=0;n<200&&host.children[0].hidden;n++)await new Promise(resolve=>setTimeout(resolve,5));
+ assert.equal(host.children[0].hidden,false);
+ assert.ok(await host.children[0].onclick());assert.equal(painted.leaseId,held.leaseId);
+ assert.equal(painted.vehicleId,held.vehicleId);
+ const [dialog]=doc.body.children;const canvas=dialog.children[2],panel=dialog.children[5];
+ assert.equal(canvas.dataset.state,'riding');assert.ok(ui.active());
  time(arrival+2);
  const began=performance.now(),fetchClock=env.WORLD_CLOCK.fetch;
  env.WORLD_CLOCK.fetch=()=>{time(arrival+2+Math.floor(performance.now()-began));return Response.json(clock)};
  await owner.alarm();env.WORLD_CLOCK.fetch=fetchClock;
  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,1);
  time(arrival+3600000);
- assert.ok(await reload.client.read());assert.equal(reload.position.state,'awaiting-exit');
- assert.ok(await reload.client.advance());assert.equal(reload.position.state,'walking');assert.equal(reload.position.stop,held.to);
+ // The panel's real check button advances only existing ride state.
+ assert.ok(await panel.children[2].onclick());assert.equal(painted.state,'walking');
+ assert.equal(painted.stop,held.to);assert.equal(canvas.dataset.state,'walking');
+ assert.deepEqual([Number(canvas.dataset.x),Number(canvas.dataset.y)],[painted.x,painted.y]);
  assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NOT NULL').get().n,1);
  assert.deepEqual(http.filter(x=>x[1]==='board').map(x=>x[2]),[200]);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts WHERE delta<>0').get().n,0);
- reload.client.close();
+ ui.close();assert.equal(canvas.dataset.x,undefined);assert.equal(ui.active(),false);
 });
