@@ -9,15 +9,18 @@ import {trackScene} from '../site/city2d-boulevard.js';
 import {tramPose} from '../site/city2d-npc-street-mobility.js';
 import {tramOffset,tramSpacing} from '../site/city2d-vehicles.js';
 import {busSeatScope} from '../site/city2d-bus-continuation.js';
-import {occupiedLanding} from '../site/city2d-traffic.js';
+import {occupiedLanding,pedestrianVehicleBlocked} from '../site/city2d-traffic.js';
 const code=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
-const part=code.slice(code.indexOf('function nearbyBoardableTram('),code.indexOf('function alightStreetTram('));
+const part=code.slice(code.indexOf('function hasTramRoadFrame('),code.indexOf('function alightStreetTram('));
 const ctx=new Proxy({orbit:0},{get:(target,k)=>target[k]??(()=>{})});
-const page={busSeatScope,occupiedLanding,railClock,tramPose,tramOffset,tramSpacing,rail,canvas:{dataset:{}},
+const page={travelEpoch:1,pedestrianVehicleBlocked,busSeatScope,occupiedLanding,railClock,tramPose,tramOffset,tramSpacing,rail,canvas:{dataset:{}},
  walkable:()=>true,tell(){},rememberStreetView(){},clearInput(){},canPlanAtFeet:()=>true,
  busWait:null,document:{hidden:false},paused:()=>false,
  society:{visualReturnScope:()=>page.scope,sessionRejected:()=>false,trafficTime:()=>page.time,live:()=>true,boardingIssue:()=>null,roadClockPaused:()=>false}};
 runInNewContext(part,page);
+function render(x,y,time=page.time){
+ page.tramRoadFrame={x,y,time,epoch:page.travelEpoch};
+}
 const original=avenues.filter(a=>a.tram);
 const live=process.argv.includes('--realtime');
 const routes=original.map(road=>{
@@ -36,6 +39,7 @@ for(const world of routes)for(const dir of [-1,1]){
   const roadBodies=actors.map(a=>a.tramBody).filter(Boolean);
   const x=tile.x+631,y=tile.y+rail.mid+dir*rail.platform;
   Object.assign(page,{world,x,y,time:departure,roadBodies:[]});
+  render(x,y);
   assert.equal(page.nearbyBoardableTram(),null);
   page.roadBodies=roadBodies;page.time=departure+1100;
   assert.equal(page.nearbyBoardableTram(),null);stats.closed++;
@@ -43,6 +47,18 @@ for(const world of routes)for(const dir of [-1,1]){
   page.scope=null;
   assert.equal(page.nearbyBoardableTram(),null);
   page.scope='a'.repeat(64);
+  render(x,y,departure-790);
+  assert.equal(page.nearbyBoardableTram(),null);
+  render(x,y);
+  page.y=y+dir*25;
+  assert.equal(page.nearbyBoardableTram(),null);
+  page.y=y;page.x=x+72;
+  const blocker={x:x+36,y,c:1,s:0,halfLength:15,halfWidth:15,level:'surface'};
+  page.roadBodies=[...roadBodies,blocker];
+  assert.equal(page.nearbyBoardableTram(),null);
+  blocker.level='underpass';
+  assert.equal(page.nearbyBoardableTram()?.dir,dir);
+  page.x=x;page.roadBodies=roadBodies;
   const bus=page.nearbyBoardableTram();
   assert.equal(bus?.dir,dir);assert.equal(bus.boardingX,x);
   const id=roadBodies.find(b=>b.c===dir).id;
@@ -55,6 +71,15 @@ function sample(trip,elapsed){
  if(trip.done)return;
  const ms=ride.departure+elapsed;
  Object.assign(page,{world,streetTramRide:ride,time:ms,roadBodies:[]});
+ if(elapsed>=12120){
+  render(x,y);
+  assert.equal(page.updateStreetTramRide(),false);
+  assert.equal(page.streetTramRide,ride);
+  render(x+2520*ride.dir,y);
+  page.travelEpoch++;
+  assert.equal(page.updateStreetTramRide(),false);
+  render(x+2520*ride.dir,y);
+ }
  const arrived=page.updateStreetTramRide();
  if(elapsed<12120){
   assert.equal(arrived,false);assert.equal(ride.lastMs,ms);
@@ -77,12 +102,15 @@ for(const dir of [-1,1]){
  const notices=[];
  Object.assign(page,{world,streetTramRide:{...ride},time:ride.departure+12121,
   roadBodies:[body],tell:msg=>notices.push(msg)});
+ render(dest,y);
  assert.equal(page.updateStreetTramRide(),false);
  assert.equal(page.updateStreetTramRide(),false);
  assert.equal(notices.length,1);
  assert.equal(page.canvas.dataset.passenger,'有轨电车');
  page.time+=19000;
  body.halfLength=30;
+ assert.equal(page.updateStreetTramRide(),false);
+ render(dest,y);
  assert.equal(page.updateStreetTramRide(),true);
  assert.equal(Math.abs(page.x-dest),48);
  assert.equal(page.y,y);
@@ -90,6 +118,7 @@ for(const dir of [-1,1]){
  assert.equal(page.canvas.dataset.passenger,undefined);
  page.streetTramRide={...ride};
  page.time=ride.departure;
+ render(x,y);
  Object.assign(body,{x,level:'underpass'});
  assert.equal(page.updateStreetTramRide(true),true);
  assert.equal(page.x,x);

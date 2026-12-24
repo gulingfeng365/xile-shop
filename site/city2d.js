@@ -1137,6 +1137,7 @@ function useLocalBench(expected){
  if(bench?.id!==expected||!benchPosture.sit(bench,scope,x,y))return {error:'请先停下，走到这张长椅正面，再坐下。'};
  return {message:'已坐在长椅上。推动摇杆或开始导航会起身。'};
 }
+let tramRoadFrame=null;
 let roadBodies=[],visibleRoadScenes=[],roadWalkers=[],contactUntil=0,staticContactUntil=0,trafficContact=null,contactSequence=0;
 const streetCombat=createStreetCombatState();
 const impactTracker=createImpactTracker();
@@ -2031,6 +2032,7 @@ function draw(t){
   lastFootFrame=world63OwnerPlay&&!indoor()?t:null;
   // Snapshot the actual rendered road actors, not a second clock/queue
   // simulation. The next movement step tests the same poses as the screen.
+  tramRoadFrame=null;
   roadBodies=[];visibleRoadScenes=[];roadWalkers=[];outerCrossings=[];
   const addRoadBody=(v,ambient=false)=>{
    if(!world63OwnerPlay||indoor()||Math.abs(v.x-x)>410||Math.abs(v.y-y)>410)return;
@@ -3066,6 +3068,8 @@ function draw(t){
    const body=actor.tramBody;
    if(body&&Math.abs(body.x-x)<=body.halfLength+200&&Math.abs(body.y-y)<=200)roadBodies.push(body);
   }
+  if(world63OwnerPlay&&!indoor()&&!drawingLandscape&&!document.hidden&&Number.isFinite(roadTime))
+   tramRoadFrame={x,y,time:roadTime,epoch:travelEpoch};
   const streetDriver=world63OwnerPlay&&car&&!indoor()&&!drawingLandscape&&!document.hidden&&
    society?.roadClockPaused()===false?driverBody():null;
   const approachingTram=tramApproachContact(streetDriver,roadBodies,roadTime,travelEpoch);
@@ -9167,6 +9171,13 @@ function nearbyBoardableBus(){
  }
  return null;
 }
+// Road bodies are local to the last street draw. After a clock jump,
+// move the camera to the stop first and wait for that street to render.
+function hasTramRoadFrame(px,py,ms){
+ const frame=tramRoadFrame;
+ return frame&&frame.epoch===travelEpoch&&ms>=frame.time&&ms-frame.time<=1000&&
+  Math.abs(px-frame.x)<=160&&Math.abs(py-frame.y)<=150;
+}
 function nearbyBoardableTram(){
  if(!canPlanAtFeet()||busWait||document.hidden||paused()||society?.live()!==true||
     society.roadClockPaused()!==false||society.boardingIssue())return null;
@@ -9178,8 +9189,15 @@ function nearbyBoardableTram(){
  if(!Number.isFinite(ms))return null;
  for(const dir of [-1,1]){
   const tram=tramPose(tile,ms,dir);
-  if(tram&&tram.doors>=.6&&(y-tram.y)*dir>0&&tile.avenue.stops[tile.avenue.station.index+dir]&&Math.hypot(tram.boardingX-x,tram.y-y)<92&&
-   roadBodies.some(b=>b.kind==='tram'&&b.c===dir&&Math.hypot(b.x-tram.x,b.y-tram.y)<.01))return {...tram,departure:ms};
+  if(!tram||tram.doors<.6||!tile.avenue.stops[tile.avenue.station.index+dir])continue;
+  const px=tram.boardingX,py=tile.y+rail.mid+dir*rail.platform;
+  if(Math.abs(y-py)>12||Math.hypot(px-x,tram.y-y)>=92||!hasTramRoadFrame(px,py,ms))continue;
+  const painted=tramPose(tile,tramRoadFrame.time,dir);
+  if(!painted||painted.doors<.6||!roadBodies.some(b=>b.kind==='tram'&&b.c===dir&&
+     Math.hypot(b.x-tram.x,b.y-tram.y)<.01))continue;
+  if(!walkable(px,py,0)||occupiedLanding(roadBodies,x,y)||occupiedLanding(roadBodies,px,py)||
+     pedestrianVehicleBlocked(roadBodies,x,y,px,py))continue;
+  return {...tram,departure:ms};
  }
  return null;
 }
@@ -9216,13 +9234,14 @@ function updateStreetTramRide(manual=false){
   const px=tile.x+631,py=tile.y+rail.mid+dir*rail.platform;
   // Stay on this platform, within the same boarding radius. Retry if
   // traffic occupies every landing, including after a suspended frame.
-  const landing=[0,-24,24,-48,48,-72,72].map(dx=>px+dx)
-   .find(u=>walkable(u,py,0)&&!occupiedLanding(roadBodies,u,py));
+  const ready=hasTramRoadFrame(px,py,ms);
+  const landing=ready?[0,-24,24,-48,48,-72,72].map(dx=>px+dx)
+   .find(u=>walkable(u,py,0)&&!occupiedLanding(roadBodies,u,py)):undefined;
   if(landing!==undefined){
    x=landing;y=py;streetTramRide=null;delete canvas.dataset.passenger;
    clearInput();rememberStreetView(true);
    tell('已在'+tile.avenue.station.name+'站下车。');
-  }else if(!ride.blocked){
+  }else if(ready&&!ride.blocked){
    ride.blocked=true;
    tell('站台暂时被占用，请稍候。');
   }
