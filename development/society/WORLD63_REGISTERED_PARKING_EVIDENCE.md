@@ -90,3 +90,63 @@ production dealer vehicle-stock continuity, authorized sale/rental handoff,
 vehicle identity recovery on real role changes and a trusted physical
 actor/terminal owner are still necessary before enabling a production
 version. That is explicitly out of scope for this candidate.
+
+## Durable regional registered-vehicle movement (isolated increment)
+
+The R78 private physics owner supports `durable:true` only when the caller's
+isolated SQLite harness explicitly installs
+`registeredDrivingFixtureSchema`. This is not a production D1 migration,
+route, player action endpoint, or deployment. The existing R74 exclusive
+parking/issue/depart/park transaction remains the single terminal authority.
+The durable journal stores the actual accepted physical frames, including
+only the bounded contiguous collision evidence already read by R78, not
+positions requested by a client. Each start/step/forget obtains an immediate
+SQLite writer transaction. A second connection cannot move the same frame
+or create a second scene with a newer clock revision. A reopened owner for
+the same UID/CID/generation/epoch/title/vehicle instance can reuse the
+exact persisted frame and continue the next 20–50ms physical interval
+only if a trusted provider certifies that complete interval. Broken spans
+remain broken; stale rows cannot represent current road occupancy. A
+driver who has already moved cannot discard that body and restart from
+the old bay. This is depot-only motion, not a complete road-driving engine.
+
+`scene.view(scope)` is a private owner readback (not authentication on its
+own). It returns the current proven physical pose of leaving/driving or
+awaiting-park-commit, a committed parked pose, or awaiting-scene without
+a pose when the current clock/head is not proved. The caller must be a
+trusted scene owner who has authenticated this exact scope and controls;
+the original gate still obtains a real actor at the actual vehicle door.
+This interface deliberately has no HTTP session route and does not
+perform a handoff to an arbitrary browser. Any live owner needs its own
+validated actor/session control integration.
+
+Use `readRegisteredVehicleSurface(db,world,key)` and
+`withRegisteredVehicleEvidence(db,world,external)` in place of
+`readParkedObstacles`/`withParkedEvidence` **only** in this durable mode.
+One SQL snapshot reads the valid parking receipt and exact same-head
+moving frame. During departure, a still-reserved bay must not contribute
+a duplicate static car. During return, the current moving/stopped body is
+not replaced by a parked body until the physical park CAS succeeds. An
+older departed row without a matching frame is an unknown obstacle and
+causes an unavailable source; title alone never creates a parked or
+moving position. The provider emits geometry, a one-way opaque
+instance label, and no UID/CID/title/instance. It preserves all five
+external coverage requirements rather than claiming full traffic.
+External data using its reserved namespace has to agree exactly.
+
+Three new real SQLite tests (normal processWorld purchase → actual
+server map depot issuance → real R78 motion and terminal CAS across
+independent connections; reopened state and subsequent steps start from
+the exact committed frame; real return, door exit, parking; no duplicate
+static marker; stale frame/gap must fail closed; wrong scope/revision,
+bad collision-span attribution and missing coverage reject). No initial
+parking coordinate is manually inserted. Test role-at-door and complete
+occupancy providers remain explicit controlled isolated inputs.
+No cloud browser/website verification, no real player writes. Remaining
+hard requirements are an actual singleton server actor/physical-road
+owner with continuous all-body occupancy and legitimate controls, safe
+session/logout/handoff and long-disconnect reconstruction, player privacy,
+an approved production durable schema and D1 concurrency verification.
+This candidate is an increment, not evidence that all private cars or
+the whole world are already covered. Rollback is removal of the optional
+mode and isolated test schema; no production data changes.
