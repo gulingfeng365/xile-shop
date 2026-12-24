@@ -115,9 +115,9 @@ const sleep=(ms,signal)=>new Promise(resolve=>{
 // The loop never creates a world time, invents frames or runs catch-up
 // iterations after a delay; #333 reads and rechecks the external world clock.
 // Disable the host entirely if no authoritative external source was provided.
-export function createWorld63MotionHost({world,db,numbers,readExternalSnapshot,makeTickets,verifyAdminDuty}){
+export function createWorld63MotionHost({world,db,numbers,readExternalSnapshot,makeTickets,verifyAdminDuty,actorScope}){
  if(typeof readExternalSnapshot!=='function')return null;
- const options={world,db,numbers,readSnapshot:withPrivateBusFeet(db,readExternalSnapshot),verifyAdminDuty};
+ const options={world,db,numbers,readSnapshot:withPrivateBusFeet(db,readExternalSnapshot),verifyAdminDuty,actorScope};
  const owner=makeTickets===undefined?createWorld63BusOwner(options):createWorld63PaidBusOwner(options,makeTickets);
  if(!owner)return null;
  let running=false;

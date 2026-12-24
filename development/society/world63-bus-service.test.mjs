@@ -16,12 +16,14 @@ import {streetStops} from '../../site/city2d-geometry.js';
 import {call as enrollBirth} from '../../tools/enroll348.mjs';
 import {createWorld63BusService} from './world63-bus-service.mjs';
 import {createWorld63MotionHost,readPrivateBusFeet,withPrivateBusFeet} from './world63-motion-host.mjs';
+import {RegionalMotionOwner,regionalMotionPath,regionalMotionName,withRegionalMotion} from './world63-regional-motion-owner.mjs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
-for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
+for(const offline of [false,true,'durable'])test((offline==='durable'?'durable alarm ':offline?'offline ':'online ')+'R348 pinned address, real street, platform, same-session refresh, verified door and alighting via isolated requests',async t=>{
+ const durable=offline==='durable';
  const env=sandbox();t.after(()=>env.db.close());const {db}=env;
  const start=1_802_480_205_842,clock={worldMs:start,paused:true,rate:0,revision:1};
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
@@ -64,17 +66,39 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
   bodies:blocked?[{x:7949032,y:8330045,c:1,s:0,halfLength:12,halfWidth:12}]:[]})};
  let complete=true;
  const occupiedSeats=Array.from({length:34},(_,i)=>'v-city:'+(i+3));
- const owner=offline&&createWorld63MotionHost({world:w,db:env.XILE_DB,numbers:[7],readExternalSnapshot:key=>({
+ const external=key=>({
   ...key,version:2,coverage:{vehicles:true,parked:true,pedestrians:true,closures:complete,seats:true},
   vehicles:[],parked:[],pedestrians:[],
   closures:blocked?[{id:'work',level:'surface',x:7949032,y:8330045,c:1,s:0,halfLength:12,halfWidth:12}]:[],
   occupiedSeats:key.vehicleId?occupiedSeats:[]
- })});
- let service=offline?owner.handle:createWorld63BusService(config);
+ });
+ let alarmAt=null;
+ const storage={async getAlarm(){return alarmAt},async setAlarm(at){alarmAt=at},async deleteAlarm(){alarmAt=null}};
+ let owner=offline&&!durable&&createWorld63MotionHost({world:w,db:env.XILE_DB,numbers:[7],readExternalSnapshot:external});
+ if(durable){
+  Object.assign(env,{WORLD63_REGION_MOTION_ROLLOUT:'pilot-approved-v1',WORLD63_MOTION_PILOT_UID:player.id,
+   WORLD63_MOTION_PILOT_CID:'actual-cid',WORLD63_MOTION_PILOT_GENERATION:'1',
+   WORLD63_SCENE_SOURCE:{fetch:async request=>{
+    assert.equal(request.headers.has('cookie'),false);
+    assert.equal(new URL(request.url).hostname,'scene.internal');
+    return Response.json(external(await request.json()))
+   }}});
+  owner=new RegionalMotionOwner({storage},env);
+  const router=withRegionalMotion({fetch:()=>new Response('existing')});
+  const request=new Request('https://fixture.invalid'+regionalMotionPath,{headers:{'X-Xile-Map-Mode':'national-63'}});
+  assert.equal((await router.fetch(request,{...env,WORLD63_REGION_MOTION_ROLLOUT:''})).status,404);
+  assert.equal((await router.fetch(request,env)).status,503);
+  env.WORLD63_REGION_OWNER={idFromName(name){assert.equal(name,regionalMotionName);return 'scoped-object'},get(id){
+   assert.equal(id,'scoped-object');return {fetch:req=>owner.fetch(req)}
+  }};
+  assert.equal((await router.fetch(new Request('https://fixture.invalid/ordinary'),env)).status,200);
+  assert.equal((await router.fetch(request,env)).status,403);
+ }
+ let service=durable?(req=>owner.fetch(req)):offline?owner.handle:createWorld63BusService(config);
  const origin='https://fixture.invalid';
  const call=async(msg,p=player,site=origin)=>{
-  const req=new Request(origin+'/bus?uid=ignored&x=1&y=0',{
-   headers:{cookie:'__Host-xile_session='+p.token,origin:site,'content-type':'application/json'},
+  const req=new Request(origin+(durable?regionalMotionPath:'/bus?uid=ignored&x=1&y=0'),{
+   headers:{cookie:'__Host-xile_session='+p.token,origin:site,'content-type':'application/json','X-Xile-Map-Mode':'national-63'},
    ...(msg?{method:'POST',body:JSON.stringify(msg)}:{})});
   const res=await service(req,env);
   assert.equal(res.headers.get('Cache-Control'),'private, no-store');
@@ -138,13 +162,14 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
  assert.equal(standing.state,'waiting',JSON.stringify(standing));
  assert.deepEqual([standing.from,standing.to],['清河旧坊','喜乐青峰南街']);
  assert.equal((await call()).state,'waiting');
- if(offline)assert.equal((await call(null,other)).state,'walking');else assert.equal((await call(null,other)).ok,false);
+ if(durable)assert.equal((await call(null,other)).code,'actor-not-authorized');
+ else if(offline)assert.equal((await call(null,other)).state,'walking');else assert.equal((await call(null,other)).ok,false);
  const board={op:'board',route,sequence:standing.seq};
  time(opens+1500);
  assert.equal((await call({...board,sequence:seq})).code,'waiting-intent-changed');
  if(offline){
   assert.equal((await call({...board,occupiedSeats:[]})).code,'invalid-intent');
-  assert.equal((await owner.onFrame({})).ok,false);
+  if(!durable)assert.equal((await owner.onFrame({})).ok,false);
  }
  const first=await call(board);assert.equal(first.doorOpen,false,JSON.stringify(first));
  time(clock.motionMs+60);
@@ -154,8 +179,10 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
   assert.equal(db.prepare('SELECT external_count FROM world63_bus_board_evidence').get().external_count,34);
   assert.deepEqual((await readPrivateBusFeet(env.XILE_DB,footKey())).map(p=>p.actor.uid),[other.id]);
  }
+ if(durable)assert.ok(alarmAt>Date.now());
  time(clock.motionMs+20000);
- service=offline?owner.handle:createWorld63BusService(config);
+ if(durable){owner=new RegionalMotionOwner({storage},env);service=req=>owner.fetch(req)}
+ else service=offline?owner.handle:createWorld63BusService(config);
  const refreshed=await call();
  assert.equal(refreshed.leaseId,riding.leaseId);assert.equal(refreshed.vehicleId,riding.vehicleId);
  assert.notDeepEqual([refreshed.x,refreshed.y],[riding.x,riding.y]);
@@ -165,6 +192,23 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
  if(offline){
   assert.equal((await call({op:'onFrame'})).code,'invalid-intent');
   time(arrival+2);
+  if(durable){
+   complete=false;await owner.alarm();
+   assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,0);
+   assert.ok(alarmAt>Date.now());complete=true;
+   const began=performance.now(),fetchClock=env.WORLD_CLOCK.fetch;
+   env.WORLD_CLOCK.fetch=()=>{
+    time(arrival+2+Math.floor(performance.now()-began));
+    return Response.json(clock);
+   };
+   await owner.alarm();env.WORLD_CLOCK.fetch=fetchClock;
+   assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,1);
+   assert.equal(alarmAt,null);
+   // A repeated alarm rechecks the durable lease and cannot duplicate arrival.
+   await owner.alarm();
+   assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,1);
+   assert.equal(alarmAt,null);
+  }else{
   complete=false;assert.equal((await owner.onFrame(env)).ok,false);complete=true;
   // Real private runtime loop, not a browser request. The isolated clock
   // is advanced by the test between samples; no historical frames are invented.
@@ -177,8 +221,9 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
   assert.equal((await owner.runContinuous(env,{signal:cancel.signal})).code,'host-running');
   assert.deepEqual(await loop,{ok:true,samples:2});
   assert.deepEqual(observations,[{ok:true,sampled:1,opened:0},{ok:true,sampled:1,opened:1}]);
+  }
   time(arrival+3600000);
-  assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:0,opened:0});
+  if(durable){await owner.alarm();assert.equal(alarmAt,null)}else assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:0,opened:0});
   assert.equal((await call(null,reopened)).state,'awaiting-exit');
  }else{
   time(arrival+2);assert.equal((await call(advance)).state,'awaiting-exit');
