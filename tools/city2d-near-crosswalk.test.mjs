@@ -163,3 +163,68 @@ test('an obstructed crossing cannot be used to reach the selected road point',()
  const edgePassable=(a,b,u,v)=>!(Math.min(b,v)<8347240&&Math.max(b,v)>8347240)&&clear(a,b,u,v);
  assert.equal(roadsideWalkingPath(liveNorth,chosenRoad,{roadPlace,edgePassable}),null);
 });
+
+test('R451 exact northern stone edge reserves a safe two-unit curb egress before marked crossing',async()=>{
+ const {localMarkedCrossing}=await import('../site/city2d-journey-guide.js');
+ const from=[7842941,8347145],to=[7842950,8347307];
+ assert.equal(blocker('street',...from,world,true),'stone');
+ assert.equal(clear(...from,7842765,8347145),false);
+ assert.equal(roadsideWalkingPath(from,to,{roadPlace,edgePassable:clear}),null);
+ const result=localMarkedCrossing(from,to,{roadPlace,groundPassable:clear,edgePassable:clear});
+ assert.equal(result?.waiting,false);
+ assert.deepEqual(result.path[0],[7842941,8347147]);
+ assert.deepEqual(result.path.at(-1),to);
+ assert.ok(result.path.every((q,i)=>clear(...(i?result.path[i-1]:from),...q)));
+ const m=risk(from,result.path);
+ assert.ok(m.road<20&&m.zebra>=130,JSON.stringify(m));
+ // Exercise the actual axis-wise steering resolution at 0.5-unit increments.
+ // No initial stone bypass, position teleport or modified collision shape.
+ let [x,y]=from,arrived=null;
+ for(const [u,v] of result.path){
+  for(let n=0;n<2000;n++){
+   const d=Math.hypot(u-x,v-y);if(d<.01)break;
+   const s=Math.min(.5,d),nx=x+(u-x)*s/d,ny=y+(v-y)*s/d;
+   if(nx!==x&&walkable(nx,y))x=nx;
+   if(ny!==y&&walkable(x,ny))y=ny;
+   if(!arrived&&Math.hypot(x-to[0],y-to[1])<16)arrived=[x,y];
+  }
+  assert.ok(Math.hypot(u-x,v-y)<.01,'sub-frame did not reach the verified waypoint');
+ }
+ assert.equal(roadPlace(...arrived),null);
+});
+
+test('R451 actual startFootSegment waits for a car on zebra and resumes same target after clearance',async()=>{
+ const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+ const {localMarkedCrossing}=await import('../site/city2d-journey-guide.js');
+ const {roadVehicleFootprint,pedestrianVehicleBlocked,occupiedLanding}=await import('../site/city2d-traffic.js');
+ const {silverRightBusSurvey,silverRightWalkFor,silverRightBus}=await import('../site/city2d-physical-bus.js');
+ const from=[7842941,8347145],to=[7842950,8347307],survey=silverRightBusSurvey();
+ assert.equal(survey.relevant(...to),true,'broad coverage does not mean an authored berth walk');
+ const car={...roadVehicleFootprint({x:7842774,y:8347240,angle:0,shape:'sedan'}),level:'surface'};
+ // It blocks the proven marked crossing, not the tempting direct lane.
+ assert.equal(pedestrianVehicleBlocked([car],...from,...to),false);
+ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const context={x:from[0],y:from[1],watching:false,roadBodies:[car],world,walkable,
+  pedestrianVehicleBlocked,occupiedLanding,roadsideWalkingPath,localMarkedCrossing,
+  pedestrianRoadPlace,pedestrianWalkingPenalty,world63OwnerPlay:true,
+  waypoint:{mode:'步行'},silverRightSurvey:survey,silverRightWalkFor,silverRightBus,
+  silverRightPlatform:()=>null,society:{visualReturnScope:()=>'qa'},nav:'',path:[],
+  refresh:()=>{},route:()=>{throw Error('must not enter the unmarked grid fallback')},
+  performance};
+ const run=source.slice(source.indexOf('function startFootSegment(target){'),source.indexOf('function updateBridgeApproach(manual){'));
+ const start=runInNewContext(run+'\nstartFootSegment',context),target={x:to[0],y:to[1]};
+ assert.equal(start(target),null,'blocked marked crossing must wait, not choose unmarked approach');
+ assert.deepEqual(context.path,[]);
+ context.roadBodies=[];
+ const resumed=start(target);
+ assert.ok(resumed?.length);
+ assert.deepEqual(Array.from(resumed.at(-1)),to);
+ const m=risk(from,resumed);assert.ok(m.road<20&&m.zebra>=130,JSON.stringify(m));
+});
+
+test('a country road without a marked crossing retains its normal path planning',async()=>{
+ const {localMarkedCrossing}=await import('../site/city2d-journey-guide.js');
+ const a=[8095130,8401160],b=[8095130,8401320];
+ assert.equal(world.at(...a).rural,true);
+ assert.equal(localMarkedCrossing(a,b,{roadPlace,groundPassable:clear,edgePassable:clear}),null);
+});

@@ -301,6 +301,58 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  return best
 }
 
+// On short cross-street trips, distinguish "no real zebra was found"
+// from "a surveyed zebra is temporarily occupied". Never fall back to
+// an unmarked lane just because a parked/moving actor masks that crossing.
+export function localMarkedCrossing(from,target,{roadPlace,groundPassable,edgePassable}){
+ const dx=target[0]-from[0],dy=target[1]-from[1],span=Math.hypot(dx,dy);
+ if(!Number.isFinite(span)||span<96||span>420||roadPlace(...from)!=null||
+  Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22)return null;
+ const measure=path=>{
+  let road=0,zebra=0,a=from;
+  for(const b of path){
+   const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/3));
+   for(let i=0;i<n;i++){
+    const k=(i+.5)/n,p=roadPlace(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k);
+    if(p==='road')road+=d/n;else if(p==='zebra')zebra+=d/n;
+   }a=b;
+  }return {road,zebra}
+ };
+ const direct=measure([target]).road;
+ if(direct<Math.min(96,span*.60))return null;
+ const marked=path=>{
+  if(!path)return false;
+  const m=measure(path);
+  return m.zebra>=Math.max(24,direct*.65)&&m.road+12<direct
+ };
+ const clear=(path,edge)=>path.every((p,i)=>edge(...(i?path[i-1]:from),...p));
+ const horizontal=Math.abs(dx)>=Math.abs(dy),dir=Math.sign(horizontal?dx:dy);
+ let proved=false;
+ // A two-unit curb-side shift can clear a fixed planter/stone without
+ // crossing the kerb. Try only swept, already walkable off-road egress.
+ for(const n of [0,2,4,6,8,12]){
+  const start=horizontal?[from[0]+dir*n,from[1]]:[from[0],from[1]+dir*n];
+  if(n&&(roadPlace(...start)!=null||measure([start]).road>0||
+     measure([start]).zebra>0||!groundPassable(...from,...start)))continue;
+  const lead=n?[start]:[];
+  const ground=roadsideWalkingPath(start,target,{roadPlace,edgePassable:groundPassable});
+  const path=ground&&[...lead,...ground];
+  if(!marked(path))continue;
+  proved=true;
+  if(clear(path,edgePassable))return {path,waiting:false};
+  // Another currently open marked crossing may exist. It must pass the
+  // same strict sweep, not just a cheaper nominal grid path.
+  if(n&&!edgePassable(...from,...start))continue;
+  const other=roadsideWalkingPath(start,target,{roadPlace,edgePassable});
+  const alternate=other&&[...lead,...other];
+  if(marked(alternate)&&clear(alternate,edgePassable))return {path:alternate,waiting:false};
+  // The ground has already proved a real crossing, but a local actor
+  // blocks it. Let the existing retry controller replan after clearance.
+  break;
+ }
+ return proved?{path:null,waiting:true}:null
+}
+
 // A saved long-route proof may use a coarse grid through a carriageway.
 // Recheck local chunks at the real feet for a swept pavement/zebra detour;
 // never change the verified endpoint or an authored crossing waypoint.
