@@ -103,3 +103,30 @@ test('ongoing run loses its snapshot authority: no lake receipt, damage or persi
  f.external.complete=false;assert.equal((await post('disconnect')).status,200);
  f.tick();await f.jobs.at(-1);assert.equal(f.pose().seq,0);assert.deepEqual(Object.keys(f.stored),['alarm']);
 });
+
+test('actual regional owner carries a critically fatigued swimmer to dry ground; care occurs once and refresh cannot award it again',async t=>{
+ const f=await setup(t);f.approve();f.plant();
+ const before=f.pose();
+ const info=async()=>await (await f.call()).json();
+ assert.equal((await info()).zone,'deep');
+ const start=await f.call(lakePath,{op:'steer',direction:'hold',sequence:before.seq});
+ assert.equal(start.status,202);
+ // Advance the test binding only after the previous REAL controller frame
+ // committed. No client supplies time, route, result, assistance or position.
+ let last=before.seq,minimum=await f.vital(),final=null;
+ for(let n=0;n<98;n++){
+  f.tick();
+  for(let i=0;i<100&&f.pose().seq===last;i++)await delay(20);
+  const here=f.pose();assert.equal(here.seq,last+1,'exactly one real frame');
+  last=here.seq;
+  minimum=Math.min(minimum,await f.vital());assert.ok(minimum>=1);
+  const state=await info();if(!state.running){final=state;break}
+ }
+ await f.jobs.at(-1);
+ assert.equal(minimum,1);assert.equal(final?.reason,'ashore');assert.equal(final.zone,'dry');
+ assert.equal(await f.vital(),36);const saved=f.pose();
+ assert.notDeepEqual([saved.x,saved.y],[before.x,before.y]);
+ f.restart();assert.equal((await info()).zone,'dry');
+ assert.equal((await f.call(lakePath,{op:'help',sequence:saved.seq})).status,409);
+ assert.equal(await f.vital(),36);assert.deepEqual(f.pose(),saved);
+});
