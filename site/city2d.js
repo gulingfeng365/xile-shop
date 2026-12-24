@@ -67,7 +67,7 @@ import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
 import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
 import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
 import {capitals,cityNames,wilds} from './city2d-cities.js';
-import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit} from './city2d-streets.js';
+import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit} from './city2d-streets.js';
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
@@ -5746,6 +5746,18 @@ function startFootSegment(target){
  const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)
   ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})
   :null;
+ // An interrupted long route can leave feet on a real zebra. Finish
+ // the swept short exit onto its connected pavement, keeping the verified
+ // walking proof/target for the next normal continuation.
+ if(world63OwnerPlay&&!exactBusPoint&&!surveyed&&remaining>320&&
+    (target.mode??waypoint?.mode)==='步行'&&roadPlace(...from)==='zebra'){
+  const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,
+   edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
+  if(exit){
+   if(exit.waiting)return null;
+   nav='';curbEgressPath=path=[exit.point];refresh();return path;
+  }
+ }
  // An actual short marked crossing takes precedence over the generic
  // grid and its direct fallback. Keep authored bus/bridge approaches.
  if(world63OwnerPlay&&!exactBusPoint&&!surveyed&&(target.mode??waypoint?.mode)==='步行'){
