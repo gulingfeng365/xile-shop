@@ -191,8 +191,8 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  const [x,y]=from,[u,v]=target,dx=u-x,dy=v-y,span=Math.hypot(dx,dy);
  const horizontal=Math.abs(dx)>=Math.abs(dy);
  if(!Number.isFinite(span)||span<96||span>1600||Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22)return null;
- function exposure([a,b],[c,d]){
-  const length=Math.hypot(c-a,d-b),samples=Math.max(1,Math.ceil(length/9));
+ function exposure([a,b],[c,d],spacing=9){
+  const length=Math.hypot(c-a,d-b),samples=Math.max(1,Math.ceil(length/spacing));
   let road=0,zebra=0;
   for(let j=0;j<samples;j++){
    const t=(j+.5)/samples,place=roadPlace(a+(c-a)*t,b+(d-b)*t);
@@ -203,6 +203,41 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  }
  const prior=exposure(from,target).road;
  if(prior<Math.min(96,span*.60))return null;
+ // A clicked point can be just INSIDE the carriageway, even when the
+ // user expects the far curb. Do not convert a deliberate road target into
+ // a different destination: approach along surveyed verges and a real
+ // zebra, then use only the short final ingress to that exact point.
+ if(span<=420&&roadPlace(x,y)==null&&roadPlace(u,v)==='road'){
+  let bestRoad=null,lowestRoad=Infinity;
+  const directRoad=exposure(from,target,3).road;
+  for(const side of [-1,1]){
+   for(let n=2;n<=192;n+=2){
+    const landing=horizontal?[u+side*n,v]:[u,v+side*n];
+    if(roadPlace(...landing)!=null)continue;
+    const entryRoad=exposure(landing,target,3).road;
+    // Do not spend another local path search proving a detour whose
+    // unavoidable final access alone is almost the original exposure.
+    if(entryRoad+12>=directRoad||Math.hypot(landing[0]-x,landing[1]-y)>420||
+       !edgePassable(...landing,...target))break;
+    // The first non-road landing along this axis is the shortest observed
+    // entrance on this side. The two off-road endpoints make the recursive
+    // check a normal verge/zebra route, never another road-target search.
+    const approach=roadsideWalkingPath(from,landing,{roadPlace,edgePassable})??
+     (edgePassable(...from,...landing)?[landing]:null);
+    if(!approach||!approach.every((q,i)=>edgePassable(...(i?approach[i-1]:from),...q)))break;
+    let road=0,distance=0,a=from;
+    for(const q of approach){road+=exposure(a,q,3).road;distance+=Math.hypot(q[0]-a[0],q[1]-a[1]);a=q}
+    if(road>12)break;
+    if(road+entryRoad+12>=directRoad)break;
+    const score=distance+n+5*(road+entryRoad);
+    if(score<lowestRoad){
+     lowestRoad=score;bestRoad=keepOnSide?approach:[...approach,target];
+    }
+    break
+   }
+  }
+  if(bestRoad)return bestRoad;
+ }
  let best=null,lowest=span+2.8*prior;
  // 80u reaches the authored collector shoulder, 96/116u cover the
  // adjacent paved strip/verge behind existing obstacles without widening it.
@@ -224,6 +259,38 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  // only if the ordinary local/ rural road offsets found no safe path.
  if(best)break
  }
+ // A short crossing from one real verge to the other can have its
+ // painted zebra farther along the curb than the fixed shoulder offsets.
+ // The distance score above alone can reject it, exhausting the local
+ // grid before the walker reaches a safe crossing. Search the existing
+ // markings on each side, not an invented crossing or new pavement.
+ if(!best&&span<=420&&roadPlace(x,y)==null&&roadPlace(u,v)==null){
+  let probes=0;
+  const precise=([a,b],[c,d])=>{
+   const length=Math.hypot(c-a,d-b),n=Math.max(1,Math.ceil(length/3));
+   let road=0,zebra=0;
+   for(let k=0;k<n;k++){
+    const t=(k+.5)/n,p=roadPlace(a+(c-a)*t,b+(d-b)*t);
+    if(p==='road')road+=length/n;else if(p==='zebra')zebra+=length/n;
+   }
+   return {road,zebra}
+  };
+  for(let shift=8;shift<=480&&probes<16&&!best;shift+=8)for(const side of [-1,1]){
+   const offset=side*shift,[sx,sy]=horizontal?[0,offset]:[offset,0];
+   const entry=[x+sx,y+sy],exit=[u+sx,v+sy];
+   if(roadPlace((x+u)/2+sx,(y+v)/2+sy)!=='zebra'||
+      roadPlace(...entry)!=null||roadPlace(...exit)!=null)continue;
+   if(++probes>16)break;
+   const crossing=precise(entry,exit);
+   if(crossing.zebra<Math.max(24,prior*.8)||crossing.road>Math.min(12,crossing.zebra*.08))continue;
+   if(precise(from,entry).road>2||precise(exit,target).road>2)continue;
+   if(!edgePassable(...from,...entry)||!edgePassable(...entry,...exit)||
+      !edgePassable(...exit,...target))continue;
+   // Even an intermediate goal is already off-road. Finish on that same
+   // verified verge, never stop at a provisional point inside the lane.
+   best=[entry,exit,target];break
+  }
+ }
  if(!best&&keepOnSide&&span>420){
   // A long intermediate target can span several real unmarked country
   // junctions. First advance on the verified near verge, then replan at
@@ -232,6 +299,58 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
   return roadsideWalkingPath(from,[x+dx*d,y+dy*d],{roadPlace,edgePassable,keepOnSide})
  }
  return best
+}
+
+// On short cross-street trips, distinguish "no real zebra was found"
+// from "a surveyed zebra is temporarily occupied". Never fall back to
+// an unmarked lane just because a parked/moving actor masks that crossing.
+export function localMarkedCrossing(from,target,{roadPlace,groundPassable,edgePassable}){
+ const dx=target[0]-from[0],dy=target[1]-from[1],span=Math.hypot(dx,dy);
+ if(!Number.isFinite(span)||span<96||span>420||roadPlace(...from)!=null||
+  Math.min(Math.abs(dx),Math.abs(dy))>Math.max(Math.abs(dx),Math.abs(dy))*.22)return null;
+ const measure=path=>{
+  let road=0,zebra=0,a=from;
+  for(const b of path){
+   const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/3));
+   for(let i=0;i<n;i++){
+    const k=(i+.5)/n,p=roadPlace(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k);
+    if(p==='road')road+=d/n;else if(p==='zebra')zebra+=d/n;
+   }a=b;
+  }return {road,zebra}
+ };
+ const direct=measure([target]).road;
+ if(direct<Math.min(96,span*.60))return null;
+ const marked=path=>{
+  if(!path)return false;
+  const m=measure(path);
+  return m.zebra>=Math.max(24,direct*.65)&&m.road+12<direct
+ };
+ const clear=(path,edge)=>path.every((p,i)=>edge(...(i?path[i-1]:from),...p));
+ const horizontal=Math.abs(dx)>=Math.abs(dy),dir=Math.sign(horizontal?dx:dy);
+ let proved=false;
+ // A two-unit curb-side shift can clear a fixed planter/stone without
+ // crossing the kerb. Try only swept, already walkable off-road egress.
+ for(const n of [0,2,4,6,8,12]){
+  const start=horizontal?[from[0]+dir*n,from[1]]:[from[0],from[1]+dir*n];
+  if(n&&(roadPlace(...start)!=null||measure([start]).road>0||
+     measure([start]).zebra>0||!groundPassable(...from,...start)))continue;
+  const lead=n?[start]:[];
+  const ground=roadsideWalkingPath(start,target,{roadPlace,edgePassable:groundPassable});
+  const path=ground&&[...lead,...ground];
+  if(!marked(path))continue;
+  proved=true;
+  if(clear(path,edgePassable))return {path,waiting:false};
+  // Another currently open marked crossing may exist. It must pass the
+  // same strict sweep, not just a cheaper nominal grid path.
+  if(n&&!edgePassable(...from,...start))continue;
+  const other=roadsideWalkingPath(start,target,{roadPlace,edgePassable});
+  const alternate=other&&[...lead,...other];
+  if(marked(alternate)&&clear(alternate,edgePassable))return {path:alternate,waiting:false};
+  // The ground has already proved a real crossing, but a local actor
+  // blocks it. Let the existing retry controller replan after clearance.
+  break;
+ }
+ return proved?{path:null,waiting:true}:null
 }
 
 // A saved long-route proof may use a coarse grid through a carriageway.
