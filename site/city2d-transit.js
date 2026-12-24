@@ -1,5 +1,5 @@
 import {g102LuggageCarrying,g102LuggageCooldown,g102NearbyRack,g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
-import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2Run} from './city2d-corridors.js';
+import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2JourneyDuration} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,g102RestSeat,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
 import {silverBusStops} from './city2d-traffic-clock.js';
 import {placeBlock} from './city2d-grid.js';
@@ -1396,9 +1396,9 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   }finally{ordinaryPending=false}
  };
  function enterMetro2(auth,resumed){
-  if(trip||pendingFlight||ordinaryPending||!auth||!metro2Link(auth.from,auth.to)||!Number.isFinite(auth.until)||!Number.isFinite(auth.depart)||
-     auth.until-auth.depart!==metro2Run||!departureReady())return false;
-  const line={...lines.find(l=>l.name===metro2Name),seconds:metro2Run/50000};
+  const duration=metro2JourneyDuration(auth);
+  if(trip||pendingFlight||ordinaryPending||!duration||!departureReady())return false;
+  const line={...lines.find(l=>l.name===metro2Name),seconds:duration/50000};
   const leg={line,from:auth.from,to:auth.to};
   verifiedMetro2.set(leg,auth);
   trip=[leg];ride({resumed});return !!trip
