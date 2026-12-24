@@ -3,11 +3,12 @@ import {DurableObject} from 'cloudflare:workers';
 import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs';
 import {withIndependentWait} from './world63-independent-wait-owner.mjs';
 import {withIndependentBoard} from './world63-independent-board-owner.mjs';
+import {withIndependentArrival} from './world63-independent-arrival-owner.mjs';
 import {withIndependentLake} from './world63-independent-lake-owner.mjs';
 import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain} from './world63-isolated-independent-clock.mjs';
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
-const Owner=withIndependentLake(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner)));
+const Owner=withIndependentLake(withIndependentArrival(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);const scoped=independentIsolatedClockEnv(env),owner=new Owner(ctx,scoped);
@@ -21,7 +22,7 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
    // independently running isolated game-time domain; not shared-clock parity.
    if(payload.ok||payload.code==='position-not-established'){
     return Response.json({...payload,clockDomain:isolatedClockDomain,
-     pilotCapabilities:{walk:true,wait:scoped.WORLD63_ISOLATED_WAIT_ROLLOUT==='independent-d1-wait-v1',board:scoped.WORLD63_ISOLATED_BOARD_ROLLOUT==='independent-d1-board-v1',advance:false,place:false,lake:scoped.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'}},{status:res.status,headers:res.headers})
+     pilotCapabilities:{walk:true,wait:scoped.WORLD63_ISOLATED_WAIT_ROLLOUT==='independent-d1-wait-v1',board:scoped.WORLD63_ISOLATED_BOARD_ROLLOUT==='independent-d1-board-v1',advance:scoped.WORLD63_ISOLATED_ARRIVAL_ROLLOUT==='independent-d1-arrival-v1',place:false,lake:scoped.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'}},{status:res.status,headers:res.headers})
    }
    return Response.json(payload,{status:res.status,headers:res.headers})
   }},scoped)
