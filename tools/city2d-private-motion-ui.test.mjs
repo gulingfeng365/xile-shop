@@ -147,3 +147,26 @@ test('opening while a page is hidden is canceled; the fresh foreground admission
  assert.equal(h.canvas.dataset.x,String(walk.x));assert.deepEqual(h.calls,['GET','GET','GET','GET']);
  h.close.onclick()
 });
+
+test('independent signed walking-only state does not offer unimplemented wait or boarding',async()=>{
+ const independent={...walk,clockDomain:'isolated-independent-d1-wall-v1',
+  pilotCapabilities:{walk:true,wait:false,board:false,advance:false,place:false,lake:false}};
+ const h=setup(result(independent),result(independent),result({...independent,seq:173,x:7949012}),result({...independent,seq:173,x:7949012}));
+ h.ui.refresh();await flush();assert.ok(await h.entry.onclick());
+ assert.equal(h.picker.hidden,true);assert.equal(h.waitButton.hidden,true);
+ assert.equal(await h.waitButton.onclick(),false);
+ assert.ok(await h.east.onclick());assert.equal(h.canvas.dataset.x,'7949012');
+ assert.match(h.dialog.children[0].textContent,/步行/);assert.doesNotMatch(h.dialog.children[0].textContent,/上车|候车/);
+ assert.deepEqual(h.calls,['GET','GET',{op:'step',direction:'east',sequence:173},'GET']);
+});
+
+test('real untagged mutation conflict does not move or revoke; freshly scoped GET restores only confirmed foot',async()=>{
+ const blocked=Response.json({ok:false,code:'isolated-step-blocked'},{status:409});
+ const h=setup(result(walk),result(walk),blocked,result(walk),result({ok:true}),result({...walk,x:7949012,seq:173}));
+ h.ui.refresh();await flush();assert.ok(await h.entry.onclick());
+ assert.equal(await h.east.onclick(),false);assert.ok(h.ui.active());
+ assert.equal(h.canvas.dataset.x,String(walk.x));
+ assert.match(h.panel.children[0].textContent,/重新核对当前位置/);assert.equal(h.east.disabled,false);
+ assert.ok(await h.east.onclick());assert.equal(h.canvas.dataset.x,'7949012');
+ assert.deepEqual(h.calls,['GET','GET',{op:'step',direction:'east',sequence:173},'GET',{op:'step',direction:'east',sequence:173},'GET']);
+});

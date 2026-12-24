@@ -66,7 +66,8 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
  function controls(){
   const ready=!!life&&!!state&&dialog.open&&!asleep&&!doc.hidden&&!flight;
   for(const [,b] of directions)b.disabled=!ready||state?.assisting===true;
-  help.disabled=!ready||state?.zone==='dry'||state?.assisting===true;
+  help.disabled=!ready||state?.zone==='dry'||(state?.assisting===true&&state?.running===true);
+  help.textContent=state?.assisting===true&&!state?.running?'继续返岸救援':'请求返岸救援';
   stop.disabled=!ready||state?.running!==true;
   check.disabled=!!flight||asleep||!life;
  }
@@ -147,7 +148,7 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
  }
  function command(op,direction){
   if(!state||flight||asleep||doc.hidden||!dialog.open)return false;
-  if(op==='steer'&&state.assisting||op==='help'&&(state.zone==='dry'||state.assisting)||op==='disconnect'&&!state.running)return false;
+  if(op==='steer'&&state.assisting||op==='help'&&(state.zone==='dry'||state.assisting&&state.running)||op==='disconnect'&&!state.running)return false;
   return perform({op,...(direction?{direction}:{}),sequence:state.sequence})
  }
  for(const [direction,b] of directions)b.onclick=e=>!repeat(e)&&command('steer',direction);
