@@ -28,8 +28,8 @@ const emptyCivic=`COALESCE(json_type(w.body,'$.couriers'),'array')='array' AND C
  AND COALESCE(json_type(w.body,'$.assemblies'),'array')='array' AND COALESCE(json_array_length(w.body,'$.assemblies'),0)=0`;
 const coverage={vehicles:true,parked:true,pedestrians:true,closures:true};
 const bodyOf=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface',route:v.route});
-function observe(g,run,from,c){
- const {table,world}=g,all=fleet(table,c.motionMs,world.busGroundRevision()),bus=all.find(b=>b.route===run.r.key);
+export function observeIndependentStoppedDoor(g,run,from,c,{vehicleId=null,inventoryRequired=true}={}){
+ const {table,world}=g,all=fleet(table,c.motionMs,world.busGroundRevision()),bus=all.find(b=>b.route===run.r.key&&(!vehicleId||b.vehicleId===vehicleId));
  if(!bus||!nat(bus.cycle)||!bus.stopped||bus.atStop!==run.from||bus.nextStop!==run.to||bus.alightOnly||bus.layover)return null;
  const base=bus.arrivalPhase-run.arrival;
  if(c.motionMs<base+run.open||c.motionMs>=base+run.close||!streetBusAccess(bus))return null;
@@ -52,7 +52,7 @@ function observe(g,run,from,c){
  // external players or active seats exist at this stage. Scheduled NPC seats
  // still come from the actual fleet's published inventory function.
  const inventory=citySeatInventory(table,run,bus,{coverage,occupiedSeats:[]});
- if(!inventory?.seats?.length)return null;
+ if(inventoryRequired&&!inventory?.seats?.length)return null;
  const pose=JSON.stringify([bus.vehicleId,bus.cycle,bus.route,bus.atStop,bus.nextStop,bus.arrivalPhase,bus.x,bus.y,bus.angle,bus.doorX,bus.doorY]);
  return {bus,pose,inventory};
 }
@@ -163,13 +163,13 @@ export const withIndependentBoard=(Base=withIndependentWait())=>class Independen
    return fail('isolated-board-scene-unavailable');
   const clock=this.outer[isolatedD1ClockAuthority],c0=await clock.samplePhysical();
   if(!scoped(c0,a,from))return fail('isolated-board-clock-unavailable');
-  const o0=observe(g,run,from,c0);if(!o0)return fail('isolated-board-not-at-stopped-door');
+  const o0=observeIndependentStoppedDoor(g,run,from,c0);if(!o0)return fail('isolated-board-not-at-stopped-door');
   const first=await capture(db,a,session,from,run,c0,o0);if(!first)return fail('isolated-board-observation-expired');
   await new Promise(resolve=>setTimeout(resolve,40));
   const c1=await clock.samplePhysical();
   if(!scoped(c1,a,from)||c1.revision!==c0.revision||c1.motionMs-c0.motionMs<40||c1.motionMs-c0.motionMs>100||
    c1.serverMs-c0.serverMs!==c1.motionMs-c0.motionMs)return fail('isolated-board-continuity-expired');
-  const o1=observe(g,run,from,c1);if(!o1||o1.pose!==o0.pose)return fail('isolated-board-door-changed');
+  const o1=observeIndependentStoppedDoor(g,run,from,c1);if(!o1||o1.pose!==o0.pose)return fail('isolated-board-door-changed');
   const saved=await board(db,a,session,from,run,c1,o1,first,c0,g);
   return saved?reply({ok:true,state:'riding',leaseId:saved.lease_id,seatId:saved.seat,vehicleId:saved.vehicle,cycle:saved.cycle,
    route:saved.route,from:run.from,to:run.to,x:o1.bus.x,y:o1.bus.y}):fail('isolated-board-deadline-or-race');
