@@ -106,3 +106,16 @@ test('confirmed stopped assistance permits only explicit resume rescue, never au
  assert.ok(await h.help.onclick());assert.equal(h.help.disabled,true);
  assert.deepEqual(h.calls,['GET','GET',{op:'help',sequence:12},'GET']);h.close.onclick();
 });
+
+test('only a signed bounded dry park approach can expose the adjacent entry direction',async()=>{
+ const x=(coreI+1)*width-4,y=streetTop(coreJ+1)+343;
+ const approach={...sample,x,y,zone:'dry',approach:{direction:'east',distance:4}};
+ const inside={...sample,x:x+4,y,sequence:12,zone:'dry'};
+ const h=setup(r(approach),r(approach),r({ok:true,running:true,sequence:11},202),r(inside));
+ h.ui.refresh();await tick();assert.ok(await h.entry.onclick());assert.match(h.message.textContent,/尚未进入水域/);
+ assert.ok(h.west.disabled&&h.help.disabled);assert.equal(await h.west.onclick(),false);
+ assert.ok(await h.east.onclick());assert.equal(h.canvas.dataset.x,String(x+4));assert.equal(h.canvas.dataset.state,'dry');h.close.onclick();
+ for(const wrong of [{...approach,approach:{direction:'west',distance:4}},{...approach,approach:{direction:'east',distance:13}},{...approach,zone:'shore'}]){
+  const bad=setup(r(wrong));bad.ui.refresh();await tick();assert.equal(bad.entry.hidden,true);
+ }
+});
