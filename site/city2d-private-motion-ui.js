@@ -32,8 +32,8 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
  schedule=setTimeout,cancel=clearTimeout,onExit=()=>{}}){
  const doc=host.ownerDocument;
  const element=(tag,caption)=>{const e=doc.createElement(tag);if(caption)e.textContent=caption;return e};
- const entry=element('button','隔离世界 · 公交试点');entry.type='button';entry.hidden=true;host.append(entry);
- const dialog=element('dialog');dialog.setAttribute('aria-label','独立隔离世界公交试点');
+ const entry=element('button','隔离世界 · 运行试点');entry.type='button';entry.hidden=true;host.append(entry);
+ const dialog=element('dialog');dialog.setAttribute('aria-label','独立隔离世界试点');
  dialog.style.cssText='width:min(94vw,640px);max-height:92dvh;overflow:auto;padding:12px;box-sizing:border-box';
  const title=element('h2','独立隔离世界 · 杏花北苑 7 路');
  const note=element('p','此试点使用独立账号、角色和世界存档，绝不把位置、物品或行程写回普通地图。离开后普通地图保留原位置；隔离世界的原座由服务端保存。');
@@ -57,12 +57,24 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
  let checkedScope,admissionScope=null,probe=null,session=null,replyState=null,busyToken=null,timer=null,asleep=false;
  const clearTimer=()=>{if(timer!==null){cancel(timer);timer=null}};
  function controls(){
-  const foot=!busyToken&&['walking','waiting'].includes(replyState?.state)&&dialog.open&&!doc.hidden&&!asleep;
+  const foot=!busyToken&&replyState?.pilotCapabilities?.walk!==false&&['walking','waiting'].includes(replyState?.state)&&dialog.open&&!doc.hidden&&!asleep;
   for(const [,b] of directions)b.disabled=!foot;
-  picker.disabled=wait.disabled=!foot||replyState?.state!=='walking'
+  picker.disabled=wait.disabled=!foot||replyState?.state!=='walking'||replyState?.pilotCapabilities?.wait===false;
+  picker.hidden=wait.hidden=replyState?.pilotCapabilities?.wait===false
  }
  function render(s){
   replyState=s;clearTimer();
+  if(s?.clockDomain==='isolated-independent-d1-wall-v1'){
+   const caps=s.pilotCapabilities;
+   const active=['步行',caps?.wait?'候车':null,caps?.board?'上车':null,caps?.advance?'随车及到站':null,caps?.lake?'湖区':null].filter(Boolean);
+   title.textContent='独立隔离世界 · '+active.join(' / ');
+   note.textContent='此试点使用独立角色、存档和独立运行时钟，当前已启用：'+active.join('、')+'。未启用的玩法不会修改普通地图或玩家数据。';
+   close.textContent='离开隔离世界（保留当前状态，返回普通地图）';
+  }else if(s){
+   title.textContent='独立隔离世界 · 杏花北苑 7 路';
+   note.textContent='此试点使用独立账号、角色和世界存档，绝不把位置、物品或行程写回普通地图。离开后普通地图保留原位置；隔离世界的原座由服务端保存。';
+   close.textContent='离开隔离世界（保留原座，返回普通地图）';
+  }
   const confirmed=s&&Number.isFinite(s.x)&&Number.isFinite(s.y);
   canvas.dataset.state=s?.state??'unconfirmed';
   if(confirmed){
@@ -140,12 +152,16 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
    if(r.status===200||r.status===409){
     let data;try{data=await r.clone().json()}catch{}
     if(opts.signal?.aborted||session!==captured)return new Response(null,{status:409});
+    // A known gateway conflict may deliberately be untagged. Never use
+    // its body as authority. Let the client obtain a fresh authenticated
+    // GET; only that signed current scope can keep the view open.
+    if(r.status===409&&opts.method==='POST'&&!data?.pilotScope)return new Response(null,{status:409});
     if(isolatedScope(data)!==identity){revoke(captured);return new Response(null,{status:403})}
     if(first===null)first=admission(r.status,data)||false
    }else if(first===null)first=false;
    return r
   };
-  captured.client=confirmedBusPanel({endpoint:isolatedMotionPath,freePilot:true,
+  captured.client=confirmedBusPanel({endpoint:isolatedMotionPath,freePilot:true,recheckConflict:true,
    scope:()=>session===captured&&scope()===expected?identity:null,container:panel,
    onPosition:s=>{if(session===captured)render(s)},request:observedRequest});
   await captured.client.read();
