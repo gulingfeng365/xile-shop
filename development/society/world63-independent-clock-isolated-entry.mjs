@@ -1,0 +1,46 @@
+// Optional signed exclusive-domain entry. Normal website clock untouched.
+import {DurableObject} from 'cloudflare:workers';
+import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs';
+import {withIndependentWait} from './world63-independent-wait-owner.mjs';
+import {withIndependentBoard} from './world63-independent-board-owner.mjs';
+import {withIndependentArrival} from './world63-independent-arrival-owner.mjs';
+import {withIndependentAutoBoard} from './world63-independent-autoboard-owner.mjs';
+import {withIndependentAutoArrival} from './world63-independent-autoarrival-owner.mjs';
+import {withIndependentLake} from './world63-independent-lake-owner.mjs';
+import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain} from './world63-isolated-independent-clock.mjs';
+import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
+import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
+import {continuousIsolatedWalkDispatch} from './world63-isolated-continuous-walk.mjs';
+const Owner=withIndependentLake(withIndependentAutoArrival(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))))));
+export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
+ constructor(ctx,env){
+  super(ctx,env);const scoped=independentIsolatedClockEnv(env),owner=new Owner(ctx,scoped);
+  this.owner=owner;
+  const dispatch=scoped[isolatedD1ClockAuthority]?
+   (scoped.WORLD63_ISOLATED_CONTINUOUS_WALK==='bounded-writer-walk-v1'?continuousIsolatedWalkDispatch(owner):independentOwnerDispatch(owner)):owner;
+  this.dispatch=dispatch;
+  this.proof=withExclusiveIsolationProof({async fetch(req){
+   const res=await dispatch.fetch(req);
+   if(!scoped[isolatedD1ClockAuthority])return res;
+   const payload=await res.json();
+   // Explicitly tell authorized client that these positions use a distinct
+   // independently running isolated game-time domain; not shared-clock parity.
+   if(payload.ok||payload.code==='position-not-established'){
+    return Response.json({...payload,clockDomain:isolatedClockDomain,
+     pilotCapabilities:{walk:true,continuousWalk:scoped.WORLD63_ISOLATED_CONTINUOUS_WALK==='bounded-writer-walk-v1',wait:scoped.WORLD63_ISOLATED_WAIT_ROLLOUT==='independent-d1-wait-v1',board:scoped.WORLD63_ISOLATED_BOARD_ROLLOUT==='independent-d1-board-v1',advance:scoped.WORLD63_ISOLATED_ARRIVAL_ROLLOUT==='independent-d1-arrival-v1',place:false,lake:scoped.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'}},{status:res.status,headers:res.headers})
+   }
+   return Response.json(payload,{status:res.status,headers:res.headers})
+  }},scoped)
+ }
+ fetch(req){return this.proof.fetch(req)}
+ alarm(){return this.dispatch.alarm?this.dispatch.alarm():this.owner.alarm()}
+}
+export default {async fetch(req,env){
+ try{
+  if(env.WORLD63_EXCLUSIVE_ROLLOUT!=='single-pilot-isolated-v1'||env.XILE_DB||
+    new URL(req.url).origin!=='https://isolated-motion.internal')return new Response('not-open',{status:404});
+  const ns=env.WORLD63_EXCLUSIVE_OWNER;
+  if(!ns?.idFromName||!ns?.get)return new Response('owner-unavailable',{status:503});
+  return await ns.get(ns.idFromName('apricot-north-exclusive-v1')).fetch(req)
+ }catch{return new Response('owner-unavailable',{status:503})}
+}};

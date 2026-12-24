@@ -169,7 +169,7 @@ export function communityView(s,id,focus){
  const recent=(s.projects||[]).filter(x=>!x.finished||s.tick-x.end<18);
  const bulletins=Object.fromEntries(Object.entries(s.communityBulletins??{}).filter(([k])=>!focus||focus.includes(Number(k))));
  return {communityBulletins:bulletins,districts:s.districts?.map(({call,subcontracts,preowned,...area})=>({
-  ...area,...(Array.isArray(preowned)?{preowned:preowned.map(({plate,legacyPlateUnknown,...listing})=>listing)}:{})
+  ...area,...(Array.isArray(preowned)?{preowned:preowned.map(({plate,legacyPlateUnknown,vehicleInstanceId,...listing})=>listing)}:{})
  }))||towns.map(()=>({support:50})),projects:recent.map(({volunteers,donors,target,...x})=>({
   ...x,...definitions[x.kind],contact:nameOf(target),volunteered:!!volunteers[id],contributed:donors[id]||0
  })).reverse()}
