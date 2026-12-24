@@ -14,7 +14,8 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
    // Explicitly tell authorized client that these positions use a distinct
    // independently running isolated game-time domain; not shared-clock parity.
    if(payload.ok||payload.code==='position-not-established'){
-    return Response.json({...payload,clockDomain:isolatedClockDomain},{status:res.status,headers:res.headers})
+    return Response.json({...payload,clockDomain:isolatedClockDomain,
+     pilotCapabilities:{walk:true,wait:false,board:false,advance:false,place:false,lake:false}},{status:res.status,headers:res.headers})
    }
    return Response.json(payload,{status:res.status,headers:res.headers})
   }},scoped)

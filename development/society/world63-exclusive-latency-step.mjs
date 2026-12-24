@@ -83,7 +83,7 @@ async function prepare(db,a,session){
  AND NOT EXISTS(SELECT 1 FROM shop_admins)`).bind(a.domain,a.uid,a.cid,a.generation,session,new Date().toISOString()).first()
 }
 const bodyOf=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface'});
-function clearLocal(world,table,clock,plan){
+export function isolatedLocalClearance(world,table,clock,plan){
  const buses=fleet(table,clock.motionMs,world.busGroundRevision()).map(bodyOf);
  const tiles=new Map();
  for(const dx of [-320,0,320])for(const dy of [-320,0,320]){
@@ -95,8 +95,8 @@ function clearLocal(world,table,clock,plan){
  // current actor clear its own path through a yielding vehicle.
  const bodies=buses.concat(ambient.map(bodyOf),lanes.map(bodyOf));
  if(!bodies.every(b=>[b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite)&&b.halfLength>0&&b.halfWidth>0))return false;
- return !occupiedLanding(bodies,plan.next.x,plan.next.y)&&
-  !pedestrianVehicleBlocked(bodies,plan.expected.x,plan.expected.y,plan.next.x,plan.next.y)
+ return occupiedLanding(bodies,plan.next.x,plan.next.y)||
+  pedestrianVehicleBlocked(bodies,plan.expected.x,plan.expected.y,plan.next.x,plan.next.y)?'traffic':true
 }
 const wallSQL="CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
 async function commit(db,a,session,from,p,frame){
@@ -169,7 +169,8 @@ export class LatencyFencedExclusiveOwner extends ExclusiveIsolatedMotionOwner{
     return fail('isolated-step-d1-clock-scope-changed');
    if(frame.worldMs<from.processed)return fail('isolated-step-clock-before-processed-ms-'+safeAge(from.processed-frame.worldMs));
    const p=planWorld63StreetHop({actor:{...a,worldEpoch:from.epoch},accepted,step:{direction:intent.direction,sequence:intent.sequence},world:g.world,topologyVersion:digest,clock:frame});
-   if(!p||!clearLocal(g.world,g.table,frame,p))return fail('isolated-step-blocked');
+   const clear=p&&isolatedLocalClearance(g.world,g.table,frame,p);
+   if(clear!==true)return fail(clear==='traffic'?'isolated-step-traffic-wait':'isolated-step-blocked');
    // No second remote clock roundtrip: one actual primary-writer sample,
    // immutable anchor/revision + sample verified again at atomic commit.
    // D1 wall elapsed must remain [0,100] ms, never extrapolate a late frame.
@@ -184,7 +185,8 @@ export class LatencyFencedExclusiveOwner extends ExclusiveIsolatedMotionOwner{
    if(frame.revision!==from.revision)return fail('isolated-step-clock-revision-changed');
    if(frame.worldMs<from.processed)return fail('isolated-step-clock-before-processed-ms-'+safeAge(from.processed-frame.worldMs));
    const p=planWorld63StreetHop({actor:{...a,worldEpoch:from.epoch},accepted,step:{direction:intent.direction,sequence:intent.sequence},world:g.world,topologyVersion:digest,clock:frame});
-   if(!p||!clearLocal(g.world,g.table,frame,p))return fail('isolated-step-blocked');
+   const clear=p&&isolatedLocalClearance(g.world,g.table,frame,p);
+   if(clear!==true)return fail(clear==='traffic'?'isolated-step-traffic-wait':'isolated-step-blocked');
    const second=await clock(this.outer,'second');
    if(!second.ok){if(attempt===0&&second.retry)continue;return fail(second.code)}
    const failure=pairProblem(frame,second);

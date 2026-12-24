@@ -7,7 +7,12 @@ function normalize(r){
  const {state,seq,route,from,to,x,y,leaseId,vehicleId,cycle}=r;
  const foot=state==='walking'||state==='waiting';
  if(!foot&&state!=='riding'&&state!=='awaiting-exit')return null;
- const point={ok:true,state};
+ const independent=r.clockDomain==='isolated-independent-d1-wall-v1';
+ const caps=independent?Object.freeze({walk:r.pilotCapabilities?.walk!==false,
+  wait:r.pilotCapabilities?.wait===true,board:r.pilotCapabilities?.board===true,
+  advance:r.pilotCapabilities?.advance===true,place:r.pilotCapabilities?.place===true,
+  lake:r.pilotCapabilities?.lake===true}):null;
+ const point={ok:true,state,...(independent?{clockDomain:r.clockDomain,pilotCapabilities:caps}:{})};
  if(state!=='awaiting-exit'){
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
   Object.assign(point,{x,y})
@@ -27,7 +32,7 @@ function normalize(r){
  if(!routeKey(route)||!str(from)||!str(to)||from===to)return null;
  return Object.assign(point,{route,from,to})
 }
-export function confirmedBusClient({endpoint,scope,render,request=fetch}){
+export function confirmedBusClient({endpoint,scope,render,request=fetch,recheckConflict=false}){
  if(typeof endpoint!=='string'||!/^\/[A-Za-z0-9/_-]+$/.test(endpoint)||endpoint.includes('//'))throw Error('same-origin path required');
  const owner=scope();
  let current=null,seat=null,paused=false,closed=false,controller=null,unplaced=false;
@@ -62,6 +67,9 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch}){
     if(active.signal.aborted)return null;
     if(res.status===401||res.status===403||res.status===404){clear();return null}
     if(!res.ok){
+     // A rejected isolated mutation never proves a position. A new signed
+     // GET is required before restoring controls or showing a footpoint.
+     if(body&&recheckConflict&&res.status===409)return {conflict:true};
      // The server can explicitly identify the unplaced starting state. No
      // initial location can be invented, and a 503 never means unplaced.
      if(!body&&res.status===409){
@@ -73,9 +81,10 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch}){
     return res.json()
    };
    let raw=await read(intent);
+   const conflict=raw?.conflict===true;
    if(active.signal.aborted)return false;
    if(!valid()){clear();return false}
-   if(raw?.ok===true&&['step','place'].includes(intent?.op))raw=await read(null);
+   if(conflict||raw?.ok===true&&['step','place'].includes(intent?.op))raw=await read(null);
    if(active.signal.aborted)return false;
    if(!valid()){clear();return false}
    if(raw?.unplaced&&!seat){unplaced=true;return emit(null,'unplaced')}
@@ -86,7 +95,7 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch}){
    if(previous?.state==='awaiting-exit'&&next.state==='riding')return emit(null,'recheck');
    // Keep the last verified seat across failed reads, never the door permission.
    seat=next.leaseId?next:null;
-   return emit(next,'ready')
+   return emit(next,conflict?'blocked':'ready')
   }catch{return !active.signal.aborted&&emit(null,'recheck')}
   finally{if(controller===active)controller=null}
  }
@@ -99,12 +108,12 @@ export function confirmedBusClient({endpoint,scope,render,request=fetch}){
   place:()=>unplaced&&!seat&&!closed&&!paused&&!controller&&send({op:'place'}),
   resume:()=>{if(!paused||closed)return false;paused=false;return send()},
   step:direction=>['east','west','north','south'].includes(direction)&&
-   use(current?.state==='waiting'?'waiting':'walking',s=>({op:'step',direction,sequence:s.seq+1})),
-  wait:route=>routeKey(route)&&use('walking',s=>({op:'wait',route,sequence:s.seq+1})),
-  advance:()=>['waiting','riding','awaiting-exit'].includes(current?.state)&&send({op:'advance'}),
+   current?.pilotCapabilities?.walk!==false&&use(current?.state==='waiting'?'waiting':'walking',s=>({op:'step',direction,sequence:s.seq+1})),
+  wait:route=>routeKey(route)&&current?.pilotCapabilities?.wait!==false&&use('walking',s=>({op:'wait',route,sequence:s.seq+1})),
+  advance:()=>current?.pilotCapabilities?.advance!==false&&['waiting','riding','awaiting-exit'].includes(current?.state)&&send({op:'advance'}),
   // Only a fresh open-door status may enable explicit free pilot boarding.
   // Paid lines need a separate, freshly accepted quote and atomic fare call.
-  boardFree:()=>current?.doorOpen===true&&use('waiting',s=>({op:'board',route:s.route,sequence:s.seq}))
+  boardFree:()=>current?.pilotCapabilities?.board!==false&&current?.doorOpen===true&&use('waiting',s=>({op:'board',route:s.route,sequence:s.seq}))
  }
 }
 export function confirmedBusPanel({container,onPosition,freePilot=false,...options}){
@@ -125,16 +134,17 @@ export function confirmedBusPanel({container,onPosition,freePilot=false,...optio
  }
  const client=confirmedBusClient({...options,render(s,phase){
   needsPlace=phase==='unplaced';
-  needsFrame=phase==='ready'&&['waiting','riding','awaiting-exit'].includes(s?.state);
-  action.hidden=!freePilot||phase!=='ready'||s?.state!=='waiting'||!s.doorOpen;
-  check.textContent=freePilot&&needsPlace?'登记试点出发位置':'核对乘车状态';
+  needsFrame=phase==='ready'&&s?.pilotCapabilities?.advance!==false&&['waiting','riding','awaiting-exit'].includes(s?.state);
+  action.hidden=!freePilot||phase!=='ready'||s?.state!=='waiting'||!s.doorOpen||s?.pilotCapabilities?.board===false;
+  check.textContent=freePilot&&needsPlace?'登记试点出发位置':s?.clockDomain?'核对隔离世界状态':'核对乘车状态';
   check.disabled=phase==='checking'||phase==='closed';
   if(phase==='paused'){check.disabled=true;note.textContent='返回后重新核对行程';onPosition(null);return}
   if(phase==='closed'){detach();container.replaceChildren();onPosition(null);return}
   if(phase==='checking'){note.textContent='正在核对乘车状态…';return}
   if(phase==='unplaced'){note.textContent='尚无服务端试点脚点，需从已有正式出生登记开始。';onPosition(null);return}
   if(!s){note.textContent='未确认当前行程，请重新核对。';onPosition(null);return}
-  note.textContent=s.state==='walking'?(s.stop?'已下车 · '+s.stop:'步行中'):
+  if(phase==='blocked'){note.textContent='暂时无法执行此动作，已重新核对当前位置。';onPosition(s);return}
+  note.textContent=s.state==='walking'?(s.stop?'已下车 · '+s.stop:s.clockDomain?'独立时钟 · 步行中':'步行中'):
    s.state==='waiting'?s.from+' → '+s.to+(s.doorOpen?' · 车门已开':' · 等候车辆停稳开门'):
    s.state==='riding'?'乘车中 · 下一站 '+s.to:'等待安全下车 · '+s.to;
   onPosition(s)
