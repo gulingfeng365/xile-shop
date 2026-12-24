@@ -201,12 +201,16 @@ function preparePrivateMotion(){
  if(!world63OwnerPlay||!document.body.hasAttribute('data-world63-private-motion-pilot'))return;
  if(privateMotionView){privateMotionView.refresh();return}
  if(privateMotionLoad)return;privateMotionLoad=true;
- void import('./city2d-private-motion-ui.js').then(({installPrivateMotionUI})=>{
-  privateMotionView=installPrivateMotionUI({host:$('routes'),
+ void Promise.all([import('./city2d-private-motion-ui.js'),import('./city2d-isolated-lake-ui.js').catch(()=>null)]).then(([{installPrivateMotionUI},lakeModule])=>{
+  const shared={host:$('routes'),request:lakeModule?.serializeIsolatedAdmission(fetch)??fetch,
    scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,
    canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&
     !streetTramRide&&!silverRide&&!coastRide&&!autoTrip&&!busWait&&!path.length&&!walkingMarch&&!perspective&&!streetMovementInput(stick,down).some(Boolean),
-   paint:paintPrivateMotionMap,onExit:()=>{privateMotionTiles.clear();clearInput()}});
+   paint:paintPrivateMotionMap};
+  const clear=()=>{privateMotionTiles.clear();clearInput()};
+  const bus=installPrivateMotionUI({...shared,onExit:()=>{clear();lake?.refresh(true)}});
+  const lake=lakeModule?.installIsolatedLakeUI({...shared,onExit:()=>{clear();bus.refresh(true)}});
+  privateMotionView={refresh:()=>{bus.refresh();lake?.refresh()},active:()=>bus.active()||lake?.active()};
   privateMotionView.refresh()
  }).catch(()=>{/* Ordinary map remains available if optional resources are missing. */})
 }

@@ -98,10 +98,10 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
   admissionScope=null;entry.hidden=true;exit()
  }
  close.onclick=exit;dialog.addEventListener('close',exit);
- function refresh(){
+ function refresh(force=false){
   const current=scope();
   if(session&&(!scopeId(current)||session.ordinaryScope!==current))exit();
-  if(checkedScope===current||doc.hidden||asleep)return;
+  if(session||!force&&checkedScope===current||doc.hidden||asleep)return;
   probe?.abort();checkedScope=current;admissionScope=null;entry.hidden=true;
   if(!scopeId(current))return;
   const attempt=new AbortController();probe=attempt;
