@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 import {trackScene,tramPriority} from '../site/city2d-boulevard.js';
 import {railY,avenues,corridor} from '../site/city2d-corridors.js';
 import {tramLength,tramSpacing} from '../site/city2d-vehicles.js';
-import {createRoadContactEpisodes,createRoadClearance,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
+import {createTramApproachContact,createRoadContactEpisodes,createRoadClearance,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
 
 const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
@@ -91,4 +91,56 @@ test('no obstacle extends past a clipped corridor end',()=>{
    assert.ok(b.x+b.halfLength<=840*n+(n===0?840:480)+1e-7);
   }
  }
+});
+
+test('a moving tram contacts a stopped driver only on entry, in either direction',()=>{
+ for(const d of [-1,1]){
+  const probe=createTramApproachContact();
+  const t=3400,actors=scene(t,-d,[2,3,4,5,6,7]);
+  const train=actors.find(a=>a.tramBody?.c===d).tramBody;
+  const driver={...train,x:train.x+d*(train.halfLength+26),halfLength:22,kind:'car'};
+  let count=0;
+  for(let ms=t;ms<t+750;ms+=16){
+   const bodies=solids(scene(ms,-d,[2,3,4,5,6,7]));
+   const body=probe(driver,bodies,ms,0);
+   if(body){count++;assert.equal(body.id,train.id)}
+  }
+  assert.equal(count,1);
+ }
+});
+
+test('a clock gap, changed trip, absent frame or tunnel creates no tram contact',()=>{
+ const driver={x:0,y:0,c:1,s:0,halfLength:22,halfWidth:15,level:'surface'};
+ const train={...driver,x:-46,kind:'tram',id:'train'};
+ const hit={...train,x:-42};
+ for(const [dt,epoch,prior,car] of [[0,0,[train],driver],[2500,0,[train],driver],
+  [40,1,[train],driver],[40,0,[],driver],[40,0,[train],{...driver,level:'underpass'}],
+  [40,0,[{...train,id:'other'}],driver],[40,0,[{...train,x:-400}],driver]]){
+  const probe=createTramApproachContact();
+  assert.equal(probe(car,prior,100,0),null);
+  assert.equal(probe(car,[hit],100+dt,epoch),null);
+ }
+});
+
+test('one local braking cue per train, rearmed after physical separation',()=>{
+ const events=[],notes=[];
+ const page={roadContactEpisodes:createRoadContactEpisodes(),throttle:200,yawRate:1,brakeUntil:0,contactUntil:0,
+  trafficContact:null,contactSequence:0,performance:{now:()=>100},tell:s=>notes.push(s),
+  canvas:{dispatchEvent:e=>events.push(e)},CustomEvent};
+ runInNewContext(src.slice(src.indexOf('function stopOnVehicleContact('),src.indexOf('function manualLakeFooting(')),page);
+ const body=scene(0,-1).find(a=>a.tramBody).tramBody;
+ const driver={...body,kind:'car',halfLength:44};
+ page.stopOnVehicleContact(body);
+ assert.equal(page.throttle,0);
+ assert.equal(page.yawRate,0);
+ assert.equal(page.brakeUntil,520);
+ assert.equal(events.length,1);
+ assert.equal(events[0].type,'xile:local-vehicle-contact');
+ assert.match(notes[0],/有轨电车/);
+ page.roadContactEpisodes.observe(driver,[]);
+ page.stopOnVehicleContact({...body});
+ assert.equal(events.length,1);
+ page.roadContactEpisodes.observe(driver,[{...body,x:body.x+400}]);
+ page.stopOnVehicleContact(body);
+ assert.equal(events.length,2);
 });

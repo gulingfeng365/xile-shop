@@ -107,7 +107,7 @@ import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
 import {models,beams,transitVehicle,tramGroundBody,tramLength,tramOffset,tramSpacing} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
-import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
+import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,createTramApproachContact,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
 import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
 import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js';
@@ -1341,6 +1341,7 @@ function resolveVehicleImpacts(now){
  }
 }
 const keepRoadClear=createRoadClearance(),roadContactEpisodes=createRoadContactEpisodes();
+const tramApproachContact=createTramApproachContact();
 const moveAmbientTraffic=createAmbientMotion(),busRightOfWay=createTransitPriority();
 const gunshotPanic=createGunshotPanic();
 const roadModels={sedan:'轿车',compact:'小型轿车',suv:'越野车',wagon:'旅行车',van:'面包车',truck:'货车'};
@@ -3065,6 +3066,11 @@ function draw(t){
    const body=actor.tramBody;
    if(body&&Math.abs(body.x-x)<=body.halfLength+200&&Math.abs(body.y-y)<=200)roadBodies.push(body);
   }
+  const streetDriver=world63OwnerPlay&&car&&!indoor()&&!drawingLandscape&&!document.hidden&&
+   society?.roadClockPaused()===false?driverBody():null;
+  const approachingTram=tramApproachContact(streetDriver,roadBodies,roadTime,travelEpoch);
+  if(streetDriver)roadContactEpisodes.observe(streetDriver,roadBodies);
+  if(approachingTram)stopOnVehicleContact(approachingTram);
   if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)
@@ -5395,7 +5401,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   const style=cars[garage.selected][4];
   $('operate').hidden=!workingKits.includes(catalog[style]?.kit);
   operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
-  drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
+  drivingLook.reset();if(car!==on){roadContactEpisodes.reset();tramApproachContact(null)}car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
   canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?' · W 加速，A/D 转向，S 或空格刹车，R 换挡。也可用方向键或摇杆。':' · 方向键或摇杆驾驶。'):'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint='';
   if(!on)void online?.refresh?.();

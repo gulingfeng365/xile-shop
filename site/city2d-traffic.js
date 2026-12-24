@@ -721,6 +721,31 @@ function followingFootEnvelope(car,body,foot){
   halfWidth:projectedHalf(foot,-body.s,body.c),footHeadway:true}
 }
 
+// A stationary driver never asks for a movement sweep. Only report entry
+// across consecutive painted frames of the same advancing train. Never
+// turn a spawn, a resumed clock or an existing overlap into a new impact.
+export function createTramApproachContact(){
+ let previous=null;
+ return (driver,bodies,time,epoch)=>{
+  if(!driver||driver.level!=='surface'||!Number.isFinite(time)){
+   previous=null;return null
+  }
+  const last=previous;
+  const trains=bodies.filter(b=>b?.kind==='tram'&&b.id&&b.level==='surface');
+  previous={time,epoch,trains};
+  if(!last||last.epoch!==epoch||time<=last.time||time-last.time>200)return null;
+  for(const train of trains){
+   if(!stationaryRoadOverlap(driver,train))continue;
+   const prior=last.trains.find(b=>b.id===train.id);
+   if(!prior||prior.c!==train.c||prior.y!==train.y||stationaryRoadOverlap(driver,prior))continue;
+   const advance=(train.x-prior.x)*train.c;
+   // The fastest segment covers 1536 units in 4.8 s with smoothstep easing.
+   if(advance>0&&advance<=.48*(time-last.time)+1e-5)return train;
+  }
+  return null
+ }
+}
+
 // A genuine separation, not a UI timer or one missing sample, re-arms the
 // same local contact cue. Anonymous bodies retain the old bounded UI notice.
 export function createRoadContactEpisodes(){
