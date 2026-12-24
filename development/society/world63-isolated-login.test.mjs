@@ -13,6 +13,9 @@ import {hash} from './worker.mjs';
 import {declaredIsolatedRoster,ExclusiveIsolatedMotionOwner} from './world63-exclusive-isolated-owner.mjs';
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {isolatedLoginOperator,withProvisionedIsolatedGateway} from './world63-isolated-login.mjs';
+import {installIsolatedLoginUI,isolatedSessionPath} from '../../site/city2d-isolated-login-ui.js';
+import {installPrivateMotionUI,isolatedMotionPath} from '../../site/city2d-private-motion-ui.js';
+import {installIsolatedLakeUI,isolatedLakePath,serializeIsolatedAdmission} from '../../site/city2d-isolated-lake-ui.js';
 
 const site='https://fixture.invalid',prefix='/api/world/world63/isolated-motion-v1/',cookieName='__Host-xile_isolated_session';
 const ddl=name=>readFileSync(new URL(name,import.meta.url),'utf8');
@@ -51,8 +54,8 @@ async function setup(t){
  const op=(name,overrides={},key=operatorKey,use=operator)=>isolatedLoginOperator.fetch(new Request('https://isolated-operator.internal/v1/isolated-login',{
   method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({op:name,...identity,...overrides})
  }),use);
- const call=(op=null,cookie='',path='session',origin=site,use=env)=>gateway.fetch(new Request(site+prefix+path,{
-  method:op?'POST':'GET',headers:{cookie,'X-Xile-Map-Mode':'national-63',...(op?{'content-type':'application/json',origin}:{})},
+ const call=(op=null,cookie='',path='session',origin=site,use=env,extra={})=>gateway.fetch(new Request(site+prefix+path,{
+  method:op?'POST':'GET',headers:{cookie,'X-Xile-Map-Mode':'national-63',...(op?{'content-type':'application/json',origin}:{}),...extra},
   ...(op?{body:JSON.stringify(op)}:{})
  }),use);
  const grant=async()=>{const r=await op('issue');assert.equal(r.status,201);const b=await r.json();assert.match(b.code,/^[a-f0-9]{64}$/);return b.code};
@@ -106,4 +109,72 @@ test('operator explicit scope, old/pending/expired code and concurrent exchange 
  const pending=await f.grant();
  f.db.prepare("UPDATE society_entities SET body=json_set(body,'$.generation',2) WHERE entity_id=?").run(f.p.id);
  assert.equal((await f.login(pending)).status,403);assert.equal((await f.op('issue')).status,403);
+});
+
+
+// Only DOM/input/event and browser cookie storage are emulated. Exchange,
+// revoke, cookie issuance, managed session validity and both capability
+// probes traverse the existing real #365 wrapper and signed gateway.
+class E extends EventTarget{
+ constructor(tag){super();this.tag=tag;this.children=[];this.style={};this.dataset={};this.open=false;this.value=''}
+ setAttribute(){}
+ append(...els){this.children.push(...els);if(this.tag==='select'&&!this.value)this.value=els[0].value}
+ replaceChildren(...els){this.children=els}
+ showModal(){this.open=true}
+ close(){this.open=false;this.dispatchEvent(new Event('close'))}
+}
+const until=async(fn,msg)=>{
+ for(let i=0;i<2000;i++){if(fn())return;await new Promise(r=>setTimeout(r,10))}
+ assert.fail(msg)
+};
+test('actual managed login UI consumes code once, re-probes bus/lake, clears only isolated cookie on logout, replay rejected',async t=>{
+ const f=await setup(t),dom=Object.assign(new EventTarget(),{defaultView:new EventTarget(),body:new E('body'),hidden:false});
+ dom.createElement=tag=>Object.assign(new E(tag),{ownerDocument:dom});
+ const host=dom.createElement('div'),ordinary='__Host-xile_session='+f.ordinary.token;
+ let isolated='',changes=0;const calls=[];
+ const transport=async(url,opts)=>{
+  assert.ok([isolatedSessionPath,isolatedMotionPath,isolatedLakePath].includes(url));
+  assert.equal(opts.credentials,'same-origin');assert.equal(opts.redirect,'error');assert.equal(opts.cache,'no-store');
+  const msg=opts.body?JSON.parse(opts.body):null,extra={};
+  if(opts.headers['X-Xile-Pilot-Scope'])extra['X-Xile-Pilot-Scope']=opts.headers['X-Xile-Pilot-Scope'];
+  if(msg?.op==='exchange')assert.equal(input.value,'');
+  const r=await f.call(msg,[ordinary,isolated].filter(Boolean).join('; '),url.slice(prefix.length),site,f.env,extra);
+  // The test transport is a cookie jar, like the browser. The UI never reads
+  // Set-Cookie or receives a session in response JSON.
+  if(url===isolatedSessionPath&&r.status===200){
+   if(msg?.op==='exchange')isolated=f.extract(r);
+   if(msg?.op==='logout'){assert.match(r.headers.get('Set-Cookie'),/Max-Age=0; Secure; HttpOnly/);isolated=''}
+  }
+  calls.push({url,method:opts.method,op:msg?.op??null,status:r.status});return r
+ };
+ const request=serializeIsolatedAdmission(transport),ordinaryScope='a'.repeat(64);
+ const shared={host,scope:()=>ordinaryScope,canEnter:()=>true,request,paint:()=>{}};
+ const bus=installPrivateMotionUI(shared),lake=installIsolatedLakeUI(shared);
+ const login=installIsolatedLoginUI({...shared,enabled:true,onChange:()=>{
+  changes++;bus.close();lake.close();bus.refresh(true);lake.refresh(true)
+ }});
+ t.after(()=>{bus.close();lake.close();login.close()});
+ const [busEntry,lakeEntry,loginEntry]=host.children,[busDialog,lakeDialog,loginDialog]=dom.body.children;
+ const [heading,note,form,status,logout,close]=loginDialog.children,[label]=form.children,[input]=label.children;
+ bus.refresh();lake.refresh();await until(()=>calls.length>=2,'initial denied probes missing');
+ assert.deepEqual(calls.map(c=>c.status),[401,401]);assert.ok(busEntry.hidden&&lakeEntry.hidden);
+ const code=await f.grant();assert.ok(loginEntry.onclick());input.value=code;
+ const send=()=>{const event=new Event('submit',{cancelable:true});form.dispatchEvent(event);assert.ok(event.defaultPrevented)};
+ send();assert.equal(input.value,'');input.value=code;send();assert.equal(input.value,'');
+ await until(()=>changes===1&&calls.length>=5&&!busEntry.hidden,'successful isolated login did not re-probe');
+ assert.equal(loginDialog.open,false);assert.equal(calls.filter(c=>c.op==='exchange').length,1);
+ assert.ok(lakeEntry.hidden,'lake must not open without a committed park foot');
+ assert.deepEqual(calls.slice(2,5).map(c=>[c.url,c.status]),[[isolatedSessionPath,200],[isolatedMotionPath,409],[isolatedLakePath,409]]);
+ assert.equal(f.db.prepare('SELECT count(*) n FROM sessions').get().n,1);
+ assert.ok(loginEntry.onclick());assert.ok(await logout.onclick());
+ await until(()=>changes===2&&calls.length>=8,'isolated logout did not re-probe');
+ assert.ok(busEntry.hidden&&lakeEntry.hidden);assert.equal(isolated,'');assert.equal(f.db.prepare('SELECT count(*) n FROM sessions').get().n,0);
+ assert.deepEqual(calls.slice(5,8).map(c=>[c.url,c.status]),[[isolatedSessionPath,200],[isolatedMotionPath,401],[isolatedLakePath,401]]);
+ assert.equal(f.formal.db.prepare('SELECT count(*) n FROM sessions').get().n,1);
+ assert.ok(loginEntry.onclick());input.value=code;send();assert.equal(input.value,'');
+ await until(()=>changes===3&&calls.length>=11,'replay rejection did not re-probe');
+ assert.equal(calls.filter(c=>c.op==='exchange').at(-1).status,401);
+ assert.ok(busEntry.hidden&&lakeEntry.hidden);assert.match(status.textContent,/未获确认/);
+ assert.ok(!status.textContent.includes(code),'one-time code echoed');
+ assert.equal(f.formal.db.prepare('SELECT count(*) n FROM sessions').get().n,1)
 });
