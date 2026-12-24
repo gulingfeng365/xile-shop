@@ -349,7 +349,7 @@ function collectFullShift(p,w,job,period,xp){
  p.xp[p.firm]=xp+1;p.work=null;
  return earned
 }
-export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false){
+export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false){
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
@@ -395,7 +395,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id,runningClock);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule,runningClock);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
- else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log);
+ else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log,issueVehicleInstances);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
  else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
  else if(conversations.includes(a.type))message=converse(s,p,a,check,id);
@@ -721,6 +721,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
 }
 function playerView(person,worldMs){
  const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
+ if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan=car}
  visible.sceneCondition=sceneCondition(person,worldMs,true);
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
