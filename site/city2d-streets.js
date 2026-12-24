@@ -172,6 +172,53 @@ export function surveyedCurbExit(tile,[x,y],target,clearEdge){
  }
  return candidates.sort((a,b)=>a.score-b.score)[0]?.point??null;
 }
+// An interrupted long walk can end on a real painted zebra, where a
+// coarse target in any direction hits a building. Finish to the nearest
+// existing connected pavement before planning the next long segment.
+// The geometry proof remains independent from temporary vehicle occupancy.
+export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable}){
+ if(!national||!tile?.key||tile.avenue||tile.harbor||tile.lake||tile.water||tile.place?.canal||
+    tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
+    pedestrianRoadPlace(tile,x,y)!=='zebra')return null;
+ const u=x-tile.x,v=y-tile.y,{cy,end,rural}=layout(tile);
+ if(rural)return null;
+ const bays=parkingBays(tile),candidates=[];
+ for(const {axis,along,across,mid} of [
+  {axis:'horizontal',along:u,across:v,mid:cy},
+  {axis:'vertical',along:v,across:u,mid:roadCenter(tile,v)}
+ ]){
+  const half=tile.fourLane?roadHalf(tile,Number(axis==='vertical'),along):localLane;
+  if(Math.abs(across-mid)>half)continue;
+  for(const side of [-1,1]){
+   const span=localFootwaySpan(tile,axis,along,side,bays);
+   if(!span||!dryFootway(tile,axis,along,span[0],span[1]))continue;
+   const cross=(span[0]+span[1])/2;
+   const local=axis==='horizontal'?[u,cross]:[cross,v],point=[tile.x+local[0],tile.y+local[1]];
+   const d=Math.hypot(point[0]-x,point[1]-y);
+   if(d<.01||d>192||local[0]<14||local[0]>826||local[1]<14||local[1]>end-14)continue;
+   let ordinary=0,left=false,valid=true;
+   const n=Math.max(1,Math.ceil(d/2));
+   for(let j=1;j<=n;j++){
+    const f=j/n,a=x+(point[0]-x)*f,b=y+(point[1]-y)*f,place=pedestrianRoadPlace(tile,a,b);
+    if(place==='road')ordinary+=d/n;
+    if(left&&place!=null||ordinary>8||tile.footwayRail?.some(clear=>!clear(a-tile.x,b-tile.y,8))){
+     valid=false;break;
+    }
+    if(place==null)left=true;
+   }
+   if(!valid||!left||!groundPassable(x,y,...point))continue;
+   candidates.push({point,d});
+  }
+ }
+ candidates.sort((a,b)=>a.d-b.d);
+ if(!candidates.length)return null;
+ // Do not send an already crossing pedestrian down a different long
+ // lane if a vehicle is temporarily occupying the nearest safe exit.
+ const near=candidates.filter(q=>q.d<=candidates[0].d+16);
+ const open=near.find(q=>edgePassable(x,y,...q.point));
+ return open?{point:open.point,waiting:false}:{point:null,waiting:true}
+}
+
 function dryFootway(tile,axis,i,a,b){
  if(tile.water){
   const [cx,cy,rx,ry]=tile.water;
