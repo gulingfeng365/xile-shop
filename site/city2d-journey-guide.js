@@ -266,6 +266,34 @@ export function preferPedestrianPath(from,points,{roadPlace,edgePassable,plan}){
  return best
 }
 
+// A nearby door may be on the far side of a large building. The actual
+// surveyed frontage box supplies a small, collision-checked candidate set
+// instead of letting a synchronous fine grid repeatedly exhaust its frame.
+export function buildingDoorDetour(from,to,bounds,{edgePassable,roadPlace}){
+ if(!Array.isArray(bounds)||bounds.length!==4||!bounds.every(Number.isFinite))return null;
+ const [l,t,w,h]=bounds,r=l+w,b=t+h;
+ if(w<=0||h<=0||Math.hypot(to[0]-from[0],to[1]-from[1])>900||edgePassable(...from,...to))return null;
+ let best=null,score=Infinity;
+ function consider(path){
+  let a=from,value=0;
+  for(const p of path){
+   if(!edgePassable(...a,...p))return;
+   const d=Math.hypot(p[0]-a[0],p[1]-a[1]),n=Math.max(1,Math.ceil(d/10));
+   value+=d;
+   for(let i=0;i<n;i++)if(roadPlace?.(a[0]+(p[0]-a[0])*(i+.5)/n,a[1]+(p[1]-a[1])*(i+.5)/n)==='road')value+=5*d/n;
+   a=p
+  }
+  if(value<score){best=path;score=value}
+ }
+ for(const pad of [12,30,45]){
+  const xs=[l-pad,r+pad],ys=[t-pad,b+pad];
+  for(const x of xs)for(const y of [to[1],...ys])consider([[x,from[1]],[x,y],[to[0],y],to]);
+  for(const y of ys)for(const x of [to[0],...xs])consider([[from[0],y],[x,y],[x,to[1]],to]);
+  if(best)break; // bounded probes; later retries recheck live obstacles
+ }
+ return best
+}
+
 export function findFootPath(start,end,options){
  const search=footSearch(start,end,options);
  return options?.sliceMs>0?search:search.next().value;

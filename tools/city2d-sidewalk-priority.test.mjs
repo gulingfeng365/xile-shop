@@ -71,3 +71,16 @@ test('coarse saved proof prefers marked crossing while retaining exact endpoint 
  const authored=nextProvenWalkingChunk({points:[end]},from,{edgePassable:clear,passable,preserveWaypoints:true,preferPath:()=>{throw new Error('authored crossing changed')}});
  assert.deepEqual(authored,[end]);
 });
+
+test('reported presidential palace stall: bounded detour around actual building reaches surveyed south entrance',async()=>{
+ const {buildingDoorDetour}=await import('../site/city2d-journey-guide.js');
+ const from=[7890334,8343426],t=world.at(...from),stop=t.stops['road-965543380'],end=stop.slice(0,2);
+ assert.equal(t.key,241385845);assert.deepEqual(end,[7890300,8343720]);
+ assert.equal(clear(...from,...end),false);
+ assert.equal(findFootPath(from,end,{width:world.w,cell:10,maxNodes:900,passable,edgePassable:clear,costAt:(u,v)=>place(u,v)==='road'?50:0}).length,0);
+ const path=buildingDoorDetour(from,end,stop[4],{roadPlace:place,edgePassable:clear});
+ assert.ok(path?.length);assert.deepEqual(path.at(-1),end);
+ assert.ok(path.every((p,i)=>clear(...(i?path[i-1]:from),...p)));
+ assert.ok(exposure(from,path).road<15);
+ assert.equal(buildingDoorDetour(from,end,stop[4],{roadPlace:place,edgePassable:()=>false}),null);
+});
