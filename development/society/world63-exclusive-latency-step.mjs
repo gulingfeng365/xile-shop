@@ -37,22 +37,35 @@ async function readIntent(req){
   if(size>512){await reader.cancel();return null}s+=dec.decode(value,{stream:true})}
   return JSON.parse(s+dec.decode())}catch{return null}
 }
-async function clock(env){
- // serverMs is part of the real clock envelope but the ordinary projection
- // intentionally discards wall time. Only the isolated deadline gate needs
- // the raw trusted timestamp; no client ever supplies it.
- const res=await env.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
- if(!res.ok)return null;const raw=await res.json(),c=admittedWorldClock(raw,{dual:true});
- if(c.protocol!==dualPhaseV1||c.paused||!nat(raw.serverMs))return null;
- const age=Date.now()-raw.serverMs;
- if(age<-2||age>100)return null;
- return {...c,serverMs:raw.serverMs}
+const safeAge=n=>String(Math.min(999999,Math.max(0,Math.round(Math.abs(n)))));
+const clockFailure=(stage,reason,{retry=false,age}={})=>({ok:false,retry,code:
+ 'isolated-step-'+stage+'-clock-'+reason+(age===undefined?'':'-ms-'+safeAge(age))});
+async function clock(env,stage){
+ // serverMs is part of the true clock envelope, discarded by the normal
+ // projection. Expose only safe failure categories and bounded timing on
+ // authenticated private error codes (the gateway strips all other detail).
+ try{
+  const res=await env.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
+  if(!res.ok)return clockFailure(stage,'response',{retry:true});
+  let raw;try{raw=await res.json()}catch{return clockFailure(stage,'json')}
+  if(raw?.protocol!==dualPhaseV1)return clockFailure(stage,'protocol');
+  let c;try{c=admittedWorldClock(raw,{dual:true})}catch{return clockFailure(stage,'shape')}
+  if(c.paused)return clockFailure(stage,'paused');
+  if(!nat(raw.serverMs))return clockFailure(stage,'missing-server-wall');
+  const age=Date.now()-raw.serverMs;
+  if(age< -2)return clockFailure(stage,'wall-future',{retry:true,age});
+  if(age>100)return clockFailure(stage,'wall-aged',{retry:true,age});
+  return {ok:true,...c,serverMs:raw.serverMs}
+ }catch{return clockFailure(stage,'transport',{retry:true})}
 }
-function validPair(a,b){
- const dt=b?.motionMs-a?.motionMs;
- return a&&b&&a.revision===b.revision&&a.rate===b.rate&&nat(dt)&&dt<=100&&
-  nat(b.serverMs-a.serverMs)&&b.serverMs-a.serverMs<=100&&Math.abs(dt-(b.serverMs-a.serverMs))<=2&&
-  Math.abs(b.worldMs-a.worldMs-dt*a.rate)<=a.rate+1
+function pairProblem(a,b){
+ if(a.revision!==b.revision||a.rate!==b.rate)return clockFailure('pair','revision-or-rate');
+ const dt=b.motionMs-a.motionMs,wall=b.serverMs-a.serverMs;
+ if(!nat(dt)||!nat(wall))return clockFailure('pair','regressed');
+ if(dt>100)return clockFailure('pair','motion-aged',{retry:true,age:dt});
+ if(wall>100)return clockFailure('pair','wall-aged',{retry:true,age:wall});
+ if(Math.abs(dt-wall)>2||Math.abs(b.worldMs-a.worldMs-dt*a.rate)>a.rate+1)return clockFailure('pair','discontinuity');
+ return null
 }
 async function prepare(db,a,session){
  return db.prepare(`WITH e AS (${epochSQL})
@@ -137,15 +150,23 @@ export class LatencyFencedExclusiveOwner extends ExclusiveIsolatedMotionOwner{
   if(digest!==from.topology)return fail('isolated-step-stale-ground');
   const accepted={source:'street-hop',cid:a.cid,worldEpoch:from.epoch,generation:a.generation,room:'street',
    topologyVersion:digest,sequence:from.seq,x:from.x,y:from.y,worldMs:from.world_ms,motionMs:from.motion_ms,clockRevision:from.revision};
-  const frame=await clock(this.outer);
-  if(!frame||frame.revision!==from.revision||frame.worldMs<from.processed)return fail('isolated-step-clock-unavailable');
-  const p=planWorld63StreetHop({actor:{...a,worldEpoch:from.epoch},accepted,step:{direction:intent.direction,sequence:intent.sequence},world:g.world,topologyVersion:digest,clock:frame});
-  if(!p||!clearLocal(g.world,g.table,frame,p))return fail('isolated-step-blocked');
-  // Check the actual second clock, not extrapolated hidden time. The D1
-  // receipt uses the first live sample and atomically enforces its deadline.
-  const second=await clock(this.outer);
-  if(!validPair(frame,second))return fail('isolated-step-clock-aged');
-  return commit(db,a,session,from,p,frame)
+  // One bounded *new real* resample only. A discarded frame is never
+  // retimed, replayed or passed to commit. Re-run the actual geometry for
+  // the replacement frame and keep the original SQL 100ms deadline.
+  for(let attempt=0;attempt<2;attempt++){
+   const frame=await clock(this.outer,'first');
+   if(!frame.ok){if(attempt===0&&frame.retry)continue;return fail(frame.code)}
+   if(frame.revision!==from.revision)return fail('isolated-step-clock-revision-changed');
+   if(frame.worldMs<from.processed)return fail('isolated-step-clock-before-processed-ms-'+safeAge(from.processed-frame.worldMs));
+   const p=planWorld63StreetHop({actor:{...a,worldEpoch:from.epoch},accepted,step:{direction:intent.direction,sequence:intent.sequence},world:g.world,topologyVersion:digest,clock:frame});
+   if(!p||!clearLocal(g.world,g.table,frame,p))return fail('isolated-step-blocked');
+   const second=await clock(this.outer,'second');
+   if(!second.ok){if(attempt===0&&second.retry)continue;return fail(second.code)}
+   const failure=pairProblem(frame,second);
+   if(failure){if(attempt===0&&failure.retry)continue;return fail(failure.code)}
+   return commit(db,a,session,from,p,frame)
+  }
+  return fail('isolated-step-clock-resample-exhausted')
  }
  async fetch(req){
   if(this.outer.WORLD63_EXCLUSIVE_FAST_WALK!=='latency-fenced-v1')return super.fetch(req);

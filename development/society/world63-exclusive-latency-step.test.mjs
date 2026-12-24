@@ -19,8 +19,8 @@ test('existing real birth placement, advancing dual clock and remote SQL delays:
  t.after(()=>{db.close();reg.close()});db.exec(seed.simulation);reg.exec(seed.registry);
  db.exec(readFileSync(new URL('./world63-exclusive-latency-step.sql',import.meta.url),'utf8'));
  const token=crypto.randomUUID();db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run(await hash(token),config.uid,'2099-01-01','');
- let active=false,wall=Date.now(),start=phase,late=false;
- const clock={fetch:async()=>{await pause(active?20:0);const serverMs=Date.now(),motionMs=start+(active?serverMs-wall:0);
+ let active=false,wall=Date.now(),start=phase,late=false,staleClockReads=0,alwaysStale=false,clockReads=0;
+ const clock={fetch:async()=>{await pause(active?20:0);clockReads++;const actual=Date.now(),motionMs=start+(active?actual-wall:0);const serverMs=actual-(alwaysStale||staleClockReads-->0?175:0);
    return Response.json({protocol:'world63-dual-phase-v1',worldMs:config.worldMs+Math.floor(motionMs*1.5),motionMs,serverMs,
     paused:false,rate:1.5,revision:config.revision})}};
  const env={WORLD63_EXCLUSIVE_ROLLOUT:'single-pilot-isolated-v1',WORLD63_PRIVATE_SIM_DB:delayed(fixtureDB(db),q=>active?(late&&q.includes('INSERT INTO isolated_fast_step_receipts')?140:20):0),
@@ -50,10 +50,19 @@ test('existing real birth placement, advancing dual clock and remote SQL delays:
  late=false;
  const resumed=await (await call({op:'step',direction:'east',sequence:4})).json();assert.equal(resumed.ok,true,JSON.stringify(resumed));
  assert.equal(foot().seq,4);assert.equal(db.prepare('SELECT count(*) n FROM isolated_fast_step_receipts').get().n,4);
+ // The authenticated diagnostic is bounded timing only; the overage is
+ // never accepted and exactly one fresh sample retry is allowed.
+ await pause(350);alwaysStale=true;const staleBefore=clockReads;
+ const staleResult=await (await call({op:'step',direction:'east',sequence:5})).json();
+ assert.match(staleResult.code,/isolated-step-first-clock-wall-aged-ms-\d+/);
+ assert.equal(clockReads-staleBefore,2);assert.equal(foot().seq,4);
+ alwaysStale=false;staleClockReads=1;
+ const sampled=await (await call({op:'step',direction:'east',sequence:5})).json();
+ assert.equal(sampled.ok,true,JSON.stringify(sampled));assert.equal(foot().seq,5);
  // Nonempty civic authority requires the full live source rather than
  // a false empty scene. Even a new same-head object blocks this fast path.
  db.exec("UPDATE society_world SET body=json_set(body,'$.assemblies',json('[{}]')) WHERE singleton=1");
- await pause(350);const changed=await (await call({op:'step',direction:'east',sequence:5})).json();
- assert.equal(changed.code,'isolated-step-source-unavailable');assert.equal(foot().seq,4);
+ await pause(350);const changed=await (await call({op:'step',direction:'east',sequence:6})).json();
+ assert.equal(changed.code,'isolated-step-source-unavailable');assert.equal(foot().seq,5);
 
 });
