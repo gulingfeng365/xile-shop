@@ -237,6 +237,34 @@ export function findFootPath(start,end,options){
 function* footSearch([x,y],[tx,ty],{sliceMs=0,width,maxNodes=Infinity,costAt=null,passable,cell=10,edgePassable=null,deadline=null,lazySweep=false}={}){
   const stride=Math.ceil(width/cell)+2;
   const point=n=>[((n%stride)+stride)%stride*cell,Math.floor(n/stride)*cell];
+  let startTurn=null,endTurn=null;
+  // Only after the usual snap fails, try a verified turn within the same
+  // window. Retain its actual waypoint: a diagonal can cut through a wall.
+  function cornerSnap(a,b,from){
+    const nearby=[];
+    for(let j=Math.round(b/cell)-2;j<=Math.round(b/cell)+2;j++)
+      for(let i=Math.round(a/cell)-2;i<=Math.round(a/cell)+2;i++){
+        const u=i*cell,v=j*cell;
+        if(u<0||u>width||a===u||b===v)continue;
+        nearby.push({u,v,id:j*stride+i,d:(a-u)**2+(b-v)**2});
+      }
+    for(const {u,v,id} of nearby.sort((l,r)=>l.d-r.d)){
+      if(deadline!=null&&performance.now()>deadline)return;
+      if(!passable(u,v))continue;
+      if(from){
+        // The normal start snap already tried the horizontal-first turn.
+        if(passable(a,v)&&edgePassable(a,b,a,v)&&edgePassable(a,v,u,v)){
+          startTurn=[a,v];return id;
+        }
+      }else{
+        for(const turn of [[a,v],[u,b]]){
+          if(passable(...turn)&&edgePassable(u,v,...turn)&&edgePassable(...turn,a,b)){
+            endTurn=turn;return id;
+          }
+        }
+      }
+    }
+  }
   function snap(a,b,from=false){
     let best=Infinity,key;
     for(let j=Math.round(b/cell)-2;j<=Math.round(b/cell)+2;j++)
@@ -245,6 +273,7 @@ function* footSearch([x,y],[tx,ty],{sliceMs=0,width,maxNodes=Infinity,costAt=nul
         if(d<best&&passable(i*cell,j*cell)&&
            (!from||!edgePassable||edgePassable(a,b,i*cell,b)&&edgePassable(i*cell,b,i*cell,j*cell))){best=d;key=j*stride+i}
       }
+    if(from&&key==null&&edgePassable&&passable(a,b))return cornerSnap(a,b,true);
     // A passable grid point can sit across a pole or a wall corner from
     // the actual door. Retry the same bounded window on the accessible
     // side, keeping the original approach for an occupied destination.
@@ -260,7 +289,7 @@ function* footSearch([x,y],[tx,ty],{sliceMs=0,width,maxNodes=Infinity,costAt=nul
         const p=point(id);
         if(passable(...p)&&edgePassable(...p,a,b))return id;
       }
-      return undefined;
+      return cornerSnap(a,b,false);
     }
     return key
   }
@@ -305,10 +334,24 @@ function* footSearch([x,y],[tx,ty],{sliceMs=0,width,maxNodes=Infinity,costAt=nul
   if(!prev.has(end))return [];
   const result=[];for(let n=end;n!==null;n=prev.get(n))result.push(point(n));
   result.reverse();
-  // Snap checked an x-then-y elbow, not a diagonal through the corner.
+  // Keep the entry and exit turns even when both use the same grid cell.
   // Return the proven elbow if direct access to the first cell is blocked.
   const [u,v]=result[0];
-  if(edgePassable&&u!==x&&v!==y&&!edgePassable(x,y,u,v))result.unshift([u,y]);
+  // A turn can already lie on the first/last grid edge. Don't send the
+  // walker backwards to the snap point and then over that same turn again.
+  const between=([a,b],[c,d],[e,f])=>
+    a===c&&c===e&&(d-b)*(d-f)<=0||b===d&&d===f&&(c-a)*(c-e)<=0;
+  if(startTurn){
+    if(result.length>1&&between(result[0],startTurn,result[1])&&
+       edgePassable(...startTurn,...result[1]))result.shift();
+    result.unshift(startTurn);
+  }
+  else if(edgePassable&&u!==x&&v!==y&&!edgePassable(x,y,u,v))result.unshift([u,y]);
+  if(endTurn){
+    if(result.length>1&&between(result.at(-2),endTurn,result.at(-1))&&
+       edgePassable(...result.at(-2),...endTurn))result.pop();
+    result.push(endTurn);
+  }
   return result
 }
 
