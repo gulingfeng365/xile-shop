@@ -638,11 +638,11 @@ function depth(a,b){
  }
  return d
 }
-function sweep(from,to,other){
+function sweep(from,to,other,axes=to,padding=0){
  let enter=0,exit=1;
  const dx=to.x-from.x,dy=to.y-from.y;
- for(const [u,v] of contactAxes(to,other)){
-  const limit=projectedHalf(to,u,v)+projectedHalf(other,u,v);
+ for(const [u,v] of contactAxes(axes,other)){
+  const limit=projectedHalf(axes,u,v)+projectedHalf(other,u,v)+padding;
   const start=(from.x-other.x)*u+(from.y-other.y)*v,delta=dx*u+dy*v;
   if(Math.abs(delta)<eps){if(Math.abs(start)>limit+eps)return false;continue}
   const a=(-limit-start)/delta,b=(limit-start)/delta;
@@ -654,6 +654,18 @@ function sweep(from,to,other){
 function rotatingPose(from,to,f,rotation){
  const angle=Math.atan2(from.s,from.c)+rotation*f;
  return {...to,x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,c:Math.cos(angle),s:Math.sin(angle)}
+}
+// Across one interval every corner stays within radius * halfAngle of
+// its midpoint heading translated along the same centre path. A separating
+// axis for that enlarged sweep rules out the whole interval. Only refine
+// uncertain intervals, including a pure pivot with no centre movement.
+function turningContact(from,to,other,rotation,radius,remaining=18){
+ const mid=rotatingPose(from,to,.5,rotation);
+ const pad=radius*Math.abs(rotation)*.5;
+ if(!sweep(from,to,other,mid,pad))return false;
+ if(depth(mid,other)>=-eps||pad<.001||!remaining)return true;
+ return turningContact(from,mid,other,rotation*.5,radius,remaining-1)||
+  turningContact(mid,to,other,rotation*.5,radius,remaining-1)
 }
 export const stationaryRoadOverlap=(a,b)=>!!a&&!!b&&
  (a.level===undefined||b.level===undefined||a.level===b.level)&&depth(a,b)>=-eps;
@@ -688,13 +700,7 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
    return other
   }
   if(Math.abs(rotation)<eps){if(sweep(from,to,other))return other;continue}
-  const count=Math.max(1,Math.ceil(Math.abs(rotation)*32));
-  let prior=from;
-  for(let i=1;i<=count;i++){
-   const next=i===count?to:rotatingPose(from,to,i/count,rotation);
-   if(sweep(prior,next,other))return other;
-   prior=next
-  }
+  if(turningContact(from,to,other,rotation,Math.hypot(to.halfLength,to.halfWidth)))return other
  }
  return null
 }
@@ -867,6 +873,14 @@ export function createRoadClearance(){
     return [...new Set([foot,safe,gap].filter(Boolean))]
    });
    const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
+   // A previous physical stop leaves a sub-step safety gap after bisection.
+   // Extremely short render frames can be shorter than that gap. Keep the
+   // same waiting episode if the intended forward motion is still blocked;
+   // this probe never advances the vehicle or enlarges anyone's footprint.
+   if(!contact&&entry.held&&entry.speed===0&&guarded.length&&step<.125&&d>step){
+    const f=Math.min(1,.125/d),probe=f>ratio?roadVehicleContact(guarded,before,footprint(at(f))):null;
+    if(probe){hold(prior,probe,entry,v);continue}
+   }
    if(contact){
     // Elapsed queue time never authorizes a step through a parked
     // vehicle. Recheck the full swept lane each frame, including release.
