@@ -113,9 +113,15 @@ async function board(db,a,session,f,run,c,o,first,c0,g){
 }
 export const withIndependentBoard=(Base=withIndependentWait())=>class IndependentBoardOwner extends Base{
  async boardIndependent(req,intent){
-  if(!await this.init()||this.controller?.lakeTask||this.controller?.lakeRequest)return fail('isolated-owner-in-use');
-  const a=this.a,raw=independentWaitSessionToken(req);if(!raw)return fail('isolated-board-session-required');
-  const db=this.outer.WORLD63_PRIVATE_SIM_DB,registry=this.outer.WORLD63_ISOLATED_SCENE_DB,session=await hash(raw);
+  const raw=independentWaitSessionToken(req);if(!raw)return fail('isolated-board-session-required');
+  return this.boardIndependentSession(await hash(raw),intent)
+ }
+ // Server-local admission for a durable, explicitly requested boarding
+ // intent. Every observation/commit still checks the actual current D1
+ // session by its hash and expiry; no raw session credential is retained.
+ async boardIndependentSession(session,intent){
+  if(!/^[0-9a-f]{64}$/.test(session)||!await this.init()||this.controller?.lakeTask||this.controller?.lakeRequest)return fail('isolated-owner-in-use');
+  const a=this.a,db=this.outer.WORLD63_PRIVATE_SIM_DB,registry=this.outer.WORLD63_ISOLATED_SCENE_DB;
   const [from,roads,manifest,held]=await Promise.all([prepareIndependentWait(db,a,session),readMunicipalRoadGround(db),
    registry.prepare(`SELECT roster,(SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN
     ('isolated_scene_manifest_update','isolated_scene_manifest_delete')) AS immutable
