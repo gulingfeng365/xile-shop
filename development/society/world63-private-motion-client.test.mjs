@@ -15,7 +15,7 @@ import {createHash} from 'node:crypto';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
 import {openPrivateMotionPilot} from '../../site/city2d-confirmed-bus.js';
-import {installPrivateMotionUI} from '../../site/city2d-private-motion-ui.js';
+import {installPrivateMotionUI,isolatedMotionPath,isolatedMotionDomain} from '../../site/city2d-private-motion-ui.js';
 
 // Isolated end-to-end client/owner test uses the pinned R348 real route and address. Time is controlled to avoid waiting for a real vehicle.
 test('private panel exercises actual owner route, walking, boarding and original seat recovery',async t=>{
@@ -110,7 +110,7 @@ test('private panel exercises actual owner route, walking, boarding and original
  assert.equal(h.position,null);assert.equal(c.boardFree(),false);complete=true;
  assert.ok(await c.read());assert.ok(await c.advance());assert.equal(h.position.doorOpen,false);
  time(clock.motionMs+60);assert.ok(await c.advance());assert.equal(h.position.doorOpen,true);
- assert.ok(await c.boardFree());const held=h.position;assert.equal(held.state,'riding');
+ const boarding=c.boardFree();assert.equal(c.boardFree(),false);assert.ok(await boarding);const held=h.position;assert.equal(held.state,'riding');
  assert.equal(c.step('east'),false);assert.equal(c.boardFree(),false);
  c.suspend();assert.equal(h.position,null);assert.equal(await c.advance(),false);
  time(clock.motionMs+20000);owner=new RegionalMotionOwner({storage},env);
@@ -131,7 +131,17 @@ test('private panel exercises actual owner route, walking, boarding and original
  const host=doc.createElement();let painted=null,readComplete;
  const ui=installPrivateMotionUI({host,scope:()=> 'a'.repeat(64),canEnter:()=>true,
   paint:(_canvas,s)=>{painted=s},schedule:()=>0,cancel:()=>{},
-  request:async(...args)=>{const r=await requestFor(reopened,env)(...args);readComplete?.();return r}});
+  request:async(url,opts)=>{
+   // Isolated gateway contract fixture: only this trusted adapter can
+   // introduce the opaque marker, never a browser parameter. The actual
+   // regional handler and SQLite receive every accepted request.
+   const pilotScope='d'.repeat(64);
+   assert.equal(url,isolatedMotionPath);
+   if(opts.method==='POST')assert.equal(opts.headers['X-Xile-Pilot-Scope'],pilotScope);
+   const r=await requestFor(reopened,env)(regionalMotionPath,opts);
+   readComplete?.();
+   return Response.json({...await r.json(),worldDomain:isolatedMotionDomain,pilotScope},{status:r.status})
+  }});
  t.after(()=>ui.close());
  const admitted=new Promise(resolve=>readComplete=resolve);ui.refresh();await admitted;readComplete=null;
  for(let n=0;n<200&&host.children[0].hidden;n++)await new Promise(resolve=>setTimeout(resolve,5));
@@ -147,7 +157,7 @@ test('private panel exercises actual owner route, walking, boarding and original
  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_arrival_windows').get().n,1);
  time(arrival+3600000);
  // The panel's real check button advances only existing ride state.
- assert.ok(await panel.children[2].onclick());assert.equal(painted.state,'walking');
+ const alight=panel.children[2].onclick();assert.equal(await panel.children[2].onclick(),false);assert.ok(await alight);assert.equal(painted.state,'walking');
  assert.equal(painted.stop,held.to);assert.equal(canvas.dataset.state,'walking');
  assert.deepEqual([Number(canvas.dataset.x),Number(canvas.dataset.y)],[painted.x,painted.y]);
  assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NOT NULL').get().n,1);

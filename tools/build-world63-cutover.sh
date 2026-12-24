@@ -14,7 +14,11 @@ if [ "${WORLD63_BUILD_LAKE_OWNER:-0}" = 1 ] && [ "${WORLD63_BUILD_MOTION_OWNER:-
   echo 'Lake entry requires the same explicit regional motion pilot build' >&2
   exit 2
 fi
-if [ "${WORLD63_BUILD_MOTION_OWNER:-0}" = 1 ]; then
+if [ "${WORLD63_BUILD_ISOLATED_GATEWAY:-0}" = 1 ] && [ "${WORLD63_BUILD_MOTION_OWNER:-0}" = 1 ]; then
+  echo 'Choose either the isolated gateway or the earlier direct owner candidate, not both' >&2
+  exit 2
+fi
+if [ "${WORLD63_BUILD_MOTION_OWNER:-0}" = 1 ] || [ "${WORLD63_BUILD_ISOLATED_GATEWAY:-0}" = 1 ]; then
   python tools/build-city2d-worker.py --world63-owner-rollout --world63-motion-pilot-assets >"$raw"
 else
   python tools/build-city2d-worker.py --world63-owner-rollout >"$raw"
@@ -25,7 +29,18 @@ grep -q -F 'export default world63CutoverRouter(world63OwnerEntry(files));' "$so
 # The ordinary release remains byte-for-byte on its original build path.
 # The private pilot is an explicit build only; it still needs a separately
 # approved Durable Object class, namespace, scene service and schema.
-if [ "${WORLD63_BUILD_MOTION_OWNER:-0}" = 1 ]; then
+if [ "${WORLD63_BUILD_ISOLATED_GATEWAY:-0}" = 1 ]; then
+  python - "$source" <<'PYGATEWAY'
+import pathlib, sys
+p=pathlib.Path(sys.argv[1]); s=p.read_text()
+before="export default world63CutoverRouter(world63OwnerEntry(files));"
+after=("import {withIsolatedMotionGateway} from './development/society/world63-isolated-motion-gateway.mjs'; "
+       "export default withIsolatedMotionGateway(world63CutoverRouter(world63OwnerEntry(files)));" )
+if s.count(before)!=1: raise SystemExit('Unexpected cutover entry')
+p.write_text(s.replace(before,after))
+PYGATEWAY
+  "$ESBUILD_BIN" "$source" --bundle --platform=browser --format=esm --target=es2022 --minify '--define:globalThis.process={"env":{"CITY_NATIONAL":"1"}}' --outfile="$1"
+elif [ "${WORLD63_BUILD_MOTION_OWNER:-0}" = 1 ]; then
   entry=world63-regional-motion-entry.mjs
   if [ "${WORLD63_BUILD_LAKE_OWNER:-0}" = 1 ]; then
     entry=world63-regional-lake-entry.mjs

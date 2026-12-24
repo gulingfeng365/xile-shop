@@ -123,7 +123,7 @@ function project(roster,states,k){
 // Registry setup/enrollment and isolated route cutover remain explicit;
 // this service cannot grant an owner role, enroll users, or persist a
 // production actor. One compare-and-swap receipt and one published frame.
-export async function commitIsolatedScene(env,{key,version,states,groundSignature}={}){
+export async function commitIsolatedScene(env,{key,version,states,groundSignature,ownerEvidence}={}){
  try{
   const r=await registry(env),ground=await clockAndGround(env,key);
   if(!r||!ground||ground.signature!==groundSignature||!natural(version)||key.vehicleId!==null||
@@ -137,7 +137,7 @@ export async function commitIsolatedScene(env,{key,version,states,groundSignatur
   }
   const current=await clockAndGround(env,key);
   if(!current||current.signature!==groundSignature)return false;
-  const frame=JSON.stringify({key,domain:r.domain,manifest:r.manifest,groundSignature,states});
+  const frame=JSON.stringify({key,domain:r.domain,manifest:r.manifest,groundSignature,states,...(ownerEvidence===undefined?{}:{ownerEvidence})});
   const saved=await r.db.prepare(`UPDATE isolated_scene_head SET version=version+1,frame=? WHERE singleton=1
     AND version=? AND EXISTS(SELECT 1 FROM isolated_scene_manifest WHERE singleton=1 AND domain=? AND roster=?)
     RETURNING version`).bind(frame,version,r.domain,r.manifest).first();
