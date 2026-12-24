@@ -1279,6 +1279,12 @@ function collectStreetTrams(actors){
   if(tramFrame&&b&&Math.abs(b.x-x)<=b.halfLength+200&&Math.abs(b.y-y)<=200)roadBodies.push(b)
  }
 }
+function localPlayerImpact(speed,now){
+ const me=society?.tradeSnapshot()?.me;
+ const hit=applyImpactVitals(playerImpact||{health:me?.health??100,vitals:{natural:me?.vitals?.natural??30}},speed,now);
+ if(hit.applied)playerImpact=hit.actor;
+ return hit;
+}
 function resolveVehicleImpacts(now,roadTime){
  if(!world63OwnerPlay||indoor()||car){lastVehiclePose.clear();return}
  // The render pass applies the accumulated knockback to each fresh street
@@ -1354,9 +1360,9 @@ function resolveVehicleImpacts(now,roadTime){
    const pushed=knockbackPerson(body,person,{speed,walkable:(u,v)=>walkable(u,v,0)});
    if(person.player){
     x=pushed.x;y=pushed.y;
-    const hit=applyImpactVitals(playerImpact||{health:society?.tradeSnapshot()?.me?.health??100,vitals:{natural:society?.tradeSnapshot()?.me?.vitals?.natural??30}},speed,now);
+    const hit=localPlayerImpact(speed,now);
     if(hit.applied){
-     playerImpact=hit.actor;tell(impactCaption(hit.hit));
+     tell(impactCaption(hit.hit));
      startRoadCheck(body,person,hit.hit,now);
     }
    }else{
@@ -1540,17 +1546,21 @@ function carContactAt(a,b,angle,prior=bodyYaw){
  roadContactEpisodes.observe(from,roadWalkers);
  return roadVehicleContact(roadBodies,from,to,{ignoreSelfParked:true})||roadVehicleContact(roadWalkers,from,to)
 }
-function stopOnVehicleContact(body){
+function stopOnVehicleContact(body,tramSpeed=0){
  const now=performance.now();
- const speed=throttle;
+ const speed=Math.max(throttle,tramSpeed);
  throttle=0;yawRate=0;
  brakeUntil=Math.max(brakeUntil,now+420);
  const fresh=roadContactEpisodes.enter(body);
  if(fresh===true||fresh===null&&now>=contactUntil){
   contactUntil=now+1050;
   trafficContact={key:'local-traffic-'+(++contactSequence),kind:body.kind,id:body.id,route:body.route,x:body.x,y:body.y,until:contactUntil};
+  // This is temporary local feedback, with the same shield and
+  // recovery rules as foot impacts. No damage is sent to the server.
+  const hit=tramSpeed>IMPACT_CRAWL_SPEED&&body.kind==='tram'&&impactTracker.allow(body.id,'player',now)
+   ?localPlayerImpact(tramSpeed,now):null;
   tell((body.kind==='pedestrian'?'接触到行人':body.kind==='bus'?'与公交车接触':body.kind==='tram'?'与有轨电车接触':'与另一辆车接触')+
-   '，车辆已停下。请确认周围情况后再继续。');
+   (hit?.applied?'，车辆已停下。'+impactCaption(hit.hit):'，车辆已停下。请确认周围情况后再继续。'));
   // Presentation hook only; never a verified crash, repair, fine or payment.
   canvas.dispatchEvent(new CustomEvent('xile:local-vehicle-contact',{
    detail:{kind:body.kind,severity:Math.min(1,Math.max(0,speed/660))}
@@ -3099,7 +3109,7 @@ function draw(t){
    }
   }
   // The same outdoor actors painted here supply next movement's tram hulls.
-  // No rail-wide wall, own cab obstacle, or collision record/health mutation.
+  // Peer hulls can block movement but cannot establish a scheduled impact.
   if(world63OwnerPlay&&!indoor()&&!drawingLandscape)for(const actor of actors){
    const body=actor.tramBody;
    if(!actor.tramFrame&&body&&Math.abs(body.x-x)<=body.halfLength+200&&Math.abs(body.y-y)<=200)roadBodies.push(body);
@@ -3108,9 +3118,11 @@ function draw(t){
    tramRoadFrame={x,y,time:roadTime,epoch:travelEpoch};
   const streetDriver=world63OwnerPlay&&car&&!indoor()&&!drawingLandscape&&!document.hidden&&
    society?.roadClockPaused()===false?driverBody():null;
-  const approachingTram=tramApproachContact(streetDriver,roadBodies,roadTime,travelEpoch);
+  const driverScope=streetDriver&&society.live()&&!society.sessionRejected()?society.visualReturnScope():null;
+  const approachingTram=tramApproachContact(streetDriver,roadBodies,roadTime,travelEpoch,driverScope,t);
   if(streetDriver)roadContactEpisodes.observe(streetDriver,roadBodies);
-  if(approachingTram)stopOnVehicleContact(approachingTram);
+  if(approachingTram)stopOnVehicleContact(approachingTram,
+   Math.abs(approachingTram.halfLength-tramLength/2)<1e-6?approachingTram.approachSpeed:0);
   if(!yawAngle)for(const actor of actors.sort((p,q)=>p.y-q.y))actor.draw();
   if(yawAngle){
    for(const tile of blocks)if(tile.avenue?.bridge)

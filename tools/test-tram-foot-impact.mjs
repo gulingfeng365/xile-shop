@@ -9,6 +9,7 @@ import {trackScene} from '../site/city2d-boulevard.js';
 import {tramLength} from '../site/city2d-vehicles.js';
 import {pedestrianRoadPlace} from '../site/city2d-streets.js';
 import {sidewalkSafeFromTraffic} from '../site/city2d-npc-street-mobility.js';
+import {createRoadContactEpisodes,createTramApproachContact} from '../site/city2d-traffic.js';
 import * as impact from '../site/city2d-vehicle-impact.js';
 
 const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
@@ -137,4 +138,56 @@ test('impact cooldown isolates vehicle and passenger keys, including separators'
   assert.equal(tracker.allow('tram/'+i,'player',1001+i*20),false);
  }
  assert.equal(tracker.allow('a','b',NaN),false);
+});
+
+function driverFixture(dir){
+ const {page,scene,time,train,notes,me}=fixture(dir);
+ const driver={x:train.x+dir*(train.halfLength+45),y:train.y,halfLength:43,halfWidth:18,c:dir,s:0,level:'surface'};
+ const events=[];
+ Object.assign(page,{car:true,x:driver.x,y:driver.y,driverBody:()=>driver,tramApproachContact:createTramApproachContact(),
+  roadContactEpisodes:createRoadContactEpisodes(),throttle:0,yawRate:0,brakeUntil:0,contactUntil:0,
+  performance:{now:()=>page.now},canvas:{dispatchEvent:e=>events.push(e)},CustomEvent,contactSequence:0,trafficContact:null});
+ const brake=src.slice(src.indexOf('function stopOnVehicleContact('),src.indexOf('function manualLakeFooting('));
+ const render=src.slice(src.indexOf('  const streetDriver=world63OwnerPlay'),src.indexOf('  if(!yawAngle)for(const actor of actors.sort'));
+ assert.ok(render.includes('stopOnVehicleContact('));
+ runInNewContext(brake+'\nfunction check(t,roadTime){'+render+'}',page);
+ const sample=(dt,wall=dt,actors=scene(time+dt))=>{
+  page.roadBodies=[];page.now=5000+wall;
+  page.collectStreetTrams(actors);
+  page.check(page.now,time+dt);
+ };
+ return {sample,events,driver,notes,page,train,me};
+}
+
+test('an oncoming scheduled tram braking a stationary driver uses measured speed once',()=>{
+ for(const dir of [-1,1]){
+  const {sample,events,notes,page,me}=driverFixture(dir);
+  sample(0);sample(40);sample(80);
+  assert.equal(events.length,1);
+  assert.ok(events[0].detail.severity>0);
+  assert.ok(page.brakeUntil>page.now);
+  assert.equal(notes.length,1);
+  assert.match(notes[0],/倒地/);
+  assert.equal(page.playerImpact.health,1);
+  assert.equal(me.health,100);
+  assert.equal(impact.recoverImpactActor(page.playerImpact,15040).applied,true);
+ }
+});
+
+test('driver safety braking cannot grant injury from stale or ambiguous samples',()=>{
+ for(const mode of ['driver moved','scope changed','wall gap','duplicate','paused','hidden','epoch','crawl','clipped']){
+  const {sample,events,driver,page,train}=driverFixture(1);
+  sample(0);
+  if(mode==='driver moved')driver.x+=1;
+  if(mode==='scope changed')page.society.visualReturnScope=()=>'c'.repeat(64);
+  if(mode==='epoch')page.travelEpoch++;
+  if(mode==='paused')page.society.roadClockPaused=()=>true;
+  if(mode==='hidden')page.document.hidden=true;
+  const b={...train,x:train.x+(mode==='crawl'?2.5:10)};
+  if(mode==='clipped')b.halfLength-=5;
+  const actor={tramFrame:{},tramBody:b};
+  sample(100,mode==='wall gap'?5000:100,mode==='duplicate'?[actor,actor]:[actor]);
+  assert.equal(page.playerImpact,null,mode);
+  assert.equal(events.length,['paused','hidden','epoch'].includes(mode)?0:1,mode);
+ }
 });

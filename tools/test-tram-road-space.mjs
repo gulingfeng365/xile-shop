@@ -125,7 +125,7 @@ test('a clock gap, changed trip, absent frame or tunnel creates no tram contact'
 
 test('one local braking cue per train, rearmed after physical separation',()=>{
  const events=[],notes=[];
- const page={roadContactEpisodes:createRoadContactEpisodes(),throttle:200,yawRate:1,brakeUntil:0,contactUntil:0,
+ const page={IMPACT_CRAWL_SPEED:28,roadContactEpisodes:createRoadContactEpisodes(),throttle:200,yawRate:1,brakeUntil:0,contactUntil:0,
   trafficContact:null,contactSequence:0,performance:{now:()=>100},tell:s=>notes.push(s),
   canvas:{dispatchEvent:e=>events.push(e)},CustomEvent};
  runInNewContext(src.slice(src.indexOf('function stopOnVehicleContact('),src.indexOf('function manualLakeFooting(')),page);
