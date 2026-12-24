@@ -31,7 +31,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,preferPedestrianPath,buildingDoorDetour,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
@@ -5717,12 +5717,12 @@ function startFootSegment(target){
   return Math.abs(dx*b.c+dy*b.s)<=b.halfLength+7&&Math.abs(dy*b.c-dx*b.s)<=b.halfWidth+7
  });
  const passable=(i,j)=>walkable(i,j)&&!occupied(i,j);
- const edgePassable=(a,b,u,v)=>{
-  if(pedestrianVehicleBlocked(roadBodies,a,b,u,v))return false;
+ const groundPassable=(a,b,u,v)=>{
   const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/2));
   for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
+ const edgePassable=(a,b,u,v)=>!pedestrianVehicleBlocked(roadBodies,a,b,u,v)&&groundPassable(a,b,u,v);
  // A bus can sweep over someone standing on a narrow verge. Leave its
  // expanded envelope by the first swept opening, then retry the same trip
  // from the real feet. Never loosen either collision map or the door radius.
@@ -5741,6 +5741,20 @@ function startFootSegment(target){
  if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){
   nav='';path=[[target.x,target.y]];refresh();return path
  }
+ // Start and retry use the same surveyed path owner. A blocked zebra
+ // waits for clearance instead of skipping to another unmarked crossing.
+ const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)
+  ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})
+  :null;
+ // An actual short marked crossing takes precedence over the generic
+ // grid and its direct fallback. Keep authored bus/bridge approaches.
+ if(world63OwnerPlay&&!exactBusPoint&&!surveyed&&(target.mode??waypoint?.mode)==='步行'){
+  const marked=localMarkedCrossing(from,[target.x,target.y],{roadPlace,groundPassable,edgePassable});
+  if(marked){
+   if(marked.waiting)return null;
+   nav='';path=marked.path;refresh();return path;
+  }
+ }
  if(!walkable(x,y)){
   for(const radius of [6,12,18,28]){
    let snapped=null;
@@ -5750,11 +5764,6 @@ function startFootSegment(target){
    if(snapped){nav='';path=[snapped];refresh();return path}
   }
  }
- // Start and retry use the same surveyed path owner. A blocked zebra
- // waits for clearance instead of skipping to another unmarked crossing.
- const surveyed=world63OwnerPlay&&silverRightSurvey.relevant(target.x,target.y)
-  ?silverRightWalkFor(target,{world,from,scope:society?.visualReturnScope(),berth:silverRightPlatform(silverRightBus.stops[0].name)})
-  :null;
  const proof=surveyed??target.walkingProof??target.station?.point?.walkingProof;
  // Match only an actual mapped destination door, never a synthetic
  // station/marker; the collision engine validates the entire detour.
