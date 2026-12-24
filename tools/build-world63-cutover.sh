@@ -34,8 +34,8 @@ if [ "${WORLD63_BUILD_ISOLATED_GATEWAY:-0}" = 1 ]; then
 import pathlib, sys
 p=pathlib.Path(sys.argv[1]); s=p.read_text()
 before="export default world63CutoverRouter(world63OwnerEntry(files));"
-after=("import {withIsolatedMotionGateway} from './development/society/world63-isolated-motion-gateway.mjs'; "
-       "export default withIsolatedMotionGateway(world63CutoverRouter(world63OwnerEntry(files)));" )
+after=("import {withProvisionedIsolatedGateway} from './development/society/world63-isolated-login.mjs'; "
+       "export default withProvisionedIsolatedGateway(world63CutoverRouter(world63OwnerEntry(files)));" )
 if s.count(before)!=1: raise SystemExit('Unexpected cutover entry')
 p.write_text(s.replace(before,after))
 PYGATEWAY
