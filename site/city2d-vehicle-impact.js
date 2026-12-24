@@ -84,7 +84,14 @@ export function createImpactTracker({cooldownMs=IMPACT_COOLDOWN_MS}={}){
  const last=new Map();
  return {
   allow(vehicleId,personId,now){
-   const key=String(vehicleId)+'|'+String(personId);
+   if(!Number.isFinite(now))return false;
+   // Frame timestamps are monotonic. Discard expired pairs from the
+   // front, retaining only the cooldown window even across many trips.
+   for(const [pair,at] of last){
+    if(now-at<cooldownMs)break;
+    last.delete(pair);
+   }
+   const key=JSON.stringify([String(vehicleId),String(personId)]);
    const prev=last.get(key)??-Infinity;
    if(now-prev<cooldownMs)return false;
    last.set(key,now);

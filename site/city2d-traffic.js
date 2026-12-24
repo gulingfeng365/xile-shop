@@ -766,6 +766,14 @@ export function createTramApproachContact(){
 // same local contact cue. Anonymous bodies retain the old bounded UI notice.
 export function createRoadContactEpisodes(){
  const touching=new Set();
+ // Re-observed contacts stay recent. A vehicle disappearing offscreen
+ // may never supply a separation sample, so don't let old IDs disable
+ // all new notices for the rest of a drive.
+ const retain=k=>{
+  touching.delete(k);
+  if(touching.size>=64)touching.delete(touching.values().next().value);
+  touching.add(k);
+ };
  const key=b=>b?.route?JSON.stringify([b.kind,b.route]):b?.id!=null?JSON.stringify([b.kind,b.id]):null;
  return {
   reset:()=>touching.clear(),
@@ -774,14 +782,16 @@ export function createRoadContactEpisodes(){
    const separated={...mover,halfLength:mover.halfLength+6,halfWidth:mover.halfWidth+6};
    for(const body of bodies){
     const k=key(body);
-    if(touching.has(k)&&!stationaryRoadOverlap(separated,body))touching.delete(k);
+    if(!touching.has(k))continue;
+    if(stationaryRoadOverlap(separated,body))retain(k);
+    else touching.delete(k);
    }
   },
   enter(body){
    const k=key(body);
    if(!k)return null;
-   if(touching.has(k)||touching.size>=64)return false;
-   touching.add(k);return true
+   const fresh=!touching.has(k);
+   retain(k);return fresh
   }
  }
 }

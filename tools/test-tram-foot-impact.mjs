@@ -123,3 +123,18 @@ test('both rail directions use the local street impact path across every availab
   assert.equal(page.playerImpact.health,1);
  }
 });
+
+test('impact cooldown isolates vehicle and passenger keys, including separators',()=>{
+ const tracker=impact.createImpactTracker();
+ assert.equal(tracker.allow('a|b','c',0),true);
+ assert.equal(tracker.allow('a','b|c',1),true);
+ assert.equal(tracker.allow('a|b','c',799),false);
+ assert.equal(tracker.allow('a|b','c',800),true);
+ assert.equal(tracker.allow('a','b|c',800),false);
+ assert.equal(tracker.allow('a','b|c',801),true);
+ for(let i=0;i<20000;i++){
+  assert.equal(tracker.allow('tram/'+i,'player',1000+i*20),true);
+  assert.equal(tracker.allow('tram/'+i,'player',1001+i*20),false);
+ }
+ assert.equal(tracker.allow('a','b',NaN),false);
+});

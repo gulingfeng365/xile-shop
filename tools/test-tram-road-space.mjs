@@ -232,3 +232,22 @@ test('a crossing car cannot enter through the departing tram tail between frames
  reset([start],0,{world,solid:[train],footprint});
  assert.equal(reset([target],40,{world:{},solid:[next],footprint})[0].y,target.y);
 });
+
+test('departed vehicles cannot exhaust new notices during a long drive',()=>{
+ const episodes=createRoadContactEpisodes();
+ const driver=footprint(car(500,200)),near={...driver,kind:'tram',id:'near',route:null};
+ assert.equal(episodes.enter(near),true);
+ for(let i=0;i<256;i++){
+  episodes.observe(driver,[near]);
+  const passing={...near,id:'service/'+i};
+  assert.equal(episodes.enter(passing),true);
+  episodes.observe(driver,[]);
+  assert.equal(episodes.enter(passing),false);
+ }
+ assert.equal(episodes.enter(near),false);
+ episodes.observe(driver,[{...near,x:1000}]);
+ assert.equal(episodes.enter(near),true);
+ assert.equal(episodes.enter({}),null);
+ episodes.reset();
+ assert.equal(episodes.enter(near),true);
+});
