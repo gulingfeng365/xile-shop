@@ -214,3 +214,21 @@ test('a newly blocked exit stops entry without trapping cars already on the rail
   assert.equal(guard(vehicle,enter,at(-64),[parked]),true);
  }
 });
+
+test('a crossing car cannot enter through the departing tram tail between frames',()=>{
+ const move=createAmbientMotion(),world={at:()=>null};
+ const train={kind:'tram',id:'tram/1/1/2',x:218,y:0,c:1,s:0,halfLength:204,halfWidth:23,level:'surface'};
+ const next={...train,x:230};
+ const start=car(0,-66.01),target=car(0,-58);
+ const frame=(v,t,b)=>move([v],t,{world,solid:[b],footprint})[0];
+ assert.equal(stationaryRoadOverlap(footprint(start),train),false);
+ assert.equal(stationaryRoadOverlap(footprint(target),next),false);
+ frame(start,0,train);
+ const guarded=frame(target,40,next);
+ assert.ok(guarded.y< -65.95);
+ assert.ok(frame(target,80,{...next,x:242}).y>guarded.y);
+ // A previous view cannot block a new world.
+ const reset=createAmbientMotion();
+ reset([start],0,{world,solid:[train],footprint});
+ assert.equal(reset([target],40,{world:{},solid:[next],footprint})[0].y,target.y);
+});

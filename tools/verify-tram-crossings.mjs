@@ -1,11 +1,11 @@
-// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--long] [--blocked-exit] [--step=40] [--phases=8]
+// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--long] [--blocked-exit] [--jitter] [--step=40] [--phases=8]
 // Inject through-cars into the map, signal and two motion passes.
 import assert from 'node:assert/strict';
 import {trackScene,tramPriority} from '../site/city2d-boulevard.js';
 import {avenues,corridor,rail} from '../site/city2d-corridors.js';
 import {planRoads} from '../site/city2d-network.js';
 import {roadSignalGround,signalPhase} from '../site/city2d-streets.js';
-import {createRoadClearance,ordinaryApproachGuard,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
+import {createRoadClearance,ordinaryApproachGuard,roadVehicleContact,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
 import {streetTop} from '../site/city2d-grid.js';
 const ctx=new Proxy({orbit:0},{get:(c,k)=>c[k]??(()=>{})});
@@ -18,7 +18,28 @@ const approach=long?520:405,exit=long?400:310;
 // Street fleet vehicles longer than a truck use the inner lane.
 const lengths=['v-coach','v-moon','v-crane','v-steel','v-mixer','v-cool','v-water','v-box','v-cycle','v-crate'];
 const blockedExit=process.argv.includes('--blocked-exit');
-const summary={step,phases,long,blockedExit,sites:0,cars:0,hits:0,held:0,red:0,longest:0};
+const jitter=process.argv.includes('--jitter');
+// Repeat the same sequence for deterministic frame-drop regressions.
+function* frames(start,limit){
+ const pattern=[16,17,33,50,16,100,17,200,33,83,16,40,125,33,20,167];
+ let dt=0,index=start%pattern.length;
+ for(let t=0;t<=limit;t+=dt){
+  yield [t,dt];
+  dt=jitter?pattern[index++%pattern.length]:step;
+ }
+}
+// Match by rail and bounded travel, independent of the motion cache IDs.
+function trainContact(solid,previous,from,to,dt){
+ return solid.some(b=>{
+  if(stationaryRoadOverlap(to,b))return true;
+  if(!from)return false;
+  const a=previous.find(q=>q.c===b.c&&q.y===b.y&&q.halfLength===b.halfLength&&
+   Math.abs(q.x-b.x)<=dt*.48+1e-5);
+  if(!a)return false;
+  return !!roadVehicleContact([a],from,{...to,x:to.x-(b.x-a.x)});
+ })
+}
+const summary={step:jitter?'variable':step,phases,long,blockedExit,sites:0,cars:0,hits:0,held:0,red:0,longest:0};
 function makeSite(road,n){
  const tileAt=i=>{
   const avenue=corridor(i,road.j);
@@ -30,12 +51,14 @@ function makeSite(road,n){
  const tiles=[tileAt(i-1),tile,tileAt(i+1)].filter(p=>p.avenue?.tram);
  const world={at:()=>tile},memo=new Map();
  function frame(t){
-  const key=t%6400;
+  // Keep actual cycle IDs for relative sweeps across a phase wrap.
+  const key=t;
   if(memo.has(key))return memo.get(key);
   const actors=[];
   for(const q of tiles)trackScene(ctx,q,key,null,actors);
   const buses=tramPriority(actors,key),solid=actors.map(a=>a.tramBody).filter(Boolean);
   const result={solid,buses};
+  if(memo.size>=6400)memo.clear();
   memo.set(key,result);return result
  }
  return {node,tile,world,frame,i}
@@ -46,7 +69,8 @@ function drive(site,d,lane,start,style){
  const x=node.x-lane*d,route='v'+i+'/0/'+d;
  let hit=false,prior=null,entered=false,blockedAt=null;
  const parked={x,y:node.y+d*170,c:0,s:d,halfLength:43,halfWidth:18,kind:'car',level:'surface',parked:true};
- for(let t=0;t<=(blockedExit?48000:32000);t+=step){
+ let previousTrains;
+ for(const [t,dt] of frames(start,blockedExit?48000:32000)){
   const time=start+t,{solid,buses}=frame(time),lights=signalPhase(time);
   const target={x,y:node.y+d*(-approach+.18*t),d,axis:1,style,angle:d*Math.PI/2,route,outer:lane===108};
   // The player parks across the exit only after this vehicle has
@@ -65,8 +89,9 @@ function drive(site,d,lane,start,style){
    assert.ok(!stationaryRoadOverlap(b,parked));
   }
   if(!entered&&nose> -node.bars[1]-4+1e-6){entered=true;if(lights[1]!==2)summary.red++}
-  if(solid.some(train=>stationaryRoadOverlap(b,train)))hit=true;
-  if(prior){assert.ok((b.y-prior.y)*d>=-1e-6);assert.ok(Math.abs(b.y-prior.y)<=.245*step+1e-5)}
+  if(trainContact(solid,previousTrains,prior,b,dt))hit=true;
+  previousTrains=solid;
+  if(prior){assert.ok((b.y-prior.y)*d>=-1e-6);assert.ok(Math.abs(b.y-prior.y)<=.245*dt+1e-5)}
   prior=b;
   if((b.y-node.y)*d>exit){
    if(blockedExit)assert.ok(blockedAt!==null&&t-blockedAt>=8000);
@@ -83,7 +108,8 @@ function platoon(site,start,speed,spacing){
   cars.push({x:node.x-d*lane,y:node.y-d*(approach+k*spacing),d,axis:1,outer:lane===108,
    style:long&&lane===36?lengths[k]:['truck','compact','sedan'][k],angle:d*Math.PI/2,route:'v'+i+'/'+lane+'/'+d+'/'+k});
  }
- for(let t=0;t<=80000;t+=step){
+ let previousTrains;
+ for(const [t,dt] of frames(start,80000)){
   const time=start+t,{solid,buses}=frame(time),lights=signalPhase(time);
   const canAdvance=ordinaryApproachGuard(new Map([[tile,{node,lights}]]));
   const targets=cars.filter(c=>!ahead.has(c.route)).map(c=>({...c,y:c.y+c.d*t*speed}));
@@ -94,17 +120,18 @@ function platoon(site,start,speed,spacing){
   for(const car of moved){
    const b=footprint(car),previous=active.get(b.route),d=car.d;
    const fail=reason=>{throw Error(JSON.stringify({reason,i,start,speed,spacing,t,b,previous,solid}))};
-   if(solid.some(train=>stationaryRoadOverlap(b,train)))fail('tram overlap');
+   if(trainContact(solid,previousTrains,previous,b,dt))fail('tram overlap');
    if(bodies.some(other=>stationaryRoadOverlap(b,other)))fail('car overlap');
    if(previous){
     const delta=(b.y-previous.y)*d;
-    if(delta< -1e-5||delta>.245*step+1e-5)fail('position jump');
+    if(delta< -1e-5||delta>.245*dt+1e-5)fail('position jump');
     const bar=-node.bars[1]-4+1e-5;
     if((previous.y-node.y)*d+previous.halfLength<=bar&&(b.y-node.y)*d+b.halfLength>bar&&lights[1]!==2)fail('red');
    }
    bodies.push(b);active.set(b.route,b);
    if((b.y-node.y)*d>exit)ahead.add(b.route);
   }
+  previousTrains=solid;
   if(ahead.size===cars.length)return t;
  }
  throw Error('stalled '+JSON.stringify([i,start,speed,spacing,[...active].map(([key,b])=>[key,b.y-node.y])]));

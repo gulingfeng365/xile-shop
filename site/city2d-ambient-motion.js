@@ -183,11 +183,25 @@ export function parkTurnStep(turn,car,dt){
 const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
 export function createAmbientMotion(){
  const previous=new Map();
- let lastTime=null,scope=null;
+ let lastTime=null,scope=null,priorTrams=new Map();
  return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
-  if(world!==scope){previous.clear();lastTime=null;scope=world}
+  if(world!==scope){previous.clear();priorTrams.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
+  // A tram tail clearing between two samples must not release a car
+  // for the whole preceding interval. Compare both bodies in motion.
+  const continuous=lastTime!==null&&now>lastTime&&now-lastTime<=200;
+  const movingTrams=[],nextTrams=new Map();
+  for(const b of solid){
+   if(b?.kind!=='tram'||!b.id)continue;
+   const prior=priorTrams.get(b.id);
+   nextTrams.set(b.id,b);
+   if(!continuous||!prior||prior.c!==b.c||prior.y!==b.y||
+      Math.abs(prior.halfLength-b.halfLength)>1e-6)continue;
+   const distance=(b.x-prior.x)*b.c;
+   if(distance>0&&distance<=96+1e-5)movingTrams.push({from:prior,to:b});
+  }
+  priorTrams=nextTrams;
   lastTime=now;
   // Keep the front and rear of a vertical vehicle on the lower deck
   // while either end is beneath the expressway. Only ambient pairs
@@ -459,6 +473,7 @@ export function createAmbientMotion(){
     if(obstacles.some(o=>taperConflict(b,o))||committed.some(q=>taperConflict(b,q.to)))return false;
     const paddedObstacles=obstacles.map(o=>neighbor(b,o));
     return rule(signalActor,entry.body,b,obstacles,committed)&&!roadVehicleContact(paddedObstacles,entry.body,b)&&
+     !movingTrams.some(q=>passing(entry.body,b,q.from,q.to))&&
      !reserving.some(group=>group.some(q=>passing(entry.body,b,q,q)))&&
      !committed.some(q=>passing(entry.body,b,q.from,neighbor(b,q.to)));
    };
