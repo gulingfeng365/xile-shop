@@ -4,7 +4,7 @@ import {connections} from './city2d-hubs.js';
 import {upright as stand,groundPitch,screenLift} from './city2d-projection.js';
 import {streetCar} from './city2d-fleet.js';
 import {express,pavement,section,railClock,railways,railY,rail} from './city2d-corridors.js';
-import {transitVehicle,tramSet,tramLength,tramGroundBody,models} from './city2d-vehicles.js';
+import {transitVehicle,tramSet,tramLength,tramGroundBody,tramFrame,tramOffset,models} from './city2d-vehicles.js';
 import {signalPhase,boulevardSideZebraY,roadSignalGround} from './city2d-streets.js';
 const cream='#fff0c9',ink='#24463f',gold='#efb758';
 function rect(c,x,y,w,h,color,r=0){
@@ -227,31 +227,21 @@ export function trackScene(c,tile,t,direction,actors,lights){
   for(const d of [-1,1]){
    if(direction===d)continue;
    const clock=railClock(t,d);
-   const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
-   const travel=f*f*(3-2*f)*1260;
-   for(const offset of [0]){
-    const u=((631+(4-road.n)*840+travel*d)%1260+1260)%1260;
-    if(u>=840)continue;
-    const v=railY(d);
-    const open=clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
-    const doors=road.station&&Math.abs(u-631)<1?open:0;
-    if(actors){
-     const x=tile.x+u,y=tile.y+v;
-     const left=tile.x+(road.edge<0?360:0);
-     const tramBody=tramGroundBody(x,y,d,road.edge?{left,right:left+480}:null);
-     // A vehicle advances one 1260-unit spacing per clock cycle. Cancel
-     // that wrap so crossing a tile or a dwell boundary keeps its identity.
-     if(tramBody){
-      const slot=Math.round((u+road.n*840-631-travel*d)/1260)-d*clock.cycle;
-      tramBody.id='tram/'+road.city+'/'+d+'/'+slot
-     }
-     actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,draw:()=>{
-      c.save();
-      if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}
-      tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()
-     }})
-    }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors)
-   }
+   const frame=tramFrame(road.n,clock,d,road.station);
+   if(!frame)continue;
+   const {u,slot,doors}=frame,v=railY(d);
+   if(actors){
+    const x=tile.x+u,y=tile.y+v;
+    const left=tile.x+(road.edge<0?360:0);
+    const clip=road.edge?{left,right:left+480}:null;
+    const tramBody=tramGroundBody(x,y,d,clip);
+    if(tramBody)tramBody.id='tram/'+road.city+'/'+d+'/'+slot;
+    actors.push({x,y,range:310,long:true,rx:tramLength/2,ry:23,tramBody,tramFrame:frame,tramClip:clip,draw:()=>{
+     c.save();
+     if(road.edge){c.beginPath();c.rect(left,tile.y,480,720);c.clip()}
+     tramSet(c,x,y,d,color,clock.waiting?0:t,doors);c.restore()
+    }})
+   }else tramSet(c,u,v,d,color,clock.waiting?0:t,doors)
   }
   for(const x of [30,280,534,797]){
    c.save();upright(c,x,rail.mid);rect(c,x-2,rail.mid-93,4,93,'#45534b',1);line(c,x-8,rail.mid-93,x+8,rail.mid-93,ink,3);c.restore()
@@ -382,4 +372,23 @@ export function subwayScene(c,station,t,ownerMetroTime){
  rect(c,105,420,146,49,route.color,6);label(c,178,445,'站内换乘 →',cream,18);
  rect(c,330,500,180,52,ink,6);label(c,420,526,'出口  A　↑',cream,20);
  c.restore()
+}
+
+// Reserve the next 1.6 seconds across both rails for approaching vehicles.
+// Leave the painted, clipped physical hull untouched.
+export function tramPriority(actors,t){
+ if(!Number.isFinite(t))return [];
+ const groups=[];
+ for(const a of actors){
+  const b=a.tramBody,frame=a.tramFrame;
+  if(!b||!frame)continue;
+  const d=b.c,next=railClock(t+1600,d),cycles=next.cycle-railClock(t,d).cycle;
+  const end=tramOffset(next,d,cycles%2?!frame.intermediate:frame.intermediate);
+  const delta=d*1260*cycles+end-frame.shift;
+  const left=Math.max(a.tramClip?.left??-Infinity,Math.min(a.x,a.x+delta)-tramLength/2);
+  const right=Math.min(a.tramClip?.right??Infinity,Math.max(a.x,a.x+delta)+tramLength/2);
+  groups.push([{...b,x:(left+right)/2,y:b.y-d*rail.offset,
+   halfLength:(right-left)/2,halfWidth:b.halfWidth+rail.offset}])
+ }
+ return groups
 }

@@ -3,7 +3,7 @@ import {npcHousehold} from './city2d-vehicle-owner.js';
 // never summon; players may take over a regular street car in person.
 import {parkingBays,layout,throughLane} from './city2d-streets.js';
 import {rail,railClock,railY} from './city2d-corridors.js';
-import {models,transitPassengerDoorSides,transitDoorSlots} from './city2d-vehicles.js';
+import {tramFrame,tramSpacing,models,transitPassengerDoorSides,transitDoorSlots} from './city2d-vehicles.js';
 import {catalog} from './city2d-catalog.js';
 import {column,row} from './city2d-region.js';
 import {colors} from './city2d-fleet.js';
@@ -73,14 +73,10 @@ export function cityBusDoorSlots(){
 
 export function tramPose(tile,ms,dir=1){
  if(!tile?.avenue?.tram)return null;
- const clock=railClock(ms,dir);
- const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
- const travel=f*f*(3-2*f)*1260;
- const u=((631+(4-(tile.avenue.n||0))*840+travel*dir)%1260+1260)%1260;
- if(u>=840)return null;
- const open=clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
- const doors=tile.avenue.station&&Math.abs(u-631)<1?open:0;
- return {x:tile.x+u,y:tile.y+railY(dir),u,dir,doors,waiting:clock.waiting,phase:clock.phase,mode:'有轨电车'};
+ const clock=railClock(ms,dir),frame=tramFrame(tile.avenue.n??0,clock,dir,tile.avenue.station);
+ if(!frame)return null;
+ const {u,doors}=frame,x=tile.x+u;
+ return {x,y:tile.y+railY(dir),boardingX:x-tramSpacing,u,dir,doors,waiting:clock.waiting,phase:clock.phase,mode:'有轨电车'};
 }
 
 function bayWorld(tile,bay){

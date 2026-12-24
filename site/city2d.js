@@ -101,11 +101,11 @@ const exterior=()=>trainRide&&!canvas.dataset.cabin;
 import {restoreResidentialLot,corridorLabel} from './city2d-housing-return.js';
 import {residentialUnits} from './city2d-residential-units.js';
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
-import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
+import {tramPriority,boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
 import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js';
 import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
 import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
-import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
+import {models,beams,transitVehicle,tramGroundBody,tramLength,tramOffset,tramSpacing} from './city2d-vehicles.js';
 const manageQueues=junctionTraffic();
 import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
 import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
@@ -2348,14 +2348,19 @@ function draw(t){
    }
    const combatSolids=[...combatParkedVehicles.values()].filter(record=>record.key!==drivingRegistered)
     .map(record=>localRoadBody({...record.spot,angle:record.spot.heading,style:cars[record.model][4],depotKey:record.key})).filter(Boolean);
-   const solid=[...obstacles,...crossers,...combatSolids,...localBuses.map(localRoadBody).filter(Boolean)];
-   // Use this frame's clipped train bodies before either traffic pass.
-   // The driven cab is already excluded by trackScene.
-   if(world63OwnerPlay)for(const a of actors)if(a.tramBody)solid.push(a.tramBody);
+   const queueSolids=[...obstacles,...crossers,...combatSolids,...localBuses.map(localRoadBody).filter(Boolean)];
+   // Only the motion pass sees the train. Applying braking to the
+   // upstream queue as well can leave vehicles stranded on the rails.
+   let solid=queueSolids;
+   if(world63OwnerPlay)for(const a of actors)if(a.tramBody){
+    if(solid===queueSolids)solid=queueSolids.slice();
+    solid.push(a.tramBody)
+   }
    const busPriority=world63OwnerPlay&&society?.roadClockPaused()===false?busRightOfWay(localBuses,busPhase,{
     world,sample:silverTraffic,footprint:localRoadBody,
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
-   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,solid,ambientTime,localRoadBody,forcedStop,world,berths),
+   if(world63OwnerPlay)busPriority.push(...tramPriority(actors,roadTime));
+   const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,queueSolids,ambientTime,localRoadBody,forcedStop,world,berths),
     ambientTime,{world,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
@@ -9162,7 +9167,7 @@ function nearbyBoardableTram(){
  if(!Number.isFinite(ms))return null;
  for(const dir of [-1,1]){
   const tram=tramPose(tile,ms,dir);
-  if(tram&&tram.doors>=.6&&(y-tram.y)*dir>0&&tile.avenue.stops[tile.avenue.station.index+dir]&&Math.hypot(tram.x-x,tram.y-y)<92&&
+  if(tram&&tram.doors>=.6&&(y-tram.y)*dir>0&&tile.avenue.stops[tile.avenue.station.index+dir]&&Math.hypot(tram.boardingX-x,tram.y-y)<92&&
    roadBodies.some(b=>b.kind==='tram'&&b.c===dir&&Math.hypot(b.x-tram.x,b.y-tram.y)<.01))return {...tram,departure:ms};
  }
  return null;
@@ -9175,16 +9180,15 @@ function updateStreetTramRide(manual=false){
  const {dir,departure}=ride;
  ride.originX??=ride.x;
  const clock=railClock(ms,dir),cycles=clock.cycle-railClock(departure,dir).cycle;
- // Two 1260-unit runs separate stations. A suspended tab may miss the entire door window.
+ // A suspended tab may miss the entire door window between stations.
  const arrived=cycles>2||cycles===2&&clock.phase>=.3;
- const f=Math.min(1,Math.max(0,(clock.phase-4)/12));
- const expected=ride.originX+dir*1260*(arrived?2:cycles+f*f*(3-2*f));
+ const expected=ride.originX+(arrived?dir*2520:dir*1260*cycles+tramOffset(clock,dir,cycles===1)-tramSpacing);
  const tile=world.at(expected,ride.y);
  // At the next stop the same opening phase repeats exactly two cycles later.
  const tram=tramPose(tile,arrived?departure:ms,dir);
  if(!tram||Math.abs(tram.x-expected)>.01||tram.y!==ride.y)return false;
  ride.lastMs=ms;
- x=ride.x=tram.x;y=ride.y=tram.y;
+ ride.x=tram.x;x=tram.boardingX;y=ride.y=tram.y;
  canvas.dataset.passenger='有轨电车';
  if((manual||arrived)&&tram.doors>=.6&&tile.avenue.station){
   const px=tile.x+631,py=tile.y+rail.mid+dir*rail.platform;

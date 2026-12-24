@@ -223,6 +223,9 @@ export function ordinaryApproachGuard(rules){
     // A sidewalk foot is an axis-aligned box, not a vehicle crossing
     // every lane. Keep real path conflicts, including a body protruding
     // from the curb. A pedestrian on the carriageway still has priority.
+    // A train cannot turn across adjacent lanes. Check this vehicle's
+    // crossing lane instead of holding the entire signal box.
+    if(q.kind==='tram'&&axis===1)return Math.abs(q.x-to.x)<=across+extent(to,0)+3;
     if(q.kind==='pedestrian'&&q.roadPlace===null)
      return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
     if(merge&&(axis?q.s:q.c)*d>.6&&(q[v]-node[v])*d*(axis?-1:1)>0)return true;

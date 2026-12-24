@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {trackScene} from '../site/city2d-boulevard.js';
+import {trackScene,tramPriority} from '../site/city2d-boulevard.js';
 import {railY,avenues,corridor} from '../site/city2d-corridors.js';
-import {tramLength} from '../site/city2d-vehicles.js';
+import {tramLength,tramSpacing} from '../site/city2d-vehicles.js';
 import {createRoadContactEpisodes,createRoadClearance,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
 
 const src=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
-const start=src.indexOf('const solid=[...obstacles,...crossers,...combatSolids');
+const start=src.indexOf('const queueSolids=[...obstacles,...crossers,...combatSolids');
 const end=src.indexOf('const busPriority=',start);
 assert.ok(start>0&&end>start);
 const solids=runInNewContext('(actors,world63OwnerPlay=true)=>{const obstacles=[],crossers=[],combatSolids=[],localBuses=[],localRoadBody=v=>v;'+src.slice(start,end)+'return solid}');
@@ -24,7 +24,7 @@ const footprint=v=>({...roadVehicleFootprint(v),level:v.level??'surface',kind:'c
 const car=(x,y,level='surface')=>({x,y,angle:Math.PI/2,route:'v1/tram-check',axis:1,d:1,style:'sedan',level});
 test('scheduled trams reach ambient traffic in the same frame',()=>{
  const actors=scene(0,-1);
- const train=actors.find(a=>a.x===4*840+631).tramBody;
+ const train=actors.find(a=>a.x===4*840+631+tramSpacing).tramBody;
  const solid=solids([{draw(){}},...actors]);
  assert.ok(solid.includes(train));
  assert.equal(solids(actors,false).length,0);
@@ -36,7 +36,7 @@ test('scheduled trams reach ambient traffic in the same frame',()=>{
 });
 test('a road car brakes for the painted tram and moves again when it leaves',()=>{
  const solid=solids(scene(0,-1));
- const clear=createRoadClearance(),x=4*840+631;
+ const clear=createRoadClearance(),x=4*840+631+tramSpacing;
  const train=scene(0,-1).find(a=>a.x===x).tramBody;
  let held;
  for(let t=0;t<=1400;t+=40){
@@ -56,7 +56,7 @@ test('one contact identity across tile and clock boundaries in either direction'
   const offset=d===1?0:2800;
   for(let t=0;t<=6460;t+=20){
    const list=scene(t+6400-offset,-d,[2,3,4,5,6,7]).filter(a=>a.tramBody);
-   const train=list.find(a=>Math.abs(a.x-(prior?.x??3991))<10);
+   const train=list.find(a=>Math.abs(a.x-(prior?.x??(4*840+631+tramSpacing)))<11);
    assert.ok(train,JSON.stringify({d,t,x:prior?.x,list:list.map(a=>a.x)}));
    assert.ok(Math.abs(train.tramBody.halfLength-tramLength/2)<1e-8);
    assert.equal(tracker.enter(train.tramBody),t===0);
@@ -64,5 +64,31 @@ test('one contact identity across tile and clock boundaries in either direction'
   }
   tracker.observe(footprint(car(prior.x,prior.y+300)),[prior.tramBody]);
   assert.equal(tracker.enter(prior.tramBody),true);
+ }
+});
+
+test('swept reservation includes the whole train across a cycle boundary',()=>{
+ const actors=scene(6200,-1),before=JSON.stringify(actors);
+ const groups=tramPriority(actors,6200);
+ assert.equal(groups.length,actors.filter(a=>a.tramBody).length);
+ assert.deepEqual(tramPriority(actors,null),[]);
+ for(const actor of actors){
+  if(!actor.tramBody)continue;
+  const [sweep]=groups.find(([b])=>b.id===actor.tramBody.id);
+  for(let t=6200;t<=7800;t+=40){
+   const later=scene(t,-1,[2,3,4,5,6,7]).find(a=>a.tramBody?.id===actor.tramBody.id);
+   assert.ok(later);
+   assert.ok(Math.abs(later.x-sweep.x)+tramLength/2<=sweep.halfLength+1e-7);
+  }
+ }
+ assert.equal(JSON.stringify(actors),before);
+});
+test('no obstacle extends past a clipped corridor end',()=>{
+ for(const n of [0,71])for(let t=0;t<6400;t+=80){
+  const actors=scene(t,null,[n]);
+  for(const b of [...solids(actors),...tramPriority(actors,t).flat()]){
+   assert.ok(b.x-b.halfLength>=840*n+(n===0?360:0)-1e-7);
+   assert.ok(b.x+b.halfLength<=840*n+(n===0?840:480)+1e-7);
+  }
  }
 });

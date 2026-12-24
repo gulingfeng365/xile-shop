@@ -320,6 +320,28 @@ export const transitSize={
  '地铁':[344,54,68], '城际':[398,56,71], '渡轮':[168,54,36]
 };
 export const tramSpacing=138,tramLength=tramSpacing*2+transitSize['有轨电车'][0];
+// The western car serves the original platform at x=631. The intermediate
+// halt shifts the other way to leave both crossing lanes clear. Timetable
+// and station-to-station distance remain two cycles and 2520 units.
+export function tramOffset(clock,d,intermediate=false){
+ const f=Math.min(1,Math.max(0,(clock.phase-4)/12)),travel=f*f*(3-2*f);
+ const shift=intermediate?-tramSpacing:tramSpacing;
+ return d*1260*travel+shift*(1-2*travel)
+}
+export function tramFrame(n,clock,d,station=false){
+ if(!Number.isFinite(clock.phase)||!Number.isFinite(n))return null;
+ // The minimum spacing of the two families exceeds one 840-unit tile.
+ for(const intermediate of [false,true]){
+  const shift=tramOffset(clock,d,intermediate);
+  const raw=631+(4-n)*840+(intermediate?1260:0)+shift;
+  const wrap=Math.floor(raw/2520),u=raw-wrap*2520;
+  if(u>=840)continue;
+  const slot=(intermediate?1:0)-2*wrap-d*clock.cycle;
+  const doors=station&&!intermediate&&clock.waiting?Math.min(1,clock.phase*2,(4-clock.phase)*2):0;
+  return {u,slot,intermediate,shift,doors}
+ }
+ return null
+}
 // The articulated set and its bellows occupy one continuous ground footprint.
 // At the end of a corridor only the part actually painted in the edge clip exists.
 export function tramGroundBody(x,y,d,edge=null){
