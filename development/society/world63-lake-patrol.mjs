@@ -21,7 +21,7 @@ const bounded=(p,a)=>p.cid===a.cid&&(p.generation??1)===a.generation&&integer(p.
  !p.incident&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.combatKnockdown&&!p.ride&&!p.tram&&!p.busRide&&!p.railJourney&&
  !p.metro2Journey&&!p.coastRide&&!p.serverDrive&&!['custody','criminalHold','sentence'].includes(p.armory?.case?.stage);
 
-export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath}={}){
+export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence}={}){
  if(!national||!trial?.uid||!trial.cid||!integer(trial.generation)||!trial.generation||
     !db?.prepare||!db.batch||typeof sessionActor!=='function'||typeof clearPath!=='function'||
     !/^[0-9a-f]{64}$/.test(digest)||!world?.at)return null;
@@ -127,13 +127,18 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath}=
    if(a.lakeTick&&(!session||!a.lakeTick.current()))return fail('revoked');
    const sessionCheck=session?' AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>?)':'';
    const sessionArgs=session?[session,uid,new Date().toISOString()]:[];
+   // Optional internal isolated writer-clock gate. The existing public
+   // candidate retains its original semantics. No HTTP caller can supply
+   // this factory capability or any SQL.
+   const gate=commitFence?commitFence({a,row,head,version}):{sql:'',args:[]};
+   if(!gate||typeof gate.sql!=='string'||!Array.isArray(gate.args))return fail('clock-fence-unavailable');
    await db.batch([
     db.prepare(`INSERT INTO society_receipts VALUES('',?,'tick',0,CASE WHEN
      EXISTS(SELECT 1 FROM world63_bus_motion WHERE `+scope+` AND seq=? AND receipt=? AND x=? AND y=? AND world_ms=? AND motion_ms=?)
      AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND body=?)
-     AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)${sessionCheck}
+     AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)${sessionCheck}${gate.sql}
      THEN ? ELSE -1 END,?)`).bind(receipt,...keys,row.seq,row.receipt,row.x,row.y,row.world_ms,row.motion_ms,
-      uid,row.person,a.expectedVersion,head,...sessionArgs,version,c.worldMs),
+      uid,row.person,a.expectedVersion,head,...sessionArgs,...gate.args,version,c.worldMs),
     db.prepare('UPDATE world63_bus_motion SET seq=?,receipt=?,world_ms=?,motion_ms=?,x=?,y=? WHERE '+scope)
      .bind(sequence,receipt,c.worldMs,c.motionMs,x,y,...keys),
     ...(next===p?[]:[db.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='people' AND entity_id=?")
