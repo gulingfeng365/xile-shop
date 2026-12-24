@@ -2409,7 +2409,7 @@ function draw(t){
     view:v=>v.x>cam.left-900&&v.x<cam.right+900&&v.y>cam.top-900&&v.y<cam.bottom+900}):[];
    if(world63OwnerPlay)busPriority.push(...tramPriority(actors,roadTime));
    const moving=world63OwnerPlay?moveAmbientTraffic(keepRoadClear(scheduled,queueSolids,ambientTime,localRoadBody,forcedStop,world,berths),
-    ambientTime,{world,footprint:localRoadBody,solid,busPriority,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
+    ambientTime,{world,footprint:localRoadBody,solid,busPriority,roadTime,berths,resumeGround:resumeAmbientGround,aidStops:roadsideChecks,canAdvance:ordinaryApproachGuard(rules),
      panic:(vehicle,now)=>gunshotPanic.sample(vehicle,now),
      isVisible:v=>v.x>cam.left-120&&v.x<cam.right+120&&v.y>cam.top-120&&v.y<cam.bottom+120}):scheduled;
    if(hijackedCar?.route){

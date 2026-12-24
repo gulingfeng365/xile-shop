@@ -183,10 +183,16 @@ export function parkTurnStep(turn,car,dt){
 const streetRoute=/^(?:[hv][0-9]+\/-?[0-9]+|a[0-9]+\/-?[0-9]+\/[0-9]+)\/-?1$/;
 export function createAmbientMotion(){
  const previous=new Map();
- let lastTime=null,scope=null,priorTrams=new Map();
- return (actors,now,{world,footprint,solid=[],busPriority=[],canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
+ let lastTime=null,lastRailTime=null,scope=null,priorTrams=new Map();
+ return (actors,now,{world,footprint,solid=[],busPriority=[],roadTime=now,canAdvance=()=>true,isVisible=()=>false,panic=null,aidStops=null,berths=[],resumeGround=null}={})=>{
   if(world!==scope){previous.clear();priorTrams.clear();lastTime=null;scope=world}
   if(!Number.isFinite(now)||typeof footprint!=='function')return [];
+  // A delayed clock response can slow visual traffic while scheduled
+  // trams keep their published phase. Use the longer crossing envelope
+  // until the visual estimate is advancing at the same pace again.
+  const railStep=Number.isFinite(roadTime)&&Number.isFinite(lastRailTime)?roadTime-lastRailTime:0;
+  const correcting=lastTime!==null&&railStep>0&&now-lastTime<railStep*.98;
+  lastRailTime=roadTime;
   const dt=lastTime===null?0:Math.max(0,Math.min(.20,(now-lastTime)/1000));
   // A tram tail clearing between two samples must not release a car
   // for the whole preceding interval. Compare both bodies in motion.
@@ -463,7 +469,7 @@ export function createAmbientMotion(){
     // At the slow approach speed of 92, a coach needs up to 4.46 s
     // to clear both rails. Shorten the hold once it can catch up.
     return (b.tramWindow==='slowLong')===longVehicle&&
-     back-catchUpGap+nominal*1.5<2*(entry.body.halfLength+b.halfWidth)+8
+     (correcting||back-catchUpGap+nominal*1.5<2*(entry.body.halfLength+b.halfWidth)+8)
    };
    const reserving=busPriority.map(group=>group.filter(b=>needsWindow(b)&&
     (!b.departureOnly||longBus&&b.longCrossing)&&near(entry.body,b,55)&&crossing(entry.body,b)))

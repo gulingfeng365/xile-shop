@@ -251,3 +251,21 @@ test('departed vehicles cannot exhaust new notices during a long drive',()=>{
  episodes.reset();
  assert.equal(episodes.enter(near),true);
 });
+
+test('a visual clock correction delays entry only until ordinary traffic catches up',()=>{
+ const run=lag=>{
+  const move=createAmbientMotion(),world={at:()=>null};
+  const train={kind:'tram',tramWindow:'slowLong',extended:true,c:1,s:0,
+   halfLength:204,halfWidth:73,level:'surface',x:0,y:0};
+  const start={...car(0,-205.01),style:'v-coach'};
+  const frame=(t,roadTime,y)=>move([{...start,y}],t,
+   {world,footprint,busPriority:[[train]],roadTime})[0];
+  frame(0,0,start.y);
+  const next=frame(34,lag?40:34,300);
+  const released=frame(74,lag?80:74,310);
+  assert.ok(released.y>next.y);
+  return next.y
+ };
+ assert.ok(run(true)<=-205);
+ assert.ok(run(false)>-205);
+});

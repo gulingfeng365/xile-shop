@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--long] [--blocked-exit] [--jitter] [--step=40] [--phases=8]
+// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--long] [--blocked-exit] [--jitter] [--clock-lag] [--step=40] [--phases=8]
 // Inject through-cars into the map, signal and two motion passes.
 import assert from 'node:assert/strict';
 import {trackScene,tramPriority} from '../site/city2d-boulevard.js';
@@ -18,6 +18,25 @@ const approach=long?520:405,exit=long?400:310;
 // Street fleet vehicles longer than a truck use the inner lane.
 const lengths=['v-coach','v-moon','v-crane','v-steel','v-mixer','v-cool','v-water','v-box','v-cycle','v-crate'];
 const blockedExit=process.argv.includes('--blocked-exit');
+const lag=process.argv.includes('--clock-lag');
+const {createTrafficClock}=lag?await import('../site/city2d-traffic-clock.js'):{};
+function phasesAt(start){
+ if(!lag)return elapsed=>start+elapsed;
+ const clock=createTrafficClock();
+ const stamp=ms=>({worldMs:Math.round(ms*1.5),rate:1.5,paused:false,protocol:'world63-dual-phase-v1',motionMs:ms,revision:1});
+ const base=64000+start-2000;
+ assert.ok(clock.observe(stamp(base),0));
+ assert.ok(clock.observe(stamp(base+600),2000,600));
+ let refresh=12000;
+ return elapsed=>{
+  if(elapsed>=refresh){
+   assert.ok(clock.observe(stamp(base+2000+refresh),2000+refresh));
+   refresh+=12000;
+  }
+  assert.equal(clock.phase(2000+elapsed),64000+start+elapsed);
+  return clock.visualPhase(2000+elapsed)-64000;
+ }
+}
 const jitter=process.argv.includes('--jitter');
 // Repeat the same sequence for deterministic frame-drop regressions.
 function* frames(start,limit){
@@ -39,7 +58,7 @@ function trainContact(solid,previous,from,to,dt){
   return !!roadVehicleContact([a],from,{...to,x:to.x-(b.x-a.x)});
  })
 }
-const summary={step:jitter?'variable':step,phases,long,blockedExit,sites:0,cars:0,hits:0,held:0,red:0,longest:0};
+const summary={step:jitter?'variable':step,phases,long,blockedExit,lag,sites:0,cars:0,hits:0,held:0,red:0,longest:0};
 function makeSite(road,n){
  const tileAt=i=>{
   const avenue=corridor(i,road.j);
@@ -69,17 +88,20 @@ function drive(site,d,lane,start,style){
  const x=node.x-lane*d,route='v'+i+'/0/'+d;
  let hit=false,prior=null,entered=false,blockedAt=null;
  const parked={x,y:node.y+d*170,c:0,s:d,halfLength:43,halfWidth:18,kind:'car',level:'surface',parked:true};
- let previousTrains;
+ const visual=phasesAt(start);
+ let previousTrains,lastVisual=start;
  for(const [t,dt] of frames(start,blockedExit?48000:32000)){
+  const ambient=visual(t),motionDt=ambient-lastVisual;
+  lastVisual=ambient;
   const time=start+t,{solid,buses}=frame(time),lights=signalPhase(time);
-  const target={x,y:node.y+d*(-approach+.18*t),d,axis:1,style,angle:d*Math.PI/2,route,outer:lane===108};
+  const target={x,y:node.y+d*(-approach+.18*(ambient-start)),d,axis:1,style,angle:d*Math.PI/2,route,outer:lane===108};
   // The player parks across the exit only after this vehicle has
   // crossed the signal bar. Remove the obstruction after eight seconds.
   const present=blockedAt!==null&&t-blockedAt<8000;
   const obstacles=present?[parked]:[];
-  const queued=clear([target],obstacles,time,footprint,null,world);
+  const queued=clear([target],obstacles,ambient,footprint,null,world);
   const canAdvance=ordinaryApproachGuard(new Map([[tile,{node,lights}]]));
-  const [car]=move(queued,time,{world,solid:present?[...solid,parked]:solid,footprint,busPriority:buses,canAdvance});
+  const [car]=move(queued,ambient,{world,roadTime:time,solid:present?[...solid,parked]:solid,footprint,busPriority:buses,canAdvance});
   assert.ok(car,'actor disappeared '+[x,d,lane,start,t]);
   const b=footprint(car);
   const nose=(b.y-node.y)*d+b.halfLength;
@@ -91,7 +113,7 @@ function drive(site,d,lane,start,style){
   if(!entered&&nose> -node.bars[1]-4+1e-6){entered=true;if(lights[1]!==2)summary.red++}
   if(trainContact(solid,previousTrains,prior,b,dt))hit=true;
   previousTrains=solid;
-  if(prior){assert.ok((b.y-prior.y)*d>=-1e-6);assert.ok(Math.abs(b.y-prior.y)<=.245*dt+1e-5)}
+  if(prior){assert.ok((b.y-prior.y)*d>=-1e-6);assert.ok(Math.abs(b.y-prior.y)<=.245*Math.min(200,motionDt)+1e-5)}
   prior=b;
   if((b.y-node.y)*d>exit){
    if(blockedExit)assert.ok(blockedAt!==null&&t-blockedAt>=8000);
@@ -108,13 +130,16 @@ function platoon(site,start,speed,spacing){
   cars.push({x:node.x-d*lane,y:node.y-d*(approach+k*spacing),d,axis:1,outer:lane===108,
    style:long&&lane===36?lengths[k]:['truck','compact','sedan'][k],angle:d*Math.PI/2,route:'v'+i+'/'+lane+'/'+d+'/'+k});
  }
- let previousTrains;
+ const visual=phasesAt(start);
+ let previousTrains,lastVisual=start;
  for(const [t,dt] of frames(start,80000)){
+  const ambient=visual(t),motionDt=ambient-lastVisual;
+  lastVisual=ambient;
   const time=start+t,{solid,buses}=frame(time),lights=signalPhase(time);
   const canAdvance=ordinaryApproachGuard(new Map([[tile,{node,lights}]]));
-  const targets=cars.filter(c=>!ahead.has(c.route)).map(c=>({...c,y:c.y+c.d*t*speed}));
-  const queued=clear(targets,[],time,footprint,null,world);
-  const moved=move(queued,time,{world,solid,footprint,busPriority:buses,canAdvance});
+  const targets=cars.filter(c=>!ahead.has(c.route)).map(c=>({...c,y:c.y+c.d*(ambient-start)*speed}));
+  const queued=clear(targets,[],ambient,footprint,null,world);
+  const moved=move(queued,ambient,{world,roadTime:time,solid,footprint,busPriority:buses,canAdvance});
   assert.equal(moved.length,targets.length,'cars disappeared '+[t,start,i]);
   const bodies=[];
   for(const car of moved){
@@ -124,7 +149,7 @@ function platoon(site,start,speed,spacing){
    if(bodies.some(other=>stationaryRoadOverlap(b,other)))fail('car overlap');
    if(previous){
     const delta=(b.y-previous.y)*d;
-    if(delta< -1e-5||delta>.245*dt+1e-5)fail('position jump');
+    if(delta< -1e-5||delta>.245*Math.min(200,motionDt)+1e-5)fail('position jump');
     const bar=-node.bars[1]-4+1e-5;
     if((previous.y-node.y)*d+previous.halfLength<=bar&&(b.y-node.y)*d+b.halfLength>bar&&lights[1]!==2)fail('red');
    }
