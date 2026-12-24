@@ -374,7 +374,8 @@ export function subwayScene(c,station,t,ownerMetroTime){
  c.restore()
 }
 
-// Reserve the next 1.6 seconds across both rails for approaching vehicles.
+// Reserve both rails for 1.6 s, with a separate 3 s envelope for slow
+// approaches. Applying the longer hold to every car can starve a lane.
 // Leave the painted, clipped physical hull untouched.
 export function tramPriority(actors,t){
  if(!Number.isFinite(t))return [];
@@ -382,13 +383,17 @@ export function tramPriority(actors,t){
  for(const a of actors){
   const b=a.tramBody,frame=a.tramFrame;
   if(!b||!frame)continue;
-  const d=b.c,next=railClock(t+1600,d),cycles=next.cycle-railClock(t,d).cycle;
-  const end=tramOffset(next,d,cycles%2?!frame.intermediate:frame.intermediate);
-  const delta=d*1260*cycles+end-frame.shift;
-  const left=Math.max(a.tramClip?.left??-Infinity,Math.min(a.x,a.x+delta)-tramLength/2);
-  const right=Math.min(a.tramClip?.right??Infinity,Math.max(a.x,a.x+delta)+tramLength/2);
-  groups.push([{...b,x:(left+right)/2,y:b.y-d*rail.offset,
-   halfLength:(right-left)/2,halfWidth:b.halfWidth+rail.offset}])
+  const d=b.c,cycle=railClock(t,d).cycle;
+  const sweep=ms=>{
+   const next=railClock(t+ms,d),cycles=next.cycle-cycle;
+   const end=tramOffset(next,d,cycles%2?!frame.intermediate:frame.intermediate);
+   const delta=d*1260*cycles+end-frame.shift;
+   const left=Math.max(a.tramClip?.left??-Infinity,Math.min(a.x,a.x+delta)-tramLength/2);
+   const right=Math.min(a.tramClip?.right??Infinity,Math.max(a.x,a.x+delta)+tramLength/2);
+   return {...b,x:(left+right)/2,y:b.y-d*rail.offset,
+    halfLength:(right-left)/2,halfWidth:b.halfWidth+rail.offset}
+  };
+  groups.push([sweep(1600),{...sweep(3000),extended:true,slowTramCrossing:true}]);
  }
  return groups
 }

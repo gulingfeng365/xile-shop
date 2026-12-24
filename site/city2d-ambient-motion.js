@@ -419,7 +419,8 @@ export function createAmbientMotion(){
    // The resumed target is relative to the current pose. Differencing
    // consecutive targets feeds the last slow step back as a speed cap.
    const freeSpeed=clearing.has(key)&&!wanted.parkTurn&&!world?.at?.(current.x,current.y)?.network?.closed?210:70;
-   const cruise=Math.min(ambientLimit(wanted,world),Math.max(street&&back>45?230:freeSpeed,nominal||130))*(scare?.scale||1);
+   const catchUpGap=45;
+   const cruise=Math.min(ambientLimit(wanted,world),Math.max(street&&back>catchUpGap?230:freeSpeed,nominal||130))*(scare?.scale||1);
    const resume=!!entry.held||(entry.speed??0)<cruise;
    const speed=resume?rampSpeed(entry.held?0:(entry.speed??0),cruise,dt,scare?TRAFFIC_ACCEL*1.35:street?270:TRAFFIC_ACCEL):cruise;
    const ratio=Math.min(1,dt*speed/Math.max(1e-7,Math.hypot(dx,dy)),dt*2.4/Math.max(1e-7,Math.abs(da)));
@@ -436,6 +437,9 @@ export function createAmbientMotion(){
    // it, rather than being frozen in front of the approaching bus.
    const longBus=current.bus&&entry.body.halfLength>=110;
    const reserving=busPriority.map(group=>group.filter(b=>
+    // Slow targets need a larger gap until their queue has advanced
+    // far enough to clear both tracks at normal acceleration.
+    (!b.slowTramCrossing||back-catchUpGap+nominal*1.5<2*(entry.body.halfLength+b.halfWidth)+8)&&
     (!b.departureOnly||longBus&&b.longCrossing)&&near(entry.body,b,55)&&crossing(entry.body,b)))
     .filter(group=>group.length&&!group.some(b=>overlap(entry.body,b)));
    const signalActor=clearing.has(key)&&wanted.bus?{...wanted,bus:false}:wanted;

@@ -1,5 +1,5 @@
-// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--step=40] [--phases=8]
-// Inject one through-car into the map, signal and two motion passes.
+// CITY_NATIONAL=1 node tools/verify-tram-crossings.mjs [--all] [--queues] [--step=40] [--phases=8]
+// Inject through-cars into the map, signal and two motion passes.
 import assert from 'node:assert/strict';
 import {trackScene,tramPriority} from '../site/city2d-boulevard.js';
 import {avenues,corridor,rail} from '../site/city2d-corridors.js';
@@ -56,6 +56,41 @@ function drive(site,d,lane,start,style){
  }
  return {hit,time:null}
 }
+function platoon(site,start,speed,spacing){
+ const {world,tile,node,frame,i}=site;
+ const clear=createRoadClearance(),move=createAmbientMotion();
+ const cars=[],active=new Map(),ahead=new Set();
+ for(const d of [-1,1])for(const lane of [36,108])for(let k=0;k<3;k++){
+  cars.push({x:node.x-d*lane,y:node.y-d*(405+k*spacing),d,axis:1,outer:lane===108,
+   style:['truck','compact','sedan'][k],angle:d*Math.PI/2,route:'v'+i+'/'+lane+'/'+d+'/'+k});
+ }
+ for(let t=0;t<=80000;t+=step){
+  const time=start+t,{solid,buses}=frame(time),lights=signalPhase(time);
+  const canAdvance=ordinaryApproachGuard(new Map([[tile,{node,lights}]]));
+  const targets=cars.filter(c=>!ahead.has(c.route)).map(c=>({...c,y:c.y+c.d*t*speed}));
+  const queued=clear(targets,[],time,footprint,null,world);
+  const moved=move(queued,time,{world,solid,footprint,busPriority:buses,canAdvance});
+  assert.equal(moved.length,targets.length,'cars disappeared '+[t,start,i]);
+  const bodies=[];
+  for(const car of moved){
+   const b=footprint(car),previous=active.get(b.route),d=car.d;
+   const fail=reason=>{throw Error(JSON.stringify({reason,i,start,speed,spacing,t,b,previous,solid}))};
+   if(solid.some(train=>stationaryRoadOverlap(b,train)))fail('tram overlap');
+   if(bodies.some(other=>stationaryRoadOverlap(b,other)))fail('car overlap');
+   if(previous){
+    const delta=(b.y-previous.y)*d;
+    if(delta< -1e-5||delta>.245*step+1e-5)fail('position jump');
+    const bar=-node.bars[1]-4+1e-5;
+    if((previous.y-node.y)*d+previous.halfLength<=bar&&(b.y-node.y)*d+b.halfLength>bar&&lights[1]!==2)fail('red');
+   }
+   bodies.push(b);active.set(b.route,b);
+   if((b.y-node.y)*d>310)ahead.add(b.route);
+  }
+  if(ahead.size===cars.length)return t;
+ }
+ throw Error('stalled '+JSON.stringify([i,start,speed,spacing,[...active].map(([key,b])=>[key,b.y-node.y])]));
+}
+const queues=process.argv.includes('--queues');
 const sample=new Set();
 for(const road of avenues.filter(a=>a.tram)){
  for(let n=0;n<72;n++){
@@ -63,7 +98,14 @@ for(const road of avenues.filter(a=>a.tram)){
   const site=makeSite(road,n);
   if(!site)continue;
   sample.add(n%3);
-  for(const lane of [36,108])for(const d of [-1,1]){
+  if(queues){
+   // Two directions, two lanes each and three different vehicle lengths.
+   for(const speed of [.12,.092,.18,.22])for(const spacing of [195,260])for(let p=0;p<phases;p++){
+    const start=Math.round(p*32000/phases);
+    summary.longest=Math.max(summary.longest,platoon(site,start,speed,spacing));
+    summary.cars+=12;
+   }
+  }else for(const lane of [36,108])for(const d of [-1,1]){
    for(const style of ['compact','sedan','truck'])for(let p=0;p<phases;p++){
     const start=Math.round(p*32000/phases);
     const result=drive(site,d,lane,start,style);
