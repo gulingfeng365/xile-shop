@@ -9190,11 +9190,19 @@ function updateStreetTramRide(manual=false){
  ride.lastMs=ms;
  ride.x=tram.x;x=tram.boardingX;y=ride.y=tram.y;
  canvas.dataset.passenger='有轨电车';
+ if(!tram.waiting)ride.blocked=false;
  if((manual||arrived)&&tram.doors>=.6&&tile.avenue.station){
   const px=tile.x+631,py=tile.y+rail.mid+dir*rail.platform;
-  if(walkable(px,py,0)){
-   x=px;y=py;streetTramRide=null;delete canvas.dataset.passenger;
+  // Stay on this platform, within the same boarding radius. Retry if
+  // traffic occupies every landing, including after a suspended frame.
+  const landing=[0,-24,24,-48,48,-72,72].map(dx=>px+dx)
+   .find(u=>walkable(u,py,0)&&!occupiedLanding(roadBodies,u,py));
+  if(landing!==undefined){
+   x=landing;y=py;streetTramRide=null;delete canvas.dataset.passenger;
    tell('已在'+tile.avenue.station.name+'站下车。');
+  }else if(!ride.blocked){
+   ride.blocked=true;
+   tell('站台暂时被占用，请稍候。');
   }
  }
  canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
@@ -9202,7 +9210,7 @@ function updateStreetTramRide(manual=false){
 }
 function alightStreetTram(){
  if(updateStreetTramRide(true))return true;
- tell('请等待电车到站开门。');
+ if(!streetTramRide?.blocked)tell('请等待电车到站开门。');
  return false;
 }
 function tryStreetCarjack(){

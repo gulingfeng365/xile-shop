@@ -8,10 +8,11 @@ import {avenues,corridor,rail,railClock} from '../site/city2d-corridors.js';
 import {trackScene} from '../site/city2d-boulevard.js';
 import {tramPose} from '../site/city2d-npc-street-mobility.js';
 import {tramOffset,tramSpacing} from '../site/city2d-vehicles.js';
+import {occupiedLanding} from '../site/city2d-traffic.js';
 const code=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const part=code.slice(code.indexOf('function nearbyBoardableTram('),code.indexOf('function alightStreetTram('));
 const ctx=new Proxy({orbit:0},{get:(target,k)=>target[k]??(()=>{})});
-const page={railClock,tramPose,tramOffset,tramSpacing,rail,canvas:{dataset:{}},
+const page={occupiedLanding,railClock,tramPose,tramOffset,tramSpacing,rail,canvas:{dataset:{}},
  walkable:()=>true,tell(){},society:{trafficTime:()=>page.time}};
 runInNewContext(part,page);
 const original=avenues.filter(a=>a.tram);
@@ -47,7 +48,7 @@ function sample(trip,elapsed){
  const {world,ride,x,y,id}=trip;
  if(trip.done)return;
  const ms=ride.departure+elapsed;
- Object.assign(page,{world,streetTramRide:ride,time:ms});
+ Object.assign(page,{world,streetTramRide:ride,time:ms,roadBodies:[]});
  const arrived=page.updateStreetTramRide();
  if(elapsed<12120){
   assert.equal(arrived,false);assert.equal(ride.lastMs,ms);
@@ -60,6 +61,33 @@ function sample(trip,elapsed){
   assert.equal(arrived,true);assert.equal(page.x,x+2520*ride.dir);assert.equal(page.y,y);
   trip.done=true;stats.arrivals++;
  }
+}
+// Check both directions. A temporary obstruction must not release a
+// passenger into a car or make the next station change on a later frame.
+for(const dir of [-1,1]){
+ const {world,x,y,ride}=trips.find(q=>q.ride.dir===dir);
+ const dest=x+dir*2520;
+ const body={x:dest,y,c:1,s:0,halfLength:110,halfWidth:24,level:'surface'};
+ const notices=[];
+ Object.assign(page,{world,streetTramRide:{...ride},time:ride.departure+12121,
+  roadBodies:[body],tell:msg=>notices.push(msg)});
+ assert.equal(page.updateStreetTramRide(),false);
+ assert.equal(page.updateStreetTramRide(),false);
+ assert.equal(notices.length,1);
+ assert.equal(page.canvas.dataset.passenger,'有轨电车');
+ page.time+=19000;
+ body.halfLength=30;
+ assert.equal(page.updateStreetTramRide(),true);
+ assert.equal(Math.abs(page.x-dest),48);
+ assert.equal(page.y,y);
+ assert.equal(occupiedLanding([body],page.x,y),false);
+ assert.equal(page.canvas.dataset.passenger,undefined);
+ page.streetTramRide={...ride};
+ page.time=ride.departure;
+ Object.assign(body,{x,level:'underpass'});
+ assert.equal(page.updateStreetTramRide(true),true);
+ assert.equal(page.x,x);
+ page.tell=()=>{};
 }
 const start=performance.now();
 if(live){
