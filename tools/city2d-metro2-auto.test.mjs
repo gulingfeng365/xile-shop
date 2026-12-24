@@ -37,7 +37,7 @@ test('mixed search retains a verified local metro when citywide planning exhaust
  const from={x:7893780,y:8350049},start={x:7894042,y:8350032},end={x:7843645,y:8347164};
  const plan=(blocked=false,bus=null,modes=['公交','地铁'])=>{
   let spent=false;
-  const ctx={...from,metro2AutoJourney,column,row,canPlanAtFeet:()=>true,
+  const ctx={...from,metro2AutoJourney,column,row,cross:false,canPlanAtFeet:()=>true,
    metroStreetGate:name=>name===metro2Stops[1]?start:end,
    walkingStationDistance:(a,b)=>spent||blocked?null:Math.hypot(a.x-b.x,a.y-b.y),
    newLongWalkingBudget:()=>null,tripPlanner:{sample(){spent=true;return {from,plan:bus??{kind:'pending'}}}},
@@ -47,6 +47,6 @@ test('mixed search retains a verified local metro when citywide planning exhaust
  assert.equal(plan().kind,'metro2');
  assert.equal(plan(true).kind,'pending');
  assert.equal(plan(false,null,['公交']).kind,'pending');
- const shorter={kind:'bus',accessProof:{distance:16},lastWalkDistance:10};
+ const shorter={kind:'bus',walkingDistance:26,accessProof:{distance:16},lastWalkDistance:10};
  assert.equal(plan(false,shorter),shorter);
 });
