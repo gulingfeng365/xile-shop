@@ -145,6 +145,14 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
  return {P,depth,face,stroke,ring,band,box,shade,wheel,side:ca>=0?1:-1,end:sa>=0?1:-1,
   visibleSide:Math.abs(ca),visibleEnd:Math.abs(sa)}
 }
+// The same physical lens bounds are used by the body paint and the light
+// emission. Keeping this in body coordinates prevents a second, displaced
+// lamp pair from appearing when the road camera foreshortens a vehicle.
+function carLampLens(w,h){
+ const from=9,to=w-6,bottom=h-6,top=h-3;
+ return {from,to,bottom,top,v:(from+to)/2,z:(bottom+top)/2}
+}
+function endLampStrip(glass){return {from:glass-6,to:glass-1,v:glass-3.5,z:15}}
 function lights(ctx,p,x,w,h,front,brake,movement){
  const {face,stroke}=p;
  const rect=(l,r,b,t,k,e=ink)=>face([[x,l,b],[x,r,b],[x,r,t],[x,l,t]],k,e,.65);
@@ -155,16 +163,17 @@ function lights(ctx,p,x,w,h,front,brake,movement){
  for(const d of [-1,1]){
   const powered=movement.beam==='low'||movement.beam==='high';
   rect(d*8,d*(w-3),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):brake?'#ff432b':powered?'#ff4e39':'#b94033');
-  rect(d*9,d*(w-6),h-6,h-3,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':powered?'#ff987c':'#fd8451',null);
+  const lens=carLampLens(w,h);
+  rect(d*lens.from,d*lens.to,lens.bottom,lens.top,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':powered?'#ff987c':'#fd8451',null);
   if(!front&&movement.reversing){
-   const [u,v]=p.P(x,d*Math.min(6,w-4),h-5);
+   const [u,v]=p.P(x,d*(4+Math.min(7,w-3))/2,h-5);
    const glow=ctx.createRadialGradient(u,v,0,u,v,8);
    glow.addColorStop(0,'#ffffffe0');glow.addColorStop(1,'#eff8ff00');
    ctx.fillStyle=glow;ctx.fillRect(u-8,v-8,16,16);
    rect(d*4,d*Math.min(7,w-3),h-7,h-3,'#fff',null);
   }
   if((brake||powered)&&!front){
-   const [u,v]=p.P(x,d*(w-7),h-5);
+   const [u,v]=p.P(x,d*lens.v,lens.z);
    const reach=brake?10:7,glow=ctx.createRadialGradient(u,v,0,u,v,reach);
    glow.addColorStop(0,brake?'#ff661cb0':'#ff573c90');glow.addColorStop(1,'#fe503000');
    ctx.fillStyle=glow;ctx.fillRect(u-reach,v-reach,reach*2,reach*2)
@@ -469,7 +478,8 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
     stroke([[u-3*end,2-glass,h-7],[u-3*end,glass-2,h-7]],'#b4dbca',3);
     for(const s of [-1,1]){
     const k=end>0?(detail.lowBeam?'#fffff2':'#fff8cc'):(detail.brake?'#ff7652':detail.lowBeam?'#ff563f':'#f95a39');
-    stroke([[u,s*(glass-6),15],[u,s*(glass-1),15]],k,detail.lowBeam||detail.brake?5:4)
+    const lens=endLampStrip(glass);
+    stroke([[u,s*lens.from,lens.z],[u,s*lens.to,lens.z]],k,detail.lowBeam||detail.brake?5:4)
    }
    }
   };
@@ -531,17 +541,32 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
 }
 
 // Warm twin cones share local ground coordinates with the lamps.
-export function beams(c,x,y,angle,style='sedan',mode='low',pitch=1){
- const [length,width]=Array.isArray(style)?style:models[style]||models.sedan;
+export function beams(c,x,y,angle,style='sedan',mode='low',pitch){
+ const coach=Array.isArray(style),[length,width,h]=coach?style:models[style]||models.sedan;
  const beam=beamFootprint(mode,length,width);
  if(!beam)return;
- const {start,end,spread,near,far,opacity}=beam;
- c.save();c.translate(x,y);c.scale(1,pitch);c.rotate(angle);c.globalCompositeOperation='screen';
+ const {start,end,spread,far,opacity}=beam;
+ const orbit=Number.isFinite(c.orbit)?c.orbit:0;
+ const bodyPitch=orbit?groundPitch:(pitch??(coach ? .43 : .54));
+ const roadPitch=orbit&&!c.flatOrbit?groundPitch:(pitch??1);
+ const {ca,sa}=vehiclePose(angle,orbit),rise=heightFactor(bodyPitch);
+ const lens=coach?endLampStrip(width-6):carLampLens(width,h);
+ // A raised lens is projected by exactly the same axes as shell(). Map
+ // its screen position back into the ground cone's coordinate system.
+ // The near edge follows the painted lens; the far edge stays on the road,
+ // with unchanged direction, spread and low/high beam reach.
+ const source=v=>{
+  const px=length*ca-v*sa,py=((length*sa+v*ca)*bodyPitch-lens.z*rise)/roadPitch;
+  return [px*ca+py*sa,-px*sa+py*ca]
+ };
+ c.save();c.translate(x,y);
+ if(orbit)stand(c);
+ c.scale(1,roadPitch);c.rotate(angle+orbit);c.globalCompositeOperation='screen';
  const glow=c.createLinearGradient(start,0,end,0);
  glow.addColorStop(0,opacity);glow.addColorStop(.4,'#ffe8a073');glow.addColorStop(1,'#fce59800');
  c.fillStyle=glow;
  for(const d of [-1,1]){
-  c.beginPath();c.moveTo(start,d*near-3);c.lineTo(end,d*far-spread);c.lineTo(end,d*far+spread);c.lineTo(start,d*near+3);c.fill()
+  c.beginPath();c.moveTo(...source(d*lens.v-1.5));c.lineTo(end,d*far-spread);c.lineTo(end,d*far+spread);c.lineTo(...source(d*lens.v+1.5));c.fill()
  }
  c.restore()
 }
