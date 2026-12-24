@@ -302,6 +302,30 @@ export function dockLegacyRailConfirmation(control,desktop,handheld,layout){
  const place=()=>{const next=layout.matches?handheld:desktop;if(control.parentNode!==next)next.append(control)};
  place();layout.addEventListener('change',place)
 }
+// Arrival can be committed by another tab for the same character. The
+// authenticated snapshot, not another POST or a local timer, is decisive.
+export function metro2ArrivalConfirmed(ride,me,originalCid=null){
+ return !!ride&&!!me&&(me.generation??0)===ride.generation&&
+  (originalCid===null||me.cid===originalCid)&&!me.metro2Journey&&
+  me.metro2History?.id===ride.id&&me.metro2History.to===ride.to&&
+  Number.isFinite(me.metro2History.at);
+}
+export async function settleMetro2Arrival(ride,read,arrive,originalCid=null){
+ const confirmed=me=>metro2ArrivalConfirmed(ride,me,originalCid);
+ const before=read?.();
+ if(confirmed(before))return {me:before};
+ if(before&&((before.generation??0)!==ride.generation||
+    originalCid!==null&&before.cid!==originalCid||
+    before.metro2Journey&&before.metro2Journey.id!==ride.id))return null;
+ const result=await Promise.resolve().then(()=>arrive({op:'arrive',service:ride.id})).catch(()=>null);
+ const current=read?.();
+ // A role change or new journey during the request must never move this view.
+ if(current&&((current.generation??0)!==ride.generation||
+    originalCid!==null&&current.cid!==originalCid||
+    current.metro2Journey&&current.metro2Journey.id!==ride.id))return null;
+ if(confirmed(current))return {me:current};
+ return confirmed(result?.me)?result:null;
+}
 export function railJourneyHud(world){
  const make=(tag,cls,text='')=>{
   const node=world.ownerDocument.createElement(tag);node.className=cls;node.textContent=text;return node
@@ -716,8 +740,8 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   const railArrived=me=>!!railTrip&&(me?.generation??0)===railTrip.generation&&
    !me?.railJourney&&Array.isArray(me?.railHistory)&&me.railHistory.some(row=>
     sameRail(row)&&Number.isSafeInteger(row.arrivedAt)&&row.arrivedAt>=0);
-  const metroArrived=me=>!!metroRide&&me?.metro2History?.id===metroRide.id&&
-   me.metro2History.to===metroRide.to&&Number.isFinite(me.metro2History.at);
+  const metroCid=metroRide?(railRecord?.()?.cid??null):null;
+  const metroArrived=me=>metro2ArrivalConfirmed(metroRide,me,metroCid);
   const checkTime=passengerClock?.(me=>{
    if(railTrip){
     const live=railwayPassage(me.railJourney,line,me.generation);
@@ -1030,7 +1054,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
    if(finishing)return;
    finishing=true;
    if(metroRide){
-    const result=await Promise.resolve().then(()=>metro2({op:'arrive',service:metroRide.id})).catch(()=>null);
+    const result=await settleMetro2Arrival(metroRide,railRecord,metro2,metroCid);
     if(!metroArrived(result?.me)){progress.title=result?.error||'等待到站确认';setTimeout(()=>{finishing=false},1000);return}
    }
    if(journey){
