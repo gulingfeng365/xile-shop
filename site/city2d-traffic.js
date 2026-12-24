@@ -867,6 +867,14 @@ export function createRoadClearance(){
     return [...new Set([foot,safe,gap].filter(Boolean))]
    });
    const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
+   // A previous physical stop leaves a sub-step safety gap after bisection.
+   // Extremely short render frames can be shorter than that gap. Keep the
+   // same waiting episode if the intended forward motion is still blocked;
+   // this probe never advances the vehicle or enlarges anyone's footprint.
+   if(!contact&&entry.held&&entry.speed===0&&guarded.length&&step<.125&&d>step){
+    const f=Math.min(1,.125/d),probe=f>ratio?roadVehicleContact(guarded,before,footprint(at(f))):null;
+    if(probe){hold(prior,probe,entry,v);continue}
+   }
    if(contact){
     // Elapsed queue time never authorizes a step through a parked
     // vehicle. Recheck the full swept lane each frame, including release.
