@@ -14,7 +14,8 @@ import {streetStops} from '../../site/city2d-geometry.js';
 
 
 import {call as enrollBirth} from '../../tools/enroll348.mjs';
-import {createWorld63BusOwner,createWorld63BusService} from './world63-bus-service.mjs';
+import {createWorld63BusService} from './world63-bus-service.mjs';
+import {createWorld63MotionHost,readPrivateBusFeet,withPrivateBusFeet} from './world63-motion-host.mjs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -63,7 +64,7 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
   bodies:blocked?[{x:7949032,y:8330045,c:1,s:0,halfLength:12,halfWidth:12}]:[]})};
  let complete=true;
  const occupiedSeats=Array.from({length:34},(_,i)=>'v-city:'+(i+3));
- const owner=offline&&createWorld63BusOwner({world:w,db:env.XILE_DB,numbers:[7],readSnapshot:key=>({
+ const owner=offline&&createWorld63MotionHost({world:w,db:env.XILE_DB,numbers:[7],readExternalSnapshot:key=>({
   ...key,version:2,coverage:{vehicles:true,parked:true,pedestrians:true,closures:complete,seats:true},
   vehicles:[],parked:[],pedestrians:[],
   closures:blocked?[{id:'work',level:'surface',x:7949032,y:8330045,c:1,s:0,halfLength:12,halfWidth:12}]:[],
@@ -104,11 +105,40 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
  time(clock.motionMs+400);
  const wait={op:'wait',route,sequence:seq+1};
  blocked=true;assert.equal((await call(wait)).ok,false);blocked=false;
+ // An admitted peer's actual persisted private footprint is an obstacle even
+ // when the external scene source contains no pedestrians.
+ const footKey=()=>{
+  const own=db.prepare("SELECT world_epoch FROM world63_bus_motion WHERE uid=?").get(player.id);
+  return {epoch:own.world_epoch,revision:clock.revision,worldVersion:db.prepare(
+   "SELECT version FROM society_world WHERE singleton=1").get().version,
+   worldMs:clock.worldMs,motionMs:clock.motionMs,vehicleId:null}
+ };
+ if(offline){
+  const own=db.prepare("SELECT * FROM world63_bus_motion WHERE uid=?").get(player.id);
+  db.prepare(`INSERT INTO world63_bus_motion(uid,cid,generation,world_epoch,topology,revision,seq,
+    receipt,world_ms,motion_ms,x,y,lease) VALUES(?,?,?,?,?,?,0,?,?,?,?,?,NULL)`)
+    .run(other.id,'other-cid',1,own.world_epoch,own.topology,clock.revision,
+     'isolated-peer-foot',clock.worldMs,clock.motionMs,7949032,8330045);
+  const feet=await readPrivateBusFeet(env.XILE_DB,footKey());
+  assert.equal(feet.length,2);
+  assert.equal(await readPrivateBusFeet(env.XILE_DB,{...footKey(),worldVersion:footKey().worldVersion+1}),null);
+  assert.equal(await readPrivateBusFeet(env.XILE_DB,{...footKey(),motionMs:clock.motionMs-1}),null);
+  assert.ok(feet.some(p=>p.actor.uid===other.id&&p.x===7949032&&p.halfWidth===8.25));
+  assert.equal((await call(wait)).ok,false);
+  db.prepare("UPDATE world63_bus_motion SET x=x+300,y=y+300 WHERE uid=?").run(other.id);
+  const key=footKey(),coverage={vehicles:true,parked:true,pedestrians:true,closures:true,seats:true};
+  const ext=changes=>({...key,version:2,coverage,vehicles:[],parked:[],pedestrians:[],
+   closures:[],occupiedSeats:[],...changes});
+  assert.equal((await withPrivateBusFeet(env.XILE_DB,()=>ext({coverage:{...coverage,parked:false}}))(key)),null);
+  const otherFoot=(await readPrivateBusFeet(env.XILE_DB,key)).find(p=>p.actor.uid===other.id);
+  assert.equal(await withPrivateBusFeet(env.XILE_DB,()=>ext({pedestrians:[{...otherFoot,x:0}]}))(key),null);
+  assert.equal((await withPrivateBusFeet(env.XILE_DB,()=>ext({pedestrians:[otherFoot]}))(key)).pedestrians.length,2);
+ }
  const standing=await call(wait);
  assert.equal(standing.state,'waiting',JSON.stringify(standing));
  assert.deepEqual([standing.from,standing.to],['清河旧坊','喜乐青峰南街']);
  assert.equal((await call()).state,'waiting');
- assert.equal((await call(null,other)).ok,false);
+ if(offline)assert.equal((await call(null,other)).state,'walking');else assert.equal((await call(null,other)).ok,false);
  const board={op:'board',route,sequence:standing.seq};
  time(opens+1500);
  assert.equal((await call({...board,sequence:seq})).code,'waiting-intent-changed');
@@ -120,7 +150,10 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
  time(clock.motionMs+60);
  const riding=await call(board);assert.equal(riding.state,'riding',JSON.stringify(riding));
  assert.equal((await call(board)).leaseId,riding.leaseId);
- if(offline)assert.equal(db.prepare('SELECT external_count FROM world63_bus_board_evidence').get().external_count,34);
+ if(offline){
+  assert.equal(db.prepare('SELECT external_count FROM world63_bus_board_evidence').get().external_count,34);
+  assert.deepEqual((await readPrivateBusFeet(env.XILE_DB,footKey())).map(p=>p.actor.uid),[other.id]);
+ }
  time(clock.motionMs+20000);
  service=offline?owner.handle:createWorld63BusService(config);
  const refreshed=await call();
@@ -133,11 +166,17 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
   assert.equal((await call({op:'onFrame'})).code,'invalid-intent');
   time(arrival+2);
   complete=false;assert.equal((await owner.onFrame(env)).ok,false);complete=true;
-  const firstFrame=owner.onFrame(env);
-  assert.equal((await owner.onFrame(env)).code,'owner-busy');
-  assert.deepEqual(await firstFrame,{ok:true,sampled:1,opened:0});
-  time(arrival+62);
-  assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:1,opened:1});
+  // Real private runtime loop, not a browser request. The isolated clock
+  // is advanced by the test between samples; no historical frames are invented.
+  const cancel=new AbortController(),observations=[];
+  const loop=owner.runContinuous(env,{signal:cancel.signal,intervalMs:60,onObservation:r=>{
+   observations.push(r);
+   if(observations.length===1)time(arrival+62);
+   else cancel.abort();
+  }});
+  assert.equal((await owner.runContinuous(env,{signal:cancel.signal})).code,'host-running');
+  assert.deepEqual(await loop,{ok:true,samples:2});
+  assert.deepEqual(observations,[{ok:true,sampled:1,opened:0},{ok:true,sampled:1,opened:1}]);
   time(arrival+3600000);
   assert.deepEqual(await owner.onFrame(env),{ok:true,sampled:0,opened:0});
   assert.equal((await call(null,reopened)).state,'awaiting-exit');
@@ -149,6 +188,11 @@ for(const offline of [false,true])test((offline?'offline ':'online ')+'R348 pinn
  assert.equal(landed.state,'walking',JSON.stringify(landed));assert.equal(landed.stop,standing.to);
  assert.deepEqual([landed.x,landed.y],[(await call()).x,(await call()).y]);
  assert.equal((await call(board)).state,'walking');
+ if(offline){
+  const feet=await readPrivateBusFeet(env.XILE_DB,footKey());
+  const playerFoot=feet.find(p=>p.actor.uid===player.id);
+  assert.deepEqual([playerFoot.x,playerFoot.y],[landed.x,landed.y]);
+ }
  assert.equal(db.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NOT NULL').get().n,1);
  assert.equal(db.prepare('SELECT count(*) n FROM world63_bus_wait').get().n,0);
  assert.equal(db.prepare('SELECT count(*) n FROM society_receipts WHERE delta<>0').get().n,0);
