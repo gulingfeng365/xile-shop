@@ -2439,7 +2439,7 @@ function draw(t){
    }
    npcStreetMobility=sampleNpcStreetMobility({
     tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:roadTime??npcArtTime,
-    buses,busPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars
+    buses,busPhase:roadTime,tramPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars
    });
    crowd=crowd.filter(p=>!npcStreetMobility.hidden.has(p.id));
    crowd.push(...npcStreetMobility.people);

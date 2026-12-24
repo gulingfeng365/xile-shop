@@ -79,6 +79,45 @@ export function tramPose(tile,ms,dir=1){
  return {x,y:tile.y+railY(dir),boardingX:x-tramSpacing,u,dir,doors,waiting:clock.waiting,phase:clock.phase,mode:'有轨电车'};
 }
 
+// One background passenger per direction and adjacent stop pair. Use the
+// vehicle clock for the entire leg, including the intermediate closed stop.
+// The destination reconstructs the same rider without keeping offscreen NPCs.
+function sampleTramRiders(tile,ms,people,stats){
+ const {station,city,stops}=tile.avenue;
+ if(!station||!stops||!Number.isFinite(ms))return;
+ for(const dir of [-1,1]){
+  const {cycle,phase}=railClock(ms,dir);
+  const slot=((cycle+city)%4+4)%4;
+  const boarding=slot===0||slot===3;
+  const from=station.index-(boarding?0:dir);
+  if(!stops[from]||!stops[from+dir])continue;
+  const departure=cycle+(slot===3?1:-slot);
+  const x=tile.x+631,y=tile.y+rail.mid+dir*rail.platform;
+  const rider={id:['npc-tram',city,dir,from,departure].join('/'),x,y,dir,
+   name:'候车乘客',job:'有轨电车乘客',color:'#2f6f62',hat:false,npcMobility:'transit',
+   greeting:'我在站台等车，停稳开门再上。',reply:'我坐一站就下车。',step:0};
+  if(slot===3||slot===0&&phase<.35){
+   rider.travel='候车';stats.transitWait++;
+  }else if(slot===1||slot===2&&phase<.35||slot===0&&phase>3.65){
+   // Only count a hidden rider at one end.
+   if(slot!==0)stats.transitRide++;
+   continue;
+  }else if(phase<=3.65){
+   const train=tramPose(tile,ms,dir);
+   if(!train||train.doors<.6)continue;
+   const progress=(phase-.35)/3.3;
+   const u=boarding?progress:1-progress;
+   rider.x=lerp(x,train.boardingX,u);rider.y=lerp(y,train.y,u);
+   rider.travel=boarding?'上车':'下车';rider.step=walkStep(ms);
+   stats[boarding?'transitBoard':'transitAlight']++;
+  }else{
+   rider.x+=dir*48*(phase-3.65)/(16-3.65);
+   rider.travel='出站';rider.step=walkStep(ms);
+  }
+  people.push(rider);
+ }
+}
+
 function bayWorld(tile,bay){
  return {x:tile.x+bay.x,y:tile.y+bay.y,heading:bay.dir===1?0:Math.PI,length:bay.length,dir:bay.dir};
 }
@@ -224,7 +263,7 @@ export function scheduledBusRiders(buses,phase){
 
 export function sampleNpcStreetMobility({
  busPhase=null,
- tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[]
+ tiles=[],crowd=[],ms=0,tramPhase=ms,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[]
 }={}){
  const people=[],cars=[],hidden=new Set();
  const stats={carBoard:0,carAlight:0,carDrive:0,transitWait:0,transitBoard:0,transitRide:0,transitAlight:0};
@@ -356,10 +395,9 @@ export function sampleNpcStreetMobility({
   const owns=(x,y)=>column(x)===column(tile.x)&&row(y)===row(tile.y);
   const bus=stopBuses.find(b=>owns(b.footX,b.footY));
   const waiting=waitingStops.find(p=>p&&owns(p.x,p.y));
-  const tram=tile.avenue?.tram?tramPose(tile,ms,1):null;
+  if(tile.avenue?.tram&&tile.avenue.station)sampleTramRiders(tile,tramPhase,people,stats);
   const platform=bus?{x:bus.footX,y:bus.footY,mode:'公交',vehicle:bus}
    :waiting?{x:waiting.x,y:waiting.y,mode:'公交',vehicle:null}
-   :tram&&tile.avenue.station?{x:tile.x+631,y:tile.y+rail.mid+rail.platform,mode:'有轨电车',vehicle:tram}
    :metroStop&&owns(metroStop.x,metroStop.y)
     ?{x:metroStop.x,y:metroStop.y,mode:'地铁',vehicle:{doors:metroDoors,x:metroStop.x,y:metroStop.y}}
     :null;
@@ -374,7 +412,6 @@ export function sampleNpcStreetMobility({
   };
   const doorsOpen=platform.mode==='公交'
    ?!!bus
-   :platform.mode==='有轨电车'?platform.vehicle.doors>=.6
    :metroDoors>=.6;
   if(!platform.vehicle||cycle.phase==='wait'||!doorsOpen&&cycle.phase==='board'){
    rider.x=platform.x;rider.y=platform.y;rider.travel='候车';rider.step=0;
@@ -391,7 +428,7 @@ export function sampleNpcStreetMobility({
    // Hidden while riding with the vehicle; the moving bus/tram is the visible ride.
   }else if(cycle.phase==='alight'){
    const vx=bus?.doorX??platform.vehicle.x??platform.x,vy=bus?.doorY??platform.vehicle.y??platform.y;
-   rider.x=lerp(vx,platform.x,cycle.u);rider.y=lerp(vy,platform.y+(tram&&!bus?10:0),cycle.u);
+   rider.x=lerp(vx,platform.x,cycle.u);rider.y=lerp(vy,platform.y,cycle.u);
    rider.travel='下车';rider.step=walkStep(ms);
    stats.transitAlight++;
    people.push(rider);
