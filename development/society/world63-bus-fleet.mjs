@@ -38,7 +38,11 @@ function loadLine(world,line,cache){
 }
 // Compile once per stable ground revision. A cold survey may be expensive:
 // the external scheduler owns initialization, never a player action.
-export function serverCityFleet({world,db,numbers,readSurface}){
+export function serverCityFleet({world,db,numbers,readSurface,actorScope=null}){
+ if(actorScope!==null&&(!actorScope||typeof actorScope.uid!=='string'||!actorScope.uid||
+   typeof actorScope.cid!=='string'||!actorScope.cid||!natural(actorScope.generation)||actorScope.generation<1))return null;
+ const only=actorScope===null?null:Object.freeze({...actorScope});
+ const allowed=a=>!only||a?.uid===only.uid&&a.cid===only.cid&&a.generation===only.generation;
  if(!world||!db||typeof readSurface!=='function'||!Array.isArray(numbers)||!numbers.length||
   numbers.some(n=>!Number.isInteger(n)||!apricotLines[n-1])||new Set(numbers).size!==numbers.length)return null;
  const revision=ground(world),tables=[],byRoute=new Map(),cache=new Map();
@@ -129,6 +133,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   if(env?.XILE_DB!==db||typeof key!=='string'||!byRoute.has(key))return denied('invalid-service');
   const f=await readSceneFrame(req,env);
   if(!f.ok)return f;
+  if(!allowed(f.actor))return denied('actor-not-authorized');
   return captureFrame(f,key,write);
  }
  async function captureFrame(f,key,write,verify){
@@ -200,6 +205,7 @@ export function serverCityFleet({world,db,numbers,readSurface}){
   try{
    const a=await sessionActor(req,env);
    if(!a.ok)return a;
+   if(!allowed(a))return denied('actor-not-authorized');
    if(!natural(a.clock.motionMs))return denied('motion-clock-required');
    return await fn(req,env,a,key,guard);
   }catch{return denied('seat-operation-unavailable')}
@@ -444,8 +450,16 @@ export function serverCityFleet({world,db,numbers,readSurface}){
     JOIN world63_bus_motion m ON m.lease=r.lease_id AND m.receipt=r.boarding_receipt
     LEFT JOIN world63_bus_arrival_windows w ON w.lease_id=r.lease_id
     WHERE r.world_epoch=? AND r.clock_revision=? AND r.geometry_digest=? AND r.topology_version=?
-     AND r.arrival_phase<=? AND r.delivered_motion_ms IS NULL AND w.lease_id IS NULL`)
-    .bind(id,clock.revision,await geometry,topology,clock.motionMs).all();
+     AND r.arrival_phase<=? AND r.delivered_motion_ms IS NULL AND w.lease_id IS NULL
+     AND (? IS NULL OR (r.uid=? AND r.cid=? AND r.generation=? AND EXISTS(
+      SELECT 1 FROM society_entities p WHERE p.kind='people' AND p.entity_id=r.uid
+       AND p.revision<=? AND json_type(p.body,'$.cid')='text' AND json_extract(p.body,'$.cid')=r.cid
+       AND COALESCE(json_type(p.body,'$.generation'),'null') IN ('null','integer','real')
+       AND COALESCE(json_extract(p.body,'$.generation'),1)=r.generation
+       AND COALESCE(json_type(p.body,'$.deceased'),'null')<>'true'
+       AND COALESCE(json_extract(p.body,'$.lifeStatus'),'')<>'deceased')))`)
+    .bind(id,clock.revision,await geometry,topology,clock.motionMs,only?.uid??null,
+     only?.uid??null,only?.cid??null,only?.generation??null,head.version).all();
    const f=Object.freeze({ok:true,epoch:Object.freeze({id:start.request_id,at:start.world_ms}),
     clock:Object.freeze(clock),expectedVersion:head.version});
    let sampled=0,opened=0;
