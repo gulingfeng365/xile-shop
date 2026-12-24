@@ -13,7 +13,9 @@ const code=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const part=code.slice(code.indexOf('function nearbyBoardableTram('),code.indexOf('function alightStreetTram('));
 const ctx=new Proxy({orbit:0},{get:(target,k)=>target[k]??(()=>{})});
 const page={occupiedLanding,railClock,tramPose,tramOffset,tramSpacing,rail,canvas:{dataset:{}},
- walkable:()=>true,tell(){},society:{trafficTime:()=>page.time}};
+ walkable:()=>true,tell(){},rememberStreetView(){},clearInput(){},canPlanAtFeet:()=>true,
+ busWait:null,document:{hidden:false},paused:()=>false,
+ society:{trafficTime:()=>page.time,live:()=>true,boardingIssue:()=>null,roadClockPaused:()=>false}};
 runInNewContext(part,page);
 const original=avenues.filter(a=>a.tram);
 const live=process.argv.includes('--realtime');

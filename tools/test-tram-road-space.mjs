@@ -144,3 +144,33 @@ test('one local braking cue per train, rearmed after physical separation',()=>{
  page.stopOnVehicleContact(body);
  assert.equal(events.length,2);
 });
+
+test('tram passengers cannot drive, walk or overwrite their safe street pose',()=>{
+ const calls=[];
+ const scope={canvas:{dataset:{}},autoTrip:{},cancelAutoTrip:()=>false,
+  watching:true,tell(){},stopWatching:()=>calls.push('follow'),
+  transitGuide:{cancel:()=>calls.push('guide')},stop:()=>calls.push('walk'),
+  clearInput:()=>calls.push('keys'),setWaypoint:v=>calls.push(v),passengerClock:()=>ms=>ms,
+  rememberStreetView:()=>calls.push('pose'),streetTramRide:null};
+ runInNewContext(src.slice(src.indexOf('function enterStreetTram('),src.indexOf('function updateStreetTramRide(')),scope);
+ const tram={dir:1,x:60,y:100,departure:800};
+ scope.enterStreetTram(tram);
+ assert.equal(scope.streetTramRide,null);
+ assert.deepEqual(calls,[]);
+ scope.autoTrip=null;
+ scope.enterStreetTram(tram);
+ assert.deepEqual(calls,['pose','follow','guide','walk','keys',null]);
+ assert.equal(scope.canvas.dataset.passenger,'有轨电车');
+ assert.equal(scope.streetTramRide.departure,800);
+ // Real page entry points must return before touching any movement
+ // dependency, even while the traffic clock cannot provide another tick.
+ for(const name of ['update','rememberStreetView','setCar']){
+  const start=src.indexOf('function '+name+'(');
+  assert.ok(start>0);
+  const end=src.indexOf('\n}',start);
+  runInNewContext(src.slice(start,end+2),scope);
+ }
+ scope.silverRide=null;
+ scope.update(.016);scope.setCar(true);scope.rememberStreetView(true);
+ assert.equal(scope.streetTramRide.departure,800);
+});
