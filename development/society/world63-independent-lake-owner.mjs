@@ -11,7 +11,8 @@ import {sceneCondition} from './player-scene-condition.mjs';
 import {hash} from './worker.mjs';
 import {coreI,coreJ,streetTop} from '../../site/city2d-grid.js';
 import {width} from '../../site/city2d-region.js';
-import {lakeFooting} from '../../site/city2d-geometry.js';
+import {blocker,lakeFooting} from '../../site/city2d-geometry.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 import {fleet} from '../../site/city2d-apricot-network.js';
@@ -50,6 +51,32 @@ async function intent(req){
  return null
 }
 const inPark=t=>t?.lake===true&&t.x===(coreI+1)*width&&t.y===streetTop(coreJ+1);
+// Only the immediate dry, traversable seam of the real pilot park. Never
+// let the lake controller replace general street travel or cross a road.
+// A committed normal 12-unit street hop can stop just short of this seam.
+const vectors={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0]};
+export function parkIngress(world,x,y){
+ if(!nat(x)||!nat(y)||inPark(world.at(x,y)))return null;
+ for(const [direction,[dx,dy]] of Object.entries(vectors)){
+  for(let d=0;d<=12;d++){
+   const nx=x+dx*d,ny=y+dy*d,tile=world.at(nx,ny);
+   if(!tile||tile.network?.tunnel||pedestrianRoadPlace(tile,nx,ny)||blocker('street',nx,ny,world,true))break;
+   if(inPark(tile))return {direction,distance:d,x:nx,y:ny}
+  }
+ }
+ return null
+}
+function allowAdjacent(world,{from,to,resuming}){
+ const p=parkIngress(world,from.x,from.y);
+ if(!p)return false;
+ if(resuming)return from.x===to.x&&from.y===to.y;
+ const [dx,dy]=vectors[p.direction],a=to.x-from.x,b=to.y-from.y;
+ // Only a cardinal movement towards the witnessed actual seam.
+ if(a*dx+b*dy<=0||a*dy!==b*dx)return false;
+ if(inPark(world.at(to.x,to.y)))return true;
+ const n=parkIngress(world,to.x,to.y);
+ return !!n&&n.direction===p.direction&&n.distance<p.distance
+}
 const admitted=p=>p&&!p.incident&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.combatKnockdown&&!p.ride&&!p.tram&&!p.busRide&&
  !p.railJourney&&!p.metro2Journey&&!p.coastRide&&!p.serverDrive&&!['custody','criminalHold','sentence'].includes(p.armory?.case?.stage)&&
  nat(p.health)&&p.health>=1&&p.health<=100;
@@ -131,7 +158,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  // A gap is a frozen pose rebind, never retroactive water exposure.
  async tick(run){
   const q=await this.prepareLake(run.session);
-  if(!q||q.from.seq!==run.sequence||!inPark(q.g.world.at(q.from.x,q.from.y)))return {ok:false,code:'lake-foot-changed'};
+  if(!q||q.from.seq!==run.sequence||!inPark(q.g.world.at(q.from.x,q.from.y))&&!parkIngress(q.g.world,q.from.x,q.from.y))return {ok:false,code:'lake-foot-changed'};
   const {a,db,from,g}=q;
   const c=await this.outer[isolatedD1ClockAuthority].samplePhysical();
   if(!c?.ok||c.d1Proof?.domain!==a.domain||c.d1Proof?.epoch!==from.epoch||c.revision!==from.revision||
@@ -146,7 +173,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   // are reused unchanged. The extra atomic SQL fence is the only write
   // admission: same sample, identity, head, roster exclusivity, expiry.
   const advance=createLakePatrol({trial:a,db,world:g.world,digest:g.digest,sessionActor:async()=>ticket,
-   clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),commitFence:({a,row})=>commitFence(a,row,from,run.session)});
+   clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),allowAdjacent:m=>allowAdjacent(g.world,m),commitFence:({a,row})=>commitFence(a,row,from,run.session)});
   if(!advance)return {ok:false,code:'lake-surface-unavailable'};
   return advance(ticket,env,{direction,sequence:from.seq+1})
  }
@@ -185,7 +212,8 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    const session=await hash(raw),q=await this.prepareLake(session);
    if(!q)return fail('lake-foot-unavailable');
    const {from,g,person}=q,tile=g.world.at(from.x,from.y);
-   if(!inPark(tile))return fail('outside-park');
+   const approach=parkIngress(g.world,from.x,from.y);
+   if(!inPark(tile)&&!approach)return fail('outside-park');
    const water=lakeFooting(tile,from.x,from.y);
    const res=await this.outer.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
    if(!res.ok)return fail('lake-clock-unavailable');
@@ -193,13 +221,14 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
    const condition=sceneCondition(person,clock.worldMs,true);
    if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
-    running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,assisting:!!this.lakeRun?.help||
+    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,assisting:!!this.lakeRun?.help||
     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
    const m=await intent(req);if(!m)return fail('invalid-lake-intent',400);
    if(m.sequence!==from.seq)return fail('stale-control');
    if(this.lakeRun&&(this.lakeRun.session!==session||this.lakeRun.sequence!==from.seq))return fail('lake-owner-active');
    if(m.op==='disconnect'){this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false})}
    if(m.op==='help'&&!water)return fail('not-in-water');
+   if(approach&&m.direction!==approach.direction)return fail('park-approach-direction-required');
    const input={direction:m.direction??'hold',at:clock.motionMs};
    if(this.lakeRun){this.lakeRun.input=input;if(m.op==='help')this.lakeRun.help=true}
    else{

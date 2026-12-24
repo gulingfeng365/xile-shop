@@ -21,7 +21,7 @@ const bounded=(p,a)=>p.cid===a.cid&&(p.generation??1)===a.generation&&integer(p.
  !p.incident&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.combatKnockdown&&!p.ride&&!p.tram&&!p.busRide&&!p.railJourney&&
  !p.metro2Journey&&!p.coastRide&&!p.serverDrive&&!['custody','criminalHold','sentence'].includes(p.armory?.case?.stage);
 
-export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence}={}){
+export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence,allowAdjacent}={}){
  if(!national||!trial?.uid||!trial.cid||!integer(trial.generation)||!trial.generation||
     !db?.prepare||!db.batch||typeof sessionActor!=='function'||typeof clearPath!=='function'||
     !/^[0-9a-f]{64}$/.test(digest)||!world?.at)return null;
@@ -87,7 +87,9 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
     dx*=limit;dy*=limit;
    }
    const x=row.x+dx,y=row.y+dy,to=world.at(x,y),end=lakeFooting(to,x,y);
-   if(from!==lake&&to!==lake||start&&from!==lake||end&&to!==lake)return fail('outside-park');
+   if(from!==lake&&(to!==lake||allowAdjacent)&&
+      !allowAdjacent?.({from:{x:row.x,y:row.y},to:{x,y},resuming}))return fail('outside-park');
+   if(start&&from!==lake||end&&to!==lake)return fail('outside-park');
    if(!resuming&&!start&&!end&&dx===0&&dy===0)return fail('dry-idle');
    const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)));
    for(let k=0;k<=count;k++)if(!safe(row.x+dx*k/count,row.y+dy*k/count))return fail('blocked');
