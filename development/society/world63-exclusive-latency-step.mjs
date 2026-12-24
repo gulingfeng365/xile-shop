@@ -5,6 +5,7 @@ import {ExclusiveIsolatedMotionOwner,declaredIsolatedRoster} from './world63-exc
 import {regionalMotionPath} from './world63-regional-motion-owner.mjs';
 import {readMunicipalRoadGround} from './world63-municipal-road-ground.mjs';
 import {admittedWorldClock,dualPhaseV1} from './world-clock-contract.mjs';
+import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs';
 import {planWorld63StreetHop} from './world63-street-hop.mjs';
 import {hash} from './worker.mjs';
 import {apricotLines} from '../../site/city2d-apricot-lines.js';
@@ -100,6 +101,15 @@ function clearLocal(world,table,clock,plan){
 const wallSQL="CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)";
 async function commit(db,a,session,from,p,frame){
  const r=crypto.randomUUID();
+ const proof=frame.d1Proof;
+ // Optional independent D1 clock: exact primary-write sample AND immutable
+ // anchor verified by the SAME statement as the physical foot receipt.
+ const fenced=proof?` AND EXISTS(SELECT 1 FROM isolated_clock_physical_sample s JOIN isolated_clock_anchor a
+  ON a.singleton=1 AND s.domain=a.domain AND s.epoch=a.epoch AND s.revision=a.revision
+  WHERE s.singleton=1 AND s.sample_id=? AND s.domain=? AND s.epoch=? AND s.revision=? AND s.wall_ms=?
+  AND s.motion_ms=? AND s.world_ms=?
+  AND s.motion_ms=a.anchor_motion_ms+s.wall_ms-a.anchor_wall_ms
+  AND s.world_ms=a.anchor_world_ms+CAST((s.wall_ms-a.anchor_wall_ms)*a.rate AS INTEGER))`:'';
  const saved=await db.prepare(`WITH wall AS MATERIALIZED (SELECT ${wallSQL} AS at),e AS (${epochSQL})
  INSERT INTO isolated_fast_step_receipts
  SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,wall.at FROM wall CROSS JOIN e
@@ -113,12 +123,13 @@ async function commit(db,a,session,from,p,frame){
  AND m.lease IS NULL AND m.topology=? AND m.revision=? AND m.receipt=? AND m.seq=? AND m.x=? AND m.y=?
  AND m.motion_ms=? AND m.world_ms=?
  AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
- AND NOT EXISTS(SELECT 1 FROM shop_admins)
+ AND NOT EXISTS(SELECT 1 FROM shop_admins)${fenced}
  RETURNING receipt,seq,x,y,committed_server_ms`).bind(
   r,a.uid,a.cid,a.generation,from.epoch,from.topology,frame.revision,from.version,from.receipt,from.seq,p.next.sequence,
   from.x,from.y,p.next.x,p.next.y,frame.motionMs,frame.worldMs,frame.serverMs,
   from.version,from.processed,from.works,a.domain,a.uid,a.cid,a.generation,from.person,session,from.epoch,
-  frame.serverMs-2,frame.serverMs+100,from.topology,frame.revision,from.receipt,from.seq,from.x,from.y,from.motion_ms,from.world_ms).first();
+  proof?frame.serverMs:frame.serverMs-2,frame.serverMs+100,from.topology,frame.revision,from.receipt,from.seq,from.x,from.y,from.motion_ms,from.world_ms,
+  ...(proof?[proof.sampleId,proof.domain,proof.epoch,frame.revision,frame.serverMs,frame.motionMs,frame.worldMs]:[])).first();
  return saved?reply({ok:true,state:'walking',seq:saved.seq,x:saved.x,y:saved.y}):fail('isolated-step-deadline-or-race')
 }
 // One serial explicit isolated owner. Only actual step intents enter this
@@ -150,6 +161,20 @@ export class LatencyFencedExclusiveOwner extends ExclusiveIsolatedMotionOwner{
   if(digest!==from.topology)return fail('isolated-step-stale-ground');
   const accepted={source:'street-hop',cid:a.cid,worldEpoch:from.epoch,generation:a.generation,room:'street',
    topologyVersion:digest,sequence:from.seq,x:from.x,y:from.y,worldMs:from.world_ms,motionMs:from.motion_ms,clockRevision:from.revision};
+  const independent=this.outer[isolatedD1ClockAuthority];
+  if(independent){
+   const frame=await independent.samplePhysical();
+   if(!frame?.ok||!frame.d1Proof)return fail('isolated-step-d1-clock-unavailable');
+   if(frame.revision!==from.revision||frame.d1Proof.epoch!==from.epoch||frame.d1Proof.domain!==a.domain)
+    return fail('isolated-step-d1-clock-scope-changed');
+   if(frame.worldMs<from.processed)return fail('isolated-step-clock-before-processed-ms-'+safeAge(from.processed-frame.worldMs));
+   const p=planWorld63StreetHop({actor:{...a,worldEpoch:from.epoch},accepted,step:{direction:intent.direction,sequence:intent.sequence},world:g.world,topologyVersion:digest,clock:frame});
+   if(!p||!clearLocal(g.world,g.table,frame,p))return fail('isolated-step-blocked');
+   // No second remote clock roundtrip: one actual primary-writer sample,
+   // immutable anchor/revision + sample verified again at atomic commit.
+   // D1 wall elapsed must remain [0,100] ms, never extrapolate a late frame.
+   return commit(db,a,session,from,p,frame);
+  }
   // One bounded *new real* resample only. A discarded frame is never
   // retimed, replayed or passed to commit. Re-run the actual geometry for
   // the replacement frame and keep the original SQL 100ms deadline.
@@ -169,11 +194,18 @@ export class LatencyFencedExclusiveOwner extends ExclusiveIsolatedMotionOwner{
   return fail('isolated-step-clock-resample-exhausted')
  }
  async fetch(req){
-  if(this.outer.WORLD63_EXCLUSIVE_FAST_WALK!=='latency-fenced-v1')return super.fetch(req);
+  if(this.outer.WORLD63_EXCLUSIVE_FAST_WALK!=='latency-fenced-v1'&&!this.outer[isolatedD1ClockAuthority])return super.fetch(req);
   if(this.fencedBusy)return fail('isolated-owner-in-use');
   this.fencedBusy=true;
   try{
    const u=new URL(req.url),intent=u.origin==='https://isolated-motion.internal'&&u.pathname===regionalMotionPath&&!u.search&&req.headers.get('X-Xile-Map-Mode')==='national-63'?await readIntent(req):null;
+   if(this.outer[isolatedD1ClockAuthority]){
+    // Independent clock is admitted only for existing-foot walking/read.
+    // Bus/wait/place/lake and alarms were not migrated to this time domain.
+    if(u.origin!=='https://isolated-motion.internal'||u.pathname!==regionalMotionPath||u.search||
+      !(req.method==='GET'||(req.method==='POST'&&intent?.op==='step'&&this.outer.WORLD63_EXCLUSIVE_FAST_WALK==='latency-fenced-v1')))
+     return fail('isolated-independent-clock-walk-only')
+   }
    if(intent?.op==='step'){
     if(Object.keys(intent).length!==3||!nat(intent.sequence)||!['north','east','south','west'].includes(intent.direction))return fail('invalid-intent');
     return await this.fastStep(req,intent)
@@ -183,6 +215,13 @@ export class LatencyFencedExclusiveOwner extends ExclusiveIsolatedMotionOwner{
   finally{this.fencedBusy=false}
  }
  async alarm(){
+  if(this.outer[isolatedD1ClockAuthority]){
+   // Independent-clock activation is refused when a lease exists; never
+   // open an un-migrated bus door or settle a seat on an independent clock.
+   const count=await this.outer.WORLD63_PRIVATE_SIM_DB.prepare('SELECT count(*) n FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL').first();
+   if(count?.n===0)return this.ctx.storage.deleteAlarm();
+   return this.ctx.storage.setAlarm(Date.now()+30000);
+  }
   if(this.fencedBusy){await this.ctx.storage.setAlarm(Date.now()+1000);return}
   this.fencedBusy=true;try{return await super.alarm()}finally{this.fencedBusy=false}
  }
