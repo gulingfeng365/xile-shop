@@ -206,7 +206,8 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
  let best=null,lowest=span+2.8*prior;
  // 80u reaches the authored collector shoulder, 96/116u cover the
  // adjacent paved strip/verge behind existing obstacles without widening it.
- for(const offset of [80,-80,96,-96,116,-116]){
+ for(const offsets of [[80,-80,96,-96,116,-116],[152,-152,164,-164,166,-166,168,-168,176,-176,192,-192,216,-216,248,-248]]){
+ for(const offset of offsets){
   const [sx,sy]=horizontal?[0,offset]:[offset,0],entry=[x+sx,y+sy],exit=[u+sx,v+sy];
   const beside=exposure(entry,exit);
   // The unpainted curb edge at a real zebra may still be classified as
@@ -218,6 +219,11 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
       !keepOnSide&&!edgePassable(...exit,...target))continue;
   lowest=cost;best=keepOnSide?[entry,exit]:[entry,exit,target];
  }
+ // Modern four-lane roads are 288 units wide; the original offsets
+ // lie entirely inside their carriageway. Try wider painted verges
+ // only if the ordinary local/ rural road offsets found no safe path.
+ if(best)break
+ }
  if(!best&&keepOnSide&&span>420){
   // A long intermediate target can span several real unmarked country
   // junctions. First advance on the verified near verge, then replan at
@@ -225,6 +231,38 @@ export function roadsideWalkingPath(from,target,{roadPlace,edgePassable,keepOnSi
   const d=280/span;
   return roadsideWalkingPath(from,[x+dx*d,y+dy*d],{roadPlace,edgePassable,keepOnSide})
  }
+ return best
+}
+
+// A saved long-route proof may use a coarse grid through a carriageway.
+// Recheck local chunks at the real feet for a swept pavement/zebra detour;
+// never change the verified endpoint or an authored crossing waypoint.
+export function preferPedestrianPath(from,points,{roadPlace,edgePassable,plan}){
+ if(!points?.length)return null;
+ const last=points.at(-1);
+ const measures=list=>{
+  let road=0,distance=0,a=from;
+  for(const b of list){
+   const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/6));
+   for(let k=0;k<n;k++)if(roadPlace(a[0]+(b[0]-a[0])*(k+.5)/n,a[1]+(b[1]-a[1])*(k+.5)/n)==='road')road+=d/n;
+   distance+=d;a=b
+  }
+  return {road,distance}
+ };
+ const before=measures(points);
+ if(before.road<24)return null;
+ let best=null,bestRoad=before.road,bestScore=before.distance+5*before.road;
+ function consider(route){
+  if(!route?.length)return;
+  const end=route.at(-1);
+  const path=end[0]===last[0]&&end[1]===last[1]?route:[...route,last];
+  if(!path.every((p,i)=>edgePassable(...(i?path[i-1]:from),...p)))return;
+  const result=measures(path),score=result.distance+5*result.road;
+  if(result.road+12<bestRoad&&score<bestScore){best=path;bestRoad=result.road;bestScore=score}
+ }
+ consider(roadsideWalkingPath(from,last,{roadPlace,edgePassable}));
+ if(bestRoad>12)consider(markedDetour(from,{x:last[0],y:last[1]},{roadPlace,clear:edgePassable}));
+ if(bestRoad>12&&plan)consider(plan(last));
  return best
 }
 
@@ -450,7 +488,7 @@ export function markedDetour([x,y],target,{roadPlace,clear}){
    // The painted stripe ends a few units inside each curb.
    if(roadPlace(...at(shift,entry+6))!=='zebra')continue;
    let stripe=0,rim=0;
-   for(let n=entry;n<=entry+216;n+=2){
+   for(let n=entry;n<=entry+384;n+=2){
     const end=at(shift,n),surface=roadPlace(...end);
     if(surface==='zebra'){if(rim)break;stripe+=2;continue}
     if(n<entry+6)continue;
