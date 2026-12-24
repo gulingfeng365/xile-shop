@@ -442,7 +442,10 @@ export function createAmbientMotion(){
     if(!b.tramWindow)return true;
     if(b.tramWindow==='short')return !longVehicle;
     if(b.tramWindow==='near')return longVehicle&&crossingDirection!==b.c;
-    if(b.tramWindow==='far')return longVehicle&&crossingDirection===b.c;
+    if(b.tramWindow==='far'||b.tramWindow==='farFromStop'){
+     const starting=entry.held&&speed<=54;
+     return longVehicle&&crossingDirection===b.c&&(starting?'farFromStop':'far')===b.tramWindow
+    }
     // At the slow approach speed of 92, a coach needs up to 4.46 s
     // to clear both rails. Shorten the hold once it can catch up.
     return (b.tramWindow==='slowLong')===longVehicle&&

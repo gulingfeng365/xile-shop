@@ -183,7 +183,7 @@ test('long vehicle reservations track each rail and keep the early far-rail gap'
   const group=tramPriority(actors,t)[0];
   const trainAt=offset=>scene(t+offset,-dir,[3,4,5,6,7,8,9,10,11])
    .find(a=>a.tramBody?.id===group[0].id).tramBody;
-  for(const [name,start,end] of [['near',0,1820],['far',400,2260],['slowLong',0,5000]]){
+  for(const [name,start,end] of [['near',0,1820],['far',400,2260],['farFromStop',550,2260],['slowLong',0,5000]]){
    const box=group.find(b=>b.tramWindow===name);
    assert.ok(box.extended);
    const from=trainAt(start),to=trainAt(end);

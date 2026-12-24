@@ -403,7 +403,9 @@ export function tramPriority(actors,t){
   // At 245 it still needs 400 ms to reach the far rail. An earlier
   // train leaving that rail must not consume the entire crossing gap.
   groups.push([sweep(1600,'short'),sweep(1820,'near'),sweep(2260,'far',400),
-   sweep(3000,'slow'),sweep(5000,'slowLong')].filter(Boolean));
+   // Starting from rest, even the maximum 200 ms step plus another
+   // 550 ms at 270 units/s² covers less than the 100-unit track gap.
+   sweep(2260,'farFromStop',550),sweep(3000,'slow'),sweep(5000,'slowLong')].filter(Boolean));
  }
  return groups
 }
