@@ -12,7 +12,8 @@ import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs
 import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
 import {continuousIsolatedWalkDispatch} from './world63-isolated-continuous-walk.mjs';
 import {withShoreProvenance,isolatedOwnerName,scheduledShoreGateFailure,shore} from './world63-isolated-shore-scene.mjs';
-import {isolatedOwnerStub,dispatchScheduledShore,acceptScheduledShoreRPC} from './world63-isolated-shore-rpc.mjs';
+import {isolatedOwnerStub,dispatchScheduledShore,acceptScheduledShoreRPC,dispatchOperatorShore,acceptOperatorShoreRPC} from './world63-isolated-shore-rpc.mjs';
+import {shoreOperatorInnerPath} from './world63-isolated-shore-operator.mjs';
 const Owner=withIndependentLake(withIndependentAutoArrival(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))))));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  #raw;
@@ -38,11 +39,13 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
   }},scoped)
  }
  // Native binding RPC only; fetch never dispatches to this method.
+ startOperatorShoreOnce(event,mac){return acceptOperatorShoreRPC(event,mac,this.#context,this.#raw)}
  startApprovedShoreOnce(event,mac){return acceptScheduledShoreRPC(event,mac,this.#context,this.#raw)}
  fetch(req){return this.proof.fetch(req)}
  alarm(){return this.dispatch.alarm?this.dispatch.alarm():this.owner.alarm()}
 }
 export default {async scheduled(event,env){
+  if(env.WORLD63_ISOLATED_SHORE_ACTIVATE==='operator-single-use-v1')throw Error('shore-scheduled-disabled-during-operator-activation');
   // Unarmed deployments remain inert, but an explicitly armed isolated
   // event that fails the gate must appear as a failure in runtime metrics.
   if(env.WORLD63_ISOLATED_SCENE_DOMAIN===shore.domain&&env.WORLD63_ISOLATED_SHORE_ONCE==='owner-approved-shore-v1'){
@@ -55,6 +58,7 @@ export default {async scheduled(event,env){
  try{
   if(env.WORLD63_EXCLUSIVE_ROLLOUT!=='single-pilot-isolated-v1'||env.XILE_DB||
     new URL(req.url).origin!=='https://isolated-motion.internal')return new Response('not-open',{status:404});
+  if(new URL(req.url).pathname===shoreOperatorInnerPath)return await dispatchOperatorShore(req,env);
   if(!isolatedOwnerName(env))return new Response('not-open',{status:404});
   const stub=isolatedOwnerStub(env);if(!stub)return new Response('owner-unavailable',{status:503});
   return await stub.fetch(req)

@@ -61,3 +61,42 @@ route. Never generate a position for an existing player.
    before resuming the old gateway. Never overwrite/clear the old DO, or delete
    its storage. No public-player write or clock rollback is involved. Merely
    reverting Worker code after an isolated DB rebuild is not a data rollback.
+
+## Optional separately authorized one-use operator fallback (off by default)
+
+Do not enable it merely because cron failed. Requires explicit operator
+approval for changing the already existing dedicated isolated gateway and
+private owner, not the formal gameplay Worker. No new domain, DB, namespace,
+public workers.dev, or ordinary login/asset path is needed.
+
+- Remove the cron first and retain the exactly scoped isolated identity,
+  database pair and owner instance. On both gateway and owner configure
+  `WORLD63_ISOLATED_SHORE_ACTIVATE=operator-single-use-v1`, exact
+  `WORLD63_ISOLATED_SHORE_ONCE=owner-approved-shore-v1`, same designated UTC
+  minute as above, and a **fresh** `WORLD63_ISOLATED_SHORE_ACTIVATION_SHA256`
+  (SHA-256 of the ASCII lowercase 64-hex random 256-bit capability). Generate
+  and handle the capability only in trusted operator tooling, never in source,
+  chat, screenshots, URL, query string, browser storage or logs; configure
+  digest privately, not the capability. Keep existing signing-key binding.
+  This activation cannot operate in an environment carrying the formal DB.
+- Build the private owner with the existing script. Build only the dedicated
+  gateway from `development/society/world63-isolated-gateway-entry.mjs`
+  using pinned esbuild, browser esm/es2022, as before. Check official route
+  scope and unchanged other routes. With prior approval, make a single HTTPS
+  POST with **no body, no cookies**, Authorization Bearer capability to the
+  exact existing isolated prefix plus `operator-shore-start`. Use an operator
+  client that can protect secrets, not a logged in browser. No cross-origin,
+  query parameters, other methods, caller-provided role/position/time. Same
+  five-minute window from the configured minute applies. The bearer is
+  verified at the gateway and never forwarded; internal binding and native
+  DO RPC use distinct scoped HMACs.
+- The exact new lake DO stores a one-use marker transactionally **before**
+  admission. A failure consumes that approval too; only a new authorized
+  digest may retry. Independently inspect the immutable D1 receipt, original
+  registration and same-writer timing; generic HTTP success alone is not
+  acceptance. No grant or session before admission.
+- Immediately remove both activation flags/digest, dated UTC and clock
+  bootstrap from affected Workers after result; restore the previous gateway
+  build (without the operator route). Verify the route returns 404. Keep the
+  working lake owner/receipt and issued isolated sessions only as authorized.
+  If uncertain, disable activation first and inspect the receipt without writes.
