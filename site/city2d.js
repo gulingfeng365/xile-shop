@@ -6134,7 +6134,7 @@ function cityBusBook(groups){
  }
  return {list,byKey,numbers,hubs}
 }
-function continueCityBus(ride,phase,book,pose){
+function continueCityBus(ride,phase,book,pose,verifyGround=null){
  const end=ride.line?.throughTo;
  if(!end||!ride.line.throughVehicle)return;
  const legs=book.byKey.get(ride.key)?.legs;
@@ -6146,7 +6146,13 @@ function continueCityBus(ride,phase,book,pose){
   if(!bus?.stopped||bus.vehicleId!==ride.line.throughVehicle||bus.groundRevision!==ride.serviceRevision||
      bus.route!==next.key||bus.atStop!==ride.to||next.from!==ride.to||bus.nextStop!==next.to||
      !(bus.arrivalPhase>ride.arrivalPhase))return;
-  Object.assign(ride,next,{arrivalPhase:bus.arrivalPhase,line:{...ride.line,route:next.key,path:[next.from,next.to]}});
+  const nextRide={...ride,...next,arrivalPhase:bus.arrivalPhase,line:{...ride.line,route:next.key,path:[next.from,next.to]}};
+  if(ride.routeGroundProof){
+   const checked=verifyGround?.(nextRide);
+   if(!checked?.routeGroundProof)return false;
+   nextRide.serviceRevision=checked.serviceRevision;nextRide.routeGroundProof=checked.routeGroundProof;delete nextRide.routeGroundNeedsProof;
+  }
+  Object.assign(ride,nextRide);
  }
 }
 if(world63OwnerPlay)for(const line of apricotLines)for(const stop of line.stops){
@@ -6491,10 +6497,12 @@ function enterSilverBus(){
     sample:sample?.trafficClock,wallAfter:Date.now()});
    if(sample?.me&&sample.paused===false&&sample.trafficClock?.paused===false&&phase!==null&&(!ride.apricotStamp||phase>=ride.apricotStamp.boardedPhase)){
     ride.waitingClock=false;
-    tell('已恢复 '+busNumber(ride.line)+'，前往 '+(ride.line.throughTo??ride.to)+'。');
+    // A valid time sample alone does not verify a road or a vehicle.
     // Chromium can drop a queued RAF during a Page freeze. Complete the
     // same existing ride from this verified sample before scheduling paint.
     updateSilverBus(phase);
+    if(silverRide===ride&&!ride.waitingClock&&!ride.groundBlocked)
+     tell('已恢复 '+busNumber(ride.line)+'，前往 '+(ride.line.throughTo??ride.to)+'。');
     resumeMainFrame()
    }
   }).finally(()=>{
@@ -6543,7 +6551,7 @@ function updateSilverBus(confirmedPhase=null){
    silverRide.waitingClock=true
   }
   if(silverRide.waitingClock){
-   label('正在核对正式时钟与下车站。');
+   label(silverRide.groundBlocked?'原公交班次地面暂无法核验，正核对正式时钟。':'正在核对正式时钟与下车站。');
    if(!document.hidden)refreshBoardedBusClock();
    return
   }
@@ -6551,15 +6559,21 @@ function updateSilverBus(confirmedPhase=null){
    confirmedPhase,wallBefore:silverRide.wallAt,wallAfter:Date.now()});
   if(!Number.isFinite(held)){silverRide.waitingClock=true;return}
   phase=held;
+  const stamp=society?.npcWorldTime?.(),events=society?.tradeSnapshot?.()?.associations?.events;
+  const crosstownRideClosures=cross?.owns(silverRide.key)?(Number.isFinite(stamp)&&Array.isArray(events)?
+   events.map(event=>assemblyBounds(event,stamp)).filter(Boolean):null):[];
   if(cross?.owns(silverRide.key)){
-   const identity=cross.rideIdentity(world,silverRide);
+   const identity=cross.rideIdentity(world,silverRide,crosstownRideClosures);
    if(!identity){
     delete canvas.dataset.busVehicle;delete canvas.dataset.busPhase;
-    label('原公交班次暂无法核验，不会换乘其他车辆。');return
+    silverRide.groundBlocked=true;
+    label('原公交班次地面暂无法核验，不会换乘其他车辆。');return
    }
+   silverRide.groundBlocked=false;
    // Recover legacy saves from the original exact arrival stamp, never from
    // whichever bus happens to be passing this segment after a refresh.
    silverRide.vehicleId=identity.vehicleId;silverRide.cycle=identity.cycle;
+   if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof;delete silverRide.routeGroundNeedsProof}
   }
   if(world63OwnerPlay&&apricotLocal.owns(silverRide.key))apricotLocal.reconcile(world,silverRide);
   if(silverRide.line.throughTo){
@@ -6567,20 +6581,31 @@ function updateSilverBus(confirmedPhase=null){
    if(silverRide.awaitingPoseUntil>performance.now()&&!bus&&silverService.localState(before)==='validating'){
     label('正在恢复沿途班次。');return
    }
-   continueCityBus(silverRide,phase,previousApricot.owns(silverRide.key)?cityBusBook(previousLines):cityBuses.byKey.has(silverRide.key)?cityBuses:oldBusBook,silverTraffic);
+   const groundContinuation=continueCityBus(silverRide,phase,previousApricot.owns(silverRide.key)?cityBusBook(previousLines):cityBuses.byKey.has(silverRide.key)?cityBuses:oldBusBook,silverTraffic,
+    next=>cross?.owns(next.key)?cross.rideIdentity(world,next,crosstownRideClosures):null);
    if(before!==silverRide.key&&autoTrip?.state==='ride'){
     const i=autoTrip.legs.findIndex((l,n)=>n>autoTrip.index&&l.line.route===silverRide.key&&l.from===silverRide.from&&l.to===silverRide.to);
     if(i>=0){autoTrip.index=i;autoTrip.leg=autoTrip.legs[i]}
    }
    canvas.dataset.busRoute=silverRide.key;
+   if(groundContinuation===false){
+    silverRide.groundBlocked=true;
+    // Verified wall/traffic time is not a position or an arrival proof.
+    // Keep the exact last verified leg; no skipped or substituted vehicle.
+    silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
+    persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
+    label('沿途原公交班次地面暂无法核验，不会跳站或换车。');return
+   }
   }
   if(cross?.owns(silverRide.key)){
-   const identity=cross.rideIdentity(world,silverRide);
+   const identity=cross.rideIdentity(world,silverRide,crosstownRideClosures);
    if(!identity){
     delete canvas.dataset.busVehicle;delete canvas.dataset.busPhase;
-    label('沿途原班次暂无法核验，不会换乘其他车辆。');return
+    silverRide.groundBlocked=true;
+    label('沿途原班次地面暂无法核验，不会换乘其他车辆。');return
    }
-   bus=cross.rideAt(world,phase,silverRide);
+   if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof;delete silverRide.routeGroundNeedsProof}
+   bus=cross.rideAt(world,phase,silverRide,crosstownRideClosures);
   }else bus=silverTraffic(silverRide.key,phase);
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
   persistBoardedRide(sessionStorage,silverRide.scope,silverRide,autoTrip);
@@ -6589,7 +6614,7 @@ function updateSilverBus(confirmedPhase=null){
    label('正在核对乘车线路。');return
   }
   const continued=silverRide.apricotStamp&&apricotBoardingState(silverRide.apricotStamp,getApricotRoute(),phase);
-  const proof=cross?.arrived(world,phase,silverRide)??(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
+  const proof=cross?.arrived(world,phase,silverRide,crosstownRideClosures)??(silverRide.silverStop?silverRightArrival(silverRide,getSilverRightRoute(),phase):null)??
    (continued?.state==='arrived'?continued.curb:null)??previousApricot.arrived(world,phase,silverRide)??retiredApricot.arrived(world,phase,silverRide)??apricotLocal.arrived(world,phase,silverRide)??qingheBus.arrived(world,phase,silverRide)??regionalBus.arrived(world,phase,silverRide)??campusFederalValidation.arrived(world,phase,silverRide)??xuelinValidation.arrived(world,phase,silverRide);
   const now=phase;
   const civicArrived=!!bus&&silverRide.key===civicFeeder.key&&Number.isFinite(silverRide.arrivalPhase)&&Number.isFinite(now)&&now>=silverRide.arrivalPhase;

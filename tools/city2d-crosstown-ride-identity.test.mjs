@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {crosstown} from '../site/city2d-crosstown.js';
+import {blockKey,streetRow,streetTop,streetInset} from '../site/city2d-grid.js';
 import {visibleStreetBusBoarding,roadVehicleFootprint} from '../site/city2d-traffic.js';
 import {busSeatScope,confirmedBusResumePhase,armBusClockRetry} from '../site/city2d-bus-continuation.js';
 import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from '../site/city2d-bus-ride-resume.js';
@@ -16,7 +17,9 @@ const tick=section('function updateSilverBus(','function matchingBusLine(');
 const scope='a'.repeat(64),route='ct329/0|4/1/12',nextRoute='ct329/0|4/1/13',vehicle='ct329/0|4/1/50952';
 const before=36687195398.1,after=36687214449.3,following=36687290181.4;
 function fixture(){
- const stops=new Map(),net=crosstown({list:[{city:0,number:4,name:'4 路',hub:'银杏路'}]},stops),w={busGroundRevision:()=>0};
+ const stops=new Map(),net=crosstown({list:[{city:0,number:4,name:'4 路',hub:'银杏路'}]},stops),w={busGroundRevision:()=>0,
+  at:(x,y)=>{const i=Math.floor(x/840),j=streetRow(y);return {key:blockKey(i,j),x:i*840,y:streetTop(j),dy:streetInset(j),fourLane:true,
+   boxes:[],streetLights:[],streetSection:()=>({half:144})}}};
  return {stops,net,w};
 }
 function memory(){const m=new Map();return {setItem:(k,v)=>m.set(k,v),getItem:k=>m.get(k)??null,removeItem:k=>m.delete(k)}}
@@ -25,9 +28,10 @@ function createPage(f,s,phase,wall){
  const {net,w,stops}=f,events={};
  const ctx={Date:{now:()=>ctx.wall},performance:{now:()=>ctx.wall},phase,wall,world:w,world63OwnerPlay:true,
   canvas:{dataset:{}},society:{trafficTime:()=>ctx.phase,visualReturnScope:()=>scope,sessionRejected:()=>false,
+   npcWorldTime:()=>ctx.phase*1.5,tradeSnapshot:()=>({associations:{events:[]}}),
    live:()=>true,boardingIssue:()=>null,roadClockPaused:()=>false,refreshResidents:async()=>({me:{},paused:false,visualReturnScope:scope,
     trafficClock:{protocol:'world63-dual-phase-v1',worldMs:Math.floor(ctx.phase*1.5),motionMs:Math.floor(ctx.phase),paused:false,rate:1.5,revision:0}})},
-  busHud:{},busBoard:{},busCancel:{},busCaption:{},autoTrip:null,busWait:null,silverRide:null,
+  assemblyBounds:()=>null,busHud:{},busBoard:{},busCancel:{},busCaption:{},autoTrip:null,busWait:null,silverRide:null,
   x:0,y:0,paused:()=>false,car:null,cab:null,cycleRide:null,passage:null,indoor:()=>false,inDetention:()=>false,
   running:false,apricotBus:{key:'other'},silverRightBus:{key:'other'},stampApricotBoarding:()=>null,
   rememberStreetView:none,transitGuide:null,closeNavDialogs:none,stop:none,clearInput:none,setWaypoint:none,closePerspective:none,tell:none,
@@ -95,7 +99,8 @@ test('pre-patch manual save with no vehicle or cycle restores only the exact ori
  assert.equal(f.net.rideAt(f.w,after+720000,saved),null,'later bus on same segment is not this passenger vehicle');
  assert.equal(f.net.at(f.w,after+720000,route).vehicleId,'ct329/0|4/1/50953');
  assert.ok(f.net.arrived(f.w,after+720000,saved),'the original valid arrival may still be resolved, not a later vehicle');
- for(const wrong of [{vehicleId:route},{vehicleId:'ct329/0|4/1/50953'},{cycle:50953},{arrivalPhase:saved.arrivalPhase+1000},{serviceRevision:1},{line:{...saved.line,throughVehicle:'other'}}]){
+ assert.equal(f.net.rideIdentity(f.w,{...saved,serviceRevision:1},[]).vehicleId,vehicle,'global counter mismatch may be revalidated only against same full physical segment');
+ for(const wrong of [{vehicleId:route},{vehicleId:'ct329/0|4/1/50953'},{cycle:50953},{arrivalPhase:saved.arrivalPhase+1000},{line:{...saved.line,throughVehicle:'other'}}]){
   const ride={...saved,...wrong};
   assert.equal(f.net.rideIdentity(f.w,ride),null);assert.equal(f.net.rideAt(f.w,after,ride),null);
   assert.equal(f.net.arrived(f.w,after+720000,ride),null);

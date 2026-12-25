@@ -68,7 +68,7 @@ export function persistBoardedRide(storage,scope,ride,autoTrip=null){
  const payload={
   version:1,scope,runAfterRide:ride.runAfterRide===true,key:ride.key,from:ride.from,to:ride.to,
   arrivalPhase:boardedArrivalPhase(ride),vehicleId:ride.vehicleId??null,cycle:ride.cycle??null,lastPhase:ride.lastPhase,wallAt:ride.wallAt,
-  serviceRevision:ride.serviceRevision??null,silverStop:!!ride.silverStop,
+  serviceRevision:ride.serviceRevision??null,...(ride.routeGroundProof?{routeGroundProof:ride.routeGroundProof}:{}),silverStop:!!ride.silverStop,
   boardedPhase:ride.boardedPhase??ride.apricotStamp?.boardedPhase??null,
   apricotStamp:ride.apricotStamp??null,line:ride.line??null,
   autoTrip:matchesItinerary(autoTrip,ride,scope)?{
@@ -101,6 +101,9 @@ export function restoreBoardedRide(saved,scope){
  return {
   runAfterRide:saved.runAfterRide===true,key:saved.key,from:saved.from,to:saved.to,line:saved.line??{label:saved.key,route:saved.key},
   arrivalPhase:saved.arrivalPhase,serviceRevision:saved.serviceRevision,vehicleId:saved.vehicleId??null,cycle:saved.cycle??null,
+  // The page-local counter is not reusable evidence across document loads.
+  ...(typeof saved.key==='string'&&saved.key.startsWith('ct329/')?{routeGroundNeedsProof:true}:{}),
+  ...(saved.routeGroundProof?{routeGroundProof:saved.routeGroundProof}:{}),
   apricotStamp:saved.apricotStamp,scope,lastPhase:saved.lastPhase,wallAt:saved.wallAt??Date.now(),
   ...(saved.silverStop?{silverStop:true,boardedPhase:saved.boardedPhase}:{})
  };
