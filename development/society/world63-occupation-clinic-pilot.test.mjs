@@ -68,7 +68,7 @@ test('actual mapped doctor and patient, existing in-game clinic action, isolated
  let p=await clinic.startPatient(req('patient-start'));assert.ok(p.ok,p.code);assert.equal(p.patient.room,'road-890897197:1');
  assert.equal((await clinic.performCare(req('not-present'))).ok,false);
  for(let i=0;i<100&&p.patient.phase!=='arrived';i++){p=await createPrivateClinicOwner(f.db,scope).advancePatient(req('patient-step:'+i));assert.ok(p.ok,p.code);}
- assert.equal(p.patient.phase,'arrived');assert.deepEqual([p.patient.x,p.patient.y],[420,290]);assert.equal(p.patient.room,'district-1-4:1');
+ assert.equal(p.patient.phase,'arrived');assert.equal((await clinic.view(localId)).careReady,true);assert.deepEqual([p.patient.x,p.patient.y],[420,290]);assert.equal(p.patient.room,'district-1-4:1');
  const first=await clinic.performCare(req('care-1'));assert.ok(first.ok,first.code);
  assert.deepEqual([first.patient.health,first.patient.energy,first.patient.balance,first.unit.stock,first.unit.cash],[85,80,88,1,12]);
  assert.equal(first.service.label,'接诊');assert.equal(first.service.paidWage,false);assert.equal(first.service.completedShift,false);
@@ -78,7 +78,8 @@ test('actual mapped doctor and patient, existing in-game clinic action, isolated
  assert.equal((await clinic.performCare(req('care-3'))).ok,false);
  assert.equal(n(f,'pop_pilot_duty_receipt'),3);const service=f.sqlite.prepare("SELECT cid,reference_key FROM pop_pilot_duty_receipt WHERE kind='service'").all();
  assert.ok(service.every(x=>x.cid===f.who.cid&&x.reference_key.startsWith('clinic:')));
- const final=await clinic.view(localId);assert.equal(final.unit.cash,24);assert.equal(final.patient.balance,76);
+ const final=await clinic.view(localId);assert.equal(final.unit.cash,24);assert.equal(final.patient.balance,76);assert.equal(final.careReady,false);assert.equal(final.service.label,'接诊');
+ f.sqlite.exec("UPDATE pop_pilot_duty_receipt SET proof_key='mismatched' WHERE reference_key='clinic:care-2'");assert.equal((await clinic.view(localId)).service,null);
  assert.equal((await f.economy.readTrial()).wagesPaid,0);
  console.log('doctor metres=',v.walkedMetres,'patient metres=',p.patient.walkedMetres,'care receipts=',service.length);
 });
