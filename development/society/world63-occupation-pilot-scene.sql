@@ -15,7 +15,7 @@ CREATE TABLE pop_pilot_scene_receipts(
  expected_seq INTEGER NOT NULL,expected_world INTEGER NOT NULL,expected_scene INTEGER NOT NULL,
  expected_ms INTEGER NOT NULL,expected_motion INTEGER NOT NULL,
  next_ms INTEGER NOT NULL,next_motion INTEGER NOT NULL,
- op TEXT NOT NULL CHECK(op IN ('start-commute','advance-commute')),
+ op TEXT NOT NULL CHECK(op IN ('start-commute','advance-commute','wait-for-shift')),
  body TEXT NOT NULL CHECK(json_valid(body) AND length(body)<160000),
  PRIMARY KEY(pilot_id,epoch,request_id)
 );
@@ -37,6 +37,9 @@ CREATE TRIGGER pop_pilot_scene_check BEFORE INSERT ON pop_pilot_scene_receipts B
  OR (NEW.op='advance-commute' AND (NOT EXISTS(SELECT 1 FROM pop_pilot_scene_state WHERE pilot_id=NEW.pilot_id AND epoch=NEW.epoch AND local_id=NEW.local_id
  AND actor_index=NEW.actor_index AND cid=NEW.cid AND generation=NEW.generation AND seq=NEW.expected_seq)
  OR NEW.next_ms-NEW.expected_ms!=8000 OR NEW.next_motion-NEW.expected_motion!=8000))
+ OR (NEW.op='wait-for-shift' AND (NOT EXISTS(SELECT 1 FROM pop_pilot_scene_state WHERE pilot_id=NEW.pilot_id AND epoch=NEW.epoch AND local_id=NEW.local_id AND actor_index=NEW.actor_index AND cid=NEW.cid AND generation=NEW.generation AND seq=NEW.expected_seq AND json_extract(body,'$.phase')='arrived')
+ OR EXISTS(SELECT 1 FROM pop_pilot_scene_state WHERE pilot_id=NEW.pilot_id AND epoch=NEW.epoch AND local_id!=NEW.local_id AND json_extract(body,'$.phase')!='arrived')
+ OR NEW.next_ms-NEW.expected_ms<=0 OR NEW.next_ms-NEW.expected_ms>600000 OR NEW.next_motion-NEW.expected_motion!=NEW.next_ms-NEW.expected_ms))
  OR coalesce(json_extract(NEW.body,'$.seq'),-9)!=NEW.expected_seq+1
  THEN RAISE(ABORT,'scene step conflict') END;
 END;
