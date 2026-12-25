@@ -180,6 +180,12 @@ test('isolated SQLite commits source receipt uniqueness and cohort state togethe
  const another=input(next,'B','enroll','b-good',enroll(42));
  assert.equal(store.apply(another.i,another.e,approvedLifecycleEvidence).ok,true);
  assert.equal(store.read().career.groups[0].counts.unemployed,0);
+ const updated=store.read(),pending=input(updated,'C','age','after-mix',age(1,anchor+year));
+ db.exec('CREATE TABLE society_world(version INTEGER); INSERT INTO society_world VALUES(77)');
+ assert.equal(store.apply(pending.i,pending.e,approvedLifecycleEvidence).reason,'not-a-dedicated-lifecycle-store');
+ assert.equal(db.prepare('SELECT count(*) n FROM isolated_pop_lifecycle_events').get().n,2);
+ assert.equal(db.prepare('SELECT version FROM society_world').get().version,77);
+ assert.throws(()=>store.read(),/not a dedicated lifecycle store/);
  const mixed=new DatabaseSync(':memory:');t.after(()=>mixed.close());mixed.exec('CREATE TABLE society_world(version INTEGER)');
  assert.throws(()=>isolatedPopulationLifecycleStore(mixed,seed,approvedLifecycleEvidence),/not a dedicated lifecycle store/);
 });
