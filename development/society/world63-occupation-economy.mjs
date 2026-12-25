@@ -4,15 +4,18 @@ import {DatabaseSync} from 'node:sqlite';
 import {industries,shiftMs} from '../../site/city2d-jobs.js';
 import {occupationScope,occupationCapacityPlan,populationGroup,movePopulationGroup,occupationRole}
  from './world63-occupation-roster.mjs';
+import {payrollServiceBySector,verifiedIsolatedShiftStart,confirmIsolatedFullShift}
+ from './world63-occupation-payroll-evidence.mjs';
 
 export const occupationEconomyScope='isolated-world63-occupation-economy-v1';
+const schemaRevision=2; // unreleased rehearsal DBs are rebuilt, never migrated automatically
 export const occupationCurrency='联邦币';
 const tableNames=['pop_econ_meta','pop_econ_group','pop_econ_employer','pop_econ_role','pop_econ_wallet',
  'pop_econ_member','pop_econ_assignment','pop_econ_shift','pop_econ_request'];
 const indexNames=['pop_econ_named_member','pop_econ_employer_lookup','pop_econ_firms_by_district',
  'pop_econ_shifts_by_member','pop_econ_holds_by_employer'];
 const schema=`
- CREATE TABLE pop_econ_meta(id INTEGER PRIMARY KEY CHECK(id=1),scope TEXT NOT NULL,epoch TEXT NOT NULL);
+ CREATE TABLE pop_econ_meta(id INTEGER PRIMARY KEY CHECK(id=1),scope TEXT NOT NULL,epoch TEXT NOT NULL,schema_revision INTEGER NOT NULL);
  CREATE TABLE pop_econ_group(city INTEGER NOT NULL,district TEXT NOT NULL,revision INTEGER NOT NULL,body TEXT NOT NULL,
    PRIMARY KEY(city,district)) STRICT;
  CREATE TABLE pop_econ_employer(id TEXT PRIMARY KEY,city INTEGER NOT NULL,district TEXT NOT NULL,sector INTEGER NOT NULL,
@@ -23,7 +26,8 @@ const schema=`
  CREATE INDEX pop_econ_firms_by_district ON pop_econ_employer(city,district,sector,id);
  CREATE TABLE pop_econ_role(employer TEXT NOT NULL REFERENCES pop_econ_employer(id),role TEXT NOT NULL,
    title TEXT NOT NULL,capacity INTEGER NOT NULL,legacy INTEGER NOT NULL,placed INTEGER NOT NULL CHECK(placed>=0),
-   wage INTEGER NOT NULL CHECK(wage>0),PRIMARY KEY(employer,role),CHECK(legacy+placed<=capacity)) STRICT;
+   wage INTEGER NOT NULL CHECK(wage>0),service TEXT,paid_standby INTEGER NOT NULL CHECK(paid_standby IN(0,1)),
+   PRIMARY KEY(employer,role),CHECK(legacy+placed<=capacity)) STRICT;
  CREATE TABLE pop_econ_wallet(id TEXT PRIMARY KEY,balance INTEGER NOT NULL CHECK(balance>=0)) STRICT;
  CREATE TABLE pop_econ_member(cid TEXT PRIMARY KEY,generation INTEGER NOT NULL,
    wallet TEXT NOT NULL REFERENCES pop_econ_wallet(id)) STRICT;
@@ -147,15 +151,18 @@ export function openIsolatedOccupationEconomy(db,{
    if(tableNames.some(t=>!objects.some(o=>o.name===t&&o.type==='table'))||
       indexNames.some(t=>!objects.some(o=>o.name===t&&o.type==='index')))
     throw new Error('incomplete economy database; no automatic repair or migration');
-   const m=get('SELECT scope,epoch FROM pop_econ_meta WHERE id=1');
-   if(m?.scope!==occupationEconomyScope||m.epoch!==epoch)throw new Error('wrong economy scope or epoch');
+   const metaColumns=all("PRAGMA table_info('pop_econ_meta')");
+   if(!metaColumns.some(c=>c.name==='schema_revision'))throw new Error('outdated isolated economy database; rebuild locally');
+   const m=get('SELECT scope,epoch,schema_revision FROM pop_econ_meta WHERE id=1');
+   if(m?.scope!==occupationEconomyScope||m.epoch!==epoch||m.schema_revision!==schemaRevision)
+    throw new Error('wrong economy scope, epoch or schema revision');
    return;
   }
   if(seed?.scope!==occupationEconomyScope||seed.formal!==false||seed.epoch!==epoch||
     !Array.isArray(seed.groups)||!Array.isArray(seed.employers)||!Array.isArray(seed.members??[])||
     !Array.isArray(seed.wallets??[]))throw new Error('explicit synthetic seed required');
   db.exec(schema);
-  run('INSERT INTO pop_econ_meta VALUES(1,?,?)',occupationEconomyScope,epoch);
+  run('INSERT INTO pop_econ_meta VALUES(1,?,?,?)',occupationEconomyScope,epoch,schemaRevision);
   for(const g of seed.groups){
    if(!grouping(g,plan))throw new Error('invalid isolated population group');
    run('INSERT INTO pop_econ_group VALUES(?,?,?,?)',g.city,g.districtId,g.revision,JSON.stringify(g));
@@ -179,10 +186,12 @@ export function openIsolatedOccupationEconomy(db,{
    for(const r of e.roles){
     const definition=occupationRole(e,r?.key,additionalRoles);
     if(!definition||!integer(r.capacity,1,e.capacity)||!integer(r.verifiedIncumbents,0,r.capacity)||
-       !integer(r.wagePerShift,1,1_000_000)||r.currency!==occupationCurrency)
+       !integer(r.wagePerShift,1,1_000_000)||r.currency!==occupationCurrency||
+       (r.requiredService!=null&&r.requiredService!==payrollServiceBySector[e.sector])||
+       (r.paidStandby!==undefined&&typeof r.paidStandby!=='boolean'))
      throw new Error('invalid occupation, capacity, wage or currency');
-    run('INSERT INTO pop_econ_role VALUES(?,?,?,?,?,?,?)',e.id,r.key,definition.title,r.capacity,
-      r.verifiedIncumbents,0,r.wagePerShift);
+    run('INSERT INTO pop_econ_role VALUES(?,?,?,?,?,?,?,?,?)',e.id,r.key,definition.title,r.capacity,
+      r.verifiedIncumbents,0,r.wagePerShift,r.requiredService??null,+(r.paidStandby===true));
    }
   }
   for(const w of seed.wallets??[]){
@@ -328,11 +337,10 @@ export function openIsolatedOccupationEconomy(db,{
    need(key(q.assignmentId)&&key(q.shiftId)&&integer(q.startMs)&&integer(q.endMs,q.startMs+1),'invalid-shift');
    const a=need(assignmentAt(q.assignmentId),'missing-assignment');
    const e=safeEmployer(employerAt(a.employer),q.expectedEmployerRevision),m=memberAt(a.cid),now=actualClock();
-   const attendance=proof.attendance;
+   const hold={epoch,shiftId:q.shiftId,assignmentId:a.id,cid:a.cid,generation:a.generation,
+    employerId:e.id,roleKey:a.role,startMs:q.startMs,endMs:q.endMs};
    need(a.active===1&&m?.generation===a.generation&&e.open&&q.endMs-q.startMs===e.shift_ms&&
-    attendance?.kind==='confirmed-shift-start'&&attendance.cid===a.cid&&attendance.generation===a.generation&&
-    attendance.employerId===e.id&&attendance.roleKey===a.role&&attendance.assignmentId===a.id&&
-    attendance.shiftId===q.shiftId&&attendance.startMs===q.startMs&&now>=q.startMs&&now<q.endMs,'shift-start-not-confirmed');
+    verifiedIsolatedShiftStart(hold,proof.attendance,now),'shift-start-not-confirmed');
    need(!shiftAt(q.shiftId)&&!get("SELECT 1 FROM pop_econ_shift WHERE assignment=? AND start_ms=?",a.id,q.startMs)&&
     !get(`SELECT 1 FROM pop_econ_shift WHERE cid=? AND status IN('held','paid')
      AND start_ms<? AND end_ms>?`,a.cid,q.endMs,q.startMs),'duplicate-or-overlapping-shift');
@@ -350,12 +358,14 @@ export function openIsolatedOccupationEconomy(db,{
    const s=need(shiftAt(q.shiftId),'missing-shift');
    need(s.status==='held','shift-not-unpaid');
    const e=safeEmployer(employerAt(s.employer),q.expectedEmployerRevision),a=assignmentAt(s.assignment),
-    m=memberAt(s.cid),now=actualClock(),c=proof.completion;
-   need(a?.active===1&&m?.generation===s.generation&&m?.wallet===s.wallet&&
-    c?.kind==='confirmed-full-shift'&&key(c.receiptId)&&c.shiftId===s.id&&c.assignmentId===s.assignment&&
-    c.cid===s.cid&&c.generation===s.generation&&c.employerId===s.employer&&c.roleKey===a.role&&
-    c.startMs===s.start_ms&&c.endMs===s.end_ms&&c.elapsedMs===s.end_ms-s.start_ms&&
-    integer(c.completedAt,s.end_ms,now)&&c.performed===true,'shift-completion-not-confirmed');
+    m=memberAt(s.cid),now=actualClock();
+   const role=a&&roleAt(e.id,a.role);
+   need(a?.active===1&&role&&m?.generation===s.generation&&m?.wallet===s.wallet,'shift-completion-not-confirmed');
+   const check=confirmIsolatedFullShift({epoch,shiftId:s.id,assignmentId:s.assignment,cid:s.cid,generation:s.generation,
+    employerId:e.id,roleKey:a.role,startMs:s.start_ms,endMs:s.end_ms,requiredService:role.service,
+    paidStandby:role.paid_standby===1},{record:proof.attendanceRecord,service:proof.serviceRecord,now});
+   need(check.ok,check.reason);
+   const c=check.completion;
    need(!get('SELECT 1 FROM pop_econ_shift WHERE completion=?',c.receiptId),'completion-already-paid');
    const w=walletsAt(s.wallet);
    need(w&&money(w.balance+s.wage)&&e.balance-e.retained>=s.wage,'settlement-balance-unavailable');

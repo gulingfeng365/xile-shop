@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {occupationCapacityPlan,populationGroup} from './world63-occupation-roster.mjs';
 import {occupationEconomyScope as scope,occupationCurrency as currency,openIsolatedOccupationEconomy}
  from './world63-occupation-economy.mjs';
+import {payrollEvidenceScope as attendanceScope} from './world63-occupation-payroll-evidence.mjs';
 import {staffingInputScope as observation,proposeOccupationStaffing}
  from './world63-occupation-economy-planning.mjs';
 import {readOfficialOccupationEmployerShadow} from './world63-occupation-economy-shadow.mjs';
@@ -64,16 +65,24 @@ function namedJob(x){
 function shiftRequest(x,expectedEmployerRevision=3){
  const q={assignmentId:'appointment-a',shiftId:'hospital-1',startMs:10000,endMs:10000+shiftMs,expectedEmployerRevision};
  x.world.worldMs=q.startMs;
- const attendance={kind:'confirmed-shift-start',cid:'cid-a',generation:2,roleKey:'base:0',employerId:'hospital',
-  assignmentId:q.assignmentId,shiftId:q.shiftId,startMs:q.startMs};
+ const attendance={scope:attendanceScope,epoch,source:'isolated-employer-attendance',kind:'confirmed-shift-start',
+  cid:'cid-a',generation:2,roleKey:'base:0',employerId:'hospital',assignmentId:q.assignmentId,
+  shiftId:q.shiftId,startMs:q.startMs,endMs:q.endMs,checkedInAt:q.startMs,confirmedOnDuty:true,scheduledOnly:false};
  return x.request('reserve',q,{attendance});
 }
-function completionRequest(x,shift,{expectedEmployerRevision=4,completionDetails={}}={}){
+function completionRequest(x,shift,{expectedEmployerRevision=4,recordDetails={},serviceRecord=null}={}){
  x.world.worldMs=shift.endMs+2000;
- return x.request('settle',{shiftId:shift.shiftId,expectedEmployerRevision},{completion:{
-  kind:'confirmed-full-shift',receiptId:'performed-1',cid:'cid-a',generation:2,roleKey:'base:0',employerId:'hospital',
-  assignmentId:shift.assignmentId,shiftId:shift.shiftId,startMs:shift.startMs,endMs:shift.endMs,
-  elapsedMs:shift.endMs-shift.startMs,completedAt:shift.endMs,performed:true,...completionDetails}});
+ const link={epoch,cid:'cid-a',generation:2,roleKey:'base:0',employerId:'hospital',
+  assignmentId:shift.assignmentId,shiftId:shift.shiftId,startMs:shift.startMs,endMs:shift.endMs};
+ const intervals=[];
+ for(let t=shift.startMs;t<shift.endMs;t+=600000){
+  const end=Math.min(t+600000,shift.endMs);
+  intervals.push({...link,receiptId:'observed:'+t,start:t,end,observedAt:end,worldVersion:1+intervals.length,
+   clockRevision:2,paused:false,fullCoverage:true,status:'confirmed-work'});
+ }
+ return x.request('settle',{shiftId:shift.shiftId,expectedEmployerRevision},{attendanceRecord:{
+  scope:attendanceScope,source:'isolated-attendance-owner',kind:'sealed-work-intervals',formal:false,immutable:true,
+  ...link,receiptId:'performed-1',sealedAt:shift.endMs,intervals,...recordDetails},serviceRecord});
 }
 
 test('formal SQLite shadow: reads one versioned established firm and legacy appointments without leaking identities',async t=>{
@@ -242,7 +251,7 @@ test('verified actual start holds money; only matched full completion moves mone
   'duplicate-or-overlapping-shift');
  assert.equal(e.detach(x.request('detach',{assignmentId:q.assignmentId,expectedEmployerRevision:4,expectedGroupRevision:2})).reason,
   'unsettled-wage-hold');
- const p=completionRequest(x,q,{completionDetails:{generation:1}});
+ const p=completionRequest(x,q,{recordDetails:{generation:1}});
  assert.equal(e.settleShift(p).reason,'shift-completion-not-confirmed');
  const done=completionRequest(x,q);
  assert.equal(e.settleShift({...done,amount:890,wallet:'wallet-b'}).paid,12);
@@ -266,7 +275,7 @@ test('failed credit rolls back debit, hold completion and request; explicit unwo
  const next={...q,shiftId:'hospital-2',startMs:q.endMs+5000,endMs:q.endMs+5000+shiftMs,expectedEmployerRevision:5};
  delete next.authorityId;delete next.requestId;
  x.world.worldMs=next.startMs;
- const attendance={...x.proofs.get(q.authorityId).attendance,shiftId:next.shiftId,startMs:next.startMs};
+ const attendance={...x.proofs.get(q.authorityId).attendance,shiftId:next.shiftId,startMs:next.startMs,endMs:next.endMs,checkedInAt:next.startMs};
  assert.equal(e.reserveShift(x.request('reserve',next,{attendance})).ok,true);
  const args={shiftId:next.shiftId,expectedEmployerRevision:6};
  assert.equal(e.voidShift(x.request('void',args,{completedWork:true,cancelledUnworked:true})).reason,'shift-cannot-be-voided');
@@ -294,4 +303,39 @@ test('public shortage and corporate hiring/loss feedback use actual scoped measu
  market.revenue=40;assert.equal(business().hire,0);assert.equal(business().reason,'operating-loss-review');
  market.unitsSold=5;market.unfulfilledDemand=0;assert.equal(business().reviewReductions,3);
  market.completeRecordedWindow=false;assert.equal(business().reason,'missing-confirmed-market-period');
+});
+
+test('one valid clinic event is never a full shift; missing intervals, point samples and borrowed actor evidence fail closed',t=>{
+ const clinic={...role(),requiredService:'clinic'};
+ const x=fixture(t,{employers:[firm('hospital',4,[clinic],{institution:'public',amount:17})]}),e=x.economics;
+ namedJob(x);
+ const q=shiftRequest(x);assert.equal(e.reserveShift(q).ok,true);
+ const a=x.proofs.get(q.authorityId).attendance;
+ const {epoch,shiftId,assignmentId,cid,generation,employerId,roleKey,startMs,endMs}=a;
+ const linked={epoch,shiftId,assignmentId,cid,generation,employerId,roleKey,startMs,endMs};
+ const event={...linked,scope:attendanceScope,source:'isolated-service-owner',formal:false,receiptId:'clinic-receipt-1',
+  verifiedEvent:{ok:true,service:'clinic',phase:'completed',performedAt:startMs+1000,completedShift:false,payable:false}};
+ const done=completionRequest(x,q,{serviceRecord:event}),p=x.proofs.get(done.authorityId);
+ const record=p.attendanceRecord;
+ delete p.attendanceRecord;
+ assert.equal(e.settleShift(done).reason,'shift-completion-not-confirmed');
+ p.attendanceRecord={...record,intervals:[record.intervals[0],record.intervals.at(-1)]};
+ assert.equal(e.settleShift(done).reason,'attendance-gap-or-unverified-interval');
+ p.attendanceRecord={...record,intervals:record.intervals.map((i,n)=>n===11?{...i,fullCoverage:false}:i)};
+ assert.equal(e.settleShift(done).reason,'attendance-gap-or-unverified-interval');
+ p.attendanceRecord={...record,intervals:record.intervals.map((i,n)=>n===11?{...i,epoch:'stale-world'}:i)};
+ assert.equal(e.settleShift(done).reason,'attendance-gap-or-unverified-interval');
+ p.attendanceRecord=record;p.serviceRecord={...event,cid:'cid-b'};
+ assert.equal(e.settleShift(done).reason,'required-service-event-not-verified');
+ p.serviceRecord={...event,verifiedEvent:{...event.verifiedEvent,payable:true}};
+ assert.equal(e.settleShift(done).reason,'required-service-event-not-verified');
+ assert.equal(e.wallet('wallet-a'),70);assert.equal(e.funding('hospital').held,12);
+ p.serviceRecord=event;assert.equal(e.settleShift(done).paid,12);
+ // The very next real shift stays blocked by the same unit's available
+ // money. No advance from the general treasury or newly created cash.
+ const args={assignmentId,expectedEmployerRevision:5,shiftId:'hospital-3',startMs:endMs+3,endMs:endMs+3+shiftMs};
+ x.world.worldMs=args.startMs;
+ const next=x.request('reserve',args,{attendance:{...a,...args,checkedInAt:args.startMs}});
+ assert.equal(e.reserveShift(next).reason,'unfunded-shift');
+ assert.equal(e.funding('hospital').balance,5);assert.equal(e.wallet('wallet-a'),82);
 });
