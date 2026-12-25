@@ -2,6 +2,8 @@
 // migration or default occupancy. This consumes an EXISTING server walk cursor:
 // it cannot place the person, move a parked car to them or mint a vehicle.
 import {hash} from './worker.mjs';
+import {fleet,permitted} from '../../site/city2d-fleet.js';
+import {roadVehicleFootprint,stationaryRoadOverlap} from '../../site/city2d-traffic.js';
 import {activeDepotTitle} from '../../site/city2d-depot-title.js';
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 import {createRegisteredParkingScene} from './world63-registered-parking-scene.mjs';
@@ -12,13 +14,13 @@ const fail=code=>({ok:false,code});
 const scopeKeys=['uid','cid','generation','epoch','epochAt','title','vehicleInstanceId','city','model'];
 const equal=(a,b)=>a&&b&&scopeKeys.every(k=>a[k]===b[k]);
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
-const clockOK=c=>c?.protocol==='world63-dual-phase-v1'&&!c.paused&&c.rate===1.5&&
+const clockOK=c=>c?.protocol==='world63-dual-phase-v1'&&c.paused===false&&c.rate===1.5&&
  [c.motion,c.worldMs,c.real,c.revision].every(nat);
 const readSQL=`WITH epoch AS (SELECT request_id,world_ms,command FROM society_receipts WHERE actor='' AND delta=0
  AND ((version=1 AND request_id='national-initial-world.formal.v1') OR (version=2 AND request_id='national-initial-world.formal.v2'))
  ORDER BY version DESC LIMIT 1)
  SELECT i.uid,i.cid,i.generation,e.request_id epoch,e.world_ms epochAt,
- json_extract(p.body,'$.caravan') caravan,m.x,m.y,m.motion_ms,m.world_ms,m.revision,m.receipt,
+ p.body person,(SELECT f.body FROM society_entities f WHERE f.kind='firms' AND f.entity_id=json_extract(p.body,'$.firm') AND f.revision<=w.version) firm,m.x,m.y,m.motion_ms,m.world_ms,m.revision,m.receipt,
  (SELECT count(*) FROM world63_bus_wait b WHERE b.receipt=m.receipt) waiting
  FROM isolated_bootstrap_marker b JOIN isolated_motion_identity i ON b.scope='simulation:'||i.domain
  JOIN isolated_login_grants g ON g.uid=i.uid AND g.cid=i.cid AND g.generation=i.generation AND g.domain=i.domain
@@ -37,7 +39,7 @@ const readSQL=`WITH epoch AS (SELECT request_id,world_ms,command FROM society_re
  AND COALESCE(json_type(p.body,'$.railJourney'),'null')='null' AND COALESCE(json_type(p.body,'$.tram'),'null')='null'
  AND COALESCE(json_type(p.body,'$.coastRide'),'null')='null' AND COALESCE(json_type(p.body,'$.metro2Journey'),'null')='null'
  AND (SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN
- ('isolated_drive_freeze_foot_update','isolated_drive_freeze_foot_delete'))=2
+ ('isolated_drive_freeze_foot_update','isolated_drive_freeze_foot_delete','isolated_drive_freeze_foot_insert'))=3
  AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
  AND NOT EXISTS(SELECT 1 FROM shop_admins) AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)`;
 // In an isolated driving fixture only. While the registered car owns the
@@ -47,8 +49,8 @@ const held=`EXISTS(SELECT 1 FROM r78_depot_motion m JOIN r74_depot_parking p
  ON p.uid=m.uid AND p.cid=m.cid AND p.generation=m.generation AND p.epoch=m.epoch AND p.epoch_at=m.epoch_at
  AND p.title=m.title AND p.instance_id=m.instance_id WHERE m.uid=OLD.uid AND m.cid=OLD.cid AND m.generation=OLD.generation
  AND OLD.world_epoch=m.epoch||':'||m.epoch_at AND p.rev<m.anchor_rev+2)`;
-export const isolatedDriveGuardSchema=['UPDATE','DELETE'].map(op=>`CREATE TRIGGER isolated_drive_freeze_foot_${op.toLowerCase()}
- BEFORE ${op} ON world63_bus_motion WHEN ${held} BEGIN SELECT RAISE(ABORT,'registered-drive-owns-foot'); END;`).join('\n');
+export const isolatedDriveGuardSchema=['UPDATE','DELETE','INSERT'].map(op=>`CREATE TRIGGER isolated_drive_freeze_foot_${op.toLowerCase()}
+ BEFORE ${op} ON world63_bus_motion WHEN ${op==='INSERT'?held.replaceAll('OLD.','NEW.'):held} BEGIN SELECT RAISE(ABORT,'registered-drive-owns-foot'); END;`).join('\n');
 export function isolatedDriveBridge({db,world,clock,domain,readOccupancySpan}){
  if(!/^qa-isolated-[a-z0-9-]{4,80}$/.test(domain)||!db?.exec||typeof readOccupancySpan!=='function')
   throw TypeError('private database and trusted continuous scene required');
@@ -59,7 +61,8 @@ export function isolatedDriveBridge({db,world,clock,domain,readOccupancySpan}){
   if(!clockOK(c)||walking())return null;
   const wall=Date.now(),r=q.get(domain,digest,wall,new Date(wall).toISOString(),c.worldMs);
   if(!r||r.waiting||!r.receipt||r.revision!==c.revision||!nat(r.motion_ms)||r.motion_ms>c.motion||r.world_ms>c.worldMs)return null;
-  const caravan=JSON.parse(r.caravan??'null'),title=activeDepotTitle({me:{caravan},now:c.worldMs},()=>true);
+  const me=JSON.parse(r.person),firm=JSON.parse(r.firm??'null'),caravan=me.caravan;
+  const title=activeDepotTitle({me,now:c.worldMs},i=>permitted(i,me,firm));
   if(!title||!vehicleInstanceId(caravan.vehicleInstanceId))return null;
   return {scope:{uid:r.uid,cid:r.cid,generation:r.generation,epoch:r.epoch,epochAt:r.epochAt,title:title.key,
    vehicleInstanceId:caravan.vehicleInstanceId,city:title.city,model:title.model},foot:r};
@@ -83,8 +86,24 @@ export function isolatedDriveBridge({db,world,clock,domain,readOccupancySpan}){
     // because the *same committed foot receipt* is still exclusive inside the
     // writer lock, no walk job or transit lease exists, and no elapsed travel
     // is synthesized. A stale cursor still requires a fresh physical walk.
-    return equal(a?.scope,s)&&c.motion-m.motion_ms<=250&&Number.isFinite(m.x)&&Number.isFinite(m.y)?
-     {...s,motion:c.motion,revision:m.revision,room:'street',floor:0,x:m.x,y:m.y}:null
+    if(!equal(a?.scope,s)||c.motion-m.motion_ms>250||!Number.isFinite(m.x)||!Number.isFinite(m.y))return null;
+    // Do not acquire the foot lock when a third party now occupies either
+    // the pickup hull or door, or that instant has no complete coverage.
+    const p=db.prepare(`SELECT x,y,heading,bay FROM r74_depot_parking WHERE uid=? AND cid=? AND generation=? AND epoch=?
+     AND epoch_at=? AND title=? AND instance_id=? AND city=? AND model=? AND occupied=1`).get(...scopeKeys.map(k=>s[k]));
+    if(!p)return null;
+    const instant=Object.freeze({...s,bay:p.bay,revision:c.revision,from:c.motion,through:c.motion,x:p.x,y:p.y,toX:p.x,toY:p.y});
+    const seen=readOccupancySpan(instant),shape=fleet[s.model]?.[4];
+    if(!shape||seen?.complete!==true||Object.keys(instant).some(k=>seen[k]!==instant[k])||!Array.isArray(seen.cells)||seen.cells.length>128)return null;
+    const vehicle={...roadVehicleFootprint({...p,angle:p.heading,shape}),level:'surface'};
+    const foot={x:m.x,y:m.y,c:1,s:0,halfLength:6,halfWidth:6,level:'surface'};
+    for(const o of seen.cells){
+     if(!o||![o.x,o.y,o.heading,o.halfLength,o.halfWidth].every(Number.isFinite)||Math.abs(o.heading)>2*Math.PI||
+       o.halfLength<=0||o.halfWidth<=0||!['surface','underpass'].includes(o.level))return null;
+     const hull={...o,c:Math.cos(o.heading),s:Math.sin(o.heading)};
+     if(o.level==='surface'&&(stationaryRoadOverlap(vehicle,hull)||stationaryRoadOverlap(foot,hull)))return null;
+    }
+    return {...s,motion:c.motion,revision:m.revision,room:'street',floor:0,x:m.x,y:m.y}
    },readOccupancySpan});
   if(op==='start')return scene.start(r.scope);
   if(op==='view')return scene.view(r.scope)??fail('no-current-drive');

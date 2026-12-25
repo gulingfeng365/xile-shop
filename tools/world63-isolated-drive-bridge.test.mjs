@@ -87,7 +87,8 @@ for(const near of [false,true])test(near?'isolated login, actual regional final 
  assert.ok(vehicle?.instance_id);assert.equal(vehicle.uid,config.uid);assert.equal(vehicle.cid,config.cid);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts').get().deposit,0);
 
- const readOccupancySpan=q=>({...q,complete:true,cells:[]});
+ let occupancy=q=>({...q,complete:true,cells:[]});
+ const readOccupancySpan=q=>occupancy(q);
  const make=(connection=other)=>isolatedDriveBridge({db:connection,world:issue.world,domain:config.domain,clock,readOccupancySpan});
  const req=()=>new Request('https://fixture.invalid/internal',{headers:{cookie}});
  const first=make(db),start=()=>first(req(),{op:'start'});
@@ -97,11 +98,17 @@ for(const near of [false,true])test(near?'isolated login, actual regional final 
   assert.equal((await start()).code,'no-authoritative-driver-at-door');
   assert.equal(db.prepare('SELECT count(*) n FROM r78_depot_motion').get().n,0);return
  }
- assert.deepEqual(await start(),{ok:true});
+ const free=occupancy;
+ occupancy=()=>null;assert.equal((await start()).code,'no-authoritative-driver-at-door');
+ occupancy=q=>({...q,complete:true,cells:[{x:bay.door.x,y:bay.door.y,heading:0,halfLength:7,halfWidth:7,level:'surface'}]});
+ assert.equal((await start()).code,'no-authoritative-driver-at-door');
+ assert.equal(db.prepare('SELECT count(*) n FROM r78_depot_motion').get().n,0);
+ occupancy=free;assert.deepEqual(await start(),{ok:true});
  assert.equal((await start()).code,'scene-in-use');
  const gear=Math.sign((bay.access.x-bay.x)*Math.cos(bay.heading)+(bay.access.y-bay.y)*Math.sin(bay.heading));
  assert.throws(()=>db.prepare('UPDATE world63_bus_motion SET x=x+1').run(),/registered-drive-owns-foot/);
- assert.throws(()=>db.prepare('DELETE FROM world63_bus_motion').run(),/registered-drive-owns-foot/);
+ assert.throws(()=>other.prepare('DELETE FROM world63_bus_motion').run(),/registered-drive-owns-foot/);
+ assert.throws(()=>other.prepare('INSERT OR REPLACE INTO world63_bus_motion SELECT * FROM world63_bus_motion').run(),/registered-drive-owns-foot/);
  let left=false,steps=0;
  for(let i=0;i<10;i++){
    steps++;ms+=50;const input={op:'step',gear,steer:0,exit:false};
@@ -124,6 +131,12 @@ for(const near of [false,true])test(near?'isolated login, actual regional final 
  assert.equal((await step(0,true)).ok,true);
  assert.equal((await make()(req(),{op:'view'})).state,'awaiting-park-commit');
  const event=crypto.randomUUID();
+ db.exec(`CREATE TRIGGER fixture_refuse_exit BEFORE UPDATE ON world63_bus_motion WHEN NEW.receipt LIKE 'drive-exit:%'
+ BEGIN SELECT RAISE(ABORT,'fixture-exit-refusal'); END`);
+ await assert.rejects(make()(req(),{op:'park',event}),/fixture-exit-refusal/);
+ assert.equal(db.prepare("SELECT count(*) n FROM r74_depot_frames WHERE op='park'").get().n,0);
+ assert.equal(db.prepare('SELECT occupied FROM r74_depot_parking').get().occupied,0);
+ db.exec('DROP TRIGGER fixture_refuse_exit');
  assert.deepEqual(await make()(req(),{op:'park',event}),{ok:true,state:'parked'});
  const returned=db.prepare('SELECT x,y,receipt,motion_ms FROM world63_bus_motion').get();
  assert.equal(returned.receipt,'drive-exit:'+event);
