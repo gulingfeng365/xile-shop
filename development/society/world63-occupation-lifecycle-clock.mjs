@@ -110,6 +110,7 @@ export async function openPopulationLifecycleClock(db,config,authority){
    return {ok:true,...tag,state:h.pending_request?'pending':h.revision===S.length?'finished':'ready',revision:h.revision,ledgerRevision:progress.revision,
     worldMs:h.world_ms,clockVersion:h.clock_version,clock:'private-explicit-step-only',totalSteps:S.length,
     nextStep:s?{label:s.label,step:s.step}:null,pending:r?pendingResponse(h,r,progress.revision):null,
+    cohorts:progress.cohorts,
     summary:{population:progress.population,cities:progress.cities,districts:progress.districts,counts:progress.counts,
      declaredMembers:progress.declaredMembers,formalWorkersChanged:0,populationDelta:0,unknownChanged:0,pinnedChanged:0}};
   }catch{return no('clock-read-unavailable')}

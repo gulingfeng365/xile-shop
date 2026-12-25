@@ -116,13 +116,34 @@ export async function openD1PopulationBatchOwner(db,config,authority){
    return again&&again.cursor===b.cursor&&again.status===b.status?result:bad('snapshot-changed');
   }catch{return bad('batch-read-unavailable')}
  }
+ function projectCohorts(s){
+  // Only these two explicitly declared anonymous pilot groups, never a
+  // rendered person, player, model employment count or civil registration.
+  const wanted=['pilot-student','pilot-older'];
+  if(s.career.cohorts.length!==wanted.length||s.metadata.length!==wanted.length)return null;
+  const rows=[];
+  for(const id of wanted){
+   const c=s.career.cohorts.find(x=>x.id===id),m=s.metadata.find(x=>x.cohortId===id);
+   if(!c||!m||c.count!==1||m.count!==1||m.cohortRevision!==c.revision||m.memberKeys!==null||
+     !nat(c.age,0,120)||!nat(c.education,0,20)||!nat(c.experience)||!['minor','otherInactive','unemployed','retired'].includes(c.status))return null;
+   const e=m.schooling,schooling=e?.state??'not-registered';
+   if(!['not-registered','enrolled','graduated'].includes(schooling)||e&&!['full-time','part-time'].includes(e.mode))return null;
+   const eligibility=c.status==='retired'?'retired':c.status==='unemployed'?'registered-seeking':
+    c.status==='minor'&&c.age<s.career.workingAge?'not-age-eligible':e?.state==='enrolled'&&e.mode==='full-time'?'in-full-time-education':
+    c.age>=s.career.retirementAge?'retirement-review-pending':'labor-entry-not-registered';
+   rows.push({id,count:1,synthetic:true,formal:false,age:c.age,educationLevel:c.education,experience:c.experience,
+    status:c.status,schooling,schoolMode:e?.mode??null,employmentEligibility:eligibility});
+  }
+  return rows;
+ }
  async function read(permit){
   if(!permission(permit))return bad('isolated-authority-required');
   try{
    const h=await readHead(),s=await checked(h);if(!s)return bad('batch-read-unavailable');
    const p=await pending(),again=await readHead();
    if(!again||again.state_hash!==h.state_hash||again.clock_version!==h.clock_version||again.world_ms!==h.world_ms||again.motion_ms!==h.motion_ms)return bad('snapshot-changed');
-   return {ok:true,scope:populationBatchScope,formal:false,synthetic:true,epoch,revision:s.revision,...census(s,seed),pendingBatchId:p?.id??null};
+   const cohorts=projectCohorts(s);if(!cohorts)return bad('pilot-cohort-projection-unavailable');
+   return {ok:true,scope:populationBatchScope,formal:false,synthetic:true,epoch,revision:s.revision,...census(s,seed),cohorts,pendingBatchId:p?.id??null};
   }catch{return bad('batch-read-unavailable')}
  }
  async function enqueue(definition,permit){
