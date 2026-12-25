@@ -168,7 +168,9 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   const person=JSON.parse(from.person);
   if(!admitted(person)||person.cid!==a.cid||(person.generation??1)!==a.generation)return null;
   if(!this.lakeCatalog||roads.signature!==this.lakeCatalog.signature){
-   const g=declaredIsolatedRoster(roads);if(!g)return null;
+   // Base initialization may already have surveyed this exact road layer.
+   // Reuse that server-built pure map, not a client snapshot or old works.
+   const g=this.catalog?.signature===roads.signature?this.catalog:declaredIsolatedRoster(roads);if(!g)return null;
    this.lakeCatalog={...g,signature:roads.signature,digest:await hash(JSON.stringify(['apricot-city-v2/verified-frame/1',g.world.busGroundRevision(),apricotLines,apricotTiming]))}
   }
   const g=this.lakeCatalog;
@@ -179,10 +181,10 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  // A gap is a frozen pose rebind, never retroactive water exposure.
  async tick(run){
   if(placedLakeEnabled(this.outer)){
-   const v=await sendPlacedLakeTick(this.outer,run);
+   const input=run.input,v=await sendPlacedLakeTick(this.outer,run);
    if(!v.result)return v;
    this.lakeDiagnostic=v.diagnostic;this.lakeTiming=v.timing;
-   if(Number.isSafeInteger(v.acceptedAt))run.input={...run.input,at:v.acceptedAt,fresh:false};
+   if(run.input===input&&Number.isSafeInteger(v.acceptedAt))run.input={...run.input,at:v.acceptedAt,fresh:false};
    return v.result
   }
   return this.localLakeTick(run)
@@ -321,10 +323,15 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   // A remote window does not use local mutable map/foot state; permit
   // a read-only authoritative snapshot while it is in flight without
   // unlocking or changing the mutating owner. All POSTs remain serialized.
-  const inFlightRead=placedLakeEnabled(this.outer)&&req.method==='GET'&&this.lakeBusy&&
-    !!this.lakeRun&&!this.fencedBusy;
-  if(this.fencedBusy||this.lakeBusy&&!inFlightRead||inFlightRead&&this.lakeReadBusy)return fail('owner-busy');
-  if(inFlightRead)this.lakeReadBusy=true;else this.lakeBusy=true;
+  const placedBusy=placedLakeEnabled(this.outer)&&this.lakeBusy&&!!this.lakeRun&&!this.fencedBusy;
+  const inFlightRead=placedBusy&&req.method==='GET';
+  // A rescue request is high priority and only records intent, never a
+  // coordinate or a life change. The current remote frame remains fenced.
+  const queued=placedBusy&&req.method==='POST'?await intent(req.clone()):null;
+  const inFlightHelp=queued?.op==='help'&&!!this.lakeRun;
+  const inFlightAccess=inFlightRead||inFlightHelp;
+  if(this.fencedBusy||this.lakeBusy&&!inFlightAccess||inFlightAccess&&this.lakeReadBusy)return fail('owner-busy');
+  if(inFlightAccess)this.lakeReadBusy=true;else this.lakeBusy=true;
   try{
    const raw=token(req);if(!raw)return fail('session',403);
    const session=await hash(raw),q=await this.prepareLake(session);
@@ -341,14 +348,19 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
     approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun&&!inFlightRead?null:this.lakeTiming,recovery:this.lakeRun?null:this.lakeRecovery,assisting:!!this.lakeRun?.help||
     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
-   const m=await intent(req);if(!m)return fail('invalid-lake-intent',400);
+   const m=queued??await intent(req);if(!m)return fail('invalid-lake-intent',400);
    if(m.sequence!==from.seq)return fail('stale-control');
-   if(this.lakeRun&&(this.lakeRun.session!==session||this.lakeRun.sequence!==from.seq))return fail('lake-owner-active');
+   if(this.lakeRun&&(this.lakeRun.session!==session||(!inFlightHelp&&this.lakeRun.sequence!==from.seq)||(inFlightHelp&&this.lakeRun.sequence>from.seq)))return fail('lake-owner-active');
    if(m.op==='disconnect'){this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false})}
    if(m.op==='help'&&!water)return fail('not-in-water');
    if(approach&&m.direction!==approach.direction)return fail('park-approach-direction-required');
    const prior=this.lakeRun,runId=prior?.runId??crypto.randomUUID();
    const input={direction:m.direction??'hold',at:clock.motionMs,fresh:true};
+   if(inFlightHelp){
+    if(!prior||prior.session!==session||!water)return fail('lake-owner-active');
+    prior.input=input;prior.help=true;
+    return reply({ok:true,running:true,sequence:from.seq,queuedHelp:true},202)
+   }
    if(prior){prior.input=input;if(m.op==='help')prior.help=true}
    // Only a new, fully authenticated command matching the committed sequence
    // may carry the existing live run into another request's bounded window.
@@ -364,7 +376,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    }
    return reply({ok:true,running:true,sequence:from.seq},202)
   }catch{return fail('lake-unavailable',503)}
-  finally{if(inFlightRead)this.lakeReadBusy=false;else this.lakeBusy=false}
+  finally{if(inFlightAccess)this.lakeReadBusy=false;else this.lakeBusy=false}
  }
 }
 

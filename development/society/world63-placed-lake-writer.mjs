@@ -87,13 +87,15 @@ export function createPlacedLakeExecutor(createOwner){
   // genuine post-survey D1 clock. Subsequent windows retain that timestamp.
   // There is no movement across cold setup; the first >250ms gap rebinds.
   if(Date.now()-b.issuedMs>10000)return {result:fail('placed-writer-command-expired')};
-  if(b.fresh){
-   const resp=await scoped.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
-   const c=resp.ok?await resp.json():null;
-   if(!c||!nat(c.motionMs)||c.motionMs<b.at||c.revision!==q.from.revision||c.worldMs<q.from.world_ms)
-    return {result:fail('placed-writer-control-clock')};
-   run.input.at=c.motionMs
-  }
+  // Always initialize/check the actual clock before starting the bounded
+  // frame window, including a nonfresh hold/rescue. A cold anchor lookup
+  // is not an elapsed physical frame and must not consume the window.
+  const resp=await scoped.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
+  const c=resp.ok?await resp.json():null;
+  if(!c||!nat(c.motionMs)||c.motionMs<b.at||c.revision!==q.from.revision||c.worldMs<q.from.world_ms)
+   return {result:fail('placed-writer-control-clock')};
+  if(Date.now()-b.issuedMs>10000)return {result:fail('placed-writer-command-expired')};
+  if(b.fresh)run.input.at=c.motionMs;
   run.committed=q;owner.lakeRun=run;
   let steps=0,last=null,terminal=null,nextStart=performance.now(),wet=!!lakeFooting(q.g.world.at(q.from.x,q.from.y),q.from.x,q.from.y);
   const deadline=nextStart+1300;

@@ -42,7 +42,7 @@ test('private placed service executes actual writer clock and motion near SQLite
  });
  const env={...raw,WORLD63_ISOLATED_SCOPE_KEY:key,WORLD63_ISOLATED_LAKE_WRITER:'placed-d1-v1',WORLD63_PRIVATE_SIM_DB:service,WORLD63_ISOLATED_SCENE_DB:transport(registry,()=>8)};
  const executor=createPlacedLakeExecutor((ctx,scoped)=>new IndependentLakeOwner(ctx,scoped));
- let saved=null,calls=0,liveRead=false;const binding={fetch:async req=>{
+ let saved=null,calls=0,liveRead=false,queueNext=false,queuedHelp=false,sawHelp=false;const binding={fetch:async req=>{
   await pause(40);saved=req.clone();
   if(!liveRead){
    const origin='https://isolated-motion.internal',headers={origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63'};
@@ -52,7 +52,14 @@ test('private placed service executes actual writer clock and motion near SQLite
    const post=await owner.fetch(new Request(origin+lakePath,{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({op:'steer',direction:'north',sequence:cursor().seq})}));
    assert.equal(post.status,409);liveRead=true;
   }
-  const res=await acceptPlacedLakeTick(req,env,b=>{calls++;return executor(b,env,{})});
+  if(queueNext&&!queuedHelp){
+   const origin='https://isolated-motion.internal',headers={origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63','content-type':'application/json'};
+   const help=await owner.fetch(new Request(origin+lakePath,{method:'POST',headers,body:JSON.stringify({op:'help',sequence:cursor().seq})}));
+   assert.equal(help.status,202,await help.clone().text());
+   assert.equal((await help.json()).queuedHelp,true);assert.equal(owner.lakeBusy,true);
+   queuedHelp=true;
+  }
+  const res=await acceptPlacedLakeTick(req,env,b=>{calls++;if(b.help)sawHelp=true;return executor(b,env,{})});
   await pause(40);return res
  }};
  const ownerEnv=independentIsolatedClockEnv({...env,WORLD63_PRIVATE_SIM_DB:transport(local,()=>90),
@@ -62,7 +69,7 @@ test('private placed service executes actual writer clock and motion near SQLite
  const initial=cursor(),tick=owner.tick.bind(owner);
  owner.tick=async run=>{
   const before=cursor(),result=await tick(run),after=cursor();
-  if(result.ok&&!result.skip){frames.push({steps:result.steps,dt:after.motion_ms-before.motion_ms,moved:after.y<before.y});timings.push(owner.lakeTiming);if(result.zone==='deep')owner.lakeRun=null}
+  if(result.ok&&!result.skip){frames.push({steps:result.steps,dt:after.motion_ms-before.motion_ms,moved:after.y<before.y});timings.push(owner.lakeTiming);if(result.zone==='deep'&&!queueNext||queueNext&&sawHelp)owner.lakeRun=null}
   return result
  };
  const rogue=await acceptPlacedLakeTick(new Request('https://isolated-lake-writer.internal/v1/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),env,()=>{throw Error('must not execute')});
@@ -87,4 +94,12 @@ test('private placed service executes actual writer clock and motion near SQLite
  const v=await replay.json();assert.equal(v.result.ok,false);assert.deepEqual(cursor(),after);
  const ordinary=await acceptPlacedLakeTick(new Request('https://isolated-lake-writer.internal/v1/tick',{method:'POST',body:'{}'}),{...env,XILE_DB:db},()=>{throw Error('not allowed')});
  assert.equal(ordinary.status,404);
+ // Under an actual in-flight placed write, a tightly scoped help request
+ // is queued without unlocking it. Its new input must survive response
+ // handling; the next signed placed window receives help:true.
+ queueNext=true;const again=new Request(origin+lakePath,{method:'POST',headers:{origin,cookie:'__Host-xile_session='+token,
+  'X-Xile-Map-Mode':'national-63','content-type':'application/json'},body:JSON.stringify({op:'steer',direction:'north',sequence:cursor().seq})});
+ const started=await owner.fetch(again);assert.equal(started.status,202,await started.text());await jobs.at(-1);
+ assert.equal(queuedHelp,true);assert.equal(sawHelp,true);
+ t.diagnostic('authenticated in-flight help was accepted and forwarded to the next physical placed window');
 });
