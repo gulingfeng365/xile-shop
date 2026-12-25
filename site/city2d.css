@@ -1319,3 +1319,21 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
   right:4px;min-width:44px;width:44px;padding:0
  }
 }
+
+/* The live journey HUD may keep its walking-status row mounted on board.
+   Make short-landscape behavior win over that older, more specific grid,
+   preserving its enabled retry action and the existing key/action controls. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:not(:has(> #routeCard > :is(#transport.aboard[open],#roadStop:not([hidden])))):has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]){
+  grid-template-areas:"map" "play" "keys";grid-template-rows:minmax(50px,1fr) auto auto;gap:2px;min-height:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]){
+  min-height:50px;height:auto;align-self:stretch
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]) #play .act:has(> #walkingJourney:not([hidden])){
+  display:flex;flex-direction:row;align-items:center;gap:4px;min-height:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]) #play .act:has(> #walkingJourney:not([hidden])) > #status{
+  display:none;height:auto;min-height:0
+ }
+}

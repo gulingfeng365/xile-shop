@@ -13,7 +13,7 @@ test('camera targets preserve actual existing minimum size and narrow passenger-
  const selectors=patch.match(/^[ \t]+body[^\n]+\{/gm);
  assert.ok(selectors.length>=10);
  assert.ok(selectors.every(s=>s.includes('body[data-world63-owner-play]')&&s.includes('data-passenger="公交"')&&s.includes('.frame:not([data-map-presentation])')&&s.includes(':not(.eye-level):not(.flying)')));
- assert.doesNotMatch(patch,/display:none/);
+ assert.equal((patch.match(/display:none/g)||[]).length,1);
 });
 test('actual compact geometry reserves a 50px row and keeps nine 44px targets across 420px; wide controls stay independent',()=>{
  assert.match(patch,/grid-template-rows:minmax\(50px,1fr\) auto auto;gap:2px;min-height:0/);
@@ -26,4 +26,11 @@ test('actual compact geometry reserves a 50px row and keeps nine 44px targets ac
  const r=[[4,176],[180,132],[312,44],[356,44]];
  assert.equal(r.reduce((sum,[_,w])=>sum+w,0),396);
  assert.equal(420-16,404);assert.ok(r.every(([x,w],i)=>i===0||r[i-1][0]+r[i-1][1]<=x));
+});
+test('mounted old walking status cannot reinstate a second play row during an official bus ride',()=>{
+ assert.match(patch,/main:not\(:has\(> #routeCard > :is\(#transport.aboard\[open\],#roadStop:not\(\[hidden\]\)\)\)\):has\(> .world:not\(\.eye-level\):not\(\.flying\) > #game\[data-passenger="公交"\]\)/);
+ assert.match(patch,/\.world:not\(\.eye-level\):not\(\.flying\):has\(> #game\[data-passenger="公交"\]\)\{\s*min-height:50px;height:auto;align-self:stretch/);
+ assert.match(patch,/#play \.act:has\(> #walkingJourney:not\(\[hidden\]\)\)\{\s*display:flex;flex-direction:row;align-items:center;gap:4px;min-height:0/);
+ assert.match(patch,/#play \.act:has\(> #walkingJourney:not\(\[hidden\]\)\) > #status\{\s*display:none;height:auto;min-height:0/);
+ assert.doesNotMatch(patch,/#retryJourney[^{}]*\{[^}]*display:none/);
 });
