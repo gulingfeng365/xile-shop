@@ -115,3 +115,17 @@ CREATE TRIGGER isolated_fare_rates_UPDATE BEFORE UPDATE ON isolated_fare_rates B
 CREATE TRIGGER isolated_fare_rates_DELETE BEFORE DELETE ON isolated_fare_rates BEGIN SELECT RAISE(ABORT,'immutable-isolated-fare'); END;
 CREATE TRIGGER isolated_boarding_revenue_UPDATE BEFORE UPDATE ON isolated_boarding_revenue BEGIN SELECT RAISE(ABORT,'immutable-isolated-fare'); END;
 CREATE TRIGGER isolated_boarding_revenue_DELETE BEFORE DELETE ON isolated_boarding_revenue BEGIN SELECT RAISE(ABORT,'immutable-isolated-fare'); END;
+-- SQLite INSERT OR REPLACE can delete an old row without running delete
+-- triggers when recursive_triggers is off. Refuse replacement before it can.
+CREATE TRIGGER isolated_fare_operator_no_replace BEFORE INSERT ON isolated_fare_operators
+WHEN EXISTS(SELECT 1 FROM isolated_fare_operators WHERE domain=NEW.domain AND epoch=NEW.epoch AND operator=NEW.operator)
+BEGIN SELECT RAISE(ABORT,'immutable-isolated-fare'); END;
+CREATE TRIGGER isolated_fare_route_no_replace BEFORE INSERT ON isolated_fare_routes
+WHEN EXISTS(SELECT 1 FROM isolated_fare_routes WHERE domain=NEW.domain AND epoch=NEW.epoch AND route=NEW.route)
+BEGIN SELECT RAISE(ABORT,'immutable-isolated-fare'); END;
+CREATE TRIGGER isolated_fare_version_no_replace BEFORE INSERT ON isolated_fare_rates
+WHEN EXISTS(SELECT 1 FROM isolated_fare_rates WHERE domain=NEW.domain AND epoch=NEW.epoch AND route=NEW.route AND version=NEW.version)
+BEGIN SELECT RAISE(ABORT,'immutable-isolated-fare'); END;
+CREATE TRIGGER isolated_fare_income_no_replace BEFORE INSERT ON isolated_boarding_revenue
+WHEN EXISTS(SELECT 1 FROM isolated_boarding_revenue WHERE lease=NEW.lease OR receipt=NEW.receipt)
+BEGIN SELECT RAISE(ABORT,'immutable-isolated-fare'); END;

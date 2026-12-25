@@ -79,7 +79,7 @@ test('actual isolated board owner: unmet price/funds rollback seat; two SQLite w
   assert.throws(()=>rate(3,operator,'qa-exec'),/invalid-isolated-route-price/);
   assert.throws(()=>boardStatement.get(...args),/isolated-fare-proof-or-price-missing/);
   assert.equal(value('SELECT count(*) FROM world63_confirmed_bus_rides'),0);
-  rate();assert.throws(()=>rate(),/invalid-isolated-route-price|UNIQUE/);
+  rate();assert.throws(()=>rate(),/invalid-isolated-route-price|immutable-isolated-fare|UNIQUE/);
   assert.throws(()=>db.exec('UPDATE isolated_fare_rates SET amount=1'),/immutable-isolated-fare/);
   assert.throws(()=>boardStatement.get(...args),/insufficient-isolated-wallet/);
   assert.equal(value('SELECT count(*) FROM world63_confirmed_bus_rides'),0);
@@ -103,6 +103,7 @@ test('actual isolated board owner: unmet price/funds rollback seat; two SQLite w
  assert.equal(actual.state,'riding',JSON.stringify([actual,other]));
  assert.equal((await call(cmd)).leaseId,actual.leaseId);db.close();db=new DatabaseSync(path);db.exec('PRAGMA foreign_keys=ON');
  assert.equal(value('SELECT count(*) FROM isolated_boarding_revenue'),1);assert.equal(value('SELECT count(*) FROM world63_confirmed_bus_rides'),1);
+ assert.throws(()=>db.exec('INSERT OR REPLACE INTO isolated_boarding_revenue SELECT * FROM isolated_boarding_revenue'),/immutable-isolated-fare/);
  assert.equal(value('SELECT balance FROM users'),7);const rr=db.prepare('SELECT * FROM isolated_boarding_revenue').get();
  assert.deepEqual([rr.lease,rr.operator,rr.uid,rr.version,rr.amount],[actual.leaseId,operator,config.uid,2,3]);
  assert.equal(value('SELECT amount FROM wallet_ledger WHERE reference_id=?','isolated-bus:'+rr.receipt),-3);
