@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {readOccupationIdentity,readOccupationIdentities,readDistrictPopulation} from './world63-occupation-identity.mjs';
+import {readOccupationIdentity,readOccupationIdentities,readDistrictPopulation,readRegisteredEmployerRoster} from './world63-occupation-identity.mjs';
 import {occupationCapacityPlan,populationGroup} from './world63-occupation-roster.mjs';
 
 const formal='national-initial-world.formal.v2', district='YD-XL-XLC-YX', scope={epochId:formal,expectedVersion:41};
@@ -71,4 +71,27 @@ test('one atomic PK-bounded read for batch; missing records do not turn into gen
  const plan=f.db.prepare('EXPLAIN QUERY PLAN '+f.log[0]).all({'1':'[5,6]'}).map(r=>r.detail).join('\n');
  assert.match(plan,/SEARCH n USING INDEX.*kind=\? AND entity_id=\?/);assert.match(plan,/SEARCH f USING INDEX.*kind=\? AND entity_id=\?/);
  assert.equal((await readOccupationIdentities(f.api,{...scope,indices:[7]})).code,'npc-unverified');
+});
+test('63 post-founding firms use actual stored city and sector, not fixed formulas or fake slots',async t=>{
+ const f=fixture(t),firmId=756,idx=5*firmId;
+ f.put('firms',firmId,{city:37,sector:8,open:true,sealed:0});
+ f.put('npcs',idx,{activity:'待命'});f.put('npcs',idx+4,{});
+ const out=await readRegisteredEmployerRoster(f.api,{...scope,firmId});
+ assert.equal(out.ok,true);assert.equal(out.records.length,2);assert.equal(out.verifiedStored,2);
+ assert.deepEqual(out.missing.sort((a,b)=>a-b),[idx+1,idx+2,idx+3]);
+ for(const r of out.records){
+  assert.equal(r.city,37);assert.equal(r.sector,8);assert.equal(r.evidence,'persisted-employer-roster');
+  assert.equal(r.firmId,firmId);assert.equal(r.cid,null);assert.equal(r.dispatchEligible,false);
+ }
+ assert.equal(out.vacancies,null);assert.equal(out.addedPopulation,0);assert.equal(f.log.length,1);
+ assert.equal((await f.one(idx)).code,'invalid-scope');
+});
+test('a nonexistent employer is not a five-slot open workplace; corrupt stored rows are never downgraded to missing',async t=>{
+ const f=fixture(t),read=id=>readRegisteredEmployerRoster(f.api,{...scope,firmId:id});
+ assert.equal((await read(757)).code,'employer-unverified');
+ assert.equal((await read(Number.MAX_SAFE_INTEGER)).code,'invalid-employer');
+ f.put('firms',757,{city:3,sector:10,open:false,sealed:1});
+ const empty=await read(757);assert.equal(empty.ok,true);assert.equal(empty.verifiedStored,0);assert.equal(empty.missing.length,5);
+ f.put('npcs',757*5,{},99);assert.equal((await read(757)).code,'npc-unverified');
+ f.put('firms',758,{city:63,sector:1,open:true,sealed:0});assert.equal((await read(758)).code,'employer-unverified');
 });
