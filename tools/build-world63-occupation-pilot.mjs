@@ -72,7 +72,7 @@ try{
     typeof mod.approvedTrialCity2Bootstrap!=='symbol'||scope.cities!==63||scope.population!==25000000)throw Error('operator bootstrap smoke failed');
  }
 }finally{if(old!==undefined)process.env.CITY_NATIONAL=old}
-const manifest={format:'world63-pilot-worker-build-v1',git:head,esbuild:esbuild.version,target:'es2022',platform:'browser',buildTarget:target,
+const manifest={format:'world63-pilot-worker-build-v1',git:head,buildToolGitBlob:sha1blob(readFileSync(fileURLToPath(import.meta.url))),esbuild:esbuild.version,target:'es2022',platform:'browser',buildTarget:target,
  nationalCompileFlag:'CITY_NATIONAL=1',entry,scope,bytes:js.contents.length,sha256:sha256(js.contents),
  inputs:Object.fromEntries(inputs.map(k=>[k,loaded[k]])),moduleImports:imports,generatedInputs:Object.fromEntries(generated.map(k=>[k,'{"env":{"CITY_NATIONAL":"1"}}'])),externalImports:[]};
 writeFileSync(output,js.contents,{flag:'wx'});writeFileSync(output+'.manifest.json',JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
