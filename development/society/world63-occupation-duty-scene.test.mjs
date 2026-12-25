@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {address,towns,industries,jobAt} from '../../site/city2d-jobs.js';
-import {readDutySceneMemberAsync,scheduleIntent,civicWorksite,readDutySceneMember,projectDutyViewport,summarizeShiftGroups} from './world63-occupation-duty-scene.mjs';
+import {overlayDutyScene,readDutySceneMemberAsync,scheduleIntent,civicWorksite,readDutySceneMember,projectDutyViewport,summarizeShiftGroups} from './world63-occupation-duty-scene.mjs';
 assert.equal(process.env.CITY_NATIONAL,'1');
 const map=expand(region(simulate(0)),0,()=>{}),day=864e5,min=6e4,at=(date,minute)=>Date.UTC(2026,11,date,0,minute)-8*3600000;
 const three=[{startMinute:0,durationMinutes:480},{startMinute:480,durationMinutes:480},{startMinute:960,durationMinutes:480}];
@@ -96,4 +96,13 @@ test('asynchronous persisted identity/assignment/position snapshots: scoped read
  assert.equal((await readDutySceneMemberAsync(map,f.q,{...readers,readHead:async()=>n++?{...head,worldVersion:13}:head})).code,'snapshot-changed');
  n=0;assert.equal((await readDutySceneMemberAsync(map,f.q,{...readers,readHead:async()=>n++?{...head,sceneRevision:5}:head})).code,'snapshot-changed');
  assert.equal((await readDutySceneMemberAsync(map,f.q,{...readers,readPresence:()=>{throw Error('offline')}})).code,'read-unavailable');
+});
+
+test('existing routines merge once and remove stale street/other-room twins; unverifiable baseline visuals are preserved without changing saves',()=>{
+ const f=fixture(4),q={...f.q,city:0,room:f.atWork.room,bounds:[0,0,500,500]},old={id:f.id.id,room:'street',name:'演示医生',action:'obsolete'},stranger={id:'other',name:'原有行人'},base=[old,old,stranger];
+ const merged=overlayDutyScene(map,q,[f.q.index],f.r,base),doctor=merged.find(v=>v.id===f.id.id);
+ assert.equal(merged.length,2);assert.equal(doctor.name,'演示医生');assert.equal(doctor.action,undefined);assert.equal(doctor.state,'working');
+ assert.deepEqual(overlayDutyScene(map,{...q,room:'street'},[f.q.index],f.r,base),[stranger]);
+ assert.deepEqual(overlayDutyScene(map,q,[f.q.index],{...f.r,readPresence:()=>null},base),[old,stranger]);
+ assert.equal(old.room,'street');assert.equal(base.length,3);
 });
