@@ -214,3 +214,5 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
   // never fabricate a student, classroom service or wage receipt.
   performService:async()=>no('actual-service-owner-unavailable')});
 }
+
+export {path as pilotScenePath,motion as pilotSceneAdvance,getMap as pilotSceneMap};
