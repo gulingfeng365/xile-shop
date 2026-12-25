@@ -1259,3 +1259,21 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
   top:46px;max-width:min(52%,280px)
  }
 }
+
+/* The onboard dock consumes vertical viewport space on very short touch
+   landscape screens. Keep the expanded rotation/zoom targets in one top row;
+   the existing view toggle and fullscreen entry retain their own targets. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"])::after{
+  top:6px;left:6px;right:auto;transform:none;width:328px;height:48px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #orbit:not([hidden]){
+  top:8px;left:8px;right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #zoom{
+  top:8px;left:200px;right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
+  top:54px;left:8px;right:auto;transform:none
+ }
+}
