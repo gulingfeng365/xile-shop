@@ -1265,15 +1265,23 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
    the existing view toggle and fullscreen entry retain their own targets. */
 @media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
  body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"])::after{
-  top:6px;left:6px;right:auto;transform:none;width:328px;height:48px
+  top:2px;left:6px;right:auto;transform:none;width:328px;height:48px
  }
  body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #orbit:not([hidden]){
-  top:8px;left:8px;right:auto;width:max-content
+  top:4px;left:8px;right:auto;width:max-content
  }
  body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #zoom{
-  top:8px;left:200px;right:auto;width:max-content
+  top:4px;left:200px;right:auto;width:max-content
  }
  body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
-  top:54px;left:8px;right:auto;transform:none
+  top:50px;left:8px;right:auto;transform:none
+ }
+}
+
+/* At 520px and wider the fullscreen control fits beside the camera row,
+   so even a wrapped transit dock cannot hide that control on a second row. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:520px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
+  top:4px;left:340px;right:auto;transform:none;min-width:88px;width:88px;white-space:nowrap
  }
 }
