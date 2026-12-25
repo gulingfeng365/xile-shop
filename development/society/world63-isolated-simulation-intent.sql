@@ -12,6 +12,8 @@ CREATE TABLE isolated_simulation_intent (
  foot_seq INTEGER NOT NULL CHECK(foot_seq>=0),
  opened_ms INTEGER NOT NULL, issued_ms INTEGER NOT NULL,
  expires_ms INTEGER NOT NULL,
+ writer_id TEXT, writer_until_ms INTEGER,
+ CHECK((writer_id IS NULL AND writer_until_ms IS NULL) OR (writer_id IS NOT NULL AND writer_until_ms IS NOT NULL AND writer_until_ms<=expires_ms)),
  CHECK(issued_ms>=opened_ms AND expires_ms>opened_ms AND expires_ms-opened_ms<=300000),
  CHECK((action='steer' AND direction<>'none') OR (action<>'steer' AND direction='none'))
 ) STRICT;

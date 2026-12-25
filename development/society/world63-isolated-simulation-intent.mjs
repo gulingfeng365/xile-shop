@@ -6,8 +6,9 @@ const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const id=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
 const isText=x=>typeof x==='string'&&x.length>0&&x.length<=160;
-const scopeOk=s=>s&&[s.domain,s.uid,s.cid,s.epoch].every(isText)&&/^qa-isolated-/.test(s.domain)&&
- nat(s.generation)&&s.generation>0&&nat(s.revision)&&hex(s.session)&&id(s.run);
+const baseScopeOk=s=>s&&[s.domain,s.uid,s.cid,s.epoch].every(isText)&&/^qa-isolated-/.test(s.domain)&&
+ nat(s.generation)&&s.generation>0&&nat(s.revision)&&hex(s.session);
+const scopeOk=s=>baseScopeOk(s)&&id(s.run);
 const commandOk=c=>c&&['steer','hold','help','disconnect'].includes(c.action)&&
  (c.action==='steer'?['north','south','east','west'].includes(c.direction):c.direction==='none')&&nat(c.footSeq);
 const args=s=>[s.domain,s.uid,s.cid,s.generation,s.epoch,s.revision,s.session,s.run];
@@ -37,6 +38,14 @@ const proofArgs=(s,foot)=>[s.session,s.domain,s.uid,s.cid,s.generation,s.epoch,s
 const exactFoot=proof.replace('m.seq>=?','m.seq=?');
 const currentFoot=proof.replace('m.seq>=?','m.seq>=(SELECT foot_seq FROM isolated_simulation_intent WHERE singleton=1)');
 const effectiveAction=`CASE WHEN action='steer' AND ${wall}-issued_ms>1000 THEN 'hold' ELSE action END`;
+export const simulationIntentEnabled=env=>env?.WORLD63_ISOLATED_INTENT_ROLLOUT==='private-command-v1'&&
+ !env.XILE_DB&&!!env.WORLD63_PRIVATE_SIM_DB?.prepare;
+export const simulationIntentScope=(q,session,run)=>({domain:q.a.domain,uid:q.a.uid,cid:q.a.cid,
+ generation:q.a.generation,epoch:q.from.epoch,revision:q.from.revision,session,run});
+export const simulationIntentCommand=(intent,footSeq)=>({
+ action:intent.op==='steer'&&intent.direction==='hold'?'hold':intent.op,
+ direction:intent.op==='steer'&&intent.direction!=='hold'?intent.direction:'none',footSeq
+});
 export function isolatedSimulationIntent(db,env){
  if(env?.WORLD63_ISOLATED_INTENT_ROLLOUT!=='private-command-v1'||env.XILE_DB||env.WORLD63_PRIVATE_SIM_DB!==db||!db?.prepare)return null;
  return Object.freeze({
@@ -50,9 +59,13 @@ export function isolatedSimulationIntent(db,env){
      ON CONFLICT(singleton) DO UPDATE SET domain=excluded.domain,uid=excluded.uid,cid=excluded.cid,generation=excluded.generation,
       epoch=excluded.epoch,revision=excluded.revision,session_hash=excluded.session_hash,run_id=excluded.run_id,
       command_revision=1,action=excluded.action,direction=excluded.direction,foot_seq=excluded.foot_seq,
-      opened_ms=excluded.opened_ms,issued_ms=excluded.issued_ms,expires_ms=excluded.expires_ms
+      opened_ms=excluded.opened_ms,issued_ms=excluded.issued_ms,expires_ms=excluded.expires_ms,writer_id=NULL,writer_until_ms=NULL
      WHERE isolated_simulation_intent.run_id<>excluded.run_id AND
-      (isolated_simulation_intent.action='disconnect' OR isolated_simulation_intent.expires_ms<=excluded.opened_ms)
+      (isolated_simulation_intent.action='disconnect' OR isolated_simulation_intent.expires_ms<=excluded.opened_ms
+       OR NOT EXISTS(SELECT 1 FROM sessions prior JOIN isolated_login_grants g ON g.session_hash=prior.token_hash
+        WHERE prior.token_hash=isolated_simulation_intent.session_hash AND prior.user_id=isolated_simulation_intent.uid
+        AND prior.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND g.revoked_ms IS NULL
+        AND g.session_expires_ms>excluded.opened_ms))
      RETURNING command_revision,issued_ms,expires_ms`).bind(...args(s),c.action,c.direction,c.footSeq,lifetime,...proofArgs(s,c.footSeq)).first()??null}
    catch{return null}
   },
@@ -65,22 +78,64 @@ export function isolatedSimulationIntent(db,env){
      RETURNING command_revision,issued_ms,expires_ms`).bind(c.action,c.direction,c.footSeq,...args(s),expected,...proofArgs(s,c.footSeq)).first()??null}
    catch{return null}
   },
-  async read(s){
-   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN)return null;
+  // Owner restart/lost acknowledgment: only the same current session
+  // may recover a durable run, and only when no writer lease is live.
+  async recover(s){
+   if(!baseScopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN)return null;
+   try{return await db.prepare(`SELECT run_id,command_revision,expires_ms FROM isolated_simulation_intent
+     WHERE singleton=1 AND domain=? AND uid=? AND cid=? AND generation=? AND epoch=? AND revision=? AND session_hash=?
+     AND action<>'disconnect' AND ${wall}<expires_ms AND (writer_id IS NULL OR writer_until_ms<=${wall})
+     AND EXISTS(${currentFoot})`).bind(s.domain,s.uid,s.cid,s.generation,s.epoch,s.revision,s.session,...proofArgs(s,0).slice(0,-1)).first()??null}
+   catch{return null}
+  },
+  async claimWriter(s,writer,ttl=30000,expectedFoot=null){
+   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN||!id(writer)||!nat(ttl)||ttl<1000||ttl>30000||expectedFoot!==null&&!nat(expectedFoot))return null;
+   try{return await db.prepare(`UPDATE isolated_simulation_intent SET writer_id=?,writer_until_ms=MIN(expires_ms,${wall}+?)
+     WHERE singleton=1 AND ${key} AND action<>'disconnect' AND ${wall}<expires_ms
+     AND (writer_id IS NULL OR writer_until_ms<=${wall})
+     AND EXISTS(${expectedFoot===null?currentFoot:exactFoot}) RETURNING writer_until_ms`).bind(writer,ttl,...args(s),...(expectedFoot===null?proofArgs(s,0).slice(0,-1):proofArgs(s,expectedFoot))).first()??null}
+   catch{return null}
+  },
+  async renewWriter(s,writer,ttl=30000){
+   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN||!id(writer)||!nat(ttl)||ttl<1000||ttl>30000)return null;
+   try{return await db.prepare(`UPDATE isolated_simulation_intent SET writer_until_ms=MIN(expires_ms,${wall}+?)
+     WHERE singleton=1 AND ${key} AND writer_id=? AND writer_until_ms>${wall}
+     AND action<>'disconnect' AND ${wall}<expires_ms
+     AND EXISTS(${currentFoot}) RETURNING writer_until_ms`).bind(ttl,...args(s),writer,...proofArgs(s,0).slice(0,-1)).first()??null}
+   catch{return null}
+  },
+  async releaseWriter(s,writer){
+   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN||!id(writer))return null;
+   try{return await db.prepare(`UPDATE isolated_simulation_intent SET writer_id=NULL,writer_until_ms=NULL
+     WHERE singleton=1 AND ${key} AND writer_id=? RETURNING command_revision`).bind(...args(s),writer).first()??null}
+   catch{return null}
+  },
+  async finish(s,expected){
+   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN||!nat(expected)||expected<1)return null;
+   try{return await db.prepare(`UPDATE isolated_simulation_intent SET command_revision=command_revision+1,
+     action='disconnect',direction='none',issued_ms=${wall}
+     WHERE singleton=1 AND ${key} AND command_revision=? AND action<>'disconnect'
+     AND ${wall}<expires_ms AND ${wall}>=issued_ms AND EXISTS(${currentFoot}) RETURNING command_revision`)
+     .bind(...args(s),expected,...proofArgs(s,0).slice(0,-1)).first()??null}
+   catch{return null}
+  },
+  async read(s,writer=null){
+   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN||writer!==null&&!id(writer))return null;
    try{return await db.prepare(`SELECT command_revision,${effectiveAction} AS action,
      CASE WHEN action='steer' AND ${wall}-issued_ms>1000 THEN 'none' ELSE direction END direction,
      foot_seq,issued_ms,expires_ms FROM isolated_simulation_intent
      WHERE singleton=1 AND ${key} AND ${wall}<expires_ms AND ${wall}>=issued_ms
-     AND EXISTS(${currentFoot})`).bind(...args(s),...proofArgs(s,0).slice(0,-1)).first()??null}
+     AND EXISTS(${currentFoot})${writer!==null?` AND writer_id=? AND writer_until_ms>${wall}`:''}`).bind(...args(s),...proofArgs(s,0).slice(0,-1),...(writer!==null?[writer]:[])).first()??null}
    catch{return null}
   },
   // Append this predicate to the same atomic physical receipt writer. A
   // command change/logout/expired lease makes the old computed frame fail.
-  fence(s,commandRevision,action){
-   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN||!nat(commandRevision)||commandRevision<1||!['steer','hold','help'].includes(action))return null;
+  fence(s,commandRevision,action,writer){
+   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN||!nat(commandRevision)||commandRevision<1||!['steer','hold','help'].includes(action)||!id(writer))return null;
    return {sql:` AND EXISTS(SELECT 1 FROM isolated_simulation_intent WHERE singleton=1 AND ${key}
-    AND command_revision=? AND ${effectiveAction}=? AND action<>'disconnect' AND ${wall}<expires_ms AND ${wall}>=issued_ms)
-    AND EXISTS(${currentFoot})`,args:[...args(s),commandRevision,action,...proofArgs(s,0).slice(0,-1)]}
+    AND command_revision=? AND ${effectiveAction}=? AND writer_id=? AND writer_until_ms>${wall}
+    AND action<>'disconnect' AND ${wall}<expires_ms AND ${wall}>=issued_ms)
+    AND EXISTS(${currentFoot})`,args:[...args(s),commandRevision,action,writer,...proofArgs(s,0).slice(0,-1)]}
   }
  })
 }

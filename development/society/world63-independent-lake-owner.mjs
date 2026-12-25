@@ -1,6 +1,7 @@
 // Dedicated isolated-D1 lake patrol. The normal realm clock and lake paths
 // remain unchanged. An established owner foot and exact closed roster are
 // mandatory, never a coordinate from HTTP. No production bindings/teleport.
+import {isolatedSimulationIntent,simulationIntentEnabled,simulationIntentScope,simulationIntentCommand} from './world63-isolated-simulation-intent.mjs';
 import {placedLakeEnabled,sendPlacedLakeTick} from './world63-placed-lake-writer.mjs';
 import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs';
 import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs';
@@ -180,6 +181,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  // Only a true physical D1 tick can alter life, foot or assistance state.
  // A gap is a frozen pose rebind, never retroactive water exposure.
  async tick(run){
+  if(simulationIntentEnabled(this.outer)&&!placedLakeEnabled(this.outer))return {ok:false,code:'lake-control-placement-required'};
   if(placedLakeEnabled(this.outer)){
    const input=run.input,v=await sendPlacedLakeTick(this.outer,run);
    if(!v.result)return v;
@@ -198,15 +200,21 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   const q=run.committed?.from.seq===run.sequence?run.committed:await this.prepareLake(run.session);
   if(!q||q.from.seq!==run.sequence||!inPark(q.g.world.at(q.from.x,q.from.y))&&!parkIngress(q.g.world,q.from.x,q.from.y))return {ok:false,code:'lake-foot-changed'};
   const {a,db,from,g}=q;
+  const mailbox=simulationIntentEnabled(this.outer)?isolatedSimulationIntent(db,this.outer):null;
+  const scope=mailbox?simulationIntentScope(q,run.session,run.runId):null;
+  const control=mailbox&&run.writerId?await mailbox.read(scope,run.writerId):null;
+  if(simulationIntentEnabled(this.outer)&&(!control||control.action==='disconnect'))return {ok:false,code:'lake-control-closed'};
+  const commandGate=control?mailbox.fence(scope,control.command_revision,control.action,run.writerId):null;
+  if(control&&!commandGate)return {ok:false,code:'lake-control-closed'};
   const sampleStart=performance.now();
   const c=await this.outer[isolatedD1ClockAuthority].samplePhysical();
   const sampleReturn=performance.now();
   if(!c?.ok||c.d1Proof?.domain!==a.domain||c.d1Proof?.epoch!==from.epoch||c.revision!==from.revision||
     c.worldMs<from.processed)return {ok:false,code:'lake-clock-unavailable'};
-  if(c.motionMs<run.input.at)return {ok:false,code:'lake-control-clock-regressed'};
+  if(!control&&c.motionMs<run.input.at)return {ok:false,code:'lake-control-clock-regressed'};
   const dt=c.motionMs-from.motion_ms;
   if(dt<100)return dt<0?{ok:false,code:'clock-regressed'}:{ok:true,skip:true};
-  const direction=dt>250?'resume':run.help?'help':c.motionMs-run.input.at<=1000?run.input.direction:'hold';
+  const direction=dt>250?'resume':control?(control.action==='steer'?control.direction:control.action):run.help?'help':c.motionMs-run.input.at<=1000?run.input.direction:'hold';
   const env={XILE_DB:db};
   const ticket={...a,ok:true,clock:c,epoch:from.epoch,worldEpoch:from.epoch,expectedVersion:from.version,
    lakeTick:{persistedAt:from.processed,evaluatedAt:c.worldMs,session:run.session,current:()=>this.lakeRun===run}};
@@ -247,9 +255,25 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     this.lakeDiagnostic={phase,category,batchMs,postFailureSampleAgeMs:Number.isSafeInteger(row?.age)?row.age:null,
      postFailureStateMatches:state?.same===1?true:state?.same===0?false:null};
    },
-   clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),allowAdjacent:m=>allowAdjacent(g.world,m),commitFence:({a,row})=>commitFence(a,row,from,run.session)});
+   clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),allowAdjacent:m=>allowAdjacent(g.world,m),commitFence:({a,row})=>{
+    const physical=commitFence(a,row,from,run.session);
+    if(!physical)return null;
+    return commandGate?{sql:physical.sql+commandGate.sql,args:[...physical.args,...commandGate.args]}:physical
+   }});
+
   if(!advance)return {ok:false,code:'lake-surface-unavailable'};
-  return advance(ticket,env,{direction,sequence:from.seq+1})
+  const outcome=await advance(ticket,env,{direction,sequence:from.seq+1});
+  // If an authenticated command replaced this sample during the atomic
+  // batch, it must be discarded. Only a newly sampled next tick may use
+  // the newer control. A state/session loss or unknown commit is terminal.
+  if(control&&!outcome.ok&&outcome.code==='unconfirmed'&&this.lakeDiagnostic?.postFailureStateMatches===true&&
+     this.lakeDiagnostic?.category==='society-conflict'){
+   const current=await mailbox.read(scope,run.writerId);
+   if(!current||current.action==='disconnect')return {ok:false,code:'lake-control-closed'};
+   if(current.command_revision!==control.command_revision||current.action!==control.action)
+    return {ok:true,skip:true,controlChanged:true};
+  }
+  return outcome
  }
  async runLake(run){
   let reason='window-ended';
@@ -270,6 +294,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     }
     this.lakeBusy=true;
     let r;try{r=await this.tick(run)}finally{this.lakeBusy=false}
+    if(run.mailboxScope){const until=performance.now()+3000;while(this.lakeReadBusy&&this.lakeRun===run&&performance.now()<until)await pause(15)}
     if(!r.ok){
      reason=r.code;
      // A failed writer transaction may be re-evaluated only when the
@@ -304,12 +329,18 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
      // A placed request can be much longer than a local tick. Complete
      // one directional window on dry/shore so the next actual command
      // can immediately be accepted; deep-water hold/help remains live.
-     if(r.zone!=='deep'&&!run.help){reason='window-ended';break}
+     if(!run.mailboxScope&&r.zone!=='deep'&&!run.help){reason='window-ended';break}
      run.nextStart=performance.now()+350;
     }
    }
   }catch{reason='lake-tick-unavailable'}
-  finally{if(this.lakeRun===run){this.lakeRun=null;this.lakeReason=reason}}
+  finally{if(this.lakeRun===run){
+   run.finishing=true;if(run.mailboxScope&&Number.isSafeInteger(run.commandRevision)){
+    const box=isolatedSimulationIntent(this.outer.WORLD63_PRIVATE_SIM_DB,this.outer);
+    await box?.finish(run.mailboxScope,run.commandRevision)
+   }
+   if(this.lakeRun===run){this.lakeRun=null;this.lakeReason=reason}
+  }}
  }
  async fetch(req){
   if(!this.enabled())return super.fetch(req);
@@ -329,7 +360,8 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   // coordinate or a life change. The current remote frame remains fenced.
   const queued=placedBusy&&req.method==='POST'?await intent(req.clone()):null;
   const inFlightHelp=queued?.op==='help'&&!!this.lakeRun;
-  const inFlightAccess=inFlightRead||inFlightHelp;
+  const inFlightCommand=!!queued&&!!this.lakeRun&&simulationIntentEnabled(this.outer);
+  const inFlightAccess=inFlightRead||inFlightHelp||inFlightCommand;
   if(this.fencedBusy||this.lakeBusy&&!inFlightAccess||inFlightAccess&&this.lakeReadBusy)return fail('owner-busy');
   if(inFlightAccess)this.lakeReadBusy=true;else this.lakeBusy=true;
   try{
@@ -353,18 +385,56 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
      !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
    }
    const m=queued??await intent(req);if(!m)return fail('invalid-lake-intent',400);
+   if(this.lakeRun?.finishing)return fail('lake-control-run-ended');
    // Only rescue is non-positional. Accept a recent exact sequence that
    // THIS authenticated run actually returned, if its actual current foot
    // is still water. All steering and other requests require current seq.
-   const observedHelp=placedLakeEnabled(this.outer)&&m.op==='help'&&this.lakeRun?.session===session&&
-    this.lakeRun.observedSequence===m.sequence&&from.seq>=m.sequence&&from.seq-m.sequence<=12&&!!water;
+   const observedHelp=placedLakeEnabled(this.outer)&&(m.op==='help'&&!!water||simulationIntentEnabled(this.outer)&&m.op==='disconnect')&&this.lakeRun?.session===session&&
+    this.lakeRun.observedSequence===m.sequence&&from.seq>=m.sequence&&from.seq-m.sequence<=12;
    if(m.sequence!==from.seq&&!observedHelp)return fail('stale-control');
-   if(this.lakeRun&&(this.lakeRun.session!==session||(!inFlightHelp&&this.lakeRun.sequence!==from.seq)||(inFlightHelp&&this.lakeRun.sequence>from.seq)))return fail('lake-owner-active');
-   if(m.op==='disconnect'){this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false})}
+   if(this.lakeRun&&(this.lakeRun.session!==session||(!inFlightHelp&&!inFlightCommand&&this.lakeRun.sequence!==from.seq)||((inFlightHelp||inFlightCommand)&&this.lakeRun.sequence>from.seq)))return fail('lake-owner-active');
+   if(m.op==='disconnect'&&!simulationIntentEnabled(this.outer)){this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false})}
    if(m.op==='help'&&!water)return fail('not-in-water');
-   if(approach&&m.direction!==approach.direction)return fail('park-approach-direction-required');
-   const prior=this.lakeRun,runId=prior?.runId??crypto.randomUUID();
+   if(approach&&m.op!=='disconnect'&&m.direction!==approach.direction)return fail('park-approach-direction-required');
+   const prior=this.lakeRun;let runId=prior?.runId??crypto.randomUUID(),mailboxScope=null,commandRevision=null;
    const input={direction:m.direction??'hold',at:clock.motionMs,fresh:true};
+   if(simulationIntentEnabled(this.outer)){
+    if(!placedLakeEnabled(this.outer)||!this.outer.WORLD63_LAKE_WRITER_SELF?.fetch)return fail('lake-control-placement-required');
+    const box=isolatedSimulationIntent(q.db,this.outer);if(!box)return fail('lake-control-unavailable');
+    mailboxScope=simulationIntentScope(q,session,runId);
+    let command=simulationIntentCommand(m,from.seq),saved;
+    if(prior){
+     if(!prior.mailboxScope||prior.mailboxScope.run!==runId||!nat(prior.commandRevision))return fail('lake-control-run-conflict');
+     saved=await box.update(mailboxScope,command,prior.commandRevision);
+     // The only stale input accepted is the already validated observed
+     // non-positional help. If a physical frame wins between our read and
+     // its exact command CAS, re-read the real current foot once; never
+     // bind the browser's old coordinate/sequence to SQL.
+     if(!saved&&['help','disconnect'].includes(m.op)&&this.lakeRun===prior){
+      const fresh=await this.prepareLake(session);
+      if(fresh&&fresh.from.epoch===from.epoch&&fresh.from.revision===from.revision&&
+         fresh.from.seq>=m.sequence&&fresh.from.seq-m.sequence<=12&&
+         (m.op==='disconnect'||lakeFooting(fresh.g.world.at(fresh.from.x,fresh.from.y),fresh.from.x,fresh.from.y))){
+       command=simulationIntentCommand(m,fresh.from.seq);
+       saved=await box.update(mailboxScope,command,prior.commandRevision)
+      }
+     }
+    }else{
+     const durable=await box.recover(mailboxScope);
+     if(durable){runId=durable.run_id;mailboxScope=simulationIntentScope(q,session,runId);
+      saved=await box.update(mailboxScope,command,durable.command_revision)
+     }else if(m.op!=='disconnect')saved=await box.open(mailboxScope,command);
+    }
+    if(!saved)return fail('lake-control-command-conflict');
+    commandRevision=saved.command_revision;
+    if(prior&&(this.lakeRun!==prior||prior.finishing)){
+     await box.finish(mailboxScope,commandRevision);
+     return fail('lake-control-run-ended')
+    }
+    if(prior){prior.commandRevision=commandRevision;prior.input=input;if(m.op==='help')prior.help=true}
+    if(m.op==='disconnect'){if(this.lakeRun===prior)this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false,commandRevision})}
+    if(inFlightAccess&&prior)return reply({ok:true,running:true,sequence:command.footSeq,commandRevision,queuedHelp:m.op==='help'},202);
+   }
    if(inFlightHelp){
     if(!prior||prior.session!==session||!water)return fail('lake-owner-active');
     prior.input=input;prior.help=true;
@@ -374,14 +444,17 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    // Only a new, fully authenticated command matching the committed sequence
    // may carry the existing live run into another request's bounded window.
    // GET never renews; re-use the deadline and due time, not a replayed dt.
-   if(!prior||prior.attempts>=50&&performance.now()<prior.deadline){
-    if(typeof this.ctx.waitUntil!=='function')return fail('no-scheduler',503);
-    const run={session,runId,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
+   if(!prior||!simulationIntentEnabled(this.outer)&&prior.attempts>=50&&performance.now()<prior.deadline){
+    if(typeof this.ctx.waitUntil!=='function'){
+     if(mailboxScope)await isolatedSimulationIntent(q.db,this.outer)?.finish(mailboxScope,commandRevision);
+     return fail('no-scheduler',503)
+    }
+    const run={session,runId,sequence:from.seq,input,mailboxScope,commandRevision,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
      !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:prior?.wet||!!water,
      attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000,committed:q,
      recoveries:prior?.recoveries??0,consecutiveRecoveries:prior?.consecutiveRecoveries??0,recovered:prior?.recovered??0};
     this.lakeRun=run;this.lakeDiagnostic=null;this.lakeTiming=null;this.lakeRecovery=prior?this.lakeRecovery:null;
-    try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=prior;return fail('no-scheduler',503)}
+    try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=prior;if(mailboxScope)await isolatedSimulationIntent(q.db,this.outer)?.finish(mailboxScope,commandRevision);return fail('no-scheduler',503)}
    }
    return reply({ok:true,running:true,sequence:from.seq},202)
   }catch{return fail('lake-unavailable',503)}
