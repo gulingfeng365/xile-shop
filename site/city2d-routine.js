@@ -462,7 +462,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false,observed
  // keep their established behavior.
  // Internal legacy daybook uses raw household rows, not the public
  // company DTO. The renderer explicitly asks for observed roster evidence.
- if(national&&companies.length&&p.index!=null&&p.firm%12!==1&&
+ if(national&&(observedRoster||companies.length)&&p.index!=null&&p.firm%12!==1&&
   (observedRoster||f?.city!==undefined||f?.sector!==undefined)&&!exactCivilianRoster(p,f,n))return;
  if(n?.detained||n?.resting)return;
  if(national&&exactCivilianRoster(p,f,n))p={...p,job:jobAt(f,p.slot).title};

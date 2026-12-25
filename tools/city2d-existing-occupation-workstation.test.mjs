@@ -62,6 +62,8 @@ test('scoped missing, wrong or unavailable roster, wrong building, inactive empl
  const delayed=locate(w,p,now,firms,{[p.id]:{until:now+1000,end:now+2000,delay:1000,label:'短暂停留'}});
  assert.equal(delayed.scheduledWorkstation,undefined);
  assert.equal(locate(w,p,now,[]).scheduledWorkstation,undefined,'legacy preview may not claim a verified roster workstation');
+ assert.equal(locate(w,p,now,[],{},false,true),undefined,'explicit observed roster requires evidence even when all rows are missing');
+ assert.equal(routineScene(w,[tile],room,[],now).filter(x=>x.id===p.id).length,0,'actual scene must not manufacture any named worker from an empty roster');
  const missing=firms.slice();delete missing[p.firm];
  assert.equal(routineScene(w,[tile],room,missing,now).filter(x=>x.id===p.id).length,0);
  // Server-side historic family simulation uses the original raw household
