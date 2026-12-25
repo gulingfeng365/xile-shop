@@ -42,7 +42,8 @@ CREATE VIEW pop_pilot_work_desk AS
  JOIN pop_pilot_scene_receipts p ON p.pilot_id=v.pilot_id AND p.epoch=v.epoch AND p.local_id=v.local_id
   AND p.cid=v.cid AND p.generation=v.generation AND p.actor_index=v.actor_index AND p.identity_rev=w.identity_rev
   AND p.request_id=json_extract(v.body,'$.lastReceipt') AND p.op='advance-commute'
-  AND p.expected_seq+1=v.seq AND p.body=v.body
+  AND p.expected_seq+1<=v.seq AND v.seq-(p.expected_seq+1)<=12
+  AND json_remove(p.body,'$.seq')=json_remove(v.body,'$.seq')
  JOIN pop_pilot_duty_head dh ON dh.epoch_id=w.epoch AND dh.scope='private-pop-duty-d1-v1'
  JOIN pop_pilot_duty_binding b ON b.epoch_id=w.epoch AND b.actor_index=w.actor_index
   AND b.cid=w.cid AND b.generation=w.generation AND b.identity_rev=w.identity_rev
@@ -55,6 +56,12 @@ CREATE VIEW pop_pilot_work_desk AS
   AND d.employer_rev=w.contract_rev AND d.shift_start=w.shift_start AND d.kind='checkin'
   AND d.performed_at>=w.shift_start AND d.performed_at<=dh.world_ms AND d.performed_at<w.shift_end
   AND p.next_ms<=d.performed_at AND p.next_motion<=dh.motion_ms
+  AND (SELECT count(DISTINCT x.expected_seq) FROM pop_pilot_scene_receipts x WHERE x.pilot_id=v.pilot_id AND x.epoch=v.epoch AND x.local_id=v.local_id
+   AND x.actor_index=v.actor_index AND x.cid=v.cid AND x.generation=v.generation AND x.identity_rev=w.identity_rev
+   AND x.op='wait-for-shift' AND x.expected_seq BETWEEN p.expected_seq+1 AND v.seq-1
+   AND x.expected_ms>=p.next_ms AND x.next_ms<=d.performed_at AND x.next_motion<=dh.motion_ms
+   AND json_extract(x.body,'$.seq')=x.expected_seq+1 AND json_remove(x.body,'$.seq')=json_remove(v.body,'$.seq')
+  )=v.seq-(p.expected_seq+1)
  WHERE json_extract(v.body,'$.phase')='arrived'
  AND json_extract(v.body,'$.identityRevision')=w.identity_rev
  AND json_extract(v.body,'$.assignmentId')=w.assignment_id AND json_extract(v.body,'$.assignmentRevision')=w.assignment_rev

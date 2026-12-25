@@ -46,7 +46,7 @@ async function fixture(t,{beforePermit}={}){
  CREATE TABLE pop_pilot_scene_state(pilot_id TEXT,epoch TEXT,local_id TEXT,actor_index INTEGER,cid TEXT,generation INTEGER,
   seq INTEGER,body TEXT);
  CREATE TABLE pop_pilot_scene_receipts(pilot_id TEXT,epoch TEXT,request_id TEXT,local_id TEXT,actor_index INTEGER,cid TEXT,
-  generation INTEGER,identity_rev INTEGER,expected_seq INTEGER,op TEXT,body TEXT,next_ms INTEGER,next_motion INTEGER);
+  generation INTEGER,identity_rev INTEGER,expected_seq INTEGER,op TEXT,body TEXT,expected_ms INTEGER,next_ms INTEGER,next_motion INTEGER);
  CREATE TABLE pop_pilot_duty_head(epoch_id TEXT PRIMARY KEY,scope TEXT,world_version INTEGER,scene_rev INTEGER,world_ms INTEGER,motion_ms INTEGER);
  CREATE TABLE pop_pilot_duty_binding(epoch_id TEXT,actor_index INTEGER,cid TEXT,generation INTEGER,identity_rev INTEGER,
   assignment_id TEXT,assignment_rev INTEGER,employer_id TEXT,employer_rev INTEGER,role_key TEXT,origin TEXT,shift_group INTEGER);
@@ -90,9 +90,9 @@ async function fixture(t,{beforePermit}={}){
   roleKey,room:desk.room,position:desk.position,walked:1900,crossedDoors:2,lastReceipt:arrivalReceipt};
  sqlite.prepare('INSERT INTO pop_pilot_scene_state VALUES(?,?,?,?,?,?,?,?)')
   .run(pilotId,epoch,localId,actorIndex,cid,generation,scene.seq,JSON.stringify(scene));
- sqlite.prepare('INSERT INTO pop_pilot_scene_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+ sqlite.prepare('INSERT INTO pop_pilot_scene_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   .run(pilotId,epoch,arrivalReceipt,localId,actorIndex,cid,generation,identityRevision,scene.seq-1,'advance-commute',
-    JSON.stringify(scene),startMs-8000,400);
+    JSON.stringify(scene),startMs-16000,startMs-8000,400);
  sqlite.prepare('INSERT INTO pop_pilot_duty_binding VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
   .run(epoch,actorIndex,cid,generation,identityRevision,assignmentId,assignmentRevision,employerId,1,roleKey,'authorized-local-placement',0);
  function recordService(kind,req,pos='clinic:example',who=cid){
@@ -177,4 +177,20 @@ test('D1 no work/coasting without identical physical authority; moved clock and 
  f.sqlite.exec('CREATE TABLE SeSsIoNs(id TEXT)');
  assert.equal((await f.work.advanceWork(f.request(0))).ok,false);
  assert.equal((await f.read()).ok,false);assert.equal(f.body().wallets[0].balance,0);
+});
+
+test('D1 confirmed arrival survives real no-work wait revisions; omitted or wrong-kind movement receipts cannot be ignored',async t=>{
+ const f=await fixture(t),c=f.request(0);
+ f.sqlite.exec("UPDATE pop_pilot_scene_state SET seq=10,body=json_set(body,'$.seq',10)");
+ assert.equal((await f.work.advanceWork(c)).reason,'protected-desk-or-hold-unavailable');
+ const v=f.sqlite.prepare('SELECT body FROM pop_pilot_scene_state').get();
+ f.sqlite.prepare('INSERT INTO pop_pilot_scene_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+  pilotId,epoch,'approved-wait-not-work',localId,actorIndex,cid,generation,identityRevision,9,'advance-commute',
+  v.body,startMs-8000,startMs,8400);
+ f.sqlite.exec('UPDATE pop_pilot_duty_head SET motion_ms=8400');
+ assert.equal((await f.work.advanceWork(c)).reason,'protected-desk-or-hold-unavailable');
+ f.sqlite.prepare("UPDATE pop_pilot_scene_receipts SET op='wait-for-shift' WHERE request_id=?").run('approved-wait-not-work');
+ const after=await f.work.advanceWork(c);
+ assert.ok(after.ok,after.reason);assert.equal(after.totalVerifiedMs,600000);assert.equal(f.clock().motion_ms,8400);
+ assert.equal(n(f.sqlite,'pop_pilot_work_interval'),1);assert.equal(f.body().wallets[0].balance,0);
 });
