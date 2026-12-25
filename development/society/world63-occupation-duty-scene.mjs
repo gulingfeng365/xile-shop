@@ -45,7 +45,7 @@ export function summarizeShiftGroups(groups,worldMs){
 }
 function calc(map,q,d){
  const id=d.readIdentity(q.index,q);
- if(!id?.ok||!stamp(id,q)||id.index!==q.index||!str(id.id)||!str(id.cid)||!ni(id.generation,1)||!ni(id.revision,1)||id.blocked===true)return closed('identity-unverified');
+ if(!id?.ok||!stamp(id,q)||id.index!==q.index||!str(id.id)||!str(id.cid)||!ni(id.generation,1)||!ni(id.revision,1)||!(id.blocked===false||Array.isArray(id.blocked)&&id.blocked.length===0))return closed('identity-unverified');
  const a=d.readAssignment(id,q);
  if(!stamp(a,q)||!subject(a,id)||a.confirmed!==true||a.identityRevision!==id.revision||a.active!==true||!str(a.employerId)||!ni(a.revision,1)||!ni(a.employerRevision,1)||!str(a.roleKey)||!ni(a.city,0,towns.length-1)||!ni(a.sector,0,industries.length-1))return closed('assignment-unverified');
  const e=d.readEmployer(a.employerId,q);
@@ -58,7 +58,7 @@ function calc(map,q,d){
  // An authoritative instantaneous current position is required. A historical
  // last-seen position, ETA, interpolated routine or cellphone fix is not one.
  if(!stamp(p,q)||!subject(p,id)||p.source!=='authoritative-scene'||p.sampleWorldMs!==q.worldMs||!ni(p.sceneRevision,1)||!str(p.room)||!ni(p.city,0,towns.length-1)||!pos(p.position))return closed('presence-unverified');
- const duty={ok:true,id:id.id,cid:id.cid,generation:id.generation,city:p.city,room:p.room,x:p.position[0],y:p.position[1],employerId:e.id,roleKey:a.roleKey,intent:intent.intent,state:'away',confirmedOnDuty:false,dispatchEligible:false};
+ const duty={ok:true,epochId:q.epochId,worldVersion:q.expectedVersion,sampleWorldMs:q.worldMs,sceneRevision:p.sceneRevision,assignmentRevision:a.revision,employerRevision:e.revision,shiftStart:intent.shiftStart,id:id.id,cid:id.cid,generation:id.generation,city:p.city,room:p.room,x:p.position[0],y:p.position[1],employerId:e.id,roleKey:a.roleKey,intent:intent.intent,state:'away',confirmedOnDuty:false,dispatchEligible:false};
  const atWork=p.city===site.city&&p.room===site.room;
  const home=Boolean(str(a.verifiedHomeRoom)&&a.verifiedHomeRoom!=='street'&&p.room===a.verifiedHomeRoom&&p.city===a.homeCity);
  // A verified interior is not necessarily work. A checked-in receipt from the
@@ -93,4 +93,33 @@ export function projectDutyViewport(map,q,candidates,readers){
  const ids=new Map(),cids=new Map();
  for(const v of rows){ids.set(v.id,(ids.get(v.id)||0)+1);cids.set(v.cid,(cids.get(v.cid)||0)+1)}
  return rows.filter(v=>ids.get(v.id)===1&&cids.get(v.cid)===1&&v.city===q.city&&v.room===q.room&&x0<=v.x&&v.x<=x1&&y0<=v.y&&v.y<=y1);
+}
+
+// D1 readers can be asynchronous; take the current version before/after the
+// read set, without turning per-query results from different epochs into one
+// actor. identityRows from the roster bridge alone NEVER grant employment.
+// Bind all readers to trusted local services, not messages sent by browsers.
+export async function readDutySceneMemberAsync(map,q,readers){
+ if(!ctx(q)||!ni(q.index)||!readers||['readHead','readIdentity','readAssignment','readEmployer','readPresence'].some(k=>typeof readers[k]!=='function'))return closed('invalid-snapshot');
+ const bound=h=>stamp(h,q)&&h.worldMs===q.worldMs&&ni(h.sceneRevision,1);
+ try{
+  const before=await readers.readHead(q);
+  if(!bound(before))return closed('snapshot-changed');
+  const id=await readers.readIdentity(q.index,q);
+  // Roster-only entries with no CID/generation or outstanding identity
+  // blocks never trigger attendance/position access.
+  if(!id?.ok||!str(id.cid)||!ni(id.generation,1)||!stamp(id,q)||id.index!==q.index||!(id.blocked===false||Array.isArray(id.blocked)&&id.blocked.length===0))return closed('identity-unverified');
+  const a=await readers.readAssignment(id,q);
+  if(!stamp(a,q)||!subject(a,id)||a.confirmed!==true||a.active!==true||!str(a.employerId)||a.identityRevision!==id.revision)return closed('assignment-unverified');
+  const e=await readers.readEmployer(a.employerId,q);
+  if(!stamp(e,q)||e.id!==a.employerId||e.revision!==a.employerRevision||e.open!==true)return closed('employer-unverified');
+  const p=await readers.readPresence(id,q);
+  if(!stamp(p,q)||!subject(p,id)||p.sceneRevision!==before.sceneRevision)return closed('presence-unverified');
+  const site=civicWorksite(map,e.site),at=site&&site.city===p.city&&site.room===p.room;
+  const attendance=at&&readers.readAttendance?await readers.readAttendance(id,q):null;
+  const journey=!at&&readers.readJourney?await readers.readJourney(id,q):null;
+  const after=await readers.readHead(q);
+  if(!bound(after)||after.sceneRevision!==before.sceneRevision)return closed('snapshot-changed');
+  return calc(map,q,{readIdentity:()=>id,readAssignment:()=>a,readEmployer:()=>e,readPresence:()=>p,readAttendance:()=>attendance,readJourney:()=>journey});
+ }catch{return closed('read-unavailable')}
 }
