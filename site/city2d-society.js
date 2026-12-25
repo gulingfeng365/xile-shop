@@ -10,7 +10,7 @@ import {figure} from './city2d-art.js?v=r71';
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
-import {totals,registryPanel} from './city2d-employment.js';
+import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js';
 import {habits,lights} from './city2d-habits.js';
 import {illegalGoods,qualities} from './city2d-law.js';
 import {eventAt} from './city2d-life.js';
@@ -75,6 +75,67 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
+ let occupationPacket=null, occupationOpenKey=null, loadOccupation=null;
+ dialog.addEventListener('close',()=>{occupationOpenKey=null});
+ const occupationHeaders={'X-Xile-Map-Mode':'national-63'};
+ function appendOccupation(host,recruitment,focus){
+  const selectedCity=city, selectedSector=sector, currentFirm=recruitment?data?.firms?.[firm]:null;
+  const viewKey=JSON.stringify([recruitment,selectedCity,recruitment?selectedSector:null,currentFirm?.name??null]);
+  const group=el(host,'details');group.dataset.occupationDirectory=viewKey;
+  group.open=occupationOpenKey===viewKey;
+  const summary=el(group,'summary','全职业与用工统计');summary.style.minHeight='2.75rem';
+  const content=el(group,'div');
+  let opened=false;
+  const open=()=>{
+   if(opened)return;
+   opened=true;
+   content.textContent='正在加载职业目录…';
+   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v1')
+    .then(m=>({mount:m.createOccupationDirectory(),buildModel:m.cityOccupationModel}))
+    .catch(error=>{loadOccupation=null;throw error});
+   loadOccupation.then(({mount,buildModel})=>{
+    if(!group.isConnected||!group.open){opened=false;return}
+    content.replaceChildren();
+    const controls=mount(content,{
+     city:selectedCity,cityName:towns[selectedCity],sector:selectedSector,context:recruitment?'recruitment':'city',
+     industries,officialOnly:world63OwnerPlay||world63ReadOnly,readout:occupationPacket,
+     model:buildModel(byCity[selectedCity],r=>scaleOf(r,data?.labour)),
+     firmName:currentFirm?.city===selectedCity?currentFirm.name:null,
+     openRecruitment:recruitment?null:k=>{
+      if(city!==selectedCity||!group.isConnected)return;
+      const i=data?.firms?.findIndex(f=>f.city===selectedCity&&f.sector===k)??-1;
+      if(i<0)return;
+      at(data.firms[i]);show(1);
+     }
+    });
+    if(focus?.key===viewKey&&dialog.open&&document.activeElement===document.body){
+     const target=focus.tag==='INPUT'?controls.input:controls.select;
+     target?.focus({preventScroll:true});
+    }
+    if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected&&dialog.open){
+     const url=endpoint+'?feed=occupation&city='+encodeURIComponent(selectedCity);
+     fetch(url,{credentials:'same-origin',cache:'no-store',headers:occupationHeaders})
+      .then(r=>r.ok?r.json():null).catch(()=>null)
+      .then(reply=>{
+       if(!group.isConnected||!group.open||!dialog.open||selectedCity!==city||sessionRejected)return;
+       const packet=reply?.occupationReadout;
+       const current=packet?.city===selectedCity&&packet.scope==='official'?packet:null;
+       occupationPacket=current;
+       controls.updateSnapshot(current);
+      });
+    }
+   }).catch(()=>{
+    if(group.isConnected)content.textContent='职业目录暂时无法读取；现有招聘仍可使用。';
+    opened=false;
+   });
+  };
+  group.ontoggle=()=>{
+   if(!group.isConnected)return;
+   if(group.open){occupationOpenKey=viewKey;open()}
+   else if(occupationOpenKey===viewKey){occupationOpenKey=null}
+  };
+  if(group.open)open();
+ }
  const associationPage={index:0};
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
  const commandQueue=[];
@@ -317,15 +378,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function render(){
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
+  const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
+  const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;
   body.replaceChildren();body.classList.remove("associationPage");
   const title=capitals[city].theme;
   if(tab===0||!data){
    if(towns.length>3&&data){
     const summary=totals(city,data.labour);
     const live=data.firms.filter(f=>f.city===city&&f.open&&!f.sealed);
-    const box=card(towns[city]+' · 就业与经营',summary.units.toLocaleString()+' 家单位（模型估算） · 就业 '+summary.workers.toLocaleString()+' 人 · 岗位 '+summary.slots.toLocaleString()+' 个');
+    const box=card(towns[city]+' · 就业与经营',summary.units.toLocaleString()+' 家单位（模型估算） · 就业 '+summary.workers.toLocaleString()+' 人（模型） · 模型岗位 '+summary.slots.toLocaleString()+' 个');
     el(box,'small','其中 '+live.length+' 家已逐店结算，逐店名单含新设企业。选招聘可查询各区单位。');
-    button(box,'查看本市招聘',()=>show(1))
+    button(box,'查看本市招聘',()=>show(1));
+    appendOccupation(box,false,previousOccupationFocus)
    }
    const r=card(towns[city],title+'　｜　地图已开放 '+capitals.length+' / '+cities.length+' 城，产业与就业联动');
    const center=q=>({...q,landmark:q.name,name:cityNames[q.city]+'市中心',kind:'city-center'});
@@ -913,6 +977,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    });
    return
   }
+  if(tab===1&&towns.length>3)appendOccupation(body,true,previousOccupationFocus);
   if(tab===1&&towns.length>3)registryPanel(body,city,data,async(key,number)=>{
    const reply=await sync({type:'registry',key,number});
    if(reply?.me){at(reply.firms[reply.me.exam?.firm??reply.me.firm]);show(reply.me.exam?1:3)}
@@ -1206,11 +1271,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
-   if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
+   if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
+   if(!command&&result.occupationReadout)occupationPacket=result.occupationReadout;
    if((world63ReadOnly||world63OwnerPlay)&&!command){
     npcAgeOrigin=Number.isSafeInteger(result.npcAgeOriginMs)&&result.npcAgeOriginMs>=0?result.npcAgeOriginMs:null;
    }
@@ -1286,6 +1352,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!command){
     observePersonalScope(null);npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
+    if(occupationPacket){
+     occupationPacket=null;
+     if(dialog.open&&body.querySelector('[data-occupation-directory]')){const y=body.scrollTop;render();body.scrollTop=y}
+    }
     // A stale shared GET cannot cancel a newer foreground authorization.
     if(issuedGearEpoch===ownerLease.epoch()){
      ownerLease.suspend();ownerEquipmentLastRead=-Infinity
@@ -1343,7 +1413,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;observePersonalScope(null);showCommunications(false)
+    sessionRejected=true;observePersonalScope(null);showCommunications(false);occupationPacket=null;
+    if(dialog.open&&body.querySelector('[data-occupation-directory]')){const y=body.scrollTop;render();body.scrollTop=y}
    }
   }});
  if(world63OwnerPlay){
