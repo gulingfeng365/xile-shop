@@ -12,7 +12,7 @@ const schema=readFileSync(new URL('./world63-occupation-lifecycle-d1.sql',import
 const year=365*86400000;
 const raw=(revision,time,extra={})=>({scope:populationBatchClockScope,synthetic:true,formal:false,epochId:epoch,worldVersion:revision,worldMs:time,motionMs:time,paused:false,...extra});
 const config={enabled:mode,pilotId,epoch};
-const evt=(cohortId,action,proof={},dueWorldMs=year)=>({cohortId,action,proof,dueWorldMs,sourceRef:'test:'+cohortId+':'+action});
+const evt=(cohortId,action,proof={},dueWorldMs=year,sourceRef='test:'+cohortId+':'+action)=>({cohortId,action,proof,dueWorldMs,sourceRef});
 const batch=(batchId,expectedRevision,events)=>({scope:populationBatchScope,epoch,batchId,expectedRevision,events});
 const edu={source:'approved-synthetic-diploma-register',schoolId:29,diplomaVerified:true,educationLevel:12};
 const entry={source:'approved-synthetic-labor-eligibility-register',laborEntryConfirmed:true};
