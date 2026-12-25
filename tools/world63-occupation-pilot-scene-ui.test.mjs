@@ -33,7 +33,7 @@ test('scene actions send explicit action, requestId, selection only',async()=>{
  assert.equal(calls.length,4);
  assert.deepEqual(calls.map(x=>Object.keys(x).sort()),Array(4).fill(['action','requestId','selection']));
  await assert.rejects(client.perform('perform-service',id,'pilot-step-00000000000001'),/invalid request/);
- assert.equal(calls.length,3);
+ assert.equal(calls.length,4);
 });
 test('early arrival permits only bounded wait, scheduled arrival only check-in, unknown cannot sign in',()=>{
  const early={...scene,phase:'arrived',waitingForShift:true,scheduledNow:false};
