@@ -34,12 +34,15 @@ function validateHead(r,{epochId,expectedVersion}){
  if(r.version!==expectedVersion)return fail('stale-world');
  return null;
 }
-function attest(r,index){
+function attest(r,index,{extended=false}={}){
  const firm=Math.floor(index/5),role=index%5;
  if(r.idx!==index)return fail('npc-unverified');
- if(r.npcKey!==String(index)||r.npcType!=='object'||!nat(r.npcRevision)||r.npcRevision>r.version)return fail('npc-unverified');
  if(r.firmKey!==String(firm)||r.firmType!=='object'||!nat(r.firmRevision)||r.firmRevision>r.version||
-    r.city!==Math.floor(firm/12)||r.sector!==firm%12)return fail('employer-unverified');
+    !nat(r.city)||r.city>=63||!nat(r.sector)||r.sector>=12||
+    (index<3780&&(r.city!==Math.floor(firm/12)||r.sector!==firm%12))||
+    (index>=3780&&!extended))return fail('employer-unverified');
+ if(r.npcKey==null)return fail('npc-missing');
+ if(r.npcKey!==String(index)||r.npcType!=='object'||!nat(r.npcRevision)||r.npcRevision>r.version)return fail('npc-unverified');
  if(r.deceased===1||r.lifeStatus==='deceased'||r.incidentStage==='dead')return fail('npc-unavailable');
  const identity=resident(firm,role),job=jobAt({sector:r.sector,form:r.form},role);
  if(!identity||identity.id!=='civic-'+index||!str(identity.name)||!str(job?.title))return fail('catalog-mismatch');
@@ -48,34 +51,50 @@ function attest(r,index){
  const blocked=[];if(!cid)blocked.push('cid-unverified');if(!generation)blocked.push('generation-unverified');if(!districtId)blocked.push('residence-unverified');
  // The fixed-office catalog describes the role, not an individual's current
  // qualifications, shift or dispatch eligibility. None of those is implied.
- return {ok:true,scope,evidence:'persisted-fixed-roster',epochId:r.epochId,epochAt:r.epochAt,worldVersion:r.version,
+ return {ok:true,scope,evidence:index<3780?'persisted-fixed-roster':'persisted-employer-roster',epochId:r.epochId,epochAt:r.epochAt,worldVersion:r.version,
   index,id:identity.id,cid,generation,revision:r.npcRevision,displayName:identity.name,nameSource:'existing-occupation-catalog',
   city:r.city,citySource:'workplace',districtId,sector:r.sector,firmId:firm,firmRevision:r.firmRevision,
   roleKey:'base:'+role,roleTitle:job.title,employerOpen:r.employerOpen===1&&r.sealed===0,
   blocked,assignmentVerified:false,formalPresence:false,dispatchEligible:false};
 }
-async function readSnapshot(db,scope,indices){
- if(!epochIds.includes(scope?.epochId)||!positive(scope.expectedVersion)||!Array.isArray(indices)||indices.length>60||indices.some(i=>!nat(i)||i>=3780))return fail('invalid-scope');
+async function readSnapshot(db,scope,indices,{extended=false,allowMissing=false}={}){
+ if(!epochIds.includes(scope?.epochId)||!positive(scope.expectedVersion)||!Array.isArray(indices)||indices.length>60||indices.some(i=>!nat(i)||(!extended&&i>=3780)))return fail('invalid-scope');
  try{
   const ids=[...new Set(indices)],{results}=await db.prepare(identitySQL).bind(JSON.stringify(ids)).all();
   const error=validateHead(results?.[0],scope);if(error)return error;
   if(!ids.length)return {ok:true,rows:[]};
   if(results?.length!==ids.length)return fail('incomplete-snapshot');
-  const idSet=new Set(ids),checked=new Set(),rows=[];
+  const idSet=new Set(ids),checked=new Set(),rows=[],missing=[];
   for(const r of results){
    if(!idSet.has(r.idx)||checked.has(r.idx))return fail('incomplete-snapshot');
    checked.add(r.idx);
-   const row=attest(r,r.idx);if(!row.ok)return row;
+   const row=attest(r,r.idx,{extended});
+   if(!row.ok){if(row.code==='npc-missing'){if(allowMissing){missing.push(r.idx);continue}return fail('npc-unverified')}return row;}
    rows.push(row);
   }
-  return {ok:true,rows};
+  return {ok:true,rows,missing};
  }catch{return fail('store-unavailable')}
 }
 export async function readOccupationIdentity(db,scope={}){
  const result=await readSnapshot(db,scope,[scope?.index]);return result.ok?result.rows[0]:result;
 }
 // Up to 60 distinct fixed IDs in one SQLite snapshot; intended server-side only.
-export const readOccupationIdentities=(db,scope={})=>readSnapshot(db,scope,scope?.indices);
+export async function readOccupationIdentities(db,scope={}){
+ const r=await readSnapshot(db,scope,scope?.indices);return r.ok?{ok:true,rows:r.rows}:r;
+}
+// The server's workforce/rosterEntry stores five NPC positions per employer.
+// Beyond the founding 756 employers city & sector ONLY come from the matched
+// employer body, never from floor(index/60). Missing members are not vacancies.
+// Fixed-index public readers keep their 0..3779 limit and contract.
+export async function readRegisteredEmployerRoster(db,{epochId,expectedVersion,firmId}={}){
+ if(!nat(firmId)||!Number.isSafeInteger(firmId*5+4))return fail('invalid-employer');
+ const indices=Array.from({length:5},(_,role)=>firmId*5+role);
+ const r=await readSnapshot(db,{epochId,expectedVersion},indices,{extended:true,allowMissing:true});
+ if(!r.ok)return r;
+ return {ok:true,scope,epochId,worldVersion:expectedVersion,firmId,records:r.rows,missing:r.missing,
+  verifiedStored:r.rows.length,coverage:'this-employer-only',vacancies:null,addedPopulation:0,
+  assignmentVerified:false,formalPresence:false,dispatchEligible:false};
+}
 // District counts are an envelope from #431, NOT people from a database.
 // The coverage is a bounded set of explicitly requested fixed workers, NOT a
 // nationwide registration total. Never allocate the same named member as an
