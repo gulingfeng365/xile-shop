@@ -11,6 +11,15 @@ const root=fileURLToPath(new URL('../../',import.meta.url)),dir='development/soc
  gateway=dir+'world63-occupation-lifecycle-clock-gateway.mjs',clockModule=dir+'world63-occupation-lifecycle-clock.mjs',lifeModule=dir+'world63-occupation-lifecycle-d1.mjs';
 const schema=[dir+'world63-occupation-lifecycle-d1.sql',dir+'world63-occupation-lifecycle-clock.sql'].flatMap(p=>readFileSync(resolve(root,p),'utf8').split(/^-- statement\s*$/m).map(s=>s.trim()).filter(Boolean));
 const moduleSource=readFileSync(resolve(root,'site/city2d-population-lifecycle-pilot.js'),'utf8');
+const societySource=readFileSync(resolve(root,'site/city2d-society.js'),'utf8');
+const hostSource=societySource.slice(societySource.indexOf('// Keep one admitted-only target'),societySource.indexOf('export function connect('));
+assert.ok(hostSource.includes('export function createPopulationLifecycleHost'));
+const hostHtml=admitted=>`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body data-world63-pop-lifecycle-pilot="${admitted?'1':'0'}"><button id="rerender">重新呈现城市详情</button><main id="host"></main><script type="module">
+import {createPopulationLifecycleHost} from '/lifecycle-host.js';
+const admitted=()=>document.body.dataset.world63PopLifecyclePilot==='1';
+const loader=createPopulationLifecycleHost({doc:document,admitted,load:report=>import('/lifecycle.js').then(m=>m.createPopulationLifecyclePanel({admitted,onStatus:report}))});
+function render(){const body=document.getElementById('host');body.replaceChildren();const card=document.createElement('article');body.append(card);loader.append(card)}
+document.getElementById('rerender').onclick=render;render();</script></body>`;
 const uid='approved-pop-qa',role='synthetic-population-clock-operator',endpoint='/api/world63/occupation-lifecycle-pilot';
 function graph(){
  const modules=Object.create(null),seen=new Set();
@@ -67,15 +76,19 @@ test('Chromium actual UI through Workerd protected gateway and native D1; exact 
  await teacher.batch([teacher.prepare('CREATE TABLE pop_pilot_duty_head(revision INTEGER)'),teacher.prepare('INSERT INTO pop_pilot_duty_head VALUES(14)')]);
  const init=await mf.dispatchFetch('http://fixture.invalid/fixture-init'),boot=await init.json();assert.ok(boot.life.ok&&boot.clock.ok,JSON.stringify(boot));
  const count=async table=>(await d.prepare('SELECT count(*) n FROM '+table).first()).n;
- let events=[],posts=[],dropBefore=false,dropAfter=false,origin;
+ let events=[],posts=[],dropBefore=false,dropAfter=false,origin,holdRead=null,failRead=false;
  const server=createServer(async(req,res)=>{
   const url=new URL(req.url,origin);
   const send=(status,body,type='application/json')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'private,no-store'});res.end(type==='application/json'?JSON.stringify(body):body)};
+  if(url.pathname==='/'&&url.searchParams.get('host')==='1')return send(200,hostHtml((req.headers.cookie??'').includes('fixture-session=approved-lifecycle')),'text/html; charset=utf-8');
   if(url.pathname==='/')return send(200,fixtureHtml,'text/html; charset=utf-8');
+  if(url.pathname==='/lifecycle-host.js')return send(200,hostSource,'text/javascript; charset=utf-8');
   if(url.pathname==='/lifecycle.js')return send(200,moduleSource,'text/javascript; charset=utf-8');
   if(url.pathname!==endpoint)return send(404,{error:'hidden'});
   try{
    events.push(req.method);
+   if(req.method==='GET'&&holdRead){const gate=holdRead;holdRead=null;await gate}
+   if(req.method==='GET'&&failRead){failRead=false;return send(503,{reason:'fixture-explicit-read-error'})}
    let body='';for await(const chunk of req)body+=chunk;
    if(req.method==='POST'){const q=JSON.parse(body);posts.push(q);
     assert.deepEqual(Object.keys(q).sort(),['expectedRevision','op','requestId']);assert.equal(q.op,'advance');
@@ -99,7 +112,23 @@ test('Chromium actual UI through Workerd protected gateway and native D1; exact 
  assert.equal(await panel.count(),0);
  await ctx.addCookies([{name:'fixture-session',value:'wrong-lifecycle',url:origin}]);
  await Promise.all([page.waitForResponse(r=>r.url().endsWith(endpoint)&&r.status()===404),page.reload()]);assert.equal(await panel.count(),0);
+ const wrongHostFetch=events.length;await page.goto(origin+'/?host=1');await page.waitForLoadState('networkidle');assert.equal(await page.locator('[data-lifecycle-pilot-host]').count(),0);assert.equal(events.length,wrongHostFetch);
  await ctx.addCookies([{name:'fixture-session',value:'approved-lifecycle',url:origin}]);
+ // Reproduce the real city-life rerender: the GET is in flight, then the
+ // whole card is destroyed and created again. The same protected node must
+ // be moved into the new card instead of replacing the in-flight context.
+ let release;holdRead=new Promise(r=>{release=r});const initial=events.length;
+ const requested=page.waitForRequest(r=>r.url().endsWith(endpoint)&&r.method()==='GET');
+ await page.goto(origin+'/?host=1',{waitUntil:'domcontentloaded'});await requested;
+ const host=page.locator('[data-lifecycle-pilot-host]');await host.waitFor();
+ const oldTarget=await host.elementHandle();await page.getByRole('button',{name:'重新呈现城市详情'}).click();
+ assert.equal(await host.count(),1);assert.ok(await oldTarget.evaluate(el=>el===document.querySelector('[data-lifecycle-pilot-host]')&&el.isConnected));
+ release();await ready().waitFor();assert.equal(events.length,initial+1);
+ await host.getByText('独立人口试点已连接（HTTP 200）。',{exact:true}).waitFor();
+ // An admitted host never disappears silently on failure. Retry a GET only.
+ failRead=true;await page.reload();await host.getByText(/读取失败（HTTP 503）/).waitFor();assert.equal(await panel.count(),0);
+ await host.getByRole('button',{name:'重新连接独立人口试点'}).click();await ready().waitFor();
+ await host.getByText('独立人口试点已连接（HTTP 200）。',{exact:true}).waitFor();assert.equal(posts.length,0);
  const noFetch=events.length;await page.goto(origin+'/');await page.waitForLoadState('networkidle');assert.equal(await panel.count(),0);assert.equal(events.length,noFetch);
  await page.goto(origin+'/?lifecycle=1');await ready().waitFor();
  await panel.getByText('25,000,000 人 · 63 城 · 296 区',{exact:true}).waitFor();
@@ -131,7 +160,7 @@ test('Chromium actual UI through Workerd protected gateway and native D1; exact 
  assert.deepEqual(errors,[]);assert.equal(await count('pop_lifecycle_clock_requests'),3);
  assert.equal((await formal.prepare('SELECT version FROM society_world').first()).version,3086);
  assert.equal((await teacher.prepare('SELECT revision FROM pop_pilot_duty_head').first()).revision,14);
- console.log(JSON.stringify({viewports:[[320,568],[390,844],[844,390],[1280,800]],events:7,clockReceipts:3,exactRetry:true,refreshResume:true,population:25000000,formal:3086,teacher:14}));
+ console.log(JSON.stringify({viewports:[[320,568],[390,844],[844,390],[1280,800]],events:7,clockReceipts:3,exactRetry:true,refreshResume:true,persistentHostRerender:true,visibleFailureAndRetry:true,population:25000000,formal:3086,teacher:14}));
  await ctx.close();
 });
 
