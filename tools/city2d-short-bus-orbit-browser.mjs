@@ -39,7 +39,7 @@ for(const [w,h,state,kind] of [[520,200,'bus','candidate'],[640,230,'bus','candi
   const coords=()=>page.evaluate(ids=>({vw:innerWidth,vh:innerHeight,coarse:matchMedia('(pointer:coarse)').matches,touch:navigator.maxTouchPoints,world:document.querySelector('.world').getBoundingClientRect().toJSON(),controls:Object.fromEntries(ids.map(id=>{const e=document.getElementById(id),r=e.getBoundingClientRect(),pts=[[r.x+r.width/2,r.y+r.height/2],[r.left+3,r.y+r.height/2],[r.right-3,r.y+r.height/2],[r.x+r.width/2,r.top+3],[r.x+r.width/2,r.bottom-3]];return [id,{x:r.x,y:r.y,w:r.width,h:r.height,hit:pts.map(([x,y])=>document.elementFromPoint(x,y)?.closest('button')?.id??null)}]}))}),ids);
   let c=await coords();assert.equal(c.coarse,true);assert.equal(c.touch,1);assert.equal(c.vw,w);assert.equal(c.vh,h);
   const tap=async(id)=>{const r=(await coords()).controls[id];assert.equal(r.hit[0],id);await page.touchscreen.tap(r.x+r.w/2,r.y+r.h/2)};
-  await tap('viewToolsToggle');c=await coords();
+  await tap('viewToolsToggle');await page.waitForTimeout(120);c=await coords();
   if(state==='walk'||w>640){const k=w+'x'+h+'-'+state;if(kind==='base')layouts.set(k,c);else assert.deepEqual(c,layouts.get(k),'out-of-scope layout changed');continue}
   for(const id of ids){const r=c.controls[id];assert.ok(r.w>=44&&r.h>=44&&r.x>=0&&r.y>=0&&r.x+r.w<=w+.05&&r.y+r.h<=h+.05,JSON.stringify({w,h,id,r}));assert.deepEqual(r.hit,Array(5).fill(id),JSON.stringify({w,h,id,r}))}
   for(const [a,b] of ids.flatMap((a,i)=>ids.slice(i+1).map(b=>[a,b]))){const r=c.controls[a],s=c.controls[b];assert.ok(r.x+r.w<=s.x+.05||s.x+s.w<=r.x+.05||r.y+r.h<=s.y+.05||s.y+s.h<=r.y+.05,JSON.stringify({w,h,a,b}))}
