@@ -64,7 +64,8 @@ export function createOccupationPilotRuntime({authorize,manifest,readPilotClock}
       scene=sceneProjection(v.scene);
       if(!scene)return invalid();
       if(scene.phase!=='arrived')caps.push('advance-commute');
-      else if(!scene.confirmedOnDuty)caps.push('check-in');
+      else if(!scene.confirmedOnDuty&&scene.waitingForShift)caps.push('wait-for-shift');
+      else if(!scene.confirmedOnDuty&&scene.scheduledNow)caps.push('check-in');
      }
     }else sceneReason=v?.code??v?.reason??'scene-unavailable';
    }
@@ -101,7 +102,7 @@ export function createOccupationPilotRuntime({authorize,manifest,readPilotClock}
      typeof s.room!=='string'||![s.x,s.y,s.walkedMetres,s.routeMetres,s.waitMs,s.seq,s.sceneRevision,s.crossedDoors].every(Number.isFinite))return null;
   return {localId:s.localId,phase:s.phase,room:s.room,position:[s.x,s.y],walkedMetres:s.walkedMetres,
    routeMetres:s.routeMetres,waitMs:s.waitMs,seq:s.seq,crossedDoors:s.crossedDoors,sceneRevision:s.sceneRevision,
-   confirmedOnDuty:s.confirmedOnDuty===true,clock:'private-discrete-test-clock',formal:false,
+   confirmedOnDuty:s.confirmedOnDuty===true,waitingForShift:s.waitingForShift===true,scheduledNow:s.scheduledNow===true,clock:'private-discrete-test-clock',formal:false,
    externalTrafficSimulated:s.externalTrafficSimulated===true}
  }
  async function sceneAction(op,db,scope,input){
@@ -115,5 +116,6 @@ export function createOccupationPilotRuntime({authorize,manifest,readPilotClock}
  return occupationPilotGateway({authorize,readView,actions:{'seek-work':seekWork,
   'start-commute':(db,scope,input)=>sceneAction('startCommute',db,scope,input),
   'advance-commute':(db,scope,input)=>sceneAction('advanceCommute',db,scope,input),
+  'wait-for-shift':(db,scope,input)=>sceneAction('waitForShift',db,scope,input),
   'check-in':(db,scope,input)=>sceneAction('checkIn',db,scope,input)}})
 }

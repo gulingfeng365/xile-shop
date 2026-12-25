@@ -138,7 +138,7 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
   if(Object.keys(request).some(k=>k!=='requestId'&&k!=='selection')||!key(requestId)||!selector(local))return no('invalid-request');
   try{
    const k=await resolve(local);if(!k)return no('identity-appointment-or-worksite-unavailable');
-   const {h,subject,a}=k,sh=scheduleIntent(a.shifts,a.shiftGroup,h.worldMs,a.calendar);
+   const {h,subject,a}=k,sh=scheduleIntent(a.shifts,a.shiftGroup,h.worldMs,{...a.calendar,commuteMinutes:30});
    if(!sh||!['go-to-work','work'].includes(sh.intent))return no('not-scheduled-for-commute');
    const past=await replay(requestId);
    if(past){
@@ -146,16 +146,18 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
    }
    const raw=await row(local),current=existing(raw,k);
    if(op==='start-commute'&&raw)return no('scene-already-initialized');
-   if(op==='advance-commute'&&(!current||current.phase==='arrived'))return no('no-active-commute');
+   if(op==='advance-commute'&&(!current||!['home-interior','street','work-interior'].includes(current.phase)))return no('no-active-commute');
+   if(op==='wait-for-shift'&&(!current||current.phase!=='arrived'||sh.scheduled||!N(sh.shiftStart)||sh.shiftStart<=h.worldMs))return no('no-early-arrival-wait');
    const state=op==='start-commute'?initial(k):current;
    if(!state)return no('no-verified-home-to-work-path');
    const others=await all('SELECT body FROM pop_pilot_scene_state WHERE pilot_id=? AND epoch=? AND local_id!=? AND '+meta,...args,local,...args);
    if(others.length>1)return no('pilot-size-limit');const other=others.map(x=>JSON.parse(x.body));
    // The independent pilot contains no external occupants or vehicle simulation;
    // collisions with the other registered pilot actor still hold the motion.
-   const next=op==='start-commute'?state:motion(map,state,other,h);
+   if(op==='wait-for-shift'&&other.some(x=>x.phase!=='arrived'))return no('other-pilot-actor-is-moving');
+   const next=op==='start-commute'?state:op==='wait-for-shift'?{...state,seq:state.seq+1}:motion(map,state,other,h);
    if(op==='start-commute'&&other.some(o=>o.room===next.room&&d(o.position,next.position)<16.5))return no('home-entry-occupied');
-   next.lastReceipt=requestId;const step=op==='start-commute'?0:stepMs;
+   if(op!=='wait-for-shift')next.lastReceipt=requestId;const step=op==='start-commute'?0:op==='wait-for-shift'?Math.min(600000,sh.shiftStart-h.worldMs):stepMs;
    const vals=[pilotId,epoch,requestId,local,subject.actorIndex,subject.cid,subject.generation,subject.identityRevision,a.economyRevision,current?.seq??-1,h.worldVersion,h.sceneRevision,h.worldMs,h.motionMs,h.worldMs+step,h.motionMs+step,op,JSON.stringify(next)];
    try{await first('INSERT INTO pop_pilot_scene_receipts VALUES('+vals.map(()=>'?').join(',')+') RETURNING request_id',...vals)}
    catch{
@@ -175,7 +177,7 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
   const readers={
    readClock:clock,readHead:clock,
    readIdentity:async index=>{const q=await snap(index);return q&&{...q.id,...q.h,scope:dutyD1Scope,ok:true,blocked:[],principalKind:'npc'}},
-   readAssignment:async id=>{const q=await snap(id.index);return q&&{...q.a,...q.h,id:q.id.id,cid:q.id.cid,generation:q.id.generation,revision:q.a.assignmentRevision,origin:'authorized-local-placement',scope:dutyD1Scope,confirmed:true,qualificationVerified:true,seatCommitted:true,active:true,verifiedHomeRoom:q.residence.home.room,homeCity:q.id.city}},
+   readAssignment:async id=>{const q=await snap(id.index);return q&&{...q.a,...q.h,id:q.id.id,cid:q.id.cid,generation:q.id.generation,revision:q.a.assignmentRevision,origin:'authorized-local-placement',scope:dutyD1Scope,confirmed:true,qualificationVerified:true,seatCommitted:true,active:true,verifiedHomeRoom:q.residence.home.room,homeCity:q.id.city,calendar:{...q.a.calendar,commuteMinutes:30}}},
    readEmployer:async employer=>{const q=await snap();return q&&q.a.employerId===employer?{...q.a,...q.h,id:employer,scope:dutyD1Scope,revision:q.a.employerRevision,open:true,placementVerified:true,roles:[q.a.roleKey]}:null},
    readPresence:async id=>{const q=await snap(id.index);return q&&{...q.h,scope:dutyD1Scope,source:'authoritative-scene',id:q.id.id,cid:q.id.cid,generation:q.id.generation,room:q.v.room,city:q.v.city,position:q.v.position,sampleWorldMs:q.h.worldMs}},
    readCheckInEvidence:async id=>{const q=await snap(id.index);if(!q||q.v.phase!=='arrived'||q.v.room!==q.site.room||!q.v.lastReceipt)return null;
@@ -199,11 +201,12 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
  }
  async function view(local){
   try{const k=await resolve(local);if(!k)return no('identity-appointment-unavailable');const s=existing(await row(local),k);if(!s)return yes({scene:null});
-   const v=await duty(local).view(k.id.actorIndex);
-   return same(k.h,await head(),headKeys)?yes({scene:safeView(s,k.h,{confirmedOnDuty:v.confirmedOnDuty===true})}):no('snapshot-changed');
+   const v=await duty(local).view(k.id.actorIndex),intent=scheduleIntent(k.a.shifts,k.a.shiftGroup,k.h.worldMs,{...k.a.calendar,commuteMinutes:30});
+   const scheduledNow=intent?.scheduled===true,waitingForShift=s.phase==='arrived'&&!scheduledNow&&intent?.intent==='go-to-work'&&N(intent.shiftStart)&&intent.shiftStart>k.h.worldMs;
+   return same(k.h,await head(),headKeys)?yes({scene:safeView(s,k.h,{confirmedOnDuty:v.confirmedOnDuty===true,waitingForShift,scheduledNow})}):no('snapshot-changed');
   }catch{return no('scene-owner-unavailable')}
  }
- return Object.freeze({startCommute:q=>sceneAction('start-commute',q),advanceCommute:q=>sceneAction('advance-commute',q),checkIn,view,
+ return Object.freeze({startCommute:q=>sceneAction('start-commute',q),advanceCommute:q=>sceneAction('advance-commute',q),waitForShift:q=>sceneAction('wait-for-shift',q),checkIn,view,
   // No existing protected NPC teaching event owner in this pilot yet;
   // never fabricate a student, classroom service or wage receipt.
   performService:async()=>no('actual-service-owner-unavailable')});
