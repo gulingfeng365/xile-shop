@@ -18,7 +18,7 @@ function fixture(city,sector){
   const p=[door[0]+dx,door[1]+dy],walk=!blocker('street',...p,map,true)&&pedestrianRoadPlace(map.at(...p),...p)!=='road';if(walk){start=p;break}
  }
  if(!start)start=door;
- const member={ok:true,epochId,worldVersion,sampleWorldMs:worldMs,sceneRevision,assignmentRevision:2,id,cid:'isolated-test:'+id,generation:1,city,room:'street',x:start[0],y:start[1],employerId:'firm:'+city+':'+sector,intent:'work',state:'away'};
+ const member={ok:true,epochId,worldVersion,sampleWorldMs:worldMs,sceneRevision,assignmentRevision:2,employerRevision:11,roleKey:'base:0',id,cid:'isolated-test:'+id,generation:1,city,room:'street',x:start[0],y:start[1],employerId:'firm:'+city+':'+sector,intent:'work',state:'away'};
  const source={source:'authoritative-scene',epochId,worldVersion,id,cid:member.cid,generation:1,city,room:'street',position:start.slice(),sampleWorldMs:worldMs,sceneRevision};
  const station={employerId:member.employerId,city,sector,plotId:a.id,floor:1,assignmentRevision:2};
  const a0={member,station,source,worldMs,worldVersion,assignmentRevision:2,journeyId:'trip:'+city+':'+sector};
@@ -61,4 +61,13 @@ test('no verified home or unavailable transit => do not invent a trip, provider 
   assert.equal(planLastMile(map,{...i,...update}).ok,false);
  }
  const x=f.source.position[0]+15000;assert.equal(planLastMile(map,{...i,member:{...f.member,x},source:{...f.source,position:[x,f.source.position[1]]}}).code,'no-local-access-route');
+});
+
+test('unrelated world advance need not cancel commute; require preserved principal, assignment, employer and fresh observation',()=>{
+ const f=fixture(0,4),s=f.plan.state,base=cmd(s,f.member);
+ const newer={clock:{...base.clock,worldVersion:8,sceneRevision:4},member:{...base.member,worldVersion:8,sceneRevision:4}};
+ const accepted=advanceApproach(map,s,{...base,...newer});assert.ok(accepted.ok);assert.equal(accepted.state.worldVersion,8);assert.equal(accepted.state.sceneRevision,4);
+ for(const patch of [{worldVersion:7},{sceneRevision:3},{roleKey:'base:1'},{employerRevision:12},{epochId:'other'}]){
+  assert.equal(advanceApproach(map,s,{...base,...newer,member:{...newer.member,...patch}}).ok,false);
+ }
 });
