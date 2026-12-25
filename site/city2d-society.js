@@ -94,6 +94,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }).catch(()=>{console.warn('[POP pilot]','module-or-mount','failed')});
  }
  dialog.addEventListener('close',()=>{occupationPilotLoader?.then(p=>p.clear()).catch(()=>{})});
+ const servicePilotKind=document.body?.dataset?.world63PopServicePilot;
+ const servicePilotFlag=servicePilotKind==='clinic'?'pop-clinic-pilot':servicePilotKind==='cleaning'?'pop-cleaning-pilot':null;
+ const servicePilotOther=servicePilotKind==='clinic'?'pop-cleaning-pilot':'pop-clinic-pilot';
+ const servicePilotRequested=world63OwnerPlay&&!!servicePilotFlag&&popPilotQuery.getAll(servicePilotFlag).length===1&&popPilotQuery.get(servicePilotFlag)==='1'&&!popPilotQuery.has(servicePilotOther)&&!popPilotQuery.has('pop-pilot')&&!popPilotQuery.has('pop-service-pilot');
+ let occupationServicePilotLoader=null;
+ function appendOccupationServicePilot(host){
+  if(!servicePilotRequested||sessionRejected)return;
+  const target=el(host,'div');
+  occupationServicePilotLoader??=import('./city2d-occupation-service-pilot.js?v=world63-pop-service-v1')
+   .then(m=>m.createOccupationServicePilotPanel({admitted:()=>servicePilotRequested&&!sessionRejected&&dialog.open}))
+   .catch(error=>{occupationServicePilotLoader=null;throw error});
+  occupationServicePilotLoader.then(p=>{if(target.isConnected&&dialog.open&&!sessionRejected)return p.mount(target)}).catch(()=>{});
+ }
+ dialog.addEventListener('close',()=>{occupationServicePilotLoader?.then(p=>p.clear()).catch(()=>{})});
  dialog.addEventListener('close',()=>{occupationOpenKey=null});
  const occupationHeaders={'X-Xile-Map-Mode':'national-63'};
  function appendOccupation(host,recruitment,focus){
@@ -416,7 +430,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(box,'small','其中 '+live.length+' 家已逐店结算，逐店名单含新设企业。选招聘可查询各区单位。');
     button(box,'查看本市招聘',()=>show(1));
     appendOccupation(box,false,previousOccupationFocus);
-    appendOccupationPilot(box)
+    appendOccupationPilot(box);
+    appendOccupationServicePilot(box);
    }
    const r=card(towns[city],title+'　｜　地图已开放 '+capitals.length+' / '+cities.length+' 城，产业与就业联动');
    const center=q=>({...q,landmark:q.name,name:cityNames[q.city]+'市中心',kind:'city-center'});
