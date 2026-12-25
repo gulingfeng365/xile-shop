@@ -52,3 +52,7 @@
 ### 请求级试点适配器（未接官网）
 
 可选 `world63-occupation-pilot-payroll.mjs` 把真实工作所有者与岗位/工资事务接成三种显式动作：`hold-shift`、`advance-work`、`settle-wage`。只接收 `action / selection / requestId`；时间、金额、资金、身份、排班与课程都来自内部。需要范围固定、唯一标记、独立 D1、根网关已验收选择和明确的逐动作授权，时钟仅 `approved-isolated-test-clock`。输出为脱敏状态/合成时长，钱包地址、身份、真实玩家数据、原始工时及凭证不出边界。反复请求复用已提交收据；刷新读当前已支付，不重发。仅支持一个真实已任用班次的私人合成试点，不接开班定时、正式工资或自动快进。
+
+### 可重跑的原生 D1 兼容验收
+
+`world63-occupation-native-d1-acceptance.test.mjs` 另测本机 Cloudflare Workerd 的实际 D1 binding，不使用常规 Node SQLite 接口仿冒 Cloudflare。须在拼好身份、场景、课室和试点 runtime 的候选工作树中运行；不给环境变量则明确跳过。可在项目外安装 `miniflare@5.20261217.1`，并将 `CITY_NATIONAL=1 XILE_POP_NATIVE_D1_MODULE=/绝对路径/miniflare/dist/src/index.js` 用于 `node --test development/society/world63-occupation-native-d1-acceptance.test.mjs`。测试只启动 localhost，禁用远程 binding 和遥测；真实创建两个独立本地 D1，验证拒绝混入正式表、真实师生路线/授课、完整合成班次和一次发薪。此证据不等同官网验收或自然经过四小时，不改项目应用依赖。
