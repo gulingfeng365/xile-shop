@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {createD1OccupationEconomy,initializeD1OccupationPilot} from './world63-occupation-economy-d1.mjs';
+import {createD1OccupationEconomy,initializeD1OccupationPilot,namedMarketLifecycleScope} from './world63-occupation-economy-d1.mjs';
 import {occupationEconomyScope as scope,occupationCurrency as currency,popPilotMode}
  from './world63-occupation-economy-contract.mjs';
 import {payrollEvidenceScope,payrollStartFromD1Observation} from './world63-occupation-payroll-evidence.mjs';
@@ -66,10 +66,10 @@ function sqliteD1(db,{afterBatch=()=>{},reportChanges=n=>n}={}){
   await afterBatch(out);return out;
  }};
 }
-async function fixture(t,{db=new DatabaseSync(':memory:'),close=true,budget=24,employerOverrides={},hook,afterBatch,reportChanges}={}){
+async function fixture(t,{db=new DatabaseSync(':memory:'),close=true,budget=24,employerOverrides={},hook,afterBatch,reportChanges,namedMarketMode}={}){
  localSchema(db);if(close)t.after(()=>db.close());
  const clock={worldMs:0,paused:false},auth=new Map(),d1=sqliteD1(db,{afterBatch,reportChanges});
- const opts={...application,readAuthority:async(k,kind)=>{await hook?.(k,kind);return auth.get(k)},
+ const opts={...application,namedMarketMode,readAuthority:async(k,kind)=>{await hook?.(k,kind);return auth.get(k)},
   readClock:()=>({scope,epoch,...clock})};
  const init=await initializeD1OccupationPilot(d1,{...opts,seed:seeded({funding:finance(budget),...employerOverrides})});
  assert.ok(init.ok,init.reason);
@@ -310,4 +310,61 @@ test('D1 checks exact durable writes even when the provider reports native page/
  assert.notEqual(result.replayed,true);assert.equal(nReceipts(f.db),1);assert.equal(f.table().assignments.length,1);
  assert.equal((await f.economy.applyTransition(placed)).replayed,true);
  assert.equal(nReceipts(f.db),1);assert.equal(f.table().assignments.length,1);
+});
+
+
+function marketHire(f,key='market-new-hire'){
+ const q=hire(f,{key,groupRev:f.table().group.revision,employerRev:f.table().employers[0].revision});
+ const p=f.auth.get(q.authorityId);
+ const expectedEconomyRevision=f.db.prepare('SELECT revision FROM pop_pilot_economy_head').get().revision;
+ const candidate={...q,expectedEconomyRevision},{requestId,authorityId,...intent}=candidate;
+ f.auth.set(authorityId,{...p,kind:'market-hire',intent,workerChoiceVerified:true,currentMarketPlanVerified:true});
+ return candidate;
+}
+async function marketResign(f,key='market-resign'){
+ const row=f.table(),a=await f.economy.readAssignmentForPilot('employment:'+memberA.localId);
+ return action(f,'market-change',key,{localId:memberA.localId,cid:memberA.cid,generation:memberA.generation,
+  expectedIdentityRevision:memberA.identityRevision,assignmentId:a.assignmentId,expectedAssignmentRevision:a.assignmentRevision,
+  expectedGroupRevision:row.group.revision,expectedEconomyRevision:a.economyRevision,source:{employerId,roleKey,expectedRevision:a.employerRevision},
+  target:null,nextAssignmentId:null},{reason:'voluntary-separation',workerChoiceVerified:true,assignmentEndConfirmed:true,
+   noActiveDutyOrJourney:true,eligibilityVerified:true,materializedInSource:0});
+}
+test('named market exit persists one exact returned POP and one released place, replays do not release twice',async t=>{
+ const f=await fixture(t,{namedMarketMode:namedMarketLifecycleScope});
+ const original=f.table(),taken=await f.economy.applyNamedMarketHire(marketHire(f));
+ assert.ok(taken.ok,JSON.stringify(taken));assert.equal(f.table().employers[0].roles[0].placed,1);
+ const q=await marketResign(f);
+ f.auth.set(q.authorityId,{...f.auth.get(q.authorityId),assignmentEndConfirmed:false});
+ assert.equal((await f.economy.applyNamedMarketChange(q)).reason,'named-separation-not-confirmed');
+ f.auth.set(q.authorityId,{...f.auth.get(q.authorityId),assignmentEndConfirmed:true});
+ const left=await f.economy.applyNamedMarketChange(q);assert.ok(left.ok,JSON.stringify(left));
+ assert.deepEqual(f.table().group.counts,original.group.counts);
+ assert.equal(f.table().employers[0].roles[0].placed,0);assert.equal(f.table().assignments[0].active,false);
+ assert.deepEqual(f.table().wallets,original.wallets);
+ const after=JSON.stringify(f.table());
+ assert.equal((await f.economy.applyNamedMarketChange(q)).replayed,true);assert.equal(JSON.stringify(f.table()),after);
+ assert.equal(nReceipts(f.db),2);
+});
+test('named lifecycle is opt-in and atomically denies current or newly introduced scene ownership tables',async t=>{
+ const ordinary=await fixture(t);
+ assert.equal((await ordinary.economy.applyNamedMarketHire(marketHire(ordinary))).reason,'named-market-lifecycle-not-admitted');
+ const f=await fixture(t,{namedMarketMode:namedMarketLifecycleScope,hook:(k,kind)=>{
+  if(kind==='market-hire')f.db.exec('CREATE TABLE pop_pilot_duty_head(dummy INTEGER)');
+ }});
+ const before=JSON.stringify(f.table());
+ const result=await f.economy.applyNamedMarketHire(marketHire(f));
+ assert.equal(result.reason,'named-market-lifecycle-not-admitted');
+ assert.equal(nReceipts(f.db),0);assert.equal(JSON.stringify(f.table()),before);
+});
+
+
+test('the current identity revision is checked in the same batch as a market resignation',async t=>{
+ let f,invalidate=false;
+ f=await fixture(t,{namedMarketMode:namedMarketLifecycleScope,hook:(k,kind)=>{
+  if(kind==='market-change'&&invalidate)f.db.prepare('UPDATE synthetic_people SET revision=revision+1 WHERE local_id=?').run(memberA.localId);
+ }});
+ assert.ok((await f.economy.applyNamedMarketHire(marketHire(f))).ok);
+ const q=await marketResign(f),before=JSON.stringify(f.table());invalidate=true;
+ assert.equal((await f.economy.applyNamedMarketChange(q)).reason,'stale-identity-authority');
+ assert.equal(JSON.stringify(f.table()),before);assert.equal(nReceipts(f.db),1);
 });

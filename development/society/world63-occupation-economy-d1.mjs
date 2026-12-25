@@ -19,6 +19,12 @@ const clone=s=>JSON.parse(JSON.stringify(s));
 const no=reason=>({ok:false,formal:false,reason});
 const yes=result=>({ok:true,formal:false,...result});
 const maxBodyBytes=192000,maxPeople=32,maxShifts=256,maxEmployers=12;
+export const namedMarketLifecycleScope='isolated-world63-named-market-v1';
+const marketKinds=new Set(['market-hire','market-change']);
+// This candidate deliberately excludes the existing live scene and duty
+// pilot. Integrating voluntary separations with active journeys/attendance
+// requires its own approved scene/shift lifecycle, not a silent bypass.
+const marketOnlySQL="NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND lower(name) IN ('pop_pilot_scene_state','pop_pilot_scene_receipts','pop_pilot_duty_head','pop_pilot_duty_binding','pop_pilot_work_interval','pop_pilot_academic_actions','pop_pilot_academic_lessons'))";
 class Rejected extends Error {}
 const need=(x,k)=>{if(!x)throw new Rejected(k);return x;};
 function canonical(v){
@@ -35,6 +41,11 @@ const validNamed=n=>n&&key(n.localId)&&key(n.cid)&&n.cid.startsWith('npc-pilot:'
  int(n.generation,1)&&int(n.expectedIdentityRevision,1)&&key(n.assignmentId);
 function shape(kind,r){
  const base={principal:r.principal};
+ if(kind==='market-hire')return {...shape('transition',r),expectedEconomyRevision:r.expectedEconomyRevision};
+ if(kind==='market-change')return {...base,...named(r),
+  expectedAssignmentRevision:r.expectedAssignmentRevision,expectedGroupRevision:r.expectedGroupRevision,
+  expectedEconomyRevision:r.expectedEconomyRevision,source:ref(r.source),target:ref(r.target),
+  nextAssignmentId:r.nextAssignmentId??null};
  if(kind==='transition')return {...base,city:r.city,districtId:r.districtId,expectedGroupRevision:r.expectedGroupRevision,
   from:r.from,to:r.to,count:r.count,source:ref(r.source),target:ref(r.target),
   ...(r.named==null?{}:{named:named(r.named)})};
@@ -178,9 +189,15 @@ function quoteAt(s,e,k){
 }
 
 export function createD1OccupationEconomy(db,options={}){
- const c=config(db,options),{serverPrincipal,readAuthority=()=>null,readClock=()=>null}=options;
+ const c=config(db,options),{serverPrincipal,readAuthority=()=>null,readClock=()=>null,namedMarketMode}=options;
  if(!key(serverPrincipal))throw new TypeError('server-owned pilot principal required');
  const get=(sql,...args)=>c.prepare(sql,...args).first();
+ const marketEnabled=namedMarketMode===namedMarketLifecycleScope;
+ const marketStorage=async()=>{
+  if(!marketEnabled)return false;
+  const r=await get("SELECT 1 AS ready WHERE EXISTS("+statusHeadSQL+") AND "+marketOnlySQL,c.pilotId,c.epoch);
+  return r?.ready===1;
+ };
  const rawHead=()=>get(`SELECT revision,body FROM pop_pilot_economy_head WHERE pilot_id=? AND epoch=?
   AND EXISTS(${statusHeadSQL})`,c.pilotId,c.epoch,c.pilotId,c.epoch);
  const receiptRow=requestId=>get(`SELECT authority_id AS authority,kind,intent,result FROM pop_pilot_economy_receipts
@@ -278,6 +295,44 @@ export function createD1OccupationEconomy(db,options={}){
   const r=need(role(e,a.roleKey),'role-unavailable');
   return {a,m,e,r,guard:eligibilityGuard(s,m,e)};
  }
+ function marketHire(s,q,p){
+  need(q.named&&q.from==='unemployed'&&q.count===1&&q.source===null&&
+   p.workerChoiceVerified===true&&p.currentMarketPlanVerified===true,'named-market-hire-not-confirmed');
+  return transition(s,q,p);
+ }
+ function marketChange(s,q,p){
+  need(validNamed(q)&&int(q.expectedAssignmentRevision,1)&&int(q.expectedGroupRevision)&&
+   q.expectedGroupRevision===s.group.revision&&validRef(q.source)&&
+   p.workerChoiceVerified===true&&p.assignmentEndConfirmed===true&&p.noActiveDutyOrJourney===true,
+   'named-separation-not-confirmed');
+  const {a,m,e,r,guard}=assignmentContext(s,q.assignmentId,q.source.expectedRevision);
+  need(a.localId===q.localId&&a.cid===q.cid&&a.generation===q.generation&&
+   a.identityRevision===q.expectedIdentityRevision&&a.revision===q.expectedAssignmentRevision&&
+   e.id===q.source.employerId&&r.key===q.source.roleKey,'stale-named-assignment');
+  need(!s.shifts.some(h=>h.assignmentId===a.id&&h.status==='held'),'unsettled-assignment-shift');
+  const wanted=q.target;
+  need(wanted===null?q.nextAssignmentId===null&&p.reason==='voluntary-separation':
+   validRef(wanted)&&key(q.nextAssignmentId)&&q.nextAssignmentId!==a.id&&
+   p.reason==='worker-chosen-transfer'&&p.currentMarketPlanVerified===true&&p.qualificationVerified===true&&
+   p.assignmentAuthorized===true,'named-career-authority-unavailable');
+  const nextEmployer=wanted?employer(s,wanted.employerId):null;
+  if(wanted)need(nextEmployer,'target-employer-unavailable');
+  // The existing aggregate transition moves exactly one now-unbound seat
+  // in this same in-memory transaction. All previous capacity, pinned
+  // cohort, dual-employer budget and qualification checks are inherited.
+  // Failed target checks do not persist the deactivation.
+  a.active=false;
+  const result=transition(s,{city:s.group.city,districtId:s.group.districtId,expectedGroupRevision:q.expectedGroupRevision,
+   from:'employed:'+e.sector,to:wanted?'employed:'+nextEmployer.sector:'unemployed',count:1,
+   source:q.source,target:wanted},p).result;
+  a.endedReason=p.reason;a.endedAtPopulationRevision=s.group.revision;
+  if(wanted)bindNamed(s,nextEmployer,role(nextEmployer,wanted.roleKey),{
+   localId:m.localId,cid:m.cid,generation:m.generation,expectedIdentityRevision:m.identityRevision,assignmentId:q.nextAssignmentId
+  },p);
+  return {guard,result:{...result,previousAssignmentId:a.id,assignmentId:wanted?q.nextAssignmentId:null,
+   disposition:wanted?'transferred':'voluntarily-separated',moneyMoved:0}};
+ }
+
  async function reserve(s,q,p){
   need(key(q.shiftId)&&int(q.startMs)&&int(q.endMs,q.startMs+1)&&s.shifts.length<maxShifts,'invalid-shift-or-pilot-limit');
   const {a,m,e,r,guard}=assignmentContext(s,q.assignmentId,q.expectedEmployerRevision);
@@ -328,10 +383,13 @@ export function createD1OccupationEconomy(db,options={}){
   const ids=[c.pilotId,c.epoch,serverPrincipal,req.requestId,req.authorityId];
   let attempted=false;
   try{
+   const isMarket=marketKinds.has(kind);
+   if(isMarket&&!await marketStorage())return no('named-market-lifecycle-not-admitted');
    const old=await receiptRow(req.requestId);
    if(old)return replay(old,kind,payload,req.authorityId);
    if(await consumed(req.authorityId))return no('authority-already-used');
    const row=await rawHead(),s=need(parseHead(row,c),'pilot-not-initialized-or-gate-closed');
+   if(isMarket)need(int(q.expectedEconomyRevision,1)&&q.expectedEconomyRevision===row.revision,'stale-market-quote-snapshot');
    const p=await readAuthority(req.authorityId,kind,clone(q));
    need(p?.scope===scope&&p.id===req.authorityId&&p.epoch===c.epoch&&p.kind===kind&&p.approved===true&&same(p.intent,q),
     'authority-mismatch');
@@ -340,7 +398,7 @@ export function createD1OccupationEconomy(db,options={}){
     totalMoney(s)===s.openingFunds,'invalid-pilot-transition');
    const body=JSON.stringify(s);
    need(new TextEncoder().encode(body).length<=maxBodyBytes,'pilot-state-too-large');
-   const guarded=guard?' WHERE EXISTS('+identityFilter+')':'';
+   const guarded=guard?' WHERE EXISTS('+identityFilter+')'+(isMarket?' AND '+marketOnlySQL:''):'';
    const receipt=c.prepare(receiptInsert+guarded,...ids,row.revision,kind,payload,JSON.stringify(output),
     ...(guard?identityValues(c,guard):[]));
    attempted=true;
@@ -352,7 +410,8 @@ export function createD1OccupationEconomy(db,options={}){
    // different D1/SQLite implementations count page, index and trigger writes
    // differently. A missing receipt is never accepted as success.
    const committed=await receiptRow(req.requestId);
-   if(!committed)return no(guard?'stale-identity-authority':'unconfirmed-transaction');
+   if(!committed)return no(isMarket&&!await marketStorage()?'named-market-lifecycle-not-admitted':
+    guard?'stale-identity-authority':'unconfirmed-transaction');
    const resolved=replay(committed,kind,payload,req.authorityId);
    return resolved.ok&&committed.result===JSON.stringify(output)?output:resolved;
   }catch(error){
@@ -381,9 +440,22 @@ export function createD1OccupationEconomy(db,options={}){
  async function careerSnapshot(){
   try{
   const row=await rawHead(),s=parseHead(row,c);if(!s)return null;
+  const namedSubject=marketEnabled&&await marketStorage()?query=>{
+   const m=member(s,query?.cid);
+   if(!m||m.localId!==query.localId||m.generation!==query.generation||m.identityRevision!==query.identityRevision)return null;
+   const a=s.assignments.find(x=>x.active&&x.cid===m.cid),e=a&&employer(s,a.employerId);
+   if(a&&(a.identityRevision!==m.identityRevision||a.generation!==m.generation||a.localId!==m.localId||!e))return null;
+   return {formal:false,known:true,marketRevision:row.revision,active:!!a,
+    appointment:a?{assignmentId:a.id,assignmentRevision:a.revision,employerId:e.id,employerRevision:e.revision,
+     roleKey:a.roleKey,sector:e.sector,wagePerShift:a.wage}:null};
+  }:null;
   return Object.freeze({formal:false,revision:row.revision,
    population:(city,district)=>s.group.city===city&&s.group.districtId===district?clone(s.group):null,
-   quote:(id,k)=>key(id)&&key(k)?quoteAt(s,employer(s,id),k):null});
+   quote:(id,k)=>key(id)&&key(k)?quoteAt(s,employer(s,id),k):null,
+   ...(namedSubject?{namedSubject,marketEpoch:c.epoch,marketEmployers:()=>s.employers.map(e=>({
+    id:e.id,city:e.city,districtId:e.districtId,sector:e.sector,revision:e.revision,capacity:e.capacity,
+    open:e.open,hiring:e.hiring,roles:e.roles.map(r=>({roleKey:r.key,capacity:r.capacity}))
+   }))}:{})});
   }catch{return null}
  }
  async function readAssigned(subject,asSubject=false){
@@ -431,6 +503,8 @@ export function createD1OccupationEconomy(db,options={}){
    }catch{return null}
   },
   applyTransition:req=>execute('transition',req,transition),
+  applyNamedMarketHire:req=>execute('market-hire',req,marketHire),
+  applyNamedMarketChange:req=>execute('market-change',req,marketChange),
   attach:req=>execute('attach',req,attach),
   reserveShift:req=>execute('reserve',req,reserve),
   settleShift:req=>execute('settle',req,settle),
