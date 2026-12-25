@@ -191,3 +191,18 @@ export function employerFromCareerQuotes(employer,rolePolicies,quotes,roleCatalo
   }
   return Array.isArray(roleCatalog)&&validEmployer(e,roleCatalog)?e:null;
 }
+
+// Requiring *both* sources is deliberate. Known sample rows are a lower bound, never zero registered.
+// The current national identity reader explicitly returns complete:false / registeredEmployment:null.
+// A future full census adapter must account for all five unworked states as well as all twelve sectors.
+export function admitCareerDistrict(identityReport,certifiedDistrict,{epochId,worldVersion}={}){
+  const r=identityReport,g=certifiedDistrict;
+  if(!str(epochId)||!int(worldVersion)||!r?.ok||r.scope!=='world63-occupation-identity-v1'||
+     r.epochId!==epochId||r.worldVersion!==worldVersion)return bad('identity-snapshot-mismatch');
+  if(r.coverage?.complete!==true||r.registeredEmployment==null)return bad('registered-employment-unknown');
+  if(!g||g.authority!=='complete-district-labor-census'||g.epochId!==epochId||g.worldVersion!==worldVersion||
+     !match(r,g)||!validGroup(g)||r.model?.population!==g.population||r.model?.formal!==false)return bad('full-census-required');
+  if(Array.from({length:12},(_,i)=>key(i)).some(k=>!int(r.registeredEmployment[k])||r.registeredEmployment[k]!==g.pinned[k]))
+    return bad('materialized-count-mismatch');
+  return {ok:true,group:structuredClone(g),formal:false};
+}
