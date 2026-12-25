@@ -1,6 +1,7 @@
 import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
 import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
+import {cityNames} from './city2d-cities.js';
 import {counters,towns,industries,cabinetVisit,cabinetTools,cabinetTool,loanItemName} from './city2d-jobs.js';
 // Street toys live in the map, with no damage model. Carnival records are
 // local souvenirs and never authorize payments or modify other characters.
@@ -853,25 +854,72 @@ export function renderItem(c,p,x,t){
 // Unlike the legacy /life iframe, this uses the same scoped world and actor
 // as the map. No phone number, target or asserted coordinates are submitted.
 export const mapPoliceReasons=Object.freeze({hazard:'现场险情',property:'财物纠纷',help:'请求协助'});
+const policeTime=t=>Number.isSafeInteger(t)&&t>=0;
+const policeAfter=(t,previous)=>policeTime(t)&&t>=previous;
+const policeReason=r=>Object.values(mapPoliceReasons).includes(r);
+const dispatchCallLabels=Object.freeze({
+ 'awaiting-review':'已记录，待核实',
+ 'review-assigned':'已分派核实，未派警',
+ 'review-completed':'已完成来电初核，未派警',
+ 'dispatch-assigned':'已派警，尚未确认出发',
+ 'dispatch-departed':'已确认出发，尚未到达现场',
+ 'dispatch-arrived':'已确认到场，待现场处置',
+ 'dispatch-completed':'现场处置记录已完成，不等于认定违法、立案或罚款',
+ 'dispatch-interrupted':'此次出警记录已中断'
+});
+function dispatchTimeline(call){
+ if(call.locationAttached!==true||!policeAfter(call.dispatchAt,call.at))return false;
+ let previous=call.dispatchAt;
+ const interrupted=call.status==='dispatch-interrupted';
+ const departed=['dispatch-departed','dispatch-arrived','dispatch-completed'].includes(call.status);
+ const arrived=['dispatch-arrived','dispatch-completed'].includes(call.status);
+ if(departed||interrupted&&call.departedAt!=null){
+  if(!policeAfter(call.departedAt,previous))return false;previous=call.departedAt;
+ }else if(call.departedAt!=null)return false;
+ if(arrived||interrupted&&call.arrivedAt!=null){
+  if(!policeTime(call.departedAt)||!policeAfter(call.arrivedAt,previous))return false;previous=call.arrivedAt;
+ }else if(call.arrivedAt!=null)return false;
+ if(interrupted)return call.resolvedAt==null&&policeAfter(call.interruptedAt,previous);
+ if(call.interruptedAt!=null)return false;
+ return call.status==='dispatch-completed'?policeAfter(call.resolvedAt,previous):call.resolvedAt==null
+}
+function normalizeFieldAssignment(field){
+ if(field==null)return null;
+ if(typeof field!=='object'||!Number.isSafeInteger(field.number)||field.number<1||
+    !policeTime(field.at)||!policeReason(field.reason)||!['assigned','departed','arrived'].includes(field.stage)||
+    !Number.isSafeInteger(field.city)||field.city<0||field.city>=63||
+    ![field.x,field.y].every(Number.isSafeInteger)||!policeAfter(field.dispatchAt,field.at)||
+    (field.stage==='assigned'?field.departedAt!=null||field.arrivedAt!=null:!policeAfter(field.departedAt,field.dispatchAt))||
+    (field.stage==='arrived'?!policeAfter(field.arrivedAt,field.departedAt):field.arrivedAt!=null))return null;
+ // Only the officer's authorized active assignment carries exact coordinates.
+ const {number,at,reason,stage,city,x,y,dispatchAt,departedAt,arrivedAt}=field;
+ return {number,at,reason,stage,city,x,y,dispatchAt,
+  ...(departedAt!=null?{departedAt}:{}),...(arrivedAt!=null?{arrivedAt}:{})}
+}
 export function normalizeMapPoliceDesk(data){
  if(typeof data?.paused!=='boolean'||typeof data?.atScene!=='boolean'||
     !Number.isSafeInteger(data?.revision))return null;
  const call=data.call;
- if(call!=null&&(!Number.isSafeInteger(call.at)||call.at<0||
-    !Object.values(mapPoliceReasons).includes(call.reason)||!['awaiting-review','review-assigned','review-completed'].includes(call.status)||
+ if(call!=null&&(!policeTime(call.at)||!policeReason(call.reason)||typeof call.status!=='string'||!Object.hasOwn(dispatchCallLabels,call.status)||
     typeof call.locationAttached!=='boolean'||call.status==='review-assigned'&&
-    (!call.locationAttached||!Number.isSafeInteger(call.assignedAt)||call.assignedAt<call.at)||
-    call.status==='review-completed'&&
-    (!call.locationAttached||!Number.isSafeInteger(call.completedAt)||call.completedAt<call.at)))return null;
+    (!call.locationAttached||!policeAfter(call.assignedAt,call.at))||
+    call.status==='review-completed'&&(!call.locationAttached||!policeAfter(call.completedAt,call.at))||
+    call.status.startsWith('dispatch-')&&!dispatchTimeline(call)))return null;
  const queue=data.reviewQueue;
  if(queue!=null&&(!Array.isArray(queue)||queue.length>12||queue.some(q=>!Number.isSafeInteger(q?.number)||
-  q.number<1||!Object.values(mapPoliceReasons).includes(q.reason)||!Number.isSafeInteger(q.at)||q.at<0||q.mine!==undefined&&q.mine!==true)))return null;
- return {paused:data.paused,call:call??null,queue:queue??null};
+  q.number<1||!policeReason(q.reason)||!policeTime(q.at)||q.mine!==undefined&&q.mine!==true)))return null;
+ const field=normalizeFieldAssignment(data.fieldAssignment);
+ if(data.fieldAssignment!=null&&!field)return null;
+ // A caller sees receipt milestones, never the officer or exact scene coordinates.
+ const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached};
+ if(own)for(const key of ['assignedAt','completedAt','dispatchAt','departedAt','arrivedAt','resolvedAt','interruptedAt'])
+  if(policeTime(call[key]))own[key]=call[key];
+ return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field};
 }
 export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
  ?{type:'legal',op:'call',kind}:null;
 
-export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button}){
+export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosition,fetchDesk,button,navigateField}){
  if(!link||!dialog)return;
  link.textContent='手机';link.setAttribute('aria-label','打开随身手机');
  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls',dialog.id);
@@ -884,7 +932,7 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  const panel=node('section','',{id:'world63PolicePanel','aria-labelledby':'world63PoliceTitle'});
  const telecom=node('a','打开站内电话与短信 ↗',{href:'/phone?app=calls',target:'_blank',rel:'noopener noreferrer'});
  const title=node('h2','游戏接警台',{id:'world63PoliceTitle'});
- const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警。');
+ const about=node('p','只有主动提交才会留下游戏内记录。这不接入现实电话，也不会自动派警；出警、到场和处置状态以服务端正式回执为准。');
  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
  const receipt=node('p','',{id:'world63PoliceReceipt'});
  const choices=node('div','',{id:'world63PoliceReasons'});
@@ -897,23 +945,51 @@ export function installWorld63Phone({link,dialog,frame,scope,submit,refreshPosit
  function render(){
   for(const choice of choices.children)choice.disabled=!!posting||!data||data.paused||!same();
   refresh.disabled=!!posting||!same();
-  const call=data?.call;
+  const call=data?.call,field=data?.fieldAssignment,viewSequence=sequence;
   receipt.hidden=!call;
-  const stage=call?.status==='review-completed'?'已完成来电初核，未派警':
-   call?.status==='review-assigned'?'已分派核实，未派警':'已记录，待核实';
-  receipt.textContent=call?call.reason+' · '+stage+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
-  desk.hidden=!data?.queue||!same();
+  receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
+  desk.hidden=(!data?.queue&&!field)||!same();
   desk.replaceChildren();
   if(!desk.hidden){
-   desk.append(node('h3','在岗核实台'));
-   if(!data.queue.length)desk.append(node('p','本市暂无可接手的来电。'));
-   for(const entry of data.queue){
-    const take=button((entry.mine?'完成来电初核 #':'接手核实 #')+entry.number+' · '+entry.reason,()=>{
-     const command=data?.queue?.some(q=>q.number===entry.number&&q.mine===entry.mine)?
-      {type:'legal',op:entry.mine?'finishCallReview':'reviewCall',number:entry.number}:null;
-     return send(command)
-    });
-    take.disabled=!!posting||data.paused||!same();desk.append(take)
+   const disabled=!!posting||data.paused||!same();
+   if(field){
+    const section=node('section','',{id:'world63PoliceFieldAssignment'});
+    const stageLabel={assigned:'已领取，待确认出发',departed:'已出发，待确认到场',arrived:'已到场，待记录现场处置'}[field.stage];
+    section.append(node('h3','私有现场任务 #'+field.number),
+     node('p',field.reason+' · '+stageLabel),
+     node('p',(cityNames[field.city]??'城市编号 '+field.city)+' · 地图坐标 ('+field.x+', '+field.y+')'),
+     node('p','必须实际移动到现场并由服务端核实，导航不会自动出发或到场；记录处置不等于认定违法、立案或罚款。'));
+    const current=()=>same(viewSequence)&&data?.fieldAssignment===field;
+    const op={assigned:'departCall',departed:'arriveCall',arrived:'resolveCall'}[field.stage];
+    const caption={assigned:'确认已在室外，开始出发',departed:'确认已到达现场',arrived:'完成现场处置记录'}[field.stage];
+    for(const [label,action] of [[caption,op],['中断现场任务','releaseCall']]){
+     const control=button(label,()=>send(current()?{type:'legal',op:action,number:field.number}:null));
+     control.disabled=disabled;section.append(control)
+    }
+    if(typeof navigateField==='function'){
+     const nav=button('导航至现场（不改变处置状态）',()=>{
+      if(current()&&!posting&&data.paused===false)return navigateField({...field})
+     });
+     nav.disabled=disabled;section.append(nav)
+    }
+    desk.append(section)
+   }
+   if(data.queue){
+    desk.append(node('h3','在岗核实台'));
+    if(!data.queue.length)desk.append(node('p','本市暂无可接手的来电。'));
+    for(const entry of data.queue){
+     const stillMine=()=>same(viewSequence)&&data?.queue?.some(q=>q.number===entry.number&&q.mine===entry.mine);
+     const take=button((entry.mine?'完成来电初核 #':'接手核实 #')+entry.number+' · '+entry.reason,()=>{
+      return send(stillMine()?{type:'legal',op:entry.mine?'finishCallReview':'reviewCall',number:entry.number}:null)
+     });
+     take.disabled=disabled;desk.append(take);
+     if(entry.mine&&!field){
+      const dispatch=button('派警并领取现场任务 #'+entry.number,()=>{
+       return send(stillMine()&&!data?.fieldAssignment?{type:'legal',op:'dispatchCall',number:entry.number}:null)
+      });
+      dispatch.disabled=disabled;desk.append(dispatch)
+     }
+    }
    }
   }
  }
