@@ -119,7 +119,7 @@ function membership(readIdentity,readEmployer,id,record,additionalRoles){
  // assignment and employer approvals. A model workplace is not an employer.
  if(!p||!id.startsWith('local-')||p.student||p.visitor||p.occasional||!a||a.scope!==occupationScope||a.kind!=='npc'||a.id!==id||
   a.existing!==true||a.city!==p.city||a.approved!==true||a.assignment!=='occupation'||a.assignmentEnded===true||a.group!=='employed'||a.workingEligible!==true||a.qualificationVerified!==true||!e||e.scope!==occupationScope||e.kind!=='employer'||
-  e.existing!==true||e.open!==true||e.id!==record.employerId||!integer(e.capacity,1)||!integer(e.revision,1)||
+  e.existing!==true||e.open!==true||e.id!==record.employerId||!integer(e.capacity,1)||!integer(e.availableVacancies,0,e.capacity)||!integer(e.revision,1)||
   !Array.isArray(e.approvedRoles)||!e.approvedRoles.includes(record.roleKey)||!integer(e.wageOffers?.[record.roleKey])||e.currency!=='联邦币'||!integer(e.sector,0,11)||
   e.city!==a.city||e.districtId!==a.districtId||e.sector!==a.sector||!shiftsOf(e.shifts))return null;
  for(const key of ['city','districtId','sector','roleKey','employerId','generation','revision','employerRevision'])
@@ -151,7 +151,7 @@ export function isolatedOccupationRoster(db,{requestedScope,readIdentity,readEmp
     if(prior&&(prior.active||r.generation<prior.generation||r.generation===prior.generation&&r.revision<=prior.revision)||
      db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE city=? AND sector=? AND active=1").get(r.city,r.sector).n>=sector.maximumAdditional||
      db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE district_id=? AND sector=? AND active=1").get(r.districtId,r.sector).n>=Math.min(district.target,cohort.counts['employed:'+r.sector])||
-     db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND active=1").get(r.employerId).n>=m.employer.capacity){db.exec('ROLLBACK');return null}
+     db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND active=1").get(r.employerId).n>=m.employer.availableVacancies){db.exec('ROLLBACK');return null}
     const cap=m.employer.roleLimits?.[r.roleKey];
     if(cap!==undefined&&(!integer(cap)||db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND role_key=? AND active=1").get(r.employerId,r.roleKey).n>=cap)){db.exec('ROLLBACK');return null}
     const counts=m.employer.shifts.map(()=>0);
@@ -191,6 +191,21 @@ export function isolatedOccupationRoster(db,{requestedScope,readIdentity,readEmp
    const count=sector>=0?this.count({city:group.city,districtId:group.districtId,sector}):0;
    const current=readPopulationGroup(group.city,group.districtId);
    if(!current||JSON.stringify(current)!==JSON.stringify(group))return null;
+   const target=occupiedKey(request?.to||'');
+   if(target>=0){
+    const e=readEmployer(evidence?.employerId);
+    if(e?.scope!==occupationScope||e.kind!=='employer'||e.existing!==true||e.open!==true||
+     e.id!==evidence.employerId||e.revision!==evidence.employerRevision||e.city!==group.city||
+     e.districtId!==group.districtId||e.sector!==target||!integer(e.capacity,1)||
+     !integer(e.availableVacancies,0,e.capacity)||!e.approvedRoles?.includes(evidence.roleKey)||
+     !occupationRole(e,evidence.roleKey,additionalRoles)||!integer(e.wageOffers?.[evidence.roleKey])||
+     e.wageOffers[evidence.roleKey]!==evidence.wagePerShift||e.currency!==evidence.currency)return null;
+    const registered=db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND active=1").get(e.id).n;
+    if(!integer(evidence.openings,0,Math.max(0,e.availableVacancies-registered)))return null;
+   }
+   // The returned population group is a pure preview, not an employer debit
+   // or committed hire. A future authority must CAS the group revision and
+   // employer vacancy/revision together before materializing the assignment.
    return movePopulationGroup(group,request,evidence,count);
   },
   count({city,districtId,sector}){if(!integer(city,0,plan.cities.length-1)||typeof districtId!=='string'||!integer(sector,0,11))return 0;return db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE city=? AND district_id=? AND sector=? AND active=1").get(city,districtId,sector).n},
