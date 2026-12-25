@@ -61,7 +61,7 @@ try{
  const mod=await import('data:text/javascript;base64,'+Buffer.from(js.contents).toString('base64'));
  if(target==='runtime'){
    scope=mod.occupationPilotBuildScope();
-   if(typeof mod.createOccupationPilotRuntime!=='function'||typeof mod.readTrialCity2ApprovedConfig!=='function'||scope.cities!==63||scope.districts!==296||
+   if(typeof mod.createOccupationPilotRuntime!=='function'||typeof mod.createTrialCity2OccupationPilotGateway!=='function'||typeof mod.readTrialCity2ApprovedConfig!=='function'||scope.cities!==63||scope.districts!==296||
     scope.population!==25000000||scope.formal!==false)throw Error('national Worker entry smoke failed');
  }else{
    const p=mod.occupationCapacityPlan();scope={formal:p.formal,cities:p.cities.length,districts:p.cities.reduce((n,c)=>n+c.occupations[0].districts.length,0),population:p.totalPopulation};
