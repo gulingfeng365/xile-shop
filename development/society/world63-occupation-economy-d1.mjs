@@ -24,7 +24,11 @@ const marketKinds=new Set(['market-hire','market-change']);
 // This candidate deliberately excludes the existing live scene and duty
 // pilot. Integrating voluntary separations with active journeys/attendance
 // requires its own approved scene/shift lifecycle, not a silent bypass.
-const marketOnlySQL="NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND lower(name) IN ('pop_pilot_scene_state','pop_pilot_scene_receipts','pop_pilot_duty_head','pop_pilot_duty_binding','pop_pilot_work_interval','pop_pilot_academic_actions','pop_pilot_academic_lessons'))";
+// Admit only the marker, identity and economy namespace. An incomplete
+// migration can leave only a duty receipt, academic student, or future
+// service owner table/view. Enumerating currently known tables permits a
+// separation during exactly that unsafe partial-owner state.
+const marketOnlySQL="NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND lower(name) GLOB 'pop_pilot_*' AND lower(name)!='pop_pilot_meta' AND lower(name) NOT GLOB 'pop_pilot_identity_*' AND lower(name) NOT GLOB 'pop_pilot_economy_*')";
 class Rejected extends Error {}
 const need=(x,k)=>{if(!x)throw new Rejected(k);return x;};
 function canonical(v){
