@@ -79,15 +79,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const popPilotQuery=new URLSearchParams(location.search);
  const popPilotRequested=world63OwnerPlay&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1';
  let occupationPilotLoader=null;
+ let pilotHostDiagnosticSeen=false;
  function appendOccupationPilot(host){
+  if(!pilotHostDiagnosticSeen&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1'){
+   pilotHostDiagnosticSeen=true;console.warn('[POP pilot]','host-entry',popPilotRequested&&!sessionRejected?'eligible':'not-eligible');
+  }
   if(!popPilotRequested||sessionRejected)return;
   const target=el(host,'div');
-  occupationPilotLoader??=import('./city2d-occupation-pilot.js?v=world63-pop-pilot-v2')
+  occupationPilotLoader??=import('./city2d-occupation-pilot.js?v=world63-pop-pilot-v3-diagnostic')
    .then(m=>m.createOccupationPilotPanel({admitted:()=>popPilotRequested&&!sessionRejected&&dialog.open}))
    .catch(error=>{occupationPilotLoader=null;throw error});
   occupationPilotLoader.then(pilot=>{
-   if(target.isConnected&&dialog.open&&!sessionRejected)void pilot.mount(target)
-  }).catch(()=>{});
+   if(target.isConnected&&dialog.open&&!sessionRejected)return pilot.mount(target)
+  }).catch(()=>{console.warn('[POP pilot]','module-or-mount','failed')});
  }
  dialog.addEventListener('close',()=>{occupationPilotLoader?.then(p=>p.clear()).catch(()=>{})});
  dialog.addEventListener('close',()=>{occupationOpenKey=null});
