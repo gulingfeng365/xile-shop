@@ -1,6 +1,6 @@
 import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js';
 import {previousService,previousLines} from './city2d-apricot-previous.js';
-import {misplacedRailArrival,transitCabinLocation} from './city2d-rail-resume.js';
+import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js';
 import {schools} from './city2d-schools.js';
 import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
 import {savePlatformWait,takePlatformWait,clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
@@ -3729,6 +3729,20 @@ function resumeStreetView(){
  const saved=visualReturn.pose();
  if(visualReturn.locked())return false;
  if(scope!==visualScope){visualScope=scope;lastSafeStreet=null}
+ if(!mapEntryPainted&&!readBoardedRide(sessionStorage,scope)&&stableStreetView(society.tradeSnapshot())){
+  const packet=society.tradeSnapshot(),me=packet?.me;
+  const arrival=confirmedPendingRailArrival(()=>sessionStorage,scope,me,transportLines);
+  const station=arrival&&transportStops.get(arrival.to);
+  const tile=station&&world.at(station.i*width,originY(station.j));
+  const id=tile&&'metro-'+tile.key;
+  // The original in-flight server receipt and actual destination hall must
+  // agree. A local marker alone never boards or settles a rail journey.
+  if(id&&tile?.terminal?.name===arrival.to&&tile.stops?.[id]&&
+     applySavedPose({scene:'indoor',locationId:id,floor:1,x:420,y:470})){
+   if(savedRailArrivalPose(id))clearPendingRailArrival(()=>sessionStorage);
+   return true;
+  }
+ }
  if(!mapEntryPainted&&stableStreetView(society.tradeSnapshot())){
   const me=society.tradeSnapshot()?.me,birth=me?.birthHome;
   const origin=originPose(coreX,coreY);
@@ -3770,6 +3784,13 @@ function currentPose(){
  if(autoTrip?.manual)return {scene:'street',x,y};
  if(autoTrip||waypoint?.transit)return {scene:'auto',x,y};
  return {scene:'street',x,y};
+}
+function savedRailArrivalPose(id){
+ const pose=currentPose();
+ if(pose.scene!=='indoor'||pose.locationId!==id||pose.floor!==1||!walkable(x,y,1))return false;
+ visualReturn.rememberPose(pose,true);
+ const saved=visualReturn.pose();
+ return saved?.scene===pose.scene&&saved.locationId===id&&saved.floor===1&&saved.x===x&&saved.y===y;
 }
 function rememberStreetView(force=false){
  if(privateMotionView?.active())return;
@@ -7551,6 +7572,20 @@ const openTransit=transport({
   return {error:'同步繁忙，请稍后重试'}
  },
  railRecord:()=>society?.tradeSnapshot()?.me,
+ railArrivalCheckpoint:(journey,original,line)=>{
+  const current=society?.tradeSnapshot()?.me,scope=society?.visualReturnScope();
+  if(world63OwnerPlay&&scope&&scope===visualScope&&current&&original.cid===current.cid&&
+     original.generation===current.generation)
+   checkpointRailArrival(()=>sessionStorage,scope,journey,original,line);
+ },
+ railArrivalSaved:()=>{
+  const scope=society?.visualReturnScope(),me=society?.tradeSnapshot()?.me;
+  if(!world63OwnerPlay||!visualReturn||scope!==visualScope)return;
+  const arrival=confirmedPendingRailArrival(()=>sessionStorage,scope,me,transportLines);
+  if(arrival&&metro?.name===arrival.to&&savedRailArrivalPose(here()))
+   clearPendingRailArrival(()=>sessionStorage);
+ },
+
  clock:()=>world63OwnerPlay?society?.trafficTime()??null:transportTime(),
   position:()=>indoor()&&street[locationId]?street[locationId].slice(0,2):[x,y],garage:()=>garage,
   canDrive:i=>society.canDrive(i),

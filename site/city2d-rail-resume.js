@@ -74,3 +74,43 @@ export function misplacedRailArrival(pose,me,now,lines,gates){
  if(!line?.path.includes(q.from)||!line.path.includes(q.to))return null;
  return {id:q.id,to:q.to,mode:line.mode};
 }
+
+// Same-tab pending physical arrival: intent is not a receipt. Recover only
+// after the latest authenticated server history confirms this exact journey.
+const pendingRailArrivalKey='xile.world63.rail-arrival.v1';
+const railScope=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+export function checkpointRailArrival(storage,scope,journey,me,line){
+ if(!railScope(scope)||!railwayPassage(journey,line,me?.generation))return false;
+ try{
+  storage().setItem(pendingRailArrivalKey,JSON.stringify({scope,id:journey.id,
+   cid:me.cid??null,generation:journey.generation,line:journey.line,from:journey.from,to:journey.to,
+   departedAt:journey.departedAt}));
+  return true
+ }catch{return false}
+}
+export function confirmedPendingRailArrival(storage,scope,me,lines){
+ try{
+  const pending=JSON.parse(storage().getItem(pendingRailArrivalKey));
+  if(!pending||!railScope(scope)||!me)return null;
+  if(pending.scope!==scope||pending.cid!==(me.cid??null)||pending.generation!==(me.generation??0)){
+   clearPendingRailArrival(storage);return null
+  }
+  // Never resume a previous arrival through another transit or incident.
+  if(me.metro2Journey||me.tram||me.ride||me.incident||me.railJourney&&me.railJourney.id!==pending.id){
+   clearPendingRailArrival(storage);return null
+  }
+  if(me.railJourney)return null;
+  const receipt=me.railHistory?.[0];
+  const line=lines.find(l=>l.name===pending.line&&['高铁','普通铁路'].includes(l.mode));
+  if(!line||!line.path.includes(pending.from)||!line.path.includes(pending.to)||pending.from===pending.to||
+     typeof pending.id!=='string'||!pending.id||!natural(pending.departedAt)||
+     !receipt||!['id','generation','line','from','to','departedAt'].every(k=>receipt[k]===pending[k])||
+     !natural(receipt.arrivedAt)||receipt.arrivedAt<pending.departedAt){
+   clearPendingRailArrival(storage);return null
+  }
+  return {id:pending.id,to:pending.to,mode:line.mode}
+ }catch{return null}
+}
+export function clearPendingRailArrival(storage){
+ try{storage().removeItem(pendingRailArrivalKey)}catch{}
+}

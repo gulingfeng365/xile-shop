@@ -365,7 +365,7 @@ export function railJourneyHud(world){
   expanded(false);hud.hidden=true
  }};
 }
-export function transport({passengerClock,flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,currentRailGate,tramPlatform,track,passenger,railLife,railRecord,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({passengerClock,flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,currentRailGate,tramPlatform,track,passenger,railLife,railRecord,railArrivalCheckpoint,railArrivalSaved,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const dialogHome=formalVehicles?dialog.parentElement:document.body;
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
@@ -1062,6 +1062,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
     if(boarded){
      const record=railRecord?.();
      const alreadyArrived=railArrived(record);
+     if(railTrip)railArrivalCheckpoint?.(railTrip,verified.me,line);
      const reply=alreadyArrived?{me:record}:await railLife({op:'arrive',line:line.name,...(railTrip?{journey:railTrip.id}:{})}).catch(()=>null);
      if(!reply?.me||railTrip&&!railArrived(reply.me)){
       progress.title=reply?.error||'等待到站确认';
@@ -1076,7 +1077,9 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
 
    releaseKeys?.();leave();trip.shift();from=leg.to;
    if(!trip.length||alight){
-    trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);return
+    trip=null;dialog.close();arrive(leg.target||stops.get(from),line.mode);
+    if(railTrip)railArrivalSaved?.();
+    return
    }
    if(enforcePlatforms&&transfersAtArrival(leg,trip[0])){
     const final=trip.at(-1).to,nextLeg=trip[0];
