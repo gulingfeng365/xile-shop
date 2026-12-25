@@ -32,11 +32,12 @@ test('isolated lake makes real shoreline steps over delayed SQLite without admit
  db.exec(seed.simulation);reg.exec(seed.registry);
  for(const name of ['world63-isolated-independent-clock','world63-isolated-shore-scene'])
   db.exec(readFileSync(new URL(name+'.sql',import.meta.url),'utf8'));
- let delay=0,stall=false,duplicateFootReads=0;const ages=[];
+ let delay=0,stall=false,conflict=false,duplicateFootReads=0;const ages=[];
  const sim=transport(fixtureDB(db),()=>delay,async()=>{
   if(stall)await pause(140);
   const row=db.prepare("SELECT CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)-wall_ms AS ms FROM isolated_clock_physical_sample").get();
-  ages.push(row.ms)
+  ages.push(row.ms);
+  if(conflict)db.prepare("UPDATE society_entities SET body=json_set(body,'$.qaConflict',1) WHERE kind='people' AND entity_id=?").run(shore.uid);
  },sql=>{if(sql.includes("SELECT m.*,e.body AS person")){duplicateFootReads++;return 140}return 0});
  const minute=new Date(Math.floor(Date.now()/60000)*60000).toISOString();
  const raw={WORLD63_EXCLUSIVE_ROLLOUT:'single-pilot-isolated-v1',WORLD63_PRIVATE_SIM_DB:sim,
@@ -69,10 +70,22 @@ test('isolated lake makes real shoreline steps over delayed SQLite without admit
  assert.equal(duplicateFootReads,0,"no additional foot query after physical sample");assert.equal(frames.length,5);assert.ok(frames[0].dt>250&&!frames[0].moved);
  assert.ok(frames.some(f=>f.moved&&f.dt>=100&&f.dt<=250),'no physical progress: '+JSON.stringify(frames));
  assert.ok(cursor().y<start.y);assert.ok(ages.every(ms=>ms>=0&&ms<=100));
+ assert.equal(owner.lakeTiming.committed,true);assert.ok(owner.lakeTiming.sampleRoundTripMs>=30);assert.equal(owner.lakeTiming.d1,null);
  const before=cursor();stall=true;const second=await steer();assert.equal(second.status,202,await second.text());
  await jobs.at(-1);assert.equal(owner.lakeReason,'unconfirmed');assert.deepEqual(cursor(),before);
  assert.ok(ages.at(-1)>100);assert.ok(owner.lakeDiagnostic?.postFailureSampleAgeMs>=ages.at(-1));
  assert.equal(owner.lakeDiagnostic.phase,'commit');assert.ok(owner.lakeDiagnostic.batchMs>=140);
- assert.deepEqual(Object.keys(owner.lakeDiagnostic).sort(),['batchMs','category','phase','postFailureSampleAgeMs']);
- t.diagnostic('stale sample rejected at '+ages.at(-1)+'ms; '+JSON.stringify(owner.lakeDiagnostic))
+ assert.deepEqual(Object.keys(owner.lakeDiagnostic).sort(),['batchMs','category','phase','postFailureSampleAgeMs','postFailureStateMatches']);
+ assert.equal(owner.lakeDiagnostic.postFailureStateMatches,true);
+ assert.equal(owner.lakeTiming.committed,false);assert.ok(owner.lakeTiming.sampleRoundTripMs>=30);
+ assert.equal(owner.lakeTiming.batchRoundTripMs,owner.lakeDiagnostic.batchMs);
+ t.diagnostic('stale sample rejected at '+ages.at(-1)+'ms; '+JSON.stringify({diagnostic:owner.lakeDiagnostic,timing:owner.lakeTiming}));
+ // Deliberate concurrent person body change at a fresh writer sample, not
+ // a fabricated timeout. The original exact body CAS must independently fail.
+ stall=false;conflict=true;
+ const third=await steer();assert.equal(third.status,202,await third.text());await jobs.at(-1);
+ assert.equal(owner.lakeReason,'unconfirmed');assert.deepEqual(cursor(),before);
+ assert.ok(ages.at(-1)<100);assert.equal(owner.lakeDiagnostic.postFailureStateMatches,false);
+ assert.equal(owner.lakeTiming.committed,false);
+ t.diagnostic('fresh writer state conflict at '+ages.at(-1)+'ms; '+JSON.stringify({diagnostic:owner.lakeDiagnostic,timing:owner.lakeTiming}));
 });

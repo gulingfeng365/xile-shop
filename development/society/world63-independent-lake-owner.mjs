@@ -110,13 +110,12 @@ function clearPath(g,f,from,to){
  if(!bodies.every(b=>[b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite)&&b.halfLength>0&&b.halfWidth>0))return false;
  return !occupiedLanding(bodies,to.x,to.y)&&!pedestrianVehicleBlocked(bodies,from.x,from.y,to.x,to.y);
 }
-function commitFence(a,row,from,session){
+function stateFence(a,row,from,session){
  const c=a.clock,p=c.d1Proof;
  if(!p||p.domain!==a.domain||p.epoch!==a.worldEpoch||row.seq!==from.seq||row.receipt!==from.receipt||
    row.person!==from.person||row.x!==from.x||row.y!==from.y||
    row.motion_ms!==from.motion_ms||row.world_ms!==from.world_ms)return null;
- return {sql:` AND ${wall} BETWEEN ? AND ?
- AND EXISTS(SELECT 1 FROM isolated_clock_physical_sample s JOIN isolated_clock_anchor k ON k.singleton=1
+ return {sql:` AND EXISTS(SELECT 1 FROM isolated_clock_physical_sample s JOIN isolated_clock_anchor k ON k.singleton=1
   AND s.domain=k.domain AND s.epoch=k.epoch AND s.revision=k.revision
   WHERE s.singleton=1 AND s.sample_id=? AND s.domain=? AND s.epoch=? AND s.revision=? AND s.wall_ms=?
   AND s.motion_ms=? AND s.world_ms=? AND s.motion_ms=k.anchor_motion_ms+s.wall_ms-k.anchor_wall_ms
@@ -129,12 +128,31 @@ function commitFence(a,row,from,session){
   AND NOT EXISTS(SELECT 1 FROM shop_admins) AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)
   AND NOT EXISTS(SELECT 1 FROM world63_bus_motion WHERE uid<>i.uid OR cid<>i.cid OR generation<>i.generation))
  AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))`,
- args:[c.serverMs,c.serverMs+100,p.sampleId,p.domain,p.epoch,c.revision,c.serverMs,c.motionMs,c.worldMs,
+ args:[p.sampleId,p.domain,p.epoch,c.revision,c.serverMs,c.motionMs,c.worldMs,
  a.domain,a.uid,a.cid,a.generation,a.worldEpoch,from.version,from.works,session,a.uid]}
+}
+// Every mutation always uses the original writer-side age fence; only the
+// post-failure SELECT uses the state predicates without the age predicate.
+function commitFence(a,row,from,session){
+ const state=stateFence(a,row,from,session);
+ return state&&{sql:` AND ${wall} BETWEEN ? AND ?${state.sql}`,
+  args:[a.clock.serverMs,a.clock.serverMs+100,...state.args]};
+}
+// D1 result metadata is optional. Distinguish service SQL execution time
+// from the client-side end-to-end call, and never return rows/IDs/backend names.
+function batchMeta(results){
+ if(!Array.isArray(results)||!results.length)return null;
+ const meta=results.map(r=>r?.meta);
+ if(meta.some(m=>!m))return null;
+ const sum=key=>meta.every(m=>Number.isFinite(m[key])&&m[key]>=0)?meta.reduce((n,m)=>n+m[key],0):null;
+ const sql=meta.map(m=>m.timings?.sql_duration_ms??m.duration);
+ return {sqlMs:sql.every(n=>Number.isFinite(n)&&n>=0)?Math.round(sql.reduce((a,b)=>a+b,0)*100)/100:null,
+  rowsRead:sum('rows_read'),rowsWritten:sum('rows_written'),attempts:sum('total_attempts'),
+  primary:meta.every(m=>typeof m.served_by_primary==='boolean')?meta.every(m=>m.served_by_primary):null}
 }
 export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  return class IndependentLakeOwner extends Base{
- constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false;this.lakeDiagnostic=null}
+ constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false;this.lakeDiagnostic=null;this.lakeTiming=null}
  enabled(){return this.outer.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'&&!!this.outer[isolatedD1ClockAuthority]}
  async prepareLake(session){
   if(!await this.init())return null;
@@ -160,7 +178,9 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   const q=await this.prepareLake(run.session);
   if(!q||q.from.seq!==run.sequence||!inPark(q.g.world.at(q.from.x,q.from.y))&&!parkIngress(q.g.world,q.from.x,q.from.y))return {ok:false,code:'lake-foot-changed'};
   const {a,db,from,g}=q;
+  const sampleStart=performance.now();
   const c=await this.outer[isolatedD1ClockAuthority].samplePhysical();
+  const sampleReturn=performance.now();
   if(!c?.ok||c.d1Proof?.domain!==a.domain||c.d1Proof?.epoch!==from.epoch||c.revision!==from.revision||
     c.worldMs<from.processed)return {ok:false,code:'lake-clock-unavailable'};
   const dt=c.motionMs-from.motion_ms;
@@ -172,6 +192,8 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   // Existing lake/patrol state machine, shore path and nonfatal algorithm
   // are reused unchanged. The extra atomic SQL fence is the only write
   // admission: same sample, identity, head, roster exclusivity, expiry.
+  const timing=(batchStart,batchMs)=>({sampleRoundTripMs:Math.round(sampleReturn-sampleStart),
+   prepareToSendMs:batchStart===null?null:Math.round(batchStart-sampleReturn),batchRoundTripMs:batchMs});
   const advance=createLakePatrol({trial:a,db,world:g.world,digest:g.digest,sessionActor:async()=>ticket,
    // The authoritative prepareLake read precedes the physical writer sample.
    // Reuse only that exact server-owned snapshot. The unchanged final SQL
@@ -179,12 +201,28 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    // Avoid an extra network read inside the 100 ms sample-to-commit fence.
    preparedFoot:t=>t===ticket?{...from,uid:a.uid,cid:a.cid,generation:a.generation,
     world_epoch:from.epoch,lease:null}:null,
-   observeFailure:async({phase,category,sample,batchMs})=>{
+   observeCommit:({batchStart,batchMs,batchResults})=>{
+    this.lakeTiming={...timing(batchStart,batchMs),committed:true,d1:batchMeta(batchResults)};
+   },
+   observeFailure:async({phase,category,sample,batchStart,batchMs})=>{
+    this.lakeTiming={...timing(batchStart,batchMs),committed:false,d1:null};
+    this.lakeDiagnostic={phase,category,batchMs,postFailureSampleAgeMs:null,postFailureStateMatches:null};
     const proof=sample?.d1Proof;
     const row=proof&&await db.prepare(`SELECT ${wall}-wall_ms AS age FROM isolated_clock_physical_sample
       WHERE singleton=1 AND sample_id=? AND domain=? AND epoch=? AND revision=?`)
       .bind(proof.sampleId,a.domain,from.epoch,from.revision).first();
-    this.lakeDiagnostic={phase,category,batchMs,postFailureSampleAgeMs:Number.isSafeInteger(row?.age)?row.age:null};
+    // Read-only comparison AFTER the transaction has failed; the real guard
+    // is unchanged. This is not a historical claim about the writer instant.
+    const gate=stateFence(ticket,from,from,run.session);
+    const state=gate&&await db.prepare(`SELECT CASE WHEN
+      EXISTS(SELECT 1 FROM world63_bus_motion WHERE uid=? AND cid=? AND generation=? AND world_epoch=?
+       AND topology=? AND revision=? AND lease IS NULL AND seq=? AND receipt=? AND x=? AND y=? AND world_ms=? AND motion_ms=?)
+      AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND body=?)
+      AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)${gate.sql}
+      THEN 1 ELSE 0 END AS same`).bind(a.uid,a.cid,a.generation,from.epoch,from.topology,from.revision,
+       from.seq,from.receipt,from.x,from.y,from.world_ms,from.motion_ms,a.uid,from.person,from.version,from.processed,...gate.args).first();
+    this.lakeDiagnostic={phase,category,batchMs,postFailureSampleAgeMs:Number.isSafeInteger(row?.age)?row.age:null,
+     postFailureStateMatches:state?.same===1?true:state?.same===0?false:null};
    },
    clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),allowAdjacent:m=>allowAdjacent(g.world,m),commitFence:({a,row})=>commitFence(a,row,from,run.session)});
   if(!advance)return {ok:false,code:'lake-surface-unavailable'};
@@ -244,7 +282,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
    const condition=sceneCondition(person,clock.worldMs,true);
    if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
-    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,assisting:!!this.lakeRun?.help||
+    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun?null:this.lakeTiming,assisting:!!this.lakeRun?.help||
     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
    const m=await intent(req);if(!m)return fail('invalid-lake-intent',400);
    if(m.sequence!==from.seq)return fail('stale-control');
@@ -263,7 +301,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     const run={session,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
      !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:prior?.wet||!!water,
      attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000};
-    this.lakeRun=run;this.lakeDiagnostic=null;
+    this.lakeRun=run;this.lakeDiagnostic=null;this.lakeTiming=null;
     try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=prior;return fail('no-scheduler',503)}
    }
    return reply({ok:true,running:true,sequence:from.seq},202)

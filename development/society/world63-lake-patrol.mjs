@@ -21,7 +21,7 @@ const bounded=(p,a)=>p.cid===a.cid&&(p.generation??1)===a.generation&&integer(p.
  !p.incident&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.combatKnockdown&&!p.ride&&!p.tram&&!p.busRide&&!p.railJourney&&
  !p.metro2Journey&&!p.coastRide&&!p.serverDrive&&!['custody','criminalHold','sentence'].includes(p.armory?.case?.stage);
 
-export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence,allowAdjacent,preparedFoot,observeFailure}={}){
+export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence,allowAdjacent,preparedFoot,observeFailure,observeCommit}={}){
  if(!national||!trial?.uid||!trial.cid||!integer(trial.generation)||!trial.generation||
     !db?.prepare||!db.batch||typeof sessionActor!=='function'||typeof clearPath!=='function'||
     preparedFoot!==undefined&&(typeof preparedFoot!=='function'||typeof commitFence!=='function')||
@@ -141,8 +141,8 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    // this factory capability or any SQL.
    const gate=commitFence?commitFence({a,row,head,version}):{sql:'',args:[]};
    if(!gate||typeof gate.sql!=='string'||!Array.isArray(gate.args))return fail('clock-fence-unavailable');
-   phase='commit';batchStart=performance.now();
-   await db.batch([
+   phase='commit';
+   const statements=[
     db.prepare(`INSERT INTO society_receipts VALUES('',?,'tick',0,CASE WHEN
      EXISTS(SELECT 1 FROM world63_bus_motion WHERE `+scope+` AND seq=? AND receipt=? AND x=? AND y=? AND world_ms=? AND motion_ms=?)
      AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND body=?)
@@ -154,7 +154,14 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
     ...(next===p?[]:[db.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='people' AND entity_id=?")
      .bind(version,JSON.stringify(next),uid)]),
     db.prepare('UPDATE society_world SET version=? WHERE singleton=1').bind(version)
-   ]);
+   ];
+   batchStart=performance.now();
+   const batchResults=await db.batch(statements);
+   // Observe only after commit, never inside the sample-to-writer window.
+   // Telemetry cannot turn a committed action into a reported failure.
+   if(typeof observeCommit==='function'){
+    try{observeCommit({batchStart,batchMs:Math.round(performance.now()-batchStart),batchResults})}catch{}
+   }
    return {ok:true,sequence,x,y,zone:end?.kind??'dry',assist:saving?'returning':landed?'ashore':null,
     condition:sceneCondition(next,c.worldMs,true)};
   }catch(error){
@@ -165,7 +172,7 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
      /D1_ERROR|SQLITE|SQL logic/i.test(msg)?'database':'other';
     // Only fixed categories, bounded durations and the same D1 sample wall.
     // Never return an exception string, SQL, credentials or person data.
-    try{await observeFailure({phase,category,sample,batchMs:batchStart===null?null:Math.round(performance.now()-batchStart)})}catch{}
+    try{await observeFailure({phase,category,sample,batchStart,batchMs:batchStart===null?null:Math.round(performance.now()-batchStart)})}catch{}
    }
    return fail('unconfirmed')
   }
