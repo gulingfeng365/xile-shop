@@ -82,7 +82,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  function appendOccupationPilot(host){
   if(!popPilotRequested||sessionRejected)return;
   const target=el(host,'div');
-  occupationPilotLoader??=import('./city2d-occupation-pilot.js?v=world63-pop-pilot-v1')
+  occupationPilotLoader??=import('./city2d-occupation-pilot.js?v=world63-pop-pilot-v2')
    .then(m=>m.createOccupationPilotPanel({admitted:()=>popPilotRequested&&!sessionRejected&&dialog.open}))
    .catch(error=>{occupationPilotLoader=null;throw error});
   occupationPilotLoader.then(pilot=>{
