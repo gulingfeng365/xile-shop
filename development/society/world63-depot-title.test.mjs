@@ -29,7 +29,7 @@ test('leased title from real owner route is usable only at its verified door, wi
  const state=create(base);
  state.people[a.id]=newBlankPlayer();state.people[b.id]=newBlankPlayer();
  await env.XILE_DB.batch(writeState(env.XILE_DB,state,1));
- const pack=execFileSync('python',[fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url)),'--world63-owner-rollout'],{encoding:'utf8'})
+ const pack=execFileSync('python',[fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url)),'--world63-owner-rollout'],{encoding:'utf8',maxBuffer:16*1024*1024})
   .replace("'./world63-owner-entry.mjs'",JSON.stringify(new URL('./world63-owner-entry.mjs',import.meta.url).href));
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(pack).toString('base64'));
  let origin;

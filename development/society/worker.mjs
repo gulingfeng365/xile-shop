@@ -186,7 +186,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
      !s.people[user].incident&&!s.people[user].armory?.case;
-    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled);
+    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
+     env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'));
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
