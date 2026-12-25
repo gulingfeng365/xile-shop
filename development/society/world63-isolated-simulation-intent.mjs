@@ -111,6 +111,22 @@ export function isolatedSimulationIntent(db,env){
      RETURNING command_revision,issued_ms,expires_ms`).bind(c.action,c.direction,c.footSeq,...args(s),expected,...proofArgs(s,c.footSeq)).first()??null}
    catch{return null}
   },
+  // Non-positional stop only: the owner authenticates the same live run
+  // and an exact footprint it actually returned. The SQL itself selects
+  // the CURRENT foot under the same identity/session/epoch proof. A newer
+  // physical frame may commit before this stop, never after it. No stale
+  // steering, help, coordinate or time input can use this admission.
+  async stopAtCurrent(s,observed,expected){
+   if(!scopeOk(s)||s.domain!==env.WORLD63_ISOLATED_SCENE_DOMAIN||!nat(observed)||!nat(expected)||expected<1)return null;
+   try{return await db.prepare(`UPDATE isolated_simulation_intent SET command_revision=command_revision+1,
+     action='disconnect',direction='none',issued_ms=${wall},foot_seq=(SELECT seq FROM world63_bus_motion
+      WHERE uid=? AND cid=? AND generation=? AND world_epoch=? AND revision=? AND lease IS NULL)
+     WHERE singleton=1 AND ${key} AND command_revision=? AND action<>'disconnect'
+     AND ${wall}<expires_ms AND ${wall}>=issued_ms AND EXISTS(${proof})
+     RETURNING command_revision,issued_ms,expires_ms,foot_seq`)
+    .bind(s.uid,s.cid,s.generation,s.epoch,s.revision,...args(s),expected,...proofArgs(s,observed)).first()??null}
+   catch{return null}
+  },
   // Owner restart/lost acknowledgment: only the same current session
   // may recover a durable run, and only when no writer lease is live.
   async recover(s){
