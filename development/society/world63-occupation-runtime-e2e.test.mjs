@@ -32,7 +32,7 @@ async function setup(t,withScene=true){
  pilot.exec(sql('./world63-occupation-pilot-identity-d1.sql'));
  pilot.exec(sql('./world63-occupation-economy-pilot.sql'));
  if(withScene){pilot.exec(sql('./world63-occupation-duty-d1.sql'));pilot.exec(sql('./world63-occupation-pilot-scene.sql'));
- pilot.prepare('INSERT INTO pop_pilot_duty_head VALUES(?,?,?,?,?,?)').run(epoch,'private-pop-duty-d1-v1',1,1,Date.UTC(2026,11,25,1),0);}
+ pilot.prepare('INSERT INTO pop_pilot_duty_head VALUES(?,?,?,?,?,?)').run(epoch,'private-pop-duty-d1-v1',1,1,Date.UTC(2026,11,24,23,30),0);}
  const d1=sqliteD1(pilot);
  const boot=await bootstrapTrialCity2Identities(d1,approvedTrialCity2Bootstrap);assert.ok(boot.ok,JSON.stringify(boot));
  const adjustedPlan=pilotEconomyPlan(occupationCapacityPlan(),boot.pilot);assert.ok(adjustedPlan);
@@ -119,7 +119,12 @@ for(const selectedIndex of [0,1])test('manifest applicant '+selectedIndex+' comp
  }
  assert.equal(scene.phase,'arrived');assert.equal(scene.room,'district-2-5:1');assert.deepEqual(scene.position,[420,250]);
  assert.equal(scene.crossedDoors,2);assert.ok(rooms.has('street'));assert.equal((await read()).scene.confirmedOnDuty,false);
- assert.deepEqual((await read()).capabilities,['check-in']);
+ assert.deepEqual((await read()).capabilities,['wait-for-shift']);
+ const beforeWait=writes(f.pilot),premature=await cmd('check-in','not_yet_shift_start_0001');assert.equal(premature.body.pilot.ok,false);assert.equal(writes(f.pilot),beforeWait);
+ const physicalAt=scene.position,walkedAt=scene.walkedMetres,readHead=()=>f.pilot.prepare('SELECT world_ms,motion_ms,scene_rev FROM pop_pilot_duty_head').get();
+ for(let k=0;k<5;k++){const a=await read();if(a.scene.scheduledNow)break;assert.equal(a.scene.waitingForShift,true);const h=readHead(),q=await cmd('wait-for-shift','real_wait_shift_'+String(k).padStart(5,'0'));assert.ok(q.body.pilot.ok,JSON.stringify(q));const b=await read(),now=readHead();assert.deepEqual(b.scene.position,physicalAt);assert.equal(b.scene.walkedMetres,walkedAt);assert.ok(now.world_ms>h.world_ms&&now.world_ms-h.world_ms<=600000);
+ const writesBefore=writes(f.pilot),dup=await cmd('wait-for-shift','real_wait_shift_'+String(k).padStart(5,'0'));assert.equal(dup.body.pilot.replay,true);assert.equal(writes(f.pilot),writesBefore);}
+ assert.equal(readHead().world_ms,Date.UTC(2026,11,25,0));assert.deepEqual((await read()).capabilities,['check-in']);
  const check=await cmd('check-in','first_real_desk_checkin_1');assert.ok(check.body.pilot.ok,JSON.stringify(check));assert.equal(check.body.pilot.scene.confirmedOnDuty,true);
  const again=await cmd('check-in','first_real_desk_checkin_1');assert.equal(again.body.pilot.replay,true);assert.equal(n(f.pilot,'pop_pilot_duty_receipt'),1);
  const after=await read();assert.equal(after.scene.confirmedOnDuty,true);assert.deepEqual(after.capabilities,[]);assert.equal(after.actualWagesPaid,0);assert.deepEqual(after.scene.position,[420,250]);
