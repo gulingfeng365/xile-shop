@@ -154,7 +154,7 @@ export function createOccupationPilotRuntime({authorize,manifest,readPilotClock,
    if(second?.caps.length)caps.push(...second.caps);
    actors.push({ok:true,formal:false,localId:id,name:p.name,state:p.state,offer:p.offer??null,
     jobLabel:p.jobLabel??null,wageOffer:p.wageOffer??null,currency:p.currency??p.offer?.currency??'联邦币',
-    populationRevision:p.populationRevision,reason:p.reason??null,actualWagesPaid:p.actualWagesPaid??0,
+    populationRevision:p.populationRevision,reason:p.reason??null,actualWagesPaid:second?.payroll?.stage==='test-wage-paid'&&nonnegative(second.payroll.paid)?second.payroll.paid:p.actualWagesPaid??0,
     capabilities:caps,scene,sceneReason,academic:second?.academic??null,payroll:second?.payroll??null})
   }
   const current=await s.economy.readTrial();
