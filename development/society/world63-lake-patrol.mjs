@@ -21,9 +21,10 @@ const bounded=(p,a)=>p.cid===a.cid&&(p.generation??1)===a.generation&&integer(p.
  !p.incident&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.combatKnockdown&&!p.ride&&!p.tram&&!p.busRide&&!p.railJourney&&
  !p.metro2Journey&&!p.coastRide&&!p.serverDrive&&!['custody','criminalHold','sentence'].includes(p.armory?.case?.stage);
 
-export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence,allowAdjacent}={}){
+export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence,allowAdjacent,preparedFoot}={}){
  if(!national||!trial?.uid||!trial.cid||!integer(trial.generation)||!trial.generation||
     !db?.prepare||!db.batch||typeof sessionActor!=='function'||typeof clearPath!=='function'||
+    preparedFoot!==undefined&&(typeof preparedFoot!=='function'||typeof commitFence!=='function')||
     !/^[0-9a-f]{64}$/.test(digest)||!world?.at)return null;
  const {uid,cid,generation}=trial;
  const [u,v]=parkLakeSurface,left=(coreI+1)*width,top=streetTop(coreJ+1);
@@ -51,12 +52,16 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    const head=a.lakeTick?.persistedAt??c.worldMs;
    if(!integer(head)||head>c.worldMs||a.lakeTick&&a.lakeTick.evaluatedAt!==c.worldMs)return fail('stale-simulation');
    const keys=[uid,cid,generation,a.worldEpoch,digest,c.revision];
-   const row=await db.prepare(`SELECT m.*,e.body AS person FROM world63_bus_motion m
+   const cached=preparedFoot?.(a);
+   const row=preparedFoot?cached:await db.prepare(`SELECT m.*,e.body AS person FROM world63_bus_motion m
     JOIN society_entities e ON e.kind='people' AND e.entity_id=m.uid
     JOIN society_world w ON w.singleton=1 AND e.revision<=w.version
     WHERE m.uid=? AND m.cid=? AND m.generation=? AND m.world_epoch=? AND m.topology=? AND m.revision=?
     AND m.lease IS NULL AND w.version=? AND json_extract(w.body,'$.now')=? AND json_extract(w.body,'$.format')=2`)
     .bind(...keys,a.expectedVersion,head).first();
+   if(preparedFoot&&(!row||row.uid!==uid||row.cid!==cid||row.generation!==generation||
+      row.world_epoch!==a.worldEpoch||row.topology!==digest||row.revision!==c.revision||row.lease!==null||
+      row.version!==a.expectedVersion||row.processed!==head))return fail('prepared-foot-mismatch');
    if(!row||!integer(row.seq)||row.seq+1!==sequence||!integer(row.world_ms)||!integer(row.motion_ms)||
       !integer(row.x)||!integer(row.y))return fail('missing-or-stale-foot');
    const p=JSON.parse(row.person);

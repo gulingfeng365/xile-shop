@@ -11,16 +11,16 @@ import {hash} from './worker.mjs';
 const pause=ms=>new Promise(done=>setTimeout(done,ms));
 // Delay calls before executing real SQLite operations. A batch still has one
 // arrival and one atomic transaction; the physical writer uses SQLite 'now'.
-function transport(raw,rtt,beforeBatch){
+function transport(raw,rtt,beforeBatch,extraRead=()=>0){
  const native=new WeakMap();
- function wrap(statement){
-  const s={first:async()=>{await pause(rtt());return statement.first()},
+ function wrap(statement,extra=0){
+  const s={first:async()=>{await pause(rtt()+extra);return statement.first()},
    all:async()=>{await pause(rtt());return statement.all()},
    run:async()=>{await pause(rtt());return statement.run()}};
-  if(statement.bind)s.bind=(...args)=>wrap(statement.bind(...args));
+  if(statement.bind)s.bind=(...args)=>wrap(statement.bind(...args),extra);
   native.set(s,statement);return s
  }
- return {prepare:sql=>wrap(raw.prepare(sql)),batch:async list=>{
+ return {prepare:sql=>wrap(raw.prepare(sql),extraRead(sql)),batch:async list=>{
   await pause(rtt());if(beforeBatch)await beforeBatch();
   return raw.batch(list.map(x=>native.get(x)))
  }}
@@ -32,12 +32,12 @@ test('isolated lake makes real shoreline steps over delayed SQLite without admit
  db.exec(seed.simulation);reg.exec(seed.registry);
  for(const name of ['world63-isolated-independent-clock','world63-isolated-shore-scene'])
   db.exec(readFileSync(new URL(name+'.sql',import.meta.url),'utf8'));
- let delay=0,stall=false;const ages=[];
+ let delay=0,stall=false,duplicateFootReads=0;const ages=[];
  const sim=transport(fixtureDB(db),()=>delay,async()=>{
   if(stall)await pause(140);
   const row=db.prepare("SELECT CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)-wall_ms AS ms FROM isolated_clock_physical_sample").get();
   ages.push(row.ms)
- });
+ },sql=>{if(sql.includes("SELECT m.*,e.body AS person")){duplicateFootReads++;return 140}return 0});
  const minute=new Date(Math.floor(Date.now()/60000)*60000).toISOString();
  const raw={WORLD63_EXCLUSIVE_ROLLOUT:'single-pilot-isolated-v1',WORLD63_PRIVATE_SIM_DB:sim,
   WORLD63_ISOLATED_SCENE_DB:transport(fixtureDB(reg),()=>delay),WORLD63_ISOLATED_SCENE_DOMAIN:shore.domain,
@@ -66,7 +66,7 @@ test('isolated lake makes real shoreline steps over delayed SQLite without admit
  await pause(300);delay=34;
  const admission=await steer();assert.equal(admission.status,202,await admission.text());await jobs.at(-1);
  t.diagnostic(JSON.stringify({rttMs:delay,frames,writerAges:ages}));
- assert.equal(frames.length,5);assert.ok(frames[0].dt>250&&!frames[0].moved);
+ assert.equal(duplicateFootReads,0,"no additional foot query after physical sample");assert.equal(frames.length,5);assert.ok(frames[0].dt>250&&!frames[0].moved);
  assert.ok(frames.some(f=>f.moved&&f.dt>=100&&f.dt<=250),'no physical progress: '+JSON.stringify(frames));
  assert.ok(cursor().y<start.y);assert.ok(ages.every(ms=>ms>=0&&ms<=100));
  const before=cursor();stall=true;const second=await steer();assert.equal(second.status,202,await second.text());

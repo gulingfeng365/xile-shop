@@ -173,6 +173,12 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   // are reused unchanged. The extra atomic SQL fence is the only write
   // admission: same sample, identity, head, roster exclusivity, expiry.
   const advance=createLakePatrol({trial:a,db,world:g.world,digest:g.digest,sessionActor:async()=>ticket,
+   // The authoritative prepareLake read precedes the physical writer sample.
+   // Reuse only that exact server-owned snapshot. The unchanged final SQL
+   // transaction still compares the current person, foot, world and session.
+   // Avoid an extra network read inside the 100 ms sample-to-commit fence.
+   preparedFoot:t=>t===ticket?{...from,uid:a.uid,cid:a.cid,generation:a.generation,
+    world_epoch:from.epoch,lease:null}:null,
    clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),allowAdjacent:m=>allowAdjacent(g.world,m),commitFence:({a,row})=>commitFence(a,row,from,run.session)});
   if(!advance)return {ok:false,code:'lake-surface-unavailable'};
   return advance(ticket,env,{direction,sequence:from.seq+1})
