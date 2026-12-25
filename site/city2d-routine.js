@@ -255,7 +255,20 @@ function precinctDoor(map,city,sector){
 }
 const patrolStarts=[180,420]; // two appointments within the existing on-duty phase, not extra work shifts
 const patrolWindow=20*60*1000,checkpointDwell=5*60*1000;
-function patrolAt(map,p,f,n,phase,cover,addressBook){
+// Local scheduled-scene decisions only; never a durable dispatch or actual
+// arrival receipt. A map may remeasure its route without forgetting whether
+// this appointment was already observed on the street.
+const patrolAdmissions=new WeakMap();
+function patrolAdmission(map,id,from,now,available){
+ let list=patrolAdmissions.get(map);
+ if(!list){list=new Map();patrolAdmissions.set(map,list)}
+ const key=id+'@'+Math.round(from),prior=list.get(key);
+ if(prior&&now>=prior.firstSeen)return prior.allowed;
+ // Historical inspection must not rewrite an already observed appointment.
+ if(prior)return available;
+ return bounded(list,key,{allowed:available,firstSeen:now},256).allowed;
+}
+function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
  if(!patrolWorker(p,f,n,phase,cover))return null;
  const elapsed=patrolStarts.map(at=>(phase.time-at)*second).find(t=>t>=0&&t<patrolWindow);
  if(elapsed==null)return null;
@@ -279,6 +292,25 @@ function patrolAt(map,p,f,n,phase,cover,addressBook){
  if(!route)return null;
  const travel=route.total/commutePace*1000,total=2*travel+checkpointDwell;
  if(total>patrolWindow||elapsed>=total)return null;
+ // Preserve a real staffed station throughout the appointment. Check only
+ // the existing other fixed roles, their current roster identity and actual
+ // indoor route projection. The end calculation is a schedule, not proof
+ // of future availability or an emergency dispatch.
+ const from=now-elapsed,to=from+total;
+ const deskAvailable=[0,2,3,4].some(slot=>{
+  const other=identity('civic-'+(p.firm*5+slot)),staff=f.crew?.[slot];
+  if(!other||staff?.id!==other.id||staff.index!==other.index||staff.detained||staff.resting||
+   staff.coverStart!=null||changes[other.id]?.until>from)return false;
+  const startPhase=routinePhase(other,from,delayAt(changes[other.id],from));
+  if(startPhase.index!==1||startPhase.remainingMs<total)return false;
+  return [from,now,to].every(t=>locate(map,other,t,companies,changes)?.room===station.room);
+ });
+ // A blocked appointment stays blocked, even if desk coverage recovers
+ // halfway through. Conversely, don't teleport a patrol already observed
+ // walking just because another officer subsequently becomes unavailable.
+ // In that case the station may temporarily be unstaffed; represent the
+ // gap truthfully and finish the existing continuously mapped return.
+ if(!patrolAdmission(map,p.id,from,now,deskAvailable))return null;
  const back=elapsed>=travel+checkpointDwell,atCheckpoint=elapsed>=travel&&!back;
  const progress=atCheckpoint?1:back?1-(elapsed-travel-checkpointDwell)/travel:elapsed/travel;
  const pos=atCheckpoint?{x:checkpoint.at[0],y:checkpoint.at[1],step:0,dir:1}:
@@ -289,7 +321,7 @@ function patrolAt(map,p,f,n,phase,cover,addressBook){
   activity:atCheckpoint?'日常巡查停留':back?'日常巡逻后回岗':'日常步行巡逻',
   // This is a reproducible scheduled scene position, not an authoritative
   // receipt from a police dispatcher or proof of response to a citizen.
-  evidence:{kind:'scheduled-patrol',stage,dispatched:false,surveyedWest,station:station.room,checkpoint:checkpoint.room}}
+  evidence:{kind:'scheduled-patrol',stage,dispatched:false,surveyedWest,station:station.room,checkpoint:checkpoint.room,...(!deskAvailable?{deskCoverageLost:true}:{})}}
 }
 // The original scene convention has 1728 fixed sampling units per day;
 // worldMs already reflects the configured authority rate, including 1.5×.
@@ -301,7 +333,11 @@ export function routinePhase(p,now,delay=0){
  const householdStart=p.student?(isWeekendAt(now)?9+p.slot%3:7+p.slot%2):
   p.slot<9?7+p.slot%3:p.slot<LEGACY_BLOCK_POPULATION?[5,6,10,11,12,13,14,17,20,22][p.slot-9]:
   [5,6,7,8,10,11,13,14,16,17,19,21][p.slot%12];
- const start=cityCrew(p)?morningArrivals.get(p.index)/50-63-p.seed%13:
+ // The city's previously surveyed desk officer keeps the morning route.
+ // Three other existing capital police roles overlap a 24h desk rotation,
+ // so the loss of that particular commute cannot empty the whole station.
+ const capitalDeskStart=national&&p.city===0&&p.firm===1?({2:20,3:12,4:4})[p.slot]:undefined;
+ const start=capitalDeskStart!=null?capitalDeskStart*72:cityCrew(p)?morningArrivals.get(p.index)/50-63-p.seed%13:
   dailyOld?7*72+(p.slot*13)%76:legacyOld?0:
   p.index!=null?mod(4-p.slot*4,24)*72:72*householdStart;
  const period=legacyOld?216:1728;
@@ -450,7 +486,7 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
 
   else pos={room:addressBook.office.room,x:157+p.slot*117,y:297,step:0,dir:1};
  }
- const patrol=patrolAt(map,p,f,n,phase,cover,addressBook);
+ const patrol=patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes);
  if(patrol)pos=patrol.pos;
  if(note?.until>now)pos.step=0;
  const waiting=verified&&pos.room===from.room&&pos.step===0&&(!trip||commuteRatio<0);
