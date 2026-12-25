@@ -53,7 +53,7 @@ const act=op=>async(dbArg,scope,input)=>{
   let scene=previous;
   if(op==='start-commute')scene={localId:input.selection,phase:'home-interior',room:'synthetic-home:1',position:[420,250],
    walkedMetres:0,routeMetres:16,waitMs:0,seq:0,crossedDoors:0,sceneRevision:1,confirmedOnDuty:false,
-   clock:'private-discrete-test-clock',formal:false,externalTrafficSimulated:false};
+   clock:'private-discrete-test-clock',formal:false,externalTrafficSimulated:false,waitingForShift:false,scheduledNow:true};
   if(op==='advance-commute')scene={...scene,seq:previous.seq+1,sceneRevision:previous.sceneRevision+1,
    walkedMetres:previous.seq===0?8:16,waitMs:previous.seq===0?500:1000,phase:previous.seq===0?'street':'arrived',
    room:previous.seq===0?'street':'synthetic-work:1',crossedDoors:previous.seq===0?1:2};
