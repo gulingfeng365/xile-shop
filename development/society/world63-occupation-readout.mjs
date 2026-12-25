@@ -80,6 +80,6 @@ export async function readOccupationReadout(db,{uid,city,version,processedMs,wor
    if(row.kind==='npcs'&&npcIds.includes(row.entity_id))state.npcs[row.entity_id]={}
   }
   if(firmIds.some((id,sector)=>state.firms[id]?.city!==city||state.firms[id]?.sector!==sector))return null;
-  return occupationReadout(state,{city,version,worldMs})
+  return occupationReadout(state,{city,version,worldMs:processedMs})
  }catch{return null}
 }
