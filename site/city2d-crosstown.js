@@ -146,7 +146,7 @@ export function crosstown(old,stations){
     ride.line?.throughVehicle!=null&&ride.line.throughVehicle!==vehicleId)return null;
   const revision=w.busGroundRevision?.()??0;
   const identity={vehicleId,cycle,start:r.start+cycle*headway,arrivalPhase:ride.arrivalPhase};
-  if(ride.serviceRevision===revision&&!ride.routeGroundProof)return identity;
+  if(ride.serviceRevision===revision&&!ride.routeGroundProof&&!ride.routeGroundNeedsProof)return identity;
   // Event closures are time-varying and must not be hidden by the
   // static ground-proof cache. The map passes its current public closure set.
   const a=point(r.p),b=point(r.q),y=localY(r.p.j),d=r.p.d;
