@@ -102,7 +102,8 @@ export function world63OwnerEntry(files){
     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
     return worker.fetch(new Request(url,request),{
      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
-     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,[existingWorld63]:true
+     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,
+     WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[existingWorld63]:true
     })
    }catch{return unavailable()}
   }
