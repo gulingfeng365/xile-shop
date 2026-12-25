@@ -73,8 +73,13 @@ test('compiled operator bootstrap + Worker gateway: exact mapped residents, one 
  assert.equal(authCalls,1);assert.equal(pilotReads,0);
  assert.equal((await call('GET',null,{}, {'X-Xile-Map-Mode':'regional'})).status,403);
  assert.equal(authCalls,1);assert.equal(pilotReads,0);
- const firstRead=await call();assert.equal(firstRead.headers.get('X-Xile-Pilot-Manifest'),'embedded-build-v1');
- let view=(await firstRead.json()).pilot;assert.ok(view.ok,view.reason);assert.equal(authCalls,2);assert.equal(view.formal,false);
+ const measuredRead=async()=>{const mark=process.cpuUsage(),start=performance.now(),response=await call();const cpu=process.cpuUsage(mark);return {response,wallMs:performance.now()-start,cpuMs:(cpu.user+cpu.system)/1000}};
+ const cold=await measuredRead(),firstRead=cold.response;assert.equal(firstRead.headers.get('X-Xile-Pilot-Manifest'),'embedded-build-v1');
+ let view=(await firstRead.json()).pilot;assert.ok(view.ok,view.reason);assert.equal(authCalls,2);
+ if(process.env.POP_PILOT_RESOURCE_BENCH==='1'){
+  const warm=[];for(let i=0;i<3;i++){const v=await measuredRead();assert.equal(v.response.status,200);const b=await v.response.json();assert.ok(b.pilot.ok);warm.push({wallMs:v.wallMs,cpuMs:v.cpuMs})}
+  console.log(JSON.stringify({resourceBudget:'local-node-d1-sqlite-not-cloudflare',firstAuthorized:{wallMs:cold.wallMs,cpuMs:cold.cpuMs},warmReads:warm,rawBundleBytes:runtimeBuild.bytes,academicPayroll:runtimeBuild.enableAcademicPayroll}));
+ }assert.equal(view.formal,false);
  assert.equal(view.actors.length,2);assert.ok(view.actors.every(a=>a.state==='eligible-offer'&&a.offer.wagePerShift===12));
  assert.equal(view.geography.modelCopyDistrictId,'YD-XL-03-D04');assert.equal(view.geography.sourceWorldVersion,3086);
  assert.equal(view.geography.physicalCity,2);assert.equal(view.geography.physicalCandidateDistrictId,'YD-XL-03-D01');assert.equal(view.geography.formalDistrictId,null);assert.match(view.geography.warning,/D01/);
