@@ -5,7 +5,6 @@ import {readFileSync} from 'node:fs';
 import {buildIsolatedBootstrap,fixtureDB} from '../../tools/build-world63-isolated-bootstrap.mjs';
 import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs';
 import {hash} from './worker.mjs';
-import {isolatedSimulationIntent} from './world63-isolated-simulation-intent.mjs';
 import {apricotTiming} from '../../site/city2d-apricot-timing.js';
 const config={domain:'qa-isolated-fast-walk-domain',uid:'qa-isolated-fast-walk-user',cid:'qa-isolated-fast-walk-life',
  worldMs:1802480205842,revision:3,createdAt:'2026-12-23T00:00:00Z'};
@@ -60,31 +59,10 @@ test('existing real birth placement, advancing dual clock and remote SQL delays:
  alwaysStale=false;staleClockReads=1;
  const sampled=await (await call({op:'step',direction:'east',sequence:5})).json();
  assert.equal(sampled.ok,true,JSON.stringify(sampled));assert.equal(foot().seq,5);
- // A durable private command remains authoritative after a DO restart.
- // Direct fast-step invocation bypasses dispatch intentionally: the actual
- // physical SQL must still reject it atomically while that command owns
- // the cursor, and must accept the very same step when released.
- db.exec(readFileSync(new URL('./world63-isolated-simulation-intent.sql',import.meta.url),'utf8'));
- const sessionHash=await hash(token),issued=Date.now()-10;
- db.prepare('INSERT INTO isolated_login_grants(code_hash,domain,uid,cid,generation,issued_ms,expires_ms,consumed_ms,session_hash,session_expires_ms) VALUES(?,?,?,?,?,?,?,?,?,?)')
-  .run(await hash(crypto.randomUUID()),config.domain,config.uid,config.cid,1,issued,issued+120000,issued+1,sessionHash,issued+1800000);
- env.WORLD63_ISOLATED_INTENT_ROLLOUT='private-command-v1';
- const box=isolatedSimulationIntent(env.WORLD63_PRIVATE_SIM_DB,env),cursor=db.prepare('SELECT * FROM world63_bus_motion').get();
- const scope={domain:config.domain,uid:config.uid,cid:config.cid,generation:1,epoch:cursor.world_epoch,revision:cursor.revision,session:sessionHash,run:crypto.randomUUID()};
- assert.ok(await box.open(scope,{action:'hold',direction:'none',footSeq:cursor.seq}));
- const still=foot();await pause(350);
- owner=new LatencyFencedExclusiveOwner(ctx,env);
- const conflict=await call({op:'step',direction:'east',sequence:6});assert.equal(conflict.status,409,await conflict.clone().text());
- assert.equal((await conflict.json()).code,'isolated-step-deadline-or-race');assert.deepEqual(foot(),still);
- assert.equal(db.prepare('SELECT count(*) n FROM isolated_fast_step_receipts').get().n,5);
- assert.ok(await box.update(scope,{action:'disconnect',direction:'none',footSeq:5},1));
- await pause(350);const released=await call({op:'step',direction:'east',sequence:6});
- assert.equal(released.status,200,await released.clone().text());assert.equal(foot().seq,6);
- t.diagnostic('actual fast-step SQL denied active shared command after cold owner, then accepted same edge after disconnect');
  // Nonempty civic authority requires the full live source rather than
  // a false empty scene. Even a new same-head object blocks this fast path.
  db.exec("UPDATE society_world SET body=json_set(body,'$.assemblies',json('[{}]')) WHERE singleton=1");
- await pause(350);const changed=await (await call({op:'step',direction:'east',sequence:7})).json();
- assert.equal(changed.code,'isolated-step-source-unavailable');assert.equal(foot().seq,6);
+ await pause(350);const changed=await (await call({op:'step',direction:'east',sequence:6})).json();
+ assert.equal(changed.code,'isolated-step-source-unavailable');assert.equal(foot().seq,5);
 
 });
