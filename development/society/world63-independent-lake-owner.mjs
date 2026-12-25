@@ -154,7 +154,7 @@ function batchMeta(results){
 }
 export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  return class IndependentLakeOwner extends Base{
- constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false;this.lakeDiagnostic=null;this.lakeTiming=null}
+ constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false;this.lakeDiagnostic=null;this.lakeTiming=null;this.lakeRecovery=null}
  enabled(){return this.outer.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'&&!!this.outer[isolatedD1ClockAuthority]}
  async prepareLake(session){
   if(!await this.init())return null;
@@ -256,9 +256,32 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     }
     this.lakeBusy=true;
     let r;try{r=await this.tick(run)}finally{this.lakeBusy=false}
-    if(!r.ok){reason=r.code;break}
+    if(!r.ok){
+     reason=r.code;
+     // A failed writer transaction may be re-evaluated only when the
+     // exact state/identity/session/sample proof still matches AFTER the
+     // failure. Never replay the old physical sample or movement. The
+     // next tick acquires a NEW writer-clock sample; a >250ms interval is
+     // only a stationary rebind. Any state conflict or uncertain DB error
+     // remains terminal. Budget persists across held-control windows.
+     const d=this.lakeDiagnostic;
+     if(r.code==='unconfirmed'&&d?.phase==='commit'&&d.category==='society-conflict'&&
+        d.postFailureStateMatches===true&&d.postFailureSampleAgeMs>100&&
+        (run.recoveries??0)<4&&(run.consecutiveRecoveries??0)<2&&
+        performance.now()+30<run.deadline&&this.lakeRun===run){
+      run.recoveries=(run.recoveries??0)+1;
+      run.consecutiveRecoveries=(run.consecutiveRecoveries??0)+1;
+      this.lakeRecovery={resampled:run.recoveries,recovered:run.recovered??0};
+      this.lakeDiagnostic=null;run.nextStart=performance.now()+15;continue
+     }
+     break
+    }
     if(r.skip)continue;
-    run.sequence=r.sequence;
+    if(run.consecutiveRecoveries){
+     run.recovered=(run.recovered??0)+1;run.consecutiveRecoveries=0;
+     this.lakeRecovery={resampled:run.recoveries,recovered:run.recovered};
+    }
+    this.lakeDiagnostic=null;reason='window-ended';run.sequence=r.sequence;
     if(r.assist==='returning')run.help=true;
     if(r.assist==='ashore'||r.zone==='dry'&&run.wet){reason='ashore';break}
     if(r.zone!=='dry')run.wet=true;
@@ -291,7 +314,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
    const condition=sceneCondition(person,clock.worldMs,true);
    if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
-    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun?null:this.lakeTiming,assisting:!!this.lakeRun?.help||
+    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun?null:this.lakeTiming,recovery:this.lakeRun?null:this.lakeRecovery,assisting:!!this.lakeRun?.help||
     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
    const m=await intent(req);if(!m)return fail('invalid-lake-intent',400);
    if(m.sequence!==from.seq)return fail('stale-control');
@@ -309,8 +332,9 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     if(typeof this.ctx.waitUntil!=='function')return fail('no-scheduler',503);
     const run={session,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
      !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:prior?.wet||!!water,
-     attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000,committed:q};
-    this.lakeRun=run;this.lakeDiagnostic=null;this.lakeTiming=null;
+     attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000,committed:q,
+     recoveries:prior?.recoveries??0,consecutiveRecoveries:prior?.consecutiveRecoveries??0,recovered:prior?.recovered??0};
+    this.lakeRun=run;this.lakeDiagnostic=null;this.lakeTiming=null;this.lakeRecovery=prior?this.lakeRecovery:null;
     try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=prior;return fail('no-scheduler',503)}
    }
    return reply({ok:true,running:true,sequence:from.seq},202)
