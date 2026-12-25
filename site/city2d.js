@@ -5832,12 +5832,12 @@ function startFootSegment(target){
  // the swept short exit onto its connected pavement, keeping the verified
  // walking proof/target for the next normal continuation.
  if(world63OwnerPlay&&!exactBusPoint&&!surveyed&&remaining>320&&
-    (target.mode??waypoint?.mode)==='步行'&&roadPlace(...from)==='zebra'){
-  const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,
+    (target.mode??waypoint?.mode)==='步行'&&['zebra','road'].includes(roadPlace(...from))){
+  const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,nearbyRoad:true,
    edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
   if(exit){
    if(exit.waiting)return null;
-   nav='';curbEgressPath=path=[exit.point];refresh();return path;
+   nav='';curbEgressPath=path=exit.approach?[exit.approach,exit.point]:[exit.point];refresh();return path;
   }
  }
  // An actual short marked crossing takes precedence over the generic
