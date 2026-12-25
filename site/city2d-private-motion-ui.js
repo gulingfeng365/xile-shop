@@ -2,6 +2,7 @@ import {confirmedBusPanel} from './city2d-confirmed-bus.js';
 import {apricotLines} from './city2d-apricot-lines.js';
 export const isolatedMotionPath='/api/world/world63/isolated-motion-v1/motion';
 export const isolatedMotionDomain='isolated-motion-v1';
+export const isolatedContinuousWalkPath='/api/world/world63/isolated-motion-v1/continuous-walk';
 const scopeId=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const isolatedScope=s=>s?.worldDomain===isolatedMotionDomain&&scopeId(s.pilotScope)?s.pilotScope:null;
 const stateOk=s=>{
@@ -25,11 +26,145 @@ async function admitted(request,signal){
  }catch{return null}
 }
 
+// The job cursor is the server's last committed single physical step, not a
+// predicted character pose. Terminal jobs may be historical after other actions.
+const walkDirections={west:'西',north:'北',south:'南',east:'东'};
+const walkHeld=s=>['active','paused','awaiting-auth'].includes(s?.state);
+const walkStates={active:'正在后台步行',paused:'已暂停','awaiting-auth':'需原会话确认后继续',
+ completed:'已完成',stopped:'已停止',blocked:'遇阻结束',timeout:'已达时限',conflict:'状态冲突',
+ 'session-ended':'原会话已结束',unavailable:'服务暂不可用'};
+const walkNat=v=>Number.isSafeInteger(v)&&v>=0;
+function walkSnapshot(s){
+ if(s?.ok!==true||!Object.hasOwn(walkStates,s.state)||!Object.hasOwn(walkDirections,s.direction)||
+  typeof s.jobId!=='string'||!/^[A-Za-z0-9_-]{8,64}$/.test(s.jobId)||
+  ![s.requested,s.completed,s.seq,s.x,s.y,s.waits].every(walkNat)||s.requested<1||s.requested>64||
+  s.completed>s.requested||s.seq<s.completed||s.waits>6||s.state==='completed'&&s.completed!==s.requested||
+  walkHeld(s)&&s.completed===s.requested)return null;
+ const {state,jobId,direction,requested,completed,seq,x,y,waits}=s;
+ return Object.freeze({state,jobId,direction,requested,completed,seq,x,y,waits})
+}
+function continuousWalkControls({element,container,identity,current,available,walking,request,schedule,cancel,
+ repeated,onUpdate,onTerminal,revoke,makeNonce}){
+ const info=element('p','连续步行：服务端逐步执行，每次最多64步，短任务在后台仍可完成。');
+ const status=element('p');status.setAttribute('role','status');
+ const direction=element('select');direction.setAttribute('aria-label','连续步行方向');
+ for(const [value,label] of Object.entries(walkDirections)){const o=element('option',label);o.value=value;direction.append(o)}
+ const steps=element('input');steps.type='number';steps.min='1';steps.max='64';steps.step='1';steps.value='4';
+ steps.setAttribute('aria-label','连续步行步数（1至64）');
+ const start=element('button','连续步行'),pause=element('button','暂停'),resume=element('button','继续'),
+  stop=element('button','停止'),check=element('button','核对连续步行状态');
+ for(const b of [start,pause,resume,stop,check])b.type='button';
+ container.replaceChildren(info,direction,steps,start,pause,resume,stop,check,status);container.hidden=true;
+ let enabled=false,shown=false,closed=false,known=false,job=null,flight=null,timer=null,failures=0,needsRead=true;
+ const visible=()=>enabled&&shown&&!closed&&current()&&available();
+ const clearTimer=()=>{if(timer!==null){cancel(timer);timer=null}};
+ const nSteps=()=>/^(?:[1-9]|[1-5][0-9]|6[0-4])$/.test(String(steps.value))?Number(steps.value):null;
+ const blocks=()=>enabled&&(!known||!!flight||walkHeld(job));
+ function controls(){
+  const ready=visible()&&!flight&&known;
+  start.disabled=!(ready&&!walkHeld(job)&&walking()&&nSteps()!==null);
+  direction.disabled=steps.disabled=!ready||walkHeld(job);
+  pause.disabled=!(ready&&job?.state==='active');
+  resume.disabled=!(ready&&['paused','awaiting-auth'].includes(job?.state));
+  stop.disabled=!(ready&&walkHeld(job));
+  check.disabled=!visible()||!!flight;
+  if(!shown)status.textContent='返回后重新核对，离开页面不会停止后端任务。';
+  else if(flight)status.textContent='正在核对连续步行状态…';
+  else if(!known)status.textContent='尚未确认连续步行状态，请核对；不会自动重复启动。';
+  else if(!job)status.textContent='当前没有连续步行任务。';
+  else status.textContent=walkStates[job.state]+' · '+walkDirections[job.direction]+' '+job.completed+'/'+job.requested+
+    ' 步 · 最后确认脚点 '+job.x+', '+job.y+(job.waits?' · 等待 '+job.waits+' 次':'');
+  onUpdate()
+ }
+ function next(){
+  clearTimer();
+  if(visible()&&((known&&job?.state==='active')||(!known&&walkHeld(job)&&failures<3)))timer=schedule(()=>{
+   timer=null;if(visible())void send()
+  },900)
+ }
+ function hide(){
+  shown=false;known=false;needsRead=true;clearTimer();flight?.abort();flight=null;controls()
+ }
+ function close(){
+  closed=true;hide();job=null;container.hidden=true
+ }
+ function sync(on){
+  if(closed)return;
+  if(!on){enabled=false;hide();job=null;container.hidden=true;return}
+  enabled=true;container.hidden=false;
+  if(!available()||!current())return;
+  shown=true;
+  if(needsRead&&!flight){needsRead=false;void send()}else controls()
+ }
+ const accept=(nextJob)=>{
+  // A late older response cannot roll the known cursor back within a job.
+  if(job&&nextJob?.jobId===job.jobId&&(nextJob.seq<job.seq||nextJob.completed<job.completed||
+    nextJob.requested!==job.requested||nextJob.direction!==job.direction||
+    nextJob.seq-job.seq!==nextJob.completed-job.completed||
+    nextJob.seq===job.seq&&(nextJob.x!==job.x||nextJob.y!==job.y)))return false;
+  const old=job;
+  if(old&&!nextJob)return false; // a known durable job cannot become absent within the same view
+  job=nextJob;known=true;failures=0;
+  if(job&&!walkHeld(job)&&(!old||walkHeld(old)||old.jobId!==job.jobId||old.seq!==job.seq))onTerminal(job);
+  return true
+ };
+ async function send(intent=null){
+  if(!visible()||flight)return false;
+  clearTimer();const pending=flight=new AbortController();known=false;controls();
+  let accepted=false;
+  const valid=()=>visible()&&!pending.signal.aborted&&flight===pending;
+  async function read(body){
+   const r=await request(isolatedContinuousWalkPath,{...privateRequest,signal:pending.signal,
+    headers:{...privateRequest.headers,'X-Xile-Pilot-Scope':identity,...(body?{'Content-Type':'application/json'}:{})},
+    ...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+   if(!valid())return false;
+   if(r.status===401||r.status===403){revoke();return false}
+   let data;try{data=await r.json()}catch{return false}
+   if(!valid())return false;
+   if(r.status===200){
+    if(isolatedScope(data)!==identity){revoke();return false}
+    const nextJob=walkSnapshot(data);if(!nextJob)return false;
+    if(body?.jobId&&body.jobId!==nextJob.jobId)return false;
+    if(body?.op==='walkStart'&&(nextJob.direction!==body.direction||nextJob.requested!==body.steps))return false;
+    return accept(nextJob)
+   }
+   // The protected gateway deliberately omits scope on this exact GET 404.
+   // Other 404/409/503 replies do not establish a job or a location.
+   if(!body&&r.status===404&&data?.ok===false&&data.code==='walk-job-unavailable'){
+    if(data.pilotScope!==undefined||data.worldDomain!==undefined){if(isolatedScope(data)!==identity){revoke();return false}}
+    return accept(null)
+   }
+   return false
+  }
+  try{accepted=await read(intent)}catch{}
+  // A failed or uncertain mutation is never retried. A scoped GET alone can
+  // determine whether it succeeded, without another start/stop/pause/resume.
+  if(!accepted&&intent&&valid()){try{await read(null)}catch{}}
+  if(!valid())return false;
+  flight=null;if(!known)failures++;controls();next();return accepted
+ }
+ function action(e,op){
+  if(repeated(e)||!visible()||flight||!known)return false;
+  if(op==='walkStart'){
+   if(start.disabled||!Object.hasOwn(walkDirections,direction.value)||nSteps()===null)return false;
+   const nonce=makeNonce();if(typeof nonce!=='string'||!/^[A-Za-z0-9_-]{8,64}$/.test(nonce))return false;
+   return send({op,request:nonce,direction:direction.value,steps:nSteps()})
+  }
+  const button={walkPause:pause,walkResume:resume,walkStop:stop}[op];
+  return button&&!button.disabled&&job?send({op,jobId:job.jobId}):false
+ }
+ start.onclick=e=>action(e,'walkStart');pause.onclick=e=>action(e,'walkPause');
+ resume.onclick=e=>action(e,'walkResume');stop.onclick=e=>action(e,'walkStop');
+ check.onclick=e=>!repeated(e)&&send();
+ steps.oninput=controls;direction.onchange=controls;
+ return {sync,hide,close,blocks,controls,foreground:()=>sync(enabled),job:()=>job}
+}
+
 // The ordinary map's coordinates, identity, world-state uploads, equipment
 // and storage never enter this interface. The map's current scope is used
 // only to close a view on account changes, never to authorize the pilot.
 export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
- schedule=setTimeout,cancel=clearTimeout,onExit=()=>{}}){
+ schedule=setTimeout,cancel=clearTimeout,onExit=()=>{},makeNonce=()=>crypto.randomUUID()}){
  const doc=host.ownerDocument;
  const element=(tag,caption)=>{const e=doc.createElement(tag);if(caption)e.textContent=caption;return e};
  const entry=element('button','隔离世界 · 运行试点');entry.type='button';entry.hidden=true;host.append(entry);
@@ -52,21 +187,42 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
   const b=element('button',label);b.type='button';directions.push([direction,b]);motion.append(b)
  }
  motion.append(picker,wait);wait.type='button';
+ const continuousPanel=element('section');continuousPanel.hidden=true;motion.append(continuousPanel);
  const close=element('button','离开隔离世界（保留原座，返回普通地图）');close.type='button';
  dialog.append(title,note,canvas,position,motion,panel,close);doc.body.append(dialog);
  let checkedScope,admissionScope=null,probe=null,session=null,replyState=null,busyToken=null,timer=null,asleep=false;
  const clearTimer=()=>{if(timer!==null){cancel(timer);timer=null}};
  function controls(){
-  const foot=!busyToken&&replyState?.pilotCapabilities?.walk!==false&&['walking','waiting'].includes(replyState?.state)&&dialog.open&&!doc.hidden&&!asleep;
+  const foot=!busyToken&&!session?.continuous?.blocks()&&!needsReconcile()&&replyState?.pilotCapabilities?.walk!==false&&['walking','waiting'].includes(replyState?.state)&&dialog.open&&!doc.hidden&&!asleep;
   for(const [,b] of directions)b.disabled=!foot;
   picker.disabled=wait.disabled=!foot||replyState?.state!=='walking'||replyState?.pilotCapabilities?.wait===false;
   picker.hidden=wait.hidden=replyState?.pilotCapabilities?.wait===false
+ }
+ function needsReconcile(){
+  const job=session?.continuous?.job();
+  return !!job&&!walkHeld(job)&&session?.reconciledJob!==job.jobId&&(!replyState||replyState.state==='walking'&&job.seq>replyState.seq)
+ }
+ function draw(s){
+  const job=session?.continuous?.job();
+  if(dialog.open&&!doc.hidden&&!asleep&&s?.state==='walking'&&walkHeld(job)&&job.seq>s.seq){
+   s={...s,x:job.x,y:job.y,seq:job.seq};
+  }
+  if(!dialog.open||doc.hidden||asleep)s=null;
+  const confirmed=s&&Number.isFinite(s.x)&&Number.isFinite(s.y);
+  canvas.dataset.state=s?.state??'unconfirmed';
+  if(confirmed){
+   canvas.dataset.x=String(s.x);canvas.dataset.y=String(s.y);paint(canvas,s);
+   position.textContent=(s.state==='riding'?'隔离世界确认车辆位置：':'隔离世界确认脚点：')+s.x+', '+s.y;
+  }else{
+   delete canvas.dataset.x;delete canvas.dataset.y;paint(canvas,null);
+   position.textContent=s?.state==='awaiting-exit'?'到站位置尚未安全确认，点击核对尝试下车。':'隔离世界当前无已核实位置。'
+  }
  }
  function render(s){
   replyState=s;clearTimer();
   if(s?.clockDomain==='isolated-independent-d1-wall-v1'){
    const caps=s.pilotCapabilities;
-   const active=['步行',caps?.wait?'候车':null,caps?.board?'上车':null,caps?.advance?'随车及到站':null,caps?.lake?'湖区':null].filter(Boolean);
+   const active=['步行',caps?.continuousWalk?'连续步行':null,caps?.wait?'候车':null,caps?.board?'上车':null,caps?.advance?'随车及到站':null,caps?.lake?'湖区':null].filter(Boolean);
    title.textContent='独立隔离世界 · '+active.join(' / ');
    note.textContent='此试点使用独立角色、存档和独立运行时钟，当前已启用：'+active.join('、')+'。未启用的玩法不会修改普通地图或玩家数据。';
    close.textContent='离开隔离世界（保留当前状态，返回普通地图）';
@@ -75,17 +231,8 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
    note.textContent='此试点使用独立账号、角色和世界存档，绝不把位置、物品或行程写回普通地图。离开后普通地图保留原位置；隔离世界的原座由服务端保存。';
    close.textContent='离开隔离世界（保留原座，返回普通地图）';
   }
-  const confirmed=s&&Number.isFinite(s.x)&&Number.isFinite(s.y);
-  canvas.dataset.state=s?.state??'unconfirmed';
-  if(confirmed){
-   canvas.dataset.x=String(s.x);canvas.dataset.y=String(s.y);
-   paint(canvas,s);
-   position.textContent=(s.state==='riding'?'隔离世界确认车辆位置：':'隔离世界确认脚点：')+s.x+', '+s.y;
-  }else{
-   delete canvas.dataset.x;delete canvas.dataset.y;paint(canvas,null);
-   position.textContent=s?.state==='awaiting-exit'?'到站位置尚未安全确认，点击核对尝试下车。':'隔离世界当前无已核实位置。'
-  }
-  controls();
+  if(s)session?.continuous?.sync(s.pilotCapabilities?.continuousWalk===true);
+  draw(s);controls();
   const captured=session;
   if(dialog.open&&!doc.hidden&&!asleep&&s?.state==='riding')timer=schedule(()=>{
    timer=null;if(session===captured&&dialog.open&&!doc.hidden&&!asleep)void captured.client?.read()
@@ -93,16 +240,16 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
  }
  async function run(action){
   const captured=session;
-  if(busyToken||!captured?.client||!dialog.open||doc.hidden||asleep)return false;
-  const token={};busyToken=token;controls();
-  try{return await action(captured.client)}finally{if(busyToken===token){busyToken=null;controls()}}
+  if(busyToken||captured?.continuous?.blocks()||needsReconcile()||!captured?.client||!dialog.open||doc.hidden||asleep)return false;
+  const token={};busyToken=token;controls();captured.continuous?.controls();
+  try{return await action(captured.client)}finally{if(busyToken===token){busyToken=null;controls();captured.continuous?.controls()}}
  }
  const repeated=e=>e?.repeat===true||Number.isFinite(e?.detail)&&e.detail>1;
  for(const [direction,b] of directions)b.onclick=e=>!repeated(e)&&run(c=>c.step(direction));
  wait.onclick=e=>!repeated(e)&&run(c=>c.wait(picker.value));
  function exit(){
   if(!session&&!dialog.open)return;
-  const old=session;session=null;busyToken=null;clearTimer();old?.client?.close();
+  const old=session;session=null;busyToken=null;clearTimer();old?.continuous?.close();old?.client?.close();
   if(dialog.open)dialog.close();render(null);onExit()
  }
  function revoke(captured){
@@ -125,14 +272,18 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
  }
  function hide(){
   if(asleep)return;asleep=true;probe?.abort();clearTimer();busyToken=null;
-  if(session&&dialog.open){session.client?.suspend();render(null)}
+  if(session&&dialog.open){session.continuous?.hide();session.client?.suspend();render(null)}
   else{exit();admissionScope=null;entry.hidden=true;checkedScope=undefined}
  }
  function show(){
   if(doc.hidden||!asleep)return;
   asleep=false;
-  if(session){if(session.ordinaryScope!==scope())exit();else void session.client?.resume()}
-  else refresh()
+  if(session){
+   if(session.ordinaryScope!==scope())exit();
+   else{const captured=session;void Promise.resolve(captured.client?.resume()).then(()=>{
+    if(session===captured)captured.continuous?.foreground()
+   })}
+  }else refresh()
  }
  doc.addEventListener('visibilitychange',()=>doc.hidden?hide():show());
  doc.defaultView?.addEventListener('pagehide',hide);
@@ -161,6 +312,18 @@ export function installPrivateMotionUI({host,scope,canEnter,paint,request=fetch,
    }else if(first===null)first=false;
    return r
   };
+  captured.continuous=continuousWalkControls({element,container:continuousPanel,identity,
+   current:()=>session===captured&&scope()===expected,
+   available:()=>dialog.open&&!doc.hidden&&!asleep,walking:()=>!busyToken&&!needsReconcile()&&replyState?.state==='walking',
+   request,schedule,cancel,repeated,makeNonce,revoke:()=>revoke(captured),
+   onUpdate:()=>{if(session===captured){controls();draw(replyState)}},
+   onTerminal:job=>{
+    if(session===captured&&needsReconcile())void Promise.resolve(captured.client?.read()).then(ok=>{
+     if(ok&&session===captured&&captured.continuous?.job()?.jobId===job.jobId){
+      captured.reconciledJob=job.jobId;captured.continuous.controls()
+     }
+    })
+   }});
   captured.client=confirmedBusPanel({endpoint:isolatedMotionPath,freePilot:true,recheckConflict:true,
    scope:()=>session===captured&&scope()===expected?identity:null,container:panel,
    onPosition:s=>{if(session===captured)render(s)},request:observedRequest});

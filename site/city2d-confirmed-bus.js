@@ -11,7 +11,7 @@ function normalize(r){
  const caps=independent?Object.freeze({walk:r.pilotCapabilities?.walk!==false,
   wait:r.pilotCapabilities?.wait===true,board:r.pilotCapabilities?.board===true,
   advance:r.pilotCapabilities?.advance===true,place:r.pilotCapabilities?.place===true,
-  lake:r.pilotCapabilities?.lake===true}):null;
+  lake:r.pilotCapabilities?.lake===true,continuousWalk:r.pilotCapabilities?.continuousWalk===true}):null;
  const point={ok:true,state,...(independent?{clockDomain:r.clockDomain,pilotCapabilities:caps}:{})};
  if(state!=='awaiting-exit'){
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
