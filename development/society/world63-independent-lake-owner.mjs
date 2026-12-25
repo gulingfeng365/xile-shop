@@ -1,6 +1,7 @@
 // Dedicated isolated-D1 lake patrol. The normal realm clock and lake paths
 // remain unchanged. An established owner foot and exact closed roster are
 // mandatory, never a coordinate from HTTP. No production bindings/teleport.
+import {placedLakeEnabled,sendPlacedLakeTick} from './world63-placed-lake-writer.mjs';
 import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs';
 import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs';
 import {declaredIsolatedRoster} from './world63-exclusive-isolated-owner.mjs';
@@ -110,13 +111,12 @@ function clearPath(g,f,from,to){
  if(!bodies.every(b=>[b.x,b.y,b.c,b.s,b.halfLength,b.halfWidth].every(Number.isFinite)&&b.halfLength>0&&b.halfWidth>0))return false;
  return !occupiedLanding(bodies,to.x,to.y)&&!pedestrianVehicleBlocked(bodies,from.x,from.y,to.x,to.y);
 }
-function commitFence(a,row,from,session){
+function stateFence(a,row,from,session){
  const c=a.clock,p=c.d1Proof;
  if(!p||p.domain!==a.domain||p.epoch!==a.worldEpoch||row.seq!==from.seq||row.receipt!==from.receipt||
    row.person!==from.person||row.x!==from.x||row.y!==from.y||
    row.motion_ms!==from.motion_ms||row.world_ms!==from.world_ms)return null;
- return {sql:` AND ${wall} BETWEEN ? AND ?
- AND EXISTS(SELECT 1 FROM isolated_clock_physical_sample s JOIN isolated_clock_anchor k ON k.singleton=1
+ return {sql:` AND EXISTS(SELECT 1 FROM isolated_clock_physical_sample s JOIN isolated_clock_anchor k ON k.singleton=1
   AND s.domain=k.domain AND s.epoch=k.epoch AND s.revision=k.revision
   WHERE s.singleton=1 AND s.sample_id=? AND s.domain=? AND s.epoch=? AND s.revision=? AND s.wall_ms=?
   AND s.motion_ms=? AND s.world_ms=? AND s.motion_ms=k.anchor_motion_ms+s.wall_ms-k.anchor_wall_ms
@@ -124,17 +124,38 @@ function commitFence(a,row,from,session){
  AND EXISTS(SELECT 1 FROM society_world w CROSS JOIN isolated_motion_identity i CROSS JOIN (${epochSQL}) e
   WHERE w.singleton=1 AND i.singleton=1 AND i.domain=? AND i.uid=? AND i.cid=? AND i.generation=?
   AND e.epoch=? AND e.command='initial-national-world' AND w.version=? AND json_extract(w.body,'$.works') IS ?
+  AND json_extract(w.body,'$.format')=2 AND json_type(w.body,'$.now')='integer'
+  AND EXISTS(SELECT 1 FROM society_entities p WHERE p.kind='people' AND p.entity_id=i.uid AND p.revision<=w.version)
   AND ${emptyCivic}
   AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
   AND NOT EXISTS(SELECT 1 FROM shop_admins) AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)
   AND NOT EXISTS(SELECT 1 FROM world63_bus_motion WHERE uid<>i.uid OR cid<>i.cid OR generation<>i.generation))
  AND EXISTS(SELECT 1 FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))`,
- args:[c.serverMs,c.serverMs+100,p.sampleId,p.domain,p.epoch,c.revision,c.serverMs,c.motionMs,c.worldMs,
+ args:[p.sampleId,p.domain,p.epoch,c.revision,c.serverMs,c.motionMs,c.worldMs,
  a.domain,a.uid,a.cid,a.generation,a.worldEpoch,from.version,from.works,session,a.uid]}
+}
+// Every mutation always uses the original writer-side age fence; only the
+// post-failure SELECT uses the state predicates without the age predicate.
+function commitFence(a,row,from,session){
+ const state=stateFence(a,row,from,session);
+ return state&&{sql:` AND ${wall} BETWEEN ? AND ?${state.sql}`,
+  args:[a.clock.serverMs,a.clock.serverMs+100,...state.args]};
+}
+// D1 result metadata is optional. Distinguish service SQL execution time
+// from the client-side end-to-end call, and never return rows/IDs/backend names.
+function batchMeta(results){
+ if(!Array.isArray(results)||!results.length)return null;
+ const meta=results.map(r=>r?.meta);
+ if(meta.some(m=>!m))return null;
+ const sum=key=>meta.every(m=>Number.isFinite(m[key])&&m[key]>=0)?meta.reduce((n,m)=>n+m[key],0):null;
+ const sql=meta.map(m=>m.timings?.sql_duration_ms??m.duration);
+ return {sqlMs:sql.every(n=>Number.isFinite(n)&&n>=0)?Math.round(sql.reduce((a,b)=>a+b,0)*100)/100:null,
+  rowsRead:sum('rows_read'),rowsWritten:sum('rows_written'),attempts:sum('total_attempts'),
+  primary:meta.every(m=>typeof m.served_by_primary==='boolean')?meta.every(m=>m.served_by_primary):null}
 }
 export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  return class IndependentLakeOwner extends Base{
- constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false}
+ constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false;this.lakeReadBusy=false;this.lakeDiagnostic=null;this.lakeTiming=null;this.lakeRecovery=null}
  enabled(){return this.outer.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'&&!!this.outer[isolatedD1ClockAuthority]}
  async prepareLake(session){
   if(!await this.init())return null;
@@ -147,7 +168,9 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   const person=JSON.parse(from.person);
   if(!admitted(person)||person.cid!==a.cid||(person.generation??1)!==a.generation)return null;
   if(!this.lakeCatalog||roads.signature!==this.lakeCatalog.signature){
-   const g=declaredIsolatedRoster(roads);if(!g)return null;
+   // Base initialization may already have surveyed this exact road layer.
+   // Reuse that server-built pure map, not a client snapshot or old works.
+   const g=this.catalog?.signature===roads.signature?this.catalog:declaredIsolatedRoster(roads);if(!g)return null;
    this.lakeCatalog={...g,signature:roads.signature,digest:await hash(JSON.stringify(['apricot-city-v2/verified-frame/1',g.world.busGroundRevision(),apricotLines,apricotTiming]))}
   }
   const g=this.lakeCatalog;
@@ -157,12 +180,30 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  // Only a true physical D1 tick can alter life, foot or assistance state.
  // A gap is a frozen pose rebind, never retroactive water exposure.
  async tick(run){
-  const q=await this.prepareLake(run.session);
+  if(placedLakeEnabled(this.outer)){
+   const input=run.input,v=await sendPlacedLakeTick(this.outer,run);
+   if(!v.result)return v;
+   this.lakeDiagnostic=v.diagnostic;this.lakeTiming=v.timing;
+   if(run.input===input&&Number.isSafeInteger(v.acceptedAt))run.input={...run.input,at:v.acceptedAt,fresh:false};
+   return v.result
+  }
+  return this.localLakeTick(run)
+ }
+ async localLakeTick(run){
+  // A successful prior atomic write supplies precisely the next expected
+  // cursor and person bytes. It is scoped to this active run only. Reuse
+  // avoids three network reads per frame, while the unchanged writer CAS
+  // rejects any intervening world, identity, roster, seat, person or session
+  // change. The clock still takes a fresh physical D1 sample every frame.
+  const q=run.committed?.from.seq===run.sequence?run.committed:await this.prepareLake(run.session);
   if(!q||q.from.seq!==run.sequence||!inPark(q.g.world.at(q.from.x,q.from.y))&&!parkIngress(q.g.world,q.from.x,q.from.y))return {ok:false,code:'lake-foot-changed'};
   const {a,db,from,g}=q;
+  const sampleStart=performance.now();
   const c=await this.outer[isolatedD1ClockAuthority].samplePhysical();
+  const sampleReturn=performance.now();
   if(!c?.ok||c.d1Proof?.domain!==a.domain||c.d1Proof?.epoch!==from.epoch||c.revision!==from.revision||
     c.worldMs<from.processed)return {ok:false,code:'lake-clock-unavailable'};
+  if(c.motionMs<run.input.at)return {ok:false,code:'lake-control-clock-regressed'};
   const dt=c.motionMs-from.motion_ms;
   if(dt<100)return dt<0?{ok:false,code:'clock-regressed'}:{ok:true,skip:true};
   const direction=dt>250?'resume':run.help?'help':c.motionMs-run.input.at<=1000?run.input.direction:'hold';
@@ -172,7 +213,40 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   // Existing lake/patrol state machine, shore path and nonfatal algorithm
   // are reused unchanged. The extra atomic SQL fence is the only write
   // admission: same sample, identity, head, roster exclusivity, expiry.
+  const timing=(batchStart,batchMs)=>({sampleRoundTripMs:Math.round(sampleReturn-sampleStart),
+   prepareToSendMs:batchStart===null?null:Math.round(batchStart-sampleReturn),batchRoundTripMs:batchMs});
   const advance=createLakePatrol({trial:a,db,world:g.world,digest:g.digest,sessionActor:async()=>ticket,
+   // The authoritative prepareLake read precedes the physical writer sample.
+   // Reuse only that exact server-owned snapshot. The unchanged final SQL
+   // transaction still compares the current person, foot, world and session.
+   // Avoid an extra network read inside the 100 ms sample-to-commit fence.
+   preparedFoot:t=>t===ticket?{...from,uid:a.uid,cid:a.cid,generation:a.generation,
+    world_epoch:from.epoch,lease:null}:null,
+   observeCommit:({batchStart,batchMs,batchResults,committedFoot})=>{
+    if(this.lakeRun===run&&committedFoot.seq===from.seq+1&&committedFoot.version===from.version+1)
+     run.committed={...q,from:{...from,...committedFoot},person:JSON.parse(committedFoot.person)};
+    this.lakeTiming={...timing(batchStart,batchMs),committed:true,d1:batchMeta(batchResults)};
+   },
+   observeFailure:async({phase,category,sample,batchStart,batchMs})=>{
+    this.lakeTiming={...timing(batchStart,batchMs),committed:false,d1:null};
+    this.lakeDiagnostic={phase,category,batchMs,postFailureSampleAgeMs:null,postFailureStateMatches:null};
+    const proof=sample?.d1Proof;
+    const row=proof&&await db.prepare(`SELECT ${wall}-wall_ms AS age FROM isolated_clock_physical_sample
+      WHERE singleton=1 AND sample_id=? AND domain=? AND epoch=? AND revision=?`)
+      .bind(proof.sampleId,a.domain,from.epoch,from.revision).first();
+    // Read-only comparison AFTER the transaction has failed; the real guard
+    // is unchanged. This is not a historical claim about the writer instant.
+    const gate=stateFence(ticket,from,from,run.session);
+    const state=gate&&await db.prepare(`SELECT CASE WHEN
+      EXISTS(SELECT 1 FROM world63_bus_motion WHERE uid=? AND cid=? AND generation=? AND world_epoch=?
+       AND topology=? AND revision=? AND lease IS NULL AND seq=? AND receipt=? AND x=? AND y=? AND world_ms=? AND motion_ms=?)
+      AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND body=?)
+      AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)${gate.sql}
+      THEN 1 ELSE 0 END AS same`).bind(a.uid,a.cid,a.generation,from.epoch,from.topology,from.revision,
+       from.seq,from.receipt,from.x,from.y,from.world_ms,from.motion_ms,a.uid,from.person,from.version,from.processed,...gate.args).first();
+    this.lakeDiagnostic={phase,category,batchMs,postFailureSampleAgeMs:Number.isSafeInteger(row?.age)?row.age:null,
+     postFailureStateMatches:state?.same===1?true:state?.same===0?false:null};
+   },
    clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),allowAdjacent:m=>allowAdjacent(g.world,m),commitFence:({a,row})=>commitFence(a,row,from,run.session)});
   if(!advance)return {ok:false,code:'lake-surface-unavailable'};
   return advance(ticket,env,{direction,sequence:from.seq+1})
@@ -196,12 +270,43 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     }
     this.lakeBusy=true;
     let r;try{r=await this.tick(run)}finally{this.lakeBusy=false}
-    if(!r.ok){reason=r.code;break}
+    if(!r.ok){
+     reason=r.code;
+     // A failed writer transaction may be re-evaluated only when the
+     // exact state/identity/session/sample proof still matches AFTER the
+     // failure. Never replay the old physical sample or movement. The
+     // next tick acquires a NEW writer-clock sample; a >250ms interval is
+     // only a stationary rebind. Any state conflict or uncertain DB error
+     // remains terminal. Budget persists across held-control windows.
+     const d=this.lakeDiagnostic;
+     if(r.code==='unconfirmed'&&d?.phase==='commit'&&d.category==='society-conflict'&&
+        d.postFailureStateMatches===true&&d.postFailureSampleAgeMs>100&&
+        (run.recoveries??0)<4&&(run.consecutiveRecoveries??0)<2&&
+        performance.now()+30<run.deadline&&this.lakeRun===run){
+      run.recoveries=(run.recoveries??0)+1;
+      run.consecutiveRecoveries=(run.consecutiveRecoveries??0)+1;
+      this.lakeRecovery={resampled:run.recoveries,recovered:run.recovered??0};
+      this.lakeDiagnostic=null;run.nextStart=performance.now()+15;continue
+     }
+     break
+    }
     if(r.skip)continue;
-    run.sequence=r.sequence;
+    if(run.consecutiveRecoveries){
+     run.recovered=(run.recovered??0)+1;run.consecutiveRecoveries=0;
+     this.lakeRecovery={resampled:run.recoveries,recovered:run.recovered};
+    }
+    if(!r.windowError)this.lakeDiagnostic=null;reason='window-ended';run.sequence=r.sequence;
     if(r.assist==='returning')run.help=true;
     if(r.assist==='ashore'||r.zone==='dry'&&run.wet){reason='ashore';break}
     if(r.zone!=='dry')run.wet=true;
+    if(r.windowError){reason=r.windowError;break}
+    if(placedLakeEnabled(this.outer)){
+     // A placed request can be much longer than a local tick. Complete
+     // one directional window on dry/shore so the next actual command
+     // can immediately be accepted; deep-water hold/help remains live.
+     if(r.zone!=='deep'&&!run.help){reason='window-ended';break}
+     run.nextStart=performance.now()+350;
+    }
    }
   }catch{reason='lake-tick-unavailable'}
   finally{if(this.lakeRun===run){this.lakeRun=null;this.lakeReason=reason}}
@@ -215,8 +320,18 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   }
   if(u.origin!=='https://isolated-motion.internal'||u.search||req.headers.get('X-Xile-Map-Mode')!=='national-63')return fail('invalid-lake-intent',400);
   if(!['GET','POST'].includes(req.method))return fail('method',405);
-  if(this.fencedBusy||this.lakeBusy)return fail('owner-busy');
-  this.lakeBusy=true;
+  // A remote window does not use local mutable map/foot state; permit
+  // a read-only authoritative snapshot while it is in flight without
+  // unlocking or changing the mutating owner. All POSTs remain serialized.
+  const placedBusy=placedLakeEnabled(this.outer)&&this.lakeBusy&&!!this.lakeRun&&!this.fencedBusy;
+  const inFlightRead=placedBusy&&req.method==='GET';
+  // A rescue request is high priority and only records intent, never a
+  // coordinate or a life change. The current remote frame remains fenced.
+  const queued=placedBusy&&req.method==='POST'?await intent(req.clone()):null;
+  const inFlightHelp=queued?.op==='help'&&!!this.lakeRun;
+  const inFlightAccess=inFlightRead||inFlightHelp;
+  if(this.fencedBusy||this.lakeBusy&&!inFlightAccess||inFlightAccess&&this.lakeReadBusy)return fail('owner-busy');
+  if(inFlightAccess)this.lakeReadBusy=true;else this.lakeBusy=true;
   try{
    const raw=token(req);if(!raw)return fail('session',403);
    const session=await hash(raw),q=await this.prepareLake(session);
@@ -227,35 +342,50 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    const water=lakeFooting(tile,from.x,from.y);
    const res=await this.outer.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
    if(!res.ok)return fail('lake-clock-unavailable');
-   const clock=await res.json();
+   let clock=await res.json();
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
    const condition=sceneCondition(person,clock.worldMs,true);
-   if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
-    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,assisting:!!this.lakeRun?.help||
-    !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
-   const m=await intent(req);if(!m)return fail('invalid-lake-intent',400);
-   if(m.sequence!==from.seq)return fail('stale-control');
-   if(this.lakeRun&&(this.lakeRun.session!==session||this.lakeRun.sequence!==from.seq))return fail('lake-owner-active');
+   if(req.method==='GET'){
+    const active=this.lakeRun;
+    if(active?.session===session&&from.seq>=(active.observedSequence??active.sequence))active.observedSequence=from.seq;
+    return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
+     approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun&&!inFlightRead?null:this.lakeTiming,recovery:this.lakeRun?null:this.lakeRecovery,assisting:!!this.lakeRun?.help||
+     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
+   }
+   const m=queued??await intent(req);if(!m)return fail('invalid-lake-intent',400);
+   // Only rescue is non-positional. Accept a recent exact sequence that
+   // THIS authenticated run actually returned, if its actual current foot
+   // is still water. All steering and other requests require current seq.
+   const observedHelp=placedLakeEnabled(this.outer)&&m.op==='help'&&this.lakeRun?.session===session&&
+    this.lakeRun.observedSequence===m.sequence&&from.seq>=m.sequence&&from.seq-m.sequence<=12&&!!water;
+   if(m.sequence!==from.seq&&!observedHelp)return fail('stale-control');
+   if(this.lakeRun&&(this.lakeRun.session!==session||(!inFlightHelp&&this.lakeRun.sequence!==from.seq)||(inFlightHelp&&this.lakeRun.sequence>from.seq)))return fail('lake-owner-active');
    if(m.op==='disconnect'){this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false})}
    if(m.op==='help'&&!water)return fail('not-in-water');
    if(approach&&m.direction!==approach.direction)return fail('park-approach-direction-required');
-   const input={direction:m.direction??'hold',at:clock.motionMs};
-   const prior=this.lakeRun;
+   const prior=this.lakeRun,runId=prior?.runId??crypto.randomUUID();
+   const input={direction:m.direction??'hold',at:clock.motionMs,fresh:true};
+   if(inFlightHelp){
+    if(!prior||prior.session!==session||!water)return fail('lake-owner-active');
+    prior.input=input;prior.help=true;
+    return reply({ok:true,running:true,sequence:from.seq,queuedHelp:true},202)
+   }
    if(prior){prior.input=input;if(m.op==='help')prior.help=true}
    // Only a new, fully authenticated command matching the committed sequence
    // may carry the existing live run into another request's bounded window.
    // GET never renews; re-use the deadline and due time, not a replayed dt.
    if(!prior||prior.attempts>=50&&performance.now()<prior.deadline){
     if(typeof this.ctx.waitUntil!=='function')return fail('no-scheduler',503);
-    const run={session,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
+    const run={session,runId,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
      !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:prior?.wet||!!water,
-     attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000};
-    this.lakeRun=run;
+     attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000,committed:q,
+     recoveries:prior?.recoveries??0,consecutiveRecoveries:prior?.consecutiveRecoveries??0,recovered:prior?.recovered??0};
+    this.lakeRun=run;this.lakeDiagnostic=null;this.lakeTiming=null;this.lakeRecovery=prior?this.lakeRecovery:null;
     try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=prior;return fail('no-scheduler',503)}
    }
    return reply({ok:true,running:true,sequence:from.seq},202)
   }catch{return fail('lake-unavailable',503)}
-  finally{this.lakeBusy=false}
+  finally{if(inFlightAccess)this.lakeReadBusy=false;else this.lakeBusy=false}
  }
 }
 

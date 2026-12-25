@@ -21,9 +21,10 @@ const bounded=(p,a)=>p.cid===a.cid&&(p.generation??1)===a.generation&&integer(p.
  !p.incident&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.combatKnockdown&&!p.ride&&!p.tram&&!p.busRide&&!p.railJourney&&
  !p.metro2Journey&&!p.coastRide&&!p.serverDrive&&!['custody','criminalHold','sentence'].includes(p.armory?.case?.stage);
 
-export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence,allowAdjacent}={}){
+export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,commitFence,allowAdjacent,preparedFoot,observeFailure,observeCommit}={}){
  if(!national||!trial?.uid||!trial.cid||!integer(trial.generation)||!trial.generation||
     !db?.prepare||!db.batch||typeof sessionActor!=='function'||typeof clearPath!=='function'||
+    preparedFoot!==undefined&&(typeof preparedFoot!=='function'||typeof commitFence!=='function')||
     !/^[0-9a-f]{64}$/.test(digest)||!world?.at)return null;
  const {uid,cid,generation}=trial;
  const [u,v]=parkLakeSurface,left=(coreI+1)*width,top=streetTop(coreJ+1);
@@ -42,8 +43,9 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
      !Object.hasOwn(intent,'sequence')||!Object.hasOwn(intent,'direction')||
      typeof intent.direction!=='string'||!Object.hasOwn(vectors,intent.direction))return fail('invalid-intent');
   const {sequence,direction}=intent;
+  let phase='read',sample=null,batchStart=null;
   try{
-   const a=await sessionActor(request,env),c=a?.clock;
+   const a=await sessionActor(request,env),c=a?.clock;sample=c;
    if(!a?.ok||!integer(a.expectedVersion)||!a.expectedVersion||a.uid!==uid||a.cid!==cid||a.generation!==generation||!a.worldEpoch||
       !waterClockRunning(c)||!integer(c.motionMs)||!integer(a.expectedVersion+1))return fail('trial-inactive');
    // processWorld may simulate a no-op without writing a new world head.
@@ -51,12 +53,16 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    const head=a.lakeTick?.persistedAt??c.worldMs;
    if(!integer(head)||head>c.worldMs||a.lakeTick&&a.lakeTick.evaluatedAt!==c.worldMs)return fail('stale-simulation');
    const keys=[uid,cid,generation,a.worldEpoch,digest,c.revision];
-   const row=await db.prepare(`SELECT m.*,e.body AS person FROM world63_bus_motion m
+   const cached=preparedFoot?.(a);
+   const row=preparedFoot?cached:await db.prepare(`SELECT m.*,e.body AS person FROM world63_bus_motion m
     JOIN society_entities e ON e.kind='people' AND e.entity_id=m.uid
     JOIN society_world w ON w.singleton=1 AND e.revision<=w.version
     WHERE m.uid=? AND m.cid=? AND m.generation=? AND m.world_epoch=? AND m.topology=? AND m.revision=?
     AND m.lease IS NULL AND w.version=? AND json_extract(w.body,'$.now')=? AND json_extract(w.body,'$.format')=2`)
     .bind(...keys,a.expectedVersion,head).first();
+   if(preparedFoot&&(!row||row.uid!==uid||row.cid!==cid||row.generation!==generation||
+      row.world_epoch!==a.worldEpoch||row.topology!==digest||row.revision!==c.revision||row.lease!==null||
+      row.version!==a.expectedVersion||row.processed!==head))return fail('prepared-foot-mismatch');
    if(!row||!integer(row.seq)||row.seq+1!==sequence||!integer(row.world_ms)||!integer(row.motion_ms)||
       !integer(row.x)||!integer(row.y))return fail('missing-or-stale-foot');
    const p=JSON.parse(row.person);
@@ -93,6 +99,7 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    if(!resuming&&!start&&!end&&dx===0&&dy===0)return fail('dry-idle');
    const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)));
    for(let k=0;k<=count;k++)if(!safe(row.x+dx*k/count,row.y+dy*k/count))return fail('blocked');
+   phase='clearance';
    if(await clearPath(a,{x:row.x,y:row.y},{x,y})!==true)return fail('occupied');
    const receipt='lake:'+crypto.randomUUID();
    let next=p;
@@ -134,7 +141,9 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    // this factory capability or any SQL.
    const gate=commitFence?commitFence({a,row,head,version}):{sql:'',args:[]};
    if(!gate||typeof gate.sql!=='string'||!Array.isArray(gate.args))return fail('clock-fence-unavailable');
-   await db.batch([
+   phase='commit';
+   const nextBody=next===p?row.person:JSON.stringify(next);
+   const statements=[
     db.prepare(`INSERT INTO society_receipts VALUES('',?,'tick',0,CASE WHEN
      EXISTS(SELECT 1 FROM world63_bus_motion WHERE `+scope+` AND seq=? AND receipt=? AND x=? AND y=? AND world_ms=? AND motion_ms=?)
      AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND body=?)
@@ -144,11 +153,30 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
     db.prepare('UPDATE world63_bus_motion SET seq=?,receipt=?,world_ms=?,motion_ms=?,x=?,y=? WHERE '+scope)
      .bind(sequence,receipt,c.worldMs,c.motionMs,x,y,...keys),
     ...(next===p?[]:[db.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='people' AND entity_id=?")
-     .bind(version,JSON.stringify(next),uid)]),
+     .bind(version,nextBody,uid)]),
     db.prepare('UPDATE society_world SET version=? WHERE singleton=1').bind(version)
-   ]);
+   ];
+   batchStart=performance.now();
+   const batchResults=await db.batch(statements);
+   // Observe only after commit, never inside the sample-to-writer window.
+   // Telemetry cannot turn a committed action into a reported failure.
+   if(typeof observeCommit==='function'){
+    try{observeCommit({batchStart,batchMs:Math.round(performance.now()-batchStart),batchResults,
+      committedFoot:{seq:sequence,receipt,x,y,world_ms:c.worldMs,motion_ms:c.motionMs,person:nextBody,version}})}catch{}
+   }
    return {ok:true,sequence,x,y,zone:end?.kind??'dry',assist:saving?'returning':landed?'ashore':null,
     condition:sceneCondition(next,c.worldMs,true)};
-  }catch{return fail('unconfirmed')}
+  }catch(error){
+   if(typeof observeFailure==='function'){
+    const msg=String(error?.message??error);
+    const category=/society_conflict/i.test(msg)?'society-conflict':/constraint/i.test(msg)?'constraint':
+     /too many|limit/i.test(msg)?'limit':/timeout|timed out/i.test(msg)?'timeout':
+     /D1_ERROR|SQLITE|SQL logic/i.test(msg)?'database':'other';
+    // Only fixed categories, bounded durations and the same D1 sample wall.
+    // Never return an exception string, SQL, credentials or person data.
+    try{await observeFailure({phase,category,sample,batchStart,batchMs:batchStart===null?null:Math.round(performance.now()-batchStart)})}catch{}
+   }
+   return fail('unconfirmed')
+  }
  };
 }

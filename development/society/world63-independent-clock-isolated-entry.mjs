@@ -6,12 +6,13 @@ import {withIndependentBoard} from './world63-independent-board-owner.mjs';
 import {withIndependentArrival} from './world63-independent-arrival-owner.mjs';
 import {withIndependentAutoBoard} from './world63-independent-autoboard-owner.mjs';
 import {withIndependentAutoArrival} from './world63-independent-autoarrival-owner.mjs';
-import {withIndependentLake} from './world63-independent-lake-owner.mjs';
+import {IndependentLakeOwner,withIndependentLake} from './world63-independent-lake-owner.mjs';
 import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain} from './world63-isolated-independent-clock.mjs';
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
 import {continuousIsolatedWalkDispatch} from './world63-isolated-continuous-walk.mjs';
 import {withShoreProvenance,isolatedOwnerName} from './world63-isolated-shore-scene.mjs';
+import {acceptPlacedLakeTick,placedLakeRequest,createPlacedLakeExecutor} from './world63-placed-lake-writer.mjs';
 import {isolatedOwnerStub,dispatchScheduledShore,acceptScheduledShoreRPC} from './world63-isolated-shore-rpc.mjs';
 const Owner=withIndependentLake(withIndependentAutoArrival(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))))));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
@@ -42,11 +43,13 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  fetch(req){return this.proof.fetch(req)}
  alarm(){return this.dispatch.alarm?this.dispatch.alarm():this.owner.alarm()}
 }
+const placedTick=createPlacedLakeExecutor((ctx,scoped)=>new IndependentLakeOwner(ctx,scoped));
 export default {async scheduled(event,env){
   const result=await dispatchScheduledShore(event,env);
   if(!result.ok&&result.code!=='disabled-or-not-scheduled')throw Error(result.code)
- },async fetch(req,env){
+ },async fetch(req,env,ctx){
  try{
+  if(placedLakeRequest(req))return acceptPlacedLakeTick(req,env,b=>placedTick(b,env,ctx));
   if(env.WORLD63_EXCLUSIVE_ROLLOUT!=='single-pilot-isolated-v1'||env.XILE_DB||
     new URL(req.url).origin!=='https://isolated-motion.internal')return new Response('not-open',{status:404});
   if(!isolatedOwnerName(env))return new Response('not-open',{status:404});
