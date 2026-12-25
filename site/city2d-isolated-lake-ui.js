@@ -11,6 +11,14 @@ const meterOk=m=>m===null||m&&integer(m.value)&&integer(m.max)&&m.max>0&&m.value
 // map lake. The server coordinate must also belong to its designated tile.
 const inPilotPark=s=>s.x>=(coreI+1)*width&&s.x<(coreI+2)*width&&
  s.y>=streetTop(coreJ+1)&&s.y<streetTop(coreJ+2);
+// A shoreline start is a separate QA fixture, never inferred from the live
+// coordinate or a successful POST. Only render the fresh scoped GET receipt
+// from the protected same-origin gateway (signature verification is upstream).
+function shoreOriginLabel(o){
+ if(o?.kind!=='QA_SHORE_START_NOT_BIRTH_NOT_TRAVEL'||!integer(o.x)||!integer(o.y)||!inPilotPark(o)||
+    typeof o.receipt!=='string'||!/^qa-shore-start:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(o.receipt))return '';
+ return '隔离试点起点：湖岸 '+o.x+', '+o.y+'（服务器已核实；不是角色出生点，也不是步行或乘车抵达记录）。';
+}
 const approachDirs={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0]};
 function approachOk(s){
  const a=s.approach,d=approachDirs[a?.direction];
@@ -57,6 +65,7 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
  const canvas=el('canvas');canvas.width=480;canvas.height=320;canvas.style.cssText='width:100%;height:auto;display:block;background:#dfeddc';
  canvas.setAttribute('aria-label','隔离世界水域确认的位置');
  const position=el('output');position.setAttribute('aria-live','polite');
+ const origin=el('p');origin.hidden=true;
  const stats=el('div'),health=el('output'),healthBar=el('meter'),shield=el('output'),shieldBar=el('meter'),stamina=el('output','耐力：服务器尚未提供数值');
  healthBar.setAttribute('aria-label','生命值');shieldBar.setAttribute('aria-label','护盾值');
  const training=el('output'),message=el('p');message.setAttribute('role','status');
@@ -67,7 +76,7 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
   const b=button(label);directions.push([direction,b]);motion.append(b)
  }
  const help=button('请求返岸救援'),stop=button('停止本次水域操控'),check=button('重新核对位置与状态'),close=button('离开隔离水域（不写回普通地图）');
- dialog.append(title,explain,canvas,position,stats,message,motion,help,stop,check,close);doc.body.append(dialog);
+ dialog.append(title,explain,canvas,position,origin,stats,message,motion,help,stop,check,close);doc.body.append(dialog);
  let admission=null,checked,probe=null,life=null,state=null,asleep=!!doc.hidden,flight=null,timer=null;
  function clearTimer(){if(timer!==null){cancel(timer);timer=null}}
  function controls(){
@@ -80,6 +89,7 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
  }
  function valueBar(bar,m){bar.hidden=!m;if(m){bar.min=0;bar.max=m.max;bar.value=m.value}}
  function render(s,detail=''){
+  origin.textContent=shoreOriginLabel(s?.scenarioOrigin);origin.hidden=!origin.textContent;
   state=s;clearTimer();canvas.dataset.state=s?.zone??'unconfirmed';
   if(s){
    canvas.dataset.x=String(s.x);canvas.dataset.y=String(s.y);
