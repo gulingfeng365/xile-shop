@@ -7,7 +7,7 @@ import {appearance,uniforms} from './city2d-crowd.js';
 // address book and walking geometry; no tick or saved row per distant walker.
 import {width,originY,column,row} from './city2d-region.js';
 import {streetStops as coreStops,blocker} from './city2d-geometry.js';
-import {address,industries,resident,layouts,fixedWorkers} from './city2d-jobs.js';
+import {address,industries,resident,layouts,fixedWorkers,jobAt} from './city2d-jobs.js';
 import {areaAt} from './city2d-atlas.js';
 import {blockCoords} from './city2d-grid.js';
 import {findFootPath} from './city2d-journey-guide.js';
@@ -378,6 +378,33 @@ function insideStop(p,stop){
  const market=stop.room==='shop:1',place=mod(p.seed,market?12:21);
  return {x:market?104+place%5*110:108+place%7*99,y:market?204+Math.floor(place/5)*24:240+Math.floor(place/7)*35,step:0,dir:place%2?1:-1}
 }
+// A fixed NPC displayed at work must come from the same scoped company
+// roster as the existing economic identity. No new people, attendance
+// receipts, payroll rights or formal presence are inferred from scenery.
+function exactCivilianRoster(p,f,n){
+ return p.index!=null&&Number.isSafeInteger(p.index)&&p.id==='civic-'+p.index&&
+  p.index===p.firm*5+p.slot&&p.firm%12!==1&&f?.city===p.city&&f.sector===p.firm%12&&
+  n?.id===p.id&&n.index===p.index&&n.name===p.name;
+}
+function civilianWorksite(map,p,f,book){
+ const plotId='district-'+p.city+'-'+f.sector,lot=map.venues?.get(plotId);
+ return !f.sites?.length&&book.office.room===plotId+':1'&&lot&&!lot.closed&&
+  lot.city===p.city&&lot.sector===f.sector&&lot.use===industries[f.sector].use?plotId:null;
+}
+// Painted, walkable first-floor work positions already present in lobby().
+// The reception/teaching desk is not a clinical procedure, actual lesson,
+// attendance proof or a new workplace. Do not place a worker on an unknown
+// branch site or in an inaccessible tile (changed map geometry).
+function civilianWorkstation(map,p,f,n,book,phase,pos,cover,note,now){
+ if(!national||!exactCivilianRoster(p,f,n)||!f.open||f.sealed||cover||
+  note?.until>now||phase.index!==1||pos.room!==book.office.room)return null;
+ const plotId=civilianWorksite(map,p,f,book);
+ if(!plotId)return null;
+ const feet=[[f.sector===5?359:420,153],[107,244],[704,244],[107,297],[704,297]][p.slot];
+ if(!feet||blocker(pos.room,feet[0],feet[1],map,true))return null;
+ return {x:feet[0],y:feet[1],step:0,dir:p.slot%2?1:-1,
+  scheduledWorkstation:{kind:'legacy-scheduled-workstation',plotId,role:p.slot,formalPresence:false}};
+}
 function schoolDoor(map,city){
  if(city==null||!layouts[city])return;
  const {i,j}=address(city,5),tile=tileAt(map,i,j);
@@ -425,11 +452,20 @@ function occasionalLocate(map,p,now,rate=1.5){
   commuting:outing.active&&(outing.kind==='shift'||outing.kind==='travel'),
   greeting:'我是附近的'+p.job+'，现在'+outing.phase+'。'};
 }
-export function locate(map,p,now,companies,changes={},forDialogue=false){
+export function locate(map,p,now,companies,changes={},forDialogue=false,observedRoster=false){
  if(p.visitor)return visitorAt(tileAt(map,p.i,p.j),p,now,changes[p.id],delayAt(changes[p.id],now));
  if(p.occasional)return occasionalLocate(map,p,now);
  const f=companies[p.firm],n=f?.crew?.[p.slot];
+ // A scoped server roster can omit distant crews. In the nationwide scene
+ // this is unknown, not a licence to create an occupied civilian work slot.
+ // Legacy/offline previews and the independently governed police routine
+ // keep their established behavior.
+ // Internal legacy daybook uses raw household rows, not the public
+ // company DTO. The renderer explicitly asks for observed roster evidence.
+ if(national&&(observedRoster||companies.length)&&p.index!=null&&p.firm%12!==1&&
+  (observedRoster||f?.city!==undefined||f?.sector!==undefined)&&!exactCivilianRoster(p,f,n))return;
  if(n?.detained||n?.resting)return;
+ if(national&&exactCivilianRoster(p,f,n))p={...p,job:jobAt(f,p.slot).title};
  let addressBook=p.old?oldHomeRoute(map,p):p.index!=null?district(map,p.firm)[p.slot]:block(map,p.i,p.j);
  if(p.student&&addressBook){
   const school=schoolDoor(map,p.city);
@@ -439,6 +475,9 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  const note=changes[p.id],delay=delayAt(note,now);
  const phase=routinePhase(p,now,delay),k=phase.index;
  const inactive=f&&(!f.open||f.sealed);
+ // Without the mapped open worksite do not display an on-duty worker at
+ // an obsolete or closed venue. Branch relocation uses separate routing.
+ if(national&&exactCivilianRoster(p,f,n)&&!inactive&&k<=1&&!civilianWorksite(map,p,f,addressBook))return;
  const cover=!inactive&&n?.coverStart!=null&&now>=n.coverStart&&now<n.coverUntil*14400000;
  const stop=stage=>{
   const key=routeKeys[stage];
@@ -488,6 +527,8 @@ export function locate(map,p,now,companies,changes={},forDialogue=false){
  }
  const patrol=patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes);
  if(patrol)pos=patrol.pos;
+ const workstation=civilianWorkstation(map,p,f,n,addressBook,phase,pos,cover,note,now);
+ if(workstation)pos={...pos,...workstation};
  if(note?.until>now)pos.step=0;
  const waiting=verified&&pos.room===from.room&&pos.step===0&&(!trip||commuteRatio<0);
  const end=patrol?patrol.end:cover?addressBook.office:waiting?from:to;
@@ -520,7 +561,7 @@ export function nearbyRoutineReply(map,p,now,companies,changes,observer){
     ![observer.x,observer.y].every(Number.isFinite)||typeof observer.room!=='string')return null;
  const resident=identity(p.id);
  if(!resident)return null;
- const q=locate(map,resident,now,companies,changes,true);
+ const q=locate(map,resident,now,companies,changes,true,true);
  if(!q?.speech||q.room!==observer.room||![q.x,q.y].every(Number.isFinite))return null;
  const d=Math.hypot(q.x-observer.x,q.y-observer.y);
  if(d>95)return null;
@@ -574,7 +615,7 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
    const f=companies[p.firm],n=f?.crew?.[p.slot];
    if(phase.index%2&&phase.index!==3&&n?.coverStart==null&&!patrolWorker(p,f,n,phase))continue;
   }
-  const q=locate(map,p,now,companies,changes);
+  const q=locate(map,p,now,companies,changes,false,true);
   if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
  }
  return out;
