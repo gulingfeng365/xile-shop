@@ -10,9 +10,9 @@ const stateLabel={
  'employed-in-pilot':'试点已就业','placed-awaiting-identity-binding':'岗位已暂置，仍待身份绑定',
  'awaiting-identity-binding':'仍待身份绑定','seeking':'试点求职中'
 };
-const actionKeys=['seek-work','start-commute','advance-commute','check-in'];
-const actionLabels={'seek-work':'找工作（仅隔离试点）','start-commute':'开始隔离通勤','advance-commute':'推进通勤（模拟 8 秒）','check-in':'工作点签到（隔离）'};
-const retryLabels={'seek-work':'重试同一找工作请求','start-commute':'重试同一开始通勤请求','advance-commute':'重试同一推进通勤请求','check-in':'重试同一签到请求'};
+const actionKeys=['seek-work','start-commute','advance-commute','wait-for-shift','check-in'];
+const actionLabels={'seek-work':'找工作（仅隔离试点）','start-commute':'开始隔离通勤','advance-commute':'推进通勤（模拟 8 秒）','wait-for-shift':'等待排班（模拟最多 10 分钟）','check-in':'工作点签到（隔离）'};
+const retryLabels={'seek-work':'重试同一找工作请求','start-commute':'重试同一开始通勤请求','advance-commute':'重试同一推进通勤请求','wait-for-shift':'重试同一等待排班请求','check-in':'重试同一签到请求'};
 const phases={'home-interior':'住宅内','street':'街道步行','work-interior':'工作单位内','arrived':'已到工作点'};
 const metric=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
 const fmt=n=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n);
@@ -23,10 +23,13 @@ export function normalizeOccupationPilotScene(scene,id){
     !metric(scene.walkedMetres)||!metric(scene.routeMetres)||scene.walkedMetres>scene.routeMetres+0.01||
     !validCount(scene.waitMs)||!validCount(scene.seq)||!validCount(scene.crossedDoors)||
     !validCount(scene.sceneRevision)||typeof scene.confirmedOnDuty!=='boolean'||
-    scene.confirmedOnDuty&&scene.phase!=='arrived'||scene.externalTrafficSimulated!==false)return null;
+    scene.confirmedOnDuty&&scene.phase!=='arrived'||scene.waitingForShift===true&&(scene.phase!=='arrived'||scene.scheduledNow!==false||scene.confirmedOnDuty)||
+    scene.externalTrafficSimulated!==false)return null;
  return {phase:scene.phase,room:clean(scene.room,100),position:[...scene.position],walked:scene.walkedMetres,
   routeMetres:scene.routeMetres,waitMs:scene.waitMs,seq:scene.seq,crossedDoors:scene.crossedDoors,
-  revision:scene.sceneRevision,onDuty:scene.confirmedOnDuty};
+  revision:scene.sceneRevision,onDuty:scene.confirmedOnDuty,
+  waitingForShift:typeof scene.waitingForShift==='boolean'?scene.waitingForShift:null,
+  scheduledNow:typeof scene.scheduledNow==='boolean'?scene.scheduledNow:null};
 }
 export function normalizeOccupationPilot(raw){
  if(!raw||raw.scope!==iso||raw.formal!==false||raw.synthetic!==true||raw.ok!==true||
@@ -47,7 +50,8 @@ export function normalizeOccupationPilot(raw){
    const allow=op=>localCaps.includes(op)&&capabilities.includes(op);
    if(a.scene===null&&allow('start-commute'))actions.push('start-commute');
    if(scene&&scene.phase!=='arrived'&&!scene.onDuty&&allow('advance-commute'))actions.push('advance-commute');
-   if(scene&&scene.phase==='arrived'&&!scene.onDuty&&allow('check-in'))actions.push('check-in');
+   if(scene&&scene.phase==='arrived'&&!scene.onDuty&&scene.waitingForShift===true&&scene.scheduledNow===false&&allow('wait-for-shift'))actions.push('wait-for-shift');
+   if(scene&&scene.phase==='arrived'&&!scene.onDuty&&scene.waitingForShift===false&&scene.scheduledNow===true&&allow('check-in'))actions.push('check-in');
   }
   actors.push({id:a.localId,name:clean(a.name),state:clean(a.state,80),seek,actions,scene,sceneReason:clean(a.sceneReason,120),
    occupation:clean(a.occupation,80)??null,jobLabel:a.state!=='eligible-offer'?clean(a.jobLabel,80):null,
@@ -125,7 +129,7 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
   refresh.onclick=async()=>{if(!busy)await update(context)};
   if(operation){
    const actor=view.actors.find(a=>a.id===operation.selection);
-   if(!actor||!actor.actions.includes(operation.action)||operation.action==='advance-commute'&&actor.scene?.seq!==operation.seq)operation=null;
+   if(!actor||!actor.actions.includes(operation.action)||['advance-commute','wait-for-shift'].includes(operation.action)&&actor.scene?.seq!==operation.seq)operation=null;
   }
   for(const a of view.actors){
    const card=add(doc,body,'div');card.dataset.occupationPilotActor=a.id;
@@ -148,7 +152,10 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
     add(doc,section,'p','已模拟步行 '+fmt(s.walked)+' / '+fmt(s.routeMetres)+' 米');
     add(doc,section,'p','累计信号等待 '+fmt(s.waitMs/1000)+' 秒 · 步次 '+s.seq+' · 通过门 '+s.crossedDoors);
     add(doc,section,'p',s.onDuty?'隔离场景已核验实际到岗':'隔离场景尚未核验到岗');
-    add(doc,section,'small','每次推进为专用测试时钟的8秒物理步，不是官网自然时间；不模拟外部车辆，不是实际授课或工资结算。');
+    if(s.waitingForShift===true)add(doc,section,'p','提前到达，等待排班。等待不计出勤或工资；每次最多推进10分钟专用时钟，不增加步行。');
+    else if(s.phase==='arrived'&&s.scheduledNow===true&&!s.onDuty)add(doc,section,'p','班次已开始，仍需在隔离工作点签到。');
+    else if(s.phase==='arrived'&&s.scheduledNow===null)add(doc,section,'p','班次状态未核验，不能签到。');
+    add(doc,section,'small','移动推进是专用测试时钟的8秒物理步；排班等候由服务器推进，不是官网自然时间。不模拟外部车辆，不是实际授课或工资结算。');
    }
    for(const op of a.actions){
     const retry=operation?.selection===a.id&&operation?.action===op;
