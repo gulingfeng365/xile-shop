@@ -81,6 +81,7 @@ test('actual candidate cleaner appointment, verified workplace arrival, physical
  assert.equal((await cl.dispose(req('dispose'))).replayed,true);assert.equal((await cl.dispose(req('dispose-again'))).ok,false);
  const current=await cl.view(localId);assert.ok(current.ok,current.code);assert.equal(current.job.completed,true);assert.equal(current.service.label,'清洁及废弃物交接');
  assert.equal(n(f,'pop_pilot_duty_receipt'),2);const event=f.sqlite.prepare("SELECT * FROM pop_pilot_duty_receipt WHERE kind='service'").get();assert.equal(event.cid,f.who.cid);assert.equal(event.reference_key,'cleaning:cleaning-floor-1');
+ f.sqlite.exec("UPDATE pop_pilot_duty_receipt SET employer_rev=employer_rev+1 WHERE kind='service'");assert.equal((await cl.view(localId)).ok,false);
  assert.equal((await f.economy.readTrial()).wagesPaid,0);console.log('cleaner actual commute metres=',v.walkedMetres,'cleaning dirt60->0 cloth3->0, bag1->0, held0, delivered60');
 });
 test('mixed root schema and unauthorized work order or forged coordinates never mutate cleaning ledger',async t=>{
