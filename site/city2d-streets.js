@@ -212,10 +212,12 @@ export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable}){
  }
  candidates.sort((a,b)=>a.d-b.d);
  if(!candidates.length)return null;
- // Do not send an already crossing pedestrian down a different long
- // lane if a vehicle is temporarily occupying the nearest safe exit.
- const near=candidates.filter(q=>q.d<=candidates[0].d+16);
- const open=near.find(q=>edgePassable(x,y,...q.point));
+ // Prefer the nearest swept exit. If it is occupied, another already
+ // surveyed, bounded exit on this same zebra is safer than waiting in a
+ // motor lane. Every candidate above has passed the full ground sweep,
+ // unmarked-road limit and connected pavement check (at most 192 units).
+ // Never ignore a vehicle or invent a crossing when all exits are blocked.
+ const open=candidates.find(q=>edgePassable(x,y,...q.point));
  return open?{point:open.point,waiting:false}:{point:null,waiting:true}
 }
 
