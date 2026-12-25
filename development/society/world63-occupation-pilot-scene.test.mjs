@@ -96,7 +96,7 @@ test('approved private early commute and no-work waiting reach exact shift start
  let v=(await f.a.startCommute(req('early'))).scene;assert.ok(v);
  for(let i=0;i<100&&v.phase!=='arrived';i++){const next=await f.a.advanceCommute(req('walk:'+i));assert.ok(next.ok,next.code);v=next.scene;}
  assert.equal(v.phase,'arrived');assert.equal((await f.a.view(localId)).scene.waitingForShift,true);assert.equal((await f.a.view(localId)).scene.scheduledNow,false);assert.ok(v.worldMs<Date.UTC(2026,11,25,0));const feet=[v.x,v.y],walked=v.walkedMetres;
- assert.equal((await f.a.checkIn(req('before-shift'))).ok,false);assert.equal(n(f,'pop_pilot_duty_receipt'),0);
+ const changes=f.sqlite.prepare('SELECT total_changes() n').get().n;assert.equal((await f.a.checkIn(req('before-shift'))).ok,false);assert.equal(n(f,'pop_pilot_duty_binding'),0);assert.equal(n(f,'pop_pilot_duty_receipt'),0);assert.equal(f.sqlite.prepare('SELECT total_changes() n').get().n,changes);
  for(let i=0;i<10&&v.worldMs<Date.UTC(2026,11,25,0);i++){
   const next=await f.a.waitForShift(req('wait:'+i));assert.ok(next.ok,next.code);assert.ok(next.scene.worldMs-v.worldMs<=600000);v=next.scene;
   assert.deepEqual([v.x,v.y],feet);assert.equal(v.walkedMetres,walked);assert.equal(n(f,'pop_pilot_duty_receipt'),0);
