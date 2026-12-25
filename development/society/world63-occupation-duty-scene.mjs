@@ -86,15 +86,18 @@ export function readDutySceneMember(map,q,readers){
 // Bounded candidates must be furnished by the regional owner's spatial index,
 // never enumerate the national population. Conflicting cid/id mappings are
 // removed in full, not resolved by picking whichever claimant came first.
-export function projectDutyViewport(map,q,candidates,readers){
- if(!ctx(q)||!Array.isArray(candidates)||candidates.length>48||!ni(q.city,0,towns.length-1)||!str(q.room)||!Array.isArray(q.bounds)||q.bounds.length!==4||!q.bounds.every(Number.isFinite))return [];
- const [x0,y0,x1,y1]=q.bounds;if(x0>x1||y0>y1)return [];
- const rows=[...new Set(candidates)].map(index=>readDutySceneMember(map,{...q,index},readers)).filter(v=>v.ok);
- const ids=new Map(),cids=new Map();
- for(const v of rows){ids.set(v.id,(ids.get(v.id)||0)+1);cids.set(v.cid,(cids.get(v.cid)||0)+1)}
- return rows.filter(v=>ids.get(v.id)===1&&cids.get(v.cid)===1&&v.city===q.city&&v.room===q.room&&x0<=v.x&&v.x<=x1&&y0<=v.y&&v.y<=y1);
+function visibleBounds(q,candidates){
+ return ctx(q)&&Array.isArray(candidates)&&candidates.length<=48&&ni(q.city,0,towns.length-1)&&str(q.room)&&Array.isArray(q.bounds)&&q.bounds.length===4&&q.bounds.every(Number.isFinite)&&q.bounds[0]<=q.bounds[2]&&q.bounds[1]<=q.bounds[3];
 }
-
+function localRows(map,q,candidates,readers){
+ const rows=[...new Set(candidates)].map(index=>readDutySceneMember(map,{...q,index},readers)).filter(v=>v.ok),ids=new Map(),cids=new Map();
+ for(const v of rows){ids.set(v.id,(ids.get(v.id)||0)+1);cids.set(v.cid,(cids.get(v.cid)||0)+1)}
+ return rows.filter(v=>ids.get(v.id)===1&&cids.get(v.cid)===1);
+}
+const inBounds=(v,q)=>v.city===q.city&&v.room===q.room&&q.bounds[0]<=v.x&&v.x<=q.bounds[2]&&q.bounds[1]<=v.y&&v.y<=q.bounds[3];
+export function projectDutyViewport(map,q,candidates,readers){
+ return visibleBounds(q,candidates)?localRows(map,q,candidates,readers).filter(v=>inBounds(v,q)):[];
+}
 // D1 readers can be asynchronous; take the current version before/after the
 // read set, without turning per-query results from different epochs into one
 // actor. identityRows from the roster bridge alone NEVER grant employment.
@@ -122,4 +125,25 @@ export async function readDutySceneMemberAsync(map,q,readers){
   if(!bound(after)||after.sceneRevision!==before.sceneRevision)return closed('snapshot-changed');
   return calc(map,q,{readIdentity:()=>id,readAssignment:()=>a,readEmployer:()=>e,readPresence:()=>p,readAttendance:()=>attendance,readJourney:()=>journey});
  }catch{return closed('read-unavailable')}
+}
+
+// Merge into an already bounded routineScene. Source rows include all valid
+// subjects from this neighborhood, INCLUDING those just proven to be in a
+// different room; otherwise an obsolete interpolated copy survives upstairs.
+// Missing authoritative evidence leaves the old style alone and confers no
+// job/attendance state. This function does not mutate the user's old save.
+export function overlayDutyScene(map,q,candidates,readers,ordinary){
+ if(!Array.isArray(ordinary)||ordinary.length>512)throw new TypeError('bounded existing scene required');
+ const fallback=()=>ordinary.filter((v,i,l)=>!str(v?.id)||l.findIndex(x=>x?.id===v.id)===i);
+ if(!visibleBounds(q,candidates))return fallback();
+ const safe=localRows(map,q,candidates,readers),replacedIds=new Set(safe.map(v=>v.id)),replacedCids=new Set(safe.map(v=>v.cid));
+ const remaining=fallback().filter(v=>!replacedIds.has(v.id)&&!replacedCids.has(v.cid));
+ for(const v of safe){
+  if(!inBounds(v,q))continue;
+  const visual=ordinary.find(o=>o.id===v.id&&(!o.cid||o.cid===v.cid));
+  // Only borrow visual fields, never stale activity, action buttons or actor ids.
+  const art=visual?Object.fromEntries(['name','color','hair','appearance','dir','step'].filter(k=>Object.hasOwn(visual,k)).map(k=>[k,visual[k]])):{};
+  remaining.push({...art,...v});
+ }
+ return remaining;
 }
