@@ -345,11 +345,20 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    let clock=await res.json();
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
    const condition=sceneCondition(person,clock.worldMs,true);
-   if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
-    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun&&!inFlightRead?null:this.lakeTiming,recovery:this.lakeRun?null:this.lakeRecovery,assisting:!!this.lakeRun?.help||
-    !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
+   if(req.method==='GET'){
+    const active=this.lakeRun;
+    if(active?.session===session&&from.seq>=(active.observedSequence??active.sequence))active.observedSequence=from.seq;
+    return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
+     approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun&&!inFlightRead?null:this.lakeTiming,recovery:this.lakeRun?null:this.lakeRecovery,assisting:!!this.lakeRun?.help||
+     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
+   }
    const m=queued??await intent(req);if(!m)return fail('invalid-lake-intent',400);
-   if(m.sequence!==from.seq)return fail('stale-control');
+   // Only rescue is non-positional. Accept a recent exact sequence that
+   // THIS authenticated run actually returned, if its actual current foot
+   // is still water. All steering and other requests require current seq.
+   const observedHelp=placedLakeEnabled(this.outer)&&m.op==='help'&&this.lakeRun?.session===session&&
+    this.lakeRun.observedSequence===m.sequence&&from.seq>=m.sequence&&from.seq-m.sequence<=12&&!!water;
+   if(m.sequence!==from.seq&&!observedHelp)return fail('stale-control');
    if(this.lakeRun&&(this.lakeRun.session!==session||(!inFlightHelp&&this.lakeRun.sequence!==from.seq)||(inFlightHelp&&this.lakeRun.sequence>from.seq)))return fail('lake-owner-active');
    if(m.op==='disconnect'){this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false})}
    if(m.op==='help'&&!water)return fail('not-in-water');

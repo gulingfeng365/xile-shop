@@ -52,14 +52,20 @@ test('private placed service executes actual writer clock and motion near SQLite
    const post=await owner.fetch(new Request(origin+lakePath,{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({op:'steer',direction:'north',sequence:cursor().seq})}));
    assert.equal(post.status,409);liveRead=true;
   }
+  let observation=null,helpHeaders=null;
   if(queueNext&&!queuedHelp){
-   const origin='https://isolated-motion.internal',headers={origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63','content-type':'application/json'};
-   const help=await owner.fetch(new Request(origin+lakePath,{method:'POST',headers,body:JSON.stringify({op:'help',sequence:cursor().seq})}));
+   const origin='https://isolated-motion.internal';helpHeaders={origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63','content-type':'application/json'};
+   const get=await owner.fetch(new Request(origin+lakePath,{headers:helpHeaders}));
+   assert.equal(get.status,200);observation=(await get.json()).sequence;
+  }
+  const res=await acceptPlacedLakeTick(req,env,b=>{calls++;if(b.help)sawHelp=true;return executor(b,env,{})});
+  if(observation!==null){
+   assert.ok(cursor().seq>observation&&cursor().seq-observation<=12,'real intervening physical commits');
+   const help=await owner.fetch(new Request(helpHeaders.origin+lakePath,{method:'POST',headers:helpHeaders,body:JSON.stringify({op:'help',sequence:observation})}));
    assert.equal(help.status,202,await help.clone().text());
    assert.equal((await help.json()).queuedHelp,true);assert.equal(owner.lakeBusy,true);
    queuedHelp=true;
   }
-  const res=await acceptPlacedLakeTick(req,env,b=>{calls++;if(b.help)sawHelp=true;return executor(b,env,{})});
   await pause(40);return res
  }};
  const ownerEnv=independentIsolatedClockEnv({...env,WORLD63_PRIVATE_SIM_DB:transport(local,()=>90),
@@ -101,5 +107,5 @@ test('private placed service executes actual writer clock and motion near SQLite
   'X-Xile-Map-Mode':'national-63','content-type':'application/json'},body:JSON.stringify({op:'steer',direction:'north',sequence:cursor().seq})});
  const started=await owner.fetch(again);assert.equal(started.status,202,await started.text());await jobs.at(-1);
  assert.equal(queuedHelp,true);assert.equal(sawHelp,true);
- t.diagnostic('authenticated in-flight help was accepted and forwarded to the next physical placed window');
+ t.diagnostic('authenticated in-flight help at a previously observed sequence was accepted after real commits and forwarded to the next physical placed window');
 });

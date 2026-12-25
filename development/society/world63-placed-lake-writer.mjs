@@ -51,8 +51,8 @@ export async function sendPlacedLakeTick(env,run){
   if(!res.ok)return fail('placed-writer-rejected');
   const v=await res.json(),r=v?.result;
   if(!r||typeof r.ok!=='boolean'||r.ok&&!r.skip&&(!nat(r.steps)||r.steps<1||r.steps>6||
-    r.sequence!==run.sequence+r.steps||!nat(r.x)||!nat(r.y))||!r.ok&&typeof r.code!=='string'||
-    v.acceptedAt!==undefined&&(!nat(v.acceptedAt)||v.acceptedAt<run.input.at))return fail('placed-writer-response');
+    r.sequence!==b.sequence+r.steps||!nat(r.x)||!nat(r.y))||!r.ok&&typeof r.code!=='string'||
+    v.acceptedAt!==undefined&&(!nat(v.acceptedAt)||v.acceptedAt<b.at))return fail('placed-writer-response');
   return {result:r,acceptedAt:v.acceptedAt,diagnostic:v.diagnostic??null,timing:v.timing?{...v.timing,serviceRoundTripMs:Math.round(performance.now()-start)}:null}
  }catch{return fail('placed-writer-transport')}
 }
