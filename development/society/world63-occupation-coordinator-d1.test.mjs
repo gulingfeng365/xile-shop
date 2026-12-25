@@ -82,7 +82,8 @@ test('real portable identity + D1 ledger: named hiring atomically binds existing
  const other=await f.coordinator.careerOptions(f.db,scope,b.localId);assert.equal(other.state,'no-eligible-offer');
  assert.equal((await f.coordinator.seekWork(f.db,scope,{requestId:'seek-b',selection:b.localId})).ok,false);
  const current=await f.economy.readAssignmentForPilot(hired.assignmentId);assert.equal(current.cid,a.cid);assert.equal(current.roleKey,'base:0');
- assert.equal((await f.coordinator.careerOptions(f.db,scope,a.localId)).state,'employed-in-pilot');
+ const fresh=await f.coordinator.careerOptions(f.db,scope,a.localId);assert.equal(fresh.state,'employed-in-pilot');
+ assert.equal(fresh.jobLabel,'教师');assert.equal(fresh.wageOffer,30);assert.equal(fresh.currency,'联邦币');
  const final=await f.economy.readTrial();assert.equal(final.placements,1);assert.equal(final.assigned,1);assert.equal(final.wagesPaid,0);
  const g=(await f.economy.careerSnapshot()).population(city,districtId);assert.equal(g.counts.unemployed,1);assert.equal(g.population,populationGroup(plan,city,districtId).population);
  assert.equal(f.sql.prepare('SELECT count(*) n FROM pop_pilot_economy_receipts').get().n,1);
