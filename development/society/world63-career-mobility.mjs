@@ -18,17 +18,20 @@ function validPolicy(p) {
   return p && int(p.minAge,0,120) && int(p.minEducation,0,20) && int(p.minExperience) && int(p.rank) &&
     int(p.openings) && int(p.capacity,p.openings) && Array.isArray(p.certificates) && p.certificates.every(str);
 }
-function validEmployer(e){
+function validEmployer(e,catalog=[]){
   return e?.scope===occupationScope && e.kind==='employer' && e.existing===true && typeof e.open==='boolean' && str(e.id) &&
     int(e.city,0,62) && str(e.districtId) && int(e.sector,0,11) && int(e.revision,1) && e.currency==='联邦币' &&
     int(e.capacity) && int(e.availableVacancies,0,e.capacity) && Array.isArray(e.approvedRoles) && unique(e.approvedRoles) &&
-    e.approvedRoles.every(k=>str(k)&&occupationRole(e,k)&&int(e.wageOffers?.[k])&&validPolicy(e.careerRoles?.[k]));
+    e.approvedRoles.every(k=>str(k)&&occupationRole(e,k,catalog)&&int(e.wageOffers?.[k])&&validPolicy(e.careerRoles?.[k]));
 }
 function valid(s){
+  const catalog=s?.roleCatalog??[];
+  if(!Array.isArray(catalog)||catalog.some(r=>!r||!str(r.key)||!r.key.startsWith('extra:')||!int(r.sector,0,11)||r.proposed!==true||!str(r.title)||!str(r.duty))||
+     !unique(catalog.map(r=>JSON.stringify([r.sector,r.key])))) return false;
   if(s?.scope!==careerScope || s.formal!==false || !str(s.epoch)||!int(s.revision)||!int(s.workingAge,1,120)||
      !int(s.retirementAge,s.workingAge+1,120)||!Array.isArray(s.groups)||!s.groups.length||!s.groups.every(validGroup)||
      !unique(s.groups.map(g=>JSON.stringify([g.city,g.districtId])))||!Array.isArray(s.employers)||
-     !s.employers.every(validEmployer)||!unique(s.employers.map(e=>e.id))||!Array.isArray(s.cohorts)||
+     !s.employers.every(e=>validEmployer(e,catalog))||!unique(s.employers.map(e=>e.id))||!Array.isArray(s.cohorts)||
      !s.cohorts.every(c=>c&&str(c.id))||!unique(s.cohorts.map(c=>c.id))) return false;
   const counts=new Map(),filled=new Map(),roles=new Map(); // Source cohort mass and materialized residents are disjoint.
   for(const c of s.cohorts){
@@ -55,7 +58,7 @@ function candidates(s,c,group,old){
     if(!e.open||!match(e,c))continue;
     const sectorRoom=c.status===key(e.sector)?c.count:group.jobs[e.sector]-group.counts[key(e.sector)];
     for(const roleKey of e.approvedRoles){
-      const p=e.careerRoles[roleKey], wage=e.wageOffers[roleKey],role=occupationRole(e,roleKey);
+      const p=e.careerRoles[roleKey], wage=e.wageOffers[roleKey],role=occupationRole(e,roleKey,s.roleCatalog);
       const count=Math.min(c.count,sectorRoom,p.openings,e===old?c.count:e.availableVacancies);
       if(!role || (old?.id===e.id&&c.job.roleKey===roleKey) || count<1 ||
          c.age<Math.max(s.workingAge,p.minAge)||c.age>=s.retirementAge || c.education<p.minEducation ||
@@ -129,7 +132,17 @@ export function planCareerTransition(snapshot,intent){
   }
   c.status=to;c.revision++;s.revision++;
   if(!valid(s))return bad('invariant-violation');
-  return {ok:true,next:s,receipt:{scope:careerScope,formal:false,epoch:s.epoch,revision:s.revision,
+  // A shared host must compare *all* source versions and consume any vacancy in the same transaction;
+  // this informational manifest is not itself permission to change payroll, employment, housing or identity.
+  const groupRefs=s.groups.filter((x,i)=>x.revision!==snapshot.groups[i].revision)
+    .map(x=>({city:x.city,districtId:x.districtId,expectedRevision:snapshot.groups.find(y=>match(y,x)).revision,nextRevision:x.revision}));
+  const employerRefs=s.employers.filter((x,i)=>x.revision!==snapshot.employers[i].revision)
+    .map(x=>({id:x.id,expectedRevision:snapshot.employers.find(y=>y.id===x.id).revision,nextRevision:x.revision}));
+  const transfer={people:n,from:old?{employerId:old.id,roleKey:snapshot.cohorts.find(x=>x.id===source.id).job.roleKey}:null,
+    to:offer?{employerId:offer.e.id,roleKey:offer.roleKey,wageOffer:offer.wage,currency:'联邦币'}:null};
+  const guard={epoch:s.epoch,marketRevision:snapshot.revision,sourceCohortId:source.id,sourceCohortRevision:intent.cohortRevision,
+    groups:groupRefs,employers:employerRefs};
+  return {ok:true,next:s,receipt:{scope:careerScope,formal:false,epoch:s.epoch,revision:s.revision,guard,transfer,
     sourceCohortId:source.id,remainingSource:c===source?0:source.count,cohortId:c.id,cohortRevision:c.revision,count:n,reason,from:before,to,city:c.city,districtId:c.districtId,
     employerId:c.job?.employerId??null,roleKey:c.job?.roleKey??null,wageOffer:c.job?.wage??null,paid:0}};
 }
@@ -164,7 +177,7 @@ export function isolatedCareerMarket(db,seed){
 
 // Bridge from a trusted, same-snapshot economic service. A quote can reduce visible openings
 // but cannot create employment authority, increase capacity, issue wages, or approve a hire.
-export function employerFromCareerQuotes(employer,rolePolicies,quotes){
+export function employerFromCareerQuotes(employer,rolePolicies,quotes,roleCatalog=[]){
   if(!employer||!Array.isArray(employer.approvedRoles)||!Array.isArray(quotes)||
      quotes.length!==employer.approvedRoles.length||!unique(quotes.map(q=>q?.evidence?.roleKey)))return null;
   const e={...structuredClone(employer),careerRoles:{}};
@@ -176,5 +189,5 @@ export function employerFromCareerQuotes(employer,rolePolicies,quotes){
        v.currency!=='联邦币'||!int(q.vacancies)||!int(q.affordableShifts)||!int(v.openings,0,e.availableVacancies))return null;
     e.careerRoles[roleKey]={...structuredClone(p),openings:Math.min(p.openings,v.openings,q.vacancies,q.affordableShifts)};
   }
-  return validEmployer(e)?e:null;
+  return Array.isArray(roleCatalog)&&validEmployer(e,roleCatalog)?e:null;
 }
