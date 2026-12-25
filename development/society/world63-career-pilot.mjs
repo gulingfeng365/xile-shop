@@ -111,3 +111,25 @@ export function pilotHireCommand(pilot,decision,{principal,requestId,authorityId
  return {principal,requestId,authorityId,city:g.city,districtId:g.districtId,expectedGroupRevision:g.revision,
     from:r.from,to:r.to,count:r.count,source:null,target:{employerId:to.employerId,roleKey:to.roleKey,expectedRevision:r.guard.employers[0].expectedRevision}};
 }
+
+// A partial appointment can leave several eligible synthetic members searching.
+// Continue from the *committed* shared POP version, never from a repeated old decision.
+export function resumePilotRemainder(economy,pilot,decision,receipt){
+ const r=decision?.receipt;
+ if(!pilot?.ok||pilot.syntheticOnly!==true||!decision?.ok||!receipt?.ok||receipt.formal!==false||receipt.moneyMoved!==0||
+    r?.reason!=='hire'||r.sourceCohortId!==pilot.cohort.id||receipt.count!==r.count||
+    receipt.populationRevision!==pilot.group.revision+1||
+    receipt.targetRevision!==r.guard.employers[0]?.nextRevision)return fail('unconfirmed-ledger-transition');
+ const g=economy.population(pilot.group.city,pilot.group.districtId),planned=decision.next?.groups?.[0];
+ if(!g||g.revision!==receipt.populationRevision||!planned||!sameCounts(g.counts,planned.counts)||
+    g.population!==planned.population||g.jobs.some((n,i)=>n!==planned.jobs[i]))return fail('ledger-proof-mismatch');
+ const remaining=pilot.cohort.count-r.count;
+ if(!remaining)return {ok:true,done:true,formal:false,actualWorkers:0};
+ const next=decision.next.cohorts.find(c=>c.id===pilot.cohort.id);
+ if(!next||next.count!==remaining||next.status!=='unemployed'||next.job!==null||
+ next.revision!==pilot.cohort.revision+1)return fail('cohort-remainder-mismatch');
+ // Existing hires from this pilot are already accounted for and may not be selected again.
+ const pinned={...g.pinned,...planned.pinned};
+ pinned['employed:'+r.to.slice(9)]+=r.count;
+ return {...pilot,done:false,group:{...g,pinned},cohort:next,actualWorkers:0};
+}
