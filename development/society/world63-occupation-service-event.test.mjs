@@ -42,9 +42,13 @@ test('real classroom starts via normal join; an attendee or a generic drawn teac
  assert.equal((await readOccupationServiceEvent(f.duty,'lesson',{...f.readers,readPerformer:()=>null})).ok,false);
 });
 test('police official actorScope tuple, active response and exact officer at scene; interrupted/released/expired call cannot count',async()=>{
- const unit={id:'police:0',city:0,sector:1},id='civic-5',cid='fixture-cid:1',call={at:now-1100,number:17,location:{room:'street',x:1200,y:3300},dispatch:{actor:id,actorScope:[2,cid],dispatchAt:now-900,departedAt:now-700,arrivedAt:now-300,until:now+90000}};
+ const unit={id:'police:0',city:0,sector:1},id='civic-5',cid='fixture-cid:1',call={at:now-1100,number:17,location:{room:'street',x:1200,y:3300},dispatch:{principalKind:'npc',actor:id,actorScope:[2,cid],dispatchAt:now-900,departedAt:now-700,arrivedAt:now-300,until:now+90000}};
  const e=policeCaseEvent(call,unit,now);assert.ok(e);const f=fixture(1,e,{participation:'responder',reachedAt:call.dispatch.arrivedAt,verifiedAtScene:true,sceneRevision:31});
  assert.equal((await f.result()).ok,true);assert.equal((await f.result({},{x:1800})).ok,false);
+ // R466 legal.mjs stores dispatch.actor as a player UID in people; an equal
+ // textual NPC id must not change that principal's type.
+ const player=policeCaseEvent({...call,dispatch:{...call.dispatch,principalKind:undefined}},unit,now);assert.equal(player.responder.kind,'player');
+ assert.equal((await f.result({}, {},{readEvent:()=>({epochId:'test',worldVersion:4,source:'service-owner',event:player})})).ok,false);
  for(const p of [{principalKind:'player'},{id:'civic-7'},{reachedAt:now-900},{sceneRevision:1}]){
   assert.equal((await f.result(p)).ok,false);
  }
