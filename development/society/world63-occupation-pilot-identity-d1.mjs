@@ -14,10 +14,11 @@ const fail=code=>({ok:false,code});
 const districtExists=(city,districtId)=>typeof districtId==='string'&&byCity[city]?.some(r=>r.id===districtId);
 const initialStatuses=['unemployed','employed','retired','otherInactive'];
 const marker=`EXISTS(SELECT 1 FROM pop_pilot_meta m WHERE m.pilot_id=?1 AND m.epoch=?2
- AND m.mode='isolated-nonplayer-v1' AND (SELECT count(*) FROM pop_pilot_meta)=1)`;
+ AND m.mode='isolated-nonplayer-v1' AND (SELECT count(*) FROM pop_pilot_meta)=1)
+ AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND lower(name) IN ('society_world','society_entities','society_receipts','users','bank_accounts','sessions'))`;
 const proofReadSQL=`SELECT p.* FROM pop_pilot_identity_proofs p WHERE ${marker}
  AND p.pilot_id=?1 AND p.epoch=?2 AND p.local_id=?3`;
-const recordReadSQL=`SELECT r.* FROM pop_pilot_identity_attested r WHERE r.pilot_id=?1 AND r.epoch=?2 AND r.local_id=?3`;
+const recordReadSQL=`SELECT r.* FROM pop_pilot_identity_attested r WHERE ${marker} AND r.pilot_id=?1 AND r.epoch=?2 AND r.local_id=?3`;
 const receiptReadSQL=`SELECT r.* FROM pop_pilot_identity_receipts r WHERE ${marker}
  AND r.pilot_id=?1 AND r.epoch=?2 AND r.request_id=?3`;
 const proofInsertSQL=`INSERT INTO pop_pilot_identity_proofs
@@ -98,6 +99,7 @@ export async function registerApprovedPilotLocalProof(db,c,p,authority){
   const args=[...keyArgs(c,p.localId),p.proofId,p.proofRevision,p.actorIndex,p.generation,p.city,p.districtId,p.homePlotId,
    p.originDistrictId??null,JSON.stringify(evidence.qualification),p.employmentStatus];
   const result=await db.prepare(proofInsertSQL).bind(...args).run();
+  if(result?.success===false)return fail('pilot-store-unavailable');
   const r=await single(db,proofReadSQL,keyArgs(c,p.localId));
   if(!exactProof(r,p,evidence.qualification))return fail('proof-conflict-or-marker-unavailable');
   return {ok:true,scope,synthetic:true,formal:false,localId:p.localId,proofId:p.proofId,proofRevision:p.proofRevision,
