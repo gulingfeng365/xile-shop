@@ -176,10 +176,35 @@ export function surveyedCurbExit(tile,[x,y],target,clearEdge){
 // coarse target in any direction hits a building. Finish to the nearest
 // existing connected pavement before planning the next long segment.
 // The geometry proof remains independent from temporary vehicle occupancy.
-export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable}){
+export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable,nearbyRoad=false,ordinaryLimit=8}){
  if(!national||!tile?.key||tile.avenue||tile.harbor||tile.lake||tile.water||tile.place?.canal||
     tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
-    pedestrianRoadPlace(tile,x,y)!=='zebra')return null;
+    !['zebra','road'].includes(pedestrianRoadPlace(tile,x,y)))return null;
+ // A resumed or interrupted leg may leave the walker just outside a
+ // painted crossing. Only a short cardinal approach within eight units
+ // of that same surveyed zebra qualifies. Preserve both collision sweeps
+ // and use the existing <=192u zebra proof for the connected pavement.
+ if(pedestrianRoadPlace(tile,x,y)==='road'){
+  if(!nearbyRoad)return null;
+  let waiting=false;const candidates=[];
+  for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
+   for(let d=1;d<=8;d++){
+    const point=[x+dx*d,y+dy*d],place=pedestrianRoadPlace(tile,...point);
+    if(place==null||point[0]<tile.x+14||point[0]>tile.x+826||point[1]<tile.y+14||
+       point[1]>tile.y+layout(tile).end-14)break;
+    if(place!=='zebra')continue;
+    if(!groundPassable(x,y,...point))break;
+    const exit=surveyedZebraExit(tile,point,{groundPassable,edgePassable,ordinaryLimit:Math.max(0,ordinaryLimit-d)});
+    if(!exit)break;
+    if(exit.waiting||!edgePassable(x,y,...point))waiting=true;
+    else candidates.push({point:exit.point,approach:point,d:d+Math.hypot(exit.point[0]-point[0],exit.point[1]-point[1])});
+    break;
+   }
+  }
+  candidates.sort((a,b)=>a.d-b.d);
+  const best=candidates[0];
+  return best?{point:best.point,approach:best.approach,waiting:false}:waiting?{point:null,waiting:true}:null;
+ }
  const u=x-tile.x,v=y-tile.y,{cy,end,rural}=layout(tile);
  if(rural)return null;
  const bays=parkingBays(tile),candidates=[];
@@ -201,7 +226,7 @@ export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable}){
    for(let j=1;j<=n;j++){
     const f=j/n,a=x+(point[0]-x)*f,b=y+(point[1]-y)*f,place=pedestrianRoadPlace(tile,a,b);
     if(place==='road')ordinary+=d/n;
-    if(left&&place!=null||ordinary>8||tile.footwayRail?.some(clear=>!clear(a-tile.x,b-tile.y,8))){
+    if(left&&place!=null||ordinary>ordinaryLimit||tile.footwayRail?.some(clear=>!clear(a-tile.x,b-tile.y,8))){
      valid=false;break;
     }
     if(place==null)left=true;
@@ -212,10 +237,12 @@ export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable}){
  }
  candidates.sort((a,b)=>a.d-b.d);
  if(!candidates.length)return null;
- // Do not send an already crossing pedestrian down a different long
- // lane if a vehicle is temporarily occupying the nearest safe exit.
- const near=candidates.filter(q=>q.d<=candidates[0].d+16);
- const open=near.find(q=>edgePassable(x,y,...q.point));
+ // Prefer the nearest swept exit. If it is occupied, another already
+ // surveyed, bounded exit on this same zebra is safer than waiting in a
+ // motor lane. Every candidate above has passed the full ground sweep,
+ // unmarked-road limit and connected pavement check (at most 192 units).
+ // Never ignore a vehicle or invent a crossing when all exits are blocked.
+ const open=candidates.find(q=>edgePassable(x,y,...q.point));
  return open?{point:open.point,waiting:false}:{point:null,waiting:true}
 }
 

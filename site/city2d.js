@@ -118,7 +118,7 @@ import {wards,villages,apartment} from './city2d-atlas.js';
 import {address,frontage,counters,industries as products} from './city2d-jobs.js';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js';
 import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71';
-import {connect} from './city2d-society.js';
+import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
  if(!world)return;
@@ -5832,12 +5832,12 @@ function startFootSegment(target){
  // the swept short exit onto its connected pavement, keeping the verified
  // walking proof/target for the next normal continuation.
  if(world63OwnerPlay&&!exactBusPoint&&!surveyed&&remaining>320&&
-    (target.mode??waypoint?.mode)==='步行'&&roadPlace(...from)==='zebra'){
-  const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,
+    (target.mode??waypoint?.mode)==='步行'&&['zebra','road'].includes(roadPlace(...from))){
+  const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,nearbyRoad:true,
    edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
   if(exit){
    if(exit.waiting)return null;
-   nav='';curbEgressPath=path=[exit.point];refresh();return path;
+   nav='';curbEgressPath=path=exit.approach?[exit.approach,exit.point]:[exit.point];refresh();return path;
   }
  }
  // An actual short marked crossing takes precedence over the generic
@@ -5931,21 +5931,38 @@ function startFootSegment(target){
   if(!next&&!timedOut&&(!wideRetry||slice>=2))break;
  }
  if(next){
+  // Prefer a safe existing waypoint near the end of an intermediate long
+  // leg rather than parking the next planning cycle in an ordinary lane.
+  // No path is invented: only trim an already swept suffix, up to 192u,
+  // and preserve meaningful progress. Keep exact approaches unchanged.
+  if(wideRetry&&next.length>1&&roadPlace(...next.at(-1))==='road'){
+   let tail=0;
+   for(let i=next.length-2;i>=0;i--){
+    tail+=Math.hypot(next[i][0]-next[i+1][0],next[i][1]-next[i+1][1]);
+    if(tail>192)break;
+    if(roadPlace(...next[i])==null&&remaining-Math.hypot(target.x-next[i][0],target.y-next[i][1])>=16){
+     next=next.slice(0,i+1);break
+    }
+   }
+  }
   // Once off the old polyline, never lead the walker back to that bend.
   if(proof)delete target.station.point.walkingProof;
   nav='';path=next;refresh();return next
  }
  if(proof)return null;
- if(remaining>1){
-  const step=Math.min(28,remaining),nx=x+(target.x-x)/remaining*step,ny=y+(target.y-y)/remaining*step;
-  if(edgePassable(x,y,nx,ny)){nav='';path=[[nx,ny]];refresh();return path}
- }
- if(!world63OwnerPlay||exactBusPoint)return null;
+ // A long walk whose bounded search exhausted can still have a genuine
+ // connected frontage. Use that swept pavement continuation before the
+ // unsurveyed 28-unit bearing step, which can drift into a vehicle lane.
  if(wideRetry){
   const side=frontageWalk(from,target,{roadPlace,clear:(a,b,u,v)=>
    edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
   if(side){nav='';path=side;refresh();return path}
  }
+ if(remaining>1){
+  const step=Math.min(28,remaining),nx=x+(target.x-x)/remaining*step,ny=y+(target.y-y)/remaining*step;
+  if(edgePassable(x,y,nx,ny)){nav='';path=[[nx,ny]];refresh();return path}
+ }
+ if(!world63OwnerPlay||exactBusPoint)return null;
  // Both radial bands can land entirely inside buildings even when the
  // player can reach the footway directly. Exit this road, then replan the
  // original destination on foot from that verified, exact curb.
