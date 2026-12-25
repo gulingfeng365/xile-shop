@@ -2,6 +2,7 @@
 // A private self Service Binding may execute each physical D1 tick near its
 // primary database, while the existing DO retains control/sequence ownership.
 import {independentIsolatedClockEnv} from './world63-isolated-independent-clock.mjs';
+import {lakeFooting} from '../../site/city2d-geometry.js';
 import {shore} from './world63-isolated-shore-scene.mjs';
 const url='https://isolated-lake-writer.internal/v1/tick';
 const enc=new TextEncoder(),payload=s=>enc.encode('xile-placed-lake-writer-v1\n'+s),dec=new TextDecoder('utf-8',{fatal:true});
@@ -11,15 +12,15 @@ const nat=x=>Number.isSafeInteger(x)&&x>=0;
 const directions=new Set(['north','south','east','west','hold']);
 const fail=code=>({ok:false,code});
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
-const fields=['op','domain','runId','session','sequence','direction','at','help','issuedMs'];
+const fields=['domain','runId','session','sequence','direction','at','fresh','help','issuedMs'];
 export const placedLakeEnabled=env=>env?.WORLD63_ISOLATED_LAKE_WRITER==='placed-d1-v1'&&
  env.WORLD63_EXCLUSIVE_ROLLOUT==='single-pilot-isolated-v1'&&
  env.WORLD63_ISOLATED_SCENE_DOMAIN===shore.domain&&
  env.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'&&!env.XILE_DB&&
  !!env.WORLD63_PRIVATE_SIM_DB?.prepare&&!!env.WORLD63_ISOLATED_SCENE_DB?.prepare;
 const valid=(b,now)=>b&&Object.keys(b).length===fields.length&&fields.every(k=>Object.hasOwn(b,k))&&
- ['prime','tick'].includes(b.op)&&b.domain===shore.domain&&id(b.runId)&&hex(b.session)&&nat(b.sequence)&&directions.has(b.direction)&&
- nat(b.at)&&typeof b.help==='boolean'&&nat(b.issuedMs)&&Math.abs(now-b.issuedMs)<=10000;
+ b.domain===shore.domain&&id(b.runId)&&hex(b.session)&&nat(b.sequence)&&directions.has(b.direction)&&
+ nat(b.at)&&typeof b.fresh==='boolean'&&typeof b.help==='boolean'&&nat(b.issuedMs)&&Math.abs(now-b.issuedMs)<=10000;
 async function key(env){
  const k=env.WORLD63_ISOLATED_SCOPE_KEY;
  return typeof k==='string'&&k.length>=32&&k.length<=1024?
@@ -36,11 +37,11 @@ async function text(req){
  return s+dec.decode()
 }
 export const placedLakeRequest=req=>new URL(req.url).origin==='https://isolated-lake-writer.internal';
-export async function sendPlacedLakeTick(env,run,op='tick'){
+export async function sendPlacedLakeTick(env,run){
  if(!placedLakeEnabled(env)||!env.WORLD63_LAKE_WRITER_SELF?.fetch)return fail('placed-writer-unavailable');
  try{
-  const b={op,domain:shore.domain,runId:run.runId,session:run.session,sequence:run.sequence,
-   direction:run.input.direction,at:run.input.at,help:!!run.help,issuedMs:Date.now()};
+  const b={domain:shore.domain,runId:run.runId,session:run.session,sequence:run.sequence,
+   direction:run.input.direction,at:run.input.at,fresh:run.input.fresh===true,help:!!run.help,issuedMs:Date.now()};
   if(!valid(b,Date.now()))return fail('placed-writer-intent');
   const body=JSON.stringify(b),k=await key(env);if(!k)return fail('placed-writer-key');
   const mac=Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',k,payload(body))),n=>n.toString(16).padStart(2,'0')).join('');
@@ -49,9 +50,10 @@ export async function sendPlacedLakeTick(env,run,op='tick'){
    'Content-Type':'application/json','X-Xile-Internal-Mac':mac},body}));
   if(!res.ok)return fail('placed-writer-rejected');
   const v=await res.json(),r=v?.result;
-  if(!r||typeof r.ok!=='boolean'||r.ok&&(op==='prime'?(r.primed!==true||r.sequence!==run.sequence):!r.skip&&(r.sequence!==run.sequence+1||!nat(r.x)||!nat(r.y)))||
-    !r.ok&&typeof r.code!=='string')return fail('placed-writer-response');
-  return {result:r,diagnostic:v.diagnostic??null,timing:v.timing?{...v.timing,serviceRoundTripMs:Math.round(performance.now()-start)}:null}
+  if(!r||typeof r.ok!=='boolean'||r.ok&&!r.skip&&(!nat(r.steps)||r.steps<1||r.steps>6||
+    r.sequence!==run.sequence+r.steps||!nat(r.x)||!nat(r.y))||!r.ok&&typeof r.code!=='string'||
+    v.acceptedAt!==undefined&&(!nat(v.acceptedAt)||v.acceptedAt<run.input.at))return fail('placed-writer-response');
+  return {result:r,acceptedAt:v.acceptedAt,diagnostic:v.diagnostic??null,timing:v.timing?{...v.timing,serviceRoundTripMs:Math.round(performance.now()-start)}:null}
  }catch{return fail('placed-writer-transport')}
 }
 // Every request authenticates the exact server-authored body. Only the
@@ -69,37 +71,44 @@ export async function acceptPlacedLakeTick(req,env,execute,now=Date.now()){
  }catch{return reply(fail('placed-writer-unavailable'),503)}
 }
 
-// One stateless placed isolate may retain only pure server-owned snapshots.
-// Recreate request-bound database/clock objects on every invocation; never
-// transfer a prior request's I/O capability or accept client coordinates.
+// A Worker isolate can vanish between fetch calls. Do not depend on an
+// in-memory prime or external cache. One authenticated invocation does a
+// bounded series of actual ticks with fresh D1 samples, exact state CAS,
+// request-local map evidence and request-local clock capabilities.
+const wait=ms=>new Promise(done=>setTimeout(done,ms));
 export function createPlacedLakeExecutor(createOwner){
- let cache=null,busy=false;
  return async(b,env,ctx)=>{
-  if(busy)return {result:fail('placed-writer-busy')};
-  busy=true;
-  try{
-   const scoped=independentIsolatedClockEnv({...env,WORLD63_ISOLATED_LAKE_WRITER:undefined});
-   const owner=createOwner(ctx,scoped),run={runId:b.runId,session:b.session,sequence:b.sequence,
-    input:{direction:b.direction,at:b.at},help:b.help};
-   if(b.op==='prime'){
-    // Survey/cache expensive pure geometry before the DO samples a new
-    // steering command clock. This request performs no physical write.
-    const q=await owner.prepareLake(b.session);
-    if(!q||q.from.seq!==b.sequence)return {result:fail('placed-writer-prime-conflict')};
-    const {db,...pure}=q;cache={runId:b.runId,session:b.session,q:pure};
-    return {result:{ok:true,primed:true,sequence:b.sequence}}
-   }
-   // A cold/evicted isolate fails closed. Never spend the user's live
-   // steering window compiling a map or silently trusting HTTP positions.
-   if(cache?.runId!==b.runId||cache.session!==b.session||cache.q.from.seq!==b.sequence)
-    return {result:fail('placed-writer-cold')};
-   run.committed={...cache.q,db:scoped.WORLD63_PRIVATE_SIM_DB};
-   owner.lakeRun=run;
-   const result=await owner.localLakeTick(run);
-   if(result.ok&&!result.skip&&run.committed?.from.seq===result.sequence){
-    const {db,...q}=run.committed;cache={runId:b.runId,session:b.session,q}
-   }else if(!result.ok&&owner.lakeDiagnostic?.postFailureStateMatches!==true)cache=null;
-   return {result,diagnostic:owner.lakeDiagnostic,timing:owner.lakeTiming};
-  }finally{busy=false}
+  const scoped=independentIsolatedClockEnv({...env,WORLD63_ISOLATED_LAKE_WRITER:undefined});
+  const owner=createOwner(ctx,scoped),run={runId:b.runId,session:b.session,sequence:b.sequence,
+   input:{direction:b.direction,at:b.at},help:b.help};
+  const q=await owner.prepareLake(b.session);
+  if(!q||q.from.seq!==b.sequence)return {result:fail('placed-writer-state-conflict')};
+  // Only an explicitly newly accepted client control may start at the
+  // genuine post-survey D1 clock. Subsequent windows retain that timestamp.
+  // There is no movement across cold setup; the first >250ms gap rebinds.
+  if(Date.now()-b.issuedMs>10000)return {result:fail('placed-writer-command-expired')};
+  if(b.fresh){
+   const resp=await scoped.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
+   const c=resp.ok?await resp.json():null;
+   if(!c||!nat(c.motionMs)||c.motionMs<b.at||c.revision!==q.from.revision||c.worldMs<q.from.world_ms)
+    return {result:fail('placed-writer-control-clock')};
+   run.input.at=c.motionMs
+  }
+  run.committed=q;owner.lakeRun=run;
+  let steps=0,last=null,terminal=null,nextStart=performance.now(),wet=!!lakeFooting(q.g.world.at(q.from.x,q.from.y),q.from.x,q.from.y);
+  const deadline=nextStart+1300;
+  for(let n=0;n<6&&performance.now()<deadline;n++){
+   await wait(Math.max(0,nextStart-performance.now()));nextStart=performance.now()+130;
+   const r=await owner.localLakeTick(run);
+   if(!r.ok){terminal=r.code;break}
+   if(r.skip)continue;
+   steps++;last=r;run.sequence=r.sequence;
+   if(r.assist==='returning')run.help=true;
+   if(r.assist==='ashore'||r.zone==='dry'&&wet)break;
+   if(r.zone!=='dry')wet=true;
+  }
+  const result=last?{...last,steps,...(terminal?{windowError:terminal}:{})}:
+   terminal?fail(terminal):{ok:true,skip:true};
+  return {result,acceptedAt:run.input.at,diagnostic:owner.lakeDiagnostic,timing:owner.lakeTiming};
  }
 }

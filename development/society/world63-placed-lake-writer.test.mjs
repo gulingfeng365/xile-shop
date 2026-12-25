@@ -54,7 +54,7 @@ test('private placed service executes actual writer clock and motion near SQLite
  const initial=cursor(),tick=owner.tick.bind(owner);
  owner.tick=async run=>{
   const before=cursor(),result=await tick(run),after=cursor();
-  if(result.ok&&!result.skip){frames.push({dt:after.motion_ms-before.motion_ms,moved:after.y<before.y});timings.push(owner.lakeTiming);if(frames.length===5)owner.lakeRun=null}
+  if(result.ok&&!result.skip){frames.push({steps:result.steps,dt:after.motion_ms-before.motion_ms,moved:after.y<before.y});timings.push(owner.lakeTiming);owner.lakeRun=null}
   return result
  };
  const rogue=await acceptPlacedLakeTick(new Request('https://isolated-lake-writer.internal/v1/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),env,()=>{throw Error('must not execute')});
@@ -64,9 +64,12 @@ test('private placed service executes actual writer clock and motion near SQLite
   'X-Xile-Map-Mode':'national-63','content-type':'application/json'},body:JSON.stringify({op:'steer',direction:'north',sequence:initial.seq})});
  const response=await owner.fetch(request);assert.equal(response.status,202,await response.text());await jobs.at(-1);
  t.diagnostic(JSON.stringify({frames,ages,timings,calls}));
- assert.equal(frames.length,5);assert.ok(frames[0].dt>250&&!frames[0].moved);
- assert.ok(frames.some(f=>f.moved&&f.dt>=100&&f.dt<=250));assert.ok(cursor().y<initial.y);
- assert.ok(ages.every(a=>a>=0&&a<=100));assert.equal(new Set(samples).size,samples.length);
+ assert.equal(frames.length,1);assert.ok(frames[0].steps>=4&&frames[0].steps<=6);
+ assert.equal(cursor().seq,initial.seq+frames[0].steps);assert.ok(frames[0].moved&&cursor().y<initial.y);
+ const receipts=db.prepare("SELECT world_ms FROM society_receipts WHERE request_id LIKE 'lake:%' ORDER BY version").all();
+ assert.equal(receipts.length,frames[0].steps);
+ assert.ok(receipts.slice(1).every((r,i)=>r.world_ms-receipts[i].world_ms>=150&&r.world_ms-receipts[i].world_ms<=375));
+ assert.equal(calls,1,'one placed request commits the whole bounded window');assert.ok(ages.every(a=>a>=0&&a<=100));assert.equal(new Set(samples).size,samples.length);
  assert.ok(timings.every(t=>t.serviceRoundTripMs>=80&&t.sampleRoundTripMs<100&&t.batchRoundTripMs<100));
  const after=cursor(),last=saved.clone(),oldCalls=calls;
  const tampered=new Request(last.url,{method:'POST',headers:last.headers,body:(await last.text()).replace('"direction":"north"','"direction":"south"')});

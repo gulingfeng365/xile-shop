@@ -181,7 +181,9 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   if(placedLakeEnabled(this.outer)){
    const v=await sendPlacedLakeTick(this.outer,run);
    if(!v.result)return v;
-   this.lakeDiagnostic=v.diagnostic;this.lakeTiming=v.timing;return v.result
+   this.lakeDiagnostic=v.diagnostic;this.lakeTiming=v.timing;
+   if(Number.isSafeInteger(v.acceptedAt))run.input={...run.input,at:v.acceptedAt,fresh:false};
+   return v.result
   }
   return this.localLakeTick(run)
  }
@@ -291,10 +293,11 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
      run.recovered=(run.recovered??0)+1;run.consecutiveRecoveries=0;
      this.lakeRecovery={resampled:run.recoveries,recovered:run.recovered};
     }
-    this.lakeDiagnostic=null;reason='window-ended';run.sequence=r.sequence;
+    if(!r.windowError)this.lakeDiagnostic=null;reason='window-ended';run.sequence=r.sequence;
     if(r.assist==='returning')run.help=true;
     if(r.assist==='ashore'||r.zone==='dry'&&run.wet){reason='ashore';break}
     if(r.zone!=='dry')run.wet=true;
+    if(r.windowError){reason=r.windowError;break}
    }
   }catch{reason='lake-tick-unavailable'}
   finally{if(this.lakeRun===run){this.lakeRun=null;this.lakeReason=reason}}
@@ -333,16 +336,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(m.op==='help'&&!water)return fail('not-in-water');
    if(approach&&m.direction!==approach.direction)return fail('park-approach-direction-required');
    const prior=this.lakeRun,runId=prior?.runId??crypto.randomUUID();
-   if(!prior&&placedLakeEnabled(this.outer)){
-    const p=await sendPlacedLakeTick(this.outer,{runId,session,sequence:from.seq,input:{direction:'hold',at:0},help:false},'prime');
-    if(!p.result?.ok)return fail(p.result?.code??p.code??'placed-writer-prime');
-    const next=await this.outer.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
-    if(!next.ok)return fail('lake-clock-unavailable');
-    const fresh=await next.json();
-    if(fresh.revision!==from.revision||fresh.motionMs<clock.motionMs||fresh.worldMs<clock.worldMs)return fail('lake-clock-regressed');
-    clock=fresh;
-   }
-   const input={direction:m.direction??'hold',at:clock.motionMs};
+   const input={direction:m.direction??'hold',at:clock.motionMs,fresh:true};
    if(prior){prior.input=input;if(m.op==='help')prior.help=true}
    // Only a new, fully authenticated command matching the committed sequence
    // may carry the existing live run into another request's bounded window.
