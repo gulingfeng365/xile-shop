@@ -292,3 +292,12 @@ test('D1 guard fails closed for capitalized official/cookie tables even if intro
  assert.equal(await e.readActionReceipt(command.requestId),null);
  assert.equal((await e.applyTransition(command)).ok,false,'replay is also tied to current dedicated marker');
 });
+
+test('D1 an actual late check-in cannot lock unfundable past hours of the fixed full-shift pilot',async t=>{
+ const x=await fixture(t);assert.ok((await x.economy.applyTransition(hire(x))).ok);
+ const q=shift(x).request;
+ x.clock.worldMs=q.startMs+8000;x.auth.get(q.authorityId).attendance.checkedInAt=x.clock.worldMs;
+ assert.equal((await x.economy.reserveShift(q)).reason,'missed-fixed-shift-start');
+ assert.equal(nReceipts(x.db),1);assert.equal(x.table().shifts.length,0);
+ assert.equal(x.table().employers[0].balance,24);assert.equal(wallet(x.table(),memberA.wallet),0);
+});

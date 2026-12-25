@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
+import {academicBootstrap,registerApprovedPilotStudent,createPilotAcademicOwner} from './world63-occupation-pilot-academic.mjs';
 import {createPilotSceneOwner} from './world63-occupation-pilot-scene.mjs';
 import {approvedPilotIdentityBootstrap,registerApprovedPilotLocalProof,activatePilotLocalIdentity,readPilotLocalIdentity} from './world63-occupation-pilot-identity-d1.mjs';
 import {readLocalResidentEvidence} from './world63-occupation-local-identity.mjs';
@@ -22,7 +23,7 @@ function D1(sqlite,hooks){
 async function fixture(t,{early=false}={}){
  const sqlite=new DatabaseSync(':memory:'),hooks={},db=D1(sqlite,hooks);t.after(()=>sqlite.close());sqlite.exec('PRAGMA foreign_keys=ON; CREATE TABLE pop_pilot_meta(pilot_id TEXT PRIMARY KEY,epoch TEXT NOT NULL,mode TEXT NOT NULL);');
  sqlite.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)').run(pilotId,epoch,scope.mode);
- for(const file of ['world63-occupation-pilot-identity-d1.sql','world63-occupation-economy-pilot.sql','world63-occupation-duty-d1.sql','world63-occupation-pilot-scene.sql'])sqlite.exec(readFileSync(new URL('./'+file,import.meta.url),'utf8'));
+ for(const file of ['world63-occupation-pilot-identity-d1.sql','world63-occupation-economy-pilot.sql','world63-occupation-duty-d1.sql','world63-occupation-pilot-scene.sql','world63-occupation-pilot-academic.sql'])sqlite.exec(readFileSync(new URL('./'+file,import.meta.url),'utf8'));
  sqlite.prepare('INSERT INTO pop_pilot_duty_head VALUES(?,?,?,?,?,?)').run(epoch,'private-pop-duty-d1-v1',1,1,early?Date.UTC(2026,11,24,23,30):worldMs,0);
  const home=readLocalResidentEvidence({city,localId});assert.ok(home.ok,home.code);
  const p={source:'synthetic-independent-civil-register',localId,proofId:'pilot.proof.1',proofRevision:1,actorIndex:4000,generation:2,city,districtId,homePlotId:home.home.plotId,originDistrictId:null,age:31,education:16,experience:5,minWage:12,certificates:['教师资格'],preferences:['education'],employmentStatus:'unemployed'};
@@ -103,4 +104,36 @@ test('approved private early commute and no-work waiting reach exact shift start
  }
  assert.equal(v.worldMs,Date.UTC(2026,11,25,0));assert.equal((await f.a.view(localId)).scene.waitingForShift,false);assert.equal((await f.a.view(localId)).scene.scheduledNow,true);assert.ok((await f.a.checkIn(req('on-time'))).ok);
  assert.equal(f.sqlite.prepare('SELECT performed_at FROM pop_pilot_duty_receipt').get().performed_at,v.worldMs);
+});
+test('real existing map student + appointed teacher walk to distinct mapped second-floor stations, actual class starts once, teacher receipt only',async t=>{
+ const f=await fixture(t),req=requestId=>({selection:localId,requestId});
+ let v=(await f.a.startCommute(req('teacher-home'))).scene;
+ for(let j=0;j<100&&v.phase!=='arrived';j++){const a=await f.a.advanceCommute(req('travel:'+j));assert.ok(a.ok,a.code);v=a.scene}
+ assert.equal(v.phase,'arrived');assert.ok((await f.a.checkIn(req('teacher-check'))).ok);
+ const studentId='local-8355-10888-21',mapStudent=readLocalResidentEvidence({city,localId:studentId});
+ assert.ok(mapStudent.ok);assert.equal(mapStudent.mapIdentity.student,true);
+ const proof={source:'approved-synthetic-course-enrollment',formal:false,localId:studentId,proofId:'student:proof',proofRevision:1,generation:1,city,homePlotId:mapStudent.home.plotId};
+ assert.equal((await registerApprovedPilotStudent(f.db,scope,proof,null)).ok,false);
+ f.sqlite.exec('CREATE TABLE Users(id TEXT)');
+ assert.throws(()=>f.sqlite.prepare('INSERT INTO pop_pilot_academic_student(pilot_id,epoch,local_id,cid,generation,city,home_plot,proof_id,proof_revision) VALUES(?,?,?,?,?,?,?,?,?)').run(pilotId,epoch,studentId,'npc-pilot-student:wrong',1,city,proof.homePlotId,'bad',1),/private bootstrap/);
+ f.sqlite.exec('DROP TABLE Users');
+ assert.equal((await registerApprovedPilotStudent(f.db,scope,{...proof,localId,homePlotId:f.home.home.plotId},academicBootstrap)).ok,false);
+ assert.ok((await registerApprovedPilotStudent(f.db,scope,proof,academicBootstrap)).ok);
+ assert.throws(()=>f.sqlite.exec('UPDATE pop_pilot_academic_student SET proof_revision=proof_revision+1'),/immutable/);
+ const academic=createPilotAcademicOwner(f.db,scope);assert.equal((await academic.performService(req('too-soon'))).ok,false);
+ const prep=await academic.prepare(req('prep'));assert.ok(prep.ok,prep.code);assert.equal(prep.teacher.phase,'desk-prep');
+ assert.equal(n(f,'pop_pilot_duty_receipt'),1);
+ let tv=prep.teacher;
+ for(let i=0;i<40&&tv.phase!=='classroom-ready';i++){const r=await academic.advanceTeacher(req('stairs:'+i));assert.ok(r.ok,r.code);tv=r.teacher}
+ assert.equal(tv.phase,'classroom-ready');assert.equal(tv.room,'district-2-5:2');assert.deepEqual([tv.x,tv.y],[420,250]);
+ assert.equal((await academic.performService(req('no-student'))).ok,false);
+ assert.equal((await f.a.advanceCommute(req('old-motion'))).ok,false);
+ let student=await academic.startStudent(req('student-home'));assert.ok(student.ok,student.code);assert.equal(student.student.room,mapStudent.home.room);
+ for(let i=0;i<100&&student.student.phase!=='arrived';i++){student=await createPilotAcademicOwner(f.db,scope).advanceStudent(req('student-step:'+i));assert.ok(student.ok,student.code)}
+ assert.equal(student.student.phase,'arrived');assert.deepEqual([student.student.x,student.student.y],[193,248]);assert.equal(student.student.room,'district-2-5:2');
+ console.log('teacher classroom metres=',tv.walkedMetres,'student class metres=',student.student.walkedMetres,'student rooms=',student.student.visitedRooms);
+ const r=await academic.performService(req('actual-class'));assert.ok(r.ok,r.code);assert.equal(r.lesson.service,'授课');assert.equal(r.teacher.phase,'teaching');assert.equal(r.lesson.teacherRole,'instructor');assert.equal(r.lesson.studentRole,'attendee');assert.equal(r.payable,false);
+ assert.equal((await academic.performService(req('actual-class'))).replayed,true);assert.equal((await academic.performService(req('duplicate-class'))).ok,false);
+ assert.equal(n(f,'pop_pilot_academic_lessons'),1);const ev=f.sqlite.prepare("SELECT * FROM pop_pilot_duty_receipt WHERE kind='service'").get();assert.ok(ev);assert.equal(ev.cid,f.who.cid);assert.ok(ev.reference_key.startsWith('lesson:'));
+ assert.equal((await f.economy.readTrial()).wagesPaid,0);
 });
