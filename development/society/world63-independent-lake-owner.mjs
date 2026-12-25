@@ -178,10 +178,13 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   return advance(ticket,env,{direction,sequence:from.seq+1})
  }
  async runLake(run){
-  let reason='window-ended';
+  let reason='window-ended',nextStart=performance.now()+130;
   try{
    for(let n=0;n<100&&this.lakeRun===run;n++){
-    await pause(130);
+    // Count the previous frame's I/O toward the cadence. Always yield for
+    // controls; never replay intervals or use this timer as motion evidence.
+    await pause(Math.max(10,nextStart-performance.now()));
+    nextStart=performance.now()+130;
     if(this.lakeRun!==run)return;
     if(this.lakeBusy||this.fencedBusy)continue;
     this.lakeBusy=true;

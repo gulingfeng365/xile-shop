@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {buildIsolatedBootstrap,fixtureDB} from '../../tools/build-world63-isolated-bootstrap.mjs';
+import {IndependentLakeOwner} from './world63-independent-lake-owner.mjs';
+import {independentIsolatedClockEnv} from './world63-isolated-independent-clock.mjs';
+import {shore,scheduledShoreStart,shoreSchedule} from './world63-isolated-shore-scene.mjs';
+import {lakePath} from './world63-regional-lake-owner.mjs';
+import {hash} from './worker.mjs';
+const pause=ms=>new Promise(done=>setTimeout(done,ms));
+// Delay calls before executing real SQLite operations. A batch still has one
+// arrival and one atomic transaction; the physical writer uses SQLite 'now'.
+function transport(raw,rtt,beforeBatch){
+ const native=new WeakMap();
+ function wrap(statement){
+  const s={first:async()=>{await pause(rtt());return statement.first()},
+   all:async()=>{await pause(rtt());return statement.all()},
+   run:async()=>{await pause(rtt());return statement.run()}};
+  if(statement.bind)s.bind=(...args)=>wrap(statement.bind(...args));
+  native.set(s,statement);return s
+ }
+ return {prepare:sql=>wrap(raw.prepare(sql)),batch:async list=>{
+  await pause(rtt());if(beforeBatch)await beforeBatch();
+  return raw.batch(list.map(x=>native.get(x)))
+ }}
+}
+test('isolated lake makes real shoreline steps over delayed SQLite without admitting stale writer samples',async t=>{
+ const db=new DatabaseSync(':memory:'),reg=new DatabaseSync(':memory:');
+ t.after(()=>{db.close();reg.close()});
+ const worldMs=1802480205842,seed=await buildIsolatedBootstrap({...shore,worldMs,revision:3,createdAt:'2026-12-23T00:00:00Z'});
+ db.exec(seed.simulation);reg.exec(seed.registry);
+ for(const name of ['world63-isolated-independent-clock','world63-isolated-shore-scene'])
+  db.exec(readFileSync(new URL(name+'.sql',import.meta.url),'utf8'));
+ let delay=0,stall=false;const ages=[];
+ const sim=transport(fixtureDB(db),()=>delay,async()=>{
+  if(stall)await pause(140);
+  const row=db.prepare("SELECT CAST((julianday('now')-2440587.5)*86400000 AS INTEGER)-wall_ms AS ms FROM isolated_clock_physical_sample").get();
+  ages.push(row.ms)
+ });
+ const minute=new Date(Math.floor(Date.now()/60000)*60000).toISOString();
+ const raw={WORLD63_EXCLUSIVE_ROLLOUT:'single-pilot-isolated-v1',WORLD63_PRIVATE_SIM_DB:sim,
+  WORLD63_ISOLATED_SCENE_DB:transport(fixtureDB(reg),()=>delay),WORLD63_ISOLATED_SCENE_DOMAIN:shore.domain,
+  WORLD63_ISOLATED_CLOCK_ROLLOUT:'independent-d1-wall-v1',WORLD63_ISOLATED_LAKE_ROLLOUT:'independent-d1-lake-v1',
+  WORLD_CLOCK:{fetch:()=>Response.json({protocol:'world63-dual-phase-v1',worldMs:worldMs+6000,motionMs:100,serverMs:Date.now(),paused:false,rate:1.5,revision:3})},
+  WORLD63_ISOLATED_CLOCK_BOOTSTRAP:'owner-approved-once-v1',WORLD63_ISOLATED_SHORE_SCENE:'lake-20261225-v1',
+  WORLD63_ISOLATED_SHORE_ONCE:'owner-approved-shore-v1',WORLD63_ISOLATED_SHORE_START_UTC:minute};
+ const setup=await scheduledShoreStart({scheduledTime:Date.parse(minute),cron:shoreSchedule(minute)},raw);
+ assert.ok(setup.ok,JSON.stringify(setup));
+ delete raw.WORLD63_ISOLATED_CLOCK_BOOTSTRAP;delete raw.WORLD63_ISOLATED_SHORE_ONCE;delete raw.WORLD63_ISOLATED_SHORE_START_UTC;
+ const token=crypto.randomUUID();
+ db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run(await hash(token),shore.uid,'2099-01-01','');
+ const jobs=[],env=independentIsolatedClockEnv(raw),owner=new IndependentLakeOwner({waitUntil:p=>jobs.push(p)},env);
+ const cursor=()=>db.prepare('SELECT x,y,seq,motion_ms FROM world63_bus_motion').get();
+ const start=cursor(),frames=[],tick=owner.tick.bind(owner);
+ // Limit this finite test to five genuine commits and sample their intervals.
+ owner.tick=async run=>{const before=cursor(),result=await tick(run),after=cursor();
+  if(result.ok&&!result.skip){
+   frames.push({dt:after.motion_ms-before.motion_ms,moved:after.y<before.y});
+   if(frames.length===5)owner.lakeRun=null
+  }return result};
+ const origin='https://isolated-motion.internal';const steer=async()=>owner.fetch(new Request(origin+lakePath,{method:'POST',
+  headers:{origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63','content-type':'application/json'},
+  body:JSON.stringify({op:'steer',direction:'north',sequence:cursor().seq})}));
+ // A real idle period must rebind at exactly the old foot, never catch up.
+ await pause(300);delay=34;
+ const admission=await steer();assert.equal(admission.status,202,await admission.text());await jobs.at(-1);
+ t.diagnostic(JSON.stringify({rttMs:delay,frames,writerAges:ages}));
+ assert.equal(frames.length,5);assert.ok(frames[0].dt>250&&!frames[0].moved);
+ assert.ok(frames.some(f=>f.moved&&f.dt>=100&&f.dt<=250),'no physical progress: '+JSON.stringify(frames));
+ assert.ok(cursor().y<start.y);assert.ok(ages.every(ms=>ms>=0&&ms<=100));
+ const before=cursor();stall=true;const second=await steer();assert.equal(second.status,202,await second.text());
+ await jobs.at(-1);assert.equal(owner.lakeReason,'unconfirmed');assert.deepEqual(cursor(),before);
+ assert.ok(ages.at(-1)>100);t.diagnostic('stale sample rejected at '+ages.at(-1)+'ms')
+});
