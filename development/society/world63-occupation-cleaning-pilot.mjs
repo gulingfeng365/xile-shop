@@ -109,8 +109,8 @@ export function createPrivateCleaningOwner(db,scope){
   try{const k=await resolve(selection);if(!k)return no('cleaning-worker-unavailable');
    let service=null;
    if(k.j.completed){
-    const r=await c.one("SELECT a.service FROM pop_pilot_cleaning_actions a JOIN pop_pilot_duty_receipt d ON d.epoch_id=a.epoch AND d.request_id='cleaning:'||a.request_id AND d.cid=a.cid AND d.generation=a.generation AND d.assignment_id=a.assignment_id AND d.assignment_rev=a.assignment_rev AND d.employer_id=a.employer_id AND d.employer_rev=a.employer_rev AND d.kind='service' AND d.reference_key='cleaning:'||a.work_order AND d.proof_key='cleaner:'||a.request_id AND d.performed_at=a.expected_ms WHERE a.pilot_id=? AND a.epoch=? AND a.worker_id=? AND a.op='dispose' AND a.work_order=? AND "+guard,...c.base,selection,k.j.work_order,...c.base);
-    if(!r)return no('cleaning-service-receipt-unverified');service=JSON.parse(r.service);
+    const r=await c.one("SELECT a.service FROM pop_pilot_cleaning_actions a JOIN pop_pilot_duty_receipt d ON d.epoch_id=a.epoch AND d.request_id='cleaning:'||a.request_id AND d.cid=a.cid AND d.generation=a.generation AND d.assignment_id=a.assignment_id AND d.assignment_rev=a.assignment_rev AND d.employer_id=a.employer_id AND d.employer_rev=a.employer_rev AND d.kind='service' AND d.reference_key='cleaning:'||a.work_order AND d.proof_key='cleaner:'||a.request_id AND d.performed_at=a.expected_ms WHERE a.pilot_id=? AND a.epoch=? AND a.worker_id=? AND a.op='dispose' AND a.work_order=? AND a.after_body=? AND a.after_dirt=? AND a.after_cloth=? AND a.after_bags=? AND a.after_held=? AND a.after_collected=? AND "+guard,...c.base,selection,k.j.work_order,k.row.body,k.j.dirt,k.j.cloth,k.j.bags,k.j.held,k.j.collected,...c.base);
+    if(!r)return no('cleaning-service-receipt-unverified');service=JSON.parse(r.service);if(service?.ok!==true||service.service!=='cleaning'||service.completedShift!==false||service.payable!==false)return no('cleaning-service-receipt-unverified');
    }
    return same(k.h,await c.head(),headKeys)?yes(fields(k,k.v,k.j,service)):no('snapshot-changed');
   }catch{return no('cleaning-owner-unavailable')}
