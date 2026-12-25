@@ -162,9 +162,118 @@ export function createOccupationDirectory(){
   input.oninput=filter;
   select.onchange=()=>{state.selected=select.value;show()};
   filter();
+  cityDetail(doc,host,params,state);
   // Keep the user's search, selected row and cursor across periodic host draws.
   return {input,select,updateSnapshot(packet){
    snapshot=normalize(packet);ext=occupationChoices(industries,snapshot);filter();
   }};
  };
+}
+
+// City-detail feed is a bounded, same-version simulation and roster audit.
+// It does not supply individual identities, jobs, qualifications or duty.
+const citySchema='world63-city-pop-summary-v1';
+const isCount=n=>count(n)!==null;
+const countKeys=['matchedEmployers','storedRecords','validRecords','civilFieldsPresent','missingRecords'];
+function cityRosterBucket(b){
+ if(!b||countKeys.some(k=>!isCount(b[k]))||b.validRecords>b.storedRecords||
+    b.civilFieldsPresent>b.validRecords||!Number.isSafeInteger(b.matchedEmployers*5)||
+    b.storedRecords+b.missingRecords!==b.matchedEmployers*5)return null;
+ return Object.fromEntries(countKeys.map(k=>[k,b[k]]));
+}
+export function normalizeCityOccupationSummary(raw,city,industryCount=12){
+ if(!raw||raw.ok!==true||raw.scope!==citySchema||raw.city!==city||
+    !['national-initial-world.formal.v1','national-initial-world.formal.v2'].includes(raw.epochId)||
+    !isCount(raw.worldVersion)||raw.worldVersion===0||
+    !isCount(raw.population)||!isCount(raw.districtCount)||raw.districtCount===0||raw.districtCount>32||
+    raw.completePinnedCounts!==false||raw.formalPresence!==false||
+    raw.registeredEmployment!==null||!raw.demographics||
+    ['minor','retired','otherInactive'].some(k=>raw.demographics[k]!==null))return null;
+ const {baseline,savedSimulation:s,roster:r}=raw;
+ const basis=['jobs','employed'],model=['jobs','employed','seeking','unclassified'];
+ if(!baseline||!s||basis.some(k=>!isCount(baseline[k]))||model.some(k=>!isCount(s[k]))||
+    baseline.employed>baseline.jobs||s.employed>s.jobs||
+    baseline.employed!==s.employed+s.seeking||raw.population!==s.employed+s.seeking+s.unclassified||
+    !r||r.geographicBasis!=='registered-employer-city-not-residence'||r.assignmentVerified!==false||
+    r.dispatchEligible!==false||r.verifiedNamedWorkers!==null||r.addedPopulation!==0||
+    r.coverage?.complete!==false||r.coverage?.scope!=='known-economic-roster-index-window-only')return null;
+ const fixed=cityRosterBucket(r.fixed),extended=cityRosterBucket(r.extended),coverage=r.coverage;
+ if(!fixed||!extended||coverage.fixedExpectedEmployers!==industryCount||!isCount(coverage.fixedUnavailableEmployers)||
+    fixed.matchedEmployers+coverage.fixedUnavailableEmployers!==industryCount||
+    !Array.isArray(coverage.extendedWindow)||coverage.extendedWindow.length!==2||
+    !coverage.extendedWindow.every(isCount)||coverage.extendedWindow[0]>coverage.extendedWindow[1]||
+    !isCount(coverage.extendedUnavailableFirmIdsInWindow)||
+    extended.matchedEmployers+coverage.extendedUnavailableFirmIdsInWindow>coverage.extendedWindow[1]-coverage.extendedWindow[0]+1)return null;
+ const sectors=raw.sectors;
+ if(!Array.isArray(sectors)||sectors.length!==industryCount)return null;
+ const normalized=new Map();
+ for(const q of sectors){
+  const a=cityRosterBucket(q?.roster?.fixed),b=cityRosterBucket(q?.roster?.extended);
+  if(!q||!Number.isInteger(q.sector)||q.sector<0||q.sector>=industryCount||normalized.has(q.sector)||
+     ['baselineJobs','baselineEmployed','modelUnits','modelJobs','modelEmployed'].some(k=>!isCount(q[k]))||
+     q.baselineEmployed>q.baselineJobs||q.modelEmployed>q.modelJobs||
+     !a||!b||q.roster.verifiedNamedWorkers!==null)return null;
+  normalized.set(q.sector,{sector:q.sector,baselineJobs:q.baselineJobs,baselineEmployed:q.baselineEmployed,
+   modelUnits:q.modelUnits,modelJobs:q.modelJobs,modelEmployed:q.modelEmployed,fixed:a,extended:b});
+ }
+ const rows=[...normalized.values()];
+ const sum=(k,source=null)=>rows.reduce((n,a)=>n+(source?a[source][k]:a[k]),0);
+ if(sum('baselineJobs')!==baseline.jobs||sum('baselineEmployed')!==baseline.employed||
+    sum('modelJobs')!==s.jobs||sum('modelEmployed')!==s.employed||
+    countKeys.some(k=>sum(k,'fixed')!==fixed[k]||sum(k,'extended')!==extended[k]))return null;
+ return {city,population:raw.population,districtCount:raw.districtCount,worldVersion:raw.worldVersion,
+  baseline:{jobs:baseline.jobs,employed:baseline.employed},
+  model:{jobs:s.jobs,employed:s.employed,seeking:s.seeking,unclassified:s.unclassified},
+  roster:{fixed,extended,coverage:{fixedUnavailableEmployers:coverage.fixedUnavailableEmployers,
+   extendedWindow:[...coverage.extendedWindow],extendedUnavailableFirmIdsInWindow:coverage.extendedUnavailableFirmIdsInWindow}},
+  sectors:normalized};
+}
+function cityDetail(doc,host,params,state){
+ const detail=add(doc,host,'details');detail.dataset.occupationCityDetail='';
+ detail.style.cssText='margin:.55rem 0;min-width:0;overflow-wrap:anywhere';
+ const summary=add(doc,detail,'summary','城市人口与经济名册');summary.style.minHeight='2.75rem';
+ const body=add(doc,detail,'div');body.setAttribute('aria-live','polite');
+ let pending=false,loaded=false;
+ const rosterMetrics=[['matchedEmployers','已匹配单位','家'],['storedRecords','存量记录','条'],['validRecords','格式有效记录','条'],
+  ['civilFieldsPresent','民事字段齐全（未验身份）','条'],['missingRecords','单位槽位缺记录','条']];
+ function display(data){
+  body.replaceChildren();
+  if(!data){add(doc,body,'p','城市明细暂不可核验；模型求职、未分类和经济名册均未知。原职业目录可继续查看。');return}
+  add(doc,body,'h4',params.cityName+' · 守恒人口模型');
+  add(doc,body,'small','服务端快照版本 '+data.worldVersion+' · '+data.districtCount+' 区。以下为模型居民统计，不是实名登记。');
+  metrics(doc,body,[['population','模型总人口','人'],['jobs','模型岗位','个'],['employed','模型就业','人'],
+    ['seeking','模型求职池','人'],['unclassified','未分类人口','人']],{...data.model,population:data.population});
+  add(doc,body,'small','模型就业＋模型求职池＋未分类人口＝全市模型人口。未分类可包含未核实的未成年、退休及其他非劳动力，不等于失业；正式就业、实名失业、真实到岗均未知。');
+  add(doc,body,'h4','经济 NPC 名册 · 按单位注册地址');
+  add(doc,body,'small','固定及扩展经济单位的持久记录，不是居民计数，也不代表正式在岗；两者都不新增人口。固定经济记录含特殊经济槽位 civic-32，上方普通固定 NPC 名册排除它，两种口径不可相加。扩展仅覆盖已核验索引范围，并非全量。');
+  for(const [key,label] of [['fixed','固定经济单位'],['extended','扩展经济单位']]){
+   const group=add(doc,body,'div');group.dataset.cityRoster=key;add(doc,group,'h4',label);
+   metrics(doc,group,rosterMetrics,data.roster[key]);
+  }
+  add(doc,body,'small','固定不可核验单位 '+data.roster.coverage.fixedUnavailableEmployers+' 家；扩展索引窗口 '+data.roster.coverage.extendedWindow.join('–')+'，窗口内不可用索引 '+data.roster.coverage.extendedUnavailableFirmIdsInWindow+' 个。');
+  const byIndustry=add(doc,body,'details');add(doc,byIndustry,'summary','按行业查看模型与单位记录');
+  for(const [index,q] of data.sectors){
+   const row=add(doc,byIndustry,'div');row.style.cssText='margin:.6rem 0;min-width:0';
+   add(doc,row,'h4',params.industries[index]?.name??'行业 '+index);
+   metrics(doc,row,[['modelJobs','模型岗位','个'],['modelEmployed','模型就业','人'],
+    ['fixed','固定经济名册','条'],['extended','扩展经济名册','条']],
+    {...q,fixed:q.fixed.storedRecords,extended:q.extended.storedRecords});
+  }
+ }
+ detail.ontoggle=async()=>{
+  if(!detail.isConnected)return;
+  state.cityDetailOpen=detail.open;
+  if(!detail.open||pending||loaded)return;
+  if(!params.readCitySummary){display(null);return}
+  pending=true;body.textContent='正在查询城市同版快照…';
+  try{
+   const result=await params.readCitySummary();
+   // A changed city, closed modal or discarded host cannot receive this reply.
+   if(!detail.isConnected||!detail.open)return;
+   const data=normalizeCityOccupationSummary(result,params.city,params.industries.length);
+   display(data);loaded=!!data;
+  }catch{if(detail.isConnected&&detail.open)display(null)}
+  finally{pending=false}
+ };
+ detail.open=!!state.cityDetailOpen;
 }
