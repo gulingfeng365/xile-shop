@@ -9211,6 +9211,18 @@ const world63Phone=world63OwnerPlay?installWorld63Phone({
  link:$('world63PhoneLink'),dialog:$('streetPhoneDialog'),frame:$('streetPhoneFrame'),button,
  scope:()=>mapEntryPainted&&!society?.sessionRejected()?society?.visualReturnScope():null,
  refreshPosition:()=>online.refresh(),
+ navigateField:assignment=>{
+  // The phone only offers a validated private assignment. Route planning
+  // is an explicit player action, never a report, departure or arrival.
+  if(assignment.stage==='assigned'){
+   if(indoor())$('streetPhoneDialog').close();
+   tell('请先走到警察局所在街区室外，再打开手机确认出发。');return
+  }
+  if(!canPlanAtFeet()){tell('请先回到街上并下车，再开始现场步行导航。');return}
+  $('streetPhoneDialog').close();
+  if(autoTrip)cancelAutoTrip();
+  guideWalkingDestination('现场勤务 #'+assignment.number,assignment.x,assignment.y);
+ },
  submit:command=>society?.live()===true?society.compete(command):null,
  fetchDesk:async()=>{
   const response=await fetch('/api/world/world63/society?feed=police',{

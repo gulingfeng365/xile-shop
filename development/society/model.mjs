@@ -31,7 +31,7 @@ import {attendance,finishShift} from './attendance.mjs';
 import {reunionAgenda,activeRoutines,advanceOutings,outingAction} from './outings.mjs';
 import {npcProperty} from './npc-property.mjs';
 import {invitations} from './testimony.mjs';
-import {legalAction,progressReports} from './legal.mjs';
+import {legalAction,progressReports,policeFieldAttendance,policeHasFieldAssignment} from './legal.mjs';
 import {codeView} from './statutes.mjs';
 import {progressLaw} from './armory-law.mjs';
 import {progressPoliceCombat} from './police-combat.mjs';
@@ -379,14 +379,16 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   return 0
  }
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false,runningClock);
- if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now)){
+ if(formalWorld63&&(['duty','backup'].includes(a.type)||a.type==='traffic'&&a.op!=='pay'))
+  check(!policeHasFieldAssignment(s,id),'请先完成或退回当前现场勤务');
+ if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now,formalWorld63&&policeFieldAttendance(s,id,spot))){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
  else if(a.type==='outing')[delta,message]=outingAction(s,p,a,spot,check,quote);
  else if(a.type==='social')message=peerExchange(s,p,a,spot,peers,check,person,id);
  else if(a.type==='daylife')[delta,message]=dailyAction(s,p,a,spot,check,s.now,p,id);
  else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
- else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log,formalWorld63);
+ else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log,formalWorld63,runningClock);
  else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id,runningClock);
  else if(a.type==='lesson')message=lessonAction(s,p,a,spot,check);
  else if(['setDown','pickUp','throwObject'].includes(a.type))message=moveObject(s,p,a,spot,check);
@@ -722,6 +724,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
 function playerView(person,worldMs){
  const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan=car}
+ if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
  visible.sceneCondition=sceneCondition(person,worldMs,true);
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
