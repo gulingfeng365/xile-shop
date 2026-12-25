@@ -58,7 +58,7 @@ function calc(map,q,d){
  // An authoritative instantaneous current position is required. A historical
  // last-seen position, ETA, interpolated routine or cellphone fix is not one.
  if(!stamp(p,q)||!subject(p,id)||p.source!=='authoritative-scene'||p.sampleWorldMs!==q.worldMs||!ni(p.sceneRevision,1)||!str(p.room)||!ni(p.city,0,towns.length-1)||!pos(p.position))return closed('presence-unverified');
- const duty={ok:true,epochId:q.epochId,worldVersion:q.expectedVersion,sampleWorldMs:q.worldMs,sceneRevision:p.sceneRevision,assignmentRevision:a.revision,employerRevision:e.revision,shiftStart:intent.shiftStart,id:id.id,cid:id.cid,generation:id.generation,city:p.city,room:p.room,x:p.position[0],y:p.position[1],employerId:e.id,roleKey:a.roleKey,intent:intent.intent,state:'away',confirmedOnDuty:false,dispatchEligible:false};
+ const duty={ok:true,epochId:q.epochId,worldVersion:q.expectedVersion,sampleWorldMs:q.worldMs,sceneRevision:p.sceneRevision,assignmentRevision:a.revision,employerRevision:e.revision,shiftStart:intent.shiftStart,id:id.id,cid:id.cid,generation:id.generation,city:p.city,room:p.room,x:p.position[0],y:p.position[1],employerId:e.id,roleKey:a.roleKey,sector:a.sector,intent:intent.intent,state:'away',confirmedOnDuty:false,dispatchEligible:false};
  const atWork=p.city===site.city&&p.room===site.room;
  const home=Boolean(str(a.verifiedHomeRoom)&&a.verifiedHomeRoom!=='street'&&p.room===a.verifiedHomeRoom&&p.city===a.homeCity);
  // A verified interior is not necessarily work. A checked-in receipt from the
