@@ -6150,7 +6150,7 @@ function continueCityBus(ride,phase,book,pose,verifyGround=null){
   if(ride.routeGroundProof){
    const checked=verifyGround?.(nextRide);
    if(!checked?.routeGroundProof)return false;
-   nextRide.serviceRevision=checked.serviceRevision;nextRide.routeGroundProof=checked.routeGroundProof;
+   nextRide.serviceRevision=checked.serviceRevision;nextRide.routeGroundProof=checked.routeGroundProof;delete nextRide.routeGroundNeedsProof;
   }
   Object.assign(ride,nextRide);
  }
@@ -6573,7 +6573,7 @@ function updateSilverBus(confirmedPhase=null){
    // Recover legacy saves from the original exact arrival stamp, never from
    // whichever bus happens to be passing this segment after a refresh.
    silverRide.vehicleId=identity.vehicleId;silverRide.cycle=identity.cycle;
-   if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof}
+   if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof;delete silverRide.routeGroundNeedsProof}
   }
   if(world63OwnerPlay&&apricotLocal.owns(silverRide.key))apricotLocal.reconcile(world,silverRide);
   if(silverRide.line.throughTo){
@@ -6604,7 +6604,7 @@ function updateSilverBus(confirmedPhase=null){
     silverRide.groundBlocked=true;
     label('沿途原班次地面暂无法核验，不会换乘其他车辆。');return
    }
-   if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof}
+   if(identity.routeGroundProof){silverRide.serviceRevision=identity.serviceRevision;silverRide.routeGroundProof=identity.routeGroundProof;delete silverRide.routeGroundNeedsProof}
    bus=cross.rideAt(world,phase,silverRide,crosstownRideClosures);
   }else bus=silverTraffic(silverRide.key,phase);
   silverRide.lastPhase=phase;silverRide.wallAt=Date.now();
