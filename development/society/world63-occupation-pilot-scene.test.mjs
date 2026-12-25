@@ -19,11 +19,11 @@ function D1(sqlite,hooks){
  };
  return {prepare:sql=>stmt(sql),batch:async statements=>{sqlite.exec('BEGIN IMMEDIATE');try{const out=statements.map(s=>s.apply());sqlite.exec('COMMIT');return out}catch(e){sqlite.exec('ROLLBACK');throw e}}};
 }
-async function fixture(t){
+async function fixture(t,{early=false}={}){
  const sqlite=new DatabaseSync(':memory:'),hooks={},db=D1(sqlite,hooks);t.after(()=>sqlite.close());sqlite.exec('PRAGMA foreign_keys=ON; CREATE TABLE pop_pilot_meta(pilot_id TEXT PRIMARY KEY,epoch TEXT NOT NULL,mode TEXT NOT NULL);');
  sqlite.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)').run(pilotId,epoch,scope.mode);
  for(const file of ['world63-occupation-pilot-identity-d1.sql','world63-occupation-economy-pilot.sql','world63-occupation-duty-d1.sql','world63-occupation-pilot-scene.sql'])sqlite.exec(readFileSync(new URL('./'+file,import.meta.url),'utf8'));
- sqlite.prepare('INSERT INTO pop_pilot_duty_head VALUES(?,?,?,?,?,?)').run(epoch,'private-pop-duty-d1-v1',1,1,worldMs,0);
+ sqlite.prepare('INSERT INTO pop_pilot_duty_head VALUES(?,?,?,?,?,?)').run(epoch,'private-pop-duty-d1-v1',1,1,early?Date.UTC(2026,11,24,23,30):worldMs,0);
  const home=readLocalResidentEvidence({city,localId});assert.ok(home.ok,home.code);
  const p={source:'synthetic-independent-civil-register',localId,proofId:'pilot.proof.1',proofRevision:1,actorIndex:4000,generation:2,city,districtId,homePlotId:home.home.plotId,originDistrictId:null,age:31,education:16,experience:5,minWage:12,certificates:['教师资格'],preferences:['education'],employmentStatus:'unemployed'};
  p.preferences=[0,0,0,0,0,10,0,0,0,0,0,0];const proof=await registerApprovedPilotLocalProof(db,scope,p,approvedPilotIdentityBootstrap);assert.ok(proof.ok,JSON.stringify(proof));
@@ -90,4 +90,17 @@ test('a mixed case official table appearing at the guarded scene write rejects b
  f.hooks.beforeFirst=sql=>{if(sql.startsWith('INSERT INTO pop_pilot_scene_receipts')){f.sqlite.exec('CREATE TABLE Sessions(id TEXT)');delete f.hooks.beforeFirst}};
  const r=await f.a.advanceCommute({selection:localId,requestId:'mixed'});assert.equal(r.ok,false);assert.equal(n(f,'pop_pilot_scene_receipts'),1);
  assert.equal((await f.a.view(localId)).ok,false);
+});
+test('approved private early commute and no-work waiting reach exact shift start without retroactive work or teleport',async t=>{
+ const f=await fixture(t,{early:true}),req=requestId=>({selection:localId,requestId});
+ let v=(await f.a.startCommute(req('early'))).scene;assert.ok(v);
+ for(let i=0;i<100&&v.phase!=='arrived';i++){const next=await f.a.advanceCommute(req('walk:'+i));assert.ok(next.ok,next.code);v=next.scene;}
+ assert.equal(v.phase,'arrived');assert.ok(v.worldMs<Date.UTC(2026,11,25,0));const feet=[v.x,v.y],walked=v.walkedMetres;
+ assert.equal((await f.a.checkIn(req('before-shift'))).ok,false);assert.equal(n(f,'pop_pilot_duty_receipt'),0);
+ for(let i=0;i<10&&v.worldMs<Date.UTC(2026,11,25,0);i++){
+  const next=await f.a.waitForShift(req('wait:'+i));assert.ok(next.ok,next.code);assert.ok(next.scene.worldMs-v.worldMs<=600000);v=next.scene;
+  assert.deepEqual([v.x,v.y],feet);assert.equal(v.walkedMetres,walked);assert.equal(n(f,'pop_pilot_duty_receipt'),0);
+ }
+ assert.equal(v.worldMs,Date.UTC(2026,11,25,0));assert.ok((await f.a.checkIn(req('on-time'))).ok);
+ assert.equal(f.sqlite.prepare('SELECT performed_at FROM pop_pilot_duty_receipt').get().performed_at,v.worldMs);
 });
