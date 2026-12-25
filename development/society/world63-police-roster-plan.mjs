@@ -26,8 +26,8 @@ export function isolatedPoliceRoster(db,{requestedScope,readIdentity,readEmploye
   enroll(record){return roster.enroll(assignment(record))},
   district(districtId,worldMs,options={}){
    const city=plan.cities.find(c=>c.districts.some(d=>d.id===districtId))?.city;
-   return roster.district({city,districtId,sector:1,worldMs,...options});
+   return roster.district({city,districtId,sector:1,worldMs,limit:options?.limit,offset:options?.offset,afterId:options?.afterId});
   },
-  get:roster.get
+  get(id){const row=roster.get(id);return row?.sector===1?row:undefined;}
  };
 }
