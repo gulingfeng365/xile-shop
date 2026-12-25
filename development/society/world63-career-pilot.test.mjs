@@ -4,7 +4,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {byCity} from '../../site/city2d-employment.js';
 import {occupationCapacityPlan} from './world63-occupation-roster.mjs';
 import {openIsolatedOccupationEconomy,occupationEconomyScope} from './world63-occupation-economy.mjs';
-import {careerPilotScope,readCareerPilotEvidence,prepareSyntheticCareerPilot,pilotEconomyPlan,evaluatePilotHire,pilotHireCommand,resumePilotRemainder} from './world63-career-pilot.mjs';
+import {careerPilotScope,readCareerPilotEvidence,prepareSyntheticCareerPilot,pilotEconomyPlan,evaluatePilotHire,pilotHireCommand,resumePilotRemainder,pilotNamedAttachCommand} from './world63-career-pilot.mjs';
+import {createSyntheticNpcIdentityPilot} from './world63-occupation-identity-pilot.mjs';
 const epochId='national-initial-world.formal.v2',expectedVersion=24,city=0;
 const districtId=byCity[city][0].id;
 const sectors=byCity[city].filter(r=>r.id===districtId),seedPlan=occupationCapacityPlan();
@@ -101,4 +102,40 @@ test('two distinct employers fill a split synthetic cohort using the current sha
   assert.equal(resumePilotRemainder(e,pilot,first,result).reason,'ledger-proof-mismatch');
   assert.equal(e.funding(limited[0].id).wagesPaid,0);assert.equal(e.funding(limited[1].id).wagesPaid,0);
  }finally{ledger.close();db.close()}
+});
+
+test('a separately verified synthetic NPC attaches to the real placed seat without making extra population or wages',async()=>{
+ const {db,evidence}=await facts(),ledger=new DatabaseSync(':memory:'),proofs=new Map(),civilEpoch='synthetic.career01',index=4005,fixtureFirmId=801;
+ const civil=createSyntheticNpcIdentityPilot({authorization:'synthetic-npc-identity-only',epochId:civilEpoch,worldVersion:20});
+ try{
+  const common={epochId:civilEpoch,index,id:'civic-'+index,kind:'npc'};
+  assert.ok(civil.enrollNpc({...common,source:'synthetic-fixture-npc',city,sector:7,firmId:fixtureFirmId,revision:7,workplaceDistrictId:districtId}).ok);
+  assert.ok(civil.recordCivilEvidence({...common,source:'synthetic-independent-civil-register',proofId:'proof.worker',proofRevision:1,
+    npcRevision:7,generation:1,homeDistrictId:districtId,homeCity:city,residenceSource:'synthetic-residence-register'}).ok);
+  const active=civil.activate({authorization:'synthetic-npc-identity-only',epochId:civilEpoch,index,proofId:'proof.worker',
+    proofRevision:1,requestId:'civil-worker',expectedVersion:20,expectedNpcRevision:7});assert.ok(active.ok,active.code);
+  const p=active.record,pilot=prepareSyntheticCareerPilot(evidence,approval),plan=pilotEconomyPlan(seedPlan,pilot);
+  const e=openIsolatedOccupationEconomy(ledger,{requestedScope:occupationEconomyScope,epoch,plan,
+    seed:{scope:occupationEconomyScope,formal:false,epoch,groups:[pilot.group],employers,
+      wallets:[{scope:occupationEconomyScope,formal:false,id:'test-worker-wallet',balance:0}],
+      members:[{scope:occupationEconomyScope,formal:false,cid:p.cid,generation:p.generation,wallet:'test-worker-wallet'}]},
+    readAuthority:id=>proofs.get(id)});
+  const decision=evaluatePilotHire(e,pilot,configs,{epoch});assert.ok(decision.ok,decision.reason);
+  const hire=pilotHireCommand(pilot,decision,{principal:'qa',requestId:'hire',authorityId:'hire-proof'});
+  const authorize=(c,kind,extra={})=>{const {requestId,authorityId,...intent}=c;proofs.set(authorityId,{id:authorityId,
+     scope:occupationEconomyScope,epoch,kind,approved:true,intent,...extra});};
+  authorize(hire,'transition',{eligibilityVerified:true,qualificationVerified:true,materializedInSource:0});
+  assert.ok(e.transition(hire).ok);const pre=e.population(city,districtId);
+  const mapping={approved:true,syntheticOnly:true,approvalId:pilot.approvalId,index,epochId:civilEpoch,worldVersion:active.worldVersion,
+    cid:p.cid,generation:p.generation,identityRevision:p.revision,fixtureFirmId,sector:7,employerId:decision.receipt.employerId,roleKey:'base:0'};
+  const opts={mapping,principal:'qa',requestId:'attach',authorityId:'attach-proof',assignmentId:'pilot-assignment'};
+  assert.equal(pilotNamedAttachCommand(e,civil,pilot,decision,{...opts,mapping:{...mapping,generation:2}}),null);
+  const c=pilotNamedAttachCommand(e,civil,pilot,decision,opts);assert.ok(c);assert.equal(e.attach(c).reason,'authority-mismatch');
+  authorize(c,'attach',{qualificationVerified:true,assignmentAuthorized:true});
+  const placed=e.attach(c);assert.ok(placed.ok,placed.reason);assert.equal(placed.moneyMoved,0);
+  assert.equal(e.attach(c).replayed,true);assert.deepEqual(pre.counts,e.population(city,districtId).counts);
+  assert.equal(e.quote(mapping.employerId,mapping.roleKey).plannedPlacements,2);
+  assert.equal(e.quote(mapping.employerId,mapping.roleKey).namedRehearsalAssignments,1);
+  assert.equal(e.wallet('test-worker-wallet'),0);assert.equal(civil.read(index).assignmentVerified,false);
+ }finally{ledger.close();civil.close();db.close()}
 });
