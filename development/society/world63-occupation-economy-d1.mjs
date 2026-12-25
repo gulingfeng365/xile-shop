@@ -89,7 +89,6 @@ function eligibilityGuard(s,m,e){
 function identityValues(c,guard){
  return [c.pilotId,c.epoch,guard.localId,guard.cid,guard.generation,guard.revision,guard.city,guard.districtId];
 }
-const changeCount=r=>r?.meta?.changes??null;
 function parseHead(raw,c){
  if(!raw||!int(raw.revision,1)||typeof raw.body!=='string'||new TextEncoder().encode(raw.body).length>maxBodyBytes)return null;
  const s=JSON.parse(raw.body);
@@ -161,9 +160,11 @@ export async function initializeD1OccupationPilot(db,options={}){
  s.openingFunds=totalMoney(s);
  const body=JSON.stringify(s);
  need(int(s.openingFunds)&&new TextEncoder().encode(body).length<=maxBodyBytes,'invalid-pilot-funding-or-size');
+ // D1 metrics aren't the number of inserted logical rows. For example,
+ // workerd reported changes=2 for this one successful fresh head insert.
  const inserted=await c.prepare(`INSERT OR IGNORE INTO pop_pilot_economy_head(pilot_id,epoch,revision,body)
-  SELECT ?,?,1,? WHERE EXISTS(${statusHeadSQL})`,c.pilotId,c.epoch,body,c.pilotId,c.epoch).run();
- return changeCount(inserted)===1?yes({revision:1}):no('pilot-already-initialized-or-gate-closed');
+  SELECT ?,?,1,? WHERE EXISTS(${statusHeadSQL}) RETURNING revision`,c.pilotId,c.epoch,body,c.pilotId,c.epoch).first();
+ return inserted?.revision===1?yes({revision:1}):no('pilot-already-initialized-or-gate-closed');
 }
 
 function quoteAt(s,e,k){
@@ -343,15 +344,17 @@ export function createD1OccupationEconomy(db,options={}){
    const receipt=c.prepare(receiptInsert+guarded,...ids,row.revision,kind,payload,JSON.stringify(output),
     ...(guard?identityValues(c,guard):[]));
    attempted=true;
-   const changes=await db.batch([receipt,
+   await db.batch([receipt,
     c.prepare(bodyUpdate,body,c.pilotId,c.epoch,row.revision,...ids,row.revision),
     c.prepare(verifyWrite,...ids,row.revision,body)]);
-   if(changeCount(changes[0])===1&&changeCount(changes[1])===1)return output;
-   if(guard&&changeCount(changes[0])===0&&changeCount(changes[1])===0){
-    const existing=await receiptRow(req.requestId);
-    return existing?replay(existing,kind,payload,req.authorityId):no('stale-identity-authority');
-   }
-   return no('unconfirmed-transaction');
+   // The last statement asserts that the exact updated head and receipt
+   // committed together. Check the durable receipt, not provider metrics;
+   // different D1/SQLite implementations count page, index and trigger writes
+   // differently. A missing receipt is never accepted as success.
+   const committed=await receiptRow(req.requestId);
+   if(!committed)return no(guard?'stale-identity-authority':'unconfirmed-transaction');
+   const resolved=replay(committed,kind,payload,req.authorityId);
+   return resolved.ok&&committed.result===JSON.stringify(output)?output:resolved;
   }catch(error){
    if(error instanceof Rejected)return no(error.message);
    if(attempted){

@@ -35,7 +35,7 @@
 - `initializeD1OccupationPilot` 是独立一次性授权的合成种子装载器，不挂公共路由、不重复初始化。指定策略、CID、角色、保留金、拨款、班表、工位和桌面物理位置都由受信试点配置提供。只有数据确实匹配实际受信视图，才按一个 SQLite 事务原子占岗位并绑定一名合成角色；旧世界读源、真实玩家、原工资流水没写入。
 - `createD1OccupationEconomy` 仅在根网关鉴权后用服务器固定 `serverPrincipal`、权威 `readAuthority`、权威 `readClock`。不得把客户端给的纪元、任用、CID、收款账户、金额或证据对象当作可信。 `careerSnapshot()` 给职业规划复用同版同步报价闭包； `applyTransition` 的可选 `named` 输入按 `pop_pilot_identity_employable` 当前行做 CAS，与 POP/企业同时写。 `readActionReceipt` 仅给内部请求重试，不透传公网；正确重放无须重复占岗/发钱。
 - `readAssignmentForSubject` 从一个查询核对仍开放的单位、同代同版本身份证据、角色、具体单位及显式获准的工位/班表，返回 `economyRevision` 便于场景/签到 CAS。过去已核实的签到只能用作开工状态，不能充当当前出勤或全时段工作；完整版薪资仍依赖封存连续证据和需要的业务动作。
-- [D1 官方批处理规范](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) 明确事务内的更新零行不是 SQL 失败；本候选在同一批先写带 CAS 的唯一请求、再改一个小型试点状态、最后断言新收据和精确新状态确实共同存在。角色、资金、工时、请求号都受同一 guard；身份失配则两个写动作都不发生。本布局限一个区、最多 12 家单位、32 个角色、256 班及 192KB 快照，不是正式全国架构。正式扩展须先设计分区权威和符合法规的账本/存档授权，不拆开工资两腿结算。
+- [D1 官方批处理规范](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) 明确事务内的更新零行不是 SQL 失败；本候选在同一批先写带 CAS 的唯一请求、再改一个小型试点状态、最后断言新收据和精确新状态确实共同存在。角色、资金、工时、请求号都受同一 guard；身份失配则两个写动作都不发生。 D1 驱动的变更元数据不等于业务写入行数：本机 Cloudflare workerd 已实际观察单一初始快照插入只存一行，元数据却报 changes=2。初始化按 RETURNING 核对，事务以同批末尾断言和持久精确收据确认，不按驱动计数判断。本布局限一个区、最多 12 家单位、32 个角色、256 班及 192KB 快照，不是正式全国架构。正式扩展须先设计分区权威和符合法规的账本/存档授权，不拆开工资两腿结算。
 - 测试：`CITY_NATIONAL=1 node --test development/society/world63-occupation-economy{,-d1}.test.mjs`。D1 形状使用真正 SQLite 和真实事务；不是已建 Cloudflare 数据库或官网流量证据。
 
 ### 驻岗工时（另接场景试点）

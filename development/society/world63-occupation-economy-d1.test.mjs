@@ -52,12 +52,12 @@ function localSchema(db){
    pilotId,epoch,m.localId,m.cid,m.generation,m.identityRevision,city,districtId);
  }
 }
-function sqliteD1(db,{afterBatch=()=>{}}={}){
+function sqliteD1(db,{afterBatch=()=>{},reportChanges=n=>n}={}){
  const build=(sql,args=[])=>({
   bind(...values){return build(sql,values)},
   async first(){return db.prepare(sql).get(...args)??null},
   async all(){return {results:db.prepare(sql).all(...args)}},
-  _do(){return {success:true,meta:{changes:db.prepare(sql).run(...args).changes}}},
+  _do(){return {success:true,meta:{changes:reportChanges(db.prepare(sql).run(...args).changes)}}},
   async run(){return this._do()}
  });
  return {prepare:build,async batch(stmts){
@@ -66,9 +66,9 @@ function sqliteD1(db,{afterBatch=()=>{}}={}){
   await afterBatch(out);return out;
  }};
 }
-async function fixture(t,{db=new DatabaseSync(':memory:'),close=true,budget=24,employerOverrides={},hook,afterBatch}={}){
+async function fixture(t,{db=new DatabaseSync(':memory:'),close=true,budget=24,employerOverrides={},hook,afterBatch,reportChanges}={}){
  localSchema(db);if(close)t.after(()=>db.close());
- const clock={worldMs:0,paused:false},auth=new Map(),d1=sqliteD1(db,{afterBatch});
+ const clock={worldMs:0,paused:false},auth=new Map(),d1=sqliteD1(db,{afterBatch,reportChanges});
  const opts={...application,readAuthority:async(k,kind)=>{await hook?.(k,kind);return auth.get(k)},
   readClock:()=>({scope,epoch,...clock})};
  const init=await initializeD1OccupationPilot(d1,{...opts,seed:seeded({funding:finance(budget),...employerOverrides})});
@@ -300,4 +300,14 @@ test('D1 an actual late check-in cannot lock unfundable past hours of the fixed 
  assert.equal((await x.economy.reserveShift(q)).reason,'missed-fixed-shift-start');
  assert.equal(nReceipts(x.db),1);assert.equal(x.table().shifts.length,0);
  assert.equal(x.table().employers[0].balance,24);assert.equal(wallet(x.table(),memberA.wallet),0);
+});
+
+
+test('D1 checks exact durable writes even when the provider reports native page/index change counts',async t=>{
+ const f=await fixture(t,{reportChanges:n=>n===1?2:3});
+ const placed=hire(f,{key:'native-metrics-not-logical-rows'}),result=await f.economy.applyTransition(placed);
+ assert.ok(result.ok,JSON.stringify(result));
+ assert.notEqual(result.replayed,true);assert.equal(nReceipts(f.db),1);assert.equal(f.table().assignments.length,1);
+ assert.equal((await f.economy.applyTransition(placed)).replayed,true);
+ assert.equal(nReceipts(f.db),1);assert.equal(f.table().assignments.length,1);
 });
