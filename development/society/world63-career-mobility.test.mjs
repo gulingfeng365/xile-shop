@@ -148,3 +148,9 @@ test('actual #434 partial coverage contract cannot infer zero employed, material
  assert.equal(admitCareerDistrict(complete,{...certified,pinned:{...certified.pinned,'employed:0':1}},meta).reason,'materialized-count-mismatch');
  assert.equal(admitCareerDistrict(complete,{...certified,authority:'candidate'},meta).reason,'full-census-required');
 });
+
+test('direct planning cannot bypass an explicitly zero role cap or admit a single role above employer-wide capacity',()=>{
+ const s=fixture(),e=s.employers[1],k='base:0';e.roleLimits={[k]:0};assert.equal(plan(s,cmd(s)).reason,'invalid-authority-snapshot');
+ e.careerRoles[k].capacity=0;e.careerRoles[k].openings=0;assert.equal(plan(s,cmd(s)).receipt.employerId,'school');
+ delete e.roleLimits;e.careerRoles[k].capacity=e.capacity+1;assert.equal(plan(s,cmd(s)).reason,'invalid-authority-snapshot');
+});
