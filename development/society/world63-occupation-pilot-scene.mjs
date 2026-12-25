@@ -103,14 +103,17 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
  if(!key(pilotId)||!key(epoch)||!epoch.startsWith('synthetic.')||gatewayScope.mode!=='isolated-nonplayer-v1'||!db?.prepare||!db?.batch)throw Error('private pilot scope required');
  const map=getMap(),args=[pilotId,epoch],first=(sql,...v)=>db.prepare(sql).bind(...v).first(),all=async(sql,...v)=>(await db.prepare(sql).bind(...v).all()).results;
  const economy=createD1OccupationEconomy(db,{...economyOptions,requestedScope:occupationEconomyScope,pilotId,epoch,serverPrincipal:'private-pop-scene-read-owner'});
- const head=()=>first("SELECT epoch_id AS epochId,world_version AS worldVersion,scene_rev AS sceneRevision,world_ms AS worldMs,motion_ms AS motionMs FROM pop_pilot_duty_head WHERE epoch_id=? AND scope='private-pop-duty-d1-v1' AND "+meta,epoch,...args);
+ const headRead=()=>first("SELECT epoch_id AS epochId,world_version AS worldVersion,scene_rev AS sceneRevision,world_ms AS worldMs,motion_ms AS motionMs FROM pop_pilot_duty_head WHERE epoch_id=? AND scope='private-pop-duty-d1-v1' AND "+meta,epoch,...args);
+ const head=async()=>{const h=await headRead();return h&&h.epochId===epoch&&N(h.worldVersion,1)&&N(h.sceneRevision,1)&&N(h.worldMs)&&N(h.motionMs)?h:null};
  const row=local=>first('SELECT * FROM pop_pilot_scene_state WHERE pilot_id=? AND epoch=? AND local_id=? AND '+meta,...args,local,...args);
  const replay=req=>first('SELECT * FROM pop_pilot_scene_receipts WHERE pilot_id=? AND epoch=? AND request_id=? AND '+meta,...args,req,...args);
  async function resolve(local){
   if(!selector(local))return null;
   const h=await head();if(!h)return null;
   const id=await readPilotLocalIdentity(db,{pilotId,epoch,localId:local});if(!id.ok||id.formal!==false||!id.synthetic||!N(id.actorIndex,3780)||!id.cid?.startsWith('npc-pilot:'))return null;
-  const a=await economy.readAssignmentForSubject({localId:local,cid:id.cid,generation:id.generation,identityRevision:id.revision});
+  const rawAssignment=await economy.readAssignmentForSubject({localId:local,cid:id.cid,generation:id.generation,identityRevision:id.revision});
+  if(!N(rawAssignment?.employerContractRevision,1))return null;
+  const a={...rawAssignment,financialEmployerRevision:rawAssignment.employerRevision,employerRevision:rawAssignment.employerContractRevision};
   if(!a||a.formal!==false||a.active!==true||!key(a.assignmentId)||a.cid!==id.cid||a.generation!==id.generation||a.identityRevision!==id.revision||a.city!==id.city||!N(a.economyRevision,1)||!Array.isArray(a.shifts)||!N(a.shiftGroup)||!a.site||!a.desk)return null;
   const residence=readLocalResidentEvidence({city:id.city,localId:local}),site=civicWorksite(map,a.site);
   if(!residence.ok||residence.home.plotId!==id.homePlotId||!xy(residence.home.door)||!site||site.city!==id.city||site.room!==a.desk.room||a.desk.source!=='mapped-default-service-point'||a.site.floor!==1||!xy(a.desk.position)||a.desk.position[0]!==420||a.desk.position[1]!==250)return null;
@@ -130,8 +133,9 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
   if(segments.some(x=>!x))return null;
   return {...subject,city:id.city,room:residence.home.room,position:homeAt,segments,seq:0,segment:0,cursor:0,walked:0,waitMs:0,phase:'home-interior',visitedRooms:[residence.home.room],crossedDoors:0,lastReceipt:null};
  }
- async function sceneAction(op,{requestId,selection:local}={}){
-  if(!key(requestId)||!selector(local))return no('invalid-request');
+ async function sceneAction(op,request={}){
+  const {requestId,selection:local}=request;
+  if(Object.keys(request).some(k=>k!=='requestId'&&k!=='selection')||!key(requestId)||!selector(local))return no('invalid-request');
   try{
    const k=await resolve(local);if(!k)return no('identity-appointment-or-worksite-unavailable');
    const {h,subject,a}=k,sh=scheduleIntent(a.shifts,a.shiftGroup,h.worldMs,a.calendar);
@@ -183,8 +187,9 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
   };
   return openD1DutyPilot({authorization:dutyD1Scope,scope:dutyD1Scope,db,epochId:epoch,pilotId,map,readers});
  }
- async function checkIn({selection:local,requestId}={}){
-  if(!selector(local)||!key(requestId))return no('invalid-request');
+ async function checkIn(request={}){
+  const {selection:local,requestId}=request;
+  if(Object.keys(request).some(k=>k!=='requestId'&&k!=='selection')||!selector(local)||!key(requestId))return no('invalid-request');
   try{const k=await resolve(local);if(!k)return no('identity-appointment-unavailable');
    const v=existing(await row(local),k);if(!v||v.phase!=='arrived')return no('not-at-work-desk');
    const adapter=duty(local),bound=await adapter.bind(k.id.actorIndex);if(!bound.ok)return bound;
