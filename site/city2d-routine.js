@@ -255,6 +255,19 @@ function precinctDoor(map,city,sector){
 }
 const patrolStarts=[180,420]; // two appointments within the existing on-duty phase, not extra work shifts
 const patrolWindow=20*60*1000,checkpointDwell=5*60*1000;
+// Local scheduled-scene decisions only; never a durable dispatch or actual
+// arrival receipt. A map may remeasure its route without forgetting whether
+// this appointment was already observed on the street.
+const patrolAdmissions=new WeakMap();
+function patrolAdmission(map,id,from,now,available){
+ let list=patrolAdmissions.get(map);
+ if(!list){list=new Map();patrolAdmissions.set(map,list)}
+ const key=id+'@'+Math.round(from),prior=list.get(key);
+ if(prior&&now>=prior.firstSeen)return prior.allowed;
+ // Historical inspection must not rewrite an already observed appointment.
+ if(prior)return available;
+ return bounded(list,key,{allowed:available,firstSeen:now},256).allowed;
+}
 function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
  if(!patrolWorker(p,f,n,phase,cover))return null;
  const elapsed=patrolStarts.map(at=>(phase.time-at)*second).find(t=>t>=0&&t<patrolWindow);
@@ -292,7 +305,12 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
   if(startPhase.index!==1||startPhase.remainingMs<total)return false;
   return [from,now,to].every(t=>locate(map,other,t,companies,changes)?.room===station.room);
  });
- if(!deskAvailable)return null;
+ // A blocked appointment stays blocked, even if desk coverage recovers
+ // halfway through. Conversely, don't teleport a patrol already observed
+ // walking just because another officer subsequently becomes unavailable.
+ // In that case the station may temporarily be unstaffed; represent the
+ // gap truthfully and finish the existing continuously mapped return.
+ if(!patrolAdmission(map,p.id,from,now,deskAvailable))return null;
  const back=elapsed>=travel+checkpointDwell,atCheckpoint=elapsed>=travel&&!back;
  const progress=atCheckpoint?1:back?1-(elapsed-travel-checkpointDwell)/travel:elapsed/travel;
  const pos=atCheckpoint?{x:checkpoint.at[0],y:checkpoint.at[1],step:0,dir:1}:
@@ -303,7 +321,7 @@ function patrolAt(map,p,f,n,phase,cover,addressBook,companies,now,changes){
   activity:atCheckpoint?'日常巡查停留':back?'日常巡逻后回岗':'日常步行巡逻',
   // This is a reproducible scheduled scene position, not an authoritative
   // receipt from a police dispatcher or proof of response to a citizen.
-  evidence:{kind:'scheduled-patrol',stage,dispatched:false,surveyedWest,station:station.room,checkpoint:checkpoint.room}}
+  evidence:{kind:'scheduled-patrol',stage,dispatched:false,surveyedWest,station:station.room,checkpoint:checkpoint.room,...(!deskAvailable?{deskCoverageLost:true}:{})}}
 }
 // The original scene convention has 1728 fixed sampling units per day;
 // worldMs already reflects the configured authority rate, including 1.5×.
