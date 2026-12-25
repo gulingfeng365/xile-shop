@@ -116,7 +116,7 @@ test('actual field response after same-shift check-in: departure does not falsel
  assert.equal(count(f,'pop_pilot_duty_receipt'),2);assert.equal((await adapter.view(i)).confirmedOnDuty,false);assert.ok((await adapter.observations(i)).every(r=>r.payable===false));
 });
 test('mixed official and pilot marker tables are refused even with the correct private marker',async t=>{
- const f=fixture(t);for(const name of ['society_world','society_entities','users','bank_accounts']){
+ const f=fixture(t);for(const name of ['society_world','society_entities','society_receipts','Users','bank_accounts','Sessions']){
   f.sqlite.exec('CREATE TABLE '+name+'(id TEXT)');
   assert.equal((await f.adapter.bind(f.i)).ok,false);assert.equal((await f.adapter.advanceHead()).ok,false);
   f.sqlite.exec('DROP TABLE '+name);
