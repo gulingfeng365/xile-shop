@@ -16,7 +16,7 @@ const pid=populationLifecycleD1PilotId,epoch=populationLifecycleD1Epoch,mode=pop
 const maxSteps=32,maxAdvance=4;
 const bytes=s=>new TextEncoder().encode(s).length;
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(json(v))))).map(n=>n.toString(16).padStart(2,'0')).join('');
-const clean="NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND lower(name) NOT IN ('pop_lifecycle_meta','pop_lifecycle_head','pop_lifecycle_batches','pop_lifecycle_events','pop_lifecycle_sources','pop_lifecycle_assert','_cf_kv','_cf_metadata'))";
+const clean="NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND lower(name) NOT GLOB 'sqlite_*' AND lower(name) NOT IN ('pop_lifecycle_meta','pop_lifecycle_head','pop_lifecycle_batches','pop_lifecycle_events','pop_lifecycle_sources','pop_lifecycle_assert','_cf_kv','_cf_metadata'))";
 const seedGate="EXISTS(SELECT 1 FROM pop_lifecycle_meta WHERE (SELECT count(*) FROM pop_lifecycle_meta)=1 AND pilot_id=? AND epoch=? AND mode=? AND seed_hash=?) AND "+clean;
 const exactConfig=o=>o?.enabled===mode&&o.pilotId===pid&&o.epoch===epoch;
 const sql={
