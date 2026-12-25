@@ -9,5 +9,5 @@ export function independentOwnerDispatch(owner){
   if(busy)return Response.json({ok:false,code:'isolated-owner-in-use'},{status:409,headers:{'Cache-Control':'private, no-store'}});
   busy=true;
   try{if(req.method!=='GET'&&new URL(req.url).pathname!==lakePath&&await blocksOtherSimulationMotion(owner.outer))return Response.json({ok:false,code:'simulation-command-active'},{status:409,headers:{'Cache-Control':'private, no-store'}});return await owner.fetch(req)}finally{busy=false}
- }}
+ },async alarm(){if(!busy&&!await blocksOtherSimulationMotion(owner.outer))return owner.alarm()}}
 }

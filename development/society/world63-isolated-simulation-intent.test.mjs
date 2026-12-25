@@ -50,13 +50,13 @@ test('actual isolated SQLite command revisions, exact foot, expiry, logout and w
  // Cold restart/new dispatcher sees the durable control owner, not only
  // in-memory lakeRun. Neither a street hop nor a new continuous walk is
  // admitted, while reads and actual lake controls remain on their paths.
- let delegated=0;
- const fake={outer:env,ctx:{},async fetch(){delegated++;return Response.json({ok:true})}};
+ let delegated=0,alarms=0;
+ const fake={outer:env,ctx:{},async fetch(){delegated++;return Response.json({ok:true})},async alarm(){alarms++}};
  const dispatch=independentOwnerDispatch(fake),continuous=continuousIsolatedWalkDispatch(fake);
  const request=(path,method='POST')=>new Request('https://isolated-motion.internal'+path,{method});
  assert.equal((await dispatch.fetch(request('/api/world/world63/society/private-motion-pilot'))).status,409);
  assert.equal((await continuous.fetch(request(continuousWalkPath))).status,409);
- assert.equal(delegated,0);
+ assert.equal(delegated,0);await dispatch.alarm();await continuous.alarm();assert.equal(alarms,0);
  assert.equal((await dispatch.fetch(request('/api/world/world63/society/private-motion-pilot','GET'))).status,200);
  assert.equal((await dispatch.fetch(request(lakePath))).status,200);
  assert.equal(delegated,2);
@@ -82,7 +82,7 @@ test('actual isolated SQLite command revisions, exact foot, expiry, logout and w
  assert.equal(await box.stopAtCurrent(scope,foot.seq+1,2),null);
  const stop=await box.stopAtCurrent(scope,foot.seq,2);assert.equal(stop.foot_seq,foot.seq);
  assert.equal(stop.command_revision,3);assert.equal(applies(box.fence(scope,2,'help',writer2)),false);
- assert.equal(await blocksOtherSimulationMotion(env),false);assert.ok(applies(otherMotionIntentFence(env)));
+ assert.equal(await blocksOtherSimulationMotion(env),false);assert.ok(applies(otherMotionIntentFence(env)));await dispatch.alarm();await continuous.alarm();assert.equal(alarms,2);
  const other={...scope,run:crypto.randomUUID()};assert.equal((await box.open(other,start,1000)).command_revision,1);
  assert.equal(applies(box.fence(scope,3,'help',writer)),false);await wait(1050);assert.equal(await box.read(other),null);assert.equal(await blocksOtherSimulationMotion(env),false);
  const third={...scope,run:crypto.randomUUID()};assert.equal((await box.open(third,start,10000)).command_revision,1);
