@@ -12,7 +12,9 @@ const own=(obj,key)=>Object.hasOwn(obj,key);
 async function readMarker(db,pilotId,epoch){
  try{
   const row=await db.prepare(`SELECT pilot_id,epoch,mode FROM pop_pilot_meta
-   WHERE pilot_id=? AND epoch=? AND mode='isolated-nonplayer-v1' AND (SELECT count(*) FROM pop_pilot_meta)=1`)
+   WHERE pilot_id=? AND epoch=? AND mode='isolated-nonplayer-v1' AND (SELECT count(*) FROM pop_pilot_meta)=1
+    AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table'
+     AND lower(name) IN ('society_world','society_entities','society_receipts','users','bank_accounts','sessions'))`)
    .bind(pilotId,epoch).first();
   return row?.pilot_id===pilotId&&row.epoch===epoch&&row.mode==='isolated-nonplayer-v1'
  }catch{return false}
