@@ -63,16 +63,48 @@ export function normalizeOccupationPilot(raw){
   physicalRoom:clean(raw.geography.physicalRoom,100),candidateDistrict:clean(raw.geography.physicalCandidateDistrictId,100),sourceVersion:validCount(raw.geography.sourceWorldVersion)?raw.geography.sourceWorldVersion:null}:null;
  return {actors,seek:actors.some(a=>a.seek),geography};
 }
+// This enum is deliberately coarse and never contains response data.
+export function occupationPilotProjectionIssue(raw){
+ if(!raw||typeof raw!=='object')return 'missing-pilot';
+ if(raw.ok!==true)return 'runtime-not-ok';
+ if(raw.scope!==iso||raw.formal!==false||raw.synthetic!==true)return 'scope-or-mode';
+ if(!Array.isArray(raw.actors)||raw.actors.length<1||raw.actors.length>4)return 'actor-list';
+ const ids=new Set();
+ for(const a of raw.actors){
+  if(!a||a.ok!==true||a.formal!==false)return 'actor-mode';
+  if(typeof a.localId!=='string'||!localId.test(a.localId))return 'actor-selector-format';
+  if(ids.has(a.localId))return 'duplicate-actor';
+  if(!clean(a.name)||!clean(a.state,80))return 'actor-display-fields';
+  ids.add(a.localId);
+ }
+ return 'schema-rejected';
+}
+const explicitPilotDiagnostic=typeof location!=='undefined'&&new URLSearchParams(location.search).getAll('pop-pilot').length===1&&new URLSearchParams(location.search).get('pop-pilot')==='1';
+function pilotDiagnostic(stage,code){
+ if(explicitPilotDiagnostic)console.warn('[POP pilot]',stage,code);
+}
 export function createOccupationPilotClient(send=fetch){
+ let lastRead=null;
  const common={credentials:'same-origin',cache:'no-store'};
  const headers={'X-Xile-Map-Mode':'national-63'};
  return {
   async read(){
    try{
     const res=await send(occupationPilotEndpoint,{...common,headers});
-    return res.status===200?normalizeOccupationPilot((await res.json())?.pilot):null;
-   }catch{return null}
+    lastRead={status:res.status,authorized:res.status===200,issue:null};
+    pilotDiagnostic('GET HTTP',res.status);
+    if(res.status!==200)return null;
+    let data;
+    try{data=await res.json()}catch{
+     lastRead.issue='json-parse';pilotDiagnostic('GET rejected',lastRead.issue);return null;
+    }
+    const view=normalizeOccupationPilot(data?.pilot);
+    if(!view){lastRead.issue=occupationPilotProjectionIssue(data?.pilot);pilotDiagnostic('GET rejected',lastRead.issue);}
+    else pilotDiagnostic('GET schema','accepted');
+    return view;
+   }catch{lastRead={status:0,authorized:false,issue:'transport'};pilotDiagnostic('GET failed','transport');return null}
   },
+  lastRead(){return lastRead?{...lastRead}:null},
   async perform(action,selection,requestId){
    if(!actionKeys.includes(action)||typeof selection!=='string'||!localId.test(selection)||typeof requestId!=='string'||! /^[a-zA-Z0-9_-]{16,96}$/.test(requestId))throw Error('invalid request');
    try{
@@ -107,7 +139,16 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
  function render(context,view,notice=''){
   if(context!==current)return;
   if(!context.host.isConnected||!admitted())return remove();
-  if(!view)return remove();
+  if(!view){
+   remove();
+   const d=client.lastRead?.();
+   if(explicitPilotDiagnostic&&d?.authorized&&d.issue){
+    const note=add(context.host.ownerDocument,context.host,'small','隔离试点已接到响应，但内容尚未通过核验（'+d.issue+'）。');
+    note.dataset.occupationPilotDiagnostic='';context.group=note;
+   }
+   return;
+  }
+  if(context.group?.dataset?.occupationPilotDiagnostic!==undefined){context.group.remove();context.group=null;}
   const {host}=context,doc=host.ownerDocument;
   let group=context.group;
   if(!group){
@@ -193,7 +234,7 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
    if(!admitted())return;
    const context={host,group:null,body:null,epoch:++generation};
    current=context;
-   await update(context)
+   try{await update(context)}catch{pilotDiagnostic('mount failed','render-or-read');if(context===current)remove()}
   },
   clear(){
    generation++;remove();current=null;operation=null;
