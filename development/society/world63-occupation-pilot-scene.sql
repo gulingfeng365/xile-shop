@@ -52,7 +52,8 @@ CREATE TRIGGER pop_pilot_scene_proof_insert AFTER INSERT ON pop_pilot_identity_p
  WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
 CREATE TRIGGER pop_pilot_scene_proof_update AFTER UPDATE ON pop_pilot_identity_proofs
  BEGIN UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1
- WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
+ WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1';
+ UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1 WHERE epoch_id=OLD.epoch AND OLD.epoch!=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
 CREATE TRIGGER pop_pilot_scene_proof_delete AFTER DELETE ON pop_pilot_identity_proofs
  BEGIN UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1
  WHERE epoch_id=OLD.epoch AND scope='private-pop-duty-d1-v1'; END;
@@ -61,7 +62,8 @@ CREATE TRIGGER pop_pilot_scene_identity_insert AFTER INSERT ON pop_pilot_identit
  WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
 CREATE TRIGGER pop_pilot_scene_identity_update AFTER UPDATE ON pop_pilot_identity_records
  BEGIN UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1
- WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
+ WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1';
+ UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1 WHERE epoch_id=OLD.epoch AND OLD.epoch!=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
 CREATE TRIGGER pop_pilot_scene_identity_delete AFTER DELETE ON pop_pilot_identity_records
  BEGIN UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1
  WHERE epoch_id=OLD.epoch AND scope='private-pop-duty-d1-v1'; END;
@@ -70,7 +72,8 @@ CREATE TRIGGER pop_pilot_scene_economy_insert AFTER INSERT ON pop_pilot_economy_
  WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
 CREATE TRIGGER pop_pilot_scene_economy_update AFTER UPDATE ON pop_pilot_economy_head
  BEGIN UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1
- WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
+ WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1';
+ UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1 WHERE epoch_id=OLD.epoch AND OLD.epoch!=NEW.epoch AND scope='private-pop-duty-d1-v1'; END;
 CREATE TRIGGER pop_pilot_scene_economy_delete AFTER DELETE ON pop_pilot_economy_head
  BEGIN UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1
  WHERE epoch_id=OLD.epoch AND scope='private-pop-duty-d1-v1'; END;
