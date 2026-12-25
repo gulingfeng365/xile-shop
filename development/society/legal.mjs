@@ -7,6 +7,7 @@ import {seconds} from '../../site/city2d-armory.js';
 import {address,shiftMs} from '../../site/city2d-jobs.js';
 import {column,row} from '../../site/city2d-region.js';
 import {areaAt} from '../../site/city2d-atlas.js';
+import {urbanFootprint} from '../../site/city2d-nation.js';
 import {coreI,coreJ,national} from '../../site/city2d-grid.js';
 import {walkingPresenceSince} from './presence.mjs';
 
@@ -38,7 +39,11 @@ function deskCity(location){
  if(!national||location?.room!=='street'||![location.x,location.y].every(Number.isSafeInteger))return null;
  const i=column(location.x),j=row(location.y);
  if(i===coreI&&j===coreJ)return 0;
- const city=areaAt(i,j)?.city;
+ // Authored legal districts keep precedence. The same bounded surveyed
+ // urban footprint is used by the map to label continuous urban infill.
+ // Outside these areas, leave the reported location unassigned; never
+ // route unknown territory to the nearest city merely by distance.
+ const city=areaAt(i,j)?.city??urbanFootprint(i,j)?.city;
  return Number.isSafeInteger(city)&&city>=0&&city<63?city:null;
 }
 function policeEmployee(s,id,now){
