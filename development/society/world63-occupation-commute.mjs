@@ -17,7 +17,7 @@ function pass(map,city,p){
  const t=map.at(...p);return (t?.place?.area?.city??t?.place?.city??t?.urbanCity)===city&&!blocker('street',...p,map,true)&&pedestrianRoadPlace(t,...p)!=='road';
 }
 export function planLastMile(map,{member,station,source,worldMs,worldVersion,assignmentRevision,journeyId}={}){
- if(member?.ok!==true||!S(member.id)||!S(member.cid)||!N(member.generation,1)||!S(member.employerId)||member.room!=='street'||!N(assignmentRevision,1)||!S(journeyId)||!xy([member.x,member.y]))return no('no-current-outdoor-member');
+ if(member?.ok!==true||!S(member.id)||!S(member.cid)||!N(member.generation,1)||!S(member.employerId)||!N(member.employerRevision,1)||!S(member.roleKey)||member.room!=='street'||!N(assignmentRevision,1)||!S(journeyId)||!xy([member.x,member.y]))return no('no-current-outdoor-member');
  if(member.epochId!==source?.epochId||member.worldVersion!==worldVersion||member.sampleWorldMs!==worldMs||member.sceneRevision!==source?.sceneRevision||member.assignmentRevision!==assignmentRevision||source?.source!=='authoritative-scene'||!S(source.epochId)||source.worldVersion!==worldVersion||!N(worldVersion,1)||!N(worldMs)||source.sampleWorldMs!==worldMs||source.id!==member.id||source.cid!==member.cid||source.generation!==member.generation||source.room!=='street'||source.city!==member.city||!xy(source.position)||d(source.position,[member.x,member.y])!==0||!N(source.sceneRevision,1))return no('stale-origin');
  if(station?.employerId!==member.employerId||station.assignmentRevision!==assignmentRevision||!['go-to-work','work'].includes(member.intent)||!['away','commuting-to-work'].includes(member.state))return no('no-active-workplace-intent');
  const site=civicWorksite(map,station);if(!site||site.city!==member.city)return no('unknown-workplace');
@@ -35,7 +35,7 @@ export function planLastMile(map,{member,station,source,worldMs,worldVersion,ass
   if(pts.length>768||pts.slice(1).some((p,i)=>!edge(...pts[i],...p)))return no('unverified-walkable-connection');
  }
  const len=[0];for(let i=1;i<pts.length;i++)len.push(len.at(-1)+d(pts[i-1],pts[i]));
- const state={scope,id:member.id,cid:member.cid,generation:member.generation,city:site.city,room:'street',employerId:member.employerId,assignmentRevision,journeyId,epochId:source.epochId,worldVersion,sceneRevision:source.sceneRevision,worldMs,seq:0,goalRoom:site.plotId+':1',serviceRoom:site.room,pts,len,cursor:0,position:start,status:len.at(-1)===0?'at-door':'walking'};
+ const state={scope,id:member.id,cid:member.cid,generation:member.generation,city:site.city,room:'street',employerId:member.employerId,employerRevision:member.employerRevision,roleKey:member.roleKey,assignmentRevision,journeyId,epochId:source.epochId,worldVersion,sceneRevision:source.sceneRevision,worldMs,seq:0,goalRoom:site.plotId+':1',serviceRoom:site.room,pts,len,cursor:0,position:start,status:len.at(-1)===0?'at-door':'walking'};
  return {ok:true,state};
 }
 function at(s,c){
@@ -47,13 +47,13 @@ function at(s,c){
 // closures). No receipts when unavailable. Re-anchor an interrupted clock
 // only at the same verified feet; don't replay a missed historical journey.
 export function advanceApproach(map,s,{clock,member,assignmentRevision,observe,expectedSeq}={}){
- if(s?.scope!==scope||s.status!=='walking'||expectedSeq!==s.seq||!N(clock?.worldMs)||!N(clock.worldVersion,1)||clock.paused!==false||s.epochId!==clock.epochId||clock.worldVersion!==s.worldVersion||clock.sceneRevision!==s.sceneRevision||clock.worldMs<=s.worldMs)return no('stale-or-frozen');
- if(!member?.ok||!is(s,member)||member.worldVersion!==clock.worldVersion||member.sampleWorldMs!==clock.worldMs||member.sceneRevision!==clock.sceneRevision||member.assignmentRevision!==assignmentRevision||!xy([member.x,member.y])||d([member.x,member.y],s.position)!==0||member.room!=='street'||member.city!==s.city||member.employerId!==s.employerId||assignmentRevision!==s.assignmentRevision||!['go-to-work','work'].includes(member.intent))return no('origin-or-assignment-changed');
+ if(s?.scope!==scope||s.status!=='walking'||expectedSeq!==s.seq||!N(clock?.worldMs)||!N(clock.worldVersion,1)||clock.paused!==false||s.epochId!==clock.epochId||clock.worldVersion<s.worldVersion||!N(clock.sceneRevision,1)||clock.sceneRevision<s.sceneRevision||clock.worldMs<=s.worldMs)return no('stale-or-frozen');
+ if(!member?.ok||!is(s,member)||member.worldVersion!==clock.worldVersion||member.sampleWorldMs!==clock.worldMs||member.sceneRevision!==clock.sceneRevision||member.assignmentRevision!==assignmentRevision||!xy([member.x,member.y])||d([member.x,member.y],s.position)!==0||member.room!=='street'||member.city!==s.city||member.employerId!==s.employerId||member.employerRevision!==s.employerRevision||member.roleKey!==s.roleKey||assignmentRevision!==s.assignmentRevision||!['go-to-work','work'].includes(member.intent))return no('origin-or-assignment-changed');
  const elapsed=clock.worldMs-s.worldMs,hold=elapsed>2000,next=hold?s.cursor:Math.min(s.len.at(-1),s.cursor+32*elapsed/1000);
  const cuts=[s.cursor,...s.len.filter(z=>z>s.cursor&&z<next),next],swept=cuts.slice(1).flatMap((z,i)=>samples(at(s,cuts[i]),at(s,z)));
  if(!swept.every(p=>pass(map,s.city,p)))return no('static-obstruction');
- const request={scope,id:s.id,cid:s.cid,generation:s.generation,journeyId:s.journeyId,employerId:s.employerId,assignmentRevision,epochId:s.epochId,city:s.city,worldVersion:s.worldVersion,sceneRevision:s.sceneRevision,worldMs:clock.worldMs,seq:s.seq,swept};
+ const request={scope,id:s.id,cid:s.cid,generation:s.generation,journeyId:s.journeyId,employerId:s.employerId,assignmentRevision,epochId:s.epochId,city:s.city,worldVersion:clock.worldVersion,sceneRevision:clock.sceneRevision,worldMs:clock.worldMs,seq:s.seq,swept};
  const o=observe?.(structuredClone(request));
  if(o?.source!=='regional-owner'||o.complete!==true||o.clear!==true||JSON.stringify(o.request)!==JSON.stringify(request))return no('dynamic-observation-missing-or-blocked');
- return {ok:true,state:{...s,seq:s.seq+1,worldMs:clock.worldMs,cursor:next,position:at(s,next),status:next===s.len.at(-1)?'at-door':'walking'},outcome:hold?'reanchored-without-moving':next===s.len.at(-1)?'at-street-door':'walked',formalPresence:false,attendanceGranted:false};
+ return {ok:true,state:{...s,seq:s.seq+1,worldVersion:clock.worldVersion,sceneRevision:clock.sceneRevision,worldMs:clock.worldMs,cursor:next,position:at(s,next),status:next===s.len.at(-1)?'at-door':'walking'},outcome:hold?'reanchored-without-moving':next===s.len.at(-1)?'at-street-door':'walked',formalPresence:false,attendanceGranted:false};
 }
