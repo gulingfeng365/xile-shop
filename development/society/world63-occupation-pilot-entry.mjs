@@ -13,6 +13,7 @@ export function occupationPilotBuildScope(){
 // then embeds only the approved immutable manifest. Source-level Node/QA imports
 // without that lexical build constant still perform the original validation.
 const compiledPrepared=typeof __XILE_POP_RUNTIME_MANIFEST__==='undefined'?null:__XILE_POP_RUNTIME_MANIFEST__;
+const enableAcademicPayroll=typeof __XILE_POP_ENABLE_ACADEMIC_PAYROLL__==='boolean'&&__XILE_POP_ENABLE_ACADEMIC_PAYROLL__===true;
 const mode='isolated-nonplayer-v1';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Referrer-Policy':'no-referrer'};
 const reply=(status,error,extra={})=>Response.json({error},{status,headers:{...headers,...extra}});
@@ -57,7 +58,7 @@ export function createTrialCity2OccupationPilotGateway({authorize,readPilotClock
    const manifest={...prepared.scope,syntheticOnly:true,formal:false,localIds:prepared.proofs.map(p=>p.localId),policy:prepared.manifest,
      modelCopyDistrictId:prepared.modelCopyDistrictId,physicalMapWorksite:prepared.physicalMapWorksite,
      sourceRef:prepared.sourceRef,warning:prepared.warning};
-   gateway=createOccupationPilotRuntime({authorize:r=>preauthorized.get(r),manifest,readPilotClock});
+   gateway=createOccupationPilotRuntime({authorize:r=>preauthorized.get(r),manifest,readPilotClock,enableAcademicPayroll});
    }
   }
   preauthorized.set(request,uid);
