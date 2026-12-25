@@ -30,6 +30,27 @@ import {createOwnerEquipmentRead,createOwnerEquipmentLease,createOwnerEquipmentF
 const endpoint='/api/world/society';
 const world63ReadOnly=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-auth-readonly');
 const world63OwnerPlay=typeof document!=='undefined'&&document.body.hasAttribute('data-world63-owner-play');
+const pendingCommandWarning='操作结果未确认，请先刷新记录核对，勿重复提交。';
+function responseFormat(response){
+ const mime=response?.headers?.get?.('content-type')?.split(';')[0].trim().toLowerCase()??'';
+ return mime==='application/json'||mime.endsWith('+json')?'JSON':mime==='text/html'?'HTML':
+  mime==='text/plain'?'纯文本':mime?'其他类型':'未知类型';
+}
+// A malformed/redirected edge response is not a gameplay restriction.
+// Never log its body, URL, headers or credentials, and do not retry a write.
+export async function readSocietyResponse(response,command=false){
+ try{
+  const data=await response.json();
+  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('unexpected response shape');
+  return data
+ }catch{
+  const status=Number.isInteger(response?.status)&&response.status>=0&&response.status<=599?String(response.status):'未知';
+  const format=responseFormat(response),redirect=response?.redirected===true?'，发生跳转':'';
+  throw Error('共享生活服务返回无法读取的响应（HTTP '+status+'，'+format+redirect+'）。'+
+   (command?pendingCommandWarning:'未确认新的角色状态，请刷新记录。'))
+ }
+}
+
 // Use the clock from the same society response as its exertion record.
 // A missing or rejected packet must not inherit an old/default 50× rate.
 function strideClockAnchor(snapshot,clockAccepted){
@@ -1171,7 +1192,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return new Promise(resolve=>{commandQueue.push({command,resolve})});
   }
   if(busy)return;
-  let admissionReceived=false,effortClockAccepted=false;
+  let admissionReceived=false,effortClockAccepted=false,responseDecoded=false;
   const issuedGearEpoch=ownerLease.epoch();
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
   if(!command&&issuedInForeground)sceneWakePending=false;
@@ -1186,7 +1207,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
    if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
-   const result=await res.json();
+   const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
@@ -1275,7 +1296,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!data)status.textContent='地图可用 · 共享服务未连接';
    if(data&&command&&command.type==='pulse')syncAfterError=true;
    incident.error(e.message);if(cab.active())cab.error(e.message);
-   notice.textContent=e instanceof SyntaxError?'当前仅可搭车游览':e.message
+   const uncertain=!!command&&!['pulse','stride'].includes(command.type)&&!responseDecoded;
+   const message=e instanceof SyntaxError?'共享生活页面处理异常。'+(command?pendingCommandWarning:'请刷新记录。'):
+    typeof e?.message==='string'&&e.message?e.message:'共享生活服务连接异常。';
+   notice.textContent=uncertain&&!message.includes(pendingCommandWarning)?message+' '+pendingCommandWarning:message
    return {error:notice.textContent}
   }finally{
    if(!command)visualReturnPending=false;
