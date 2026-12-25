@@ -97,7 +97,7 @@ test('approved private early commute and no-work waiting reach exact shift start
  let v=(await f.a.startCommute(req('early'))).scene;assert.ok(v);
  for(let i=0;i<100&&v.phase!=='arrived';i++){const next=await f.a.advanceCommute(req('walk:'+i));assert.ok(next.ok,next.code);v=next.scene;}
  assert.equal(v.phase,'arrived');assert.equal((await f.a.view(localId)).scene.waitingForShift,true);assert.equal((await f.a.view(localId)).scene.scheduledNow,false);assert.ok(v.worldMs<Date.UTC(2026,11,25,0));const feet=[v.x,v.y],walked=v.walkedMetres;
- assert.equal((await f.a.checkIn(req('before-shift'))).ok,false);assert.equal(n(f,'pop_pilot_duty_receipt'),0);
+ const changes=f.sqlite.prepare('SELECT total_changes() n').get().n;assert.equal((await f.a.checkIn(req('before-shift'))).ok,false);assert.equal(n(f,'pop_pilot_duty_binding'),0);assert.equal(n(f,'pop_pilot_duty_receipt'),0);assert.equal(f.sqlite.prepare('SELECT total_changes() n').get().n,changes);
  for(let i=0;i<10&&v.worldMs<Date.UTC(2026,11,25,0);i++){
   const next=await f.a.waitForShift(req('wait:'+i));assert.ok(next.ok,next.code);assert.ok(next.scene.worldMs-v.worldMs<=600000);v=next.scene;
   assert.deepEqual([v.x,v.y],feet);assert.equal(v.walkedMetres,walked);assert.equal(n(f,'pop_pilot_duty_receipt'),0);
@@ -114,6 +114,9 @@ test('real existing map student + appointed teacher walk to distinct mapped seco
  assert.ok(mapStudent.ok);assert.equal(mapStudent.mapIdentity.student,true);
  const proof={source:'approved-synthetic-course-enrollment',formal:false,localId:studentId,proofId:'student:proof',proofRevision:1,generation:1,city,homePlotId:mapStudent.home.plotId};
  assert.equal((await registerApprovedPilotStudent(f.db,scope,proof,null)).ok,false);
+ f.sqlite.exec('CREATE TABLE Users(id TEXT)');
+ assert.throws(()=>f.sqlite.prepare('INSERT INTO pop_pilot_academic_student(pilot_id,epoch,local_id,cid,generation,city,home_plot,proof_id,proof_revision) VALUES(?,?,?,?,?,?,?,?,?)').run(pilotId,epoch,studentId,'npc-pilot-student:wrong',1,city,proof.homePlotId,'bad',1),/private bootstrap/);
+ f.sqlite.exec('DROP TABLE Users');
  assert.equal((await registerApprovedPilotStudent(f.db,scope,{...proof,localId,homePlotId:f.home.home.plotId},academicBootstrap)).ok,false);
  assert.ok((await registerApprovedPilotStudent(f.db,scope,proof,academicBootstrap)).ok);
  assert.throws(()=>f.sqlite.exec('UPDATE pop_pilot_academic_student SET proof_revision=proof_revision+1'),/immutable/);
