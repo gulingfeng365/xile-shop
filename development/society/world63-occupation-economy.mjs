@@ -8,7 +8,7 @@ import {payrollServiceBySector,verifiedIsolatedShiftStart,confirmIsolatedFullShi
  from './world63-occupation-payroll-evidence.mjs';
 
 export const occupationEconomyScope='isolated-world63-occupation-economy-v1';
-const schemaRevision=2; // unreleased rehearsal DBs are rebuilt, never migrated automatically
+const schemaRevision=3; // unreleased rehearsal DBs are rebuilt, never migrated automatically
 export const occupationCurrency='联邦币';
 const tableNames=['pop_econ_meta','pop_econ_group','pop_econ_employer','pop_econ_role','pop_econ_wallet',
  'pop_econ_member','pop_econ_assignment','pop_econ_shift','pop_econ_request'];
@@ -33,7 +33,7 @@ const schema=`
    wallet TEXT NOT NULL REFERENCES pop_econ_wallet(id)) STRICT;
  CREATE TABLE pop_econ_assignment(id TEXT PRIMARY KEY,cid TEXT NOT NULL REFERENCES pop_econ_member(cid),
    generation INTEGER NOT NULL,employer TEXT NOT NULL,role TEXT NOT NULL,wage INTEGER NOT NULL CHECK(wage>0),
-   active INTEGER NOT NULL CHECK(active IN(0,1)),
+   active INTEGER NOT NULL CHECK(active IN(0,1)),revision INTEGER NOT NULL CHECK(revision>=1),
    FOREIGN KEY(employer,role) REFERENCES pop_econ_role(employer,role)) STRICT;
  CREATE UNIQUE INDEX pop_econ_named_member ON pop_econ_assignment(cid) WHERE active=1;
  CREATE INDEX pop_econ_employer_lookup ON pop_econ_assignment(employer,role,active);
@@ -315,7 +315,7 @@ export function openIsolatedOccupationEconomy(db,{
    need(m?.generation===q.generation&&e.open&&r&&r.placed>named(e.id,r.role)&&
     !assignmentAt(q.assignmentId)&&!get('SELECT 1 FROM pop_econ_assignment WHERE cid=? AND active=1',q.cid),
     'assignment-identity-or-vacancy-unavailable');
-   run('INSERT INTO pop_econ_assignment VALUES(?,?,?,?,?,?,1)',q.assignmentId,q.cid,q.generation,e.id,r.role,r.wage);
+   run('INSERT INTO pop_econ_assignment VALUES(?,?,?,?,?,?,1,?)',q.assignmentId,q.cid,q.generation,e.id,r.role,r.wage,g.revision+1);
    bumpEmployer(e);bumpGroup(g,{...g,revision:g.revision+1});
    return {assignmentId:q.assignmentId,employerRevision:e.revision+1,populationRevision:g.revision+1,moneyMoved:0};
   });
@@ -388,8 +388,21 @@ export function openIsolatedOccupationEconomy(db,{
    return {shiftId:s.id,status:'void',moneyMoved:0,employerRevision:e.revision+1};
   });
  }
+ function readAssignmentForPilot(assignmentId){
+  if(!key(assignmentId))return null;
+  // Stable employment revision and *current* budget and POP revisions from
+  // this same SQLite snapshot. For internal verified adapters only.
+  const r=get(`SELECT a.id AS assignmentId,a.cid,a.generation,a.employer AS employerId,a.role AS roleKey,
+   a.revision AS assignmentRevision,a.wage AS wagePerShift,e.city,e.district AS districtId,e.sector,
+   e.revision AS employerRevision,g.revision AS populationRevision
+   FROM pop_econ_assignment a JOIN pop_econ_member m ON a.cid=m.cid AND a.generation=m.generation
+   JOIN pop_econ_employer e ON e.id=a.employer AND e.open=1
+   JOIN pop_econ_group g ON g.city=e.city AND g.district=e.district
+   WHERE a.id=? AND a.active=1`,assignmentId);
+  return r?{...r,scope:occupationEconomyScope,epoch,currency:occupationCurrency,active:true,formal:false}:null;
+ }
  return {
-  quote,transition,attach,detach,reserveShift,settleShift,voidShift,
+  quote,transition,attach,detach,reserveShift,settleShift,voidShift,readAssignmentForPilot,
   population:(city,d)=>integer(city)&&key(d)?groupAt(city,d):null,
   funding:employerId=>{
    if(!key(employerId))return null;

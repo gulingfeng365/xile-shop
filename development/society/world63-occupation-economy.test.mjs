@@ -219,7 +219,12 @@ test('only a verified existing CID/generation may materialize an existing placed
  assert.equal(e.transition(request('transition',intake(asTarget('hospital',1),0,2))).ok,true);
  const att={assignmentId:'appointment-a',cid:'cid-a',generation:2,target:asTarget('hospital',2),expectedGroupRevision:1};
  assert.equal(e.attach(request('attach',{...att,generation:1})).reason,'assignment-identity-or-vacancy-unavailable');
+ assert.equal(e.readAssignmentForPilot(att.assignmentId),null);
  assert.equal(e.attach(request('attach',att)).ok,true);
+ const only=e.readAssignmentForPilot(att.assignmentId);
+ assert.equal(only.cid,att.cid);assert.equal(only.generation,2);assert.equal(only.assignmentRevision,2);
+ assert.equal(only.populationRevision,2);assert.equal(only.employerRevision,3);
+ assert.equal(Object.hasOwn(only,'wallet'),false);assert.equal(only.formal,false);
  const recent={...att,target:asTarget('hospital',3),expectedGroupRevision:2,assignmentId:'other-assignment'};
  assert.equal(e.attach(request('attach',recent)).reason,'assignment-identity-or-vacancy-unavailable');
  assert.equal(e.quote('hospital','base:0').namedRehearsalAssignments,1);
@@ -227,6 +232,7 @@ test('only a verified existing CID/generation may materialize an existing placed
   source:asTarget('hospital',3),target:null};
  assert.equal(e.transition(request('transition',exit,{reason:'retirement'})).reason,'no-unassigned-source-placements');
  assert.equal(e.detach(request('detach',{assignmentId:att.assignmentId,expectedEmployerRevision:3,expectedGroupRevision:2})).ok,true);
+ assert.equal(e.readAssignmentForPilot(att.assignmentId),null);
  assert.equal(e.transition(request('transition',{...exit,source:asTarget('hospital',4),expectedGroupRevision:3},{reason:'retirement'})).ok,true);
  assert.equal(e.population(city,districtId).counts.retired,pop.counts.retired+2);assert.equal(e.wallet('wallet-a'),70);
 });
