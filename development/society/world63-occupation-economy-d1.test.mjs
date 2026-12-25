@@ -368,3 +368,17 @@ test('the current identity revision is checked in the same batch as a market res
  assert.equal((await f.economy.applyNamedMarketChange(q)).reason,'stale-identity-authority');
  assert.equal(JSON.stringify(f.table()),before);assert.equal(nReceipts(f.db),1);
 });
+
+test('named market must reject partial real duty and academic owner schema, including appearance during authority check',async t=>{
+ for(const [name,race] of [['PoP_PiLoT_DuTy_ReCeIpT',false],['PoP_PiLoT_AcAdEmIc_StUdEnT',true]]){
+  let f;f=await fixture(t,{namedMarketMode:namedMarketLifecycleScope,hook:(k,kind)=>{
+    if(race&&kind==='market-hire')f.db.exec('CREATE TABLE '+name+'(canary INTEGER)');
+  }});
+  if(!race)f.db.exec('CREATE TABLE '+name+'(canary INTEGER)');
+  const before=JSON.stringify(f.table());
+  const result=await f.economy.applyNamedMarketHire(marketHire(f));
+  console.log(JSON.stringify({partialLifecycleTable:name,race,result,receipts:nReceipts(f.db)}));
+  assert.equal(result.reason,'named-market-lifecycle-not-admitted');
+  assert.equal(nReceipts(f.db),0);assert.equal(JSON.stringify(f.table()),before);
+ }
+});
