@@ -82,3 +82,23 @@ test('new stage capability stops at current real step and no untrusted fields in
  }
  assert.ok(calls.every(c=>JSON.stringify(Object.keys(c).sort())===JSON.stringify(['action','requestId','selection'])));
 });
+
+test('academic authority may expire after the shift without hiding independent payroll or claiming class completion',()=>{
+ const caps=['settle-wage'],expired={ok:false,formal:false,code:'academic-authority-unavailable'};
+ const a=normalizeOccupationPilot(packet(actor({academic:expired,payroll:{ok:true,formal:false,stage:'eligible-for-isolated-wage',workedMs:14400000,verifiedIntervals:72,capabilities:caps},capabilities:caps}),caps)).actors[0];
+ assert.equal(a.academic,null);assert.deepEqual(a.actions,['settle-wage']);assert.equal(a.payroll.workedMs,14400000);
+ const paid=normalizeOccupationPilot(packet(actor({academic:expired,actualWagesPaid:0,payroll:{ok:true,formal:false,stage:'test-wage-paid',paid:12,capabilities:[]},capabilities:[]}),[])).actors[0];
+ assert.equal(paid.payroll.paid,12);assert.deepEqual(paid.actions,[]);assert.equal(paid.academic,null);
+});
+
+test('historical classroom is read-only after duty ends; an active real class is not declared complete or current duty',()=>{
+ const lesson={service:'授课',teacherRole:'instructor',studentRole:'attendee',startedAt:9990000,endsAt:13590000,phase:'active',completed:false,payable:false};
+ const historical={...academic,teacher:{...teacher,phase:'teaching'},lesson,historicalOnly:true,currentDuty:false,
+  capabilities:{'perform-lesson':true,'advance-teacher':true}};
+ const caps=['perform-lesson','advance-teacher','settle-wage'];
+ const v=normalizeOccupationPilot(packet(actor({academic:historical,payroll:{ok:true,formal:false,stage:'eligible-for-isolated-wage',capabilities:['settle-wage']},capabilities:caps}),caps)).actors[0];
+ assert.equal(v.academic.historicalOnly,true);assert.equal(v.academic.currentDuty,false);
+ assert.equal(v.academic.lesson.phase,'active');assert.equal(v.academic.lesson.completed,false);
+ assert.deepEqual(v.actions,['settle-wage']);
+ assert.equal(normalizePilotAcademic({...historical,currentDuty:true},id),null);
+});
