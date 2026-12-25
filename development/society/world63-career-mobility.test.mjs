@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {occupationCapacityPlan,populationGroup,occupationScope} from './world63-occupation-roster.mjs';
-import {careerScope,planCareerTransition as plan,isolatedCareerMarket,employerFromCareerQuotes} from './world63-career-mobility.mjs';
+import {careerScope,planCareerTransition as plan,isolatedCareerMarket,employerFromCareerQuotes,admitCareerDistrict} from './world63-career-mobility.mjs';
 const national=occupationCapacityPlan();
 function fixture(){
  const [a,b]=national.cities[0].occupations[0].districts;
@@ -134,4 +134,17 @@ test('an extra industry role, e.g. cleaner, requires explicit catalog and actual
  assert.equal(plan(s,cmd(s)).reason,'invalid-authority-snapshot');
  s.roleCatalog=[{sector:9,key:rk,title:'保洁员',duty:'清洁公共区域',proposed:true}];
  assert.equal(plan(s,cmd(s)).receipt.roleKey,rk);e.availableVacancies=0;assert.equal(plan(s,cmd(s)).receipt.employerId,'school');
+});
+
+test('actual #434 partial coverage contract cannot infer zero employed, materialize unknown age, or admit a stale full census',()=>{
+ const s=fixture(),g=s.groups[0],meta={epochId:s.epoch,worldVersion:13};
+ const existing={ok:true,scope:'world63-occupation-identity-v1',...meta,city:g.city,districtId:g.districtId,
+    model:{population:g.population,counts:g.counts,jobs:g.jobs,formal:false},coverage:{complete:false},registeredEmployment:null};
+ const certified={...g,...meta,authority:'complete-district-labor-census'};
+ assert.equal(admitCareerDistrict(existing,certified,meta).reason,'registered-employment-unknown');
+ assert.equal(admitCareerDistrict(existing,certified,{...meta,worldVersion:14}).reason,'identity-snapshot-mismatch');
+ const complete={...existing,coverage:{complete:true},registeredEmployment:Object.fromEntries(Array.from({length:12},(_,i)=>['employed:'+i,0]))};
+ assert.equal(admitCareerDistrict(complete,certified,meta).ok,true); // hypothetical fully accounted isolated source only
+ assert.equal(admitCareerDistrict(complete,{...certified,pinned:{...certified.pinned,'employed:0':1}},meta).reason,'materialized-count-mismatch');
+ assert.equal(admitCareerDistrict(complete,{...certified,authority:'candidate'},meta).reason,'full-census-required');
 });
