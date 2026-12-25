@@ -99,12 +99,15 @@ const writerSQL=`WITH writer AS MATERIALIZED(SELECT ${wall} AS at)
    AND COALESCE(json_type(w.body,'$.couriers'),'array')='array'
    AND COALESCE(json_array_length(w.body,'$.couriers'),0)=0
    RETURNING id,committed_wall-sampled_wall AS elapsed`;
+export function scheduledShoreAuthorized(event,raw,now=Date.now()){
+ return !!(envReady(raw)&&raw.WORLD63_ISOLATED_SHORE_ONCE===once&&
+   shoreSchedule(raw.WORLD63_ISOLATED_SHORE_START_UTC)&&
+   event?.cron===shoreSchedule(raw.WORLD63_ISOLATED_SHORE_START_UTC)&&
+   event.scheduledTime===Date.parse(raw.WORLD63_ISOLATED_SHORE_START_UTC)&&
+   now>=event.scheduledTime&&now<=event.scheduledTime+300000)
+}
 export async function scheduledShoreStart(event,raw,now=Date.now()){
- if(!envReady(raw)||raw.WORLD63_ISOLATED_SHORE_ONCE!==once||
-    !shoreSchedule(raw.WORLD63_ISOLATED_SHORE_START_UTC)||
-    event.cron!==shoreSchedule(raw.WORLD63_ISOLATED_SHORE_START_UTC)||
-    event.scheduledTime!==Date.parse(raw.WORLD63_ISOLATED_SHORE_START_UTC)||
-    !(now>=event.scheduledTime&&now<=event.scheduledTime+300000))return failure('disabled-or-not-scheduled');
+ if(!scheduledShoreAuthorized(event,raw,now))return failure('disabled-or-not-scheduled');
  const db=raw.WORLD63_PRIVATE_SIM_DB,reg=raw.WORLD63_ISOLATED_SCENE_DB;
  const [head,manifest]=await Promise.all([
   db.prepare(`SELECT w.version,json_extract(w.body,'$.works') works,b.registration,b.world_epoch,p.body AS person FROM society_world w

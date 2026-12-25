@@ -11,11 +11,14 @@ import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
 import {continuousIsolatedWalkDispatch} from './world63-isolated-continuous-walk.mjs';
-import {withShoreProvenance,isolatedOwnerName,scheduledShoreStart} from './world63-isolated-shore-scene.mjs';
+import {withShoreProvenance,isolatedOwnerName} from './world63-isolated-shore-scene.mjs';
+import {isolatedOwnerStub,dispatchScheduledShore,acceptScheduledShoreRPC} from './world63-isolated-shore-rpc.mjs';
 const Owner=withIndependentLake(withIndependentAutoArrival(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))))));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
+ #raw;
+ #context;
  constructor(ctx,env){
-  super(ctx,env);const scoped=independentIsolatedClockEnv(env),owner=new Owner(ctx,scoped);
+  super(ctx,env);this.#raw=env;this.#context=ctx;const scoped=independentIsolatedClockEnv(env),owner=new Owner(ctx,scoped);
   this.owner=owner;
   const dispatch=scoped[isolatedD1ClockAuthority]?
    (scoped.WORLD63_ISOLATED_CONTINUOUS_WALK==='bounded-writer-walk-v1'?continuousIsolatedWalkDispatch(owner):independentOwnerDispatch(owner)):owner;
@@ -34,19 +37,20 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
    return Response.json(payload,{status:res.status,headers:res.headers})
   }},scoped)
  }
+ // Native binding RPC only; fetch never dispatches to this method.
+ startApprovedShoreOnce(event,mac){return acceptScheduledShoreRPC(event,mac,this.#context,this.#raw)}
  fetch(req){return this.proof.fetch(req)}
  alarm(){return this.dispatch.alarm?this.dispatch.alarm():this.owner.alarm()}
 }
 export default {async scheduled(event,env){
-  const result=await scheduledShoreStart(event,env);
+  const result=await dispatchScheduledShore(event,env);
   if(!result.ok&&result.code!=='disabled-or-not-scheduled')throw Error(result.code)
  },async fetch(req,env){
  try{
   if(env.WORLD63_EXCLUSIVE_ROLLOUT!=='single-pilot-isolated-v1'||env.XILE_DB||
     new URL(req.url).origin!=='https://isolated-motion.internal')return new Response('not-open',{status:404});
-  const ns=env.WORLD63_EXCLUSIVE_OWNER;
-  if(!ns?.idFromName||!ns?.get)return new Response('owner-unavailable',{status:503});
-  const name=isolatedOwnerName(env);if(!name)return new Response('not-open',{status:404});
-  return await ns.get(ns.idFromName(name)).fetch(req)
+  if(!isolatedOwnerName(env))return new Response('not-open',{status:404});
+  const stub=isolatedOwnerStub(env);if(!stub)return new Response('owner-unavailable',{status:503});
+  return await stub.fetch(req)
  }catch{return new Response('owner-unavailable',{status:503})}
 }};

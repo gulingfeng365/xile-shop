@@ -29,9 +29,18 @@ route. Never generate a position for an existing player.
    `WORLD63_ISOLATED_SHORE_START_UTC` to a fresh, *fully specified UTC minute*
    such as YYYY-MM-DDTHH:MM:00.000Z. For the scheduled event use exactly
    `MM HH DD M *`, integer fields without leading zeroes, with no other cron.
-   Publish schedule sufficiently in advance for trigger propagation. Delivery
+   Publish schedule at least 15 minutes in advance for trigger propagation. Delivery
    must match the configured instant, date and cron and occur within 5 min.
    Missing prerequisites fail closed; never relax the 100 ms writer guard.
+   Cron dispatches through a signed internal native RPC method to the fixed
+   new lake DO, not directly to D1 from the cron runner. Both scheduled and
+   fetch dispatch use `locationHint: "apac"` for this new named instance
+   only. Cloudflare's [location hint](https://developers.cloudflare.com/durable-objects/reference/data-location/#provide-a-location-hint)
+   is best effort and first-creation-only; this change cannot move an already
+   instantiated DO. The old transit object is not relocated. A compatibility
+   date of 2024-04-03 or later is needed for native DO RPC; do not change
+   unrelated production Worker metadata. Verify current private owner settings.
+   If the 100 ms fence cannot pass, capture the actual error, do not weaken it.
 4. Verify exactly one immutable isolated_qa_shore_start row with
    provenance QA_SHORE_START_NOT_BIRTH_NOT_TRAVEL, a 0–100 ms D1 interval,
    and matching initial seq 0 cursor, dry (7844340,8347984). The separately
