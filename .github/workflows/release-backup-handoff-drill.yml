@@ -1,0 +1,51 @@
+name: Release backup handoff drill (no deployment)
+
+on:
+  workflow_dispatch:
+    inputs:
+      handoff:
+        description: Synthetic handoff label (for example qa-a)
+        required: true
+        type: string
+      expected_live:
+        description: Synthetic expected currently active version ID
+        required: true
+        type: string
+      observed_live:
+        description: Synthetic observed currently active version ID
+        required: true
+        type: string
+      rollback:
+        description: Synthetic rollback target version ID
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: xile-release-backup-drill
+  queue: max
+
+jobs:
+  rehearse-handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      HANDOFF: ${{ inputs.handoff }}
+      EXPECTED: ${{ inputs.expected_live }}
+      OBSERVED: ${{ inputs.observed_live }}
+      ROLLBACK: ${{ inputs.rollback }}
+    steps:
+      - name: Hold the drill slot and reject stale or unsafe handoffs
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'drill slot start: %s\n' "$(date -u +%FT%TZ)"
+          trap 'printf "drill slot end: %s\n" "$(date -u +%FT%TZ)"' EXIT
+          uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+          [[ "$HANDOFF" =~ ^[a-z0-9-]{1,32}$ && "$EXPECTED" =~ $uuid && "$OBSERVED" =~ $uuid && "$ROLLBACK" =~ $uuid ]] ||
+            { echo 'Invalid synthetic handoff inputs.'; exit 2; }
+          [[ "$EXPECTED" == "$OBSERVED" ]] || { echo 'Stale baseline: stop, rebase and re-test.'; exit 3; }
+          [[ "$ROLLBACK" == "$OBSERVED" ]] || { echo 'Rollback does not identify the active baseline.'; exit 4; }
+          sleep 8
+          echo 'Synthetic handoff passed. No production access, upload, or deployment.'
