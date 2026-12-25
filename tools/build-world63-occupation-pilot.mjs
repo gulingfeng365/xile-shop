@@ -10,7 +10,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const args=process.argv.slice(2),cfg={};
 for(let i=0;i<args.length;i+=2){
  const flag=args[i],value=args[i+1];
- if(!['--esbuild-module','--out','--expected-ref','--target'].includes(flag)||!value||cfg[flag])throw Error('explicit build arguments required');
+ if(!['--esbuild-module','--out','--expected-ref','--target','--academic-payroll'].includes(flag)||!value||cfg[flag])throw Error('explicit build arguments required');
  cfg[flag]=value;
 }
 if(!cfg['--esbuild-module']||!cfg['--out']||!cfg['--expected-ref']||!/^[a-f0-9]{40}$/.test(cfg['--expected-ref']))
@@ -29,6 +29,8 @@ if(esbuild.version!=='0.25.12')throw Error('unexpected esbuild version');
 const output=resolve(cfg['--out']);
 if(existsSync(output)||existsSync(output+'.manifest.json'))throw Error('refusing to overwrite previous build artifact');
 const target=cfg['--target']??'runtime';if(!['runtime','bootstrap'].includes(target))throw Error('unknown build target');
+const academic=cfg['--academic-payroll']??'disabled';if(!['enabled','disabled'].includes(academic)||target==='bootstrap'&&academic==='enabled')throw Error('academic payroll may only be enabled on explicit isolated runtime build');
+const enableAcademicPayroll=target==='runtime'&&academic==='enabled';
 const runtimeEntry='development/society/world63-occupation-pilot-entry.mjs';
 const bootstrapEntry='development/society/world63-occupation-pilot-bootstrap-entry.mjs';
 const sha256=b=>createHash('sha256').update(b).digest('hex');
@@ -90,7 +92,7 @@ try{
   manifestGeneration={entry:bootstrapEntry,generatorSHA256:sha256(generator.js.contents),sourceInputs:generator.inputs,
    generatedInputs:generator.generatedInputs,embeddedManifestSHA256:sha256(Buffer.from(encoded)),actorSelectors:locals,
    modelSourceVersion:prepared.sourceRef.worldVersion};
-  final=await compile(runtimeEntry,{...standardDefines,__XILE_POP_RUNTIME_MANIFEST__:encoded});
+  final=await compile(runtimeEntry,{...standardDefines,__XILE_POP_RUNTIME_MANIFEST__:encoded,__XILE_POP_ENABLE_ACADEMIC_PAYROLL__:String(enableAcademicPayroll)});
   if(!Object.hasOwn(final.generatedInputs,'<define:__XILE_POP_RUNTIME_MANIFEST__>'))throw Error('immutable manifest not embedded');
   const mod=await load(final);scope=mod.occupationPilotBuildScope();
   if(typeof mod.createOccupationPilotRuntime!=='function'||typeof mod.createTrialCity2OccupationPilotGateway!=='function'||
@@ -98,8 +100,8 @@ try{
    scope.population!==25000000||scope.formal!==false)throw Error('national Worker entry smoke failed');
  }
 }finally{if(old!==undefined)process.env.CITY_NATIONAL=old}
-const manifest={format:'world63-pilot-worker-build-v2',git:head,buildToolGitBlob:sha1blob(readFileSync(fileURLToPath(import.meta.url))),esbuild:esbuild.version,target:'es2022',platform:'browser',buildTarget:target,
+const manifest={format:'world63-pilot-worker-build-v2',git:head,buildToolGitBlob:sha1blob(readFileSync(fileURLToPath(import.meta.url))),esbuild:esbuild.version,target:'es2022',platform:'browser',buildTarget:target,enableAcademicPayroll,
  nationalCompileFlag:'CITY_NATIONAL=1',entry:final.entry,scope,bytes:final.js.contents.length,sha256:sha256(final.js.contents),
  inputs:final.inputs,moduleImports:final.moduleImports,generatedInputs:final.generatedInputs,externalImports:[],manifestGeneration};
 writeFileSync(output,final.js.contents,{flag:'wx'});writeFileSync(output+'.manifest.json',JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify({output,bundle:manifest.sha256,size:manifest.bytes,inputs:Object.keys(final.inputs).length,scope,git:head,embeddedManifestSHA256:manifestGeneration?.embeddedManifestSHA256??null}));
+console.log(JSON.stringify({output,bundle:manifest.sha256,size:manifest.bytes,inputs:Object.keys(final.inputs).length,scope,git:head,embeddedManifestSHA256:manifestGeneration?.embeddedManifestSHA256??null,enableAcademicPayroll}));
