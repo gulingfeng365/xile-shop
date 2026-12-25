@@ -46,7 +46,7 @@ export function createOccupationPilotRuntime({authorize,manifest,readPilotClock}
  async function readView(db,scope){
   const s=requestServices(db,scope);if(!s)return invalid();
   const raw=await s.economy.readTrial();
-  if(!raw?.ok||raw.formal!==false||![raw.placements,raw.assigned,raw.wagesPaid].every(nonnegative))return invalid();
+  if(!raw?.ok||raw.formal!==false||![raw.revision,raw.placements,raw.assigned,raw.wagesPaid].every(nonnegative))return invalid();
   const actors=[];
   for(const id of approved.localIds){
    const p=await s.coordinator.careerOptions(db,scope,id);
@@ -57,9 +57,11 @@ export function createOccupationPilotRuntime({authorize,manifest,readPilotClock}
     jobLabel:p.jobLabel??null,wageOffer:p.wageOffer??null,currency:p.currency??p.offer?.currency??'联邦币',
     populationRevision:p.populationRevision,reason:p.reason??null,actualWagesPaid:p.actualWagesPaid??0})
   }
+  const current=await s.economy.readTrial();
+  if(!current?.ok||current.formal!==false||current.revision!==raw.revision)return invalid();
   return {ok:true,scope:'isolated-nonplayer-v1',formal:false,synthetic:true,actors,
    capabilities:actors.some(a=>a.state==='eligible-offer')?['seek-work']:[],
-   summary:{placements:raw.placements,assigned:raw.assigned,wagesPaid:raw.wagesPaid,scope:'isolated-ledger-only'}};
+   summary:{revision:raw.revision,placements:raw.placements,assigned:raw.assigned,wagesPaid:raw.wagesPaid,scope:'isolated-ledger-only'}};
  }
  async function seekWork(db,scope,input){
   if(!approved.localIds.includes(input.selection))return invalid();
