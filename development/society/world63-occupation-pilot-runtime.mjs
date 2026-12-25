@@ -6,6 +6,7 @@ import {readPilotLocalIdentity} from './world63-occupation-pilot-identity-d1.mjs
 import {createD1OccupationEconomy} from './world63-occupation-economy-d1.mjs';
 import {occupationEconomyScope} from './world63-occupation-economy-contract.mjs';
 import {occupationCapacityPlan} from './world63-occupation-roster.mjs';
+import {createPilotSceneOwner} from './world63-occupation-pilot-scene.mjs';
 
 const localId=x=>typeof x==='string'&&/^local-\d{1,5}--?\d{1,5}-\d{1,3}$/.test(x);
 const nonnegative=x=>Number.isSafeInteger(x)&&x>=0;
@@ -53,14 +54,36 @@ export function createOccupationPilotRuntime({authorize,manifest,readPilotClock}
    // Only explicitly selected, synthetic participants. No CID, wallet ID,
    // evidence or actor identity from the production player session.
    if(!p?.ok||p.formal!==false||p.localId!==id)return invalid();
+   const caps=p.state==='eligible-offer'?['seek-work']:[];
+   let scene=null,sceneReason=null;
+   if(p.state==='employed-in-pilot'){
+    const v=await createPilotSceneOwner(db,scope,{economyOptions:{plan}}).view(id);
+    if(v?.ok&&v.formal===false){
+     if(v.scene===null)caps.push('start-commute');
+     else{
+      scene=sceneProjection(v.scene);
+      if(!scene)return invalid();
+      if(scene.phase!=='arrived')caps.push('advance-commute');
+      else if(!scene.confirmedOnDuty)caps.push('check-in');
+     }
+    }else sceneReason=v?.code??v?.reason??'scene-unavailable';
+   }
    actors.push({ok:true,formal:false,localId:id,name:p.name,state:p.state,offer:p.offer??null,
     jobLabel:p.jobLabel??null,wageOffer:p.wageOffer??null,currency:p.currency??p.offer?.currency??'联邦币',
-    populationRevision:p.populationRevision,reason:p.reason??null,actualWagesPaid:p.actualWagesPaid??0})
+    populationRevision:p.populationRevision,reason:p.reason??null,actualWagesPaid:p.actualWagesPaid??0,
+    capabilities:caps,scene,sceneReason})
   }
   const current=await s.economy.readTrial();
   if(!current?.ok||current.formal!==false||current.revision!==raw.revision)return invalid();
+  if(new Set(actors.flatMap(a=>a.scene?[a.scene.sceneRevision]:[])).size>1)return invalid();
   return {ok:true,scope:'isolated-nonplayer-v1',formal:false,synthetic:true,actors,
-   capabilities:actors.some(a=>a.state==='eligible-offer')?['seek-work']:[],
+   capabilities:[...new Set(actors.flatMap(a=>a.capabilities))],
+   geography:approved.modelCopyDistrictId?{modelCopyDistrictId:approved.modelCopyDistrictId,
+    sourceWorldVersion:approved.sourceRef?.worldVersion??null,physicalCity:approved.physicalMapWorksite?.city??null,
+    physicalWorksiteName:approved.physicalMapWorksite?.name??null,physicalRoom:approved.physicalMapWorksite?.room??null,
+    physicalCandidateDistrictId:approved.physicalMapWorksite?.candidateBoundary?.districtId??null,
+    physicalCandidateStatus:approved.physicalMapWorksite?.candidateBoundary?.status??null,formalDistrictId:null,
+    warning:'模型复制及合成民事/单位账区为新禾区 D04；实际地图住宅、大学路径与候选边界 D01 为另一证据，不证明正式 D04 人员、单位归属或跨区通勤。独立试点不写正式人口或资产。'}:null,
    summary:{revision:raw.revision,placements:raw.placements,assigned:raw.assigned,wagesPaid:raw.wagesPaid,scope:'isolated-ledger-only'}};
  }
  async function seekWork(db,scope,input){
@@ -73,5 +96,24 @@ export function createOccupationPilotRuntime({authorize,manifest,readPilotClock}
     replay:result.replay===true,populationRevision:result.populationRevision??null,moneyMoved:result.moneyMoved??0,
     actualWagesPaid:result.actualWagesPaid??0}
  }
- return occupationPilotGateway({authorize,readView,actions:{'seek-work':seekWork}})
+ function sceneProjection(s){
+  if(!s||s.formal!==false||!localId(s.localId)||typeof s.phase!=='string'||
+     typeof s.room!=='string'||![s.x,s.y,s.walkedMetres,s.routeMetres,s.waitMs,s.seq,s.sceneRevision,s.crossedDoors].every(Number.isFinite))return null;
+  return {localId:s.localId,phase:s.phase,room:s.room,position:[s.x,s.y],walkedMetres:s.walkedMetres,
+   routeMetres:s.routeMetres,waitMs:s.waitMs,seq:s.seq,crossedDoors:s.crossedDoors,sceneRevision:s.sceneRevision,
+   confirmedOnDuty:s.confirmedOnDuty===true,clock:'private-discrete-test-clock',formal:false,
+   externalTrafficSimulated:s.externalTrafficSimulated===true}
+ }
+ async function sceneAction(op,db,scope,input){
+  if(!approved.localIds.includes(input.selection)||scope.pilotId!==approved.pilotId||scope.epoch!==approved.epoch)return invalid();
+  const owner=createPilotSceneOwner(db,scope,{economyOptions:{plan:plan??=occupationCapacityPlan()}});
+  const result=await owner[op](input);
+  if(!result?.ok||result.formal!==false)return {ok:false,formal:false,reason:result?.code??result?.reason??'scene-owner-unavailable'};
+  const scene=result.scene?sceneProjection(result.scene):null;
+  return {ok:true,formal:false,localId:input.selection,scene,replay:result.replay===true||result.replayed===true}
+ }
+ return occupationPilotGateway({authorize,readView,actions:{'seek-work':seekWork,
+  'start-commute':(db,scope,input)=>sceneAction('startCommute',db,scope,input),
+  'advance-commute':(db,scope,input)=>sceneAction('advanceCommute',db,scope,input),
+  'check-in':(db,scope,input)=>sceneAction('checkIn',db,scope,input)}})
 }
