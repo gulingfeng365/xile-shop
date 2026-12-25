@@ -102,7 +102,8 @@ export function createPrivateClinicOwner(db,scope){
  function viewFields(k,patientMotion=k.m,body=k.p.body,balance=k.p.balance,stock=k.u.stock,cash=k.u.cash,service=null){
   const p=JSON.parse(body),m=patientMotion;
   return {doctor:{localId:k.i.id,room:k.v.room,x:k.v.position[0],y:k.v.position[1],confirmedOnDuty:true},patient:{localId:k.p.local_id,phase:m?.phase??'not-started',room:m?.room??null,x:m?.position[0]??null,y:m?.position[1]??null,walkedMetres:m?m.walked/24:0,health:p.health,energy:p.energy,balance},
-   unit:{employerId:k.u.employer_id,stock,cash,currency:'联邦币',ledger:'isolated-clinic-only'},service:service?{label:service.verified.label,price:service.price,paidWage:false,completedShift:false}:null};
+   unit:{employerId:k.u.employer_id,stock,cash,currency:'联邦币',ledger:'isolated-clinic-only'},
+   careReady:m?.phase==='arrived'&&at(m,room(k.i.city),receivingPoint)&&m.crossedDoors===2&&balance>=12&&stock>0&&(p.health<100||p.energy<=60||Object.keys(p.habits||{}).length>0),service:service?{label:service.verified.label,price:service.price,paidWage:false,completedShift:false}:null};
  }
  async function action(op,q={}){
   if(!key(q.requestId)||!local(q.selection)||Object.keys(q).some(k=>k!=='requestId'&&k!=='selection'))return no('invalid-request');
@@ -120,6 +121,24 @@ export function createPrivateClinicOwner(db,scope){
    return yes({replayed:false,...viewFields(k,m,out.body,out.balance,out.stock,out.cash,out.service)});
   }catch{return no('clinic-owner-unavailable')}
  }
- async function view(selection){try{const k=await doctor(selection);return k&&same(k.h,await c.head(),headKeys)?yes(viewFields(k)):no('doctor-or-patient-unavailable')}catch{return no('clinic-owner-unavailable')}}
+ async function view(selection){
+  try{
+   const k=await doctor(selection);if(!k)return no('doctor-or-patient-unavailable');
+   // A durable service summary is not inferred from patient health or a button.
+   // Match the exact clinician receipt, assignment, shift and current ledger.
+   const r=await c.one(`SELECT a.service,a.after_body,a.after_balance,a.after_stock,a.after_cash FROM pop_pilot_clinic_actions a
+    JOIN pop_pilot_duty_receipt d ON d.epoch_id=a.epoch AND d.request_id='clinic:'||a.request_id AND d.kind='service'
+     AND d.actor_index=a.doctor_index AND d.cid=a.doctor_cid AND d.generation=a.doctor_gen AND d.assignment_id=a.assignment_id AND d.assignment_rev=a.assignment_rev
+     AND d.employer_id=a.employer_id AND d.employer_rev=a.employer_rev AND d.role_key=a.role_key AND d.shift_start=a.shift_start
+     AND d.reference_key='clinic:'||a.request_id AND d.proof_key='clinician:'||a.request_id AND d.performed_at=a.expected_ms
+    WHERE a.pilot_id=? AND a.epoch=? AND a.doctor_id=? AND a.op='care' AND a.doctor_cid=? AND a.patient_cid=? AND a.assignment_id=? AND a.assignment_rev=? AND a.employer_rev=? AND a.shift_start=?
+     AND a.after_body=? AND a.after_balance=? AND a.after_stock=? AND a.after_cash=? AND `+guard+' ORDER BY a.expected_ms DESC LIMIT 1',
+     ...c.base,selection,k.i.cid,k.p.cid,k.a.assignmentId,k.a.assignmentRevision,k.a.employerContractRevision,k.sh.shiftStart,
+     k.p.body,k.p.balance,k.u.stock,k.u.cash,...c.base);
+   const service=r?JSON.parse(r.service):null;
+   if(service&&(service.verified?.ok!==true||service.verified.service!=='clinic'||service.verified.completedShift!==false||service.verified.payable!==false||service.price!==12))return no('clinic-service-receipt-unverified');
+   return same(k.h,await c.head(),headKeys)?yes(viewFields(k,k.m,k.p.body,k.p.balance,k.u.stock,k.u.cash,service)):no('snapshot-changed');
+  }catch{return no('clinic-owner-unavailable')}
+ }
  return Object.freeze({startPatient:q=>action('patient-start',q),advancePatient:q=>action('patient-step',q),performCare:q=>action('care',q),view});
 }
