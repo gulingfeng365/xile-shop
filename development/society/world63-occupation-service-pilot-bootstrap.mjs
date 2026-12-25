@@ -57,6 +57,11 @@ export function prepareServicePilot(kind){
    modelEvidence:'packaged-base-population-only; district is synthetic accounting copy, not formal demographic or resident proof'};
  }catch{return no('prepare-service-manifest-unavailable')}
 }
+export function serviceRealmSql(kind){
+ if(kind!=='clinic'&&kind!=='cleaning')throw TypeError('unsupported service realm');
+ const opposite=kind==='clinic'?'pop_pilot_cleaning_':'pop_pilot_clinic_';
+ return "NOT EXISTS(SELECT 1 FROM sqlite_master WHERE substr(lower(name),1,"+opposite.length+")='"+opposite+"')";
+}
 const guard="(SELECT count(*) FROM pop_pilot_meta)=1 AND EXISTS(SELECT 1 FROM pop_pilot_meta WHERE pilot_id=? AND epoch=? AND mode='isolated-nonplayer-v1') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND lower(name) IN ('society_world','society_entities','society_receipts','users','bank_accounts','sessions'))";
 // Called only by approved operator on a fresh, separately initialized private
 // schema/marker. No HTTP path. Stops on partial failure; never resets/replaces
@@ -66,7 +71,7 @@ export async function bootstrapApprovedOccupationServicePilot(db,kind,approval,a
  const m=prepareServicePilot(kind);if(!m.ok||!eq(approval,m.scope)||approval.selection!==m.selection)return no('service-manifest-not-authorized');
  try{
   const {pilotId,epoch}=m.scope,base=[pilotId,epoch],get=(sql,...values)=>db.prepare(sql).bind(...values).first();
-  if(!await get('SELECT 1 AS ok WHERE '+guard,...base))return no('service-private-marker-unavailable');
+  if(!await get('SELECT 1 AS ok WHERE '+guard+' AND '+serviceRealmSql(kind),...base))return no('service-private-marker-unavailable');
   for(const table of ['pop_pilot_identity_proofs','pop_pilot_identity_records','pop_pilot_identity_receipts','pop_pilot_economy_head','pop_pilot_economy_receipts','pop_pilot_duty_head','pop_pilot_duty_binding','pop_pilot_duty_receipt','pop_pilot_scene_state','pop_pilot_scene_receipts',...(kind==='clinic'?['pop_pilot_clinic_unit','pop_pilot_clinic_patient','pop_pilot_clinic_actions']:['pop_pilot_cleaning_job','pop_pilot_cleaning_actions'])]){
    if((await get('SELECT count(*) AS n FROM '+table)).n!==0)return no('service-pilot-not-empty');
   }
@@ -80,7 +85,7 @@ export async function bootstrapApprovedOccupationServicePilot(db,kind,approval,a
   const seed={...tagged,epoch,groups:[m.group],employers:[m.employer],wallets:[{...tagged,id:wallet,balance:0}],members:[{...tagged,localId:m.selection,cid:person.cid,generation:person.generation,identityRevision:person.revision,wallet}]};
   const init=await initializeD1OccupationPilot(db,{requestedScope:occupationEconomyScope,pilotId,epoch,serverPrincipal:m.policy.principal,additionalRoles:m.catalog,seed});
   if(!init.ok)return no(init.reason);
-  const h=await get('INSERT INTO pop_pilot_duty_head SELECT ?,?,?,?,?,? WHERE '+guard+' RETURNING world_version',epoch,'private-pop-duty-d1-v1',1,1,initialClock,0,...base);
+  const h=await get('INSERT INTO pop_pilot_duty_head SELECT ?,?,?,?,?,? WHERE '+guard+' AND '+serviceRealmSql(kind)+' RETURNING world_version',epoch,'private-pop-duty-d1-v1',1,1,initialClock,0,...base);
   if(h?.world_version!==1)return no('service-head-unavailable');
   const seeded=kind==='clinic'?await initializePrivateClinicPilot(db,m.scope,m.serviceProof,clinicPilotBootstrap):await initializePrivateCleaningPilot(db,m.scope,m.serviceProof,cleaningPilotBootstrap);
   if(!seeded.ok)return no(seeded.code);
