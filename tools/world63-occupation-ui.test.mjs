@@ -55,6 +55,7 @@ test('national district census counted once while model sector work remains dist
  const model=cityOccupationModel([{id:'a',sector:0,population:7,workers:1,slots:2},{id:'a',sector:1,population:7,workers:2,slots:3},{id:'a',sector:0,population:7,workers:1,slots:2}]);
  assert.equal(model.modelPopulation,7);assert.equal(model.bySector.get(0).modelJobs,2);
  assert.equal(cityOccupationModel([]).modelPopulation,null);
+ assert.deepEqual(cityOccupationModel([{id:'a',sector:1,workers:9,slots:2}]).bySector.get(1),{modelJobs:null,modelWorkers:null});
 });
 const file=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 test('checked-in changes have narrow single-use patch anchors and keep legacy recruitment actions',()=>{

@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {create,view} from '../development/society/model.mjs';
 import {patchOccupationSociety} from './world63-occupation-ui-patch.mjs';
 const require=createRequire(import.meta.url);
@@ -21,8 +21,21 @@ const init=`import {connect} from '/city2d-society.js';
 const cab={observe(){},active(){return false},error(message){console.error('fixture society: '+message)}};
 window.popFixture=connect(()=>{},()=>{},()=>{},true,()=>{},cab,()=>{},()=>0,()=>{},()=>null);`;
 const model=create(1802479753842);
+const runtimeDir=process.env.XILE_OCCUPATION_AUTH_ENTRY;
+let real=null;
+if(runtimeDir){
+ const local=name=>import(pathToFileURL(resolve(runtimeDir,name)).href);
+ const [{guest,sandbox},{writeState},{act},{world63AuthEntry}]=await Promise.all(
+  ['preview.mjs','storage.mjs','model.mjs','world63-auth-entry.mjs'].map(local));
+ const {db,XILE_DB}=sandbox(),session=await guest(db);
+ act(model,session.id,{type:'shop',firm:6,price:18});
+ for(const stmt of writeState(XILE_DB,model,7))stmt.run();
+ real={db,session,app:world63AuthEntry({}),env:{XILE_DB,SOCIETY:'enabled',WORLD_CLOCK:{fetch:()=>Response.json({
+  worldMs:model.now,rate:0,paused:true,revision:2
+ })}},before:db.prepare('SELECT count(*) n FROM society_entities').get().n};
+}
 const me=view(model,'fixture-only-legacy-viewer',[0,1]);
-const snapshot={...me,paused:false,visualReturnScope:'a'.repeat(64),account:{deposit:0}};
+const snapshot={...me,paused:false,visualReturnScope:'a'.repeat(64),account:{deposit:0},ledger:[]};
 const row=(sector,occupation,values={})=>({sector,occupation,source:'local-fixture/fixed-roster-only',revision:3,verified:true,...values});
 const readout=city=>({occupationReadout:{schema:'world63-occupation-readout-v1',city,scope:'official',
  asOfWorldMs:model.now,worldVersion:3,verified:true,rows:[
@@ -30,7 +43,7 @@ const readout=city=>({occupationReadout:{schema:'world63-occupation-readout-v1',
   row(5,'教师',{rosterCount:4,scheduledCount:0}),row(8,null,{rosterCount:3})
  ]}});
 let mode='ready',feeds=[],writes=0,rejected=false;
-const server=createServer((req,res)=>{
+const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const send=(status,type,data)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store'});res.end(data)};
  if(req.method!=='GET'){writes++;return send(405,'text/plain','The fixture is GET-only.')}
@@ -38,6 +51,14 @@ const server=createServer((req,res)=>{
  if(url.pathname==='/fixture-init.js')return send(200,'text/javascript',init);
  if(url.pathname==='/api/world/world63/society'){
   assert.equal(req.headers['x-xile-map-mode'],'national-63');
+  if(mode==='sqlite'&&real){
+   if(url.searchParams.get('feed')==='occupation')feeds.push(Number(url.searchParams.get('city')));
+   try{
+    const options={headers:rejected?{}:{cookie:'__Host-xile_session='+real.session.token}};
+    const reply=await real.app.fetch(new Request('https://fixture.invalid/api/world/society'+url.search,options),real.env);
+    return send(reply.status,reply.headers.get('content-type')||'application/json',Buffer.from(await reply.arrayBuffer()));
+   }catch(err){return send(500,'text/plain','isolated SQLite fixture unavailable')}
+  }
   if(rejected)return send(401,'application/json','{}');
   if(url.searchParams.get('feed')==='occupation'){
    const city=Number(url.searchParams.get('city'));feeds.push(city);
@@ -50,7 +71,7 @@ const server=createServer((req,res)=>{
  if(mode==='missing-module'&&url.pathname==='/city2d-occupation-panel.js')return send(404,'text/plain','');
  const path=resolve(staticRoot,'.'+url.pathname);
  if(!path.startsWith(staticRoot.endsWith(sep)?staticRoot:staticRoot+sep))return send(404,'text/plain','');
- try{return send(200,path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/plain',readFileSync(path))}
+ try{return send(200,/\.m?js$/.test(path)?'text/javascript':path.endsWith('.css')?'text/css':'text/plain',readFileSync(path))}
  catch{return send(404,'text/plain','')}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -58,6 +79,8 @@ const origin='http://127.0.0.1:'+server.address().port;
 const summary='summary:has-text("全职业与用工统计")';
 const metric=(q,k)=>q.locator('[data-occupation-metric="'+k+'"]');
 const getReady=async(page)=>{
+ page.on('pageerror',e=>console.error('browser page error:',e.message));
+ page.on('console',m=>{if(m.type()==='error'&&!/\b(?:401|404)\b/.test(m.text()))console.error('browser console:',m.text())});
  await page.goto(origin,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.popFixture?.tradeSnapshot()?.me,{},{timeout:12_000});
  assert.equal(await page.locator('details[data-occupation-directory]').count(),0,'no new HUD overlay');
@@ -77,7 +100,7 @@ try{
   let box=page.locator('details[data-occupation-directory]');
   const search=box.getByRole('searchbox',{name:'搜索行业或职业'});
   await search.fill('医生');
-  await metric(box,'onDutyCount').getByText('2 人',{exact:true}).waitFor();
+  await metric(box,'onDutyCount').filter({hasText:/^2 人$/}).waitFor();
   assert.equal(await metric(box,'scheduledCount').textContent(),'3 人');
   assert.equal(await metric(box,'unemployedCount').textContent(),'0 人');
   assert.equal(await metric(box,'modelJobs').textContent(),'未知');
@@ -99,7 +122,7 @@ try{
   assert.match(await box.innerText(),/下列数字是全市行业或职业口径，不是该单位人数/);
   await page.locator('#society [aria-label=城市]').selectOption('1');
   await page.locator(summary).click();
-  await metric(box,'rosterCount').getByText('未知',{exact:true}).waitFor();
+  await metric(box,'rosterCount').filter({hasText:/^未知$/}).waitFor();
   await page.waitForFunction(()=>window.popFixture?.tradeSnapshot()?.me);
   assert.equal(await metric(box,'onDutyCount').textContent(),'未知');
   rejected=true;
@@ -112,21 +135,54 @@ try{
  for(const variant of ['legacy','missing-module']){
   mode=variant;feeds=[];rejected=false;
   const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
   await getReady(page);
   await page.locator(summary).click();
-  if(variant==='legacy')await metric(page.locator('details[data-occupation-directory]'),'rosterCount').getByText('未知',{exact:true}).waitFor();
+  if(variant==='legacy')await metric(page.locator('details[data-occupation-directory]'),'rosterCount').filter({hasText:/^未知$/}).waitFor();
   else await page.getByText('职业目录暂时无法读取；现有招聘仍可使用。').waitFor();
   await page.locator('#society nav').getByRole('button',{name:'招聘',exact:true}).click();
   await page.locator('#society summary').filter({hasText:'按区查单位'}).waitFor();
   await page.locator('#society nav').getByRole('button',{name:'我的',exact:true}).click();
-  await page.getByText('我的安排',{exact:true}).waitFor();
+  await page.getByText('银行往来',{exact:true}).waitFor();
+  assert.deepEqual(errors,[]);
   assert.equal(writes,0);
   console.log(JSON.stringify({variant,writes,legacyRecruitment:true,legacyProfile:true}));
   await context.close();
  }
+ if(real){
+  for(const [width,height] of [[320,568],[390,844],[1280,800]]){
+   mode='sqlite';feeds=[];rejected=false;
+   const context=await browser.newContext({viewport:{width,height}}),page=await context.newPage();
+   await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+   await getReady(page);
+   assert.equal(feeds.length,0);
+   await page.locator(summary).click();
+   const box=page.locator('details[data-occupation-directory]');
+   await metric(box,'rosterCount').filter({hasText:/^5 人$/}).waitFor();
+   assert.equal(await metric(box,'employedCount').textContent(),'未知');
+   assert.equal(await metric(box,'onDutyCount').textContent(),'未知');
+   assert.match(await box.textContent(),/official-world-snapshot\+market-model\/fixed-roster-only/);
+   assert.match(await box.textContent(),/服务端快照版本 7/);
+   assert.doesNotMatch(await box.textContent(),/游戏时间/);
+   assert.deepEqual(feeds,[0]);
+   await box.getByRole('searchbox').fill('医生');
+   assert.equal(await metric(box,'rosterCount').textContent(),'未知');
+   // Change city on the live-shaped page and independently query its real scoped read.
+   await page.locator('#society [aria-label=城市]').selectOption('62');
+   await page.locator(summary).click();
+   await metric(box,'rosterCount').filter({hasText:/^5 人$/}).waitFor();
+   assert.deepEqual(feeds,[0,62]);
+   assert.equal(real.db.prepare('SELECT count(*) n FROM society_entities').get().n,real.before);
+   assert.equal(real.db.prepare('SELECT version FROM society_world').get().version,7);
+   assert.equal(writes,0);
+   console.log(JSON.stringify({viewport:[width,height],source:'real isolated SQLite auth route',occupationReads:feeds,writes,worldVersion:7,officialCoverageClaim:false}));
+   await context.close();
+  }
+ }
 }finally{
  await browser?.close();
+ real?.db.close();
  server.closeAllConnections();
  await new Promise(r=>server.close(r));
 }

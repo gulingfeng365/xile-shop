@@ -2,7 +2,6 @@
 // approve an application or turn a modeled headcount into formal employment.
 export const occupationReadoutSchema='world63-occupation-readout-v1';
 const nfmt=new Intl.NumberFormat('zh-CN');
-const clockFmt=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const labelKeys=[['modelPopulation','模型人口','人'],['modelJobs','模型岗位','个'],['modelWorkers','模型就业','人']];
 const rosterKeys=[['rosterCount','正式名册','人'],['employedCount','实际就业','人'],['scheduledCount','当前排班','人'],['onDutyCount','实际在岗','人'],['unemployedCount','登记失业','人']];
 const maxWorldMs=8_640_000_000_000_000;
@@ -21,7 +20,9 @@ export function cityOccupationModel(rows=[],scale=x=>x){
   // District population repeats across sectors: include the canonical row once.
   if(r.sector===0&&count(r.population)!==null)districts.set(r.id,r.population);
   const v=scale(r);
-  const jobs=count(v?.slots),workers=count(v?.workers);
+  const rawJobs=count(v?.slots),rawWorkers=count(v?.workers);
+  const valid=rawJobs!==null&&rawWorkers!==null&&rawWorkers<=rawJobs;
+  const jobs=valid?rawJobs:null,workers=valid?rawWorkers:null;
   const a=out.bySector.get(r.sector)??{modelJobs:0,modelWorkers:0};
   a.modelJobs=a.modelJobs===null||jobs===null||count(a.modelJobs+jobs)===null?null:a.modelJobs+jobs;
   a.modelWorkers=a.modelWorkers===null||workers===null||count(a.modelWorkers+workers)===null?null:a.modelWorkers+workers;
@@ -116,7 +117,7 @@ export function createOccupationDirectory(){
   input.style.cssText='box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;margin:.55rem 0 .35rem;min-height:2.75rem';
   const select=add(doc,host,'select');
   select.setAttribute('aria-label','选择行业或职业');
-  select.style.cssText='box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:2.75rem';
+  select.style.cssText='box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:2.75rem;margin-inline:0';
   const result=add(doc,host,'div');result.setAttribute('aria-live','polite');
   const normalize=packet=>normalizeOccupationReadout(packet,{city,officialOnly,sectors:industries.length});
   let snapshot=normalize(readout),ext=occupationChoices(industries,snapshot),choices=ext;
@@ -132,13 +133,13 @@ export function createOccupationDirectory(){
    const aggregate=choice.occupation?null:model?.bySector.get(choice.sector);
    metrics(doc,result,labelKeys,{
     modelPopulation:model?.modelPopulation??row?.modelPopulation??null,
-    modelJobs:row?.modelJobs??aggregate?.modelJobs??null,
-    modelWorkers:row?.modelWorkers??aggregate?.modelWorkers??null
+    modelJobs:row?row.modelJobs:aggregate?.modelJobs??null,
+    modelWorkers:row?row.modelWorkers:aggregate?.modelWorkers??null
    });
    add(doc,result,'small',choice.occupation?'模型人口为全市口径，不是该职业人数；行业岗位不得当作这个职业的岗位。':'模型人口为全市口径，不在行业之间重复相加。模型岗位与就业不代表正式记录。');
    add(doc,result,'h4',snapshot?.scope==='isolated'?'隔离试点记录（非官网）':'正式用工记录');
    if(!row?.verified)add(doc,result,'p','该行业或职业暂无已核验的用工记录。未知不等于零。');
-   else add(doc,result,'p',(snapshot.scope==='isolated'?'试点来源：':'来源：')+row.origin+' · 修订 '+row.revision+' · 游戏时间 '+clockFmt.format(new Date(snapshot.asOfWorldMs)));
+   else add(doc,result,'p',(snapshot.scope==='isolated'?'试点来源：':'来源：')+row.origin+' · 服务端快照版本 '+row.revision);
    if(row?.origin?.endsWith('/fixed-roster-only'))add(doc,result,'small','正式名册仅统计已核验的既有固定 NPC，不含其他尚未核验的人口，也不代表实际就业或在岗。');
    metrics(doc,result,rosterKeys,row,snapshot?.scope==='isolated');
    add(doc,result,'small','排班不等于已经到岗；登记失业不等于总人口减去模型就业。');
