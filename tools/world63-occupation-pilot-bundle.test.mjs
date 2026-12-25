@@ -15,6 +15,9 @@ const manifestFor=p=>{const m=JSON.parse(readFileSync(p+'.manifest.json','utf8')
 const runtimeBuild=manifestFor(runtimePath),bootstrapBuild=manifestFor(bootPath);
 assert.equal(runtimeBuild.git,bootstrapBuild.git);assert.equal(runtimeBuild.buildTarget,'runtime');assert.equal(bootstrapBuild.buildTarget,'bootstrap');
 assert.equal(runtimeBuild.format,'world63-pilot-worker-build-v2');assert.ok(runtimeBuild.manifestGeneration);
+assert.equal(typeof runtimeBuild.enableAcademicPayroll,'boolean');assert.equal(bootstrapBuild.enableAcademicPayroll,false);
+if(process.env.POP_PILOT_REQUIRE_ACADEMIC==='1')assert.equal(runtimeBuild.enableAcademicPayroll,true);
+else if(process.env.POP_PILOT_REQUIRE_ACADEMIC==='0')assert.equal(runtimeBuild.enableAcademicPayroll,false);
 const compiledManifest=runtimeBuild.generatedInputs['<define:__XILE_POP_RUNTIME_MANIFEST__>'];
 assert.equal(createHash('sha256').update(compiledManifest).digest('hex'),runtimeBuild.manifestGeneration.embeddedManifestSHA256);
 assert.equal(JSON.parse(compiledManifest).sourceRef.worldVersion,3086);
