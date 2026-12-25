@@ -5,6 +5,7 @@ export const occupationScope='isolated-world63-occupation-roster-v1';
 const day=86400000, minute=60000,mod=(x,n)=>((x%n)+n)%n;
 const sectors=industries.map((_,i)=>i);
 const integer=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+const districtPageLimit=48;
 function policyOf(config,sector){
  const p=config?.[sector]??{mode:'capacity'};
  if(p.mode==='capacity')return {mode:'capacity'};
@@ -134,10 +135,23 @@ export function isolatedOccupationRoster(db,{requestedScope,readIdentity,readEmp
  if(requestedScope!==occupationScope||plan.scope!==occupationScope||plan.formal!==false||typeof readIdentity!=='function'||typeof readEmployer!=='function'||typeof readPopulationGroup!=='function')throw new Error('explicit isolated assignment and employer authority required');
  const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
  if(tables.some(t=>t.name!=='isolated_occupation_roster'))throw new Error('not a dedicated occupation database; no automatic legacy migration');
- db.exec("CREATE TABLE IF NOT EXISTS isolated_occupation_roster(id TEXT PRIMARY KEY,city INTEGER NOT NULL,district_id TEXT NOT NULL,sector INTEGER NOT NULL,role_key TEXT NOT NULL,employer_id TEXT NOT NULL,generation INTEGER NOT NULL,revision INTEGER NOT NULL,employer_revision INTEGER NOT NULL,shift_group INTEGER NOT NULL,active INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS isolated_occupation_district ON isolated_occupation_roster(city,district_id,sector,active,id); CREATE INDEX IF NOT EXISTS isolated_occupation_employer ON isolated_occupation_roster(employer_id,active,shift_group);");
+ db.exec("CREATE TABLE IF NOT EXISTS isolated_occupation_roster(id TEXT PRIMARY KEY,city INTEGER NOT NULL,district_id TEXT NOT NULL,sector INTEGER NOT NULL,role_key TEXT NOT NULL,employer_id TEXT NOT NULL,generation INTEGER NOT NULL,revision INTEGER NOT NULL,employer_revision INTEGER NOT NULL,shift_group INTEGER NOT NULL,active INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS isolated_occupation_district ON isolated_occupation_roster(city,district_id,sector,active,id); CREATE INDEX IF NOT EXISTS isolated_occupation_district_page ON isolated_occupation_roster(city,district_id,active,id); CREATE INDEX IF NOT EXISTS isolated_occupation_employer ON isolated_occupation_roster(employer_id,active,shift_group); CREATE INDEX IF NOT EXISTS isolated_occupation_employer_role ON isolated_occupation_roster(employer_id,active,role_key);");
  const select="SELECT id,city,district_id AS districtId,sector,role_key AS roleKey,employer_id AS employerId,generation,revision,employer_revision AS employerRevision,shift_group AS shiftGroup,active FROM isolated_occupation_roster";
  const lookup=id=>db.prepare(select+" WHERE id=?").get(id);
  const verify=(id,q)=>membership(readIdentity,readEmployer,id,q,additionalRoles);
+ const employerCount=db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND active=1");
+ const employerRoleCount=db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND active=1 AND role_key=?");
+ function remainingVacancies(e,roleKey){
+  // The authoritative vacancy quote excludes existing employer staff but
+  // not the additional named reservations in this isolated roster.
+  const total=e.availableVacancies-employerCount.get(e.id).n;
+  const limits=e.roleLimits;
+  if(limits!==undefined&&(!limits||typeof limits!=='object'||Array.isArray(limits)))return 0;
+  const cap=limits?.[roleKey];
+  if(cap===undefined)return Math.max(0,total);
+  if(!integer(cap,0,e.capacity))return 0;
+  return Math.max(0,Math.min(total,cap-employerRoleCount.get(e.id,roleKey).n));
+ }
  return {
   enroll(record){
    if(!record||typeof record.id!=='string')return null;
@@ -150,10 +164,8 @@ export function isolatedOccupationRoster(db,{requestedScope,readIdentity,readEmp
     const prior=lookup(r.id);
     if(prior&&(prior.active||r.generation<prior.generation||r.generation===prior.generation&&r.revision<=prior.revision)||
      db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE city=? AND sector=? AND active=1").get(r.city,r.sector).n>=sector.maximumAdditional||
-     db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE district_id=? AND sector=? AND active=1").get(r.districtId,r.sector).n>=Math.min(district.target,cohort.counts['employed:'+r.sector])||
-     db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND active=1").get(r.employerId).n>=m.employer.availableVacancies){db.exec('ROLLBACK');return null}
-    const cap=m.employer.roleLimits?.[r.roleKey];
-    if(cap!==undefined&&(!integer(cap)||db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND role_key=? AND active=1").get(r.employerId,r.roleKey).n>=cap)){db.exec('ROLLBACK');return null}
+     db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE city=? AND district_id=? AND sector=? AND active=1").get(r.city,r.districtId,r.sector).n>=Math.min(district.target,cohort.counts['employed:'+r.sector])||
+     remainingVacancies(m.employer,r.roleKey)<1){db.exec('ROLLBACK');return null}
     const counts=m.employer.shifts.map(()=>0);
     for(const q of db.prepare("SELECT shift_group,count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND active=1 GROUP BY shift_group").all(r.employerId))if(integer(q.shift_group,0,counts.length-1))counts[q.shift_group]=q.n;
     const group=counts.indexOf(Math.min(...counts));
@@ -172,10 +184,15 @@ export function isolatedOccupationRoster(db,{requestedScope,readIdentity,readEmp
   },
   // Locally bounded row projection only. A verified shift is still NOT
   // evidence of scene position or permission to perform any gameplay action.
-  district({city,districtId,sector,worldMs,limit=24,offset=0}={}){
-   if(!integer(city,0,plan.cities.length-1)||typeof districtId!=='string'||(sector!==undefined&&!integer(sector,0,11))||!integer(limit,1,48)||!integer(offset))return [];
-   const rows=sector===undefined?db.prepare(select+" WHERE city=? AND district_id=? AND active=1 ORDER BY id LIMIT ? OFFSET ?").all(city,districtId,limit,offset):
-    db.prepare(select+" WHERE city=? AND district_id=? AND sector=? AND active=1 ORDER BY id LIMIT ? OFFSET ?").all(city,districtId,sector,limit,offset);
+  district({city,districtId,sector,worldMs,limit=24,offset=0,afterId}={}){
+   // The small legacy offset can skip at most one maximum-sized page.
+   // Later pages use the last returned ID as a binary seek, never a scan.
+   if(!integer(city,0,plan.cities.length-1)||typeof districtId!=='string'||(sector!==undefined&&!integer(sector,0,11))||
+    !integer(limit,1,districtPageLimit)||!integer(offset,0,districtPageLimit)||
+    (afterId!==undefined&&(offset!==0||typeof afterId!=='string'||afterId.length>160)))return [];
+   const start=afterId??'';
+   const rows=sector===undefined?db.prepare(select+" WHERE city=? AND district_id=? AND active=1 AND id>? ORDER BY id LIMIT ? OFFSET ?").all(city,districtId,start,limit,offset):
+    db.prepare(select+" WHERE city=? AND district_id=? AND sector=? AND active=1 AND id>? ORDER BY id LIMIT ? OFFSET ?").all(city,districtId,sector,start,limit,offset);
    return rows.map(q=>{const current=verify(q.id,q);return {...q,role:current?.role??null,shift:current?occupationShiftWindow(current.employer.shifts,q.shiftGroup,worldMs):null,formal:false}});
   },
   population(city,districtId){
@@ -193,15 +210,16 @@ export function isolatedOccupationRoster(db,{requestedScope,readIdentity,readEmp
    if(!current||JSON.stringify(current)!==JSON.stringify(group))return null;
    const target=occupiedKey(request?.to||'');
    if(target>=0){
-    const e=readEmployer(evidence?.employerId);
+    if(evidence?.scope!==occupationScope||evidence.kind!=='cohort-transition'||evidence.approved!==true||
+     typeof evidence.employerId!=='string'||!evidence.employerId||!integer(evidence.employerRevision,1))return null;
+    const e=readEmployer(evidence.employerId);
     if(e?.scope!==occupationScope||e.kind!=='employer'||e.existing!==true||e.open!==true||
      e.id!==evidence.employerId||e.revision!==evidence.employerRevision||e.city!==group.city||
      e.districtId!==group.districtId||e.sector!==target||!integer(e.capacity,1)||
-     !integer(e.availableVacancies,0,e.capacity)||!e.approvedRoles?.includes(evidence.roleKey)||
+     !integer(e.availableVacancies,0,e.capacity)||!Array.isArray(e.approvedRoles)||!e.approvedRoles.includes(evidence.roleKey)||
      !occupationRole(e,evidence.roleKey,additionalRoles)||!integer(e.wageOffers?.[evidence.roleKey])||
      e.wageOffers[evidence.roleKey]!==evidence.wagePerShift||e.currency!==evidence.currency)return null;
-    const registered=db.prepare("SELECT count(*) n FROM isolated_occupation_roster WHERE employer_id=? AND active=1").get(e.id).n;
-    if(!integer(evidence.openings,0,Math.max(0,e.availableVacancies-registered)))return null;
+    if(!integer(evidence.openings,0,remainingVacancies(e,evidence.roleKey)))return null;
    }
    // The returned population group is a pure preview, not an employer debit
    // or committed hire. A future authority must CAS the group revision and
