@@ -266,3 +266,15 @@ test('two named candidates selecting the same higher offer from one economy snap
  assert.ok((await f.submit(f.authorize('race-replanned',next,'race-assignment-retry'))).ok);
  await f.verify(2);assert.equal(await f.n('pop_pilot_economy_receipts'),2);
 });
+
+test('named market rejects a newly present future/partial owner view in real dedicated D1 without consuming the approved request',{skip:!optional},async t=>{
+ const f=await setup(t),candidate=await f.decide(0),request=f.authorize('unrecognized-lifecycle-schema',candidate,'unrecognized-lifecycle-assignment');
+ const before=JSON.stringify(await f.body());
+ // A partial future service migration may leave only a durable owner view,
+ // or only the academic student table before any action/lesson.
+ await f.db.batch([f.db.prepare('CREATE TABLE PoP_PiLoT_AcAdEmIc_StUdEnT(canary INTEGER)'),
+  f.db.prepare('CREATE VIEW PoP_PiLoT_ClEaNeR_OwNeR AS SELECT canary FROM PoP_PiLoT_AcAdEmIc_StUdEnT')]);
+ const result=await f.submit(request);assert.equal(result.reason,'named-market-lifecycle-not-admitted');
+ assert.equal(await f.n('pop_pilot_economy_receipts'),0);assert.equal(JSON.stringify(await f.body()),before);
+ await f.verify(0);
+});
