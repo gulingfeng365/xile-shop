@@ -286,6 +286,9 @@ export function createD1OccupationEconomy(db,options={}){
   const startOfDay=((h.startMs%day)+utc8)%day;
   need(e.open&&h.endMs-h.startMs===e.shiftMs&&(!slot||startOfDay===slot.startMinute*minute)&&
    verifiedIsolatedShiftStart(h,p.attendance,now),'shift-start-not-confirmed');
+  // This named trial has full-shift settlement only. Do not lock a whole
+  // wage after already-missed hours, or reconstruct those hours.
+  need(now===h.startMs&&p.attendance.checkedInAt===h.startMs,'missed-fixed-shift-start');
   need(!currentShift(s,q.shiftId)&&!s.shifts.some(x=>x.assignmentId===a.id&&x.startMs===h.startMs||
    x.cid===a.cid&&x.status!=='void'&&x.endMs>h.startMs&&x.startMs<h.endMs),'duplicate-or-overlapping-shift');
   need(cash(e)-held(s,e)>=a.wage,'unfunded-shift');

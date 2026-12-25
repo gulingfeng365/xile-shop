@@ -37,3 +37,13 @@
 - `readAssignmentForSubject` 从一个查询核对仍开放的单位、同代同版本身份证据、角色、具体单位及显式获准的工位/班表，返回 `economyRevision` 便于场景/签到 CAS。过去已核实的签到只能用作开工状态，不能充当当前出勤或全时段工作；完整版薪资仍依赖封存连续证据和需要的业务动作。
 - [D1 官方批处理规范](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) 明确事务内的更新零行不是 SQL 失败；本候选在同一批先写带 CAS 的唯一请求、再改一个小型试点状态、最后断言新收据和精确新状态确实共同存在。角色、资金、工时、请求号都受同一 guard；身份失配则两个写动作都不发生。本布局限一个区、最多 12 家单位、32 个角色、256 班及 192KB 快照，不是正式全国架构。正式扩展须先设计分区权威和符合法规的账本/存档授权，不拆开工资两腿结算。
 - 测试：`CITY_NATIONAL=1 node --test development/society/world63-occupation-economy{,-d1}.test.mjs`。D1 形状使用真正 SQLite 和真实事务；不是已建 Cloudflare 数据库或官网流量证据。
+
+### 驻岗工时（另接场景试点）
+
+生命周期明确区分候选人 → 实际物理通勤 → 已签到 → 工资预留 → 服务器逐步验证保持驻岗 → 已有实际业务事件 → 满班封存 → 隔离发薪。不应宣传为自然耗时或全国上岗。
+
+- 独立 `world63-occupation-work-pilot.sql` 须在批准的专用 D1 一次性依次装好 identity、economy、duty、scene 之后才允许安装。它复用业务、身份、单位合同修订、物理到岗收据和实际签到记录，不写原场景记录、正式时钟或余额。逐段工作证据附明确 `synthetic-step` 标签；每次只推进指定的独立试点游戏时钟最多十分钟，保持实际位置且不挪 motion time。
+- 内部 `createD1OccupationWorkOwner(db,{requestedScope:workD1Scope,pilotId,epoch,serverPrincipal,clockMode:'approved-isolated-test-clock',readStepPermit})`。根网关负责已获授权的 QA 登录/选择；可信回调才批准服务器确定的动作和步长。 `advanceWork({principal,localId,shiftId,requestId,authorityId})` 不用浏览器的时钟或位置。真实当前工位状态/来源记录、绑定、班次、身份、经济和场景版本必须在 SQL 中同批核对；步骤存档和试点时间原子提交，重试不推进第二次。
+- `readCompletedWork({principal,localId,shiftId})` 只读取同一快照中已存的无缺口区间、既有的真实业务动作及原预留。业务动作必须是 duty 的 `service` 行及正确类型，如 `lesson:<原凭证>`，并匹配同一物理角色、任用、单位合同版本与班次；一次授课绝不是整班。返回的工时和服务证据只给 `settleShift` 内部授权签发，不把金额或证明原文交给浏览器。
+- 固定桌面试点不能用一楼静止证据覆盖真实去二楼授课。晚到、离岗、教室转换未被独立覆盖、旧记录在未来/回拨、跨人/跨班或缺业务事件都拒绝封存/发薪。实际独立联测可以在明确合成时钟中逐段完成，不通过一次跳时伪造完整上班。初始测试一人在岗时才可逐段推进；同一轮给多名员工记录工时，须先有全员时钟步进编排，不共享一人的在岗记录。
+- 测试：`CITY_NATIONAL=1 node --test development/society/world63-occupation-{work-d1,economy-d1,economy}.test.mjs`；工作区间持久、24 段、现场/版本冲突、回拨拒绝、缺事件拒绝和隔离结算。未在任何远程库执行迁移。
