@@ -71,6 +71,51 @@ function strideWorldTime(serverNow,receivedAt,now,rate){
  return serverNow+Math.min(30_000,Math.max(0,now-receivedAt))*rate
 }
 
+// Keep one admitted-only target mounted across ordinary society refreshes.
+// The card itself is recreated on every sync; a detached target can otherwise
+// lose an in-flight lazy GET and leave the replacement target empty.
+export function createPopulationLifecycleHost({doc,admitted,load}){
+ let wrapper=null,status=null,target=null,retry=null,panel=null,loading=null,hasContext=false,mounted=false;
+ function report(event){
+  if(!admitted()||!wrapper?.isConnected)return;
+  const phase=event?.phase,code=Number.isInteger(event?.status)?event.status:0;
+  status.textContent=phase==='ready'?'独立人口试点已连接（HTTP 200）。':phase==='reading'?'正在读取独立人口试点服务器状态…':
+   phase==='submitting'?'正在提交已批准的独立试点阶段…':code?'独立人口试点读取失败（HTTP '+code+'）。请重试。':'独立人口试点连接失败。请重试。';
+  retry.hidden=phase==='ready'||phase==='reading'||phase==='submitting';
+ }
+ function create(){
+  wrapper=doc.createElement('section');wrapper.dataset.lifecyclePilotHost='';wrapper.style.cssText='margin-top:.7rem;min-width:0;max-width:100%;overflow-wrap:anywhere';
+  status=doc.createElement('p');status.dataset.lifecyclePilotStatus='';status.setAttribute('role','status');status.textContent='正在加载独立人口试点…';wrapper.append(status);
+  retry=doc.createElement('button');retry.type='button';retry.textContent='重新连接独立人口试点';retry.hidden=true;wrapper.append(retry);
+  target=doc.createElement('div');wrapper.append(target);
+  retry.onclick=()=>{mounted=false;void start()};
+ }
+ function start(){
+  if(mounted||loading||!admitted()||!wrapper?.isConnected)return loading;
+  status.textContent='正在加载独立人口试点…';retry.hidden=true;
+  loading=(async()=>{
+   try{
+    panel??=await load(report);
+    if(!admitted()||!wrapper.isConnected)return;
+    if(hasContext)await panel.refresh();else {hasContext=true;await panel.mount(target)}
+    mounted=admitted()&&wrapper.isConnected;
+   }catch{
+    if(admitted()&&wrapper.isConnected){status.textContent='独立人口试点组件加载失败。请重新连接。';retry.hidden=false;mounted=true}
+   }finally{loading=null}
+  })();
+  return loading;
+ }
+ return {
+  append(host){
+   if(!admitted()){wrapper?.remove();return}
+   if(!wrapper)create();
+   if(wrapper.parentNode!==host)host.append(wrapper);
+   void start();
+  },
+  detach(){wrapper?.remove();mounted=false}
+ };
+}
+
 export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting,localCity,follow,unitAt){
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
@@ -108,15 +153,49 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   occupationServicePilotLoader.then(p=>{if(target.isConnected&&dialog.open&&!sessionRejected)return p.mount(target)}).catch(()=>{});
  }
  dialog.addEventListener('close',()=>{occupationServicePilotLoader?.then(p=>p.clear()).catch(()=>{})});
- const lifecyclePilotRequested=world63OwnerPlay&&document.body?.dataset?.world63PopLifecyclePilot==='1'&&popPilotQuery.getAll('pop-lifecycle-pilot').length===1&&popPilotQuery.get('pop-lifecycle-pilot')==='1'&&!['pop-pilot','pop-clinic-pilot','pop-cleaning-pilot','pop-service-pilot','pop-market-pilot'].some(k=>popPilotQuery.has(k));
- let lifecyclePilotLoader=null;
- function appendPopulationLifecyclePilot(host){
-  if(!lifecyclePilotRequested||sessionRejected)return;
-  const target=el(host,'div');
-  lifecyclePilotLoader??=import('./city2d-population-lifecycle-pilot.js?v=world63-pop-lifecycle-v1').then(m=>m.createPopulationLifecyclePanel({admitted:()=>lifecyclePilotRequested&&!sessionRejected&&dialog.open})).catch(e=>{lifecyclePilotLoader=null;throw e});
-  lifecyclePilotLoader.then(p=>{if(target.isConnected&&dialog.open&&!sessionRejected)return p.mount(target)}).catch(()=>{});
+ const lifecycleAdmitted=()=>{const q=new URLSearchParams(location.search);return document.body?.hasAttribute('data-world63-owner-play')&&document.body?.dataset?.world63PopLifecyclePilot==='1'&&q.getAll('pop-lifecycle-pilot').length===1&&q.get('pop-lifecycle-pilot')==='1'&&!['pop-pilot','pop-clinic-pilot','pop-cleaning-pilot','pop-service-pilot','pop-market-pilot'].some(k=>q.has(k))&&!sessionRejected&&dialog.open};
+ const lifecyclePilotHost=createPopulationLifecycleHost({doc:document,admitted:lifecycleAdmitted,
+  load:report=>import('./city2d-population-lifecycle-pilot.js?v=world63-pop-lifecycle-v2')
+   .then(m=>m.createPopulationLifecyclePanel({admitted:lifecycleAdmitted,onStatus:report}))});
+ function appendPopulationLifecyclePilot(host){lifecyclePilotHost.append(host)}
+ dialog.addEventListener('close',()=>lifecyclePilotHost.detach());
+ const marketPilotRequested=world63OwnerPlay&&document.body?.dataset?.world63PopMarketPilot==='1'&&popPilotQuery.getAll('pop-market-pilot').length===1&&popPilotQuery.get('pop-market-pilot')==='1'&&!['pop-pilot','pop-service-pilot','pop-clinic-pilot','pop-cleaning-pilot','pop-lifecycle-pilot'].some(k=>popPilotQuery.has(k));
+ let occupationMarketTarget=null,occupationMarketPanel=null,occupationMarketLoader=null,occupationMarketGeneration=0;
+ const marketPanelAdmitted=()=>marketPilotRequested&&!sessionRejected&&dialog.open;
+ function appendOccupationMarketPilot(host){
+  if(!marketPanelAdmitted()){
+   if(sessionRejected&&occupationMarketTarget){
+    occupationMarketGeneration++;occupationMarketPanel?.remove();occupationMarketTarget.remove();
+    occupationMarketTarget=occupationMarketPanel=occupationMarketLoader=null;
+   }
+   return;
+  }
+  if(!occupationMarketTarget){
+   occupationMarketTarget=document.createElement('div');
+   occupationMarketTarget.dataset.occupationMarketHost='1';
+  }
+  const target=occupationMarketTarget;
+  if(target.parentNode!==host)host.append(target);
+  if(occupationMarketPanel||occupationMarketLoader)return;
+  target.textContent='正在加载独立劳动市场…';
+  const generation=occupationMarketGeneration;
+  const loader=import('./city2d-occupation-market-pilot.js?v=world63-pop-market-v2');
+  occupationMarketLoader=loader;
+  const stillCurrent=()=>generation===occupationMarketGeneration&&target===occupationMarketTarget;
+  const showError=()=>{
+   if(!stillCurrent()||!marketPanelAdmitted()||!target.isConnected)return;
+   target.textContent='独立劳动市场加载失败。';
+   const b=document.createElement('button');b.type='button';b.textContent='重新加载劳动市场';
+   b.onclick=()=>{if(stillCurrent()&&target.parentNode)appendOccupationMarketPilot(target.parentNode)};
+   target.append(b);
+  };
+  loader.then(m=>{
+   if(!stillCurrent()||!marketPanelAdmitted()||!target.isConnected)return;
+   target.replaceChildren();
+   occupationMarketPanel=m.mountNamedMarketPilot(target,{admitted:true});
+   if(!occupationMarketPanel)showError();
+  }).catch(showError).finally(()=>{if(occupationMarketLoader===loader)occupationMarketLoader=null});
  }
- dialog.addEventListener('close',()=>{lifecyclePilotLoader?.then(p=>p.clear()).catch(()=>{})});
  dialog.addEventListener('close',()=>{occupationOpenKey=null});
  const occupationHeaders={'X-Xile-Map-Mode':'national-63'};
  function appendOccupation(host,recruitment,focus){
@@ -429,6 +508,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
   const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;
+  if(tab!==0)lifecyclePilotHost.detach();
   body.replaceChildren();body.classList.remove("associationPage");
   const title=capitals[city].theme;
   if(tab===0||!data){
@@ -441,6 +521,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     appendOccupation(box,false,previousOccupationFocus);
     appendOccupationPilot(box);
     appendOccupationServicePilot(box);
+    appendOccupationMarketPilot(box);
     appendPopulationLifecyclePilot(box);
    }
    const r=card(towns[city],title+'　｜　地图已开放 '+capitals.length+' / '+cities.length+' 城，产业与就业联动');
