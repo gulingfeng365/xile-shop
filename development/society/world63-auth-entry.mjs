@@ -14,6 +14,7 @@ import {ownCourtReview} from './personal-legal-history.mjs';
 import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
+import {occupationCityParam,readOccupationReadout} from './world63-occupation-readout.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
@@ -61,6 +62,19 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
+ }
+ if(url.searchParams.get('feed')==='occupation'){
+  const city=occupationCityParam(url.searchParams.get('city'));
+  if(city===null||url.searchParams.getAll('city').length!==1)return reply('无效城市。',400);
+  const read=()=>readOccupationReadout(env.XILE_DB,{uid:user,city,version:authority.world.version,
+   processedMs:authority.world.processedMs,worldMs:authority.clock.worldMs});
+  let result=await read();
+  // Bounded retry only if the trusted version actually advanced.
+  if(!result){
+   const newer=await readAuthority(env,user);
+   if(newer.ok&&newer.world.version>authority.world.version){authority=newer;result=await read()}
+  }
+  return result?Response.json({occupationReadout:result},{headers}):unavailable()
  }
  const {state,version}=await readState(env.XILE_DB);
  // The D1 head can advance between authority and the batched state read.
