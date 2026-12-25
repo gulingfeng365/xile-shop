@@ -99,12 +99,32 @@ const writerSQL=`WITH writer AS MATERIALIZED(SELECT ${wall} AS at)
    AND COALESCE(json_type(w.body,'$.couriers'),'array')='array'
    AND COALESCE(json_array_length(w.body,'$.couriers'),0)=0
    RETURNING id,committed_wall-sampled_wall AS elapsed`;
+// Cloudflare ScheduledController may report an event timestamp within the
+// configured minute rather than its exact :00 millisecond. Match the same
+// UTC minute and canonical five-field cron, never another date/year/minute.
+function canonicalShoreCron(value){
+ if(typeof value!=='string'||value.length>48)return null;
+ const fields=value.trim().split(/\s+/);
+ if(fields.length!==5||fields[4]!=='*'||!fields.slice(0,4).every(x=>/^\d{1,2}$/.test(x)))return null;
+ const [minute,hour,day,month]=fields.map(Number);
+ if(minute>59||hour>23||day<1||day>31||month<1||month>12)return null;
+ return [minute,hour,day,month,'*'].join(' ')
+}
+// Enumerated refusal only: no event payload, bindings, credentials or player
+// details are logged. Exact armed but malformed events must not look successful.
+export function scheduledShoreGateFailure(event,raw,now=Date.now()){
+ if(!envReady(raw))return 'isolated-environment';
+ if(raw.WORLD63_ISOLATED_SHORE_ONCE!==once)return 'once-not-armed';
+ const configured=raw.WORLD63_ISOLATED_SHORE_START_UTC,cron=shoreSchedule(configured),minute=Date.parse(configured);
+ if(!cron)return 'configured-minute';
+ if(canonicalShoreCron(event?.cron)!==cron)return 'cron-mismatch';
+ if(!Number.isSafeInteger(event.scheduledTime))return 'event-time-invalid';
+ if(event.scheduledTime<minute||event.scheduledTime>=minute+60000)return 'event-minute-mismatch';
+ if(!(now>=event.scheduledTime&&now<=minute+300000))return 'delivery-window';
+ return null
+}
 export function scheduledShoreAuthorized(event,raw,now=Date.now()){
- return !!(envReady(raw)&&raw.WORLD63_ISOLATED_SHORE_ONCE===once&&
-   shoreSchedule(raw.WORLD63_ISOLATED_SHORE_START_UTC)&&
-   event?.cron===shoreSchedule(raw.WORLD63_ISOLATED_SHORE_START_UTC)&&
-   event.scheduledTime===Date.parse(raw.WORLD63_ISOLATED_SHORE_START_UTC)&&
-   now>=event.scheduledTime&&now<=event.scheduledTime+300000)
+ return scheduledShoreGateFailure(event,raw,now)===null
 }
 export async function scheduledShoreStart(event,raw,now=Date.now()){
  if(!scheduledShoreAuthorized(event,raw,now))return failure('disabled-or-not-scheduled');

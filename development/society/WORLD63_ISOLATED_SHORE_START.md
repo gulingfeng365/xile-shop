@@ -30,8 +30,12 @@ route. Never generate a position for an existing player.
    such as YYYY-MM-DDTHH:MM:00.000Z. For the scheduled event use exactly
    `MM HH DD M *`, integer fields without leading zeroes, with no other cron.
    Publish schedule at least 15 minutes in advance for trigger propagation. Delivery
-   must match the configured instant, date and cron and occur within 5 min.
-   Missing prerequisites fail closed; never relax the 100 ms writer guard.
+   must carry an event timestamp in the exact configured UTC minute and a matching
+   canonical cron (numeric leading zeroes/whitespace normalized); delivery must
+   be no earlier than the event and no later than 5 min after configured :00 UTC.
+   Missing prerequisites fail closed. An armed but rejected scheduled event
+   surfaces a fixed non-sensitive error code in Worker invocation metrics/logs,
+   rather than a misleading successful no-op. Never relax the 100 ms writer guard.
    Cron dispatches through a signed internal native RPC method to the fixed
    new lake DO, not directly to D1 from the cron runner. Both scheduled and
    fetch dispatch use `locationHint: "apac"` for this new named instance
