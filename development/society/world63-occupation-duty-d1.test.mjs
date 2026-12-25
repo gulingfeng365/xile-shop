@@ -9,7 +9,7 @@ import {createSyntheticNpcIdentityPilot} from './world63-occupation-identity-pil
 import {dutyD1Scope as scope,openD1DutyPilot} from './world63-occupation-duty-d1.mjs';
 import {create,act} from './model.mjs';
 import {newBlankPlayer} from './player-shape.mjs';
-import {clinicEvent} from './world63-occupation-service-event.mjs';
+import {clinicEvent,policeCaseEvent} from './world63-occupation-service-event.mjs';
 const epochId='synthetic.pop.city2.v1',pilotId='trial-city2',map=expand(region(simulate(0)),0,()=>{}),worldMs=Date.UTC(2026,11,25,1),whoIndex=20,district='YD-XL-XLC-YX';
 assert.equal(process.env.CITY_NATIONAL,'1');
 // D1 prepared/bound asynchronous API over real SQLite. batch rolls back
@@ -63,7 +63,7 @@ test('real SQLite D1 API: four fixed duties require durable independent desk mov
   const restarted=openD1DutyPilot(f.opts),r=await restarted.view(i);assert.equal(r.state,'working');assert.equal(r.cid,civil.cid);assert.equal(r.generation,3);
   assert.equal((await restarted.checkIn(i,'check')).replayed,true);assert.equal((await restarted.checkIn(i,'duplicate-new-key')).ok,false);
   assert.equal(count(f,'pop_pilot_duty_binding'),1);assert.equal(count(f,'pop_pilot_duty_receipt'),1);
-  const obs=await restarted.observations(i);assert.equal(obs.length,1);assert.equal(obs[0].completedShift,false);assert.equal(obs[0].payable,false);assert.equal(obs[0].confirmedOnDuty,true);
+  const obs=await restarted.observations(i);assert.equal(obs.length,1);assert.equal(obs[0].completedShift,false);assert.equal(obs[0].payable,false);assert.equal(obs[0].confirmedOnDuty,false);assert.equal(obs[0].confirmedOnDutyAtCheckIn,true);
  }
 });
 test('D1 mode, authoritative generation, seat, scope and snapshot guards; stale and cross-pilot requests cannot write',async t=>{
@@ -101,4 +101,27 @@ test('absence of private meta tables or no protected owner is not a fallback to 
  assert.equal((await openD1DutyPilot({...f.opts,db:d1(empty,{})}).bind(f.i)).ok,false);
  assert.throws(()=>openD1DutyPilot({...f.opts,epochId:'formal'}));
  assert.throws(()=>openD1DutyPilot({...f.opts,readers:{}}));
+});
+test('actual field response after same-shift check-in: departure does not falsely mark NPC at the desk; old player key cannot become an NPC',async t=>{
+ const f=fixture(t,{sector:1}),{adapter,i,subject,h,e,a,p}=f;
+ assert.ok((await adapter.bind(i)).ok);
+ const dispatchAt=h.worldMs+10,arrivedAt=h.worldMs+800;
+ const call={number:17,at:dispatchAt-10,location:{room:'street',x:7891266,y:8347894},dispatch:{actor:subject.id,actorScope:[subject.generation,subject.cid],principalKind:'npc',dispatchAt,departedAt:dispatchAt+10,arrivedAt,until:arrivedAt+10000}};
+ assert.ok((await adapter.checkIn(i,'start')).ok);
+ h.worldMs=arrivedAt;h.motionMs+=800;h.sceneRevision++;p.room='street';p.position=[call.location.x,call.location.y];assert.ok((await adapter.advanceHead()).ok);assert.equal((await adapter.view(i)).confirmedOnDuty,false);
+ const proof={...h,...subject,source:'service-owner',principalKind:'npc',kind:'police-case',participation:'responder',receiptId:'field:1',employerId:e.id,roleKey:a.roleKey,assignmentRevision:a.revision,employerRevision:e.revision,shiftStart:Date.UTC(2026,11,25,0),reference:'case:0:17:'+call.at,performedAt:arrivedAt,reachedAt:arrivedAt,verifiedAtScene:true};
+ const real=policeCaseEvent(call,e,h.worldMs);assert.ok(real);
+ f.setService(proof,policeCaseEvent({...call,dispatch:{...call.dispatch,principalKind:undefined}},e,h.worldMs));assert.equal((await adapter.service(i,'police-case','respond')).ok,false);
+ f.setService(proof,real);assert.ok((await adapter.service(i,'police-case','respond')).ok);
+ assert.equal(count(f,'pop_pilot_duty_receipt'),2);assert.equal((await adapter.view(i)).confirmedOnDuty,false);assert.ok((await adapter.observations(i)).every(r=>r.payable===false));
+});
+test('mixed official and pilot marker tables are refused even with the correct private marker',async t=>{
+ const f=fixture(t);for(const name of ['society_world','society_entities','users','bank_accounts']){
+  f.sqlite.exec('CREATE TABLE '+name+'(id TEXT)');
+  assert.equal((await f.adapter.bind(f.i)).ok,false);assert.equal((await f.adapter.advanceHead()).ok,false);
+  f.sqlite.exec('DROP TABLE '+name);
+ }
+ assert.ok((await f.adapter.bind(f.i)).ok);
+ f.hooks.beforeBatch=()=>f.sqlite.exec('CREATE TABLE society_world(id TEXT)');
+ assert.equal((await f.adapter.checkIn(f.i,'mixed-race')).ok,false);assert.equal(count(f,'pop_pilot_duty_receipt'),0);
 });
