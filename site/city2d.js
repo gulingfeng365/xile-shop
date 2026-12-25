@@ -4551,6 +4551,18 @@ function desk(){
    $('body').textContent=corridorLabel(lot,floor);
    $('rides').replaceChildren();$('visit').hidden=true;modal.showModal();return
   }
+  // The police building is one employer. Its third-floor case page is not
+  // the personnel directory, so expose both distinct functions explicitly.
+  if(floor===3&&lot.sector===1&&Number.isInteger(lot.city)){
+   $('title').textContent=lot.name+' · 三楼办事台';
+   $('body').textContent='这里可以查询案件与本局岗位。实际接警和值班警员在一楼；请使用楼梯返回一楼值班台。';
+   $('visit').hidden=true;
+   $('rides').replaceChildren(
+    button('查询案件',()=>{modal.close();society.open(lot.city,1,lot.firm,4)}),
+    button('警局岗位与招聘',()=>{modal.close();society.open(lot.city,1,lot.firm,1)})
+   );
+   modal.showModal();return
+  }
   if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
   dialogAt('service');
   const add=(title,fn)=>$('rides').append(button(title,fn));
