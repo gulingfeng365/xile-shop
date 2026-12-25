@@ -194,6 +194,9 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
   if(Object.keys(request).some(k=>k!=='requestId'&&k!=='selection')||!selector(local)||!key(requestId))return no('invalid-request');
   try{const k=await resolve(local);if(!k)return no('identity-appointment-unavailable');
    const v=existing(await row(local),k);if(!v||v.phase!=='arrived')return no('not-at-work-desk');
+   const intent=scheduleIntent(k.a.shifts,k.a.shiftGroup,k.h.worldMs,{...k.a.calendar,commuteMinutes:30});
+   // Early/leave/off-shift checks must not create even an isolated duty binding.
+   if(intent?.scheduled!==true)return no('not-scheduled-for-checkin');
    const adapter=duty(local),bound=await adapter.bind(k.id.actorIndex);if(!bound.ok)return bound;
    const r=await adapter.checkIn(k.id.actorIndex,requestId);if(!r.ok)return r;
    return yes({replayed:r.replayed,attendance:true,scene:safeView(v,k.h,{confirmedOnDuty:(await adapter.view(k.id.actorIndex)).confirmedOnDuty===true})});
