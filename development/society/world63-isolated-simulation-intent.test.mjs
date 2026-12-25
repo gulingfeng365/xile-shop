@@ -58,7 +58,8 @@ test('actual isolated SQLite command revisions, exact foot, expiry, logout and w
  assert.equal((await box.recover(scope)).run_id,scope.run);
  assert.ok(await box.claimWriter(scope,writer2,30000,foot.seq));assert.equal(applies(box.fence(scope,2,'help',writer)),false);
  assert.ok(applies(box.fence(scope,2,'help',writer2)));
- const stop=await box.update(scope,{action:'disconnect',direction:'none',footSeq:foot.seq},2);
+ assert.equal(await box.stopAtCurrent(scope,foot.seq+1,2),null);
+ const stop=await box.stopAtCurrent(scope,foot.seq,2);assert.equal(stop.foot_seq,foot.seq);
  assert.equal(stop.command_revision,3);assert.equal(applies(box.fence(scope,2,'help',writer2)),false);
  const other={...scope,run:crypto.randomUUID()};assert.equal((await box.open(other,start,1000)).command_revision,1);
  assert.equal(applies(box.fence(scope,3,'help',writer)),false);await wait(1050);assert.equal(await box.read(other),null);
