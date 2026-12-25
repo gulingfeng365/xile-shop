@@ -104,3 +104,41 @@ test('protected cleaner actual candidate-only bootstrap, approved role hire, phy
  r=(await f.send()).value;assert.deepEqual(r.capabilities,[]);assert.equal(r.cleaning.job.wasteCollected,60);assert.equal(r.cleaning.service.label,'清洁及废弃物交接');assert.equal(f.n('pop_pilot_duty_receipt'),2);
  assert.equal(f.formal.prepare('SELECT n FROM wallet_canary').get().n,9876);assert.equal(f.primary.prepare('SELECT n FROM payroll_canary').get().n,12);
 });
+
+// Independent real authorization check: no x-fixture auth, no real account
+// or session. Use the existing official-shaped sessions and authorizeWorld63.
+for(const kind of ['clinic','cleaning'])test('real account cookie protects '+kind+' service gateway from ordinary/expired sessions, forged headers and separate realm aliases',async t=>{
+ const f=await fixture(t,kind);
+ const {sandbox,guest}=await import('./preview.mjs');
+ const {authorizeWorld63}=await import('./world63-auth-entry.mjs');
+ const formal=sandbox(),owner=await guest(formal.db,100),ordinary=await guest(formal.db,100),expired=await guest(formal.db,100);
+ t.after(()=>formal.db.close());
+ formal.db.prepare('UPDATE sessions SET expires_at=? WHERE user_id=?').run('2000-01-01',expired.id);
+ const guard=createProtectedOccupationServicePilot({enabled:true,kind,authorize:authorizeWorld63});
+ const bindings={...f.env,XILE_DB:formal.XILE_DB,SOCIETY:'enabled',WORLD_CLOCK:{fetch:()=>Response.json({worldMs:1,rate:0,paused:true})},WORLD63_POP_SERVICE_UID:owner.id};
+ const send=async(token,command=null,extraEnv={},headers={},path=url)=>{
+  const rr=await guard(new Request(path,{method:command?'POST':'GET',headers:{'X-Xile-Map-Mode':'national-63',
+   ...(token?{cookie:'__Host-xile_session='+token}:{}),...(command?{origin:root,'Content-Type':'application/json'}:{}),...headers},...(command?{body:JSON.stringify(command)}:{})}),{...bindings,...extraEnv});
+  return {status:rr.status,value:await rr.json()};
+ };
+ const beforeFormal=formal.db.prepare('SELECT total_changes() n').get().n,beforeService=f.s.prepare('SELECT total_changes() n').get().n;
+ const seek={action:'seek-work',requestId:'authorized_service_seek_001',selection:f.m.selection};
+ for(const token of [null,ordinary.token,expired.token,'synthetic-wrong-token']){
+  assert.equal((await send(token,null,{}, {'x-fixture-auth':owner.id})).status,404);
+  assert.equal((await send(token,seek,{}, {'x-fixture-auth':owner.id})).status,404);
+ }
+ assert.equal((await send(owner.token,null,{POP_SERVICE_PILOT_DB:D1(f.primary)})).status,404);
+ assert.equal((await send(owner.token,null,{POP_SERVICE_PILOT_DB:D1(formal.db)})).status,404);
+ assert.equal((await send(owner.token,seek,{}, {origin:'https://foreign.invalid'})).status,403);
+ assert.equal((await send(owner.token,{...seek,uid:owner.id})).status,400);
+ assert.equal((await send(owner.token,null,{}, {},url+'?uid='+owner.id)).status,400);
+ const allowed=await send(owner.token);assert.equal(allowed.status,200);assert.ok(allowed.value.ok,JSON.stringify(allowed.value));
+ assert.deepEqual(allowed.value.capabilities,['seek-work']);
+ assert.equal(f.s.prepare('SELECT total_changes() n').get().n,beforeService);assert.equal(f.n('pop_pilot_economy_receipts'),0);
+ const hired=await send(owner.token,seek);assert.equal(hired.status,200);assert.ok(hired.value.ok,JSON.stringify(hired.value));
+ const after=await send(owner.token);assert.deepEqual(after.value.capabilities,['start-commute']);
+ assert.equal(f.n('pop_pilot_economy_receipts'),1);assert.equal((await send(owner.token,seek)).value.replayed,true);assert.equal(f.n('pop_pilot_economy_receipts'),1);
+ assert.equal((await send(ordinary.token)).status,404);assert.equal(formal.db.prepare('SELECT total_changes() n').get().n,beforeFormal);
+ assert.equal(f.primary.prepare('SELECT n FROM payroll_canary').get().n,12);
+ console.log(JSON.stringify({kind,trueAuthorizeWorld63:true,ordinaryExpiredForgedDenied:true,aliasedFormalAndPrimaryDenied:true,validCookieHireOne:true,formalWrites:0}));
+});
