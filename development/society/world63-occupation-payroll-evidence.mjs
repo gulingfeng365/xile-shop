@@ -52,3 +52,23 @@ export function confirmIsolatedFullShift(hold,{record,service=null,now}={}){
  return {ok:true,formal:false,completion:{kind:'confirmed-full-shift',receiptId:record.receiptId,
   ...Object.fromEntries(link.map(k=>[k,hold[k]])),elapsedMs:cursor-hold.startMs,completedAt:record.sealedAt,performed:true}};
 }
+
+// Optional adapter for an independently recorded D1 duty check-in. It reads
+// an isolated persisted historical observation, NEVER current scene presence
+// or complete worked hours. Caller supplies scheduled window from the bound
+// approved employer; no path converts a service event into a check-in.
+export function payrollStartFromD1Observation(assignment,observed,{shiftId,startMs,endMs}={}){
+ const a=assignment,o=observed;
+ const hold={epoch:a?.epoch,assignmentId:a?.assignmentId,shiftId,cid:a?.cid,generation:a?.generation,
+  employerId:a?.employerId,roleKey:a?.roleKey,startMs,endMs};
+ if(!identityOk(hold)||a?.formal!==false||a.active!==true||a.employerOpen!==true||
+    o?.scope!=='private-pop-duty-d1-v1'||o.formal!==false||o.epoch!==hold.epoch||
+    o.kind!=='checkin'||o.confirmedOnDutyAtCheckIn!==true||o.confirmedOnDuty!==false||o.scheduledOnly!==false||
+    o.completedShift!==false||o.payable!==false||o.cid!==hold.cid||o.generation!==hold.generation||
+    o.assignmentId!==hold.assignmentId||o.assignmentRevision!==a.assignmentRevision||
+    o.employerId!==hold.employerId||o.employerRevision!==a.employerRevision||o.roleKey!==hold.roleKey||
+    o.shiftStart!==startMs||o.checkedInAt!==o.performedAt||!int(o.checkedInAt,startMs,endMs-1)||
+    !key(o.proofKey))return null;
+ return {...hold,scope:payrollEvidenceScope,source:'isolated-employer-attendance',kind:'confirmed-shift-start',
+  checkedInAt:o.checkedInAt,confirmedOnDuty:true,scheduledOnly:false,pastCheckInOnly:true};
+}

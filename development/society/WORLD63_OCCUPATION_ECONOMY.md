@@ -28,3 +28,12 @@
 隔离命令：`CITY_NATIONAL=1 node --test development/society/world63-occupation-economy.test.mjs development/society/world63-official-pay-evidence.test.mjs`。
 
 #431 人口/身份与 #433 实际服务只读回执可以共用，但必须先有正式单位岗位、单位拨款/账务、不可变的实际完整工时权威和兼容策略。当前接入边界不包括真实时长采集、正式企业账迁移、正式存档、生产活跃岗位、官网验收或发薪。项目还需在独立试点验证正式时钟/真实岗位、四类业务领域接合以及旧玩家无改账。未获专项批准不授权正式发布或资金操作；回退为不合入候选或撤销其独立代码，不动真实数据。
+
+## Cloudflare 专用 D1 试点
+
+- `world63-occupation-economy-d1.mjs` 没有 Node 运行时依赖。仅允许新试点的独立 `env.POP_PILOT_DB`；**不回退到正式绑定**。管理员单独批准后才允许在独立数据库运行 `world63-occupation-economy-pilot.sql`，必须先存在唯一共用 `pop_pilot_meta(pilot_id,epoch,mode)`，mode 为 `isolated-nonplayer-v1`，epoch 为可信 `synthetic.*`。发现任何正式社会、账号或银行表立即停止。
+- `initializeD1OccupationPilot` 是独立一次性授权的合成种子装载器，不挂公共路由、不重复初始化。指定策略、CID、角色、保留金、拨款、班表、工位和桌面物理位置都由受信试点配置提供。只有数据确实匹配实际受信视图，才按一个 SQLite 事务原子占岗位并绑定一名合成角色；旧世界读源、真实玩家、原工资流水没写入。
+- `createD1OccupationEconomy` 仅在根网关鉴权后用服务器固定 `serverPrincipal`、权威 `readAuthority`、权威 `readClock`。不得把客户端给的纪元、任用、CID、收款账户、金额或证据对象当作可信。 `careerSnapshot()` 给职业规划复用同版同步报价闭包； `applyTransition` 的可选 `named` 输入按 `pop_pilot_identity_employable` 当前行做 CAS，与 POP/企业同时写。 `readActionReceipt` 仅给内部请求重试，不透传公网；正确重放无须重复占岗/发钱。
+- `readAssignmentForSubject` 从一个查询核对仍开放的单位、同代同版本身份证据、角色、具体单位及显式获准的工位/班表，返回 `economyRevision` 便于场景/签到 CAS。过去已核实的签到只能用作开工状态，不能充当当前出勤或全时段工作；完整版薪资仍依赖封存连续证据和需要的业务动作。
+- [D1 官方批处理规范](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch) 明确事务内的更新零行不是 SQL 失败；本候选在同一批先写带 CAS 的唯一请求、再改一个小型试点状态、最后断言新收据和精确新状态确实共同存在。角色、资金、工时、请求号都受同一 guard；身份失配则两个写动作都不发生。本布局限一个区、最多 12 家单位、32 个角色、256 班及 192KB 快照，不是正式全国架构。正式扩展须先设计分区权威和符合法规的账本/存档授权，不拆开工资两腿结算。
+- 测试：`CITY_NATIONAL=1 node --test development/society/world63-occupation-economy{,-d1}.test.mjs`。D1 形状使用真正 SQLite 和真实事务；不是已建 Cloudflare 数据库或官网流量证据。

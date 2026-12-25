@@ -7,9 +7,9 @@ import {occupationScope,occupationCapacityPlan,populationGroup,movePopulationGro
 import {payrollServiceBySector,verifiedIsolatedShiftStart,confirmIsolatedFullShift}
  from './world63-occupation-payroll-evidence.mjs';
 
-export const occupationEconomyScope='isolated-world63-occupation-economy-v1';
+import {occupationEconomyScope,occupationCurrency} from './world63-occupation-economy-contract.mjs';
+export {occupationEconomyScope,occupationCurrency} from './world63-occupation-economy-contract.mjs';
 const schemaRevision=3; // unreleased rehearsal DBs are rebuilt, never migrated automatically
-export const occupationCurrency='联邦币';
 const tableNames=['pop_econ_meta','pop_econ_group','pop_econ_employer','pop_econ_role','pop_econ_wallet',
  'pop_econ_member','pop_econ_assignment','pop_econ_shift','pop_econ_request'];
 const indexNames=['pop_econ_named_member','pop_econ_employer_lookup','pop_econ_firms_by_district',
