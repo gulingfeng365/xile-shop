@@ -22,7 +22,9 @@ function validEmployer(e,catalog=[]){
   return e?.scope===occupationScope && e.kind==='employer' && e.existing===true && typeof e.open==='boolean' && str(e.id) &&
     int(e.city,0,62) && str(e.districtId) && int(e.sector,0,11) && int(e.revision,1) && e.currency==='联邦币' &&
     int(e.capacity) && int(e.availableVacancies,0,e.capacity) && Array.isArray(e.approvedRoles) && unique(e.approvedRoles) &&
-    e.approvedRoles.every(k=>str(k)&&occupationRole(e,k,catalog)&&int(e.wageOffers?.[k])&&validPolicy(e.careerRoles?.[k]));
+    e.approvedRoles.every(k=>str(k)&&occupationRole(e,k,catalog)&&int(e.wageOffers?.[k])&&validPolicy(e.careerRoles?.[k]) &&
+      e.careerRoles[k].capacity<=e.capacity &&
+      (e.roleLimits?.[k]===undefined||int(e.roleLimits[k],e.careerRoles[k].capacity,e.capacity)));
 }
 function valid(s){
   const catalog=s?.roleCatalog??[];
