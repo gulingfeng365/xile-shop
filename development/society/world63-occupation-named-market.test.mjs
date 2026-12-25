@@ -305,3 +305,20 @@ test('protected fixed progression through actual market owner and private D1, no
  }
  await f.verify(2);assert.equal(await f.n('pop_pilot_economy_receipts'),5);
 });
+
+test('market entry is fail-closed for every existing physical trial alias, mixed flags and wrong UID',async()=>{
+ const {namedMarketPage,createProtectedNamedMarket,namedMarketPath}=await import('./world63-occupation-named-market-gateway.mjs');
+ const stub=()=>({prepare(){throw Error('must not read aliased or unapproved storage')},batch(){throw Error('must not write')}});
+ const env={WORLD63_OWNER_ROLLOUT:'owner-approved-v1',SOCIETY:'enabled',WORLD63_POP_MARKET_ACTIVE:popPilotMode,WORLD63_POP_MARKET_ID:pilotId,WORLD63_POP_MARKET_EPOCH:epoch,WORLD63_POP_MARKET_UID:'owner',POP_MARKET_PILOT_DB:stub(),XILE_DB:stub(),POP_PILOT_DB:stub(),POP_CLINIC_PILOT_DB:stub(),POP_CLEANING_PILOT_DB:stub(),POP_LIFECYCLE_DB:stub()};
+ const page=q=>new URL('https://example.invalid/open-world?'+q),valid='pop-market-pilot=1';
+ assert.equal(namedMarketPage(page(valid),env,'owner'),true);
+ for(const q of ['','pop-market-pilot=0',valid+'&'+valid,...['pop-pilot','pop-service-pilot','pop-clinic-pilot','pop-cleaning-pilot','pop-lifecycle-pilot'].map(k=>valid+'&'+k+'=1')])assert.ok(!namedMarketPage(page(q),env,'owner'));
+ assert.ok(!namedMarketPage(page(valid),env,'ordinary'));
+ let auth=0;const gateway=createProtectedNamedMarket({authorize:()=>{auth++;return 'owner'}});
+ for(const binding of ['XILE_DB','POP_PILOT_DB','POP_CLINIC_PILOT_DB','POP_CLEANING_PILOT_DB','POP_LIFECYCLE_DB']){
+  const aliased={...env,POP_MARKET_PILOT_DB:env[binding]};
+  assert.ok(!namedMarketPage(page(valid),aliased,'owner'));
+  assert.equal((await gateway(new Request('https://example.invalid'+namedMarketPath),aliased)).status,404);
+ }
+ assert.equal(auth,0);
+});
