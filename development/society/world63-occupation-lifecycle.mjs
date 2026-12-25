@@ -237,19 +237,21 @@ export function assessFormalLifecycleAdmission(identityReport,certifiedDistrict,
 // SQLite transaction, preserving event-id replay separately from source reuse.
 export function isolatedPopulationLifecycleStore(db,seed,authority){
  if(authority!==approvedLifecycleEvidence||!validState(seed))throw new Error('explicit isolated lifecycle seed required');
- const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
- if(tables.some(t=>!['isolated_pop_lifecycle_state','isolated_pop_lifecycle_events','isolated_pop_lifecycle_sources'].includes(t.name)))throw new Error('not a dedicated lifecycle store');
+ const storeIsolated=()=>db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all()
+  .every(t=>['isolated_pop_lifecycle_state','isolated_pop_lifecycle_events','isolated_pop_lifecycle_sources'].includes(t.name));
+ if(!storeIsolated())throw new Error('not a dedicated lifecycle store');
  db.exec(`CREATE TABLE IF NOT EXISTS isolated_pop_lifecycle_state(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL,body TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS isolated_pop_lifecycle_events(id TEXT PRIMARY KEY,command TEXT NOT NULL,result TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS isolated_pop_lifecycle_sources(ref TEXT PRIMARY KEY,event_id TEXT NOT NULL REFERENCES isolated_pop_lifecycle_events(id));`);
  db.prepare('INSERT OR IGNORE INTO isolated_pop_lifecycle_state VALUES(1,?,?)').run(seed.revision,JSON.stringify(seed));
- const read=()=>JSON.parse(db.prepare('SELECT body FROM isolated_pop_lifecycle_state WHERE id=1').get().body);
+ const read=()=>{if(!storeIsolated())throw new Error('not a dedicated lifecycle store');return JSON.parse(db.prepare('SELECT body FROM isolated_pop_lifecycle_state WHERE id=1').get().body)};
  if(read().epoch!==seed.epoch)throw new Error('lifecycle epoch mismatch');
  return {read,apply(intent,e,permit){
   if(permit!==approvedLifecycleEvidence||!id(intent?.eventId)||!e)return bad('isolated-authority-required');
   const fingerprint=canonical({intent,evidence:e});
   db.exec('BEGIN IMMEDIATE');
   try{
+   if(!storeIsolated()){db.exec('ROLLBACK');return bad('not-a-dedicated-lifecycle-store')}
    const prior=db.prepare('SELECT command,result FROM isolated_pop_lifecycle_events WHERE id=?').get(intent.eventId);
    if(prior){db.exec('ROLLBACK');return prior.command===fingerprint?{ok:true,replay:true,receipt:JSON.parse(prior.result)}:bad('event-id-conflict')}
    const res=planPopulationLifecycleTransition(read(),intent,e,permit);
