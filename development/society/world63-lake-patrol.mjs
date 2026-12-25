@@ -142,6 +142,7 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    const gate=commitFence?commitFence({a,row,head,version}):{sql:'',args:[]};
    if(!gate||typeof gate.sql!=='string'||!Array.isArray(gate.args))return fail('clock-fence-unavailable');
    phase='commit';
+   const nextBody=next===p?row.person:JSON.stringify(next);
    const statements=[
     db.prepare(`INSERT INTO society_receipts VALUES('',?,'tick',0,CASE WHEN
      EXISTS(SELECT 1 FROM world63_bus_motion WHERE `+scope+` AND seq=? AND receipt=? AND x=? AND y=? AND world_ms=? AND motion_ms=?)
@@ -152,7 +153,7 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
     db.prepare('UPDATE world63_bus_motion SET seq=?,receipt=?,world_ms=?,motion_ms=?,x=?,y=? WHERE '+scope)
      .bind(sequence,receipt,c.worldMs,c.motionMs,x,y,...keys),
     ...(next===p?[]:[db.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='people' AND entity_id=?")
-     .bind(version,JSON.stringify(next),uid)]),
+     .bind(version,nextBody,uid)]),
     db.prepare('UPDATE society_world SET version=? WHERE singleton=1').bind(version)
    ];
    batchStart=performance.now();
@@ -160,7 +161,8 @@ export function createLakePatrol({trial,db,world,digest,sessionActor,clearPath,c
    // Observe only after commit, never inside the sample-to-writer window.
    // Telemetry cannot turn a committed action into a reported failure.
    if(typeof observeCommit==='function'){
-    try{observeCommit({batchStart,batchMs:Math.round(performance.now()-batchStart),batchResults})}catch{}
+    try{observeCommit({batchStart,batchMs:Math.round(performance.now()-batchStart),batchResults,
+      committedFoot:{seq:sequence,receipt,x,y,world_ms:c.worldMs,motion_ms:c.motionMs,person:nextBody,version}})}catch{}
    }
    return {ok:true,sequence,x,y,zone:end?.kind??'dry',assist:saving?'returning':landed?'ashore':null,
     condition:sceneCondition(next,c.worldMs,true)};

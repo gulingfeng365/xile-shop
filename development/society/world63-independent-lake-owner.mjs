@@ -123,6 +123,8 @@ function stateFence(a,row,from,session){
  AND EXISTS(SELECT 1 FROM society_world w CROSS JOIN isolated_motion_identity i CROSS JOIN (${epochSQL}) e
   WHERE w.singleton=1 AND i.singleton=1 AND i.domain=? AND i.uid=? AND i.cid=? AND i.generation=?
   AND e.epoch=? AND e.command='initial-national-world' AND w.version=? AND json_extract(w.body,'$.works') IS ?
+  AND json_extract(w.body,'$.format')=2 AND json_type(w.body,'$.now')='integer'
+  AND EXISTS(SELECT 1 FROM society_entities p WHERE p.kind='people' AND p.entity_id=i.uid AND p.revision<=w.version)
   AND ${emptyCivic}
   AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
   AND NOT EXISTS(SELECT 1 FROM shop_admins) AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)
@@ -175,7 +177,12 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  // Only a true physical D1 tick can alter life, foot or assistance state.
  // A gap is a frozen pose rebind, never retroactive water exposure.
  async tick(run){
-  const q=await this.prepareLake(run.session);
+  // A successful prior atomic write supplies precisely the next expected
+  // cursor and person bytes. It is scoped to this active run only. Reuse
+  // avoids three network reads per frame, while the unchanged writer CAS
+  // rejects any intervening world, identity, roster, seat, person or session
+  // change. The clock still takes a fresh physical D1 sample every frame.
+  const q=run.committed?.from.seq===run.sequence?run.committed:await this.prepareLake(run.session);
   if(!q||q.from.seq!==run.sequence||!inPark(q.g.world.at(q.from.x,q.from.y))&&!parkIngress(q.g.world,q.from.x,q.from.y))return {ok:false,code:'lake-foot-changed'};
   const {a,db,from,g}=q;
   const sampleStart=performance.now();
@@ -201,7 +208,9 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    // Avoid an extra network read inside the 100 ms sample-to-commit fence.
    preparedFoot:t=>t===ticket?{...from,uid:a.uid,cid:a.cid,generation:a.generation,
     world_epoch:from.epoch,lease:null}:null,
-   observeCommit:({batchStart,batchMs,batchResults})=>{
+   observeCommit:({batchStart,batchMs,batchResults,committedFoot})=>{
+    if(this.lakeRun===run&&committedFoot.seq===from.seq+1&&committedFoot.version===from.version+1)
+     run.committed={...q,from:{...from,...committedFoot},person:JSON.parse(committedFoot.person)};
     this.lakeTiming={...timing(batchStart,batchMs),committed:true,d1:batchMeta(batchResults)};
    },
    observeFailure:async({phase,category,sample,batchStart,batchMs})=>{
@@ -300,7 +309,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     if(typeof this.ctx.waitUntil!=='function')return fail('no-scheduler',503);
     const run={session,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
      !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:prior?.wet||!!water,
-     attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000};
+     attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000,committed:q};
     this.lakeRun=run;this.lakeDiagnostic=null;this.lakeTiming=null;
     try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=prior;return fail('no-scheduler',503)}
    }
