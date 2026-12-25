@@ -118,3 +118,20 @@ test('partial hiring splits anonymous cohort exactly once; same-industry moves d
   assert.equal(m.apply(cmd(t,'A','seek','second')).receipt.employerId,'school');assert.equal(m.read().groups[0].counts.unemployed,6);
  }finally{db.close()}
 });
+
+test('commit manifest guards both employers and source cohort/population revisions',()=>{
+ const s=fixture(),p=plan(s,cmd(s));assert.equal(p.receipt.guard.sourceCohortRevision,1);assert.equal(p.receipt.guard.groups.length,1);
+ assert.deepEqual(p.receipt.guard.employers,[{id:'depot',expectedRevision:1,nextRevision:2}]);
+ const v=p.next;v.employers[0].wageOffers['base:0']=50;v.employers[0].revision++;v.revision++;
+ const t=plan(v,cmd(v));assert.deepEqual(t.receipt.guard.employers,[{id:'school',expectedRevision:2,nextRevision:3},{id:'depot',expectedRevision:2,nextRevision:3}]);
+ assert.equal(t.receipt.guard.groups[0].expectedRevision,1);assert.equal(t.receipt.transfer.from.employerId,'depot');
+ assert.equal(t.receipt.transfer.to.employerId,'school');assert.equal(t.receipt.transfer.people,2);assert.equal(t.receipt.paid,0);
+});
+
+test('an extra industry role, e.g. cleaner, requires explicit catalog and actual funded employer offer',()=>{
+ const s=fixture(),e=s.employers[1],rk='extra:cleaner';e.sector=9;e.approvedRoles=[rk];
+ e.careerRoles={[rk]:{...e.careerRoles['base:0'],certificates:[]}};e.wageOffers={[rk]:40};
+ assert.equal(plan(s,cmd(s)).reason,'invalid-authority-snapshot');
+ s.roleCatalog=[{sector:9,key:rk,title:'保洁员',duty:'清洁公共区域',proposed:true}];
+ assert.equal(plan(s,cmd(s)).receipt.roleKey,rk);e.availableVacancies=0;assert.equal(plan(s,cmd(s)).receipt.employerId,'school');
+});
