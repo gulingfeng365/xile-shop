@@ -8,7 +8,7 @@ import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs
 import {declaredIsolatedRoster} from './world63-exclusive-isolated-owner.mjs';
 import {lakePath} from './world63-regional-lake-owner.mjs';
 import {createLakePatrol} from './world63-lake-patrol.mjs';
-import {readMunicipalRoadGround} from './world63-municipal-road-ground.mjs';
+import {municipalRoadGroundFromCapturedWorks} from './world63-municipal-road-ground.mjs';
 import {sceneCondition} from './player-scene-condition.mjs';
 import {endurance} from '../../site/city2d-body.js';
 import {hash} from './worker.mjs';
@@ -93,7 +93,12 @@ async function evidence(db,a,session){
  JOIN world63_bus_motion m ON m.uid=i.uid AND m.cid=i.cid AND m.generation=i.generation AND m.world_epoch=e.epoch
  JOIN sessions s ON s.user_id=i.uid AND s.token_hash=? AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
  WHERE w.singleton=1 AND e.command='initial-national-world' AND m.lease IS NULL
- AND json_extract(w.body,'$.format')=2 AND json_type(w.body,'$.now')='integer' AND ${emptyCivic}
+ AND json_extract(w.body,'$.format')=2 AND json_type(w.body,'$.now')='integer' AND COALESCE(json_type(w.body,'$.works'),'object')='object'
+ AND (SELECT count(*) FROM json_each(w.body,'$.works'))<=8192
+ AND NOT EXISTS(SELECT 1 FROM json_each(w.body,'$.works') j WHERE j.type!='object'
+  OR json_type(j.value,'$.slot') IS NOT 'integer' OR j.value->>'slot' NOT BETWEEN 0 AND 4
+  OR json_type(j.value,'$.key') IS NOT 'integer' OR j.key IS NOT (j.value->>'key')||'-'||(j.value->>'slot'))
+ AND ${emptyCivic}
  AND (SELECT count(*) FROM users)=1 AND (SELECT count(*) FROM society_entities WHERE kind='people')=1
  AND NOT EXISTS(SELECT 1 FROM shop_admins) AND NOT EXISTS(SELECT 1 FROM world63_confirmed_bus_rides WHERE delivered_motion_ms IS NULL)
  AND NOT EXISTS(SELECT 1 FROM world63_bus_motion WHERE uid<>i.uid OR cid<>i.cid OR generation<>i.generation)`)
@@ -162,10 +167,11 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  async prepareLake(session){
   if(!await this.init())return null;
   const a=this.a,db=this.outer.WORLD63_PRIVATE_SIM_DB,reg=this.outer.WORLD63_ISOLATED_SCENE_DB;
-  const [from,roads,manifest]=await Promise.all([evidence(db,a,session),readMunicipalRoadGround(db),
+  const [from,manifest]=await Promise.all([evidence(db,a,session),
    reg.prepare(`SELECT roster,(SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN
     ('isolated_scene_manifest_update','isolated_scene_manifest_delete')) AS immutable FROM isolated_scene_manifest
     WHERE singleton=1 AND domain=? AND owner_id='apricot-north-exclusive-v1'`).bind(a.domain).first()]);
+  const roads=from&&municipalRoadGroundFromCapturedWorks(from);
   if(!from||!roads||roads.epoch!==from.epoch||roads.version!==from.version||![from.seq,from.x,from.y,from.motion_ms,from.world_ms].every(nat))return null;
   const person=JSON.parse(from.person);
   if(!admitted(person)||person.cid!==a.cid||(person.generation??1)!==a.generation)return null;

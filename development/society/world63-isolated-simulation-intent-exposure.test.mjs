@@ -55,7 +55,7 @@ test('accelerated isolated mailbox preserves only previously proven deep exposur
   await pause(130);
   const c=await (await legacyEnv.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'))).json();
   run.input={direction:'north',at:c.motionMs};
-  const r=await legacy.localLakeTick(run);assert.ok(r.ok,JSON.stringify(r));if(r.skip)continue;
+  const r=await legacy.localLakeTick(run);assert.ok(r.ok,JSON.stringify({r,diagnostic:legacy.lakeDiagnostic,timing:legacy.lakeTiming}));if(r.skip)continue;
   run.sequence=r.sequence;if(r.zone==='deep'){deep=true;break}
  }
  assert.ok(deep&&cursor().y<initial.y,'real physical entry to deep');const deepFoot=cursor();
