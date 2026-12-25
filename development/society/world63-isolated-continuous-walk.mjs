@@ -4,6 +4,8 @@
 // authenticated request; its D1 primary sample/+100ms transaction remains.
 import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs';
 import {hash} from './worker.mjs';
+import {blocksOtherSimulationMotion} from './world63-isolated-simulation-intent.mjs';
+import {lakePath} from './world63-regional-lake-owner.mjs';
 
 export const continuousWalkPath='/api/world/world63/society/private-continuous-walk';
 const internal='https://isolated-motion.internal',walkGate='bounded-writer-walk-v1';
@@ -269,10 +271,11 @@ export function continuousIsolatedWalkDispatch(owner){
   if(busy)return fail('isolated-owner-in-use');busy=true;
   try{
    const u=new URL(req.url);
+   if(req.method!=='GET'&&u.pathname!==lakePath&&await blocksOtherSimulationMotion(owner.outer))return fail('simulation-command-active');
    if(u.origin===internal&&u.pathname===continuousWalkPath)return await walk.fetch(req);
    if(req.method!=='GET'&&await walk.blocksOtherMutation())return fail('walk-active');
    walk.foreground=true;try{return await owner.fetch(req)}finally{walk.foreground=false}
   }catch{return fail('walk-dispatch-unavailable',503)}
   finally{busy=false}
- },async alarm(){if(!await walk.blocksOtherMutation())return owner.alarm()}}
+ },async alarm(){if(!await blocksOtherSimulationMotion(owner.outer)&&!await walk.blocksOtherMutation())return owner.alarm()}}
 }

@@ -37,6 +37,39 @@ const proof=`
 const proofArgs=(s,foot)=>[s.session,s.domain,s.uid,s.cid,s.generation,s.epoch,s.revision,foot];
 const exactFoot=proof.replace('m.seq>=?','m.seq=?');
 const currentFoot=proof.replace('m.seq>=?','m.seq>=(SELECT foot_seq FROM isolated_simulation_intent WHERE singleton=1)');
+// A foreign motion consumer cannot acquire or write the same isolated
+// physical cursor while a durable command owns it, even after the DO that
+// started it has restarted. Match the actual current role, active managed
+// session, epoch and expiry. Revoked/expired/disconnected intents cease
+// blocking, and their old writer's own exact fence independently fails.
+const activeIntentSQL=`
+ SELECT 1 FROM isolated_simulation_intent c
+ JOIN isolated_motion_identity i ON i.singleton=1 AND i.domain=c.domain AND i.uid=c.uid AND i.cid=c.cid AND i.generation=c.generation
+ JOIN sessions s ON s.token_hash=c.session_hash AND s.user_id=c.uid AND s.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
+ JOIN isolated_login_grants g ON g.domain=c.domain AND g.uid=c.uid AND g.cid=c.cid AND g.generation=c.generation AND g.session_hash=s.token_hash
+ JOIN world63_bus_motion m ON m.uid=c.uid AND m.cid=c.cid AND m.generation=c.generation AND m.world_epoch=c.epoch AND m.revision=c.revision
+ JOIN society_entities p ON p.kind='people' AND p.entity_id=i.uid
+ JOIN society_world w ON w.singleton=1 AND p.revision<=w.version AND json_extract(w.body,'$.format')=2
+ WHERE c.singleton=1 AND c.domain=? AND c.action<>'disconnect' AND c.expires_ms>${wall}
+ AND g.consumed_ms IS NOT NULL AND g.revoked_ms IS NULL AND g.session_expires_ms>${wall}
+ AND m.lease IS NULL AND m.seq>=c.foot_seq
+ AND json_extract(p.body,'$.cid')=c.cid AND COALESCE(json_extract(p.body,'$.generation'),1)=c.generation
+ AND EXISTS(SELECT 1 FROM isolated_bootstrap_marker WHERE singleton=1 AND scope='simulation:'||i.domain)`;
+export function otherMotionIntentFence(env){
+ if(!simulationIntentEnabled(env))return {sql:'',args:[]};
+ const domain=env.WORLD63_ISOLATED_SCENE_DOMAIN;
+ if(typeof domain!=='string'||!/^qa-isolated-/.test(domain))return null;
+ return {sql:' AND NOT EXISTS('+activeIntentSQL+')',args:[domain]}
+}
+export async function blocksOtherSimulationMotion(env){
+ const gate=otherMotionIntentFence(env);
+ if(!gate)return true;
+ if(!gate.sql)return false;
+ try{
+  const row=await env.WORLD63_PRIVATE_SIM_DB.prepare('SELECT 1 AS allowed WHERE 1'+gate.sql).bind(...gate.args).first();
+  return row?.allowed!==1
+ }catch{return true}
+}
 const effectiveAction=`CASE WHEN action='steer' AND ${wall}-issued_ms>1000 THEN 'hold' ELSE action END`;
 export const simulationIntentEnabled=env=>env?.WORLD63_ISOLATED_INTENT_ROLLOUT==='private-command-v1'&&
  !env.XILE_DB&&!!env.WORLD63_PRIVATE_SIM_DB?.prepare;
