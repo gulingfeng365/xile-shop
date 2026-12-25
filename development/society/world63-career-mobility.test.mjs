@@ -101,8 +101,20 @@ test('economic quotations may constrain offers but never replace role authority,
     evidence:{scope:occupationScope,kind:'cohort-transition',employerId:e.id,employerRevision:1,sector:e.sector,city:e.city,
     districtId:e.districtId,roleKey:r,wagePerShift:35,currency:'联邦币',openings:2,employerVerified:true}};
   const employer=employerFromCareerQuotes(e,e.careerRoles,[q]);assert.equal(employer.careerRoles[r].openings,1);
-  s.employers[1]=employer;assert.equal(plan(s,cmd(s)).receipt.employerId,'school');
+  s.employers[1]=employer;assert.equal(plan(s,cmd(s)).receipt.count,1);assert.equal(plan(s,cmd(s)).receipt.employerId,'depot');
   assert.equal(employerFromCareerQuotes(e,e.careerRoles,[{...q,employerRevision:2}]),null);
   assert.equal(employerFromCareerQuotes(e,e.careerRoles,[{...q,evidence:{...q.evidence,wagePerShift:500}}]),null);
   assert.equal(employerFromCareerQuotes(e,e.careerRoles,[]),null);
+});
+
+test('partial hiring splits anonymous cohort exactly once; same-industry moves do not double count either job',()=>{
+ const s=fixture();s.employers[1].careerRoles['base:0'].openings=1;const db=new DatabaseSync(':memory:');
+ try{
+  const m=isolatedCareerMarket(db,s),event=cmd(s),hire=m.apply(event);assert.equal(hire.receipt.count,1);assert.equal(hire.receipt.remainingSource,1);
+  assert.notEqual(hire.receipt.cohortId,'A');assert.equal(m.apply(event).receipt.cohortId,hire.receipt.cohortId);
+  const t=m.read();assert.equal(t.cohorts.length,3);assert.equal(t.cohorts.find(x=>x.id==='A').job,null);
+  assert.equal(t.cohorts.find(x=>x.id==='A').revision,2);assert.equal(t.cohorts.reduce((n,c)=>n+c.count,0),4);
+  assert.equal(total(t),total(s));assert.equal(t.groups[0].counts.unemployed,7);
+  assert.equal(m.apply(cmd(t,'A','seek','second')).receipt.employerId,'school');assert.equal(m.read().groups[0].counts.unemployed,6);
+ }finally{db.close()}
 });
