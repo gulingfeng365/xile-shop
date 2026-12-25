@@ -22,9 +22,11 @@ export async function readAuthorizedOccupationCity(db,{uid,city,version,processe
   const check=await db.prepare(`SELECT 1 AS admitted FROM society_world h WHERE singleton=1
    AND version=? AND json_extract(body,'$.now')=? AND json_extract(body,'$.format')=2
    AND EXISTS(SELECT 1 FROM society_entities WHERE kind='people' AND entity_id=? AND json_type(body)='object')
-   AND EXISTS(SELECT 1 FROM society_receipts WHERE actor='' AND request_id=? AND command='initial-national-world'
-    AND delta=0 AND world_ms=? AND ((request_id='national-initial-world.formal.v1' AND version=1) OR
-     (request_id='national-initial-world.formal.v2' AND version=2)))`)
+   AND EXISTS(SELECT 1 FROM (
+    SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0
+    AND ((request_id='national-initial-world.formal.v1' AND version=1) OR
+     (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1
+   ) canonical_epoch WHERE request_id=? AND world_ms=?)`)
    .bind(version,processedMs,uid,epoch.request_id,epoch.world_ms).first();
   return check?.admitted===1?{...result,asOfWorldMs:processedMs}:null
  }catch{return null}
