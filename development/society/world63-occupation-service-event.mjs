@@ -30,7 +30,7 @@ export function policeCaseEvent(call,unit,now){
  return {kind:'police-case',reference:'case:'+unit.city+':'+call.number+':'+call.at,employerId:unit.id,city:unit.city,at:p.resolvedAt??p.arrivedAt,phase:p.resolvedAt==null?'active':'completed',reachedAt:p.arrivedAt,position:[call.location.x,call.location.y],responder:{id:p.actor,cid:p.actorScope[1],generation:p.actorScope[0]},field:true};
 }
 export function busRunEvent(bus,unit,clock){
- if(!S(unit?.id)||unit.sector!==8||!N(unit.city)||bus?.bus!==true||!S(bus.route)||!S(bus.vehicleId)||!S(unit.runId)||!N(clock?.motionMs)||bus.observedMs!==clock.motionMs||!N(clock.worldMs)||!xy([bus.x,bus.y])||unit.route!==bus.route||unit.vehicleId!==bus.vehicleId)return null;
+ if(!S(unit?.id)||unit.sector!==8||!N(unit.city)||bus?.bus!==true||!S(bus.route)||!S(bus.vehicleId)||!S(unit.runId)||!Number.isSafeInteger(bus.cycle)||unit.cycle!==bus.cycle||!N(clock?.motionMs)||bus.observedMs!==clock.motionMs||!N(clock.worldMs)||!xy([bus.x,bus.y])||unit.route!==bus.route||unit.vehicleId!==bus.vehicleId)return null;
  return {kind:'bus-run',reference:unit.runId,employerId:unit.id,city:unit.city,at:clock.worldMs,phase:'active',vehicle:bus.vehicleId,route:bus.route,position:[bus.x,bus.y],field:true};
 }
 // Reads may be backed by a single transaction/service snapshot. If separate,
@@ -50,9 +50,9 @@ export async function readOccupationServiceEvent(duty,kind,readers){
   if(!stamp(record,duty)||record.source!=='service-owner'||!e||e.kind!==kind||e.reference!==proof.reference||e.employerId!==duty.employerId||e.city!==duty.city||!N(e.at)||e.at>duty.sampleWorldMs)return fail('service-record-unverified');
   if(kind==='clinic'&&(proof.participation!=='clinician'||e.phase!=='completed'||e.at!==proof.performedAt))return fail('clinic-provider-unverified');
   if(kind==='lesson'&&(proof.participation!=='instructor'||!N(e.end,e.at+1)||proof.performedAt<e.at||proof.performedAt>=e.end||e.phase!=='active'))return fail('teaching-unverified');
-  if(!e.field&&(duty.confirmedOnDuty!==true||duty.room!==e.room))return fail('workplace-not-verified');
-  if(kind==='police-case'&&(e.field!==true||!key(e.responder,duty)||proof.participation!=='responder'||proof.reachedAt!==e.reachedAt||!xy(e.position)||Math.hypot(e.position[0]-duty.x,e.position[1]-duty.y)>195||proof.verifiedAtScene!==true||proof.performedAt!==e.at||proof.sceneRevision!==duty.sceneRevision||duty.room!=='street'))return fail('field-response-unverified');
-  if(kind==='bus-run'&&(e.field!==true||proof.participation!=='driver'||proof.verifiedDriverSeat!==true||!S(proof.seatOccupancyId)||proof.vehicle!==e.vehicle||proof.route!==e.route||proof.sceneRevision!==duty.sceneRevision||proof.room!==duty.room||!xy(e.position)||Math.hypot(e.position[0]-duty.x,e.position[1]-duty.y)>1||e.at!==duty.sampleWorldMs))return fail('driver-or-physical-run-unverified');
+  if((kind==='clinic'||kind==='lesson')&&(e.field===true||!S(e.room)||duty.confirmedOnDuty!==true||duty.room!==e.room))return fail('workplace-not-verified');
+  if(kind==='police-case'&&(e.field!==true||!xy([duty.x,duty.y])||!N(e.reachedAt)||!key(e.responder,duty)||proof.participation!=='responder'||proof.reachedAt!==e.reachedAt||!xy(e.position)||Math.hypot(e.position[0]-duty.x,e.position[1]-duty.y)>195||proof.verifiedAtScene!==true||proof.performedAt!==e.at||proof.sceneRevision!==duty.sceneRevision||duty.room!=='street'))return fail('field-response-unverified');
+  if(kind==='bus-run'&&(e.field!==true||!xy([duty.x,duty.y])||!S(e.vehicle)||!S(e.route)||proof.participation!=='driver'||proof.verifiedDriverSeat!==true||!S(proof.seatOccupancyId)||proof.vehicle!==e.vehicle||proof.route!==e.route||proof.sceneRevision!==duty.sceneRevision||proof.room!==duty.room||!xy(e.position)||Math.hypot(e.position[0]-duty.x,e.position[1]-duty.y)>1||e.at!==duty.sampleWorldMs))return fail('driver-or-physical-run-unverified');
   // Do not export private event keys, police callers, patients, course
   // attendees, finances or labels authored by other players.
   return {ok:true,service:kind,label:labels[kind],phase:e.phase,performedAt:proof.performedAt,completedShift:false,payable:false,dispatchEligible:false};
