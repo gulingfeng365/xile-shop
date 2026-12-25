@@ -46,7 +46,7 @@ test('shared actual-ID roster protects cross-occupation exclusivity, employer ro
  const employers=new Map();
  for(const k of [4,5,8,9]){
   const role=k===9?'extra:cleaner':'base:0';
-  employers.set('fixture-'+k,{scope,kind:'employer',existing:true,id:'fixture-'+k,open:true,city,districtId,sector:k,revision:1,capacity:k===4?3:1,approvedRoles:[role],wageOffers:{[role]:20},currency:'联邦币',
+  employers.set('fixture-'+k,{scope,kind:'employer',existing:true,id:'fixture-'+k,open:true,city,districtId,sector:k,revision:1,capacity:k===4?3:k===5?2:1,availableVacancies:k===4?3:k===5?2:1,approvedRoles:[role],wageOffers:{[role]:20},currency:'联邦币',
    shifts:k===4?shifts:[{startMinute:480,durationMinutes:480}]});
  }
  const person=(id,k,role,rev=1)=>({scope,kind:'npc',existing:true,id,city,districtId,sector:k,roleKey:role,employerId:'fixture-'+k,generation:1,revision:rev,employerRevision:1,approved:true,assignment:'occupation',group:'employed',workingEligible:true,qualificationVerified:true});
@@ -70,6 +70,12 @@ test('shared actual-ID roster protects cross-occupation exclusivity, employer ro
   }
   assert.equal(y.district({city,districtId,worldMs:0,limit:2}).length,2);
   assert.equal(y.population(city,districtId).registered['employed:4'],3);
+  const raw=cohort;cohort=populationGroup(all,city,districtId,{minor:0,retired:0,unemployed:10,otherInactive:0,unclassified:raw.counts.unclassified-10});
+  const flow={from:'unemployed',to:'employed:5',count:1,expectedRevision:0},quote={...evidence,sector:5,employerId:'fixture-5',employerRevision:1,roleKey:'base:0',openings:1};
+  assert.ok(y.transition(cohort,flow,quote),'verified actual employer and open vacancy');
+  assert.equal(y.transition(cohort,flow,{...quote,openings:2}),null,'cannot exceed employer vacancy after named assignments');
+  assert.equal(y.transition(cohort,flow,{...quote,employerId:'modeled-unbuilt-enterprise'}),null,'a modeled business is not an authoritative employer');
+  assert.equal(y.transition(cohort,flow,{...quote,wagePerShift:999}),null,'cannot forge wage quote');
   assert.equal(y.population(city,districtId).unmaterialized['employed:4'],cohort.counts['employed:4']-3);
   assert.equal(y.transition(cohort,{from:'employed:4',to:'unemployed',count:cohort.counts['employed:4'],expectedRevision:0},evidence),null,'must not remove still registered identities from cohort');
   // Formal identity authority ceases to match; stale row must never project as working.
