@@ -35,7 +35,7 @@ CREATE VIEW pop_pilot_work_held AS
 CREATE VIEW pop_pilot_work_desk AS
  SELECT w.*,v.seq AS scene_seq,p.request_id AS arrival_receipt,d.request_id AS checkin_receipt,
   dh.world_version AS world_version,dh.scene_rev AS scene_rev,dh.world_ms AS world_ms,dh.motion_ms AS motion_ms,
-  d.performed_at AS checked_in_at
+  d.performed_at AS checked_in_at,w.shift_end AS post_until,'desk' AS post_kind
  FROM pop_pilot_work_held w
  JOIN pop_pilot_scene_state v ON v.pilot_id=w.pilot_id AND v.epoch=w.epoch AND v.local_id=w.local_id
   AND v.actor_index=w.actor_index AND v.cid=w.cid AND v.generation=w.generation
@@ -83,18 +83,44 @@ CREATE TABLE pop_pilot_work_interval(
  UNIQUE(pilot_id,epoch,permit_id), UNIQUE(pilot_id,epoch,shift_id,start_ms),
  CHECK(start_ms>=shift_start AND end_ms<=shift_end AND end_ms>start_ms AND end_ms-start_ms<=600000)
 ) STRICT;
+-- Empty, deliberate extension seams. An explicitly approved academic trial
+-- can install its two audited projections after the real academic migration.
+CREATE VIEW pop_pilot_work_classroom AS SELECT * FROM pop_pilot_work_desk WHERE 0;
+CREATE VIEW pop_pilot_work_position AS SELECT * FROM pop_pilot_work_desk UNION ALL SELECT * FROM pop_pilot_work_classroom;
+CREATE VIEW pop_pilot_work_external_span AS
+ SELECT pilot_id,epoch,local_id,actor_index,cid,generation,identity_rev,assignment_id,assignment_rev,employer_id,contract_rev,
+  role_key,shift_id,shift_start,shift_end,start_ms,end_ms,expected_world+1 AS world_version,
+  expected_scene+1 AS clock_revision,request_id AS receipt_id FROM pop_pilot_work_interval WHERE 0;
+-- Service records are independent of measured intervals. An academic
+-- position or unlinked duty note cannot substitute for an actual class.
+CREATE VIEW pop_pilot_work_academic_event AS
+ SELECT pilot_id,epoch,local_id,shift_id,'' AS proof,shift_start AS performed_at FROM pop_pilot_work_held WHERE 0;
+CREATE VIEW pop_pilot_work_verified_event AS
+ SELECT w.pilot_id,w.epoch,w.local_id,w.shift_id,d.proof_key AS proof,d.performed_at AS performed_at
+ FROM pop_pilot_work_held w JOIN pop_pilot_duty_receipt d ON d.epoch_id=w.epoch AND d.actor_index=w.actor_index
+  AND d.cid=w.cid AND d.generation=w.generation AND d.assignment_id=w.assignment_id AND d.assignment_rev=w.assignment_rev
+  AND d.role_key=w.role_key AND d.employer_id=w.employer_id AND d.employer_rev=w.contract_rev AND d.shift_start=w.shift_start
+  AND d.kind='service' AND d.performed_at>=w.shift_start AND d.performed_at<w.shift_end
+  AND substr(d.reference_key,1,length(w.required_service)+1)=w.required_service||':'
+ WHERE w.required_service!='lesson'
+ UNION ALL SELECT * FROM pop_pilot_work_academic_event;
+CREATE VIEW pop_pilot_work_span AS
+ SELECT pilot_id,epoch,local_id,actor_index,cid,generation,identity_rev,assignment_id,assignment_rev,employer_id,contract_rev,
+  role_key,shift_id,shift_start,shift_end,start_ms,end_ms,expected_world+1 AS world_version,
+  expected_scene+1 AS clock_revision,request_id AS receipt_id FROM pop_pilot_work_interval
+ UNION ALL SELECT * FROM pop_pilot_work_external_span;
 CREATE TRIGGER pop_pilot_work_validate BEFORE INSERT ON pop_pilot_work_interval BEGIN
  SELECT CASE WHEN NOT EXISTS(
-  SELECT 1 FROM pop_pilot_work_desk d WHERE d.pilot_id=NEW.pilot_id AND d.epoch=NEW.epoch
+  SELECT 1 FROM pop_pilot_work_position d WHERE d.pilot_id=NEW.pilot_id AND d.epoch=NEW.epoch
   AND d.local_id=NEW.local_id AND d.actor_index=NEW.actor_index AND d.cid=NEW.cid
   AND d.generation=NEW.generation AND d.identity_rev=NEW.identity_rev AND d.assignment_id=NEW.assignment_id
   AND d.assignment_rev=NEW.assignment_rev AND d.employer_id=NEW.employer_id AND d.contract_rev=NEW.contract_rev
   AND d.role_key=NEW.role_key AND d.shift_id=NEW.shift_id AND d.shift_start=NEW.shift_start AND d.shift_end=NEW.shift_end
   AND d.scene_seq=NEW.scene_seq AND d.arrival_receipt=NEW.arrival_receipt AND d.checkin_receipt=NEW.checkin_receipt
   AND d.economy_rev=NEW.economy_rev AND d.world_version=NEW.expected_world AND d.scene_rev=NEW.expected_scene
-  AND d.motion_ms=NEW.expected_motion AND d.world_ms=NEW.start_ms)
+  AND d.motion_ms=NEW.expected_motion AND d.world_ms=NEW.start_ms AND NEW.end_ms<=d.post_until)
  THEN RAISE(ABORT,'pilot_work_authority_changed') END;
- SELECT CASE WHEN NEW.start_ms!=coalesce((SELECT max(i.end_ms) FROM pop_pilot_work_interval i
+ SELECT CASE WHEN NEW.start_ms!=coalesce((SELECT max(i.end_ms) FROM pop_pilot_work_span i
  WHERE i.pilot_id=NEW.pilot_id AND i.epoch=NEW.epoch AND i.shift_id=NEW.shift_id),NEW.shift_start)
  THEN RAISE(ABORT,'pilot_work_gap') END;
 END;

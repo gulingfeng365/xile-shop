@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createD1OccupationWorkOwner,workD1Scope} from './world63-occupation-work-d1.mjs';
 import {createD1OccupationEconomy,initializeD1OccupationPilot} from './world63-occupation-economy-d1.mjs';
 import {occupationEconomyScope as scope,popPilotMode} from './world63-occupation-economy-contract.mjs';
-import {payrollEvidenceScope} from './world63-occupation-payroll-evidence.mjs';
+import {payrollEvidenceScope,confirmIsolatedFullShift} from './world63-occupation-payroll-evidence.mjs';
 import {occupationCapacityPlan,populationGroup} from './world63-occupation-roster.mjs';
 import {shiftMs,jobAt} from '../../site/city2d-jobs.js';
 
@@ -149,6 +149,16 @@ test('D1 one-epoch durable work clock covers every one of 24 steps; committed ac
  assert.equal(f.clock().world_ms,endMs);assert.equal((await f.work.advanceWork(f.request(24))).reason,'shift-outside-window');
  const r=await f.read();assert.ok(r.ok,r.reason);assert.equal(r.intervals,24);assert.equal(r.naturalElapsed,false);
  assert.equal(r.serviceRecord.receiptId,'proof:clinic-service-authoritative');
+ const h={...r.attendanceRecord,requiredService:'clinic'},native={record:r.attendanceRecord,service:r.serviceRecord,now:endMs};
+ const previous=employerContractRevision+1;
+ assert.equal(confirmIsolatedFullShift(h,{...native,record:{...native.record,employerContractRevision:previous}}).reason,
+  'shift-completion-not-confirmed');
+ assert.equal(confirmIsolatedFullShift(h,{...native,record:{...native.record,intervals:[
+  {...native.record.intervals[0],employerContractRevision:previous},...native.record.intervals.slice(1)]}}).reason,
+  'attendance-gap-or-unverified-interval');
+ assert.equal(confirmIsolatedFullShift(h,{...native,service:{...native.service,employerContractRevision:previous}}).reason,
+  'required-service-event-not-verified');
+
  const settled=f.approve('settle','pay',{shiftId,expectedEmployerRevision:3},
   {attendanceRecord:r.attendanceRecord,serviceRecord:r.serviceRecord});
  const paid=await f.economy.settleShift(settled);assert.ok(paid.ok,paid.reason);

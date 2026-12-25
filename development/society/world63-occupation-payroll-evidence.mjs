@@ -8,15 +8,18 @@ const int=(n,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min
 const key=v=>typeof v==='string'&&/^[A-Za-z0-9._:-]{1,120}$/.test(v);
 const link=['epoch','shiftId','assignmentId','cid','generation','employerId','roleKey','startMs','endMs'];
 const identityOk=h=>h&&link.slice(0,7).filter(n=>n!=='generation').every(n=>key(h[n]))&&
- int(h.generation,1)&&int(h.startMs)&&int(h.endMs,h.startMs+1)&&h.endMs-h.startMs<=86400000;
-const same=(a,b)=>Boolean(a&&link.every(k=>a[k]===b[k]));
+ int(h.generation,1)&&(h.employerContractRevision==null||int(h.employerContractRevision,1))&&int(h.startMs)&&int(h.endMs,h.startMs+1)&&h.endMs-h.startMs<=86400000;
+// Some legacy, isolated import fixtures have no contract version. When the
+// current owner issued one, a record, span or service from another contract
+// cannot be reused even if every identity and clock field happens to match.
+const same=(a,b)=>Boolean(a&&link.every(k=>a[k]===b[k])&&
+ (b.employerContractRevision==null||a.employerContractRevision===b.employerContractRevision));
 const fail=reason=>({ok:false,reason,formal:false});
 // Exact beginning of an actual checked-in window. Merely being scheduled
 // or already on the way is not evidence of a funded start.
 export function verifiedIsolatedShiftStart(hold,checkin,now){
  return Boolean(identityOk(hold)&&checkin?.scope===payrollEvidenceScope&&same(checkin,hold)&&
   checkin.source==='isolated-employer-attendance'&&checkin.kind==='confirmed-shift-start'&&
-  (hold.employerContractRevision==null||checkin.employerContractRevision===hold.employerContractRevision)&&
   int(checkin.checkedInAt,hold.startMs,now)&&int(now,hold.startMs,hold.endMs-1)&&
   checkin.confirmedOnDuty===true&&checkin.scheduledOnly===false);
 }

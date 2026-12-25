@@ -37,11 +37,12 @@ export function createD1OccupationWorkOwner(db,{requestedScope,pilotId,epoch,ser
   try{
    const saved=await old(q.requestId);
    if(saved)return replay(saved,q);
-   const d=await get(`SELECT * FROM pop_pilot_work_desk WHERE pilot_id=? AND epoch=? AND local_id=? AND shift_id=?`,
+   const d=await get(`SELECT * FROM pop_pilot_work_position WHERE pilot_id=? AND epoch=? AND local_id=? AND shift_id=?`,
     pilotId,epoch,q.localId,q.shiftId);
    if(!d)return no('protected-desk-or-hold-unavailable');
-   if(!int(d.world_ms,d.shift_start,d.shift_end-1))return no('shift-outside-window');
-   const next=d.world_ms+Math.min(maxSyntheticWorkStepMs,d.shift_end-d.world_ms);
+   if(!int(d.world_ms,d.shift_start,d.shift_end-1)||!int(d.post_until,d.world_ms+1,d.shift_end))
+    return no('shift-outside-window');
+   const next=d.world_ms+Math.min(maxSyntheticWorkStepMs,d.post_until-d.world_ms);
    const intent={pilotId,epoch,localId:d.local_id,shiftId:d.shift_id,worldVersion:d.world_version,
     sceneRevision:d.scene_rev,motionMs:d.motion_ms,economyRevision:d.economy_rev,identityRevision:d.identity_rev,
     sceneSeq:d.scene_seq,fromWorldMs:d.world_ms,toWorldMs:next,requestId:q.requestId,principal:serverPrincipal};
@@ -68,20 +69,16 @@ export function createD1OccupationWorkOwner(db,{requestedScope,pilotId,epoch,ser
    // One D1 snapshot over the held contract, all durable measured intervals
    // and the matching actual domain event preserved by the duty repository.
    const r=await get(`SELECT w.*,dh.world_ms AS now,
-    (SELECT json_group_array(json_object('id',i.request_id,'start',i.start_ms,'end',i.end_ms,
-      'world',i.expected_world+1,'clock',i.expected_scene+1)) FROM (
-     SELECT * FROM pop_pilot_work_interval WHERE pilot_id=w.pilot_id AND epoch=w.epoch AND shift_id=w.shift_id
+    (SELECT json_group_array(json_object('id',i.receipt_id,'start',i.start_ms,'end',i.end_ms,
+      'world',i.world_version,'clock',i.clock_revision)) FROM (
+     SELECT * FROM pop_pilot_work_span WHERE pilot_id=w.pilot_id AND epoch=w.epoch AND shift_id=w.shift_id
       AND local_id=w.local_id AND actor_index=w.actor_index AND cid=w.cid AND generation=w.generation
       AND identity_rev=w.identity_rev AND assignment_id=w.assignment_id AND assignment_rev=w.assignment_rev
       AND employer_id=w.employer_id AND contract_rev=w.contract_rev AND role_key=w.role_key
       AND shift_start=w.shift_start AND shift_end=w.shift_end ORDER BY start_ms LIMIT 1441
     ) i) AS spans,
-    (SELECT json_object('proof',d.proof_key,'at',d.performed_at) FROM pop_pilot_duty_receipt d
-      WHERE d.epoch_id=w.epoch AND d.actor_index=w.actor_index AND d.cid=w.cid AND d.generation=w.generation
-      AND d.assignment_id=w.assignment_id AND d.assignment_rev=w.assignment_rev AND d.role_key=w.role_key
-      AND d.employer_id=w.employer_id AND d.employer_rev=w.contract_rev AND d.shift_start=w.shift_start
-      AND d.kind='service' AND d.performed_at>=w.shift_start AND d.performed_at<w.shift_end
-      AND substr(d.reference_key,1,length(w.required_service)+1)=w.required_service||':'
+    (SELECT json_object('proof',d.proof,'at',d.performed_at) FROM pop_pilot_work_verified_event d
+      WHERE d.pilot_id=w.pilot_id AND d.epoch=w.epoch AND d.local_id=w.local_id AND d.shift_id=w.shift_id
       ORDER BY d.performed_at LIMIT 1) AS event
     FROM pop_pilot_work_held w JOIN pop_pilot_duty_head dh ON dh.epoch_id=w.epoch AND dh.scope='private-pop-duty-d1-v1'
     WHERE w.pilot_id=? AND w.epoch=? AND w.local_id=? AND w.shift_id=?`,pilotId,epoch,localId,shiftId);
