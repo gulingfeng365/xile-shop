@@ -111,3 +111,27 @@ test('pre-patch manual save with no vehicle or cycle restores only the exact ori
   assert.match(r.ctx.busCaption.textContent,/无法核验/);
  }
 });
+
+test('same-document tick consumes changing event snapshot, keeps the original seat and recovers without substitution',()=>{
+ const f=fixture(),s=memory(),p=board(f,s,false),ride=readBoardedRide(s,scope);
+ const a=f.net.point(f.stops.get(ride.from)),b=f.net.point(f.stops.get(ride.to)),
+  midpoint=(a.x+b.x)/2,closure={l:midpoint-40,r:midpoint+40,t:a.y-130,b:a.y-20};
+ let events=[{bounds:closure}];
+ p.ctx.society.tradeSnapshot=()=>({associations:{events}});
+ p.ctx.assemblyBounds=e=>e.bounds;
+ const tick=()=>{p.ctx.wall+=100;p.ctx.phase+=100;p.call('updateSilverBus(phase)')};
+ tick();
+ assert.equal(p.ctx.canvas.dataset.busVehicle,undefined);
+ assert.equal(p.ctx.silverRide.groundBlocked,true);
+ assert.equal(p.ctx.silverRide.vehicleId,vehicle);
+ assert.equal(readBoardedRide(s,scope).vehicleId,vehicle);
+ assert.equal(readBoardedRide(s,scope).arrivalPhase,ride.arrivalPhase);
+ assert.match(p.ctx.busCaption.textContent,/无法核验/);
+ events=undefined;tick();
+ assert.equal(p.ctx.canvas.dataset.busVehicle,undefined,'missing initial event snapshot must wait, not change vehicles');
+ events=[];tick();
+ assert.equal(p.ctx.silverRide.groundBlocked,false);
+ assert.equal(p.ctx.canvas.dataset.busVehicle,vehicle);
+ assert.equal(p.ctx.canvas.dataset.busRoute,route);
+ assert.equal(readBoardedRide(s,scope).arrivalPhase,ride.arrivalPhase);
+});
