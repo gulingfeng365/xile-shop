@@ -90,7 +90,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(opened)return;
    opened=true;
    content.textContent='正在加载职业目录…';
-   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v1')
+   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v2')
     .then(m=>({mount:m.createOccupationDirectory(),buildModel:m.cityOccupationModel}))
     .catch(error=>{loadOccupation=null;throw error});
    loadOccupation.then(({mount,buildModel})=>{
@@ -101,6 +101,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      industries,officialOnly:world63OwnerPlay||world63ReadOnly,readout:occupationPacket,
      model:buildModel(byCity[selectedCity],r=>scaleOf(r,data?.labour)),
      firmName:currentFirm?.city===selectedCity?currentFirm.name:null,
+     readCitySummary:(world63OwnerPlay||world63ReadOnly)?async()=>{
+      if(sessionRejected||!dialog.open||!group.isConnected||!group.open||selectedCity!==city)return null;
+      const response=await fetch(endpoint+'?feed=occupation-city&city='+encodeURIComponent(selectedCity),
+       {credentials:'same-origin',cache:'no-store',headers:occupationHeaders});
+      if(!response.ok||sessionRejected||!dialog.open||!group.isConnected||!group.open||selectedCity!==city)return null;
+      const result=await response.json();
+      return !sessionRejected&&dialog.open&&group.isConnected&&group.open&&selectedCity===city?result?.occupationCitySummary:null;
+     }:null,
      openRecruitment:recruitment?null:k=>{
       if(city!==selectedCity||!group.isConnected)return;
       const i=data?.firms?.findIndex(f=>f.city===selectedCity&&f.sector===k)??-1;
