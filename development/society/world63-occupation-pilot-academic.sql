@@ -24,6 +24,12 @@ CREATE TABLE pop_pilot_academic_lessons(
  city INTEGER NOT NULL,started_at INTEGER NOT NULL,course TEXT NOT NULL CHECK(json_valid(course)),
  PRIMARY KEY(pilot_id,epoch),UNIQUE(pilot_id,epoch,request_id)
 );
+CREATE TRIGGER pop_pilot_academic_student_check BEFORE INSERT ON pop_pilot_academic_student BEGIN
+ SELECT CASE WHEN (SELECT count(*) FROM pop_pilot_meta)!=1 OR NOT EXISTS(SELECT 1 FROM pop_pilot_meta WHERE pilot_id=NEW.pilot_id AND epoch=NEW.epoch AND mode='isolated-nonplayer-v1')
+ OR EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND lower(name) IN ('society_world','society_entities','society_receipts','users','bank_accounts','sessions'))
+ OR NOT EXISTS(SELECT 1 FROM pop_pilot_duty_head WHERE epoch_id=NEW.epoch AND scope='private-pop-duty-d1-v1') OR NEW.seq!=-1 OR NEW.state IS NOT NULL
+ THEN RAISE(ABORT,'academic student private bootstrap only') END;
+END;
 CREATE TRIGGER pop_pilot_academic_student_immutable BEFORE UPDATE OF pilot_id,epoch,local_id,cid,generation,city,home_plot,proof_id,proof_revision ON pop_pilot_academic_student BEGIN SELECT RAISE(ABORT,'approved enrollment immutable'); END;
 CREATE TRIGGER pop_pilot_academic_student_delete BEFORE DELETE ON pop_pilot_academic_student BEGIN SELECT RAISE(ABORT,'approved enrollment immutable'); END;
 CREATE TRIGGER pop_pilot_academic_student_head AFTER INSERT ON pop_pilot_academic_student BEGIN
