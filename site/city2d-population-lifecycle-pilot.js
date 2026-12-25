@@ -90,7 +90,7 @@ function loadOperation(storage){
  }catch{return null}
 }
 export function createPopulationLifecyclePanel({client=createPopulationLifecycleClient(),admitted=()=>false,
- uuid=()=>crypto.randomUUID(),storage=localStore()}={}){
+ uuid=()=>crypto.randomUUID(),storage=localStore(),onStatus=()=>{}}={}){
  let current=null,busy=false,pending=loadOperation(storage);
  function retain(p){
   pending=p;try{if(p)storage?.setItem(storageKey,JSON.stringify(p));else storage?.removeItem(storageKey)}catch{}
@@ -146,9 +146,10 @@ export function createPopulationLifecyclePanel({client=createPopulationLifecycle
  async function update(ctx,notice=''){
   if(!active(ctx)){remove(ctx);return}
   if(busy)return;
-  busy=true;if(ctx.view)render(ctx,ctx.view,'正在重新读取服务器状态。',false);
+  busy=true;onStatus({phase:'reading'});if(ctx.view)render(ctx,ctx.view,'正在重新读取服务器状态。',false);
   const r=await client.read();busy=false;
   if(!active(ctx))return;
+  onStatus({phase:r.view?'ready':'failed',status:r.status});
   if(r.view){reconcile(r.view);render(ctx,r.view,notice,true)}
   else if(r.status===404||r.status===403||r.status===401){retain(null);remove(ctx)}
   else if(ctx.view)render(ctx,ctx.view,'服务器状态读取失败。请刷新重试。',false);
@@ -158,10 +159,11 @@ export function createPopulationLifecyclePanel({client=createPopulationLifecycle
   if(v.pending)retain({requestId:v.pending.requestId,expectedRevision:v.pending.expectedRevision});
   if(!pending||pending.expectedRevision!==v.revision)retain({requestId:uuid(),expectedRevision:v.revision});
   const op=pending;if(!op||!id(op.requestId))return;
-  busy=true;render(ctx,v,'正在推进已授权的固定阶段，结果以服务器重新读取为准。');
+  busy=true;onStatus({phase:'submitting'});render(ctx,v,'正在推进已授权的固定阶段，结果以服务器重新读取为准。');
   let submitted;try{submitted=await client.advance(op.requestId,op.expectedRevision)}catch{submitted={status:0}}
   const r=await client.read();busy=false;
   if(!active(ctx))return;
+  onStatus({phase:r.view?'ready':'failed',status:r.status});
   if(r.view){
    reconcile(r.view);
    const uncertain=submitted.status===0||submitted.status>=500;
@@ -173,6 +175,7 @@ export function createPopulationLifecyclePanel({client=createPopulationLifecycle
  }
  return {
   async mount(host){if(!admitted()||!host?.ownerDocument)return;const ctx={host,group:null,view:null};current=ctx;await update(ctx)},
+  refresh(){return current?update(current):Promise.resolve()},
   clear(){remove();current=null;busy=false;retain(null)}
  };
 }
