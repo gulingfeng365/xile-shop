@@ -14,6 +14,10 @@ const manifestFor=p=>{const m=JSON.parse(readFileSync(p+'.manifest.json','utf8')
  assert.deepEqual(m.externalImports,[]);return m};
 const runtimeBuild=manifestFor(runtimePath),bootstrapBuild=manifestFor(bootPath);
 assert.equal(runtimeBuild.git,bootstrapBuild.git);assert.equal(runtimeBuild.buildTarget,'runtime');assert.equal(bootstrapBuild.buildTarget,'bootstrap');
+assert.equal(runtimeBuild.format,'world63-pilot-worker-build-v2');assert.ok(runtimeBuild.manifestGeneration);
+const compiledManifest=runtimeBuild.generatedInputs['<define:__XILE_POP_RUNTIME_MANIFEST__>'];
+assert.equal(createHash('sha256').update(compiledManifest).digest('hex'),runtimeBuild.manifestGeneration.embeddedManifestSHA256);
+assert.equal(JSON.parse(compiledManifest).sourceRef.worldVersion,3086);
 delete process.env.CITY_NATIONAL;
 const [runtime,boot]=await Promise.all([runtimePath,bootPath].map(p=>import(pathToFileURL(resolve(p)).href)));
 const schema1=readFileSync(new URL('../development/society/world63-occupation-pilot-identity-d1.sql',import.meta.url),'utf8');
@@ -66,7 +70,8 @@ test('compiled operator bootstrap + Worker gateway: exact mapped residents, one 
  assert.equal(authCalls,1);assert.equal(pilotReads,0);
  assert.equal((await call('GET',null,{}, {'X-Xile-Map-Mode':'regional'})).status,403);
  assert.equal(authCalls,1);assert.equal(pilotReads,0);
- let view=(await (await call()).json()).pilot;assert.ok(view.ok,view.reason);assert.equal(authCalls,2);assert.equal(view.formal,false);
+ const firstRead=await call();assert.equal(firstRead.headers.get('X-Xile-Pilot-Manifest'),'embedded-build-v1');
+ let view=(await firstRead.json()).pilot;assert.ok(view.ok,view.reason);assert.equal(authCalls,2);assert.equal(view.formal,false);
  assert.equal(view.actors.length,2);assert.ok(view.actors.every(a=>a.state==='eligible-offer'&&a.offer.wagePerShift===12));
  assert.equal(view.geography.modelCopyDistrictId,'YD-XL-03-D04');assert.equal(view.geography.sourceWorldVersion,3086);
  assert.equal(view.geography.physicalCity,2);assert.equal(view.geography.physicalCandidateDistrictId,'YD-XL-03-D01');assert.equal(view.geography.formalDistrictId,null);assert.match(view.geography.warning,/D01/);
