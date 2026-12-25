@@ -36,6 +36,9 @@ test('disabled, wrong account, alias or incorrect marker deny before pilot dispa
  assert.equal((await f.get('GET',undefined,{}, {'X-fixture':'wrong'})).status,404);
  assert.equal((await f.get('GET',undefined,{POP_PILOT_DB:f.env.XILE_DB})).status,404);
  assert.equal((await f.get('GET',undefined,{WORLD63_POP_PILOT_EPOCH:'wrong'})).status,404);
+ // Distinct JS binding objects may still refer to a formal database.
+ f.pilot.exec('CREATE TABLE society_world(singleton INTEGER PRIMARY KEY);');
+ assert.equal((await f.get()).status,404);
  assert.equal(f.calls.length,0);
  assert.equal(f.real.prepare('SELECT balance FROM actual_player').get().balance,100)
 });
