@@ -188,7 +188,12 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     if(performance.now()>=run.deadline){reason='window-ended';break}
     run.nextStart=performance.now()+130;run.attempts=n+1;
     if(this.lakeRun!==run)return;
-    if(this.lakeBusy||this.fencedBusy)continue;
+    if(this.lakeBusy||this.fencedBusy){
+     // A short concurrent control read must not discard an entire frame.
+     // Retry after yielding, never replay. Genuine long contention still
+     // produces a >250ms stationary rebind; the attempt cap still applies.
+     run.nextStart=performance.now()+15;continue
+    }
     this.lakeBusy=true;
     let r;try{r=await this.tick(run)}finally{this.lakeBusy=false}
     if(!r.ok){reason=r.code;break}

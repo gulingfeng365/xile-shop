@@ -32,18 +32,42 @@ test('authenticated control renews a bounded live lake window without a gap; sil
  const token=crypto.randomUUID();
  db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run(await hash(token),shore.uid,'2099-01-01','');
  const jobs=[],env=independentIsolatedClockEnv(raw),owner=new IndependentLakeOwner({waitUntil:p=>jobs.push(p)},env);
- const cursor=()=>db.prepare('SELECT x,y,seq,motion_ms FROM world63_bus_motion').get();
+ const cursor=()=>db.prepare('SELECT x,y,seq,motion_ms,world_ms FROM world63_bus_motion').get();
  const person=()=>JSON.parse(db.prepare("SELECT body FROM society_entities WHERE kind='people'").get().body);
  const origin='https://isolated-motion.internal';const control=async m=>owner.fetch(new Request(origin+lakePath,{method:'POST',
   headers:{origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63','content-type':'application/json'},
   body:JSON.stringify({...m,sequence:cursor().seq})}));
  const tick=owner.tick.bind(owner);let firstDeep=null,lastDeep=null,gaps=0,maxDt=0,ended=false;
- owner.tick=async run=>{const before=cursor(),r=await tick(run);
+ let lastGapMotion=null,witnessedDamage=null,previousRun=null,renewedGaps=0,shortReadChecked=false,shortReadFrame=null,ledgerError=null;
+ owner.tick=async run=>{const before=cursor(),old=person(),r=await tick(run);
   if(r.ok&&!r.skip&&r.zone==='deep'){
    const now=cursor(),dt=now.motion_ms-before.motion_ms;
-   if(firstDeep!=null&&dt>250)gaps++;
-   firstDeep??=now;lastDeep=now;maxDt=Math.max(maxDt,dt)
-  }return r};
+   const current=person(),changedRun=!!previousRun&&previousRun!==run;
+   // Keep assertions outside the owner's error boundary, so diagnostics
+   // identify a ledger mismatch instead of masking it as owner failure.
+   try{
+    if(shortReadFrame===before.seq){assert.ok(dt<=250,'30ms contention discarded a whole frame');shortReadFrame=null}
+    if(firstDeep&&dt>250){
+     gaps++;if(changedRun)renewedGaps++;lastGapMotion=now.motion_ms;
+     assert.deepEqual([now.x,now.y,current.vitals.natural,current.health,current.lakeExposure],
+      [before.x,before.y,old.vitals.natural,old.health,old.lakeExposure],'a missing frame must be inert')
+    }else if(firstDeep&&old.lakeExposure&&current.lakeExposure?.at===now.world_ms){
+     const carried=old.lakeExposure.at===before.world_ms?old.lakeExposure.exposure:0;
+     const span=carried+now.world_ms-before.world_ms;
+     assert.equal(current.lakeExposure.exposure,span%300000,'stale deep time must not carry forward');
+     assert.equal(current.vitals.natural,Math.max(0,old.vitals.natural-12*Math.floor(span/300000)));
+     if(current.vitals.natural<old.vitals.natural)witnessedDamage=now.motion_ms-(lastGapMotion??firstDeep.motion_ms);
+    }
+   }catch(e){ledgerError??=e}
+   firstDeep??=now;lastDeep=now;maxDt=Math.max(maxDt,dt);previousRun=run
+  }
+  // Deliberately collide one short read lock with a deep frame due time.
+  // No clock, sample, row or position is altered by this contention.
+  if(firstDeep&&!shortReadChecked&&lastDeep.seq-firstDeep.seq>=8){
+   shortReadChecked=true;shortReadFrame=lastDeep.seq;const due=run.nextStart;
+   setTimeout(()=>{owner.fencedBusy=true;setTimeout(()=>{owner.fencedBusy=false},30)},Math.max(0,due-performance.now()-10))
+  }
+  return r};
  // Launch once from the real, authorized shore. Never restart a stopped run.
  const start=await control({op:'steer',direction:'north'});assert.equal(start.status,202,await start.text());
  const began=performance.now(),deadline=owner.lakeRun.deadline;let lastInput=began,renewals=0;
@@ -66,13 +90,13 @@ test('authenticated control renews a bounded live lake window without a gap; sil
    }
   }
   assert.ok(firstDeep&&lastDeep&&lastDeep.seq>100);assert.ok(jobs.length>=2,'no fresh authorized execution window');
-  assert.equal(gaps,0,'unwitnessed interval occurred');
+  assert.ok(shortReadChecked);assert.equal(shortReadFrame,null);assert.equal(ledgerError,null);assert.equal(renewedGaps,0,'window handoff discarded a physical frame');
   const p=person(),exposure=p.sceneHazard.water.exposure;
   t.diagnostic(JSON.stringify({naturalMs:Math.round(performance.now()-began),windows:jobs.length,renewals,
-   maxDeepDt:maxDt,seq:lastDeep.seq,exposure,shield:p.vitals.natural,life:p.health}));
+   maxDeepDt:maxDt,gaps,renewedGaps,witnessedDamage,seq:lastDeep.seq,exposure,shield:p.vitals.natural,life:p.health}));
   if(longRun){
    // Settlement stores only the remainder after consuming each 5-world-minute dose.
-   assert.ok(lastDeep.motion_ms-firstDeep.motion_ms>=200000);
+   assert.ok(witnessedDamage>=200000,'a charge requires 200 full witnessed real seconds at 1.5×');
    assert.ok(exposure>=0&&exposure<1000);assert.equal(p.vitals.natural,18);assert.equal(p.health,100)
   }
   // No further controls: remaining authorized window expires without an
