@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {byCity} from '../../site/city2d-employment.js';
 import {occupationCapacityPlan} from './world63-occupation-roster.mjs';
 import {openIsolatedOccupationEconomy,occupationEconomyScope} from './world63-occupation-economy.mjs';
-import {careerPilotScope,readCareerPilotEvidence,prepareSyntheticCareerPilot,pilotEconomyPlan,evaluatePilotHire,pilotHireCommand} from './world63-career-pilot.mjs';
+import {careerPilotScope,readCareerPilotEvidence,prepareSyntheticCareerPilot,pilotEconomyPlan,evaluatePilotHire,pilotHireCommand,resumePilotRemainder} from './world63-career-pilot.mjs';
 const epochId='national-initial-world.formal.v2',expectedVersion=24,city=0;
 const districtId=byCity[city][0].id;
 const sectors=byCity[city].filter(r=>r.id===districtId),seedPlan=occupationCapacityPlan();
@@ -71,5 +71,34 @@ test('dynamic district → actual budget/role quotes → career choice → atomi
   assert.equal(evaluatePilotHire(e,pilot,configs,{epoch}).reason,'stale-pilot-group');
   assert.equal(db.prepare('select body from society_world').get().body,saved);
   assert.equal(db.prepare('select count(*) n from society_entities').get().n,2);
+ }finally{ledger.close();db.close()}
+});
+
+test('two distinct employers fill a split synthetic cohort using the current shared revision and no duplicate hiring',async()=>{
+ const {db,evidence}=await facts(),ledger=new DatabaseSync(':memory:'),proofs=new Map();
+ try{
+  let pilot=prepareSyntheticCareerPilot(evidence,approval),plan=pilotEconomyPlan(seedPlan,pilot);
+  const limited=structuredClone(employers);limited[0].capacity=1;limited[0].roles[0].capacity=1;
+  limited[1].funding.amount=100;limited[1].roles[0].wagePerShift=25;
+  const view=structuredClone(configs);view[0].capacity=1;view[0].roles[0].policy.capacity=1;view[0].roles[0].policy.openings=1;
+  const e=openIsolatedOccupationEconomy(ledger,{requestedScope:occupationEconomyScope,epoch,plan,
+  seed:{scope:occupationEconomyScope,formal:false,epoch,groups:[pilot.group],employers:limited},readAuthority:id=>proofs.get(id)});
+  const apply=(pilot,decision,id)=>{
+    const c=pilotHireCommand(pilot,decision,{principal:'qa',requestId:id,authorityId:'proof:'+id});assert.ok(c);
+    const {requestId,authorityId,...intent}=c;proofs.set(authorityId,{id:authorityId,scope:occupationEconomyScope,epoch,kind:'transition',
+    approved:true,intent,eligibilityVerified:true,qualificationVerified:true,materializedInSource:0});
+    return e.transition(c);
+  };
+  const first=evaluatePilotHire(e,pilot,view,{epoch});assert.equal(first.receipt.count,1);
+  assert.equal(first.receipt.employerId,limited[0].id);
+  const result=apply(pilot,first,'first');
+  assert.equal(resumePilotRemainder(e,pilot,first,{...result,moneyMoved:1}).ok,false);
+  const second=resumePilotRemainder(e,pilot,first,result);assert.ok(second.ok,second.reason);
+  assert.equal(second.cohort.count,1);assert.equal(second.group.revision,1);
+  const decision=evaluatePilotHire(e,second,view,{epoch,revision:1});assert.ok(decision.ok,decision.reason);
+  assert.equal(decision.receipt.employerId,limited[1].id);const final=apply(second,decision,'second');
+  assert.equal(resumePilotRemainder(e,second,decision,final).done,true);assert.equal(e.population(city,districtId).counts.unemployed,1);
+  assert.equal(resumePilotRemainder(e,pilot,first,result).reason,'ledger-proof-mismatch');
+  assert.equal(e.funding(limited[0].id).wagesPaid,0);assert.equal(e.funding(limited[1].id).wagesPaid,0);
  }finally{ledger.close();db.close()}
 });
