@@ -5,7 +5,7 @@ import {readLocalResidentEvidence} from './world63-occupation-local-identity.mjs
 import {evaluatePilotHire,pilotHireCommand,careerPilotScope} from './world63-career-pilot.mjs';
 import {occupationScope,occupationRole} from './world63-occupation-roster.mjs';
 export const occupationCoordinatorScope='isolated-world63-occupation-coordinator-v1';
-const fail=reason=>({ok:false,formal:false,reason});
+const fail=reason=>({ok:false,formal:false,reason:typeof reason==='string'&&/^[a-z0-9-]{1,80}$/.test(reason)?reason:'pilot-store-unavailable'});
 const slug=s=>typeof s==='string'&&/^[A-Za-z0-9_.:-]{1,80}$/.test(s);
 const local=s=>typeof s==='string'&&/^local-\d{1,5}--?\d{1,5}-\d{1,3}$/.test(s);
 const int=(n,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
@@ -25,6 +25,7 @@ function roleDisplay(config,id,roleKey){
 }
 function present(r,selection,replay=false,name=null){
  if(!r?.ok)return fail(r?.reason??'transition-unavailable');
+ if(r.formal!==false||r.moneyMoved!==undefined&&r.moneyMoved!==0)return fail('unexpected-ledger-result');
  // A population placement alone is never published as named employment.
  if(!r.assignmentId)return {ok:true,formal:false,state:'placed-awaiting-identity-binding',localId:selection,replay,
    populationRevision:r.populationRevision??null,actualWagesPaid:0};
@@ -42,7 +43,7 @@ export function createPilotOccupationCoordinator({openEconomy,readPilotIdentity,
    if(!map?.ok||!validProof(person,map,scope,selection))return fail('map-or-civil-evidence-mismatch');
    const existing=await economy.readAssignmentForPilot('local-assignment:'+selection);
    if(existing){
-     if(existing.formal!==false||existing.cid!==person.cid||existing.generation!==person.generation||
+     if(existing.formal!==false||existing.epoch!==scope.epoch||existing.cid!==person.cid||existing.generation!==person.generation||
         existing.active!==true)return fail('assignment-identity-mismatch');
      return {ok:true,person,map,existing};
    }
@@ -106,5 +107,6 @@ export function createPilotOccupationCoordinator({openEconomy,readPilotIdentity,
    const result=await economy.applyTransition(cmd);
    return present(result,selection,result?.replayed===true,map.mapIdentity.name);
  }
- return Object.freeze({seekWork,careerOptions});
+ const protect=fn=>async(...args)=>{try{return await fn(...args)}catch{return fail('pilot-store-unavailable')}};
+ return Object.freeze({seekWork:protect(seekWork),careerOptions:protect(careerOptions)});
 }
