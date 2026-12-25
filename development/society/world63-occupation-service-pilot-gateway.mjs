@@ -10,7 +10,7 @@ import {occupationCapacityPlan} from './world63-occupation-roster.mjs';
 import {createPilotSceneOwner} from './world63-occupation-pilot-scene.mjs';
 import {createPrivateClinicOwner} from './world63-occupation-clinic-pilot.mjs';
 import {createPrivateCleaningOwner} from './world63-occupation-cleaning-pilot.mjs';
-import {serviceManifest} from './world63-occupation-service-pilot-bootstrap.mjs';
+import {serviceManifest,serviceRealmSql} from './world63-occupation-service-pilot-bootstrap.mjs';
 export const occupationServicePilotPath='/api/world/world63/pop-service-pilot';
 const mode='isolated-nonplayer-v1',no=reason=>({ok:false,scope:mode,formal:false,reason,capabilities:[]});
 const hidden=()=>Response.json({error:'独立职业服务试点未开放。'},{status:404,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Referrer-Policy':'no-referrer'}});
@@ -92,6 +92,7 @@ export function createProtectedOccupationServicePilot({enabled=false,kind,author
  async function readView(db,scope){
   if(!validScope(scope,m))return no('service-pilot-unavailable');
   try{
+   if(!(await db.prepare('SELECT 1 AS ok WHERE '+serviceRealmSql(m.kind)).first())?.ok)return no('service-pilot-unavailable');
    const x=shared(db,scope,m),p=await x.coordinator.careerOptions(db,scope,m.selection);
    if(!p?.ok||p.localId!==m.selection||p.formal!==false)return no('service-career-unavailable');
    const career={localId:m.selection,name:p.name,state:p.state,roleLabel:m.roleLabel,offer:p.offer??null,actualWagesPaid:0};
@@ -117,6 +118,7 @@ export function createProtectedOccupationServicePilot({enabled=false,kind,author
  async function action(op,db,scope,input){
   if(!validScope(scope,m)||input.selection!==m.selection)return no('service-action-not-authorized');
   try{
+   if(!(await db.prepare('SELECT 1 AS ok WHERE '+serviceRealmSql(m.kind)).first())?.ok)return no('service-action-not-authorized');
    const x=shared(db,scope,m);
    if(Object.hasOwn(basic,op)){
     const result=op==='seek-work'?await x.coordinator.seekWork(db,scope,input):await x.scene[basic[op]](input),current=await readView(db,scope);
