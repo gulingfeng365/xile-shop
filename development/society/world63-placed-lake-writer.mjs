@@ -128,7 +128,7 @@ export function createPlacedLakeExecutor(createOwner,{mailboxWindowMs=220000}={}
      }
      terminal=r.code;break
     }
-    if(r.skip)continue;
+    if(r.skip){if(r.waitingControl)nextStart=performance.now()+250;continue;}
     consecutive=0;steps++;last=r;run.sequence=r.sequence;
     if(r.assist==='returning')run.help=true;
     if(r.assist==='ashore'||r.zone==='dry'&&wet)break;

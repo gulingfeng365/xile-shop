@@ -10,6 +10,7 @@ import {lakePath} from './world63-regional-lake-owner.mjs';
 import {createLakePatrol} from './world63-lake-patrol.mjs';
 import {readMunicipalRoadGround} from './world63-municipal-road-ground.mjs';
 import {sceneCondition} from './player-scene-condition.mjs';
+import {endurance} from '../../site/city2d-body.js';
 import {hash} from './worker.mjs';
 import {coreI,coreJ,streetTop} from '../../site/city2d-grid.js';
 import {width} from '../../site/city2d-region.js';
@@ -204,6 +205,20 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   const scope=mailbox?simulationIntentScope(q,run.session,run.runId):null;
   const control=mailbox&&run.writerId?await mailbox.read(scope,run.writerId):null;
   if(simulationIntentEnabled(this.outer)&&(!control||control.action==='disconnect'))return {ok:false,code:'lake-control-closed'};
+  // A cold placed invocation may outlast the user's 1s steering intent.
+  // On dry ground / shallow water, keep the authenticated command window
+  // available without manufacturing stationary receipts or advancing the
+  // exact foot sequence. A newly authenticated steer can then bind that
+  // same actual foot. Never renew an old direction or suppress deep
+  // exposure / an already required rescue.
+  if(control?.action==='hold'){
+   const water=lakeFooting(g.world.at(from.x,from.y),from.x,from.y),person=q.person;
+   const condition=sceneCondition(person,from.world_ms,true);
+   const rescue=water&&(condition.waterRescue==='assisted-return'||
+    person.sceneHazard?.lakeAssist?.receipt===from.receipt||
+    endurance(person,from.world_ms,{protocol:'world63-dual-phase-v1',motionMs:from.motion_ms,revision:from.revision}).winded);
+   if(water?.kind!=='deep'&&!rescue)return {ok:true,skip:true,waitingControl:true};
+  }
   const commandGate=control?mailbox.fence(scope,control.command_revision,control.action,run.writerId):null;
   if(control&&!commandGate)return {ok:false,code:'lake-control-closed'};
   const sampleStart=performance.now();

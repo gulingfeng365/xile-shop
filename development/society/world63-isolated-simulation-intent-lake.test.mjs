@@ -101,9 +101,27 @@ test('placed physical consumer rejects replaced command at fresh sample, then re
  });
  const env={...raw,WORLD63_ISOLATED_SCOPE_KEY:'private-test-'+crypto.randomUUID(),WORLD63_ISOLATED_LAKE_WRITER:'placed-d1-v1',
   WORLD63_ISOLATED_INTENT_ROLLOUT:'private-command-v1',WORLD63_PRIVATE_SIM_DB:service,WORLD63_ISOLATED_SCENE_DB:registry};
- const executor=createPlacedLakeExecutor((ctx,scoped)=>new IndependentLakeOwner(ctx,scoped),{mailboxWindowMs:8000});
+ const renewed=new Set(),idleProof=new Map();let waitingFoot=null;
+ const executor=createPlacedLakeExecutor((ctx,scoped)=>{
+  const worker=new IndependentLakeOwner(ctx,scoped),tick=worker.localLakeTick.bind(worker);
+  worker.localLakeTick=async run=>{
+   const r=await tick(run);
+   if(r.waitingControl&&mode!=='rescue'&&!renewed.has(mode)){
+    assert.deepEqual(cursor(),waitingFoot,'expired direction cannot advance exact foot');
+    const count=(idleProof.get(mode)??0)+1;idleProof.set(mode,count);
+    if(count===3){
+     renewed.add(mode);
+     const read=await get();assert.equal(read.status,200);
+     const foot=await read.json();assert.equal(foot.sequence,waitingFoot.seq);assert.ok(foot.running);
+     const fresh=await post('steer',foot.sequence,'north');assert.equal(fresh.status,202,await fresh.clone().text());
+    }
+   }
+   return r
+  };
+  return worker
+ },{mailboxWindowMs:8000});
  const binding={fetch:async req=>{
-  const r=await acceptPlacedLakeTick(req,env,b=>executor(b,env,{}));
+  const r=await acceptPlacedLakeTick(req,env,async b=>{if(mode!=='rescue'&&!renewed.has(mode))await pause(1150);return executor(b,env,{})});
   if(mode==='lost'){
    assert.ok(cursor().seq>lostBefore.seq,'lost acknowledgment only after a real commit');
    lostRun=db.prepare('SELECT run_id FROM isolated_simulation_intent WHERE singleton=1').get().run_id;
@@ -121,7 +139,7 @@ test('placed physical consumer rejects replaced command at fresh sample, then re
  t.diagnostic(JSON.stringify({deepSeq:deepFoot.seq,observed,readProof,rejectedAge,rescuedSeq:dry.sequence,reason:dry.reason,commits}));
  // A new user intent is accepted, then actual disconnect replaces it
  // before the first writer batch. No physical receipt can be committed.
- mode='disconnect';const beforeStop=cursor();const begin2=await post('steer',beforeStop.seq,'north');
+ mode='disconnect';const beforeStop=cursor();waitingFoot=beforeStop;const begin2=await post('steer',beforeStop.seq,'north');
  assert.equal(begin2.status,202,await begin2.clone().text());await jobs.at(-1);
  assert.ok(disconnectAccepted);assert.deepEqual(cursor(),beforeStop);assert.equal(owner.lakeRun,null);
  assert.equal(db.prepare('SELECT action FROM isolated_simulation_intent WHERE singleton=1').get().action,'disconnect');
@@ -129,22 +147,23 @@ test('placed physical consumer rejects replaced command at fresh sample, then re
  t.diagnostic('active disconnect revoked in-flight writer without a new physical receipt');
  // Fresh independent command guard: the age fence, world/person/foot state
  // are still valid, but the versioned command has changed. Old write fails.
- mode='fresh';await pause(300);const freshStart=cursor(),begin3=await post('steer',freshStart.seq,'north');
+ mode='fresh';await pause(300);const freshStart=cursor();waitingFoot=freshStart;const begin3=await post('steer',freshStart.seq,'north');
  assert.equal(begin3.status,202,await begin3.clone().text());await jobs.at(-1);
  assert.ok(freshRejected&&freshAge>=0&&freshAge<100,JSON.stringify({freshAge,freshRejected}));
  assert.deepEqual(cursor(),freshStart);t.diagnostic('command fence alone vetoed fresh sample at '+freshAge+'ms');
  // Simulate loss of the already-committed placed result and DO restart.
  // The old acknowledged sequence cannot be replayed; an explicit fresh
  // user command recovers the same durable run after its writer lease cleared.
- mode='lost';await pause(300);lostBefore=cursor();const begin4=await post('steer',lostBefore.seq,'north');
+ mode='lost';await pause(300);lostBefore=cursor();waitingFoot=lostBefore;const begin4=await post('steer',lostBefore.seq,'north');
  assert.equal(begin4.status,202,await begin4.clone().text());await jobs.at(-1);
  const committed=cursor();assert.ok(committed.seq>lostBefore.seq&&lostRun);
  assert.equal(db.prepare('SELECT writer_id FROM isolated_simulation_intent WHERE singleton=1').get().writer_id,null);
  owner=new IndependentLakeOwner({waitUntil:p=>jobs.push(p)},ownerEnv);
  const stale=await post('steer',lostBefore.seq,'north');assert.equal(stale.status,409);assert.deepEqual(cursor(),committed);
  const read=await get();assert.equal((await read.json()).sequence,committed.seq);
- mode='restart-disconnect';disconnectAccepted=false;const begin5=await post('steer',committed.seq,'north');
+ mode='restart-disconnect';disconnectAccepted=false;waitingFoot=committed;const begin5=await post('steer',committed.seq,'north');
  assert.equal(begin5.status,202,await begin5.clone().text());assert.equal(db.prepare('SELECT run_id FROM isolated_simulation_intent WHERE singleton=1').get().run_id,lostRun);
  await jobs.at(-1);assert.ok(disconnectAccepted);assert.deepEqual(cursor(),committed);
+ assert.equal(idleProof.size,4);assert.ok([...idleProof.values()].every(n=>n===3));t.diagnostic('cold-expired dry/shore steering waited on unchanged foot, then each real fresh control accepted');
  t.diagnostic('lost acknowledgment recovered same durable run at actual committed seq '+committed.seq+'; old sequence rejected and no replay');
 });
