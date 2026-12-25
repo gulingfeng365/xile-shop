@@ -47,17 +47,21 @@ function worldMap(roads){
  const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;
  expand(w,0,()=>{});w.syncWorks(roads.records);return w
 }
-const eveningReaders=new WeakMap();
-function eveningSource(db){
- if(!eveningReaders.has(db))eveningReaders.set(db,createCommuterFootReader(db,3));
- return eveningReaders.get(db); // Only map geometry is memoized, never daybook or feet.
+const eveningReaders=new WeakMap(),dayReaders=new WeakMap();
+function civic28Source(db,day){
+ const readers=day?dayReaders:eveningReaders,version=day?4:3;
+ if(!readers.has(db))readers.set(db,createCommuterFootReader(db,version));
+ return readers.get(db); // Only map geometry is memoized, never daybook or feet.
 }
 async function formalEvidence(env,k,roads){
  const query=createCommuterFootReader(env.XILE_DB),world=worldMap(roads);
- const evening=env.WORLD63_COMMUTER_EVENING==='civic28-daybook-v1';
+ // The day reader supersedes only the same civic-28 evening partition.
+ // Keep the existing three-person default reader and all coverage false.
+ const day=env.WORLD63_COMMUTER_FULLDAY==='civic28-frontage-day-v1';
+ const evening=!day&&env.WORLD63_COMMUTER_EVENING==='civic28-daybook-v1';
  const [civic,parking,commuters,returning]=await Promise.all([
   readCivicObstacles(env.XILE_DB,k),readParkedObstacles(env.XILE_DB,world,k),query(k),
-  evening?eveningSource(env.XILE_DB)(k):null]);
+  day||evening?civic28Source(env.XILE_DB,day)(k):null]);
  const last=await clockAndGround(env,k);
  if(!last||last.signature!==roads.signature)return null;
  // Public response deliberately cannot pass #340/#343's five-way coverage
@@ -65,7 +69,7 @@ async function formalEvidence(env,k,roads){
  const positive={...empty(),...(civic??{}),...(parking??{}),pedestrians:[...(commuters?.pedestrians??[]),...(returning?.pedestrians??[])]};
  return {...k,...positive,coverage:coverage(false),complete:false,
   domain:'formal-public-unowned-v1',partitions:{civic:!!civic,parking:!!parking,
-   commuters:!!commuters,...(evening?{civic28Evening:!!returning}:{}),municipalGround:true},groundRevision:world.busGroundRevision()};
+   commuters:!!commuters,...(day?{civic28Day:!!returning}:evening?{civic28Evening:!!returning}:{}),municipalGround:true},groundRevision:world.busGroundRevision()};
 }
 
 // The independent private registry MUST have its own database, not a
