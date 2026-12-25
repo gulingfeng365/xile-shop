@@ -201,8 +201,9 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
  }
  async function view(local){
   try{const k=await resolve(local);if(!k)return no('identity-appointment-unavailable');const s=existing(await row(local),k);if(!s)return yes({scene:null});
-   const v=await duty(local).view(k.id.actorIndex);
-   return same(k.h,await head(),headKeys)?yes({scene:safeView(s,k.h,{confirmedOnDuty:v.confirmedOnDuty===true})}):no('snapshot-changed');
+   const v=await duty(local).view(k.id.actorIndex),intent=scheduleIntent(k.a.shifts,k.a.shiftGroup,k.h.worldMs,{...k.a.calendar,commuteMinutes:30});
+   const scheduledNow=intent?.scheduled===true,waitingForShift=s.phase==='arrived'&&!scheduledNow&&intent?.intent==='go-to-work'&&N(intent.shiftStart)&&intent.shiftStart>k.h.worldMs;
+   return same(k.h,await head(),headKeys)?yes({scene:safeView(s,k.h,{confirmedOnDuty:v.confirmedOnDuty===true,waitingForShift,scheduledNow})}):no('snapshot-changed');
   }catch{return no('scene-owner-unavailable')}
  }
  return Object.freeze({startCommute:q=>sceneAction('start-commute',q),advanceCommute:q=>sceneAction('advance-commute',q),waitForShift:q=>sceneAction('wait-for-shift',q),checkIn,view,
