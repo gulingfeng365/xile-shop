@@ -52,16 +52,17 @@ function valid(s){
 function candidates(s,c,group,old){
   const offers=[];
   for(const e of s.employers){
-    if(!e.open||!match(e,c)||(e!==old&&e.availableVacancies<c.count))continue;
-    if(c.status!==key(e.sector)&&group.jobs[e.sector]-group.counts[key(e.sector)]<c.count)continue;
+    if(!e.open||!match(e,c))continue;
+    const sectorRoom=c.status===key(e.sector)?c.count:group.jobs[e.sector]-group.counts[key(e.sector)];
     for(const roleKey of e.approvedRoles){
       const p=e.careerRoles[roleKey], wage=e.wageOffers[roleKey],role=occupationRole(e,roleKey);
-      if(!role || (old?.id===e.id&&c.job.roleKey===roleKey) || p.openings<c.count ||
+      const count=Math.min(c.count,sectorRoom,p.openings,e===old?c.count:e.availableVacancies);
+      if(!role || (old?.id===e.id&&c.job.roleKey===roleKey) || count<1 ||
          c.age<Math.max(s.workingAge,p.minAge)||c.age>=s.retirementAge || c.education<p.minEducation ||
          c.experience<Math.max(role.requires??0,p.minExperience)||!p.certificates.every(q=>c.certificates.includes(q))||wage<c.minWage)continue;
       const score=wage+c.preferences[e.sector];
       if(!Number.isSafeInteger(score)||(old&&score<=c.job.wage+c.preferences[old.sector]))continue;
-      offers.push({e,roleKey,wage,score,rank:p.rank});
+      offers.push({e,roleKey,wage,score,rank:p.rank,count});
     }
   }
   return offers.sort((a,b)=>cmp(b.score,a.score)||cmp(b.wage,a.wage)||cmp(a.e.id,b.e.id)||cmp(a.roleKey,b.roleKey));
@@ -71,14 +72,22 @@ function candidates(s,c,group,old){
 export function planCareerTransition(snapshot,intent){
   if(!valid(snapshot))return bad('invalid-authority-snapshot');
   if(!intent||intent.epoch!==snapshot.epoch||intent.expectedRevision!==snapshot.revision)return bad('stale-world');
-  const s=structuredClone(snapshot), c=s.cohorts.find(x=>x.id===intent.cohortId);
+  const s=structuredClone(snapshot), source=s.cohorts.find(x=>x.id===intent.cohortId);let c=source;
   if(!c||c.revision!==intent.cohortRevision)return bad('stale-cohort');
   const g=s.groups.find(q=>match(c,q)), old=c.job&&s.employers.find(e=>e.id===c.job.employerId),before=c.status;
-  const n=c.count, ev={scope:occupationScope,kind:'cohort-transition',approved:true,eligibilityVerified:true}; let reason,to,offer;
+  let n=c.count;const ev={scope:occupationScope,kind:'cohort-transition',approved:true,eligibilityVerified:true}; let reason,to,offer;
   switch(intent.action){
     case 'seek':
       if(!old&&before!=='unemployed')return bad('not-in-labor-market');
       offer=candidates(s,c,g,old)[0]; if(!offer)return bad('no-eligible-improving-vacancy');
+      n=offer.count;
+      if(n<source.count){
+        // Keep the remainder's stable cohort ID, make one new homogeneous cohort, never a new person.
+        const id='~career-split:'+s.epoch+':'+(s.revision+1);
+        if(!str(id)||s.cohorts.some(x=>x.id===id))return bad('split-id-unavailable');
+        c={...structuredClone(source),id,count:n};delete c.relocation;source.count-=n;source.revision++;
+        s.cohorts.push(c);
+      }
       reason=!old?'hire':old.id===offer.e.id&&offer.rank>old.careerRoles[c.job.roleKey].rank?'promotion':'transfer';to=key(offer.e.sector);
       Object.assign(ev,{qualificationVerified:true,employerVerified:true,city:c.city,districtId:c.districtId,sector:offer.e.sector,
         wagePerShift:offer.wage,currency:'联邦币',openings:offer.e.careerRoles[offer.roleKey].openings});break;
@@ -121,7 +130,7 @@ export function planCareerTransition(snapshot,intent){
   c.status=to;c.revision++;s.revision++;
   if(!valid(s))return bad('invariant-violation');
   return {ok:true,next:s,receipt:{scope:careerScope,formal:false,epoch:s.epoch,revision:s.revision,
-    cohortId:c.id,cohortRevision:c.revision,count:n,reason,from:before,to,city:c.city,districtId:c.districtId,
+    sourceCohortId:source.id,remainingSource:c===source?0:source.count,cohortId:c.id,cohortRevision:c.revision,count:n,reason,from:before,to,city:c.city,districtId:c.districtId,
     employerId:c.job?.employerId??null,roleKey:c.job?.roleKey??null,wageOffer:c.job?.wage??null,paid:0}};
 }
 const canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v;
