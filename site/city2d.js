@@ -6559,7 +6559,7 @@ function updateSilverBus(confirmedPhase=null){
    confirmedPhase,wallBefore:silverRide.wallAt,wallAfter:Date.now()});
   if(!Number.isFinite(held)){silverRide.waitingClock=true;return}
   phase=held;
-  const stamp=society?.npcWorldTime(),events=society?.tradeSnapshot()?.associations?.events;
+  const stamp=society?.npcWorldTime?.(),events=society?.tradeSnapshot?.()?.associations?.events;
   const crosstownRideClosures=cross?.owns(silverRide.key)?(Number.isFinite(stamp)&&Array.isArray(events)?
    events.map(event=>assemblyBounds(event,stamp)).filter(Boolean):null):[];
   if(cross?.owns(silverRide.key)){
