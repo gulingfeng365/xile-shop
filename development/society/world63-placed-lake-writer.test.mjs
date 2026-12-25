@@ -42,8 +42,16 @@ test('private placed service executes actual writer clock and motion near SQLite
  });
  const env={...raw,WORLD63_ISOLATED_SCOPE_KEY:key,WORLD63_ISOLATED_LAKE_WRITER:'placed-d1-v1',WORLD63_PRIVATE_SIM_DB:service,WORLD63_ISOLATED_SCENE_DB:transport(registry,()=>8)};
  const executor=createPlacedLakeExecutor((ctx,scoped)=>new IndependentLakeOwner(ctx,scoped));
- let saved=null,calls=0;const binding={fetch:async req=>{
+ let saved=null,calls=0,liveRead=false;const binding={fetch:async req=>{
   await pause(40);saved=req.clone();
+  if(!liveRead){
+   const origin='https://isolated-motion.internal',headers={origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63'};
+   const get=await owner.fetch(new Request(origin+lakePath,{headers}));
+   assert.equal(get.status,200,await get.clone().text());assert.equal((await get.json()).running,true);
+   assert.equal(owner.lakeBusy,true,'read must not unlock active placed writer');
+   const post=await owner.fetch(new Request(origin+lakePath,{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify({op:'steer',direction:'north',sequence:cursor().seq})}));
+   assert.equal(post.status,409);liveRead=true;
+  }
   const res=await acceptPlacedLakeTick(req,env,b=>{calls++;return executor(b,env,{})});
   await pause(40);return res
  }};
@@ -54,7 +62,7 @@ test('private placed service executes actual writer clock and motion near SQLite
  const initial=cursor(),tick=owner.tick.bind(owner);
  owner.tick=async run=>{
   const before=cursor(),result=await tick(run),after=cursor();
-  if(result.ok&&!result.skip){frames.push({steps:result.steps,dt:after.motion_ms-before.motion_ms,moved:after.y<before.y});timings.push(owner.lakeTiming);owner.lakeRun=null}
+  if(result.ok&&!result.skip){frames.push({steps:result.steps,dt:after.motion_ms-before.motion_ms,moved:after.y<before.y});timings.push(owner.lakeTiming);if(result.zone==='deep')owner.lakeRun=null}
   return result
  };
  const rogue=await acceptPlacedLakeTick(new Request('https://isolated-lake-writer.internal/v1/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),env,()=>{throw Error('must not execute')});
@@ -69,7 +77,7 @@ test('private placed service executes actual writer clock and motion near SQLite
  const receipts=db.prepare("SELECT world_ms FROM society_receipts WHERE request_id LIKE 'lake:%' ORDER BY version").all();
  assert.equal(receipts.length,frames[0].steps);
  assert.ok(receipts.slice(1).every((r,i)=>r.world_ms-receipts[i].world_ms>=150&&r.world_ms-receipts[i].world_ms<=375));
- assert.equal(calls,1,'one placed request commits the whole bounded window');assert.ok(ages.every(a=>a>=0&&a<=100));assert.equal(new Set(samples).size,samples.length);
+ assert.equal(calls,1,'one placed request commits the whole bounded window');assert.equal(liveRead,true);assert.ok(ages.every(a=>a>=0&&a<=100));assert.equal(new Set(samples).size,samples.length);
  assert.ok(timings.every(t=>t.serviceRoundTripMs>=80&&t.sampleRoundTripMs<100&&t.batchRoundTripMs<100));
  const after=cursor(),last=saved.clone(),oldCalls=calls;
  const tampered=new Request(last.url,{method:'POST',headers:last.headers,body:(await last.text()).replace('"direction":"north"','"direction":"south"')});

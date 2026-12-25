@@ -155,7 +155,7 @@ function batchMeta(results){
 }
 export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  return class IndependentLakeOwner extends Base{
- constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false;this.lakeDiagnostic=null;this.lakeTiming=null;this.lakeRecovery=null}
+ constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false;this.lakeReadBusy=false;this.lakeDiagnostic=null;this.lakeTiming=null;this.lakeRecovery=null}
  enabled(){return this.outer.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'&&!!this.outer[isolatedD1ClockAuthority]}
  async prepareLake(session){
   if(!await this.init())return null;
@@ -298,6 +298,13 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     if(r.assist==='ashore'||r.zone==='dry'&&run.wet){reason='ashore';break}
     if(r.zone!=='dry')run.wet=true;
     if(r.windowError){reason=r.windowError;break}
+    if(placedLakeEnabled(this.outer)){
+     // A placed request can be much longer than a local tick. Complete
+     // one directional window on dry/shore so the next actual command
+     // can immediately be accepted; deep-water hold/help remains live.
+     if(r.zone!=='deep'&&!run.help){reason='window-ended';break}
+     run.nextStart=performance.now()+350;
+    }
    }
   }catch{reason='lake-tick-unavailable'}
   finally{if(this.lakeRun===run){this.lakeRun=null;this.lakeReason=reason}}
@@ -311,8 +318,13 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   }
   if(u.origin!=='https://isolated-motion.internal'||u.search||req.headers.get('X-Xile-Map-Mode')!=='national-63')return fail('invalid-lake-intent',400);
   if(!['GET','POST'].includes(req.method))return fail('method',405);
-  if(this.fencedBusy||this.lakeBusy)return fail('owner-busy');
-  this.lakeBusy=true;
+  // A remote window does not use local mutable map/foot state; permit
+  // a read-only authoritative snapshot while it is in flight without
+  // unlocking or changing the mutating owner. All POSTs remain serialized.
+  const inFlightRead=placedLakeEnabled(this.outer)&&req.method==='GET'&&this.lakeBusy&&
+    !!this.lakeRun&&!this.fencedBusy;
+  if(this.fencedBusy||this.lakeBusy&&!inFlightRead||inFlightRead&&this.lakeReadBusy)return fail('owner-busy');
+  if(inFlightRead)this.lakeReadBusy=true;else this.lakeBusy=true;
   try{
    const raw=token(req);if(!raw)return fail('session',403);
    const session=await hash(raw),q=await this.prepareLake(session);
@@ -327,7 +339,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
    const condition=sceneCondition(person,clock.worldMs,true);
    if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
-    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun?null:this.lakeTiming,recovery:this.lakeRun?null:this.lakeRecovery,assisting:!!this.lakeRun?.help||
+    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,timing:this.lakeRun&&!inFlightRead?null:this.lakeTiming,recovery:this.lakeRun?null:this.lakeRecovery,assisting:!!this.lakeRun?.help||
     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
    const m=await intent(req);if(!m)return fail('invalid-lake-intent',400);
    if(m.sequence!==from.seq)return fail('stale-control');
@@ -352,7 +364,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    }
    return reply({ok:true,running:true,sequence:from.seq},202)
   }catch{return fail('lake-unavailable',503)}
-  finally{this.lakeBusy=false}
+  finally{if(inFlightRead)this.lakeReadBusy=false;else this.lakeBusy=false}
  }
 }
 
