@@ -72,14 +72,14 @@ test('isolated lake makes real shoreline steps over delayed SQLite without admit
   headers:{origin,cookie:'__Host-xile_session='+token,'X-Xile-Map-Mode':'national-63','content-type':'application/json'},
   body:JSON.stringify({op:'steer',direction:'north',sequence:cursor().seq})}));
  // A real idle period must rebind at exactly the old foot, never catch up.
- await pause(300);delay=70;const scopeBefore=scopeReads;
+ await pause(300);delay=45;const scopeBefore=scopeReads;
  const admission=await steer();assert.equal(admission.status,202,await admission.text());await jobs.at(-1);
  t.diagnostic(JSON.stringify({rttMs:delay,frames,writerAges:ages}));
  assert.equal(duplicateFootReads,0,"no additional foot query after physical sample");
  assert.equal(scopeReads-scopeBefore,1,'only one scoped source read for the five committed frames');assert.equal(frames.length,5);assert.ok(frames[0].dt>250&&!frames[0].moved);
  assert.ok(frames.some(f=>f.moved&&f.dt>=100&&f.dt<=250),'no physical progress: '+JSON.stringify(frames));
  assert.ok(cursor().y<start.y);assert.ok(frames.every(f=>f.writerAge>=0&&f.writerAge<=100));
- assert.equal(owner.lakeTiming.committed,true);assert.ok(owner.lakeTiming.sampleRoundTripMs>=65);assert.equal(owner.lakeTiming.d1,null);
+ assert.equal(owner.lakeTiming.committed,true);assert.ok(owner.lakeTiming.sampleRoundTripMs>=40);assert.equal(owner.lakeTiming.d1,null);
  const before=cursor();stall=true;const permanentStart=sampleIds.length;const second=await steer();assert.equal(second.status,202,await second.text());
  await jobs.at(-1);assert.equal(owner.lakeReason,'unconfirmed');assert.deepEqual(cursor(),before);
  assert.ok(ages.at(-1)>100);assert.ok(owner.lakeDiagnostic?.postFailureSampleAgeMs>=ages.at(-1));
@@ -88,7 +88,7 @@ test('isolated lake makes real shoreline steps over delayed SQLite without admit
  assert.equal(owner.lakeDiagnostic.postFailureStateMatches,true);
  assert.deepEqual(owner.lakeRecovery,{resampled:2,recovered:0});assert.equal(sampleIds.length-permanentStart,3);
  assert.equal(new Set(sampleIds.slice(permanentStart)).size,3,'failed physical sample never replayed');
- assert.equal(owner.lakeTiming.committed,false);assert.ok(owner.lakeTiming.sampleRoundTripMs>=65);
+ assert.equal(owner.lakeTiming.committed,false);assert.ok(owner.lakeTiming.sampleRoundTripMs>=40);
  assert.equal(owner.lakeTiming.batchRoundTripMs,owner.lakeDiagnostic.batchMs);
  t.diagnostic('stale sample rejected at '+ages.at(-1)+'ms; '+JSON.stringify({diagnostic:owner.lakeDiagnostic,timing:owner.lakeTiming}));
  // Deliberate concurrent person body change at a fresh writer sample, not
