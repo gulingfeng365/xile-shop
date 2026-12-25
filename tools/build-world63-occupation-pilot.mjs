@@ -50,7 +50,10 @@ if(result.outputFiles.length!==1||!js||Object.values(result.metafile.outputs).so
 const imports=Object.keys(result.metafile.inputs).sort();
 // esbuild keeps the browser cache-busting ?v=... suffix as a distinct module identity.
 // Audit that it resolves to the same pinned source blob, without rewriting official imports.
-const inputs=[...new Set(imports.map(k=>k.replace(/\?v=[a-zA-Z0-9._-]+$/,'')))].sort();
+const generated=imports.filter(k=>k==='<define:globalThis.process>');
+// esbuild materializes the explicit constant object above as one virtual module.
+// Record this known generated input separately; all other inputs require an exact Git blob.
+const inputs=[...new Set(imports.filter(k=>!generated.includes(k)).map(k=>k.replace(/\?v=[a-zA-Z0-9._-]+$/,'')))].sort();
 if(inputs.length!==Object.keys(loaded).length||inputs.some(k=>!loaded[k]||k.includes('.test.')||k.includes('sqlite')||k.includes('node:')))
  throw Error('unverified/nonportable input graph');
 if(js.text.includes('node:sqlite'))throw Error('Node-only dependency in worker bundle');
@@ -69,8 +72,8 @@ try{
     typeof mod.approvedTrialCity2Bootstrap!=='symbol'||scope.cities!==63||scope.population!==25000000)throw Error('operator bootstrap smoke failed');
  }
 }finally{if(old!==undefined)process.env.CITY_NATIONAL=old}
-const manifest={format:'world63-pilot-worker-build-v1',git:head,esbuild:esbuild.version,target:'es2022',platform:'browser',buildTarget:target,
+const manifest={format:'world63-pilot-worker-build-v1',git:head,buildToolGitBlob:sha1blob(readFileSync(fileURLToPath(import.meta.url))),esbuild:esbuild.version,target:'es2022',platform:'browser',buildTarget:target,
  nationalCompileFlag:'CITY_NATIONAL=1',entry,scope,bytes:js.contents.length,sha256:sha256(js.contents),
- inputs:Object.fromEntries(inputs.map(k=>[k,loaded[k]])),moduleImports:imports,externalImports:[]};
+ inputs:Object.fromEntries(inputs.map(k=>[k,loaded[k]])),moduleImports:imports,generatedInputs:Object.fromEntries(generated.map(k=>[k,'{"env":{"CITY_NATIONAL":"1"}}'])),externalImports:[]};
 writeFileSync(output,js.contents,{flag:'wx'});writeFileSync(output+'.manifest.json',JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify({output,bundle:manifest.sha256,size:manifest.bytes,inputs:inputs.length,scope,git:head}));
