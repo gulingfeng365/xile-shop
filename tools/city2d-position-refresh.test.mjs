@@ -103,3 +103,27 @@ test('a missing hall or expired cabin must never turn a room point into a nation
   assert.deepEqual(check(id,{streetX:7893290,streetY:8346600}),[7893290,8346600]);
  }
 });
+
+test('a confirmed pending rail arrival restores the destination hall before old cabin or origin',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+ const {checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival,railMotionProtocol}=await import('../site/city2d-rail-resume.js');
+ const source=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const code=source.slice(source.indexOf('function resumeStreetView('),source.indexOf('// Capture the latest physics position'));
+ const first={scene:'indoor',locationId:'metro-1',floor:1,x:420,y:245};
+ const arrivalPose={scene:'indoor',locationId:'metro-2',floor:1,x:420,y:470};
+ const sessionStorage=store(),tab=()=>sessionStorage;
+ const line={name:'G102',mode:'高铁',path:['west','east'],seconds:100};
+ const journey={id:'ride',generation:1,line:'G102',from:'west',to:'east',departedAt:1000,departMotion:10,arriveMotion:100010,motionProtocol:railMotionProtocol};
+ const me={cid:'role',generation:1,railHistory:[{id:'ride',generation:1,line:'G102',from:'west',to:'east',departedAt:1000,arrivedAt:150000}]};
+ checkpointRailArrival(tab,scope,journey,me,line);
+ let saved=first;
+ const state={mapEntryPainted:false,visualScope:scope,lastSafeStreet:null,society:{visualReturnScope:()=>scope,tradeSnapshot:()=>({me})},
+  visualReturn:{observe:()=>first,pose:()=>saved,locked:()=>false},sessionStorage,
+  world:{at:()=>({key:2,terminal:{name:'east'},stops:{'metro-2':[2000,3000]}})},
+  transportStops:new Map([['east',{i:1,j:2}]]),transportLines:[line],width:1000,originY:j=>j*1000,
+  readBoardedRide:()=>null,stableStreetView:()=>true,confirmedPendingRailArrival,clearPendingRailArrival,
+  applySavedPose:pose=>{saved=pose;return true},savedRailArrivalPose:id=>saved.locationId===id};
+ assert.equal(runInNewContext(code+'\nresumeStreetView()',state),true);
+ assert.deepEqual(JSON.parse(JSON.stringify(saved)),arrivalPose);
+ assert.equal(confirmedPendingRailArrival(tab,scope,me,[line]),null);
+});

@@ -9,7 +9,7 @@ import {connections,terminals,railAxes,ordinaryRailGate} from '../../site/city2d
 import {metro2Gate} from '../../site/city2d-corridors.js';
 import {consist} from '../../site/city2d-terminal.js';
 import {trainPosition} from '../../site/city2d-alignment.js';
-import {railwayPassage,railwayElapsed,railMotionProtocol} from '../../site/city2d-rail-resume.js';
+import {railwayPassage,railwayElapsed,railMotionProtocol,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from '../../site/city2d-rail-resume.js';
 
 for(const [service,mode,door,other] of [['G102','高铁',metro2Gate,'K102'],['K102','普通铁路',ordinaryRailGate,'G102']])
 for(const reverse of [false,true])
@@ -94,6 +94,12 @@ test(`official ${service} ${reverse?'return':'outbound'} continues across two se
  assert.equal((await req(refresh,{...arrive,journey:'different-trip',request:'different-arrival'})).status,409);
  assert.equal((await req(stranger.token,arrive)).status,409);
  // A second session can confirm the same arrival under a different request ID.
+ // Keep only a same-tab marker before sending arrival; losing the
+ // response does not turn the marker into a fabricated arrival.
+ const pending=new Map(),storage=()=>({getItem:k=>pending.get(k)??null,setItem:(k,v)=>pending.set(k,v),removeItem:k=>pending.delete(k)});
+ const scope='a'.repeat(64);
+ assert.equal(checkpointRailArrival(storage,scope,auth,arrivedView.me,line),true);
+ assert.equal(confirmedPendingRailArrival(storage,scope,arrivedView.me,connections),null);
  const competing={...arrive,request:arrive.request+'-second'};
  const replies=await Promise.all([req(refresh,arrive),req(rider.token,competing)]);
  assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
@@ -107,6 +113,18 @@ test(`official ${service} ${reverse?'return':'outbound'} continues across two se
  assert.equal(arrived.me.railHistory[0].to,to);
  assert.equal((await (await req(winner===0?rider.token:refresh,accepted)).json()).replay,true);
  assert.deepEqual((await get(rider.token)).me.railHistory,arrived.me.railHistory);
+ // Simulate refresh immediately after the SQLite transaction commits,
+ // dropping the original response before frontend arrive() has run.
+ const refreshed=await get(refresh);
+ assert.deepEqual(confirmedPendingRailArrival(storage,scope,refreshed.me,connections),{id:auth.id,to,mode});
+ assert.deepEqual(confirmedPendingRailArrival(storage,scope,refreshed.me,connections),{id:auth.id,to,mode});
+ clearPendingRailArrival(storage);
+ assert.equal(confirmedPendingRailArrival(storage,scope,refreshed.me,connections),null);
+ for(const changed of [{cid:'other-role'},{generation:3},{railHistory:[{...refreshed.me.railHistory[0],to:from}]}]){
+  checkpointRailArrival(storage,scope,auth,arrivedView.me,line);
+  assert.equal(confirmedPendingRailArrival(storage,scope,{...refreshed.me,...changed},connections),null);
+ }
+
  assert.deepEqual(db.prepare('SELECT delta FROM society_receipts WHERE actor=? ORDER BY version').all(rider.id).map(r=>r.delta),[0,0]);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(rider.id).deposit,123);
 });
