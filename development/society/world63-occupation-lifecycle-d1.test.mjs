@@ -113,3 +113,27 @@ test('native Cloudflare D1: seed, crash/retry, exact CAS, cross-batch lifecycle,
  assert.equal((await formal.prepare('SELECT version FROM society_world').first()).version,3086);
 });
 
+
+test('native lifecycle dedicated schema rejects any foreign owner view before seed and atomically during event batch',async t=>{
+ const local=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},workers:[{config:{
+  name:'local-lifecycle-view-guard',compatibilityDate:'2025-04-01',manifest:{mainModule:'offline.mjs',modules:{'offline.mjs':{type:'esm',contents:'export default {fetch(){return new Response("offline only")}}'}}},
+  env:{POPLIFE:{type:'d1',id:'33333333-3333-4333-8333-333333333339',dev:{remote:false}}}
+ }}]});t.after(()=>local.dispose());
+ const db=await local.getD1Database('POPLIFE');await db.batch(schema.map(x=>db.prepare(x)));
+ const count=async tbl=>(await db.prepare('SELECT count(*) n FROM '+tbl).first()).n;
+ const name='PoP_PiLoT_ClInIc_OwNeR';
+ await db.prepare('CREATE VIEW '+name+' AS SELECT 1 AS canary').run();
+ const rejected=await initializeD1PopulationBatchPilot(db,config,boot);
+ console.log(JSON.stringify({stage:'unapproved foreign owner view before seed',result:rejected.ok,markerRows:await count('pop_lifecycle_meta')}));
+ assert.equal(rejected.ok,false);assert.equal(await count('pop_lifecycle_meta'),0);
+ await db.prepare('DROP VIEW '+name).run();must(await initializeD1PopulationBatchPilot(db,config,boot));
+ let clock=raw(2,year);const opts={...config,readAuthoritativeClock:()=>clock};
+ const owner=await openD1PopulationBatchOwner(db,opts,permit);assert.ok(owner);
+ const q=batch('view-race',0,[evt('pilot-student','age')]);must(await owner.enqueue(q,permit));
+ const raced=await openD1PopulationBatchOwner(makeWrapper(db,null,stmts=>[db.prepare('CREATE VIEW '+name+' AS SELECT 1 AS canary'),...stmts]),opts,permit);
+ assert.ok(raced);assert.equal((await raced.advance(q.batchId,0,1,permit)).reason,'event-transaction-conflict');
+ assert.equal(await count('pop_lifecycle_events'),0);assert.equal(await count('pop_lifecycle_sources'),0);
+ assert.equal((await db.prepare('SELECT count(*) n FROM sqlite_master WHERE lower(name)=lower(?)').bind(name).first()).n,0);
+ assert.equal(must(await owner.read(permit)).revision,0);assert.equal(must(await owner.inspect(q.batchId,permit)).applied,0);
+ const done=must(await owner.advance(q.batchId,0,1,permit));assert.equal(done.applied,1);assert.equal(done.summary.population,25000000);
+});
