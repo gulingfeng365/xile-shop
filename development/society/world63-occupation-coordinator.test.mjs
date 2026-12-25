@@ -59,3 +59,10 @@ test('replay uses actual receipt before checking changing identity and forbids r
  f.setReceipt(null);f.person.employmentStatus='unemployed';f.economy.applyTransition=async()=>({ok:true,formal:false,populationRevision:1});
  assert.equal((await f.c.seekWork(null,scope,{requestId:'r2',selection:f.id})).state,'placed-awaiting-identity-binding');
 });
+
+test('thrown DB errors and unexpected formal results fail closed without internal details',async()=>{
+ const f=fixture();f.economy.applyTransition=async()=>{throw Error('secret SQL or backend detail')};
+ assert.deepEqual(await f.c.seekWork(null,scope,{requestId:'r4',selection:f.id}),{ok:false,formal:false,reason:'pilot-store-unavailable'});
+ f.economy.applyTransition=async()=>({ok:true,formal:true,assignmentId:'unexpected'});
+ assert.equal((await f.c.seekWork(null,scope,{requestId:'r5',selection:f.id})).reason,'unexpected-ledger-result');
+});
