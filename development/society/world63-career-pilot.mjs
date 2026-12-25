@@ -133,3 +133,25 @@ export function resumePilotRemainder(economy,pilot,decision,receipt){
  pinned['employed:'+r.to.slice(9)]+=r.count;
  return {...pilot,done:false,group:{...g,pinned},cohort:next,actualWorkers:0};
 }
+
+// Optional naming of ONE already-placed synthetic participant. Civil proof alone cannot
+// create assignment authority; caller must separately approve the exact CID / mapping.
+export function pilotNamedAttachCommand(economy,civil,pilot,hired,{mapping,principal,requestId,authorityId,assignmentId}={}){
+ const m=mapping,r=hired?.receipt;
+ if(!pilot?.ok||pilot.syntheticOnly!==true||!r||r.formal!==false||r.reason!=='hire'||!m||m.approved!==true||
+   m.syntheticOnly!==true||!str(assignmentId)||!str(principal)||!str(requestId)||!str(authorityId)||
+   m.approvalId!==pilot.approvalId||m.employerId!==r.employerId||m.roleKey!==r.roleKey||
+   !m.employerId?.startsWith('pilot:'+pilot.approvalId+':'))return null;
+ const h=civil.head(),person=civil.read(m.index);
+ if(!h||!person||person.scope!=='synthetic-occupation-npc-pilot-v1'||person.synthetic!==true||
+   person.formal!==false||person.civilVerified!==true||h.epochId!==m.epochId||
+   h.worldVersion!==m.worldVersion||person.epochId!==m.epochId||person.cid!==m.cid||
+   !person.cid?.startsWith('npc-pilot:')||person.generation!==m.generation||person.revision!==m.identityRevision||
+   person.workplace?.firmId!==m.fixtureFirmId||person.workplace.city!==pilot.group.city||
+   person.workplace.districtId!==pilot.group.districtId||person.workplace.sector!==m.sector||
+   r.to!==key(m.sector)||person.homeDistrictId!==pilot.group.districtId)return null;
+ const g=economy.population(pilot.group.city,pilot.group.districtId),q=economy.quote(m.employerId,m.roleKey);
+ if(!g||!q||q.formal!==false||q.evidence.sector!==m.sector||q.plannedPlacements<=q.namedRehearsalAssignments)return null;
+ return {principal,requestId,authorityId,assignmentId,cid:person.cid,generation:person.generation,
+    expectedGroupRevision:g.revision,target:{employerId:m.employerId,roleKey:m.roleKey,expectedRevision:q.employerRevision}};
+}
