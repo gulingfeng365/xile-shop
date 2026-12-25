@@ -11,6 +11,7 @@ import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
 import {continuousIsolatedWalkDispatch} from './world63-isolated-continuous-walk.mjs';
+import {withShoreProvenance,isolatedOwnerName,scheduledShoreStart} from './world63-isolated-shore-scene.mjs';
 const Owner=withIndependentLake(withIndependentAutoArrival(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))))));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  constructor(ctx,env){
@@ -19,8 +20,9 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
   const dispatch=scoped[isolatedD1ClockAuthority]?
    (scoped.WORLD63_ISOLATED_CONTINUOUS_WALK==='bounded-writer-walk-v1'?continuousIsolatedWalkDispatch(owner):independentOwnerDispatch(owner)):owner;
   this.dispatch=dispatch;
+  const gate=withShoreProvenance(dispatch,scoped);
   this.proof=withExclusiveIsolationProof({async fetch(req){
-   const res=await dispatch.fetch(req);
+   const res=await gate.fetch(req);
    if(!scoped[isolatedD1ClockAuthority])return res;
    const payload=await res.json();
    // Explicitly tell authorized client that these positions use a distinct
@@ -35,12 +37,16 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  fetch(req){return this.proof.fetch(req)}
  alarm(){return this.dispatch.alarm?this.dispatch.alarm():this.owner.alarm()}
 }
-export default {async fetch(req,env){
+export default {async scheduled(event,env){
+  const result=await scheduledShoreStart(event,env);
+  if(!result.ok&&result.code!=='disabled-or-not-scheduled')throw Error(result.code)
+ },async fetch(req,env){
  try{
   if(env.WORLD63_EXCLUSIVE_ROLLOUT!=='single-pilot-isolated-v1'||env.XILE_DB||
     new URL(req.url).origin!=='https://isolated-motion.internal')return new Response('not-open',{status:404});
   const ns=env.WORLD63_EXCLUSIVE_OWNER;
   if(!ns?.idFromName||!ns?.get)return new Response('owner-unavailable',{status:503});
-  return await ns.get(ns.idFromName('apricot-north-exclusive-v1')).fetch(req)
+  const name=isolatedOwnerName(env);if(!name)return new Response('not-open',{status:404});
+  return await ns.get(ns.idFromName(name)).fetch(req)
  }catch{return new Response('owner-unavailable',{status:503})}
 }};
