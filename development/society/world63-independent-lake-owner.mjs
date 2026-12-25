@@ -1,6 +1,7 @@
 // Dedicated isolated-D1 lake patrol. The normal realm clock and lake paths
 // remain unchanged. An established owner foot and exact closed roster are
 // mandatory, never a coordinate from HTTP. No production bindings/teleport.
+import {placedLakeEnabled,sendPlacedLakeTick} from './world63-placed-lake-writer.mjs';
 import {LatencyFencedExclusiveOwner} from './world63-exclusive-latency-step.mjs';
 import {isolatedD1ClockAuthority} from './world63-isolated-independent-clock.mjs';
 import {declaredIsolatedRoster} from './world63-exclusive-isolated-owner.mjs';
@@ -177,6 +178,14 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  // Only a true physical D1 tick can alter life, foot or assistance state.
  // A gap is a frozen pose rebind, never retroactive water exposure.
  async tick(run){
+  if(placedLakeEnabled(this.outer)){
+   const v=await sendPlacedLakeTick(this.outer,run);
+   if(!v.result)return v;
+   this.lakeDiagnostic=v.diagnostic;this.lakeTiming=v.timing;return v.result
+  }
+  return this.localLakeTick(run)
+ }
+ async localLakeTick(run){
   // A successful prior atomic write supplies precisely the next expected
   // cursor and person bytes. It is scoped to this active run only. Reuse
   // avoids three network reads per frame, while the unchanged writer CAS
@@ -190,6 +199,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   const sampleReturn=performance.now();
   if(!c?.ok||c.d1Proof?.domain!==a.domain||c.d1Proof?.epoch!==from.epoch||c.revision!==from.revision||
     c.worldMs<from.processed)return {ok:false,code:'lake-clock-unavailable'};
+  if(c.motionMs<run.input.at)return {ok:false,code:'lake-control-clock-regressed'};
   const dt=c.motionMs-from.motion_ms;
   if(dt<100)return dt<0?{ok:false,code:'clock-regressed'}:{ok:true,skip:true};
   const direction=dt>250?'resume':run.help?'help':c.motionMs-run.input.at<=1000?run.input.direction:'hold';
@@ -310,7 +320,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    const water=lakeFooting(tile,from.x,from.y);
    const res=await this.outer.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
    if(!res.ok)return fail('lake-clock-unavailable');
-   const clock=await res.json();
+   let clock=await res.json();
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
    const condition=sceneCondition(person,clock.worldMs,true);
    if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
@@ -322,15 +332,24 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(m.op==='disconnect'){this.lakeRun=null;this.lakeReason='disconnected';return reply({ok:true,running:false})}
    if(m.op==='help'&&!water)return fail('not-in-water');
    if(approach&&m.direction!==approach.direction)return fail('park-approach-direction-required');
+   const prior=this.lakeRun,runId=prior?.runId??crypto.randomUUID();
+   if(!prior&&placedLakeEnabled(this.outer)){
+    const p=await sendPlacedLakeTick(this.outer,{runId,session,sequence:from.seq,input:{direction:'hold',at:0},help:false},'prime');
+    if(!p.result?.ok)return fail(p.result?.code??p.code??'placed-writer-prime');
+    const next=await this.outer.WORLD_CLOCK.fetch(new Request('https://xn--fjqs1p.shop/api/world/clock'));
+    if(!next.ok)return fail('lake-clock-unavailable');
+    const fresh=await next.json();
+    if(fresh.revision!==from.revision||fresh.motionMs<clock.motionMs||fresh.worldMs<clock.worldMs)return fail('lake-clock-regressed');
+    clock=fresh;
+   }
    const input={direction:m.direction??'hold',at:clock.motionMs};
-   const prior=this.lakeRun;
    if(prior){prior.input=input;if(m.op==='help')prior.help=true}
    // Only a new, fully authenticated command matching the committed sequence
    // may carry the existing live run into another request's bounded window.
    // GET never renews; re-use the deadline and due time, not a replayed dt.
    if(!prior||prior.attempts>=50&&performance.now()<prior.deadline){
     if(typeof this.ctx.waitUntil!=='function')return fail('no-scheduler',503);
-    const run={session,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
+    const run={session,runId,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
      !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:prior?.wet||!!water,
      attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000,committed:q,
      recoveries:prior?.recoveries??0,consecutiveRecoveries:prior?.consecutiveRecoveries??0,recovered:prior?.recovered??0};
