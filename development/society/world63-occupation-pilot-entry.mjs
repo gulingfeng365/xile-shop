@@ -9,6 +9,10 @@ export function occupationPilotBuildScope(){
  const p=occupationCapacityPlan();
  return {formal:false,scope:p.scope,cities:p.cities.length,districts:p.cities.reduce((n,c)=>n+c.occupations[0].districts.length,0),population:p.totalPopulation};
 }
+// The reproducible build verifies bootstrap geometry in a separate compiler pass,
+// then embeds only the approved immutable manifest. Source-level Node/QA imports
+// without that lexical build constant still perform the original validation.
+const compiledPrepared=typeof __XILE_POP_RUNTIME_MANIFEST__==='undefined'?null:__XILE_POP_RUNTIME_MANIFEST__;
 const mode='isolated-nonplayer-v1';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Referrer-Policy':'no-referrer'};
 const reply=(status,error,extra={})=>Response.json({error},{status,headers:{...headers,...extra}});
@@ -48,7 +52,7 @@ export function createTrialCity2OccupationPilotGateway({authorize,readPilotClock
    if(!await markerAdmitted(db,pilotId,epoch))return hidden();
    // Independent geometry/manifest validation, no D1 writes or civil bootstrap.
    if(!gateway){
-   const prepared=prepareTrialCity2Bootstrap();
+   const prepared=compiledPrepared??prepareTrialCity2Bootstrap();
    if(!prepared.ok||prepared.scope.pilotId!==pilotId||prepared.scope.epoch!==epoch||prepared.scope.mode!==mode)return hidden();
    const manifest={...prepared.scope,syntheticOnly:true,formal:false,localIds:prepared.proofs.map(p=>p.localId),policy:prepared.manifest,
      modelCopyDistrictId:prepared.modelCopyDistrictId,physicalMapWorksite:prepared.physicalMapWorksite,
@@ -57,6 +61,12 @@ export function createTrialCity2OccupationPilotGateway({authorize,readPilotClock
    }
   }
   preauthorized.set(request,uid);
-  try{return await gateway(request,env)}finally{preauthorized.delete(request)}
+  try{
+   const response=await gateway(request,env);
+   if(response.status!==200)return response;
+   const h=new Headers(response.headers);
+   h.set('X-Xile-Pilot-Manifest',compiledPrepared?'embedded-build-v1':'runtime-verified-v1');
+   return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h});
+  }finally{preauthorized.delete(request)}
  };
 }
