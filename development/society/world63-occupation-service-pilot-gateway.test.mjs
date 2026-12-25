@@ -24,6 +24,11 @@ async function fixture(t,kind){
  primary.exec("CREATE TABLE pop_pilot_meta(pilot_id TEXT,epoch TEXT,mode TEXT);INSERT INTO pop_pilot_meta VALUES('trial-city2','synthetic.pop.city2.v1','isolated-nonplayer-v1');CREATE TABLE payroll_canary(n INTEGER);INSERT INTO payroll_canary VALUES(12)");
  const approval={approved:true,kind,proofId:'operator-approved-fixture',...m.scope,selection:m.selection};
  assert.equal((await bootstrapApprovedOccupationServicePilot(db,kind,approval,null)).ok,false);
+ const opposite=kind==='clinic'?'Pop_Pilot_Cleaning_Probe':'Pop_Pilot_Clinic_Probe';
+ s.exec('CREATE TABLE '+opposite+'(n INTEGER)');
+ assert.equal((await bootstrapApprovedOccupationServicePilot(db,kind,approval,approvedServicePilotBootstrap)).ok,false);
+ assert.equal(s.prepare('SELECT COUNT(*) n FROM pop_pilot_identity_records').get().n,0);
+ s.exec('DROP TABLE '+opposite);
  assert.equal((await bootstrapApprovedOccupationServicePilot(db,kind,{...approval,selection:'local-1-2-3'},approvedServicePilotBootstrap)).ok,false);
  const boot=await bootstrapApprovedOccupationServicePilot(db,kind,approval,approvedServicePilotBootstrap);assert.ok(boot.ok,boot.reason);
  const n=t=>s.prepare('SELECT count(*) n FROM '+t).get().n;
@@ -40,8 +45,10 @@ async function fixture(t,kind){
   const res=await (opts.off?off:handler)(req,{...env,...opts.env});return {status:res.status,value:await res.json()};
  }
  let serial=0;
+ const mix=()=>s.exec('CREATE VIEW '+opposite+' AS SELECT 1 AS n');
+ const unmix=()=>s.exec('DROP VIEW '+opposite);
  const perform=async(action,requestId='srv_action_'+String(++serial).padStart(10,'0'))=>send({action,requestId,selection:m.selection});
- return {m,s,db,formal,primary,n,send,perform,env};
+ return {m,s,db,formal,primary,n,send,perform,env,mix,unmix};
 }
 async function reachDuty(f){
  let r=await f.send();assert.equal(r.status,200);assert.ok(r.value.ok,JSON.stringify(r.value));assert.deepEqual(r.value.capabilities,['seek-work']);assert.equal(r.value[f.m.kind],null);
@@ -69,6 +76,7 @@ test('protected clinic actual initial-only bootstrap, exact auth/role/DB gates, 
  for(const extra of [{role:'cleaning'},{price:0},{clock:0},{proof:{}},{x:420}])assert.equal((await f.send({action:'seek-work',requestId:'seek_forbidden_0001',selection:f.m.selection,...extra})).status,400);
  assert.equal((await f.send({action:'seek-work',requestId:'wrong_worker_0001',selection:'local-10631-10692-0'})).value.ok,false);
  assert.equal(f.n('pop_pilot_economy_receipts'),0);
+ f.mix();assert.equal((await f.send()).value.ok,false);assert.equal((await f.perform('seek-work')).value.ok,false);assert.equal(f.n('pop_pilot_economy_receipts'),0);f.unmix();
  let r=await reachDuty(f);assert.deepEqual(r.capabilities,['patient-start']);assert.equal(r.carePrice,12);assert.equal(r.doctorSelection,f.m.selection);assert.equal(r.clinic.careReady,false);
  assert.equal((await f.perform('care')).value.ok,false);
  let a=await f.perform('patient-start');assert.ok(a.value.clinic?.ok,JSON.stringify(a.value));assert.equal(a.value.scope,'isolated-nonplayer-v1');assert.equal(a.value.pilot,undefined);
@@ -82,6 +90,7 @@ test('protected clinic actual initial-only bootstrap, exact auth/role/DB gates, 
 });
 test('protected cleaner actual candidate-only bootstrap, approved role hire, physical clean and waste giving through one gateway',async t=>{
  const f=await fixture(t,'cleaning');assert.equal((await f.perform('care')).status,400);
+ f.mix();assert.equal((await f.send()).value.ok,false);assert.equal((await f.perform('seek-work')).value.ok,false);assert.equal(f.n('pop_pilot_economy_receipts'),0);f.unmix();
  let r=await reachDuty(f);assert.deepEqual(r.capabilities,['cleaning-start']);assert.equal(r.career.roleLabel,'保洁员');
  let a=await f.perform('cleaning-start');assert.ok(a.value.ok,JSON.stringify(a.value));
  for(let i=0;i<20&&a.value.cleaning.worker.phase!=='cleaning-ready';i++){a=await f.perform('cleaning-walk');assert.ok(a.value.ok,JSON.stringify(a.value));}
