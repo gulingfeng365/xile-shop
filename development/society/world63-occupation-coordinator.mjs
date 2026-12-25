@@ -43,7 +43,7 @@ export function createPilotOccupationCoordinator({openEconomy,readPilotIdentity,
    if(!map?.ok||!validProof(person,map,scope,selection))return fail('map-or-civil-evidence-mismatch');
    const existing=await economy.readAssignmentForPilot('local-assignment:'+selection);
    if(existing){
-     if(existing.formal!==false||existing.epoch!==scope.epoch||existing.cid!==person.cid||existing.generation!==person.generation||
+     if(existing.formal!==false||existing.epoch!==scope.epoch||existing.cid!==person.cid||existing.generation!==person.generation||existing.identityRevision!==person.identityRevision||
         existing.active!==true)return fail('assignment-identity-mismatch');
      return {ok:true,person,map,existing};
    }
@@ -74,7 +74,8 @@ export function createPilotOccupationCoordinator({openEconomy,readPilotIdentity,
    const x=await prepare(db,scope,selection,economy);if(!x.ok)return x;
    if(x.existing)return {ok:true,formal:false,state:'employed-in-pilot',localId:selection,name:x.map.mapIdentity.name,
       assignmentId:x.existing.assignmentId,populationRevision:x.existing.populationRevision,
-      offer:null,actualWagesPaid:0};
+      jobLabel:occupationRole({sector:x.existing.sector},x.existing.roleKey)?.title??null,
+      wageOffer:x.existing.wagePerShift,currency:x.existing.currency,offer:null,actualWagesPaid:0};
    const {decision,person,pilot,config,map}=x,r=decision?.receipt;
    return {ok:true,formal:false,localId:person.localId,name:map.mapIdentity.name,populationRevision:pilot.group.revision,
      state:decision.ok?'eligible-offer':'no-eligible-offer',
