@@ -11,7 +11,10 @@ import {blocker} from '../../site/city2d-geometry.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
 const original=Object.freeze([1,21,36]);
 const recovered=Object.freeze([0,1,5,21,28,31,36,51]);
-const rosterFor=version=>version===2?recovered:version===1?original:null;
+// Off by default. Unlike v1/v2 this is ONE independently surveyed evening actor, not a superset.
+const afterWork=Object.freeze([28]);
+const eveningDoors={work:'district-0-5:1',shop:'district-0-6:1',home:'road-966293246:1'};
+const rosterFor=version=>version===3?afterWork:version===2?recovered:version===1?original:null;
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const sameFields=(a,b,fields)=>fields.every(p=>a[p]===b[p]);
 const fields=['x','y','c','s','level','halfLength','halfWidth'];
@@ -22,12 +25,12 @@ const groups=['vehicles','parked','pedestrians','closures'];
 // No player table and no raw text, savings, private addresses or social data.
 // Positive positions require the surveyed base topology; do not guess around
 // later works, new frontages, absences, timetable overrides or group events.
-const sqlFor=indices=>`WITH sample(idx) AS (VALUES${indices.map(i=>`(${i})`).join(',')}), epoch AS (
+const sqlFor=(indices,evening=false)=>`WITH sample(idx) AS (VALUES${indices.map(i=>`(${i})`).join(',')}), epoch AS (
  SELECT request_id,world_ms,command FROM society_receipts WHERE actor='' AND delta=0 AND
  ((request_id='national-initial-world.formal.v1' AND version=1) OR
  (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1
 ), head AS MATERIALIZED(SELECT version,body FROM society_world WHERE singleton=1 AND version=?1)
-SELECT i.idx AS idx FROM head h CROSS JOIN epoch e CROSS JOIN sample i
+SELECT i.idx AS idx${evening?",json_extract(n.body,'$.plan.visit') AS choice":''} FROM head h CROSS JOIN epoch e CROSS JOIN sample i
 JOIN society_entities n ON n.kind='npcs' AND n.entity_id=CAST(i.idx AS TEXT)
 JOIN society_entities f ON f.kind='firms' AND f.entity_id=CAST(i.idx/5 AS TEXT)
 WHERE e.command='initial-national-world' AND (e.request_id||':'||e.world_ms)=?2
@@ -49,12 +52,18 @@ WHERE e.command='initial-national-world' AND (e.request_id||':'||e.world_ms)=?2
  AND NOT EXISTS(SELECT 1 FROM json_each(h.body,'$.development'))
  AND NOT EXISTS(SELECT 1 FROM society_entities g WHERE g.kind='firms' AND
   json_extract(g.body,'$.city')=0 AND json_array_length(g.body,'$.sites')>0)
+ ${evening?`AND json_extract(h.body,'$.now')>=?3-1000
+ AND json_type(n.body,'$.household')='integer' AND json_extract(n.body,'$.household')=11
+ AND json_type(n.body,'$.plan.visit')='text' AND json_extract(n.body,'$.plan.visit') IN ('home','clinic','visit')
+ AND EXISTS(SELECT 1 FROM society_entities store WHERE store.kind='firms' AND store.entity_id='6'
+  AND store.revision BETWEEN 1 AND h.version AND json_extract(store.body,'$.city')=0
+  AND json_extract(store.body,'$.sector')=6 AND json_type(store.body,'$.open')='true' AND json_extract(store.body,'$.sealed')=0)`:''}
  ORDER BY i.idx`;
 
 export function createCommuterFootReader(db,version=1){
  const indices=rosterFor(version);
  if(!indices)return async()=>null;
- const sql=sqlFor(indices);
+ const evening=version===3,sql=sqlFor(indices,evening);
  let map;
  return async function read(key,bounds){
   if(!national||!key||!nat(key.worldVersion)||!key.worldVersion||!nat(key.worldMs)||
@@ -62,25 +71,39 @@ export function createCommuterFootReader(db,version=1){
   if(bounds&&(!['left','top','right','bottom'].every(k=>Number.isFinite(bounds[k]))||
     bounds.left>bounds.right||bounds.top>bounds.bottom))return null;
   try{
-   const rows=(await db.prepare(sql).bind(key.worldVersion,key.epoch,key.worldMs,
+   const census=async()=>(await db.prepare(sql).bind(key.worldVersion,key.epoch,key.worldMs,
     Math.floor(key.worldMs/shiftMs)).all()).results;
+   const rows=await census();
    if(rows?.length!==indices.length||rows.some((r,i)=>r.idx!==indices[i]))return null;
    const firms=[],bodies=[];
    map??=expand(region(simulate(0)),0,()=>{});
    for(const idx of indices){
     const p=identity('civic-'+idx),phase=routinePhase(p,key.worldMs).index;
-    if(phase!==0&&phase!==1&&phase!==7)return null; // other legs need separate route evidence
-    const f=firms[p.firm]??={open:true,sealed:0,crew:[]};f.crew[p.slot]={index:idx,id:p.id};
-    const q=locate(map,p,key.worldMs,firms);
+    if(evening){
+     if(phase<2||phase>5||(phase>=4&&rows[0].choice!=='home'))return null;
+    }else if(phase!==0&&phase!==1&&phase!==7)return null; // Other legs need separate route evidence.
+    const f=firms[p.firm]??={open:true,sealed:0,crew:[]};f.crew[p.slot]={index:idx,id:p.id,...(evening?{plan:{visit:rows[0].choice}}:{})};
+    const q=locate(map,p,key.worldMs,firms,{},evening);
     if(!q||q.id!==p.id||typeof q.room!=='string')return null;
+    if(evening){
+     const src=map.venues.get(q.room.split(':')[0]),dest=map.venues.get(q.entrance?.split(':')[0]);
+     // Only the mapped workplace, actual store, and its roster residence.
+     // No fallback to an unverified informal return/clinic/visitor path.
+     if(q.room!=='street'){
+      const room=phase===2?eveningDoors.work:phase===5?eveningDoors.home:eveningDoors.shop;
+      if(q.room!==room||(phase===5&&src?.use!=='residential'))return null;
+     }else if(!q.speech?.actuallyWalking||(phase===2?q.entrance!==eveningDoors.shop:
+       phase!==4||q.entrance!==eveningDoors.home||dest?.use!=='residential'))return null;
+    }
     if(q.room!=='street')continue;
-    if(!q.commuting||!Number.isFinite(q.x)||!Number.isFinite(q.y))return null;
+    if((!evening&&!q.commuting)||!Number.isFinite(q.x)||!Number.isFinite(q.y))return null;
     const tile=map.at(q.x,q.y);
     if(!tile||blocker('street',q.x,q.y,map,true)||pedestrianRoadPlace(tile,q.x,q.y)==='road')return null;
     if(bounds&&(q.x+extent<bounds.left||q.y+extent<bounds.top||
       q.x-extent>bounds.right||q.y-extent>bounds.bottom))continue;
     bodies.push({id:p.id,x:q.x,y:q.y,c:1,s:0,halfLength:extent,halfWidth:extent,level:'surface'});
    }
+   if(evening&&JSON.stringify(await census())!==JSON.stringify(rows))return null;
    return {...key,partition:'city0-roster-commuters-v'+version,complete:false,pedestrians:bodies};
   }catch{return null}
  };
