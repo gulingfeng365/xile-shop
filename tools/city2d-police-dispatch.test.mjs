@@ -124,3 +124,23 @@ test('authenticated formal Worker + SQLite: one local officer takes a call throu
   await deny(command(coworker,'departCall',{number:n2}),'different generation cannot inherit responder permission');
  }finally{env.db.close()}
 });
+
+// This street is an actually mapped bus stop on the outskirts of 松泽市,
+// outside the ward/village rectangles. Its ownership comes from the same
+// bounded national urban map, not a closest-seat heuristic.
+test('formal police call numbers cover surveyed urban infill, not unassigned countryside',async()=>{
+ const {legalAction}=await import('../development/society/legal.mjs');
+ const {areaAt,wards}=await import('../site/city2d-atlas.js');
+ const {urbanFootprint}=await import('../site/city2d-nation.js');
+ const {row,column}=await import('../site/city2d-region.js');
+ const exact={room:'street',x:6966830,y:7861246};
+ const i=column(exact.x),j=row(exact.y);
+ assert.equal(areaAt(i,j),undefined);
+ assert.equal(urbanFootprint(i,j)?.city,2);
+ const make=(spot,formal=true)=>{const id='caller',p={generation:1,cid:'test-cid'},s={now:1700000000000,people:{[id]:p}};legalAction(s,id,p,{op:'call',kind:'help'},spot,[],(q,m)=>assert.ok(q,m),()=>{},formal);return {call:p.policeCall,seq:s.policeDeskSeq}};
+ assert.equal(make(exact).call.number,1);assert.equal(make(exact).seq,1);
+ const q=wards.find(v=>v.city===0);assert.equal(make({room:'street',x:q.i*840+420,y:streetTop(q.j)+280}).call.number,1);
+ const outside={room:'street',x:100,y:100};assert.equal(areaAt(column(outside.x),row(outside.y)),undefined);assert.equal(urbanFootprint(column(outside.x),row(outside.y)),undefined);
+ for(const invalid of [outside,{...exact,room:'district-2-1:1'},{room:'street',x:-1,y:-1},{room:'street',x:9999999999,y:9999999999}]){assert.equal(make(invalid).call.number,undefined);assert.equal(make(invalid).seq,undefined)}
+ assert.equal(make(exact,false).call.number,undefined);
+});
