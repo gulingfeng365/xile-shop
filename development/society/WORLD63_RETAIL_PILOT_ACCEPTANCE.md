@@ -10,3 +10,5 @@
 - 保护入口 /api/world/world63/pop-retail-pilot、页面 /open-world?pop-retail-pilot=1；新独立 D1 POP_RETAIL_PILOT_DB，不得与XILE_DB、教师、医生、保洁、生命周期、劳动市场共用物理ID；ACTIVE=isolated-nonplayer-v1，ID=trial-retail-city1，EPOCH=synthetic.pop.retail.city1.v1，独立UID最小权限门禁。
 - composable host patch against R481 prior SHA45dd490469a693364a6011ee6ef1bf92b8a0af9ae9e640fdad81b0d985e7f54a produced SHAce39a8c264969e953a6e3e91c0164aa601e44bfdef089350ea0061923f72f02e；184→185 assets，181 unchanged，旧资产仅HTML/city2d/society的精确缓存和独立保护挂载；正式发布前核对最新版本再组合。
 - 未改动正式玩家/正式NPC数据、真实资产、正式工资和时钟。未发布，不冒充官网验收。根代理统一发布时须对最新正式源码补同样三处 host/cache token，保留既有成果；回滚旧 Worker 不清空独立数据库。
+
+- 精确组合 Worker host 进一步通过真实 Workerd Cookie 授权、4组页面 marker/CSP、3个缓存链路资产、27次原生HTTP动作、2条服务回执、普通账号拒绝、正式夹具余额不变。测试采用独立本机服务真实 Origin，不接触生产库。输出 `{"exactHost":true,"markerAndCsp":4,"cacheAssets":3,"realCookie":true,"actualNativePosts":27,"receipts":2,"ordinaryDenied":true,"formalFixtureBalanceUnchanged":true}`。
