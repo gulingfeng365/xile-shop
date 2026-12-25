@@ -17,7 +17,7 @@ function fixture(t,{mark=true}={}){
  if(mark)d.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)').run(pilotId,epoch,'isolated-nonplayer-v1');
  d.exec(schema);
  // Canary for unrelated tables. Adapter has no path to these rows.
- d.exec("CREATE TABLE society_entities(kind TEXT,id TEXT,body TEXT);INSERT INTO society_entities VALUES('people','uid-real','live-canary')");
+ d.exec("CREATE TABLE outside_module_canary(kind TEXT,id TEXT,body TEXT);INSERT INTO outside_module_canary VALUES('people','uid-real','live-canary')");
  let failBatch=false,beforeBatch=null,batches=0;
  function bound(sql,args){
   const bindings=Object.fromEntries(args.map((x,i)=>[String(i+1),x]));
@@ -70,7 +70,7 @@ test('exact shared meta, independent approved proof, atomic activation and stabl
  const v=f.d.prepare('SELECT * FROM pop_pilot_identity_employable WHERE pilot_id=? AND epoch=? AND local_id=? AND cid=? AND generation=? AND revision=?')
  .get(pilotId,epoch,p.localId,q.cid,2,1);
  assert.equal(v.actor_index,p.actorIndex);assert.equal(v.active,1);assert.equal(v.formal,0);assert.equal(v.home_plot_id,p.homePlotId);
- assert.equal(f.d.prepare('SELECT body FROM society_entities').get().body,'live-canary');
+ assert.equal(f.d.prepare('SELECT body FROM outside_module_canary').get().body,'live-canary');
 });
 test('wrong marker, extra marker, formal epoch and unknown authority cannot create/read any identity or proof',async t=>{
  const f=fixture(t,{mark:false}),p=proof();
@@ -126,4 +126,31 @@ test('same-revision proof payload tampering and qualification JSON overrides fai
  assert.equal(f.count('pop_pilot_identity_employable'),0);
  f.d.prepare("UPDATE pop_pilot_identity_proofs SET qualification_json=json_set(qualification_json,'$.localId','local-1-2-3') WHERE local_id=?").run(q.localId);
  assert.equal((await read(f,q)).ok,false);
+});
+
+test('physical mixed DB denied by every public identity adapter/view and direct pilot-table triggers',async t=>{
+ for(const name of ['society_world','society_entities','society_receipts','users','bank_accounts','SeSsIoNs']){
+  const f=fixture(t),p=proof();assert.equal((await register(f,p)).ok,true);
+  const ready=await activate(f,p);assert.equal(ready.ok,true);
+  f.d.exec('CREATE TABLE '+name+'(canary TEXT); INSERT INTO '+name+" VALUES('unchanged')");
+  const q=proof(1);
+  assert.equal((await register(f,q)).ok,false,name);
+  assert.equal((await activate(f,q,'req.two')).ok,false,name);
+  assert.equal((await activate(f,p)).ok,false,name);
+  assert.equal((await read(f,p)).ok,false,name);
+  assert.equal(f.count('pop_pilot_identity_attested'),0,name);
+  assert.equal(f.count('pop_pilot_identity_employable'),0,name);
+  assert.throws(()=>f.d.prepare('UPDATE pop_pilot_identity_proofs SET proof_revision=2 WHERE local_id=?').run(p.localId),/isolated-identity-store-required/);
+  assert.throws(()=>f.d.prepare('DELETE FROM pop_pilot_identity_receipts WHERE local_id=?').run(p.localId),/isolated-identity-store-required/);
+  assert.throws(()=>f.d.exec("INSERT INTO pop_pilot_identity_proofs SELECT pilot_id,epoch,'local-1-2-3','fake',proof_revision,9999,generation,city,district_id,home_plot_id,origin_district_id,qualification_json,employment_status,source FROM pop_pilot_identity_proofs"),/isolated-identity-store-required/);
+  assert.equal(f.count('pop_pilot_identity_records'),1);assert.equal(f.count('pop_pilot_identity_receipts'),1);
+  assert.equal(f.d.prepare('SELECT canary FROM '+name).get().canary,'unchanged');
+ }
+});
+test('mixed database appears after proof preflight: CAS remains fail closed, no identity or receipt created',async t=>{
+ const f=fixture(t),p=proof();assert.equal((await register(f,p)).ok,true);
+ f.setBeforeBatch(d=>d.exec("CREATE TABLE society_world(canary TEXT); INSERT INTO society_world VALUES('unchanged')"));
+ assert.equal((await activate(f,p)).ok,false);
+ assert.equal(f.count('pop_pilot_identity_records'),0);assert.equal(f.count('pop_pilot_identity_receipts'),0);
+ assert.equal(f.d.prepare('SELECT canary FROM society_world').get().canary,'unchanged');
 });
