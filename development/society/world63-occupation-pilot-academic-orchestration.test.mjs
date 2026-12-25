@@ -20,7 +20,7 @@ function D1(sqlite,hooks){
  };
  return {prepare:sql=>stmt(sql),batch:async statements=>{sqlite.exec('BEGIN IMMEDIATE');try{const out=statements.map(s=>s.apply());sqlite.exec('COMMIT');return out}catch(e){sqlite.exec('ROLLBACK');throw e}}};
 }
-async function fixture(t,{early=false}={}){
+async function fixture(t,{early=false,shiftHours=8}={}){
  const sqlite=new DatabaseSync(':memory:'),hooks={},db=D1(sqlite,hooks);t.after(()=>sqlite.close());sqlite.exec('PRAGMA foreign_keys=ON; CREATE TABLE pop_pilot_meta(pilot_id TEXT PRIMARY KEY,epoch TEXT NOT NULL,mode TEXT NOT NULL);');
  sqlite.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)').run(pilotId,epoch,scope.mode);
  for(const file of ['world63-occupation-pilot-identity-d1.sql','world63-occupation-economy-pilot.sql','world63-occupation-duty-d1.sql','world63-occupation-pilot-scene.sql','world63-occupation-pilot-academic.sql'])sqlite.exec(readFileSync(new URL('./'+file,import.meta.url),'utf8'));
@@ -35,7 +35,7 @@ async function fixture(t,{early=false}={}){
  g.pinned={...g.counts,unemployed:0};
  const opts={requestedScope:ecoScope,pilotId,epoch,plan,serverPrincipal:'test-pilot-authority'},proofs=new Map(),tag={scope:ecoScope,formal:false};
  const wallet='pilot-wallet:'+localId,worksite={city,sector:5,plotId:'district-2-5',floor:1};
- const seed={...tag,epoch,groups:[g],employers:[{...tag,id:employerId,city,districtId,sector:5,revision:1,capacity:1,open:true,hiring:true,institution:'public',existing:true,worksite,desk:{source:'mapped-default-service-point',room:worksite.plotId+':1',position:[420,250]},shifts:[{startMinute:480,durationMinutes:480}],shiftMs:28800000,funding:{kind:'appropriation',sourceRef:'test-university-appropriation',amount:150,isolated:true,approved:true},roles:[{key:roleKey,capacity:1,verifiedIncumbents:0,wagePerShift:12,currency}]}],wallets:[{...tag,id:wallet,balance:0}],members:[{...tag,localId,cid:who.cid,generation:who.generation,identityRevision:who.revision,wallet}]};
+ const seed={...tag,epoch,groups:[g],employers:[{...tag,id:employerId,city,districtId,sector:5,revision:1,capacity:1,open:true,hiring:true,institution:'public',existing:true,worksite,desk:{source:'mapped-default-service-point',room:worksite.plotId+':1',position:[420,250]},shifts:[{startMinute:480,durationMinutes:shiftHours*60}],shiftMs:shiftHours*3600000,funding:{kind:'appropriation',sourceRef:'test-university-appropriation',amount:150,isolated:true,approved:true},roles:[{key:roleKey,capacity:1,verifiedIncumbents:0,wagePerShift:12,currency}]}],wallets:[{...tag,id:wallet,balance:0}],members:[{...tag,localId,cid:who.cid,generation:who.generation,identityRevision:who.revision,wallet}]};
  const initialized=await initializeD1OccupationPilot(db,{...opts,seed});assert.ok(initialized.ok,initialized.reason);
  const economy=createD1OccupationEconomy(db,{...opts,readAuthority:async k=>proofs.get(k)});
  const intent={principal:opts.serverPrincipal,city,districtId,expectedGroupRevision:0,from:'unemployed',to:'employed:5',count:1,source:null,target:{employerId,roleKey,expectedRevision:1},
@@ -72,11 +72,15 @@ test('academic disabled by default: proof bootstrap is separate, protected scope
  allOff(await on.readView(f.db,scope,localId));
 });
 test('protected actions and capabilities follow actual durable teacher and student movements; class elapsed is not completed',async t=>{
- const f=await fixture(t),on=createProtectedAcademicAdapter({enabled:true});
+ const f=await fixture(t,{early:true,shiftHours:4}),on=createProtectedAcademicAdapter({enabled:true});
  let v=(await f.a.startCommute(request('teacher_home'))).scene;
  for(let i=0;i<100&&v.phase!=='arrived';i++){const r=await f.a.advanceCommute(request('teacher_walk_'+i));assert.ok(r.ok,r.code);v=r.scene;}
  assert.equal(v.phase,'arrived');
- assert.ok((await f.a.checkIn(request('teacher_check'))).ok);
+ for(let i=0;i<10&&v.worldMs<Date.UTC(2026,11,25,0);i++){const r=await f.a.waitForShift(request('teacher_wait_'+i));assert.ok(r.ok,r.code);v=r.scene;}
+ assert.equal(v.worldMs,Date.UTC(2026,11,25,0));assert.ok((await f.a.checkIn(request('teacher_check'))).ok);
+ // Test setup only: advance private isolated observation clock to 11:00,
+ // no attendance/pay/work evidence synthesized for elapsed time.
+ f.sqlite.prepare('UPDATE pop_pilot_duty_head SET world_ms=?,motion_ms=motion_ms+10800000,world_version=world_version+1,scene_rev=scene_rev+1').run(Date.UTC(2026,11,25,3));
  allOff(await on.readView(f.db,scope,localId));
  assert.equal((await bootstrapApprovedAcademicStudent(f.db,scope,approval,protectedAcademicEnrollmentBootstrap)).ok,true);
  assert.equal((await bootstrapApprovedAcademicStudent(f.db,scope,approval,protectedAcademicEnrollmentBootstrap)).replayed,true);
@@ -96,9 +100,23 @@ test('protected actions and capabilities follow actual durable teacher and stude
  const retry=await on.actions['perform-lesson'](f.db,scope,lessonReq);assert.equal(retry.replayed,true);assert.equal(retry.academic.lesson.phase,'active');
  assert.equal((await on.actions['perform-lesson'](f.db,scope,request('duplicate'))).ok,false);
  assert.equal(n(f,'pop_pilot_academic_lessons'),1);assert.equal((await f.economy.readTrial()).wagesPaid,0);
- // Direct isolated fixture clock move is solely a negative read test; it
- // does not generate motion, work coverage, class completion or pay.
+ // Direct isolated fixture clock moves are read tests, no work or pay.
+ const shiftEnd=Date.UTC(2026,11,25,4);assert.ok(q.academic.lesson.startedAt<shiftEnd&&q.academic.lesson.endsAt>shiftEnd);
+ f.sqlite.prepare('UPDATE pop_pilot_duty_head SET world_ms=?,motion_ms=motion_ms+3600000,world_version=world_version+1,scene_rev=scene_rev+1').run(shiftEnd);
+ const before=f.sqlite.prepare('SELECT total_changes() n').get().n;
+ const closed=await on.readView(f.db,scope,localId);assert.ok(closed.ok,closed.code);
+ assert.equal(closed.historicalOnly,true);assert.equal(closed.currentDuty,false);assert.equal(closed.lesson.phase,'active');
+ assert.equal(closed.lesson.completed,false);assert.equal(closed.payable,false);allOff(closed);
+ assert.equal(f.sqlite.prepare('SELECT total_changes() n').get().n,before);
+ assert.equal((await on.actions['perform-lesson'](f.db,scope,request('after_close'))).ok,false);
+ assert.equal(f.sqlite.prepare('SELECT total_changes() n').get().n,before);
  f.sqlite.prepare('UPDATE pop_pilot_duty_head SET world_ms=?,motion_ms=motion_ms+3600000,world_version=world_version+1,scene_rev=scene_rev+1').run(q.academic.lesson.endsAt);
- const elapsed=await on.readView(f.db,scope,localId);assert.ok(elapsed.ok,elapsed.code);assert.equal(elapsed.lesson.phase,'elapsed-unclosed');assert.equal(elapsed.lesson.completed,false);allOff(elapsed);
+ const elapsed=await on.readView(f.db,scope,localId);assert.ok(elapsed.ok,elapsed.code);assert.equal(elapsed.lesson.phase,'elapsed-unclosed');assert.equal(elapsed.lesson.completed,false);assert.equal(elapsed.historicalOnly,true);assert.equal(elapsed.currentDuty,false);allOff(elapsed);
+ // Missing/mismatched service evidence must remove the read-only DTO.
+ f.sqlite.exec("UPDATE pop_pilot_duty_receipt SET proof_key='attendee-not-teacher' WHERE kind='service'");
+ assert.equal((await on.readView(f.db,scope,localId)).ok,false);
+ f.sqlite.exec("UPDATE pop_pilot_duty_receipt SET proof_key='teacher:academic_protected_lesson' WHERE kind='service'");
+ assert.equal((await on.readView(f.db,scope,localId)).ok,true);
+ f.sqlite.exec("UPDATE pop_pilot_scene_state SET body=json_set(body,'$.position[0]',421)");assert.equal((await on.readView(f.db,scope,localId)).ok,false);
  assert.equal((await f.economy.readTrial()).wagesPaid,0);
 });
