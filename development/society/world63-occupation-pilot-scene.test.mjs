@@ -136,4 +136,28 @@ test('real existing map student + appointed teacher walk to distinct mapped seco
  assert.equal((await academic.performService(req('actual-class'))).replayed,true);assert.equal((await academic.performService(req('duplicate-class'))).ok,false);
  assert.equal(n(f,'pop_pilot_academic_lessons'),1);const ev=f.sqlite.prepare("SELECT * FROM pop_pilot_duty_receipt WHERE kind='service'").get();assert.ok(ev);assert.equal(ev.cid,f.who.cid);assert.ok(ev.reference_key.startsWith('lesson:'));
  assert.equal((await f.economy.readTrial()).wagesPaid,0);
+});test('request-local cached duty frame cannot survive a concurrent protected head change',async t=>{
+ const f=await fixture(t),req=requestId=>({selection:localId,requestId});
+ let scene=(await f.a.startCommute(req('cached-frame-home'))).scene;
+ for(let j=0;j<100&&scene.phase!=='arrived';j++){
+  const next=await f.a.advanceCommute(req('cached-frame-walk:'+j));assert.ok(next.ok,next.code);scene=next.scene;
+ }
+ assert.equal(scene.phase,'arrived');assert.equal(n(f,'pop_pilot_duty_receipt'),0);
+ let injected=false;
+ f.hooks.beforeFirst=sql=>{
+  // The owner has already observed its verified frame while resolving/binding
+  // the real identity. Change the authoritative head before the check-in
+  // receipt lookup/commit. A request-local cache must not relax its CAS.
+  if(!injected&&/FROM pop_pilot_duty_receipt WHERE epoch_id=\? AND request_id=\?/i.test(sql)){
+   injected=true;
+   f.sqlite.exec("UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1");
+  }
+ };
+ const rejected=await f.a.checkIn(req('cached-stale-head'));
+ assert.equal(injected,true);assert.equal(rejected.ok,false);assert.equal(n(f,'pop_pilot_duty_receipt'),0);
+ f.hooks.beforeFirst=null;
+ // A genuinely new invocation with the current head can register attendance
+ // normally; neither success nor stale observations leak across requests.
+ const confirmed=await createPilotSceneOwner(f.db,scope).checkIn(req('cached-fresh-head'));
+ assert.ok(confirmed.ok,confirmed.code);assert.equal(n(f,'pop_pilot_duty_receipt'),1);
 });

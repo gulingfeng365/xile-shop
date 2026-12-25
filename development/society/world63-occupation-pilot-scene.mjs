@@ -171,8 +171,15 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
  // Each reader rechecks persisted authority and scene, and emits only one
  // exact registered subject. #449 SQL head guard is invalidated by mutations.
  function duty(local){
-  const snap=async index=>{const k=await resolve(local);if(!k||index!==undefined&&k.id.actorIndex!==index)return null;
+  // A duty adapter belongs to just one request/one local actor. Every
+  // independent reader uses this exact frame; fresh clock/head reads and the
+  // D1 transaction guard still detect a source or epoch change. No frame
+  // survives a new invocation, and final receipts are never cached.
+  let frame;
+  const readFrame=async()=>{const k=await resolve(local);if(!k)return null;
    const raw=await row(local),v=existing(raw,k);return v&&same(k.h,await head(),headKeys)?{...k,v}:null;};
+  const snap=async index=>{frame??=readFrame();const k=await frame;
+   return k&&(index===undefined||k.id.actorIndex===index)?k:null;};
   const clock=async()=>{const h=await head();return h&&{...h,scope:dutyD1Scope,paused:false}};
   const readers={
    readClock:clock,readHead:clock,
