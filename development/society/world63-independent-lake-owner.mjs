@@ -178,15 +178,22 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
   return advance(ticket,env,{direction,sequence:from.seq+1})
  }
  async runLake(run){
-  let reason='window-ended',nextStart=performance.now()+130;
+  let reason='window-ended';
+  run.nextStart??=performance.now()+130;
   try{
    for(let n=0;n<100&&this.lakeRun===run;n++){
     // Count the previous frame's I/O toward the cadence. Always yield for
     // controls; never replay intervals or use this timer as motion evidence.
-    await pause(Math.max(10,nextStart-performance.now()));
-    nextStart=performance.now()+130;
+    await pause(Math.max(10,run.nextStart-performance.now()));
+    if(performance.now()>=run.deadline){reason='window-ended';break}
+    run.nextStart=performance.now()+130;run.attempts=n+1;
     if(this.lakeRun!==run)return;
-    if(this.lakeBusy||this.fencedBusy)continue;
+    if(this.lakeBusy||this.fencedBusy){
+     // A short concurrent control read must not discard an entire frame.
+     // Retry after yielding, never replay. Genuine long contention still
+     // produces a >250ms stationary rebind; the attempt cap still applies.
+     run.nextStart=performance.now()+15;continue
+    }
     this.lakeBusy=true;
     let r;try{r=await this.tick(run)}finally{this.lakeBusy=false}
     if(!r.ok){reason=r.code;break}
@@ -233,13 +240,18 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(m.op==='help'&&!water)return fail('not-in-water');
    if(approach&&m.direction!==approach.direction)return fail('park-approach-direction-required');
    const input={direction:m.direction??'hold',at:clock.motionMs};
-   if(this.lakeRun){this.lakeRun.input=input;if(m.op==='help')this.lakeRun.help=true}
-   else{
+   const prior=this.lakeRun;
+   if(prior){prior.input=input;if(m.op==='help')prior.help=true}
+   // Only a new, fully authenticated command matching the committed sequence
+   // may carry the existing live run into another request's bounded window.
+   // GET never renews; re-use the deadline and due time, not a replayed dt.
+   if(!prior||prior.attempts>=50&&performance.now()<prior.deadline){
     if(typeof this.ctx.waitUntil!=='function')return fail('no-scheduler',503);
-    const run={session,sequence:from.seq,input,help:m.op==='help'||condition.waterRescue==='assisted-return'||
-     !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:!!water};
+    const run={session,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
+     !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:prior?.wet||!!water,
+     attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000};
     this.lakeRun=run;
-    try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=null;return fail('no-scheduler',503)}
+    try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=prior;return fail('no-scheduler',503)}
    }
    return reply({ok:true,running:true,sequence:from.seq},202)
   }catch{return fail('lake-unavailable',503)}
