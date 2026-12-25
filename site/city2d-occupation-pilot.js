@@ -10,6 +10,24 @@ const stateLabel={
  'employed-in-pilot':'试点已就业','placed-awaiting-identity-binding':'岗位已暂置，仍待身份绑定',
  'awaiting-identity-binding':'仍待身份绑定','seeking':'试点求职中'
 };
+const actionKeys=['seek-work','start-commute','advance-commute','check-in'];
+const actionLabels={'seek-work':'找工作（仅隔离试点）','start-commute':'开始隔离通勤','advance-commute':'推进通勤（模拟 8 秒）','check-in':'工作点签到（隔离）'};
+const retryLabels={'seek-work':'重试同一找工作请求','start-commute':'重试同一开始通勤请求','advance-commute':'重试同一推进通勤请求','check-in':'重试同一签到请求'};
+const phases={'home-interior':'住宅内','street':'街道步行','work-interior':'工作单位内','arrived':'已到工作点'};
+const metric=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+const fmt=n=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(n);
+export function normalizeOccupationPilotScene(scene,id){
+ if(!scene||scene.localId!==id||scene.formal!==false||scene.clock!=='private-discrete-test-clock'||
+    !Object.hasOwn(phases,scene.phase)||!clean(scene.room,100)||
+    !Array.isArray(scene.position)||scene.position.length!==2||!scene.position.every(Number.isFinite)||
+    !metric(scene.walkedMetres)||!metric(scene.routeMetres)||scene.walkedMetres>scene.routeMetres+0.01||
+    !validCount(scene.waitMs)||!validCount(scene.seq)||!validCount(scene.crossedDoors)||
+    !validCount(scene.sceneRevision)||typeof scene.confirmedOnDuty!=='boolean'||
+    scene.confirmedOnDuty&&scene.phase!=='arrived'||scene.externalTrafficSimulated!==false)return null;
+ return {phase:scene.phase,room:clean(scene.room,100),position:[...scene.position],walked:scene.walkedMetres,
+  routeMetres:scene.routeMetres,waitMs:scene.waitMs,seq:scene.seq,crossedDoors:scene.crossedDoors,
+  revision:scene.sceneRevision,onDuty:scene.confirmedOnDuty};
+}
 export function normalizeOccupationPilot(raw){
  if(!raw||raw.scope!==iso||raw.formal!==false||raw.synthetic!==true||raw.ok!==true||
     !Array.isArray(raw.actors)||raw.actors.length<1||raw.actors.length>4)return null;
@@ -22,13 +40,24 @@ export function normalizeOccupationPilot(raw){
   const offer=suppliedOffer&&clean(suppliedOffer.role,80)&&validCount(suppliedOffer.wagePerShift)&&suppliedOffer.currency==='联邦币'
    ?{role:clean(suppliedOffer.role),wagePerShift:suppliedOffer.wagePerShift,currency:suppliedOffer.currency}:null;
   // Only this exact explicitly exported capability can expose a button.
-  const seek=capabilities.includes('seek-work')&&a.state==='eligible-offer'&&offer!==null;
-  actors.push({id:a.localId,name:clean(a.name),state:clean(a.state,80),seek,
+  const localCaps=Array.isArray(a.capabilities)?a.capabilities:null;
+  const seek=capabilities.includes('seek-work')&&(!localCaps||localCaps.includes('seek-work'))&&a.state==='eligible-offer'&&offer!==null;
+  const scene=normalizeOccupationPilotScene(a.scene,a.localId),actions=seek?['seek-work']:[];
+  if(a.state==='employed-in-pilot'&&localCaps){
+   const allow=op=>localCaps.includes(op)&&capabilities.includes(op);
+   if(a.scene===null&&allow('start-commute'))actions.push('start-commute');
+   if(scene&&scene.phase!=='arrived'&&!scene.onDuty&&allow('advance-commute'))actions.push('advance-commute');
+   if(scene&&scene.phase==='arrived'&&!scene.onDuty&&allow('check-in'))actions.push('check-in');
+  }
+  actors.push({id:a.localId,name:clean(a.name),state:clean(a.state,80),seek,actions,scene,sceneReason:clean(a.sceneReason,120),
    occupation:clean(a.occupation,80)??null,jobLabel:a.state!=='eligible-offer'?clean(a.jobLabel,80):null,
    reason:clean(a.reason,160),phase:clean(a.phase??raw.phase,80),offer,
    actualWagesPaid:validCount(a.actualWagesPaid)?a.actualWagesPaid:null});
  }
- return {actors,seek:actors.some(a=>a.seek)};
+ const geography=raw.geography&&raw.geography.formalDistrictId===null&&clean(raw.geography.warning,320)?{warning:clean(raw.geography.warning,320),
+  modelDistrict:clean(raw.geography.modelCopyDistrictId,120),physicalSite:clean(raw.geography.physicalWorksiteName,100),
+  physicalRoom:clean(raw.geography.physicalRoom,100),candidateDistrict:clean(raw.geography.physicalCandidateDistrictId,100),sourceVersion:validCount(raw.geography.sourceWorldVersion)?raw.geography.sourceWorldVersion:null}:null;
+ return {actors,seek:actors.some(a=>a.seek),geography};
 }
 export function createOccupationPilotClient(send=fetch){
  const common={credentials:'same-origin',cache:'no-store'};
@@ -40,12 +69,12 @@ export function createOccupationPilotClient(send=fetch){
     return res.status===200?normalizeOccupationPilot((await res.json())?.pilot):null;
    }catch{return null}
   },
-  async seek(selection,requestId){
-   if(typeof selection!=='string'||!localId.test(selection)||typeof requestId!=='string'||! /^[a-zA-Z0-9_-]{16,96}$/.test(requestId))throw Error('invalid request');
+  async perform(action,selection,requestId){
+   if(!actionKeys.includes(action)||typeof selection!=='string'||!localId.test(selection)||typeof requestId!=='string'||! /^[a-zA-Z0-9_-]{16,96}$/.test(requestId))throw Error('invalid request');
    try{
     const res=await send(occupationPilotEndpoint,{...common,method:'POST',
      headers:{...headers,'Content-Type':'application/json'},
-     body:JSON.stringify({action:'seek-work',requestId,selection})});
+     body:JSON.stringify({action,requestId,selection})});
     // This is transport status only. Never project a job or money from a POST.
     if(res.status===200){
      try{
@@ -56,7 +85,8 @@ export function createOccupationPilotClient(send=fetch){
     }
     return {status:res.status};
    }catch{return {status:0}}
-  }
+  },
+  seek(selection,requestId){return this.perform('seek-work',selection,requestId)}
  };
 }
 function add(doc,parent,tag,text=''){
@@ -85,10 +115,18 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
   const {body}=context;body.replaceChildren();
   add(doc,body,'h4','专用账号 · 独立非玩家模拟');
   add(doc,body,'p','该试点只操作隔离 NPC 与模拟经济记录；不会改变真人玩家存档、实际权限或正式资产。');
+  if(view.geography){
+   const g=view.geography;
+   add(doc,body,'small',[g.modelDistrict?'模型账区 '+g.modelDistrict:null,g.sourceVersion!==null?'来源版本 '+g.sourceVersion:null,g.physicalSite?'地图工作地点 '+g.physicalSite:null,g.physicalRoom?'工作点 '+g.physicalRoom:null,g.candidateDistrict?'地图候选辖区 '+g.candidateDistrict:null].filter(Boolean).join(' · '));
+   add(doc,body,'small',g.warning);
+  }
   const message=add(doc,body,'p',notice);message.setAttribute('role','status');
   const refresh=add(doc,body,'button','刷新服务器状态');refresh.type='button';refresh.disabled=busy;
   refresh.onclick=async()=>{if(!busy)await update(context)};
-  if(operation&&!view.actors.some(a=>a.id===operation.selection&&a.state==='eligible-offer'))operation=null;
+  if(operation){
+   const actor=view.actors.find(a=>a.id===operation.selection);
+   if(!actor||!actor.actions.includes(operation.action)||operation.action==='advance-commute'&&actor.scene?.seq!==operation.seq)operation=null;
+  }
   for(const a of view.actors){
    const card=add(doc,body,'div');card.dataset.occupationPilotActor=a.id;
    card.style.cssText='margin:.65rem 0;min-width:0;overflow-wrap:anywhere';
@@ -102,20 +140,31 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
     add(doc,card,'small','模拟岗位报价 '+a.offer.wagePerShift+' '+a.offer.currency+'/班；不是正式工资或到账证明。');
    }
    if(a.actualWagesPaid!==null)add(doc,card,'p','试点已实际结算：'+a.actualWagesPaid+' 联邦币（隔离记录，不是玩家余额）');
-   if(a.seek){
-    const action=add(doc,card,'button',operation?.selection===a.id?'重试同一找工作请求':'找工作（仅隔离试点）');
-    action.type='button';action.disabled=busy||!!operation&&operation.selection!==a.id;
+   if(a.sceneReason)add(doc,card,'small','场景状态：'+a.sceneReason);
+   if(a.scene){
+    const s=a.scene,section=add(doc,card,'div');section.dataset.pilotScene='';
+    add(doc,section,'p','隔离通勤阶段：'+phases[s.phase]);
+    add(doc,section,'p','实际模拟位置：'+s.room+' · 地图单位 '+s.position.map(fmt).join(', '));
+    add(doc,section,'p','已模拟步行 '+fmt(s.walked)+' / '+fmt(s.routeMetres)+' 米');
+    add(doc,section,'p','累计信号等待 '+fmt(s.waitMs/1000)+' 秒 · 步次 '+s.seq+' · 通过门 '+s.crossedDoors);
+    add(doc,section,'p',s.onDuty?'隔离场景已核验实际到岗':'隔离场景尚未核验到岗');
+    add(doc,section,'small','每次推进为专用测试时钟的8秒物理步，不是官网自然时间；不模拟外部车辆，不是实际授课或工资结算。');
+   }
+   for(const op of a.actions){
+    const retry=operation?.selection===a.id&&operation?.action===op;
+    const action=add(doc,card,'button',retry?retryLabels[op]:actionLabels[op]);
+    action.type='button';action.disabled=busy||!!operation&&!retry;
     action.onclick=async()=>{
      if(context!==current)return;
      if(busy)return;
      if(!admitted())return remove();
-     operation??={selection:a.id,requestId:uuid()};
-     if(operation.selection!==a.id)return;
+     operation??={selection:a.id,action:op,requestId:uuid(),seq:a.scene?.seq};
+     if(operation.selection!==a.id||operation.action!==op)return;
      busy=true;render(context,view,'正在提交试点请求，结果以服务器重新读取为准。');
      try{
-      const result=await client.seek(operation.selection,operation.requestId);
+      const result=await client.perform(operation.action,operation.selection,operation.requestId);
       const refreshed=await fresh(true);
-      if(result.status>=400&&result.status<500)operation=null;
+      if(result.reason||result.status>=400&&result.status<500)operation=null;
       busy=false;
       if(context!==current){if(current)await update(current);return}
       if(!refreshed)return remove();
