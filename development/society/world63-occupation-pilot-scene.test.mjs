@@ -67,13 +67,21 @@ test('actual identity + economy hire, physically advance from verified home thro
 });
 test('identity/assignment source mutation invalidates scene/head atomically; replay and client extras cannot teleport',async t=>{
  const f=await fixture(t),c=(requestId,extra={})=>({selection:localId,requestId,...extra});
+ assert.equal((await f.a.startCommute(c('inject',{x:420,worldMs:9}))).code,'invalid-request');
  const start=await f.a.startCommute(c('start'));assert.ok(start.ok,start.code);
+ assert.equal((await f.a.advanceCommute(c('inject2',{y:250}))).code,'invalid-request');
+ // A finance-only revision bump invalidates the general snapshot but not
+ // the unchanged occupational contract or physical scene.
+ const old=f.sqlite.prepare('SELECT world_version FROM pop_pilot_duty_head').get().world_version;
+ f.sqlite.exec("UPDATE pop_pilot_economy_head SET revision=revision+1,body=json_set(body,'$.employers[0].revision',json_extract(body,'$.employers[0].revision')+1)");
+ assert.equal(f.sqlite.prepare('SELECT world_version FROM pop_pilot_duty_head').get().world_version,old+1);
+ const resumed=await f.a.advanceCommute(c('finance-advance'));assert.ok(resumed.ok,resumed.code);
  const h=f.sqlite.prepare('SELECT world_version FROM pop_pilot_duty_head').get().world_version;
  // Source mutation in same SQL transaction forces guard invalidation.
  f.sqlite.exec('UPDATE pop_pilot_identity_proofs SET proof_revision=proof_revision+1');
  assert.equal(f.sqlite.prepare('SELECT world_version FROM pop_pilot_duty_head').get().world_version,h+1);
  assert.equal((await f.a.advanceCommute(c('invalid-advance',{x:420,y:250,worldMs:0}))).ok,false);
- assert.equal(n(f,'pop_pilot_scene_receipts'),1);
+ assert.equal(n(f,'pop_pilot_scene_receipts'),2);
  assert.equal((await f.a.view(localId)).ok,false);
 });
 
