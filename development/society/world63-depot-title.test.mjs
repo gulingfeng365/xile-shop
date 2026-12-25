@@ -7,6 +7,7 @@ import {guest,sandbox} from './preview.mjs';
 import {writeState} from './storage.mjs';
 import {create} from './model.mjs';
 import {newBlankPlayer} from './player-shape.mjs';
+import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 import {activeDepotTitle} from '../../site/city2d-depot-title.js';
 import {chooseRegisteredDepotBay} from '../../site/city2d-depot-bays.js';
 import {fleet,quoteCar,permitted} from '../../site/city2d-fleet.js';
@@ -29,7 +30,7 @@ test('leased title from real owner route is usable only at its verified door, wi
  const state=create(base);
  state.people[a.id]=newBlankPlayer();state.people[b.id]=newBlankPlayer();
  await env.XILE_DB.batch(writeState(env.XILE_DB,state,1));
- const pack=execFileSync('python',[fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url)),'--world63-owner-rollout'],{encoding:'utf8'})
+ const pack=execFileSync('python',[fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url)),'--world63-owner-rollout'],{encoding:'utf8',maxBuffer:16*1024*1024})
   .replace("'./world63-owner-entry.mjs'",JSON.stringify(new URL('./world63-owner-entry.mjs',import.meta.url).href));
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(pack).toString('base64'));
  let origin;
@@ -85,6 +86,25 @@ test('leased title from real owner route is usable only at its verified door, wi
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=?').get(a.id).n,1);
  assert.equal(env.db.prepare('SELECT count(*) n FROM society_presence').get().n,0);
  assert.equal((await json(a)).account.deposit,100000-price);
+ const savedTitle=()=>JSON.parse(env.db.prepare("SELECT body FROM society_entities WHERE kind='people' AND entity_id=?").get(a.id).body).caravan;
+ assert.equal(savedTitle().vehicleInstanceId,undefined,'the ordinary route must not issue an ID by default');
+ env.WORLD63_VEHICLE_INSTANCE='new-issues-v1';
+ assert.equal((await json(a)).me.caravan.vehicleInstanceId,undefined);
+ assert.equal(savedTitle().vehicleInstanceId,undefined,'enabling new issuance must not backfill an old title');
  const returned=await json(a,{type:'returnCar',plate:projected.me.caravan.plate,request:'isolated-depot-rental-return'});
  assert.equal(activeDepotTitle(returned,may),null);
+ const opening=returned.account.deposit;
+ const claimed=crypto.randomUUID();
+ const nextRental={type:'rentCar',city,model,price,request:'isolated-depot-rental-instance',vehicleInstanceId:claimed};
+ const next=await json(a,nextRental);
+ const instance=savedTitle().vehicleInstanceId;
+ assert.ok(vehicleInstanceId(instance));assert.notEqual(instance,claimed);
+ assert.equal(next.me.caravan.vehicleInstanceId,undefined);
+ assert.equal(next.account.deposit,opening-price);
+ const replay=await json(a,nextRental);
+ assert.equal(replay.account.deposit,opening-price);assert.equal(savedTitle().vehicleInstanceId,instance);
+ assert.equal(replay.me.caravan.vehicleInstanceId,undefined);
+ assert.equal((await json(a)).me.caravan.vehicleInstanceId,undefined,'the real read route must not leak the private key');
+ const done=await json(a,{type:'returnCar',plate:next.me.caravan.plate,request:'isolated-depot-instance-return'});
+ assert.equal(activeDepotTitle(done,may),null);assert.equal(savedTitle(),undefined);
 });
