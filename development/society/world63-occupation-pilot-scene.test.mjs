@@ -13,10 +13,10 @@ const city=2,districtId='YD-XL-03-D04',localId='local-8350-10885-0',pilotId='tri
 function D1(sqlite,hooks){
  const stmt=(sql,args=[])=>{
   const params=/\?\d+/.test(sql)?[Object.fromEntries(args.map((v,i)=>[String(i+1),v]))]:args;
-  const run=()=>({success:true,meta:{changes:sqlite.prepare(sql).run(...params).changes}});
-  const all=()=>({success:true,results:sqlite.prepare(sql).all(...params)});
+  const run=()=>{hooks.calls=(hooks.calls??0)+1;return {success:true,meta:{changes:sqlite.prepare(sql).run(...params).changes}}};
+  const all=()=>{hooks.calls=(hooks.calls??0)+1;return {success:true,results:sqlite.prepare(sql).all(...params)}};
   const apply=()=>/^\s*(SELECT|WITH)\b/i.test(sql)||/\bRETURNING\b/i.test(sql)?all():run();
-  return {bind:(...v)=>stmt(sql,v),first:async()=>{hooks.beforeFirst?.(sql);return sqlite.prepare(sql).get(...params)??null},all:async()=>all(),run:async()=>run(),apply};
+  return {bind:(...v)=>stmt(sql,v),first:async()=>{hooks.calls=(hooks.calls??0)+1;hooks.beforeFirst?.(sql);return sqlite.prepare(sql).get(...params)??null},all:async()=>all(),run:async()=>run(),apply};
  };
  return {prepare:sql=>stmt(sql),batch:async statements=>{sqlite.exec('BEGIN IMMEDIATE');try{const out=statements.map(s=>s.apply());sqlite.exec('COMMIT');return out}catch(e){sqlite.exec('ROLLBACK');throw e}}};
 }
@@ -61,8 +61,8 @@ test('actual identity + economy hire, physically advance from verified home thro
  }
  console.log('private path metres=',v.routeMetres,'walked=',v.walkedMetres,'frames=',v.seq,'waitms=',v.waitMs,'states=',[...seen]);
  assert.equal(v.phase,'arrived');assert.deepEqual([v.x,v.y],[420,250]);assert.ok(seen.has('street'));assert.deepEqual(v.visitedRooms,[f.home.home.room,'street','district-2-5:1']);assert.equal(v.crossedDoors,2);assert.equal(v.room,'district-2-5:1');
- const arrival=await f.a.view(localId);assert.equal(arrival.scene.confirmedOnDuty,false);
- const check=await f.a.checkIn(c('actual-desk'));assert.ok(check.ok,check.code);assert.equal(check.scene.confirmedOnDuty,true);
+ f.hooks.calls=0;const arrival=await f.a.view(localId);const viewQueries=f.hooks.calls;assert.equal(arrival.scene.confirmedOnDuty,false);
+ f.hooks.calls=0;const check=await f.a.checkIn(c('actual-desk'));const checkInQueries=f.hooks.calls;assert.ok(viewQueries<=16&&checkInQueries<=39,JSON.stringify({viewQueries,checkInQueries}));console.log(JSON.stringify({viewQueries,checkInQueries}));assert.ok(check.ok,check.code);assert.equal(check.scene.confirmedOnDuty,true);
  assert.equal((await f.a.checkIn(c('actual-desk'))).replayed,true);assert.equal(n(f,'pop_pilot_duty_receipt'),1);assert.equal((await f.a.performService(c('unknown-service'))).ok,false);
  assert.equal((await f.economy.readTrial()).wagesPaid,0);assert.equal(n(f,'pop_pilot_scene_state'),1);
 });
@@ -136,4 +136,28 @@ test('real existing map student + appointed teacher walk to distinct mapped seco
  assert.equal((await academic.performService(req('actual-class'))).replayed,true);assert.equal((await academic.performService(req('duplicate-class'))).ok,false);
  assert.equal(n(f,'pop_pilot_academic_lessons'),1);const ev=f.sqlite.prepare("SELECT * FROM pop_pilot_duty_receipt WHERE kind='service'").get();assert.ok(ev);assert.equal(ev.cid,f.who.cid);assert.ok(ev.reference_key.startsWith('lesson:'));
  assert.equal((await f.economy.readTrial()).wagesPaid,0);
+});test('request-local cached duty frame cannot survive a concurrent protected head change',async t=>{
+ const f=await fixture(t),req=requestId=>({selection:localId,requestId});
+ let scene=(await f.a.startCommute(req('cached-frame-home'))).scene;
+ for(let j=0;j<100&&scene.phase!=='arrived';j++){
+  const next=await f.a.advanceCommute(req('cached-frame-walk:'+j));assert.ok(next.ok,next.code);scene=next.scene;
+ }
+ assert.equal(scene.phase,'arrived');assert.equal(n(f,'pop_pilot_duty_receipt'),0);
+ let injected=false;
+ f.hooks.beforeFirst=sql=>{
+  // The owner has already observed its verified frame while resolving/binding
+  // the real identity. Change the authoritative head before the check-in
+  // receipt lookup/commit. A request-local cache must not relax its CAS.
+  if(!injected&&/FROM pop_pilot_duty_receipt WHERE epoch_id=\? AND request_id=\?/i.test(sql)){
+   injected=true;
+   f.sqlite.exec("UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1");
+  }
+ };
+ const rejected=await f.a.checkIn(req('cached-stale-head'));
+ assert.equal(injected,true);assert.equal(rejected.ok,false);assert.equal(n(f,'pop_pilot_duty_receipt'),0);
+ f.hooks.beforeFirst=null;
+ // A genuinely new invocation with the current head can register attendance
+ // normally; neither success nor stale observations leak across requests.
+ const confirmed=await createPilotSceneOwner(f.db,scope).checkIn(req('cached-fresh-head'));
+ assert.ok(confirmed.ok,confirmed.code);assert.equal(n(f,'pop_pilot_duty_receipt'),1);
 });
