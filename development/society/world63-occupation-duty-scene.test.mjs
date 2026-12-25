@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {address,towns,industries,jobAt} from '../../site/city2d-jobs.js';
-import {scheduleIntent,civicWorksite,readDutySceneMember,projectDutyViewport,summarizeShiftGroups} from './world63-occupation-duty-scene.mjs';
+import {readDutySceneMemberAsync,scheduleIntent,civicWorksite,readDutySceneMember,projectDutyViewport,summarizeShiftGroups} from './world63-occupation-duty-scene.mjs';
 assert.equal(process.env.CITY_NATIONAL,'1');
 const map=expand(region(simulate(0)),0,()=>{}),day=864e5,min=6e4,at=(date,minute)=>Date.UTC(2026,11,date,0,minute)-8*3600000;
 const three=[{startMinute:0,durationMinutes:480},{startMinute:480,durationMinutes:480},{startMinute:960,durationMinutes:480}];
@@ -84,4 +84,16 @@ test('neighborhood spatial filter, duplicate claimant fail closed; far populatio
  const res=summarizeShiftGroups(groups,f.q.worldMs);
  assert.deepEqual(res,{total:25000000,scheduled:9000000,leave:0,unclassified:200,offShift:15999800,actualAttendance:null,sceneEntities:0});
  assert.equal(summarizeShiftGroups([...groups,groups[0]],f.q.worldMs),null);
+});
+
+test('asynchronous persisted identity/assignment/position snapshots: scoped reads, stable head, no output on version or scene races',async()=>{
+ const f=fixture(4),head={epochId:f.q.epochId,worldVersion:f.q.expectedVersion,sceneRevision:4,worldMs:f.q.worldMs};
+ const readers={...f.r,readHead:async()=>head,readIdentity:async()=>({...f.id,blocked:[]}),readAssignment:async()=>f.a,readPresence:async()=>f.atWork};
+ assert.equal((await readDutySceneMemberAsync(map,f.q,readers)).state,'working');
+ let lookups=0;
+ assert.equal((await readDutySceneMemberAsync(map,f.q,{...readers,readIdentity:async()=>({...f.id,blocked:['residence-unverified']}),readAssignment:async()=>{lookups++;return f.a}})).code,'identity-unverified');assert.equal(lookups,0);
+ let n=0;
+ assert.equal((await readDutySceneMemberAsync(map,f.q,{...readers,readHead:async()=>n++?{...head,worldVersion:13}:head})).code,'snapshot-changed');
+ n=0;assert.equal((await readDutySceneMemberAsync(map,f.q,{...readers,readHead:async()=>n++?{...head,sceneRevision:5}:head})).code,'snapshot-changed');
+ assert.equal((await readDutySceneMemberAsync(map,f.q,{...readers,readPresence:()=>{throw Error('offline')}})).code,'read-unavailable');
 });
