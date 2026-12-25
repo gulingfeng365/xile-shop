@@ -11,7 +11,7 @@ import {independentIsolatedClockEnv,isolatedD1ClockAuthority,isolatedClockDomain
 import {withExclusiveIsolationProof} from './world63-isolated-motion-gateway.mjs';
 import {independentOwnerDispatch} from './world63-independent-dispatch.mjs';
 import {continuousIsolatedWalkDispatch} from './world63-isolated-continuous-walk.mjs';
-import {withShoreProvenance,isolatedOwnerName} from './world63-isolated-shore-scene.mjs';
+import {withShoreProvenance,isolatedOwnerName,scheduledShoreGateFailure,shore} from './world63-isolated-shore-scene.mjs';
 import {isolatedOwnerStub,dispatchScheduledShore,acceptScheduledShoreRPC} from './world63-isolated-shore-rpc.mjs';
 const Owner=withIndependentLake(withIndependentAutoArrival(withIndependentArrival(withIndependentAutoBoard(withIndependentBoard(withIndependentWait(LatencyFencedExclusiveOwner))))));
 export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
@@ -43,8 +43,14 @@ export class World63ExclusiveIsolatedMotionOwner extends DurableObject{
  alarm(){return this.dispatch.alarm?this.dispatch.alarm():this.owner.alarm()}
 }
 export default {async scheduled(event,env){
+  // Unarmed deployments remain inert, but an explicitly armed isolated
+  // event that fails the gate must appear as a failure in runtime metrics.
+  if(env.WORLD63_ISOLATED_SCENE_DOMAIN===shore.domain&&env.WORLD63_ISOLATED_SHORE_ONCE==='owner-approved-shore-v1'){
+   const refusal=scheduledShoreGateFailure(event,env);
+   if(refusal)throw Error('shore-scheduled-gate:'+refusal)
+  }
   const result=await dispatchScheduledShore(event,env);
-  if(!result.ok&&result.code!=='disabled-or-not-scheduled')throw Error(result.code)
+  if(!result.ok&&(result.code!=='disabled-or-not-scheduled'||env.WORLD63_ISOLATED_SCENE_DOMAIN===shore.domain&&env.WORLD63_ISOLATED_SHORE_ONCE==='owner-approved-shore-v1'))throw Error(result.code)
  },async fetch(req,env){
  try{
   if(env.WORLD63_EXCLUSIVE_ROLLOUT!=='single-pilot-isolated-v1'||env.XILE_DB||
