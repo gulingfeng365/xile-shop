@@ -293,7 +293,10 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
    group=add(doc,host,'details');group.dataset.occupationPilot='';
    group.style.cssText='margin:.55rem 0;min-width:0;overflow-wrap:anywhere';
    const summary=add(doc,group,'summary','隔离职业试点');summary.style.minHeight='2.75rem';
-   context.group=group;context.body=add(doc,group,'div');
+   context.group=group;
+   context.controls=add(doc,group,'div');context.controls.dataset.pilotBatchControls='';
+   context.controls.style.cssText='position:sticky;top:0;z-index:2;background:#f5efdd;min-width:0';
+   context.stopButton=null;context.body=add(doc,group,'div');
   }
   const {body}=context;body.replaceChildren();
   add(doc,body,'h4','专用账号 · 独立非玩家模拟');
@@ -305,9 +308,16 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
   }
   const message=add(doc,body,'p',notice);message.setAttribute('role','status');
   if(batch){
-   const stop=add(doc,body,'button',batch.stopped?'正在停止…':'停止连续推进（已提交请求仍核验）');stop.type='button';stop.disabled=batch.stopped;
-   stop.onclick=()=>{batch.stopped=true;stop.disabled=true;stop.textContent='正在停止…'};
-  }
+   // A stable control outside the frequently redrawn result body: a real
+   // user must be able to click Stop even during rapid step confirmations.
+   if(!context.stopButton){
+    const stop=add(doc,context.controls,'button','停止连续推进（已提交请求仍核验）');stop.type='button';context.stopButton=stop;
+    stop.onclick=()=>{if(batch){batch.stopped=true;stop.disabled=true;stop.textContent='正在停止…'}};
+   }
+   const text=batch.stopped?'正在停止…':'停止连续推进（已提交请求仍核验）';
+   if(context.stopButton.textContent!==text)context.stopButton.textContent=text;
+   context.stopButton.disabled=batch.stopped;
+  }else if(context.stopButton){context.stopButton.remove();context.stopButton=null;}
   const refresh=add(doc,body,'button','刷新服务器状态');refresh.type='button';refresh.disabled=busy;
   refresh.onclick=async()=>{if(!busy)await update(context)};
   if(operation){
