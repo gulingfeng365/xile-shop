@@ -1,3 +1,4 @@
+import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot-entry.mjs';
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
 // legacy API alias, remote fallback, Cron, or new-player write path.
 import worker from './worker.mjs';
@@ -32,6 +33,7 @@ async function requireInitialized(env,user){
 }
 
 export function world63OwnerEntry(files){
+ const pilot=createTrialCity2OccupationPilotGateway({authorize:authorizeWorld63});
  const ak47=ownerAk47Display();
  const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
  return {
@@ -39,6 +41,7 @@ export function world63OwnerEntry(files){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname==='/api/world/world63/pop-pilot')return pilot(request,env);
    if(url.pathname===ownerAk47DisplayPath)return ak47(request,env);
    if(url.pathname==='/api/nutrition'){
     const nutrition=await world63Nutrition(request,env);

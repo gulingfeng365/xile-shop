@@ -76,6 +76,24 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
  let occupationPacket=null, occupationOpenKey=null, loadOccupation=null;
+ const popPilotQuery=new URLSearchParams(location.search);
+ const popPilotRequested=world63OwnerPlay&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1';
+ let occupationPilotLoader=null;
+ let pilotHostDiagnosticSeen=false;
+ function appendOccupationPilot(host){
+  if(!pilotHostDiagnosticSeen&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1'){
+   pilotHostDiagnosticSeen=true;console.warn('[POP pilot]','host-entry',popPilotRequested&&!sessionRejected?'eligible':'not-eligible');
+  }
+  if(!popPilotRequested||sessionRejected)return;
+  const target=el(host,'div');
+  occupationPilotLoader??=import('./city2d-occupation-pilot.js?v=world63-pop-pilot-v3-diagnostic')
+   .then(m=>m.createOccupationPilotPanel({admitted:()=>popPilotRequested&&!sessionRejected&&dialog.open}))
+   .catch(error=>{occupationPilotLoader=null;throw error});
+  occupationPilotLoader.then(pilot=>{
+   if(target.isConnected&&dialog.open&&!sessionRejected)return pilot.mount(target)
+  }).catch(()=>{console.warn('[POP pilot]','module-or-mount','failed')});
+ }
+ dialog.addEventListener('close',()=>{occupationPilotLoader?.then(p=>p.clear()).catch(()=>{})});
  dialog.addEventListener('close',()=>{occupationOpenKey=null});
  const occupationHeaders={'X-Xile-Map-Mode':'national-63'};
  function appendOccupation(host,recruitment,focus){
@@ -397,7 +415,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const box=card(towns[city]+' · 就业与经营',summary.units.toLocaleString()+' 家单位（模型估算） · 就业 '+summary.workers.toLocaleString()+' 人（模型） · 模型岗位 '+summary.slots.toLocaleString()+' 个');
     el(box,'small','其中 '+live.length+' 家已逐店结算，逐店名单含新设企业。选招聘可查询各区单位。');
     button(box,'查看本市招聘',()=>show(1));
-    appendOccupation(box,false,previousOccupationFocus)
+    appendOccupation(box,false,previousOccupationFocus);
+    appendOccupationPilot(box)
    }
    const r=card(towns[city],title+'　｜　地图已开放 '+capitals.length+' / '+cities.length+' 城，产业与就业联动');
    const center=q=>({...q,landmark:q.name,name:cityNames[q.city]+'市中心',kind:'city-center'});
