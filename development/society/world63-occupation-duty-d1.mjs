@@ -1,6 +1,10 @@
 // Worker-compatible adapter for a dedicated private D1 pilot. No node imports,
 // schema creation, fallback database, HTTP routes, or formal data writes.
 // The owner supplies independent, protected readers, not client claims.
+// Important: any source mutation (identity, attendance entitlement, unit,
+// location or clock) MUST invalidate/advance the persisted pilot head before
+// it is externally visible. The gateway must serialize owner publication;
+// otherwise D1 CAS cannot fence changes in other services.
 import {readDutySceneMember,civicWorksite} from './world63-occupation-duty-scene.mjs';
 import {readOccupationServiceEvent} from './world63-occupation-service-event.mjs';
 import {blocker} from '../../site/city2d-geometry.js';
@@ -14,7 +18,7 @@ const bindingCols='actor_index AS actorIndex,actor_id AS id,cid,generation,ident
 const receiptCols='request_id AS requestId,actor_index AS actorIndex,cid,generation,assignment_id AS assignmentId,assignment_rev AS assignmentRevision,employer_id AS employerId,employer_rev AS employerRevision,role_key AS roleKey,shift_start AS shiftStart,kind,reference_key AS referenceKey,proof_key AS proofKey,performed_at AS performedAt';
 const bkeys=['actorIndex','id','cid','generation','identityRevision','assignmentId','assignmentRevision','employerId','employerRevision','roleKey','shiftGroup','origin'];
 const rkeys=['requestId','actorIndex','cid','generation','assignmentId','assignmentRevision','employerId','employerRevision','roleKey','shiftStart','kind','referenceKey','proofKey','performedAt'];
-const guard='EXISTS(SELECT 1 FROM pop_pilot_duty_head WHERE epoch_id=? AND scope=? AND world_version=? AND scene_rev=? AND world_ms=? AND motion_ms=?) AND EXISTS(SELECT 1 FROM pop_pilot_meta WHERE (SELECT count(*) FROM pop_pilot_meta)=1 AND pilot_id=? AND epoch=? AND mode=\'isolated-nonplayer-v1\')';
+const guard='EXISTS(SELECT 1 FROM pop_pilot_duty_head WHERE epoch_id=? AND scope=? AND world_version=? AND scene_rev=? AND world_ms=? AND motion_ms=?) AND EXISTS(SELECT 1 FROM pop_pilot_meta WHERE (SELECT count(*) FROM pop_pilot_meta)=1 AND pilot_id=? AND epoch=? AND mode=\'isolated-nonplayer-v1\') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type=\'table\' AND name IN (\'society_world\',\'society_entities\',\'users\',\'bank_accounts\'))';
 const headArgs=h=>[h.epochId,dutyD1Scope,h.worldVersion,h.sceneRevision,h.worldMs,h.motionMs];
 const headValid=h=>h?.scope===dutyD1Scope&&S(h.epochId)&&h.epochId.startsWith('synthetic.')&&N(h.worldVersion,1)&&N(h.sceneRevision,1)&&N(h.worldMs)&&N(h.motionMs);
 const fullHead=(v,h)=>headValid(v)&&exact(v,h,stamp)&&v.paused===false;
@@ -24,7 +28,7 @@ export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,read
  ['readClock','readIdentity','readAssignment','readEmployer','readPresence','readCheckInEvidence','readHead'].some(k=>typeof readers?.[k]!=='function'))throw Error('explicit private D1 pilot binding and protected sources required');
  const first=(sql,...v)=>db.prepare(sql).bind(...v).first();
  const metaArgs=[pilotId,epochId],argsFor=h=>[...headArgs(h),...metaArgs];
- const meta="EXISTS(SELECT 1 FROM pop_pilot_meta WHERE (SELECT count(*) FROM pop_pilot_meta)=1 AND pilot_id=? AND epoch=? AND mode='isolated-nonplayer-v1')";
+ const meta="EXISTS(SELECT 1 FROM pop_pilot_meta WHERE (SELECT count(*) FROM pop_pilot_meta)=1 AND pilot_id=? AND epoch=? AND mode='isolated-nonplayer-v1') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('society_world','society_entities','users','bank_accounts'))";
  const readHead=()=>first('SELECT '+headCols+' FROM pop_pilot_duty_head WHERE epoch_id=? AND scope=? AND '+meta,epochId,dutyD1Scope,...metaArgs);
  const findBinding=i=>first('SELECT '+bindingCols+' FROM pop_pilot_duty_binding WHERE epoch_id=? AND actor_index=? AND '+meta,epochId,i,...metaArgs);
  const current=async()=>{const h=await readHead();return headValid(h)&&fullHead(await readers.readClock(),h)&&fullHead(await readers.readHead(),h)?h:null;};
@@ -68,6 +72,11 @@ export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,read
    return exact(await findBinding(i),k.b,bkeys)&&await currentAgain(h)?{ok:true,replayed:true,formal:false,newJobs:0}:no('snapshot-or-binding-conflict');
   }catch{return no('pilot-unavailable')}
  }
+ async function checkInReceipt(k,shiftStart){
+  if(!N(shiftStart))return null;
+  const r=await first('SELECT '+receiptCols+' FROM pop_pilot_duty_receipt WHERE epoch_id=? AND actor_index=? AND cid=? AND generation=? AND assignment_id=? AND assignment_rev=? AND employer_id=? AND employer_rev=? AND role_key=? AND shift_start=? AND kind=? AND '+meta,epochId,k.b.actorIndex,k.b.cid,k.b.generation,k.b.assignmentId,k.b.assignmentRevision,k.b.employerId,k.b.employerRevision,k.b.roleKey,shiftStart,'checkin',...metaArgs);
+  return r;
+ }
  async function projected(k,h,withAttendance){
   const p=await readers.readPresence(k.id,k.q);
   if(p?.scope!==dutyD1Scope||p.sceneRevision!==h.sceneRevision||p.motionMs!==h.motionMs)return no('presence-unverified');
@@ -75,7 +84,7 @@ export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,read
   const bare=get(null);
   if(!bare.ok)return bare;
   if(!withAttendance||bare.state!=='arrived-not-checked-in'||!N(bare.shiftStart))return bare;
-  const r=await first('SELECT '+receiptCols+' FROM pop_pilot_duty_receipt WHERE epoch_id=? AND actor_index=? AND cid=? AND generation=? AND assignment_id=? AND assignment_rev=? AND employer_id=? AND employer_rev=? AND role_key=? AND shift_start=? AND kind=? AND '+meta,epochId,k.b.actorIndex,k.b.cid,k.b.generation,k.b.assignmentId,k.b.assignmentRevision,k.b.employerId,k.b.employerRevision,k.b.roleKey,bare.shiftStart,'checkin',...metaArgs);
+  const r=await checkInReceipt(k,bare.shiftStart);
   return !r?bare:get({epochId,worldVersion:h.worldVersion,id:k.b.id,cid:r.cid,generation:r.generation,source:'employer-attendance',active:true,employerId:r.employerId,assignmentRevision:r.assignmentRevision,employerRevision:r.employerRevision,shiftStart:r.shiftStart,checkedInAt:r.performedAt});
  }
  async function state(i){
@@ -122,7 +131,8 @@ export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,read
   if(!rid(requestId)||typeof readers.readServiceProof!=='function'||typeof readers.readServiceRecord!=='function')return no('invalid-service-request');
   try{
    const p=await state(i);if(!p)return no('no-bound-assignment');const {h,k}=p;const replay=await persistedReplay(k,h,requestId,'service',kind);if(replay)return replay;const v=await projected(k,h,true);
-   if(!v.confirmedOnDuty)return no('no-confirmed-attendance');
+   const receipt=v.ok&&v.intent==='work'?await checkInReceipt(k,v.shiftStart):null;
+   if(!receipt||receipt.performedAt>h.worldMs||(!['police-case','bus-run'].includes(kind)&&!v.confirmedOnDuty))return no('no-confirmed-attendance');
    const proof=await readers.readServiceProof(kind,v),attributed=await readOccupationServiceEvent(v,kind,{readHead:readers.readHead,readPerformer:()=>proof,readEvent:readers.readServiceRecord});
    if(!attributed.ok||!rid(proof?.receiptId)||!rid(proof?.reference))return no('actual-service-unverified');
    return await save(h,k,makeReceipt(k,v,{requestId,proofKey:proof.receiptId,referenceKey:kind+':'+proof.reference,performedAt:attributed.performedAt,kind:'service'}));
@@ -133,7 +143,7 @@ export function openD1DutyPilot({authorization,db,scope,epochId,pilotId,map,read
   try{
    const p=await state(i);if(!p)return [];const {h,k}=p;
    const r=await db.prepare('SELECT '+receiptCols+' FROM pop_pilot_duty_receipt WHERE epoch_id=? AND actor_index=? AND cid=? AND generation=? AND assignment_id=? AND assignment_rev=? AND employer_id=? AND employer_rev=? AND role_key=? AND '+meta+' ORDER BY shift_start DESC,performed_at DESC LIMIT ?').bind(epochId,i,k.b.cid,k.b.generation,k.b.assignmentId,k.b.assignmentRevision,k.b.employerId,k.b.employerRevision,k.b.roleKey,...metaArgs,limit).all();
-   return await currentAgain(h)?r.results.map(x=>({...x,epoch:epochId,scope:dutyD1Scope,formal:false,confirmedOnDuty:x.kind==='checkin',checkedInAt:x.kind==='checkin'?x.performedAt:null,scheduledOnly:false,completedShift:false,payable:false})):[];
+   return await currentAgain(h)?r.results.map(x=>({...x,epoch:epochId,scope:dutyD1Scope,formal:false,confirmedOnDuty:false,confirmedOnDutyAtCheckIn:x.kind==='checkin',checkedInAt:x.kind==='checkin'?x.performedAt:null,scheduledOnly:false,completedShift:false,payable:false})):[];
   }catch{return []}
  }
  return Object.freeze({advanceHead,bind,view,checkIn,service,observations});
