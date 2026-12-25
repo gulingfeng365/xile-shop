@@ -57,9 +57,11 @@ export function normalizePilotAcademic(raw,id){
   lesson={phase:l.phase,start:l.startedAt,end:l.endsAt,completed:l.completed,payable:l.payable};
  }
  const capabilities=academicKeys.filter(action=>raw.capabilities[action]===true);
- return {teacher,student,lesson,worldMs:raw.worldMs,motionMs:raw.motionMs,revision:raw.sceneRevision,payable:raw.payable,completedShift:raw.completedShift,capabilities};
+ if(raw.historicalOnly===true&&raw.currentDuty!==false)return null;
+ return {teacher,student,lesson,worldMs:raw.worldMs,motionMs:raw.motionMs,revision:raw.sceneRevision,payable:raw.payable,completedShift:raw.completedShift,
+  historicalOnly:raw.historicalOnly===true,currentDuty:typeof raw.currentDuty==='boolean'?raw.currentDuty:null,capabilities:raw.historicalOnly===true?[]:capabilities};
 }
-const academicPhases={...phases,'desk-prep':'正在备课','teaching-transit':'前往教室','classroom-ready':'教师已在课堂位置'};
+const academicPhases={...phases,'desk-prep':'正在备课','teaching-transit':'前往教室','classroom-ready':'教师已在课堂位置','teaching':'正在授课'};
 const payrollStages={'verified-exact-checkin':'已核验签到，待保留班次','funded-test-shift':'隔离班次已保留','funded-not-at-confirmed-worksite':'班次已保留，当前位置待核验',
  'eligible-for-isolated-wage':'已具备隔离工资结算证据','required-evidence-incomplete':'所需班次证据未齐',
  'test-wage-paid':'隔离工资已结算','no-held-test-shift':'尚无保留班次','test-shift-covered':'试点工时已覆盖','working-test-step':'试点工作中'};
@@ -93,7 +95,7 @@ export function normalizeOccupationPilot(raw){
   }
   const academic=normalizePilotAcademic(a.academic,a.localId),payroll=normalizePilotPayroll(a.payroll);
   const permitted=op=>!!localCaps&&localCaps.includes(op)&&capabilities.includes(op);
-  if(academic&&a.state==='employed-in-pilot'&&!academic.lesson)for(const op of academic.capabilities){
+  if(academic&&!academic.historicalOnly&&a.state==='employed-in-pilot'&&!academic.lesson)for(const op of academic.capabilities){
    if(!permitted(op))continue;
    const teacher=academic.teacher,student=academic.student;
    if(op==='prepare-class'&&teacher.phase!=='arrived')continue;
@@ -110,7 +112,7 @@ export function normalizeOccupationPilot(raw){
    if(op==='advance-work'&&(!['funded-test-shift','working-test-step'].includes(payroll.stage)||payroll.remainingMs===null||payroll.remainingMs<=0))continue;
    actions.push(op);
   }
-  actors.push({id:a.localId,name:clean(a.name),state:clean(a.state,80),seek,actions,scene,academic,payroll,sceneReason:clean(a.sceneReason,120),
+  actors.push({id:a.localId,name:clean(a.name),state:clean(a.state,80),seek,actions,scene,academic,academicUnavailable:a.academic!=null&&!academic,payroll,sceneReason:clean(a.sceneReason,120),
    occupation:clean(a.occupation,80)??null,jobLabel:a.state!=='eligible-offer'?clean(a.jobLabel,80):null,
    reason:clean(a.reason,160),phase:clean(a.phase??raw.phase,80),offer,
    actualWagesPaid:validCount(a.actualWagesPaid)?a.actualWagesPaid:null});
@@ -329,18 +331,20 @@ export function createOccupationPilotPanel({client=createOccupationPilotClient()
    if(a.scene){
     const s=a.scene,section=add(doc,card,'div');section.dataset.pilotScene='';
     add(doc,section,'p','隔离通勤阶段：'+phases[s.phase]);
-    add(doc,section,'p','实际模拟位置：'+s.room+' · 地图单位 '+s.position.map(fmt).join(', '));
+    add(doc,section,'p',(a.academic||a.academicUnavailable?'通勤记录位置（当前课堂位置见下，如已核验）：':'实际模拟位置：')+s.room+' · 地图单位 '+s.position.map(fmt).join(', '));
     add(doc,section,'p','已模拟步行 '+fmt(s.walked)+' / '+fmt(s.routeMetres)+' 米');
     add(doc,section,'p','累计信号等待 '+fmt(s.waitMs/1000)+' 秒 · 步次 '+s.seq+' · 通过门 '+s.crossedDoors);
-    add(doc,section,'p',s.onDuty?'隔离场景已核验实际到岗':'隔离场景尚未核验到岗');
+    add(doc,section,'p',a.academic?.historicalOnly?'历史通勤签到记录；班次已结束，不代表当前在岗':s.onDuty?(a.academic?'隔离通勤签到记录已核验':'隔离场景已核验实际到岗'):'隔离场景尚未核验到岗');
     if(s.waitingForShift===true)add(doc,section,'p','提前到达，等待排班。等待不计出勤或工资；每次最多推进10分钟专用时钟，不增加步行。');
     else if(s.phase==='arrived'&&s.scheduledNow===true&&!s.onDuty)add(doc,section,'p','班次已开始，仍需在隔离工作点签到。');
     else if(s.phase==='arrived'&&s.scheduledNow===null)add(doc,section,'p','班次状态未核验，不能签到。');
     add(doc,section,'small','移动推进是专用测试时钟的8秒物理步；排班等候由服务器推进，不是官网自然时间。不模拟外部车辆，不是实际授课或工资结算。');
    }
+   if(a.academicUnavailable)add(doc,card,'small','课堂记录当前未能核验；独立工资状态仍以服务器回读为准。');
    if(a.academic){
     const ac=a.academic,area=add(doc,card,'div');area.dataset.pilotAcademic='';
     add(doc,area,'h4','隔离真实课堂活动');
+    if(ac.historicalOnly)add(doc,area,'p','历史课堂记录；班次已结束，不代表当前在岗。');
     for(const [label,who] of [['教师',ac.teacher],['学生',ac.student]]){
      if(!who){add(doc,area,'p',label+'场景尚未返回。');continue}
      const row=add(doc,area,'p',label+'：'+(academicPhases[who.phase]??who.phase)+' · '+who.room+' · 地图单位 '+who.position.map(fmt).join(', ')+' · 已走 '+fmt(who.walked)+' 米');
