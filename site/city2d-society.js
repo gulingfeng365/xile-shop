@@ -108,6 +108,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   occupationServicePilotLoader.then(p=>{if(target.isConnected&&dialog.open&&!sessionRejected)return p.mount(target)}).catch(()=>{});
  }
  dialog.addEventListener('close',()=>{occupationServicePilotLoader?.then(p=>p.clear()).catch(()=>{})});
+ const lifecyclePilotRequested=world63OwnerPlay&&document.body?.dataset?.world63PopLifecyclePilot==='1'&&popPilotQuery.getAll('pop-lifecycle-pilot').length===1&&popPilotQuery.get('pop-lifecycle-pilot')==='1'&&!['pop-pilot','pop-clinic-pilot','pop-cleaning-pilot','pop-service-pilot','pop-market-pilot'].some(k=>popPilotQuery.has(k));
+ let lifecyclePilotLoader=null;
+ function appendPopulationLifecyclePilot(host){
+  if(!lifecyclePilotRequested||sessionRejected)return;
+  const target=el(host,'div');
+  lifecyclePilotLoader??=import('./city2d-population-lifecycle-pilot.js?v=world63-pop-lifecycle-v1').then(m=>m.createPopulationLifecyclePanel({admitted:()=>lifecyclePilotRequested&&!sessionRejected&&dialog.open})).catch(e=>{lifecyclePilotLoader=null;throw e});
+  lifecyclePilotLoader.then(p=>{if(target.isConnected&&dialog.open&&!sessionRejected)return p.mount(target)}).catch(()=>{});
+ }
+ dialog.addEventListener('close',()=>{lifecyclePilotLoader?.then(p=>p.clear()).catch(()=>{})});
  dialog.addEventListener('close',()=>{occupationOpenKey=null});
  const occupationHeaders={'X-Xile-Map-Mode':'national-63'};
  function appendOccupation(host,recruitment,focus){
@@ -432,6 +441,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     appendOccupation(box,false,previousOccupationFocus);
     appendOccupationPilot(box);
     appendOccupationServicePilot(box);
+    appendPopulationLifecyclePilot(box);
    }
    const r=card(towns[city],title+'　｜　地图已开放 '+capitals.length+' / '+cities.length+' 城，产业与就业联动');
    const center=q=>({...q,landmark:q.name,name:cityNames[q.city]+'市中心',kind:'city-center'});
