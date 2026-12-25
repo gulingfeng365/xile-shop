@@ -1,5 +1,5 @@
 import {survey} from './city2d-crosstown-survey.js';
-import {streetTop,streetInset,metre} from './city2d-grid.js';
+import {streetTop,streetInset,metre,blockKey} from './city2d-grid.js';
 
 // One clock for traffic lights, departures, interpolation and seat recovery.
 // At 210 px/s the centre crosses each junction at phase 1020 of its 4000 ms cycle.
@@ -80,20 +80,86 @@ export function crosstown(old,stations){
   const {p,q,entry,metres}=r;
   return {from:p.name,to:q.name,line:{name:entry.name,label:entry.name,route:key,mode:'公交',path:[p.name,q.name],color:entry.color,metres}}
  }
+ // The old counter belongs to one materialized world, not one road.
+ // Revalidation is route-local: the same surveyed stop coordinates, exact
+ // horizontal four-lane corridor and its junction width must still exist.
+ // The fixed 240x60 bus follows the published shift profile. Its swept
+ // lateral envelope is contained in [-26,140] on the travel side:
+ // max |shift'|<=.26 and max(shift+120*|shift'|)<=74.  The
+ // longitudinal envelope is <=166 including the -36 centre offset.
+ // Reject any unknown tile, closure, construction or solid intrusion.
+ let proofWorld=null,proofRevision=null,proofCache=new Map();
+ function checkedRouteGround(w,r,revision){
+  if(!w||typeof w.at!=='function'||!Number.isSafeInteger(revision)||revision<0)return null;
+  if(w!==proofWorld||revision!==proofRevision){proofWorld=w;proofRevision=revision;proofCache=new Map()}
+  const cached=proofCache.get(r.key);
+  if(cached&&(cached.value!==null||performance.now()-cached.at<1500))return cached.value;
+  const {p,q}=r,from=point(p),to=point(q),y=localY(p.j);
+  const left=Math.min(from.x,to.x)-166,right=Math.max(from.x,to.x)+166;
+  const low=y+Math.min(-26*p.d,140*p.d),high=y+Math.max(-26*p.d,140*p.d);
+  const keys=[];
+  const intersects=(box,tx,ty,l,t,h,b)=>Array.isArray(box)&&box.length>=4&&
+   [box[0],box[1],box[2],box[3]].every(Number.isFinite)&&
+   tx+box[0]<h&&tx+box[0]+box[2]>l&&ty+box[1]<b&&ty+box[1]+box[3]>t;
+  const fail=()=>{proofCache.set(r.key,{value:null,at:performance.now()});return null};
+  try{
+   if(p.j!==q.j||p.d!==q.d||p.d*(q.i-p.i)<=0)return fail();
+   for(let i=Math.floor(left/840);i<=Math.floor(right/840);i++){
+    const tile=w.at(i*840+420,y);
+    if(!tile||tile.key!==blockKey(i,p.j)||tile.x!==i*840||tile.y+tile.dy+280!==y||
+       tile.fourLane!==true||tile.roadWorks||tile.network?.closed||tile.water||tile.lake||
+       tile.harbor||tile.place?.promenade||typeof tile.streetSection!=='function'||
+       !Array.isArray(tile.boxes)||!Array.isArray(tile.streetLights))return fail();
+    // Full 144-unit half-width through both transitions, not just a
+    // painted centerline; exact original survey required for old rides.
+    const lo=Math.max(0,left-tile.x),hi=Math.min(840,right-tile.x);
+    if([lo,hi,Math.max(lo,Math.min(420,hi))].some(u=>tile.streetSection(0,u)?.half!==144))return fail();
+    const boxes=[...tile.boxes,...tile.streetLights.map(light=>light?.base)];
+    if(boxes.some(b=>!Array.isArray(b)||b.length<4||!b.slice(0,4).every(Number.isFinite)||
+       intersects(b,tile.x,tile.y,left,low,right,high)))return fail();
+    keys.push(tile.key);
+   }
+   for(const stop of [p,q]){
+    const foot=point(stop),tile=w.at(foot.x,foot.y);
+    if(!tile||tile.key!==blockKey(stop.i,stop.j)||
+       tile.boxes.some(b=>{
+        const base=b[4]==='bus-sign'?[b[0]+20,b[1]+40,6,4]:b;
+        return intersects(base,tile.x,tile.y,foot.x-8,foot.y-8,foot.x+8,foot.y+8)
+       })||tile.streetLights.some(light=>intersects(light.base,tile.x,tile.y,foot.x-8,foot.y-8,foot.x+8,foot.y+8)))return fail();
+   }
+   const value=JSON.stringify(['ct-ground-v1',r.key,p.name,q.name,from.x,from.y,to.x,to.y,p.d,keys]);
+   proofCache.set(r.key,{value,at:performance.now()});return value
+  }catch{return fail()}
+ }
  // Recover the actual scheduled vehicle, not the current occupant of a
  // route segment. The persisted arrival is a precise stamp on its timetable.
  // Legacy local rides lack the explicit ID; only this exact stamp can recover
  // it. A route-only string, a different cycle or stale ground revision cannot.
- function rideIdentity(w,ride){
+ function rideIdentity(w,ride,closures=[]){
   const r=runs.get(ride?.key);
-  if(!r||ride.from!==r.p.name||ride.to!==r.q.name||ride.serviceRevision!==(w.busGroundRevision?.()??0)||
+  if(!r||ride.from!==r.p.name||ride.to!==r.q.name||!Number.isSafeInteger(ride.serviceRevision)||ride.serviceRevision<0||
     !Number.isFinite(ride.arrivalPhase))return null;
   const diff=ride.arrivalPhase-r.start-r.duration,cycle=Math.round(diff/headway);
   if(!Number.isSafeInteger(cycle)||Math.abs(diff-cycle*headway)>=.005)return null;
   const vehicleId=r.entry.id+'/'+r.p.d+'/'+cycle;
   if(ride.vehicleId!=null&&ride.vehicleId!==vehicleId||ride.cycle!=null&&ride.cycle!==cycle||
     ride.line?.throughVehicle!=null&&ride.line.throughVehicle!==vehicleId)return null;
-  return {vehicleId,cycle,start:r.start+cycle*headway,arrivalPhase:ride.arrivalPhase}
+  const revision=w.busGroundRevision?.()??0;
+  const identity={vehicleId,cycle,start:r.start+cycle*headway,arrivalPhase:ride.arrivalPhase};
+  if(ride.serviceRevision===revision&&!ride.routeGroundProof)return identity;
+  // Event closures are time-varying and must not be hidden by the
+  // static ground-proof cache. The map passes its current public closure set.
+  const a=point(r.p),b=point(r.q),y=localY(r.p.j),d=r.p.d;
+  const left=Math.min(a.x,b.x)-166,right=Math.max(a.x,b.x)+166;
+  const low=y+Math.min(-26*d,140*d),high=y+Math.max(-26*d,140*d);
+  if(!Array.isArray(closures)||closures.some(c=>!c||![c.l,c.r,c.t,c.b].every(Number.isFinite)||
+     c.l>c.r||c.t>c.b||c.l<right&&c.r>left&&c.t<high&&c.b>low))return null;
+  const routeGroundProof=checkedRouteGround(w,r,revision);
+  if(!routeGroundProof)return null;
+  // A through ride must prove each subsequent segment independently.
+  // Old same-segment proof is immutable and must still match the lane.
+  if(ride.routeGroundProof&&ride.routeGroundProof.key===ride.key&&ride.routeGroundProof.value!==routeGroundProof)return null;
+  return {...identity,serviceRevision:revision,routeGroundProof:{key:ride.key,value:routeGroundProof}}
  }
  function close(x,y,radius){
   const out=[],j=Math.round((y-280)/720);
@@ -137,8 +203,8 @@ export function crosstown(old,stations){
   lookup:name=>names.get(name),
   at(w,t,key){const b=pose(w,runs.get(key),t);return b?.layover?null:b},
   rideIdentity,
-  rideAt(w,t,ride){
-   const proof=rideIdentity(w,ride);
+  rideAt(w,t,ride,closures=[]){
+   const proof=rideIdentity(w,ride,closures);
    if(!proof||!Number.isFinite(t)||t<proof.start||t>=proof.arrivalPhase)return null;
    const b=pose(w,runs.get(ride.key),t);
    return b&&!b.layover&&b.vehicleId===proof.vehicleId&&b.cycle===proof.cycle&&
@@ -159,10 +225,25 @@ export function crosstown(old,stations){
    const start=r.start+Math.floor((t-r.start)/headway)*headway;
    return t-start<dwell?t:start+headway
   },
-  arrived(w,t,ride){
-   const proof=rideIdentity(w,ride);
+  arrived(w,t,ride,closures=[]){
+   const proof=rideIdentity(w,ride,closures);
    if(!proof||!Number.isFinite(t)||t<proof.arrivalPhase)return null;
-   return point(runs.get(ride.key).q)
+   const run=runs.get(ride.key),curb=point(run.q);
+   if(proof.routeGroundProof){
+    // Reconstruct the original exact vehicle at its own stop boundary,
+    // not a later bus and not elapsed time alone. Existing caller still
+    // requires a currently walkable, unoccupied real alighting point.
+    const index=run.entry.legs.findIndex(l=>l.key===ride.key);
+    const next=runs.get(run.entry.legs[index+1]?.key);
+    const actual=run.terminal?pose(w,run,proof.arrivalPhase+1):pose(w,next,proof.arrivalPhase+1);
+    if(!actual||actual.vehicleId!==proof.vehicleId||actual.cycle!==proof.cycle)return null;
+    if(run.terminal){
+     if(!actual.layover||!actual.alightOnly||actual.route!==ride.key+'#rest'||
+        Math.hypot(actual.x-curb.x,actual.y-curb.y)>72)return null;
+    }else if(!actual.stopped||actual.atStop!==ride.to||actual.route!==next?.key||
+       actual.footX!==curb.x||actual.footY!==curb.y)return null;
+   }
+   return curb
   },
   journey(key,to){
    const r=runs.get(key);if(!r)return null;
