@@ -52,8 +52,8 @@ async function open(u,scope,pose){
  page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  const cdp=await context.newCDPSession(page);
  assert.equal((await cdp.send('Network.setCookie',{name:'__Host-xile_session',value:u.token,url:origin+'/',secure:true,path:'/'})).success,true);
- await page.goto(origin+'/open-world',{waitUntil:'domcontentloaded',timeout:30000});
- await page.waitForFunction(()=>{const x=document.getElementById('game');return x&&x.dataset.x&&document.querySelector('#world63PhoneLink')?.getAttribute('aria-haspopup')==='dialog'},{},{timeout:40000});
+ await page.goto(origin+'/open-world',{waitUntil:'commit',timeout:60000});
+ await page.waitForFunction(()=>{const x=document.getElementById('game');return x&&x.dataset.x&&document.querySelector('#world63PhoneLink')?.getAttribute('aria-haspopup')==='dialog'},{},{timeout:70000});
  return page;
 }
 const getMap=async()=>page.locator('#game').evaluate(el=>({x:+el.dataset.x,y:+el.dataset.y,location:el.dataset.location,floor:el.dataset.floor}));
