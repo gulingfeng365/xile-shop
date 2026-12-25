@@ -92,7 +92,7 @@ function hire(x,{who=memberA,key='hire-a',groupRev=0,employerRev=1,approval={}}=
 }
 function shift(x,{key='start-a',startMs=10000,expectedEmployerRevision=2,who=memberA,proved=true}={}){
  const endMs=startMs+shiftMs,assignmentId='employment:'+who.localId,shiftId='shift:'+key;
- const h={epoch,shiftId,assignmentId,cid:who.cid,generation:who.generation,employerId,roleKey,startMs,endMs};
+ const h={epoch,shiftId,assignmentId,cid:who.cid,generation:who.generation,employerId,roleKey,employerContractRevision:1,startMs,endMs};
  x.clock.worldMs=startMs;
  const request=action(x,'reserve',key,{assignmentId,shiftId,startMs,endMs,expectedEmployerRevision},{
   attendance:{...h,scope:payrollEvidenceScope,source:'isolated-employer-attendance',kind:'confirmed-shift-start',
@@ -243,19 +243,20 @@ test('D1 scene owner receives approved site, desk, shifts and both economy/ident
  const start=Date.UTC(2026,11,25), f=shift(x,{startMs:start});
  const checked={epoch,scope:'private-pop-duty-d1-v1',formal:false,kind:'checkin',proofKey:'desk-arrival',
   cid:a.cid,generation:a.generation,assignmentId:a.assignmentId,assignmentRevision:a.assignmentRevision,
-  employerId:a.employerId,employerRevision:a.employerRevision,roleKey:a.roleKey,shiftStart:start,
+  employerId:a.employerId,employerRevision:a.employerContractRevision,roleKey:a.roleKey,shiftStart:start,
   performedAt:start,checkedInAt:start,confirmedOnDutyAtCheckIn:true,confirmedOnDuty:false,
   scheduledOnly:false,completedShift:false,payable:false};
  const h=f.h;
  assert.equal(payrollStartFromD1Observation(a,{...checked,kind:'service'},h),null);
- assert.equal(payrollStartFromD1Observation(a,{...checked,employerRevision:a.employerRevision-1},h),null);
+ assert.equal(payrollStartFromD1Observation(a,{...checked,employerRevision:a.employerContractRevision-1},h),null);
  const permit=payrollStartFromD1Observation(a,checked,h);
  assert.ok(permit);assert.equal(permit.pastCheckInOnly,true);
  x.auth.get(f.request.authorityId).attendance=permit;
  assert.equal((await e.reserveShift(f.request)).held,wage);
  assert.equal((await e.readTrial()).wagesPaid,0);
  const latest=await e.readAssignmentForSubject(subject);assert.equal(latest.economyRevision,3);
- assert.equal(payrollStartFromD1Observation(latest,checked,h),null);
+ assert.equal(payrollStartFromD1Observation(latest,checked,h).pastCheckInOnly,true);
+ assert.equal(latest.employerRevision,3);assert.equal(latest.employerContractRevision,a.employerContractRevision);
 });
 
 test('D1 final assertion aborts an otherwise successful receipt if a head update silently matched zero rows',async t=>{
@@ -268,4 +269,26 @@ test('D1 final assertion aborts an otherwise successful receipt if a head update
  assert.ok((await e.applyTransition(c)).ok);
  assert.equal(nReceipts(x.db),1);assert.equal((await e.readTrial()).populationRevision,1);
  assert.equal(x.db.prepare('SELECT count(*) n FROM pop_pilot_economy_assert').get().n,0);
+});
+
+test('D1 guard fails closed for capitalized official/cookie tables even if introduced between authorization and writes',async t=>{
+ const x=await fixture(t);
+ const command=hire(x),e=x.economy;
+ for(const name of ['Users','Sessions']){
+  x.db.exec('CREATE TABLE '+name+' (id TEXT)');
+  assert.equal((await initializeD1OccupationPilot(x.d1,{...x.opts,seed:seeded()})).reason,'pilot-not-admitted');
+  assert.equal((await e.readTrial()).ok,false);assert.equal(await e.quote(employerId,roleKey),null);
+  assert.equal((await e.applyTransition(command)).ok,false);assert.equal(await e.readActionReceipt(command.requestId),null);
+  assert.equal(nReceipts(x.db),0);
+  x.db.exec('DROP TABLE '+name);
+ }
+ const guarded=createD1OccupationEconomy(x.d1,{...x.opts,readAuthority:k=>{
+  x.db.exec('CREATE TABLE Users(id TEXT)');return x.auth.get(k);
+ }});
+ assert.equal((await guarded.applyTransition(command)).ok,false);
+ assert.equal(nReceipts(x.db),0);assert.equal(x.table().assignments.length,0);
+ x.db.exec('DROP TABLE Users');assert.ok((await e.applyTransition(command)).ok);
+ x.db.exec('CREATE TABLE Sessions(id TEXT)');
+ assert.equal(await e.readActionReceipt(command.requestId),null);
+ assert.equal((await e.applyTransition(command)).ok,false,'replay is also tied to current dedicated marker');
 });

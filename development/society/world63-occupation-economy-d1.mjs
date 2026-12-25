@@ -63,7 +63,7 @@ const statusHeadSQL=`
  SELECT p.mode FROM pop_pilot_meta p WHERE p.pilot_id=? AND p.epoch=? AND p.mode='isolated-nonplayer-v1'
  AND (SELECT count(*) FROM pop_pilot_meta)=1
  AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table'
-  AND name IN('users','bank_accounts','society_world','society_entities','society_receipts'))`;
+  AND lower(name) IN('users','bank_accounts','society_world','society_entities','society_receipts','sessions'))`;
 const identityFilter=`SELECT 1 FROM pop_pilot_identity_employable
  WHERE pilot_id=? AND epoch=? AND local_id=? AND cid=? AND generation=? AND revision=?
  AND city=? AND district_id=? AND active=1 AND formal=0`;
@@ -151,7 +151,7 @@ export async function initializeD1OccupationPilot(db,options={}){
    Array.isArray(shifts)&&shifts.length<=12&&
    shifts.every(q=>int(q?.startMinute,0,1439)&&int(q?.durationMinutes,1,1440)&&q.durationMinutes*minute===period)&&
    new Set(shifts.map(q=>q.startMinute)).size===shifts.length,'invalid-pilot-site-or-schedule');
-  return {id:e.id,city:e.city,districtId:e.districtId,sector:e.sector,revision:e.revision,capacity:e.capacity,open:e.open,
+  return {id:e.id,city:e.city,districtId:e.districtId,sector:e.sector,revision:e.revision,contractRevision:e.revision,capacity:e.capacity,open:e.open,
    hiring:e.hiring,shiftMs:period,worksite:worksite&&{city:e.city,sector:e.sector,plotId:worksite.plotId,floor:worksite.floor},
    desk:desk&&{source:desk.source,room:desk.room,position:desk.position.slice()},
    shifts:shifts.map(({startMinute,durationMinutes})=>({startMinute,durationMinutes})),
@@ -169,7 +169,7 @@ export async function initializeD1OccupationPilot(db,options={}){
 function quoteAt(s,e,k){
  const r=role(e,k);if(!r)return null;
  const openings=e.open&&e.hiring?Math.max(0,Math.min(r.capacity-r.verifiedIncumbents-r.placed,e.capacity-occupancy(e))):0;
- return {formal:false,employerRevision:e.revision,vacancies:openings,verifiedIncumbents:r.verifiedIncumbents,
+ return {formal:false,employerRevision:e.revision,employerContractRevision:e.contractRevision,vacancies:openings,verifiedIncumbents:r.verifiedIncumbents,
   plannedPlacements:r.placed,namedRehearsalAssignments:namedAt(s,e,r),
   affordableShifts:Math.max(0,Math.floor((cash(e)-held(s,e)-planned(e))/r.wage)),
   evidence:{scope:occupationScope,kind:'cohort-transition',employerId:e.id,employerRevision:e.revision,city:e.city,
@@ -281,7 +281,7 @@ export function createD1OccupationEconomy(db,options={}){
   need(key(q.shiftId)&&int(q.startMs)&&int(q.endMs,q.startMs+1)&&s.shifts.length<maxShifts,'invalid-shift-or-pilot-limit');
   const {a,m,e,r,guard}=assignmentContext(s,q.assignmentId,q.expectedEmployerRevision);
   const now=await currentClock(),h={epoch:c.epoch,shiftId:q.shiftId,assignmentId:a.id,cid:a.cid,generation:a.generation,
-   employerId:e.id,roleKey:r.key,startMs:q.startMs,endMs:q.endMs};
+   employerId:e.id,roleKey:r.key,employerContractRevision:e.contractRevision,startMs:q.startMs,endMs:q.endMs};
   const slot=Number.isSafeInteger(a.shiftGroup)?e.shifts[a.shiftGroup]:null;
   const startOfDay=((h.startMs%day)+utc8)%day;
   need(e.open&&h.endMs-h.startMs===e.shiftMs&&(!slot||startOfDay===slot.startMinute*minute)&&
@@ -394,7 +394,8 @@ export function createD1OccupationEconomy(db,options={}){
     json_extract(a.value,'$.revision') AS assignmentRevision,json_extract(a.value,'$.wage') AS wagePerShift,
     json_extract(a.value,'$.identityRevision') AS identityRevision,json_extract(e.value,'$.city') AS city,
     json_extract(e.value,'$.districtId') AS districtId,json_extract(e.value,'$.sector') AS sector,
-    json_extract(e.value,'$.revision') AS employerRevision,json_extract(h.body,'$.group.revision') AS populationRevision,
+    json_extract(e.value,'$.revision') AS employerRevision,json_extract(e.value,'$.contractRevision') AS employerContractRevision,
+    json_extract(h.body,'$.group.revision') AS populationRevision,
     json_extract(e.value,'$.worksite') AS worksiteJson,json_extract(e.value,'$.desk') AS deskJson,
     json_extract(e.value,'$.shifts') AS shiftsJson,json_extract(a.value,'$.shiftGroup') AS shiftGroup,
     h.revision AS economyRevision

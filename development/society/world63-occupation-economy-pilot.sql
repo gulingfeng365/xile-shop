@@ -20,7 +20,7 @@ BEGIN
   (SELECT count(*) FROM pop_pilot_meta)!=1 OR NOT EXISTS(
    SELECT 1 FROM pop_pilot_meta WHERE pilot_id=NEW.pilot_id AND epoch=NEW.epoch AND mode='isolated-nonplayer-v1')
   OR EXISTS(SELECT 1 FROM sqlite_master WHERE type='table'
-   AND name IN('users','bank_accounts','society_world','society_entities','society_receipts'));
+   AND lower(name) IN('users','bank_accounts','society_world','society_entities','society_receipts','sessions'));
  SELECT RAISE(ABORT,'pop_economy_revision') WHERE NOT EXISTS(
   SELECT 1 FROM pop_pilot_economy_head WHERE pilot_id=NEW.pilot_id AND epoch=NEW.epoch AND revision=NEW.expected_revision);
 END;

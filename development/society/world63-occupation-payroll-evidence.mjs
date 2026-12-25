@@ -16,6 +16,7 @@ const fail=reason=>({ok:false,reason,formal:false});
 export function verifiedIsolatedShiftStart(hold,checkin,now){
  return Boolean(identityOk(hold)&&checkin?.scope===payrollEvidenceScope&&same(checkin,hold)&&
   checkin.source==='isolated-employer-attendance'&&checkin.kind==='confirmed-shift-start'&&
+  (hold.employerContractRevision==null||checkin.employerContractRevision===hold.employerContractRevision)&&
   int(checkin.checkedInAt,hold.startMs,now)&&int(now,hold.startMs,hold.endMs-1)&&
   checkin.confirmedOnDuty===true&&checkin.scheduledOnly===false);
 }
@@ -59,14 +60,15 @@ export function confirmIsolatedFullShift(hold,{record,service=null,now}={}){
 // approved employer; no path converts a service event into a check-in.
 export function payrollStartFromD1Observation(assignment,observed,{shiftId,startMs,endMs}={}){
  const a=assignment,o=observed;
- const hold={epoch:a?.epoch,assignmentId:a?.assignmentId,shiftId,cid:a?.cid,generation:a?.generation,
+ const contractRevision=a?.employerContractRevision??a?.employerRevision;
+ const hold={epoch:a?.epoch,assignmentId:a?.assignmentId,shiftId,cid:a?.cid,generation:a?.generation,employerContractRevision:contractRevision,
   employerId:a?.employerId,roleKey:a?.roleKey,startMs,endMs};
  if(!identityOk(hold)||a?.formal!==false||a.active!==true||a.employerOpen!==true||
     o?.scope!=='private-pop-duty-d1-v1'||o.formal!==false||o.epoch!==hold.epoch||
     o.kind!=='checkin'||o.confirmedOnDutyAtCheckIn!==true||o.confirmedOnDuty!==false||o.scheduledOnly!==false||
     o.completedShift!==false||o.payable!==false||o.cid!==hold.cid||o.generation!==hold.generation||
     o.assignmentId!==hold.assignmentId||o.assignmentRevision!==a.assignmentRevision||
-    o.employerId!==hold.employerId||o.employerRevision!==a.employerRevision||o.roleKey!==hold.roleKey||
+    o.employerId!==hold.employerId||o.employerRevision!==contractRevision||o.roleKey!==hold.roleKey||
     o.shiftStart!==startMs||o.checkedInAt!==o.performedAt||!int(o.checkedInAt,startMs,endMs-1)||
     !key(o.proofKey))return null;
  return {...hold,scope:payrollEvidenceScope,source:'isolated-employer-attendance',kind:'confirmed-shift-start',
