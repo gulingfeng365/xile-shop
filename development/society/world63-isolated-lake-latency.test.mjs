@@ -71,5 +71,8 @@ test('isolated lake makes real shoreline steps over delayed SQLite without admit
  assert.ok(cursor().y<start.y);assert.ok(ages.every(ms=>ms>=0&&ms<=100));
  const before=cursor();stall=true;const second=await steer();assert.equal(second.status,202,await second.text());
  await jobs.at(-1);assert.equal(owner.lakeReason,'unconfirmed');assert.deepEqual(cursor(),before);
- assert.ok(ages.at(-1)>100);t.diagnostic('stale sample rejected at '+ages.at(-1)+'ms')
+ assert.ok(ages.at(-1)>100);assert.ok(owner.lakeDiagnostic?.postFailureSampleAgeMs>=ages.at(-1));
+ assert.equal(owner.lakeDiagnostic.phase,'commit');assert.ok(owner.lakeDiagnostic.batchMs>=140);
+ assert.deepEqual(Object.keys(owner.lakeDiagnostic).sort(),['batchMs','category','phase','postFailureSampleAgeMs']);
+ t.diagnostic('stale sample rejected at '+ages.at(-1)+'ms; '+JSON.stringify(owner.lakeDiagnostic))
 });

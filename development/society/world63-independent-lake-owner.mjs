@@ -134,7 +134,7 @@ function commitFence(a,row,from,session){
 }
 export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
  return class IndependentLakeOwner extends Base{
- constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false}
+ constructor(ctx,env){super(ctx,env);this.lakeRun=null;this.lakeReason=null;this.lakeCatalog=null;this.lakeBusy=false;this.lakeDiagnostic=null}
  enabled(){return this.outer.WORLD63_ISOLATED_LAKE_ROLLOUT==='independent-d1-lake-v1'&&!!this.outer[isolatedD1ClockAuthority]}
  async prepareLake(session){
   if(!await this.init())return null;
@@ -179,6 +179,13 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    // Avoid an extra network read inside the 100 ms sample-to-commit fence.
    preparedFoot:t=>t===ticket?{...from,uid:a.uid,cid:a.cid,generation:a.generation,
     world_epoch:from.epoch,lease:null}:null,
+   observeFailure:async({phase,category,sample,batchMs})=>{
+    const proof=sample?.d1Proof;
+    const row=proof&&await db.prepare(`SELECT ${wall}-wall_ms AS age FROM isolated_clock_physical_sample
+      WHERE singleton=1 AND sample_id=? AND domain=? AND epoch=? AND revision=?`)
+      .bind(proof.sampleId,a.domain,from.epoch,from.revision).first();
+    this.lakeDiagnostic={phase,category,batchMs,postFailureSampleAgeMs:Number.isSafeInteger(row?.age)?row.age:null};
+   },
    clearPath:async(f,b,e)=>clearPath(g,f.clock,b,e),allowAdjacent:m=>allowAdjacent(g.world,m),commitFence:({a,row})=>commitFence(a,row,from,run.session)});
   if(!advance)return {ok:false,code:'lake-surface-unavailable'};
   return advance(ticket,env,{direction,sequence:from.seq+1})
@@ -237,7 +244,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
    if(clock.revision!==from.revision||clock.motionMs<from.motion_ms||clock.worldMs<from.world_ms)return fail('lake-clock-regressed');
    const condition=sceneCondition(person,clock.worldMs,true);
    if(req.method==='GET')return reply({ok:true,sequence:from.seq,x:from.x,y:from.y,zone:water?.kind??'dry',condition,
-    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,assisting:!!this.lakeRun?.help||
+    approach:approach?{direction:approach.direction,distance:approach.distance}:null,running:!!this.lakeRun,reason:this.lakeRun?null:this.lakeReason,diagnostic:this.lakeRun?null:this.lakeDiagnostic,assisting:!!this.lakeRun?.help||
     !!water&&(person.sceneHazard?.lakeAssist?.receipt===from.receipt||condition.waterRescue==='assisted-return')});
    const m=await intent(req);if(!m)return fail('invalid-lake-intent',400);
    if(m.sequence!==from.seq)return fail('stale-control');
@@ -256,7 +263,7 @@ export function withIndependentLake(Base=LatencyFencedExclusiveOwner){
     const run={session,sequence:from.seq,input,help:prior?.help||m.op==='help'||condition.waterRescue==='assisted-return'||
      !!water&&person.sceneHazard?.lakeAssist?.receipt===from.receipt,wet:prior?.wet||!!water,
      attempts:0,nextStart:prior?.nextStart,deadline:prior?.deadline??performance.now()+300000};
-    this.lakeRun=run;
+    this.lakeRun=run;this.lakeDiagnostic=null;
     try{this.ctx.waitUntil(this.runLake(run))}catch{this.lakeRun=prior;return fail('no-scheduler',503)}
    }
    return reply({ok:true,running:true,sequence:from.seq},202)
