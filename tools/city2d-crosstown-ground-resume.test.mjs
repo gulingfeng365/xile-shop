@@ -44,6 +44,7 @@ test('真实6路 survey：无关地块 revision 变化可复核同车，封路�
  const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
  assert.equal(persistBoardedRide(storage,scope,{...ride,scope}),true);
  const restored=restoreBoardedRide(readBoardedRide(storage,scope),scope);
+ assert.equal(restored.routeGroundNeedsProof,true);
  assert.deepEqual(restored.routeGroundProof,ride.routeGroundProof);
  assert.equal(net.rideIdentity(w,restored,[]).vehicleId,before.vehicleId);
  assert.equal(net.rideAt(w,recovered.start-1,ride,[]),null);
@@ -73,6 +74,18 @@ test('实际生成地图：隔离无关施工变更可重认6路，实际原路�
  const work=(i,row)=>({key:blockKey(i,row),i,j:row,slot:4,kind:'walk',phase:'done'});
  world.syncWorks({unrelated:work(100,100)});
  assert.notEqual(world.busGroundRevision(),before);
+ // A real fresh document can have the same numeric counter despite
+ // different physical ground. Demand a complete current proof even then.
+ const sameCounterRide=original(world,net,leg);
+ const restoredSame=restoreBoardedRide({...sameCounterRide,scope},scope);
+ assert.equal(restoredSame.routeGroundNeedsProof,true);
+ assert.equal(restoredSame.serviceRevision,world.busGroundRevision());
+ assert.ok(net.rideIdentity(world,restoredSame,[])?.routeGroundProof,'equal counter alone never substitutes for current physical proof');
+ const other=region(simulate(0));expand(other,0,()=>{},false,net.fringe);
+ other.syncWorks({closure:work(mid,j)});
+ assert.equal(other.busGroundRevision(),restoredSame.serviceRevision,'counter coincides across different documents');
+ assert.equal(net.rideIdentity(other,restoredSame,[]),null,'same counter with actual route closure must fail');
+ assert.equal(net.arrived(other,restoredSame.arrivalPhase+500,restoredSame,[]),null);
  const recovered=net.rideIdentity(world,ride,[]);
  assert.ok(recovered?.routeGroundProof,'actual surveyed street must remain physically safe after unrelated construction');
  assert.equal(recovered.vehicleId,ride.vehicleId);
