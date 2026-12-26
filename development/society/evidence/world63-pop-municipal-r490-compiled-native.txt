@@ -1,0 +1,11 @@
+Offline local synthetic D1 and local cookies; no production data read or written. R489/R490 all 40 reported binding descriptions and 5 auxiliary module hashes identical. Prior seed and admin-only runtime unchanged.
+✔ actual patched R490 handles two original A2 cookie sessions and both role-specific municipal transactions (8024.009023ms)
+ℹ {"baseline":"946368fef7a042d5a1d696395e6a72675d494c97f77c2b5dac862cfe93df07c0","candidate":"92ddebe5a858688c0cc3752eeca72b7a9ea34ce7d0cf8f1ec279aaf92dd4bdaf","runtime":"138dbfc91cfc0faad50ae231e6ca904684cbddf0c84cede761e10027b1501b65","exactRoutes":["/api/world/world63/pop-multi-service/admin","/api/world/world63/pop-multi-service/admin/ui"],"saved":19,"receipts":2,"officialAcceptance":false}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17661.539868
