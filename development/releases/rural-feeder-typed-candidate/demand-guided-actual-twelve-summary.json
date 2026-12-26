@@ -1,0 +1,279 @@
+{
+  "rawSHA256": "024e93d46eaee7ceef24481a9486868d40c587e12e9e8fc17ef4aa453ad097a6",
+  "packedSHA256": "bf3c5660c5782ca9cfd6740cf7f18ca5da1b83df9b6046e970996f231e9068dd",
+  "actualMeasuredSettlements": 12,
+  "verifiedRoadCells": 4689,
+  "plannedHouseholds": 5117,
+  "plannedPeople": 9689,
+  "matchedAnonymousSizeSlots": 5117,
+  "unfilledAnonymousSizeSlots": 0,
+  "newPhysicalHomes": 5122,
+  "beds": 15719,
+  "rooms": 13840,
+  "spareVacancies": 5,
+  "profileCounts": {
+    "compact": 2042,
+    "family": 2908,
+    "spacious": 172
+  },
+  "actualMeasuredMs": 49785,
+  "approxHomesPerHour": 370375,
+  "actualOccupants": null,
+  "actualTitles": null,
+  "rightsAssigned": false,
+  "productionWrites": 0,
+  "data": [
+    {
+      "source": "YD-HT-01/village/0112",
+      "kind": "village",
+      "plannedHouseholds": 508,
+      "plannedPeople": 961,
+      "realParcelCells": 407,
+      "connectedCells": 463,
+      "homes": 508,
+      "beds": 1558,
+      "rooms": 1372,
+      "matched": 508,
+      "unfilled": 0,
+      "spares": 0,
+      "profileCounts": {
+        "spacious": 17,
+        "family": 288,
+        "compact": 203
+      },
+      "ms": 5597,
+      "truncated": false
+    },
+    {
+      "source": "YD-XL-03/village/0071",
+      "kind": "village",
+      "plannedHouseholds": 461,
+      "plannedPeople": 873,
+      "realParcelCells": 373,
+      "connectedCells": 417,
+      "homes": 462,
+      "beds": 1417,
+      "rooms": 1250,
+      "matched": 461,
+      "unfilled": 0,
+      "spares": 1,
+      "profileCounts": {
+        "spacious": 16,
+        "family": 262,
+        "compact": 184
+      },
+      "ms": 5963,
+      "truncated": false
+    },
+    {
+      "source": "YD-XL-03/village/0022",
+      "kind": "village",
+      "plannedHouseholds": 435,
+      "plannedPeople": 825,
+      "realParcelCells": 348,
+      "connectedCells": 400,
+      "homes": 435,
+      "beds": 1335,
+      "rooms": 1176,
+      "matched": 435,
+      "unfilled": 0,
+      "spares": 0,
+      "profileCounts": {
+        "spacious": 15,
+        "family": 246,
+        "compact": 174
+      },
+      "ms": 3674,
+      "truncated": false
+    },
+    {
+      "source": "YD-YL-01/village/0045",
+      "kind": "village",
+      "plannedHouseholds": 433,
+      "plannedPeople": 818,
+      "realParcelCells": 349,
+      "connectedCells": 388,
+      "homes": 433,
+      "beds": 1323,
+      "rooms": 1167,
+      "matched": 433,
+      "unfilled": 0,
+      "spares": 0,
+      "profileCounts": {
+        "spacious": 14,
+        "family": 245,
+        "compact": 174
+      },
+      "ms": 3552,
+      "truncated": false
+    },
+    {
+      "source": "YD-JH-01/village/0147",
+      "kind": "village",
+      "plannedHouseholds": 427,
+      "plannedPeople": 810,
+      "realParcelCells": 345,
+      "connectedCells": 388,
+      "homes": 428,
+      "beds": 1321,
+      "rooms": 1163,
+      "matched": 427,
+      "unfilled": 0,
+      "spares": 1,
+      "profileCounts": {
+        "spacious": 16,
+        "family": 243,
+        "compact": 169
+      },
+      "ms": 3048,
+      "truncated": false
+    },
+    {
+      "source": "YD-QL-01/village/0111",
+      "kind": "village",
+      "plannedHouseholds": 420,
+      "plannedPeople": 794,
+      "realParcelCells": 338,
+      "connectedCells": 387,
+      "homes": 421,
+      "beds": 1295,
+      "rooms": 1138,
+      "matched": 420,
+      "unfilled": 0,
+      "spares": 1,
+      "profileCounts": {
+        "spacious": 14,
+        "family": 240,
+        "compact": 167
+      },
+      "ms": 3660,
+      "truncated": false
+    },
+    {
+      "source": "YD-FY-02/village/0105",
+      "kind": "village",
+      "plannedHouseholds": 414,
+      "plannedPeople": 780,
+      "realParcelCells": 332,
+      "connectedCells": 383,
+      "homes": 414,
+      "beds": 1269,
+      "rooms": 1116,
+      "matched": 414,
+      "unfilled": 0,
+      "spares": 0,
+      "profileCounts": {
+        "spacious": 13,
+        "family": 236,
+        "compact": 165
+      },
+      "ms": 3877,
+      "truncated": false
+    },
+    {
+      "source": "YD-XL-03/village/0065",
+      "kind": "village",
+      "plannedHouseholds": 412,
+      "plannedPeople": 783,
+      "realParcelCells": 330,
+      "connectedCells": 382,
+      "homes": 412,
+      "beds": 1264,
+      "rooms": 1111,
+      "matched": 412,
+      "unfilled": 0,
+      "spares": 0,
+      "profileCounts": {
+        "spacious": 13,
+        "family": 235,
+        "compact": 164
+      },
+      "ms": 4075,
+      "truncated": false
+    },
+    {
+      "source": "YD-JH-01/village/0191",
+      "kind": "village",
+      "plannedHouseholds": 409,
+      "plannedPeople": 773,
+      "realParcelCells": 329,
+      "connectedCells": 370,
+      "homes": 409,
+      "beds": 1260,
+      "rooms": 1110,
+      "matched": 409,
+      "unfilled": 0,
+      "spares": 0,
+      "profileCounts": {
+        "spacious": 15,
+        "family": 232,
+        "compact": 162
+      },
+      "ms": 4728,
+      "truncated": false
+    },
+    {
+      "source": "YD-FY-01/dispersed/0001",
+      "kind": "dispersed",
+      "plannedHouseholds": 404,
+      "plannedPeople": 768,
+      "realParcelCells": 324,
+      "connectedCells": 377,
+      "homes": 405,
+      "beds": 1237,
+      "rooms": 1086,
+      "matched": 404,
+      "unfilled": 0,
+      "spares": 1,
+      "profileCounts": {
+        "spacious": 11,
+        "family": 232,
+        "compact": 162
+      },
+      "ms": 4103,
+      "truncated": false
+    },
+    {
+      "source": "YD-XL-03/village/0018",
+      "kind": "village",
+      "plannedHouseholds": 398,
+      "plannedPeople": 755,
+      "realParcelCells": 320,
+      "connectedCells": 366,
+      "homes": 398,
+      "beds": 1224,
+      "rooms": 1078,
+      "matched": 398,
+      "unfilled": 0,
+      "spares": 0,
+      "profileCounts": {
+        "spacious": 14,
+        "family": 226,
+        "compact": 158
+      },
+      "ms": 3856,
+      "truncated": false
+    },
+    {
+      "source": "YD-HT-02/village/0048",
+      "kind": "village",
+      "plannedHouseholds": 396,
+      "plannedPeople": 749,
+      "realParcelCells": 317,
+      "connectedCells": 368,
+      "homes": 397,
+      "beds": 1216,
+      "rooms": 1073,
+      "matched": 396,
+      "unfilled": 0,
+      "spares": 1,
+      "profileCounts": {
+        "spacious": 14,
+        "family": 223,
+        "compact": 160
+      },
+      "ms": 3643,
+      "truncated": false
+    }
+  ]
+}
