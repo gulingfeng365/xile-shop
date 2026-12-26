@@ -1,0 +1,20 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {rescueMotionPlan} from '../site/city2d-registered-owner.js';
+const row=stage=>({plate:'test',revision:7,stage,dispatch:{last:{x:100,y:200}}});
+const point=d=>({x:100+d,y:200});
+test('automatic game checkpoints only from actual bounded authorized tow motion; no invented arrival',()=>{
+ assert.equal(rescueMotionPlan([row('enroute')],'v-bean',point(500)),null);
+ assert.equal(rescueMotionPlan([row('waiting')],'v-tow',point(500)),null);
+ assert.equal(rescueMotionPlan([row('arrived')],'v-tow',point(500)),null);
+ assert.equal(rescueMotionPlan([row('shore-recovered')],'v-tow',point(500)),null);
+ assert.equal(rescueMotionPlan([row('enroute')],'v-tow',point(399)).op,undefined);
+ assert.equal(rescueMotionPlan([row('enroute')],'v-tow',point(400)).op,'rescueCheckpoint');
+ assert.equal(rescueMotionPlan([row('enroute')],'v-tow',point(1201)).blocked,true);
+ assert.equal(rescueMotionPlan([row('pulling')],'v-tow',point(19)).op,undefined);
+ assert.equal(rescueMotionPlan([row('pulling')],'v-tow',point(20)).op,'pullRescue');
+ assert.equal(rescueMotionPlan([row('hauling')],'v-tow',point(20)).op,'haulCheckpoint');
+ assert.equal(rescueMotionPlan([row('hauling')],'v-tow',point(20)).speedCap,45);
+ assert.equal(rescueMotionPlan([row('hauling')],'v-tow',point(61)).blocked,true);
+ assert.equal(rescueMotionPlan([row('pulling')],'v-tow',point(20),7).op,undefined);
+ assert.equal(rescueMotionPlan([row('pulling')],'v-tow',point(2),7).clearFailure,true);
+});
