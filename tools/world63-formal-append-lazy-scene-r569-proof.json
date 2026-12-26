@@ -1,0 +1,116 @@
+{
+  "mainBytes": 4372076,
+  "sceneBytes": 1158389,
+  "gitBase": "269206a9661f3c0dd40a36f8a05cf8726c643ff9",
+  "baseModules": {
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-generated-runtime.mjs": "c8d493db94b0a916c4e48ef09d1cfe64089d98160b5ebcc8acfbe1dddc172fc4",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-local-scene-runtime.mjs": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "worker.js": "88d3c265df1be721a8809248a09219467d161391d7b78d689d712bad0ed38a7f",
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+  },
+  "targetModules": {
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-generated-runtime.mjs": "c8d493db94b0a916c4e48ef09d1cfe64089d98160b5ebcc8acfbe1dddc172fc4",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-local-scene-runtime.mjs": "c4cda0b9205b287e58bf37e98864e979edc3fb17ce261760593d66ab925dcb78",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "worker.js": "1a0386a08c9d08ecbb5acbe7ef032b8a9a8f0ba376b0293119321afdcde24ee5",
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "pop-formal-append-scene-runtime.mjs": "4fe9cd84e3e1868cda65048c4c9d076fe78306a1518d1d95dd5c9ee7c6874e88"
+  },
+  "mainHook": {
+    "old": "return await M.readAuthorizedFormalLocalScene(e,t,A,n)",
+    "new": "return await M.readAuthorizedFormalLocalScene(e,t,A,n,await import(\"./pop-formal-append-scene-runtime.mjs\").then(m=>m.createAppendSceneReadRuntime(()=>XileFormalPop600k())).catch(()=>null))"
+  },
+  "sceneEdits": [
+    [
+      "async function x1(t,{map:e,observer:o,visibleTiles:n,scope:r,readPosition:A,readAdmission:s}={},i)",
+      "async function x1(t,{map:e,observer:o,visibleTiles:n,scope:r,readPosition:A,readAdmission:s,appendScene}={},i)"
+    ],
+    [
+      "),h=new Map,f=[],Y=[],p=new Set,D=0,x=0,H=0,w=0;try{",
+      "),h=new Map,appendShards=new Map,f=[],Y=[],p=new Set,D=0,x=0,H=0,w=0;try{"
+    ],
+    [
+      "let B=h.get(G.district);if(!B){x++;continue}for(let S of Q9(B,G,r)){",
+      "let oldShard=h.get(G.district);if(!oldShard){x++;continue}if(!appendShards.has(G.district))appendShards.set(G.district,typeof appendScene?.readShard==='function'?await appendScene.readShard(t,r,G.district,oldShard,R2.get(G.district),F9):null);let newShard=appendShards.get(G.district),oldCandidates=Q9(oldShard,G,r),newCandidates=newShard?Q9(newShard,G,r):[],combined=[];for(let j=0;j<Math.max(oldCandidates.length,newCandidates.length);j++){if(j<oldCandidates.length)combined.push([oldCandidates[j],oldShard]);if(j<newCandidates.length)combined.push([newCandidates[j],newShard])}for(let [S,B] of combined){"
+    ],
+    [
+      "g=typeof s==\"function\"?await s(t,m,f2):await D0(t,m,f2);if(!g?.formalRangeAdmitted||g.originDistrict!==G.district",
+      "g=B.append?await appendScene.readAdmission(t,m):typeof s==\"function\"?await s(t,m,f2):await D0(t,m,f2);if(!g?.formalRangeAdmitted||B.append&&(!g.materializationOpen||g.admissionSource!==\"append-only-tranche-v1\")||g.originDistrict!==G.district"
+    ],
+    [
+      "if(!await g0(t,r))return J4(\"scene-changed-during-read\")}catch",
+      "if(!await g0(t,r))return J4(\"scene-changed-during-read\");for(const shard of appendShards.values())if(shard&&!await appendScene.stillActive(t,r,shard))return J4(\"scene-changed-during-read\")}catch"
+    ],
+    [
+      "async function a6(t,e,o,n){",
+      "async function a6(t,e,o,n,appendScene){"
+    ],
+    [
+      "visibleTiles:y1(i,A),scope:u},D2);if(!h.ok",
+      "visibleTiles:y1(i,A),scope:u,appendScene},D2);if(!h.ok"
+    ]
+  ],
+  "newModule": {
+    "name": "pop-formal-append-scene-runtime.mjs",
+    "source": "development/society/pop-formal-append-scene-runtime.mjs"
+  },
+  "bindings": 59,
+  "mode": "public GET only, lazy dynamic import and unified factory only if an active append model sampled",
+  "protectedFixedMotionUnchanged": true,
+  "noStaticAssetsChanged": true,
+  "actualNativeD1": {
+    "passed": 1,
+    "durationMs": 238916.387661,
+    "activeComplement24400000": true,
+    "verifiedOldRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "checkedIdentities": 12,
+    "modelPlans": 10,
+    "visibleEntities": 1,
+    "missingShards": 0,
+    "newAppendModel": true,
+    "newModelsNoFormalPresenceResidenceAssignment": true,
+    "oldFixedCandidateEqualPreActivePostRevoke": true,
+    "inactiveOldOnly": true,
+    "inactiveUnifiedFactoryCalls": 0,
+    "activeUnifiedFactoryCalls": 1,
+    "revokedOldOnly": true,
+    "productionWrites": 0
+  },
+  "actualNativeStartup": {
+    "passed": 1,
+    "initialRequestWallMs": 9921,
+    "healthWithoutScene": true,
+    "dynamicSceneImport": true,
+    "unifiedFactoryBeforeModelCalls": 0,
+    "productionStartupCPU": "Requires real Cloudflare stage (previous different #767 was rejected 10021); isolated startup wall time includes process/HTTP."
+  },
+  "actualOfficialAcceptance": "pending unified publish and official public scene runtime"
+}
