@@ -655,8 +655,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    displayCar(intro,car.model);
    const wet=car.waterIncident;
    if(world63OwnerPlay&&wet&&['wading','stalled','rescue-requested'].includes(wet.stage)){
-    el(intro,'p',wet.stage==='rescue-requested'?(wet.dispatch?.stage==='arrived'?'清障车已到干岸，等待实际回收':wet.dispatch?.stage==='enroute'?'清障车实际行驶途中':wet.dispatch?.stage==='claimed'?'救援单已认领，待清障车出发':'待实际救援 · 车辆仍停在原水域'):'车辆涉水 · 已停驶，保留真实耐久损失');
-    el(intro,'p','请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
+    el(intro,'p',wet.stage==='rescue-requested'?(wet.dispatch?.stage==='shore-recovered'?'车辆已实际拖出水，待拖运回库及维修':wet.dispatch?.stage==='pulling'?'清障车正在实际牵引':wet.dispatch?.stage==='arrived'?'清障车已到干岸，等待实际回收':wet.dispatch?.stage==='enroute'?'清障车实际行驶途中':wet.dispatch?.stage==='claimed'?'救援单已认领，待清障车出发':'待实际救援 · 车辆仍停在原水域'):'车辆涉水 · 已停驶，保留真实耐久损失');
+    el(intro,'p',wet.dispatch?.stage==='shore-recovered'?'车辆当前停在实际干岸位置，车况未自动恢复。':'请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
     if(wet.stage!=='rescue-requested')button(intro,'申请车辆水域救援',async()=>{
      const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;
      const result=await sync({type:'vehicleWater',op:'requestRescue',plate:car.plate,purchased:car.purchased,revision:wet.revision,scope});
@@ -671,11 +671,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
    if(world63OwnerPlay&&fleet[car.model]?.[4]==='v-tow'){
     for(const q of data.vehicleRescueBoard??[]){
-     const row=card('水域救援 · '+q.plate,q.stage==='waiting'?'等待清障车认领':q.stage==='arrived'?'清障车已到干岸 · 尚未拖离':q.stage==='enroute'?'实际行驶途中':'已认领，待出发');
+     const row=card('水域救援 · '+q.plate,q.stage==='waiting'?'等待清障车认领':q.stage==='shore-recovered'?'车辆已拖回干岸，待回库':q.stage==='pulling'?'已经连接 · 实际牵引途中':q.stage==='arrived'?'清障车已到干岸 · 尚未拖离':q.stage==='enroute'?'实际行驶途中':'已认领，待出发');
      button(row,'标记救援干岸',()=>{dialog.close();travel({name:'涉水车辆救援干岸',x:q.entry.x,y:q.entry.y},true,'vehicle-rescue')});
      const submit=op=>async()=>{const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;const result=await sync({type:'vehicleWater',op,plate:q.plate,purchased:q.purchased,revision:q.revision,scope});if(result?.error)notice.textContent=result.error};
      if(q.stage==='waiting')button(row,'驾驶清障车认领',submit('claimRescue'),data.paused);
-     else {if(q.stage!=='arrived'){button(row,'记录当前行驶位置',submit('rescueCheckpoint'),data.paused);button(row,'确认实际到达干岸',submit('arriveRescue'),data.paused)}button(row,'退回救援单',submit('releaseRescue'),data.paused)}
+     else {if(q.stage==='arrived')button(row,'连接被救车辆',submit('hookRescue'),data.paused);else if(q.stage==='pulling')button(row,'小步行驶后确认牵引',submit('pullRescue'),data.paused);else if(q.stage!=='shore-recovered'){button(row,'记录当前行驶位置',submit('rescueCheckpoint'),data.paused);button(row,'确认实际到达干岸',submit('arriveRescue'),data.paused)}button(row,'退回救援单',submit('releaseRescue'),data.paused)}
     }
    }
    if(!ride){
