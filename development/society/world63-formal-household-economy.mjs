@@ -5,7 +5,7 @@ export const formalHouseholdPath='/api/world/world63/household-economy';
 const paths=new Set([formalHouseholdPath,formalHouseholdPath+'/page',formalHouseholdPath+'/panel.js']);
 const safe=n=>Number.isSafeInteger(n)&&n>=0;
 const id=s=>typeof s==='string'&&s.length>0&&s.length<=128&&s===s.trim()&&!/\s/.test(s);
-const headers={'Cache-Control':'private, no-store',Vary:'Cookie','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+const headers={'Cache-Control':'private, no-store',Vary:'Cookie, X-Xile-Housing-View, X-Xile-Housing-City','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const json=(value,status=200)=>Response.json(value,{status,headers});
 const unavailable=()=>json({ok:false,error:'家庭经济暂不可核实'},409);
 const forbidden=()=>json({ok:false,error:'请登录正式角色'},404);
@@ -200,8 +200,8 @@ async function mountHousingSupply(root,path,cities){
   const current=++seq,city=Number(select.value);result.replaceChildren();button.disabled=select.value==='';
   if(select.value===''||!Number.isInteger(city)||city<0||city>=cities.length){status.textContent='请先选择城市。';return}
   status.textContent='正在读取正式挂牌和登记记录…';button.disabled=true;
-  try{const r=await fetch(path+'?view=housing-supply&city='+city,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'X-Xile-Map-Mode':'national-63'}});
-   if(!r.ok)throw Error('unverified');const q=await r.json();if(current!==seq)return;
+  try{const r=await fetch(path,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'X-Xile-Map-Mode':'national-63','X-Xile-Housing-View':'supply-v1','X-Xile-Housing-City':String(city)}});
+   if(!r.ok){if(current!==seq)return;status.textContent='暂未核实正式住房记录（HTTP '+r.status+'），请刷新重试。';return;}const q=await r.json();if(current!==seq)return;
    if(q.ok!==true||q.formal!==true||q.readOnly!==true||q.city?.city!==city||q.permissions?.mutations!==false||q.permissions?.personDetails!==false)throw Error('unverified');
    status.textContent='已核实当前正式记录。';renderHousingSupply(result,q);
   }catch{if(current!==seq)return;status.textContent='暂未核实正式住房记录，请刷新重试。';result.replaceChildren()}
@@ -214,8 +214,16 @@ const panel='('+mount.toString()+')(document.querySelector("#household-economy")
 const page='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>正式家庭经济</title><style>body{font:16px system-ui;max-width:720px;margin:auto;padding:1rem;color:#193d30;background:#f7f5e9}main{padding:12px;background:white;border-radius:12px}p{overflow-wrap:anywhere}a{display:inline-block;padding:12px}select,button{font:inherit;max-width:100%;box-sizing:border-box;margin:.25rem 0;padding:.5rem}label{display:block}details{overflow-wrap:anywhere}</style><h1>家庭经济</h1><main id="household-economy"></main><main id="housing-supply" style="margin-top:12px"></main><p><a href="/open-world">进入正式世界：住房交易、农贸市场、工作和日常用餐</a></p><script src="'+formalHouseholdPath+'/panel.js"></script></html>';
 export async function fetchFormalHouseholdEconomy(request,env,authorize){
  const u=new URL(request.url),site=request.headers.get('sec-fetch-site'),origin=request.headers.get('origin');
- const housing=u.pathname===formalHouseholdPath&&u.searchParams.get("view")==="housing-supply"&&[...u.searchParams.keys()].length===2&&u.searchParams.getAll("view").length===1&&u.searchParams.getAll("city").length===1&&/^(?:0|[1-9]\d?)$/.test(u.searchParams.get("city")??"")&&Number(u.searchParams.get("city"))<housingCatalogue.cities.length;
- if(u.protocol!=='https:'||u.search&&!housing||u.hash||!paths.has(u.pathname)||env?.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||typeof authorize!=='function')return forbidden();
+ // Cloudflare's existing exact route does not match URLs containing
+ // query strings. Use the same protected, query-free GET for the city
+ // view. Retain strict legacy query decoding only for callers whose
+ // route already reaches this module; never mix query and header forms.
+ const viewHeader=request.headers.get('X-Xile-Housing-View'),cityHeader=request.headers.get('X-Xile-Housing-City'),hasHousingHeaders=viewHeader!==null||cityHeader!==null;
+ const validHousingCity=value=>typeof value==='string'&&/^(?:0|[1-9]\d?)$/.test(value)&&Number(value)<housingCatalogue.cities.length;
+ const housingHeader=u.pathname===formalHouseholdPath&&!u.search&&viewHeader==='supply-v1'&&validHousingCity(cityHeader);
+ const housingQuery=u.pathname===formalHouseholdPath&&!hasHousingHeaders&&u.searchParams.get('view')==='housing-supply'&&[...u.searchParams.keys()].length===2&&u.searchParams.getAll('view').length===1&&u.searchParams.getAll('city').length===1&&validHousingCity(u.searchParams.get('city'));
+ const housing=housingHeader||housingQuery,housingCity=housing?Number(housingHeader?cityHeader:u.searchParams.get('city')):null;
+ if(u.protocol!=='https:'||u.search&&!housingQuery||hasHousingHeaders&&!housingHeader||u.hash||!paths.has(u.pathname)||env?.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||typeof authorize!=='function')return forbidden();
  if(request.method!=='GET')return json({ok:false,error:'只读入口'},405);
  if(origin&&origin!==u.origin||site&&site!=='same-origin'&&!(site==='none'&&u.pathname!==formalHouseholdPath))return forbidden();
  let actor;try{actor=await authorize(request,env)}catch{return forbidden()}if(!id(actor))return forbidden();
@@ -223,7 +231,7 @@ export async function fetchFormalHouseholdEconomy(request,env,authorize){
   return new Response(isPage?page:panel,{headers:{...headers,'Content-Type':isPage?'text/html; charset=utf-8':'application/javascript; charset=utf-8',
    'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}})}
  if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return forbidden();
- const data=housing?await readFormalHousingSupply(env.XILE_DB,actor,Number(u.searchParams.get("city"))):await readFormalHouseholdEconomy(env.XILE_DB,actor);
+ const data=housing?await readFormalHousingSupply(env.XILE_DB,actor,housingCity):await readFormalHouseholdEconomy(env.XILE_DB,actor);
  try{if(await authorize(request,env)!==actor)return forbidden()}catch{return forbidden()}
  return data?json(data):housing?json({ok:false,error:"正式住房供给暂不可核实"},409):unavailable();
 }
