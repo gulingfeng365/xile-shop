@@ -5,8 +5,8 @@ import {width,originY} from './city2d-region.js';
 import {project} from './city2d-nation.js';
 import {districtAtKm} from './city2d-district-infill-geography.js';
 import {candidateRuralHouseTile} from './city2d-rural-housing.js?v=rural-feeder-typed-ruralFeederTyped595v1';
-import {validateCertifiedRuralFeeder,ruralFeederRoadPoint,ruralFeederRoadEdge,ruralFeederTileMid} from './city2d-rural-feeder.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1';
-import {ruralFeederMountBusy} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1';
+import {validateCertifiedRuralFeeder,ruralFeederRoadPoint,ruralFeederRoadEdge,ruralFeederTileMid} from './city2d-rural-feeder.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1';
+import {ruralFeederMountBusy} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1';
 // District source bytes are admitted only via the verified loader.
 
 const byKey=new Map(),bySource=new Map(),byDistrict=new Map(),active=new WeakSet(),worldState=new WeakMap();let shardLoader=null;
