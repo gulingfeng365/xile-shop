@@ -1,5 +1,5 @@
 // This component must only mount with server-confirmed admission.
-export function mountCatalogStaffing(container,{admitted=false,fetcher=globalThis.fetch}={}){
+export function mountCatalogStaffing(container,{admitted=false,fetcher=(url,options)=>globalThis.fetch(url,options)}={}){
  if(admitted!==true||!container?.appendChild||typeof fetcher!=='function')return null;
  const doc=container.ownerDocument,root=doc.createElement('section');root.setAttribute('aria-label','全职业招聘独立试点');
  const title=doc.createElement('h3');title.textContent='全职业招聘独立试点';root.append(title);
@@ -12,7 +12,7 @@ export function mountCatalogStaffing(container,{admitted=false,fetcher=globalThi
  function line(parent,tag,content){const e=doc.createElement(tag);e.textContent=content;parent.append(e);return e;}
  function render(v){
   list.replaceChildren();applicants.replaceChildren();
-  if(!v?.ok||v.formal!==false||v.synthetic!==true){summary.textContent='独立招聘试点暂不可用';return}
+  if(!v?.ok||v.formal!==false||v.synthetic!==true){summary.textContent='独立招聘试点暂不可用（独立数据核验未通过）';return}
   const result=v.result,reason={'hired':'录用成功','replayed':'重复请求：保留既有结果','already-employed':'已有任职','no-eligible-improving-vacancy':'无具备资格且有预算的空缺','request-conflict':'请求与先前结果冲突'};
   summary.textContent='可搜索职业 '+v.searchableRoles+'；本独立试点获准岗位类别 '+v.approvedDemoRoles+'；任职 '+v.assigned+'；已付工资 '+v.wagesPaid+' 联邦币'+(result?'；'+(reason[result.reason]??'未通过，请刷新'):'');
   line(list,'h4','已批准的岗位和报价');
@@ -27,12 +27,19 @@ export function mountCatalogStaffing(container,{admitted=false,fetcher=globalThi
  async function run(selection){
   if(busy)return;busy=true;refresh.disabled=true;
   for(const b of applicants.querySelectorAll('button'))b.disabled=true;
+  let stage='network',status=null;
   try{let options={credentials:'same-origin',headers:{'X-Xile-Map-Mode':'national-63'}};
    if(selection){if(pending?.selection!==selection)pending={action:'apply',selection,requestId:globalThis.crypto.randomUUID()};
     options={...options,method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:JSON.stringify(pending)}}
-   const res=await fetcher('/api/world/world63/pop-catalog-staffing',options);if(!res.ok)throw Error();
-   render((await res.json()).pilot);if(selection)pending=null;
-  }catch{summary.textContent='请求未确认；请刷新核对任职或重试。'}
+   const res=await fetcher('/api/world/world63/pop-catalog-staffing',options);
+   stage='http';status=res.status;if(!res.ok)throw Error();
+   stage='decode';const result=await res.json();
+   stage='render';render(result.pilot);if(selection)pending=null;
+  }catch{
+   const detail=stage==='http'&&Number.isSafeInteger(status)&&status>=100&&status<=599?'HTTP '+status:
+    {network:'网络未响应',http:'响应未确认',decode:'响应格式错误',render:'界面读取异常'}[stage]??'请求异常';
+   summary.textContent='请求未确认（'+detail+'）；请刷新核对任职或重试。'
+  }
   finally{busy=false;refresh.disabled=false;for(const b of applicants.querySelectorAll('button'))b.disabled=false}
  }
  refresh.onclick=()=>run();container.append(root);run();return{refresh:()=>run(),remove:()=>root.remove()};
