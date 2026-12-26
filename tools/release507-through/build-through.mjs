@@ -14,8 +14,8 @@ const ident='_xl32Express507';
 if(m.includes(ident)||!m.includes('_xl32RailTiming507.serviceRate'))throw Error('requires previously validated rail timing');
 const src=p=>readFileSync(resolve(sourceRoot,p),'utf8');
 const strip=s=>s.replace(/^import .*$/gm,'').replace(/^export /gm,'');
-const shared=['site/city2d-rail-spines.js','site/city2d-rail-express.js','site/city2d-rail-timetable.js','development/society/xl32-express.mjs'].map(p=>strip(src(p))).join('\n');
-const helper='const '+ident+'=(()=>{const worldSecondsToMotion=s=>Math.ceil(s*1000/_xl32RailTiming507.serviceRate),connections=a2,terminalFor=(city,mode)=>U2.find(q=>q.city===city&&q.mode===mode),railwayPassage=Z8,railMotionProtocol=R3;\n'+shared+'\nreturn {expressBoarding,requestExpressStop,expressJourney,expressDeparture};})();';
+const shared=['site/city2d-rail-spines.js','site/city2d-rail-express.js','site/city2d-rail-timetable.js','development/society/xl32-express.mjs','development/society/xl32-rail-pilot-scope.mjs'].map(p=>strip(src(p))).join('\n');
+const helper='const '+ident+'=(()=>{const worldSecondsToMotion=s=>Math.ceil(s*1000/_xl32RailTiming507.serviceRate),connections=a2,terminalFor=(city,mode)=>U2.find(q=>q.city===city&&q.mode===mode),railwayPassage=Z8,railMotionProtocol=R3;\n'+shared+'\nreturn {expressBoarding,requestExpressStop,expressJourney,expressDeparture,railPilotScope,railPilotAllows,railPilotReadAllows};})();';
 const anchors=[
  ['function ga(e,t){',helper+'function ga(e,t){'],
  ['A={line:r,from:o,to:i,arrivedAt:n.motionProtocol?t:s}','A={line:r,from:o,to:i,...n.express?{express:n.express}:{},arrivedAt:n.motionProtocol?t:s}'],
@@ -25,11 +25,11 @@ const anchors=[
  ['return t.railJourney={line:c.name,route:u,departedAt:e.now,timing:"distance-v2"','t.railJourney={line:c.name,route:u,departedAt:e.now,timing:"distance-v2"'],
  ['?{cabinLuggage:{carrying:!0,stowed:!1}}:{}},[0,t.railJourney.scene]}function a(c){return c.cabinLuggage',
   '?{cabinLuggage:{carrying:!0,stowed:!1}}:{}};if(_expressThrough){const arrival=_expressThrough.depart+c.seconds*1000;Object.assign(t.railJourney,{express:_expressThrough.express,departMotion:_expressThrough.depart,arriveMotion:arrival,until:e.now+Math.ceil(Math.max(0,arrival-i.motionMs)*i.rate)});}return [0,t.railJourney.scene]}function a(c){return c.cabinLuggage'],
- ['if(n?.type==="farmTrial"&&!a)throw new d0(','if(n?.type==="railLife"&&n.op==="board"&&n.service!=null&&e.XL32_RAIL!=="timetable-v1")throw new d0("贯通车未开放");if(n?.type==="farmTrial"&&!a)throw new d0('],
- ['G=pt(h,t,n,(K,Y0,n1)=>','G=pt(h,t,n.type==="railLife"&&n.op==="board"&&n.service!=null?{...n,useTimetable:true}:n,(K,Y0,n1)=>'],
- ['let T=k7(h,t,r);','let T=k7(h,t,r);if(e.XL32_RAIL==="timetable-v1"){T.xl32Express=true;T.xl32Timetable=true;}'],
- ['if(s&&r.method==="GET")return n.fetch(r,o);','if(s&&r.method==="GET"){const res=await n.fetch(r,o);if(o.XL32_RAIL!=="timetable-v1"||res.status!==200||!res.headers.get("content-type")?.includes("application/json"))return res;const data=await res.json(),headers=new Headers(res.headers);headers.delete("content-length");return Response.json({...data,xl32Express:true,xl32Timetable:true},{status:res.status,headers});}'],
- ['WORLD63_DUAL_PHASE:o.WORLD63_DUAL_PHASE,WORLD63_VEHICLE_INSTANCE:','WORLD63_DUAL_PHASE:o.WORLD63_DUAL_PHASE,XL32_RAIL:o.XL32_RAIL,WORLD63_VEHICLE_INSTANCE:']
+ ['if(n?.type==="farmTrial"&&!a)throw new d0(','if(n?.type==="railLife"&&n.op==="board"&&n.service!=null&&!_xl32Express507.railPilotScope(e))throw new d0("贯通车未开放");if(n?.type==="farmTrial"&&!a)throw new d0('],
+ ['G=pt(h,t,n,(K,Y0,n1)=>','G=pt(h,t,n.type==="railLife"&&n.op==="board"&&n.service!=null?(_xl32Express507.railPilotAllows(e,t,h.people[t])?{...n,useTimetable:true}:(()=>{throw new d0("贯通车未向当前角色开放")})()):n,(K,Y0,n1)=>'],
+ ['let T=k7(h,t,r);','let T=k7(h,t,r);if(_xl32Express507.railPilotAllows(e,t,h.people[t])){T.xl32Express=true;T.xl32Timetable=true;}'],
+ ['if(s&&r.method==="GET")return n.fetch(r,o);','if(s&&r.method==="GET"){const res=await n.fetch(r,o);if(!_xl32Express507.railPilotScope(o)||res.status!==200||!res.headers.get("content-type")?.includes("application/json"))return res;const actor=await A2(r,o);if(typeof actor!=="string"||actor!==_xl32Express507.railPilotScope(o).uid)return res;const data=await res.clone().json();if(!await _xl32Express507.railPilotReadAllows(o,actor,data))return res;const headers=new Headers(res.headers);headers.delete("content-length");return Response.json({...data,xl32Express:true,xl32Timetable:true},{status:res.status,headers});}'],
+ ['WORLD63_DUAL_PHASE:o.WORLD63_DUAL_PHASE,WORLD63_VEHICLE_INSTANCE:','WORLD63_DUAL_PHASE:o.WORLD63_DUAL_PHASE,XL32_RAIL:o.XL32_RAIL,XL32_RAIL_PILOT_SCOPE:o.XL32_RAIL_PILOT_SCOPE,WORLD63_VEHICLE_INSTANCE:']
 ];
 const edits=[],delta=anchors.map(([old,next])=>({offset:oldMain.indexOf(old),old,next}));
 for(const [a,b] of anchors){if(m.split(a).length!==2)throw Error('anchor '+a);edits.push([m.indexOf(a),a,b]);m=m.replace(a,()=>b)}
