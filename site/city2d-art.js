@@ -125,4 +125,50 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0){
   if(hat){r(-12,-46,24,10,'#17584c',6);r(-13+dir*3,-40,26,5,'#277461',3);r(-2,-44,4,4,'#ffcb69')}
   c.restore()
 }
+export const drawCity2dFigure=figure;
+
+// Shared drawing primitives for procedural city extensions. These wrappers
+// intentionally reuse the original Silver Ginkgo Road palette and geometry so
+// generated blocks keep the same 2D visual language as the hand-authored map.
+export const city2dPalette=Object.freeze({
+  grass:'#b2ce75',grassLight:'#d2df84',pavement:'#e8e3d7',asphalt:'#737e76',
+  roadMark:'#f9db90',curb:'#e8e5c7',cream:'#fff4d4',ink:'#213c38',
+  shadow:'#453c2538',trunk:'#6e5638',windows:'#417175',walls:['#ffdf9a','#ffe6ae','#f2ac66','#abc9ba','#f3dcb0'],
+  roofs:['#b95936','#246256','#7a4641','#ad663e','#b8783d']
+});
+export function drawCity2dTree(ctx,x,y,variant=0,seedX=x,seedY=y){
+  c=ctx;
+  // The authored map seeds its background once. Generated blocks may redraw
+  // every frame, so derive a stable per-tree seed from the world anchor.
+  seed=(Math.imul(Math.round(seedX),374761393)^Math.imul(Math.round(seedY),668265263)^Math.imul(variant+1,1013904223))>>>0;
+  tree(x,y,variant);
+}
+export function drawCity2dHouse(ctx,x,y,width,height,wall=0,roofColor=0){
+  c=ctx;
+  const wallColor=city2dPalette.walls[Math.abs(wall)%city2dPalette.walls.length];
+  const roofValue=city2dPalette.roofs[Math.abs(roofColor)%city2dPalette.roofs.length];
+  house(x,y,width,height,wallColor);
+  roof(x-5,y-38,width+10,Math.max(32,Math.min(58,height*.46)),roofValue,city2dPalette.cream);
+  const paneWidth=Math.max(10,Math.min(32,width*.17));
+  const paneHeight=Math.max(14,Math.min(38,height*.42));
+  pane(x+width*.16,y+height*.43,paneWidth,paneHeight);
+  pane(x+width*.67,y+height*.43,paneWidth,paneHeight);
+  door(x+width*.5,y+height,wallColor);
+}
+export function drawCity2dTower(ctx,x,y,width,height,wall=0,roofColor=1,label=''){
+  c=ctx;
+  const wallColor=city2dPalette.walls[Math.abs(wall)%city2dPalette.walls.length];
+  const roofValue=city2dPalette.roofs[Math.abs(roofColor)%city2dPalette.roofs.length];
+  house(x,y,width,height,wallColor);
+  roof(x-6,y-30,width+12,Math.max(26,Math.min(44,height*.2)),roofValue,city2dPalette.cream);
+  const floors=Math.max(2,Math.min(8,Math.round(height/24)));
+  const columns=Math.max(2,Math.min(7,Math.round(width/24)));
+  for(let row=0;row<floors;row++)for(let col=0;col<columns;col++){
+    const wx=x+8+(col+.5)*(width-16)/columns;
+    const wy=y+12+(row+.5)*(height-24)/floors;
+    r(wx-5,wy-7,10,14,row%3===0?city2dPalette.cream:city2dPalette.windows,2);
+  }
+  door(x+width*.5,y+height,wallColor);
+  if(label){r(x+width*.08,y+height*.16,width*.84,20,city2dPalette.ink,4);text(label,x+width*.5,y+height*.16+10,Math.max(9,Math.min(14,width/16)),city2dPalette.cream);}
+}
 
