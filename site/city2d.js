@@ -9008,6 +9008,44 @@ function publicDoorPoint(tile,key){
  }
  return door;
 }
+// Old landmark buttons and Finder text results use the same surveyed door.
+// Resolve lazily so cataloguing distant districts does not load their maps.
+function legacyDistrictDestination(index){
+ const district=districts[index];if(!district)return null;
+ const [name,i,j,,sight]=district,tile=destinationTile(i,j);
+ if(!tile)return null;
+ // The historic core is intentionally represented in the separate street
+ // registry, not tile.stops. Preserve its actual station entrance.
+ if(!tile.key&&sight==='银杏路站'){
+  const station=street.bus;
+  const access=destinationAccess(station,(u,v)=>walkable(u,v,0),{approximate:false});
+  return access?{name:name+' · '+sight,point:access.point}:null;
+ }
+ const dryFoot=(u,v)=>world.at(u,v)===tile&&walkable(u,v,0)&&!pedestrianRoadPlace(tile,u,v)&&!onRoad(tile,u,v)&&driveSurface(tile,u,v)!=='water';
+ const actual=Object.entries(tile.stops).filter(([id,p])=>p?.[2]===sight&&id!=='stop'+tile.key);
+ if(actual.length>1)return null;
+ if(actual.length===1){
+  const [id,p]=actual[0];
+  const point=publicDoorPoint(tile,id);
+  if(point&&dryFoot(point[0],point[1]))return {name:name+' · '+sight,point:[point[0],point[1]]};
+  for(let r=1;r<=12;r++)for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
+   const u=p[0]+dx*r,v=p[1]+dy*r;
+   if(dryFoot(u,v))return {name:name+' · '+sight,point:[u,v]};
+  }
+  return null;
+ }
+ const area=tile.stops[tile.key?'stop'+tile.key:'bus'];
+ const access=destinationAccess(area,(u,v)=>walkable(u,v,0),{approximate:true,safeArea:(u,v)=>world.at(u,v)===tile&&publicAreaGround(u,v)});
+ return access?{name:name+'（区域落点）',point:access.point}:null;
+}
+function selectLegacyDistrict(index,onFailure){
+ const district=districts[index];if(!district)return onFailure();
+ const [name,i,j]=district;
+ if(deferRuralRoute(name,i*width+420,originY(j)+360,()=>selectLegacyDistrict(index,onFailure)))return;
+ const live=legacyDistrictDestination(index);
+ if(!live)return onFailure();
+ selectFormalDestination(live.name,live.point);
+}
 function tileDestinationEntries(tile){
  if(!tile)return [];
  const i=column(tile.x),j=row(tile.y),city=tile.place?.area?.city??tile.urbanCity??nearestSeat(tile.x+420,tile.y+360),
@@ -9246,6 +9284,9 @@ function destinationEntries(){
   detail:cityNames[q.city]||'喜乐城 · 联邦大道',
   point:()=>publicDoorPoint(destinationTile(q.i,q.j),q.id)});
  for(const q of destinationAreas)place(q,q.village?'乡镇 · 区域落点':'街区 · 区域落点',cityNames[q.city]?[cityNames[q.city]+q.name]:[], 'area');
+ for(const [index,[name,i,j,,sight]] of districts.entries())rows.push({key:'legacy-district:'+i+':'+j,
+  name:name+' · '+sight,near:[i*width+420,originY(j)+360],detail:'旧地标 · 选择时核对真实入口',
+  aliases:[name,sight],legacyDistrictIndex:index,point:()=>legacyDistrictDestination(index)?.point});
  for(const [city,name] of cityNames.entries()){
   for(const [sector,product] of products.entries()){
    const q={...address(city,sector),city};
@@ -9467,6 +9508,9 @@ function installDestinationSearch(){
  };
  const select=entry=>{
   if(blockIndoorFinderRoute())return;
+  if(Number.isInteger(entry.legacyDistrictIndex)){
+   selectLegacyDistrict(entry.legacyDistrictIndex,()=>{count.textContent='没有核对到可步行地标入口。你可改选附近的街道。'});return;
+  }
   const access={approximate:!entry.key.startsWith('bus:'),safeArea:/^(area|center):/.test(entry.key)?publicAreaGround:null};
   const resolve=()=>{
    const point=entry.point();
@@ -9634,6 +9678,9 @@ if(world63OwnerPlay){
 }
 function visit(index,city){
   bridgeRide=null;delete canvas.dataset.height;
+  if(world63OwnerPlay&&!city){
+   selectLegacyDistrict(index,()=>{$('tripIntro').textContent='没有核对到可步行地标入口。你可改选附近的街道。'});return;
+  }
   const [name,i,j]=city?[cityNames[city.city]??city.name,city.i,city.j]:districts[index];
   const tile=world.at(i*width,originY(j));
   const id=tile.key?'stop'+tile.key:'bus';
