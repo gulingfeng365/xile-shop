@@ -7,14 +7,16 @@ const N=x=>Number.isSafeInteger(x)&&x>=0,S=x=>typeof x==='string'&&x.length>0&&x
 const XY=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isFinite);
 const source='admitted-npc-model-scene-v1';
 export function sampleFormalVisualPlan(plan,clock){
+ const offset=clock?.scheduleOffsetMs??0;
+ if(!Number.isSafeInteger(offset)||!Number.isSafeInteger((clock?.worldMs??-1)+offset)||(clock?.worldMs??-1)+offset<0||(plan?.scheduleOffsetMs??0)!==offset)return null;
  if(plan?.source!==source||plan.formalPresence!==false||plan.formalResidence!==false||plan.formalAssignment!==false||plan.formalPurchase!==false||
  !S(plan.registeredCid)||!N(plan.ordinal)||plan.ordinal<1||plan.registeredGeneration!==1||!N(plan.epochAt)||!S(plan.epochId)||
  plan.epochId!==clock?.epochId||plan.epochAt!==clock.epochAt||plan.sceneRevision!==clock.sceneRevision||plan.topologyRevision!==clock.topologyRevision||
- !N(clock.worldMs)||clock.worldMs<clock.epochAt||!N(clock.worldVersion)||clock.worldVersion<plan.worldVersion||Math.floor((clock.worldMs+28800000)/DAY)!==plan.calendarDay||
+ !N(clock.worldMs)||clock.worldMs<clock.epochAt||!N(clock.worldVersion)||clock.worldVersion<plan.worldVersion||Math.floor((clock.worldMs+offset+28800000)/DAY)!==plan.calendarDay||
  !Array.isArray(plan.pathPoints)||plan.pathPoints.length<2||plan.pathPoints.length>480||!plan.pathPoints.every(XY)||
  !N(plan.departureLocalMs)||!N(plan.returnLocalMs)||!N(plan.travelMs)||plan.travelMs<=0||!N(plan.publicWaitMs)||plan.publicWaitMs<120000||plan.publicWaitMs>180000||
  !Number.isFinite(plan.pace)||plan.pace<18||plan.pace>38||plan.departureLocalMs<plan.publicWaitMs||plan.returnLocalMs<plan.departureLocalMs+plan.travelMs+2*plan.publicWaitMs||plan.returnLocalMs+plan.travelMs+plan.publicWaitMs>DAY)return null;
- const local=MOD(clock.worldMs+28800000,DAY),depart=plan.departureLocalMs,ret=plan.returnLocalMs,travel=plan.travelMs,wait=plan.publicWaitMs;
+ const local=MOD(clock.worldMs+offset+28800000,DAY),depart=plan.departureLocalMs,ret=plan.returnLocalMs,travel=plan.travelMs,wait=plan.publicWaitMs;
  // Wait only at the already verified route endpoints, for a bounded 2–3
  // game minutes. These are public visual pauses, never proof of being
  // inside a home, school, business, workplace or any actual transaction.

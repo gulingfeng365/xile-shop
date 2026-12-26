@@ -122,7 +122,7 @@ function rankOfOrdinal(shard,ordinal){
  let a=0,b=shard.rs.length-1;while(a<=b){const m=(a+b)>>1,r=shard.rs[m];if(ordinal<r[0])b=m-1;else if(ordinal>r[1])a=m+1;else return (m?shard.prefix[m-1]:0)+ordinal-r[0]}return null;
 }
 function chooseForTile(shard,origin,scope){
- const worldMs=scope.worldMs;
+ const worldMs=scope.worldMs+(scope.scheduleOffsetMs??0);
  const a=Math.floor(shard.total*origin.index/origin.count),b=Math.floor(shard.total*(origin.index+1)/origin.count);
  const f=a+Math.floor((b-a)*origin.slot/origin.slots),end=a+Math.floor((b-a)*(origin.slot+1)/origin.slots),n=end-f;
  if(n<1)return [];
@@ -251,7 +251,7 @@ function modelPlanDto(plan,origin,identity,scope){
  const art=appearance(origin.i,origin.j,hash(identity.registeredCid)%19);
  return {source:SOURCE,ordinal:identity.ordinal,registeredCid:identity.registeredCid,registeredGeneration:identity.registeredGeneration,admissionRange:identity.admissionSource==='append-only-tranche-v1'?'append':'first-batch',originCity:origin.city,originDistrict:plan.originDistrict,
   epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,sceneRevision:scope.sceneRevision,topologyRevision:scope.topologyRevision,
-  modelHouseholdReference:identity.household.reference,calendarDay:Math.floor((scope.worldMs+28800000)/day),departureLocalMs:plan.start,returnLocalMs:plan.returnAt,travelMs:plan.travelMs,publicWaitMs:plan.publicWaitMs,routeUnits:plan.path.total,pace:plan.pace,phase:plan.label,originAnchor:plan.originAnchor,destination:plan.destination,pathPoints:plan.path.pts,cosmetic:{color:art.color,hair:art.hair},formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false};
+  modelHouseholdReference:identity.household.reference,...(Number.isSafeInteger(scope.scheduleOffsetMs)?{scheduleOffsetMs:scope.scheduleOffsetMs}:{}),calendarDay:Math.floor((scope.worldMs+(scope.scheduleOffsetMs??0)+28800000)/day),departureLocalMs:plan.start,returnLocalMs:plan.returnAt,travelMs:plan.travelMs,publicWaitMs:plan.publicWaitMs,routeUnits:plan.path.total,pace:plan.pace,phase:plan.label,originAnchor:plan.originAnchor,destination:plan.destination,pathPoints:plan.path.pts,cosmetic:{color:art.color,hair:art.hair},formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false};
 }
 function modelEntity(map,origin,scope,dto){
  const p=sampleFormalVisualPlan(dto,scope),poly=byDistrict.get(origin.district);
