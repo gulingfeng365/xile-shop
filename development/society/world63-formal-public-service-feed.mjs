@@ -4,7 +4,13 @@ import {readFormalPublicServiceCity,formalPublicServicesAuthority} from './world
 import {readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority,municipalDutyRequest} from './world63-municipal-duty-view.mjs';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
 import {readAuthority} from './authority-read.mjs';
-import {towns} from '../../site/city2d-jobs.js';
+import {towns,address,jobAt,shiftMs} from '../../site/city2d-jobs.js';
+import {identity,routinePhase,delayAt} from '../../site/city2d-routine.js';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {workplaceSpace} from './world63-workplace-space.mjs';
+// Internal shared geometry; not an HTTP endpoint or a business grant.
+export function entryEmployerMapBindings(){return {region,simulate,expand,workplaceSpace,address,jobAt,shiftMs,towns,identity,routinePhase,delayAt}};
 import aggregate from './evidence/world63-c38-public-service-age-cohort-world3591.json' with {type:'json'};
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Referrer-Policy':'no-referrer'};
 const nat=n=>Number.isSafeInteger(n)&&n>=0, count=n=>nat(n)?n:null;
