@@ -1748,7 +1748,7 @@ function update(dt){
 
   if(car){
     const [,normalTop,accel,turn]=cars[garage.selected];
-    const recoveryMotion=world63OwnerPlay&&drivingRegistered?rescueMotionPlan(society?.tradeSnapshot()?.vehicleRescueBoard,cars[garage.selected]?.[4],{x,y},rescueMotionFailure):null;
+    const recoveryMotion=world63OwnerPlay&&drivingRegistered?rescueMotionPlan(society?.tradeSnapshot()?.vehicleRescueBoard,cars[garage.selected]?.[4],{x,y,angle:bodyYaw},rescueMotionFailure):null;
     if(recoveryMotion?.clearFailure)rescueMotionFailure=null;
     const top=Math.min(normalTop,recoveryMotion?.speedCap??Infinity);
     if(recoveryMotionPending){throttle=0;canvas.dataset.rescueMotion='pending';return}
