@@ -16,6 +16,8 @@ import {corridor,shapeAvenue} from './city2d-corridors.js';
 import {post} from './city2d-service.js';
 import {areaAt,districtPlan} from './city2d-atlas.js';
 import {mountVerifiedDistrictInfill} from './city2d-district-infill.js';
+import {mountVerifiedRuralHousing} from './city2d-rural-housing-mount.js?v=rural-layout-ruralIndependent572v1';
+import {markVerifiedExistingRuralHousing} from './city2d-rural-existing.js?v=rural-layout-ruralIndependent572v1';
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
 
@@ -518,8 +520,11 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     // Candidate district expansion is restricted to independently surveyed
     // existing unbuilt parcels; do not touch any live work/site/business,
     // existing building, terminal, water, corridor or old named ward.
-    if(national&&!survey&&!record&&!sites.has(key)&&!shops.has(key)&&!school&&!office&&!terminal&&!place&&!area&&!harbor&&!arterial&&reserve&&reserve.name!=='境外水域')
+    if(national&&!survey)tile=markVerifiedExistingRuralHousing(tile,world);
+    if(national&&!survey&&!record&&!sites.has(key)&&!shops.has(key)&&!school&&!office&&!terminal&&!place&&!area&&!harbor&&!arterial&&reserve&&reserve.name!=='境外水域'){
       tile=mountVerifiedDistrictInfill(tile,world);
+      tile=mountVerifiedRuralHousing(tile,world);
+    }
     cache.set(key,tile);register(tile,true);
     return tile
   }
