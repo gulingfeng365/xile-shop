@@ -1,0 +1,156 @@
+{
+  "pop-campus-team-runtime.mjs": {
+    "sha256": "34c6f29e6a5ac47beceebbc99aad24a97cdd47915d2e8b44838fad17ba9e7902",
+    "bytes": 1040249,
+    "encoding": "concatenate UTF-8 chunks then base64 decode and gunzip",
+    "parts": [
+      {
+        "name": "pop-campus-team-runtime.mjs.gzip.b64.000.txt",
+        "sha1": "efa71f3634a0b0f9f215e650142cd8ba2d01834c"
+      },
+      {
+        "name": "pop-campus-team-runtime.mjs.gzip.b64.001.txt",
+        "sha1": "e965d261619abe7197d41cb175a65ae267af82b1"
+      },
+      {
+        "name": "pop-campus-team-runtime.mjs.gzip.b64.002.txt",
+        "sha1": "84ef46048408acc27644a9f398d3fa7374ac9625"
+      },
+      {
+        "name": "pop-campus-team-runtime.mjs.gzip.b64.003.txt",
+        "sha1": "b7b315fb76837e6d39c08568d1e1e5f67dda5ee8"
+      },
+      {
+        "name": "pop-campus-team-runtime.mjs.gzip.b64.004.txt",
+        "sha1": "a36a6a8748e2d1df3934a20400ebe0994d109309"
+      },
+      {
+        "name": "pop-campus-team-runtime.mjs.gzip.b64.005.txt",
+        "sha1": "7b45725f88acc3c7e4f194c573ddd1125bec38fc"
+      },
+      {
+        "name": "pop-campus-team-runtime.mjs.gzip.b64.006.txt",
+        "sha1": "3b6c566a58d5a346e465216bb2297dd36ece870c"
+      }
+    ]
+  },
+  "campus-delta.json": {
+    "sha256": "c6d628952a743810508a8f98fbf835960cd80f007fcc45d11959d2599ee2700b",
+    "bytes": 334986,
+    "encoding": "concatenate UTF-8 chunks then base64 decode and gunzip",
+    "parts": [
+      {
+        "name": "campus-delta.json.gzip.b64.000.txt",
+        "sha1": "062fe43f61e4c9a875735b12441e9fdda3db0c95"
+      },
+      {
+        "name": "campus-delta.json.gzip.b64.001.txt",
+        "sha1": "8382423e1c985d74726fb8180d64d9c84ddb0266"
+      },
+      {
+        "name": "campus-delta.json.gzip.b64.002.txt",
+        "sha1": "50e876a428ec9b37296a42cfe8672e8b607d0009"
+      },
+      {
+        "name": "campus-delta.json.gzip.b64.003.txt",
+        "sha1": "9a46baa17754873ff3a275eecfe01fcb2e685074"
+      },
+      {
+        "name": "campus-delta.json.gzip.b64.004.txt",
+        "sha1": "f75dfc5684fa7826a3c380402e3de4e45ab626e1"
+      },
+      {
+        "name": "campus-delta.json.gzip.b64.005.txt",
+        "sha1": "504c37fe80e2e568babbc3eac151e7d180ebfc51"
+      }
+    ]
+  },
+  "campus-0.json": {
+    "sha256": "81c60fd2fec6dd5dc17c06dabf98b1b75a6d3728393f2eb4ec0af49677052411",
+    "bytes": 91221,
+    "encoding": "concatenate UTF-8 chunks then base64 decode and gunzip",
+    "parts": [
+      {
+        "name": "campus-0.json.gzip.b64.000.txt",
+        "sha1": "88e2efae7a923ef7d762fa61235426949460ae10"
+      }
+    ]
+  },
+  "campus-1.json": {
+    "sha256": "52393e0a26a6e853d4879527259728d9e0c4487d917756aad2fcafcddef4157a",
+    "bytes": 90809,
+    "encoding": "concatenate UTF-8 chunks then base64 decode and gunzip",
+    "parts": [
+      {
+        "name": "campus-1.json.gzip.b64.000.txt",
+        "sha1": "d8be067e49039f23c2f0e28c68d8f5c224dabde9"
+      }
+    ]
+  },
+  "campus-2.json": {
+    "sha256": "6e969b320ed5de1ad46bc2f83fa7f339ff263db44d10cb5ae4f5769f6fcf444b",
+    "bytes": 91084,
+    "encoding": "concatenate UTF-8 chunks then base64 decode and gunzip",
+    "parts": [
+      {
+        "name": "campus-2.json.gzip.b64.000.txt",
+        "sha1": "fc1720fc67711b222ef10348b4517c0d1a111ffd"
+      }
+    ]
+  },
+  "campus-3.json": {
+    "sha256": "1e2ef93ebbb36ade07394f1ee4f103f04b6cf5f18f00f1d43907bad3c54cb2d4",
+    "bytes": 91084,
+    "encoding": "concatenate UTF-8 chunks then base64 decode and gunzip",
+    "parts": [
+      {
+        "name": "campus-3.json.gzip.b64.000.txt",
+        "sha1": "7843f01a5bd158b1ede71d7e6f32ffa327077b4e"
+      }
+    ]
+  },
+  "campus-4.json": {
+    "sha256": "beb583669352f98b46f345c7d0d09c61c97f9d908b212245f309127f1ff9a991",
+    "bytes": 91194,
+    "encoding": "concatenate UTF-8 chunks then base64 decode and gunzip",
+    "parts": [
+      {
+        "name": "campus-4.json.gzip.b64.000.txt",
+        "sha1": "dd7ff54738c9963f76c385cb0da8517fa3c41a47"
+      }
+    ]
+  },
+  "campus-5.json": {
+    "sha256": "0c2c535103afc7d6839b3bc3737c1647755780eee0c1bd25dd4270669283c15c",
+    "bytes": 90873,
+    "encoding": "concatenate UTF-8 chunks then base64 decode and gunzip",
+    "parts": [
+      {
+        "name": "campus-5.json.gzip.b64.000.txt",
+        "sha1": "ea80295510ae7e4daeb56255aee665e4599d419d"
+      }
+    ]
+  },
+  "campus-manifest.json": {
+    "sha256": "a4e1e80aaf2a4e9b3b26805de3f058f2514d9d31a768837baca6377e23dc59be",
+    "bytes": 11158,
+    "raw": true,
+    "parts": [
+      {
+        "name": "campus-manifest.json",
+        "sha1": "4e67872f67139349ce5fb6a0e1515ed326613f9c"
+      }
+    ]
+  },
+  "city2d-academic-campus-live-panel.js": {
+    "sha256": "ec04bc272777ab31eb1a0874810f4a963dc544c8565ef89b3b6b8853e0430958",
+    "bytes": 3840,
+    "raw": true,
+    "parts": [
+      {
+        "name": "city2d-academic-campus-live-panel.js",
+        "sha1": "6ff459a864c64e197b7230604e0b8fa034a802c1"
+      }
+    ]
+  }
+}
