@@ -2,7 +2,8 @@ import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
-import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
+import {continuationBlocked,continuationBlockedMessage,world63LifePolicy} from './world63-life-policy.mjs';
+import {beginWorld63LifeCommit,finishWorld63LifeCommit} from './world63-life-growth-admission.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {admittedWorldClock,trafficClockProjection} from './world-clock-contract.mjs';
@@ -71,7 +72,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   throw new RuleError('正式车辆须从实际车门上车。');
   if(continuationBlocked(lifeRule)&&command?.type==='continueLife')throw new RuleError(continuationBlockedMessage);
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
-  const lifeBefore=lifeRule&&!paused?world63LifeSnapshot(s):null;
+  const lifeBefore=lifeRule&&!paused?beginWorld63LifeCommit(s):null;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
      s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))
    throw new RuleError('当前没有隔离发行服务');
@@ -204,7 +205,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     }
    }
   }
-  if(lifeBefore&&!world63LifeUnchanged(lifeBefore,s))
+  if(lifeRule&&!paused&&!finishWorld63LifeCommit(lifeBefore,s))
    throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
