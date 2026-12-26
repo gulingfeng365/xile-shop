@@ -78,6 +78,25 @@ for(const {name:k} of changed){
 }
 if(restored!==server)throw Error('unintended server bytes');
 if(changed.filter(x=>!targets.includes(x.name)).some(({name:k})=>norm(texts.get(k))!==norm(beforeTexts.get(k))))throw Error('unexpected noncache change');
+if(process.env.RAIL_DELTA_DIR){
+ const delta=anchors.map(([before,after])=>[originalMain.indexOf(before),before.length,after]);
+ for(const {name:k} of changed){
+  const old=assets.get(k),replacement=packed.get(k),key=JSON.stringify(k)+':',anchor=key+JSON.stringify(old);
+  const pos=originalMain.indexOf(anchor);if(pos<0||originalMain.split(anchor).length!==2)throw Error('delta asset preimage '+k);
+  delta.push([pos+key.length+1,old.length,replacement]);
+ }
+ delta.push([originalMain.indexOf(newAnchor),0,newPacked]);
+ delta.sort((a,b)=>b[0]-a[0]);
+ let check=originalMain;for(const [pos,len,text] of delta)check=check.slice(0,pos)+text+check.slice(pos+len);
+ if(check!==out)throw Error('delta cannot reconstruct output');
+ const ascii=x=>JSON.stringify(x).replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+ mkdirSync(process.env.RAIL_DELTA_DIR,{recursive:true});
+ let parts=[],current=[];
+ for(const entry of delta){if(current.length&&ascii([...current,entry]).length>350000){parts.push(current);current=[]}current.push(entry)}
+ if(current.length)parts.push(current);
+ const files=parts.map((part,i)=>{const data=ascii(part),name='part'+String(i).padStart(2,'0')+'.json';writeFileSync(resolve(process.env.RAIL_DELTA_DIR,name),data,{flag:'wx'});return {name,bytes:data.length,sha:sha(data),count:part.length}});
+ writeFileSync(resolve(process.env.RAIL_DELTA_DIR,'manifest.json'),JSON.stringify({base:expected,target:sha(out),editedCount:delta.length,files},null,2),{flag:'wx'});
+}
 writeFileSync(outPath,out,{flag:'wx'});
 mkdirSync(extractDir,{recursive:true});for(const [k,b] of packed)writeFileSync(resolve(extractDir,k.slice(1)),gunzipSync(Buffer.from(b,'base64')));
 console.log(JSON.stringify({source:expected,target:sha(out),serverEdits:edits.length,staticAssets:assets.size,added:newKey,staticChanged:changed,staticUnchanged:assets.size-changed.length,suffix},null,2));
