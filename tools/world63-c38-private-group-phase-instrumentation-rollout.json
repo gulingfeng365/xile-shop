@@ -1,0 +1,60 @@
+{
+  "service": "xile-private-c38-world-origin",
+  "currentWorker": "51aae3e4-443e-4208-ab45-ae2dad824ff8",
+  "gitBase": "c04a677d955fd903c2fe9859c62d9cd321248c6d",
+  "module": "official-c38-world-entry.mjs",
+  "oldSha": "8b1d2a99e732b78fc7e8057cb9431d8808722788fe5a899c31c79bbe0d5d1839",
+  "newSha": "3e1fb47c6feb388b5653e42dd8a36233dc5d082b60b96b50b3b48a6d37481e60",
+  "baseModules": {
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+    "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "official-c38-world-entry.mjs": "8b1d2a99e732b78fc7e8057cb9431d8808722788fe5a899c31c79bbe0d5d1839",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b"
+  },
+  "targetModules": {
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b",
+    "c38-formal-pop-origin-read.mjs": "6c8e464de649d7ac18dbb6f1e83f618c585f24a7d3760db00e319e9cd714cdf4",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "official-c38-world-entry.mjs": "3e1fb47c6feb388b5653e42dd8a36233dc5d082b60b96b50b3b48a6d37481e60",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b"
+  },
+  "edits": [
+    {
+      "old": " async readIdentityGroupsVerified(query){\n  const scope=parseC38IdentitySourceScope(this.env.C38_FORMAL_POP_READ_SCOPE);\n  if(!scope||!query||Object.keys(query).length!==7||query.mode!=='owner-formal-group-v1'||!['manifestId','sourceArchiveManifest','sourceIdentityRoot','sourceCatalogManifest','sourceCutoffWorldMs'].every(k=>query[k]===scope[k])||!Array.isArray(query.groups)||query.groups.length<2||query.groups.length>3||Array.from(query.groups).some(g=>!Array.isArray(g)||g.length<1||g.length>512||!Array.from(g).every(x=>Number.isSafeInteger(x)&&x>=1&&x<=25000000)))return null;\n  const all=query.groups.flat();if(all.length>1536||new Set(all).size!==all.length)return null;\n  // One exact private group receipt, verified live before any source row is\n  // read. Each bounded sub-batch uses the existing source identity validator.\n  const receipt=await this.readArchiveReceipt(scope);if(!receipt?.verified)return null;\n  const sourceReader=createC38OriginIdentityRead({source,approvedScope:scope});\n  const pins={manifestId:scope.manifestId,sourceArchiveManifest:scope.sourceArchiveManifest,sourceIdentityRoot:scope.sourceIdentityRoot,sourceCatalogManifest:scope.sourceCatalogManifest,sourceCutoffWorldMs:scope.sourceCutoffWorldMs};\n  const groups=await Promise.all(query.groups.map(ordinals=>sourceReader.readIdentityBatch({...pins,ordinals})));\n  if(groups.some(x=>!x))return null;\n  return {mode:'owner-formal-group-v1',...pins,groups,archiveReceipt:receipt,authorizesVoting:false,authorizesAssets:false,authorizesEmployment:false,liveState:false};\n }\n",
+      "new": " async readIdentityGroupsVerified(query){\n  const started=Date.now();const scope=parseC38IdentitySourceScope(this.env.C38_FORMAL_POP_READ_SCOPE);\n  if(!scope||!query||Object.keys(query).length!==7||query.mode!=='owner-formal-group-v1'||!['manifestId','sourceArchiveManifest','sourceIdentityRoot','sourceCatalogManifest','sourceCutoffWorldMs'].every(k=>query[k]===scope[k])||!Array.isArray(query.groups)||query.groups.length<2||query.groups.length>3||Array.from(query.groups).some(g=>!Array.isArray(g)||g.length<1||g.length>512||!Array.from(g).every(x=>Number.isSafeInteger(x)&&x>=1&&x<=25000000)))return null;\n  const all=query.groups.flat();if(all.length>1536||new Set(all).size!==all.length)return null;\n  // One exact private group receipt, verified live before any source row is\n  // read. Each bounded sub-batch uses the existing source identity validator.\n  const archiveStarted=Date.now(),receipt=await this.readArchiveReceipt(scope),archiveMs=Math.max(0,Date.now()-archiveStarted);if(!receipt?.verified)return null;\n  const sourceReader=createC38OriginIdentityRead({source,approvedScope:scope});\n  const pins={manifestId:scope.manifestId,sourceArchiveManifest:scope.sourceArchiveManifest,sourceIdentityRoot:scope.sourceIdentityRoot,sourceCatalogManifest:scope.sourceCatalogManifest,sourceCutoffWorldMs:scope.sourceCutoffWorldMs};\n  const catalogStarted=Date.now(),groups=await Promise.all(query.groups.map(ordinals=>sourceReader.readIdentityBatch({...pins,ordinals}))),catalogMs=Math.max(0,Date.now()-catalogStarted);\n  if(groups.some(x=>!x))return null;\n  return {mode:'owner-formal-group-v1',...pins,groups,archiveReceipt:receipt,phaseTimings:{archiveMs,catalogMs,privateTotalMs:Math.max(0,Date.now()-started)},authorizesVoting:false,authorizesAssets:false,authorizesEmployment:false,liveState:false};\n }\n"
+    }
+  ],
+  "bindings": "retain all 14; existing group method and archive scope unchanged",
+  "newPermission": false,
+  "sourceLimitUnchanged": "2–3×≤512, total≤1536",
+  "phaseFields": [
+    "archiveMs",
+    "catalogMs",
+    "privateTotalMs"
+  ],
+  "productionWrites": 0,
+  "proof": {
+    "actualWorkerdNamedRPC": "{\"status\":0,\"stdout\":\"EXACT_PRIVATE_GROUP_RPC_PASS 1536 one verified archive; seven invalid limits/duplicate/scope denied; revoked deny; group elapsed 102ms isolated with 60ms artificial archive delay\\nEXACT_PRIVATE_RPC_RECEIPT_PASS 512; 1 archive; five wrong scope/limit denied before read; revoked denied; old RPC unchanged; no production\\n\",\"stderr\":\"workerd/server/server.c++:6943: debug: [ TEST ] test\\nworkerd/server/server.c++:6957: debug: [ PASS ] test (450.323081ms)\\n\"}\n",
+    "groupLimitsAndRevocationRetested": true,
+    "onlyNumericAggregateWallDurations": true,
+    "productionRead": false
+  },
+  "formalR631Main": "f375f5b7c187afa163b13887af4f65a046bbfb97ae5a15e244bc670def603b45"
+}
