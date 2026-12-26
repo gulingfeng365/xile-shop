@@ -2,7 +2,7 @@
 // using the source-equivalent #667 panel and publisher-verified active release.
 async()=>{
  const input=__LEGACY_POP_COMPOSE_INPUT__;
- const runtimeName="pop-formal-legacy-runtime.mjs",runtimeSha="771b871faf050e9b62d289cb212e143e4fc694fffed804c27df62a18742e3d3e",schemaSha="d0f3f9624837b29e424c3fb04c884205560f1f7fffdc16d6d53aec2b233f9ce0";
+ const runtimeName="pop-formal-legacy-runtime.mjs",runtimeSha="c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",schemaSha="d0f3f9624837b29e424c3fb04c884205560f1f7fffdc16d6d53aec2b233f9ce0";
  if(!input||!/^[a-f0-9]{64}$/.test(input.expectedMain)||!input.activeVersion||!input.expectedModules||
  input.expectedModules["worker.js"]!==input.expectedMain||typeof input.panel!=="string")throw Error("explicit active release and source required");
  const path="/accounts/"+accountId+"/workers/scripts/xile-world63-official";
