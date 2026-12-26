@@ -103,6 +103,52 @@ async function stableMaterializedFirstCheckpoint(db,h,base,old){
  AND NOT EXISTS(SELECT 1 FROM world63_c38_alias_index a WHERE (a.formal_cid=m.cid OR a.formal_ordinal=m.ordinal) AND (a.formal_cid<>m.cid OR a.formal_ordinal<>m.ordinal OR a.generation<>1 OR a.origin_district<>r.origin_district))`,h.epoch_id,h.epoch_at,base.baselineDistrict,base.ordinal,h.version,h.plan_hash,h.approval_id,h.generated_count,h.linked_old_count,h.world_version,firstOrdinal,old.registeredCid,base.populationReference,old.overlayRevision,stateHash,current);
  return N(row?.version)&&row.version>=h.version?row.version:null
 }
+// Existing active append members only: preserve exact snapshot identity/alias,
+// scope, signed activation and bit membership despite unrelated world ticks.
+// No new materialization, no revoked scope fallback, and no write authority.
+async function stableMaterializedAppendCheckpoint(db,h,base,counts,membership){
+ const status=appendStatusFromCounts(counts),d=byDistrict.get(base.baselineDistrict);
+ if(!status?.open||status.revoked||!H(status.scopeHash)||!H(counts.bitmapRoot)||!d||counts.existingAdmitted!==h.generated_count||!N(status.newAdmitted)||status.totalAdmitted!==h.generated_count+status.newAdmitted)return null;
+ const q={epochId:h.epoch_id,epochAt:h.epoch_at,ordinal:base.ordinal},cid=await generatedFormalCidProposal(q);
+ if(!S(cid))return null;
+ const member=await readFormalPopMember(db,q,formalPopDurableAuthority);
+ if(!member?.materialized||member.registeredCid!==cid||member.registeredGeneration!==1||member.sourceKind!=='generated-npc'||member.populationReference!==base.populationReference||!N(member.overlayRevision)||member.overlayRevision<1||!member.current)return null;
+ const current=stableCanonical(member.current),stateHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(current))),b=>b.toString(16).padStart(2,'0')).join('');
+ const r=await first(db,`SELECT w.version,v.activation_id,v.approval_id,t.tranche_id,t.bitmap_root,s.origin_district
+ FROM society_world w CROSS JOIN (${epochSql}) e
+ JOIN society_pop_generated_policy p ON p.epoch_id=e.request_id AND p.epoch_at=e.world_ms
+ JOIN society_pop_append_tranche_activations v ON v.epoch_id=p.epoch_id AND v.epoch_at=p.epoch_at
+ JOIN society_pop_append_tranche_scope t ON t.tranche_id=v.tranche_id AND t.epoch_id=p.epoch_id AND t.epoch_at=p.epoch_at
+ JOIN society_pop_append_tranche_approvals ap ON ap.approval_id=v.approval_id AND ap.tranche_id=t.tranche_id
+ JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id AND s.origin_district=?3
+ JOIN society_pop_members m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.ordinal=?4
+ JOIN world63_c38_allocation_manifest c ON c.manifest_id=t.c38_manifest_id AND c.epoch_id=p.epoch_id AND c.epoch_at=p.epoch_at
+ WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND e.request_id=?1 AND e.world_ms=?2
+ AND w.version>=?5 AND w.version>=p.world_version AND w.version>=v.world_version AND w.version>=m.world_version
+ AND p.plan_hash=?6 AND p.approval_id=?7 AND p.generated_count=?8 AND p.linked_old_count=?9 AND p.world_version=?10
+ AND t.tranche_id=?11 AND t.bitmap_root=?12 AND t.selected_count=?13 AND t.total_admitted=?14 AND t.old_range_plan_hash=p.plan_hash
+ AND c.range_plan_hash=p.plan_hash AND c.allocation_hash=t.old_allocation_hash AND c.district_ranges_hash=t.old_range_hash
+ AND ap.expected_world_version=v.world_version
+ AND (?15 IS NULL OR v.approval_id=?15) AND (?16 IS NULL OR v.activation_id=?16)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id OR z.tranche_id=t.tranche_id)
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=c.manifest_id)
+ AND s.ordinal_first=?17 AND s.ordinal_last=?18 AND ?4 BETWEEN s.ordinal_first AND s.ordinal_last AND typeof(s.bitmap_blob)='blob'
+ AND ((instr('0123456789ABCDEF',substr(hex(substr(s.bitmap_blob,CAST((?4-s.ordinal_first)/8 AS INTEGER)+1,1)),CASE WHEN ((?4-s.ordinal_first)%8)<4 THEN 2 ELSE 1 END,1))-1)>>(((?4-s.ordinal_first)%8)%4))&1=1
+ AND EXISTS(SELECT 1 FROM society_pop_generated_ranges f WHERE f.epoch_id=p.epoch_id AND f.epoch_at=p.epoch_at AND f.origin_district=s.origin_district AND NOT EXISTS(SELECT 1 FROM json_each(f.ranges_json) j WHERE ?4 BETWEEN json_extract(j.value,'$[0]') AND json_extract(j.value,'$[1]')))
+ AND m.cid=?19 AND m.generation=1 AND m.source_kind='generated-npc' AND m.source_revision=0 AND m.source_key=?20 AND m.population_ref=?20 AND m.revision=?21 AND m.state_hash=?22 AND m.current_json=?23
+ AND ((m.revision=1 AND m.last_request IS NULL) OR (m.revision>1 AND EXISTS(SELECT 1 FROM society_pop_events ev WHERE ev.epoch_id=m.epoch_id AND ev.epoch_at=m.epoch_at AND ev.ordinal=m.ordinal AND ev.request_id=m.last_request AND ev.revision=m.revision AND ev.next_state_hash=m.state_hash AND ev.world_ms=m.last_world_ms)))
+ AND NOT EXISTS(SELECT 1 FROM society_entities x WHERE x.kind IN ('npcs','people') AND json_type(x.body,'$.cid')='text' AND json_extract(x.body,'$.cid')=m.cid)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.cid=m.cid)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_members x WHERE x.cid=m.cid AND (x.epoch_id<>m.epoch_id OR x.epoch_at<>m.epoch_at OR x.ordinal<>m.ordinal))
+ AND EXISTS(SELECT 1 FROM world63_c38_alias_index a WHERE a.manifest_id=c.manifest_id AND a.formal_cid=m.cid AND a.formal_ordinal=m.ordinal AND a.generation=1 AND a.origin_district=s.origin_district)
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_alias_index a WHERE (a.formal_cid=m.cid OR a.formal_ordinal=m.ordinal) AND (a.manifest_id<>c.manifest_id OR a.formal_cid<>m.cid OR a.formal_ordinal<>m.ordinal OR a.generation<>1 OR a.origin_district<>s.origin_district))`,h.epoch_id,h.epoch_at,base.baselineDistrict,base.ordinal,h.version,h.plan_hash,h.approval_id,h.generated_count,h.linked_old_count,h.world_version,status.scopeHash,counts.bitmapRoot,status.newAdmitted,status.totalAdmitted,membership?.approvalId??null,membership?.activationId??null,d.ordinalFirst,d.ordinalLast,cid,base.populationReference,member.overlayRevision,stateHash,current);
+ if(!N(r?.version)||r.version<h.version||!S(r.activation_id)||!S(r.approval_id)||r.tranche_id!==status.scopeHash||r.bitmap_root!==counts.bitmapRoot||r.origin_district!==base.baselineDistrict)return null;
+ return {...base,epochId:q.epochId,epochAt:q.epochAt,worldVersion:r.version,registeredCid:cid,registeredGeneration:1,
+  formalRangeAdmitted:true,registeredRangeAdmitted:true,materializationOpen:true,admissionSource:'append-only-tranche-v1',admissionStatus:'append-active',
+  rangeId:r.tranche_id+':'+r.origin_district,rangeApprovalId:r.approval_id,rangePlanHash:r.tranche_id,baseRangePlanHash:h.plan_hash,rangeRevision:1,
+  trancheId:r.tranche_id,activationId:r.activation_id,bitmapRoot:r.bitmap_root,originDistrict:r.origin_district,materialized:true,overlayRevision:member.overlayRevision,sourceKind:member.sourceKind,
+  current:member.current,addedPopulation:0,writes:0};
+}
 export async function readUnifiedGeneratedAdmission(db,{epochId,epochAt,ordinal,originDistrict,generation=1,worldVersion}={},authority){
  if(authority!==unifiedGeneratedAdmissionAuthority||generation!==1||!N(ordinal)||ordinal<1||ordinal>P||originDistrict!==undefined&&!byDistrict.has(originDistrict)||worldVersion!==undefined&&!N(worldVersion))return null;
  try{
@@ -120,9 +166,10 @@ export async function readUnifiedGeneratedAdmission(db,{epochId,epochAt,ordinal,
   let m,revoked=status.revoked;
   if(status.open&&!revoked)m=await readActiveGeneratedTrancheMembership(db,{...q,originDistrict:base.baselineDistrict,generation,worldVersion:h.version},generatedTrancheAuthority);
   else if(revoked&&!status.open)m=await retainedRevokedMembership(db,h,base);
-  if(!m||m.scopeHash!==status.scopeHash||m.originDistrict!==base.baselineDistrict)return null;
+  const stableAppend=()=>worldVersion===undefined&&status.open&&!revoked?stableMaterializedAppendCheckpoint(db,h,base,counts,m):null;
+  if(!m||m.scopeHash!==status.scopeHash||m.originDistrict!==base.baselineDistrict)return !m?await stableAppend():null;
   const identity=await appendIdentity(db,h,base,m,revoked);if(!identity)return null;
-  if(!await finalAppendCheckpoint(db,h,status))return null;
+  if(!await finalAppendCheckpoint(db,h,status))return identity.materialized?await stableAppend():null;
   return identity;
  }catch{return null}
 }
