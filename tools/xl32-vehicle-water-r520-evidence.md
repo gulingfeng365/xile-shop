@@ -1,0 +1,1 @@
+R520 verified from actual Cloudflare main; exact R520 manifest, delta and tests preserved. All independent anchors confirmed unique on d84db313f34c276d1a2466902a1cda727c0b5bd7, preserving highway source. Earlier exact source generated-map and native SQLite regression passed; no R520 browser acceptance yet. Original implementation PR #652.
