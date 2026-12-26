@@ -1,0 +1,115 @@
+{
+  "baseline": "fe303ba0d6477274a285cde20f02c351fb605dbf328b49e5a34588548d7952ea",
+  "candidate": "174f8a3855ee3d0a88c51e00aacd3ea14f8ba779eb62d3b91f62493fb86a560c",
+  "allAnchors": true,
+  "assets": 198,
+  "changed": {
+    "/city2d.js": "ce4e86d6ef3c8f5d724aef9becc584a8200a8893171f2b0bf0b06daa98687d78",
+    "/open-world.html": "2d4d2967e8ae108fc518063dae0ae201796e18b0cd9aaddef83dff9705924f5d"
+  },
+  "unchanged": 196,
+  "deltaCount": 11,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d.js"
+  ],
+  "gitBase": "3ea6da058f94d5cbee0d5f294531d868eba5c4f0",
+  "helper": "vehicle-parking-runtime.mjs",
+  "helperSHA": "98e1024b1a2cc89bcfc6fc332b761f53d841db3075b94704c34cad252406e1ee",
+  "modules": [
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "baseline": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+      "candidate": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    },
+    {
+      "name": "worker.js",
+      "baseline": "fe303ba0d6477274a285cde20f02c351fb605dbf328b49e5a34588548d7952ea",
+      "candidate": "174f8a3855ee3d0a88c51e00aacd3ea14f8ba779eb62d3b91f62493fb86a560c"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "baseline": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+      "candidate": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "baseline": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+      "candidate": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "baseline": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "candidate": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "baseline": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+      "candidate": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "baseline": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+      "candidate": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "baseline": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+      "candidate": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "baseline": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "candidate": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "baseline": "a3f8bda130ba401446902fdbf91905e999725f57cfb997bd5b9b4a9349635a82",
+      "candidate": "a3f8bda130ba401446902fdbf91905e999725f57cfb997bd5b9b4a9349635a82"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "baseline": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "candidate": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "baseline": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "candidate": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "baseline": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "candidate": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "baseline": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57",
+      "candidate": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "baseline": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "candidate": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "baseline": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "candidate": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "baseline": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "candidate": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "baseline": null,
+      "candidate": "98e1024b1a2cc89bcfc6fc332b761f53d841db3075b94704c34cad252406e1ee"
+    }
+  ],
+  "bindings": 57,
+  "scope": "Current normal registered titled car only; specialPermit role-required vehicles deliberately retain previous independent operations. Only current own caravan.vehicleParking and private existing outfits.detail.registeredMotion. No identity, price, ownership, balances, other player records, new bindings/tables or migration. Production packed helper is lazy-loaded after authenticated own command/current driving record, requires binding actual current authoritative rescue depot chooser and explicit live Yd() map, no stale unpublished heavy yard; future heavy module lazy prepare awaited if present.",
+  "proof": "Previous same-source native signed2/2 and actual Chromium141 refresh same title/rev3 passed. Exact R552 packed 18 module test running."
+}
