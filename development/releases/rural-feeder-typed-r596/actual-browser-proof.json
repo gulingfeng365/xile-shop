@@ -1,0 +1,150 @@
+{
+  "candidate": "1cd8c83e0cd5e9067826f5e2c923187ac0292b3cb592e15eb578070c68f47e20",
+  "rebasedCandidateR596": "d64fe30864efa977d430e64eddebcbd70b4457397a62ab197da83e3c5f1f59da",
+  "scope": "isolated older authorized source API; actual public static fixture with typed rural modules/stairs. All 208 R595/R596 static bytes same. Older API formal-encounter404 unrelated; not official website acceptance.",
+  "out": [
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 820
+      },
+      "door": "road-1035194921",
+      "beds": 4,
+      "actualInitialShoulder": [
+        7757276,
+        8945412
+      ],
+      "actualEntry": [
+        7757276,
+        8945405
+      ],
+      "walked": [
+        {
+          "id": "rural-bed-1",
+          "x": 260,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-2",
+          "x": 330,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-3",
+          "x": 510,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-4",
+          "x": 580,
+          "y": 200
+        }
+      ],
+      "actualExit": [
+        7757276,
+        8945405
+      ],
+      "rendered": {
+        "width": 1264,
+        "height": 552,
+        "colors": 92
+      },
+      "canvasPixelSHA256": {
+        "outdoor": "0fbc35040844798d6702ea14e618ee7dc91b137a6b9036cdcf8d638268313ae2",
+        "interior": "e6cf50b210d387e371b795b8d1e1c00385dcf143003e430e8bf2578a5cafa446"
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "httpErrors": [
+        [
+          "/api/world/world63/society/formal-encounter",
+          404
+        ]
+      ],
+      "balanceUnchanged": true,
+      "realTitleUnchanged": true,
+      "errors": [],
+      "fixtureRequestFailures": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "door": "road-203880457",
+      "beds": 6,
+      "actualInitialShoulder": [
+        10399916,
+        1761412
+      ],
+      "actualEntry": [
+        10399916,
+        1761402
+      ],
+      "walked": [
+        {
+          "id": "rural-bed-1",
+          "x": 260,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-3",
+          "x": 510,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-1",
+          "floor": 2,
+          "x": 260,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-2",
+          "floor": 2,
+          "x": 330,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-3",
+          "floor": 2,
+          "x": 510,
+          "y": 200
+        },
+        {
+          "id": "rural-bed-4",
+          "floor": 2,
+          "x": 580,
+          "y": 200
+        }
+      ],
+      "actualExit": [
+        10399916,
+        1761402
+      ],
+      "rendered": {
+        "width": 374,
+        "height": 678,
+        "colors": 62
+      },
+      "canvasPixelSHA256": {
+        "outdoor": "eb6e16789f6779872fd4e9dc03d1be47a798c7ae90ba39c04e473e4f93e6fcd1",
+        "interior": "e91a4820664c57028ac31652eb36f5c6b97fcfaaab1d22efb7ad82422165c071"
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "httpErrors": [
+        [
+          "/api/world/world63/society/formal-encounter",
+          404
+        ]
+      ],
+      "balanceUnchanged": true,
+      "realTitleUnchanged": true,
+      "errors": [],
+      "fixtureRequestFailures": []
+    }
+  ],
+  "productionWrites": 0
+}
