@@ -81,7 +81,7 @@ export function stageFormalLotShipment(s,id,firmId,lotId,{spot,atWork}={}){
  const v=actual(s,id,firmId,[0,1,2,3,4],spot,atWork,{done:true});
  if(!v||v.p.work.delivered||!key(lotId)||v.f.stock>=Number.MAX_SAFE_INTEGER)return fail('actual-shipment-workplace-required');
  const a=rows(v.f),l=a&&lotBy(a,lotId);
- if(!l||l.status!=='passed'||l.held<1||!inspectionValid(l))return fail('independent-quality-not-passed');
+ if(!l||l.status!=='passed'||l.held-(l.freightOffer?.active===true?1:0)<1||!inspectionValid(l))return fail('independent-quality-not-passed');
  const beforeStock=v.f.stock,beforeCash=v.f.cash,heldBefore=l.held;
  // Do not alter held accounting until the normal stock-consuming deliver
  // proves success below. The staged unit is private to this transaction.
@@ -101,7 +101,7 @@ export function releaseFormalLot(s,id,firmId,lotId,{spot,atWork}={}){
  const v=actual(s,id,firmId,[2,4],spot,atWork);
  if(!v)return fail('actual-inspector-or-manager-required');
  const a=rows(v.f),l=a&&lotBy(a,lotId);
- if(!l||l.status!=='passed'||!inspectionValid(l)||l.held<1||v.f.stock>Number.MAX_SAFE_INTEGER-l.held)return fail('quality-hold-unavailable');
+ if(!l||l.status!=='passed'||!inspectionValid(l)||l.freightOffer?.active===true||l.held<1||v.f.stock>Number.MAX_SAFE_INTEGER-l.held)return fail('quality-hold-unavailable');
  v.f.stock+=l.held;l.released+=l.held;l.held=0;l.status=l.shipped?'mixed':'released';
  return {ok:true,message:'已检批次剩余产物入正式普通库存'};
 }

@@ -1,6 +1,7 @@
 import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
 import {captureFormalManufacturing,deriveFormalManufacturingReceipt,appendFormalManufacturingReceipt,publicManufacturingEvidence} from './world63-formal-manufacturing.mjs';
 import {prepareFormalLot,reserveFormalLot,inspectFormalLot,stageFormalLotShipment,finishFormalLotShipment,releaseFormalLot,viewFormalManufacturingLots} from './world63-formal-manufacturing-lots.mjs';
+import {offerFormalBatchFreight,chooseFormalBatchFreight,dispatchFormalBatchFreight,markFormalBatchArrival,markFormalBatchMaterialConsumed,viewFormalBatchFreight} from './world63-formal-batch-freight.mjs';
 import {settleHome} from './home-market.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {noteWorld63EnterpriseGrowth} from './world63-life-growth-admission.mjs';
@@ -94,9 +95,9 @@ function supplier(s,f){
  return s.firms.filter(g=>g.city===f.city&&g.sector===input&&validFirm(g)&&g.stock)
   .sort((a,b)=>b.stock-a.stock||Number(!!b.owner)-Number(!!a.owner))[0]
 }
-function produce(s,f,source){
+function produce(s,f,source,formalBatch=false){
  check(validFirm(f)&&canMake(f,source),'原料尚未到货或已停业');
- if(source.delivered)f.material--;
+ if(source.delivered){const prior=f.material;f.material--;if(formalBatch&&Array.isArray(f.formalReceivedBatches))markFormalBatchMaterialConsumed(s,s.firms.indexOf(f),prior)}
  else{transfer(f,source,30);source.stock--;source.orders++}
  f.stock+=f.tuned?3:2;f.tuned=false;
  f.cash-=2;s.treasury+=2
@@ -208,24 +209,26 @@ function localBusiness(s){
 }
 // Goods in transit have already left the supplier and been paid for.
 // Delays do not charge the consignee twice. A closed receiver retains its assets.
-function freight(s,f){
+function freight(s,f,formalBatch=false){
  const order=f.freight;
  if(order&&s.tick>=order.due){
   const carrier=s.firms[order.carrier];
   if(!validFirm(carrier)||carrier.worksUntil>s.tick||!access(s,carrier.city)){order.due++;order.delayed=true}
   else{
-   f.material=(f.material||0)+1;f.received=(f.received||0)+1;
+   const priorMaterial=f.material||0,priorReceived=f.received||0;
+   f.material=priorMaterial+1;f.received=priorReceived+1;
+   if(formalBatch&&order.formalBatch)markFormalBatchArrival(s,s.firms.indexOf(f),order,priorMaterial,priorReceived);
    delete f.freight
   }
  }
- const source=s.firms[f.contract];
- if(!validFirm(f)||!validFirm(source)||source.city===f.city||!source.stock||
+ const source=s.firms[f.contract],offered=formalBatch?chooseFormalBatchFreight(s,s.firms.indexOf(f)):null;
+ if(!validFirm(f)||!validFirm(source)||source.city===f.city||(!source.stock&&!offered)||
    f.freight||f.material>=2||f.cash<80||f.stock>=20*f.branches)return;
  const carrier=source.city*12+8,truck=s.firms[carrier];
  if(!validFirm(truck)||truck.worksUntil>s.tick||!access(s,truck.city))return;
- transfer(f,source,30);transfer(f,truck,3);
- source.stock--;source.orders++;
- f.freight={carrier,source:f.contract,due:s.tick+1,delayed:false}
+ const canonicalDispatch=()=>{transfer(f,source,30);transfer(f,truck,3);source.stock--;source.orders++;f.freight={carrier,source:f.contract,due:s.tick+1,delayed:false}};
+ if(offered&&dispatchFormalBatchFreight(s,offered,carrier,canonicalDispatch).ok)return;
+ if(!source.stock)return;canonicalDispatch()
 }
 function supply(s,f){
  if(f.material)return {delivered:true};
@@ -261,7 +264,7 @@ function runPeriod(s,formalMfgContext=null){
  if(s.tick%6===1)localBusiness(s);
  recruit(s);
  initializeCommunity(s);advanceWeather(s,log);planDay(s,s.tick*period);
- for(const f of s.firms)freight(s,f);
+ for(const f of s.firms)freight(s,f,formalMfgContext?.formalWorld63===true);
  for(const [n,npc] of s.npcs.entries()){
   passTime(npc,period);
   if(npc.health<100)npc.health=Math.min(100,npc.health+8);
@@ -311,7 +314,7 @@ function runPeriod(s,formalMfgContext=null){
   }
   const mfgRecord=formalMfgContext?.formalWorld63===true?beginFormalMfg(s,i,role,{kind:"npc",index:who+role},source,{...formalMfgContext,npcPeriod:true}):null;
   if(f.sector===4&&s.districts[f.city].mealsUntil>s.tick&&s.tick%2===0)f.stock+=2;
-  else produce(s,f,source);
+  else produce(s,f,source,formalMfgContext?.formalWorld63===true);
   f.cash-=job.pay;npc.funds+=job.pay;npc.skill++;
   if(mfgRecord)finishFormalMfg(s,mfgRecord,"npc-prod:"+s.tick+":"+i+":"+(who+role),job.pay);
   sendDriver(s,f,role);
@@ -641,13 +644,14 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   message=standby[current.sector]+'完成，下次生产多一份';break
  }
  case 'duty':{
+  if(formalWorld63===true&&['manufacturing-freight-offer','manufacturing-freight-cancel'].includes(a.op)){const freight=offerFormalBatchFreight(s,id,p.firm,a.buyerFirm,a.lotId,a.request,{spot,atWork,cancel:a.op==='manufacturing-freight-cancel'});check(freight.ok,'需实际到岗、已检保留量及现有跨城供货合同原权限');message=freight.message;break;}
   if(formalWorld63===true&&a.op==='manufacturing-inspect'){const q=inspectFormalLot(s,id,p.firm,a.lotId,job?.pay,{spot,atWork});check(q.ok,'需独立正式质检岗位、实际到岗及足够托管工资');message=q.message;break;}
   if(formalWorld63===true&&a.op==='manufacturing-release'){const q=releaseFormalLot(s,id,p.firm,a.lotId,{spot,atWork});check(q.ok,'需实际到岗的质检员或厂长及已检批次');message=q.message;break;}
   const lotPlan=formalWorld63===true&&a.op==='manufacturing-batch'?prepareFormalLot(s,id,p.firm,a.request,{spot,atWork}):null;
   if(lotPlan)check(lotPlan.ok,'需现有正式操作岗位、实际到岗及质检保留量余量');
   check(w&&!w.done&&validFirm(current)&&current.cash>=32+job.pay);
   const source=supply(s,current), mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:'player',id},source):null;
-  produce(s,current,source);
+  produce(s,current,source,formalWorld63===true);
   current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy=Math.max(0,p.energy-10);
   const productionReceipt=mfgRecord?finishFormalMfg(s,mfgRecord,lotPlan?a.request:'player-prod:'+p.firm+':'+id+':'+w.last+':'+s.now,job.pay):null;
   if(lotPlan){const reserved=reserveFormalLot(s,id,p.firm,lotPlan,productionReceipt,{spot,atWork});check(reserved.ok,'实际来源、产量或保留库存发生变化，未完成本次交易');message='独立批次已加工，产物进入质检保留';break;}
@@ -661,7 +665,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   check(f.stock<20*f.branches,'下游暂时不需要补货');
   const mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:"player",id},f,{},true):null;
   const before={sourceCash:current.cash,sourceStock:current.stock,buyerCash:f.cash,buyerStock:f.stock};
-  produce(s,f,current);w.delivered=true;
+  produce(s,f,current,formalWorld63===true);w.delivered=true;
   const shippedReceipt=mfgRecord?finishFormalMfg(s,mfgRecord,staged?a.request:'player-ship:'+p.firm+':'+id+':'+w.last+':'+s.now,0,'shipment'):null;
   if(staged)check(finishFormalLotShipment(s,staged,shippedReceipt).ok,'实际交货账目变化，未完成本次交易');
   const moved=before.sourceStock-current.stock,received=current.cash-before.sourceCash,
@@ -812,7 +816,7 @@ export function view(s,id,focus){
  const occupied=Object.values(s.people).flatMap(p=>p.homeTitle?[p.homeTitle.unit]:p.lease?.until>s.tick?[p.lease.unit]:[]);
  const reunions=reunionAgenda(s,me);
  return {vehicleRescueBoard:vehicleRescueBoard(s,id),trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:[],...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
-  firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,manufacturingEvidence,formalManufacturingLots,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),...(f.sector===7&&Array.isArray(manufacturingEvidence)?{manufacturingEvidence:publicManufacturingEvidence(manufacturingEvidence)}:{}),...(f.sector===7?{formalManufacturingLots:viewFormalManufacturingLots(s.firms[i])}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
+  firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,manufacturingEvidence,formalManufacturingLots,formalReceivedBatches,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),...(f.sector===7&&Array.isArray(manufacturingEvidence)?{manufacturingEvidence:publicManufacturingEvidence(manufacturingEvidence)}:{}),...(f.sector===7?{formalManufacturingLots:viewFormalManufacturingLots(s.firms[i])}:{}),...([6,7].includes(f.sector)?{formalBatchFreight:viewFormalBatchFreight(s.firms[i])}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
 }
