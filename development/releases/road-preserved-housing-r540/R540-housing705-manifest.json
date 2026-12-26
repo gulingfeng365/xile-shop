@@ -1,0 +1,227 @@
+{
+  "format": "xile-road-preserved-housing-packed-v1",
+  "parentGit": "55e434649112c77c0363134dd3054f7d7f63d3d4",
+  "parentMain": "389b0bf68f1d4648954bc50eafa0e0c694a66f3d9ed86c1f876801edafd5c5ef",
+  "candidateMain": "48fee7db42ecb9ff84fa0ab6fc0746b277e57511663a3e18d1b7e40bd23d95a1",
+  "modules": [
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha256": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "48fee7db42ecb9ff84fa0ab6fc0746b277e57511663a3e18d1b7e40bd23d95a1"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    }
+  ],
+  "workerBindings": 57,
+  "assets": 197,
+  "unchangedAssets": 187,
+  "changedAssets": [
+    {
+      "path": "/city2d-birth-trial.js",
+      "sha": "95e1c0d8f5ccade98677cf33126fbf01585e85e3c30df7f67a95e66c4ca53e99",
+      "before": "4a9ff0fecc3a2bfb809420b10fa1482ac9f21712408292ad544dddfaf960f111",
+      "tokenCount": 1
+    },
+    {
+      "path": "/open-world.html",
+      "sha": "0d381d7262be45665884c47c683b7e69b44f59e4697b986a486d09e1e787e48c",
+      "before": "2a8b9be9a78c3359600751ab7e5d88855a6865b2d5c832fd0c776652fa752673",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-routine.js",
+      "sha": "5fa4c3448551887c3f10066c46fe8de7cdf768d8576e9253291b00e76a4e5fa2",
+      "before": "300954c56e094d15b3cd1cf9f5cc68b9d71f864157d374ec81ac31680139dee1",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-footfall.js",
+      "sha": "522c2c98bedd617b0a83314630a99f6c6c602fcfa9e674da739708f3e7ea598f",
+      "before": "ad5e6e587b7f4fcd3705b4744786b7efd515d4ea1695179e425a5ef6dbcb5c5f",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-road-view.js",
+      "sha": "9b4ff8d44fd389a10324f953cc82a6efdc1526d5e38418d3dc78aae32fda6948",
+      "before": "6e094b4b8557f906c455412594b5dcf4c2eccbab874867ddea293536f0007a73",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d.js",
+      "sha": "c32764d4e81c78e62f067be792ae8f7721873a9531947a40234f8ecbb053fe7b",
+      "before": "bc8ce73ff3b72b763be44676d81603d9dcef5fcd8f6befd726f62386b10bcf4e",
+      "tokenCount": 4
+    },
+    {
+      "path": "/city2d-roam.js",
+      "sha": "bae09c8c1108ecb90d52e1b7264ba3507c4f807582178fe81956b611458cc60c",
+      "before": "6e3607f159b6c610a7eedd297caf317f6cf580e4aa83aeb391de4ac11db07278",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-district-infill.js",
+      "sha": "3a5bfb95c594e96f97ac92c140ded243b6fba1f797bac8670dddc4ef7287f3c8",
+      "before": "4772e9ac525fafe091a46a91ec984c5778f2ef4fbf022ff924e46b012830c4b8",
+      "tokenCount": 2
+    },
+    {
+      "path": "/city2d-district-infill-geography.js",
+      "sha": "4a702a1e92419960b7ee6079e93b10337858367c303e32261f8e59ad2fe2a932",
+      "before": "1dfc2daef40a37ef8a0a04a9ed066ec85d461a9d2ff324445042bbb879f4fac0",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-transit.js",
+      "sha": "3ca248f6f5e6a3c08e3df06210871d027c610a12db8215048adaa45e494b2a54",
+      "before": "b37e098fc6f0a0be2e24a1fc258969cfd56363a4311a22bc02dd3038a2debae3",
+      "tokenCount": 1
+    }
+  ],
+  "sourceAssetBlob": "93a9648bdd6f24c148a8a8213bf2112399729110",
+  "sourceAssetSha256": "eef84e3ee116c631471973e49dcf3a4e99fc33fdc20677e79061b0b3651aa019",
+  "exactSignedHTTP": {
+    "main": "48fee7db42ecb9ff84fa0ab6fc0746b277e57511663a3e18d1b7e40bd23d95a1",
+    "modules": 15,
+    "staticGetAndHead": 17,
+    "paths": [
+      "/city2d-birth-trial.js",
+      "/city2d-routine.js",
+      "/city2d-footfall.js",
+      "/city2d-road-view.js",
+      "/city2d.js",
+      "/city2d-roam.js",
+      "/city2d-district-infill.js",
+      "/city2d-district-infill-geography.js",
+      "/city2d-transit.js",
+      "/city2d-residential-units.js",
+      "/city2d-formal-population-panel.js",
+      "/city2d-formal-local-scene-render.js",
+      "/city2d-formal-local-scene-overlay.js",
+      "/city2d-district-infill-manifest.js",
+      "/city2d-formal-encounter.js",
+      "/city2d-private-motion-ui.js",
+      "/city2d-ambient-motion.js"
+    ],
+    "changedVerified": 9,
+    "unchangedVerified": 8,
+    "signedPage": 200,
+    "unsignedPage": 401,
+    "negative404405": true,
+    "sessionReads": 1,
+    "fixtureUnchanged": true,
+    "productionWrites": 0
+  },
+  "unchangedHTTPAssets": [
+    {
+      "path": "/city2d-residential-units.js",
+      "sha": "2e7ecda6265c1062bba4a7685f1c7ccc9ea5819df88fcd4ee79981f5a435e450"
+    },
+    {
+      "path": "/city2d-formal-population-panel.js",
+      "sha": "6df0d1cc7c0978e96ce8b2899dd53599f4b187304e7198e382b909c69e6d6346"
+    },
+    {
+      "path": "/city2d-formal-local-scene-render.js",
+      "sha": "08d3de5cb4a0daf79556de7685579cb9cdc3259ca23c1c37043fd529cb4664c5"
+    },
+    {
+      "path": "/city2d-formal-local-scene-overlay.js",
+      "sha": "cf37dc3f92ca7542c2513f4816265c3ee2c796860c61a3fbffd1994b95a203aa"
+    },
+    {
+      "path": "/city2d-district-infill-manifest.js",
+      "sha": "89f894d47a2d7e0dbf34cfed682c2f97103151c29e0488537853bdb7e8829a08"
+    },
+    {
+      "path": "/city2d-formal-encounter.js",
+      "sha": "de2a1163b4021bba322c801857a38f656f72d1b9405a8436f381dd532b31a4e1"
+    },
+    {
+      "path": "/city2d-private-motion-ui.js",
+      "sha": "96608194dc21e68298893e196c0f39cc5905afe8c537ce2bc6a819f0d5135aaf"
+    },
+    {
+      "path": "/city2d-ambient-motion.js",
+      "sha": "3443b32b525672aef6ecd62d7ca329f9bea9f0b89049cbfacacb6c19aba57465"
+    }
+  ],
+  "priorActualMapProof": {
+    "pr": 705,
+    "head": "4c5acd602d8ded90bff969d52a432f10107619cf",
+    "buildings": 160,
+    "sites": 40,
+    "roadSamples": 672000,
+    "walkSamples": 1120,
+    "oldDoorCatalogSize": 1890,
+    "registeredUnits": 0,
+    "formalRightsAssigned": 0,
+    "cacheRecreated": true,
+    "formalWrites": 0
+  },
+  "formalD1PlotCheck": {
+    "ownerIndependentRecheck": true,
+    "checks": 9,
+    "matches": 0,
+    "candidatePlotIds": 160,
+    "privateRowsReturned": 0,
+    "writes": 0
+  },
+  "scope": "one substantive existing map asset; nine cache-links only; R540 motion encounter runtime untouched; all 14 auxiliary module bytes unchanged; no route/binding or title change; root only publishes",
+  "actualWebsiteBrowser": "not performed by child; exact signed isolated Worker HTTP passed; root formal browser pending",
+  "delta": "R540-housing705-delta.json",
+  "composer": "R540-housing705-compose.mjs",
+  "httpTest": "R540-housing705-packed-http.mjs"
+}
