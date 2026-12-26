@@ -2,6 +2,7 @@
 // for unrelated PRs. There is no default binding or fake scene owner.
 import {build} from 'esbuild';import {fileURLToPath,pathToFileURL} from 'node:url';import {writeFileSync} from 'node:fs';
 const cores={
+ logistics:['logistics-owner','createLogisticsServiceOwner'],
  construction:['construction-floor','maintenancePilot'],admin:['admin-counter','adminCounter'],judicial:['judicial-case','judicialPilot'],finance:['finance-reconcile','financePilot'],
  media:['media-owner','createMediaServiceOwner'],manufacturing:['multi-service-manufacturing','createManufacturingServiceOwner']};
 const dir=fileURLToPath(new URL('../development/society/',import.meta.url));
