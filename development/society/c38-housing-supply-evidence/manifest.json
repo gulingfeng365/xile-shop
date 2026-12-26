@@ -1,0 +1,302 @@
+{
+  "definition": "first-600k C38 housing supply evidence",
+  "files": [
+    {
+      "path": "development/society/c38-housing-supply-evidence/r535-housing-next-sites.json.gz.b64",
+      "outputName": "r535-housing-next-sites.json",
+      "rawSha256": "75c37f99df19929c4dd2694ea53475d446ae1fa168b83054d6f0a0d3ff9a4b0a",
+      "rawBytes": 431046,
+      "gzipSha256": "7592668b19e78e27e5e2d642855fafe8b4ea7089564c54980fd2fea5c973b5ea",
+      "gzipBytes": 42970
+    },
+    {
+      "path": "development/society/c38-housing-supply-evidence/c38-housing-supply-proof.json.gz.b64",
+      "outputName": "c38-housing-supply-proof.json",
+      "rawSha256": "7c7e91eeb7de93399bd50383b3d40c7ae6aec91407095e256a53129027b04eca",
+      "rawBytes": 399236,
+      "gzipSha256": "6f071d82c74a79d1e57514369a247ea107fb3aabd55f5f9974909f3dfa55ad7b",
+      "gzipBytes": 31788
+    },
+    {
+      "path": "development/society/c38-housing-supply-evidence/c38-district-design-service-load.json.gz.b64",
+      "outputName": "c38-district-design-service-load.json",
+      "rawSha256": "23d580b7c13626b2bf2902bfb8f03c33e01658a2581ce1eb698246ba8b6fb848",
+      "rawBytes": 142087,
+      "gzipSha256": "c4c69f7f15a77cb4a2981a90e85e0d01c499c4ca76d614675b0a22ccff4abef7",
+      "gzipBytes": 14595
+    },
+    {
+      "path": "development/society/c38-housing-supply-evidence/c38-urban-superblock-proof.json.gz.b64",
+      "outputName": "c38-urban-superblock-proof.json",
+      "rawSha256": "79f4b43d30a4af46f68a99592761e5d22c4a34304289b0291edabdbb67a37034",
+      "rawBytes": 252557,
+      "gzipSha256": "60136a04767454fe9ab60e8d626a74a643d3e0f4dc2e1c84f28fcf39bb7ed2cd",
+      "gzipBytes": 17112
+    },
+    {
+      "path": "development/society/c38-housing-supply-evidence/c38-urban-density-comparison-proof.json.gz.b64",
+      "outputName": "c38-urban-density-comparison-proof.json",
+      "rawSha256": "a4214812407d7c697aeae1f70307a0be44fec4bd4fd44676ee53ad6dc7b86c19",
+      "rawBytes": 181344,
+      "gzipSha256": "3f6dbe75c0f4214afafa1de5da0500b93e8021c14041116b2d78a47571272e70",
+      "gzipBytes": 14960
+    }
+  ],
+  "source": "district-level fictional game aggregate only, no individual identity",
+  "decompress": "base64 -d < file.gz.b64 | gzip -d > outputName",
+  "actualDesignSourceBlobs": [
+    {
+      "id": "YD-XL-03",
+      "sha": "5281f7c2a2aa6b7ba02318a10d55977355032bf2"
+    },
+    {
+      "id": "YD-XL-04",
+      "sha": "a5e5546827f3d75641226e943212624c5b9934a0"
+    },
+    {
+      "id": "YD-XL-XLC",
+      "sha": "3c0918f3e6b8a4cd0b85dfe2f00ea408a2875991"
+    },
+    {
+      "id": "YD-XL-05",
+      "sha": "a25add8f37694f46b6d82452be8ebee6d3703b60"
+    },
+    {
+      "id": "YD-XL-02",
+      "sha": "c5bbb5a33c4db8f5c961da239bd31385a659cce8"
+    },
+    {
+      "id": "YD-HT-04",
+      "sha": "665938d84010c30a15d7e102c9098710461662c3"
+    },
+    {
+      "id": "YD-HT-03",
+      "sha": "89b99b3be760d50af8b38a03eb7314b7aa02d4d9"
+    },
+    {
+      "id": "YD-HT-01",
+      "sha": "11c6878f9eb18e5a4091302e96ea862f7e168033"
+    },
+    {
+      "id": "YD-HT-02",
+      "sha": "021ab40aa277d31805609f71b15f0f4e9a8dfa48"
+    },
+    {
+      "id": "YD-XL-06",
+      "sha": "a906c432e62a3ce61f9829170193fe27dec5da8c"
+    },
+    {
+      "id": "YD-HT-06",
+      "sha": "31fe4b84adf3674b4bc82d597c72aa7092b8d418"
+    },
+    {
+      "id": "YD-QL-03",
+      "sha": "f55cef4eb19451858e04639703429814b43d505c"
+    },
+    {
+      "id": "YD-HT-05",
+      "sha": "ce316f03c390645083b5001f930b86ee1ce02f56"
+    },
+    {
+      "id": "YD-QL-02",
+      "sha": "c380ac73f0839c7388989b007c609e841112900c"
+    },
+    {
+      "id": "YD-QL-01",
+      "sha": "3d2eeb65db90b32a5d2f748bdfbd80276a581b80"
+    },
+    {
+      "id": "YD-YL-02",
+      "sha": "f313e7bf87ccc2906227baf6a5a1492dfcb09e7e"
+    },
+    {
+      "id": "YD-QL-04",
+      "sha": "5ab7c5ccab46bb32a791d9f396340f63514b7f8c"
+    },
+    {
+      "id": "YD-YL-01",
+      "sha": "eaa7b0eda1a7a65bd097f8ef248d28e03f934042"
+    },
+    {
+      "id": "YD-QL-05",
+      "sha": "217e9d58e7db311ad739b1580fa639a24181797c"
+    },
+    {
+      "id": "YD-YL-03",
+      "sha": "e4ad3a91fbbd92107791353fab23b05c3bb9f767"
+    },
+    {
+      "id": "YD-JH-02",
+      "sha": "58d8ba83bdac459738e509e15b58fbdefdf428f7"
+    },
+    {
+      "id": "YD-JH-01",
+      "sha": "ab83ceaa16792bfd902fe1006345350f660a3f5c"
+    },
+    {
+      "id": "YD-JH-03",
+      "sha": "27713a09f54993535df7099afa043616fd5de37a"
+    },
+    {
+      "id": "YD-YL-05",
+      "sha": "48f76a11a2b2b137253d60a6622916d4c7c493ea"
+    },
+    {
+      "id": "YD-YL-04",
+      "sha": "a103f7f55ea6b9517e21a4720e6a7b5b3133fb12"
+    },
+    {
+      "id": "YD-JH-05",
+      "sha": "b0be4672ef9fb7f8cbc70062b728f755e0002f41"
+    },
+    {
+      "id": "YD-JC-02",
+      "sha": "eec0d5d8cb4fe3d82be82d30eafcb8c7895684c7"
+    },
+    {
+      "id": "YD-JC-03",
+      "sha": "354e464ec60500ecebc827562263103e780a81ee"
+    },
+    {
+      "id": "YD-JC-01",
+      "sha": "2aef157338f7a5a0cef5367e6cdc1093ba418c44"
+    },
+    {
+      "id": "YD-JH-04",
+      "sha": "d985ea8d7b3f7161e73459e43b26ff86c8d04780"
+    },
+    {
+      "id": "YD-JC-04",
+      "sha": "597f150e4da5fd94a490e223d8b4a86936d998ba"
+    },
+    {
+      "id": "YD-JC-05",
+      "sha": "57cd40c404632a564461ef7ff21df7713e597a22"
+    },
+    {
+      "id": "YD-JC-06",
+      "sha": "78c1615c1d5ce0e7257c737e46e85b1133e34878"
+    },
+    {
+      "id": "YD-BC-02",
+      "sha": "4d6ccaf560a5cfe215f5f2b3247e01b388a4fdde"
+    },
+    {
+      "id": "YD-BC-01",
+      "sha": "6e31f37ac0d26af4b3a8b7a6a6fa076f51c70339"
+    },
+    {
+      "id": "YD-SY-01",
+      "sha": "72b0924c890ba00b45411bc01eed82ca8c92af07"
+    },
+    {
+      "id": "YD-SY-03",
+      "sha": "7fa4343e443855b7685709c0b5b6d666d05f9de2"
+    },
+    {
+      "id": "YD-SY-02",
+      "sha": "48ee3fe91aac5dc4ffc6e3ca9332e0a976878205"
+    },
+    {
+      "id": "YD-BC-03",
+      "sha": "1ce13fa3de85d6f97bd9b23862f04ff9f7675390"
+    },
+    {
+      "id": "YD-BC-04",
+      "sha": "033bcc6d9cc06062e16e94f0d79e809ffa0e8c18"
+    },
+    {
+      "id": "YD-SY-05",
+      "sha": "7f89d856150a20a4918e14f007283602334d0c30"
+    },
+    {
+      "id": "YD-FY-02",
+      "sha": "2354e3fce840b1c9e0cac677338d995992da3e42"
+    },
+    {
+      "id": "YD-FY-03",
+      "sha": "4693048e66c4d60429150929753d92d8052a8e5f"
+    },
+    {
+      "id": "YD-SY-04",
+      "sha": "a0e29f7e125ffe73892cb0159ff42ca947a6746d"
+    },
+    {
+      "id": "YD-FY-01",
+      "sha": "76a028937f8eefc0834c336b0d121243d6aab8b3"
+    },
+    {
+      "id": "YD-YJ-03",
+      "sha": "bf65c134916074b31017f46bbe444031b2744042"
+    },
+    {
+      "id": "YD-FY-05",
+      "sha": "82cd93cf9a7530625d3951f562bad7e5a011108f"
+    },
+    {
+      "id": "YD-YJ-02",
+      "sha": "a26eb60bd336a7b8f99002c5a4faba0c1b780009"
+    },
+    {
+      "id": "YD-FY-04",
+      "sha": "7a5a7768bc2ba01ae01a4f2988e154ce3f104689"
+    },
+    {
+      "id": "YD-YJ-01",
+      "sha": "1fbceb27f2d501666488d8a7159457364ec5cf5d"
+    },
+    {
+      "id": "YD-YJ-04",
+      "sha": "083d18aea7c58237e747e22c820a5e5af5f62d2e"
+    },
+    {
+      "id": "YD-CG-02",
+      "sha": "49712a9e528ade66f7218ee5290ca7659613d2fb"
+    },
+    {
+      "id": "YD-YJ-05",
+      "sha": "49d6b9660163004832875ab086ad6e94faec2039"
+    },
+    {
+      "id": "YD-CG-03",
+      "sha": "9931efe3d3967ea76fd549ba7e83a9c0f6893c98"
+    },
+    {
+      "id": "YD-CG-01",
+      "sha": "4681530df842de630eba647bca2ed380fe6a925a"
+    },
+    {
+      "id": "YD-CG-06",
+      "sha": "e80bbe8952626feb72b2cf29d4935d14654f5c7d"
+    },
+    {
+      "id": "YD-CG-04",
+      "sha": "efa524f5881a906587ec111847fb0e11001d0ce8"
+    },
+    {
+      "id": "YD-XL2-01",
+      "sha": "610e67f29c6aa771170eeda20d2ffa7fe0b92a0e"
+    },
+    {
+      "id": "YD-CG-05",
+      "sha": "2453f1bbc5d0aa9724b588f37e6f77ace79332c1"
+    },
+    {
+      "id": "YD-XL2-02",
+      "sha": "f0d26abe057d7b5fc5fae909f2b8c211b376ccc8"
+    },
+    {
+      "id": "YD-XL2-03",
+      "sha": "ca7f4bc16a7c79ef958db1a08397b0f2bbcbc67d"
+    },
+    {
+      "id": "YD-XL2-04",
+      "sha": "4fb6385b0f5da2f8fb242761997274ab050eb8d4"
+    },
+    {
+      "id": "YD-XL2-05",
+      "sha": "77783ee428d8adb0db33d2f68318a0e1d5cb5a36"
+    }
+  ],
+  "formalWrites": 0
+}
