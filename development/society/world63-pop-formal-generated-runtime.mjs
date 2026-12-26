@@ -596,14 +596,42 @@ async function appendIdentity(db,h,base,membership,revoked){
   trancheId:membership.trancheId,activationId:membership.activationId,bitmapRoot:membership.bitmapRoot,originDistrict:membership.originDistrict,materialized,overlayRevision:member?.overlayRevision??null,sourceKind:member?.sourceKind??'generated-npc',
   current:member?.current??{...base.current,reason:revoked?'formal-append-revoked-no-state-overlay':'formal-append-range-no-state-overlay'},addedPopulation:0,writes:0};
 }
+// Existing first-range durable members only: a world tick cannot invalidate a
+// cryptographically verified overlay when every relevant immutable/fresh row
+// still matches in one SQLite statement. No implicit write or new admission.
+const stableCanonical=x=>x&&typeof x==='object'?(Array.isArray(x)?'['+x.map(stableCanonical).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stableCanonical(x[k])).join(',')+'}'):JSON.stringify(x);
+async function stableMaterializedFirstCheckpoint(db,h,base,old){
+ if(!old.materialized||old.sourceKind!=='generated-npc'||old.registeredGeneration!==1||!N(old.overlayRevision)||old.overlayRevision<1||old.populationReference!==base.populationReference||old.rangeApprovalId!==h.approval_id||!S(old.registeredCid)||!old.current)return null;
+ const prefix=h.plan_hash+':';if(typeof old.rangeId!=='string'||!old.rangeId.startsWith(prefix))return null;
+ const firstOrdinal=Number(old.rangeId.slice(prefix.length));if(!N(firstOrdinal)||firstOrdinal<1||old.rangeId!==prefix+firstOrdinal)return null;
+ const current=stableCanonical(old.current),stateHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(current))),b=>b.toString(16).padStart(2,'0')).join('');
+ const row=await first(db,`SELECT w.version FROM society_world w CROSS JOIN (${epochSql}) e
+ JOIN society_pop_generated_policy p ON p.epoch_id=e.request_id AND p.epoch_at=e.world_ms
+ JOIN society_pop_generated_ranges r ON r.epoch_id=p.epoch_id AND r.epoch_at=p.epoch_at AND r.origin_district=?3
+ JOIN society_pop_members m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.ordinal=?4
+ WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND e.request_id=?1 AND e.world_ms=?2
+ AND w.version>=?5 AND w.version>=p.world_version AND w.version>=m.world_version
+ AND p.plan_hash=?6 AND p.approval_id=?7 AND p.generated_count=?8 AND p.linked_old_count=?9 AND p.world_version=?10
+ AND EXISTS(SELECT 1 FROM json_each(r.ranges_json) j WHERE json_type(j.value,'$[0]')='integer' AND json_type(j.value,'$[1]')='integer' AND json_extract(j.value,'$[0]')=?11 AND ?4 BETWEEN json_extract(j.value,'$[0]') AND json_extract(j.value,'$[1]'))
+ AND m.cid=?12 AND m.generation=1 AND m.source_kind='generated-npc' AND m.source_revision=0 AND m.source_key=?13 AND m.population_ref=?13 AND m.revision=?14 AND m.state_hash=?15 AND m.current_json=?16
+ AND ((m.revision=1 AND m.last_request IS NULL) OR (m.revision>1 AND EXISTS(SELECT 1 FROM society_pop_events ev WHERE ev.epoch_id=m.epoch_id AND ev.epoch_at=m.epoch_at AND ev.ordinal=m.ordinal AND ev.request_id=m.last_request AND ev.revision=m.revision AND ev.next_state_hash=m.state_hash AND ev.world_ms=m.last_world_ms)))
+ AND NOT EXISTS(SELECT 1 FROM society_entities s WHERE s.kind IN ('npcs','people') AND json_type(s.body,'$.cid')='text' AND json_extract(s.body,'$.cid')=m.cid)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.cid=m.cid)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_members x WHERE x.cid=m.cid AND (x.epoch_id<>m.epoch_id OR x.epoch_at<>m.epoch_at OR x.ordinal<>m.ordinal))
+ AND EXISTS(SELECT 1 FROM world63_c38_alias_index a JOIN world63_c38_allocation_manifest b USING(manifest_id) WHERE a.formal_cid=m.cid AND a.formal_ordinal=m.ordinal AND a.generation=1 AND a.origin_district=r.origin_district AND b.epoch_id=m.epoch_id AND b.epoch_at=m.epoch_at AND b.range_plan_hash=p.plan_hash AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=b.manifest_id))
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_alias_index a WHERE (a.formal_cid=m.cid OR a.formal_ordinal=m.ordinal) AND (a.formal_cid<>m.cid OR a.formal_ordinal<>m.ordinal OR a.generation<>1 OR a.origin_district<>r.origin_district))`,h.epoch_id,h.epoch_at,base.baselineDistrict,base.ordinal,h.version,h.plan_hash,h.approval_id,h.generated_count,h.linked_old_count,h.world_version,firstOrdinal,old.registeredCid,base.populationReference,old.overlayRevision,stateHash,current);
+ return N(row?.version)&&row.version>=h.version?row.version:null
+}
 async function readUnifiedGeneratedAdmission(db,{epochId,epochAt,ordinal,originDistrict,generation=1,worldVersion}={},authority){
  if(authority!==unifiedGeneratedAdmissionAuthority||generation!==1||!N(ordinal)||ordinal<1||ordinal>P||originDistrict!==undefined&&!byDistrict.has(originDistrict)||worldVersion!==undefined&&!N(worldVersion))return null;
  try{
   const q={epochId,epochAt,ordinal},base=resolveGeneratedPopulation(ordinal,q);if(!base||originDistrict!==undefined&&originDistrict!==base.baselineDistrict)return null;
   const h=await head(db,epochId,epochAt);if(!h||worldVersion!==undefined&&worldVersion!==h.version)return null;
   const old=await readGeneratedAdmission(db,q,generatedAdmissionAuthority);
-  if(old){if(!sameHead(h,await head(db,epochId,epochAt))||old.originDistrict!==base.baselineDistrict||old.registeredGeneration!==1)return null;
-   return {...old,worldVersion:h.version,registeredRangeAdmitted:true,materializationOpen:true,admissionSource:'first-batch-range-v1',admissionStatus:'first-range-active',rangePlanHash:h.plan_hash,baseRangePlanHash:h.plan_hash,addedPopulation:0,writes:0}}
+  if(old){if(old.originDistrict!==base.baselineDistrict||old.registeredGeneration!==1)return null;
+   const observed=await head(db,epochId,epochAt);let readVersion=h.version;
+   if(!sameHead(h,observed)){if(worldVersion!==undefined||!old.materialized)return null;readVersion=await stableMaterializedFirstCheckpoint(db,h,base,old);if(readVersion===null)return null;}
+   return {...old,worldVersion:readVersion,registeredRangeAdmitted:true,materializationOpen:true,admissionSource:'first-batch-range-v1',admissionStatus:'first-range-active',rangePlanHash:h.plan_hash,baseRangePlanHash:h.plan_hash,addedPopulation:0,writes:0}}
   // A failed first-range identity check is not permission to fall through.
   if(await originalMembership(db,h,base))return null;
   if(await appendSchema(db)!=='present')return null;
