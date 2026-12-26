@@ -126,7 +126,7 @@ const routes=(()=>{const {initializeFormalPlayerMotion,stepFormalPlayerMotion,in
 // Protected, default-off formal movement/encounter HTTP adapter. Only a
 // specifically authorized test scope or a future real arrival owner may start;
 // ordinary account/browser coordinates never authorize this owner.
-const formalEncounterPath='/api/world/world63/formal-encounter';
+const formalEncounterPath='/api/world/world63/society/formal-encounter';
 const H={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const reply=(body,status=200)=>Response.json(body,{status,headers:H});
 const N=n=>Number.isSafeInteger(n)&&n>=0,S=s=>typeof s==='string'&&s.length>0&&s.length<=128;
