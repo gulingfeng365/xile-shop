@@ -8,6 +8,7 @@ import {createPilotSceneOwner} from './world63-occupation-pilot-scene.mjs';
 import {multiSceneVersion,roleWorkstation} from './world63-occupation-pilot-scene-v2.mjs';
 import {logisticsScope as cfg,logisticsEmployer as employer,initLogisticsManifest,logisticsBootstrap} from './world63-pop-logistics-depot.mjs';
 const locals=['local-10633-10690-0','local-10631-10691-0','local-10635-10690-0'];
+import {bootstrapSectorScene,approvedSectorSceneBootstrap} from './world63-pop-media-bootstrap.mjs';
 import {approvedPilotIdentityBootstrap,registerApprovedPilotLocalProof,activatePilotLocalIdentity,readPilotLocalIdentity} from './world63-occupation-pilot-identity-d1.mjs';
 import {readLocalResidentEvidence} from './world63-occupation-local-identity.mjs';
 import {initializeD1OccupationPilot,createD1OccupationEconomy} from './world63-occupation-economy-d1.mjs';
@@ -36,15 +37,16 @@ export default {async fetch(request,env){
  const u=new URL(request.url);if(!['/fixture/scene','/fixture/freight'].includes(u.pathname))return new Response(null,{status:404});
  const choices=${JSON.stringify(locals)},role=Number(request.headers.get('x-test-role'));
  if(!Number.isInteger(role)||!choices[role])return new Response(null,{status:404});
- const m=await import('./${entry}'),owner=m.createPilotSceneOwner(env.MEDIA,${JSON.stringify(cfg)},{sceneVersion:${JSON.stringify(multiSceneVersion)}});
+ const m=await import('./development/society/world63-pop-logistics-owner.mjs'),owner=m.createLogisticsServiceOwner(env.MEDIA);
  const input=request.method==='GET'?null:await request.json(),op=input?.action;
  if(u.pathname==='/fixture/freight'){
    const l=await import('./development/society/world63-pop-logistics-owner.mjs'),svc=l.createLogisticsServiceOwner(env.MEDIA),r=['warehouse','courier','dispatcher'][role];
    const out=input?await svc.action(input,r):await svc.get(r);
    return Response.json(out,{status:out.ok?200:409});
  }
- const method={start:'startCommute',step:'advanceCommute',check:'checkIn',task:'startServiceTask'}[op];
- const out=request.method==='GET'?await owner.view(choices[role]):method?await owner[method]({selection:choices[role],requestId:input.requestId,...(op==='task'?{task:input.task}:{})}):{ok:false};
+ const method={start:'start-commute',step:'advance-commute',check:'check-in',task:'service-task'}[op];
+ const r=['warehouse','courier','dispatcher'][role];
+ const out=request.method==='GET'?await owner.get(r):method?await owner.action({action:method,requestId:input.requestId,...(op==='task'?{task:input.task}:{})},r):{ok:false};
  return Response.json(out,{status:out.ok?200:409})
 }}`;
 function split(text){const p=spawnSync('python3',['-c',`import sys,sqlite3,json\ns=sys.stdin.read();start=0;r=[]\nfor i,c in enumerate(s):\n if c==';' and sqlite3.complete_statement(s[start:i+1]):r.append(s[start:i+1].strip());start=i+1\nprint(json.dumps(r))`],{input:text,encoding:'utf8'});assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout)}
@@ -53,33 +55,8 @@ async function seed(db){
  await go('CREATE TABLE pop_pilot_meta(pilot_id TEXT PRIMARY KEY,epoch TEXT,mode TEXT)');
  await go('INSERT INTO pop_pilot_meta VALUES(?,?,?)',cfg.pilotId,cfg.epoch,cfg.mode);
  for(const name of schemas)await db.batch(split(readFileSync(new URL(name,import.meta.url),'utf8')).map(s=>db.prepare(s)));
- await go('INSERT INTO pop_pilot_scene_v2_config VALUES(?,?,?,?,?)',cfg.pilotId,cfg.epoch,multiSceneVersion,employer,3);
- await go('INSERT INTO pop_pilot_duty_head VALUES(?,?,?,?,?,?)',cfg.epoch,'private-pop-duty-d1-v1',1,1,shift,0);
- const plan=occupationCapacityPlan(),base=populationGroup(plan,city,districtId);
- const group=populationGroup(plan,city,districtId,{minor:0,retired:0,unemployed:3,otherInactive:0,unclassified:base.counts.unclassified-3});group.pinned={...group.counts,unemployed:0};
- const ids=[];
- for(const [i,localId] of locals.entries()){
-  const home=readLocalResidentEvidence({city,localId});assert.ok(home.ok);
-  const proof={source:'synthetic-independent-civil-register',localId,proofId:'native-fixture-'+i,proofRevision:1,actorIndex:4380+i,generation:1,city,districtId,homePlotId:home.home.plotId,originDistrictId:null,age:31,education:12,experience:3,minWage:12,certificates:[],preferences:Array.from({length:12},(_,i)=>i===sector?1000:0),employmentStatus:'unemployed'};
-  assert.ok((await registerApprovedPilotLocalProof(db,cfg,proof,approvedPilotIdentityBootstrap)).ok);
-  const a=await activatePilotLocalIdentity(db,{...cfg,localId,proofId:proof.proofId,proofRevision:1,expectedRevision:0,requestId:'native-admit-'+i});assert.ok(a.ok,JSON.stringify(a));
-  const id=await readPilotLocalIdentity(db,{...cfg,localId});assert.ok(id.ok);
-  ids.push(id);
- }
- const principal='pilot-fixture-media',auth=new Map(),opts={requestedScope:scope,pilotId:cfg.pilotId,epoch:cfg.epoch,plan,serverPrincipal:principal,readAuthority:key=>auth.get(key)};
- const init=await initializeD1OccupationPilot(db,{...opts,seed:{...tag,epoch:cfg.epoch,groups:[group],members:ids.map((p,i)=>({...tag,localId:p.localId,cid:p.cid,generation:p.generation,identityRevision:p.revision,wallet:'pilot-wallet:'+i})),wallets:ids.map((_,i)=>({...tag,id:'pilot-wallet:'+i,balance:0})),employers:[{...tag,id:employer,city,districtId,sector,revision:1,capacity:3,open:true,hiring:true,existing:true,institution:'enterprise',funding:{kind:'operating',sourceRef:'synthetic-media-grant',amount:100,isolated:true},roles:[4,2,3].map(i=>({key:'base:'+i,capacity:1,verifiedIncumbents:0,wagePerShift:14,currency})),worksite:{city,sector,plotId:'district-1-8',floor:1},desk:{source:'mapped-default-service-point',room,position:[420,250]},shifts:[{startMinute:480,durationMinutes:240}],shiftMs:14400000}]}});
- assert.ok(init.ok,JSON.stringify(init));
- const econ=createD1OccupationEconomy(db,opts),map=pilotSceneMap(),positions=[];
- let worldMs=shift,motionMs=0;
- // In this fixture, materialize walked synthetic arrivals at separate actual
- // desks, then seed the existing scene/check-in rows to exercise the owner.
- // This does not test full home commute or the current two-person scene writer.
- for(const [i,id] of ids.entries()){
-  const intent={principal,city,districtId,expectedGroupRevision:i,from:'unemployed',to:'employed:8',count:1,source:null,target:{employerId:employer,roleKey:'base:'+([4,2,3][i]),expectedRevision:i+1},named:{localId:id.localId,cid:id.cid,generation:id.generation,expectedIdentityRevision:id.revision,assignmentId:'native-job-'+i}};
-  const authorityId='permit:'+i,requestId='request:'+i;auth.set(authorityId,{id:authorityId,scope,epoch:cfg.epoch,kind:'transition',approved:true,intent,eligibilityVerified:true,qualificationVerified:true,assignmentAuthorized:true,materializedInSource:0});
-  const placed=await econ.applyTransition({...intent,authorityId,requestId});assert.ok(placed.ok,JSON.stringify(placed));
-  const a=await econ.readAssignmentForSubject({localId:id.localId,cid:id.cid,generation:id.generation,identityRevision:id.revision});assert.ok(a);
- }
+ const b=await bootstrapSectorScene(db,8,approvedSectorSceneBootstrap);assert.ok(b.ok,JSON.stringify(b));assert.equal(b.actors,3);assert.equal(b.attendanceRecords,0);
+
 }
 test('true complete freight: three verified home-to-work commutes, actual counter movement, receive/sort/handoff/sign and isolated revenue',async t=>{
  const modules=graph();modules['fixture.mjs']={type:'esm',contents:main};
