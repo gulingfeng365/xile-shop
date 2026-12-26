@@ -1,0 +1,592 @@
+{
+  "aggregateSHA": "284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9",
+  "queries": 1080,
+  "scenariosTested": 6480,
+  "national": [
+    {
+      "area": "all",
+      "households": 13227834,
+      "meanMonthlyRentBudget": 238.55395259722795,
+      "groups": [
+        {
+          "name": "低收入",
+          "H": 2391599,
+          "S": 1471442,
+          "M": 920157,
+          "meanBudget": 91.50928897361138,
+          "ranges": [
+            [
+              0,
+              95
+            ],
+            [
+              0,
+              142
+            ],
+            [
+              0,
+              190
+            ],
+            [
+              0,
+              237
+            ]
+          ]
+        },
+        {
+          "name": "中低收入",
+          "H": 2279796,
+          "S": 1247542,
+          "M": 1032254,
+          "meanBudget": 140.57395266944937,
+          "ranges": [
+            [
+              95,
+              126
+            ],
+            [
+              123,
+              190
+            ],
+            [
+              152,
+              253
+            ],
+            [
+              180,
+              316
+            ]
+          ]
+        },
+        {
+          "name": "中等收入",
+          "H": 4617650,
+          "S": 1567367,
+          "M": 3050283,
+          "meanBudget": 225.5729444630927,
+          "ranges": [
+            [
+              126,
+              190
+            ],
+            [
+              164,
+              285
+            ],
+            [
+              202,
+              380
+            ],
+            [
+              240,
+              475
+            ]
+          ]
+        },
+        {
+          "name": "中高收入",
+          "H": 1916108,
+          "S": 528981,
+          "M": 1387127,
+          "meanBudget": 325.9354738876932,
+          "ranges": [
+            [
+              190,
+              253
+            ],
+            [
+              247,
+              380
+            ],
+            [
+              304,
+              506
+            ],
+            [
+              361,
+              633
+            ]
+          ]
+        },
+        {
+          "name": "高收入",
+          "H": 1871217,
+          "S": 640650,
+          "M": 1230567,
+          "meanBudget": 454.9141040296235,
+          "ranges": [
+            [
+              253,
+              396
+            ],
+            [
+              329,
+              594
+            ],
+            [
+              405,
+              792
+            ],
+            [
+              481,
+              990
+            ]
+          ]
+        },
+        {
+          "name": "极高收入",
+          "H": 151464,
+          "S": 7400,
+          "M": 144064,
+          "meanBudget": 652.5058429725875,
+          "ranges": [
+            [
+              396,
+              null
+            ],
+            [
+              514,
+              null
+            ],
+            [
+              633,
+              null
+            ],
+            [
+              752,
+              null
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "area": "urban",
+      "households": 10206376,
+      "meanMonthlyRentBudget": 252.58304544139858,
+      "groups": [
+        {
+          "name": "低收入",
+          "H": 1493467,
+          "S": 930969,
+          "M": 562498,
+          "meanBudget": 90.50822214350903,
+          "ranges": [
+            [
+              0,
+              95
+            ],
+            [
+              0,
+              142
+            ],
+            [
+              0,
+              190
+            ],
+            [
+              0,
+              237
+            ]
+          ]
+        },
+        {
+          "name": "中低收入",
+          "H": 1681895,
+          "S": 982020,
+          "M": 699875,
+          "meanBudget": 137.5645602133308,
+          "ranges": [
+            [
+              95,
+              126
+            ],
+            [
+              123,
+              190
+            ],
+            [
+              152,
+              253
+            ],
+            [
+              180,
+              316
+            ]
+          ]
+        },
+        {
+          "name": "中等收入",
+          "H": 3542859,
+          "S": 1277350,
+          "M": 2265509,
+          "meanBudget": 222.72760022343536,
+          "ranges": [
+            [
+              126,
+              190
+            ],
+            [
+              164,
+              285
+            ],
+            [
+              202,
+              380
+            ],
+            [
+              240,
+              475
+            ]
+          ]
+        },
+        {
+          "name": "中高收入",
+          "H": 1571852,
+          "S": 404095,
+          "M": 1167757,
+          "meanBudget": 329.7808222402618,
+          "ranges": [
+            [
+              190,
+              253
+            ],
+            [
+              247,
+              380
+            ],
+            [
+              304,
+              506
+            ],
+            [
+              361,
+              633
+            ]
+          ]
+        },
+        {
+          "name": "高收入",
+          "H": 1764924,
+          "S": 613707,
+          "M": 1151217,
+          "meanBudget": 456.2211120705481,
+          "ranges": [
+            [
+              253,
+              396
+            ],
+            [
+              329,
+              594
+            ],
+            [
+              405,
+              792
+            ],
+            [
+              481,
+              990
+            ]
+          ]
+        },
+        {
+          "name": "极高收入",
+          "H": 151379,
+          "S": 7400,
+          "M": 143979,
+          "meanBudget": 652.4195958488298,
+          "ranges": [
+            [
+              396,
+              null
+            ],
+            [
+              514,
+              null
+            ],
+            [
+              633,
+              null
+            ],
+            [
+              752,
+              null
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "area": "rural",
+      "households": 3021458,
+      "meanMonthlyRentBudget": 191.16418364908597,
+      "groups": [
+        {
+          "name": "低收入",
+          "H": 898132,
+          "S": 540473,
+          "M": 357659,
+          "meanBudget": 93.17392209608387,
+          "ranges": [
+            [
+              0,
+              95
+            ],
+            [
+              0,
+              142
+            ],
+            [
+              0,
+              190
+            ],
+            [
+              0,
+              237
+            ]
+          ]
+        },
+        {
+          "name": "中低收入",
+          "H": 597901,
+          "S": 265522,
+          "M": 332379,
+          "meanBudget": 149.03937106644744,
+          "ranges": [
+            [
+              95,
+              126
+            ],
+            [
+              123,
+              190
+            ],
+            [
+              152,
+              253
+            ],
+            [
+              180,
+              316
+            ]
+          ]
+        },
+        {
+          "name": "中等收入",
+          "H": 1074791,
+          "S": 290017,
+          "M": 784774,
+          "meanBudget": 234.95211999356155,
+          "ranges": [
+            [
+              126,
+              190
+            ],
+            [
+              164,
+              285
+            ],
+            [
+              202,
+              380
+            ],
+            [
+              240,
+              475
+            ]
+          ]
+        },
+        {
+          "name": "中高收入",
+          "H": 344256,
+          "S": 124886,
+          "M": 219370,
+          "meanBudget": 308.37784671872095,
+          "ranges": [
+            [
+              190,
+              253
+            ],
+            [
+              247,
+              380
+            ],
+            [
+              304,
+              506
+            ],
+            [
+              361,
+              633
+            ]
+          ]
+        },
+        {
+          "name": "高收入",
+          "H": 106293,
+          "S": 26943,
+          "M": 79350,
+          "meanBudget": 433.21211180416395,
+          "ranges": [
+            [
+              253,
+              396
+            ],
+            [
+              329,
+              594
+            ],
+            [
+              405,
+              792
+            ],
+            [
+              481,
+              990
+            ]
+          ]
+        },
+        {
+          "name": "极高收入",
+          "H": 85,
+          "S": 0,
+          "M": 85,
+          "meanBudget": 806.1058823529412,
+          "ranges": [
+            [
+              396,
+              null
+            ],
+            [
+              514,
+              null
+            ],
+            [
+              633,
+              null
+            ],
+            [
+              752,
+              null
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "illustrative30PercentRenterScenario": [
+    {
+      "monthlyRent": 80,
+      "renterShareBps": [
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000
+      ],
+      "modeledRenterHouseholds": 3968350,
+      "modeledAllHouseholdAffordabilityBounds": {
+        "minimumHouseholds": 11025585,
+        "maximumHouseholds": 13227834
+      },
+      "modeledRenterAffordabilityBounds": {
+        "minimumHouseholds": 3250871,
+        "maximumHouseholds": 3968350
+      },
+      "notACommitment": true
+    },
+    {
+      "monthlyRent": 120,
+      "renterShareBps": [
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000
+      ],
+      "modeledRenterHouseholds": 3968350,
+      "modeledAllHouseholdAffordabilityBounds": {
+        "minimumHouseholds": 9588693,
+        "maximumHouseholds": 11756392
+      },
+      "modeledRenterAffordabilityBounds": {
+        "minimumHouseholds": 2566932,
+        "maximumHouseholds": 3968350
+      },
+      "notACommitment": true
+    },
+    {
+      "monthlyRent": 200,
+      "renterShareBps": [
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000
+      ],
+      "modeledRenterHouseholds": 3968350,
+      "modeledAllHouseholdAffordabilityBounds": {
+        "minimumHouseholds": 3905500,
+        "maximumHouseholds": 8883205
+      },
+      "modeledRenterAffordabilityBounds": {
+        "minimumHouseholds": 652656,
+        "maximumHouseholds": 3968350
+      },
+      "notACommitment": true
+    },
+    {
+      "monthlyRent": 300,
+      "renterShareBps": [
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000
+      ],
+      "modeledRenterHouseholds": 3968350,
+      "modeledAllHouseholdAffordabilityBounds": {
+        "minimumHouseholds": 1609410,
+        "maximumHouseholds": 6362060
+      },
+      "modeledRenterAffordabilityBounds": {
+        "minimumHouseholds": 45439,
+        "maximumHouseholds": 2990639
+      },
+      "notACommitment": true
+    },
+    {
+      "monthlyRent": 500,
+      "renterShareBps": [
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000
+      ],
+      "modeledRenterHouseholds": 3968350,
+      "modeledAllHouseholdAffordabilityBounds": {
+        "minimumHouseholds": 144064,
+        "maximumHouseholds": 2099030
+      },
+      "modeledRenterAffordabilityBounds": {
+        "minimumHouseholds": 38039,
+        "maximumHouseholds": 1181637
+      },
+      "notACommitment": true
+    }
+  ],
+  "writes": 0,
+  "actualTenure": null,
+  "rangeColumns": [
+    "conservativeMinimumMonthlyBudget",
+    "conservativeMaximumMonthlyBudgetOrUnknown"
+  ],
+  "illustrativeScenarioNote": "30% of each modeled income group is a user-adjustable arithmetic illustration only; not actual renter share, legal lease, quote, or a recommended national target."
+}
