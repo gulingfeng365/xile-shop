@@ -1,0 +1,16 @@
+{
+  "actualRootNativeD1": true,
+  "exitCode": 0,
+  "classificationCases": 14,
+  "negativeCases": 5,
+  "proposal": {
+    "households": 3,
+    "people": 4,
+    "formalAssignments": 0
+  },
+  "syntheticReadOnlyHomes": 1000,
+  "durationMs": 289.378,
+  "productionWrites": 0,
+  "actualMoveIns": 0,
+  "note": "Root ran exact native candidate on synthetic Workerd D1, not official occupancy or throughput."
+}
