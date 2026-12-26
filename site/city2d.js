@@ -1,7 +1,7 @@
 import {configureRuralParcelShards,prepareRuralParcelDistrict,ruralParcelDistrictReady} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1';
 import {createRuralDistrictShardLoader} from './city2d-rural-district-shard-loader.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
 import {createRuralTerrainGate} from './city2d-rural-terrain-gate.js?v=ruralDistrictShardV1-ruralDistrictShardV1';
-import {ruralDistrictShards} from './city2d-rural-shard-index.js?v=ruralDistrictShardV1-ruralDistrictShardV1-ruralLongFeeder10kmV1';
+import {ruralDistrictShards} from './city2d-rural-shard-index.js?v=ruralDistrictShardV1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralLongFeeder10kmBatch2V1';
 import {districtAtKm as ruralDistrictAtKm} from './city2d-district-infill-geography.js';
 import {project as ruralProject} from './city2d-nation.js';
 import {streetInset as ruralStreetInset} from './city2d-grid.js';
