@@ -141,9 +141,19 @@ function createFormalC38IdentityBridge({allocation,districts,manifest,signature,
    return {manifestId:ctx.id,sourcePn:r.uid,sourceOrdinal:x.sourceOrdinal,formalCid:null,formalOrdinal:x.formalOrdinal,generation:null,originDistrict:x.originDistrict,...sourceView(ctx,r),admitted:false,geographyProvenance:ctx.m.geography,aliasOnly:true,materialized:false,addedPopulation:0,authorizesAssets:false,authorizesEmployment:false,indexed:false};
   }catch{return null}
  }
- async function ensureSparseIndex({formalOrdinal,formalCid}={},authority){
+ async function ensureSparseIndex({formalOrdinal,formalCid}={},authority,recoveryFence){
   if(authority!==identityBridgeAuthority||!fit(CID,formalCid)||!xn(formalOrdinal,1,25000000))return {ok:false,writes:0};
-  try{const ctx=await permit();if(!ctx)return {ok:false,writes:0};const p=await pair(ctx,formalOrdinal);if(!p||p.formalCid!==formalCid)return {ok:false,writes:0};if(p.indexed)return {ok:true,replay:true,writes:0};if(p.admissionSource==='append-only-tranche-v1'&&!p.materializationOpen)return {ok:false,writes:0};
+  try{const ctx=await permit();if(!ctx)return {ok:false,writes:0};const p=await pair(ctx,formalOrdinal);if(!p||p.formalCid!==formalCid)return {ok:false,writes:0};if(p.admissionSource==='append-only-tranche-v1'&&!p.materializationOpen&&!p.indexed)return {ok:false,writes:0};
+   // Only an internal encounter owner may supply a fresh authoritative fence.
+   // Keep the verified signed pair, but do not write across stale world heads.
+   if(typeof recoveryFence==='function'){
+    const f=await recoveryFence(p);if(!f||!xn(f.worldVersion)||!xn(f.processedMs,0))return {ok:false,writes:0,code:'recovery-fence-required'};
+    if(p.indexed)return {ok:true,replay:true,writes:0,historical:p};
+    try{await b(db,`INSERT INTO world63_c38_alias_index SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM society_world w WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=? AND json_extract(body,'$.format')=2) AND EXISTS(SELECT 1 FROM world63_c38_allocation_manifest m WHERE m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=? AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id))`,p.manifestId,p.sourcePn,p.sourceOrdinal,p.formalCid,p.formalOrdinal,1,p.originDistrict,f.worldVersion,f.processedMs,p.manifestId,ctx.m.epochId,ctx.m.epochAt).run()}catch{}
+    const exact=await b(db,'SELECT 1 ok FROM world63_c38_alias_index WHERE manifest_id=? AND source_pn=? AND source_ordinal=? AND formal_cid=? AND formal_ordinal=? AND generation=1 AND origin_district=?',p.manifestId,p.sourcePn,p.sourceOrdinal,p.formalCid,p.formalOrdinal,p.originDistrict).first();
+    return exact?.ok===1?{ok:true,historical:p,writes:null}:{ok:false,writes:0,code:'recovery-alias-CAS'};
+   }
+   if(p.indexed)return {ok:true,replay:true,writes:0};
    try{await b(db,'INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?,?)',p.manifestId,p.sourcePn,p.sourceOrdinal,p.formalCid,p.formalOrdinal,1,p.originDistrict).run()}catch{
     const q=await pair(ctx,formalOrdinal);return q?.indexed&&q.formalCid===formalCid?{ok:true,replay:true,writes:0}:{ok:false,writes:0}}
    const q=await pair(ctx,formalOrdinal);return q?.indexed?{ok:true,writes:1,addedPopulation:0}:{ok:false,writes:null,commitUnknown:true};
@@ -344,11 +354,29 @@ async function readFormalC38Bridge(env){
 // Once approved, ensure the same signed historical alias is durably attached
 // before the first true generated business state write. Database trigger
 // prevents an older owner from skipping this prerequisite.
-async function ensureC38GeneratedMember(env,q,authority){
+async function ensureC38GeneratedMember(env,q,authority,recovery){
  if(authority!==c38IdentityLifecycleAuthority)return fail('server-authority-required');
  if(!q||!nat(q.worldVersion)||q.worldVersion<1)return fail('invalid-formal-head');
  const bound=await readFormalC38Bridge(env);
  if(!bound)return fail('approved-C38-identity-bridge-unavailable');
+ // Existing business owners retain exact-version semantics. A saved physical
+ // greeting can only resume from its immutable receipt and trusted refresh callback.
+ if(recovery){
+  const db=env.XILE_DB;if(typeof recovery.refresh!=='function'||!key(recovery.requestId)||!key(recovery.actorUid)||!key(recovery.npcCid))return fail('invalid-recovery');
+  const receipt=await get(db,`SELECT * FROM world63_formal_encounter_receipts WHERE epoch_id=? AND epoch_at=? AND request_id=? AND actor_uid=? AND ordinal=? AND npc_cid=? AND npc_generation=1 AND manifest_id=?`,q.epochId,q.epochAt,recovery.requestId,recovery.actorUid,q.ordinal,recovery.npcCid,bound.manifestId);
+  if(!receipt)return fail('saved-encounter-required');
+  async function fresh(p){
+   if(!p||p.formalCid!==receipt.npc_cid||p.formalOrdinal!==receipt.ordinal||p.manifestId!==receipt.manifest_id||p.sourceBirthMs!==receipt.source_birth_ms||p.generation!==1||p.admissionSource==='append-only-tranche-v1'&&(!p.materializationOpen||p.rangeApprovalId!==q.rangeApprovalId||typeof ensureUnifiedGeneratedMember!=='function'))return null;
+   const f=await recovery.refresh(receipt,p);if(!f||!nat(f.worldVersion)||f.worldVersion<q.worldVersion||!nat(f.processedMs)||f.processedMs<receipt.world_ms)return null;
+   const h=await rangeHead(db,bound.manifest);return h?.version===f.worldVersion?f:null;
+  }
+  const indexed=await bound.bridge.ensureSparseIndex({formalOrdinal:q.ordinal,formalCid:receipt.npc_cid},identityBridgeAuthority,fresh);
+  if(!indexed.ok||!indexed.historical)return fail('recovery-alias-pending');
+  const latest=await fresh(indexed.historical);if(!latest)return fail('recovery-member-fence');
+  const request={...q,worldVersion:latest.worldVersion};
+  const result=await (indexed.historical.admissionSource==='append-only-tranche-v1'?ensureUnifiedGeneratedMember(db,request,generatedMaterializationAuthority):ensureAdmittedGeneratedMember(db,request,generatedMaterializationAuthority));
+  return {...result,recoveryWorldVersion:latest.worldVersion};
+ }
  const before=await rangeHead(env.XILE_DB,bound.manifest);if(!before||before.version!==q.worldVersion)return fail('stale-formal-head-before-alias');
  const historical=await bound.bridge.lookup({formalOrdinal:q?.ordinal},identityBridgeAuthority);
  if(!historical||!historical.admitted||historical.formalCid===null||bound.manifest.epochId!==q.epochId||bound.manifest.epochAt!==q.epochAt)return fail('source-alias-unverified');
