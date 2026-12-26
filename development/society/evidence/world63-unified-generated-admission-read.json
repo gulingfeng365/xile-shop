@@ -1,37 +1,49 @@
 {
+  "status": "independent-read-only-candidate",
   "exactR551Git": "fdd23246b858f59b04c42f63f162e199b0f1f8c9",
   "exactOldRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
-  "nativeSQLiteInitial": {
-    "passed": true,
+  "nativeSQLiteFinal": {
+    "actualNativeSQLite": true,
+    "exactOldRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
     "scopeShapeFixtures": [
       {
         "selectedNew": 24400000,
         "total": 25000000,
         "positiveSamples": 11,
-        "negativeSamples": 0
+        "negativeSamples": 0,
+        "elapsedMs": 3728.615665
       },
       {
         "selectedNew": 18576433,
         "total": 19176433,
         "positiveSamples": 11,
-        "negativeSamples": 11
+        "negativeSamples": 11,
+        "elapsedMs": 5772.777072
       },
       {
         "selectedNew": 23794215,
         "total": 24394215,
         "positiveSamples": 11,
-        "negativeSamples": 11
+        "negativeSamples": 11,
+        "elapsedMs": 4574.47051
       }
     ],
-    "old600kPreserved": true,
-    "legacyFixture": 6,
-    "materializedRows": 2,
-    "revocationReserved": true,
-    "oldVersionRaceRejected": true,
-    "elapsedMs": 8164.332542
+    "allScenarios": {
+      "old600kPreserved": true,
+      "legacyFixture": 6,
+      "materializedRows": 2,
+      "revocationReserved": true,
+      "oldVersionRaceRejected": true,
+      "appendFinalVersionRaceRejected": true,
+      "appendRevocationRaceRejected": true,
+      "partialSchemaRejected": true
+    },
+    "productionWrites": 0,
+    "actualHistoricalEligibilityEvidence": false
   },
-  "nativeWorkerdInitial": {
-    "passed": true,
+  "nativeWorkerdD1Final": {
+    "actualNativeWorkerdD1": true,
+    "exactOldRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
     "syntheticSelectedScope": 18576433,
     "total": 19176433,
     "old600kPreserved": true,
@@ -43,17 +55,18 @@
     "replay": true,
     "revocationReserved": true,
     "worldVersionRaceRejected": true,
-    "elapsedMs": 86192.90105
+    "appendFinalVersionRaceRejected": true,
+    "appendRevocationRaceRejected": true,
+    "partialSchemaRejected": true,
+    "actualHistoricalEligibilityEvidence": false,
+    "productionWrites": 0,
+    "elapsedMs": 63971.621972
   },
-  "actualHistoricalEligibilityEvidence": false,
+  "nativeTests": 2,
+  "partialSchemaExpectedObjects": 22,
+  "privateScopeFixtureNote": "Environment reset removed original private C38 bitmap. The 19,176,433 and 24,394,215 variants intentionally use synthetic scope-shape selections, not actual eligibility. #742 real historical data-layer evidence is separate; no repeated 25M scan.",
   "productionWrites": 0,
-  "partialSchemaActual": {
-    "nativeSQLite": true,
-    "nativeWorkerdD1": true,
-    "allExpectedSchemaObjects": 22,
-    "missingTableRejected": true,
-    "missingTriggerRejected": true,
-    "oldReadPreserved": true
-  },
-  "atomicFinalCheckpoint": "running; final world+revocation same statement, explicit injected races"
+  "createdActualFormalIdentities": 0,
+  "formalActivations": 0,
+  "sharedOwnerChanges": 0
 }
