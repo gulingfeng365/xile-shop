@@ -5496,7 +5496,7 @@ function markRegisteredPickup(model){
  if(!record){tell('没有可提取的营运车辆，或保险、租期、运营资格已失效。');return}
  const parked=projectRegisteredParking(record);
  const wet=currentWetVehicle();
- if(wet){const dry=wet.shoreRecoveredAt!=null;guideWalkingDestination(dry?'涉水车辆已停在实际干岸':'车辆涉水 · 返回入水点干岸',dry?wet.pose.x:wet.entry.x,dry?wet.pose.y:wet.entry.y);tell(dry?'车辆已拖出水面，尚待拖运回库及维修。':'车辆仍在水里，走到入水干岸后在车队申请实际救援。');return}
+ if(wet){const dry=wet.shoreRecoveredAt!=null;guideWalkingDestination(dry?'涉水车辆已停在实际干岸':'车辆涉水 · 返回入水点干岸',dry?wet.pose.x:wet.entry.x,dry?wet.pose.y:wet.entry.y);tell(wet.depotRecoveredAt!=null?'车辆已实际拖运回库，尚待维修。':dry?'车辆已拖出水面，尚待拖运回库及维修。':'车辆仍在水里，走到入水干岸后在车队申请实际救援。');return}
  if(!parked){tell('该车型暂无可用的正式提车位。');return}
  return guideParkedCar(parked.spot,record.model,record.key)
 }
