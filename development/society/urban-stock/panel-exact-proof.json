@@ -1,0 +1,55 @@
+{
+  "baseModuleSha": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+  "targetModuleSha": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+  "targetModuleBytes": 127545,
+  "baseRelease": "R603",
+  "gitBase": "4f465d3e3e7f2113956d9060970d6e97ab7d9ca6",
+  "mainSha": "266389d501a09a57402039d58fcf44bf92cba0d8026fab2310a3c13713dfc71f",
+  "exactTargetFile": "development/society/world63-formal-household-economy.mjs",
+  "onlyAuxReplacement": "formal-household-economy.mjs",
+  "productionRead": {
+    "version": 4758,
+    "geometryInputMatch": true,
+    "rowsWritten": 0,
+    "changed": false,
+    "actualLegalGroups": 1,
+    "registryGroups": 1,
+    "ms": 11.2471
+  },
+  "geometryDigest": "171474a7aad8060aaa636edd7bf5900e614b8e02431e647769ebac36d4f0eb51",
+  "nativeD1Cities": 63,
+  "nativeAuthorizationNegatives": 4,
+  "oldFullScopeRegression": "3/3 PASS",
+  "browserVersion": "158.0.8127.0",
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800,
+      "staleMarked": true,
+      "noOverflow": true,
+      "city0And62": true,
+      "actualNativeHttps": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "staleMarked": true,
+      "noOverflow": true,
+      "city0And62": true,
+      "actualNativeHttps": true
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "staleMarked": true,
+      "noOverflow": true,
+      "city0And62": true,
+      "actualNativeHttps": true
+    }
+  ],
+  "actualHttpsNoInterception": true,
+  "fixtureEntityCountUnchanged": true,
+  "productionWrites": 0,
+  "officialWebsiteAcceptance": false,
+  "notes": "Current production geometry matching the historic audited snapshot at read world4758 is not a guarantee future map code remains unchanged. Old auth and quoteability preserved; no rental transactions."
+}
