@@ -73,6 +73,17 @@ test('native Workerd library office: real home journeys, loan/return and optiona
  }
  await call('staff',{action:'issue'},409);await call('teacher',{action:'return'},409);await call('teacher',{action:'inspect'},403);
  await call('teacher',{action:'request',fee:1},403);
+ // The independent fixture deliberately withdraws/reinstates the synthetic
+ // training attestation after arrival to test current service authorization,
+ // not only initial candidate setup. Never perform this against a real pilot.
+ async function teacherCertificate(cert){
+  await db.batch(['pop_pilot_identity_proofs','pop_pilot_identity_records'].map(table=>db.prepare("UPDATE "+table+" SET qualification_json=json_set(qualification_json,'$.certificates',json(?)) WHERE pilot_id=? AND epoch=? AND actor_index=4380").bind(JSON.stringify(cert),cfg.pilotId,cfg.epoch)));
+ }
+ await teacherCertificate([]);assert.equal((await call('teacher')).scene.confirmedOnDuty,true);
+ await call('teacher',{action:'request'},409);
+ assert.equal((await db.prepare('SELECT count(*) n FROM pop_library_receipt').first()).n,0);
+ await teacherCertificate(['pilot-teacher']);
+
  assert.equal((await call('teacher',{action:'request'})).stage,'requested');
  const a=await call('staff',{action:'issue'});assert.equal(a.stage,'loaned');assert.equal(a.inventory.withTeacher,1);await call('staff',{action:'issue'},409);
  const source=cabinetVisit({firm:17,ticket:Math.floor(shift/86400000)%10000+1},Math.floor(shift/14400000));
