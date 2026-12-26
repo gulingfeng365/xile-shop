@@ -1,0 +1,35 @@
+{
+  "scope": "360 candidate plot IDs in 20 independently verified neighborhoods; 180 residential, 180 facility map-only",
+  "mapProof": "world63-next-housing-tranche-20-proof.json",
+  "actualRuntime": {
+    "pass": 1,
+    "buildings": 360,
+    "oldHousing705": 160,
+    "oldInfillSites": 233,
+    "registeredUnits": 0,
+    "formalWrites": 0
+  },
+  "formalRightsRead": {
+    "matches": {
+      "society_world.body": 0,
+      "society_entities.body": 0,
+      "society_receipts.command": 0,
+      "society_pop_members.current_json": 0,
+      "society_pop_events.payload_json": 0,
+      "society_pop_events.next_state_json": 0,
+      "player_homes.family_json": 0,
+      "society_entities.entity_id": 0,
+      "player_homes.home_name": 0
+    },
+    "snapshot": {
+      "version": 3591,
+      "tick": 125323
+    },
+    "privateRowsReturned": 0,
+    "query": "exact keys/atoms and #room-prefix comparison across formal XILE_DB; same logic #705",
+    "candidatePlots": 360,
+    "allMatchesZero": true,
+    "writes": 0
+  },
+  "definition": "Candidate only; prior #705 must first be integrated and active, no real allocation, rights, resident or service capacity claimed."
+}
