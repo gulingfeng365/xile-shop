@@ -27,7 +27,15 @@ import {formalPopDurableAuthority as D,readFormalPopMember,readFormalPopDurableC
 const epochId='national-initial-world.formal.v2',epochAt=1800000000000,now=epochAt+1000,approvalId='fixture-only-600k',scope={epochId,epochAt};
 const api='/api/world/world63/society',base='https://fixture-generated-municipal.invalid';
 import {formalEntryEmployerControlPath} from './world63-formal-entry-employer-control.mjs';
+const nativeOnly=process.env.FORMAL_ENTRY_NATIVE_ONLY==='1';
 async function browserClick(t,server,action,label,expected,width){
+ if(nativeOnly){
+  const base='http://127.0.0.1:'+server.address().port+formalEntryEmployerControlPath;
+  const page=await fetch(base,{headers:{'X-Fixture-Auth':'yes'}});const text=await page.text();assert.equal(page.status,200);assert.ok(text.includes(label)&&text.includes('尚未执行'));assert.ok(!text.includes('fixture-entry-owner-approval'));
+  const r=await fetch(base,{method:'POST',headers:{origin:'https://xn--fjqs1p.shop','Content-Type':'application/json','X-Xile-Map-Mode':'national-63','X-Fixture-Auth':'yes'},body:JSON.stringify({op:action})});const raw=await r.text();assert.equal(r.status,200);assert.ok(!raw.includes('fixture-entry-owner-approval')&&!raw.includes('"receiptId"')&&!raw.includes('"ordinal"')&&!raw.includes('"signature"'));const v=JSON.parse(raw).results[0];
+  assert.equal(v.ok?(v.appointmentConfirmed?'正式录用已确认':v.contractClosed?'到期离任已确认':'当前成年与岗位条件已核证（未写入）'):'未完成：'+v.stage,expected);t.diagnostic(action+' native protected HTTP, not Chromium');return
+ }
+
  const py=`import os, urllib.request, urllib.error
 from playwright.sync_api import sync_playwright,expect
 CANON='https://xn--fjqs1p.shop'; PATH='/api/world/world63/society/formal-entry-employer/control'
@@ -53,7 +61,7 @@ with sync_playwright() as p:
  c.close();b.close()`;
  let out='';const proc=spawn('python',['-c',py],{env:{...process.env,CONTROL_WIDTH:String(width),CONTROL_LOCAL:'http://127.0.0.1:'+server.address().port,CONTROL_LABEL:label,CONTROL_EXPECTED:expected,CONTROL_OP:action}});proc.stdout.on('data',x=>out+=x);proc.stderr.on('data',x=>out+=x);assert.equal(await new Promise(r=>proc.on('exit',r)),0,out);t.diagnostic(out)
 }
-test('actual protected owner control page Chromium and native NPC admission/expiry',async t=>{
+test('actual protected owner control and native NPC admission/expiry '+(nativeOnly?'native HTTP':'Chromium'),async t=>{
  const env=sandbox(),raw=env.db,db=env.XILE_DB,manager=await guest(raw),other=await guest(raw);t.after(()=>raw.close());
  raw.exec(readFileSync(new URL('./world63-pop-formal-durable-candidate.sql',import.meta.url),'utf8')+readFileSync(new URL('./world63-pop-formal-generated-admission-candidate.sql',import.meta.url),'utf8')+readFileSync(new URL('./world63-c38-formal-allocation-candidate.sql',import.meta.url),'utf8'));
  const s=create(now);Object.assign(s.people[manager.id]={...newBlankPlayer()}, {cid:'fixture-manager-cid',generation:1,firm:0,role:4,work:{done:false,offSite:false,last:now,elapsed:100}});
@@ -134,19 +142,37 @@ test('actual protected owner control page Chromium and native NPC admission/expi
  await set({...payload,issuedRealMs:Date.now()-2000,expiresRealMs:Date.now()-1000});assert.equal((await runFormalEntryEmployer(env,ordinal,AJob)).ok,false);
  assert.equal(postCount(),postsBefore);assert.equal(JSON.stringify((await readFormalPopMember(db,{...scope,ordinal},D)).current),priorMemberState);
  await set(payload);actualTick('fixture-resume-selected-world-tick');
+ // Genuine ordinary buyer transaction in the original game, after the
+ // candidate-selected receipt. The selected business version is immutable,
+ // but the shop cash/stock and firm revision may normally advance.
+ const live=await readState(db),shop=live.state.firms[Number(firmKey)],purchase={type:'shop',firm:Number(firmKey),price:quote(shop),request:'fixture-real-shop-after-choice'};
+ const oldStock=shop.stock,oldFirmCash=shop.cash,buyerBank=raw.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(other.id).deposit,chosenVersion=raw.prepare('SELECT firm_revision FROM world63_formal_job_choice_receipts').get().firm_revision;
+ const trade=act(live.state,other.id,purchase);assert.equal(trade,-purchase.price);assert.equal(shop.stock,oldStock-1);assert.equal(shop.cash,oldFirmCash+purchase.price);
+ const tradeVersion=raw.prepare('SELECT version FROM society_world').get().version+1;
+ await db.batch([db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').bind(other.id,purchase.request,JSON.stringify(purchase),trade,tradeVersion,now),...writeState(db,live.state,tradeVersion,live.previous)]);
+ assert.equal(raw.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(other.id).deposit,buyerBank+trade);
+ const firmRow=()=>raw.prepare("SELECT revision,body FROM society_entities WHERE kind='firms' AND entity_id=?").get(firmKey),afterTrade=firmRow(),tradeBank=bank(),tradeCash=cash();assert.ok(afterTrade.revision>chosenVersion);
+ const original=JSON.parse(afterTrade.body);assert.ok(original.stock>0&&original.cash>=12);
+ let fixtureChanges=0;function alter(body){const v=raw.prepare('SELECT version FROM society_world').get().version+1;raw.exec('BEGIN');raw.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('','fixture-contract-alter-'+(++fixtureChanges),'tick',0,v,now);raw.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='firms' AND entity_id=?").run(v,JSON.stringify(body),firmKey);raw.prepare('UPDATE society_world SET version=?').run(v);raw.exec('COMMIT')}
+ // Every current role/budget/contract change must still fail. These are
+ // deliberately invalid isolated DB fixtures, not actual business actions.
+ const negatives=[{name:'unfunded',change:b=>{b.cash=0}},{name:'occupied',change:b=>{b.staff=[other.id]}},{name:'role-change',change:b=>{b.form='果园'}},{name:'changed-demand',change:b=>{b.formalPopPosts[0].demandProof.price++}},{name:'changed-contract',change:b=>{b.formalPopPosts[0].shiftEnd++}},{name:'changed-member',change:b=>{b.formalPopPosts[0].ordinal=minorOrdinal}}];
+ for(const n of negatives){const bad=structuredClone(original);n.change(bad);alter(bad);const denied=await runFormalEntryEmployer(env,ordinal,AJob);assert.equal(denied.ok,false,n.name+': '+JSON.stringify(denied));assert.equal(postCount(),postsBefore);assert.equal(events(),beforeEvents+1);assert.deepEqual(raw.prepare('SELECT request_id,payload_hash FROM world63_formal_job_choice_receipts').get(),selectedBefore);alter(original)}
+ assert.throws(()=>raw.prepare("UPDATE world63_formal_job_choice_receipts SET ordinal=? WHERE request_id=?").run(minorOrdinal,selectedBefore.request_id));
+ assert.throws(()=>raw.prepare("UPDATE world63_formal_job_choice_receipts SET shift_end=shift_end+1 WHERE request_id=?").run(selectedBefore.request_id));
  // A second actual CAS interruption must not duplicate the first selection
  // or post. The next explicit fixture request recovers the same event.
  raced=false;env.XILE_DB=gated;const repeatRace=await runFormalEntryEmployer(env,ordinal,AJob);env.XILE_DB=db;
  assert.ok(raced);assert.equal(repeatRace.code,'appointment-recoverable-pending');assert.equal(postCount(),postsBefore);assert.deepEqual(raw.prepare('SELECT request_id,payload_hash FROM world63_formal_job_choice_receipts').get(),selectedBefore);assert.equal(events(),beforeEvents+1);
  await browserClick(t,server,'run','执行已授权录用','正式录用已确认',1280);assert.equal(controlPosts,3);assert.deepEqual(raw.prepare('SELECT request_id,payload_hash FROM world63_formal_job_choice_receipts').get(),selectedBefore);
  const actual=await readFormalPopMember(db,{...scope,ordinal},D);assert.equal(actual.current.lifeState,'active');assert.equal(actual.current.occupation.sector,6);assert.equal(actual.current.occupation.roleKey,'base:0');assert.equal(actual.current.attendance,null);assert.equal(actual.current.district,null);
- assert.equal(count(),1);assert.equal(events(),beforeEvents+2);assert.equal(raw.prepare('SELECT count(*) n FROM world63_formal_entry_actor_decisions').get().n,1);assert.equal(raw.prepare('SELECT count(*) n FROM world63_formal_job_choice_receipts').get().n,1);assert.equal(raw.prepare('SELECT count(*) n FROM society_receipts').get().n,beforeRows+5);assert.equal(bank(),beforeBank);assert.equal(cash(),beforeCash);
- const retry=await runFormalEntryEmployer(env,ordinal,AJob);assert.ok(retry.replayed,JSON.stringify(retry));assert.equal(count(),1);assert.equal(events(),beforeEvents+2);assert.equal(bank(),beforeBank);
+ assert.equal(count(),1);assert.equal(events(),beforeEvents+2);assert.equal(raw.prepare('SELECT count(*) n FROM world63_formal_entry_actor_decisions').get().n,1);assert.equal(raw.prepare('SELECT count(*) n FROM world63_formal_job_choice_receipts').get().n,1);assert.equal(raw.prepare('SELECT count(*) n FROM society_receipts').get().n,beforeRows+6+fixtureChanges);assert.equal(bank(),tradeBank);assert.equal(cash(),tradeCash);
+ const retry=await runFormalEntryEmployer(env,ordinal,AJob);assert.ok(retry.replayed,JSON.stringify(retry));assert.equal(count(),1);assert.equal(events(),beforeEvents+2);assert.equal(bank(),tradeBank);
  assert.equal((await closeFormalEntryAppointment(env,ordinal,AJob)).ok,false);
  // Isolated native world-time tick (not production), then exact own contract
  // expiry generates one canonical leave, never fabricates on/off-site work.
  const rh=raw.prepare('SELECT version,body FROM society_world').get();clock=shiftStart+14400000;
  raw.exec('BEGIN');raw.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('','fixture-end-shift-tick','tick',0,rh.version+1,clock);raw.prepare('UPDATE society_world SET version=?,body=?').run(rh.version+1,JSON.stringify({...JSON.parse(rh.body),now:clock}));raw.exec('COMMIT');
- env.WORLD63_NPC_ENTRY_ACTIVE='owner-cleanup-entry-v1';assert.equal((await handler(rq('run'),env)).status,403);assert.equal((await handler(controlReq('run'),env)).status,403);await browserClick(t,server,'close','结束已授权到期岗位','到期离任已确认',320);assert.equal(controlPosts,4);assert.equal((await readFormalPopMember(db,{...scope,ordinal},D)).current.occupation,null);assert.equal(events(),beforeEvents+3);assert.equal((await closeFormalEntryAppointment(env,ordinal,AJob)).replayed,true);assert.equal(bank(),beforeBank);assert.equal(cash(),beforeCash);
- t.diagnostic(JSON.stringify({actualNativeDaybookDemand:true,protectedOwnerHttpGate:true,chromiumInspectRunClose:4,recoverOriginalSelectedAcrossTicks:true,wrongAndExpiredScopeDenied:true,multipleAppointmentRacesNoDuplicate:true,knownCASRetryExactlyOne:true,unknownFailureNotRetried:true,doubleRaceZeroWrites:true,controlGetWrites:0,redactedBrowserResponses:true,actualSignedExplicitOwnerScope:true,minorDenied:true,missingDemandDenied:true,materializedMembers:1,autonomousActorReceipts:1,actualLifeEvents:1,actualEmploymentEvents:1,recoveredAfterActualWorldVersionRace:true,contractClosureEvents:1,appointmentRole:'base:0',actualAttendance:null,actualPosition:null,existingLegacySlotsPreserved:true,bankCashUnchanged:true,replayNoDuplication:true,productionWrites:0}));
+ env.WORLD63_NPC_ENTRY_ACTIVE='owner-cleanup-entry-v1';assert.equal((await handler(rq('run'),env)).status,403);assert.equal((await handler(controlReq('run'),env)).status,403);await browserClick(t,server,'close','结束已授权到期岗位','到期离任已确认',320);assert.equal(controlPosts,4);assert.equal((await readFormalPopMember(db,{...scope,ordinal},D)).current.occupation,null);assert.equal(events(),beforeEvents+3);assert.equal((await closeFormalEntryAppointment(env,ordinal,AJob)).replayed,true);assert.equal(bank(),tradeBank);assert.equal(cash(),tradeCash);
+ t.diagnostic(JSON.stringify({actualNativeDaybookDemand:true,protectedOwnerHttpGate:true,chromiumInspectRunClose:nativeOnly?0:4,nativeHttpInspectRunClose:nativeOnly?4:0,naturalFirmRevisionAdvance:true,invalidCurrentBudgetRoleDemandContractMemberDenied:6,immutableChoiceTamperRejected:2,recoverOriginalSelectedAcrossTicks:true,wrongAndExpiredScopeDenied:true,multipleAppointmentRacesNoDuplicate:true,knownCASRetryExactlyOne:true,unknownFailureNotRetried:true,doubleRaceZeroWrites:true,controlGetWrites:0,redactedBrowserResponses:true,actualSignedExplicitOwnerScope:true,minorDenied:true,missingDemandDenied:true,materializedMembers:1,autonomousActorReceipts:1,actualLifeEvents:1,actualEmploymentEvents:1,recoveredAfterActualWorldVersionRace:true,contractClosureEvents:1,appointmentRole:'base:0',actualAttendance:null,actualPosition:null,existingLegacySlotsPreserved:true,bankCashUnchanged:true,replayNoDuplication:true,productionWrites:0}));
 });
