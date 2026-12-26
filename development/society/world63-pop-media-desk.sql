@@ -12,3 +12,10 @@ CREATE TABLE pop_media_sheet (
  CHECK((state='filed' AND editor IS NULL AND editor_gen IS NULL AND reviewed_at IS NULL)
     OR (state<>'filed' AND editor IS NOT NULL AND editor_gen>0 AND reviewed_at >= captured_at))
 ) WITHOUT ROWID;
+CREATE TABLE pop_media_tape (
+ epoch TEXT NOT NULL, city INTEGER NOT NULL, shift_start INTEGER NOT NULL,
+ reporter TEXT NOT NULL, reporter_gen INTEGER NOT NULL, reporter_actor TEXT NOT NULL,
+ role_revision INTEGER NOT NULL, employer_rev INTEGER NOT NULL, heard_at INTEGER NOT NULL,
+ ticket INTEGER NOT NULL, tick INTEGER NOT NULL,
+ PRIMARY KEY(epoch,city,shift_start)
+) WITHOUT ROWID;
