@@ -1,0 +1,15 @@
+# R631 / R632 anonymous public physical geometry checkpoint
+
+The actual official R631 main f375f5b7c187afa163b13887af4f65a046bbfb97ae5a15e244bc670def603b45 remains map-identical in R632. No runtime/production/data changes here. This compact evidence pack independently reconstructs six exact anonymous catalogues. It never contains resident names, actual NPC/player identity, ownership, lease, balances or any personal data. Physical rows remain registrationPending=true, actualTenure/rentalListing/actualOccupants=null, rightsAssigned=false. The prior 15 geographically mapped buildings with only prospective floors remain excluded from 39,561 independent-home total.
+
+From exact source Git 6904aa2173eeaf4f0d21384cef9195556aa83a73 (R632 map unchanged), run from repository root:
+
+```sh
+node development/society/housing-supply/r631-public-geometry-reconstruction/rebuild-public-catalogue.mjs --repo=. --site=site --out=/tmp/r631-public-catalogues
+```
+
+If the source checkout lacks exact static shard material, use `--site=/path/to/verified-R631-public-static-site` rather than a different map; the script checks exact index and every 43 shard digest/byte length and refuses drift. The compact snapshot old 17,298 raw file is losslessly generated from eight pinned compressed pieces (417,882 gzip bytes, 557,176 base64 chars; no raw 12–35MB JSON in Git). New scopes pull the exact source rows already embedded in the committed release composers #906/#919, rather than duplicate them. Those exact published composer blobs (R627 base and R630 base) are e30381fbb8c6dfc5e2ce9421aa76977ccbe83422 and de38b00bd5404a8915c8633bacffd78f1acf198c. Optional `--a=/path/to/R628-next-rows.json --b=/path/to/R631-next-rows.json` are accepted only with exact pinned input SHA. Actual coordinate snapshots and formula pins preserve official geometry regardless of historic lab-vs-production import cache suffixes; with exact packed site use `--verify-grid=1` to compare every 30,090 cell to the real native official grid/origin functions.
+
+Verification (actual compact-only run, not original raw input): all six reconstructed JSON byte SHA matched the files handed to the rights team. All 43 district shard hashes and all source compact rows verified; 30,090 unique parcel cells, 39,085 parcel homes plus 476 earlier physical independent homes = 39,561. Actual native coordinate formula comparisons all passed. Old 29,108 rows identical in order and content; prior 17,298 old rights scope excluded exactly from new-only 22,263. New scope only 71,666 beds, 71,933 rooms. No production writes or rights claims.
+
+`old` 17,298 SHA fc60a9f0363b27e1c36eea50e2a053dbff379daf7f9c7f0edea640546ebeffbb; R628 additional 11,810 SHA 438a425bc22ebb72f67a7794807dadc857a4ca772bb2b6ac88e8095e8d39ed50; R631 additional 10,453 SHA 4e7c6561f67e07d9e8ae2cf2ca05bceafa859c050f178ba387f1642fe6d004e1; R628 full29,108 SHA d16e78ee241acc0be679ad75bdeeaf4ff05f3f654020cde712cf0ba67e73deaa; R631 current full39,561 SHA 488298312d6b3aca6263e744ec3b98cd61206d5e70802c8b22d765d2c5292223; R631 new-only22,263 SHA 9beafa8a699580f52d6a7bdacf6b7df326cf65fa53829e67305070b4d9d587e1.
