@@ -1,3 +1,4 @@
+import {gripFrame,gripMotion} from './grip-motion.js';
 // Original Xile V34 authored grip poses; now scoped to a single fullscreen session.
 export function mountPoses(view){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -235,7 +236,7 @@ export function mountPoses(view){
  view.append(svg);
  // Work grip c10e0da2: four fixed, offscreen GLB portraits, not articulated hands.
  // Keep the session-bound SVG active until the requested portrait actually decodes.
- const cache=new Map();
+ const cache=new Map(),motion=gripMotion(svg);
  let ticket=0,current;
  const active=id=>current===id&&svg.isConnected&&document.fullscreenElement?.contains(svg);
  async function preview(id){
@@ -243,9 +244,20 @@ export function mountPoses(view){
   const {GLTFLoader}=await import('./vendor/loaders/GLTFLoader.js');
   if(!active(id))throw Error('grip cancelled');
   const {scene}=await new GLTFLoader().loadAsync(new URL('./assets/grip/'+id+'.glb',import.meta.url).href);
-  const camera=new T.OrthographicCamera(-.165,.165,.125,-.125,.01,2);
+  const frame=gripFrame(id);
+  const camera=new T.OrthographicCamera(-.165-frame.left/1000,.165,.125,-.125,.01,2);
   camera.position.set(.015,.212,.49);camera.lookAt(.015,.012,0);
-  const sun=new T.DirectionalLight(0xffefd8,2.25);sun.position.set(-3,5,3);
+  const sun=new T.DirectionalLight(0xffefd8,2.25);sun.position.set(-.18,.30,.18);
+  // Let the geometry of the fingers, rim and tab cast contact shadows.
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-.19,right:.19,top:.18,bottom:-.18,near:.06,far:.74});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias=.00055;
+  sun.shadow.intensity=.82;
+  sun.shadow.radius=1.75;
+  sun.shadow.bias=-.00022;
+  scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
   const rim=new T.DirectionalLight(0xc6eaff,1.4);rim.position.set(2,3,-3);
   scene.add(sun,rim,new T.HemisphereLight(0xfffaff,0xffddcd,1.42));
   let r;
@@ -254,7 +266,8 @@ export function mountPoses(view){
    r=new T.WebGLRenderer({alpha:true,antialias:true});
    let badShader=false;
    r.debug.onShaderError=()=>{badShader=true};
-   r.setSize(792,600);r.render(scene,camera);
+   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
+   r.setSize(frame.pixels,600);r.render(scene,camera);
    if(badShader||r.getContext().isContextLost())throw Error('grip render failed');
    const url=r.domElement.toDataURL();
    if(!url.startsWith('data:image/png'))throw Error('grip capture failed');
@@ -267,26 +280,38 @@ export function mountPoses(view){
     mat.map?.dispose();
     mat.dispose();
    }
-   r?.dispose();r?.forceContextLoss();
+   sun.shadow.dispose();r?.dispose();r?.forceContextLoss();
   }
  }
  function grip(id){
   if(id&&active(id)&&svg.querySelector('image[data-grip]')?.dataset.grip===id)return;
+  const supported=['tea','soda','noodles','unsweetened-oolong'].includes(id);
+  if(current!==id)motion.select(id,supported);
   current=id;
   const serial=++ticket;
   svg.querySelector('image[data-grip]')?.remove();
   svg.querySelectorAll('.exp-carry-pose').forEach(o=>o.style.removeProperty('display'));
-  if(!['tea','soda','noodles','unsweetened-oolong'].includes(id))return;
+  if(!supported)return;
+  // Reattach a decoded portrait synchronously on a repeat draw. The SVG
+  // still covers the first load and any failed GLB or shader.
+  const hideFallback=()=>svg.querySelectorAll('.exp-carry-pose').forEach(o=>o.style.display='none');
+  const cached=cache.get(id);
+  if(cached?.localName==='image'){
+   svg.append(cached);hideFallback();return;
+  }
   if(!cache.has(id))cache.set(id,preview(id));
   const pending=cache.get(id);
   const failed=()=>{if(cache.get(id)===pending)cache.delete(id)};
   pending.then(url=>{
    if(serial!==ticket||!active(id))return;
    const img=document.createElementNS(svg.namespaceURI,'image');
-   img.setAttribute('width','330');img.setAttribute('height','250');
+   const frame=gripFrame(id);
+   img.setAttribute('x',-frame.left);img.setAttribute('width',frame.width);img.setAttribute('height','250');
    img.onload=()=>{
     if(serial!==ticket||!active(id))return;
-    svg.querySelectorAll('.exp-carry-pose').forEach(o=>o.style.display='none');
+    hideFallback();
+    img.onload=img.onerror=null;
+    cache.set(id,img);
     img.dataset.grip=id;
    };
    img.onerror=()=>{img.remove();failed()};

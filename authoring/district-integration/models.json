@@ -1,0 +1,127 @@
+{
+  "ginkgo-walker.glb": {
+    "sha256": "bccd64ec3167be78417e1df3899eb0c432978715fc8b389f153d1fd5589f6084",
+    "bytes": 7054116,
+    "triangles": 37620,
+    "textures": 11,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 2,
+    "codes": {
+      "BUFFER_VIEW_TARGET_MISSING": 42,
+      "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 2,
+      "IMAGE_NPOT_DIMENSIONS": 2
+    }
+  },
+  "grip/noodles.glb": {
+    "sha256": "b3c704e33b0a0ce2eb3d6365d41ef3311774c3cf59949b42ab5db1d56d2b746d",
+    "bytes": 2284436,
+    "triangles": 88508,
+    "textures": 1,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 0,
+    "codes": {
+      "UNUSED_OBJECT": 27,
+      "IMAGE_NPOT_DIMENSIONS": 1
+    }
+  },
+  "grip/soda.glb": {
+    "sha256": "c8bfd8ffa4e7db573cadcad38265b5bcef804a8fadc90cf2c4895c408a14ae8d",
+    "bytes": 1776900,
+    "triangles": 65054,
+    "textures": 1,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 0,
+    "codes": {
+      "UNUSED_OBJECT": 3,
+      "IMAGE_NPOT_DIMENSIONS": 1
+    }
+  },
+  "grip/tea.glb": {
+    "sha256": "7d7e462c1dc3864a671a479e6299f7b2d9df77c9ccf4fb938807641596a4b683",
+    "bytes": 1774824,
+    "triangles": 65054,
+    "textures": 1,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 0,
+    "codes": {
+      "UNUSED_OBJECT": 3,
+      "IMAGE_NPOT_DIMENSIONS": 1
+    }
+  },
+  "grip/unsweetened-oolong.glb": {
+    "sha256": "946cf6a465167f37fa6be31d8e0be0edc269fc07f633791377f70ed2823df77e",
+    "bytes": 1820692,
+    "triangles": 66544,
+    "textures": 1,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 0,
+    "codes": {
+      "UNUSED_OBJECT": 3,
+      "IMAGE_NPOT_DIMENSIONS": 1
+    }
+  },
+  "xile-canopy.glb": {
+    "sha256": "f04a2dc82468ea3d55f1e53ba97b49d85525efcba75ae60adfdd404b8ac8cccc",
+    "bytes": 2740472,
+    "triangles": 41528,
+    "textures": 2,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 0,
+    "codes": {}
+  },
+  "xile-facades.glb": {
+    "sha256": "91be1239c93c8f51a471eb92ffdadc5176cdc0aed7f89462df780e09c6c369d6",
+    "bytes": 2284828,
+    "triangles": 31022,
+    "textures": 1,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 0,
+    "codes": {
+      "UNUSED_OBJECT": 4
+    }
+  },
+  "xile-mart.glb": {
+    "sha256": "7ff9045fc7f0d7cdd4ff9d129dcbe27ee0331e52fce58e04a3ad5653fe795415",
+    "bytes": 5181032,
+    "triangles": 121800,
+    "textures": 9,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 1,
+    "codes": {
+      "UNUSED_OBJECT": 11,
+      "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE": 1,
+      "IMAGE_NPOT_DIMENSIONS": 2
+    }
+  },
+  "xile-props.glb": {
+    "sha256": "88d31ea18c0157aca32626d5174b9daad351f0b103c64669e81b620647a22f85",
+    "bytes": 1919556,
+    "triangles": 45636,
+    "textures": 2,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 0,
+    "codes": {}
+  },
+  "xile-sedan.glb": {
+    "sha256": "0771ff7e66aca603e6fa1c0d4c48a50704fa7bda9206048b26a66ee523d986e6",
+    "bytes": 2079840,
+    "triangles": 94474,
+    "textures": 2,
+    "embedded": true,
+    "errors": 0,
+    "warnings": 0,
+    "codes": {
+      "BUFFER_VIEW_TARGET_MISSING": 2,
+      "IMAGE_NPOT_DIMENSIONS": 1
+    }
+  }
+}

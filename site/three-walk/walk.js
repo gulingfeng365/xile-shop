@@ -8,10 +8,33 @@
  let scene=null,source=null,running=false,epoch=0,drag=null,pending=0,stamp=0,dirty=false,resize=false;
  let noticeTimeout=0,hadNative=false,clockTimer=0,parked=null;
  const inspect=$('inspect-walker'),phone=$('exp-phone-dialog');
- let walker=null,watch=0,sedan=null,brakePointer=null,brakeTap=false;
+ let walker=null,watch=0,sedan=null,brakePointer=null,brakeTap=false,interior=null,interiorPlace=null;
  const driveButton=$('exp-drive-toggle'),driveView=$('exp-drive-view'),driveBrake=$('exp-drive-brake');
  const driving=()=>!!parked?.isDriving();
- let routes=null,streetProps=[];
+ let routes=null,streetProps=[],nearbyPlace=null;
+ function exitInterior(){
+   const active=interior;interior=null;interiorPlace=null;
+   active?.close();
+   $('interior-view').hidden=true;view.dataset.interior='false';$('hud').hidden=false;
+   if(scene){position();request();}
+ }
+ async function enterInterior(place,event){
+   event?.preventDefault();
+   if(!running||!scene||watch||driving()||interior||document.fullscreenElement!==view)return;
+   resetKeys();if(document.pointerLockElement===canvas)document.exitPointerLock();
+   try{
+     const module=await import('./interior.js?v=m46');
+     if(!running||!scene||document.fullscreenElement!==view)return;
+     const buildingId=place.lotId||place.id||place.url;
+     window.dispatchEvent(new CustomEvent('xile:building-entered',{detail:{buildingId,place}}));
+     $('interior-view').hidden=false;view.dataset.interior='true';$('hud').hidden=true;
+     let controller;
+     controller=module.openInterior({canvas:$('interior-world'),overlay:$('interior-view'),place,
+       onExit:()=>{if(interior===controller){interior=null;interiorPlace=null;view.dataset.interior='false';$('interior-view').hidden=true;$('hud').hidden=false;if(scene){position();request();}}},
+       onInteract:detail=>{window.dispatchEvent(new CustomEvent('xile:interior-interact',{detail}));const hud=window.XileNpcInteractionHud?.open?.(place.url,detail.npcId);setTimeout(()=>document.getElementById('npc-interaction-hud')?.style.setProperty('z-index','20'),0);if(hud===undefined)$('edge').textContent='已记录与'+place.name+'接待人员的交流。';}});
+     interior=controller;interiorPlace=place;
+   }catch(error){$('interior-view').hidden=true;view.dataset.interior='false';$('hud').hidden=false;$('edge').textContent='室内空间暂时不可用，可继续街景漫游。';console.warn('室内加载失败',error);}
+ }
  function driveUI(){
    const on=driving();
    view.dataset.driving=String(on);
@@ -108,6 +131,7 @@
    drag=null;stamp=0;
  };
  function dispose(){
+   interior?.close();interior=null;interiorPlace=null;
    hands?.dispose();hands=null;
    epoch++;running=false;hadNative=false;clearInterval(clockTimer);window.XileWorldTime?.stop();
    if(document.pointerLockElement===canvas)document.exitPointerLock();
@@ -152,10 +176,11 @@
    resize=true;request();
  }
  function floorTest(x,z){
-   const radius=.32;
+   const radius=.36;
    if(parked?.carBlocks(x,z,radius,scene.pose))return false;
    if(walker?.blocks(x,z,scene.pose))return false;
-   if(x< -10.4||x>10.4||z< -5.8||z>14.25)return false;
+   const bounds=source?.world||{left:-10.4,right:10.4,south:-5.8,north:14.25};
+   if(x<bounds.left+radius||x>bounds.right-radius||z<bounds.south+radius||z>bounds.north-radius)return false;
    if(source.colliders.some(b=>x>b.x0-radius&&x<b.x1+radius&&z>b.z0-radius&&z<b.z1+radius))return false;
    if(streetProps.some(o=>Math.hypot(x-o.x,z-o.z)<.39))return false;
    if(Math.abs(z-10.32)<.36&&Math.abs(Math.abs(x)-3.34)<.36)return false;
@@ -169,18 +194,22 @@
    const nx=p.x+dx,nz=p.z+dz;
    if(floorTest(nx,p.z))p.x=nx;
    if(floorTest(p.x,nz))p.z=nz;
-   const edge=Math.abs(nx)>10.4||nz>14.25||nz< -5.8;
+   const bounds=source?.world||{left:-10.4,right:10.4,south:-5.8,north:14.25};
+   const edge=nx<bounds.left||nx>bounds.right||nz>bounds.north||nz<bounds.south;
    $('edge').textContent=edge?'已到银杏路三维街段边界，可返回全图继续':'';
  }
  function position(){
    const p=scene.pose;
+   if(interior){$('door').hidden=true;return;}
    canvas.dataset.worldX=p.x.toFixed(3);canvas.dataset.worldZ=p.z.toFixed(3);
    canvas.dataset.viewYaw=p.a.toFixed(3);canvas.dataset.viewPitch=p.pitch.toFixed(3);
    const near=!driving()&&!watch&&source.places.find(b=>{
      if(!routes?.isLocal(b))return false;
      const dx=b.doorX-p.x,dz=b.front-p.z,d=Math.hypot(dx,dz);
-     return dz>.05&&d<3.1&&(dx*Math.sin(p.a)+dz*Math.cos(p.a))>d*.56;
+     const outside=b.south?p.z-b.front:b.front-p.z;
+     return outside>.05&&d<3.1&&(dx*Math.sin(p.a)+dz*Math.cos(p.a))>d*.56;
    });
+   nearbyPlace=near||null;
    const door=$('door');door.hidden=!near;
    if(near){door.href=near.url;door.textContent='进入'+near.name+'　→';$('tips').hidden=true;}
    else door.removeAttribute('href');
@@ -189,6 +218,7 @@
  }
  function step(now){
    pending=0;if(!running||!scene||document.hidden)return;
+   if(interior)return;
    const dt=stamp?Math.min(.085,Math.max(0,(now-stamp)/1000)):1/60;
    const {x:beforeX,z:beforeZ}=scene.pose;
    const value=k=>Number(keys.has(k));
@@ -246,7 +276,7 @@
      source=data;scene=renderer.createScene(canvas,atlas,candidate);
      if(ticket!==epoch){scene.dispose();scene=null;return;}
      streetProps=source.mesh.filter(o=>o.sprite==='tree'||o.sprite==='lamplight');
-     routes=nav.mountRoutes({view,pose:scene.pose,places:source.places,canWalk:floorTest,
+     routes=nav.mountRoutes({view,pose:scene.pose,places:source.places,bounds:source.world,canWalk:floorTest,
        onOpen:()=>{resetKeys();if(document.pointerLockElement===canvas)document.exitPointerLock();},
        onChange:()=>{$('tips').hidden=true;request();}});
      routes.isLocal=nav.isLocal;
@@ -301,7 +331,7 @@
             }});
            resources.forEach(resource=>resource.dispose?.());return;
          }
-         const controller=drive.createDrive({parking:mod.parking,colliders:source.colliders});
+         const controller=drive.createDrive({parking:mod.parking,colliders:source.colliders,bounds:source.world});
          sedan=drive.bindSedan(model,controller);parked=controller;
          if(parked.carBlocks(scene.pose.x,scene.pose.z))Object.assign(scene.pose,parked.dismount(floorTest)||source.home);
          scene.installParkedCar(model,sedan);canvas.dataset.parkedCar='ready';request();
@@ -311,7 +341,13 @@
    }catch(error){if(ticket===epoch)lost();}
  }
  $('exp-phone').addEventListener('click',()=>{resetKeys();if(document.pointerLockElement===canvas)document.exitPointerLock();});
- $('door').addEventListener('click',()=>{if(scene&&!$('door').hidden)window.XileStreetReturn?.save($('door').getAttribute('href'),scene.pose,'three');});
+ $('door').addEventListener('click',event=>{
+   if(scene&&!$('door').hidden){
+     const place=nearbyPlace||source?.places.find(item=>item.url===$('door').getAttribute('href'));
+     if(place){enterInterior(place,event);return;}
+     window.XileStreetReturn?.save($('door').getAttribute('href'),scene.pose,'three');
+   }
+ });
  enter.addEventListener('click',boot);
  $('exit').addEventListener('click',back);
  $('look-lock').addEventListener('click',()=>{
@@ -350,6 +386,7 @@
    if(!running||view.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return;
    if(e.key.toLowerCase()==='p'){resetKeys();secureStop();if(document.pointerLockElement===canvas)document.exitPointerLock();}
    if(e.key==='Escape'){if(document.pointerLockElement===canvas)return;e.preventDefault();back();return;}
+   if(interior)return;
    if(!scene)return;
    const key=e.key.toLowerCase();
    if(key==='f'&&!driveButton.hidden){e.preventDefault();if(!e.repeat)toggleDrive();return;}

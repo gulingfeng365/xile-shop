@@ -1,9 +1,12 @@
 // One source of landmark names, doors and target URLs: geometry.places.
 // Load the same obstacle-aware pedestrian planner as the compatibility map.
 import '/explore-waypoint.js?v=2';
-const supported=new Set(['/shop#shop','/bank','/city-hall','/archive#archive','/mailbox','/telecom']);
-export const isLocal=place=>supported.has(place.url);
-export function mountRoutes({view,pose,places,canWalk,onOpen,onChange}){
+// Every authored landmark has a procedural interior fallback. External pages
+// remain available through their existing URLs after leaving the room.
+// Every generated place has a deterministic local doorway. Keep the route
+// layer open so the 3D walker can enter any building, including new districts.
+export const isLocal=place=>Boolean(place?.url&&place?.kind&&Number.isFinite(place?.doorX)&&Number.isFinite(place?.front));
+export function mountRoutes({view,pose,places,canWalk,bounds,onOpen,onChange}){
   const $=id=>document.getElementById(id);
   const local=places.filter(isLocal).sort((a,b)=>b.z-a.z);
   // Draw the left/right storefronts in actual north-to-south street order.
@@ -23,10 +26,11 @@ export function mountRoutes({view,pose,places,canWalk,onOpen,onChange}){
   $('hud').append(button,label);
   view.append(dialog);
   let door=null,paused=false;
-  const coordinate=b=>({x:b.doorX,z:b.front-1.35});
+  const coordinate=b=>({x:b.doorX,z:b.front+(b.south?1.35:-1.35)});
   planner.configure({
+    bounds,
     walkable:canWalk,
-    resolve:href=>coordinate(local.find(b=>b.url===href)),
+    resolve:(href,target)=>target?.x!==undefined?{x:target.x,z:target.z}:coordinate(local.find(b=>b.url===href)),
     canArrive:href=>door?.url===href
   });
   const pairs=west.flatMap((b,i)=>[b,east[i]]).filter(Boolean);

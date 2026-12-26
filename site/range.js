@@ -82,6 +82,45 @@
   const status = get('status'), endScore = get('finish-score');
   const reduce = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
   const gear=get('equipment'), gearWrap=get('equipment-wrap'), practice=get('stock'), warmGlow=get('warm-glow');
+  function fireEffect(gearId='',useRound=false){
+    if(!arena||!effects||!device)return;
+    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ar=arena.getBoundingClientRect(),dr=device.getBoundingClientRect();
+    const x=dr.left+dr.width*.66-ar.left,y=dr.top+dr.height*.18-ar.top;
+    const add=(className,left=x,top=y)=>{const node=document.createElement('span');node.className=className;node.style.left=left+'px';node.style.top=top+'px';node.dataset.gear=gearId||'free';effects.append(node);return node;};
+    const flash=add('range-muzzle-flash');
+    const smoke=add('range-muzzle-smoke',x-2,y-7);
+    const casing=useRound?add('range-shell-casing',x+dr.width*.16,y+dr.height*.14):null;
+    const recoil=typeof device.animate==='function'&&!reduced?device.animate([
+      {transform:'translateX(-50%) translateY(0)'},{transform:'translateX(-50%) translateY(3px)',offset:.24},{transform:'translateX(-50%) translateY(0)'}
+    ],{duration:125,easing:'cubic-bezier(.2,.8,.3,1)'}):null;
+    const remove=node=>{node?.remove();};
+    if(typeof flash.animate!=='function'||reduced){
+      flash.style.opacity='.86';smoke.style.opacity='.34';if(casing)casing.style.opacity='.8';
+      setTimeout(()=>[flash,smoke,casing].forEach(remove),170);return;
+    }
+    const fx=flash.animate([
+      {opacity:0,transform:'translate(-50%,-50%) scale(.16) rotate(-14deg)'},
+      {opacity:1,transform:'translate(-50%,-50%) scale(1.08) rotate(8deg)',offset:.22},
+      {opacity:0,transform:'translate(-50%,-50%) scale(1.7) rotate(28deg)'}
+    ],{duration:155,easing:'cubic-bezier(.2,.7,.3,1)'});
+    const sm=smoke.animate([
+      {opacity:.64,transform:'translate(-50%,-50%) scale(.25)'},
+      {opacity:.25,transform:'translate(-36%,-92%) scale(.92)',offset:.48},
+      {opacity:0,transform:'translate(15%,-150%) scale(1.42)'}
+    ],{duration:430,easing:'ease-out'});
+    fx.onfinish=fx.oncancel=()=>remove(flash);sm.onfinish=sm.oncancel=()=>remove(smoke);
+    if(casing){
+      const direction=gearId==='range-grayridge-r1'?1:-1;
+      const shell=casing.animate([
+        {opacity:0,transform:'translate(-50%,-50%) rotate(15deg) scale(.7)'},
+        {opacity:1,transform:`translate(calc(-50% + ${direction*3}px),calc(-50% + 3px)) rotate(${direction*38}deg) scale(1)`,offset:.18},
+        {opacity:1,transform:`translate(calc(-50% + ${direction*26}px),calc(-50% + 26px)) rotate(${direction*188}deg)`,offset:.74},
+        {opacity:0,transform:`translate(calc(-50% + ${direction*32}px),calc(-50% + 34px)) rotate(${direction*245}deg) scale(.86)`}
+      ],{duration:650,easing:'cubic-bezier(.18,.72,.32,1)'});
+      shell.onfinish=shell.oncancel=()=>remove(casing);
+    }
+  }
   const round=window.XilePracticeRounds;
   const paid=()=>round.isGear(gear.value);
   const stock=round.makeStock(paintStock);
@@ -198,6 +237,7 @@
       if(!out.ok){pending=false;delete button.dataset.pending;paintStock();say(out.error);return;}
       round.glow(warmGlow);
     }
+    fireEffect(gearId,useRound);
     fly(button,useRound,(x,y) => {
       delete button.dataset.pending;
       attempts++;

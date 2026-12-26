@@ -57,6 +57,12 @@
 #range-equipment{max-width:100%;padding:.45rem;color:#193840;background:#e8f5ed;border-radius:.45rem}
 
 .range-orb.range-game-bullet{width:12px;height:6px;border-radius:40% 70% 70% 40%;background:linear-gradient(#f5dda0,#a46833);box-shadow:0 1px 2px #1a201f}
+.range-muzzle-flash,.range-muzzle-smoke,.range-shell-casing{position:absolute;display:block;pointer-events:none;transform:translate(-50%,-50%);z-index:5}
+.range-muzzle-flash{width:2.7rem;height:2.7rem;border-radius:50%;opacity:0;background:radial-gradient(circle,#fffbe7 0 14%,#ffd978 27%,#ff9f3d 49%,#ff6d2f33 67%,transparent 72%);filter:drop-shadow(0 0 12px #ffd16e)}
+.range-muzzle-flash::before,.range-muzzle-flash::after{content:"";position:absolute;left:50%;top:50%;width:140%;height:18%;border-radius:100%;background:#fff4bc;transform:translate(-50%,-50%) rotate(22deg);filter:blur(1px)}
+.range-muzzle-flash::after{width:18%;height:140%;transform:translate(-50%,-50%) rotate(22deg)}
+.range-muzzle-smoke{width:1.18rem;height:1.18rem;border-radius:50%;opacity:0;background:radial-gradient(circle at 42% 42%,#e0e8e6aa,#899c9b66 42%,transparent 72%);filter:blur(1px)}
+.range-shell-casing{width:.34rem;height:.14rem;border-radius:45% 35% 35% 45%;opacity:0;background:linear-gradient(90deg,#fff1aa,#c78b32 55%,#705026);border:1px solid #ffe8a0aa;box-shadow:0 1px 3px #040a12aa}
 .range-rounds{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.2rem .85rem;margin:-.2rem 0 .68rem;padding:.26rem .65rem;background:#101f3c;border:1px solid #30496f;border-radius:.55rem;font-size:.84rem;font-variant-numeric:tabular-nums;color:#e4edf7}.range-rounds a{color:#b5ffeb;text-underline-offset:.18em;min-height:40px;display:inline-flex;align-items:center}
 .range-warm-glow{position:absolute;left:calc(50% - 17px);top:-12px;width:34px;height:34px;opacity:0;border-radius:50%;background:radial-gradient(circle,#ffd58c 0%,#edab6666 34%,transparent 68%);pointer-events:none}.range-warm-glow::after{content:"";position:absolute;inset:9px;background:#ffe0a0;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 39%)}.range-arena[data-equipped="range-glow-launcher"] .range-device{filter:none}.range-arena[data-equipped="range-glow-launcher"] .range-device i{background:#ffd68e;box-shadow:0 0 .75rem #ffce6265}
 @media(prefers-reduced-motion:reduce){.range-warm-glow{display:none!important}}
