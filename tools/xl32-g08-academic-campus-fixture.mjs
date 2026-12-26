@@ -97,7 +97,7 @@ function route(map,workplaces,course,site,id,role,others,body){
  return {v,arrivedAt:worldMs,home};
 }
 
-async function hire(f,scope,site,teacher,student){
+export async function hire(f,scope,site,teacher,student){
  const {db}=f,{pilotId,epoch}=scope,principal='server:'+pilotId,employerId='pilot:'+pilotId+':school';
  const source=passed(prepareTrialCity2Bootstrap()),group=source.pilot.group;
  const districtId=source.modelCopyDistrictId;

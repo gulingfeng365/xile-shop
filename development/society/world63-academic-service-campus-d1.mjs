@@ -14,7 +14,7 @@ const gate=`(SELECT count(*) FROM pop_pilot_meta)=1
  'pop_pilot_academic_actions','pop_pilot_academic_lessons','pop_pilot_work_held','pop_pilot_work_desk',
  'pop_pilot_work_interval','pop_pilot_work_position','pop_pilot_work_verified_event','pop_pilot_work_span',
  'pop_pilot_work_classroom','pop_pilot_work_external_span','pop_pilot_work_academic_event',
- 'pop_pilot_campus_slot','pop_pilot_campus_receipt','pop_pilot_campus_active','pop_pilot_campus_seat'))
+ 'pop_pilot_campus_slot','pop_pilot_campus_receipt','pop_pilot_campus_active','pop_pilot_campus_seat','pop_pilot_campus_live_learner'))
  AND (SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN(
   'pop_pilot_campus_seat_lock','pop_pilot_campus_save','pop_pilot_campus_validate',
   'pop_pilot_campus_receipt_retain','pop_pilot_campus_receipt_immutable',
