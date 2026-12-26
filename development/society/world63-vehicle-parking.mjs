@@ -1,4 +1,4 @@
-import {fleet,permitted} from '../../site/city2d-fleet.js';
+import {fleet,permitted,specialPermit} from '../../site/city2d-fleet.js';
 import {models} from '../../site/city2d-vehicles.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -17,7 +17,7 @@ const pose=q=>q&&Number.isSafeInteger(q.x)&&Number.isSafeInteger(q.y)&&finite(q.
 const same=(a,b,t=4)=>a&&b&&Math.hypot(a.x-b.x,a.y-b.y)<=t&&turn(a.angle,b.angle)<=.12;
 const style=car=>fleet[car?.model]?.[4];
 function eligible(car,now){
- return !!(car&&style(car)&&typeof car.plate==='string'&&natural(car.purchased)&&car.purchased<=now&&natural(car.condition)&&car.condition>0&&!wetVehicle(car)&&!car.waterIncident?.recoveryDeparturePending&&
+ return !!(car&&style(car)&&!specialPermit(car.model)&&typeof car.plate==='string'&&natural(car.purchased)&&car.purchased<=now&&natural(car.condition)&&car.condition>0&&!wetVehicle(car)&&!car.waterIncident?.recoveryDeparturePending&&
   (car.rentedUntil!==undefined?natural(car.rentedUntil)&&car.rentedUntil>now:natural(car.insuredUntil)&&car.insuredUntil>now))
 }
 function record(car){
