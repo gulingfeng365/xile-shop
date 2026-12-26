@@ -1,0 +1,34 @@
+{
+  "candidate": "local-static-6504-manifest-fb4c8cef",
+  "scope": "Actual isolated 390×844 Chromium normal interaction; source identical map and manifest, shared cache URI alignment reverified native. Not official QA.",
+  "door": "road-64473525",
+  "actualInitialShoulder": [
+    6354476,
+    556852
+  ],
+  "actualEntry": [
+    6354476,
+    556848
+  ],
+  "actualBed1": [
+    260,
+    200
+  ],
+  "actualExit": [
+    6354476,
+    556848
+  ],
+  "beds": 4,
+  "rooms": 3,
+  "colors": 77,
+  "actualCanvasPixelSHA256": [
+    "b3e4a620c79c84791691b5c2e98274f32a226da00abc32f9050a39d8f03cb26b",
+    "28a76e1e37d06f100e88c37b0fcd8674662c4bc448e15949e8193355320dbeba"
+  ],
+  "accountUnchanged": true,
+  "realTitleUnchanged": true,
+  "errors": [],
+  "unexpectedRequestFailures": 0,
+  "knownOlderFixtureOnly404": "/api/world/world63/society/formal-encounter",
+  "productionWrites": 0
+}
