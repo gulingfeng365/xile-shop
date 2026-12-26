@@ -92,7 +92,7 @@ import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orb
 import {pickup} from './city2d-escort.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
 import {avenues,rail,express,pavement,railClock} from './city2d-corridors.js';
-import {paintFor,liveryFor,paintNames} from './city2d-fleet.js';
+import {paintFor,liveryFor,paintNames,specialPermit} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
@@ -5513,7 +5513,7 @@ function syncVehiclePlate(){
  if(output.textContent!==(plate??''))output.textContent=plate??''
 }
 let registeredParkingPending=false,registeredParkingReady=null;
-function parkingTitle(){return world63OwnerPlay&&car&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')&&!roadTrip&&!nextRegisteredRoad&&!currentWetVehicle()&&!society?.tradeSnapshot()?.me?.caravan?.waterIncident?.recoveryDeparturePending?society?.tradeSnapshot()?.me?.caravan:null}
+function parkingTitle(){return world63OwnerPlay&&car&&drivingRegistered&&!specialPermit(garage.selected)&&!String(drivingRegistered).startsWith('combat:')&&!roadTrip&&!nextRegisteredRoad&&!currentWetVehicle()&&!society?.tradeSnapshot()?.me?.caravan?.waterIncident?.recoveryDeparturePending?society?.tradeSnapshot()?.me?.caravan:null}
 async function beginRegisteredParkingMotion(){
  const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered;
  if(!title||!scope||registeredParkingPending)return;registeredParkingPending=true;registeredParkingReady=null;
