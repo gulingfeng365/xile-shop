@@ -176,7 +176,39 @@ export function surveyedCurbExit(tile,[x,y],target,clearEdge){
 // coarse target in any direction hits a building. Finish to the nearest
 // existing connected pavement before planning the next long segment.
 // The geometry proof remains independent from temporary vehicle occupancy.
-export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable,nearbyRoad=false,ordinaryLimit=8}){
+function sameZebraAlternate(tile,from,candidates,{groundPassable,edgePassable,bays,end}){
+ const [x,y]=from,place=(a,b)=>pedestrianRoadPlace(tile,a,b),inTile=([a,b])=>a>=tile.x+14&&a<=tile.x+826&&b>=tile.y+14&&b<=tile.y+end-14;
+ const sample=(a,b,visit)=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let i=1;i<=n;i++)if(!visit(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,i,n))return false;return true};
+ const alternatives=[];
+ for(const q of candidates){
+  const horizontal=q.axis==='horizontal',tangent=horizontal?[1,0]:[0,1],originAlong=horizontal?x-tile.x:y-tile.y;
+  for(const shift of [0,-4,4,-8,8,-12,12,-16,16]){
+   const a=[x+tangent[0]*shift,y+tangent[1]*shift];
+   if(!inTile(a)||!sample(from,a,(u,v)=>place(u,v)==='zebra')||!groundPassable(...from,...a)||!edgePassable(...from,...a))continue;
+   const along=originAlong+shift,span=localFootwaySpan(tile,q.axis,along,q.side,bays);
+   if(!span||!dryFootway(tile,q.axis,along,span[0],span[1]))continue;
+   const near=q.side<0?span[1]:span[0],far=q.side<0?span[0]:span[1],dir=Math.sign(far-near);
+   // Preserve a pedestrian-sized margin inside the authored footway.
+   // The midpoint is still preferred by the normal path before this fallback.
+   for(const cross of [(span[0]+span[1])/2,near+dir*9,far-dir*9]){
+    if(cross<span[0]+8||cross>span[1]-8)continue;
+    const b=horizontal?[tile.x+along,tile.y+cross]:[tile.x+cross,tile.y+along];
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(!inTile(b)||d<.01||d+Math.abs(shift)>192||Math.hypot(...[b[0]-q.point[0],b[1]-q.point[1]])>38||place(...b)!=null)continue;
+    let left=false;
+    // The alternative never enters an unmarked road or invents a second
+    // crossing. Once it leaves its original zebra, it remains on footway.
+    if(!sample(a,b,(u,v)=>{const k=place(u,v);if(k==='road'||left&&k!=null||tile.footwayRail?.some(clear=>!clear(u-tile.x,v-tile.y,8)))return false;if(k==null)left=true;return true})||!left||
+       !groundPassable(...a,...b)||!edgePassable(...a,...b))continue;
+    alternatives.push({point:b,...(shift?{approach:a}:{}),waiting:false,cost:d+Math.abs(shift)*1.5});
+   }
+  }
+ }
+ alternatives.sort((a,b)=>a.cost-b.cost);
+ const best=alternatives[0];if(!best)return null;delete best.cost;return best;
+}
+
+export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable,nearbyRoad=false,ordinaryLimit=8,sideAlternative=true}){
  if(!national||!tile?.key||tile.avenue||tile.harbor||tile.lake||tile.water||tile.place?.canal||
     tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
     !['zebra','road'].includes(pedestrianRoadPlace(tile,x,y)))return null;
@@ -194,7 +226,7 @@ export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable,nearby
        point[1]>tile.y+layout(tile).end-14)break;
     if(place!=='zebra')continue;
     if(!groundPassable(x,y,...point))break;
-    const exit=surveyedZebraExit(tile,point,{groundPassable,edgePassable,ordinaryLimit:Math.max(0,ordinaryLimit-d)});
+    const exit=surveyedZebraExit(tile,point,{groundPassable,edgePassable,ordinaryLimit:Math.max(0,ordinaryLimit-d),sideAlternative:false});
     if(!exit)break;
     if(exit.waiting||!edgePassable(x,y,...point))waiting=true;
     else candidates.push({point:exit.point,approach:point,d:d+Math.hypot(exit.point[0]-point[0],exit.point[1]-point[1])});
@@ -232,7 +264,7 @@ export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable,nearby
     if(place==null)left=true;
    }
    if(!valid||!left||!groundPassable(x,y,...point))continue;
-   candidates.push({point,d});
+   candidates.push({point,d,axis,side});
   }
  }
  candidates.sort((a,b)=>a.d-b.d);
@@ -243,7 +275,7 @@ export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable,nearby
  // unmarked-road limit and connected pavement check (at most 192 units).
  // Never ignore a vehicle or invent a crossing when all exits are blocked.
  const open=candidates.find(q=>edgePassable(x,y,...q.point));
- return open?{point:open.point,waiting:false}:{point:null,waiting:true}
+ return open?{point:open.point,waiting:false}:sideAlternative?(sameZebraAlternate(tile,[x,y],candidates,{groundPassable,edgePassable,bays,end})??{point:null,waiting:true}):{point:null,waiting:true}
 }
 
 function dryFootway(tile,axis,i,a,b){
