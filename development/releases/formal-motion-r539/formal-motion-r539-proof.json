@@ -52,8 +52,8 @@
     "pop-formal-local-scene-runtime.mjs": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
   },
   "newModule": "pop-formal-motion-encounter-runtime.mjs",
-  "newModuleSha": "534bd34f4fe5f39020045f705d6e25812d2cbff4bdebd02c884a505b1254f3b9",
-  "newModuleBytes": 25999,
+  "newModuleSha": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2",
+  "newModuleBytes": 27324,
   "newUiSha": "de2a1163b4021bba322c801857a38f656f72d1b9405a8436f381dd532b31a4e1",
   "patches": [
     {
@@ -91,5 +91,6 @@
       "oldSha": "1a70c97c48c8e649d7346ff08397f00840802983bdf67f305248a07aff90ef28",
       "newSha": "01032d5687fd499c06bb9ef0a5d5ec8bc486c48a8abe0bed0fcc3377e08d724f"
     }
-  ]
+  ],
+  "formalHoldRefinement": "explicit place/greet old owner position renews stationary hold under same current scope/CID; prior actual walking receipt required; no new world/identity state"
 }
