@@ -11,6 +11,7 @@ import {issue,localRegister,publicOrders,trafficAction,sendDriver,progressDriver
 import {associations,associationView} from './associations.mjs';
 import {playerProfile,saveProfile} from '../../site/city2d-avatar.js';
 import {fieldTrial} from './farm-trial.mjs';
+import {farmTrade,farmAction} from './world63-farm-trade.mjs';
 import {marketDay,bazaars,produceTrade} from './market.mjs';
 import {snapshot,archives} from './archive.mjs';
 import {settleWorks,worksOrder} from './works.mjs';
@@ -458,7 +459,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   message='一起吃了顿饭，交情 '+bond.trust;break
  }
  case 'works':[delta,message]=worksOrder(s,p,a,spot,check);break;
- case 'produce':[delta,message]=produceTrade(s,p,a,spot,check);break;
+ case 'produce':[delta,message]=farmAction(a)?farmTrade(s,p,a,spot,check):produceTrade(s,p,a,spot,check);break;
  case 'farmTrial':[delta,message]=fieldTrial(s,p,a,spot,check);break;
  case 'association':[delta,message]=associations(s,id,a,spot,check);break;
  case 'avatar':message=saveProfile(p,a,s.now,check);break;
