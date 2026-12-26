@@ -116,7 +116,8 @@ async function hire(f,scope,site,teacher,student){
  const member={...tagged,localId:teacher.id,cid:r.cid,generation:r.generation,identityRevision:r.identityRevision,wallet};
  const employer={...tagged,id:employerId,city,districtId,sector,revision:1,existing:true,capacity:1,open:true,hiring:true,
   institution:'public',worksite:{city,sector,plotId:site.plotId,floor:site.floor},
-  desk:{source:'mapped-default-service-point',room:site.room,position:[420,250]},
+  desk:{source:'mapped-default-service-point',room:site.room,
+   position:pilotId.startsWith('trial-campus-duty-')?site.staff.position.slice():[420,250]},
   funding:{kind:'appropriation',sourceRef:pilotId+':grant',amount:100,isolated:true,approved:true},
   roles:[{key:role.key,capacity:1,verifiedIncumbents:0,wagePerShift:role.wage,currency:role.currency,requiredService:'lesson'}],
   shifts:[{startMinute:480,durationMinutes:240}]};
@@ -148,12 +149,12 @@ async function hire(f,scope,site,teacher,student){
  return {appointment,learner,member,economy};
 }
 
-export async function campusFixture(t,workplaces,row,localNativeStore=null){
+export async function campusFixture(t,workplaces,row,localNativeStore=null,runDuty=null){
  const [kind,index,age,teacherId,studentId]=row,course=courseFor(row),map=campusMap();
  if(kind==='kindergarten')preparePreschoolMap(map);
  const site=campusVenue(map,workplaces,course);
  assert.ok(site,kind);
- const pilotId='trial-campus-'+kind+'-'+(index??'K'),epoch='synthetic.'+pilotId+'.v1';
+ const pilotId='trial-campus-'+(runDuty?'duty-':'')+kind+'-'+(index??'K'),epoch='synthetic.'+pilotId+'.v1';
  const scope={pilotId,epoch,mode:'isolated-nonplayer-v1'};
  const template=academicFixture(t,scope);
  template.sql.exec(readFileSync(new URL('../development/society/world63-academic-service-campus-schema.sql',import.meta.url),'utf8'));
@@ -164,9 +165,11 @@ export async function campusFixture(t,workplaces,row,localNativeStore=null){
  // Any new attendance, homework, practical paper and diploma is earned below.
  const person={energy:90};
  if(index!=null&&site.stage>0)person.students={self:{school:index,mastery:35,diplomas:[]}};
- const instructor=route(map,workplaces,course,site,teacherId,'staff',[],null);
- const pupil=route(map,workplaces,course,site,studentId,'student',[instructor.v],person);
  const id='class-'+pilotId;
+ const instructor=runDuty?await runDuty({f,scope,map,workplaces,site,course,teacherId,morning,slotId:id,appointment:a}):
+  route(map,workplaces,course,site,teacherId,'staff',[],null);
+ if(runDuty)assert.ok(instructor.arrivedAt<=morning+3600000);
+ const pupil=route(map,workplaces,course,site,studentId,'student',[instructor.v],person);
  const slot={id,revision:0,startMs:slotStart,closeMs:slotStart+10800000,course,employerId:a.employerId,open:true,approved:true,
   seat:site.student.id,staff:site.staff.id,approvedCapacity:1,authorizedRole:a.roleKey,room:site.room,
   finalExamApproved:kind!=='kindergarten',book:{phase:'open',seats:1,notebooks:1,placements:Number(site.major!=null)}};
@@ -177,7 +180,7 @@ export async function campusFixture(t,workplaces,row,localNativeStore=null){
  const statement=(q,args)=>args.length?f.db.prepare(q).bind(...args):f.db.prepare(q);
  const run=(q,...args)=>statement(q,args).run(),one=(q,...args)=>statement(q,args).first();
  await run("INSERT INTO pop_pilot_campus_slot VALUES(?,?,?,0,?,?,?,?,NULL)",pilotId,epoch,id,enrollment.cid,a.cid,asJSON(slot),asJSON(person));
- await run('UPDATE pop_pilot_duty_head SET world_version=2,scene_rev=2,world_ms=?,motion_ms=?',slotStart,slotStart-morning);
+ await run('UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1,world_ms=?,motion_ms=?',slotStart,slotStart-morning);
  const head=async()=>({...await one(`SELECT epoch_id epochId,world_version worldVersion,scene_rev sceneRevision,
   world_ms worldMs,motion_ms motionMs FROM pop_pilot_duty_head`),paused:false});
  const stamp=h=>({epochId:epoch,worldVersion:h.worldVersion,sceneRevision:h.sceneRevision,sampleWorldMs:h.worldMs});
@@ -200,7 +203,9 @@ export async function campusFixture(t,workplaces,row,localNativeStore=null){
    roleKey:contract.roleKey,assignmentRevision:contract.assignmentRevision,employerRevision:contract.employerContractRevision,
    employerId:contract.employerId,staffCid:contract.cid,generation:contract.generation,
    qualified:true,registered:contract.active,funded:contract.wagePerShift>0};
-  return {learner,duty,authority,attendance:structuredClone(attendance)};
+  const actual=runDuty?await instructor.duty.view(instructor.v.actorIndex):null;
+  if(runDuty)assert.equal(actual?.confirmedOnDuty,true);
+  return {learner,duty:runDuty?{...actual,shiftEnd:duty.shiftEnd}:duty,authority,attendance:structuredClone(attendance)};
  };
  const {read,receipt,commit,transcript}=openCampusD1Store(f.db,scope,id,scene);
  function advance(ms){
@@ -220,6 +225,11 @@ export async function campusFixture(t,workplaces,row,localNativeStore=null){
     assert.ok(!blocker(who.room,...who.position,map,true));
    }
    assert.ok(scheduleIntent(a.shifts,a.shiftGroup,begin.worldMs).scheduled);
+   if(runDuty){
+    const actual=await instructor.duty.view(instructor.v.actorIndex);
+    assert.equal(actual.confirmedOnDuty,true);assert.equal(actual.worldVersion,begin.worldVersion);
+    assert.equal(actual.room,site.room);assert.deepEqual([actual.x,actual.y],site.staff.position);
+   }
    await advance(60000);
    const h=await head();
    spans.push({source:'employer-attendance',epochId:epoch,slot:id,lesson:b.lesson,
