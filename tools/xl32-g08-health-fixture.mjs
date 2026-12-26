@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {healthScope} from '../development/society/world63-health-service-plan.mjs';
 import {createHealthService} from '../development/society/world63-health-service-owner.mjs';
 
-export function healthFixture(t,communityScope=null){
+export function healthFixture(t,communityScope=null,prepareCounter=null){
  const dir=mkdtempSync(join(tmpdir(),'xl32-g08-health-')),path=join(dir,'private.sqlite');
  let sql,calls=0;
  const statements=new Map();
@@ -41,7 +41,8 @@ export function healthFixture(t,communityScope=null){
  for(const name of ['occupation-pilot-identity-d1','occupation-economy-pilot','occupation-duty-d1',
   'occupation-pilot-scene','occupation-work-pilot','occupation-clinic-pilot',
   communityScope?'health-service-community-schema':'health-service-schema']){
-  sql.exec(readFileSync(new URL('../development/society/world63-'+name+'.sql',import.meta.url),'utf8'));
+  const source=readFileSync(new URL('../development/society/world63-'+name+'.sql',import.meta.url),'utf8');
+  sql.exec(communityScope&&name==='health-service-community-schema'&&prepareCounter?prepareCounter(source):source);
  }
  let serial=0;
  return {db,open,get sql(){return sql},get calls(){return calls},resetCalls(){calls=0},
