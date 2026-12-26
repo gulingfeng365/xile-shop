@@ -15,6 +15,11 @@ export function fixture(){
  CREATE TABLE society_pop_generated_policy(epoch_id TEXT,epoch_at INTEGER,approval_id TEXT,generated_count INTEGER,plan_hash TEXT);
  CREATE TABLE world63_c38_allocation_manifest(manifest_id TEXT PRIMARY KEY,epoch_id TEXT,epoch_at INTEGER,approval_id TEXT,range_plan_hash TEXT,allocation_hash TEXT);
  CREATE TABLE world63_c38_allocation_revocations(manifest_id TEXT PRIMARY KEY);
+ CREATE TABLE society_pop_append_tranche_scope(tranche_id TEXT,epoch_id TEXT,epoch_at INTEGER,scope_kind TEXT,old_range_plan_hash TEXT,old_range_hash TEXT,old_allocation_hash TEXT,c38_manifest_id TEXT,source_catalog_hash TEXT,source_bitmap_root TEXT,bitmap_root TEXT,selected_count INTEGER,total_admitted INTEGER);
+ CREATE TABLE society_pop_append_tranche_activations(tranche_id TEXT,epoch_id TEXT,epoch_at INTEGER,approval_id TEXT);
+ CREATE TABLE society_pop_append_tranche_approvals(approval_id TEXT,tranche_id TEXT);
+ CREATE TABLE society_pop_append_tranche_shards(tranche_id TEXT,origin_district TEXT,ordinal_first INTEGER,ordinal_last INTEGER,selected_count INTEGER);
+ CREATE TABLE society_pop_append_tranche_revocations(approval_id TEXT);
  INSERT INTO society_world VALUES(1,20,'{"format":2,"tick":62,"now":2000000,"development":{}}');
  INSERT INTO bank_accounts VALUES('self',76,0),('peer',9999,0);
  INSERT INTO society_receipts VALUES('','national-initial-world.formal.v2','initial-national-world',0,2,1000000);
@@ -33,4 +38,15 @@ export function fixture(){
  const request=(path=api,options={})=>new Request('https://game.invalid'+path,{...options,headers:{'X-Xile-Map-Mode':'national-63',...options.headers}});
  const changes=()=>db.prepare('SELECT total_changes() n').get().n;
  return {db,put,person,env,binding,request,changes};
+}
+
+export function seedApprovedFullScope(f){
+ const p=catalog.fullScope;
+ f.db.prepare('UPDATE world63_c38_allocation_manifest SET manifest_id=?').run(p.manifestId);
+ f.db.prepare('INSERT INTO society_pop_append_tranche_scope VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(p.trancheId,'national-initial-world.formal.v2',1000000,'all-complement',catalog.planningRangeHash,p.oldRangeHash,catalog.planningAllocationHash,p.manifestId,p.sourceCatalogHash,p.sourceBitmapRoot,p.bitmapRoot,24400000,25000000);
+ f.db.prepare('INSERT INTO society_pop_append_tranche_activations VALUES(?,?,?,?)').run(p.trancheId,'national-initial-world.formal.v2',1000000,'fixture-approval');
+ f.db.prepare('INSERT INTO society_pop_append_tranche_approvals VALUES(?,?)').run('fixture-approval',p.trancheId);
+ const ins=f.db.prepare('INSERT INTO society_pop_append_tranche_shards VALUES(?,?,?,?,?)');let cursor=1;
+ for(const city of catalog.cities)for(const [d,total,h,first,fh] of city.fullPlanningDistricts){ins.run(p.trancheId,d,cursor,cursor+total-1,total-first);cursor+=total}
+ assert.equal(cursor,25000001);
 }
