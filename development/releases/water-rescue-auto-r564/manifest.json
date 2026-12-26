@@ -1,0 +1,98 @@
+{
+  "baseline": "eb0499d7d65c493ccc98e97b7b9bc1eb693741e740ab59c39cdbf7516cca76b5",
+  "candidate": "2ac5f0a37090b717f5e7b301c5a3eb02a5e086b09d05cda6948521efd1b22d3c",
+  "allAnchors": true,
+  "assets": 198,
+  "changed": {
+    "/city2d-registered-owner.js": "febf80c1c40921596e2e4dd54152b3a19f5e4884ff157d35f443d56991461838",
+    "/city2d.js": "3f3091625401bae6a67fe7f33576c9065a29b741a74e6d4492d10efcc35b5bc4",
+    "/open-world.html": "ea7e59e7120ca55cc0a29caf0e885c0976d527595ab31a07ed8e4e4cd675f2b3",
+    "/city2d-society.js": "d2b0d2f38092c3e63248079152bb842c72a42ec165bc7696d8078aad74f2d130"
+  },
+  "unchanged": 194,
+  "deltaCount": 6,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d-registered-owner.js",
+    "site/city2d.js"
+  ],
+  "baselineGit": "ba4bea3b465b5265f78907be00c639bf193066bf",
+  "baselineWorker": "089d574f-f504-4a82-a606-e084d58f76cb",
+  "bindings": 59,
+  "modules": [
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "be9519a3d195a3eab461d9368c19a35199479ab8fa453d6de82a3724e8252921"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha256": "65e6f7bc3642c7a7cea221df89b92b652883bce2f072a6b4ac6f30e590fc6420"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "sha256": "8186c7335da2f15e727e0fe84ddc065163760ee405d828c844ea91e1dae6099f"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "2ac5f0a37090b717f5e7b301c5a3eb02a5e086b09d05cda6948521efd1b22d3c"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "sha256": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "sha256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    }
+  ],
+  "status": "targeted actual packed verification running; prior exact R562 native 2/2 remains source-compatible"
+}

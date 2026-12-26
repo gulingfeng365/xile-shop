@@ -76,7 +76,7 @@ export function waterIncidentAction(s,p,a,spot,check,world){
 // This stage does not move, repair, charge for or declare recovery of the wet car.
 const dispatchActive=(q,now)=>q?.responder&&q.stage!=='depot-returned'&&q.expiresAt>now;
 const dispatchProjection=(q,mine=false)=>q?{stage:q.stage,claimedAt:q.claimedAt,expiresAt:q.expiresAt,
- ...(mine?{checkpoints:q.checkpoints,travelled:q.travelled}:{}),...(q.arrivedAt?{arrivedAt:q.arrivedAt}:{})}:undefined;
+ ...(mine?{checkpoints:q.checkpoints,travelled:q.travelled,last:q.last}:{}),...(q.arrivedAt?{arrivedAt:q.arrivedAt}:{})}:undefined;
 export function publicVehicleIncident(q,now){
  if(!q)return q;
  const {dispatch,...visible}=q;
@@ -132,6 +132,7 @@ export function vehicleRescueAction(s,id,p,a,spot,check,world){
  if(a.op==='beginHaul'){
   const victimModel=models[fleet[car.model]?.[4]],distance=Math.hypot(pose.x-q.pose.x,pose.y-q.pose.y);
   check(victimModel&&same(pose,d.last,12)&&q.shoreRecoveredAt!=null&&distance>=model[0]+victimModel[0]+8&&distance<=300&&waterHullClear(world,victimModel,q.pose.x,q.pose.y,q.pose.angle),'请把真实清障车停在已脱水车辆附近干地');
+  check(clearWaterAdmissionHull(world,victimModel,q.pose.x,q.pose.y,q.pose.angle),'被救车辆当前位置有固定障碍，须先核实干岸停放位置，不能开始拖运');
   const reserved=Object.values(s.people).flatMap(v=>{
    const c=v.caravan,i=c?.waterIncident,position=i?.recoveryDepot,m=models[fleet[c?.model]?.[4]];
    if(c===car||!position||!m)return [];
