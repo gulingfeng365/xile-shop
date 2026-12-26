@@ -92,7 +92,7 @@ import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orb
 import {pickup} from './city2d-escort.js';
 import {streetResponse,streetScene} from './city2d-incident.js';
 import {avenues,rail,express,pavement,railClock} from './city2d-corridors.js';
-import {paintFor,liveryFor,paintNames} from './city2d-fleet.js';
+import {paintFor,liveryFor,paintNames,specialPermit} from './city2d-fleet.js';
 import {catalog,workingKits} from './city2d-catalog.js';
 import {tunnelView} from './city2d-network.js';
 import {tramCab,peerTram} from './city2d-cab.js';
@@ -505,6 +505,12 @@ function destinations(){
   if(!indoor()&&national&&(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.tradeSnapshot()?.farmAccess||society?.officialFarm())&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
    const b=button(society?.tradeSnapshot()?.farmAccess?'室外农田 · 种植与收获':outdoorFarmTrial.name,()=>outdoorFarmNearby()?outdoorFarmDialog():walkToOutdoorFarm());
    b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)
+  }
+  if(world63OwnerPlay&&inMetro()&&metro?.mode==='高铁'&&parkingArrivalOffered()){
+   const b=button('出站后正式步行提车',()=>void startRegisteredArrivalFoot());b.dataset.place='registered-parking-arrival';$('places').append(b)
+  }
+  if(world63OwnerPlay&&!indoor()&&!car&&parkingFootAtCurrent()){
+   const b=button(registeredFootMode?'结束正式提车步行':'正式提车步行',()=>{if(registeredFootPending)return;registeredFootMode=!registeredFootMode;registeredFootLast=0;stop();clearInput();destinations();tell(registeredFootMode?'使用方向键沿可行走道路步行；到车门后正常上车。':'已恢复普通移动；正式提车步行位置不会被普通位置覆盖。')});b.dataset.place='registered-parking-foot';$('places').append(b)
   }
   $('places').hidden=world63OwnerPlay&&!$('places').children.length;
 }
@@ -1757,8 +1763,14 @@ function update(dt){
     if(!car)footPaceThisFrame=waterPace
   }};
 
+  if(registeredFootMode){
+   if(registeredFootPending)return;
+   if(indoor()||car||cab||cycleRide||bridgeRide||passage||path.length||!parkingFootAtCurrent()){registeredFootMode=false;registeredFootLast=0;destinations()}
+   else {if((a||b)&&Date.now()-registeredFootLast>=180)void stepRegisteredFoot(Math.abs(a)>=Math.abs(b)?(a>0?'east':'west'):(b>0?'south':'north'));return}
+  }
   if(car){
     const [,top,accel,turn]=cars[garage.selected];
+    if(registeredParkingPending){throttle=0;return}
     const control=world63OwnerPlay?streetInput(down,a,b):null;
     const moving=control?control.strength>0:a||b;
     const braking=brakePointer!==null||down.has('Space')||control?.brake||performance.now()<brakeUntil;
@@ -4893,6 +4905,9 @@ async function submitVehicleWater(op,to){
   const q=result.me.caravan?.waterIncident;
   if(!q||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;
   if(op!=='stop'){x=q.pose.x;y=q.pose.y;heading=bodyYaw=q.pose.angle;laneYaw=0;wheelTurn=0;garage.distance+=Math.hypot(x-from.x,y-from.y)}
+  if(op==='departRecovered'&&result.me.caravan?.vehicleParking?.status==='driving'&&!specialPermit(garage.selected)){
+   registeredParkingReady=key;await online.refresh()
+  }
   throttle=0;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);canvas.dataset.vehicleWaterStage=q.stage;
   tell(result.me.history?.[0]||'涉水状态已核对');void online.refresh();return true
  }catch{tell('涉水操作未确认，请先核对车辆状态');return false}
@@ -5001,7 +5016,7 @@ function rollIntoBay(dt){
  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
  drivingDashboard?.speed('P · '+Math.ceil(metresFor(gap))+' m');
  if(final){
-  stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
+  stopParking();const registered=!!parkingTitle();setCar(false);if(!registered)tell('已靠边停车，车库可导航返回。')
  }
 }
 $('parkAssist').onclick=parkAssist;
@@ -5517,6 +5532,95 @@ function syncVehiclePlate(){
  output.hidden=!plate;
  if(output.textContent!==(plate??''))output.textContent=plate??''
 }
+let registeredParkingPending=false,registeredParkingReady=null,registeredPickupPending=false,registeredPickupPermit=null,registeredPickupFallback=false;
+let registeredFootMode=false,registeredFootPending=false,registeredFootLast=0;
+function parkingArrivalOffered(){
+ const me=society?.tradeSnapshot()?.me,title=me?.caravan,arrival=me?.railHistory?.[0],parking=title?.vehicleParking;
+ return !!(title&&!specialPermit(title.model)&&arrival?.id&&arrival.to===metro?.name&&arrival.generation===me.generation&&title.city===metro.city&&(!parking||parking.status==='parked'&&!parking.footHead))
+}
+function parkingFootAtCurrent(){
+ const h=society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.footHead;
+ return !!(h&&Array.isArray(h.position)&&Number.isSafeInteger(h.seq)&&Math.hypot(x-h.position[0],y-h.position[1])<=2)
+}
+async function startRegisteredArrivalFoot(){
+ const title=society?.tradeSnapshot()?.me?.caravan,scope=society?.visualReturnScope(),station=here();
+ if(registeredFootPending||!title||!scope||!parkingArrivalOffered())return;
+ if(near()!=='exit'||Math.hypot(x-room.exit[0],y-room.exit[1])>24){tell('先真实步行到站厅出站口，再使用正式提车步行。');return}
+ registeredFootPending=true;clearInput();
+ try{
+  if(!await online.refresh()||here()!==station||scope!==society.visualReturnScope()||near()!=='exit')return;
+  const result=await society.compete({type:'vehicleParking',op:'startArrivalFoot',plate:title.plate,purchased:title.purchased,scope});
+  const h=result?.me?.caravan?.vehicleParking?.footHead;
+  if(!h||here()!==station||scope!==society.visualReturnScope()||near()!=='exit'){tell(result?.error||'尚无可核实的正式到站收据；仍可正常出站。');return}
+  const exit=street[station];if(!exit||Math.hypot(exit[0]-h.position[0],exit[1]-h.position[1])>2){tell('站外实际位置不一致；请正常出站，暂不启用正式提车步行。');return}
+  interact();if(!indoor()&&parkingFootAtCurrent()){registeredFootMode=true;registeredFootLast=0;destinations();tell('已从真实站厅出站。沿人行道用方向键前往正式车位。')}
+ }finally{registeredFootPending=false}
+}
+async function stepRegisteredFoot(direction){
+ const before=society?.tradeSnapshot()?.me?.caravan,title=before,head=before?.vehicleParking?.footHead,scope=society?.visualReturnScope();
+ if(registeredFootPending||!scope||!head||!parkingFootAtCurrent()||indoor()||car)return;
+ registeredFootPending=true;
+ const opDirection=Date.now()-registeredFootLast>1000?'hold':direction;
+ try{
+  const result=await society.compete({type:'vehicleParking',op:'footStep',plate:title.plate,purchased:title.purchased,scope,direction:opDirection,expectedSeq:head.seq});
+  const next=result?.me?.caravan?.vehicleParking?.footHead;
+  if(next&&next.seq===head.seq+1&&scope===society.visualReturnScope()&&!indoor()&&!car&&Math.hypot(x-head.position[0],y-head.position[1])<=2){
+   const oldX=x,oldY=y;[x,y]=next.position;registeredFootLast=Date.now();wasMoving=x!==oldX||y!==oldY;refresh();void online.refresh()
+  }else{registeredFootLast=0;tell(result?.error||'正式步行位置暂无法核验，请停一下重试。')}
+ }finally{registeredFootPending=false}
+}
+
+function parkingTitle(){return world63OwnerPlay&&car&&drivingRegistered&&!specialPermit(garage.selected)&&!String(drivingRegistered).startsWith('combat:')&&!roadTrip&&!nextRegisteredRoad&&!currentWetVehicle()&&!society?.tradeSnapshot()?.me?.caravan?.waterIncident?.recoveryDeparturePending?society?.tradeSnapshot()?.me?.caravan:null}
+async function prepareRegisteredPickup(depot,direction,revoked,confirmed){
+ if(registeredPickupPending)return;
+ const scope=society?.visualReturnScope(),title=society?.tradeSnapshot()?.me?.caravan,key=depot.key,point={x:Math.round(x),y:Math.round(y)};
+ if(!scope||!title||registeredTitle(depot.model)?.key!==key)return;
+ registeredPickupPending=true;registeredPickupPermit=null;
+ let permitted=false;
+ try{
+  if(await online.refresh()&&scope===society.visualReturnScope()&&!car&&Math.hypot(x-point.x,y-point.y)<=2){
+   const result=await society.compete({type:'vehicleParking',op:'preparePickup',plate:title.plate,purchased:title.purchased,scope});
+   const pickup=result?.me?.caravan?.vehicleParking?.pickup;
+   if(pickup?.id&&scope===society.visualReturnScope()&&registeredTitle(depot.model)?.key===key&&!car&&Math.hypot(x-point.x,y-point.y)<=2){
+    registeredPickupPermit={id:pickup.id,key,scope};permitted=true
+   }
+  }
+ }catch{}finally{
+  registeredPickupPending=false;
+ }
+ if(car||scope!==society?.visualReturnScope()||registeredTitle(depot.model)?.key!==key||Math.hypot(x-point.x,y-point.y)>2)return;
+ registeredPickupFallback=!permitted;
+ try{setCar(true,direction,revoked,confirmed);if(car&&!permitted)tell('当前没有权威到门收据，继续原合法驾驶，本次停车位置不会正式持久化。')}
+ finally{registeredPickupFallback=false;if(!car)registeredPickupPermit=null}
+}
+async function beginRegisteredParkingMotion(){
+ const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered,permit=registeredPickupPermit;
+ if(!title||!scope||registeredParkingPending||!permit||permit.key!==key||permit.scope!==scope)return;registeredPickupPermit=null;registeredParkingPending=true;registeredParkingReady=null;
+ try{
+  if(!await online.refresh()||scope!==society?.visualReturnScope()||!car||key!==drivingRegistered)throw Error('position');
+  const result=await society.compete({type:'vehicleParking',op:'depart',plate:title.plate,purchased:title.purchased,scope,pickupId:permit.id});
+  if(!result?.me?.caravan?.vehicleParking||result.me.caravan.vehicleParking.status!=='driving'||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error(result?.error||'position');
+  if(!await online.refresh()||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error('position');
+  registeredParkingReady=key;
+ }catch(e){if(car&&key===drivingRegistered){if(/该车位.*其他.*车辆/.test(e.message)){setCar(false,0,false,true);tell(e.message)}else tell('车辆可继续本次行驶；正式停车出发位置尚未核验，临时离车不能保证跨刷新。')}}
+ finally{registeredParkingPending=false}
+}
+async function saveRegisteredParking(){
+ const title=parkingTitle(),scope=society?.visualReturnScope(),key=drivingRegistered;
+ if(!title||!scope||registeredParkingReady!==key||registeredParkingPending)return;
+ if(throttle>8){tell('请先实际刹车停稳，再办理正式停车。');return}
+ registeredParkingPending=true;throttle=0;clearInput();
+ try{
+  if(!await online.refresh()||scope!==society?.visualReturnScope()||key!==drivingRegistered||!car)throw Error('正在核对车辆实际位置，请稍后重试');
+  await new Promise(r=>setTimeout(r,300));
+  if(!await online.refresh()||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error('停车位置尚未停稳核验');
+  const result=await society.compete({type:'vehicleParking',op:'park',plate:title.plate,purchased:title.purchased,scope}),saved=result?.me?.caravan?.vehicleParking;
+  if(saved?.status!=='parked'||!saved.pose||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error(result?.error||'实际停车位尚未核验，请驶入标线车位或正式提车场');
+  if(Math.hypot(x-saved.pose.x,y-saved.pose.y)>2)throw Error('停车回执与当前车身位置不一致');
+  x=saved.pose.x;y=saved.pose.y;heading=bodyYaw=saved.pose.angle;registeredParkingReady=null;setCar(false,0,false,true);tell('已保存实际停车位置，刷新后仍从原车位提车。');
+ }catch(e){if(car&&key===drivingRegistered)tell(e.message||'停车确认失败，请驶入合法车位后重试。')}
+ finally{registeredParkingPending=false}
+}
 function projectRegisteredParking(record){
  const scope=society?.visualReturnScope();
  if(!record||!world||drivingRegistered||!scope)return null;
@@ -5524,6 +5628,11 @@ function projectRegisteredParking(record){
  const repaired=society?.tradeSnapshot()?.me?.caravan?.waterIncident;
  const stored=wet??(repaired?.recoveryDeparturePending===true?repaired:null);
  if(stored?.pose){registeredParked={...record,scope,spot:{x:stored.pose.x,y:stored.pose.y,heading:stored.pose.angle},water:stored.stage};return registeredParked}
+ const verified=society?.tradeSnapshot()?.me,formal=verified?.caravan?.vehicleParking;
+ if(formal){const p=formal.status==='parked'?formal.pose:formal.status==='driving'?verified.verifiedVehicleResume:null;
+  if(!p||![p.x,p.y,p.angle].every(Number.isFinite))return null;
+  registeredParked={...record,scope,spot:{x:p.x,y:p.y,heading:p.angle}};return registeredParked;
+ }
  if(registeredParked?.key!==record.key||registeredParked.scope!==scope){
   const parked=parkedLocations.get(scope,record.key);
   const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);
@@ -5560,6 +5669,13 @@ function guideParkedCar(p,index=garage.selected,depotKey){
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
  const wet=currentWetVehicle();
+ const legacyParkingUnverified=!on&&car&&!revoked&&!confirmed&&!!parkingTitle()&&registeredParkingReady!==drivingRegistered;
+ if(!on&&car&&!revoked&&!confirmed&&parkingTitle()){
+  if(registeredParkingPending)return;
+  if(registeredParkingReady===drivingRegistered){void saveRegisteredParking();return}
+ }
+ const normalExit=!on&&car&&confirmed&&world63OwnerPlay&&society?.tradeSnapshot()?.me?.caravan?.vehicleParking?.status==='parked'&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')?
+  pickupDoorPoint({x,y,heading:bodyYaw},x,y,pickupGuard()):null;
  if(on&&world63OwnerPlay&&wet){tell('登记车辆涉水熄火，不能继续驾驶；请到干岸申请救援。');return}
  if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){void submitVehicleWater('stop').finally(()=>{if(car)setCar(false,0,false,true)});return}
  if(waterCommandPending&&!on&&!revoked&&!confirmed)return;
@@ -5613,6 +5729,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
    const {model:index,spot:p}=depot;
    const door=vehicleDoor(p,x,y,pickupGuard(index));
    if(!door){guideParkedCar(p,index,depot?.key);return}
+   if(!specialPermit(index)&&!String(depot.key).startsWith('combat:')&&!nextRegisteredRoad&&!currentWetVehicle()&&!society?.tradeSnapshot()?.me?.caravan?.waterIncident?.recoveryDeparturePending&&!registeredPickupFallback&&!registeredPickupPermit){void prepareRegisteredPickup(depot,direction,revoked,confirmed);return}
    if(depot){
     const body=localRoadBody({...p,style:cars[index][4],angle:p.heading});
     if(!body||roadBodies.some(other=>other.depotKey!==depot.key&&stationaryRoadOverlap(body,other))){
@@ -5679,6 +5796,7 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   }else if(!world63OwnerPlay)garage.parked=on?null:{x,y,heading};
   if(!on){
     if(wetExit){x=wetExit.x;y=wetExit.y}
+    else if(normalExit){x=normalExit.x;y=normalExit.y}
     else for(const side of [1,-1]){
       const u=x-side*36*Math.sin(heading),v=y+side*36*Math.cos(heading);
       if(walkable(u,v)){x=u;y=v;break}
@@ -5693,8 +5811,9 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
   operate(false);canvas.dataset.model=on?drivenStreetStyle():style;
   drivingLook.reset();if(car!==on)roadContactEpisodes.reset();car=on;delete canvas.dataset.tunnel;throttle=0;air=-1000;trail=[];clearInput();stop();
   $('vehicle').textContent=car?'下车':world63OwnerPlay?'车辆':'开车';race=null;$('run').textContent=car?'计时赛':running?'慢走':'跑步';$('jump').textContent=car?'刹车':'跳跃';
-  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?' · W 加速，A/D 转向，S 或空格刹车，R 换挡。也可用方向键或摇杆。':' · 方向键或摇杆驾驶。'):'已停车，可在车库定位。');canvas.focus({preventScroll:true});lastPaint='';
-  if(!on)void online?.refresh?.();
+  canvas.dataset.car=String(car);syncVehiclePlate();tell(car?cars[garage.selected][0]+(world63OwnerPlay?' · W 加速，A/D 转向，S 或空格刹车，R 换挡。也可用方向键或摇杆。':' · 方向键或摇杆驾驶。'):(legacyParkingUnverified?'已临时离车；正式停车位置尚未核验，不能保证跨刷新。':'已停车，可在车库定位。'));canvas.focus({preventScroll:true});lastPaint='';
+  if(!on){registeredParkingReady=null;registeredPickupPermit=null;void online?.refresh?.()}
+  else if(parkingTitle())void beginRegisteredParkingMotion();
 }
 function jumpHeight(t){
   const u=(t-air)/560;
@@ -5756,6 +5875,7 @@ function syncOfficialVehicleAction(){
  if(control.textContent!==label)control.textContent=label;
 }
 function useOfficialMapVehicleAction(){
+ if(registeredPickupPending)return;
  if(car){setCar(false);return}
  if(!readyOfficialVehicleDoor())return openDestinationFinder();
  setCar(true);
@@ -9577,7 +9697,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!motionModalActive()&&!coastRide&&society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,parkingDriving:!!parkingTitle(),...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!motionModalActive()&&!coastRide&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{
