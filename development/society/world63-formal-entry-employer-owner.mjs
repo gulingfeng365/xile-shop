@@ -78,14 +78,21 @@ function postShape(p,c){return {requestId:c.postId,employerUid:p.actor,ordinal:p
 const postCommand=(p,c)=>({type:'works',op:'formal-post-generated',request:c.postId,firm:Number(p.j.firmKey),roleIndex:0,ordinal:p.j.ordinal,city:c.city,roleKey:'base:0',rangeApprovalId:c.a.rangeApprovalId,shiftStart:p.j.shiftStart,shiftEnd:p.j.shiftEnd,scopeHash:p.scopeHash,demandReceiptId:p.j.demandReceiptId,demandSource:c.demandProof.source,demandProof:c.demandProof,budgetMax:p.j.budgetMax});
 async function post(env,p,c){
  const db=env.XILE_DB,prior=await get(db,'SELECT command,delta,version,world_ms FROM society_receipts WHERE actor=? AND request_id=?',p.actor,c.postId);
- if(prior)return !!c.matching&&prior.command===JSON.stringify(postCommand(p,c))&&prior.delta===0&&prior.world_ms===c.matching.issuedAt&&prior.version<=c.frow.revision&&c.matching.budgetPlan?.scopeHash===p.scopeHash;
- if(c.matching||await get(db,'SELECT 1 FROM users WHERE id=?',p.actor))return false;
+ if(prior)return {ok:!!c.matching&&prior.command===JSON.stringify(postCommand(p,c))&&prior.delta===0&&prior.world_ms===c.matching.issuedAt&&prior.version<=c.frow.revision&&c.matching.budgetPlan?.scopeHash===p.scopeHash};
+ if(c.matching||await get(db,'SELECT 1 FROM users WHERE id=?',p.actor))return {ok:false};
  const v=c.h.version+1,body=JSON.stringify({...c.f,formalPopPosts:[...(c.f.formalPopPosts??[]),postShape(p,c)]});
  // Existing society_guard serializes with normal game events. A single
  // transaction appends the zero-delta system post and changes only its unit
  // and world version. No stock, balance, wage, account or time adjustment.
- try{await db.batch([db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').bind(p.actor,c.postId,JSON.stringify(postCommand(p,c)),0,v,c.w.now),db.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='firms' AND entity_id=? AND revision=?").bind(v,body,p.j.firmKey,c.frow.revision),db.prepare('UPDATE society_world SET version=? WHERE singleton=1 AND version=?').bind(v,c.h.version)])}catch{}
- return !!await get(db,'SELECT 1 FROM society_receipts WHERE actor=? AND request_id=? AND version=?',p.actor,c.postId,v)
+ let conflict=false;
+ try{await db.batch([db.prepare("INSERT INTO society_receipts VALUES(CASE WHEN EXISTS(SELECT 1 FROM society_entities WHERE kind='firms' AND entity_id=? AND revision=? AND body=?) THEN ? ELSE NULL END,?,?,?,?,?)").bind(p.j.firmKey,c.frow.revision,c.frow.body,p.actor,c.postId,JSON.stringify(postCommand(p,c)),0,v,c.w.now),db.prepare("UPDATE society_entities SET revision=?,body=? WHERE kind='firms' AND entity_id=? AND revision=?").bind(v,body,p.j.firmKey,c.frow.revision),db.prepare('UPDATE society_world SET version=? WHERE singleton=1 AND version=?').bind(v,c.h.version)])}catch(e){conflict=/(?:^|[^a-z_])society_conflict(?:$|[^a-z_])/.test(String(e?.message??''))}
+ if(await get(db,'SELECT 1 FROM society_receipts WHERE actor=? AND request_id=? AND version=?',p.actor,c.postId,v))return {ok:true};
+ // Only an explicit production DB guard ABORT plus independent proof of
+ // no receipt and unchanged unit allows the single internal revalidation.
+ if(!conflict)return {ok:false};
+ const h=await get(db,headSQL),f=await get(db,"SELECT revision,body FROM society_entities WHERE kind='firms' AND entity_id=?",p.j.firmKey);
+ const absent=!await get(db,'SELECT 1 FROM society_receipts WHERE actor=? AND request_id=?',p.actor,c.postId);
+ return {ok:false,revalidate:absent&&N(h?.version)&&h.version>c.h.version&&f?.revision===c.frow.revision&&f.body===c.frow.body}
 }
 async function actorDecision(env,p,c,hist){
  const db=env.XILE_DB,existing=await get(db,'SELECT * FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=?',p.scopeHash,p.j.ordinal);
@@ -115,10 +122,18 @@ export async function runFormalEntryEmployer(env,ordinal,authority){
  try{
  const p=await permit(env,ordinal);if(!p)return fail('signed-cohort-approval-required');
  let c=await context(env,p);if(!c)return fail('actual-demand-site-capacity-budget-or-clock-unavailable');
- const history=await readHistory(env,p,c);if(!history)return fail('signed-adult-birth-unavailable');
+ let history=await readHistory(env,p,c);if(!history)return fail('signed-adult-birth-unavailable');
  const existing=await readFormalPopMember(env.XILE_DB,{...p.x,ordinal},formalPopDurableAuthority);
  if(existing?.current?.occupation){return existing.current.occupation.assignmentId===c.assignmentId?{ok:true,replayed:true,appointmentConfirmed:true,attendanceConfirmed:false,authorizesPay:false,positionChanged:false}:fail('already-employed')}
- if((await permit(env,ordinal))?.scopeHash!==p.scopeHash||!await post(env,p,c))return fail('post-receipt-cas-conflict');
+ if((await permit(env,ordinal))?.scopeHash!==p.scopeHash)return fail('signed-cohort-approval-required');
+ let posted=await post(env,p,c);
+ if(!posted.ok&&posted.revalidate===true){
+  const z=await context(env,p);
+  if(!z||z.matching||z.postId!==c.postId||z.frow.revision!==c.frow.revision||z.frow.body!==c.frow.body||env.WORLD63_NPC_ENTRY_ACTIVE!=='owner-approved-entry-v1')return fail('post-revalidation-rejected');
+  history=await readHistory(env,p,z);if(!history||(await permit(env,ordinal))?.scopeHash!==p.scopeHash)return fail('post-revalidation-rejected');
+  c=z;posted=await post(env,p,c);
+ }
+ if(!posted.ok)return fail('post-receipt-cas-conflict');
  c=await context(env,p);if(!c?.matching||(await permit(env,ordinal))?.scopeHash!==p.scopeHash)return fail('post-currently-unverified');
  const decision=await actorDecision(env,p,c,history);if(!decision)return fail('actor-activation-receipt-unverified');
  const claim=await ensureC38GeneratedMember(env,{epochId:p.x.epochId,epochAt:p.x.epochAt,ordinal,worldVersion:c.h.version,rangeApprovalId:c.a.rangeApprovalId},c38IdentityLifecycleAuthority);if(!claim.ok)return fail('member-recoverable-pending');
