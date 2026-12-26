@@ -1,0 +1,30 @@
+{
+  "runtime": "pop-multi-service-runtime.mjs",
+  "encoding": "concatenate base64 text in part00..part04 order then decode and gzip decompress",
+  "parts": [
+    "tools/release-admin-r515/runtime-origin.gz.b64.part00",
+    "tools/release-admin-r515/runtime-origin.gz.b64.part01",
+    "tools/release-admin-r515/runtime-origin.gz.b64.part02",
+    "tools/release-admin-r515/runtime-origin.gz.b64.part03",
+    "tools/release-admin-r515/runtime-origin.gz.b64.part04"
+  ],
+  "compressedBytes": 303193,
+  "compressedSHA256": "a133686debe4fc1ba17ebecc58b4e373811718a2f3d8b2f42765104b7fe2fe8d",
+  "runtimeBytes": 1156322,
+  "runtimeSHA256": "138dbfc91cfc0faad50ae231e6ca904684cbddf0c84cede761e10027b1501b65",
+  "sourceMainSHA256": "ea9fd78e81a3cbcd835e8d560d8bead994977434bf709865110e725ae96e9a76",
+  "candidateMainSHA256": "fd7beee29816e8b87abdb152da3e43d1b671a306e3c7cbaacd03ae81404ffeef",
+  "deltaSource": "tools/world63-pop-municipal-r515-manifest.json",
+  "addedBindingNames": [
+    "POP_ADMIN_PILOT_DB",
+    "WORLD63_POP_MULTI_ADMIN_ACTIVE",
+    "WORLD63_POP_MULTI_ADMIN_CLERK_UID",
+    "WORLD63_POP_MULTI_ADMIN_RESIDENT_UID"
+  ],
+  "requiredCFRoutes": [
+    "xn--fjqs1p.shop/api/world/world63/pop-multi-service/admin",
+    "xn--fjqs1p.shop/api/world/world63/pop-multi-service/admin/ui"
+  ],
+  "existingD1AlreadySeeded": true,
+  "officialAcceptance": false
+}
