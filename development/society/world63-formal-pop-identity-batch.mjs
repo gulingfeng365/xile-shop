@@ -63,7 +63,7 @@ export function createFormalPopIdentityBatchReader({resolveVerifiedContext}={}){
   const db=env.XILE_DB;
   try{
    const ctx=await resolveVerifiedContext(env,q);if(!ctx||ctx.verified!==true||typeof ctx.fromFormal!=='function'||typeof ctx.fromSource!=='function'||typeof ctx.readSourceBatch!=='function'||!H(ctx.manifestId)||!H(ctx.baseRangePlanHash)||!H(ctx.allocationHash)||!H(ctx.districtRangesHash)||!H(ctx.sourceIdentityRoot)||!nat(ctx.sourceCutoffWorldMs)||!nat(ctx.firstRangeDistrictCount)||!nat(ctx.clockWorldMs)||ctx.clockWorldMs<q.worldMs||typeof ctx.readCurrentClock!=='function')return fail('verified-batch-source-unavailable');
-   const before=await scope(db,q,d,ctx);if(!before)return fail('batch-scope-unavailable');
+   const before=typeof ctx.readGroupScope==='function'?checkedScope((await ctx.readGroupScope(db.prepare(batchScopeSQL).bind(...scopeArgs(q))))?.results?.[0],q,d,ctx):await scope(db,q,d,ctx);if(!before)return fail('batch-scope-unavailable');
    const input=[];for(let i=0;i<q.count;i++){const ordinal=q.firstOrdinal+i,m=ctx.fromFormal(ordinal),base=resolveGeneratedPopulation(ordinal,q);
     if(!m||m.formalOrdinal!==ordinal||m.originDistrict!==q.originDistrict||!nat(m.sourceOrdinal)||m.sourceOrdinal<1||m.sourceOrdinal>25000000||ctx.fromSource(m.sourceOrdinal)?.formalOrdinal!==ordinal||typeof m.admitted!=='boolean'||m.admitted===appendBit(before,q,ordinal)||!base||base.baselineDistrict!==q.originDistrict)return fail('identity-allocation-mismatch');
     input.push({ordinal,sourceOrdinal:m.sourceOrdinal,admissionSource:m.admitted?'first-batch-range-v1':'append-only-tranche-v1',populationRef:base.populationReference});
@@ -75,7 +75,7 @@ export function createFormalPopIdentityBatchReader({resolveVerifiedContext}={}){
     x.sourcePn=r.uid;x.cid=cids[i];
    }
    if(new Set(input.map(x=>x.sourcePn)).size!==input.length)return fail('source-duplicate');
-   const collisionArgs=[JSON.stringify(input),q.epochId,q.epochAt,ctx.manifestId,q.originDistrict],checked=(await db.prepare(batchCollisionSQL).bind(...collisionArgs).all()).results;
+   const collisionArgs=[JSON.stringify(input),q.epochId,q.epochAt,ctx.manifestId,q.originDistrict],collisionStmt=db.prepare(batchCollisionSQL).bind(...collisionArgs),checked=(await (typeof ctx.readGroupCollision==='function'?ctx.readGroupCollision(collisionStmt):collisionStmt.all()))?.results;if(!Array.isArray(checked))return fail('formal-collision-unavailable');
    if(checked.length!==input.length||checked.some((r,i)=>r.ordinal!==input[i].ordinal||![0,1].includes(r.stored)||![0,1].includes(r.alias_indexed)||r.stored===1&&r.alias_indexed!==1))return fail('formal-identity-collision');
    const rows=[];for(let i=0;i<input.length;i++){const x=input[i],stored=checked[i].stored===1,member=stored?await readFormalPopMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:x.ordinal},formalPopDurableAuthority):null;
     if(stored&&(!member||member.registeredCid!==x.cid||member.registeredGeneration!==1||member.sourceKind!=='generated-npc'||member.populationReference!==x.populationRef||member.overlayRevision!==checked[i].member_revision||!H(checked[i].member_state_hash)||await digest(member.current)!==checked[i].member_state_hash||canonical(member.current)!==checked[i].member_current_json||member.overlayRevision===1&&checked[i].member_last_request!==null||member.overlayRevision>1&&checked[i].member_last_event_hash!==checked[i].member_state_hash))return fail('materialized-state-unverified');
@@ -86,7 +86,7 @@ export function createFormalPopIdentityBatchReader({resolveVerifiedContext}={}){
    // scope/bit window, and every candidate collision/member state together.
    // An unrelated tick cannot invalidate a cohort. Actual changed member
    // state or revoked range must still fail closed for this bounded slice.
-   const checkpoints=await db.batch([db.prepare(batchScopeSQL).bind(...scopeArgs(q)),db.prepare(batchCollisionSQL).bind(...collisionArgs)]);
+   const statements=[db.prepare(batchScopeSQL).bind(...scopeArgs(q)),db.prepare(batchCollisionSQL).bind(...collisionArgs)],checkpoints=await (typeof ctx.readGroupCheckpoint==='function'?ctx.readGroupCheckpoint(statements):db.batch(statements));if(!Array.isArray(checkpoints)||checkpoints.length!==2)return fail('batch-checkpoint-unavailable');
    const after=checkedScope(checkpoints[0]?.results?.[0],q,d,ctx),finalRows=checkpoints[1]?.results;
    if(!headSame(before,after))return {...fail('batch-scope-changed'),retryable:true};
    if(!Array.isArray(finalRows)||!sameChecked(checked,finalRows))return {...fail('batch-member-changed'),retryable:true};
