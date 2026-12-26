@@ -107,7 +107,7 @@ test('real annual shards, approved catalog, two housing markets and one producin
   WORLD63_POP_NATIONAL_DEMAND_ACTIVE:'isolated-readonly-catalog-projection-v1',WORLD63_POP_NATIONAL_DEMAND_UID:'local-national',
   WORLD63_POP_CATALOG_ACTIVE:'isolated-nonplayer-v1',
   XILE_DB:{prepare(){throw Error('formal DB must never be queried by household resolver')}},
-  POP_HOUSEHOLD_REGIONAL_DB:t.env.db,POP_NATIONAL_DB:inputs.nationalDB,POP_CATALOG_STAFFING_DB:inputs.catalogDB};
+  POP_HOUSEHOLD_REGIONAL_DB:t.env.XILE_DB,POP_NATIONAL_DB:inputs.nationalDB,POP_CATALOG_STAFFING_DB:inputs.catalogDB};
  const authorize=req=>req.headers.get('X-QA-Identity')==='approved'?principal:'other';
  const resolve=()=>({...inputs,context:t,readGrant:at=>transform(structuredClone(readGrant(at)))});
  const serve=createProtectedRegionalHousehold({enabled:true,authorize,resolve});
