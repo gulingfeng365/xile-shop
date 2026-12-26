@@ -94,5 +94,40 @@
       "sha256": "8893a4d5d343b579296f90384dac160fa932b21bf02b2658721e0b84672aa039"
     }
   ],
-  "status": "actual R564/R565 main positive signed HTTP passed; negative beginHaul guard retest in progress; prior R562 full exact positive/negative passed"
+  "status": "actual same-current-main targeted positive and negative signed HTTP both passed; ready for coordinated release",
+  "actualTargetedNative": {
+    "main": "2ac5f0a37090b717f5e7b301c5a3eb02a5e086b09d05cda6948521efd1b22d3c",
+    "positive": {
+      "pass": 1,
+      "durationMs": 11988.057404,
+      "actual": true
+    },
+    "negative": {
+      "pass": 1,
+      "exitCode": 0,
+      "durationMs": 22080.114222,
+      "actual": true,
+      "arrivalFreshnessMs": [
+        91,
+        792,
+        1630
+      ],
+      "actualStatuses": [
+        200,
+        200,
+        409
+      ]
+    },
+    "linkedActualModules": [
+      "worker.js",
+      "pop-pilot-runtime.mjs",
+      "rescue-depot-bays-runtime.mjs"
+    ],
+    "allActualR565ModuleHashesChecked": 18,
+    "priorFullNativeR562": {
+      "pass": 2,
+      "failed": 0,
+      "exitCode": 0
+    }
+  }
 }
