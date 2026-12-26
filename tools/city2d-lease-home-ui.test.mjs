@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 process.env.CITY_NATIONAL='1';
 const {apartment,wards}=await import('../site/city2d-atlas.js');
+const {activeHousing,matchesHomeAddress}=await import('../site/city2d-housing-return.js');
 const {generate,rect}=await import('../site/city2d-build-model.js');
 const {fetchHomeInterior,homeInterior,homeBuildEndpoint,localHomeLease,readHome,freeHomeChange,openHomeEditor}=await import('../site/city2d-home-interior.js');
 const app=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
@@ -45,7 +46,7 @@ test('only the actual formal lease door and matching first-floor official reply 
  const env=vm.createContext({world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,
   inDetention:()=>false,society:{live:()=>true,sessionRejected:()=>false,
    tradeSnapshot:()=>({me:{lease},tick:23,paused:false,trafficClock:{worldMs:23*14400000,paused:false}}),visualReturnScope:()=>binding.scope},
-  apartment,wards,homeLeaseTiming,here:()=>plot,roomKey:()=>binding.unit});
+  apartment,wards,homeLeaseTiming,activeHousing,matchesHomeAddress,here:()=>plot,roomKey:()=>binding.unit});
  assert.equal(vm.runInContext(source+'\nofficialHomeBinding()?.unit',env),binding.unit);
  env.here=()=>apartment(1).id;
  assert.equal(vm.runInContext('officialHomeBinding()',env),null);

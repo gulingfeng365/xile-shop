@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 process.env.CITY_NATIONAL='1';
 const {apartment,wards}=await import('../site/city2d-atlas.js');
+const {activeHousing,matchesHomeAddress,homeReturnFeet}=await import('../site/city2d-housing-return.js');
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)+1));
 const code=slice('function officialHomeBinding(){','function officialRentalExit(){')+
@@ -26,7 +27,8 @@ function scene(){
  const ctx={x:420,y:490,room:ordinary,roomArt:ordinaryArt,lastPaint:'',officialHomeBuild:null,officialHomeRead:null,
   world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
   society:{live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>({tick:19,paused:false,trafficClock:{worldMs:19*14400000,paused:false},me:{lease:{unit:0,city,until:300}}}),visualReturnScope:()=>scope},
-  apartment,wards,homeLeaseTiming,here:()=>id,roomKey:()=>id+':1',document:{hidden:false},path:[],nav:'',
+  apartment,wards,homeLeaseTiming,activeHousing,matchesHomeAddress,homeReturnFeet,
+  here:()=>id,roomKey:()=>id+':1',document:{hidden:false},path:[],nav:'',
   paused:()=>false,loadAsset:async()=>adapter,near:()=>'home-build-edit',clearInput(){},locNames:{},guideLines:{},
   destinations(){},refresh(){},tell:text=>messages.push(text)
  };
