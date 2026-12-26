@@ -2,7 +2,7 @@
 // CITY_NATIONAL=1 node tools/xl32-g07-build.mjs NEW_DIR [PRIOR_MAIN MAIN_SHA256 SOCIETY_SHA256]
 import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {gzipSync, gunzipSync} from 'node:zlib';
 import {integrateSafetyHook} from './xl32-g07-host-hook.mjs';
@@ -12,20 +12,38 @@ const read = suffix => readFileSync(join(root, name + suffix), 'utf8');
 export const sha = s => createHash('sha256').update(s).digest('hex');
 export const moduleName = 'pop-safety-pilot-runtime.mjs', panelName = 'city2d-occupation-safety-pilot.js';
 
-export async function buildSafety() {
+// SAFETY_DISTRICT=1 opts into district admission. The shared gateway and
+// HTTP contract stay unchanged. Only its pilot factory import is redirected.
+export async function buildSafety({district=false}={}) {
+  let bindings = 0;
+  const plugins = district ? [{name:'safety-district-owner',setup(api) {
+    api.onResolve({filter:/world63-public-safety-pilot\.mjs$/},args=>{
+      if (args.importer !== join(root,name+'gateway.mjs')) return;
+      bindings++;
+      return {path:join(root,name+'coverage-owner.mjs')};
+    });
+  }}] : [];
   const compiler = await import(process.env.ESBUILD_PACKAGE ?? 'esbuild-service');
   if (compiler.version !== '0.28.2') throw Error('expected esbuild 0.28.2');
   const result = await compiler.build({absWorkingDir: root, entryPoints: [name + 'gateway.mjs'],
     platform: 'browser', format: 'esm', target: 'es2022', charset: 'utf8', treeShaking: true, minify: true,
-    bundle: true, write: false, metafile: true, define: {'globalThis.process': '{"env":{"CITY_NATIONAL":"1"}}'}});
+    bundle: true, write: false, metafile: true, plugins, define: {'globalThis.process': '{"env":{"CITY_NATIONAL":"1"}}'}});
   if (result.outputFiles.length !== 1 || Object.values(result.metafile.outputs).some(o => o.imports.length))
     throw Error('unexpected runtime dependency');
-  const code = result.outputFiles[0].text, panel = read('panel.mjs');
+  const code = result.outputFiles[0].text;
+  let panel = read('panel.mjs');
+  if (district) {
+    if (bindings !== 1 || !code.includes('district-snapshot-unavailable')) throw Error('district owner unavailable');
+    const anchor = '    const crew = s.response;';
+    panel = once(panel,anchor,'    if (s.coverage) appendSafetyCoverage(body,add,s.coverage);\n'+anchor) +
+      '\n' + read('coverage-panel.mjs');
+  }
   const inputs = [...new Set(Object.keys(result.metafile.inputs).filter(k => k !== '<define:globalThis.process>')
     .map(k => k.replace(/\?v=[a-zA-Z0-9._-]+$/, '')))].sort();
+  if (district) inputs.push(name+'coverage-panel.mjs',name+'panel.mjs');
   if (inputs.some(k => !/^(development\/society|site)\//.test(k) || /\.test\.|sqlite|node:/.test(k)) ||
       code.includes('isolated-test') || code.includes('fixture=on')) throw Error('test code in runtime');
-  return {code, panel, manifest: {compiler: 'esbuild@' + compiler.version, mode: 'CITY_NATIONAL=1',
+  return {code, panel, manifest: {...(district && {districtAdmission:true}),compiler: 'esbuild@' + compiler.version, mode: 'CITY_NATIONAL=1',
     inputs: Object.fromEntries(inputs.map(k => [k, sha(readFileSync(join(root, k)))])),
     runtime: {name: moduleName, sha256: sha(code), bytes: Buffer.byteLength(code), gzip: gzipSync(code).length},
     panel: {name: panelName, sha256: sha(panel)}}};
@@ -96,11 +114,49 @@ export function safetyHostPatch(prior, expectedMain, expectedSociety, panel) {
   return {body, report: {prior: expectedMain, priorSociety: expectedSociety, worker: sha(body), unchanged: old.size - 3,
     changed: Object.fromEntries(replacements.map(([k, v]) => [k, sha(v)])), added: {[ui]: sha(panel)}}};
 }
+// Upgrade a host that already contains the approved safety pilot. Require
+// independent fingerprints for the host, its society asset and the runtime.
+// No route, permission, deployment binding or data changes in this path.
+export function districtHostPatch(prior,expectedMain,expectedSociety,panel,priorRuntime,expectedRuntime) {
+  if (sha(prior) !== expectedMain || !expectedRuntime || sha(priorRuntime) !== expectedRuntime ||
+      !prior.includes('_xileSafetyContract.safetyBinding') || !prior.includes('/api/world/world63/pop-safety-pilot') ||
+      !prior.includes('import("./'+moduleName+'")') || !panel.includes('appendSafetyCoverage'))
+    throw Error('exact existing safety host and runtime required');
+  const old=assets(prior), ui='/'+panelName, society='/city2d-society.js', main='/city2d.js', html='/open-world.html';
+  const unpack = k => gunzipSync(Buffer.from(old.get(k),'base64')).toString('utf8');
+  if (sha(unpack(society)) !== expectedSociety || unpack(ui) !== read('panel.mjs'))
+    throw Error('existing pilot asset differs');
+  const refresh = (content,pattern) => {
+    const all=[...content.matchAll(pattern)];
+    if (all.length!==1) throw Error('coverage host version mismatch');
+    return once(content,all[0][0],all[0][0]+'-district-v1');
+  };
+  const replacements=[
+    [society,once(unpack(society),panelName+'?v=world63-safety-v1',panelName+'?v=world63-safety-v1-district-v1')],
+    [main,refresh(unpack(main),/city2d-society\.js\?v=[A-Za-z0-9_.-]+/g)],
+    [html,refresh(unpack(html),/city2d\.js\?v=[A-Za-z0-9_.-]+/g)],[ui,panel]
+  ];
+  let body=prior;
+  for (const [k,v] of replacements) {
+    const key=JSON.stringify(k)+':';
+    body=once(body,key+JSON.stringify(old.get(k)),key+JSON.stringify(gzipSync(v,{level:9}).toString('base64')));
+  }
+  const after=assets(body), changed=[...old.keys()].filter(k=>after.get(k)!==old.get(k));
+  if (after.size!==old.size || changed.length!==4 || replacements.some(([k])=>!changed.includes(k)))
+    throw Error('unexpected district upgrade assets');
+  return {body,report:{prior:expectedMain,priorSociety:expectedSociety,priorRuntime:expectedRuntime,
+    worker:sha(body),unchanged:old.size-4,changed:Object.fromEntries(replacements.map(([k,v])=>[k,sha(v)])),added:{}}};
+}
+
 if (import.meta.main) {
-  const [dir, old, mainHash, societyHash] = process.argv.slice(2);
-  if (!dir || ![3, 6].includes(process.argv.length)) throw Error('new output directory and optional pinned host required');
-  const {code, panel, manifest} = await buildSafety();
-  const patch = old && safetyHostPatch(readFileSync(old, 'utf8'), mainHash, societyHash, panel);
+  const [dir, old, mainHash, societyHash, runtimeHash] = process.argv.slice(2);
+  const district = process.env.SAFETY_DISTRICT === '1';
+  if (!dir || ![3, 6, ...(district ? [7] : [])].includes(process.argv.length))
+    throw Error('new output directory and optional pinned host required');
+  const {code, panel, manifest} = await buildSafety({district});
+  const prior = old && readFileSync(old, 'utf8');
+  const patch = old && (runtimeHash ? districtHostPatch(prior,mainHash,societyHash,panel,
+    readFileSync(join(dirname(old),moduleName),'utf8'),runtimeHash) : safetyHostPatch(prior,mainHash,societyHash,panel));
   const files = {[moduleName]: code, [panelName]: panel};
   if (patch) { files['worker.mjs'] = patch.body; manifest.host = patch.report; }
   mkdirSync(dir);
