@@ -211,7 +211,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(opened)return;
    opened=true;
    content.textContent='正在加载职业目录…';
-   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v2')
+   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v3')
     .then(m=>({mount:m.createOccupationDirectory(),buildModel:m.cityOccupationModel}))
     .catch(error=>{loadOccupation=null;throw error});
    loadOccupation.then(({mount,buildModel})=>{
