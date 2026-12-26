@@ -678,7 +678,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      const result=await sync({type:'vehicleWater',op:'requestRescue',plate:car.plate,purchased:car.purchased,revision:wet.revision,scope});
      if(result?.error)notice.textContent=result.error;
     },data.paused);
-    button(intro,'导航至入水干岸',()=>{dialog.close();dispatchCar(car.model)});
+    button(intro,wet.depotRecoveredAt!=null?'导航至实际车库接收车位':wet.shoreRecoveredAt!=null?'导航至实际干岸停靠处':'导航至入水干岸',()=>{dialog.close();dispatchCar(car.model)});
+    if(wet.depotRecoveredAt!=null){const type=rental?'returnCar':'serviceCar',price=quoteCar(car.model).service;
+     button(intro,rental?'现场办理还车，不退当日租金':'现场维修 '+yuan(price),async()=>{const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;const result=await sync({type,plate:car.plate,...(rental?{}:{price})});if(result?.error)notice.textContent=result.error},data.paused);
+    }
     return
    }
    if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
