@@ -1,4 +1,5 @@
-// CITY_NATIONAL=1 node tools/city2d-team5-browser.mjs [housing|culture]
+// CITY_NATIONAL=1 node tools/city2d-team5-browser.mjs [all|housing|culture] [本地候选.mjs]
+// TEAM5_SHOTS 可指定存放验收截图的目录。
 // 用临时副本应用交接补丁。所有请求在进程内交给正式入口和内存 SQLite，
 // 不启动监听端口，不连接外网，不使用浏览器已有会话。运行时需要 Playwright 和 Chromium。
 import assert from 'node:assert/strict';
@@ -6,8 +7,8 @@ import {execFileSync} from 'node:child_process';
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {join,resolve} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gzipSync,gunzipSync} from 'node:zlib';
 process.env.CITY_NATIONAL='1';
 const {chromium}=createRequire(import.meta.url)('playwright');
@@ -78,9 +79,13 @@ function localFiles(){
  }finally{rmSync(cwd,{recursive:true,force:true})}
 }
 
-const group=process.argv[2]??'all';
-assert.ok(['all','housing','culture'].includes(group));
-const edge=world63OwnerEntry(localFiles()),env=sandbox(),start=shiftMs*120;
+const group=process.argv[2]??'all',source=process.argv[3];
+assert.ok(process.argv.length<=4&&['all','housing','culture'].includes(group)&&(!source||source.endsWith('.mjs')),
+ '使用 all、housing 或 culture，之后可给出本地 .mjs 文件');
+globalThis.fetch=()=>assert.fail('浏览器回归不能访问外部服务');
+const edge=source?(await import(pathToFileURL(resolve(source)).href)).default:world63OwnerEntry(localFiles());
+assert.equal(typeof edge?.fetch,'function','候选文件应导出 Worker');
+const env=sandbox(),start=shiftMs*120;
 const actor=await guest(env.db,100000),state=create(start);
 act(state,actor.id,{type:'shop',firm:6,price:18});
 act(state,actor.id,{type:'divideMeal'});
@@ -99,6 +104,13 @@ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',
  WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock())}});
 const origin='https://living.invalid',api='/api/world/world63/society',home='/api/world/world63/home-build';
 const cookie='__Host-xile_session='+actor.token;
+if(source){
+ // 核对打包后实际返回的脚本，避免误用尚未接线的工作区源码。
+ const r=await edge.fetch(new Request(origin+'/world63-assets/city2d.js',{headers:{Cookie:cookie}}),env);
+ assert.equal(r.status,200);
+ const js=Buffer.from(await r.arrayBuffer());
+ checkIndoorSteps((js[0]===31&&js[1]===139?gunzipSync(js):js).toString('utf8'))
+}
 async function view(path=api,status=200){
  const r=await edge.fetch(new Request(origin+path,{headers:{Cookie:cookie,Origin:origin,'X-Xile-Map-Mode':'national-63'}}),env);
  const data=await r.json();assert.equal(r.status,status,data.error);return data
@@ -170,6 +182,9 @@ try{
   await p.waitForSelector('#game[data-floor="1"]');
   return pose
  };
+ const shot=async name=>{
+  if(process.env.TEAM5_SHOTS)await p.screenshot({path:join(process.env.TEAM5_SHOTS,name+'.png')})
+ };
  const status=()=>p.locator('#status').textContent();
  const modal=p.locator('#placeNote'),market=p.locator('#society'),editor=p.locator('#atelier');
  const tap=async selector=>{await p.tap(selector);await p.waitForTimeout(160)};
@@ -208,7 +223,7 @@ try{
    assert.equal(commands.length,count+1);assert.equal(commands.at(-1).type,'leisure');
    assert.equal(book.active.index,index);assert.equal(book.active.room,id+':1');assert.equal(book.active.open,false);
    assert.equal(book.skills[index].days,1);assert.equal(state.account.deposit,amount);
-   console.log(id,book.album[0].line)
+   await shot('venue-'+index);console.log(id,book.album[0].line)
   };
   const puzzle=async()=>{
    await menu(/拼图/);
@@ -225,6 +240,7 @@ try{
   const mall='road-965959729',gallery='road-965626456',library='road-964293660',theater='road-963543820';
   await go(mall);await use('service');
   await menu('步行去橱窗展柜');await arrival('mall-showcase');await action();
+  await shot('cabinet');
   await menu('点亮展柜灯');await p.waitForSelector('#game[data-sunny-showcase="lit"]');
   await action();await puzzle();await record(2,mall);
   await go(gallery);await use('service');await puzzle();await record(0,gallery);
@@ -249,6 +265,7 @@ try{
   await p.setViewportSize({width:390,height:844});
   const rows=(await view()).me.leisure.album;
   await go('road-965043220');await use('service');await menu('翻阅短篇');await menu('读完了');
+  await shot('bookshop');
   await menu(/裁缝铺|连起七座桥的弧线|夹进了湿纸船/);await menu('仅体验');
   assert.deepEqual((await view()).me.leisure.album,rows)
  }
@@ -260,7 +277,7 @@ try{
   await use('service');await choose(6,/^购买 \d+ 元$/,'确认购入');
   const bought=await view();
   assert.equal(bought.me.homeTitle.room,'401');assert.equal(bought.account.deposit,balance);
-  console.log('购入 401，实付',price);
+  await shot('apartment');console.log('购入 401，实付',price);
   await action();await modal.getByText(/401 室/).waitFor();
   await menu(/步行去电梯/);await arrival('stairs');await action();
   fault.read=true;await menu(/^4F/);
@@ -269,18 +286,18 @@ try{
   assert.equal(fault.read,false);
   await use('home-furn-table');await menu(/吃一整份/);await hide();
   await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('用餐后体力'));
-  const meal=await view();assert.equal(meal.me.bag[6],0);assert.equal(meal.me.energy,55);
+  await shot('meal');const meal=await view();assert.equal(meal.me.bag[6],0);assert.equal(meal.me.energy,55);
   await action();await menu(/吃一份分餐/);await hide();
   const part=await view();assert.equal(part.me.servings,1);assert.equal(part.me.energy,72);
   await use('home-furn-bed');await menu(/休息 ·/);await hide();
-  const rest=await view();assert.equal(rest.me.rested,rest.tick);assert.equal(rest.me.energy,100);
+  await shot('rest');const rest=await view();assert.equal(rest.me.rested,rest.tick);assert.equal(rest.me.energy,100);
   await action();assert.equal(await modal.getByRole('button',{name:/休息 ·/}).count(),0);await menu('离开');
   console.log('餐桌、分餐和休息均已核实，体力',rest.me.energy);
   await use('home-build-edit');await editor.waitFor();
   await edit('沙发');await edit('右移');await edit('地板');await edit('存草稿');
-  assert.equal(await draftCount(),2);
+  await shot('editor');assert.equal(await draftCount(),2);
   fault.drop=true;await edit('确认装修');await editor.getByText(/可重试同一笔/).waitFor();
-  await edit('确认装修');await editor.waitFor({state:'hidden'});
+  await shot('retry');await edit('确认装修');await editor.waitFor({state:'hidden'});
   assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);
   const result=await view(home);
   assert.equal(result.revision,1);assert.equal(result.plan.floor,1);
@@ -313,7 +330,7 @@ try{
   await use('exit');await p.waitForSelector('#game[data-floor="1"]');await action();
   await p.waitForFunction(()=>!document.querySelector('#game').dataset.floor);
   assert.deepEqual(await position(),[front.x,front.y]);
-  console.log('售回后布局和草稿已移除，回到实际门点',front.x,front.y)
+  await shot('sale');console.log('售回后布局和草稿已移除，回到实际门点',front.x,front.y)
  }
 
 
@@ -339,7 +356,7 @@ try{
   await use('exit');await p.waitForFunction(()=>!document.querySelector('#game').dataset.floor);
   assert.deepEqual(await position(),[front.x,front.y]);
   assert.equal((await view()).account.deposit,rented.account.deposit);
-  console.log('租住 101，实际到期后不可再编辑，可正常出门，租金',rent)
+  await shot('rent-end');console.log('租住 101，实际到期后不可再编辑，可正常出门，租金',rent)
  }
 
  try{
