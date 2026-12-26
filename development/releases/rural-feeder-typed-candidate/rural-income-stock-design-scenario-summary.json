@@ -1,0 +1,40 @@
+{
+  "rawSHA256": "d9b5fdabddb7fc8428822ca6262dbcef961a10bfc15047a2e33b913e6881fd80",
+  "packedSHA256": "edf132a4d8b31bdef09867ee904ed98da1a14eaae9dde7fbc00350c1b943fb39",
+  "scope": "anonymous housing supply design scenario; model margins preserved, hypothetical joint income-size allocation within single/multi; not actual income, rent price or tenure",
+  "modelIncomeSHA256": "284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9",
+  "householdQuotaSHA256": "d66fb01f2cbec3b28da486e3b99ae36fc4b6553f4652d0a22f461852f4a2e735",
+  "profilePolicy": "proposal: lowest two income bands and household size<=2 compact; middle/middle-high or larger low-income families family; highest two income bands spacious. Actual allocation subject to physical capacity, legal owner and resident choice.",
+  "totalHomes": 3021458,
+  "totalPeople": 5710871,
+  "groupTotals": [
+    898132,
+    597901,
+    1074791,
+    344256,
+    106293,
+    85
+  ],
+  "profiles": {
+    "compact": [
+      805995,
+      396610,
+      0,
+      0
+    ],
+    "family": [
+      414903,
+      579169,
+      560691,
+      157712
+    ],
+    "spacious": [
+      26943,
+      46242,
+      26705,
+      6488
+    ]
+  },
+  "rows": 16575,
+  "districtBudgetReferences": 296
+}
