@@ -1,5 +1,14 @@
 --- a/site/city2d.js
 +++ b/site/city2d.js
+@@ -67,7 +67,7 @@
+ import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
+ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
+ import {capitals,cityNames,wilds} from './city2d-cities.js';
+-import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit} from './city2d-streets.js';
++import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit,surveyedStreetExit} from './city2d-streets.js';
+ import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
+ import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
+ import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 @@ -5833,7 +5833,7 @@
   // walking proof/target for the next normal continuation.
   if(world63OwnerPlay&&!exactBusPoint&&!surveyed&&remaining>320&&
@@ -9,3 +18,17 @@
     edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
    if(exit){
     if(exit.waiting)return null;
+@@ -5957,6 +5957,13 @@
+   const side=frontageWalk(from,target,{roadPlace,clear:(a,b,u,v)=>
+    edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
+   if(side){nav='';path=side;refresh();return path}
++  // Check the curb or painted side crossing before the bearing fallback.
++  const exit=surveyedStreetExit(world.at(x,y),from,target,{groundPassable,
++   edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
++  if(exit){
++   if(exit.waiting)return null;
++   nav='';curbEgressPath=path=[exit.point];refresh();return path;
++  }
+  }
+  if(remaining>1){
+   const step=Math.min(28,remaining),nx=x+(target.x-x)/remaining*step,ny=y+(target.y-y)/remaining*step;

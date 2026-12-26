@@ -5,7 +5,7 @@ import {expand} from '../site/city2d-roam.js';
 import {coreI,coreJ} from '../site/city2d-grid.js';
 import {address} from '../site/city2d-jobs.js';
 import {models} from '../site/city2d-vehicles.js';
-import {installation,cameraAt} from '../site/city2d-junction.js';
+import {installation,cameraAt,cameraGroundFixtures} from '../site/city2d-junction.js';
 import {clearDriveHull,easingDriveHull,streetDriveBoxes,approachDriveFixture} from '../site/city2d-drive-ground.js';
 import {roadVehicleContact,roadVehicleFootprint} from '../site/city2d-traffic.js';
 const w=region(simulate(0));expand(w,0,()=>{});
@@ -51,9 +51,10 @@ test('vehicle already intersecting an actual generated lamp foot backs off only 
 });
 test('no visible standard lamp means no standard lamp collision on avenue or omitted furniture',()=>{
  const t={key:123,x:0,y:0,dy:160,boxes:[[522,329,9,20],[100,300,60,80]]};
- assert.deepEqual(streetDriveBoxes(t),[[519,342,15,9],[100,300,60,80]]);
- assert.deepEqual(streetDriveBoxes({...t,avenue:{tram:true}}),[[100,300,60,80]]);
- assert.deepEqual(streetDriveBoxes({...t,omitted:{lamp:true}}),[[100,300,60,80]]);
+ for(const sample of [t,{...t,avenue:{tram:true}},{...t,omitted:{lamp:true}}]){
+  const lamp=sample===t?[[519,342,15,9]]:[];
+  assert.deepEqual(streetDriveBoxes(sample),[...lamp,[100,300,60,80],...cameraGroundFixtures(sample)]);
+ }
 });
 test('only the driver ignores its own stale parked body, never another vehicle or pedestrian',()=>{
  const p=x=>roadVehicleFootprint({x,y:0,angle:0,shape:'compact'});

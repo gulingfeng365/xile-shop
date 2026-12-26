@@ -172,6 +172,56 @@ export function surveyedCurbExit(tile,[x,y],target,clearEdge){
  }
  return candidates.sort((a,b)=>a.score-b.score)[0]?.point??null;
 }
+// Only after the normal long-walk searches fail. A blocked frontage can
+// face a wall even though the side zebra already under the same pavement
+// leads towards the door. Check that exact stripe, with no diagonal snap.
+export function surveyedStreetExit(tile,from,target,{groundPassable,edgePassable}){
+ const [x,y]=from;
+ if(!national||!tile?.key||tile.avenue||tile.harbor||tile.lake||tile.water||tile.busCourt||
+    tile.place?.canal||tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
+    ![x,y,target?.x,target?.y].every(Number.isFinite))return null;
+ if(target.exactBusPoint||target.exactFootPoint||target.station?.point?.exactBusPoint||target.station?.point?.exactFootPoint)return null;
+ const current=pedestrianRoadPlace(tile,x,y);
+ if(current==='road'){
+  const exit=surveyedCurbExit(tile,from,target,groundPassable);
+  if(!exit)return null;
+  const point=edgePassable(x,y,...exit)?exit:surveyedCurbExit(tile,from,target,(...leg)=>groundPassable(...leg)&&edgePassable(...leg));
+  return {point,waiting:!point};
+ }
+ const {cx,cy,rural}=layout(tile);
+ if(current||rural||tile.fourLane||tile.network?.closed)return null;
+ const u=x-tile.x,v=y-tile.y,prior=Math.hypot(x-target.x,y-target.y);
+ let waiting=false;
+ for(const vertical of [true,false]){
+  const axis=vertical?'vertical':'horizontal',across=vertical?u:v,along=vertical?v:u;
+  const mid=vertical?roadCenter(tile,v):cy;
+  if(Math.abs(Math.abs(along-(vertical?cy:cx))-streetZebraOffset)>12)continue;
+  const side=Math.sign(mid-across),goal=vertical?target.x-tile.x:target.y-tile.y;
+  if(side*(goal-mid)<=localLane)continue;
+  const span=localFootwaySpan(tile,axis,along,side),near=localFootwaySpan(tile,axis,along,-side);
+  if(!span||!near||across<near[0]||across>near[1]||
+     !dryFootway(tile,axis,along,...span)||!dryFootway(tile,axis,along,...near))continue;
+  const cross=(span[0]+span[1])/2;
+  const point=vertical?[tile.x+cross,y]:[x,tile.y+cross];
+  const distance=Math.abs(cross-across);
+  if(distance>224||prior-Math.hypot(target.x-point[0],target.y-point[1])<16||
+     pedestrianRoadPlace(tile,...point)!=null)continue;
+  let road=0,marked=0;
+  const n=Math.ceil(distance);
+  for(let i=1;i<=n;i++){
+   const a=x+(point[0]-x)*i/n,b=y+(point[1]-y)*i/n;
+   if(tile.footwayRail?.some(clear=>!clear(a-tile.x,b-tile.y,8))){road=Infinity;break}
+   const place=pedestrianRoadPlace(tile,a,b);
+   if(place==='road')road+=distance/n;
+   if(place==='zebra')marked+=distance/n;
+  }
+  if(road>8||marked<2*localLane-10||!groundPassable(x,y,...point))continue;
+  if(edgePassable(x,y,...point))return {point,waiting:false};
+  waiting=true;
+ }
+ return waiting?{point:null,waiting:true}:null;
+}
+
 // An interrupted long walk can end on a real painted zebra, where a
 // coarse target in any direction hits a building. Prefer the nearest
 // connected pavement unless the caller supplies a clear travel direction.

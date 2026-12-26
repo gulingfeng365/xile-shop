@@ -1,0 +1,6 @@
+--- a/tools/build-city2d-worker.py
++++ b/tools/build-city2d-worker.py
+@@ -43,2 +43,3 @@
+              'city2d-housing-return.js','city2d-registered-owner.js','city2d-residential-units.js','city2d-road-view.js',
++             'city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js',
+              'city2d-steering.js','city2d-through-service.js','city2d-vehicle-owner.js','city2d-apricot-timing.js',
