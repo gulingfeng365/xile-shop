@@ -51,7 +51,7 @@ import {contestActions,contestAct,contestView} from './contests.mjs';
 import {incidentActions,incidentView,handleIncident} from './incidents.mjs';
 import {tramActions,tramAction} from './tram.mjs';
 import {fleetActions,progressRides,processSubcontracts,fleetAct,rideBoard} from './fleet.mjs';
-import {waterIncidentAction} from './world63-vehicle-water.mjs';
+import {waterIncidentAction,vehicleRescueAction,vehicleRescueBoard,publicVehicleIncident} from './world63-vehicle-water.mjs';
 import {serviceActions,advanceServices,unitsView,perform,publicShift} from './service.mjs';
 import {advanceWeather,access,civilActions,respondToWeather,weatherReport} from './weather.mjs';
 import {conversations,converse,network} from './neighbors.mjs';
@@ -406,7 +406,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id,runningClock);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule,runningClock);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
- else if(a.type==='vehicleWater'){check(formalWorld63,'正式车辆涉水仅对现有正式世界开放');message=waterIncidentAction(s,p,a,spot,check)}
+ else if(a.type==='vehicleWater'){check(formalWorld63,'正式车辆涉水仅对现有正式世界开放');message=['claimRescue','rescueCheckpoint','arriveRescue','releaseRescue'].includes(a.op)?vehicleRescueAction(s,id,p,a,spot,check):waterIncidentAction(s,p,a,spot,check)}
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log,issueVehicleInstances);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
  else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
@@ -741,7 +741,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
 }
 function playerView(person,worldMs){
  const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
- if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan=car}
+ if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan={...car,...(car.waterIncident?{waterIncident:publicVehicleIncident(car.waterIncident,worldMs)}:{})}}
  if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
  if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);
  if(Array.isArray(formalSanitationReceipts))visible.formalSanitationReceipts=ownFormalSanitation(person);
@@ -778,7 +778,7 @@ export function view(s,id,focus){
  const offers=Object.entries(s.people).filter(([,p])=>p.offer).map(([k,p])=>privateListingView(p.offer,k===id,id,s.now));
  const occupied=Object.values(s.people).flatMap(p=>p.homeTitle?[p.homeTitle.unit]:p.lease?.until>s.tick?[p.lease.unit]:[]);
  const reunions=reunionAgenda(s,me);
- return {trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:[],...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
+ return {vehicleRescueBoard:vehicleRescueBoard(s,id),trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:[],...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
