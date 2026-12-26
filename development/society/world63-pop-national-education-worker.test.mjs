@@ -46,6 +46,7 @@ test('native persisted D1 and Worker protected endpoint: full nation two years, 
  }
  const first=await get();assert.equal(first.complete,true);assert.equal(first.population,25000000);assert.equal(totals.ageCohorts,seed.manifest.cohortCount);assert.ok(totals.modeledHires>0);assert.equal(first.education.coverageDistricts,296);assert.equal(first.education.complete,true);
  assert.equal((await post({id:'year-two',op:'start',expectedRevision:rev++})).body.ok,true);
+ const blank=await get();assert.equal(blank.education.year,2);assert.equal(blank.education.coverageDistricts,0);assert.equal(blank.education.counts,null);
  const y2={ageCohorts:0,graduates:0,laborEntry:0,retirees:0,modeledHires:0,modeledTransfers:0},educationStats={schoolEnrolled:0,trainingCompleted:0,experienceCredits:0};
  for(let i=0;i<296;i++){
   const p=await post({id:'y2-'+i,op:'step',expectedRevision:rev++});assert.equal(p.body.ok,true,JSON.stringify(p.body));
@@ -53,6 +54,11 @@ test('native persisted D1 and Worker protected endpoint: full nation two years, 
   assert.equal(p.body.receipt.educationPolicy,'synthetic-national-learning-v2');for(const k of Object.keys(educationStats))educationStats[k]+=p.body.receipt.learning[k];
  }
  const second=await get();assert.equal(second.complete,true);assert.equal(second.population,25000000);assert.equal(second.year,2);assert.ok(y2.graduates>0);assert.ok(y2.retirees>0);assert.ok(educationStats.schoolEnrolled>2000000&&educationStats.trainingCompleted>0&&educationStats.experienceCredits>10000000);assert.equal(second.education.complete,true);
+ // Existing old-version start receipt can resume with no mixed policy.
+ await db.prepare('INSERT INTO nb_event VALUES(?,?,?,?,?,?,?,?,?)').bind('legacy-start-fixture',rev,'start',2,296,-1,'{}','{}',JSON.stringify({year:3,revision:rev+1,completedDistricts:0})).run();rev++;
+ const old=await post({id:'legacy-step-fixture',op:'step',expectedRevision:rev++});
+ assert.ok(old.body.ok,JSON.stringify(old.body));assert.equal(old.body.receipt.educationPolicy,'legacy-v1');
+ assert.equal(old.body.receipt.learning,undefined);assert.equal((await get()).education.coverageDistricts,0);
  const live=await mf.getD1Database('XILE_DB');assert.equal((await live.prepare("SELECT count(*) n FROM sqlite_master WHERE lower(name) NOT LIKE 'sqlite_%' AND lower(name) NOT IN ('_cf_kv','_cf_metadata')").first()).n,0);
  await db.prepare('CREATE TABLE unrelated(id INTEGER)').run();assert.equal((await call()).status,409);
  console.log(JSON.stringify({first,totals,second,y2,educationStats}));
