@@ -47,6 +47,7 @@ async function verify(source,width,height,samples=data){
  const start=source.indexOf('function appendFormalWorkforceCapacity(')
  await page.addScriptTag({content:source.slice(start,source.indexOf('\n}',start)+2)})
  await page.evaluate(data=>{
+  window.samples=data
   window.calls=[]
   window.settings={city:0,cityName:'喜乐',endpoint:'/society',active:()=>true,
    industries:Array.from({length:12},(_,i)=>({name:'行业'+i})),firmKey:'0',state:{},
@@ -74,6 +75,10 @@ async function verify(source,width,height,samples=data){
  assert(await hasOwner())
  assert.equal(await page.evaluate(()=>calls.length),2)
  await reload()
+ // The live R595 view kept the previous 12 rows during a pending refresh.
+ assert.equal(await rows(),legacy?12:0)
+ assert.equal(await hasOwner(),legacy)
+ assert(await page.getByText('读取正式岗位数据',{exact:true}).isDisabled())
  await reply(2,false)
  await page.getByLabel('正式岗位统计范围').selectOption('city')
  assert.equal(await rows(),legacy?12:0)
@@ -100,6 +105,24 @@ async function verify(source,width,height,samples=data){
   await reply(7)
   assert.equal(await rows(),12)
   assert.equal(await hasOwner(),false)
+  // 12 rows alone cannot establish city, unique sector coverage or totals.
+  for(const [n,kind] of ['wrongCity','duplicate','wrongTotal'].entries()){
+   await page.evaluate(kind=>{
+    const p=samples.public, rows=p.selectedCitySectors
+    window.original=structuredClone(p)
+    if(kind==='wrongCity')rows[1].city++
+    if(kind==='duplicate')rows[1].sector=rows[0].sector
+    if(kind==='wrongTotal')p.all.units++
+   },kind)
+   await reload()
+   await reply(8+n)
+   assert.equal(await rows(),0)
+   assert.match(await page.getByRole('status').innerText(),/暂不可核实/)
+   await page.evaluate(()=>{samples.public=original})
+  }
+  await reload()
+  await reply(11)
+  assert.equal(await rows(),12)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth===document.documentElement.clientWidth))
  }
  assert.deepEqual(errors,[])
