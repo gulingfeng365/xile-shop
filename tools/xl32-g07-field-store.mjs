@@ -12,6 +12,12 @@ export function fieldSchema() {
     '../development/society/world63-' + name + '.sql', import.meta.url), 'utf8'))].join('\n'));
 }
 export async function initializeField(db) {
+  const occupied = await db.prepare(`SELECT 1 AS busy FROM sqlite_master
+    WHERE type IN ('table','view','trigger') AND name NOT GLOB 'sqlite_*'
+      AND NOT (type='table' AND name='_cf_KV' AND replace(replace(sql,char(10),''),' ','')=
+        'CREATETABLE_cf_KV(keyTEXTPRIMARYKEY,valueBLOB)WITHOUTROWID')
+      AND name NOT IN ('_cf_METADATA','d1_migrations') LIMIT 1`).first();
+  if (occupied) throw Error('an empty disposable field D1 is required');
   await db.batch(fieldSchema().map(s => db.prepare(s)));
   await db.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)')
     .bind(fieldScope.pilotId, fieldScope.epoch, fieldScope.mode).run();

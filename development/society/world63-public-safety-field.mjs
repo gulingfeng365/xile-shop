@@ -122,7 +122,9 @@ async function frame(db, scope, spaces) {
 }
 function position(v) {
   if (!v) return null;
+  const remaining = (v.segments ?? []).slice(v.segment).reduce((sum, r) => sum + r.distance, 0) - (v.cursor ?? 0);
   return {room: v.room, position: v.position, phase: v.phase, crossedDoors: v.crossedDoors,
+    remainingMetres: Math.max(remaining, 0) / 24,
     walkedMetres: v.walked / 24, waitMs: v.waitMs, seq: v.seq};
 }
 function view(f, replayed = false) {
