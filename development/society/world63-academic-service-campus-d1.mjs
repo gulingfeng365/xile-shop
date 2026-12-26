@@ -36,7 +36,12 @@ export function openCampusD1Store(db,scope,slotId,readScene){
  async function read(){
   const row=await current();check(row);
   const head={epochId:epoch,worldVersion:row.world_version,sceneRevision:row.scene_rev,worldMs:row.world_ms,motionMs:row.motion_ms,paused:false};
-  const {learner:l,duty:d,authority,attendance}=await readScene(Object.freeze({...head}),slotId);
+  // Only the server can select the identity and campus. A duty bridge may
+  // use this private context to open the existing employer and scene readers.
+  const context={slot:JSON.parse(row.slot),identityRevision:row.identity_rev,economyRevision:row.economy_rev,
+   teacher:{localId:row.teacher_id,cid:row.teacher_cid,generation:row.teacher_generation},
+   student:{localId:row.student_id,cid:row.student_cid,generation:row.student_generation}};
+  const {learner:l,duty:d,authority,attendance}=await readScene(Object.freeze({...head}),slotId,context);
   check(l?.id===row.student_id&&l.cid===row.student_cid&&l.generation===row.student_generation&&
    l.enrollmentProof===row.enrollment_proof&&d?.id===row.teacher_id&&d.cid===row.teacher_cid&&
    d.generation===row.teacher_generation&&d.roleKey===row.role_key&&d.assignmentRevision===row.assignment_rev&&
