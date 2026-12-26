@@ -3007,6 +3007,12 @@ function draw(t){
   if(world63OwnerPlay)canvas.dataset.nearbyRoad=JSON.stringify(visibleRoadScenes.filter(v=>!v.bus).slice(0,8).map(v=>({
    x:Math.round(v.x),y:Math.round(v.y),shape:v.shape||v.style||'sedan',route:v.route||'',npcOwned:!!v.npcOwned
   })));
+  if(world63OwnerPlay&&!indoor())for(const q of data?.vehicleRescueBoard??[]){
+   if(!q.pose||!q.dispatch||!cars[q.model]||Math.abs(x-q.pose.x)>=1900||Math.abs(y-q.pose.y)>=1500)continue;
+   const spot=q.pose,style=cars[q.model][4];
+   addRoadBody({...spot,style,angle:spot.angle,parked:true,selfParked:true});
+   actors.push({x:spot.x,y:spot.y,draw:()=>{motor(ctx,spot.x,spot.y,spot.angle,'#637386',false,style,{plate:q.plate});ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#173e36ee';ctx.fillRect(spot.x-55,spot.y-58,110,18);ctx.fillStyle='#fff6d1';ctx.fillText('实际待救车辆',spot.x,spot.y-45);ctx.restore()}})
+  }
   if(!indoor())for(const {spot,model,key} of parkMocks){
    if(Math.abs(x-spot.x)>=1900||Math.abs(y-spot.y)>=1500)continue;
    addRoadBody({...spot,style:cars[model][4],angle:spot.heading,parked:true,selfParked:!key&&!drivingRegistered,depotKey:key});
@@ -5490,7 +5496,7 @@ function markRegisteredPickup(model){
  if(!record){tell('没有可提取的营运车辆，或保险、租期、运营资格已失效。');return}
  const parked=projectRegisteredParking(record);
  const wet=currentWetVehicle();
- if(wet){guideWalkingDestination('车辆涉水 · 返回入水点干岸',wet.entry.x,wet.entry.y);tell('车辆仍在水里，走到入水干岸后在车队申请实际救援。');return}
+ if(wet){const dry=wet.dispatch?.stage==='shore-recovered';guideWalkingDestination(dry?'涉水车辆已停在实际干岸':'车辆涉水 · 返回入水点干岸',dry?wet.pose.x:wet.entry.x,dry?wet.pose.y:wet.entry.y);tell(dry?'车辆已拖出水面，尚待拖运回库及维修。':'车辆仍在水里，走到入水干岸后在车队申请实际救援。');return}
  if(!parked){tell('该车型暂无可用的正式提车位。');return}
  return guideParkedCar(parked.spot,record.model,record.key)
 }
@@ -9594,7 +9600,7 @@ society=connect((target,navigate,source)=>{
   world.syncSites(development);world.syncFronts(firms);
   // A title-linked car is already at its verified bay, not created merely
   // because the player presses the navigation/vehicle control.
-  if(world63OwnerPlay&&!registeredParked&&!drivingRegistered)projectRegisteredParking(registeredTitle());
+  if(world63OwnerPlay&&!drivingRegistered&&(!registeredParked||currentWetVehicle()))projectRegisteredParking(registeredTitle());
   syncOwnedCombatVehicles();
   if(world63OwnerPlay&&!registeredParked&&combatParkedVehicles.size){
    const first=[...combatParkedVehicles.values()][0];
