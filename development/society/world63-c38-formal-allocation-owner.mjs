@@ -2,6 +2,9 @@
 // mutation route, no political D1 writes, no source/asset/clock changes.
 import {bridgeHash,bridgeManifestBytes,createFormalC38IdentityBridge,identityBridgeAuthority} from './world63-c38-identity-bridge.mjs';
 import {allocationResolver} from './world63-c38-compact-allocation.mjs';
+import {createFormalPopIdentityBatchReader,formalPopIdentityBatchAuthority} from './world63-formal-pop-identity-batch.mjs';
+import {readClock} from './worker.mjs';
+export {formalPopIdentityBatchAuthority};
 import {createC38IdentitySourceClient} from './world63-c38-origin-identity-read.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {readGeneratedAdmission,generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
@@ -108,7 +111,7 @@ async function readPinned(db,p,origin){
   readSourceOrdinalByPn:async q=>q.archiveManifest===m.sourceArchiveManifest&&q.identityRoot===m.sourceIdentityRoot?source.resolveSourcePn(q.sourcePn,q.worldMs):null,
   readFormalAdmission:async q=>{const f=await readUnifiedGeneratedAdmission(db,q,unifiedGeneratedAdmissionAuthority);return f??null}
  });
- return {bridge,manifest:m,manifestId:p.manifestId,sourceScope:scope};
+ let batchMap;return {bridge,manifest:m,manifestId:p.manifestId,sourceScope:scope,batchAllocation:()=>batchMap??=allocationResolver(allocation,live.districts),batchDistricts:new Map(live.districts.map(d=>[d.originDistrict,d])),batchDistrictRangesHash:live.districtRangesHash,batchSource:source};
 }
 // Default off, no public route. Per request archive receipt and revocation
 // remain live; immutable exact allocation+district range geometry can be
@@ -120,6 +123,18 @@ export async function readFormalC38Bridge(env){
   const value=await readPinned(db,p,env.C38_FORMAL_ORIGIN);if(value)cached.set(db,{manifestId:p.manifestId,ownerKeyId:p.ownerKeyId,keyHex:p.publicKeyRawHex,origin:env.C38_FORMAL_ORIGIN,value});return value;
  }catch{return null}
 }
+// Private verified identity qualification batch. No HTTP route or write authorization.
+const batchIdentityReader=createFormalPopIdentityBatchReader({resolveVerifiedContext:async(env,q)=>{
+ const now=await readClock(env);if(now.paused||!nat(now.worldMs)||q.worldMs>now.worldMs)return null;
+ const bound=await readFormalC38Bridge(env);if(!bound||!env.C38_FORMAL_ORIGIN?.readIdentityBatch)return null;
+ const district=bound.batchDistricts.get(q.originDistrict),m=bound.manifest;
+ const valid=async()=>{const v=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);return !!v&&v.manifestId===bound.manifestId&&v.epochId===q.epochId&&v.epochAt===q.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
+ if(!district||!await valid())return null;const allocation=bound.batchAllocation();
+ return {verified:true,manifestId:bound.manifestId,baseRangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,districtRangesHash:bound.batchDistrictRangesHash,sourceIdentityRoot:m.sourceIdentityRoot,sourceCutoffWorldMs:m.sourceCutoffWorldMs,firstRangeDistrictCount:district.ranges.reduce((n,[a,b])=>n+b-a+1,0),clockWorldMs:now.worldMs,readCurrentClock:()=>readClock(env),fromFormal:allocation.fromFormal,fromSource:allocation.fromSource,readSourceBatch:bound.batchSource.readSourceBatch,recheckVerifiedSource:valid};
+}});
+export const readFormalPopIdentityBatch=batchIdentityReader;
+export const verifyFormalPopIdentityBatchReceipt=(batch,q,authority)=>batchIdentityReader.verify(batch,q,authority);
+
 // Once approved, ensure the same signed historical alias is durably attached
 // before the first true generated business state write. Database trigger
 // prevents an older owner from skipping this prerequisite.
