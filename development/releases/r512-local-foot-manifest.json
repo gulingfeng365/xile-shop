@@ -1,0 +1,25 @@
+{
+  "prior": "a75565b77456077dcf630325e7b2377b8f2cbaa85ae77a027b0c1c9f66128002",
+  "main": "c957d1b14472b98202189761a7a527e152942252d4f149387d70fe10e1100afd",
+  "assets": 188,
+  "unchanged": 181,
+  "changed": {
+    "/city2d.js": "77d577c34934d4e1159a162c3130f4f987d042a6c3b2d6cb5d9617e3e116b2c9",
+    "/city2d-journey-guide.js": "407e58c76a9a1450d3af34dcc7d29a1e2fb2564f81dcf08c88e993ddaea2e1e9",
+    "/city2d-transit.js": "83cbc7893dc116119bf79c0e5ef0a8b7976ac3f8a1e1450913d511104e4dc2ac",
+    "/open-world.html": "80ea18cdcad85c0d20965594cf7613c4057b0e24a19d401ce99b088f919b3b2b",
+    "/city2d-routine.js": "3dab4175f49f2b85a9d76f22012cc4ebbe3f117b26d92a833af5b385cd6918c0",
+    "/city2d-traffic-clock.js": "2e083de6b4fea1c9db0ffeb02feb3d96ca798d1c3336877c4d98b6325123d010",
+    "/city2d-society.js": "691f2d492b1ae1de26850fd6f353b9dcc30127d4ee8862a63df39ec01d5cbae0"
+  },
+  "cacheOnly": [
+    "/city2d-routine.js",
+    "/city2d-society.js",
+    "/city2d-traffic-clock.js",
+    "/city2d-transit.js",
+    "/open-world.html"
+  ],
+  "serverUnchanged": true,
+  "deltaSha": "94f075682e40a7813a67a45f045cbf7e353536c102cd026a6cb8792b570f467a",
+  "deltaBytes": 411410
+}
