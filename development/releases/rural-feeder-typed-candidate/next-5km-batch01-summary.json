@@ -1,0 +1,35 @@
+{
+  "rawSHA256": "848a6693ebff6a630e2affe0684d259375d8ffc664c2744a9ccef555dcbb932c",
+  "packedSHA256": "e17a4bf9073520c6c9c192bed7c229304dd7f1c99bc45a851d60c1985a8f9fd6",
+  "actualMapPublicFixture": "097bc960f94980cc4867e00c230f25b4967c5906",
+  "totalPotential": 1560,
+  "from": 50,
+  "limit": 250,
+  "tested": 250,
+  "pathPass": 250,
+  "found": 169,
+  "profileCounts": {
+    "compact": 68,
+    "family": 68,
+    "spacious": 67
+  },
+  "kindCounts": {
+    "hamlet": 49,
+    "village": 144,
+    "dispersed": 10
+  },
+  "roadM": 326370,
+  "homes": 203,
+  "bedPlaces": 776,
+  "rooms": 742,
+  "grossM2": 13017.333333333334,
+  "formalWrites": 0,
+  "uniqueCombined": {
+    "settlements": 198,
+    "uniqueHomes": 238,
+    "beds": 908,
+    "rooms": 868,
+    "roadM": 366095,
+    "duplicates": 0
+  }
+}
