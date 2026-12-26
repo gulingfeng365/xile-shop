@@ -33,8 +33,9 @@ async function sceneMap(row){
 }
 export async function readResidentialWorldGeometry(env,q,authority){
  if(authority!==residentialWorldGeometryAuthority||!env?.XILE_DB?.prepare||!q||!N(q.worldVersion)||!N(q.epochAt)||!S(q.epochId))return null;
- try{const read=()=>env.XILE_DB.prepare(SQL).first(),before=await read();if(!before||before.version!==q.worldVersion||before.epochId!==q.epochId||before.epochAt!==q.epochAt||!N(before.processedMs))return null;
- const mapped=await sceneMap(before),after=await read();if(!mapped||!after||before.version!==after.version||before.processedMs!==after.processedMs||before.epochId!==after.epochId||before.epochAt!==after.epochAt||before.works!==after.works||before.development!==after.development||before.fronts!==after.fronts)return null;
- return {epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,worldMs:before.processedMs,map:mapped.map,geometryDigest:mapped.digest,source:'same-public-scene-map-factory-no-actor-position'};
+ const transparent=q.clockTransparent===true;
+ try{const read=()=>env.XILE_DB.prepare(SQL).first(),before=await read();if(!before||!N(before.version)||(transparent?before.version<q.worldVersion:before.version!==q.worldVersion)||before.epochId!==q.epochId||before.epochAt!==q.epochAt||!N(before.processedMs))return null;
+ const mapped=await sceneMap(before),after=await read();if(!mapped||!after||!N(after.version)||!N(after.processedMs)||(transparent?after.version<before.version||after.processedMs<before.processedMs:before.version!==after.version||before.processedMs!==after.processedMs)||before.epochId!==after.epochId||before.epochAt!==after.epochAt||before.worksType!==after.worksType||before.developmentType!==after.developmentType||before.works!==after.works||before.development!==after.development||before.fronts!==after.fronts)return null;
+ return {epochId:q.epochId,epochAt:q.epochAt,worldVersion:after.version,worldMs:after.processedMs,map:mapped.map,geometryDigest:mapped.digest,source:'same-public-scene-map-factory-no-actor-position'};
  }catch{return null}
 }
