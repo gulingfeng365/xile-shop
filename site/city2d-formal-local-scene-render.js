@@ -34,7 +34,7 @@ export function sampleFormalVisualPlan(plan,clock){
  let k=1;while(k<len.length-1&&len[k]<cursor)k++;
  const a=pts[k-1],b=pts[k],g=(cursor-len[k-1])/(len[k]-len[k-1]||1);
  return {id:plan.registeredCid,registeredCid:plan.registeredCid,registeredGeneration:1,ordinal:plan.ordinal,
- source,positionAuthority:'model-visual-only',formalPresence:false,interactable:false,solid:false,room:'street',
+ source,admissionRange:plan.admissionRange==='append'||plan.admissionRange==='first-batch'?plan.admissionRange:null,positionAuthority:'model-visual-only',formalPresence:false,interactable:false,solid:false,room:'street',
  x:a[0]+(b[0]-a[0])*g,y:a[1]+(b[1]-a[1])*g,dir:Math.sign(b[0]-a[0])||1,step:waiting?0:2.2*Math.sin(cursor/4),progress:f,waiting,visualStage:waiting?'public-plan-wait':'planned-walk',
  city:plan.originCity,originDistrict:plan.originDistrict,activity:phase,phase,
  origin:back?plan.destination.name:'住宅片区公共步行点',destination:back?'住宅片区公共步行点':plan.destination.name,

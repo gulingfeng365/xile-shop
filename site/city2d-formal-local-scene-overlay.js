@@ -1,28 +1,36 @@
-import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-scene-v2';
+import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-scene-v3';
 const path='/api/world/world63/society?feed=formal-local-scene';
 const N=x=>Number.isSafeInteger(x)&&x>=0,S=x=>typeof x==='string'&&x.length>0&&x.length<=128;
 export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args),now=()=>performance.now()}={}){
- let current=null,pending=false,nextAt=0,snapshot=null,serial=0;
+ let current=null,pending=false,nextAt=0,snapshot=null,serial=0,unavailable=false;
  const valid=c=>c?.active&&S(c.actorScope)&&S(c.cid)&&N(c.generation)&&c.generation>0&&N(c.worldVersion)&&Number.isFinite(c.worldMs)&&c.worldMs>=0&&Number.isFinite(c.x)&&Number.isFinite(c.y);
  const same=(a,b)=>valid(a)&&valid(b)&&a.actorScope===b.actorScope&&a.cid===b.cid&&a.generation===b.generation&&a.worldVersion===b.worldVersion&&a.topology===b.topology&&Math.hypot(a.x-b.x,a.y-b.y)<=1000;
- function clear(){if(current){serial++;snapshot=null;current=null;nextAt=0}}
+ function clear(){if(current){serial++;snapshot=null;current=null;nextAt=0;unavailable=false}}
  function accepted(p,c){return p?.ok===true&&p.available===true&&p.source==='formal-npc-visual-viewport-v1'&&p.formalPresence===false&&p.writes===0&&p.actualAttendanceAdded===0&&p.viewerScope===c.actorScope&&p.viewerCid===c.cid&&p.viewerGeneration===c.generation&&N(p.scope?.worldVersion)&&p.scope.worldVersion>=c.worldVersion&&S(p.scope.epochId)&&N(p.scope.epochAt)&&N(p.scope.sceneRevision)&&N(p.scope.topologyRevision)&&Number.isFinite(p.viewport?.x)&&Number.isFinite(p.viewport?.y)&&Math.hypot(p.viewport.x-c.x,p.viewport.y-c.y)<=1000&&Array.isArray(p.modelPlans)&&p.modelPlans.length<=12}
  return {update(c){
   const stamp=now();if(!valid(c)){clear();return []}
-  if(!same(current,c)){serial++;snapshot=null;nextAt=0}
+  if(!same(current,c)){serial++;snapshot=null;nextAt=0;unavailable=false}
   current={...c};
   if(!pending&&stamp>=nextAt){
    pending=true;nextAt=stamp+8000;const request={...c},ticket=serial;
    Promise.resolve().then(()=>fetcher(path,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}})).then(r=>r.ok?r.json():null).then(p=>{
-    if(ticket===serial&&same(request,current)&&accepted(p,current))snapshot={payload:p,context:request,until:now()+16000};
-   }).catch(()=>{}).finally(()=>{pending=false});
+    if(ticket===serial&&same(request,current)){if(accepted(p,current)){snapshot={payload:p,context:request,until:now()+16000};unavailable=false}else{snapshot=null;unavailable=true}}
+   }).catch(()=>{if(ticket===serial&&same(request,current)){snapshot=null;unavailable=true}}).finally(()=>{pending=false});
   }
   if(!snapshot||stamp>=snapshot.until||!same(snapshot.context,c)){snapshot=null;return []}
-  const p=snapshot.payload;if(!accepted(p,c))return [];
+  const p=snapshot.payload;if(!accepted(p,c)){snapshot=null;unavailable=true;return []}
   const clock={...p.scope,worldMs:Math.floor(c.worldMs),worldVersion:p.scope.worldVersion},seen=new Set(),result=[];
   for(const plan of p.modelPlans){
    const q=sampleFormalVisualPlan(plan,clock);
    if(q&&!seen.has(q.registeredCid)&&Math.hypot(q.x-c.x,q.y-c.y)<=1500){seen.add(q.registeredCid);result.push(q)}
   }return result;
- },clear,status:()=>({pending,plans:snapshot?.payload?.modelPlans.length??0})};
+ },clear,status:()=>({active:!!current,pending,ready:!!snapshot,unavailable,plans:snapshot?.payload?.modelPlans.length??0,appendPlans:snapshot?.payload?.modelPlans.filter(x=>x.admissionRange==='append').length??0,rangeKnown:!!snapshot&&snapshot.payload.modelPlans.every(x=>x.admissionRange==='append'||x.admissionRange==='first-batch')})};
+}
+
+// A compact, explicitly model-only readout. Unknown or stale is not zero.
+export function formatFormalLocalSceneStatus(v,visible=0,appendVisible=0){
+ if(!v?.active)return '居民日程推演：当前街景定位未确认（只读）';
+ if(!v.ready)return v.pending?'居民日程推演：正在核对当前街景':'居民日程推演：当前未获有效场景（不代表无人）';
+ const range=v.rangeKnown?' · 追加范围可见 '+appendVisible+' / 计划 '+v.appendPlans:' · 范围来源暂未核对';
+ return '居民日程推演：可见 '+visible+' / 计划 '+v.plans+range+'（非正式在场、住所或岗位）';
 }
