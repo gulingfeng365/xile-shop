@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {academicScope} from '../development/society/world63-academic-service-plan.mjs';
 
-export function academicFixture(t){
+export function academicFixture(t,campusScope=null){
  const dir=mkdtempSync(join(tmpdir(),'xl32-g08-academic-')),path=join(dir,'private.sqlite');
  let sql,calls=0;
  const statements=new Map();
@@ -35,9 +35,11 @@ export function academicFixture(t){
  open();
  t.after(()=>{sql.close();rmSync(dir,{recursive:true,force:true})});
  sql.exec('CREATE TABLE pop_pilot_meta(pilot_id TEXT PRIMARY KEY,epoch TEXT NOT NULL,mode TEXT NOT NULL);');
- sql.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)').run(academicScope.pilotId,academicScope.epoch,academicScope.mode);
+ const chosen=campusScope??academicScope;
+ sql.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)').run(chosen.pilotId,chosen.epoch,chosen.mode);
  for(const name of ['occupation-pilot-identity-d1','occupation-economy-pilot','occupation-duty-d1',
-  'occupation-pilot-scene','occupation-pilot-academic','occupation-work-pilot','occupation-work-academic-pilot','academic-service-schema']){
+  'occupation-pilot-scene','occupation-pilot-academic','occupation-work-pilot','occupation-work-academic-pilot',
+  ...(campusScope?[]:['academic-service-schema'])]){
   sql.exec(readFileSync(new URL('../development/society/world63-'+name+'.sql',import.meta.url),'utf8'));
  }
  let serial=0;
