@@ -1,0 +1,16 @@
+{
+  "sourceGit": "07dbbbee51002b333daf0ce4722a7785f00011b7",
+  "inputRuntimeSourceHash": "5bb675670bed1b247e0ad9df44bfa2f8835bfb3fc898689c0e028869d65561d8",
+  "format": "concat trimmed six text chunks, base64 decode, gzip decompress UTF8",
+  "bytes": 1145040,
+  "parts": [
+    "tools/world63-pop-formal-local-scene-runtime-r535.part1.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r535.part2.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r535.part3.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r535.part4.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r535.part5.txt",
+    "tools/world63-pop-formal-local-scene-runtime-r535.part6.txt"
+  ],
+  "encodedLength": 445188,
+  "sourceBuild": "esbuild 0.25.5 --bundle --platform=browser --format=esm --target=es2022 --minify with CITY_NATIONAL=1"
+}
