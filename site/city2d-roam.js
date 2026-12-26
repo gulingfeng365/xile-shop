@@ -1,5 +1,5 @@
-import {mountVerifiedRuralParcel,shouldRetryRuralParcel} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1';
-import {mountVerifiedRuralFeederHousing} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1';
+import {mountVerifiedRuralParcel,shouldRetryRuralParcel} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1';
+import {mountVerifiedRuralFeederHousing} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralLongFeeder10kmV1';
 import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
 import {cartBay} from './city2d-market.js?v=w63owner2-r149-pr71';
 import {coreStops,blocker} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
