@@ -1,3 +1,4 @@
+import {mountPublicServicePanel} from './city2d-public-service-panel.js?v=public-services707v1';
 import {mountFormalPopulationPanel} from './city2d-formal-population-panel.js?v=world63-formal-pop-v2';
 import {additionalOccupationCatalog} from './city2d-occupation-catalog.js';
 // Read-only occupation directory. Browser labels cannot create a roster,
@@ -168,6 +169,7 @@ export function createOccupationDirectory(){
   filter();
   cityDetail(doc,host,params,state);
   if(officialOnly)mountFormalPopulationPanel(host,{guard:()=>host.isConnected&&host.closest('details')?.open!==false&&host.closest('dialog')?.open!==false});
+  if(officialOnly)mountPublicServicePanel(host,{guard:()=>host.isConnected&&host.closest('details')?.open!==false&&host.closest('dialog')?.open!==false,city,cityNames:params.cityNames});
   // Keep the user's search, selected row and cursor across periodic host draws.
   return {input,select,updateSnapshot(packet){
    snapshot=normalize(packet);ext=occupationChoices(industries,snapshot);filter();

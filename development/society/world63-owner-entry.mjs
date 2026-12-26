@@ -105,7 +105,7 @@ export function world63OwnerEntry(files){
    }
    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
    const feeds=isApi?url.searchParams.getAll('feed'):[];
-   if(feeds.includes('occupation')||feeds.includes('occupation-city')||feeds.includes('occupation-formal')||feeds.includes('occupation-population-index')||feeds.includes('municipal-duty')||feeds.includes('formal-local-scene')){
+   if(feeds.includes('occupation')||feeds.includes('occupation-city')||feeds.includes('occupation-formal')||feeds.includes('occupation-population-index')||feeds.includes('municipal-duty')||feeds.includes('occupation-public-services')||feeds.includes('formal-local-scene')){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     if(feeds.length!==1)return reply('无效资料类型。',400);
     return read.fetch(request,env);
