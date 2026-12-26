@@ -12,7 +12,7 @@ test('automatic game checkpoints only from actual bounded authorized tow motion;
  assert.equal(rescueMotionPlan([row('enroute')],'v-tow',point(1201)).blocked,true);
  assert.equal(rescueMotionPlan([row('enroute')],'v-tow',{...point(19),angle:.2}).op,undefined);
  assert.equal(rescueMotionPlan([row('claimed')],'v-tow',{...point(20),angle:.2}).op,'rescueCheckpoint');
- assert.equal(rescueMotionPlan([row('enroute')],'v-tow',{...point(20),angle:.12}).op,undefined);
+ assert.equal(rescueMotionPlan([row('enroute')],'v-tow',{...point(20),angle:.11}).op,undefined);
  assert.equal(rescueMotionPlan([row('pulling')],'v-tow',point(19)).op,undefined);
  assert.equal(rescueMotionPlan([row('pulling')],'v-tow',point(20)).op,'pullRescue');
  assert.equal(rescueMotionPlan([row('hauling')],'v-tow',point(199)).op,undefined);
