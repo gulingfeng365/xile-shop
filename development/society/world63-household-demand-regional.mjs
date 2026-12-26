@@ -12,6 +12,7 @@ import {approvedHouseholdOwner,requireHousehold as check,verifyHouseholdProof,si
 import {openHouseholdDemand} from './world63-household-demand-owner.mjs';
 import {compileHouseholdSupply} from './world63-household-demand-supply.mjs';
 import {managedHouseholdTable} from './world63-household-demand-gateway.mjs';
+import {compareHouseholdCities} from './world63-household-demand-city.mjs';
 
 const nationalEpoch='synthetic.pop.national.v2',pilot='world63-national-pop-v1';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -216,6 +217,8 @@ export async function openRegionalHouseholdDemand({settlements,nationalDB,readNa
     jobs:d.districtId===jobs.districtId?{...jobs}:null};
   });
   const exit=await departure(db,state,h,proof,grant,inventory);
+  const cityComparison=grant.cityComparison?compareHouseholdCities({
+   state,version,grant,districts,inventory,quotes,reader,workplaceDoorApproach:context.workplaceDoorApproach},authority):null;
   // Detect revisions, consent revocation, server grant replacement and
   // clock drift. These independent read-only services have no shared CAS.
   await stable();
@@ -226,6 +229,7 @@ export async function openRegionalHouseholdDemand({settlements,nationalDB,readNa
    'regional-authority-changed');
   return {formal:false,synthetic:true,projectionOnly:true,charges:0,orders:0,populationWrites:0,expectedWagesIncluded:0,
    nationalEpoch,modelYear:c.h.year,nationalRevision:c.h.revision,cities:63,districtCount:districts.length,
+   ...(cityComparison?{cityComparison}:{}),
    worldVersion:version,day,scenario:grant.scenario,totals,districts:observedDistricts,
    sample:{people:v.housing.people,mealsNeeded:v.needs.food.needed,paidIncomeToday:v.paidIncomeToday,departure:exit}};
  }

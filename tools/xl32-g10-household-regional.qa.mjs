@@ -9,6 +9,7 @@ import {address,shiftMs} from '../site/city2d-jobs.js';
 import {day} from '../site/city2d-routine.js';
 import {orderCost} from '../site/city2d-enterprise.js';
 import {processWorld} from '../development/society/worker.mjs';
+import {guest} from '../development/society/preview.mjs';
 import {homeMarketView} from '../development/society/home-market.mjs';
 import {workplaceDoorApproach} from '../development/society/world63-workplace-door.mjs';
 import {createD1OccupationEconomy} from '../development/society/world63-occupation-market-economy-d1.mjs';
@@ -213,4 +214,83 @@ test('real annual shards, approved catalog, two housing markets and one producin
  ctx.diagnostic(JSON.stringify({formal:false,read,served,slots,localBookings:sales.localBookings,metres,stock:[6,0,ordered.stock,stocked.stock],
   days:[start.day,moved.day],members:[4,3],rent,remaining:balance(t,leaver),units:[dest.housing.vacantOffers,used.housing.vacantOffers],
   modelResidents:moved.totals.residents,annualWrites:0,catalogWrites:0,orders:moved.orders}));
+});
+
+test('63-city comparison keeps unassigned supply separate while market rents respond to real occupancy',async ctx=>{
+ const {inputs,changes,quoteRevision,quoteEpoch}=await openSources(ctx),initial=changes();
+ const t=await householdTrial({market:true,employed:false,deposit:120});ctx.after(t.close);
+ t.workplaceDoorApproach=workplaceDoorApproach;
+ const {id,shop}=await stockFoodEnterprise(t),{city:to,districtId}=inputs.catalog.compiled.approval;
+ const {h}=t,reader=h.members[2],city=h.city;
+ reader.consent.allowRentalSurvey=true;
+ let cityComparison={districtId:h.districtId,bandIndex:0};
+ const origin={city,districtId:h.districtId,doors:[id],units:[h.unit,150],bands:[budget(18,54,1)]};
+ const dest={city:to,districtId,doors:[address(to,6).id],units:[60],bands:[budget(100,60,1)]};
+ const readGrant=at=>({source:'approved-synthetic-regional-scenario',synthetic:true,formal:false,...at,
+  epoch:t.proof.epoch,nationalEpoch:epoch,nationalRevision:0,modelYear:0,quoteEpoch,quoteRevision,
+  roster:signedRoster(h),scenario:'same-price-ceiling',districts:[origin,dest],observer:reader.actor,cityComparison});
+ const sourceMarket=inputs.catalog.economy;
+ let staleQuote=false;
+ const catalog={...inputs.catalog,economy:{async careerSnapshot(){
+  const s=await sourceMarket.careerSnapshot();return staleQuote?{...s,revision:s.revision+1}:s;
+ }}};
+ const api=await openRegionalHouseholdDemand({...inputs,catalog,context:t,readGrant},owner);
+ await assert.rejects(api.observe(),/city-survey-not-approved/);
+ reader.consent.allowCitySurvey=true;
+ const sample=async()=>{
+  const q=await api.observe(),{rows,total,charges,allocations,additive}=q.cityComparison;
+  privacy(q);
+  assert.deepEqual([rows.length,total.districts,total.residents,total.approvedDistricts,allocations,charges,additive],
+   [63,296,25000000,2,0,0,false]);
+  assert.equal(total.modeledHouseholds,q.totals.modeledHouseholds);assert.equal(total.modeledWorkers,q.totals.modeledWorkers);
+  assert.equal(rows.filter(r=>r.approvedDistricts===0).length,61);
+  assert.equal(total.food.stores,64);assert.equal(total.food.coveredStock,q.totals.stock);
+  assert.equal(total.food.outsideCoverage+q.totals.stock,total.food.stock);
+  assert.equal(total.housing.units,1890);
+  assert.equal(total.housing.coveredOffers,q.districts.reduce((sum,d)=>sum+d.housing.vacantOffers,0));
+  assert.equal(total.housing.outsideCoverage+total.housing.coveredOffers,total.housing.vacantOffers);
+  assert.equal(total.housing.vacantOffers+total.housing.occupied+total.housing.notOffered,total.housing.units);
+  assert.equal(q.totals.unknown,25000000-q.districts.reduce((n,d)=>n+d.residents,0));
+  for(const [i,r] of rows.entries()){
+   assert.equal(r.city,i);assert.equal(r.housing.units,30);assert.ok(r.food.stores>0&&r.residents>0);
+  }
+  return q;
+ };
+ const first=await sample(),source=first.cityComparison.rows[city],target=first.cityComparison.rows[to];
+ assert.deepEqual([source.food.stores,source.food.coveredStock,target.food.stores,target.food.outsideCoverage],[2,6,1,0]);
+ assert.equal(source.housing.occupied,1);assert.equal(source.housing.rentFrom,54);
+ assert.ok(source.housing.withinBudget>0);
+ await shop('proposePrice',20);await shop('approvePrice');
+ const repriced=await sample(),now=repriced.cityComparison.rows[city];
+ assert.equal(source.food.withinBudget-now.food.withinBudget,6);assert.equal(now.food.stock,source.food.stock);
+ assert.deepEqual(repriced.cityComparison.rows[to],target);
+ const moves=[];
+ for(const unit of [150,155]){
+  // Independent synthetic applicants already use the original market.
+  // Neither is a member of the surveyed household or a new POP identity.
+  const {id:actor}=await guest(t.env.db,100),before=(await t.read()).state;
+  const market=homeMarketView(before,actor),[,price]=market.quotes.find(([u])=>u===unit);
+  const a={type:'homeMarket',op:'rent',unit,price,revision:market.revision,request:'city-rent-'+unit};
+  const v=await t.run(a,actor);assert.equal(v.account.deposit,100-price);moves.push(price);
+  assert.equal((await t.read()).state.firms[city*12+9].cash-before.firms[city*12+9].cash,price);
+ }
+ const after=await sample(),changed=after.cityComparison.rows[city];
+ assert.deepEqual(moves,[54,54]);assert.equal(changed.housing.occupied,3);
+ assert.equal(changed.housing.vacantOffers,source.housing.vacantOffers-2);
+ assert.equal(changed.housing.rentFrom,56);assert.equal(changed.housing.withinBudget,0);
+ assert.equal(changed.residents,source.residents);assert.equal(after.sample.people,4);
+ assert.deepEqual(after.cityComparison.rows[to],target);
+ assert.equal(after.totals.unknown,first.totals.unknown);
+ assert.equal(after.totals.stock,first.totals.stock);assert.equal(after.cityComparison.total.food.stock,first.cityComparison.total.food.stock);
+ cityComparison.bandIndex=5;await assert.rejects(api.observe(),/unapproved-city-benchmark/);
+ cityComparison=null;
+ const off=await api.observe();assert.equal(off.cityComparison,undefined);assert.deepEqual(off.totals,after.totals);
+ staleQuote=true;await assert.rejects(api.observe(),/regional-sources-changed/);
+ assert.deepEqual(changes(),initial);
+ const {food,housing}=first.cityComparison.total;
+ ctx.diagnostic(JSON.stringify({formal:false,stores:food.stores,stock:food.stock,coveredStock:food.coveredStock,
+  outsideCoverage:food.outsideCoverage,leaseUnits:housing.units,advertised:housing.vacantOffers,
+  assigned:housing.coveredOffers,eligibleFood:[source.food.withinBudget,now.food.withinBudget],
+  localOccupancy:[source.housing.occupied,changed.housing.occupied],rent:[source.housing.rentFrom,changed.housing.rentFrom],
+  unobservedDistricts:294,additionalAllocation:0}));
 });
