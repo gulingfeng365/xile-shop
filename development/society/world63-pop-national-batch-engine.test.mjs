@@ -70,7 +70,8 @@ test('whole national age/labor/school run; durable restart and replay, per-distr
    s=run.read(d.city,d.districtId,owner);assert.equal(s.career.cohorts.reduce((n,c)=>n+c.count,0),a.population);
   }
  }
- assert.ok(modeledHires>0&&modeledTransfers>0&&splits>0);assert.equal(n,25000000);assert.equal(sectors.size,12);assert.ok(nStudent>0);assert.ok(nRetired>0);
+ // No sector wage premium is assumed in the baseline, so a zero transfer count is valid.
+ assert.ok(modeledHires>0&&splits>0,JSON.stringify({modeledHires,modeledTransfers,splits}));assert.equal(n,25000000);assert.equal(sectors.size,12);assert.ok(nStudent>0);assert.ok(nRetired>0);
  const d=seed.shards[0],s=run.read(d.city,d.districtId,owner),c=s.career.cohorts[0],v=s.revision;
  const q=cmd('rollback',v,[age(c.id),event(c.id,'retire',{source:'approved-synthetic-retirement-register',retirementConfirmed:true})]);
  clock=raw(3,3*Y);assert.equal(run.apply(d.city,d.districtId,q,owner).ok,false);assert.equal(run.read(d.city,d.districtId,owner).revision,v);
@@ -85,4 +86,28 @@ test('whole national age/labor/school run; durable restart and replay, per-distr
  assert.equal(run.apply(d.city,d.districtId,q,owner).reason,'not-isolated');
  console.log(JSON.stringify({population:n,districts:pass.completedDistricts,cohorts:pass.completedCohorts,ageMs,schoolToLabor:nStudent,modeledHires,modeledTransfers,splits,
    newRetirees:nRetired,retirementIndustries:sectors.size,schoolLaborRetirementCommands:actionCount,formalPlayersChanged:0}));
+});
+
+test('new separately labeled synthetic transport offer attracts workers across industries, consumes vacancies and never pays wages',t=>{
+ const shock=buildNationalPopulationSeed({epoch,roleConfiguration:{8:{extras:[{key:'extra:regional-dispatch',title:'区域调度员',duty:'调度合成货运班次',
+  sector:8,proposed:true,weight:5,wagePerShift:100,minEducation:9,minExperience:0}]}}},approvedNationalPopulationSeed);
+ assert.ok(shock.ok,shock.reason);
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const r=openNationalBatch({db,seed:shock,readAuthoritativeClock:()=>raw(1,0)},owner);
+ let people=0,districts=0,splits=0,donors=new Set();
+ for(const d of shock.shards){
+  // One eligible working cohort per district, rotate the source across the other 11 industries.
+  const sector=[0,1,2,3,4,5,6,7,9,10,11][districts%11],s=r.read(d.city,d.districtId,owner),
+   c=s.career.cohorts.find(x=>x.status==='employed:'+sector&&x.age<45),q={id:'market:'+d.districtId+':premium',expectedRevision:0,cohortId:c.id,cohortRevision:c.revision};
+  const a=r.applyMarket(d.city,d.districtId,q,owner);districts++;
+  if(!a.ok){assert.equal(a.reason,'no-eligible-improving-vacancy');continue}
+  assert.equal(a.reason,'transfer');assert.equal(a.from,'employed:'+sector);assert.equal(a.to,'employed:8');assert.equal(a.roleKey,'extra:regional-dispatch');
+  assert.equal(a.paid,0);assert.equal(a.confirmedEmployment,false);assert.ok(r.applyMarket(d.city,d.districtId,q,owner).replay);
+  const n=r.read(d.city,d.districtId,owner),g=s.career.groups[0],g2=n.career.groups[0];
+  assert.equal(g2.counts[a.to]-g.counts[a.to],a.count);assert.equal(g.counts[a.from]-g2.counts[a.from],a.count);assert.equal(g.population,g2.population);
+  assert.deepEqual(g.pinned,g2.pinned);assert.equal(n.career.cohorts.reduce((sum,x)=>sum+x.count,0),g.population);
+  if(a.resultCohort!==a.sourceCohort)splits++;people+=a.count;donors.add(a.from);
+ }
+ assert.ok(people>0&&splits>0);assert.equal(donors.size,11);
+ console.log(JSON.stringify({what:'hypothetical premium offer, not measured national mobility',districts,fromIndustries:donors.size,toIndustry:8,modeledTransfers:people,splitCohorts:splits,formalAppointments:0}));
 });
