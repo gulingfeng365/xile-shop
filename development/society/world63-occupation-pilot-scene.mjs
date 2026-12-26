@@ -7,6 +7,7 @@ import {readLocalResidentEvidence} from './world63-occupation-local-identity.mjs
 import {occupationEconomyScope} from './world63-occupation-economy-contract.mjs';
 import {createD1OccupationEconomy} from './world63-occupation-economy-d1.mjs';
 import {openD1DutyPilot,dutyD1Scope} from './world63-occupation-duty-d1.mjs';
+import {multiSceneVersion,roleWorkstation,readMultiSceneConfig} from './world63-occupation-pilot-scene-v2.mjs';
 import {civicWorksite,scheduleIntent} from './world63-occupation-duty-scene.mjs';
 import {region,simulate,width,originY} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -98,7 +99,7 @@ function safeView(s,h,changed={}){
 }
 // Construct protected sources from existing pilot database, not user payload.
 // Caller passes genuine gateway scope and approved economy adapter options.
-export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
+export function createPilotSceneOwner(db,gatewayScope,{economyOptions={},sceneVersion='v1'}={}){
  const {pilotId,epoch}=gatewayScope??{};
  if(!key(pilotId)||!key(epoch)||!epoch.startsWith('synthetic.')||gatewayScope.mode!=='isolated-nonplayer-v1'||!db?.prepare||!db?.batch)throw Error('private pilot scope required');
  const map=getMap(),args=[pilotId,epoch],first=(sql,...v)=>db.prepare(sql).bind(...v).first(),all=async(sql,...v)=>(await db.prepare(sql).bind(...v).all()).results;
@@ -117,12 +118,18 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
   if(!a||a.formal!==false||a.active!==true||!key(a.assignmentId)||a.cid!==id.cid||a.generation!==id.generation||a.identityRevision!==id.revision||a.city!==id.city||!N(a.economyRevision,1)||!Array.isArray(a.shifts)||!N(a.shiftGroup)||!a.site||!a.desk)return null;
   const residence=readLocalResidentEvidence({city:id.city,localId:local}),site=civicWorksite(map,a.site);
   if(!residence.ok||residence.home.plotId!==id.homePlotId||!xy(residence.home.door)||!site||site.city!==id.city||site.room!==a.desk.room||a.desk.source!=='mapped-default-service-point'||a.site.floor!==1||!xy(a.desk.position)||a.desk.position[0]!==420||a.desk.position[1]!==250)return null;
+  let config=null;
+  if(sceneVersion===multiSceneVersion){
+   config=await readMultiSceneConfig(db,gatewayScope);
+   if(!config||config.employerId!==a.employerId)return null;
+   const desk=roleWorkstation(map,a.site,a.roleKey);if(!desk)return null;a.desk=desk;
+  }else if(sceneVersion!=='v1')return null;
   if(!same(h,await head(),headKeys))return null;
   const subject={localId:local,actorIndex:id.actorIndex,cid:id.cid,generation:id.generation,identityRevision:id.revision,assignmentId:a.assignmentId,assignmentRevision:a.assignmentRevision,employerId:a.employerId,employerRevision:a.employerRevision,roleKey:a.roleKey};
-  return {h,id,a,residence,site,subject};
+  return {h,id,a,residence,site,subject,config};
  }
  function existing(raw,k){
-  if(!raw)return null;try{const v=JSON.parse(raw.body);return same(v,k.subject,actorKeys)&&v.seq===raw.seq&&v.city===k.id.city&&xy(v.position)&&Array.isArray(v.segments)&&v.segments.length===3?v:null}catch{return null}
+  if(!raw)return null;try{const v=JSON.parse(raw.body);return same(v,k.subject,actorKeys)&&(k.config?v.sceneVersion===multiSceneVersion:!v.sceneVersion)&&v.seq===raw.seq&&v.city===k.id.city&&xy(v.position)&&Array.isArray(v.segments)&&v.segments.length===3?v:null}catch{return null}
  }
  function initial(k){
   const {id,a,residence,site,h,subject}=k,who=identity(id.id),rest=locate(map,who,residence.routineProof.sampleWorldMs,[],{},false);
@@ -131,7 +138,7 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
   if(!xy(door)||!clear(map,site.room,id.city,a.desk.position))return null;
   const segments=[path(map,residence.home.room,id.city,homeAt,exit),path(map,'street',id.city,residence.home.door,door),path(map,site.room,id.city,exit,a.desk.position)];
   if(segments.some(x=>!x))return null;
-  return {...subject,city:id.city,room:residence.home.room,position:homeAt,segments,seq:0,segment:0,cursor:0,walked:0,waitMs:0,phase:'home-interior',visitedRooms:[residence.home.room],crossedDoors:0,lastReceipt:null};
+  return {...subject,...(k.config?{sceneVersion:multiSceneVersion}:{}),city:id.city,room:residence.home.room,position:homeAt,segments,seq:0,segment:0,cursor:0,walked:0,waitMs:0,phase:'home-interior',visitedRooms:[residence.home.room],crossedDoors:0,lastReceipt:null};
  }
  async function sceneAction(op,request={}){
   const {requestId,selection:local}=request;
@@ -151,7 +158,7 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
    const state=op==='start-commute'?initial(k):current;
    if(!state)return no('no-verified-home-to-work-path');
    const others=await all('SELECT body FROM pop_pilot_scene_state WHERE pilot_id=? AND epoch=? AND local_id!=? AND '+meta,...args,local,...args);
-   if(others.length>1)return no('pilot-size-limit');const other=others.map(x=>JSON.parse(x.body));
+   if(others.length>=(k.config?.capacity??2))return no('pilot-size-limit');const other=others.map(x=>JSON.parse(x.body));
    // The independent pilot contains no external occupants or vehicle simulation;
    // collisions with the other registered pilot actor still hold the motion.
    if(op==='wait-for-shift'&&other.some(x=>x.phase!=='arrived'))return no('other-pilot-actor-is-moving');
@@ -194,7 +201,7 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={}}={}){
     return {...base,source:'protected-pilot-desk',employerId:q.a.employerId,employerRevision:q.a.employerRevision,shiftStart:i.shiftStart,performedAt:q.h.worldMs,proofKey:'desk:'+q.id.actorIndex+':'+i.shiftStart,movement:{...base,source:'protected-scene-motion',kind:'verified-continuous-interior-presence',receiptId:q.v.lastReceipt,noTeleport:true}};
    }
   };
-  return openD1DutyPilot({authorization:dutyD1Scope,scope:dutyD1Scope,db,epochId:epoch,pilotId,map,readers});
+  return openD1DutyPilot({authorization:dutyD1Scope,scope:dutyD1Scope,db,epochId:epoch,pilotId,map,readers,workplaceVersion:sceneVersion});
  }
  async function checkIn(request={}){
   const {selection:local,requestId}=request;
