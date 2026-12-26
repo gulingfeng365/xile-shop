@@ -10,7 +10,7 @@ import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
-import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,formalLocalSceneTileOrigin} from './world63-pop-formal-local-scene.mjs';
+import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,formalLocalSceneTileOrigin,chooseFormalLocalSceneBudget} from './world63-pop-formal-local-scene.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 
 const api='/api/world/world63/society',feed='formal-local-scene';
@@ -113,7 +113,8 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url){
   if(!N(city)||city>=63||!tile||tile.lake||tile.water||tile.network?.tunnel||formalLocalSceneTileOrigin(tile)?.city!==city||
    blocker('street',row.x,row.y,map,true)||pedestrianRoadPlace(tile,row.x,row.y)==='road')return absent('verified-map-viewport-unavailable');
   const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:authority.clock.worldMs,sceneRevision:row.seen,topologyRevision};
-  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope},formalPopSceneAuthority);
+  const visibleTiles=viewport(map,row),budget=chooseFormalLocalSceneBudget(map,[row.x,row.y],visibleTiles);
+  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles,scope,budget},formalPopSceneAuthority);
   if(!scene.ok)return absent(scene.code);
   // Position is only a visual hint. Reject changed life, world, mode or a
   // moved-out viewport rather than returning a stale/remote location.
@@ -124,6 +125,6 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url){
   // No full player/source/position-authority/private data leaves this feed.
   return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',viewportBasis:'authenticated-recent-presence-visual-hint',formalPresence:false,
    viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},
-   scope,checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:scene.modelPlans,entities:scene.entities.filter(q=>q.positionAuthority==='model-visual-only'&&!q.formalPresence),writes:0,addedPopulation:0,actualAttendanceAdded:0});
+   scope,identityBudget:scene.identityBudget,selection:scene.selection,checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:scene.modelPlans,entities:scene.entities.filter(q=>q.positionAuthority==='model-visual-only'&&!q.formalPresence),writes:0,addedPopulation:0,actualAttendanceAdded:0});
  }catch{return unavailable()}
 }
