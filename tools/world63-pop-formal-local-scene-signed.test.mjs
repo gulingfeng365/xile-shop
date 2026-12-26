@@ -21,7 +21,7 @@ test('compiled source owner worker signed HTTP real registered scene read, metho
  assert.equal((await activateGeneratedAdmission(env.XILE_DB,{...q,planHash:p.planHash},A)).ok,true);
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD_CLOCK:{fetch:()=>Response.json({worldMs:now+1000,rate:50,revision:2})}});
  const app=(await import(process.env.FORMAL_SCENE_OWNER_WORKER||'../formal-scene-owner-candidate.mjs')).default;
- const signed=(url=path,method='GET',auth=true,map=true,body)=>app.fetch(new Request(url,{method,headers:{...(auth?{Cookie:'__Host-xile_session='+token}:{}),...(map?{'X-Xile-Map-Mode':'national-63'}:{})},...(body?{body:JSON.stringify(body)}:{})}),env,{waitUntil(){}});
+ const signed=(url=path,method='GET',auth=true,map=true,body)=>app.fetch(new Request(url,{method,headers:{...(auth?{Cookie:'__Host-xile_session='+token}:{}),...(map?{'X-Xile-Map-Mode':'national-63'}:{}),...(body?{'Origin':'https://fixture.invalid','Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),env,{waitUntil(){}});
  assert.equal((await signed(path,'POST')).status,405);assert.equal((await signed(path,'GET',false)).status,401);assert.equal((await signed(path,'GET',true,false)).status,403);assert.equal((await signed(path+'&x=0')).status,400);
  const w=expand(region(simulate(0)),0,()=>{});let result=null,visPosition;
  const write=db.prepare("INSERT INTO society_presence VALUES(?,?,?,?,?,?,?) ON CONFLICT(actor) DO UPDATE SET x=excluded.x,y=excluded.y,seen=excluded.seen");
@@ -29,7 +29,8 @@ test('compiled source owner worker signed HTTP real registered scene read, metho
  for(const ward of wards.filter(x=>x.city===0).slice(0,16)){
   const base=[ward.i*width+420,originY(ward.j)+220];let pt;for(const dx of [0,40,-40,80,-80,120,-120])for(const dy of [0,30,-30,60,-60,100,-100]){
    const c=[base[0]+dx,base[1]+dy];if(!pt&&!blocker('street',c[0],c[1],w,true)&&pedestrianRoadPlace(w.at(...c),...c)!=='road')pt=c}
-  if(!pt)continue;write.run(id,'fixture-alias','street',...pt,0,Date.now());
+  if(!pt)continue;
+  const post=await signed('https://fixture.invalid/api/world/world63/society/presence','POST',true,true,{room:'street',x:pt[0],y:pt[1],vehicle:false});const pj=await post.json();assert.equal(post.status,200,JSON.stringify(pj));assert.equal(typeof pj.alias,'string');assert.equal(db.prepare('SELECT room FROM society_presence WHERE actor=?').get(id).room,'street');
   const before=db.prepare('SELECT total_changes() n').get().n,res=await signed(),j=await res.json();
   assert.equal(res.status,200,JSON.stringify(j));assert.equal(db.prepare('SELECT total_changes() n').get().n,before);
   if(j.available&&j.modelPlans.length){result=j;visPosition=pt;break}
