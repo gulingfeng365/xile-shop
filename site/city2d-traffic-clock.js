@@ -381,7 +381,8 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  if(!best){
   if(!partial)return budgetExpired(pathBudget)?{kind:'pending'}:{kind:'unavailable'};
   const legs=partial.path.map(p=>p.leg);
-  return {kind:'bus-partial',...legs[0],legs,accessProof:partial.path[0].approach,remaining:partial.remaining,walkCandidate:false}
+  return {kind:'bus-partial',...legs[0],legs,accessProof:partial.path[0].approach,remaining:partial.remaining,
+   walkCandidate:false,walkable:false,lastStop:legs.at(-1).to}
  }
  const legs=best.path.map(p=>p.leg);
  const longEgress=best.lastWalk>1700;
