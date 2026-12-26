@@ -1,0 +1,116 @@
+{
+  "sourceBase": "65268b41df899c7050744105fa587412fb50ccf2",
+  "prerequisite": "1c7e231dd7b1145e4ac25756bd72d836102f269d",
+  "actualLiveR536": "991e4f48588aabdc5e1db60eae03dac666617339d76c9b30d50d1fde016912ef",
+  "hypotheticalLots": "e113a19bf18dea9507df26ddde5465ec809fb0194dbcd6426d4ea4ed1c38c1d4",
+  "base": "e113a19bf18dea9507df26ddde5465ec809fb0194dbcd6426d4ea4ed1c38c1d4",
+  "main": "e75c51951a266c4869b6433b42d4a4e8987e56afc37257cb54a222684beee2b2",
+  "stats": {
+    "/city2d-society.js": {
+      "old": "23c52a2f3faae3eb1a78f99ad68d52e58ee051938c8df6a92b9e5e01a32f4d2a",
+      "new": "93723c0e7d917df5dde2f90510eb627c254c0d34b9f5338d1d59093dda3e4c0f"
+    },
+    "/city2d.js": {
+      "old": "e76bcb9d04ee89226cf7cd573bc39f8fe52414d9e24f7c6e1c7c4bb9ffe27e1c",
+      "new": "366a1855708c01383376a0eac1397be237969a0fd11779aac8f60c0cc7845838"
+    },
+    "/open-world.html": {
+      "old": "9367cfb74c9dd549b9e16af7c9816e74f12951030bd0712f98a76f20bdce6584",
+      "new": "27e0754e82a183054b5321f973a5e50f35c294554d6f4a6cd4a40a390f0a2c99"
+    }
+  },
+  "edits": [
+    [
+      4019778,
+      61555,
+      61823
+    ],
+    [
+      3044335,
+      269871,
+      269883
+    ],
+    [
+      2469899,
+      8941,
+      8953
+    ],
+    [
+      2177284,
+      39,
+      150
+    ],
+    [
+      2176859,
+      39,
+      80
+    ],
+    [
+      2167743,
+      9,
+      16
+    ],
+    [
+      2166649,
+      14,
+      21
+    ],
+    [
+      2165976,
+      54,
+      356
+    ],
+    [
+      2150635,
+      57,
+      88
+    ],
+    [
+      2149264,
+      58,
+      94
+    ],
+    [
+      2142762,
+      29,
+      9811
+    ],
+    [
+      2119867,
+      9,
+      19
+    ],
+    [
+      2118099,
+      29,
+      39
+    ],
+    [
+      2116979,
+      544,
+      1037
+    ],
+    [
+      2107849,
+      215,
+      400
+    ]
+  ],
+  "modules": [
+    "rescue-depot-bays-runtime.mjs",
+    "formal-household-economy.mjs",
+    "pop-c38-formal-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "worker.js",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-formal-generated-runtime.mjs",
+    "pop-formal-legacy-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs"
+  ],
+  "deployment": false,
+  "approvalRequired": true
+}
