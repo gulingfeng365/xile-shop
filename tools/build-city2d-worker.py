@@ -133,6 +133,8 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
         content=content.replace(marker,marker[:-1]+' data-world63-private-motion-pilot>',1)
     encoded = gzip.compress(content.encode(), mtime=0)
     assets['/' + name.replace('city-lab-', 'city2d-')] = base64.b64encode(encoded).decode()
+# Independent read-only formal population panel module used by the occupation directory.
+assets['/city2d-formal-population-panel.js']=base64.b64encode(gzip.compress((site / 'city2d-formal-population-panel.js').read_text().encode(),mtime=0)).decode()
 if args.world63_motion_pilot_assets:
     for pilot_name in ('city2d-confirmed-bus.js', 'city2d-private-motion-ui.js', 'city2d-isolated-lake-ui.js', 'city2d-isolated-login-ui.js'):
         pilot_client=(site / pilot_name).read_text()

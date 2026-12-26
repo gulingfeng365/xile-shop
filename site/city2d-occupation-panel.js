@@ -1,4 +1,5 @@
 import {additionalOccupationCatalog} from './city2d-occupation-catalog.js';
+import {mountFormalPopulationPanel} from './city2d-formal-population-panel.js?v=world63-formal-pop-v1';
 // Read-only occupation directory. Browser labels cannot create a roster,
 // approve an application or turn a modeled headcount into formal employment.
 export const occupationReadoutSchema='world63-occupation-readout-v1';
@@ -166,6 +167,7 @@ export function createOccupationDirectory(){
   select.onchange=()=>{state.selected=select.value;show()};
   filter();
   cityDetail(doc,host,params,state);
+  if(officialOnly)mountFormalPopulationPanel(host,{guard:()=>host.isConnected&&host.closest('details')?.open!==false&&host.closest('dialog')?.open!==false});
   // Keep the user's search, selected row and cursor across periodic host draws.
   return {input,select,updateSnapshot(packet){
    snapshot=normalize(packet);ext=occupationChoices(industries,snapshot);filter();
