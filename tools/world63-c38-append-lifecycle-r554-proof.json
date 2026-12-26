@@ -1,0 +1,83 @@
+{
+  "currentBase": "R554 (R556 main and QA scope unchanged by module swap)",
+  "oldC38Sha": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+  "newC38Sha": "be9519a3d195a3eab461d9368c19a35199479ab8fa453d6de82a3724e8252921",
+  "runtimeSource": "development/society/pop-c38-formal-runtime.mjs",
+  "scenePreserveSha": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+  "guardHashes": [
+    {
+      "name": "society_pop_generated_member_admit_guard",
+      "kind": "actual-prior",
+      "canonicalLength": 493,
+      "sha256": "48b89406edd533dbf60bc000d1027b27bac39d331140831cb1b83d71ead1b66e"
+    },
+    {
+      "name": "world63_c38_alias_index_guard",
+      "kind": "actual-prior",
+      "canonicalLength": 2132,
+      "sha256": "f1efd43a5d9b55e8120e65159c6e10f5c32b5abaf2c270bec27dede45721111a"
+    },
+    {
+      "name": "world63_formal_motion_guard",
+      "kind": "actual-prior",
+      "canonicalLength": 2986,
+      "sha256": "ef8b7b069a011133400c347e80f9cc62ef6c7f57accacce8a24a908d89553013"
+    },
+    {
+      "name": "society_pop_generated_member_admit_guard",
+      "kind": "replace",
+      "canonicalLength": 2869,
+      "sha256": "58514aee9c19ec7ee07dafc85e1c30700a636a34e335f4be46128c5bafa203eb"
+    },
+    {
+      "name": "world63_c38_alias_index_guard",
+      "kind": "replace",
+      "canonicalLength": 5370,
+      "sha256": "667afe96e8b878fe20e5ad31716c2303aeb9dd21c8e2c92b06260e7366c1fbe8"
+    },
+    {
+      "name": "world63_formal_motion_guard",
+      "kind": "replace",
+      "canonicalLength": 6849,
+      "sha256": "3ea927ecd859a02013d4f6170f301c8effe24484aceca6d48f555538deba490b"
+    },
+    {
+      "name": "society_pop_append_legacy_reserved_cid_guard",
+      "kind": "add",
+      "canonicalLength": 917,
+      "sha256": "400ca9785b88a4f825c302e055e580f4bdfa92158fc020e45d928e1a62d334dc"
+    },
+    {
+      "name": "society_pop_append_external_member_reserved_cid_guard",
+      "kind": "add",
+      "canonicalLength": 1013,
+      "sha256": "9fe76d863f4d12bb9407fe9475498452a5cbb0dcf9d888bd40e5b1e360e17c41"
+    }
+  ],
+  "candidateSQL": "development/society/world63-pop-formal-append-lifecycle-candidate.sql",
+  "rollbackSQL": [
+    "development/society/world63-pop-formal-append-lifecycle-rollback-r553.sql",
+    "development/society/world63-pop-formal-append-lifecycle-rollback-causal-millis.sql"
+  ],
+  "requiresAppendDataLayer": true,
+  "requiresUnifiedRuntime": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3",
+  "nativeD1": {
+    "pass": true,
+    "fullComplement24400000": true,
+    "productionOldRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
+    "productionAllocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "syntheticSourceOnly": true,
+    "oldIdentityEqual": true,
+    "newStablePnAndCid": true,
+    "rankAndWrongCidDenied": true,
+    "unactivatedAndRevocationRaceDenied": true,
+    "actualSparseMaterialization": true,
+    "replay": true,
+    "sceneGuardBeforeAfterActivationAndRevocation": true,
+    "unknownExternalCidGuard": true,
+    "productionWrites": 0
+  },
+  "packedProjectionTest": "1/1 pass, additive unified resident only; original signed count600k preserved",
+  "actualProductionSourcePreflight": "3 original triggers match normalized actual preflight exactly, 2 additional triggers absent; do not execute unless approved and current scope reverified",
+  "formalWebsiteAcceptance": "pending controlled root release and actual read/owner actions; scene sampling remains old module"
+}
