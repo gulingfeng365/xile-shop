@@ -93,11 +93,14 @@ const intake=[
 ];
 export const healthTeam=Object.freeze(intake.map(([roleKey,localId,homePlotId,xy],slot)=>
  Object.freeze({roleKey,localId,homePlotId,slot,xy:Object.freeze(xy),startMinute:450+slot*3})));
+// The managed D1 catalog may expose this reserved table on fresh databases.
+// Never inspect its contents or allow unknown tables with a similar name.
+export const managedHealthTable=`(type='table' AND name='_cf_KV' AND replace(replace(sql,char(10),''),' ','')='CREATETABLE_cf_KV(keyTEXTPRIMARYKEY,valueBLOB)WITHOUTROWID')`;
 export const healthMarker=`(SELECT count(*) FROM pop_pilot_meta)=1
  AND EXISTS(SELECT 1 FROM pop_pilot_meta WHERE pilot_id='trial-health-city1'
  AND epoch='synthetic.pop.health.city1.v1' AND mode='isolated-nonplayer-v1')
  AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view')
- AND lower(name) NOT GLOB 'sqlite_*' AND lower(name)!='_cf_metadata'
+ AND lower(name) NOT GLOB 'sqlite_*' AND lower(name)!='_cf_metadata' AND NOT ${managedHealthTable}
  AND lower(name) NOT IN ('pop_pilot_meta','pop_pilot_duty_head','pop_pilot_duty_binding','pop_pilot_duty_receipt',
  'pop_pilot_identity_proofs','pop_pilot_identity_records','pop_pilot_identity_receipts','pop_pilot_identity_attested',
  'pop_pilot_identity_employable','pop_pilot_economy_head','pop_pilot_economy_receipts','pop_pilot_economy_assert',

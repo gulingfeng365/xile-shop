@@ -21,6 +21,10 @@ test('rural clinic and hospital planning never grant employment, capacity, crede
 });
 test('hospital team, physical appointment, one visit, 4-hour payroll, durable across reopen',async t=>{
  const f=healthFixture(t);
+ f.sql.exec(`CREATE TABLE _cf_KV (
+        key TEXT PRIMARY KEY,
+        value BLOB
+      ) WITHOUT ROWID`);
  const seeded=pass(await initializeHealthService(f.db,healthOperator));
  assert.deepEqual([seeded.unemployed,seeded.hired,seeded.services,seeded.paid],[11,0,0,0]);
  const one=(q,...args)=>f.sql.prepare(q).get(...args);
@@ -133,4 +137,14 @@ test('closed by default, no cross-origin, legacy, alias, partial schema or unapp
  partial.sql.exec('DROP TABLE pop_pilot_health_opening');
  assert.equal((await initializeHealthService(partial.db,healthOperator)).ok,false);
  assert.equal(partial.sql.prepare('SELECT count(*) n FROM pop_pilot_identity_proofs').get().n,0);
+});
+
+test('only the reserved managed D1 definition may accompany an empty service trial',async t=>{
+ for(const sql of ['CREATE TABLE _cf_KV(uid TEXT)', 'CREATE VIEW _cf_KV AS SELECT 1',
+   'CREATE TABLE _cf_KV_extra(key TEXT PRIMARY KEY,value BLOB) WITHOUT ROWID']){
+  const f=healthFixture(t);
+  f.sql.exec(sql);
+  assert.equal((await initializeHealthService(f.db,healthOperator)).ok,false);
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM pop_pilot_identity_proofs').get().n,0);
+ }
 });

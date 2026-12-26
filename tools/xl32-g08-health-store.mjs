@@ -2,7 +2,7 @@
 // unbound fresh D1 handle. This file has no network or deployment code.
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {healthScope} from '../development/society/world63-health-service-plan.mjs';
+import {healthScope,managedHealthTable} from '../development/society/world63-health-service-plan.mjs';
 import {initializeHealthService,healthOperator} from '../development/society/world63-health-service-bootstrap.mjs';
 import {createHealthService} from '../development/society/world63-health-service-owner.mjs';
 const files=['occupation-pilot-identity-d1','occupation-economy-pilot','occupation-duty-d1','occupation-pilot-scene',
@@ -27,7 +27,7 @@ export async function initializeStore(db){
  if(!db?.prepare||!db?.batch)throw Error('dedicated D1 required');
  // Reject any existing app, including the old deployed doctor/teacher trials.
  const objects=await db.prepare(`SELECT count(*) AS n FROM sqlite_master
-  WHERE lower(name) NOT GLOB 'sqlite_*' AND lower(name)!='_cf_metadata'`).first();
+  WHERE lower(name) NOT GLOB 'sqlite_*' AND lower(name)!='_cf_metadata' AND NOT ${managedHealthTable}`).first();
  if(objects?.n!==0)throw Error('fresh empty health database required');
  const statements=healthSchema().map(q=>db.prepare(q));
  const {pilotId,epoch,mode}=healthScope;
