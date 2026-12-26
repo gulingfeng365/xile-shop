@@ -6,7 +6,7 @@ import {seats} from './city2d-nation-data.js';
 import {mapCities} from './city2d-cities.js';
 
 export const LEGACY_BLOCK_POPULATION=19;
-export const SCENE_RESIDENT_CAP=19;
+export const SCENE_RESIDENT_CAP=48;
 const DAY=86400000;
 
 function hash(text){
@@ -58,6 +58,24 @@ export function blockResidentCount(i,j){
  return LEGACY_BLOCK_POPULATION;
 }
 
+// Keep all original slots and deterministically sample the remaining
+// existing analytical district population; no new formal residents.
+export function sceneResidentSlots(i,j,requested=LEGACY_BLOCK_POPULATION){
+ const population=blockResidentCount(i,j);
+ if(!population)return [];
+ const base=Math.min(population,LEGACY_BLOCK_POPULATION,requested);
+ const n=requested===LEGACY_BLOCK_POPULATION&&national?Math.min(population,SCENE_RESIDENT_CAP,base+Math.ceil((population-base)*.18)):Math.min(population,SCENE_RESIDENT_CAP,requested);
+ const ids=Array.from({length:base},(_,k)=>k);
+ const additional=n-base,rest=population-base;
+ for(let k=0;k<additional;k++)ids.push(base+Math.floor((k+.5)*rest/additional));
+ return ids
+}
+export function sceneOccasionalSlots(area){
+ const n=settlementIntermittentCount(area);
+ if(!n)return [];
+ const cap=Math.min(n,18,Math.max(5,Math.ceil(n*.36)));
+ return Array.from({length:cap},(_,k)=>Math.floor((k+.5)*n/cap))
+}
 export function isStudentSlot(area,slot){
  if(!national||!area||slot<LEGACY_BLOCK_POPULATION)return false;
  if(slot>=settlementRegularCount(area))return false;

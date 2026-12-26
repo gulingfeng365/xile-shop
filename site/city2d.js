@@ -1254,7 +1254,7 @@ function combatStreetTargets(){
   if(!target?.id||seen.has(target.id)||![target.x,target.y].every(Number.isFinite))return;
   seen.add(target.id);targets.push(target);
  };
- for(const p of crowd)add({id:p.id,x:p.x,y:p.y,child:!!p.child,job:p.job,name:p.name,police:/警/.test(p.job||p.name||'')});
+ for(const p of crowd)if(interactiveNpc(p))add({id:p.id,x:p.x,y:p.y,child:!!p.child,job:p.job,name:p.name,police:/警/.test(p.job||p.name||'')});
  const data=society?.tradeSnapshot?.(),now=society?.sceneTime?.()??0,place=roomKey();
  const peers=online?.nearby?.()||[];
  const patrols=[...peers.map(p=>p.enforcement),...(data?.npcPolicing||[]),data?.me?.armory?.case].filter(c=>c&&(!c.room||c.room===place||c.room==='street')&&!inCustody(c));
@@ -1345,7 +1345,7 @@ function resolveVehicleImpacts(now){
  if(!world63OwnerPlay||indoor()||car){lastVehiclePose.clear();return}
  // The render pass applies the accumulated knockback to each fresh street
  // pose. Test that same position without mutating the crowd a second time.
- const people=crowd.map(p=>{
+ const people=crowd.filter(interactiveNpc).map(p=>{
   const offset=impactOffsets.get(p.id);
   return {id:p.id,x:p.x+(offset?.x??0),y:p.y+(offset?.y??0),base:p};
  });
@@ -1964,6 +1964,10 @@ function update(dt){
   canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)
 }
 let size,cam,lastTick,lastPaint='',crowd=[],aimSubjects=[],staggerUntil=0;
+// Newly expanded local street models are visual pedestrians only. Keep
+// their collision silhouettes, but never treat them as an authoritative
+// person, witness, conversation, transaction or equipment target.
+const interactiveNpc=p=>!!p&&!p.modelOnly;
 const clamp=(n,min,max)=>min>max?(min+max)/2:Math.max(min,Math.min(max,n));
 function resize(){
   const {width:w,height:h}=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
@@ -2810,7 +2814,8 @@ function draw(t){
     memory.kind==='shot'?'我见过这里发生枪击，那之后一直很留意周围。':'店里的人还记得那次失窃。';
   }
   for(const p of players)if(p.dispute)stimuli.push(p.dispute);
-  const talking=witnesses.update(crowd,stimuli,t,walkable,place);
+  const interactivePeople=crowd.filter(interactiveNpc);
+  const talking=witnesses.update(interactivePeople,stimuli,t,walkable,place);
   for(const police of patrols){
    const officer=clearPolicePose(officerAt(police,now));
    talking.unshift({...officer,speech:'警察，请停下配合。'});
@@ -2819,10 +2824,10 @@ function draw(t){
   if(lesson?.line&&lesson.response==='confront'&&lesson.elapsed>4&&lesson.elapsed<10)
    talking.push({...crowd[0],speech:'都冷静一下，别动手！'});
   canvas.dataset.witnesses=talking.length;
-  daily.reactions(crowd,players,talking,t);
+  daily.reactions(interactivePeople,players,talking,t);
   if(canvas.dataset.inviter)delete canvas.dataset.inviter;
   if(!talking.length&&!stimuli.length&&!paused()&&!car&&!cab&&data&&!indoor()){
-   const host=crowd.find(p=>p.activity&&Math.abs(p.x-x)<130&&Math.abs(p.y-y)<95&&
+   const host=interactivePeople.find(p=>p.activity&&Math.abs(p.x-x)<130&&Math.abs(p.y-y)<95&&
     !p.gesture&&Math.hypot(p.x-x,p.y-y)<141&&streetInvite(p,data.me,now));
    if(host){
     const offer=streetInvite(host,data.me,now);
@@ -2831,11 +2836,11 @@ function draw(t){
    }
   }
   canvas.dataset.reaction=[...new Set(talking.map(p=>p.gesture))].join(',');
-  if(!stimuli.length&&!lesson?.line)daily.ambient(crowd,now,talking,t,x,y);
+  if(!stimuli.length&&!lesson?.line)daily.ambient(interactivePeople,now,talking,t,x,y);
   nearbyPerson=null;
   if(!car&&!cab&&!bridgeRide&&!paused()&&!path.length&&!scene&&!near()){
    let best=58;
-   for(const p of crowd){
+   for(const p of interactivePeople){
     const d=Math.hypot(p.x-x,p.y-y);
     // The grocery buyer stands by the starting gate. Passing neighbours
     // must not steal the E prompt while approaching this fixed contact.
@@ -2877,7 +2882,7 @@ function draw(t){
    const limp=persist?.injury==='major'?.4:persist?.injury==='minor'?.65:1;
    if(world63OwnerPlay&&!indoor()&&Math.abs(u-x)<=570&&Math.abs(v-y)<=570)
     (Math.abs(u-x)<225&&Math.abs(v-y)<225?roadWalkers:outerCrossings).push({x:u,y:v,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',id:p.id,level:'surface'});
-   aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
+   if(interactiveNpc(p))aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});
    const screenX=cam.sx+((u-x)*Math.cos(cam.a)-(v-y)*Math.sin(cam.a))*scale;
    const screenY=cam.sy+((u-x)*Math.sin(cam.a)+(v-y)*Math.cos(cam.a))*scale*cam.pitch;
    if(screenX< -70*scale||screenX>w+70*scale||screenY< -10*scale||screenY>h+80*scale)continue;
@@ -3558,6 +3563,7 @@ function routineOptions(p){
 }
 
 function greet(p){
+  if(!interactiveNpc(p))return;
   stop();clearInput();
   const avatar=p.avatar||residentProfile(p.id,society.residentAgeTime(),p.child,p.schoolStage);
   const title=$('title');
@@ -3684,7 +3690,7 @@ canvas.onclick=e=>{
   if(armory.holdingCombat?.()||armory.mapTapIntent?.()==='aim'){armory.choose([a,b]);if(a>=x)dir=1;else dir=-1;return}
   if(armory.aiming()){armory.choose([a,b]);if(armory.canUse())return}
   let person,closest=Infinity;
-  for(const p of crowd){
+  for(const p of crowd.filter(interactiveNpc)){
    const [u,v]=rotate(a-p.x,b-p.y,cam.a);
    const vertical=v*cam.pitch;
    if(Math.abs(u)>=14||vertical< -36||vertical>2)continue;
@@ -9490,7 +9496,7 @@ function cabinetId(){
  const lot=world.venues.get(locationId);return lot.city*12+lot.sector
 }
 function neighbors(){
- const list=crowd.slice();
+ const list=crowd.filter(interactiveNpc);
  if(inStore())for(const [u,v,p] of npc)list.push({id:p.uid,x:u,y:v,name:p.name,job:p.role});
  if(inMetro())for(const [i,[u,v]] of metroRidersAt(roomKey()).entries())
   list.push({id:'rider-'+i,x:u,y:v,name:'乘客'+(i+1),job:'乘客'});
@@ -9681,7 +9687,7 @@ const armory=armoryUI({
  combatViewport:()=>cam?{left:cam.left,right:cam.right,top:cam.top,bottom:cam.bottom}:null,
  combatTargets:()=>{
   const targets=[];
-  for(const p of crowd){
+  for(const p of crowd.filter(interactiveNpc)){
    targets.push({
     id:p.id,x:p.x,y:p.y,child:!!p.child,nurse:!!p.nurse,attendant:!!p.attendant,job:p.job,
     sidearm:p.sidearm||null,hostile:!!p.sidearm,peaceful:!p.sidearm,kind:p.sidearm?'hostile':'civilian'
@@ -9946,7 +9952,7 @@ function tryStreetCarjack(){
 }
 function tryStreetRobbery(){
  if(inDetention())return {error:'当前处于羁押状态，暂不可使用武器或装备。'};
- const npc=nearbyRobberyTarget(crowd,x,y);
+ const npc=nearbyRobberyTarget(crowd.filter(interactiveNpc),x,y);
  if(!npc)return {error:'请先走到附近的街坊身旁，再选择抢劫。'};
  const result=resolveRobbery({npc,now:performance.now(),memory:robberyMemory,immune:!!society?.tradeSnapshot()?.me?.armory?.gear?.worn?.immunity,seed:(npc?.x||0)+(npc?.y||0)});
  if(result.wanted)void society?.compete({type:'armory',op:'streetCrime',kind:'robbery',amount:result.amount||20,success:!!result.ok,message:result.message});

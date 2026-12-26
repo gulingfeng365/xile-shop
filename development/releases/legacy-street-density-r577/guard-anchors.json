@@ -1,0 +1,58 @@
+[
+  [
+    "let size,cam,lastTick,lastPaint='',crowd=[],aimSubjects=[],staggerUntil=0;",
+    "let size,cam,lastTick,lastPaint='',crowd=[],aimSubjects=[],staggerUntil=0;\n// Newly expanded local street models are visual pedestrians only. Keep\n// their collision silhouettes, but never treat them as an authoritative\n// person, witness, conversation, transaction or equipment target.\nconst interactiveNpc=p=>!!p&&!p.modelOnly;"
+  ],
+  [
+    "for(const p of crowd)add({id:p.id,x:p.x,y:p.y,child:!!p.child,job:p.job,name:p.name,police:/警/.test(p.job||p.name||'')});",
+    "for(const p of crowd)if(interactiveNpc(p))add({id:p.id,x:p.x,y:p.y,child:!!p.child,job:p.job,name:p.name,police:/警/.test(p.job||p.name||'')});"
+  ],
+  [
+    " const people=crowd.map(p=>{\n  const offset=impactOffsets.get(p.id);",
+    " const people=crowd.filter(interactiveNpc).map(p=>{\n  const offset=impactOffsets.get(p.id);"
+  ],
+  [
+    "const talking=witnesses.update(crowd,stimuli,t,walkable,place);",
+    "const interactivePeople=crowd.filter(interactiveNpc);\n  const talking=witnesses.update(interactivePeople,stimuli,t,walkable,place);"
+  ],
+  [
+    "daily.reactions(crowd,players,talking,t);",
+    "daily.reactions(interactivePeople,players,talking,t);"
+  ],
+  [
+    "const host=crowd.find(p=>p.activity&&",
+    "const host=interactivePeople.find(p=>p.activity&&"
+  ],
+  [
+    "daily.ambient(crowd,now,talking,t,x,y);",
+    "daily.ambient(interactivePeople,now,talking,t,x,y);"
+  ],
+  [
+    "   for(const p of crowd){\n    const d=Math.hypot(p.x-x,p.y-y);",
+    "   for(const p of interactivePeople){\n    const d=Math.hypot(p.x-x,p.y-y);"
+  ],
+  [
+    "aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});",
+    "if(interactiveNpc(p))aimSubjects.push({x:u,y:v,height:p.child?26:33,original:originalPositions.get(p.id)});"
+  ],
+  [
+    "  for(const p of crowd){\n   const [u,v]=rotate(a-p.x,b-p.y,cam.a);",
+    "  for(const p of crowd.filter(interactiveNpc)){\n   const [u,v]=rotate(a-p.x,b-p.y,cam.a);"
+  ],
+  [
+    "function greet(p){\n  stop();clearInput();",
+    "function greet(p){\n  if(!interactiveNpc(p))return;\n  stop();clearInput();"
+  ],
+  [
+    " const list=crowd.slice();",
+    " const list=crowd.filter(interactiveNpc);"
+  ],
+  [
+    "  const targets=[];\n  for(const p of crowd){",
+    "  const targets=[];\n  for(const p of crowd.filter(interactiveNpc)){"
+  ],
+  [
+    "nearbyRobberyTarget(crowd,x,y)",
+    "nearbyRobberyTarget(crowd.filter(interactiveNpc),x,y)"
+  ]
+]
