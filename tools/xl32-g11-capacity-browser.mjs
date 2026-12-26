@@ -17,8 +17,27 @@ try{
 }finally{rmSync(dir,{recursive:true,force:true})}
 const fixture=readFileSync('development/releases/formal-workforce-capacity-r594/chromium-fixture-test.mjs','utf8')
 const data=JSON.parse(fixture.slice(fixture.indexOf('response=')+9,fixture.indexOf(',script=')))
+// Replay the checked-in handler test against the shipped auxiliary module.
+// Preserve the original SQLite ownership, HTTP method and zero-write assertions.
+function nativeResponses(){
+ const cwd='development/society'
+ const test=readFileSync(cwd+'/world63-formal-workforce-capacity-runtime.test.mjs','utf8')
+ const runtime='./pop-formal-workforce-capacity-runtime.mjs'
+ const input=test.replace('./world63-formal-workforce-capacity-runtime.mjs',runtime)
+  .replace('let own=await r.json();',`let own=await r.json();
+   const denied=await fetchFormalWorkforceCapacity(req('&city=0'),e,auth(null))
+   assert.equal(denied.status,401)
+   console.log('CAPACITY '+JSON.stringify({public:a,owned:own,denied:await denied.json()}));
+  `)
+ assert(input.includes(runtime)&&input.includes('CAPACITY '))
+ const out=execFileSync(process.execPath,['--input-type=module'],{input,cwd,encoding:'utf8'})
+ const samples=JSON.parse(out.split('\n').find(line=>line.startsWith('CAPACITY ')).slice(9))
+ assert.equal(samples.public.all.units,3)
+ return samples
+}
+const native=nativeResponses()
 const browser=await chromium.launch({executablePath:process.env.XILE_CHROMIUM_BINARY,args:['--no-sandbox']})
-async function verify(source,width,height){
+async function verify(source,width,height,samples=data){
  const legacy=source===base,errors=[]
  const page=await browser.newPage({viewport:{width,height},isMobile:width<600,hasTouch:true})
  page.setDefaultTimeout(3600)
@@ -33,10 +52,10 @@ async function verify(source,width,height){
    industries:Array.from({length:12},(_,i)=>({name:'行业'+i})),firmKey:'0',state:{},
    fetcher:(url,opts)=>new Promise(done=>{
     if(opts.method&&opts.method!=='GET')throw Error('write')
-    calls.push(ok=>done({ok,status:ok?200:401,json:async()=>ok?data[url.includes('firm=')?'owned':'public']:null}))
+    calls.push(ok=>done({ok,status:ok?200:401,json:async()=>ok?data[url.includes('firm=')?'owned':'public']:data.denied??null}))
    })}
   appendFormalWorkforceCapacity(document.querySelector('main'),settings)
- },data)
+ },samples)
  const reply=async(i,ok=true)=>{
   await page.waitForFunction(i=>calls.length>i,i)
   await page.evaluate(([i,ok])=>calls[i](ok),[i,ok])
@@ -59,11 +78,11 @@ async function verify(source,width,height){
  await page.getByLabel('正式岗位统计范围').selectOption('city')
  assert.equal(await rows(),legacy?12:0)
  assert.equal(await hasOwner(),legacy)
- console.log({legacy,width,after401:await rows(),ownerVisible:await hasOwner()})
+ console.log({legacy,width,units:samples.public.all.units,after401:await rows(),ownerVisible:await hasOwner()})
  if(!legacy){
   await reload()
   await reply(3)
-  assert((await page.locator('body').innerText()).includes('实际单位 15'))
+  assert((await page.locator('body').innerText()).includes('实际单位 '+samples.public.selectedCity.units))
   await owner()
   await toggle()
   await toggle()
@@ -87,6 +106,7 @@ async function verify(source,width,height){
  await page.close()
 }
 try{
- await verify(base,320,568)
+ await verify(base,320,568,native)
+ await verify(fixed,390,844,native)
  for(const [w,h] of [[320,568],[390,844],[1280,800]])await verify(fixed,w,h)
 }finally{await browser.close()}
