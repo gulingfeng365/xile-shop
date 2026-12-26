@@ -5,10 +5,12 @@ import {readFormalPublicDutyPlan,readFormalPublicDutyStatus,formalPublicDutyAuth
 import {readLegacyNpcRegistryIdentity,legacyNpcRegistryAuthority} from './world63-pop-formal-legacy-registry.mjs';
 import {readFormalPopMember,readFormalPopDurableCounts,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
+import {readGeneratedAdmissionCounts,generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
 import {towns} from '../../site/city2d-jobs.js';
 export const municipalDutyReadAuthority=Symbol('formal municipal bounded server read');
 const nat=n=>Number.isSafeInteger(n)&&n>=0,positive=n=>nat(n)&&n>0,key=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=128;
 const get=(db,s,...a)=>db.prepare(s).bind(...a).first();
+const hash=async a=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(a)))),x=>x.toString(16).padStart(2,'0')).join('');
 const actualRole=a=>a&&key(a.employerId)&&nat(a.sector)&&a.sector<12&&key(a.roleKey)&&key(a.assignmentId);
 export function municipalDutyRequest(url){
  const xs=url.searchParams.getAll('city'),s=xs[0];
@@ -37,13 +39,17 @@ async function sourceSlot(db,q,roleKey,title,{readLatestMotionReceiptId,readVeri
  if(!l?.formalIdentityVerified)return slot;
  const m=await get(db,`SELECT ordinal FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND source_kind='legacy-npc' AND source_key=? AND cid=? AND generation=?`,q.epochId,q.epochAt,String(index),l.registeredCid,l.registeredGeneration);
  const planQ={epochId:q.epochId,epochAt:q.epochAt,index,expectedWorldVersion:q.worldVersion,worldMs:q.processedMs};
- const plan=await readFormalPublicDutyPlan(db,planQ,formalPublicDutyAuthority);
+ const hasCurrentMotionOwner=typeof readLatestMotionReceiptId==='function'&&typeof readVerifiedMotion==='function';
+ const plan=hasCurrentMotionOwner?await readFormalPublicDutyPlan(db,planQ,formalPublicDutyAuthority):{ok:false};
  if(!m)return {...slot,identity:'legacy-source-registered',employment:'ordinal-unassociated',mappedWorksite:plan.ok===true};
  const member=await readFormalPopMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:m.ordinal},formalPopDurableAuthority);
  if(!member||member.registeredCid!==l.registeredCid||member.registeredGeneration!==l.registeredGeneration)return {...slot,identity:'legacy-source-registered',employment:'identity-member-unverified'};
  const status=projectMunicipalMemberState(member);
  const {sector:privateSector,...safeStatus}=status;let out={...slot,...safeStatus,roleKey,title,mappedWorksite:plan.ok===true};
- if(status.employment==='appointed'&&(!plan.ok||!plan.appointmentVerified))return {...out,employment:'assignment-not-this-verified-slot',attendance:'unknown'};
+ const employerId='formal-unit:'+await hash([q.epochId,q.epochAt,String(q.city*12)]);
+ const assignmentId='formal-fixed-job:'+await hash([q.epochId,q.epochAt,String(index),l.registeredCid,l.registeredGeneration,employerId,roleKey]);
+ const a=member.current?.occupation,d=member.current?.attendance,expectedSite='district-'+q.city+'-0:1/base-'+(roleKey==='base:1'?1:2);
+ if(status.employment==='appointed'&&(!a||a.employerId!==employerId||a.assignmentId!==assignmentId||a.roleKey!==roleKey||a.sector!==0||d&&d.siteId!==expectedSite))return {...out,employment:'assignment-not-this-verified-slot',attendance:'unknown'};
  // Only a real internal motion owner can locate an actual latest receipt.
  // No callback/receipt means no call, not a guessed receipt or fake zero.
  if(plan.ok&&plan.appointmentVerified&&status.attendance==='recorded-on-duty-location-unknown'&&
@@ -67,12 +73,14 @@ export async function readAuthorizedMunicipalDutyCoverage(db,q,readers={},author
   const epoch=await readWorld63Epoch(db);if(!epoch||q.epochId&&q.epochId!==epoch.request_id||q.epochAt!==undefined&&q.epochAt!==epoch.world_ms||(await actorAt(db,q))?.ok!==1)return null;
   const exact={...q,epochId:epoch.request_id,epochAt:epoch.world_ms};
   const counts=await readFormalPopDurableCounts(db,exact,formalPopDurableAuthority);
+  const range=await readGeneratedAdmissionCounts(db,exact,generatedAdmissionAuthority);
+  if(range&&counts&&range.generatedStateMaterialized!==counts.generatedMaterialized)return null;
   const slots=await Promise.all([sourceSlot(db,exact,'base:1','政务受理',readers),sourceSlot(db,exact,'base:2','材料审核',readers)]);
   const after=await readWorld63Epoch(db);
   if(after?.request_id!==epoch.request_id||after.world_ms!==epoch.world_ms||(await actorAt(db,q))?.ok!==1)return null;
   return {city:q.city,worldVersion:q.worldVersion,processedMs:q.processedMs,source:'formal-municipal-bounded-role-read-v1',
    slots,verifiedAtWorkstation:slots.filter(s=>s.confirmedOnDuty===true).length,actualNpcOnDuty:null,
    national:{persistedMaterialized:counts?.materialized??null,persistedGenerated:counts?.generatedMaterialized??null,
-    rangeAdmitted:null,registeredEmployment:null,registeredAttendance:null},registeredIdentityDoesNotImplyEmployment:true,addedPopulation:0};
+    rangeAdmitted:range?.generatedRangeAdmitted??null,registeredEmployment:null,registeredAttendance:null},registeredIdentityDoesNotImplyEmployment:true,addedPopulation:0};
  }catch{return null}
 }

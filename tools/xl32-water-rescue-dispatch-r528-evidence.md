@@ -1,0 +1,6 @@
+# R528 signed native exact Worker proof (isolated)
+- Official Git c36d56f51e54875d83e533c9574e29cfd3d2ec28, main c9b21f7c031cde4fc77c77f55d72718fc503079a6d4a7d66f8339da8ab141e8e.
+- Exact candidate aa12a32530fda12e9a51e5ff89fa39da6cf760de3255fb7def0db9f732f8d3f7. All ten Cloudflare module SHA256s checked; full delta 342949 JSON characters via truncate:false, no truncation marker, descending original offsets, final hash checked natively; 186/189 assets identical, two UI changes and one cache edge.
+- Native Node24 vm.SourceTextModule executes exact ten modules, signed actual Request handlers and disposable SQLite; 1/1 PASS, exit 0. Existing separate formal registered flatbed rental, transport employment fixture (not live hiring), signed GET identity scope, exclusive claim, wrong role/scope and stale movement denied, actual mapped dry presence checkpoints, arrival, owner sees correct state without responder UID, wet position/condition and both deposits unchanged, release returns waiting. No fake recovery or payment.
+- Prior R526 attempt stopped before HTTP due returned delta truncation. R528 full connector output and native candidate hash verified; no reuse of truncated artifact.
+- Formal website/browser acceptance remains separate. Root integrator owns publication.

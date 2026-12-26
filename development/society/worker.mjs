@@ -1,6 +1,6 @@
+import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
-import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
@@ -69,11 +69,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;
    if(!scope||scope!==command.scope)throw new RuleError('请核对正式角色及登记车辆');
   }
-  if(municipalAction(command)){
-   if(!env[existingWorld63])throw new RuleError('本环境未开放市政正式窗口');
-   const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
-   if(!scope||scope!==command.scope)throw new RuleError('正式角色已变化，请重新核对办件');
-  }
+  if(municipalAction(command)){const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;if(!scope||scope!==command.scope)throw new RuleError('正式角色已变化，请重新核对办件');}
   if(env[existingWorld63]&&command?.type==='homeMarket'){
    const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
    if(!scope||scope!==command.scope)throw new RuleError('角色已变化，请重新核对住房报价')
@@ -122,7 +118,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(rotation.rotated)continue;
     }
     let at,peers;
-    if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+    if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     if(command.type==='highwayJourney')at=await query("SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.angle') AS heading FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?",user,Date.now()-5000).first();
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
     if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){
@@ -130,7 +126,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     }
-    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
+    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['clinic','metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
      at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
     }
     if(command.type==='armory'){
@@ -255,8 +251,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(env[existingWorld63]===true&&user)projected.municipal=municipalView(s,user,focus?.length?focus:[0]);
   if(highwayEnabled(env,env[existingWorld63]===true))projected.highwayToll={enabled:true,fee:2};
-  if(user&&env[existingWorld63])projected.municipal=municipalView(s,user,focus);
   if(farmAccess)projected.farmAccess=farmAccess;
   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){

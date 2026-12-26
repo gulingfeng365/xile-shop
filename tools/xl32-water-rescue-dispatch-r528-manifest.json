@@ -1,0 +1,61 @@
+{
+  "baseline": "c9b21f7c031cde4fc77c77f55d72718fc503079a6d4a7d66f8339da8ab141e8e",
+  "candidate": "aa12a32530fda12e9a51e5ff89fa39da6cf760de3255fb7def0db9f732f8d3f7",
+  "allAnchors": true,
+  "assets": 189,
+  "changed": {
+    "/city2d-society.js": "2b2f26ac8c272866af0eb3f6f863876d781f41792f2c1da270793a5011d59198",
+    "/city2d.js": "61632c6f939c49130cffc4cc2132f474ac43fb53d635de6ef8e747d14c34777b",
+    "/open-world.html": "9d9fe5bf6fd08cf39b821bbad0822601f8fa18c865f4b672e9bcbcc43bf23b37"
+  },
+  "unchanged": 186,
+  "deltaCount": 8,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d-society.js",
+    "site/city2d.js"
+  ],
+  "modules": [
+    {
+      "name": "pop-national-runtime.mjs",
+      "hash": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "hash": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "hash": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "hash": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "hash": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "hash": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "hash": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "worker.js",
+      "hash": "c9b21f7c031cde4fc77c77f55d72718fc503079a6d4a7d66f8339da8ab141e8e"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "hash": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "hash": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    }
+  ]
+}

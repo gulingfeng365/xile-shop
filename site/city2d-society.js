@@ -513,7 +513,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   municipalDutySnapshot=ticket;render();
   try{
    const response=await fetch(endpoint+'?feed=municipal-duty&city='+encodeURIComponent(selectedCity),{credentials:'same-origin',cache:'no-store',headers:occupationHeaders,signal:AbortSignal.timeout(8000)});
-   const body=await readSocietyResponse(response);
+   const body=await response.json();
    if(municipalDutySnapshot!==ticket)return;
    if(!response.ok||body?.municipalDutyCoverage?.city!==selectedCity){ticket.state='error';ticket.report=null;}
    else{ticket.state='ready';ticket.report=body.municipalDutyCoverage;}
@@ -671,8 +671,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    displayCar(intro,car.model);
    const wet=car.waterIncident;
    if(world63OwnerPlay&&wet&&['wading','stalled','rescue-requested'].includes(wet.stage)){
-    el(intro,'p',wet.stage==='rescue-requested'?'待实际救援 · 车辆仍停在原水域':'车辆涉水 · 已停驶，保留真实耐久损失');
-    el(intro,'p','请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
+    el(intro,'p',wet.stage==='rescue-requested'?(wet.shoreRecoveredAt!=null?'车辆已实际拖出水，待拖运回库及维修':wet.dispatch?.stage==='pulling'?'清障车正在实际牵引':wet.dispatch?.stage==='arrived'?'清障车已到干岸，等待实际回收':wet.dispatch?.stage==='enroute'?'清障车实际行驶途中':wet.dispatch?.stage==='claimed'?'救援单已认领，待清障车出发':'待实际救援 · 车辆仍停在原水域'):'车辆涉水 · 已停驶，保留真实耐久损失');
+    el(intro,'p',wet.shoreRecoveredAt!=null?'车辆当前停在实际干岸位置，车况未自动恢复。':'请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
     if(wet.stage!=='rescue-requested')button(intro,'申请车辆水域救援',async()=>{
      const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;
      const result=await sync({type:'vehicleWater',op:'requestRescue',plate:car.plate,purchased:car.purchased,revision:wet.revision,scope});
@@ -685,6 +685,15 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
    }));
    else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
+   if(world63OwnerPlay&&fleet[car.model]?.[4]==='v-tow'){
+    for(const q of data.vehicleRescueBoard??[]){
+     const row=card('水域救援 · '+q.plate,q.stage==='waiting'?'等待清障车认领':q.stage==='shore-recovered'?'车辆已拖回干岸，待回库':q.stage==='pulling'?'已经连接 · 实际牵引途中':q.stage==='arrived'?'清障车已到干岸 · 尚未拖离':q.stage==='enroute'?'实际行驶途中':'已认领，待出发');
+     button(row,'标记救援干岸',()=>{dialog.close();travel({name:'涉水车辆救援干岸',x:q.entry.x,y:q.entry.y},true,'vehicle-rescue')});
+     const submit=op=>async()=>{const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;const result=await sync({type:'vehicleWater',op,plate:q.plate,purchased:q.purchased,revision:q.revision,scope});if(result?.error)notice.textContent=result.error};
+     if(q.stage==='waiting')button(row,'驾驶清障车认领',submit('claimRescue'),data.paused);
+     else {if(q.stage==='arrived')button(row,'连接被救车辆',submit('hookRescue'),data.paused);else if(q.stage==='pulling')button(row,'小步行驶后确认牵引',submit('pullRescue'),data.paused);else if(q.stage!=='shore-recovered'){button(row,'记录当前行驶位置',submit('rescueCheckpoint'),data.paused);button(row,'确认实际到达干岸',submit('arriveRescue'),data.paused)}button(row,'退回救援单',submit('releaseRescue'),data.paused)}
+    }
+   }
    if(!ride){
     if(!restricted(intro,car.model))button(intro,world63OwnerPlay?'导航去提车':'驾驶营运车',()=>{dialog.close();dispatchCar(car.model)},expired||insurance);
     if(rental)action(intro,'还车，不退当日租金','returnCar',{plate:car.plate});
@@ -1087,6 +1096,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     region.onchange()
    }
    action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length);
+   if(world63OwnerPlay){
+    const sanitation=data.firms[city*12+4]?.formalSanitation;
+    if(sanitation?.formal===true){
+     el(row,'p','医院公共区域义务清洁 · 待整理 '+sanitation.pending+' · 已整理 '+sanitation.completed+'（非保洁员岗位，无工资）');
+     if(sanitation.mine){
+      action(row,'完成义务清洁','clinic',{firm:city*12+4,op:'clean-finish'});
+      action(row,'取消义务清洁','clinic',{firm:city*12+4,op:'clean-cancel'});
+      el(row,'p','请在医院内实际整理两游戏分钟并走到同一房间另一处，完成耗5体力。');
+     }else action(row,'领取义务清洁','clinic',{firm:city*12+4,op:'clean-start'},sanitation.pending<=0||sanitation.claimed||(me.energy??0)<5);
+    }
+   }
+   if(world63OwnerPlay){
+    el(row,'p','正式护理需先进入实际医院，费用按原银行账户扣除12联邦币。');
+    const lastCare=me.formalClinicReceipts?.[0];
+    if(lastCare?.formal===true&&lastCare.firmId===city*12+4)
+     el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
+   }
    action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
@@ -1259,6 +1285,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const family=el(box,'details');
     el(family,'summary','家人 · '+life.family.map(q=>q.name).join('　'));
     for(const q of life.family)el(family,'p',q.kin+' '+q.name+' · '+profileLine(q.avatar));
+    if(world63OwnerPlay&&!data.preview){const ownEconomy=el(box,'a','本人家庭经济（正式）');ownEconomy.href='/api/world/world63/household-economy/page';ownEconomy.target='_blank';ownEconomy.rel='noopener';ownEconomy.style.display='block';el(box,'small','只查本人住房和实际收支；资料家人不代表已核实同住成员。')}
     action(box,'慢跑锻炼 · 7 体力','keepFit',{},me.energy<7||me.trainedAt===data.tick||life.fitness>=90||!!work||!!me.assignment||!!me.tram);
     const meters=life.meters||[];
     const habit=card('生活习惯 · 心情 '+(life.mood??100)+'/100','瘾力满格立即焦虑，持续不适会损耗体力。重复对应行为可暂时缓解，休养或护理会降低瘾力。');

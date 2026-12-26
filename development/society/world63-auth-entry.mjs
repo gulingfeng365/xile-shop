@@ -1,3 +1,5 @@
+import {municipalView} from './world63-municipal-formal.mjs';
+import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority} from './world63-municipal-duty-view.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {servicePageKind,serviceEndpoint} from './world63-occupation-service-entry-contract.mjs';
 import {homeMarketView} from './home-market.mjs';
@@ -17,11 +19,11 @@ import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
 import {occupationCityParam,readOccupationReadout} from './world63-occupation-readout.mjs';
-import {municipalView} from './world63-municipal-formal.mjs';
-import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority} from './world63-municipal-duty-view.mjs';
 import {readAuthorizedOccupationCity} from './world63-occupation-city-feed.mjs';
 import {formalPopTarget,readAuthorizedFormalRegistry} from './world63-pop-formal-registry.mjs';
 import {populationIndexRequest,readAuthorizedPopulationIndex} from './world63-pop-generated-index.mjs';
+import {generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
+import {attachAdmittedPopulationIndex} from './world63-pop-formal-generated-lazy.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
@@ -73,7 +75,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  if(url.searchParams.get('feed')==='occupation-population-index'){
   const q=populationIndexRequest(url);
   if(!q.ok)return reply('无效人口编号或地区。',400);
-  const read=()=>readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
+  const read=async()=>{const result=await readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});return result?attachAdmittedPopulationIndex(env.XILE_DB,result,generatedAdmissionAuthority):null};
   let result=await read();
   if(!result){
    const newer=await readAuthority(env,user);
@@ -117,12 +119,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   }
   return result?Response.json({occupationReadout:result},{headers}):unavailable()
  }
- if(url.searchParams.get('feed')==='municipal-duty'){
-  if(!ownerVisualReturn)return reply('未开放正式市政岗位读取。',404);
-  const q=municipalDutyRequest(url);if(!q)return reply('无效市政岗位查询。',400);
-  const result=await readAuthorizedMunicipalDutyCoverage(env.XILE_DB,{uid:user,city:q.city,worldVersion:authority.world.version,processedMs:authority.world.processedMs},{},municipalDutyReadAuthority);
-  return result?Response.json({municipalDutyCoverage:result},{headers}):unavailable();
- }
+ if(url.searchParams.get('feed')==='municipal-duty'){if(!ownerVisualReturn)return reply('未开放正式市政岗位读取。',404);const q=municipalDutyRequest(url);if(!q)return reply('无效市政岗位查询。',400);const result=await readAuthorizedMunicipalDutyCoverage(env.XILE_DB,{uid:user,city:q.city,worldVersion:authority.world.version,processedMs:authority.world.processedMs},{},municipalDutyReadAuthority);return result?Response.json({municipalDutyCoverage:result},{headers}):unavailable();}
  const {state,version}=await readState(env.XILE_DB);
  // The D1 head can advance between authority and the batched state read.
  // Refresh authority once only when the snapshot was provably newer.
