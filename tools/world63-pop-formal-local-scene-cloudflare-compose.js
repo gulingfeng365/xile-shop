@@ -20,7 +20,7 @@ async()=>{
  nextCity=once(nextCity,input.cityInitAnchor,input.cityInitNext);nextCity=once(nextCity,input.cityDrawAnchor,input.cityDrawNext);
  const pattern=/(\/world63-assets\/city2d\.js\?v=[^"]+)(?=")/g,cache=[...html.matchAll(pattern)];
  if(cache.length!==1)throw Error('cache-buster anchor changed');
- nextText['/city2d.js']=nextCity;nextText['/open-world.html']=once(html,cache[0][0],cache[0][0]+'-formal-local-scene-v1');
+ nextText['/city2d.js']=nextCity;nextText['/open-world.html']=once(html,cache[0][0],cache[0][0]+'-formal-local-scene-v2');
  nextText[added[0]]=input.renderer;nextText[added[1]]=input.overlay;
  if(!input.overlay.includes("feed=formal-local-scene")||!input.renderer.includes("model-visual-only")||!nextCity.includes("canvas.dataset.formalLocalSceneCount"))throw Error('scene code missing');
  const pairs={};for(const path of [...changed,...added])pairs[path]=JSON.stringify(path)+':'+JSON.stringify(await pack(nextText[path]));
