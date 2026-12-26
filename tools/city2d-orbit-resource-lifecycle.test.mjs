@@ -88,3 +88,42 @@ test('long real atlas travel explicitly releases evicted occlusion sources, mask
  assert.deepEqual(revisited.draws,first.draws,'re-baking must preserve visible draw geometry');
  t.diagnostic('real facade visits='+visits+', obsolete mask pixels='+before+', source pixels='+sourceBefore);
 });
+
+
+test('immutable parcel bitmap promotion preserves raster dimensions and faces, bounds in-flight, closes evictions and handles rejections',{skip:!national},async t=>{
+ const p=probe(),saved=globalThis.document,oldBitmap=globalThis.createImageBitmap;
+ globalThis.document={createElement(){return p.make()}};
+ const pending=[],closed=[];
+ globalThis.createImageBitmap=source=>new Promise((resolve,reject)=>{
+  const bitmap={width:source.width,height:source.height,close(){closed.push(this);this.width=this.height=0}};
+  pending.push({source,bitmap,resolve:()=>resolve(bitmap),reject});
+ });
+ t.after(()=>{globalThis.document=saved;globalThis.createImageBitmap=oldBitmap});
+ const world=region(simulate(0));world.at(...streetStops.home).stops={...streetStops};expand(world,0,()=>{});
+ const startI=column(7898820),startJ=row(8364449);let initial,lot;
+ for(let j=startJ-2;j<=startJ+2&&!lot;j++)for(let i=startI-2;i<=startI+2&&!lot;i++){
+  const q=world.at(i*width,originY(j)),b=q?.lots?.find(l=>l.use&&l.tower);if(b){initial=q;lot=b}
+ }
+ assert.ok(lot);
+ const renderer=streetscape({original:background(false),trees,treeStamp,frontStamp,fade:()=>false});
+ const render=(tile,x,y,night=false)=>{const w=412,h=844,s=h/560,cam=camera(2*Math.PI,x,y,w,h,s,w/2-x*s,h/2-y*s,true),out=p.make();out.width=w;out.height=h;const hits=renderer(out.getContext(),[tile],cam,x,y,night,w,h,[],0);return {hits,draws:out.draws}};
+ const x=initial.x+lot.u,y=initial.y+lot.v,first=render(initial,x,y);
+ assert.ok(first.hits.length>0);assert.ok(pending.length>0&&pending.length<=2);
+ const promote=pending[0],w=promote.source.width,h=promote.source.height;promote.resolve();
+ if(pending[1])pending[1].reject(Error('unsupported'));
+ await new Promise(r=>setImmediate(r));
+ assert.equal(promote.source.width,0);assert.equal(promote.source.height,0);
+ assert.deepEqual([promote.bitmap.width,promote.bitmap.height],[w,h]);
+ assert.deepEqual(render(initial,x,y),first,'immutable snapshot cannot alter render geometry or hit polygons');
+ const oldRequests=pending.length;
+ // Hold later bitmap operations unresolved during real national atlas travel.
+ for(let i=1;i<=128;i++){const tile=world.at((startI+i)*width,originY(startJ)),q=tile?.lots?.find(b=>b.use);if(q)render(tile,tile.x+q.u,tile.y+q.v,i%2===0)}
+ assert.ok(pending.length-oldRequests<=2,'more than two concurrent conversions');
+ assert.ok(closed.includes(promote.bitmap),'promoted bitmap not closed on projection LRU eviction');
+ const stale=pending.filter(q=>q!==promote&&q.source.width===0&&!closed.includes(q.bitmap));
+ assert.ok(stale.length,'expected stale pending or fallback source after LRU');
+ for(const q of stale)q.resolve();await new Promise(r=>setImmediate(r));
+ // Rejected promise may be in the stale list; any successfully resolving stale
+ // conversion must close its bitmap immediately, not resurrect the entry.
+ assert.ok(stale.some(q=>closed.includes(q.bitmap)),'late successful conversion leaked after eviction');
+});
