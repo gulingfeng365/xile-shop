@@ -39,7 +39,7 @@ function env(){
 }
 test('two walked arrivals, checked-in reporter -> static recorded source -> editor evidence -> private feed; repeat cannot duplicate',async()=>{
  const e=env(),desk=e.open();assert.equal((await desk.source()).ok,false);e.walk(0);
- const src=await desk.source();assert.equal(src.ok,true);assert.equal(src.options.length,3);assert.equal((await desk.file('arbitrary user news')).ok,false);
+ assert.equal((await desk.file(e.want())).ok,false); const src=await desk.source();assert.equal(src.ok,true);assert.equal((await desk.source()).ok,true);assert.equal(src.options.length,3);assert.equal((await desk.file('arbitrary user news')).ok,false);
  const filed=await desk.file(e.want());assert.equal(filed.status,'filed');assert.equal(await desk.latest(),null);assert.equal((await desk.review()).ok,false);
  e.walk(1);const reviews=await Promise.all([desk.review(),desk.review()]);assert.equal(reviews.filter(x=>x.ok).length,1);assert.equal((await e.open().latest()).status,'published');assert.equal((await desk.file(e.want())).ok,false);assert.equal(reviews.find(x=>x.ok).payable,false);
  assert.equal(e.native.prepare('SELECT count(*) AS n FROM pop_media_sheet').get().n,1);assert.equal(e.native.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name LIKE '%wallet%'").get().n,0);
@@ -51,7 +51,7 @@ test('independent editor rejects incorrectly indexed existing simulated tape; re
 test('absent checkin, stale scene, formal table, wrong shift and duplicate actor fail closed',async()=>{
  const e=env(),d=e.open();e.walk(0);const orig=e.checks[0];e.checks[0]=null;assert(!(await d.file(e.want())).ok);e.checks[0]=orig;
  e.native.exec('update pop_pilot_duty_head set scene_rev=0');assert(!(await d.file(e.want())).ok);e.update();
- e.native.exec('create table users(id)');assert(!(await d.file(e.want())).ok);e.native.exec('drop table users');assert((await d.file(e.want())).ok);e.walk(1);
+ e.native.exec('create table users(id)');assert(!(await d.file(e.want())).ok);e.native.exec('drop table users');assert((await d.source()).ok);assert((await d.file(e.want())).ok);e.walk(1);
  e.roles[1].cid=e.roles[0].cid;assert(!(await d.review()).ok);e.roles[1].cid='npc-pilot:news:1';e.h.worldMs+=4*3600000;e.update();assert(!(await d.review()).ok);
 });
 
@@ -89,6 +89,8 @@ test('exact-path gateway uses separate server-role allowlist, origin and bounded
  assert.equal((await post({action:'file',category:e.want()},'https://else.invalid')).status,403);
  assert.equal((await post({action:'file',category:'x'.repeat(300)})).status,413);
  assert.equal((await post({action:'file',category:e.want()},'https://test.invalid',{...env0,XILE_DB:db})).status,404);
+ assert.equal((await post({action:'file',category:e.want()})).status,409);
+ assert.equal((await post({action:'listen'})).status,200);
  assert.equal((await post({action:'file',category:e.want()})).status,200);
  uid='e';assert.equal((await post({action:'review'})).status,200);
  uid='v';const r=await handler(new Request('https://test.invalid'+mediaPath),env0);assert.equal(r.status,200);assert.equal((await r.json()).published.status,'published');
