@@ -23,6 +23,7 @@ import {requirements} from '../../site/city2d-schools.js';
 import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
 import {jobAt,towns,baseFirms,fixedWorkers,isMarketStock} from '../../site/city2d-jobs.js';
 import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
+import {cabAction} from './xl32-cab.mjs';
 import {railAction,metro2Action} from './rail-life.mjs';
 import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
 import {peerExchange,giftView} from './social.mjs';
@@ -360,6 +361,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
  const xp=p.xp[p.firm]||0;
  let delta=0,message='已办理';
+ check(p.cabJourney?.state!=='riding'||!(a.type==='flight'||a.type==='takeLine'||(['metro2','railLife'].includes(a.type)&&a.op==='board')),'请先结束叫车行程');
  if(a.type==='camera'){issue(s,p,a.event);return 0}
  check(!inCustody(p.armory?.case)||a.type==='armory','请先完成拘留');
  check(!p.incident||['rideDecision','continueLife'].includes(a.type),'请先处理当前事件');
@@ -430,6 +432,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   delta=-60;
   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
  }
+ case 'xl32Cab':[delta,message]=cabAction(s,p,a,check,spot,authorityClock,id);break;
  case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
  case 'railLife':
   [delta,message]=railAction(s,p,a,check,spot,authorityClock,railBoardReceipt);p.habitAt??=s.now;break;
