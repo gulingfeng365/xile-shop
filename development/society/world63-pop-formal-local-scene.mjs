@@ -3,6 +3,7 @@
 // residence, assignment, attendance, enrollment, purchase, or movement receipts.
 import {districtScenePolygons} from './world63-pop-scene-district-polygons.mjs';
 import {populationIndexInfo,resolveGeneratedPopulation} from './world63-pop-generated-index.mjs';
+import {generatedFormalCidProposal} from './world63-pop-formal-durable.mjs';
 import {readGeneratedAdmission,generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
 import {wards,villages,areaAt} from '../../site/city2d-atlas.js';
 import {districtInfillSites} from '../../site/city2d-district-infill-manifest.js';
@@ -18,6 +19,7 @@ import {COMMUTE_PACE,clampWalkSpeed} from '../../site/city2d-npc-activity.js';
 import {sampleFormalVisualPlan} from '../../site/city2d-formal-local-scene-render.js';
 export const formalPopSceneAuthority=Symbol('verified regional generated-NPC scene owner');
 export const FORMAL_SCENE_LIMIT=12,FORMAL_ORIGIN_LIMIT=12,FORMAL_TILE_CAP=4,FORMAL_DISTRICT_LIMIT=4;
+export const FORMAL_SCENE_BUDGETS=Object.freeze({12:Object.freeze({identities:12,origins:12,tileCap:4}),24:Object.freeze({identities:24,origins:12,tileCap:4}),48:Object.freeze({identities:48,origins:16,tileCap:6}),96:Object.freeze({identities:96,origins:21,tileCap:8})});
 const SOURCE='admitted-npc-model-scene-v1',S=x=>typeof x==='string'&&x.length>0&&x.length<=128,N=n=>Number.isSafeInteger(n)&&n>=0;
 const xy=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const fail=code=>({ok:false,code,entities:[],writes:0}),mod=(n,b)=>((n%b)+b)%b;
@@ -103,6 +105,24 @@ export function formalLocalSceneTileOrigin(tile){
  if(si<0||si>=size||sj<0||sj>=size)return null;
  return {district,city:a.city,i,j,tileKey:tile.key,anchorKey:anchorKey(a),...anchor,slot:sj*size+si,slots:size*size};
 }
+// Budget is a server-only visual load decision, not a population/occupation
+// assertion. Use real atlas tile density plus frozen model population per
+// origin slot only as a local workload heuristic. Sparse infill stays 12.
+export function chooseFormalLocalSceneBudget(map,point,visibleTiles,maximum=48){
+ if(![12,24,48,96].includes(maximum)||!Array.isArray(visibleTiles)||visibleTiles.length>9||!xy(point))return 12;
+ const center=formalLocalSceneTileOrigin(map?.at?.(...point));if(!center||center.anchorKey.startsWith('infill:'))return 12;
+ const estimates=[];let built=0;
+ for(const t of visibleTiles){
+  const o=formalLocalSceneTileOrigin(t);if(!o||o.city!==center.city||o.anchorKey.startsWith('infill:'))continue;
+  if((t.lots||[]).some(l=>l.use==='residential')&&(t.lots||[]).some(l=>['retail','civic','office','education','healthcare'].includes(l.use))){
+   built++;const pop=districts.get(o.district)?.population;if(N(pop)&&o.count>0&&o.slots>0)estimates.push(pop/(o.count*o.slots))
+  }
+ }
+ if(!estimates.length)return 12;
+ const density=estimates.sort((a,b)=>a-b)[Math.floor(estimates.length/2)];
+ const pick=built>=5&&density>=100?48:built>=3&&density>=20?24:12;
+ return Math.min(pick,maximum);
+}
 function shardIntervals(raw){
  let rs;try{rs=JSON.parse(raw)}catch{return null}
  if(!Array.isArray(rs)||rs.length>40000)return null;let total=0,last=0;const prefix=[];
@@ -120,12 +140,12 @@ function ordinalAt(shard,rank){
 function rankOfOrdinal(shard,ordinal){
  let a=0,b=shard.rs.length-1;while(a<=b){const m=(a+b)>>1,r=shard.rs[m];if(ordinal<r[0])b=m-1;else if(ordinal>r[1])a=m+1;else return (m?shard.prefix[m-1]:0)+ordinal-r[0]}return null;
 }
-function chooseForTile(shard,origin,scope){
+function chooseForTile(shard,origin,scope,cap=FORMAL_TILE_CAP){
  const worldMs=scope.worldMs;
  const a=Math.floor(shard.total*origin.index/origin.count),b=Math.floor(shard.total*(origin.index+1)/origin.count);
  const f=a+Math.floor((b-a)*origin.slot/origin.slots),end=a+Math.floor((b-a)*(origin.slot+1)/origin.slots),n=end-f;
  if(n<1)return [];
- const dayIndex=Math.floor((worldMs+28800000)/day),take=Math.min(FORMAL_TILE_CAP,n),start=mod(hash(origin.district+':'+origin.anchorKey+':'+origin.slot)+dayIndex*take,n);
+ const dayIndex=Math.floor((worldMs+28800000)/day),take=Math.min(cap,n),stableTake=Math.min(FORMAL_TILE_CAP,n),start=mod(hash(origin.district+':'+origin.anchorKey+':'+origin.slot)+dayIndex*stableTake,n);
  const list=new Set();
  for(let i=0;i<take;i++){
   const o=ordinalAt(shard,f+(start+i)%n),p=resolveGeneratedPopulation(o,scope);if(!p)continue;
@@ -134,11 +154,44 @@ function chooseForTile(shard,origin,scope){
   // Model household origin is keyed by its first admitted ordinal, not
   // viewport. Even a family crossing a rank slice cannot spawn twice.
   const shift=mod(dayIndex+hash(p.household.reference),p.household.modelSize);
-  for(let j=0;j<p.household.modelSize&&list.size<FORMAL_TILE_CAP;j++){
+  for(let j=0;j<p.household.modelSize&&list.size<cap;j++){
    const sibling=first+(shift+j)%p.household.modelSize;if(rankOfOrdinal(shard,sibling)!==null)list.add(sibling)
   }
  }
  return [...list];
+}
+// Local *render selection*, not a new identity or change in anyone's daily
+// routine. Probe a finite number of already range-admitted ordinals without
+// reading a formal person's rows; select predicted activity near a fixed
+// time bucket, then the actual admission resolver revalidates every winner.
+const SELECTION_BUCKET=15*60000,PROBE_PER_ORIGIN=12,PROBE_CAP=108;
+function approximateActivityScore(p,cid,worldMs){
+ const seed=hash(cid),local=mod(Math.floor((worldMs+28800000)/SELECTION_BUCKET)*SELECTION_BUCKET,day),wait=120000+seed%60001;
+ const shop=10*3600000+seed%(8*3600000),school=9*3600000+seed%3600000,commute=7*3600000+seed%5400000;
+ let events=[shop,shop+(15+seed%25)*60000+30000];
+ if(p.initialOccupation?.status==='model-employed')events.push(commute,16*3600000+(seed>>>7)%7200000);
+ else if(seed%3===0)events.push(school,school+45*60000+30000);
+ let distance=Infinity;for(const at of events){
+  const direct=Math.abs(at-local),gap=Math.min(direct,day-direct);
+  // Window includes ongoing wait/travel and the next ordinary scene refresh.
+  distance=Math.min(distance,Math.max(0,gap-wait-3*60000));
+ }
+ return distance
+}
+async function prioritizedProbes(shards,origins,scope,seen){
+ const probes=[],used=new Set(seen);
+ for(const origin of origins){
+  const shard=shards.get(origin.district);if(!shard)continue;
+  for(const ordinal of chooseForTile(shard,origin,scope,PROBE_PER_ORIGIN)){
+   if(used.has(ordinal))continue;used.add(ordinal);probes.push({origin,ordinal});if(probes.length>=PROBE_CAP)break
+  }
+  if(probes.length>=PROBE_CAP)break
+ }
+ for(let i=0;i<probes.length;i+=16)await Promise.all(probes.slice(i,i+16).map(async c=>{
+  const p=resolveGeneratedPopulation(c.ordinal,scope),cid=p&&await generatedFormalCidProposal({epochId:scope.epochId,epochAt:scope.epochAt,ordinal:c.ordinal});
+  c.score=cid?approximateActivityScore(p,cid,scope.worldMs):Infinity;
+ }));
+ return probes.sort((a,b)=>a.score-b.score||String(a.origin.tileKey).localeCompare(String(b.origin.tileKey))||a.ordinal-b.ordinal)
 }
 const epochSQL=`SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1`;
 async function sceneHead(db,scope){
@@ -164,10 +217,10 @@ function pass(map,poly,p){
 function link(map,poly,a,b){
  const n=Math.max(1,Math.ceil(d(a,b)/2));for(let i=0;i<=n;i++){const p=[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n];if(!pass(map,poly,p))return false}return true;
 }
-function route(map,poly,a,b,topologyRevision){
+function route(map,poly,a,b,topologyRevision,searchNodes=600){
  if(d(a,b)<10||d(a,b)>1100)return null;
  let cache=pathCache.get(map);if(!cache){cache=new Map();pathCache.set(map,cache)}
- const key=topologyRevision+':'+poly.id+':'+a.join(',')+'>'+b.join(',');
+ const key=topologyRevision+':'+poly.id+':'+a.join(',')+'>'+b.join(',')+':'+searchNodes;
  if(cache.has(key))return cache.get(key);
  let pts=null;
  for(const p of [[a,b],[a,[a[0],b[1]],b],[a,[b[0],a[1]],b]])if(p.slice(1).every((q,i)=>link(map,poly,p[i],q))){pts=p;break}
@@ -175,7 +228,7 @@ function route(map,poly,a,b,topologyRevision){
  // without an independent dynamic scene authority. Reuse existing route
  // search for a short local obstacle, with a deterministic finite node budget.
  if(!pts){
-  const raw=findFootPath(a,b,{width:map.w,cell:12,maxNodes:600,passable:(x,y)=>pass(map,poly,[x,y]),edgePassable:(x,y,u,v)=>link(map,poly,[x,y],[u,v]),costAt:(x,y)=>pedestrianWalkingPenalty(map.at(x,y),x,y)});
+  const raw=findFootPath(a,b,{width:map.w,cell:12,maxNodes:searchNodes,passable:(x,y)=>pass(map,poly,[x,y]),edgePassable:(x,y,u,v)=>link(map,poly,[x,y],[u,v]),costAt:(x,y)=>pedestrianWalkingPenalty(map.at(x,y),x,y)});
   if(raw?.length)pts=[a,...raw,b];
  }
  const out=pts?.filter((p,i,l)=>!i||d(p,l[i-1])>1e-6);
@@ -212,13 +265,13 @@ function candidates(map,origin,poly,seed){
  return out;
 }
 const planCache=new WeakMap();
-function modelSchedule(map,origin,identity,scope){
+function modelSchedule(map,origin,identity,scope,searchNodes=600){
  let cache=planCache.get(map);if(!cache){cache=new Map();planCache.set(map,cache)}
- const key=scope.topologyRevision+':'+origin.tileKey+':'+identity.registeredCid+':'+identity.household.reference+':'+identity.initialOccupation?.status+':'+identity.initialOccupation?.sector;
+ const key=scope.topologyRevision+':'+origin.tileKey+':'+identity.registeredCid+':'+identity.household.reference+':'+identity.initialOccupation?.status+':'+identity.initialOccupation?.sector+':'+searchNodes;
  if(cache.has(key))return cache.get(key);
- const plan=buildModelSchedule(map,origin,identity,scope);if(cache.size>=160)cache.delete(cache.keys().next().value);cache.set(key,plan);return plan;
+ const plan=buildModelSchedule(map,origin,identity,scope,searchNodes);if(cache.size>=640)cache.delete(cache.keys().next().value);cache.set(key,plan);return plan;
 }
-function buildModelSchedule(map,origin,identity,scope){
+function buildModelSchedule(map,origin,identity,scope,searchNodes){
  const poly=byDistrict.get(origin.district),seed=hash(identity.registeredCid),familySeed=hash(identity.household.reference);
  const venues=candidates(map,origin,poly,familySeed),homes=venues.filter(v=>v.use==='residential'&&v.tileKey===origin.tileKey);
  if(!homes.length)return null;
@@ -233,7 +286,7 @@ function buildModelSchedule(map,origin,identity,scope){
   const sorted=[...pool].sort((a,b)=>d(a.position,home.position)-d(b.position,home.position)||a.candidateVenue.localeCompare(b.candidateVenue));
   for(const p of sorted.slice(0,3)){
    if(d(home.position,p.position)<=10)continue;
-   const r=route(map,poly,home.position,p.position,scope.topologyRevision);
+   const r=route(map,poly,home.position,p.position,scope.topologyRevision,searchNodes);
    if(r){destination=p;path=r;intent=kind;break}
   }if(path)break;
  }
@@ -266,8 +319,9 @@ function verifiedEntity(map,identity,scope,position){
   source:'authoritative-scene-read-projection',positionAuthority:'authoritative-scene-read',formalPresence:true,interactable:false,solid:false,city:position.city,room:'street',x,y,dir:1,step:0,
   originDistrict:identity.originDistrict,name:'登记居民 '+identity.ordinal,legalName:null,activity:position.intent==='return_home'?'返回住宅片区':'正式位置已核验',intent:position.intent??'dwell',occupationKnown:!!identity.current?.occupation,attendanceVerified:!!identity.current?.attendance,overlayRevision:identity.overlayRevision};
 }
-export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission}={},authority){
+export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission,budget=FORMAL_SCENE_LIMIT}={},authority){
  if(authority!==formalPopSceneAuthority)return fail('regional-owner-required');
+ const limits=FORMAL_SCENE_BUDGETS[budget];if(!limits||!Number.isSafeInteger(budget))return fail('invalid-scene-budget');
  if(!map||!observer||observer.room!=='street'||!xy(observer.position)||!N(observer.city)||observer.city>=63||!scope||!S(scope.epochId)||!N(scope.epochAt)||!N(scope.worldVersion)||scope.worldVersion<1||!N(scope.worldMs)||scope.worldMs<scope.epochAt||!N(scope.sceneRevision)||!N(scope.topologyRevision)||observer.worldMs!==scope.worldMs||observer.worldVersion!==scope.worldVersion||observer.sceneRevision!==scope.sceneRevision||!npcSceneSample(scope.worldMs))return fail('invalid-authoritative-scene-scope');
  if(!Array.isArray(visibleTiles)||visibleTiles.length>9||!visibleTiles.length)return fail('invalid-viewport');
  const center=map.at(...observer.position);if(!center||!formalDistrictAtScene(...observer.position,observer.city))return fail('unknown-observer-region');
@@ -281,38 +335,57 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
    const tile=map.at((i+u)*width,originY(j+v)),origin=formalLocalSceneTileOrigin(tile);if(origin&&origin.city===observer.city)origins.set(origin.tileKey,origin)
   }
  }
- const candidates=[...origins.values()].sort((a,b)=>d([a.i*width,originY(a.j)],observer.position)-d([b.i*width,originY(b.j)],observer.position)||String(a.tileKey).localeCompare(String(b.tileKey))).slice(0,FORMAL_ORIGIN_LIMIT);
+ const candidates=[...origins.values()].sort((a,b)=>d([a.i*width,originY(a.j)],observer.position)-d([b.i*width,originY(b.j)],observer.position)||String(a.tileKey).localeCompare(String(b.tileKey))).slice(0,limits.origins);
  const shards=new Map(),entities=[],modelPlans=[],seen=new Set();let checked=0,missing=0,modelProjected=0,formalProjected=0;
  try{
   if(!await sceneHead(db,scope))return fail('stale-world-scope');
-  for(const origin of candidates){
-   if(checked>=FORMAL_SCENE_LIMIT)break;
-   if(!shards.has(origin.district)){if(shards.size>=FORMAL_DISTRICT_LIMIT)continue;shards.set(origin.district,await districtShard(db,scope,origin.district))}
-   const shard=shards.get(origin.district);if(!shard){missing++;continue}
-   for(const ordinal of chooseForTile(shard,origin,scope)){
-    if(checked>=FORMAL_SCENE_LIMIT)break;if(seen.has(ordinal))continue;seen.add(ordinal);checked++;
-    const q={epochId:scope.epochId,epochAt:scope.epochAt,ordinal};
+  async function loadShard(origin){
+   if(!shards.has(origin.district)){if(shards.size>=FORMAL_DISTRICT_LIMIT)return null;shards.set(origin.district,await districtShard(db,scope,origin.district))}
+   return shards.get(origin.district)
+  }
+  async function consider(origin,ordinal,extra=false){
+   if(checked>=limits.identities||seen.has(ordinal))return;
+   seen.add(ordinal);checked++;
+   const shard=shards.get(origin.district);if(!shard)return;
+   const q={epochId:scope.epochId,epochAt:scope.epochAt,ordinal};
     const p=typeof readAdmission==='function'?await readAdmission(db,q,generatedAdmissionAuthority):await readGeneratedAdmission(db,q,generatedAdmissionAuthority);
-    if(!p?.formalRangeAdmitted||p.originDistrict!==origin.district||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':')||!S(p.registeredCid)||!N(p.registeredGeneration)||p.registeredGeneration<1||p.ordinal!==ordinal)continue;
+    if(!p?.formalRangeAdmitted||p.originDistrict!==origin.district||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':')||!S(p.registeredCid)||!N(p.registeredGeneration)||p.registeredGeneration<1||p.ordinal!==ordinal)return;
     let e=null;
     if(p.materialized){
      // A real state exists; never fall back to a predicted location that may
      // contradict it. Only a trusted regional owner may supply actual point.
      if(typeof readPosition==='function')e=verifiedEntity(map,p,scope,await readPosition({cid:p.registeredCid,generation:p.registeredGeneration,ordinal:p.ordinal,scope,overlayRevision:p.overlayRevision}));
      }else if(p.sourceKind==='generated-npc'&&p.registeredGeneration===1&&S(p.household?.reference)){
-     const plan=modelSchedule(map,origin,p,scope);
+     const plan=modelSchedule(map,origin,p,scope,extra?300:600);
      if(plan){const dto=modelPlanDto(plan,origin,p,scope);modelPlans.push(dto);
        e=modelEntity(map,origin,scope,dto)}
     }
     if(e&&seenTiles.has(map.at(e.x,e.y)?.key)){
       if(e.formalPresence)formalProjected++;else modelProjected++;entities.push(e)
     }
+
+  }
+  // Original 12 identities keep their original schedule and tile ordering.
+  for(const origin of candidates){
+   if(checked>=Math.min(FORMAL_SCENE_LIMIT,limits.identities))break;
+   const shard=await loadShard(origin);if(!shard){missing++;continue}
+   for(const ordinal of chooseForTile(shard,origin,scope)){
+    if(checked>=Math.min(FORMAL_SCENE_LIMIT,limits.identities))break;
+    await consider(origin,ordinal)
    }
+  }
+  if(limits.identities>FORMAL_SCENE_LIMIT){
+   // Stable 15-game-minute selection window. All actual results still use
+   // exact range/CID/current life reads and the same real legal routes.
+   const extraOrigins=[...origins.values()].filter(o=>seenTiles.has(o.tileKey)).sort((a,b)=>d([a.i*width,originY(a.j)],observer.position)-d([b.i*width,originY(b.j)],observer.position)||String(a.tileKey).localeCompare(String(b.tileKey))).slice(0,9);
+   for(const origin of extraOrigins)await loadShard(origin);
+   const probes=await prioritizedProbes(shards,extraOrigins,scope,seen);
+   for(const candidate of probes){if(checked>=limits.identities)break;await consider(candidate.origin,candidate.ordinal,true)}
   }
   if(!await sceneHead(db,scope))return fail('scene-changed-during-read');
  }catch{return fail('scene-read-unavailable')}
- return {ok:true,source:SOURCE,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,worldMs:scope.worldMs,checkedIdentities:checked,origins:candidates.length,districtReads:shards.size,missingShards:missing,
-   modelProjected,formalProjected,modelPlans,entities,writes:0,addedPopulation:0,actualEmploymentAdded:0,actualAttendancesAdded:0};
+ return {ok:true,source:SOURCE,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,worldMs:scope.worldMs,identityBudget:limits.identities,checkedIdentities:checked,origins:candidates.length,districtReads:shards.size,missingShards:missing,
+   selection:limits.identities>FORMAL_SCENE_LIMIT?'bounded-scheduled-local-cohort-v1':'original-local-cohort-v1',modelProjected,formalProjected,modelPlans,entities,writes:0,addedPopulation:0,actualEmploymentAdded:0,actualAttendancesAdded:0};
 }
 // Conservatively merge a read-only visual overlay: existing formal roster and
 // authoritative bodies always take priority, and no projected ID is made

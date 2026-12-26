@@ -1,0 +1,26 @@
+async()=>{
+ const input=__FORMAL_SCENE_CAPACITY_INPUT__,enc=new TextEncoder(),dec=new TextDecoder(),p='/accounts/'+accountId+'/workers/scripts/xile-world63-official',runtimeName='pop-formal-local-scene-runtime.mjs';
+ const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
+ const active=async()=>{const a=await cloudflare.request({method:'GET',path:p+'/deployments'}),d=(a.result.deployments??a.result)[0];if(d.id!==input.deployment||d.versions?.length!==1||d.versions[0].version_id!==input.activeVersion||d.versions[0].percentage!==100)throw Error('active baseline changed')};
+ await active();const rawResult=await cloudflare.request({method:'GET',path:p+'/content/v2'}),raw=typeof rawResult==='string'?rawResult:dec.decode(rawResult),boundary=raw.slice(0,raw.indexOf('\r\n')),modules={},moduleBytes={};let main;
+ for(const item of raw.split(boundary)){const n=item.match(/name="([^"]+)"/)?.[1];if(!n)continue;if(Object.hasOwn(modules,n))throw Error('duplicate module');const s=item.slice(item.indexOf('\r\n\r\n')+4,-2);modules[n]=await hash(s);moduleBytes[n]=enc.encode(s).length;if(n==='worker.js')main=s}
+ if(!main||Object.keys(modules).length!==Object.keys(input.modules).length||Object.entries(modules).some(([k,v])=>input.modules[k]!==v)||!Object.hasOwn(modules,runtimeName)||modules[runtimeName]!==input.oldSceneRuntimeSha)throw Error('active exact content mismatch');
+ const assets=s=>new Map([...s.matchAll(/"(\/[A-Za-z0-9_.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)].map(m=>[m[1],m[2]]));
+ const unpack=async data=>dec.decode(await new Response(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const pack=async s=>{const b=new Uint8Array(await new Response(new Blob([enc.encode(s)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let t='';for(let i=0;i<b.length;i+=16384)t+=String.fromCharCode(...b.slice(i,i+16384));return btoa(t)};
+ const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('nonunique source anchor '+a.slice(0,100));return s.replace(a,()=>b)};
+ const patches=[],old=assets(main),changed=['/city2d.js','/open-world.html','/city2d-formal-local-scene-overlay.js'],nextText={};
+ for(const path of changed){if(!old.has(path))throw Error('asset missing '+path);const before=await unpack(old.get(path));if(await hash(before)!==input.oldAssetSha[path])throw Error('asset exact changed '+path);let after=before;
+  if(path==='/city2d.js')for(const row of input.cityAnchors)after=once(after,row.before,row.after);
+  if(path==='/open-world.html'){const a=[...before.matchAll(/(\/world63-assets\/city2d\.js\?v=[^"]+)(?=")/g)];if(a.length!==1)throw Error('cache-buster');after=once(before,a[0][0],a[0][0]+'-formal-scene-capacity-v3')}
+  if(path==='/city2d-formal-local-scene-overlay.js')after=input.overlay;
+  nextText[path]=after;const a=JSON.stringify(path)+':'+JSON.stringify(old.get(path)),b=JSON.stringify(path)+':'+JSON.stringify(await pack(after));if(main.split(a).length!==2)throw Error('nonunique asset main '+path);patches.push({offset:main.indexOf(a),length:a.length,old:a,next:b,label:path})
+ }
+ patches.sort((a,b)=>b.offset-a.offset);let candidate=main,end=main.length;for(const x of patches){if(x.offset+x.length>end||main.slice(x.offset,x.offset+x.length)!==x.old)throw Error('overlap');candidate=candidate.slice(0,x.offset)+x.next+candidate.slice(x.offset+x.length);end=x.offset}
+ const next=assets(candidate);if(next.size!==old.size)throw Error('asset inventory changed');for(const [k,v] of old)if(!changed.includes(k)&&next.get(k)!==v)throw Error('unrelated old asset changed');
+ for(const path of changed)if(await unpack(next.get(path))!==nextText[path])throw Error('asset roundtrip');
+ let restored=candidate;for(const x of patches.slice().reverse()){if(restored.slice(x.offset,x.offset+x.next.length)!==x.next)throw Error('reverse mismatch');restored=restored.slice(0,x.offset)+x.old+restored.slice(x.offset+x.next.length)}
+ if(restored!==main)throw Error('unrelated main bytes changed');await active();
+ const target=await hash(candidate),delta={source:modules['worker.js'],target,offsetEncoding:'UTF-16',delta:patches.map(({offset,length,next})=>({offset,length,next}))},json=JSON.stringify(delta),encoded=await pack(json);
+ return {proof:{baseDeployment:input.deployment,baseVersion:input.activeVersion,modules,moduleBytes,targetMain:target,targetBytes:enc.encode(candidate).length,replacedModule:runtimeName,oldRuntimeSha:modules[runtimeName],runtimeSha:input.runtimeSha,assetsBefore:old.size,changed,added:[],unchanged:old.size-changed.length,deltaSha:await hash(json),encodedLength:encoded.length,reversible:true,patches:await Promise.all(patches.map(async x=>({label:x.label,offset:x.offset,length:x.length,oldSha:await hash(x.old),nextSha:await hash(x.next)}))),newAssetSha:Object.fromEntries(await Promise.all(changed.map(async p=>[p,await hash(nextText[p])])))},encoded:input.chunk?encoded.slice(input.chunk[0],input.chunk[0]+input.chunk[1]):encoded}
+}

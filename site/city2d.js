@@ -1,4 +1,4 @@
-import {createFormalLocalSceneOverlay} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v2';
+import {createFormalLocalSceneOverlay,createFormalSceneVisualSpacing} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v3';
 import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js';
 import {previousService,previousLines} from './city2d-apricot-previous.js';
 import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js';
@@ -2926,16 +2926,16 @@ function draw(t){
   }
   // Registered identity, model-planned visual position only. Never joins the
   // interactive crowd, collision shapes, target subjects, witnesses or duties.
-  const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&mapEntryPainted&&online.walkingFresh(4000)&&society?.live()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
-   actorScope:society?.visualReturnScope(),cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),x,y,topology:world.busGroundRevision?.()});
+  const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
+   presenceReady:online.walkingFresh(4000),actorScope:society?.visualReturnScope(),cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),x,y,topology:world.busGroundRevision?.()});
   let formalVisualCount=0;
+  const reserveFormalVisual=registeredScene.length?createFormalSceneVisualSpacing({crowd,players,x,y}):()=>false;
   for(const q of registeredScene){
    const tile=world.at(q.x,q.y);
-   if(!tile||!walkable(q.x,q.y,0)||pedestrianRoadPlace(tile,q.x,q.y)==='road'||Math.hypot(q.x-x,q.y-y)<25||
-    crowd.some(p=>p.id===q.registeredCid||p.cid===q.registeredCid||p.registeredCid===q.registeredCid||Math.hypot(q.x-p.x,q.y-p.y)<20)||players.some(p=>Math.hypot(q.x-p.x,q.y-p.y)<20))continue;
+   if(!tile||!walkable(q.x,q.y,0)||pedestrianRoadPlace(tile,q.x,q.y)!==null)continue;
    const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;
    const sy=cam.sy+((q.x-x)*Math.sin(cam.a)+(q.y-y)*Math.cos(cam.a))*scale*cam.pitch;
-   if(sx< -70*scale||sx>w+70*scale||sy< -10*scale||sy>h+80*scale)continue;
+   if(sx< -70*scale||sx>w+70*scale||sy< -10*scale||sy>h+80*scale||!reserveFormalVisual(q))continue;
    formalVisualCount++;
    actors.push({x:q.x,y:q.y,draw:()=>{
     figure(ctx,q.x,q.y,q.color||'#617e72',q.step||0,false,q.dir,q);
@@ -2945,6 +2945,9 @@ function draw(t){
   }
   canvas.dataset.formalLocalSceneCount=String(formalVisualCount);
   canvas.dataset.formalLocalScenePlans=String(formalLocalScene.status().plans);
+  canvas.dataset.formalLocalSceneBudget=String(formalLocalScene.status().budget);
+  canvas.dataset.formalLocalSceneCandidates=String(registeredScene.length);
+  canvas.dataset.formalLocalSceneState=formalLocalScene.status().state;
   canvas.dataset.people=visiblePeople;
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
