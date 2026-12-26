@@ -103,6 +103,22 @@ function produce(s,f,source,formalBatch=false){
  f.stock+=f.tuned?3:2;f.tuned=false;
  f.cash-=2;s.treasury+=2
 }
+// Server-side source-only NPC production adapter; no player actor, payroll,
+// path or authority inferred here. Outer formal owner validates assignment/site,
+// motion, accepted actual task, reserved cash and atomic original receipt.
+export function performFormalNpcRetailProduction(s,firmIndex,roleIndex){
+ const f=s.firms?.[firmIndex],job=jobAt(f,roleIndex);
+ check(Number.isInteger(firmIndex)&&roleIndex===0&&f?.sector===6&&job?.duty==='烘烤面包'&&validFirm(f),'正式岗位或任务不匹配');
+ check(Number.isSafeInteger(f.stock)&&Number.isSafeInteger(f.cash)&&f.cash>=32&&f.stock<20*Math.max(1,f.branches??1),'原料成本或库存容量不足');
+ const source=supply(s,f);check(canMake(f,source),'原料尚未到货或已停业');
+ const sourceIndex=source.delivered?null:s.firms.indexOf(source);
+ check(source.delivered||Number.isSafeInteger(sourceIndex)&&sourceIndex>=0&&sourceIndex!==firmIndex&&source.sector===sectors[f.sector].input,'供货源未核验');
+ const before={firmCash:f.cash,firmStock:f.stock,material:f.material??0,treasury:s.treasury,sourceCash:source.delivered?null:source.cash,sourceStock:source.delivered?null:source.stock};
+ produce(s,f,source,true);
+ const result={firmIndex,sourceIndex,delivered:source.delivered===true,inputUnits:source.delivered?before.material-f.material:before.sourceStock-source.stock,outputUnits:f.stock-before.firmStock,firmCost:before.firmCash-f.cash,sourceCredit:source.delivered?0:source.cash-before.sourceCash,treasuryCredit:s.treasury-before.treasury,sourceCashBefore:before.sourceCash,sourceCashAfter:source.delivered?null:source.cash,sourceStockBefore:before.sourceStock,sourceStockAfter:source.delivered?null:source.stock,materialBefore:before.material,materialAfter:f.material??0};
+ check(result.inputUnits===1&&[2,3].includes(result.outputUnits)&&result.firmCost===result.sourceCredit+result.treasuryCredit&&result.treasuryCredit===2,'生产账目变化，未完成');
+ return result;
+}
 // Capture only this confirmed staff delivery. The receipt contains measured
 // changes, not a forecast or a backfill of earlier NPC commerce.
 function keepDispatch(f,entry){
