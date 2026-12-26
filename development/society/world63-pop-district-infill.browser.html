@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh" data-nation="63"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>District infill native canvas candidate</title>
+<style>body{margin:0;background:#e3e9e3;color:#142c22;font:16px sans-serif}header{padding:12px}#grid{width:min(92vw,1000px);margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}canvas{display:block;width:100%;height:auto}#info{padding:.5em 12px}</style>
+<header><label>真实设计地 <select id="select"></select></label></header><div id="info"></div><div id="grid"></div>
+<script type="module">
+import {region,simulate,originY} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {districtInfillSites} from '../../site/city2d-district-infill-manifest.js';
+import {blockArt} from '../../site/city2d-art.js';
+import {blocker} from '../../site/city2d-geometry.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+const map=expand(region(simulate(0)),0,()=>{});
+const select=document.querySelector('#select'),grid=document.querySelector('#grid'),info=document.querySelector('#info');
+for(const [i,s] of districtInfillSites.entries())select.add(new Option(s.name,String(i)));
+function render(index){
+ const s=districtInfillSites[index];grid.replaceChildren();let buildings=0,doors=0,uniqueColors=new Set();
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  const t=map.at((s.i+dx)*840+420,originY(s.j+dy)+220);if(t.districtSettlement?.district!==s.district)throw Error('runtime tile missing');
+  for(const l of t.lots.filter(x=>x.use)){
+   buildings++;const p=t.stops[l.plotId];if(blocker('street',p[0],p[1],map,true)||pedestrianRoadPlace(t,p[0],p[1])!==null||map.venues.get(l.plotId)!==l)throw Error('door/venue mismatch');doors++;
+  }
+  const canvas=blockArt(t,false,1);grid.append(canvas);
+  const rgba=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+  for(let i=0;i<rgba.length;i+=4096)uniqueColors.add([rgba[i],rgba[i+1],rgba[i+2],rgba[i+3]].join(','));
+ }
+ info.textContent=s.name+' · '+buildings+' 座建筑 · '+doors+' 个实地图门口（不含产权或住户）';
+ window.__proof={index,district:s.district,buildings,doors,tiles:grid.children.length,uniqueColors:uniqueColors.size,scroll:document.documentElement.scrollWidth,width:innerWidth};
+}
+select.addEventListener('change',()=>render(+select.value));render(0);
+</script></html>
