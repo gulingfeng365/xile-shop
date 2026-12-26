@@ -14,7 +14,8 @@ export function resolveParkingRailExit(map,stationName,lineName,fromName){
  if(!line||!station)return null;
  const tile=map.at(station.i*width,originY(station.j)),id=tile&&'metro-'+tile.key;
  if(!tile||tile.terminal?.mode!=='高铁'||tile.terminal.name!==station.name||!id)return null;
- const point=tile.stops?.[id]?.slice(0,2);if(!Array.isArray(point)||point.length!==2||!point.every(Number.isSafeInteger)||map.at(...point)?.key!==tile.key||tile.lake||tile.water||tile.network?.tunnel||blocker('street',...point,map,true)||pedestrianRoadPlace(tile,...point)==='road')return null;
+ const raw=tile.stops?.[id]?.slice(0,2);if(!Array.isArray(raw)||raw.length!==2||!raw.every(Number.isFinite))return null;
+ const point=raw.map(Math.round);if(!point.every(Number.isSafeInteger)||map.at(...point)?.key!==tile.key||tile.lake||tile.water||tile.network?.tunnel||blocker('street',...point,map,true)||pedestrianRoadPlace(tile,...point)==='road')return null;
  return {position:[...point],station:station.name,city:station.city,room:id+':1'}
 }
 export async function readParkingCurrentMap(env,uid,person,worldVersion){
@@ -39,4 +40,3 @@ export async function readParkingRailArrival(env,uid,{person,now,worldVersion}={
  // This is not proof that someone already walked through the station.
  return {proof:{source:'server-committed-rail-arrival',uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,arrivalId:arrival.id,receiptId:receipt.request_id,receiptVersion:receipt.version,arrivedAt:arrival.arrivedAt,...exit},map:q.map}
 }
-
