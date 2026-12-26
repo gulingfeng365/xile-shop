@@ -1,0 +1,25 @@
+--- a/development/society/model.mjs
++++ b/development/society/model.mjs
+@@ -723,9 +723,9 @@
+  return delta
+ }
+ function playerView(person,worldMs){
+- const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
++ const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,privatePoliceService,offer,...visible}=person;
+  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan=car}
+- if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
++ if(visible.work?.policeDispatch||visible.work?.policeReturn){const {policeDispatch,policeReturn,...work}=visible.work;visible.work=work}
+  visible.sceneCondition=sceneCondition(person,worldMs,true);
+  // Only project recognized, removable equipment. Keep raw vitals private.
+  const armor={};
+--- a/development/society/presence.mjs
++++ b/development/society/presence.mjs
+@@ -121,7 +121,7 @@
+  const recent=Object.values(social).sort((a,b)=>b.at-a.at)[0];
+  const trafficOrders=JSON.parse(head?.orders||'[]').filter(o=>o.until>worldMs).map(({actor,...o})=>o);
+  return {ticket,trafficOrders,alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
+-  const {onlineSince,drive,...appearance}=JSON.parse(detail||'{}');
++  const {onlineSince,drive,policeTrace,...appearance}=JSON.parse(detail||'{}');
+   const item={...p,...appearance};
+   if(leisure&&!p.vehicle){
+    const session=JSON.parse(leisure);
