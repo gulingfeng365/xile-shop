@@ -1,0 +1,186 @@
+{
+  "baseGit": "0aa8bf1c13161075494194e429f5835941c84fcc",
+  "baseMain": "f8c83c3f7783621f3ed03b36606ccfcdf7e538d11e77ed42d302fee2d4eea8ad",
+  "targetMain": "f8c83c3f7783621f3ed03b36606ccfcdf7e538d11e77ed42d302fee2d4eea8ad",
+  "module": "pop-formal-economic-pressure-runtime.mjs",
+  "oldModuleSha": "8186c7335da2f15e727e0fe84ddc065163760ee405d828c844ea91e1dae6099f",
+  "newModuleSha": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+  "modulePath": "development/releases/formal-economic-snapshot-r566/pop-formal-economic-pressure-runtime.mjs",
+  "baseModules": [
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha": "8893a4d5d343b579296f90384dac160fa932b21bf02b2658721e0b84672aa039"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha": "fd69ebcaf25256966fa8b05d5ac790aa1cd13e7dc7a9a2a8c305df5855c1832c"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "sha": "8186c7335da2f15e727e0fe84ddc065163760ee405d828c844ea91e1dae6099f"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "sha": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "worker.js",
+      "sha": "f8c83c3f7783621f3ed03b36606ccfcdf7e538d11e77ed42d302fee2d4eea8ad"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "sha": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    }
+  ],
+  "allOtherModulesUnchanged": true,
+  "noBindingsChange": true,
+  "productionWrites": 0,
+  "native": {
+    "actualWorkerdD1": true,
+    "passed": 1,
+    "failed": 0,
+    "elapsedMs": 89548.330825,
+    "sourcePackedEqual": true,
+    "guest": 401,
+    "wrongMethod": 405,
+    "wrongMap": 403,
+    "registered": 25000000,
+    "city": 3000000,
+    "snapshotVersion": 3592,
+    "concurrentFinalVersion": 3593,
+    "oldOnly": true,
+    "batches": 1,
+    "revocationRaceRejected": true,
+    "retainedAfterRevocation": 25000000,
+    "readWrites": 0,
+    "fixtureSeededOnly": true
+  },
+  "formalActualReadOnly": {
+    "ok": true,
+    "projectReason": null,
+    "snapshotVersion": 3848,
+    "range": {
+      "firstBatchPopulation": 600000,
+      "appendRangePopulation": 24400000,
+      "registeredRangePopulation": 25000000,
+      "activeRangePopulation": 25000000,
+      "activeAppendRangePopulation": 24400000,
+      "firstRangeMaterializedRows": 0,
+      "appendMaterializedRows": 0,
+      "outsideRegisteredRange": 0,
+      "actualDuty": null,
+      "actualCurrentEmployment": null
+    },
+    "city": {
+      "firstBatchPopulation": 72000,
+      "appendRangePopulation": 2928000,
+      "registeredRangePopulation": 3000000,
+      "activeRangePopulation": 3000000,
+      "activeAppendRangePopulation": 2928000,
+      "firstRangeMaterializedRows": 0,
+      "appendMaterializedRows": 0,
+      "outsideRegisteredRange": 0,
+      "actualDuty": null,
+      "actualCurrentEmployment": null
+    },
+    "stock": 10,
+    "recorded": {
+      "shop-purchase": {
+        "receipts": 0,
+        "units": 0,
+        "amount": 0
+      },
+      "market-purchase": {
+        "receipts": 0,
+        "units": 0,
+        "amount": 0
+      },
+      "farm-seed-purchase": {
+        "receipts": 16,
+        "units": 16,
+        "amount": 121
+      },
+      "farm-delivery-sale": {
+        "receipts": 17,
+        "units": 71,
+        "amount": 215
+      }
+    },
+    "scopeStillValid": true,
+    "calls": [
+      {
+        "size": 1,
+        "rows": [
+          22
+        ]
+      },
+      {
+        "size": 6,
+        "rows": [
+          1,
+          296,
+          1,
+          756,
+          2,
+          22
+        ]
+      },
+      {
+        "size": 1,
+        "rows": [
+          1
+        ]
+      }
+    ],
+    "errors": [],
+    "productionWrites": 0
+  }
+}
