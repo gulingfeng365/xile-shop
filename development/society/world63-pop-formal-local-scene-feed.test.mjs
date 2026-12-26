@@ -8,7 +8,7 @@ import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {day} from '../../site/city2d-routine.js';
 import {readAuthorizedFormalLocalScene} from './world63-pop-formal-local-scene-feed.mjs';
 import {playerProfile} from '../../site/city2d-avatar.js';
-import {createFormalLocalSceneOverlay} from '../../site/city2d-formal-local-scene-overlay.js';
+import {createFormalLocalSceneOverlay,createFormalSceneVisualSpacing} from '../../site/city2d-formal-local-scene-overlay.js';
 import {sampleFormalVisualPlan} from '../../site/city2d-formal-local-scene-render.js';
 import {formalPopAdmissionProofDescriptor,materializeFormalPopMember,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
 import {generatedAdmissionAuthority as A,describeGeneratedAdmissionApproval,activateGeneratedAdmission,readGeneratedAdmission} from './world63-pop-formal-generated-admission.mjs';
@@ -60,7 +60,7 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  }
  assert.ok(best,'actual walking viewport has admitted plans');
  const writes=native.prepare('SELECT total_changes() n').get().n;
- const res=await get(),v=await res.json();assert.equal(res.status,200);assert.equal(v.available,true);assert.equal(v.formalPresence,false);assert.equal(v.viewerCid,cid);assert.equal(v.viewerGeneration,1);assert.ok(v.checkedIdentities<=12);assert.ok(v.modelPlans.length<=12);assert.equal(v.writes,0);
+ const res=await get(),v=await res.json();assert.equal(res.status,200);assert.equal(v.available,true);assert.equal(v.formalPresence,false);assert.equal(v.viewerCid,cid);assert.equal(v.viewerGeneration,1);assert.ok([12,24,48].includes(v.identityBudget));assert.ok(v.checkedIdentities<=v.identityBudget);assert.ok(v.modelPlans.length<=v.identityBudget);assert.equal(v.identityBudget,48);assert.equal(v.writes,0);
  assert.deepEqual(v.modelPlans.map(p=>p.registeredCid),best.v.modelPlans.map(p=>p.registeredCid));
  assert.equal((await get('feed=formal-local-scene&x=0')).status,400);
  assert.equal((await get('feed=formal-local-scene&feed=formal-local-scene')).status,400);
@@ -69,11 +69,22 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  // Actual client controller, deterministic rendering at the selected plan time.
  let tick=0,calls=0;
  const p=v.modelPlans[0],dayStart=p.calendarDay*day-28800000;
- const context={active:true,actorScope:v.viewerScope,cid,generation:1,worldVersion,worldMs:dayStart+p.departureLocalMs+Math.floor(p.travelMs/2)+0.75,x:best.q[0],y:best.q[1],topology:1};
+ const context={active:true,presenceReady:true,actorScope:v.viewerScope,cid,generation:1,worldVersion,worldMs:dayStart+p.departureLocalMs+Math.floor(p.travelMs/2)+0.75,x:best.q[0],y:best.q[1],topology:1};
  const overlay=createFormalLocalSceneOverlay({now:()=>tick,fetcher:async(path,opts)=>{calls++;assert.equal(path,'/api/world/world63/society?feed=formal-local-scene');assert.equal(opts.method,'GET');assert.equal(opts.credentials,'same-origin');return Response.json(v)}});
- assert.deepEqual(overlay.update(context),[]);await new Promise(r=>setImmediate(r));
+ assert.deepEqual(overlay.update({...context,presenceReady:false}),[]);await new Promise(r=>setImmediate(r));assert.equal(calls,0);
+ assert.deepEqual(overlay.update(context),[]);overlay.update({...context,presenceReady:false});await new Promise(r=>setImmediate(r));
  const visible=overlay.update(context);assert.ok(visible.length>0);assert.ok(visible.every(x=>x.positionAuthority==='model-visual-only'&&!x.formalPresence&&!x.solid&&!x.interactable));
  for(let i=0;i<1000;i++){tick+=1;overlay.update(context)}assert.equal(calls,1);
+ const previous=[{id:'real-resident',x:100,y:100,solid:true},{registeredCid:'registered-already',x:600,y:600,solid:true}],peer=[{alias:'actual-player',x:200,y:200}];
+ const copy=JSON.stringify(previous),space=createFormalSceneVisualSpacing({crowd:previous,players:peer,x:0,y:0,maxVisible:2});
+ assert.equal(space({registeredCid:'new-at-old',x:111,y:100}),false);
+ assert.equal(space({registeredCid:'registered-already',x:240,y:240}),false);
+ assert.equal(space({registeredCid:'new-peer',x:212,y:201}),false);
+ assert.equal(space({registeredCid:'first-new',x:300,y:300}),true);
+ assert.equal(space({registeredCid:'same-point',x:305,y:311}),false);
+ assert.equal(space({registeredCid:'second-new',x:400,y:400}),true);
+ assert.equal(space({registeredCid:'above-cap',x:500,y:500}),false);
+ assert.equal(JSON.stringify(previous),copy);
  const newer={...v,scope:{...v.scope,worldVersion:worldVersion+1},modelPlans:v.modelPlans.map(p=>({...p,worldVersion:worldVersion+1}))};
  const ahead=createFormalLocalSceneOverlay({now:()=>tick,fetcher:async()=>Response.json(newer)});ahead.update(context);await new Promise(r=>setImmediate(r));assert.ok(ahead.update(context).length>0,'new authenticated server scene tolerates delayed ordinary browser view');assert.deepEqual(ahead.update({...context,worldVersion:worldVersion+2}),[],'older server scene forbidden');
  assert.deepEqual(overlay.update({...context,topology:2}),[]);assert.deepEqual(overlay.update({...context,active:false}),[]);
@@ -81,5 +92,5 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  native.prepare('UPDATE society_presence SET seen=?,vehicle=1 WHERE actor=?').run(Date.now(),uid);assert.equal((await(await get()).json()).available,false);
  native.prepare('UPDATE society_presence SET vehicle=0 WHERE actor=?').run(uid);native.prepare('UPDATE society_entities SET body=? WHERE kind=? AND entity_id=?').run(JSON.stringify({cid:'different-life',generation:2,avatar:null}),'people',uid);
  assert.equal((await(await get()).json()).available,false);
- console.log(JSON.stringify({realMap:true,authenticatedOwnPresence:true,plans:v.modelPlans.length,checked:v.checkedIdentities,visible:visible.length,stableRefresh:true,forgedCoordinate:400,duplicateFeed:400,wrongUid:503,staleRejected:true,vehicleRejected:true,changedLifeRejected:true,clientCallsPer1000Frames:1,readOnly:true,formalAttendance:0}));
+ console.log(JSON.stringify({realMap:true,authenticatedOwnPresence:true,plans:v.modelPlans.length,checked:v.checkedIdentities,visible:visible.length,stableRefresh:true,forgedCoordinate:400,duplicateFeed:400,wrongUid:503,staleRejected:true,vehicleRejected:true,changedLifeRejected:true,clientCallsPer1000Frames:1,identityBudget:v.identityBudget,spatialExistingPreserved:true,readOnly:true,formalAttendance:0}));
 });
