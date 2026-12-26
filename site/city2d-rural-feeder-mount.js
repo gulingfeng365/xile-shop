@@ -1,7 +1,7 @@
 // Sparse candidate extension. A mapped home only appears if its entire
 // recorded feeder still physically joins a current real road. No fake route,
  // no player title, no residence allocation and no alter-existing road.
-import {candidateFeederHouse,validateCertifiedRuralFeeder} from './city2d-rural-feeder.js?v=rural-feeder-typed-ruralFeederTyped595v1';
+import {candidateFeederHouse,validateCertifiedRuralFeeder} from './city2d-rural-feeder.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {districtAtKm} from './city2d-district-infill-geography.js';
 import {ruralFeederSites,ruralFeederFootprints} from './city2d-rural-feeder-manifest.js?v=rural-feeder-typed-ruralFeederTyped595v1';
 const byStart=new Map(ruralFeederSites.map(s=>[s.proof.path[0].key,s]));
@@ -34,3 +34,6 @@ export function ruralFeederRouteFor(world,source){
  const first=world.at(...e.proof.path[0].point);if(first?.ruralFeeder?.source!==source)return null;
  return {source,link:e.spec.link,roadM:e.proof.roadM,path:e.proof.path.map(q=>q.point.slice()),rightsAssigned:false,actualRoadVerified:true}
 }
+
+// Expose only physical map recursion state.
+export const ruralFeederMountBusy=world=>active.has(world);

@@ -1,0 +1,54 @@
+{
+  "rural-settlement-planning-quota": {
+    "rawSHA256": "586c2bb46d1cffb638519be56d9e47c712903fcb50d5943faaeca9482c03d95e",
+    "packedSHA256": "185670cda8d78faad990538f22e7ac50d17de4a50a61fa3d671f2c4bf2872578",
+    "scope": {
+      "sourcePlanSHA256": "d66fb01f2cbec3b28da486e3b99ae36fc4b6553f4652d0a22f461852f4a2e735",
+      "scope": "derived design-weighted physical housing quota, not actual address ownership or occupancy",
+      "method": "largest remainder separately for first/append and household sizes1..4, exact district-kind conservation, stable tie by source ID",
+      "settlements": 16575,
+      "totals": {
+        "village": {
+          "households": 2236330,
+          "people": 4226941,
+          "first": 53609,
+          "append": 2182721
+        },
+        "hamlet": {
+          "households": 526018,
+          "people": 994232,
+          "first": 12602,
+          "append": 513416
+        },
+        "dispersed": {
+          "households": 259110,
+          "people": 489698,
+          "first": 6233,
+          "append": 252877
+        }
+      },
+      "unallocated": [],
+      "rows": 16575
+    },
+    "sourceCheckpoint": "3482dafdf7231be633a7328c678935bff8f13340"
+  },
+  "parcel-planning-supply-sample": {
+    "rawSHA256": "d6240d8c95dcede39e74b11ae4d42604ef297f568f248fbde6abf0875a9d1a57",
+    "packedSHA256": "1265c656c50aa8d0167e29a99df8e8b8de128c76d50388c8e27f79cf098a48bd",
+    "scope": {
+      "scope": "physical capacity selection matched anonymous planning quotas, not actual residents",
+      "selectedSettle": 6,
+      "plannedHouseholds": 1297,
+      "newPhysicalHomes": 1382,
+      "actualBedCapacity": 2888,
+      "actualRoomCapacity": 3092,
+      "matchedAnonymousSizeSlots": 1297,
+      "unfilledAnonymousSizeSlots": 0,
+      "spareVacancies": 85,
+      "actualOccupants": null,
+      "actualTitles": null,
+      "rows": 6
+    },
+    "sourceCheckpoint": "3482dafdf7231be633a7328c678935bff8f13340"
+  }
+}

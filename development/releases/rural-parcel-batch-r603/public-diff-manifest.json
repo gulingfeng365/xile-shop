@@ -1,0 +1,22 @@
+{
+  "basePublicCandidate": "dbe65d81eab5a15349132f313a432d226d37ccc3505fa71d97e31b6906058c53",
+  "targetPublicCandidate": "1039a07c66c5e3dacf747a1c8504af047757457cc49a963b944d3e06f634ed13",
+  "assets": [
+    "/city2d-rural-parcel-mount.js",
+    "/city2d-rural-parcel-manifest.js",
+    "/city2d-rural-feeder.js",
+    "/city2d-rural-feeder-mount.js",
+    "/city2d-birth-trial.js",
+    "/open-world.html",
+    "/city2d-routine.js",
+    "/city2d-footfall.js",
+    "/city2d-road-view.js",
+    "/city2d.js",
+    "/city2d-formal-local-scene-overlay.js",
+    "/city2d-roam.js",
+    "/city2d-transit.js"
+  ],
+  "chars": 480103,
+  "parts": 7,
+  "onlyPublicStatic": true
+}

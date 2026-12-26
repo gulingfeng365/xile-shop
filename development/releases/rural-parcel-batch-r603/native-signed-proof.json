@@ -1,0 +1,20 @@
+{
+  "exactMain": "1039a07c66c5e3dacf747a1c8504af047757457cc49a963b944d3e06f634ed13",
+  "verifiedRuntimeInputModules": 2,
+  "allCurrentModuleHashesChecked": 23,
+  "actuallyLinkedModules": [
+    "worker.js",
+    "pop-pilot-runtime.mjs"
+  ],
+  "actualSignedOwnerPage": true,
+  "actualSignedAPI": true,
+  "actualStaticHashesAndSyntax": 18,
+  "incomeAssetUnchanged": true,
+  "streetModelGuardRetained": true,
+  "newSceneOverlayRetained": true,
+  "ruralCacheChain": true,
+  "typesAndStairs": true,
+  "physicalParcelSupply": true,
+  "accountUnchanged": true,
+  "productionWrites": 0
+}
