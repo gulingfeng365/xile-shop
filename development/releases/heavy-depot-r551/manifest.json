@@ -1,19 +1,19 @@
 {
   "baseline": "b2e41e70195b9b518f5c691cdd3460593ea341a4c274e386eb88ba3bb13bff44",
-  "candidate": "dcc56a4e87384e78d4fada595a25ff3085fd16226279130e6b27a2f5bd1ee885",
+  "candidate": "4792121141c07d0f9ee511489a3a67fab807c6b3528a40080fcf07b9c17ab1c5",
   "allAnchors": true,
   "assets": 198,
   "changed": {
     "/city2d-depot-aprons.js": "caba4c829a2510d83b68765c8e238e0e3f58076ede5010bb3750e3e404545c97",
-    "/city2d-depot-bays.js": "84ecc377cf6e86a07feaf8e18bcc9f88799da25ba7c5140ba4373b1fdac99247",
-    "/city2d.js": "0162b3697edc21ceb852a4dcc74f45d34e0f68b760fabdcf170c5c5e6a9f0850",
-    "/open-world.html": "20e9d1d9652392418b9cc440db8bd85fde22e758ec56592970a72edc2746938a",
-    "/city2d-combat-parking.js": "df0ae28e5f4dfba17dba7efa5ca281b3a963e7169b8bc6bbd35a204f24ccdae5"
+    "/city2d-depot-bays.js": "61381f4c2465149559a78ee74f136a51eab85507dbc07dda1902826920dfba05",
+    "/city2d.js": "a06dc0e0d0371f0c6e5db95839f9d663e4069423a705bf51d6dcb30d1235c1bf",
+    "/open-world.html": "5931f1dc80c12522cb8738387e817d8dcc06e02241ad6a6c706c03d90b657f11",
+    "/city2d-combat-parking.js": "9d106e32b7bc30c372315ab9a2948df9c49127e6334a7f50f58bb91f0dcab8a6"
   },
   "unchanged": 193,
-  "deltaCount": 5,
+  "deltaCount": 7,
   "compression": "gzip CompressionStream",
-  "serverChanged": false,
+  "serverChanged": true,
   "sourceChanged": [
     "site/city2d-depot-aprons.js",
     "site/city2d-depot-bays.js",
@@ -22,7 +22,7 @@
   "gitBase": "fdd23246b858f59b04c42f63f162e199b0f1f8c9",
   "candidateModule": "rescue-depot-bays-runtime.mjs",
   "helperOld": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
-  "helperNew": "ad5bd15f4a718993c217c9f8ac9d5e642c3e518f34f78d4b242a30c680ac8024",
+  "helperNew": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
   "modules": [
     {
       "name": "pop-named-market-runtime.mjs",
@@ -42,12 +42,12 @@
     {
       "name": "rescue-depot-bays-runtime.mjs",
       "baseline": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
-      "candidate": "ad5bd15f4a718993c217c9f8ac9d5e642c3e518f34f78d4b242a30c680ac8024"
+      "candidate": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
     },
     {
       "name": "worker.js",
       "baseline": "b2e41e70195b9b518f5c691cdd3460593ea341a4c274e386eb88ba3bb13bff44",
-      "candidate": "dcc56a4e87384e78d4fada595a25ff3085fd16226279130e6b27a2f5bd1ee885"
+      "candidate": "4792121141c07d0f9ee511489a3a67fab807c6b3528a40080fcf07b9c17ab1c5"
     },
     {
       "name": "pop-lifecycle-pilot-runtime.mjs",
@@ -125,11 +125,11 @@
     "nearestYardEdge": 20541.989192870296,
     "nearestApproach": 20566.746850194857
   },
-  "verificationStatus": "PASS actual R551 packed candidate native signed Worker HTTP 1/1, 12314.34119ms. Read-only VM loaded and individually SHA-verified all 17 modules, actual temporary SQLite sandbox identities. No deployment",
+  "verificationStatus": "PASS corrected R551 exact native signed Worker 1/1, 11551.11973ms; source map 2/2. Candidate not yet accepted by Cloudflare or activated.",
   "signedHttp": {
     "test": "tools/xl32-heavy-depot-runtime.test.mjs",
     "fixture": "native Node24 vm SourceTextModule + local test D1",
-    "actualReceipt": "✔ signed Worker HTTP: actual heavy registered titles, new verified depot and durable heavy haul (12314.34119ms)",
+    "actualReceipt": "✔ signed Worker HTTP: actual heavy registered titles, new verified depot and durable heavy haul (11551.11973ms)",
     "testPass": 1,
     "covered": [
       "signed rental owner and tow titles",
@@ -140,6 +140,29 @@
       "actual depot endpoint and durable victim position",
       "condition78 preserved, original accounts and fees unchanged",
       "unrelated actor board empty"
-    ]
+    ],
+    "actualExit": 0,
+    "lazyCheck": "actual initial signed rental/claim/arrival no helper; authorized first beginHaul evaluates helper before real position selection"
+  },
+  "startupRepair": {
+    "priorRejectedCandidate": "dcc56a4e87384e78d4fada595a25ff3085fd16226279130e6b27a2f5bd1ee885",
+    "cloudflareErrorCode": 10021,
+    "cloudflareError": "Script startup exceeded CPU time limit",
+    "change": "Index construction is lazy in client/source/helper. Actual packed host replaces static import of same module with literal dynamic import, invoked solely for authenticated vehicleWater beginHaul after scope check. Existing synchronous choose contract fulfilled only after successful await; failure rejects no fallback. No new bindings or public API. Source model remains synchronous for existing callers; packing glue defers module initialization.",
+    "localVm": {
+      "linkedAtStartup": 2,
+      "heavyLoaded": false,
+      "wallMs": 3226.200100000002,
+      "cpuMs": 4144.087,
+      "note": "local shared CPU; not Cloudflare startup timing or proof of stage",
+      "actualNormalSignedRentalAndClaimArrivalHeavyLoaded": false,
+      "authorizedBeginHaulLoaded": true
+    },
+    "sourceGeometry": {
+      "testPass": 2,
+      "realFixedRoutePoints": 126,
+      "sourceRuntimeCities": 63
+    },
+    "startupHarness": "tools/xl32-heavy-depot-startup-vm.mjs"
   }
 }
