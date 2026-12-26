@@ -69,7 +69,7 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  // Actual client controller, deterministic rendering at the selected plan time.
  let tick=0,calls=0;
  const p=v.modelPlans[0],dayStart=p.calendarDay*day-28800000;
- const context={active:true,actorScope:v.viewerScope,cid,generation:1,worldVersion,worldMs:dayStart+p.departureLocalMs+Math.floor(p.travelMs/2),x:best.q[0],y:best.q[1],topology:1};
+ const context={active:true,actorScope:v.viewerScope,cid,generation:1,worldVersion,worldMs:dayStart+p.departureLocalMs+Math.floor(p.travelMs/2)+0.75,x:best.q[0],y:best.q[1],topology:1};
  const overlay=createFormalLocalSceneOverlay({now:()=>tick,fetcher:async(path,opts)=>{calls++;assert.equal(path,'/api/world/world63/society?feed=formal-local-scene');assert.equal(opts.method,'GET');assert.equal(opts.credentials,'same-origin');return Response.json(v)}});
  assert.deepEqual(overlay.update(context),[]);await new Promise(r=>setImmediate(r));
  const visible=overlay.update(context);assert.ok(visible.length>0);assert.ok(visible.every(x=>x.positionAuthority==='model-visual-only'&&!x.formalPresence&&!x.solid&&!x.interactable));

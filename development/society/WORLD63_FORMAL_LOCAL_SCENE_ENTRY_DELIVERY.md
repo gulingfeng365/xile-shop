@@ -1,0 +1,14 @@
+# R530 admitted-NPC local map scene candidate
+
+Base `c2fe66776d2a3b481484554d22fcfb401820fc9d`. Inherits #687 scene planner. Only the signed current actor's existing recent server presence is a **visual viewport hint**, never authoritative location, actual work, purchase, employment, household, or attendance. No new domain write, table, binding or separate identity source. GET-only; rejects duplicate feed and all query parameters. New visual draw-only actors do not enter interactive crowd/aim/collisions/traffic/legal systems. Materialized identities are not given model positions. Current 233 districts without existing mapped settlement centers remain unrepresented; planned later mapping is a distinct dependency. Do not activate against future historical C38 archive or newer deployment until owner verifies source mapping and the exact candidate is rebased.
+
+## Executed on isolated candidate (2026-12-26)
+
+* Native SQLite + real current map planner: 8 plans, ≤12 actual registered range identities, route and reentry consistent; school, shop, occupational intent; 27 reads, 0 actual attendance, 0 writes. Existing fixture-owned materialized identity suppresses model fallback.
+* New authenticated viewport source test: after selecting a real legal sidewalk point, 8 model plans / 12 checked identities; 1 sampled visible projection; refresh stable; wrong UID 503, forged point/duplicate feed 400, vehicle/stale/other life refused; 1 request / 1000 frames; 0 writes.
+* Full source owner Worker built using existing owner build script and esbuild 0.25.5, SHA-256 `becea0fcadf6d3ba80c8fffc5c2997e894e45dd98a25ea4be08c75ebf2113dd1`. Independent runtime SHA-256 `1be02a78b7bda881f578397f21e47ba0e3d6c2a7789e367f1d830e546bc380f0`. Native actual compiled Worker HTTP signed fixture: legal actual map viewport [7898860,8329930], 8 plans, 12 checks, GET identity valid, POST 405, anonymous 401, missing national header 403, forged coordinates 400, repeat same registered CIDs, actual three asset loads 200 and no writes.
+* New client normalizes the real clock's fractional milliseconds to integer for scene projection. No live browser result claimed yet.
+
+R530 code baseline independent; active production changed to R531/R532 during tests. Do not take the entire built source Worker as replacement for the packed official Worker, whose independent runtime modules and bindings must be preserved. Create exact minimal rebase after release owner confirms new base. Root owns stage/publish. No production mutation or activation performed.
+
+Commands: `CITY_NATIONAL=1 node --test development/society/world63-pop-formal-local-scene-feed.test.mjs development/society/world63-pop-formal-local-scene-native.test.mjs`; `ESBUILD_BIN=/path/to/esbuild bash tools/build-world63-owner-edge.sh /absolute/file.mjs`; `CITY_NATIONAL=1 FORMAL_SCENE_OWNER_WORKER=file:///absolute/file.mjs node --test tools/world63-pop-formal-local-scene-signed.test.mjs`.
