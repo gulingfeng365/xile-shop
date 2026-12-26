@@ -73,7 +73,24 @@ try{
  await assert.rejects(()=>initializeApprovedCommunityStore(init)); // never reseed
  assert.equal((await gate()).status,404);assert.equal((await gate(legacy)).status,404);
  const first=await gate(session);assert.equal(first.status,200);assert.equal((await first.json()).pilot.next,'guide-start');
- browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--disable-gpu','--disable-background-networking','--no-sandbox']});
+ if(process.env.XILE_HTTP_ONLY==='1'){
+  const pageGate=async(cookie,path,admit)=>{const r=await gate(cookie,path);assert.equal(r.status,200);assert.equal((await r.text()).includes('data-world63-pop-community-team="1"'),admit);assert.equal(r.headers.get('content-security-policy').includes(api),admit)};
+  await pageGate(legacy,pagePath,false);await pageGate(session,'/open-world',false);await pageGate(session,pagePath+'&pop-community-team=1',false);await pageGate(session,pagePath+'&pop-pilot=1',false);await pageGate(session,pagePath,true);
+  for(const [path,digest] of Object.entries({...manifest.host.changed,...manifest.host.added})){
+   if(path==='/open-world.html')continue;const r=await gate(session,'/world63-assets'+path);assert.equal(r.status,200);assert.equal(sha(new Uint8Array(await r.arrayBuffer())),digest,path);
+  }
+  let v=(await (await gate(session)).json()).pilot,n=0;const seen=[];
+  while(v.next){
+   assert.ok(n<400);const action=v.next,requestId='g08-http-'+String(++n).padStart(10,'0'),r=await fetch(origin+api,{method:'POST',headers:{...headers,cookie:'qa-isolated='+session,origin,'Content-Type':'application/json'},body:JSON.stringify({action,requestId})});
+   assert.equal(r.status,200,await r.clone().text());v=(await r.json()).pilot;assert.ok(v.ok,JSON.stringify({action,v}));seen.push(action);
+   if(n%30===0){assert.deepEqual((await (await gate(session)).json()).pilot,v);console.log({n,next:v.next,worldMs:v.worldMs})}
+  }
+  assert.deepEqual([v.appointments,v.patientBalance,v.clinicCash,v.clinicStock,v.guidePaid,v.doctorPaid],[3,88,12,1,12,12]);
+  assert.equal(v.guideWalk,68.25);assert.equal(v.patientHospitalWalk,641.97);
+  assert.deepEqual(await snapshot(formal),before);
+  console.log(JSON.stringify({worker:manifest.host.worker,runtime:manifest.runtime.sha256,actualNativeHTTP:true,actions:n,unique:new Set(seen).size,final:v,unchangedFormal:true,localOnly:true,browser:false}));
+ }else{
+ browser=await chromium.launch({headless:true,executablePath:process.env.XILE_CHROMIUM??'/usr/bin/chromium',args:['--disable-gpu','--disable-background-networking','--no-sandbox']});
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const login=value=>ctx.addCookies([{url:origin,name:'qa-isolated',value,httpOnly:true}]);
  const checkPage=async(path,admit)=>{const res=await ctx.request.get(origin+path),html=await res.text();assert.equal(res.status(),200);assert.equal(html.includes('data-world63-pop-community-team="1"'),admit,path);assert.equal(res.headers()['content-security-policy'].includes(api),admit,path)};
@@ -115,4 +132,5 @@ try{
  assert.deepEqual(await snapshot(formal),before);
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({worker:manifest.host.worker,runtime:manifest.runtime.sha256,actualMapUI:true,actualClicks:n,reloads,result,final:v,legacyAccountUntouched:true,browser:browser.version(),localOnly:true}));
+ }
 }finally{await browser?.close();await mf.dispose()}
