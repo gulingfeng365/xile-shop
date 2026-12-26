@@ -6,7 +6,7 @@ import {readGeneratedAdmission,generatedAdmissionAuthority} from './world63-pop-
 import {readFormalC38Bridge,ensureC38GeneratedMember,c38IdentityLifecycleAuthority} from './world63-c38-formal-allocation-owner.mjs';
 import {identityBridgeAuthority} from './world63-c38-identity-bridge.mjs';
 import {ageFromC38Birth} from './world63-c38-origin-identity-read.mjs';
-import {formalPopEventProofDescriptor,formalPopDurableAuthority,appendFormalPopEvent} from './world63-pop-formal-durable.mjs';
+import {commitSavedGreetingLife,formalPopEventProofDescriptor,formalPopDurableAuthority,appendFormalPopEvent} from './world63-pop-formal-durable.mjs';
 import {footGait} from '../../site/city2d-journey-guide.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
@@ -221,8 +221,24 @@ export async function greetFormalNpc(env,uid,input,q,authority,{refreshMotionCon
   if(!next||next.q.processedMs<r.world_ms||ageFromC38Birth(receipt.source_birth_ms,next.q.worldMs)!==r.observed_age)return null;
   q=next.q;return {worldVersion:q.worldVersion,processedMs:q.processedMs};
  };
- const identity=await ensureC38GeneratedMember(env,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal,worldVersion:q.worldVersion,rangeApprovalId:a.rangeApprovalId},c38IdentityLifecycleAuthority,priorSaved?{requestId:r.request_id,actorUid:uid,npcCid:r.npc_cid,refresh:recoveryRefresh}:undefined);
+ let identity=await ensureC38GeneratedMember(env,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal,worldVersion:q.worldVersion,rangeApprovalId:a.rangeApprovalId},c38IdentityLifecycleAuthority,priorSaved?{requestId:r.request_id,actorUid:uid,npcCid:r.npc_cid,refresh:recoveryRefresh}:undefined);
  if(!identity.ok)return {...no('encounter-saved-member-pending'),receiptSaved:true,recoverable:true};
+ if(priorSaved&&identity.recoveryAliasReady){
+  // Only the same saved physical greeting and already verified immutable
+  // C38 alias can enter this bounded transaction. Ordinary owners unchanged.
+  // A current harmless world tick may win CAS; never fabricate past time.
+  if(a.admissionSource==='append-only-tranche-v1')return {...no('encounter-saved-member-pending'),receiptSaved:true,recoverable:true};
+  let atomic=null;
+  for(let attempt=0;attempt<2;attempt++){
+   if(!await recoveryRefresh(r,identity.historical))break;
+   const fence=await readAtomicTopologyFence(db,q,true);if(!fence||fence.processed>q.worldMs||fence.processed<r.world_ms||ageFromC38Birth(r.source_birth_ms,fence.processed)!==r.observed_age)continue;
+   q={...q,worldVersion:fence.version,processedMs:fence.processed};
+   atomic=await commitSavedGreetingLife(db,{epochId:r.epoch_id,epochAt:r.epoch_at,ordinal:r.ordinal,populationReference:a.populationReference,cid:r.npc_cid,generation:1,worldVersion:q.worldVersion,rangeApprovalId:a.rangeApprovalId,rangeHash:a.rangeId.split(':')[0],requestId:r.request_id,encounterProof:r.proof_id,actorUid:uid,actorCid:r.actor_cid,actorGeneration:r.actor_generation,manifestId:r.manifest_id,sourceBirthMs:r.source_birth_ms,observedAge:r.observed_age,encounterWorldMs:r.world_ms},formalPopDurableAuthority);
+   if(atomic.ok)return {...atomic,interaction:'greeting',ordinal:r.ordinal};
+   if(atomic.member){identity={ok:true,member:atomic.member};break}
+  }
+  if(!identity.member)return {...no('encounter-saved-atomic-member-pending'),receiptSaved:true,recoverable:true};
+ }
  const member=identity.member;if(member.registeredCid!==r.npc_cid||member.registeredGeneration!==1)return no('registered-identity-conflict');
  const prior=await get(db,"SELECT 1 ok FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND request_id=?",q.epochId,q.epochAt,'life:'+r.proof_id);
  if(prior?.ok===1)return {ok:true,replayed:true,interaction:'greeting',lifeEventCommitted:true,ordinal:input.ordinal,revision:member.overlayRevision};

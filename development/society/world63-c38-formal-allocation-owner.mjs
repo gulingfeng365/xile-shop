@@ -137,14 +137,11 @@ export async function ensureC38GeneratedMember(env,q,authority,recovery){
   async function fresh(p){
    if(!p||p.formalCid!==receipt.npc_cid||p.formalOrdinal!==receipt.ordinal||p.manifestId!==receipt.manifest_id||p.sourceBirthMs!==receipt.source_birth_ms||p.generation!==1||p.admissionSource==='append-only-tranche-v1'&&(!p.materializationOpen||p.rangeApprovalId!==q.rangeApprovalId))return null;
    const f=await recovery.refresh(receipt,p);if(!f||!nat(f.worldVersion)||f.worldVersion<q.worldVersion||!nat(f.processedMs)||f.processedMs<receipt.world_ms)return null;
-   const h=await rangeHead(db,bound.manifest);return h?.version===f.worldVersion?f:null;
+   return f; // Exact world and manifest are still checked within the alias INSERT itself.
   }
   const indexed=await bound.bridge.ensureSparseIndex({formalOrdinal:q.ordinal,formalCid:receipt.npc_cid},identityBridgeAuthority,fresh);
   if(!indexed.ok||!indexed.historical)return fail('recovery-alias-pending');
-  const latest=await fresh(indexed.historical);if(!latest)return fail('recovery-member-fence');
-  const request={...q,worldVersion:latest.worldVersion};
-  const result=await (indexed.historical.admissionSource==='append-only-tranche-v1'?ensureUnifiedGeneratedMember(db,request,generatedMaterializationAuthority):ensureAdmittedGeneratedMember(db,request,generatedMaterializationAuthority));
-  return {...result,recoveryWorldVersion:latest.worldVersion};
+  return {ok:true,recoveryAliasReady:true,historical:indexed.historical};
  }
  const before=await rangeHead(env.XILE_DB,bound.manifest);if(!before||before.version!==q.worldVersion)return fail('stale-formal-head-before-alias');
  const historical=await bound.bridge.lookup({formalOrdinal:q?.ordinal},identityBridgeAuthority);
