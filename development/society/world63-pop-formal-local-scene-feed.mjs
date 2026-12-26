@@ -11,7 +11,7 @@ import {footGait} from '../../site/city2d-journey-guide.js';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
-import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,formalLocalSceneTileOrigin} from './world63-pop-formal-local-scene.mjs';
+import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,formalLocalSceneTileOrigin,readFixedFormalModelOrigin} from './world63-pop-formal-local-scene.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 
 const api='/api/world/world63/society',feed='formal-local-scene';
@@ -195,13 +195,36 @@ export async function listInitialSceneCandidates(env,context,{observer}={},capab
   return result
  }catch{return []}
 }
+// Same fixed ordinal only. Preview uses a durable, verified own motion
+// receipt but is explicitly not fresh; the write owner always calls with a
+// fresh actual observer and re-computes the same map origin and scope.
+export async function readFixedInitialSceneCandidate(env,context,{ordinal,observer,previewOnly=false}={},capability){
+ if(capability!==formalMotionContextAuthority||activeMotionContexts.get(context)!==env?.XILE_DB||!context.clockRunning||Date.now()-context.nowMs>8000||
+ observer?.source!==(previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt')||
+ observer.uid!==context.uid||observer.actorCid!==context.actorCid||observer.actorGeneration!==context.actorGeneration||
+ observer.epochId!==context.epochId||observer.epochAt!==context.epochAt||observer.worldVersion!==context.worldVersion||observer.topologyHash!==context.topologyHash||
+ observer.room!=='street'||!saneXY(observer.position)||!N(observer.receiptRevision)||!S(observer.receiptId)||!N(ordinal)||ordinal<1)return null;
+ try{
+  const db=env.XILE_DB,observed=scenePoint(context.map,observer.position);if(!observed||!N(observed.city)||observed.city!==observer.city)return null;
+  const current=await db.prepare(motionContextSQL).bind(context.uid).first();
+  const authority={ok:true,uid:context.uid,world:{version:context.worldVersion,processedMs:context.processedMs},clock:{worldMs:context.worldMs}};
+  if(!motionActorReady(current,context.uid,authority)||current.cid!==context.actorCid||current.generation!==context.actorGeneration||current.epochId!==context.epochId||current.epochAt!==context.epochAt)return null;
+  const mapped=await sceneMap(current);if(!mapped||await canonicalMapHash(mapped)!==context.topologyHash)return null;
+  const scope={epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,sceneRevision:observer.receiptRevision,topologyRevision:context.topologyRevision};
+  const p=await readFixedFormalModelOrigin(db,{map:context.map,observer:{room:'street',city:observed.city,position:observer.position},visibleTiles:viewport(context.map,{x:observer.position[0],y:observer.position[1]}),scope,ordinal},formalPopSceneAuthority);
+  if(!p||p.ordinal!==ordinal||p.originDistrict!==observed.district||p.city!==observed.city||!scenePoint(context.map,p.position)||Math.hypot(p.position[0]-observer.position[0],p.position[1]-observer.position[1])>420)return null;
+  const after=await db.prepare(motionContextSQL).bind(context.uid).first();if(!sameMotionRow(current,after)||!motionActorReady(after,context.uid,authority))return null;
+  const candidateKey=await sha(JSON.stringify(['explicit-new-generated-scene-spawn-candidate-v1',context.epochId,context.epochAt,context.worldVersion,context.topologyHash,context.uid,context.actorCid,context.actorGeneration,observer.receiptId,observer.receiptRevision,p.ordinal,p.cid,p.generation,p.position]));
+  return Object.freeze({...p,source:'explicit-new-generated-scene-spawn-candidate-v1',epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,topologyHash:context.topologyHash,anchorBasis:'fixed-approved-public-model-origin',candidateKey,receiptId:'candidate:'+candidateKey,receiptIssued:false,actualPresence:false,formalMotionPersisted:false,previewOnly,writes:0});
+ }catch{return null}
+}
 export async function readInitialSceneCandidate(env,context,{ordinal,observer}={},capability){
  if(!N(ordinal)||ordinal<1)return null;
- return (await listInitialSceneCandidates(env,context,{observer},capability)).find(v=>v.ordinal===ordinal)??null;
+ return readFixedInitialSceneCandidate(env,context,{ordinal,observer},capability);
 }
 export {blocker,pedestrianRoadPlace,footGait};
 export function createFormalLocalSceneRuntime(){
- return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate,blocker,pedestrianRoadPlace,footGait});
+ return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate,readFixedInitialSceneCandidate,blocker,pedestrianRoadPlace,footGait});
 }
 
 export async function readAuthorizedFormalLocalScene(env,user,authority,url){

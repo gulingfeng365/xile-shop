@@ -126,10 +126,10 @@ export async function readNearbyFormalNpcPositions(db,uid,q,authority){
  return results.filter(x=>Math.hypot(x.x-h.x,x.y-h.y)<=1500&&legalPoint(q.map,[x.x,x.y])).map(x=>({ordinal:Number(x.subject_key),cid:x.cid,generation:x.generation,position:[x.x,x.y],source:'formal-motion-owner',formalPresence:true}));
 }
 
-export async function readVerifiedFormalObserver(db,uid,q,authority){
+export async function readVerifiedFormalObserver(db,uid,q,authority,previewOnly=false){
  if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||typeof q.resolveCity!=='function')return null;
- const p=await livePlayer(db,uid,q),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||h.cid!==p.cid||h.generation!==p.generation||q.nowMs<h.real_ms||q.nowMs-h.real_ms>2000||!legalPoint(q.map,[h.x,h.y]))return null;
+ const p=await livePlayer(db,uid,q),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||h.cid!==p.cid||h.generation!==p.generation||q.nowMs<h.real_ms||(!previewOnly&&q.nowMs-h.real_ms>2000)||!legalPoint(q.map,[h.x,h.y]))return null;
  const position=[h.x,h.y],city=q.resolveCity(position);if(!N(city)||city>=63)return null;
  const receipt=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,h.last_request);if(!receipt||receipt.cid!==p.cid||receipt.generation!==p.generation||receipt.expected_seq+1!==h.seq||receipt.x!==h.x||receipt.y!==h.y||receipt.topology_hash!==q.topologyHash)return null;
- return {source:'server-owned-motion-receipt',uid,actorCid:p.cid,actorGeneration:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,topologyHash:q.topologyHash,room:'street',position,city,receiptRevision:h.seq,receiptId:h.last_request};
+ return {source:previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt',uid,actorCid:p.cid,actorGeneration:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,topologyHash:q.topologyHash,room:'street',position,city,receiptRevision:h.seq,receiptId:h.last_request};
 }

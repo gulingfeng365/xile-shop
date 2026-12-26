@@ -329,3 +329,34 @@ export function mergeFormalPopScene(existing,scene,{isReplaceableAmbient}={}){
   out.push({...e,interactable:false,solid:false})}
  return out
 }
+
+
+// Internal fixed identity model-origin proposal; never used by ordinary visual
+// scene sampling or to imply real residence/presence. The stable household's
+// first admitted rank, not day or observed schedule, selects its origin tile.
+export async function readFixedFormalModelOrigin(db,{map,observer,visibleTiles,scope,ordinal}={},authority){
+ if(authority!==formalPopSceneAuthority||!map||!observer||observer.room!=='street'||!xy(observer.position)||!N(observer.city)||!N(ordinal)||ordinal<1||!Array.isArray(visibleTiles)||visibleTiles.length>9||!scope||!N(scope.worldVersion)||!N(scope.worldMs)||!N(scope.topologyRevision))return null;
+ try{
+  if(!await sceneHead(db,scope))return null;
+  const p=await readGeneratedAdmission(db,{epochId:scope.epochId,epochAt:scope.epochAt,ordinal},generatedAdmissionAuthority);
+  if(!p?.formalRangeAdmitted||p.materialized||p.sourceKind!=='generated-npc'||p.registeredGeneration!==1||p.ordinal!==ordinal||!S(p.household?.reference)||formalDistrictAtScene(...observer.position,observer.city)!==p.originDistrict)return null;
+  const shard=await districtShard(db,scope,p.originDistrict);if(!shard||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':'))return null;
+  const first=ordinal-p.household.position,rank=rankOfOrdinal(shard,first);if(rank===null)return null;
+  const origins=new Map();
+  for(const t of visibleTiles){
+   if(!t||!Number.isFinite(t.x)||!Number.isFinite(t.y)||d([t.x+width/2,t.y+220],observer.position)>3000||map.at(t.x+width/2,t.y+220)?.key!==t.key)return null;
+   const i=column(t.x),j=row(t.y);
+   for(const [u,v] of [[0,0],[-1,0],[1,0],[0,-1],[0,1]]){
+    const origin=formalLocalSceneTileOrigin(map.at((i+u)*width,originY(j+v)));if(origin?.district===p.originDistrict&&origin.city===observer.city)origins.set(origin.tileKey,origin);
+   }
+  }
+  const matched=[...origins.values()].filter(o=>{const a=Math.floor(shard.total*o.index/o.count),b=Math.floor(shard.total*(o.index+1)/o.count),firstRank=a+Math.floor((b-a)*o.slot/o.slots),lastRank=a+Math.floor((b-a)*(o.slot+1)/o.slots);return rank>=firstRank&&rank<lastRank});
+  if(matched.length!==1)return null;
+  const origin=matched[0],poly=byDistrict.get(origin.district),familySeed=hash(p.household.reference),homes=candidates(map,origin,poly,familySeed).filter(v=>v.use==='residential'&&v.tileKey===origin.tileKey);
+  if(!homes.length)return null;const position=homes[familySeed%homes.length].position.map(Math.round);
+  if(!pass(map,poly,position)||formalDistrictAtScene(...position,observer.city)!==p.originDistrict||d(position,observer.position)>420||!await sceneHead(db,scope))return null;
+  const again=await readGeneratedAdmission(db,{epochId:scope.epochId,epochAt:scope.epochAt,ordinal},generatedAdmissionAuthority);
+  if(!again?.formalRangeAdmitted||again.materialized||again.registeredCid!==p.registeredCid||again.registeredGeneration!==p.registeredGeneration)return null;
+  return {source:'fixed-approved-model-origin-v1',ordinal,cid:p.registeredCid,generation:1,originDistrict:p.originDistrict,city:origin.city,position,formalPresence:false,confirmedHome:false};
+ }catch{return null}
+}

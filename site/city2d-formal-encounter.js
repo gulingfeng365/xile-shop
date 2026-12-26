@@ -51,11 +51,11 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
   probe=value;const result=await load();if(scope()===value){checked=value;present(result);if(result.transient&&transientRetries===0)recheckAt=Date.now()+1500;}probe=null;
  }
  async function refreshState(){const value=scope();if(!S(value)||value!==checked)return false;const result=await load();if(scope()!==value)return false;present(result);return approved;}
- async function post(body,retrying=false){
+ async function post(body,retrying=false,refreshAfter=true){
   if(!approved||!dialog.open||doc.hidden||scope()!==checked||busy||pending&&!retrying)return null;busy=true;render();
   try{
    const r=await request(absoluteEndpoint.href,{...requestOptions,method:'POST',headers:{...requestOptions.headers,'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.type==='opaqueredirect'||r.status>=300&&r.status<400||r.status===0){pending=body;notice.textContent='服务器响应发生重定向或未确认；不会跟随跳转，请重试同一动作。';return null}const v=await r.json().catch(()=>null);
-   if(r.status===200||r.status===202){pending=r.status===202?body:null;await refreshState();if(body.op==='greet')notice.textContent=r.status===202?'真实互动已保存，正式状态登记尚待恢复。':v.lifeEventCommitted?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return v}
+   if(r.status===200||r.status===202){pending=r.status===202?body:null;if(refreshAfter)await refreshState();else if(v?.ok&&v.head&&point(v.head.position)){render({...state,position:v.head});}if(body.op==='greet')notice.textContent=r.status===202?'真实互动已保存，正式状态登记尚待恢复。':v.lifeEventCommitted?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return v}
    if(r.status===401||r.status===403||r.status===404){approved=authorized=false;entry.hidden=true;dialog.close()}
    else {if(r.status>=500)pending=body;else pending=null;notice.textContent=v?.code==='hold-required'?'服务器未补算后台时间；请继续操作，先确认原地位置。':'动作未获确认（'+(v?.code??r.status)+'）。';}
    return v;
@@ -64,8 +64,8 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
  const id=()=>crypto.randomUUID();
  async function walk(d){
   const h=state?.position;if(!h)return;
-  let v=await post({op:'step',requestId:id(),expectedSeq:h.seq,direction:d});
-  if(v?.code==='hold-required'&&dialog.open&&!doc.hidden){const k=state?.position;await post({op:'step',requestId:id(),expectedSeq:k.seq,direction:'hold'});}
+  let v=await post({op:'step',requestId:id(),expectedSeq:h.seq,direction:d},false,false);
+  if(v?.code==='hold-required'&&dialog.open&&!doc.hidden){const k=state?.position;await post({op:'step',requestId:id(),expectedSeq:k.seq,direction:'hold'},false,false);}
  }
  async function cycle(d){if(held!==d||!dialog.open||doc.hidden)return;await walk(d);if(held===d&&timer===null&&dialog.open&&!doc.hidden)timer=setTimeout(()=>{timer=null;void cycle(d)},350)}
  for(const [d,b] of directions){
@@ -74,7 +74,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
   b.addEventListener('click',e=>{if(e.detail===0)void walk(d)});
  }
  select.onchange=()=>{target=select.value===''?null:Number(select.value);render()};
- start.onclick=()=>void post({op:'start',requestId:id()});hold.onclick=()=>{if(state?.position)void post({op:'step',requestId:id(),expectedSeq:state.position.seq,direction:'hold'})};place.onclick=()=>void post({op:'place-npc',requestId:id(),ordinal:target});greet.onclick=()=>void post({op:'greet',requestId:id(),ordinal:target});
+ start.onclick=()=>void post({op:'start',requestId:id()});hold.onclick=()=>{if(state?.position)void post({op:'step',requestId:id(),expectedSeq:state.position.seq,direction:'hold'})};const confirmedNearbyAction=async op=>{const h=state?.position,ordinal=target;if(!approved||!dialog.open||doc.hidden||!h||!Number.isSafeInteger(ordinal)||pending||busy)return;const before=[...h.position],held=await post({op:'step',requestId:id(),expectedSeq:h.seq,direction:'hold'},false,false);if(!held?.ok||!held.head||held.head.seq!==h.seq+1||!point(held.head.position)||held.head.position.some((v,i)=>v!==before[i])||!dialog.open||doc.hidden||pending||scope()!==checked)return;await post({op,requestId:id(),ordinal})};place.onclick=()=>void confirmedNearbyAction('place-npc');greet.onclick=()=>void confirmedNearbyAction('greet');
  refresh.onclick=()=>void refreshState();retryAccess.onclick=()=>void refreshState();retry.onclick=()=>{if(pending)void post(pending,true)};close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{clearHeld();render()});doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearHeld();render()});
  entry.onclick=()=>{if(!authorized||!canEnter())return;dialog.showModal();void refreshState();render()};
  return {refresh:()=>void check(),active:()=>dialog.open,close:()=>dialog.close(),entry,dialog,inspect:()=>({approved,authorized,position:state?.position??null,candidates:state?.candidates?.length??0,npcs:state?.npcs?.length??0})};
