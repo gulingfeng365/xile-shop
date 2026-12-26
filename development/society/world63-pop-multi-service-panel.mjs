@@ -88,12 +88,12 @@ export function sectorClient(){
 const names={admin:'政务窗口',judicial:'司法文书',finance:'金融对账',media:'传媒采编',manufacturing:'制造作业',construction:'建筑维修'};
 function client(){
  const root=document.querySelector('main'),status=root.querySelector('output'),controls=root.querySelector('section'),state=root.querySelector('pre'),endpoint=location.pathname.slice(0,-3);
- const cn={clerk:'办事员／书记员',resident:'办事居民',visitor:'提交人',reviewer:'复核员',applicant:'申请人',teller:'柜员',operator:'操作工',inspector:'质检员',reporter:'记者',editor:'编辑',reader:'读者','walk-clerk':'步行到岗','walk-resident':'步行到窗口',walk:'继续步行','check-in':'签到','sign-in':'签到',submit:'提交材料',review:'复核',lodge:'受理',archive:'归档','submit-statement':'提交对账单',reconcile:'核对账目',register:'登记',amend:'更正',copy:'复印',complete:'材料齐全',incomplete:'材料不全',mismatch:'不一致',match:'相符',wrongOwner:'所有人不符',duplicateLine:'重复明细',listen:'采集素材',file:'提交稿件','start-commute':'开始通勤','advance-commute':'继续通勤','seek-work':'应聘','wait-for-shift':'等候上岗',receive:'领料',mill:'加工',inspect:'质检',ship:'出库'};
+ const cn={clerk:'办事员／书记员',resident:'办事居民',visitor:'提交人',reviewer:'复核员',applicant:'申请人',teller:'柜员',operator:'操作工',inspector:'质检员',reporter:'记者',editor:'编辑',reader:'读者','service-task':'前往工作柜台',newsdesk:'新闻柜台','walk-clerk':'步行到岗','walk-resident':'步行到窗口',walk:'继续步行','check-in':'签到','sign-in':'签到',submit:'提交材料',review:'复核',lodge:'受理',archive:'归档','submit-statement':'提交对账单',reconcile:'核对账目',register:'登记',amend:'更正',copy:'复印',complete:'材料齐全',incomplete:'材料不全',mismatch:'不一致',match:'相符',wrongOwner:'所有人不符',duplicateLine:'重复明细',listen:'采集素材',file:'提交稿件','start-commute':'开始通勤','advance-commute':'继续通勤','seek-work':'应聘','wait-for-shift':'等候上岗',receive:'领料',mill:'加工',inspect:'质检',ship:'出库'};
  let current=null,options=[],busy=false;
  async function call(action,choice){
   if(busy)return;busy=true;controls.inert=true;
   try{
-   const data=action&&{action,...(choice===undefined?{}:{choice}),...(current.profession==='manufacturing'?{requestId:crypto.randomUUID()}:current.profession==='media'?{}:{revision:current.view.seq})};
+   const data=action&&{action,...(choice===undefined?{}:{choice}),...((current.profession==='manufacturing'||(current.profession==='media'&&['start-commute','advance-commute','check-in','wait-for-shift','service-task'].includes(action)))?{requestId:crypto.randomUUID()}:current.profession==='media'?{}:{revision:current.view.seq})};
    const r=await fetch(endpoint,{method:data?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63',...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})}),v=await r.json();
    if(!r.ok||!v.ok||v.formal!==false||v.synthetic!==true){status.textContent='未执行：'+(v.code||r.status)+'。可刷新查看当前状态。';return}
    current=v;status.textContent=(cn[v.role]||v.role)+' · '+(data?'操作已记录':'当前状态');if(v.view.options)options=v.view.options;
