@@ -1,0 +1,193 @@
+{
+  "verifiedHistoricalSource": {
+    "population": 25000000,
+    "historicalEligible": 19176433,
+    "cutoffWorldMs": 1799643629042,
+    "scope": "old signed referendum identity archive; not current citizenship/occupation/salary",
+    "monotonic": true,
+    "familySplit": 0,
+    "sourceCatalog": "verified-c38-origin-catalog.mjs; independently pinned SHA prefix 1cd1c893",
+    "allocation": "active formal compact manifest SHA prefix 59e4ab466",
+    "admitted": "active 600k range plan SHA prefix 12f1c791"
+  },
+  "historicalCounts": {
+    "population": 25000000,
+    "historicalEligible": 19176433,
+    "workingAgeAtArchive": 14645795,
+    "eligibleWorkingAgeAtArchive": 14645795,
+    "historicalHouseholds": 13227834,
+    "eligibleHouseholdsAtArchive": 12728581,
+    "historicalEducation": [
+      2389527,
+      2797509,
+      6009746,
+      6075445,
+      6314279,
+      1413494
+    ],
+    "eligibleEducationAtArchive": [
+      0,
+      0,
+      5373215,
+      6075445,
+      6314279,
+      1413494
+    ],
+    "admittedPopulation": 600000,
+    "admittedEligible": 460429,
+    "admittedWorkingAgeAtArchive": 352028
+  },
+  "currentSourceAges": {
+    "world": {
+      "version": 3591,
+      "tick": 125323,
+      "worldMs": 1804657137952
+    },
+    "scope": "actual-current-world-clock-derived-source-age-only",
+    "bands": {
+      "0-5": 55357,
+      "6-11": 49759,
+      "12-14": 18352,
+      "15-17": 15329,
+      "18-22": 23728,
+      "23-59": 327607,
+      "60+": 109868
+    },
+    "population": 600000
+  },
+  "actualFormalCapacity": {
+    "worldVersion": 3591,
+    "worldMs": 1804657137952,
+    "tick": 125323,
+    "groups": 756,
+    "invalid": 0,
+    "units": 819,
+    "openStock": 4356,
+    "sectors": [
+      {
+        "sector": 0,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 408,
+        "formalStaffRows": 0,
+        "branches": 63
+      },
+      {
+        "sector": 1,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 442,
+        "formalStaffRows": 1,
+        "branches": 63
+      },
+      {
+        "sector": 2,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 340,
+        "formalStaffRows": 0,
+        "branches": 63
+      },
+      {
+        "sector": 3,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 292,
+        "formalStaffRows": 0,
+        "branches": 63
+      },
+      {
+        "sector": 4,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 420,
+        "formalStaffRows": 0,
+        "branches": 63
+      },
+      {
+        "sector": 5,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 308,
+        "formalStaffRows": 0,
+        "branches": 63
+      },
+      {
+        "sector": 6,
+        "units": 84,
+        "openUnits": 84,
+        "hiringUnits": 84,
+        "openStock": 369,
+        "formalStaffRows": 0,
+        "branches": 84
+      },
+      {
+        "sector": 7,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 367,
+        "formalStaffRows": 0,
+        "branches": 63
+      },
+      {
+        "sector": 8,
+        "units": 84,
+        "openUnits": 84,
+        "hiringUnits": 84,
+        "openStock": 444,
+        "formalStaffRows": 0,
+        "branches": 84
+      },
+      {
+        "sector": 9,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 318,
+        "formalStaffRows": 0,
+        "branches": 63
+      },
+      {
+        "sector": 10,
+        "units": 84,
+        "openUnits": 84,
+        "hiringUnits": 84,
+        "openStock": 274,
+        "formalStaffRows": 0,
+        "branches": 84
+      },
+      {
+        "sector": 11,
+        "units": 63,
+        "openUnits": 63,
+        "hiringUnits": 63,
+        "openStock": 374,
+        "formalStaffRows": 0,
+        "branches": 63
+      }
+    ]
+  },
+  "scenario": {
+    "unitsPerPerson": 1,
+    "cohortsOverlap": true,
+    "historicalEligibleMeals": 19176433,
+    "admittedMeals": 600000,
+    "cityConstrainedEligibleMealGap": 19176064
+  },
+  "unknown": {
+    "vacancies": null,
+    "appointments": null,
+    "verifiedPayroll": null,
+    "affordableDemand": null,
+    "actualSales": null
+  },
+  "tests": "✔ native formal SQLite snapshot and overlapping 19M/600k demand scenarios conserve 25M, no real vacancies or invented wage funding (135.959221ms)\n✔ actual owner-qualified competition uses each role, applicant and approved wage budget once; historical occupation grants nothing (2.47223ms)\n✔ legal purchase planning holds no stock/wallet, accepted verified receipt CAS settles once, stale or duplicate requests cannot add stock/money (8.268327ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1400.25127\n",
+  "productionWrites": 0
+}
