@@ -29,7 +29,7 @@ async function patchedSources(privacyOnly) {
     return new Map([...files].map(([path,copy])=>[path,readFileSync(copy,'utf8')]));
   } finally {rmSync(temp,{recursive:true,force:true});}
 }
-export async function buildReturnCandidate(file,{privacyOnly=false}={}) {
+export async function buildReturnCandidate(file,{privacyOnly=false,phone=false}={}) {
   const {build,version}=await import(process.env.ESBUILD_PACKAGE??'esbuild-service');
   if (version!=='0.28.2' || process.env.CITY_NATIONAL!=='1') throw Error('expected national esbuild 0.28.2');
   const source=file ? readFileSync(file,'utf8') : '';
@@ -38,6 +38,12 @@ export async function buildReturnCandidate(file,{privacyOnly=false}={}) {
     .map(([,name,body])=>[name,body]));
   if (file && (!assets['/open-world.html'] || sha(gunzipSync(Buffer.from(assets['/city2d.js'],'base64')))!==city))
     throw Error('wrong city host');
+  let phoneAssets;
+  if (phone) {
+    if (!file || privacyOnly) throw Error('return phone requires R498 assets and the full return patch');
+    const {installReturnPhone}=await import('./world63-public-safety-return-phone-build.mjs');
+    phoneAssets=await installReturnPhone(assets);
+  }
   const patched=await patchedSources(privacyOnly),seen=new Set();
   const plugin={name:'offline-police-return',setup(api){
     api.onLoad({filter:/\/(legal|model|presence|worker)\.mjs$/},({path})=>{
@@ -55,11 +61,12 @@ export async function buildReturnCandidate(file,{privacyOnly=false}={}) {
   const code=candidate.outputFiles[0].text;
   if (code.includes('returnReceipt')===privacyOnly || !code.includes('policeTrace') ||
       !code.includes('privatePoliceService')) throw Error('missing receipt or privacy guards');
-  return {code,sha256:sha(code),assets:Object.keys(assets).length,source:file ? worker : undefined};
+  return {code,sha256:sha(code),assets:Object.keys(assets).length,source:file ? worker : undefined,phoneAssets};
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  if (process.argv.length!==4) throw Error('expected R497_INQUIRY_WORKER NEW_TEST_WORKER');
-  const {code,...summary}=await buildReturnCandidate(process.argv[2]);
+  const phone=process.argv[4]==='--phone';
+  if (process.argv.length!==(phone?5:4)) throw Error('expected R498_WORKER NEW_TEST_WORKER [--phone]');
+  const {code,...summary}=await buildReturnCandidate(process.argv[2],{phone});
   writeFileSync(process.argv[3],code,{flag:'wx',mode:0o600});
   console.log(JSON.stringify(summary));
 }
