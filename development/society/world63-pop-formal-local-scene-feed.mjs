@@ -152,7 +152,7 @@ const scenePoint=(map,point)=>{if(!saneXY(point))return null;const t=map.at(...p
  if(!district||!t||t.lake||t.water||t.network?.tunnel||blocker('street',...point,map,true)||pedestrianRoadPlace(t,...point)!==null)return null;
  return {district,city:cityForDistrict.get(district),tile:t}
 };
-export async function listInitialSceneCandidates(env,context,{observer}={},capability){
+export async function listInitialSceneCandidates(env,context,{observer}={},capability,appendPop){
  if(capability!==formalMotionContextAuthority||activeMotionContexts.get(context)!==env?.XILE_DB||!context.clockRunning||Date.now()-context.nowMs>8000||
    observer?.source!=='server-owned-motion-receipt'||observer.uid!==context.uid||observer.actorCid!==context.actorCid||observer.actorGeneration!==context.actorGeneration||
    observer.epochId!==context.epochId||observer.epochAt!==context.epochAt||observer.worldVersion!==context.worldVersion||observer.topologyHash!==context.topologyHash||
@@ -165,7 +165,7 @@ export async function listInitialSceneCandidates(env,context,{observer}={},capab
   if(!motionActorReady(current,context.uid,authority)||current.cid!==context.actorCid||current.generation!==context.actorGeneration||current.epochId!==context.epochId||current.epochAt!==context.epochAt)return [];
   const mapped=await sceneMap(current);if(!mapped||await canonicalMapHash(mapped)!==context.topologyHash)return [];
   const scope={epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,sceneRevision:observer.receiptRevision,topologyRevision:context.topologyRevision};
-  const scene=await readLocalFormalPopScene(db,{map:context.map,observer:{room:'street',city:observed.city,position:observer.position,worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(context.map,{x:observer.position[0],y:observer.position[1]}),scope},formalPopSceneAuthority);
+  const scene=await readLocalFormalPopScene(db,{map:context.map,observer:{room:'street',city:observed.city,position:observer.position,worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(context.map,{x:observer.position[0],y:observer.position[1]}),scope,appendPop},formalPopSceneAuthority);
   if(!scene.ok)return [];
   const result=[],candidates=new Map();
   // A visible model sample is preferred. Outside that modeled time window,
@@ -198,7 +198,7 @@ export async function listInitialSceneCandidates(env,context,{observer}={},capab
 // Same fixed ordinal only. Preview uses a durable, verified own motion
 // receipt but is explicitly not fresh; the write owner always calls with a
 // fresh actual observer and re-computes the same map origin and scope.
-export async function readFixedInitialSceneCandidate(env,context,{ordinal,observer,previewOnly=false}={},capability){
+export async function readFixedInitialSceneCandidate(env,context,{ordinal,observer,previewOnly=false}={},capability,appendPop){
  if(capability!==formalMotionContextAuthority||activeMotionContexts.get(context)!==env?.XILE_DB||!context.clockRunning||Date.now()-context.nowMs>8000||
  observer?.source!==(previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt')||
  observer.uid!==context.uid||observer.actorCid!==context.actorCid||observer.actorGeneration!==context.actorGeneration||
@@ -211,23 +211,23 @@ export async function readFixedInitialSceneCandidate(env,context,{ordinal,observ
   if(!motionActorReady(current,context.uid,authority)||current.cid!==context.actorCid||current.generation!==context.actorGeneration||current.epochId!==context.epochId||current.epochAt!==context.epochAt)return null;
   const mapped=await sceneMap(current);if(!mapped||await canonicalMapHash(mapped)!==context.topologyHash)return null;
   const scope={epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,sceneRevision:observer.receiptRevision,topologyRevision:context.topologyRevision};
-  const p=await readFixedFormalModelOrigin(db,{map:context.map,observer:{room:'street',city:observed.city,position:observer.position},visibleTiles:viewport(context.map,{x:observer.position[0],y:observer.position[1]}),scope,ordinal},formalPopSceneAuthority);
+  const p=await readFixedFormalModelOrigin(db,{map:context.map,observer:{room:'street',city:observed.city,position:observer.position},visibleTiles:viewport(context.map,{x:observer.position[0],y:observer.position[1]}),scope,ordinal,appendPop},formalPopSceneAuthority);
   if(!p||p.ordinal!==ordinal||p.originDistrict!==observed.district||p.city!==observed.city||!scenePoint(context.map,p.position)||Math.hypot(p.position[0]-observer.position[0],p.position[1]-observer.position[1])>420)return null;
   const after=await db.prepare(motionContextSQL).bind(context.uid).first();if(!sameMotionRow(current,after)||!motionActorReady(after,context.uid,authority))return null;
   const candidateKey=await sha(JSON.stringify(['explicit-new-generated-scene-spawn-candidate-v1',context.epochId,context.epochAt,context.worldVersion,context.topologyHash,context.uid,context.actorCid,context.actorGeneration,observer.receiptId,observer.receiptRevision,p.ordinal,p.cid,p.generation,p.position]));
   return Object.freeze({...p,source:'explicit-new-generated-scene-spawn-candidate-v1',epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,topologyHash:context.topologyHash,anchorBasis:'fixed-approved-public-model-origin',candidateKey,receiptId:'candidate:'+candidateKey,receiptIssued:false,actualPresence:false,formalMotionPersisted:false,previewOnly,writes:0});
  }catch{return null}
 }
-export async function readInitialSceneCandidate(env,context,{ordinal,observer}={},capability){
+export async function readInitialSceneCandidate(env,context,{ordinal,observer}={},capability,appendPop){
  if(!N(ordinal)||ordinal<1)return null;
- return readFixedInitialSceneCandidate(env,context,{ordinal,observer},capability);
+ return readFixedInitialSceneCandidate(env,context,{ordinal,observer},capability,appendPop);
 }
 export {blocker,pedestrianRoadPlace,footGait};
-export function createFormalLocalSceneRuntime(){
- return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate,readFixedInitialSceneCandidate,blocker,pedestrianRoadPlace,footGait});
+export function createFormalLocalSceneRuntime(pop){
+ return Object.freeze({readAuthorizedFormalLocalScene:(...args)=>readAuthorizedFormalLocalScene(...args,pop),formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates:(...args)=>listInitialSceneCandidates(...args,pop),readInitialSceneCandidate:(...args)=>readInitialSceneCandidate(...args,pop),readFixedInitialSceneCandidate:(...args)=>readFixedInitialSceneCandidate(...args,pop),blocker,pedestrianRoadPlace,footGait});
 }
 
-export async function readAuthorizedFormalLocalScene(env,user,authority,url){
+export async function readAuthorizedFormalLocalScene(env,user,authority,url,appendPop){
  if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||[...url.searchParams.keys()].some(k=>k!=='feed'))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
  if(!authority?.ok||authority.uid!==user||!N(authority.clock?.worldMs)||!N(authority.world?.version)||authority.world.version===0)return unavailable();
  if(authority.clock.paused)return absent('clock-paused');
@@ -241,7 +241,7 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url){
   if(!N(city)||city>=63||!tile||tile.lake||tile.water||tile.network?.tunnel||formalLocalSceneTileOrigin(tile)?.city!==city||
    blocker('street',row.x,row.y,map,true)||pedestrianRoadPlace(tile,row.x,row.y)==='road')return absent('verified-map-viewport-unavailable');
   const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:authority.clock.worldMs,sceneRevision:row.seen,topologyRevision};
-  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope},formalPopSceneAuthority);
+  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendPop},formalPopSceneAuthority);
   if(!scene.ok)return absent(scene.code);
   // Position is only a visual hint. Reject changed life, world, mode or a
   // moved-out viewport rather than returning a stale/remote location.
