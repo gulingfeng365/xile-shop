@@ -135,6 +135,50 @@ function protectedInvariant(before,next){
    n.counts.unclassified===g.counts.unclassified;
  });
 }
+// Both scalar and bounded district paths execute identical raw-clock rules.
+function advanceAge(state,career,c,m,e){
+    const clock=e.clock;
+    if(!registry(e,'approved-isolated-authoritative-world-clock')||clock?.epoch!==state.epoch||
+     !nat(clock.revision,m.clockRevision+1)||clock.worldMs!==e.worldMs||!nat(clock.worldMs,m.lastWorldMs)||clock.paused!==false)return bad('unverified-or-stale-raw-clock');
+    const age=m.ageAnchor+Math.floor(npcAgeElapsed(clock.worldMs,m.anchorWorldMs)/year);
+    if(!nat(age,c.age,120))return bad('age-range-unavailable');
+    // Same raw clock may age several distinct cohorts; consume once per cohort.
+    const refs=['clock:'+e.epoch+':'+c.id+':'+clock.revision];
+    c.age=age;m.clockRevision=clock.revision;let reason='age-clock-observed';
+    if(c.age>=career.workingAge&&c.age<career.retirementAge&&c.status==='minor'&&m.schooling?.state==='enrolled'&&m.schooling.mode==='full-time'){
+     if(!directClass(career,c,'otherInactive','adult-education-continuation'))return bad('pinned-population');
+     reason='adult-education-continuation';
+    }
+    return {ok:true,refs,reason};
+}
+// Fast path for independent ages from a single protected clock. Never mixes
+// districts, repeated cohorts, labor decisions or transaction authorities.
+export function planPopulationAgeChunk(state,events,authority){
+ if(authority!==approvedLifecycleEvidence)return bad('isolated-authority-required');
+ try{
+  if(!validState(state)||state.career.groups.length!==1||!Array.isArray(events)||events.length<1||events.length>32)return bad('invalid-age-chunk');
+  const next=structuredClone(state),career=next.career,g=career.groups[0],cs=new Map(career.cohorts.map(c=>[c.id,c])),ms=new Map(next.metadata.map(m=>[m.cohortId,m]));
+  const receipts=[],evidenceRefs=[],seen=new Set(),ids=new Set();let raw=null;
+  for(const {intent:i,evidence:e} of events){
+   const c=cs.get(i?.cohortId),m=ms.get(i?.cohortId);
+   if(!exactIntent(next,i)||i.action!=='age'||!c||!m||seen.has(c.id)||ids.has(i.eventId)||c.revision!==i.cohortRevision||
+    !evidenceFor(next,i,e,m,c))return bad('invalid-age-event');
+   if(raw!==null&&!same(raw,e.clock))return bad('mixed-age-clocks');raw=e.clock;
+   const groupRevision=g.revision,expectedRevision=next.revision,cohortRevision=c.revision,from=c.status,ageBefore=c.age;
+   const r=advanceAge(next,career,c,m,e);if(!r.ok)return r;
+   seen.add(c.id);ids.add(i.eventId);c.revision++;career.revision++;next.revision=career.revision;
+   m.cohortRevision=c.revision;m.lastWorldMs=e.worldMs;
+   receipts.push({scope:populationLifecycleScope,formal:false,synthetic:true,epoch:next.epoch,eventId:i.eventId,
+    reason:r.reason,cohortId:c.id,count:c.count,from,to:c.status,ageBefore,ageAfter:c.age,educationBefore:c.education,
+    educationAfter:c.education,schooling:structuredClone(m.schooling),city:c.city,districtId:c.districtId,revision:next.revision,
+    groupRevision:g.revision,guard:{expectedRevision,cohortRevision,groupRevision,membershipRevision:m.membershipRevision,employers:[]},
+    populationDelta:0,paid:0,formalWorkersChanged:0});
+   evidenceRefs.push(...r.refs);
+  }
+  if(!validState(next)||!protectedInvariant(state.career,career))return bad('population-invariant-violation');
+  return {ok:true,next,receipts,evidenceRefs};
+ }catch{return bad('invalid-age-chunk')}
+}
 export function planPopulationLifecycleTransition(state,intent,e,authority){
  if(authority!==approvedLifecycleEvidence)return bad('isolated-authority-required');
  try{
@@ -146,18 +190,9 @@ export function planPopulationLifecycleTransition(state,intent,e,authority){
   let career=next.career,c=cFor(career,source.id),plan=null,reason,refs=['authority:'+e.epoch+':'+e.sourceRef];
   switch(intent.action){
    case 'age': {
-    const clock=e.clock;
-    if(!registry(e,'approved-isolated-authoritative-world-clock')||clock?.epoch!==state.epoch||
-     !nat(clock.revision,m.clockRevision+1)||clock.worldMs!==e.worldMs||!nat(clock.worldMs,m.lastWorldMs)||clock.paused!==false)return bad('unverified-or-stale-raw-clock');
-    const age=m.ageAnchor+Math.floor(npcAgeElapsed(clock.worldMs,m.anchorWorldMs)/year);
-    if(!nat(age,c.age,120))return bad('age-range-unavailable');
-    // Same raw clock may age several distinct cohorts; consume once per cohort.
-    refs=['clock:'+e.epoch+':'+c.id+':'+clock.revision];
-    c.age=age;m.clockRevision=clock.revision;reason='age-clock-observed';
-    if(c.age>=career.workingAge&&c.age<career.retirementAge&&c.status==='minor'&&m.schooling?.state==='enrolled'&&m.schooling.mode==='full-time'){
-     if(!directClass(career,c,'otherInactive','adult-education-continuation'))return bad('pinned-population');
-     reason='adult-education-continuation';
-    }
+    const ageResult=advanceAge(state,career,c,m,e);
+    if(!ageResult.ok)return ageResult;
+    refs=ageResult.refs;reason=ageResult.reason;
     break;
    }
    case 'enroll': {
