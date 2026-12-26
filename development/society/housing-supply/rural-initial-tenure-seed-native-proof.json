@@ -1,0 +1,22 @@
+{
+  "actualNativeD1": true,
+  "realPhysicalGeometry": true,
+  "realBaseQuota": true,
+  "newSignedOneHomeClassification": true,
+  "syntheticApprovedOnly": true,
+  "noUnsignedRegistration": true,
+  "noPrivateConsentOrMandateInvented": true,
+  "initialFamilyTenantMembers": 2,
+  "firstDueTick": 542,
+  "historyPayments": 0,
+  "historyArrears": 0,
+  "actualCharge": 0,
+  "existingNativeAndTypedAndPopConflictDenied": true,
+  "initialTermExpiryNoAutoDebit": true,
+  "replayDenied": true,
+  "oldWalletUnchanged": true,
+  "formalProductionWrites": 0,
+  "exitCode": 0,
+  "sourceMap": "exact R631 published map",
+  "scope": "isolated synthetic signature/mandate/household, actual physical geometry and base quota; no actual real public mandate or production rights"
+}

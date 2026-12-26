@@ -3,6 +3,7 @@
 // as a public rental mandate or tariff. This module cannot issue a grant,
 // sign an offer, create a lease or move/debit a person.
 import {urbanQuotaPlanSha} from './world63-residential-urban-quota.mjs';
+import {isVerifiedRuralInitialTenureQuotaCatalogue} from './world63-rural-initial-tenure-quota.mjs';
 export const publicRentalProgramAuthority=Symbol('internal developer-approved public rental source reader');
 const N=n=>Number.isSafeInteger(n)&&n>=0,S=s=>typeof s==='string'&&s.length>0&&s.length<=256,H=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const K=new Set(['main','satellite','town','village','hamlet','dispersed']);
@@ -19,14 +20,14 @@ const domain='world63-public-paid-residential-rental-program-v1',basis='develope
 export const publicRentalProgramBytes=p=>bytes(p);
 const uniq=(a,valid)=>Array.isArray(a)&&a.length>0&&a.every(valid)&&new Set(a).size===a.length;
 const validHome=h=>exact(h,homeFields)&&[h.homeId,h.floorKey,h.district,h.exclusiveGroup,h.mandateReference].every(S)&&K.has(h.settlementClass)&&H(h.geometrySha)&&N(h.layoutRevision)&&N(h.verifiedBeds)&&h.verifiedBeds>=1&&h.verifiedBeds<=4&&uniq(h.bedKeys,S)&&h.bedKeys.length===h.verifiedBeds&&uniq(h.allowedHouseholdSizes,n=>N(n)&&n>=1&&n<=h.verifiedBeds)&&uniq(h.allowedCohorts,c=>c==='first'||c==='append');
-const validProgram=p=>exact(p,programFields)&&p.domain===domain&&p.basis===basis&&[p.programId,p.approvalId,p.issuerKeyId,p.epochId,p.tariffReference,p.publicOwnerKey].every(S)&&N(p.epochAt)&&p.quotaPlanSha===urbanQuotaPlanSha&&N(p.policyRevision)&&N(p.issuedAt)&&N(p.expiresAt)&&p.expiresAt>p.issuedAt&&p.expiresAt-p.issuedAt<=86400000&&p.currency==='联邦币'&&N(p.rentAmount)&&p.rentAmount>0&&N(p.periodShifts)&&p.periodShifts>0&&N(p.maxHomes)&&p.maxHomes>=1&&p.maxHomes<=1000&&N(p.maxPeople)&&p.maxPeople>=p.maxHomes&&p.maxPeople<=4*p.maxHomes&&Array.isArray(p.allowed)&&p.allowed.length===p.maxHomes&&p.allowed.every(validHome)&&new Set(p.allowed.map(h=>h.homeId)).size===p.maxHomes&&new Set(p.allowed.map(h=>h.floorKey)).size===p.maxHomes&&new Set(p.allowed.map(h=>h.exclusiveGroup)).size===p.maxHomes&&new Set(p.allowed.flatMap(h=>h.bedKeys)).size===p.allowed.reduce((a,h)=>a+h.verifiedBeds,0)&&p.maxPeople<=p.allowed.reduce((a,h)=>a+h.verifiedBeds,0);
+const validProgram=(p,expectedQuotaPlanSha)=>exact(p,programFields)&&p.domain===domain&&p.basis===basis&&[p.programId,p.approvalId,p.issuerKeyId,p.epochId,p.tariffReference,p.publicOwnerKey].every(S)&&N(p.epochAt)&&p.quotaPlanSha===expectedQuotaPlanSha&&N(p.policyRevision)&&N(p.issuedAt)&&N(p.expiresAt)&&p.expiresAt>p.issuedAt&&p.expiresAt-p.issuedAt<=86400000&&p.currency==='联邦币'&&N(p.rentAmount)&&p.rentAmount>0&&N(p.periodShifts)&&p.periodShifts>0&&N(p.maxHomes)&&p.maxHomes>=1&&p.maxHomes<=1000&&N(p.maxPeople)&&p.maxPeople>=p.maxHomes&&p.maxPeople<=4*p.maxHomes&&Array.isArray(p.allowed)&&p.allowed.length===p.maxHomes&&p.allowed.every(validHome)&&new Set(p.allowed.map(h=>h.homeId)).size===p.maxHomes&&new Set(p.allowed.map(h=>h.floorKey)).size===p.maxHomes&&new Set(p.allowed.map(h=>h.exclusiveGroup)).size===p.maxHomes&&new Set(p.allowed.flatMap(h=>h.bedKeys)).size===p.allowed.reduce((a,h)=>a+h.verifiedBeds,0)&&p.maxPeople<=p.allowed.reduce((a,h)=>a+h.verifiedBeds,0);
 const fail=reason=>({status:'blocked',reason,offers:[],writes:0,authorizesLease:false,authorizesDebit:false,authorizesMove:false});
 // Source callbacks must be supplied by the existing server-only housing
 // owner. None is exposed to browser input, and no callback is a writer.
 // readQuotaUsage must include all previous initial occupancy plus paid
 // rental claims *under the same quota*, not return missing as zero.
-export function createPublicRentalProgramReader({readProgram,readTrustedIssuer,readCurrentScope,readPublicMandate,readRegisteredGeometry,readCurrentTenure,readQuotaUsage,readProgramUsage,quotaCatalogue,now=()=>Date.now()}={}){
- if(![readProgram,readTrustedIssuer,readCurrentScope,readPublicMandate,readRegisteredGeometry,readCurrentTenure,readQuotaUsage,readProgramUsage,now].every(f=>typeof f==='function')||quotaCatalogue?.proofSha!==urbanQuotaPlanSha||typeof quotaCatalogue.get!=='function'||typeof quotaCatalogue.classify!=='function')throw Error('trusted public housing owner source required');
+function createPublicRentalProgramReaderForQuota(expectedQuotaPlanSha,{readProgram,readTrustedIssuer,readCurrentScope,readPublicMandate,readRegisteredGeometry,readCurrentTenure,readQuotaUsage,readProgramUsage,quotaCatalogue,now=()=>Date.now()}={}){
+ if(![readProgram,readTrustedIssuer,readCurrentScope,readPublicMandate,readRegisteredGeometry,readCurrentTenure,readQuotaUsage,readProgramUsage,now].every(f=>typeof f==='function')||quotaCatalogue?.proofSha!==expectedQuotaPlanSha||typeof quotaCatalogue.get!=='function'||typeof quotaCatalogue.classify!=='function')throw Error('trusted public housing owner source required');
  const noRights=(r,s,h)=>proof(r,s)&&r.homeId===h.homeId&&r.floorKey===h.floorKey&&r.exclusiveGroup===h.exclusiveGroup&&r.geometrySha===h.geometrySha&&r.currentRightsComplete===true&&r.nativeMarketListingExact===false&&['physical-unallocated-unverified-legal-use','preserve-existing-physical-registration'].includes(r.tenure)&&r.existingNativeRights===0&&r.existingTitleCount===0&&r.existingPopResidents===0&&r.formalPublicOccupancy===false&&r.activePaidRentalCount===0&&r.ambiguousRights===0&&r.birthReservations===0&&r.existingOccupantCount===0&&N(r.rightsRevision);
  return Object.freeze({
   async read({programId,scope,homeIds}={},authority){
@@ -37,7 +38,7 @@ export function createPublicRentalProgramReader({readProgram,readTrustedIssuer,r
     const record=await readProgram({programId,epochId:scope.epochId,epochAt:scope.epochAt});
     if(!record)return fail('no-developer-approved-public-rental-program-source');
     const {program:p,signature}=record;
-    if(record.authorityVerified!==true||record.revoked!==false||!validProgram(p)||p.programId!==programId||p.epochId!==scope.epochId||p.epochAt!==scope.epochAt||!H(record.approvalDigest)||typeof signature!=='string'||!/^[0-9a-f]{128}$/.test(signature)||record.approvalDigest!==await hash([p,signature]))return fail('public-rental-policy-approval-invalid');
+    if(record.authorityVerified!==true||record.revoked!==false||!validProgram(p,expectedQuotaPlanSha)||p.programId!==programId||p.epochId!==scope.epochId||p.epochAt!==scope.epochAt||!H(record.approvalDigest)||typeof signature!=='string'||!/^[0-9a-f]{128}$/.test(signature)||record.approvalDigest!==await hash([p,signature]))return fail('public-rental-policy-approval-invalid');
     const t=now();if(!N(t)||t<p.issuedAt||t>=p.expiresAt)return fail('public-rental-policy-expired');
     const k=await readTrustedIssuer(p.issuerKeyId,'public-rental-program');if(k?.valid!==true||k.purpose!=='public-rental-program'||!k.publicKey||!await crypto.subtle.verify('Ed25519',k.publicKey,raw(signature),bytes(p)))return fail('public-rental-policy-signature-invalid');
     const occupancy=await readProgramUsage({programId,scope,approvalDigest:record.approvalDigest});
@@ -56,7 +57,7 @@ export function createPublicRentalProgramReader({readProgram,readTrustedIssuer,r
      const eligibility=[];
      for(const cohort of h.allowedCohorts)for(const size of h.allowedHouseholdSizes){const q=quotaCatalogue.get(h.district,h.settlementClass,cohort,size);if(!q||q.planSha!==p.quotaPlanSha||q.limit<1)continue;
       const usage=await readQuotaUsage({scope,district:h.district,settlementClass:h.settlementClass,cohort,householdSize:size,quotaPlanSha:p.quotaPlanSha});
-      if(!proof(usage,scope)||usage.district!==h.district||usage.settlementClass!==h.settlementClass||usage.cohort!==cohort||usage.householdSize!==size||usage.quotaPlanSha!==p.quotaPlanSha||usage.allPublicOccupancyAndPaidRentalUsesVerified!==true||!N(usage.used)||!N(usage.revision)||usage.used>=q.limit||size>p.maxPeople-occupancy.peopleUsed)continue;
+      if(!proof(usage,scope)||usage.district!==h.district||usage.settlementClass!==h.settlementClass||usage.cohort!==cohort||usage.householdSize!==size||usage.quotaPlanSha!==p.quotaPlanSha||usage.allPublicOccupancyAndPaidRentalUsesVerified!==true||expectedQuotaPlanSha!==urbanQuotaPlanSha&&(usage.baseQuotaPlanSha!==urbanQuotaPlanSha||usage.allBaseAndExtensionUsesVerified!==true)||!N(usage.used)||!N(usage.revision)||usage.used>=q.limit||size>p.maxPeople-occupancy.peopleUsed)continue;
       eligibility.push({cohort,householdSize:size,limit:q.limit,used:usage.used,quotaRevision:usage.revision,sourceDigest:usage.sourceDigest});
      }
      if(!eligibility.length){blocked.push({homeId,reason:'no-verified-current-shared-quota-capacity'});continue}
@@ -74,6 +75,15 @@ export function createPublicRentalProgramReader({readProgram,readTrustedIssuer,r
    }catch{return fail('public-rental-source-unavailable')}
   }
  });
+}
+// Original source remains pinned exactly to the original immutable quota.
+export function createPublicRentalProgramReader(deps){return createPublicRentalProgramReaderForQuota(urbanQuotaPlanSha,deps)}
+export const ruralPublicRentalProgramAuthority=Symbol('internal approved rural paid rental programme');
+export function createRuralPublicRentalProgramReader(deps,authority){
+ const c=deps?.quotaCatalogue;if(authority!==ruralPublicRentalProgramAuthority||!isVerifiedRuralInitialTenureQuotaCatalogue(c)||c.baseQuotaPlanSha!==urbanQuotaPlanSha||c.proofSha===urbanQuotaPlanSha)throw Error('independently signed rural quota classification required');
+ // Same paid-offer checks, but the signed programme must explicitly pin the
+ // distinct new quota classification digest. Existing old hash is not reused.
+ return createPublicRentalProgramReaderForQuota(c.proofSha,deps);
 }
 function uniqueOccupied(x){return Array.isArray(x.occupiedHomeIds)&&x.occupiedHomeIds.every(S)&&new Set(x.occupiedHomeIds).size===x.occupiedHomeIds.length&&x.occupiedHomeIds.length===x.homesUsed}
 
