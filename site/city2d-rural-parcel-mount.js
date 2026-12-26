@@ -7,7 +7,7 @@ import {districtAtKm} from './city2d-district-infill-geography.js';
 import {candidateRuralHouseTile} from './city2d-rural-housing.js?v=rural-feeder-typed-ruralFeederTyped595v1';
 import {validateCertifiedRuralFeeder,ruralFeederRoadPoint,ruralFeederRoadEdge,ruralFeederTileMid} from './city2d-rural-feeder.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {ruralFeederMountBusy} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1';
-import {ruralParcelSettlements} from './city2d-rural-parcel-manifest.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1';
+import {ruralParcelSettlements} from './city2d-rural-parcel-manifest.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1';
 const byKey=new Map(),byHome=new Map(),bySource=new Map(),active=new WeakSet(),worldState=new WeakMap();
 function state(world){let s=worldState.get(world);const revision=world.busGroundRevision?.();if(!s||revision!==s.revision){s={revision,roots:new Map(),edges:new Map(),deferred:new Set()};worldState.set(world,s)}return s}
 function insideRing(r,[x,y]){let v=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[j],[u,w]=r[i];if(a===u&&b===w)continue;if(Math.abs((x-a)*(w-b)-(y-b)*(u-a))<1e-9&&x>=Math.min(a,u)-1e-9&&x<=Math.max(a,u)+1e-9&&y>=Math.min(b,w)-1e-9&&y<=Math.max(b,w)+1e-9)return null;if((b>y)!==(w>y)&&x<(u-a)*(y-b)/(w-b)+a)v=!v}return v}
