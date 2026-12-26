@@ -32,7 +32,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=progress-foot-r561';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
@@ -5999,7 +5999,7 @@ const journeyHud=document.createElement('aside');
 journeyHud.id='walkingJourney';journeyHud.hidden=true;
 const journeyStatus=document.createElement('span');
 journeyStatus.setAttribute('aria-live','polite');
-const retryJourney=button('重新找路',()=>transitGuide?.retry());
+const retryJourney=button('重新找路',()=>{footEscapeQueue.reset();transitGuide?.retry()});
 retryJourney.id='retryJourney';retryJourney.hidden=true;
 journeyHud.append(journeyStatus,retryJourney);
 if(world63OwnerPlay){
@@ -6010,6 +6010,8 @@ if(world63OwnerPlay){
 }else $('routeCard').append(journeyHud);
 // Route only through existing walkable geometry. When equal alternatives
 // exist, prefer leaving the roadway; intersections remain crossable.
+const footEscapeQueue=createProgressFootQueue();
+const footEscapeContext=target=>({owner:waypoint,scene:world,from:[x,y],target});
 function startFootSegment(target){
  if(watching)stopWatching();
  const from=[x,y],exactBusPoint=target.exactBusPoint??target.exactFootPoint??target.station?.point?.exactBusPoint??target.station?.point?.exactFootPoint;
@@ -6042,6 +6044,16 @@ function startFootSegment(target){
  // A continuous short finish avoids snapping to a cell outside the real
  // arrival radius. Use the same collision predicate, never a teleport.
  const remaining=Math.hypot(target.x-x,target.y-y);
+ const escapeEligible=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&!exactBusPoint&&remaining>320;
+ const escapeContext=footEscapeContext(target);
+ const queuedEscape=escapeEligible?footEscapeQueue.take(escapeContext):null;
+ if(queuedEscape?.pending)return null;
+ if(queuedEscape?.path?.length){
+  const p=queuedEscape.path;
+  if(p.every((q,i)=>edgePassable(...(i?p[i-1]:from),...q)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),...(i?p[i-1]:from),...q))){
+   nav='';path=p;refresh();return path
+  }
+ }
  if(remaining>.01&&remaining<24&&edgePassable(x,y,target.x,target.y)){
   nav='';path=[[target.x,target.y]];refresh();return path
  }
@@ -6186,6 +6198,12 @@ function startFootSegment(target){
   const side=frontageWalk(from,target,{roadPlace,clear:(a,b,u,v)=>
    edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
   if(side){nav='';path=side;refresh();return path}
+  // Static wall/frontage traps need not have a directly aligned candidate.
+  // Persist a local, swept search across movement ticks instead of
+  // burning each 14ms deadline on the same straight-line candidates.
+  if(!queuedEscape&&footEscapeQueue.request(escapeContext,{passable:walkable,
+    edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers.concat(outerCrossings),a,b,u,v),
+    roadPlace,walkCost}))return null
  }
  if(remaining>1){
   const step=Math.min(28,remaining),nx=x+(target.x-x)/remaining*step,ny=y+(target.y-y)/remaining*step;
@@ -6268,6 +6286,8 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  currentPosition:()=>[x,y],
  retryWhen:point=>pedestrianVehicleBlocked(roadBodies,x,y,point.x,point.y),
  blockedRetryDelay:6000,blockedRetryLimit:Infinity,
+ planningPending:point=>footEscapeQueue.pending(footEscapeContext(point)),
+ advancePlanning:point=>footEscapeQueue.advance(footEscapeContext(point)),
  startWalk:point=>{stop();clearInput();return startFootSegment(point)},
  continueWalk:startFootSegment,
  segmentEnded:next=>path===next&&next?.length===0,
