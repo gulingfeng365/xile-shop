@@ -26,6 +26,8 @@ test('same-day replacement separates known scarcity, inability to pay, closed an
  const state=create(0);state.firms[6].stock=0;state.firms[18].open=false;
  const current=observation(state,1,seed),q=compare(null,current);
  assert.equal(q.totals.residents,25000000);assert.equal(q.totals.change,0);
+ assert.equal(q.totals.modeledHouseholds,9985763);
+ assert.equal(q.totals.modeledWorkers,seed.career.groups.reduce((n,g)=>n+g.jobs.reduce((k,_,i)=>k+g.counts['employed:'+i],0),0));
  const [short,closed,poor,mixed,unknown]=[0,1,2,3,4].map(i=>district(q,i));
  assert.equal(short.restock,short.residents);assert.equal(short.overBudget,0);assert.equal(short.supplied,0);
  assert.equal(closed.closed,closed.residents);assert.equal(closed.restock,0);assert.equal(closed.overBudget,0);
