@@ -1,6 +1,6 @@
 --- a/site/city2d.js
 +++ b/site/city2d.js
-@@ -7903,6 +7903,64 @@
+@@ -7903,6 +7903,67 @@
   }
   return action
  }
@@ -19,6 +19,9 @@
 +  if(!other?.site||mate?.key!==q.key||mate.slot!==5-q.slot)continue;
 +  const d=Math.hypot(u-door[0],v-door[1]);
 +  if(!(d<29)||Object.entries(tile.stops).some(([k,p])=>k!==id&&Math.hypot(u-p[0],v-p[1])<=d))continue;
++  // A north-facing stop can be painted over the old carriageway.
++  // Only move someone losing pavement, never a pedestrian passing through.
++  if(!goal&&pedestrianRoadPlace(tile,u,v))return null;
 +  // Walking pins are stricter than a person's interaction circle. The
 +  // only alternate target is the verified inset at a north-facing door.
 +  if(goal&&d!==0&&!(lot.facing==='N'&&u===door[0]&&v===door[1]+18))continue;
@@ -65,7 +68,7 @@
  // Use the same doors and physical stop projections used by the map.
  const destinationAreas=[...wards,...villages];
  const destinationTile=(i,j)=>world.at(i*width,originY(j));
-@@ -9317,6 +9375,7 @@
+@@ -9317,6 +9378,7 @@
    refreshMeetings(projects);
    if(indoor()&&!passage?.leg.controls)return;
    world.syncWorks(society?.tradeSnapshot()?.works);
@@ -73,7 +76,7 @@
    world.syncSites(development);world.syncFronts(firms);
    // A title-linked car is already at its verified bay, not created merely
    // because the player presses the navigation/vehicle control.
-@@ -9329,6 +9388,15 @@
+@@ -9329,6 +9391,15 @@
    syncVehiclePlate();
    if(indoor())return;
    const current=world.at(x,y);

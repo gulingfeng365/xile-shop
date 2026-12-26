@@ -85,7 +85,8 @@ const prepare=(slot,k,n)=>Object.fromEntries(districtSites.map(q=>
 for(const year of [0,12]){
  const world=expand(region(simulate(0)),year,()=>{});
  const {api,context,flags,set,aim,guide,stops,standing,records,events}=hooks(world);
- const stats={year,doors:0,wall:0,lane:0,goals:0,safe:0,clearance:0,inset:0,maxGap:0};
+ const stats={year,doors:0,wall:0,lane:0,goals:0,safe:0,clearance:0,inset:0,maxGap:0,
+  passing:0,offsets:0};
  const hash=createHash('sha256');
  for(const slot of [2,3])for(const k of [1,2,3]){
   const group=districtSites.filter(q=>q.slot===slot);
@@ -111,7 +112,27 @@ for(const year of [0,12]){
     const target=api.openingNeighbour(t,...point,true);
     assert.equal(target?.q.id,q.id);
     assert.equal(api.openingNeighbour(t,...door,true)?.q.id,q.id);
-    return {prior,gate};
+    // The same coordinates may identify a valid route target and a
+    // through pedestrian. A widening must not claim the latter.
+    if(bound!==16){
+     for(const dx of [-15.75,0,15.75]){
+      set(door[0]+dx,door[1]);
+      assert.equal(pedestrianRoadPlace(t,context.x,context.y),'road');
+      assert.ok(context.walkable(context.x,context.y));
+      assert.equal(api.capture(),null,'do not relocate passers-by at '+q.id);
+      stats.passing++;
+     }
+    }
+    // A non-exact last step can leave the feet off the centre of the door.
+    const offsets=[-15.75,15.75].map(dx=>{
+     set(point[0]+dx,point[1]);
+     assert.equal(pedestrianRoadPlace(t,context.x,context.y),null);
+     assert.ok(context.walkable(context.x,context.y));
+     const hit=api.capture()?.standing;
+     assert.equal(hit?.q.id,q.id);
+     return hit;
+    });
+    return {prior,gate,offsets};
    });
    const {prior,gate}=old[0];
    const {point,door,approach:run}=gate;
@@ -143,7 +164,7 @@ for(const year of [0,12]){
    assert.deepEqual([context.x,context.y],where);
    assert.equal(guide.cancel(),false);
    stats.goals++;
-   for(const {prior,gate} of old){
+   for(const {prior,gate,offsets} of old){
     const q=prior.q,t=world.at(...position(q)),fresh=approach(world,q);
     const [u,v]=gate.point;
     assert.ok(fresh&&t.fourLane&&api.widenedEntrance(prior,t));
@@ -153,6 +174,14 @@ for(const year of [0,12]){
     if(wall){assert.equal(wall,'stone');stats.wall++}
     else{assert.equal(pedestrianRoadPlace(t,u,v),'road');stats.lane++}
     const free=context.walkable;
+    for(const hit of offsets){
+     const safe=api.workplaceRefuge(hit,t,free,absent);
+     assert.ok(safe,q.id);
+     assert.equal(safe[0],hit.u);
+     assert.ok(free(...safe));
+     assert.equal(pedestrianRoadPlace(t,...safe),null);
+     stats.offsets++;
+    }
     const result=api.workplaceRefuge(prior,t,free,absent);
     assert.ok(result,q.id);
     const [x,y]=result;
@@ -203,5 +232,7 @@ for(const year of [0,12]){
  assert.equal(events.length,stats.doors+stats.goals);
  assert.equal(stats.doors,3024);assert.equal(stats.wall,2204);assert.equal(stats.lane,820);
  assert.equal(stats.inset,820);
+ assert.equal(stats.passing,stats.inset*3);
+ assert.equal(stats.offsets,stats.doors*2);
  console.log(JSON.stringify({...stats,digest:hash.digest('hex')}));
 }
