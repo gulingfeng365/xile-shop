@@ -1,4 +1,5 @@
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
@@ -63,6 +64,11 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
   if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
    throw new RuleError('请核对农场权限与当前角色');
+  if(municipalAction(command)){
+   if(!env[existingWorld63])throw new RuleError('本环境未开放市政正式窗口');
+   const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
+   if(!scope||scope!==command.scope)throw new RuleError('正式角色已变化，请重新核对办件');
+  }
   if(env[existingWorld63]&&command?.type==='homeMarket'){
    const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
    if(!scope||scope!==command.scope)throw new RuleError('角色已变化，请重新核对住房报价')
@@ -241,6 +247,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(user&&env[existingWorld63])projected.municipal=municipalView(s,user,focus);
   if(farmAccess)projected.farmAccess=farmAccess;
   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){

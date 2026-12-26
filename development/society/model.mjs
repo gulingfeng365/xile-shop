@@ -16,6 +16,7 @@ import {farmTrade,farmAction} from './world63-farm-trade.mjs';
 import {marketDay,bazaars,produceTrade} from './market.mjs';
 import {snapshot,archives} from './archive.mjs';
 import {settleWorks,worksOrder} from './works.mjs';
+import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
 import {vend,stalls,streetSales,validMarketPrice} from './stalls.mjs';
 import {roadStop} from './highway.mjs';
 import {schooling,examination,campusDay} from './qualifications.mjs';
@@ -462,7 +463,9 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   const npc=s.npcs[a.resident];npc.energy=Math.min(100,(npc.energy??70)+20);
   message='一起吃了顿饭，交情 '+bond.trust;break
  }
- case 'works':[delta,message]=worksOrder(s,p,a,spot,check);break;
+ case 'works':
+  if(municipalAction(a)){check(formalWorld63,'市政正式办件只能在全国正式世界使用');[delta,message]=municipalFormalAct(s,id,a,spot,check)}
+  else [delta,message]=worksOrder(s,p,a,spot,check);break;
  case 'produce':[delta,message]=farmAction(a)?farmTrade(s,p,a,spot,check):produceTrade(s,p,a,spot,check);break;
  case 'farmTrial':[delta,message]=fieldTrial(s,p,a,spot,check);break;
  case 'association':[delta,message]=associations(s,id,a,spot,check);break;
@@ -727,7 +730,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
+ const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan=car}
  if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
  visible.sceneCondition=sceneCondition(person,worldMs,true);
