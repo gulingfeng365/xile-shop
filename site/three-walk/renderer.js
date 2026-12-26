@@ -148,8 +148,9 @@ const foliage=sheet(96,96,(c,w,h)=>{
  for(let i=0;i<65;i++){const a=rand()*6.283,d=Math.sqrt(rand())*36;c.beginPath();c.ellipse(48+d*Math.cos(a),48+d*Math.sin(a),3+rand()*3,6+rand()*3,a,0,6.284);c.fill();}
 });
 const leaves=new T.MeshStandardMaterial({map:foliage,side:T.DoubleSide,alphaTest:.51,roughness:.92});
-const transforms=[],colors=[],cores=[],coreColor=[];
+const transforms=[],colors=[],cores=[],coreColor=[],ranges=[];
 for(const t of mesh.filter(f=>f.sprite==='tree')){
+ ranges.push({x:t.x,z:t.z,core:cores.length,leaf:transforms.length});
  const close=Math.abs(t.x)<6&&t.z>=0&&t.z<25;
  const blade=close&&t.z>9&&t.z<9.5;
  for(let j=0;j<(close?22:8);++j){
@@ -167,12 +168,20 @@ for(const t of mesh.filter(f=>f.sprite==='tree')){
 }
 function forest(geom,mat,poses,colors,shadow){
  const o=new T.InstancedMesh(geom,mat,poses.length);poses.forEach((m,i)=>{o.setMatrixAt(i,m);o.setColorAt(i,colors[i])});
- o.receiveShadow=true;o.castShadow=shadow;scene.add(o);
+ o.receiveShadow=true;o.castShadow=shadow;scene.add(o);return o;
 }
-forest(new T.IcosahedronGeometry(.76,0),new T.MeshStandardMaterial({roughness:.99}),cores,coreColor,true);
-forest(new T.PlaneGeometry(),leaves,transforms,colors,true);
+const crownCores=forest(new T.IcosahedronGeometry(.76,0),new T.MeshStandardMaterial({roughness:.99}),cores,coreColor,true);
+const crownLeaves=forest(new T.PlaneGeometry(),leaves,transforms,colors,true);
 const lighting=illuminate(renderer,scene,mesh,materials,mart);
-const {sun,worldLight}=lighting;
+const {sun,worldLight,setWeather}=lighting;
+const onWeather=event=>{
+ const detail=event.detail;
+ const style=detail?.style||detail?.weather||detail;
+ if(setWeather(style))frame();
+};
+window.addEventListener('xile:weather',onWeather);
+const initialWeather=window.XileExploreWeather?.state?.();
+if(initialWeather)setWeather(initialWeather.style||initialWeather.weather);
 let sedan=null;
 function installParkedCar(model,binding){
  sedan=binding;
@@ -199,11 +208,16 @@ function resize(width=innerWidth,height=innerHeight){
  camera.aspect=width/height;camera.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*f)));camera.updateProjectionMatrix();
  camera.projectionMatrix.elements[9]=-.04;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();frame();
 }
-let disposed=false;
+let disposed=false,stopDistrict;
+if(mart)import('./district-assets.js?v=street-r2').then(({mountDistrict})=>{
+ if(!disposed)stopDistrict=mountDistrict({scene,canvas,ranges,cores:crownCores,leaves:crownLeaves,
+   redraw(){sun.shadow.needsUpdate=true;frame();}});
+}).catch(err=>console.warn('Keeping the base street',err));
 function dispose(){
  walker?.dispose();walker=null;inspectMode=0;
  if(disposed)return;
- disposed=true;
+ disposed=true;stopDistrict?.();
+ window.removeEventListener('xile:weather',onWeather);
  const textures=new Set();
  scene.traverse(item=>{
    if(!item.isMesh)return;

@@ -19,7 +19,9 @@
   const cycle=['clear','cloud','clear','cloud','rain','cloud','clear','rain'];
   const windowMs=3*60*60*1000,offsetMs=8*60*60*1000,maxBurst=2300,count=21;
   const at=(epoch=Date.now())=>{
-    const n=Math.floor(((Number.isFinite(epoch)?epoch:Date.now())+offsetMs)/windowMs);
+    const authoritative=window.XileWorldTime?.state?.()?.worldMs;
+    const source=Number.isFinite(authoritative)?authoritative:(Number.isFinite(epoch)?epoch:Date.now());
+    const n=Math.floor((source+offsetMs)/windowMs);
     return cycle[(n%cycle.length+cycle.length)%cycle.length];
   };
   const storeKey='xile-explore-weather-v1';
@@ -114,6 +116,7 @@
     if(document.hidden)hideRain();
     else refresh(false);
   });
+  window.addEventListener('xile:world-time',()=>{if(mode==='auto')refresh(false);});
   const ticker=setInterval(()=>{if(!document.hidden&&mode==='auto')refresh();},10000);
   window.addEventListener('pagehide',hideRain);
   const api=Object.freeze({at,state:()=>current});

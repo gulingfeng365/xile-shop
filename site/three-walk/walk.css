@@ -17,3 +17,13 @@
 #exp-phone-dialog::backdrop{background:#142b268c}
 #exp-phone-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px}
 #exp-phone-frame{border:0;width:100%;height:100%;background:#122923}
+#exp-weather-mount{position:absolute;top:calc(var(--top) + 164px);left:var(--left);right:var(--right);z-index:3;pointer-events:auto}
+#exp-weather-mount .exp-weather{margin:0;padding:.42rem .58rem;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .55rem;background:rgba(10,33,31,.82);border-color:#ffffff3b;border-radius:13px;box-shadow:0 4px 18px #102c2966}
+#exp-weather-mount .exp-weather-readout strong{font-size:.78rem}
+#exp-weather-mount .exp-weather-readout small,#exp-weather-mount .exp-weather-note{font-size:.68rem}
+#exp-weather-mount .exp-weather-settings{gap:.1rem .4rem}
+#exp-weather-mount .exp-weather-mode,#exp-weather-mount .exp-weather-fx{font-size:.7rem;min-height:32px}
+#exp-weather-mount .exp-weather select{min-height:32px;padding:.2rem .3rem;font-size:.72rem}
+#exp-weather-mount .exp-weather-fx input{inline-size:.95rem;block-size:.95rem}
+#exp-weather-mount .exp-weather-note{display:none}
+@media(max-width:540px){#exp-weather-mount{top:calc(var(--top) + 158px)}#exp-weather-mount .exp-weather{grid-template-columns:minmax(0,1fr)}#exp-weather-mount .exp-weather-settings{justify-content:flex-start}}
