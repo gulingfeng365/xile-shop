@@ -9,7 +9,7 @@ const {blocker}=await import('../site/city2d-geometry.js');
 const {address}=await import('../site/city2d-jobs.js');
 const {longWalkingConnection,nextProvenWalkingChunk}=await import('../site/city2d-traffic-clock.js');
 const {preferPedestrianPath,findFootPath,roadsideWalkingPath,nextFootSegment,outwardFootSegment,markedDetour,localMarkedCrossing,frontageWalk,buildingDoorDetour}=await import('../site/city2d-journey-guide.js');
-const {pedestrianRoadPlace,surveyedCurbExit,localFootwaySpan,pedestrianWalkingPenalty,surveyedZebraExit,surveyedStreetExit}=await import('../site/city2d-streets.js');
+const {pedestrianRoadPlace,surveyedCurbExit,localFootwaySpan,pedestrianWalkingPenalty,surveyedZebraExit,surveyedStreetExit,surveyedWideShoulder}=await import('../site/city2d-streets.js');
 const {pedestrianVehicleBlocked,occupiedLanding}=await import('../site/city2d-traffic.js');
 const {silverRightBusSurvey}=await import('../site/city2d-physical-bus.js');
 const world=expand(region(simulate(0)),0,()=>{});
@@ -24,7 +24,7 @@ function scenario(roadBodies=[],roadWalkers=[]){
  const ctx=vm.createContext({x:start[0],y:start[1],world,silverRightSurvey:silverRightBusSurvey(),
   watching:false,nav:'',path:[],curbEgressPath:null,roadBodies,roadWalkers,refresh(){},world63OwnerPlay:true,
   waypoint:{mode:'步行'},performance:{now:()=>0},UI_PATH_SLICE_MS:14,
-  nextProvenWalkingChunk,preferPedestrianPath,surveyedStreetExit,occupiedLanding,markedDetour,localMarkedCrossing,frontageWalk,buildingDoorDetour,surveyedZebraExit,pedestrianWalkingPenalty,
+  nextProvenWalkingChunk,preferPedestrianPath,surveyedStreetExit,surveyedWideShoulder,occupiedLanding,markedDetour,localMarkedCrossing,frontageWalk,buildingDoorDetour,surveyedZebraExit,pedestrianWalkingPenalty,
   walkable,pedestrianRoadPlace,surveyedCurbExit,pedestrianVehicleBlocked,roadsideWalkingPath,nextFootSegment,outwardFootSegment,
   angle:()=>0,rotate:(a,b)=>[a,b],coastService:false,indoor:()=>false,world63ScopedPlay:true,dir:1,canvas:{dataset:{}},
   route(x,y,options){probes++;return findFootPath([ctx.x,ctx.y],[x,y],{width:world.w,...options,deadline:null})}

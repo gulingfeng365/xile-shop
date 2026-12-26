@@ -23,7 +23,7 @@
  import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
  import {capitals,cityNames,wilds} from './city2d-cities.js';
 -import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit} from './city2d-streets.js';
-+import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit,surveyedStreetExit} from './city2d-streets.js';
++import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit,surveyedStreetExit,surveyedWideShoulder} from './city2d-streets.js';
  import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
  import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
  import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
@@ -230,7 +230,23 @@
     edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
    if(exit){
     if(exit.waiting)return null;
-@@ -5957,6 +5959,13 @@
+@@ -5897,6 +5899,15 @@
+  };
+  const wideRetry=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&!exactBusPoint&&remaining>320;
+  if(wideRetry){
++  const block=world.at(x,y);
++  if(!proof&&block?.rural&&block.fourLane){
++   const shoulder=surveyedWideShoulder(block,from,target,{groundPassable,
++    edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
++   if(shoulder){
++    if(shoulder.waiting)return null;
++    nav='';curbEgressPath=path=shoulder.path;refresh();return path;
++   }
++  }
+   const crossing=markedDetour(from,target,{roadPlace,clear:(a,b,u,v)=>
+    edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
+   if(crossing){nav='';curbEgressPath=path=crossing;refresh();return path}
+@@ -5957,6 +5968,13 @@
    const side=frontageWalk(from,target,{roadPlace,clear:(a,b,u,v)=>
     edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
    if(side){nav='';path=side;refresh();return path}

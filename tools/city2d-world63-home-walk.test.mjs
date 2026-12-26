@@ -2,17 +2,18 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
-import {coreX,coreY,national} from '../site/city2d-grid.js';
+import {coreX,coreY,national,streetTrafficPace} from '../site/city2d-grid.js';
 import {streetStops,blocker} from '../site/city2d-geometry.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {campusFederalBus} from '../site/city2d-campus-federal-bus.js';
 import {freightPickupCounter} from '../site/city2d-depot-bays.js';
 import {resolveSurveyedBusCurb} from '../site/city2d-physical-bus.js';
-import {pedestrianRoadPlace} from '../site/city2d-streets.js';
-import {flows,roadVehicleFootprint,pedestrianVehicleBlocked} from '../site/city2d-traffic.js';
+import {pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit,surveyedStreetExit,surveyedWideShoulder} from '../site/city2d-streets.js';
+import {flows,roadVehicleFootprint,pedestrianVehicleBlocked,occupiedLanding} from '../site/city2d-traffic.js';
 import {longWalkingConnection,nextProvenWalkingChunk} from '../site/city2d-traffic-clock.js';
-import {findFootPath,nextFootSegment,outwardFootSegment,roadsideWalkingPath} from '../site/city2d-journey-guide.js';
+import {findFootPath,nextFootSegment,outwardFootSegment,roadsideWalkingPath,
+ preferPedestrianPath,markedDetour,localMarkedCrossing,frontageWalk,buildingDoorDetour} from '../site/city2d-journey-guide.js';
 
 const snapshot=()=>{
  const w=region(simulate(0));
@@ -23,7 +24,7 @@ const snapshot=()=>{
  const spec=campusFederalBus.stops.find(s=>s.name==='大学路东站');
  const stop=resolveSurveyedBusCurb(w,spec,w.at(spec.i*width,originY(spec.j)));
  assert.deepEqual([stop.x,stop.y],[7845380,8347164]);
- const actor=flows(homeTile,1110).find(p=>p.route==='h11593/9337/-1');
+ const actor=flows(homeTile,1110/streetTrafficPace).find(p=>p.route==='h11593/9337/-1');
  assert.ok(actor?.bus&&actor.stopped);
  const body=roadVehicleFootprint(actor);
  assert.deepEqual([body.x,body.y,body.halfLength,body.halfWidth],[7843315,8347195,120,30]);
@@ -33,12 +34,15 @@ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const js=source.slice(source.indexOf('function startFootSegment('),source.indexOf('function updateBridgeApproach('));
 function controller({w,from,body},bodies=[body]){
  const state={
-  x:from[0],y:from[1],nav:'',path:[],world:w,roadBodies:bodies,watching:false,
+  x:from[0],y:from[1],nav:'',path:[],world:w,roadBodies:bodies,roadWalkers:[],watching:false,
+  waypoint:{mode:'步行'},curbEgressPath:null,performance:{now:()=>0},UI_PATH_SLICE_MS:14,
+  occupiedLanding,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit,surveyedStreetExit,surveyedWideShoulder,
+  preferPedestrianPath,markedDetour,localMarkedCrossing,frontageWalk,buildingDoorDetour,
   refresh(){},world63OwnerPlay:true,silverRightSurvey:{relevant:()=>false},
   walkable:(x,y)=>!blocker('street',x,y,w,true),
   pedestrianVehicleBlocked,pedestrianRoadPlace,roadsideWalkingPath,findFootPath,
   nextFootSegment,outwardFootSegment,nextProvenWalkingChunk,
-  route(x,y,options){return findFootPath([state.x,state.y],[x,y],{...options,width:w.w})}
+  route(x,y,options){return findFootPath([state.x,state.y],[x,y],{...options,width:w.w,deadline:null})}
  };
  vm.runInNewContext(js,state);
  return state;
@@ -71,13 +75,17 @@ test('real Silver Ginkgo home overlap releases outward for both routes, then eac
  for(const target of [goal,{...stop,name:'大学路东站',exactBusPoint:true,walkingProof:busProof}]){
   const state=controller(scene);
   const start=state.startFootSegment(target);
-  assert.deepEqual(JSON.parse(JSON.stringify(start)),[[7843240,8347158]]);
+  // The former first two units still leave the standing feet (8.25 u)
+  // inside the bus. Verify both the old point and the first clear step.
+  assert.ok(occupiedLanding([scene.body],7843240,8347158));
+  assert.equal(occupiedLanding([scene.body],7843240,8347156),false);
+  assert.deepEqual(JSON.parse(JSON.stringify(start)),[[7843240,8347156]]);
   assert.deepEqual([state.x,state.y],from,'planning leaves the player at their real feet');
   follow(state,start);
   assert.ok(Math.hypot(state.x-target.x,state.y-target.y)>2000);
   // Advance to a later clear window of the same live road, not a synthetic
   // completion or altered geometry, then allow each normal route chunk.
-  const moved=flows(w.at(coreX,coreY),50000).filter(v=>Math.hypot(v.x-state.x,v.y-state.y)<410).map(roadVehicleFootprint);
+  const moved=flows(w.at(coreX,coreY),50000/streetTrafficPace).filter(v=>Math.hypot(v.x-state.x,v.y-state.y)<410).map(roadVehicleFootprint);
   state.roadBodies=moved;
   const threshold=target.exactBusPoint ? .15 : 16;
   for(let i=0;i<64&&Math.hypot(state.x-target.x,state.y-target.y)>=threshold;i++){

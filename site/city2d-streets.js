@@ -378,13 +378,64 @@ export function pedestrianRoadPlace(tile,x,y){
 // same painted walkways that streetSurface/districtStreet use; a missing
 // urban pavement or country shoulder never becomes an invented obstacle.
 export function onLocalFootway(tile,x,y){
- if(!tile||tile.rural||tile.lake||tile.harbor||tile.avenue)return false;
+ // districtStreet paints the same 34-unit apron on widened rural
+ // approaches. Ordinary farm roads still have their own flush verge.
+ if(!tile||tile.rural&&!tile.fourLane||tile.lake||tile.harbor||tile.avenue)return false;
  const u=x-tile.x,v=y-tile.y;
  for(const [axis,a,b] of [['horizontal',u,v],['vertical',v,u]])for(const side of [-1,1]){
   const span=localFootwaySpan(tile,axis,a,side);
   if(span&&b>=span[0]&&b<=span[1]&&dryFootway(tile,axis,a,span[0],span[1]))return true;
  }
  return false;
+}
+
+// The old 80-unit shoulder is now in the outer lane of a widened road.
+// Leave the carriageway at right angles, then follow the painted apron
+// only as far as the next cross street or taper. No unmarked crossing is
+// implied by this leg, and the original long-walk destination is retained.
+export function surveyedWideShoulder(tile,from,target,{groundPassable,edgePassable}){
+ if(!national||!tile?.fourLane||!tile.rural||tile.place||tile.water||tile.lake||tile.harbor||
+    tile.network||tile.avenue||tile.busCourt||!Array.isArray(from)||from.length!==2||
+    ![...from,target?.x,target?.y].every(Number.isFinite)||
+    target.exactBusPoint||target.exactFootPoint||target.station?.point?.exactBusPoint||
+    target.station?.point?.exactFootPoint||pedestrianRoadPlace(tile,...from)!=='road')return null;
+ const [x,y]=from,dx=target.x-x,dy=target.y-y,vertical=Math.abs(dy)>Math.abs(dx);
+ const along=vertical?dy:dx,across=vertical?dx:dy;
+ if(Math.abs(along)<320||Math.abs(across)>Math.abs(along)*.22)return null;
+ const axis=vertical?'vertical':'horizontal',start=vertical?y-tile.y:x-tile.x;
+ const {cy,end}=layout(tile),cross=vertical?cy:420,bound=vertical?end:840;
+ const direction=Math.sign(along);
+ if(Math.abs(start-cross)<=144+17||start<14||start>bound-14)return null;
+ const run=Math.min(280,direction>0?bound-14-start:start-14,
+  direction*(cross-start)>0?Math.abs(cross-start)-144-17:Infinity);
+ if(run<24)return null;
+ const at=(a,b)=>vertical?[tile.x+b,tile.y+a]:[tile.x+a,tile.y+b];
+ const prior=Math.hypot(dx,dy),choices=[];
+ for(const side of [1,-1]){
+  const span=localFootwaySpan(tile,axis,start,side);
+  if(!span)continue;
+  const centre=(span[0]+span[1])/2,entry=at(start,centre);
+  const lateral=Math.hypot(entry[0]-x,entry[1]-y);
+  if(lateral>192||!groundPassable(x,y,...entry))continue;
+  const finish=at(start+direction*run,centre);
+  const gain=prior-Math.hypot(target.x-finish[0],target.y-finish[1]);
+  if(gain<16||!groundPassable(...entry,...finish))continue;
+  // On a narrowing arm the centre of one cross section need not be
+  // on the pavement a few metres later. Check the entire second leg.
+  let clear=true;
+  for(let i=0,n=Math.ceil(run/2);i<=n;i++){
+   const a=start+direction*run*i/n;
+   const strip=localFootwaySpan(tile,axis,a,side);
+   if(!strip||centre<strip[0]+7||centre>strip[1]-7||!dryFootway(tile,axis,a,...strip)){
+    clear=false;break;
+   }
+  }
+  if(clear)choices.push({path:[entry,finish],score:lateral-gain});
+ }
+ for(const {path} of choices.sort((a,b)=>a.score-b.score)){
+  if(edgePassable(x,y,...path[0])&&edgePassable(...path[0],...path[1]))return {path,waiting:false};
+ }
+ return choices.length?{path:null,waiting:true}:null;
 }
 export function pedestrianWalkingPenalty(tile,x,y){
  const place=pedestrianRoadPlace(tile,x,y);

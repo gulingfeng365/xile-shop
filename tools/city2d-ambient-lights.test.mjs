@@ -47,6 +47,12 @@ test('actual canvas renderer shows the courtesy line only while the driver yield
  drawTraffic(c,clear([{...row(145),brake:true}],[foot],0),0);
  assert.ok(!text.includes('您先过'));
  drawTraffic(c,clear([row(180)],[foot],50),50);
+ // The finite approach still has room at 50 ms. The bumper reaches
+ // the pedestrian on the next frame, and the courtesy window starts there.
+ assert.ok(!text.includes('您先过'));
+ const held=clear([row(180)],[foot],100);
+ assert.ok(held[0].brake&&held[0].x<150);
+ drawTraffic(c,held,100);
  assert.equal(text.filter(s=>s==='您先过').length,1);
  drawTraffic(c,clear([row(195)],[foot],2300),2300);
  drawTraffic(c,clear([row(205)],[],2350),2350);
