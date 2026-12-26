@@ -56,8 +56,27 @@ export async function fetchNationalCatalogDemand(req,env,authorize){
  const url=new URL(req.url),b=binding(env);
  if(!nationalDemandPathMatches(url.pathname)||!b||typeof authorize!=='function')return hidden();
  let user;try{user=await authorize(req,env)}catch{return hidden()}if(user!==b.uid)return hidden();
- if(req.method!=='GET')return json({ok:false,error:'本页为只读建议。'},405);
- if(url.pathname!==nationalDemandPath+'/api'&&url.search)return hidden();
+ // Query-free exact Cloudflare routes: GET lists districts; POST on the
+ // same protected API reads one district only. Never executes a command.
+ const api=url.pathname===nationalDemandPath+'/api';
+ if(url.search)return json({ok:false,error:'本页不接受查询字符串。'},400);
+ if(req.method!=='GET'&&!(api&&req.method==='POST'))return json({ok:false,error:'本页为只读建议。'},405);
+ let district=null;
+ if(req.method==='POST'){
+  if(req.headers.get('origin')!==url.origin)return json({ok:false,error:'请从本站页面操作。'},403);
+  if(req.headers.get('content-type')?.toLowerCase()!=='application/json')return json({ok:false,error:'地区请求必须为JSON。'},415);
+  try{
+   if(!req.body)throw Error('missing');
+   const reader=req.body.getReader(),buf=new Uint8Array(128);let size=0;
+   while(true){const part=await reader.read();if(part.done)break;if(size+part.value.length>buf.length){await reader.cancel();throw Error('large')}buf.set(part.value,size);size+=part.value.length;}
+   const text=new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,size));
+   // A single literal field, no duplicate keys, escapes, alternate command,
+   // client identity, extra arguments or invalid geographic identifiers.
+   district=/^[ \t\r\n]*\{[ \t\r\n]*"district"[ \t\r\n]*:[ \t\r\n]*"([A-Z0-9-]{1,40})"[ \t\r\n]*\}[ \t\r\n]*$/.exec(text)?.[1]??null;
+   if(!district)throw Error('invalid');
+  }catch{return json({ok:false,error:'无效地区参数。'},400)}
+ }
+
  const head=()=>b.n.prepare("SELECT revision,year,cursor FROM nb_meta WHERE id=1 AND ready=1 AND pilot=? AND epoch=? AND "+clean+" AND (SELECT count(*) FROM nb_district)=296").bind(nationalPilot,epoch).first();
  try{
   const economy=createD1OccupationEconomy(b.c,catalogBootstrapConfig),compiled=catalogFixtures().compiled;
@@ -68,10 +87,7 @@ export async function fetchNationalCatalogDemand(req,env,authorize){
   if(!h||!verified.ok)return hidden();
   if(url.pathname===nationalDemandPath)return response(nationalDemandHTML,200,'text/html; charset=utf-8',{'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});
   if(url.pathname===nationalDemandPath+'/panel.js')return response(nationalDemandJS,200,'application/javascript; charset=utf-8');
-  if(Array.from(url.searchParams.keys()).some(k=>k!=='district')||url.searchParams.getAll('district').length>1)return json({ok:false,error:'无效地区参数。'},400);
   if(h.cursor!==296)return unavailable('national-pass-in-progress');
-  const district=url.searchParams.get('district');
-  if(!district&&url.searchParams.has('district')||district&&!/^[A-Z0-9-]{1,40}$/.test(district))return json({ok:false,error:'无效地区参数。'},400);
   if(!district){
    const data=(await b.n.prepare('SELECT city,district,year FROM nb_district ORDER BY idx').all()).results;
    const after=await head();if(after?.revision!==h.revision||data.length!==296||data.some(d=>d.year!==h.year))return unavailable('source-revision-changed');
