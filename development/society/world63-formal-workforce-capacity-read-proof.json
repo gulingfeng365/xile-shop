@@ -1,0 +1,864 @@
+{
+  "base": "77bfd04079f99c70ba2646224f5a5a7a727c6d9c",
+  "actualSource": {
+    "head": {
+      "worldVersion": 4492,
+      "worldMs": 1804720460770,
+      "epochId": "national-initial-world.formal.v2",
+      "epochAt": 1802479753842
+    },
+    "all": {
+      "units": 819,
+      "openUnits": 819,
+      "advertisingUnits": 819,
+      "configuredRoleQuotes": 4095,
+      "legacySlotsObserved": 4095,
+      "verifiedHumanRosterRows": 3,
+      "explicitCapacityUnits": 0,
+      "explicitCapacityTotal": null,
+      "observedCashCoversEntryQuoteUnits": 819,
+      "recentObservedTradeUnits": 84,
+      "verifiedPlayerShopReceipts": 0,
+      "verifiedPlayerShopAmount": 0,
+      "openStockUnits": 4212,
+      "storedGeneratedPosts": 1,
+      "futureReceiptVerifiedPosts": 1,
+      "unselectedReceiptVerifiedPosts": 0,
+      "unverifiedLivePosts": 0,
+      "conditionalWageEarmark": 12,
+      "alreadyDebitedHumanEscrow": 28,
+      "choiceRecords": 1,
+      "pendingSelectedCandidates": 1,
+      "currentReceiptLinkedAppointments": 0,
+      "reviewableEntryRetailUnits": 61,
+      "verifiedWorksiteVacancies": null,
+      "approvedPayrollBudget": null,
+      "actualAvailableVacancies": null,
+      "actualEmployment": null,
+      "actualOnDuty": null,
+      "recordedCurrentOccupationEvents": 0,
+      "unverifiedOccupationRows": 0
+    },
+    "sectors": [
+      {
+        "sector": 0,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 410,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 1,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 1,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 445,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 2,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 331,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 3,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 278,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 4,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 416,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 5,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 308,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 6,
+        "units": 84,
+        "openUnits": 84,
+        "advertisingUnits": 84,
+        "configuredRoleQuotes": 420,
+        "legacySlotsObserved": 420,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 84,
+        "recentObservedTradeUnits": 84,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 282,
+        "storedGeneratedPosts": 1,
+        "futureReceiptVerifiedPosts": 1,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 12,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 1,
+        "pendingSelectedCandidates": 1,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 61,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 7,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 2,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 369,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 28,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 8,
+        "units": 84,
+        "openUnits": 84,
+        "advertisingUnits": 84,
+        "configuredRoleQuotes": 420,
+        "legacySlotsObserved": 420,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 84,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 437,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 9,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 303,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 10,
+        "units": 84,
+        "openUnits": 84,
+        "advertisingUnits": 84,
+        "configuredRoleQuotes": 420,
+        "legacySlotsObserved": 420,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 84,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 273,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      },
+      {
+        "sector": 11,
+        "units": 63,
+        "openUnits": 63,
+        "advertisingUnits": 63,
+        "configuredRoleQuotes": 315,
+        "legacySlotsObserved": 315,
+        "verifiedHumanRosterRows": 0,
+        "explicitCapacityUnits": 0,
+        "explicitCapacityTotal": null,
+        "observedCashCoversEntryQuoteUnits": 63,
+        "recentObservedTradeUnits": 0,
+        "verifiedPlayerShopReceipts": 0,
+        "verifiedPlayerShopAmount": 0,
+        "openStockUnits": 360,
+        "storedGeneratedPosts": 0,
+        "futureReceiptVerifiedPosts": 0,
+        "unselectedReceiptVerifiedPosts": 0,
+        "unverifiedLivePosts": 0,
+        "conditionalWageEarmark": 0,
+        "alreadyDebitedHumanEscrow": 0,
+        "choiceRecords": 0,
+        "pendingSelectedCandidates": 0,
+        "currentReceiptLinkedAppointments": 0,
+        "reviewableEntryRetailUnits": 0,
+        "verifiedWorksiteVacancies": null,
+        "approvedPayrollBudget": null,
+        "actualAvailableVacancies": null,
+        "actualEmployment": null,
+        "actualOnDuty": null,
+        "recordedCurrentOccupationEvents": 0,
+        "unverifiedOccupationRows": 0
+      }
+    ],
+    "cities": [
+      {
+        "city": 0,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 1,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 2,
+        "units": 13,
+        "reviewableEntryRetailUnits": 0,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 3,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 4,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 5,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 6,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 7,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 8,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 9,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 10,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 11,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 12,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 13,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 14,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 15,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 16,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 17,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 18,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 19,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 20,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 21,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 22,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 23,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 24,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 25,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 26,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 27,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 28,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 29,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 30,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 31,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 32,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 33,
+        "units": 13,
+        "reviewableEntryRetailUnits": 0,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 34,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 35,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 36,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 37,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 38,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 39,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 40,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 41,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 42,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 43,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 44,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 45,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 46,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 47,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 48,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 49,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 50,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 51,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 52,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 53,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 54,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 55,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 56,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 57,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 58,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 59,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 60,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 61,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      },
+      {
+        "city": 62,
+        "units": 13,
+        "reviewableEntryRetailUnits": 1,
+        "actualAvailableVacancies": null
+      }
+    ],
+    "reviewableEntryCount": 61,
+    "blockedReasons": {
+      "missingDemand": 1,
+      "notCurrentEntryRole": 756,
+      "publicOrExternalOwner": 0,
+      "noRoleQuote": 0,
+      "closed": 0,
+      "cashOrEarmark": 0,
+      "occupiedByHuman": 0,
+      "missingLegacyRole": 0,
+      "alreadyPostedOrAppointed": 1,
+      "ownerApprovalRequired": 61
+    },
+    "coverage": {
+      "configuredRoleQuotesNotVacancies": true,
+      "currentAppointmentEventsNotAttendance": true,
+      "modelOccupationCapacityNotFormalVacancy": true,
+      "verifiedWorksiteAndBudgetRequired": true,
+      "observedCashIsNotApprovedPayroll": true,
+      "noBusinessHoursProof": true,
+      "legacySlotsNotOpenPositions": true,
+      "latestDaybookSaleNotFullTurnover": true,
+      "actualDemandPublicService": null,
+      "paymentNotEstablished": true
+    },
+    "writes": 0,
+    "readMeta": [
+      0,
+      0
+    ],
+    "readRows": [
+      25007,
+      10
+    ]
+  },
+  "nativeSqliteTests": {
+    "tests": 2,
+    "pass": 2,
+    "fail": 0,
+    "exit": 0
+  },
+  "roleCatalogSha": "5e21b822ba176d6f751ec7434e1ea9669013202bb4c2deb3f3470847411bf127",
+  "noRawPersonalOrFinancialRowsSaved": true,
+  "productionWrites": 0
+}
