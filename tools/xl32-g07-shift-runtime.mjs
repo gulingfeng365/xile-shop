@@ -48,7 +48,26 @@ const aidSeedEntry = `
 import {bootstrapAid, approvedAidBootstrap} from './world63-public-safety-aid-authority.mjs';
 export const authorizeAid = (db,approval) => bootstrapAid(db,shiftScope,approval,approvedAidBootstrap);
 `;
-export async function buildShiftRuntime({operator = false, districtDispatch = false, mutualAid = false} = {}) {
+const commandEntry = `
+import * as v2 from './world63-occupation-pilot-scene-v2.mjs';
+import * as spaces from './world63-workplace-space.mjs';
+import {shiftScope} from './world63-public-safety-shift-authority.mjs';
+import {createSafetyCommand} from './world63-public-safety-command.mjs';
+import {createProtectedCommand} from './world63-public-safety-command-gateway.mjs';
+export {commandPath,commandPage} from './world63-public-safety-command-gateway.mjs';
+export const protectedCommand = options => createProtectedCommand(options,v2,spaces);
+`;
+const commandSeed = `
+export {shiftScope};
+export const commandOwner = db => createSafetyCommand(db,shiftScope,v2,spaces);
+import {readCommandFrame,commandConfig} from './world63-public-safety-command-frame.mjs';
+export const commandFrame = async db => readCommandFrame(db,v2,spaces,await commandConfig(db));
+export {overlayCommandStaff} from './world63-public-safety-command-viewport.mjs';
+import {bootstrapCommand,approvedCommandBootstrap} from './world63-public-safety-command-authority.mjs';
+export const bootCommand = (db,approval) => bootstrapCommand(db,approval,approvedCommandBootstrap,v2,spaces);
+`;
+export async function buildShiftRuntime({operator = false, districtDispatch = false, mutualAid = false,
+    command = false} = {}) {
   const {build, version} = await import(process.env.ESBUILD_PACKAGE ?? 'esbuild-service');
   if (version !== '0.28.2') throw Error('esbuild 0.28.2 required');
   const files = new Map(await Promise.all(['pilot-scene.mjs','duty-d1.mjs','pilot-scene-v2.mjs'].map(async name =>
@@ -63,22 +82,29 @@ export async function buildShiftRuntime({operator = false, districtDispatch = fa
       contents: files.get(path), resolveDir: dirname(path), loader: 'js'
     }));
   }};
-  const out = await build({stdin: {contents: virtualEntry + (operator ? seedEntry : '') + (districtDispatch ? dispatchEntry : '') +
+  const plugins = [plugin];
+  if (command) plugins.push(await (await import('./xl32-g07-field-runtime.mjs')).workplaces());
+  const out = await build({stdin: {contents: command ? commandEntry + (operator ? commandSeed : '') : virtualEntry + (operator ? seedEntry : '') + (districtDispatch ? dispatchEntry : '') +
       (mutualAid ? aidEntry + (operator ? aidSeedEntry : '') : ''),
       sourcefile: 'shift-owner.mjs', resolveDir: join(root, 'development/society')}, absWorkingDir: root,
     platform: 'browser', format: 'esm', target: 'es2022', charset: 'utf8', minify: true, metafile: true,
     define: {'globalThis.process': '{"env":{"CITY_NATIONAL":"1"}}'},
-    bundle: true, write: false, plugins: [plugin]});
+    bundle: true, write: false, plugins});
   if (out.outputFiles.length !== 1 || Object.values(out.metafile.outputs).some(v => v.imports.length) ||
       Object.keys(out.metafile.inputs).filter(k => k.startsWith('scene-v2:')).length !== 3)
     throw Error('unverified multiscene input');
   const code = out.outputFiles[0].text;
+  if (command && (Object.keys(out.metafile.inputs).filter(k => k.startsWith('fixed-g09:')).length !== 3 ||
+      !operator && (/command-approval-required|shift-store-not-empty|two-district-approval-required/.test(code) ||
+        Object.values(out.metafile.outputs).flatMap(v=>v.exports).sort().join(',') !==
+          'commandPage,commandPath,protectedCommand')))
+    throw Error('unverified combined trial runtime');
   return {code, sha256: createHash('sha256').update(code).digest('hex'), sceneRevision};
 }
 
 // V2 must be installed in one atomic batch over the newly created empty V1
 // scene. Never invoke against an existing pilot or any official binding.
-export async function initializeShiftTestStore(db, {mutualAid = false} = {}) {
+export async function initializeShiftTestStore(db, {mutualAid = false, command = false} = {}) {
   const query = "SELECT 1 AS occupied FROM sqlite_master WHERE type IN ('table','view','trigger')" +
     " AND name NOT GLOB 'sqlite_*' AND name NOT IN ('_cf_METADATA','d1_migrations')" +
     " AND NOT (type='table' AND name='_cf_KV' AND replace(replace(sql,char(10),''),' ','')=" +
@@ -90,6 +116,7 @@ export async function initializeShiftTestStore(db, {mutualAid = false} = {}) {
     'synthetic.pop.safety.shifts.city1.v2','private-pop-scene-multirole-v2','pilot:trial-shifts-city1:police',4);`;
   const base = ['pilot-identity-d1','economy-pilot','duty-d1','pilot-scene'].map(s => here('occupation-' + s + '.sql'));
   const sql = parseSchema([marker, ...base, await shared('pilot-scene-v2.sql'), config, here('public-safety-shifts.sql'),
-    ...(mutualAid ? [here('public-safety-mutual-aid.sql')] : [])].join('\n'));
+    ...(mutualAid || command ? [here('public-safety-mutual-aid.sql')] : []),
+    ...(command ? [here('public-safety-command.sql')] : [])].join('\n'));
   await db.batch(sql.map(s => db.prepare(s)));
 }

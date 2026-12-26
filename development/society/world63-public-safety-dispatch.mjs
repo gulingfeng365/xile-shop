@@ -125,7 +125,7 @@ async function verifyMember(f, scope, economic, p) {
   return summary;
 }
 
-async function inspect(f, scope, multi, workplaces) {
+async function inspect(f, scope, multi, workplaces, verifiedOtherAssignments = []) {
   const eco = await f.owners.economy.careerSnapshot(), group = eco?.population(city,districtId);
   const members = people(f,multi), s = f.state;
   guard(eco?.formal === false && group?.scope === occupationScope && group.formal === false &&
@@ -134,7 +134,11 @@ async function inspect(f, scope, multi, workplaces) {
   if (workplaces != null) guard(members.every(p=>verifySafetySeat(f.map,city,p,workplaces)));
   const staff = await Promise.all(members.map(p=>verifyMember(f,scope,eco,p)));
   const named = staff.filter(p=>p.assigned).length;
-  guard(group.counts['employed:1'] - group.pinned['employed:1'] === named);
+  guard(group.counts['employed:1'] - group.pinned['employed:1'] === named + verifiedOtherAssignments.length &&
+    verifiedOtherAssignments.every(a => a.active && !a.formal && a.economyRevision === eco.revision &&
+      a.city === city && a.districtId === districtId && a.sector === sector) &&
+    new Set([...members.filter(m => m.a).map(m => m.actor.cid), ...verifiedOtherAssignments.map(a => a.cid)]).size ===
+      named + verifiedOtherAssignments.length);
   const current = await f.readHead();
   guard(['epochId','worldVersion','sceneRevision','worldMs','motionMs'].every(k=>current?.[k] === f.head[k]));
   const actions = multi ? shiftActivities(f) : safetyActions(f);
@@ -164,6 +168,9 @@ async function inspect(f, scope, multi, workplaces) {
     namedAssignments:named,caseNumber:local ? call.number : null,incident:local ? call.emergency ?? call.kind : null,
     jurisdictionVerified:local,dispatchEligible:!!admitted,dispatchKind:admitted?.kind ?? null,units};
 }
+
+// This check never confers field authority on a second occupation.
+export const inspectCommandDispatch = (frame, spaces, others) => inspect(frame, shiftScope, true, spaces, others);
 
 export function createSafetyDispatch(db,scope,scene,workplaces) {
   const multi = matchShiftScope(scope);

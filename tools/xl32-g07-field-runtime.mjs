@@ -12,8 +12,8 @@ const root = fileURLToPath(new URL('../', import.meta.url)), dir = join(root, 'd
 const sha = value => createHash('sha256').update(value).digest('hex');
 const descriptor = (name, value) => ({name, bytes: Buffer.byteLength(value), gzip: gzipSync(value).length,
   sha256: sha(value)});
-const workplaceCommit = '2bcd3ca97f3d1f6cf233350350185d0769a5028a';
-async function workplaces() {
+export const workplaceCommit = '2bcd3ca97f3d1f6cf233350350185d0769a5028a';
+export async function workplaces() {
   const files = new Map(await Promise.all(['space','layout','door'].map(async suffix => {
     const file = 'world63-workplace-' + suffix + '.mjs';
     const ref = workplaceCommit + ':development/society/' + file;

@@ -9,11 +9,11 @@ export const aidPath = '/api/world/world63/pop-safety-aid';
 const off = () => Response.json({error:'同城应援试点未开放。'}, {status:404,headers:{
   'Cache-Control':'private, no-store',Vary:'Cookie','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'
 }});
-const commands = ['shift-apply','shift-start','shift-commute','shift-wait','shift-check-in',
+export const aidCommands = Object.freeze(['shift-apply','shift-start','shift-commute','shift-wait','shift-check-in',
   'start-patrol','walk-patrol','log-patrol','advance-watch','reporter-walk','call-help','intake-call',
   'request-aid','approve-aid','withdraw-aid','offer-handover','accept-handover','relay-call',
   'review-call','dispatch-call','exit-station','depart-call','walk-field','arrive-call','assist-call',
-  'resolve-call','return-station','walk-back','sign-return'];
+  'resolve-call','return-station','walk-back','sign-return']);
 export function aidBinding(env) {
   const db = env?.POP_SAFETY_AID_DB, uid = env?.WORLD63_POP_SAFETY_AID_UID;
   if (env?.SOCIETY !== 'enabled' || env.WORLD63_OWNER_ROLLOUT !== 'owner-approved-v1' ||
@@ -32,7 +32,7 @@ export function createProtectedAid({authorize} = {}, api) {
   if (typeof authorize !== 'function' || api?.multiSceneVersion !== shiftScope.sceneVersion)
     return async () => off();
   const owner = db => createMutualAid(db,shiftScope,api);
-  const actions = Object.fromEntries(commands.map(op => [op,(db,_,q) => owner(db).action(op,q)]));
+  const actions = Object.fromEntries(aidCommands.map(op => [op,(db,_,q) => owner(db).action(op,q)]));
   return async (r,env) => {
     const url = new URL(r.url), binding = aidBinding(env);
     if (url.pathname !== aidPath || !binding) return off();

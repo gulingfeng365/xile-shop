@@ -15,6 +15,21 @@ const text = {
   'log-patrol':'记录巡查并回站','advance-watch':'留守值班台至下一时段','offer-handover':'提出交班',
   'accept-handover':'核对记录并接班','release-watch':'下班离岗','walk-home':'步行回家'
 };
+const commandPhase = {release:'早班交接',visit:'居民返回本辖区',roster:'补岗签到',local:'本区警情',
+  home:'居民回家',relief:'任务交还',field:'专项勤务',complete:'当次勤务已完成'};
+const duty = {
+  begin:'核对归队记录并接班',watch:'分队长留守至交班',visit:'居民步行返回本区',home:'居民步行回家',
+  apply:'申请岗位',start:'从住所出发',commute:'继续通勤',sign:'在指定工位签到',
+  register:'登记本区派警申请',audit:'复核出勤及回站凭证',leave:'交还任务并离岗',back:'步行回家',
+  'open-post':'前往值勤工位','walk-field':'继续步行','walk-visitor':'访客继续步行',
+  'issue-vest':'领取反光背心并前往路口','direct-traffic':'清空路口并指挥东西放行',
+  'restore-signal':'恢复自动信号并返岗','admit-visitor':'接待来访居民','lend-vest':'登记借出反光背心',
+  'leave-item':'居民在门口放下背心','check-entrance':'步行至门口查看遗落物','recover-item':'拾取背心并返回柜台',
+  'return-vest':'核对票据并归还背心','inspect-station':'检查出入口及装备','issue-kit':'领取巡检包并前往大学',
+  'start-session':'在大学开展安全课堂','complete-session':'登记消防协作并返站','restock-kit':'归还巡检包',
+  'sign-return':'回到工位并登记记录'
+};
+for (const [key,label] of Object.entries(duty)) text['command-'+key] = label;
 function workerStatus(p) {
   if (!p.hired) return '待录用';
   if (!p.location) return '未出发';
@@ -24,9 +39,9 @@ function workerStatus(p) {
   if (!p.checkedInAt) return '待签到';
   return v.room === 'street' ? '在现场' : '在岗';
 }
-export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fetch, mutualAid = false} = {}) {
+export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fetch, mutualAid = false, command = false} = {}) {
   const aid = mutualAid === true;
-  const endpoint = aid ? '/api/world/world63/pop-safety-aid' : '/api/world/world63/pop-safety-shifts';
+  const endpoint = command ? '/api/world/world63/pop-safety-command' : aid ? '/api/world/world63/pop-safety-aid' : '/api/world/world63/pop-safety-shifts';
   if (admitted !== true || !host?.ownerDocument || typeof fetcher !== 'function') return null;
   const add = (parent, tag, value) => {
     const el = host.ownerDocument.createElement(tag);
@@ -35,8 +50,8 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
     return el;
   };
   const root = add(host,'article');
-  root.setAttribute('aria-label',aid ? '云埠同城应援' : '云埠警务交接班');
-  add(root,'h3',aid ? '云埠市警察局 · 同城应援' : '云埠市警察局 · 轮班');
+  root.setAttribute('aria-label',command ? '云埠综合勤务' : aid ? '云埠同城应援' : '云埠警务交接班');
+  add(root,'h3',command ? '云埠市 · 综合勤务' : aid ? '云埠市警察局 · 同城应援' : '云埠市警察局 · 轮班');
   add(root,'small','合成居民 · 独立时钟 · 正式存档不受影响');
   const status = add(root,'p','正在读取勤务记录…'), staff = add(root,'div'), call = add(root,'div');
   status.setAttribute('role','status');
@@ -46,9 +61,13 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
   refresh.onclick = () => update();
   let busy = false, closed = false;
   function render(s) {
+    const phase = s?.command?.phase;
+    const showAid = command ? phase === 'aid' : aid;
+    if (command && !showAid && (!Object.hasOwn(commandPhase,phase) || s.command.staff?.length !== 5))
+      throw Error('unverified-command');
     if (!s?.ok || !s.synthetic || s.formal !== false || s.clock !== 'private-discrete-test-clock' ||
         s.staff?.length !== 4 || !Array.isArray(s.capabilities) ||
-        (aid ? !Object.hasOwn(aidStage,s.aid?.status) : !!s.aid)) throw Error('unverified-shift');
+        (showAid ? !Object.hasOwn(aidStage,s.aid?.status) : !!s.aid)) throw Error('unverified-shift');
     staff.replaceChildren();
     call.replaceChildren();
     controls.replaceChildren();
@@ -60,7 +79,7 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
         '　巡查 ' + s.patrols[group] + ' 次');
       add(staff,'p',members.map(p => p.role + ' ' + workerStatus(p)).join(' · '));
     }
-    if (aid) {
+    if (showAid) {
       const a = s.aid;
       add(call,'strong',a.from + ' → ' + a.to + ' · ' + aidStage[a.status]);
       add(call,'p','指定地点为' + a.place + '门外，' + display(a.starts) + ' 至 ' + display(a.ends) + '。');
@@ -71,10 +90,28 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
       if (a.attempt) add(call,'p','第 ' + a.attempt + ' 次申请 · ' + display(a.requestedAt) +
         (a.approvedAt ? ' 分队长已批准' : '') + (a.withdrawnAt ? ' · 已撤回' : ''));
     }
+    if (command && !showAid) {
+      const q = s.command;
+      add(call,'strong',commandPhase[phase]+' · 当前实勤 '+q.active+' / 4 人');
+      add(call,'div','警局内 '+q.stationCount+' 人 · 消防站内 '+q.fireCount+' 人');
+      add(call,'p','应援第 '+q.first.number+' 号已于 '+display(q.first.returnedAt)+' 归队。');
+      for (const member of q.staff.filter(m => m.hired)) {
+        const v = member.location;
+        const summary = member.homeAt ? '已回家' : !v ? '待出发' : v.phase !== 'arrived' ?
+          '步行 '+v.metres.toFixed(1)+' 米' : !member.checkedInAt ? '待签到' :
+          member.service ? '待离岗' : v.room === 'street' ? '现场' : '到岗';
+        add(call,'div',member.role+'　'+summary+(member.service ? ' · '+display(member.service.at)+' 已登记' : ''));
+      }
+      if (q.audit) add(call,'p','局长已复核第 '+q.audit.caseNumber+' 号的 '+q.audit.checked+' 项出勤记录。');
+      add(call,'p','反光背心 '+q.vest+' 件 · 借出 '+q.checkouts+' 次 · 消防巡检包 '+q.kit+' 个');
+      if (q.shortage) add(call,'strong',q.shortage === 'vest' ? '缺少反光背心，暂停安排相关岗位。' : '缺少巡检包，暂停巡检。');
+    }
     if (s.call) {
       const c = s.call, state = c.resolvedAt ? '已结案' : c.arrivedAt ? '已到场' : c.departedAt ? '出警途中' :
         c.dispatchAt ? '已派员' : c.relayAt ? '已交现场组' : c.intakeAt ? '已接警' : '待接警';
-      const intake = c.intakeRole ? ' · 接警 ' + c.intakeRole : '';
+      const application = s.command?.staff?.[0]?.service && c.number !== s.command.first.number;
+      const intake = application ? ' · 接警 '+s.command.staff[0].role+(c.intakeRole ? ' · 核单 '+c.intakeRole : '') :
+        c.intakeRole ? ' · 接警 ' + c.intakeRole : '';
       const relay = c.relayRole && c.relayRole !== c.intakeRole ? ' · 转派 ' + c.relayRole : '';
       const response = c.dispatchAt ? ' · 出勤 ' + s.responder : '';
       add(call,'p','第 ' + c.number + ' 号 · ' + state + intake + relay + response);
@@ -87,9 +124,10 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
     add(call,'p','接警 ' + s.intakeCount + ' 次 · 处理 ' + s.serviceCount + ' 次 · 已发薪 ' + s.wagesPaid + ' 联邦币');
     for (const op of s.capabilities) {
       if (!Object.hasOwn(text,op)) continue;
-      const prefix = op.startsWith('shift-') ? s.rosterRole : op === 'intake-call' || op === 'relay-call' ?
+      const prefix = op.startsWith('command-') && !['command-begin','command-watch','command-visit','command-home'].includes(op) ?
+        s.command.role : op.startsWith('shift-') ? s.rosterRole : op === 'intake-call' || op === 'relay-call' ?
         s.operator : op === 'dispatch-call' || op === 'review-call' ? s.responder : '';
-      const label = aid && op === 'reporter-walk' ? '居民前往指定门口' : text[op];
+      const label = showAid && op === 'reporter-walk' ? '居民前往指定门口' : text[op];
       const b = add(controls,'button',(prefix ? prefix + ' · ' : '') + label);
       b.type = 'button';
       b.style.minHeight = '44px';

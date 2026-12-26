@@ -19,7 +19,7 @@ const gate = [107, 244], guestCounter = [214, 244], inspection = [107, 297];
 const cabinet = city * 12 + sector, same = (a, b) => a?.length === 2 && a[0] === b[0] && a[1] === b[1];
 const check = ok => demand(ok, 'field-domain-action-denied');
 const spot = v => ({room: v.room, x: v.position[0], y: v.position[1]});
-const path = (map, room, a, b) => pilotScenePath(map, room, city, a, b);
+const path = (map, room, a, b, peers) => pilotScenePath(map, room, city, a, b, peers);
 const reversed = r => ({...r, pts: r.pts.slice().reverse(), len: r.len.slice().reverse().map(z => r.distance - z)});
 const post = job => job.kind === 'inspection' ? inspection : gate;
 const services = {traffic: 'traffic-control', guard: 'lost-property-return', inspection: 'fire-inspection'};
@@ -87,17 +87,18 @@ export function fromResidence(f, actor, target) {
   const rest = locate(map, identity(actor.localId), e.routineProof.sampleWorldMs, [], {}, false);
   demand(rest?.room === e.home.room, 'invalid-home-origin');
   const start = [rest.x, rest.y];
-  return {...startWalk(stationary(rest.room, start), [path(map, rest.room, start, insideDoor),
-    path(map, 'street', e.home.door, station.door), path(map, station.room, insideDoor, target)]),
+  return {...startWalk(stationary(rest.room, start), [path(map, rest.room, start, insideDoor, f.peers),
+    path(map, 'street', e.home.door, station.door, f.peers), path(map, station.room, insideDoor, target, f.peers)]),
     phase: 'home-interior'};
 }
 function indoors(f, dest) {
   const {unit} = f.state;
-  return startWalk(unit, [path(f.map, unit.room, unit.position, dest)]);
+  return startWalk(unit, [path(f.map, unit.room, unit.position, dest, f.peers)]);
 }
 function depart(f, unit, dest) {
   const {map, station} = f;
-  return startWalk(unit, [path(map, station.room, unit.position, insideDoor), path(map, 'street', station.door, dest)]);
+  return startWalk(unit, [path(map, station.room, unit.position, insideDoor, f.peers),
+    path(map, 'street', station.door, dest, f.peers)]);
 }
 
 // A temporary adapter over this shift's sole approved stock and appointment.
@@ -236,7 +237,7 @@ export function stepField(f, op) {
     s.stage = 'toPost';
   } else if (arrivals[s.stage]) {
     const guest = movingGuest(s.stage), key = guest ? 'visitor' : 'unit';
-    const next = pilotSceneAdvance(map, s[key], [guest ? s.unit : s.visitor].filter(Boolean), head);
+    const next = pilotSceneAdvance(map, s[key], [guest ? s.unit : s.visitor, ...(f.peers ?? [])].filter(Boolean), head);
     demand(next.waitMs < 600000, 'field-route-blocked');
     s[key] = next;
     if (next.phase === 'arrived') s.stage = arrivals[s.stage];
@@ -251,18 +252,18 @@ export function stepField(f, op) {
     return 120000;
   } else if (op === 'restore-signal') {
     direct(f, false);
-    s.unit = returnToDesk({map, station, desk: gate}, s.unit);
+    s.unit = returnToDesk({map, station, desk: gate, peers:f.peers}, s.unit);
     s.stage = 'toCabinet';
   } else if (op === 'admit-visitor') {
     demand(at(s.unit, station.room, gate) && f.guest && !s.visitor, 'guard-or-visitor-missing');
-    s.visitor = fromResidence(f, f.guest, guestCounter);
+    s.visitor = fromResidence({...f,peers:[s.unit,...(f.peers ?? [])]}, f.guest, guestCounter);
     s.borrower = {};
     s.stage = 'visitorIn';
   } else if (op === 'lend-vest') {
     demand(at(s.unit, station.room, gate) && s.visitor.crossedDoors === 2, 'entrance-not-staffed');
     counter(f, true, true);
     s.homeRoute = s.visitor.segments.slice(0, 2).reverse().map(reversed);
-    s.visitor = depart(f, s.visitor, station.door);
+    s.visitor = depart({...f,peers:[s.unit,...(f.peers ?? [])]}, s.visitor, station.door);
     s.stage = 'visitorOut';
   } else if (op === 'leave-item') {
     handleObject(f, true);
@@ -276,7 +277,7 @@ export function stepField(f, op) {
     s.stage = 'toGate';
   } else if (op === 'recover-item') {
     handleObject(f, false);
-    s.unit = returnToDesk({map, station, desk: gate}, s.unit);
+    s.unit = returnToDesk({map, station, desk: gate, peers:f.peers}, s.unit);
     s.stage = 'toCabinet';
   } else if (op === 'return-vest') {
     counter(f, false);

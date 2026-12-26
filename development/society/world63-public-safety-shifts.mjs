@@ -70,7 +70,7 @@ function seat(f, job, actor, a, raw, r, api) {
 
 // Private frame for the map owner or individual actions. No raw frame crosses
 // the gateway. Clock revision protects all reads including the separate owners.
-export async function readShiftFrame(db, scope, api) {
+export async function readShiftFrame(db, scope, api, combined = false) {
   if (!matchShiftScope(scope) || !await approvedScene(db, api)) return null;
   const map = pilotSceneMap(), station = safetyStation(map, city, 'police'), owners = shiftOwners(db);
   const readHead = () => single(db, header, epoch);
@@ -90,13 +90,16 @@ export async function readShiftFrame(db, scope, api) {
   if (!raw || !validActor(citizen, reporter) || citizen.employmentStatus !== 'otherInactive' ||
       new Set(identities.map(i => i.cid)).size !== ids.length) return null;
   const state = JSON.parse(raw.body);
+  if (state.combined && state.combined.phase !== 'aid' && !combined) return null;
   if (![0,1].includes(state.team) || state.serviceCount !== services.done ||
       services.done && services.latest !== state.service?.verified.performedAt) return null;
   const f = {db, map, station, owners, state, raw, head, readHead, citizen};
   const staff = f.staff = shiftJobs.map((j, i) => seat(f, j, identities[i], assignments[i],
     scenes.find(v => v.actor_index === j.actorIndex), attendance.find(r => r.actor_index === j.actorIndex), api));
+  f.extraAttendance = combined && state.combined ?
+    attendance.filter(r => !shiftJobs.some(j => j.actorIndex === r.actor_index)) : [];
   if (staff.some(p => !p) || staff.filter(p => p.commute).length !== scenes.length ||
-      staff.filter(p => p.signed).length !== attendance.length) return null;
+      staff.filter(p => p.signed).length + f.extraAttendance.length !== attendance.length) return null;
   const field = f.field = staff[state.team + 2];
   f.operator = staff[state.team];
   Object.assign(f, {employee: field.actor, assignment: field.assignment, desk: field.desk,
@@ -145,7 +148,7 @@ function project(f, replayed = false) {
   return {ok: true, formal: false, synthetic: true, clock: 'private-discrete-test-clock',
     worldMs: head.worldMs, motionMs: head.motionMs, selection: f.selection, replayed, stage: s.stage,
     station: f.station.name, staff, team: s.team, capabilities, rosterRole: roster && role(roster.who),
-    operator: role(f.operator), responder: role(f.field), intakeCount: s.intakeCount, serviceCount: s.serviceCount,
+    operator: role(f.operator), responder: role(f.staff.find(p => p.actor.localId === c?.dispatch?.actor) ?? f.field), intakeCount: s.intakeCount, serviceCount: s.serviceCount,
     patrols: s.patrols, wagesPaid: 0, returnedAt: s.returnedAt ?? null,
     call: c ? {number: c.number, kind: c.kind, at: c.at, intakeAt: s.intake?.at, relayAt: relay?.at,
       intakeRole: s.intake?.number === c.number ? role(f.staff[s.intake.by]) : undefined,
@@ -157,11 +160,12 @@ function project(f, replayed = false) {
 }
 
 const prior = (db, id) => single(db, `SELECT op FROM pop_pilot_safety_shift_actions WHERE epoch=? AND request_id=?
- UNION ALL SELECT 'shift-apply' FROM pop_pilot_economy_receipts WHERE epoch=? AND request_id=?
+ UNION ALL SELECT CASE WHEN json_extract(intent,'$.target.employerId')<>? THEN 'command-apply' ELSE 'shift-apply' END
+   FROM pop_pilot_economy_receipts WHERE epoch=? AND request_id=?
  UNION ALL SELECT CASE op WHEN 'start-commute' THEN 'shift-start' WHEN 'wait-for-shift' THEN 'shift-wait'
    ELSE 'shift-commute' END FROM pop_pilot_scene_receipts WHERE epoch=? AND request_id=?
  UNION ALL SELECT 'shift-check-in' FROM pop_pilot_duty_receipt WHERE epoch_id=? AND kind='checkin' AND request_id=?
- LIMIT 1`, epoch, id, epoch, id, epoch, id, epoch, id);
+ LIMIT 1`, epoch, id, unitId, epoch, id, epoch, id, epoch, id);
 async function save(f, op, id, {elapsed, actor, reference, point}) {
   const {raw, head: h} = f;
   const feet = point && {room: point.room, position: point.position, walked: point.walked, crossedDoors: point.crossedDoors};
@@ -173,7 +177,7 @@ async function save(f, op, id, {elapsed, actor, reference, point}) {
     AND (SELECT count(*) FROM pop_pilot_duty_receipt WHERE epoch_id=? AND kind='checkin')=?
     RETURNING revision`, JSON.stringify(f.state), id, op, elapsed, actor?.job.actorIndex ?? null,
     actor?.signed?.request_id ?? null, reference ?? null, feet ? JSON.stringify(feet) : null,
-    epoch, raw.revision, raw.body, epoch, ...marks.map(k => h[k]), epoch, f.staff.filter(p => p.signed).length);
+    epoch, raw.revision, raw.body, epoch, ...marks.map(k => h[k]), epoch, f.staff.filter(p => p.signed).length + f.extraAttendance.length);
 }
 // The shift and mutual-aid owners already read a consistent frame. Use that
 // frame for the next approved roster action instead of fetching it twice.

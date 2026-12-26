@@ -41,7 +41,9 @@ function serviceArea(map) {
   return {sending:sending.id,receiving:receiving.id,coordinating:coordinating.id,from:from.name,to:to.name,
     plotId:site.id,entrance,place:lot.name,starts,ends};
 }
-export async function bootstrapAid(db, scope, approval, authority) {
+// Check both signatures, the site and route before admitting any new
+// combined-trial identity. The returned closure is operator-only.
+export function prepareAid(scope, approval, authority) {
   if (authority !== approvedAidBootstrap || !matchShiftScope(scope) || approval?.version !== agreementType ||
       approval.isolated !== true || approval.approved !== true || approval.city !== city ||
       approval.limitOut !== 1 || approval.retained !== 3 || approval.receiving?.availableResponders !== 0 ||
@@ -59,14 +61,24 @@ export async function bootstrapAid(db, scope, approval, authority) {
   try {
     const target = responseTarget(map,station,a.entrance);
     if (!pilotScenePath(map,'street',city,target,station.door)) return deny('aid-return-unavailable');
-    const r = await db.prepare(`INSERT INTO pop_pilot_safety_shift_aid SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?
-      WHERE ` + shiftRealm + ' RETURNING agreement').bind(shiftScope.epoch,approval.id,
-      approval.receiving.receipt,approval.sending.receipt,a.receiving,a.sending,a.coordinating,a.plotId,
-      ...a.entrance,a.starts,a.ends,approval.limitOut,approval.retained).first();
-    if (r?.agreement === approval.id)
-      return {ok:true,synthetic:true,formal:false,site:a.plotId,limitOut:approval.limitOut,retained:approval.retained};
-  } catch { return deny('fresh-aid-store-required'); }
-  return deny('aid-authority-unavailable');
+  } catch { return deny('aid-return-unavailable'); }
+  const {id,limitOut,retained} = approval;
+  const requesting = approval.receiving.receipt, sending = approval.sending.receipt;
+  return async db => {
+    try {
+      const r = await db.prepare(`INSERT INTO pop_pilot_safety_shift_aid SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?
+        WHERE ` + shiftRealm + ' RETURNING agreement').bind(shiftScope.epoch,id,
+        requesting,sending,a.receiving,a.sending,a.coordinating,a.plotId,
+        ...a.entrance,a.starts,a.ends,limitOut,retained).first();
+      if (r?.agreement === id)
+        return {ok:true,synthetic:true,formal:false,site:a.plotId,limitOut,retained};
+    } catch { return deny('fresh-aid-store-required'); }
+    return deny('aid-authority-unavailable');
+  };
+}
+export async function bootstrapAid(db, scope, approval, authority) {
+  const prepared = prepareAid(scope,approval,authority);
+  return typeof prepared === 'function' ? prepared(db) : prepared;
 }
 
 // Read-only source for the current head. The signed agreement authorizes at

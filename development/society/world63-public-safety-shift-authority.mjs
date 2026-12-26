@@ -58,7 +58,7 @@ export async function approvedScene(db, api) {
     (await db.prepare('SELECT 1 AS admitted WHERE ' + shiftRealm).first())?.admitted === 1;
 }
 
-export async function bootstrapShifts(db, authority, approval, api) {
+export async function bootstrapShifts(db, authority, approval, api, extension) {
   if (authority !== approvedShiftBootstrap || !matchShiftScope(approval) ||
       approval.approved !== true || !/^[A-Za-z0-9_.:-]{1,96}$/.test(approval.proofId ?? ''))
     return deny('shift-bootstrap-unauthorized');
@@ -72,13 +72,18 @@ export async function bootstrapShifts(db, authority, approval, api) {
   const map = pilotSceneMap(), station = safetyStation(map, city, 'police');
   if (!station) return deny('police-station-unavailable');
   const site = {city, sector, plotId: station.plotId, floor: 1};
-  const rows = [...shiftJobs, {localId: reporter, home: 'road-890980525', actorIndex: 4804}];
+  // Optional command trial extends this fresh seed only. All proofs, offers,
+  // budgets and receipts still come from one unmodified occupation authority.
+  const rows = [...shiftJobs, {localId: reporter, home: 'road-890980525', actorIndex: 4804},
+    ...(extension?.people ?? [])];
+  const applicants = rows.filter(p => p.roleKey).length;
   const points = new Set();
   for (const j of rows) {
     const e = readLocalResidentEvidence({city, localId: j.localId});
-    if (!e.ok || e.home.plotId !== j.home || e.mapIdentity.student ||
-        !pilotScenePath(map, 'street', city, e.home.door, station.door)) return deny('shift-residence-unverified');
-    if (!j.roleKey) continue;
+    const siteStation = j.branch ? safetyStation(map, city, j.branch) : station;
+    if (!siteStation || !e.ok || e.home.plotId !== j.home || e.mapIdentity.student ||
+        !pilotScenePath(map, 'street', city, e.home.door, siteStation.door)) return deny('shift-residence-unverified');
+    if (!shiftJobs.includes(j)) continue;
     const desk = api.roleWorkstation(map, site, j.roleKey);
     if (desk?.room !== station.room || !pilotScenePath(map, station.room, city, insideDoor, desk.position))
       return deny('shift-desk-unverified');
@@ -87,8 +92,8 @@ export async function bootstrapShifts(db, authority, approval, api) {
   if (points.size !== shiftJobs.length) return deny('shared-shift-desk');
   const plan = occupationCapacityPlan(), base = populationGroup(plan, city, districtId);
   if (!(base?.counts.unclassified >= rows.length)) return deny('population-unavailable');
-  const group = populationGroup(plan, city, districtId, {minor: 0, retired: 0, unemployed: shiftJobs.length,
-    otherInactive: 1, unclassified: base.counts.unclassified - rows.length});
+  const group = populationGroup(plan, city, districtId, {minor: 0, retired: 0, unemployed: applicants,
+    otherInactive: rows.length - applicants, unclassified: base.counts.unclassified - rows.length});
   group.pinned = {...group.counts, unemployed: 0};
   const members = [], wallets = [];
   for (const j of rows) {
@@ -117,11 +122,12 @@ export async function bootstrapShifts(db, authority, approval, api) {
     funding: {kind: 'appropriation', sourceRef: pilotId + ':isolated-budget',
       amount: roles.reduce((n,r) => n + r.wagePerShift, 0), isolated: true, approved: true},
     desk: {source: 'mapped-default-service-point', room: station.room, position: atDesk}, shifts: windows, shiftMs};
-  const seed = {...tag, epoch, groups: [group], employers: [employer], wallets, members};
+  const seed = {...tag, epoch, groups: [group], employers: [employer, ...(extension?.employers ?? [])], wallets, members};
   const init = await initializeD1OccupationPilot(db, {requestedScope: occupationEconomyScope, pilotId,
-    epoch, serverPrincipal: principal, plan, seed});
+    epoch, serverPrincipal: principal, plan, seed, additionalRoles: extension?.catalog});
   if (!init.ok) return deny(init.reason);
   const state = {stage: 'quiet', team: 0, serviceCount: 0, patrolCount: 0, intakeCount: 0, patrols: [0, 0]};
+  if (extension) state.combined = extension.state;
   const [head, job] = await db.batch([
     db.prepare('INSERT INTO pop_pilot_duty_head SELECT ?,?,1,1,?,0 WHERE ' + shiftRealm +
       ' RETURNING world_version').bind(epoch, 'private-pop-duty-d1-v1', startClock),
@@ -132,7 +138,7 @@ export async function bootstrapShifts(db, authority, approval, api) {
     {ok: true, formal: false, synthetic: true, mappedSeats: points.size, placements: 0} : deny('shift-open-failed');
 }
 
-export function shiftOwners(db) {
+export function shiftOwners(db, nomination) {
   const proofs = new Map();
   const economy = createD1OccupationEconomy(db, {requestedScope: occupationEconomyScope, pilotId, epoch,
     serverPrincipal: principal, readAuthority: id => proofs.get(id)});
@@ -142,13 +148,16 @@ export function shiftOwners(db) {
         roleKey: job.roleKey, policy: {minAge: 20, minEducation: 12, minExperience: 2, rank: 3,
           openings: 1, capacity: 1, certificates: [job.certificate]}
       }))}]};
+  if (nomination) policy.employers = [nomination.policy];
   const coordinator = createPilotOccupationCoordinator({
     openEconomy: () => economy, readPilotIdentity: readPilotLocalIdentity,
-    readApprovedConfig: () => structuredClone(policy),
+    readApprovedConfig: (_db, scope, person) => !nomination || person.localId === nomination.job.localId ?
+      structuredClone(policy) : null,
     authorizeTransition(_db, scope, {person, decision, command}) {
-      const j = shiftJobs.find(q => person.localId === q.localId);
+      const j = nomination ? nomination.job : shiftJobs.find(q => person.localId === q.localId);
       if (!matchShiftScope(scope) || !j || !decision.ok || !person.certificates.includes(j.certificate) ||
-          command.named?.localId !== j.localId || command.target?.employerId !== unitId ||
+          person.localId !== j.localId || command.named?.localId !== j.localId ||
+          command.target?.employerId !== (nomination ? j.employerId : unitId) ||
           command.target.roleKey !== j.roleKey || command.expectedGroupRevision !== j.index) return false;
       const {requestId, authorityId, ...intent} = command;
       proofs.set(authorityId, {id: authorityId, scope: occupationEconomyScope, epoch, kind: 'transition',
