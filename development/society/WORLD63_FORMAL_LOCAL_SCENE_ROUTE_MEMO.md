@@ -1,0 +1,5 @@
+# Formal local scene route legality memo (candidate)
+
+Stacked after #720, not a change to its pinned release artifact. Exact numeric coordinate checks are memoized only during one synchronous route search, bounded at 24,000 unique coordinates; never between routes, map versions, requests, districts, or world epochs. Every original route segment, endpoint, water/obstacle/polygon/road constraint remains identical. National authority, identity budget and spawn candidate ordering unchanged.
+
+Actual SQLite and real map 48-identity fixture: all output deep equal (42 plans), SHA256 f58eec19c2ac1aff3eecba0813a3d90ed1050af057a2c86ec574bce4859a11bd. Baseline map.at 347,974 -> 120,226 (-65.45%). Actual two same-machine measurements cold 1585.04 ->689.60ms; contended 15838.04 ->2504.65ms; neither is a production latency promise. Both A/B tests passed 1/1; zero writes. Snapshot regression should preserve SHA and bound map.at <=125000. Root to coordinate with map and motion owners before scene recompilation and exact signed HTTP, no deployment by this branch.
