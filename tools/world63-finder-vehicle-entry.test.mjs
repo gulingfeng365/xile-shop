@@ -21,6 +21,7 @@ test('street button cannot board indoors or use a remote parked record as door e
  const world63OwnerPlay=true,streetActions={},streetBoard={},canvas={dataset:{}},$=id=>({streetActions,streetBoard})[id];
  const registeredParked={key:'combat:test',spot:{x:900,y:800}},combatParkedVehicles=new Map(),x=420,y=490;
  let inside=true,door=false,car=false,streetTramRide=null,silverRide=null,hijackedCar=null,mounts=0;
+ let busWait=null,autoTrip=null;
  const indoor=()=>inside,nearbyBoardTarget=()=>null,nearbyBoardableBus=()=>null,nearbyBoardableTram=()=>null,
   nearbyCarjackTarget=()=>null,visibleRoadScenes=[],readyOfficialVehicleDoor=()=>door,
   combatParkedRecord=()=>registeredParked,setCar=on=>{mounts++;car=on},tell=()=>{};
@@ -42,6 +43,7 @@ test('a departing bus cannot turn a boarding click into a carjack between press 
  const run=new Function('refresh','input',`
  const world63OwnerPlay=true,streetActions={},streetBoard={},canvas={dataset:{}},$=id=>({streetActions,streetBoard})[id];
  let bus={},car=false,streetTramRide=null,silverRide=null,hijackedCar=null,jacks=0;
+ let busWait=null,autoTrip=null;
  const x=10,y=10,visibleRoadScenes=[],indoor=()=>false,nearbyBoardableBus=()=>bus,
   nearbyBoardableTram=()=>null,readyOfficialVehicleDoor=()=>false,nearbyCarjackTarget=()=>({x,y,route:'taxi'}),
   tryStreetCarjack=()=>{jacks++;return {}},tell=()=>{};
@@ -57,4 +59,25 @@ test('a departing bus cannot turn a boarding click into a carjack between press 
  for(const input of ['key','pointer'])for(const refresh of [false,true]){
   assert.deepEqual(run(refresh,input),['上车',0,'抢车',1]);
  }
+});
+
+test('a pending boarding or navigation action cannot turn a held street button into a different action',()=>{
+ const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
+ const actions=source.slice(source.indexOf('function syncStreetActions(){'),source.indexOf('\ninstallStreetActions();'));
+ const run=new Function('state',`
+ const world63OwnerPlay=true,streetActions={},streetBoard={},canvas={dataset:{}},$=id=>({streetActions,streetBoard})[id];
+ let car=false,streetTramRide=null,silverRide=null,hijackedCar=null,busWait=null,autoTrip=null,jacks=0,mounts=0;
+ const x=10,y=10,visibleRoadScenes=[],indoor=()=>false,nearbyBoardableBus=()=>null,
+  nearbyBoardableTram=()=>null,readyOfficialVehicleDoor=()=>state==='queue',nearbyCarjackTarget=()=>({x,y}),
+  tryStreetCarjack=()=>{jacks++;return {}},setCar=()=>{mounts++},tell=()=>{};
+ ${actions}
+ installStreetActions();syncStreetActions();
+ const before=streetBoard.textContent;
+ streetBoard.onpointerdown({});
+ if(state==='queue')busWait={route:'selected'};else autoTrip={};
+ streetBoard.onclick();
+ return [before,streetBoard.hidden,streetActions.hidden,canvas.dataset.carjackTarget,jacks,mounts];
+ `);
+ assert.deepEqual(run('queue'),['上车',true,true,undefined,0,0]);
+ assert.deepEqual(run('navigation'),['抢车',true,true,undefined,0,0]);
 });

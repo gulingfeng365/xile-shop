@@ -130,12 +130,26 @@ try{
  assert.deepEqual([boarded.x,boarded.y,boarded.model],[x,y,'compact']);
  console.log('步行到实际侧门并上车',near.x,near.y);
  await shot('boarded');
- await page.keyboard.down('w');
- try{await until(x=>+document.querySelector('#game').dataset.x>x+36,x)}finally{await page.keyboard.up('w')}
- await page.keyboard.down('s');
- try{await until(()=>+document.querySelector('#game').dataset.speed===0)}finally{await page.keyboard.up('s')}
- const moved=await status();
- assert.ok(moved.car&&moved.x>x+36&&Math.abs(moved.y-y)<2,JSON.stringify(moved));
+ const throttleThenBrake=async target=>{
+  await page.keyboard.down('w');
+  try{
+   await until(target=>{
+    const d=document.querySelector('#game').dataset;
+    return +d.x>target&&+d.speed>0
+   },target);
+   await page.keyboard.down('s');
+  }finally{await page.keyboard.up('w')}
+  try{
+   await until(()=>+document.querySelector('#game').dataset.speed===0);
+  }finally{await page.keyboard.up('s')}
+  const stopped=await status();
+  assert.doesNotMatch(stopped.message,/接触|碰到|碰撞|受阻/);
+  return stopped
+ };
+ // Leave room to stop before the turning lane. An automatic collision
+ // stop is valid physics but cannot prove that the manual brake worked.
+ const moved=await throttleThenBrake(x+9);
+ assert.ok(moved.car&&moved.x>x+9&&Math.abs(moved.y-y)<2,JSON.stringify(moved));
  assert.ok(clearDriveHull(world,models.compact,moved.x,moved.y,moved.heading));
  await shot('drove');
  await drive.click();
@@ -151,9 +165,39 @@ try{
  await page.waitForFunction(()=>document.querySelector('#game').dataset.car==='true',null,{timeout:8000});
  const again=await status();
  assert.deepEqual([again.x,again.y,again.model],[moved.x,moved.y,'compact']);
+ console.log('原地单击再次上车通过');
+ const lamp=page.locator('#headlamp'),gear=page.locator('#reverse');
+ for(const label of ['近光灯','远光灯','关闭车灯','自动灯']){
+  await lamp.click();assert.equal(await lamp.textContent(),label);
+  if(label==='远光灯')await shot('high-beam');
+ }
+ // Locate the actual first fixed contact west of the parking rectangle.
+ // Derive the limit from the model and site, never set the live car pose.
+ let west=x;
+ while(west>x-400&&clearDriveHull(world,models.compact,west,y,0))west--;
+ assert.ok(west>x-400&&west<x-60);
+ await gear.click();
+ assert.equal(await gear.getAttribute('aria-pressed'),'true');
+ await page.keyboard.down('w');
+ try{
+  await page.waitForFunction(west=>{
+   const d=document.querySelector('#game').dataset;
+   return +d.x<=west+2&&+d.speed===0&&document.querySelector('#status').textContent.includes('固定障碍');
+  },west,{timeout:90000});
+ }finally{await page.keyboard.up('w')}
+ const contact=await status();
+ assert.ok(contact.car&&contact.x>=west&&contact.y===y,JSON.stringify(contact));
+ await shot('reverse-stop');
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+ assert.equal((await status()).x,contact.x);
+ await gear.click();
+ assert.equal(await gear.getAttribute('aria-pressed'),'false');
+ const recovered=await throttleThenBrake(contact.x+36);
+ assert.ok(recovered.car&&recovered.x>contact.x+36&&recovered.y===y);
+ assert.ok(clearDriveHull(world,models.compact,recovered.x,recovered.y,recovered.heading));
+ console.log('车灯切换、倒车接触固定障碍与前进脱离通过',{west,stop:contact.x,recovered:recovered.x});
  await drive.click();
  await until(()=>document.querySelector('#game').dataset.car==='false');
- console.log('原地单击再次上车并下车通过');
  assert.deepEqual(errors,[]);
  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM society_receipts WHERE actor=? AND request_id=?").get(a.id,'team3-registered-vehicle').n,1);
  console.log('驶出车位、制动、侧门下车通过',{distance:moved.x-x,gap,commands,errors});
