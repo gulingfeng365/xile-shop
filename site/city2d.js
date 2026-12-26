@@ -4996,7 +4996,7 @@ function rollIntoBay(dt){
  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
  drivingDashboard?.speed('P · '+Math.ceil(metresFor(gap))+' m');
  if(final){
-  stopParking();const formal=registeredParkingReady===drivingRegistered&&!!parkingTitle();setCar(false);if(!formal)tell('已靠边停车，车库可导航返回。')
+  stopParking();const registered=!!parkingTitle();setCar(false);if(!registered)tell('已靠边停车，车库可导航返回。')
  }
 }
 $('parkAssist').onclick=parkAssist;
