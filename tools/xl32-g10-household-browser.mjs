@@ -66,10 +66,10 @@ export async function runMobile(){
   const ready=async prior=>{
    await page.waitForFunction(last=>document.body.dataset.phase==='failed'||
     (document.body.dataset.version&&document.body.dataset.version!==last),prior,{timeout:60000});
-   const state=await page.evaluate(()=>({...document.body.dataset,actors:document.querySelector('canvas').dataset.actors,
+   const state=await page.evaluate(()=>({...document.body.dataset,...document.querySelector('canvas').dataset,
     width:document.documentElement.scrollWidth,alert:document.querySelector('[role=alert]').textContent}));
    assert.deepEqual(errors,[]);assert.equal(state.alert,'');assert.ok(state.width<=390);
-   assert.equal(state.actors,['idle','home','consumed'].includes(state.phase)?'0':'1');
+   assert.equal(state.actors,['idle','consumed'].includes(state.phase)?'0':'1');
    return state;
   };
   await page.goto(base+'/');
@@ -78,6 +78,10 @@ export async function runMobile(){
   for(let i=0;i<32;i++){
    const {phase,version}=v;
    steps.push(phase);
+   if(v.room==='street'&&!recorded.has('street')){
+    await page.screenshot({path:join(out,'street.png')});recorded.add('street');
+    await page.reload();assert.deepEqual(await ready(''),v);
+   }
    if(!recorded.has(phase)&&['commuting','at-work','at-counter','purchased','consumed'].includes(phase)){
     await page.screenshot({path:join(out,phase+'.png')});recorded.add(phase);
    }
@@ -89,7 +93,7 @@ export async function runMobile(){
    }
    await page.getByRole('button').tap();v=await ready(version);
   }
-  assert.equal(v.phase,'consumed');assert.ok(await page.getByRole('button').isDisabled());
+  assert.ok(recorded.has('street'));assert.equal(v.phase,'consumed');assert.ok(await page.getByRole('button').isDisabled());
   assert.equal(await page.locator('#income').textContent(),'12 联邦币');
   assert.equal(await page.locator('#food').textContent(),'0 份');
   assert.equal(await page.locator('#energy').textContent(),'95 / 100');

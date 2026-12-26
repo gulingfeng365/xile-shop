@@ -2,6 +2,7 @@
 // household number do not grant occupancy, kinship or access to another
 // member's money. The existing housing owner and each consent are required.
 import {apartment,wards} from '../../site/city2d-atlas.js';
+import {blockCoords} from '../../site/city2d-grid.js';
 import {residentialUnits} from '../../site/city2d-residential-units.js';
 import {identity,locate,npcSceneSample} from '../../site/city2d-routine.js';
 import {isWeekendAt} from '../../site/city2d-settlement-population.js';
@@ -24,7 +25,7 @@ import {householdDemandScope,planHouseholdBaskets,natural,key} from './world63-h
 export const approvedHouseholdOwner=Symbol('authorized-synthetic-household-only');
 export const requireHousehold=(ok,code)=>{if(!ok){const e=new Error(code);e.householdCode=code;throw e}};
 const check=requireHousehold;
-export const signedRoster=h=>JSON.stringify([h.id,h.revision,h.city,h.districtId,h.unit,h.home,h.homeRevision,h.holder,h.capacity,
+export const signedRoster=h=>JSON.stringify([h.id,h.revision,h.city,h.districtId,h.unit,h.ward,h.tenure,h.home,h.homeRevision,h.holder,h.capacity,
  h.members.map(m=>[m.actor,m.cid,m.generation,m.localId,m.membershipRevision]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)]);
 const sameXY=(p,q)=>p?.length===2&&q?.length===2&&p.every((x,i)=>Number.isFinite(x)&&x===q[i]);
 const explicit=v=>v?.formal===false&&v.synthetic===true;
@@ -36,9 +37,10 @@ export function verifyHouseholdProof(proof,actor,version,worldMs,authority){
  check(explicit(l)&&l.scope===populationLifecycleScope&&l.epoch===proof.epoch&&l.epoch===l.career?.epoch&&
   l.revision===l.career.revision&&proof.lifecycleRevision===l.revision&&
   createPopulationLifecycle(l.career,l.metadata,approvedLifecycleEvidence).ok,'population-unverified');
- check(key(h?.id)&&natural(h.revision,1)&&natural(h.city,0,62)&&key(h.districtId)&&
-  h.residenceVerified===true&&natural(h.capacity,1,16)&&natural(h.unit,0,wards.length-1)&&
-  wards[h.unit].city===h.city&&Array.isArray(h.members)&&natural(h.members.length,1,h.capacity)&&
+ const index=h?.tenure==='registered'?h.ward:h?.unit;
+ check(key(h?.id)&&key(h.home)&&natural(h.revision,1)&&natural(h.city,0,62)&&key(h.districtId)&&
+  h.residenceVerified===true&&natural(h.capacity,1,16)&&natural(index,0,wards.length-1)&&
+  wards[index].city===h.city&&Array.isArray(h.members)&&natural(h.members.length,1,h.capacity)&&
   h.members.some(m=>m.actor===actor)&&h.members.some(m=>m.actor===h.holder),'household-or-capacity');
  for(const field of ['actor','cid','localId'])check(new Set(h.members.map(m=>m[field])).size===h.members.length,'duplicate-member');
  const roster=signedRoster(h),members=h.members.map(m=>{
@@ -57,20 +59,38 @@ export function verifyHouseholdProof(proof,actor,version,worldMs,authority){
 }
 
 function residence(map,s,h){
- const holder=s.people[h.holder],home=housingAccess(holder);
- check(home&&home.unit===h.unit&&home.city===h.city&&
-   (holder.homeTitle||natural(home.until,s.tick+1))&&!(home.sharedUntil>s.tick)&&
-   h.home===home.home&&holder.homeRevision===h.homeRevision&&natural(h.homeRevision,1),'home-changed-or-expired');
- const a=apartment(home.unit),tile=map.at(a.i*width,originY(a.j)),lot=tile?.lots?.find(l=>l.plotId===a.id);
+ const holder=s.people[h.holder],registered=h.tenure==='registered';
+ const home=registered?holder?.birthHome:housingAccess(holder);
+ let a;
+ if(registered){
+  // A registration is neither ownership nor household consent. This branch
+  // additionally requires a current, separate housing occupancy grant.
+  const grant=h.occupancy;
+  check(!holder?.homeTitle&&!(holder?.lease?.until>s.tick)&&home?.home===h.home&&home.city===h.city&&
+   home.ward===h.ward&&/^road-[0-9]+$/.test(home.door)&&grant?.source==='approved-synthetic-occupancy'&&
+   grant.current===true&&grant.revision===h.homeRevision&&natural(h.homeRevision,1)&&grant.holder===h.holder&&
+   grant.home===home.home&&grant.roster===signedRoster(h)&&natural(grant.until,s.now+1),'registration-not-occupancy');
+  const tile=blockCoords(Math.floor(Number(home.door.slice(5))/4));
+  check(tile,'home-not-mapped');a={...tile,id:home.door};
+ }else{
+  check(home&&home.unit===h.unit&&home.city===h.city&&
+    (holder.homeTitle||natural(home.until,s.tick+1))&&!(home.sharedUntil>s.tick)&&
+    h.home===home.home&&holder.homeRevision===h.homeRevision&&natural(h.homeRevision,1),'home-changed-or-expired');
+  a=apartment(home.unit);
+ }
+ const tile=map.at(a.i*width,originY(a.j)),lot=tile?.lots?.find(l=>l.plotId===a.id);
  const unit=lot&&[...residentialUnits(lot)].find(r=>r.home===home.home&&r.floor===home.floor&&r.room===home.room);
  const door=tile?.stops?.[a.id]?.slice(0,2);
- check(home.door===a.id&&unit&&door&&lot.address?.area?.city===h.city,'home-not-mapped');
+ check(home.door===a.id&&unit&&door&&lot.address?.area?.city===h.city&&
+  (!registered||lot.address.area.n===wards[h.ward].n),'home-not-mapped');
  const {occupied,demand}=homeInventory(s);
- check(occupied.has(home.unit)&&!Object.values(s.people).some(p=>p.birthHome?.home===home.home||
-   p.birthHome?.door===home.door&&!p.birthHome.home),'home-occupancy-conflict');
- const rentDue=!holder.homeTitle&&home.until<=s.tick+6;
+ const conflicts=q=>q&&(q.home===home.home||q.home===home.door||q.door===home.door&&!q.home);
+ check((registered||occupied.has(home.unit))&&!Object.values(s.people).some(p=>
+   (!registered||p!==holder)&&conflicts(p.birthHome)||p!==holder&&(conflicts(p.homeTitle)||
+   p.lease?.until>s.tick&&conflicts(p.lease))),'home-occupancy-conflict');
+ const rentDue=!registered&&!holder.homeTitle&&home.until<=s.tick+6;
  return {room:a.id+':1',door,id:a.id,unit:h.unit,address:unit.home,dwellings:unit.capacity,
-  capacity:h.capacity,people:h.members.length,kind:holder.homeTitle?'owned':'rented',
+  capacity:h.capacity,people:h.members.length,kind:registered?'registered':holder.homeTitle?'owned':'rented',
   renewalReserve:rentDue?homeQuote(h.unit,demand).rent:0};
 }
 function memberJob(s,member,p,worldMs){

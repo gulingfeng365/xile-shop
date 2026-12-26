@@ -10,7 +10,9 @@ import {processWorld} from './worker.mjs';
 import {newBlankPlayer} from './player-shape.mjs';
 import {create} from './model.mjs';
 import {presence} from './presence.mjs';
-import {apartment} from '../../site/city2d-atlas.js';
+import {readLocalResidentEvidence} from './world63-occupation-local-identity.mjs';
+import {residence} from '../../site/city2d-residential-units.js';
+import {apartment,wards} from '../../site/city2d-atlas.js';
 import {homeQuote} from './home-market.mjs';
 import {developmentEntrance} from '../../site/city2d-development.js';
 import {jobAt,address,shiftMs} from '../../site/city2d-jobs.js';
@@ -59,9 +61,9 @@ export function confirmMembers(h){
   confirmed:true,allowDemand:true,shareIncome:true,allowOwnFood:m.actor===h.holder,
   protect:3,maxDailyFood:30,until:8*86400000};
 }
-export async function householdTrial({employed=true,deposit=66,market=false}={}){
- const unit=market?176:660,a=apartment(unit),city=a.city,firm=city*12+6;
- const districtId=market?'YD-XL-06-D01':'YD-JH-01-D01';
+export async function householdTrial({employed=true,deposit=66,market=false,campus=false}={}){
+ const unit=market?176:660,ward=75,a=campus?wards[ward]:apartment(unit),city=a.city,firm=city*12+6;
+ const districtId=campus?'YD-XL-03-D04':market?'YD-XL-06-D01':'YD-JH-01-D01';
  const dir=mkdtempSync(join(tmpdir(),'xile-household-')),file=join(dir,'isolated.sqlite');
  const clock={protocol:dualPhaseV1,rate:1.5,paused:false,worldMs:0,motionMs:43200000,revision:1};
  const connect=()=>({...sandbox(file),SOCIETY_WORLD_EVENTS:'isolated',SOCIETY_HOME_MARKET:'isolated',
@@ -72,25 +74,36 @@ export async function householdTrial({employed=true,deposit=66,market=false}={})
  try{
   env=connect();
   const s=create(clock.worldMs),members=[];
-  for(const [i,slot] of [1,0,2,3].entries()){
+  for(const [i,slot] of [1,campus?21:0,2,3].entries()){
    const {id:actor}=await guest(env.db,i?100:deposit),cid='synthetic.household.'+i;
    s.people[actor]={...newBlankPlayer(),cid,generation:1};
    members.push({actor,cid,generation:1,localId:'local-'+a.i+'-'+a.j+'-'+slot,membershipRevision:1,
     ...(i===1?{school:{schoolId:city*12+5,...schedule}}:{})});
   }
   const actor=members[0].actor;
+  if(campus){
+   // Existing academic pilot student and surveyed home. The fixture already
+   // has an address before world creation. No registration API is opened.
+   const student=readLocalResidentEvidence({city,localId:members[1].localId});
+   assert.ok(student.ok&&student.mapIdentity.student);
+   assert.equal(student.home.plotId,'road-907218029');
+   s.people[actor].birthHome={...residence(student.home.plotId,1,1),ward,city};
+  }
   await env.XILE_DB.batch([env.XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
    .bind('',epoch,'synthetic-household-fixture',0,1,clock.worldMs),...writeState(env.XILE_DB,s,1)]);
   const read=()=>readState(env.XILE_DB);
   const run=(command,id=actor)=>processWorld(env,id,command);
-  await run({type:'homeMarket',op:'rent',unit,revision:0,price:homeQuote(unit,new Map()).rent,request:'lease'});
+  if(!campus)await run({type:'homeMarket',op:'rent',unit,revision:0,price:homeQuote(unit,new Map()).rent,request:'lease'});
   if(employed)await run({type:'apply',firm,role:0,request:'job'});
   const {state:world}=await read();
   const pop=lifecycle(world,members,employed,city,districtId,firm);
   for(const [i,m] of members.entries())m.membershipRevision=pop.metadata[i].membershipRevision;
-  const h={id:'synthetic.home',revision:1,city,districtId,unit,holder:actor,
-   home:world.people[actor].lease.home,homeRevision:1,capacity:4,residenceVerified:true,members};
+  const h={id:'synthetic.home',revision:1,city,districtId,holder:actor,
+   ...(campus?{ward,tenure:'registered'}:{unit}),
+   home:(world.people[actor].lease??world.people[actor].birthHome).home,homeRevision:1,capacity:4,residenceVerified:true,members};
   confirmMembers(h);
+  if(campus)h.occupancy={source:'approved-synthetic-occupancy',current:true,holder:actor,revision:1,
+   home:h.home,roster:signedRoster(h),until:86400000};
   const proof={source:'approved-synthetic-household',scope:householdDemandScope,synthetic:true,formal:false,epoch,
    household:h,lifecycle:pop,lifecycleRevision:pop.revision,outlets:[{door:address(city,6).id,city,districtId}]};
   const readProof=({version,worldMs})=>structuredClone({...proof,version,worldMs});

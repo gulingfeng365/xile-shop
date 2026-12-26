@@ -1,6 +1,7 @@
 // Existing scene motion and workplace geometry only. In this isolated
 // episode there are no outside vehicles. Movement consumes elapsed dual-
 // clock time. A client cannot supply a position, room, route, speed or clock.
+import {seat} from '../../site/city2d-lesson.js';
 import {address} from '../../site/city2d-jobs.js';
 import {width,originY} from '../../site/city2d-region.js';
 import {civicWorksite} from './world63-occupation-duty-scene.mjs';
@@ -9,6 +10,8 @@ import {requireHousehold as check} from './world63-household-demand-family.mjs';
 import {natural} from './world63-household-demand-plan.mjs';
 
 const exit=[420,490],desk=[420,250],counter=[420,290];
+// Same stair and landing as enterFloor and the academic pilot.
+const stairs=[630,450],classEntrance=[161,490];
 const same=(p,q)=>p?.length===2&&q?.length===2&&p.every((x,i)=>Number.isFinite(x)&&x===q[i]);
 const moving=phase=>['commuting','shopping','to-counter','returning'].includes(phase);
 const finished=phase=>['home','consumed'].includes(phase);
@@ -21,6 +24,11 @@ function assignment(map,s,f,school){
  const a=address(city,sector),place=civicWorksite(map,{city,sector,plotId:a.id,floor:1});
  const door=map.at(a.i*width,originY(a.j)).stops?.[a.id]?.slice(0,2);
  check(place&&door,'unmapped-destination');
+ if(school){
+  const classroom=civicWorksite(map,{city,sector,plotId:a.id,floor:2});
+  check(classroom,'unmapped-classroom');
+  return {id:a.id,door,room:classroom.room,lobby:place.room};
+ }
  return {room:place.room,id:a.id,door};
 }
 function target(map,s,f,reason){
@@ -60,11 +68,19 @@ function streetRoute(map,city,from,to){
  return null;
 }
 function route(map,city,from,at,to,end){
- return [pilotScenePath(map,from.room,city,at,exit),streetRoute(map,city,from,to),
-  pilotScenePath(map,to.room,city,exit,end)];
+ const path=(room,a,b)=>pilotScenePath(map,room,city,a,b);
+ // A school commuter only arrives at the actual seat. Grades, attendance,
+ // lessons and qualifications stay with the education owner.
+ const outbound=from.lobby?[path(from.room,at,classEntrance),path(from.lobby,exit,exit)]:
+  [path(from.room,at,exit)];
+ const inbound=to.lobby?[path(to.lobby,exit,stairs),path(to.room,classEntrance,seat)]:
+  [path(to.room,exit,end)];
+ return [...outbound,streetRoute(map,city,from,to),...inbound];
 }
 function begin(t,phase,city,segments,clock){
- check(segments.every(x=>x&&x.distance>0),'no-safe-route');
+ // On returning downstairs the real lobby landing is also its exit.
+ check(segments.every((x,i)=>x&&(x.distance>0||phase==='returning'&&t.reason==='school'&&
+  i===1&&x.room===t.destination+':1'&&x.distance===0&&same(x.pts[0],exit))),'no-safe-route');
  const {room,pts}=segments[0],m=t.motion;
  check(!m||m.room===room&&same(m.position,pts[0]),'discontinuous-position');
  t.phase=phase;t.worldMs=clock.worldMs;t.motionMs=clock.motionMs;t.revision=clock.revision;
@@ -166,7 +182,7 @@ export function moveHousehold({map,s,f,clock,version},operation){
 // Only a nearby, already-bound local resident may replace a map routine.
 // Never append a second copy of an existing resident or materialize a POP row.
 export function householdScene(t,nearby){
- if(!t||!nearby||finished(t.phase))return null;
+ if(!t||!nearby||finished(t.phase)&&!t.pendingMeal)return null;
  const {room,x,y,radius,visibleIds}=nearby,m=t.motion;
  if(room!==m.room||![x,y,radius].every(Number.isFinite)||radius<0||radius>960||
   Math.hypot(m.position[0]-x,m.position[1]-y)>radius||!(visibleIds instanceof Set)||visibleIds.has(t.localId))return null;

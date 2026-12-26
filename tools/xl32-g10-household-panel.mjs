@@ -38,7 +38,7 @@ function paint(v){
   c.lineWidth=3;c.strokeStyle='#087966';c.beginPath();c.ellipse(p.x,p.y,22,8,0,0,2*Math.PI);c.stroke();
   figure(c,p.x,p.y,'#17766f');
  }
- c.restore();canvas.dataset.actors=p?'1':'0';
+ c.restore();canvas.dataset.room=room;canvas.dataset.actors=p?'1':'0';
 }
 const controls={
  idle:['depart','出门上班'],commuting:['walk','继续通勤'],'at-work':['work','到岗并完成班次'],
