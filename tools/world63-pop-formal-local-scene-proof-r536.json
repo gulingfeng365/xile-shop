@@ -104,5 +104,7 @@
     "tools/world63-pop-formal-local-scene-delta-r536.part4.txt"
   ],
   "encoding": "concat trimmed parts → base64 → gzip → UTF-8",
-  "candidateOnly": true
+  "candidateOnly": true,
+  "superseded": true,
+  "releaseBlocked": "prior target no public wait behavior; scene visual actual Chromium incomplete. Do not activate before new exact candidate and visible test."
 }
