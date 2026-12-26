@@ -1,17 +1,11 @@
 --- a/site/city2d-society.js
 +++ b/site/city2d-society.js
-@@ -120,7 +120,7 @@
- 
- const _incomeDistricts=[["YD-XL-XLC-D05","YD-XL-XLC-D06","YD-XL-XLC-DH","YD-XL-XLC-NW","YD-XL-XLC-SQ","YD-XL-XLC-YX"],["YD-XL-02-D01","YD-XL-02-D02","YD-XL-02-D03","YD-XL-02-D04","YD-XL-02-D05"],["YD-XL-03-D01","YD-XL-03-D02","YD-XL-03-D03","YD-XL-03-D04","YD-XL-03-D05"],["YD-XL-04-D01","YD-XL-04-D02","YD-XL-04-D03","YD-XL-04-D04"],["YD-XL-05-D01","YD-XL-05-D02","YD-XL-05-D03","YD-XL-05-D04"],["YD-XL-06-D01","YD-XL-06-D02","YD-XL-06-D03"],["YD-HT-01-D01","YD-HT-01-D02","YD-HT-01-D03","YD-HT-01-D04","YD-HT-01-D05","YD-HT-01-D06"],["YD-HT-02-D01","YD-HT-02-D02","YD-HT-02-D03","YD-HT-02-D04","YD-HT-02-D05"],["YD-HT-03-D01","YD-HT-03-D02","YD-HT-03-D03","YD-HT-03-D04","YD-HT-03-D05"],["YD-HT-04-D01","YD-HT-04-D02","YD-HT-04-D03","YD-HT-04-D04"],["YD-HT-05-D01","YD-HT-05-D02","YD-HT-05-D03","YD-HT-05-D04"],["YD-HT-06-D01","YD-HT-06-D02","YD-HT-06-D03"],["YD-QL-01-D01","YD-QL-01-D02","YD-QL-01-D03","YD-QL-01-D04","YD-QL-01-D05","YD-QL-01-D06"],["YD-QL-02-D01","YD-QL-02-D02","YD-QL-02-D03","YD-QL-02-D04","YD-QL-02-D05"],["YD-QL-03-D01","YD-QL-03-D02","YD-QL-03-D03","YD-QL-03-D04","YD-QL-03-D05"],["YD-QL-04-D01","YD-QL-04-D02","YD-QL-04-D03","YD-QL-04-D04"],["YD-QL-05-D01","YD-QL-05-D02","YD-QL-05-D03","YD-QL-05-D04"],["YD-YL-01-D01","YD-YL-01-D02","YD-YL-01-D03","YD-YL-01-D04","YD-YL-01-D05","YD-YL-01-D06"],["YD-YL-02-D01","YD-YL-02-D02","YD-YL-02-D03","YD-YL-02-D04","YD-YL-02-D05"],["YD-YL-03-D01","YD-YL-03-D02","YD-YL-03-D03","YD-YL-03-D04","YD-YL-03-D05"],["YD-YL-04-D01","YD-YL-04-D02","YD-YL-04-D03","YD-YL-04-D04"],["YD-YL-05-D01","YD-YL-05-D02","YD-YL-05-D03","YD-YL-05-D04"],["YD-JH-01-D01","YD-JH-01-D02","YD-JH-01-D03","YD-JH-01-D04","YD-JH-01-D05","YD-JH-01-D06"],["YD-JH-02-D01","YD-JH-02-D02","YD-JH-02-D03","YD-JH-02-D04","YD-JH-02-D05"],["YD-JH-03-D01","YD-JH-03-D02","YD-JH-03-D03","YD-JH-03-D04","YD-JH-03-D05"],["YD-JH-04-D01","YD-JH-04-D02","YD-JH-04-D03","YD-JH-04-D04"],["YD-JH-05-D01","YD-JH-05-D02","YD-JH-05-D03","YD-JH-05-D04"],["YD-JC-01-D01","YD-JC-01-D02","YD-JC-01-D03","YD-JC-01-D04","YD-JC-01-D05","YD-JC-01-D06"],["YD-JC-02-D01","YD-JC-02-D02","YD-JC-02-D03","YD-JC-02-D04","YD-JC-02-D05"],["YD-JC-03-D01","YD-JC-03-D02","YD-JC-03-D03","YD-JC-03-D04","YD-JC-03-D05"],["YD-JC-04-D01","YD-JC-04-D02","YD-JC-04-D03","YD-JC-04-D04"],["YD-JC-05-D01","YD-JC-05-D02","YD-JC-05-D03","YD-JC-05-D04"],["YD-JC-06-D01","YD-JC-06-D02","YD-JC-06-D03"],["YD-BC-01-D01","YD-BC-01-D02","YD-BC-01-D03","YD-BC-01-D04","YD-BC-01-D05","YD-BC-01-D06"],["YD-BC-02-D01","YD-BC-02-D02","YD-BC-02-D03","YD-BC-02-D04","YD-BC-02-D05"],["YD-BC-03-D01","YD-BC-03-D02","YD-BC-03-D03","YD-BC-03-D04","YD-BC-03-D05"],["YD-BC-04-D01","YD-BC-04-D02","YD-BC-04-D03","YD-BC-04-D04"],["YD-SY-01-D01","YD-SY-01-D02","YD-SY-01-D03","YD-SY-01-D04","YD-SY-01-D05","YD-SY-01-D06"],["YD-SY-02-D01","YD-SY-02-D02","YD-SY-02-D03","YD-SY-02-D04","YD-SY-02-D05"],["YD-SY-03-D01","YD-SY-03-D02","YD-SY-03-D03","YD-SY-03-D04","YD-SY-03-D05"],["YD-SY-04-D01","YD-SY-04-D02","YD-SY-04-D03","YD-SY-04-D04"],["YD-SY-05-D01","YD-SY-05-D02","YD-SY-05-D03","YD-SY-05-D04"],["YD-FY-01-D01","YD-FY-01-D02","YD-FY-01-D03","YD-FY-01-D04","YD-FY-01-D05","YD-FY-01-D06"],["YD-FY-02-D01","YD-FY-02-D02","YD-FY-02-D03","YD-FY-02-D04","YD-FY-02-D05"],["YD-FY-03-D01","YD-FY-03-D02","YD-FY-03-D03","YD-FY-03-D04","YD-FY-03-D05"],["YD-FY-04-D01","YD-FY-04-D02","YD-FY-04-D03","YD-FY-04-D04"],["YD-FY-05-D01","YD-FY-05-D02","YD-FY-05-D03","YD-FY-05-D04"],["YD-YJ-01-D01","YD-YJ-01-D02","YD-YJ-01-D03","YD-YJ-01-D04","YD-YJ-01-D05","YD-YJ-01-D06"],["YD-YJ-02-D01","YD-YJ-02-D02","YD-YJ-02-D03","YD-YJ-02-D04","YD-YJ-02-D05"],["YD-YJ-03-D01","YD-YJ-03-D02","YD-YJ-03-D03","YD-YJ-03-D04","YD-YJ-03-D05"],["YD-YJ-04-D01","YD-YJ-04-D02","YD-YJ-04-D03","YD-YJ-04-D04"],["YD-YJ-05-D01","YD-YJ-05-D02","YD-YJ-05-D03","YD-YJ-05-D04"],["YD-CG-01-D01","YD-CG-01-D02","YD-CG-01-D03","YD-CG-01-D04","YD-CG-01-D05","YD-CG-01-D06"],["YD-CG-02-D01","YD-CG-02-D02","YD-CG-02-D03","YD-CG-02-D04","YD-CG-02-D05"],["YD-CG-03-D01","YD-CG-03-D02","YD-CG-03-D03","YD-CG-03-D04","YD-CG-03-D05"],["YD-CG-04-D01","YD-CG-04-D02","YD-CG-04-D03","YD-CG-04-D04"],["YD-CG-05-D01","YD-CG-05-D02","YD-CG-05-D03","YD-CG-05-D04"],["YD-CG-06-D01","YD-CG-06-D02","YD-CG-06-D03"],["YD-XL2-01-D01","YD-XL2-01-D02","YD-XL2-01-D03","YD-XL2-01-D04","YD-XL2-01-D05","YD-XL2-01-D06"],["YD-XL2-02-D01","YD-XL2-02-D02","YD-XL2-02-D03","YD-XL2-02-D04","YD-XL2-02-D05"],["YD-XL2-03-D01","YD-XL2-03-D02","YD-XL2-03-D03","YD-XL2-03-D04","YD-XL2-03-D05"],["YD-XL2-04-D01","YD-XL2-04-D02","YD-XL2-04-D03","YD-XL2-04-D04"],["YD-XL2-05-D01","YD-XL2-05-D02","YD-XL2-05-D03","YD-XL2-05-D04"]];
+@@ -122,3 +122,3 @@
  export function appendFormalWorkforceCapacity(host,{city,cityName,endpoint,active,industries,firmKey=null,state={},fetcher=globalThis.fetch.bind(globalThis)}){
 - const cacheKey=city+'|'+(firmKey??'');if(state.node&&state.key===cacheKey){if(state.node.parentNode!==host)host.append(state.node);return state.node;}state.node?.remove?.();
 + const cacheKey=city+'|'+(firmKey??'');if(state.node&&state.key===cacheKey){if(state.node.parentNode!==host)host.append(state.node);return state.node;}state.clear?.();state.node?.remove?.();
   const doc=host.ownerDocument||document,make=(p,tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;p.append(n);return n},fmt=x=>Number.isSafeInteger(x)&&x>=0?x.toLocaleString('zh-CN'):'尚无权威记录';
-  const details=make(host,'details');details.dataset.formalWorkforceCapacity='1';details.style.cssText='min-width:0;max-width:100%;overflow-wrap:anywhere';state.key=cacheKey;state.node=details;
-  make(details,'summary','正式岗位容量与招聘进度');const box=make(details,'div');make(box,'p','统计已有单位、已核收据、候选和实际任职。旧槽位、招聘标志、存款和模型规划不能直接当作空岗或已发工资。');
-@@ -135,9 +135,26 @@
-  const list=make(report,'ul');list.style.cssText='padding-inline-start:1.2rem;max-width:100%;overflow-wrap:anywhere';for(const r of s)make(list,'li',(industries[r.sector]?.name??'行业 '+r.sector)+'：单位 '+fmt(r.units)+' / 营业 '+fmt(r.openUnits)+' / 招聘标志 '+fmt(r.advertisingUnits)+'；登记真人 '+fmt(r.verifiedHumanRosterRows)+'，旧槽 '+fmt(r.legacySlotsObserved)+'，未来收据 '+fmt(r.futureReceiptVerifiedPosts)+'，待任用 '+fmt(r.pendingSelectedCandidates)+'，实际任职收据 '+fmt(r.currentReceiptLinkedAppointments)+'；已核空岗 '+fmt(r.actualAvailableVacancies));
-  make(report,'p','缺完整经营期间、真实服务需求、正式预算和工位证据时，数据保持未知。此读数不会创建岗位、任用或发薪。');
+@@ -137,5 +137,22 @@
   }
 - async function load(){const token=++serial;if(!valid())return;btn.disabled=true;status.textContent='正在读取实际正式单位与岗位收据…';try{const r=await fetcher(endpoint+'?feed=occupation-workforce-capacity&city='+encodeURIComponent(city),{credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}}),v=await r.json();if(token!==serial||!valid())return;if(!r.ok||v?.domain!=='formal-workforce-capacity-read-v1'||v?.readOnly!==true||v?.writes!==0||!v?.all||v?.selectedCity?.city!==city||v.sectors?.length!==12||v.selectedCitySectors?.length!==12)throw Error('unverified');packet=v;status.textContent='正式处理版本 '+fmt(v.worldVersion)+' · 仅只读统计';render()}catch{if(token===serial&&valid())status.textContent='正式岗位资料暂不可核实；未用模型虚构空岗。'}finally{if(token===serial)btn.disabled=false}}
 - details.addEventListener('toggle',()=>{if(details.open){if(packet){render()}else void load()}else{serial++;btn.disabled=false}});btn.addEventListener('click',()=>void load());select.addEventListener('change',render);
@@ -37,39 +31,21 @@
 +   const request=++ownerSerial,current=()=>request===ownerSerial&&own.open&&valid();
 +   pending=true;ob.disabled=true;output.textContent='正在验证本单位权属…';try{const r=await fetcher(endpoint+'?feed=occupation-workforce-capacity&firm='+encodeURIComponent(firmKey),{credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}}),v=await r.json(),o=v?.ownUnit;if(!current())return;if(!r.ok||v?.writes!==0||o?.source!=='same-owner-current-firm-observation'||o.firmKey!==firmKey)throw Error('owner');output.textContent='当前本单位 · 现有登记员工 '+fmt(o.verifiedStaffRows)+'，有效未来岗位收据 '+fmt(o.futureReceiptVerifiedPosts)+'，待任用 '+fmt(o.pendingSelectedCandidates)+'，已核空岗 '+fmt(o.actualAvailableVacancies)+'；资金报价覆盖不代表批准工资。'}catch{if(current())output.textContent='当前账号没有该单位的已核权属，或正式资料暂不可读。'}finally{if(request===ownerSerial){pending=false;ob.disabled=false}}})}
   return details;
- }
- 
-@@ -230,6 +247,7 @@
-  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
-  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
+@@ -232,2 +249,3 @@
   const workforceCapacityReadState={};
 + dialog.addEventListener('close',()=>workforceCapacityReadState.clear?.());
   let occupationPacket=null, occupationOpenKey=null, loadOccupation=null;
-  const popPilotQuery=new URLSearchParams(location.search);
-  const popPilotRequested=world63OwnerPlay&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1';
-@@ -474,6 +492,7 @@
-   currentListing=null
-  }
+@@ -476,2 +494,3 @@
   function resetPersonalView(){
 +  workforceCapacityReadState.clear?.();
    clearListing();
-   municipalDutySnapshot=null;
-   journal?.reset();
-@@ -1609,7 +1628,7 @@
-    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
-    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
+@@ -1611,3 +1630,3 @@
     const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
 -   if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
 +   if(res.status===401){sessionRejected=true;workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
     if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
-    const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
-    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
-@@ -1753,7 +1772,7 @@
-   observed:(valid,code)=>{
-    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
+@@ -1755,3 +1774,3 @@
     if(code===401||code===403){
 -    sessionRejected=true;observePersonalScope(null);showCommunications(false);occupationPacket=null;
 +    sessionRejected=true;workforceCapacityReadState.clear?.();observePersonalScope(null);showCommunications(false);occupationPacket=null;
      if(dialog.open&&body.querySelector('[data-occupation-directory]')){const y=body.scrollTop;render();body.scrollTop=y}
-    }
-   }});
