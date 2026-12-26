@@ -1,0 +1,25 @@
+{
+  "source": "73a4ac8c7133a87474ed9c5141f3d9c92ba9a89c4a60636eacaf9f14604b712c",
+  "output": "4d7aa5689e6bb337cf389b82281b2e3f4fa372bd35342e378aab288475878e6a",
+  "coordinateMode": "sequential, string slice, exact source only",
+  "delta": [
+    [
+      1304683,
+      41,
+      "farmTrial:w,policeCall:x,privatePoliceService:_xilePrivateServiceReceipt,offer:B,...H}=e;"
+    ],
+    [
+      1304879,
+      76,
+      "if(H.work?.policeDispatch||H.work?.policeReturn){const{policeDispatch,policeReturn,...work}=H.work;H.work=work}"
+    ],
+    [
+      1314101,
+      69,
+      "onlineSince:j,drive:X,_deskPresenceProof:discardPrivateDeskProof,policeTrace:_discardPoliceTrace,...W"
+    ]
+  ],
+  "verified": "read-only direct current active main hash and 3 anchor uniqueness, exact reverse to original; no local runtime test due laptop offline",
+  "risk": "Unpatched R517 player projection uh leaks privatePoliceService and work.policeReturn when they exist, and nearby appearance spread W exposes policeTrace. Prior workers are therefore unsafe rollback once a new return receipt exists. Before any stateful official activation, prepare/test and preserve exact same-current privacy-only rollback Worker with these three filters; verify no functional behavior change and that persisted new fields remain hidden for owner, peers, spectators, and phone old feed. Do not roll back to unfiltered original version, delete live records, or use data migration scripts. Recompose return candidate on privacy-filtered version, skip equivalent filters only after verifying precise anchors. No deployment or data writes.",
+  "officialAcceptance": false
+}
