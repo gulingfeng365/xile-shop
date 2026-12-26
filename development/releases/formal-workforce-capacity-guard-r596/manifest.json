@@ -1,0 +1,145 @@
+{
+  "baseGit": "79ca53c98343b7980936099034bb12589664662c",
+  "baseWorker": "608",
+  "baseMain": "e40b075540a9b45fa446db2f9e89f85b7782a029721e580bf292a73976a0e813",
+  "targetMain": "4f9bc6da654f47b6196fdf56478bdba1b982bc7a69cdcce7d0d8d7cead7c284e",
+  "staticHashes": {
+    "/city2d-society.js": {
+      "old": "9e1e44326efebf957c6fd561b9fda260b3b658637ed7abc87b275f48574d9113",
+      "new": "714651ea02cbd746e3766df4817df5d40886a636c1c29cea4d7cce74a9a2ec7d"
+    },
+    "/city2d.js": {
+      "old": "3ed3aae9008644f8f63535d504a4070795980323f6c472d732083cf2bcac53cb",
+      "new": "34024ea99e59d606e7186203ceb1e95802f7f3d24fe3d9ec12b059b865c2fe93"
+    },
+    "/open-world.html": {
+      "old": "d525ca33037809dd25de88a0ff7a9927a65693fa323ca61e8d978e05986db92d",
+      "new": "7b5d313d729620e35bddcc3573ef472678bc8ddbfcf16e40aa75d615cded6995"
+    }
+  },
+  "modules": [
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+      "bytes": 55221
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+      "bytes": 49548
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "bytes": 967904
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "bytes": 923069
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "bytes": 967072
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "bytes": 1355787
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "bytes": 309099
+    },
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "sha": "775821797ac9e4076baf9d6bd3602dda2c7c47ccf3e3d95513bef4f56870d80a",
+      "bytes": 48742
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+      "bytes": 110740
+    },
+    {
+      "name": "pop-formal-workforce-capacity-runtime.mjs",
+      "sha": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+      "bytes": 33121
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "bytes": 1340193
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "sha": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+      "bytes": 972035
+    },
+    {
+      "name": "pop-formal-append-scene-runtime.mjs",
+      "sha": "2ad0c7b60e2ed92fa4397366153671eb62eb657b77a9d0815b16d93c3d2cecc3",
+      "bytes": 6502
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "sha": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+      "bytes": 282914
+    },
+    {
+      "name": "pop-formal-income-runtime.mjs",
+      "sha": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+      "bytes": 374889
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "bytes": 18898
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "sha": "0c9a64884e82ce6a910e4a18b0dc4c7f7aedce1e292832977f69ebb50e899c1c",
+      "bytes": 1340535
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+      "bytes": 107434
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "bytes": 1189214
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha": "30ca5f71fa431de74409e64c5e26a5597f136b16480712bf1c89cecc08f6d897",
+      "bytes": 1161535
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "bytes": 1288467
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "sha": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+      "bytes": 1234410
+    },
+    {
+      "name": "worker.js",
+      "sha": "e40b075540a9b45fa446db2f9e89f85b7782a029721e580bf292a73976a0e813",
+      "bytes": 4434933
+    }
+  ],
+  "bindings": 64,
+  "scope": "UI-only; inherit existing exact bindings; no changes to 22 auxiliary modules; source patch from #821 head44d2df5; preserve injected national63 header",
+  "native": {
+    "exit": 0,
+    "output": "HTTP &city=0 200 formal-workforce-capacity-read-v1\r\nHTTP unauthenticated 401 \r\nHTTP wrong-mode 403 \r\nHTTP POST 405 read-only\r\nHTTP duplicate 400 query\r\nHTTP not-owner 403 owner-proof-unavailable\r\nHTTP owner-session-rejected 401 \r\nHTTP &firm=0 200 formal-workforce-capacity-read-v1\r\nPASS exact 23-module native signed HTTP with 819-unit fixture and no writes; aggregate/owner boundaries\r\n"
+  },
+  "priorUiProof": "https://github.com/gulingfeng365/xile-shop/pull/821",
+  "officialPrior": "https://github.com/gulingfeng365/xile-shop/pull/817"
+}
