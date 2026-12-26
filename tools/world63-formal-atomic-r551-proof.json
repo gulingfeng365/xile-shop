@@ -25,7 +25,7 @@
     "formal-household-economy.mjs": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
     "pop-c38-formal-runtime.mjs": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
     "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
-    "pop-formal-motion-encounter-runtime.mjs": "db91cef4b56538259d4b9eabdec20946dc944382d570c11a2fe31b9f58fab5f8",
+    "pop-formal-motion-encounter-runtime.mjs": "a3f8bda130ba401446902fdbf91905e999725f57cfb997bd5b9b4a9349635a82",
     "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
     "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
     "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
@@ -72,7 +72,7 @@
   "uiSha": "72737db7e9fb9c06d0de3a1790e419ec776e7cb42e5bd0c7b6fcc0186d1760e3",
   "allOtherModulesPreserved": true,
   "serverMainRouteUnchanged": true,
-  "status": "candidate only; native atomic rollback, delayed queue and browser tests pending execution environment",
+  "status": "actual Workerd D1 and real Chromium controlled regressions passed; await serial official activation and acceptance",
   "actualProductionReadOnly": {
     "existingReceipts": 6,
     "approvedAnchor": 1,
@@ -92,5 +92,45 @@
     "unixepochSubsec": true,
     "readOnly": true,
     "measuredDBTimeBetweenRequestAndResponse": true
+  },
+  "workerdD1BaseRegression": {
+    "oldExpiryReproduced": true,
+    "sceneDelayMs": 2500,
+    "realDBTime": true,
+    "historyDelayMs": 8500,
+    "queueDelayMs": 3500,
+    "unchangedTopologyRaceDenied": true,
+    "targetSecondInsertRollback": true,
+    "greetingSecondInsertRollback": true,
+    "atomicPlacement": true,
+    "atomicGreetingReceipt": true,
+    "placeReceiptDeltaMs": 5,
+    "greetReceiptDeltaMs": 4,
+    "actualWalk": true,
+    "alreadyPlacedReplay": true,
+    "pendingProcessing": true,
+    "fixtureSource": true,
+    "productionWrites": 0
+  },
+  "workerdD1DirectionRegression": {
+    "prePlacementWalkDenied": true,
+    "awayWalkWithin3mDenied": true,
+    "negativeCasesZeroExtraHold": true,
+    "laterActualApproachAccepted": true,
+    "strictDBOrder": true,
+    "receiptDeltaMs": 3,
+    "queueDelayMs": 3500,
+    "historyDelayMs": 8500,
+    "productionWrites": 0
+  },
+  "browserRegression": {
+    "realChromium": 2,
+    "actualNativeHTTP": true,
+    "noExtraClientHold": true,
+    "failedAtomicPlaceReadOnlyRefresh": true,
+    "actualNonzeroSteps": true,
+    "sameRequestGreetingRetry": true,
+    "coordinatesNeverSubmitted": true,
+    "productionWrites": 0
   }
 }
