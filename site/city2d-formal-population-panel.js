@@ -63,6 +63,10 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   const {players:p,npcs:n,employers:e}=r.formal;
   add(doc,node,'h4','正式存量 · '+r.worldVersion+' 版');
   metrics(doc,node,[['玩家角色记录',p.records],['NPC经济名册记录',n.records],['已核证唯一CID/代际',r.formal.knownUniqueCivilIdentity],['重复CID记录（待处理）',r.formal.duplicateCidRecords],['真实双向岗位记录（玩家）',p.verifiedAppointments],['当前开放单位NPC经济槽位',n.activeEconomicSlots],['正式单位记录',e.records],['全国实际就业',r.formal.nationalEmploymentTotal],['全国实际在岗',r.formal.actualDutyTotal]]);
+  const legacy=r.formal.legacyRegistry;
+  if(legacy&&[legacy.sourceRecords,legacy.mapped,legacy.currentlyVerified,legacy.unverifiedSourceRecords].every(nat)&&legacy.sourceRecords===n.records&&legacy.currentlyVerified+legacy.unverifiedSourceRecords===n.records&&legacy.currentlyVerified<=legacy.mapped&&legacy.addedPopulation===0){
+   add(doc,node,'h4','原经济 NPC 正式身份关联');metrics(doc,node,[['已登记固定来源映射',legacy.mapped],['当前核证旧NPC CID/代际',legacy.currentlyVerified],['尚待身份关联',legacy.unverifiedSourceRecords]]);
+  }else add(doc,node,'small','原经济名册正式身份映射：尚未启用或不可核验。');
   add(doc,node,'small','经济槽位不等于实际到岗；正式身份与生成基础人口不能相加。本人任职：'+({'verified-appointment':'已核证现有岗位','identity-unverified':'身份待核证','assignment-unverified':'任职关系待核证','no-recorded-appointment':'未记录正式任职'}[r.own?.appointment]??'未知'));
  };
  const load=async()=>{

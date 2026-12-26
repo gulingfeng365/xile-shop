@@ -6,7 +6,7 @@ import {resolveGeneratedPopulation} from './world63-pop-generated-index.mjs';
 import {formalPopDurableAuthority,formalPopEventProofDescriptor,appendFormalPopEvent} from './world63-pop-formal-durable.mjs';
 const {Miniflare}=process.env.MINIFLARE_PACKAGE?await import(pathToFileURL(process.env.MINIFLARE_PACKAGE).href):await import('miniflare');
 const root=fileURLToPath(new URL('../../',import.meta.url)),entry='development/society/world63-pop-formal-durable.mjs';
-const schema=readFileSync(resolve(root,'development/society/world63-pop-formal-durable-candidate.sql'),'utf8').trim().split(/(?<=;\n)(?=CREATE |-- Explicit migration approval)/).map(s=>s.trim()).filter(Boolean);
+const schema=readFileSync(resolve(root,'development/society/world63-pop-formal-durable-candidate.sql'),'utf8').match(/CREATE TRIGGER [\s\S]*?\nEND;|CREATE (?:TABLE|INDEX|VIEW) [\s\S]*?;/g);
 function modules(){
  const m=new Map();function add(path){if(m.has(path))return;const contents=readFileSync(resolve(root,path.split(/[?#]/,1)[0]),'utf8');m.set(path,{path,type:'ESModule',contents});
  for(const x of contents.matchAll(/(?:\bimport\s+(?:[^'";]*?\bfrom\s*)?|\bexport\s+[^'";]*?\bfrom\s*)['"]([^'"]+)['"]/g)){if(!x[1].startsWith('.'))throw Error('unexpected non-Worker import '+x[1]);add(posix.normalize(posix.join(posix.dirname(path),x[1])))}}
