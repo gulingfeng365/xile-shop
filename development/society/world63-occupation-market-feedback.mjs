@@ -16,6 +16,12 @@ const currentValid=b=>b&&int(b.revenue)&&int(b.wages)&&int(b.costs)&&int(b.wages
  Number.isSafeInteger(b.netProfit)&&b.netProfit===b.revenue-b.wages-b.costs;
 const frozenNumbers=b=>Object.freeze({revenue:b.revenue,wages:b.wages,costs:b.costs,netProfit:b.netProfit});
 const cleanCurrent=x=>x.revenue===0&&x.wages===0&&x.costs===0&&x.netProfit===0;
+function registeredUnit(state,door){
+ const site=byDoor.get(door),activated=state?.development?.[door],q=state?.enterprises?.[door],lic=licences[q?.kind],
+  city=site&&mapCities[site.city];
+ return q&&site&&city&&activated?.phase==='open'&&activated.kind===q.kind&&lic&&
+  q.number===city.id+'/'+lic.office+'/'+door&&q.baselinePrice===lic.price?{q,site,lic}:null;
+}
 
 // Internal isolated caller selects an existing unit and provides the version
 // of the actually-read world model. The registered number must match the
@@ -24,11 +30,9 @@ const cleanCurrent=x=>x.revenue===0&&x.wages===0&&x.costs===0&&x.netProfit===0;
 export function observeEnterpriseLabour(state,{scope,door,epoch,version}={}){
  if(scope!==enterpriseReviewScope||!key(epoch)||!epoch.startsWith('synthetic.')||!int(version,1)||!key(door))
   return failure('independent-simulation-needed');
- const site=byDoor.get(door),activated=state?.development?.[door],q=state?.enterprises?.[door],lic=licences[q?.kind];
- const b=q?.pnl,city=site&&mapCities[site.city];
- if(!q||!site||!city||activated?.phase!=='open'||activated.kind!==q.kind||!lic||
-    q.number!==city.id+'/'+lic.office+'/'+door||q.baselinePrice!==lic.price)
-  return failure('unit-not-actually-registered');
+ const unit=registeredUnit(state,door);
+ if(!unit)return failure('unit-not-actually-registered');
+ const {site,q,lic}=unit,b=q.pnl;
  if(!int(state.tick)||b?.period!==state.tick||b?.migrated!==false||!Array.isArray(b.periods)||!currentValid(b)||
     !currentValid(b.current)||!int(q.sales)||!int(q.cash)||!int(q.price,1,200)||typeof q.open!=='boolean'||
     !Array.isArray(q.priceHistory)||!int(q.priceHistory.at(-1)?.seq,1)||q.priceHistory.at(-1).to!==q.price)
@@ -88,3 +92,52 @@ export function reviewEnterpriseLabour({opening,closing,positions,funding}={}){
   payrollCapacityReview:Math.max(0,p.staff-result.funded),actualAppointmentsChanged:0};
 }
 
+
+// Existing owner-only read path, not an authenticated command or employment
+// authority. Legacy firms have closed P&L rows but often no period-level
+// sales, demand, approved slots or earmarked payroll. Do not invent them
+// or promote the isolated reviewer to an official hiring engine.
+const referenceJobs=Object.freeze([[11,4],[6,0],[4,0],[5,0]]);
+const ownerSource='owner-recorded-enterprise-books-v1';
+export function ownerEnterpriseStaffingReview(state,{door,actor}={}){
+ const q=state?.enterprises?.[door];
+ if(typeof actor!=='string'||!actor||typeof q?.owner!=='string'||q.owner!==actor)return null;
+ const basis={source:ownerSource,readOnly:true,proposalOnly:true,formalChange:false,
+  approvedPositions:null,verifiedStaff:null,approvedWageBudget:null,recommendedHires:null,
+  unfulfilledDemand:null,currency:occupationCurrency};
+ const unit=registeredUnit(state,door);
+ if(!unit)return {...basis,status:'unit-registration-unverified'};
+ const b=q.pnl;
+ // Inspect raw input before the legacy getter can normalize missing book
+ // fields. Missing history is not an empty/completed period.
+ if(!b||!Array.isArray(b.periods)||!b.periods.length)
+  return {...basis,status:'no-recorded-closed-period'};
+ if(!int(state.tick)||!int(b.period,0,state.tick)||!currentValid(b)||!currentValid(b.current))
+  return {...basis,status:'closed-book-unverified'};
+ const c=b.periods.at(-1),prior=b.periods.at(-2);
+ if(!currentValid(c)||!int(c.period,0,b.period-1)||prior&&!int(prior.period,0,c.period-1)||
+    !['revenue','wages','costs'].every(k=>int(c[k]+b.current[k])&&b[k]>=c[k]+b.current[k]))
+  return {...basis,status:'closed-book-unverified'};
+ const registeredHistory=b.migrated===false&&q.priceHistory?.[0]?.source==='register';
+ // Every actual native completed sale has a strictly positive price and
+ // posts revenue. A zero-revenue record is zero recorded positive-price
+ // sales, not zero people wanting service. Positive revenue normally does
+ // not contain an attributable sale count in the old schema.
+ let recordedSales=c.revenue===0?0:null;
+ // For precisely the first registered closed period and no new revenue, the
+ // cumulative native sale counter is attributable. Never subtract an
+ // unknown opening count for later periods or partially migrated ledgers.
+ if(recordedSales===null&&registeredHistory&&b.periods.length===1&&b.current.revenue===0&&
+    b.revenue===c.revenue&&int(q.sales,1)&&int(200*q.sales)&&
+    c.revenue>=q.sales&&c.revenue<=200*q.sales)recordedSales=q.sales;
+ const profile=referenceJobs[q.kind],job=profile&&jobAt({sector:profile[0]},profile[1]);
+ const roleReference=job?{title:job.title,wagePerShift:job.pay,currency:occupationCurrency,referenceOnly:true}:null;
+ const shiftEquivalent=registeredHistory&&roleReference?Math.floor(Math.max(0,c.netProfit)/roleReference.wagePerShift):null;
+ return {...basis,status:'recorded-closed-period',observedWindow:c.period,
+  coverage:registeredHistory?'recorded-since-registration':'legacy-postings-only',
+  revenue:c.revenue,recordedWages:c.wages,otherCosts:c.costs,recordedNetProfit:c.netProfit,
+  recordedSales, salesCoverage:recordedSales===null?'period-count-unavailable':'recorded-count-only',
+  roleReference,profitReferenceShifts:shiftEquivalent,
+  recommendation:c.netProfit<0?'review-loss-before-adding-staff':c.netProfit===0?
+   'review-with-no-recorded-surplus':'review-capacity-after-budget-confirmation'};
+}
