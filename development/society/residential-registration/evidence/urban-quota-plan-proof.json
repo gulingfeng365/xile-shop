@@ -1,0 +1,170 @@
+{
+  "definition": "world63-c38-urban-rural-whole-household-quota-v1",
+  "r568Git": "f63bb10308080911881f903eec70297623707eda",
+  "sources": [
+    {
+      "path": "design/world/population-structure.json",
+      "sha": "548daaba281a3904a684ec0c2406dc009731d418",
+      "error": null
+    },
+    {
+      "path": "design/world/population.json",
+      "sha": "8e3a68bcb0af2d71c9897a3c736b06321dac94b8",
+      "error": null
+    },
+    {
+      "path": "design/world/settlements.json",
+      "sha": "5809312bd9ca55ca561f0facb8d10084518b647f",
+      "error": null
+    },
+    {
+      "path": "design/world/settlement-footprints.geojson",
+      "sha": "10628fc45ebef2d35dac4aad3273f022d12dbb3a",
+      "error": null
+    },
+    {
+      "path": "design/world/city-layout.json",
+      "sha": "9f881393012e7b7c53d86f95d89d6fc3a1552ba8",
+      "error": null
+    }
+  ],
+  "verifiedC38HistoricalAggregate": "c3c55fb914870b20445bd41330947842284da22d69fc43c30a0d588ce53aa05b",
+  "scopePopulation": 25000000,
+  "households": 13227834,
+  "artifactSha": "d66fb01f2cbec3b28da486e3b99ae36fc4b6553f4652d0a22f461852f4a2e735",
+  "artifactBytes": 911973,
+  "national": {
+    "population": 25000000,
+    "urban": 19289129,
+    "rural": 5710871,
+    "households": 13227834,
+    "classes": [
+      {
+        "kind": "main",
+        "people": 14384674,
+        "households": 7611379,
+        "bySize": [
+          3143587,
+          2576187,
+          1477707,
+          413898
+        ],
+        "firstPeople": 345206,
+        "firstHouseholds": 182744,
+        "appendPeople": 14039468,
+        "appendHouseholds": 7428635,
+        "existingMarketListings": 1848,
+        "extraVerifiedFloorCandidates": 5692
+      },
+      {
+        "kind": "satellite",
+        "people": 1463279,
+        "households": 774196,
+        "bySize": [
+          319808,
+          261913,
+          150255,
+          42220
+        ],
+        "firstPeople": 35118,
+        "firstHouseholds": 18611,
+        "appendPeople": 1428161,
+        "appendHouseholds": 755585,
+        "existingMarketListings": 0,
+        "extraVerifiedFloorCandidates": 0
+      },
+      {
+        "kind": "town",
+        "people": 3441176,
+        "households": 1820801,
+        "bySize": [
+          752146,
+          615893,
+          353804,
+          98958
+        ],
+        "firstPeople": 82596,
+        "firstHouseholds": 43688,
+        "appendPeople": 3358580,
+        "appendHouseholds": 1777113,
+        "existingMarketListings": 0,
+        "extraVerifiedFloorCandidates": 0
+      },
+      {
+        "kind": "village",
+        "people": 4226941,
+        "households": 2236330,
+        "bySize": [
+          923550,
+          756481,
+          434767,
+          121532
+        ],
+        "firstPeople": 101460,
+        "firstHouseholds": 53609,
+        "appendPeople": 4125481,
+        "appendHouseholds": 2182721,
+        "existingMarketListings": 0,
+        "extraVerifiedFloorCandidates": 0
+      },
+      {
+        "kind": "hamlet",
+        "people": 994232,
+        "households": 526018,
+        "bySize": [
+          217238,
+          177927,
+          102272,
+          28581
+        ],
+        "firstPeople": 23862,
+        "firstHouseholds": 12602,
+        "appendPeople": 970370,
+        "appendHouseholds": 513416,
+        "existingMarketListings": 0,
+        "extraVerifiedFloorCandidates": 0
+      },
+      {
+        "kind": "dispersed",
+        "people": 489698,
+        "households": 259110,
+        "bySize": [
+          107053,
+          87613,
+          50357,
+          14087
+        ],
+        "firstPeople": 11758,
+        "firstHouseholds": 6233,
+        "appendPeople": 477940,
+        "appendHouseholds": 252877,
+        "existingMarketListings": 0,
+        "extraVerifiedFloorCandidates": 0
+      }
+    ],
+    "unknown": {
+      "old": 42,
+      "extra": 54
+    },
+    "ambiguous": {
+      "old": 0,
+      "extra": 0
+    },
+    "urbanRate": 0.77156516
+  },
+  "settlementCount": 18138,
+  "districts": 296,
+  "cities": 63,
+  "method": "Whole-household exact integer quotas by existing six-class settlement population targets; allocate four-, three-, two-person household counts by bounded largest remainder with singleton exact fill, independently first/append cohorts, no household split, no re-scan. Not observed historical urban classification or current occupancy.",
+  "geometry": "Actual #778 5,746 independent model floors exact design-footprint point-in-polygon within same district; 5,692 main and54 unclassified (do not allocate). Old 1,890 actual formal market listings geometry:1848 main,42 unclassified; current ownership/occupancy unknown by planning.",
+  "actualNativeTest": {
+    "catalogueAll": true,
+    "wrongClassDenied": true,
+    "unknownFloorDenied": true,
+    "wrongCohortDenied": true,
+    "assignmentWithoutQuotaDenied": true,
+    "duplicateQuotaDenied": true,
+    "deferredOrphanRollback": true
+  },
+  "formalWrites": 0
+}
