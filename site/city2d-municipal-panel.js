@@ -10,11 +10,30 @@ const rowFor=(q,el,target)=>{
  if(q.reason&&reasons[q.reason])el(row,'small',reasons[q.reason]);
  return row;
 };
-export function municipalPanel({data,city,scope,card,el,button,sync,current,visit}){
+const identityLabels={'unverified':'正式身份尚未核证','legacy-source-registered':'旧源正式身份已登记','materialized':'正式成员已经登记','range-admitted':'正式身份已准入'};
+const employmentLabels={'unknown':'正式任用未知','ordinal-unassociated':'尚未关联正式成员，不发任用','identity-member-unverified':'正式成员未核证','no-verified-appointment':'尚无正式任用回执','not-appointed':'正式成员未任用','appointed':'已正式任用','assignment-not-this-verified-slot':'本岗位任用未核证'};
+const attendanceLabels={'unknown':'实际到岗未知','no-attendance-receipt':'暂无正式签到回执，实际到岗未知','recorded-on-duty-location-unknown':'已有签到回执，当前实际位置未知','recorded-off-duty':'已有正式离岗回执','confirmed-at-workstation':'已核证当前实际到岗'};
+function renderDutyCoverage(box,data,city,coverage,refresh,current,el,button){
+ el(box,'h3','真实市政岗位与正式人口');
+ const report=coverage?.report,valid=coverage?.state==='ready'&&report?.city===city&&report.processedMs===data.now&&Number.isSafeInteger(data.worldVersion)&&report.worldVersion===data.worldVersion;
+ if(valid){
+  const n=report.national??{};
+  el(box,'p','正式持久成员 '+(Number.isSafeInteger(n.persistedMaterialized)?n.persistedMaterialized.toLocaleString():'未知')+'（其中生成成员 '+(Number.isSafeInteger(n.persistedGenerated)?n.persistedGenerated.toLocaleString():'未知')+'）。身份登记不等于任用或实际到岗；全国真实任用／到岗人数未核证。');
+  if(n.rangeAdmitted==null)el(box,'small','独立批次身份准入详见正式人口目录；本处只读取实际持久成员账本，不把模型人口当已任用者。');
+  for(const slot of report.slots??[]){const row=el(box,'p',slot.title+' · '+(identityLabels[slot.identity]??'身份未知')+' · '+(employmentLabels[slot.employment]??'任用未知')+' · '+(attendanceLabels[slot.attendance]??'实际到岗未知'));row.dataset.municipalDutySlot=slot.roleKey;}
+  el(box,'small','本窗口当前现场核证人数 '+report.verifiedAtWorkstation+'；实际在岗总人数'+(report.actualNpcOnDuty==null?'未知':report.actualNpcOnDuty)+'。0 个核证不等于实际无人。');
+ }else if(coverage?.state==='loading')el(box,'small','正在核对真实正式岗位与人口…');
+ else if(coverage?.state==='error')el(box,'small','正式岗位读取暂不可用；实际身份、任用与到岗不按零处理。');
+ else if(report)el(box,'small','已读取的世界版本发生变化，当前实际在岗未知。请重新核验。');
+ else el(box,'small','尚未核验当前正式岗位；任用、到岗不能从 NPC 槽位或活动提示推断。');
+ if(typeof refresh==='function')button(box,'核对真实岗位与人口',()=>{if(current())return refresh()},coverage?.state==='loading');
+}
+export function municipalPanel({data,city,scope,card,el,button,sync,current,visit,dutyCoverage,refreshDutyCoverage}){
  const m=data?.municipal;
  if(!m||!validScope(scope))return false;
  const box=card('正式政务窗口','提交与审核使用当前正式角色及本城市政厅，不是试点账号。材料受理不等于变更户籍、产权或发放证件。');
  box.dataset.municipalFormal='1';
+ if(typeof refreshDutyCoverage==='function'||dutyCoverage)renderDutyCoverage(box,data,city,dutyCoverage,refreshDutyCoverage,current,el,button);
  if(!m.available){el(box,'p','当前角色缺少可核验的正式 CID 或代际。完成角色登记后再办理。');return true}
  const office=m.offices?.find(q=>q.city===city),firm=data.firms?.[city*12];
  const open=office?.available===true||(!office&&firm?.city===city&&firm.sector===0&&firm.open&&!firm.sealed&&!firm.publicOffice);

@@ -67,7 +67,7 @@ test('checked-in changes have narrow single-use patch anchors and keep legacy re
  assert.match(society,/if\(\['apply','found'\]\.includes\(command.type\)\)tab=3/);
  assert.match(employment,/await join\(row.key,n\)/);
  assert.match(employment,/人模型就业/);assert.doesNotMatch(employment,/人在岗|名在岗/);
- assert.match(society,/loadOccupation\?\?=import\('\.\/city2d-occupation-panel\.js\?v=world63-pop-ui-v2'\)/);
+ assert.match(society,/loadOccupation\?\?=import\('\.\/city2d-occupation-panel\.js\?v=world63-pop-ui-v4'\)/);
 });
 if(process.env.XILE_PUBLIC_R466_SOCIETY){
  test('exact deployed R466 transform preserves route, map header and every pinned import',()=>{

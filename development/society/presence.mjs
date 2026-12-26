@@ -1,4 +1,10 @@
 import {capture} from './traffic.mjs';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {models} from '../../site/city2d-vehicles.js';
+import {waterSweepClear} from '../../site/city2d-drive-ground.js';
+import {permittedWaterPose,wetVehicle} from './world63-vehicle-water.mjs';
+let motorWaterMap;
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {activeHobby,hobbies} from '../../site/city2d-leisure.js';
 import {confinement,detentionRoom} from '../../site/city2d-law.js';
@@ -36,6 +42,7 @@ export function walkingPresenceSince(now=Date.now()){
 }
 
 // Positions are ephemeral visual hints, never authority for money or roles.
+// The same formal map water contract is used by local driving and presence.
 export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing){
  if(a.leave===true){
   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
@@ -47,7 +54,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
  const own=await db.prepare(`SELECT json_extract(e.body,'$.armory.case') AS legal,
   json_extract(e.body,'$.assembly') AS assembly,json_extract(e.body,'$.avatar') AS avatar,json_extract(e.body,'$.generation') AS generation,
-  json_extract(e.body,'$.social') AS social,p.seen,json_extract(o.detail,'$.drive') AS drive,json_extract(o.detail,'$.onlineSince') AS onlineSince
+  json_extract(e.body,'$.social') AS social,json_extract(e.body,'$.caravan') AS caravan,p.seen,json_extract(o.detail,'$.drive') AS drive,json_extract(o.detail,'$.onlineSince') AS onlineSince
   FROM (SELECT ? AS actor) u
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=u.actor
   LEFT JOIN society_presence p ON p.actor=u.actor
@@ -55,6 +62,15 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  const record=JSON.parse(own?.legal||'null');
  if(confinement(record)&&room!==detentionRoom(record.city)+':1')return {nearby:[],legalStage:record.stage};
  const vehicle=street&&a.vehicle===true;
+ if(vehicle&&a.style!=='tram'){
+  motorWaterMap??=expand(region(simulate(0)),0,()=>{});
+  const prev=a.driving===true&&own?.seen>0&&stamp-own.seen<5000?JSON.parse(own.drive||'null'):null;
+  const style=styles.has(a.style)?a.style:'sedan',angle=Number.isFinite(a.angle)?a.angle:0;
+  const title=JSON.parse(own?.caravan||'null'),pose={x,y,angle};
+  const authorized=permittedWaterPose(title,style,pose);
+  if(wetVehicle(title)&&!authorized)throw new RuleError('车辆在水域熄火或涉水中，须使用实际涉水命令');
+  if(!authorized&&!waterSweepClear(motorWaterMap,models[style]??models.sedan,prev?.style===style?prev:null,pose))throw new RuleError('未获服务器涉水位置确认');
+ }
  if(vehicle){
   const model=fleet.findIndex(v=>v[4]===a.style);
   if(specialPermit(model)){

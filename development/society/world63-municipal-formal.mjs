@@ -2,6 +2,8 @@
 // authorized current-world scope (checked by the owner), and fresh presence.
 // No generated actor, private pilot, cash, property or identity mutation.
 import {address,towns,shiftMs,jobAt} from '../../site/city2d-jobs.js';
+import {wards} from '../../site/city2d-atlas.js';
+import {housingAccess} from './home-market.mjs';
 const cityValid=n=>Number.isSafeInteger(n)&&n>=0&&n<towns.length;
 const own=(s,id)=>Object.hasOwn(s.people??{},id)?s.people[id]:null;
 const generation=p=>p?.generation==null?1:Number.isSafeInteger(p.generation)&&p.generation>0?p.generation:null;
@@ -22,8 +24,11 @@ function clerk(s,id,city){
 function evidence(s,p,kind,city){
  if(!citizen(p))return 'identity-unavailable';
  if(kind==='identity-copy')return 'verified-character';
- if(p.homeTitle?.city===city&&typeof p.homeTitle?.unit==='string'&&p.homeTitle.unit)return 'registered-owner';
- if(p.lease?.city===city&&typeof p.lease?.unit==='string'&&p.lease.unit&&Number.isFinite(p.lease.until)&&p.lease.until>s.tick)return 'active-lease';
+ const home=housingAccess(p);
+ if(home?.city===city&&Number.isSafeInteger(home.unit)&&wards[home.unit]?.city===city){
+  if(p.homeTitle&&Number.isSafeInteger(p.homeTitle.paid)&&p.homeTitle.paid>0)return 'registered-owner';
+  if(!p.homeTitle&&Number.isSafeInteger(home.until)&&home.until>s.tick)return 'active-lease';
+ }
  return 'residence-unavailable';
 }
 const history=p=>Array.isArray(p?.municipalCases)?p.municipalCases:[];

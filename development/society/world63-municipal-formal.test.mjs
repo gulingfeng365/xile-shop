@@ -1,3 +1,4 @@
+import {wards} from '../../site/city2d-atlas.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {municipalFormalAct,municipalView} from './world63-municipal-formal.mjs';
 import {create,act,view} from './model.mjs';
@@ -7,7 +8,7 @@ const check=(b,m)=>{if(!b)throw Error(m)},scope='a'.repeat(64),city=1,now=100000
 const uid='resident-test-a',clerk='employee-test-b',outsider='other-test-c';
 const person=(id)=>({cid:'formal-ci-'+id,generation:1,energy:80,bag:{},firm:null,role:null,xp:{},work:null,suspended:false,review:[],history:[]});
 const room='district-1-0:1',counter={room,x:420,y:250},desk={room,x:107,y:244};
-function setup(){const s=create(now);s.people={[uid]:{...person(uid),homeTitle:{city:1,unit:'fixture-home-unit'}},[clerk]:{...person(clerk),firm:12,role:1,work:{done:false,offSite:false,last:now,elapsed:100}},[outsider]:person(outsider)};s.firms[12].staff=[clerk];return s}
+function setup(){const s=create(now);s.people={[uid]:{...person(uid),homeRevision:1,homeTitle:{city:1,unit:wards.findIndex(x=>x.city===1),serial:1,paid:120}},[clerk]:{...person(clerk),firm:12,role:1,work:{done:false,offSite:false,last:now,elapsed:100}},[outsider]:person(outsider)};s.firms[12].staff=[clerk];return s}
 const command=(op,p={})=>({type:'works',op,scope,request:'fixture-request',city,...p});
 const run=(s,id,a,spot)=>municipalFormalAct(s,id,a,spot,check);
 test('formal citizen -> formal municipal employee -> private receipt; no balance, property, identity or NPC changes',()=>{

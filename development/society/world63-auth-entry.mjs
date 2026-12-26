@@ -17,7 +17,11 @@ import {validWorld63} from './world63-boundary.mjs';
 import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
 import {occupationCityParam,readOccupationReadout} from './world63-occupation-readout.mjs';
+import {municipalView} from './world63-municipal-formal.mjs';
+import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority} from './world63-municipal-duty-view.mjs';
 import {readAuthorizedOccupationCity} from './world63-occupation-city-feed.mjs';
+import {formalPopTarget,readAuthorizedFormalRegistry} from './world63-pop-formal-registry.mjs';
+import {populationIndexRequest,readAuthorizedPopulationIndex} from './world63-pop-generated-index.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
@@ -66,6 +70,28 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
  }
+ if(url.searchParams.get('feed')==='occupation-population-index'){
+  const q=populationIndexRequest(url);
+  if(!q.ok)return reply('无效人口编号或地区。',400);
+  const read=()=>readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
+  let result=await read();
+  if(!result){
+   const newer=await readAuthority(env,user);
+   if(newer.ok&&newer.world.version>authority.world.version){authority=newer;result=await read()}
+  }
+  return result?Response.json({populationIndex:result},{headers}):unavailable()
+ }
+ if(url.searchParams.get('feed')==='occupation-formal'){
+  const q=formalPopTarget(url);
+  if(!q.ok||[...url.searchParams.keys()].some(k=>!['feed','firm','role'].includes(k)))return reply('无效正式人口查询。',400);
+  const read=()=>readAuthorizedFormalRegistry(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,target:q.target});
+  let result=await read();
+  if(!result){
+   const newer=await readAuthority(env,user);
+   if(newer.ok&&newer.world.version>authority.world.version){authority=newer;result=await read()}
+  }
+  return result?Response.json({formalPopulationRegistry:result},{headers}):unavailable()
+ }
  if(url.searchParams.get('feed')==='occupation-city'){
   const city=occupationCityParam(url.searchParams.get('city'));
   if(city===null||url.searchParams.getAll('city').length!==1)return reply('无效城市。',400);
@@ -91,6 +117,12 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   }
   return result?Response.json({occupationReadout:result},{headers}):unavailable()
  }
+ if(url.searchParams.get('feed')==='municipal-duty'){
+  if(!ownerVisualReturn)return reply('未开放正式市政岗位读取。',404);
+  const q=municipalDutyRequest(url);if(!q)return reply('无效市政岗位查询。',400);
+  const result=await readAuthorizedMunicipalDutyCoverage(env.XILE_DB,{uid:user,city:q.city,worldVersion:authority.world.version,processedMs:authority.world.processedMs},{},municipalDutyReadAuthority);
+  return result?Response.json({municipalDutyCoverage:result},{headers}):unavailable();
+ }
  const {state,version}=await readState(env.XILE_DB);
  // The D1 head can advance between authority and the batched state read.
  // Refresh authority once only when the snapshot was provably newer.
@@ -109,6 +141,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.
  const projected=view(state,user,focus?.length?focus:[0]);
+ if(ownerVisualReturn)projected.municipal=municipalView(state,user,focus?.length?focus:[0]);
  if(ownerCommunications&&highwayEnabled(env,true))projected.highwayToll={enabled:true,fee:2};
  // Stored character birthdays are absolute. Aging the read projection does
  // not require a purchase/action to advance the persisted world snapshot.

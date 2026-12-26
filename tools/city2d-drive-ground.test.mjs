@@ -22,7 +22,7 @@ test('outer wall, tree trunk, bollard and lake surface still block the ground fo
  const pondWorld={...w,at:(x,y)=>w.at(x,y)?lake:null};
  assert.equal(driveSurface(lake,280,519),null);
  assert.equal(clearDriveHull(pondWorld,[52,22],280,519,0),false);
- assert.equal(driveSurface({...t,lake:true},440,280),'paved');
+ assert.equal(driveSurface({...t,lake:true},440,280),null);
  assert.equal(driveSurface({...t,avenue:{tram:true}},300,360),null);
 });
 test('no vehicle is summoned; only a reachable vehicle door and existing clear pose work',()=>{

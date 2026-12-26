@@ -212,7 +212,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(opened)return;
    opened=true;
    content.textContent='正在加载职业目录…';
-   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v2')
+   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v4')
     .then(m=>({mount:m.createOccupationDirectory(),buildModel:m.cityOccupationModel}))
     .catch(error=>{loadOccupation=null;throw error});
    loadOccupation.then(({mount,buildModel})=>{
@@ -269,7 +269,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const associationPage={index:0};
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
  const commandQueue=[];
- let selectedStand,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
+ let selectedStand,fieldMode=false,data,city=0,sector=0,tab=0,firm=0,busy=false,last=0,pending,syncAfterError=false;
  let ownerEquipmentLastRead=-Infinity,ownerEquipSeen=false;
  const ownerLease=createOwnerEquipmentLease({now:()=>performance.now(),hidden:()=>document.hidden,storage:()=>world63OwnerPlay?sessionStorage:null});
  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
@@ -356,6 +356,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(document.hidden){resetPersonalView();if(dialog.open&&tab===3)render()}
   });
  }
+ let municipalDutySnapshot=null;
  let currentListing=null;
  function clearListing(){
   currentListing?.node.remove();
@@ -363,6 +364,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function resetPersonalView(){
   clearListing();
+  municipalDutySnapshot=null;
   journal?.reset();
   officialShelf={state:'idle'};
   body.querySelector('[data-personal-shelf]')?.remove();
@@ -505,6 +507,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ async function loadMunicipalDuty(selectedCity,scope){
+  if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
+  const ticket={city:selectedCity,scope,state:'loading',report:municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot.report:null};
+  municipalDutySnapshot=ticket;render();
+  try{
+   const response=await fetch(endpoint+'?feed=municipal-duty&city='+encodeURIComponent(selectedCity),{credentials:'same-origin',cache:'no-store',headers:occupationHeaders,signal:AbortSignal.timeout(8000)});
+   const body=await readSocietyResponse(response);
+   if(municipalDutySnapshot!==ticket)return;
+   if(!response.ok||body?.municipalDutyCoverage?.city!==selectedCity){ticket.state='error';ticket.report=null;}
+   else{ticket.state='ready';ticket.report=body.municipalDutyCoverage;}
+  }catch{if(municipalDutySnapshot===ticket){ticket.state='error';ticket.report=null}}
+  if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
+ }
  function render(){
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
@@ -654,6 +669,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
    if(world63OwnerPlay)el(intro,'p',titleLabel(car));
    displayCar(intro,car.model);
+   const wet=car.waterIncident;
+   if(world63OwnerPlay&&wet&&['wading','stalled','rescue-requested'].includes(wet.stage)){
+    el(intro,'p',wet.stage==='rescue-requested'?'待实际救援 · 车辆仍停在原水域':'车辆涉水 · 已停驶，保留真实耐久损失');
+    el(intro,'p','请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
+    if(wet.stage!=='rescue-requested')button(intro,'申请车辆水域救援',async()=>{
+     const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;
+     const result=await sync({type:'vehicleWater',op:'requestRescue',plate:car.plate,purchased:car.purchased,revision:wet.revision,scope});
+     if(result?.error)notice.textContent=result.error;
+    },data.paused);
+    button(intro,'导航至入水干岸',()=>{dialog.close();dispatchCar(car.model)});
+    return
+   }
    if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
     official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
    }));
@@ -940,7 +967,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(details,'p','当前保管：'+industries[q.item].product+' · 归还时请在「善意行动」选择出借者。');
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
-   farmPanel({city,data,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,reading:()=>busy,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
+   farmPanel({city,data,fieldMode,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,reading:()=>busy,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
    const roomInfo=home=>{
     const unit=unitAt?.(home);
@@ -1140,7 +1167,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }));
    else button(r,'前往'+s.place,()=>visit(city,sector));
    if(tab===1){
-    if(world63OwnerPlay&&sector===0){const snap=data,scope=visualReturnScope,selectedCity=city;municipalPanel({data:snap,city:selectedCity,scope,card,el,button,sync,visit,current:()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy})}
+    if(world63OwnerPlay&&sector===0){
+     const snap=data,scope=visualReturnScope,selectedCity=city,current=()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy;
+     const saved=municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot:null;
+     if(municipalPanel({data:snap,city:selectedCity,scope,card,el,button,sync,visit,current,dutyCoverage:saved,refreshDutyCoverage:()=>loadMunicipalDuty(selectedCity,scope)})&&!saved&&scope)
+      queueMicrotask(()=>{if(current()&&!(municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope))void loadMunicipalDuty(selectedCity,scope)});
+    }
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);
@@ -1515,7 +1547,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    readSceneOnWake()
   }
  }
- function open(c,k,index,section=1,stand){
+ function open(c,k,index,section=1,stand,outdoor=false){
+  fieldMode=outdoor===true;
   resetPersonalView();
   selectedStand=stand;
   if(section===12)associationPage.index=2;
@@ -1528,7 +1561,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);sync()
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
- citySelect.onchange=()=>{selectedStand=undefined;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
+ citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
  [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  document.querySelector('#civic').onclick=()=>open();
  document.addEventListener('visibilitychange',()=>{

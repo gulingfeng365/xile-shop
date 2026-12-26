@@ -65,6 +65,10 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
   if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
    throw new RuleError('请核对农场权限与当前角色');
+  if(command?.type==='vehicleWater'){
+   const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;
+   if(!scope||scope!==command.scope)throw new RuleError('请核对正式角色及登记车辆');
+  }
   if(municipalAction(command)){
    if(!env[existingWorld63])throw new RuleError('本环境未开放市政正式窗口');
    const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
@@ -118,6 +122,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(rotation.rotated)continue;
     }
     let at,peers;
+    if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     if(command.type==='highwayJourney')at=await query("SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.angle') AS heading FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?",user,Date.now()-5000).first();
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
     if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){

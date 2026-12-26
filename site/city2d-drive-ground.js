@@ -1,25 +1,140 @@
-import {national} from './city2d-grid.js';
+import {national,pixelsPerKm} from './city2d-grid.js';
+import {inland,project} from './city2d-nation.js';
+import {land} from './city2d-nation-data.js';
 import {cameraGroundFixtures} from './city2d-junction.js';
 import {inside,parkLakeSurface,streetFixtureBoxes} from './city2d-geometry.js';
 import {onRoad,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
 import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
-const tileWater=(tile)=>tile?.water||(tile?.lake?parkLakeSurface:null);
+// Water and bridge footprints match the painted map; road stripes alone
+// cannot confer bridge authority. Park paths (including its wooden footbridge)
+// are not driveable bridges. Only the explicitly drawn canal/harbor decks are.
+const tileWater=tile=>tile?.lake?(tile.water??parkLakeSurface):tile?.water;
+function waterRects(tile){
+ if(!tile||tile.lake)return [];
+ const list=[];
+ if(tile.place?.canal)list.push(...(tile.place.promenade?[[0,0,840,87]]:[[0,0,339,87],[501,0,339,87]]));
+ // The animated surf uses 156+13+5 as its maximum shoreline.
+ if(tile.harbor&&!tile.place)list.push([0,0,365,174],[475,0,365,174]);
+ if(tile.portBasin)list.push([531,537,309,146]);
+ return list
+}
+function paintedBridge(tile,u,v){
+ if(!tile||tile.lake)return false;
+ const x=u-tile.x,y=v-tile.y;
+ return !!(tile.place?.canal&&!tile.place.promenade&&x>=339&&x<=501&&y>=0&&y<=97||
+    tile.harbor&&!tile.place&&x>=365&&x<=475&&y>=0&&y<=335)
+}
 export const driveWater=(tile,u,v)=>{
- const water=tileWater(tile);
- if(!water||![u,v].every(Number.isFinite))return false;
- const x=u-tile.x,y=v-tile.y,[cx,cy,rx,ry]=water;
- return rx>0&&ry>0&&((x-cx)/rx)**2+((y-cy)/ry)**2<1;
+ if(!tile||![u,v].every(Number.isFinite))return false;
+ const x=u-tile.x,y=v-tile.y,water=tileWater(tile);
+ if(water){
+  const [cx,cy,rx,ry]=water;
+  if(rx>0&&ry>0&&((x-cx)/rx)**2+((y-cy)/ry)**2<=1)return true
+ }
+ if(waterRects(tile).some(([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h))return true;
+ return national&&Number.isSafeInteger(tile.key)&&tile.zone==='coast'&&!paintedBridge(tile,u,v)&&!inland(...project(u,v))
 };
+function rectHits(body,tile,rect){
+ const [l,t,w,h]=rect,{x,y,c,s,L,W}=body,dx=tile.x+l+w/2-x,dy=tile.y+t+h/2-y;
+ return Math.abs(dx*c+dy*s)<=L+w/2*Math.abs(c)+h/2*Math.abs(s)&&
+  Math.abs(-dx*s+dy*c)<=W+w/2*Math.abs(s)+h/2*Math.abs(c)&&
+  Math.abs(dx)<=w/2+L*Math.abs(c)+W*Math.abs(s)&&Math.abs(dy)<=h/2+L*Math.abs(s)+W*Math.abs(c)
+}
+function ellipseHits(body,tile,water,corners){
+ if(!water)return false;
+ const [ox,oy,rx,ry]=water,{x,y,c,s,L,W}=body;
+ if(!(rx>0&&ry>0))return false;
+ const a=tile.x+ox,b=tile.y+oy,dx=a-x,dy=b-y;
+ if(Math.abs(dx*c+dy*s)<=L&&Math.abs(-dx*s+dy*c)<=W)return true;
+ const vertices=corners.map(([px,py])=>[(px-a)/rx,(py-b)/ry]);
+ for(let i=0;i<4;i++){
+  const [px,py]=vertices[i],[qx,qy]=vertices[(i+1)%4],vx=qx-px,vy=qy-py;
+  const f=Math.max(0,Math.min(1,-(px*vx+py*vy)/(vx*vx+vy*vy||1)));
+  if((px+f*vx)**2+(py+f*vy)**2<=1)return true;
+ }
+ return false
+}
+const shoreEdges=land.flatMap(p=>p.flatMap(r=>r.map((a,i)=>[a,r[(i+1)%r.length]].map(([x,y])=>[x*pixelsPerKm,y*pixelsPerKm]))));
+function clipBody(body,a,b){
+ const {x,y,c,s,L,W}=body,p=[(a[0]-x)*c+(a[1]-y)*s,-(a[0]-x)*s+(a[1]-y)*c],
+  q=[(b[0]-x)*c+(b[1]-y)*s,-(b[0]-x)*s+(b[1]-y)*c];
+ let lo=0,hi=1;
+ for(let i=0;i<2;i++){const d=q[i]-p[i],limit=i?W:L;
+  if(Math.abs(d)<1e-10){if(Math.abs(p[i])>limit)return null;continue}
+  let u=(-limit-p[i])/d,v=(limit-p[i])/d;if(u>v)[u,v]=[v,u];
+  lo=Math.max(lo,u);hi=Math.min(hi,v);if(lo>hi)return null
+ }
+ return [lo,hi]
+}
+// Exact oriented rectangular hull against local ellipse/rectangle water and
+// every polygon boundary crossed by the hull. The small national shoreline
+// contains only 56 vertices; bbox rejection avoids most segment transforms.
+export function waterHullClear(world,model,u,v,a){
+ const [L,W]=model??[],c=Math.cos(a),s=Math.sin(a);
+ if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return false;
+ const body={x:u,y:v,c,s,L,W};
+ const corners=[[-L,-W],[L,-W],[L,W],[-L,W]].map(([i,j])=>[u+i*c-j*s,v+i*s+j*c]);
+ const wx=Math.abs(c)*L+Math.abs(s)*W,wy=Math.abs(s)*L+Math.abs(c)*W;
+ const tiles=new Set();
+ for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
+  const tile=world.at(x,y);if(!tile)return false;tiles.add(tile)
+ }
+ for(const tile of tiles){
+  if(ellipseHits(body,tile,tileWater(tile),corners)||waterRects(tile).some(rect=>rectHits(body,tile,rect)))return false
+ }
+ // Artificial unit fixtures use small worlds. The formal world is nationwide.
+ if(national&&world.w>1000000){
+  const isBridge=(x,y)=>paintedBridge(world.at(x,y),x,y);
+  if(corners.some(([x,y])=>!inland(...project(x,y))&&!isBridge(x,y)))return false;
+  for(const [p,q] of shoreEdges){
+   if(Math.max(p[0],q[0])<u-wx||Math.min(p[0],q[0])>u+wx||
+      Math.max(p[1],q[1])<v-wy||Math.min(p[1],q[1])>v+wy)continue;
+   const cut=clipBody(body,p,q);if(!cut)continue;
+   // An authorized bridge must cover the complete intersecting shore span.
+   if(![cut[0],(cut[0]+cut[1])/2,cut[1]].every(f=>isBridge(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f)))return false
+  }
+ }
+ return true
+}
+// Presence is not a movement grant. For closely spaced continuous road
+// samples also reject a swept hull intersection, including turning.
+// Server-side conservative footprint on the exact mapped static parcels.
+// Keep all painted solid boxes and lamp bases; no water geometry is an
+// implicit solid here because only an authenticated incident calls it.
+export function clearWaterAdmissionHull(world,model,u,v,a){
+ const [L,W]=model??[],c=Math.cos(a),s=Math.sin(a);
+ if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return false;
+ const wx=Math.abs(c)*L+Math.abs(s)*W,wy=Math.abs(s)*L+Math.abs(c)*W;
+ const body={x:u,y:v,c,s,L,W},tiles=new Set();
+ for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
+  if(x<20||x>world.w-20||y<world.top+20||y>world.h-20)return false;
+  const tile=world.at(x,y);if(!tile)return false;tiles.add(tile)
+ }
+ for(const tile of tiles){
+  const boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(q=>q.base)];
+  if(boxes.some(box=>Array.isArray(box)&&box.length>=4&&rectHits(body,tile,box)))return false
+ }
+ return true
+}
+export function waterSweepClear(world,model,from,to){
+ if(!waterHullClear(world,model,to.x,to.y,to.angle))return false;
+ if(!from||![from.x,from.y,from.angle].every(Number.isFinite))return true;
+ const d=Math.hypot(to.x-from.x,to.y-from.y),turn=Math.atan2(Math.sin(to.angle-from.angle),Math.cos(to.angle-from.angle));
+ if(d>4000)return false; // stale or implausibly far continuous local sample; reconnect first
+ const n=Math.max(1,Math.ceil(d/4),Math.ceil(Math.abs(turn)/.025));
+ for(let i=1;i<n;i++){const f=i/n;if(!waterHullClear(world,model,from.x+(to.x-from.x)*f,from.y+(to.y-from.y)*f,from.angle+turn*f))return false}
+ return true
+}
 
 export const driveSurface=(tile,u,v)=>{
  if(!tile)return null;
  // Lake tiles still carry the surrounding streets. Returning null for the
  // whole park made hull probes fail on the neighbouring block, so cars
  // snagged at the shared road edge even while their centre was still paved.
- if(onRoad(tile,u,v))return 'paved';
  if(driveWater(tile,u,v))return null;
+ if(onRoad(tile,u,v))return 'paved';
  const x=u-tile.x,y=v-tile.y,center=(tile.dy||0)+280;
  // A raised rail reservation or divided express median is not a low curb.
  // Keep the shared civic bus/tram clearance contract; its geometry is certified.
@@ -69,23 +184,23 @@ export function streetDriveBoxes(tile){
  driveBoxesByTile.set(tile,{source:boxes,stamp,refs:boxes.map(copyFixture),bases:lamps.map(p=>copyFixture(p.base)),boxes:result});
  return result
 }
-function probeGround(world,x,y){
+function probeGround(world,x,y,allowWater=false){
  if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return null;
  const tile=world.at(x,y);
+ if(allowWater&&driveWater(tile,x,y))return tile;
  if(!driveSurface(tile,x,y))return null;
- // Off-road water stays blocked. Lake-road corridors remain paved so a hull
- // can finish crossing the shared edge instead of catching on the shoreline.
- if(driveWater(tile,x,y)&&!onRoad(tile,x,y))return null;
+ // Exact water footprint is tested for the full hull below.
+ if(driveWater(tile,x,y))return null;
  return tile
 }
-function sampleHull(world,model,u,v,a,collect=false){
+function sampleHull(world,model,u,v,a,collect=false,allowWater=false){
  const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;
- if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0)return null;
+ if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0||(!allowWater&&!waterHullClear(world,model,u,v,a)))return null;
  // Ground can retain the existing curb clearance. Solid props use the whole
  // vehicle footprint; a narrow post needn't coincide with a fixed probe.
  const safeLong=Math.max(0,length-5),safeSide=Math.max(0,half-6);
  for(const i of [-safeLong,0,safeLong])for(const j of [-safeSide,0,safeSide])
-  if(!probeGround(world,u+i*c-j*s,v+i*s+j*c))return null;
+  if(!probeGround(world,u+i*c-j*s,v+i*s+j*c,allowWater))return null;
  const wx=Math.abs(c)*length+Math.abs(s)*half,wy=Math.abs(s)*length+Math.abs(c)*half;
  const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=new Set();
  for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
@@ -103,6 +218,23 @@ function sampleHull(world,model,u,v,a,collect=false){
 }
 export function clearDriveHull(world,model,u,v,heading){
  return sampleHull(world,model,u,v,heading)!==null
+}
+// Only the formal manual water incident command may use this solid-ground hull.
+// Road planners and ordinary traffic keep clearDriveHull with the water guard.
+export function clearManualWaterHull(world,model,u,v,heading){
+ return sampleHull(world,model,u,v,heading,false,true)!==null
+}
+// A stalled driver may step out through an adjacent real side door (including
+// shallow water). No shore teleport; if both doors are blocked, remain seated.
+export function vehicleWaterExitPoint(pose,model,passable,entry){
+ const [length,half]=model??[],{x,y,heading}=pose??{};
+ if(![length,half,x,y,heading].every(Number.isFinite)||half<=0||typeof passable!=='function')return null;
+ const d=Math.max(35,half+9),result=[];
+ for(const side of [-1,1]){
+  const u=x-side*d*Math.sin(heading),v=y+side*d*Math.cos(heading);
+  if([.25,.5,.75,1].every(f=>passable(x+(u-x)*f,y+(v-y)*f)))result.push({x:u,y:v,side});
+ }
+ return result.sort((a,b)=>Math.hypot(a.x-(entry?.x??x),a.y-(entry?.y??y))-Math.hypot(b.x-(entry?.x??x),b.y-(entry?.y??y)))[0]??null
 }
 
 // Driving assists validate every small movement and turn, including the

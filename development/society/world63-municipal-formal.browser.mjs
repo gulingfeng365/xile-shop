@@ -1,3 +1,4 @@
+import {wards} from '../../site/city2d-atlas.js';
 // Local browser candidate: actual UI DOM + real formal model action fixture.
 // A test role selector exists ONLY on this localhost test server.
 import {create,act} from './model.mjs';
@@ -5,7 +6,7 @@ import {municipalView} from './world63-municipal-formal.mjs';
 import {createServer} from 'node:http';import {spawn} from 'node:child_process';import {readFileSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import assert from 'node:assert/strict';
 const now=10000000,city=1,scope='b'.repeat(64),room='district-1-0:1';
 const s=create(now),fresh=id=>({cid:'fixture-formal-'+id,generation:1,energy:80,bag:{},firm:null,role:null,xp:{},work:null,suspended:false,review:[],history:[]});
-s.people={resident:{...fresh('r'),homeTitle:{city,unit:'fixture-registered-home'}},clerk:{...fresh('c'),firm:12,role:1,work:{done:false,offSite:false,last:now,elapsed:100}},outsider:fresh('o')};s.firms[12].staff=['clerk'];
+s.people={resident:{...fresh('r'),homeRevision:1,homeTitle:{city,unit:wards.findIndex(x=>x.city===city),serial:1,paid:120}},clerk:{...fresh('c'),firm:12,role:1,work:{done:false,offSite:false,last:now,elapsed:100}},outsider:fresh('o')};s.firms[12].staff=['clerk'];
 const html=`<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><main id="root"></main><pre id="result">RUNNING</pre><script type="module">
 import {municipalPanel} from '/panel.js';
 const root=document.querySelector('main'),result=document.querySelector('#result'),scope='${scope}',city=1;let role='resident',steps=[];
