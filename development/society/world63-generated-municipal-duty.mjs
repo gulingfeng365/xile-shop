@@ -107,3 +107,41 @@ export async function issueGeneratedMunicipalRelease(db,q,authority){
   return issue(db,q,p,m,'leave',{assignmentId:p.assignmentId});
  }catch{return fail('generated-release-unavailable')}
 }
+// Bounded municipal read consumption: current actual posted supplementary
+// shifts only; no public CID, ordinal, receipt, coordinates or owner identity.
+export async function readCurrentGeneratedMunicipalPosts(db,q,{readLatestMotionReceiptId,readVerifiedMotion}={},authority){
+ if(authority!==generatedMunicipalDutyAuthority||!key(q?.epochId)||!nat(q.epochAt)||!pos(q.worldVersion)||!nat(q.worldMs)||!nat(q.city)||q.city>=63)return null;
+ try{
+  if(!(await get(db,headSQL,q.worldVersion,q.worldMs,q.epochId,q.epochAt)))return null;
+  const raw=await get(db,"SELECT body FROM society_entities WHERE kind='firms' AND entity_id=?",String(q.city*12)),f=parse(raw?.body);
+  if(!f||f.sector!==0||f.city!==q.city)return null;
+  const all=f.formalPopPosts??[];
+  if(!Array.isArray(all)||all.length>128)return null;
+  const posts=all.filter(p=>p.shiftStart<=q.worldMs&&q.worldMs<p.shiftEnd);
+  if(posts.length>2||new Set(posts.map(p=>p.siteId)).size!==posts.length)return null;
+  const slots=[];
+  for(const j of posts){
+   const row={roleKey:j.roleKey,identity:'unverified',employment:'unknown',attendance:'unknown',confirmedOnDuty:null};
+   const arg={...q,ordinal:j.ordinal,rangeApprovalId:j.rangeApprovalId,employerUid:j.employerUid,postReceipt:j.requestId},p=await readPost(db,arg);
+   if(!p){slots.push(row);continue;}
+   const admitted=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:j.ordinal},generatedAdmissionAuthority);
+   if(!admitted?.formalRangeAdmitted){slots.push(row);continue;}
+   row.identity=admitted.materialized?'materialized':'range-admitted';row.employment=admitted.materialized?'not-appointed':'no-verified-appointment';
+   const a=admitted.current?.occupation,d=admitted.current?.attendance;
+   if(a?.assignmentId!==p.assignmentId||a?.employerId!==p.employerId){slots.push(row);continue;}
+   row.employment='appointed';row.attendance='no-attendance-receipt';
+   if(d?.assignmentId===p.assignmentId&&d.siteId===p.station.id&&key(d.proofReceipt)&&pos(d.revision)&&nat(d.worldMs)&&d.worldMs<=q.worldMs&&d.worldMs>=p.post.shiftStart){
+    row.attendance=d.duty==='on-duty'?'recorded-on-duty-location-unknown':d.duty==='off-duty'?'recorded-off-duty':'unknown';
+    if(d.duty==='on-duty'&&typeof readLatestMotionReceiptId==='function'&&typeof readVerifiedMotion==='function'){
+     const motionScope={epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,worldMs:q.worldMs,populationReference:admitted.populationReference,cid:admitted.registeredCid,generation:admitted.registeredGeneration,assignmentId:p.assignmentId,siteId:p.station.id};
+     const receiptId=await readLatestMotionReceiptId(motionScope);
+     const m=key(receiptId)?await readVerifiedMotion({...motionScope,receiptId}):null;
+     if(m&&Object.entries(motionScope).every(([k,v])=>m[k]===v)&&m.receiptId===receiptId&&m.source==='authoritative-scene'&&m.committed===true&&m.collisionVerified===true&&m.room===p.space.room&&pos(m.sceneRevision)&&eq(m.position,p.station.position)&&admitted.current?.lifeState!=='incapacitated'){row.attendance='confirmed-at-workstation';row.confirmedOnDuty=true;}
+    }
+   }
+   slots.push(row);
+  }
+  if(!(await get(db,headSQL,q.worldVersion,q.worldMs,q.epochId,q.epochAt)))return null;
+  return {slots,verifiedAtWorkstation:slots.filter(x=>x.confirmedOnDuty===true).length,actualGeneratedNpcOnDuty:null};
+ }catch{return null}
+}

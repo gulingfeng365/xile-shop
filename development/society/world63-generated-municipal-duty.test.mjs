@@ -9,7 +9,7 @@ import {workplaceSpace,workplaceRoute} from './world63-workplace-space.mjs';
 import {generatedAdmissionAuthority as A,describeGeneratedAdmissionApproval,activateGeneratedAdmission,readGeneratedAdmission,flattenGeneratedAdmissionRanges} from './world63-pop-formal-generated-admission.mjs';
 import {sweepGeneratedAdmission} from './world63-pop-formal-generated-admission-sweep.mjs';
 import {formalPopDurableAuthority as D,readFormalPopMember,readFormalPopDurableCounts} from './world63-pop-formal-durable.mjs';
-import {generatedMunicipalDutyAuthority as G,issueGeneratedMunicipalAppointment,issueGeneratedMunicipalAttendance,issueGeneratedMunicipalRelease} from './world63-generated-municipal-duty.mjs';
+import {generatedMunicipalDutyAuthority as G,issueGeneratedMunicipalAppointment,issueGeneratedMunicipalAttendance,issueGeneratedMunicipalRelease,readCurrentGeneratedMunicipalPosts} from './world63-generated-municipal-duty.mjs';
 const epochId='national-initial-world.formal.v2',epochAt=1700000000000,now=epochAt+1000,approvalId='fixture-only-600k',scope={epochId,epochAt};
 const api='/api/world/world63/society',base='https://fixture-generated-municipal.invalid';
 test('actual signed formal manager position, generated range materialize only with independent eligibility, actual worksite walk in/out, durable release',async t=>{
@@ -52,11 +52,14 @@ test('actual signed formal manager position, generated range materialize only wi
  const moveWorld=t=>{clock=t;raw.prepare("UPDATE society_world SET version=version+1, body=json_set(body,'$.now',?)").run(t)};
  const map=expand(region(simulate(0)),0,()=>{}),space=workplaceSpace(map,'district-0-0',1),station=space.stations.find(x=>x.key==='base-1');
  const steps=route=>{const out=[route.pts[0]];for(let i=1;i<route.pts.length;i++){const a=route.pts[i-1],b=route.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/16));for(let j=1;j<=n;j++)out.push(j===n?b:[a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}return out};
- function motion(on){const route=workplaceRoute(map,{plotId:'district-0-0',floor:1,from:{room:space.room,position:on?space.landing:station.position},target:on?station.id:'exit',others:[]});assert.ok(route);const all=steps(route),points=on?all.slice(-4):all.slice(0,4),walked=points.slice(1).reduce((n,b,i)=>n+Math.hypot(b[0]-points[i][0],b[1]-points[i][1]),0);
+ function motion(on){const route=workplaceRoute(map,{plotId:'district-0-0',floor:1,from:{room:space.room,position:on?space.landing:station.position},target:on?station.id:'exit',others:[]});assert.ok(route);const all=steps(route),moved=all.findIndex((v,i)=>i>0&&Math.hypot(v[0]-all[0][0],v[1]-all[0][1])>=20),points=on?all.slice(-4):all.slice(0,moved+1),walked=points.slice(1).reduce((n,b,i)=>n+Math.hypot(b[0]-points[i][0],b[1]-points[i][1]),0);
  return {...scope,source:'authoritative-scene',committed:true,collisionVerified:true,pathVerified:true,populationReference:m.populationReference,cid:m.registeredCid,generation:m.registeredGeneration,worldVersion:v(),worldMs:clock,fromWorldMs:clock-5000,assignmentId:j.assignmentId,siteId:station.id,room:space.room,receiptId:on?'actual-arrive':'actual-leave',sceneRevision:v(),mode:'walk',points,from:points[0],position:points.at(-1),walked};}
  moveWorld(shiftStart+1000);const arrive=motion(true);
  assert.equal((await issueGeneratedMunicipalAttendance(db,{...q(),duty:'on-duty',motionReceiptId:arrive.receiptId},{readVerifiedMotion:async()=>({...arrive,cid:'wrong'})},G)).ok,false);
  const on=await issueGeneratedMunicipalAttendance(db,{...q(),duty:'on-duty',motionReceiptId:arrive.receiptId},{readVerifiedMotion:async()=>arrive},G);assert.equal(on.ok,true,JSON.stringify(on));assert.equal(on.member.current.attendance.duty,'on-duty');
+ const publicRead=await readCurrentGeneratedMunicipalPosts(db,q(),{},G);assert.equal(publicRead.slots[0].attendance,'recorded-on-duty-location-unknown');assert.equal(publicRead.verifiedAtWorkstation,0);assert.equal(publicRead.actualGeneratedNpcOnDuty,null);
+ const actual=await readCurrentGeneratedMunicipalPosts(db,q(),{readLatestMotionReceiptId:async()=>arrive.receiptId,readVerifiedMotion:async()=>arrive},G);assert.equal(actual.slots[0].attendance,'confirmed-at-workstation');assert.equal(actual.verifiedAtWorkstation,1);assert.ok(!JSON.stringify(actual).includes(m.registeredCid));
+ 
  moveWorld(shiftEnd+1000);assert.equal((await issueGeneratedMunicipalRelease(db,q(),G)).ok,false);const leave=motion(false);
  const off=await issueGeneratedMunicipalAttendance(db,{...q(),duty:'off-duty',motionReceiptId:leave.receiptId},{readVerifiedMotion:async()=>leave},G);assert.equal(off.ok,true,JSON.stringify(off));assert.equal(off.member.current.attendance.duty,'off-duty');
  const released=await issueGeneratedMunicipalRelease(db,q(),G);assert.equal(released.ok,true,JSON.stringify(released));assert.equal(released.member.current.occupation,null);
