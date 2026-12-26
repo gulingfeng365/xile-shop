@@ -124,10 +124,23 @@ export function simulateCatalogDemand(state,demand,{worldMs,planMarket,maxEvents
  sum(Object.values(g.counts))!==before.population||before.counts.unemployed-g.counts.unemployed!==sum(matches.map(x=>x.count)))return deny('population-conservation-failed');
  const report=occupationKeys.map(({sector,roleKey})=>{
   const rows=demand.units.filter(u=>u.sector===sector).flatMap(u=>u.roles.filter(x=>x.roleKey===roleKey));
-  const beforeJobs=start.career.employers.find(e=>e.sector===sector)?.careerRoles?.[roleKey]?.capacity??null;
-  return {sector,roleKey,approvedModelDemand:sum(rows.map(x=>x.quantity)),modelJobsBefore:beforeJobs,projectedPlacements:sum(matches.filter(m=>m.sector===sector&&m.roleKey===roleKey).map(m=>m.count)),confirmedFormalWorkers:null};
+  const beforeRole=start.career.employers.find(e=>e.sector===sector)?.careerRoles?.[roleKey]??null;
+  const afterRole=next.career.employers.find(e=>e.sector===sector)?.careerRoles?.[roleKey]??null;
+  const def=occupationRole({sector},roleKey,additionalOccupationCatalog);
+  const eligible=rows.length?sum(start.career.cohorts.filter(c=>{
+   const m=start.metadata.find(x=>x.cohortId===c.id);
+   return m?.memberKeys===null&&!(m.schooling?.state==='enrolled'&&m.schooling.mode==='full-time')&&c.status==='unemployed'&&c.job===null&&
+    m.ageAnchor+Math.floor((worldMs-m.anchorWorldMs)/(365*86400000))===c.age&&
+    rows.some(q=>c.age>=Math.max(start.career.workingAge,q.minAge,beforeRole?.minAge??0)&&c.age<start.career.retirementAge&&
+      c.education>=Math.max(q.minEducation,beforeRole?.minEducation??0)&&c.experience>=Math.max(q.minExperience,beforeRole?.minExperience??0,def?.requires??0)&&
+      c.minWage<=q.wage&&[...(beforeRole?.certificates??[]),...q.certificates].every(x=>c.certificates.includes(x)));
+  }).map(c=>c.count)):null;
+  return {sector,roleKey,approvedModelDemand:rows.length?sum(rows.map(x=>x.quantity)):null,
+   approvedWageOffers:rows.length?[...new Set(rows.map(x=>x.wage))]:null,eligibleAnonymousBefore:eligible,
+   modelJobsBefore:beforeRole?.capacity??null,modelJobsAfter:afterRole?.capacity??null,modelVacanciesBefore:beforeRole?.openings??null,modelVacanciesAfter:afterRole?.openings??null,
+   projectedPlacements:sum(matches.filter(m=>m.sector===sector&&m.roleKey===roleKey).map(m=>m.count)),confirmedFormalWorkers:null};
  });
- for(const u of demand.units){const rem=remaining.get(u.id);units.push({unit:u.id,projectedSeats:u.seats-rem.seats,projectedNextShiftCost:u.available-rem.budget,unallocatedBudget:rem.budget,remainingSeats:rem.seats})}
+ for(const u of demand.units){const rem=remaining.get(u.id);units.push({unit:u.id,sector:u.sector,sharedApprovedSeats:u.seats,conservativeWageBudget:u.available,projectedSeats:u.seats-rem.seats,projectedNextShiftCost:u.available-rem.budget,unallocatedBudget:rem.budget,remainingSeats:rem.seats})}
  return {ok:true,formal:false,synthetic:true,commitAllowed:false,projectionOnly:true,sourceRevision:state.revision,quoteRevision:demand.quoteRevision,quoteEpoch:demand.quoteEpoch,
   projectedPlacements:sum(matches.map(x=>x.count)),formalWorkersChanged:0,paid:0,modelPopulationDelta:0,roles:report,units,matches,eventsLimitReached:matches.length===maxEvents,scenarioState:next};
 }
