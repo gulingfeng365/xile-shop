@@ -123,5 +123,8 @@
   "deltaUtf8Sha256": "d8f328be305f1a6a19ab127838feb04f1724e6483bca44b376a9abd0908315b6",
   "deltaLength": 426472,
   "officialDeployment": false,
-  "browserEvidence": "pending"
+  "browserEvidence": "browser-proof.json",
+  "browserScope": "exact R574/R576 candidate public static assets (all 204 byte-identical), actual source-built isolated gateway authentication; exact packed R574 20-module signed GET independently passed",
+  "allNativeGeometryPassed": true,
+  "readyForRootScopedRelease": true
 }
