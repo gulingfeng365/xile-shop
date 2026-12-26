@@ -1072,6 +1072,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length);
    if(world63OwnerPlay){
+    const sanitation=data.firms[city*12+4]?.formalSanitation;
+    if(sanitation?.formal===true){
+     el(row,'p','医院公共区域义务清洁 · 待整理 '+sanitation.pending+' · 已整理 '+sanitation.completed+'（非保洁员岗位，无工资）');
+     if(sanitation.mine){
+      action(row,'完成义务清洁','clinic',{firm:city*12+4,op:'clean-finish'});
+      action(row,'取消义务清洁','clinic',{firm:city*12+4,op:'clean-cancel'});
+      el(row,'p','请在医院内实际整理两游戏分钟并走到同一房间另一处，完成耗5体力。');
+     }else action(row,'领取义务清洁','clinic',{firm:city*12+4,op:'clean-start'},sanitation.pending<=0||sanitation.claimed||(me.energy??0)<5);
+    }
+   }
+   if(world63OwnerPlay){
     el(row,'p','正式护理需先进入实际医院，费用按原银行账户扣除12联邦币。');
     const lastCare=me.formalClinicReceipts?.[0];
     if(lastCare?.formal===true&&lastCare.firmId===city*12+4)
