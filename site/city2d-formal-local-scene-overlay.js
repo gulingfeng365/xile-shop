@@ -1,4 +1,4 @@
-import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-scene-v4';
+import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=formal-scene-v5';
 const path='/api/world/world63/society?feed=formal-local-scene';
 const N=x=>Number.isSafeInteger(x)&&x>=0,S=x=>typeof x==='string'&&x.length>0&&x.length<=128;
 export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args),now=()=>performance.now()}={}){

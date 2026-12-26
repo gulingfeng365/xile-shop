@@ -245,7 +245,11 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   // road. It is never a movement/spawn proof; every model route still uses
   // verified sidewalk/public lot frontages independently.
   if(!N(city)||city>=63||!tile||tile.lake||tile.water||tile.network?.tunnel||blocker('street',row.x,row.y,map,true))return absent('verified-map-viewport-unavailable');
-  const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:first.clock.worldMs,sceneRevision:row.seen,topologyRevision};
+  // Calendar and lighting use the same authenticated world clock display offset.
+  // It is only a schedule projection; raw worldMs remains the actual receipt time.
+  const scheduleOffsetMs=authority.clock.calendar?authority.clock.calendar.displayInstantMs-authority.clock.worldMs:0;
+  if(!Number.isSafeInteger(scheduleOffsetMs)||!Number.isSafeInteger(first.clock.worldMs+scheduleOffsetMs)||first.clock.worldMs+scheduleOffsetMs<0)return absent('schedule-clock-unavailable');
+  const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:first.clock.worldMs,sceneRevision:row.seen,topologyRevision,scheduleOffsetMs};
   const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,publicVisual:true},formalPopSceneAuthority);
   if(!scene.ok)return absent(scene.code);
   const next=await db.prepare(viewportSQL).bind(user).first();
@@ -253,7 +257,7 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   const last=snapshot(next);if(!actorReady(next,user,last,Date.now())||!await lifeViewportValid(db,next,user))return absent('own-recent-viewport-unavailable');
   const nextMap=await sceneMap(next);if(!nextMap||nextMap.digest!==mapped.digest)return absent('map-topology-changed');
   const finalScope={...scope,worldVersion:next.version,worldMs:last.clock.worldMs};
-  if(Math.floor((scope.worldMs+28800000)/86400000)!==Math.floor((finalScope.worldMs+28800000)/86400000))return absent('scene-day-changed');
+  if(Math.floor((scope.worldMs+scheduleOffsetMs+28800000)/86400000)!==Math.floor((finalScope.worldMs+scheduleOffsetMs+28800000)/86400000))return absent('scene-day-changed');
   // An unrelated world version advancement is benign for a model, but a
   // resident who became materialized in the interim must be removed. The
   // bounded indexed proof never invents real movement or assigned state.
