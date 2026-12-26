@@ -1,6 +1,9 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {expand} from '../../site/city2d-roam.js';import {region,simulate} from '../../site/city2d-region.js';
+import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';
+if(!process.env.BASELINE_SITE)throw Error('BASELINE_SITE must reference exact R530 public site checkout');
+const baseline=name=>import(pathToFileURL(resolve(process.env.BASELINE_SITE,name)));
+const {expand}=await baseline('city2d-roam.js');const {region,simulate}=await baseline('city2d-region.js');
 import {districtAtKm,surveyDistrictSettlements} from './world63-pop-district-place-survey.mjs';
 import {seats} from '../../site/city2d-nation-data.js';
 const rows=JSON.parse(readFileSync(new URL('world63-pop-district-settlement-candidate.json',import.meta.url),'utf8'));
