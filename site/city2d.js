@@ -5523,7 +5523,7 @@ async function beginRegisteredParkingMotion(){
   if(!result?.me?.caravan?.vehicleParking||result.me.caravan.vehicleParking.status!=='driving'||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error(result?.error||'position');
   if(!await online.refresh()||scope!==society.visualReturnScope()||key!==drivingRegistered||!car)throw Error('position');
   registeredParkingReady=key;
- }catch(e){if(car&&key===drivingRegistered)tell('车辆可继续本次行驶；正式停车出发位置尚未核验，临时离车不能保证跨刷新。')}
+ }catch(e){if(car&&key===drivingRegistered){if(/该车位.*其他.*车辆/.test(e.message)){setCar(false,0,false,true);tell(e.message)}else tell('车辆可继续本次行驶；正式停车出发位置尚未核验，临时离车不能保证跨刷新。')}}
  finally{registeredParkingPending=false}
 }
 async function saveRegisteredParking(){
