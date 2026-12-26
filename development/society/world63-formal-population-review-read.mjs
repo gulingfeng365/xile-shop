@@ -55,18 +55,18 @@ export function createFormalPopulationReviewBatchReader({c38,populationIndexInfo
  // initial and final formal checks and one final live archive barrier.
  read.group=async(env,drafts,authority)=>{
   if(authority!==formalPopulationReviewReadAuthority||!Array.isArray(drafts)||drafts.length<2||drafts.length>3||typeof readVerifiedScopeGroup!=='function'||typeof c38?.readFormalPopIdentityBatches!=='function'||!c38.formalPopIdentityBatchAuthority)return null;
-  const scopes=await readVerifiedScopeGroup(env,drafts);if(!Array.isArray(scopes)||scopes.length!==drafts.length)return null;
+  const routeStarted=Date.now(),scopes=await readVerifiedScopeGroup(env,drafts),routeScopeMs=Math.max(0,Math.min(120000,Date.now()-routeStarted));if(!Array.isArray(scopes)||scopes.length!==drafts.length)return null;
   const qs=drafts.map((d,i)=>({...d,...scopes[i]}));if(qs.some((q,i)=>!queryOk(q)||!scopeOk(scopes[i])||!same(scopes[i],drafts[i]))||new Set(qs.map(q=>q.originDistrict)).size!==qs.length)return null;
-  let stopped=false,started=false;const queued=new Map(),resolve=new Map(),gates=qs.map((_,i)=>new Promise(r=>resolve.set(i,r)));
+  let stopped=false,started=false,groupTiming=null;const queued=new Map(),resolve=new Map(),gates=qs.map((_,i)=>new Promise(r=>resolve.set(i,r)));
   const abort=()=>{if(!stopped){stopped=true;for(const r of resolve.values())r(null)}};
   const join=(i,planned)=>{if(stopped)return Promise.resolve(null);if(queued.has(i)){abort();return gates[i]}queued.set(i,planned);
    if(queued.size===qs.length&&!started){started=true;const list=qs.map((_,i)=>queued.get(i));
-    Promise.resolve().then(()=>c38.readFormalPopIdentityBatches(env,list,c38.formalPopIdentityBatchAuthority)).then(values=>{if(!Array.isArray(values)||values.length!==qs.length||values.some(x=>x?.ok!==true))abort();else if(!stopped)for(let i=0;i<values.length;i++)resolve.get(i)(values[i])},abort)}
+    Promise.resolve().then(()=>c38.readFormalPopIdentityBatches(env,list,c38.formalPopIdentityBatchAuthority)).then(values=>{if(!Array.isArray(values)||values.length!==qs.length||values.some(x=>x?.ok!==true))abort();else if(!stopped){groupTiming=values.phaseTimings;for(let i=0;i<values.length;i++)resolve.get(i)(values[i])}},abort)}
    return gates[i]
   };
   for(let i=0;i<qs.length;i++)groupRequests.set(qs[i],{scope:scopes[i],join:planned=>join(i,planned)});
   try{const values=await Promise.all(qs.map(q=>Promise.resolve(read(env,q,authority)).then(v=>{if(!v?.ok)abort();return v},()=>{abort();return no('group-lane-unverified')})));
-   return !stopped&&values.every(v=>v?.ok===true)?values:null
+   if(stopped||!values.every(v=>v?.ok===true))return null;const phaseTimings={routeScopeMs};for(const k of ["contextClockMs","bridgeMs","localPinMs","initialScopeQueueMs","initialScopeMs","privateGroupQueueMs","privateGroupMs","privateArchiveMs","privateCatalogMs","privateTotalMs","initialCollisionQueueMs","initialCollisionMs","finalArchiveMs","finalCheckpointQueueMs","finalCheckpointMs","formalGroupTotalMs"]){const v=groupTiming?.[k];if(Number.isSafeInteger(v)&&v>=0&&v<=120000)phaseTimings[k]=v}if(typeof groupTiming?.bridgeCold==='boolean')phaseTimings.bridgeCold=groupTiming.bridgeCold;Object.defineProperty(values,'phaseTimings',{value:Object.freeze(phaseTimings),enumerable:false});return values
   }finally{for(const q of qs)groupRequests.delete(q)}
  };
  return Object.freeze(read)
