@@ -16,32 +16,34 @@ async function worldScope(db){const e=await get(db,epochSQL),w=await get(db,"SEL
 // Exact bounded closure from the private ordinal reader; check both boundary
 // neighbours, actual source indexes, and signed bidirectional identities.
 // No guessing that nearby formal ordinals belong to the same household.
-export async function closeVerifiedC38Household({bridge,readSource,summary,formalOrdinal,worldMs,readAdmission}={},authority){
- if(authority!==initialC38HouseholdAuthority||!bridge?.lookup||typeof readSource!=='function'||typeof readAdmission!=='function'||!N(formalOrdinal)||formalOrdinal<1||formalOrdinal>25000000||!N(worldMs)||!summary||!H.test(summary.manifestId)||!N(summary.sourceCutoffWorldMs))return null;
- try{const anchor=await bridge.lookup({formalOrdinal},identityBridgeAuthority);if(!anchor?.admitted||anchor.manifestId!==summary.manifestId||anchor.formalOrdinal!==formalOrdinal||!N(anchor.sourceOrdinal)||anchor.sourceOrdinal<1||anchor.sourceOrdinal>25000000)return null;
+export async function closeVerifiedC38Household({bridge,readSource,summary,formalOrdinal,worldMs,readAdmission,diagnostic=()=>{}}={},authority){
+ const reject=stage=>{if(typeof diagnostic==='function')diagnostic(stage);return null};
+ if(authority!==initialC38HouseholdAuthority||!bridge?.lookup||typeof readSource!=='function'||typeof readAdmission!=='function'||!N(formalOrdinal)||formalOrdinal<1||formalOrdinal>25000000||!N(worldMs)||!summary||!H.test(summary.manifestId)||!N(summary.sourceCutoffWorldMs))return reject('invalid-closure-input');
+ try{const anchor=await bridge.lookup({formalOrdinal},identityBridgeAuthority);if(!anchor?.admitted||anchor.manifestId!==summary.manifestId||anchor.formalOrdinal!==formalOrdinal||!N(anchor.sourceOrdinal)||anchor.sourceOrdinal<1||anchor.sourceOrdinal>25000000)return reject('anchor-bridge-read');
   const source=async n=>n<1||n>25000000?null:await readSource(n,summary.sourceCutoffWorldMs),a=await source(anchor.sourceOrdinal);
-  if(!a||a.ordinal!==anchor.sourceOrdinal||a.uid!==anchor.sourcePn||!N(a.profile?.householdIndex))return null;const head=a.profile.householdIndex,ref='c38:'+summary.sourceCatalogManifest+':'+head;if(anchor.sourceHouseholdReference!==ref)return null;
-  let lo=a.ordinal,hi=a.ordinal;for(let i=0;i<4;i++){if(lo===1)break;const r=await source(lo-1);if(!r)return null;if(r.profile.householdIndex!==head)break;lo--}for(let i=0;i<4;i++){if(hi===25000000)break;const r=await source(hi+1);if(!r)return null;if(r.profile.householdIndex!==head)break;hi++}
-  if(hi-lo+1>4)return null;for(const b of [lo-1,hi+1])if(b>=1&&b<=25000000){const r=await source(b);if(!r||r.profile.householdIndex===head)return null}
+  if(!a||a.ordinal!==anchor.sourceOrdinal||a.uid!==anchor.sourcePn||!N(a.profile?.householdIndex))return reject('anchor-source-read');const head=a.profile.householdIndex,ref='c38:'+summary.sourceCatalogManifest+':'+head;if(anchor.sourceHouseholdReference!==ref)return reject('anchor-household-reference');
+  let lo=a.ordinal,hi=a.ordinal;for(let i=0;i<4;i++){if(lo===1)break;const r=await source(lo-1);if(!r)return reject('left-neighbour-read');if(r.profile.householdIndex!==head)break;lo--}for(let i=0;i<4;i++){if(hi===25000000)break;const r=await source(hi+1);if(!r)return reject('right-neighbour-read');if(r.profile.householdIndex!==head)break;hi++}
+  if(hi-lo+1>4)return reject('household-size-limit');for(const b of [lo-1,hi+1])if(b>=1&&b<=25000000){const r=await source(b);if(!r||r.profile.householdIndex===head)return reject('household-boundary-unverified')}
   const members=[];let district=null,cohort=null;
-  for(let i=lo;i<=hi;i++){const r=await source(i);if(!r||r.ordinal!==i||r.profile.householdIndex!==head||r.profile.sourceIndex!==head+i-lo||r.profile.aliveInBaseline!==true||r.profile.cid!==r.uid)return null;
+  for(let i=lo;i<=hi;i++){const r=await source(i);if(!r||r.ordinal!==i||r.profile.householdIndex!==head||r.profile.sourceIndex!==head+i-lo||r.profile.aliveInBaseline!==true||r.profile.cid!==r.uid)return reject('source-member-integrity');
    const p=await bridge.lookup({sourcePn:r.uid},identityBridgeAuthority),back=p&&await bridge.lookup({formalOrdinal:p.formalOrdinal},identityBridgeAuthority);
-   if(!p?.admitted||p.manifestId!==summary.manifestId||p.sourceOrdinal!==i||p.sourcePn!==r.uid||p.sourceHouseholdReference!==ref||p.sourceBirthMs!==r.profile.birthMs||p.sourceAliveAtArchive!==true||p.generation!==1||!back||back.formalCid!==p.formalCid||back.sourceOrdinal!==i||back.sourcePn!==r.uid||!K(p.formalCid))return null;
+   if(!p?.admitted||p.manifestId!==summary.manifestId||p.sourceOrdinal!==i||p.sourcePn!==r.uid||p.sourceHouseholdReference!==ref||p.sourceBirthMs!==r.profile.birthMs||p.sourceAliveAtArchive!==true||p.generation!==1||!back||back.formalCid!==p.formalCid||back.sourceOrdinal!==i||back.sourcePn!==r.uid||!K(p.formalCid))return reject('bidirectional-alias-integrity');
    const adm=await readAdmission({epochId:summary.epochId,epochAt:summary.epochAt,ordinal:p.formalOrdinal}),batch=adm?.admissionSource==='first-batch-range-v1'?'first':adm?.admissionSource==='append-only-tranche-v1'?'append':null,age=ageFromC38Birth(r.profile.birthMs,worldMs);
-   if(!batch||adm.formalRangeAdmitted!==true||adm.registeredCid!==p.formalCid||adm.registeredGeneration!==1||!K(adm.rangeApprovalId)||batch==='append'&&adm.materializationOpen!==true||!N(age)||age>130)return null;
-   if(district!==null&&(district!==p.originDistrict||cohort!==batch))return null;district=p.originDistrict;cohort=batch;
+   if(!batch||adm.formalRangeAdmitted!==true||adm.registeredCid!==p.formalCid||adm.registeredGeneration!==1||!K(adm.rangeApprovalId)||batch==='append'&&adm.materializationOpen!==true||!N(age)||age>130)return reject('admission-age-integrity');
+   if(district!==null&&(district!==p.originDistrict||cohort!==batch))return reject('household-district-cohort');district=p.originDistrict;cohort=batch;
    members.push({formalOrdinal:p.formalOrdinal,formalCid:p.formalCid,generation:1,sourceOrdinal:i,ageAtInitialWorld:age,rangeApprovalId:adm.rangeApprovalId,materialized:adm.materialized===true});
   }
-  if(members.length!==hi-lo+1||!members.some(m=>m.formalOrdinal===formalOrdinal)||new Set(members.map(m=>m.formalOrdinal)).size!==members.length)return null;
+  if(members.length!==hi-lo+1||!members.some(m=>m.formalOrdinal===formalOrdinal)||new Set(members.map(m=>m.formalOrdinal)).size!==members.length)return reject('whole-household-integrity');
   const householdId='c38-initial-household-'+await bridgeHash([summary.epochId,summary.epochAt,summary.manifestId,ref]),sourceDigest=await bridgeHash({manifestId:summary.manifestId,sourceHouseholdReference:ref,district,members:members.map(({rangeApprovalId,materialized,...m})=>m)});
   return {householdId,sourceDigest,district,cohort,manifestId:summary.manifestId,memberCount:members.length,members,sourceHouseholdClosureVerified:true,currentAliveEstablished:false,initialFamilyNotPreviouslyEstablished:true};
- }catch{return null}
+ }catch{return reject('closure-exception')}
 }
-export async function readActualClosedC38Household(env,{formalOrdinal,worldMs}={},authority){
- if(authority!==initialC38HouseholdAuthority)return null;const bound=await readFormalC38Bridge(env);if(!bound)return null;const summary=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);if(!summary)return null;
+export async function readActualClosedC38Household(env,{formalOrdinal,worldMs,diagnostic=()=>{}}={},authority){
+ const reject=stage=>{if(typeof diagnostic==='function')diagnostic(stage);return null};
+ if(authority!==initialC38HouseholdAuthority)return reject('owner-required');const bound=await readFormalC38Bridge(env);if(!bound)return reject('bridge-unavailable');const summary=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);if(!summary)return reject('manifest-summary-unavailable');
  const scope={domain:'formal-c38-population-allocation-v1',scope:'identity-alias-only',manifestId:summary.manifestId,sourceArchiveManifest:summary.sourceArchiveManifest,sourceIdentityRoot:summary.sourceIdentityRoot,sourceCatalogManifest:summary.sourceCatalogManifest,sourceCutoffWorldMs:summary.sourceCutoffWorldMs};
- const client=createC38IdentitySourceClient(env.C38_FORMAL_ORIGIN,scope);if(!client)return null;
- return closeVerifiedC38Household({bridge:bound.bridge,readSource:client.readSource,summary,formalOrdinal,worldMs,readAdmission:q=>readUnifiedGeneratedAdmission(env.XILE_DB,q,unifiedGeneratedAdmissionAuthority)},authority);
+ const client=createC38IdentitySourceClient(env.C38_FORMAL_ORIGIN,scope);if(!client)return reject('source-client-unavailable');
+ return closeVerifiedC38Household({bridge:bound.bridge,readSource:client.readSource,summary,formalOrdinal,worldMs,diagnostic,readAdmission:q=>readUnifiedGeneratedAdmission(env.XILE_DB,q,unifiedGeneratedAdmissionAuthority)},authority);
 }
 const grantKeys=['domain','basis','grantId','batchApprovalId','decisionReceipt','issuerKeyId','epochId','epochAt','worldVersion','worldMs','anchorOrdinal','manifestId','householdId','sourceDigest','district','cohort','householdSize','initialLifeStateAuthorized','issuedAt','expiresAt'];
 const priorSQL='SELECT * FROM world63_c38_initial_household_receipt_v1 WHERE epoch_id=? AND epoch_at=? AND household_id=?';
