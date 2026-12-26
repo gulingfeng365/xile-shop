@@ -3,7 +3,7 @@ import {cameraGroundFixtures} from './city2d-junction.js';
 import {inside,parkLakeSurface,streetFixtureBoxes,streetFixtureFoot} from './city2d-geometry.js';
 import {boulevardZebraOffset,localFootwaySpan,onLocalFootway,onRoad,parkingBays,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
-import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
+import {occupiedLanding,roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
 const tileWater=(tile)=>tile?.water||(tile?.lake?parkLakeSurface:null);
 export const driveWater=(tile,u,v)=>{
@@ -333,6 +333,108 @@ export function streetParkingAccess(world,tile,parked,model,clearFootway){
   if(open)return {door,curb};
  }
  return null;
+}
+
+// Static parking reservations carry headings, unlike the c/s pairs used
+// by moving traffic. Reject incomplete reservations instead of guessing.
+export function parkingBodies(reserved){
+ if(!Array.isArray(reserved))return null;
+ const bodies=[];
+ for(const p of reserved){
+  if(!p||typeof p.key!=='string'||![p.x,p.y,p.heading,p.halfLength,p.halfWidth].every(Number.isFinite)||
+     p.halfLength<=0||p.halfWidth<=0)return null;
+  bodies.push({...p,c:Math.cos(p.heading),s:Math.sin(p.heading)});
+ }
+ return bodies;
+}
+
+export function parkingSpaceFree(p,model,bodies){
+ if(!p||!bodies||![p.x,p.y,p.heading,model?.[0],model?.[1]].every(Number.isFinite)||
+    model[0]<=0||model[1]<=0)return false;
+ const body={x:p.x,y:p.y,c:Math.cos(p.heading),s:Math.sin(p.heading),
+  halfLength:model[0]+4,halfWidth:model[1]+4};
+ return bodies.every(other=>(p.key===undefined||other.key!==p.key)&&!stationaryRoadOverlap(body,other));
+}
+
+// For an unmarked, axis-aligned pickup, point the nose at the closest
+// lane of the cross street. The entire straight sweep is one rectangle,
+// including both bumpers. A junction bend can move the road centreline.
+function driveOut(tile,x,y,vertical,halfLength,halfWidth){
+ if(!tile||tile.lake||tile.avenue||tile.network?.tunnel)return null;
+ const middle=vertical?tile.y+(tile.dy||0)+280:tile.x+roadCenter(tile,y-tile.y);
+ const delta=middle-(vertical?y:x),sign=Math.sign(delta);
+ const distance=Math.abs(delta)-localLane/2;
+ if(!(distance>0))return null;
+ const c=vertical?0:sign,s=vertical?sign:0;
+ const access={x:x+c*distance,y:y+s*distance};
+ if(!onRoad(tile,access.x,access.y))return null;
+ const corridor={x:x+c*distance/2,y:y+s*distance/2,c,s,
+  halfLength:halfLength+distance/2,halfWidth};
+ return {access,corridor,heading:Math.atan2(s,c)};
+}
+
+export function parkingDriveway(world,tile,x,y,vertical,model,bodies){
+ const route=driveOut(tile,x,y,vertical,model[0],model[1]);
+ if(!route)return null;
+ const {corridor:q,access,heading}=route;
+ if(!parkingSpaceFree({...q,heading},[q.halfLength,q.halfWidth],bodies)||
+    !clearDriveHull(world,[q.halfLength,q.halfWidth],q.x,q.y,heading))return null;
+ return {heading,access};
+}
+
+// A later arrival must not close a previously allocated door or driveway.
+// Reconstruct from the saved pose, so no new persistence field is needed.
+export function parkingClearances(world,bodies){
+ const keep=[];
+ for(const b of bodies){
+  // Preserve the outermost usable door and the standing person's feet.
+  keep.push({...b,halfWidth:Math.max(35,b.halfWidth+9)+16+12});
+  const tile=world.at(b.x,b.y);
+  if(!tile||driveSurface(tile,b.x,b.y)!=='green'||Math.min(Math.abs(b.s),Math.abs(b.c))>1e-6)continue;
+  const out=driveOut(tile,b.x,b.y,Math.abs(b.s)>.5,b.halfLength,b.halfWidth);
+  if(out)keep.push(out.corridor);
+ }
+ return keep;
+}
+
+// Cheap local rejection before a full world hull/door check. This is
+// for new, axis-aligned off-road spots only, never authored bays or saves.
+export function parkingGroundProbe(tile){
+ // Only share static data within this synchronous scan. The next search
+ // must see any rebuilt entrances, lamp bases or construction fences.
+ const boxes=streetDriveBoxes(tile),entrances=Object.values(tile.stops??{});
+ return (x,y,hx,hy)=>openParkingGround(tile,x,y,hx,hy,boxes,entrances);
+}
+export function openParkingGround(tile,x,y,hx,hy,boxes,entrances){
+ if(!tile||tile.lake||tile.avenue||tile.network?.tunnel||tile.harbor||
+    ![x,y,hx,hy].every(Number.isFinite)||hx<=0||hy<=0)return false;
+ const u=x-tile.x,v=y-tile.y,end=560+(tile.dy||0);
+ if(u-hx<12||v-hy<12||u+hx>828||v+hy>end-12)return false;
+ if(Math.abs(v-280-(tile.dy||0))<=hy+localLane||Math.abs(u-420)<=hx+localLane)return false;
+ for(const box of boxes??streetDriveBoxes(tile)){
+  if(u+hx>=box[0]&&u-hx<=box[0]+box[2]&&v+hy>=box[1]&&v-hy<=box[1]+box[3])return false;
+ }
+ if((entrances??Object.values(tile.stops??{})).some(p=>Math.abs(p[0]-x)<=hx+18&&Math.abs(p[1]-y)<=hy+18))return false;
+ // Test all four sides along curved streets and around parking bypasses.
+ const clear=(a,b)=>driveSurface(tile,a,b)==='green';
+ if(!clear(x,y))return false;
+ for(const d of [-1,1]){
+  const nx=Math.ceil(hx/5),ny=Math.ceil(hy/5);
+  for(let i=-nx;i<=nx;i++)if(!clear(x+hx*i/nx,y+hy*d))return false;
+  for(let j=1-ny;j<ny;j++)if(!clear(x+hx*d,y+hy*j/ny))return false;
+ }
+ return true;
+}
+
+export function disembarkPoint(spot,model,walkable,bodies){
+ if(!spot||!Array.isArray(bodies)||typeof walkable!=='function')return null;
+ const halfWidth=model?.[1];
+ if(!Number.isFinite(halfWidth)||halfWidth<=0)return null;
+ const first=vehicleSide(spot,1,Math.max(36,halfWidth+10));
+ // The driver already occupies the car. Check the swept door and landing
+ // without forcing a re-spawn or denying escape from a stale overlap.
+ return pickupDoorPoint(spot,first.x,first.y,{halfWidth,clear:()=>true,
+  walkable:(x,y)=>walkable(x,y)&&!occupiedLanding(bodies,x,y)});
 }
 
 /**
