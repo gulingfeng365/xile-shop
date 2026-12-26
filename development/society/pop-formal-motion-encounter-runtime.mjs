@@ -1,5 +1,5 @@
 // Exact independent motion/encounter factory; reuses shared population and scene symbols.
-export function createFormalMotionEncounterRuntime(pop,c38,sceneModule,{authorize,readAuthority}){
+export function createFormalMotionEncounterRuntime(pop,c38,sceneModule,{authorize,readAuthority,processDueWorld}){
  const scene=typeof sceneModule?.createFormalLocalSceneRuntime==='function'?sceneModule.createFormalLocalSceneRuntime():sceneModule;
  if(typeof authorize!=='function'||typeof readAuthority!=='function'||typeof scene?.readFormalMotionContext!=='function'||typeof scene?.footGait!=='function'||typeof c38?.ensureC38GeneratedMember!=='function'||typeof pop?.appendFormalPopEvent!=='function')throw Error('verified formal runtime dependencies unavailable');
 const motion=(()=>{const {readGeneratedAdmission,generatedAdmissionAuthority,formalPopEventProofDescriptor,formalPopDurableAuthority,appendFormalPopEvent}=pop;
@@ -117,11 +117,11 @@ async function confirmStationaryForInteraction(env,uid,q,head,requestId){
 // real movement context used for a mutation. Never reuse a pre-RPC clock,
 // scene capability or stale player pose. A concurrent movement/life/world
 // change fails closed; an already-saved encounter can recover independently.
-async function refreshedInteractionContext(env,uid,prior,head,manifestId,refreshMotionContext){
+async function refreshedInteractionContext(env,uid,prior,head,manifestId,refreshMotionContext,monotonicWorld=false){
  if(typeof refreshMotionContext!=='function'||!S(manifestId))return null;
  const q=await refreshMotionContext(env,uid);
- if(!scopeOk(q)||q.uid!==uid||q.epochId!==prior.epochId||q.epochAt!==prior.epochAt||q.worldVersion!==prior.worldVersion||q.topologyHash!==prior.topologyHash||q.actorCid!==prior.actorCid||q.actorGeneration!==prior.actorGeneration)return null;
- const db=env.XILE_DB,p=await livePlayer(db,uid,q),active=await get(db,"SELECT 1 ok FROM world63_c38_allocation_manifest m WHERE m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=? AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)",manifestId,q.epochId,q.epochAt);
+ if(!scopeOk(q)||q.uid!==uid||q.epochId!==prior.epochId||q.epochAt!==prior.epochAt||(monotonicWorld?q.worldVersion<prior.worldVersion||q.processedMs<prior.processedMs:q.worldVersion!==prior.worldVersion)||q.topologyHash!==prior.topologyHash||q.actorCid!==prior.actorCid||q.actorGeneration!==prior.actorGeneration)return null;
+ const db=env.XILE_DB,p=await livePlayer(db,uid,q,monotonicWorld),active=await get(db,"SELECT 1 ok FROM world63_c38_allocation_manifest m WHERE m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=? AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)",manifestId,q.epochId,q.epochAt);
  if(!p||p.cid!==q.actorCid||p.generation!==q.actorGeneration||active?.ok!==1)return null;
  const h=head?await getHead(db,q,'player',uid):null;
  if(head&&(!sameScope(q,h)||h.cid!==head.cid||h.generation!==head.generation||h.seq!==head.seq||h.x!==head.x||h.y!==head.y||h.last_request!==head.last_request))return null;
@@ -187,13 +187,13 @@ async function initializeFormalNpcScene(env,uid,input,q,{readFixedInitialSceneCa
 }
 async function readFormalScenePosition(db,q,kind,id,authority){if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||!['player','generated-npc'].includes(kind))return null;const h=await getHead(db,q,kind,String(id));return sameScope(q,h)?{...response(h),source:'authoritative-scene-read',formalPresence:true,cid:h.cid,generation:h.generation,positionAuthority:'formal-motion-owner'}:null}
 const insertEncounter="INSERT INTO world63_formal_encounter_receipts(epoch_id,epoch_at,request_id,actor_uid,actor_cid,actor_generation,ordinal,npc_cid,npc_generation,player_motion_request,npc_motion_request,world_version,world_ms,real_ms,manifest_id,source_birth_ms,observed_age,proof_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-async function greetFormalNpc(env,uid,input,q,authority,{refreshMotionContext}={}){
+async function greetFormalNpc(env,uid,input,q,authority,{refreshMotionContext,processDueWorld}={}){
  if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||!exactRequest(input,['ordinal','requestId'])||!N(input.ordinal)||!S(input.requestId))return no('owner-required');
- const db=env.XILE_DB,p=await livePlayer(db,uid,q),a=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal},generatedAdmissionAuthority);if(!p||!a?.formalRangeAdmitted)return no('identity-unverified');
- let r=await get(db,encSql,q.epochId,q.epochAt,input.requestId);const first=await get(db,'SELECT request_id FROM world63_formal_encounter_receipts WHERE epoch_id=? AND epoch_at=? AND actor_uid=? AND ordinal=?',q.epochId,q.epochAt,uid,input.ordinal);if(first&&first.request_id!==input.requestId)return no('encounter-already-recorded');if(r&&(r.actor_uid!==uid||r.actor_cid!==p.cid||r.actor_generation!==p.generation||r.ordinal!==input.ordinal||r.npc_cid!==a.registeredCid))return no('request-conflict');
+ const db=env.XILE_DB;let r=await get(db,encSql,q.epochId,q.epochAt,input.requestId);const priorSaved=!!r,p=await livePlayer(db,uid,q,priorSaved),a=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal},generatedAdmissionAuthority);if(!p||!a?.formalRangeAdmitted)return no('identity-unverified');
+ const first=await get(db,'SELECT request_id FROM world63_formal_encounter_receipts WHERE epoch_id=? AND epoch_at=? AND actor_uid=? AND ordinal=?',q.epochId,q.epochAt,uid,input.ordinal);if(first&&first.request_id!==input.requestId)return no('encounter-already-recorded');if(r&&(r.actor_uid!==uid||r.actor_cid!==p.cid||r.actor_generation!==p.generation||r.ordinal!==input.ordinal||r.npc_cid!==a.registeredCid))return no('request-conflict');
  const beforeHead=r?null:await getHead(db,q,'player',uid);if(!r&&(!sameScope(q,beforeHead)||beforeHead.cid!==p.cid||beforeHead.generation!==p.generation))return no('actual-nearby-proof-required');
  const bound=await readFormalC38Bridge(env),history=bound&&await bound.bridge.lookup({formalOrdinal:input.ordinal},identityBridgeAuthority);if(!history?.admitted||history.formalCid!==a.registeredCid)return no('historical-identity-unverified');
- const fresh=await refreshedInteractionContext(env,uid,q,beforeHead,bound.manifestId,refreshMotionContext);if(!fresh)return r?{...no('encounter-saved-context-changed'),receiptSaved:true,recoverable:true}:no('interaction-context-changed');q=fresh.q;
+ const fresh=await refreshedInteractionContext(env,uid,q,beforeHead,bound.manifestId,refreshMotionContext,priorSaved);if(!fresh)return r?{...no('encounter-saved-context-changed'),receiptSaved:true,recoverable:true}:no('interaction-context-changed');q=fresh.q;
  if(!r){
   const nh=await getHead(db,q,'generated-npc',String(input.ordinal)),ph=fresh.h;
   if(!sameScope(q,ph)||!sameScope(q,nh)||ph.cid!==p.cid||ph.generation!==p.generation||nh.cid!==a.registeredCid||nh.generation!==1||Math.hypot(ph.x-nh.x,ph.y-nh.y)>72||!legalSegment(q.map,[ph.x,ph.y],[nh.x,nh.y]))return no('actual-nearby-proof-required');
@@ -216,7 +216,13 @@ async function greetFormalNpc(env,uid,input,q,authority,{refreshMotionContext}={
  // A successful real greeting receipt can recover after response loss; an
  // unobserved model can never create life-state. Do not overwrite existing
  // injury/attendance/occupation or report a stale identity as a new event.
- if(q.processedMs<r.world_ms)return {...no('encounter-saved-world-processing-pending'),receiptSaved:true,recoverable:true};
+ if(q.processedMs<r.world_ms){
+  if(!priorSaved||typeof processDueWorld!=='function')return {...no('encounter-saved-world-processing-pending'),receiptSaved:true,recoverable:true};
+  let processed;try{processed=await processDueWorld(env,uid,r.request_id)}catch{}
+  if(!processed?.ok)return {...no('encounter-saved-world-processing-pending'),receiptSaved:true,recoverable:true};
+  const recovery=await refreshedInteractionContext(env,uid,q,null,bound.manifestId,refreshMotionContext,true);
+  if(!recovery||recovery.q.processedMs<r.world_ms)return {...no('encounter-saved-world-processing-pending'),receiptSaved:true,recoverable:true};q=recovery.q;
+ }
  const identity=await ensureC38GeneratedMember(env,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal,worldVersion:q.worldVersion,rangeApprovalId:a.rangeApprovalId},c38IdentityLifecycleAuthority);
  if(!identity.ok)return {...no('encounter-saved-member-pending'),receiptSaved:true,recoverable:true};
  const member=identity.member;if(member.registeredCid!==r.npc_cid||member.registeredGeneration!==1)return no('registered-identity-conflict');
@@ -247,9 +253,17 @@ async function readVerifiedFormalObserver(db,uid,q,authority,previewOnly=false){
  return {source:previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt',uid,actorCid:p.cid,actorGeneration:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,topologyHash:q.topologyHash,room:'street',position,city,receiptRevision:h.seq,receiptId:h.last_request};
 }
 
-return {formalMotionEncounterAuthority,initializeFormalPlayerMotion,stepFormalPlayerMotion,stepExplicitFormalDirection,initializeFormalNpcScene,greetFormalNpc,readFormalScenePosition,readNearbyFormalNpcPositions,readVerifiedFormalObserver};
+async function readOwnEncounterRecovery(db,q,uid,ordinal,authority){
+ if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||!S(uid)||!N(ordinal))return null;
+ const result=await get(db,`SELECT e.request_id,e.ordinal,e.world_ms,EXISTS(SELECT 1 FROM society_pop_events v WHERE v.epoch_id=e.epoch_id AND v.epoch_at=e.epoch_at AND v.request_id='life:'||e.proof_id AND v.ordinal=e.ordinal AND v.cid=e.npc_cid) complete,EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=e.epoch_id AND m.epoch_at=e.epoch_at AND m.ordinal=e.ordinal AND m.cid=e.npc_cid AND m.generation=e.npc_generation AND json_extract(m.current_json,'$.lifeState') IS NOT NULL) prior_state
+ FROM world63_formal_encounter_receipts e WHERE e.epoch_id=? AND e.epoch_at=? AND e.actor_uid=? AND e.actor_cid=? AND e.actor_generation=? AND e.ordinal=?`,q.epochId,q.epochAt,uid,q.actorCid,q.actorGeneration,ordinal);
+ if(!result||!S(result.request_id)||!N(result.world_ms)||result.ordinal!==ordinal)return null;
+ return {requestId:result.request_id,ordinal,receiptSaved:true,committedWorldMs:result.world_ms,lifeEventCommitted:result.complete===1,phase:result.complete===1?'completed':result.prior_state===1?'completed-prior-state':q.processedMs<result.world_ms?'world-processing-pending':'registration-pending'};
+}
+
+return {formalMotionEncounterAuthority,readOwnEncounterRecovery,initializeFormalPlayerMotion,stepFormalPlayerMotion,stepExplicitFormalDirection,initializeFormalNpcScene,greetFormalNpc,readFormalScenePosition,readNearbyFormalNpcPositions,readVerifiedFormalObserver};
 })();
-const routes=(()=>{const {initializeFormalPlayerMotion,stepFormalPlayerMotion,stepExplicitFormalDirection,initializeFormalNpcScene,greetFormalNpc,readFormalScenePosition,readNearbyFormalNpcPositions,readVerifiedFormalObserver,formalMotionEncounterAuthority:A}=motion;
+const routes=(()=>{const {readOwnEncounterRecovery,initializeFormalPlayerMotion,stepFormalPlayerMotion,stepExplicitFormalDirection,initializeFormalNpcScene,greetFormalNpc,readFormalScenePosition,readNearbyFormalNpcPositions,readVerifiedFormalObserver,formalMotionEncounterAuthority:A}=motion;
 // Protected, default-off formal movement/encounter HTTP adapter. Only a
 // specifically authorized test scope or a future real arrival owner may start;
 // ordinary account/browser coordinates never authorize this owner.
@@ -259,7 +273,7 @@ const reply=(body,status=200)=>Response.json(body,{status,headers:H});
 const N=n=>Number.isSafeInteger(n)&&n>=0,S=s=>typeof s==='string'&&s.length>0&&s.length<=128;
 const keys=(q,allowed)=>q&&typeof q==='object'&&!Array.isArray(q)&&Object.keys(q).length===allowed.length&&allowed.every(k=>Object.hasOwn(q,k));
 function approvedScope(env){try{const x=JSON.parse(env.WORLD63_FORMAL_ENCOUNTER_SCOPE);return keys(x,['approvalId','uid','cid','generation','epochId','epochAt','anchorPosition','topologyHash','targetOrdinal'])&&S(x.approvalId)&&S(x.uid)&&S(x.cid)&&N(x.generation)&&x.generation>0&&S(x.epochId)&&N(x.epochAt)&&Array.isArray(x.anchorPosition)&&x.anchorPosition.length===2&&x.anchorPosition.every(Number.isSafeInteger)&&/^[0-9a-f]{64}$/.test(x.topologyHash)&&N(x.targetOrdinal)&&x.targetOrdinal>0&&x.targetOrdinal<=25000000?x:null}catch{return null}}
-function createFormalEncounterGateway({authorize,readMotionContext,readInitialSceneCandidate,listInitialSceneCandidates=async()=>[],readFixedInitialSceneCandidate=async()=>null}){
+function createFormalEncounterGateway({authorize,readMotionContext,readInitialSceneCandidate,listInitialSceneCandidates=async()=>[],readFixedInitialSceneCandidate=async()=>null,processDueWorld}){
  if(typeof authorize!=='function'||typeof readMotionContext!=='function'||typeof readInitialSceneCandidate!=='function')throw Error('formal owner missing');
  return async(request,env)=>{
   const url=new URL(request.url);if(url.pathname!==formalEncounterPath||env.WORLD63_FORMAL_ENCOUNTER_ACTIVE!=='owner-approved-formal-encounter-v1')return reply({error:'not-open'},404);
@@ -267,14 +281,14 @@ function createFormalEncounterGateway({authorize,readMotionContext,readInitialSc
   if(url.search||request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply({error:'invalid-scope'},400);
   const uid=await authorize(request,env);if(typeof uid!=='string')return uid;if(uid!==allowed.uid)return reply({error:'not-authorized'},403);
   const q=await readMotionContext(env,uid);if(!q||q.epochId!==allowed.epochId||q.epochAt!==allowed.epochAt||q.topologyHash!==allowed.topologyHash||q.actorCid!==allowed.cid||q.actorGeneration!==allowed.generation)return reply({error:'current-motion-scope-unavailable'},503);
-  if(request.method==='GET'){const pos=await readFormalScenePosition(env.XILE_DB,q,'player',uid,A),npcs=pos?(await readNearbyFormalNpcPositions(env.XILE_DB,uid,q,A)).filter(x=>x.ordinal===allowed.targetOrdinal):[],observer=pos?await readVerifiedFormalObserver(env.XILE_DB,uid,q,A,true):null,fixed=observer&&!npcs.some(n=>n.ordinal===allowed.targetOrdinal)?await readFixedInitialSceneCandidate(env,q,{observer,ordinal:allowed.targetOrdinal,previewOnly:true}):null,candidates=fixed?[fixed]:[];return reply({ok:true,scope:'approved-test-only-formal-motion',position:pos,npcs,candidates:candidates.slice(0,12).filter(x=>x.ordinal===allowed.targetOrdinal&&!npcs.some(n=>n.ordinal===x.ordinal)).map(x=>({ordinal:x.ordinal,position:x.position,originDistrict:x.originDistrict,formalPresence:false})),writes:0})}
+  if(request.method==='GET'){const pos=await readFormalScenePosition(env.XILE_DB,q,'player',uid,A),npcs=pos?(await readNearbyFormalNpcPositions(env.XILE_DB,uid,q,A)).filter(x=>x.ordinal===allowed.targetOrdinal):[],observer=pos?await readVerifiedFormalObserver(env.XILE_DB,uid,q,A,true):null,fixed=observer&&!npcs.some(n=>n.ordinal===allowed.targetOrdinal)?await readFixedInitialSceneCandidate(env,q,{observer,ordinal:allowed.targetOrdinal,previewOnly:true}):null,candidates=fixed?[fixed]:[];return reply({ok:true,scope:'approved-test-only-formal-motion',position:pos,npcs,candidates:candidates.slice(0,12).filter(x=>x.ordinal===allowed.targetOrdinal&&!npcs.some(n=>n.ordinal===x.ordinal)).map(x=>({ordinal:x.ordinal,position:x.position,originDistrict:x.originDistrict,formalPresence:false})),writes:0,pendingEncounter:await readOwnEncounterRecovery(env.XILE_DB,q,uid,allowed.targetOrdinal,A)})}
   if(request.method!=='POST'||request.headers.get('origin')!==url.origin||['cross-site','same-site'].includes(request.headers.get('sec-fetch-site'))||request.headers.get('content-type')!=='application/json')return reply({error:'invalid-origin'},403);
   let input;try{const length=request.headers.get('content-length');if(length!==null&&(!/^\d+$/.test(length)||Number(length)>2048))return reply({error:'request-too-large'},413);const reader=request.body?.getReader();if(!reader)return reply({error:'invalid-body'},400);const chunks=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return reply({error:'request-too-large'},413)}chunks.push(value)}const bytes=new Uint8Array(size);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.byteLength}input=JSON.parse(new TextDecoder().decode(bytes))}catch{return reply({error:'invalid-body'},400)}
   let r;
   if(input?.op==='start'&&keys(input,['op','requestId']))r=await initializeFormalPlayerMotion(env,{uid,requestId:input.requestId},q,{readApprovedAnchor:async a=>a.uid===allowed.uid&&a.cid===allowed.cid&&a.generation===allowed.generation&&a.epochId===allowed.epochId&&a.epochAt===allowed.epochAt?{...a,kind:'approved-test-anchor',receiptId:allowed.approvalId,position:allowed.anchorPosition,topologyHash:allowed.topologyHash}:null},A);
   else if(input?.op==='step'&&keys(input,['op','requestId','expectedSeq','direction']))r=await (input.direction==='hold'?stepFormalPlayerMotion:stepExplicitFormalDirection)(env,uid,{requestId:input.requestId,expectedSeq:input.expectedSeq,direction:input.direction},q,A);
   else if(input?.op==='place-npc'&&input.ordinal===allowed.targetOrdinal&&keys(input,['op','requestId','ordinal']))r=await initializeFormalNpcScene(env,uid,{requestId:input.requestId,ordinal:input.ordinal},q,{readFixedInitialSceneCandidate:x=>readFixedInitialSceneCandidate(env,x.context??q,x),refreshMotionContext:readMotionContext},A);
-  else if(input?.op==='greet'&&input.ordinal===allowed.targetOrdinal&&keys(input,['op','requestId','ordinal']))r=await greetFormalNpc(env,uid,{requestId:input.requestId,ordinal:input.ordinal},q,A,{refreshMotionContext:readMotionContext});
+  else if(input?.op==='greet'&&input.ordinal===allowed.targetOrdinal&&keys(input,['op','requestId','ordinal']))r=await greetFormalNpc(env,uid,{requestId:input.requestId,ordinal:input.ordinal},q,A,{refreshMotionContext:readMotionContext,processDueWorld});
   else return reply({error:'invalid-action'},400);
   return reply(r,r.ok?200:r.receiptSaved||r.recoverable?202:409);
  }
@@ -283,6 +297,6 @@ function createFormalEncounterGateway({authorize,readMotionContext,readInitialSc
 return {formalEncounterPath,createFormalEncounterGateway};
 })();
 const cap=scene.formalMotionContextAuthority;
-const fetchFormalEncounter=routes.createFormalEncounterGateway({authorize,readMotionContext:async(env,uid)=>scene.readFormalMotionContext(env,uid,await readAuthority(env,uid),cap),readInitialSceneCandidate:(env,q,x)=>scene.readInitialSceneCandidate(env,q,x,cap),listInitialSceneCandidates:(env,q,x)=>scene.listInitialSceneCandidates(env,q,x,cap),readFixedInitialSceneCandidate:(env,q,x)=>scene.readFixedInitialSceneCandidate(env,q,x,cap)});
+const fetchFormalEncounter=routes.createFormalEncounterGateway({authorize,readMotionContext:async(env,uid)=>scene.readFormalMotionContext(env,uid,await readAuthority(env,uid),cap),readInitialSceneCandidate:(env,q,x)=>scene.readInitialSceneCandidate(env,q,x,cap),listInitialSceneCandidates:(env,q,x)=>scene.listInitialSceneCandidates(env,q,x,cap),readFixedInitialSceneCandidate:(env,q,x)=>scene.readFixedInitialSceneCandidate(env,q,x,cap),processDueWorld});
 return {...motion,...routes,fetchFormalEncounter};
 }
