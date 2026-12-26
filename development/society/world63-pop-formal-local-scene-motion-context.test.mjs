@@ -76,10 +76,24 @@ test('server-only formal motion context uses real world, no presence row or clie
  assert.deepEqual(await listInitialSceneCandidates(env,c,{observer:{...observer,actorCid:'some-other-cid'}},C),[]);
  assert.deepEqual(await listInitialSceneCandidates(env,c,{observer:{...observer,topologyHash:'0'.repeat(64)}},C),[]);
  assert.equal(native.prepare('SELECT total_changes() n').get().n,before);
+ // At night no current visual entity exists; the same admitted person may
+ // be proposed as a new spawn ONLY at its existing verified public anchor.
+ const nightAt=midnight+23*3600000,night=await readFormalMotionContext(env,uid,auth(nightAt),C);assert.ok(night);
+ const nightObserver={...observer,topologyHash:night.topologyHash},fallback=await readInitialSceneCandidate(env,night,{ordinal:hit.ordinal,observer:nightObserver},C);
+ assert.ok(fallback);assert.equal(fallback.anchorBasis,'public-model-origin-new-spawn');assert.equal(fallback.actualPresence,false);assert.equal(fallback.receiptIssued,false);
+ assert.deepEqual(fallback.position,hit.position);
+ const direct=await readGeneratedAdmission(db,{epochId,epochAt,ordinal:hit.ordinal},A);assert.ok(direct&&!direct.materialized);
+ const material={epochId,epochAt,ordinal:hit.ordinal,populationReference:direct.populationReference,sourceKind:'generated-npc',sourceKey:direct.populationReference,sourceRevision:0,cid:hit.cid,generation:1,worldVersion,requestId:'fixture-motion-materialized',proofId:'fixture-motion-proof'};
+ const proof=await formalPopAdmissionProofDescriptor(material,formalPopDurableAuthority);assert.ok(proof);
+ native.prepare('INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(proof.epochId,proof.epochAt,proof.proofId,proof.kind,proof.ordinal,proof.cid,proof.generation,proof.expectedRevision,proof.worldVersion,proof.payloadHash,proof.authorityDomain);
+ assert.equal((await materializeFormalPopMember(db,material,formalPopDurableAuthority)).ok,true);
+ const afterMaterial=native.prepare('SELECT total_changes() n').get().n;
+ assert.equal(await readInitialSceneCandidate(env,night,{ordinal:hit.ordinal,observer:nightObserver},C),null);
+ assert.equal(native.prepare('SELECT total_changes() n').get().n,afterMaterial);
  native.prepare('UPDATE society_world SET body=?').run(JSON.stringify({format:2,now:processedMs,development:{fixtureChanged:{phase:'planned'}}}));
  assert.deepEqual(await listInitialSceneCandidates(env,c,{observer},C),[],'canonical map topology changed; old candidate denied');
  const next=await readFormalMotionContext(env,uid,auth(at),C);assert.ok(next);assert.notEqual(next.topologyHash,c.topologyHash);
  native.prepare('UPDATE society_entities SET body=? WHERE kind=? AND entity_id=?').run(JSON.stringify({cid:'new-life',generation:2}),'people',uid);
  assert.deepEqual(await listInitialSceneCandidates(env,next,{observer:{...observer,topologyHash:next.topologyHash}},C),[]);
- console.log(JSON.stringify({noPresenceTable:true,actualMap:true,serverOnlyCapability:true,canonicalTopologyHash:hit.topologyHash,ordinal:hit.ordinal,actualDistrict:hit.originDistrict,position:hit.position,distance:Math.hypot(hit.position[0]-observer.position[0],hit.position[1]-observer.position[1]),availableCandidates:list.length,exactSingleRead:true,foreignContextRejected:true,wrongLifeRejected:true,topologyChangeRejected:true,receiptIssued:false,actualPresence:false,writes:0}));
+ console.log(JSON.stringify({noPresenceTable:true,actualMap:true,serverOnlyCapability:true,canonicalTopologyHash:hit.topologyHash,ordinal:hit.ordinal,actualDistrict:hit.originDistrict,position:hit.position,distance:Math.hypot(hit.position[0]-observer.position[0],hit.position[1]-observer.position[1]),availableCandidates:list.length,exactSingleRead:true,foreignContextRejected:true,wrongLifeRejected:true,topologyChangeRejected:true,nightExplicitSpawnFallback:true,materializedFallbackRejected:true,receiptIssued:false,actualPresence:false,writes:0}));
 });

@@ -167,13 +167,27 @@ export async function listInitialSceneCandidates(env,context,{observer}={},capab
   const scope={epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,sceneRevision:observer.receiptRevision,topologyRevision:context.topologyRevision};
   const scene=await readLocalFormalPopScene(db,{map:context.map,observer:{room:'street',city:observed.city,position:observer.position,worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(context.map,{x:observer.position[0],y:observer.position[1]}),scope},formalPopSceneAuthority);
   if(!scene.ok)return [];
-  const result=[];
+  const result=[],candidates=new Map();
+  // A visible model sample is preferred. Outside that modeled time window,
+  // an already admitted, still-unmaterialized plan may propose a *new*
+  // spawn at its verified public origin. This is neither proof of a prior
+  // location nor a real household address; owner commits/observes separately.
   for(const p of scene.entities){
-   if(p.positionAuthority!=='model-visual-only'||p.formalPresence!==false||p.formalState?.materialized!==false||!S(p.registeredCid)||p.registeredGeneration!==1||!N(p.ordinal)||p.ordinal<1)continue;
-   const position=[Math.round(p.x),Math.round(p.y)],target=scenePoint(context.map,position);
+   if(p.positionAuthority==='model-visual-only'&&p.formalPresence===false&&p.formalState?.materialized===false)
+    candidates.set(p.ordinal,{p,position:[p.x,p.y],anchorBasis:'public-current-model-plan-point'})
+  }
+  for(const p of scene.modelPlans){
+   if(p.source!=='admitted-npc-model-scene-v1'||p.formalPresence!==false||p.formalResidence!==false||
+    p.formalAssignment!==false||p.formalPurchase!==false||p.originAnchor?.confirmedHome!==false||
+    !Array.isArray(p.originAnchor?.position)||p.originAnchor.position.length!==2||!p.originAnchor.position.every(Number.isFinite))continue;
+   if(!candidates.has(p.ordinal))candidates.set(p.ordinal,{p,position:p.originAnchor.position,anchorBasis:'public-model-origin-new-spawn'})
+  }
+  for(const {p,position:proposal,anchorBasis} of candidates.values()){
+   if(!S(p.registeredCid)||p.registeredGeneration!==1||!N(p.ordinal)||p.ordinal<1)continue;
+   const position=proposal.map(Math.round),target=scenePoint(context.map,position);
    if(!target||target.district!==p.originDistrict||target.city!==observed.city||Math.hypot(position[0]-observer.position[0],position[1]-observer.position[1])>420)continue;
    const candidateKey=await sha(JSON.stringify(['explicit-new-generated-scene-spawn-candidate-v1',context.epochId,context.epochAt,context.worldVersion,context.topologyHash,context.uid,context.actorCid,context.actorGeneration,observer.receiptId,observer.receiptRevision,p.ordinal,p.registeredCid,p.registeredGeneration,position]));
-   result.push(Object.freeze({source:'explicit-new-generated-scene-spawn-candidate-v1',ordinal:p.ordinal,cid:p.registeredCid,generation:p.registeredGeneration,epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,topologyHash:context.topologyHash,position:Object.freeze(position),originDistrict:target.district,city:target.city,
+   result.push(Object.freeze({source:'explicit-new-generated-scene-spawn-candidate-v1',ordinal:p.ordinal,cid:p.registeredCid,generation:p.registeredGeneration,epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,topologyHash:context.topologyHash,position:Object.freeze(position),originDistrict:target.district,city:target.city,anchorBasis,
     candidateKey,receiptId:'candidate:'+candidateKey,receiptIssued:false,actualPresence:false,formalMotionPersisted:false,writes:0}));
    if(result.length>=12)break
   }
