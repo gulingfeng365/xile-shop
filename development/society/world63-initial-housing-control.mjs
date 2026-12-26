@@ -70,7 +70,7 @@ export function createHousingControl(P,C,K,{R,I,U,B,geoGzip,quotaGzip}){
    const base={...identityBase,worldVersion:t.worldVersion,issuedAt,expiresAt};stage={r,base,worldMs:t.worldMs,g:{...r.g,worldVersion:t.worldVersion},admitted:null};
    return stage;
   };
-  const io=I.createInitialC38HouseholdOwner({env,readTrustedIssuer:c.issuer,verifyBatchDecision:p=>bo.decision(p,BA),readClosure:async(_env,q,authority)=>authority===A&&_env===env&&stage&&q?.formalOrdinal===stage.r.anchor.formalOrdinal&&q.worldMs===stage.worldMs?stage.r.f:null});
+  const io=I.createInitialC38HouseholdOwner({env,readTrustedIssuer:c.issuer,verifyBatchDecision:p=>bo.decision(p,BA),allowAtomicAppend:(p,h)=>!!stage&&stage.r.v.homeId===fixedHomes[1]&&stage.r.v.householdId===p.householdId&&stage.r.v.sourceDigest===p.sourceDigest&&stage.r.anchor.formalOrdinal===p.anchorOrdinal&&p.batchApprovalId===s.approvalId&&p.worldVersion===stage.base.worldVersion&&p.worldMs===stage.worldMs&&p.cohort==='append'&&p.householdSize===1&&h===stage.r.f,readClosure:async(_env,q,authority)=>authority===A&&_env===env&&stage&&q?.formalOrdinal===stage.r.anchor.formalOrdinal&&q.worldMs===stage.worldMs?stage.r.f:null});
   const ro=R.createResidentialRegistrationOwner({db,catalogue:x.geo,quotaOwner:U.createUrbanQuotaOwner({db,catalogue:x.quota}),readTrustedIssuer:c.issuer,readLegalDecision:p=>bo.decision(p,BA),
    readAdmittedGenerated:async q=>stage&&q.epochId===identityBase.epochId&&q.epochAt===identityBase.epochAt&&q.ordinal===stage.r.f.members[0].formalOrdinal?stage.admitted:null,
    readLiveGeometry:async q=>stage&&q.epochId===identityBase.epochId&&q.epochAt===identityBase.epochAt&&q.worldVersion===stage.base.worldVersion&&q.homeId===stage.r.v.homeId?stage.g:null});
