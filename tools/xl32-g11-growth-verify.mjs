@@ -1,9 +1,9 @@
-// Run only in a disposable checkout with xl32-g11-growth-owner.patch applied.
+// Apply only #597's tools/xl32-life-growth-admission-r498.patch in a disposable checkout.
 import {newBlankPlayer} from '../development/society/player-shape.mjs';
 import assert from 'node:assert/strict';
 import {fixture} from './xl32-g11-growth-replay.mjs';
 import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs';
-import {watchBusinessGrowth,verifyBusinessGrowth} from '../development/society/business-growth.mjs';
+import {beginWorld63LifeCommit as watchBusinessGrowth,finishWorld63LifeCommit as verifyBusinessGrowth} from '../development/society/world63-life-growth-admission.mjs';
 import {act,create} from '../development/society/model.mjs';
 
 assert.equal(process.env.CITY_NATIONAL,'1');
