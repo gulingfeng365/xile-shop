@@ -1,0 +1,30 @@
+{
+  "rawSHA256": "586c2bb46d1cffb638519be56d9e47c712903fcb50d5943faaeca9482c03d95e",
+  "packedSHA256": "185670cda8d78faad990538f22e7ac50d17de4a50a61fa3d671f2c4bf2872578",
+  "sourcePlanSHA256": "d66fb01f2cbec3b28da486e3b99ae36fc4b6553f4652d0a22f461852f4a2e735",
+  "scope": "derived design-weighted physical housing quota, not actual address ownership or occupancy",
+  "method": "largest remainder separately for first/append and household sizes1..4, exact district-kind conservation, stable tie by source ID",
+  "settlements": 16575,
+  "totals": {
+    "village": {
+      "households": 2236330,
+      "people": 4226941,
+      "first": 53609,
+      "append": 2182721
+    },
+    "hamlet": {
+      "households": 526018,
+      "people": 994232,
+      "first": 12602,
+      "append": 513416
+    },
+    "dispersed": {
+      "households": 259110,
+      "people": 489698,
+      "first": 6233,
+      "append": 252877
+    }
+  },
+  "unallocated": [],
+  "rows": 16575
+}

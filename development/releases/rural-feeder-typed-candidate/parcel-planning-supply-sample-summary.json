@@ -1,0 +1,16 @@
+{
+  "rawSHA256": "d6240d8c95dcede39e74b11ae4d42604ef297f568f248fbde6abf0875a9d1a57",
+  "packedSHA256": "1265c656c50aa8d0167e29a99df8e8b8de128c76d50388c8e27f79cf098a48bd",
+  "scope": "physical capacity selection matched anonymous planning quotas, not actual residents",
+  "selectedSettle": 6,
+  "plannedHouseholds": 1297,
+  "newPhysicalHomes": 1382,
+  "actualBedCapacity": 2888,
+  "actualRoomCapacity": 3092,
+  "matchedAnonymousSizeSlots": 1297,
+  "unfilledAnonymousSizeSlots": 0,
+  "spareVacancies": 85,
+  "actualOccupants": null,
+  "actualTitles": null,
+  "rows": 6
+}

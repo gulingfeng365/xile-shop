@@ -1,0 +1,19 @@
+// Derive physical planning quotas only from documented district class whole-household plan.
+import assert from 'node:assert/strict';
+import{readFileSync,writeFileSync}from'node:fs';import{gunzipSync,gzipSync}from'node:zlib';import{createHash}from'node:crypto';
+const design=JSON.parse(readFileSync('design/world/settlements.json'));
+const raw=gunzipSync(Buffer.from(readFileSync('development/society/residential-registration/evidence/urban-quota-plan.json.gz.b64','utf8'),'base64'));
+assert.equal(createHash('sha256').update(raw).digest('hex'),'d66fb01f2cbec3b28da486e3b99ae36fc4b6553f4652d0a22f461852f4a2e735');
+const q=JSON.parse(raw),kinds=new Set(['village','hamlet','dispersed']),groups=new Map();
+for(const x of design){if(!kinds.has(x.kind))continue;assert.ok(Number.isSafeInteger(x.requiredUnits)&&x.requiredUnits>0,x.id);const k=x.districtId+'|'+x.kind;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}
+function split(total,sources){assert.ok(Number.isSafeInteger(total)&&total>=0);const w=sources.reduce((n,s)=>n+s.requiredUnits,0);assert.ok(w>0);const rows=sources.map(s=>{const product=BigInt(total)*BigInt(s.requiredUnits),sum=BigInt(w);return{id:s.id,units:Number(product/sum),remainder:product%sum}}).sort((a,b)=>a.remainder===b.remainder?a.id.localeCompare(b.id):a.remainder>b.remainder?-1:1);const remaining=total-rows.reduce((n,r)=>n+r.units,0);assert.ok(remaining>=0&&remaining<rows.length);for(let i=0;i<remaining;i++)rows[i].units++;assert.equal(rows.reduce((n,r)=>n+r.units,0),total);return new Map(rows.map(x=>[x.id,x.units]))}
+const output=[],unallocated=[],totals={},usedGroups=new Set();
+for(const d of q.districts)for(const c of d.classes){if(!kinds.has(c.kind))continue;const key=d.district+'|'+c.kind,s=groups.get(key)??[];usedGroups.add(key);const n=c.households,people=c.people;assert.equal(c.bySize.reduce((n,x)=>n+x,0),n);assert.equal(c.bySize.reduce((n,x,i)=>n+x*(i+1),0),people);assert.deepEqual(c.firstBySize.map((n,i)=>n+c.appendBySize[i]),c.bySize);
+ if(!s.length){if(n)unallocated.push({district:d.district,kind:c.kind,households:n,people});continue}
+ const first=c.firstBySize.map(n=>split(n,s)),append=c.appendBySize.map(n=>split(n,s));let g={households:0,people:0,first:0,append:0};
+ for(const x of s){const a=first.map(m=>m.get(x.id)),b=append.map(m=>m.get(x.id)),sizes=a.map((n,i)=>n+b[i]),households=sizes.reduce((n,x)=>n+x,0),people=sizes.reduce((n,x,i)=>n+x*(i+1),0);output.push({source:x.id,district:d.district,kind:c.kind,designWeight:x.requiredUnits,firstBySize:a,appendBySize:b,plannedHouseholds:households,plannedPeople:people,actualOccupants:null,actualTitles:null});g.households+=households;g.people+=people;g.first+=a.reduce((n,x)=>n+x,0);g.append+=b.reduce((n,x)=>n+x,0)}
+ assert.equal(g.households,n);assert.equal(g.people,c.people);assert.equal(g.first,c.firstHouseholds);assert.equal(g.append,c.appendHouseholds);const m=totals[c.kind]??={households:0,people:0,first:0,append:0};for(const k of Object.keys(g))m[k]+=g[k];
+}
+assert.equal(unallocated.length,0);assert.equal(output.length,design.filter(x=>kinds.has(x.kind)).length);assert.equal(usedGroups.size,q.districts.length*3);assert.equal(new Set(output.map(r=>r.source)).size,output.length);
+let out={sourcePlanSHA256:'d66fb01f2cbec3b28da486e3b99ae36fc4b6553f4652d0a22f461852f4a2e735',scope:'derived design-weighted physical housing quota, not actual address ownership or occupancy',method:'largest remainder separately for first/append and household sizes1..4, exact district-kind conservation, stable tie by source ID',settlements:output.length,totals,unallocated,rows:output};
+if(process.env.OUT)writeFileSync(process.env.OUT,JSON.stringify(out));console.log(JSON.stringify({...out,rows:output.slice(0,3)}));
