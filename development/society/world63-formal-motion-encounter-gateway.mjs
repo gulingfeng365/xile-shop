@@ -22,9 +22,9 @@ export function createFormalEncounterGateway({authorize,readMotionContext,readIn
   let r;
   if(input?.op==='start'&&keys(input,['op','requestId']))r=await initializeFormalPlayerMotion(env,{uid,requestId:input.requestId},q,{readApprovedAnchor:async a=>a.uid===allowed.uid&&a.cid===allowed.cid&&a.generation===allowed.generation&&a.epochId===allowed.epochId&&a.epochAt===allowed.epochAt?{...a,kind:'approved-test-anchor',receiptId:allowed.approvalId,position:allowed.anchorPosition,topologyHash:allowed.topologyHash}:null},A);
   else if(input?.op==='step'&&keys(input,['op','requestId','expectedSeq','direction']))r=await stepFormalPlayerMotion(env,uid,{requestId:input.requestId,expectedSeq:input.expectedSeq,direction:input.direction},q,A);
-  else if(input?.op==='place-npc'&&input.ordinal===allowed.targetOrdinal&&keys(input,['op','requestId','ordinal']))r=await initializeFormalNpcScene(env,uid,{requestId:input.requestId,ordinal:input.ordinal},q,{readInitialSceneCandidate:x=>readInitialSceneCandidate(env,x.context??q,x),refreshMotionContext:readMotionContext},A);
+  else if(input?.op==='place-npc'&&input.ordinal===allowed.targetOrdinal&&keys(input,['op','requestId','ordinal']))r=await initializeFormalNpcScene(env,uid,{requestId:input.requestId,ordinal:input.ordinal},q,{readFixedInitialSceneCandidate:x=>readFixedInitialSceneCandidate(env,x.context??q,x),refreshMotionContext:readMotionContext},A);
   else if(input?.op==='greet'&&input.ordinal===allowed.targetOrdinal&&keys(input,['op','requestId','ordinal']))r=await greetFormalNpc(env,uid,{requestId:input.requestId,ordinal:input.ordinal},q,A,{refreshMotionContext:readMotionContext});
   else return reply({error:'invalid-action'},400);
-  return reply(r,r.ok?200:r.receiptSaved?202:409);
+  return reply(r,r.ok?200:r.receiptSaved||r.recoverable?202:409);
  }
 }
