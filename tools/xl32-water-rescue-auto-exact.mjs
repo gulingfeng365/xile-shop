@@ -12,7 +12,7 @@ for(const a of ['function Yd(){return Ti??=w2(b2(g2(0)),0,()=>{}),Ti}','function
 let main=input;for(const [a,b]of serverEdits)main=once(main,a,b);
 const re=/"(\/[A-Za-z0-9_.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g;
 const assets=new Map([...input.matchAll(re)].map(m=>[m[1],m[2]])),texts=new Map([...assets].map(([k,v])=>[k,gunzipSync(Buffer.from(v,'base64')).toString('utf8')]));
-const changed=new Map();for(const [p,list]of Object.entries(staticEdits)){const key='/'+p.split('/').pop();let s=texts.get(key);if(!s)throw Error('asset missing '+key);for(const [a,b]of list)s=once(s,a,b);changed.set(key,s)}
+const changed=new Map();for(const [p,list]of Object.entries(staticEdits)){const key='/'+p.split('/').pop();let s=texts.get(key);if(!s)throw Error('asset missing '+key);for(const [a,b]of list){if(a.startsWith("import {titleLabel}")){const matches=[...s.matchAll(/import \{titleLabel\} from '\.\/city2d-registered-owner\.js(?:\?v=[\w.-]+)?';/g)];if(matches.length!==1)throw Error('registered owner import unique anchor');s=once(s,matches[0][0],matches[0][0].replace('{titleLabel}','{titleLabel,rescueMotionPlan}'))}else s=once(s,a,b);}changed.set(key,s)}
 const touched=new Set(changed.keys()),url=/(city2d(?:-[\w-]+)*\.(?:js|mjs|css))(?:\?v=[\w.-]+)?(?=["'])/g;
 let n;do{n=touched.size;for(const [k,v]of texts)if(!touched.has(k)&&[...v.matchAll(url)].some(m=>touched.has('/'+m[1])))touched.add(k)}while(n!==touched.size);
 const tag='-rescueAuto-'+sha(changed.get('/city2d-registered-owner.js')).slice(0,12);
