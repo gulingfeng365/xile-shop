@@ -2,12 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {railAxes,railProfile,coveredAt} from '../site/city2d-hubs.js';
 import {pairs} from '../site/city2d-rail-land.js';
-import {covered} from '../site/city2d-rail-cover.js';
+import {covered as local} from '../site/city2d-rail-cover.js';
+import {covered as wide} from '../site/city2d-national-cover.js';
+import {national} from '../site/city2d-grid.js';
+import {surveyedCuts} from '../site/city2d-rail-survey.js';
+const covered=national?{...wide,...surveyedCuts}:local;
 import {blockCoords,pixelsPerKm as km} from '../site/city2d-grid.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 
 test('Both tracks are continuous between planned portals with room for the full consist',()=>{
+ const conflicts=[];
  let surface=0,bridge=0,approach=0,total=0;
  for(const r of railAxes){
   const cuts=covered[r.name];
@@ -25,13 +30,14 @@ test('Both tracks are continuous between planned portals with room for the full 
   }
   total+=r.length;
   for(const {start,end} of r.bridges){
-   assert.ok(spans.some(([a,b])=>a<=start-.48*km&&b>=end+.48*km),r.name+' bridge '+start/km);
+   if(!spans.some(([a,b])=>a<=start-.48*km&&b>=end+.48*km))conflicts.push([r.name,start/km,end/km]);
    bridge+=end-start;approach+=.96*km
   }
  }
+ assert.deepEqual(conflicts,[],'bridge approaches overlap covered track: '+JSON.stringify(conflicts));
  console.log('km',{total:total/km,covered:(total-surface)/km,bridge:bridge/km,approach:approach/km,ground:(surface-bridge-approach)/km})
 });
-test('Right of way exchanges preserve old IDs and uses including future construction',()=>{
+test('Right of way exchanges preserve old IDs and uses including future construction',{skip:national&&'legacy parcel exchanges only run on the local map'},()=>{
  const mapping=new Map();
  for(const [a,b] of pairs){
   assert.ok(!mapping.has(a)&&!mapping.has(b));

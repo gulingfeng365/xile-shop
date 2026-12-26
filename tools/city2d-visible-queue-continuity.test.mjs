@@ -8,7 +8,7 @@ const car={route:'h100/3/1',axis:0,d:1,x:-146,y:36,angle:0,shape:'sedan',color:'
 const rule=(mode,phase)=>(new Map([[node.key,{node,mode,lights:[phase,0]}]]));
 const world={at:()=>({x:0,y:-280,dy:0,trees:[],boxes:[]})};
 const viewport=(v)=>v.x>-400&&v.x<950&&Math.abs(v.y)<150;
-const optics={world,footprint:roadVehicleFootprint,isVisible:viewport};
+const optics={world,resumeGround:()=>true,footprint:v=>({...roadVehicleFootprint(v),level:'surface'}),isVisible:viewport};
 test('one visible ordinary car clears +450 and stays the same after its entrance tile stops submitting rules',()=>{
  const q=junctionTraffic(),animate=createAmbientMotion();
  let last,max=0,lastStillVisible;
@@ -55,7 +55,7 @@ test('63-city north bend: the real flowing body stays on the paved lane past the
   const person={x:tile.x+roadCenter(tile,node.y-tile.y+42)-localLane/2,y:node.y+42,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'};
   const solid=i>=5600&&i<8200?[person]:[];
   const rows=animate(q(targets,rules,i,world,tracked),i,
-   {world,footprint:foot,isVisible:tracked,canAdvance:ordinaryApproachGuard(rules),solid});
+   {world,resumeGround:(_,v)=>onRoad(world.at(v.x,v.y),v.x,v.y),footprint:foot,isVisible:tracked,canAdvance:ordinaryApproachGuard(rules),solid});
   const matches=rows.filter(v=>v.route===route);
   assert.ok(matches.length<=1);
   if(!matches.length){if(last){exits++;assert.ok(last.y>=node.y+800,'known real road car was dropped early')}continue}

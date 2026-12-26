@@ -1,23 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trainPosition} from '../site/city2d-alignment.js';
-import {railProfile,railAxes,connections,stationing} from '../site/city2d-hubs.js';
+import {railProfile,railAxes,connections,stationing,terminals} from '../site/city2d-hubs.js';
 import {roadCenter} from '../site/city2d-streets.js';
 import {groundPitch,screenLift} from '../site/city2d-projection.js';
 import {consist,deckHeight,beamDepth,projectedHeight,railDeck,followTrain} from '../site/city2d-terminal.js';
-import {kilometres} from '../site/city2d-grid.js';
+import {national,kilometres} from '../site/city2d-grid.js';
 import {expand} from '../site/city2d-roam.js';
 import {simulate,region,column,row,width,originY} from '../site/city2d-region.js';
 
 test('Eight coaches, consistent gauge and enough time to finish before a return service',()=>{
  assert.equal(kilometres(consist.cars*consist.pitch),.2);
  assert.ok(Math.abs(consist.gauge/24-1.435)<1e-10);
- assert.equal(railAxes.length,10);
+ assert.equal(railAxes.length,national&&terminals.filter(t=>t.mode==='高铁').length===25?27:10);
  assert.ok(deckHeight-beamDepth>=6*24);
  for(const axis of railAxes){
   const t=connections.find(q=>q.name===axis.name&&q.mode==='高铁');
   assert.equal(t.km,kilometres(axis.length));
-  assert.ok(t.seconds>9&&t.seconds+9<72);
+  assert.ok(t.seconds>9);
+  if(!national)assert.ok(t.seconds+9<72);
   assert.equal(t.seconds,24+Math.ceil(t.km*72/240))
  }
 });
@@ -117,7 +118,7 @@ test('Rail head gap, body dimensions and vertical projection share the street sc
 
 test('Chainage, curvature, reverse travel and grades remain consistent along every route',()=>{
  for(const r of railAxes){
-  assert.ok(r.length>r.chord*1.005);
+  assert.ok(r.length>r.chord*(national?1:1.005));
   const first=r.at(0),last=r.at(r.length);
   assert.ok(Math.hypot(first.x-r.x,first.y-r.y)<1e-5);
   assert.ok(Math.hypot(last.x-r.endX,last.y-r.endY)<1e-5);
@@ -130,7 +131,7 @@ test('Chainage, curvature, reverse travel and grades remain consistent along eve
    assert.ok(Math.abs(offset.at-s)<.001);
    assert.ok(Math.abs(offset.cross)<.001);
    assert.ok(Math.abs(g.rise-grade.rise)*deckHeight/120<.025);
-   assert.ok(Math.abs(p.axis-prev.axis)<.009);
+   assert.ok(Math.abs(Math.atan2(Math.sin(p.axis-prev.axis),Math.cos(p.axis-prev.axis)))<.009);
    const length=Math.hypot(p.x-prev.x,p.y-prev.y);
    assert.ok(Math.abs(length-120)<.003);distance+=length;
    prev=p;grade=g

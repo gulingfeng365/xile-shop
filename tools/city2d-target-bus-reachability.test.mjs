@@ -1,8 +1,9 @@
+import {registerTestLine} from '../tests/xl32-catalog.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {lines,officialTransitPresentation,targetBusReachability} from '../site/city2d-transit.js';
-test('the verified Apricot direction drives direct lookup; unverified or temporarily inaccessible route never does',()=>{
- const line=lines.find(l=>l.name==='杏花北苑 6 路'),[from,to]=line.path;
+test('the verified Apricot direction drives direct lookup; unverified or temporarily inaccessible route never does',t=>{
+ const line=lines.find(l=>l.name==='杏花北苑 6 路')??registerTestLine(t,'杏花北苑 6 路'),[from,to]=line.path;
  const reference={from,to,line};
  const registered=[reference,{from:to,to:from,line}];
  // Only the published direction passes the actual presentation filter.

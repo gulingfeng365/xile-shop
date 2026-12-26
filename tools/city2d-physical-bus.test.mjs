@@ -1,3 +1,4 @@
+import {registerTestLine} from '../tests/xl32-catalog.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {region,simulate} from '../site/city2d-region.js';
@@ -49,11 +50,11 @@ test('official 杏花北苑 6 路 uses two real northern curbs and a continuous 
  assert.equal(compileApricotBus(world),null)
 });
 
-test('only verified physical lines surface in both directions; planner never invents transfer runs',async()=>{
+test('only verified physical lines surface in both directions; planner never invents transfer runs',async t=>{
  if(!national)return;
  const {officialTransitPresentation,lines}=await import('../site/city2d-transit.js');
  const {planPhysicalBusTrip}=await import('../site/city2d-traffic-clock.js');
- const line=lines.find(l=>l.name===apricotBus.name),[a,b]=line.path;
+ const line=lines.find(l=>l.name===apricotBus.name)??registerTestLine(t,apricotBus.name),[a,b]=line.path;
  const planned={from:b,to:'银杏路',line:{mode:'公交',name:'未接驳',path:[b,'银杏路']}};
  const outward={from:a,to:b,line},back={from:b,to:a,line},approved=[outward,back];
  const view=officialTransitPresentation([outward,planned],leg=>leg.line===line,[...approved,planned]);

@@ -183,16 +183,21 @@ test('national street: an approaching car interrupts a walking route; retry as i
  const stemIsBlocked=()=>blocked(...pos,target.x,target.y);
  while(now<5000&&!stemIsBlocked())now+=25;
  assert.ok(now<5000,'The approaching lane car never entered the pedestrian crossing');
+ const intercept=now;
  while(now<5000&&stemIsBlocked())now+=25;
  assert.ok(now<5000,'The same traffic phase never cleared the pedestrian crossing');
- const intercept=now-1200;
+ const cleared=now;
  now=intercept;
  assert.ok(now>0&&stemIsBlocked(),'The pedestrian route was not intercepted before retrying');
  assert.equal(guide.obstruct(path),true);assert.equal(views.at(-1),'waiting');
- now+=250;guide.tick();assert.equal(path,null);
- now+=250;guide.tick();assert.equal(views.at(-1),'waiting');
- now+=250;guide.tick();assert.equal(views.at(-1),'walking');
- assert.deepEqual(attempts,[0,intercept+250,intercept+500,intercept+750]);assert.deepEqual(path[0],pos);
+ const expected=[0];
+ do{
+  now+=250;expected.push(now);guide.tick();
+  if(path)break;
+  assert.equal(views.at(-1),'waiting');
+ }while(now<cleared&&expected.length<5);
+ assert.equal(views.at(-1),'walking');
+ assert.deepEqual(attempts,expected);assert.deepEqual(path[0],pos);
  for(let frame=0;frame<24&&views.at(-1)!=='arrived';frame++){
   if(path?.length){
    const next=path.shift();

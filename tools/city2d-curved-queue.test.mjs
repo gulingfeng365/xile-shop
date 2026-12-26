@@ -5,7 +5,7 @@ import {expand} from '../site/city2d-roam.js';
 import {streetStops} from '../site/city2d-geometry.js';
 import {streetTop,localLane} from '../site/city2d-grid.js';
 import {installation} from '../site/city2d-junction.js';
-import {roadCenter} from '../site/city2d-streets.js';
+import {roadCenter,onRoad} from '../site/city2d-streets.js';
 import {flows,junctionTraffic,ordinaryApproachGuard,createRoadClearance,roadVehicleFootprint,stationaryRoadOverlap} from '../site/city2d-traffic.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
 
@@ -51,7 +51,7 @@ function replay(w,{i,j,route,d,bend}){
   const occupancy=t>=5600&&t<8200?[{x:tile.x+roadCenter(tile,node.y-tile.y+42*d)-d*36,
    y:node.y+42*d,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'}]:[];
   const actors=solve(lead(target,occupancy,t,footprint,null,w),t,{world:w,footprint,solid:occupancy,
-   canAdvance:ordinaryApproachGuard(rules),isVisible:()=>true});
+   resumeGround:(_,v)=>onRoad(w.at(v.x,v.y),v.x,v.y),canAdvance:ordinaryApproachGuard(rules),isVisible:()=>true});
   const visible=actors.find(v=>v.route===route);
   if(!visible)continue;
   const body=footprint(visible);

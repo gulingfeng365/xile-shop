@@ -36,7 +36,7 @@ test('actual final curb revalidates a partial walking connector or holds without
  const destination={x:2210,y:20,name:'非交通站目的地'};
  const plan={...boarded,partial:true,destination};
  let searched=0;
- const opts={currentScope:scope,walk:()=>null,verifiedLongWalking:(a,b)=>{
+ const opts={currentScope:scope,maxLongWalk:48000,walk:()=>null,verifiedLongWalking:(a,b)=>{
   searched++;assert.equal(a,from);assert.equal(b,destination);
   return {distance:2200,points:[[200,20],[b.x,b.y]]};
  }};

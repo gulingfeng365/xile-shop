@@ -1,3 +1,5 @@
+import {occupiedLanding} from '../site/city2d-traffic.js';
+import {pedestrianRoadPlace} from '../site/city2d-streets.js';
 import {UI_PATH_SLICE_MS} from '../site/city2d-path-budget.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +11,7 @@ const real=src.slice(src.indexOf('function startFootSegment('),src.indexOf('func
 function scenario({remaining=17,precise=false,blocks=false}={}){
  const target={name:'同一目的地',x:100,y:0,exactBusPoint:precise};
  let token,pos=[0,0],states=[],markers=[],onArrival=0;
- const ctx=vm.createContext({performance,UI_PATH_SLICE_MS,waypoint:null,watching:null,roadBodies:[],walkingProof:null,target,x:0,y:0,
+ const ctx=vm.createContext({occupiedLanding,pedestrianRoadPlace,performance,UI_PATH_SLICE_MS,waypoint:null,world:{at:()=>({})},watching:null,roadBodies:[],walkingProof:null,target,x:0,y:0,
   path:[],nav:'',refresh(){},walkable:()=>true,world63OwnerPlay:false,
   pedestrianVehicleBlocked:()=>blocks,route:()=>[],nextFootSegment:()=>null});
  vm.runInContext(real,ctx);
@@ -54,7 +56,7 @@ test('actual national freight apron, exact planner and exact steer: only real gr
  const walkable=(x,y)=>!blocker('street',x,y,world,true);
  for(let n=0;n<=17;n++)assert.equal(walkable(start[0]+n,start[1]),true,'real roadway geometry');
  const moveSrc=src.slice(src.indexOf('function steer('),src.indexOf('let walkingMarch='));
- const context=vm.createContext({performance,UI_PATH_SLICE_MS,waypoint:null,
+ const context=vm.createContext({occupiedLanding,pedestrianRoadPlace,performance,UI_PATH_SLICE_MS,waypoint:null,
   x:start[0],y:start[1],target,world,walkable,pedestrianVehicleBlocked,blocker,watching:null,
   path:[],nav:'',refresh(){},roadBodies:[],roadWalkers:[],coastService:false,world63OwnerPlay:true,
   silverRightSurvey:{relevant:()=>false},surveyedCurbExit,
