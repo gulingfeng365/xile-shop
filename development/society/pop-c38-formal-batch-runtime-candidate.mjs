@@ -268,17 +268,22 @@ const batchScopeSQL=`SELECT w.version,json_extract(w.body,'$.now') processed_ms,
  FROM society_world w CROSS JOIN (${epochSQL}) e
  JOIN society_pop_generated_policy p ON p.epoch_id=e.request_id AND p.epoch_at=e.world_ms
  JOIN world63_c38_allocation_manifest m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.range_plan_hash=p.plan_hash
- JOIN society_pop_append_tranche_scope t ON t.c38_manifest_id=m.manifest_id AND t.old_allocation_hash=m.allocation_hash AND t.old_range_plan_hash=p.plan_hash
+ JOIN society_pop_append_tranche_scope t ON t.c38_manifest_id=m.manifest_id AND t.old_allocation_hash=m.allocation_hash AND t.old_range_hash=m.district_ranges_hash AND t.old_range_plan_hash=p.plan_hash AND t.epoch_id=p.epoch_id AND t.epoch_at=p.epoch_at
  JOIN society_pop_append_tranche_activations v ON v.tranche_id=t.tranche_id AND v.epoch_id=e.request_id AND v.epoch_at=e.world_ms
+ JOIN society_pop_append_tranche_approvals ap ON ap.approval_id=v.approval_id AND ap.tranche_id=t.tranche_id AND ap.expected_world_version=v.world_version
  JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id
  WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND e.request_id=?1 AND e.world_ms=?2 AND s.origin_district=?3
  AND ?4>=s.ordinal_first AND ?5<=s.ordinal_last AND w.version>=?6 AND w.version>=p.world_version AND w.version>=v.world_version AND t.scope_kind='all-complement' AND t.selected_count=24400000 AND t.total_admitted=25000000
  AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=m.manifest_id)
- AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id)`;
+ AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id OR z.tranche_id=t.tranche_id)`;
 const batchCollisionSQL=`WITH i AS (SELECT json_extract(value,'$.ordinal') ordinal,json_extract(value,'$.cid') cid,json_extract(value,'$.populationRef') population_ref,json_extract(value,'$.sourcePn') source_pn,json_extract(value,'$.sourceOrdinal') source_ordinal FROM json_each(?1))
  SELECT i.ordinal,EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) stored,EXISTS(SELECT 1 FROM world63_c38_alias_index a WHERE a.manifest_id=?4 AND a.formal_cid=i.cid AND a.formal_ordinal=i.ordinal AND a.source_pn=i.source_pn AND a.source_ordinal=i.source_ordinal AND a.generation=1 AND a.origin_district=?5) AS alias_indexed,
  (SELECT m.revision FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_revision,
- (SELECT m.state_hash FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_state_hash
+ (SELECT m.state_hash FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_state_hash,
+ (SELECT m.current_json FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_current_json,
+ (SELECT m.last_request FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_last_request,
+ (SELECT m.last_world_ms FROM society_pop_members m WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_last_world_ms,
+ (SELECT e.next_state_hash FROM society_pop_members m JOIN society_pop_events e ON e.epoch_id=m.epoch_id AND e.epoch_at=m.epoch_at AND e.ordinal=m.ordinal AND e.request_id=m.last_request AND e.revision=m.revision AND e.world_ms=m.last_world_ms WHERE m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) member_last_event_hash
  FROM i WHERE NOT EXISTS(SELECT 1 FROM society_entities s WHERE s.kind IN ('npcs','people') AND json_type(s.body,'$.cid')='text' AND json_extract(s.body,'$.cid')=i.cid)
  AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity l WHERE l.cid=i.cid)
  AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE ((m.epoch_id=?2 AND m.epoch_at=?3 AND m.ordinal=i.ordinal) OR m.cid=i.cid) AND (m.epoch_id<>?2 OR m.epoch_at<>?3 OR m.ordinal<>i.ordinal OR m.cid<>i.cid OR m.generation<>1 OR m.source_kind<>'generated-npc' OR m.source_revision<>0 OR m.source_key<>i.population_ref OR m.population_ref<>i.population_ref))
@@ -297,7 +302,7 @@ function checkedScope(r,q,d,ctx){
 }
 function appendBit(r,q,ordinal){const startByte=Math.floor((q.firstOrdinal-r.ordinal_first)/8),offset=ordinal-r.ordinal_first,byte=Number.parseInt(r.selected_bytes.slice((Math.floor(offset/8)-startByte)*2,(Math.floor(offset/8)-startByte+1)*2),16);return !!(byte&(1<<(offset%8)))}
 function headSame(a,b){return !!a&&!!b&&b.version>=a.version&&b.processed_ms>=a.processed_ms&&['epoch_id','epoch_at','plan_hash','manifest_id','allocation_hash','district_ranges_hash','identity_root','tranche_id','bitmap_root','activation_id','approval_id','origin_district','ordinal_first','ordinal_last','shard_selected','selected_bytes'].every(k=>a[k]===b[k])}
-const sameChecked=(a,b)=>a.length===b.length&&a.every((r,i)=>['ordinal','stored','alias_indexed','member_revision','member_state_hash'].every(k=>r[k]===b[i][k]));
+const sameChecked=(a,b)=>a.length===b.length&&a.every((r,i)=>['ordinal','stored','alias_indexed','member_revision','member_state_hash','member_current_json','member_last_request','member_last_world_ms','member_last_event_hash'].every(k=>r[k]===b[i][k]));
 const canonical=x=>Array.isArray(x)?'['+x.map(canonical).join(',')+']':x&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}':JSON.stringify(x);
 const digest=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(x)))),n=>n.toString(16).padStart(2,'0')).join('');
 function createFormalPopIdentityBatchReader({resolveVerifiedContext}={}){
@@ -321,9 +326,9 @@ function createFormalPopIdentityBatchReader({resolveVerifiedContext}={}){
    }
    if(new Set(input.map(x=>x.sourcePn)).size!==input.length)return fail('source-duplicate');
    const collisionArgs=[JSON.stringify(input),q.epochId,q.epochAt,ctx.manifestId,q.originDistrict],checked=(await db.prepare(batchCollisionSQL).bind(...collisionArgs).all()).results;
-   if(checked.length!==input.length||checked.some((r,i)=>r.ordinal!==input[i].ordinal||![0,1].includes(r.stored)||![0,1].includes(r.alias_indexed)||r.stored===1&&r.indexed!==1))return fail('formal-identity-collision');
+   if(checked.length!==input.length||checked.some((r,i)=>r.ordinal!==input[i].ordinal||![0,1].includes(r.stored)||![0,1].includes(r.alias_indexed)||r.stored===1&&r.alias_indexed!==1))return fail('formal-identity-collision');
    const rows=[];for(let i=0;i<input.length;i++){const x=input[i],stored=checked[i].stored===1,member=stored?await readFormalPopMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:x.ordinal},formalPopDurableAuthority):null;
-    if(stored&&(!member||member.registeredCid!==x.cid||member.registeredGeneration!==1||member.sourceKind!=='generated-npc'||member.populationReference!==x.populationRef||member.overlayRevision!==checked[i].member_revision||!H(checked[i].member_state_hash)||await digest(member.current)!==checked[i].member_state_hash))return fail('materialized-state-unverified');
+    if(stored&&(!member||member.registeredCid!==x.cid||member.registeredGeneration!==1||member.sourceKind!=='generated-npc'||member.populationReference!==x.populationRef||member.overlayRevision!==checked[i].member_revision||!H(checked[i].member_state_hash)||await digest(member.current)!==checked[i].member_state_hash||canonical(member.current)!==checked[i].member_current_json||member.overlayRevision===1&&checked[i].member_last_request!==null||member.overlayRevision>1&&checked[i].member_last_event_hash!==checked[i].member_state_hash))return fail('materialized-state-unverified');
     const life=member?.current?.lifeState;rows.push({ordinal:x.ordinal,registeredCid:x.cid,generation:1,admissionSource:x.admissionSource,materialized:stored,lifeState:['active','injured','recovering','incapacitated'].includes(life)?life:'unknown',adultQualification:null,currentOccupation:member?.current?.occupation??null,currentQualification:null});
    }
    if(typeof ctx.recheckVerifiedSource!=='function'||!await ctx.recheckVerifiedSource(q))return fail('historical-source-revoked-or-changed');
@@ -466,8 +471,8 @@ async function readFormalC38Bridge(env){
  }catch{return null}
 }
 const batchIdentityReader=createFormalPopIdentityBatchReader({resolveVerifiedContext:async(env,q)=>{
- const now=await readClock(env);if(now.paused||!nat(now.worldMs)||q.worldMs>now.worldMs)return null;
  if(typeof readClock!=='function'||typeof baselineImports.resolveGeneratedPopulation!=='function'||typeof formalPopulationImports.generatedFormalCidProposal!=='function'||typeof formalPopulationImports.readFormalPopMember!=='function')return null;
+ const now=await readClock(env);if(!now||now.paused||!nat(now.worldMs)||q.worldMs>now.worldMs)return null;
  const bound=await readFormalC38Bridge(env);if(!bound||!env.C38_FORMAL_ORIGIN?.readIdentityBatch)return null;
  const district=bound.batchDistricts.get(q.originDistrict),m=bound.manifest;
  const valid=async()=>{const v=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);return !!v&&v.manifestId===bound.manifestId&&v.epochId===q.epochId&&v.epochAt===q.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
