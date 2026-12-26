@@ -14,8 +14,9 @@ export function createLogisticsServiceOwner(db){
    if(['start-commute','advance-commute','check-in','wait-for-shift','service-task'].includes(input?.action))return await motion.action(input,role)??no();
    if(!input||!['warehouse','courier','dispatcher'].includes(role))return no();
    const permitted={warehouse:['receive','sort','handoff'],courier:[],dispatcher:['sign']};
-   if(!permitted[role].includes(input.action)||Object.keys(input).length!==3||typeof input.bill!=='string'||!Number.isInteger(input.units))return no();
-   const s=await service();return s?await s.execute(input.action,{bill:input.bill,units:input.units}):no();
+   if(!permitted[role].includes(input.action)||Object.keys(input).length!==1)return no();
+   const s=await service(),v=s&&await s.view();if(!v?.ok||v.formal!==false||typeof v.bill!=='string'||!Number.isInteger(v.units))return no();
+   return s.execute(input.action,{bill:v.bill,units:v.units});
   }
  };
 }
