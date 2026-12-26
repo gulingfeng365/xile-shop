@@ -20,6 +20,8 @@ import {occupationCityParam,readOccupationReadout} from './world63-occupation-re
 import {readAuthorizedOccupationCity} from './world63-occupation-city-feed.mjs';
 import {formalPopTarget,readAuthorizedFormalRegistry} from './world63-pop-formal-registry.mjs';
 import {populationIndexRequest,readAuthorizedPopulationIndex} from './world63-pop-generated-index.mjs';
+import {generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
+import {attachAdmittedPopulationIndex} from './world63-pop-formal-generated-lazy.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
@@ -71,7 +73,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  if(url.searchParams.get('feed')==='occupation-population-index'){
   const q=populationIndexRequest(url);
   if(!q.ok)return reply('无效人口编号或地区。',400);
-  const read=()=>readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
+  const read=async()=>{const result=await readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});return result?attachAdmittedPopulationIndex(env.XILE_DB,result,generatedAdmissionAuthority):null};
   let result=await read();
   if(!result){
    const newer=await readAuthority(env,user);
