@@ -2,16 +2,17 @@
 // user credentials, or connection to the previously signed one-person pilot.
 import assert from 'node:assert/strict';
 import {localDay,project} from '../site/city2d-leisure.js';
-import {jobAt} from '../site/city2d-jobs.js';
+import {address,jobAt,shiftMs} from '../site/city2d-jobs.js';
 import {processWorld} from '../development/society/worker.mjs';
 import {presence} from '../development/society/presence.mjs';
-import {householdTrial,nativeShift,demandRequest} from '../development/society/world63-household-demand-fixture.mjs';
+import {householdTrial,demandRequest} from '../development/society/world63-household-demand-fixture.mjs';
 import {adoptWeekHire,approvePrivateMeal,approveSameHome,observeWeeks} from '../development/society/world63-household-demand-week.fixture.mjs';
 import {approvedHouseholdOwner as owner} from '../development/society/world63-household-demand-family.mjs';
 import {openHouseholdDemand} from '../development/society/world63-household-demand-owner.mjs';
 import {readHouseholdWeek} from '../development/society/world63-household-demand-week.mjs';
 import {openHouseholdSharing} from '../development/society/world63-household-demand-sharing.mjs';
 import {openHouseholdLease} from '../development/society/world63-household-demand-tenancy.mjs';
+import {confirmHouseholdShift} from '../development/society/world63-household-demand-training.mjs';
 
 const day=86400000,slots=[0,2],moving=['commuting','shopping','returning'];
 const reject=code=>({ok:false,formal:false,code});
@@ -47,10 +48,16 @@ function mealOptions(index,v,pair,otherAte){
 function workOptions(index,frame,week){
  const {journey:j,approved,approvals}=frame;
  if(index===0){
-  if(!week.employed)return week.work.distinctOpenings?['apply']:[];
+  if(!frame.shift.employed)return week.work.distinctOpenings?['apply']:[];
   if(j?.reason!=='work')return ['depart'];
   if(moving.includes(j.phase))return ['walk'];
-  if(j.phase==='at-work')return [week.days.at(-1).paidWages?'return':'work'];
+  if(j.phase==='at-work'){
+   const shift=frame.shift;
+   if(shift.paid)return ['return'];
+   if(!shift.started)return ['clockIn'];
+   if(!shift.done)return ['performDuty'];
+   return [shift.elapsed<shift.duration?'attend':'collectPay'];
+  }
   if(j.phase!=='home')return [];
  }
  return [...(index===0&&approvals===week.housing.people?['checkVacancy']:[]),
@@ -118,8 +125,20 @@ export async function createHouseholdWeekTrial({limitedFunds=false}={}){
    q.visit=pair.state;q.chess=project(6,q.worldMs);q.actions=mealOptions(i,view,pair,otherAte);
   }else if(q.day===6){
    if(q.journey?.reason!=='work'){q.phase='idle';q.journey=null}
-   const {state:s}=await t.read();
-   q.wageOffer=jobAt(s.firms[t.firm],0).pay;
+   if(i===0){
+    const {state:s}=await t.read(),p=s.people[t.actor],job=jobAt(s.firms[t.firm],0);
+    const schedule=t.proof.lifecycle.career.employers.find(e=>e.firmId===t.firm).shifts[0];
+    const pay=t.env.db.prepare(`SELECT command,request_id,delta,version,world_ms FROM society_receipts
+     WHERE actor=? AND version<=? AND delta>0 AND CASE WHEN json_valid(command)
+     THEN json_extract(command,'$.type')='pay' ELSE 0 END ORDER BY version DESC LIMIT 1`).get(t.actor,q.version);
+    const trip=s.householdTrips?.[t.actor];
+    const paid=pay&&trip?.reason==='work'&&confirmHouseholdShift(s,t.actor,p,trip,pay)?pay.delta:0;
+    assert.equal(schedule.durationMinutes*60000,shiftMs);
+    if(p.work)assert.ok(p.firm===t.firm&&p.role===0&&journey?.phase==='at-work');
+    q.shift={title:job.title,duty:job.duty,employed:view.roles[i].employed,paid,start:schedule.startMinute,duration:schedule.durationMinutes,
+     elapsed:Math.floor((p.work?.elapsed??0)/60000),started:!!p.work,done:!!p.work?.done};
+    q.wageOffer=job.pay;
+   }
    q.approved=t.h.members[i].consent.allowSameUnitRent===true;
    q.approvals=t.h.members.filter(m=>m.consent.allowSameUnitRent===true).length;
    q.actions=workOptions(i,q,week);
@@ -164,6 +183,43 @@ export async function createHouseholdWeekTrial({limitedFunds=false}={}){
   for(const [actor,point] of witnesses)await presence(t.env.XILE_DB,actor,point,Date.now(),t.clock.worldMs);
   return parties.get(i).sharing.apply({...r,expectedVisit:pair.visit});
  }
+ // These are separate, user-confirmed commands in the original society.
+ // Nothing in the panel can mark a duty, set elapsed time or pay a wage.
+ // A closed or hidden page stops sampling. Resume solely from p.work.
+ async function atWork(trial,r){
+  const v=confirmed(await trial.view()),j=v.journey,op=r.operation;
+  assert.equal(v.version,r.expectedVersion);
+  assert.equal(j.phase,'at-work');
+  assert.equal(j.room,address(t.h.city,t.firm%12).id+':1');
+  assert.deepEqual([j.x,j.y],[420,250]);
+  const visible=async()=>await live.get(0)?.('at-work')===true;
+  if(!await visible())return reject('personal-presence-required');
+  const present=()=>presence(t.env.XILE_DB,t.actor,j,Date.now(),t.clock.worldMs);
+  if(op==='clockIn'){
+   const start=v.roles[0].shiftStart;
+   assert.ok(Number.isSafeInteger(start)&&start>=t.clock.worldMs);
+   t.elapse(start-t.clock.worldMs);
+  }
+  await present();
+  if(op==='attend'){
+   const {state:s}=await t.read(),w=s.people[t.actor].work,step=600000;
+   assert.ok(w?.done&&w.elapsed>=0&&w.elapsed<shiftMs);
+   const block=Math.min(shiftMs/2,shiftMs-w.elapsed);
+   for(let elapsed=0;elapsed<block;elapsed+=step){
+    if(!await visible())break;
+    // Keep the real presence interval across a user pause or a reload.
+    await present();t.elapse(Math.min(step,block-elapsed));await present();
+    await t.run({type:'pulse',request:crypto.randomUUID()});
+   }
+  }else{
+   const type={clockIn:'start',performDuty:'duty',collectPay:'pay'}[op];
+   const response=await t.run({type,request:r.requestId});
+   if(type==='pay'){
+    assert.equal(response.me.work,null);await presence(t.env.XILE_DB,t.actor,{leave:true});
+   }
+  }
+  return {ok:true};
+ }
  async function execute(i,r,{data:q,pair,rent}){
   const {trial}=parties.get(i),op=r.operation;
   if(q.version!==r.expectedVersion||q.worldMs!==r.expectedWorldMs||q.householdRevision!==r.expectedHouseholdRevision||
@@ -177,9 +233,8 @@ export async function createHouseholdWeekTrial({limitedFunds=false}={}){
   }else if(op==='apply'){
    await t.run({type:'apply',firm:t.firm,role:0,request:r.requestId});
    await adoptWeekHire(t,i,r.requestId);
-  }else if(op==='work'){
-   const paid=await nativeShift(t,trial);
-   assert.equal(paid,q.wageOffer);
+  }else if(i===0&&['clockIn','performDuty','attend','collectPay'].includes(op)){
+   return atWork(trial,r);
   }else if(op==='approveLease'||op==='revokeLease'){
    if(r.requestId!==q.approvalRequestId)return reject('stale-world');
    for(const h of [t.h,t.proof.tenancy.next])h.members[i].consent.allowSameUnitRent=op==='approveLease';

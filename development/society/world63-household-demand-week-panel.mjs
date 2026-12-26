@@ -4,7 +4,7 @@ const labels={
  walk:'沿原路继续步行',declinePurchase:'空手回家',return:'步行回家',consume:'吃掉自己的一份',
  giftOffer:'送一份餐给家人',giftAccept:'收下这份餐',giftDecline:'谢绝',giftWithdraw:'撤回赠送',
  eatMeal:'享用收到的餐食',invite:'邀请家人下棋',accept:'一起下棋',decline:'婉拒',withdraw:'撤回邀请',
- nextMorning:'到明早看招工信息',apply:'申请面包房的岗位',work:'完成班次并结薪',
+ nextMorning:'到明早看招工信息',
  approveLease:'同意继续同住',revokeLease:'撤回同住意愿',checkVacancy:'到期查看原房'
 };
 const stop={
@@ -13,9 +13,15 @@ const stop={
  expired:'原租约已到期',renewed:'原住所 · 租住已确认'
 };
 const money=n=>n+' 联邦币';
+const hhmm=n=>[Math.floor(n/60)%24,n%60].map(x=>String(x).padStart(2,'0')).join(':');
 const role=q=>q.who==='holder'?'户主':'退休成员';
 function title(q,op){
  const price=money(q.price);
+ if(op==='apply')return '申请面包房'+q.shift.title;
+ if(op==='clockIn')return hhmm(q.shift.start)+' 到岗接班';
+ if(op==='performDuty')return q.shift.duty;
+ if(op==='attend')return '继续在岗 '+Math.min(q.shift.duration/2,q.shift.duration-q.shift.elapsed)+' 分钟';
+ if(op==='collectPay')return '确认领薪 · '+money(q.wageOffer);
  if(op==='depart')return q.day===6?'步行去上班':'步行去面包房';
  if(op==='checkout')return '买一份餐 · '+price;
  if(op==='buyMeal')return '帮家人买一份 · '+price;
@@ -33,9 +39,12 @@ function guide(q){
  if(op==='walk')return '上次的步行位置已保留。到达目的地后才能继续办理。';
  if(q.day===6){
   if(op==='apply')return q.work.matched+' 人符合要求，只有 '+q.work.distinctOpenings+' 个空位。每班 '+money(q.wageOffer)+'，结薪后才计入收入。';
-  if(op==='depart')return '已录用。去面包房报到，完成排班后再领工资。';
-  if(op==='work')return '已到本人岗位。完成工作并出勤满一班后，可按原规则结算。';
-  if(op==='return')return '本班工资 '+money(q.days.at(-1).paidWages)+' 已到账。现在可以回家。';
+  if(op==='depart')return '已录用为'+q.shift.title+'。今天 '+hhmm(q.shift.start)+' 至 '+hhmm(q.shift.start+q.shift.duration)+' 在面包房工作。';
+  if(op==='clockIn')return '已经到达工位。接班后再完成今天的任务「'+q.shift.duty+'」。';
+  if(op==='performDuty')return '已接班。完成任务会使用原材料，产出的餐食进入面包房库存。';
+  if(op==='attend')return q.shift.duty+'已完成。实际出勤 '+q.shift.elapsed+' / '+q.shift.duration+' 分钟，工资尚未入账。';
+  if(op==='collectPay')return '已经完成本班任务并出勤 '+q.shift.elapsed+' 分钟。确认领薪后再核对家庭收入。';
+  if(op==='return')return '本班工资 '+money(q.shift.paid)+' 已到账。现在可以回家。';
   if(op==='checkVacancy')return '同住意愿已集齐。到期时重查空房和报价，不会自动扣租金。';
   return '租住意愿已确认 '+q.approvals+' / '+q.housing.people+' 人。每人只决定自己是否继续同住。';
  }
@@ -218,6 +227,9 @@ export function mountHouseholdWeek(host,{admitted=false,isActive=()=>true,read,a
     expectedWorldMs:current.worldMs,expectedHouseholdRevision:current.householdRevision,
     expectedLifecycleRevision:current.lifecycleRevision}):await read();
    if(!active())return;
+   if(q?.ok===false&&q.code==='personal-presence-required'){
+    root.dataset.state='ready';notice.textContent='请保持本人的工作面板处于前台，再核对出勤。';return;
+   }
    if(q?.ok===false&&['presence-required','fresh-personal-presence-required'].includes(q.code)){
     root.dataset.state='ready';notice.textContent='请双方打开并刷新家庭面板，再确认这次操作。';return;
    }

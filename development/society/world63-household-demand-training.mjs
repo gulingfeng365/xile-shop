@@ -31,6 +31,9 @@ function confirmShift(state,actor,person,trip,row){
   e.confidence==='confirmed'&&e.visibility==='participant'&&e.worldMs===row.world_ms&&e.data?.firm===person.firm&&
   e.data.role===person.role&&e.data.amountMinor===row.delta&&!e.data.settlement;
 }
+// The owner must select only this participant's positive pay receipt.
+// Other consenting members' weekly wages cannot close this person's shift.
+export {confirmShift as confirmHouseholdShift};
 
 export function openHouseholdTraining(context,authority){
  openHouseholdDemand(context,authority);

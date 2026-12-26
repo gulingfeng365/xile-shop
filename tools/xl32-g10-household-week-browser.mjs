@@ -117,7 +117,9 @@ export async function runWeekBrowser({interactive=false,limitedFunds=false}={}){
    if(expected==='ready'){
     assert.equal(state.version,String(latest.version));assert.deepEqual(state.actions,latest.actions);
     assert.equal(state.phase,latest.phase);assert.equal(state.actors,latest.phase==='expired'?undefined:latest.scene?'1':'0');
-    checks.push([role,latest.version,latest.phase]);
+    const sample=[role,latest.version,latest.phase];
+    if(latest.phase==='at-work'&&latest.shift)sample.push({...latest.shift,stock:latest.stock});
+    checks.push(sample);
    }
    return state;
   }
@@ -187,6 +189,33 @@ export async function runWeekBrowser({interactive=false,limitedFunds=false}={}){
    expectedHouseholdRevision:q.householdRevision,expectedLifecycleRevision:q.lifecycleRevision,expectedWorldMs:q.worldMs});
   const go=intent(a.latest,'depart');
   const inject=(phone,r)=>phone.page.evaluate(q=>globalThis.localHouseholdAct(q),r);
+  async function workShift(){
+   const opening=await fixture.inspect(),start=opening.accounts[0];
+   assert.ok(b.latest.shift.title&&b.latest.shift.duty);
+   assert.deepEqual(b.latest.actions,['clockIn']);assert.equal(b.latest.shift.paid,0);
+   assert.equal((await inject(b,intent(b.latest,'collectPay'))).code,'action-unavailable');
+   await b.go('clockIn');
+   assert.equal(b.latest.shift.started,true);assert.equal(b.latest.shift.done,false);
+   await b.shot('09a-clocked-in');await b.go('performDuty');
+   const task=b.last,stocked=await fixture.inspect();
+   assert.equal(stocked.stock,opening.stock+2);assert.equal(stocked.energy[0],opening.energy[0]-10);
+   assert.equal(stocked.accounts[0],start);assert.equal(b.latest.days.at(-1).paidWages,0);
+   assert.equal((await inject(b,task)).code,'stale-world');
+   assert.deepEqual(await fixture.inspect(),stocked);
+   await b.go('attend');assert.equal(b.latest.shift.elapsed,120);
+   await fixture.reopen();await b.reload();await b.shot('09b-half-shift');
+   assert.equal((await inject(b,intent(b.latest,'collectPay'))).code,'action-unavailable');
+   await a.refresh();assert.equal(a.latest.shift,undefined);assert.equal(a.latest.wageOffer,undefined);
+   assert.equal((await inject(a,intent(a.latest,'collectPay'))).code,'action-unavailable');
+   await b.go('attend');assert.equal(b.latest.shift.elapsed,240);
+   assert.equal(b.latest.days.at(-1).paidWages,0);
+   assert.equal((await fixture.inspect()).accounts[0],start);
+   await b.shot('09c-earned');await b.go('collectPay');
+   const paid=await fixture.inspect();
+   assert.equal(paid.accounts[0],start+12);assert.equal(b.latest.shift.paid,12);
+   assert.equal((await inject(b,b.last)).code,'stale-world');
+   assert.deepEqual(await fixture.inspect(),paid);
+  }
   for(const field of ['actor','price','position','clock','consent'])
    assert.equal((await inject(a,{...go,[field]:1})).code,'invalid-intent');
   assert.equal((await inject(b,go)).code,'action-unavailable');assert.deepEqual(await fixture.inspect(),baseline);
@@ -214,7 +243,7 @@ export async function runWeekBrowser({interactive=false,limitedFunds=false}={}){
    await b.shot('05-protect-funds');
    await b.go('return walk consume');assert.equal(b.latest.foodNeeded,3);
    assert.deepEqual(b.latest.actions,['nextMorning']);
-   await b.go('nextMorning apply depart walk work return walk approveLease');
+   await b.go('nextMorning apply depart walk');await workShift();await b.go('return walk approveLease');
    await a.refresh();await a.go('approveLease');const frame=await b.refresh();
    assert.deepEqual(frame.days.map(d=>d.paidWages),[0,12]);
    assert.deepEqual(frame.days.map(d=>d.paidTotal),[24,0]);
@@ -261,7 +290,7 @@ export async function runWeekBrowser({interactive=false,limitedFunds=false}={}){
   await b.go('nextMorning');assert.equal(b.latest.stock,2);await b.shot('08-restocked');
   await b.go('apply depart walk');await b.shot('09-at-work');
   assert.equal(b.latest.days.at(-1).jobStarts,1);assert.equal(b.latest.days.at(-1).paidWages,0);
-  await b.go('work');assert.equal(b.latest.days.at(-1).paidWages,12);await b.shot('10-paid');
+  await workShift();assert.equal(b.latest.days.at(-1).paidWages,12);await b.shot('10-paid');
   assert.equal(b.latest.stock,4);assert.equal(b.latest.price,18);
   assert.match(await b.page.locator('[data-needs] p').first().textContent(),/每份 18 联邦币/);
   await b.go('return walk approveLease');
