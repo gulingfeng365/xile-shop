@@ -1,8 +1,8 @@
 // Deterministic module factory from independently tested formal POP sources.
 // Uses precisely the existing packed XileFormalPop657 frozen baseline resolver.
-export function createFormalGeneratedRangeRuntime(index){
-if(typeof index?.resolveGeneratedPopulation!=='function'||typeof index?.populationIndexInfo!=='function')throw Error('formal baseline unavailable');
-const durable=(()=>{const {resolveGeneratedPopulation,populationIndexInfo}=index;
+export function createFormalGeneratedRangeRuntime(baselineImports){
+if(typeof baselineImports?.resolveGeneratedPopulation!=='function'||typeof baselineImports?.populationIndexInfo!=='function')throw Error('formal baseline unavailable');
+const durable=(()=>{const {resolveGeneratedPopulation,populationIndexInfo}=baselineImports;
 // Candidate formal POP durable server-only adapter. No public POST, proof
 // issuance, migration runner or production activation. D1 proof rows must be
 // created by explicitly authorized real civil/employment/life owner services.
@@ -155,7 +155,7 @@ async function readFormalPopDurableCounts(db,{epochId,epochAt}={},authority){
 
 
 return {formalPopDurableAuthority,generatedFormalCidProposal,formalPopAdmissionProofDescriptor,formalPopEventProofDescriptor,readFormalPopMember,materializeFormalPopMember,appendFormalPopEvent,readFormalPopDurableCounts};})();
-const admission=(()=>{const {resolveGeneratedPopulation,populationIndexInfo}=index;const {generatedFormalCidProposal,readFormalPopMember,formalPopDurableAuthority}=durable;
+const admission=(()=>{const {resolveGeneratedPopulation,populationIndexInfo}=baselineImports;const {generatedFormalCidProposal,readFormalPopMember,formalPopDurableAuthority}=durable;
 // Candidate first formal NPC admission batch. Server-only; no public routes,
 // no source edits, no account/asset/attendance fabrication. Existing durable state
 // is sparse; persisted immutable ordinal ranges register initial generated IDs.
