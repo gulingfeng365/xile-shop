@@ -6,6 +6,7 @@ import {createD1OccupationEconomy} from './world63-occupation-economy-d1.mjs';
 import {occupationEconomyScope} from './world63-occupation-economy-contract.mjs';
 import {scheduleIntent} from './world63-occupation-duty-scene.mjs';
 import {pilotSceneMap} from './world63-occupation-pilot-scene.mjs';
+import {sectorSceneActions} from './world63-pop-media-bootstrap.mjs';
 import {openMediaDesk,MEDIA_SCOPE,mediaEmployer} from './world63-pop-media-desk.mjs';
 const fail=()=>({ok:false,formal:false,reason:'bound-duty-unavailable'});
 const local=x=>typeof x==='string'&&x.startsWith('local-');
@@ -51,8 +52,11 @@ export async function createBoundServiceReaders(db,scope,employer,roles){
 }
 export function createMediaServiceOwner(db){
  async function desk(){const b=await createBoundServiceReaders(db,MEDIA_SCOPE,mediaEmployer,[0,1]);return b&&openMediaDesk({db,scope:MEDIA_SCOPE,...b,roleIndices:[b.roleIndices[0],b.roleIndices[1]]})}
+ const motion=sectorSceneActions(db,11);
  return {
-  async get(role){const d=await desk();return d?{ok:true,formal:false,published:await d.latest()}:fail()},
-  async action(input,role){const d=await desk();if(!d)return fail();if(role==='reporter'&&input?.action==='listen')return d.source();if(role==='reporter'&&input?.action==='file')return d.file(input.category);if(role==='editor'&&input?.action==='review')return d.review();return fail()}
+  async get(role){const d=await desk(),scene=await motion.get(role);return d||scene?{ok:true,formal:false,published:d?await d.latest():null,...(scene?{scene:scene.scene}:{})}:fail()},
+  async action(input,role){
+   if(['start-commute','advance-commute','check-in','wait-for-shift','service-task'].includes(input?.action))return await motion.action(input,role)??fail();
+   const d=await desk();if(!d)return fail();if(role==='reporter'&&input?.action==='listen')return d.source();if(role==='reporter'&&input?.action==='file')return d.file(input.category);if(role==='editor'&&input?.action==='review')return d.review();return fail()}
  };
 }
