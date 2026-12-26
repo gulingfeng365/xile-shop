@@ -1,21 +1,23 @@
 // The browser never decides who owns an item. This makes a server GET wait
 // for the shared request slot instead of silently dropping an equipment refresh.
 export function createOwnerEquipmentRead({ready,read}){
- let pending=null,running=false;
+ let pending=null,running=null;
  function pump(){
   if(!pending||running||!ready())return false;
-  running=true;const job=pending;
-  const finish=result=>{running=false;pending=null;job.resolve(result)};
+  const job=running=pending;pending=null;
+  const finish=result=>{running=null;job.resolve(result);pump()};
   let work;
   try{work=read()}catch{finish(null);return true}
   Promise.resolve(work).then(finish,()=>finish(null));
   return true
  }
- function request(){
-  if(pending)return pending.promise;
+ function request(epoch){
+  // 新前台不能复用旧页面已经发出的请求。尚在队列中的读取仍只需发送一次。
+  if(pending){pending.epoch=epoch;return pending.promise}
+  if(running&&running.epoch===epoch)return running.promise;
   let resolve;
   const promise=new Promise(r=>{resolve=r});
-  pending={promise,resolve};
+  pending={promise,resolve,epoch};
   pump();
   return promise;
  }

@@ -6,6 +6,7 @@ import {roadCenter} from './city2d-streets.js';
 import {section} from './city2d-corridors.js';
 import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
+import {isG102CabinRoom,g102CabinFloor,g102Racks,g102Rows} from './city2d-g102-cabin.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
 import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
@@ -23,6 +24,18 @@ export function buildingSolid(tile,lot){
  const levels=floorCount(lot),depth=footprint(lot);
  const height=lot.tower?levels*metre*storeyMetres(lot):facadeHeight(lot)/rise;
  return {x:tile.x+lot.u-lot.w/2,y:tile.y+lot.v-depth,width:lot.w,depth,height,levels}
+}
+// 与街面画法一致，优先使用同一地块的真实停靠点。四面依次为北东南西。
+function doorWall(tile,lot){
+ const stop=tile.stops?.[lot.plotId];
+ if(stop){
+  const dx=stop[0]-tile.x-lot.u,dy=stop[1]-tile.y-lot.v;
+  if(Math.abs(dx)<10&&dy>=-6)return 2;
+  if(Math.abs(dx)<10&&dy<=-(lot.footprint||lot.h)+6)return 0;
+  if(dx>8)return 1;
+  if(dx< -8)return 3
+ }
+ return lot.facing==='N'?0:lot.facing==='E'?1:lot.facing==='W'?3:2
 }
 function clip(points){
  const result=[];
@@ -50,7 +63,7 @@ function roomGround(room){
 export function perspectiveView(canvas,{initial,figure,canSee}){
  const ctx=canvas.getContext('2d',{alpha:false});
  let heading=initial,drag=null,lastX=0,steps=0,walking=0,frame=0,w=0,h=0,ratio=1;
- let lastActorX,lastActorY,painted=0;
+ let lastActorX,lastActorY,lastRoom,painted=0;
  const turn=amount=>{heading+=amount};
  canvas.onpointerdown=e=>{
   if(drag!=null)return;
@@ -61,24 +74,38 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   turn((e.clientX-lastX)*.007);
   lastX=e.clientX;
  };
- canvas.onlostpointercapture=()=>{drag=null};
+ function stopDrag(event){
+  if(drag===null||event&&event.pointerId!==drag)return;
+  const id=drag;drag=null;
+  if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)
+ }
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=stopDrag;
  function frameView({x,y,room,world,people,props,item,aiming,shot,hit,night,nightMix=Number(night),t}){
-  if(t-frame<24&&w)return;
+  const elapsed=t-frame;
+  if(elapsed>=0&&elapsed<24&&w&&room===lastRoom)return;
   frame=t;
   const started=performance.now();
   const box=canvas.getBoundingClientRect();
   if(box.width<1||box.height<1)return;
-  const d=Math.min(1.5,devicePixelRatio||1);
+  const d=Math.min(1.5,globalThis.devicePixelRatio||1);
   if(w!==box.width||h!==box.height||d!==ratio){
+   if(w)stopDrag();
    w=box.width;h=box.height;ratio=d;
    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
   }
   const travel=Math.hypot(x-(lastActorX??x),y-(lastActorY??y));
-  lastActorX=x;lastActorY=y;steps+=travel*.13;
-  walking+=(Math.min(1,travel/3)-walking)*.27;
+  // 根据实际经过时间平滑起步和收步，切换房间或恢复页面时不把跳变当成一步。
+  if(room!==lastRoom||elapsed<=0||elapsed>250||travel>metre*4||displayFxReducedMotion()){
+   walking=steps=0
+  }else{
+   steps+=Math.min(travel,elapsed*.13)*.13;
+   walking+=(Math.min(1,travel/(elapsed*.09))-walking)*(1-Math.exp(-elapsed/105))
+  }
+  lastActorX=x;lastActorY=y;lastRoom=room;
   const eye=1.56*metre+walking*Math.sin(steps*2)*1.3;
   const horizon=h*.45;
   const lens=Math.min(w*.91,h*1.28),c=Math.cos(heading),s=Math.sin(heading);
+  const sideLimit=Math.max(1,w*.5/lens);
   const view=(u,v,z)=>[-s*(u-x)+c*(v-y),z-eye,c*(u-x)+s*(v-y)];
   const project=([side,up,depth])=>[w*.5+side*lens/depth,horizon-up*lens/depth];
   const indoor=room!=='street';
@@ -94,7 +121,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function face(vertices,color,edge=null,ground=false,wallDepth){
    const camera=vertices.map(p=>view(...p));
    if(camera.every(p=>p[2]<near)||camera.every(p=>p[2]>1100)||
-     camera.every(p=>p[0]>(p[2]+8)*1.2)||camera.every(p=>p[0]<-(p[2]+8)*1.2))return;
+     camera.every(p=>p[0]>(p[2]+8)*sideLimit)||camera.every(p=>p[0]<-(p[2]+8)*sideLimit))return;
    const visible=clip(camera);
    const depth=visible.reduce((sum,p)=>sum+p[2],0)/visible.length;
    const points=visible.map(project);
@@ -105,10 +132,10 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
   }
-  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1){
+  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
    const radius=Math.hypot(wid,dep)*.5;
-   if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
+   if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*sideLimit+radius*Math.hypot(1,sideLimit))return;
    const f=tall+floor;
    const points=[[u,v],[u+wid,v],[u+wid,v+dep],[u,v+dep]];
    for(let i=0;i<4;i++){
@@ -129,7 +156,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      panel(0,1,bottom+step*.91,bottom+step*.98,'#f6d39e');
      for(let j=0;j<columns;j++){
       const l=(j+.19)/columns,r=(j+.81)/columns;
-      if(!level&&i===2&&l<.5+21/length&&r>.5-21/length)continue;
+      if(!level&&i===front&&l<.5+21/length&&r>.5-21/length)continue;
       panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');
       panel(l,r,lo-3,lo,'#ffedca');
       if(distance<420){
@@ -139,7 +166,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       }
      }
     }
-    if(i===2){
+    if(i===front){
      const half=Math.min(.36,19/length),door=Math.min(tall*.89,2.25*metre);
      panel(.5-half,.5+half,0,door,'#4e443b');
      panel(.5-half*.86,.5+half*.86,0,door-3,'#407165');
@@ -203,15 +230,30 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
    }
   }
   if(indoor){
-   const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
-   for(const [u,v,wid,dep] of fixtures)boxShape(u,v,wid,dep,19,'#ab7e54');
-   if(room.startsWith('detention-'))boxShape(499,195,106,45,19,'#916b49');
-   rectangle(30,90,780,435,'#dcc398');
-   for(let i=0;i<16;i++)rectangle(30+i*49,90,1,435,'#cfb184',.05);
-   boxShape(26,85,788,5,55,'#8ca286');
-   boxShape(26,525,788,5,55,'#8ca286');
-   boxShape(25,90,5,435,55,'#7e9682');
-   boxShape(810,90,5,435,55,'#7e9682');
+   if(isG102CabinRoom(room)){
+    // 直接复用车厢地板、行李架和每排座位的碰撞坐标，不移动乘客。
+    const [u,v,width,depth]=g102CabinFloor;
+    rectangle(u,v,width,depth,'#a0b1b0');
+    for(const box of g102Racks)boxShape(...box,24,'#8c7863');
+    for(const row of g102Rows)for(const {box} of row.seats){
+     boxShape(...box,10,'#476b91');
+     boxShape(box[0],box[1],box[2],4,24,'#345776')
+    }
+    boxShape(u-5,v,5,depth,55,'#9ab1bb');
+    boxShape(u+width,v,5,depth,55,'#9ab1bb');
+    boxShape(u,v-5,width,5,55,'#d1d7d2');
+    boxShape(u,v+depth,width,5,55,'#d1d7d2')
+   }else{
+    const fixtures=room==='shop:1'?shelves:room.startsWith('detention-')?[]:furniture;
+    for(const [u,v,wid,dep] of fixtures)boxShape(u,v,wid,dep,19,'#ab7e54');
+    if(room.startsWith('detention-'))boxShape(499,195,106,45,19,'#916b49');
+    rectangle(30,90,780,435,'#dcc398');
+    for(let i=0;i<16;i++)rectangle(30+i*49,90,1,435,'#cfb184',.05);
+    boxShape(26,85,788,5,55,'#8ca286');
+    boxShape(26,525,788,5,55,'#8ca286');
+    boxShape(25,90,5,435,55,'#7e9682');
+    boxShape(810,90,5,435,55,'#7e9682');
+   }
   }else{
    for(let j=row(y-820);j<=row(y+820);j++){
     for(let i=column(x-820);i<=column(x+820);i++){
@@ -227,7 +269,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of tile.key?tile.lots:homes){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
-      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels)
+      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot))
      }
      for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
     }
@@ -235,7 +277,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   for(const entity of people){
    const q=view(entity.x,entity.y,0);
-   if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]||!canSee(entity.x,entity.y))continue;
+   if(q[2]<10||q[2]>470||Math.abs(q[0])>q[2]*sideLimit||!canSee(entity.x,entity.y))continue;
    const base=project(q),scale=lens/q[2];
    queue.push({depth:q[2]-.1,draw(){
     ctx.save();ctx.translate(...base);ctx.scale(scale/rise,scale/rise);
@@ -253,7 +295,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   }
   for(const prop of props){
    const q=view(prop.x,prop.y,4);
-   if(q[2]<9||q[2]>470||Math.abs(q[0])>q[2]||!canSee(prop.x,prop.y))continue;
+   if(q[2]<9||q[2]>470||Math.abs(q[0])>q[2]*sideLimit||!canSee(prop.x,prop.y))continue;
    const p=project(q),scale=lens/q[2];
    queue.push({depth:q[2],draw:()=>{
     ctx.save();ctx.translate(...p);ctx.scale(scale,scale);prop.draw(ctx);ctx.restore()
@@ -284,7 +326,8 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   canvas.dataset.paintMs=(performance.now()-started).toFixed(2);
  }
  return {frame:frameView,turn,heading:()=>heading,dispose(){
-  canvas.onpointerdown=canvas.onpointermove=canvas.onlostpointercapture=null;
+  stopDrag();
+  canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;
  }};
 }
 

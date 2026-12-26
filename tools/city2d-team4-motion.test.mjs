@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createStrideSync} from '../site/city2d-stride-sync.js';
-import {createOwnerEquipmentForeground,createOwnerEquipmentLease} from '../site/city2d-owner-equipment-refresh.js';
+import {createOwnerEquipmentForeground,createOwnerEquipmentLease,createOwnerEquipmentRead} from '../site/city2d-owner-equipment-refresh.js';
 
 const active={paused:false,me:{generation:2},visualReturnScope:'a'.repeat(64),ownerEquipment:['super-walk']};
 function character(){
@@ -88,4 +88,15 @@ test('转弯一帧丢步不闪停止状态，不忘记超时起跑的原请求�
   ops[3].done({me:{effort:{running:false}}});await Promise.resolve();
   assert.equal(sync.confirming(),false);assert.equal(sync.acknowledged(),1);
  }
+});
+
+test('旧页面在途装备请求不能充当返回前台后的新核对，同一前台仍只发一次',async()=>{
+ const reads=[];
+ const q=createOwnerEquipmentRead({ready:()=>true,read:()=>new Promise(done=>reads.push(done))});
+ const first=q.request(1),second=q.request(2);
+ assert.equal(second,q.request(2));assert.notEqual(first,second);
+ assert.equal(reads.length,1);
+ reads[0]({me:'旧'});assert.deepEqual(await first,{me:'旧'});
+ assert.equal(reads.length,2);assert.equal(second,q.request(2));
+ reads[1]({me:'新'});assert.deepEqual(await second,{me:'新'});
 });
