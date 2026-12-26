@@ -1,3 +1,4 @@
+import {libraryQualified} from './world63-pop-library-qualification.mjs';
 import {counters,cabinetVisit} from '../../site/city2d-jobs.js';
 import {readDutySceneMemberAsync} from './world63-occupation-duty-scene.mjs';
 import {roleWorkstation} from './world63-occupation-pilot-scene-v2.mjs';
@@ -37,6 +38,7 @@ export function openLibrary(db){
   try{
    const b=await createBoundServiceReaders(db,libraryScope,libraryEmployer,[0,3]);if(!b)return no('private-duty-unavailable');
    const h=await b.readers.readHead(),d=await readDutySceneMemberAsync(b.map,{index:b.roleIndices[op[1]],epochId:h.epochId,expectedVersion:h.worldVersion,worldMs:h.worldMs},b.readers),desk=roleWorkstation(b.map,site,'base:'+op[1]);
+   const qualified=await b.readers.readIdentity(b.roleIndices[op[1]]);if(!libraryQualified(qualified,role)||qualified.cid!==d.cid||qualified.generation!==d.generation)return no('current-library-qualification-unverified');
    if(!d?.confirmedOnDuty||d.intent!=='work'||d.room!==desk?.room||d.employerId!==libraryEmployer||d.roleKey!=='base:'+op[1]||d.sceneRevision!==h.sceneRevision||Math.hypot(d.x-desk.position[0],d.y-desk.position[1])>4)return no('at-workstation-required');
    const n=op[2];let prior='',extra=[];
    const sameTeacher="EXISTS(SELECT 1 FROM pop_library_receipt WHERE epoch=c.epoch AND stage=1 AND cid=? AND actor=? AND gen=? AND assignment_rev=? AND shift_start=? AND employer_rev=? AND performed_at<=?)";
