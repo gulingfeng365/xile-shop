@@ -111,5 +111,37 @@
     "sameCarParkingReloadReboard": "actual isolated Chromium 1280x820 exit0",
     "realOrdinaryArrivalExitAndFoot": "actual isolated Chromium 1280x820 exit0; actual signed rail with explicit fixture clock advance, browser station exit and 36u step, no special scope",
     "productionAcceptance": false
+  },
+  "helperTransport": {
+    "rawBytes": 972035,
+    "rawSHA": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "gzipBytes": 281624,
+    "gzipSHA": "ffbb836616d64bcf3eeb348f97b41b0a4c8cdefdb6b78ef6a6fb0b4b08b7d472",
+    "base64Length": 375500,
+    "partLength": 80000,
+    "count": 5,
+    "encoding": "gzip (mtime0 level9) then base64, exact text no newline; concatenate part00 through part04",
+    "parts": [
+      {
+        "name": "vehicle-parking-runtime.mjs.gz.b64.part00",
+        "length": 80000
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs.gz.b64.part01",
+        "length": 80000
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs.gz.b64.part02",
+        "length": 80000
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs.gz.b64.part03",
+        "length": 80000
+      },
+      {
+        "name": "vehicle-parking-runtime.mjs.gz.b64.part04",
+        "length": 55500
+      }
+    ]
   }
 }
