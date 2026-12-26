@@ -98,17 +98,17 @@ function summarizeIdentity(v,q){const counts=Object.fromEntries(categoryList.map
 }
 // Per-isolate guard only; the authorized supervisor must also bound global
 // in-flight and requested slices. It is not a durable completion ledger.
-function createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope,readVerifiedOffers,verifyOfferSnapshot,now=()=>Date.now()}={}){
+function createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope,readVerifiedScopeGroup,readVerifiedOffers,verifyOfferSnapshot,now=()=>Date.now()}={}){
  const busyDistricts=new Set();let inFlight=0,tokens=3,last=now();
  const spend=()=>{const t=now();if(!Number.isFinite(t)||t<last)return false;tokens=Math.min(3,tokens+(t-last)/1000);last=t;if(tokens<1)return false;tokens--;return true};
- const invoked=new WeakMap();
+ const invoked=new WeakMap(),groupRequests=new WeakMap();
  async function read(env,q,authority){
   if(authority!==formalPopulationReviewReadAuthority||!queryOk(q)||typeof readVerifiedScope!=='function'||typeof populationIndexInfo!=='function'||typeof c38?.readFormalPopIdentityBatch!=='function'||typeof c38?.verifyFormalPopIdentityBatchReceipt!=='function'||!c38.formalPopIdentityBatchAuthority)return no('internal-owner-required');
   const d=populationIndexInfo().districts.find(x=>x.district===q.originDistrict);if(!d||d.city!==q.city||q.firstOrdinal<d.ordinalFirst||q.firstOrdinal+q.count-1>d.ordinalLast)return no('district-window-mismatch');
   if(inFlight>=3||busyDistricts.has(q.originDistrict)||!spend())return no('bounded-review-busy',true);inFlight++;busyDistricts.add(q.originDistrict);
   const begin=now();try{
-   const scope=await readVerifiedScope(env,q);if(!scopeOk(scope)||!same(scope,q)||scope.worldVersion<q.worldVersion||scope.worldMs<q.worldMs)return no('formal-scope-unverified');
-   const planned={...q,...scope};const v=await c38.readFormalPopIdentityBatch(env,planned,c38.formalPopIdentityBatchAuthority);
+   const group=groupRequests.get(q),scope=group?group.scope:await readVerifiedScope(env,q);if(!scopeOk(scope)||!same(scope,q)||scope.worldVersion<q.worldVersion||scope.worldMs<q.worldMs)return no('formal-scope-unverified');
+   const planned={...q,...scope};const v=group?await group.join(planned):await c38.readFormalPopIdentityBatch(env,planned,c38.formalPopIdentityBatchAuthority);
    if(!v?.ok||v.contract!=='formal-pop-identity-batch-v1'||!scopeOk(v.scope)||!same(v.scope,planned)||v.scope.worldVersion<planned.worldVersion||v.scope.worldMs<planned.worldMs||v.originDistrict!==planned.originDistrict||v.firstOrdinal!==planned.firstOrdinal||v.count!==planned.count||v.writes!==0||v.actualEmploymentAdded!==0||!Array.isArray(v.rows)||v.rows.length!==planned.count)return no('identity-batch-unverified',v?.retryable===true);
    const proof=await c38.verifyFormalPopIdentityBatchReceipt(v,planned,c38.formalPopIdentityBatchAuthority);if(proof?.ok!==true||!H(proof.batchReceipt))return no('identity-receipt-unverified');
    let r,mode='identity-only-offer-source-unavailable';
@@ -126,6 +126,25 @@ function createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVe
  // Owner-only, same-instance receipt; a transient read is not a durable
  // review checkpoint and cannot be used as employment/qualification proof.
  read.verify=(result,q,authority)=>{if(authority!==formalPopulationReviewReadAuthority)return null;const v=invoked.get(result);if(!v||v.planned.originDistrict!==q?.originDistrict||v.planned.firstOrdinal!==q?.firstOrdinal||v.planned.count!==q?.count||!same(v.planned,q))return null;return {ok:true,mode:v.mode,identityReviewed:result.identityReviewed,qualificationReviewed:result.qualificationReviewed,receiptId:v.receipt,scope:v.scope,readOnly:true}};
+ // Only the owner-controlled v2 mode calls this function. One fresh D1
+ // scope snapshot per group, then the C38 owner performs all lane-specific
+ // initial and final formal checks and one final live archive barrier.
+ read.group=async(env,drafts,authority)=>{
+  if(authority!==formalPopulationReviewReadAuthority||!Array.isArray(drafts)||drafts.length<2||drafts.length>3||typeof readVerifiedScopeGroup!=='function'||typeof c38?.readFormalPopIdentityBatches!=='function'||!c38.formalPopIdentityBatchAuthority)return null;
+  const scopes=await readVerifiedScopeGroup(env,drafts);if(!Array.isArray(scopes)||scopes.length!==drafts.length)return null;
+  const qs=drafts.map((d,i)=>({...d,...scopes[i]}));if(qs.some((q,i)=>!queryOk(q)||!scopeOk(scopes[i])||!same(scopes[i],drafts[i]))||new Set(qs.map(q=>q.originDistrict)).size!==qs.length)return null;
+  let stopped=false,started=false;const queued=new Map(),resolve=new Map(),gates=qs.map((_,i)=>new Promise(r=>resolve.set(i,r)));
+  const abort=()=>{if(!stopped){stopped=true;for(const r of resolve.values())r(null)}};
+  const join=(i,planned)=>{if(stopped)return Promise.resolve(null);if(queued.has(i)){abort();return gates[i]}queued.set(i,planned);
+   if(queued.size===qs.length&&!started){started=true;const list=qs.map((_,i)=>queued.get(i));
+    Promise.resolve().then(()=>c38.readFormalPopIdentityBatches(env,list,c38.formalPopIdentityBatchAuthority)).then(values=>{if(!Array.isArray(values)||values.length!==qs.length||values.some(x=>x?.ok!==true))abort();else if(!stopped)for(let i=0;i<values.length;i++)resolve.get(i)(values[i])},abort)}
+   return gates[i]
+  };
+  for(let i=0;i<qs.length;i++)groupRequests.set(qs[i],{scope:scopes[i],join:planned=>join(i,planned)});
+  try{const values=await Promise.all(qs.map(q=>Promise.resolve(read(env,q,authority)).then(v=>{if(!v?.ok)abort();return v},()=>{abort();return no('group-lane-unverified')})));
+   return !stopped&&values.every(v=>v?.ok===true)?values:null
+  }finally{for(const q of qs)groupRequests.delete(q)}
+ };
  return Object.freeze(read)
 }
 
@@ -156,6 +175,15 @@ const scopeSQL=`WITH e AS(SELECT request_id epoch_id,world_ms epoch_at FROM soci
 async function verifiedScope(env,q,readClock){
  try{const r=await env.XILE_DB.prepare(scopeSQL).bind(q.epochId,q.epochAt,q.manifestId,q.appendTrancheId,q.originDistrict,q.firstOrdinal,q.firstOrdinal+q.count-1).first();if(!r||!same(r,q)||!N(r.worldVersion,1)||!N(r.processedMs,r.epochAt)||r.ordinalFirst>q.firstOrdinal||r.ordinalLast<q.firstOrdinal+q.count-1)return null;const clock=await readClock(env);if(!clock||clock.paused!==false||!N(clock.worldMs,r.processedMs))return null;return {...Object.fromEntries(immutable.map(k=>[k,r[k]])),worldVersion:r.worldVersion,worldMs:clock.worldMs}}catch{return null}
 }
+async function verifiedScopeGroup(env,drafts,readClock){
+ try{if(!Array.isArray(drafts)||drafts.length<2||drafts.length>3||typeof env?.XILE_DB?.batch!=='function')return null;
+  const stmts=drafts.map(q=>env.XILE_DB.prepare(scopeSQL).bind(q.epochId,q.epochAt,q.manifestId,q.appendTrancheId,q.originDistrict,q.firstOrdinal,q.firstOrdinal+q.count-1));
+  const snapshots=await env.XILE_DB.batch(stmts);if(!Array.isArray(snapshots)||snapshots.length!==drafts.length)return null;
+  const rows=snapshots.map(x=>x?.results?.[0]);if(rows.some((r,i)=>!r||!same(r,drafts[i])||!N(r.worldVersion,1)||!N(r.processedMs,r.epochAt)||r.ordinalFirst>drafts[i].firstOrdinal||r.ordinalLast<drafts[i].firstOrdinal+drafts[i].count-1||r.worldVersion!==rows[0]?.worldVersion||r.processedMs!==rows[0]?.processedMs))return null;
+  const clock=await readClock(env);if(!clock||clock.paused!==false||!N(clock.worldMs,rows[0].processedMs))return null;
+  return rows.map(r=>({...Object.fromEntries(immutable.map(k=>[k,r[k]])),worldVersion:r.worldVersion,worldMs:clock.worldMs}));
+ }catch{return null}
+}
 function controlPage(cfg){
  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('');
  const buttons=cfg.mode==='owner-inspection-pop-batch-parallel-v2'?'<button type="button" data-sample="all">并行核验 '+cfg.samples.length+' 个独立批片（'+cfg.samples.reduce((n,s)=>n+s.count,0)+' 人）</button>':cfg.samples.map((s,i)=>'<button type="button" data-sample="'+i+'">核验批片 '+(i+1)+'（'+s.count+' 人）</button>').join('');
@@ -163,7 +191,7 @@ function controlPage(cfg){
  return new Response(html,{status:200,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'",'Permissions-Policy':'camera=(), microphone=(), geolocation=()'}});
 }
 export function createFormalPopulationReviewInspection({authorize,readClock,c38,populationIndexInfo,now=()=>Date.now(),timeoutMs=20000}={}){
- const reader=createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope:(env,q)=>verifiedScope(env,q,readClock),now});
+ const reader=createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope:(env,q)=>verifiedScope(env,q,readClock),readVerifiedScopeGroup:(env,qs)=>verifiedScopeGroup(env,qs,readClock),now});
  let activeConfig=null,busy=false,parallelAttempted=false;const cache=new Set();
  return async function review(request,env){
   const cfg=parsePopulationReviewInspection(env?.WORLD63_POP_REVIEW_INSPECTION,now());if(!cfg)return bad('not-open',404);
@@ -191,11 +219,9 @@ export function createFormalPopulationReviewInspection({authorize,readClock,c38,
     // concurrency. Each lane verifies its current scope and archival proof.
     if(parallelAttempted)return bad('already-reviewed',409);
     parallelAttempted=true;const started=now();
-    const drafts=cfg.samples.map(s=>({...Object.fromEntries(immutable.map(k=>[k,cfg[k]])),...s}));
-    const scopes=await Promise.all(drafts.map(q=>verifiedScope(env,q,readClock)));
-    if(scopes.some(x=>!x))return bad('scope-unverified',409);
+    const drafts=cfg.samples.map((s,i)=>({...Object.fromEntries(immutable.map(k=>[k,cfg[k]])),...s,campaignId:'owner-pop-inspection-parallel',partitionId:'sample-'+i}));
     if(!parsePopulationReviewInspection(env.WORLD63_POP_REVIEW_INSPECTION,now())||activeConfig!==configKey)return bad('not-open',404);
-    const values=await Promise.all(scopes.map((scope,i)=>reader(env,{...scope,...cfg.samples[i],campaignId:'owner-pop-inspection-parallel',partitionId:'sample-'+i},formalPopulationReviewReadAuthority)));
+    const group=await reader.group(env,drafts,formalPopulationReviewReadAuthority),values=group??drafts.map(()=>null);
     if(!parsePopulationReviewInspection(env.WORLD63_POP_REVIEW_INSPECTION,now())||activeConfig!==configKey)return bad('not-open',404);
     const results=values.map((v,sample)=>v?.ok===true?{ok:true,sample,identityReviewed:v.identityReviewed,checkedAge:v.checkedAge,checkedAdults:v.checkedAdults,materialized:v.materialized,counts:v.counts,qualificationReviewed:v.qualificationReviewed,verifiedOpportunitySlots:v.verifiedOpportunitySlots,observedWorldVersion:v.observedWorldVersion,elapsedMs:v.elapsedMs,writes:0,actualEmploymentAdded:0}:{ok:false,sample,code:v?.retryable?'review-retryable':'review-unverified',identityReviewed:0,writes:0,actualEmploymentAdded:0});
     const complete=results.filter(x=>x.ok===true),ok=complete.length===cfg.samples.length;

@@ -24,6 +24,15 @@ const scopeSQL=`WITH e AS(SELECT request_id epoch_id,world_ms epoch_at FROM soci
 async function verifiedScope(env,q,readClock){
  try{const r=await env.XILE_DB.prepare(scopeSQL).bind(q.epochId,q.epochAt,q.manifestId,q.appendTrancheId,q.originDistrict,q.firstOrdinal,q.firstOrdinal+q.count-1).first();if(!r||!same(r,q)||!N(r.worldVersion,1)||!N(r.processedMs,r.epochAt)||r.ordinalFirst>q.firstOrdinal||r.ordinalLast<q.firstOrdinal+q.count-1)return null;const clock=await readClock(env);if(!clock||clock.paused!==false||!N(clock.worldMs,r.processedMs))return null;return {...Object.fromEntries(immutable.map(k=>[k,r[k]])),worldVersion:r.worldVersion,worldMs:clock.worldMs}}catch{return null}
 }
+async function verifiedScopeGroup(env,drafts,readClock){
+ try{if(!Array.isArray(drafts)||drafts.length<2||drafts.length>3||typeof env?.XILE_DB?.batch!=='function')return null;
+  const stmts=drafts.map(q=>env.XILE_DB.prepare(scopeSQL).bind(q.epochId,q.epochAt,q.manifestId,q.appendTrancheId,q.originDistrict,q.firstOrdinal,q.firstOrdinal+q.count-1));
+  const snapshots=await env.XILE_DB.batch(stmts);if(!Array.isArray(snapshots)||snapshots.length!==drafts.length)return null;
+  const rows=snapshots.map(x=>x?.results?.[0]);if(rows.some((r,i)=>!r||!same(r,drafts[i])||!N(r.worldVersion,1)||!N(r.processedMs,r.epochAt)||r.ordinalFirst>drafts[i].firstOrdinal||r.ordinalLast<drafts[i].firstOrdinal+drafts[i].count-1||r.worldVersion!==rows[0]?.worldVersion||r.processedMs!==rows[0]?.processedMs))return null;
+  const clock=await readClock(env);if(!clock||clock.paused!==false||!N(clock.worldMs,rows[0].processedMs))return null;
+  return rows.map(r=>({...Object.fromEntries(immutable.map(k=>[k,r[k]])),worldVersion:r.worldVersion,worldMs:clock.worldMs}));
+ }catch{return null}
+}
 function controlPage(cfg){
  const nonce=Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('');
  const buttons=cfg.mode==='owner-inspection-pop-batch-parallel-v2'?'<button type="button" data-sample="all">并行核验 '+cfg.samples.length+' 个独立批片（'+cfg.samples.reduce((n,s)=>n+s.count,0)+' 人）</button>':cfg.samples.map((s,i)=>'<button type="button" data-sample="'+i+'">核验批片 '+(i+1)+'（'+s.count+' 人）</button>').join('');
@@ -31,7 +40,7 @@ function controlPage(cfg){
  return new Response(html,{status:200,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'",'Permissions-Policy':'camera=(), microphone=(), geolocation=()'}});
 }
 export function createFormalPopulationReviewInspection({authorize,readClock,c38,populationIndexInfo,now=()=>Date.now(),timeoutMs=20000}={}){
- const reader=createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope:(env,q)=>verifiedScope(env,q,readClock),now});
+ const reader=createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope:(env,q)=>verifiedScope(env,q,readClock),readVerifiedScopeGroup:(env,qs)=>verifiedScopeGroup(env,qs,readClock),now});
  let activeConfig=null,busy=false,parallelAttempted=false;const cache=new Set();
  return async function review(request,env){
   const cfg=parsePopulationReviewInspection(env?.WORLD63_POP_REVIEW_INSPECTION,now());if(!cfg)return bad('not-open',404);
@@ -59,11 +68,9 @@ export function createFormalPopulationReviewInspection({authorize,readClock,c38,
     // concurrency. Each lane verifies its current scope and archival proof.
     if(parallelAttempted)return bad('already-reviewed',409);
     parallelAttempted=true;const started=now();
-    const drafts=cfg.samples.map(s=>({...Object.fromEntries(immutable.map(k=>[k,cfg[k]])),...s}));
-    const scopes=await Promise.all(drafts.map(q=>verifiedScope(env,q,readClock)));
-    if(scopes.some(x=>!x))return bad('scope-unverified',409);
+    const drafts=cfg.samples.map((s,i)=>({...Object.fromEntries(immutable.map(k=>[k,cfg[k]])),...s,campaignId:'owner-pop-inspection-parallel',partitionId:'sample-'+i}));
     if(!parsePopulationReviewInspection(env.WORLD63_POP_REVIEW_INSPECTION,now())||activeConfig!==configKey)return bad('not-open',404);
-    const values=await Promise.all(scopes.map((scope,i)=>reader(env,{...scope,...cfg.samples[i],campaignId:'owner-pop-inspection-parallel',partitionId:'sample-'+i},formalPopulationReviewReadAuthority)));
+    const group=await reader.group(env,drafts,formalPopulationReviewReadAuthority),values=group??drafts.map(()=>null);
     if(!parsePopulationReviewInspection(env.WORLD63_POP_REVIEW_INSPECTION,now())||activeConfig!==configKey)return bad('not-open',404);
     const results=values.map((v,sample)=>v?.ok===true?{ok:true,sample,identityReviewed:v.identityReviewed,checkedAge:v.checkedAge,checkedAdults:v.checkedAdults,materialized:v.materialized,counts:v.counts,qualificationReviewed:v.qualificationReviewed,verifiedOpportunitySlots:v.verifiedOpportunitySlots,observedWorldVersion:v.observedWorldVersion,elapsedMs:v.elapsedMs,writes:0,actualEmploymentAdded:0}:{ok:false,sample,code:v?.retryable?'review-retryable':'review-unverified',identityReviewed:0,writes:0,actualEmploymentAdded:0});
     const complete=results.filter(x=>x.ok===true),ok=complete.length===cfg.samples.length;
