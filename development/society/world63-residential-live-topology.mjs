@@ -39,3 +39,18 @@ export async function readResidentialWorldGeometry(env,q,authority){
  return {epochId:q.epochId,epochAt:q.epochAt,worldVersion:after.version,worldMs:after.processedMs,map:mapped.map,geometryDigest:mapped.digest,source:'same-public-scene-map-factory-no-actor-position'};
  }catch{return null}
 }
+
+// Read-only final fence for a previously verified public map. The caller
+// batches this exact SELECT with the legal rights SELECT in one D1 read
+// transaction. No map is rebuilt and no source field is omitted.
+export function residentialWorldGeometryFenceStatement(db,authority){
+ return authority===residentialWorldGeometryAuthority&&db?.prepare?db.prepare(SQL):null;
+}
+export async function residentialWorldGeometryFenceFromRow(row,q,authority){
+ if(authority!==residentialWorldGeometryAuthority||!row||!q||!N(q.worldVersion)||!N(q.worldMs)||!N(q.epochAt)||!S(q.epochId)||!N(row.version)||!N(row.processedMs)||row.version<q.worldVersion||row.processedMs<q.worldMs||row.epochId!==q.epochId||row.epochAt!==q.epochAt||![null,'object','array'].includes(row.worksType)||![null,'object'].includes(row.developmentType))return null;
+ const works=row.works?parse(row.works):{},development=row.development?parse(row.development):{},fronts=parse(row.fronts);
+ if(row.works&&!works||row.development&&!development||!Array.isArray(fronts)||fronts.length>1200||fronts.some(f=>!N(f.firm)||f.firm>5000||!N(f.city)||f.city>=63||!S(f.name)||!Array.isArray(f.sites)||f.sites.length>200||f.sites.some(i=>!N(i)||i>50000)))return null;
+ const raw=JSON.stringify([row.epochId,row.epochAt,works,development,fronts]);if(raw.length>800000)return null;
+ const geometryDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('');
+ return {epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:row.processedMs,geometryDigest,source:'same-public-geometry-fields-single-d1-read-snapshot'};
+}

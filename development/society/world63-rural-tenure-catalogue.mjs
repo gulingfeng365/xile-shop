@@ -34,13 +34,23 @@ export async function verifyCurrentRuralTenureAddress(world,r,interiorPlan,resid
  return {homeId:r.homeId,door:r.doorId,floor:1,floorKey:r.floorKey,exclusiveScope:'building',district:r.district,settlementClass:r.settlementClass,geometrySha:r.geometrySha,actualIndependentBeds:beds,currentLayoutPersisted:true,liveGeometryVerified:true,legacyMarketUnit:null,nativeMarketListingExact:false};
  }catch{return null}
 }
-export async function readPublishedRuralTenureShard(db,{shard,geometry,interiorPlan,residentialUnits,verifyCurrentMap,epochId,epochAt}={},authority){
- if(authority!==ruralTenureCatalogueAuthority||!shard||!verifiedShards.has(shard)||!H.test(shard.manifestSha)||!Array.isArray(shard.rows)||shard.rows.length>1000||!geometry?.map||!H.test(geometry.geometryDigest)||geometry.epochId!==epochId||geometry.epochAt!==epochAt||typeof verifyCurrentMap!=='function')return null;
+export async function readPublishedRuralTenureShard(db,{shard,geometry,interiorPlan,residentialUnits,verifyCurrentMap,readCurrentRightsAndFence,epochId,epochAt}={},authority){
+ if(authority!==ruralTenureCatalogueAuthority||!shard||!verifiedShards.has(shard)||!H.test(shard.manifestSha)||!Array.isArray(shard.rows)||shard.rows.length>1000||!geometry?.map||!H.test(geometry.geometryDigest)||geometry.epochId!==epochId||geometry.epochAt!==epochAt||typeof verifyCurrentMap!=='function'&&typeof readCurrentRightsAndFence!=='function')return null;
  try{const before=geometry.map.busGroundRevision?.(),verified=[],unverified=[];for(const row of shard.rows){const valid=await verifyCurrentRuralTenureAddress(geometry.map,row,interiorPlan,residentialUnits,authority);if(valid)verified.push(valid);else unverified.push(row.homeId)}
  if(before===undefined||geometry.map.busGroundRevision?.()!==before)return {ok:false,code:'live-map-revision-changed',physicalPublished:shard.rows.length,formalAssignments:0,authorizesWrite:false};
- const rights=verified.length?await readHousingTenureShard(db,{epochId,epochAt,homes:verified},housingTenureShardAuthority):null;
- if(verified.length&&!rights)return {ok:false,code:'formal-current-rights-unverified',physicalPublished:shard.rows.length,formalAssignments:0,authorizesWrite:false};
- const after=await verifyCurrentMap({epochId,epochAt,geometryDigest:geometry.geometryDigest});if(!after||after.epochId!==epochId||after.epochAt!==epochAt||after.geometryDigest!==geometry.geometryDigest)return {ok:false,code:'current-map-changed',physicalPublished:shard.rows.length,formalAssignments:0,authorizesWrite:false};
+ let rights,after;
+ if(typeof readCurrentRightsAndFence==='function'){
+  // Exact canonical owner batches both authoritative reads in the same D1
+  // transaction. Ordinary ticks are admissible only if actual geometry is
+  // unchanged and the rights records are read at that same current version.
+  const fenced=await readCurrentRightsAndFence({epochId,epochAt,homes:verified,geometry});if(!fenced?.ok)return {ok:false,code:fenced?.code??'current-rights-geometry-unverified',physicalPublished:shard.rows.length,formalAssignments:0,authorizesWrite:false};rights=fenced.rights;after=fenced.fence;
+  if(!N(after?.worldVersion)||verified.length&&rights?.worldVersion!==after.worldVersion||!N(geometry.worldVersion)||after.worldVersion<geometry.worldVersion||geometry.map.busGroundRevision?.()!==before)return {ok:false,code:'current-rights-geometry-unverified',physicalPublished:shard.rows.length,formalAssignments:0,authorizesWrite:false};
+ }else{
+  rights=verified.length?await readHousingTenureShard(db,{epochId,epochAt,homes:verified},housingTenureShardAuthority):null;
+  if(verified.length&&!rights)return {ok:false,code:'formal-current-rights-unverified',physicalPublished:shard.rows.length,formalAssignments:0,authorizesWrite:false};
+  after=await verifyCurrentMap({epochId,epochAt,geometryDigest:geometry.geometryDigest});
+ }
+ if(!after||after.epochId!==epochId||after.epochAt!==epochAt||after.geometryDigest!==geometry.geometryDigest)return {ok:false,code:'current-map-changed',physicalPublished:shard.rows.length,formalAssignments:0,authorizesWrite:false};
  return {ok:true,shardId:shard.id,manifestSha:shard.manifestSha,geometryDigest:geometry.geometryDigest,physicalPublished:shard.rows.length,geometryVerified:verified.length,geometryUnverified:unverified.length,unverifiedHomeIds:unverified,rightsSnapshot:rights,actualNewOccupants:0,actualNewRentals:0,actualNewTitles:0,authorizesWrite:false};
  }catch{return null}
 }

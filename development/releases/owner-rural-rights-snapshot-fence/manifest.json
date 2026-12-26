@@ -1,0 +1,54 @@
+{
+  "oldModuleSha": "71b1063fe40113e94e0a9949de8d52e663df951b1c83203e1f6de076bcf5bfce",
+  "module": {
+    "name": "world63-owner-rural-rights-runtime.mjs",
+    "sha256": "78d1ee7fbff948e08714baac849257f31cc3809e6be4b9086113044219d2e0d4",
+    "bytes": 3828443,
+    "gzipBase64Sha": "8859725c648422fedf6e2222d7b4b0a05b085014112218dd6816f2b01ab44633",
+    "parts": [
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part00",
+        "characters": 120000,
+        "sha256": "b31e511e450ca64a207d72e411a154eeea75ca8d10a10e1a6eaa6374e00e4f88",
+        "gitBlob": "9be756d5f573ef51cc3a6a15bf3d59dc80271448"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part01",
+        "characters": 120000,
+        "sha256": "7e6134c1a175e64082324d985aced94542b43c7ffd868e20c076d6857e1ddc8c",
+        "gitBlob": "8fe72326eea8b5431726172e6e4f05bf8a59929a"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part02",
+        "characters": 120000,
+        "sha256": "2789cc0bc06b484a7c93b3e0b1aa383a2f389e9f0905ab4646734d0760e5de54",
+        "gitBlob": "ec8c629a3fa7481079fe7feb9102f9f2b5f4e61b"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part03",
+        "characters": 120000,
+        "sha256": "0db9508dd2a9d65fa933863db98ba1d4dfb5a9fdeaf550bccdaf061b30507f4a",
+        "gitBlob": "15a4770cb0258eda489f6f21ec206a93147317d3"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part04",
+        "characters": 120000,
+        "sha256": "21585ab1571d134ce5acf21e823c36cf9230f09367b6ae9eb2e39d3e9ae2f163",
+        "gitBlob": "9fac9c1e0526bb7ee402b96b3ea2a0a97b2ea731"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part05",
+        "characters": 120000,
+        "sha256": "e8f92b051e53e68dfbc256066ee37190c1f7596fae059a4f7729870fda242c96",
+        "gitBlob": "82ef44c11329da16755d63b190350730526cf147"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part06",
+        "characters": 76128,
+        "sha256": "f6ec358c2bb4e51171b2120b35622f312612b2bdd90957de0bf94985ffb934c0",
+        "gitBlob": "1b83e6a2c2e12fcd61730e943b41e658e4c4c2d8"
+      }
+    ]
+  },
+  "unchangedDataSha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+}

@@ -1,0 +1,34 @@
+{
+  "actualPackedWorkerdNative": {
+    "passed": true,
+    "realVerifiedMapHomes": 1000,
+    "ordinaryClockAdvanceAccepted": true,
+    "latestConcurrentExistingTitleProtected": 2,
+    "eligibilityAfterTitle": 998,
+    "actualDevelopmentChangeRejected": true,
+    "actualRoadWorkChangeRejected": true,
+    "staleHeadRejected": true,
+    "epochChangeRejected": true,
+    "atomicReadBatches": 5,
+    "actualNewRightsByHandler": 0,
+    "productionWrites": 0
+  },
+  "actualPackedChromium": {
+    "passed": true,
+    "viewport": "390x844",
+    "explicitClick": 1,
+    "verifiedHomes": 1000,
+    "titleProtected": 1,
+    "publicEligibilityOnly": 999,
+    "nonownerDenied": true,
+    "offDenied": true,
+    "scopeDenied": true,
+    "postDenied": true,
+    "newRights": 0
+  },
+  "oldRuntimeSha": "71b1063fe40113e94e0a9949de8d52e663df951b1c83203e1f6de076bcf5bfce",
+  "newRuntimeSha": "78d1ee7fbff948e08714baac849257f31cc3809e6be4b9086113044219d2e0d4",
+  "newBytes": 3828443,
+  "unchangedDataSha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+  "officialStatus": "pending official scoped read; no deploy in this candidate"
+}
