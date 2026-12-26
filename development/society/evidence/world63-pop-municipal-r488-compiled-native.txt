@@ -1,0 +1,11 @@
+Offline Workerd, local synthetic D1 only; the actual original R488 five auxiliary modules and patched main were SHA-verified. No production authentication/session or deployment took place.
+✔ actual patched R488 handles two original A2 cookie sessions and both role-specific municipal transactions (8641.431642ms)
+ℹ {"baseline":"a12698665a0b8a28eece0537c60fdf0d95965832737a02f15d109e6803a5421d","candidate":"5614a380076970bba417a8d1189be0e644b8b94b08e9f1132bf957e6d9a143b8","runtime":"138dbfc91cfc0faad50ae231e6ca904684cbddf0c84cede761e10027b1501b65","exactRoutes":["/api/world/world63/pop-multi-service/admin","/api/world/world63/pop-multi-service/admin/ui"],"saved":19,"receipts":2,"officialAcceptance":false}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19066.47925
