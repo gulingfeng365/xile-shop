@@ -175,14 +175,14 @@ export function drive(q,dt,gas,steer,brake,reverse,top,accel){
  const motion=roadMotion(q.speed,dt,moving,brake,max,accel);
  q.speed=motion.speed;
  const last=q.at;
- q.at=Math.max(0,Math.min(q.stopAt??q.length,gate?.at??Infinity,last+motion.distance*(reverse?-1:1)));
+ q.at=Math.max(q.official?(q.entryAt??0):0,Math.min(q.stopAt??q.length,gate?.at??Infinity,last+motion.distance*(reverse?-1:1)));
  if(gate&&q.at===gate.at&&!reverse){
   q.speed=Math.min(target,q.speed);
   if(q.failedGate===gate||!passGate(q,gate,'ETC')){q.speed=0;q.cruise=false;q.failedGate=gate;q.waitingGate=gate}
  }
  if(reverse||q.waitingGate?.paid)delete q.waitingGate;
  const distance=q.at-last;
- if(!q.at&&reverse)q.speed=0;
+ if(q.at===(q.official?(q.entryAt??0):0)&&reverse)q.speed=0;
  const lanes=laneCount(q.point(q.at).edge.level);
  if(!q.pullOver){
   // Fine corrections around centre, with full travel for parking.
@@ -203,8 +203,8 @@ export function roadLabel(q){
  if(q.pullOver)return (q.pullOver==='exit'?'距下一出口 ':'应急靠边 ')+Math.ceil((q.stopAt-q.at)/24)+' 米';
  const edge=q.point(q.at).edge;
  const g=q.gates?.find(g=>!g.paid);
- if(q.receipt&&q.at>=q.receipt.gate.at&&q.at-q.receipt.gate.at<1800)return q.receipt.method+' 已扣 2 点 · 放行';
- if(g&&g.at-q.at<12000)return g.id+' 收费站 '+Math.ceil((g.at-q.at)/24)+' 米 · '+(q.etc?'ETC 20 km/h':'人工停车')+' · 2 点';
+ if(q.receipt&&q.at>=q.receipt.gate.at&&q.at-q.receipt.gate.at<1800)return q.receipt.method+' 已扣 2 '+(q.official?'联邦币':'点')+' · 放行';
+ if(g&&g.at-q.at<12000)return g.id+' 收费站 '+Math.ceil((g.at-q.at)/24)+' 米 · '+(q.etc?'ETC 20 km/h':'人工停车')+' · 2 '+(q.official?'联邦币':'点');
  return roadClass(edge)+' → '+cityNames[edge.to]+' '+(Math.max(0,edge.end-q.at)/unit).toFixed(1)+' km · 全程余 '+((q.length-q.at)/unit).toFixed(1)+' km'
 }
 
