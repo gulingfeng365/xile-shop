@@ -91,8 +91,8 @@ async function sceneMap(row){
  }
  return mapCache={raw,digest,topologyRevision,map};
 }
-function viewport(map,row,city){
- const i=column(row.x),j=row.y,tiles=[];
+function viewport(map,position){
+ const i=column(position.x),j=row(position.y),tiles=[];
  for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
   const tile=map.at((i+u)*width+width/2,originY(j+v)+220);
   if(tile&&!tiles.some(t=>t.key===tile.key))tiles.push(tile)
@@ -112,7 +112,7 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url){
   if(!N(city)||city>=63||!tile||tile.lake||tile.water||tile.network?.tunnel||(tile.place?.area?.city!==city&&tile.urbanCity!==city)||
    blocker('street',row.x,row.y,map,true)||pedestrianRoadPlace(tile,row.x,row.y)==='road')return absent('verified-map-viewport-unavailable');
   const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:authority.clock.worldMs,sceneRevision:row.seen,topologyRevision};
-  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row,city),scope},formalPopSceneAuthority);
+  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope},formalPopSceneAuthority);
   if(!scene.ok)return absent(scene.code);
   // Position is only a visual hint. Reject changed life, world, mode or a
   // moved-out viewport rather than returning a stale/remote location.
