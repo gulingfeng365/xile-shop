@@ -9,7 +9,7 @@ import {policeCaseEvent, readOccupationServiceEvent} from './world63-occupation-
 import {identity, locate} from '../../site/city2d-routine.js';
 import {address, shiftMs} from '../../site/city2d-jobs.js';
 import {originY, width} from '../../site/city2d-region.js';
-import {atDesk, city, insideDoor, officer, reporter, safetyScope, sector} from './world63-public-safety-authority.mjs';
+import {atDesk, city, insideDoor, reporter, sector} from './world63-public-safety-authority.mjs';
 
 import {demand, at, stationary, startWalk, responseTarget, returnToDesk} from './world63-public-safety-walk.mjs';
 import {responseChoices, responseCommands, stepResponse} from './world63-public-safety-response.mjs';
@@ -34,16 +34,16 @@ function patrolCheckpoint(map) {
     l.sector === 0 && !l.closed && !l.site), 'patrol-checkpoint-unavailable');
   return door;
 }
-function stationExit({map, station}, unit) {
-  demand(at(unit, station.room, atDesk), 'not-at-police-desk');
+function stationExit({map, station, desk = atDesk, peers = []}, unit) {
+  demand(at(unit, station.room, desk), 'not-at-police-desk');
   return startWalk(unit, [
-    pilotScenePath(map, station.room, city, unit.position, insideDoor),
+    pilotScenePath(map, station.room, city, unit.position, insideDoor, peers),
     pilotScenePath(map, 'street', city, station.door, station.door)
   ]);
 }
-function readersFor({head: h, employee: i, assignment: a, station, attendance, state}) {
+function readersFor({head: h, employee: i, assignment: a, station, attendance, state, desk = atDesk}) {
   const id = {id: i.id, cid: i.cid, generation: i.generation};
-  const point = state.unit ?? stationary(station.room, atDesk);
+  const point = state.unit ?? stationary(station.room, desk);
   return {
     readIdentity: () => ({...h, ...i, ...id, blocked: i.blocked}),
     readAssignment: () => ({...h, ...id, ...a, confirmed: true, revision: a.assignmentRevision,
@@ -58,7 +58,7 @@ function readersFor({head: h, employee: i, assignment: a, station, attendance, s
       checkedInAt: attendance.performed_at})
   };
 }
-const sceneQuery = f => ({index: f.employee.actorIndex, epochId: safetyScope.epoch,
+const sceneQuery = f => ({index: f.employee.actorIndex, epochId: f.head.epochId,
   expectedVersion: f.head.worldVersion, worldMs: f.head.worldMs});
 function currentOfficer(f) {
   demand(f.attendance, 'no-on-duty-officer');
@@ -87,9 +87,11 @@ function caseWorld(f) {
   const people = {[reporter]: {cid: citizen.cid, generation: citizen.generation, policeCall: s.call}};
   const firms = {};
   if (c) {
+    const officer = i.localId, role = /^base:([0-4])$/.exec(a.roleKey)?.[1];
+    demand(role != null, 'not-a-police-assignment');
     const firm = city * 12 + sector, onSite = currentOfficer(f).confirmedOnDuty;
     firms[firm] = {city, sector, open: a.employerOpen, staff: [officer]};
-    people[officer] = {cid: i.cid, generation: i.generation, firm, role: 0, work: {
+    people[officer] = {cid: i.cid, generation: i.generation, firm, role: Number(role), work: {
       elapsed: h.worldMs - c.performed_at, last: h.worldMs, offSite: !onSite,
       ...(s.dispatchLink && {policeDispatch: s.dispatchLink})
     }};
@@ -98,7 +100,7 @@ function caseWorld(f) {
 }
 function executeCase(f, op, kind) {
   const {state: s, head} = f, world = caseWorld(f);
-  const actor = op === 'call' ? reporter : officer;
+  const officer = f.employee.localId, actor = op === 'call' ? reporter : officer;
   const who = actor === reporter ? s.caller : s.unit;
   demand(who && world.people[actor], 'no-assigned-actor');
   // Revision 1 is the immutable synthetic clock policy for this pilot epoch;
@@ -113,7 +115,7 @@ function executeCase(f, op, kind) {
   if (op === 'dispatchCall') s.call.dispatch.principalKind = 'npc';
 }
 function fieldPresence(f) {
-  const world = caseWorld(f);
+  const world = caseWorld(f), officer = f.employee.localId;
   return policeHasFieldAssignment(world, officer) && policeFieldAttendance(world, officer, spot(f.state.unit));
 }
 async function verifyCompletion(f, requestId) {
@@ -147,6 +149,8 @@ export const safetyOperations = Object.freeze([...new Set([...Object.values(bySt
   'start-patrol', 'call-fire', 'call-flood', ...responseCommands])]);
 export function safetyActions(f) {
   const {state: s, head: h, attendance: c} = f;
+  if (s.stage === 'quiet' && c && h.worldMs + 1200000 < c.shift_start + shiftMs)
+    return [...byStage.quiet, 'start-patrol'];
   if (s.stage === 'quiet' || s.stage === 'opening') return byStage[s.stage];
   if (s.stage === 'ready') {
     const options = !s.call || h.worldMs >= s.call.at + 180000 ? [...byStage.ready] : [];
@@ -165,22 +169,22 @@ export function safetyActions(f) {
 }
 function advance(f) {
   const s = f.state;
-  s.unit = pilotSceneAdvance(f.map, s.unit, [s.caller], f.head);
+  s.unit = pilotSceneAdvance(f.map, s.unit, [s.caller, ...(f.peers ?? [])].filter(Boolean), f.head);
   demand(s.unit.waitMs < 240000, 'path-obstructed');
 }
 function prepareOfficer(f) {
-  const {state: s, station} = f;
+  const {state: s, station, desk = atDesk} = f;
   // A first position is backed by the committed, physically verified desk
   // arrival and the same assignment's check-in (checked by readSafetyFrame).
-  s.unit ??= stationary(station.room, atDesk);
-  demand(currentOfficer(f).confirmedOnDuty && at(s.unit, station.room, atDesk), 'not-at-duty-station');
-  s.unit = stationary(station.room, atDesk);
+  s.unit ??= stationary(station.room, desk);
+  demand(currentOfficer(f).confirmedOnDuty && at(s.unit, station.room, desk), 'not-at-duty-station');
+  s.unit = stationary(station.room, desk);
 }
 
 // Only mutate the private snapshot. The owner publishes a transition iff the
 // revision, clock, identity, pay authority, prior movement and duty still match.
 export async function stepSafety(f, op, requestId) {
-  const {map, station, state: s} = f;
+  const {map, station, state: s, desk = atDesk} = f, officer = f.employee.localId;
   demand(safetyActions(f).includes(op), 'action-unavailable');
   if (op === 'reporter-walk') {
     const resident = s.caller ?? residentJourney(f);
@@ -268,7 +272,7 @@ export async function stepSafety(f, op, requestId) {
     s.target = patrolCheckpoint(map);
     s.mission = 'patrol';
     s.unit = startWalk(s.unit, [
-      pilotScenePath(map, station.room, city, atDesk, insideDoor),
+      pilotScenePath(map, station.room, city, desk, insideDoor, f.peers),
       pilotScenePath(map, 'street', city, station.door, s.target)
     ]);
     delete s.returnedAt;
@@ -295,13 +299,13 @@ export async function stepSafety(f, op, requestId) {
   }
   if (op === 'walk-back') {
     advance(f);
-    if (at(s.unit, station.room, atDesk) && s.unit.crossedDoors === 2) s.stage = 'desk';
+    if (at(s.unit, station.room, desk) && s.unit.crossedDoors === 2) s.stage = 'desk';
     return stepMs;
   }
   demand(op === 'sign-return' && currentOfficer(f).confirmedOnDuty &&
-    at(s.unit, station.room, atDesk) && s.unit.crossedDoors === 2 && !s.dispatchLink,
+    at(s.unit, station.room, desk) && s.unit.crossedDoors === 2 && !s.dispatchLink,
     'return-not-confirmed');
   s.returnedAt = f.head.worldMs;
-  s.stage = 'ready';
+  s.stage = s.caller ? 'ready' : 'quiet';
   return 0;
 }

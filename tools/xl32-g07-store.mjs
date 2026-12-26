@@ -31,11 +31,12 @@ export function sqliteD1(file) {
     }
   };
 }
-export function safetySchema() {
+export function safetySchema() { return parseSchema(sql); }
+export function parseSchema(source) {
   // SQLite itself parses triggers and quoted semicolons. No string splitting.
   const parser = new DatabaseSync(':memory:'), schema = [];
   try {
-    let text = sql.trim();
+    let text = source.trim();
     while (text) {
       const statement = parser.prepare(text);
       schema.push(statement.sourceSQL);

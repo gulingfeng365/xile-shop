@@ -24,10 +24,10 @@ export function responseTarget(map, station, incident) {
   demand(target && route.distance > 195 && route.distance <= 4500, 'no-safe-response-point');
   return target;
 }
-export function returnToDesk({map, station}, unit) {
+export function returnToDesk({map, station, desk = atDesk, peers = []}, unit) {
   demand(unit?.room === 'street' && unit.phase === 'arrived', 'no-verified-return-foot');
   return startWalk(unit, [
     pilotScenePath(map, 'street', city, unit.position, station.door),
-    pilotScenePath(map, station.room, city, insideDoor, atDesk)
+    pilotScenePath(map, station.room, city, insideDoor, desk, peers)
   ]);
 }
