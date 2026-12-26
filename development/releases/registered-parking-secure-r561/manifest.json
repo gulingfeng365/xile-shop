@@ -1,0 +1,96 @@
+{
+  "baseline": "7206993946e81379da2a67e13f066f7f284cefcdb124887fd293fc5aea3a428e",
+  "candidate": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d",
+  "allAnchors": true,
+  "assets": 198,
+  "changed": {
+    "/city2d.js": "bc3cd5e5ab811cd04c18ebd8c7d7a75fa3773eaf3d05b29fafd6d8e662ec52a0",
+    "/open-world.html": "62801f2449acfe5b17ca775eca8c29ff5422db9843a8dcfc208922bef2304f09"
+  },
+  "unchanged": 196,
+  "deltaCount": 17,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d.js"
+  ],
+  "baselineGit": "4d3a56b896d2c35b92547091102b53a6256cb811",
+  "baselineWorker": "ccc74efa-1525-4b9a-af06-412e7f089e6f",
+  "bindings": 59,
+  "modules": [
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "sha256": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "be9519a3d195a3eab461d9368c19a35199479ab8fa453d6de82a3724e8252921"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "sha256": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha256": "65e6f7bc3642c7a7cea221df89b92b652883bce2f072a6b4ac6f30e590fc6420"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "sha256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    }
+  ],
+  "status": "exact packed test in flight",
+  "scope": "ordinary voluntary verified rail/parked exit approach and existing title receipt. No schema or permission expansion. Existing QA gate/read guard intact."
+}
