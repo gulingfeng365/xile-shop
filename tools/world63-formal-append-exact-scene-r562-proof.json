@@ -1,0 +1,142 @@
+{
+  "base": "R562",
+  "gitBase": "9d901a37f2164310974e0485f472d647da91afd0",
+  "baseModules": {
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-formal-economic-pressure-runtime.mjs": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57",
+    "pop-formal-generated-runtime.mjs": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-c38-formal-runtime.mjs": "be9519a3d195a3eab461d9368c19a35199479ab8fa453d6de82a3724e8252921",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-motion-encounter-runtime.mjs": "65e6f7bc3642c7a7cea221df89b92b652883bce2f072a6b4ac6f30e590fc6420",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-formal-local-scene-runtime.mjs": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "worker.js": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d"
+  },
+  "targetModules": {
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-formal-economic-pressure-runtime.mjs": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57",
+    "pop-formal-generated-runtime.mjs": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-c38-formal-runtime.mjs": "be9519a3d195a3eab461d9368c19a35199479ab8fa453d6de82a3724e8252921",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-motion-encounter-runtime.mjs": "65e6f7bc3642c7a7cea221df89b92b652883bce2f072a6b4ac6f30e590fc6420",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-formal-local-scene-runtime.mjs": "70259ab86302b3422a6e44a8a76b926d2c07881e80064d408430b55185591e16",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "worker.js": "39f8be64d1af5f28459e8c8f1a15b1459214561a2cb03fc77ab3b1c9d58b7541"
+  },
+  "bindings": 59,
+  "mapAndAssetsPreserved": true,
+  "motionAuxUnchanged": true,
+  "mainHook": {
+    "old": "return await M.readAuthorizedFormalLocalScene(e,t,A,n)",
+    "new": "return await M.readAuthorizedFormalLocalScene(e,t,A,n,await XileFormalPop600k())"
+  },
+  "sceneEdits": [
+    [
+      "var F5=new WeakMap;",
+      "\nasync function xileSceneAppendShard(db,scope,id,old){\n if(!old)return null;\n try{\n  const x=await db.prepare(`SELECT t.tranche_id,t.old_range_plan_hash,v.approval_id,v.activation_id,s.ordinal_first,s.ordinal_last,s.selected_count\n   FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id)\n   JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id\n   JOIN world63_c38_allocation_manifest m ON m.manifest_id=t.c38_manifest_id AND m.epoch_id=t.epoch_id AND m.epoch_at=t.epoch_at AND m.range_plan_hash=t.old_range_plan_hash AND m.allocation_hash=t.old_allocation_hash\n   WHERE t.epoch_id=? AND t.epoch_at=? AND t.scope_kind='all-complement' AND t.selected_count=24400000 AND t.total_admitted=25000000\n   AND s.origin_district=? AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id)\n   AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)`).bind(scope.epochId,scope.epochAt,id).first();\n  const d=R2.get(id);\n  if(!x||x.old_range_plan_hash!==old.planHash||!z4(x.tranche_id)||!z4(x.approval_id)||!z4(x.activation_id)||x.ordinal_first!==d.ordinalFirst||x.ordinal_last!==d.ordinalLast||x.selected_count!==d.population-old.total)return null;\n  const rs=[];let at=d.ordinalFirst;for(const [a,b] of old.rs){if(at<a)rs.push([at,a-1]);at=b+1}if(at<=d.ordinalLast)rs.push([at,d.ordinalLast]);\n  const shard=F9(JSON.stringify(rs));if(!shard||shard.total!==x.selected_count)return null;\n  return {...shard,planHash:x.tranche_id,approvalId:x.approval_id,activationId:x.activation_id,append:true};\n }catch{return null}\n}\nconst xileSceneAppendStillActive=async(db,scope,shard)=>{\n try{const x=await db.prepare(\"SELECT 1 ok FROM society_pop_append_tranche_activations v JOIN society_pop_append_tranche_scope s USING(tranche_id) WHERE v.epoch_id=? AND v.epoch_at=? AND v.tranche_id=? AND v.activation_id=? AND v.approval_id=? AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=s.c38_manifest_id)\").bind(scope.epochId,scope.epochAt,shard.planHash,shard.activationId,shard.approvalId).first();return x?.ok===1}catch{return false}\n};\nconst xileSceneAppendRead=(db,q,pop)=>typeof pop?.readUnifiedGeneratedAdmission==='function'?pop.readUnifiedGeneratedAdmission(db,q,pop.unifiedGeneratedAdmissionAuthority):Promise.resolve(null);\n\nvar F5=new WeakMap;"
+    ],
+    [
+      "async function x1(t,{map:e,observer:o,visibleTiles:n,scope:r,readPosition:A,readAdmission:s}={},i)",
+      "async function x1(t,{map:e,observer:o,visibleTiles:n,scope:r,readPosition:A,readAdmission:s,appendPop}={},i)"
+    ],
+    [
+      "),h=new Map,f=[],Y=[],p=new Set,D=0,x=0,H=0,w=0;try{",
+      "),h=new Map,appendShards=new Map,f=[],Y=[],p=new Set,D=0,x=0,H=0,w=0;try{"
+    ],
+    [
+      "let B=h.get(G.district);if(!B){x++;continue}for(let S of Q9(B,G,r)){",
+      "let oldShard=h.get(G.district);if(!oldShard){x++;continue}if(!appendShards.has(G.district))appendShards.set(G.district,typeof appendPop?.readUnifiedGeneratedAdmission==='function'?await xileSceneAppendShard(t,r,G.district,oldShard):null);let newShard=appendShards.get(G.district),oldCandidates=Q9(oldShard,G,r),newCandidates=newShard?Q9(newShard,G,r):[],combined=[];for(let j=0;j<Math.max(oldCandidates.length,newCandidates.length);j++){if(j<oldCandidates.length)combined.push([oldCandidates[j],oldShard]);if(j<newCandidates.length)combined.push([newCandidates[j],newShard])}for(let [S,B] of combined){"
+    ],
+    [
+      "g=typeof s==\"function\"?await s(t,m,f2):await D0(t,m,f2);if(!g?.formalRangeAdmitted||g.originDistrict!==G.district",
+      "g=B.append?await xileSceneAppendRead(t,m,appendPop):typeof s==\"function\"?await s(t,m,f2):await D0(t,m,f2);if(!g?.formalRangeAdmitted||B.append&&(!g.materializationOpen||g.admissionSource!==\"append-only-tranche-v1\")||g.originDistrict!==G.district"
+    ],
+    [
+      "if(!await g0(t,r))return J4(\"scene-changed-during-read\")}catch",
+      "if(!await g0(t,r))return J4(\"scene-changed-during-read\");for(const shard of appendShards.values())if(shard&&!await xileSceneAppendStillActive(t,r,shard))return J4(\"scene-changed-during-read\")}catch"
+    ],
+    [
+      "async function K5(t,{map:e,observer:o,visibleTiles:n,scope:r,ordinal:A}={},s)",
+      "async function K5(t,{map:e,observer:o,visibleTiles:n,scope:r,ordinal:A,appendPop}={},s)"
+    ],
+    [
+      "let i=await D0(t,{epochId:r.epochId,epochAt:r.epochAt,ordinal:A},f2);if(!i?.formalRangeAdmitted",
+      "let query={epochId:r.epochId,epochAt:r.epochAt,ordinal:A},prior=await D0(t,query,f2),i=prior??await xileSceneAppendRead(t,query,appendPop);if(!i?.formalRangeAdmitted"
+    ],
+    [
+      "let d=await z5(t,r,i.originDistrict);if(!d||i.rangeApprovalId!==d.approvalId",
+      "let oldShard=await z5(t,r,i.originDistrict),d=prior?oldShard:await xileSceneAppendShard(t,r,i.originDistrict,oldShard);if(!d||!prior&&(!i.materializationOpen||i.admissionSource!==\"append-only-tranche-v1\")||i.rangeApprovalId!==d.approvalId"
+    ],
+    [
+      "let x=await D0(t,{epochId:r.epochId,epochAt:r.epochAt,ordinal:A},f2);return!x?.formalRangeAdmitted||x.materialized||x.registeredCid!==i.registeredCid",
+      "let x=prior?await D0(t,query,f2):await xileSceneAppendRead(t,query,appendPop);return!x?.formalRangeAdmitted||x.materialized||!prior&&(!x.materializationOpen||!await xileSceneAppendStillActive(t,r,d))||x.registeredCid!==i.registeredCid"
+    ],
+    [
+      "async function s6(t,e,{observer:o}={},n)",
+      "async function s6(t,e,{observer:o}={},n,appendPop)"
+    ],
+    [
+      "),scope:c},D2);if(!a.ok)return[]",
+      "),scope:c,appendPop},D2);if(!a.ok)return[]"
+    ],
+    [
+      "async function V5(t,e,{ordinal:o,observer:n,previewOnly:r=!1}={},A)",
+      "async function V5(t,e,{ordinal:o,observer:n,previewOnly:r=!1}={},A,appendPop)"
+    ],
+    [
+      "),scope:l,ordinal:o},D2);if(!u",
+      "),scope:l,ordinal:o,appendPop},D2);if(!u"
+    ],
+    [
+      "async function i6(t,e,{ordinal:o,observer:n}={},r){return!z(o)||o<1?null:V5(t,e,{ordinal:o,observer:n},r)}",
+      "async function i6(t,e,{ordinal:o,observer:n}={},r,appendPop){return!z(o)||o<1?null:V5(t,e,{ordinal:o,observer:n},r,appendPop)}"
+    ],
+    [
+      "function ss(){return Object.freeze({readAuthorizedFormalLocalScene:a6,formalMotionContextAuthority:y0,readFormalMotionContext:A6,listInitialSceneCandidates:s6,readInitialSceneCandidate:i6,readFixedInitialSceneCandidate:V5,blocker:m4,pedestrianRoadPlace:o4,footGait:f5})}",
+      "function ss(pop){return Object.freeze({readAuthorizedFormalLocalScene:(...args)=>a6(...args,pop),formalMotionContextAuthority:y0,readFormalMotionContext:A6,listInitialSceneCandidates:(...args)=>s6(...args,pop),readInitialSceneCandidate:(...args)=>i6(...args,pop),readFixedInitialSceneCandidate:(...args)=>V5(...args,pop),blocker:m4,pedestrianRoadPlace:o4,footGait:f5})}"
+    ],
+    [
+      "async function a6(t,e,o,n){",
+      "async function a6(t,e,o,n,appendPop){"
+    ],
+    [
+      "visibleTiles:y1(i,A),scope:u},D2);if(!h.ok",
+      "visibleTiles:y1(i,A),scope:u,appendPop},D2);if(!h.ok"
+    ]
+  ],
+  "actualNativeD1": {
+    "passed": 1,
+    "oldFixedTargetExactPreserved": true,
+    "checkedIdentities": 12,
+    "modelPlans": 10,
+    "viewportEntities": 1,
+    "missingShards": 0,
+    "newAppendVisualModels": true,
+    "formalPresenceFalse": true,
+    "noActualEmploymentOrResidence": true,
+    "revokeGuardPassed": true,
+    "productionWrites": 0
+  },
+  "testOnlyExportsNotPublished": true,
+  "scope": "public read-only visual; existing protected motion scope and auxiliary unchanged",
+  "officialAcceptance": "pending current root website verification",
+  "rebasedFrom": "R562 native passed unchanged related module hash; R563 housing-only auxiliary independently preserved"
+}
