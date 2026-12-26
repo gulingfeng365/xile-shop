@@ -90,13 +90,13 @@ export async function readAuthorizedPopulationIndex(db,{uid,version,processedMs,
  if(typeof uid!=='string'||!uid||!nat(version)||!version||!nat(processedMs)||!query?.ok)return null;
  try{
   const epoch=await readWorld63Epoch(db);if(!epoch||!validEpoch(epoch.request_id,epoch.world_ms))return null;
-  const row=await db.prepare(`SELECT h.version,json_type(h.body,'$.labour') lt,json_extract(h.body,'$.labour') labour,
-   json_type(h.body,'$.seeking') st,json_extract(h.body,'$.seeking') seeking FROM society_world h WHERE singleton=1 AND version=? AND json_extract(h.body,'$.now')=? AND json_extract(h.body,'$.format')=2
+  const row=await db.prepare(`SELECT h.version,json_extract(h.body,'$.now') snapshot_now,json_type(h.body,'$.labour') lt,json_extract(h.body,'$.labour') labour,
+   json_type(h.body,'$.seeking') st,json_extract(h.body,'$.seeking') seeking FROM society_world h WHERE singleton=1 AND version>=? AND json_extract(h.body,'$.now')>=? AND json_extract(h.body,'$.format')=2
    AND EXISTS(SELECT 1 FROM society_entities e JOIN users u ON u.id=e.entity_id WHERE e.kind='people' AND e.entity_id=? AND json_type(e.body)='object')
    AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0
      AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) q WHERE q.request_id=? AND q.world_ms=?)`)
     .bind(version,processedMs,uid,epoch.request_id,epoch.world_ms).first();
-  if(!row||row.version!==version)return null;
+  if(!row||!nat(row.version)||row.version<version||!nat(row.snapshot_now)||row.snapshot_now<processedMs)return null;
   const selected=query.resident?getDistrict(query.resident):query.district?byDistrict.get(query.district):null;
   if((query.resident||query.district)&&!selected)return null;
   let labour,seeking;
@@ -104,12 +104,25 @@ export async function readAuthorizedPopulationIndex(db,{uid,version,processedMs,
   const aggregate=labour&&seeking?currentPopulation(selected?[selected]:index,labour,seeking):null;
   const currentEpoch=await readWorld63Epoch(db);
   if(currentEpoch?.request_id!==epoch.request_id||currentEpoch?.world_ms!==epoch.world_ms)return null;
-  const check=await db.prepare(`SELECT 1 ok FROM society_world h WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=? AND json_extract(body,'$.format')=2 AND EXISTS(SELECT 1 FROM society_entities e JOIN users u ON u.id=e.entity_id WHERE e.kind='people' AND e.entity_id=? AND json_type(e.body)='object') AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0
-  AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) q WHERE q.request_id=? AND q.world_ms=?)`).bind(version,processedMs,uid,epoch.request_id,epoch.world_ms).first();
+  const check=await db.prepare(`SELECT 1 ok FROM society_world h WHERE singleton=1 AND version>=? AND json_extract(body,'$.now')>=? AND json_extract(body,'$.format')=2 AND EXISTS(SELECT 1 FROM society_entities e JOIN users u ON u.id=e.entity_id WHERE e.kind='people' AND e.entity_id=? AND json_type(e.body)='object') AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0
+  AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) q WHERE q.request_id=? AND q.world_ms=?)`).bind(row.version,row.snapshot_now,uid,epoch.request_id,epoch.world_ms).first();
   if(check?.ok!==1)return null;
-  return {definition:populationIndexVersion,epochId:epoch.request_id,epochAt:epoch.world_ms,worldVersion:version,asOfWorldMs:processedMs,readOnly:true,
+  return {definition:populationIndexVersion,epochId:epoch.request_id,epochAt:epoch.world_ms,worldVersion:row.version,asOfWorldMs:row.snapshot_now,readOnly:true,
     identityBasis:'generated-frozen-baseline-not-registered-cid',currentAggregate:aggregate,
     ...(query.resident?{resident:resolveGeneratedPopulation(query.resident,{epochId:epoch.request_id,epochAt:epoch.world_ms})}:selected?{district:describe(selected)}:{index:populationIndexInfo()})};
  }catch{return null}
 }
 
+// Public-only final signed-user/epoch checkpoint. A later game tick is safe.
+export async function confirmPublicPopulationIndex(db,uid,result){
+ if(typeof uid!=='string'||!uid||!result?.readOnly||!nat(result.worldVersion)||!nat(result.epochAt))return false;
+ const v=Math.max(result.worldVersion,result.unifiedGeneratedAdmission?.asOfWorldVersion??result.worldVersion);
+ if(!nat(v))return false;
+ try{const r=await db.prepare(`SELECT 1 ok FROM society_world h WHERE singleton=1 AND version>=? AND json_extract(h.body,'$.format')=2 AND EXISTS(SELECT 1 FROM society_entities e JOIN users u ON u.id=e.entity_id WHERE e.kind='people' AND e.entity_id=? AND json_type(e.body)='object') AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) q WHERE q.request_id=? AND q.world_ms=?)`).bind(v,uid,result.epochId,result.epochAt).first();
+ return r?.ok===1;}catch{return false}
+}
+export function attachPublicAdultGate(result){
+ if(!result?.resident||!result.unifiedGeneratedAdmission)return result;
+ const old=result.resident,newer=result.unifiedGeneratedAdmission?.resident,view=newer?.historicalC38Identity??old.historicalC38Identity,v=view?.source==='verified-signed-C38-archive-identity-allocation'?view.qualification?.adultAgeGateSatisfied:null;
+ return {...result,adultQualification:{adult:typeof v==='boolean'?v:null,basis:typeof v==='boolean'?'verified-c38-age-gate':'unverified',threshold:18}};
+}
