@@ -1,0 +1,19 @@
+{
+  "base": "91ccc56ebd9180c8bad8b3fbea71d518f02cdab5d49cbbd740ee67e7ef426f18",
+  "candidate": "8ae6053d7ee82811d21e6b8ba665c8ff5691ee80b84052cd703bd941b98031f3",
+  "sharedDiff": [
+    {
+      "asset": "/city2d.js",
+      "exactReverse": true,
+      "tags": 4
+    },
+    {
+      "asset": "/open-world.html",
+      "exactReverse": true,
+      "tags": 1
+    }
+  ],
+  "protectedCurrentSociety": "48a2d7af7de676724a7fbccc61c79afdb4b2c267d1aa8f01f572d9d074f5340e",
+  "unchangedBehavior": "Each current shared file recovered byte-for-byte by removing the exact additional parcel cache tag, so current executable source and R608 physical workplace link preserved. Prior native map and real browser evidence #843 remains same map asset SHA, not new official acceptance.",
+  "priorProof": "61af0dd99857a92180500f5fec28933b81944670"
+}
