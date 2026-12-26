@@ -112,3 +112,14 @@ test('请求槽空出前切换角色，旧等待者收到空值，只有新前�
  busy=false;assert.ok(q.pump());assert.equal(q.pump(),false);
  assert.deepEqual(await current,{me:'当前角色'});assert.equal(reads,1);
 });
+
+test('提前触发的停止重试定时器在没有动画帧时仍按原编号补发',async()=>{
+ const {sync,at,ops,alarms}=steps();
+ sync.input(false,10,true,true);assert.ok(sync.pump(true));
+ ops[0].done(null);await Promise.resolve();
+ const retry=alarms.pop();assert.equal(retry.at,400);
+ at(399.7);retry.call();assert.equal(ops.length,1);
+ at(401);assert.equal(ops.length,2);assert.equal(ops[1].op,ops[0].op);
+ ops[1].done({me:{effort:{running:false}}});await Promise.resolve();
+ assert.equal(sync.stopping(),false);assert.equal(sync.acknowledged(),1);
+});

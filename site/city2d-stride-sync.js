@@ -6,7 +6,12 @@ export function createStrideSync({now,uuid,send,ready,hidden,schedule,wake=()=>{
  function armAt(at){
   if(alarm?.at===at)return;
   const current=alarm={at};
-  schedule(()=>{if(alarm===current){alarm=null;pump(true)}},Math.max(0,at-now()));
+  schedule(()=>{
+   if(alarm!==current)return;
+   alarm=null;
+   // 浏览器可能把小数毫秒提前取整。后台没有下一帧帮忙，必须保留原重试。
+   if(now()<at)armAt(at);else pump(true)
+  },Math.max(0,Math.ceil(at-now())));
  }
  function input(run,worldMs,serverRunning,immediate=false){
   if(run){

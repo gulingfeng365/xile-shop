@@ -172,12 +172,14 @@ try{
   if(req.method()!=='POST'||new URL(req.url()).pathname!==api)return false;
   const op=req.postDataJSON();return op.type==='stride'&&op.run===run
  });
- const sprint=stride(true);
- await p.keyboard.down('ArrowRight');
- await sprint;await p.waitForSelector('#breath:not([hidden])');
- const stop=stride(false);
- await p.keyboard.up('ArrowRight');
- await stop;await p.tap('#run');
+ // 两个响应都从按键前开始监听。慢帧可能在等待耐力条时已触发自动停步。
+ async function sprint(){
+  const moving=Promise.all([stride(true),p.waitForSelector('#breath:not([hidden])')]);
+  await p.keyboard.down('ArrowRight');
+  try{await moving}finally{await p.keyboard.up('ArrowRight')}
+ }
+ await Promise.all([stride(false),sprint()]);
+ await p.tap('#run');
  assert.ok(motions.some(q=>q.run===true&&q.confirmed===true&&q.status===200),JSON.stringify(motions));
  assert.deepEqual(motions.at(-1),{status:200,run:false,confirmed:false});
  console.log('通过 · 跑步、耐力显示及服务器确认停止');
@@ -239,6 +241,9 @@ try{
  await closeBag();
  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
  console.log('通过 · 读取失败重试、切换角色、空库存和无护具默认状态',calls)
+}catch(error){
+ console.error('隔离回归失败时的调用数与步态回执',calls,motions);
+ throw error
 }finally{
  notesGate?.resolve();await browser.close();env.db.close()
 }
