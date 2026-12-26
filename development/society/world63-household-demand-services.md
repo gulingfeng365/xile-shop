@@ -7,13 +7,16 @@
 | `openHouseholdTraining` | 本人同意在职进修及当日额度，`proof.training` 指定学校、学费和有效期，核对原教师证书、当日实发工资、校内工位和在场记录 | 原 `study` 扣本人存款、给学校入账并消耗教学物资。培训标记不授予新职业、执照或毕业证。 |
 | `openHouseholdVehicle` | 成年户主批准本人交通资产预算，`proof.transport` 指定同城二手挂牌和原卖车回执。核对实际下班、用餐、到家、座位、车辆实例及车牌唯一性，保留下一期租金 | 原 `buyUsed` 转移已挂牌产权、从车行下架并按原价分配车行款和税费。仅核验产权，不生成车辆、付车票或完成乘车。 |
 | `openHouseholdLease` | `proof.tenancy` 和每名成员分别确认的本期、下期同址名单。核实原租约已到期、同一套房仍空置、营造社可受理 | 本人主动调用原 `homeMarket.rent`，一次预付七天，绝不自动扣费或占房。只允许同址连续租住，不办理搬迁。 |
+| `openHouseholdSharing` | 两位成年成员各自允许同一个 `proof.homeVisit`，核对空手回家的成员、付款人在原柜台的个人购物记录、当日食品限额和两人真实在场 | 额外一份按原 `shop` 购买。送出、接受、谢绝、撤销、用餐及周末活动邀请分别调用原 `social`、`eat`。不自动答复、扣对方余额或公开邀约。 |
 
-每个实例的 `view()` 读取可执行状态。`apply()` 只收 `operation`、一次性 `requestId`、前序 `expectedVersion`、`expectedWorldMs`、`expectedHouseholdRevision`、`expectedLifecycleRevision`。操作依次为 `study`、`buyUsed`、`rentAgain`。后两者还需要匹配 `view()` 给出的 `expectedOffer=offer` 或 `expectedLease=lease`。冲突时重新查询和确认，丢失响应时使用同一请求重试。
+前三个入口的 `view()` 读取可执行状态。`apply()` 只收 `operation`、一次性 `requestId`、前序 `expectedVersion`、`expectedWorldMs`、`expectedHouseholdRevision`、`expectedLifecycleRevision`。操作依次为 `study`、`buyUsed`、`rentAgain`。后两者还需要匹配 `view()` 给出的 `expectedOffer=offer` 或 `expectedLease=lease`。冲突时重新查询和确认，丢失响应时使用同一请求重试。
+
+家庭分享入口使用相同的版本字段，另须 `expectedVisit=visit`。每次只允许当前账号提交 `view().actions` 中的一项。赠送确认前，实物保留在付款人的原背包。双方按现有路径在同一套住宅内碰面后才能提出赠送和接受。用餐后仍需两人另行同意才可开始共同活动。历史只有在各自授权范围内才计入代购和受赠后的实际用餐。
 
 租住成功后，`lease.resume()` 向当前成员返回原家庭接口。它用已入账的租住回执选择预先确认的下期名单，恢复同址日程，不代签同意或改写上游证明。上游按原记录推进住房和家庭版本后可直接使用原家庭接口。历史租约缺少可核实地址、多人签名、牌证或资产来源时保留旧记录，拒绝新交易。
 
 ```sh
-CITY_NATIONAL=1 node --test --test-concurrency=1 development/society/world63-household-demand-{training,vehicle,tenancy}.test.mjs
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/society/world63-household-demand-{training,vehicle,tenancy,sharing}.test.mjs
 ```
 
 回退按依赖逆序撤销服务提交即可，无新增数据表、部署入口或正式数据操作。

@@ -58,26 +58,32 @@ async function summarize(db,frame,proof,historyDays){
    FROM json_each(?) a JOIN society_receipts r ON r.actor=json_extract(a.value,'$[0]')
    WHERE r.version<=? AND r.world_ms BETWEEN json_extract(a.value,'$[1]') AND ?
     AND CASE WHEN json_valid(r.command) THEN json_extract(r.command,'$.householdDemand.intent.operation')
-     IN ('checkout','consume','care') ELSE 0 END
+     IN ('checkout','consume','care') OR json_extract(r.command,'$.householdSharing.intent.operation')
+    IN ('buyMeal','eatMeal') ELSE 0 END
    ORDER BY r.version LIMIT 1025`).bind(members,frame.version,frame.worldMs).all();
  check(rows.results.length<=1024,'daily-evidence-limit');
  const counted=new Set();
  for(const r of rows.results){
-  const q=JSON.parse(r.command),receipt=q.householdDemand,m=consent.get(r.actor),intent=receipt.intent;
+  const q=JSON.parse(r.command),receipt=q.householdDemand??q.householdSharing,m=consent.get(r.actor),intent=receipt.intent;
+  const sharing=!!q.householdSharing;
+  check(!sharing||!q.householdDemand&&['buyMeal','eatMeal'].includes(intent.operation)&&
+   intent.expectedWorldMs===r.world_ms&&typeof intent.expectedVisit==='string','invalid-sharing-history');
   if(!m||receipt.scope!==householdDemandScope||receipt.epoch!==proof.epoch||receipt.householdId!==h.id||
    receipt.cid!==m.cid||receipt.generation!==m.generation)continue;
   const day=localDay(r.world_ms),d=days[day-start];
   check(d&&q.request===r.request_id&&intent.requestId===r.request_id&&intent.expectedVersion===r.version-1&&
    natural(intent.expectedHouseholdRevision,1,frame.householdRevision)&&
    natural(intent.expectedLifecycleRevision,0,frame.lifecycleRevision),'unverified-consumption');
-  const id=JSON.stringify([r.actor,day,intent.operation]);
+  // The payer can legitimately buy a second meal for a co-resident.
+  // The receiver still has only one home consumption per local day.
+  const id=JSON.stringify([r.actor,day,intent.operation==='eatMeal'?'consume':intent.operation]);
   check(!counted.has(id),'conflicting-daily-receipts');counted.add(id);
-  if(intent.operation==='consume'){
+  if(intent.operation==='consume'||intent.operation==='eatMeal'){
    check(q.type==='eat'&&r.delta===0,'invalid-meal-record');
    d.eatenAtHome++;
-  }else if(intent.operation==='checkout'){
+  }else if(intent.operation==='checkout'||intent.operation==='buyMeal'){
    check(natural(q.price,1)&&r.delta===-q.price&&
-    (q.type==='shop'&&natural(q.firm)&&q.firm%12===6||q.type==='enterprise'&&q.op==='buy'),'invalid-sale-record');
+    (q.type==='shop'&&natural(q.firm)&&q.firm%12===6||!sharing&&q.type==='enterprise'&&q.op==='buy'),'invalid-sale-record');
    if(q.type==='shop')d.bought++;
    else d.servedAtShop++;
   }else{
