@@ -17,7 +17,7 @@ export function cabPosition(journey,now){
  return [x+r*(a-x),y+r*(b-y)];
 }
 
-export function mountCab(host,{load,send,now,origin,land}){
+export function mountCab(host,{load,send,now,origin,land,visualTime=()=>undefined,isReady=()=>true}){
  const el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
  const balance=el('strong',''),status=el('p',''),controls=el('div',''),err=el('p',''),canvas=el('canvas','');
  canvas.width=720;canvas.height=230;canvas.style.width='100%';
@@ -60,8 +60,8 @@ export function mountCab(host,{load,send,now,origin,land}){
  function render(){
   if(!data||stopped)return;
   const q=data.journey,t=now(),at=origin(data),r=data.receipt;
-  draw(q,t);
-  const ready=q&&t>=q.plan.until,expired=q&&t>=q.expires;
+  const shown=visualTime(q);draw(q,shown===undefined?t:shown??(q?.plan.depart??t));
+  const ready=q&&t>=q.plan.until&&isReady(q),expired=q&&t>=q.expires;
   const key=[q?.id,q?.state,ready,expired,at,data.balance].join('/');
   if(previous===key)return;
   previous=key;controls.replaceChildren();

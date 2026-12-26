@@ -7646,6 +7646,7 @@ if(world63OwnerPlay&&document.body.hasAttribute('data-world63-cab-pilot'))cabPil
  },
  follow:p=>{x=p.x;y=p.y;canvas.dataset.passenger='出租车试点';canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y)},
  onExit:points=>{delete canvas.dataset.passenger;stop();path=points;nav='';refresh()},
+ onRelease:()=>{if(canvas.dataset.passenger==='出租车试点')delete canvas.dataset.passenger;stop();clearInput();refresh()},
  onStatus:tell});
 document.addEventListener('visibilitychange',invalidateTravel);
 document.addEventListener('freeze',invalidateTravel);
