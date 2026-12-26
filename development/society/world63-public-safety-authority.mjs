@@ -70,7 +70,7 @@ export const safetyRealm = `(SELECT COUNT(*) FROM pop_pilot_meta)=1
   AND EXISTS(SELECT 1 FROM pop_pilot_meta WHERE pilot_id='trial-safety-city1'
              AND epoch='synthetic.pop.safety.city1.v1' AND mode='isolated-nonplayer-v1')
   AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view','trigger')
-    AND name NOT GLOB 'sqlite_*' AND name NOT IN ('_cf_METADATA','d1_migrations','pop_pilot_meta')
+    AND name NOT GLOB 'sqlite_*' AND NOT (type='table' AND name='_cf_KV' AND replace(replace(sql,char(10),''),' ','')='CREATETABLE_cf_KV(keyTEXTPRIMARYKEY,valueBLOB)WITHOUTROWID') AND name NOT IN ('_cf_METADATA','d1_migrations','pop_pilot_meta')
     AND name NOT GLOB 'pop_pilot_identity_*' AND name NOT GLOB 'pop_pilot_economy_*'
     AND name NOT GLOB 'pop_pilot_scene_*' AND name NOT GLOB 'pop_pilot_duty_*'
     AND name NOT GLOB 'pop_pilot_safety_*')`;

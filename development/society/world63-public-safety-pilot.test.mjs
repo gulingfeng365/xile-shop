@@ -42,6 +42,10 @@ test('isolated police shift: assignment, physical field operation, return, patro
   const other = sqliteD1(path);
   t.after(() => { db.close(); other.close(); rmSync(root, {recursive: true, force: true}); });
   await initializeStore(db);
+  db.exec(`CREATE TABLE _cf_KV (
+        key TEXT PRIMARY KEY,
+        value BLOB
+      ) WITHOUT ROWID`);
   assert.equal((await bootstrapSafetyPilot(db, a, null)).ok, false);
   const boot = await admit(db);
   assert.deepEqual(boot, {ok: true, formal: false, synthetic: true, seededJobs: 0, seededAttendance: 0, seededCases: 0});
@@ -178,4 +182,16 @@ test('unrelated stores and legacy accounts do not gain work or pilot powers', as
   assert.throws(() => legalAction(s, 'legacy', user, {op: 'reviewCall', number: 1},
     {room: 'district-1-1:1'}, [], ok => assert.ok(ok), () => {}, true));
   assert.deepEqual(s, before);
+});
+
+test('no similarly named table or view can pass a dedicated D1 scope check', async t => {
+  for (const ddl of ['CREATE TABLE _cf_KV(uid TEXT)', 'CREATE VIEW _cf_KV AS SELECT 1',
+    'CREATE TABLE _cf_KV_extra(key TEXT PRIMARY KEY,value BLOB) WITHOUT ROWID']) {
+    const db=sqliteD1(':memory:');
+    t.after(()=>db.close());
+    await initializeStore(db);
+    db.exec(ddl);
+    assert.equal((await admit(db)).ok,false);
+    assert.equal(await count(db,'pop_pilot_identity_proofs'),0);
+  }
 });
