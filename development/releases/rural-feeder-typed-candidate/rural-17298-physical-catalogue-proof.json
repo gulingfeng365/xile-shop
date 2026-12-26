@@ -1,0 +1,25 @@
+{
+  "formalMap": "R615",
+  "formalMain": "1c6d977853c9fe6747c0014cbff0bc6782b770acb6993bd8fdac0023f22b9144",
+  "manifestSHA": "77eb78734a324493df5009b5738003d0f551e9521b15806d431fa3eb3c7a9fcc",
+  "rawCatalogueSHA": "fc60a9f0363b27e1c36eea50e2a053dbff379daf7f9c7f0edea640546ebeffbb",
+  "rawBytes": 11905797,
+  "verifiedAllPhysicalRows": 17298,
+  "beds": 51307,
+  "rooms": 46017,
+  "exactRecordEqualityWithRawCatalogue": true,
+  "requiresOnlyPrior476AndPublishedManifest": true,
+  "prior476Source": "497d9723bcb6298f03254eecb0a6cd05ba8a7ae5",
+  "statusCounts": {
+    "R583": 362,
+    "R601": 114,
+    "R610": 1382,
+    "R613": 5122,
+    "R615": 10318
+  },
+  "actualTenure": null,
+  "rentalListing": null,
+  "actualOccupants": null,
+  "rightsAssigned": false,
+  "productionWrites": 0
+}

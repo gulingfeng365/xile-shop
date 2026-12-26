@@ -1,0 +1,43 @@
+{
+  "actualDistrictShardHTTPCount": 4,
+  "actualReadBytes": 178121,
+  "initialIndexEntries": 0,
+  "actualMapAdmission": [
+    {
+      "home": "road-217128061#101",
+      "district": "YD-CG-02-D01",
+      "bedPlaces": 6,
+      "doorPoint": [
+        10475516,
+        1875868
+      ]
+    },
+    {
+      "home": "road-463917981#101",
+      "district": "YD-CG-05-D02",
+      "bedPlaces": 6,
+      "doorPoint": [
+        12140396,
+        4008508
+      ]
+    },
+    {
+      "home": "road-1514023657#101",
+      "district": "YD-FY-01-D01",
+      "bedPlaces": 6,
+      "doorPoint": [
+        10210916,
+        13083228
+      ]
+    }
+  ],
+  "guardBeforeLoad": true,
+  "cachedBaseRetry": true,
+  "evictedDistrictBlocked": true,
+  "pinnedAddressStable": true,
+  "reloadedExactAddress": true,
+  "invalidHomeRejected": true,
+  "actualTenure": null,
+  "productionWrites": 0,
+  "scope": "isolated actual map admission adapter, explicit guard caller"
+}
