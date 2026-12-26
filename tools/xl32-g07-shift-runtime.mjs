@@ -104,7 +104,12 @@ export async function buildShiftRuntime({operator = false, districtDispatch = fa
 
 // V2 must be installed in one atomic batch over the newly created empty V1
 // scene. Never invoke against an existing pilot or any official binding.
-export async function initializeShiftTestStore(db, {mutualAid = false, command = false} = {}) {
+export async function initializeShiftTestStore(db, {mutualAid = false, command = false, priorCommand = false} = {}) {
+  if (priorCommand && !command) throw Error('a nine-role compatibility fixture requires command mode');
+  const legacy = '4f95fb3dddc38690e77678548d147b5227f3f30b';
+  const schema = async suffix => priorCommand ? (await git('git',
+    ['show',legacy + ':' + prefix + 'public-safety-' + suffix + '.sql'],{cwd:root,encoding:'utf8'})).stdout :
+      here('public-safety-' + suffix + '.sql');
   const query = "SELECT 1 AS occupied FROM sqlite_master WHERE type IN ('table','view','trigger')" +
     " AND name NOT GLOB 'sqlite_*' AND name NOT IN ('_cf_METADATA','d1_migrations')" +
     " AND NOT (type='table' AND name='_cf_KV' AND replace(replace(sql,char(10),''),' ','')=" +
@@ -115,8 +120,8 @@ export async function initializeShiftTestStore(db, {mutualAid = false, command =
   const config = `INSERT INTO pop_pilot_scene_v2_config VALUES('trial-shifts-city1',
     'synthetic.pop.safety.shifts.city1.v2','private-pop-scene-multirole-v2','pilot:trial-shifts-city1:police',4);`;
   const base = ['pilot-identity-d1','economy-pilot','duty-d1','pilot-scene'].map(s => here('occupation-' + s + '.sql'));
-  const sql = parseSchema([marker, ...base, await shared('pilot-scene-v2.sql'), config, here('public-safety-shifts.sql'),
-    ...(mutualAid || command ? [here('public-safety-mutual-aid.sql')] : []),
-    ...(command ? [here('public-safety-command.sql')] : [])].join('\n'));
+  const sql = parseSchema([marker, ...base, await shared('pilot-scene-v2.sql'), config, await schema('shifts'),
+    ...(mutualAid || command ? [await schema('mutual-aid')] : []),
+    ...(command ? [await schema('command')] : [])].join('\n'));
   await db.batch(sql.map(s => db.prepare(s)));
 }

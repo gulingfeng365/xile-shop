@@ -32,7 +32,8 @@ CREATE TABLE pop_pilot_safety_shift_command_log(
   PRIMARY KEY(epoch,seq), UNIQUE(epoch,request_id), UNIQUE(epoch,service_ref)
 );
 CREATE UNIQUE INDEX pop_pilot_safety_shift_command_once ON pop_pilot_safety_shift_command_log(epoch,actor_index,op)
-  WHERE op NOT IN ('command-commute','command-back','command-walk-field','command-walk-visitor');
+  WHERE op NOT IN ('command-commute','command-back','command-walk-field','command-walk-visitor',
+    'command-walk-watch','command-crew-walk-kit','command-crew-exit','command-crew-walk-field','command-crew-walk-back');
 
 -- The additional roles may only enter the authority through the normal
 -- career CAS after both earlier employees really left the overlapping desks.
@@ -79,11 +80,14 @@ CREATE TRIGGER pop_pilot_safety_shift_command_gate BEFORE UPDATE ON pop_pilot_sa
       json_extract(NEW.body,'$.combined.phase')='aid' OR json_extract(NEW.body,'$.aid') IS NOT json_extract(OLD.body,'$.aid')
       OR json_extract(OLD.body,'$.combined.phase')='complete'
       OR NEW.op LIKE '%-aid' OR NEW.op IN ('start-patrol','reporter-walk','advance-watch','offer-handover','accept-handover')
-      OR (NEW.op LIKE 'call-%' AND (NEW.op<>'call-help' OR json_extract(OLD.body,'$.combined.phase')<>'local'
-        OR json_extract(OLD.body,'$.serviceCount')<>1
+      OR (NEW.op LIKE 'call-%' AND ((NOT (NEW.op='call-help' AND json_extract(OLD.body,'$.combined.phase')='local'
+          AND json_extract(OLD.body,'$.serviceCount')=1) AND NOT (NEW.op IN ('call-fire','call-flood')
+          AND json_extract(OLD.body,'$.combined.phase')='emergency' AND json_type(OLD.body,'$.combined.joint') IS 'object'
+          AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='pop_pilot_safety_shift_joint_gate')))
         OR json_extract(NEW.body,'$.call.location.x') IS NOT json_extract(OLD.body,'$.visit.origin[0]')
         OR json_extract(NEW.body,'$.call.location.y') IS NOT json_extract(OLD.body,'$.visit.origin[1]')))
-      OR (NEW.op IN ('intake-call','relay-call','dispatch-call','resolve-call') AND NOT EXISTS(
+      OR (NEW.op IN ('intake-call','relay-call','dispatch-call','resolve-call')
+        AND json_extract(OLD.body,'$.combined.phase')<>'emergency' AND NOT EXISTS(
         SELECT 1 FROM pop_pilot_duty_receipt r JOIN pop_pilot_safety_shift_command_claims k
           ON k.epoch=r.epoch_id AND k.actor_index=r.actor_index AND k.ends IS NULL
         WHERE r.epoch_id=NEW.epoch AND r.role_key='extra:dispatch-operator' AND r.kind='service'
@@ -96,7 +100,7 @@ END;
 -- The shift update, motion log, binding, receipt, stock and seat either all
 -- succeed or all roll back. An unsigned commute is witnessed by the leader.
 CREATE TRIGGER pop_pilot_safety_shift_command_step BEFORE UPDATE ON pop_pilot_safety_shifts
- WHEN NEW.op LIKE 'command-%' AND NEW.op NOT IN ('command-begin','command-watch','command-visit','command-home')
+ WHEN NEW.op LIKE 'command-%' AND NEW.op NOT IN ('command-begin','command-watch','command-visit','command-home','command-alert')
  BEGIN
   INSERT INTO pop_pilot_safety_shift_command_log
     SELECT NEW.epoch,NEW.revision,NEW.request_id,NEW.op,i.actor_index,
@@ -108,10 +112,11 @@ CREATE TRIGGER pop_pilot_safety_shift_command_step BEFORE UPDATE ON pop_pilot_sa
     FROM pop_pilot_identity_employable i JOIN pop_pilot_duty_head h ON h.epoch_id=i.epoch
       JOIN pop_pilot_economy_head e ON e.epoch=i.epoch JOIN json_each(e.body,'$.assignments') a
     WHERE i.epoch=NEW.epoch AND i.actor_index=json_extract(NEW.body,'$.combined.last.actor')
-      AND i.actor_index IN (4900,4901,4902,4904,4905)
+      AND i.actor_index IN (4900,4901,4902,4904,4905,4702,4703)
       AND i.cid=json_extract(a.value,'$.cid') AND i.local_id=json_extract(a.value,'$.localId')
       AND i.generation=json_extract(a.value,'$.generation') AND i.revision=json_extract(a.value,'$.identityRevision')
-      AND json_extract(a.value,'$.active')=1 AND json_extract(a.value,'$.shiftGroup')=0
+      AND json_extract(a.value,'$.active')=1 AND json_extract(a.value,'$.shiftGroup')=
+        CASE i.actor_index WHEN 4702 THEN 1 WHEN 4703 THEN 2 ELSE 0 END
       AND json_extract(a.value,'$.roleKey')=json_extract(NEW.body,'$.combined.last.role')
       AND NOT EXISTS(SELECT 1 FROM pop_pilot_scene_state v WHERE v.epoch=NEW.epoch
         AND (v.cid=i.cid OR v.actor_index=i.actor_index OR v.local_id=i.local_id));
@@ -124,7 +129,7 @@ CREATE TRIGGER pop_pilot_safety_shift_command_step BEFORE UPDATE ON pop_pilot_sa
   INSERT INTO pop_pilot_duty_binding
     SELECT NEW.epoch,i.actor_index,i.local_id,i.cid,i.generation,i.revision,json_extract(a.value,'$.id'),
       json_extract(a.value,'$.revision'),json_extract(a.value,'$.employerId'),json_extract(u.value,'$.contractRevision'),
-      json_extract(a.value,'$.roleKey'),0,'authorized-local-placement'
+      json_extract(a.value,'$.roleKey'),json_extract(a.value,'$.shiftGroup'),'authorized-local-placement'
     FROM pop_pilot_identity_employable i JOIN pop_pilot_duty_head h ON h.epoch_id=i.epoch
       JOIN pop_pilot_economy_head e ON e.epoch=i.epoch JOIN json_each(e.body,'$.assignments') a
       JOIN json_each(e.body,'$.employers') u ON json_extract(u.value,'$.id')=json_extract(a.value,'$.employerId')
@@ -139,6 +144,7 @@ CREATE TRIGGER pop_pilot_safety_shift_command_step BEFORE UPDATE ON pop_pilot_sa
       AND json_extract(OLD.body,'$.departures."0".phase')='arrived'
       AND json_extract(OLD.body,'$.departures."2".phase')='arrived'
       AND json_extract(NEW.body,'$.combined.last.shiftStart')=(SELECT ends FROM pop_pilot_safety_shift_aid WHERE epoch=i.epoch)
+        +CASE i.actor_index WHEN 4702 THEN 1800000 WHEN 4703 THEN 2700000 ELSE 0 END
       AND h.world_ms BETWEEN json_extract(NEW.body,'$.combined.last.shiftStart') AND
         json_extract(NEW.body,'$.combined.last.shiftStart')+14399999
       AND (SELECT count(*) FROM pop_pilot_safety_shift_command_claims WHERE epoch=i.epoch AND ends IS NULL)<2;
@@ -163,7 +169,7 @@ CREATE TRIGGER pop_pilot_safety_shift_command_step BEFORE UPDATE ON pop_pilot_sa
       r.employer_id,r.employer_rev,r.role_key,r.shift_start,'service',NEW.service_ref,'activity:'||NEW.request_id,
       json_extract(NEW.body,'$.combined.last.performedAt')
     FROM pop_pilot_duty_receipt r JOIN pop_pilot_duty_head h USING(epoch_id)
-    WHERE NEW.op IN ('command-register','command-audit','command-sign-return')
+    WHERE NEW.op IN ('command-register','command-audit','command-sign-return','command-crew-sign-return')
       AND r.epoch_id=NEW.epoch AND r.request_id=NEW.attendance_id AND r.kind='checkin'
       AND json_extract(NEW.body,'$.combined.last.performedAt') BETWEEN r.performed_at AND h.world_ms
       AND (NEW.op='command-register' AND r.role_key='extra:dispatch-operator' AND json_extract(OLD.body,'$.stage')='queued'
@@ -171,8 +177,13 @@ CREATE TRIGGER pop_pilot_safety_shift_command_step BEFORE UPDATE ON pop_pilot_sa
            AND json_extract(OLD.body,'$.serviceCount')=2 AND json_extract(OLD.body,'$.returnedAt') IS NOT NULL
         OR NEW.op='command-sign-return' AND json_extract(NEW.body,'$.combined.field.stage')='done'
            AND json_extract(NEW.body,'$.combined.field.service.payable')=0
-           AND json_extract(NEW.body,'$.combined.field.available')=1);
-  SELECT CASE WHEN NEW.op IN ('command-register','command-audit','command-sign-return','command-leave','command-back')
+           AND json_extract(NEW.body,'$.combined.field.available')=1
+        OR NEW.op='command-crew-sign-return' AND r.role_key=json_extract(NEW.body,'$.response.roleKey')
+           AND json_extract(NEW.body,'$.response.stage')='standby'
+           AND json_extract(NEW.body,'$.response.service.payable')=0
+           AND json_extract(NEW.body,'$.response.service.performedAt')=json_extract(NEW.body,'$.call.supportedAt')
+           AND json_extract(NEW.body,'$.response.incident.reference')=NEW.service_ref);
+  SELECT CASE WHEN NEW.op IN ('command-register','command-audit','command-sign-return','command-crew-sign-return','command-leave','command-back')
     AND NOT EXISTS(SELECT 1 FROM pop_pilot_duty_receipt r WHERE r.epoch_id=NEW.epoch
       AND r.actor_index=json_extract(NEW.body,'$.combined.last.actor') AND r.kind='service'
       AND (NEW.op IN ('command-leave','command-back') OR r.reference_key=NEW.service_ref))
@@ -182,4 +193,70 @@ CREATE TRIGGER pop_pilot_safety_shift_command_step BEFORE UPDATE ON pop_pilot_sa
       AND json_extract(NEW.body,'$.combined.last.phase')='arrived' AND json_extract(NEW.body,'$.combined.last.doors')=2
       AND json_extract(NEW.body,'$.combined.last.room')=(SELECT home_plot_id||':1' FROM pop_pilot_identity_attested
         WHERE epoch=NEW.epoch AND actor_index=json_extract(NEW.body,'$.combined.last.actor'));
+END;
+
+-- Optional fire and rescue endorsement for the same fresh command pilot.
+-- No extra table or binding. A prior nine-role store remains read-compatible.
+CREATE TRIGGER pop_pilot_safety_shift_joint_gate BEFORE UPDATE ON pop_pilot_safety_shifts
+ WHEN json_type(OLD.body,'$.combined.joint') IS NOT NULL OR json_type(NEW.body,'$.combined.joint') IS NOT NULL
+ BEGIN
+  SELECT CASE WHEN json_type(OLD.body,'$.combined.joint') IS NOT 'object'
+    OR json_type(NEW.body,'$.combined.joint') IS NOT 'object'
+    OR json_extract(NEW.body,'$.combined.joint.supplied') IS NOT json_extract(OLD.body,'$.combined.joint.supplied')
+    OR json_extract(NEW.body,'$.combined.joint.stock.fire')-json_extract(OLD.body,'$.combined.joint.stock.fire')
+      IS NOT CASE WHEN NEW.op='command-crew-issue' AND NEW.actor_index=4702 THEN -1 ELSE 0 END
+    OR json_extract(NEW.body,'$.combined.joint.stock.flood')-json_extract(OLD.body,'$.combined.joint.stock.flood')
+      IS NOT CASE WHEN NEW.op='command-crew-issue' AND NEW.actor_index=4703 THEN -1 ELSE 0 END
+    OR json_extract(NEW.body,'$.combined.joint.used.fire')-json_extract(OLD.body,'$.combined.joint.used.fire')
+      IS NOT CASE WHEN NEW.op='command-crew-assist' AND NEW.actor_index=4702 THEN 1 ELSE 0 END
+    OR json_extract(NEW.body,'$.combined.joint.used.flood')-json_extract(OLD.body,'$.combined.joint.used.flood')
+      IS NOT CASE WHEN NEW.op='command-crew-assist' AND NEW.actor_index=4703 THEN 1 ELSE 0 END
+    OR json_extract(NEW.body,'$.combined.joint.stock.fire')<0 OR json_extract(NEW.body,'$.combined.joint.stock.flood')<0
+    THEN RAISE(ABORT,'invalid response stock') END;
+  SELECT CASE WHEN NEW.op IN ('command-fire-offer','command-fire-accept') AND
+    (json_extract(OLD.body,'$.combined.phase') IS NOT 'handover'
+      OR (SELECT count(*) FROM pop_pilot_safety_shift_command_claims k JOIN pop_pilot_duty_receipt r
+          ON k.epoch=r.epoch_id AND k.attendance=r.request_id AND k.actor_index=r.actor_index AND k.cid=r.cid
+          JOIN pop_pilot_duty_head h ON h.epoch_id=r.epoch_id
+        WHERE k.epoch=OLD.epoch AND k.ends IS NULL AND r.kind='checkin' AND r.performed_at<=h.world_ms
+          AND r.shift_start+14400000>h.world_ms AND r.employer_id='pilot:trial-shifts-city1:fire')<>2
+      OR NEW.actor_index IS NOT CASE json_extract(OLD.body,'$.combined.index')
+        WHEN 5 THEN CASE NEW.op WHEN 'command-fire-offer' THEN 4901 ELSE 4702 END
+        WHEN 6 THEN CASE NEW.op WHEN 'command-fire-offer' THEN 4702 ELSE 4703 END END
+      OR (NEW.op='command-fire-accept' AND (OLD.op<>'command-fire-offer'
+        OR json_extract(OLD.body,'$.combined.pending.offerId') IS NOT OLD.request_id
+        OR OLD.actor_index=NEW.actor_index OR json_extract(NEW.body,'$.response.duty.requestId') IS NOT NEW.attendance_id)))
+    THEN RAISE(ABORT,'two distinct signed fire shifts required') END;
+  SELECT CASE WHEN NEW.op IN ('call-fire','call-flood') AND
+    (json_extract(OLD.body,'$.combined.phase') IS NOT 'emergency' OR json_extract(OLD.body,'$.dispatchLink') IS NOT NULL
+      OR json_extract(OLD.body,'$.response.stage') IS NOT 'standby' OR json_extract(OLD.body,'$.caller.crossedDoors') IS NOT 1
+      OR json_extract(NEW.body,'$.call.number') IS NOT CASE NEW.op WHEN 'call-fire' THEN 3 ELSE 4 END
+      OR json_extract(NEW.body,'$.call.emergency') IS NOT CASE NEW.op WHEN 'call-fire' THEN 'fire' ELSE 'flood' END
+      OR NOT EXISTS(SELECT 1 FROM pop_pilot_safety_shift_command_claims k
+        JOIN pop_pilot_safety_shift_command_log l ON l.epoch=k.epoch AND l.actor_index=k.actor_index
+        WHERE k.epoch=NEW.epoch AND k.ends IS NULL AND l.op='command-fire-accept'
+          AND k.attendance=json_extract(OLD.body,'$.response.duty.requestId')
+          AND k.actor_index=CASE NEW.op WHEN 'call-fire' THEN 4702 ELSE 4703 END))
+    THEN RAISE(ABORT,'emergency endorsement unavailable') END;
+  SELECT CASE WHEN NEW.op LIKE 'command-crew-%' AND
+    (json_extract(OLD.body,'$.combined.phase') IS NOT 'emergency' OR json_extract(OLD.body,'$.stage') IS NOT 'arrived'
+      OR json_extract(OLD.body,'$.call.dispatch.arrivedAt') IS NULL OR json_extract(OLD.body,'$.call.supportedAt') IS NOT NULL
+      OR NEW.actor_index IS NOT CASE json_extract(OLD.body,'$.call.emergency') WHEN 'fire' THEN 4702 WHEN 'flood' THEN 4703 END
+      OR NEW.attendance_id IS NOT json_extract(OLD.body,'$.response.duty.requestId')
+      OR json_extract(OLD.body,'$.response.incident.number') IS NOT json_extract(OLD.body,'$.call.number')
+      OR (NEW.op='command-crew-dispatch' AND (json_extract(NEW.body,'$.combined.joint.dispatch') IS NOT
+        json_extract(OLD.body,'$.call.number') OR json_extract(OLD.body,'$.response.stage') IS NOT 'requested'))
+      OR (NEW.op='command-crew-sign-return' AND (json_extract(NEW.body,'$.response.unit.phase') IS NOT 'arrived'
+        OR json_extract(NEW.body,'$.response.unit.room') IS NOT 'post-1-2:1'
+        OR json_extract(NEW.body,'$.response.unit.crossedDoors') IS NOT 2
+        OR json_extract(NEW.body,'$.response.incident.care.healthChanged') IS NOT 0
+        OR json_extract(NEW.body,'$.response.incident.care.visibleInjury') IS NOT 0)))
+    THEN RAISE(ABORT,'unverified response') END;
+  SELECT CASE WHEN json_extract(OLD.body,'$.combined.phase')='emergency' AND NEW.op='resolve-call'
+    AND NOT EXISTS(SELECT 1 FROM pop_pilot_duty_receipt r JOIN pop_pilot_safety_shift_command_claims k
+      ON r.epoch_id=k.epoch AND r.actor_index=k.actor_index AND r.cid=k.cid
+      WHERE r.epoch_id=NEW.epoch AND r.kind='service' AND k.ends IS NULL
+        AND r.reference_key=json_extract(OLD.body,'$.response.incident.reference')
+        AND r.performed_at=json_extract(OLD.body,'$.call.supportedAt'))
+    THEN RAISE(ABORT,'response has not returned') END;
 END;

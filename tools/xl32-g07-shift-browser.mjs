@@ -9,7 +9,8 @@ import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {buildShiftRuntime, initializeShiftTestStore} from './xl32-g07-shift-runtime.mjs';
 const {Miniflare} = await import(process.env.MINIFLARE_PACKAGE ?? 'miniflare');
-const command = process.env.SAFETY_COMMAND === '1', mutualAid = command || process.env.SAFETY_AID === '1';
+const joint = process.env.SAFETY_JOINT === '1';
+const command = joint || process.env.SAFETY_COMMAND === '1', mutualAid = command || process.env.SAFETY_AID === '1';
 const runtime = await buildShiftRuntime({mutualAid,command}), provision = await buildShiftRuntime({operator:true,mutualAid,command});
 const panel = readFileSync(new URL('../development/society/world63-public-safety-shift-panel.mjs',import.meta.url),'utf8');
 const suffix = command ? 'command' : mutualAid ? 'aid' : 'shifts';
@@ -67,7 +68,7 @@ try {
   for (const x of canaries) await x.batch([x.prepare('CREATE TABLE canary(n INTEGER)'), x.prepare('INSERT INTO canary VALUES(7)')]);
   await initializeShiftTestStore(db,{mutualAid,command});
   const started = command ?
-    await (await import(pathToFileURL(seed))).bootCommand(db,(await import('./xl32-g07-command-store.mjs')).commandApproval()) :
+    await (await import(pathToFileURL(seed))).bootCommand(db,(await import('./xl32-g07-command-store.mjs')).commandApproval({joint})) :
     await boot(db,{...scope,approved:true,proofId:'local-isolated-synthetic-fixture'});
   assert.ok(started.ok && !started.formal && started.placements===0,started.reason);
   if (mutualAid && !command) {
@@ -113,7 +114,7 @@ try {
     s = await observe(()=>button.tap());
     actions[op] = (actions[op] ?? 0)+1;
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    assert.ok(http.POST < (command ? 700 : 320));
+    assert.ok(http.POST < (joint ? 900 : command ? 700 : 320));
   }
   async function until(op) {
     while (!s.capabilities.includes(op)) await tap(s.capabilities[0]);
@@ -217,10 +218,37 @@ try {
     await reload();
     await tap('command-start-session');
     if (process.env.COMMAND_FIELD_SCREENSHOT) await page.screenshot({fullPage:true,path:process.env.COMMAND_FIELD_SCREENSHOT});
+    if (joint) for (const [index,kind] of ['fire','flood'].entries()) {
+      await until('command-fire-offer');
+      assert.equal(s.command.active,4);
+      assert.equal(s.command.fireCount,2);
+      await tap('command-fire-offer');
+      await reload();
+      if (!index && process.env.JOINT_WATCH_SCREENSHOT)
+        await page.screenshot({fullPage:true,path:process.env.JOINT_WATCH_SCREENSHOT});
+      await tap('command-fire-accept');
+      await until('call-'+kind);
+      assert.equal(s.command.joint.handoffs.length,index+1);
+      await tap('call-'+kind);
+      await until('command-crew-dispatch');
+      assert.ok(s.call.arrivedAt && !s.call.resolvedAt);
+      await tap('command-crew-dispatch');
+      await until('command-crew-arrive');
+      await tap('command-crew-arrive');
+      await reload();
+      assert.equal(s.command.joint.stock[kind],0);
+      await until('command-crew-sign-return');
+      await tap('command-crew-sign-return');
+      assert.equal(s.command.joint.used[kind],1);
+      assert.equal(s.command.staff[5+index].event.care.visibleInjury,false);
+      await reload();
+      if (index && process.env.JOINT_RETURN_SCREENSHOT)
+        await page.screenshot({fullPage:true,path:process.env.JOINT_RETURN_SCREENSHOT});
+    }
     while (s.capabilities.length) await tap(s.capabilities[0]);
     assert.equal(s.command.phase,'complete');
     assert.equal(s.command.active,2);
-    assert.equal(s.command.recorded,5);
+    assert.equal(s.command.recorded,joint ? 7 : 5);
     assert.equal(s.command.vest,1);
     assert.equal(s.command.kit,1);
     assert.ok(s.command.staff.every(p=>p.homeAt && !p.active && p.service?.payable===false));
@@ -230,13 +258,14 @@ try {
   assert.equal(http.POST,Object.values(actions).reduce((a,b)=>a+b));
   assert.deepEqual(errors,[]);
   const proof = await db.prepare("SELECT actor_index AS actor FROM pop_pilot_duty_receipt WHERE kind='service'").all();
-  assert.deepEqual(proof.results.map(r=>r.actor).sort(),command ? [4803,4803,4900,4901,4902,4904,4905] : [4803]);
+  assert.deepEqual(proof.results.map(r=>r.actor).sort(),joint ? [4702,4703,4803,4803,4803,4803,4900,4901,4902,4904,4905] :
+    command ? [4803,4803,4900,4901,4902,4904,4905] : [4803]);
   for (const x of canaries) assert.equal((await x.prepare('SELECT n FROM canary').first()).n,7);
   console.log(JSON.stringify({sceneRevision:runtime.sceneRevision,runtime:runtime.sha256,
     panel:createHash('sha256').update(panel).digest('hex'),nativeD1:true,browser:browser.version(),
     viewport:page.viewportSize(),http,staff:s.staff.map(p=>p.role),handover:s.handover,patrols:s.patrols,
     aid:s.aid,command:command ? {phase:s.command.phase,audit:s.command.audit,staff:s.command.staff.map(p=>p.role),
-      services:s.command.recorded,checkouts:s.command.checkouts,vest:s.command.vest,kit:s.command.kit} : undefined,intake:s.intakeCount,services:s.serviceCount,wages:s.wagesPaid,formal:s.formal}));
+      joint:s.command.joint,services:s.command.recorded,checkouts:s.command.checkouts,vest:s.command.vest,kit:s.command.kit} : undefined,intake:s.intakeCount,services:s.serviceCount,wages:s.wagesPaid,formal:s.formal}));
 } finally {
   try { await browser?.close(); } finally {
     try { await mf?.dispose(); } finally { rmSync(dir,{recursive:true,force:true}); }

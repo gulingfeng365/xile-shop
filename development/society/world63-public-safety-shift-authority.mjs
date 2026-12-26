@@ -101,7 +101,7 @@ export async function bootstrapShifts(db, authority, approval, api, extension) {
     const proof = {source: 'synthetic-independent-civil-register', proofId: pilotId + ':' + actorIndex,
       proofRevision: 1, actorIndex, localId, generation: 1, city, districtId, homePlotId: j.home,
       originDistrictId: null, age: 35, education: 14, experience: 7, minWage: 12,
-      certificates: j.roleKey ? [j.certificate] : [], employmentStatus: j.roleKey ? 'unemployed' : 'otherInactive',
+      certificates: j.roleKey ? j.certificates ?? [j.certificate] : [], employmentStatus: j.roleKey ? 'unemployed' : 'otherInactive',
       preferences: Array.from({length: 12}, (_, i) => j.roleKey && i === sector ? 1000 : 0)};
     const saved = await registerApprovedPilotLocalProof(db, shiftScope, proof, approvedPilotIdentityBootstrap);
     if (!saved.ok) return deny(saved.code);
