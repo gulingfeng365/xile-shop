@@ -27,27 +27,16 @@ function graph(){
    if(!m[1].startsWith('.'))throw Error('unexpected non-Worker import '+m[1]+' in '+key);
    walk(posix.normalize(posix.join(posix.dirname(key),m[1])));
   }
- }walk(entry);walk('development/society/world63-pop-logistics-owner.mjs');return modules;
+ }walk(entry);walk('development/society/world63-pop-logistics-owner.mjs');walk('development/society/world63-pop-multi-service-gateway.mjs');return modules;
 }
 const city=1,sector=8,room='district-1-8:1',shift=Date.UTC(2026,11,26,0),districtId='YD-XL-02-D01';
 const schemas=['world63-occupation-pilot-identity-d1.sql','world63-occupation-economy-pilot.sql','world63-occupation-duty-d1.sql','world63-occupation-pilot-scene.sql','world63-occupation-pilot-scene-v2.sql','world63-pop-logistics-depot.sql'];
 const tag={scope,formal:false};
 const main=`globalThis.process={env:{CITY_NATIONAL:'1'}};
 export default {async fetch(request,env){
- const u=new URL(request.url);if(!['/fixture/scene','/fixture/freight'].includes(u.pathname))return new Response(null,{status:404});
- const choices=${JSON.stringify(locals)},role=Number(request.headers.get('x-test-role'));
- if(!Number.isInteger(role)||!choices[role])return new Response(null,{status:404});
- const m=await import('./development/society/world63-pop-logistics-owner.mjs'),owner=m.createLogisticsServiceOwner(env.MEDIA);
- const input=request.method==='GET'?null:await request.json(),op=input?.action;
- if(u.pathname==='/fixture/freight'){
-   const l=await import('./development/society/world63-pop-logistics-owner.mjs'),svc=l.createLogisticsServiceOwner(env.MEDIA),r=['warehouse','courier','dispatcher'][role];
-   const out=input?await svc.action(input,r):await svc.get(r);
-   return Response.json(out,{status:out.ok?200:409});
- }
- const method={start:'start-commute',step:'advance-commute',check:'check-in',task:'service-task'}[op];
- const r=['warehouse','courier','dispatcher'][role];
- const out=request.method==='GET'?await owner.get(r):method?await owner.action({action:method,requestId:input.requestId,...(op==='task'?{task:input.task}:{})},r):{ok:false};
- return Response.json(out,{status:out.ok?200:409})
+ const [l,g]=await Promise.all([import('./development/society/world63-pop-logistics-owner.mjs'),import('./development/society/world63-pop-multi-service-gateway.mjs')]);
+ const role=Number(request.headers.get('x-test-role')),roles=['warehouse','courier','dispatcher'];
+ return g.multiServiceGateway({authorize:()=>roles[role]??null,owners:{logistics:l.createLogisticsServiceOwner}})(request,env);
 }}`;
 function split(text){const p=spawnSync('python3',['-c',`import sys,sqlite3,json\ns=sys.stdin.read();start=0;r=[]\nfor i,c in enumerate(s):\n if c==';' and sqlite3.complete_statement(s[start:i+1]):r.append(s[start:i+1].strip());start=i+1\nprint(json.dumps(r))`],{input:text,encoding:'utf8'});assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout)}
 async function seed(db){
@@ -60,9 +49,21 @@ async function seed(db){
 }
 test('true complete freight: three verified home-to-work commutes, actual counter movement, receive/sort/handoff/sign and isolated revenue',async t=>{
  const modules=graph();modules['fixture.mjs']={type:'esm',contents:main};
- const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{MEDIA:'local-freight-real-scene-test'}});
- t.after(()=>mf.dispose());const db=await mf.getD1Database('MEDIA');await seed(db);assert.ok((await initLogisticsManifest(db,logisticsBootstrap)).ok);
- const call=async(role,action,req,want=200,task=null)=>{const body=action?{action,requestId:req,...(action==='task'?{task}:{})}:null;const p=await mf.dispatchFetch('http://fixture.invalid/fixture/scene',{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
+ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{POP_LOGISTICS_PILOT_DB:'local-freight-real-scene-test',XILE_DB:'formal-canary-test'},bindings:{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_POP_MULTI_LOGISTICS_ACTIVE:cfg.mode,WORLD63_POP_MULTI_LOGISTICS_WAREHOUSE_UID:'warehouse',WORLD63_POP_MULTI_LOGISTICS_COURIER_UID:'courier',WORLD63_POP_MULTI_LOGISTICS_DISPATCHER_UID:'dispatcher'}});
+ t.after(()=>mf.dispose());const db=await mf.getD1Database('POP_LOGISTICS_PILOT_DB');await seed(db);assert.ok((await initLogisticsManifest(db,logisticsBootstrap)).ok);
+ const root='http://fixture.invalid',route='/api/world/world63/pop-multi-service/logistics';
+ async function gateway(role,body,want=200){
+ const p=await mf.dispatchFetch(root+route,{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json','X-Xile-Map-Mode':'national-63',origin:root},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r
+ }
+ const call=async(role,action,req,want=200,task=null)=>{
+ const translation={start:'start-commute',step:'advance-commute',check:'check-in',task:'service-task'};
+ const body=action?{action:translation[action],requestId:'private-native-'+req,...(action==='task'?{choice:task}:{})}:null;
+ const r=await gateway(role,body,want);return r.view??r
+ };
+ const initial=await call(0);assert.equal(initial.scene,null);
+ const ui=await mf.dispatchFetch(root+route+'/ui',{headers:{'x-test-role':'0'}});assert.equal(ui.status,200);
+ assert.match(await ui.text(),/试点|独立/);
+
  const map=pilotSceneMap(),dest={city,sector,plotId:'district-1-8',floor:1},done=[];
  for(let i=0;i<3;i++){
   let v=(await call(i,'start','start-'+i)).scene;
@@ -87,19 +88,16 @@ test('true complete freight: three verified home-to-work commutes, actual counte
   for(let n=0;n<30&&v.phase!=='arrived';n++)v=(await call(i,'step','service-step-'+i+'-'+task+'-'+n)).scene;
   assert.equal(v.phase,'arrived');assert.deepEqual([v.x,v.y],goal);assert.equal(v.crossedDoors,2);assert.equal((await call(i)).scene.confirmedOnDuty,true)
  }
- await call(0,'task','wrong-role',409,'receive');
- async function freight(role,action,want=200){
- const body=action?{action}:null;
- const r=await mf.dispatchFetch('http://fixture.invalid/fixture/freight',{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
- const j=await r.json();assert.equal(r.status,want,JSON.stringify(j));return j
- }
+ await call(0,'task','wrong-role',403,'receive');
+ async function freight(role,action,want=200){const r=await gateway(role,action?{action}:null,want);return r.view??r}
+ await gateway(0,{action:'receive',bill:'LOG-TEST-001',units:4},403);
  await freight(0,'receive',409);
  await visit(0,[400,250],'issue');
  assert.equal((await freight(0,'receive')).stage,'received');assert.equal((await freight(0,'sort')).stage,'sorted');
  await freight(0,'handoff',409);await visit(1,[440,250],'issue');
  assert.equal((await freight(0,'handoff')).stage,'in-custody');
  await visit(2,[540,250],'receive');await freight(2,'sign',409);
- await visit(1,[500,250],'receive');await freight(1,'sign',409);
+ await visit(1,[500,250],'receive');await freight(1,'sign',403);
  const signed=await freight(2,'sign');assert.equal(signed.stage,'signed');assert.equal(signed.cargo.recipient,4);assert.equal(signed.syntheticMoney.net,8);
  await freight(2,'sign',409);
  assert.equal((await db.prepare('SELECT count(*) AS n FROM pop_logistics_stamp').first()).n,4);
