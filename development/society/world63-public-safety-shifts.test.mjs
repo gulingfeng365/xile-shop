@@ -6,6 +6,7 @@ import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {overlayShiftStaff} from './world63-public-safety-shift-viewport.mjs';
 import {initializeStore, sqliteD1} from '../../tools/xl32-g07-store.mjs';
 import {buildShiftRuntime, initializeShiftTestStore, sceneRevision} from '../../tools/xl32-g07-shift-runtime.mjs';
 
@@ -55,6 +56,13 @@ test('two actual watches, separate intake and patrol, queued handover and physic
   const rows = async sql => (await db.prepare(sql).all()).results;
   const actions = async op => rows("SELECT * FROM pop_pilot_safety_shift_actions WHERE op='" + op + "' ORDER BY seq");
   const count = {};
+  async function overlay(room, bounds, stale = []) {
+    const frame = await seed.frame(db);
+    const query = {city: 1, room, bounds, worldVersion:frame.head.worldVersion, sceneRevision:frame.head.sceneRevision};
+    assert.equal(overlayShiftStaff(frame, {...query, sceneRevision:query.sceneRevision-1}, stale), stale);
+    assert.equal(overlayShiftStaff(frame, {...query, city:2}, stale), stale);
+    return overlayShiftStaff(frame,query,stale);
+  }
   async function reload() {
     db.close(); db = sqliteD1(path);
     pilot = open(db,scope);
@@ -120,6 +128,15 @@ test('two actual watches, separate intake and patrol, queued handover and physic
     await blocked('arrive-call');
     await until('walk-field');
     await run('walk-field');
+    const [u,v] = s.staff[2+s.team].location.position;
+    const id = seed.shiftJobs[s.team+2].localId;
+    const stale = [{id,room:'district-1-1:1',name:'同一人',canDispatch:true},{id},{id:'nearby'}];
+    const onRoad = await overlay('street',[u-12,v-12,u+12,v+12],stale);
+    assert.equal(onRoad.length,2);
+    assert.equal(onRoad.find(p => p.id === id).name,'同一人');
+    assert.equal(onRoad.find(p => p.id === id).dispatchEligible,false);
+    assert.equal(onRoad.find(p => p.id === id).canDispatch,undefined);
+    assert.equal((await overlay('district-1-1:1',[0,0,840,720],stale)).some(p => p.id === id), false);
     await reload();
     await until('resolve-call');
     const q = await run('resolve-call');
@@ -160,6 +177,11 @@ test('two actual watches, separate intake and patrol, queued handover and physic
   assert.ok(s.staff.every((p,i) => p.active && p.commuteDoors === 2 &&
     desks[i].every((x,k) => p.location.position[k] === x)));
   assert.equal(new Set(s.staff.map(p => JSON.stringify(p.location.position))).size, 4);
+  const full = await overlay('district-1-1:1',[0,0,840,720]);
+  assert.equal(full.length,4);
+  assert.equal(new Set(full.map(v=>v.cid)).size,4);
+  assert.ok(full.every(v=>v.confirmedOnDuty && !v.dispatchEligible));
+  assert.equal((await overlay('street',[0,0,840,720])).length,0);
   await run('call-property');
   await blocked('offer-handover');
   await run('intake-call');
@@ -185,6 +207,7 @@ test('two actual watches, separate intake and patrol, queued handover and physic
   assert.deepEqual(s.staff.map(p => p.active), [false,true,false,true]);
   await until('call-help');
   assert.deepEqual(s.released, [true,true]);
+  assert.equal((await overlay('district-1-1:1',[0,0,840,720],full)).length,2);
   assert.ok([0,2].every(i => s.staff[i].location.room === 'home' && s.staff[i].location.crossedDoors === 2));
   await reload();
   assert.deepEqual(s.patrols, [1,1]);

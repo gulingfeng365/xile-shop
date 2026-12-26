@@ -20,11 +20,16 @@ import * as v2 from './world63-occupation-pilot-scene-v2.mjs';
 import {shiftScope, bootstrapShifts, approvedShiftBootstrap, shiftOwners, shiftJobs}
   from './world63-public-safety-shift-authority.mjs';
 import {createShiftPilot} from './world63-public-safety-shifts.mjs';
+import {createProtectedShifts} from './world63-public-safety-shift-gateway.mjs';
+export {shiftPage,shiftPath} from './world63-public-safety-shift-gateway.mjs';
 export {shiftScope};
+export const protectedOwner = options => createProtectedShifts(options,v2);
 export const open = (db,scope) => createShiftPilot(db,scope,v2);
 `;
 const seedEntry = `
 export const boot = (db,approval) => bootstrapShifts(db,approvedShiftBootstrap,approval,v2);
+import {readShiftFrame} from './world63-public-safety-shifts.mjs';
+export const frame = db => readShiftFrame(db,shiftScope,v2);
 export const nativeOwners = shiftOwners;
 export {shiftJobs};
 `;
