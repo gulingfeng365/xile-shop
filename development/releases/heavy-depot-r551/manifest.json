@@ -1,0 +1,168 @@
+{
+  "baseline": "b2e41e70195b9b518f5c691cdd3460593ea341a4c274e386eb88ba3bb13bff44",
+  "candidate": "4792121141c07d0f9ee511489a3a67fab807c6b3528a40080fcf07b9c17ab1c5",
+  "allAnchors": true,
+  "assets": 198,
+  "changed": {
+    "/city2d-depot-aprons.js": "caba4c829a2510d83b68765c8e238e0e3f58076ede5010bb3750e3e404545c97",
+    "/city2d-depot-bays.js": "61381f4c2465149559a78ee74f136a51eab85507dbc07dda1902826920dfba05",
+    "/city2d.js": "a06dc0e0d0371f0c6e5db95839f9d663e4069423a705bf51d6dcb30d1235c1bf",
+    "/open-world.html": "5931f1dc80c12522cb8738387e817d8dcc06e02241ad6a6c706c03d90b657f11",
+    "/city2d-combat-parking.js": "9d106e32b7bc30c372315ab9a2948df9c49127e6334a7f50f58bb91f0dcab8a6"
+  },
+  "unchanged": 193,
+  "deltaCount": 7,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d-depot-aprons.js",
+    "site/city2d-depot-bays.js",
+    "site/city2d.js"
+  ],
+  "gitBase": "fdd23246b858f59b04c42f63f162e199b0f1f8c9",
+  "candidateModule": "rescue-depot-bays-runtime.mjs",
+  "helperOld": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+  "helperNew": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+  "modules": [
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "baseline": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "candidate": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "baseline": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "candidate": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "baseline": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "candidate": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "baseline": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+      "candidate": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "worker.js",
+      "baseline": "b2e41e70195b9b518f5c691cdd3460593ea341a4c274e386eb88ba3bb13bff44",
+      "candidate": "4792121141c07d0f9ee511489a3a67fab807c6b3528a40080fcf07b9c17ab1c5"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "baseline": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "candidate": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "baseline": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+      "candidate": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "baseline": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "candidate": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "baseline": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57",
+      "candidate": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "baseline": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+      "candidate": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "baseline": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "candidate": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "baseline": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+      "candidate": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "baseline": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
+      "candidate": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "baseline": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+      "candidate": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "baseline": "61af09ac2ad5787156a8aecfa890f96887d4722ab14d9b392f61a9529c4fd5cb",
+      "candidate": "61af09ac2ad5787156a8aecfa890f96887d4722ab14d9b392f61a9529c4fd5cb"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "baseline": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "candidate": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "baseline": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "candidate": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    }
+  ],
+  "qa2Path": {
+    "from": [
+      7899625,
+      8330276
+    ],
+    "to": [
+      7899500,
+      8330276
+    ],
+    "sampleCount": 126,
+    "allWalkable": true,
+    "allYardSourceRuntimeParity": 63,
+    "nearestYardEdge": 20541.989192870296,
+    "nearestApproach": 20566.746850194857
+  },
+  "verificationStatus": "PASS corrected R551 exact native signed Worker 1/1, 11551.11973ms; source map 2/2. Candidate not yet accepted by Cloudflare or activated.",
+  "signedHttp": {
+    "test": "tools/xl32-heavy-depot-runtime.test.mjs",
+    "fixture": "native Node24 vm SourceTextModule + local test D1",
+    "actualReceipt": "✔ signed Worker HTTP: actual heavy registered titles, new verified depot and durable heavy haul (11551.11973ms)",
+    "testPass": 1,
+    "covered": [
+      "signed rental owner and tow titles",
+      "real large registered bay",
+      "actual claim/arrival/beginHaul/four lawful incremental haul requests",
+      "unloadDepot before movement denied",
+      "repeated/no movement haul denied",
+      "actual depot endpoint and durable victim position",
+      "condition78 preserved, original accounts and fees unchanged",
+      "unrelated actor board empty"
+    ],
+    "actualExit": 0,
+    "lazyCheck": "actual initial signed rental/claim/arrival no helper; authorized first beginHaul evaluates helper before real position selection"
+  },
+  "startupRepair": {
+    "priorRejectedCandidate": "dcc56a4e87384e78d4fada595a25ff3085fd16226279130e6b27a2f5bd1ee885",
+    "cloudflareErrorCode": 10021,
+    "cloudflareError": "Script startup exceeded CPU time limit",
+    "change": "Index construction is lazy in client/source/helper. Actual packed host replaces static import of same module with literal dynamic import, invoked solely for authenticated vehicleWater beginHaul after scope check. Existing synchronous choose contract fulfilled only after successful await; failure rejects no fallback. No new bindings or public API. Source model remains synchronous for existing callers; packing glue defers module initialization.",
+    "localVm": {
+      "linkedAtStartup": 2,
+      "heavyLoaded": false,
+      "wallMs": 3226.200100000002,
+      "cpuMs": 4144.087,
+      "note": "local shared CPU; not Cloudflare startup timing or proof of stage",
+      "actualNormalSignedRentalAndClaimArrivalHeavyLoaded": false,
+      "authorizedBeginHaulLoaded": true
+    },
+    "sourceGeometry": {
+      "testPass": 2,
+      "realFixedRoutePoints": 126,
+      "sourceRuntimeCities": 63
+    },
+    "startupHarness": "tools/xl32-heavy-depot-startup-vm.mjs"
+  }
+}
