@@ -54,3 +54,27 @@ export async function readPublishedRuralTenureShard(db,{shard,geometry,interiorP
  return {ok:true,shardId:shard.id,manifestSha:shard.manifestSha,geometryDigest:geometry.geometryDigest,physicalPublished:shard.rows.length,geometryVerified:verified.length,geometryUnverified:unverified.length,unverifiedHomeIds:unverified,rightsSnapshot:rights,actualNewOccupants:0,actualNewRentals:0,actualNewTitles:0,authorizesWrite:false};
  }catch{return null}
 }
+
+// Bounded owner-only group read. Verify each physical address from its
+// immutable admitted catalogue and a single current canonical map. The final
+// trusted callback reads all per-shard rights and the same geometry fence in
+// one D1 read transaction, so different versions can never be aggregated.
+export async function readPublishedRuralTenureGroup(db,{shards,geometry,interiorPlan,residentialUnits,readCurrentRightsAndFenceGroup,epochId,epochAt}={},authority){
+ if(authority!==ruralTenureCatalogueAuthority||!Array.isArray(shards)||shards.length<1||shards.length>3||!shards.every(s=>verifiedShards.has(s)&&Array.isArray(s.rows)&&s.rows.length>=1&&s.rows.length<=1000&&s.manifestSha===shards[0].manifestSha&&s.sourceRawSha===shards[0].sourceRawSha)||new Set(shards.map(s=>s.id)).size!==shards.length||!geometry?.map||!H.test(geometry.geometryDigest)||geometry.epochId!==epochId||geometry.epochAt!==epochAt||!N(geometry.worldVersion)||typeof readCurrentRightsAndFenceGroup!=='function')return null;
+ const fail=code=>({ok:false,code,formalAssignments:0,authorizesWrite:false});
+ try{
+  const before=geometry.map.busGroundRevision?.(),groups=[],seen=new Set(),doors=new Set();
+  if(before===undefined)return fail('live-map-revision-unverified');
+  for(const shard of shards){
+   const homes=[],unverified=[];for(const row of shard.rows){
+    if(seen.has(row.homeId)||doors.has(row.doorId))return fail('overlapping-published-physical-shards');seen.add(row.homeId);doors.add(row.doorId);
+    const v=await verifyCurrentRuralTenureAddress(geometry.map,row,interiorPlan,residentialUnits,authority);if(v)homes.push(v);else unverified.push(row.homeId);
+   }groups.push({id:shard.id,homes,physicalPublished:shard.rows.length,geometryUnverified:unverified.length});
+  }
+  if(geometry.map.busGroundRevision?.()!==before)return fail('live-map-revision-changed');
+  const f=await readCurrentRightsAndFenceGroup({epochId,epochAt,groups,geometry});if(!f?.ok)return fail(f?.code??'current-rights-geometry-unverified');
+  const after=f.fence;if(!after||after.epochId!==epochId||after.epochAt!==epochAt||after.geometryDigest!==geometry.geometryDigest||!N(after.worldVersion)||after.worldVersion<geometry.worldVersion||geometry.map.busGroundRevision?.()!==before||!Array.isArray(f.rights)||f.rights.length!==groups.length)return fail('current-rights-geometry-unverified');
+  const completed=[];for(let i=0;i<groups.length;i++){const g=groups[i],r=f.rights[i];if(g.homes.length?(!r||r.worldVersion!==after.worldVersion||r.items?.length!==g.homes.length):r!==null)return fail('formal-current-rights-unverified');completed.push({shardId:g.id,physicalPublished:g.physicalPublished,geometryVerified:g.homes.length,geometryUnverified:g.geometryUnverified,rightsSnapshot:r})}
+  return {ok:true,manifestSha:shards[0].manifestSha,geometryDigest:geometry.geometryDigest,rightsSnapshotVersion:after.worldVersion,groups:completed,authorizesWrite:false};
+ }catch{return fail('current-rights-geometry-unverified')}
+}
