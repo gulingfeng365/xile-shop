@@ -50,12 +50,34 @@ export async function closeVerifiedC38Household({bridge,readSource,summary,forma
   return {householdId,sourceDigest,district,cohort,manifestId:summary.manifestId,memberCount:members.length,members,sourceHouseholdClosureVerified:true,currentAliveEstablished:false,initialFamilyNotPreviouslyEstablished:true};
  }catch{return reject('closure-exception')}
 }
+// Retry just one complete authority lookup when a real world heartbeat advanced.
+// Neither a stable rejection nor a changed/revoked admission scope can retry.
+export function createInitialHousingClockResilientBridge(db,bridge,summary){
+ const fence=async()=>{try{return await db.prepare(`WITH e AS (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1)
+ SELECT w.version version,m.manifest_id manifestId,m.epoch_id epochId,m.epoch_at epochAt,p.plan_hash planHash,p.approval_id rangeApprovalId,v.activation_id activationId,v.tranche_id trancheId,v.approval_id appendApprovalId
+ FROM society_world w CROSS JOIN e JOIN world63_c38_allocation_manifest m ON m.epoch_id=e.request_id AND m.epoch_at=e.world_ms
+ JOIN society_pop_generated_policy p ON p.epoch_id=m.epoch_id AND p.epoch_at=m.epoch_at AND p.plan_hash=m.range_plan_hash
+ JOIN society_pop_append_tranche_activations v ON v.epoch_id=m.epoch_id AND v.epoch_at=m.epoch_at AND v.world_version<=w.version
+ JOIN society_pop_append_tranche_scope t ON t.tranche_id=v.tranche_id AND t.old_range_plan_hash=p.plan_hash
+ WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND w.version>=p.world_version
+ AND m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=?
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)
+ AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id)`).bind(summary.manifestId,summary.epochId,summary.epochAt).first()}catch{return null}};
+ const fields=['manifestId','epochId','epochAt','planHash','rangeApprovalId','activationId','trancheId','appendApprovalId'];
+ const same=(a,b)=>!!a&&!!b&&Number.isSafeInteger(a.version)&&Number.isSafeInteger(b.version)&&b.version>a.version&&fields.every(k=>a[k]!=null&&a[k]===b[k]);
+ return Object.freeze({async lookup(q,authority){
+   const before=await fence(),result=await bridge.lookup(q,authority);
+   if(result!=null||!before)return result;
+   const after=await fence();if(!same(before,after))return result;
+   return bridge.lookup(q,authority);
+ }});
+}
 export async function readActualClosedC38Household(env,{formalOrdinal,worldMs,diagnostic=()=>{}}={},authority){
  const reject=stage=>{if(typeof diagnostic==='function')diagnostic(stage);return null};
  if(authority!==initialC38HouseholdAuthority)return reject('owner-required');const bound=await readFormalC38Bridge(env);if(!bound)return reject('bridge-unavailable');const summary=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);if(!summary)return reject('manifest-summary-unavailable');
  const scope={domain:'formal-c38-population-allocation-v1',scope:'identity-alias-only',manifestId:summary.manifestId,sourceArchiveManifest:summary.sourceArchiveManifest,sourceIdentityRoot:summary.sourceIdentityRoot,sourceCatalogManifest:summary.sourceCatalogManifest,sourceCutoffWorldMs:summary.sourceCutoffWorldMs};
  const client=createC38IdentitySourceClient(env.C38_FORMAL_ORIGIN,scope);if(!client)return reject('source-client-unavailable');
- return closeVerifiedC38Household({bridge:bound.bridge,readSource:client.readSource,summary,formalOrdinal,worldMs,diagnostic,readAdmission:q=>readUnifiedGeneratedAdmission(env.XILE_DB,q,unifiedGeneratedAdmissionAuthority)},authority);
+ return closeVerifiedC38Household({bridge:createInitialHousingClockResilientBridge(env.XILE_DB,bound.bridge,summary),readSource:client.readSource,summary,formalOrdinal,worldMs,diagnostic,readAdmission:q=>readUnifiedGeneratedAdmission(env.XILE_DB,q,unifiedGeneratedAdmissionAuthority)},authority);
 }
 const grantKeys=['domain','basis','grantId','batchApprovalId','decisionReceipt','issuerKeyId','epochId','epochAt','worldVersion','worldMs','anchorOrdinal','manifestId','householdId','sourceDigest','district','cohort','householdSize','initialLifeStateAuthorized','issuedAt','expiresAt'];
 const priorSQL='SELECT * FROM world63_c38_initial_household_receipt_v1 WHERE epoch_id=? AND epoch_at=? AND household_id=?';
