@@ -1,0 +1,27 @@
+{
+  "scope": "isolated actual Workerd D1, root executed exact candidate; no production write",
+  "base": "R618",
+  "oldAuxSHA256": "4db0d545503c19d9503c711e0e3bdddc5c48a788bb81ca22c33bd9ecffc8221c",
+  "candidateAuxSHA256": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+  "durationSeconds": 102,
+  "exitCode": 0,
+  "oldAssignmentRaceReproduced": true,
+  "oldPartial": {
+    "identities": 2,
+    "families": 2,
+    "assignments": 1
+  },
+  "lateSignAfterClock": true,
+  "postLateCASRollback": true,
+  "final": {
+    "assignments": 2,
+    "quotaUses": 2,
+    "residences": 2
+  },
+  "firstRetained": true,
+  "duplicateRejected": true,
+  "walletBefore": 999,
+  "walletAfter": 999,
+  "productionWrites": 0,
+  "officialStatus": "pending owner scoped acceptance"
+}
