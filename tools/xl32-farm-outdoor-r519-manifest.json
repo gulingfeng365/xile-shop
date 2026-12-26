@@ -1,0 +1,15 @@
+{
+  "baseline": "51397b7143b03d3e1bbfc361d9e761e0aa7fcc2f0891358e0cc18cd884cd48fb",
+  "candidate": "090c136e4a0d72476052b5f9d3aa2968b2fd2bf80dfe60b34ff1205f52e501ca",
+  "changed": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-society.js"
+  ],
+  "unchanged": 185,
+  "city": "363bfc02459ce61b45af89759008de11d1a15cd23d4dfc59eff78a53548fe499",
+  "society": "964c8762cf8d199966529d54bac0a7140cfd3eb30b965f7ae07e6903d08c3371",
+  "html": "4491e388905ba805859e48c9d7b9b9aff509ece832526cae9d9321799f6b8fcd",
+  "deltaCount": 7,
+  "compressor": "node gzip level9"
+}
