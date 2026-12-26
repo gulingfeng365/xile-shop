@@ -122,7 +122,22 @@
     "unknownUserRejected": true,
     "zeroWrites": true
   },
-  "nativeWorkerd": "rerun pending after append helper fix; earlier test exposed last ordinal first/get typo, then fixed and real D1/SQLite pass",
+  "nativeWorkerd": {
+    "pass": true,
+    "durationMs": 143918.331402,
+    "exactGeneratedSha256": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "national25000000": true,
+    "ordinal46": true,
+    "ordinal25000000": true,
+    "oldMaterialized": true,
+    "normalTick": true,
+    "revocationRaceRejected": true,
+    "unauthorizedRejected": true,
+    "region": true,
+    "sourcePackedEqual": true,
+    "readWrites": 0,
+    "scope": "exact generated runtime and baseline public read in native Workerd D1; newly added final route adult helper tested separately or pending official signed browser"
+  },
   "productionWrites": 0,
   "productionAcceptance": false
 }
