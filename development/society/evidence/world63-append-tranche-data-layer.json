@@ -1,6 +1,6 @@
 {
   "status": "isolated-candidate-unactivated",
-  "nativeSqliteInitial": {
+  "nativeSQLite": {
     "nativeSQLite": true,
     "fullComplement": 24400000,
     "old600k": 600000,
@@ -14,9 +14,33 @@
     "replayed": true,
     "revokedPreserved": true,
     "priorFixtureLegacyMembersAliasesEvents": true,
-    "elapsedMs": 5618.44291
+    "elapsedMs": 3922.131002
   },
-  "nativeD1InitialFailure": "too many terms in compound SELECT, adjusted popcount to equivalent JSON nibble table",
-  "nativeD1Final": "running; not claimed",
-  "formalProductionWrites": 0
+  "nativeD1InitialFailure": "D1 too many terms in compound SELECT; fixed popcount with equivalent JSON nibble table",
+  "nativeWorkerdD1": {
+    "nativeWorkerdD1": true,
+    "old600k": 600000,
+    "actualHistoricalSubset": 18576433,
+    "proposedTotal": 19176433,
+    "shards": 296,
+    "actualCandidateScopeRoot": "7dadeabb9379a62fa8c868bf9e33f74670bb63a895ad42de946874e1751be298",
+    "actualActivationFixture": 1,
+    "actualNewIdentityRows": 0,
+    "localSamples": 32,
+    "durableRestart": true,
+    "concurrentCAS": true,
+    "revokedExistingPreserved": true,
+    "formalProductionWrites": 0,
+    "elapsedMs": 74399.706303
+  },
+  "nativeTests": 2,
+  "formalProductionWrites": 0,
+  "createdActualFormalIdentities": 0,
+  "formalActivations": 0,
+  "schemaObjects": {
+    "tables": 5,
+    "views": 1,
+    "indexes": 1,
+    "triggers": 15
+  }
 }
