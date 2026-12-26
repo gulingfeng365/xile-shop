@@ -93,7 +93,16 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  check(eligible(car,s.now)&&model&&car.plate===a.plate&&car.purchased===a.purchased&&permitted(car.model,p,s.firms[p.firm])&&!p.ride&&!p.highwayJourney,'当前登记车或驾驶资格已变更');
  const point=pose(spot),prior=record(car),motion=previousMotion(car,identity,spot?.registeredMotion);
  check(spot?.room==='street'&&!!spot.vehicle&&spot.style===style(car)&&natural(spot.seen)&&dryHull(world,car,point)&&doorAt(world,car,point),'请从实际登记车门上车或在合法干地停车');
+ const dims=models[style(car)];
+ const vacant=()=>{
+  for(const [otherId,other] of Object.entries(s.people)){
+   const c=other.caravan,q=record(c),d=models[style(c)];if(otherId===id||q?.status!=='parked'||!d)continue;
+   check(!footprintOverlap(point,dims,q.pose,d),'该车位已被其他登记车辆使用')
+  }
+  for(const other of peers??[]){const pointB=pose(other),dim=models[other.style];if(pointB&&dim)check(!footprintOverlap(point,dims,pointB,dim),'该车位有其他实际车辆，请勿上车或停放')}
+ };
  if(a.op==='depart'){
+  vacant();
   if(prior?.status==='driving'){
    const resume=verifiedParkingResume(car,identity,motion,world)??(!motion?pose(prior.pose):null);
    check(resume&&same(point,resume),'车辆仍在上次已核验位置，请实际到达车门');
@@ -107,12 +116,7 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  check(prior?.status==='driving'&&motion&&motion.seen===spot.seen&&same(point,motion.pose,1)&&natural(motion.stationarySince)&&motion.seen-motion.stationarySince>=250,'请在连续核验的位置实际停稳后，再保存停车');
  const parking=legalRegisteredPark(world,car,point);
  check(parking,'请停入标线车位或正式提车场，通过真实车门及固定障碍核验');
- const dims=models[style(car)];
- for(const [otherId,other] of Object.entries(s.people)){
-  const c=other.caravan,q=record(c),d=models[style(c)];if(otherId===id||q?.status!=='parked'||!d)continue;
-  check(!footprintOverlap(point,dims,q.pose,d),'该车位已被其他登记车辆使用')
- }
- for(const other of peers??[]){const pointB=pose(other),dim=models[other.style];if(pointB&&dim)check(!footprintOverlap(point,dims,pointB,dim),'该车位有其他实际车辆，暂不可停放')}
+ vacant();
  car.vehicleParking={status:'parked',pose:point,kind:parking.kind,key:parking.key,at:s.now,revision:prior.revision+1};
  return '已保存实际登记车辆停车位置；刷新后仍从原车位提车'
 }
