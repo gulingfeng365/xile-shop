@@ -15,6 +15,7 @@ import {skyline} from './city2d-towers.js';
 import {corridor,shapeAvenue} from './city2d-corridors.js';
 import {post} from './city2d-service.js';
 import {areaAt,districtPlan} from './city2d-atlas.js';
+import {mountVerifiedDistrictInfill} from './city2d-district-infill.js';
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
 
@@ -429,7 +430,7 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     if(school&&plots[0].plot.plotId===school.id)
       plots[0].b={use:'education',name:school.name,city:school.city,height:110+school.stage*15+school.grade*8};
     if(record)replacePlots(plots,record);
-    const tile=makeBlock(i,j,key,plots,probe?new Map():world.venues,plan,!!network?.spine);
+    let tile=makeBlock(i,j,key,plots,probe?new Map():world.venues,plan,!!network?.spine);
     // Regrade local approaches after parcel and curb placement. Retain
     // original building entrances, bus signs and reserved road works.
     if(national&&area?.city>0&&!area.village&&!arterial&&!network?.spine&&!network?.closed&&
@@ -514,6 +515,11 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
       for(const lot of block.lots)world.venues.delete(lot.plotId);
     }
     if(national){linkRoads(tile);repairResidentialEntrances(tile);repairWorkplaceFrontage(tile,development,world)}
+    // Candidate district expansion is restricted to independently surveyed
+    // existing unbuilt parcels; do not touch any live work/site/business,
+    // existing building, terminal, water, corridor or old named ward.
+    if(national&&!survey&&!record&&!sites.has(key)&&!shops.has(key)&&!school&&!office&&!terminal&&!place&&!area&&!harbor&&!arterial&&reserve&&reserve.name!=='境外水域')
+      tile=mountVerifiedDistrictInfill(tile,world);
     cache.set(key,tile);register(tile,true);
     return tile
   }
