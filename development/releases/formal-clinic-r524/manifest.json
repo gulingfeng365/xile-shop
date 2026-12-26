@@ -1,0 +1,72 @@
+{
+  "sourceBase": "f22db575fb807ecea565fac331861416cd7d3876",
+  "base": "19f573387d4ce578cc73886367fb01795f42edf2dba7e43fab6348afb685ed65",
+  "main": "145203bcf2d1d352756e4dc98daafed42e2056f4fd4e84682a0d234fe2d4643b",
+  "assets": {
+    "/city2d-society.js": {
+      "old": "bf32f1d59013f78a467bf816dedad0cc6fc97d270a83e01ebbf2f6b360be4fc5",
+      "new": "cb6a55a62c0a5bf35e2073426823aa531e6b8fa81141f7b7618e085c7c4507eb"
+    },
+    "/city2d.js": {
+      "old": "4c3765845d611391f261d6949a10055e418b23cf7afbe3c2b9e9cf5035f2a230",
+      "new": "81ef986c2cbe0c3d36442e456937ec2b9a0f7f7ce33ddbf673b57913ae08e54c"
+    },
+    "/open-world.html": {
+      "old": "552401b7f416ceea2579d2e5ec8672197f269e3b605d6868b010be05b3f69879",
+      "new": "088af1061a0ecfa2a7c01a33568e6fe8788fb1d58e6f6ced30067cddcbef1a74"
+    }
+  },
+  "edits": [
+    [
+      3904721,
+      58083,
+      58339
+    ],
+    [
+      2970934,
+      268943,
+      268955
+    ],
+    [
+      2400378,
+      8689,
+      8701
+    ],
+    [
+      2191915,
+      228,
+      237
+    ],
+    [
+      2140485,
+      28,
+      138
+    ],
+    [
+      2139955,
+      39,
+      85
+    ],
+    [
+      2125736,
+      49,
+      490
+    ],
+    [
+      2120790,
+      103,
+      5889
+    ]
+  ],
+  "modules": [
+    "pop-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "worker.js",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-national-runtime.mjs"
+  ],
+  "test": "8/8 prior real native SQLite transaction; current R524 model and packed society UI syntax passed; not deployed. Current production token requires final R525 rebase."
+}

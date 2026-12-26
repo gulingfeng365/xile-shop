@@ -30,7 +30,8 @@ import {peerExchange,giftView} from './social.mjs';
 import {perform as dailyAction} from './life.mjs';
 import {leisureAction} from './leisure.mjs';
 import {planDay,runErrands} from './daybook.mjs';
-import {attendance,finishShift} from './attendance.mjs';
+import {attendance,finishShift,atWork} from './attendance.mjs';
+import {performFormalClinicCare,viewFormalClinicReceipts} from './world63-formal-clinic.mjs';
 import {reunionAgenda,activeRoutines,advanceOutings,outingAction} from './outings.mjs';
 import {npcProperty} from './npc-property.mjs';
 import {invitations} from './testimony.mjs';
@@ -445,6 +446,11 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'study':
  case 'clinic':{
   const studying=a.type==='study';
+  if(!studying&&formalWorld63===true){
+   const care=performFormalClinicCare(s,id,a.firm,a.request,{recover,serverSpot:spot,atHospital:atWork});
+   check(care.ok,({'hospital-presence-required':'请先实际到达医院并进入医疗建筑。','formal-identity-unavailable':'当前角色身份尚未核验。','hospital-unavailable':'医院未营业。','invalid-state-or-stock':'医院库存不足或角色状态异常。','care-not-needed':'当前无需护理。','request-conflict':'请求编号已被使用。'})[care.reason]||'护理暂不可用。');
+   delta=care.delta;message=care.message;break;
+  }
   check(validFirm(f)&&f.sector===(studying?5:4)&&f.stock>0);
   if(studying){
    check(current&&p.studied!==s.tick&&xp>=1,'需要本单位实际出勤记录，每班最多进修一次');
@@ -731,9 +737,10 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
+ const {formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan=car}
  if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
+ if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);
  visible.sceneCondition=sceneCondition(person,worldMs,true);
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
