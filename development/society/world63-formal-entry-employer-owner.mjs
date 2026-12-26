@@ -15,6 +15,7 @@ import {readFormalPopMember,formalPopEventProofDescriptor,appendFormalPopEvent,f
 import {readClock} from './worker.mjs';
 import {runAutonomousNpcJobChoices,autonomousNpcJobAuthority} from './world63-formal-autonomous-job-controller.mjs';
 import {readFormalJobChoice,formalJobReadAuthority} from './world63-formal-job-choice-owner.mjs';
+import {createFormalEntryEmployerControl,formalEntryEmployerControlPath} from './world63-formal-entry-employer-control.mjs';
 export const formalEntryEmployerAuthority=Symbol('approved NPC entry-employer owner');
 const DOMAIN='world63-formal-npc-entry-employer-v1',N=x=>Number.isSafeInteger(x)&&x>=0,K=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=160;
 const E=x=>new TextEncoder().encode(JSON.stringify(x)),hex=x=>Array.from(new Uint8Array(x),b=>b.toString(16).padStart(2,'0')).join(''),unhex=x=>typeof x==='string'&&/^(?:[\da-f]{2})+$/.test(x)?Uint8Array.from(x.match(/../g),b=>parseInt(b,16)):null;
@@ -190,8 +191,9 @@ export function createProtectedFormalEntryEmployer({authorize}={}){
  const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'}});
  // No arbitrary ordinal/price/site input. Only one bounded cohort from
  // explicitly signed operator config; no default activation or user token.
- return async (request,env)=>{
-  if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||!['owner-inspection-entry-v1','owner-approved-entry-v1','owner-cleanup-entry-v1'].includes(env.WORLD63_NPC_ENTRY_ACTIVE)||!K(env.XILE_OWNER_UID)||!env.WORLD63_NPC_ENTRY_SCOPE||!env.WORLD63_NPC_ENTRY_OWNER_KEY||typeof authorize!=='function')return reply({error:'not-open'},404);
+ const enabled=env=>env?.WORLD63_OWNER_ROLLOUT==='owner-approved-v1'&&['owner-inspection-entry-v1','owner-approved-entry-v1','owner-cleanup-entry-v1'].includes(env.WORLD63_NPC_ENTRY_ACTIVE)&&K(env.XILE_OWNER_UID)&&!!env.WORLD63_NPC_ENTRY_SCOPE&&!!env.WORLD63_NPC_ENTRY_OWNER_KEY&&typeof authorize==='function';
+ const api=async (request,env)=>{
+  if(!enabled(env))return reply({error:'not-open'},404);
   const url=new URL(request.url);if(url.protocol!=='https:'||url.hostname!=='xn--fjqs1p.shop'||url.port||url.pathname!==formalEntryEmployerPath||url.search||request.method!=='POST'||request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json'||request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply({error:'invalid-owner-request'},400);
   let uid;try{uid=await authorize(request,env)}catch{return reply({error:'auth-unavailable'},503)}
   if(typeof uid!=='string'||uid!==env.XILE_OWNER_UID)return reply({error:'not-authorized'},403);
@@ -208,5 +210,7 @@ export function createProtectedFormalEntryEmployer({authorize}={}){
    result.push(r)
   }
   return reply({ok:true,op:input.op,scopeId:first.x.approvalId,results:result,cohortSize:ordinals.length,boundedInvocation:4,authorizesPay:false});
- }
+ };
+ const control=createFormalEntryEmployerControl({authorize,enabled,api,apiPath:formalEntryEmployerPath});
+ return (request,env)=>new URL(request.url).pathname===formalEntryEmployerControlPath?control(request,env):api(request,env);
 }
