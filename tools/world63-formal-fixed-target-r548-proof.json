@@ -93,5 +93,16 @@
     "differentRequestDenied": true,
     "sameRequestRecovered": true,
     "productionWrites": 0
+  },
+  "browserRegression": {
+    "realChromium": 2,
+    "actualNativeHTTP": true,
+    "failedHoldNoFollowingAction": true,
+    "sameRequestRetry": true,
+    "placeAndGreetImmediatelyAfterHold": true,
+    "noGETBetween": true,
+    "actualNonzeroSteps": true,
+    "coordinatesNeverSubmitted": true,
+    "productionWrites": 0
   }
 }
