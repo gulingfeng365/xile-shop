@@ -1,0 +1,89 @@
+{
+  "base": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+  "target": "70259ab86302b3422a6e44a8a76b926d2c07881e80064d408430b55185591e16",
+  "targetBytes": 1161380,
+  "edits": [
+    [
+      "var F5=new WeakMap;",
+      "\nasync function xileSceneAppendShard(db,scope,id,old){\n if(!old)return null;\n try{\n  const x=await db.prepare(`SELECT t.tranche_id,t.old_range_plan_hash,v.approval_id,v.activation_id,s.ordinal_first,s.ordinal_last,s.selected_count\n   FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id)\n   JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id\n   JOIN world63_c38_allocation_manifest m ON m.manifest_id=t.c38_manifest_id AND m.epoch_id=t.epoch_id AND m.epoch_at=t.epoch_at AND m.range_plan_hash=t.old_range_plan_hash AND m.allocation_hash=t.old_allocation_hash\n   WHERE t.epoch_id=? AND t.epoch_at=? AND t.scope_kind='all-complement' AND t.selected_count=24400000 AND t.total_admitted=25000000\n   AND s.origin_district=? AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id)\n   AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)`).bind(scope.epochId,scope.epochAt,id).first();\n  const d=R2.get(id);\n  if(!x||x.old_range_plan_hash!==old.planHash||!z4(x.tranche_id)||!z4(x.approval_id)||!z4(x.activation_id)||x.ordinal_first!==d.ordinalFirst||x.ordinal_last!==d.ordinalLast||x.selected_count!==d.population-old.total)return null;\n  const rs=[];let at=d.ordinalFirst;for(const [a,b] of old.rs){if(at<a)rs.push([at,a-1]);at=b+1}if(at<=d.ordinalLast)rs.push([at,d.ordinalLast]);\n  const shard=F9(JSON.stringify(rs));if(!shard||shard.total!==x.selected_count)return null;\n  return {...shard,planHash:x.tranche_id,approvalId:x.approval_id,activationId:x.activation_id,append:true};\n }catch{return null}\n}\nconst xileSceneAppendStillActive=async(db,scope,shard)=>{\n try{const x=await db.prepare(\"SELECT 1 ok FROM society_pop_append_tranche_activations v JOIN society_pop_append_tranche_scope s USING(tranche_id) WHERE v.epoch_id=? AND v.epoch_at=? AND v.tranche_id=? AND v.activation_id=? AND v.approval_id=? AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=s.c38_manifest_id)\").bind(scope.epochId,scope.epochAt,shard.planHash,shard.activationId,shard.approvalId).first();return x?.ok===1}catch{return false}\n};\nconst xileSceneAppendRead=(db,q,pop)=>typeof pop?.readUnifiedGeneratedAdmission==='function'?pop.readUnifiedGeneratedAdmission(db,q,pop.unifiedGeneratedAdmissionAuthority):Promise.resolve(null);\n\nvar F5=new WeakMap;"
+    ],
+    [
+      "async function x1(t,{map:e,observer:o,visibleTiles:n,scope:r,readPosition:A,readAdmission:s}={},i)",
+      "async function x1(t,{map:e,observer:o,visibleTiles:n,scope:r,readPosition:A,readAdmission:s,appendPop}={},i)"
+    ],
+    [
+      "),h=new Map,f=[],Y=[],p=new Set,D=0,x=0,H=0,w=0;try{",
+      "),h=new Map,appendShards=new Map,f=[],Y=[],p=new Set,D=0,x=0,H=0,w=0;try{"
+    ],
+    [
+      "let B=h.get(G.district);if(!B){x++;continue}for(let S of Q9(B,G,r)){",
+      "let oldShard=h.get(G.district);if(!oldShard){x++;continue}if(!appendShards.has(G.district))appendShards.set(G.district,typeof appendPop?.readUnifiedGeneratedAdmission==='function'?await xileSceneAppendShard(t,r,G.district,oldShard):null);let newShard=appendShards.get(G.district),oldCandidates=Q9(oldShard,G,r),newCandidates=newShard?Q9(newShard,G,r):[],combined=[];for(let j=0;j<Math.max(oldCandidates.length,newCandidates.length);j++){if(j<oldCandidates.length)combined.push([oldCandidates[j],oldShard]);if(j<newCandidates.length)combined.push([newCandidates[j],newShard])}for(let [S,B] of combined){"
+    ],
+    [
+      "g=typeof s==\"function\"?await s(t,m,f2):await D0(t,m,f2);if(!g?.formalRangeAdmitted||g.originDistrict!==G.district",
+      "g=B.append?await xileSceneAppendRead(t,m,appendPop):typeof s==\"function\"?await s(t,m,f2):await D0(t,m,f2);if(!g?.formalRangeAdmitted||B.append&&(!g.materializationOpen||g.admissionSource!==\"append-only-tranche-v1\")||g.originDistrict!==G.district"
+    ],
+    [
+      "if(!await g0(t,r))return J4(\"scene-changed-during-read\")}catch",
+      "if(!await g0(t,r))return J4(\"scene-changed-during-read\");for(const shard of appendShards.values())if(shard&&!await xileSceneAppendStillActive(t,r,shard))return J4(\"scene-changed-during-read\")}catch"
+    ],
+    [
+      "async function K5(t,{map:e,observer:o,visibleTiles:n,scope:r,ordinal:A}={},s)",
+      "async function K5(t,{map:e,observer:o,visibleTiles:n,scope:r,ordinal:A,appendPop}={},s)"
+    ],
+    [
+      "let i=await D0(t,{epochId:r.epochId,epochAt:r.epochAt,ordinal:A},f2);if(!i?.formalRangeAdmitted",
+      "let query={epochId:r.epochId,epochAt:r.epochAt,ordinal:A},prior=await D0(t,query,f2),i=prior??await xileSceneAppendRead(t,query,appendPop);if(!i?.formalRangeAdmitted"
+    ],
+    [
+      "let d=await z5(t,r,i.originDistrict);if(!d||i.rangeApprovalId!==d.approvalId",
+      "let oldShard=await z5(t,r,i.originDistrict),d=prior?oldShard:await xileSceneAppendShard(t,r,i.originDistrict,oldShard);if(!d||!prior&&(!i.materializationOpen||i.admissionSource!==\"append-only-tranche-v1\")||i.rangeApprovalId!==d.approvalId"
+    ],
+    [
+      "let x=await D0(t,{epochId:r.epochId,epochAt:r.epochAt,ordinal:A},f2);return!x?.formalRangeAdmitted||x.materialized||x.registeredCid!==i.registeredCid",
+      "let x=prior?await D0(t,query,f2):await xileSceneAppendRead(t,query,appendPop);return!x?.formalRangeAdmitted||x.materialized||!prior&&(!x.materializationOpen||!await xileSceneAppendStillActive(t,r,d))||x.registeredCid!==i.registeredCid"
+    ],
+    [
+      "async function s6(t,e,{observer:o}={},n)",
+      "async function s6(t,e,{observer:o}={},n,appendPop)"
+    ],
+    [
+      "),scope:c},D2);if(!a.ok)return[]",
+      "),scope:c,appendPop},D2);if(!a.ok)return[]"
+    ],
+    [
+      "async function V5(t,e,{ordinal:o,observer:n,previewOnly:r=!1}={},A)",
+      "async function V5(t,e,{ordinal:o,observer:n,previewOnly:r=!1}={},A,appendPop)"
+    ],
+    [
+      "),scope:l,ordinal:o},D2);if(!u",
+      "),scope:l,ordinal:o,appendPop},D2);if(!u"
+    ],
+    [
+      "async function i6(t,e,{ordinal:o,observer:n}={},r){return!z(o)||o<1?null:V5(t,e,{ordinal:o,observer:n},r)}",
+      "async function i6(t,e,{ordinal:o,observer:n}={},r,appendPop){return!z(o)||o<1?null:V5(t,e,{ordinal:o,observer:n},r,appendPop)}"
+    ],
+    [
+      "function ss(){return Object.freeze({readAuthorizedFormalLocalScene:a6,formalMotionContextAuthority:y0,readFormalMotionContext:A6,listInitialSceneCandidates:s6,readInitialSceneCandidate:i6,readFixedInitialSceneCandidate:V5,blocker:m4,pedestrianRoadPlace:o4,footGait:f5})}",
+      "function ss(pop){return Object.freeze({readAuthorizedFormalLocalScene:(...args)=>a6(...args,pop),formalMotionContextAuthority:y0,readFormalMotionContext:A6,listInitialSceneCandidates:(...args)=>s6(...args,pop),readInitialSceneCandidate:(...args)=>i6(...args,pop),readFixedInitialSceneCandidate:(...args)=>V5(...args,pop),blocker:m4,pedestrianRoadPlace:o4,footGait:f5})}"
+    ],
+    [
+      "async function a6(t,e,o,n){",
+      "async function a6(t,e,o,n,appendPop){"
+    ],
+    [
+      "visibleTiles:y1(i,A),scope:u},D2);if(!h.ok",
+      "visibleTiles:y1(i,A),scope:u,appendPop},D2);if(!h.ok"
+    ]
+  ],
+  "allOtherBytesPreserved": true,
+  "mainHook": {
+    "old": "return await M.readAuthorizedFormalLocalScene(e,t,A,n)",
+    "new": "return await M.readAuthorizedFormalLocalScene(e,t,A,n,await XileFormalPop600k())"
+  },
+  "motionFactoryHook": {
+    "old": "sceneModule.createFormalLocalSceneRuntime()",
+    "new": "sceneModule.createFormalLocalSceneRuntime(pop)"
+  },
+  "sourceCaveat": "Preserve exact official minified map bundle; no full recompilation used."
+}
