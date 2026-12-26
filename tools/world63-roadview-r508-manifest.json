@@ -1,0 +1,26 @@
+{
+  "report": {
+    "prior": "bd41ba41bdbcf70350521e56216a76bdad01a56662960a41778f31f92ea01942",
+    "main": "7aaf3095f632728a52158be0ea4737bdb9dcbb09a679c2bdd8c111514f85cb31",
+    "assets": 187,
+    "unchanged": 184,
+    "sourceChanged": [
+      "/city2d-road-view.js"
+    ],
+    "cacheOnly": [
+      "/city2d.js",
+      "/open-world.html"
+    ],
+    "changed": {
+      "/city2d-road-view.js": "632bcd10ef242668aceabde8adbf1afb3d7b10fadde1558ed75a4dc6e1d5f07e",
+      "/city2d.js": "1bfdf541cb8e81d595ad5fc0d380c455ce815a11c87a2d923a5dca99b295c24f",
+      "/open-world.html": "ad1851f0ad002ffe2ef1fac56754629b9a04166eb55fa0d9dab9080fddbf4758"
+    },
+    "serverUnchanged": true
+  },
+  "deltaSha": "cbd9ec74791f7d79417ae7b84bf55da5b3229321b832aebedd29a1e9992a9f57",
+  "deltaBytes": 277023,
+  "activeWorker": "1014806b-d54e-484d-a3b4-80a0d8f7d7af",
+  "baseGit": "8f25bddd56509c78bc97adb04f19f5a3eefdd3b9",
+  "deltaFormat": "descending JS UTF-16 [offset, removedLength, replacementField]"
+}
