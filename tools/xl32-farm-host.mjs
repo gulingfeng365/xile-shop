@@ -36,7 +36,8 @@ const jobs=soc.match(/from ['"](\.\/city2d-jobs\.js[^'"]*)['"]/);
 if(!jobs)throw Error('missing city directory');
 const panel='import {towns as _farmTowns,address as _farmAddress} from '+JSON.stringify(jobs[1])+';\nconst _farm63panel=((towns,address)=>{\n'+common+'\n'+ui+'\nreturn farmPanel})(_farmTowns,_farmAddress);\n';
 const anchor='   marketCard({city,data,';
-const updated=panel+once(soc,anchor,'   _farm63panel({city,data,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});\n'+anchor);
+const guarded=once(once(soc,"body.querySelector('.avatarEditor[open]'))return;","body.querySelector('.avatarEditor[open],[data-farm-pending]'))return;"),"if(dialog.open&&!(tab===12&&!command","if(dialog.open&&(command||!body.querySelector('[data-farm-pending]'))&&!(tab===12&&!command");
+const updated=panel+once(guarded,anchor,'   _farm63panel({city,data,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,reading:()=>busy,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});\n'+anchor);
 function rotate(source,name){
  const token=source.match(new RegExp(name.replace('.','\\.')+'\\?v=[a-zA-Z0-9_.-]+'))?.[0];
  return once(source,token,token+'-farm-'+sha(updated).slice(0,10));
