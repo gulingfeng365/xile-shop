@@ -1364,6 +1364,16 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
        el(box,'p','批次 '+lot.id+' · '+lot.status+' · 保留 '+lot.held);
        if(!work.done&&me.role===2&&lot.status==='pending')action(box,'独立核验批次来源及库存','duty',{op:'manufacturing-inspect',lotId:lot.id});
        if([2,4].includes(me.role)&&lot.status==='passed')action(box,'已检剩余产物入普通库存','duty',{op:'manufacturing-release',lotId:lot.id});
+       const offered=employer.formalBatchFreight?.offers?.find(x=>x.lotId===lot.id);
+       if([2,4].includes(me.role)&&lot.status==='passed'){
+        if(offered)action(box,'撤销跨城批次指定','duty',{op:'manufacturing-freight-cancel',lotId:lot.id});
+        else firms.forEach((buyer,i)=>{
+         if(buyer.open&&!buyer.sealed&&buyer.city!==employer.city&&buyer.sector===6&&buyer.contract===me.firm)
+          action(box,'指定现有跨城合同 · '+buyer.name,'duty',{op:'manufacturing-freight-offer',lotId:lot.id,buyerFirm:i});
+        });
+       }
+       for(const transfer of employer.formalBatchFreight?.supplied?.filter(x=>x.lotId===lot.id)||[])
+        el(box,'p','跨城货运 '+transfer.status+' · 1份 · 尚无实体车辆路线验收');
        if(work.done&&!work.delivered&&lot.status==='passed')firms.forEach((buyer,i)=>{
         if(buyer.open&&!buyer.sealed&&buyer.city===employer.city&&industries[buyer.sector].input===7&&(buyer.contract==null||buyer.contract===me.firm))
          action(box,'已检批次交货 · '+buyer.name,'deliver',{firm:i,op:'manufacturing-ship',lotId:lot.id},buyer.stock>=20*buyer.branches);
