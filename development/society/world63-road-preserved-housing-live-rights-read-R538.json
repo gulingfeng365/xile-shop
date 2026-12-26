@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-26T14:38:00Z",
+  "source": "formal XILE_DB read-only via live official Worker binding",
+  "candidatePlotIds": "world63-road-preserved-housing-proof-R538.json rows[].plotId",
+  "candidateCount": 160,
+  "dataWrites": 0,
+  "comparison": "Exact JSON string atoms/keys, including exact door prefix before # (room reference), exact entity_id/home_name; valid JSON only; results are counts, not private rows.",
+  "matches": {
+    "society_world.body": 0,
+    "society_entities.body": 0,
+    "society_entities.entity_id": 0,
+    "player_homes.home_name": 0,
+    "player_homes.family_json": 0,
+    "society_receipts.command": 0,
+    "society_pop_members.current_json": 0,
+    "society_pop_events.payload_json": 0,
+    "society_pop_events.next_state_json": 0
+  },
+  "checks": {
+    "existingReceipts": 3591,
+    "entityCounts": {
+      "firms": 819,
+      "npcs": 4095,
+      "people": 14,
+      "projects": 533
+    },
+    "privateRowsReturned": 0,
+    "registryUnitsAdded": 0
+  },
+  "limits": "Observed aggregate database evidence at query time, not title adjudication or proof of legal property ownership. Recheck exact same plot IDs against current formal records before activation. Existing road/terrain/wilderness and other lot data preserved; no parcel registry or title generated."
+}

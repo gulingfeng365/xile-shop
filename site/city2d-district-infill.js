@@ -84,10 +84,60 @@ if(national)for(const spec of districtInfillSites){
  }
 }
 export function districtInfillCount(){return byKey.size}
+// Road-preserving first construction tranche: verified existing surveyed
+// road connections only; no merged blocks, no road realignment, no title.
+const residentialSites=[{"district":"YD-BC-01-D02","source":"YD-BC-01/satellite/0002","i":16144,"j":7838,"levels":6},{"district":"YD-BC-01-D06","source":"YD-BC-01/satellite/0001","i":17024,"j":8230,"levels":6},{"district":"YD-CG-01-D02","source":"YD-CG-01/satellite/0003","i":14126,"j":3624,"levels":6},{"district":"YD-CG-01-D03","source":"YD-CG-01/satellite/0002","i":14168,"j":2649,"levels":6},{"district":"YD-CG-01-D05","source":"YD-CG-01/satellite/0004","i":14966,"j":3598,"levels":6},{"district":"YD-CG-03-D02","source":"YD-CG-03/satellite/0001","i":15990,"j":3440,"levels":6},{"district":"YD-FY-01-D05","source":"YD-FY-01/satellite/0001","i":11689,"j":17649,"levels":6},{"district":"YD-FY-01-D06","source":"YD-FY-01/satellite/0002","i":12122,"j":18599,"levels":6},{"district":"YD-HT-01-D04","source":"YD-HT-01/satellite/0004","i":8042,"j":870,"levels":6},{"district":"YD-HT-01-D05","source":"YD-HT-01/satellite/0002","i":8076,"j":2295,"levels":6},{"district":"YD-HT-01-D06","source":"YD-HT-01/satellite/0001","i":8742,"j":1979,"levels":6},{"district":"YD-JC-01-D05","source":"YD-JC-01/satellite/0002","i":17387,"j":17699,"levels":6},{"district":"YD-JC-03-D03","source":"YD-JC-03/satellite/0001","i":19415,"j":15201,"levels":6},{"district":"YD-JH-01-D03","source":"YD-JH-01/satellite/0001","i":14214,"j":12480,"levels":6},{"district":"YD-JH-01-D04","source":"YD-JH-01/satellite/0002","i":14776,"j":12038,"levels":6},{"district":"YD-JH-01-D05","source":"YD-JH-01/satellite/0004","i":13903,"j":12511,"levels":6},{"district":"YD-JH-02-D03","source":"YD-JH-02/satellite/0001","i":13089,"j":10114,"levels":6},{"district":"YD-QL-01-D05","source":"YD-QL-01/satellite/0001","i":5275,"j":7922,"levels":6},{"district":"YD-QL-02-D04","source":"YD-QL-02/satellite/0001","i":3528,"j":7474,"levels":6},{"district":"YD-SY-01-D04","source":"YD-SY-01/satellite/0002","i":4226,"j":11902,"levels":6},{"district":"YD-SY-01-D05","source":"YD-SY-01/satellite/0001","i":4424,"j":13359,"levels":6},{"district":"YD-XL-02-D02","source":"YD-XL-02/satellite/0001","i":10001,"j":10035,"levels":6},{"district":"YD-XL-XLC-D05","source":"YD-XL-XLC/satellite/0005","i":8856,"j":12054,"levels":6},{"district":"YD-XL-XLC-D06","source":"YD-XL-XLC/satellite/0006","i":9218,"j":12555,"levels":6},{"district":"YD-XL-XLC-NW","source":"YD-XL-XLC/satellite/0003","i":9858,"j":11882,"levels":6},{"district":"YD-XL2-01-D02","source":"YD-XL2-01/satellite/0002","i":7076,"j":15217,"levels":6},{"district":"YD-XL2-01-D03","source":"YD-XL2-01/satellite/0001","i":7484,"j":16268,"levels":6},{"district":"YD-YJ-01-D03","source":"YD-YJ-01/satellite/0001","i":1926,"j":3764,"levels":6},{"district":"YD-YJ-02-D04","source":"YD-YJ-02/satellite/0001","i":3515,"j":3512,"levels":6},{"district":"YD-YL-01-D04","source":"YD-YL-01/satellite/0002","i":9629,"j":6716,"levels":6},{"district":"YD-YL-01-D06","source":"YD-YL-01/satellite/0001","i":10465,"j":6397,"levels":6},{"district":"YD-HT-01-D01","source":"YD-HT-01/satellite/0003","i":7808,"j":1250,"levels":6},{"district":"YD-HT-03-D01","source":"YD-HT-03/satellite/0001","i":8937,"j":2964,"levels":6},{"district":"YD-HT-04-D01","source":"YD-HT-04/town/0005","i":5884,"j":3458,"levels":6},{"district":"YD-YL-01-D01","source":"YD-YL-01/town/0002","i":10001,"j":7089,"levels":6},{"district":"YD-JH-05-D01","source":"YD-JH-05/town/0002","i":13659,"j":12940,"levels":6},{"district":"YD-YJ-01-D01","source":"YD-YJ-01/satellite/0002","i":2229,"j":4082,"levels":6},{"district":"YD-YJ-04-D01","source":"YD-YJ-04/town/0003","i":1754,"j":4378,"levels":6},{"district":"YD-CG-03-D01","source":"YD-CG-03/town/0005","i":15790,"j":2614,"levels":6},{"district":"YD-XL2-02-D01","source":"YD-XL2-02/satellite/0001","i":5636,"j":16123,"levels":6}];
+const residentialByKey=new Map();
+if(national)for(const spec of residentialSites)for(let k=0;k<4;k++){
+ const key=blockKey(spec.i+k%2,spec.j+Math.floor(k/2));
+ if(byKey.has(key)||residentialByKey.has(key))throw Error('residence expansion conflict');
+ residentialByKey.set(key,{spec,index:k});
+}
+export function roadPreservedHousingSites(){return residentialSites.map(s=>({...s}))}
+export function roadPreservedHousingTile(original,spec,index,base){
+ if(!roadOK(original)||original.roadTier!=null||original.center||original.lots.some(l=>l.tower||l.terminal||l.officeCode||l.terrain==='wetland'||l.terrain==='waterfront')||districtAtKm(project(...center(spec.i+index%2,spec.j+Math.floor(index/2))))!==spec.district)return null;
+ const geometry=roadShape(original),vegetation=original.trees.map(([u,v])=>[u-11,v-12,22,16]);
+ const notTree=b=>!vegetation.some(v=>same(v,b));
+ // Choose only an existing empty cadastral parcel; no road or neighboring
+ // property is moved. Wider/deeper original envelope is not assumed free.
+ for(const slot of [index,0,1,2,3].filter((n,i,a)=>a.indexOf(n)===i)){
+  const source=original.lots[slot],w=Math.min(Math.floor(source.w),188),depth=Math.min(Math.floor(source.footprint),216);
+  if(w<156||depth<144)continue;
+  const box=[source.u-w/2-9,source.v-depth,w+18,depth+7];
+  if(!clearRect(original,box)||original.boxes.some(b=>notTree(b)&&overlap(b,box))||original.streetLights?.some(q=>overlap(q.base,box)))continue;
+  const t=clone(original);t.lots=original.lots.map(l=>({...l}));t.boxes=original.boxes.map(b=>[...b]);t.trees=original.trees.map(p=>[...p]);t.stops={...original.stops};
+  const l=t.lots[slot],levels=spec.levels;
+  Object.assign(l,{use:'residential',name:'沿线公寓 '+(index+1)+'号',w,footprint:depth,h:levels*68,levels,units:0,roadPreservedHousing:spec.source,housingRegistryPending:true});
+  const removed=vegetation.filter(b=>overlap(b,box));t.trees=t.trees.filter(([u,v])=>!removed.some(b=>same(b,[u-11,v-12,22,16])));
+  t.boxes=t.boxes.filter(b=>!removed.some(v=>same(v,b)));t.boxes.push(box);
+  const view={w:base.w,h:base.h,top:base.top,at:(x,y)=>x>=t.x&&x<t.x+840&&y>=t.y&&y<t.y+560+t.dy?t:base.at(x,y)};
+  // The original public road shoulder remains usable. A short straight
+  // pedestrian approach connects each new entrance to it, not to a road lane.
+  let access=null;
+  for(const f of ['N','S','E','W']){
+   const door=portal(l,f),a=[t.x+door[0],t.y+door[1]],axis=offsets[f];
+   for(let distance=0;distance<=240;distance+=3){
+    const b=[a[0]+axis[0]*distance,a[1]+axis[1]*distance],ahead=[b[0]+axis[0]*18,b[1]+axis[1]*18];
+    if(!line(view,a,b,spec.district))break;
+    if(onRoad(original,...ahead)&&!onRoad(original,...b)){access={f,a,b};break}
+   }
+   if(access)break;
+  }
+  if(!access)continue;
+  l.facing=access.f;l.verifiedApproach=access.b;
+  t.stops[l.plotId]=[...access.a,l.name,'进入'+l.name,[t.x+box[0],t.y+box[1],box[2],box[3]]];
+  t.roadPreservedHousing={district:spec.district,source:spec.source,rightsAssigned:false,registeredUnits:0,roadReconfiguration:false};
+  // Preserve rural/wilderness/zone flags to avoid altering pre-existing
+  // country road classification, traffic, crops and scene boundaries.
+  if(!same(geometry,roadShape(t)))return null;
+  return t;
+ }
+ return null;
+}
 export function mountVerifiedDistrictInfill(original,world){
- const row=byKey.get(original?.key);
- if(!row||!world?.venues||!roadOK(original)||original.lots.some(l=>world.venues.has(l.plotId)))return original;
- const tile=candidateDistrictInfillTile(original,row.spec,row.offset,world);if(!tile)return original;
+ const row=byKey.get(original?.key),residence=residentialByKey.get(original?.key);
+ if((!row&&!residence)||!world?.venues||!roadOK(original)||original.lots.some(l=>world.venues.has(l.plotId)))return original;
+ const tile=row?candidateDistrictInfillTile(original,row.spec,row.offset,world):roadPreservedHousingTile(original,residence.spec,residence.index,world);if(!tile)return original;
  // Same cadastral plot IDs. Existing venue entries are never overwritten.
  for(const lot of tile.lots)if(lot.use){if(world.venues.has(lot.plotId))return original}
  for(const lot of tile.lots)if(lot.use)world.venues.set(lot.plotId,lot);
