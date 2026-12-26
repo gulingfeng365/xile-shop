@@ -1,7 +1,7 @@
 // Independent read-only settlement survey. The design geography is a proposal;
 // all physical lots/doors are checked against the existing map generator, not
 // fabricated from population or modeled housing counts.
-import {districtScenePolygons} from './world63-pop-scene-district-polygons.mjs';
+import {districtScenePolygons} from '../../site/city2d-district-infill-polygons.js';
 import {wards,villages,areaAt,apartment} from '../../site/city2d-atlas.js';
 import {mapCities} from '../../site/city2d-cities.js';
 import {seats,routes} from '../../site/city2d-nation-data.js';
