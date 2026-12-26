@@ -1,12 +1,12 @@
-import {blocker,streetBench,streetFixtureBoxes} from './city2d-geometry.js';
-import {national,localLane} from './city2d-grid.js';
-import {pedestrianRoadPlace} from './city2d-streets.js';
-import {capitals} from './city2d-cities.js';
-import {pavement} from './city2d-corridors.js';
-import {across,north,deep} from './city2d-roam.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
-import {appearance} from './city2d-crowd.js';
-import {column,row} from './city2d-region.js';
-import {intentFromActivity} from './city2d-npc-activity.js';
+import {blocker,streetBench,streetFixtureBoxes} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {national,localLane} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {capitals} from './city2d-cities.js?v=w63owner2-r149-pr71';
+import {pavement} from './city2d-corridors.js?v=w63owner2-r149-pr71';
+import {across,north,deep} from './city2d-roam.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1';
+import {appearance} from './city2d-crowd.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {column,row} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {intentFromActivity} from './city2d-npc-activity.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
 
 // Short trips between street frontages, distinct from the residents who
 // follow a complete home/work circuit. Only visible blocks have lane plans.
