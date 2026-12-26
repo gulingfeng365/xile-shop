@@ -1,4 +1,4 @@
-import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
+import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOfficialBackpackView,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
 import {bindWornProtection} from './city2d-scene-condition.js';
 import {parcel} from './city2d-everyday.js';
 import {cityNames} from './city2d-cities.js';
@@ -293,6 +293,9 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  for(const b of byId('kitNav').querySelectorAll('[data-jump]'))b.onclick=()=>byId(b.dataset.jump).scrollIntoView({block:'start'});
 
  const dialog=byId('inventory'),pad=byId('useItem'),score=byId('carnival'),open=byId('pocket');
+ const bag=official?sheet:dialog;
+ let bagView;
+ const closeBag=()=>bag.close();
  const closeForm=dialog.querySelector(':scope > form'),heading=dialog.querySelector(':scope > h2');
  if(closeForm&&heading){
   const header=document.createElement('header');header.className='inventoryHeading';
@@ -322,7 +325,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  }
  function set(item){
   if(key===notebookKey&&item!==notebookKey)notebook?.reset();
-  reset();key=item;cutUntil=0;dialog.close();canvas.dataset.item=key;
+  reset();key=item;cutUntil=0;closeBag();canvas.dataset.item=key;
   pad.hidden=!key;score.hidden=key!=='bubble';
   open.textContent=official?'背包':key?'换物':'背包';
   if(!key){tell('已收起物品。');return}
@@ -351,7 +354,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    void notebook.refreshIfDue();
    if(!notebook.current())clearNotebook();
   }
-  if(!official||!ownerGear||!(dialog.open||sheet.open))return;
+  bagView?.reconcile();
+  if(!official||!ownerGear||!bagView?.current(bagView.token()))return;
   ownerCollection?.reconcile();
   wornProtection.update(state(),document.hidden?null:officialIdentity());
   const superWalkOn=ownerSuperWalkIntended();
@@ -407,6 +411,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   action.setAttribute('aria-pressed',String(superWalkOn))
  }
  function renderMapBag(){
+  if(!bagView?.current(bagView.token()))return;
   syncOwnerEquipment();
   const data=state();
   counts(mapItems,mapBackpackRows(data,industries),data?.me?'地图背包暂无物品。':'本次尚无可读取的角色物品，官网商品仍可查看。');
@@ -418,7 +423,8 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const mapAction=(host,label,action)=>useButton(host,label,action,!canManage);
   const runMapAction=async command=>{
    if(!localEnabled||state()?.paused!==false)return;
-   if(await save(command)&&dialog.open)renderMapBag()
+   const token=bagView.token();
+   if(await save(command)&&bagView.current(token))renderMapBag()
   };
   const me=data?.me;
   if(me?.servings>0){
@@ -453,15 +459,15 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     const step=make(equipment,'p','协作单 · '+task.title+' · '+dest.name+' · '+
      (done?'本班已完成协作':q.packed?'取出后可协作':!dest.open||dest.sealed?'暂时停业':'到一楼物品柜帮忙，体力 −4'));
     if(!done&&!q.packed&&dest.open&&!dest.sealed&&!atCounter(task.firm))
-     mapAction(step,'前往协作',()=>{dialog.close();travel(task.city,task.to)});
+     mapAction(step,'前往协作',()=>{closeBag();travel(task.city,task.to)});
    }
    if(canManage&&!atCounter(q.firm))
-    mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{dialog.close();travel(Math.floor(q.firm/12),q.firm%12)});
+    mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{closeBag();travel(Math.floor(q.firm/12),q.firm%12)});
   }else make(equipment,'p',data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');
   make(equipment,'small',canManage?'可以前往单位一楼的物品柜查看可领用物品。':data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':'请在官网账户完成角色建档；此处不会为你创建另一个角色。');
-  if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{dialog.close();visitCounter()});
+  if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{closeBag();visitCounter()});
   if(canManage){
-   if(!publicKit.childElementCount)publicKit.append(catalogue(data,()=>dialog.close(),'map'))
+   if(!publicKit.childElementCount)publicKit.append(catalogue(data,closeBag,'map'))
   }else publicKit.replaceChildren();
   dialog.querySelector('.supplies')?.remove();
   if(localEnabled)supplies(dialog)
@@ -477,7 +483,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
  function renderOfficialRows(){
   const list=shelf.querySelector('ul');
   list.replaceChildren();
-  const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
+  const pending=officialUse.pending(activeScope()),busy=officialUse.busy(activeScope());
   for(const row of officialRows){
    const item=make(list,'li',row.name+' × '+row.quantity);
    const kind=nutrition?.kinds[row.id];
@@ -486,10 +492,11 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     const equipped=key===notebookKey&&notebook.current();
     useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{
      if(equipped){clearNotebook();renderOfficialRows();return}
-     const button=event.currentTarget;button.disabled=true;
+     const button=event.currentTarget,token=bagView.token();button.disabled=true;
      try{
       const ok=await notebook.hold();
-      if(ok&&dialog.open&&notebook.current())set(notebookKey);
+      if(!bagView.current(token)||!button.isConnected)return;
+      if(ok&&notebook.current())set(notebookKey);
       else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
      }finally{if(button.isConnected)button.disabled=false}
     },!equipped&&!notebookEligible());
@@ -506,14 +513,18 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    '当前无法确认官网饮食状态；不会变更地图体力。';
  }
  async function useOfficial(productId,kind,retry=false){
-  const scope=activeScope(),message=shelf.querySelector('[role=status]');
+  const scope=activeScope(),token=bagView.token(),message=shelf.querySelector('[role=status]');
+  if(!bagView.current(token))return;
   if(!canConsume()){message.textContent='当前只可查看商品；正式世界暂停或账号尚未同步。';return}
   const pending=officialUse.pending(scope);
   const name=officialRows.find(q=>q.id===(retry?pending?.productId:productId))?.name;
   const request=officialUse.use({scope,productId,kind,retry,allowed:true});
   renderOfficialRows();
   const result=await request;
-  if(activeScope()!==scope||!(dialog.open||sheet.open))return;
+  if(!bagView.current(token)){
+   if(activeScope()===scope&&bagView.current(bagView.token()))void refreshShelf();
+   return
+  }
   if(result.state==='used'){
    feedbackScope=scope;completedUse=(result.kind==='drink'?'已喝':'已吃')+'一份'+(name?'「'+name+'」':'官网商品')+'，从官网购买库存扣除。';
    if(nutrition)nutrition={...nutrition,status:result.status};
@@ -528,15 +539,18 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   renderOfficialRows()
  }
  async function refreshShelf(){
+  const token=bagView.token();
+  if(!bagView.current(token))return;
   load?.abort();const pending=new AbortController();load=pending;
   const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('[data-shelf-refresh]');
   const scope=activeScope();
   ownerCollection.clear();
   items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
+  shelf.querySelector('[data-official-actions]').replaceChildren();
   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
   try{
    const [itemsReply,nutritionReply]=await Promise.allSettled([fetchOfficialBackpack({signal}),readOfficialNutrition({signal})]);
-   if(load!==pending||!(dialog.open||sheet.open))return;
+   if(load!==pending||!bagView.current(token))return;
    if(activeScope()!==scope){
     items.replaceChildren();
     message.textContent='角色状态已更新，请刷新官网商品。';
@@ -551,7 +565,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
     itemsReply.value.truncated?'仅显示前 100 种商品。':'',
     !canConsume()?'正式世界暂停或账号尚未同步，当前只可查看。':''].filter(Boolean).join(' ');
   }catch(e){
-   if(load===pending&&(dialog.open||sheet.open)){
+   if(load===pending&&bagView.current(token)){
     officialRows=[];renderOfficialRows();
     items.replaceChildren();
     message.textContent=[scope===feedbackScope?completedUse:'',e?.status===401?'请先登录官网账号。':'暂时无法读取官网商品，请重试。'].filter(Boolean).join(' ');
@@ -575,7 +589,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   const collection=make(profile,'div','');collection.hidden=true;
   const collectionVisible=()=>(dialog.open||sheet.open)&&!document.hidden;
   const install=createOwnerFootlightMount({identity:activeScope,visible:collectionVisible,onGround:ownerAk47Ground,
-   sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){dialog.close();tell('AK-47：已显示脚下光效。')}},
+   sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){closeBag();tell('AK-47：已显示脚下光效。')}},
    notice});
   ownerCollection=bindOwnerDisplayCollection(collection,{identity:activeScope,visible:collectionVisible,install});
   const protection=make(profile,'p','');protection.hidden=true;
@@ -591,31 +605,18 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
   if(kit&&!kit.contains(profile))kit.append(profile,shelf);
   list.hidden=true;
   function clearOfficial(){
-   load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
-   shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
+   if(key!==notebookKey)notebook.reset();
+   load?.abort();load=null;nutrition=null;officialRows=[];feedbackScope=null;completedUse='';
+   shelf.querySelector('ul').replaceChildren();shelf.querySelector('[data-official-actions]').replaceChildren();
+   shelf.querySelector('[data-nutrition-status]').textContent='';
+   shelf.querySelector('[role=status]').textContent='';shelf.querySelector('[data-shelf-refresh]').disabled=false;
    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
    ownerCollection.clear();wornProtection.clear();
   }
-  dialog.addEventListener('close',()=>{
-   if(key!==notebookKey)notebook.reset();
-   clearOfficial();
-  });
-  document.addEventListener('visibilitychange',()=>{
-   if(document.hidden){clearNotebook();wornProtection.suspend(state())}
-   if(!dialog.open&&!sheet.open)return;
-   if(document.hidden)clearOfficial();
-   else {
-    wornProtection.suspend(state());
-    renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
-   }
-  });
-  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});
-  window.addEventListener('pageshow',event=>{
-   if(event.persisted&&dialog.open&&!document.hidden){
-    wornProtection.suspend(state());
-    if(!load)void refreshShelf();
-    void refreshOwnerEquipment(true)
-   }
+  bagView=bindOfficialBackpackView({sheet:bag,identity:activeScope,clear:clearOfficial,
+   suspend:()=>{clearNotebook();wornProtection.suspend(state())},
+   renew:()=>refreshOwnerEquipment(true),
+   refresh:()=>{refreshKit();renderMapBag();void refreshShelf()}
   });
  }
  open.onclick=()=>{
@@ -624,8 +625,7 @@ export function pocket(canvas,allowed,tell,clear,{state,post,free,atCounter,visi
    const pocketTab=byId('kitCategoryTabs')?.querySelector('[data-kit-tab="pocket"]');
    pocketTab?.click();
    if(!sheet.open)sheet.showModal();
-   refreshKit();
-   renderMapBag();refreshShelf();void refreshOwnerEquipment();return
+   sheet.scrollTop=0;bagView.open();void refreshOwnerEquipment();return
   }
   supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
  };

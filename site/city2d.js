@@ -591,7 +591,7 @@ let yaw=0,railYawOffset=0,faces=[];
 const flatTrainCabin=()=>indoor()&&!!canvas.dataset.cabin&&!!passage?.cabinYaw;
 const angle=()=>flatTrainCabin()?passage.cabinYaw()*Math.PI/180:indoor()?0:streetBearing(yaw);
 const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
-if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('inventory'));
+if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('armory'));
 const stickViewport=installStickViewportSync({
  world:worldViewport,stick:$('stick'),frame:worldViewport.closest('.frame'),doc:document,win:window,
  compactMedia:matchMedia('(max-width:680px), (orientation:landscape) and (max-height:500px)')
@@ -1099,7 +1099,9 @@ function interact(preferStall=false){
    if(k==='home-build-edit'){editOfficialHome();return}
    if(k.startsWith('home-furn-')){
     if(!sameOfficialHome(officialHomeBuild.binding))return;
-    const hint=officialHomeBuild.view.use(k,x,y);
+    const home=officialHomeBuild;
+    const ui=placeSession(k,()=>officialHomeBuild===home&&sameOfficialHome(home.binding));
+    const hint=home.view.use(k,x,y,ui);
     if(hint){tell(hint);lastPaint=''}
     return
    }
@@ -3041,7 +3043,8 @@ function draw(t){
    const facing=aimFace|| (shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1);
    if(armory.aimAngle)canvas.dataset.aimAngle=String(armory.aimAngle()??'');
    const [u,v,bounce]=paintOffset({x,y},ownHit);
-   const seated=!bounce&&!item&&!!benchPosture.active(benchScope(),x,y,benchOnFoot());
+   const seated=!bounce&&!item&&(!!benchPosture.active(benchScope(),x,y,benchOnFoot())||
+    !!officialHomeBuild&&officialHomeBuild.room===room&&officialHomeBuild.view.seated(x,y));
    const pose=data?.me?.combatKnockdown?{downed:true}:seated?{seated:true}:bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
    figure(ctx,u,v-(!seated&&!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
@@ -3614,7 +3617,7 @@ addEventListener('keydown',e=>{
   if(!e.repeat&&['Space','ArrowDown','KeyS','ArrowUp','KeyW'].includes(e.code)&&
     leverInput(['ArrowUp','KeyW'].includes(e.code)?-1:1)){e.preventDefault();return}
   if(pickingDestination&&e.code==='Escape'){
-   if($('inventory').open)return; // Let the native dialog close before handling map selection.
+   if(pocketModalOpen($))return; // Let the native dialog close before handling map selection.
    e.preventDefault();pickingDestination=false;openDestinationFinder();return
   }
   if(paused())return;
@@ -4074,7 +4077,8 @@ function frame(t){
   rememberStreetView(previousStreetMovement&&!wasMoving);
   previousStreetMovement=wasMoving;
   stride=society?.exert(sprintedThisFrame);
-  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);
+  updateSceneCondition(world63OwnerPlay&&(document.hidden||society?.sessionRejected()||!society?.visualReturnScope())
+   ?null:society?.tradeSnapshot()?.me?.sceneCondition);
   const footing=manualLakeFooting(),inWater=!!footing;
   showLakeStatus(footing);
   const meter=$('breath');
@@ -9088,7 +9092,7 @@ gear=pocket(canvas,()=>!armory.held()&&!cab&&!car&&!bridgeRide&&!inDetention()&&
  ownerSuperWalkEquipped:()=>society?.ownerSuperWalkEquipped()===true,
  ownerSuperWalkScope:()=>society?.ownerSuperWalkScope()??null,
  setOwnerSuperWalkIntent:(value,scope)=>society?.setOwnerSuperWalkIntent(value,scope)===true,
- refreshOwnerEquipment:()=>society?.refreshOwnerEquipment(),
+ refreshOwnerEquipment:force=>society?.refreshOwnerEquipment(force),
  confirmOwnerSuperWalk:async()=>{const r=await society?.refreshOwnerEquipment(true);return r?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed()===true},
  officialIdentity:()=>society?.visualReturnScope(),
  ownerAk47Ground:()=>canPlanAtFeet()&&!coastSea(x,y)&&!armory.held()&&!document.hidden,
