@@ -79,5 +79,21 @@
   },
   "packedProjectionTest": "1/1 pass, additive unified resident only; original signed count600k preserved",
   "actualProductionSourcePreflight": "3 original triggers match normalized actual preflight exactly, 2 additional triggers absent; do not execute unless approved and current scope reverified",
-  "formalWebsiteAcceptance": "pending controlled root release and actual read/owner actions; scene sampling remains old module"
+  "formalWebsiteAcceptance": "pending controlled root release and actual read/owner actions; scene sampling remains old module",
+  "motionCausalAux": {
+    "oldSha": "3a0fd1be0fe8bbbf1737737c4393bd6297aa53cc22fc7adf55db4b437c69f369",
+    "newSha": "52cf158c4d83ed176e23c2e8e1ae5eb8861b2e0e9054ded775bced4154c00a0b",
+    "source": "development/society/pop-formal-motion-encounter-runtime.mjs",
+    "independentPR": 749,
+    "actualProductionSameBatchHoldPlacementDeltaMs": 0,
+    "actualProductionFailedDirectionWalks": 0,
+    "nativeWorkerdD1ForcedEqualCommit": 1,
+    "realInputMs": 803,
+    "invalidDirectionRollback": true,
+    "invalidDurationRollback": true,
+    "replay": true,
+    "validApproachGreetReceipt": true,
+    "ordinaryWalkStrictUnchanged": true,
+    "productionWrites": 0
+  }
 }
