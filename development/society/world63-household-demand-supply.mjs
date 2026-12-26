@@ -59,6 +59,7 @@ export function compileHouseholdSupply(settlements){
     before.worldMs<=today.worldMs,'stale-supply-snapshot');
    if(before.marketVersion===today.marketVersion){
     check(before.worldMs===today.worldMs&&before.revision===today.revision&&
+     JSON.stringify(previous.grant)===JSON.stringify(current.grant)&&
      JSON.stringify(before.signals)===JSON.stringify(today.signals),'conflicting-supply-observation');
     interval='unchanged';
    }else interval=today.day===before.day?'same-day':today.day===before.day+1?'next-day':'observation-gap';

@@ -34,6 +34,8 @@ test('same-day replacement separates known scarcity, inability to pay, closed an
  assert.equal(mixed.overBudget+mixed.restock+mixed.supplied,mixed.residents);
  assert.equal(unknown.unknown,unknown.residents);assert.equal(unknown.restock,0);
  assert.equal(compare(current,JSON.parse(JSON.stringify(current))).interval,'unchanged');
+ const changed=structuredClone(current);changed.grant.districts[0].bands[0].wallet.limit--;
+ assert.throws(()=>compare(current,changed),/conflicting/);
  const fresh=structuredClone(current);fresh.state.firms[6].stock=10;
  assert.throws(()=>compare(current,fresh),/conflicting/);
  fresh.version++;fresh.grant.worldVersion++;
