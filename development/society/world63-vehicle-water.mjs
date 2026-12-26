@@ -133,18 +133,35 @@ export function vehicleRescueAction(s,id,p,a,spot,check,world){
   const choice=chooseRegisteredDepotBay(world,{city:car.city,model:car.model},{reserved});
   check(choice.ok,'车辆登记地暂无经实际地图验证的接收车位，不能宣布回库');
   const p=choice.pickup,depot={key:p.key,city:p.city,x:p.x,y:p.y,angle:p.heading,length:p.length,width:p.width,source:p.source};
-  store({...d,stage:'hauling',last:pose,lastSeen:spot.seen,expiresAt,coupling:distance,hauled:0},q.pose,{recoveryDepot:depot});
+  store({...d,stage:'hauling',last:pose,lastSeen:spot.seen,expiresAt,coupling:distance,hauled:0,trail:[q.pose,pose]},q.pose,{recoveryDepot:depot});
   return '已核验真实登记地接收车位；请沿可通行干地实际拖运，未宣告回库'
  }
  if(a.op==='haulCheckpoint'){
   const victimModel=models[fleet[car.model]?.[4]],target=q.recoveryDepot;
-  check(victimModel&&target&&dist>=5&&dist<=60,'须实际小步拖运车辆');
-  const next={x:Math.round(q.pose.x+pose.x-d.last.x),y:Math.round(q.pose.y+pose.y-d.last.y),angle:q.pose.angle+yaw};
-  const gap=Math.hypot(pose.x-next.x,pose.y-next.y);
-  check(Math.abs(gap-d.coupling)<=40&&gap>=model[0]+victimModel[0]+8&&waterSweepClear(world,victimModel,q.pose,next),'拖运两车辆必须保持安全间隔并在干地连续通过');
-  const dyaw=turn(next.angle,q.pose.angle),steps=Math.max(1,Math.ceil(dist/3),Math.ceil(Math.abs(dyaw)/.025));
-  for(let i=1;i<=steps;i++){const f=i/steps;check(clearWaterAdmissionHull(world,victimModel,q.pose.x+(next.x-q.pose.x)*f,q.pose.y+(next.y-q.pose.y)*f,q.pose.angle+dyaw*f),'被救车辆拖运路径有实体障碍')}
-  store({...d,last:pose,lastSeen:spot.seen,expiresAt,hauled:d.hauled+Math.round(dist)},next);
+  check(victimModel&&target&&dist>=5&&dist<=480,'须实际连续小步拖运车辆');
+  // Retain the actual travelled path between target and tow, instead of
+  // translating the target sideways when a truck turns. No simulated endpoint
+  // can advance beyond the distance supported by accepted movement samples.
+  const trail=Array.isArray(d.trail)&&d.trail.length>=2&&d.trail.length<=96&&same(d.trail[0],q.pose,2)&&same(d.trail.at(-1),d.last,2)?[...d.trail,pose]:null;
+  check(trail&&trail.every(v=>waterPose(v)),'缺少连续实际牵引路径，请停止并重新核验');
+  const total=trail.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-trail[i].x,p.y-trail[i].y),0);
+  let progress=total-d.coupling,index=1,priorPose=q.pose,travelled=0;
+  check(progress>=1,'清障车未形成有效向前拖运');
+  while(progress>0&&index<trail.length){
+   const a=trail[index-1],b=trail[index],length=Math.hypot(b.x-a.x,b.y-a.y);if(length<.1){index++;continue}
+   const move=Math.min(progress,length),f=move/length,tangent=Math.atan2(b.y-a.y,b.x-a.x);
+   const yaw=turn(tangent,priorPose.angle),axis=Math.abs(yaw)<=Math.PI/2?tangent:tangent+Math.PI;
+   const next={x:Math.round(a.x+(b.x-a.x)*f),y:Math.round(a.y+(b.y-a.y)*f),angle:priorPose.angle+turn(axis,priorPose.angle)};
+   check(waterSweepClear(world,victimModel,priorPose,next),'被救车辆的实际路径经过水域');
+   const dyaw=turn(next.angle,priorPose.angle),steps=Math.max(1,Math.ceil(move/3),Math.ceil(Math.abs(dyaw)/.025));
+   for(let i=1;i<=steps;i++){const f=i/steps;check(clearWaterAdmissionHull(world,victimModel,priorPose.x+(next.x-priorPose.x)*f,priorPose.y+(next.y-priorPose.y)*f,priorPose.angle+dyaw*f),'被救车辆拖运路径有实体障碍')}
+   travelled+=Math.hypot(next.x-priorPose.x,next.y-priorPose.y);priorPose=next;progress-=move;if(move<length)break;index++;
+  }
+  const gap=Math.hypot(pose.x-priorPose.x,pose.y-priorPose.y);
+  check(travelled>=1&&gap>=model[0]+victimModel[0]+8&&gap<=d.coupling+80,'拖运两车辆必须在真实路径上保持安全间隔');
+  const remaining=[priorPose,...trail.slice(index).filter(v=>!same(v,priorPose,.1))];
+  check(remaining.length>=2&&remaining.length<=96,'实际牵引路径尚待核对');
+  store({...d,last:pose,lastSeen:spot.seen,expiresAt,hauled:d.hauled+Math.round(travelled),trail:remaining},priorPose);
   return '已记录实际干地拖运，尚未回库'
  }
  if(a.op==='unloadDepot'){
