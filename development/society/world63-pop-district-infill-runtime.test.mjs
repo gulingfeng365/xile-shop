@@ -10,6 +10,7 @@ import {districtInfillSites} from '../../site/city2d-district-infill-manifest.js
 import {mountVerifiedDistrictInfill,districtInfillCount} from '../../site/city2d-district-infill.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {onRoad,pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {residentialUnits} from '../../site/city2d-residential-units.js';
 import {wards,apartment} from '../../site/city2d-atlas.js';
 const center=(i,j)=>[i*840+420,originY(j)+220];
 test('actual runtime map.at and venue cache: all 233 districts, 2097 tiles, unchanged original roads/registered doors',()=>{
@@ -22,7 +23,7 @@ test('actual runtime map.at and venue cache: all 233 districts, 2097 tiles, unch
   const old=base.at(...p);assert.equal(t.districtSettlement?.district,spec.district,spec.source+' '+dx+' '+dy);assert.equal(t.wilderness,false);assert.equal(t.streetMarker,true);assert.deepEqual(t.stops['stop'+t.key],old.stops['stop'+old.key]);
   assert.ok(!seen.has(t.key));seen.add(t.key);assert.deepEqual(t.plotIds,old.plotIds);assert.ok(old.lots.every(l=>!l.use));
   const used=t.lots.filter(l=>l.use);assert.equal(used.length,2);for(const l of used){
-   buildings++;if(l.use==='residential')homes++;else services++;assert.equal(map.venues.get(l.plotId),l);assert.ok(regs.has(l.plotId));
+   buildings++;if(l.use==='residential'){homes++;assert.equal([...residentialUnits(l)].length,0,'unapproved housing must remain outside room catalogue')}else services++;assert.equal(map.venues.get(l.plotId),l);assert.ok(regs.has(l.plotId));
    const [x,y]=t.stops[l.plotId],a=l.verifiedApproach;assert.equal(blocker('street',x,y,map,true),undefined);assert.equal(pedestrianRoadPlace(t,x,y),null);
    assert.equal(blocker('street',...a,map,true),undefined);doors++;
   }
