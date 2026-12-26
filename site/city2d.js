@@ -6867,6 +6867,28 @@ function needsCurbApproach(leg,curb=transitPlatformPoint(transportStops.get(leg.
  if(![campusFederalBus.key,federalAvenueBus.key].includes(route))return false;
  return !curb||Math.hypot(x-curb.x,y-curb.y)>=2;
 }
+// Long restored walks can need hundreds of 5ms pathfinder slices. Avoid
+// tying the whole search to dense-map paint frames. Only the normal frame
+// can consume a proof/start walking; never board, move or mark arrival here.
+function scheduleRemoteApproach(trip,job){
+ if(job.complete||job.scheduled)return;
+ const active=()=>autoTrip===trip&&trip.approachSearch===job&&
+  trip.state==='verify-approach'&&trip.leg===job.leg&&world===job.scene&&
+  (world.busGroundRevision?.()??0)===job.rev&&x===job.x&&y===job.y&&
+  !document.hidden&&!walkingSheetOpen()&&!footRoutePaused()&&canPlanAtFeet()&&
+  !!trip.scope&&job.scope===trip.scope&&society?.visualReturnScope()===trip.scope&&
+  !society.sessionRejected()&&society.live()&&society.roadClockPaused()===false;
+ if(!active())return;
+ job.scheduled=true;
+ const work=()=>{
+  job.scheduled=false;
+  if(!active())return;
+  const {done,value}=job.search.next();
+  if(done){job.complete=true;job.value=value;return}
+  scheduleRemoteApproach(trip,job);
+ };
+ setTimeout(work,12);
+}
 function remoteBusApproach(trip){
  const leg=trip.leg;
  const verified=matchingBusLine(leg);
@@ -6878,17 +6900,19 @@ function remoteBusApproach(trip){
  if(!p||Math.hypot(x-p.x,y-p.y)<=1700&&verified)return null;
  const rev=world.busGroundRevision?.()??0;
  const job=trip.approachSearch;
- if(!job||job.x!==x||job.y!==y||job.rev!==rev||job.u!==p.x||job.v!==p.y){
+ if(!job||job.scene!==world||job.leg!==leg||job.scope!==trip.scope||job.x!==x||job.y!==y||job.rev!==rev||job.u!==p.x||job.v!==p.y){
   // Resume the approved approach only. The final walk may be many stops
   // away and is checked again from the actual alighting point.
   const search=surveyBoardingWalk({x,y},p,{width:world.w,passable:(u,v)=>walkable(u,v,0),
    roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0},
    walkCost:(u,v)=>pedestrianWalkingPenalty(world.at(u,v),u,v)});
-  trip.approachSearch={x,y,u:p.x,v:p.y,rev,search};
+  trip.approachSearch={scene:world,leg,scope:trip.scope,x,y,u:p.x,v:p.y,rev,search};
  }
- const {done,value}=trip.approachSearch.search.next();
- if(!done)return 'validating';
+ const current=trip.approachSearch;
+ scheduleRemoteApproach(trip,current);
+ if(!current.complete)return 'validating';
  delete trip.approachSearch;
+ const value=current.value;
  if(!value)return null;
  return {...p,name:leg.from,walkingProof:value};
 }
