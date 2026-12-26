@@ -98,7 +98,7 @@ import {tramCab,peerTram} from './city2d-cab.js';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const policeMotion=createPoliceMotionTracker();
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
-import {restoreResidentialLot,corridorLabel} from './city2d-housing-return.js';
+import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js';
 import {residentialUnits} from './city2d-residential-units.js';
 import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
 import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
@@ -1722,6 +1722,7 @@ function update(dt){
   if(canvas.dataset.cabin&&isG102CabinLeg(passage?.leg))canvas.dataset.cabinLuggage=g102LuggageCarrying(cabinJourney)?'carrying':'stowed';
   else delete canvas.dataset.cabinLuggage;
   const noteStep=()=>{if(x!==px||y!==py){
+    if(officialHomeRead?.returnPose&&officialHomeRead.ordinary===room)officialHomeRead.returnPose=null;
     wasMoving=true;if(sprint&&!manualLakeFooting()){sprintedThisFrame=true;frameSprintSeconds+=dt}
     if(!car)footPaceThisFrame=waterPace
   }};
@@ -3707,6 +3708,8 @@ function applySavedPose(saved){
    if(district)lastSafeStreet={x:saved.streetX,y:saved.streetY};
    enterFloor(lot,saved.floor||1);
    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
+   else if(lot.use==='residential'&&officialHomeRead?.ordinary===room&&officialHomeRead.lot===lot)
+    officialHomeRead.returnPose=saved;
    lastPaint='';visualChanged=true;destinations();refresh();
    return true;
   }
@@ -4226,12 +4229,12 @@ function activeHousing(data){
 function officialHomeBinding(){
  if(!world63OwnerPlay||!indoor()||inStore()||inMetro()||inDetention()||
     society?.live()!==true||society.sessionRejected())return null;
- const data=society.tradeSnapshot(),lease=activeHousing(data),scope=society.visualReturnScope();
+ const data=society.tradeSnapshot(),lease=verifiedHousing(data),scope=society.visualReturnScope();
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isSafeInteger(data?.tick)||
     !Number.isInteger(lease?.unit)||!wards[lease.unit]||floor!==(lease.floor??1)||
     (!data.me.homeTitle&&homeLeaseTiming(data)?.active!==true))return null;
  const address=apartment(lease.unit),key=address.id+':'+floor;
- return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
+ return here()===address.id&&roomKey()===key&&matchesHomeAddress(address,lease,floor)?{unit:key,city:address.city,scope,until:lease.until}:null
 }
 function officialRentalExit(){
  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
@@ -4270,7 +4273,9 @@ function applyOfficialHome(data,ctx){
  if(!sameOfficialHome(ctx.binding)||ctx.room!==room)return false;
  const view=ctx.module.homeInterior(data,ctx.ordinary);
  path=[];nav='';room=view.stops;roomArt=view.art;
- officialHomeBuild={...ctx,room,view};
+ const feet=ctx.returnPose&&homeReturnFeet(ctx.returnPose,view,x,y);
+ if(feet)[x,y]=feet;
+ officialHomeBuild={...ctx,room,view,returnPose:null};
  if(!view.canWalk(x,y))[x,y]=room.exit;
  for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
  destinations();refresh();lastPaint='';
@@ -4288,6 +4293,7 @@ async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
  const current=()=>officialHomeRead===read&&room===ordinary&&sameOfficialHome(read.binding);
  const ready=()=>{
   if(!current())return false;
+  if(path.length||x!==ordinary.exit[0]||y!==ordinary.exit[1])read.returnPose=null;
   if(!document.hidden&&!path.length&&!paused())return true;
   // A finished reply is never kept while movement/UI is active. Recheck
   // the original room/lease at a quiet frame and make one fresh GET instead.
@@ -4301,7 +4307,7 @@ async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
    if(!ready())return false;
    try{
     const data=await adapter.fetchHomeInterior(read.binding,ordinary);
-    return ready()&&applyOfficialHome(data,{module:adapter,binding:read.binding,room:ordinary,ordinary,ordinaryArt,title:lot.name})
+    return ready()&&applyOfficialHome(data,{module:adapter,binding:read.binding,room:ordinary,ordinary,ordinaryArt,title:lot.name,returnPose:read.returnPose})
    }catch(e){if(![403,409].includes(e.status))return false}
   }
  }catch{}
