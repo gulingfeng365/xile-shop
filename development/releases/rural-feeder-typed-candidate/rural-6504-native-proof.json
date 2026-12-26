@@ -1,0 +1,21 @@
+{
+  "oldHomes": 1382,
+  "newHomes": 5122,
+  "actualLazyMapParcels": 4975,
+  "actualUniqueHomeAddresses": 6504,
+  "actualBedCapacity": 18607,
+  "actualRooms": 16932,
+  "reverseTraversalAndEviction": true,
+  "compactRelativeGeometryRoundtrip": true,
+  "prior6Retained": true,
+  "streetRegistration": true,
+  "physicalAddressLookup": true,
+  "rentOfferUnknownNotListed": true,
+  "oldCanonicalUnchanged": true,
+  "elapsedMs": 78554,
+  "actualOccupants": null,
+  "rightsAssigned": false,
+  "productionWrites": 0,
+  "manifestSHA": "fb4c8cef0c8b5681fbb18024fdb002d3fa906321650c17fce441684428669df8",
+  "firstFailedReason": "National geometry generator originally ran with standalone non-national grid; actual national originY(9028)=6500160 vs non-national6500000. Regenerated with explicit CITY_NATIONAL=1, all signatures strict, no mismatch bypass."
+}

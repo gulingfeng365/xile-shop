@@ -1,0 +1,20 @@
+{
+  "tested": 250,
+  "pathPass": 250,
+  "homeBearingRoots": 147,
+  "homes": 177,
+  "bedPlaces": 674,
+  "rooms": 645,
+  "roadM": 642540,
+  "rawSHA": "27ac73b590b0c6ce080d11c5b5ea8eab6853478cd8253551481bde05d2e7afd4",
+  "cumulative": {
+    "tested": 1050,
+    "pathPass": 1049,
+    "homeBearingRoots": 638,
+    "homes": 769,
+    "beds": 2931,
+    "rooms": 2806,
+    "roadM": 1961845
+  },
+  "formalWrites": 0
+}
