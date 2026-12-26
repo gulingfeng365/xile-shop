@@ -251,3 +251,12 @@ export async function readVerifiedFormalObserver(db,uid,q,authority,previewOnly=
  const receipt=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,h.last_request);if(!receipt||receipt.cid!==p.cid||receipt.generation!==p.generation||receipt.expected_seq+1!==h.seq||receipt.x!==h.x||receipt.y!==h.y||receipt.topology_hash!==q.topologyHash)return null;
  return {source:previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt',uid,actorCid:p.cid,actorGeneration:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,topologyHash:q.topologyHash,room:'street',position,city,receiptRevision:h.seq,receiptId:h.last_request};
 }
+
+export async function readOwnEncounterRecovery(db,q,uid,ordinal,authority){
+ if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||!S(uid)||!N(ordinal))return null;
+ const result=await get(db,`SELECT e.request_id,e.ordinal,e.world_ms,EXISTS(SELECT 1 FROM society_pop_events v WHERE v.epoch_id=e.epoch_id AND v.epoch_at=e.epoch_at AND v.request_id='life:'||e.proof_id AND v.ordinal=e.ordinal AND v.cid=e.npc_cid) complete,EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=e.epoch_id AND m.epoch_at=e.epoch_at AND m.ordinal=e.ordinal AND m.cid=e.npc_cid AND m.generation=e.npc_generation AND json_extract(m.current_json,'$.lifeState') IS NOT NULL) prior_state
+ FROM world63_formal_encounter_receipts e WHERE e.epoch_id=? AND e.epoch_at=? AND e.actor_uid=? AND e.actor_cid=? AND e.actor_generation=? AND e.ordinal=?`,q.epochId,q.epochAt,uid,q.actorCid,q.actorGeneration,ordinal);
+ if(!result||!S(result.request_id)||!N(result.world_ms)||result.ordinal!==ordinal)return null;
+ return {requestId:result.request_id,ordinal,receiptSaved:true,committedWorldMs:result.world_ms,lifeEventCommitted:result.complete===1,phase:result.complete===1?'completed':result.prior_state===1?'completed-prior-state':q.processedMs<result.world_ms?'world-processing-pending':'registration-pending'};
+}
+
