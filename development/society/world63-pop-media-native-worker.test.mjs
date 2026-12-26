@@ -24,18 +24,18 @@ function graph(){
    if(!m[1].startsWith('.'))throw Error('unexpected non-Worker import '+m[1]+' in '+key);
    walk(posix.normalize(posix.join(posix.dirname(key),m[1])));
   }
- }walk(entry);return modules;
+ }walk(entry);walk('development/society/world63-pop-media-gateway.mjs');return modules;
 }
 const city=1,sector=11,room='district-1-11:1',shift=Date.UTC(2026,11,26,0),districtId='YD-XL-02-D01';
 const schemas=['world63-occupation-pilot-identity-d1.sql','world63-occupation-economy-pilot.sql','world63-occupation-duty-d1.sql','world63-occupation-pilot-scene.sql','world63-pop-media-desk.sql'];
 const tag={scope,formal:false};
+// Explicitly exercise the checked-in gateway with synthetic auth for this test.
 const main=`globalThis.process={env:{CITY_NATIONAL:'1'}};
 export default {async fetch(request,env){
- const u=new URL(request.url);if(u.pathname!=='/fixture/media')return new Response(null,{status:404});
- const role=request.headers.get('x-test-role');if(!['reporter','editor','reader'].includes(role))return new Response(null,{status:404});
- const m=await import('./${entry}'),owner=m.createMediaServiceOwner(env.MEDIA);
- const out=request.method==='GET'?await owner.get(role):await owner.action(await request.json(),role);
- return Response.json(out,{status:out.ok?200:409})
+ const [m,g]=await Promise.all([import('./${entry}'),import('./development/society/world63-pop-media-gateway.mjs')]);
+ const role=request.headers.get('x-test-role');const authorize=()=>['reporter','editor','reader'].includes(role)?role:null;
+ const owner=async db=>{const r=await m.createBoundServiceReaders(db,${JSON.stringify(cfg)},${JSON.stringify(employer)},[0,1]);if(!r)throw Error('fixture unbound');return {...r,roleIndices:[r.roleIndices[0],r.roleIndices[1]]}};
+ return g.mediaGateway({authorize,owner})(request,env)
 }}`;
 function split(text){const p=spawnSync('python3',['-c',`import sys,sqlite3,json\ns=sys.stdin.read();start=0;r=[]\nfor i,c in enumerate(s):\n if c==';' and sqlite3.complete_statement(s[start:i+1]):r.append(s[start:i+1].strip());start=i+1\nprint(json.dumps(r))`],{input:text,encoding:'utf8'});assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout)}
 async function seed(db){
@@ -80,12 +80,12 @@ async function seed(db){
 }
 test('real Workerd HTTP and native D1 with actual identity and economy readers; review survives new owner, formal data unchanged',async t=>{
  const modules=graph();modules['fixture.mjs']={type:'esm',contents:main};
- const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{MEDIA:'local-media-only-test'}});
- t.after(()=>mf.dispose());const db=await mf.getD1Database('MEDIA');await seed(db);
- const call=async(role,body,want=200)=>{const p=await mf.dispatchFetch('http://fixture.invalid/fixture/media',{method:body?'POST':'GET',headers:{'x-test-role':role,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
+ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{POP_MEDIA_PILOT_DB:'local-media-only-test',XILE_DB:'formal-canary-do-not-write'},bindings:{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_POP_MEDIA_ACTIVE:cfg.mode,WORLD63_POP_MEDIA_REPORTER_UID:'reporter',WORLD63_POP_MEDIA_EDITOR_UID:'editor',WORLD63_POP_MEDIA_READER_UID:'reader'}});
+ t.after(()=>mf.dispose());const db=await mf.getD1Database('POP_MEDIA_PILOT_DB');await seed(db);
+ const call=async(role,body,want=200)=>{const p=await mf.dispatchFetch('http://fixture.invalid/api/world/world63/pop-media-pilot',{method:body?'POST':'GET',headers:{'x-test-role':role,'content-type':'application/json',origin:'http://fixture.invalid'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
  const read0=await createMediaServiceOwner(db).get('reader');assert.ok(read0.ok,JSON.stringify(read0));assert.equal(read0.published,null);
  const src=cabinetVisit({firm:23,ticket:Math.floor(shift/86400000)%10000+1},Math.floor(shift/14400000));const category=src.options[src.index];
- await call('reporter',{action:'file',category},409);await call('reporter',{action:'listen'});await call('reader',{action:'file',category},409);
+ await call('reporter',{action:'file',category},409);await call('reporter',{action:'listen'});await call('reader',{action:'file',category},403);
  const filed=await call('reporter',{action:'file',category});assert.equal(filed.status,'filed');
  assert.equal((await call('reader')).published,null);const pub=await call('editor',{action:'review'});assert.equal(pub.status,'published');
  assert.equal((await call('reader')).published.status,'published');await call('editor',{action:'review'},409);
