@@ -1,6 +1,6 @@
 // An isolated SQLite execution adapter, not a production roster writer.
 // One district is the minimum atomic work unit; nationwide progress is resumable.
-import {planCareerTransition} from './world63-career-mobility.mjs';
+import {planAnonymousNationalMarket} from './world63-pop-national-market.mjs';
 import {createHash} from 'node:crypto';
 import {occupationCapacityPlan,populationGroup} from './world63-occupation-roster.mjs';
 import {approvedLifecycleEvidence,createPopulationLifecycle,planPopulationAgeChunk,planPopulationLifecycleTransition} from './world63-occupation-lifecycle.mjs';
@@ -158,25 +158,9 @@ export function openNationalBatch({db,seed,readAuthoritativeClock},owner){
    if(!monotonic(now,prev)||now.worldMs<m.lastWorldMs)throw Error('protected-clock-unavailable-or-stale');
    // Refuse to use a previous year's eligibility; age is advanced by the owner, not this offer.
    if(m.ageAnchor+Math.floor((now.worldMs-m.anchorWorldMs)/(365*86400000))!==state.career.cohorts.find(c=>c.id===m.cohortId).age)throw Error('age-tick-required');
-   const plan=planCareerTransition(state.career,{epoch,expectedRevision:q.expectedRevision,cohortId:q.cohortId,cohortRevision:q.cohortRevision,action:'seek'});
-   if(!plan.ok)throw Error(plan.reason);
-   const r=plan.receipt,next=plan.next,src=next.cohorts.find(c=>c.id===m.cohortId);
-   const derived=r.cohortId!==src.id?next.cohorts.find(c=>c.id===r.cohortId):null;
-   if(derived){
-    const newId='national-market-split:'+district+':'+next.revision;
-    if(next.cohorts.some(c=>c.id===newId)||state.metadata.some(x=>x.membershipKey==='membership:'+newId))throw Error('partition-id-conflict');
-    derived.id=newId;state.metadata.push({...structuredClone(m),cohortId:newId,count:derived.count,cohortRevision:derived.revision,
-     membershipKey:'membership:'+newId,membershipRevision:1,lastWorldMs:now.worldMs});
-    m.membershipRevision++;m.count=src.count;
-   }
-   m.cohortRevision=src.revision;m.lastWorldMs=now.worldMs;
-   const checked=createPopulationLifecycle(next,state.metadata,approvedLifecycleEvidence);if(!checked.ok)throw Error('invalid-post-market-state');
-   const g=next.groups[0],before=state.career.groups[0];
-   if(g.population!==before.population||!same(g.jobs,before.jobs)||!same(g.pinned,before.pinned)||g.counts.unclassified!==before.counts.unclassified)throw Error('population-invariant');
-   if(db.prepare('UPDATE nb_district SET revision=?,state=? WHERE city=? AND district=? AND revision=?').run(next.revision,JSON.stringify(checked.state),city,district,row.revision).changes!==1)throw Error('district-version-conflict');
-   const receipt={ok:true,formal:false,synthetic:true,modeled:true,confirmedEmployment:false,replay:false,reason:r.reason,count:r.count,
-    from:r.from,to:r.to,sourceCohort:src.id,resultCohort:derived?.id??src.id,employerId:r.employerId,roleKey:r.roleKey,
-    wageOffer:r.wageOffer,currency:'联邦币',paid:0,formalWorkersChanged:0,populationDelta:0,revision:next.revision};
+   const qplan=planAnonymousNationalMarket(state,q.cohortId,q.cohortRevision,now.worldMs);if(!qplan.ok)throw Error(qplan.reason);
+   const next=qplan.next,receipt=qplan.receipt;
+   if(db.prepare('UPDATE nb_district SET revision=?,state=? WHERE city=? AND district=? AND revision=?').run(next.revision,JSON.stringify(next),city,district,row.revision).changes!==1)throw Error('district-version-conflict');
    db.prepare('INSERT INTO nb_command VALUES(?,?,?)').run(id,key,JSON.stringify(receipt));db.prepare('UPDATE nb_meta SET clock=? WHERE id=1').run(JSON.stringify(now));
    db.exec('COMMIT');return receipt;
   }catch(e){db.exec('ROLLBACK');return fail(e.message)}
