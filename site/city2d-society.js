@@ -9,6 +9,7 @@ import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
 import {farmPanel} from './city2d-farm-panel.js';
+import {municipalPanel} from './city2d-municipal-panel.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js';
@@ -1139,6 +1140,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }));
    else button(r,'前往'+s.place,()=>visit(city,sector));
    if(tab===1){
+    if(world63OwnerPlay&&sector===0){const snap=data,scope=visualReturnScope,selectedCity=city;municipalPanel({data:snap,city:selectedCity,scope,card,el,button,sync,visit,current:()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy})}
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);
