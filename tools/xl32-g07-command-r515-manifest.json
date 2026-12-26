@@ -1,0 +1,15 @@
+{
+  "source": "ea9fd78e81a3cbcd835e8d560d8bead994977434bf709865110e725ae96e9a76",
+  "output": "f451e4a697c05108e5c84a252eb9b93db79331d03972e09edf8d24f9e3760c76",
+  "host": "a5ed2c2820efc35bab4b71e4ff2e44605e97f22e3ee481316b255761f499b3de",
+  "routes": [
+    "/api/world/world63/pop-safety-command",
+    "/api/world/world63/pop-safety-command/ui",
+    "/api/world/world63/pop-safety-command/panel.js"
+  ],
+  "delta": [
+    1427298,
+    0,
+    "if([\"/api/world/world63/pop-safety-command\",\"/api/world/world63/pop-safety-command/ui\",\"/api/world/world63/pop-safety-command/panel.js\"].includes(i.pathname)){const m=await import(\"./pop-safety-command-host.mjs\");return m.fetchSafetyCommand(r,o,A2)}"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "parts": [
+    "tools/release-safety587-r515/runtime.gz.b64.part00",
+    "tools/release-safety587-r515/runtime.gz.b64.part01",
+    "tools/release-safety587-r515/runtime.gz.b64.part02",
+    "tools/release-safety587-r515/runtime.gz.b64.part03",
+    "tools/release-safety587-r515/runtime.gz.b64.part04",
+    "tools/release-safety587-r515/runtime.gz.b64.part05"
+  ],
+  "compressedBytes": 378537,
+  "compressedSHA256": "657970cbd4cf4f4e5c422b5c5ab8bb263a7999ea7a61a652631fcbf13a62c98f",
+  "runtimeSHA256": "19befa7e75df3f3e4ec982a4f43a798b6e1341800d4f9d1622ae88760abc7860",
+  "hostSHA256": "a5ed2c2820efc35bab4b71e4ff2e44605e97f22e3ee481316b255761f499b3de",
+  "host": "tools/release-safety587-r515/pop-safety-command-host.mjs",
+  "decode": "concat base64 in order; decode; gunzip"
+}
