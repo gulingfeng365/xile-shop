@@ -57,7 +57,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
    const r=await request(absoluteEndpoint.href,{...requestOptions,method:'POST',headers:{...requestOptions.headers,'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.type==='opaqueredirect'||r.status>=300&&r.status<400||r.status===0){pending=body;notice.textContent='服务器响应发生重定向或未确认；不会跟随跳转，请重试同一动作。';return null}const v=await r.json().catch(()=>null);
    if(r.status===200||r.status===202){pending=r.status===202?body:null;if(refreshAfter)await refreshState();else if(v?.ok&&v.head&&point(v.head.position)){render({...state,position:v.head});}if(body.op==='greet')notice.textContent=r.status===202?'真实互动已保存，正式状态登记尚待恢复。':v.lifeEventCommitted?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return v}
    if(r.status===401||r.status===403||r.status===404){approved=authorized=false;entry.hidden=true;dialog.close()}
-   else {if(r.status>=500)pending=body;else pending=null;notice.textContent=v?.code==='hold-required'?'服务器未补算后台时间；请继续操作，先确认原地位置。':'动作未获确认（'+(v?.code??r.status)+'）。';}
+   else {if(r.status>=500)pending=body;else pending=null;notice.textContent=v?.code==='hold-required'?'服务器未补算后台时间；请继续操作，先确认原地位置。':'动作未获确认（'+(v?.code??r.status)+'）。';if(r.status===409&&v?.code!=='hold-required')await refreshState();}
    return v;
   }catch{pending=body;notice.textContent='网络中断；不能宣称动作已完成。请重试同一动作，不生成新请求。';return null}finally{busy=false;render()}
  }
