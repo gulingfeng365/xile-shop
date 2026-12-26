@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {academicScope} from '../development/society/world63-academic-service-plan.mjs';
 
-export function academicFixture(t,campusScope=null){
+export function academicFixture(t,campusScope=null,workTemplate=null){
  const dir=mkdtempSync(join(tmpdir(),'xl32-g08-academic-')),path=join(dir,'private.sqlite');
  let sql,calls=0;
  const statements=new Map();
@@ -40,7 +40,8 @@ export function academicFixture(t,campusScope=null){
  for(const name of ['occupation-pilot-identity-d1','occupation-economy-pilot','occupation-duty-d1',
   'occupation-pilot-scene','occupation-pilot-academic','occupation-work-pilot','occupation-work-academic-pilot',
   ...(campusScope?[]:['academic-service-schema'])]){
-  sql.exec(readFileSync(new URL('../development/society/world63-'+name+'.sql',import.meta.url),'utf8'));
+  const text=readFileSync(new URL('../development/society/world63-'+name+'.sql',import.meta.url),'utf8');
+  sql.exec(campusScope&&name==='occupation-work-academic-pilot'&&workTemplate?workTemplate(text):text);
  }
  let serial=0;
  return {db,open,get sql(){return sql},get calls(){return calls},resetCalls(){calls=0},

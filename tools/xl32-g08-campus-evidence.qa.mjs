@@ -25,7 +25,8 @@ export async function verifyCampusEvidence(f,workplaces,view){
  const before=await snapshot(),r=await read();
  assert.ok(r);assert.equal(r.course.minutes,site.minutes);assert.equal(r.course.kind,site.kind);
  assert.equal(r.scene.instructor.checkIn,'campus-checkin');assert.equal(r.scene.instructor.duty,'campus-first-lesson');
- assert.equal(r.scene.learner.arrival,arrival.receiptId);assert.equal(r.scene.intervals.length,site.minutes);
+ assert.equal(r.scene.learner.arrival,arrival.receiptId);assert.equal(r.scene.intervals.length,attendance.length);
+ assert.equal(attendance.reduce((ms,v)=>ms+v.endMs-v.startMs,0),site.minutes*60000);
  assert.equal(r.scene.instructor.station,site.staff.id);assert.equal(r.scene.learner.station,site.student.id);
  assert.equal(r.grantsJob||r.grantsLicense||r.grantsExperience||r.formal||r.payable,false);
  assert.equal(r.paid,0);assert.equal(Object.isFrozen(r.scene.intervals),true);
