@@ -136,6 +136,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   }
   return result?Response.json({occupationReadout:result},{headers}):unavailable()
  }
+ if(url.searchParams.get('feed')==='occupation-public-services'){if(!ownerVisualReturn)return reply('未开放正式公共服务。',404);try{const M=await import('./world63-formal-public-service-feed.mjs');return M.readAuthorizedFormalPublicServices(env,user,authority,url)}catch{return reply('正式公共服务暂不可用。',503)}}
  if(url.searchParams.get('feed')==='municipal-duty'){if(!ownerVisualReturn)return reply('未开放正式市政岗位读取。',404);const q=municipalDutyRequest(url);if(!q)return reply('无效市政岗位查询。',400);const result=await readAuthorizedMunicipalDutyCoverage(env.XILE_DB,{uid:user,city:q.city,worldVersion:authority.world.version,processedMs:authority.world.processedMs},{},municipalDutyReadAuthority);return result?Response.json({municipalDutyCoverage:result},{headers}):unavailable();}
  const {state,version}=await readState(env.XILE_DB);
  // The D1 head can advance between authority and the batched state read.
