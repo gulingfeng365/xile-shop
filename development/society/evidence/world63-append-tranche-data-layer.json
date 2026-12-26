@@ -1,0 +1,22 @@
+{
+  "status": "isolated-candidate-unactivated",
+  "nativeSqliteInitial": {
+    "nativeSQLite": true,
+    "fullComplement": 24400000,
+    "old600k": 600000,
+    "actualNewIdentityRows": 0,
+    "activationCount": 1,
+    "invalidDirectShardRejected": 4,
+    "signedApproval": true,
+    "staleVersionRejected": true,
+    "snapshotRaceRejected": true,
+    "concurrentCAS": true,
+    "replayed": true,
+    "revokedPreserved": true,
+    "priorFixtureLegacyMembersAliasesEvents": true,
+    "elapsedMs": 5618.44291
+  },
+  "nativeD1InitialFailure": "too many terms in compound SELECT, adjusted popcount to equivalent JSON nibble table",
+  "nativeD1Final": "running; not claimed",
+  "formalProductionWrites": 0
+}
