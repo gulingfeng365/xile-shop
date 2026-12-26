@@ -4,8 +4,8 @@
 import {address,towns,shiftMs,jobAt} from '../../site/city2d-jobs.js';
 const cityValid=n=>Number.isSafeInteger(n)&&n>=0&&n<towns.length;
 const own=(s,id)=>Object.hasOwn(s.people??{},id)?s.people[id]:null;
-const generation=p=>Number.isSafeInteger(p?.generation)&&p.generation>0?p.generation:null;
-const citizen=p=>generation(p)!==null&&typeof p.cid==='string'&&p.cid.trim()===p.cid&&p.cid.length>0&&p.cid.length<=128&&!p.deceased&&!p.incident;
+const generation=p=>p?.generation==null?1:Number.isSafeInteger(p.generation)&&p.generation>0?p.generation:null;
+const citizen=p=>!!p&&generation(p)!==null&&typeof p.cid==='string'&&p.cid.trim()===p.cid&&p.cid.length>0&&p.cid.length<=128&&!p.deceased&&p.lifeStatus!=='deceased'&&!p.incident;
 const kinds=new Set(['residence-register','residence-correction','identity-copy']);
 const ops=new Set(['municipal-submit','municipal-review','municipal-withdraw']);
 export const municipalAction=a=>a?.type==='works'&&ops.has(a.op);

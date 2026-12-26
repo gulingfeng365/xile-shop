@@ -34,6 +34,7 @@ test('missing materials, stale attendance, generation change, fake role and old 
  s.people[clerk].work.last=now;s.firms[12].staff=[];assert.throws(()=>run(s,clerk,command('municipal-review',{caseId:1,revision:0}),desk));
  s.firms[12].staff=[clerk];run(s,clerk,command('municipal-review',{caseId:1,revision:0}),desk);assert.equal(municipalView(s,uid).ownCases[0].status,'returned-incomplete');
  run(s,uid,command('municipal-submit',{kind:'identity-copy'}),counter);s.people[uid].generation=2;assert.throws(()=>run(s,clerk,command('municipal-review',{caseId:2,revision:0}),desk));assert.equal(municipalView(s,uid).ownCases.length,0);
+ delete s.people[outsider].generation;assert.equal(municipalView(s,outsider).available,true);run(s,outsider,command('municipal-submit',{kind:'identity-copy'}),counter);assert.equal(municipalView(s,outsider).ownCases.length,1);
  delete s.people[outsider].cid;assert.equal(municipalView(s,outsider).available,false);assert.throws(()=>run(s,outsider,command('municipal-submit',{kind:'identity-copy'}),counter));
 });
 test('actual model action routes and persists through existing formal state storage, ordinary sandbox denied',async()=>{
