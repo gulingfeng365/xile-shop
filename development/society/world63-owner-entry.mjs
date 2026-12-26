@@ -4,7 +4,8 @@ import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-en
 import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot-entry.mjs';
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
 // legacy API alias, remote fallback, Cron, or new-player write path.
-import worker from './worker.mjs';
+import worker,{readClock} from './worker.mjs';
+import {readPresenceAuthority} from './world63-presence-authority.mjs';
 import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-auth-entry.mjs';
 import {legacyNpcRegistrationPath,world63LegacyNpcRegistration} from './world63-pop-formal-legacy-registry.mjs';
 import {generatedAdmissionOwnerPath,world63GeneratedAdmissionOwner} from './world63-pop-formal-generated-owner.mjs';
@@ -37,6 +38,16 @@ async function requireInitialized(env,user){
  const {state,version}=await readState(env.XILE_DB);
  if(version!==authority.world.version||state?.now!==authority.world.processedMs||!validWorld63(state))return unavailable();
  if(!Object.hasOwn(state.people??{},user))return reply('新角色尚未建立，未写入数据。',409);
+}
+
+async function requirePresenceInitialized(env,user){
+ const code=await readPresenceAuthority(env,user,readClock);
+ if(code==='ready')return;
+ if(code==='legacy')return requireInitialized(env,user);
+ if(code==='world-not-initialized')return reply('全国世界尚未建立，未写入数据。',409);
+ if(code==='clock-paused')return reply('世界时钟已暂停。',409);
+ if(code==='actor-not-initialized')return reply('新角色尚未建立，未写入数据。',409);
+ return unavailable();
 }
 
 export function world63OwnerEntry(files){
@@ -131,7 +142,7 @@ export function world63OwnerEntry(files){
     if(typeof user!=='string')return user;
     const manufacturingCommand=isApi?await request.clone().json().catch(()=>null):null;
     const manufacturingPresence=await captureManufacturingPresence((sql,...args)=>env.XILE_DB.prepare(sql).bind(...args),user,manufacturingCommand,true);
-    const unavailableWrite=await requireInitialized(env,user);
+    const unavailableWrite=isPresence?await requirePresenceInitialized(env,user):await requireInitialized(env,user);
     if(unavailableWrite)return unavailableWrite;
     // Transform path only, retain original Origin, Cookie, body and method.
     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
