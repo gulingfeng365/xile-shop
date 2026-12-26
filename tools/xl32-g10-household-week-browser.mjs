@@ -1,4 +1,4 @@
-// CITY_NATIONAL=1 node tools/xl32-g10-household-week-browser.mjs [--interactive]
+// CITY_NATIONAL=1 node tools/xl32-g10-household-week-browser.mjs [--interactive] [--limited]
 // Disposable Chromium contexts. No HTTP listener, remote page, cookies,
 // player data, production binding or edits to the original household host.
 import assert from 'node:assert/strict';
@@ -34,7 +34,8 @@ const html=admitted=>`<!doctype html><html lang="zh-CN" data-nation="63"><head>
 <body data-world63-owner-play="1" ${admitted?householdBodyMarker+' data-local-week="1"':''}>
 <dialog id="society" aria-label="生活"><div id="root"></div></dialog><script src="/mount.js"></script></body></html>`;
 
-export async function runWeekBrowser({interactive=false}={}){
+export async function runWeekBrowser({interactive=false,limitedFunds=false}={}){
+ assert.equal(process.env.CITY_NATIONAL,'1','请先设置 CITY_NATIONAL=1');
  const original=readFileSync(new URL('../site/city2d-society.js',import.meta.url),'utf8');
  assert.ok(integrateHouseholdHost(original).includes(householdHook));
  const compiled=await build({entryPoints:[fileURLToPath(new URL('./xl32-g10-household-week-entry.mjs',import.meta.url))],
@@ -43,7 +44,7 @@ export async function runWeekBrowser({interactive=false}={}){
  assert.equal(compiled.outputFiles.length,1);
  assert.ok(inputs.every(f=>!/(?:fixture|preview|gateway|store|trial|worker)\.mjs/.test(f)));
  const panel=Buffer.from(compiled.outputFiles[0].contents),out=interactive?null:mkdtempSync(join(tmpdir(),'xl32-g10-week-'));
- const fixture=await createHouseholdWeekTrial();
+ const fixture=await createHouseholdWeekTrial({limitedFunds});
  const errors=[],checks=[],clicks=[],requests=[];
  let browser;
  async function phone(role,width,height){
@@ -145,6 +146,19 @@ export async function runWeekBrowser({interactive=false}={}){
   return {page,ctx,ready,shot,tap,go,refresh,reload,get latest(){return latest},get last(){return last},
    lose(){losePurchase=true}};
  }
+ function report({baseline,baselinePrice,basket,end,commute,frame}){
+  const digest=input=>createHash('sha256').update(input).digest('hex');
+  const summary={formal:false,visitorAdmitted:false,limitedFunds,origin,viewports:[[320,700],[390,844]],browser:browser.version(),
+   versions:[baseline.version,end.version],clicks:clicks.length,checks:checks.length,commute,
+   wages:frame.days.map(d=>d.paidWages),spent:frame.days.map(d=>d.paidTotal),
+   days:frame.days.map(d=>d.day),stock:[baseline.stock,basket.stock,frame.stock],price:[baselinePrice,frame.price],
+   requests:requests.length,errors:errors.length,screenshots:out};
+  const files=Object.fromEntries(readdirSync(out).filter(f=>f.endsWith('.png')).sort().map(f=>[f,digest(readFileSync(join(out,f)))]));
+  const evidence={summary,steps:checks,actions:clicks,results:requests,sha256:{host:digest(original),panel:digest(panel),
+   trial:digest(readFileSync(new URL('./xl32-g10-household-week-trial.mjs',import.meta.url))),files}};
+  writeFileSync(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n',{mode:0o600,flag:'wx'});
+  console.log(JSON.stringify(summary));
+ }
  try{
   browser=await chromium.launch({headless:!interactive,executablePath:process.env.XILE_CHROMIUM??'/usr/bin/chromium',args:['--disable-gpu']});
   if(interactive){
@@ -169,8 +183,9 @@ export async function runWeekBrowser({interactive=false}={}){
   const baselinePrice=a.latest.price;
   assert.equal(a.latest.stock,2);assert.equal(baselinePrice,24);
   await a.shot('01-resident');await b.shot('02-holder');
-  const go={operation:'depart',requestId:crypto.randomUUID(),expectedVersion:a.latest.version,
-   expectedHouseholdRevision:1,expectedLifecycleRevision:0,expectedWorldMs:a.latest.worldMs};
+  const intent=(q,operation)=>({operation,requestId:crypto.randomUUID(),expectedVersion:q.version,
+   expectedHouseholdRevision:q.householdRevision,expectedLifecycleRevision:q.lifecycleRevision,expectedWorldMs:q.worldMs});
+  const go=intent(a.latest,'depart');
   const inject=(phone,r)=>phone.page.evaluate(q=>globalThis.localHouseholdAct(q),r);
   for(const field of ['actor','price','position','clock','consent'])
    assert.equal((await inject(a,{...go,[field]:1})).code,'invalid-intent');
@@ -182,11 +197,47 @@ export async function runWeekBrowser({interactive=false}={}){
   await b.refresh();await b.go('depart walk');await b.shot('04-counter');
   b.lose();await b.tap('checkout','error');
   const paidOnce=await fixture.inspect();
-  assert.equal(paidOnce.accounts[0],162);assert.equal(paidOnce.stock,1);
+  assert.equal(paidOnce.accounts[0],baseline.accounts[0]-24);assert.equal(paidOnce.stock,1);
   const paid=b.last;await fixture.reopen();await b.page.reload();await b.ready();
-  assert.equal(b.latest.meals,1);assert.deepEqual(b.latest.actions,['buyMeal','return']);
+  assert.equal(b.latest.meals,1);
   assert.equal((await inject(b,paid)).code,'stale-world');
   assert.deepEqual(await fixture.inspect(),paidOnce);
+  if(limitedFunds){
+   // The shop has food, but a second purchase would use protected funds.
+   // Never treat a prospective hire, another member's balance, or a lease
+   // approval as spendable income.
+   assert.equal(paidOnce.accounts[0],3);assert.equal(paidOnce.cash,baseline.cash+24);
+   assert.equal(b.latest.visit,'preserve-household-budget');assert.deepEqual(b.latest.actions,['return']);
+   assert.equal(b.latest.needs.food.budgetGap,3);assert.equal(b.latest.needs.food.stockGap,0);
+   assert.equal((await inject(b,intent(b.latest,'buyMeal'))).code,'action-unavailable');
+   assert.deepEqual(await fixture.inspect(),paidOnce);
+   await b.shot('05-protect-funds');
+   await b.go('return walk consume');assert.equal(b.latest.foodNeeded,3);
+   assert.deepEqual(b.latest.actions,['nextMorning']);
+   await b.go('nextMorning apply depart walk work return walk approveLease');
+   await a.refresh();await a.go('approveLease');const frame=await b.refresh();
+   assert.deepEqual(frame.days.map(d=>d.paidWages),[0,12]);
+   assert.deepEqual(frame.days.map(d=>d.paidTotal),[24,0]);
+   assert.equal(frame.days[0].sharedActivities,0);
+   const settled=await fixture.inspect();
+   assert.deepEqual(settled.accounts,[15,100,100,100]);assert.equal(settled.energy[2],70);
+   assert.equal(frame.housing.renewalReserve,54);await b.shot('06-after-wage');
+   await b.go('checkVacancy');assert.equal(b.latest.phase,'expired');
+   assert.equal(b.latest.housingStatus,'preserve-household-budget');assert.equal(b.latest.price,54);
+   assert.deepEqual(b.latest.actions,[]);assert.equal(b.latest.scene,undefined);
+   const expired=await fixture.inspect();
+   assert.deepEqual(expired.accounts,settled.accounts);
+   assert.equal((await inject(b,intent(b.latest,'rentAgain'))).code,'action-unavailable');
+   await fixture.reopen();await b.reload();await a.refresh();assert.equal(a.latest.phase,'expired');
+   assert.deepEqual(a.latest.actions,[]);
+   for(const field of ['price','housingStatus','days','scene','journey'])assert.ok(!Object.hasOwn(a.latest,field));
+   await b.shot('07-rent-blocked');
+   const end=await fixture.inspect();assert.deepEqual(end,expired);assert.deepEqual(errors,[]);
+   // Once access ends there is no later authorized household statement.
+   report({baseline,baselinePrice,basket:paidOnce,end,commute:frame.journey.walkedMetres,frame});
+   return;
+  }
+  assert.deepEqual(b.latest.actions,['buyMeal','return']);
   await b.go('buyMeal');const basket=await fixture.inspect();
   assert.equal(basket.stock,0);assert.equal(basket.accounts[0],138);assert.equal(basket.cash,baseline.cash+48);
   assert.deepEqual(basket.meals,[2,0,0,0]);await b.shot('05-sold-out');
@@ -222,6 +273,7 @@ export async function runWeekBrowser({interactive=false}={}){
   await a.go('approveLease');await b.refresh();await b.go('checkVacancy');
   assert.equal(b.latest.phase,'expired');await b.shot('11-expired');
   await a.refresh();assert.equal(a.latest.phase,'expired');assert.deepEqual(a.latest.actions,[]);
+  assert.ok(!Object.hasOwn(a.latest,'housingStatus'));
   const before=await fixture.inspect();assert.equal(before.accounts[0],150);
   await b.go('rentAgain');const rent=b.last;await fixture.reopen();await b.reload();
   assert.equal((await inject(b,rent)).code,'stale-world');
@@ -235,17 +287,7 @@ export async function runWeekBrowser({interactive=false}={}){
   await a.page.screenshot({path:join(out,'12b-receipts.png')});
   const end=await fixture.inspect();
   assert.deepEqual(end.accounts,[96,100,100,100]);assert.deepEqual(errors,[]);
-  const digest=input=>createHash('sha256').update(input).digest('hex');
-  const summary={formal:false,visitorAdmitted:false,origin,viewports:[[320,700],[390,844]],browser:browser.version(),
-   versions:[baseline.version,end.version],clicks:clicks.length,checks:checks.length,commute,
-   wages:a.latest.days.map(d=>d.paidWages),spent:a.latest.days.map(d=>d.paidTotal),
-   stock:[baseline.stock,basket.stock,a.latest.stock],price:[baselinePrice,a.latest.price],
-   requests:requests.length,errors:errors.length,screenshots:out};
-  const files=Object.fromEntries(readdirSync(out).filter(f=>f.endsWith('.png')).sort().map(f=>[f,digest(readFileSync(join(out,f)))]));
-  const evidence={summary,steps:checks,actions:clicks,results:requests,sha256:{host:digest(original),panel:digest(panel),
-   trial:digest(readFileSync(new URL('./xl32-g10-household-week-trial.mjs',import.meta.url))),files}};
-  writeFileSync(join(out,'report.json'),JSON.stringify(evidence,null,2)+'\n',{mode:0o600,flag:'wx'});
-  console.log(JSON.stringify(summary));
+  report({baseline,baselinePrice,basket,end,commute,frame:a.latest});
  }catch(e){
   console.error({screenshots:out,checks:checks.slice(-3),clicks:clicks.slice(-3),requests:requests.slice(-3),errors});
   throw e;
@@ -253,6 +295,6 @@ export async function runWeekBrowser({interactive=false}={}){
 }
 if(import.meta.main){
  const args=process.argv.slice(2);
- assert.ok(!args.length||args.length===1&&args[0]==='--interactive');
- await runWeekBrowser({interactive:args.length===1});
+ assert.ok(new Set(args).size===args.length&&args.every(v=>['--interactive','--limited'].includes(v)));
+ await runWeekBrowser({interactive:args.includes('--interactive'),limitedFunds:args.includes('--limited')});
 }

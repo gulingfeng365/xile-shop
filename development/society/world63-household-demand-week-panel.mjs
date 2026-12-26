@@ -24,6 +24,8 @@ function title(q,op){
 }
 function guide(q){
  const me=q.who==='holder',op=q.actions[0];
+ if(q.phase==='expired'&&me&&q.housingStatus==='preserve-household-budget')
+  return '原房租金为 '+money(q.price)+'，超过本人可用预算。本次未扣款，原房仍未租下。';
  if(q.phase==='expired')return me?
   (op?'原房仍空置，四人均已确认。你可以按当前报价再租七天。':'原房目前不能租住。请重新核实房源和租金。'):
   '到期后暂停进入住宅。由户主核实原房，确认付款后才可继续居住。';
@@ -41,6 +43,7 @@ function guide(q){
  if(op==='depart')return me?'家人已回家。去柜台查看今天的实际库存。':'家中有 '+q.foodNeeded+' 人需要买餐。先到店里看看。';
  if(op==='checkout')return '先为自己买一份。柜台按当前实物库存结算。';
  if(op==='buyMeal')return '自己的一份已在背包。多买一份由你付款，家人可以谢绝。';
+ if(op==='return'&&q.visit==='preserve-household-budget')return '只够买自己的一份。代购会占用生活预留，已停止追加付款。';
  if(op==='return')return '背包里有 '+q.meals+' 份餐。回到住宅后，先吃自己的一份。';
  if(op==='consume')return q.meals>1?'吃完自己的一份，剩余的餐食仍在你的背包里。':'已经到家。用餐会消耗背包里的这一份餐。';
  if(q.visit==='meal-offered')return me?'等家人答复。收下前，这份餐仍在你的背包。':'家人想送你一份餐。你可以收下或谢绝，无需付款。';
@@ -197,7 +200,7 @@ export function mountHouseholdWeek(host,{admitted=false,isActive=()=>true,read,a
     stat('餐食单价',money(q.price));stat('本人今日餐费',money(q.paidForFoodToday));
    }else{
     stat('家庭在职',q.employed+' 人');
-    stat(q.day===6?'到期预留':'本次租金',money(q.day===6?q.housing.renewalReserve:q.days.at(-1).paid.housing));
+    stat(q.day===6?'到期需预留':'本次租金',money(q.day===6?q.housing.renewalReserve:q.days.at(-1).paid.housing));
    }
    history(q);
   }

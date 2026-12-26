@@ -60,8 +60,11 @@ function workOptions(index,frame,week){
 // The two capabilities are bound in separate browser contexts. The browser
 // supplies neither a role nor a peer. Returning to a closed page never counts
 // as fresh presence in a shared action.
-export async function createHouseholdWeekTrial(){
- const t=await householdTrial({employed:false,deposit:240});
+export async function createHouseholdWeekTrial({limitedFunds=false}={}){
+ // Two fixed starting conditions for the same fixture. Never accept a
+ // deposit, asset, spending limit or profile choice from the browser.
+ assert.equal(typeof limitedFunds,'boolean');
+ const t=await householdTrial({employed:false,deposit:limitedFunds?81:240});
  let parties,lease,gate=Promise.resolve(),disposed=false;
  const live=new Map(),snapshots=new Map();
  const serial=fn=>{
@@ -95,7 +98,7 @@ export async function createHouseholdWeekTrial(){
    // No admission, address, market details, or tour of an expired home.
    const q=confirmed(await lease.view());
    assert.equal(q.occupiedByFamily,false);
-   return {data:{...head(q),who,phase:'expired',price:q.price,housingStatus:q.status,
+   return {data:{...head(q),who,phase:'expired',...(i===0?{price:q.price,housingStatus:q.status}:{}),
     actions:i===0&&q.status==='ready'?['rentAgain']:[]},rent:q};
   }
   const week=confirmed(await readHouseholdWeek(context,owner));
