@@ -1,0 +1,25 @@
+{
+  "base": "95b2fe19887e80a08249f58d3aafa1b3c934da1bfa78b80d6fc455d01d66ebc5",
+  "target": "7a003d6a53c22150f658bcd2a455dca7b5ebece90bc4de77f058d071e6902f1a",
+  "editedCount": 61,
+  "files": [
+    {
+      "name": "part00.json",
+      "bytes": 326914,
+      "sha": "c60e94c657ed2c14ac0fb7eaa99f565b1d27d07c8d54b90e08fef1b1670d8664",
+      "count": 32
+    },
+    {
+      "name": "part01.json",
+      "bytes": 341542,
+      "sha": "9748d034706dd46228ff3f5a1ac1f5a1c3c1e3ca65755b33fae2ef6d5905ff51",
+      "count": 9
+    },
+    {
+      "name": "part02.json",
+      "bytes": 91879,
+      "sha": "d54f50e0f98043bb9e7c8119c063937b090e3948c2c20bfa264856d446e9ff22",
+      "count": 20
+    }
+  ]
+}
