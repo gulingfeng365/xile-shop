@@ -5,7 +5,10 @@ import {presence} from './presence.mjs';
 import worker,{processWorld} from './worker.mjs';
 import {act,advance,create} from './model.mjs';
 import {hobbies,favorite} from '../../site/city2d-leisure.js';
-import {identity,second,day} from '../../site/city2d-routine.js';
+import {identity,locate,second,day} from '../../site/city2d-routine.js';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {blocker} from '../../site/city2d-geometry.js';
 
 const spot={x:160,y:200,room:'street'};
 test('Local invitations respect consent, exact room, fresh presence and the invitation timestamp',async t=>{
@@ -45,7 +48,20 @@ test('Local invitations respect consent, exact room, fresh presence and the invi
 });
 test('Neighbors have stable interests and remember the project beyond chat',()=>{
  const s=create(3600000),resident='ginkgo-0',index=favorite(identity(resident).seed);
- const play=(op,i=index)=>act(s,'a',{type:'outing',op,index:i,resident},null,spot);
+ const map=expand(region(simulate(0)),0,()=>{});
+ // Work and street positions differ between the small and national maps.
+ // Re-sample the resident at the current clock after the activity ends.
+ const beside=()=>{
+  const {x,y,room}=locate(map,identity(resident),s.now,[],s.routines);
+  assert.equal(room,'street');
+  const point=[[-22,0],[22,0],[0,-22],[0,22]].map(([dx,dy])=>({x:x+dx,y:y+dy,room}))
+   .find(p=>!blocker(room,p.x,p.y,map,true));
+  assert.ok(point,'expected a walkable spot beside the resident');
+  return point;
+ };
+ const play=(op,i=index,where=beside())=>act(s,'a',{type:'outing',op,index:i,resident},null,where);
+ const far=beside();
+ assert.throws(()=>play('hobby',index,{...far,x:far.x+520}),/走远/);
  assert.throws(()=>play('hobby',(index+1)%8),/爱好/);
  play('hobby');
  const me=s.people.a;

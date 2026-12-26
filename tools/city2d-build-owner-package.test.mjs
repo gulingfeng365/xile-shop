@@ -1,3 +1,6 @@
+import {activeHousing,matchesHomeAddress} from '../site/city2d-housing-return.js';
+import {apartment,wards} from '../site/city2d-atlas.js';
+import {verifyHousingFinder} from './city2d-team5-finder.mjs';
 import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +25,7 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  assert.doesNotMatch(page,/data-build\s*=\s*["']sandbox["']|trial_id|TRIAL_DEPOSIT/i);
  assert.match(page,/\/world63-assets\/city2d\.js\?v=/);
  assert.match(main,/findMapDestination/);
- assert.match(main,/regionalBus\.requestFinder\(world,normalized\)/);
+ verifyHousingFinder(main);
  assert.match(main,/findOwnedVehicle/);
  assert.doesNotMatch(main,/^\s*import\s+[^()\n]+['"][^'"]*\/city2d-home-interior\.js/m,
   'the home editor may not become a required initial map module');
@@ -46,14 +49,13 @@ test('official bundle keeps the old map usable without a lease or home endpoint'
  assert.match(lazy,/await loadAsset\(/);
  const code=span('function officialHomeBinding(','function sameOfficialHome(')+lazy+'\nreturn loadOfficialHomeBuild;';
  const ordinary={exit:[420,490],service:[420,250]},ordinaryArt={kind:'existing'};
- const roomId='door-acceptance',unit=7,city=2;
- const apartment=u=>{assert.equal(u,unit);return {id:roomId,city}};
+ const unit=7,{id:roomId,city}=apartment(unit);
  let requestCount=0,imports=0,changes=0;
  const state={tick:19,paused:false,trafficClock:{worldMs:19*14400000,paused:false},me:{}};
  const society={live:()=>true,sessionRejected:()=>false,tradeSnapshot:()=>state,visualReturnScope:()=>'b'.repeat(64)};
  const ctx={
   world63OwnerPlay:true,indoor:()=>true,floor:1,inStore:()=>false,inMetro:()=>false,inDetention:()=>false,
-  society,wards:{[unit]:true},apartment,homeLeaseTiming,here:()=>roomId,roomKey:()=>roomId+':1',room:ordinary,document:{hidden:false},
+  society,wards,apartment,homeLeaseTiming,activeHousing,matchesHomeAddress,here:()=>roomId,roomKey:()=>roomId+':1',room:ordinary,document:{hidden:false},
   path:[],paused:()=>false,officialHomeRead:null,
   sameOfficialHome:()=>true,applyOfficialHome:()=>{changes++;return true},
   loadAsset:async spec=>{imports++;assert.match(spec,/^\.\/city2d-home-interior\.js\?v=/);
