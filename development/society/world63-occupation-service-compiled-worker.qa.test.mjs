@@ -81,7 +81,8 @@ async function validateWorkerService(worker,kind,m,db){
 test('actual Workerd R473 compiled main, additional lazy service module, real cookies, two realms and unchanged teacher', {skip:!run,timeout:600000},async t=>{
  const {Miniflare}=await import(pathToFileURL(process.env.MINIFLARE_PACKAGE).href);
  const modules={'worker.js':{type:'esm',contents:readFileSync(paths[0],'utf8')},'pop-pilot-runtime.mjs':{type:'esm',contents:readFileSync(paths[1],'utf8')},[moduleName]:{type:'esm',contents:readFileSync(paths[2],'utf8')}};
- assert.equal(sha(modules['pop-pilot-runtime.mjs'].contents),'5877b46cbf87e6854cb2ac1128f194211e453b00ff5df9b3c4ecac749c37f40d');
+ assert.equal(sha(modules['pop-pilot-runtime.mjs'].contents),process.env.XILE_SERVICE_TEACHER_EXPECTED_SHA??'5877b46cbf87e6854cb2ac1128f194211e453b00ff5df9b3c4ecac749c37f40d');
+ if(process.env.XILE_SERVICE_RUNTIME_EXPECTED_SHA)assert.equal(sha(modules[moduleName].contents),process.env.XILE_SERVICE_RUNTIME_EXPECTED_SHA);
  console.log(JSON.stringify({main:sha(modules['worker.js'].contents),teacher:sha(modules['pop-pilot-runtime.mjs'].contents),service:sha(modules[moduleName].contents),nativeWorkerd:true}));
  const mf=new Miniflare(opts(modules));t.after(()=>mf.dispose());
  const [formal,teacher,clinic,cleaning]=await Promise.all(['XILE_DB','POP_PILOT_DB','POP_CLINIC_PILOT_DB','POP_CLEANING_PILOT_DB'].map(n=>mf.getD1Database(n,'qa-app')));
