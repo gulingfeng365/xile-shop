@@ -11,7 +11,7 @@ import {readUnifiedGeneratedAdmission,unifiedGeneratedAdmissionAuthority} from '
 import {readFormalC38Bridge,ensureC38GeneratedMember,c38IdentityLifecycleAuthority} from './world63-c38-formal-allocation-owner.mjs';
 import {identityBridgeAuthority} from './world63-c38-identity-bridge.mjs';
 import {ageFromC38Birth} from './world63-c38-origin-identity-read.mjs';
-import {readFormalPopMember,formalPopEventProofDescriptor,appendFormalPopEvent,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
+import {readFormalPopMember,formalPopEventProofDescriptor,appendFormalPopEvent,prepareFormalPopEventCommit,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
 import {readClock} from './worker.mjs';
 import {runAutonomousNpcJobChoices,autonomousNpcJobAuthority} from './world63-formal-autonomous-job-controller.mjs';
 import {readFormalJobChoice,formalJobReadAuthority} from './world63-formal-job-choice-owner.mjs';
@@ -119,18 +119,48 @@ async function actorDecision(env,p,c,hist){
  try{await db.prepare('INSERT INTO world63_formal_entry_actor_decisions VALUES('+values.map(()=>'?').join(',')+')').bind(...values).run()}catch{}
  return await get(db,'SELECT * FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=?',p.scopeHash,p.j.ordinal)
 }
-async function issueEvent(env,p,c,m,kind,data,decisionId){
- const db=env.XILE_DB,requestId=kind+':'+await hash([c.actorId,decisionId]),proofId='entry-proof:'+await hash([requestId,c.h.version,m.overlayRevision]);
- const prior=await get(db,'SELECT request_id FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND request_id=?',p.x.epochId,p.x.epochAt,requestId);if(prior)return {ok:true,replayed:true,member:await readFormalPopMember(db,{...p.x,ordinal:p.j.ordinal},formalPopDurableAuthority)};
- const ev={epochId:p.x.epochId,epochAt:p.x.epochAt,ordinal:p.j.ordinal,populationReference:m.populationReference,cid:m.registeredCid,generation:1,requestId,proofId,expectedRevision:m.overlayRevision,worldMs:c.w.now,worldVersion:c.h.version,type:kind,data};
- const d=await formalPopEventProofDescriptor(ev,formalPopDurableAuthority);if(!d)return fail('event-descriptor');
- try{await db.prepare(`INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain)
- SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=? AND cid=? AND post_receipt=?)
- AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)
- AND EXISTS(SELECT 1 FROM society_entities WHERE kind='firms' AND entity_id=? AND revision=? AND json_extract(body,'$.cash')>=?)
- ON CONFLICT(epoch_id,epoch_at,proof_id) DO NOTHING`).bind(d.epochId,d.epochAt,d.proofId,d.kind,d.ordinal,d.cid,d.generation,d.expectedRevision,d.worldVersion,d.payloadHash,d.authorityDomain,p.scopeHash,p.j.ordinal,m.registeredCid,c.postId,c.h.version,c.w.now,p.j.firmKey,c.frow.revision,c.job.pay).run()}catch{}
- return appendFormalPopEvent(db,ev,formalPopDurableAuthority)
+// Domain proof and canonical event are inserted in one guarded D1 batch.
+// A missing/changed business guard forces NOT NULL violation on the event;
+// this also prevents a stale existing proof from bypassing the business CAS.
+// No new trigger or weaker version semantics.
+async function commitEntryPreparedEvent(db,ev,m,guard,guardArgs){
+ const prepared=await prepareFormalPopEventCommit(ev,m,formalPopDurableAuthority);if(!prepared)return fail('event-descriptor');
+ const d=prepared.descriptor,args=prepared.eventArgs,proofArgs=[d.epochId,d.epochAt,d.proofId,d.kind,d.ordinal,d.cid,d.generation,d.expectedRevision,d.worldVersion,d.payloadHash,d.authorityDomain];
+ let attempted=false;
+ try{
+  attempted=true;
+  await db.batch([
+   db.prepare(`INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain)
+    SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${guard} ON CONFLICT(epoch_id,epoch_at,proof_id) DO NOTHING`).bind(...proofArgs,...guardArgs),
+   db.prepare(`INSERT INTO society_pop_events(epoch_id,epoch_at,ordinal,cid,generation,request_id,proof_id,event_type,world_version,world_ms,expected_revision,revision,payload_json,payload_hash,prior_state_hash,next_state_json,next_state_hash)
+    VALUES(CASE WHEN ${guard} THEN ? ELSE NULL END,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(...guardArgs,...args)
+  ])
+ }catch{}
+ // Confirm exact durable receipt. An ambiguous transport failure cannot
+ // trigger a second append. Existing prior request may have completed.
+ try{
+  const r=await get(db,'SELECT ordinal,cid,generation,event_type,proof_id,payload_hash,revision FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND request_id=?',ev.epochId,ev.epochAt,ev.requestId);
+  if(!r||r.ordinal!==ev.ordinal||r.cid!==ev.cid||r.generation!==ev.generation||r.event_type!==ev.type||r.proof_id!==ev.proofId||r.payload_hash!==d.payloadHash||r.revision!==ev.expectedRevision+1)return fail('event-cas-or-proof-conflict');
+  const member=await readFormalPopMember(db,ev,formalPopDurableAuthority);if(!member)return fail('event-current-state-unverified');
+  return {ok:true,member,revision:r.revision,writes:attempted?null:0}
+ }catch{return fail('event-receipt-unavailable')}
 }
+export async function issueFormalEntryEvent(env,p,c,m,kind,data,decisionId,authority){
+ if(authority!==formalEntryEmployerAuthority||!['life-state','appointment'].includes(kind))return fail('owner-authority-required');
+ const db=env.XILE_DB,requestId=kind+':'+await hash([c.actorId,decisionId]),proofId='entry-proof:'+await hash([requestId,c.h.version,m.overlayRevision]);
+ const ev={epochId:p.x.epochId,epochAt:p.x.epochAt,ordinal:p.j.ordinal,populationReference:m.populationReference,cid:m.registeredCid,generation:1,requestId,proofId,expectedRevision:m.overlayRevision,worldMs:c.w.now,worldVersion:c.h.version,type:kind,data};
+ let guard=`EXISTS(SELECT 1 FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=? AND cid=? AND post_receipt=? AND actor_receipt=?)
+ AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)
+ AND EXISTS(SELECT 1 FROM society_entities WHERE kind='firms' AND entity_id=? AND revision=? AND body=? AND json_extract(body,'$.cash')>=?)`;
+ const gate=[p.scopeHash,p.j.ordinal,m.registeredCid,c.postId,c.actorId,c.h.version,c.w.now,p.j.firmKey,c.frow.revision,c.frow.body,c.job.pay];
+ if(kind==='appointment'){
+  guard+=` AND EXISTS(SELECT 1 FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND cid=? AND generation=1 AND request_id=? AND post_receipt=? AND outcome='candidate-selected' AND member_revision=? AND firm_key=? AND employer_id=? AND site_id=? AND role_key='base:0' AND shift_start=? AND shift_end=? AND wage_quote=?)`;
+  gate.push(p.x.epochId,p.x.epochAt,p.j.ordinal,m.registeredCid,decisionId,c.postId,m.overlayRevision,p.j.firmKey,c.employerId,c.station.id,p.j.shiftStart,p.j.shiftEnd,c.job.pay)
+ }else if(decisionId!==c.actorId)return fail('actor-activation-receipt-unverified');
+ return commitEntryPreparedEvent(db,ev,m,guard,gate)
+}
+const issueEvent=(env,p,c,m,kind,data,decisionId)=>issueFormalEntryEvent(env,p,c,m,kind,data,decisionId,formalEntryEmployerAuthority);
+
 // An already committed candidate is a durable business decision. Global
 // tick versions are execution fences, not the identity of that decision.
 async function selectedRow(db,p,c){
@@ -235,9 +265,11 @@ export async function closeFormalEntryAppointment(env,ordinal,authority){
   const prior=await get(db,'SELECT 1 ok FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND request_id=?',p.x.epochId,p.x.epochAt,requestId);
   if(prior?.ok===1)return {ok:true,replayed:true,contractClosed:true,authorizesPay:false};
   if(m.current?.occupation?.assignmentId!==assignmentId||m.current?.attendance?.duty==='on-duty')return fail('unrelated-assignment-or-actual-duty-owner-required');
-  const proofId='entry-leave-proof:'+await hash([requestId,h.version,m.overlayRevision]),ev={epochId:p.x.epochId,epochAt:p.x.epochAt,ordinal,populationReference:m.populationReference,cid:m.registeredCid,generation:1,requestId,proofId,expectedRevision:m.overlayRevision,worldMs:w.now,worldVersion:h.version,type:'leave',data:{assignmentId}},desc=await formalPopEventProofDescriptor(ev,formalPopDurableAuthority);
-  if(!desc)return fail('leave-proof-invalid');try{await db.prepare("INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=? AND cid=? AND post_receipt=?) AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')>=?) ON CONFLICT(epoch_id,epoch_at,proof_id) DO NOTHING").bind(desc.epochId,desc.epochAt,desc.proofId,desc.kind,desc.ordinal,desc.cid,desc.generation,desc.expectedRevision,desc.worldVersion,desc.payloadHash,desc.authorityDomain,p.scopeHash,ordinal,m.registeredCid,d.post_receipt,h.version,j.shiftEnd).run()}catch{}
-  const event=await appendFormalPopEvent(db,ev,formalPopDurableAuthority);return event.ok?{ok:true,contractClosed:true,authorizesPay:false}:fail('contract-close-recoverable')
+  const proofId='entry-leave-proof:'+await hash([requestId,h.version,m.overlayRevision]),ev={epochId:p.x.epochId,epochAt:p.x.epochAt,ordinal,populationReference:m.populationReference,cid:m.registeredCid,generation:1,requestId,proofId,expectedRevision:m.overlayRevision,worldMs:w.now,worldVersion:h.version,type:'leave',data:{assignmentId}};
+  const guard=`EXISTS(SELECT 1 FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=? AND cid=? AND post_receipt=? AND actor_receipt=?)
+    AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')>=?)
+    AND EXISTS(SELECT 1 FROM society_entities WHERE kind='firms' AND entity_id=? AND revision=? AND body=?)`;
+  const event=await commitEntryPreparedEvent(db,ev,m,guard,[p.scopeHash,ordinal,m.registeredCid,d.post_receipt,d.actor_receipt,h.version,j.shiftEnd,j.firmKey,frow.revision,frow.body]);return event.ok?{ok:true,contractClosed:true,authorizesPay:false}:fail('contract-close-recoverable');
  }catch{return fail('contract-close-source-unavailable')}
 }
 
