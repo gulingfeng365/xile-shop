@@ -1,9 +1,11 @@
 // Bounded actions from the shift owner. Never simulates a timer, updates
 // a local position or resumes a previous HTTP command after a page reload.
-const endpoint = '/api/world/world63/pop-safety-shifts';
+const aidStage = {preparing:'准备值勤',site:'到达指定门口','pending-intake':'等待接警','pending-request':'已接警',
+  requested:'待分队长批准',approved:'已获支援许可',withdrawn:'已撤回应援',deployed:'应援中',returning:'已结案，返岗中',returned:'已归队'};
 const hhmm = total => String(Math.floor(total/60)).padStart(2,'0') + ':' + String(total%60).padStart(2,'0');
 const display = t => new Date(t + 8 * 3600000).toISOString().slice(11,19);
 const text = {
+  'request-aid':'接警员申请支援','approve-aid':'分队长批准支援','withdraw-aid':'接警员撤回申请',
   'shift-apply':'申请岗位','shift-start':'从家出发','shift-commute':'继续通勤','shift-wait':'在岗等候开班',
   'shift-check-in':'工位签到','reporter-walk':'居民出门','call-help':'居民求助','call-property':'报告财物纠纷',
   'call-hazard':'报告现场险情','intake-call':'登记来电','relay-call':'移交现场任务','review-call':'核查来电',
@@ -22,7 +24,9 @@ function workerStatus(p) {
   if (!p.checkedInAt) return '待签到';
   return v.room === 'street' ? '在现场' : '在岗';
 }
-export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fetch} = {}) {
+export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fetch, mutualAid = false} = {}) {
+  const aid = mutualAid === true;
+  const endpoint = aid ? '/api/world/world63/pop-safety-aid' : '/api/world/world63/pop-safety-shifts';
   if (admitted !== true || !host?.ownerDocument || typeof fetcher !== 'function') return null;
   const add = (parent, tag, value) => {
     const el = host.ownerDocument.createElement(tag);
@@ -31,8 +35,8 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
     return el;
   };
   const root = add(host,'article');
-  root.setAttribute('aria-label','云埠警务交接班');
-  add(root,'h3','云埠市警察局 · 轮班');
+  root.setAttribute('aria-label',aid ? '云埠同城应援' : '云埠警务交接班');
+  add(root,'h3',aid ? '云埠市警察局 · 同城应援' : '云埠市警察局 · 轮班');
   add(root,'small','合成居民 · 独立时钟 · 正式存档不受影响');
   const status = add(root,'p','正在读取勤务记录…'), staff = add(root,'div'), call = add(root,'div');
   status.setAttribute('role','status');
@@ -43,7 +47,8 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
   let busy = false, closed = false;
   function render(s) {
     if (!s?.ok || !s.synthetic || s.formal !== false || s.clock !== 'private-discrete-test-clock' ||
-        s.staff?.length !== 4 || !Array.isArray(s.capabilities)) throw Error('unverified-shift');
+        s.staff?.length !== 4 || !Array.isArray(s.capabilities) ||
+        (aid ? !Object.hasOwn(aidStage,s.aid?.status) : !!s.aid)) throw Error('unverified-shift');
     staff.replaceChildren();
     call.replaceChildren();
     controls.replaceChildren();
@@ -54,6 +59,17 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
       add(staff,'strong',hhmm(start) + ' – ' + hhmm(start + members[0].durationMinutes) +
         '　巡查 ' + s.patrols[group] + ' 次');
       add(staff,'p',members.map(p => p.role + ' ' + workerStatus(p)).join(' · '));
+    }
+    if (aid) {
+      const a = s.aid;
+      add(call,'strong',a.from + ' → ' + a.to + ' · ' + aidStage[a.status]);
+      add(call,'p','指定地点为' + a.place + '门外，' + display(a.starts) + ' 至 ' + display(a.ends) + '。');
+      add(call,'p','在岗留守 ' + a.retained + ' 人 · 外派 ' + a.active + ' / ' + a.limit +
+        ' 人 · 外派时至少留守 ' + a.minimumReserve + ' 人');
+      if (a.visit) add(call,'p','报案人步行 ' + a.visit.metres.toFixed(1) + ' 米 · ' +
+        (a.doorVerified ? '已核实门牌' : '前往指定门口'));
+      if (a.attempt) add(call,'p','第 ' + a.attempt + ' 次申请 · ' + display(a.requestedAt) +
+        (a.approvedAt ? ' 分队长已批准' : '') + (a.withdrawnAt ? ' · 已撤回' : ''));
     }
     if (s.call) {
       const c = s.call, state = c.resolvedAt ? '已结案' : c.arrivedAt ? '已到场' : c.departedAt ? '出警途中' :
@@ -70,7 +86,8 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
       if (!Object.hasOwn(text,op)) continue;
       const prefix = op.startsWith('shift-') ? s.rosterRole : op === 'intake-call' || op === 'relay-call' ?
         s.operator : op === 'dispatch-call' || op === 'review-call' ? s.responder : '';
-      const b = add(controls,'button',(prefix ? prefix + ' · ' : '') + text[op]);
+      const label = aid && op === 'reporter-walk' ? '居民前往指定门口' : text[op];
+      const b = add(controls,'button',(prefix ? prefix + ' · ' : '') + label);
       b.type = 'button';
       b.style.minHeight = '44px';
       b.dataset.shiftAction = op;

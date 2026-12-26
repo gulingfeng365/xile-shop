@@ -5,7 +5,7 @@ import {pilotSceneAdvance, pilotScenePath, stepMs} from './world63-occupation-pi
 import {readLocalResidentEvidence} from './world63-occupation-local-identity.mjs';
 import {city, deny, districtId, reporter} from './world63-public-safety-authority.mjs';
 import {matchShiftScope, shiftScope, unitId} from './world63-public-safety-shift-authority.mjs';
-import {commitShift, createShiftPilot, priorShift, projectShift, readShiftFrame}
+import {applyShiftRoster, commitShift, priorShift, projectShift, readShiftFrame}
   from './world63-public-safety-shifts.mjs';
 import {shiftPosition, stepShift} from './world63-public-safety-shift-operations.mjs';
 import {readAgreement} from './world63-public-safety-aid-authority.mjs';
@@ -161,7 +161,6 @@ function project(f, replayed = false) {
 }
 export function createMutualAid(db,scope,api) {
   if (!matchShiftScope(scope)) throw TypeError('approved four-seat authority required');
-  const owner = createShiftPilot(db,shiftScope,api);
   async function read() {
     try {
       const f = await readShiftFrame(db,shiftScope,api);
@@ -184,7 +183,7 @@ export function createMutualAid(db,scope,api) {
     if (q.selection !== f.selection) return deny('snapshot-changed');
     if (!project(f).capabilities.includes(op)) return deny('action-unavailable');
     if (op.startsWith('shift-')) {
-      const result = await owner.action(op,q);
+      const result = await applyShiftRoster(f,shiftScope,op,q.requestId);
       return result.ok ? view(result.replayed) : result;
     }
     try {

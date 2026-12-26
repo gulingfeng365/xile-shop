@@ -39,7 +39,10 @@ export const districtDispatch = db => createSafetyDispatch(db,shiftScope,v2);
 `;
 const aidEntry = `
 import {createMutualAid} from './world63-public-safety-mutual-aid.mjs';
+import {createProtectedAid} from './world63-public-safety-aid-gateway.mjs';
+export {aidPath,aidPage} from './world63-public-safety-aid-gateway.mjs';
 export const aidOwner = (db,scope) => createMutualAid(db,scope,v2);
+export const protectedAid = options => createProtectedAid(options,v2);
 `;
 const aidSeedEntry = `
 import {bootstrapAid, approvedAidBootstrap} from './world63-public-safety-aid-authority.mjs';

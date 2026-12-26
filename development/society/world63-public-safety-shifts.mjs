@@ -172,6 +172,17 @@ async function save(f, op, id, {elapsed, actor, reference, point}) {
     actor?.signed?.request_id ?? null, reference ?? null, feet ? JSON.stringify(feet) : null,
     epoch, raw.revision, raw.body, epoch, ...marks.map(k => h[k]), epoch, f.staff.filter(p => p.signed).length);
 }
+// The shift and mutual-aid owners already read a consistent frame. Use that
+// frame for the next approved roster action instead of fetching it twice.
+export async function applyShiftRoster(f,scope,op,requestId) {
+  const next = rosterStep(f);
+  if (!matchShiftScope(scope) || !next || next.op !== op) return deny('roster-action-unavailable');
+  const input = {selection:next.who.job.localId,requestId};
+  const result = op === 'shift-apply' ? await f.owners.coordinator.seekWork(f.db,scope,input)
+    : await f.owners.scene[sceneActions[op]](input);
+  return result.ok ? {ok:true,replayed:result.replayed === true || result.replay === true}
+    : deny(result.reason ?? result.code ?? 'shift-action-rejected');
+}
 export function createShiftPilot(db, scope, api) {
   if (!matchShiftScope(scope)) throw TypeError('independent v2 shift scope required');
   const readFrame = () => readShiftFrame(db, scope, api);
@@ -189,13 +200,9 @@ export function createShiftPilot(db, scope, api) {
     if (old) return old.op === op ? project(f,true) : deny('request-conflict');
     if (q.selection !== f.selection) return deny('snapshot-changed');
     if (!project(f).capabilities.includes(op)) return deny('action-unavailable');
-    const next = rosterStep(f);
-    if (op === next?.op) {
-      const input = {selection: next.who.job.localId, requestId: q.requestId};
-      const result = op === 'shift-apply' ? await f.owners.coordinator.seekWork(db, scope, input)
-        : await f.owners.scene[sceneActions[op]](input);
-      if (!result.ok) return deny(result.reason ?? result.code ?? 'shift-action-rejected');
-      return latest(result.replayed === true || result.replay === true);
+    if (op.startsWith('shift-')) {
+      const result = await applyShiftRoster(f,scope,op,q.requestId);
+      return result.ok ? latest(result.replayed) : result;
     }
     let transition;
     try { transition = await stepShift(f, op, q.requestId); }
