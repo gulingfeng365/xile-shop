@@ -1,0 +1,50 @@
+{
+  "status": "unapproved-capacity-only",
+  "nativeSQLiteInitial": {
+    "nativeSQLite": true,
+    "oldBits": 600000,
+    "newBits": 24400000,
+    "tail": 0,
+    "intervalOverlaps": 0,
+    "oldJsonBytes": 751880,
+    "newJsonBytes": 757425,
+    "hexBytes": 6250258,
+    "blobBytes": 3125129,
+    "maxRowBytes": 1025164,
+    "shards": 296,
+    "queriesPerMode": 1480,
+    "metrics": {
+      "blob": {
+        "queries": 1480,
+        "elapsedMs": 181.415508,
+        "qps": 8158.0677215,
+        "cpuMs": 211.307
+      },
+      "hex": {
+        "queries": 1480,
+        "elapsedMs": 206.95511,
+        "qps": 7151.3092863,
+        "cpuMs": 204.677
+      },
+      "intervals": {
+        "queries": 1480,
+        "elapsedMs": 752.829437,
+        "qps": 1965.9167498,
+        "cpuMs": 749.891
+      }
+    },
+    "physicalBytes": 11292672,
+    "actualFormalWrites": 0,
+    "proposalOnly": true
+  },
+  "nativeOptimized": {
+    "passed": true,
+    "queriesEach": 1480,
+    "blobQps": 6449.529261,
+    "hexQps": 3839.440224,
+    "intervalQps": 1401.742215,
+    "index": "ordinal_first index no temporary ORDER BY",
+    "actualFormalWrites": 0
+  },
+  "nativeWorkerdD1": "running; not yet verified"
+}
