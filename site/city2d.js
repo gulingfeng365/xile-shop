@@ -7623,7 +7623,7 @@ let travelEpoch=0;
 function invalidateTravel(){travelEpoch++}
 // Default-off dedicated pilot. No ordinary player sees the entry until the
 // same-origin protected gateway proves the exact scoped pilot identity.
-if(world63OwnerPlay)cabPilotMap=installCabPilotMap({travel:$('travel'),
+if(world63OwnerPlay&&document.body.hasAttribute('data-world63-cab-pilot'))cabPilotMap=installCabPilotMap({travel:$('travel'),
  scope:()=>visualScope&&visualScope===society?.visualReturnScope()?visualScope:null,
  clock:()=>{const c=society?.tradeSnapshot()?.trafficClock,motion=society?.trafficTime();return c&&Number.isFinite(motion)?{...c,motionMs:Math.floor(motion)}:null},
  feet:()=>canPlanAtFeet()?[x,y]:null,

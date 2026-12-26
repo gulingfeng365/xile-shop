@@ -37,7 +37,7 @@ async function requireInitialized(env,user){
 export function world63OwnerEntry(files){
  const pilot=createTrialCity2OccupationPilotGateway({authorize:authorizeWorld63});
  const ak47=ownerAk47Display();
- const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
+ const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true,ownerCabPilot:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
