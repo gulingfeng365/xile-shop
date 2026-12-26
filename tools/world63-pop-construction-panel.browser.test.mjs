@@ -1,0 +1,26 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {fileURLToPath,pathToFileURL} from 'node:url';import {build} from 'esbuild';import {Miniflare} from 'miniflare';
+import {realm,constructionSchema,maintenancePilot} from '../development/society/world63-pop-construction-floor.mjs';
+test('protected construction browser panel actual gateway and D1',async t=>{
+const {chromium}=await import(process.env.PLAYWRIGHT_PACKAGE?pathToFileURL(process.env.PLAYWRIGHT_PACKAGE).href:'playwright');
+const module=n=>fileURLToPath(new URL('../development/society/'+n,import.meta.url));
+const entry=`import {multiServiceGateway} from ${JSON.stringify(module('world63-pop-multi-service-gateway.mjs'))};import {maintenancePilot} from ${JSON.stringify(module('world63-pop-construction-floor.mjs'))};const handler=multiServiceGateway({authorize:req=>({'fixture=worker':'construction-worker-qa','fixture=inspector':'construction-inspector-qa'})[req.headers.get('cookie')],owners:{construction:maintenancePilot}});export default {fetch(req,env){return handler(req,env)}};`;
+const script=(await build({stdin:{contents:entry,resolveDir:fileURLToPath(new URL('..',import.meta.url)),sourcefile:'construction-browser.mjs'},bundle:true,write:false,format:'esm',platform:'browser',define:{'globalThis.process':JSON.stringify({env:{CITY_NATIONAL:'1'}})}})).outputFiles[0].text;
+const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},modules:true,script,compatibilityDate:'2025-04-01',d1Databases:{POP_CONSTRUCTION_PILOT_DB:'browser-only-construction',XILE_DB:'formal-canary'},bindings:{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_POP_MULTI_CONSTRUCTION_ACTIVE:'isolated-nonplayer-v1',WORLD63_POP_MULTI_CONSTRUCTION_WORKER_UID:'construction-worker-qa',WORLD63_POP_MULTI_CONSTRUCTION_INSPECTOR_UID:'construction-inspector-qa'}});t.after(()=>mf.dispose());
+const db=await mf.getD1Database('POP_CONSTRUCTION_PILOT_DB'),formal=await mf.getD1Database('XILE_DB');await db.batch(constructionSchema.split(';').filter(Boolean).map(q=>db.prepare(q)));await db.prepare('INSERT INTO construction_pilot_marker VALUES(?,?)').bind(realm,'isolated-nonplayer-v1').run();await formal.prepare('CREATE TABLE users(id TEXT)').run();await formal.prepare('INSERT INTO users VALUES(?)').bind('canary').run();assert.ok((await maintenancePilot(db).initialize()).ok);
+const origin=String(await mf.ready).replace(/\/$/,'');const url=origin+'/api/world/world63/pop-multi-service/construction/ui',browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',headless:true});t.after(()=>browser.close());
+const anonymous=await browser.newPage();assert.equal((await anonymous.goto(url)).status(),404);await anonymous.close();
+const p={};for(const k of ["worker","inspector"]){const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await ctx.addCookies([{name:'fixture',value:k,url:origin}]);p[k]=await ctx.newPage()}
+ const open=async p=>{assert.equal((await p.goto(url)).status(),200);await p.locator('output').filter({hasText:'服务器状态已读取'}).waitFor();};
+ const sel=(a,c)=>'[data-pop-action="'+a+'"]'+(c?'[data-pop-choice="'+c+'"]':'');
+ const act=async(p,a,c)=>{const btn=p.locator(sel(a,c));await btn.waitFor();const pending=p.waitForResponse(res=>res.request().method()==='POST');await btn.click();const response=await pending;assert.equal(response.status(),200);await p.locator('output').filter({hasText:'服务器已记录'}).waitFor();await p.waitForFunction(()=>!document.querySelector('section').inert);};
+ async function walk(p,a){for(let i=0;i<80;i++){if(await p.locator(sel(a)).count()===0)return;await act(p,a)}throw Error('walk limit')}
+ async function update(p){await p.getByRole('button',{name:'刷新',exact:true}).click();await p.locator('output').filter({hasText:'服务器状态已读取'}).waitFor();}
+
+await open(p.worker);assert.equal(await p.worker.locator(sel('assign','trainingFloorA')).count(),0);await walk(p.worker,'walk');await act(p.worker,'sign-in');
+await open(p.inspector);assert.equal(await p.inspector.locator(sel('lay','trainingFloorA')).count(),0);await walk(p.inspector,'walk');await act(p.inspector,'sign-in');const job='trainingFloorA';await act(p.inspector,'assign',job);
+await update(p.worker);await act(p.worker,'clear',job);await act(p.worker,'prepare',job);for(let i=0;i<3;i++)await act(p.worker,'lay',job);
+await update(p.inspector);await act(p.inspector,'inspect',job);await open(p.inspector);assert.match(await p.inspector.locator('pre').innerText(),/已验收/);assert.match(await p.inspector.locator('pre').innerText(),/合成成本 14 联邦币/);
+for(const page of Object.values(p)){for(const [w,h] of [[390,844],[844,390],[768,1024],[1440,900]]){await page.setViewportSize({width:w,height:h});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}}
+const v=await maintenancePilot(db).get();assert.equal(v.materialsUsedCost,14);assert.equal(v.records.length,7);assert.equal(v.jobs.trainingFloorA.stage,'accepted');assert.equal((await formal.prepare('SELECT id FROM users').first()).id,'canary');t.diagnostic(JSON.stringify({actualChromium:true,nativeWorkerd:true,sector:'construction',roles:2,viewports:4,formalWrites:0}));
+});
+
