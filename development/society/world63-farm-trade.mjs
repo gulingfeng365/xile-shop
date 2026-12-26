@@ -8,6 +8,8 @@ export const farmAction=a=>a?.type==='produce'&&actions.includes(a.op);
 
 // Only a server-controlled rollout setting can enable trading.
 export async function farmAllowed(env,user){
+ // Session and existing-character scope are checked by the national Worker.
+ if(env.XILE_FARM_ACCESS==="formal-role-v1")return typeof user==="string"&&user.trim().length>0;
  const expected=env.XILE_FARM_PILOT_SHA256;
  if(!user||typeof user!=='string'||typeof expected!=='string'||!(/^[a-f0-9]{64}$/).test(expected))return false;
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('xile-farm-v1:'+user));
