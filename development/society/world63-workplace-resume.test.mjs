@@ -45,7 +45,7 @@ test('cold and warm reload return only the recorded public venue after a valid s
 test('wrong entrance, floor, blocked foot, closed lot and incompatible map fail closed',()=>{
   const saved=pose(workplaceSpace(world,post(0,2).id)),opts=options(world);
   const call=(o,p)=>resumeWorkplace({...saved,...o},{...opts,...p});
-  for(const bad of [{floor:2},{floor:1.5},{x:100,y:160},{x:NaN},{streetX:NaN},{streetY:-1},
+  for(const bad of [{floor:3},{floor:1.5},{x:100,y:160},{x:NaN},{streetX:NaN},{streetY:-1},
     {streetX:0},{locationId:post(1,2).id},{locationId:'post-63-2'}])assert.equal(call(bad),null);
   assert.equal(call({}, {walkable:()=>false}),null);
   assert.equal(call({}, {map:{...world,venues:new Map()}}),null);
@@ -87,7 +87,7 @@ test('directory uses actual room actions and rejects occupied, stale or employee
   assert.equal(roomDirectory({...scene,points:{...points,exit:[1,1]}}),null);
   const fire=workplaceSpace(world,post(0,2).id);
   const fireScene=roomDirectory({...scene,room:fire.room,lot:world.venues.get(fire.plotId)});
-  assert.deepEqual(fireScene.targets.map(t=>t.key),['service','exit']);
+  assert.deepEqual(fireScene.targets.map(t=>t.key),['service','stairs','exit']);
 });
 
 test('client hook refuses double insertion and leaves movement and pose writers unchanged',()=>{
