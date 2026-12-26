@@ -1,0 +1,112 @@
+[
+  {
+    "district": "YD-XL-XLC-NW",
+    "source": "YD-XL-XLC/satellite/0003",
+    "name": "南湾区卫星城1",
+    "point": [
+      344.899856,
+      356.34666
+    ],
+    "i": 9854,
+    "j": 11878
+  },
+  {
+    "district": "YD-JH-01-D04",
+    "source": "YD-JH-01/satellite/0002",
+    "name": "芦花区卫星城1",
+    "point": [
+      517.049541,
+      361.040812
+    ],
+    "i": 14772,
+    "j": 12034
+  },
+  {
+    "district": "YD-HT-01-D06",
+    "source": "YD-HT-01/satellite/0001",
+    "name": "滨晓区卫星城1",
+    "point": [
+      305.843008,
+      59.275896
+    ],
+    "i": 8738,
+    "j": 1975
+  },
+  {
+    "district": "YD-XL2-01-D02",
+    "source": "YD-XL2-01/satellite/0002",
+    "name": "沙丘区卫星城1",
+    "point": [
+      247.54768,
+      456.384131
+    ],
+    "i": 7072,
+    "j": 15213
+  },
+  {
+    "district": "YD-CG-01-D05",
+    "source": "YD-CG-01/satellite/0004",
+    "name": "白晨区卫星城2",
+    "point": [
+      523.689968,
+      107.834933
+    ],
+    "i": 14962,
+    "j": 3594
+  },
+  {
+    "district": "YD-FY-01-D05",
+    "source": "YD-FY-01/satellite/0001",
+    "name": "禾港区卫星城1",
+    "point": [
+      409.269261,
+      529.365258
+    ],
+    "i": 11693,
+    "j": 17645
+  },
+  {
+    "district": "YD-QL-01-D05",
+    "source": "YD-QL-01/satellite/0001",
+    "name": "晴坡区卫星城1",
+    "point": [
+      184.494983,
+      237.548135
+    ],
+    "i": 5271,
+    "j": 7918
+  },
+  {
+    "district": "YD-YJ-01-D03",
+    "source": "YD-YJ-01/satellite/0001",
+    "name": "青澳区卫星城1",
+    "point": [
+      67.552414,
+      112.807353
+    ],
+    "i": 1930,
+    "j": 3760
+  },
+  {
+    "district": "YD-YL-01-D06",
+    "source": "YD-YL-01/satellite/0001",
+    "name": "鹤桥区卫星城1",
+    "point": [
+      366.140592,
+      191.817269
+    ],
+    "i": 10461,
+    "j": 6393
+  },
+  {
+    "district": "YD-SY-01-D05",
+    "source": "YD-SY-01/satellite/0001",
+    "name": "雪园区卫星城1",
+    "point": [
+      154.712563,
+      400.66175
+    ],
+    "i": 4420,
+    "j": 13355
+  }
+]
