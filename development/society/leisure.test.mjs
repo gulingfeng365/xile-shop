@@ -5,10 +5,17 @@ import {presence} from './presence.mjs';
 import worker,{processWorld} from './worker.mjs';
 import {act,advance,create} from './model.mjs';
 import {hobbies,favorite} from '../../site/city2d-leisure.js';
-import {identity,second,day} from '../../site/city2d-routine.js';
+import {identity,locate,second,day} from '../../site/city2d-routine.js';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {blocker} from '../../site/city2d-geometry.js';
 
 const spot={x:160,y:200,room:'street'};
 test('Local invitations respect consent, exact room, fresh presence and the invitation timestamp',async t=>{
+ // The Worker checks peer freshness against wall time, independently of
+ // the activity deadline. CPU time spent preparing the world is not a tick.
+ let wall=Date.now();
+ t.mock.method(Date,'now',()=>wall);
  const env=sandbox();t.after(()=>env.db.close());
  let now=3600000;
  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50});
@@ -29,6 +36,11 @@ test('Local invitations respect consent, exact room, fresh presence and the invi
  await assert.rejects(send(b,'join',0,invite),/附近/);
  await ping(b,{...spot,room:'shop:1'});
  await assert.rejects(send(b,'join',0,invite),/附近/);
+ wall+=3500;
+ await ping(b);
+ await assert.rejects(send(b,'join',0,invite),/附近/);
+ await ping(a);
+ wall+=3499;
  await ping(b);
  await assert.rejects(send(b,'join',0,{alias,until:1}),/切换/);
  await send(b,'join',0,invite);
@@ -45,7 +57,20 @@ test('Local invitations respect consent, exact room, fresh presence and the invi
 });
 test('Neighbors have stable interests and remember the project beyond chat',()=>{
  const s=create(3600000),resident='ginkgo-0',index=favorite(identity(resident).seed);
- const play=(op,i=index)=>act(s,'a',{type:'outing',op,index:i,resident},null,spot);
+ const map=expand(region(simulate(0)),0,()=>{});
+ // Work and street positions differ between the small and national maps.
+ // Re-sample the resident at the current clock after the activity ends.
+ const beside=()=>{
+  const {x,y,room}=locate(map,identity(resident),s.now,[],s.routines);
+  assert.equal(room,'street');
+  const point=[[-22,0],[22,0],[0,-22],[0,22]].map(([dx,dy])=>({x:x+dx,y:y+dy,room}))
+   .find(p=>!blocker(room,p.x,p.y,map,true));
+  assert.ok(point,'expected a walkable spot beside the resident');
+  return point;
+ };
+ const play=(op,i=index,where=beside())=>act(s,'a',{type:'outing',op,index:i,resident},null,where);
+ const far=beside();
+ assert.throws(()=>play('hobby',index,{...far,x:far.x+520}),/走远/);
  assert.throws(()=>play('hobby',(index+1)%8),/爱好/);
  play('hobby');
  const me=s.people.a;
@@ -68,6 +93,8 @@ test('Eight interests, a bounded diary and daily progression without currency in
 });
 
 test('the host chooses an actual project, and joining after local midnight records the same project',async t=>{
+ const wall=Date.now();
+ t.mock.method(Date,'now',()=>wall);
  const env=sandbox();t.after(()=>env.db.close());
  let now=10*day-28800000-10000;
  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50,paused:false});

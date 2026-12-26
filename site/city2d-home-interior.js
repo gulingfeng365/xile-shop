@@ -1,6 +1,8 @@
-import {catalog,validate,walk,rect} from './city2d-build-model.js';
+import {catalog,generate,validate,walk,rect} from './city2d-build-model.js';
 import {homeFootPoints,homeStops} from './city2d-build-access.js';
 import {paintHome} from './city2d-build-art.js';
+import {matchesHomeAddress} from './city2d-housing-return.js';
+import {confirmAtPlace} from './city2d-leisure.js';
 import {editHome} from './city2d-build-editor.js';
 export {prepareHomeEditorStyle} from './city2d-build-editor.js';
 
@@ -10,6 +12,7 @@ const actions=Object.freeze({sofa:'坐下',chair:'坐下',bed:'躺下休息',lam
 export const editStop=Object.freeze([470,490,'住宅装修','调整现有家具和饰面']);
 const token=/^[a-f0-9]{64}$/;
 const layoutToken=/^[A-Za-z0-9_-]{32,128}$/;
+const furnitureKeys=new Set(['id','kind','x','y','r','stored']);
 export function homeDraftPrefix(binding,layoutScope){
  return ['xile.home-build',binding.scope,layoutScope,binding.unit].join('.')+'.'
 }
@@ -25,22 +28,24 @@ export function discardHomeDrafts(binding,layoutScope){
 
 /** Local UI gating only. The server derives the current official unit again. */
 export function localHomeLease({scope,lease,tick,plotId,room},apartment){
- if(typeof scope!=='string'||!token.test(scope)||!Number.isSafeInteger(tick)||
+ if(typeof scope!=='string'||!token.test(scope)||!Number.isSafeInteger(tick)||tick<0||
     !Number.isSafeInteger(lease?.unit)||lease.unit<0||!Number.isSafeInteger(lease?.city)||
     !Number.isSafeInteger(lease?.until)||lease.until<=tick)return null;
- const home=apartment(lease.unit);
- if(!home||home.city!==lease.city||home.id!==plotId||room!==home.id+':1')return null;
+ let home;
+ try{home=apartment(lease.unit)}catch{return null}
+ const floor=lease.floor??1;
+ if(!matchesHomeAddress(home,lease,floor)||home.id!==plotId||room!==home.id+':'+floor)return null;
  return {scope,unit:room,city:home.city,until:lease.until}
 }
 export const sameHome=(a,b)=>!!a&&!!b&&a.scope===b.scope&&a.unit===b.unit&&a.city===b.city&&a.until===b.until;
 
-function pointsFor(stops){
- return [stops.exit,stops.service,stops.stairs,editStop].filter(Boolean).map(([x,y])=>[x,y])
+function portalsFor(stops){
+ return [stops.exit,stops.service,stops.stairs,editStop].filter(Boolean)
 }
 export function usableHome(plan,ordinary){
  const invalid=validate(plan);
  if(invalid)return {error:invalid};
- const points=homeFootPoints(plan),portals=pointsFor(ordinary);
+ const points=homeFootPoints(plan),portals=portalsFor(ordinary);
  if(portals.some(([x,y])=>!walk(plan,x,y)||!points.some(([u,v])=>Math.hypot(u-x,v-y)<=7)))
   return {error:'请保留出口、楼梯、值班台和装修位置的通道'};
  const stops=homeStops(plan,portals,points);
@@ -49,19 +54,22 @@ export function usableHome(plan,ordinary){
 }
 /** Free-placement allowlist: preserve furniture IDs, kinds, walls and labels. */
 export function freeHomeChange(base,next,ordinary){
+ if(!Array.isArray(next?.items)||next.items.length!==base.items.length||
+    !Array.isArray(next.walls)||next.walls.length!==base.walls.length||
+    Object.keys(next).some(k=>!Object.hasOwn(base,k))||
+    next.items.some(item=>!item||Object.keys(item).some(k=>!furnitureKeys.has(k)))||
+    JSON.stringify(next.walls)!==JSON.stringify(base.walls)||JSON.stringify(next.labels)!==JSON.stringify(base.labels))
+  return '目前只可调整现有家具和免费饰面';
  const invalid=usableHome(next,ordinary).error;
  if(invalid)return invalid;
  const before=new Map(base.items.map(i=>[i.id,i.kind]));
  const still=next.items.length===before.size&&next.items.every(i=>before.get(i.id)===i.kind);
- const walls=p=>p.walls.map(w=>[w.id,w.x,w.y,w.length,w.vertical,w.door]).sort((a,b)=>a[0].localeCompare(b[0]));
- const labels=p=>Object.entries(p.labels).sort(([a],[b])=>a.localeCompare(b));
- return still&&JSON.stringify(walls(base))===JSON.stringify(walls(next))&&JSON.stringify(labels(base))===JSON.stringify(labels(next))
-  ?'':'目前只可调整现有家具和免费饰面'
+ return still?'':'目前只可调整现有家具和免费饰面'
 }
 export function readHome(data,binding,ordinary){
- if(!data||data.unit!==binding?.unit||data.city!==binding?.city||data.canEdit!==true||typeof data.layoutScope!=='string'||!layoutToken.test(data.layoutScope)||
+ if(!data||!binding||data.unit!==binding.unit||data.city!==binding.city||data.canEdit!==true||typeof data.layoutScope!=='string'||!layoutToken.test(data.layoutScope)||
     !Number.isSafeInteger(data.revision)||data.revision<0)return null;
- return usableHome(data.plan,ordinary).error?null:{
+ return freeHomeChange(generate(binding.unit),data.plan,ordinary)?null:{
   unit:data.unit,city:data.city,revision:data.revision,plan:data.plan,canEdit:true,layoutScope:data.layoutScope
  }
 }
@@ -73,6 +81,53 @@ export async function fetchHomeInterior(binding,ordinary,fetcher=fetch){
  if(!data)throw new Error('住宅房间、租约或布局不匹配');
  return data
 }
+// 沿用现有休息与地图背包指令。打开面板不消耗物品，体力变化由服务端确认。
+function dailyUse(kind,ui){
+ const {society,modal,title,body,actions,button,visit,clearInput}=ui;
+ const data=society.tradeSnapshot(),me=data?.me;
+ if(!me||data.paused!==false||!ui.current())return '当前无法使用，请稍后再试。';
+ const resting=kind==='bed',whole=me.bag?.[6]||0,parts=me.servings||0;
+ const canRest=d=>!d.me.work&&!d.me.assignment&&!d.me.tram&&d.me.rested!==d.tick&&d.me.energy<100;
+ const options=[];
+ let line='体力 '+me.energy+' / 100';
+ if(resting){
+  if(canRest(data)){
+   line+='。每班可以在家休息一次。';
+   options.push(confirmAtPlace(ui,'休息 · 体力 +'+Math.min(100-me.energy,30),{type:'rest'},canRest,
+    (_,result)=>result.me.rested===result.tick))
+  }else line+=me.energy>=100?'。体力已满。':me.rested===data.tick?'。本班已休息过。':'。请先结束当前工作。'
+ }else{
+  line+='\n地图背包 · 营养餐 '+whole+' 份 · 分餐 '+parts+' 份';
+  if(!whole&&!parts)line+='\n可到面包房购买营养餐。';
+  else if(me.energy>=100)line+='\n体力已满。';
+  else{
+   if(whole)options.push(confirmAtPlace(ui,'吃一整份营养餐 · +'+Math.min(100-me.energy,35),
+    {type:'eat'},d=>d.me.energy<100&&d.me.bag?.[6]===whole,
+    (_,result)=>result.me.bag?.[6]===whole-1));
+   if(parts)options.push(confirmAtPlace(ui,'吃一份分餐 · +'+Math.min(100-me.energy,parts%2?18:17),
+    {type:'eatServing'},d=>d.me.energy<100&&d.me.servings===parts,
+    (_,result)=>result.me.servings===parts-1))
+  }
+ }
+ title.textContent=resting?'卧室 · 休息':'餐桌 · 用餐';
+ body.textContent=line;visit.hidden=true;
+ actions.replaceChildren(...options,button('离开',()=>modal.close()));
+ clearInput();modal.showModal()
+}
+
+function paintTelevision(c,item,time){
+ const [x,y,w,h]=rect(item);
+ c.save();c.translate(x+w/2,y+h/2);c.rotate(item.r*Math.PI/2);c.translate(-26,-8);
+ c.beginPath();c.rect(5,-5,42,11);c.clip();
+ c.fillStyle='#90cee1';c.fillRect(5,-5,42,11);
+ c.fillStyle='#fff6b6';c.beginPath();c.arc(37,-2,3,0,Math.PI*2);c.fill();
+ for(const [color,speed,base] of [['#57839c',120,1],['#27586b',60,4]]){
+  c.fillStyle=color;c.beginPath();c.moveTo(5,6);
+  for(let u=5;u<=47;u+=2)c.lineTo(u,base+Math.sin((u+time/speed)*.31)*1.7);
+  c.lineTo(47,6);c.fill()
+ }
+ c.restore()
+}
 export function homeInterior(snapshot,ordinary){
  const art=document.createElement('canvas');art.width=840;art.height=560;
  const ctx=art.getContext('2d'),{plan}=snapshot,places=usableHome(plan,ordinary).stops;
@@ -83,27 +138,56 @@ export function homeInterior(snapshot,ordinary){
   items.set(k,item);stops[k]=[...spot,catalog[item.kind].name,actions[item.kind],rect(item)]
  }
  paintHome(ctx,plan);
- let active=null,stationary=null;
- return {art,stops,snapshot,canWalk:(x,y)=>walk(plan,x,y),near(x,y){
+ let active=null,stationary=null,watered=null;
+ function near(x,y){
+  if(!walk(plan,x,y))return;
   // Stops are assigned unique reachable feet. For a confirmed home choose
   // the nearest of them, not the first key in the shared interaction radius.
   let key,best=29;
   for(const [id,[u,v]] of Object.entries(stops)){
    const gap=Math.hypot(u-x,v-y);
-   if(gap<best){key=id;best=gap}
+   if(gap<best&&walk(plan,(x+u)/2,(y+v)/2)){key=id;best=gap}
   }
   return key
- },use(key,x,y){
-  const item=items.get(key);if(!item)return;
+ }
+ function still(x,y){
+  if(active&&(x!==stationary[0]||y!==stationary[1])){active=null;stationary=null}
+  return active
+ }
+ return {art,stops,snapshot,canWalk:(x,y)=>walk(plan,x,y),near,
+ seated(x,y){return !!still(x,y)&&['chair','sofa'].includes(active.kind)},
+ use(key,x,y,ui){
+  const item=items.get(key);if(!item||near(x,y)!==key)return;
+  if(ui&&(item.kind==='bed'||item.kind==='table'))return dailyUse(item.kind,ui);
   if(item.kind==='lamp'){
    if(off.has(item.id))off.delete(item.id);else off.add(item.id);
    paintHome(ctx,plan,off);return off.has(item.id)?'关灯了':'开灯了'
   }
+  if(item.kind==='plant'){
+   if(watered)return '这盆花已经浇过水了';
+   watered={item,start:performance.now()};return '浇好水了，花开了'
+  }
   if(active===item){active=null;stationary=null;return '结束使用'}
   active=item;stationary=[x,y];return actions[item.kind]+' · 移动可结束'
- },drawUse(c,x,y){
-  if(!active)return;
-  if(x!==stationary[0]||y!==stationary[1]){active=null;stationary=null;return}
+ },drawUse(c,x,y,time=performance.now()){
+  if(watered){
+   const {item,start}=watered;
+   const [u,v]=rect(item),elapsed=time-start;
+   c.save();c.translate(u+12,v+7);
+   if(elapsed<1100){
+    c.fillStyle='#73cddf';
+    for(let i=0;i<4;i++)c.fillRect(i*5-8,(elapsed/26+i*6)%22-24,3,5)
+   }else{
+    c.fillStyle='#ffb6bb';
+    for(let i=0;i<5;i++){
+     c.rotate(Math.PI*.4);c.beginPath();c.arc(4,0,3,0,Math.PI*2);c.fill()
+    }
+    c.fillStyle='#ffdf7a';c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fill()
+   }
+   c.restore()
+  }
+  if(!still(x,y))return;
+  if(active.kind==='tv')paintTelevision(c,active,time);
   const [u,v,w]=rect(active);c.save();c.fillStyle='#19463e';c.textAlign='center';
   c.font='bold 15px sans-serif';c.fillText(actions[active.kind]+'中',u+w/2,v-18);c.restore()
  }}
@@ -111,6 +195,8 @@ export function homeInterior(snapshot,ordinary){
 export function openHomeEditor(snapshot,binding,ordinary,title,canUse,onSave){
  return editHome(snapshot,onSave,{
   title,endpoint:homeBuildEndpoint,headers:homeBuildHeaders,
+  portals:portalsFor(ordinary).map(p=>[p[0],p[1],
+   p===editStop?'装修':p===ordinary.service?'值班台':p[2]??(p===ordinary.exit?'出口':'楼梯')]),
   draftPrefix:homeDraftPrefix(binding,snapshot.layoutScope),paint:paintHome,
   purgeDrafts:()=>discardHomeDrafts(binding,snapshot.layoutScope),
   async checkScope(){
@@ -118,9 +204,17 @@ export function openHomeEditor(snapshot,binding,ordinary,title,canUse,onSave){
    return fresh.layoutScope===snapshot.layoutScope
   },
   canUse,validate:plan=>freeHomeChange(snapshot.plan,plan,ordinary),
-  readReply(value){
+  readReply(value,submitted){
    const saved=readHome(value,binding,ordinary);
-   return saved&&saved.layoutScope===snapshot.layoutScope&&saved.revision>snapshot.revision&&!freeHomeChange(snapshot.plan,saved.plan,ordinary)?saved:null
+   if(!saved||saved.layoutScope!==snapshot.layoutScope||saved.revision!==snapshot.revision+1)return null;
+   const {plan}=saved;
+   if(['ceiling','paper','floor'].some(k=>plan[k]!==submitted[k]))return null;
+   // 服务端会按原清单顺序恢复家具，核对时按原件编号比对。
+   for(const item of plan.items){
+    const requested=submitted.items.find(i=>i.id===item.id);
+    if(!requested||Object.keys(item).some(k=>item[k]!==requested[k]))return null
+   }
+   return saved
   }
  })
 }

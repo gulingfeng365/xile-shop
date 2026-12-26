@@ -6,6 +6,7 @@ process.env.CITY_NATIONAL='1';
 const {region,simulate,width,originY}=await import('../site/city2d-region.js');
 const {expand}=await import('../site/city2d-roam.js');
 const {apartment,wards}=await import('../site/city2d-atlas.js');
+const {activeHousing}=await import('../site/city2d-housing-return.js');
 const {coreX,coreY}=await import('../site/city2d-grid.js');
 const {blocker,streetStops}=await import('../site/city2d-geometry.js');
 const {pedestrianRoadPlace}=await import('../site/city2d-streets.js');
@@ -27,15 +28,19 @@ const runExit=({id,tile},{prior=null,bound=true,open=walkable,floor=1,tick=5}={}
   inStore:()=>false,inMetro:()=>false,inDetention:()=>false,here:()=>id,roomKey:()=>id+':'+floor,
   society:{live:()=>false,sessionRejected:()=>false,visualReturnScope:()=>bound?scope:null,
    tradeSnapshot:()=>({tick,me:{lease:{city:0,unit:0,until:30}}})},apartment,wards,
-  street:tile.stops,world,rentalEntryFoot:prior,walkable:open,pedestrianRoadPlace,rentalDoorAccess});
-test('unit zero preserves the actual physical door approach or a valid equivalent, never the lamp-pole center',()=>{
- const {home,tile,door,plan}=apartmentAt(0),{id}=home,prior={id,scope,point:[7903393,8332908]};
- assert.equal(blocker('street',door[0],door[1],world,true),'metal');
+  street:tile.stops,world,rentalEntryFoot:prior,walkable:open,pedestrianRoadPlace,rentalDoorAccess,activeHousing});
+test('杏花苑出口保留本人原落脚点，遮挡时另找可站立的门前位置',()=>{
+ const {home,tile,door,plan}=apartmentAt(0),{id}=home,prior={id,scope,point:[door[0]-12,door[1]+4]};
+ assert.ok(walkable(...door));assert.ok(walkable(...prior.point));assert.notDeepEqual(prior.point,plan().point);
  assert.deepEqual(runExit({id,tile},{prior}),prior.point);
  assert.deepEqual(runExit({id,tile}),plan().point);
  assert.deepEqual(runExit({id,tile},{prior:{...prior,id:'another-room'}}),plan().point);
  assert.deepEqual(runExit({id,tile},{prior:{...prior,scope:'c'.repeat(64)}}),plan().point);
- assert.deepEqual(runExit({id,tile},{prior:{...prior,point:door}}),plan().point);
+ assert.deepEqual(runExit({id,tile},{prior:{...prior,point:door}}),door.slice(0,2));
+ const open=(x,y)=>walkable(x,y)&&Math.hypot(x-door[0],y-door[1])>10;
+ const safe=runExit({id,tile},{prior:{...prior,point:door},open});
+ assert.ok(open(...safe));assert.equal(streetPlace(...safe),null);
+ assert.ok(Math.hypot(safe[0]-door[0],safe[1]-door[1])<29);
 });
 test('the actual lease exit returns to the same usable location for all surveyed formal apartment doors',()=>{
  for(let n=0;n<wards.length;n++){

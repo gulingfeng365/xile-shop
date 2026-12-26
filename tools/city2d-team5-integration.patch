@@ -1,0 +1,208 @@
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -71,7 +71,7 @@
+ import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
+ import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
+ import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+-import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
++import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js';
+ import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
+ import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js';
+ import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js';
+@@ -98,7 +98,7 @@
+ let cab,perspective,trainRide,passage,drawingLandscape=false;
+ const policeMotion=createPoliceMotionTracker();
+ const exterior=()=>trainRide&&!canvas.dataset.cabin;
+-import {restoreResidentialLot,corridorLabel} from './city2d-housing-return.js';
++import {restoreResidentialLot,corridorLabel,activeHousing,matchesHomeAddress,homeReturnFeet,housingNotice} from './city2d-housing-return.js';
+ import {residentialUnits} from './city2d-residential-units.js';
+ import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
+ import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
+@@ -1098,8 +1098,10 @@
+   if(officialHomeBuild&&officialHomeBuild.room===room){
+    if(k==='home-build-edit'){editOfficialHome();return}
+    if(k.startsWith('home-furn-')){
+-    if(!sameOfficialHome(officialHomeBuild.binding))return;
+-    const hint=officialHomeBuild.view.use(k,x,y);
++    const home=officialHomeBuild;
++    const ui=placeSession(k,()=>officialHomeBuild===home&&sameOfficialHome(home.binding));
++    if(!ui.current())return;
++    const hint=home.view.use(k,x,y,ui);
+     if(hint){tell(hint);lastPaint=''}
+     return
+    }
+@@ -1869,6 +1871,8 @@
+       if(d<.01){path.shift();continue}
+       const s=Math.min(m,d,fast.active?2:4);
+       const u=x+(i-x)*s/d,v=y+(j-y)*s/d;
++      // 室内走完一个网格点后，余量可能小到坐标不变。下一帧再走，实际位移仍逐步检查碰撞。
++      if(u===x&&v===y&&indoor())break;
+       const x0=x,y0=y;
+       if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v))steer(u-x,v-y);
+       m-=s;
+@@ -3040,7 +3044,8 @@
+    const facing=aimFace|| (shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1);
+    if(armory.aimAngle)canvas.dataset.aimAngle=String(armory.aimAngle()??'');
+    const [u,v,bounce]=paintOffset({x,y},ownHit);
+-   const seated=!bounce&&!item&&!!benchPosture.active(benchScope(),x,y,benchOnFoot());
++   const seated=!bounce&&!item&&(!!benchPosture.active(benchScope(),x,y,benchOnFoot())||
++    !!officialHomeBuild&&officialHomeBuild.room===room&&officialHomeBuild.view.seated(x,y));
+    const pose=data?.me?.combatKnockdown?{downed:true}:seated?{seated:true}:bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
+    figure(ctx,u,v-(!seated&&!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
+     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
+@@ -3707,6 +3712,8 @@
+    if(district)lastSafeStreet={x:saved.streetX,y:saved.streetY};
+    enterFloor(lot,saved.floor||1);
+    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
++   else if(lot.use==='residential'&&officialHomeRead?.ordinary===room&&officialHomeRead.lot===lot)
++    officialHomeRead.returnPose=saved;
+    lastPaint='';visualChanged=true;destinations();refresh();
+    return true;
+   }
+@@ -4219,10 +4226,6 @@
+  }
+  modal.showModal()
+ }
+-function activeHousing(data){
+- const title=data?.me?.homeTitle;
+- return title&&title.serial===data.me.homeRevision?{...title,until:'owner-'+title.serial}:data?.me?.lease
+-}
+ function officialHomeBinding(){
+  if(!world63OwnerPlay||!indoor()||inStore()||inMetro()||inDetention()||
+     society?.live()!==true||society.sessionRejected())return null;
+@@ -4231,7 +4234,7 @@
+     !Number.isInteger(lease?.unit)||!wards[lease.unit]||floor!==(lease.floor??1)||
+     (!data.me.homeTitle&&homeLeaseTiming(data)?.active!==true))return null;
+  const address=apartment(lease.unit),key=address.id+':'+floor;
+- return here()===address.id&&roomKey()===key&&address.city===lease.city?{unit:key,city:address.city,scope,until:lease.until}:null
++ return here()===address.id&&roomKey()===key&&matchesHomeAddress(address,lease,floor)?{unit:key,city:address.city,scope,until:lease.until}:null
+ }
+ function officialRentalExit(){
+  if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
+@@ -4261,6 +4264,7 @@
+  gone.module.discardHomeDrafts(gone.binding,gone.view.snapshot.layoutScope);
+  if(gone.room!==room)return;
+  const dialog=$('atelier');if(dialog?.open)dialog.close();
++ if(modal.open)modal.close();
+  path=[];nav='';room=gone.ordinary;roomArt=gone.ordinaryArt;
+  if(!walkable(x,y,1)){[x,y]=room.exit}
+  for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+@@ -4270,7 +4274,9 @@
+  if(!sameOfficialHome(ctx.binding)||ctx.room!==room)return false;
+  const view=ctx.module.homeInterior(data,ctx.ordinary);
+  path=[];nav='';room=view.stops;roomArt=view.art;
+- officialHomeBuild={...ctx,room,view};
++ const feet=ctx.returnPose&&homeReturnFeet(ctx.returnPose,view,x,y);
++ if(feet)[x,y]=feet;
++ officialHomeBuild={...ctx,room,view,returnPose:null};
+  if(!view.canWalk(x,y))[x,y]=room.exit;
+  for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+  destinations();refresh();lastPaint='';
+@@ -4288,6 +4294,7 @@
+  const current=()=>officialHomeRead===read&&room===ordinary&&sameOfficialHome(read.binding);
+  const ready=()=>{
+   if(!current())return false;
++  if(path.length)read.returnPose=null;
+   if(!document.hidden&&!path.length&&!paused())return true;
+   // A finished reply is never kept while movement/UI is active. Recheck
+   // the original room/lease at a quiet frame and make one fresh GET instead.
+@@ -4301,7 +4308,7 @@
+    if(!ready())return false;
+    try{
+     const data=await adapter.fetchHomeInterior(read.binding,ordinary);
+-    return ready()&&applyOfficialHome(data,{module:adapter,binding:read.binding,room:ordinary,ordinary,ordinaryArt,title:lot.name})
++    return ready()&&applyOfficialHome(data,{module:adapter,binding:read.binding,room:ordinary,ordinary,ordinaryArt,title:lot.name,returnPose:read.returnPose})
+    }catch(e){if(![403,409].includes(e.status))return false}
+   }
+  }catch{}
+@@ -4325,7 +4332,7 @@
+   if(!ready){tell('装修界面暂未载入，请再试一次。');return}
+   clearInput();
+   current.module.openHomeEditor(current.view.snapshot,current.binding,current.ordinary,current.title,active,data=>{
+-   if(active()&&applyOfficialHome(data,current))tell('租住公寓的室内布局已保存')
++   if(active()&&applyOfficialHome(data,current))tell('公寓的室内布局已保存')
+   })
+  };
+  void current.module.prepareHomeEditorStyle().then(finish,()=>finish(false));
+@@ -4476,6 +4483,14 @@
+   sunnyMallFloor(world.venues.get(here()),floor)&&!document.hidden&&walkable(x,y)&&
+   Math.hypot(x-sunnyShowcase.x,y-sunnyShowcase.y)<=radius?{room:roomKey(),scope}:null;
+ }
++function placeSession(stop,match){
++ const origin=room,key=roomKey(),scope=society.visualReturnScope();
++ return {room:key,society,online,modal,button,tell,clearInput,
++  title:$('title'),body:$('body'),actions:$('rides'),visit:$('visit'),
++  current:()=>world63OwnerPlay&&scope&&scope===society.visualReturnScope()&&society.live()&&
++   !society.sessionRejected()&&!document.hidden&&!paused(false,modal)&&!path.length&&
++   room===origin&&roomKey()===key&&near()===stop&&match()}
++}
+ function openSunnyShowcase(){
+  const context=sunnyContext(sunnyShowcase.front);
+  if(!context||near()!=='mall-showcase'){tell('请走近展柜再查看。');return}
+@@ -4493,7 +4508,35 @@
+   setSunnyShowcaseLit(next);modal.close();
+   tell(next?'展柜灯已点亮。约 15 秒后或走开展柜时会自动熄灭。':'展柜灯已关闭。');
+  }));
++ const ui=placeSession('mall-showcase',()=>!!sunnyContext(sunnyShowcase.front));
++ addVenueActivity(ui,'showcase','晴日商场');
+  clearInput();modal.showModal();
++}
++function addHousingDesk(lot){
++ if(!world63OwnerPlay||lot.use!=='residential')return;
++ const ui=placeSession('service',()=>here()===lot.plotId);
++ if(!ui.current())return;
++ const notice=housingNotice(lot,floor,society.tradeSnapshot());
++ if(notice){
++  ui.body.append('\n'+notice.line);
++  if(notice.up&&room.stairs)ui.actions.append(button('步行去'+room.stairs[2]+' · 住处在 '+notice.up+' 楼',()=>{
++   if(!ui.current())return;
++   modal.close();plan('stairs')
++  }));
++  ui.actions.append(button('市集 · 查看公寓租售',()=>{
++   if(!ui.current())return;
++   modal.close();society.open(notice.city,9,undefined,5)
++  }))
++ }
++ if(!officialHomeBuild&&officialHomeBinding()){
++  ui.actions.append(button('读取公寓装修',()=>{
++   if(!ui.current()||officialHomeBuild||!officialHomeBinding())return;
++   const seed=room,art=roomArt,n=floor;modal.close();
++   void loadOfficialHomeBuild(lot,n,seed,art).then(ok=>{
++    if(!ok&&room===seed&&officialHomeBinding())tell('正式公寓布局暂未同步，请稍后在值班台重试。')
++   })
++  }))
++ }
+ }
+ function desk(){
+   const lot=world.venues.get(here());
+@@ -4544,23 +4587,21 @@
+      $('body').textContent='园丁送来一束花。回到街上可以送给朋友。'
+     }))
+    }
+-   modal.showModal();return
++   addHousingDesk(lot);modal.showModal();return
+   }
+   if(!lot.tower&&lot.use==='residential'&&floor>2){
+    $('title').textContent=lot.name+' · 住宅走廊';
+    $('body').textContent=corridorLabel(lot,floor);
+-   $('rides').replaceChildren();$('visit').hidden=true;modal.showModal();return
++   $('rides').replaceChildren();$('visit').hidden=true;addHousingDesk(lot);modal.showModal();return
+   }
+   if(floor===3){society.open(lot.city,lot.sector,lot.firm,lot.sector<3?4:2);return}
+   dialogAt('service');
+   const add=(title,fn)=>$('rides').append(button(title,fn));
+-  if(!officialHomeBuild&&officialHomeBinding()){
+-   add('读取公寓装修',()=>{
+-    const seed=room,art=roomArt,n=floor;modal.close();
+-    void loadOfficialHomeBuild(lot,n,seed,art).then(ok=>{
+-     if(!ok&&room===seed&&officialHomeBinding())tell('正式公寓布局暂未同步，请稍后在值班台重试。')
+-    })
+-   })
++  addHousingDesk(lot);
++  const activity=world63OwnerPlay&&cultureAt(lot,floor);
++  if(activity&&society.live()){
++   const ui=placeSession('service',()=>cultureAt(world.venues.get(here()),floor)===activity);
++   addVenueActivity(ui,activity,lot.name)
+   }
+   if(floor===1&&society.live()&&development[lot.plotId]?.phase==='open'){
+    add('营业执照与柜台',async()=>{

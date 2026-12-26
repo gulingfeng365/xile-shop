@@ -1,3 +1,4 @@
+import {verifyHousingFinder} from './city2d-team5-finder.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
@@ -18,7 +19,7 @@ test('production shell keeps Finder and excludes opt-in preview and trial buildi
  const page=readFileSync(oldPage,'utf8'), source=readFileSync(oldFinder,'utf8');
  assert.match(source,/installDestinationSearch\(\)/);
  assert.match(source,/id='findMapDestination'/);
- assert.match(source,/regionalBus\.requestFinder\(world,normalized\)/);
+ verifyHousingFinder(source);
  assert.match(source,/findOwnedVehicle/);
  assert.doesNotMatch(page,/data-build\s*=\s*["']sandbox["']/i);
  assert.doesNotMatch(page,/trial_id|TRIAL_DEPOSIT/);
