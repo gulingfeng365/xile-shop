@@ -41,7 +41,7 @@ import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit
 import {weaponClassOf} from './city2d-gear-catalog.js';
 import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js';
 import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js';
-import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear} from './city2d-drive-ground.js';
+import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
@@ -1624,8 +1624,19 @@ function steer(a,b,manual=false){
   // instead of getting stuck when moving diagonally.
   const road=world63OwnerPlay&&!indoor()&&roadBodies.length;
   const hitX=!!(a&&road&&pedestrianVehicleBlocked(roadBodies,x,y,nx,y));
-  const fits=(u,v)=>coastService&&!indoor()&&nearCoastFerry(u,v)?walkable(u,v):manual&&world63ScopedPlay&&!indoor()
-   ?!blocker('street',u,v,world,true,true):walkable(u,v);
+  const fits=(u,v)=>{
+   const wet=world63OwnerPlay&&manual&&!indoor()&&!car?currentWetVehicle():null;
+   // Only the affected driver may wade/swim along the short verified exit
+   // corridor towards the dry entry; other pedestrian rules stay unchanged.
+   if(wet&&Math.hypot(x-wet.pose.x,y-wet.pose.y)<=110&&
+      Math.hypot(u-wet.entry.x,v-wet.entry.y)<Math.hypot(x-wet.entry.x,y-wet.entry.y)&&
+      Math.hypot(u-wet.pose.x,v-wet.pose.y)<=110){
+    const hit=blocker('street',u,v,world,true,true);
+    if(!hit||hit==='water')return true
+   }
+   return coastService&&!indoor()&&nearCoastFerry(u,v)?walkable(u,v):manual&&world63ScopedPlay&&!indoor()
+   ?!blocker('street',u,v,world,true,true):walkable(u,v)
+  };
   if(a&&!hitX&&fits(nx,y))x=nx;
   const hitY=!!(b&&road&&pedestrianVehicleBlocked(roadBodies,x,y,x,ny));
   if(b&&!hitY&&fits(x,ny))y=ny;
@@ -1740,6 +1751,18 @@ function update(dt){
     const control=world63OwnerPlay?streetInput(down,a,b):null;
     const moving=control?control.strength>0:a||b;
     const braking=brakePointer!==null||down.has('Space')||control?.brake||performance.now()<brakeUntil;
+    if(world63OwnerPlay&&drivingRegistered&&(waterCommandPending||currentWetVehicle())){
+     const wet=currentWetVehicle();throttle=0;
+     const label=wet?.stage==='wading'?'涉水 · 低速':wet?.stage==='rescue-requested'?'待救援 · 发动机停机':'车辆进水 · 已熄火';
+     $('speedometer').textContent=label;drivingDashboard?.speed(label);canvas.dataset.speed='0';canvas.dataset.vehicleWaterStage=wet?.stage??'checking';
+     if(wet?.stage==='wading'&&moving&&!braking&&!waterCommandPending){
+      const desired=steerStreet(control,.1,heading,35,turn,reverse,0,0).heading,angle=heading+clamp(Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading)),-.15,.15),len=20*(reverse?-1:1);
+      const to={x:Math.round(x+Math.cos(angle)*len),y:Math.round(y+Math.sin(angle)*len),angle};
+      if(clearManualWaterHull(world,drivenStreetModel(),to.x,to.y,angle)&&!carContactAt(to.x,to.y,angle))void submitVehicleWater('step',to);
+     }
+     return
+    }
+    if(canvas.dataset.vehicleWaterStage)delete canvas.dataset.vehicleWaterStage;
     if(moving&&operating)operate(false);
     if(parking&&(moving||control?.steer||braking))stopParking();
     if(parking){rollIntoBay(dt);return}
@@ -1787,6 +1810,9 @@ function update(dt){
       const nx=x+dx,ny=y+dy;
       const hullAngle=world63OwnerPlay?heading+laneYaw:heading;
       if(!clearRoad(nx,ny,hullAngle,false,world63OwnerPlay,hullAngle)){
+       if(world63OwnerPlay&&drivingRegistered&&!String(drivingRegistered).startsWith('combat:')&&!waterHullClear(world,drivenStreetModel(),nx,ny,hullAngle)&&clearManualWaterHull(world,drivenStreetModel(),nx,ny,hullAngle)&&!carContactAt(nx,ny,hullAngle)){
+        throttle=0;void submitVehicleWater('enter',{x:Math.round(nx),y:Math.round(ny),angle:hullAngle});break
+       }
        let movingContact=null;
        const settled=world63OwnerPlay&&approachDriveFixture(world,drivenStreetModel(),
         {x,y,heading:hullAngle},{x:nx,y:ny,heading:hullAngle},q=>{
@@ -4805,6 +4831,27 @@ garage.paints??={[cars[garage.selected][4]]:garage.paint};
 // Formal pickup uses only the same-account owned/rental title. A fixture
 // vehicle must never be issued or displayed on the official map.
 let registeredParked=null,drivingRegistered=null;
+let waterCommandPending=false;
+function currentWetVehicle(){const q=society?.tradeSnapshot()?.me?.caravan?.waterIncident;return q&&['wading','stalled','rescue-requested'].includes(q.stage)?q:null}
+async function submitVehicleWater(op,to){
+ if(waterCommandPending||!car||!drivingRegistered||String(drivingRegistered).startsWith('combat:'))return false;
+ const data=society?.tradeSnapshot(),title=data?.me?.caravan,scope=society?.visualReturnScope(),key=drivingRegistered;
+ if(!title||!scope||registeredTitle(title.model)?.key!==key)return false;
+ const from={x:Math.round(x),y:Math.round(y),angle:bodyYaw};
+ waterCommandPending=true;throttle=0;
+ try{
+  await online.refresh();
+  if(!car||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;
+  const result=await society.compete({type:'vehicleWater',op,plate:title.plate,purchased:title.purchased,revision:title.waterIncident?.revision??0,from,to,scope});
+  if(!result?.me){tell(result?.error||'涉水记录未确认，请刷新核对');return false}
+  const q=result.me.caravan?.waterIncident;
+  if(!q||drivingRegistered!==key||society?.visualReturnScope()!==scope)return false;
+  if(op!=='stop'){x=q.pose.x;y=q.pose.y;heading=bodyYaw=q.pose.angle;laneYaw=0;wheelTurn=0;garage.distance+=Math.hypot(x-from.x,y-from.y)}
+  throttle=0;canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);canvas.dataset.vehicleWaterStage=q.stage;
+  tell(result.me.history?.[0]||'涉水状态已核对');void online.refresh();return true
+ }catch{tell('涉水操作未确认，请先核对车辆状态');return false}
+ finally{waterCommandPending=false}
+}
 const combatParkedVehicles=new Map();
 const parkedLocations=registeredParkedLocations();
 addEventListener('pagehide',()=>{if(car&&!world63OwnerPlay)garage.parked={x,y,heading};saveBook()});
@@ -5286,7 +5333,10 @@ function pickupGuard(index=garage.selected){
   !!(world.at(u,v)&&!world.at(u,v).lake&&!world.at(u,v).network?.tunnel&&clearDriveHull(world,models[cars[index]?.[4]],u,v,a))};
 }
 function registeredTitle(model){
- return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
+ const data=society?.tradeSnapshot(),title=activeDepotTitle(data,index=>society.canDrive(index),model),wet=currentWetVehicle(),car=data?.me?.caravan;
+ // An expired stranded rental remains locatable for rescue, but never driveable.
+ if(title||!wet||!car||model!==undefined&&car.model!==model)return title;
+ return {city:car.city,model:car.model,plate:car.plate,key:JSON.stringify([car.city,car.model,car.purchased,car.plate,car.rentedUntil??null])};
 }
 function clearCombatBayCorridor(record){
  const spot=record?.spot;if(!spot||!world)return;
@@ -5424,6 +5474,8 @@ function syncVehiclePlate(){
 function projectRegisteredParking(record){
  const scope=society?.visualReturnScope();
  if(!record||!world||drivingRegistered||!scope)return null;
+ const wet=currentWetVehicle();
+ if(wet?.pose){registeredParked={...record,scope,spot:{x:wet.pose.x,y:wet.pose.y,heading:wet.pose.angle},water:wet.stage};return registeredParked}
  if(registeredParked?.key!==record.key||registeredParked.scope!==scope){
   const parked=parkedLocations.get(scope,record.key);
   const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);
@@ -5437,6 +5489,8 @@ function markRegisteredPickup(model){
  const record=registeredTitle(model);
  if(!record){tell('没有可提取的营运车辆，或保险、租期、运营资格已失效。');return}
  const parked=projectRegisteredParking(record);
+ const wet=currentWetVehicle();
+ if(wet){guideWalkingDestination('车辆涉水 · 返回入水点干岸',wet.entry.x,wet.entry.y);tell('车辆仍在水里，走到入水干岸后在车队申请实际救援。');return}
  if(!parked){tell('该车型暂无可用的正式提车位。');return}
  return guideParkedCar(parked.spot,record.model,record.key)
 }
@@ -5457,6 +5511,18 @@ function guideParkedCar(p,index=garage.selected,depotKey){
  tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
 }
 function setCar(on,direction=0,revoked=false,confirmed=false){
+ const wet=currentWetVehicle();
+ if(on&&world63OwnerPlay&&wet){tell('登记车辆涉水熄火，不能继续驾驶；请到干岸申请救援。');return}
+ if(!on&&car&&wet?.stage==='wading'&&!revoked&&!confirmed&&!waterCommandPending){void submitVehicleWater('stop').finally(()=>{if(car)setCar(false,0,false,true)});return}
+ if(waterCommandPending&&!on&&!revoked&&!confirmed)return;
+ let wetExit=null;
+ if(!on&&car&&world63OwnerPlay&&wet){
+  wetExit=vehicleWaterExitPoint({x,y,heading:bodyYaw},drivenStreetModel(),(u,v)=>{
+   const hit=blocker('street',u,v,world,true,true);
+   return !hit||hit==='water'
+  },wet.entry);
+  if(!wetExit){tell('两侧车门被固定障碍堵住，无法安全下车。');return}
+ }
  if((silverRide||coastRide||world63OwnerPlay&&document.hidden)&&on)return;
   if(cycleRide){tell('请停稳下车，再使用汽车。');return}
   if(!revoked&&!confirmed){
@@ -5564,7 +5630,8 @@ function setCar(on,direction=0,revoked=false,confirmed=false){
    }
   }else if(!world63OwnerPlay)garage.parked=on?null:{x,y,heading};
   if(!on){
-    for(const side of [1,-1]){
+    if(wetExit){x=wetExit.x;y=wetExit.y}
+    else for(const side of [1,-1]){
       const u=x-side*36*Math.sin(heading),v=y+side*36*Math.cos(heading);
       if(walkable(u,v)){x=u;y=v;break}
     }
