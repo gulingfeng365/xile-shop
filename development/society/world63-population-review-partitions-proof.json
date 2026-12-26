@@ -1,0 +1,2469 @@
+{
+  "scope": {
+    "version": 4685,
+    "scopeHash": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62",
+    "activated": 3595,
+    "totalAdmitted": 25000000
+  },
+  "firstRound": {
+    "planned": 2000000,
+    "slices": 4060,
+    "planningMs": 31.690538000000004,
+    "syntheticProcessingMs": 119.32703900000001,
+    "syntheticSlotsPerHour": 60338378127.35804,
+    "perDistrict": [
+      33246,
+      4509,
+      3194,
+      3470,
+      2320,
+      5261,
+      4662,
+      1745,
+      1735,
+      1722,
+      1337,
+      4157,
+      1457,
+      1560,
+      1094,
+      1333,
+      1101,
+      838,
+      615,
+      646,
+      94944,
+      5952,
+      6382,
+      5146,
+      7606,
+      3970,
+      28035,
+      3722,
+      3183,
+      3058,
+      3603,
+      21074,
+      6487,
+      2681,
+      3197,
+      2561,
+      9350,
+      4077,
+      3129,
+      2644,
+      8444,
+      3295,
+      2483,
+      1778,
+      2744,
+      2652,
+      1804,
+      48568,
+      3547,
+      2472,
+      3204,
+      6807,
+      3403,
+      16476,
+      2943,
+      2848,
+      2286,
+      2647,
+      7408,
+      1681,
+      2575,
+      2018,
+      1518,
+      5691,
+      3210,
+      2635,
+      2064,
+      1612,
+      1124,
+      945,
+      1118,
+      93315,
+      5521,
+      6722,
+      7762,
+      6717,
+      7962,
+      26512,
+      4741,
+      3413,
+      2853,
+      2481,
+      22692,
+      3414,
+      2419,
+      2436,
+      2638,
+      8293,
+      3813,
+      3645,
+      2649,
+      6677,
+      3336,
+      3062,
+      2125,
+      2211,
+      2375,
+      1814,
+      58779,
+      3383,
+      3497,
+      3802,
+      3973,
+      2565,
+      23553,
+      3339,
+      4306,
+      3501,
+      2901,
+      18810,
+      3686,
+      4761,
+      2298,
+      1645,
+      7231,
+      3646,
+      3193,
+      2731,
+      6959,
+      2648,
+      2644,
+      2149,
+      1992,
+      1987,
+      1621,
+      74233,
+      5624,
+      7768,
+      8980,
+      7396,
+      3998,
+      17784,
+      3223,
+      5090,
+      2035,
+      2268,
+      7443,
+      2855,
+      2888,
+      2010,
+      2403,
+      6921,
+      3134,
+      3210,
+      1934,
+      1966,
+      1082,
+      1514,
+      1039,
+      56876,
+      4821,
+      4658,
+      3490,
+      6678,
+      3477,
+      14541,
+      3112,
+      2797,
+      4561,
+      2189,
+      7062,
+      2604,
+      2394,
+      2188,
+      1752,
+      6732,
+      2228,
+      2069,
+      1771,
+      1400,
+      1394,
+      1115,
+      891,
+      29432,
+      3243,
+      3542,
+      4163,
+      5433,
+      2188,
+      13337,
+      2290,
+      2438,
+      1912,
+      1624,
+      5046,
+      2083,
+      2149,
+      2096,
+      1426,
+      4656,
+      2397,
+      2002,
+      1345,
+      1170,
+      1060,
+      1047,
+      724,
+      22437,
+      9472,
+      4656,
+      3853,
+      3582,
+      24274,
+      3740,
+      3762,
+      4037,
+      2588,
+      8566,
+      3613,
+      2996,
+      3225,
+      8824,
+      3440,
+      2251,
+      2285,
+      2257,
+      2231,
+      1912,
+      10880,
+      9647,
+      6443,
+      13376,
+      12241,
+      187414,
+      40760,
+      7848,
+      3982,
+      2770,
+      2116,
+      2524,
+      13537,
+      2893,
+      2120,
+      2402,
+      1448,
+      5629,
+      1967,
+      3038,
+      1532,
+      1433,
+      5662,
+      2027,
+      2010,
+      1502,
+      1937,
+      1327,
+      1220,
+      1116,
+      49756,
+      3888,
+      6317,
+      2591,
+      2057,
+      3390,
+      14749,
+      2743,
+      2965,
+      3282,
+      1860,
+      5895,
+      2968,
+      2121,
+      1383,
+      2032,
+      6586,
+      1970,
+      1848,
+      1595,
+      1667,
+      1011,
+      1181,
+      941,
+      38895,
+      4826,
+      3765,
+      4191,
+      2774,
+      5549,
+      14688,
+      2948,
+      2057,
+      1688,
+      1819,
+      7417,
+      1895,
+      1688,
+      1285,
+      1315,
+      5093,
+      2276,
+      1966,
+      1865,
+      1294,
+      1077,
+      848,
+      781
+    ],
+    "perCity": [
+      240001,
+      44000,
+      38401,
+      18400,
+      16800,
+      6400,
+      127999,
+      40000,
+      33599,
+      18400,
+      15200,
+      6400,
+      80000,
+      27200,
+      16000,
+      12800,
+      4800,
+      60000,
+      23200,
+      13600,
+      11200,
+      4000,
+      107999,
+      30400,
+      17599,
+      15199,
+      5601,
+      75999,
+      37600,
+      31200,
+      16801,
+      14400,
+      5600,
+      52000,
+      11201,
+      9601,
+      3200,
+      48001,
+      21601,
+      12800,
+      10400,
+      4001,
+      68001,
+      27200,
+      15200,
+      13600,
+      4799,
+      67999,
+      25599,
+      14399,
+      11999,
+      4800,
+      124000,
+      41601,
+      36000,
+      19200,
+      16000,
+      7200,
+      60000,
+      22400,
+      13599,
+      11201,
+      5600
+    ]
+  },
+  "allRounds": 13,
+  "cumulativeUniqueOffsets": 25000000,
+  "localSQLiteSlices": 50823,
+  "totalElapsedMs": 2395.8230000000003,
+  "officialIdentityReads": 0,
+  "officialEmploymentWrites": 0,
+  "reviewReceiptFixtureOnly": true,
+  "notes": "Actual approved admission scope and 296 districts from formal D1 v4685, no individual or private record read; local SQLite synthetic downstream receipts and ordinal coverage only, no formal identities read/materialized, appointment/payroll writes zero. Local timing is not real production API throughput.",
+  "districtScope": {
+    "version": 4685,
+    "worldMs": 1804729325342,
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "scopeHash": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62",
+    "activationVersion": 3595,
+    "totalAdmitted": 25000000,
+    "districts": [
+      {
+        "originDistrict": "YD-YL-05-D04",
+        "ordinalFirst": 24990237,
+        "ordinalLast": 25000000,
+        "firstAdmitted": 235,
+        "appendAdmitted": 9529
+      },
+      {
+        "originDistrict": "YD-YL-05-D03",
+        "ordinalFirst": 24979636,
+        "ordinalLast": 24990236,
+        "firstAdmitted": 254,
+        "appendAdmitted": 10347
+      },
+      {
+        "originDistrict": "YD-YL-05-D02",
+        "ordinalFirst": 24966173,
+        "ordinalLast": 24979635,
+        "firstAdmitted": 323,
+        "appendAdmitted": 13140
+      },
+      {
+        "originDistrict": "YD-YL-05-D01",
+        "ordinalFirst": 24950001,
+        "ordinalLast": 24966172,
+        "firstAdmitted": 388,
+        "appendAdmitted": 15784
+      },
+      {
+        "originDistrict": "YD-YL-04-D04",
+        "ordinalFirst": 24926690,
+        "ordinalLast": 24950000,
+        "firstAdmitted": 560,
+        "appendAdmitted": 22751
+      },
+      {
+        "originDistrict": "YD-YL-04-D03",
+        "ordinalFirst": 24902117,
+        "ordinalLast": 24926689,
+        "firstAdmitted": 590,
+        "appendAdmitted": 23983
+      },
+      {
+        "originDistrict": "YD-YL-04-D02",
+        "ordinalFirst": 24873665,
+        "ordinalLast": 24902116,
+        "firstAdmitted": 683,
+        "appendAdmitted": 27769
+      },
+      {
+        "originDistrict": "YD-YL-04-D01",
+        "ordinalFirst": 24810001,
+        "ordinalLast": 24873664,
+        "firstAdmitted": 1527,
+        "appendAdmitted": 62137
+      },
+      {
+        "originDistrict": "YD-YL-03-D05",
+        "ordinalFirst": 24793558,
+        "ordinalLast": 24810000,
+        "firstAdmitted": 395,
+        "appendAdmitted": 16048
+      },
+      {
+        "originDistrict": "YD-YL-03-D04",
+        "ordinalFirst": 24777498,
+        "ordinalLast": 24793557,
+        "firstAdmitted": 386,
+        "appendAdmitted": 15674
+      },
+      {
+        "originDistrict": "YD-YL-03-D03",
+        "ordinalFirst": 24756402,
+        "ordinalLast": 24777497,
+        "firstAdmitted": 506,
+        "appendAdmitted": 20590
+      },
+      {
+        "originDistrict": "YD-YL-03-D02",
+        "ordinalFirst": 24732712,
+        "ordinalLast": 24756401,
+        "firstAdmitted": 568,
+        "appendAdmitted": 23122
+      },
+      {
+        "originDistrict": "YD-YL-03-D01",
+        "ordinalFirst": 24640001,
+        "ordinalLast": 24732711,
+        "firstAdmitted": 2225,
+        "appendAdmitted": 90486
+      },
+      {
+        "originDistrict": "YD-YL-02-D05",
+        "ordinalFirst": 24617262,
+        "ordinalLast": 24640000,
+        "firstAdmitted": 546,
+        "appendAdmitted": 22193
+      },
+      {
+        "originDistrict": "YD-YL-02-D04",
+        "ordinalFirst": 24596158,
+        "ordinalLast": 24617261,
+        "firstAdmitted": 507,
+        "appendAdmitted": 20597
+      },
+      {
+        "originDistrict": "YD-YL-02-D03",
+        "ordinalFirst": 24570451,
+        "ordinalLast": 24596157,
+        "firstAdmitted": 617,
+        "appendAdmitted": 25090
+      },
+      {
+        "originDistrict": "YD-YL-02-D02",
+        "ordinalFirst": 24533606,
+        "ordinalLast": 24570450,
+        "firstAdmitted": 884,
+        "appendAdmitted": 35961
+      },
+      {
+        "originDistrict": "YD-YL-02-D01",
+        "ordinalFirst": 24350001,
+        "ordinalLast": 24533605,
+        "firstAdmitted": 4406,
+        "appendAdmitted": 179199
+      },
+      {
+        "originDistrict": "YD-YL-01-D06",
+        "ordinalFirst": 24280633,
+        "ordinalLast": 24350000,
+        "firstAdmitted": 1665,
+        "appendAdmitted": 67703
+      },
+      {
+        "originDistrict": "YD-YL-01-D05",
+        "ordinalFirst": 24245962,
+        "ordinalLast": 24280632,
+        "firstAdmitted": 832,
+        "appendAdmitted": 33839
+      },
+      {
+        "originDistrict": "YD-YL-01-D04",
+        "ordinalFirst": 24193576,
+        "ordinalLast": 24245961,
+        "firstAdmitted": 1258,
+        "appendAdmitted": 51128
+      },
+      {
+        "originDistrict": "YD-YL-01-D03",
+        "ordinalFirst": 24146511,
+        "ordinalLast": 24193575,
+        "firstAdmitted": 1129,
+        "appendAdmitted": 45936
+      },
+      {
+        "originDistrict": "YD-YL-01-D02",
+        "ordinalFirst": 24086186,
+        "ordinalLast": 24146510,
+        "firstAdmitted": 1448,
+        "appendAdmitted": 58877
+      },
+      {
+        "originDistrict": "YD-YL-01-D01",
+        "ordinalFirst": 23600001,
+        "ordinalLast": 24086185,
+        "firstAdmitted": 11668,
+        "appendAdmitted": 474517
+      },
+      {
+        "originDistrict": "YD-YJ-05-D04",
+        "ordinalFirst": 23588240,
+        "ordinalLast": 23600000,
+        "firstAdmitted": 283,
+        "appendAdmitted": 11478
+      },
+      {
+        "originDistrict": "YD-YJ-05-D03",
+        "ordinalFirst": 23573471,
+        "ordinalLast": 23588239,
+        "firstAdmitted": 354,
+        "appendAdmitted": 14415
+      },
+      {
+        "originDistrict": "YD-YJ-05-D02",
+        "ordinalFirst": 23560838,
+        "ordinalLast": 23573470,
+        "firstAdmitted": 303,
+        "appendAdmitted": 12330
+      },
+      {
+        "originDistrict": "YD-YJ-05-D01",
+        "ordinalFirst": 23540001,
+        "ordinalLast": 23560837,
+        "firstAdmitted": 500,
+        "appendAdmitted": 20337
+      },
+      {
+        "originDistrict": "YD-YJ-04-D04",
+        "ordinalFirst": 23520058,
+        "ordinalLast": 23540000,
+        "firstAdmitted": 479,
+        "appendAdmitted": 19464
+      },
+      {
+        "originDistrict": "YD-YJ-04-D03",
+        "ordinalFirst": 23496961,
+        "ordinalLast": 23520057,
+        "firstAdmitted": 554,
+        "appendAdmitted": 22543
+      },
+      {
+        "originDistrict": "YD-YJ-04-D02",
+        "ordinalFirst": 23472332,
+        "ordinalLast": 23496960,
+        "firstAdmitted": 592,
+        "appendAdmitted": 24037
+      },
+      {
+        "originDistrict": "YD-YJ-04-D01",
+        "ordinalFirst": 23390001,
+        "ordinalLast": 23472331,
+        "firstAdmitted": 1975,
+        "appendAdmitted": 80356
+      },
+      {
+        "originDistrict": "YD-YJ-03-D05",
+        "ordinalFirst": 23364605,
+        "ordinalLast": 23390000,
+        "firstAdmitted": 610,
+        "appendAdmitted": 24786
+      },
+      {
+        "originDistrict": "YD-YJ-03-D04",
+        "ordinalFirst": 23347313,
+        "ordinalLast": 23364604,
+        "firstAdmitted": 415,
+        "appendAdmitted": 16877
+      },
+      {
+        "originDistrict": "YD-YJ-03-D03",
+        "ordinalFirst": 23320795,
+        "ordinalLast": 23347312,
+        "firstAdmitted": 636,
+        "appendAdmitted": 25882
+      },
+      {
+        "originDistrict": "YD-YJ-03-D02",
+        "ordinalFirst": 23283692,
+        "ordinalLast": 23320794,
+        "firstAdmitted": 891,
+        "appendAdmitted": 36212
+      },
+      {
+        "originDistrict": "YD-YJ-03-D01",
+        "ordinalFirst": 23210001,
+        "ordinalLast": 23283691,
+        "firstAdmitted": 1768,
+        "appendAdmitted": 71923
+      },
+      {
+        "originDistrict": "YD-YJ-02-D05",
+        "ordinalFirst": 23186748,
+        "ordinalLast": 23210000,
+        "firstAdmitted": 559,
+        "appendAdmitted": 22694
+      },
+      {
+        "originDistrict": "YD-YJ-02-D04",
+        "ordinalFirst": 23145719,
+        "ordinalLast": 23186747,
+        "firstAdmitted": 984,
+        "appendAdmitted": 40045
+      },
+      {
+        "originDistrict": "YD-YJ-02-D03",
+        "ordinalFirst": 23108654,
+        "ordinalLast": 23145718,
+        "firstAdmitted": 890,
+        "appendAdmitted": 36175
+      },
+      {
+        "originDistrict": "YD-YJ-02-D02",
+        "ordinalFirst": 23074367,
+        "ordinalLast": 23108653,
+        "firstAdmitted": 823,
+        "appendAdmitted": 33464
+      },
+      {
+        "originDistrict": "YD-YJ-02-D01",
+        "ordinalFirst": 22890001,
+        "ordinalLast": 23074366,
+        "firstAdmitted": 4424,
+        "appendAdmitted": 179942
+      },
+      {
+        "originDistrict": "YD-YJ-01-D06",
+        "ordinalFirst": 22847622,
+        "ordinalLast": 22890000,
+        "firstAdmitted": 1018,
+        "appendAdmitted": 41361
+      },
+      {
+        "originDistrict": "YD-YJ-01-D05",
+        "ordinalFirst": 22821915,
+        "ordinalLast": 22847621,
+        "firstAdmitted": 617,
+        "appendAdmitted": 25090
+      },
+      {
+        "originDistrict": "YD-YJ-01-D04",
+        "ordinalFirst": 22789521,
+        "ordinalLast": 22821914,
+        "firstAdmitted": 777,
+        "appendAdmitted": 31617
+      },
+      {
+        "originDistrict": "YD-YJ-01-D03",
+        "ordinalFirst": 22710559,
+        "ordinalLast": 22789520,
+        "firstAdmitted": 1895,
+        "appendAdmitted": 77067
+      },
+      {
+        "originDistrict": "YD-YJ-01-D02",
+        "ordinalFirst": 22661953,
+        "ordinalLast": 22710558,
+        "firstAdmitted": 1167,
+        "appendAdmitted": 47439
+      },
+      {
+        "originDistrict": "YD-YJ-01-D01",
+        "ordinalFirst": 22040001,
+        "ordinalLast": 22661952,
+        "firstAdmitted": 14926,
+        "appendAdmitted": 607026
+      },
+      {
+        "originDistrict": "YD-XL2-05-D04",
+        "ordinalFirst": 22026051,
+        "ordinalLast": 22040000,
+        "firstAdmitted": 335,
+        "appendAdmitted": 13615
+      },
+      {
+        "originDistrict": "YD-XL2-05-D03",
+        "ordinalFirst": 22010807,
+        "ordinalLast": 22026050,
+        "firstAdmitted": 366,
+        "appendAdmitted": 14878
+      },
+      {
+        "originDistrict": "YD-XL2-05-D02",
+        "ordinalFirst": 21994215,
+        "ordinalLast": 22010806,
+        "firstAdmitted": 398,
+        "appendAdmitted": 16194
+      },
+      {
+        "originDistrict": "YD-XL2-05-D01",
+        "ordinalFirst": 21970001,
+        "ordinalLast": 21994214,
+        "firstAdmitted": 581,
+        "appendAdmitted": 23633
+      },
+      {
+        "originDistrict": "YD-XL2-04-D04",
+        "ordinalFirst": 21951231,
+        "ordinalLast": 21970000,
+        "firstAdmitted": 451,
+        "appendAdmitted": 18319
+      },
+      {
+        "originDistrict": "YD-XL2-04-D03",
+        "ordinalFirst": 21926110,
+        "ordinalLast": 21951230,
+        "firstAdmitted": 603,
+        "appendAdmitted": 24518
+      },
+      {
+        "originDistrict": "YD-XL2-04-D02",
+        "ordinalFirst": 21900777,
+        "ordinalLast": 21926109,
+        "firstAdmitted": 608,
+        "appendAdmitted": 24725
+      },
+      {
+        "originDistrict": "YD-XL2-04-D01",
+        "ordinalFirst": 21830001,
+        "ordinalLast": 21900776,
+        "firstAdmitted": 1698,
+        "appendAdmitted": 69078
+      },
+      {
+        "originDistrict": "YD-XL2-03-D05",
+        "ordinalFirst": 21812084,
+        "ordinalLast": 21830000,
+        "firstAdmitted": 431,
+        "appendAdmitted": 17486
+      },
+      {
+        "originDistrict": "YD-XL2-03-D04",
+        "ordinalFirst": 21792929,
+        "ordinalLast": 21812083,
+        "firstAdmitted": 459,
+        "appendAdmitted": 18696
+      },
+      {
+        "originDistrict": "YD-XL2-03-D03",
+        "ordinalFirst": 21754949,
+        "ordinalLast": 21792928,
+        "firstAdmitted": 912,
+        "appendAdmitted": 37068
+      },
+      {
+        "originDistrict": "YD-XL2-03-D02",
+        "ordinalFirst": 21730362,
+        "ordinalLast": 21754948,
+        "firstAdmitted": 590,
+        "appendAdmitted": 23997
+      },
+      {
+        "originDistrict": "YD-XL2-03-D01",
+        "ordinalFirst": 21660001,
+        "ordinalLast": 21730361,
+        "firstAdmitted": 1688,
+        "appendAdmitted": 68673
+      },
+      {
+        "originDistrict": "YD-XL2-02-D05",
+        "ordinalFirst": 21641900,
+        "ordinalLast": 21660000,
+        "firstAdmitted": 435,
+        "appendAdmitted": 17666
+      },
+      {
+        "originDistrict": "YD-XL2-02-D04",
+        "ordinalFirst": 21611872,
+        "ordinalLast": 21641899,
+        "firstAdmitted": 721,
+        "appendAdmitted": 29307
+      },
+      {
+        "originDistrict": "YD-XL2-02-D03",
+        "ordinalFirst": 21585376,
+        "ordinalLast": 21611871,
+        "firstAdmitted": 635,
+        "appendAdmitted": 25861
+      },
+      {
+        "originDistrict": "YD-XL2-02-D02",
+        "ordinalFirst": 21549219,
+        "ordinalLast": 21585375,
+        "firstAdmitted": 868,
+        "appendAdmitted": 35289
+      },
+      {
+        "originDistrict": "YD-XL2-02-D01",
+        "ordinalFirst": 21380001,
+        "ordinalLast": 21549218,
+        "firstAdmitted": 4061,
+        "appendAdmitted": 165157
+      },
+      {
+        "originDistrict": "YD-XL2-01-D06",
+        "ordinalFirst": 21348456,
+        "ordinalLast": 21380000,
+        "firstAdmitted": 758,
+        "appendAdmitted": 30787
+      },
+      {
+        "originDistrict": "YD-XL2-01-D05",
+        "ordinalFirst": 21322000,
+        "ordinalLast": 21348455,
+        "firstAdmitted": 635,
+        "appendAdmitted": 25821
+      },
+      {
+        "originDistrict": "YD-XL2-01-D04",
+        "ordinalFirst": 21287380,
+        "ordinalLast": 21321999,
+        "firstAdmitted": 830,
+        "appendAdmitted": 33790
+      },
+      {
+        "originDistrict": "YD-XL2-01-D03",
+        "ordinalFirst": 21237601,
+        "ordinalLast": 21287379,
+        "firstAdmitted": 1195,
+        "appendAdmitted": 48584
+      },
+      {
+        "originDistrict": "YD-XL2-01-D02",
+        "ordinalFirst": 21139502,
+        "ordinalLast": 21237600,
+        "firstAdmitted": 2354,
+        "appendAdmitted": 95745
+      },
+      {
+        "originDistrict": "YD-XL2-01-D01",
+        "ordinalFirst": 20630001,
+        "ordinalLast": 21139501,
+        "firstAdmitted": 12228,
+        "appendAdmitted": 497273
+      },
+      {
+        "originDistrict": "YD-XL-XLC-YX",
+        "ordinalFirst": 18287331,
+        "ordinalLast": 20630000,
+        "firstAdmitted": 56225,
+        "appendAdmitted": 2286445
+      },
+      {
+        "originDistrict": "YD-XL-XLC-SQ",
+        "ordinalFirst": 18134317,
+        "ordinalLast": 18287330,
+        "firstAdmitted": 3672,
+        "appendAdmitted": 149342
+      },
+      {
+        "originDistrict": "YD-XL-XLC-NW",
+        "ordinalFirst": 17967121,
+        "ordinalLast": 18134316,
+        "firstAdmitted": 4013,
+        "appendAdmitted": 163183
+      },
+      {
+        "originDistrict": "YD-XL-XLC-DH",
+        "ordinalFirst": 17886588,
+        "ordinalLast": 17967120,
+        "firstAdmitted": 1932,
+        "appendAdmitted": 78601
+      },
+      {
+        "originDistrict": "YD-XL-XLC-D06",
+        "ordinalFirst": 17766006,
+        "ordinalLast": 17886587,
+        "firstAdmitted": 2894,
+        "appendAdmitted": 117688
+      },
+      {
+        "originDistrict": "YD-XL-XLC-D05",
+        "ordinalFirst": 17630001,
+        "ordinalLast": 17766005,
+        "firstAdmitted": 3264,
+        "appendAdmitted": 132741
+      },
+      {
+        "originDistrict": "YD-XL-06-D03",
+        "ordinalFirst": 17606099,
+        "ordinalLast": 17630000,
+        "firstAdmitted": 574,
+        "appendAdmitted": 23328
+      },
+      {
+        "originDistrict": "YD-XL-06-D02",
+        "ordinalFirst": 17578216,
+        "ordinalLast": 17606098,
+        "firstAdmitted": 669,
+        "appendAdmitted": 27214
+      },
+      {
+        "originDistrict": "YD-XL-06-D01",
+        "ordinalFirst": 17550001,
+        "ordinalLast": 17578215,
+        "firstAdmitted": 677,
+        "appendAdmitted": 27538
+      },
+      {
+        "originDistrict": "YD-XL-05-D04",
+        "ordinalFirst": 17521436,
+        "ordinalLast": 17550000,
+        "firstAdmitted": 686,
+        "appendAdmitted": 27879
+      },
+      {
+        "originDistrict": "YD-XL-05-D03",
+        "ordinalFirst": 17493298,
+        "ordinalLast": 17521435,
+        "firstAdmitted": 675,
+        "appendAdmitted": 27463
+      },
+      {
+        "originDistrict": "YD-XL-05-D02",
+        "ordinalFirst": 17450295,
+        "ordinalLast": 17493297,
+        "firstAdmitted": 1032,
+        "appendAdmitted": 41971
+      },
+      {
+        "originDistrict": "YD-XL-05-D01",
+        "ordinalFirst": 17340001,
+        "ordinalLast": 17450294,
+        "firstAdmitted": 2647,
+        "appendAdmitted": 107647
+      },
+      {
+        "originDistrict": "YD-XL-04-D04",
+        "ordinalFirst": 17299686,
+        "ordinalLast": 17340000,
+        "firstAdmitted": 968,
+        "appendAdmitted": 39347
+      },
+      {
+        "originDistrict": "YD-XL-04-D03",
+        "ordinalFirst": 17262232,
+        "ordinalLast": 17299685,
+        "firstAdmitted": 899,
+        "appendAdmitted": 36555
+      },
+      {
+        "originDistrict": "YD-XL-04-D02",
+        "ordinalFirst": 17217075,
+        "ordinalLast": 17262231,
+        "firstAdmitted": 1084,
+        "appendAdmitted": 44073
+      },
+      {
+        "originDistrict": "YD-XL-04-D01",
+        "ordinalFirst": 17110001,
+        "ordinalLast": 17217074,
+        "firstAdmitted": 2569,
+        "appendAdmitted": 104505
+      },
+      {
+        "originDistrict": "YD-XL-03-D05",
+        "ordinalFirst": 17077654,
+        "ordinalLast": 17110000,
+        "firstAdmitted": 777,
+        "appendAdmitted": 31570
+      },
+      {
+        "originDistrict": "YD-XL-03-D04",
+        "ordinalFirst": 17027193,
+        "ordinalLast": 17077653,
+        "firstAdmitted": 1211,
+        "appendAdmitted": 49250
+      },
+      {
+        "originDistrict": "YD-XL-03-D03",
+        "ordinalFirst": 16980166,
+        "ordinalLast": 17027192,
+        "firstAdmitted": 1129,
+        "appendAdmitted": 45898
+      },
+      {
+        "originDistrict": "YD-XL-03-D02",
+        "ordinalFirst": 16933422,
+        "ordinalLast": 16980165,
+        "firstAdmitted": 1121,
+        "appendAdmitted": 45623
+      },
+      {
+        "originDistrict": "YD-XL-03-D01",
+        "ordinalFirst": 16630001,
+        "ordinalLast": 16933421,
+        "firstAdmitted": 7282,
+        "appendAdmitted": 296139
+      },
+      {
+        "originDistrict": "YD-XL-02-D05",
+        "ordinalFirst": 16585220,
+        "ordinalLast": 16630000,
+        "firstAdmitted": 1075,
+        "appendAdmitted": 43706
+      },
+      {
+        "originDistrict": "YD-XL-02-D04",
+        "ordinalFirst": 16537058,
+        "ordinalLast": 16585219,
+        "firstAdmitted": 1156,
+        "appendAdmitted": 47006
+      },
+      {
+        "originDistrict": "YD-XL-02-D03",
+        "ordinalFirst": 16478862,
+        "ordinalLast": 16537057,
+        "firstAdmitted": 1397,
+        "appendAdmitted": 56799
+      },
+      {
+        "originDistrict": "YD-XL-02-D02",
+        "ordinalFirst": 16360459,
+        "ordinalLast": 16478861,
+        "firstAdmitted": 2842,
+        "appendAdmitted": 115561
+      },
+      {
+        "originDistrict": "YD-XL-02-D01",
+        "ordinalFirst": 16080001,
+        "ordinalLast": 16360458,
+        "firstAdmitted": 6730,
+        "appendAdmitted": 273728
+      },
+      {
+        "originDistrict": "YD-SY-05-D04",
+        "ordinalFirst": 16070957,
+        "ordinalLast": 16080000,
+        "firstAdmitted": 218,
+        "appendAdmitted": 8826
+      },
+      {
+        "originDistrict": "YD-SY-05-D03",
+        "ordinalFirst": 16057872,
+        "ordinalLast": 16070956,
+        "firstAdmitted": 314,
+        "appendAdmitted": 12771
+      },
+      {
+        "originDistrict": "YD-SY-05-D02",
+        "ordinalFirst": 16044623,
+        "ordinalLast": 16057871,
+        "firstAdmitted": 318,
+        "appendAdmitted": 12931
+      },
+      {
+        "originDistrict": "YD-SY-05-D01",
+        "ordinalFirst": 16030001,
+        "ordinalLast": 16044622,
+        "firstAdmitted": 350,
+        "appendAdmitted": 14272
+      },
+      {
+        "originDistrict": "YD-SY-04-D04",
+        "ordinalFirst": 16013188,
+        "ordinalLast": 16030000,
+        "firstAdmitted": 404,
+        "appendAdmitted": 16409
+      },
+      {
+        "originDistrict": "YD-SY-04-D03",
+        "ordinalFirst": 15988159,
+        "ordinalLast": 16013187,
+        "firstAdmitted": 601,
+        "appendAdmitted": 24428
+      },
+      {
+        "originDistrict": "YD-SY-04-D02",
+        "ordinalFirst": 15958200,
+        "ordinalLast": 15988158,
+        "firstAdmitted": 719,
+        "appendAdmitted": 29240
+      },
+      {
+        "originDistrict": "YD-SY-04-D01",
+        "ordinalFirst": 15900001,
+        "ordinalLast": 15958199,
+        "firstAdmitted": 1396,
+        "appendAdmitted": 56803
+      },
+      {
+        "originDistrict": "YD-SY-03-D05",
+        "ordinalFirst": 15882181,
+        "ordinalLast": 15900000,
+        "firstAdmitted": 428,
+        "appendAdmitted": 17392
+      },
+      {
+        "originDistrict": "YD-SY-03-D04",
+        "ordinalFirst": 15855982,
+        "ordinalLast": 15882180,
+        "firstAdmitted": 629,
+        "appendAdmitted": 25570
+      },
+      {
+        "originDistrict": "YD-SY-03-D03",
+        "ordinalFirst": 15829118,
+        "ordinalLast": 15855981,
+        "firstAdmitted": 645,
+        "appendAdmitted": 26219
+      },
+      {
+        "originDistrict": "YD-SY-03-D02",
+        "ordinalFirst": 15803076,
+        "ordinalLast": 15829117,
+        "firstAdmitted": 625,
+        "appendAdmitted": 25417
+      },
+      {
+        "originDistrict": "YD-SY-03-D01",
+        "ordinalFirst": 15740001,
+        "ordinalLast": 15803075,
+        "firstAdmitted": 1513,
+        "appendAdmitted": 61562
+      },
+      {
+        "originDistrict": "YD-SY-02-D05",
+        "ordinalFirst": 15719702,
+        "ordinalLast": 15740000,
+        "firstAdmitted": 488,
+        "appendAdmitted": 19811
+      },
+      {
+        "originDistrict": "YD-SY-02-D04",
+        "ordinalFirst": 15695804,
+        "ordinalLast": 15719701,
+        "firstAdmitted": 573,
+        "appendAdmitted": 23325
+      },
+      {
+        "originDistrict": "YD-SY-02-D03",
+        "ordinalFirst": 15665335,
+        "ordinalLast": 15695803,
+        "firstAdmitted": 731,
+        "appendAdmitted": 29738
+      },
+      {
+        "originDistrict": "YD-SY-02-D02",
+        "ordinalFirst": 15636714,
+        "ordinalLast": 15665334,
+        "firstAdmitted": 687,
+        "appendAdmitted": 27934
+      },
+      {
+        "originDistrict": "YD-SY-02-D01",
+        "ordinalFirst": 15470001,
+        "ordinalLast": 15636713,
+        "firstAdmitted": 4001,
+        "appendAdmitted": 162712
+      },
+      {
+        "originDistrict": "YD-SY-01-D06",
+        "ordinalFirst": 15442654,
+        "ordinalLast": 15470000,
+        "firstAdmitted": 657,
+        "appendAdmitted": 26690
+      },
+      {
+        "originDistrict": "YD-SY-01-D05",
+        "ordinalFirst": 15374744,
+        "ordinalLast": 15442653,
+        "firstAdmitted": 1630,
+        "appendAdmitted": 66280
+      },
+      {
+        "originDistrict": "YD-SY-01-D04",
+        "ordinalFirst": 15322709,
+        "ordinalLast": 15374743,
+        "firstAdmitted": 1249,
+        "appendAdmitted": 50786
+      },
+      {
+        "originDistrict": "YD-SY-01-D03",
+        "ordinalFirst": 15278434,
+        "ordinalLast": 15322708,
+        "firstAdmitted": 1062,
+        "appendAdmitted": 43213
+      },
+      {
+        "originDistrict": "YD-SY-01-D02",
+        "ordinalFirst": 15237895,
+        "ordinalLast": 15278433,
+        "firstAdmitted": 973,
+        "appendAdmitted": 39566
+      },
+      {
+        "originDistrict": "YD-SY-01-D01",
+        "ordinalFirst": 14870001,
+        "ordinalLast": 15237894,
+        "firstAdmitted": 8829,
+        "appendAdmitted": 359065
+      },
+      {
+        "originDistrict": "YD-QL-05-D04",
+        "ordinalFirst": 14858866,
+        "ordinalLast": 14870000,
+        "firstAdmitted": 268,
+        "appendAdmitted": 10867
+      },
+      {
+        "originDistrict": "YD-QL-05-D03",
+        "ordinalFirst": 14844931,
+        "ordinalLast": 14858865,
+        "firstAdmitted": 334,
+        "appendAdmitted": 13601
+      },
+      {
+        "originDistrict": "YD-QL-05-D02",
+        "ordinalFirst": 14827500,
+        "ordinalLast": 14844930,
+        "firstAdmitted": 419,
+        "appendAdmitted": 17012
+      },
+      {
+        "originDistrict": "YD-QL-05-D01",
+        "ordinalFirst": 14810001,
+        "ordinalLast": 14827499,
+        "firstAdmitted": 419,
+        "appendAdmitted": 17080
+      },
+      {
+        "originDistrict": "YD-QL-04-D04",
+        "ordinalFirst": 14787859,
+        "ordinalLast": 14810000,
+        "firstAdmitted": 532,
+        "appendAdmitted": 21610
+      },
+      {
+        "originDistrict": "YD-QL-04-D03",
+        "ordinalFirst": 14762001,
+        "ordinalLast": 14787858,
+        "firstAdmitted": 620,
+        "appendAdmitted": 25238
+      },
+      {
+        "originDistrict": "YD-QL-04-D02",
+        "ordinalFirst": 14734150,
+        "ordinalLast": 14762000,
+        "firstAdmitted": 669,
+        "appendAdmitted": 27182
+      },
+      {
+        "originDistrict": "YD-QL-04-D01",
+        "ordinalFirst": 14650001,
+        "ordinalLast": 14734149,
+        "firstAdmitted": 2019,
+        "appendAdmitted": 82130
+      },
+      {
+        "originDistrict": "YD-QL-03-D05",
+        "ordinalFirst": 14628098,
+        "ordinalLast": 14650000,
+        "firstAdmitted": 526,
+        "appendAdmitted": 21377
+      },
+      {
+        "originDistrict": "YD-QL-03-D04",
+        "ordinalFirst": 14600751,
+        "ordinalLast": 14628097,
+        "firstAdmitted": 656,
+        "appendAdmitted": 26691
+      },
+      {
+        "originDistrict": "YD-QL-03-D03",
+        "ordinalFirst": 14570820,
+        "ordinalLast": 14600750,
+        "firstAdmitted": 719,
+        "appendAdmitted": 29212
+      },
+      {
+        "originDistrict": "YD-QL-03-D02",
+        "ordinalFirst": 14538270,
+        "ordinalLast": 14570819,
+        "firstAdmitted": 781,
+        "appendAdmitted": 31769
+      },
+      {
+        "originDistrict": "YD-QL-03-D01",
+        "ordinalFirst": 14450001,
+        "ordinalLast": 14538269,
+        "firstAdmitted": 2118,
+        "appendAdmitted": 86151
+      },
+      {
+        "originDistrict": "YD-QL-02-D05",
+        "ordinalFirst": 14422642,
+        "ordinalLast": 14450000,
+        "firstAdmitted": 657,
+        "appendAdmitted": 26702
+      },
+      {
+        "originDistrict": "YD-QL-02-D04",
+        "ordinalFirst": 14365630,
+        "ordinalLast": 14422641,
+        "firstAdmitted": 1368,
+        "appendAdmitted": 55644
+      },
+      {
+        "originDistrict": "YD-QL-02-D03",
+        "ordinalFirst": 14330673,
+        "ordinalLast": 14365629,
+        "firstAdmitted": 839,
+        "appendAdmitted": 34118
+      },
+      {
+        "originDistrict": "YD-QL-02-D02",
+        "ordinalFirst": 14291768,
+        "ordinalLast": 14330672,
+        "firstAdmitted": 934,
+        "appendAdmitted": 37971
+      },
+      {
+        "originDistrict": "YD-QL-02-D01",
+        "ordinalFirst": 14110001,
+        "ordinalLast": 14291767,
+        "firstAdmitted": 4362,
+        "appendAdmitted": 177405
+      },
+      {
+        "originDistrict": "YD-QL-01-D06",
+        "ordinalFirst": 14066538,
+        "ordinalLast": 14110000,
+        "firstAdmitted": 1044,
+        "appendAdmitted": 42419
+      },
+      {
+        "originDistrict": "YD-QL-01-D05",
+        "ordinalFirst": 13983066,
+        "ordinalLast": 14066537,
+        "firstAdmitted": 2003,
+        "appendAdmitted": 81469
+      },
+      {
+        "originDistrict": "YD-QL-01-D04",
+        "ordinalFirst": 13939442,
+        "ordinalLast": 13983065,
+        "firstAdmitted": 1047,
+        "appendAdmitted": 42577
+      },
+      {
+        "originDistrict": "YD-QL-01-D03",
+        "ordinalFirst": 13881221,
+        "ordinalLast": 13939441,
+        "firstAdmitted": 1397,
+        "appendAdmitted": 56824
+      },
+      {
+        "originDistrict": "YD-QL-01-D02",
+        "ordinalFirst": 13820953,
+        "ordinalLast": 13881220,
+        "firstAdmitted": 1447,
+        "appendAdmitted": 58821
+      },
+      {
+        "originDistrict": "YD-QL-01-D01",
+        "ordinalFirst": 13110001,
+        "ordinalLast": 13820952,
+        "firstAdmitted": 17062,
+        "appendAdmitted": 693890
+      },
+      {
+        "originDistrict": "YD-JH-05-D04",
+        "ordinalFirst": 13097017,
+        "ordinalLast": 13110000,
+        "firstAdmitted": 312,
+        "appendAdmitted": 12672
+      },
+      {
+        "originDistrict": "YD-JH-05-D03",
+        "ordinalFirst": 13078098,
+        "ordinalLast": 13097016,
+        "firstAdmitted": 454,
+        "appendAdmitted": 18465
+      },
+      {
+        "originDistrict": "YD-JH-05-D02",
+        "ordinalFirst": 13064579,
+        "ordinalLast": 13078097,
+        "firstAdmitted": 325,
+        "appendAdmitted": 13194
+      },
+      {
+        "originDistrict": "YD-JH-05-D01",
+        "ordinalFirst": 13040001,
+        "ordinalLast": 13064578,
+        "firstAdmitted": 589,
+        "appendAdmitted": 23989
+      },
+      {
+        "originDistrict": "YD-JH-04-D04",
+        "ordinalFirst": 13015820,
+        "ordinalLast": 13040000,
+        "firstAdmitted": 581,
+        "appendAdmitted": 23600
+      },
+      {
+        "originDistrict": "YD-JH-04-D03",
+        "ordinalFirst": 12975695,
+        "ordinalLast": 13015819,
+        "firstAdmitted": 963,
+        "appendAdmitted": 39162
+      },
+      {
+        "originDistrict": "YD-JH-04-D02",
+        "ordinalFirst": 12936519,
+        "ordinalLast": 12975694,
+        "firstAdmitted": 940,
+        "appendAdmitted": 38236
+      },
+      {
+        "originDistrict": "YD-JH-04-D01",
+        "ordinalFirst": 12850001,
+        "ordinalLast": 12936518,
+        "firstAdmitted": 2076,
+        "appendAdmitted": 84442
+      },
+      {
+        "originDistrict": "YD-JH-03-D05",
+        "ordinalFirst": 12819959,
+        "ordinalLast": 12850000,
+        "firstAdmitted": 722,
+        "appendAdmitted": 29320
+      },
+      {
+        "originDistrict": "YD-JH-03-D04",
+        "ordinalFirst": 12794837,
+        "ordinalLast": 12819958,
+        "firstAdmitted": 602,
+        "appendAdmitted": 24520
+      },
+      {
+        "originDistrict": "YD-JH-03-D03",
+        "ordinalFirst": 12758732,
+        "ordinalLast": 12794836,
+        "firstAdmitted": 867,
+        "appendAdmitted": 35238
+      },
+      {
+        "originDistrict": "YD-JH-03-D02",
+        "ordinalFirst": 12723044,
+        "ordinalLast": 12758731,
+        "firstAdmitted": 856,
+        "appendAdmitted": 34832
+      },
+      {
+        "originDistrict": "YD-JH-03-D01",
+        "ordinalFirst": 12630001,
+        "ordinalLast": 12723043,
+        "firstAdmitted": 2233,
+        "appendAdmitted": 90810
+      },
+      {
+        "originDistrict": "YD-JH-02-D05",
+        "ordinalFirst": 12601655,
+        "ordinalLast": 12630000,
+        "firstAdmitted": 681,
+        "appendAdmitted": 27665
+      },
+      {
+        "originDistrict": "YD-JH-02-D04",
+        "ordinalFirst": 12576220,
+        "ordinalLast": 12601654,
+        "firstAdmitted": 610,
+        "appendAdmitted": 24825
+      },
+      {
+        "originDistrict": "YD-JH-02-D03",
+        "ordinalFirst": 12512589,
+        "ordinalLast": 12576219,
+        "firstAdmitted": 1527,
+        "appendAdmitted": 62104
+      },
+      {
+        "originDistrict": "YD-JH-02-D02",
+        "ordinalFirst": 12472303,
+        "ordinalLast": 12512588,
+        "firstAdmitted": 967,
+        "appendAdmitted": 39319
+      },
+      {
+        "originDistrict": "YD-JH-02-D01",
+        "ordinalFirst": 12250001,
+        "ordinalLast": 12472302,
+        "firstAdmitted": 5335,
+        "appendAdmitted": 216967
+      },
+      {
+        "originDistrict": "YD-JH-01-D06",
+        "ordinalFirst": 12200022,
+        "ordinalLast": 12250000,
+        "firstAdmitted": 1200,
+        "appendAdmitted": 48779
+      },
+      {
+        "originDistrict": "YD-JH-01-D05",
+        "ordinalFirst": 12107577,
+        "ordinalLast": 12200021,
+        "firstAdmitted": 2219,
+        "appendAdmitted": 90226
+      },
+      {
+        "originDistrict": "YD-JH-01-D04",
+        "ordinalFirst": 11995324,
+        "ordinalLast": 12107576,
+        "firstAdmitted": 2694,
+        "appendAdmitted": 109559
+      },
+      {
+        "originDistrict": "YD-JH-01-D03",
+        "ordinalFirst": 11898219,
+        "ordinalLast": 11995323,
+        "firstAdmitted": 2330,
+        "appendAdmitted": 94775
+      },
+      {
+        "originDistrict": "YD-JH-01-D02",
+        "ordinalFirst": 11827917,
+        "ordinalLast": 11898218,
+        "firstAdmitted": 1688,
+        "appendAdmitted": 68614
+      },
+      {
+        "originDistrict": "YD-JH-01-D01",
+        "ordinalFirst": 10900001,
+        "ordinalLast": 11827916,
+        "firstAdmitted": 22269,
+        "appendAdmitted": 905647
+      },
+      {
+        "originDistrict": "YD-JC-06-D03",
+        "ordinalFirst": 10879744,
+        "ordinalLast": 10900000,
+        "firstAdmitted": 487,
+        "appendAdmitted": 19770
+      },
+      {
+        "originDistrict": "YD-JC-06-D02",
+        "ordinalFirst": 10854901,
+        "ordinalLast": 10879743,
+        "firstAdmitted": 596,
+        "appendAdmitted": 24247
+      },
+      {
+        "originDistrict": "YD-JC-06-D01",
+        "ordinalFirst": 10830001,
+        "ordinalLast": 10854900,
+        "firstAdmitted": 597,
+        "appendAdmitted": 24303
+      },
+      {
+        "originDistrict": "YD-JC-05-D04",
+        "ordinalFirst": 10803140,
+        "ordinalLast": 10830000,
+        "firstAdmitted": 645,
+        "appendAdmitted": 26216
+      },
+      {
+        "originDistrict": "YD-JC-05-D03",
+        "ordinalFirst": 10770091,
+        "ordinalLast": 10803139,
+        "firstAdmitted": 793,
+        "appendAdmitted": 32256
+      },
+      {
+        "originDistrict": "YD-JC-05-D02",
+        "ordinalFirst": 10736994,
+        "ordinalLast": 10770090,
+        "firstAdmitted": 795,
+        "appendAdmitted": 32302
+      },
+      {
+        "originDistrict": "YD-JC-05-D01",
+        "ordinalFirst": 10650001,
+        "ordinalLast": 10736993,
+        "firstAdmitted": 2087,
+        "appendAdmitted": 84906
+      },
+      {
+        "originDistrict": "YD-JC-04-D04",
+        "ordinalFirst": 10615869,
+        "ordinalLast": 10650000,
+        "firstAdmitted": 820,
+        "appendAdmitted": 33312
+      },
+      {
+        "originDistrict": "YD-JC-04-D03",
+        "ordinalFirst": 10575959,
+        "ordinalLast": 10615868,
+        "firstAdmitted": 958,
+        "appendAdmitted": 38952
+      },
+      {
+        "originDistrict": "YD-JC-04-D02",
+        "ordinalFirst": 10530386,
+        "ordinalLast": 10575958,
+        "firstAdmitted": 1093,
+        "appendAdmitted": 44480
+      },
+      {
+        "originDistrict": "YD-JC-04-D01",
+        "ordinalFirst": 10440001,
+        "ordinalLast": 10530385,
+        "firstAdmitted": 2169,
+        "appendAdmitted": 88216
+      },
+      {
+        "originDistrict": "YD-JC-03-D05",
+        "ordinalFirst": 10419435,
+        "ordinalLast": 10440000,
+        "firstAdmitted": 494,
+        "appendAdmitted": 20072
+      },
+      {
+        "originDistrict": "YD-JC-03-D04",
+        "ordinalFirst": 10390715,
+        "ordinalLast": 10419434,
+        "firstAdmitted": 689,
+        "appendAdmitted": 28031
+      },
+      {
+        "originDistrict": "YD-JC-03-D03",
+        "ordinalFirst": 10331199,
+        "ordinalLast": 10390714,
+        "firstAdmitted": 1429,
+        "appendAdmitted": 58087
+      },
+      {
+        "originDistrict": "YD-JC-03-D02",
+        "ordinalFirst": 10285124,
+        "ordinalLast": 10331198,
+        "firstAdmitted": 1106,
+        "appendAdmitted": 44969
+      },
+      {
+        "originDistrict": "YD-JC-03-D01",
+        "ordinalFirst": 10050001,
+        "ordinalLast": 10285123,
+        "firstAdmitted": 5642,
+        "appendAdmitted": 229481
+      },
+      {
+        "originDistrict": "YD-JC-02-D05",
+        "ordinalFirst": 10013742,
+        "ordinalLast": 10050000,
+        "firstAdmitted": 871,
+        "appendAdmitted": 35388
+      },
+      {
+        "originDistrict": "YD-JC-02-D04",
+        "ordinalFirst": 9969979,
+        "ordinalLast": 10013741,
+        "firstAdmitted": 1050,
+        "appendAdmitted": 42713
+      },
+      {
+        "originDistrict": "YD-JC-02-D03",
+        "ordinalFirst": 9916155,
+        "ordinalLast": 9969978,
+        "firstAdmitted": 1292,
+        "appendAdmitted": 52532
+      },
+      {
+        "originDistrict": "YD-JC-02-D02",
+        "ordinalFirst": 9874412,
+        "ordinalLast": 9916154,
+        "firstAdmitted": 1002,
+        "appendAdmitted": 40741
+      },
+      {
+        "originDistrict": "YD-JC-02-D01",
+        "ordinalFirst": 9580001,
+        "ordinalLast": 9874411,
+        "firstAdmitted": 7065,
+        "appendAdmitted": 287346
+      },
+      {
+        "originDistrict": "YD-JC-01-D06",
+        "ordinalFirst": 9547939,
+        "ordinalLast": 9580000,
+        "firstAdmitted": 770,
+        "appendAdmitted": 31292
+      },
+      {
+        "originDistrict": "YD-JC-01-D05",
+        "ordinalFirst": 9498273,
+        "ordinalLast": 9547938,
+        "firstAdmitted": 1192,
+        "appendAdmitted": 48474
+      },
+      {
+        "originDistrict": "YD-JC-01-D04",
+        "ordinalFirst": 9450749,
+        "ordinalLast": 9498272,
+        "firstAdmitted": 1141,
+        "appendAdmitted": 46383
+      },
+      {
+        "originDistrict": "YD-JC-01-D03",
+        "ordinalFirst": 9407034,
+        "ordinalLast": 9450748,
+        "firstAdmitted": 1049,
+        "appendAdmitted": 42666
+      },
+      {
+        "originDistrict": "YD-JC-01-D02",
+        "ordinalFirst": 9364742,
+        "ordinalLast": 9407033,
+        "firstAdmitted": 1015,
+        "appendAdmitted": 41277
+      },
+      {
+        "originDistrict": "YD-JC-01-D01",
+        "ordinalFirst": 8630001,
+        "ordinalLast": 9364741,
+        "firstAdmitted": 17633,
+        "appendAdmitted": 717108
+      },
+      {
+        "originDistrict": "YD-HT-06-D03",
+        "ordinalFirst": 8607326,
+        "ordinalLast": 8630000,
+        "firstAdmitted": 545,
+        "appendAdmitted": 22130
+      },
+      {
+        "originDistrict": "YD-HT-06-D02",
+        "ordinalFirst": 8577640,
+        "ordinalLast": 8607325,
+        "firstAdmitted": 712,
+        "appendAdmitted": 28974
+      },
+      {
+        "originDistrict": "YD-HT-06-D01",
+        "ordinalFirst": 8550001,
+        "ordinalLast": 8577639,
+        "firstAdmitted": 663,
+        "appendAdmitted": 26976
+      },
+      {
+        "originDistrict": "YD-HT-05-D04",
+        "ordinalFirst": 8523439,
+        "ordinalLast": 8550000,
+        "firstAdmitted": 638,
+        "appendAdmitted": 25924
+      },
+      {
+        "originDistrict": "YD-HT-05-D03",
+        "ordinalFirst": 8485168,
+        "ordinalLast": 8523438,
+        "firstAdmitted": 918,
+        "appendAdmitted": 37353
+      },
+      {
+        "originDistrict": "YD-HT-05-D02",
+        "ordinalFirst": 8443462,
+        "ordinalLast": 8485167,
+        "firstAdmitted": 1001,
+        "appendAdmitted": 40705
+      },
+      {
+        "originDistrict": "YD-HT-05-D01",
+        "ordinalFirst": 8360001,
+        "ordinalLast": 8443461,
+        "firstAdmitted": 2003,
+        "appendAdmitted": 81458
+      },
+      {
+        "originDistrict": "YD-HT-04-D04",
+        "ordinalFirst": 8326892,
+        "ordinalLast": 8360000,
+        "firstAdmitted": 795,
+        "appendAdmitted": 32314
+      },
+      {
+        "originDistrict": "YD-HT-04-D03",
+        "ordinalFirst": 8281326,
+        "ordinalLast": 8326891,
+        "firstAdmitted": 1094,
+        "appendAdmitted": 44472
+      },
+      {
+        "originDistrict": "YD-HT-04-D02",
+        "ordinalFirst": 8233664,
+        "ordinalLast": 8281325,
+        "firstAdmitted": 1144,
+        "appendAdmitted": 46518
+      },
+      {
+        "originDistrict": "YD-HT-04-D01",
+        "ordinalFirst": 8130001,
+        "ordinalLast": 8233663,
+        "firstAdmitted": 2487,
+        "appendAdmitted": 101176
+      },
+      {
+        "originDistrict": "YD-HT-03-D05",
+        "ordinalFirst": 8097024,
+        "ordinalLast": 8130000,
+        "firstAdmitted": 792,
+        "appendAdmitted": 32185
+      },
+      {
+        "originDistrict": "YD-HT-03-D04",
+        "ordinalFirst": 8066571,
+        "ordinalLast": 8097023,
+        "firstAdmitted": 731,
+        "appendAdmitted": 29722
+      },
+      {
+        "originDistrict": "YD-HT-03-D03",
+        "ordinalFirst": 8036332,
+        "ordinalLast": 8066570,
+        "firstAdmitted": 726,
+        "appendAdmitted": 29513
+      },
+      {
+        "originDistrict": "YD-HT-03-D02",
+        "ordinalFirst": 7993654,
+        "ordinalLast": 8036331,
+        "firstAdmitted": 1024,
+        "appendAdmitted": 41654
+      },
+      {
+        "originDistrict": "YD-HT-03-D01",
+        "ordinalFirst": 7710001,
+        "ordinalLast": 7993653,
+        "firstAdmitted": 6807,
+        "appendAdmitted": 276846
+      },
+      {
+        "originDistrict": "YD-HT-02-D05",
+        "ordinalFirst": 7678993,
+        "ordinalLast": 7710000,
+        "firstAdmitted": 745,
+        "appendAdmitted": 30263
+      },
+      {
+        "originDistrict": "YD-HT-02-D04",
+        "ordinalFirst": 7643331,
+        "ordinalLast": 7678992,
+        "firstAdmitted": 856,
+        "appendAdmitted": 34806
+      },
+      {
+        "originDistrict": "YD-HT-02-D03",
+        "ordinalFirst": 7600671,
+        "ordinalLast": 7643330,
+        "firstAdmitted": 1023,
+        "appendAdmitted": 41637
+      },
+      {
+        "originDistrict": "YD-HT-02-D02",
+        "ordinalFirst": 7541405,
+        "ordinalLast": 7600670,
+        "firstAdmitted": 1423,
+        "appendAdmitted": 57843
+      },
+      {
+        "originDistrict": "YD-HT-02-D01",
+        "ordinalFirst": 7210001,
+        "ordinalLast": 7541404,
+        "firstAdmitted": 7953,
+        "appendAdmitted": 323451
+      },
+      {
+        "originDistrict": "YD-HT-01-D06",
+        "ordinalFirst": 7110480,
+        "ordinalLast": 7210000,
+        "firstAdmitted": 2389,
+        "appendAdmitted": 97132
+      },
+      {
+        "originDistrict": "YD-HT-01-D05",
+        "ordinalFirst": 7026519,
+        "ordinalLast": 7110479,
+        "firstAdmitted": 2015,
+        "appendAdmitted": 81946
+      },
+      {
+        "originDistrict": "YD-HT-01-D04",
+        "ordinalFirst": 6929489,
+        "ordinalLast": 7026518,
+        "firstAdmitted": 2329,
+        "appendAdmitted": 94701
+      },
+      {
+        "originDistrict": "YD-HT-01-D03",
+        "ordinalFirst": 6845458,
+        "ordinalLast": 6929488,
+        "firstAdmitted": 2017,
+        "appendAdmitted": 82014
+      },
+      {
+        "originDistrict": "YD-HT-01-D02",
+        "ordinalFirst": 6776442,
+        "ordinalLast": 6845457,
+        "firstAdmitted": 1656,
+        "appendAdmitted": 67360
+      },
+      {
+        "originDistrict": "YD-HT-01-D01",
+        "ordinalFirst": 5610001,
+        "ordinalLast": 6776441,
+        "firstAdmitted": 27994,
+        "appendAdmitted": 1138447
+      },
+      {
+        "originDistrict": "YD-FY-05-D04",
+        "ordinalFirst": 5596023,
+        "ordinalLast": 5610000,
+        "firstAdmitted": 336,
+        "appendAdmitted": 13642
+      },
+      {
+        "originDistrict": "YD-FY-05-D03",
+        "ordinalFirst": 5584211,
+        "ordinalLast": 5596022,
+        "firstAdmitted": 283,
+        "appendAdmitted": 11529
+      },
+      {
+        "originDistrict": "YD-FY-05-D02",
+        "ordinalFirst": 5570155,
+        "ordinalLast": 5584210,
+        "firstAdmitted": 338,
+        "appendAdmitted": 13718
+      },
+      {
+        "originDistrict": "YD-FY-05-D01",
+        "ordinalFirst": 5550001,
+        "ordinalLast": 5570154,
+        "firstAdmitted": 483,
+        "appendAdmitted": 19671
+      },
+      {
+        "originDistrict": "YD-FY-04-D04",
+        "ordinalFirst": 5524200,
+        "ordinalLast": 5550000,
+        "firstAdmitted": 620,
+        "appendAdmitted": 25181
+      },
+      {
+        "originDistrict": "YD-FY-04-D03",
+        "ordinalFirst": 5491265,
+        "ordinalLast": 5524199,
+        "firstAdmitted": 790,
+        "appendAdmitted": 32145
+      },
+      {
+        "originDistrict": "YD-FY-04-D02",
+        "ordinalFirst": 5451139,
+        "ordinalLast": 5491264,
+        "firstAdmitted": 963,
+        "appendAdmitted": 39163
+      },
+      {
+        "originDistrict": "YD-FY-04-D01",
+        "ordinalFirst": 5380001,
+        "ordinalLast": 5451138,
+        "firstAdmitted": 1707,
+        "appendAdmitted": 69431
+      },
+      {
+        "originDistrict": "YD-FY-03-D05",
+        "ordinalFirst": 5361020,
+        "ordinalLast": 5380000,
+        "firstAdmitted": 456,
+        "appendAdmitted": 18525
+      },
+      {
+        "originDistrict": "YD-FY-03-D04",
+        "ordinalFirst": 5335798,
+        "ordinalLast": 5361019,
+        "firstAdmitted": 605,
+        "appendAdmitted": 24617
+      },
+      {
+        "originDistrict": "YD-FY-03-D03",
+        "ordinalFirst": 5303610,
+        "ordinalLast": 5335797,
+        "firstAdmitted": 773,
+        "appendAdmitted": 31415
+      },
+      {
+        "originDistrict": "YD-FY-03-D02",
+        "ordinalFirst": 5282601,
+        "ordinalLast": 5303609,
+        "firstAdmitted": 504,
+        "appendAdmitted": 20505
+      },
+      {
+        "originDistrict": "YD-FY-03-D01",
+        "ordinalFirst": 5190001,
+        "ordinalLast": 5282600,
+        "firstAdmitted": 2222,
+        "appendAdmitted": 90378
+      },
+      {
+        "originDistrict": "YD-FY-02-D05",
+        "ordinalFirst": 5156918,
+        "ordinalLast": 5190000,
+        "firstAdmitted": 794,
+        "appendAdmitted": 32289
+      },
+      {
+        "originDistrict": "YD-FY-02-D04",
+        "ordinalFirst": 5128337,
+        "ordinalLast": 5156917,
+        "firstAdmitted": 686,
+        "appendAdmitted": 27895
+      },
+      {
+        "originDistrict": "YD-FY-02-D03",
+        "ordinalFirst": 5092734,
+        "ordinalLast": 5128336,
+        "firstAdmitted": 855,
+        "appendAdmitted": 34748
+      },
+      {
+        "originDistrict": "YD-FY-02-D02",
+        "ordinalFirst": 5055950,
+        "ordinalLast": 5092733,
+        "firstAdmitted": 883,
+        "appendAdmitted": 35901
+      },
+      {
+        "originDistrict": "YD-FY-02-D01",
+        "ordinalFirst": 4850001,
+        "ordinalLast": 5055949,
+        "firstAdmitted": 4942,
+        "appendAdmitted": 201007
+      },
+      {
+        "originDistrict": "YD-FY-01-D06",
+        "ordinalFirst": 4807463,
+        "ordinalLast": 4850000,
+        "firstAdmitted": 1021,
+        "appendAdmitted": 41517
+      },
+      {
+        "originDistrict": "YD-FY-01-D05",
+        "ordinalFirst": 4722380,
+        "ordinalLast": 4807462,
+        "firstAdmitted": 2042,
+        "appendAdmitted": 83041
+      },
+      {
+        "originDistrict": "YD-FY-01-D04",
+        "ordinalFirst": 4682330,
+        "ordinalLast": 4722379,
+        "firstAdmitted": 962,
+        "appendAdmitted": 39088
+      },
+      {
+        "originDistrict": "YD-FY-01-D03",
+        "ordinalFirst": 4651431,
+        "ordinalLast": 4682329,
+        "firstAdmitted": 741,
+        "appendAdmitted": 30158
+      },
+      {
+        "originDistrict": "YD-FY-01-D02",
+        "ordinalFirst": 4607095,
+        "ordinalLast": 4651430,
+        "firstAdmitted": 1064,
+        "appendAdmitted": 43272
+      },
+      {
+        "originDistrict": "YD-FY-01-D01",
+        "ordinalFirst": 4000001,
+        "ordinalLast": 4607094,
+        "firstAdmitted": 14570,
+        "appendAdmitted": 592524
+      },
+      {
+        "originDistrict": "YD-CG-06-D03",
+        "ordinalFirst": 3977450,
+        "ordinalLast": 4000000,
+        "firstAdmitted": 542,
+        "appendAdmitted": 22009
+      },
+      {
+        "originDistrict": "YD-CG-06-D02",
+        "ordinalFirst": 3944297,
+        "ordinalLast": 3977449,
+        "firstAdmitted": 795,
+        "appendAdmitted": 32358
+      },
+      {
+        "originDistrict": "YD-CG-06-D01",
+        "ordinalFirst": 3910001,
+        "ordinalLast": 3944296,
+        "firstAdmitted": 823,
+        "appendAdmitted": 33473
+      },
+      {
+        "originDistrict": "YD-CG-05-D04",
+        "ordinalFirst": 3887773,
+        "ordinalLast": 3910000,
+        "firstAdmitted": 534,
+        "appendAdmitted": 21694
+      },
+      {
+        "originDistrict": "YD-CG-05-D03",
+        "ordinalFirst": 3856739,
+        "ordinalLast": 3887772,
+        "firstAdmitted": 745,
+        "appendAdmitted": 30289
+      },
+      {
+        "originDistrict": "YD-CG-05-D02",
+        "ordinalFirst": 3815553,
+        "ordinalLast": 3856738,
+        "firstAdmitted": 988,
+        "appendAdmitted": 40198
+      },
+      {
+        "originDistrict": "YD-CG-05-D01",
+        "ordinalFirst": 3710001,
+        "ordinalLast": 3815552,
+        "firstAdmitted": 2533,
+        "appendAdmitted": 103019
+      },
+      {
+        "originDistrict": "YD-CG-04-D04",
+        "ordinalFirst": 3676955,
+        "ordinalLast": 3710000,
+        "firstAdmitted": 794,
+        "appendAdmitted": 32252
+      },
+      {
+        "originDistrict": "YD-CG-04-D03",
+        "ordinalFirst": 3637839,
+        "ordinalLast": 3676954,
+        "firstAdmitted": 938,
+        "appendAdmitted": 38178
+      },
+      {
+        "originDistrict": "YD-CG-04-D02",
+        "ordinalFirst": 3586878,
+        "ordinalLast": 3637838,
+        "firstAdmitted": 1223,
+        "appendAdmitted": 49738
+      },
+      {
+        "originDistrict": "YD-CG-04-D01",
+        "ordinalFirst": 3470001,
+        "ordinalLast": 3586877,
+        "firstAdmitted": 2805,
+        "appendAdmitted": 114072
+      },
+      {
+        "originDistrict": "YD-CG-03-D05",
+        "ordinalFirst": 3437985,
+        "ordinalLast": 3470000,
+        "firstAdmitted": 769,
+        "appendAdmitted": 31247
+      },
+      {
+        "originDistrict": "YD-CG-03-D04",
+        "ordinalFirst": 3398028,
+        "ordinalLast": 3437984,
+        "firstAdmitted": 959,
+        "appendAdmitted": 38998
+      },
+      {
+        "originDistrict": "YD-CG-03-D03",
+        "ordinalFirst": 3364514,
+        "ordinalLast": 3398027,
+        "firstAdmitted": 804,
+        "appendAdmitted": 32710
+      },
+      {
+        "originDistrict": "YD-CG-03-D02",
+        "ordinalFirst": 3283427,
+        "ordinalLast": 3364513,
+        "firstAdmitted": 1946,
+        "appendAdmitted": 79141
+      },
+      {
+        "originDistrict": "YD-CG-03-D01",
+        "ordinalFirst": 3020001,
+        "ordinalLast": 3283426,
+        "firstAdmitted": 6322,
+        "appendAdmitted": 257104
+      },
+      {
+        "originDistrict": "YD-CG-02-D05",
+        "ordinalFirst": 2974969,
+        "ordinalLast": 3020000,
+        "firstAdmitted": 1081,
+        "appendAdmitted": 43951
+      },
+      {
+        "originDistrict": "YD-CG-02-D04",
+        "ordinalFirst": 2936747,
+        "ordinalLast": 2974968,
+        "firstAdmitted": 918,
+        "appendAdmitted": 37304
+      },
+      {
+        "originDistrict": "YD-CG-02-D03",
+        "ordinalFirst": 2896957,
+        "ordinalLast": 2936746,
+        "firstAdmitted": 955,
+        "appendAdmitted": 38835
+      },
+      {
+        "originDistrict": "YD-CG-02-D02",
+        "ordinalFirst": 2850438,
+        "ordinalLast": 2896956,
+        "firstAdmitted": 1116,
+        "appendAdmitted": 45403
+      },
+      {
+        "originDistrict": "YD-CG-02-D01",
+        "ordinalFirst": 2500001,
+        "ordinalLast": 2850437,
+        "firstAdmitted": 8410,
+        "appendAdmitted": 342027
+      },
+      {
+        "originDistrict": "YD-CG-01-D06",
+        "ordinalFirst": 2450381,
+        "ordinalLast": 2500000,
+        "firstAdmitted": 1191,
+        "appendAdmitted": 48429
+      },
+      {
+        "originDistrict": "YD-CG-01-D05",
+        "ordinalFirst": 2355305,
+        "ordinalLast": 2450380,
+        "firstAdmitted": 2282,
+        "appendAdmitted": 92794
+      },
+      {
+        "originDistrict": "YD-CG-01-D04",
+        "ordinalFirst": 2290983,
+        "ordinalLast": 2355304,
+        "firstAdmitted": 1544,
+        "appendAdmitted": 62778
+      },
+      {
+        "originDistrict": "YD-CG-01-D03",
+        "ordinalFirst": 2211204,
+        "ordinalLast": 2290982,
+        "firstAdmitted": 1915,
+        "appendAdmitted": 77864
+      },
+      {
+        "originDistrict": "YD-CG-01-D02",
+        "ordinalFirst": 2136806,
+        "ordinalLast": 2211203,
+        "firstAdmitted": 1785,
+        "appendAdmitted": 72613
+      },
+      {
+        "originDistrict": "YD-CG-01-D01",
+        "ordinalFirst": 950001,
+        "ordinalLast": 2136805,
+        "firstAdmitted": 28483,
+        "appendAdmitted": 1158322
+      },
+      {
+        "originDistrict": "YD-BC-04-D04",
+        "ordinalFirst": 941927,
+        "ordinalLast": 950000,
+        "firstAdmitted": 194,
+        "appendAdmitted": 7880
+      },
+      {
+        "originDistrict": "YD-BC-04-D03",
+        "ordinalFirst": 934234,
+        "ordinalLast": 941926,
+        "firstAdmitted": 185,
+        "appendAdmitted": 7508
+      },
+      {
+        "originDistrict": "YD-BC-04-D02",
+        "ordinalFirst": 923763,
+        "ordinalLast": 934233,
+        "firstAdmitted": 251,
+        "appendAdmitted": 10220
+      },
+      {
+        "originDistrict": "YD-BC-04-D01",
+        "ordinalFirst": 910001,
+        "ordinalLast": 923762,
+        "firstAdmitted": 330,
+        "appendAdmitted": 13432
+      },
+      {
+        "originDistrict": "YD-BC-03-D05",
+        "ordinalFirst": 893338,
+        "ordinalLast": 910000,
+        "firstAdmitted": 400,
+        "appendAdmitted": 16263
+      },
+      {
+        "originDistrict": "YD-BC-03-D04",
+        "ordinalFirst": 879665,
+        "ordinalLast": 893337,
+        "firstAdmitted": 329,
+        "appendAdmitted": 13344
+      },
+      {
+        "originDistrict": "YD-BC-03-D03",
+        "ordinalFirst": 860167,
+        "ordinalLast": 879664,
+        "firstAdmitted": 468,
+        "appendAdmitted": 19030
+      },
+      {
+        "originDistrict": "YD-BC-03-D02",
+        "ordinalFirst": 841960,
+        "ordinalLast": 860166,
+        "firstAdmitted": 436,
+        "appendAdmitted": 17771
+      },
+      {
+        "originDistrict": "YD-BC-03-D01",
+        "ordinalFirst": 790001,
+        "ordinalLast": 841959,
+        "firstAdmitted": 1247,
+        "appendAdmitted": 50712
+      },
+      {
+        "originDistrict": "YD-BC-02-D05",
+        "ordinalFirst": 773287,
+        "ordinalLast": 790000,
+        "firstAdmitted": 402,
+        "appendAdmitted": 16312
+      },
+      {
+        "originDistrict": "YD-BC-02-D04",
+        "ordinalFirst": 751767,
+        "ordinalLast": 773286,
+        "firstAdmitted": 516,
+        "appendAdmitted": 21004
+      },
+      {
+        "originDistrict": "YD-BC-02-D03",
+        "ordinalFirst": 730082,
+        "ordinalLast": 751766,
+        "firstAdmitted": 521,
+        "appendAdmitted": 21164
+      },
+      {
+        "originDistrict": "YD-BC-02-D02",
+        "ordinalFirst": 708271,
+        "ordinalLast": 730081,
+        "firstAdmitted": 523,
+        "appendAdmitted": 21288
+      },
+      {
+        "originDistrict": "YD-BC-02-D01",
+        "ordinalFirst": 650001,
+        "ordinalLast": 708270,
+        "firstAdmitted": 1398,
+        "appendAdmitted": 56872
+      },
+      {
+        "originDistrict": "YD-BC-01-D06",
+        "ordinalFirst": 584243,
+        "ordinalLast": 650000,
+        "firstAdmitted": 1579,
+        "appendAdmitted": 64179
+      },
+      {
+        "originDistrict": "YD-BC-01-D05",
+        "ordinalFirst": 555239,
+        "ordinalLast": 584242,
+        "firstAdmitted": 696,
+        "appendAdmitted": 28308
+      },
+      {
+        "originDistrict": "YD-BC-01-D04",
+        "ordinalFirst": 511860,
+        "ordinalLast": 555238,
+        "firstAdmitted": 1041,
+        "appendAdmitted": 42338
+      },
+      {
+        "originDistrict": "YD-BC-01-D03",
+        "ordinalFirst": 471941,
+        "ordinalLast": 511859,
+        "firstAdmitted": 958,
+        "appendAdmitted": 38961
+      },
+      {
+        "originDistrict": "YD-BC-01-D02",
+        "ordinalFirst": 415575,
+        "ordinalLast": 471940,
+        "firstAdmitted": 1353,
+        "appendAdmitted": 55013
+      },
+      {
+        "originDistrict": "YD-BC-01-D01",
+        "ordinalFirst": 1,
+        "ordinalLast": 415574,
+        "firstAdmitted": 9973,
+        "appendAdmitted": 405601
+      }
+    ]
+  }
+}
