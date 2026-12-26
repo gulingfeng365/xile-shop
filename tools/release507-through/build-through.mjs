@@ -31,7 +31,7 @@ const anchors=[
  ['if(s&&r.method==="GET")return n.fetch(r,o);','if(s&&r.method==="GET"){const res=await n.fetch(r,o);if(o.XL32_RAIL!=="timetable-v1"||res.status!==200||!res.headers.get("content-type")?.includes("application/json"))return res;const data=await res.json(),headers=new Headers(res.headers);headers.delete("content-length");return Response.json({...data,xl32Express:true,xl32Timetable:true},{status:res.status,headers});}'],
  ['WORLD63_DUAL_PHASE:o.WORLD63_DUAL_PHASE,WORLD63_VEHICLE_INSTANCE:','WORLD63_DUAL_PHASE:o.WORLD63_DUAL_PHASE,XL32_RAIL:o.XL32_RAIL,WORLD63_VEHICLE_INSTANCE:']
 ];
-const edits=[];
+const edits=[],delta=anchors.map(([old,next])=>({offset:oldMain.indexOf(old),old,next}));
 for(const [a,b] of anchors){if(m.split(a).length!==2)throw Error('anchor '+a);edits.push([m.indexOf(a),a,b]);m=m.replace(a,()=>b)}
 let rec=m;for(const [pos,a,b] of edits.slice().reverse())rec=rec.slice(0,pos)+a+rec.slice(pos+b.length);
 if(rec!==oldMain)throw Error('server inverse');
@@ -63,18 +63,25 @@ for(const k of touched){
  const after=texts.get(k),before=originalTexts.get(k),old=assets.get(k);
  if(after===before)continue;
  const payload=gzipSync(after,{level:9}).toString('base64'),a=JSON.stringify(k)+':'+JSON.stringify(old),b=JSON.stringify(k)+':'+JSON.stringify(payload);
- if(out.split(a).length!==2)throw Error('asset anchor');out=out.replace(a,()=>b);changed.push({name:k,old:sha(before),new:sha(after)});
+ if(out.split(a).length!==2)throw Error('asset anchor');delta.push({offset:oldMain.indexOf(a),old:a,next:b});out=out.replace(a,()=>b);changed.push({name:k,old:sha(before),new:sha(after)});
 }
 const newPacked=newNames.map(k=>JSON.stringify(k)+':'+JSON.stringify(gzipSync(texts.get(k),{level:9}).toString('base64'))+',').join('');
 const newAnchor=JSON.stringify('/city2d-rail-time.js')+':';
 if(out.split(newAnchor).length!==2)throw Error('new asset anchor');
-out=out.replace(newAnchor,()=>newPacked+newAnchor);
+delta.push({offset:oldMain.indexOf(newAnchor),old:newAnchor,next:newPacked+newAnchor});out=out.replace(newAnchor,()=>newPacked+newAnchor);
 const packed=new Map([...out.matchAll(/"(\/[\w.-]+)":"([A-Za-z0-9+/=]+)"/g)].map(x=>[x[1],x[2]]));
 if(packed.size!==assets.size+newNames.length)throw Error('asset count');
 let restored=out.replace(newPacked,'');
 for(const {name:k} of changed){restored=restored.replace(JSON.stringify(k)+':'+JSON.stringify(packed.get(k)),()=>JSON.stringify(k)+':'+JSON.stringify(assets.get(k)))}
 if(restored!==server)throw Error('unintended server bytes');
 if(changed.filter(x=>!targets.includes(x.name)).some(({name:k})=>norm(texts.get(k))!==norm(originalTexts.get(k))))throw Error('noncache drift');
-writeFileSync(outPath,out,{flag:'wx'});mkdirSync(extractDir,{recursive:true});
+let proof=oldMain;
+for(const {offset,old,next} of delta.sort((a,b)=>b.offset-a.offset)){
+ if(offset<0||proof.slice(offset,offset+old.length)!==old)throw Error('delta preimage');
+ proof=proof.slice(0,offset)+next+proof.slice(offset+old.length);
+}
+if(proof!==out)throw Error('delta mismatch');
+writeFileSync(outPath,out,{flag:'wx'});
+if(process.env.XL32_DELTA_FILE)writeFileSync(process.env.XL32_DELTA_FILE,JSON.stringify({source:expected,target:sha(out),delta}),{flag:'wx'});mkdirSync(extractDir,{recursive:true});
 for(const [k,b] of packed)writeFileSync(resolve(extractDir,k.slice(1)),gunzipSync(Buffer.from(b,'base64')));
 console.log(JSON.stringify({source:expected,target:sha(out),serverEdits:edits.length,added:newNames,staticChanged:changed,staticUnchanged:assets.size-changed.length,suffix},null,2));

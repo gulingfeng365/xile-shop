@@ -1,0 +1,30 @@
+{
+  "source": "bd41ba41bdbcf70350521e56216a76bdad01a56662960a41778f31f92ea01942",
+  "target": "1d06319015128b35f34e7b5f375d6b5108e449800369fa7668c12b162e6c3bee",
+  "serverEdits": 11,
+  "added": [
+    "/city2d-rail-spines.js",
+    "/city2d-rail-express.js",
+    "/city2d-rail-timetable.js",
+    "/city2d-rail-express-panel.js"
+  ],
+  "staticChanged": [
+    {
+      "name": "/city2d-transit.js",
+      "old": "30fec83c68cdc3a367bb3b4f5378648326898c5a1bc7adb58f97c2bff75a5e55",
+      "new": "fdf0deb0019326b2371963e883cf6601275a87a08837b2498fde4a1c617cd96e"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "a42cd0d5f217f56e94e37c3b20894c2dd0044e4093af42d24c19a71a0d599f31",
+      "new": "20cf0f76f8bbefd146768cc575d9925f6fe87de22f7c25450418a1a5ec403ecc"
+    },
+    {
+      "name": "/open-world.html",
+      "old": "4541d1ea08fd7533d009d6a0e2789c613ee5c25246e0e67bf5f2dad907359429",
+      "new": "32a2ce18e3cdbd1a127aab1054eca98940bad39bf13fefdfe5668abe86114708"
+    }
+  ],
+  "staticUnchanged": 184,
+  "suffix": "-xl32through507-c2241fb83e9e"
+}
