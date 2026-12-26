@@ -101,12 +101,18 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
                     if content.count(legacy_transit) != 1:
                         raise ValueError('Owner transit drawer markup changed')
                     content = content.replace(legacy_transit, '', 1)
-                    if content.count('</header>') != 1:
-                        raise ValueError('Owner scene header changed')
-                    content = content.replace('<button id="npcOpen" ',
+                    headers = list(re.finditer(r'<body data-world63-owner-play data-world63-map-loading>\s*<div class="frame">\s*(<header><div class="brand">[\s\S]*?</header>)(?=\s*<main>)', content))
+                    if len(headers) != 1:
+                        raise ValueError('Owner main map header changed')
+                    header_span = headers[0].span(1)
+                    main_header = headers[0].group(1)
+                    if main_header.count('<button id="npcOpen" ') != 1 or main_header.count('id="world63HomeLink"') != 1:
+                        raise ValueError('Owner main map header markers changed')
+                    main_header = main_header.replace('<button id="npcOpen" ',
                         '<a id="world63PhoneLink" href="/phone" target="_blank" rel="noopener noreferrer" aria-label="手机（新标签页）"><span class="mapHeaderWide">手机 ↗</span><span class="mapHeaderShort" aria-hidden="true">手机</span></a><button id="npcOpen" ', 1)
-                    content = content.replace('</header>',
+                    main_header = main_header.replace('</header>',
                         '<a id="world63NpcLink" href="/neighbors" target="_blank" rel="noopener noreferrer" aria-label="官方街坊名册（新标签页）" hidden><span class="mapHeaderWide">官方街坊名册 ↗</span><span class="mapHeaderShort" aria-hidden="true">街坊</span></a></header>', 1)
+                    content = content[:header_span[0]] + main_header + content[header_span[1]:]
             elif name == 'city2d-society.js':
                 content = content.replace("const endpoint='/api/world/society';",
                                           "const endpoint='/api/world/world63/society';",1)
