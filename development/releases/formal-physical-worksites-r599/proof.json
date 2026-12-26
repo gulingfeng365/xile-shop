@@ -1,0 +1,15 @@
+{
+  "priorActual": "https://github.com/gulingfeng365/xile-shop/pull/829",
+  "native": {
+    "exit": 0,
+    "proof": "Warning: truncated output (original token count: 64349)\nTotal output lines: 11\n\nHTTP &city=0 200 formal-physical-worksites-read-v1\r\nHTTP unauthenticated 401 \r\nHTTP wrong-mode 403 \r\nHTTP POST 405 read-only\r\nHTTP duplicate 400 query\r\nHTTP private-firm-query 400 query\r\nHTTP invalid-city 400 query\r\nHTTP &city=62 200 formal-physical-worksites-read-v1\r\nPERF {\"cold\":2210.4793199999986,\"warm\":176.07373300000472}\r\nPASS exact 24-module native signed HTTP with 819-unit fixture and no writes; physical capacity/authority\r\n"
+  },
+  "chromium": {
+    "chunk_id": "9d180d",
+    "wall_time_seconds": 1.716241372,
+    "exit_code": 0,
+    "original_token_count": 96,
+    "output": "PASS 1280 800 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\nPASS 390 844 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\nPASS 320 568 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\n"
+  },
+  "fixture": "Only synthetic 819-unit native HTTP output filtered to UI fields; previous actual D1 v4596 proof is aggregated only. Three viewport local Chromium not official website."
+}
