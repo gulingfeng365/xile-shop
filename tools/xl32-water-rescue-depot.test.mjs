@@ -52,3 +52,27 @@ test('real registered depot bay reached only by actual dry tow checkpoints, no i
  assert.deepEqual(publicVehicleIncident(q(),s.now).pose,target);
  console.log({actualCity:city,actualBay:q().recoveryDepot.key,returned:true,condition:owner.caravan.condition})
 });
+
+test('actual dry route turn retains lagged target path instead of sideways translation',()=>{
+ const world=expand(region(simulate(0)),0,()=>{}),model=fleet.findIndex(m=>m[4]==='v-bean'),tow=fleet.findIndex(m=>m[4]==='v-tow'),dim=models['v-tow'],victimModel=models['v-bean'];
+ const depot=chooseRegisteredDepotBay(world,{city:0,model});assert.ok(depot.ok);
+ const p=depot.pickup,valid=(q,m)=>waterHullClear(world,m,q.x,q.y,q.angle)&&clearWaterAdmissionHull(world,m,q.x,q.y,q.angle);
+ let route;
+ for(let x=p.x-720;x<p.x+720&&!route;x+=24)for(let y=p.y-720;y<p.y+720&&!route;y+=24){
+  const start={x,y,angle:0},truck={x:x+240,y,angle:0},straight={x:x+280,y,angle:0},turned={x:x+280,y:y+40,angle:Math.PI/2};
+  const targetSteps=Array.from({length:81},(_,i)=>({x:x+i,y,angle:0}));
+  const truckStraight=Array.from({length:41},(_,i)=>({x:x+240+i,y,angle:0}));
+  const truckTurn=Array.from({length:41},(_,i)=>({x:x+280,y:y+i,angle:i/40*Math.PI/2}));
+  if([start,truck,straight,turned].every((q,i)=>valid(q,i===0?victimModel:dim))&&targetSteps.every(q=>valid(q,victimModel))&&truckStraight.every(q=>valid(q,dim))&&truckTurn.every(q=>valid(q,dim)))route={start,truck,straight,turned}
+ }
+ assert.ok(route,'mapped dry intersection with actual two-hull clearance');
+ const {start,truck,straight,turned}=route;
+ const target={key:p.key,city:0,x:p.x,y:p.y,angle:p.heading,length:p.length,width:p.width,source:p.source};
+ const owner={caravan:{city:0,model,plate:'stranded-turn',purchased:1,condition:78,waterIncident:{stage:'rescue-requested',revision:2,entry:start,pose:start,shoreRecoveredAt:10,recoveryDepot:target,dispatch:{stage:'hauling',responder:'worker',generation:1,plate:'tow-turn',purchased:2,expiresAt:999999,claimedAt:5,last:truck,lastSeen:1000,coupling:240,trail:[start,truck],hauled:0}}}};
+ const worker={generation:1,firm:0,caravan:{plate:'tow-turn',model:tow,purchased:2,condition:100,insuredUntil:10000000}},s={now:100000,firms:[{open:true,sector:8}],people:{owner,worker}};
+ const check=(v,msg)=>{if(!v)throw Error(msg)},apply=(p,seen)=>vehicleRescueAction(s,'worker',worker,{op:'haulCheckpoint',plate:owner.caravan.plate,purchased:1,revision:owner.caravan.waterIncident.revision},{...p,seen,room:'street',vehicle:true,style:'v-tow'},check,world);
+ apply(straight,1500);assert.deepEqual(owner.caravan.waterIncident.pose,{x:start.x+40,y:start.y,angle:0});
+ apply(turned,2000);assert.deepEqual(owner.caravan.waterIncident.pose,{x:start.x+80,y:start.y,angle:0});
+ assert.equal(owner.caravan.waterIncident.dispatch.last.y,truck.y+40);assert.equal(owner.caravan.condition,78);
+ assert.ok(owner.caravan.waterIncident.dispatch.trail.length>=3);
+});
