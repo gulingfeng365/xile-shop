@@ -72,6 +72,10 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
  }
+ if(url.searchParams.get('feed')==='formal-local-scene'){
+  const {readAuthorizedFormalLocalScene}=await import('./world63-pop-formal-local-scene-feed.mjs');
+  return readAuthorizedFormalLocalScene(env,user,authority,url)
+ }
  if(url.searchParams.get('feed')==='occupation-population-index'){
   const q=populationIndexRequest(url);
   if(!q.ok)return reply('无效人口编号或地区。',400);
