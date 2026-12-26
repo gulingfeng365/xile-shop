@@ -23,3 +23,192 @@ A meaningful warm/sustained comparison requires *new distinct* approved slices i
 
 ## Acceptance decision
 If warm phase measurements demonstrate the dominant latency and actual independent group test improves throughput without weaker integrity, consider the narrow architecture above. Otherwise keep current correctness PASS read path and redirect to confirmed bottleneck. User goal 2M/hour is not met by local fixture, sampled rate, checkpoint-only throughput, or generated demographic counts.
+
+## R632 actual diagnostic and next candidate
+Distinct 3×512 official sample checked 1,536/1,536, 1,189 adults/347 minors, materialized0/new employment0/writes0. Wall7,582ms, whole7,837ms. Cold bridge2,154ms, private archive1,055ms with catalog0 measured wall, final archive1,404ms, final D1 snapshot1,156ms; all phase queues0. Cold bridge plus two archives plus final snapshot account for 5,728ms (~75.5%). Main phase sum7,221ms; ownerGate255ms and routeScope361ms. Even excluding cold bridge, nominal 5,428ms/group is only about1.02M/hour. No evidence of source catalog compute bottleneck. Official sample rate ~729k/hour, not sustained. Scope OFF. See #922 official proof comment8106238782.
+
+Measured bottleneck now supports narrowly additive same-physical-D1 atomic archive verifier #926 + origin consumer #927. Original signed private station/package/Ed25519 proof and all revocation checks retained; native old4 D1 reads vs new2 same minimal receipt, six after-first-snapshot mutations denied, actual named Workerd RPC proof passes. No cross-request authorization cache; independent final archive recheck remains unchanged. Not a performance claim until separate actual evaluation.
+
+## Exact proposed distinct campaign (design-only, not activated)
+Six groups, each 3 distinct districts ×512 residents =9,216 unique formal ordinal positions. All 18 intervals verified using one current read-only D1 metadata query against exact active epoch/manifest/tranche and district bounds at worldVersion5163; no identity source call or production write. This is not permission to start; no expiry/config binding is generated here. Each group stays at existing max3 lanes and max512 each, one owner operation at a time, no automatic retry. To get warm context use one separately approved campaign scope with an explicit fixed group list, not six Worker deployments. The per-group archive and final formal revocation/collision checks must stay live; only immutable signed content-addressed allocation geometry may be reused. A fresh owner authorization/expiry and explicit campaign control design required before any actual operation. If every group returns verified complete, report first cold group separately and subsequent warm unique completed count / elapsed; if bridgeCold reports another miss, label it and don't assume warm. Final campaign elapsed includes actual gaps and no duplicate count; do not extrapolate sustained throughput from one group. Stop on initial failure, partial, timeout, revoked scope, or owner expiry.
+
+```json
+{
+  "mode": "design-only-no-activation",
+  "scope": {
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+    "sourceIdentityRoot": "4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274",
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "baseRangePlanHash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+    "appendTrancheId": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62"
+  },
+  "groups": [
+    [
+      {
+        "group": 0,
+        "lane": 0,
+        "originDistrict": "YD-BC-01-D01",
+        "city": 33,
+        "firstOrdinal": 1025,
+        "count": 512
+      },
+      {
+        "group": 0,
+        "lane": 1,
+        "originDistrict": "YD-XL-XLC-D05",
+        "city": 0,
+        "firstOrdinal": 17631025,
+        "count": 512
+      },
+      {
+        "group": 0,
+        "lane": 2,
+        "originDistrict": "YD-YL-05-D04",
+        "city": 21,
+        "firstOrdinal": 24991261,
+        "count": 512
+      }
+    ],
+    [
+      {
+        "group": 1,
+        "lane": 0,
+        "originDistrict": "YD-BC-01-D01",
+        "city": 33,
+        "firstOrdinal": 1537,
+        "count": 512
+      },
+      {
+        "group": 1,
+        "lane": 1,
+        "originDistrict": "YD-XL-XLC-D05",
+        "city": 0,
+        "firstOrdinal": 17631537,
+        "count": 512
+      },
+      {
+        "group": 1,
+        "lane": 2,
+        "originDistrict": "YD-YL-05-D04",
+        "city": 21,
+        "firstOrdinal": 24991773,
+        "count": 512
+      }
+    ],
+    [
+      {
+        "group": 2,
+        "lane": 0,
+        "originDistrict": "YD-BC-01-D01",
+        "city": 33,
+        "firstOrdinal": 2049,
+        "count": 512
+      },
+      {
+        "group": 2,
+        "lane": 1,
+        "originDistrict": "YD-XL-XLC-D05",
+        "city": 0,
+        "firstOrdinal": 17632049,
+        "count": 512
+      },
+      {
+        "group": 2,
+        "lane": 2,
+        "originDistrict": "YD-YL-05-D04",
+        "city": 21,
+        "firstOrdinal": 24992285,
+        "count": 512
+      }
+    ],
+    [
+      {
+        "group": 3,
+        "lane": 0,
+        "originDistrict": "YD-BC-01-D01",
+        "city": 33,
+        "firstOrdinal": 2561,
+        "count": 512
+      },
+      {
+        "group": 3,
+        "lane": 1,
+        "originDistrict": "YD-XL-XLC-D05",
+        "city": 0,
+        "firstOrdinal": 17632561,
+        "count": 512
+      },
+      {
+        "group": 3,
+        "lane": 2,
+        "originDistrict": "YD-YL-05-D04",
+        "city": 21,
+        "firstOrdinal": 24992797,
+        "count": 512
+      }
+    ],
+    [
+      {
+        "group": 4,
+        "lane": 0,
+        "originDistrict": "YD-BC-01-D01",
+        "city": 33,
+        "firstOrdinal": 3073,
+        "count": 512
+      },
+      {
+        "group": 4,
+        "lane": 1,
+        "originDistrict": "YD-XL-XLC-D05",
+        "city": 0,
+        "firstOrdinal": 17633073,
+        "count": 512
+      },
+      {
+        "group": 4,
+        "lane": 2,
+        "originDistrict": "YD-YL-05-D04",
+        "city": 21,
+        "firstOrdinal": 24993309,
+        "count": 512
+      }
+    ],
+    [
+      {
+        "group": 5,
+        "lane": 0,
+        "originDistrict": "YD-BC-01-D01",
+        "city": 33,
+        "firstOrdinal": 3585,
+        "count": 512
+      },
+      {
+        "group": 5,
+        "lane": 1,
+        "originDistrict": "YD-XL-XLC-D05",
+        "city": 0,
+        "firstOrdinal": 17633585,
+        "count": 512
+      },
+      {
+        "group": 5,
+        "lane": 2,
+        "originDistrict": "YD-YL-05-D04",
+        "city": 21,
+        "firstOrdinal": 24993821,
+        "count": 512
+      }
+    ]
+  ],
+  "metadataProof": {
+    "verified": true,
+    "worldVersion": 5163,
+    "distinctIntervals": 18,
+    "uniqueCount": 9216,
+    "sourceReads": 0,
+    "writes": 0
+  }
+}
+```
