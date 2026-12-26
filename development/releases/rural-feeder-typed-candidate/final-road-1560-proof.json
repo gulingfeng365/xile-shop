@@ -1,0 +1,13 @@
+{
+  "tested": 1560,
+  "pathPass": 1558,
+  "homeBearingRoots": 942,
+  "homes": 1135,
+  "beds": 4325,
+  "rooms": 4140,
+  "roadM": 3636133.333333333,
+  "compactRawSHA": "b9d3b2a4ad28432fefcc2fed67cdae8925622d566aec4e8f9430949ca3fa7d01",
+  "last304RootsCompactBytes": 419702,
+  "strictRouteRoundtrip": true,
+  "productionWrites": 0
+}

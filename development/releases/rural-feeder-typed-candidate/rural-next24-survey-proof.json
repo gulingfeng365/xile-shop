@@ -1,0 +1,29 @@
+{
+  "actualMeasuredSettlements": 24,
+  "verifiedRoadCells": 9467,
+  "plannedHouseholds": 10307,
+  "plannedPeople": 19501,
+  "matchedAnonymousSizeSlots": 10307,
+  "unfilledAnonymousSizeSlots": 0,
+  "newPhysicalHomes": 10318,
+  "beds": 31720,
+  "rooms": 27943,
+  "spareVacancies": 11,
+  "profileCounts": {
+    "compact": 4112,
+    "family": 5839,
+    "spacious": 367
+  },
+  "actualMeasuredMs": 76774,
+  "approxHomesPerHour": 483819,
+  "rawSurveyProofSHA": "32bdd428c9da5d1aa4a3a57010831f6e009cdef3aff52f89ad2a0d53869aadcf",
+  "manifestSHA": "77eb78734a324493df5009b5738003d0f551e9521b15806d431fa3eb3c7a9fcc",
+  "manifestBytes": 1881395,
+  "oldHomes": 6504,
+  "allHomes": 16822,
+  "allParcels": 13252,
+  "actualOccupants": null,
+  "rightsAssigned": false,
+  "formalWrites": 0,
+  "fullNativeReverseTest": "in progress"
+}
