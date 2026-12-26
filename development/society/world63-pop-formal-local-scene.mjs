@@ -14,6 +14,7 @@ import {findFootPath} from '../../site/city2d-journey-guide.js';
 import {appearance} from '../../site/city2d-crowd.js';
 import {npcSceneSample,day} from '../../site/city2d-routine.js';
 import {COMMUTE_PACE,clampWalkSpeed} from '../../site/city2d-npc-activity.js';
+import {sampleFormalVisualPlan} from '../../site/city2d-formal-local-scene-render.js';
 export const formalPopSceneAuthority=Symbol('verified regional generated-NPC scene owner');
 export const FORMAL_SCENE_LIMIT=12,FORMAL_ORIGIN_LIMIT=12,FORMAL_TILE_CAP=4,FORMAL_DISTRICT_LIMIT=4;
 const SOURCE='admitted-npc-model-scene-v1',S=x=>typeof x==='string'&&x.length>0&&x.length<=128,N=n=>Number.isSafeInteger(n)&&n>=0;
@@ -118,6 +119,10 @@ function chooseForTile(shard,origin,scope){
  return [...list];
 }
 const epochSQL=`SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1`;
+async function sceneHead(db,scope){
+ const r=await db.prepare(`SELECT w.version,e.request_id,e.world_ms FROM society_world w CROSS JOIN (${epochSQL}) e WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`).first();
+ return r?.version===scope.worldVersion&&r.request_id===scope.epochId&&r.world_ms===scope.epochAt;
+}
 async function districtShard(db,scope,id){
  const r=await db.prepare(`SELECT r.ranges_json,p.plan_hash,p.approval_id,p.world_version FROM society_pop_generated_ranges r JOIN society_pop_generated_policy p USING(epoch_id,epoch_at)
  WHERE r.epoch_id=? AND r.epoch_at=? AND r.origin_district=?
@@ -181,11 +186,12 @@ function candidates(map,origin,poly,seed){
  }
  return out;
 }
-function reversed(r){const pts=[...r.pts].reverse(),len=[...r.len].reverse().map(n=>r.total-n);return {...r,pts,len}}
-function sampled(r,f){
- const cursor=r.total*Math.min(1,Math.max(0,f));let k=1;while(k<r.len.length-1&&r.len[k]<cursor)k++;
- const a=r.pts[k-1],b=r.pts[k],j=(cursor-r.len[k-1])/(r.len[k]-r.len[k-1]||1);
- return {x:a[0]+(b[0]-a[0])*j,y:a[1]+(b[1]-a[1])*j,dir:Math.sign(b[0]-a[0])||1,step:2.2*Math.sin(cursor/4),progress:f};
+const planCache=new WeakMap();
+function modelSchedule(map,origin,identity,scope){
+ let cache=planCache.get(map);if(!cache){cache=new Map();planCache.set(map,cache)}
+ const key=scope.topologyRevision+':'+origin.tileKey+':'+identity.registeredCid+':'+identity.household.reference+':'+identity.initialOccupation?.status+':'+identity.initialOccupation?.sector;
+ if(cache.has(key))return cache.get(key);
+ const plan=buildModelSchedule(map,origin,identity,scope);if(cache.size>=160)cache.delete(cache.keys().next().value);cache.set(key,plan);return plan;
 }
 function buildModelSchedule(map,origin,identity,scope){
  const poly=byDistrict.get(origin.district),seed=hash(identity.registeredCid),familySeed=hash(identity.household.reference);
@@ -213,20 +219,18 @@ function buildModelSchedule(map,origin,identity,scope){
  const label={ 'model-commute':'前往职业意向地点（场景计划）','education-visit':'前往教育设施（场景访问）',shop:'前往商店（场景计划）'}[intent];
  return {source:SOURCE,identityCid:identity.registeredCid,originDistrict:origin.district,originAnchor:{type:'住宅片区公共步行点',venue:null,position:home.position,confirmedHome:false},
   destination:{type:intent,venue:destination.candidateVenue,name:destination.name,position:destination.position,confirmedAssignment:false,confirmedEnrollment:false,confirmedPurchase:false},
-  start,returnAt,travelMs,pace,label,path,reverse:reversed(path)};
+  start,returnAt,travelMs,pace,label,path};
 }
-function modelEntity(map,origin,identity,scope,plan){
- if(!plan)return null;
- const local=mod(scope.worldMs+28800000,day);
- let path=plan.path,phase=plan.label,originLabel='住宅片区公共步行点',dest=plan.destination.name,s=plan.start,intent=plan.destination.type;
- if(local>=plan.returnAt&&local<plan.returnAt+plan.travelMs){path=plan.reverse;phase='返回住宅片区（场景计划）';originLabel=plan.destination.name;dest='住宅片区公共步行点';s=plan.returnAt;intent='return_home'}
- else if(local<plan.start||local>=plan.start+plan.travelMs)return null;
- const p=sampled(path,(local-s)/plan.travelMs),poly=byDistrict.get(origin.district);if(!pass(map,poly,[p.x,p.y]))return null;
+function modelPlanDto(plan,origin,identity,scope){
  const art=appearance(origin.i,origin.j,hash(identity.registeredCid)%19);
- return {id:identity.registeredCid,registeredCid:identity.registeredCid,registeredGeneration:identity.registeredGeneration,ordinal:identity.ordinal,
-  source:SOURCE,positionAuthority:'model-visual-only',formalPresence:false,interactable:false,solid:false,room:'street',...p,city:origin.city,originDistrict:origin.district,
-  activity:phase,phase,intent,origin:originLabel,destination:dest,home:null,workplace:null,role:null,job:null,legalName:null,name:'登记居民 '+identity.ordinal,
-  color:art.color,hair:art.hair,hat:false,modelPlan:{...plan,path:undefined,reverse:undefined,identityCid:undefined},formalState:{materialized:false,attendance:null,occupation:null,home:null,household:null,age:null}};
+ return {source:SOURCE,ordinal:identity.ordinal,registeredCid:identity.registeredCid,registeredGeneration:identity.registeredGeneration,originCity:origin.city,originDistrict:plan.originDistrict,
+  epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,sceneRevision:scope.sceneRevision,topologyRevision:scope.topologyRevision,
+  modelHouseholdReference:identity.household.reference,calendarDay:Math.floor((scope.worldMs+28800000)/day),departureLocalMs:plan.start,returnLocalMs:plan.returnAt,travelMs:plan.travelMs,routeUnits:plan.path.total,pace:plan.pace,phase:plan.label,originAnchor:plan.originAnchor,destination:plan.destination,pathPoints:plan.path.pts,cosmetic:{color:art.color,hair:art.hair},formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false};
+}
+function modelEntity(map,origin,scope,dto){
+ const p=sampleFormalVisualPlan(dto,scope),poly=byDistrict.get(origin.district);
+ if(!p||!pass(map,poly,[p.x,p.y]))return null;
+ return {...p,formalState:{materialized:false,attendance:null,occupation:null,home:null,household:null,age:null}};
 }
 function verifiedEntity(map,identity,scope,position){
  if(position?.source!=='authoritative-scene'||position.cid!==identity.registeredCid||position.generation!==identity.registeredGeneration||position.epochId!==scope.epochId||position.epochAt!==scope.epochAt
@@ -255,6 +259,7 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
  const candidates=[...origins.values()].sort((a,b)=>d([a.i*width,originY(a.j)],observer.position)-d([b.i*width,originY(b.j)],observer.position)||String(a.tileKey).localeCompare(String(b.tileKey))).slice(0,FORMAL_ORIGIN_LIMIT);
  const shards=new Map(),entities=[],modelPlans=[],seen=new Set();let checked=0,missing=0,modelProjected=0,formalProjected=0;
  try{
+  if(!await sceneHead(db,scope))return fail('stale-world-scope');
   for(const origin of candidates){
    if(checked>=FORMAL_SCENE_LIMIT)break;
    if(!shards.has(origin.district)){if(shards.size>=FORMAL_DISTRICT_LIMIT)continue;shards.set(origin.district,await districtShard(db,scope,origin.district))}
@@ -270,15 +275,16 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
      // contradict it. Only a trusted regional owner may supply actual point.
      if(typeof readPosition==='function')e=verifiedEntity(map,p,scope,await readPosition({cid:p.registeredCid,generation:p.registeredGeneration,ordinal:p.ordinal,scope,overlayRevision:p.overlayRevision}));
      }else if(p.sourceKind==='generated-npc'&&p.registeredGeneration===1&&S(p.household?.reference)){
-     const plan=buildModelSchedule(map,origin,p,scope);
-     if(plan){modelPlans.push({ordinal:p.ordinal,registeredCid:p.registeredCid,registeredGeneration:p.registeredGeneration,originDistrict:plan.originDistrict,modelHouseholdReference:p.household.reference,calendarDay:Math.floor((scope.worldMs+28800000)/day),departureLocalMs:plan.start,returnLocalMs:plan.returnAt,travelMs:plan.travelMs,routeUnits:plan.path.total,pace:plan.pace,phase:plan.label,originAnchor:plan.originAnchor,destination:plan.destination,formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false});
-       e=modelEntity(map,origin,p,scope,plan)}
+     const plan=modelSchedule(map,origin,p,scope);
+     if(plan){const dto=modelPlanDto(plan,origin,p,scope);modelPlans.push(dto);
+       e=modelEntity(map,origin,scope,dto)}
     }
     if(e&&seenTiles.has(map.at(e.x,e.y)?.key)){
       if(e.formalPresence)formalProjected++;else modelProjected++;entities.push(e)
     }
    }
   }
+  if(!await sceneHead(db,scope))return fail('scene-changed-during-read');
  }catch{return fail('scene-read-unavailable')}
  return {ok:true,source:SOURCE,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,worldMs:scope.worldMs,checkedIdentities:checked,origins:candidates.length,districtReads:shards.size,missingShards:missing,
    modelProjected,formalProjected,modelPlans,entities,writes:0,addedPopulation:0,actualEmploymentAdded:0,actualAttendancesAdded:0};
@@ -286,9 +292,15 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
 // Conservatively merge a read-only visual overlay: existing formal roster and
 // authoritative bodies always take priority, and no projected ID is made
 // interactable or solid by the merge.
-export function mergeFormalPopScene(existing,scene){
+export function mergeFormalPopScene(existing,scene,{isReplaceableAmbient}={}){
  if(!Array.isArray(existing)||!scene?.ok||!Array.isArray(scene.entities))return existing;
  const ids=new Set(existing.flatMap(e=>[e?.id,e?.cid,e?.registeredCid].filter(S))),out=existing.slice();
- for(const e of scene.entities){if(!S(e?.id)||ids.has(e.id)||ids.has(e.registeredCid))continue;ids.add(e.id);ids.add(e.registeredCid);out.push({...e,interactable:false,solid:false})}
+ for(const e of scene.entities){if(!S(e?.id)||ids.has(e.id)||ids.has(e.registeredCid))continue;ids.add(e.id);ids.add(e.registeredCid);// Optional owner-certified visual-only ambient replacement keeps a bounded
+  // scene population; never evict civic, formal or active interactive entities.
+  if(!e.formalPresence&&typeof isReplaceableAmbient==='function'){
+   const i=out.findIndex(old=>old&&!old.registeredCid&&!old.cid&&!old.formalPresence&&/^local-|^occasional-|^walk-/.test(old.id??'')&&isReplaceableAmbient(old)===true&&[old.x,old.y].every(Number.isFinite)&&d([old.x,old.y],[e.x,e.y])<=240);
+   if(i>=0)out.splice(i,1);
+  }
+  out.push({...e,interactable:false,solid:false})}
  return out
 }

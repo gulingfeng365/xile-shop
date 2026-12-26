@@ -1,0 +1,101 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';import {join} from 'node:path';import {performance} from 'node:perf_hooks';
+import {region,simulate,width,originY} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {wards} from '../../site/city2d-atlas.js';
+import {blocker} from '../../site/city2d-geometry.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {day} from '../../site/city2d-routine.js';
+import {sampleFormalVisualPlan} from '../../site/city2d-formal-local-scene-render.js';
+import {formalPopAdmissionProofDescriptor,materializeFormalPopMember,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
+import {generatedAdmissionAuthority as A,describeGeneratedAdmissionApproval,activateGeneratedAdmission,readGeneratedAdmission} from './world63-pop-formal-generated-admission.mjs';
+import {formalPopSceneAuthority as S,readLocalFormalPopScene,formalDistrictAtScene,formalSceneGeographyCoverage,mergeFormalPopScene,FORMAL_SCENE_LIMIT} from './world63-pop-formal-local-scene.mjs';
+const epochId='national-initial-world.formal.v2',epochAt=1700000000000,worldVersion=7;
+const local=fileURLToPath(new URL('.',import.meta.url)),schemas=['world63-pop-formal-durable-candidate.sql','world63-pop-formal-generated-admission-candidate.sql'].flatMap(f=>readFileSync(join(local,f),'utf8').match(/CREATE TRIGGER [\s\S]*?\nEND;|CREATE (?:TABLE|INDEX|VIEW) [\s\S]*?;/g));
+const fixtures=['CREATE TABLE users(id TEXT PRIMARY KEY)','CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT)','CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER)','CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id))'];
+function adapter(native){
+ let reads=0;
+ return {get reads(){return reads},prepare(sql){const stmt=native.prepare(sql);function wrap(args){return {first:async()=>{reads++;return stmt.get(...args)??null},all:async()=>{reads++;return {success:true,results:stmt.all(...args)}},run:async()=>({success:true,meta:{changes:stmt.run(...args).changes}})}}return {bind:(...args)=>wrap(args),...wrap([])}}}
+}
+async function init(native,db){
+ native.exec('PRAGMA temp_store=MEMORY;'+fixtures.join(';')+';'+schemas.join('\n'));
+ native.prepare('INSERT INTO users VALUES(?)').run('scene-fixture-owner');
+ native.prepare('INSERT INTO society_world VALUES(1,?,?)').run(worldVersion,JSON.stringify({format:2,now:epochAt+day}));
+ native.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('',epochId,'initial-national-world',0,2,epochAt);
+ native.prepare('INSERT INTO society_pop_registry_meta(epoch_id,epoch_at,baseline_sha,baseline_population) VALUES(?,?,?,25000000)').run(epochId,epochAt,'44b6091f5789693b23c6cb6358d59ac4b2ae6cf23f225d2e548706f71130e7f6');
+ const q={epochId,epochAt,worldVersion,operatorUid:'scene-fixture-owner',approvalId:'scene-fixture-first-600k'},p=await describeGeneratedAdmissionApproval(db,q,A);assert.equal(p?.generated,600000);
+ // Local synthetic fixture only. Full actual CID sweep is separately verified
+ // by #673; this test exercises the read-only scene projection.
+ native.prepare('INSERT INTO society_pop_generated_approvals(epoch_id,epoch_at,approval_id,operator_uid,world_version,plan_json,plan_hash,collision_sweep_sha) VALUES(?,?,?,?,?,?,?,?)').run(epochId,epochAt,q.approvalId,q.operatorUid,worldVersion,p.planJson,p.planHash,'a'.repeat(64));
+ assert.equal((await activateGeneratedAdmission(db,{...q,planHash:p.planHash},A)).ok,true);
+}
+const map=()=>expand(region(simulate(0)),0,()=>{});
+const midnight=Math.ceil((epochAt+28800000)/day)*day-28800000;
+const scope=worldMs=>({epochId,epochAt,worldVersion,worldMs,sceneRevision:1,topologyRevision:1});
+function viewAt(w,a,worldMs){
+ const center=w.at(a.i*width+420,originY(a.j)+220),position=[center.x+420,center.y+220];
+ const tiles=[];for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[-1,-1],[1,-1],[-1,1],[1,1]]){const t=w.at((a.i+u)*width+420,originY(a.j+v)+220);if(t&&!tiles.some(x=>x.key===t.key))tiles.push(t)}
+ return {map:w,observer:{room:'street',city:a.city,position,worldVersion,worldMs,sceneRevision:1},visibleTiles:tiles,scope:scope(worldMs)};
+}
+test('actual map geography, bounded formal cohort, full daily path samples and refresh equality without formal state writes',async t=>{
+ const coverage=formalSceneGeographyCoverage();assert.equal(coverage.districts,296);assert.equal(coverage.withMappedSettlementCenters,63);assert.equal(coverage.unmappedDistricts.length,233);
+ const native=new DatabaseSync(':memory:'),db=adapter(native);t.after(()=>native.close());await init(native,db);
+ const w=map(),w2=map(),world=midnight+8*3600000,changes=native.prepare('SELECT total_changes() n').get().n;
+ let best=null,views=0,warmMs=0,coldMax=0;const seenPlans=new Set();
+ for(const a of wards.filter(x=>x.city===0)){
+  const v=viewAt(w,a,world),timer=performance.now(),r=await readLocalFormalPopScene(db,v,S);coldMax=Math.max(coldMax,performance.now()-timer);views++;
+  if(!r.ok)continue;assert.ok(r.checkedIdentities<=FORMAL_SCENE_LIMIT);assert.ok(r.districtReads<=4);assert.equal(r.writes,0);
+  for(const p of r.modelPlans)seenPlans.add(p.ordinal);
+  if(r.modelPlans?.length){best={a,v,r};break}
+  if(views>=12)break;
+ }
+ assert.ok(best,JSON.stringify({views,coldMax,coverage:coverage.withMappedSettlementCenters}));
+ const sample=async (w,ms)=>(await readLocalFormalPopScene(db,viewAt(w,best.a,ms),S));
+ let plan,target,chosenFraction;
+ // A model plan may originate on an adjacent tile and not be in the
+ // viewport at its midpoint. Verify an actually visible route segment.
+ for(const p of best.r.modelPlans){for(const f of [.5,.25,.75,.15,.85]){
+   const at=midnight+p.departureLocalMs+Math.floor(p.travelMs*f);
+   const s=await sample(w,at);
+   if(s.entities.some(e=>e.ordinal===p.ordinal)){plan=p;target=at;chosenFraction=f;break}
+  }if(plan)break}
+ assert.ok(plan,'at least one actual walking segment is visible in this region');
+ const district=plan.originDistrict;
+ assert.ok(plan.routeUnits>10&&plan.travelMs>=1000&&plan.pace<=38);assert.equal(plan.formalAssignment,false);assert.equal(plan.formalResidence,false);assert.equal(plan.formalPresence,false);assert.equal(plan.formalPurchase,false);
+ const direct=await readGeneratedAdmission(db,{epochId,epochAt,ordinal:plan.ordinal},A);assert.equal(direct.registeredCid,plan.registeredCid);assert.equal(direct.materialized,false);
+ assert.notEqual(plan.destination.position.toString(),plan.originAnchor.position.toString());
+ const elapsed=250;
+ const readBefore=db.reads,t0=performance.now(),r=await sample(w,target);warmMs=performance.now()-t0;const reads=db.reads-readBefore;
+ assert.ok(reads<=6+2*FORMAL_SCENE_LIMIT,JSON.stringify({reads}));
+ const e=r.entities.find(x=>x.ordinal===plan.ordinal);assert.ok(e,JSON.stringify({plan,r:r.modelPlans.length,entities:r.entities.length}));
+ assert.equal(e.registeredCid,plan.registeredCid);assert.equal(e.interactable,false);assert.equal(e.solid,false);assert.equal(e.formalPresence,false);assert.equal(e.job,null);assert.equal(e.home,null);assert.equal(e.workplace,null);
+ assert.equal(formalDistrictAtScene(e.x,e.y,e.city),district);assert.equal(pedestrianRoadPlace(w.at(e.x,e.y),e.x,e.y),null);assert.ok(!blocker('street',e.x,e.y,w,true));
+ const client=sampleFormalVisualPlan(plan,scope(target));assert.equal(client.x,e.x);assert.equal(client.y,e.y);assert.equal(client.registeredCid,e.registeredCid);
+ assert.equal(sampleFormalVisualPlan(plan,{...scope(target),topologyRevision:2}),null);assert.equal(sampleFormalVisualPlan(plan,scope(target+day)),null);
+ const frameReads=db.reads,frameStart=performance.now();for(let i=0;i<1000;i++)sampleFormalVisualPlan(plan,scope(target+i%50));const frameMs=performance.now()-frameStart;assert.equal(db.reads,frameReads);
+ const again=(await sample(w2,target)).entities.find(x=>x.ordinal===plan.ordinal);
+ assert.deepEqual(again,e,'reload independently rebuilt map => same identity/position/day plan');
+ const later=(await sample(w,target+elapsed)).entities.find(x=>x.ordinal===plan.ordinal);assert.ok(later);
+ const moved=Math.hypot(later.x-e.x,later.y-e.y);assert.ok(moved<=plan.pace*elapsed/1000+1e-5);
+ const homeward=(await sample(w,midnight+plan.returnLocalMs+Math.floor(plan.travelMs*(1-chosenFraction)))).entities.find(x=>x.ordinal===plan.ordinal);
+ assert.ok(homeward);assert.equal(homeward.intent,'return_home');assert.equal(homeward.formalPresence,false);
+ const night=(await sample(w,midnight+2*3600000)).entities.find(x=>x.ordinal===plan.ordinal);assert.equal(night,undefined);
+ const out=mergeFormalPopScene([{id:e.id,registeredCid:e.registeredCid,solid:true}],r);assert.equal(out.filter(x=>x.id===e.id).length,1);assert.equal(out[0].solid,true);
+ assert.equal((await readLocalFormalPopScene(db,best.v,Symbol())).ok,false);
+ const bad={...best.v,observer:{...best.v.observer,worldMs:best.v.scope.worldMs-1}};assert.equal((await readLocalFormalPopScene(db,bad,S)).ok,false);
+ assert.equal(native.prepare('SELECT total_changes() n').get().n,changes);assert.equal(native.prepare('SELECT count(*) n FROM society_pop_members').get().n,0);
+ // Separately materialize a single approved synthetic identity through the real
+ // durable adapter. The scene owner may read its independently supplied actual
+ // point, but projection may not pretend the old model route is still real.
+ const p={epochId,epochAt,ordinal:plan.ordinal,populationReference:direct.populationReference,sourceKind:'generated-npc',sourceKey:direct.populationReference,sourceRevision:0,cid:plan.registeredCid,generation:1,worldVersion,requestId:'fixture-scene-materialization',proofId:'fixture-scene-proof'};
+ const proof=await formalPopAdmissionProofDescriptor(p,formalPopDurableAuthority);assert.ok(proof);
+ native.prepare('INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(proof.epochId,proof.epochAt,proof.proofId,proof.kind,proof.ordinal,proof.cid,proof.generation,proof.expectedRevision,proof.worldVersion,proof.payloadHash,proof.authorityDomain);
+ assert.equal((await materializeFormalPopMember(db,p,formalPopDurableAuthority)).ok,true);
+ const beforeStateRead=native.prepare('SELECT total_changes() n').get().n;
+ const noOwner=await sample(w,target);assert.equal(noOwner.entities.find(x=>x.ordinal===plan.ordinal),undefined);assert.equal(noOwner.modelPlans.find(x=>x.ordinal===plan.ordinal),undefined);
+ const pos={source:'authoritative-scene',epochId,epochAt,worldVersion,worldMs:target,sceneRevision:1,overlayRevision:1,cid:plan.registeredCid,generation:1,room:'street',city:e.city,position:[e.x,e.y],intent:'dwell'};
+ const invalid=await readLocalFormalPopScene(db,{...viewAt(w,best.a,target),readPosition:()=>({...pos,generation:2})},S);assert.equal(invalid.entities.find(x=>x.ordinal===plan.ordinal),undefined);
+ const actual=await readLocalFormalPopScene(db,{...viewAt(w,best.a,target),readPosition:()=>pos},S);assert.equal(actual.entities.find(x=>x.ordinal===plan.ordinal)?.formalPresence,true);assert.equal(actual.entities.find(x=>x.ordinal===plan.ordinal)?.positionAuthority,'authoritative-scene-read');assert.equal(actual.entities.find(x=>x.ordinal===plan.ordinal)?.attendanceVerified,false);
+ assert.equal(native.prepare('SELECT total_changes() n').get().n,beforeStateRead);
+ console.log(JSON.stringify({actualMap:true,geographyCoverage:{districts:coverage.districts,mapped:coverage.withMappedSettlementCenters,unmapped:coverage.unmappedDistricts.length,centers:coverage.mappedCenters},views,selectedPlans:best.r.modelPlans.length,uniquePlans:seenPlans.size,checked:r.checkedIdentities,reads,warmMs:Math.round(warmMs),coldMaxMs:Math.round(coldMax),ordinal:plan.ordinal,modelIntent:plan.destination.type,routeUnits:plan.routeUnits,travelMs:plan.travelMs,movedIn500ms:moved,reloadSame:true,returnHome:true,formalMaterializedInitially:0,verifiedSyntheticOwnerOverride:true,modelFallbackSuppressed:true,clientFrame1000ms:Math.round(frameMs),clientFrameDbReads:0,actualDuty:0,writes:0}));
+});
