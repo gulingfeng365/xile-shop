@@ -5,18 +5,21 @@ import {expressLines,railConnections,confirmedContinuation} from '../site/city2d
 import {fixture,command} from './xl32-fixture.mjs';
 
 import {timedConnections} from '../site/city2d-rail-timetable.js';
+const mature=!process.argv.includes('--fresh');
+const chunks=Number(process.env.XL32_CHUNKS??1),chunk=Number(process.env.XL32_CHUNK??0);
+assert.ok(Number.isInteger(chunks)&&chunks>0&&chunks<=25&&Number.isInteger(chunk)&&chunk>=0&&chunk<chunks);
 const scheduled=process.argv.includes('--timetable');
 const stations=[...new Set(expressLines.flatMap(s=>s.path))];
 assert.equal(stations.length,25,'run in the --network candidate');
 const rail=(op,fields)=>command(op,{type:'railLife',...fields});
 let pairs=0,connections=0,segments=0;
-for(const origin of stations){
+const origins=stations.filter((_,i)=>i%chunks===chunk);
+for(const origin of origins){
  const routes=railConnections(origin);
  assert.equal(routes.size,24);
- // Each OD case is independent. A single traveller riding every route
- // accumulates hours of simulated life and triggers the protected life-state guard.
+ // Each station pair starts with its own account and roster.
  for(const [terminal,plan] of routes){
-  const {db,req,clock,gate,env}=await fixture();
+  const {db,req,clock,gate,env}=await fixture(30,{mature});
   env.XL32_RAIL=scheduled?'timetable-v1':'isolated-v1';
   try{
    let at=origin,waiting=0;
@@ -73,5 +76,5 @@ for(const origin of stations){
  }
  console.log(JSON.stringify({origin,pairs,connections,segments}));
 }
-assert.equal(pairs,600);assert.equal(connections,306);
+assert.equal(pairs,origins.length*24);if(chunks===1)assert.equal(connections,306);
 console.log('PASS',{pairs,connections,segments});

@@ -38,7 +38,7 @@ test('按行车时钟检票，同车各站发车时刻一致，共线区间同�
   for(const [i,{t,ms}] of times.entries()){
    const gap=(times[i+1]?.t??times[0].t+headwayMs)-t;
    assert.ok(gap>=ms+dwellMs);
-   if(times.length===3)assert.equal(gap,50000);
+   if(times.length===3)assert.equal(gap,headwayMs/3);
   }
  }
 });

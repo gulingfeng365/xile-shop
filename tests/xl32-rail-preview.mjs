@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {fixture,command} from './xl32-fixture.mjs';
 import {expressStops} from '../site/city2d-rail-express.js';
-const {req,clock,env,gate,db}=await fixture();
+const {req,clock,env,gate,db}=await fixture(30,{mature:true});
 const scheduled=process.argv.includes('--timetable');
 env.XL32_RAIL=scheduled?'timetable-v1':'isolated-v1';
 const start=performance.now(),epoch=clock.motionMs,world=clock.worldMs;

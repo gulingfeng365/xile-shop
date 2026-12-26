@@ -5,7 +5,44 @@
  import {metro2Stops,metro2Gate,metro2Link,metro2Sample} from '../../site/city2d-corridors.js';
  import {habits} from '../../site/city2d-habits.js';
  import {connections,terminals,ordinaryRailGate} from '../../site/city2d-hubs.js';
-@@ -75,7 +76,7 @@
+@@ -9,7 +10,8 @@
+ import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
+ import {passTime,habitView,smoke} from './habits.mjs';
+
+-const second=50000;
++import {serviceRate} from '../../site/city2d-rail-time.js';
++const slotMs=3600000/8;
+ const trains=connections.filter(q=>q.mode==='高铁'||q.mode==='普通铁路');
+ const g102=trains.find(q=>q.name==='G102'&&q.mode==='高铁');
+
+@@ -32,7 +34,7 @@
+ const byHome=new Map(hubs.map(t=>[t.name,trains.filter(q=>q.mode==='高铁'&&q.path.includes(t.name))]));
+ const purposes=['探亲','去复诊','出差','去看展','上夜班','赶集','参加培训','去探望朋友'];
+ export function passengerPlan(now,line,from){
+- const day=Math.floor(now/(24*hour)),slot=Math.floor(now/(9*second))%192;
++ const day=Math.floor(now/(24*hour)),slot=Math.floor(now/slotMs)%192;
+  const minuteSlot=slot%8,stay=[1,2,3,4,6,3,4,2][minuteSlot];
+  const returning=Math.floor(slot/(8*stay))%2===1;
+  const depart=returning?slot-stay*8:slot;
+@@ -49,7 +51,7 @@
+   '子书文安乐雅景清雨嘉远庭楚沐之知'[Math.floor(seed/16)%16]+
+   '晴晨帆羽朗桐月宁澜洲霖禾岚阳南溪'[Math.floor(seed/256)%16];
+  return {id,name,seed,home,away,returning,reason:purposes[(seed+day)%purposes.length],
+-  outbound:day*24*hour+depart*9*second,returnAt:day*24*hour+(depart+8*stay)*9*second}
++  outbound:day*24*hour+depart*slotMs,returnAt:day*24*hour+(depart+8*stay)*slotMs}
+ }
+ export function commuter(s,line,from,roll=Math.random){
+  const plan=passengerPlan(s.now,line,from);
+@@ -60,7 +62,7 @@
+   habits:smoker?{tobacco:{level:limit-seed%5,elapsed:0,rising:true}}:{}};
+  if(n.until>s.now)return n.last;
+  passTime(n,s.now-n.at);
+- n.at=s.now;n.until=s.now+line.seconds*second;
++ n.at=s.now;n.until=s.now+line.seconds*serviceRate*1000;
+  const {impulse}=profile(n);
+  const {mood}=habitView(n);
+  const support=n.supportUntil>s.now?.23:0;
+@@ -75,7 +77,7 @@
  function completeJourney(p,worldNow){
   const journey=p.railJourney;
   const {line,from,to,until,departedAt}=journey;
@@ -14,7 +51,7 @@
   if(journey.motionProtocol)Object.assign(entry,{id:journey.id,generation:journey.generation});
   if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
   p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
-@@ -98,6 +99,12 @@
+@@ -98,6 +100,12 @@
    check((p.tobacco||0)<=15,'随身空间不足');
    p.tobacco=(p.tobacco||0)+5;s.treasury+=10;
    return [-10,'随身烟草 +5']
@@ -27,7 +64,7 @@
   }
   if(a.op==='board'){
    check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
-@@ -113,7 +120,7 @@
+@@ -113,7 +121,7 @@
    // once its canonical duration has elapsed and the next route is valid.
    const dual=clock?.protocol===railMotionProtocol;
    check(!dual||validMotion(clock)&&Number.isSafeInteger(clock.motionMs+line.seconds*1000)&&typeof a.request==='string','铁路运行时钟尚未确认');
@@ -36,18 +73,34 @@
     const origin=hubs.find(t=>t.name===a.from),g=metro2Gate;
     // Existing accepted presence is a station gate guard, not occupancy or ticket proof.
     check(origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&
-@@ -133,6 +140,11 @@
+@@ -127,12 +135,17 @@
+   const n=s.railPassengers[route];
+   const seen=p.railContacts?.[route];
+   const greeting=seen&&seen.trip!==n.until?n.name+'朝你点头：“上回多谢了。”':'';
+-  p.railJourney={line:line.name,route,departedAt:s.now,until:s.now+line.seconds*(dual?clock.rate*1000:second),from:a.from,to:a.to,
++  p.railJourney={line:line.name,route,departedAt:s.now,timing:'distance-v2',until:s.now+line.seconds*(dual?clock.rate:serviceRate)*1000,from:a.from,to:a.to,
+    ...(dual?{id:a.request,generation:p.generation??0,motionProtocol:railMotionProtocol,
+     departMotion:clock.motionMs,arriveMotion:clock.motionMs+line.seconds*1000}:{}),
     scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
     home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt,
     ...(dual&&line.mode==='高铁'&&line.name==='G102'?{cabinLuggage:{carrying:true,stowed:false}}:{})};
 +  if(through){
 +   const arriveMotion=through.depart+line.seconds*1000;
 +   Object.assign(p.railJourney,{express:through.express,departMotion:through.depart,arriveMotion,
-+    until:s.now+Math.max(0,arriveMotion-clock.motionMs)*clock.rate});
++    until:s.now+Math.ceil(Math.max(0,arriveMotion-clock.motionMs)*clock.rate)});
 +  }
    return [0,p.railJourney.scene]
   }
  function g102Luggage(active){
+@@ -255,7 +268,7 @@
+  }
+  check(a.op==='smoke'&&p.tobacco>0&&!p.tram,'没有烟草或正在值乘');
+  check(p.lighter>0||p.matches>0,'需要打火机或火柴');
+- const aboard=journey?.until>s.now;
++ const aboard=!!journey&&railInProgress(journey,s.now,clock);
+  check(!a.line||aboard&&a.line===journey.line,'列车已经到站');
+  return [0,aboard?onBoard(s,p,journey.line):smoke(p)]
+ }
 --- a/development/society/model.mjs
 +++ b/development/society/model.mjs
 @@ -21,6 +21,7 @@
@@ -58,6 +111,42 @@
  import {railAction,metro2Action} from './rail-life.mjs';
  import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
  import {peerExchange,giftView} from './social.mjs';
+@@ -225,7 +226,7 @@
+ export function quote(f){
+  return (f.owner?27:18)+(f.freight||f.received?3:0)+(f.stock<3?6:f.stock>=14&&f.cash>6200?-3:0)
+ }
+-function runPeriod(s){
++function runPeriod(s,trafficClock){
+  // Freight hub in Yunbu imports wheat from Songze. Xile buys flour from Yunbu.
+  if(s.firms[20].contract==null)s.firms[20].contract=34;
+  if(s.firms[6].contract==null)s.firms[6].contract=19;
+@@ -285,7 +286,7 @@
+   if(f.sector===4&&s.districts[f.city].mealsUntil>s.tick&&s.tick%2===0)f.stock+=2;
+   else produce(s,f,source);
+   f.cash-=job.pay;npc.funds+=job.pay;npc.skill++;
+-  sendDriver(s,f,role);
++  sendDriver(s,f,role,trafficClock);
+   npc.activity='在岗';npc.memory=f.name+' · '+job.duty;
+   if(f.contract!=null)f.contracts++;
+   if(f.founder!=null&&f.cash>=900&&f.branches<3){
+@@ -294,7 +295,7 @@
+  }
+  return residents
+ }
+-export function advance(s,now,observers){
++export function advance(s,now,observers,trafficClock){
+  recruit(s);
+  // Early preview attributed a meter to casual hand games. Keep the scores only.
+  if(!s.casualPlayMigrated){
+@@ -314,7 +315,7 @@
+   from=end+1;
+   progressRides(s,end,log);processSubcontracts(s,end,log);
+   s.tick++;recoverObjects(s);advanceTrades(s);
+-  const residents=runPeriod(s);settleDrivers(s);
++  const residents=runPeriod(s,trafficClock);settleDrivers(s);
+   if(markets.length)marketDay(s);
+   streetSales(s);commerceTick(s,residents);employmentTick(s);snapshot(s,s.tick*period)
+  }
 @@ -361,6 +362,7 @@
   check(a.type==='armory'&&['release','surrender','police','stow','statement','appeal','escape'].includes(a.op)||!p.suspended||['hearing','rideDecision','continueLife','stride'].includes(a.type),'停职期间请先出席听证');
   check(a.firm===undefined||Number.isInteger(a.firm)&&f);
@@ -66,6 +155,24 @@
   check(!p.tram||!['start','reportIn','rest'].includes(a.type),'电车正在值乘');
   if(a.type==='pulse')heartbeat(p,s.now,spot);
   const runningClock=formalWorld63?authorityClock:null;
+@@ -396,7 +398,7 @@
+  else if(tradeActions.includes(a.type))[delta,message]=tradeAct(s,p,a,check,log);
+  else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id,runningClock);
+  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule,runningClock);
+- else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
++ else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log,authorityClock);
+  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log,issueVehicleInstances);
+  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
+  else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
+@@ -406,7 +408,7 @@
+  else switch(a.type){
+  case "enterprise":[delta,message]=enterprise(s,id,p,a,spot,check);break
+  case 'develop':[delta,message]=develop(s,a,spot,check);break
+- case 'flight':[delta,message]=dispatchFlight(s,p,a,spot,check);break
++ case 'flight':[delta,message]=dispatchFlight(s,p,a,spot,check,authorityClock);break
+  case 'reportIn':case 'dutyPay':case 'cancelDuty':
+   [delta,message]=publicShift(s,p,id,a,check,period);break
+  case 'homeMarket':{
 @@ -425,6 +427,7 @@
    delta=-60;
    p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
@@ -74,6 +181,24 @@
   case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
   case 'railLife':
    [delta,message]=railAction(s,p,a,check,spot,authorityClock,railBoardReceipt);p.habitAt??=s.now;break;
+@@ -535,7 +538,7 @@
+   if(!own)w.rerouted=true;
+   message=f.name+' 已改由本地货运站接货';log(s,message);break
+  }
+- case 'traffic':[delta,message]=trafficAction(s,id,p,a,spot,check);break;
++ case 'traffic':[delta,message]=trafficAction(s,id,p,a,spot,check,authorityClock);break;
+  case 'highway':[delta,message]=roadStop(s,p,a,spot,check);break;
+  case 'school':message=schooling(s,p,a,spot,check);break;
+  case 'exam':message=examination(s,p,f,a,check);break;
+@@ -592,7 +595,7 @@
+   if(!shift&&p.habits)return 0;
+   check(shift);
+   const from=w?Math.max(shift.last,spot?.onlineSince??0):shift.last;
+-  if(s.now>=from&&s.now-from<=12000*50)shift.elapsed=Math.min(period,shift.elapsed+s.now-from);
++  if(s.now>=from&&s.now-from<=12000*(shift===p.tram?(authorityClock?.rate??50):50))shift.elapsed=Math.min(period,shift.elapsed+s.now-from);
+   shift.last=s.now;return 0
+  }
+  case 'backup':{
 --- a/development/society/world63-owner-entry.mjs
 +++ b/development/society/world63-owner-entry.mjs
 @@ -123,7 +123,7 @@
@@ -96,6 +221,15 @@
   if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
 
   if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
+@@ -91,7 +93,7 @@
+   // An idle map may still send a pursuit heartbeat after the expiry deadline.
+   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
+    ?s.people[user]?.armory?.case:null;
+-  const courtChanged=!paused&&advance(s,now,observers);
++  const courtChanged=!paused&&advance(s,now,observers,clock);
+   let delta=0,replay=false,payout;
+   if(command){
+    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
 @@ -110,7 +112,7 @@
        FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
        WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
@@ -129,6 +263,24 @@
    if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
    if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
     delete i.reviews;delete i.ownReview;delete i.mayReview;
+@@ -275,7 +283,7 @@
+     if(raw.length>800)return reply({},413);
+     a=JSON.parse(raw);
+     if(url.pathname.endsWith('/presence')){
+-     const clock=await sample(env);
++     const authoritative=await readClock(env),clock={now:authoritative.worldMs,paused:authoritative.paused};
+      // Piggyback the already-authoritative clock sample on this room's normal
+      // presence response. The crop read is indexed by the authenticated actor.
+      let farmCrop;
+@@ -298,7 +306,7 @@
+      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
+       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
+       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
+-     });
++     },authoritative);
+      return reply({...view,...crop});
+     }
+     if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);
 --- a/tools/build-city2d-worker.py
 +++ b/tools/build-city2d-worker.py
 @@ -36,7 +36,7 @@
@@ -136,7 +288,7 @@
  site = Path(__file__).resolve().parents[1] / 'site'
  assets = {}
 -for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
-+for name in ('city2d-bus-berth.js','city2d-rail-spines.js','city2d-rail-timetable.js','city2d-rail-structures.js','city2d-rail-express-panel.js','city2d-rail-express.js','city2d-cab-resume.js','city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
++for name in ('city2d-bus-berth.js','city2d-rail-spines.js','city2d-rail-time.js','city2d-rail-timetable.js','city2d-rail-structures.js','city2d-rail-express-panel.js','city2d-rail-express.js','city2d-cab-resume.js','city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
               'city2d-home-interior.js','city2d-build-model.js','city2d-build-access.js','city2d-build-art.js','city2d-build-draft.js','city2d-build-editor.js','city2d-build.css',
               'city2d-aim-gesture.js','city2d-aim-practice.js','city2d-apricot-lines.js','city2d-apricot-network.js',
               'city2d-apricot-previous.js','city2d-apricot-transfer.js','city2d-crosstown.js','city2d-drive-practice.js',
@@ -148,7 +300,7 @@
  import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
  import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
-@@ -336,20 +337,23 @@
+@@ -336,14 +337,17 @@
      Number(!!va.brake)-Number(!!vb.brake)||(a<b?-1:a===b?0:1)
    });
    const nextFrame=new Map();
@@ -168,13 +320,7 @@
     // The bus sweeps across the eastbound lane before joining the
     // northbound lane. Hold only approaching bumpers outside that turn.
     for(const q of berths){
-     if(!q.campusEast||!q.turn||wantedBody.level!=='surface')continue;
-     const b=entry?.body??wantedBody;
-     const east=wanted.axis===0&&wanted.d===1&&/^h[0-9]/.test(key)&&Math.abs(b.y-q.y-112)<34;
-     const north=wanted.axis===1&&wanted.d===-1&&/^v[0-9]/.test(key)&&Math.abs(b.x-q.x+164)<34;
-     if(east&&(!entry||b.x+b.halfLength<q.x-320)||north&&(!entry||b.y-b.halfLength>q.y+148))
-      keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
-@@ -435,8 +438,8 @@
+@@ -435,8 +439,8 @@
     const lane=wanted.parkTurn?null:verticalLaneInterpolator(world,current,wanted);
     const at=f=>{
      if(f===0)return current;
@@ -208,14 +354,46 @@
    const slope=(offsets[i+1]-offsets[i])/step;
 --- a/site/city2d-transit.js
 +++ b/site/city2d-transit.js
-@@ -1,3 +1,6 @@
-+import {expressJourney,confirmedContinuation} from './city2d-rail-express.js';
+@@ -1,5 +1,9 @@
++import {travelSeconds,railPosition,durationText} from './city2d-rail-time.js';
++import {expressJourney,confirmedContinuation,dwellMs} from './city2d-rail-express.js';
 +import {showExpressGate} from './city2d-rail-timetable.js';
 +import {expressPicker} from './city2d-rail-express-panel.js';
  import {g102LuggageCarrying,g102LuggageCooldown,g102NearbyRack,g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
- import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2JourneyDuration} from './city2d-corridors.js';
+-import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2JourneyDuration} from './city2d-corridors.js';
++import {metro2Run,metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2JourneyDuration} from './city2d-corridors.js';
  import {atG102JourneyNeighbor,g102RestSeat,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
-@@ -361,11 +364,17 @@
+ import {silverBusStops} from './city2d-traffic-clock.js';
+ import {placeBlock} from './city2d-grid.js';
+@@ -196,6 +200,18 @@
+  return map
+ }
+ const trunk=adjacency(lines.filter(line=>!feeds.has(line.path[1])));
++// A multi-stop line has no single travel duration. Use the actual
++// endpoints for each directory edge; physical trips keep their receipts.
++export function legSeconds({from,to,line,resumed}){
++ const speed=({公交:27,地铁:50,大巴:80,城际:100,渡轮:35})[line.mode];
++ if(!resumed&&line.mode==='有轨电车')return railClock(0).runSeconds;
++ if(line.name===metro2Name)return line.receiptSeconds??metro2Run/50000;
++ if(!speed||resumed||line.km||line.name==='接驳车')return line.seconds;
++ const a=stops.get(from),b=stops.get(to);
++ if(!a||!b)return line.seconds;
++ const km=kilometres(Math.hypot((a.i-b.i)*width,originY(a.j)-originY(b.j)));
++ return Math.max(3,travelSeconds(km,speed));
++}
+ function shortest(from,graph){
+  const queue=[{at:from,legs:[],cost:0}],seen=new Set(),best=new Map();
+  while(queue.length){
+@@ -207,7 +223,7 @@
+   for(const leg of graph.get(at)||[]){
+    if(seen.has(leg.to+'|'+leg.line.name))continue;
+    const wait=prev&&prev!==leg.line?12:0;
+-   const next={at:leg.to,legs:[...legs,leg],cost:cost+leg.line.seconds+wait};
++   const next={at:leg.to,legs:[...legs,leg],cost:cost+legSeconds(leg)+wait};
+    let lo=0,hi=queue.length;
+    while(lo<hi){
+     const mid=(lo+hi)>>1;
+@@ -361,11 +377,17 @@
   },requestStop(active,remaining){
    left.textContent=active?'下站下车':'剩 '+remaining+' 站';
    bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent)
@@ -234,7 +412,7 @@
   const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
   const dialogHome=formalVehicles?dialog.parentElement:document.body;
   const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
-@@ -500,6 +509,12 @@
+@@ -500,6 +522,12 @@
     note('出行请用「找地点」启动自动导航。这里只办理当前实际站点的乘车操作。');
     const stationMode=stops.get(shownFrom)?.mode;
     const choices=connections.filter(line=>(line.mode===stationMode||stationMode==='高铁'&&line.mode==='普通铁路')&&line.path.includes(shownFrom));
@@ -247,7 +425,7 @@
     if(choices.length){
      const local=add(panel,'div','');
      for(const line of choices){
-@@ -603,6 +618,9 @@
+@@ -603,6 +631,9 @@
     }else if(departureReady()&&flight)airService(origin,stops.get(firstLeg.to));
     return
    }
@@ -257,7 +435,7 @@
    const boardFromHere=()=>departureReady()&&atBoardingPoint(firstLeg)&&
     airportGroundBoarding(legList,destination,origin,s=>atTransitStop(s,first.mode));
    const board=()=>{
-@@ -613,11 +631,16 @@
+@@ -613,11 +644,16 @@
      const [leg]=confirmed;
      if(!railLife)return false;
      ordinaryPending=true;
@@ -276,13 +454,15 @@
       if(!auth||reply.error||auth.line!==leg.line.name||auth.from!==leg.from||auth.to!==leg.to||(!certified&&!legacy)){
        explain(reply?.error||'这趟列车尚未获得正式行程确认。');return
       }
-@@ -665,9 +688,11 @@
+@@ -664,10 +700,12 @@
+   }else{
     const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
     note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
-     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
+-    '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
 -   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
 -    if(!board())plan(preferred);
 -   }).className='primary';
++    '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+durationText(available.reduce((s,l)=>s+legSeconds(l),0)));
 +   const gateButton=btn(panel,ticket?'乘 '+ticket.service+' 至 '+ticket.terminal:firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
 +    if(!board()&&!ordinaryPending)plan(preferred,browsed,view);
 +   });
@@ -291,7 +471,16 @@
    }
    if(official)return;
    if(stops.get(from)?.mode){
-@@ -735,6 +760,7 @@
+@@ -703,7 +741,7 @@
+   const info=add(box,'p',''),status=add(box,'small','');
+   const preview=()=>{
+    const spec=aircraft[+model.value],q=flightPlan(origin.city,+dest.value,+model.value);
+-   info.textContent=q.line.km.toFixed(1)+' 公里 · 约 '+q.line.seconds+' 秒 · '+
++   info.textContent=q.line.km.toFixed(1)+' 公里 · 约 '+durationText(q.line.seconds)+' · '+
+     (spec.fee?spec.fee+' 元':spec.branch===1?'驻军值勤 · 5 体力':'消防值勤 · 5 体力');
+    draw('航空',spec.color,null,null,+model.value)
+   };
+@@ -735,6 +773,7 @@
    const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
    // Keep the original boarding anchors even when the live snapshot changes.
    const railTrip=verified&&{...verified.me.railJourney};
@@ -299,7 +488,7 @@
    const sameRail=row=>!!railTrip&&row?.id===railTrip.id&&row.generation===railTrip.generation&&
     row.from===leg.from&&row.to===leg.to&&row.line===line.name;
    const railArrived=me=>!!railTrip&&(me?.generation??0)===railTrip.generation&&
-@@ -745,7 +771,7 @@
+@@ -745,7 +784,7 @@
    const checkTime=passengerClock?.(me=>{
     if(railTrip){
      const live=railwayPassage(me.railJourney,line,me.generation);
@@ -308,7 +497,32 @@
       live.arriveMotion===railTrip.arriveMotion
     }
     if(metroRide)return me.metro2Journey?
-@@ -806,7 +832,8 @@
+@@ -762,11 +801,13 @@
+   }
+   const disruption=line.mode==='有轨电车'&&delay?.(line.railCity);
+   const dir=line.mode==='有轨电车'?Math.sign(line.path.indexOf(leg.to)-line.path.indexOf(leg.from)):1;
+-  const wait=(line.mode==='有轨电车'&&(boarding===line||enforcePlatforms&&!through&&!resumed)?railClock(clock(),dir).next:0)+(disruption?3:0);
++  const motionStart=clock(),extra=disruption?3:0;
++  const tram=line.mode==='有轨电车'&&!resumed?railClock(motionStart+extra*1000,dir):null;
++  const wait=extra+(tram?.boardWait??0);
+   boarding=null;
+   const railRide=line.mode==='高铁'||line.mode==='普通铁路';
+   const ordinary=line.mode==='普通铁路';
+-  let start=metroRide?metroRide.depart/50:clock()+wait*1000,route,railRatio=null;
++  let start=metroRide?metroRide.depart/50:motionStart+wait*1000,route,railRatio=null;
+   const paintRailPosition=()=>{
+    if(!route||railRatio===null)return;
+    const pose=trainPosition(route.alignment,leg.from,railRatio,route.focus,consist.pitch);
+@@ -777,7 +818,7 @@
+   reset(line.mode+' · '+line.name);
+   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
+   if(!railRide)note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
+-  const progress=add(panel,'progress','');progress.max=line.seconds*1000;
++  const progress=add(panel,'progress','');progress.max=railTrip?railTrip.arriveMotion-railTrip.departMotion:(tram?.runSeconds??legSeconds(leg))*1000;
+   if(railRide)progress.setAttribute('aria-label','到下一站的行程进度');
+   // Boarding replaces the modal planner with a non-modal journey card.
+   // Keep the walking map, pocket, phone and normal action sheet interactive.
+@@ -806,7 +847,8 @@
    if(railRide){
     const alignment=railAxes.find(r=>r.name===(line.alignment??line.name));
     route={alignment,color:line.color,origin:stops.get(leg.from),line:line.name,ordinary,focus:0};
@@ -318,7 +532,22 @@
     const cameraControl=railCameraControls({inside:()=>!!game.dataset.cabin,
      setInside:inside=>restore.view(inside),repaint:paintRailPosition});
     const left=btn(panel,'↶',()=>turnRail(-1,{relative:true}));
-@@ -1040,18 +1067,30 @@
+@@ -869,7 +911,13 @@
+      return
+     }
+     boarded=true;
+-    start=railTrip?railTrip.departMotion:r.me.railJourney.until/50-progress.max;
++    if(railTrip)start=railTrip.departMotion;
++    else{
++     // Old non-dual clients expose calendar time in 50-ms ticks.
++     const j=r.me.railJourney;
++     if(j.until>j.departedAt)progress.max=(j.until-j.departedAt)/50;
++     start=j.until/50-progress.max;
++    }
+     scene.textContent=r.me.railJourney.scene;
+     const seat=r.me.railJourney;
+     if(railTrip&&line.name==='G102'){
+@@ -1040,18 +1088,30 @@
     releaseKeys=()=>window.removeEventListener('keydown',listen,true)
    }
    const phase=line.mode==='航空'?add(flightHud||panel,'p','准备离港'):null;
@@ -354,7 +583,7 @@
     finishing=true;
     if(metroRide){
      const result=await settleMetro2Arrival(metroRide,railRecord,metro2,metroCid);
-@@ -1062,6 +1101,20 @@
+@@ -1062,6 +1122,20 @@
      if(boarded){
       const record=railRecord?.();
       const alreadyArrived=railArrived(record);
@@ -375,7 +604,16 @@
       if(railTrip)railArrivalCheckpoint?.(railTrip,verified.me,line);
       const reply=alreadyArrived?{me:record}:await railLife({op:'arrive',line:line.name,...(railTrip?{journey:railTrip.id}:{})}).catch(()=>null);
       if(!reply?.me||railTrip&&!railArrived(reply.me)){
-@@ -1113,6 +1166,12 @@
+@@ -1097,7 +1171,7 @@
+
+     cancelAnimationFrame(frame);trip=null;boarding=null;leave();dialog.close();
+     challenge(leg,()=>{
+-     trip=[{...leg,resumed:true,line:{...line,seconds:Math.max(.1,line.seconds-progress.value/1000)}}];
++     trip=[{...leg,resumed:true,line:{...line,seconds:Math.max(.1,(progress.max-progress.value)/1000)}}];
+      dialog.showModal();ride({resumed:true})
+     })
+    });
+@@ -1113,12 +1187,18 @@
     if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
     if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
     paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);paintCabinLuggage?.(t);
@@ -384,22 +622,61 @@
 +    heading.textContent=express.service+' · '+leg.from+' 停靠中 · '+Math.ceil((railTrip.departMotion-t)/1000)+' 秒后开车';
 +    railRatio=0;paintRailPosition();return
 +   }
-+   if(express)heading.textContent=express.service+' · 下一站 '+leg.to;
++   if(express)heading.textContent=express.service+' · 下一站 '+leg.to+' · 到站还需 '+durationText((railTrip.arriveMotion-t)/1000);
     const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
     if(elapsed===null)return;
     progress.value=elapsed;
-@@ -1373,7 +1432,7 @@
+    if(phase){
+     const label=progress.position<.12?'起飞爬升':progress.position<.85?'巡航':'进近降落';
+-    phase.textContent=label+' · 剩余 '+Math.ceil((progress.max-progress.value)/1000)+' 秒'
++    phase.textContent=label+' · 剩余 '+durationText((progress.max-progress.value)/1000)
+    }
+    if(controls){
+     const landed=controls.step(Math.max(0,t-lastFlight)/1000),s=controls.state;
+@@ -1130,7 +1210,7 @@
+    }
+    if(progress.value>=progress.max){if(!railTrip||departureReady())next();return}
+    if(route){
+-    railRatio=progress.position;
++    railRatio=railRide&&line.km?railPosition(line,progress.position):progress.position;
+     paintRailPosition()
+    }
+   },line.model,controls,()=>{checkTime?.(null);paintCabinRest?.(null)})
+@@ -1265,7 +1345,7 @@
+   const origin=enforcePlatforms?nearest(x,y):null;
+   const u=origin?origin.i*width+300:x,v=origin?originY(origin.j)+280:y;
+   const distance=travelKm(u,v,target)*24000;
+-  const seconds=Math.max(3,Math.ceil(kilometres(distance)*3600/(60*50)));
++  const seconds=Math.max(3,travelSeconds(kilometres(distance),60));
+   // The charter alights at the destination curb, not inside an arbitrary
+   // building or at a saved coordinate selected from the menu.
+   const destination=enforcePlatforms?{name:target.name,i:target.i,j:target.j}:target;
+@@ -1373,7 +1453,7 @@
    if(!enforcePlatforms||trip||pendingFlight||ordinaryPending||!clockReady())return false;
    const auth=me?.railJourney;
    const line=connections.find(l=>l.name===auth?.line&&['高铁','普通铁路'].includes(l.mode));
 -  if(!railwayPassage(auth,line,me?.generation)||railwayElapsed(auth,clock())===null)return false;
-+  if(!railwayPassage(auth,line,me?.generation)||(railwayElapsed(auth,clock())===null&&!(expressJourney(auth,me.generation)&&Number.isFinite(clock())&&clock()>=auth.departMotion-9000)))return false;
++  if(!railwayPassage(auth,line,me?.generation)||(railwayElapsed(auth,clock())===null&&!(expressJourney(auth,me.generation)&&Number.isFinite(clock())&&clock()>=auth.departMotion-dwellMs)))return false;
    const leg={line,from:auth.from,to:auth.to};
    verifiedRail.set(leg,{me});trip=[leg];ride({resumed:true});return !!trip
   };
+@@ -1401,7 +1481,7 @@
+  function enterMetro2(auth,resumed){
+   const duration=metro2JourneyDuration(auth);
+   if(trip||pendingFlight||ordinaryPending||!duration||!departureReady())return false;
+-  const line={...lines.find(l=>l.name===metro2Name),seconds:duration/50000};
++  const line={...lines.find(l=>l.name===metro2Name),seconds:duration/50000,receiptSeconds:duration/50000};
+   const leg={line,from:auth.from,to:auth.to};
+   verifiedMetro2.set(leg,auth);
+   trip=[leg];ride({resumed});return !!trip
 --- a/site/city2d.js
 +++ b/site/city2d.js
-@@ -94,6 +94,7 @@
+@@ -1,3 +1,4 @@
++import {calendarSpan} from './city2d-rail-time.js';
+ import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js';
+ import {previousService,previousLines} from './city2d-apricot-previous.js';
+ import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js';
+@@ -94,6 +95,7 @@
  import {paintFor,liveryFor,paintNames} from './city2d-fleet.js';
  import {catalog,workingKits} from './city2d-catalog.js';
  import {tunnelView} from './city2d-network.js';
@@ -407,7 +684,18 @@
  import {tramCab,peerTram} from './city2d-cab.js';
  let cab,perspective,trainRide,passage,drawingLandscape=false;
  const policeMotion=createPoliceMotionTracker();
-@@ -1508,6 +1509,7 @@
+@@ -1121,8 +1123,8 @@
+   const lot=world.venues.get(k);
+   if(lot?.site&&byDoor.has(k)){
+     const record=development[k],q=byDoor.get(k);
+-    const remaining=record?.until?Math.max(0,Math.ceil((record.until-society.sceneTime())/50000)):0;
+-    if(remaining){tell(record.builder+' · 预计还有 '+remaining+' 秒。');return}
++    const remaining=record?.until?Math.max(0,record.until-society.sceneTime()):0;
++    if(remaining){tell(record.builder+' · 预计还有 '+calendarSpan(remaining,society.tradeSnapshot())+'。');return}
+     $('title').textContent=cityNames[q.city]+' · '+lot.name;
+     $('visit').hidden=true;$('rides').replaceChildren();
+     $('body').textContent='个人出资，完工后向街坊开放。拆除需 10 游戏分钟，新建需 30 游戏分钟。';
+@@ -1508,6 +1510,7 @@
    const stop=campusFederalBus.stops[1];
    const arrival=campusFederalValidation.nextArrival(world,phase,campusFederalBus.key,stop.name);
    northwest.arriving=Number.isFinite(arrival)&&arrival>=phase&&arrival-phase<=24000;
@@ -415,7 +703,7 @@
   }
   const east=berths.find(q=>q.campusEast);
   if(!east)return;
-@@ -1518,6 +1520,7 @@
+@@ -1518,6 +1521,7 @@
   // nextArrival returns its input during dwell. Probe three seconds back
   // to cover the rear of the bus as it clears the first intersection.
   const prior=phase-3000;
@@ -423,7 +711,83 @@
   east.turn=east.arriving&&arrival-phase<=3000||
    prior>=0&&campusFederalValidation.nextArrival(world,prior,campusFederalBus.key,stop.name)===prior;
  }
-@@ -7493,6 +7496,10 @@
+@@ -2176,7 +2180,7 @@
+   if(rate===1.5||rate===50)walkingClockScale=rate/50;
+   const npcArtTime=npcFrame?.artMs??streetTime,npcHour=npcFrame?.hour??hour();
+   const post=society?.tradeSnapshot()?.me.work?.post;
+-  const observing=post?.until>streetTime*50&&!indoor()&&Math.hypot(x-post.x,y-post.y)<=265;
++  const observing=post?.until>society?.npcWorldTime()&&!indoor()&&Math.hypot(x-post.x,y-post.y)<=265;
+   function cameraFocus(p){
+    if(!observing||Math.hypot(p.x-post.x,p.y-post.y)>260)return;
+    const half=models[p.style]?.[0]||46;
+@@ -2186,8 +2190,9 @@
+   const streetEventsNow=society?.tradeSnapshot()?.associations?.events||[];
+   const vans=[];
+   for(const run of freightRuns){
+-   const time=streetTime*50;
+-   if(time<run.arrive-120000||time>=run.arrive+1800000)continue;
++   const time=(world63OwnerPlay||world63ReadOnly)?society?.npcWorldTime():streetTime*50;
++   const rate=run.rate??50;
++   if(!Number.isFinite(time)||time<run.arrive-2400*rate||time>=run.arrive+36000*rate)continue;
+    const go=departure(run,time,dutyOrders,streetEventsNow);
+    const vehicle=vanPosition({...run,go},time);
+    if(vehicle)vans.push({...vehicle,driver:'civic-'+run.index})
+@@ -2823,8 +2828,8 @@
+      const line=persist?.label||impact?.line||impact?.label&&((impact.label)+' · '+(impact.location||hitLocationLabel(impact.feedback?.location)));
+      if(line&&(impact?.age<1400||persist?.label))drawFloatingCombatText(ctx,line,impact?.age??200);
+      if(persist?.recoverAt&&data?.now){
+-      const remain=Math.max(0,Math.ceil((persist.recoverAt-data.now)/50/1000));
+-      if(remain>0)drawFloatingCombatText(ctx,(persist.down?'倒地':'受伤')+' · '+remain+'秒',200);
++      const remain=Math.max(0,persist.recoverAt-data.now);
++      if(remain>0)drawFloatingCombatText(ctx,(persist.down?'倒地':'受伤')+' · '+calendarSpan(remain,data),200);
+      }
+      ctx.restore();
+     }
+@@ -3241,10 +3246,10 @@
+     flash.dataset.level=(hurt.health??100)<=40||hurt.combatKnockdown?'heavy':'light';
+     // Local impacts expire on the same monotonic clock as recoverStreetImpacts.
+     const remainingMs=playerImpact?hurt.combatRecoverAt-performance.now():
+-     (hurt.combatRecoverAt-(data?.now||0))/50;
++     hurt.combatRecoverAt-(data?.now||0);
+     const remain=Number.isFinite(remainingMs)?Math.max(0,Math.ceil(remainingMs/1000)):0;
+     const injury=playerImpact?hurt.injury:hurt.sceneCondition?.injury;
+-    const caption=(hurt.combatKnockdown?'倒地':injury==='major'?'重伤':'轻伤')+(remain?' · '+remain+'秒':'');
++    const caption=(hurt.combatKnockdown?'倒地':injury==='major'?'重伤':'轻伤')+(remain?' · '+(playerImpact?remain+'秒':calendarSpan(remainingMs,data)):'');
+     if(flash.textContent!==caption)flash.textContent=caption;
+    }
+   }else if($('playerHitFlash'))$('playerHitFlash').hidden=true;
+@@ -4050,11 +4055,11 @@
+   const work=society?.tradeSnapshot()?.me.work;
+   const post=work?.post,stamp=society?.npcWorldTime();
+   const onPost=post?.until>stamp&&!indoor()&&!car&&!cab&&!bridgeRide&&Math.hypot(x-post.x,y-post.y)<=265;
+-  updateDesk(onPost?post:null,onPost?streetInstruction(post,society?.tradeSnapshot()?.associations?.events).mode:'',stamp);
++  updateDesk(onPost?post:null,onPost?streetInstruction(post,society?.tradeSnapshot()?.associations?.events).mode:'',stamp,society?.tradeSnapshot()?.trafficClock?.rate);
+   const alert=$('shiftAlert');
+   alert.hidden=!work?.offSite||!!work.done||!!watching||!!car||!!cab||inDetention();
+   if(!alert.hidden){
+-   const hint='离岗 '+Math.floor((work.away||0)/50000)+' / 30 秒 · 交接';
++   const hint='离岗 '+calendarSpan(1500000-(work.away||0),society.tradeSnapshot())+' 后超时 · 交接';
+    if(alert.textContent!==hint)alert.textContent=hint;
+   }
+   const active=!footRoutePaused()&&(shoreAssist&&canAssistShore()||walkingMarch||cab||bridgeRide||car||cycleRide||t<air+600||down.size||stickPointer!==null||path.length||phase);
+@@ -5634,7 +5639,15 @@
+ function button(label,action){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b
+ }
+-function transportTime(){return society?.tradeSnapshot()?society.sceneTime()/50:performance.now()}
++// Keep authenticated station and cabin animation on the same motion
++// sample as the train. Hold the last rendered frame during a clock gap.
++let lastTransportFrame=0;
++function transportTime(){
++ if(!world63OwnerPlay&&!world63ReadOnly)return society?.tradeSnapshot()?society.sceneTime()/50:performance.now();
++ const sample=society?.trafficTime();
++ if(Number.isFinite(sample))lastTransportFrame=sample;
++ return lastTransportFrame;
++}
+ function boardPassenger(leg){
+  if(car)setCar(false,0,true);
+  stop();clearInput();closePerspective();
+@@ -7493,6 +7506,10 @@
  // its last accepted phase until a foreground read matches the original rider.
  let travelEpoch=0;
  function invalidateTravel(){travelEpoch++}
@@ -434,7 +798,7 @@
  document.addEventListener('visibilitychange',invalidateTravel);
  document.addEventListener('freeze',invalidateTravel);
  window.addEventListener('pagehide',invalidateTravel);
-@@ -7602,6 +7609,8 @@
+@@ -7602,6 +7619,8 @@
     canvas.dataset.x=Math.round(route.playerX);canvas.dataset.y=Math.round(route.playerY)
    }
   },
@@ -443,3 +807,609 @@
   railLife:async a=>{
    if(!society.tradeSnapshot())return;
    // A heartbeat may already be in flight. Only retry commands that have
+--- a/site/city2d-hubs.js
++++ b/site/city2d-hubs.js
+@@ -1,3 +1,4 @@
++import {railRunProfile,travelSeconds} from './city2d-rail-time.js';
+ import {placeBlock} from './city2d-grid.js';
+ import {covered as localCuts} from './city2d-rail-cover.js';
+ import {covered as nationalCuts} from './city2d-national-cover.js';
+@@ -75,7 +76,7 @@
+ }
+ if(national){
+  for(const [a,b,km,id] of roads)connections.push({mode:'大巴',city:a,name:'城际 '+id,color:'#975426',
+-  seconds:Math.ceil(km*3600/(80*50)),path:[hubs[a],hubs[b]]});
++  km,seconds:travelSeconds(km,80),path:[hubs[a],hubs[b]]});
+  for(const [a,b,km,id] of flights){
+   const path=[a,b].map(city=>terminalFor(city,'航空').name);
+   if(!connections.some(l=>l.mode==='航空'&&l.path.every(name=>path.includes(name))))
+@@ -84,7 +85,7 @@
+  for(const line of connections.filter(q=>q.mode==='航空')){
+   const [[x,y],[u,v]]=line.path.map(name=>seats[terminals.find(t=>t.name===name).city].center);
+   line.km??=Math.hypot(x-u,y-v);
+-  line.seconds=Math.ceil((600+line.km*3600/720)/50)
++  line.seconds=travelSeconds(line.km,720,600)
+  }
+ }
+ // The timetable and renderer both consume cumulative running distance.
+@@ -92,7 +93,7 @@
+  const [a,b]=line.path.map(name=>terminals.find(t=>t.name===name));
+  const route=makeAlignment(line.name,a.name,a.i*width+420,originY(a.j)+320,b.i*width+420,originY(b.j)+320);
+  line.km=kilometres(route.length);
+- line.seconds=24+Math.ceil(line.km*3600/(240*50));
++ line.seconds=railRunProfile(line.km).seconds;
+  return route
+ });
+ // One pilot ordinary service over existing shared tracks, not a duplicate physical alignment.
+@@ -100,7 +101,7 @@
+ const sharedLine=connections.find(line=>line.name==='G102'&&line.mode==='高铁');
+ export const ordinaryRail=national&&sharedLine?Object.freeze({
+  mode:'普通铁路',name:'K102',path:Object.freeze(sharedLine.path.slice()),color:'#38674b',alignment:sharedLine.name,
+- km:sharedLine.km,seconds:24+Math.ceil(sharedLine.km*3600/(100*50))
++ km:sharedLine.km,seconds:railRunProfile(sharedLine.km,true).seconds
+ }):null;
+ if(ordinaryRail)connections.push(ordinaryRail);
+ export const hasOrdinaryRail=name=>ordinaryRail?.path.includes(name)===true;
+--- a/site/city2d-aviation.js
++++ b/site/city2d-aviation.js
+@@ -19,12 +19,13 @@
+  const {i,j}=terminalFor(city,'航空');
+  return project(i*840+640,originY(j)+streetInset(j)+105)
+ }
++import {serviceRate,travelSeconds} from './city2d-rail-time.js';
+ export function flightPlan(origin,destination,model){
+  if(!national||![origin,destination,model].every(Number.isInteger)||origin===destination)return;
+  const a=terminalFor(origin,'航空'),b=terminalFor(destination,'航空'),spec=aircraft[model];
+  if(!a||!b||!spec)return;
+  const [x,y]=airPoint(origin,model),[u,v]=airPoint(destination,model);
+- const km=Math.hypot(x-u,y-v),seconds=Math.ceil((300+3600*km/spec.speed)/50);
++ const km=Math.hypot(x-u,y-v),seconds=travelSeconds(km,spec.speed,300);
+  return {fromCity:origin,toCity:destination,from:a.name,to:b.name,gate:'metro-'+blockKey(a.i,a.j)+':1',
+   line:{mode:'航空',name:spec.name,color:spec.color,model,km,seconds}}
+ }
+@@ -35,7 +36,7 @@
+     issued.origin!==command.origin||issued.destination!==command.destination||issued.model!==command.model)return null;
+  return flightPlan(issued.origin,issued.destination,issued.model)||null
+ }
+-export function dispatchFlight(s,p,a,spot,check){
++export function dispatchFlight(s,p,a,spot,check,clock){
+  const plan=flightPlan(a.origin,a.destination,a.model);
+  check(plan&&spot?.room===plan.gate&&Math.hypot(spot.x-flightGate.x,spot.y-flightGate.y)<flightGate.radius,'请走到出发机场登机口');
+  check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
+@@ -48,7 +49,7 @@
+  }
+  const cost=spec.fee||0;
+  s.treasury+=cost;
+- p.flight={origin:a.origin,destination:a.destination,model:a.model,until:s.now+plan.line.seconds*50000};
++ p.flight={origin:a.origin,destination:a.destination,model:a.model,dispatchedAt:s.now,until:s.now+plan.line.seconds*(clock?.rate??serviceRate)*1000};
+  return [-cost,spec.name+' · '+plan.from+' → '+plan.to]
+ }
+
+@@ -77,10 +78,10 @@
+   state.bank*=Math.exp(-dt*1.4);
+   if(state.auto)state.altitude=Math.max(300,state.altitude-300*dt);
+   if(state.auto&&state.remaining)state.heading=Math.atan2(-state.dy,-state.dx);
+-  // All speeds use the same 50x world clock, even during hover.
++  // Velocity is in km per motion second, HUD speed in km per world hour.
+   const hold=Math.min(dt,departure);
+   dt-=hold;departure-=hold;
+-  const velocity=state.hover?state.creep*50/3600:Math.hypot(x-u,y-v)/Math.max(1,seconds-(rotor?6:0))*state.throttle;
++  const velocity=state.hover?state.creep*serviceRate/3600:Math.hypot(x-u,y-v)/Math.max(1,seconds-(rotor?6:0))*state.throttle;
+   const length=dt*velocity;
+   // A manual approach must cross the landing radius. Large frame deltas
+   // cannot hop across it or capture a craft that is flying away.
+@@ -99,7 +100,7 @@
+   }
+   state.remaining=Math.hypot(state.dx,state.dy);
+   state.local=rotor&&(departure>0||state.hover||!state.remaining);
+-  state.speed=departure>0||!state.remaining?0:state.hover?+state.creep.toFixed(1):Math.round(velocity*3600/50);
++  state.speed=departure>0||!state.remaining?0:state.hover?+state.creep.toFixed(1):Math.round(velocity*3600/serviceRate);
+   state.phase=departure>0?'垂直起飞':state.hover?state.creep?'低速巡视':'悬停':rotor&&!state.remaining?'降落':'巡航';
+   state.bearing=Math.round((Math.atan2(-state.dy,-state.dx)*180/Math.PI+450)%360);
+   state.course=Math.round((state.heading*180/Math.PI+450)%360);
+--- a/site/city2d-society.js
++++ b/site/city2d-society.js
+@@ -1,3 +1,4 @@
++import {calendarSpan} from './city2d-rail-time.js';
+ import {titleLabel} from './city2d-registered-owner.js';
+ import {connections} from './city2d-hubs.js';
+ import {createStrideSync} from './city2d-stride-sync.js';
+@@ -594,7 +595,7 @@
+   if(tab===9){
+    const q=me.tram;
+    const train=card(towns[q?.city??city]+' · 有轨电车值乘',q?
+-    '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · 还需在线值乘 '+Math.ceil((shiftMs-q.elapsed)/50000)+' 秒':
++    '往返 '+q.leg+'/14 站 · '+q.riders+' 人次 · 还需在线值乘 '+calendarSpan(shiftMs-q.elapsed,data):
+     '往返八站，交通从业者 20 元，其他居民 14 元。消耗 8 点体力，须在驾驶室累计四小时。');
+    if(q){
+     button(train,q.leg===14?'回驾驶室交班':'进入驾驶室',()=>{dialog.close();cab.start(q)},data.paused);
+@@ -673,10 +674,10 @@
+     for(const q of data.rideBoard){
+      const row=card(q.title+' · '+q.pay+' 元',(q.effect==='shuttle'?'交通枢纽 · '+q.seats+' 位乘客':firms[q.origin].name+' → '+firms[q.destination].name)+' · '+(q.service|| (q.boxes?q.boxes+' 箱':q.client+' 等 '+q.seats+' 人')));
+      const fits=q.seats<=seats&&q.boxes<=boxes;
+-     action(row,fits?'接单 · 约 '+Math.ceil(q.seconds*(employer?.sector===8?.8:1))+' 秒':'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
++     action(row,fits?'接单 · '+calendarSpan(Math.ceil(q.seconds*(employer?.sector===8?.8:1))*50000,data):'运力不足','acceptRide',{tick:q.tick,kind:q.kind,disruption:q.disruption},!fits||car.condition<10)
+     }
+    }else{
+-    const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':'车队在途 · 预计 '+Math.max(0,Math.ceil((ride.due-data.now)/50000))+' 秒后签收');
++    const row=card(ride.title,ride.received?'已签收':ride.delayed?'天气影响，等待放行':'车队在途 · 预计 '+calendarSpan(ride.due-data.now,data)+'后签收');
+     button(row,'前往收货单位',()=>visit(car.city,ride.destination%12));
+     if(ride.received)action(row,'收取运费 '+ride.escrow,'claimRide');
+     else action(row,'将订单和运费转给货运站','abandonRide')
+@@ -694,7 +695,7 @@
+    if(u){
+     const a=me.assignment;
+     if(a){
+-     el(intro,'p',(a.done?'协作已完成':'请参与本队行动')+' · 剩余 '+Math.ceil((shiftMs-a.elapsed)/50000)+' 秒');
++     el(intro,'p',(a.done?'协作已完成':'请参与本队行动')+' · 剩余 '+calendarSpan(shiftMs-a.elapsed,data));
+      action(intro,'领取勤务津贴 '+a.amount,'dutyPay',{},!a.done||a.elapsed<shiftMs);
+      action(intro,'放弃本次津贴','cancelDuty')
+     }else if(u.city===city&&q&&!q.result&&!q.mine&&q.progress[u.branch]<2){
+@@ -731,7 +732,7 @@
+   }
+   if((tab===3||tab===7)&&me.outing){
+    const q=me.outing;
+-   const walk=card('与'+q.name+'同行','约好在'+q.destination+'见面 · 还剩 '+Math.max(0,Math.ceil((q.until-data.now)/50000))+' 秒');
++   const walk=card('与'+q.name+'同行','约好在'+q.destination+'见面 · 还剩 '+calendarSpan(q.until-data.now,data));
+    button(walk,'继续跟上',()=>{dialog.close();resumeOuting(q.id)});
+    action(walk,'提前道别','outing',{op:'leave',resident:q.id})
+   }
+@@ -1280,7 +1281,7 @@
+     });
+     if(!work){action(box,'接班','start');action(box,'离职','quit')}
+     else{
+-     el(box,'p','剩余约 '+Math.ceil((shiftMs-work.elapsed)/50000)+' 秒 · '+(work.done?'任务已完成':'待完成任务'));
++     el(box,'p','剩余 '+calendarSpan(shiftMs-work.elapsed,data)+' · '+(work.done?'任务已完成':'待完成任务'));
+      if(!work.done&&!work.event){
+       const event=eventAt(employer,me.role);
+       el(box,'p','当班事件 · '+event.news+'。可在单位打开「自由行动 → 场景行动 → 职业事件」，也可继续本职任务。')
+@@ -1292,7 +1293,7 @@
+      action(box,'领薪 '+j.pay,'pay',{},!work.done||work.elapsed<shiftMs);
+      if(work.done&&employer.sector===9)action(box,'承接货运站改造 · 封路三班','roadworks',{},work.project);
+      if(!work.done){
+-      el(box,'p',work.offSite?'已在单位外 '+Math.floor((work.away||0)/50000)+' 秒 · 在线超过 30 秒仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
++      el(box,'p',work.offSite?'已在单位外 '+calendarSpan(work.away||0,data)+' · 在线超过 '+calendarSpan(1500000,data)+'仍未完成任务会由同事补班。':'临时离开可以先交接，掉线暂停个人计时。');
+       action(box,'提前交接','handover');
+      }
+      const earned=Math.floor(work.elapsed*(work.escrow||0)/shiftMs);
+@@ -1455,7 +1456,7 @@
+    cab.observe(data.me.tram);incident.observe(data);
+    const work=data.me.work||data.me.assignment||(cab.active()&&data.me.tram);
+    if(work&&!data.me.incident&&!data.paused&&!data.me.suspended&&work.elapsed<shiftMs){
+-    const remaining=(shiftMs-work.elapsed)/50;
++    const remaining=(shiftMs-work.elapsed)/(readPublicClock(data.trafficClock)?.rate??(world63OwnerPlay||world63ReadOnly?0:50));
+     if(remaining<=12000)endTimer=setTimeout(()=>{
+      if(!document.hidden)sync({type:'pulse'})
+     },remaining+30)
+@@ -1463,7 +1464,7 @@
+    const waiting=data.cases.filter(c=>!c.result&&c.agent&&!c.reply).length;
+    tabs.children[4].textContent='案件'+(waiting?' '+waiting:'');
+    document.querySelector('#civic').textContent=waiting||data.me.suspended?'待办公务':data.life?.meters?.some(m=>m.stage)?'身体不适':'城市生活';
+-   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??50)+' 倍时间');
++   status.textContent=(world63ReadOnly?'只读 · ':'')+(data.preview?'试玩银行':'原耽银行')+' · '+(data.account?data.account.deposit+' 元'+(data.account.frozen?'（冻结）':''):'未开户')+'　'+(data.paused?'世界已暂停':(readPublicClock(data.trafficClock)?.rate??(world63OwnerPlay||world63ReadOnly?'待同步':50))+' 倍时间');
+    if(towns.length>3)renderWorldCalendar(status,data.calendar);
+    if(command?.type==='pulse'&&data.me.lastShift?.at===data.now){
+     notice.textContent=data.me.history[0];
+@@ -1580,7 +1581,12 @@
+   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.life?.meters?.length&&!data.me.armory?.case||(data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});
+   else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
+  setInterval(()=>{if((data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);
+- function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
++ function displayWorldMs(){
++  const anchor=readPublicClock(data.trafficClock);
++  const rate=anchor?.paused||data.paused?0:anchor?.rate??(world63OwnerPlay||world63ReadOnly?0:50);
++  return (anchor?.worldMs??data.now)+Math.max(0,performance.now()-last)*rate;
++ }
++ function clock(){return displayWorldMs()/3600000+8}
+  function exert(running,immediate=false){
+   if(!data?.me||data.paused||data.me.incident||data.me.tram){effortDisplay.reset();effortShown=haltedEffort=null;return}
+   const now=performance.now(),visibleRun=!!running&&!document.hidden;
+@@ -1619,7 +1625,7 @@
+    fleetGroup=modelGroup(model);open();show(9);
+    body.querySelector('[data-listing="'+model+'"]')?.scrollIntoView({block:'start'})
+   },generation:()=>data?.life?.generation||1,
+-  delay:city=>data?.districts[city]?.delayUntil>data?.now+(data?.paused?0:(performance.now()-last)*50),
++  delay:city=>!!data&&data.districts[city]?.delayUntil>displayWorldMs(),
+   challenge:incident.begin,alerts:()=>data?.streetAlerts||[],tramPost:sync,unit:()=>data?.me.unit,contact(index){
+   if(!data)return;
+   open(data.firms[Math.floor(index/5)].city,Math.floor(index/5)%12,Math.floor(index/5),7);
+--- a/site/city2d-traffic-desk.js
++++ b/site/city2d-traffic-desk.js
+@@ -56,10 +56,10 @@
+   b.textContent=label;b.title=op;b.setAttribute('aria-label',op);
+   b.onclick=()=>send(op);bar.append(b)
+  }
+- return (post,mode,now)=>{
++ return (post,mode,now,rate=post?.rate??50)=>{
+   bar.hidden=!post;
+   if(!post)return;
+-  const text='执勤 · '+mode+' '+Math.ceil((post.until-now)/50000)+'秒';
++  const text='执勤 · '+mode+' '+(rate>0?Math.max(0,Math.ceil((post.until-now)/(rate*1000)))+'秒':'暂停');
+   if(output.textContent!==text)output.textContent=text
+  }
+ }
+--- a/site/city2d-junction.js
++++ b/site/city2d-junction.js
+@@ -52,7 +52,8 @@
+  }
+  const order=orders.find(o=>o.key===node.key&&now>=o.at&&now<o.until);
+  if(!order)return {mode:'自动',lights:signalPhase(motionMs)};
+- if(now-order.at<100000||(order.scheduledEnd??order.until)-now<=100000)return {mode:'清空路口',lights:[0,0]};
++ const clearMs=order.clearMs??100000;
++ if(now-order.at<clearMs||(order.scheduledEnd??order.until)-now<=clearMs)return {mode:'清空路口',lights:[0,0]};
+  return {mode:order.mode,lights:[order.mode==='东西放行'?2:0,order.mode==='南北放行'?2:0]}
+ }
+ // Intersect the trajectory of the vehicle reference point with the painted
+@@ -75,9 +76,12 @@
+ // the same departure decision at the same half-second boundary.
+ export function departure(run,now,orders,events){
+  if(run.go)return run.go;
+- for(let t=run.arrive;t<=Math.min(now,run.arrive+1250000);t+=25000){
+-  const phase=instruction(run.node,t,orders,events);
+-  const ahead=instruction(run.node,t+65000,orders,events);
++ const rate=run.rate??50;
++ const at=t=>instruction(run.node,t,orders,events,run.arrivalMotion==null?undefined:
++  run.arrivalMotion+(t-run.arrive)/rate);
++ for(let t=run.arrive;t<=Math.min(now,run.arrive+25000*rate);t+=500*rate){
++  const phase=at(t);
++  const ahead=at(t+1300*rate);
+   if(phase.lights[0]===2&&ahead.lights[0]===2||
+      run.rush&&t===run.arrive&&phase.mode==='自动'&&ahead.mode==='自动')return t
+  }
+@@ -86,10 +90,11 @@
+ // One visible leg of a freight run. The driver reaches the stop bar 1.2 s
+ // after pulling away. Both simulation and rendering use this trajectory.
+ export function vanPosition(run,now){
+- if(now<run.arrive-120000||now>=run.arrive+1800000)return;
++ const rate=run.rate??50;
++ if(now<run.arrive-2400*rate||now>=run.arrive+36000*rate)return;
+  const elapsed=now<run.arrive?now-run.arrive:Math.max(0,now-(run.go??Infinity));
+- const dx=-(run.node.bars[0]+96)+elapsed*80/50000;
++ const dx=-(run.node.bars[0]+96)+elapsed*80/(1000*rate);
+  if(dx>420)return;
+- return {x:run.node.x+dx,y:run.node.y+36,at:now,style:run.style,paint:run.paint,angle:0,
++ return {x:run.node.x+dx,y:run.node.y+36,at:now,...(run.arrivalMotion==null?{}:{motion:run.arrivalMotion+Math.round((now-run.arrive)/rate),rate}),style:run.style,paint:run.paint,angle:0,
+   brake:now>=run.arrive&&now<(run.go??Infinity)}
+ }
+--- a/site/city2d-incident.js
++++ b/site/city2d-incident.js
+@@ -113,8 +113,8 @@
+  let avatar,nonlethal=false;
+  const dialog=$('incident'),panel=$('incidentChoices'),note=$('incidentNote'),screen=$('incidentArt');
+  const c=screen.getContext('2d');
+- let previous=null,key='',current,stamp=0,frame,stampWorld=0,frozen=false,after;
+- const now=()=>stampWorld+(frozen?0:(performance.now()-stamp)*50);
++ let previous=null,key='',current,stamp=0,frame,stampWorld=0,rate=50,frozen=false,after;
++ const now=()=>stampWorld+(frozen?0:(performance.now()-stamp)*rate);
+  function act(choice,extra={}){
+   const {stage,number}=current;
+   note.textContent='正在处理…';
+@@ -166,7 +166,7 @@
+  function draw(t){
+   const e=current;if(!e)return;
+   const game=now(),elapsed=Math.max(0,game-e.start)/50;
+-  const remaining=Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/50000));
++  const remaining=Math.max(0,Math.ceil(((e.due||e.arrival||0)-game)/(rate*1000)));
+   const ready=!remaining;
+   const escort=e.escortAt!=null&&game<(e.journey?.arrival??e.escortAt+300000);
+   screen.hidden=escort||['intercept','warning','driving','lastCall'].includes(e.stage);
+@@ -174,7 +174,7 @@
+   if(token!==key){page(e,ready,previous,escort);key=token;
+    if(!escort&&e.stage==='custody')travel(e.journey?.dest||address(e.city,1));
+    if(e.stage==='hospital')travel(address(e.city,4))}
+-  $('incidentClock').textContent=frozen?'世界时钟已暂停':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-game)/50000)+' 秒':remaining?'约 '+remaining+' 秒':'';
++  $('incidentClock').textContent=frozen?'世界时钟已暂停':escort&&e.journey?'距抵达约 '+Math.ceil((e.journey.arrival-game)/(rate*1000))+' 秒':remaining?'约 '+remaining+' 秒':'';
+   if(screen.hidden){frame=requestAnimationFrame(draw);return}
+   c.setTransform(2,0,0,2,0,0);
+   if(e.stage==='dead'){
+@@ -196,7 +196,8 @@
+    avatar=data.avatar;nonlethal=data.worldLifePolicy?.mortality==='disabled';
+    const life=data.life;if(!life)return;
+    const old=current;previous=life;current=life.report;
+-   stamp=performance.now();stampWorld=data.now;frozen=!!data.paused;
++   stamp=performance.now();stampWorld=data.trafficClock?.worldMs??data.now;frozen=!!data.paused||!!data.trafficClock?.paused;
++   rate=data.trafficClock?.rate||50;
+    if(current&&dialog.hidden){
+     clear();dialog.hidden=false;dialog.setAttribute('open','');
+     document.body.classList.add('handling');draw(stamp)
+--- a/development/society/traffic.mjs
++++ b/development/society/traffic.mjs
+@@ -14,7 +14,12 @@
+ }
+ export function capture(prev,next){
+  if(!prev||!next||prev.style!==next.style)return;
+- const elapsed=(next.at-prev.at)/50;
++ // Both samples come from the Worker. A transition between incompatible
++ // clock revisions cannot establish a continuous red-light crossing.
++ const dual=prev.motion!=null||next.motion!=null;
++ if(dual&&(!Number.isSafeInteger(prev.motion)||!Number.isSafeInteger(next.motion)||
++    prev.revision!==next.revision||prev.rate!==next.rate||!(next.rate>0)||next.at<=prev.at))return;
++ const elapsed=dual?next.motion-prev.motion:(next.at-prev.at)/50;
+  if(!(elapsed>0&&elapsed<=1600)||Math.hypot(next.x-prev.x,next.y-prev.y)>elapsed*.68+12)return;
+  if(prev.x===next.x&&prev.y===next.y)return;
+  let node=junctionAt(prev.x,prev.y);
+@@ -27,16 +32,17 @@
+  const angle=hit.dir*Math.PI/2;
+  if(Math.cos(next.angle-angle)<.65)return;
+  return {...hit,node,style:next.style,paint:next.paint,angle:next.angle,livery:next.livery||0,
+-  brake:!!next.brake,working:!!next.working,from:prev.at,to:next.at}
++  brake:!!next.brake,working:!!next.working,from:prev.at,to:next.at,...(dual?{startMotion:prev.motion,endMotion:next.motion,rate:next.rate}:{})}
+ }
+ export function issue(s,p,event,now=s.now){
+  const law=statute(s,'redLight');
+- if(!law.enabled||law.at>event.at||event.to>now||now-event.to>250000)return;
+- const query=t=>instruction(event.node,t,s.trafficOrders,s.assemblies);
++ if(!law.enabled||law.at>event.at||event.to>now||now-event.to>5000*(event.rate??50))return;
++ const query=t=>instruction(event.node,t,s.trafficOrders,s.assemblies,event.startMotion==null?undefined:
++  event.startMotion+(event.endMotion-event.startMotion)*(t-event.from)/(event.to-event.from));
+  const state=query(event.at);
+  // Treat a transition within the sampling window as inconclusive.
+  if([state,query(event.from),query(event.to)].some(q=>q.lights[event.axis]!==0||q.mode!==state.mode))return;
+- if((p.tickets||[]).some(t=>t.key===event.key&&t.dir===event.dir&&Math.abs(t.at-event.at)<250000))return;
++ if((p.tickets||[]).some(t=>t.key===event.key&&t.dir===event.dir&&Math.abs(t.at-event.at)<5000*(event.rate??50)))return;
+  const id=s.ticketNumber=(s.ticketNumber||0)+1;
+  // Capture a compact fixed-camera scene once, even with no browser present.
+  const {nearby=[],...record}=event;
+@@ -57,7 +63,8 @@
+  p.history.length=Math.min(p.history.length,12);
+  return ticket
+ }
+-export function trafficAction(s,id,p,a,spot,check){
++export function trafficAction(s,id,p,a,spot,check,clock){
++ const rate=clock?.rate??50;
+  if(a.op==='pay'){
+   const ticket=p.tickets?.find(t=>t.id===a.ticket);
+   check(ticket&&!ticket.paid,'罚单不存在或已经缴清');
+@@ -74,13 +81,13 @@
+  const current=orders.find(o=>o.key===node.key&&o.until>s.now);
+  if(current){
+   check(current.actor===id,'已有同事在指挥');
+-  check(s.now-current.at>=100000,'请等待路口清空');
++  check(s.now-current.at>=(current.clearMs??100000),'请等待路口清空');
+   current.scheduledEnd=current.until;current.until=s.now;
+  }
+- if(a.op!=='恢复自动')orders.push({...node,actor:id,mode:a.op,at:s.now,until:s.now+1500000});
++ if(a.op!=='恢复自动')orders.push({...node,actor:id,mode:a.op,at:s.now,clearMs:2000*rate,until:s.now+30000*rate});
+  else check(current,'当前没有进行中的勤务');
+  if(a.op!=='恢复自动'){
+-  p.work.post={...node,until:s.now+1500000};
++  p.work.post={...node,until:s.now+30000*rate,rate};
+   p.work.away=0
+  }else delete p.work.post;
+  return [0,'路口指挥 · '+a.op]
+@@ -89,7 +96,7 @@
+
+ // Drivers are paid members of the existing freight company. Ambient cars
+ // without an economic identity never generate a fine or treasury income.
+-export function sendDriver(s,firm,role){
++export function sendDriver(s,firm,role,clock){
+  if(!national||firm.sector!==8||![1,2].includes(role)||s.firms[firm.city*12+8]!==firm)return;
+  const index=firm.city*60+40+role,n=s.npcs[index];
+  if(!n||n.knockedOutUntil>s.tick*shiftMs||inCustody(n.armory?.case))return;
+@@ -98,26 +105,29 @@
+  if(!node||node.road.avenue)return;
+  const {impulse}=profile({id:'civic-'+index});
+  const slot=(Math.imul(index+77,2654435761)^Math.imul(s.tick,2246822519))>>>0;
+- const arrive=s.tick*shiftMs+(40+slot%190)*50000;
++ // Dispatch slots are calendar offsets within a four-hour shift.
++ const arrive=s.tick*shiftMs+(40+slot%190)*(shiftMs/288);
++ const phase=clock?.rate>0&&Number.isSafeInteger(clock.motionMs)?
++  {rate:clock.rate,arrivalMotion:clock.motionMs+Math.round((arrive-clock.worldMs)/clock.rate)}:{};
+  const rush=impulse>.6&&(index*5+s.tick*13)%7<2&&!n.tickets?.some(t=>!t.paid||arrive-t.at<shiftMs*6);
+- (s.couriers??=[]).push({node,index,city:firm.city,arrive,rush,style:role===1?'truck':'van',paint:index%6})
++ (s.couriers??=[]).push({node,index,city:firm.city,arrive,rush,...phase,style:role===1?'truck':'van',paint:index%6})
+ }
+ export function progressDrivers(s,now){
+  if(!s.couriers?.length)return false;
+  let changed=false;
+  for(const run of s.couriers){
+-  const n=s.npcs[run.index];
++  const n=s.npcs[run.index],rate=run.rate??50;
+   if(run.done||run.arrive>now)continue;
+   const cancel=()=>{run.done=true;run.cancelled=true;changed=true};
+   if(!n||inCustody(n.armory?.case)||n.knockedOutUntil>run.arrive){cancel();continue}
+   if(!run.go){
+    run.go=departure(run,now,s.trafficOrders,s.assemblies);
+    if(run.go)changed=true;
+-   if(!run.go&&now>=run.arrive+1250000){cancel();n.memory='路口持续管制，改走其他道路'}
++   if(!run.go&&now>=run.arrive+25000*rate){cancel();n.memory='路口持续管制，改走其他道路'}
+   }
+-  if(run.go&&now>=run.go+65000){
++  if(run.go&&now>=run.go+1300*rate){
+    run.done=true;changed=true;
+-   const before=vanPosition(run,run.go+55000),after=vanPosition(run,run.go+65000);
++   const before=vanPosition(run,run.go+1100*rate),after=vanPosition(run,run.go+1300*rate);
+    const event=capture(before,after);
+    if(!event)continue;
+    const ticket=issue(s,n,{...event,plate:'civic-'+run.index},after.at);
+@@ -126,8 +136,8 @@
+    (s.trafficDebtors??=[]).push(run.index)
+   }
+  }
+- if(s.couriers.some(r=>r.arrive+1800000<=now)){
+-  s.couriers=s.couriers.filter(r=>r.arrive+1800000>now);changed=true
++ if(s.couriers.some(r=>r.arrive+36000*(r.rate??50)<=now)){
++  s.couriers=s.couriers.filter(r=>r.arrive+36000*(r.rate??50)>now);changed=true
+  }
+  return changed
+ }
+--- a/development/society/presence.mjs
++++ b/development/society/presence.mjs
+@@ -36,7 +36,7 @@
+ }
+
+ // Positions are ephemeral visual hints, never authority for money or roles.
+-export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing){
++export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing,clock=null){
+  if(a.leave===true){
+   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
+   return {nearby:[]}
+@@ -73,7 +73,8 @@
+   brake:!!a.brake,working:a.working===true
+  }:{item,playing:!!item&&a.playing===true};
+  if(vehicle&&recordCrossing&&a.driving===true&&detail.style!=='tram'){
+-  detail.drive={x,y,at:worldMs,style:detail.style,paint:detail.paint,angle:detail.angle,brake:detail.brake,working:detail.working,livery:detail.livery}
++  detail.drive={x,y,at:worldMs,
++   ...(clock?.protocol==='world63-dual-phase-v1'?{motion:clock.motionMs,rate:clock.rate,revision:clock.revision}:{}),style:detail.style,paint:detail.paint,angle:detail.angle,brake:detail.brake,working:detail.working,livery:detail.livery}
+  }
+  const crossing=detail.drive&&own?.seen>0&&capture(JSON.parse(own.drive||'null'),detail.drive);
+  if(!vehicle&&street&&own?.assembly)detail.assembly=own.assembly;
+--- a/tools/city2d-rail-clearance.test.mjs
++++ b/tools/city2d-rail-clearance.test.mjs
+@@ -9,7 +9,7 @@
+ import {expand} from '../site/city2d-roam.js';
+ import {simulate,region,column,row,width,originY} from '../site/city2d-region.js';
+
+-test('Eight coaches, consistent gauge and enough time to finish before a return service',()=>{
++test('Eight coaches, consistent gauge and running times respect the 240 km/h limit',()=>{
+  assert.equal(kilometres(consist.cars*consist.pitch),.2);
+  assert.ok(Math.abs(consist.gauge/24-1.435)<1e-10);
+  assert.equal(railAxes.length,national&&terminals.filter(t=>t.mode==='高铁').length===25?27:10);
+@@ -17,9 +17,8 @@
+  for(const axis of railAxes){
+   const t=connections.find(q=>q.name===axis.name&&q.mode==='高铁');
+   assert.equal(t.km,kilometres(axis.length));
+-  assert.ok(t.seconds>9);
+-  if(!national)assert.ok(t.seconds+9<72);
+-  assert.equal(t.seconds,24+Math.ceil(t.km*72/240))
++  assert.ok(t.seconds*1.5>t.km*3600/240);
++  assert.ok(t.seconds*1.5<t.km*3600/240+121);
+  }
+ });
+ test('Every building intersecting a rail corridor has a covered crossing, even after local construction',()=>{
+--- a/tools/city2d-ordinary-rail.test.mjs
++++ b/tools/city2d-ordinary-rail.test.mjs
+@@ -54,7 +54,7 @@
+  const depart=await send('board',{from,to});
+  assert.equal(depart.me.railJourney.from,from);
+  assert.equal(depart.me.railJourney.to,to);
+- assert.equal(depart.me.railJourney.until,now+ordinaryRail.seconds*50000);
++ assert.equal(depart.me.railJourney.until,now+ordinaryRail.seconds*1500);
+  assert.match((await send('arrive')).error,/尚未到站/);
+  now=depart.me.railJourney.until;
+  const arrived=await send('arrive');
+--- a/development/society/traffic.test.mjs
++++ b/development/society/traffic.test.mjs
+@@ -18,7 +18,8 @@
+ const hit=(dir=0,at=time)=>capture(point(dir,-144,at),point(dir,-116,at+10000));
+ test('approach bars, direction and shared clock are identical on both axes',()=>{
+  for(let d=0;d<4;d++){
+-  const at=3800000+d%2*250000;
++  const at=3700000+d%2*100000;
++  assert.equal(instruction(node,at).lights[d%2],0);
+   const event=hit(d,at);
+   assert.equal(event.dir,d);
+   const p={history:[]},s={now:at+10000};
+@@ -111,6 +112,10 @@
+ import {shiftMs,address,towns} from '../../site/city2d-jobs.js';
+ import {national,streetTop} from '../../site/city2d-grid.js';
+ test('real freight staff wait on red or incur a personal citation, including on sparse updates',()=>{
++ // Start just inside the red phase and cross before it clears.
++ const time=3655000;
++ assert.equal(instruction(node,time).lights[0],0);
++ assert.equal(instruction(node,time+60000).lights[0],0);
+  const run={index:0,node,style:'van',paint:1,arrive:time,rush:true};
+  const setup=()=>({treasury:300,now:time,tick:1,npcs:[{funds:10}],couriers:[{...run}]});
+  const s=setup(),sparse=setup(),calm=setup(),legal=setup();
+--- a/site/city2d-corridors.js
++++ b/site/city2d-corridors.js
+@@ -1,4 +1,4 @@
+-import {placeBlock,coreX,coreY,streetMotionMs} from './city2d-grid.js';
++import {placeBlock,coreX,coreY,streetMotionMs,streetTrafficPace} from './city2d-grid.js';
+ import {localLane} from './city2d-grid.js';
+ import {expansion} from './city2d-cities.js';
+ // One cross-section shared by vehicle centres, ballast, boarding and collision.
+@@ -93,7 +93,12 @@
+ export function railClock(t,dir=1){
+  const seconds=streetMotionMs(t)/1000+(dir<0?7:0);
+  const phase=((seconds%16)+16)%16;
+- return {phase,cycle:Math.floor(seconds/16),waiting:phase<4,next:phase<4?0:Math.ceil(16-phase)}
++ // A public stop is two 1260-unit moves away. Street playback is paced;
++ // gate countdowns and passenger progress use unscaled motion seconds.
++ const waiting=phase<4;
++ const gate=phase<.3 ? .3 :phase<=3.7?phase:16.3;
++ return {phase,cycle:Math.floor(seconds/16),waiting,next:waiting?0:Math.ceil((16-phase)/streetTrafficPace),
++  boardWait:(gate-phase)/streetTrafficPace,runSeconds:(32.3-gate%16)/streetTrafficPace}
+ }
+
+ // 2号线首开两站。时间源是正式世界；线路没有单独启动时间。
+--- a/development/society/tram.mjs
++++ b/development/society/tram.mjs
+@@ -5,8 +5,9 @@
+ // A shift operates one round trip. Acknowledgements use the current server
+ // shift and leg so stale tabs cannot open the doors twice or skip stops.
+ export const tramActions=['takeLine','openDoors','linePay','releaseLine'];
+-export function tramAction(s,p,a,check,log){
++export function tramAction(s,p,a,check,log,clock){
+  const q=p.tram;
++ const timed=Number.isSafeInteger(clock?.motionMs)&&clock.rate>0;
+  if(a.type==='takeLine'){
+   const city=a.city;
+   check(Number.isInteger(city)&&city>=0&&city<towns.length);
+@@ -18,7 +19,7 @@
+   check(s.treasury>=amount,'本期交通预算不足');
+   s.treasury-=amount;p.energy-=8;
+   p.lineNumber=(p.lineNumber||0)+1;
+-  p.tram={city,number:p.lineNumber,amount,last:s.now,depart:s.now,elapsed:0,leg:0,riders:0};
++  p.tram={city,number:p.lineNumber,amount,last:s.now,depart:s.now,...(timed?{departMotion:clock.motionMs}:{}),elapsed:0,leg:0,riders:0};
+   return [0,'已报到 · 进入驾驶室开始往返值乘']
+  }
+  check(q&&q.number===a.number,'当前班次已更新，请重新打开车队');
+@@ -34,10 +35,13 @@
+  check(q.leg<14&&a.leg===q.leg+1,'需要依次停站');
+  // The map has nine 840-unit blocks between stops. Even without
+  // acceleration and dwell time it takes over 15 seconds at 480 units/s.
+- check(s.now-q.depart>=15*50000&&s.now-q.last<=12*50000,'尚未到站或刚恢复在线，请稍后再开门');
++ const traveled=timed&&Number.isSafeInteger(q.departMotion)?
++  clock.motionMs-q.departMotion>=9*840/480*1000:s.now-q.depart>=15*1000*(timed?clock.rate:50);
++ check(!clock?.paused&&traveled&&s.now-q.last<=12000*(timed?clock.rate:50),'尚未到站或刚恢复在线，请稍后再开门');
+  const city=q.city,d=s.districts[city],operator=s.firms[city*12+8];
+  const stops=avenues[city*2].express;
+  q.depart=s.now;q.leg++;
++ if(timed)q.departMotion=clock.motionMs;
+  const index=Math.min(q.leg,14-q.leg),stop=stops[index];
+  let riders=0;
+  for(let i=0;i<4;i++){
+--- a/site/city2d-trades.js
++++ b/site/city2d-trades.js
+@@ -1,3 +1,4 @@
++import {calendarSpan} from './city2d-rail-time.js';
+ import {industries} from './city2d-jobs.js';
+ // All routes connect an existing supplier to a real consumer of its output.
+ // The on-site interaction, material and recipient vary by trade.
+@@ -104,20 +105,20 @@
+   const kind=q.source%12,trade=trades[kind],product=industries[kind].product;
+   const dest='district-'+Math.floor(q.target/12)+'-'+q.target%12;
+   isHere=near===dest;
+-  const wait=Math.max(0,Math.ceil((q.ready-now)/50000)),left=Math.ceil((q.until-now)/50000);
++  const data=snapshot(),wait=q.ready>now?calendarSpan(q.ready-now,data):'',left=calendarSpan(q.until-now,data);
+   const key=[q.number,q.stage,isHere,wait,left,feedback].join('|');
+   if(last===key)return;
+   last=key;
+   const pack=q.stage==='pack',a={number:q.number};
+   const target=industries[trade.receiver].place;
+   const task=pack?trade.prepare:trade.deliver;
+-  show(trade.title+' · '+q.fee+' 元',task+' · '+product+' · '+Math.max(0,left)+' 秒'+(feedback?'。'+feedback:''));
++  show(trade.title+' · '+q.fee+' 元',task+' · '+product+' · '+left+(feedback?'。'+feedback:''));
+   if(pack){
+-   if(wait)action('整理中 '+wait+' 秒',()=>{},true);
++   if(wait)action('整理中 '+wait,()=>{},true);
+    else for(const [tag,s] of tagChoices(q).entries())action('贴签 · '+s,()=>send({...a,type:'packTrade',tag}))
+   }else if(!isHere){
+    action('前往'+target,()=>route(q.target));
+-  }else action(wait?'等待交接 '+wait+' 秒':'E · 交付'+product,deliver,!!wait);
++  }else action(wait?'等待交接 '+wait:'E · 交付'+product,deliver,!!wait);
+   action('退单',()=>send({...a,type:'cancelTrade'}))
+  }
+  function deliver(){
+--- a/development/society/fleet.mjs
++++ b/development/society/fleet.mjs
+@@ -226,7 +226,7 @@
+   const duration=Math.ceil(order.seconds*(qualified?.8:1));
+   p.ride={...order,rough:order.effect==='passUntil'||car.model===2||!!catalog[m[4]]?.rough,due:s.now+duration*50000,escrow:order.pay};
+   car.condition-=order.boxes>2?2:1;
+-  return [0,order.title+' · '+duration+' 秒后预计到达，运费已托管']
++  return [0,order.title+' · '+duration*50+' 游戏秒后预计到达，运费已托管']
+  }
+  check(ride,'没有待处理订单');
+  if(a.type==='abandonRide'){

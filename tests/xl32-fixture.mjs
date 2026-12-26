@@ -1,22 +1,32 @@
 import {guest,sandbox} from '../development/society/preview.mjs';
-import {act,create} from '../development/society/model.mjs';
+import {act,create,advance,quote} from '../development/society/model.mjs';
 import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs';
 import {terminals} from '../site/city2d-hubs.js';
 import {blockKey} from '../site/city2d-grid.js';
 import {metro2Gate} from '../site/city2d-corridors.js';
 import {cabLegs} from '../site/city2d-cab-route.js';
-export async function fixture(deposit=30){
+// Let the initial daily shop openings run before saving a stable roster.
+let matureSnapshot;
+function matureWorld(now){
+ if(!matureSnapshot){
+  const s=create(now-86400000);
+  advance(s,now);
+  matureSnapshot=JSON.stringify(s);
+ }
+ return JSON.parse(matureSnapshot);
+}
+export async function fixture(deposit=30,{mature=false}={}){
  const {db,XILE_DB}=sandbox();
  const users=[await guest(db,deposit),await guest(db,30)];
  const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:33000000000,worldMs:1700000000000,paused:false,rate:1.5};
- const state=create(clock.worldMs);
+ const state=mature?matureWorld(clock.worldMs):create(clock.worldMs);
  function place(i,k){
   const {x,y}=cabLegs[k].point;
   db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)')
    .run(users[i].id,'street',Math.round(x),Math.round(y),0,Date.now(),'test'+i);
  }
  users.forEach(({id},i)=>{
-  act(state,id,{type:'shop',firm:6,price:18});
+  act(state,id,{type:'shop',firm:6,price:quote(state.firms[6])});
   Object.assign(state.people[id],{cid:'fixture-'+i,generation:2});
   place(i,0);
  });

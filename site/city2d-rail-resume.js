@@ -1,5 +1,13 @@
 // Shared official railway passage projection; no client-supplied times or trips.
 export const railMotionProtocol='world63-dual-phase-v1';
+import {serviceRate} from './city2d-rail-time.js';
+// Only recognise this exact historical duration on unversioned records.
+// Newly issued tickets always carry the current distance-based timetable.
+function previousRunMs(journey,line){
+ if(journey.timing!=null||!Number.isFinite(line.km)||line.km<=0)return null;
+ const speed=line.mode==='高铁'?240:100;
+ return (24+Math.ceil(line.km*3600/(speed*50)))*1000;
+}
 const natural=v=>Number.isSafeInteger(v)&&v>=0;
 export function railwayPassage(journey,line,generation){
  if(!line||!['高铁','普通铁路'].includes(line.mode)||journey?.line!==line.name||
@@ -7,7 +15,7 @@ export function railwayPassage(journey,line,generation){
     !natural(journey.generation)||journey.generation!==(generation??0)||
     !line.path.includes(journey.from)||!line.path.includes(journey.to)||journey.from===journey.to||
     !natural(journey.departMotion)||!natural(journey.arriveMotion)||
-    !natural(line.seconds*1000)||journey.arriveMotion-journey.departMotion!==line.seconds*1000)return null;
+    !natural(line.seconds*1000)||![line.seconds*1000,previousRunMs(journey,line)].includes(journey.arriveMotion-journey.departMotion))return null;
  return journey;
 }
 export function railwayElapsed(journey,motion){
@@ -38,7 +46,8 @@ export function legacyRailArrival(journey,line,clock){
  if(!line||!journey||journey.motionProtocol||journey.id!=null||
    !['高铁','普通铁路'].includes(line.mode)||line.name!==journey.line||
    !line.path.includes(journey.from)||!line.path.includes(journey.to)||journey.from===journey.to||
-   !natural(journey.departedAt)||!natural(journey.until)||journey.until-journey.departedAt!==line.seconds*50000)return null;
+   !natural(journey.departedAt)||!natural(journey.until)||journey.until-journey.departedAt!==(journey.timing==='distance-v2'?
+    line.seconds*serviceRate*1000:(previousRunMs(journey,line)??line.seconds*1000)*50))return null;
  const {from,to,departedAt,until}=journey;
  return {line:line.name,from,to,departedAt,until,ready:clock?.protocol===railMotionProtocol&&
   clock.paused===false&&natural(clock.worldMs)&&clock.worldMs>=until};

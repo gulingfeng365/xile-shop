@@ -1,5 +1,6 @@
 // One through service in each direction. Segment trains remain authoritative
 // for alignment, station names and running time. No synthetic map stops.
+import {worldSecondsToMotion} from './city2d-rail-time.js';
 import {spines} from './city2d-rail-spines.js';
 import {connections,terminalFor} from './city2d-hubs.js';
 import {railwayPassage} from './city2d-rail-resume.js';
@@ -11,7 +12,7 @@ export const expressLines=spines.flatMap(({forward,reverse,cities})=>{
  return tracks.every(Boolean)?[{forward,reverse,path,tracks}]:[];
 });
 export const expressStops=Object.freeze(expressLines[0]?.path??[]);
-export const dwellMs=9000;
+export const dwellMs=worldSecondsToMotion(120);
 export function expressOptions(origin,includeAdjacent=false){
  return expressLines.flatMap(({forward,reverse,path})=>{
   const i=path.indexOf(origin);

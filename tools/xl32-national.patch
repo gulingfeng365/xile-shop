@@ -1,9 +1,10 @@
 --- a/site/city2d-hubs.js
 +++ b/site/city2d-hubs.js
-@@ -1,8 +1,11 @@
+@@ -1,9 +1,12 @@
 +import {proposedStations} from './city2d-rail-stations.js';
 +import {extendRailNetwork} from './city2d-rail-spines.js';
 +import {surveyedCuts} from './city2d-rail-survey.js';
+ import {railRunProfile,travelSeconds} from './city2d-rail-time.js';
  import {placeBlock} from './city2d-grid.js';
  import {covered as localCuts} from './city2d-rail-cover.js';
  import {covered as nationalCuts} from './city2d-national-cover.js';
@@ -13,7 +14,7 @@
  import {makeAlignment} from './city2d-alignment.js';
  import {rail,express,metro2Stops} from './city2d-corridors.js';
  import {roadCenter} from './city2d-streets.js';
-@@ -27,6 +30,7 @@
+@@ -28,6 +31,7 @@
  if(national)for(const q of expansion.slice(7)){
   if(airCities.has(q.city))terminals.push({name:q.name.slice(0,-1)+'机场',city:q.city,i:q.left+35,j:q.top+61,slot:1,mode:'航空'})
  }
@@ -21,7 +22,7 @@
  const byBlock=new Map(terminals.map(t=>[t.i+','+t.j,t]));
  export const terminalAt=(i,j)=>byBlock.get(i+','+j);
  const metro=new Map(wards.map(w=>[w.i+','+w.j,w]));
-@@ -45,6 +49,7 @@
+@@ -46,6 +50,7 @@
   // Through services follow each city's employment and residential axes.
   // Ward numbers run west to east in rows of six; transfers are physical.
   if(city>=10){
@@ -29,8 +30,8 @@
    if(airport)connect(towns[city]+'机场线',[airport.name,hubs[city]]);
    connect(towns[city]+'中心线',[local[13].name,hubs[city],local[15].name]);
    continue
-@@ -87,6 +92,7 @@
-   line.seconds=Math.ceil((600+line.km*3600/720)/50)
+@@ -88,6 +93,7 @@
+   line.seconds=travelSeconds(line.km,720,600)
   }
  }
 +if(national)extendRailNetwork(connections,terminalFor);
@@ -62,8 +63,8 @@
 
  site = Path(__file__).resolve().parents[1] / 'site'
  assets = {}
--for name in ('city2d-bus-berth.js','city2d-rail-spines.js','city2d-rail-timetable.js','city2d-rail-structures.js','city2d-rail-express-panel.js','city2d-rail-express.js','city2d-cab-resume.js','city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
-+for name in ('city2d-rail-extension.js','city2d-rail-stations.js','city2d-rail-survey.js','city2d-bus-berth.js','city2d-rail-spines.js','city2d-rail-timetable.js','city2d-rail-structures.js','city2d-rail-express-panel.js','city2d-rail-express.js','city2d-cab-resume.js','city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
+-for name in ('city2d-bus-berth.js','city2d-rail-spines.js','city2d-rail-time.js','city2d-rail-timetable.js','city2d-rail-structures.js','city2d-rail-express-panel.js','city2d-rail-express.js','city2d-cab-resume.js','city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
++for name in ('city2d-rail-extension.js','city2d-rail-stations.js','city2d-rail-survey.js','city2d-bus-berth.js','city2d-rail-spines.js','city2d-rail-time.js','city2d-rail-timetable.js','city2d-rail-structures.js','city2d-rail-express-panel.js','city2d-rail-express.js','city2d-cab-resume.js','city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
               'city2d-home-interior.js','city2d-build-model.js','city2d-build-access.js','city2d-build-art.js','city2d-build-draft.js','city2d-build-editor.js','city2d-build.css',
               'city2d-aim-gesture.js','city2d-aim-practice.js','city2d-apricot-lines.js','city2d-apricot-network.js',
               'city2d-apricot-previous.js','city2d-apricot-transfer.js','city2d-crosstown.js','city2d-drive-practice.js',

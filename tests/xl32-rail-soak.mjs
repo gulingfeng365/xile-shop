@@ -7,8 +7,8 @@ import {expressPlan,expressLines,expressJourney,confirmedContinuation} from '../
 const duration=Number(process.argv[2]);
 const network=process.argv.includes('--network');
 if(network)assert.equal(expressLines.length,3);
-assert.ok(Number.isSafeInteger(duration)&&duration>0&&duration<=10800);
-const {req,db,env,gate,clock}=await fixture();
+assert.ok(Number.isSafeInteger(duration)&&duration>0&&duration<=21600);
+const {req,db,env,gate,clock}=await fixture(30,{mature:true});
 const scheduled=process.argv.includes('--timetable');
 import {expressDeparture} from '../site/city2d-rail-timetable.js';
 env.XL32_RAIL=scheduled?'timetable-v1':'isolated-v1';

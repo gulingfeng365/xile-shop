@@ -1,9 +1,13 @@
+import {durationText} from './city2d-rail-time.js';
 import {expressLines,expressPlan,dwellMs} from './city2d-rail-express.js';
 
 // Optional sandbox timetable. The three services share the double-track
 // G102 section. Offset passage there, not departure from unrelated termini.
-// Longest section G156 takes 130 s plus 9 s dwell. Leave margin.
-export const headwayMs=150000;
+// A conservative whole-section reservation. Round up to a whole
+// three-slot cycle, leaving clearance at the receiving platform.
+const blockMs=Math.max(0,...expressLines.flatMap(s=>s.tracks.map(line=>
+ (line.seconds*1000+dwellMs)*(line.name==='G102'?3:1))));
+export const headwayMs=(Math.floor(blockMs/60000)+1)*60000;
 const slots=new Map();
 for(const [index,{forward,reverse,path}] of expressLines.entries()){
  for(const service of [forward,reverse]){
@@ -38,8 +42,8 @@ export function showExpressGate(button,plan,clock){
   const remaining=run&&Math.ceil(((run.boarding?run.depart:run.opens)-now)/1000);
   shown=run?.boarding?run.id:null;
   button.disabled=!shown;
-  button.textContent=!run?'等待铁路时钟':shown?label+' · '+remaining+' 秒后关门':
-    plan.service+' · '+remaining+' 秒后检票';
+  button.textContent=!run?'等待铁路时钟':shown?label+' · '+durationText(remaining)+'后关门':
+    plan.service+' · '+durationText(remaining)+'后检票';
   setTimeout(tick,250);
  }
  tick();

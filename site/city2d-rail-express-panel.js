@@ -1,10 +1,10 @@
 import {expressOptions,railConnections} from './city2d-rail-express.js';
 
+import {durationText} from './city2d-rail-time.js';
 import {timedConnections} from './city2d-rail-timetable.js';
 
 function durationLabel(ms){
- const s=Math.ceil(ms/1000);
- return (s>=60?Math.floor(s/60)+' 分 ':'')+s%60+' 秒';
+ return durationText(ms/1000);
 }
 
 // Show through options separately from the existing point-to-point buttons.
@@ -25,7 +25,7 @@ export function expressPicker(host,from,choose,ticket,scheduled=false,clock){
  detail.setAttribute('aria-live','polite');
  function update(){
   const p=selected(),seconds=p.duration/1000;
-  detail.textContent=[from,...p.legs.map(l=>l.to)].join(' → ')+'。全程 '+Math.floor(seconds/60)+' 分 '+seconds%60+' 秒，沿途可下车。';
+  detail.textContent=[from,...p.legs.map(l=>l.to)].join(' → ')+'。现实用时约 '+durationText(seconds)+'，沿途可下车。';
   button.textContent='选择 '+p.service+' 至 '+p.terminal;
  }
  button.type='button';
