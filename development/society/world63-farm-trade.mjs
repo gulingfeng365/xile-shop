@@ -6,13 +6,21 @@ const roomOf=city=>'district-'+city+'-10:1';
 const actions=['plant','reap','deliver'];
 export const farmAction=a=>a?.type==='produce'&&actions.includes(a.op);
 
+// Only a server-controlled rollout setting can enable trading.
+export async function farmAllowed(env,user){
+ const expected=env.XILE_FARM_PILOT_SHA256;
+ if(!user||typeof user!=='string'||typeof expected!=='string'||!(/^[a-f0-9]{64}$/).test(expected))return false;
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('xile-farm-v1:'+user));
+ return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')===expected;
+}
+
 // The existing society transaction owns the version check, bank posting and receipt.
 // Individual plots live with the character. Items stay in the shared food basket.
 export function farmTrade(s,p,a,spot,check){
  const {city,item,op,slot,revision}=a,f=s.firms[city*12+10],c=cropInfo(item);
  check(farmAction(a)&&count(city)&&city<63&&f?.city===city&&f.sector===10&&c,'农场或作物无效');
  check(spot?.room===roomOf(city)&&!spot.vehicle&&Number.isFinite(spot.x)&&Number.isFinite(spot.y)&&
-  Math.hypot(spot.x-farmDesk.x,spot.y-farmDesk.y)<=farmDesk.radius,'请步行到本市农场一楼中央工作台旁');
+  Math.hypot(spot.x-farmDesk.x,spot.y-farmDesk.y)<=farmDesk.radius,'请步行到本市农场一楼展示台旁');
  check(count(s.now)&&count(revision)&&revision=== (p.farmRevision??0)&&count(revision+1),'农场记录已更新，请刷新');
  const plots=p.farmBeds??{},basket=p.basket??{},stock=f.farmProduce??{};
  check(record(plots)&&record(basket)&&record(stock),'农场库存待核对');
@@ -41,9 +49,13 @@ export function farmTrade(s,p,a,spot,check){
     basket[item]=held-1;
    }else{
     check(a.source==='farm'&&a.price===c.cost&&count(f.cash+c.cost),'种苗报价已变');
-    check(stored>0||count(f.stock)&&f.stock>0,'农场缺少种苗，可改用菜篮留种');
+    // As at the produce booth, one wholesale unit opens into five portions.
+    const loose=f.farmSeeds??0;
+    check(count(loose)&&loose<5,'散装种苗待核对');
+    check(stored>0||loose>0||count(f.stock)&&f.stock>0,'农场缺少种苗，可改用菜篮留种');
     if(stored){stock[item]=stored-1;f.farmProduce=stock}
-    else f.stock--;
+    else if(loose)f.farmSeeds=loose-1;
+    else {f.stock--;f.farmSeeds=4}
     delta=-c.cost;f.cash+=c.cost;
    }
    plots[slot]={city,item,startedAt:s.now,readyAt,batch:revision+1};
