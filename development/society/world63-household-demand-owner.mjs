@@ -7,6 +7,7 @@ import {readState,writeState} from './storage.mjs';
 import {readClock} from './worker.mjs';
 import {dualPhaseV1} from './world-clock-contract.mjs';
 import {act,advance} from './model.mjs';
+import {clinicEvent} from './world63-occupation-service-event.mjs';
 import {assertPnlBalanced} from './enterprise.mjs';
 import {recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
@@ -14,7 +15,7 @@ import {expand} from '../../site/city2d-roam.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {householdDemandScope,natural,key} from './world63-household-demand-plan.mjs';
 import {approvedHouseholdOwner,verifyHouseholdProof,familyFrame,requireHousehold as check} from './world63-household-demand-family.mjs';
-import {moveHousehold,currentJourney,householdScene,journeyView,atApprovedCounter,atApprovedHome} from './world63-household-demand-journey.mjs';
+import {moveHousehold,currentJourney,householdScene,journeyView,atApprovedCounter,atApprovedHome,atApprovedClinic} from './world63-household-demand-journey.mjs';
 
 const isolated=env=>env?.SOCIETY==='sandbox'&&!env[existingWorld63]&&env.SOCIETY_HOME_MARKET==='isolated'&&
  env.SOCIETY_WORLD_EVENTS==='isolated'&&env.WORLD63_DUAL_PHASE==='isolated-v1'&&
@@ -29,7 +30,7 @@ const onlyFixture=`(SELECT count(*) FROM anchor)=1
  AND (SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN ('society_guard','society_post'))=2`;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const commandOf=text=>{try{return JSON.parse(text)}catch{return null}};
-const operations=['depart','walk','counter','review','checkout','return','consume'];
+const operations=['depart','walk','counter','review','checkout','return','consume','care','rest'];
 function intent(r){
  check(r&&Object.keys(r).length===5&&operations.includes(r.operation)&&key(r.requestId)&&
   /^[a-zA-Z0-9_.:-]+$/.test(r.requestId)&&natural(r.expectedVersion,1)&&natural(r.expectedHouseholdRevision,1)&&
@@ -62,6 +63,7 @@ async function readAccounts(db,s,h,version,worldMs){
    a.paidIncome+=r.delta;
    a.wages.push({version:r.version,at:r.world_ms,firm:d.firm,role:d.role,full:command.type==='pay'&&!d.settlement});
   }
+  if(r.delta<0&&command.type==='clinic')a.clinicPaid=true;
   if(r.delta<0&&(command.type==='shop'&&s.firms[command.firm]?.sector===6||
    command.type==='enterprise'&&command.op==='buy'&&s.enterprises?.[command.id]?.kind===1)){
    a.spentToday-=r.delta;a.purchasedToday=true;
@@ -98,6 +100,29 @@ function consume({f,s,actor},trip,request){
  check(delta===0&&p.bag[6]===f.me.meals-1&&p.energy===Math.min(100,energy+35),'unbalanced-consumption');
  trip.mealDay=f.today;trip.pendingMeal=false;trip.phase='consumed';return {command,delta};
 }
+function care({f,s,actor,clock,version},trip,request){
+ const o=atApprovedClinic(trip,f),firm=s.firms[o.firmIndex],{cash,stock}=firm;
+ const command={type:'clinic',firm:o.firmIndex,request};
+ // Recovery, resource use and fee are exclusively the existing game rule.
+ const delta=act(s,actor,command,null,{room:trip.motion.room,x:trip.motion.position[0],y:trip.motion.position[1]});
+ check(delta===-o.price&&firm.stock===stock-1&&natural(firm.cash)&&firm.cash-cash===-delta,'unbalanced-care');
+ const event=clinicEvent({command:JSON.stringify(command),request_id:request,world_ms:clock.worldMs,
+  version:version+1,delta,actor},{id:o.id,room:o.room,firmIndex:o.firmIndex,sector:4,city:f.h.city,
+   receiptId:request,confirmed:true});
+ check(event?.phase==='completed','missing-clinic-evidence');
+ trip.phase='care-completed';trip.service=request;
+ return {command,delta};
+}
+function rest({f,s,actor},trip,request){
+ const p=f.me.p;
+ check(f.me.role.activity==='rest'&&!p.work&&!p.assignment&&p.energy<100&&p.rested!==s.tick&&
+  (!trip||!trip.pendingMeal&&['home','consumed'].includes(trip.phase)&&trip.motion.room===f.home.room&&
+    same(trip.motion.position,f.me.point)),'not-ready-to-rest');
+ const command={type:'rest',city:f.h.city,request};
+ const delta=act(s,actor,command);
+ check(delta===0&&p.rested===s.tick,'rest-unconfirmed');
+ return {command,delta};
+}
 function snapshot({f,s,clock,version},nearby){
  const trip=currentJourney(s,f,clock);
  return success({version,householdRevision:f.h.revision,lifecycleRevision:f.lifecycleRevision,worldMs:clock.worldMs,
@@ -105,7 +130,8 @@ function snapshot({f,s,clock,version},nearby){
   currency:f.projection.currency,paidIncomeToday:f.income,needs:f.projection.totals,food:f.mine.byNeed.food,
   offers:f.offers.map(({kind,price,stock,open})=>({kind,price,stock,open})),
   roles:f.roles,scheduledActivity:f.me.role.activity,activity:trip?.phase??f.me.role.activity,energy:f.me.p.energy,meals:f.me.meals,
-  mealConsumedToday:trip?.mealDay===f.today,
+  mealConsumedToday:trip?.mealDay===f.today,rested:f.me.p.rested===s.tick,
+  medical:{...f.mine.byNeed.medical,status:f.clinic?.status??'unverified',paidToday:!!f.me.account.clinicPaid},
   journey:journeyView(trip),scene:householdScene(trip,nearby)});
 }
 
@@ -158,6 +184,8 @@ export function openHouseholdDemand({env,actor,readProof,workplaceDoorApproach}=
    const trip=currentJourney(s,f,clock),requestId=r.requestId;
    let change;
    if(r.operation==='checkout')change=checkout(ctx,trip,requestId);
+   else if(r.operation==='care')change=care(ctx,trip,requestId);
+   else if(r.operation==='rest')change=rest(ctx,trip,requestId);
    else if(r.operation==='consume')change=consume(ctx,trip,requestId);
    else{
     moveHousehold(ctx,r.operation);

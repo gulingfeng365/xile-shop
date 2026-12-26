@@ -15,7 +15,7 @@ import {shopDoorNotice} from '../../site/city2d-enterprise.js';
 import {byDoor} from '../../site/city2d-development.js';
 import {housingAccess,homeInventory,homeQuote} from './home-market.mjs';
 import {quote} from './model.mjs';
-import {scheduleIntent} from './world63-occupation-duty-scene.mjs';
+import {scheduleIntent,civicWorksite} from './world63-occupation-duty-scene.mjs';
 import {readLocalResidentEvidence} from './world63-occupation-local-identity.mjs';
 import {occupationCurrency} from './world63-occupation-economy-contract.mjs';
 import {populationLifecycleScope,createPopulationLifecycle,approvedLifecycleEvidence} from './world63-occupation-lifecycle.mjs';
@@ -27,6 +27,8 @@ export const requireHousehold=(ok,code)=>{if(!ok){const e=new Error(code);e.hous
 const check=requireHousehold;
 export const signedRoster=h=>JSON.stringify([h.id,h.revision,h.city,h.districtId,h.unit,h.ward,h.tenure,h.home,h.homeRevision,h.holder,h.capacity,
  h.members.map(m=>[m.actor,m.cid,m.generation,m.localId,m.membershipRevision]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)]);
+export const journeyBinding=(epoch,h,m)=>JSON.stringify([epoch,h.id,h.home,h.homeRevision,h.districtId,
+ m.cid,m.generation,m.localId]);
 const sameXY=(p,q)=>p?.length===2&&q?.length===2&&p.every((x,i)=>Number.isFinite(x)&&x===q[i]);
 const explicit=v=>v?.formal===false&&v.synthetic===true;
 export function verifyHouseholdProof(proof,actor,version,worldMs,authority){
@@ -160,6 +162,32 @@ export function householdOutlet(map,s,h,location,epoch,version,workplaceDoorAppr
  return {...common,point,kind:'enterprise',stock:q.stock,open:unit.open,price:unit.price,priceRevision:unit.priceRevision};
 }
 
+// A household can request an already approved game visit. A listing,
+// doctor title, work schedule or forecast alone cannot activate it.
+function clinicVisit(map,s,proof,records,worldMs){
+ const {household:h,clinic:q}=proof;
+ if(!q)return null;
+ const patient=records.find(r=>r.member.actor===q.patient),doctor=records.find(r=>r.member.actor===q.doctor);
+ const city=h.city,firmIndex=city*12+4,facility=s.firms[firmIndex],a=address(city,4);
+ const site=civicWorksite(map,{city,sector:4,plotId:a.id,floor:1});
+ const door=map.at(a.i*width,originY(a.j)).stops?.[a.id]?.slice(0,2);
+ check(q.source==='approved-synthetic-clinic-visit'&&key(q.ticket)&&q.epoch===proof.epoch&&q.confirmed===true&&
+  q.city===city&&q.districtId===h.districtId&&q.firm===firmIndex&&site&&door&&
+  patient&&doctor&&patient!==doctor&&patient.member.cid===q.patientCid&&doctor.member.cid===q.doctorCid&&
+  natural(q.start)&&natural(q.until,q.start+1)&&localDay(q.start)===localDay(q.until-1)&&
+  natural(q.price,1)&&q.currency===occupationCurrency&&natural(facility.stock)&&natural(facility.cash),'unverified-clinic');
+ const t=s.householdTrips?.[q.doctor],p=doctor.p;
+ const staffed=doctor.role.activity==='work'&&p.firm===firmIndex&&p.role===0&&p.certificates?.[firmIndex+'-0']&&
+  p.work?.done&&!p.work.maintenance&&!p.suspended&&!p.incident&&natural(p.work.last,worldMs-600000,worldMs)&&
+  t?.localId===doctor.member.localId&&t.binding===journeyBinding(proof.epoch,h,doctor.member)&&t.reason==='work'&&t.phase==='at-work'&&t.worldMs<=q.start&&
+  t.destination===site.plotId&&sameXY(t.door,door)&&t.motion.room===site.room&&
+  sameXY(t.motion.position,[420,250])&&t.motion.crossedDoors===2;
+ const status=worldMs<q.start||worldMs>=q.until?'outside-appointment':
+  !facility.open||facility.sealed?'closed':!staffed?'staff-unavailable':!facility.stock?'out-of-stock':'ready';
+ return {id:a.id,room:site.room,door,category:'medical',key:a.id,currency:q.currency,stock:Math.min(facility.stock,1),
+  price:q.price,kind:'clinic',firmIndex,ticket:q.ticket,open:status==='ready',status};
+}
+
 export function familyFrame({map,s,actor,proof,version,clock,accounts,workplaceDoorApproach},authority){
  const {h,members,epoch,lifecycleRevision}=verifyHouseholdProof(proof,actor,version,clock.worldMs,authority);
  const home=residence(map,s,h),today=localDay(clock.worldMs);
@@ -168,26 +196,32 @@ export function familyFrame({map,s,actor,proof,version,clock,accounts,workplaceD
  const records=members.map((r,i)=>{
   const {m}=r,p=s.people[m.actor],a=accounts.get(m.actor),token=m.consent;
   check(p&&p.cid===m.cid&&p.generation===m.generation&&!p.deceased&&p.lifeStatus!=='deceased'&&
-    p.incident?.stage!=='dead'&&natural(p.energy,0,100)&&natural(p.bag?.[6]??0),'identity-changed');
+    p.incident?.stage!=='dead'&&natural(p.energy,0,100)&&natural(p.health??100,0,100)&&natural(p.bag?.[6]??0),'identity-changed');
   const other=housingAccess(p);
   check(m.actor===h.holder||!p.homeTitle&&(!other||other.until<=s.tick),'conflicting-residence');
   const point=mappedHouseholdHome(map,s,h,r,home),role=memberJob(s,r,p,clock.worldMs);
   check(a&&natural(a.deposit)&&natural(a.paidIncome)&&natural(a.spentToday)&&[0,1].includes(a.frozen),'financial-source-unavailable');
   const protectedFunds=token.protect+(m.actor===h.holder?home.renewalReserve:0);
+  const authorized=!a.frozen&&r.c.age>=proof.lifecycle.career.workingAge;
+  const food=authorized&&token.allowOwnFood?Math.max(0,token.maxDailyFood-a.spentToday):0;
+  const medical=authorized&&token.allowOwnCare===true&&proof.clinic?.patient===m.actor&&
+    natural(token.maxDailyCare)&&!a.clinicPaid?token.maxDailyCare:0;
   const wallet={currency:occupationCurrency,available:a.deposit,paidIncome:a.paidIncome,protected:protectedFunds,
-   limit:a.frozen||!token.allowOwnFood||r.c.age<proof.lifecycle.career.workingAge?0:Math.max(0,token.maxDailyFood-a.spentToday)};
+   limit:food+medical,limits:{food,medical}};
   const meals=p.bag?.[6]??0,ate=s.householdTrips?.[m.actor]?.mealDay===today||a.purchasedToday;
   const needs={food:Number(!ate&&p.energy<85&&!meals),housing:Number(m.actor===h.holder&&home.renewalReserve>0),
    medical:Number((p.health??100)<100),transport:Number(role.commute),education:Number(role.enrolled&&p.tuitionDay!==today),
    leisure:Number(isWeekendAt(clock.worldMs)&&role.activity!=='rest'&&!role.commute)};
   return {member:m,p,account:a,role,point,meals,claim:{key:'person-'+i,count:1,wallet,needs}};
  });
+ const clinic=clinicVisit(map,s,proof,records,clock.worldMs);
+ if(clinic)offers.push(clinic);
  const projection=planHouseholdBaskets({claims:records.map(q=>q.claim),offers});
  const me=records.find(q=>q.member.actor===actor);
  const mine=projection.baskets.find(b=>b.key===me.claim.key);
  const order=mine.orders.find(o=>o.category==='food');
  const income=records.reduce((n,r)=>n+r.account.paidIncome,0);
  check(natural(income),'invalid-income');
- return {h,epoch,lifecycleRevision,home,today,me,offers,chosen:offers.find(o=>o.key===order?.offer),projection,income,
+ return {h,epoch,lifecycleRevision,home,today,me,offers,clinic,careApproved:mine.byNeed.medical.allocated===1,chosen:offers.find(o=>o.key===order?.offer),projection,income,
   roles:records.map(r=>r.role),mine};
 }

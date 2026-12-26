@@ -63,3 +63,14 @@ test('bad units, cross-currency data, negative prices, duplicate claims and unsa
  assert.throws(()=>project([c,c],q),RangeError);
  assert.throws(()=>project([c],q,q),RangeError);
 });
+
+test('purpose ceilings are shared across offers but never transferred across needs',()=>{
+ const row=basket('a',80,{food:2,medical:1},40);
+ row.wallet.limits={food:18,medical:12};
+ const offers=[offer('first','food',17,1),offer('second','food',18,5),offer('care','medical',12,1)];
+ const q=project([row],...offers);
+ assert.equal(q.spend,29);assert.equal(q.totals.food.budgetGap,1);assert.equal(q.totals.medical.allocated,1);
+ delete row.wallet.limits.medical;
+ assert.equal(project([row],...offers).totals.medical.budgetGap,1);
+ row.wallet.limits.medical=-1;assert.throws(()=>project([row],...offers));
+});

@@ -6,7 +6,7 @@ import {address} from '../../site/city2d-jobs.js';
 import {width,originY} from '../../site/city2d-region.js';
 import {civicWorksite} from './world63-occupation-duty-scene.mjs';
 import {pilotScenePath,pilotSceneAdvance,stepMs} from './world63-occupation-pilot-scene.mjs';
-import {requireHousehold as check} from './world63-household-demand-family.mjs';
+import {requireHousehold as check,journeyBinding} from './world63-household-demand-family.mjs';
 import {natural} from './world63-household-demand-plan.mjs';
 
 const exit=[420,490],desk=[420,250],counter=[420,290];
@@ -15,7 +15,7 @@ const stairs=[630,450],classEntrance=[161,490];
 const same=(p,q)=>p?.length===2&&q?.length===2&&p.every((x,i)=>Number.isFinite(x)&&x===q[i]);
 const moving=phase=>['commuting','shopping','to-counter','returning'].includes(phase);
 const finished=phase=>['home','consumed'].includes(phase);
-const binding=({epoch,h,me:{member:m}})=>JSON.stringify([epoch,h.id,h.home,h.homeRevision,h.districtId,m.cid,m.generation,m.localId]);
+const binding=({epoch,h,me})=>journeyBinding(epoch,h,me.member);
 function assignment(map,s,f,school){
  const city=f.h.city,i=school?f.me.member.school.schoolId:f.me.p.firm;
  const unit=s.firms[i],sector=unit?.sector;
@@ -32,6 +32,9 @@ function assignment(map,s,f,school){
  return {room:place.room,id:a.id,door};
 }
 function target(map,s,f,reason){
+ if(reason==='medical'){
+  check(f.clinic,'unverified-clinic');return f.clinic;
+ }
  if(reason==='shopping'){
   check(f.chosen,'nothing-affordable-in-stock');return f.chosen;
  }
@@ -106,14 +109,15 @@ function depart(map,s,f,clock,last){
    last.motion.room===home.room&&same(last.motion.position,me.point),'already-travelling-or-finished');
  check(!me.p.work&&!me.p.incident&&!me.p.suspended&&role.activity!=='rest','not-available');
  const reason=['go-to-work','work'].includes(role.activity)?'work':
-  ['go-to-school','class'].includes(role.activity)?'school':'shopping';
- const to=target(map,s,f,reason),destination=reason==='shopping'?counter:desk;
+  ['go-to-school','class'].includes(role.activity)?'school':f.careApproved?'medical':'shopping';
+ const to=target(map,s,f,reason),destination=['shopping','medical'].includes(reason)?counter:desk;
  const others=Object.values(s.householdTrips??{}).filter(t=>t!==last);
  check(others.length<16&&!others.some(q=>q.localId===me.member.localId||
   q.motion.room===home.room&&Math.hypot(q.motion.position[0]-me.point[0],q.motion.position[1]-me.point[1])<16.5),'occupied-start');
  const t={binding:binding(f),localId:me.member.localId,reason,day:f.today,destination:to.id,room:to.room,
   door:to.door,point:to.point??to.door,homeDoor:home.door,origin:me.point,mealDay:last?.mealDay??null};
  if(reason==='shopping')t.quote=priceOf(to);
+ if(reason==='medical'){t.quote=priceOf(to);t.ticket=to.ticket}
  begin(t,reason==='shopping'?'shopping':'commuting',h.city,route(map,h.city,home,me.point,to,destination),clock);
  (s.householdTrips??={})[me.member.actor]=t;
  return t;
@@ -146,6 +150,14 @@ export function atApprovedCounter(t,f){
  check(f.chosen===offer&&!f.me.p.work,'spending-not-approved');
  return offer;
 }
+export function atApprovedClinic(t,f){
+ const o=f.clinic;
+ check(t?.phase==='at-medical'&&o&&t.destination===o.id&&same(t.door,o.door)&&t.motion.room===o.room&&
+  same(t.motion.position,counter)&&t.ticket===o.ticket,'not-at-approved-clinic');
+ check(o.open&&o.status==='ready'&&o.stock>0,'clinic-unavailable');
+ check(f.careApproved&&t.quote?.price===o.price&&!f.me.p.work,'spending-not-approved');
+ return o;
+}
 export function atApprovedHome(t,f){
  return t?.phase==='home'&&t.motion.room===f.home.room&&same(t.motion.position,f.me.point);
 }
@@ -169,7 +181,7 @@ export function moveHousehold({map,s,f,clock,version},operation){
   check(t.phase==='at-counter'&&f.chosen?.id===t.destination&&same(t.door,f.chosen.door),'no-approved-food');
   t.quote=priceOf(f.chosen);
  }else if(operation==='return'){
-  check(['at-work','at-school','at-counter','purchased','served'].includes(t.phase)&&
+  check(['at-work','at-school','at-medical','at-counter','purchased','served','care-completed'].includes(t.phase)&&
    t.motion.room===t.room&&(!['at-work','at-school'].includes(t.phase)||
    !['work','class','go-to-work','go-to-school'].includes(f.me.role.activity)),'not-ready-to-return');
   const actual=t.reason==='shopping'?f.offers.find(o=>o.id===t.destination):target(map,s,f,t.reason);

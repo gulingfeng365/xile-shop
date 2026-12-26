@@ -24,10 +24,12 @@ function budget(w){
 }
 function request(row){
  check(key(row?.key)&&natural(row.count,1,25000000)&&row.needs&&Object.keys(row.needs).every(c=>categories.includes(c)));
- const ceiling=budget(row.wallet);
+ const ceiling=budget(row.wallet),limits=row.wallet?.limits;
+ if(limits!==undefined)check(limits&&typeof limits==='object'&&!Array.isArray(limits)&&
+  Object.entries(limits).every(([k,v])=>categories.includes(k)&&natural(v)));
  const needs=Object.fromEntries(categories.map(c=>[c,exact(row.needs[c]??0)]));
  check(categories.every(c=>needs[c]<=128));
- return {key:row.key,count:row.count,ceiling,needs,spend:0,byNeed:table(),orders:[],
+ return {key:row.key,count:row.count,ceiling,limits,needs,spend:0,byNeed:table(),orders:[],
   // A quarter of observed income or a tenth of liquid savings is a ceiling
   // on discretionary spending, never a credit against unearned wages.
   discretionary:ceiling===null?0:Math.max(Math.floor(row.wallet.paidIncome/4),Math.floor(ceiling/10)),
@@ -54,7 +56,10 @@ function allocate(row,category,offers){
  for(const s of row.slices){
   if(category==='leisure'&&s.short){result.deferred+=s.count*wanted;next.push(s);continue}
   if(!offers.length||s.left===null){result.unverified+=s.count*wanted;next.push({...s,short:true});continue}
-  const floor=category==='leisure'?Math.max(0,s.left-row.discretionary):0;
+  // Per-purpose consent never transfers to a second category. Limit
+  // is consumed across *all* providers, not restarted for each quote.
+  const allowed=row.limits===undefined?s.left:(row.limits[category]??0);
+  const floor=Math.max(0,s.left-allowed,category==='leisure'?s.left-row.discretionary:0);
   let parts=[{...s,need:wanted}];
   for(const offer of offers){
    if(!offer.left)continue;

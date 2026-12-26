@@ -26,21 +26,21 @@ import {householdDemandScope} from './world63-household-demand-plan.mjs';
 const epoch='synthetic.household.trial.1';
 const schedule={shifts:[{startMinute:540,durationMinutes:240}],group:0,calendar:{commuteMinutes:60}};
 function lifecycle(world,members,employed,city,districtId,firm){
- const g=populationGroup(occupationCapacityPlan(),city,districtId);
+ const g=populationGroup(occupationCapacityPlan(),city,districtId),sector=firm%12;
  const statuses=['unemployed','minor','retired','unemployed'];
  const cohorts=members.map((m,i)=>({id:'group-'+i,count:1,revision:1,city,districtId,status:statuses[i],
    age:[33,16,68,22][i],education:i===1?9:12,experience:1,minWage:10,
    certificates:[],preferences:Array(12).fill(0),job:null}));
  // One existing occupation slot is opened for the actual job.started event.
- if(employed){g.counts['employed:6']--;g.counts.unclassified++}
+ if(employed){g.counts['employed:'+sector]--;g.counts.unclassified++}
  g.pinned={...g.counts};
  for(const c of cohorts){g.counts[c.status]++;g.counts.unclassified--;g.pinned.unclassified--}
  const metadata=cohorts.map((c,i)=>({source:'approved-synthetic-cohort-membership',verified:true,
   cohortId:c.id,cohortRevision:1,count:1,membershipKey:'enrolled-'+i,membershipRevision:1,
   memberKeys:[members[i].actor],ageAnchor:c.age,anchorWorldMs:0,lastWorldMs:0,clockRevision:1,
   schooling:i===1?{state:'enrolled',schoolId:city*12+5,mode:'full-time',level:9}:null}));
- const employer={scope:occupationScope,kind:'employer',existing:true,open:true,id:'fixture-bakery',city,districtId,
-  sector:6,revision:1,currency:'联邦币',capacity:1,availableVacancies:1,approvedRoles:['base:0'],
+ const employer={scope:occupationScope,kind:'employer',existing:true,open:true,id:'fixture-workplace',city,districtId,
+  sector,revision:1,currency:'联邦币',capacity:1,availableVacancies:1,approvedRoles:['base:0'],
   wageOffers:{'base:0':jobAt(world.firms[firm],0).pay},firmId:firm,...schedule,
   careerRoles:{'base:0':{minAge:18,minEducation:10,minExperience:0,rank:1,capacity:1,openings:1,certificates:[]}}};
  const made=createPopulationLifecycle({scope:careerScope,epoch,revision:0,formal:false,workingAge:18,
@@ -61,9 +61,11 @@ export function confirmMembers(h){
   confirmed:true,allowDemand:true,shareIncome:true,allowOwnFood:m.actor===h.holder,
   protect:3,maxDailyFood:30,until:8*86400000};
 }
-export async function householdTrial({employed=true,deposit=66,market=false,campus=false}={}){
- const unit=market?176:660,ward=75,a=campus?wards[ward]:apartment(unit),city=a.city,firm=city*12+6;
- const districtId=campus?'YD-XL-03-D04':market?'YD-XL-06-D01':'YD-JH-01-D01';
+export async function householdTrial({employed=true,deposit=66,market=false,campus=false,clinic=false}={}){
+ const unit=market?176:660,ward=clinic?53:75,registered=campus||clinic;
+ const a=clinic?{...wards[ward],i:10631,j:10692}:campus?wards[ward]:apartment(unit);
+ const city=a.city,firm=city*12+(clinic?4:6);
+ const districtId=clinic?'YD-XL-02-D01':campus?'YD-XL-03-D04':market?'YD-XL-06-D01':'YD-JH-01-D01';
  const dir=mkdtempSync(join(tmpdir(),'xile-household-')),file=join(dir,'isolated.sqlite');
  const clock={protocol:dualPhaseV1,rate:1.5,paused:false,worldMs:0,motionMs:43200000,revision:1};
  const connect=()=>({...sandbox(file),SOCIETY_WORLD_EVENTS:'isolated',SOCIETY_HOME_MARKET:'isolated',
@@ -74,38 +76,55 @@ export async function householdTrial({employed=true,deposit=66,market=false,camp
  try{
   env=connect();
   const s=create(clock.worldMs),members=[];
-  for(const [i,slot] of [1,campus?21:0,2,3].entries()){
+  for(const [i,slot] of [1,clinic?2:campus?21:0,clinic?0:2,3].entries()){
    const {id:actor}=await guest(env.db,i?100:deposit),cid='synthetic.household.'+i;
    s.people[actor]={...newBlankPlayer(),cid,generation:1};
    members.push({actor,cid,generation:1,localId:'local-'+a.i+'-'+a.j+'-'+slot,membershipRevision:1,
     ...(i===1?{school:{schoolId:city*12+5,...schedule}}:{})});
   }
   const actor=members[0].actor;
-  if(campus){
-   // Existing academic pilot student and surveyed home. The fixture already
-   // has an address before world creation. No registration API is opened.
-   const student=readLocalResidentEvidence({city,localId:members[1].localId});
-   assert.ok(student.ok&&student.mapIdentity.student);
-   assert.equal(student.home.plotId,'road-907218029');
-   s.people[actor].birthHome={...residence(student.home.plotId,1,1),ward,city};
+  if(registered){
+   // Existing academic/clinic sample and surveyed home. The fixture has an
+   // address before world creation. No registration API is opened.
+   const resident=readLocalResidentEvidence({city,localId:members[clinic?2:1].localId});
+   assert.ok(resident.ok&&resident.mapIdentity.student===campus);
+   assert.equal(resident.home.plotId,clinic?'road-890897197':'road-907218029');
+   s.people[actor].birthHome={...residence(resident.home.plotId,1,1),ward,city};
+   if(clinic)Object.assign(s.people[members[2].actor],{health:50,energy:40});
   }
   await env.XILE_DB.batch([env.XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
    .bind('',epoch,'synthetic-household-fixture',0,1,clock.worldMs),...writeState(env.XILE_DB,s,1)]);
   const read=()=>readState(env.XILE_DB);
   const run=(command,id=actor)=>processWorld(env,id,command);
-  if(!campus)await run({type:'homeMarket',op:'rent',unit,revision:0,price:homeQuote(unit,new Map()).rent,request:'lease'});
+  if(!registered)await run({type:'homeMarket',op:'rent',unit,revision:0,price:homeQuote(unit,new Map()).rent,request:'lease'});
+  if(clinic&&employed){
+   await run({type:'exam',op:'begin',firm,role:0,request:'exam'});
+   const answers=[jobAt(s.firms[firm],0).duty,'25%','1/4'];
+   for(const [n,answer] of answers.entries()){
+    const q=(await read()).state.people[actor].exam.question;
+    await run({type:'exam',op:'answer',firm,role:0,ticket:q.ticket,answer:q.choices.indexOf(answer),request:'exam.'+n});
+   }
+   assert.equal((await read()).state.people[actor].certificates[firm+'-0'],true);
+  }
   if(employed)await run({type:'apply',firm,role:0,request:'job'});
   const {state:world}=await read();
   const pop=lifecycle(world,members,employed,city,districtId,firm);
   for(const [i,m] of members.entries())m.membershipRevision=pop.metadata[i].membershipRevision;
   const h={id:'synthetic.home',revision:1,city,districtId,holder:actor,
-   ...(campus?{ward,tenure:'registered'}:{unit}),
+   ...(registered?{ward,tenure:'registered'}:{unit}),
    home:(world.people[actor].lease??world.people[actor].birthHome).home,homeRevision:1,capacity:4,residenceVerified:true,members};
   confirmMembers(h);
-  if(campus)h.occupancy={source:'approved-synthetic-occupancy',current:true,holder:actor,revision:1,
+  if(registered)h.occupancy={source:'approved-synthetic-occupancy',current:true,holder:actor,revision:1,
    home:h.home,roster:signedRoster(h),until:86400000};
   const proof={source:'approved-synthetic-household',scope:householdDemandScope,synthetic:true,formal:false,epoch,
    household:h,lifecycle:pop,lifecycleRevision:pop.revision,outlets:[{door:address(city,6).id,city,districtId}]};
+  if(clinic){
+   const patient=members[2];
+   Object.assign(patient.consent,{allowOwnCare:true,maxDailyCare:12});
+   proof.clinic={source:'approved-synthetic-clinic-visit',ticket:'qa.appointment',epoch,confirmed:true,city,
+    districtId,firm,patient:patient.actor,patientCid:patient.cid,doctor:actor,doctorCid:members[0].cid,
+    start:3600000,until:7200000,currency:'联邦币',price:12};
+  }
   const readProof=({version,worldMs})=>structuredClone({...proof,version,worldMs});
   function elapse(ms){assert.ok(Number.isSafeInteger(ms/clock.rate));clock.worldMs+=ms;clock.motionMs+=ms/clock.rate}
   return {get env(){return env},actor,h,proof,readProof,firm,clock,elapse,read,run,
