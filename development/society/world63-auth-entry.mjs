@@ -219,11 +219,12 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const packed=path&&assets.get(path);
    if(!packed||(!page&&path.endsWith('.html')))return new Response(null,{status:404,headers});
    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{...headers,Allow:'GET, HEAD'}});
-   let coastPilot=false,ak47Display=false,serviceKind=null;
+   let coastPilot=false,ak47Display=false,serviceKind=null,formalEncounterPage=false;
    if(page){
     try{
      const user=await authorizeWorld63(request,env);
      if(typeof user!=='string')return user;
+     if(env?.WORLD63_FORMAL_ENCOUNTER_ACTIVE==='owner-approved-formal-encounter-v1')try{const scope=JSON.parse(env.WORLD63_FORMAL_ENCOUNTER_SCOPE);formalEncounterPage=typeof scope?.uid==='string'&&scope.uid===user}catch{}
      serviceKind=servicePageKind(url,env,user);
      ak47Display=ownerAk47&&allowsOwnerAk47Config(env,user);
      const clock=await readClock(env);
@@ -233,7 +234,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    const mime=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';
    const same=url.origin;
    const pilotConnect=page&&url.searchParams.get('pop-pilot')==='1'&&env?.WORLD63_POP_PILOT_ACTIVE==='isolated-nonplayer-v1'?' '+same+'/api/world/world63/pop-pilot':'';
-   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${homeBuild?' '+same+homeBuild:''}${ownerCommunications?' '+same+'/api/world/npc':''}${officialNutrition?' '+same+'/api/nutrition':''}${ak47Display?' '+same+ownerAk47DisplayPath:''}${pilotConnect}${serviceKind?' '+same+serviceEndpoint(serviceKind):''}`:"'none'";
+   const connect=page?`${same}${api}${presence?' '+same+presence:''}${backpack?' '+same+backpack:''}${homeBuild?' '+same+homeBuild:''}${ownerCommunications?' '+same+'/api/world/npc':''}${officialNutrition?' '+same+'/api/nutrition':''}${ak47Display?' '+same+ownerAk47DisplayPath:''}${pilotConnect}${serviceKind?' '+same+serviceEndpoint(serviceKind):''}${formalEncounterPage?' '+same+'/api/world/world63/society/formal-encounter':''}`:"'none'";
    const csp=`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ${connect}; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
    let body=request.method==='HEAD'?null:new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
