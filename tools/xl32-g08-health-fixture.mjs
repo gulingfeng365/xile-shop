@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {healthScope} from '../development/society/world63-health-service-plan.mjs';
 import {createHealthService} from '../development/society/world63-health-service-owner.mjs';
 
-export function healthFixture(t){
+export function healthFixture(t,communityScope=null){
  const dir=mkdtempSync(join(tmpdir(),'xl32-g08-health-')),path=join(dir,'private.sqlite');
  let sql,calls=0;
  const statements=new Map();
@@ -36,9 +36,11 @@ export function healthFixture(t){
  open();
  t.after(()=>{sql.close();rmSync(dir,{recursive:true,force:true})});
  sql.exec('CREATE TABLE pop_pilot_meta(pilot_id TEXT PRIMARY KEY,epoch TEXT NOT NULL,mode TEXT NOT NULL);');
- sql.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)').run(healthScope.pilotId,healthScope.epoch,healthScope.mode);
+ const scope=communityScope??healthScope;
+ sql.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)').run(scope.pilotId,scope.epoch,scope.mode);
  for(const name of ['occupation-pilot-identity-d1','occupation-economy-pilot','occupation-duty-d1',
-  'occupation-pilot-scene','occupation-work-pilot','occupation-clinic-pilot','health-service-schema']){
+  'occupation-pilot-scene','occupation-work-pilot','occupation-clinic-pilot',
+  communityScope?'health-service-community-schema':'health-service-schema']){
   sql.exec(readFileSync(new URL('../development/society/world63-'+name+'.sql',import.meta.url),'utf8'));
  }
  let serial=0;
