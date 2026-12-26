@@ -1,7 +1,8 @@
 // Real Chromium operation of an isolated source-built candidate. This does
 // not claim official website acceptance. All accounts/positions are disposable.
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
+import {createServer} from 'node:https';
+import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
@@ -11,7 +12,7 @@ import {chooseRegisteredDepotBay} from '../site/city2d-depot-bays.js';
 import {fleet,quoteCar} from '../site/city2d-fleet.js';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
-const require=createRequire(import.meta.url),{chromium}=require('playwright');
+const require=createRequire(import.meta.url),{chromium}=process.env.PLAYWRIGHT_TEST_MODULE?await import(pathToFileURL(process.env.PLAYWRIGHT_TEST_MODULE).href):require('playwright');
 const [,,bundle,chrome='/usr/bin/chromium']=process.argv;
 assert.ok(bundle);assert.equal(process.env.CITY_NATIONAL,'1');
 const {default:edge}=await import(pathToFileURL(resolve(bundle)).href);
@@ -24,12 +25,15 @@ assert.equal(env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.f
 assert.equal(env.db.prepare("UPDATE society_entities SET body=json_insert(body,'$.staff[#]',?) WHERE kind='firms' AND entity_id='8'").run(a.id).changes,1);
 Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD63_VEHICLE_INSTANCE:'new-issues-v1',WORLD63_HIGHWAY_TOLL:'authorized-v1'});
 const api='/api/world/world63/society',model=fleet.findIndex(q=>q[4]==='v-tow'),price=quoteCar(model).daily;
-let origin;const server=createServer(async(req,res)=>{try{
- const url=new URL(req.url,origin);assert.equal(url.origin,origin);const chunks=[];for await(const c of req)chunks.push(c);
+assert.ok(process.env.LOCAL_TEST_TLS_KEY&&process.env.LOCAL_TEST_TLS_CERT,'Provide loopback-only test TLS files');
+let origin;const server=createServer({key:readFileSync(process.env.LOCAL_TEST_TLS_KEY),cert:readFileSync(process.env.LOCAL_TEST_TLS_CERT)},async(req,res)=>{try{
+ const url=new URL(req.url,origin);assert.equal(url.origin,origin);
+ if(url.pathname==='/__fixture-login'){res.writeHead(200,{'Set-Cookie':'__Host-xile_session='+a.token+'; Secure; HttpOnly; Path=/; SameSite=Strict','Cache-Control':'no-store'});res.end('fixture only');return}
+ const chunks=[];for await(const c of req)chunks.push(c);
  const request=new Request(url,{method:req.method,headers:req.headers,...(req.method==='POST'?{body:Buffer.concat(chunks)}:{})});
  const out=await edge.fetch(request,env);res.writeHead(out.status,Object.fromEntries(out.headers));res.end(Buffer.from(await out.arrayBuffer()));
 }catch(e){console.error(e.message);res.writeHead(500);res.end()}});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
+await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='https://127.0.0.1:'+server.address().port;
 const auth={'X-Xile-Map-Mode':'national-63','Content-Type':'application/json',cookie:'__Host-xile_session='+a.token,origin};
 let browser;
 try{
@@ -41,13 +45,13 @@ try{
  assert.ok(choice.ok);const bay=choice.pickup;assert.equal(bay.source,'heavy-freight-apron');
  const extra=process.env.CHROMIUM_ARGS_MODULE?(await import(pathToFileURL(process.env.CHROMIUM_ARGS_MODULE).href)).default.args.filter(x=>!['--disable-web-security','--allow-running-insecure-content','--single-process'].includes(x)):[];
  browser=await chromium.launch({executablePath:chrome,headless:true,args:[...extra,'--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-proxy-server']});
- const context=await browser.newContext({viewport:{width:1280,height:820}});
- await context.addCookies([{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true}]);
+ const context=await browser.newContext({viewport:{width:1280,height:820},ignoreHTTPSErrors:true}); // loopback self-signed fixture only
  const key='xile.world63.visual-return.v1:'+view.visualReturnScope;
  const saved={version:1,mode:'national-63',scene:'street',x:Math.round(bay.door.x),y:Math.round(bay.door.y)};
  // Only an isolated known legal, pre-walked door start; not a navigation claim.
  await context.addInitScript(({key,saved})=>localStorage.setItem(key,JSON.stringify(saved)),{key,saved});
  const page=await context.newPage(),errors=[];
+ assert.ok((await page.goto(origin+'/__fixture-login')).ok());
  page.on('pageerror',e=>errors.push(e.message));
  const snapshot=()=>page.evaluate(()=>{const d=document.querySelector('#game')?.dataset;return d&&{x:+d.x,y:+d.y,car:d.car==='true',model:d.model,ground:d.driveSurface,heading:+d.heading,status:document.querySelector('#status')?.textContent}});
  await page.goto(origin+'/open-world',{waitUntil:'domcontentloaded'});
