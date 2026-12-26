@@ -1,3 +1,5 @@
+import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
+import {generatedMunicipalPostAction,publishGeneratedMunicipalPost} from './world63-generated-municipal-duty.mjs';
 import {settleHome} from './home-market.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {noteWorld63EnterpriseGrowth} from './world63-life-growth-admission.mjs';
@@ -406,8 +408,8 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  else if(contestActions.includes(a.type))message=contestAct(s,p,a,check,log,undefined,spot,id,runningClock);
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule,runningClock);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
- else if(a.type==='vehicleWater'){check(formalWorld63,'正式车辆涉水仅对现有正式世界开放');message=['claimRescue','rescueCheckpoint','arriveRescue','releaseRescue'].includes(a.op)?vehicleRescueAction(s,id,p,a,spot,check):waterIncidentAction(s,p,a,spot,check)}
- else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log,issueVehicleInstances);
+ else if(a.type==='vehicleWater'){check(formalWorld63,'正式车辆涉水仅对现有正式世界开放');message=['claimRescue','rescueCheckpoint','arriveRescue','releaseRescue','hookRescue','pullRescue','beginHaul','haulCheckpoint','unloadDepot'].includes(a.op)?vehicleRescueAction(s,id,p,a,spot,check):waterIncidentAction(s,p,a,spot,check)}
+ else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log,issueVehicleInstances,spot);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
  else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
  else if(conversations.includes(a.type))message=converse(s,p,a,check,id);
@@ -474,7 +476,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   const npc=s.npcs[a.resident];npc.energy=Math.min(100,(npc.energy??70)+20);
   message='一起吃了顿饭，交情 '+bond.trust;break
  }
- case 'works':[delta,message]=worksOrder(s,p,a,spot,check);break;
+ case 'works':if(generatedMunicipalPostAction(a)){check(formalWorld63,'仅正式市政岗位');[delta,message]=publishGeneratedMunicipalPost(s,id,a,spot,check)}else if(municipalAction(a)){check(formalWorld63,'市政正式办件只能在全国正式世界使用');[delta,message]=municipalFormalAct(s,id,a,spot,check)}else [delta,message]=worksOrder(s,p,a,spot,check);break;
  case 'produce':[delta,message]=farmAction(a)?farmTrade(s,p,a,spot,check):produceTrade(s,p,a,spot,check);break;
  case 'farmTrial':[delta,message]=fieldTrial(s,p,a,spot,check);break;
  case 'association':[delta,message]=associations(s,id,a,spot,check);break;
@@ -740,7 +742,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
+ const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan={...car,...(car.waterIncident?{waterIncident:publicVehicleIncident(car.waterIncident,worldMs)}:{})}}
  if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
  if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);
@@ -779,7 +781,7 @@ export function view(s,id,focus){
  const occupied=Object.values(s.people).flatMap(p=>p.homeTitle?[p.homeTitle.unit]:p.lease?.until>s.tick?[p.lease.unit]:[]);
  const reunions=reunionAgenda(s,me);
  return {vehicleRescueBoard:vehicleRescueBoard(s,id),trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:[],...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
-  firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
+  firms:s.firms.map(({formalPopPosts,owner,staff,violations,dispatchReceipts,loanTool,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
 }

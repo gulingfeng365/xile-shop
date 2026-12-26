@@ -1,3 +1,5 @@
+import {municipalView} from './world63-municipal-formal.mjs';
+import {municipalDutyRequest,readAuthorizedMunicipalDutyCoverage,municipalDutyReadAuthority} from './world63-municipal-duty-view.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {servicePageKind,serviceEndpoint} from './world63-occupation-service-entry-contract.mjs';
 import {homeMarketView} from './home-market.mjs';
@@ -20,6 +22,10 @@ import {occupationCityParam,readOccupationReadout} from './world63-occupation-re
 import {readAuthorizedOccupationCity} from './world63-occupation-city-feed.mjs';
 import {formalPopTarget,readAuthorizedFormalRegistry} from './world63-pop-formal-registry.mjs';
 import {populationIndexRequest,readAuthorizedPopulationIndex} from './world63-pop-generated-index.mjs';
+import {generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
+import {attachAdmittedPopulationIndex} from './world63-pop-formal-generated-lazy.mjs';
+import {readFormalC38Bridge} from './world63-c38-formal-allocation-owner.mjs';
+import {attachC38HistoricalPopulationIndex,resolveApprovedC38PnQuery} from './world63-c38-lifecycle-view.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
@@ -69,9 +75,20 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
  }
  if(url.searchParams.get('feed')==='occupation-population-index'){
-  const q=populationIndexRequest(url);
+  const historical=await readFormalC38Bridge(env);
+  let q;
+  if(url.searchParams.has('pn')){
+   const pn=url.searchParams.getAll('pn');
+   if(pn.length!==1||!/^PN[0-9]{9}$/.test(pn[0])||[...url.searchParams.keys()].some(k=>!['feed','pn'].includes(k)))return reply('无效历史PN查询。',400);
+   if(!historical)return reply('历史人口身份分配暂未启用或不可核验。',503);
+   const ordinal=await resolveApprovedC38PnQuery(pn[0],historical.bridge);
+   if(ordinal===null)return reply('历史PN未核证。',404);
+   q={ok:true,resident:ordinal};
+  }else q=populationIndexRequest(url);
   if(!q.ok)return reply('无效人口编号或地区。',400);
-  const read=()=>readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
+  const read=async()=>{const result=await readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
+   if(!result)return null;const formal=await attachAdmittedPopulationIndex(env.XILE_DB,result,generatedAdmissionAuthority);if(!formal||!historical)return formal;
+   return attachC38HistoricalPopulationIndex(formal,{worldMs:authority.clock.worldMs,bridge:historical.bridge})};
   let result=await read();
   if(!result){
    const newer=await readAuthority(env,user);
@@ -115,6 +132,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   }
   return result?Response.json({occupationReadout:result},{headers}):unavailable()
  }
+ if(url.searchParams.get('feed')==='municipal-duty'){if(!ownerVisualReturn)return reply('未开放正式市政岗位读取。',404);const q=municipalDutyRequest(url);if(!q)return reply('无效市政岗位查询。',400);const result=await readAuthorizedMunicipalDutyCoverage(env.XILE_DB,{uid:user,city:q.city,worldVersion:authority.world.version,processedMs:authority.world.processedMs},{},municipalDutyReadAuthority);return result?Response.json({municipalDutyCoverage:result},{headers}):unavailable();}
  const {state,version}=await readState(env.XILE_DB);
  // The D1 head can advance between authority and the batched state read.
  // Refresh authority once only when the snapshot was provably newer.
@@ -133,6 +151,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.
  const projected=view(state,user,focus?.length?focus:[0]);
+ if(ownerVisualReturn)projected.municipal=municipalView(state,user,focus?.length?focus:[0]);
  if(ownerCommunications&&highwayEnabled(env,true))projected.highwayToll={enabled:true,fee:2};
  // Stored character birthdays are absolute. Aging the read projection does
  // not require a purchase/action to advance the persisted world snapshot.

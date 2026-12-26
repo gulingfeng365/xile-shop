@@ -5,6 +5,7 @@ import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot
 import worker from './worker.mjs';
 import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-auth-entry.mjs';
 import {legacyNpcRegistrationPath,world63LegacyNpcRegistration} from './world63-pop-formal-legacy-registry.mjs';
+import {generatedAdmissionOwnerPath,world63GeneratedAdmissionOwner} from './world63-pop-formal-generated-owner.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
 import {readState} from './storage.mjs';
@@ -43,6 +44,7 @@ export function world63OwnerEntry(files){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===generatedAdmissionOwnerPath)return world63GeneratedAdmissionOwner(request,env,authorizeWorld63);
    if(url.pathname===legacyNpcRegistrationPath)return world63LegacyNpcRegistration(request,env,authorizeWorld63);
    if(url.pathname==='/api/world/world63/pop-pilot')return pilot(request,env);
    const serviceRole=serviceRoleForPath(url.pathname);
@@ -99,7 +101,7 @@ export function world63OwnerEntry(files){
    }
    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
    const feeds=isApi?url.searchParams.getAll('feed'):[];
-   if(feeds.includes('occupation')||feeds.includes('occupation-city')||feeds.includes('occupation-formal')||feeds.includes('occupation-population-index')){
+   if(feeds.includes('occupation')||feeds.includes('occupation-city')||feeds.includes('occupation-formal')||feeds.includes('occupation-population-index')||feeds.includes('municipal-duty')){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     if(feeds.length!==1)return reply('无效资料类型。',400);
     return read.fetch(request,env);

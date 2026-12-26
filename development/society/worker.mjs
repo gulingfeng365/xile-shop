@@ -1,3 +1,5 @@
+import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
+import {generatedMunicipalPostAction} from './world63-generated-municipal-duty.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
@@ -68,6 +70,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;
    if(!scope||scope!==command.scope)throw new RuleError('请核对正式角色及登记车辆');
   }
+  if(municipalAction(command)||generatedMunicipalPostAction(command)){const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;if(!scope||scope!==command.scope)throw new RuleError('正式角色已变化，请重新核对办件');}
   if(env[existingWorld63]&&command?.type==='homeMarket'){
    const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
    if(!scope||scope!==command.scope)throw new RuleError('角色已变化，请重新核对住房报价')
@@ -117,6 +120,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     }
     let at,peers;
     if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+    if(['returnCar','serviceCar'].includes(command.type)&&s.people[user]?.caravan?.waterIncident?.depotRecoveredAt!=null)at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,walkingPresenceSince()).first();
     if(command.type==='highwayJourney')at=await query("SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.angle') AS heading FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?",user,Date.now()-5000).first();
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
     if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){
@@ -249,6 +253,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(env[existingWorld63]===true&&user)projected.municipal=municipalView(s,user,focus?.length?focus:[0]);
   if(highwayEnabled(env,env[existingWorld63]===true))projected.highwayToll={enabled:true,fee:2};
   if(farmAccess)projected.farmAccess=farmAccess;
   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);

@@ -9,6 +9,7 @@ import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
 import {farmPanel} from './city2d-farm-panel.js';
+import {municipalPanel} from './city2d-municipal-panel.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js';
@@ -355,6 +356,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(document.hidden){resetPersonalView();if(dialog.open&&tab===3)render()}
   });
  }
+ let municipalDutySnapshot=null;
  let currentListing=null;
  function clearListing(){
   currentListing?.node.remove();
@@ -362,6 +364,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function resetPersonalView(){
   clearListing();
+  municipalDutySnapshot=null;
   journal?.reset();
   officialShelf={state:'idle'};
   body.querySelector('[data-personal-shelf]')?.remove();
@@ -504,6 +507,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ async function loadMunicipalDuty(selectedCity,scope){
+  if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
+  const ticket={city:selectedCity,scope,state:'loading',report:municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot.report:null};
+  municipalDutySnapshot=ticket;render();
+  try{
+   const response=await fetch(endpoint+'?feed=municipal-duty&city='+encodeURIComponent(selectedCity),{credentials:'same-origin',cache:'no-store',headers:occupationHeaders,signal:AbortSignal.timeout(8000)});
+   const body=await response.json();
+   if(municipalDutySnapshot!==ticket)return;
+   if(!response.ok||body?.municipalDutyCoverage?.city!==selectedCity){ticket.state='error';ticket.report=null;}
+   else{ticket.state='ready';ticket.report=body.municipalDutyCoverage;}
+  }catch{if(municipalDutySnapshot===ticket){ticket.state='error';ticket.report=null}}
+  if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
+ }
  function render(){
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
@@ -655,14 +671,17 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    displayCar(intro,car.model);
    const wet=car.waterIncident;
    if(world63OwnerPlay&&wet&&['wading','stalled','rescue-requested'].includes(wet.stage)){
-    el(intro,'p',wet.stage==='rescue-requested'?(wet.dispatch?.stage==='arrived'?'清障车已到干岸，等待实际回收':wet.dispatch?.stage==='enroute'?'清障车实际行驶途中':wet.dispatch?.stage==='claimed'?'救援单已认领，待清障车出发':'待实际救援 · 车辆仍停在原水域'):'车辆涉水 · 已停驶，保留真实耐久损失');
-    el(intro,'p','请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
+    el(intro,'p',wet.stage==='rescue-requested'?(wet.depotRecoveredAt!=null?'车辆已实际回库，待维修':wet.shoreRecoveredAt!=null?'车辆已实际拖出水，待拖运回库及维修':wet.dispatch?.stage==='pulling'?'清障车正在实际牵引':wet.dispatch?.stage==='arrived'?'清障车已到干岸，等待实际回收':wet.dispatch?.stage==='enroute'?'清障车实际行驶途中':wet.dispatch?.stage==='claimed'?'救援单已认领，待清障车出发':'待实际救援 · 车辆仍停在原水域'):'车辆涉水 · 已停驶，保留真实耐久损失');
+    el(intro,'p',wet.shoreRecoveredAt!=null?'车辆当前停在实际干岸位置，车况未自动恢复。':'请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
     if(wet.stage!=='rescue-requested')button(intro,'申请车辆水域救援',async()=>{
      const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;
      const result=await sync({type:'vehicleWater',op:'requestRescue',plate:car.plate,purchased:car.purchased,revision:wet.revision,scope});
      if(result?.error)notice.textContent=result.error;
     },data.paused);
-    button(intro,'导航至入水干岸',()=>{dialog.close();dispatchCar(car.model)});
+    button(intro,wet.depotRecoveredAt!=null?'导航至实际车库接收车位':wet.shoreRecoveredAt!=null?'导航至实际干岸停靠处':'导航至入水干岸',()=>{dialog.close();dispatchCar(car.model)});
+    if(wet.depotRecoveredAt!=null){const type=rental?'returnCar':'serviceCar',price=quoteCar(car.model).service;
+     button(intro,rental?'现场办理还车，不退当日租金':'现场维修 '+yuan(price),async()=>{const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;const result=await sync({type,plate:car.plate,...(rental?{}:{price})});if(result?.error)notice.textContent=result.error},data.paused);
+    }
     return
    }
    if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
@@ -671,11 +690,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    else if(car.invoice)el(intro,'p',(car.paid?'二手车 · 过户总价 ':'自有车 · 购入总价 ')+yuan(car.paid??car.invoice.total)+' · '+(insurance?'保险到期':'保险剩余 '+Math.ceil((car.insuredUntil-data.now)/86400000)+' 天'));
    if(world63OwnerPlay&&fleet[car.model]?.[4]==='v-tow'){
     for(const q of data.vehicleRescueBoard??[]){
-     const row=card('水域救援 · '+q.plate,q.stage==='waiting'?'等待清障车认领':q.stage==='arrived'?'清障车已到干岸 · 尚未拖离':q.stage==='enroute'?'实际行驶途中':'已认领，待出发');
-     button(row,'标记救援干岸',()=>{dialog.close();travel({name:'涉水车辆救援干岸',x:q.entry.x,y:q.entry.y},true,'vehicle-rescue')});
+     const row=card('水域救援 · '+q.plate,q.stage==='waiting'?'等待清障车认领':q.stage==='hauling'?'实际干地拖运途中':q.stage==='shore-recovered'?'车辆已拖回干岸，待回库':q.stage==='pulling'?'已经连接 · 实际牵引途中':q.stage==='arrived'?'清障车已到干岸 · 尚未拖离':q.stage==='enroute'?'实际行驶途中':'已认领，待出发');
+     const targetPoint=q.depot??q.entry;
+     button(row,q.depot?'标记实际接收车位':'标记救援干岸',()=>{dialog.close();travel({name:q.depot?'已核验车辆接收车位':'涉水车辆救援干岸',x:targetPoint.x,y:targetPoint.y},true,'vehicle-rescue')});
      const submit=op=>async()=>{const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;const result=await sync({type:'vehicleWater',op,plate:q.plate,purchased:q.purchased,revision:q.revision,scope});if(result?.error)notice.textContent=result.error};
      if(q.stage==='waiting')button(row,'驾驶清障车认领',submit('claimRescue'),data.paused);
-     else {if(q.stage!=='arrived'){button(row,'记录当前行驶位置',submit('rescueCheckpoint'),data.paused);button(row,'确认实际到达干岸',submit('arriveRescue'),data.paused)}button(row,'退回救援单',submit('releaseRescue'),data.paused)}
+     else {if(q.stage==='arrived')button(row,q.shoreRecoveredAt!=null?'核验登记车库并开始拖运':'连接被救车辆',submit(q.shoreRecoveredAt!=null?'beginHaul':'hookRescue'),data.paused);else if(q.stage==='pulling')button(row,'小步行驶后确认牵引',submit('pullRescue'),data.paused);else if(q.stage==='shore-recovered')button(row,'核验登记车库并开始拖运',submit('beginHaul'),data.paused);else if(q.stage==='hauling'){button(row,'小步行驶后确认拖运',submit('haulCheckpoint'),data.paused);button(row,'确认实际进入车库车位',submit('unloadDepot'),data.paused)}else{button(row,'记录当前行驶位置',submit('rescueCheckpoint'),data.paused);button(row,'确认实际到达干岸',submit('arriveRescue'),data.paused)}button(row,'退回救援单',submit('releaseRescue'),data.paused)}
     }
    }
    if(!ride){
@@ -1177,6 +1197,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }));
    else button(r,'前往'+s.place,()=>visit(city,sector));
    if(tab===1){
+    if(world63OwnerPlay&&sector===0){
+     const snap=data,scope=visualReturnScope,selectedCity=city,current=()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy;
+     const saved=municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot:null;
+     if(municipalPanel({data:snap,city:selectedCity,scope,card,el,button,sync,visit,current,dutyCoverage:saved,refreshDutyCoverage:()=>loadMunicipalDuty(selectedCity,scope)})&&!saved&&scope)
+      queueMicrotask(()=>{if(current()&&!(municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope))void loadMunicipalDuty(selectedCity,scope)});
+    }
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);

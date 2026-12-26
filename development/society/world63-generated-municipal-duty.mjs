@@ -8,7 +8,10 @@ import {expand} from '../../site/city2d-roam.js';
 import {workplaceSpace,workplaceSceneMap} from './world63-workplace-space.mjs';
 import {blocker} from '../../site/city2d-geometry.js';
 import {readGeneratedAdmission,generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
-import {ensureAdmittedGeneratedMember,generatedMaterializationAuthority} from './world63-pop-formal-generated-lazy.mjs';
+import {ensureC38GeneratedMember,readFormalC38Bridge,c38IdentityLifecycleAuthority} from './world63-c38-formal-allocation-owner.mjs';
+import {identityBridgeAuthority} from './world63-c38-identity-bridge.mjs';
+import {ageFromC38Birth} from './world63-c38-origin-identity-read.mjs';
+import {readClock} from './worker.mjs';
 import {readFormalPopMember,formalPopEventProofDescriptor,appendFormalPopEvent,formalPopDurableAuthority} from './world63-pop-formal-durable.mjs';
 export const generatedMunicipalDutyAuthority=Symbol('formal municipal generated occupation owner');
 const nat=v=>Number.isSafeInteger(v)&&v>=0,pos=v=>nat(v)&&v>0,key=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=128;
@@ -60,7 +63,7 @@ async function readPost(db,q){
 }
 async function issue(db,q,p,m,type,data){
  const requestId='generated-duty:'+await sha([p.assignmentId,type,m.registeredCid,type==='appointment'?q.eligibilityReceipt:q.worldMs,data.duty??'']);
- const proofId='generated-duty-proof:'+await sha([p.assignmentId,type,type==='appointment'?0:m.overlayRevision,data.duty??'']);
+ const proofId='generated-duty-proof:'+await sha([p.assignmentId,type,m.overlayRevision,q.worldVersion,q.worldMs,type==='appointment'?q.eligibilityReceipt:q.motionReceiptId??null,data.duty??'']);
  const event={epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal,populationReference:m.populationReference,cid:m.registeredCid,generation:m.registeredGeneration,expectedRevision:m.overlayRevision,worldVersion:q.worldVersion,worldMs:q.worldMs,type,data,requestId,proofId};
  const d=await formalPopEventProofDescriptor(event,formalPopDurableAuthority);if(!d)return fail('event-proof-invalid');
  const args=[d.epochId,d.epochAt,d.proofId,d.kind,d.ordinal,d.cid,d.generation,d.expectedRevision,d.worldVersion,d.payloadHash,d.authorityDomain,q.worldVersion,q.worldMs,q.epochId,q.epochAt,p.firmKey,p.firmRevision,q.epochId,q.epochAt,q.ordinal,d.cid,d.generation,d.expectedRevision];
@@ -70,23 +73,44 @@ async function issue(db,q,p,m,type,data){
  if(!proof||proof.ordinal!==d.ordinal||proof.cid!==d.cid||proof.generation!==d.generation||proof.expected_revision!==d.expectedRevision||proof.world_version!==d.worldVersion||proof.payload_hash!==d.payloadHash||proof.authority_domain!==d.authorityDomain)return fail('formal-proof-conflict');
  const r=await appendFormalPopEvent(db,event,formalPopDurableAuthority);return {...r,authorizesPay:false,authorizesDispatch:false};
 }
-export async function issueGeneratedMunicipalAppointment(db,q,{readVerifiedEligibility}={},authority){
+// Historical C38 birth is authoritative only through the new approved,
+// current non-revoked alias; age is derived from actual world clock, not
+// archive age, model occupation, a caller field or the eligibility callback.
+async function currentC38Identity(env,q,member){
+ if(!member?.formalRangeAdmitted||member.registeredGeneration!==1)return null;
+ try{
+  const clock=await readClock(env);
+  if(clock.paused!==false||!nat(clock.worldMs)||clock.worldMs<q.worldMs)return null;
+  const binding=await readFormalC38Bridge(env);
+  if(!binding||binding.manifest.epochId!==q.epochId||binding.manifest.epochAt!==q.epochAt||clock.worldMs<binding.manifest.sourceCutoffWorldMs)return null;
+  const source=await binding.bridge.lookup({formalOrdinal:q.ordinal},identityBridgeAuthority);
+  if(!source?.admitted||source.formalOrdinal!==q.ordinal||source.formalCid!==member.registeredCid||source.generation!==member.registeredGeneration||source.aliasOnly!==true||source.authorizesEmployment!==false||source.authorizesAssets!==false)return null;
+  const age=ageFromC38Birth(source.sourceBirthMs,clock.worldMs);
+  if(!nat(age))return null;
+  return {manifestId:source.manifestId,birthMs:source.sourceBirthMs,age,clockWorldMs:clock.worldMs};
+ }catch{return null}
+}
+export async function issueGeneratedMunicipalAppointment(env,q,{readVerifiedEligibility}={},authority){
  if(authority!==generatedMunicipalDutyAuthority||typeof readVerifiedEligibility!=='function'||!key(q?.eligibilityReceipt))return fail('server-authority-required');
- try{const p=await readPost(db,q);if(!p||q.worldMs>=p.post.shiftEnd)return fail('actual-post-receipt-unverified');
+ try{const db=env?.XILE_DB;if(!db?.prepare)return fail('formal-db-unavailable');const p=await readPost(db,q);if(!p||q.worldMs>=p.post.shiftEnd)return fail('actual-post-receipt-unverified');
  const identity=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal},generatedAdmissionAuthority);
  if(!identity?.formalRangeAdmitted||identity.rangeApprovalId!==q.rangeApprovalId||identity.registeredGeneration!==1)return fail('generated-range-not-admitted');
- const e=await readVerifiedEligibility({epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,worldMs:q.worldMs,ordinal:q.ordinal,populationReference:identity.populationReference,cid:identity.registeredCid,generation:identity.registeredGeneration,employerId:p.employerId,roleKey:p.post.roleKey,city:q.city,siteId:p.station.id,shiftStart:p.post.shiftStart,shiftEnd:p.post.shiftEnd,receiptId:q.eligibilityReceipt});
- if(!e||e.source!=='formal-employment-eligibility'||e.committed!==true||e.qualificationVerified!==true||e.available!==true||e.accepted!==true||!nat(e.age)||e.age<18||e.age>130||e.epochId!==q.epochId||e.epochAt!==q.epochAt||e.worldVersion!==q.worldVersion||e.worldMs!==q.worldMs||e.ordinal!==q.ordinal||e.populationReference!==identity.populationReference||e.cid!==identity.registeredCid||e.generation!==identity.registeredGeneration||e.employerId!==p.employerId||e.roleKey!==p.post.roleKey||e.city!==q.city||e.siteId!==p.station.id||e.shiftStart!==p.post.shiftStart||e.shiftEnd!==p.post.shiftEnd||e.receiptId!==q.eligibilityReceipt)return fail('actual-employment-eligibility-unverified');
- const claim=await ensureAdmittedGeneratedMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal,worldVersion:q.worldVersion,rangeApprovalId:q.rangeApprovalId},generatedMaterializationAuthority);
- if(!claim.ok||!claim.member?.materialized||claim.member.sourceKind!=='generated-npc')return fail('formal-generated-identity-unavailable');
+ const verified=await currentC38Identity(env,q,identity);if(!verified||verified.age<18||verified.age>130)return fail('actual-C38-adult-identity-unverified');
+ const e=await readVerifiedEligibility({c38ManifestId:verified.manifestId,sourceBirthMs:verified.birthMs,authoritativeWorldMs:verified.clockWorldMs,age:verified.age,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,worldMs:q.worldMs,ordinal:q.ordinal,populationReference:identity.populationReference,cid:identity.registeredCid,generation:identity.registeredGeneration,employerId:p.employerId,roleKey:p.post.roleKey,city:q.city,siteId:p.station.id,shiftStart:p.post.shiftStart,shiftEnd:p.post.shiftEnd,receiptId:q.eligibilityReceipt});
+ if(!e||e.source!=='formal-employment-eligibility'||e.committed!==true||e.qualificationVerified!==true||e.available!==true||e.accepted!==true||e.age!==verified.age||e.c38ManifestId!==verified.manifestId||e.sourceBirthMs!==verified.birthMs||e.authoritativeWorldMs!==verified.clockWorldMs||e.epochId!==q.epochId||e.epochAt!==q.epochAt||e.worldVersion!==q.worldVersion||e.worldMs!==q.worldMs||e.ordinal!==q.ordinal||e.populationReference!==identity.populationReference||e.cid!==identity.registeredCid||e.generation!==identity.registeredGeneration||e.employerId!==p.employerId||e.roleKey!==p.post.roleKey||e.city!==q.city||e.siteId!==p.station.id||e.shiftStart!==p.post.shiftStart||e.shiftEnd!==p.post.shiftEnd||e.receiptId!==q.eligibilityReceipt)return fail('actual-employment-eligibility-unverified');
+ const postStillCurrent=await get(db,`SELECT 1 ok FROM society_entities WHERE kind='firms' AND entity_id=? AND revision=? AND EXISTS(${headSQL})`,p.firmKey,p.firmRevision,q.worldVersion,q.worldMs,q.epochId,q.epochAt);if(postStillCurrent?.ok!==1)return fail('stale-approved-post-or-world');
+ // C38 alias is a mandatory independent DB prerequisite, never direct lazy.
+ const claim=await ensureC38GeneratedMember(env,{epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal,worldVersion:q.worldVersion,rangeApprovalId:q.rangeApprovalId},c38IdentityLifecycleAuthority);
+ if(!claim.ok||!claim.member?.materialized||claim.member.sourceKind!=='generated-npc'||claim.member.registeredCid!==identity.registeredCid||claim.member.registeredGeneration!==identity.registeredGeneration)return fail('formal-generated-identity-unavailable');
  const m=claim.member,a=m.current?.occupation;if(a)return a.assignmentId===p.assignmentId?{ok:true,replayed:true,member:m,authorizesPay:false,authorizesDispatch:false}:fail('already-appointed');
  return issue(db,q,p,m,'appointment',{employerId:p.employerId,sector:0,roleKey:p.post.roleKey,assignmentId:p.assignmentId});
  }catch{return fail('generated-appointment-unavailable')}
 }
-export async function issueGeneratedMunicipalAttendance(db,q,{readVerifiedMotion}={},authority){
+export async function issueGeneratedMunicipalAttendance(env,q,{readVerifiedMotion}={},authority){
  if(authority!==generatedMunicipalDutyAuthority||typeof readVerifiedMotion!=='function'||!key(q?.motionReceiptId)||!['on-duty','off-duty'].includes(q?.duty))return fail('server-motion-authority-required');
- try{const p=await readPost(db,q),m=await readFormalPopMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal},formalPopDurableAuthority);
+ try{const db=env?.XILE_DB;if(!db?.prepare)return fail('formal-db-unavailable');const p=await readPost(db,q),m=await readFormalPopMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal},formalPopDurableAuthority);
  if(!p||!m?.materialized||m.sourceKind!=='generated-npc'||m.current?.occupation?.assignmentId!==p.assignmentId||m.current?.occupation?.employerId!==p.employerId||m.current?.occupation?.roleKey!==p.post.roleKey||m.current?.lifeState==='incapacitated'||p.scheduled!==(q.duty==='on-duty'))return fail('formal-appointment-or-shift-unverified');
+ const identity=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal},generatedAdmissionAuthority);const verified=await currentC38Identity(env,q,identity);if(!verified||verified.age<18||verified.age>130||identity.registeredCid!==m.registeredCid)return fail('current-C38-identity-unverified');
  const a=m.current.attendance;if(q.duty==='off-duty'&&a?.duty!=='on-duty'&&a?.duty!=='off-duty')return fail('prior-formal-arrival-required');if(q.duty==='off-duty'&&q.worldMs>p.post.shiftEnd+600000)return fail('departure-window-expired');if(a?.duty===q.duty)return {ok:true,replayed:true,authorizesPay:false,authorizesDispatch:false,member:m};
  const motion=await readVerifiedMotion({epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,worldMs:q.worldMs,populationReference:m.populationReference,cid:m.registeredCid,generation:m.registeredGeneration,assignmentId:p.assignmentId,siteId:p.station.id,receiptId:q.motionReceiptId});
  if(!motion||motion.source!=='authoritative-scene'||motion.committed!==true||motion.pathVerified!==true||motion.collisionVerified!==true||motion.receiptId!==q.motionReceiptId||motion.epochId!==q.epochId||motion.epochAt!==q.epochAt||motion.worldVersion!==q.worldVersion||motion.worldMs!==q.worldMs||motion.populationReference!==m.populationReference||motion.cid!==m.registeredCid||motion.generation!==m.registeredGeneration||motion.assignmentId!==p.assignmentId||motion.siteId!==p.station.id||motion.room!==p.space.room||!nat(motion.fromWorldMs)||motion.worldMs-motion.fromWorldMs<=0||motion.worldMs-motion.fromWorldMs>600000||motion.mode!=='walk'||!pos(motion.sceneRevision)||!Number.isFinite(motion.walked)||!Array.isArray(motion.points)||motion.points.length<2||motion.points.length>64||!motion.points.every(arr)||!eq(motion.from,motion.points[0])||!eq(motion.position,motion.points.at(-1)))return fail('motion-receipt-unverified');
@@ -97,10 +121,10 @@ export async function issueGeneratedMunicipalAttendance(db,q,{readVerifiedMotion
  }catch{return fail('generated-attendance-unavailable')}
 }
 
-export async function issueGeneratedMunicipalRelease(db,q,authority){
+export async function issueGeneratedMunicipalRelease(env,q,authority){
  if(authority!==generatedMunicipalDutyAuthority)return fail('server-authority-required');
  try{
-  const p=await readPost(db,q),m=await readFormalPopMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal},formalPopDurableAuthority);
+  const db=env?.XILE_DB;if(!db?.prepare)return fail('formal-db-unavailable');const p=await readPost(db,q),m=await readFormalPopMember(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:q.ordinal},formalPopDurableAuthority);
   if(!p||!m?.materialized||q.worldMs<p.post.shiftEnd||m.sourceKind!=='generated-npc')return fail('formal-release-unverified');
   if(!m.current.occupation)return {ok:true,replayed:true,member:m,authorizesPay:false,authorizesDispatch:false};
   if(m.current.occupation.assignmentId!==p.assignmentId||m.current.attendance?.duty==='on-duty')return fail('other-appointment-or-actual-departure-needed');
@@ -109,9 +133,10 @@ export async function issueGeneratedMunicipalRelease(db,q,authority){
 }
 // Bounded municipal read consumption: current actual posted supplementary
 // shifts only; no public CID, ordinal, receipt, coordinates or owner identity.
-export async function readCurrentGeneratedMunicipalPosts(db,q,{readLatestMotionReceiptId,readVerifiedMotion}={},authority){
+export async function readCurrentGeneratedMunicipalPosts(env,q,{readLatestMotionReceiptId,readVerifiedMotion}={},authority){
  if(authority!==generatedMunicipalDutyAuthority||!key(q?.epochId)||!nat(q.epochAt)||!pos(q.worldVersion)||!nat(q.worldMs)||!nat(q.city)||q.city>=63)return null;
  try{
+  const db=env?.XILE_DB;if(!db?.prepare)return null;
   if(!(await get(db,headSQL,q.worldVersion,q.worldMs,q.epochId,q.epochAt)))return null;
   const raw=await get(db,"SELECT body FROM society_entities WHERE kind='firms' AND entity_id=?",String(q.city*12)),f=parse(raw?.body);
   if(!f||f.sector!==0||f.city!==q.city)return null;
@@ -126,6 +151,7 @@ export async function readCurrentGeneratedMunicipalPosts(db,q,{readLatestMotionR
    if(!p){slots.push(row);continue;}
    const admitted=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:j.ordinal},generatedAdmissionAuthority);
    if(!admitted?.formalRangeAdmitted){slots.push(row);continue;}
+   const historical=await currentC38Identity(env,arg,admitted);if(!historical||historical.age<18||historical.age>130){slots.push(row);continue;}
    row.identity=admitted.materialized?'materialized':'range-admitted';row.employment=admitted.materialized?'not-appointed':'no-verified-appointment';
    const a=admitted.current?.occupation,d=admitted.current?.attendance;
    if(a?.assignmentId!==p.assignmentId||a?.employerId!==p.employerId){slots.push(row);continue;}

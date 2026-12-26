@@ -22,7 +22,6 @@ function renderDutyCoverage(box,data,city,coverage,refresh,current,el,button){
   if(n.rangeAdmitted==null)el(box,'small','独立批次身份准入详见正式人口目录；本处不把模型人口当已任用者。');
   else el(box,'small','首批正式生成身份已准入 '+n.rangeAdmitted.toLocaleString()+'；身份准入不等于正式任用或实际到岗。');
   for(const slot of report.slots??[]){const row=el(box,'p',slot.title+' · '+(identityLabels[slot.identity]??'身份未知')+' · '+(employmentLabels[slot.employment]??'任用未知')+' · '+(attendanceLabels[slot.attendance]??'实际到岗未知'));row.dataset.municipalDutySlot=slot.roleKey;}
-  for(const slot of report.generatedSlots??[]){const title={'extra:registry-clerk':'登记员','extra:public-receptionist':'公共接待','extra:archives-clerk':'档案员'}[slot.roleKey]??'补充岗位';el(box,'p',title+'（实际补充班） · '+(identityLabels[slot.identity]??'身份未知')+' · '+(employmentLabels[slot.employment]??'任用未知')+' · '+(attendanceLabels[slot.attendance]??'实际在岗未知'));}
   el(box,'small','本窗口当前现场核证人数 '+report.verifiedAtWorkstation+'；实际在岗总人数'+(report.actualNpcOnDuty==null?'未知':report.actualNpcOnDuty)+'。0 个核证不等于实际无人。');
  }else if(coverage?.state==='loading')el(box,'small','正在核对真实正式岗位与人口…');
  else if(coverage?.state==='error')el(box,'small','正式岗位读取暂不可用；实际身份、任用与到岗不按零处理。');
