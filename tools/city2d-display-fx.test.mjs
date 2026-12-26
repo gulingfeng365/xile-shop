@@ -92,7 +92,7 @@ test('the existing main view consumes a read-only scene cue and never triggers a
  }
  Object.assign(globalThis,{document:{getElementById:id=>nodes.get(id),addEventListener(){}},Path2D:class {},addEventListener(){}});
  t.after(()=>{for(const [key,value] of Object.entries(original))if(value===undefined)delete globalThis[key];else globalThis[key]=value});
- const armory=armoryUI({submit:()=>assert.fail('painting unexpectedly wrote a game command')});
+ const armory=armoryUI({available:()=>false,submit:()=>assert.fail('painting unexpectedly wrote a game command')});
  const synth={key:'synth-remote',kind:'shot',at:3000,source:'avatar-synth'};
  let frame=armory.frameEffects([synth],1000,3300,'viewer-synth');
  assert.equal(frame.shots.get(synth.source).age,0);
@@ -143,6 +143,11 @@ test('the existing main view consumes a read-only scene cue and never triggers a
 });
 
 test('the fullscreen perspective consumes the same event without allocating a simulation or enabling input',t=>{
+ const oldPath=Object.getOwnPropertyDescriptor(globalThis,'Path2D');
+ if(!oldPath){
+  Object.defineProperty(globalThis,'Path2D',{value:class {},configurable:true});
+  t.after(()=>{delete globalThis.Path2D})
+ }
  const original=globalThis.devicePixelRatio;
  Object.defineProperty(globalThis,'devicePixelRatio',{value:1,configurable:true});
  t.after(()=>{if(original===undefined)delete globalThis.devicePixelRatio;else
