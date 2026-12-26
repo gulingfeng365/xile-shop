@@ -77,3 +77,21 @@ if(process.env.MEDIA_BROWSER==='1')test('Chromium 360px / reporter, editor and r
  }
  }finally{await browser.close()}
 });
+
+test('exact-path gateway uses separate server-role allowlist, origin and bounded commands; cannot choose actor or redirect DB',async()=>{
+ const {mediaGateway,mediaPath}=await import('./world63-pop-media-gateway.mjs');
+ const e=env();e.walk(0);e.walk(1);const db={prepare:s=>({bind:(...v)=>({first:async()=>e.native.prepare(s).get(...v)})})};
+ let uid='r';const handler=mediaGateway({authorize:async()=>uid,owner:async()=>({map,readers:e.readers,roleIndices:e.roles.map(x=>x.index)})});
+ const env0={WORLD63_POP_MEDIA_ACTIVE:scope.mode,WORLD63_OWNER_ROLLOUT:'owner-approved-v1',SOCIETY:'enabled',POP_MEDIA_PILOT_DB:db,XILE_DB:{prepare(){}},WORLD63_POP_MEDIA_REPORTER_UID:'r',WORLD63_POP_MEDIA_EDITOR_UID:'e',WORLD63_POP_MEDIA_READER_UID:'v'};
+ const post=(body,origin='https://test.invalid',v=env0)=>handler(new Request('https://test.invalid'+mediaPath,{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)}),v);
+ assert.equal((await post({action:'review'})).status,403);
+ assert.equal((await post({action:'file',category:e.want(),cid:'fake'})).status,403);
+ assert.equal((await post({action:'file',category:e.want()},'https://else.invalid')).status,403);
+ assert.equal((await post({action:'file',category:'x'.repeat(300)})).status,413);
+ assert.equal((await post({action:'file',category:e.want()},'https://test.invalid',{...env0,XILE_DB:db})).status,404);
+ assert.equal((await post({action:'file',category:e.want()})).status,200);
+ uid='e';assert.equal((await post({action:'review'})).status,200);
+ uid='v';const r=await handler(new Request('https://test.invalid'+mediaPath),env0);assert.equal(r.status,200);assert.equal((await r.json()).published.status,'published');
+ assert.equal((await post({action:'review'})).status,403);
+ uid='outside';assert.equal((await post({action:'review'})).status,404);
+});
