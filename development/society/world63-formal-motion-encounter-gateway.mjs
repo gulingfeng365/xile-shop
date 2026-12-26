@@ -1,7 +1,7 @@
 // Protected, default-off formal movement/encounter HTTP adapter. Only a
 // specifically authorized test scope or a future real arrival owner may start;
 // ordinary account/browser coordinates never authorize this owner.
-import {initializeFormalPlayerMotion,stepFormalPlayerMotion,initializeFormalNpcScene,greetFormalNpc,readFormalScenePosition,readNearbyFormalNpcPositions,readVerifiedFormalObserver,formalMotionEncounterAuthority as A} from './world63-formal-motion-encounter.mjs';
+import {initializeFormalPlayerMotion,stepFormalPlayerMotion,stepExplicitFormalDirection,initializeFormalNpcScene,greetFormalNpc,readFormalScenePosition,readNearbyFormalNpcPositions,readVerifiedFormalObserver,formalMotionEncounterAuthority as A} from './world63-formal-motion-encounter.mjs';
 export const formalEncounterPath='/api/world/world63/society/formal-encounter';
 const H={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const reply=(body,status=200)=>Response.json(body,{status,headers:H});
@@ -21,7 +21,7 @@ export function createFormalEncounterGateway({authorize,readMotionContext,readIn
   let input;try{const length=request.headers.get('content-length');if(length!==null&&(!/^\d+$/.test(length)||Number(length)>2048))return reply({error:'request-too-large'},413);const reader=request.body?.getReader();if(!reader)return reply({error:'invalid-body'},400);const chunks=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return reply({error:'request-too-large'},413)}chunks.push(value)}const bytes=new Uint8Array(size);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.byteLength}input=JSON.parse(new TextDecoder().decode(bytes))}catch{return reply({error:'invalid-body'},400)}
   let r;
   if(input?.op==='start'&&keys(input,['op','requestId']))r=await initializeFormalPlayerMotion(env,{uid,requestId:input.requestId},q,{readApprovedAnchor:async a=>a.uid===allowed.uid&&a.cid===allowed.cid&&a.generation===allowed.generation&&a.epochId===allowed.epochId&&a.epochAt===allowed.epochAt?{...a,kind:'approved-test-anchor',receiptId:allowed.approvalId,position:allowed.anchorPosition,topologyHash:allowed.topologyHash}:null},A);
-  else if(input?.op==='step'&&keys(input,['op','requestId','expectedSeq','direction']))r=await stepFormalPlayerMotion(env,uid,{requestId:input.requestId,expectedSeq:input.expectedSeq,direction:input.direction},q,A);
+  else if(input?.op==='step'&&keys(input,['op','requestId','expectedSeq','direction']))r=await (input.direction==='hold'?stepFormalPlayerMotion:stepExplicitFormalDirection)(env,uid,{requestId:input.requestId,expectedSeq:input.expectedSeq,direction:input.direction},q,A);
   else if(input?.op==='place-npc'&&input.ordinal===allowed.targetOrdinal&&keys(input,['op','requestId','ordinal']))r=await initializeFormalNpcScene(env,uid,{requestId:input.requestId,ordinal:input.ordinal},q,{readFixedInitialSceneCandidate:x=>readFixedInitialSceneCandidate(env,x.context??q,x),refreshMotionContext:readMotionContext},A);
   else if(input?.op==='greet'&&input.ordinal===allowed.targetOrdinal&&keys(input,['op','requestId','ordinal']))r=await greetFormalNpc(env,uid,{requestId:input.requestId,ordinal:input.ordinal},q,A,{refreshMotionContext:readMotionContext});
   else return reply({error:'invalid-action'},400);
