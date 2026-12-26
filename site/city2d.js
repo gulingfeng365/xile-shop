@@ -41,7 +41,7 @@ import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit
 import {weaponClassOf} from './city2d-gear-catalog.js';
 import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js';
 import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js';
-import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
+import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear} from './city2d-drive-ground.js';
 import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
 import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
 import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
@@ -4906,21 +4906,12 @@ function rollIntoBay(dt){
 }
 $('parkAssist').onclick=parkAssist;
 function inTunnel(tile,u,v,angle){
- if(tile?.lake){
-  const east=Math.abs(Math.cos(angle))>.7;
-  return east?u-tile.x>68&&u-tile.x<772:v-tile.y>68&&v-tile.y<652
- }
  return !!tile?.network?.tunnel&&Math.abs(u-tile.x-420)<arterialHalf&&Math.abs(v-tile.y-rail.mid)<express.half&&Math.abs(Math.sin(angle))>.7
 }
 function clearRoad(u,v,a,parkingMove=false,drivingStep=false,prior=bodyYaw){
   const localTile=world.at(u,v);
   if(!world63OwnerPlay&&!onRoad(localTile,u,v)&&!parkingMove)return false;
   if(!localTile)return false;
-  if(localTile.lake){
-   const vertical=Math.abs(Math.sin(heading))>.7;
-   if(vertical!==(Math.abs(Math.sin(a))>.7))return false;
-   return vertical?Math.abs(u-localTile.x-420)<72:Math.abs(v-localTile.y-440)<72
-  }
   if(localTile.network?.tunnel){
    const side=Math.abs(u-localTile.x-420),gap=Math.abs(v-localTile.y-rail.mid);
    if(side<arterialHalf&&gap<express.half){
@@ -4941,10 +4932,11 @@ function clearRoad(u,v,a,parkingMove=false,drivingStep=false,prior=bodyYaw){
   }
   const r=Math.cos(a),s=Math.sin(a);
   const [length,half]=drivenStreetModel();
+  if(!waterHullClear(world,[length,half],u,v,a))return false;
   for(const i of [5-length,0,length-5])for(const j of [6-half,half-6])
     {
      const px=u+i*r-j*s,py=v+i*s+j*r;
-     if(!world.at(px,py)?.lake&&!walkable(px,py))return false
+     if(!walkable(px,py))return false
     }
   return true
 }
@@ -5568,7 +5560,7 @@ $('vehicle').onclick=()=>world63OwnerPlay?useOfficialMapVehicleAction():setCar(!
 function cycleSurface(u,v){return coastService&&coastSea(u,v)?null:driveSurface(world.at(u,v),u,v)}
 function clearCycle(from,to){
  const a=twoWheelProps(from),b=twoWheelProps(to);
- if(!a||!b)return false;
+ if(!a||!b||!waterHullClear(world,[b.halfLength,b.halfWidth],b.x,b.y,Math.atan2(b.s,b.c)))return false;
  for(const i of [-(b.halfLength-2),0,b.halfLength-2])for(const j of [-b.halfWidth,0,b.halfWidth]){
   const u=b.x+i*b.c-j*b.s,v=b.y+i*b.s+j*b.c;
   if(!world.at(u,v)||!cycleSurface(u,v)||!walkable(u,v,0))return false;
