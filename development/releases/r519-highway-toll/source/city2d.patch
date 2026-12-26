@@ -1,0 +1,228 @@
+--- highway-r519-runtime/source/city2d.baseline.js	2026-12-26 19:45:53.054863937 +0800
++++ highway518/site/city2d.js	2026-12-26 19:40:42.092856693 +0800
+@@ -1656,11 +1656,12 @@
+    const trip=roadTrip;
+    if(roadPosting)return;
+    const step=driveRoad(trip,dt,inputY<-.12,clamp(inputX,-1,1),braking,reverse,top,accel);
+-   refreshToll(trip);
+    [x,y]=step.position;heading=bodyYaw=step.heading;throttle=trip.speed;
+    garage.distance+=Math.abs(step.delta);wheelRoll+=step.delta;
+    canvas.dataset.x=Math.round(x);canvas.dataset.y=Math.round(y);
+    canvas.dataset.routeMetres=Math.round(trip.at/24);
++   refreshToll(trip);
++   if(trip.official&&!trip.waitingGate&&performance.now()-(trip.lastCheckpoint??0)>2500)void syncHighway(trip);
+    canvas.dataset.speed=Math.round(kmh(throttle));canvas.dataset.heading=heading.toFixed(3);
+    const label=(reverse?'R':trip.cruise?'巡航':'D')+' '+canvas.dataset.speed+' km/h';
+    if($('speedometer').textContent!==label)$('speedometer').textContent=label;
+@@ -1674,8 +1675,12 @@
+     else{setCar(false,0,false,true);tell('已驶出城际道路，在附近街道停靠。')}
+     return
+    }
++   if(trip.official&&reverse&&trip.at<=(trip.entryAt??0)&&trip.speed===0){
++    if(!roadPosting)void syncHighway(trip).then(ok=>ok&&syncHighway(trip,'abort'));return
++   }
+    if(step.arrived){
+     const name=cityNames[trip.destination];
++    if(trip.official){void syncHighway(trip,'finish');return}
+     setCar(false);tell('驶入'+name+'，车辆已停靠在附近街道。')
+    }
+    return
+@@ -3898,7 +3903,8 @@
+  $('world63Loading')?.setAttribute('hidden','');
+  canvas.parentElement.removeAttribute('aria-busy');
+  document.body.removeAttribute('data-world63-map-loading');
+- if(visualReturn){
++ restoreHighwayJourney();
++ if(visualReturn&&!roadTrip){
+   const pose=visualReturn.pose(),target=takeWalkIntent(()=>sessionStorage,visualScope,pose);
+   if(pose?.scene==='street'&&pose.x<width&&pose.y<720)offerMisplacedRailExit(pose,visualScope);
+   const data=society?.tradeSnapshot();
+@@ -4959,6 +4965,7 @@
+  }
+  const trip=roadTrip;
+  if(!trip)return;
++ if(trip.official){tell('正式城际行程请正常驶出道路，或退至入口停车退出。');return}
+  if(op==='lane'){await postStop(op);return}
+  reverse=false;brakeUntil=0;
+  approach(trip,op);
+@@ -5063,8 +5070,13 @@
+    }))
+   }
+  }
+- line('城际自驾沿公路行驶，进入高速每段收 2 点。人工停车缴费，ETC 自动减速至 20 km/h 通行。试运行点数仅存本机，不扣联邦币。');
+- if(account){
++ if(world63OwnerPlay){
++  const enabled=society?.tradeSnapshot()?.highwayToll?.enabled;
++  line(enabled?'正式城际自驾，每高速路段收 2 联邦币。人工停车缴费，ETC 自动减速至 20 km/h 并等待正式扣费确认。':'正式收费尚未开放，不使用模拟积分扣费。');
++  if(roadTrip?.official)box.append(button(roadTrip.etc?'关闭本次 ETC':'开启本次 ETC',async()=>{await syncHighway(roadTrip,'etc',{etc:!roadTrip.etc});fillRoadGuide()}));
++  else line('请驾驶已登记的车辆，从实际道路入口开始城际自驾。');
++ }else line('城际自驾沿公路行驶，进入高速每段收 2 点。人工停车缴费，ETC 自动减速至 20 km/h 通行。试运行点数仅存本机，不扣联邦币。');
++ if(!world63OwnerPlay&&account){
+   line('当前车辆 · '+data.balance+' 点 · '+(data.etc?'ETC 已开启':'人工收费'));
+   box.append(button(data.etc?'关闭 ETC':'开启 ETC',()=>{
+    if(!account.enable(!data.etc)){line('无法保存，请允许本机存储。');return}
+@@ -5073,7 +5085,7 @@
+   }));
+   if(data.balance<100)box.append(button('免费补至 100 点',()=>{if(account.refill())fillRoadGuide()}));
+   for(const r of data.log.slice(0,5))line(r.id+' '+cityNames[r.from]+' → '+cityNames[r.to]+' · '+r.method+' −'+r.fee+' 点')
+- }else line('取得车辆后可在此为车辆开启 ETC。');
++ }else if(!world63OwnerPlay)line('取得车辆后可在此为车辆开启 ETC。');
+  const links=expressLinks();
+  const example=links.find(l=>l.from===city)||links[0];
+  if(world63OwnerPlay){
+@@ -5081,14 +5093,14 @@
+   else if(titleHolder.caravan)line('营运车辆 · '+titleLabel(titleHolder.caravan));
+   else line('营运车辆 · 当前没有购入或租用的营运车');
+  }
+- if(example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
+- if(world63OwnerPlay)box.append(button('驾驶练习 · 转向与刹车',async()=>{
++ if(!world63OwnerPlay&&example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
++ if(!world63OwnerPlay)box.append(button('驾驶练习 · 转向与刹车',async()=>{
+   try{
+    const {openDrivePractice}=await import('./city2d-drive-practice.js');
+    if($('travel').open)openDrivePractice()
+   }catch{tell('驾驶练习未能加载，请稍后重试。')}
+  }));
+- if(world63OwnerPlay)box.append(button('路口车流演练',async()=>{
++ if(!world63OwnerPlay)box.append(button('路口车流演练',async()=>{
+   try{
+    const {openRoadView}=await import('./city2d-road-view.js');
+    if($('travel').open)openRoadView(city)
+@@ -5111,6 +5123,18 @@
+ }
+ function refreshToll(trip){
+  const gate=trip?.waitingGate;
++ if(trip?.official&&gate){
++  if(!$('tollPanel')){
++   const box=document.createElement('aside');box.id='tollPanel';box.style.cssText='position:fixed;top:19%;left:50%;transform:translateX(-50%);width:min(310px,84vw);padding:14px;background:#103e40;color:white;z-index:2000;text-align:center';
++   const copy=document.createElement('p');copy.textContent=gate.id+' · 正式收费站 · 2 联邦币';
++   const pay=button('人工停车缴费并放行',()=>{void settleToll(trip,gate,'人工')});
++   const etc=button('启用 ETC 自动缴费',()=>{void syncHighway(trip,'etc',{etc:true})});
++   const exit=button('挂倒挡退出收费口',()=>{if(!roadPosting&&trip.speed===0){if(!reverse)toggleReverse();if(reverse){delete trip.waitingGate;box.remove()}}});
++   box.append(copy,pay,etc,exit);worldViewport.append(box)
++  }
++  if(trip.etc&&!trip.etcPending&&!trip.etcFailed){trip.etcPending=true;void settleToll(trip,gate,'ETC').finally(()=>{trip.etcPending=false})}
++  return
++ }
+  if(!gate){$('tollPanel')?.remove();return}
+  if($('tollPanel'))return;
+  const box=document.createElement('aside');
+@@ -5135,8 +5159,21 @@
+  for(const b of [pay,refill,exit])b.style.cssText='padding:9px;margin:3px;background:#eefbf4;color:#124840;border:0;border-radius:7px';
+  worldViewport.append(box)
+ }
++async function settleToll(trip,gate,method){
++ if(trip!==roadTrip||trip.waitingGate!==gate||roadPosting)return false;
++ // Two stopped observations separated by server time establish the actual
++ // stationary gate pose, without accepting a client-reported speed.
++ if(!await syncHighway(trip))return false;
++ await new Promise(resolve=>setTimeout(resolve,500));
++ if(trip!==roadTrip||trip.waitingGate!==gate)return false;
++ if(!await syncHighway(trip))return false;
++ const ok=await syncHighway(trip,'toll',{gate:gate.id,method});
++ if(!ok&&method==='ETC')trip.etcFailed=true;
++ if(ok)tell('已正式缴纳 2 联邦币，请起步。');
++ return ok
++}
+ let nextRegisteredRoad=null;
+-function beginRoad(destination,finish=null,expressId=null){
++async function beginRoad(destination,finish=null,expressId=null){
+  if(cycleRide){tell('两轮试骑仅在本地街道。请先停稳下车。');return}
+  if(!national||indoor()||bridgeRide||cab||roadTrip)return;
+  const route=motorway(x,y,destination,{surveyOnly:world63OwnerPlay,expressId});
+@@ -5173,9 +5210,46 @@
+   route.at=mouth.at; // already reached this exact segment on local paved roads
+  }
+  nextRegisteredRoad=null;
+- route.account=roadPassFor(drivingRegistered||'garage-'+garage.selected);
+- route.etc=route.account.read().etc;
+- route.issue=route.account.issue;
++ if(world63OwnerPlay){
++  const info=society?.tradeSnapshot()?.highwayToll,key=registeredTitle()?.key;
++  if(!info?.enabled){tell('正式城际收费系统尚未开放，不使用模拟积分通行。');return}
++  if(!key||key!==drivingRegistered){tell('请驾驶自己已登记的有效机动车辆。');return}
++  roadPosting=true;
++  try{
++   await online.refresh();
++   const reply=await society.compete({type:'highwayJourney',op:'begin',vehicle:key,to:destination,expressId,at:route.at,etc:false});
++   const journey=reply?.me?.highwayJourney;
++   if(!journey){tell(reply?.error||'正式城际行程未建立。');return}
++   route.official=true;route.journey=journey.id;route.etc=journey.etc;route.issue=()=>false;
++   route.at=journey.at;route.entryAt=journey.entryAt;route.side=journey.side;route.lastCheckpoint=performance.now()
++  }finally{roadPosting=false}
++ }else {
++  route.account=roadPassFor(drivingRegistered||'garage-'+garage.selected);
++  route.etc=route.account.read().etc;route.issue=route.account.issue;
++ }
++ activateHighway(route,finish);
++}
++async function syncHighway(trip,op='checkpoint',extra={}){
++ if(roadPosting||trip!==roadTrip||!trip.official)return false;
++ roadPosting=true;
++ try{
++  await online.refresh();
++  const response=await society.compete({type:'highwayJourney',op,vehicle:drivingRegistered,journey:trip.journey,at:trip.at,side:trip.side,...extra});
++  if(!response?.me){tell(response?.error||'正式道路同步失败，请稍后重试。');trip.speed=0;trip.cruise=false;return false}
++  trip.lastCheckpoint=performance.now();
++  const journey=response.me.highwayJourney;
++  if(op==='finish'||op==='abort'){roadPosting=false;leaveRoad();tell(op==='finish'?'驶入'+cityNames[trip.destination]+'，请沿街道停车。':'已退出城际道路，车辆仍由你驾驶。');return true}
++  if(!journey||journey.id!==trip.journey)return false;
++  trip.etc=journey.etc;
++  for(const g of trip.gates)if(journey.paid.includes(g.id))g.paid=true;
++  if(trip.waitingGate?.paid){const gate=trip.waitingGate;trip.receipt={gate,method:extra.method||'已缴费'};delete trip.waitingGate;delete trip.failedGate;
++   if(extra.method==='ETC'&&trip.resumeCruise)trip.cruise=true;
++   delete trip.resumeCruise;refreshToll(null)}
++  return true
++ }finally{roadPosting=false}
++}
++function activateHighway(route,finish=null){
++ const destination=route.destination;
+  setWaypoint(null);roadTrip=route;route.finish=finish;
+  worldViewport.classList.add('onHighway');
+  canvas.dataset.highway=cityNames[destination];
+@@ -5184,6 +5258,20 @@
+  $('routeIntro').textContent='向前加速，左右变道，向后或空格制动。按 P 巡航，按 J 选择下车方式。';
+  tell(roadLabel(route));closePerspective()
+ }
++function restoreHighwayJourney(){
++  const highway=society?.tradeSnapshot()?.me?.highwayJourney,title=registeredTitle();
++  if(mapEntryPainted&&world63OwnerPlay&&society?.tradeSnapshot()?.highwayToll?.enabled&&!roadTrip&&!car&&!indoor()&&highway&&title?.key===highway.vehicle&&highway.scope===society.visualReturnScope()){
++   const route=motorway(highway.x,highway.y,highway.to,{surveyOnly:true,expressId:highway.expressId||undefined});
++   if(route&&Number.isFinite(highway.at)&&highway.at>=0&&highway.at<=route.length){
++    route.at=highway.at;route.entryAt=highway.entryAt;route.side=highway.side;route.official=true;route.journey=highway.id;route.etc=highway.etc;route.issue=()=>false;
++    for(const gate of route.gates)gate.paid=highway.paid.includes(gate.id);
++    const pos=route.point(route.at,route.side);x=pos.x;y=pos.y;bodyYaw=heading=pos.heading;
++    drivingRegistered=title.key;garage.selected=title.model;garage.paint=paintFor(garage,title.model);car=true;
++    $('dashboard').hidden=false;drivingDashboard?.driving(true);canvas.dataset.car='true';
++    activateHighway(route);void syncHighway(route);tell('已恢复服务器保存的城际行程，到达收费口须重新确认缴费。')
++   }
++  }
++}
+ function leaveRoad(){
+  const finish=roadTrip?.finish;
+  refreshToll(null);stopAdvice();roadTrip=null;
+@@ -5193,7 +5281,7 @@
+  // Resolve a safe street stop in the actual block reached. A street door
+  // may sit off the alignment, but never relocate to a different city.
+  const tile=world.at(x,y),stop=tile.stops[tile.key?'stop'+tile.key:'bus'];
+- if(stop)[x,y]=stop;
++ if(stop&&!world63OwnerPlay)[x,y]=stop;
+  if(finish){
+   const exact=finish();
+   if(exact)setWaypoint({name:exact.name,x:exact.point[0],y:exact.point[1]});
+@@ -5411,6 +5499,7 @@
+   if(on&&!society.canDrive(depot?.model??garage.selected)){
+    tell('无此特种车驾驶资格，请到出行菜单更换普通车辆。');return
+   }
++  if(!on&&roadTrip?.official&&!revoked){tell('请先驶出正式城际道路，再停车下车。');return}
+   if(!on&&roadTrip)leaveRoad();
+   stopParking();
+   if(on&&world63OwnerPlay&&depot){
+@@ -9450,6 +9539,7 @@
+    const first=[...combatParkedVehicles.values()][0];
+    if(first)registeredParked=first;
+   }
++  if(mapEntryPainted)restoreHighwayJourney();
+   syncVehiclePlate();
+   if(indoor())return;
+   const current=world.at(x,y);

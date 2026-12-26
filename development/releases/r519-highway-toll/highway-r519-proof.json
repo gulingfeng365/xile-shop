@@ -1,0 +1,124 @@
+{
+  "base": {
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "worker.mjs": "51397b7143b03d3e1bbfc361d9e761e0aa7fcc2f0891358e0cc18cd884cd48fb"
+  },
+  "after": {
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "worker.mjs": "4d3b8ed94fac03e5c92001b459173790915dfa837a75ff360c6bea28d168f0f0"
+  },
+  "assets": 188,
+  "changedAssets": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-highway.js"
+  ],
+  "unchangedAssets": 185,
+  "changedModules": [
+    "worker.mjs"
+  ],
+  "unchangedModules": [
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs"
+  ],
+  "sourceBytes": 3216507,
+  "targetBytes": 4054310,
+  "targetGzipBytes": 1975017,
+  "patches": [
+    {
+      "label": "asset /city2d.js",
+      "offset": 2010981,
+      "length": 263711,
+      "oldSha": "3e5799acec3a1aac8d759a720bd2d740538e345b3d27b0c73bd5026a3d96573d",
+      "newSha": "e4a928819ba23a68cf658b5bce1d1591c1fefda92c5d80c3caf17a3217ce8dd6"
+    },
+    {
+      "label": "asset /city2d-highway.js",
+      "offset": 1621180,
+      "length": 10007,
+      "oldSha": "f19940daea67dcf3b0bfdbaadf3cd8ce12da7b6e5bb4ca761bc8d93f81701207",
+      "newSha": "82430d680b75f19be81db765bd1c049df3f36d4e1a559775ed6cf86e5e2aa4b9"
+    },
+    {
+      "label": "asset /open-world.html",
+      "offset": 1446881,
+      "length": 8577,
+      "oldSha": "dca6a682d01bfba6bcb933ddc0be0722d15e00678d62d2106c690d319885304d",
+      "newSha": "ebf42783357ba03d29cbfeea958cc12e677dd6eaf39c1f26f3b69fd46ad22721"
+    },
+    {
+      "label": "forward separately approved toll flag",
+      "offset": 1431013,
+      "length": 40,
+      "oldSha": "d755c88b3b8295726517c052afdc9bad3f8d779e370b0303dfdb9627c1ffcbbc",
+      "newSha": "f2728d7b7c622c59915575e4310658e97d610e215a1f28a899badc33205a1079"
+    },
+    {
+      "label": "GET authoritative restored view",
+      "offset": 1378136,
+      "length": 40,
+      "oldSha": "b4529361068a39f9a4bfeb5dbdfbb3a38982ce76c143785fe20de416b8867a90",
+      "newSha": "6df400d95bb14b3063b2ec6083750c4c2bb5b19abd6c084c5a5727349062875d"
+    },
+    {
+      "label": "POST result",
+      "offset": 1346372,
+      "length": 16,
+      "oldSha": "2329dc52272a24368dc6ffad0ca0e5bc4a1c2be4eb5d01bcae3457fd82941033",
+      "newSha": "951c260ac195715b1146b11aac7ce1c666ac7350ad960dd1149fb95dcc3ca38a"
+    },
+    {
+      "label": "server-scoped admission",
+      "offset": 1343875,
+      "length": 90,
+      "oldSha": "fbf9fea638e9c51bb4300aaf48acf147e7d7d23be3651ce5a9b49b9f7075717c",
+      "newSha": "8b71b21684aa902861d898715e3c84e92ece165c1a223bbc51dd6d1e617939e8"
+    },
+    {
+      "label": "fresh registered vehicle and heading",
+      "offset": 1339036,
+      "length": 31,
+      "oldSha": "bf06c193d2f217ae89cb30f932c0fb4f72bfbbd202075a0e836888d063605874",
+      "newSha": "f9e0223a11dbf29a39d1be971a37e378bf9447ddab2680da50c66b1a0610c5a6"
+    },
+    {
+      "label": "model action and normal bank receipt",
+      "offset": 1295396,
+      "length": 40,
+      "oldSha": "c91490f31e2e51047e67d67e59a9ab05b2bae44f6aedec9c0f2d83e52df421d6",
+      "newSha": "dc7cfed917a33a6b1c7ac97a92a700a42bde338057e6ac7a003d6ddebdb25254"
+    },
+    {
+      "label": "model action context",
+      "offset": 1285475,
+      "length": 79,
+      "oldSha": "52f461c849101d3e1860cc1ab9e2a421681fbca61bd9fb557270a5bfdabaad13",
+      "newSha": "cbd10a9713c1fbe0b4966b5a56609df87f0dc91deb79f163c4cd6b36907d5f83"
+    },
+    {
+      "label": "compiled authority closure",
+      "offset": 0,
+      "length": 0,
+      "oldSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "newSha": "37ab1fe56c1426aa33a995faa3937461247e8bd064757067cb5d24a414d44e05"
+    }
+  ],
+  "deltaSha": "08e2b3f3b308490b03974c6635e65661140791f211d640fa469209c5de7d45fe"
+}
