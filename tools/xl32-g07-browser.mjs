@@ -7,13 +7,15 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {safetyScope} from '../development/society/world63-public-safety-authority.mjs';
 import {safetyPilotPath} from '../development/society/world63-public-safety-gateway.mjs';
-import {buildSafety, moduleName, panelName, safetyHostPatch, sha} from './xl32-g07-build.mjs';
+import {buildSafety, moduleName, panelName, safetyHostPatch, districtHostPatch, sha} from './xl32-g07-build.mjs';
 import {safetyHostHook} from './xl32-g07-host-hook.mjs';
 import {admit, initializeStore} from './xl32-g07-store.mjs';
 
 const {Miniflare} = await import(process.env.MINIFLARE_PACKAGE ?? 'miniflare');
-const [base, mainHash, societyHash] = process.argv.slice(2);
-const {code, panel, manifest} = await buildSafety();
+const [base, mainHash, societyHash, runtimeHash] = process.argv.slice(2);
+const district = process.env.SAFETY_DISTRICT === '1';
+if (runtimeHash && !district) throw Error('district upgrade expected');
+const {code, panel, manifest} = await buildSafety({district});
 const owner = crypto.randomUUID(), guest = crypto.randomUUID();
 const session = crypto.randomUUID(), other = crypto.randomUUID();
 const text = value => ({type: 'text', value}), esm = contents => ({type: 'esm', contents});
@@ -25,9 +27,12 @@ const bindings = {WORLD63_OWNER_ROLLOUT: text('owner-approved-v1'), SOCIETY: tex
 const modules = {[moduleName]: esm(code)};
 let patched;
 if (base) {
-  patched = safetyHostPatch(readFileSync(join(base, 'worker.mjs'), 'utf8'), mainHash, societyHash, panel);
+  const prior = readFileSync(join(base, 'worker.mjs'), 'utf8');
+  patched = runtimeHash ? districtHostPatch(prior,mainHash,societyHash,panel,
+    readFileSync(join(base,moduleName),'utf8'),runtimeHash) : safetyHostPatch(prior,mainHash,societyHash,panel);
   modules['worker.mjs'] = esm(patched.body);
   for (const k of readdirSync(base).filter(k => /^pop-[-a-z]+-runtime\.mjs$/.test(k))) {
+    if (runtimeHash && k === moduleName) continue;
     assert.ok(!(k in modules));
     modules[k] = esm(readFileSync(join(base, k), 'utf8'));
   }
@@ -37,7 +42,7 @@ const world63OwnerPlay = document.body.hasAttribute('data-world63-owner-play');
 const popPilotQuery = new URLSearchParams(location.search), dialog = document.querySelector('#society');
 dialog.showModal();
 let sessionRejected = false;
-${safetyHostHook}
+${runtimeHash ? safetyHostHook.replace('world63-safety-v1','world63-safety-v1-district-v1') : safetyHostHook}
 window.renderSafety = () => {
   const host = document.createElement('article');
   document.querySelector('#root').replaceChildren(host);
@@ -148,6 +153,11 @@ try {
   assert.equal(http.GET, 1);
   assert.ok(!s.hired && !s.call);
   const count = {};
+  if (district) {
+    assert.equal(s.coverage.name,'望江区');
+    assert.ok(s.coverage.units.every(u=>!u.signed && !u.registered && !u.dispatchEligible));
+    assert.ok(await page.locator('[data-safety-coverage="望江区"]').isVisible());
+  }
   async function refresh() {
     const done = page.waitForResponse(isPilot);
     await page.reload();
@@ -155,6 +165,13 @@ try {
   }
   async function tap(op) {
     assert.ok(s.capabilities.includes(op), op);
+    if (district && ['dispatch-call','crew-dispatch'].includes(op)) {
+      const target = op === 'dispatch-call' ? 'police' : 'fire';
+      assert.ok(s.coverage.jurisdictionVerified);
+      assert.deepEqual(s.coverage.units.filter(u=>u.dispatchEligible).map(u=>u.kind),[target]);
+      assert.ok(s.coverage.units.some(u=>u.kind===target && u.signed===1 && u.onSite===1));
+      assert.match(await page.locator('[data-safety-coverage]').innerText(),/已具备出勤条件/);
+    }
     const done = page.waitForResponse(isPilot);
     const b = page.locator('[data-safety-action="' + op + '"]');
     assert.ok((await b.boundingBox()).height >= 44);
@@ -184,6 +201,7 @@ try {
       assert.equal(s.response.stock[index ? 'flood' : 'fire'], 0);
     }
     await refresh();
+    if (district) assert.ok(s.coverage.units.every(u=>u.signed===1 && u.onSite===1 && !u.dispatchEligible));
   }
   assert.equal(count['dispatch-call'], cases.length);
   assert.equal(count['resolve-call'], cases.length);
@@ -193,7 +211,7 @@ try {
   assert.equal((await db.prepare("SELECT count(*) AS n FROM pop_pilot_duty_receipt WHERE kind='service'").first()).n, joint ? 4 : 1);
   assert.equal((await sessionDb.prepare('SELECT count(*) AS n FROM users').first()).n, 2);
   if (process.env.SAFETY_SCREENSHOT) await page.screenshot({path: process.env.SAFETY_SCREENSHOT});
-  console.log(JSON.stringify({runtime: manifest.runtime, prior: patched?.report.prior, host: patched?.report.worker,
+  console.log(JSON.stringify({runtime: manifest.runtime, district: s.coverage, prior: patched?.report.prior, host: patched?.report.worker,
     nativeD1: true, browser: browser.version(), viewport: page.viewportSize(), http, commands: count,
     physicalMetres: s.officer.walkedMetres, services: s.serviceCount, responseServices: s.response?.serviceCount, wagesPaid: s.wagesPaid, formal: false}));
 } finally {

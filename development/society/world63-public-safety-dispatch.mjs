@@ -13,6 +13,7 @@ import {shiftPosition, shiftActivities} from './world63-public-safety-shift-oper
 import {safetyActions} from './world63-public-safety-duty.mjs';
 import {safetyRole, safetyStation} from './world63-public-safety-planning.mjs';
 import {at} from './world63-public-safety-walk.mjs';
+import {verifySafetySeat} from './world63-public-safety-workplaces.mjs';
 
 const exact = (q,keys) => q && Object.keys(q).length === keys.length && keys.every(k=>Object.hasOwn(q,k));
 const approved = q => exact(q,['city','districtId']) && q.city === city && q.districtId === districtId;
@@ -124,12 +125,13 @@ async function verifyMember(f, scope, economic, p) {
   return summary;
 }
 
-async function inspect(f, scope, multi) {
+async function inspect(f, scope, multi, workplaces) {
   const eco = await f.owners.economy.careerSnapshot(), group = eco?.population(city,districtId);
   const members = people(f,multi), s = f.state;
   guard(eco?.formal === false && group?.scope === occupationScope && group.formal === false &&
     group.city === city && group.districtId === districtId &&
     new Set(members.map(p=>p.localId)).size === members.length);
+  if (workplaces != null) guard(members.every(p=>verifySafetySeat(f.map,city,p,workplaces)));
   const staff = await Promise.all(members.map(p=>verifyMember(f,scope,eco,p)));
   const named = staff.filter(p=>p.assigned).length;
   guard(group.counts['employed:1'] - group.pinned['employed:1'] === named);
@@ -163,7 +165,7 @@ async function inspect(f, scope, multi) {
     jurisdictionVerified:local,dispatchEligible:!!admitted,dispatchKind:admitted?.kind ?? null,units};
 }
 
-export function createSafetyDispatch(db,scope,scene) {
+export function createSafetyDispatch(db,scope,scene,workplaces) {
   const multi = matchShiftScope(scope);
   if (!multi && !scopeMatches(scope)) throw TypeError('dedicated pilot required');
   const mode = multi ? shiftScope : safetyScope;
@@ -176,7 +178,7 @@ export function createSafetyDispatch(db,scope,scene) {
     if (!approved(q)) return denied('outside-jurisdiction');
     try {
       const f = await read();
-      return f ? await inspect(f,mode,multi) : denied('duty-unavailable');
+      return f ? await inspect(f,mode,multi,workplaces) : denied('duty-unavailable');
     } catch { return denied('unverified-safety-evidence'); }
   }
   async function dispatch(q,request) {
@@ -194,7 +196,7 @@ export function createSafetyDispatch(db,scope,scene) {
       const prior = await receipt(requestId);
       if (prior) return acknowledge(prior,true);
       if (selection !== f.selection) return denied('snapshot-changed');
-      const result = await inspect(f,mode,multi);
+      const result = await inspect(f,mode,multi,workplaces);
       if (result.dispatchKind !== kind || result.caseNumber !== caseNumber) return denied('no-eligible-unit');
       // The owning service repeats legal review, movement, appointment and
       // scene checks, then CAS commits its original single dispatch receipt.
