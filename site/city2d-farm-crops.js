@@ -17,3 +17,22 @@ export function farmTime(plot,now){
  const stage=Math.min(4,Math.floor((now-plot.startedAt)*4/(c.minutes*60000)));
  return {left,stage,label:['萌芽','幼苗','生长','结实','成熟'][stage]};
 }
+
+// The same full crate of five portions used by the produce counter.
+// Use a local buyback crate only once normal seed supply has run out.
+export function farmSeedSource(farm,item){
+ if(!farm||!cropInfo(item))return null;
+ const stock=farm.farmProduce??{},loose=farm.farmSeeds??0,held=stock[item]??0;
+ if(typeof stock!=='object'||Array.isArray(stock)||!Number.isSafeInteger(loose)||loose<0||loose>4||
+    !Number.isSafeInteger(held)||held<0)return null;
+ if(held)return {kind:'same',item};
+ if(loose)return {kind:'loose'};
+ if(!Number.isSafeInteger(farm.stock)||farm.stock<0)return null;
+ if(farm.stock)return {kind:'wholesale'};
+ let best=null;
+ for(const c of crops){
+  const n=stock[c.name];
+  if(Number.isSafeInteger(n)&&n>=5&&(!best||n>stock[best]))best=c.name;
+ }
+ return best?{kind:'reserve',item:best}:null;
+}
