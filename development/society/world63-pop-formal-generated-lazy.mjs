@@ -1,3 +1,4 @@
+import {attachUnifiedPublicPopulationIndex} from './world63-pop-formal-generated-public-read.mjs';
 // Candidate: formal 600k range identity read bridge and sparse admission owner.
 // No HTTP POST or production migration here. GET never writes. Civil/work
 // event owners must invoke the server-only symbol only for a real business event.
@@ -56,7 +57,7 @@ export async function ensureAdmittedGeneratedMember(db,q,authority){
 // Apply only after ordinary signed population-index read succeeded. No legacy
 // or player CID returned; the generated range replaces only generated base
 // resident identity. Persisted domain state is separate from initial model.
-export async function attachAdmittedPopulationIndex(db,result,authority){
+async function attachLegacyAdmittedPopulationIndex(db,result,authority){
  if(authority!==generatedAdmissionAuthority||!result?.readOnly||!nat(result.worldVersion)||!nat(result.epochAt)||!key(result.epochId))return null;
  const scope={epochId:result.epochId,epochAt:result.epochAt};
  try{
@@ -70,3 +71,5 @@ export async function attachAdmittedPopulationIndex(db,result,authority){
    ...(result.resident?{resident:resident??{...result.resident,formalRangeAdmitted:false,formalAdmissionStatus:'not-admitted-or-unverified'}}:{})};
  }catch{return null}
 }
+
+export async function attachAdmittedPopulationIndex(db,result,authority){return attachUnifiedPublicPopulationIndex(db,result,authority,attachLegacyAdmittedPopulationIndex)}
