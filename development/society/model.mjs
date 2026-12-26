@@ -1,5 +1,6 @@
 import {settleHome} from './home-market.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
+import {noteWorld63EnterpriseGrowth} from './world63-life-growth-admission.mjs';
 import {armorTiers} from '../../site/city2d-gear-catalog.js';
 import {sceneCondition} from './player-scene-condition.mjs';
 import {newBlankPlayer as person} from './player-shape.mjs';
@@ -180,7 +181,10 @@ function addSite(s,f){
 function newBusiness(s,city,sector,name,owner){
  const f={...employer(city,sector,name,owner,500),stock:0};
  f.privateOwner=true;
- addSite(s,f);s.firms.push(f);recruit(s);log(s,name+' 开业');return f
+ const firmIndex=s.firms.length,npcStart=s.npcs.length;
+ addSite(s,f);s.firms.push(f);recruit(s);
+ noteWorld63EnterpriseGrowth(s,f,firmIndex,npcStart);
+ log(s,name+' 开业');return f
 }
 function localBusiness(s){
  // One independently funded small business per town. Founders reinvest
