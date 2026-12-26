@@ -66,19 +66,21 @@ export function createC38OriginIdentityRead({source,approvedScope}={}){
 // Server-side formal consumer adapter. It accepts only a private service
 // binding with a minimal RPC method and exact signed-manifest scope. No
 // external URL, no public fetch, no voter enrollment or political authority.
-export function createC38IdentitySourceClient(binding,verifiedScope){
+export const validBatchArchiveReceipt=(a,s)=>a?.verified===true&&a.active===true&&a.permanent===true&&a.scope===C38_ARCHIVE_SCOPE&&a.namespace==='political-cid'&&a.population===TARGET&&a.registered===19176433&&a.manifest===s.sourceArchiveManifest&&a.identityRoot===s.sourceIdentityRoot&&a.catalogManifest===s.sourceCatalogManifest&&a.cutoffWorldMs===s.sourceCutoffWorldMs&&a.historicalOnly===true&&a.fence?.rule==='c38-adult-resident/2'&&a.fence.eventHighWater===0&&a.fence.birthHighWater===0&&Array.isArray(a.fence.districts)&&a.fence.districts.length===8&&a.fence.districts.every((d,i)=>d===i);
+function createC38IdentitySourceClient(binding,verifiedScope){
  if(!binding?.readIdentity||!validScope(verifiedScope))return null;
  const s=Object.freeze({...verifiedScope});
  const get=async q=>{try{const r=await binding.readIdentity({manifestId:s.manifestId,sourceArchiveManifest:s.sourceArchiveManifest,sourceIdentityRoot:s.sourceIdentityRoot,sourceCatalogManifest:s.sourceCatalogManifest,sourceCutoffWorldMs:s.sourceCutoffWorldMs,...q});
   if(r?.domain!==DOMAIN||r.scope!==s.scope||r.archiveScope!==C38_ARCHIVE_SCOPE||r.manifestId!==s.manifestId||r.sourceArchiveManifest!==s.sourceArchiveManifest||r.sourceIdentityRoot!==s.sourceIdentityRoot||r.sourceCatalogManifest!==s.sourceCatalogManifest||r.sourceCutoffWorldMs!==s.sourceCutoffWorldMs||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false)return null;
   const row=minimize(r.row,s,r.row?.ordinal);return row&&(q.ordinal==null||row.ordinal===q.ordinal)&&(q.sourcePn==null||row.uid===q.sourcePn)?row:null;
  }catch{return null}};
- const getBatch=async ordinals=>{try{
+ const getBatch=async (ordinals,withReceipt=false)=>{try{
   const q={manifestId:s.manifestId,sourceArchiveManifest:s.sourceArchiveManifest,sourceIdentityRoot:s.sourceIdentityRoot,sourceCatalogManifest:s.sourceCatalogManifest,sourceCutoffWorldMs:s.sourceCutoffWorldMs,ordinals};
-  if(!wantedBatch(q,s)||typeof binding.readIdentityBatch!=='function')return null;
-  const r=await binding.readIdentityBatch(q);
+  if(!wantedBatch(q,s)||typeof (withReceipt?binding.readIdentityBatchVerified:binding.readIdentityBatch)!=='function')return null;
+  const r=withReceipt?await binding.readIdentityBatchVerified(q):await binding.readIdentityBatch(q);
+  if(withReceipt&&!validBatchArchiveReceipt(r?.archiveReceipt,s))return null;
   if(r?.domain!==DOMAIN||r.scope!==s.scope||r.archiveScope!==C38_ARCHIVE_SCOPE||r.manifestId!==s.manifestId||r.sourceArchiveManifest!==s.sourceArchiveManifest||r.sourceIdentityRoot!==s.sourceIdentityRoot||r.sourceCatalogManifest!==s.sourceCatalogManifest||r.sourceCutoffWorldMs!==s.sourceCutoffWorldMs||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false||!Array.isArray(r.rows)||r.rows.length!==ordinals.length)return null;
   const rows=r.rows.map((row,i)=>minimize(row,s,ordinals[i]));return rows.every(Boolean)?rows:null;
  }catch{return null}};
- return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null,readSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals):null});
+ return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null,readSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals):null,readVerifiedSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals,true):null});
 }

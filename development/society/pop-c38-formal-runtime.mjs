@@ -105,6 +105,19 @@ function createFormalC38IdentityBridge({allocation,districts,manifest,signature,
   if(!fit(PN,pn))return null;const target=Number(pn.slice(2))-1;if(target<0||target>=37881356)return null;let lo=1,hi=25000000;
   while(lo<=hi){const i=(lo+hi)>>1,r=await readSource(i,ctx.m.sourceCutoffWorldMs);if(!projectSource(r,ctx.m,i))return null;if(r.profile.sourceIndex<target)lo=i+1;else if(r.profile.sourceIndex>target)hi=i-1;else return r.uid===pn?r:null}return null;
  }
+ // This is only a current formal allocation check, NOT archive verification.
+ // The dedicated private batch RPC must independently verify the archive before
+ // deriving any rows; the consumer then validates its exact scoped receipt.
+ async function readVerifiedBatchLocalSummary(authority){
+  if(authority!==identityBridgeAuthority)return null;
+  try{const m=stableManifest,bytes=bridgeManifestBytes(m);if(!fit(/^[0-9a-f]{128}$/,signature)||m.issuedAt>now()||await allocationDigest!==m.allocationHash)return null;
+   const owner=await readTrustedOwnerKey(m.ownerKeyId);if(!ownerValid(owner)||!await crypto.subtle.verify('Ed25519',owner.key,raw(signature),bytes))return null;
+   const id=await bridgeHash([DOMAIN,'signed-manifest',...keys.map(x=>m[x])]);
+   const [revoked,live]=await Promise.all([readRevocation(id),readCurrentRange()]);
+   if(revoked!==false||live?.verified!==true||live.epochId!==m.epochId||live.epochAt!==m.epochAt||live.planHash!==m.rangePlanHash||live.admitted!==600000||live.linkedOld!==0||live.districtRangesHash!==await districtDigest)return null;
+   return {manifestId:id,epochId:m.epochId,epochAt:m.epochAt,rangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,sourceIdentityRoot:m.sourceIdentityRoot,localOnly:true,archiveVerified:false,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false};
+  }catch{return null}
+ }
  async function readVerifiedManifestSummary(authority){
   if(authority!==identityBridgeAuthority)return null;const ctx=await permit();if(!ctx)return null;
   const historicalRegistered=xn(ctx.archive.registered,0,25000000)?ctx.archive.registered:null;
@@ -159,7 +172,7 @@ function createFormalC38IdentityBridge({allocation,districts,manifest,signature,
    const q=await pair(ctx,formalOrdinal);return q?.indexed?{ok:true,writes:1,addedPopulation:0}:{ok:false,writes:null,commitUnknown:true};
   }catch{return {ok:false,writes:0}}
  }
- return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,ensureSparseIndex});
+ return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,readVerifiedBatchLocalSummary,ensureSparseIndex});
 }
 
 return {identityBridgeAuthority,bridgeHash,bridgeManifestBytes,sparseAliasSchema,createFormalC38IdentityBridge};})();
@@ -232,6 +245,7 @@ function createC38OriginIdentityRead({source,approvedScope}={}){
 // Server-side formal consumer adapter. It accepts only a private service
 // binding with a minimal RPC method and exact signed-manifest scope. No
 // external URL, no public fetch, no voter enrollment or political authority.
+const validBatchArchiveReceipt=(a,s)=>a?.verified===true&&a.active===true&&a.permanent===true&&a.scope===C38_ARCHIVE_SCOPE&&a.namespace==='political-cid'&&a.population===TARGET&&a.registered===19176433&&a.manifest===s.sourceArchiveManifest&&a.identityRoot===s.sourceIdentityRoot&&a.catalogManifest===s.sourceCatalogManifest&&a.cutoffWorldMs===s.sourceCutoffWorldMs&&a.historicalOnly===true&&a.fence?.rule==='c38-adult-resident/2'&&a.fence.eventHighWater===0&&a.fence.birthHighWater===0&&Array.isArray(a.fence.districts)&&a.fence.districts.length===8&&a.fence.districts.every((d,i)=>d===i);
 function createC38IdentitySourceClient(binding,verifiedScope){
  if(!binding?.readIdentity||!validScope(verifiedScope))return null;
  const s=Object.freeze({...verifiedScope});
@@ -239,14 +253,15 @@ function createC38IdentitySourceClient(binding,verifiedScope){
   if(r?.domain!==DOMAIN||r.scope!==s.scope||r.archiveScope!==C38_ARCHIVE_SCOPE||r.manifestId!==s.manifestId||r.sourceArchiveManifest!==s.sourceArchiveManifest||r.sourceIdentityRoot!==s.sourceIdentityRoot||r.sourceCatalogManifest!==s.sourceCatalogManifest||r.sourceCutoffWorldMs!==s.sourceCutoffWorldMs||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false)return null;
   const row=minimize(r.row,s,r.row?.ordinal);return row&&(q.ordinal==null||row.ordinal===q.ordinal)&&(q.sourcePn==null||row.uid===q.sourcePn)?row:null;
  }catch{return null}};
- const getBatch=async ordinals=>{try{
+ const getBatch=async (ordinals,withReceipt=false)=>{try{
   const q={manifestId:s.manifestId,sourceArchiveManifest:s.sourceArchiveManifest,sourceIdentityRoot:s.sourceIdentityRoot,sourceCatalogManifest:s.sourceCatalogManifest,sourceCutoffWorldMs:s.sourceCutoffWorldMs,ordinals};
-  if(!wantedBatch(q,s)||typeof binding.readIdentityBatch!=='function')return null;
-  const r=await binding.readIdentityBatch(q);
+  if(!wantedBatch(q,s)||typeof (withReceipt?binding.readIdentityBatchVerified:binding.readIdentityBatch)!=='function')return null;
+  const r=withReceipt?await binding.readIdentityBatchVerified(q):await binding.readIdentityBatch(q);
+  if(withReceipt&&!validBatchArchiveReceipt(r?.archiveReceipt,s))return null;
   if(r?.domain!==DOMAIN||r.scope!==s.scope||r.archiveScope!==C38_ARCHIVE_SCOPE||r.manifestId!==s.manifestId||r.sourceArchiveManifest!==s.sourceArchiveManifest||r.sourceIdentityRoot!==s.sourceIdentityRoot||r.sourceCatalogManifest!==s.sourceCatalogManifest||r.sourceCutoffWorldMs!==s.sourceCutoffWorldMs||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false||!Array.isArray(r.rows)||r.rows.length!==ordinals.length)return null;
   const rows=r.rows.map((row,i)=>minimize(row,s,ordinals[i]));return rows.every(Boolean)?rows:null;
  }catch{return null}};
- return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null,readSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals):null});
+ return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null,readSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals):null,readVerifiedSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals,true):null});
 }
 
 return {C38_CATALOG_MANIFEST,ageFromC38Birth,c38BirthDate,parseC38IdentitySourceScope,createC38OriginIdentityRead,createC38IdentitySourceClient};})();
@@ -476,8 +491,11 @@ const batchIdentityReader=createFormalPopIdentityBatchReader({resolveVerifiedCon
  const bound=await readFormalC38Bridge(env);if(!bound||!env.C38_FORMAL_ORIGIN?.readIdentityBatch)return null;
  const district=bound.batchDistricts.get(q.originDistrict),m=bound.manifest;
  const valid=async()=>{const v=await bound.bridge.readVerifiedManifestSummary(identityBridgeAuthority);return !!v&&v.manifestId===bound.manifestId&&v.epochId===q.epochId&&v.epochAt===q.epochAt&&v.rangePlanHash===m.rangePlanHash&&v.allocationHash===m.allocationHash&&v.sourceIdentityRoot===m.sourceIdentityRoot&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false};
- if(!district||!await valid())return null;const allocation=bound.batchAllocation();
- return {verified:true,manifestId:bound.manifestId,baseRangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,districtRangesHash:bound.batchDistrictRangesHash,sourceIdentityRoot:m.sourceIdentityRoot,sourceCutoffWorldMs:m.sourceCutoffWorldMs,firstRangeDistrictCount:district.ranges.reduce((n,[a,b])=>n+b-a+1,0),clockWorldMs:now.worldMs,readCurrentClock:()=>readClock(env),fromFormal:allocation.fromFormal,fromSource:allocation.fromSource,readSourceBatch:bound.batchSource.readSourceBatch,recheckVerifiedSource:valid};
+ const local=await bound.bridge.readVerifiedBatchLocalSummary(identityBridgeAuthority);
+ // Only the current local pin is established here. The private verified batch
+ // call must still perform archival authorization and return its receipt.
+ if(!district||!local||local.localOnly!==true||local.archiveVerified!==false||local.manifestId!==bound.manifestId||local.epochId!==q.epochId||local.epochAt!==q.epochAt||local.rangePlanHash!==m.rangePlanHash||local.allocationHash!==m.allocationHash||local.sourceIdentityRoot!==m.sourceIdentityRoot||local.aliasOnly!==true||local.authorizesAssets!==false||local.authorizesEmployment!==false)return null;const allocation=bound.batchAllocation();
+ return {verified:true,manifestId:bound.manifestId,baseRangePlanHash:m.rangePlanHash,allocationHash:m.allocationHash,districtRangesHash:bound.batchDistrictRangesHash,sourceIdentityRoot:m.sourceIdentityRoot,sourceCutoffWorldMs:m.sourceCutoffWorldMs,firstRangeDistrictCount:district.ranges.reduce((n,[a,b])=>n+b-a+1,0),clockWorldMs:now.worldMs,readCurrentClock:()=>readClock(env),fromFormal:allocation.fromFormal,fromSource:allocation.fromSource,readSourceBatch:bound.batchSource.readVerifiedSourceBatch,recheckVerifiedSource:valid};
 }});
 const readFormalPopIdentityBatch=batchIdentityReader;
 const verifyFormalPopIdentityBatchReceipt=(batch,q,authority)=>batchIdentityReader.verify(batch,q,authority);
