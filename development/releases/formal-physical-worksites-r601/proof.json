@@ -1,0 +1,23 @@
+{
+  "priorActual": "https://github.com/gulingfeng365/xile-shop/pull/829",
+  "combined": "5b89e5700e067a0ea07e59604de301f1926c165c",
+  "native": {
+    "exit": 0,
+    "proof": "HTTP &city=0 200 formal-physical-worksites-read-v1\r\nHTTP unauthenticated 401 \r\nHTTP wrong-mode 403 \r\nHTTP POST 405 read-only\r\nHTTP duplicate 400 query\r\nHTTP private-firm-query 400 query\r\nHTTP invalid-city 400 query\r\nHTTP &city=62 200 formal-physical-worksites-read-v1\r\nPERF {\"cold\":1933.6777189999993,\"warm\":178.7988600000026}\r\nPASS exact 24-module native signed HTTP with 819-unit fixture and no writes; physical capacity/authority\r\n"
+  },
+  "chromium": {
+    "chunk_id": "8de49b",
+    "wall_time_seconds": 0.000029446,
+    "exit_code": 0,
+    "original_token_count": 96,
+    "output": "PASS 1280 800 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\nPASS 390 844 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\nPASS 320 568 national/city scope, 401 clears, delayed invalidated, duplicate sector rejected, recovery, no overflow/JS/network\n"
+  },
+  "sqlite": {
+    "chunk_id": "2880a4",
+    "wall_time_seconds": 0.283645004,
+    "exit_code": 0,
+    "original_token_count": 96,
+    "output": "✔ native snapshot and shared-role station conservation (24.321354ms)\n✔ malformed or unverified physical site fails closed, no positions invented (9.95725ms)\n✔ same native snapshot canonical + registered front, duplicate and wrong-entity fail closed (18.604246ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 68.638574\n"
+  },
+  "fixture": "Only synthetic 819-unit native HTTP output filtered to UI fields; actual D1 v4627 proof is aggregated only. Three viewport local Chromium not official website."
+}
