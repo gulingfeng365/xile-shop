@@ -1,3 +1,4 @@
+import {gateQaManufacturingWrite} from './world63-qa-manufacturing-write-gate.mjs';
 import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
 import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot-entry.mjs';
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
@@ -47,6 +48,8 @@ export function world63OwnerEntry(files){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   const qaGate=await gateQaManufacturingWrite(request,env,authorizeWorld63);
+   if(qaGate.handled&&!qaGate.allowed)return qaGate.response;
    if(url.pathname===generatedAdmissionOwnerPath)return world63GeneratedAdmissionOwner(request,env,authorizeWorld63);
    if(url.pathname===legacyNpcRegistrationPath)return world63LegacyNpcRegistration(request,env,authorizeWorld63);
    if(url.pathname===formalEncounterPath)return encounter(request,env);
