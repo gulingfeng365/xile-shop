@@ -1,17 +1,17 @@
-import {boulevard,trackScene} from './city2d-boulevard.js';
-import {ownershipLabel} from './city2d-vehicle-owner.js';
-import {fleet} from './city2d-fleet.js';
-import {region,simulate} from './city2d-region.js';
-import {expand} from './city2d-roam.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
-import {streetStops} from './city2d-geometry.js';
-import {streetTop,national} from './city2d-grid.js';
-import {installation} from './city2d-junction.js';
-import {signalPhase,streetSurface,junctionLights,pedestrianRoadPlace,streetZebraOffset,streetLightPoints,drawStreetLight} from './city2d-streets.js';
-import {createAmbientMotion} from './city2d-ambient-motion.js';
-import {stationaryRoadOverlap,roadVehicleContact,replayRoadLevel,drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js';
-import {clearDriveHull,sweptDriveGround} from './city2d-drive-ground.js';
-import {wards} from './city2d-atlas.js';
-import {cityNames} from './city2d-cities.js';
+import {boulevard,trackScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {ownershipLabel} from './city2d-vehicle-owner.js?v=w63-r312';
+import {fleet} from './city2d-fleet.js?v=w63owner2-r149-pr71';
+import {region,simulate} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {expand} from './city2d-roam.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1';
+import {streetStops} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {streetTop,national} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {installation} from './city2d-junction.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {signalPhase,streetSurface,junctionLights,pedestrianRoadPlace,streetZebraOffset,streetLightPoints,drawStreetLight} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {createAmbientMotion} from './city2d-ambient-motion.js?v=w63-r319-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {stationaryRoadOverlap,roadVehicleContact,replayRoadLevel,drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js?v=w63-r318-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {clearDriveHull,sweptDriveGround} from './city2d-drive-ground.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {wards} from './city2d-atlas.js?v=w63owner2-r149-pr71';
+import {cityNames} from './city2d-cities.js?v=w63owner2-r149-pr71';
 
 // One walker, one surveyed crossing. Launch on a parallel green and
 // finish a crossing already started, even after the light changes.

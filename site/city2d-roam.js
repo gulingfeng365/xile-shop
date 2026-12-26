@@ -1,30 +1,30 @@
-import {mountVerifiedRuralParcel,shouldRetryRuralParcel} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1';
+import {mountVerifiedRuralParcel,shouldRetryRuralParcel} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1';
 import {mountVerifiedRuralFeederHousing} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1';
-import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js';
-import {cartBay} from './city2d-market.js';
-import {coreStops,blocker} from './city2d-geometry.js';
-import {workLayer,replacePlots} from './city2d-works.js';
-import {landmarks} from './city2d-institutions.js';
-import {sites,structure,byDoor,builds} from './city2d-development.js';
-import {assignedLandscape} from './city2d-landscape.js';
-import {countryside,urbanFootprint,project} from './city2d-nation.js';
-import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js';
-import {capitals,expansion,regionStyle,reserveAt} from './city2d-cities.js';
-import {schoolSites} from './city2d-schools.js';
-import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js';
-import {planRoads,prepareRoad} from './city2d-network.js';
-import {skyline} from './city2d-towers.js';
-import {corridor,shapeAvenue} from './city2d-corridors.js';
-import {post} from './city2d-service.js';
-import {areaAt,districtPlan} from './city2d-atlas.js';
-import {mountVerifiedDistrictInfill} from './city2d-district-infill.js';
+import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {cartBay} from './city2d-market.js?v=w63owner2-r149-pr71';
+import {coreStops,blocker} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {workLayer,replacePlots} from './city2d-works.js?v=w63owner2-r149-pr71';
+import {landmarks} from './city2d-institutions.js?v=w63owner2-r149-pr71';
+import {sites,structure,byDoor,builds} from './city2d-development.js?v=w63owner2-r149-pr71';
+import {assignedLandscape} from './city2d-landscape.js?v=w63owner2-r149-pr71';
+import {countryside,urbanFootprint,project} from './city2d-nation.js?v=w63owner2-r149-pr71';
+import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {capitals,expansion,regionStyle,reserveAt} from './city2d-cities.js?v=w63owner2-r149-pr71';
+import {schoolSites} from './city2d-schools.js?v=w63owner2-r149-pr71';
+import {terminalAt,stationDoors,railPlantings} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {planRoads,prepareRoad} from './city2d-network.js?v=w63owner2-r149-pr71';
+import {skyline} from './city2d-towers.js?v=w63owner2-r149-pr71';
+import {corridor,shapeAvenue} from './city2d-corridors.js?v=w63owner2-r149-pr71';
+import {post} from './city2d-service.js?v=w63owner2-r149-pr71';
+import {areaAt,districtPlan} from './city2d-atlas.js?v=w63owner2-r149-pr71';
+import {mountVerifiedDistrictInfill} from './city2d-district-infill.js?v=districtInfill692-8e069f14';
 import {mountVerifiedRuralHousing} from './city2d-rural-housing-mount.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {markVerifiedExistingRuralHousing} from './city2d-rural-existing.js?v=rural-layout-ruralIndependent572v1';
-import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
-import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
+import {layouts,towns,industries,address,frontage} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 // A permanent address is independent of exploration order and cache eviction.
-import {across,deep,north,speed,blockKey,blockCoords,legacyBlock} from './city2d-grid.js';
+import {across,deep,north,speed,blockKey,blockCoords,legacyBlock} from './city2d-grid.js?v=w63owner2-r149-pr71';
 export {across,deep,north,speed};
 export const districts=[
   ['银杏路',0,0,'urban','银杏路站'],
@@ -80,7 +80,7 @@ layouts.forEach((blocks,city)=>blocks.forEach(([i,j],n)=>{
  const portBasin=national&&city===1&&i===capitals[1].i&&j===capitals[1].j;
  neighborhoods.set(i+','+j,{city,n,bend,pond:national&&city===2&&n===5,portBasin,cover:national?(n+city)%4:undefined})
 }));
-import {pairs} from './city2d-rail-land.js';
+import {pairs} from './city2d-rail-land.js?v=w63owner2-r149-pr71';
 const relocation=new Map();
 if(!national)for(const [a,b,flags] of pairs){relocation.set(a,[b,flags>>1]);relocation.set(b,[a,flags&1])}
 // R296. Surveyed passenger curbs keep their existing frontage except for
