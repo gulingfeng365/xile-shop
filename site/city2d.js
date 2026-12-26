@@ -1,3 +1,4 @@
+import {createFormalLocalSceneOverlay} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v1';
 import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js';
 import {previousService,previousLines} from './city2d-apricot-previous.js';
 import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js';
@@ -165,6 +166,7 @@ import {region,simulate,services,width,height,column,row,originY} from './city2d
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
 import {crosstown} from './city2d-crosstown.js';
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
+const formalLocalScene=createFormalLocalSceneOverlay();
 const transportStops=world63OwnerPlay&&national?new Map(baseTransportStops):baseTransportStops;
 const coastPilotEnabled=world63OwnerPlay&&document.body.hasAttribute('data-world63-coast-pilot');
 let coastService=null,coastRide=null,coastRendered=null;
@@ -2911,6 +2913,27 @@ function draw(t){
    };
    actors.push({x:p.x,y:p.y,draw:drawPerson})
   }
+  // Registered identity, model-planned visual position only. Never joins the
+  // interactive crowd, collision shapes, target subjects, witnesses or duties.
+  const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&society?.live()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
+   actorScope:society?.visualReturnScope(),cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),x,y,topology:world.busGroundRevision?.()});
+  let formalVisualCount=0;
+  for(const q of registeredScene){
+   const tile=world.at(q.x,q.y);
+   if(!tile||!walkable(q.x,q.y,0)||pedestrianRoadPlace(tile,q.x,q.y)==='road'||Math.hypot(q.x-x,q.y-y)<25||
+    crowd.some(p=>Math.hypot(q.x-p.x,q.y-p.y)<20)||players.some(p=>Math.hypot(q.x-p.x,q.y-p.y)<20))continue;
+   const sx=cam.sx+((q.x-x)*Math.cos(cam.a)-(q.y-y)*Math.sin(cam.a))*scale;
+   const sy=cam.sy+((q.x-x)*Math.sin(cam.a)+(q.y-y)*Math.cos(cam.a))*scale*cam.pitch;
+   if(sx< -70*scale||sx>w+70*scale||sy< -10*scale||sy>h+80*scale)continue;
+   formalVisualCount++;
+   actors.push({x:q.x,y:q.y,draw:()=>{
+    figure(ctx,q.x,q.y,q.color||'#617e72',q.step||0,false,q.dir,q);
+    ctx.save();ctx.translate(q.x,q.y);stand(ctx);ctx.fillStyle='#345346';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+    ctx.fillText('日程推演 · '+q.ordinal,0,-47);ctx.restore()
+   }});
+  }
+  canvas.dataset.formalLocalSceneCount=String(formalVisualCount);
+  canvas.dataset.formalLocalScenePlans=String(formalLocalScene.status().plans);
   canvas.dataset.people=visiblePeople;
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;
