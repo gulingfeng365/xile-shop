@@ -1,7 +1,7 @@
 // Opt-in, protected official-world motion interaction control. The ordinary
 // map never supplies coordinates or target CIDs to the server. All displayed
 // positions come from the authoritative owner receipt; only tested role sees it.
-const endpoint='/api/world/world63/formal-encounter';
+const endpoint='/api/world/world63/society/formal-encounter';
 const requestOptions={credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}};
 const labels={north:'北 ↑',south:'南 ↓',west:'西 ←',east:'东 →'};
 const S=x=>typeof x==='string'&&x.length>0,point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);
@@ -29,7 +29,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=fetc
  for(const item of [...near,...candidates]){if(!Number.isSafeInteger(item.ordinal))continue;const option=el('option',(item.formalPresence?'正式在场 · ':'合法场景候选 · ')+item.ordinal);option.value=String(item.ordinal);select.append(option)}
  target=[...near,...candidates].some(x=>x.ordinal===current)?current:null;select.value=target==null?'':String(target);
  const available=approved&&dialog.open&&!doc.hidden&&!busy&&!pending;retry.hidden=!pending;retry.disabled=!pending||busy||doc.hidden||!dialog.open;start.disabled=!available||!!p;
- for(const [,b] of directions)b.disabled=!available||!p;hold.disabled=!available||!p;select.disabled=!available||!p;place.disabled=!available||!candidates.some(x=>x.ordinal===target);
+ for(const [d,b] of directions)b.disabled=!p||!approved||!dialog.open||doc.hidden||!!pending||busy&&held!==d;hold.disabled=!available||!p;select.disabled=!available||!p;place.disabled=!available||!candidates.some(x=>x.ordinal===target);
  const resident=near.find(x=>x.ordinal===target);greet.disabled=!available||!resident||!p||Math.hypot(p.position[0]-resident.position[0],p.position[1]-resident.position[1])>72;refresh.disabled=!available;
  }
  async function load(){
