@@ -1,6 +1,6 @@
 import {coreX,coreY,national} from './city2d-grid.js';
 import {localJob} from './city2d-cities.js';
-import {visitor,visitorAt,passers} from './city2d-footfall.js?v=rural-layout-ruralIndependent572v1';
+import {visitor,visitorAt,passers} from './city2d-footfall.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {pastime} from './city2d-leisure.js';
 import {appearance,uniforms} from './city2d-crowd.js';
 // Positions are sampled from world time. The server and renderer use the same

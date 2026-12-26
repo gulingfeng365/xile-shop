@@ -1,4 +1,4 @@
-import {candidateRuralHouseTile} from './city2d-rural-housing.js';
+import {candidateRuralHouseTile} from './city2d-rural-housing.js?v=rural-feeder-typed-ruralFeederTyped595v1';
 import {districtAtKm} from './city2d-district-infill-geography.js';
 import {ruralHousingSites,ruralHousingFootprints} from './city2d-rural-housing-manifest.js';
 const index=new Map(ruralHousingSites.map(s=>[s.key,s]));

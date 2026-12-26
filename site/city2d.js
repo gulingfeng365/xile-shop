@@ -73,7 +73,7 @@ import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGa
 import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js';
-import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=rural-layout-ruralIndependent572v1';
+import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
@@ -118,7 +118,7 @@ import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {address,frontage,counters,industries as products} from './city2d-jobs.js';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js';
-import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71-ruralIndependent572v1';
+import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71-ruralIndependent572v1-ruralFeederTyped595v1';
 import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -155,8 +155,8 @@ function refreshMeetings(projects){
  applyMeetings();
  if(!indoor()){destinations();refresh()}
 }
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71-ruralIndependent572v1';
-import {makeRuralInteriorView} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1';
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71-ruralIndependent572v1-ruralFeederTyped595v1';
+import {makeRuralInteriorView} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
 const witnesses=observers();
@@ -1051,8 +1051,18 @@ function interact(preferStall=false){
     if(!entry||!door||Math.hypot(entry[0]-door[0],entry[1]-door[1])>45||!walkable(...entry,0)||pedestrianRoadPlace(world.at(...entry),...entry)!==null){tell('原住宅出口目前受阻，请稍后再试。');return}
     clearInput();[x,y]=entry;locationId='street';floor=1;roomArt=null;ruralInterior=null;delete canvas.dataset.floor;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;destinations();refresh();tell('已返回原民居门口。');rememberStreetView(true);return
    }
-   if(k?.startsWith('rural-bed-')){tell('独立床位存在；本民居尚未完成正式入住登记，不可在此登记休息或取得产权。');return}
-   if(k==='rural-bedroom'||k==='rural-table'){tell('民居实际房间和设施；尚未完成正式入住登记。');return}
+   if(k==='rural-stairs-up'||k==='rural-stairs-down'){
+    const lot=world.venues.get(ruralInterior.door),delta=k==='rural-stairs-up'?1:-1,n=floor+delta;
+    if(lot?.ruralHousingProfile!=='spacious'||!lot.residentialRegistrationPending||n<1||n>lot.levels||!room[k]||Math.hypot(x-room[k][0],y-room[k][1])>42){tell('请先走到本层楼梯。');return}
+    const view=makeRuralInteriorView(lot,n),opposite=delta>0?'rural-stairs-down':'rural-stairs-up',landing=view?.stops[opposite]?.slice(0,2);
+    if(!view||!landing||!view.canWalk(...landing)){tell('楼梯落脚点暂不可通行。');return}
+    clearInput();floor=n;room=view.stops;roomArt=view.art;ruralInterior={...ruralInterior,room,view};[x,y]=landing;
+    for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+    canvas.dataset.floor=n;canvas.dataset.ruralBeds=view.plan.wholeHouseCapacity??view.plan.sleepingCapacity;canvas.dataset.ruralRooms=view.plan.roomCount;
+    destinations();refresh();lastPaint='';tell('已走过民居楼梯 · 第 '+n+' 层 · 本层 '+view.plan.sleepingCapacity+' 个实际床位');rememberStreetView(true);return
+   }
+      if(k?.startsWith('rural-bed-')){tell('独立床位存在；本民居尚未完成正式入住登记，不可在此登记休息或取得产权。');return}
+   if(k?.startsWith('rural-bedroom')||k==='rural-table'){tell('民居实际房间和设施；尚未完成正式入住登记。');return}
    return
   }
   if(localService&&(preferStall===true||preferStall?.currentTarget===$('action')||!nearbyPerson)){
@@ -4434,7 +4444,7 @@ function enterFloor(lot,n){
    const entry=[x,y];officialHomeBuild=rentalEntryFoot=null;floor=1;room=view.stops;roomArt=view.art;
    ruralInterior={room,view,entry,door:lot.plotId};locationId=lot.plotId;[x,y]=room.exit;
    locNames[lot.plotId]=lot.name;for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
-   canvas.dataset.floor=1;canvas.dataset.ruralBeds=view.plan.sleepingCapacity;canvas.dataset.ruralRooms=view.plan.roomCount;
+   canvas.dataset.floor=1;canvas.dataset.ruralBeds=view.plan.wholeHouseCapacity??view.plan.sleepingCapacity;canvas.dataset.ruralRooms=view.plan.roomCount;
    destinations();refresh();lastPaint='';tell('独立民居 · '+view.plan.sleepingCapacity+'个实际床位 · 尚未完成正式入住登记');rememberStreetView(true);return
   }
   ruralInterior=null;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;
@@ -5222,7 +5232,7 @@ function fillRoadGuide(){
  }));
  if(!world63OwnerPlay)box.append(button('路口车流演练',async()=>{
   try{
-   const {openRoadView}=await import('./city2d-road-view.js?v=rural-layout-ruralIndependent572v1');
+   const {openRoadView}=await import('./city2d-road-view.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1');
    if($('travel').open)openRoadView(city)
   }catch{tell('路口演练未能加载，请稍后重试。')}
  }));

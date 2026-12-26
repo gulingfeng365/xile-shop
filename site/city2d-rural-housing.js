@@ -1,3 +1,4 @@
+import {ruralInteriorPlan} from './city2d-rural-interior.js?v=rural-feeder-typed-ruralFeederTyped595v1';
 // Read-only rural physical housing candidate. No ownership, tenancy or allocation writes.
 import {blockKey,national} from './city2d-grid.js';
 import {project,inland,roadTier} from './city2d-nation.js';
@@ -6,6 +7,7 @@ import {onRoad,pedestrianRoadPlace} from './city2d-streets.js';
 import {driveSurface} from './city2d-drive-ground.js';
 import {residentialUnits} from './city2d-residential-units.js';
 const kinds=new Set(['village','hamlet','dispersed']);
+export const ruralHousingProfiles=Object.freeze({compact:Object.freeze({w:144,depth:132,h:85,levels:1}),family:Object.freeze({w:192,depth:160,h:94,levels:1}),spacious:Object.freeze({w:192,depth:160,h:148,levels:2})});
 const overlap=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const points=([x,y,w,h])=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
@@ -22,9 +24,10 @@ export function candidateRuralHouseTile(original,spec,base,pointWithin){
  const safe=p=>view.at(...p)===t&&exact(...p)&&pedestrianRoadPlace(t,...p)===null&&!onRoad(t,...p)&&!blocker('street',...p,view,true);
  const segment=(a,b)=>{const n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/2));for(let j=0;j<=n;j++)if(!safe([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]))return false;return true};
  const receipts=[];
+ const profile=spec.profile==null?null:ruralHousingProfiles[spec.profile];if(spec.profile!=null&&!profile)return null;
  for(const [slot,old] of original.lots.entries()){
   if(!/^road-\d+$/.test(old.plotId)||old.plotId!=='road-'+(original.key*4+slot)||base.venues.has(old.plotId))continue;
-  const l={...old,w:112,footprint:104,h:85,levels:1,units:1,use:'residential',name:spec.name+'·地籍'+original.key+'-'+(slot+1)+'号民居',terrain:old.terrain};
+  const l={...old,w:profile?.w??112,footprint:profile?.depth??104,h:profile?.h??85,levels:profile?.levels??1,units:1,use:'residential',name:spec.name+'·地籍'+original.key+'-'+(slot+1)+'号民居',terrain:old.terrain};
   const box=[l.u-l.w/2-9,l.v-l.footprint,l.w+18,l.footprint+7];
   if(box[0]<18||box[1]<18||box[0]+box[2]>822||box[1]+box[3]>542+t.dy||!points(box).every(p=>exact(...localPoint(p)))||t.boxes.some(b=>overlap(box,b))||t.streetLights?.some(q=>overlap(box,q.base)))continue;
   let valid=true;for(let u=box[0];u<=box[0]+box[2];u+=6)for(let v=box[1];v<=box[1]+box[3];v+=6)if(onRoad(t,t.x+u,t.y+v))valid=false;
@@ -38,10 +41,10 @@ export function candidateRuralHouseTile(original,spec,base,pointWithin){
    result={f,a,b};break
   }
   if(!result){t.boxes.pop();continue}
-  l.facing=result.f;l.ruralSettlement=spec.source;l.verifiedApproach=result.b;l.residentialRegistrationPending=true;l.ruralSleepingCapacity=Number(l.plotId.slice(5))%2?2:1;l.ruralRoomCount=2;
+  l.facing=result.f;l.ruralSettlement=spec.source;l.verifiedApproach=result.b;l.residentialRegistrationPending=true;l.ruralSleepingCapacity=Number(l.plotId.slice(5))%2?2:1;l.ruralRoomCount=2;if(profile){l.ruralHousingProfile=spec.profile;l.ruralFootprintM2=l.w*l.footprint/576;l.ruralGrossAreaM2=l.ruralFootprintM2*l.levels;l.ruralHouseholdFloors=Array.from({length:l.levels},(_,i)=>i+1);const plans=l.ruralHouseholdFloors.map(f=>ruralInteriorPlan(l,f));if(plans.some(p=>!p)){t.boxes.pop();continue}l.ruralSleepingCapacity=plans.reduce((n,p)=>n+p.sleepingCapacity,0);l.ruralRoomCount=plans.reduce((n,p)=>n+p.roomCount,0);l.ruralCapacityPendingInteriorVerification=false;}
   t.lots[slot]=l;t.stops[l.plotId]=[...result.a,l.name,'进入'+l.name,[t.x+box[0],t.y+box[1],box[2],box[3]]];
   const units=[...residentialUnits(l)];if(units.length!==1||units[0].room!=='101')throw Error('invalid independent rural house');
-  receipts.push({door:l.plotId,home:units[0].home,floor:1,room:'101',doorPoint:result.a,landing:result.b,footprint:points(box).map(localPoint),kind:spec.kind,settlement:spec.source,district:spec.district,name:l.name});
+  receipts.push({door:l.plotId,home:units[0].home,floor:1,room:'101',doorPoint:result.a,landing:result.b,footprint:points(box).map(localPoint),kind:spec.kind,settlement:spec.source,district:spec.district,name:l.name,...(profile?{profile:spec.profile,footprintM2:l.ruralFootprintM2,grossAreaM2:l.ruralGrossAreaM2,storeys:l.levels,oneHouseholdAllFloors:true,actualBedPlaces:l.ruralSleepingCapacity,actualRooms:l.ruralRoomCount}: {})});
  }
  if(!receipts.length)return null;
  // Keep country road shape/rules and old stops intact, no magic paved roads.
