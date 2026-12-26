@@ -1,3 +1,4 @@
+import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
 import {settleHome} from './home-market.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {noteWorld63EnterpriseGrowth} from './world63-life-growth-admission.mjs';
@@ -474,7 +475,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   const npc=s.npcs[a.resident];npc.energy=Math.min(100,(npc.energy??70)+20);
   message='一起吃了顿饭，交情 '+bond.trust;break
  }
- case 'works':[delta,message]=worksOrder(s,p,a,spot,check);break;
+ case 'works':if(municipalAction(a)){check(formalWorld63,'市政正式办件只能在全国正式世界使用');[delta,message]=municipalFormalAct(s,id,a,spot,check)}else [delta,message]=worksOrder(s,p,a,spot,check);break;
  case 'produce':[delta,message]=farmAction(a)?farmTrade(s,p,a,spot,check):produceTrade(s,p,a,spot,check);break;
  case 'farmTrial':[delta,message]=fieldTrial(s,p,a,spot,check);break;
  case 'association':[delta,message]=associations(s,id,a,spot,check);break;
@@ -740,7 +741,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
+ const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan={...car,...(car.waterIncident?{waterIncident:publicVehicleIncident(car.waterIncident,worldMs)}:{})}}
  if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
  if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);

@@ -9,6 +9,7 @@ import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
 import {farmPanel} from './city2d-farm-panel.js';
+import {municipalPanel} from './city2d-municipal-panel.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js';
@@ -355,6 +356,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(document.hidden){resetPersonalView();if(dialog.open&&tab===3)render()}
   });
  }
+ let municipalDutySnapshot=null;
  let currentListing=null;
  function clearListing(){
   currentListing?.node.remove();
@@ -362,6 +364,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function resetPersonalView(){
   clearListing();
+  municipalDutySnapshot=null;
   journal?.reset();
   officialShelf={state:'idle'};
   body.querySelector('[data-personal-shelf]')?.remove();
@@ -504,6 +507,19 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ async function loadMunicipalDuty(selectedCity,scope){
+  if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
+  const ticket={city:selectedCity,scope,state:'loading',report:municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot.report:null};
+  municipalDutySnapshot=ticket;render();
+  try{
+   const response=await fetch(endpoint+'?feed=municipal-duty&city='+encodeURIComponent(selectedCity),{credentials:'same-origin',cache:'no-store',headers:occupationHeaders,signal:AbortSignal.timeout(8000)});
+   const body=await response.json();
+   if(municipalDutySnapshot!==ticket)return;
+   if(!response.ok||body?.municipalDutyCoverage?.city!==selectedCity){ticket.state='error';ticket.report=null;}
+   else{ticket.state='ready';ticket.report=body.municipalDutyCoverage;}
+  }catch{if(municipalDutySnapshot===ticket){ticket.state='error';ticket.report=null}}
+  if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
+ }
  function render(){
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
@@ -1177,6 +1193,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }));
    else button(r,'前往'+s.place,()=>visit(city,sector));
    if(tab===1){
+    if(world63OwnerPlay&&sector===0){
+     const snap=data,scope=visualReturnScope,selectedCity=city,current=()=>data===snap&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden&&!busy;
+     const saved=municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot:null;
+     if(municipalPanel({data:snap,city:selectedCity,scope,card,el,button,sync,visit,current,dutyCoverage:saved,refreshDutyCoverage:()=>loadMunicipalDuty(selectedCity,scope)})&&!saved&&scope)
+      queueMicrotask(()=>{if(current()&&!(municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope))void loadMunicipalDuty(selectedCity,scope)});
+    }
     s.jobs.forEach((_,i)=>{
      const j=jobAt(f,i);
      const mine=me.firm===firm&&me.role===i,occupied=f.staff.includes(i);
