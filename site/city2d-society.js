@@ -141,18 +141,39 @@ function appendFormalEconomicPressure(host,{city,cityName,endpoint,active,indust
    status.textContent='正式处理版本 '+fmt(v.worldVersion)+' · '+date(v.processedWorldMs);
    make(report,'h4','人口来源（全国）');
    line(report,'历史来源人口',v.history.population);line(report,'历史名册合资格人数，不代表当前登记',v.history.historicalEligible);
-   line(report,'当前已准入的源身份范围',v.admitted.population);make(report,'p','以上范围重叠，不能相加。');
-   make(report,'small','源年龄为 '+date(v.admitted.ageAsOfWorldMs)+' 快照，不代表今天存活、就学或在职。');
+   const admission=v.admitted,cityRange=v.selectedCity.admissionRange;
+   if(!Number.isSafeInteger(admission?.registeredRangePopulation)||admission.registeredRangePopulation!==admission.firstBatchPopulation+admission.appendRangePopulation||admission.population!==admission.activeRangePopulation||!cityRange||cityRange.activeRangePopulation!==v.selectedCity.admittedPopulation)throw Error('unverified unified range');
+   line(report,'全国正式准入总范围（含保留）',admission.registeredRangePopulation);
+   line(report,'其中原首批范围',admission.firstBatchPopulation);line(report,'其中追加正式范围',admission.appendRangePopulation);
+   line(report,'当前允许新物化范围',admission.activeRangePopulation);line(report,'原首批实际物化',admission.firstRangeMaterializedRows);line(report,'新增范围实际物化',admission.appendMaterializedRows);
+   make(report,'p','历史范围和正式准入范围重叠，不能相加。准入并不证明实际存活、任职或消费。'+(admission.appendRevoked?'追加范围已暂停新物化，历史身份和已有状态仍保留。':''));
+   make(report,'small','原首批源年龄快照：'+date(admission.firstBatchAgeSnapshot?.asOfWorldMs)+'，仅限原首批；全国当前年龄与实际存活未知。');
    const nationwide=make(report,'details');make(nationwide,'summary','全国12行业现有单位与库存');const nationalList=make(nationwide,'ul');for(const row of v.actualIndustryCapacity||[])make(nationalList,'li',(industries[row.sector]?.name??'行业 '+row.sector)+' · 单位 '+fmt(row.units)+' · 营业 '+fmt(row.openUnits)+' · 库存 '+fmt(row.openStock));
    make(report,'h4',cityName+' · 源人口与实际供应');
-   line(report,'本城历史人口',v.selectedCity.population);line(report,'本城已准入范围',v.selectedCity.admittedPopulation);
+   line(report,'本城历史人口',v.selectedCity.population);line(report,'本城正式准入总范围（含保留）',cityRange.registeredRangePopulation);line(report,'本城原首批',cityRange.firstBatchPopulation);line(report,'本城追加范围',cityRange.appendRangePopulation);line(report,'本城当前允许新物化范围',cityRange.activeRangePopulation);line(report,'本城实际物化（首批及追加）',cityRange.firstRangeMaterializedRows+cityRange.appendMaterializedRows);
    const ageNames=['0–5岁','6–11岁','12–14岁','15–17岁','18–22岁','23–59岁','60岁以上'];
-   const ages=make(report,'ul');(v.selectedCityAgeSnapshot?.bands||[]).slice(0,7).forEach((n,i)=>make(ages,'li',ageNames[i]+' '+fmt(n)));
+   make(report,'small','本城历史档案年龄（'+date(v.selectedCityHistoricalAgeBands?.asOfWorldMs)+'），不是当前年龄。');
+   const ages=make(report,'ul');(v.selectedCityHistoricalAgeBands?.bands||[]).slice(0,7).forEach((n,i)=>make(ages,'li',ageNames[i]+' '+fmt(n)));
+   const districts=make(report,'details');make(districts,'summary','本城分区正式准入与物化');const districtList=make(districts,'ul');
+   for(const row of v.selectedCityDistrictRanges||[])make(districtList,'li',row.originDistrict+' · 正式范围 '+fmt(row.registeredRangePopulation)+'（首批 '+fmt(row.firstBatchPopulation)+'、追加 '+fmt(row.appendRangePopulation)+'）· 当前开放 '+fmt(row.activeRangePopulation)+' · 实际物化 '+fmt(row.firstRangeMaterializedRows+row.appendMaterializedRows));
    const list=make(report,'ul');for(const row of v.selectedCity.actualUnits){let name=industries[row.sector]?.name??industries[row.sector]?.title??'行业 '+row.sector;make(list,'li',name+' · 已有单位 '+fmt(row.units)+' · 营业 '+fmt(row.openUnits)+' · 开放库存 '+fmt(row.openStock)+' · 招聘中的单位 '+fmt(row.hiringUnits)+'（不等于空缺岗位）')}
    make(report,'h4','情景推演（不是实际需求或交易）');
    const c=v.selectedCity.scenarios.currentAdmitted,n=v.nationalScenario;
-   line(report,'全国已准入人口假设消费量',n.admittedMeals);line(report,'本城已准入人口假设消费量',c.mealDemandUnits);line(report,'本城现有普通餐库存',c.mealStockFloor);line(report,'本城情景缺口',c.unmetScenarioMeals);
-   make(report,'p','实际空缺、核实在职人数、可承诺工资预算、购买力及实际销售：尚无权威统计。未创建岗位、发放工资、预留库存或产生交易。');
+   line(report,'全国当前开放范围假设消费量',n.admittedMeals);line(report,'全国原首批假设消费量',n.firstBatchMeals);line(report,'全国当前开放追加范围假设消费量',n.activeAppendMeals);
+   line(report,'本城当前开放范围假设消费量',c.mealDemandUnits);line(report,'本城当前正式总范围（含保留）假设消费量',v.selectedCity.scenarios.registeredRange?.mealDemandUnits);
+   line(report,'本城现有营养餐库存',c.mealStockFloor);line(report,'本城当前开放范围情景缺口',c.unmetScenarioMeals);
+   line(report,'本城原首批情景缺口',v.selectedCity.scenarios.firstBatch?.unmetScenarioMeals);line(report,'本城追加开放范围情景缺口',v.selectedCity.scenarios.activeAppend?.unmetScenarioMeals);
+   make(report,'small','各情景均单独与相同的真实库存比较，缺口不能相加；未预留库存，也不是实际销量。');
+   const trades=v.recordedTradeEvidence;
+   if(trades?.scope==='existing-committed-actor-trade-receipts-since-epoch-v1'&&trades.currency==='联邦币'){
+    make(report,'h4','实际已提交交易凭证（有限口径，自现行世界纪元）');
+    for(const [kind,label] of [['shop-purchase','普通商店购买'],['market-purchase','菜场购买'],['farm-seed-purchase','农场种苗购买'],['farm-delivery-sale','农场作物收购']]){
+     const all=trades.national?.[kind],local=trades.selectedCity?.[kind];if(!all||!local)continue;
+     make(report,'p',label+'：全国 '+fmt(all.receipts)+' 笔 · '+fmt(all.amount)+' 联邦币；本城 '+fmt(local.receipts)+' 笔 · '+fmt(local.amount)+' 联邦币');
+    }
+    make(report,'small','仅包含已提交且金额核对一致的这四类角色请求凭证；不包含所有NPC内部交易，也不证明实际消费、企业总销量、利润。');
+   }
+   make(report,'p','全国实际空缺、在职人数、可承诺工资预算、实际购买力、全量销售与消费：尚无权威统计。未创建岗位、发放工资、预留库存或产生交易。');
   }catch{if(seq===token&&active()&&detail.open&&detail.isConnected)status.textContent='正式人口或库存资料暂不可核实，未用虚构数据替代。';}
   finally{if(seq===token)btn.disabled=false;}
  }
