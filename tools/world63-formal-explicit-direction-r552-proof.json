@@ -80,7 +80,13 @@
     "secondStatementRollback": true,
     "sameMillisecondRollback": true,
     "topologyRaceRollback": true,
-    "productionWrites": 0
+    "productionWrites": 0,
+    "additionalPass": {
+      "blockedRouteDenied": true,
+      "clientCoordsDenied": true,
+      "concurrentGenerationChangeDenied": true
+    },
+    "passed": 2
   },
   "websiteAcceptance": "pending root actual QA2 directional click and greeting after deployment"
 }
