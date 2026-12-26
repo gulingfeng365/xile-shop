@@ -23,16 +23,19 @@ const supplyValid=r=>n(r.city,0,62)&&n(r.sector,0,11)&&n(r.units)&&n(r.openUnits
 // The same SQLite SELECT reads head/epoch and aggregates existing city/sector
 // employer records. Cash is not considered committed payroll budget. We do not
 // join person IDs, reproduce existing private books, or estimate vacant posts.
-export async function readFormalEconomicCapacity(db,s,authority){
- if(authority!==economyPressureAuthority||!scopeValid(s)||!db?.prepare)return null;
- try{const {results}=await db.prepare(`WITH head AS (SELECT version,json_extract(body,'$.format') format,json_extract(body,'$.now') worldMs FROM society_world WHERE singleton=1),
+const CAPACITY_SQL=`WITH head AS (SELECT version,json_extract(body,'$.format') format,json_extract(body,'$.now') worldMs FROM society_world WHERE singleton=1),
  epoch AS (SELECT request_id epochId,world_ms epochAt FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1),
  f AS (SELECT json_extract(body,'$.city') city,json_extract(body,'$.sector') sector,json_extract(body,'$.open') opened,coalesce(json_extract(body,'$.sealed'),0) sealed,json_extract(body,'$.hiring') hiring,json_extract(body,'$.stock') stock,json_array_length(body,'$.staff') staff,json_extract(body,'$.branches') branches,CASE WHEN json_type(body,'$.city')='integer' AND json_type(body,'$.sector')='integer' AND json_type(body,'$.open') IN ('true','false') AND json_type(body,'$.hiring') IN ('true','false') AND json_type(body,'$.stock')='integer' AND json_extract(body,'$.stock')>=0 AND json_type(body,'$.staff')='array' AND json_type(body,'$.branches')='integer' AND json_extract(body,'$.branches')>=1 THEN 0 ELSE 1 END invalid FROM society_entities WHERE kind='firms')
  SELECT city,sector,count(*) units,sum(CASE WHEN opened=1 AND sealed=0 THEN 1 ELSE 0 END) openUnits,sum(CASE WHEN opened=1 AND sealed=0 AND hiring=1 THEN 1 ELSE 0 END) hiringUnits,sum(CASE WHEN opened=1 AND sealed=0 THEN stock ELSE 0 END) openStock,sum(coalesce(staff,0)) formalStaffRows,sum(coalesce(branches,0)) branches,sum(invalid) invalidUnits,head.version,head.worldMs,epoch.epochId,epoch.epochAt
- FROM f CROSS JOIN head CROSS JOIN epoch WHERE head.format=2 AND head.version=? AND epoch.epochId=? AND epoch.epochAt=? GROUP BY city,sector ORDER BY city,sector`).bind(s.worldVersion,s.epochId,s.epochAt).all();
+ FROM f CROSS JOIN head CROSS JOIN epoch WHERE head.format=2 AND head.version=? AND epoch.epochId=? AND epoch.epochAt=? GROUP BY city,sector ORDER BY city,sector`;
+function normalizeEconomicCapacityRows(results,s){
   if(!Array.isArray(results)||results.length!==756||results.some((r,i)=>!supplyValid(r)||r.city!==Math.floor(i/12)||r.sector!==i%12||r.version!==s.worldVersion||r.epochId!==s.epochId||r.epochAt!==s.epochAt||r.invalidUnits!==0||!n(r.worldMs)||r.worldMs!==results[0].worldMs))return null;
   return {scope:DOMAIN,verified:true,...s,source:'existing-formal-society-entities',worldMs:results[0].worldMs,rows:results.map(({city,sector,units,openUnits,hiringUnits,openStock,formalStaffRows,branches,version})=>({city,sector,units,openUnits,hiringUnits,openStock,formalStaffRows,branches,version})),actualVacancies:null,approvedPayroll:null,...zero};
- }catch{return null}
+
+}
+export async function readFormalEconomicCapacity(db,s,authority){
+ if(authority!==economyPressureAuthority||!scopeValid(s)||!db?.prepare)return null;
+ try{const {results}=await db.prepare(CAPACITY_SQL).bind(s.worldVersion,s.epochId,s.epochAt).all();return normalizeEconomicCapacityRows(results,s)}catch{return null}
 }
 function chainPressure(persons,supply,unitsPerPerson){
  // Deliberately labeled demand scenario, not sale or real consumption. The
@@ -76,10 +79,7 @@ function withRange(stats,range){
 // Public aggregate of a narrowly documented subset of existing actor-command
 // receipts. Price/delta and quantity cross-checks exclude unpaid/replayed or
 // skipped actions. This is not a national sales/consumption ledger.
-export async function readFormalRecordedTradeReceipts(db,s,authority){
- if(authority!==economyPressureAuthority||!scopeValid(s)||!db?.prepare)return null;
- try{
-  const {results}=await db.prepare(`WITH h AS(SELECT version,json_extract(body,'$.format') format FROM society_world WHERE singleton=1 AND version=?),
+const TRADE_SQL=`WITH h AS(SELECT version,json_extract(body,'$.format') format FROM society_world WHERE singleton=1 AND version=?),
    e AS(SELECT request_id epoch_id,world_ms epoch_at,version FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 ORDER BY version DESC LIMIT 1),
    raw AS(SELECT CASE WHEN json_valid(command) THEN command ELSE '{}' END c,delta FROM society_receipts r CROSS JOIN h CROSS JOIN e WHERE h.format=2 AND e.epoch_id=? AND e.epoch_at=? AND r.actor<>'' AND r.version>=e.version AND r.version<=h.version),
    v AS(SELECT json_extract(c,'$.type') type,json_extract(c,'$.op') op,json_extract(c,'$.source') source,json_extract(c,'$.city') city,json_extract(c,'$.firm') firm,json_extract(c,'$.price') price,json_extract(c,'$.quantity') quantity,delta FROM raw),
@@ -89,14 +89,100 @@ export async function readFormalRecordedTradeReceipts(db,s,authority){
     FROM v WHERE typeof(price)='integer' AND price>0 AND (
     type='shop' AND typeof(firm)='integer' AND firm>=0 AND delta=-price OR
     type='produce' AND typeof(city)='integer' AND city BETWEEN 0 AND 62 AND (op='buy' AND delta=-price OR op='plant' AND source='farm' AND delta=-price OR op='deliver' AND typeof(quantity)='integer' AND quantity BETWEEN 1 AND 20 AND delta=quantity*price)))
-   SELECT city,kind,count(*) receipts,sum(quantity) units,sum(amount) amount FROM verified GROUP BY city,kind ORDER BY city,kind`).bind(s.worldVersion,s.epochId,s.epochAt).all();
+   SELECT city,kind,count(*) receipts,sum(quantity) units,sum(amount) amount FROM verified GROUP BY city,kind ORDER BY city,kind`;
+function normalizeEconomicReceiptRows(results,s){
   const kinds=['shop-purchase','market-purchase','farm-seed-purchase','farm-delivery-sale'],empty=()=>Object.fromEntries(kinds.map(k=>[k,{receipts:0,units:0,amount:0}])),national=empty(),cities=Array.from({length:63},empty),unassigned=empty();
   if(!Array.isArray(results)||results.length>256)return null;const seen=new Set();
   for(const r of results){if(!kinds.includes(r.kind)||!(r.city===null&&r.kind==='shop-purchase'||n(r.city,0,62))||!n(r.receipts,1)||!n(r.units,r.receipts)||!n(r.amount,r.receipts)||seen.has(r.city+':'+r.kind))return null;seen.add(r.city+':'+r.kind);
    for(const dest of [national,r.city===null?unassigned:cities[r.city]])for(const f of ['receipts','units','amount']){dest[r.kind][f]+=r[f];if(!n(dest[r.kind][f]))return null}
   }
   return {scope:'existing-committed-actor-trade-receipts-since-epoch-v1',currency:CUR,epochId:s.epochId,epochAt:s.epochAt,worldVersion:s.worldVersion,national,cities,unassignedCity:unassigned,coverage:'documented-paid-shop-market-seed-and-farm-delivery-receipts-only',actualNationalSales:null,actualNationalConsumption:null,allNpcPurchasesKnown:false,...zero};
- }catch{return null}
+
+}
+export async function readFormalRecordedTradeReceipts(db,s,authority){
+ if(authority!==economyPressureAuthority||!scopeValid(s)||!db?.prepare)return null;
+ try{const {results}=await db.prepare(TRADE_SQL).bind(s.worldVersion,s.epochId,s.epochAt).all();return normalizeEconomicReceiptRows(results,s)}catch{return null}
+}
+
+// Captures the entire economic read in one D1 transactional batch. A later
+// ordinary world tick is not a reason to discard a previously committed read
+// snapshot. No write authority changes; epoch, signed historical manifest and
+// append activation/revocation remain separately pinned.
+const snapshotTables=['scope','shards','approvals','activations','revocations'],snapshotSchema=new Map([
+ ...snapshotTables.map(x=>['society_pop_append_tranche_'+x,'table']),['society_pop_append_identity_snapshot_v1','view'],['society_pop_append_tranche_ordinal','index'],
+ ...['scope_insert','shard_insert','approval_insert','activation_insert','revocation_insert'].map(x=>['society_pop_append_'+x,'trigger']),
+ ...snapshotTables.flatMap(x=>['update','delete'].map(a=>['society_pop_append_'+x+'_immutable_'+a,'trigger']))
+]);
+const snapshotSchemaSQL="SELECT name,type FROM sqlite_master WHERE name IN ("+[...snapshotSchema].map(()=>'?').join(',')+")";
+const snapshotEpochSQL="SELECT request_id epoch_id,world_ms epoch_at,version FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1";
+const snapshotHeadSQL=`WITH e AS(${snapshotEpochSQL}) SELECT w.version,json_extract(w.body,'$.now') processed,json_extract(w.body,'$.tick') tick,e.epoch_id,e.epoch_at,p.plan_hash,p.generated_count,p.linked_old_count,p.world_version policy_version,
+ m.manifest_id,m.allocation_hash,m.district_ranges_hash,m.range_plan_hash historical_plan_hash,EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=m.manifest_id) historical_revoked,
+ v.activation_id,v.approval_id,v.world_version activation_version,s.tranche_id,s.scope_kind,s.epoch_id append_epoch_id,s.epoch_at append_epoch_at,s.old_range_plan_hash,s.old_range_hash,s.old_allocation_hash append_allocation_hash,s.c38_manifest_id append_manifest_id,s.bitmap_root,s.selected_count,s.total_admitted,a.approval_id matching_approval,
+ EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id) revoked
+ FROM society_world w CROSS JOIN e JOIN society_pop_generated_policy p ON p.epoch_id=e.epoch_id AND p.epoch_at=e.epoch_at JOIN world63_c38_allocation_manifest m ON m.epoch_id=e.epoch_id AND m.epoch_at=e.epoch_at
+ LEFT JOIN society_pop_append_tranche_activations v ON v.epoch_id=e.epoch_id AND v.epoch_at=e.epoch_at LEFT JOIN society_pop_append_tranche_scope s ON s.tranche_id=v.tranche_id
+ LEFT JOIN society_pop_append_tranche_approvals a ON a.approval_id=v.approval_id AND a.tranche_id=v.tranche_id WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND e.epoch_id=? AND e.epoch_at=?`;
+const snapshotMemberValid="m.source_kind='generated-npc' AND m.generation=1 AND m.source_revision=0 AND m.source_key=m.population_ref AND m.population_ref=('world63-pop-index-v1:'||m.epoch_id||':'||m.epoch_at||':'||printf('%08d',m.ordinal)) AND length(m.cid)=72 AND substr(m.cid,1,8)='npc-cid-' AND substr(m.cid,9) NOT GLOB '*[^0-9a-f]*'";
+const snapshotMemberBit="((instr('0123456789ABCDEF',substr(hex(substr(s.bitmap_blob,CAST((m.ordinal-s.ordinal_first)/8 AS INTEGER)+1,1)),CASE WHEN ((m.ordinal-s.ordinal_first)%8)<4 THEN 2 ELSE 1 END,1))-1)>>(((m.ordinal-s.ordinal_first)%8)%4))&1=1";
+const snapshotRangesSQL=`WITH e AS(${snapshotEpochSQL}),
+ old_i AS(SELECT r.origin_district,r.epoch_id,r.epoch_at,r.ordinal_first,r.ordinal_last,CAST(json_extract(j.value,'$[0]') AS INTEGER) a,CAST(json_extract(j.value,'$[1]') AS INTEGER) b
+ FROM society_pop_generated_ranges r CROSS JOIN e LEFT JOIN json_each(r.ranges_json) j WHERE r.epoch_id=e.epoch_id AND r.epoch_at=e.epoch_at AND e.epoch_id=? AND e.epoch_at=?),
+ old AS(SELECT i.origin_district,i.epoch_id,i.epoch_at,i.ordinal_first,i.ordinal_last,coalesce(sum(i.b-i.a+1),0) admitted,
+ sum(CASE WHEN i.a IS NULL THEN 0 ELSE (SELECT count(*) FROM society_pop_members m WHERE m.epoch_id=i.epoch_id AND m.epoch_at=i.epoch_at AND m.ordinal BETWEEN i.a AND i.b AND ${snapshotMemberValid}) END) materialized,
+ sum(CASE WHEN i.a IS NULL AND i.b IS NULL THEN 0 WHEN i.a IS NULL OR i.b IS NULL OR i.a<i.ordinal_first OR i.b>i.ordinal_last OR i.b<i.a THEN 1 ELSE 0 END) invalid
+ FROM old_i i GROUP BY i.origin_district,i.epoch_id,i.epoch_at,i.ordinal_first,i.ordinal_last),
+ newer AS(SELECT s.origin_district,s.ordinal_first,s.ordinal_last,s.selected_count admitted,
+ (SELECT count(*) FROM society_pop_members m WHERE m.epoch_id=v.epoch_id AND m.epoch_at=v.epoch_at AND m.ordinal BETWEEN s.ordinal_first AND s.ordinal_last AND ${snapshotMemberValid} AND (${snapshotMemberBit})) materialized
+ FROM society_pop_append_tranche_activations v JOIN e ON e.epoch_id=v.epoch_id AND e.epoch_at=v.epoch_at JOIN society_pop_append_tranche_shards s USING(tranche_id))
+ SELECT o.origin_district,o.ordinal_first,o.ordinal_last,o.admitted first_admitted,o.materialized first_materialized,o.invalid,n.ordinal_first append_first,n.ordinal_last append_last,n.admitted append_admitted,n.materialized append_materialized FROM old o LEFT JOIN newer n USING(origin_district) ORDER BY o.ordinal_first`;
+const snapshotRawSQL=`WITH e AS(${snapshotEpochSQL}) SELECT (SELECT count(*) FROM society_pop_members m WHERE m.epoch_id=e.epoch_id AND m.epoch_at=e.epoch_at AND m.source_kind='generated-npc') raw_generated,
+ (SELECT count(*) FROM society_pop_append_tranche_shards s JOIN society_pop_append_tranche_activations v USING(tranche_id) WHERE v.epoch_id=e.epoch_id AND v.epoch_at=e.epoch_at) append_shards
+ FROM e WHERE e.epoch_id=? AND e.epoch_at=?`;
+const snapshotCapacitySQL=CAPACITY_SQL.replace(' AND head.version=?','');
+const snapshotTradeSQL=TRADE_SQL.replace('WHERE singleton=1 AND version=?','WHERE singleton=1');
+const schemaRowsOk=rows=>Array.isArray(rows)&&rows.length===snapshotSchema.size&&rows.every(r=>snapshotSchema.get(r.name)===r.type);
+const openReadResult=x=>x&&x.success!==false&&Array.isArray(x.results)&&(!x.meta||!x.meta.changes&&!x.meta.rows_written);
+const snapshotHeadValid=(h,p)=>h&&n(h.version,1)&&n(h.processed)&&n(h.tick)&&h.epoch_id===p.epoch_id&&h.epoch_at===p.epoch_at&&h.plan_hash===p.range_plan_hash&&h.generated_count===CAP&&h.linked_old_count===0&&n(h.policy_version,1,h.version)&&h.manifest_id===p.manifest_id&&h.allocation_hash===p.allocation_hash&&h.district_ranges_hash===p.district_ranges_hash&&h.historical_plan_hash===p.range_plan_hash&&h.historical_revoked===0&&(
+ !h.activation_id&&!h.tranche_id||k(h.activation_id)&&k(h.approval_id)&&h.matching_approval===h.approval_id&&n(h.activation_version,1,h.version)&&hash(h.tranche_id)&&hash(h.bitmap_root)&&['all-complement','historical-selected-subset'].includes(h.scope_kind)&&h.append_epoch_id===p.epoch_id&&h.append_epoch_at===p.epoch_at&&h.old_range_plan_hash===p.range_plan_hash&&h.old_range_hash===p.district_ranges_hash&&h.append_allocation_hash===p.allocation_hash&&h.append_manifest_id===p.manifest_id&&n(h.selected_count,1,POP-CAP)&&h.total_admitted===CAP+h.selected_count&&[0,1].includes(h.revoked));
+const scopeKeysSnapshot=['epoch_id','epoch_at','plan_hash','generated_count','linked_old_count','manifest_id','allocation_hash','district_ranges_hash','historical_plan_hash','historical_revoked','activation_id','approval_id','tranche_id','scope_kind','old_range_plan_hash','old_range_hash','bitmap_root','selected_count','total_admitted','revoked'];
+function normalizeSnapshotRange(head,rows,raw,distribution){
+ if(!Array.isArray(rows)||rows.length!==296||!raw||!n(raw.raw_generated)||raw.append_shards!==(head.activation_id?296:0)||!Array.isArray(distribution?.rows)||distribution.rows.length!==296)return null;
+ let at=1;const districts=[],seen=new Set(),add=(obj,src)=>{for(const k of Object.keys(obj))obj[k]+=src[k]},total={baselinePopulation:0,firstRangeAdmitted:0,appendRangeAdmitted:0,registeredRangeTotal:0,outsideRegisteredRange:0,appendMaterializationOpenCount:0,firstRangeMaterializedRows:0,appendMaterializedRows:0,classifiedGeneratedMaterializedRows:0};
+ const open=!!head.activation_id&&!head.revoked;
+ for(let i=0;i<rows.length;i++){
+  const r=rows[i],d=distribution.rows[i],population=d.all.persons,first=d.admitted.persons;
+  if(!dkey(r.origin_district)||r.origin_district!==d.originDistrict||seen.has(r.origin_district)||r.ordinal_first!==at||r.ordinal_last!==at+population-1||r.first_admitted!==first||r.invalid!==0||!n(r.first_materialized,0,first))return null;
+  seen.add(r.origin_district);let append=0,materialized=0;
+  if(head.activation_id){if(r.append_first!==r.ordinal_first||r.append_last!==r.ordinal_last||!n(r.append_admitted,0,population-first)||!n(r.append_materialized,0,r.append_admitted))return null;append=r.append_admitted;materialized=r.append_materialized}
+  else if(r.append_first!==null||r.append_last!==null||r.append_admitted!==null||r.append_materialized!==null)return null;
+  const x={originDistrict:r.origin_district,baselinePopulation:population,firstRangeAdmitted:first,appendRangeAdmitted:append,registeredRangeTotal:first+append,outsideRegisteredRange:population-first-append,appendMaterializationOpenCount:open?append:0,firstRangeMaterializedRows:r.first_materialized,appendMaterializedRows:materialized,classifiedGeneratedMaterializedRows:r.first_materialized+materialized};
+  add(total,x);districts.push(x);at+=population;
+ }
+ if(at!==POP+1||total.firstRangeAdmitted!==CAP||total.appendRangeAdmitted!==(head.selected_count??0)||total.registeredRangeTotal!==(head.total_admitted??CAP)||total.classifiedGeneratedMaterializedRows!==raw.raw_generated)return null;
+ return {...total,epochId:head.epoch_id,epochAt:head.epoch_at,worldVersion:head.version,firstBatchLinkedLegacyAtApproval:0,appendSchema:'present',appendScopeHash:head.tranche_id??null,appendRevoked:!!head.revoked,appendNewMaterializationOpen:open,rawGeneratedMaterializedRows:raw.raw_generated,unclassifiedGeneratedMaterializedRows:0,actualDuty:null,districts,addedPopulation:0,writes:0}
+}
+export async function readCommittedEconomicSnapshot(db,p,distribution,authority){
+ if(authority!==economyPressureAuthority||!db?.prepare||typeof db.batch!=='function'||!p||!hash(p.manifest_id)||!hash(p.range_plan_hash)||!hash(p.allocation_hash)||!hash(p.district_ranges_hash)||!k(p.epoch_id)||!n(p.epoch_at))return {ok:false,reason:'snapshot-source-unavailable'};
+ try{
+  const names=[...snapshotSchema.keys()],schema=(await db.prepare(snapshotSchemaSQL).bind(...names).all()).results;
+  if(!schema.length)return {ok:false,reason:'snapshot-schema-uninstalled'};
+  if(!schemaRowsOk(schema))return {ok:false,reason:'snapshot-schema-incomplete'};
+  const epoch=[p.epoch_id,p.epoch_at],queries=[db.prepare(snapshotHeadSQL).bind(...epoch),db.prepare(snapshotRangesSQL).bind(...epoch),db.prepare(snapshotRawSQL).bind(...epoch),db.prepare(snapshotCapacitySQL).bind(...epoch),db.prepare(snapshotTradeSQL).bind(...epoch),db.prepare(snapshotSchemaSQL).bind(...names)];
+  const results=await db.batch(queries);
+  if(!Array.isArray(results)||results.length!==queries.length||results.some(x=>!openReadResult(x))||!schemaRowsOk(results[5].results))return {ok:false,reason:'snapshot-read-unavailable'};
+  const [heads,ranges,raw,capacities,trades]=results.map(x=>x.results),h=heads[0];
+  if(heads.length!==1||!snapshotHeadValid(h,p))return {ok:false,reason:'snapshot-authority-unavailable'};
+  const scope={scope:DOMAIN,epochId:h.epoch_id,epochAt:h.epoch_at,worldVersion:h.version,window:h.tick},admission=raw.length===1?normalizeSnapshotRange(h,ranges,raw[0],distribution):null,
+   supply=normalizeEconomicCapacityRows(capacities,scope),trade=normalizeEconomicReceiptRows(trades,scope);
+  if(!admission||!supply||!trade||supply.worldMs!==h.processed)return {ok:false,reason:'snapshot-data-inconsistent'};
+  return {ok:true,head:h,scope,admission,supply,trade,productionWrites:0};
+ }catch{return {ok:false,reason:'snapshot-read-unavailable'}}
+}
+// Read-only revalidation of activation/epoch/signed manifest. Later world
+// advancement is permitted; any authority scope or revocation change is not.
+export async function economicSnapshotScopeStillValid(db,snapshot,p,authority){
+ if(authority!==economyPressureAuthority||!snapshot?.ok||!snapshot.head)return false;
+ try{const h=await db.prepare(snapshotHeadSQL).bind(p.epoch_id,p.epoch_at).first();return snapshotHeadValid(h,p)&&h.version>=snapshot.head.version&&same(h,snapshot.head,scopeKeysSnapshot)}catch{return false}
 }
 
 // Historical eligible and admitted are overlapping subsets. Never sum their
