@@ -7,7 +7,7 @@ import {readLocalResidentEvidence} from './world63-occupation-local-identity.mjs
 import {occupationEconomyScope} from './world63-occupation-economy-contract.mjs';
 import {createD1OccupationEconomy} from './world63-occupation-economy-d1.mjs';
 import {openD1DutyPilot,dutyD1Scope} from './world63-occupation-duty-d1.mjs';
-import {multiSceneVersion,roleWorkstation,readMultiSceneConfig} from './world63-occupation-pilot-scene-v2.mjs';
+import {multiSceneVersion,roleWorkstation,pilotServicePoint,readMultiSceneConfig} from './world63-occupation-pilot-scene-v2.mjs';
 import {civicWorksite,scheduleIntent} from './world63-occupation-duty-scene.mjs';
 import {region,simulate,width,originY} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
@@ -38,9 +38,13 @@ function clear(map,room,city,point){
  if(room!=='street')return true;
  const t=map.at(...point);return t&&(t.place?.area?.city??t.place?.city??t.urbanCity)===city&&pedestrianRoadPlace(t,...point)!=='road';
 }
-function path(map,room,city,a,b){
- if(!clear(map,room,city,a)||!clear(map,room,city,b)||d(a,b)>8000)return null;
- const ok=(x,y)=>clear(map,room,city,[x,y]),edge=(x,y,u,v)=>sweep([x,y],[u,v]).every(p=>ok(...p));
+function path(map,room,city,a,b,other=[]){
+ // Plan around the observed indoor colleagues as well as mapped obstacles.
+ // This is only a route proposal; every later frame repeats collision checks.
+ const bodies=other.filter(o=>o.room===room).map(o=>({x:o.position[0],y:o.position[1],c:1,s:0,halfLength:8.25,halfWidth:8.25,level:'surface',kind:'pedestrian'}));
+ const ok=(x,y)=>clear(map,room,city,[x,y])&&!occupiedLanding(bodies,x,y);
+ if(!ok(...a)||!ok(...b)||d(a,b)>8000)return null;
+ const edge=(x,y,u,v)=>sweep([x,y],[u,v]).every(p=>ok(...p));
  let pts=edge(...a,...b)?[a,b]:[a,...(findFootPath(a,b,{width:room==='street'?map.w:840,cell:room==='street'?12:8,maxNodes:24000,passable:ok,edgePassable:edge,costAt:room==='street'?(x,y)=>pedestrianWalkingPenalty(map.at(x,y),x,y):null})??[]),b];
  pts=pts.filter((p,i,l)=>!i||d(p,l[i-1])>1e-6);
  if(pts.length>768||pts.slice(1).some((p,i)=>!edge(...pts[i],...p)))return null;
@@ -129,7 +133,7 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={},sceneVe
   return {h,id,a,residence,site,subject,config};
  }
  function existing(raw,k){
-  if(!raw)return null;try{const v=JSON.parse(raw.body);return same(v,k.subject,actorKeys)&&(k.config?v.sceneVersion===multiSceneVersion:!v.sceneVersion)&&v.seq===raw.seq&&v.city===k.id.city&&xy(v.position)&&Array.isArray(v.segments)&&v.segments.length===3?v:null}catch{return null}
+  if(!raw)return null;try{const v=JSON.parse(raw.body);return same(v,k.subject,actorKeys)&&(k.config?v.sceneVersion===multiSceneVersion:!v.sceneVersion)&&v.seq===raw.seq&&v.city===k.id.city&&xy(v.position)&&Array.isArray(v.segments)&&(v.segments.length===3||(k.config&&v.segments.length===1&&typeof v.serviceTask==='string'))?v:null}catch{return null}
  }
  function initial(k){
   const {id,a,residence,site,h,subject}=k,who=identity(id.id),rest=locate(map,who,residence.routineProof.sampleWorldMs,[],{},false);
@@ -141,35 +145,45 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={},sceneVe
   return {...subject,...(k.config?{sceneVersion:multiSceneVersion}:{}),city:id.city,room:residence.home.room,position:homeAt,segments,seq:0,segment:0,cursor:0,walked:0,waitMs:0,phase:'home-interior',visitedRooms:[residence.home.room],crossedDoors:0,lastReceipt:null};
  }
  async function sceneAction(op,request={}){
-  const {requestId,selection:local}=request;
-  if(Object.keys(request).some(k=>k!=='requestId'&&k!=='selection')||!key(requestId)||!selector(local))return no('invalid-request');
+  const {requestId,selection:local,task}=request;
+  const startTask=op==='start-service-task',receiptOp=startTask?'advance-commute':op;
+  if(Object.keys(request).some(k=>k!=='requestId'&&k!=='selection'&&!(startTask&&k==='task'))||!key(requestId)||!selector(local)||startTask&&(typeof task!=='string'||task.length>30))return no('invalid-request');
   try{
    const k=await resolve(local);if(!k)return no('identity-appointment-or-worksite-unavailable');
    const {h,subject,a}=k,sh=scheduleIntent(a.shifts,a.shiftGroup,h.worldMs,{...a.calendar,commuteMinutes:30});
-   if(!sh||!['go-to-work','work'].includes(sh.intent))return no('not-scheduled-for-commute');
+   if(!sh||!['go-to-work','work'].includes(sh.intent)||startTask&&(!k.config||sh.intent!=='work'))return no('not-scheduled-for-commute');
    const past=await replay(requestId);
    if(past){
-    const p=JSON.parse(past.body);return past.local_id===local&&past.op===op&&same(p,subject,actorKeys)?yes({replayed:true,scene:safeView(p,{worldMs:past.next_ms,motionMs:past.next_motion,sceneRevision:past.expected_scene+1})}):no('request-conflict');
+    const p=JSON.parse(past.body);return past.local_id===local&&past.op===receiptOp&&(!k.config||p.commandTag===(startTask?'task:'+task:op))&&same(p,subject,actorKeys)?yes({replayed:true,scene:safeView(p,{worldMs:past.next_ms,motionMs:past.next_motion,sceneRevision:past.expected_scene+1})}):no('request-conflict');
    }
    const raw=await row(local),current=existing(raw,k);
    if(op==='start-commute'&&raw)return no('scene-already-initialized');
    if(op==='advance-commute'&&(!current||!['home-interior','street','work-interior'].includes(current.phase)))return no('no-active-commute');
    if(op==='wait-for-shift'&&(!current||current.phase!=='arrived'||sh.scheduled||!N(sh.shiftStart)||sh.shiftStart<=h.worldMs))return no('no-early-arrival-wait');
-   const state=op==='start-commute'?initial(k):current;
-   if(!state)return no('no-verified-home-to-work-path');
-   const others=await all('SELECT body FROM pop_pilot_scene_state WHERE pilot_id=? AND epoch=? AND local_id!=? AND '+meta,...args,local,...args);
+    const others=await all('SELECT body FROM pop_pilot_scene_state WHERE pilot_id=? AND epoch=? AND local_id!=? AND '+meta,...args,local,...args);
    if(others.length>=(k.config?.capacity??2))return no('pilot-size-limit');const other=others.map(x=>JSON.parse(x.body));
+  let state=op==='start-commute'?initial(k):current;
+   if(startTask){
+    const target=pilotServicePoint(map,k.a.site,k.a.roleKey,task);
+    if(!target||!current||current.phase!=='arrived'||current.room!==k.site.room||d(current.position,target)<0.01)return no('unavailable-service-point');
+    const onDuty=await duty(local).view(k.id.actorIndex);if(!onDuty?.confirmedOnDuty)return no('no-current-checkin');
+    const p=path(map,k.site.room,k.id.city,current.position,target,other);if(!p||p.distance<=0)return no('no-service-footpath');
+    state={...current,segments:[p],segment:0,cursor:0,phase:'work-interior',serviceTask:task};
+   }
+   if(!state)return no('no-verified-home-to-work-path');
+
    // The independent pilot contains no external occupants or vehicle simulation;
    // collisions with the other registered pilot actor still hold the motion.
    if(op==='wait-for-shift'&&other.some(x=>x.phase!=='arrived'))return no('other-pilot-actor-is-moving');
    const next=op==='start-commute'?state:op==='wait-for-shift'?{...state,seq:state.seq+1}:motion(map,state,other,h);
    if(op==='start-commute'&&other.some(o=>o.room===next.room&&d(o.position,next.position)<16.5))return no('home-entry-occupied');
+   if(k.config)next.commandTag=startTask?'task:'+task:op;
    if(op!=='wait-for-shift')next.lastReceipt=requestId;const step=op==='start-commute'?0:op==='wait-for-shift'?Math.min(600000,sh.shiftStart-h.worldMs):stepMs;
-   const vals=[pilotId,epoch,requestId,local,subject.actorIndex,subject.cid,subject.generation,subject.identityRevision,a.economyRevision,current?.seq??-1,h.worldVersion,h.sceneRevision,h.worldMs,h.motionMs,h.worldMs+step,h.motionMs+step,op,JSON.stringify(next)];
+   const vals=[pilotId,epoch,requestId,local,subject.actorIndex,subject.cid,subject.generation,subject.identityRevision,a.economyRevision,current?.seq??-1,h.worldVersion,h.sceneRevision,h.worldMs,h.motionMs,h.worldMs+step,h.motionMs+step,receiptOp,JSON.stringify(next)];
    try{await first('INSERT INTO pop_pilot_scene_receipts VALUES('+vals.map(()=>'?').join(',')+') RETURNING request_id',...vals)}
    catch{
     const won=await replay(requestId);
-    if(won&&won.local_id===local&&won.op===op&&same(JSON.parse(won.body),subject,actorKeys))return yes({replayed:true,scene:safeView(JSON.parse(won.body),{worldMs:won.next_ms,motionMs:won.next_motion,sceneRevision:won.expected_scene+1})});
+    if(won&&won.local_id===local&&won.op===receiptOp&&(!k.config||JSON.parse(won.body).commandTag===(startTask?'task:'+task:op))&&same(JSON.parse(won.body),subject,actorKeys))return yes({replayed:true,scene:safeView(JSON.parse(won.body),{worldMs:won.next_ms,motionMs:won.next_motion,sceneRevision:won.expected_scene+1})});
     return no('scene-authority-or-concurrency-changed');
    }
    return yes({replayed:false,scene:safeView(next,{worldMs:h.worldMs+step,motionMs:h.motionMs+step,sceneRevision:h.sceneRevision+1})});
@@ -223,7 +237,7 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={},sceneVe
    return same(k.h,await head(),headKeys)?yes({scene:safeView(s,k.h,{confirmedOnDuty:v.confirmedOnDuty===true,waitingForShift,scheduledNow})}):no('snapshot-changed');
   }catch{return no('scene-owner-unavailable')}
  }
- return Object.freeze({startCommute:q=>sceneAction('start-commute',q),advanceCommute:q=>sceneAction('advance-commute',q),waitForShift:q=>sceneAction('wait-for-shift',q),checkIn,view,
+ return Object.freeze({startServiceTask:q=>sceneAction('start-service-task',q),startCommute:q=>sceneAction('start-commute',q),advanceCommute:q=>sceneAction('advance-commute',q),waitForShift:q=>sceneAction('wait-for-shift',q),checkIn,view,
   // No existing protected NPC teaching event owner in this pilot yet;
   // never fabricate a student, classroom service or wage receipt.
   performService:async()=>no('actual-service-owner-unavailable')});
