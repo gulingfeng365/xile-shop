@@ -1,3 +1,4 @@
+import {verifyServiceWeek} from './world63-household-demand-week.fixture.mjs';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import test from 'node:test';
@@ -85,6 +86,7 @@ test('licensed enterprise delivery, pedestrian storefront, reapproval, receipts,
  assert.equal(home.journey.crossedDoors,4);assert.ok(home.journey.walkedMetres>520);
  reject(await restored.apply(demandRequest(home,'consume')),'no-returned-purchase');
  assert.equal(home.mealConsumedToday,true);assert.equal(home.energy,82);assert.equal(deposit(t),20);
+ await verifyServiceWeek(t,'food',20);
  ctx.diagnostic(JSON.stringify({formal:false,sharedDoorModule:onMap,version:home.version,
   walkedMetres:home.journey.walkedMetres,printedPrice:18,approvedPrice:20,enterpriseDelta:18,tax:2,energy:82,stock:q.stock}));
 });
