@@ -453,7 +453,7 @@ function districtStreet(c,block){
  }
  c.restore()
 }
-export function streetSurface(c,block={}){
+export function streetSurface(c,block={key:0}){
  if(block.fourLane)return districtStreet(c,block);
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
  if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
@@ -555,12 +555,12 @@ export function streetSurface(c,block={}){
  }
  if(!rural){
   for(const bay of parkingBays(block)){
-   const a=bay.x-bay.length/2;
-   rect(c,a,bay.y-14,bay.length,28,'#ada386',4);
-   rect(c,a+1,bay.y-13,bay.length-2,26,'#858c7d',3);
-   const u=bay.y+bay.dir*10;
+   const a=bay.x-bay.length/2,half=national?curbBayHalf:14;
+   rect(c,a,bay.y-half,bay.length,half*2,'#ada386',4);
+   rect(c,a+1,bay.y-half+1,bay.length-2,half*2-2,'#858c7d',3);
+   const u=bay.y+bay.dir*(half-4);
    for(const z of [a+4,a+bay.length-4]){
-    line(c,z,bay.y-bay.dir*11,z,u,ivory,2);
+    line(c,z,bay.y-bay.dir*(half-3),z,u,ivory,2);
     line(c,z,u,z+(z<a+10?9:-9),u,ivory,2)
    }
    c.font='bold 14px system-ui';c.fillStyle='#f4efd3';c.textAlign='center';
@@ -628,15 +628,19 @@ export function roadCenter(tile,v){
  return 420+bend*q*q*(3-2*q)
 }
 // Bay coordinates drive striping, parking assistance and the driving envelope.
+// Registered street pickups reserve a 44-unit-wide marked bay.
+const curbBayHalf=22;
 export function parkingBays(block){
  const {cx,cy,rural}=layout(block);
- if(rural||block.lake||block.avenue||block.fourLane||block.busCourt)return [];
+ // The core painter has no lot boxes. At these offsets the actual bank
+ // and supermarket occupy the shoulders, including their entrances.
+ if(rural||block.lake||block.avenue||block.fourLane||block.busCourt||national&&block.key===0)return [];
  const slots=[];
- const right=Math.min(700,cx+178);
+ const right=Math.min(700,cx+178),half=national?curbBayHalf:10;
  for(const [u,v,length,dir] of [[right,cy+86,126,1],[right+132,cy+86,105,1],[cx+164,cy-86,122,-1]]){
   if(u+length>836)continue;
   // Keep front doors and kiosks usable. A dedicated bay must not overlap trees.
-  if((block.boxes||[]).some(([a,b,w,h])=>u<a+w&&u+length>a&&v-10<b+h&&v+10>b))continue;
+  if((block.boxes||[]).some(([a,b,w,h])=>u<a+w&&u+length>a&&v-half<b+h&&v+half>b))continue;
   if(national&&block.key&&(block.boxes||[]).some(([a,b,w,h])=>w>100&&u-10<a+w&&u+length+10>a
      &&b<Math.max(v+16*dir,v+49*dir)&&b+h>Math.min(v+16*dir,v+49*dir)))continue;
   slots.push({x:u+length/2,y:v,length,dir})
@@ -660,7 +664,7 @@ export function onRoad(tile,x,y){
  if(tile.network?.closed*dy>0)return false;
  if(!tile.place?.promenade&&Math.abs(u-roadCenter(tile,v))<=localLane)return true;
  if(Math.abs(dy)>109)return false;
- return parkingBays(tile).some(b=>Math.abs(u-b.x)<b.length/2+24&&Math.abs(v-b.y)<22)
+ return parkingBays(tile).some(b=>Math.abs(u-b.x)<b.length/2+24&&Math.abs(v-b.y)<curbBayHalf)
 }
 
 // Nearly straight steering keeps following the road surface through bends.

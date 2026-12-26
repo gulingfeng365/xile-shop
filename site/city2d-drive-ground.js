@@ -1,7 +1,7 @@
 import {localLane,national} from './city2d-grid.js';
 import {cameraGroundFixtures} from './city2d-junction.js';
 import {inside,parkLakeSurface,streetFixtureBoxes,streetFixtureFoot} from './city2d-geometry.js';
-import {onLocalFootway,onRoad,roadCenter} from './city2d-streets.js';
+import {localFootwaySpan,onLocalFootway,onRoad,parkingBays,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
 import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
@@ -301,6 +301,36 @@ export function vehicleDoor(parked,x,y,{halfWidth=20,walkable,clear}={}){
  const steps=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/2));
  for(let i=1;i<=steps;i++)if(!walkable(x+(u-x)*i/steps,y+(v-y)*i/steps))return null;
  return {x:parked.x,y:parked.y,heading:parked.heading};
+}
+
+// Resolve both ends of an NPC's walk from the same marked bay. The person
+// approaches the exterior side door from the bypass behind the parked car.
+// Recheck occupancy separately in the caller, including registered vehicles.
+export function streetParkingAccess(world,tile,parked,model,clearFootway){
+ if(!tile?.key||!parked||!Array.isArray(model)||typeof clearFootway!=='function'||
+    !world?.at||world.at(parked.x,parked.y)!==tile)return null;
+ const bays=parkingBays(tile);
+ const bay=bays.find(q=>tile.x+q.x===parked.x&&tile.y+q.y===parked.y);
+ if(!bay||model[0]*2>bay.length||model[1]>22||
+    parked.heading!==(bay.dir===1?0:Math.PI))return null;
+ const door={x:parked.x,y:parked.y+bay.dir*(model[1]+9)};
+ if(!vehicleDoor(parked,door.x,door.y,{halfWidth:model[1],walkable:clearFootway,
+    clear:(x,y,a)=>clearDriveHull(world,model,x,y,a)}))return null;
+ for(const dx of [-40,40,-24,24,0]){
+  const x=bay.x+dx*bay.dir;
+  const span=localFootwaySpan(tile,'horizontal',x,bay.dir,bays);
+  if(!span)continue;
+  const curb={x:tile.x+x,y:tile.y+(span[0]+span[1])/2};
+  if(!onLocalFootway(tile,curb.x,curb.y))continue;
+  const steps=Math.ceil(Math.hypot(dx,door.y-curb.y)/2);
+  let open=true;
+  for(let n=0;n<steps;n++){
+   const t=n/steps;
+   if(!clearFootway(curb.x+(door.x-curb.x)*t,curb.y+(door.y-curb.y)*t)){open=false;break}
+  }
+  if(open)return {door,curb};
+ }
+ return null;
 }
 
 /**
