@@ -44,3 +44,35 @@ for(const change of [
  assert.equal(verifyBusinessGrowth(before,t),false);
 }
 console.log('11 prohibited edits rejected');
+
+// A different request ID must compete for real capital. On the first tick
+// exactly one human founder may follow the 63 self-funded firms.
+const joint=await fixture(app,'day',600);
+try{
+ const commands=[found(),{...found(),name:'本机第二铺'}];
+ const attempts=await Promise.all(commands.map(joint.request));
+ assert.deepEqual(attempts.map(a=>a.status).sort(),[200,409]);
+ const winner=commands[attempts.findIndex(a=>a.status===200)];
+ assert.equal((await joint.request(winner)).status,200);
+ assert.equal((await joint.request()).data.account.deposit,100);
+ const end=await joint.read();
+ assert.equal(end.version,8);
+ assert.equal(end.state.firms.length,820);
+ assert.equal(end.state.npcs.length,4100);
+ assert.equal(end.state.firms.at(-1).name,winner.name);
+ assert.equal(end.state.firms.at(-1).cash,500);
+ assert.equal(end.state.firms.filter(f=>f.owner===joint.actor.id).length,1);
+ console.log('first tick plus competing businesses: one committed, one rejected, one replay');
+}finally{joint.db.close()}
+
+const normal=structuredClone(s);
+const snapshot=watchBusinessGrowth(normal);
+act(normal,'user',found());
+assert.equal(verifyBusinessGrowth(snapshot,normal),true);
+assert.equal(verifyBusinessGrowth(snapshot,normal),false);
+const short=structuredClone(s);
+short.npcs.pop();
+const missing=watchBusinessGrowth(short);
+act(short,'user',found());
+assert.equal(verifyBusinessGrowth(missing,short),false);
+console.log('used evidence and silent roster backfill rejected');
