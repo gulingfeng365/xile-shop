@@ -1,0 +1,73 @@
+{
+  "sourceBase": "65268b41df899c7050744105fa587412fb50ccf2",
+  "sourceCandidate": "1c7e231dd7b1145e4ac25756bd72d836102f269d",
+  "actualR536": "991e4f48588aabdc5e1db60eae03dac666617339d76c9b30d50d1fde016912ef",
+  "hypotheticalManufacturingParent": "f9808bc1d356ab5d65c2d40d2553ca14a80d511c78b4e0fcea7d5429c6cf9bd5",
+  "candidate": "e113a19bf18dea9507df26ddde5465ec809fb0194dbcd6426d4ea4ed1c38c1d4",
+  "modules": {
+    "worker.js": "e113a19bf18dea9507df26ddde5465ec809fb0194dbcd6426d4ea4ed1c38c1d4",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7",
+    "pop-c38-formal-runtime.mjs": "6728631129f4fe706545f6e85b7f5e2233b53e328b182b5b4d0568fb6f7dbef9"
+  },
+  "fixtureRepositoryCommit": "503730eae27db3cf2de090a95f8094b395b0e1d4",
+  "method": "actual read-only R536 packed host hypothetical ordered #696 then #700; SHA verified 13 modules, native signed Request.fetch + existing SQLite storage",
+  "assertions": {
+    "batch": 200,
+    "pendingShip": 409,
+    "selfInspect": 409,
+    "independentInspector": 200,
+    "ship": 200,
+    "release": 200,
+    "produced": 2,
+    "held": [
+      2,
+      1,
+      0
+    ],
+    "ordinaryStock": [
+      5,
+      5,
+      5,
+      6
+    ],
+    "sourceCashDelta": 30,
+    "sourceStockDelta": -1,
+    "productionCashDelta": -44,
+    "productionTreasuryDelta": 2,
+    "operatorEscrow": 12,
+    "inspectorEscrow": 16,
+    "inspectorCashDelta": -16,
+    "inspectorEnergy": [
+      80,
+      70
+    ],
+    "operatorBank": 100,
+    "inspectorBank": 100,
+    "shipFactoryCashDelta": 30,
+    "shipBuyerCashDelta": -32,
+    "shipBuyerStockDelta": 2,
+    "shipTreasuryDelta": 2,
+    "releasedUnits": 1,
+    "upstreamBatchId": null,
+    "upstreamBatchVerified": false,
+    "publicLotNumberNoRequest": true,
+    "publicPrivateIdentityExcluded": true,
+    "replayUnchanged": true,
+    "unitPass": 16,
+    "unitTotal": 16
+  },
+  "deployment": false,
+  "websiteAcceptance": false,
+  "approvalRequired": true,
+  "limitations": "isolated known existing formal worker and inspector roles, position samples prepared to actual employer room; stock/source consistency, not lab quality or continuous arrival route. No production account/assets writes."
+}

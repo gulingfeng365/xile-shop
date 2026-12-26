@@ -1,0 +1,91 @@
+{
+  "sourceBase": "65268b41df899c7050744105fa587412fb50ccf2",
+  "prerequisite": "cab772adf20cfa9e8b8f76bbd25c483c20c34a01",
+  "actualLiveR536": "991e4f48588aabdc5e1db60eae03dac666617339d76c9b30d50d1fde016912ef",
+  "hypotheticalPrerequisite": "f9808bc1d356ab5d65c2d40d2553ca14a80d511c78b4e0fcea7d5429c6cf9bd5",
+  "base": "f9808bc1d356ab5d65c2d40d2553ca14a80d511c78b4e0fcea7d5429c6cf9bd5",
+  "main": "e113a19bf18dea9507df26ddde5465ec809fb0194dbcd6426d4ea4ed1c38c1d4",
+  "stats": {
+    "/city2d-society.js": {
+      "old": "f52d07c50876beab393eac2beedfce2aaadf50a42e41f2c415ccdaf8fc65f527",
+      "new": "23c52a2f3faae3eb1a78f99ad68d52e58ee051938c8df6a92b9e5e01a32f4d2a"
+    },
+    "/city2d.js": {
+      "old": "65dc7756ff39e2e2b6f19b86d3bc9019c843dcae4ee7d64e80a04df0e79e7527",
+      "new": "e76bcb9d04ee89226cf7cd573bc39f8fe52414d9e24f7c6e1c7c4bb9ffe27e1c"
+    },
+    "/open-world.html": {
+      "old": "523bfdae9d35e2034b0da9168809255f3d87d17bbe8a8312b7b7761876702979",
+      "new": "9367cfb74c9dd549b9e16af7c9816e74f12951030bd0712f98a76f20bdce6584"
+    }
+  },
+  "edits": [
+    [
+      4009846,
+      61051,
+      61555
+    ],
+    [
+      3034415,
+      269859,
+      269871
+    ],
+    [
+      2459987,
+      8933,
+      8941
+    ],
+    [
+      2228768,
+      70,
+      80
+    ],
+    [
+      2167382,
+      39,
+      143
+    ],
+    [
+      2167064,
+      36,
+      75
+    ],
+    [
+      2157937,
+      295,
+      422
+    ],
+    [
+      2157629,
+      38,
+      216
+    ],
+    [
+      2157231,
+      398,
+      1107
+    ],
+    [
+      2142762,
+      103,
+      8848
+    ]
+  ],
+  "modules": [
+    "rescue-depot-bays-runtime.mjs",
+    "formal-household-economy.mjs",
+    "pop-c38-formal-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "worker.js",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-formal-generated-runtime.mjs",
+    "pop-formal-legacy-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs"
+  ],
+  "deployment": false,
+  "approvalRequired": true
+}
