@@ -18,8 +18,10 @@ function fixtureAssets(){
  const cwd=mkdtempSync(join(tmpdir(),'city2d-team4-'));
  try{
   cpSync('site',join(cwd,'site'),{recursive:true});
-  const patch=readFileSync('tools/city2d-team4-integration.patch');
-  execFileSync('git',['apply','--whitespace=error','-'],{cwd,input:patch});
+  if(!process.argv.includes('--integrated')){
+   const patch=readFileSync('tools/city2d-team4-integration.patch');
+   execFileSync('git',['apply','--whitespace=error','-'],{cwd,input:patch})
+  }
   // d17b5ad 的清单漏列了两个已被引用的试点，入口脚本路径也落后于版本号。
   // 仅补测试包，不修改工作树的构建器、入口或资源。
   const builder='tools/build-city2d-worker.py';
@@ -57,7 +59,7 @@ for(const migration of ['nutrition','practice-rounds'])env.db.exec(readFileSync(
 env.db.prepare("INSERT INTO orders VALUES(?,?,?,18,'')").run('order-a',a.id,'order');
 env.db.prepare("INSERT INTO order_items VALUES(?,?,?,?,18,?,18)").run(a.id,'order-a','notes','旅行笔记本',1);
 let notesGate=null,failBag=false;
-const errors=[],unexpected=[],cache=new Map(),calls={notes:0,bag:0,police:0,stride:0};
+const errors=[],unexpected=[],motions=[],cache=new Map(),calls={notes:0,bag:0,police:0,stride:0};
 paused=false;epoch=performance.now();
 let user=a; const origin='https://team4.invalid';
 const api='/api/world/world63/society';
@@ -88,6 +90,10 @@ try{
   if(asset&&cache.has(req.url()))return route.fulfill(cache.get(req.url()));
   const headers={...req.headers(),Cookie:'__Host-xile_session='+user.token};
   const out=await edge.fetch(new Request(url,{method,headers,body}),env);
+  if(method==='POST'&&url.pathname===api&&JSON.parse(body).type==='stride'){
+   const op=JSON.parse(body),result=await out.clone().json();
+   motions.push({status:out.status,run:op.run,confirmed:result.me?.effort?.running})
+  }
   const reply={status:out.status,headers:Object.fromEntries(out.headers),body:Buffer.from(await out.arrayBuffer())};
   if(asset&&out.ok)cache.set(req.url(),reply);
   await route.fulfill(reply)
@@ -148,6 +154,33 @@ try{
   await p.tap('#viewToolsToggle')
  }
  console.log('通过 · 触点取消、横竖屏状态条、视角旋转与回正');
+ await p.tap('#viewToolsToggle');await p.tap('#mapPresentationEnter');
+ await p.waitForSelector('.frame[data-map-presentation]');
+ const mode=await p.locator('.frame').getAttribute('data-map-presentation');
+ assert.ok(['native','immersive'].includes(mode));
+ await rotate(844,390);
+ const expanded=await rect('#stick');
+ assert.ok(expanded.width>ring.width&&disjoint(expanded,await rect('#world63Condition')));
+ await p.tap('#mapPresentationExit');await p.waitForSelector('.frame[data-map-presentation]',{state:'detached'});
+ await rotate(390,844);
+ assert.equal((await rect('#stick')).width,ring.width);
+ assert.equal(await p.locator('#eyeToggle').isVisible(),false);
+ console.log('通过 · 扩展视图旋转和退出，保留正式地图视角限制',mode);
+ await p.tap('#run');
+ const stride=run=>p.waitForResponse(res=>{
+  const req=res.request();
+  if(req.method()!=='POST'||new URL(req.url()).pathname!==api)return false;
+  const op=req.postDataJSON();return op.type==='stride'&&op.run===run
+ });
+ const sprint=stride(true);
+ await p.keyboard.down('ArrowRight');
+ await sprint;await p.waitForSelector('#breath:not([hidden])');
+ const stop=stride(false);
+ await p.keyboard.up('ArrowRight');
+ await stop;await p.tap('#run');
+ assert.ok(motions.some(q=>q.run===true&&q.confirmed===true&&q.status===200),JSON.stringify(motions));
+ assert.deepEqual(motions.at(-1),{status:200,run:false,confirmed:false});
+ console.log('通过 · 跑步、耐力显示及服务器确认停止');
  await openBag();
  assert.match(await p.locator('#armory [data-shield-details]').innerText(),/基础护盾 0\/30.*头部 4\/16/);
  assert.equal(await p.locator(equipped).innerText(),'装备');
@@ -173,7 +206,7 @@ try{
  assert.notEqual(await p.locator('#game').getAttribute('data-item'),'owned-notebook');
  await note.tap();await p.waitForSelector('#game[data-item="owned-notebook"]');
  assert.equal(await p.locator('#armory').isVisible(),false);
- await p.tap('#useItem');await p.waitForSelector('#society[open]');
+ await p.tap('#useItem');await p.waitForSelector('#society[open] [data-personal-journal]');
  await screenshot('笔记本');
  await p.keyboard.press('Escape');await p.waitForSelector('#society',{state:'hidden'});
  assert.ok(calls.notes>=3);
