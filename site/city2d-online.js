@@ -84,30 +84,41 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
   const age=performance.now()-acknowledged.sent;
   return age>=0&&age<4000;
  }
- let chain=Promise.resolve(),lastWalkingSync=0,lastWalkingVehicle=true;
+ let chain=Promise.resolve(),scheduled=null,leaveRequested=false,lastWalkingSync=0,lastWalkingVehicle=true;
+ function diagnostic(state,http){
+  const el=document.getElementById('game');if(!el?.dataset)return;
+  el.dataset.presenceSync=state;if(Number.isInteger(http))el.dataset.presenceHttp=String(http);else delete el.dataset.presenceHttp;
+ }
+ function clearFresh(){acknowledged=null;lastWalkingSync=0;lastWalkingVehicle=true;}
+
  function request(payload,keepalive=false){
   return fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify(payload),keepalive,signal:AbortSignal.timeout(5000)})
  }
- function leave(){
-  acknowledged=null;lastWalkingSync=0;lastWalkingVehicle=true;
-  if(!active)return;
+ function leave(reason='inactive',unloading=false){
+  clearFresh();diagnostic(reason);
+  if(!active&&!pending)return;
   sequence++;active=false;peers.clear();signals=[];legal=[];legalStage=undefined;notifyCourt(false);
-  request({leave:true},true).catch(()=>{})
+  if(unloading){request({leave:true},true).catch(()=>{});return}
+  leaveRequested=true;void refresh();
+ }
+ async function drainLeave(){
+  while(leaveRequested){leaveRequested=false;try{await request({leave:true},true)}catch{}}
  }
  async function refreshOnce(){
-  if(document.hidden){cropFrame=null;leave();return}
+  if(leaveRequested)await drainLeave();
+  if(document.hidden){cropFrame=null;leave('hidden');return false}
   const sample=position(),sent=performance.now(),scope=currentScope();
   if(!sameFooting(sample))acknowledged=null;
   const observingCrop=!!observeCrop?.(sample);
-  if(!enabled()&&!observingCrop){cropFrame=null;leave();return}
+  if(!enabled()&&!observingCrop){cropFrame=null;leave('disabled');return false}
   pending=true;
   const ticket=sequence;
   try{
    const response=await request(sample);
-   if(!response.ok){acknowledged=null;notifyCourt(false);peers.clear();return}
+   if(!response.ok){clearFresh();diagnostic('http-error',response.status);notifyCourt(false);peers.clear();return false}
    const result=await response.json();
-   if(ticket!==sequence)return;
+   if(ticket!==sequence||document.hidden||currentScope()!==scope){clearFresh();diagnostic('stale');return false;}
    if(position().room===sample.room){
     if(observingCrop&&result.farmCrop){
      if(!cropFrame||result.farmCrop.worldMs>=cropFrame.worldMs){cropFrame=result.farmCrop;cropRoom=sample.room}
@@ -124,7 +135,7 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
    legalStage=result.legalStage;notifyCourt(!!result.courtNotice);
    active=!result.paused;alias=result.alias||'';
    lastWalkingVehicle=!!sample.vehicle;
-   if(!sample.vehicle)lastWalkingSync=Date.now();
+   if(!sample.vehicle&&active)lastWalkingSync=Date.now();else lastWalkingSync=0;
    const now=performance.now(),seen=new Set();
    for(const p of result.nearby){
     const old=peers.get(p.alias);
@@ -134,20 +145,23 @@ export function neighborhood(position,enabled,onSocial,onTraffic,observeCrop,cur
     peers.set(p.alias,{...p,room:sample.room,last:now});seen.add(p.alias)
    }
    for(const key of peers.keys())if(!seen.has(key))peers.delete(key)
-   acknowledged=active&&!sample.vehicle&&ticket===sequence?{room:sample.room,x:sample.x,y:sample.y,sent,scope}:null;
-   return true;
-  }catch{acknowledged=null;notifyCourt(false);peers.clear()}finally{pending=false}
+   const latest=position(),current=latest.room===sample.room&&latest.x===sample.x&&latest.y===sample.y&&!latest.vehicle;
+   acknowledged=active&&!sample.vehicle&&current&&ticket===sequence?{room:sample.room,x:sample.x,y:sample.y,sent,scope}:null;
+   diagnostic(!active?'paused':sample.vehicle?'vehicle-ack':current?'foot-current':'foot-changed');
+   return active;
+  }catch(e){clearFresh();diagnostic(e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'network-or-response');notifyCourt(false);peers.clear();return false}finally{pending=false}
  }
  function refresh(){
-  const run=chain.then(()=>refreshOnce(),()=>refreshOnce());
-  chain=run.catch(()=>{});
+  if(scheduled)return scheduled;
+  const start=()=>{scheduled=null;return refreshOnce()};
+  const run=chain.then(start,start);scheduled=run;chain=run.catch(()=>{});
   return run;
  }
  function walkingFresh(maxAge=4000){
   return !lastWalkingVehicle&&lastWalkingSync>0&&Date.now()-lastWalkingSync<=maxAge;
  }
- addEventListener('pagehide',leave);
- document.addEventListener('visibilitychange',()=>document.hidden?leave():refresh());
+ addEventListener('pagehide',()=>leave('unloading',true));
+ document.addEventListener('visibilitychange',()=>document.hidden?leave('hidden'):refresh());
  // A slow heartbeat must not enqueue more ticks ahead of explicit actions.
  // Each actual request samples the latest position when it starts.
  setInterval(()=>{if(!pending)refresh()},1200);

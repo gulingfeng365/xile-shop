@@ -1,0 +1,204 @@
+{
+  "baseline": {
+    "release": "R590",
+    "git": "9c5d402c75384ee11a1f0ecb1d07ebba140e3930",
+    "worker": "6daa25bf-0078-4551-ba7f-e485a0194190",
+    "mainSha256": "78296cc411b8e8134f11e22fbef7229917faf7b2ca3a425e34a44fd7944cf55a",
+    "modules": [
+      [
+        "pop-formal-append-scene-runtime.mjs",
+        "2ad0c7b60e2ed92fa4397366153671eb62eb657b77a9d0815b16d93c3d2cecc3"
+      ],
+      [
+        "pop-lifecycle-pilot-runtime.mjs",
+        "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+      ],
+      [
+        "pop-pilot-runtime.mjs",
+        "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+      ],
+      [
+        "formal-household-economy.mjs",
+        "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+      ],
+      [
+        "pop-catalog-staffing-runtime.mjs",
+        "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+      ],
+      [
+        "pop-formal-legacy-runtime.mjs",
+        "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+      ],
+      [
+        "pop-formal-local-scene-runtime.mjs",
+        "30ca5f71fa431de74409e64c5e26a5597f136b16480712bf1c89cecc08f6d897"
+      ],
+      [
+        "pop-named-market-runtime.mjs",
+        "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+      ],
+      [
+        "pop-retail-pilot-runtime.mjs",
+        "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+      ],
+      [
+        "public-services-runtime.mjs",
+        "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+      ],
+      [
+        "pop-c38-formal-runtime.mjs",
+        "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16"
+      ],
+      [
+        "pop-formal-economic-pressure-runtime.mjs",
+        "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc"
+      ],
+      [
+        "pop-formal-entry-employer-runtime.mjs",
+        "ca3bd448d9687767b170d2550a1c25824af6bee9e62edf38ceb78cec1650a644"
+      ],
+      [
+        "pop-formal-generated-runtime.mjs",
+        "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88"
+      ],
+      [
+        "pop-formal-income-runtime.mjs",
+        "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f"
+      ],
+      [
+        "pop-formal-motion-encounter-runtime.mjs",
+        "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f"
+      ],
+      [
+        "rescue-depot-bays-runtime.mjs",
+        "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+      ],
+      [
+        "vehicle-parking-runtime.mjs",
+        "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+      ],
+      [
+        "pop-national-runtime.mjs",
+        "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+      ],
+      [
+        "pop-service-pilot-runtime.mjs",
+        "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+      ],
+      [
+        "worker.js",
+        "78296cc411b8e8134f11e22fbef7229917faf7b2ca3a425e34a44fd7944cf55a"
+      ],
+      [
+        "world63-initial-housing-runtime.mjs",
+        "6e116872b310437bf49983a275d95787ab81f25ddc64b91164fd8be64224f3ea"
+      ]
+    ],
+    "bindings": "preserve current 64"
+  },
+  "target": {
+    "mainSha256": "7dbc6ead21101167d01a7884aeae8ea0920d82eab37a3c991bd57916c825d18f",
+    "mainBytes": 4428873,
+    "changedAssets": 3,
+    "otherModulesUnchanged": 21
+  },
+  "assets": [
+    {
+      "path": "/city2d-vehicle-impact.js",
+      "oldEncodedSha": "af8be3d4e0c6797ab3d4aa6aff6c7b17e1300b5ebaa9ca1faa2f755f67d81b23",
+      "oldSourceSha": "715e1f1a558065cc5722736a90afec15fc3cebc8d1835f38267b5d09eb3f4a73",
+      "newEncodedSha": "eb8cb805c9d6b9721c8b2f745a7264c84eaa7f9904de04135f01d48d8aa5c5c4",
+      "newSourceSha": "d9896df4ab594d1edc22c7ae111abbdcaf729ed12bdc091522f9e40f55ee70f1",
+      "oldEncodedBytes": 2160,
+      "newEncodedBytes": 5416,
+      "parts": [
+        "development/releases/street-impact-continuity-r590/packed-city2d-vehicle-impact-js.part1.b64"
+      ]
+    },
+    {
+      "path": "/city2d.js",
+      "oldEncodedSha": "9c19e658bd0b0535d20c5309d2887c9ed90a63d01f5e27778fa32b7b9a4d9fdd",
+      "oldSourceSha": "752cd2c9208bbbca9f85764e8b8b9e2b010ce1bd0d7ec5cf96f1cd1e46a0e881",
+      "newEncodedSha": "53c1a2c3cf750fd69f258141495b252777406141dfe8d3473531e868f795a8ff",
+      "newSourceSha": "db6ef32f6874e6e0fc63b85fc2bf5e08222e4913bb118049cbc473ba2736c634",
+      "oldEncodedBytes": 277868,
+      "newEncodedBytes": 277292,
+      "parts": [
+        "development/releases/street-impact-continuity-r590/packed-city2d-js.part1.b64",
+        "development/releases/street-impact-continuity-r590/packed-city2d-js.part2.b64",
+        "development/releases/street-impact-continuity-r590/packed-city2d-js.part3.b64",
+        "development/releases/street-impact-continuity-r590/packed-city2d-js.part4.b64",
+        "development/releases/street-impact-continuity-r590/packed-city2d-js.part5.b64"
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "oldEncodedSha": "3fd3d77f44a400243e33396dba7d33755aa2c5a9981a2551c6d2ba03d2d06a5a",
+      "oldSourceSha": "0a027ced809060b83fcf66db10a3f42af75b7ade92d12fdeee9e5ecb46be4a69",
+      "newEncodedSha": "68b91e809b3c5414683a463129128f53506d6910d7051e8bcca8600f081139b8",
+      "newSourceSha": "6a514159d5bfd3412551385431397302737d4c7ced0ef40f4fdd826c886b7325",
+      "oldEncodedBytes": 9524,
+      "newEncodedBytes": 9544,
+      "parts": [
+        "development/releases/street-impact-continuity-r590/packed-open-world-html.part1.b64"
+      ]
+    }
+  ],
+  "productionWrites": 0,
+  "officialBrowserAcceptance": false,
+  "proof": {
+    "nativeExactModuleSHA": "d9896df4ab594d1edc22c7ae111abbdcaf729ed12bdc091522f9e40f55ee70f1",
+    "exactPackedFrontendSHA": "db6ef32f6874e6e0fc63b85fc2bf5e08222e4913bb118049cbc473ba2736c634",
+    "exactFrontendSyntax": "R588 exact frontend syntax passed; R589 three same anchors roundtrip, new scene context/cache preserved; syntax check pending",
+    "mapDependencyCount": 69,
+    "allMapGitSourceMatch": true,
+    "native": {
+      "actualFactory": {
+        "tile": [
+          9398,
+          11598
+        ],
+        "streetActors": 233,
+        "visualOnly": 229,
+        "locallyEligibleRoster": 4
+      },
+      "realMapRoad": true,
+      "realSidewalk": true,
+      "realZebra": true,
+      "positiveContinuousImpact": 140,
+      "positiveSweptImpact": 318.1818181818182,
+      "repeatedContactSuppressed": true,
+      "onePerSubject": true,
+      "denied": [
+        "unseen vehicle appears overlapping",
+        "same route jumps into view",
+        "new teleporting person overlap",
+        "stationary already overlapping",
+        "old already overlapping then separates",
+        "underpass lower level",
+        "portal level changes",
+        "body dimensions change",
+        "instant heading correction",
+        "background gap",
+        "hidden document",
+        "same location new life",
+        "world changed",
+        "map topology changed",
+        "sidewalk protected",
+        "marked crossing existing protection",
+        "duplicate vehicle key",
+        "duplicate current vehicle key",
+        "model-only subject excluded",
+        "parked vehicle begins in body",
+        "stopped vehicle current",
+        "no prior pedestrian in viewport",
+        "pedestrian walking into rear of slowly moving away body"
+      ],
+      "oldModelNoInjury": true,
+      "physicalModelStillBlocks": true,
+      "zeroProductionWrites": true
+    },
+    "productionObserved": "R582 QA1 factory exit at 22:00 normal walking, 2 NPC overhead vehicle-impact major-injury captions; main player 100/30, no official injury writes; reported PR #798 comment8101068890",
+    "rebase": "R589 only source anchors on new current source, all impact module bytes match prior native tested module; R590 housing auxiliary only, main unchanged"
+  }
+}

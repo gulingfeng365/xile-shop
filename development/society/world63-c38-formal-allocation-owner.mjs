@@ -5,6 +5,8 @@ import {allocationResolver} from './world63-c38-compact-allocation.mjs';
 import {createC38IdentitySourceClient} from './world63-c38-origin-identity-read.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {readGeneratedAdmission,generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
+import {readUnifiedGeneratedAdmission,unifiedGeneratedAdmissionAuthority} from './world63-pop-unified-generated-admission.mjs';
+import {ensureUnifiedGeneratedMember} from './world63-pop-formal-append-lazy.mjs';
 import {ensureAdmittedGeneratedMember,generatedMaterializationAuthority} from './world63-pop-formal-generated-lazy.mjs';
 export const c38AllocationApprovalAuthority=Symbol('formal explicit owner C38 allocation approval');
 export const c38IdentityLifecycleAuthority=Symbol('formal business owner using approved C38 identity');
@@ -104,7 +106,7 @@ async function readPinned(db,p,origin){
   readCurrentRange:async()=>{const fresh=await rangeHead(db,m);return fresh?{verified:true,epochId:m.epochId,epochAt:m.epochAt,planHash:fresh.plan_hash,admitted:fresh.admitted,linkedOld:fresh.linkedOld,districtRangesHash:live.districtRangesHash}:null},
   readSource:source.readSource,
   readSourceOrdinalByPn:async q=>q.archiveManifest===m.sourceArchiveManifest&&q.identityRoot===m.sourceIdentityRoot?source.resolveSourcePn(q.sourcePn,q.worldMs):null,
-  readFormalAdmission:async q=>{const f=await readGeneratedAdmission(db,q,generatedAdmissionAuthority);return f?{...f,rangePlanHash:f.rangeId.split(':')[0]}:null}
+  readFormalAdmission:async q=>{const f=await readUnifiedGeneratedAdmission(db,q,unifiedGeneratedAdmissionAuthority);return f??null}
  });
  return {bridge,manifest:m,manifestId:p.manifestId,sourceScope:scope};
 }
@@ -121,15 +123,31 @@ export async function readFormalC38Bridge(env){
 // Once approved, ensure the same signed historical alias is durably attached
 // before the first true generated business state write. Database trigger
 // prevents an older owner from skipping this prerequisite.
-export async function ensureC38GeneratedMember(env,q,authority){
+export async function ensureC38GeneratedMember(env,q,authority,recovery){
  if(authority!==c38IdentityLifecycleAuthority)return fail('server-authority-required');
  if(!q||!nat(q.worldVersion)||q.worldVersion<1)return fail('invalid-formal-head');
  const bound=await readFormalC38Bridge(env);
  if(!bound)return fail('approved-C38-identity-bridge-unavailable');
+ // Existing business owners retain exact-version semantics. A saved physical
+ // greeting can only resume from its immutable receipt and trusted refresh callback.
+ if(recovery){
+  const db=env.XILE_DB;if(typeof recovery.refresh!=='function'||!key(recovery.requestId)||!key(recovery.actorUid)||!key(recovery.npcCid))return fail('invalid-recovery');
+  const receipt=await get(db,`SELECT * FROM world63_formal_encounter_receipts WHERE epoch_id=? AND epoch_at=? AND request_id=? AND actor_uid=? AND ordinal=? AND npc_cid=? AND npc_generation=1 AND manifest_id=?`,q.epochId,q.epochAt,recovery.requestId,recovery.actorUid,q.ordinal,recovery.npcCid,bound.manifestId);
+  if(!receipt)return fail('saved-encounter-required');
+  async function fresh(p){
+   if(!p||p.formalCid!==receipt.npc_cid||p.formalOrdinal!==receipt.ordinal||p.manifestId!==receipt.manifest_id||p.sourceBirthMs!==receipt.source_birth_ms||p.generation!==1||p.admissionSource==='append-only-tranche-v1'&&(!p.materializationOpen||p.rangeApprovalId!==q.rangeApprovalId))return null;
+   const f=await recovery.refresh(receipt,p);if(!f||!nat(f.worldVersion)||f.worldVersion<q.worldVersion||!nat(f.processedMs)||f.processedMs<receipt.world_ms)return null;
+   return f; // Exact world and manifest are still checked within the alias INSERT itself.
+  }
+  const indexed=await bound.bridge.ensureSparseIndex({formalOrdinal:q.ordinal,formalCid:receipt.npc_cid},identityBridgeAuthority,fresh);
+  if(!indexed.ok||!indexed.historical)return fail('recovery-alias-pending');
+  return {ok:true,recoveryAliasReady:true,historical:indexed.historical};
+ }
  const before=await rangeHead(env.XILE_DB,bound.manifest);if(!before||before.version!==q.worldVersion)return fail('stale-formal-head-before-alias');
  const historical=await bound.bridge.lookup({formalOrdinal:q?.ordinal},identityBridgeAuthority);
  if(!historical||!historical.admitted||historical.formalCid===null||bound.manifest.epochId!==q.epochId||bound.manifest.epochAt!==q.epochAt)return fail('source-alias-unverified');
  const after=await rangeHead(env.XILE_DB,bound.manifest);if(!after||after.version!==q.worldVersion)return fail('stale-formal-head-before-alias');
+ if(historical.admissionSource==='append-only-tranche-v1'&&(!historical.materializationOpen||historical.rangeApprovalId!==q.rangeApprovalId))return fail('range-not-approved');
  const indexed=await bound.bridge.ensureSparseIndex({formalOrdinal:q.ordinal,formalCid:historical.formalCid},identityBridgeAuthority);if(!indexed.ok)return fail('source-alias-commit-unverified');
- return ensureAdmittedGeneratedMember(env.XILE_DB,q,generatedMaterializationAuthority);
+ return historical.admissionSource==='append-only-tranche-v1'?ensureUnifiedGeneratedMember(env.XILE_DB,q,generatedMaterializationAuthority):ensureAdmittedGeneratedMember(env.XILE_DB,q,generatedMaterializationAuthority);
 }

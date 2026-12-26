@@ -20,7 +20,7 @@ export const walkingOverlaySuspends=(lookup,hidden,allowHidden=false,allowPocket
 // This controller may request ordinary walking, but cannot move a character,
 // buy a fare, enter a station, or start a ride. The caller owns those actions.
 export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWalk,currentPosition,continueWalk=null,segmentEnded=()=>false,
- startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,arrivalHeld=()=>false,now=()=>performance.now()}){
+ startWalk,walkActive,stopWalk,setMarker,clearMarker,publish,retryWhen=()=>false,blockedRetryDelay=0,blockedRetryLimit=0,suspended=()=>false,arrivalHeld=()=>false,planningPending=()=>false,advancePlanning=()=>true,now=()=>performance.now()}){
  let job=null;
  function view(state){
   if(job.state===state)return;
@@ -51,6 +51,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   else if(Math.hypot(pos[0]-job.retryAnchor[0],pos[1]-job.retryAnchor[1])>96){
    job.retryAnchor=[...pos];job.retries=0
   }
+  if(planningPending(job.marker)){job.retryAt=now()+250;view('waiting');return true}
   if(job.retries<4){
    job.retryAt=now()+250;
    view('waiting');return true
@@ -107,6 +108,7 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   if(job.state==='arrived'){cancel();return}
   if(job.state==='waiting'||job.state==='blocked'&&job.retryObstructions){
    if(!canWalk()){view('directions');return}
+   if(planningPending(job.marker)){if(!advancePlanning(job.marker))return;job.retryAt=0}
    const tickAt=now();
    if(tickAt<job.retryAt){
     if(job.state!=='blocked'||!job.blockedEdge||!Number.isFinite(job.retryAt)||tickAt<job.nextEdgeProbe)return;
@@ -710,4 +712,63 @@ export function markedDetour([x,y],target,{roadPlace,clear}){
   }
  }
  return null
+}
+
+// A bounded, resumable local escape search. It does not move actors and never
+// infers traversability from a painted road. Each actual edge is collision-swept
+// by the caller; the result ends on verified dry non-carriageway ground and
+// makes strictly positive progress even if the first steps go sideways/back.
+export function* progressFootEscape(from,target,{passable,edgePassable,roadPlace,walkCost,cell=16,radius=960,maxNodes=2600,sliceMs=5,now=()=>performance.now()}={}){
+ if(!Array.isArray(from)||from.length!==2||![...from,target?.x,target?.y].every(Number.isFinite)||typeof passable!=='function'||typeof edgePassable!=='function'||typeof roadPlace!=='function'||typeof walkCost!=='function')return null;
+ const [x,y]=from,d0=Math.hypot(target.x-x,target.y-y);if(d0<=320||!passable(x,y))return null;
+ const gain=(a,b)=>d0-Math.hypot(target.x-a,target.y-b),desired=Math.min(220,Math.max(96,d0-80));
+ // Local lattice relative to the actual starting point; no snap/identity
+ // collision at nationwide coordinates. Keep only cardinal checked edges.
+ const key=(i,j)=>(i+1024)*2049+(j+1024),coords=(i,j)=>[x+i*cell,y+j*cell];
+ const queue=[],seen=new Map(),closed=new Set(),pointCache=new Map();
+ function push(q){queue.push(q);let i=queue.length-1;while(i){let p=(i-1)>>1;if(queue[p].score<=q.score)break;queue[i]=queue[p];i=p}queue[i]=q}
+ function pop(){let a=queue[0],q=queue.pop();if(queue.length){let i=0;while(i*2+1<queue.length){let p=i*2+1;if(p+1<queue.length&&queue[p+1].score<queue[p].score)p++;if(queue[p].score>=q.score)break;queue[i]=queue[p];i=p}queue[i]=q}return a}
+ const ok=(i,j)=>{const k=key(i,j);if(!pointCache.has(k))pointCache.set(k,passable(...coords(i,j)));return pointCache.get(k)};
+ const score=(cost,g)=>cost+1.6*Math.max(0,desired-g);
+ const source={i:0,j:0,k:key(0,0),cost:0,score:score(0,0),prior:null};seen.set(source.k,source);push(source);
+ let best=null,bestValue=-Infinity,expanded=0,until=now()+sliceMs;
+ function finish(node){if(!node)return null;const raw=[];for(let q=node;q?.prior;q=q.prior)raw.push(coords(q.i,q.j));raw.reverse();const result=[];
+  for(const p of raw){const b=result.at(-1),a=result.at(-2)??from;if(b&&(a[0]===b[0]&&b[0]===p[0]||a[1]===b[1]&&b[1]===p[1]))result[result.length-1]=p;else result.push(p)}
+  return result.length?result:null;
+ }
+ while(queue.length&&expanded<maxNodes){
+  if(now()>=until){yield {expanded,frontier:queue.length};until=now()+sliceMs}
+  const q=pop();if(closed.has(q.k)||seen.get(q.k)!==q)continue;closed.add(q.k);expanded++;
+  const a=coords(q.i,q.j),g=gain(...a);
+  if(q.prior&&roadPlace(...a)==null&&g>=16){
+   const value=g*2-q.cost*.45;if(value>bestValue){bestValue=value;best=q}
+   if(g>=desired)return finish(q)
+  }
+  for(const [di,dj] of [[0,-1],[-1,0],[1,0],[0,1]]){
+   const i=q.i+di,j=q.j+dj,k=key(i,j);if(Math.hypot(i*cell,j*cell)>radius||closed.has(k)||!ok(i,j))continue;
+   const b=coords(i,j),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+   if(!edgePassable(...a,...b))continue;
+   // A marked zebra is inexpensive; ordinary vehicle lanes are penalized.
+   const penalty=Math.max(walkCost(...mid),walkCost(...b)),cost=q.cost+cell*(1+5*penalty);
+   if(cost>=(seen.get(k)?.cost??Infinity))continue;
+   const node={i,j,k,cost,score:score(cost,gain(...b)),prior:q};seen.set(k,node);push(node)
+  }
+ }
+ return finish(best)
+}
+
+// The journey controller advances one bounded slice per existing movement
+// tick, never on a new timer. Cancel/position/scene/target change invalidates
+// all pending data. A completed path is returned only to the original owner.
+export function createProgressFootQueue(){
+ let job=null;
+ const matches=c=>!!job&&c&&job.owner===c.owner&&job.scene===c.scene&&job.from[0]===c.from[0]&&job.from[1]===c.from[1]&&job.target.x===c.target.x&&job.target.y===c.target.y;
+ const get=c=>matches(c)?job:(job=null);
+ return {
+  request(c,options){if(!c?.owner||!c.scene||get(c))return false;job={owner:c.owner,scene:c.scene,from:[...c.from],target:{x:c.target.x,y:c.target.y},generator:progressFootEscape(c.from,c.target,options),done:false,path:null};return true},
+  pending(c){const j=get(c);return !!j&&!j.done},
+  advance(c){const j=get(c);if(!j||j.done)return true;const r=j.generator.next();if(!r.done)return false;j.done=true;j.path=r.value;return true},
+  take(c){const j=get(c);if(!j)return null;if(!j.done)return {pending:true};const path=j.path;j.path=null;return {pending:false,failed:!path,path}},
+  reset(){job=null}
+ }
 }

@@ -6,7 +6,7 @@ const add=(parent,tag,text)=>{const node=document.createElement(tag);node.textCo
 const states=[...new Set(seats.map(s=>s.state))];
 async function directory(home){
  const [{region,simulate},{expand},{streetStops},{residentialUnits}]=await Promise.all([
-  import('./city2d-region.js'),import('./city2d-roam.js'),
+  import('./city2d-region.js'),import('./city2d-roam.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1'),
   import('./city2d-geometry.js'),import('./city2d-residential-units.js')
  ]);
  const world=region(simulate(0));

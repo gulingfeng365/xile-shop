@@ -1,3 +1,5 @@
+import {mountVerifiedRuralParcel,shouldRetryRuralParcel} from './city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1';
+import {mountVerifiedRuralFeederHousing} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js';
 import {cartBay} from './city2d-market.js';
 import {coreStops,blocker} from './city2d-geometry.js';
@@ -16,6 +18,8 @@ import {corridor,shapeAvenue} from './city2d-corridors.js';
 import {post} from './city2d-service.js';
 import {areaAt,districtPlan} from './city2d-atlas.js';
 import {mountVerifiedDistrictInfill} from './city2d-district-infill.js';
+import {mountVerifiedRuralHousing} from './city2d-rural-housing-mount.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
+import {markVerifiedExistingRuralHousing} from './city2d-rural-existing.js?v=rural-layout-ruralIndependent572v1';
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
 
@@ -326,7 +330,7 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
       return tile
     }
     const i=column(x),j=row(y),key=blockKey(i,j);
-    if(cache.has(key))return cache.get(key);
+    if(cache.has(key)){const previous=cache.get(key);if(!probe&&national&&!survey&&shouldRetryRuralParcel(previous,world)){const next=mountVerifiedRuralParcel(previous,world);if(next!==previous){register(previous,false);cache.set(key,next);register(next,true);return next}}return previous}
     const old=legacyBlock(i,j)||national&&(landmarks.some(q=>q.i===i&&q.j===j)||districts.some(([,a,b])=>i===a&&j===b));
     const unplanned=!old&&!shops.has(key)&&!areaAt(i,j)&&!terminalAt(i,j)&&!corridor(i,j);
     const urban=unplanned&&(urbanFootprint(i,j)??(national&&fringe&&!works.has(key)&&!sites.has(key)&&
@@ -518,8 +522,13 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     // Candidate district expansion is restricted to independently surveyed
     // existing unbuilt parcels; do not touch any live work/site/business,
     // existing building, terminal, water, corridor or old named ward.
-    if(national&&!survey&&!record&&!sites.has(key)&&!shops.has(key)&&!school&&!office&&!terminal&&!place&&!area&&!harbor&&!arterial&&reserve&&reserve.name!=='境外水域')
+    if(national&&!survey)tile=markVerifiedExistingRuralHousing(tile,world);
+    if(national&&!survey&&!record&&!sites.has(key)&&!shops.has(key)&&!school&&!office&&!terminal&&!place&&!area&&!harbor&&!arterial&&reserve&&reserve.name!=='境外水域'){
       tile=mountVerifiedDistrictInfill(tile,world);
+      tile=mountVerifiedRuralHousing(tile,world);
+      tile=mountVerifiedRuralFeederHousing(tile,world);
+      tile=mountVerifiedRuralParcel(tile,world);
+    }
     cache.set(key,tile);register(tile,true);
     return tile
   }

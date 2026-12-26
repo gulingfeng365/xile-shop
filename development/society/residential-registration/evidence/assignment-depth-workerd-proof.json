@@ -1,0 +1,76 @@
+{
+  "actualR599Failure": "HTTP409 assignment-cas-or-right-conflict",
+  "actualFormalPartial": {
+    "approvals": 1,
+    "registration": 1,
+    "households": 1,
+    "assignment": 0,
+    "quota": 0,
+    "lifecycleEvent": 1,
+    "householdEvent": 1,
+    "residenceEvent": 0,
+    "otherEvents": 0,
+    "nonzeroTargetReceipts": 0,
+    "currentWorld": 4622,
+    "registeredHouseholdSameWorld": true,
+    "actualNativeRightsConflicts": 0
+  },
+  "actualProductionTriggerMatches": [
+    {
+      "name": "world63_residential_family_assignment_guard_v1",
+      "actualSqlSha": "10ceaad7d381a5ae66e1fccc7357cad2701bf79e54bdb86e5cbfc0c3ab77c94f",
+      "normalizedMatch": true,
+      "actualLength": 5058
+    },
+    {
+      "name": "world63_residential_assignment_quota_required_v1",
+      "actualSqlSha": "9b4188aed9c76b9503ad2246053eaf70a13efb3d0f41e832baf3a4901c464e96",
+      "normalizedMatch": true,
+      "actualLength": 935
+    },
+    {
+      "name": "world63_residential_assignment_batch_required_v1",
+      "actualSqlSha": "a36aebb359608086ab54bf89fadd63332ba04682206fc0bccfa8e2635847ddb4",
+      "normalizedMatch": true,
+      "actualLength": 2048
+    }
+  ],
+  "rootCause": "Real Miniflare/Workerd D1 Expression tree is too large (maximum depth 100); EXPLAIN only family_assignment INSERT fails. Node SQLite default limit concealed it. Deferred FK standalone Workerd success.",
+  "fixedTriggerOnly": "world63_residential_family_assignment_guard_v1",
+  "changes": "Same original world/capacity/works/epoch/native rights/POP rights/count clauses grouped by conjuncts and all original nested member/alias-eligibility/family-event predicates flattened into separate count distinct checks. Existing PK uniqueness and distinct input ordinal guarantee equivalence. Quota/batch guards unchanged. RAISE(ABORT) inside transaction preserves atomic rollback.",
+  "actualWorkerdPositive": {
+    "explainSixAllPass": true,
+    "assignment": 1,
+    "quota": 1,
+    "residence": 1,
+    "walletCanary": 999
+  },
+  "formalWrites": 0,
+  "negativeTests": {
+    "actualSequentialWorkerd": true,
+    "positive": 1,
+    "negative": 9,
+    "negativeCases": [
+      "wrongRevision",
+      "missingAlias",
+      "appendRevoked",
+      "nativeRights",
+      "missingHouseholdEvent",
+      "missingFamilyReceipt",
+      "batchRevoked",
+      "appendBitNotSet",
+      "wrongQuotaCohort"
+    ],
+    "allNegativeAssignment0Quota0Residence0Wallet999": true,
+    "duplicateRejectedAfterPositive": true
+  },
+  "hashes": {
+    "migration": "a38cf2ad03430f2bdf8ce9b85f533b25a74e73ede97f144e2794556e398234c7",
+    "rollback": "b57e6f4f72b0575bf3b9d4dbe400d8f2d37764d0a4bf7552d3f403f3a7dc089a",
+    "newSqliteMasterSql": "ef3a55a5b62c1bf0d448f44f16bb206cd14f8e3f6c899a3e4314da14eb1b66d4",
+    "migrationBytes": 6686,
+    "rollbackBytes": 5275
+  },
+  "migrationOrder": "Run DROP TRIGGER then CREATE TRIGGER in the same official transactional D1 batch after root confirms exact old SQL SHA and Time Travel recovery point; must verify resulting sqlite_master SQL SHA. Do not drop/recreate other triggers, tables, rows or bindings.",
+  "fallback": "Reverse SQL only restores original known-failing guard. No data deletion/rollback; disable writer before rollback."
+}

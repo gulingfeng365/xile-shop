@@ -7,24 +7,26 @@ const N=x=>Number.isSafeInteger(x)&&x>=0,S=x=>typeof x==='string'&&x.length>0&&x
 const XY=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isFinite);
 const source='admitted-npc-model-scene-v1';
 export function sampleFormalVisualPlan(plan,clock){
+ const offset=clock?.scheduleOffsetMs??0;
+ if(!Number.isSafeInteger(offset)||!Number.isSafeInteger((clock?.worldMs??-1)+offset)||(clock?.worldMs??-1)+offset<0||(plan?.scheduleOffsetMs??0)!==offset)return null;
  if(plan?.source!==source||plan.formalPresence!==false||plan.formalResidence!==false||plan.formalAssignment!==false||plan.formalPurchase!==false||
  !S(plan.registeredCid)||!N(plan.ordinal)||plan.ordinal<1||plan.registeredGeneration!==1||!N(plan.epochAt)||!S(plan.epochId)||
  plan.epochId!==clock?.epochId||plan.epochAt!==clock.epochAt||plan.sceneRevision!==clock.sceneRevision||plan.topologyRevision!==clock.topologyRevision||
- !N(clock.worldMs)||clock.worldMs<clock.epochAt||!N(clock.worldVersion)||clock.worldVersion<plan.worldVersion||Math.floor((clock.worldMs+28800000)/DAY)!==plan.calendarDay||
+ !N(clock.worldMs)||clock.worldMs<clock.epochAt||!N(clock.worldVersion)||clock.worldVersion<plan.worldVersion||Math.floor((clock.worldMs+offset+28800000)/DAY)!==plan.calendarDay||
  !Array.isArray(plan.pathPoints)||plan.pathPoints.length<2||plan.pathPoints.length>480||!plan.pathPoints.every(XY)||
  !N(plan.departureLocalMs)||!N(plan.returnLocalMs)||!N(plan.travelMs)||plan.travelMs<=0||!N(plan.publicWaitMs)||plan.publicWaitMs<120000||plan.publicWaitMs>180000||
  !Number.isFinite(plan.pace)||plan.pace<18||plan.pace>38||plan.departureLocalMs<plan.publicWaitMs||plan.returnLocalMs<plan.departureLocalMs+plan.travelMs+2*plan.publicWaitMs||plan.returnLocalMs+plan.travelMs+plan.publicWaitMs>DAY)return null;
- const local=MOD(clock.worldMs+28800000,DAY),depart=plan.departureLocalMs,ret=plan.returnLocalMs,travel=plan.travelMs,wait=plan.publicWaitMs;
+ const local=MOD(clock.worldMs+offset+28800000,DAY),depart=plan.departureLocalMs,ret=plan.returnLocalMs,travel=plan.travelMs,wait=plan.publicWaitMs;
  // Wait only at the already verified route endpoints, for a bounded 2–3
  // game minutes. These are public visual pauses, never proof of being
  // inside a home, school, business, workplace or any actual transaction.
- let back=false,waiting=false,phase=plan.phase,intent=plan.destination.type,f;
+ const publicStreet=plan.originAnchor?.type==='街区公共步行点',publicPoint=publicStreet?'街区公共步行点':'住宅片区公共步行点';let back=false,waiting=false,phase=plan.phase,intent=plan.destination.type,f;
  if(local>=depart-wait&&local<depart){waiting=true;f=0;phase='出发前在公共步行点等候（场景计划）';intent='model_wait_departure'}
  else if(local>=depart&&local<depart+travel)f=(local-depart)/travel;
  else if(local>=depart+travel&&local<depart+travel+wait){waiting=true;f=1;phase='到达目的地公共入口短停（场景计划）';intent='model_wait_arrival'}
  else if(local>=ret-wait&&local<ret){waiting=true;back=true;f=0;phase='返程前在公共入口等候（场景计划）';intent='model_wait_return'}
- else if(local>=ret&&local<ret+travel){back=true;f=(local-ret)/travel;phase='返回住宅片区（场景计划）';intent='return_home'}
- else if(local>=ret+travel&&local<ret+travel+wait){waiting=true;back=true;f=1;phase='返回住宅片区公共点短停（场景计划）';intent='model_wait_return_arrival'}
+ else if(local>=ret&&local<ret+travel){back=true;f=(local-ret)/travel;phase=publicStreet?'返回街区公共步行点（场景计划）':'返回住宅片区（场景计划）';intent=publicStreet?'model_public_return':'return_home'}
+ else if(local>=ret+travel&&local<ret+travel+wait){waiting=true;back=true;f=1;phase=publicStreet?'返回街区公共步行点短停（场景计划）':'返回住宅片区公共点短停（场景计划）';intent='model_wait_return_arrival'}
  else return null;
  const pts=back?[...plan.pathPoints].reverse():plan.pathPoints,len=[0];
  for(let i=1;i<pts.length;i++)len.push(len.at(-1)+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
@@ -34,9 +36,9 @@ export function sampleFormalVisualPlan(plan,clock){
  let k=1;while(k<len.length-1&&len[k]<cursor)k++;
  const a=pts[k-1],b=pts[k],g=(cursor-len[k-1])/(len[k]-len[k-1]||1);
  return {id:plan.registeredCid,registeredCid:plan.registeredCid,registeredGeneration:1,ordinal:plan.ordinal,
- source,positionAuthority:'model-visual-only',formalPresence:false,interactable:false,solid:false,room:'street',
+ source,admissionRange:plan.admissionRange==='append'||plan.admissionRange==='first-batch'?plan.admissionRange:null,positionAuthority:'model-visual-only',formalPresence:false,interactable:false,solid:false,room:'street',
  x:a[0]+(b[0]-a[0])*g,y:a[1]+(b[1]-a[1])*g,dir:Math.sign(b[0]-a[0])||1,step:waiting?0:2.2*Math.sin(cursor/4),progress:f,waiting,visualStage:waiting?'public-plan-wait':'planned-walk',
  city:plan.originCity,originDistrict:plan.originDistrict,activity:phase,phase,
- origin:back?plan.destination.name:'住宅片区公共步行点',destination:back?'住宅片区公共步行点':plan.destination.name,
+ origin:back?plan.destination.name:publicPoint,destination:back?publicPoint:plan.destination.name,
  intent,home:null,workplace:null,legalName:null,job:null,role:null,name:'登记居民 '+plan.ordinal,color:plan.cosmetic?.color,hair:plan.cosmetic?.hair,hat:false};
 }

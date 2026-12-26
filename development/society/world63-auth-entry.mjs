@@ -21,7 +21,7 @@ import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return
 import {occupationCityParam,readOccupationReadout} from './world63-occupation-readout.mjs';
 import {readAuthorizedOccupationCity} from './world63-occupation-city-feed.mjs';
 import {formalPopTarget,readAuthorizedFormalRegistry} from './world63-pop-formal-registry.mjs';
-import {populationIndexRequest,readAuthorizedPopulationIndex} from './world63-pop-generated-index.mjs';
+import {populationIndexRequest,readAuthorizedPopulationIndex,confirmPublicPopulationIndex,attachPublicAdultGate} from './world63-pop-generated-index.mjs';
 import {generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
 import {attachAdmittedPopulationIndex} from './world63-pop-formal-generated-lazy.mjs';
 import {readFormalC38Bridge} from './world63-c38-formal-allocation-owner.mjs';
@@ -76,7 +76,8 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  }
  if(url.searchParams.get('feed')==='formal-local-scene'){
   const {readAuthorizedFormalLocalScene}=await import('./world63-pop-formal-local-scene-feed.mjs');
-  return readAuthorizedFormalLocalScene(env,user,authority,url)
+  const appendScene=await import('./pop-formal-append-scene-runtime.mjs').then(x=>x.createAppendSceneReadRuntime(()=>import('./world63-pop-unified-generated-admission.mjs'))).catch(()=>null);
+  return readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,readAuthority)
  }
  if(url.searchParams.get('feed')==='occupation-population-index'){
   const historical=await readFormalC38Bridge(env);
@@ -91,8 +92,9 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   }else q=populationIndexRequest(url);
   if(!q.ok)return reply('无效人口编号或地区。',400);
   const read=async()=>{const result=await readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
-   if(!result)return null;const formal=await attachAdmittedPopulationIndex(env.XILE_DB,result,generatedAdmissionAuthority);if(!formal||!historical)return formal;
-   return attachC38HistoricalPopulationIndex(formal,{worldMs:authority.clock.worldMs,bridge:historical.bridge})};
+   if(!result)return null;const formal=await attachAdmittedPopulationIndex(env.XILE_DB,result,generatedAdmissionAuthority);if(!formal)return null;let projected=formal;
+   if(historical){if(authority.clock.worldMs<Math.max(formal.asOfWorldMs,formal.unifiedGeneratedAdmission?.asOfWorldMs??0)){const refreshed=await readAuthority(env,user);if(refreshed.ok)authority=refreshed}if(authority.clock.worldMs>=Math.max(formal.asOfWorldMs,formal.unifiedGeneratedAdmission?.asOfWorldMs??0))projected=await attachC38HistoricalPopulationIndex(formal,{worldMs:authority.clock.worldMs,bridge:historical.bridge})}
+   return await confirmPublicPopulationIndex(env.XILE_DB,user,projected)?attachPublicAdultGate(projected):null};
   let result=await read();
   if(!result){
    const newer=await readAuthority(env,user);
@@ -161,6 +163,16 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  // Stored character birthdays are absolute. Aging the read projection does
  // not require a purchase/action to advance the persisted world snapshot.
  const player=state.people[user];
+ if(ownerVisualReturn&&player.caravan?.vehicleParking?.status==='driving'){
+  // Read only the authenticated actor's existing driving receipt; do not expose it.
+  // A just-committed departure can resume from its true persisted anchor even
+  // before the first following visual heartbeat.
+  const {verifiedParkingResume}=await import('./world63-vehicle-parking.mjs');
+  const row=await env.XILE_DB.prepare("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?").bind(user).first();
+  let motion;try{motion=JSON.parse(row?.motion||'null')}catch{motion={invalid:true}}
+  const resume=verifiedParkingResume(player.caravan,player,motion);
+  if(resume)projected.me.verifiedVehicleResume=resume
+ }
  projected.avatar=playerProfile(user,player.avatar,player.generation,authority.clock.worldMs);
  for(const group of projected.associations.groups)for(const item of group.issues){
   delete item.reviews;delete item.ownReview;delete item.mayReview
@@ -211,6 +223,8 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    if(url.pathname===api){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
+     if(url.searchParams.getAll('feed').includes('occupation-workforce-capacity')){const M=await import('./pop-formal-workforce-capacity-runtime.mjs');return M.fetchFormalWorkforceCapacity(request,env,{authorize:authorizeWorld63,readAuthority})}
+     if(url.searchParams.getAll('feed').includes('occupation-initial-income')){const M=await import('./pop-formal-income-runtime.mjs');return M.fetchFormalInitialIncome(request,env,{authorize:authorizeWorld63,readAuthority,readC38Summary:async env=>{const C=await import('./world63-c38-identity-bridge.mjs'),H=await readFormalC38Bridge(env);return H?.bridge?.readVerifiedManifestSummary(C.identityBridgeAuthority)},encoded:M.initialIncomeEncoded})}
      const user=await authorizeWorld63(request,env);
      return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk):user
     }catch{return unavailable()}

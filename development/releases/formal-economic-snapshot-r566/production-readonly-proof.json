@@ -1,0 +1,198 @@
+{
+  "actualFormalD1": {
+    "ok": true,
+    "projectReason": null,
+    "snapshotVersion": 3848,
+    "range": {
+      "firstBatchPopulation": 600000,
+      "appendRangePopulation": 24400000,
+      "registeredRangePopulation": 25000000,
+      "activeRangePopulation": 25000000,
+      "activeAppendRangePopulation": 24400000,
+      "firstRangeMaterializedRows": 0,
+      "appendMaterializedRows": 0,
+      "outsideRegisteredRange": 0,
+      "actualDuty": null,
+      "actualCurrentEmployment": null
+    },
+    "city": {
+      "firstBatchPopulation": 72000,
+      "appendRangePopulation": 2928000,
+      "registeredRangePopulation": 3000000,
+      "activeRangePopulation": 3000000,
+      "activeAppendRangePopulation": 2928000,
+      "firstRangeMaterializedRows": 0,
+      "appendMaterializedRows": 0,
+      "outsideRegisteredRange": 0,
+      "actualDuty": null,
+      "actualCurrentEmployment": null
+    },
+    "stock": 10,
+    "recorded": {
+      "shop-purchase": {
+        "receipts": 0,
+        "units": 0,
+        "amount": 0
+      },
+      "market-purchase": {
+        "receipts": 0,
+        "units": 0,
+        "amount": 0
+      },
+      "farm-seed-purchase": {
+        "receipts": 16,
+        "units": 16,
+        "amount": 121
+      },
+      "farm-delivery-sale": {
+        "receipts": 17,
+        "units": 71,
+        "amount": 215
+      }
+    },
+    "scopeStillValid": true,
+    "calls": [
+      {
+        "size": 1,
+        "rows": [
+          22
+        ]
+      },
+      {
+        "size": 6,
+        "rows": [
+          1,
+          296,
+          1,
+          756,
+          2,
+          22
+        ]
+      },
+      {
+        "size": 1,
+        "rows": [
+          1
+        ]
+      }
+    ],
+    "errors": [],
+    "productionWrites": 0
+  },
+  "priorCandidateStableLive": {
+    "start": 3827,
+    "end": 3827,
+    "admission": true,
+    "supply": true,
+    "trade": true,
+    "project": true,
+    "reason": null,
+    "range": {
+      "firstBatchPopulation": 600000,
+      "appendRangePopulation": 24400000,
+      "registeredRangePopulation": 25000000,
+      "activeRangePopulation": 25000000,
+      "activeAppendRangePopulation": 24400000,
+      "firstRangeMaterializedRows": 0,
+      "appendMaterializedRows": 0,
+      "outsideRegisteredRange": 0,
+      "actualDuty": null,
+      "actualCurrentEmployment": null
+    },
+    "city": {
+      "firstBatchPopulation": 72000,
+      "appendRangePopulation": 2928000,
+      "registeredRangePopulation": 3000000,
+      "activeRangePopulation": 3000000,
+      "activeAppendRangePopulation": 2928000,
+      "firstRangeMaterializedRows": 0,
+      "appendMaterializedRows": 0,
+      "outsideRegisteredRange": 0,
+      "actualDuty": null,
+      "actualCurrentEmployment": null
+    },
+    "cityStock": 10,
+    "productionWrites": 0
+  },
+  "priorTrace": {
+    "start": 3825,
+    "end": 3825,
+    "admission": true,
+    "supply": true,
+    "trace": [
+      {
+        "sql": "SELECT version,json_extract(body,'$.tick') tick,json_extract(body,'$.now') processed FROM society_wo",
+        "rows": 1,
+        "version": 3825
+      },
+      {
+        "sql": "SELECT w.version,e.request_id epoch_id,e.world_ms epoch_at,p.generated_count,p.linked_old_count,p.pl",
+        "rows": 1,
+        "version": 3825
+      },
+      {
+        "sql": "SELECT name,type FROM sqlite_master WHERE name IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "rows": 22,
+        "version": null
+      },
+      {
+        "sql": "SELECT w.version,e.request_id epoch_id,e.world_ms epoch_at,p.plan_hash,p.generated_count,p.linked_ol",
+        "rows": 1,
+        "version": 3825
+      },
+      {
+        "sql": "SELECT t.tranche_id,t.selected_count,t.total_admitted,t.bitmap_root,EXISTS(SELECT 1 FROM society_pop",
+        "rows": 1,
+        "version": null
+      },
+      {
+        "sql": "SELECT count(*) n FROM society_pop_generated_ranges WHERE epoch_id=? AND epoch_at=?",
+        "rows": 1,
+        "version": null
+      },
+      {
+        "sql": "WITH i AS(SELECT r.origin_district,r.epoch_id,r.epoch_at,CAST(json_extract(j.value,'$[0]') AS INTEGE",
+        "rows": 296,
+        "version": null
+      },
+      {
+        "sql": "SELECT s.origin_district,s.selected_count admitted,(SELECT count(*) FROM society_pop_members m WHERE",
+        "rows": 296,
+        "version": null
+      },
+      {
+        "sql": "SELECT count(*) n FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND source_kind='generate",
+        "rows": 1,
+        "version": null
+      },
+      {
+        "sql": "WITH e(epoch_id,epoch_at) AS(VALUES(?,?)) SELECT (SELECT count(*) FROM society_entities s WHERE s.k",
+        "rows": 1,
+        "version": null
+      },
+      {
+        "sql": "SELECT name,type FROM sqlite_master WHERE name IN (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "rows": 22,
+        "version": null
+      },
+      {
+        "sql": "SELECT w.version,e.request_id epoch_id,e.world_ms epoch_at,p.generated_count,p.linked_old_count,p.pl",
+        "rows": 1,
+        "version": 3825
+      },
+      {
+        "sql": "WITH head AS (SELECT version,json_extract(body,'$.format') format,json_extract(body,'$.now') worldMs",
+        "rows": 756,
+        "version": 3825
+      },
+      {
+        "sql": "SELECT version FROM society_world WHERE singleton=1",
+        "rows": 1,
+        "version": 3825
+      }
+    ],
+    "productionWrites": 0
+  },
+  "productionWrites": 0,
+  "websiteAcceptance": false
+}

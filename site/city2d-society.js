@@ -118,6 +118,92 @@ export function createPopulationLifecycleHost({doc,admitted,load}){
  };
 }
 
+const _incomeDistricts=[["YD-XL-XLC-D05","YD-XL-XLC-D06","YD-XL-XLC-DH","YD-XL-XLC-NW","YD-XL-XLC-SQ","YD-XL-XLC-YX"],["YD-XL-02-D01","YD-XL-02-D02","YD-XL-02-D03","YD-XL-02-D04","YD-XL-02-D05"],["YD-XL-03-D01","YD-XL-03-D02","YD-XL-03-D03","YD-XL-03-D04","YD-XL-03-D05"],["YD-XL-04-D01","YD-XL-04-D02","YD-XL-04-D03","YD-XL-04-D04"],["YD-XL-05-D01","YD-XL-05-D02","YD-XL-05-D03","YD-XL-05-D04"],["YD-XL-06-D01","YD-XL-06-D02","YD-XL-06-D03"],["YD-HT-01-D01","YD-HT-01-D02","YD-HT-01-D03","YD-HT-01-D04","YD-HT-01-D05","YD-HT-01-D06"],["YD-HT-02-D01","YD-HT-02-D02","YD-HT-02-D03","YD-HT-02-D04","YD-HT-02-D05"],["YD-HT-03-D01","YD-HT-03-D02","YD-HT-03-D03","YD-HT-03-D04","YD-HT-03-D05"],["YD-HT-04-D01","YD-HT-04-D02","YD-HT-04-D03","YD-HT-04-D04"],["YD-HT-05-D01","YD-HT-05-D02","YD-HT-05-D03","YD-HT-05-D04"],["YD-HT-06-D01","YD-HT-06-D02","YD-HT-06-D03"],["YD-QL-01-D01","YD-QL-01-D02","YD-QL-01-D03","YD-QL-01-D04","YD-QL-01-D05","YD-QL-01-D06"],["YD-QL-02-D01","YD-QL-02-D02","YD-QL-02-D03","YD-QL-02-D04","YD-QL-02-D05"],["YD-QL-03-D01","YD-QL-03-D02","YD-QL-03-D03","YD-QL-03-D04","YD-QL-03-D05"],["YD-QL-04-D01","YD-QL-04-D02","YD-QL-04-D03","YD-QL-04-D04"],["YD-QL-05-D01","YD-QL-05-D02","YD-QL-05-D03","YD-QL-05-D04"],["YD-YL-01-D01","YD-YL-01-D02","YD-YL-01-D03","YD-YL-01-D04","YD-YL-01-D05","YD-YL-01-D06"],["YD-YL-02-D01","YD-YL-02-D02","YD-YL-02-D03","YD-YL-02-D04","YD-YL-02-D05"],["YD-YL-03-D01","YD-YL-03-D02","YD-YL-03-D03","YD-YL-03-D04","YD-YL-03-D05"],["YD-YL-04-D01","YD-YL-04-D02","YD-YL-04-D03","YD-YL-04-D04"],["YD-YL-05-D01","YD-YL-05-D02","YD-YL-05-D03","YD-YL-05-D04"],["YD-JH-01-D01","YD-JH-01-D02","YD-JH-01-D03","YD-JH-01-D04","YD-JH-01-D05","YD-JH-01-D06"],["YD-JH-02-D01","YD-JH-02-D02","YD-JH-02-D03","YD-JH-02-D04","YD-JH-02-D05"],["YD-JH-03-D01","YD-JH-03-D02","YD-JH-03-D03","YD-JH-03-D04","YD-JH-03-D05"],["YD-JH-04-D01","YD-JH-04-D02","YD-JH-04-D03","YD-JH-04-D04"],["YD-JH-05-D01","YD-JH-05-D02","YD-JH-05-D03","YD-JH-05-D04"],["YD-JC-01-D01","YD-JC-01-D02","YD-JC-01-D03","YD-JC-01-D04","YD-JC-01-D05","YD-JC-01-D06"],["YD-JC-02-D01","YD-JC-02-D02","YD-JC-02-D03","YD-JC-02-D04","YD-JC-02-D05"],["YD-JC-03-D01","YD-JC-03-D02","YD-JC-03-D03","YD-JC-03-D04","YD-JC-03-D05"],["YD-JC-04-D01","YD-JC-04-D02","YD-JC-04-D03","YD-JC-04-D04"],["YD-JC-05-D01","YD-JC-05-D02","YD-JC-05-D03","YD-JC-05-D04"],["YD-JC-06-D01","YD-JC-06-D02","YD-JC-06-D03"],["YD-BC-01-D01","YD-BC-01-D02","YD-BC-01-D03","YD-BC-01-D04","YD-BC-01-D05","YD-BC-01-D06"],["YD-BC-02-D01","YD-BC-02-D02","YD-BC-02-D03","YD-BC-02-D04","YD-BC-02-D05"],["YD-BC-03-D01","YD-BC-03-D02","YD-BC-03-D03","YD-BC-03-D04","YD-BC-03-D05"],["YD-BC-04-D01","YD-BC-04-D02","YD-BC-04-D03","YD-BC-04-D04"],["YD-SY-01-D01","YD-SY-01-D02","YD-SY-01-D03","YD-SY-01-D04","YD-SY-01-D05","YD-SY-01-D06"],["YD-SY-02-D01","YD-SY-02-D02","YD-SY-02-D03","YD-SY-02-D04","YD-SY-02-D05"],["YD-SY-03-D01","YD-SY-03-D02","YD-SY-03-D03","YD-SY-03-D04","YD-SY-03-D05"],["YD-SY-04-D01","YD-SY-04-D02","YD-SY-04-D03","YD-SY-04-D04"],["YD-SY-05-D01","YD-SY-05-D02","YD-SY-05-D03","YD-SY-05-D04"],["YD-FY-01-D01","YD-FY-01-D02","YD-FY-01-D03","YD-FY-01-D04","YD-FY-01-D05","YD-FY-01-D06"],["YD-FY-02-D01","YD-FY-02-D02","YD-FY-02-D03","YD-FY-02-D04","YD-FY-02-D05"],["YD-FY-03-D01","YD-FY-03-D02","YD-FY-03-D03","YD-FY-03-D04","YD-FY-03-D05"],["YD-FY-04-D01","YD-FY-04-D02","YD-FY-04-D03","YD-FY-04-D04"],["YD-FY-05-D01","YD-FY-05-D02","YD-FY-05-D03","YD-FY-05-D04"],["YD-YJ-01-D01","YD-YJ-01-D02","YD-YJ-01-D03","YD-YJ-01-D04","YD-YJ-01-D05","YD-YJ-01-D06"],["YD-YJ-02-D01","YD-YJ-02-D02","YD-YJ-02-D03","YD-YJ-02-D04","YD-YJ-02-D05"],["YD-YJ-03-D01","YD-YJ-03-D02","YD-YJ-03-D03","YD-YJ-03-D04","YD-YJ-03-D05"],["YD-YJ-04-D01","YD-YJ-04-D02","YD-YJ-04-D03","YD-YJ-04-D04"],["YD-YJ-05-D01","YD-YJ-05-D02","YD-YJ-05-D03","YD-YJ-05-D04"],["YD-CG-01-D01","YD-CG-01-D02","YD-CG-01-D03","YD-CG-01-D04","YD-CG-01-D05","YD-CG-01-D06"],["YD-CG-02-D01","YD-CG-02-D02","YD-CG-02-D03","YD-CG-02-D04","YD-CG-02-D05"],["YD-CG-03-D01","YD-CG-03-D02","YD-CG-03-D03","YD-CG-03-D04","YD-CG-03-D05"],["YD-CG-04-D01","YD-CG-04-D02","YD-CG-04-D03","YD-CG-04-D04"],["YD-CG-05-D01","YD-CG-05-D02","YD-CG-05-D03","YD-CG-05-D04"],["YD-CG-06-D01","YD-CG-06-D02","YD-CG-06-D03"],["YD-XL2-01-D01","YD-XL2-01-D02","YD-XL2-01-D03","YD-XL2-01-D04","YD-XL2-01-D05","YD-XL2-01-D06"],["YD-XL2-02-D01","YD-XL2-02-D02","YD-XL2-02-D03","YD-XL2-02-D04","YD-XL2-02-D05"],["YD-XL2-03-D01","YD-XL2-03-D02","YD-XL2-03-D03","YD-XL2-03-D04","YD-XL2-03-D05"],["YD-XL2-04-D01","YD-XL2-04-D02","YD-XL2-04-D03","YD-XL2-04-D04"],["YD-XL2-05-D01","YD-XL2-05-D02","YD-XL2-05-D03","YD-XL2-05-D04"]];
+export function appendFormalPhysicalWorksites(host,{city,cityName,endpoint,active,industries,fetcher=globalThis.fetch.bind(globalThis)}){
+ const doc=host.ownerDocument||document,make=(p,tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;p.append(n);return n},fmt=x=>Number.isSafeInteger(x)&&x>=0?x.toLocaleString('zh-CN'):'尚无权威记录';
+ const details=make(host,'details');details.dataset.formalPhysicalWorksites='1';details.style.cssText='min-width:0;max-width:100%;overflow-wrap:anywhere';make(details,'summary','正式物理工位依据（不是空岗）');
+ make(details,'p','核对现有正式单位与地图工作位置。每个位置只计一次，多种职业可能共用；不能当作招工、预算、已到岗。');
+ const btn=make(details,'button','读取物理工位依据');btn.type='button';const status=make(details,'p','展开后读取');status.setAttribute('role','status');const select=make(make(details,'label','查看范围 '),'select');select.setAttribute('aria-label','物理工位统计范围');for(const [v,t]of [['all','全国'],['city',cityName]])make(select,'option',t).value=v;const report=make(details,'div');let token=0,packet=null;
+ const valid=()=>active()&&details.open&&details.isConnected;
+ function clear(){token++;packet=null;report.replaceChildren();btn.disabled=false;status.textContent='展开后读取'}
+ const check=x=>x&&['actualUnits','verifiedPhysicalUnits','unverifiedPhysicalUnits','verifiedFloors','verifiedSites','registeredFrontSites','uniqueWorkstations'].every(k=>Number.isSafeInteger(x[k])&&x[k]>=0)&&x.actualUnits===x.verifiedPhysicalUnits+x.unverifiedPhysicalUnits&&x.verifiedSites>=x.verifiedPhysicalUnits&&x.actualVacancies===null&&x.approvedPayrollBudget===null&&x.currentAttendance===null&&Array.isArray(x.baseRoleStationCompatibility)&&x.baseRoleStationCompatibility.length===5&&x.baseRoleStationCompatibility.every(k=>Number.isSafeInteger(k)&&k>=0&&k<=x.uniqueWorkstations);
+ function matches(rows,total,expectedCity){return Array.isArray(rows)&&rows.length===12&&new Set(rows.map(r=>r.sector)).size===12&&rows.every(r=>Number.isInteger(r.sector)&&r.sector>=0&&r.sector<12&&r.city===expectedCity&&check(r))&&['actualUnits','verifiedPhysicalUnits','verifiedSites','uniqueWorkstations'].every(k=>rows.reduce((n,r)=>n+r[k],0)===total[k])}
+ function render(){report.replaceChildren();if(!valid()||!packet)return;const a=select.value==='city'?packet.selectedCity:packet.all,rows=select.value==='city'?packet.selectedCitySectors:packet.sectors;make(report,'h4',select.value==='city'?cityName+' · 已核物理工位':'全国 · 已核物理工位');make(report,'p','实际单位 '+fmt(a.actualUnits)+' · 已核单位 '+fmt(a.verifiedPhysicalUnits)+' · 尚缺可信地块/工位依据 '+fmt(a.unverifiedPhysicalUnits)+' · 已核场址 '+fmt(a.verifiedSites)+' · 已登记商业分店场址 '+fmt(a.registeredFrontSites)+' · 已核工作楼层 '+fmt(a.verifiedFloors)+' · 唯一工作位置 '+fmt(a.uniqueWorkstations)+'。');const list=make(report,'ul');list.style.cssText='padding-inline-start:1.2rem;max-width:100%;overflow-wrap:anywhere';for(const row of rows)make(list,'li',(industries[row.sector]?.name??'行业 '+row.sector)+'：已核单位 '+fmt(row.verifiedPhysicalUnits)+'/'+fmt(row.actualUnits)+'，唯一工位 '+fmt(row.uniqueWorkstations)+'；五种基础岗位可兼容工位 '+row.baseRoleStationCompatibility.map(fmt).join(' / ')+'（不相加）');make(report,'p','空岗、实际出勤和获批工资预算仍未知；此处只读，不发岗位、不任用、不发薪。')}
+ async function load(){if(!valid())return;clear();const id=token;btn.disabled=true;status.textContent='核对正式单位及现有地图工位…';try{const r=await fetcher(endpoint+'?feed=occupation-physical-worksites&city='+encodeURIComponent(city),{credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}}),v=await r.json();if(id!==token||!valid())return;if(!r.ok||v?.domain!=='formal-physical-worksites-read-v1'||v.readOnly!==true||v.writes!==0||v.authorizesPay!==false||v.authorizesEmployment!==false||!check(v.all)||!check(v.selectedCity)||v.selectedCity.city!==city||!matches(v.sectors,v.all)||!matches(v.selectedCitySectors,v.selectedCity,city))throw Error('unverified');packet=v;status.textContent='正式处理版本 '+fmt(v.worldVersion)+' · 仅物理依据';render()}catch{if(id===token&&valid())status.textContent='正式工位资料暂不可核实；没有生成假空岗。'}finally{if(id===token)btn.disabled=false}}
+ details.addEventListener('toggle',()=>{if(details.open)void load();else clear()});new MutationObserver(records=>{if(records.some(r=>r.oldValue!==null))clear()}).observe(details,{attributes:true,attributeOldValue:true,attributeFilter:['open']});btn.addEventListener('click',()=>void load());select.addEventListener('change',render);return {node:details,clear:()=>{clear();details.open=false}}
+}
+
+export function appendFormalWorkforceCapacity(host,{city,cityName,endpoint,active,industries,firmKey=null,state={},fetcher=globalThis.fetch.bind(globalThis)}){
+ const cacheKey=city+'|'+(firmKey??'');if(state.node&&state.key===cacheKey){if(state.node.parentNode!==host)host.append(state.node);return state.node;}state.clear?.();state.node?.remove?.();
+ const doc=host.ownerDocument||document,make=(p,tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;p.append(n);return n},fmt=x=>Number.isSafeInteger(x)&&x>=0?x.toLocaleString('zh-CN'):'尚无权威记录';
+ const details=make(host,'details');details.dataset.formalWorkforceCapacity='1';details.style.cssText='min-width:0;max-width:100%;overflow-wrap:anywhere';state.key=cacheKey;state.node=details;
+ make(details,'summary','正式岗位容量与招聘进度');const box=make(details,'div');make(box,'p','统计已有单位、已核收据、候选和实际任职。旧槽位、招聘标志、存款和模型规划不能直接当作空岗或已发工资。');
+ const select=make(make(box,'label','查看范围 '),'select');select.setAttribute('aria-label','正式岗位统计范围');for(const [value,t] of [['all','全国'],['city',cityName]]){const o=make(select,'option',t);o.value=value}
+ const btn=make(box,'button','读取正式岗位数据');btn.type='button';const status=make(box,'p','展开后读取');status.setAttribute('role','status');const report=make(box,'div');let serial=0,packet=null;const valid=()=>active()&&details.open&&details.isConnected;
+ function render(){report.replaceChildren();if(!valid()||!packet)return;const a=select.value==='city'?packet.selectedCity:packet.all,s=select.value==='city'?packet.selectedCitySectors:packet.sectors;if(!a||!Array.isArray(s)||s.length!==12)return;make(report,'h4',select.value==='city'?cityName+' · 正式单位':'全国 · 正式单位');
+ make(report,'p','实际单位 '+fmt(a.units)+' · 营业 '+fmt(a.openUnits)+' · 招聘标志 '+fmt(a.advertisingUnits)+'；已设角色报价 '+fmt(a.configuredRoleQuotes)+'，旧NPC经济槽 '+fmt(a.legacySlotsObserved)+'，登记真人名册 '+fmt(a.verifiedHumanRosterRows)+'。');
+ make(report,'p','有明确容量字段单位 '+fmt(a.explicitCapacityUnits)+' · 已核显式容量 '+fmt(a.explicitCapacityTotal)+' · 实际可用空岗 '+fmt(a.actualAvailableVacancies)+' · 正式工资预算 '+fmt(a.approvedPayrollBudget)+'。');
+ make(report,'p','已有有效未来岗位收据 '+fmt(a.futureReceiptVerifiedPosts)+' · 已选待任用 '+fmt(a.pendingSelectedCandidates)+' · 收据关联实际任职 '+fmt(a.currentReceiptLinkedAppointments)+'；实际到岗 '+fmt(a.actualOnDuty)+'。');
+ if(select.value==='all')make(report,'p','现有全国已核当前职业事件 '+fmt(a.recordedCurrentOccupationEvents)+'；这并非在岗、工资或所有人口就业统计。');
+ make(report,'p','近一游戏日有已记贸易观察单位 '+fmt(a.recentObservedTradeUnits)+'；现有入口可继续核验的系统零售单位 '+fmt(a.reviewableEntryRetailUnits)+'，须独立场地、错峰、实际候选资格与授权；不是已发布的招聘岗位。');
+ const list=make(report,'ul');list.style.cssText='padding-inline-start:1.2rem;max-width:100%;overflow-wrap:anywhere';for(const r of s)make(list,'li',(industries[r.sector]?.name??'行业 '+r.sector)+'：单位 '+fmt(r.units)+' / 营业 '+fmt(r.openUnits)+' / 招聘标志 '+fmt(r.advertisingUnits)+'；登记真人 '+fmt(r.verifiedHumanRosterRows)+'，旧槽 '+fmt(r.legacySlotsObserved)+'，未来收据 '+fmt(r.futureReceiptVerifiedPosts)+'，待任用 '+fmt(r.pendingSelectedCandidates)+'，实际任职收据 '+fmt(r.currentReceiptLinkedAppointments)+'；已核空岗 '+fmt(r.actualAvailableVacancies));
+ make(report,'p','缺完整经营期间、真实服务需求、正式预算和工位证据时，数据保持未知。此读数不会创建岗位、任用或发薪。');
+ }
+ const physical=appendFormalPhysicalWorksites(box,{city,cityName,endpoint,active:valid,industries,fetcher});
+ let forgetOwner=()=>{},ownerButton;
+ function invalidate(){
+  serial++;packet=null;btn.disabled=false;report.replaceChildren();status.textContent='展开后读取';forgetOwner();physical.clear()
+ }
+ state.clear=()=>{invalidate();details.open=false};
+ function onCollapse(node,clear){
+  new MutationObserver(records=>{
+   if(records.some(r=>r.oldValue!==null))clear()
+  }).observe(node,{attributes:true,attributeOldValue:true,attributeFilter:['open']})
+ }
+ onCollapse(details,invalidate);
+ function matchesScope(rows,total,expectedCity){
+  if(!Array.isArray(rows)||rows.length!==12||!Number.isSafeInteger(total?.units))return false;
+  const sectors=new Set();
+  let units=0;
+  for(const row of rows){
+   if(!Number.isInteger(row?.sector)||row.sector<0||row.sector>=12||sectors.has(row.sector)||
+      row.city!==expectedCity||!Number.isSafeInteger(row.units)||row.units<0)return false;
+   sectors.add(row.sector);units+=row.units;
+  }
+  return units===total.units;
+ }
+ async function load(){if(!valid())return;invalidate();const token=serial;btn.disabled=true;if(ownerButton)ownerButton.disabled=true;status.textContent='正在读取实际正式单位与岗位收据…';try{const r=await fetcher(endpoint+'?feed=occupation-workforce-capacity&city='+encodeURIComponent(city),{credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}}),v=await r.json();if(token!==serial||!valid())return;if(!r.ok||v?.domain!=='formal-workforce-capacity-read-v1'||v?.readOnly!==true||v?.writes!==0||!v?.all||v?.selectedCity?.city!==city||!matchesScope(v.sectors,v.all)||!matchesScope(v.selectedCitySectors,v.selectedCity,city))throw Error('unverified');packet=v;status.textContent='正式处理版本 '+fmt(v.worldVersion)+' · 仅只读统计';render()}catch{if(token===serial&&valid())status.textContent='正式岗位资料暂不可核实；未用模型虚构空岗。'}finally{if(token===serial){btn.disabled=false;if(ownerButton)ownerButton.disabled=false}}}
+ details.addEventListener('toggle',()=>{if(details.open){if(packet){render()}else void load()}else invalidate()});btn.addEventListener('click',()=>void load());select.addEventListener('change',render);
+ if(firmKey!==null){const own=make(box,'details');make(own,'summary','本人经营单位核验（必须是经营者）');const ob=make(own,'button','读取当前单位');ob.type='button';const output=make(own,'p','未读取');ownerButton=ob;let pending=false,ownerSerial=0;
+  forgetOwner=()=>{ownerSerial++;pending=false;ob.disabled=btn.disabled;output.textContent='未读取'};
+  onCollapse(own,forgetOwner);
+  ob.addEventListener('click',async()=>{
+   if(pending||!own.open||!valid()||btn.disabled)return;
+   const request=++ownerSerial,current=()=>request===ownerSerial&&own.open&&valid();
+   pending=true;ob.disabled=true;output.textContent='正在验证本单位权属…';try{const r=await fetcher(endpoint+'?feed=occupation-workforce-capacity&firm='+encodeURIComponent(firmKey),{credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}}),v=await r.json(),o=v?.ownUnit;if(!current())return;if(!r.ok||v?.writes!==0||o?.source!=='same-owner-current-firm-observation'||o.firmKey!==firmKey)throw Error('owner');output.textContent='当前本单位 · 现有登记员工 '+fmt(o.verifiedStaffRows)+'，有效未来岗位收据 '+fmt(o.futureReceiptVerifiedPosts)+'，待任用 '+fmt(o.pendingSelectedCandidates)+'，已核空岗 '+fmt(o.actualAvailableVacancies)+'；资金报价覆盖不代表批准工资。'}catch{if(current())output.textContent='当前账号没有该单位的已核权属，或正式资料暂不可读。'}finally{if(request===ownerSerial){pending=false;ob.disabled=false}}})}
+ return details;
+}
+
+export function appendFormalInitialIncome(host,{city,cityName,endpoint,active,fetcher=globalThis.fetch.bind(globalThis)}){
+ const doc=host.ownerDocument||document,make=(p,tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;p.append(n);return n},fmt=n=>Number.isFinite(n)&&n>=0?n.toLocaleString('zh-CN',{maximumFractionDigits:2}):'未知',pct=n=>Number.isFinite(n)&&n>=0?(n*100).toFixed(2)+'%':'未知';
+ const details=make(host,'details');details.dataset.formalInitialIncome='1';details.style.cssText='max-width:100%;min-width:0;overflow-wrap:anywhere';make(details,'summary','全国收入分组与贫富差距');const box=make(details,'div');
+ make(box,'p','波兰2025参照的初始收入模型：使用历史人口与整户城乡方案。不是实际工资、钱包、已就业或资产统计。');
+ const select=make(make(box,'label','范围 '),'select');select.setAttribute('aria-label','收入分组范围');const option=(s,value,label)=>{const o=make(s,'option',label);o.value=value};option(select,'national','全国');option(select,'city',cityName+' · 全市');for(const district of _incomeDistricts[city]||[])option(select,district,district);
+ const area=make(make(box,'label',' 城乡 '),'select');area.setAttribute('aria-label','收入城乡范围');for(const [v,l] of [['all','全部'],['urban','城市'],['rural','农村']])option(area,v,l);
+ const btn=make(box,'button','读取收入分组');btn.type='button';const status=make(box,'p','展开后读取');status.setAttribute('role','status');const report=make(box,'div');let serial=0;
+ const valid=()=>active()&&details.open&&details.isConnected;
+ async function load(){const id=++serial;if(!valid())return;btn.disabled=true;report.replaceChildren();status.textContent='正在核实全国收入模型来源…';const q=new URLSearchParams({feed:'occupation-initial-income',area:area.value});if(select.value==='city')q.set('city',String(city));else if(select.value!=='national')q.set('district',select.value);
+ try{const r=await fetcher(endpoint+'?'+q.toString(),{credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}}),v=await r.json();if(id!==serial||!valid())return;const a=v?.aggregate,k=v?.nationalCalibration,query=v?.query;
+ if(!r.ok||v?.domain!=='world63-c38-initial-income-v1'||v?.model!==true||v?.writes!==0||v?.coverage?.formalIncome!==null||!a||a.groups?.length!==6||!Number.isFinite(k?.gini)||query?.area!==area.value||(select.value==='city'?query.city!==city:select.value==='national'?query.city!==undefined||query.district!==undefined:query.district!==select.value))throw Error('unverified');
+ if(a.groups.reduce((s,x)=>s+x.people,0)!==a.people||a.groups.reduce((s,x)=>s+x.households,0)!==a.households||a.singleHouseholds+a.multiHouseholds!==a.households)throw Error('conservation');
+ status.textContent='已核实初始收入模型 · 非真实收入流水';make(report,'h4',select.options[select.selectedIndex].text+' · '+area.options[area.selectedIndex].text);make(report,'p','人口 '+fmt(a.people)+' · 家庭 '+fmt(a.households)+' 户（单人户 '+fmt(a.singleHouseholds)+'，多人户 '+fmt(a.multiHouseholds)+'）');
+ make(report,'p','全国人加权基尼 '+k.gini.toFixed(3)+' · S80/S20 '+k.s80s20.toFixed(2)+' · 相对贫困率 '+pct(k.poverty));make(report,'p','全国等价收入中位数 '+fmt(k.median)+' 联邦币/游戏月；本范围等价收入平均 '+fmt(a.meanEquivalent)+'，家庭月收入平均 '+fmt(a.meanHousehold)+'，人均 '+fmt(a.meanPerCapita)+' 联邦币。');const list=make(report,'ul');list.style.cssText='padding-inline-start:1.2rem;max-width:100%;overflow-wrap:anywhere';for(const g of a.groups)make(list,'li',g.name+'：'+fmt(g.people)+' 人（'+pct(g.populationShare)+'），'+fmt(g.households)+' 户（单人 '+fmt(g.singleHouseholds)+'／多人 '+fmt(g.multiHouseholds)+'），模型家庭月收入均值 '+fmt(g.meanHousehold)+'，月租参考 '+fmt(g.meanAffordableRent)+' 联邦币');
+ make(report,'p','历史工作年龄 '+fmt(a.workingAge)+' · 历史档案就业 '+fmt(a.historicalEmployed)+' · 历史工作年龄未就业 '+fmt(a.historicalAdultNotEmployed)+' · 65岁以上 '+fmt(a.retired)+' · 未成年 '+fmt(a.minor)+'。历史未就业并非当前失业。');
+ make(report,'p','真实正式家庭收入、失业率和财富分布：尚无完整权威记录。住房参考月租不构成实际支付能力或交易授权。');
+ }catch{if(id===serial&&valid())status.textContent='资料暂不可核实，未用虚构收入替代。'}finally{if(id===serial)btn.disabled=false}}
+ details.addEventListener('toggle',()=>{if(details.open)void load();else{serial++;report.replaceChildren();btn.disabled=false}});btn.addEventListener('click',()=>void load());select.addEventListener('change',()=>void load());area.addEventListener('change',()=>void load());return details;
+}
+
 function appendFormalEconomicPressure(host,{city,cityName,endpoint,active,industries,fetcher=globalThis.fetch.bind(globalThis)}){
  const make=(p,tag,t)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;p.append(n);return n};
  const detail=make(host,'details');detail.dataset.formalEconomicPressure='1';
@@ -141,18 +227,39 @@ function appendFormalEconomicPressure(host,{city,cityName,endpoint,active,indust
    status.textContent='正式处理版本 '+fmt(v.worldVersion)+' · '+date(v.processedWorldMs);
    make(report,'h4','人口来源（全国）');
    line(report,'历史来源人口',v.history.population);line(report,'历史名册合资格人数，不代表当前登记',v.history.historicalEligible);
-   line(report,'当前已准入的源身份范围',v.admitted.population);make(report,'p','以上范围重叠，不能相加。');
-   make(report,'small','源年龄为 '+date(v.admitted.ageAsOfWorldMs)+' 快照，不代表今天存活、就学或在职。');
+   const admission=v.admitted,cityRange=v.selectedCity.admissionRange;
+   if(!Number.isSafeInteger(admission?.registeredRangePopulation)||admission.registeredRangePopulation!==admission.firstBatchPopulation+admission.appendRangePopulation||admission.population!==admission.activeRangePopulation||!cityRange||cityRange.activeRangePopulation!==v.selectedCity.admittedPopulation)throw Error('unverified unified range');
+   line(report,'全国正式准入总范围（含保留）',admission.registeredRangePopulation);
+   line(report,'其中原首批范围',admission.firstBatchPopulation);line(report,'其中追加正式范围',admission.appendRangePopulation);
+   line(report,'当前允许新物化范围',admission.activeRangePopulation);line(report,'原首批实际物化',admission.firstRangeMaterializedRows);line(report,'新增范围实际物化',admission.appendMaterializedRows);
+   make(report,'p','历史范围和正式准入范围重叠，不能相加。准入并不证明实际存活、任职或消费。'+(admission.appendRevoked?'追加范围已暂停新物化，历史身份和已有状态仍保留。':''));
+   make(report,'small','原首批源年龄快照：'+date(admission.firstBatchAgeSnapshot?.asOfWorldMs)+'，仅限原首批；全国当前年龄与实际存活未知。');
    const nationwide=make(report,'details');make(nationwide,'summary','全国12行业现有单位与库存');const nationalList=make(nationwide,'ul');for(const row of v.actualIndustryCapacity||[])make(nationalList,'li',(industries[row.sector]?.name??'行业 '+row.sector)+' · 单位 '+fmt(row.units)+' · 营业 '+fmt(row.openUnits)+' · 库存 '+fmt(row.openStock));
    make(report,'h4',cityName+' · 源人口与实际供应');
-   line(report,'本城历史人口',v.selectedCity.population);line(report,'本城已准入范围',v.selectedCity.admittedPopulation);
+   line(report,'本城历史人口',v.selectedCity.population);line(report,'本城正式准入总范围（含保留）',cityRange.registeredRangePopulation);line(report,'本城原首批',cityRange.firstBatchPopulation);line(report,'本城追加范围',cityRange.appendRangePopulation);line(report,'本城当前允许新物化范围',cityRange.activeRangePopulation);line(report,'本城实际物化（首批及追加）',cityRange.firstRangeMaterializedRows+cityRange.appendMaterializedRows);
    const ageNames=['0–5岁','6–11岁','12–14岁','15–17岁','18–22岁','23–59岁','60岁以上'];
-   const ages=make(report,'ul');(v.selectedCityAgeSnapshot?.bands||[]).slice(0,7).forEach((n,i)=>make(ages,'li',ageNames[i]+' '+fmt(n)));
+   make(report,'small','本城历史档案年龄（'+date(v.selectedCityHistoricalAgeBands?.asOfWorldMs)+'），不是当前年龄。');
+   const ages=make(report,'ul');(v.selectedCityHistoricalAgeBands?.bands||[]).slice(0,7).forEach((n,i)=>make(ages,'li',ageNames[i]+' '+fmt(n)));
+   const districts=make(report,'details');make(districts,'summary','本城分区正式准入与物化');const districtList=make(districts,'ul');
+   for(const row of v.selectedCityDistrictRanges||[])make(districtList,'li',row.originDistrict+' · 正式范围 '+fmt(row.registeredRangePopulation)+'（首批 '+fmt(row.firstBatchPopulation)+'、追加 '+fmt(row.appendRangePopulation)+'）· 当前开放 '+fmt(row.activeRangePopulation)+' · 实际物化 '+fmt(row.firstRangeMaterializedRows+row.appendMaterializedRows));
    const list=make(report,'ul');for(const row of v.selectedCity.actualUnits){let name=industries[row.sector]?.name??industries[row.sector]?.title??'行业 '+row.sector;make(list,'li',name+' · 已有单位 '+fmt(row.units)+' · 营业 '+fmt(row.openUnits)+' · 开放库存 '+fmt(row.openStock)+' · 招聘中的单位 '+fmt(row.hiringUnits)+'（不等于空缺岗位）')}
    make(report,'h4','情景推演（不是实际需求或交易）');
    const c=v.selectedCity.scenarios.currentAdmitted,n=v.nationalScenario;
-   line(report,'全国已准入人口假设消费量',n.admittedMeals);line(report,'本城已准入人口假设消费量',c.mealDemandUnits);line(report,'本城现有普通餐库存',c.mealStockFloor);line(report,'本城情景缺口',c.unmetScenarioMeals);
-   make(report,'p','实际空缺、核实在职人数、可承诺工资预算、购买力及实际销售：尚无权威统计。未创建岗位、发放工资、预留库存或产生交易。');
+   line(report,'全国当前开放范围假设消费量',n.admittedMeals);line(report,'全国原首批假设消费量',n.firstBatchMeals);line(report,'全国当前开放追加范围假设消费量',n.activeAppendMeals);
+   line(report,'本城当前开放范围假设消费量',c.mealDemandUnits);line(report,'本城当前正式总范围（含保留）假设消费量',v.selectedCity.scenarios.registeredRange?.mealDemandUnits);
+   line(report,'本城现有营养餐库存',c.mealStockFloor);line(report,'本城当前开放范围情景缺口',c.unmetScenarioMeals);
+   line(report,'本城原首批情景缺口',v.selectedCity.scenarios.firstBatch?.unmetScenarioMeals);line(report,'本城追加开放范围情景缺口',v.selectedCity.scenarios.activeAppend?.unmetScenarioMeals);
+   make(report,'small','各情景均单独与相同的真实库存比较，缺口不能相加；未预留库存，也不是实际销量。');
+   const trades=v.recordedTradeEvidence;
+   if(trades?.scope==='existing-committed-actor-trade-receipts-since-epoch-v1'&&trades.currency==='联邦币'){
+    make(report,'h4','实际已提交交易凭证（有限口径，自现行世界纪元）');
+    for(const [kind,label] of [['shop-purchase','普通商店购买'],['market-purchase','菜场购买'],['farm-seed-purchase','农场种苗购买'],['farm-delivery-sale','农场作物收购']]){
+     const all=trades.national?.[kind],local=trades.selectedCity?.[kind];if(!all||!local)continue;
+     make(report,'p',label+'：全国 '+fmt(all.receipts)+' 笔 · '+fmt(all.amount)+' 联邦币；本城 '+fmt(local.receipts)+' 笔 · '+fmt(local.amount)+' 联邦币');
+    }
+    make(report,'small','仅包含已提交且金额核对一致的这四类角色请求凭证；不包含所有NPC内部交易，也不证明实际消费、企业总销量、利润。');
+   }
+   make(report,'p','全国实际空缺、在职人数、可承诺工资预算、实际购买力、全量销售与消费：尚无权威统计。未创建岗位、发放工资、预留库存或产生交易。');
   }catch{if(seq===token&&active()&&detail.open&&detail.isConnected)status.textContent='正式人口或库存资料暂不可核实，未用虚构数据替代。';}
   finally{if(seq===token)btn.disabled=false;}
  }
@@ -165,6 +272,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const dialog=document.querySelector('#society'),body=dialog.querySelector('section');
  const status=dialog.querySelector('output'),notice=dialog.querySelector('footer');
  const citySelect=dialog.querySelector('select'),tabs=dialog.querySelector('nav');
+ const workforceCapacityReadState={};
+ dialog.addEventListener('close',()=>workforceCapacityReadState.clear?.());
  let occupationPacket=null, occupationOpenKey=null, loadOccupation=null;
  const popPilotQuery=new URLSearchParams(location.search);
  const popPilotRequested=world63OwnerPlay&&popPilotQuery.getAll('pop-pilot').length===1&&popPilotQuery.get('pop-pilot')==='1';
@@ -309,6 +418,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   };
   if(group.open)open();
   if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalEconomicPressure(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries});
+  if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalInitialIncome(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity});
+  if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalWorkforceCapacity(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries,firmKey:recruitment&&Number.isInteger(firm)?String(firm):null,state:workforceCapacityReadState});
  }
  const associationPage={index:0};
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
@@ -407,6 +518,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   currentListing=null
  }
  function resetPersonalView(){
+  workforceCapacityReadState.clear?.();
   clearListing();
   municipalDutySnapshot=null;
   journal?.reset();
@@ -1542,7 +1654,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const url=towns.length>3?endpoint+'?crew='+city+','+(localCity?.()??city):endpoint;
    const requestAt=performance.now(),requestEpoch=trafficFocusEpoch,requestScope=document.hidden?null:visualReturnScope;
    const res=await fetch(url,command?{method:'POST',headers:{'Content-Type':'application/json'},body:heartbeat?requestBody():pending.body,...(command.type==='stride'&&command.run===false?{keepalive:true}:{})}:{});
-   if(res.status===401){sessionRejected=true;ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
+   if(res.status===401){sessionRejected=true;workforceCapacityReadState.clear?.();ownerLease.revoke();ownerEquipSeen=false;ownerEquipmentLastRead=-Infinity;boardingIssue=departureIssue(401);admissionReceived=true}
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
@@ -1686,7 +1798,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;observePersonalScope(null);showCommunications(false);occupationPacket=null;
+    sessionRejected=true;workforceCapacityReadState.clear?.();observePersonalScope(null);showCommunications(false);occupationPacket=null;
     if(dialog.open&&body.querySelector('[data-occupation-directory]')){const y=body.scrollTop;render();body.scrollTop=y}
    }
   }});

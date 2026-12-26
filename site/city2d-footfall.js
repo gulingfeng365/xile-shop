@@ -3,7 +3,7 @@ import {national,localLane} from './city2d-grid.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {capitals} from './city2d-cities.js';
 import {pavement} from './city2d-corridors.js';
-import {across,north,deep} from './city2d-roam.js';
+import {across,north,deep} from './city2d-roam.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {appearance} from './city2d-crowd.js';
 import {column,row} from './city2d-region.js';
 import {intentFromActivity} from './city2d-npc-activity.js';
@@ -197,11 +197,90 @@ function walkSketch(sketch,clock,note,now,p){
   intent:'civic_visit',phase:activity,origin:sketch.hall.name,progress:leaving?1:atBench?0.5:0,
   home:null,workplace:sketch.hall.name,role:p.job};
 }
+// Built core blocks may have no atlas `place` tag: their real open lots
+// still provide public frontage. Do not put passers in empty roads, water,
+// yards or buildings. These additional people are legacy visual models,
+// not new civil identities, actual employment, residence or transactions.
+function builtCoreFrontage(tile,city,i,j){
+ if(!national||!tile.key||tile.place||tile.avenue||tile.lake||tile.wilderness)return null;
+ const lots=(tile.lots||[]).filter(l=>l?.use&&!l.site&&!l.closed&&l.plotId&&tile.stops?.[l.plotId]?.length>=2);
+ if(!lots.length)return null;
+ const proof=frontageSegments(tile),lanes=[],center=420;
+ const safe=(x,y)=>proof([x,y],[x,y]);
+ for(let side=0;side<4;side++){
+  const right=side%2,bottom=side>=2;
+  const lot=tile.lots?.[side];
+  if(!lot||!lots.includes(lot))continue;
+  const door=tile.stops[lot.plotId],name=lot.name;
+  if(!name||!door)continue;
+  const lo=tile.x+(right?center+90:32),hi=tile.x+(right?808:center-90);
+  // Prefer the actual near-door curb band, then nearby public footway.
+  const base=tile.y+tile.dy+280+(bottom?localLane+7:-localLane-15),midY=tile.y+tile.dy+280;
+  let best=null;
+  // Actual doors are not always at the schematic curb: some face north,
+  // east or the inner walking court. Probe the door's side and nearby
+  // ground, not an invented universal south entrance.
+  const bands=[door[1],...[-8,8,-16,16,-24,24,-40,40,-56,56,-72,72,-96,96,-112,112,-128,128].map(d=>door[1]+d),base];
+  for(const y of new Set(bands)){
+   if(bottom?(y<=midY+localLane):(y>=midY-localLane))continue;
+   let start=null;
+   for(let u=lo;u<=hi+8;u+=8){
+    const ok=u<=hi&&safe(u,y);
+    if(ok&&start===null)start=u;
+    if(!ok&&start!==null){
+     const end=u-8,span=end-start;
+     if(span>=42&&(!best||span>best.length)&&proof([start,y],[end,y]))best={start,end,y,length:span};
+     start=null;
+    }
+   }
+   if(best?.length>=144)break;
+  }
+  if(!best)continue;
+  const count=Math.min(3,Math.floor(best.length/58));
+  if(!count)continue;
+  for(let n=0;n<count;n++){
+   const span=best.length/count,from=[best.start+n*span+8,best.y],to=[best.start+(n+1)*span-8,best.y];
+   if(Math.hypot(to[0]-from[0],to[1]-from[1])<24||!proof(from,to))continue;
+   for(let wave=0;wave<4;wave++){
+    const slot=side*16+n*4+wave,p=visitor('walk-'+city+'-'+i+'-'+j+'-'+slot);
+    if(!p)continue;
+    lanes[slot]={p,modelOnly:true,modelRoute:{from,to,frontage:name,wave,section:n,side,lotUse:lot.use},speed:24+p.seed%9};
+   }
+  }
+ }
+ return lanes
+}
+function sampleBuiltCore(lane,now,note,delay){
+ const {p,modelRoute:r,speed}=lane;
+ const dayMs=86400000,local=((now-delay+28800000)%dayMs+dayMs)%dayMs;
+ const starts=[7*60,12*60,17*60,21*60],jitter=(p.seed%37)-18;
+ let start=(starts[r.wave]+jitter)*60000;
+ // A minority of later travelers go out after midnight. The others are
+ // evening returns; no automatic nighttime staffing or shop opening.
+ if(r.wave===3&&r.section===2&&p.seed%3===0)start=(p.seed%2?23*60:1*60)*60000+(p.seed%15)*60000;
+ const from=(p.seed&1)?r.from:r.to,to=(p.seed&1)?r.to:r.from;
+ const span=Math.hypot(to[0]-from[0],to[1]-from[1]),travel=span/speed*1000;
+ const dwell=(8+p.seed%13)*60000,elapsed=local-start;
+ if(elapsed<0||elapsed>2*travel+dwell)return;
+ const returning=elapsed>=travel+dwell;
+ const moving=elapsed<travel||returning;
+ const f=returning?Math.max(0,1-(elapsed-travel-dwell)/travel):Math.min(1,elapsed/travel);
+ const x=from[0]+(to[0]-from[0])*f,y=from[1]+(to[1]-from[1])*f;
+ const purpose=r.wave===3?'晚间返程':r.wave===0?'晨间出行':r.wave===1?'午间外出':'傍晚办事';
+ const activity=returning?'离开公共街面':moving?purpose:'在公共街面短暂停留';
+ return {...p,x,y,room:'street',dir:(to[0]>=from[0]?1:-1)*(returning?-1:1),step:moving?Math.sin(elapsed/75)*2:0,
+  job:'街区行人',role:'街区行人（模型）',activity,phase:activity,intent:returning?'return_home':r.wave===1?'lunch_errand':'travel',
+  origin:'附近公共街面',destination:r.frontage+'门外公共步道',home:null,workplace:null,progress:f,
+  door:returning?from:to,entrance:'street',greeting:'我在'+r.frontage+'门外'+activity+'。',reply:'这里是公共步道。',
+  activitySource:'legacy-ambient-model-v1',formalPresence:false,actualDuty:false,modelOnly:true};
+}
+
 function plan(tile){
  if(lanes.has(tile))return lanes.get(tile);
  const people=[],road=tile.avenue,area=tile.place?.area;
  const station=road?.station,city=road?.city??area?.city??tile.place?.city??0;
  const i=column(tile.x),j=row(tile.y);
+ const built=builtCoreFrontage(tile,city,i,j);if(built!==null){lanes.set(tile,built);return built}
  const core=!tile.key;
  const business=tile.place&&!area,central=area&&Math.hypot(i-area.i,j-area.j)<4;
  const size=core?3:station?13:road?6:business?10:area?.village?1:central?7:area?4:0;
@@ -285,6 +364,7 @@ function lanePose(lane,local){
  return {u,v,dir,east,finish,feet,total,d,atEnd,elapsed,visiting}
 }
 function sample(lane,now,note,delay){
+ if(lane.modelOnly)return sampleBuiltCore(lane,now,note,delay);
  const {p,n,count,names,speed,back}=lane;
  const clock=(now-delay)/scheduleUnit;
  if(lane.lunch)return lane.lunch.shop.closed?undefined:walkLunch(lane.lunch,clock,note,now,p);

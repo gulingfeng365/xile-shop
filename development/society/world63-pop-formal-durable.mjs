@@ -122,6 +122,65 @@ export async function materializeFormalPopMember(db,q,authority){
   let existing;try{existing=await readInternal(db,p)}catch{}return existing?{ok:true,replayed:receipt.recovered,writes:receipt.recovered?null:1,receiptRecovered:receipt.recovered,member:existing.projection}:committedButUnverified('post-admission-state-unverified');
  }catch{return fail('admission-cas-or-proof-conflict')}
 }
+// Single transaction for the first life event of a previously saved physical
+// greeting. The existing durable admission/event guards still gate every row.
+// Only an exact immutable greeting, existing signed alias, old range policy
+// and current formal actor/epoch/version may create this member and event.
+export async function commitSavedGreetingLife(db,q,authority){
+ if(authority!==formalPopDurableAuthority||!q||!key(q.requestId)||!key(q.encounterProof)||!key(q.actorUid)||!key(q.actorCid)||!positive(q.actorGeneration)||!key(q.manifestId)||!key(q.rangeApprovalId)||!key(q.rangeHash)||!nat(q.sourceBirthMs)||!nat(q.observedAge)||q.observedAge>130||!nat(q.encounterWorldMs)||!positive(q.worldVersion))return fail('encounter-life-authority');
+ try{
+  const b=scope(q);if(!b||q.populationReference!==b.populationReference||q.generation!==1||q.cid!==await generatedFormalCidProposal(q))return fail('encounter-life-identity');
+  const eventRequest='life:'+q.encounterProof;const prev=await readInternal(db,q);
+  if(prev){const evt=await get(db,"SELECT 1 ok FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND request_id=? AND ordinal=? AND cid=? AND generation=1 AND event_type='life-state'",q.epochId,q.epochAt,eventRequest,q.ordinal,q.cid);
+   if(evt?.ok===1)return {ok:true,replayed:true,lifeEventCommitted:true,revision:prev.m.revision};
+   if(prev.m.cid===q.cid&&prev.m.generation===1&&prev.projection.current.lifeState!=null)return {ok:true,priorLifeStatePreserved:true,lifeEventCommitted:false,revision:prev.m.revision};
+   return {...fail('encounter-member-already-exists'),member:prev.projection};
+  }
+  const unique=await hash(['formal-saved-greeting-admit-v1',q.epochId,q.epochAt,q.ordinal,q.requestId,q.worldVersion]);
+  const admission=await normalizeAdmission({...q,sourceKind:'generated-npc',sourceKey:b.populationReference,sourceRevision:0,requestId:'greet-admit:'+unique,proofId:'greet-admit-proof:'+unique});
+  if(!admission)return fail('encounter-admission-invalid');
+  const ap=await formalPopAdmissionProofDescriptor(admission,authority);
+  const epInput={...q,requestId:eventRequest,proofId:'life-proof:'+await hash(['saved-greeting-v1',q.encounterProof,q.worldVersion]),expectedRevision:1,worldMs:q.encounterWorldMs,type:'life-state',data:{lifeState:'active',age:q.observedAge}};
+  const ep=normalizeEvent(epInput),evp=await formalPopEventProofDescriptor(epInput,authority);
+  const current={...b.current,lifeState:null,reason:'formal-materialized-event-overlay'},priorHash=await hash(current),next=ep&&applyCurrent(current,ep);
+  if(!ap||!ep||!evp||!next)return fail('encounter-event-invalid');
+  const guard=`EXISTS(SELECT 1 FROM world63_formal_encounter_receipts e JOIN world63_c38_allocation_manifest m ON m.manifest_id=e.manifest_id AND m.epoch_id=e.epoch_id AND m.epoch_at=e.epoch_at
+   JOIN world63_c38_alias_index a ON a.manifest_id=m.manifest_id AND a.formal_ordinal=e.ordinal AND a.formal_cid=e.npc_cid AND a.generation=1
+   JOIN society_pop_generated_policy p ON p.epoch_id=e.epoch_id AND p.epoch_at=e.epoch_at AND p.plan_hash=m.range_plan_hash
+   JOIN society_pop_generated_ranges g ON g.epoch_id=p.epoch_id AND g.epoch_at=p.epoch_at AND g.origin_district=a.origin_district
+   JOIN society_world w ON w.singleton=1
+   JOIN users u ON u.id=e.actor_uid JOIN society_entities actor ON actor.kind='people' AND actor.entity_id=u.id
+   WHERE e.epoch_id=? AND e.epoch_at=? AND e.request_id=? AND e.proof_id=? AND e.actor_uid=? AND e.actor_cid=? AND e.actor_generation=? AND e.ordinal=? AND e.npc_cid=? AND e.npc_generation=1 AND e.manifest_id=? AND e.source_birth_ms=? AND e.observed_age=? AND e.world_ms=?
+   AND w.version=? AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')>=e.world_ms AND w.version>=e.world_version
+   AND p.approval_id=? AND p.plan_hash=? AND EXISTS(SELECT 1 FROM json_each(g.ranges_json) z WHERE e.ordinal BETWEEN json_extract(z.value,'$[0]') AND json_extract(z.value,'$[1]'))
+   AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)
+   AND json_extract(actor.body,'$.cid')=e.actor_cid AND json_extract(actor.body,'$.generation')=e.actor_generation AND COALESCE(json_extract(actor.body,'$.deceased'),0)=0 AND COALESCE(json_extract(actor.body,'$.suspended'),0)=0 AND COALESCE(json_extract(actor.body,'$.lifeStatus'),'')<>'deceased' AND COALESCE(json_extract(actor.body,'$.incident.stage'),'') NOT IN ('dead','driving','intercept') AND COALESCE(json_extract(actor.body,'$.armory.case.stage'),'') NOT IN ('custody','criminalHold','sentence') AND COALESCE(json_extract(actor.body,'$.tram'),0)=0 AND COALESCE(json_extract(actor.body,'$.railJourney'),0)=0)`;
+  const args=[q.epochId,q.epochAt,q.requestId,q.encounterProof,q.actorUid,q.actorCid,q.actorGeneration,q.ordinal,q.cid,q.manifestId,q.sourceBirthMs,q.observedAge,q.encounterWorldMs,q.worldVersion,q.rangeApprovalId,q.rangeHash];
+  const proof=p=>db.prepare("INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE "+guard+" ON CONFLICT(epoch_id,epoch_at,proof_id) DO NOTHING").bind(p.epochId,p.epochAt,p.proofId,p.kind,p.ordinal,p.cid,p.generation,p.expectedRevision,p.worldVersion,p.payloadHash,p.authorityDomain,...args);
+  const member=db.prepare("INSERT INTO society_pop_members(epoch_id,epoch_at,ordinal,population_ref,source_kind,source_key,source_revision,cid,generation,registration_request,admission_proof,registration_hash,world_version,revision,current_json,state_hash,last_world_ms,last_request) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,NULL)").bind(admission.epochId,admission.epochAt,admission.ordinal,admission.populationReference,admission.sourceKind,admission.sourceKey,admission.sourceRevision,admission.cid,admission.generation,admission.requestId,admission.proofId,ap.payloadHash,admission.worldVersion,canonical(current),priorHash,admission.epochAt);
+  const event=db.prepare("INSERT INTO society_pop_events(epoch_id,epoch_at,ordinal,cid,generation,request_id,proof_id,event_type,world_version,world_ms,expected_revision,revision,payload_json,payload_hash,prior_state_hash,next_state_json,next_state_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(ep.epochId,ep.epochAt,ep.ordinal,ep.cid,ep.generation,ep.requestId,ep.proofId,ep.type,ep.worldVersion,ep.worldMs,ep.expectedRevision,2,canonical(ep),evp.payloadHash,priorHash,canonical(next),await hash(next));
+  try{const r=await db.batch([proof(ap),member,proof(evp),event]);if(!r.every(x=>x.success!==false))throw Error('encounter batch rejected')}catch{}
+  // Response loss and transaction conflict are distinguished by the exact
+  // durable original life receipt (world-version-dependent proof may vary).
+  const done=await get(db,"SELECT 1 ok FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND request_id=? AND ordinal=? AND cid=? AND generation=1 AND event_type='life-state' AND world_ms=?",q.epochId,q.epochAt,eventRequest,q.ordinal,q.cid,q.encounterWorldMs);
+  const materialized=done?.ok===1?await readInternal(db,q):null;
+  return materialized?{ok:true,lifeEventCommitted:true,revision:materialized.m.revision}:{...fail('encounter-atomic-life-conflict'),recoverable:true};
+ }catch{return {...fail('encounter-atomic-life-unavailable'),recoverable:true}}
+}
+
+// Pure server-only preparation for a domain owner that must atomically
+// commit its own verified proof and this canonical event. The existing
+// database trigger still checks exact current identity/revision/state hash,
+// world version, proof payload/domain and consumes the proof upon commit.
+export async function prepareFormalPopEventCommit(q,member,authority){
+ if(authority!==formalPopDurableAuthority)return null;
+ try{
+  const p=normalizeEvent(q);if(!p||member?.materialized!==true||member.epochId!==p.epochId||member.epochAt!==p.epochAt||member.ordinal!==p.ordinal||member.populationReference!==p.populationReference||member.registeredCid!==p.cid||member.registeredGeneration!==p.generation||member.overlayRevision!==p.expectedRevision||!member.current||typeof member.current!=='object')return null;
+  const next=applyCurrent(member.current,p);if(!next)return null;
+  const d=await formalPopEventProofDescriptor(p,authority);if(!d)return null;
+  return {descriptor:d,eventArgs:[p.epochId,p.epochAt,p.ordinal,p.cid,p.generation,p.requestId,p.proofId,p.type,p.worldVersion,p.worldMs,p.expectedRevision,p.expectedRevision+1,canonical(p),d.payloadHash,await hash(member.current),canonical(next),await hash(next)]}
+ }catch{return null}
+}
 export async function appendFormalPopEvent(db,q,authority){
  if(authority!==formalPopDurableAuthority)return fail('server-authority-required');
  try{

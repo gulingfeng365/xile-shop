@@ -1,0 +1,12 @@
+[
+  {
+    "name": "world63_formal_entry_actor_decisions",
+    "type": "table",
+    "sql": "CREATE TABLE world63_formal_entry_actor_decisions(\n scope_hash TEXT NOT NULL,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 1 AND 25000000),cid TEXT NOT NULL,generation INTEGER NOT NULL CHECK(generation=1),\n post_receipt TEXT NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,age INTEGER NOT NULL CHECK(age BETWEEN 18 AND 130),manifest_id TEXT NOT NULL,wage_quote INTEGER NOT NULL CHECK(wage_quote>0),actor_receipt TEXT NOT NULL,\n PRIMARY KEY(scope_hash,ordinal),UNIQUE(epoch_id,epoch_at,ordinal),UNIQUE(actor_receipt)\n)"
+  },
+  {
+    "name": "world63_formal_job_choice_receipts",
+    "type": "table",
+    "sql": "CREATE TABLE world63_formal_job_choice_receipts(\n epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,request_id TEXT NOT NULL,\n ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 1 AND 25000000),cid TEXT NOT NULL,generation INTEGER NOT NULL CHECK(generation=1),\n member_revision INTEGER NOT NULL,admission_source TEXT NOT NULL CHECK(admission_source IN ('first-batch-range-v1','append-only-tranche-v1')),\n admission_approval TEXT NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,firm_key TEXT NOT NULL,\n firm_revision INTEGER NOT NULL,city INTEGER NOT NULL CHECK(city BETWEEN 0 AND 62),sector INTEGER NOT NULL CHECK(sector BETWEEN 0 AND 11),\n role_index INTEGER NOT NULL CHECK(role_index BETWEEN 0 AND 4),role_key TEXT NOT NULL,employer_id TEXT NOT NULL,\n post_receipt TEXT,site_id TEXT,shift_start INTEGER,shift_end INTEGER,choice_receipt TEXT NOT NULL,\n choice TEXT NOT NULL CHECK(choice IN ('apply','decline')),\n outcome TEXT NOT NULL CHECK(outcome IN ('declined','interest-no-generated-post','rejected-not-advertised','rejected-role-reserved','rejected-budget','rejected-qualification','rejected-worksite','candidate-selected')),\n wage_quote INTEGER NOT NULL CHECK(wage_quote>=0),observed_cash INTEGER,\n qualification_receipt TEXT,worksite_receipt TEXT,budget_receipt TEXT,\n payload_hash TEXT NOT NULL CHECK(length(payload_hash)=64),\n PRIMARY KEY(epoch_id,epoch_at,request_id), UNIQUE(epoch_id,epoch_at,choice_receipt),\n CHECK(outcome<>'candidate-selected' OR (choice='apply' AND post_receipt IS NOT NULL AND site_id IS NOT NULL AND shift_end>shift_start AND qualification_receipt IS NOT NULL AND worksite_receipt IS NOT NULL AND budget_receipt IS NOT NULL AND observed_cash>=wage_quote))\n)"
+  }
+]

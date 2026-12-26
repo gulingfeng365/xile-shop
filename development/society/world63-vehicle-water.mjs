@@ -4,7 +4,7 @@ import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {models} from '../../site/city2d-vehicles.js';
 import {chooseRegisteredDepotBay} from '../../site/city2d-depot-bays.js';
-import {fleet,permitted} from '../../site/city2d-fleet.js';
+import {fleet,permitted,specialPermit} from '../../site/city2d-fleet.js';
 import {waterHullClear,driveWater,clearWaterAdmissionHull,waterSweepClear} from '../../site/city2d-drive-ground.js';
 let map;
 export const wetVehicle=car=>car?.waterIncident&&['wading','stalled','rescue-requested'].includes(car.waterIncident.stage)?car.waterIncident:null;
@@ -29,7 +29,14 @@ export function waterIncidentAction(s,p,a,spot,check,world){
  const store=(next,loss)=>{car.condition=Math.max(0,car.condition-loss);car.waterIncident={...next,revision:(prior?.revision??0)+1,at:s.now};return car.waterIncident};
  if(a.op==='departRecovered'){
   check(prior?.stage==='cleared'&&prior.recoveryDeparturePending===true&&prior.repairedAt!=null&&car.condition===100&&spot?.room==='street'&&!!spot.vehicle&&spot.style===fleet[car.model][4]&&same(spot,prior.pose,3)&&Math.abs(turn(Number(spot.angle),prior.pose.angle))<=.12&&waterHullClear(world,model,prior.pose.x,prior.pose.y,prior.pose.angle),'请从实际已修复的车辆接收位置出发');
-  store({...prior,recoveryDeparturePending:false},0);return '车辆已完成原有维修并从实际接收位置出发'
+  store({...prior,recoveryDeparturePending:false},0);
+  // Only a previously participating ordinary title gets a new parking anchor
+  // from this independently verified real recovery departure. Never carry a
+  // pre-incident pose or unused pickup permit over the successful rescue.
+  const parking=car.vehicleParking,recovered=waterPose(prior.pose);
+  if(!specialPermit(car.model)&&parking&&['driving','parked'].includes(parking.status)&&natural(parking.revision)&&parking.revision>0&&recovered)
+   car.vehicleParking={status:'driving',pose:recovered,revision:parking.revision+1,at:s.now,...(parking.lastPickupProof?{lastPickupProof:parking.lastPickupProof}:{})};
+  return '车辆已完成原有维修并从实际接收位置出发'
  }
  if(a.op==='requestRescue'){
   check(old&&old.stage!=='rescue-requested'&&spot?.room==='street'&&!spot.vehicle&&
@@ -69,7 +76,7 @@ export function waterIncidentAction(s,p,a,spot,check,world){
 // This stage does not move, repair, charge for or declare recovery of the wet car.
 const dispatchActive=(q,now)=>q?.responder&&q.stage!=='depot-returned'&&q.expiresAt>now;
 const dispatchProjection=(q,mine=false)=>q?{stage:q.stage,claimedAt:q.claimedAt,expiresAt:q.expiresAt,
- ...(mine?{checkpoints:q.checkpoints,travelled:q.travelled}:{}),...(q.arrivedAt?{arrivedAt:q.arrivedAt}:{})}:undefined;
+ ...(mine?{checkpoints:q.checkpoints,travelled:q.travelled,last:q.last}:{}),...(q.arrivedAt?{arrivedAt:q.arrivedAt}:{})}:undefined;
 export function publicVehicleIncident(q,now){
  if(!q)return q;
  const {dispatch,...visible}=q;
@@ -125,6 +132,7 @@ export function vehicleRescueAction(s,id,p,a,spot,check,world){
  if(a.op==='beginHaul'){
   const victimModel=models[fleet[car.model]?.[4]],distance=Math.hypot(pose.x-q.pose.x,pose.y-q.pose.y);
   check(victimModel&&same(pose,d.last,12)&&q.shoreRecoveredAt!=null&&distance>=model[0]+victimModel[0]+8&&distance<=300&&waterHullClear(world,victimModel,q.pose.x,q.pose.y,q.pose.angle),'请把真实清障车停在已脱水车辆附近干地');
+  check(clearWaterAdmissionHull(world,victimModel,q.pose.x,q.pose.y,q.pose.angle),'被救车辆当前位置有固定障碍，须先核实干岸停放位置，不能开始拖运');
   const reserved=Object.values(s.people).flatMap(v=>{
    const c=v.caravan,i=c?.waterIncident,position=i?.recoveryDepot,m=models[fleet[c?.model]?.[4]];
    if(c===car||!position||!m)return [];

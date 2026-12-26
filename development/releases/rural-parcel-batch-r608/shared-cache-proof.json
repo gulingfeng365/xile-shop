@@ -1,0 +1,20 @@
+{
+  "base": "91ccc56ebd9180c8bad8b3fbea71d518f02cdab5d49cbbd740ee67e7ef426f18",
+  "candidate": "8ae6053d7ee82811d21e6b8ba665c8ff5691ee80b84052cd703bd941b98031f3",
+  "sharedDiff": [
+    {
+      "asset": "/city2d.js",
+      "exactReverse": true,
+      "tags": 4
+    },
+    {
+      "asset": "/open-world.html",
+      "exactReverse": true,
+      "tags": 1
+    }
+  ],
+  "protectedCurrentSociety": "48a2d7af7de676724a7fbccc61c79afdb4b2c267d1aa8f01f572d9d074f5340e",
+  "previousPR": 859,
+  "priorNativeMapAndBrowserProof": 843,
+  "oldAssetBodyUnchanged": "R608↔R609 same exact main and static assets. R609 housing aux preserved, no relevant change. Current cache source byte-exact recovered removing tags."
+}

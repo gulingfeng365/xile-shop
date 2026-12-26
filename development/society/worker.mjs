@@ -19,6 +19,8 @@ import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
 import {presence,walkingPresenceSince} from './presence.mjs';
+import {formalManufacturingPresenceEntry,captureManufacturingPresence,matchingManufacturingEntry,readManufacturingPresence} from './world63-manufacturing-presence.mjs';
+import {verifiedParkingResume} from './world63-vehicle-parking.mjs';
 import {readState,writeState} from './storage.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -53,6 +55,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
+ const manufacturingPresence=matchingManufacturingEntry(env[formalManufacturingPresenceEntry],user,command,env[existingWorld63]===true)??await captureManufacturingPresence(query,user,command,env[existingWorld63]===true);
  for(let attempt=0;attempt<5;attempt++){
   let row;
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
@@ -65,7 +68,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
   if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
    throw new RuleError('请核对农场权限与当前角色');
-  if(command?.type==='vehicleWater'){
+  if(['vehicleWater','vehicleParking'].includes(command?.type)){
    const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;
    if(!scope||scope!==command.scope)throw new RuleError('请核对正式角色及登记车辆');
   }
@@ -106,7 +109,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
-  let delta=0,replay=false,payout;
+  let delta=0,replay=false,payout,parkingFence;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
@@ -119,10 +122,33 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     }
     let at,peers;
     if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+    if(command.type==='vehicleParking'){
+     at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle,json_extract(o.detail,'$.registeredMotion') AS motion FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+     if(!at&&command.op==='footStep')at={};
+     if(at){at.registeredMotion=JSON.parse(at.motion||'null');delete at.motion;at.serverNow=Date.now();
+      if(command.op==='startArrivalFoot'){
+       const {readParkingRailArrival}=await import('./world63-parking-arrival-anchor.mjs');
+       const arrival=await readParkingRailArrival(env,user,{person:s.people[user],now,worldVersion:row.version});
+       if(arrival){at.arrivalAuthority=arrival.proof;at.parkingMap=arrival.map;at.parkingContext=arrival.proof;at.serverNow=Date.now()}
+      }else if(['footStep','park'].includes(command.op)||(['preparePickup','depart'].includes(command.op)&&s.people[user]?.caravan?.vehicleParking?.footHead)){
+       const {readParkingCurrentMap}=await import('./world63-parking-arrival-anchor.mjs');
+       const q=await readParkingCurrentMap(env,user,s.people[user],row.version);
+       if(q){at.parkingMap=q.map;at.parkingContext=q;at.serverNow=Date.now()}
+      }
+      if(['preparePickup','depart'].includes(command.op)&&!(s.people[user]?.caravan?.vehicleParking?.footHead&&s.people[user]?.caravan?.vehicleParking?.status==='parked')){
+       const {readParkingFootProof,parkingHeadFence}=await import('./world63-parking-foot-proof.mjs');
+       at.footAuthority=await readParkingFootProof(env,user,{resume:command.op==='depart'});at.serverNow=Date.now();
+       const expiresAt=command.op==='depart'?s.people[user]?.caravan?.vehicleParking?.pickup?.expiresAtReal:null;
+       if(at.footAuthority&&(expiresAt===null||Number.isSafeInteger(expiresAt)))parkingFence=parkingHeadFence(at.footAuthority,expiresAt);
+      }
+      if(Number.isSafeInteger(at.x)&&Number.isSafeInteger(at.y)){const {results}=await query(`SELECT p.x,p.y,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor<>? AND p.room='street' AND p.vehicle=1 AND p.seen>? AND p.x BETWEEN ? AND ? AND p.y BETWEEN ? AND ? LIMIT 64`,user,Date.now()-5000,at.x-400,at.x+400,at.y-400,at.y+400).all();peers=results;}
+     }
+    }
     if(['returnCar','serviceCar'].includes(command.type)&&s.people[user]?.caravan?.waterIncident?.depotRecoveredAt!=null)at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,walkingPresenceSince()).first();
     if(command.type==='highwayJourney')at=await query("SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.angle') AS heading FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?",user,Date.now()-5000).first();
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
-    if(['start','pulse','duty','backup','handover','cancel','deliver'].includes(command.type)){
+    if(manufacturingPresence)at=await readManufacturingPresence(query,user,manufacturingPresence);
+    else if(['start','pulse','duty','backup','handover','cancel','deliver'].includes(command.type)){
      at=await query(`SELECT p.room,p.x,p.y,json_extract(o.detail,'$.onlineSince') AS onlineSince
       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
@@ -223,6 +249,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    const posted=command&&!replay;
    try{
     await db.batch([
+     posted&&parkingFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+parkingFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...parkingFence.bind,version,now):
      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
      ...writeState(db,s,version,row.previous)
@@ -252,6 +279,11 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(env[existingWorld63]===true&&s.people[user]?.caravan?.vehicleParking?.status==='driving'){
+   const ownMotion=await query("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?",user).first();
+   const resume=verifiedParkingResume(s.people[user].caravan,s.people[user],JSON.parse(ownMotion?.motion||'null'));
+   if(resume)projected.me.verifiedVehicleResume=resume;
+  }
   if(env[existingWorld63]===true&&user)projected.municipal=municipalView(s,user,focus?.length?focus:[0]);
   if(highwayEnabled(env,env[existingWorld63]===true))projected.highwayToll={enabled:true,fee:2};
   if(farmAccess)projected.farmAccess=farmAccess;
@@ -319,7 +351,7 @@ export default {
      const view=await presence(env.XILE_DB,session.user_id,a,Date.now(),clock.now,async event=>{
       const data=await processWorld(env,session.user_id,{type:'camera',request:crypto.randomUUID(),event});
       return data.me.tickets?.find(t=>t.at===event.at&&t.key===event.key)
-     });
+     },env[existingWorld63]===true);
      return reply({...view,...crop});
     }
     if(a?.type==='camera')return reply({error:'仅限路口自动抓拍'},403);
