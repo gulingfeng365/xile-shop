@@ -1356,6 +1356,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       el(box,'p','正在等货。可等原料到站，或完成维护照常领薪，让下一批多产一份。');
       action(box,standby[employer.sector],'backup')
      }else action(box,j.duty,'duty',{},work.done);
+     if(world63OwnerPlay&&employer.sector===7&&employer.formalManufacturingLots?.available){
+      const lots=employer.formalManufacturingLots.lots||[];
+      el(box,'p','正式批次待检/保留量 '+employer.formalManufacturingLots.heldUnits+' · 原料批号尚不可追溯');
+      if(!work.done&&[0,1].includes(me.role))action(box,'加工独立批次（产物进入质检保留）','duty',{op:'manufacturing-batch'},!employer.supplied);
+      for(const lot of lots.filter(x=>x.held>0)){
+       el(box,'p','批次 '+lot.id+' · '+lot.status+' · 保留 '+lot.held);
+       if(!work.done&&me.role===2&&lot.status==='pending')action(box,'独立核验批次来源及库存','duty',{op:'manufacturing-inspect',lotId:lot.id});
+       if([2,4].includes(me.role)&&lot.status==='passed')action(box,'已检剩余产物入普通库存','duty',{op:'manufacturing-release',lotId:lot.id});
+       if(work.done&&!work.delivered&&lot.status==='passed')firms.forEach((buyer,i)=>{
+        if(buyer.open&&!buyer.sealed&&buyer.city===employer.city&&industries[buyer.sector].input===7&&(buyer.contract==null||buyer.contract===me.firm))
+         action(box,'已检批次交货 · '+buyer.name,'deliver',{firm:i,op:'manufacturing-ship',lotId:lot.id},buyer.stock>=20*buyer.branches);
+       });
+      }
+     }
      if(world63OwnerPlay&&employer.sector===7&&employer.manufacturingEvidence?.formal===true){
       const evidence=employer.manufacturingEvidence;
       el(box,'p','正式制造账目记录 · 生产 '+evidence.production+' · 交货 '+evidence.shipments+' · 独立到岗核验 '+evidence.physicalDutyVerified+' · 独立质检核验 '+evidence.independentlyQualityVerified+'（仅近32条实测业务记录，不代表全部岗位到岗）');
