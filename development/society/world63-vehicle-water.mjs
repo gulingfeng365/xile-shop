@@ -123,7 +123,12 @@ export function vehicleRescueAction(s,id,p,a,spot,check,world){
   check(victimModel&&same(pose,d.last,12)&&q.shoreRecoveredAt!=null&&distance>=model[0]+victimModel[0]+8&&distance<=300&&waterHullClear(world,victimModel,q.pose.x,q.pose.y,q.pose.angle),'请把真实清障车停在已脱水车辆附近干地');
   const reserved=Object.values(s.people).flatMap(v=>{
    const c=v.caravan,i=c?.waterIncident,position=i?.recoveryDepot,m=models[fleet[c?.model]?.[4]];
-   return c!==car&&position&&m&&i.depotRecoveredAt!=null?[{key:position.key,x:i.pose.x,y:i.pose.y,heading:i.pose.angle,halfLength:m[0],halfWidth:m[1]}]:[]
+   if(c===car||!position||!m)return [];
+   const returned=i.depotRecoveredAt!=null&&(i.stage==='rescue-requested'||i.recoveryDeparturePending===true);
+   const pending=dispatchActive(i.dispatch,s.now)&&i.dispatch.stage==='hauling';
+   if(!returned&&!pending)return [];
+   const actual=returned?i.pose:position;
+   return [{key:position.key,x:actual.x,y:actual.y,heading:actual.angle,halfLength:m[0],halfWidth:m[1]}]
   });
   const choice=chooseRegisteredDepotBay(world,{city:car.city,model:car.model},{reserved});
   check(choice.ok,'车辆登记地暂无经实际地图验证的接收车位，不能宣布回库');
