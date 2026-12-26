@@ -1,0 +1,19 @@
+{
+  "baseline": "c9db8d0a907d67325440e94e5a226687ff452021714eecfa04f0f4a8005d72b9",
+  "candidate": "4908a05310228155306e9a8ad3f67c136ec44815c3de8f1465c1a027a16f461b",
+  "allAnchors": true,
+  "assets": 189,
+  "changed": {
+    "/city2d-society.js": "ab685024e57a8b21c3c517149194558d4efc78f70369491f2f3df8334de5f946",
+    "/city2d.js": "add836f3fe4a0bb0dbf5c6c90cf7f4f442a640576402f0eecd7c9bc263436e26",
+    "/open-world.html": "bf3be7df09a039fbea644ed09e962c783792ad3f5777655a24758101c9c0e998"
+  },
+  "unchanged": 186,
+  "deltaCount": 8,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d-society.js",
+    "site/city2d.js"
+  ]
+}
