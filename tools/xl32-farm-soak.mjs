@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 // Real elapsed-time growth, 50x game clock. Private disposable SQLite fixture.
 import {setTimeout as delay} from 'node:timers/promises';
 import {mkdtempSync,rmSync} from 'node:fs';
@@ -15,12 +16,16 @@ const dir=mkdtempSync(join(tmpdir(),'farm-long-')),file=join(dir,'private.sqlite
 let env=sandbox(file),start=performance.now(),revision=0,balance=1000,cycles=0,restarts=0;
 try{
  const a=await guest(env.db,balance);
- const world=()=>3600000+Math.floor((performance.now()-start)*50);
+ let boot=true;
+ const world=()=>boot?3600000:14400000+Math.floor((performance.now()-start)*50);
  const clock={fetch:()=>Response.json({worldMs:world(),rate:50,paused:false})};
  env.WORLD_CLOCK=clock;
  await processWorld(env,a.id,{type:'stride',request:crypto.randomUUID(),run:false});
+ // Complete the sandbox initial population expansion before enabling formal life checks.
+ boot=false;start=performance.now();
+ await processWorld(env,a.id,{type:"stride",request:crypto.randomUUID(),run:false});
  env.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
- const open=()=>Object.assign(env,{WORLD_CLOCK:clock,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',XILE_FARM_PILOT_UID:a.id});
+ const open=()=>Object.assign(env,{WORLD_CLOCK:clock,SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',XILE_FARM_PILOT_SHA256:createHash('sha256').update('xile-farm-v1:'+a.id).digest('hex')});
  open();
  const origin='https://farm.invalid';
  const call=async(body,suffix='')=>{
