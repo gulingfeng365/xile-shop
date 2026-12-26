@@ -1,0 +1,33 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';
+import {createC38PrivateArchiveReceiptReader} from './world63-c38-private-archive-receipt.mjs';
+const archiveFixture=process.env.C38_PRIVATE_ARCHIVE_FIXTURE,verifierFile=process.env.C38_ARCHIVE_VERIFIER_FILE;
+const hash=s=>createHash('sha256').update(s).digest('hex');
+test('exact current historical archive signature and package receipt, private read revocation and tamper guard',{skip:!archiveFixture||!verifierFile},async t=>{
+ const actual=JSON.parse(readFileSync(archiveFixture,'utf8'));assert.equal(hash(readFileSync(verifierFile)),'2ed385ee5d3e4e267b0eabd5af9f38f42a14884531ed4e04e50a4adea40748e7');
+ const {verifyRosterArchiveRecord}=await import(pathToFileURL(verifierFile).href),now=Math.max(Date.now(),actual.record.claim.issuedAtUtcMs+1);
+ const verify=()=>verifyRosterArchiveRecord({record:actual.record,expected:actual.expected,key:actual.key,sourceActive:true,now});
+ const verified=await verify();assert.equal(verified.verified,true);assert.equal(verified.validUntilUtcMs,null);assert.equal(hash(actual.packageJson),actual.packageManifest);
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec(`CREATE TABLE xile_ref_national_packages(election_id TEXT,manifest TEXT,package_json TEXT);
+ CREATE TABLE xile_ref_v3_permanent_roster_archive(source_manifest TEXT,source_id TEXT,authority_pin TEXT,station_seal_root TEXT,source_signer_key_id TEXT,archive_key_id TEXT,source_evidence_version INTEGER);
+ CREATE TABLE xile_ref_npc_v2_authority(contest_id TEXT,manifest_digest TEXT,manifest_json TEXT);
+ CREATE TABLE xile_ref_v3_source_station_epoch_seals(source_manifest TEXT,source_id TEXT,evidence_version INTEGER,signer_key_id TEXT,part_count INTEGER,header_json TEXT);
+ CREATE TABLE xile_ref_v3_permanent_roster_revocation(source_manifest TEXT);
+ CREATE TABLE xile_ref_publication_revoked(election_id TEXT);
+ CREATE TABLE xile_ref_npc_v2_authority_revoked(contest_id TEXT);
+ CREATE TABLE xile_ref_signer_revocation(key_id TEXT);`);
+ db.prepare('INSERT INTO xile_ref_national_packages VALUES(?,?,?)').run(actual.sourceId,actual.packageManifest,actual.packageJson);
+ db.prepare('INSERT INTO xile_ref_v3_permanent_roster_archive VALUES(?,?,?,?,?,?,?)').run(actual.archive.sourceManifest,actual.archive.sourceId,actual.archive.authorityPin,actual.archive.stationSealRoot,actual.archive.sourceSignerKeyId,actual.archive.archiveKeyId,actual.archive.sourceEvidenceVersion);
+ db.prepare('INSERT INTO xile_ref_npc_v2_authority VALUES(?,?,?)').run(actual.sourceId,actual.archive.authorityPin,JSON.stringify(actual.authority));
+ db.prepare('INSERT INTO xile_ref_v3_source_station_epoch_seals VALUES(?,?,?,?,?,?)').run(actual.packageManifest,actual.sourceId,actual.archive.sourceEvidenceVersion,actual.archive.sourceSignerKeyId,actual.station.partCount,JSON.stringify(actual.station.header));
+ const d={prepare(sql){assert.match(sql,/^SELECT /);return {bind:(...a)=>({first:async()=>db.prepare(sql).get(...a)??null})}}};
+ const p=JSON.parse(actual.packageJson),scope={domain:'formal-c38-population-allocation-v1',scope:'identity-alias-only',manifestId:'f'.repeat(64),sourceArchiveManifest:actual.packageManifest,sourceIdentityRoot:p.identityRoot,sourceCatalogManifest:p.fence.censusManifest,sourceCutoffWorldMs:p.fence.cutoffWorldMs};
+ let calls=0;const old={readVerified:async(id,manifest)=>{calls++;return id===actual.sourceId&&manifest===actual.packageManifest?verify():null}};
+ const read=createC38PrivateArchiveReceiptReader({electionDb:d,permanentArchive:old,approvedScope:scope});
+ assert.equal(await read({...scope,manifestId:'0'.repeat(64)}),null);assert.equal(calls,0);
+ const r=await read(scope);assert.equal(r?.verified,true);assert.equal(r.registered,19176433);assert.equal(r.population,25000000);assert.equal(r.scope,'nationwide-referendum-only');assert.equal(r.fence.eventHighWater,0);assert.equal(r.fence.birthHighWater,0);assert.equal(r.historicalOnly,true);assert.equal(Object.hasOwn(r,'parts'),false);assert.equal(Object.hasOwn(r,'package_json'),false);
+ db.prepare('UPDATE xile_ref_national_packages SET package_json=?').run(actual.packageJson+' ');assert.equal(await read(scope),null);db.prepare('UPDATE xile_ref_national_packages SET package_json=?').run(actual.packageJson);
+ for(const [table,value] of [['xile_ref_v3_permanent_roster_revocation',actual.packageManifest],['xile_ref_publication_revoked',actual.sourceId],['xile_ref_npc_v2_authority_revoked',actual.sourceId],['xile_ref_signer_revocation',actual.archive.sourceSignerKeyId],['xile_ref_signer_revocation',actual.archive.archiveKeyId]]){db.prepare('INSERT INTO '+table+' VALUES(?)').run(value);assert.equal(await read(scope),null);db.exec('DELETE FROM '+table)}
+ const raced=createC38PrivateArchiveReceiptReader({electionDb:d,approvedScope:scope,permanentArchive:{readVerified:async()=>{const result=await verify();db.prepare('INSERT INTO xile_ref_v3_permanent_roster_revocation VALUES(?)').run(actual.packageManifest);return result}}});assert.equal(await raced(scope),null);
+ console.log(JSON.stringify({actualArchiveSignature:true,actualPackageHash:true,aggregateRegistered:19176433,population:25000000,oldScopePreserved:true,allFiveRevocationsDeny:true,revocationRaceDeny:true,tamperDenied:true,noIndividualVotersReturned:true,productionWrites:0}));
+});
