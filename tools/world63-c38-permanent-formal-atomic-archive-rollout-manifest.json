@@ -1,0 +1,74 @@
+{
+  "service": "xile-private-c38-v3-permanent-roster",
+  "currentWorker": "edf45b3b-9693-4085-a395-3677d103dfa6",
+  "rollbackDeployment": "12b34acf-fe19-4dec-8590-8e0ba253d369",
+  "gitBase": "6904aa2173eeaf4f0d21384cef9195556aa83a73",
+  "module": "archive-worker.mjs",
+  "oldSha": "c13729b38404f48fd2d107b9ba9bf0e10221534becc476e912a8b4247c8f68db",
+  "newSha": "6cac63ea8e5fb94225cc4d7eb529a8ec3793c3f4a5705b6b7b5beb8815543994",
+  "baseModules": {
+    "c38-sealed-roll-adapter.mjs": "7287aeccff9da8b60abed11266837f3e41e20587a9c1ae528b3481774a6d6b20",
+    "c38-v3-source-station-seal.mjs": "407222995dc2407299a944b9ffec7021b47df03217671f965adc228110b0d017",
+    "official-station-compact-rows-v3.mjs": "e5e436b95bd9b7dfaee739d285910a6268c244cefe4cec7d771df17c0ca1985f",
+    "c38-v3-source-station-seal-store.mjs": "1d603b24961b54835e8c4495e25b8f23577516512effa59f71108ec898fb11b1",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "player-proof.mjs": "3ff023932676c72ddc3a388532024063a68435f2c482d9359839d05930763466",
+    "archive-worker.mjs": "c13729b38404f48fd2d107b9ba9bf0e10221534becc476e912a8b4247c8f68db",
+    "archive.mjs": "2ed385ee5d3e4e267b0eabd5af9f38f42a14884531ed4e04e50a4adea40748e7",
+    "c38-v3-source-station-active-signer.mjs": "8668dff5b2d488759a5dabcbe31824de0755352f093d6b1a44d3e69f028e2d7a",
+    "official-identity-bind-national.mjs": "cf750172f0e2efcdba687cf30905d1d92b5d1a4de21b7be0764dc24cf8fd6b4b",
+    "official-national-station-v3.mjs": "e53fbe10fbaf73fffa98f2f93a4a910e8acc16eca6e6d628a790b8ee9c9c8532",
+    "receipt-auth.mjs": "26c84d0baba3c59d7ab1fedcd61883fe0dc95c7bb4e6229db9817a2052f181cf",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b"
+  },
+  "targetModules": {
+    "c38-sealed-roll-adapter.mjs": "7287aeccff9da8b60abed11266837f3e41e20587a9c1ae528b3481774a6d6b20",
+    "c38-v3-source-station-seal.mjs": "407222995dc2407299a944b9ffec7021b47df03217671f965adc228110b0d017",
+    "official-station-compact-rows-v3.mjs": "e5e436b95bd9b7dfaee739d285910a6268c244cefe4cec7d771df17c0ca1985f",
+    "c38-v3-source-station-seal-store.mjs": "1d603b24961b54835e8c4495e25b8f23577516512effa59f71108ec898fb11b1",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "player-proof.mjs": "3ff023932676c72ddc3a388532024063a68435f2c482d9359839d05930763466",
+    "archive-worker.mjs": "6cac63ea8e5fb94225cc4d7eb529a8ec3793c3f4a5705b6b7b5beb8815543994",
+    "archive.mjs": "2ed385ee5d3e4e267b0eabd5af9f38f42a14884531ed4e04e50a4adea40748e7",
+    "c38-v3-source-station-active-signer.mjs": "8668dff5b2d488759a5dabcbe31824de0755352f093d6b1a44d3e69f028e2d7a",
+    "official-identity-bind-national.mjs": "cf750172f0e2efcdba687cf30905d1d92b5d1a4de21b7be0764dc24cf8fd6b4b",
+    "official-national-station-v3.mjs": "e53fbe10fbaf73fffa98f2f93a4a910e8acc16eca6e6d628a790b8ee9c9c8532",
+    "receipt-auth.mjs": "26c84d0baba3c59d7ab1fedcd61883fe0dc95c7bb4e6229db9817a2052f181cf",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b"
+  },
+  "edits": [
+    {
+      "old": "export class C38PermanentRosterArchiveRead extends WorkerEntrypoint{",
+      "new": "// Same exact approved private historical source; no new signing or voting authority.\nconst FORMAL_ARCHIVE_SCOPE=Object.freeze({\"domain\":\"formal-c38-population-allocation-v1\",\"scope\":\"identity-alias-only\",\"manifestId\":\"abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde\",\"sourceArchiveManifest\":\"3b82451f01288fd0d7e67bf9520a6af791d42a212283e892fba91f6930adaf10\",\"sourceIdentityRoot\":\"4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274\",\"sourceCatalogManifest\":\"5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e\",\"sourceCutoffWorldMs\":1799643629042});\nconst formalHash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),formalNat=n=>Number.isSafeInteger(n)&&n>=0;\nconst formalScopeExact=q=>q&&typeof q==='object'&&!Array.isArray(q)&&Object.keys(q).length===Object.keys(FORMAL_ARCHIVE_SCOPE).length&&Object.keys(FORMAL_ARCHIVE_SCOPE).every(k=>Object.hasOwn(q,k)&&q[k]===FORMAL_ARCHIVE_SCOPE[k]);\nconst formalAtomicSQL=`WITH latest_seal AS (\n SELECT s.* FROM xile_ref_v3_source_station_epoch_seals s JOIN xile_ref_national_packages p ON p.manifest=s.source_manifest AND p.election_id=s.source_id\n WHERE p.manifest=?1 ORDER BY s.evidence_version DESC,s.signer_key_id LIMIT 1)\n SELECT p.election_id sourceId,p.manifest,p.package_json,p.expires_utc_ms,a.authority_pin,a.station_seal_root,a.source_signer_key_id,a.archive_key_id,a.source_evidence_version,\n a.claim_json,a.signature archive_signature,a.original_valid_until_utc_ms originalValidUntil,a.issued_at_utc_ms archiveIssuedAt,\n s.part_count stationPartCount,json_extract(s.header_json,'$.scope') stationScope,json_extract(s.header_json,'$.sourceManifest') stationManifest,json_extract(s.header_json,'$.basisDigest') stationBasisDigest,\n s.header_json,s.signature station_signature,s.signer_key_id,s.evidence_version,\n z.manifest_digest,json_extract(z.manifest_json,'$.identityRoot') authorityIdentityRoot,json_extract(z.manifest_json,'$.worldMs') authorityWorldMs,json_extract(z.manifest_json,'$.population') authorityPopulation,json_extract(z.manifest_json,'$.expiresAtUtcMs') snapshot_expiry,\n CAST(unixepoch('subsec')*1000 AS INTEGER) db_now\n FROM xile_ref_national_packages p JOIN xile_ref_v3_permanent_roster_archive a ON a.source_manifest=p.manifest AND a.source_id=p.election_id\n JOIN xile_ref_npc_v2_authority z ON z.contest_id=p.election_id AND z.manifest_digest=a.authority_pin AND z.manifest_digest=json_extract(p.package_json,'$.authorityPin')\n JOIN latest_seal s ON s.source_manifest=p.manifest AND s.source_id=p.election_id AND s.evidence_version=a.source_evidence_version AND s.signer_key_id=a.source_signer_key_id\n WHERE p.manifest=?1\n AND NOT EXISTS(SELECT 1 FROM xile_ref_v3_permanent_roster_revocation r WHERE r.source_manifest=p.manifest)\n AND NOT EXISTS(SELECT 1 FROM xile_ref_publication_revoked r WHERE r.election_id=p.election_id)\n AND NOT EXISTS(SELECT 1 FROM xile_ref_npc_v2_authority_revoked r WHERE r.contest_id=p.election_id)\n AND NOT EXISTS(SELECT 1 FROM xile_ref_signer_revocation r WHERE r.key_id IN (a.source_signer_key_id,a.archive_key_id))`;\nfunction aggregateFormalPackage(p,q,s){\n if(p?.format!=='xile-c38-approved-roll-package/1'||p.id!==q.sourceId||p.identityRoot!==s.sourceIdentityRoot||p.authorityPin!==q.authority_pin||q.manifest_digest!==q.authority_pin||\n  q.stationPartCount!==500||q.stationScope!=='nationwide-referendum-only'||q.stationManifest!==s.sourceArchiveManifest||q.stationBasisDigest!==p.fence?.basisDigest||q.authorityIdentityRoot!==s.sourceIdentityRoot||q.authorityWorldMs!==s.sourceCutoffWorldMs||q.authorityPopulation!==25000000||\n  p.fence?.censusManifest!==s.sourceCatalogManifest||p.fence.censusManifest!==FORMAL_ARCHIVE_SCOPE.sourceCatalogManifest||p.fence.cutoffWorldMs!==s.sourceCutoffWorldMs||p.fence.population!==25000000||\n  p.fence.rule!=='c38-adult-resident/2'||p.fence.eventHighWater!==0||p.fence.birthHighWater!==0||!Array.isArray(p.fence.districts)||p.fence.districts.length!==8||p.fence.districts.some((d,i)=>d!==i)||\n  !Array.isArray(p.parts)||p.parts.length!==500)return null;\n let next=1,total=0,registered=0;\n for(const [i,r] of p.parts.entries()){if(r.part!==i||r.first!==next||r.count!==50000||!formalNat(r.registered)||r.registered>r.count||!formalHash(r.rollRoot))return null;next+=r.count;total+=r.count;registered+=r.registered;}\n return total===25000000&&registered===19176433?{total,registered,fence:{rule:p.fence.rule,eventHighWater:0,birthHighWater:0,districts:[0,1,2,3,4,5,6,7]}}:null;\n}\nasync function readVerifiedFormalArchiveAtomic(env,s){\n if(!formalScopeExact(s)||s.sourceArchiveManifest!==fixed)return null;\n const db=dbFor(env.DATABASE);\n try{\n  const key=JSON.parse(env.ARCHIVE_TRUSTED_PUBLIC_SCOPE),read=()=>db.prepare(formalAtomicSQL).bind(s.sourceArchiveManifest).first();\n  const q=await read();if(!q||q.manifest!==s.sourceArchiveManifest||typeof q.package_json!=='string'||typeof q.claim_json!=='string'||typeof q.header_json!=='string')return null;\n  // Exact same current/latest station seal bytes and original signed archive\n  // proof as readExpected + acceptExisting, now from one joined snapshot.\n  const header=JSON.parse(q.header_json),wire=sourceStationSealBytes(header),stationSealRoot=hx(await crypto.subtle.digest('SHA-256',E([header.format,hx(wire),q.station_signature])));\n  const claim=JSON.parse(q.claim_json),expected={sourceId:q.sourceId,manifest:q.manifest,authorityPin:q.manifest_digest,stationSealRoot,sourceSignerKeyId:q.signer_key_id,stationPublicKey:claim.stationPublicKey,sourceEvidenceVersion:q.evidence_version,sourceValidUntilUtcMs:Math.min(q.expires_utc_ms,q.snapshot_expiry,header.expiresAtUtcMs)};\n  if(claim.archiveKeyId!==q.archive_key_id||claim.issuedAtUtcMs!==q.archiveIssuedAt||claim.sourceValidUntilUtcMs!==q.originalValidUntil||stationSealRoot!==q.station_seal_root||q.manifest_digest!==q.authority_pin||q.signer_key_id!==q.source_signer_key_id||q.evidence_version!==q.source_evidence_version)return null;\n  const old=await verifyRosterArchiveRecord({record:{claim,signature:q.archive_signature},expected,key,sourceActive:true,now:q.db_now});\n  if(old?.verified!==true||old.validUntilUtcMs!==null||old.sourceId!==q.sourceId||old.manifest!==q.manifest||old.authorityPin!==q.authority_pin||old.stationSealRoot!==q.station_seal_root||old.sourceSignerKeyId!==q.source_signer_key_id||old.sourceEvidenceVersion!==q.source_evidence_version)return null;\n  if(hx(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(q.package_json)))!==s.sourceArchiveManifest)return null;\n  const agg=aggregateFormalPackage(JSON.parse(q.package_json),q,s);if(!agg)return null;\n  // Recheck every read authority/immutable proof field and all four live\n  // revocation predicates after verification. No cross-request cache.\n  const after=await read();if(!after||!formalNat(after.db_now)||after.db_now<q.db_now||Object.keys(q).some(k=>k!=='db_now'&&q[k]!==after[k]))return null;\n  return {verified:true,active:true,permanent:true,scope:'nationwide-referendum-only',namespace:'political-cid',population:agg.total,registered:agg.registered,manifest:s.sourceArchiveManifest,identityRoot:s.sourceIdentityRoot,catalogManifest:s.sourceCatalogManifest,cutoffWorldMs:s.sourceCutoffWorldMs,fence:agg.fence,historicalOnly:true};\n }catch{return null}\n}\nexport class C38PermanentRosterArchiveRead extends WorkerEntrypoint{"
+    },
+    {
+      "old": " async readVerified(sourceId,manifest){chk(arguments.length===2&&typeof sourceId==='string','exact-private-source');return acceptExisting(this.env,sourceId,manifest);}",
+      "new": " async readVerified(sourceId,manifest){chk(arguments.length===2&&typeof sourceId==='string','exact-private-source');return acceptExisting(this.env,sourceId,manifest);}\n async readVerifiedFormalArchive(scope){if(arguments.length!==1)return null;return readVerifiedFormalArchiveAtomic(this.env,scope);}"
+    }
+  ],
+  "bindings": "retain all 6; no new binding/key/route/permissions",
+  "method": "C38PermanentRosterArchiveRead.readVerifiedFormalArchive(scope)",
+  "sameExactFormalHistoricalScope": {
+    "domain": "formal-c38-population-allocation-v1",
+    "scope": "identity-alias-only",
+    "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+    "sourceArchiveManifest": "3b82451f01288fd0d7e67bf9520a6af791d42a212283e892fba91f6930adaf10",
+    "sourceIdentityRoot": "4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274",
+    "sourceCatalogManifest": "5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e",
+    "sourceCutoffWorldMs": 1799643629042
+  },
+  "physicalD1SameAsOrigin": true,
+  "productionWrites": 0,
+  "proof": {
+    "actualNativeSQLiteAndWorkerd": "{\"nativeSQLiteSignedFixture\":true,\"exactStationWire\":true,\"exactArchiveEd25519Verifier\":true,\"actual500PartAggregate\":true,\"oldCompositeReads\":4,\"newAtomicReads\":2,\"identicalVerifiedReceipt\":true,\"allFiveRevocationsDenied\":true,\"invalidArchiveSignature\":true,\"invalidStationSignature\":true,\"packageChanged\":true,\"authorityChanged\":true,\"latestStationChanged\":true,\"afterFirstSnapshotChangesDenied\":6,\"wrongScopeDenied\":true,\"noRawArchiveOutput\":true,\"productionReads\":0,\"productionWrites\":0}\r\n{\"status\":0,\"stdout\":\"WORKERD_ATOMIC_ARCHIVE_RPC_PASS exact signed fixture, two reads, wrong scope, changed-after, no raw proof\\n\",\"stderr\":\"workerd/server/server.c++:6943: debug: [ TEST ] test\\nworkerd/server/server.c++:6957: debug: [ PASS ] test (217.379112ms)\\n\"}\r\n",
+    "oldCompositeD1Reads": 4,
+    "newAtomicD1Reads": 2,
+    "sameMinimalReceipt": true,
+    "fixtureScopeAndKeysSubstitutionOnly": true,
+    "originalSignedStationAndArchiveVerifier": true
+  }
+}
