@@ -1,0 +1,164 @@
+{
+  "format": "xile-road-preserved-housing-packed-v1",
+  "parentGit": "954341b000844ee16ca7612964ce3db551a20740",
+  "parentMain": "12e81d622270867e9f1d20444a9c72ef0ee7d973a513fc9dcf7bccd9af6cb465",
+  "candidateMain": "16359c4ff5cf114f7be44351ce37964947f9c001e045b71f17eefeb0d6a3b240",
+  "modules": [
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "16359c4ff5cf114f7be44351ce37964947f9c001e045b71f17eefeb0d6a3b240"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "7915d536c3b2d7c5fac4868ccaa06cdce908d574b6d5bb767736e7ad030812ef"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "6728631129f4fe706545f6e85b7f5e2233b53e328b182b5b4d0568fb6f7dbef9"
+    }
+  ],
+  "workerBindings": 55,
+  "assets": 196,
+  "unchangedAssets": 186,
+  "changedAssets": [
+    {
+      "path": "/city2d-birth-trial.js",
+      "sha": "95e1c0d8f5ccade98677cf33126fbf01585e85e3c30df7f67a95e66c4ca53e99",
+      "before": "4a9ff0fecc3a2bfb809420b10fa1482ac9f21712408292ad544dddfaf960f111",
+      "tokenCount": 1
+    },
+    {
+      "path": "/open-world.html",
+      "sha": "098e145112eef644c491c518d3dc9a8f19410b01bc0bec5dd232b10c6e45f269",
+      "before": "4ac2203cf7092552e66c6be9c85fa6ce91b20e5896491278fd1d8cabab7140a7",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-routine.js",
+      "sha": "5fa4c3448551887c3f10066c46fe8de7cdf768d8576e9253291b00e76a4e5fa2",
+      "before": "300954c56e094d15b3cd1cf9f5cc68b9d71f864157d374ec81ac31680139dee1",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-footfall.js",
+      "sha": "522c2c98bedd617b0a83314630a99f6c6c602fcfa9e674da739708f3e7ea598f",
+      "before": "ad5e6e587b7f4fcd3705b4744786b7efd515d4ea1695179e425a5ef6dbcb5c5f",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-road-view.js",
+      "sha": "9b4ff8d44fd389a10324f953cc82a6efdc1526d5e38418d3dc78aae32fda6948",
+      "before": "6e094b4b8557f906c455412594b5dcf4c2eccbab874867ddea293536f0007a73",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d.js",
+      "sha": "5bbb20e938ab0743633630782bef153e56c0bb9925642d663111d39e9642d8b9",
+      "before": "f34f2da8163f9e4469cd677e9df55043914a2b7429da8733202f4ea7b6e6ec13",
+      "tokenCount": 4
+    },
+    {
+      "path": "/city2d-roam.js",
+      "sha": "bae09c8c1108ecb90d52e1b7264ba3507c4f807582178fe81956b611458cc60c",
+      "before": "6e3607f159b6c610a7eedd297caf317f6cf580e4aa83aeb391de4ac11db07278",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-district-infill.js",
+      "sha": "3a5bfb95c594e96f97ac92c140ded243b6fba1f797bac8670dddc4ef7287f3c8",
+      "before": "4772e9ac525fafe091a46a91ec984c5778f2ef4fbf022ff924e46b012830c4b8",
+      "tokenCount": 2
+    },
+    {
+      "path": "/city2d-district-infill-geography.js",
+      "sha": "4a702a1e92419960b7ee6079e93b10337858367c303e32261f8e59ad2fe2a932",
+      "before": "1dfc2daef40a37ef8a0a04a9ed066ec85d461a9d2ff324445042bbb879f4fac0",
+      "tokenCount": 1
+    },
+    {
+      "path": "/city2d-transit.js",
+      "sha": "3ca248f6f5e6a3c08e3df06210871d027c610a12db8215048adaa45e494b2a54",
+      "before": "b37e098fc6f0a0be2e24a1fc258969cfd56363a4311a22bc02dd3038a2debae3",
+      "tokenCount": 1
+    }
+  ],
+  "sourceAssetBlob": "93a9648bdd6f24c148a8a8213bf2112399729110",
+  "sourceAssetSha256": "eef84e3ee116c631471973e49dcf3a4e99fc33fdc20677e79061b0b3651aa019",
+  "exactSignedHTTP": {
+    "modules": 14,
+    "staticGetAndHead": 9,
+    "paths": [
+      "/city2d-birth-trial.js",
+      "/city2d-routine.js",
+      "/city2d-footfall.js",
+      "/city2d-road-view.js",
+      "/city2d.js",
+      "/city2d-roam.js",
+      "/city2d-district-infill.js",
+      "/city2d-district-infill-geography.js",
+      "/city2d-transit.js"
+    ],
+    "signedPage": 200,
+    "unsignedPage": 401,
+    "negative404405": true,
+    "sessionReads": 1,
+    "fixtureUnchanged": true,
+    "productionWrites": 0
+  },
+  "formalD1PlotCheck": {
+    "ownerIndependentRecheck": true,
+    "checks": 9,
+    "matches": 0,
+    "candidatePlotIds": 160,
+    "privateRowsReturned": 0,
+    "writes": 0
+  },
+  "scope": "sole substantive asset city2d-district-infill.js; other 9 cache-token replacements only; all 13 aux module bytes unmodified; no route/binding changes; all real rights and title unchanged, lot.units=0",
+  "actualWebsiteBrowser": "not performed; actual signed isolated Worker HTTP only; root production acceptance pending",
+  "delta": "R539-housing705-delta.json",
+  "composer": "R539-housing705-compose.mjs"
+}
