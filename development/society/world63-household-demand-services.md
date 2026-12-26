@@ -1,0 +1,19 @@
+# 家庭的可选服务
+
+仅在单独获准且有合成住宅、角色、银行和时钟的隔离环境使用。这些适配器没有挂入官网、家庭体验页或已有试点库。它们复用 `openHouseholdDemand` 的上下文和授权，`readProof` 由可信服务端提供。禁止从浏览器读入许可、单位、价格、位置、凭据或职业记录。
+
+| 服务端入口 | 单独批准和服务证据 | 结算边界 |
+|---|---|---|
+| `openHouseholdTraining` | 本人同意在职进修及当日额度，`proof.training` 指定学校、学费和有效期，核对原教师证书、当日实发工资、校内工位和在场记录 | 原 `study` 扣本人存款、给学校入账并消耗教学物资。培训标记不授予新职业、执照或毕业证。 |
+| `openHouseholdVehicle` | 成年户主批准本人交通资产预算，`proof.transport` 指定同城二手挂牌和原卖车回执。核对实际下班、用餐、到家、座位、车辆实例及车牌唯一性，保留下一期租金 | 原 `buyUsed` 转移已挂牌产权、从车行下架并按原价分配车行款和税费。仅核验产权，不生成车辆、付车票或完成乘车。 |
+| `openHouseholdLease` | `proof.tenancy` 和每名成员分别确认的本期、下期同址名单。核实原租约已到期、同一套房仍空置、营造社可受理 | 本人主动调用原 `homeMarket.rent`，一次预付七天，绝不自动扣费或占房。只允许同址连续租住，不办理搬迁。 |
+
+每个实例的 `view()` 读取可执行状态。`apply()` 只收 `operation`、一次性 `requestId`、前序 `expectedVersion`、`expectedWorldMs`、`expectedHouseholdRevision`、`expectedLifecycleRevision`。操作依次为 `study`、`buyUsed`、`rentAgain`。后两者还需要匹配 `view()` 给出的 `expectedOffer=offer` 或 `expectedLease=lease`。冲突时重新查询和确认，丢失响应时使用同一请求重试。
+
+租住成功后，`lease.resume()` 向当前成员返回原家庭接口。它用已入账的租住回执选择预先确认的下期名单，恢复同址日程，不代签同意或改写上游证明。上游按原记录推进住房和家庭版本后可直接使用原家庭接口。历史租约缺少可核实地址、多人签名、牌证或资产来源时保留旧记录，拒绝新交易。
+
+```sh
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/society/world63-household-demand-{training,vehicle,tenancy}.test.mjs
+```
+
+回退按依赖逆序撤销服务提交即可，无新增数据表、部署入口或正式数据操作。
