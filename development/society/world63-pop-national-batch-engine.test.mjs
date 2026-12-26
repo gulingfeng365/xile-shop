@@ -38,7 +38,7 @@ test('whole national age/labor/school run; durable restart and replay, per-distr
  }
  const ageMs=Math.round(performance.now()-begin);assert.equal(pass.completedCohorts,seed.manifest.cohortCount);
  assert.equal(pass.completedDistricts,296);assert.equal(run.advanceAgePass('year:two',16,owner).processedChunks,0);
- let n=0,nStudent=0,nRetired=0,actionCount=0;const sectors=new Set();
+ let n=0,nStudent=0,nRetired=0,actionCount=0,modeledHires=0,modeledTransfers=0,splits=0;const sectors=new Set();
  for(const d of seed.shards){
   let s=run.read(d.city,d.districtId,owner);assert.equal(s.revision,d.state.career.cohorts.length);
   assert.deepEqual(s.career.groups[0].pinned,d.state.career.groups[0].pinned);
@@ -59,16 +59,30 @@ test('whole national age/labor/school run; durable restart and replay, per-distr
   assert.equal(a.counts.unclassified,initial.counts.unclassified);assert.equal(Object.values(a.counts).reduce((a,b)=>a+b,0),a.population);
   const reopened=s.career.employers.reduce((n,e,i)=>n+e.availableVacancies-d.state.career.employers[i].availableVacancies,0);
   assert.equal(reopened,a.counts.retired-initial.counts.retired);
+  // Both are decisions in the synthetic, anonymous labor market only.
+  for(const [ix,id] of [child.id,s.career.cohorts.find(c=>c.status==='employed:0'&&c.age<55).id].entries()){
+   const c=s.career.cohorts.find(c=>c.id===id),q={id:'market:'+d.districtId+':'+ix,expectedRevision:s.revision,cohortId:c.id,cohortRevision:c.revision};
+   const r=run.applyMarket(d.city,d.districtId,q,owner);
+   if(!r.ok){assert.equal(r.reason,'no-eligible-improving-vacancy');continue}
+   assert.ok(r.modeled&&!r.confirmedEmployment);assert.equal(r.paid,0);assert.equal(run.applyMarket(d.city,d.districtId,q,owner).replay,true);
+   if(r.reason==='hire')modeledHires+=r.count;if(r.from.startsWith('employed:')&&r.to!==r.from)modeledTransfers+=r.count;
+   if(r.sourceCohort!==r.resultCohort)splits++;
+   s=run.read(d.city,d.districtId,owner);assert.equal(s.career.cohorts.reduce((n,c)=>n+c.count,0),a.population);
+  }
  }
- assert.equal(n,25000000);assert.equal(sectors.size,12);assert.ok(nStudent>0);assert.ok(nRetired>0);
+ assert.ok(modeledHires>0&&modeledTransfers>0&&splits>0);assert.equal(n,25000000);assert.equal(sectors.size,12);assert.ok(nStudent>0);assert.ok(nRetired>0);
  const d=seed.shards[0],s=run.read(d.city,d.districtId,owner),c=s.career.cohorts[0],v=s.revision;
  const q=cmd('rollback',v,[age(c.id),event(c.id,'retire',{source:'approved-synthetic-retirement-register',retirementConfirmed:true})]);
  clock=raw(3,3*Y);assert.equal(run.apply(d.city,d.districtId,q,owner).ok,false);assert.equal(run.read(d.city,d.districtId,owner).revision,v);
  clock=raw(1,Y);assert.equal(run.apply(d.city,d.districtId,q,owner).reason,'protected-clock-unavailable-or-stale');
  assert.equal(run.apply(d.city,d.districtId,q,null).ok,false);
  assert.deepEqual(run.advanceAgePass('year:two',1,null).ok,false);
+ clock=raw(3,3*Y);
+ assert.equal(run.advanceAgePass('year:three',1,owner).processedChunks,1);
+ assert.equal(run.advanceAgePass('year:overlap',1,owner).reason,'prior-pass-incomplete');
+ assert.equal(run.cancelPass('year:three',owner).ok,true);assert.equal(run.advanceAgePass('year:three',1,owner).reason,'aborted-pass');
  db.exec('CREATE TABLE unrelated_live_accounts(id INTEGER)');
  assert.equal(run.apply(d.city,d.districtId,q,owner).reason,'not-isolated');
- console.log(JSON.stringify({population:n,districts:pass.completedDistricts,cohorts:pass.completedCohorts,ageMs,schoolToLabor:nStudent,
+ console.log(JSON.stringify({population:n,districts:pass.completedDistricts,cohorts:pass.completedCohorts,ageMs,schoolToLabor:nStudent,modeledHires,modeledTransfers,splits,
    newRetirees:nRetired,retirementIndustries:sectors.size,schoolLaborRetirementCommands:actionCount,formalPlayersChanged:0}));
 });
