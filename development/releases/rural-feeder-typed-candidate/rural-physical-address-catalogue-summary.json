@@ -1,0 +1,26 @@
+{
+  "rawSHA256": "a96b25c74426d0e8244e39f8f7ff8ec4a1cfe3b40ef2a53d37e24e579cd1dbf2",
+  "packedSHA256": "90ca5c31fb3d45347076efd77e60c0aa14f1e9c3605505982ab6b6acd909b636",
+  "scope": "public game geometry only, never confirms occupancy, title or rental availability",
+  "currentExactCandidate": "1039a07c66c5e3dacf747a1c8504af047757457cc49a963b944d3e06f634ed13",
+  "geometryHashContract": "SHA256 canonical JSON ordered tuple [homeId,floorKey,settlement,district,settlementClass,doorPoint,landing,footprint,wholeHouseFloors,profile,actualIndependentBeds,actualRooms,physicalGrossAreaM2]",
+  "totalHomes": 1858,
+  "totals": {
+    "R583-formal-map-unregistered-physical": {
+      "homes": 362,
+      "beds": 543,
+      "rooms": 724
+    },
+    "R601-formal-map-unregistered-physical": {
+      "homes": 114,
+      "beds": 437,
+      "rooms": 418
+    },
+    "R603-#843-exact-candidate-not-formal": {
+      "homes": 1382,
+      "beds": 2888,
+      "rooms": 3092
+    }
+  },
+  "existingOnlyGeographicBuildings": 15
+}
