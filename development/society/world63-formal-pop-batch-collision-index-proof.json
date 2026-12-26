@@ -1,0 +1,158 @@
+{
+  "officialFirstSample": "HTTP504 after 20s normal owner action; config disabled immediately, no retry",
+  "diagnosis": "Actual SQLite partial-index WHERE predicate order. Equivalent logical condition written in reverse prevents partial index use.",
+  "productionReadOnlyExplain": [
+    {
+      "key": "old",
+      "rows": [
+        "SCAN json_each VIRTUAL TABLE INDEX 1:",
+        "CORRELATED SCALAR SUBQUERY 10",
+        "SEARCH s USING INDEX sqlite_autoindex_society_entities_1 (kind=?)",
+        "CORRELATED SCALAR SUBQUERY 11",
+        "SCAN l USING COVERING INDEX sqlite_autoindex_society_pop_legacy_identity_2",
+        "CORRELATED SCALAR SUBQUERY 12",
+        "SCAN m",
+        "CORRELATED SCALAR SUBQUERY 13",
+        "MULTI-INDEX OR",
+        "INDEX 1",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_3 (formal_cid=?)",
+        "INDEX 2",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_4 (formal_ordinal=?)",
+        "INDEX 3",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_1 (source_pn=?)",
+        "INDEX 4",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_2 (source_ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 2",
+        "SEARCH m USING COVERING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 3",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_4 (formal_ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 4",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 5",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 6",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 7",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 8",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 9",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "SEARCH e USING INDEX sqlite_autoindex_society_pop_events_2 (epoch_id=? AND epoch_at=? AND ordinal=? AND revision=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "duration": 0.9199
+    },
+    {
+      "key": "ordered-index-predicate",
+      "rows": [
+        "SCAN json_each VIRTUAL TABLE INDEX 1:",
+        "CORRELATED SCALAR SUBQUERY 10",
+        "SEARCH s USING COVERING INDEX society_pop_source_cid_idx (<expr>=?)",
+        "CORRELATED SCALAR SUBQUERY 11",
+        "SCAN l USING COVERING INDEX sqlite_autoindex_society_pop_legacy_identity_2",
+        "CORRELATED SCALAR SUBQUERY 12",
+        "SCAN m",
+        "CORRELATED SCALAR SUBQUERY 13",
+        "MULTI-INDEX OR",
+        "INDEX 1",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_3 (formal_cid=?)",
+        "INDEX 2",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_4 (formal_ordinal=?)",
+        "INDEX 3",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_1 (source_pn=?)",
+        "INDEX 4",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_2 (source_ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 2",
+        "SEARCH m USING COVERING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 3",
+        "SEARCH a USING INDEX sqlite_autoindex_world63_c38_alias_index_4 (formal_ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 4",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 5",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 6",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 7",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 8",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "CORRELATED SCALAR SUBQUERY 9",
+        "SEARCH m USING INDEX sqlite_autoindex_society_pop_members_1 (epoch_id=? AND epoch_at=? AND ordinal=?)",
+        "SEARCH e USING INDEX sqlite_autoindex_society_pop_events_2 (epoch_id=? AND epoch_at=? AND ordinal=? AND revision=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "duration": 1.0339
+    }
+  ],
+  "actualAggregateTableCounts": [
+    {
+      "name": "entities-npc-person",
+      "n": 4109,
+      "ms": 0.4498
+    },
+    {
+      "name": "entities-with-cid",
+      "n": 10,
+      "ms": 35.4819
+    },
+    {
+      "name": "legacy",
+      "n": 6,
+      "ms": 0.1777
+    },
+    {
+      "name": "members",
+      "n": 4,
+      "ms": 0.1309
+    },
+    {
+      "name": "aliases",
+      "n": 4,
+      "ms": 0.2106
+    },
+    {
+      "name": "legacy-epochs",
+      "n": 1,
+      "ms": 0.1264
+    },
+    {
+      "name": "member-epochs",
+      "n": 1,
+      "ms": 0.2077
+    }
+  ],
+  "productionReadOnlySyntheticNonidentityBenchmark": [
+    {
+      "key": "old-8",
+      "n": 8,
+      "stored": 0,
+      "wall": 673,
+      "sql": 218.1085,
+      "rows": 33000,
+      "writes": 0
+    },
+    {
+      "key": "old-32",
+      "n": 32,
+      "stored": 0,
+      "wall": 1367,
+      "sql": 786.3026,
+      "rows": 132000,
+      "writes": 0
+    },
+    {
+      "key": "index-512",
+      "n": 512,
+      "stored": 0,
+      "wall": 545,
+      "sql": 17.3743,
+      "rows": 6144,
+      "writes": 0
+    }
+  ],
+  "nativeSqliteSemanticRegression": "{\"oldMs\":917.560371,\"fixedMs\":11.495098999999982,\"rows\":506,\"collisionCases\":6,\"actualExistingIndex\":true,\"unchangedResults\":true}\n✔ production partial-index order preserves all exact collision checks and indexed lookup (939.773641ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 949.227253\n",
+  "actualProductionWrites": 0,
+  "identityReads": 0,
+  "remoteAcceptance": "pending new release then approved bounded normal owner UI sample"
+}
