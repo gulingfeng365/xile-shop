@@ -1,4 +1,5 @@
 import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
+import {generatedMunicipalPostAction} from './world63-generated-municipal-duty.mjs';
 import {highwayEnabled} from './highway-authority.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
@@ -69,7 +70,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;
    if(!scope||scope!==command.scope)throw new RuleError('请核对正式角色及登记车辆');
   }
-  if(municipalAction(command)){const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;if(!scope||scope!==command.scope)throw new RuleError('正式角色已变化，请重新核对办件');}
+  if(municipalAction(command)||generatedMunicipalPostAction(command)){const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;if(!scope||scope!==command.scope)throw new RuleError('正式角色已变化，请重新核对办件');}
   if(env[existingWorld63]&&command?.type==='homeMarket'){
    const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
    if(!scope||scope!==command.scope)throw new RuleError('角色已变化，请重新核对住房报价')
