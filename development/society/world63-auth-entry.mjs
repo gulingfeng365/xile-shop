@@ -24,6 +24,8 @@ import {formalPopTarget,readAuthorizedFormalRegistry} from './world63-pop-formal
 import {populationIndexRequest,readAuthorizedPopulationIndex} from './world63-pop-generated-index.mjs';
 import {generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
 import {attachAdmittedPopulationIndex} from './world63-pop-formal-generated-lazy.mjs';
+import {readFormalC38Bridge} from './world63-c38-formal-allocation-owner.mjs';
+import {attachC38HistoricalPopulationIndex,resolveApprovedC38PnQuery} from './world63-c38-lifecycle-view.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
@@ -73,9 +75,20 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
  }
  if(url.searchParams.get('feed')==='occupation-population-index'){
-  const q=populationIndexRequest(url);
+  const historical=await readFormalC38Bridge(env);
+  let q;
+  if(url.searchParams.has('pn')){
+   const pn=url.searchParams.getAll('pn');
+   if(pn.length!==1||!/^PN[0-9]{9}$/.test(pn[0])||[...url.searchParams.keys()].some(k=>!['feed','pn'].includes(k)))return reply('无效历史PN查询。',400);
+   if(!historical)return reply('历史人口身份分配暂未启用或不可核验。',503);
+   const ordinal=await resolveApprovedC38PnQuery(pn[0],historical.bridge);
+   if(ordinal===null)return reply('历史PN未核证。',404);
+   q={ok:true,resident:ordinal};
+  }else q=populationIndexRequest(url);
   if(!q.ok)return reply('无效人口编号或地区。',400);
-  const read=async()=>{const result=await readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});return result?attachAdmittedPopulationIndex(env.XILE_DB,result,generatedAdmissionAuthority):null};
+  const read=async()=>{const result=await readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
+   if(!result)return null;const formal=await attachAdmittedPopulationIndex(env.XILE_DB,result,generatedAdmissionAuthority);if(!formal||!historical)return formal;
+   return attachC38HistoricalPopulationIndex(formal,{worldMs:authority.clock.worldMs,bridge:historical.bridge})};
   let result=await read();
   if(!result){
    const newer=await readAuthority(env,user);
