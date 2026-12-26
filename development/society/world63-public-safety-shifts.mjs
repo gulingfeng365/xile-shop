@@ -206,3 +206,7 @@ export function createShiftPilot(db, scope, api) {
   }
   return Object.freeze({view: () => latest(false), action});
 }
+
+// The optional, independently marked mutual-aid pilot uses the same bounded
+// projection, idempotency keys and atomic shift write. No new public route.
+export {project as projectShift, prior as priorShift, save as commitShift};
