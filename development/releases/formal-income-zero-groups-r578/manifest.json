@@ -1,0 +1,61 @@
+{
+  "baseVersion": "R578",
+  "baseGit": "0859ac8f570e749ee331d8eb625262c04cae7af2",
+  "baseMain": "462bdcd1b6e490fa7ae54affd659f7c3a90b65054e817969b682f704c20cee14",
+  "targetMain": "462bdcd1b6e490fa7ae54affd659f7c3a90b65054e817969b682f704c20cee14",
+  "moduleCount": 21,
+  "bindings": 62,
+  "replaceOnly": {
+    "name": "pop-formal-income-runtime.mjs",
+    "priorSha": "32657936acb0db8f910e5bc849e483def2995115cb5f1b10ad5c6f7ad5998ee0",
+    "path": "development/society/pop-formal-income-runtime.mjs",
+    "sha": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "bytes": 374889
+  },
+  "datasetSha": "284e23a29802487885af6347a95f7be4fdce675bd94cfd39050e87c936602dd9",
+  "actualRegression": {
+    "tested": 1080,
+    "cityRural": {
+      "households": 6,
+      "people": 20,
+      "householdTotal": 17264.614999999998,
+      "rentBudgetTotal": 5176,
+      "historicalEmployed": 20,
+      "historicalAdultNotEmployed": 0,
+      "retired": 0,
+      "minor": 0,
+      "workingAge": 20,
+      "singleHouseholds": 0,
+      "multiHouseholds": 6,
+      "name": "极高收入",
+      "populationShare": 0.00006666666666666667,
+      "householdShare": 0.000037770293664033235,
+      "meanHousehold": 2877.435833333333,
+      "meanAffordableRent": 862.6666666666666
+    },
+    "districtRural": {
+      "households": 0,
+      "people": 0,
+      "householdTotal": 0,
+      "rentBudgetTotal": 0,
+      "historicalEmployed": 0,
+      "historicalAdultNotEmployed": 0,
+      "retired": 0,
+      "minor": 0,
+      "workingAge": 0,
+      "singleHouseholds": 0,
+      "multiHouseholds": 0,
+      "name": "极高收入",
+      "populationShare": 0,
+      "householdShare": 0,
+      "meanHousehold": null,
+      "meanAffordableRent": null
+    },
+    "nationalGini": 0.2490001374576191,
+    "postWrites": 0,
+    "unknownNonemptyReject": true
+  },
+  "candidateFixtureNativeExit": 0,
+  "officialReproduction": "https://github.com/gulingfeng365/xile-shop/pull/792#issuecomment-8100909125",
+  "scope": "Aux only; normalize zero groups as 0/0 but reject missing nonempty fields; no route, main, stats calibration, permissions, account, data or bindings change."
+}
