@@ -1071,6 +1071,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     region.onchange()
    }
    action(row,'医院护理 12','clinic',{firm:city*12+4},(me.energy??70)>60&&!(me.health<100)&&!data.life?.meters?.length);
+   if(world63OwnerPlay){
+    el(row,'p','正式护理需先进入实际医院，费用按原银行账户扣除12联邦币。');
+    const lastCare=me.formalClinicReceipts?.[0];
+    if(lastCare?.formal===true&&lastCare.firmId===city*12+4)
+     el(row,'p','最近正式护理 · 生命 '+lastCare.healthBefore+'→'+lastCare.healthAfter+' · 体力 '+lastCare.energyBefore+'→'+lastCare.energyAfter+' · '+lastCare.amount+'联邦币');
+   }
    action(row,'大学进修 '+(data.districts[city].schoolUntil>data.tick?12:24),'study',{firm:city*12+5},!me.xp[me.firm]||me.training?.[me.firm]===1);
    for(const [item,count] of Object.entries(me.bag||{}))if(count){
     const box=card(industries[item].product+' × '+count,'上架后由其他玩家购买，售款直接入账。');
