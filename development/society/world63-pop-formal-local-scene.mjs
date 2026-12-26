@@ -248,7 +248,7 @@ function buildModelSchedule(map,origin,identity,scope){
 }
 function modelPlanDto(plan,origin,identity,scope){
  const art=appearance(origin.i,origin.j,hash(identity.registeredCid)%19);
- return {source:SOURCE,ordinal:identity.ordinal,registeredCid:identity.registeredCid,registeredGeneration:identity.registeredGeneration,originCity:origin.city,originDistrict:plan.originDistrict,
+ return {source:SOURCE,ordinal:identity.ordinal,registeredCid:identity.registeredCid,registeredGeneration:identity.registeredGeneration,admissionRange:identity.admissionSource==='append-only-tranche-v1'?'append':'first-batch',originCity:origin.city,originDistrict:plan.originDistrict,
   epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,sceneRevision:scope.sceneRevision,topologyRevision:scope.topologyRevision,
   modelHouseholdReference:identity.household.reference,calendarDay:Math.floor((scope.worldMs+28800000)/day),departureLocalMs:plan.start,returnLocalMs:plan.returnAt,travelMs:plan.travelMs,publicWaitMs:plan.publicWaitMs,routeUnits:plan.path.total,pace:plan.pace,phase:plan.label,originAnchor:plan.originAnchor,destination:plan.destination,pathPoints:plan.path.pts,cosmetic:{color:art.color,hair:art.hair},formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false};
 }
