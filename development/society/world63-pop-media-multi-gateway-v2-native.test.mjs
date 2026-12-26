@@ -61,7 +61,15 @@ test('unified real gateway + private newsroom: two actual home commutes, role st
  const modules=graph();modules['fixture.mjs']={type:'esm',contents:main};
  const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{POP_MEDIA_PILOT_DB:'local-media-real-scene-test',XILE_DB:'formal-canary-test'},bindings:{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_POP_MULTI_MEDIA_ACTIVE:cfg.mode,WORLD63_POP_MULTI_MEDIA_REPORTER_UID:'reporter',WORLD63_POP_MULTI_MEDIA_EDITOR_UID:'editor',WORLD63_POP_MULTI_MEDIA_READER_UID:'reader'}});
  t.after(()=>mf.dispose());const db=await mf.getD1Database('POP_MEDIA_PILOT_DB');await seed(db);
- const call=async(role,action,req,want=200,task=null)=>{const body=action?{action,requestId:req,...(action==='task'?{task}:{})}:null;const p=await mf.dispatchFetch('http://fixture.invalid/fixture/scene',{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
+ const call=async(role,action,req,want=200,task=null)=>{
+  const translation={start:'start-commute',step:'advance-commute',check:'check-in',task:'service-task'};
+  const body=action?{action:translation[action],requestId:'private-native-'+req,...(action==='task'?{choice:task}:{})}:null;
+  const p=await mf.dispatchFetch('http://fixture.invalid/api/world/world63/pop-multi-service/media',{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json','X-Xile-Map-Mode':'national-63',origin:'http://fixture.invalid'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r.view??r
+ };
+ // Freshly enrolled staff can read the actual page before any attendance.
+ const initial=await call(0);assert.equal(initial.scene,null);
+ const initPage=await mf.dispatchFetch('http://fixture.invalid/api/world/world63/pop-multi-service/media/ui',{headers:{'x-test-role':'0'}});assert.equal(initPage.status,200);
+
  const map=pilotSceneMap(),dest={city,sector,plotId:'district-1-11',floor:1},done=[];
  for(let i=0;i<2;i++){
   let v=(await call(i,'start','start-'+i)).scene;
@@ -86,7 +94,7 @@ test('unified real gateway + private newsroom: two actual home commutes, role st
   for(let n=0;n<30&&v.phase!=='arrived';n++)v=(await call(i,'step','service-step-'+i+'-'+task+'-'+n)).scene;
   assert.equal(v.phase,'arrived');assert.deepEqual([v.x,v.y],goal);assert.equal(v.crossedDoors,2);assert.equal((await call(i)).scene.confirmedOnDuty,true)
  }
- await call(0,'task','wrong-role',409,'receive');
+ await call(0,'task','wrong-role',403,'receive');
  const path='/api/world/world63/pop-multi-service/media',origin='http://fixture.invalid';
  async function news(role,action,choice,want=200){
  const body=action?{action,...(choice===null?{}:{choice})}:null;
