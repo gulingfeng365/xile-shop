@@ -1,0 +1,25 @@
+{
+  "source": "292cfab6b52fa64445e4ac6c93348d66e005917834f2b0849ee839fbc7884451",
+  "output": "983be11cd129026507c0f010e1dd3ff7a3fa215e1ae79f38adf012dd8081da1b",
+  "bytes": 3216420,
+  "paths": [
+    "/api/world/world63/pop-multi-service/admin",
+    "/api/world/world63/pop-multi-service/admin/ui"
+  ],
+  "delta": [
+    1427384,
+    0,
+    "if([\"/api/world/world63/pop-multi-service/admin\",\"/api/world/world63/pop-multi-service/admin/ui\"].includes(i.pathname)){const m=await import(\"./pop-multi-service-runtime.mjs\");return m.fetchMultiService(r,o,A2)}"
+  ],
+  "gitBase": "cdad03352ea5d70acfc393b02af6863b9e67fedd",
+  "workerVersion": "e09d7a55-201d-4f6e-8a00-b48cc14c1b83",
+  "runtime": "138dbfc91cfc0faad50ae231e6ca904684cbddf0c84cede761e10027b1501b65",
+  "rollback": "inverse insertion to verified active base; physical D1 retained",
+  "mapProof": {
+    "ok": true,
+    "site": "云埠市市政厅",
+    "clerkPath": "3838641f2cf07570aa8f9e3bcd0866e5d6c0e8886346e3daa4794457d5590f5e",
+    "residentPath": "cf31e4209e13ebca109cb5da81797c31fd1095012a901b8c82eefafa4dfb0cc1",
+    "initialBody": "48fb5deed978136ed0f3b685a2745fe810a91f18d9c81ba8d58f6ebd0c0412c3"
+  }
+}

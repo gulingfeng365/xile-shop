@@ -1,0 +1,14 @@
+{
+  "source": "ea9fd78e81a3cbcd835e8d560d8bead994977434bf709865110e725ae96e9a76",
+  "output": "fd7beee29816e8b87abdb152da3e43d1b671a306e3c7cbaacd03ae81404ffeef",
+  "bytes": 3201782,
+  "paths": [
+    "/api/world/world63/pop-multi-service/admin",
+    "/api/world/world63/pop-multi-service/admin/ui"
+  ],
+  "delta": [
+    1427298,
+    0,
+    "if([\"/api/world/world63/pop-multi-service/admin\",\"/api/world/world63/pop-multi-service/admin/ui\"].includes(i.pathname)){const m=await import(\"./pop-multi-service-runtime.mjs\");return m.fetchMultiService(r,o,A2)}"
+  ]
+}
