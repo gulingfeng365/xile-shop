@@ -1,0 +1,20 @@
+{
+  "actualDistricts": 31,
+  "settlements": 42,
+  "parcels": 13252,
+  "homes": 16822,
+  "rawShardBytes": 1882503,
+  "maxDistrictBytes": 217710,
+  "firstDistrictBytes": 41223,
+  "actualHttpRequests": 6,
+  "actualBytesRead": 264263,
+  "initialNoDownloads": true,
+  "concurrentDedup": true,
+  "emptyNoRequest": true,
+  "pinAndLRUEviction": true,
+  "hashTamperingRejected": true,
+  "failedShardNotInstalled": true,
+  "successfulRetry": true,
+  "scope": "isolated HTTP actual physical map shard loader, not yet integrated map rendering",
+  "productionWrites": 0
+}

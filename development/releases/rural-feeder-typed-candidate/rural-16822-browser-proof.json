@@ -1,0 +1,37 @@
+{
+  "scope": "actual isolated Chromium public map, not official",
+  "door": "road-1029277893",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "actualInitialShoulder": [
+    7422956,
+    8894292
+  ],
+  "actualEntry": [
+    7422956,
+    8894286
+  ],
+  "actualBed1": [
+    260,
+    200
+  ],
+  "actualExit": [
+    7422956,
+    8894286
+  ],
+  "beds": 4,
+  "rooms": 3,
+  "colors": 78,
+  "canvasSHA256": [
+    "684c052577beddd3978d179fbeb1aee3008be9728f4595f9e182be595a6f2323",
+    "1e4e3cef7a6e75f7b491cdb228f40fc7fc3b6ca275551a4a7c79c90f1db3a3d7"
+  ],
+  "accountUnchanged": true,
+  "titleUnchanged": true,
+  "pageErrors": 0,
+  "unexpectedFailure": 0,
+  "knownOlderFixture404": "/api/world/world63/society/formal-encounter",
+  "productionWrites": 0
+}
