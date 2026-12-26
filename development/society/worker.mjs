@@ -46,6 +46,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
+ const cabEnabled=env.SOCIETY==='sandbox'&&env.XL32_CAB==='isolated-v1'&&!env[existingWorld63];
+ if(command?.type==='xl32Cab'&&!cabEnabled)throw new RuleError('此环境未开放独立叫车试点');
  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
 
  if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
@@ -117,7 +119,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     }
-    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
+    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['xl32Cab','metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
      at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
     }
     if(command.type==='armory'){
@@ -241,6 +243,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(cabEnabled&&s.cabFleetPilot?.scope==='isolated-cab-pilot-v1'){
+   projected.xl32CabAvailable=true;
+   const p=s.people[user],q=p?.cabJourney;
+   if(q){const {actor,cid,...publicTrip}=q;projected.me.cabJourney=publicTrip;}
+   if(p?.cabReceipt)projected.me.cabReceipt=p.cabReceipt;
+   if(p?.cabArrival)projected.me.cabArrival=p.cabArrival;
+  }
   if(farmAccess)projected.farmAccess=farmAccess;
   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){

@@ -1,3 +1,4 @@
+import {cabPilotPath,fetchCabPilot} from './world63-cab-pilot-gateway.mjs';
 import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
 import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot-entry.mjs';
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
@@ -36,12 +37,13 @@ async function requireInitialized(env,user){
 export function world63OwnerEntry(files){
  const pilot=createTrialCity2OccupationPilotGateway({authorize:authorizeWorld63});
  const ak47=ownerAk47Display();
- const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
+ const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true,ownerCabPilot:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===cabPilotPath)return fetchCabPilot(request,env,{authorize:authorizeWorld63});
    if(url.pathname==='/api/world/world63/pop-pilot')return pilot(request,env);
    const serviceRole=serviceRoleForPath(url.pathname);
    if(serviceRole){
