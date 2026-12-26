@@ -125,12 +125,12 @@ async function readNearbyFormalNpcPositions(db,uid,q,authority){
  return results.filter(x=>Math.hypot(x.x-h.x,x.y-h.y)<=1500&&legalPoint(q.map,[x.x,x.y])).map(x=>({ordinal:Number(x.subject_key),cid:x.cid,generation:x.generation,position:[x.x,x.y],source:'formal-motion-owner',formalPresence:true}));
 }
 
-async function readVerifiedFormalObserver(db,uid,q,authority){
+async function readVerifiedFormalObserver(db,uid,q,authority,previewOnly=false){
  if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||typeof q.resolveCity!=='function')return null;
- const p=await livePlayer(db,uid,q),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||h.cid!==p.cid||h.generation!==p.generation||q.nowMs<h.real_ms||q.nowMs-h.real_ms>2000||!legalPoint(q.map,[h.x,h.y]))return null;
+ const p=await livePlayer(db,uid,q),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||h.cid!==p.cid||h.generation!==p.generation||q.nowMs<h.real_ms||(!previewOnly&&q.nowMs-h.real_ms>2000)||!legalPoint(q.map,[h.x,h.y]))return null;
  const position=[h.x,h.y],city=q.resolveCity(position);if(!N(city)||city>=63)return null;
  const receipt=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,h.last_request);if(!receipt||receipt.cid!==p.cid||receipt.generation!==p.generation||receipt.expected_seq+1!==h.seq||receipt.x!==h.x||receipt.y!==h.y||receipt.topology_hash!==q.topologyHash)return null;
- return {source:'server-owned-motion-receipt',uid,actorCid:p.cid,actorGeneration:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,topologyHash:q.topologyHash,room:'street',position,city,receiptRevision:h.seq,receiptId:h.last_request};
+ return {source:previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt',uid,actorCid:p.cid,actorGeneration:p.generation,epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,topologyHash:q.topologyHash,room:'street',position,city,receiptRevision:h.seq,receiptId:h.last_request};
 }
 
 return {formalMotionEncounterAuthority,initializeFormalPlayerMotion,stepFormalPlayerMotion,initializeFormalNpcScene,greetFormalNpc,readFormalScenePosition,readNearbyFormalNpcPositions,readVerifiedFormalObserver};
@@ -145,7 +145,7 @@ const reply=(body,status=200)=>Response.json(body,{status,headers:H});
 const N=n=>Number.isSafeInteger(n)&&n>=0,S=s=>typeof s==='string'&&s.length>0&&s.length<=128;
 const keys=(q,allowed)=>q&&typeof q==='object'&&!Array.isArray(q)&&Object.keys(q).length===allowed.length&&allowed.every(k=>Object.hasOwn(q,k));
 function approvedScope(env){try{const x=JSON.parse(env.WORLD63_FORMAL_ENCOUNTER_SCOPE);return keys(x,['approvalId','uid','cid','generation','epochId','epochAt','anchorPosition','topologyHash','targetOrdinal'])&&S(x.approvalId)&&S(x.uid)&&S(x.cid)&&N(x.generation)&&x.generation>0&&S(x.epochId)&&N(x.epochAt)&&Array.isArray(x.anchorPosition)&&x.anchorPosition.length===2&&x.anchorPosition.every(Number.isSafeInteger)&&/^[0-9a-f]{64}$/.test(x.topologyHash)&&N(x.targetOrdinal)&&x.targetOrdinal>0&&x.targetOrdinal<=25000000?x:null}catch{return null}}
-function createFormalEncounterGateway({authorize,readMotionContext,readInitialSceneCandidate,listInitialSceneCandidates=async()=>[]}){
+function createFormalEncounterGateway({authorize,readMotionContext,readInitialSceneCandidate,listInitialSceneCandidates=async()=>[],readFixedInitialSceneCandidate=async()=>null}){
  if(typeof authorize!=='function'||typeof readMotionContext!=='function'||typeof readInitialSceneCandidate!=='function')throw Error('formal owner missing');
  return async(request,env)=>{
   const url=new URL(request.url);if(url.pathname!==formalEncounterPath||env.WORLD63_FORMAL_ENCOUNTER_ACTIVE!=='owner-approved-formal-encounter-v1')return reply({error:'not-open'},404);
@@ -153,7 +153,7 @@ function createFormalEncounterGateway({authorize,readMotionContext,readInitialSc
   if(url.search||request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply({error:'invalid-scope'},400);
   const uid=await authorize(request,env);if(typeof uid!=='string')return uid;if(uid!==allowed.uid)return reply({error:'not-authorized'},403);
   const q=await readMotionContext(env,uid);if(!q||q.epochId!==allowed.epochId||q.epochAt!==allowed.epochAt||q.topologyHash!==allowed.topologyHash||q.actorCid!==allowed.cid||q.actorGeneration!==allowed.generation)return reply({error:'current-motion-scope-unavailable'},503);
-  if(request.method==='GET'){const pos=await readFormalScenePosition(env.XILE_DB,q,'player',uid,A),npcs=pos?(await readNearbyFormalNpcPositions(env.XILE_DB,uid,q,A)).filter(x=>x.ordinal===allowed.targetOrdinal):[],observer=pos?await readVerifiedFormalObserver(env.XILE_DB,uid,q,A):null,candidates=observer?await listInitialSceneCandidates(env,q,{observer}):[];return reply({ok:true,scope:'approved-test-only-formal-motion',position:pos,npcs,candidates:candidates.slice(0,12).filter(x=>x.ordinal===allowed.targetOrdinal&&!npcs.some(n=>n.ordinal===x.ordinal)).map(x=>({ordinal:x.ordinal,position:x.position,originDistrict:x.originDistrict,formalPresence:false})),writes:0})}
+  if(request.method==='GET'){const pos=await readFormalScenePosition(env.XILE_DB,q,'player',uid,A),npcs=pos?(await readNearbyFormalNpcPositions(env.XILE_DB,uid,q,A)).filter(x=>x.ordinal===allowed.targetOrdinal):[],observer=pos?await readVerifiedFormalObserver(env.XILE_DB,uid,q,A,true):null,fixed=observer&&!npcs.some(n=>n.ordinal===allowed.targetOrdinal)?await readFixedInitialSceneCandidate(env,q,{observer,ordinal:allowed.targetOrdinal,previewOnly:true}):null,candidates=fixed?[fixed]:[];return reply({ok:true,scope:'approved-test-only-formal-motion',position:pos,npcs,candidates:candidates.slice(0,12).filter(x=>x.ordinal===allowed.targetOrdinal&&!npcs.some(n=>n.ordinal===x.ordinal)).map(x=>({ordinal:x.ordinal,position:x.position,originDistrict:x.originDistrict,formalPresence:false})),writes:0})}
   if(request.method!=='POST'||request.headers.get('origin')!==url.origin||['cross-site','same-site'].includes(request.headers.get('sec-fetch-site'))||request.headers.get('content-type')!=='application/json')return reply({error:'invalid-origin'},403);
   let input;try{const length=request.headers.get('content-length');if(length!==null&&(!/^\d+$/.test(length)||Number(length)>2048))return reply({error:'request-too-large'},413);const reader=request.body?.getReader();if(!reader)return reply({error:'invalid-body'},400);const chunks=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return reply({error:'request-too-large'},413)}chunks.push(value)}const bytes=new Uint8Array(size);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.byteLength}input=JSON.parse(new TextDecoder().decode(bytes))}catch{return reply({error:'invalid-body'},400)}
   let r;
@@ -169,6 +169,6 @@ function createFormalEncounterGateway({authorize,readMotionContext,readInitialSc
 return {formalEncounterPath,createFormalEncounterGateway};
 })();
 const cap=scene.formalMotionContextAuthority;
-const fetchFormalEncounter=routes.createFormalEncounterGateway({authorize,readMotionContext:async(env,uid)=>scene.readFormalMotionContext(env,uid,await readAuthority(env,uid),cap),readInitialSceneCandidate:(env,q,x)=>scene.readInitialSceneCandidate(env,q,x,cap),listInitialSceneCandidates:(env,q,x)=>scene.listInitialSceneCandidates(env,q,x,cap)});
+const fetchFormalEncounter=routes.createFormalEncounterGateway({authorize,readMotionContext:async(env,uid)=>scene.readFormalMotionContext(env,uid,await readAuthority(env,uid),cap),readInitialSceneCandidate:(env,q,x)=>scene.readInitialSceneCandidate(env,q,x,cap),listInitialSceneCandidates:(env,q,x)=>scene.listInitialSceneCandidates(env,q,x,cap),readFixedInitialSceneCandidate:(env,q,x)=>scene.readFixedInitialSceneCandidate(env,q,x,cap)});
 return {...motion,...routes,fetchFormalEncounter};
 }
