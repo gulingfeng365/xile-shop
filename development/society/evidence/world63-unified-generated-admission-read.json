@@ -1,0 +1,51 @@
+{
+  "exactR551Git": "fdd23246b858f59b04c42f63f162e199b0f1f8c9",
+  "exactOldRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
+  "nativeSQLiteInitial": {
+    "passed": true,
+    "scopeShapeFixtures": [
+      {
+        "selectedNew": 24400000,
+        "total": 25000000,
+        "positiveSamples": 11,
+        "negativeSamples": 0
+      },
+      {
+        "selectedNew": 18576433,
+        "total": 19176433,
+        "positiveSamples": 11,
+        "negativeSamples": 11
+      },
+      {
+        "selectedNew": 23794215,
+        "total": 24394215,
+        "positiveSamples": 11,
+        "negativeSamples": 11
+      }
+    ],
+    "old600kPreserved": true,
+    "legacyFixture": 6,
+    "materializedRows": 2,
+    "revocationReserved": true,
+    "oldVersionRaceRejected": true,
+    "elapsedMs": 8164.332542
+  },
+  "nativeWorkerdInitial": {
+    "passed": true,
+    "syntheticSelectedScope": 18576433,
+    "total": 19176433,
+    "old600kPreserved": true,
+    "legacyFixture": 6,
+    "generatedMaterializedFixtureRows": 2,
+    "positiveSamples": 11,
+    "negativeSamples": 11,
+    "restart": true,
+    "replay": true,
+    "revocationReserved": true,
+    "worldVersionRaceRejected": true,
+    "elapsedMs": 86192.90105
+  },
+  "actualHistoricalEligibilityEvidence": false,
+  "productionWrites": 0,
+  "finalIncompleteSchemaRegression": "running; initial parser fixed trailing whitespace to verify all 22 schema objects"
+}
