@@ -107,3 +107,30 @@ test('all 126 safety entrances match #550, plus service, brigade, rescue, four p
   assert.deepEqual(await pilot.view(),original);
   console.log(JSON.stringify({revision,venues,paths,seats,driftRejected:5}));
 });
+
+test('three private field roles use the assigned #550 staff point and fail closed on role or room drift',
+  {skip:process.env.XILE_G07_WORKPLACES!=='1',timeout:60000},async t=>{
+  const api=await loadG09(t), map=pilotSceneMap();
+  const {fieldJobs}=await import('./world63-public-safety-field-authority.mjs');
+  const {approvedFieldSeat}=await import('./world63-public-safety-field-operations.mjs');
+  for (const job of fieldJobs) {
+    assert.ok(approvedFieldSeat(map,job,api),job.roleKey);
+    const site=approvedSafetySpace(map,1,job.branch,api);
+    const point=site.stations.find(s=>s.kind==='staff' && s.roles.includes(job.roleKey));
+    const base={plotId:site.plotId,floor:1,others:[]};
+    const from=site.stations.find(s=>s.key==='service');
+    const out=api.workplaceRoute(map,{...base,from,target:point.id});
+    const back=api.workplaceRoute(map,{...base,from:point,target:'exit'});
+    assert.deepEqual(out.pts.at(-1),point.position);
+    assert.deepEqual(back.pts.at(-1),insideDoor);
+    assert.equal(api.workplaceRoute(map,{...base,from,target:point.id,others:[point]}),null);
+    for (const mutate of [p=>p.roles=[],p=>p.position[0]++,p=>p.room='district-2-1:1']) {
+      const stale={workplaceSpace(){
+        const copy=structuredClone(site);
+        mutate(copy.stations.find(s=>s.id===point.id));
+        return copy;
+      }};
+      assert.equal(approvedFieldSeat(map,job,stale),false);
+    }
+  }
+});
