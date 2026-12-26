@@ -151,7 +151,7 @@ export function vehicleRescueAction(s,id,p,a,spot,check,world){
    const a=trail[index-1],b=trail[index],length=Math.hypot(b.x-a.x,b.y-a.y);if(length<.1){index++;continue}
    const move=Math.min(progress,length),f=move/length,tangent=Math.atan2(b.y-a.y,b.x-a.x);
    const yaw=turn(tangent,priorPose.angle),axis=Math.abs(yaw)<=Math.PI/2?tangent:tangent+Math.PI;
-   const next={x:Math.round(a.x+(b.x-a.x)*f),y:Math.round(a.y+(b.y-a.y)*f),angle:priorPose.angle+turn(axis,priorPose.angle)};
+   const next={x:Math.round(a.x+(b.x-a.x)*f),y:Math.round(a.y+(b.y-a.y)*f),angle:Math.atan2(Math.sin(axis),Math.cos(axis))};
    check(waterSweepClear(world,victimModel,priorPose,next),'被救车辆的实际路径经过水域');
    const dyaw=turn(next.angle,priorPose.angle),steps=Math.max(1,Math.ceil(move/3),Math.ceil(Math.abs(dyaw)/.025));
    for(let i=1;i<=steps;i++){const f=i/steps;check(clearWaterAdmissionHull(world,victimModel,priorPose.x+(next.x-priorPose.x)*f,priorPose.y+(next.y-priorPose.y)*f,priorPose.angle+dyaw*f),'被救车辆拖运路径有实体障碍')}
