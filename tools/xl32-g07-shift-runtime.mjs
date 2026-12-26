@@ -33,7 +33,11 @@ export const frame = db => readShiftFrame(db,shiftScope,v2);
 export const nativeOwners = shiftOwners;
 export {shiftJobs};
 `;
-export async function buildShiftRuntime({operator = false} = {}) {
+const dispatchEntry = `
+import {createSafetyDispatch} from './world63-public-safety-dispatch.mjs';
+export const districtDispatch = db => createSafetyDispatch(db,shiftScope,v2);
+`;
+export async function buildShiftRuntime({operator = false, districtDispatch = false} = {}) {
   const {build, version} = await import(process.env.ESBUILD_PACKAGE ?? 'esbuild-service');
   if (version !== '0.28.2') throw Error('esbuild 0.28.2 required');
   const files = new Map(await Promise.all(['pilot-scene.mjs','duty-d1.mjs','pilot-scene-v2.mjs'].map(async name =>
@@ -48,7 +52,7 @@ export async function buildShiftRuntime({operator = false} = {}) {
       contents: files.get(path), resolveDir: dirname(path), loader: 'js'
     }));
   }};
-  const out = await build({stdin: {contents: virtualEntry + (operator ? seedEntry : ''),
+  const out = await build({stdin: {contents: virtualEntry + (operator ? seedEntry : '') + (districtDispatch ? dispatchEntry : ''),
       sourcefile: 'shift-owner.mjs', resolveDir: join(root, 'development/society')}, absWorkingDir: root,
     platform: 'browser', format: 'esm', target: 'es2022', charset: 'utf8', minify: true, metafile: true,
     define: {'globalThis.process': '{"env":{"CITY_NATIONAL":"1"}}'},
