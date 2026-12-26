@@ -13,7 +13,7 @@ const city=1, venue=address(city,0), room=venue.id+':1', exit=[420,490];
 const people={clerk:['local-10631-10693-0',[420,250]],resident:['local-10631-10692-0',[420,290]]};
 const cases={register:['登记表','地址材料'],amend:['更正表','历史回执'],copy:['复印申请']};
 const held=['登记表','地址材料','更正表','复印申请']; // Fixed synthetic dossier, not real registry data.
-const shift=[{startMinute:480,durationMinutes:240}],guard="(SELECT count(*) FROM admin_pilot_marker)=1 AND EXISTS(SELECT 1 FROM admin_pilot_marker WHERE realm=? AND mode='isolated-nonplayer') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view','trigger') AND name NOT IN ('admin_pilot_marker','admin_pilot_session','_cf_METADATA') AND name NOT GLOB 'sqlite_*')";
+const shift=[{startMinute:480,durationMinutes:240}],guard="(SELECT count(*) FROM admin_pilot_marker)=1 AND EXISTS(SELECT 1 FROM admin_pilot_marker WHERE realm=? AND mode='isolated-nonplayer') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view','trigger') AND NOT (type='table' AND (name IN ('admin_pilot_marker','admin_pilot_session') OR lower(name) IN ('_cf_metadata','_cf_kv') OR name GLOB 'sqlite_*')))";
 const no=reason=>({ok:false,reason,formal:false});
 const at=(p,point)=>p.phase==='arrived'&&p.crossedDoors===2&&p.walked>0&&p.room===room&&p.position.every((v,i)=>v===point[i]);
 function route(map,role){
