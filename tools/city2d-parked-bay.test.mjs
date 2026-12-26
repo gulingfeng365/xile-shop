@@ -88,6 +88,7 @@ test('actual through-vehicle overlap remains excluded even after selecting a bay
 import {readFileSync} from 'node:fs';
 import {trackScene} from '../site/city2d-boulevard.js';
 import {avenues,railClock} from '../site/city2d-corridors.js';
+import {busSeatScope,confirmedBusResumePhase} from '../site/city2d-bus-continuation.js';
 import {tramPose} from '../site/city2d-npc-street-mobility.js';
 const page=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const route=avenues.find(q=>q.tram),station=route.stops[0];
@@ -123,20 +124,42 @@ test('unobserved or mismatched tram never offers a street boarding',()=>{
  assert.equal(check(ms,bodies.map(b=>({...b,x:b.x+100}))),null);
 });
 
-function streetRide(dir,ms=dir===1?800:4400){
+// Use the same clock factory that the boarding button installs. The original
+// deterministic rides use preview time. Owner rides below must additionally
+// reconcile the public sample and scope after a suspended tab.
+const clockStart=page.indexOf('function passengerClock('),clockEnd=page.indexOf('const openTransit=transport(',clockStart);
+assert.ok(clockStart>=0&&clockEnd>clockStart);
+const makeClock=new Function('society','world63OwnerPlay','busSeatScope','confirmedBusResumePhase','Date','performance',`
+ const document={hidden:false},travelEpoch=0,tell=()=>{};
+ ${page.slice(clockStart,clockEnd)}
+ return passengerClock();
+`);
+function streetRide(dir,ms=dir===1?800:4400,owner=false){
  const p=route.stops[3],tile=world.at(p.i*width,originY(p.j)),tram=tramPose(tile,ms,dir);
- const runner=new Function('railClock','rail','world','tramPose','tile','tram','ms','readClock','walkable',`
- const society={trafficTime:readClock},canvas={dataset:{}},tell=()=>{},roadBodies=[],path=[];
- let x=tram.x,y=tram.y,streetTramRide={x,y,dir:tram.dir,boardedAt:tile.key,departure:ms};
+ const runner=new Function('railClock','rail','world','tramPose','tile','tram','ms','society','clock','walkable',`
+ const canvas={dataset:{}},tell=()=>{},roadBodies=[],path=[];
+ let x=tram.x,y=tram.y,streetTramRide={x,y,dir:tram.dir,boardedAt:tile.key,departure:ms,clock};
  ${page.slice(page.indexOf('function updateStreetTramRide('),page.indexOf('function tryStreetCarjack('))}
  return (manual=false)=>{
   if(manual)alightStreetTram();else updateStreetTramRide();
   return {x,y,on:!!streetTramRide};
  };
  `);
- let t=ms;
- const run=runner(railClock,{mid:360,platform:86},world,tramPose,tile,tram,ms,()=>t,(u,v)=>!blocker('street',u,v,world,true));
- return {tram,tile,step:(dt,manual=false)=>{t=dt==null?null:ms+dt;return run(manual)}};
+ let t=ms,wall=0,reads=0;
+ const sample={visualReturnScope:'a'.repeat(64),me:{},paused:false};
+ const timer={now:()=>wall},society={
+  trafficTime:()=>t,visualReturnScope:()=>'a'.repeat(64),sessionRejected:()=>false,roadClockPaused:()=>false,
+  refreshResidents:async()=>{
+   reads++;
+   return {...sample,trafficClock:{protocol:'world63-dual-phase-v1',revision:1,
+    rate:1.5,worldMs:Math.floor(t*1.5),motionMs:t,paused:false}};
+  }
+ };
+ const clock=makeClock(society,owner,busSeatScope,confirmedBusResumePhase,timer,timer);
+ const run=runner(railClock,{mid:360,platform:86},world,tramPose,tile,tram,ms,society,clock,(u,v)=>!blocker('street',u,v,world,true));
+ return {tram,tile,sample,reads:()=>reads,step:(dt,manual=false)=>{
+  t=dt==null?null:ms+dt;wall=Math.max(wall,dt??0);return run(manual);
+ }};
 }
 for(const dir of [-1,1]){
  test('same street tram crosses three blocks to the correct platform '+dir,()=>{
@@ -162,6 +185,31 @@ for(const dir of [-1,1])test('background gap stops at first station '+dir,()=>{
  const moving=step(4400);
  assert.deepEqual(step(1000),moving);
  assert.deepEqual(step(75000),{x:tile.x+631+dir*2520,y:tile.y+360+dir*86,on:false});
+});
+
+for(const dir of [-1,1])test('owner tram waits for a fresh sample before alighting at the first real platform '+dir,async()=>{
+ const {tile,step,reads,sample}=streetRide(dir,undefined,true);
+ const moving=step(2000);
+ assert.equal(moving.on,true);
+ sample.paused=true;
+ assert.deepEqual(step(75000),moving);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(step(75001,true),moving);
+ assert.equal(reads(),1);
+ sample.paused=false;
+ assert.deepEqual(step(76100),moving);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(reads(),2);
+ assert.deepEqual(step(76101),{x:tile.x+631+dir*2520,y:tile.y+360+dir*86,on:false});
+});
+test('a different confirmed scope cannot advance or discharge the original tram rider',async()=>{
+ const {step,sample,reads}=streetRide(1,undefined,true);
+ const before=step(2000);
+ sample.visualReturnScope='b'.repeat(64);
+ assert.deepEqual(step(75000),before);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(step(77000,true),before);
+ assert.equal(reads(),1);
 });
 
 import {createRoadClearance,stationaryRoadOverlap} from '../site/city2d-traffic.js';
