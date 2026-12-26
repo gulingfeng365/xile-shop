@@ -9549,6 +9549,7 @@ const presenceBoot=setInterval(()=>{
 setTimeout(()=>clearInterval(presenceBoot),10000);
 society=connect((target,navigate,source)=>{
   const {i,j,id,name,field}=target??{};
+  if(source==='vehicle-rescue'){if(indoor()||!Number.isSafeInteger(target.x)||!Number.isSafeInteger(target.y)){tell('请在街道上标记实际救援干岸。');return}setWaypoint({name,x:target.x,y:target.y});return}
   if(field===outdoorFarmTrial.id){walkToOutdoorFarm();return}
   if(inDetention()){tell('当前在羁押区。');return}
   if(world63OwnerPlay&&source!=='incident'){openCivicRoute(target,navigate);return}
