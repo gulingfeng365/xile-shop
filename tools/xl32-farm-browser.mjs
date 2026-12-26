@@ -11,7 +11,7 @@ import {crops} from '../site/city2d-farm-crops.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const file=process.env.FARM_CANDIDATE;
 const {default:app}=await import(pathToFileURL(file));
-const assets=new Map([...readFileSync(file,'utf8').matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)].map(m=>[m[1],gunzipSync(Buffer.from(m[2],'base64'))]));
+const assets=new Map([...readFileSync(process.env.FARM_UI_SOURCE||file,'utf8').matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)].map(m=>[m[1],gunzipSync(Buffer.from(m[2],'base64'))]));
 const env=sandbox(),a=await guest(env.db,100);
 let now=3600000;
 env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:now,rate:50,paused:false});
@@ -34,6 +34,9 @@ await page.route('**/*',async route=>{
  const name=url.pathname==='/open-world'?'/open-world.html':url.pathname.replace('/world63-assets','');
  if(assets.has(name))return route.fulfill({body:assets.get(name),contentType:name.endsWith('html')?'text/html;charset=utf-8':name.endsWith('css')?'text/css':'application/javascript;charset=utf-8'});
  if(url.pathname.startsWith(api)){
+  if(process.env.FARM_LATENCY&&req.method()==='GET')await new Promise(resolve=>setTimeout(resolve,1600));
+  if(process.env.FARM_LATENCY&&url.pathname.endsWith('/presence'))await new Promise(resolve=>setTimeout(resolve,350));
+  if(page.isClosed())return;
   const r=await send(req.url(),req.postData(),req.headers()),body=await r.text();
   if(url.pathname===api&&r.status===200){const j=JSON.parse(body);console.log('farm',j.now,j.trafficClock?.worldMs,j.me?.farmRevision,j.me?.farmBeds?.[0]?.readyAt,Boolean(j.farmAccess))}
   if(r.status!==200&&url.pathname===api)console.log(r.status,body.slice(0,100));
@@ -62,6 +65,10 @@ try{
  for(const [index,c] of choices.entries()){
   await page.getByLabel('选择作物').selectOption(c.name);
   if(process.env.FARM_SHOT&&index===0)await field.screenshot({path:process.env.FARM_SHOT});
+  if(process.env.FARM_LATENCY){
+   await button('刷新田地').click();
+   await page.getByLabel('选择作物').selectOption(c.name);
+  }
   await button('购种并播种 · '+c.cost+' 联邦币').click();
   await field.getByText('田块 '+(index+1)+' · '+c.name,{exact:true}).waitFor();
   balance-=c.cost;
@@ -89,4 +96,4 @@ try{
 } catch(e){
  console.log(errors.slice(0,3),(await page.locator('body').innerText()).slice(0,1000));
  throw e;
-} finally{await browser.close();env.db.close()}
+} finally{await page.unrouteAll({behavior:'wait'});await browser.close();env.db.close()}

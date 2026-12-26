@@ -43,19 +43,21 @@ function bedArt(parent,crop,stage){
 }
 
 const lastChoice=new WeakMap();
-export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,sync,current}){
+export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,sync,current,reading}){
  const me=data?.me;
  if(!me||!towns[city]||!data.farmAccess||(!data.preview&&(!scope||scope!==data.farmAccess.scope)))return;
  const farm=data.firms?.[city*12+10],open=farm?.open&&!farm.sealed;
  const box=card(towns[city]+'农场 · 种植与收购','在农场一楼展示台旁操作。作物按游戏时间生长，离开后仍可回原农场收获。');
  const visit=target=>{dialog.close();travel(address(target,10))};
  button(box,'去本市农场',()=>visit(city));
- button(box,'刷新田地',()=>sync());
+ const retry=button(box,'刷新田地',()=>sync());
  const revision=me.farmRevision??0,slots=me.farmBeds??{},basket=me.basket??{};
  const controls=new Set();
  const grid=el(box,'div','');
  grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0';
  const worldMs=data.trafficClock?.worldMs??data.now;
+ const rate=data.trafficClock?.rate??50;
+ const openedAt=performance.now();
  let next=Infinity;
  let busy=false;
  const feedback=el(box,'p','');
@@ -63,10 +65,19 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
  function action(parent,label,params,disabled){
   const b=button(parent,label,async()=>{
    if(busy||!box.isConnected||document.hidden||!dialog.open||data.paused)return;
-   busy=true;for(const control of controls)control.disabled=true;
+   busy=true;
+   box.dataset.farmPending='1';
+   retry.focus({preventScroll:true});
+   for(const control of controls)control.disabled=true;
    feedback.textContent='正在核对位置与库存…';
    try{
-    const refreshed=await online.refresh();
+    // Hold the current card while a pending read drains. Do not queue money
+    // commands behind an unrelated request or post after the user leaves.
+    const visible=()=>box.isConnected&&dialog.open&&!document.hidden;
+    const until=performance.now()+5000;
+    while(reading()&&visible()&&performance.now()<until)await new Promise(resolve=>setTimeout(resolve,80));
+    if(!visible())return;
+    const refreshed=(!data.preview&&online.confirmedFooting())||await online.refresh();
     if(!box.isConnected||!dialog.open||document.hidden)return;
     if(!refreshed||!current(data,scope)||(!data.preview&&!online.confirmedFooting())){
      feedback.textContent='位置或田块状态已变化，未提交。请刷新田地。';return;
@@ -74,6 +85,7 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
     const result=await sync({type:'produce',...params,city,revision,...(scope?{scope}:{})});
     if(box.isConnected)feedback.textContent=result?.error||result?.me?.history?.[0]||'请刷新核对结果。';
    }catch{feedback.textContent='未确认操作结果，请刷新田地。'}
+   finally{delete box.dataset.farmPending}
   },Boolean(data.paused||disabled));
   controls.add(b);return b;
  }
@@ -88,7 +100,16 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
   if(!t||!towns[plot.city]){el(row,'p',title+' · 记录待核对');continue}
   el(row,'b',title+' · '+c.name);bedArt(row,c,t.stage);
   el(row,'small',towns[plot.city]+' · '+t.label);
-  el(row,'small',t.left?'剩 '+Math.floor(t.left/60)+' 分 '+t.left%60+' 秒':'可收 '+c.yieldUnits+' 份');
+  const remaining=el(row,'small',t.left?'':'可收 '+c.yieldUnits+' 份');
+  if(t.left){
+   const clock=()=>{
+    if(!box.isConnected||!dialog.open)return;
+    const seconds=Math.max(0,Math.ceil((plot.readyAt-worldMs-(data.paused?0:(performance.now()-openedAt)*rate))/1000));
+    remaining.textContent=seconds?'剩 '+Math.floor(seconds/60)+' 分 '+seconds%60+' 秒（游戏时间）':'等待服务器确认成熟';
+    if(seconds&&!data.paused&&!document.hidden)setTimeout(clock,1000);
+   };
+   clock();
+  }
   if(t.left)next=Math.min(next,plot.startedAt+(t.stage+1)*c.minutes*15000);
   const progress=el(row,'progress','');progress.style.cssText='width:100%;accent-color:#266d4f';
   progress.max=plot.readyAt-plot.startedAt;
@@ -98,7 +119,6 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
  }
  // Schedule a fresh read at a stage boundary, never unlock on a timer.
  if(Number.isFinite(next)&&!data.paused){
-  const rate=data.trafficClock?.rate??50;
   const update=()=>{
    if(!box.isConnected||!dialog.open||busy)return;
    if(document.hidden||document.activeElement?.tagName==='SELECT'||!current(data,scope)){

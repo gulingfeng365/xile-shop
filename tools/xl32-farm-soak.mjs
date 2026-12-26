@@ -38,7 +38,7 @@ try{
  const scope=(await call()).visualReturnScope;
  assert.ok(scope);
  const end=start+minutes*60000;
- const seen=new Set(),cities=new Set();
+ const seen=new Set(),cities=new Set();let retained=0;
  while(performance.now()<end){
   const city=cycles%63,c=crops[cycles%crops.length],item=c.name;
   if(performance.now()+c.minutes*1200+8000>end)break;
@@ -52,7 +52,15 @@ try{
    if(cycles%5===0){const duplicate=await call(command);assert.ok(duplicate.replay);assert.equal(duplicate.account.deposit,balance)}
    return d;
   };
-  const planted=await order({op:'plant',source:'farm',price:c.cost},-c.cost);
+  const previous=seen.has(item)?1:0;
+  const useBasket=previous&&cycles%3!==1;
+  const planted=useBasket?await order({op:'plant',source:'basket',price:0,expected:1},0):
+   await order({op:'plant',source:'farm',price:c.cost},-c.cost).catch(async err=>{
+    if(previous&&err.message.includes('缺少种苗'))return order({op:'plant',source:'basket',price:0,expected:1},0);
+    throw err;
+   });
+  if(previous&&!planted.me.basket[item])retained++;
+  const held=planted.me.basket[item]??0;
   const plot=planted.me.farmBeds[0];
   await delay(Math.max(0,Math.ceil((plot.readyAt-world())/50))+20);
   if(cycles%4===0){env.db.close();env=sandbox(file);open();restarts++}
@@ -60,11 +68,11 @@ try{
   assert.deepEqual(check.me.farmBeds[0],plot);
   assert.ok(check.trafficClock.worldMs>=plot.readyAt);
   const harvested=await order({op:'reap',batch:plot.batch},0);
-  assert.equal(harvested.me.basket[item],c.yieldUnits);
-  const sold=await order({op:'deliver',expected:c.yieldUnits,quantity:c.yieldUnits,price:c.bid},c.bid*c.yieldUnits);
-  assert.equal(sold.me.basket[item],0);
+  const expected=held+c.yieldUnits,quantity=expected-1;assert.equal(harvested.me.basket[item],expected);
+  const sold=await order({op:'deliver',expected,quantity,price:c.bid},c.bid*quantity);
+  assert.equal(sold.me.basket[item],1);
   seen.add(item);cities.add(city);cycles++;
-  console.log(JSON.stringify({elapsed:Math.round((performance.now()-start)/1000),cycles,crops:seen.size,cities:cities.size,revision,balance,restarts}));
+  console.log(JSON.stringify({elapsed:Math.round((performance.now()-start)/1000),cycles,crops:seen.size,cities:cities.size,revision,balance,restarts,retained}));
  }
  const receipts=env.db.prepare("SELECT count(*) n,sum(delta) net FROM society_receipts WHERE actor=? AND json_extract(command,'$.type')='produce'").get(a.id);
  assert.equal(receipts.n,revision);assert.equal(receipts.net,balance-1000);
