@@ -15,7 +15,7 @@ export function resumeWorkplace(saved,{map,national,owner,schools,post,width,ori
   if (parcel && record?.phase==='open' && record.kind===0) return;
   if (parcel && (record?.phase!=='open' || ![1,2,3].includes(record.kind) ||
       !builds?.[record.kind] || typeof pedestrianRoadPlace!=='function')) return null;
-  if (!Number.isSafeInteger(floor) || floor<1 || floor>(fire?1:parcel?2:3) ||
+  if (!Number.isSafeInteger(floor) || floor<1 || floor>(fire||parcel?2:3) ||
       ![x,y,streetX,streetY].every(Number.isFinite) || streetX<0 || streetY<0 ||
       (fire && +fire[1]>=63)) return null;
   const ref=school || parcel || post(+fire[1],2);
@@ -28,7 +28,7 @@ export function resumeWorkplace(saved,{map,national,owner,schools,post,width,ori
   const lot=lots[0],room=id+':'+floor;
   if (map.venues?.get(id)!==lot || lot.closed || lot.tower || lot.terminal || lot.site || lot.rebuilt ||
       lot.city!==ref.city || (tile.place?.area?.city??tile.place?.city??tile.urbanCity)!==ref.city ||
-      lot.name!==door[2] || !Number.isSafeInteger(lot.levels??1) || floor>(lot.levels??1) ||
+      lot.name!==door[2] || !Number.isSafeInteger(lot.levels??(fire?2:1)) || floor>(lot.levels??(fire?2:1)) ||
       (fire && (lot.branch!==2 || lot.use!=='civic')) ||
       (school && (lot.schoolIndex!==ref.index || lot.name!==ref.name || lot.use!=='education'))) return null;
   if (parcel) {

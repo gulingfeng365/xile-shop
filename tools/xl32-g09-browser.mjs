@@ -196,6 +196,19 @@ async function exercise(id,width,finder){
         try{return (await r.json()).development?.[opening.next.id]?.phase==='open'}catch{return false}
       },{timeout:58000});
     }
+    if(rescue){
+      await choose(1,'stairs');await click(action);
+      await choose(2,'service');
+      assert.equal(await action.textContent(),'检修灯光');
+      await page.reload({waitUntil:'commit'});await ready();
+      await entry.waitFor({timeout:12500});
+      const second=await remember();
+      assert.equal(second.locationId,id);
+      assert.equal(second.floor,2);
+      assert.ok(Math.hypot(second.x-420,second.y-250)<2);
+      assert.equal(await action.textContent(),'检修灯光');
+      await choose(2,'exit');await click(action);
+    }
     if(id.endsWith('-4'))await choose(1,'waiting');
     if(v.stations.some(s=>s.key==='counter'))await choose(1,'counter');
     if(id==='school'||id==='district-0-5'){

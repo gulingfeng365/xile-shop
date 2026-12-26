@@ -75,7 +75,14 @@ test('reject stale cache, wrong facade and inaccessible or invented floors',()=>
   const wrong={...original,stops:{...original.stops,[q.id]:[stop[0]+120,...stop.slice(1)]}};
   assert.equal(workplaceSpace({...map,at:()=>wrong},q.id),null);
   assert.equal(workplaceSpace({...map,at:()=>({...original,lots:[]})},q.id),null);
-  assert.equal(workplaceSpace(map,post(1,2).id,2),null);
+  for(let city=0;city<63;city++){
+    const id=post(city,2).id;
+    assert.deepEqual(workplaceSpace(map,id).stairs,[630,450]);
+    const upper=workplaceSpace(map,id,2);
+    assert.equal(byKey(upper,'service').title,'值班台');
+    assert.equal(upper.stairs,null);
+    assert.equal(workplaceSpace(map,id,3),null);
+  }
   assert.equal(workplaceSpace(map,'school',3).stations.filter(s=>s.key.startsWith('shelf-')).length,4);
   assert.equal(byKey(workplaceSpace(map,sunnyMallId),'showcase').action,'mall-showcase');
 });

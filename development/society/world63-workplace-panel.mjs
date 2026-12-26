@@ -15,7 +15,7 @@ export function roomDirectory({lot,floor,room,points,fixtures,walkable}) {
   const fire=id==='post-'+lot.city+'-2' && lot.branch===2;
   const firm=Number.isSafeInteger(lot.firm) && lot.firm>=0 && /^front-\d+-\d+$/.test(id);
   const shop=fixtures.isDevelopment && ['生鲜小店','社区诊所','社区学堂'].includes(lot.name);
-  const top=school ? 3 : Math.min(lot.levels??1,lot.sector!=null && lot.h>=140 ? 3 : 2);
+  const top=school ? 3 : Math.min(lot.levels??(fire?2:1),lot.sector!=null && lot.h>=140 ? 3 : 2);
   if (!(district||fire||school||firm||shop) || !Number.isSafeInteger(top) || floor>top) return null;
   const layout=workplaceLayout(lot,floor,fixtures);
   if (!same(points?.exit,layout.landing) || !same(points.service,[420,250])) return null;
