@@ -29,6 +29,11 @@ const campaignSQL=`SELECT campaign_id campaignId,epoch_id epochId,epoch_at epoch
 const receiptSQL='SELECT * FROM world63_pop_compact_identity_review_v1 WHERE receipt_id=?';
 const coverageSQL=`SELECT * FROM world63_pop_compact_identity_review_v1 WHERE epoch_id=? AND epoch_at=? AND manifest_id=? AND append_tranche_id=? AND origin_district=? AND first_ordinal<=? AND last_ordinal>=? ORDER BY first_ordinal DESC LIMIT 2`;
 const live=(db,s,d)=>get(db,liveSQL,s.epochId,s.epochAt,s.manifestId,s.appendTrancheId,d);
+export async function readCompactIdentityReviewLiveScope(env,s,originDistrict,authority){
+ if(authority!==formalCompactIdentityReviewAuthority||!env?.XILE_DB?.prepare||!districts.has(originDistrict)||!s||!pins.slice(2).every(k=>H(s[k])))return null;
+ try{const h=await live(env.XILE_DB,s,originDistrict),d=districts.get(originDistrict);return h&&same(h,s,pins)&&h.districtFirst===d.ordinalFirst&&h.districtLast===d.ordinalLast&&N(h.worldVersion)&&N(h.processedMs)?h:null}catch{return null}
+}
+
 const bitmap=count=>{const a=new Uint8Array(Math.ceil(count/8));a.fill(255);if(count%8)a[a.length-1]=(1<<(count%8))-1;return a};
 const bitmapHex=x=>Array.from(new Uint8Array(x),b=>b.toString(16).padStart(2,'0')).join('');
 const leaf=(scopeHash,r)=>hash(['formal-compact-review-leaf-v1',scopeHash,r.ordinal,r.cid,1]);
@@ -46,6 +51,19 @@ export async function verifyCompactIdentityReviewWitness(v){
  let n=v.count,i=v.ordinal-v.firstOrdinal,h=await leaf(v.scopeHash,v),depth=0;
  while(n>1){const p=v.witness[depth++],side=i%2?'left':'right';if(!p||p.side!==side||!H(p.hash)||i%2===0&&i+1===n&&p.hash!==h)return false;h=side==='left'?await pair(p.hash,h):await pair(h,p.hash);i=Math.floor(i/2);n=Math.ceil(n/2)}
  return depth===v.witness.length&&h===v.merkleRoot
+}
+// Reusable exact commitment for a verified in-memory C38 batch; no rights or writes.
+export async function buildCompactIdentityReviewCommitment(C,v,q,authority){
+ if(authority!==formalCompactIdentityReviewAuthority||!v?.ok||!same(v.scope,q,pins)||v.scope.worldVersion<q.worldVersion||v.scope.worldMs<q.worldMs||v.originDistrict!==q.originDistrict||v.firstOrdinal!==q.firstOrdinal||v.count!==q.count||v.writes!==0||v.actualEmploymentAdded!==0||!Array.isArray(v.rows)||v.rows.length!==q.count||v.rows.some((r,i)=>r.ordinal!==q.firstOrdinal+i||!/^npc-cid-[0-9a-f]{64}$/.test(r.registeredCid)||r.generation!==1))return null;
+ const proof=await C?.verifyFormalPopIdentityBatchReceipt(v,q,C.formalPopIdentityBatchAuthority);if(!proof?.ok||!H(proof.batchReceipt))return null;
+ const scopeHash=await compactIdentityReviewScopeHash(q);if(!scopeHash||!N(q.count)||q.count<1||q.count>512)return null;
+ const receiptId=await hash(['formal-compact-review-slice-v1',scopeHash,q.originDistrict,q.firstOrdinal,q.count]),t=await tree(scopeHash,q.firstOrdinal,q.count,q,v.rows.map(r=>({ordinal:r.ordinal,cid:r.registeredCid,generation:1})));
+ return {scopeHash,receiptId,merkleRoot:t.root,sourceBatchReceipt:proof.batchReceipt,reviewedBitmap:bitmap(q.count),reviewedWorldVersion:v.scope.worldVersion,reviewedWorldMs:v.scope.worldMs,reviewedCount:q.count};
+}
+export async function reconstructCompactIdentityReviewWitness(r,s,ordinal,authority){
+ if(authority!==formalCompactIdentityReviewAuthority||!r||!N(ordinal)||!N(r.firstOrdinal)||!N(r.count)||r.count<1||r.count>512||ordinal<r.firstOrdinal||ordinal>=r.firstOrdinal+r.count||!H(r.scopeHash)||!H(r.merkleRoot)||r.scopeHash!==await compactIdentityReviewScopeHash(s))return null;
+ const t=await tree(r.scopeHash,r.firstOrdinal,r.count,s);if(t.root!==r.merkleRoot)return null;const x=t.rows[ordinal-r.firstOrdinal],v={...x,scopeHash:r.scopeHash,merkleRoot:r.merkleRoot,firstOrdinal:r.firstOrdinal,count:r.count,witness:witness(t,ordinal-r.firstOrdinal)};
+ return await verifyCompactIdentityReviewWitness(v)?v:null
 }
 const valid=(q,d)=>d&&K(q.campaignId)&&K(q.epochId)&&N(q.epochAt)&&N(q.worldVersion)&&q.worldVersion>=1&&N(q.worldMs)&&q.worldMs>=q.epochAt&&N(q.firstOrdinal)&&N(q.count)&&q.count>=1&&q.count<=512&&q.firstOrdinal>=d.ordinalFirst&&q.firstOrdinal+q.count-1<=d.ordinalLast&&pins.slice(2).every(k=>H(q[k]));
 const authorizedSummary=async(C,env,s)=>{const b=await C.readFormalC38Bridge(env),v=await b?.bridge?.readVerifiedManifestSummary(C.identityBridgeAuthority);return v&&same(v,s,['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash'])&&v.rangePlanHash===s.baseRangePlanHash&&v.aliasOnly===true&&v.authorizesAssets===false&&v.authorizesEmployment===false?true:false};
