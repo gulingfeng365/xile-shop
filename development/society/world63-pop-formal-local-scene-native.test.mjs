@@ -50,6 +50,21 @@ test('actual map geography, bounded formal cohort, full daily path samples and r
   if(views>=12)break;
  }
  assert.ok(best,JSON.stringify({views,coldMax,coverage:coverage.withMappedSettlementCenters}));
+ const byIntent=new Map(best.r.modelPlans.map(p=>[p.destination.type,p]));
+ const citySamples=new Set([best.a.city]);let intentViews=0;
+ for(const a of Array.from({length:9},(_,i)=>[wards[i],wards[30+i]]).flat()){
+  if(a===best.a)continue;if(byIntent.size>=3&&citySamples.has(1)||intentViews>=18)break;
+  const r=await readLocalFormalPopScene(db,viewAt(w,a,world),S);intentViews++;if(!r.ok)continue;
+  for(const p of r.modelPlans){if(!byIntent.has(p.destination.type))byIntent.set(p.destination.type,p);citySamples.add(p.originCity)}
+ }
+ for(const mode of ['model-commute','shop','education-visit']){
+  const p=byIntent.get(mode);assert.ok(p,JSON.stringify({mode,intents:[...byIntent.keys()],intentViews}));
+  assert.equal(p.formalAssignment,false);assert.equal(p.formalPurchase,false);assert.equal(p.formalResidence,false);
+  for(const f of [.15,.5,.85]){
+   const q=sampleFormalVisualPlan(p,scope(midnight+p.departureLocalMs+Math.floor(p.travelMs*f)));assert.ok(q);
+   assert.equal(formalDistrictAtScene(q.x,q.y,q.city),p.originDistrict);assert.equal(pedestrianRoadPlace(w.at(q.x,q.y),q.x,q.y),null);assert.ok(!blocker('street',q.x,q.y,w,true));
+  }
+ }
  const sample=async (w,ms)=>(await readLocalFormalPopScene(db,viewAt(w,best.a,ms),S));
  let plan,target,chosenFraction;
  // A model plan may originate on an adjacent tile and not be in the
@@ -97,5 +112,5 @@ test('actual map geography, bounded formal cohort, full daily path samples and r
  const invalid=await readLocalFormalPopScene(db,{...viewAt(w,best.a,target),readPosition:()=>({...pos,generation:2})},S);assert.equal(invalid.entities.find(x=>x.ordinal===plan.ordinal),undefined);
  const actual=await readLocalFormalPopScene(db,{...viewAt(w,best.a,target),readPosition:()=>pos},S);assert.equal(actual.entities.find(x=>x.ordinal===plan.ordinal)?.formalPresence,true);assert.equal(actual.entities.find(x=>x.ordinal===plan.ordinal)?.positionAuthority,'authoritative-scene-read');assert.equal(actual.entities.find(x=>x.ordinal===plan.ordinal)?.attendanceVerified,false);
  assert.equal(native.prepare('SELECT total_changes() n').get().n,beforeStateRead);
- console.log(JSON.stringify({actualMap:true,geographyCoverage:{districts:coverage.districts,mapped:coverage.withMappedSettlementCenters,unmapped:coverage.unmappedDistricts.length,centers:coverage.mappedCenters},views,selectedPlans:best.r.modelPlans.length,uniquePlans:seenPlans.size,checked:r.checkedIdentities,reads,warmMs:Math.round(warmMs),coldMaxMs:Math.round(coldMax),ordinal:plan.ordinal,modelIntent:plan.destination.type,routeUnits:plan.routeUnits,travelMs:plan.travelMs,movedIn500ms:moved,reloadSame:true,returnHome:true,formalMaterializedInitially:0,verifiedSyntheticOwnerOverride:true,modelFallbackSuppressed:true,clientFrame1000ms:Math.round(frameMs),clientFrameDbReads:0,actualDuty:0,writes:0}));
+ console.log(JSON.stringify({actualMap:true,geographyCoverage:{districts:coverage.districts,mapped:coverage.withMappedSettlementCenters,unmapped:coverage.unmappedDistricts.length,centers:coverage.mappedCenters},views,selectedPlans:best.r.modelPlans.length,uniquePlans:seenPlans.size,modelIntentCoverage:[...byIntent.values()].map(p=>({intent:p.destination.type,city:p.originCity,venue:p.destination.name,routeUnits:p.routeUnits,travelMs:p.travelMs})),intentViews,citySamples:[...citySamples],checked:r.checkedIdentities,reads,warmMs:Math.round(warmMs),coldMaxMs:Math.round(coldMax),ordinal:plan.ordinal,modelIntent:plan.destination.type,routeUnits:plan.routeUnits,travelMs:plan.travelMs,movedIn250ms:moved,reloadSame:true,returnHome:true,formalMaterializedInitially:0,verifiedSyntheticOwnerOverride:true,modelFallbackSuppressed:true,clientFrame1000ms:Math.round(frameMs),clientFrameDbReads:0,actualDuty:0,writes:0}));
 });

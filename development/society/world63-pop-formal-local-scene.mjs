@@ -171,7 +171,7 @@ function frontage(map,poly,tile,lot,seed){
  const p=raw.slice(0,2),offsets=[[0,0],[0,8],[0,-8],[8,0],[-8,0],[0,16],[16,0],[-16,0],[0,-16]];
  const order=seed%offsets.length;for(let i=0;i<offsets.length;i++){
   const [u,v]=offsets[(i+order)%offsets.length],a=[p[0]+u,p[1]+v];
-  if(pass(map,poly,a)&&map.at(...a)?.key===tile.key&&d(a,p)<=24)return {position:a,candidateVenue:lot.plotId,name:lot.name,use:lot.use,sector:Number.isInteger(lot.sector)?lot.sector:null,privateAddressVerified:false}
+  if(pass(map,poly,a)&&map.at(...a)?.key===tile.key&&d(a,p)<=24)return {position:a,candidateVenue:lot.plotId,name:lot.name,use:lot.use,sector:Number.isInteger(lot.sector)?lot.sector:Number.isInteger(lot.firm)?lot.firm%12:null,privateAddressVerified:false}
  }
  return null;
 }
