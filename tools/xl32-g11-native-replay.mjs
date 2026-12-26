@@ -35,14 +35,20 @@ try {
   }
   const local=name=>import(pathToFileURL(resolve(dir,'development/society/world63-'+name+'.mjs')));
   const view=kind==='health' ? (await local('health-service-owner')).createHealthService(db) :
+    kind==='academic' ? (await local('academic-service-owner')).createAcademicService(db) :
     (await local('public-safety-pilot')).createSafetyPilot(db,bundle.scope);
   const current=await view.view();
   assert.ok(current.ok);
   assert.equal(current.formal,false);
-  if (kind==='health') {
+  if (kind==='health' || kind==='academic') {
     assert.equal(current.next.action,'seek-work');
     assert.equal(current.staffing.assigned,0);
-    assert.equal(current.charged,0);
+    if(kind==='health')assert.equal(current.charged,0);
+    else{
+      assert.deepEqual(current.records,[]);
+      assert.equal(current.tuition,0);
+      assert.equal(current.paidWages,0);
+    }
   }
   assert.deepEqual((await old.prepare('SELECT * FROM sentinel').all()).results,[{n:72}]);
   console.log({kind,initialView:true,seed:bundle.sha256,schema:schema.length,tables:Object.keys(bundle.tables).length,
