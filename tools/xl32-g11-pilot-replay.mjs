@@ -14,21 +14,33 @@ function journal() {
   sql.exec('PRAGMA foreign_keys=ON');
   const operations = [];
   const changes = sql.prepare('SELECT total_changes() AS n');
+  const revision = sql.prepare('PRAGMA schema_version');
+  const version = () => revision.get().schema_version;
+  const workViews = new Set();
   const prepare = (query,parameters=[]) => {
     const bind = /\?\d+/.test(query) ?
       [Object.fromEntries(parameters.map((v,i)=>[String(i+1),v]))] : parameters;
     function apply(mode) {
-      const command=sql.prepare(query),before=changes.get().n;
+      const command=sql.prepare(query),before=changes.get().n,priorSchema=version();
       let result;
       if (mode==='first') result=command.get(...bind) ?? null;
       else if (mode==='all' || command.columns().length) result={success:true,results:command.all(...bind)};
       else result={success:true,meta:{changes:Number(command.run(...bind).changes)}};
-      // The clinic replaces the empty service-span view created earlier
-      // in this same initializer. Replay that operation in its original order.
-      if (/^(?:\s|--[^\n]*\n)*(?:CREATE\b|DROP VIEW pop_pilot_work_external_span;)/i.test(query) ||
-          changes.get().n!==before) {
+      // Academic and clinical services specialize empty views declared by
+      // their shared schema. Preserve order and permit replacing only views
+      // actually created in this same blank, in-memory initialization.
+      const ddl=version()!==priorSchema;
+      if (ddl || changes.get().n!==before) {
         const q=command.expandedSQL.trim();
         assert.ok(q.length && !q.includes('\0'));
+        if (ddl) {
+          const text=q.replace(/^(?:\s|--[^\n]*\n)*/,'');
+          const created=/^CREATE VIEW (pop_pilot_work_[a-z_]+)\b/i.exec(text);
+          const dropped=/^DROP VIEW (pop_pilot_work_[a-z_]+);?$/i.exec(text);
+          if (dropped) assert.ok(workViews.delete(dropped[1]),'untracked view removal');
+          else assert.match(text,/^CREATE\b/i);
+          if (created) workViews.add(created[1]);
+        }
         operations.push(q.endsWith(';') ? q : q+';');
       }
       return result;
@@ -72,7 +84,8 @@ function inspect(db) {
 }
 
 export async function replayPilot(kind,dir) {
-  const file={health:'xl32-g08-health-store.mjs',safety:'xl32-g07-store.mjs'}[kind];
+  const file={health:'xl32-g08-health-store.mjs',safety:'xl32-g07-store.mjs',
+    academic:'xl32-g08-academic-store.mjs'}[kind];
   if (typeof file!=='string') throw Error('unknown pilot');
   const {initializeStore,admit}=await import(pathToFileURL(resolve(dir,'tools',file)));
   const {db,sql,operations}=journal(),target=new DatabaseSync(':memory:');
@@ -87,7 +100,9 @@ export async function replayPilot(kind,dir) {
     } else result=await admit(db);
     assert.equal(result.ok,true,result.reason??result.code);
     const proof=inspect(sql);
-    assert.equal(proof.scope.pilotId,'trial-'+kind+'-city1');
+    const city=kind==='academic'?'city2':'city1';
+    assert.equal(proof.scope.pilotId,'trial-'+kind+'-'+city);
+    assert.equal(proof.scope.epoch.split('.').slice(0,4).join('.'),'synthetic.pop.'+kind+'.'+city);
     assert.match(operations[0],/^CREATE TABLE pop_pilot_meta\b/i);
     target.exec('PRAGMA foreign_keys=ON');
     for (const op of operations) {
