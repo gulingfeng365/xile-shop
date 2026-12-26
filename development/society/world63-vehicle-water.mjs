@@ -95,7 +95,7 @@ export function vehicleRescueAction(s,id,p,a,spot,check,world){
  const [uid,owner]=target,car=owner.caravan,q=car.waterIncident;
  check(q.revision===a.revision,'救援记录发生变化，请刷新');
  const d=q.dispatch,assigned=dispatchActive(d,s.now)&&d.responder===id&&d.generation===(p.generation??1);
- const store=(dispatch,pose=q.pose)=>{car.waterIncident={...q,pose,dispatch,revision:q.revision+1}};
+ const store=(dispatch,pose=q.pose,extra={})=>{car.waterIncident={...q,pose,dispatch,...extra,revision:q.revision+1}};
  if(a.op==='releaseRescue'){
   check(assigned,'没有本人已认领的救援单');
   store(null);return '已退回救援单，待其他具备资格的清障人员接手'
@@ -139,7 +139,7 @@ export function vehicleRescueAction(s,id,p,a,spot,check,world){
   const yaw=turn(next.angle,q.pose.angle),steps=Math.max(1,Math.ceil(move/3),Math.ceil(Math.abs(yaw)/.025));
   for(let i=1;i<=steps;i++){const f=i/steps;check(clearWaterAdmissionHull(world,victimModel,q.pose.x+(next.x-q.pose.x)*f,q.pose.y+(next.y-q.pose.y)*f,q.pose.angle+yaw*f),'被救车辆回岸路径存在固定障碍')}
   const dry=waterHullClear(world,victimModel,next.x,next.y,next.angle);
-  store({...d,stage:dry?'shore-recovered':'pulling',last:pose,lastSeen:spot.seen,expiresAt,pulled:d.pulled+Math.round(move),...(dry?{shoreRecoveredAt:s.now}:{})},next);
+  store({...d,stage:dry?'shore-recovered':'pulling',last:pose,lastSeen:spot.seen,expiresAt,pulled:d.pulled+Math.round(move),...(dry?{shoreRecoveredAt:s.now}:{})},next,dry?{shoreRecoveredAt:s.now}:{});
   return dry?'车辆已实际拖出水面，停在干岸，尚待拖运回库及维修':'已按实际清障车动作小步牵引；被救车尚未离开水域'
  }
  if(a.op==='arriveRescue'){
