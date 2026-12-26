@@ -44,6 +44,14 @@ test('actual original-bank migration and typed zero opening / wage / rent atomic
  const rent={...q,kind:'npc-rent',requestId:'rent-1'},owner={...good,proofId:'actual-isolated-lease-consent',firmKey:'9',firmRevision:31,amount:price,consent:true,actorRevision:1,unit:0,worldState:state};
  assert.equal((await commit(db,rent,{verifyOwner:async()=>({...owner,consent:false})},A)).ok,false);
  assert.equal((await commit(db,rent,{verifyOwner:async()=>({...owner,worldState:{...state,people:{}}})},A)).ok,false);
+ // Legal reader can race legacy old-address state: direct writer must
+ // atomically reject even if an otherwise trusted owner callback is stale.
+ const probe=structuredClone(state);probe.people['fixture-probe']={homeRevision:0};settleHome(probe,'fixture-probe',{type:'homeMarket',op:'rent',unit:0,revision:0,price});
+ const probeLease=probe.people['fixture-probe'].lease;
+ await run("INSERT INTO society_entities VALUES('npcs','fixture-preexisting-legacy-home',31,?)",JSON.stringify({birthHome:{home:probeLease.door+':'+probeLease.floor,door:probeLease.door,floor:probeLease.floor}}));
+ assert.equal((await commit(db,rent,{verifyOwner:async()=>owner},A)).ok,false);
+ assert.equal((await read(db,q,A)).deposit,100);assert.equal((await get("SELECT count(*) n FROM society_receipts WHERE request_id='rent-1'")).n,0);
+ await run("DELETE FROM society_entities WHERE kind='npcs' AND entity_id='fixture-preexisting-legacy-home'");
  const ctx=await readFormalNpcTenancyPrincipalContext(db,q,TA);assert.equal(ctx.ok,true,ctx.code);assert.equal(ctx.principal.actorRevision,1);assert.equal(ctx.principal.homeRevision,0);
  const [marketUnit,plot,floor]=catalogue.cities[0].listings[0],door='road-'+plot,homeId=door+'#'+floor+'01',floorKey=door+':'+floor,district='fixture-district',digest='a'.repeat(64),auth={...ctx.scope,authorityVerified:true};
  const actualHome={homeId,door,floor,floorKey,district,exclusiveScope:'floor',geometrySha:digest,settlementClass:'main',actualIndependentBeds:2,liveGeometryVerified:true,currentLayoutPersisted:true,legacyMarketUnit:marketUnit,nativeMarketListingExact:true};
@@ -69,6 +77,10 @@ test('actual original-bank migration and typed zero opening / wage / rent atomic
  assert.equal((await get("SELECT count(*) n FROM society_receipts WHERE request_id='stale-rent'")).n,0);
  const lease=loaded.state.formalNpcHousing[0].lease;
  await assert.rejects(run("UPDATE society_entities SET body=json_set(body,'$.birthHome',json(?)) WHERE kind='people' AND entity_id='fixture-player'",JSON.stringify({home:lease.home,door:lease.door})),/npc_home_occupied/);
+ await assert.rejects(run("INSERT INTO society_entities VALUES('npcs','fixture-legacy-tenant',?,?)",version,JSON.stringify({birthHome:{home:lease.door+':'+lease.floor,door:lease.door,floor:lease.floor}})),/npc_home_occupied/);
+ await run("INSERT INTO society_entities VALUES('npcs','fixture-legacy-tenant',?,?)",version,JSON.stringify({funds:2}));
+ await assert.rejects(run("UPDATE society_entities SET body=json_set(body,'$.lease',json(?)) WHERE kind='npcs' AND entity_id='fixture-legacy-tenant'",JSON.stringify({home:lease.door+'#ambiguous',door:lease.door,until:999})),/npc_home_occupied/);
+ await run("UPDATE society_entities SET body=json_set(body,'$.funds',3) WHERE kind='npcs' AND entity_id='fixture-legacy-tenant'");
  await assert.rejects(run("UPDATE society_pop_members SET current_json=json_set(current_json,'$.homeId',?) WHERE ordinal=?",lease.door,q.ordinal),/npc_formal_home_occupied/);
  // A current ordinary player rents another original listing with the exact same
  // processWorld-style receipt + writeState batch, proving no typed migration regression.
@@ -90,5 +102,5 @@ test('actual original-bank migration and typed zero opening / wage / rent atomic
 
  assert.equal((await get("SELECT count(*) n FROM society_receipts WHERE actor=?",a.principalKey)).n,2);
  assert.equal((await get("SELECT sum(deposit) n FROM bank_accounts")).n,playerBalance+100-price);
- t.diagnostic(JSON.stringify({actualWorkerd:true,emptyRollback:true,playerBankFKAndEventsUnchanged:true,zeroOpening:true,noLogin:true,proofOnlyWage:true,wageConserved:true,rentOriginalPricingAndInventory:true,stalePlayerReceiptRollback:true,differentPlayerRent:true,formalAddressConflictDenied:true,unconsentedRejected:true,productionWrites:0}));
+ t.diagnostic(JSON.stringify({actualWorkerd:true,emptyRollback:true,playerBankFKAndEventsUnchanged:true,zeroOpening:true,noLogin:true,proofOnlyWage:true,wageConserved:true,rentOriginalPricingAndInventory:true,stalePlayerReceiptRollback:true,differentPlayerRent:true,formalAddressConflictDenied:true,legacyNpcOverlapDenied:true,preexistingLegacyOverlapRentRollback:true,legacyUnrelatedFundsUpdateUnchanged:true,unconsentedRejected:true,productionWrites:0}));
 });
