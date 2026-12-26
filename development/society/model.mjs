@@ -19,6 +19,7 @@ import {settleWorks,worksOrder} from './works.mjs';
 import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
 import {vend,stalls,streetSales,validMarketPrice} from './stalls.mjs';
 import {roadStop} from './highway.mjs';
+import {roadJourneyAction} from './highway-authority.mjs';
 import {schooling,examination,campusDay} from './qualifications.mjs';
 import {requirements} from '../../site/city2d-schools.js';
 import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
@@ -355,7 +356,7 @@ function collectFullShift(p,w,job,period,xp){
  p.xp[p.firm]=xp+1;p.work=null;
  return earned
 }
-export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false){
+export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false,highwayContext=null){
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
@@ -545,6 +546,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  }
  case 'traffic':[delta,message]=trafficAction(s,id,p,a,spot,check);break;
  case 'highway':[delta,message]=roadStop(s,p,a,spot,check);break;
+ case 'highwayJourney':check(highwayContext,'正式高速收费尚未获准');[delta,message]=roadJourneyAction(s,p,a,spot,check,highwayContext);break;
  case 'school':message=schooling(s,p,a,spot,check);break;
  case 'exam':message=examination(s,p,f,a,check);break;
  case 'registry':{

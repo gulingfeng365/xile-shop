@@ -1,3 +1,4 @@
+import {highwayEnabled} from './highway-authority.mjs';
 import {servicePageKind,serviceEndpoint} from './world63-occupation-service-entry-contract.mjs';
 import {homeMarketView} from './home-market.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
@@ -108,6 +109,7 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
   .filter(n=>Number.isInteger(n)&&n>=0&&n<63);
  // Same authorized view projection, without the mutating processWorld path.
  const projected=view(state,user,focus?.length?focus:[0]);
+ if(ownerCommunications&&highwayEnabled(env,true))projected.highwayToll={enabled:true,fee:2};
  // Stored character birthdays are absolute. Aging the read projection does
  // not require a purchase/action to advance the persisted world snapshot.
  const player=state.people[user];
