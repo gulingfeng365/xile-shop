@@ -47,5 +47,13 @@
   },
   "actualHistoricalEligibilityEvidence": false,
   "productionWrites": 0,
-  "finalIncompleteSchemaRegression": "running; initial parser fixed trailing whitespace to verify all 22 schema objects"
+  "partialSchemaActual": {
+    "nativeSQLite": true,
+    "nativeWorkerdD1": true,
+    "allExpectedSchemaObjects": 22,
+    "missingTableRejected": true,
+    "missingTriggerRejected": true,
+    "oldReadPreserved": true
+  },
+  "atomicFinalCheckpoint": "running; final world+revocation same statement, explicit injected races"
 }

@@ -34,6 +34,19 @@ async function originalMembership(db,h,base){
 }
 function appendStatusFromCounts(c){return c?.scopeHash?{scopeHash:c.scopeHash,revoked:c.revoked,open:c.newMaterializationOpen,newAdmitted:c.newAdmitted,totalAdmitted:c.totalAdmitted}:null}
 const sameAppend=(a,b)=>a===null&&b===null||!!a&&!!b&&a.scopeHash===b.scopeHash&&a.revoked===b.revoked&&a.open===b.open&&a.newAdmitted===b.newAdmitted&&a.totalAdmitted===b.totalAdmitted;
+// One final SQLite statement observes world version and append revocation in
+// the same snapshot. No stale combination of separate final head/status reads.
+async function finalAppendCheckpoint(db,h,status){
+ const r=await first(db,`SELECT w.version,e.request_id epoch_id,e.world_ms epoch_at,p.generated_count,p.linked_old_count,p.plan_hash,p.approval_id,p.world_version,
+ v.activation_id,t.tranche_id,t.selected_count,t.total_admitted,EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.approval_id=v.approval_id) revoked
+ FROM society_world w CROSS JOIN (${epochSql}) e JOIN society_pop_generated_policy p ON p.epoch_id=e.request_id AND p.epoch_at=e.world_ms
+ LEFT JOIN society_pop_append_tranche_activations v ON v.epoch_id=p.epoch_id AND v.epoch_at=p.epoch_at
+ LEFT JOIN society_pop_append_tranche_scope t ON t.tranche_id=v.tranche_id AND t.old_range_plan_hash=p.plan_hash AND v.world_version<=w.version
+ WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND p.epoch_id=? AND p.epoch_at=?`,h.epoch_id,h.epoch_at);
+ if(!sameHead(h,r)||r.activation_id&&!r.tranche_id)return false;
+ const next=r.tranche_id?{scopeHash:r.tranche_id,revoked:r.revoked===1,open:r.revoked!==1,newAdmitted:r.selected_count,totalAdmitted:r.total_admitted}:null;
+ return sameAppend(status,next)
+}
 // Historical range receipt only for a revoked, previously activated scope.
 // Never resolve a draft/unapproved scope or authorize new materialization.
 async function retainedRevokedMembership(db,h,base){
@@ -81,8 +94,7 @@ export async function readUnifiedGeneratedAdmission(db,{epochId,epochAt,ordinal,
   else if(revoked&&!status.open)m=await retainedRevokedMembership(db,h,base);
   if(!m||m.scopeHash!==status.scopeHash||m.originDistrict!==base.baselineDistrict)return null;
   const identity=await appendIdentity(db,h,base,m,revoked);if(!identity)return null;
-  const finalHead=await head(db,epochId,epochAt),finalCounts=await readGeneratedTrancheCounts(db,{epochId,epochAt},generatedTrancheAuthority);
-  if(!sameHead(h,finalHead)||!finalCounts||!sameAppend(status,appendStatusFromCounts(finalCounts)))return null;
+  if(!await finalAppendCheckpoint(db,h,status))return null;
   return identity;
  }catch{return null}
 }
@@ -130,8 +142,9 @@ export async function readUnifiedGeneratedCounts(db,{epochId,epochAt,originDistr
   if(!d&&(sum.baselinePopulation!==P||sum.firstRangeAdmitted!==h.generated_count||sum.appendRangeAdmitted!==counts.newAdmitted||sum.registeredRangeTotal!==counts.totalAdmitted))return null;
   const raw=await first(db,`SELECT count(*) n FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND source_kind='generated-npc' ${d?'AND ordinal BETWEEN ? AND ?':''}`,epochId,epochAt,...(d?[d.ordinalFirst,d.ordinalLast]:[]));
   if(!N(raw?.n)||raw.n<sum.classifiedGeneratedMaterializedRows)return null;const legacy=await legacyCounts(db,h,d);
-  const finalHead=await head(db,epochId,epochAt),finalSchema=await appendSchema(db);if(!sameHead(h,finalHead)||finalSchema!==schema)return null;
-  if(schema==='present'){const finalCounts=await readGeneratedTrancheCounts(db,{epochId,epochAt},generatedTrancheAuthority);if(!finalCounts||!sameAppend(status,appendStatusFromCounts(finalCounts)))return null}
+  const finalSchema=await appendSchema(db);if(finalSchema!==schema)return null;
+  if(schema==='present'){if(!await finalAppendCheckpoint(db,h,status))return null}
+  else if(!sameHead(h,await head(db,epochId,epochAt)))return null;
   return {...sum,epochId,epochAt,worldVersion:h.version,originDistrict:d?.district??null,firstBatchTarget:TARGET,firstBatchLinkedLegacyAtApproval:h.linked_old_count,appendSchema:schema,appendScopeHash:status?.scopeHash??null,appendRevoked:status?.revoked??false,appendNewMaterializationOpen:status?.open??false,
    rawGeneratedMaterializedRows:raw.n,unclassifiedGeneratedMaterializedRows:raw.n-sum.classifiedGeneratedMaterializedRows,materializedRowsStructurallyClassifiedOnly:true,actualDuty:null,legacy,addedPopulation:0,writes:0,...(!d&&includeDistricts?{districts:regions}:{})};
  }catch{return null}
