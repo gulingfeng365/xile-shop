@@ -7,7 +7,8 @@ CREATE TABLE world63_residential_unit_registration_v1 (
  floor INTEGER NOT NULL CHECK(floor BETWEEN 1 AND 999), room TEXT NOT NULL,
  floor_key TEXT NOT NULL, legacy_market_unit INTEGER NOT NULL CHECK(legacy_market_unit BETWEEN 0 AND 1889),
  legacy_market_floor INTEGER NOT NULL CHECK(legacy_market_floor BETWEEN 1 AND 999 AND legacy_market_floor<>floor),
- city INTEGER NOT NULL CHECK(city BETWEEN 0 AND 62), district TEXT NOT NULL,
+ verified_sleeping_places INTEGER NOT NULL CHECK(verified_sleeping_places BETWEEN 1 AND 4),
+ city INTEGER NOT NULL CHECK(city BETWEEN 0 AND 62), district TEXT NOT NULL,batch_approval_id TEXT NOT NULL,
  world_version INTEGER NOT NULL CHECK(world_version>0),
  catalogue_proof_sha TEXT NOT NULL CHECK(length(catalogue_proof_sha)=64),
  geometry_sha TEXT NOT NULL CHECK(length(geometry_sha)=64),
@@ -49,7 +50,7 @@ CREATE TABLE world63_residential_family_assignment_v1 (
  epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,assignment_id TEXT NOT NULL,home_id TEXT NOT NULL,
  household_id TEXT NOT NULL,member_count INTEGER NOT NULL CHECK(member_count BETWEEN 1 AND 4),
  members_json TEXT NOT NULL CHECK(json_valid(members_json) AND json_type(members_json)='array' AND json_array_length(members_json)=member_count),
- member_digest TEXT NOT NULL CHECK(length(member_digest)=64), public_availability_receipt TEXT NOT NULL,issuer_key_id TEXT NOT NULL,
+ member_digest TEXT NOT NULL CHECK(length(member_digest)=64), public_availability_receipt TEXT NOT NULL,batch_approval_id TEXT NOT NULL,issuer_key_id TEXT NOT NULL,
  decision_receipt TEXT NOT NULL,grant_id TEXT NOT NULL,issued_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,assigned_at INTEGER NOT NULL,
  world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,signature_hex TEXT NOT NULL CHECK(length(signature_hex)=128),grant_hash TEXT NOT NULL CHECK(length(grant_hash)=64),
  CHECK(issued_at<=assigned_at AND assigned_at<expires_at AND expires_at-issued_at<=3600000),
@@ -60,7 +61,7 @@ CREATE TABLE world63_residential_family_assignment_v1 (
 CREATE TRIGGER world63_residential_family_assignment_guard_v1 BEFORE INSERT ON world63_residential_family_assignment_v1 BEGIN
  SELECT RAISE(ABORT,'residential_assignment_stale_or_ineligible') WHERE NOT EXISTS (
  SELECT 1 FROM world63_residential_unit_registration_v1 r JOIN society_world w ON w.singleton=1
- WHERE r.epoch_id=NEW.epoch_id AND r.epoch_at=NEW.epoch_at AND r.home_id=NEW.home_id
+ WHERE r.epoch_id=NEW.epoch_id AND r.epoch_at=NEW.epoch_at AND r.home_id=NEW.home_id AND r.verified_sleeping_places>=NEW.member_count
  AND w.version=NEW.world_version AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')>=NEW.world_ms
  AND NOT EXISTS(SELECT 1 FROM json_each(w.body,'$.development') d WHERE d.key=r.door_id)
  AND NOT EXISTS(SELECT 1 FROM json_each(w.body,'$.works') d WHERE d.key=r.door_id)
