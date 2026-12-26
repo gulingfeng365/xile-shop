@@ -4,6 +4,7 @@ import {expand} from '../../site/city2d-roam.js';
 import {models} from '../../site/city2d-vehicles.js';
 import {waterSweepClear} from '../../site/city2d-drive-ground.js';
 import {permittedWaterPose,wetVehicle} from './world63-vehicle-water.mjs';
+import {registeredParkingMotion} from './world63-vehicle-parking.mjs';
 let motorWaterMap;
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {activeHobby,hobbies} from '../../site/city2d-leisure.js';
@@ -43,7 +44,7 @@ export function walkingPresenceSince(now=Date.now()){
 
 // Positions are ephemeral visual hints, never authority for money or roles.
 // The same formal map water contract is used by local driving and presence.
-export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing){
+export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing,formalParking=false){
  if(a.leave===true){
   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
   return {nearby:[]}
@@ -53,8 +54,8 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
    !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||x>=(street?width*across:840)||
    y<(street?-north*height:0)||y>=(street?deep*height-offset:560))throw new RuleError('地点错误');
  const own=await db.prepare(`SELECT json_extract(e.body,'$.armory.case') AS legal,
-  json_extract(e.body,'$.assembly') AS assembly,json_extract(e.body,'$.avatar') AS avatar,json_extract(e.body,'$.generation') AS generation,
-  json_extract(e.body,'$.social') AS social,json_extract(e.body,'$.caravan') AS caravan,p.seen,json_extract(o.detail,'$.drive') AS drive,json_extract(o.detail,'$.onlineSince') AS onlineSince
+  json_extract(e.body,'$.assembly') AS assembly,json_extract(e.body,'$.avatar') AS avatar,json_extract(e.body,'$.generation') AS generation,json_extract(e.body,'$.cid') AS cid,
+  json_extract(e.body,'$.social') AS social,json_extract(e.body,'$.caravan') AS caravan,p.seen,json_extract(o.detail,'$.drive') AS drive,json_extract(o.detail,'$.onlineSince') AS onlineSince,json_extract(o.detail,'$.registeredMotion') AS registeredMotion
   FROM (SELECT ? AS actor) u
   LEFT JOIN society_entities e ON e.kind='people' AND e.entity_id=u.actor
   LEFT JOIN society_presence p ON p.actor=u.actor
@@ -90,6 +91,10 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  }:{item,playing:!!item&&a.playing===true};
  if(vehicle&&recordCrossing&&a.driving===true&&detail.style!=='tram'){
   detail.drive={x,y,at:worldMs,style:detail.style,paint:detail.paint,angle:detail.angle,brake:detail.brake,working:detail.working,livery:detail.livery}
+ }
+ if(formalParking){
+  const motion=registeredParkingMotion(JSON.parse(own?.caravan||'null'),{cid:own?.cid,generation:own?.generation??1},JSON.parse(own?.registeredMotion||'null'),{room,x,y,angle:detail.angle,style:detail.style,vehicle,driving:a.parkingDriving===true,seen:stamp,worldMs});
+  if(motion)detail.registeredMotion=motion;
  }
  const crossing=detail.drive&&own?.seen>0&&capture(JSON.parse(own.drive||'null'),detail.drive);
  if(!vehicle&&street&&own?.assembly)detail.assembly=own.assembly;
@@ -137,7 +142,7 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  const recent=Object.values(social).sort((a,b)=>b.at-a.at)[0];
  const trafficOrders=JSON.parse(head?.orders||'[]').filter(o=>o.until>worldMs).map(({actor,...o})=>o);
  return {ticket,trafficOrders,alias:row.alias,socialAt:recent?.at,invitation:recent?.incoming&&recent.until>worldMs?recent.message:undefined,routines:localRoutines(JSON.parse(head?.routines||'{}'),room,x,y,worldMs),courtNotice,signals,legalEvents,legalStage:record?.stage,nearby:results.map(({detail,scene,contest,carried,armory,leisure,...p})=>{
-  const {onlineSince,drive,...appearance}=JSON.parse(detail||'{}');
+  const {onlineSince,drive,registeredMotion,...appearance}=JSON.parse(detail||'{}');
   const item={...p,...appearance};
   if(leisure&&!p.vehicle){
    const session=JSON.parse(leisure);
