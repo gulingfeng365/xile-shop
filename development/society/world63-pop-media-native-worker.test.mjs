@@ -81,7 +81,7 @@ async function seed(db){
 test('real Workerd HTTP and native D1 with actual identity and economy readers; review survives new owner, formal data unchanged',async t=>{
  const modules=graph();modules['fixture.mjs']={type:'esm',contents:main};
  const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{POP_MEDIA_PILOT_DB:'local-media-only-test',XILE_DB:'formal-canary-do-not-write'},bindings:{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_POP_MEDIA_ACTIVE:cfg.mode,WORLD63_POP_MEDIA_REPORTER_UID:'reporter',WORLD63_POP_MEDIA_EDITOR_UID:'editor',WORLD63_POP_MEDIA_READER_UID:'reader'}});
- t.after(()=>mf.dispose());const db=await mf.getD1Database('POP_MEDIA_PILOT_DB');await seed(db);
+ t.after(()=>mf.dispose());const db=await mf.getD1Database('POP_MEDIA_PILOT_DB');await seed(db); const formal=await mf.getD1Database('XILE_DB');await formal.prepare('CREATE TABLE users(uid TEXT PRIMARY KEY)').run();await formal.prepare('INSERT INTO users VALUES(?)').bind('fixture-canary').run();
  const call=async(role,body,want=200)=>{const p=await mf.dispatchFetch('http://fixture.invalid/api/world/world63/pop-media-pilot',{method:body?'POST':'GET',headers:{'x-test-role':role,'content-type':'application/json',origin:'http://fixture.invalid'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
  const read0=await createMediaServiceOwner(db).get('reader');assert.ok(read0.ok,JSON.stringify(read0));assert.equal(read0.published,null);
  const src=cabinetVisit({firm:23,ticket:Math.floor(shift/86400000)%10000+1},Math.floor(shift/14400000));const category=src.options[src.index];
@@ -89,5 +89,5 @@ test('real Workerd HTTP and native D1 with actual identity and economy readers; 
  const filed=await call('reporter',{action:'file',category});assert.equal(filed.status,'filed');
  assert.equal((await call('reader')).published,null);const pub=await call('editor',{action:'review'});assert.equal(pub.status,'published');
  assert.equal((await call('reader')).published.status,'published');await call('editor',{action:'review'},409);
- assert.equal((await db.prepare('SELECT count(*) n FROM pop_media_tape').first()).n,1);assert.equal((await db.prepare('SELECT count(*) n FROM pop_media_sheet').first()).n,1);
+ assert.equal((await db.prepare('SELECT count(*) n FROM pop_media_tape').first()).n,1);assert.equal((await db.prepare('SELECT count(*) n FROM pop_media_sheet').first()).n,1);assert.deepEqual((await formal.prepare('SELECT * FROM users').all()).results,[{uid:'fixture-canary'}]);assert.equal((await formal.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name LIKE 'pop_media_%'").first()).n,0);
 });
