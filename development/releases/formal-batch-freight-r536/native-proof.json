@@ -1,0 +1,40 @@
+{
+  "sourceBase": "65268b41df899c7050744105fa587412fb50ccf2",
+  "sourceCandidate": "7a1d5422f3ff3003414bea447cc471ae335034e2",
+  "actualR536": "991e4f48588aabdc5e1db60eae03dac666617339d76c9b30d50d1fde016912ef",
+  "hypotheticalLots": "e113a19bf18dea9507df26ddde5465ec809fb0194dbcd6426d4ea4ed1c38c1d4",
+  "candidate": "e75c51951a266c4869b6433b42d4a4e8987e56afc37257cb54a222684beee2b2",
+  "modules": [
+    "rescue-depot-bays-runtime.mjs",
+    "formal-household-economy.mjs",
+    "pop-c38-formal-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "worker.js",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-formal-generated-runtime.mjs",
+    "pop-formal-legacy-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs"
+  ],
+  "unitTestsPassed": 6,
+  "unitTestsTotal": 6,
+  "sourceModelSyntax": true,
+  "sourceUISyntax": true,
+  "actualIsolatedAssertions": [
+    "existing role2/4 and already-existing cross-city contract only",
+    "offer stock/cash unchanged",
+    "ordinary release and direct delivery deny offered unit",
+    "canonical paid dispatch buyer -33 supplier +30 carrier +3; actual hold decreases1, ordinary aggregate source stock preserved",
+    "delay/reroute preserve payment; material arrival +1; existing material consumption once",
+    "wrong canonical price/route/contract rollback and ordinary fallback",
+    "native existing same society_receipt CAS stale/replay exact once"
+  ],
+  "testType": "native isolated SQLite and actual existing shape contract; candidate source syntax and read-only exact hypothetical packed composition, not full signed Worker HTTP or production website acceptance",
+  "vehicleRouteVerified": false,
+  "transportEvidence": "existing-timed-freight",
+  "deployment": false,
+  "approvalRequired": true
+}
