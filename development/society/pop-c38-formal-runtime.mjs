@@ -402,12 +402,19 @@ async function attachC38HistoricalPopulationIndex(result,{worldMs,bridge}={}){
  if(!result?.readOnly||!nat(worldMs)||worldMs<result.asOfWorldMs||!bridge?.readVerifiedManifestSummary||!bridge?.lookupHistoricalAllocation)return result;
  try{
   const s=await bridge.readVerifiedManifestSummary(identityBridgeAuthority);if(!validC38AllocationSummary(s,result))return result;
-  const base={...result,historicalC38Allocation:publicSummary(s)};
+  const u=result.unifiedGeneratedAdmission,validUnified=u&&u.baselinePopulation===25000000&&u.firstRangeAdmitted===600000&&Number.isSafeInteger(u.registeredRangeTotal)&&u.registeredRangeTotal>=600000&&u.registeredRangeTotal<=25000000&&u.registeredRangeTotal===600000+u.appendRangeAdmitted;
+  const base={...result,historicalC38Allocation:{...publicSummary(s),...(validUnified?{originalSignedAdmitted:600000,registeredRangeTotal:u.registeredRangeTotal,activeRangeTotal:u.activeRangeTotal,appendRangeAdmitted:u.appendRangeAdmitted,appendMaterializationOpen:u.appendMaterializationOpen}:{} )}};
   if(!result.resident)return base;
   const r=await bridge.lookupHistoricalAllocation({formalOrdinal:result.resident.ordinal},identityBridgeAuthority);
   // Bridge returns the same verified manifest's epoch; add explicit context
   // locally, not blindly from public caller input.
-  const view=projectC38HistoricalResident(r?{...r,epochId:s.epochId,epochAt:s.epochAt}:null,result.resident,s,worldMs);
+  const row=r?{...r,epochId:s.epochId,epochAt:s.epochAt}:null;
+  const projected=validUnified&&u.resident?.ordinal===result.resident.ordinal?{...u.resident,registeredCid:u.resident.registeredCid??null}:null;
+  if(projected?.admissionSource==='append-only-tranche-v1'){
+   const view=projectC38HistoricalResident(row,projected,s,worldMs);
+   return {...base,unifiedGeneratedAdmission:{...u,resident:{...u.resident,historicalC38Identity:view,historicalC38IdentityStatus:view?'verified-historical-alias':'unverified-or-unavailable'}}};
+  }
+  const view=projectC38HistoricalResident(row,result.resident,s,worldMs);
   return {...base,resident:{...result.resident,historicalC38Identity:view,historicalC38IdentityStatus:view?'verified-historical-alias':'unverified-or-unavailable'}};
  }catch{return result}
 }
