@@ -266,7 +266,7 @@ function verifiedEntity(map,identity,scope,position){
   source:'authoritative-scene-read-projection',positionAuthority:'authoritative-scene-read',formalPresence:true,interactable:false,solid:false,city:position.city,room:'street',x,y,dir:1,step:0,
   originDistrict:identity.originDistrict,name:'登记居民 '+identity.ordinal,legalName:null,activity:position.intent==='return_home'?'返回住宅片区':'正式位置已核验',intent:position.intent??'dwell',occupationKnown:!!identity.current?.occupation,attendanceVerified:!!identity.current?.attendance,overlayRevision:identity.overlayRevision};
 }
-export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission}={},authority){
+export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission,appendScene}={},authority){
  if(authority!==formalPopSceneAuthority)return fail('regional-owner-required');
  if(!map||!observer||observer.room!=='street'||!xy(observer.position)||!N(observer.city)||observer.city>=63||!scope||!S(scope.epochId)||!N(scope.epochAt)||!N(scope.worldVersion)||scope.worldVersion<1||!N(scope.worldMs)||scope.worldMs<scope.epochAt||!N(scope.sceneRevision)||!N(scope.topologyRevision)||observer.worldMs!==scope.worldMs||observer.worldVersion!==scope.worldVersion||observer.sceneRevision!==scope.sceneRevision||!npcSceneSample(scope.worldMs))return fail('invalid-authoritative-scene-scope');
  if(!Array.isArray(visibleTiles)||visibleTiles.length>9||!visibleTiles.length)return fail('invalid-viewport');
@@ -282,18 +282,21 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
   }
  }
  const candidates=[...origins.values()].sort((a,b)=>d([a.i*width,originY(a.j)],observer.position)-d([b.i*width,originY(b.j)],observer.position)||String(a.tileKey).localeCompare(String(b.tileKey))).slice(0,FORMAL_ORIGIN_LIMIT);
- const shards=new Map(),entities=[],modelPlans=[],seen=new Set();let checked=0,missing=0,modelProjected=0,formalProjected=0;
+ const shards=new Map(),appendShards=new Map(),entities=[],modelPlans=[],seen=new Set();let checked=0,missing=0,modelProjected=0,formalProjected=0;
  try{
   if(!await sceneHead(db,scope))return fail('stale-world-scope');
   for(const origin of candidates){
    if(checked>=FORMAL_SCENE_LIMIT)break;
    if(!shards.has(origin.district)){if(shards.size>=FORMAL_DISTRICT_LIMIT)continue;shards.set(origin.district,await districtShard(db,scope,origin.district))}
-   const shard=shards.get(origin.district);if(!shard){missing++;continue}
-   for(const ordinal of chooseForTile(shard,origin,scope)){
+   const oldShard=shards.get(origin.district);if(!oldShard){missing++;continue}
+   if(!appendShards.has(origin.district))appendShards.set(origin.district,typeof appendScene?.readShard==='function'?await appendScene.readShard(db,scope,origin.district,oldShard,districts.get(origin.district),shardIntervals):null);
+   const newShard=appendShards.get(origin.district),oldCandidates=chooseForTile(oldShard,origin,scope),newCandidates=newShard?chooseForTile(newShard,origin,scope):[];
+   const combined=[];for(let i=0;i<Math.max(oldCandidates.length,newCandidates.length);i++){if(i<oldCandidates.length)combined.push([oldCandidates[i],oldShard]);if(i<newCandidates.length)combined.push([newCandidates[i],newShard])}
+   for(const [ordinal,shard] of combined){
     if(checked>=FORMAL_SCENE_LIMIT)break;if(seen.has(ordinal))continue;seen.add(ordinal);checked++;
     const q={epochId:scope.epochId,epochAt:scope.epochAt,ordinal};
-    const p=typeof readAdmission==='function'?await readAdmission(db,q,generatedAdmissionAuthority):await readGeneratedAdmission(db,q,generatedAdmissionAuthority);
-    if(!p?.formalRangeAdmitted||p.originDistrict!==origin.district||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':')||!S(p.registeredCid)||!N(p.registeredGeneration)||p.registeredGeneration<1||p.ordinal!==ordinal)continue;
+    const p=shard.append?await appendScene.readAdmission(db,q):typeof readAdmission==='function'?await readAdmission(db,q,generatedAdmissionAuthority):await readGeneratedAdmission(db,q,generatedAdmissionAuthority);
+    if(!p?.formalRangeAdmitted||shard.append&&(!p.materializationOpen||p.admissionSource!=='append-only-tranche-v1')||p.originDistrict!==origin.district||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':')||!S(p.registeredCid)||!N(p.registeredGeneration)||p.registeredGeneration<1||p.ordinal!==ordinal)continue;
     let e=null;
     if(p.materialized){
      // A real state exists; never fall back to a predicted location that may
@@ -309,7 +312,7 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
     }
    }
   }
-  if(!await sceneHead(db,scope))return fail('scene-changed-during-read');
+  if(!await sceneHead(db,scope))return fail('scene-changed-during-read');for(const shard of appendShards.values())if(shard&&!await appendScene.stillActive(db,scope,shard))return fail('scene-changed-during-read');
  }catch{return fail('scene-read-unavailable')}
  return {ok:true,source:SOURCE,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,worldMs:scope.worldMs,checkedIdentities:checked,origins:candidates.length,districtReads:shards.size,missingShards:missing,
    modelProjected,formalProjected,modelPlans,entities,writes:0,addedPopulation:0,actualEmploymentAdded:0,actualAttendancesAdded:0};

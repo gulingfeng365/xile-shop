@@ -1,0 +1,81 @@
+{
+  "base": {
+    "pop-formal-generated-runtime.mjs": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3",
+    "pop-formal-local-scene-runtime.mjs": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "worker.js": "f8c83c3f7783621f3ed03b36606ccfcdf7e538d11e77ed42d302fee2d4eea8ad",
+    "pop-c38-formal-runtime.mjs": "8893a4d5d343b579296f90384dac160fa932b21bf02b2658721e0b84672aa039",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-formal-economic-pressure-runtime.mjs": "8186c7335da2f15e727e0fe84ddc065163760ee405d828c844ea91e1dae6099f",
+    "pop-formal-motion-encounter-runtime.mjs": "fd69ebcaf25256966fa8b05d5ac790aa1cd13e7dc7a9a2a8c305df5855c1832c",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+  },
+  "target": {
+    "pop-formal-generated-runtime.mjs": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3",
+    "pop-formal-local-scene-runtime.mjs": "c4cda0b9205b287e58bf37e98864e979edc3fb17ce261760593d66ab925dcb78",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "worker.js": "56bc5ac26fe37c08c2eb7d4e1bdc56910cdb2d86c9df7ede0066cbebd22b3dcd",
+    "pop-c38-formal-runtime.mjs": "8893a4d5d343b579296f90384dac160fa932b21bf02b2658721e0b84672aa039",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-formal-economic-pressure-runtime.mjs": "8186c7335da2f15e727e0fe84ddc065163760ee405d828c844ea91e1dae6099f",
+    "pop-formal-motion-encounter-runtime.mjs": "fd69ebcaf25256966fa8b05d5ac790aa1cd13e7dc7a9a2a8c305df5855c1832c",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "pop-formal-append-scene-runtime.mjs": "4fe9cd84e3e1868cda65048c4c9d076fe78306a1518d1d95dd5c9ee7c6874e88"
+  },
+  "mainBytes": 4370492,
+  "sceneBytes": 1158389,
+  "gitBase": "0aa8bf1c13161075494194e429f5835941c84fcc",
+  "mainHook": {
+    "old": "return await M.readAuthorizedFormalLocalScene(e,t,A,n)",
+    "new": "return await M.readAuthorizedFormalLocalScene(e,t,A,n,await import(\"./pop-formal-append-scene-runtime.mjs\").then(m=>m.createAppendSceneReadRuntime(()=>XileFormalPop600k())).catch(()=>null))"
+  },
+  "sceneEdits": [
+    [
+      "async function x1(t,{map:e,observer:o,visibleTiles:n,scope:r,readPosition:A,readAdmission:s}={},i)",
+      "async function x1(t,{map:e,observer:o,visibleTiles:n,scope:r,readPosition:A,readAdmission:s,appendScene}={},i)"
+    ],
+    [
+      "),h=new Map,f=[],Y=[],p=new Set,D=0,x=0,H=0,w=0;try{",
+      "),h=new Map,appendShards=new Map,f=[],Y=[],p=new Set,D=0,x=0,H=0,w=0;try{"
+    ],
+    [
+      "let B=h.get(G.district);if(!B){x++;continue}for(let S of Q9(B,G,r)){",
+      "let oldShard=h.get(G.district);if(!oldShard){x++;continue}if(!appendShards.has(G.district))appendShards.set(G.district,typeof appendScene?.readShard==='function'?await appendScene.readShard(t,r,G.district,oldShard,R2.get(G.district),F9):null);let newShard=appendShards.get(G.district),oldCandidates=Q9(oldShard,G,r),newCandidates=newShard?Q9(newShard,G,r):[],combined=[];for(let j=0;j<Math.max(oldCandidates.length,newCandidates.length);j++){if(j<oldCandidates.length)combined.push([oldCandidates[j],oldShard]);if(j<newCandidates.length)combined.push([newCandidates[j],newShard])}for(let [S,B] of combined){"
+    ],
+    [
+      "g=typeof s==\"function\"?await s(t,m,f2):await D0(t,m,f2);if(!g?.formalRangeAdmitted||g.originDistrict!==G.district",
+      "g=B.append?await appendScene.readAdmission(t,m):typeof s==\"function\"?await s(t,m,f2):await D0(t,m,f2);if(!g?.formalRangeAdmitted||B.append&&(!g.materializationOpen||g.admissionSource!==\"append-only-tranche-v1\")||g.originDistrict!==G.district"
+    ],
+    [
+      "if(!await g0(t,r))return J4(\"scene-changed-during-read\")}catch",
+      "if(!await g0(t,r))return J4(\"scene-changed-during-read\");for(const shard of appendShards.values())if(shard&&!await appendScene.stillActive(t,r,shard))return J4(\"scene-changed-during-read\")}catch"
+    ],
+    [
+      "async function a6(t,e,o,n){",
+      "async function a6(t,e,o,n,appendScene){"
+    ],
+    [
+      "visibleTiles:y1(i,A),scope:u},D2);if(!h.ok",
+      "visibleTiles:y1(i,A),scope:u,appendScene},D2);if(!h.ok"
+    ]
+  ],
+  "testStatus": "prepared narrow lazy candidate; actual native regression pending, no formal release"
+}
