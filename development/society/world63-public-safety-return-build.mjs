@@ -15,7 +15,7 @@ const folder='development/society';
 const sha=source=>createHash('sha256').update(source).digest('hex');
 const worker='bbbb95f83ea5bbc8fb0098ec4b9631f6f4eeb3989333c01cda96fc4ef5a1c532';
 const city='69f0767df52f5932bb26df46f2ce443815aa4b8d4cd12b7082c17268e0345765';
-async function patchedSources(privacyOnly) {
+export async function patchedSources(privacyOnly=false) {
   const temp=mkdtempSync(join(tmpdir(),'g07-return-wiring-')),files=new Map();
   try {
     mkdirSync(join(temp,folder),{recursive:true});
@@ -29,22 +29,26 @@ async function patchedSources(privacyOnly) {
     return new Map([...files].map(([path,copy])=>[path,readFileSync(copy,'utf8')]));
   } finally {rmSync(temp,{recursive:true,force:true});}
 }
-export async function buildReturnCandidate(file,{privacyOnly=false,phone=false}={}) {
+export async function buildReturnCandidate(file,{privacyOnly=false,phone=false,baseline=false}={}) {
   const {build,version}=await import(process.env.ESBUILD_PACKAGE??'esbuild-service');
   if (version!=='0.28.2' || process.env.CITY_NATIONAL!=='1') throw Error('expected national esbuild 0.28.2');
-  const source=file ? readFileSync(file,'utf8') : '';
-  if (file && sha(source)!==worker) throw Error('asset Worker hash mismatch');
-  const assets=Object.fromEntries([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)]
+  const fromSource=file==='--r594-source';
+  if (baseline && (!fromSource || phone || privacyOnly)) throw Error('expected standalone source baseline');
+  const source=file && !fromSource ? readFileSync(file,'utf8') : '';
+  if (file && !fromSource && sha(source)!==worker) throw Error('asset Worker hash mismatch');
+  const assets=fromSource ? await (await import('./world63-public-safety-return-source.mjs')).returnSourceAssets()
+    : Object.fromEntries([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)]
     .map(([,name,body])=>[name,body]));
-  if (file && (!assets['/open-world.html'] || sha(gunzipSync(Buffer.from(assets['/city2d.js'],'base64')))!==city))
+  if (file && !fromSource && (!assets['/open-world.html'] || sha(gunzipSync(Buffer.from(assets['/city2d.js'],'base64')))!==city))
     throw Error('wrong city host');
+  const input=fromSource ? sha(JSON.stringify(assets)) : file ? worker : undefined;
   let phoneAssets;
   if (phone) {
-    if (!file || privacyOnly) throw Error('return phone requires R498 assets and the full return patch');
+    if (!file || privacyOnly) throw Error('return phone requires a verified client graph and the full return patch');
     const {installReturnPhone}=await import('./world63-public-safety-return-phone-build.mjs');
-    phoneAssets=await installReturnPhone(assets);
+    phoneAssets=await installReturnPhone(assets,{fromSource});
   }
-  const patched=await patchedSources(privacyOnly),seen=new Set();
+  const patched=baseline ? new Map() : await patchedSources(privacyOnly),seen=new Set();
   const plugin={name:'offline-police-return',setup(api){
     api.onLoad({filter:/\/(legal|model|presence|worker)\.mjs$/},({path})=>{
       if (!patched.has(path)) return;
@@ -59,14 +63,16 @@ export async function buildReturnCandidate(file,{privacyOnly=false,phone=false}=
     bundle:true,write:false,define:{'globalThis.process':'{"env":{"CITY_NATIONAL":"1"}}'}});
   if (seen.size!==patched.size || candidate.outputFiles.length!==1) throw Error('missing wiring');
   const code=candidate.outputFiles[0].text;
-  if (code.includes('returnReceipt')===privacyOnly || !code.includes('policeTrace') ||
+  if (baseline) {
+    if (['returnReceipt','policeTrace','privatePoliceService'].some(k=>code.includes(k))) throw Error('baseline changed');
+  } else if (code.includes('returnReceipt')===privacyOnly || !code.includes('policeTrace') ||
       !code.includes('privatePoliceService')) throw Error('missing receipt or privacy guards');
-  return {code,sha256:sha(code),assets:Object.keys(assets).length,source:file ? worker : undefined,phoneAssets};
+  return {code,sha256:sha(code),assets:Object.keys(assets).length,source:input,phoneAssets};
 }
 if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
-  const phone=process.argv[4]==='--phone';
-  if (process.argv.length!==(phone?5:4)) throw Error('expected R498_WORKER NEW_TEST_WORKER [--phone]');
-  const {code,...summary}=await buildReturnCandidate(process.argv[2],{phone});
+  const phone=process.argv[4]==='--phone',baseline=process.argv[4]==='--baseline';
+  if (process.argv.length!==(phone||baseline?5:4)) throw Error('expected --r594-source or R498_WORKER, NEW_TEST_WORKER [--phone|--baseline]');
+  const {code,...summary}=await buildReturnCandidate(process.argv[2],{phone,baseline});
   writeFileSync(process.argv[3],code,{flag:'wx',mode:0o600});
   console.log(JSON.stringify(summary));
 }

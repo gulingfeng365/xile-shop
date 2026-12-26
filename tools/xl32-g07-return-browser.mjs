@@ -39,10 +39,12 @@ const assets=new Map([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([
 if (mobile) {
   const pocket=sha(assets.get('/city2d-pocket.js')),client=sha(assets.get('/city2d.js'));
   assert.ok(assets.get('/city2d-pocket.js').includes('world63PoliceReturnReceipt'));
-  assert.ok(assets.get('/city2d.js').includes('city2d-pocket.js?v=w63owner2-r149-pr71-return-'+pocket.slice(0,12)));
+  const tag=assets.size===200?'bridge-walk':'r149-pr71';
+  assert.ok(assets.get('/city2d.js').includes('city2d-pocket.js?v=w63owner2-'+tag+'-return-'+pocket.slice(0,12)));
   assert.ok(assets.get('/open-world.html').includes('-return-'+client.slice(0,12)));
-} else assert.equal(sha(assets.get('/city2d.js')),'69f0767df52f5932bb26df46f2ce443815aa4b8d4cd12b7082c17268e0345765');
-assert.ok(source.includes('returnReceipt') && source.includes('policeTrace') && assets.size===186);
+} else if (assets.size===200) assert.equal(sha(assets.get('/city2d.js')),'6a68b96e3fcf43b67f6c99a84bfcb9ed613cd211c02ab464c6182f5e535f66a8');
+else assert.equal(sha(assets.get('/city2d.js')),'69f0767df52f5932bb26df46f2ce443815aa4b8d4cd12b7082c17268e0345765');
+assert.ok(source.includes('returnReceipt') && source.includes('policeTrace') && [186,200].includes(assets.size));
 const env=sandbox(),base=1700000000000;
 assert.equal(env.db.prepare('PRAGMA database_list').get().file,'');
 let start;
@@ -179,6 +181,58 @@ const route=async(p,name,actionName)=>{
   await p.getByRole('button',{name:actionName,exact:true}).waitFor();
   await p.waitForFunction(()=>document.querySelector('#guide').textContent!=='停下');
 };
+// R594 can legitimately report a blocked sidewalk while traffic passes
+// the scene. Use the map's own retry, then the actual on-screen joystick
+// toward the station for a short step. Never rewrite the actor or route.
+async function walkBack(p) {
+  const find=async()=>{
+    await tap(p,'找地点');
+    await p.locator('#walkTrip').tap();
+    await p.getByRole('searchbox',{name:'搜索目的地'}).fill(station.name);
+    await p.locator('[data-destination="door:'+plot+'"]').first().tap();
+  };
+  const enter=p.getByRole('button',{name:'进入'+station.name,exact:true});
+  const retry=p.getByRole('button',{name:'重新找路',exact:true});
+  const cdp=await p.context().newCDPSession(p);
+  await find();
+  const end=Date.now()+95000;
+  let blocked=0;
+  while (Date.now()<end) {
+    if (await enter.isVisible()) return;
+    if (!(await retry.isVisible())) {await delay(350);continue;}
+    const before=asOfficer();
+    await delay(1600);
+    if (!await retry.isVisible() || await enter.isVisible())continue;
+    if (blocked++%2===0) {
+      await retry.tap({timeout:1800}).catch(e=>{if(e.name!=='TimeoutError')throw e;});
+      continue;
+    }
+    if (Math.hypot(asOfficer().x-before.x,asOfficer().y-before.y)>8)continue;
+    const stick=await p.locator('#stick').boundingBox();
+    assert.ok(stick);
+    const cx=stick.x+stick.width/2,cy=stick.y+stick.height/2;
+    const [doorX,doorY]=station.entrance.approach;
+    const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',
+      {type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+    await touch('touchStart',cx,cy);
+    try {
+      // Use the surveyed approach on the public sidewalk, not the door
+      // centre line, which has planters between this scene and the station.
+      for (let step=0;step<26;step++) {
+        const [x,y]=await p.locator('#game').evaluate(el=>[+el.dataset.x,+el.dataset.y]);
+        if (Math.hypot(doorX-x,doorY-y)<10)break;
+        const dx=Math.max(-26,Math.min(26,doorX-x)),dy=Math.max(-24,Math.min(24,doorY-y));
+        await touch('touchMove',cx+dx,cy+dy);
+        await delay(120);
+      }
+    } finally {await touch('touchEnd');}
+    await delay(500);
+    if (await enter.isVisible())return;
+    if (await retry.isVisible())continue;
+    await find();
+  }
+  throw Error('Original station walking entrance did not become available');
+}
 // On the real street a nearby traffic incident can take precedence between
 // the first frame that shows the door label and the ensuing touch event.
 // Dismiss only that dialog and wait for the actual entry, never move via JS.
@@ -347,12 +401,7 @@ try{
   await command(officer,{type:'legal',op:'returnCall',number},false);
   returning=true;
   phase='return';
-  await tap(p,'找地点');
-  await p.locator('#walkTrip').tap();
-  await p.getByRole('searchbox',{name:'搜索目的地'}).fill(station.name);
-  await p.locator('[data-destination="door:'+plot+'"]').first().tap();
-  const enter=p.getByRole('button',{name:'进入'+station.name,exact:true});
-  await enter.waitFor({timeout:95000});
+  await walkBack(p);
   await p.waitForFunction(()=>document.querySelector('#guide').textContent!=='停下');
   phase='verify-door';
   await observed(()=>trace()?.atDoor && trace().samples>=2);

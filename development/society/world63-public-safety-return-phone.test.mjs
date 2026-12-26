@@ -144,22 +144,28 @@ test('opening, refresh, pausing and actor replacement never submit, navigate or 
   }
 });
 
-const prior=process.env.G07_RETURN_R498,candidate=process.env.G07_RETURN_WORKER;
-if (prior||candidate) test('exact R498 asset graph only changes the pocket phone and its two cache references',async t=>{
+const fromSource=!!process.env.G07_RETURN_BASELINE;
+const prior=process.env.G07_RETURN_BASELINE??process.env.G07_RETURN_R498,candidate=process.env.G07_RETURN_WORKER;
+if (prior||candidate) test('only the phone and its two cache references change in the pinned client graph',async t=>{
   const read=file=>readFileSync(file,'utf8');
   const sha=v=>createHash('sha256').update(v).digest('hex');
   const entries=s=>Object.fromEntries([...s.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)]
     .map(([,name,body])=>[name,body]));
   const old=read(prior),updated=read(candidate);
-  assert.equal(sha(old),'bbbb95f83ea5bbc8fb0098ec4b9631f6f4eeb3989333c01cda96fc4ef5a1c532');
+  if (fromSource) {
+    assert.equal(sha(old),'9f8808757763d879be7078c57d35ef5b26a5f80da61e6261a0df13e99970decf');
+    assert.ok(!old.includes('policeTrace')&&!old.includes('privatePoliceService'));
+    assert.ok(updated.includes('policeTrace')&&updated.includes('privatePoliceService'));
+  } else assert.equal(sha(old),'bbbb95f83ea5bbc8fb0098ec4b9631f6f4eeb3989333c01cda96fc4ef5a1c532');
   const source=entries(old),actual=entries(updated);
   const changed=Object.keys(source).filter(k=>source[k]!==actual[k]).sort();
   assert.deepEqual(changed,['/city2d-pocket.js','/city2d.js','/open-world.html']);
-  const modified={...source},summary=await installReturnPhone(modified);
+  const modified={...source},summary=await installReturnPhone(modified,{fromSource});
+  assert.equal(summary.unchanged,fromSource?197:183);
   assert.deepEqual(actual,modified);
   for (const changedFile of changed) {
     const restored={...source,[changedFile]:actual[changedFile]};
-    await assert.rejects(installReturnPhone(restored),/R498/);
+    await assert.rejects(installReturnPhone(restored,{fromSource}),fromSource?/R594/:/R498/);
   }
   const unpack=(a,k)=>gunzipSync(Buffer.from(a[k],'base64')).toString('utf8');
   for (const k of ['/city2d.js','/open-world.html'])

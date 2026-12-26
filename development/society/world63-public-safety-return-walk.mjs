@@ -40,9 +40,23 @@ function walkable(room,x,y,station) {
   const tile=map.at(x,y);
   return tile && (tile.key===0 ? 0 : tile.place?.area?.city??tile.place?.city??tile.urbanCity)===station.city;
 }
-const passable=(p,s)=>point(p) && walkable(p.room,p.x,p.y,s);
+// The original client sends Math.round(x/y). Right beside a planter a
+// legal foot at edge + 0.1 rounds to the closed metal boundary. For a
+// street segment only, test whether the *same* rounded cell contains a
+// walkable point. Never store a substitute position, enter a building,
+// or certify a door from this boundary tolerance.
+function streetSample(p,s) {
+  if (!point(p)) return null;
+  if (walkable(p.room,p.x,p.y,s)) return p;
+  if (p.room!==street || blocker(street,p.x,p.y,pilotSceneMap(),true)!=='metal') return null;
+  for (const [dx,dy] of [[0.49,0],[-0.49,0],[0,0.49],[0,-0.49]]) {
+    const x=p.x+dx,y=p.y+dy;
+    if (walkable(street,x,y,s)) return {x,y};
+  }
+  return null;
+}
 function atDoor(s,p) {
-  if (!near(s.door,p)) return false;
+  if (!near(s.door,p) || !walkable(street,p.x,p.y,s)) return false;
   // Match city2d.near: the selected station has to be the nearest entrance.
   const stops=pilotSceneMap().at(p.x,p.y)?.stops;
   if (!stops?.[s.id]) return false;
@@ -62,7 +76,7 @@ export function sameDispatch(r,v) {
 }
 export function onReturnStreet(r,p) {
   const station=policeStation(r.city);
-  return station && passable(p,station) && p.room===street &&
+  return station && p.room===street && streetSample(p,station) &&
     distance(p,r)+distance(p,station.door)<=distance(r,station.door)*1.6+1680;
 }
 function trace(r,last,spot,clock,seen,previousSeen) {
@@ -70,7 +84,8 @@ function trace(r,last,spot,clock,seen,previousSeen) {
       clock.revision!==r.revision || clock.worldMs<r.resolvedAt || clock.worldMs>r.until ||
       clock.motionMs<r.motionMs || spot.vehicle || !point(spot)) return null;
   const station=policeStation(r.city);
-  if (!station || !passable(spot,station)) return null;
+  const end=station && streetSample(spot,station);
+  if (!end) return null;
   const prior=sameDispatch(r,last) ? last : null;
   const base=prior ?? {room:street,x:r.x,y:r.y,worldMs:r.resolvedAt,motionMs:r.motionMs,samples:0,units:0};
   const dt=clock.motionMs-base.motionMs, gap=distance(base,spot);
@@ -96,14 +111,16 @@ function trace(r,last,spot,clock,seen,previousSeen) {
   // A sparse sample can turn around furniture. Check the original
   // collision-aware route within the time budget, never credit a detour
   // as actually walked and never advance to any computed waypoint.
-  if (!passable(base,station)) return null;
-  const segment=walkingConnectionDistance(base,spot,{width:outside ? pilotSceneMap().w : 840,maxNodes:600,
+  const start=streetSample(base,station);
+  if (!start) return null;
+  const segment=walkingConnectionDistance(start,end,{width:outside ? pilotSceneMap().w : 840,maxNodes:600,
     walkable:(x,y)=>walkable(spot.room,x,y,station)});
   if (!Number.isFinite(segment) || segment>max || segment>gap*1.8+24) return null;
   if (!outside) return {...next,enteredAt:base.enteredAt,streetMs:base.streetMs};
-  if (gap>=2) {
+  const credit=Math.min(gap,distance(start,end));
+  if (credit>=2) {
     next.samples++;
-    next.units+=Math.floor(gap);
+    next.units+=Math.floor(credit);
   }
   if (next.units>(clock.motionMs-r.motionMs)*speed+4) return null;
   if (atDoor(station,spot)) next.atDoor=true;

@@ -151,12 +151,16 @@ test('resolved call to signed lobby return with persistence, one private receipt
   assert.ok(atHalf.samples>=2 && !atHalf.atDoor);
   await f.post(officer,pulse());
   assert.equal((await f.state()).people[officer.id].work.offSite,false);
+  // The R594 parking owner stores its own private motion claim beside
+  // our foot trace. A local observer must see neither, even on rollback.
+  const outfits=f.env.db.prepare("UPDATE society_outfits SET detail=json_set(detail,'$.registeredMotion',json(?)) WHERE actor=?");
+  assert.equal(outfits.run(JSON.stringify({key:'private-motion',seen:atHalf.seen}),officer.id).changes,1);
   const nearby=await f.here(route[halfway-1],peer);
   assert.ok(nearby.nearby.length);
-  assert.doesNotMatch(JSON.stringify(nearby.nearby),/policeTrace|policeReturn|privatePoliceService|resolution/);
+  assert.doesNotMatch(JSON.stringify(nearby.nearby),/policeTrace|policeReturn|privatePoliceService|resolution|registeredMotion|private-motion/);
   const legacyNearby=(await oldView(peer,route[halfway-1],'/presence')).nearby;
   assert.ok(legacyNearby.length);
-  assert.doesNotMatch(JSON.stringify(legacyNearby),/policeTrace|policeReturn|privatePoliceService|resolution/);
+  assert.doesNotMatch(JSON.stringify(legacyNearby),/policeTrace|policeReturn|privatePoliceService|resolution|registeredMotion|private-motion/);
   // Explicit leave + reopened SQLite. Waiting off-line is not motion.
   await f.here({leave:true});
   f.restart();
@@ -318,6 +322,29 @@ test('the actual 390px player detour around the bus sign is valid but missing mo
   assert.equal(sample(ground,14000,4),null);
   assert.equal(sample(ground,18000),null);
   assert.equal(sample(ground,13200).enteredAt,base+19800);
+});
+
+test('R594 rounded metal edge keeps a valid street return, never grants a door or crosses the obstacle',options,()=>{
+  const gate=policeStation(13).door;
+  const origin=street(gate.x+277,gate.y+2);
+  const row={policeReturn:JSON.stringify({...origin,city:13,number:5,resolvedAt:base,
+    revision:3,motionMs:0,until:base+1800000})};
+  const sample=(dx,dy,dt)=>observePoliceReturn(row,street(gate.x+dx,gate.y+dy),
+    {worldMs:base+dt*1.5,motionMs:dt,revision:3,paused:false,protocol:'world63-dual-phase-v1'},base+dt);
+  const edge=sample(259,2,1200);
+  assert.equal(edge.x,gate.x+259);
+  assert.equal(edge.y,gate.y+2);
+  assert.equal(edge.atDoor,undefined);
+  assert.equal(edge.units,17);
+  row.policeTrace=JSON.stringify(edge);
+  row.seen=base+1200;
+  assert.equal(sample(258,2,1800),null,'one more unit is inside the metal obstacle');
+  assert.equal(sample(176,2,1300),null,'no time to walk around the planter');
+  const side=sample(259,14,2300);
+  assert.equal(side.samples,2);
+  row.policeTrace=JSON.stringify(side);
+  row.seen=base+2300;
+  assert.equal(sample(228,14,3200)?.samples,3);
 });
 
 test('an old account can return after the caller makes another report, never backfill an old closure',options,async t=>{
