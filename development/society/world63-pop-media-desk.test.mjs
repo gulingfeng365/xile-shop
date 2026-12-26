@@ -97,3 +97,17 @@ test('exact-path gateway uses separate server-role allowlist, origin and bounded
  assert.equal((await post({action:'review'})).status,403);
  uid='outside';assert.equal((await post({action:'review'})).status,404);
 });
+
+test('unified panel transport admits the server-projected role, translates choices, never sends roles or actors',async()=>{
+ const {connectMediaPanel}=await import('./world63-pop-media-panel.mjs'),e=env();e.walk(0);e.walk(1);const desk=e.open();
+ let role='reporter';const calls=[];
+ async function fetcher(url,init){
+  assert.equal(url,'/api/world/world63/pop-multi-service/media');assert.equal(init.credentials,'same-origin');assert.equal(init.headers['X-Xile-Map-Mode'],'national-63');
+  const input=init.body?JSON.parse(init.body):null;calls.push(input);
+  let view=input?(input.action==='listen'?await desk.source():input.action==='file'?await desk.file(input.choice):await desk.review()):{ok:true,formal:false,published:await desk.latest()};
+  return Response.json({ok:true,formal:false,synthetic:true,profession:'media',role,view},{status:view.ok?200:409})
+ }
+ const reporter=await connectMediaPanel(fetcher);assert.equal(reporter.role,'reporter');assert.equal(reporter.review,undefined);
+ assert.equal(await reporter.latest(),null);assert.ok((await reporter.source()).ok);assert.equal((await reporter.file(e.want())).status,'filed');assert.deepEqual(calls.at(-1),{action:'file',choice:e.want()});
+ assert.equal(await reporter.latest(),null);role='editor';const editor=await connectMediaPanel(fetcher);assert.equal(editor.source,undefined);assert.equal((await editor.review()).status,'published');role='reader';const reader=await connectMediaPanel(fetcher);assert.equal(reader.review,undefined);assert.equal(reader.file,undefined);assert.equal((await reader.latest()).status,'published');
+});
