@@ -70,7 +70,11 @@ function resolve(map, id) {
   if (fixed && (lot.city !== +fixed[1] || lot.sector !== +fixed[2] || lot.use !== industries[lot.sector].use ||
       !civicWorksite(map,{city, sector:lot.sector, plotId:id, floor:1}))) return null;
   if (fire && (lot.branch !== 2 || lot.city !== +fire[1] || lot.use !== 'civic')) return null;
-  if (firm && (lot.city !== +firm[1] || tile.area !== towns[lot.city] || !Number.isSafeInteger(lot.firm) ||
+  // prepareRoad labels a spine by street and crossing rather than town.
+  const spine = tile.network?.spine;
+  const area = spine ? spine.name+(tile.avenue?' × '+tile.avenue.road:'') : towns[lot.city];
+  if (firm && (lot.city !== +firm[1] || tile.area !== area ||
+      (spine && (spine.city!==city || spine.i!==ref.i)) || !Number.isSafeInteger(lot.firm) ||
       lot.firm < 0 || lot.id !== tile.key*4+ref.slot || lot.closed !== false ||
       !industries[lot.sector] || lot.use !== industries[lot.sector].use)) return null;
   if (type === 'academy' && (lot.schoolIndex !== ref.index || lot.name !== ref.name || lot.use !== 'education')) return null;
@@ -91,9 +95,10 @@ export function workplaceSpace(map, plotId, floor=1) {
   if (!r) return null;
   const {lot,city,type} = r;
   const academic = type === 'school' || type === 'academy';
-  // Intersect actual floors with the stairs implemented by enterFloor.
+  // enterFloor exposes a duty room above every registered firm and an
+  // office at height >=140. Painted facade levels can be one storey lower.
   // In particular, a high facade alone doesn't add a fourth work floor.
-  const top = academic ? 3 : Math.min(lot.levels ?? (type === 'fire' ? 2 : 1), lot.sector != null && lot.h >= 140 ? 3 : 2);
+  const top = academic ? 3 : type === 'firm' ? (lot.h >= 140 ? 3 : 2) : Math.min(lot.levels ?? (type === 'fire' ? 2 : 1), lot.sector != null && lot.h >= 140 ? 3 : 2);
   if (lot.closed || lot.site || !Number.isSafeInteger(top) || floor > top) return null;
   const access = type === 'development' && workplaceDoorApproach(map,plotId);
   const entrance = type !== 'development' ? streetEntry(map,r) : access &&
