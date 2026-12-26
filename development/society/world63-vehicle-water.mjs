@@ -27,6 +27,10 @@ export function waterIncidentAction(s,p,a,spot,check,world){
  check(model&&natural(s.now)&&natural(car.condition)&&car.condition<=100&&a.revision===(prior?.revision??0),'车辆涉水状态已变化，请刷新');
  world??=map??=expand(region(simulate(0)),0,()=>{});
  const store=(next,loss)=>{car.condition=Math.max(0,car.condition-loss);car.waterIncident={...next,revision:(prior?.revision??0)+1,at:s.now};return car.waterIncident};
+ if(a.op==='departRecovered'){
+  check(prior?.stage==='cleared'&&prior.recoveryDeparturePending===true&&prior.repairedAt!=null&&car.condition===100&&spot?.room==='street'&&!!spot.vehicle&&spot.style===fleet[car.model][4]&&same(spot,prior.pose,3)&&Math.abs(turn(Number(spot.angle),prior.pose.angle))<=.12&&waterHullClear(world,model,prior.pose.x,prior.pose.y,prior.pose.angle),'请从实际已修复的车辆接收位置出发');
+  store({...prior,recoveryDeparturePending:false},0);return '车辆已完成原有维修并从实际接收位置出发'
+ }
  if(a.op==='requestRescue'){
   check(old&&old.stage!=='rescue-requested'&&spot?.room==='street'&&!spot.vehicle&&
     same(spot,old.entry,180)&&!driveWater(world.at(spot.x,spot.y),spot.x,spot.y),'请先离车并到入水点干岸附近申请救援');
