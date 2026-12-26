@@ -1427,7 +1427,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(!command){
      const now=performance.now();
      if(issuedGearEpoch===ownerLease.epoch()&&!document.hidden){
-      ownerEquipmentLastRead=now;ownerEquipSeen=ownerLease.observe(result,issuedGearEpoch)
+      ownerEquipmentLastRead=now;ownerEquipSeen=ownerLease.observe(result,issuedGearEpoch,requestAt)
      }
     }else ownerLease.identity(result.me,result.paused);
    }
@@ -1541,7 +1541,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   read:()=>sync()});
  function refreshOwnerEquipment(force=false){
   if(!world63OwnerPlay||!force&&performance.now()-ownerEquipmentLastRead<10_000)return Promise.resolve(null);
-  return ownerEquipmentRead.request();
+  return ownerEquipmentRead.request(ownerLease.epoch());
  }
  const ownerForeground=createOwnerEquipmentForeground({lease:ownerLease,hidden:()=>document.hidden,
   read:()=>fetch(endpoint,{cache:'no-store',credentials:'same-origin',headers:{'X-Xile-Map-Mode':'national-63'}}),
