@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {expressLines,railConnections,confirmedContinuation} from '../site/city2d-rail-express.js';
 import {fixture,command} from './xl32-fixture.mjs';
 
+import {expressDeparture} from '../site/city2d-rail-timetable.js';
+const scheduled=process.argv.includes('--timetable');
 const stations=[...new Set(expressLines.flatMap(s=>s.path))];
 assert.equal(stations.length,25,'run in the --network candidate');
 const rail=(op,fields)=>command(op,{type:'railLife',...fields});
@@ -11,21 +13,31 @@ let pairs=0,connections=0,segments=0;
 for(const origin of stations){
  const routes=railConnections(origin);
  assert.equal(routes.size,24);
- const {db,req,clock,gate,env}=await fixture();
- env.XL32_RAIL='isolated-v1';
- try{
-  for(const [terminal,plan] of routes){
-   let at=origin;
+ // Each OD case is independent. A single traveller riding every route
+ // accumulates hours of simulated life and triggers the protected life-state guard.
+ for(const [terminal,plan] of routes){
+  const {db,req,clock,gate,env}=await fixture();
+  env.XL32_RAIL=scheduled?'timetable-v1':'isolated-v1';
+  try{
+   let at=origin,waiting=0;
    const start=clock.motionMs;
    for(const ride of plan.rides){
     const {legs}=ride;
     assert.equal(ride.origin,at);
+    const train=scheduled&&expressDeparture(ride.service,at,clock.motionMs);
+    if(scheduled){
+     assert.ok(train);
+     waiting+=train.depart-clock.motionMs;
+     const delta=Math.max(0,train.opens-clock.motionMs);
+     clock.motionMs+=delta;clock.worldMs+=Math.round(delta*clock.rate);
+    }
     gate(at);
     const board=rail('board',{from:at,to:legs[0].to,line:legs[0].line.name,
-      ...(legs.length>1?{service:ride.service,terminal:ride.terminal}:{})});
+      ...(train?{departureId:train.id}:{}),
+      ...(scheduled||legs.length>1?{service:ride.service,terminal:ride.terminal}:{})});
     let r=await req(board);
     assert.equal(r.status,200,origin+' '+terminal+' '+r.error);
-    const depart=clock.motionMs;
+    const depart=train?train.depart:clock.motionMs;
     for(const leg of legs){
      const j=r.me.railJourney;
      assert.equal(j.line,leg.line.name);
@@ -52,11 +64,11 @@ for(const origin of stations){
     assert.equal(at,ride.terminal);
    }
    assert.equal(at,terminal);
-   assert.equal(clock.motionMs-start,plan.duration);
+   assert.equal(clock.motionMs-start,plan.duration+waiting);
    pairs++;connections+=plan.rides.length-1;
-  }
-  console.log(JSON.stringify({origin,pairs,connections,segments}));
- }finally{db.close()}
+  }finally{db.close()}
+ }
+ console.log(JSON.stringify({origin,pairs,connections,segments}));
 }
 assert.equal(pairs,600);assert.equal(connections,306);
 console.log('PASS',{pairs,connections,segments});

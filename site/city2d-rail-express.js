@@ -12,11 +12,11 @@ export const expressLines=spines.flatMap(({forward,reverse,cities})=>{
 });
 export const expressStops=Object.freeze(expressLines[0]?.path??[]);
 export const dwellMs=9000;
-export function expressOptions(origin){
+export function expressOptions(origin,includeAdjacent=false){
  return expressLines.flatMap(({forward,reverse,path})=>{
   const i=path.indexOf(origin);
   if(i<0)return [];
-  return path.flatMap((terminal,j)=>Math.abs(i-j)>1?[expressPlan(origin,terminal,i<j?forward:reverse)]:[]);
+  return path.flatMap((terminal,j)=>Math.abs(i-j)>(includeAdjacent?0:1)?[expressPlan(origin,terminal,i<j?forward:reverse)]:[]);
  });
 }
 export function expressPlan(origin,terminal,service){
@@ -50,7 +50,7 @@ export function expressJourney(journey,generation){
 export function confirmedContinuation(previous,me){
  const old=expressJourney(previous,me?.generation),current=expressJourney(me?.railJourney,me?.generation);
  return !!old?.next&&current?.run===old.run&&current.index===old.index+1&&current.start===old.start&&
-  current.origin===old.origin&&current.service===old.service&&current.terminal===old.terminal&&me.railHistory?.[0]?.id===previous.id;
+  previous.express.departureId===me.railJourney.express.departureId&&current.origin===old.origin&&current.service===old.service&&current.terminal===old.terminal&&me.railHistory?.[0]?.id===previous.id;
 }
 
 // Minimize changes first, then total scheduled time. A path describes

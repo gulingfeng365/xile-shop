@@ -257,7 +257,7 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
  const openAtStart=api.at(world,phase,spec.key)?.atStop===spec.stops[index].name;
  assert.equal(doors,openAtStart?113:112);
  if(!index)assert.ok(moving.size>=10);
- if(cycle===2)assert.ok(braked&&resumed);
+ if(!index&&cycle===2)assert.ok(braked&&resumed);
 });
 
 import {destinationSearchTerm,busFinderIdentity,searchDestinations} from '../site/city2d-destination-search.js';

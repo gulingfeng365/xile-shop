@@ -1,0 +1,47 @@
+import {expressLines,expressPlan,dwellMs} from './city2d-rail-express.js';
+
+// Optional sandbox timetable. The three services share the double-track
+// G102 section. Offset passage there, not departure from unrelated termini.
+// Longest section G156 takes 130 s plus 9 s dwell. Leave margin.
+export const headwayMs=150000;
+const slots=new Map();
+for(const [index,{forward,reverse,path}] of expressLines.entries()){
+ for(const service of [forward,reverse]){
+  const stops=service===forward?path:[...path].reverse();
+  const full=expressPlan(stops[0],stops.at(-1),service);
+  const shared=full.legs.find(l=>l.line.name==='G102');
+  if(!shared)continue;
+  const offset=((index*(headwayMs/3)-shared.depart)%headwayMs+headwayMs)%headwayMs;
+  slots.set(service,{offset,full});
+ }
+}
+export function expressDeparture(service,origin,now){
+ if(!Number.isFinite(now)||now<0)return null;
+ const slot=slots.get(service);
+ const leg=slot?.full.legs.find(l=>l.from===origin);
+ if(!leg)return null;
+ const first=slot.offset+leg.depart;
+ const cycle=Math.max(0,Math.floor((now-first)/headwayMs)+1);
+ const depart=first+cycle*headwayMs;
+ const start=depart-leg.depart;
+ if(!Number.isSafeInteger(start+slot.full.duration))return null;
+ return {id:service+'@'+start,service,origin,depart,start,opens:depart-dwellMs,boarding:now>=depart-dwellMs};
+}
+
+// No auto-boarding. Recheck the same run when the user clicks the button.
+export function showExpressGate(button,plan,clock){
+ const label=button.textContent;
+ let shown;
+ function tick(){
+  if(!button.isConnected||!button.closest('dialog')?.open)return;
+  const now=clock(),run=expressDeparture(plan.service,plan.origin,now);
+  const remaining=run&&Math.ceil(((run.boarding?run.depart:run.opens)-now)/1000);
+  shown=run?.boarding?run.id:null;
+  button.disabled=!shown;
+  button.textContent=!run?'等待铁路时钟':shown?label+' · '+remaining+' 秒后关门':
+    plan.service+' · '+remaining+' 秒后检票';
+  setTimeout(tick,250);
+ }
+ tick();
+ return ()=>shown;
+}

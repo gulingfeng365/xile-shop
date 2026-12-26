@@ -9,7 +9,9 @@ const network=process.argv.includes('--network');
 if(network)assert.equal(expressLines.length,3);
 assert.ok(Number.isSafeInteger(duration)&&duration>0&&duration<=10800);
 const {req,db,env,gate,clock}=await fixture();
-env.XL32_RAIL='isolated-v1';
+const scheduled=process.argv.includes('--timetable');
+import {expressDeparture} from '../site/city2d-rail-timetable.js';
+env.XL32_RAIL=scheduled?'timetable-v1':'isolated-v1';
 const start=performance.now(),base=clock.motionMs,world=clock.worldMs;
 const elapsed=()=>Math.floor(performance.now()-start);
 const send=async a=>{
@@ -27,14 +29,23 @@ try{
   const {path:stops,forward,reverse}=expressLines[network?[1,2,0][Math.floor(runs/2)%3]:0];
   const path=runs%2?[...stops].reverse():stops;
   const plan=expressPlan(path[0],path.at(-1),runs%2?reverse:forward),first=plan.legs[0];
+  const train=scheduled&&expressDeparture(plan.service,plan.origin,base+elapsed()+1000);
+  if(train){
+   const delay=train.opens-base-elapsed();
+   if(delay>0)await wait(Math.min(delay+100,duration*1000-elapsed()));
+   if(elapsed()>=duration*1000)break;
+  }
   gate(plan.origin);
-  let r=await send(rail('board',{from:first.from,to:first.to,line:first.line.name,terminal:plan.terminal,service:plan.service}));
+  let r=await send(rail('board',{from:first.from,to:first.to,line:first.line.name,terminal:plan.terminal,service:plan.service,...(train?{departureId:train.id}:{})}));
+  if(train)assert.equal(r.me.railJourney.departMotion,train.depart);
   for(const [i,leg] of plan.legs.entries()){
    const j=r.me.railJourney;
    assert.equal(expressJourney(j,2).index,i);
    const due=Math.min(duration*1000,j.arriveMotion-base);
-   while(elapsed()<due){
-    await wait(Math.min(5000,due-elapsed()));
+   // The response can cross the deadline after sampling the request clock.
+   // Re-read until the actual sampled timestamp has reached the boundary.
+   while(clock.motionMs<base+due){
+    await wait(Math.max(0,Math.min(5000,due-elapsed())));
     const saved=await send();reads++;
     assert.equal(saved.me.railJourney.id,j.id);
     assert.equal(saved.balance,30);

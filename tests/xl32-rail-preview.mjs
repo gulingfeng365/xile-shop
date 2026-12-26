@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {fixture,command} from './xl32-fixture.mjs';
 import {expressStops} from '../site/city2d-rail-express.js';
 const {req,clock,env,gate,db}=await fixture();
-env.XL32_RAIL='isolated-v1';
+const scheduled=process.argv.includes('--timetable');
+env.XL32_RAIL=scheduled?'timetable-v1':'isolated-v1';
 const start=performance.now(),epoch=clock.motionMs,world=clock.worldMs;
 let station=expressStops[0];
 const html=`<!doctype html><html data-nation="63" lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>跨城高铁联调</title>
@@ -27,7 +28,7 @@ async function sync(a){
  return result;
 }
 await sync();
-const open=transport({formalVehicles:true,enforcePlatforms:true,expressEnabled:()=>true,clock,railLife:sync,railRecord:()=>data.me,
+const open=transport({formalVehicles:true,enforcePlatforms:true,expressEnabled:()=>true,expressScheduled:()=>${scheduled},clock,railLife:sync,railRecord:()=>data.me,
  streetBus:{serves:()=>false,services:()=>[]},garage:()=>({}),atTransitStop:s=>s?.name===data.station,
  position:()=>[0,0],passenger:()=>Object.assign(()=>{},{view(){}}),track:()=>{},arrive:s=>status.textContent='已下车 · '+s.name});
 enter.onclick=()=>open(stops.get(data.station),'高铁');

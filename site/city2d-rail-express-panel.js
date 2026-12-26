@@ -2,8 +2,8 @@ import {expressOptions,railConnections} from './city2d-rail-express.js';
 
 // Show through options separately from the existing point-to-point buttons.
 // Booking is always a second, explicit action at the original physical gate.
-export function expressPicker(host,from,choose,ticket){
- const plans=expressOptions(from);
+export function expressPicker(host,from,choose,ticket,scheduled=false){
+ const plans=expressOptions(from,scheduled);
  if(!plans.length)return;
  const form=document.createElement('section'),label=document.createElement('label');
  const select=document.createElement('select'),detail=document.createElement('p'),button=document.createElement('button');
@@ -24,10 +24,10 @@ export function expressPicker(host,from,choose,ticket){
  button.type='button';
  button.onclick=()=>choose(selected());
  select.onchange=update;update();
- label.append(select);form.append(label,detail,button);host.append(form);transferGuide(host,from);
+ label.append(select);form.append(label,detail,button);host.append(form);transferGuide(host,from,scheduled);
 }
 
-function transferGuide(host,from){
+function transferGuide(host,from,scheduled){
  const indirect=[...railConnections(from).values()].filter(p=>p.rides.length>1);
  if(!indirect.length)return;
  const box=document.createElement('details'),title=document.createElement('summary');
@@ -45,7 +45,7 @@ function transferGuide(host,from){
   const {rides,duration}=indirect[select.selectedIndex];
   for(const [i,ride] of rides.entries()){
    const row=document.createElement('li');
-   const code=ride.legs.length===1?ride.legs[0].line.name:ride.service;
+   const code=!scheduled&&ride.legs.length===1?ride.legs[0].line.name:ride.service;
    row.textContent=(i?'在 '+ride.origin+' 重新检票，':'从 '+ride.origin+' 出发，')+'乘 '+code+' 到 '+ride.terminal;
    steps.append(row);
   }
