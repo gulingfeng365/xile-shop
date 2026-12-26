@@ -73,6 +73,19 @@ export async function fetchHomeInterior(binding,ordinary,fetcher=fetch){
  if(!data)throw new Error('住宅房间、租约或布局不匹配');
  return data
 }
+function paintTelevision(c,item,time){
+ const [x,y,w,h]=rect(item);
+ c.save();c.translate(x+w/2,y+h/2);c.rotate(item.r*Math.PI/2);c.translate(-26,-8);
+ c.beginPath();c.rect(5,-5,42,11);c.clip();
+ c.fillStyle='#90cee1';c.fillRect(5,-5,42,11);
+ c.fillStyle='#fff6b6';c.beginPath();c.arc(37,-2,3,0,Math.PI*2);c.fill();
+ for(const [color,speed,base] of [['#57839c',120,1],['#27586b',60,4]]){
+  c.fillStyle=color;c.beginPath();c.moveTo(5,6);
+  for(let u=5;u<=47;u+=2)c.lineTo(u,base+Math.sin((u+time/speed)*.31)*1.7);
+  c.lineTo(47,6);c.fill()
+ }
+ c.restore()
+}
 export function homeInterior(snapshot,ordinary){
  const art=document.createElement('canvas');art.width=840;art.height=560;
  const ctx=art.getContext('2d'),{plan}=snapshot,places=usableHome(plan,ordinary).stops;
@@ -84,26 +97,54 @@ export function homeInterior(snapshot,ordinary){
  }
  paintHome(ctx,plan);
  let active=null,stationary=null;
- return {art,stops,snapshot,canWalk:(x,y)=>walk(plan,x,y),near(x,y){
+ const watered=new Map();
+ function near(x,y){
+  if(!walk(plan,x,y))return;
   // Stops are assigned unique reachable feet. For a confirmed home choose
   // the nearest of them, not the first key in the shared interaction radius.
   let key,best=29;
   for(const [id,[u,v]] of Object.entries(stops)){
    const gap=Math.hypot(u-x,v-y);
-   if(gap<best){key=id;best=gap}
+   if(gap<best&&Array.from({length:Math.max(1,Math.ceil(gap/2))},(_,i)=>{const f=(i+1)/Math.max(1,Math.ceil(gap/2));return walk(plan,x+(u-x)*f,y+(v-y)*f)}).every(Boolean)){key=id;best=gap}
   }
   return key
- },use(key,x,y){
-  const item=items.get(key);if(!item)return;
+ }
+ function still(x,y){
+  if(active&&(x!==stationary[0]||y!==stationary[1])){active=null;stationary=null}
+  return active
+ }
+ return {art,stops,snapshot,canWalk:(x,y)=>walk(plan,x,y),near,
+ seated(x,y){return !!still(x,y)&&['chair','sofa'].includes(active.kind)},
+ use(key,x,y){
+  const item=items.get(key);if(!item||near(x,y)!==key)return;
   if(item.kind==='lamp'){
    if(off.has(item.id))off.delete(item.id);else off.add(item.id);
    paintHome(ctx,plan,off);return off.has(item.id)?'关灯了':'开灯了'
   }
+  if(item.kind==='plant'){
+   if(watered.has(item.id))return '这盆花已经浇过水了';
+   watered.set(item.id,{item,start:performance.now()});return '浇好水了，花开了'
+  }
   if(active===item){active=null;stationary=null;return '结束使用'}
   active=item;stationary=[x,y];return actions[item.kind]+' · 移动可结束'
- },drawUse(c,x,y){
-  if(!active)return;
-  if(x!==stationary[0]||y!==stationary[1]){active=null;stationary=null;return}
+ },drawUse(c,x,y,time=performance.now()){
+  for(const {item,start} of watered.values()){
+   const [u,v]=rect(item),elapsed=time-start;
+   c.save();c.translate(u+12,v+7);
+   if(elapsed<1100){
+    c.fillStyle='#73cddf';
+    for(let i=0;i<4;i++)c.fillRect(i*5-8,(elapsed/26+i*6)%22-24,3,5)
+   }else{
+    c.fillStyle='#ffb6bb';
+    for(let i=0;i<5;i++){
+     c.rotate(Math.PI*.4);c.beginPath();c.arc(4,0,3,0,Math.PI*2);c.fill()
+    }
+    c.fillStyle='#ffdf7a';c.beginPath();c.arc(0,0,3,0,Math.PI*2);c.fill()
+   }
+   c.restore()
+  }
+  if(!still(x,y))return;
+  if(active.kind==='tv')paintTelevision(c,active,time);
   const [u,v,w]=rect(active);c.save();c.fillStyle='#19463e';c.textAlign='center';
   c.font='bold 15px sans-serif';c.fillText(actions[active.kind]+'中',u+w/2,v-18);c.restore()
  }}

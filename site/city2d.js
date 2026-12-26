@@ -3041,7 +3041,8 @@ function draw(t){
    const facing=aimFace|| (shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1);
    if(armory.aimAngle)canvas.dataset.aimAngle=String(armory.aimAngle()??'');
    const [u,v,bounce]=paintOffset({x,y},ownHit);
-   const seated=!bounce&&!item&&!!benchPosture.active(benchScope(),x,y,benchOnFoot());
+   const seated=!bounce&&!item&&(!!benchPosture.active(benchScope(),x,y,benchOnFoot())||
+    !!officialHomeBuild&&officialHomeBuild.room===room&&officialHomeBuild.view.seated(x,y));
    const pose=data?.me?.combatKnockdown?{downed:true}:seated?{seated:true}:bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
    figure(ctx,u,v-(!seated&&!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
     ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
