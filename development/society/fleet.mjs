@@ -112,7 +112,7 @@ function uniqueInstance(s,id,except,check){
  for(const item of savedPlateRows(s))if(item!==except)check(item.vehicleInstanceId!==id,'车辆实例编号重复，暂不办理');
  return id;
 }
-export function fleetAct(s,p,a,check,log,issueInstances=false){
+export function fleetAct(s,p,a,check,log,issueInstances=false,spot=null){
  const {caravan:car,ride}=p;
  const authorize=model=>check(permitted(model,p,s.firms[p.firm]),'当前身份无权购买、租借或运营该特种车辆');
  if(a.type==='buyUsed'){
@@ -163,7 +163,10 @@ export function fleetAct(s,p,a,check,log,issueInstances=false){
   return [-charge,model[0]+(renting?' 日租成功 · ':' 购车上牌成功 · ')+p.caravan.plate]
  }
  check(car,'请先购车或租车');
- if(['returnCar','sellCar','serviceCar','acceptRide'].includes(a.type))check(!wetVehicle(car),'车辆仍在水域，须等实际救援处理，不能直接转让、退租、保养或营运');
+ if(['returnCar','sellCar','serviceCar','acceptRide'].includes(a.type)&&wetVehicle(car)){
+  const w=car.waterIncident;
+  check(['returnCar','serviceCar'].includes(a.type)&&Number.isSafeInteger(w.depotRecoveredAt)&&w.recoveryDepot&&w.pose&&spot?.room==='street'&&!spot.vehicle&&Math.hypot(spot.x-w.pose.x,spot.y-w.pose.y)<=120,'车辆未真实回库或本人尚未到接收车位，不能办理退租、保养、营运或转让');
+ }
  const rental=!!car.rentedUntil;
  if(a.type==='returnCar'){
   check(rental&&!ride&&car.plate===a.plate,'请先结清本车订单');
@@ -204,6 +207,7 @@ export function fleetAct(s,p,a,check,log,issueInstances=false){
   const price=quoteCar(car.model).service;
   check(a.plate===car.plate&&price===a.price,'保养报价已更新');
   workshop.stock--;workshop.cash+=price;car.condition=100;
+  if(wetVehicle(car)&&car.waterIncident.depotRecoveredAt!=null){const w=car.waterIncident;car.waterIncident={...w,stage:'cleared',dispatch:null,repairedAt:s.now,recoveryDeparturePending:true,revision:w.revision+1}}
   return [-price,'车辆保养完成']
  }
  if(a.type==='acceptRide'){

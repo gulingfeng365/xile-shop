@@ -1751,6 +1751,8 @@ function update(dt){
     const control=world63OwnerPlay?streetInput(down,a,b):null;
     const moving=control?control.strength>0:a||b;
     const braking=brakePointer!==null||down.has('Space')||control?.brake||performance.now()<brakeUntil;
+    const recovered=society?.tradeSnapshot()?.me?.caravan?.waterIncident;
+    if(world63OwnerPlay&&drivingRegistered&&recovered?.recoveryDeparturePending===true){throttle=0;if(moving&&!braking&&!waterCommandPending)void submitVehicleWater('departRecovered',{x:Math.round(x),y:Math.round(y),angle:bodyYaw});return}
     if(world63OwnerPlay&&drivingRegistered&&(waterCommandPending||currentWetVehicle())){
      const wet=currentWetVehicle();throttle=0;
      const label=wet?.stage==='wading'?'涉水 · 低速':wet?.stage==='rescue-requested'?'待救援 · 发动机停机':'车辆进水 · 已熄火';
@@ -5481,7 +5483,9 @@ function projectRegisteredParking(record){
  const scope=society?.visualReturnScope();
  if(!record||!world||drivingRegistered||!scope)return null;
  const wet=currentWetVehicle();
- if(wet?.pose){registeredParked={...record,scope,spot:{x:wet.pose.x,y:wet.pose.y,heading:wet.pose.angle},water:wet.stage};return registeredParked}
+ const repaired=society?.tradeSnapshot()?.me?.caravan?.waterIncident;
+ const stored=wet??(repaired?.recoveryDeparturePending===true?repaired:null);
+ if(stored?.pose){registeredParked={...record,scope,spot:{x:stored.pose.x,y:stored.pose.y,heading:stored.pose.angle},water:stored.stage};return registeredParked}
  if(registeredParked?.key!==record.key||registeredParked.scope!==scope){
   const parked=parkedLocations.get(scope,record.key);
   const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);

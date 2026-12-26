@@ -119,6 +119,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     }
     let at,peers;
     if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+    if(['returnCar','serviceCar'].includes(command.type)&&s.people[user]?.caravan?.waterIncident?.depotRecoveredAt!=null)at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,walkingPresenceSince()).first();
     if(command.type==='highwayJourney')at=await query("SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.angle') AS heading FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?",user,Date.now()-5000).first();
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
     if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){
