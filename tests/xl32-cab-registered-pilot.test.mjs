@@ -7,7 +7,7 @@ const check=(ok,message)=>{if(!ok)throw Error(message||'not allowed')};
 function setup(){
  const people={a:{cid:'role-a',generation:2},b:{cid:'role-b',generation:1}};
  const car={id,mode:'出租车',city:0,ownerKind:'enterprise',operatorId:'pilot-operator',licensed:true,serviceStatus:'active',stopIndex:1,seats:4};
- const s={people,treasury:0,trafficOrders:[],assemblies:[],cabFleetPilot:{scope:'isolated-cab-pilot-v1',vehicles:[car]}};
+ const s={people,firms:[],works:[],development:{},treasury:0,trafficOrders:[],assemblies:[],cabFleetPilot:{scope:'isolated-cab-pilot-v1',vehicles:[car]}};
  const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:33000000000,worldMs:1700000000000,paused:false,rate:1.5};
  const at=(actor,op,fields={},index=0)=>cabAction(s,people[actor],{op,generation:people[actor].generation,request:crypto.randomUUID(),...fields},check,{room:'street',...cabLegs[index].point,vehicle:0},clock,actor);
  const call=(actor='a',index=0)=>at(actor,'call',{mode:'出租车',from:cabLegs[index].name,to:cabLegs[1-index].name},index);

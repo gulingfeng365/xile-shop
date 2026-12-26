@@ -2,6 +2,7 @@
 // vehicle creation, formal account allocation or pricing-policy change.
 import {cabLegs} from '../../site/city2d-cab-route.js';
 import {cabMayEnter,dispatchCab,cabFareConfirmed} from '../../site/city2d-cab-dispatch.js';
+import {pilotCabRoadWorld,proveCabCorridor} from '../../site/city2d-cab-road-proof.js';
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 const fares=new Map([['出租车',6],['网约车',8]]);
 const near=(spot,{point})=>spot?.room==='street'&&Math.hypot(spot.x-point.x,spot.y-point.y)<29&&(spot.vehicle===undefined||spot.vehicle===0);
@@ -70,6 +71,7 @@ export function cabAction(s,p,a,check,spot,clock,actor){
   const index=cabLegs.findIndex(l=>l.name===a.from);
   check(index>=0&&cabLegs[1-index].name===a.to&&fares.has(a.mode),'未运营路线');
   check(near(spot,cabLegs[index]),'请到指定候车点');
+  check(proveCabCorridor(pilotCabRoadWorld(s)),'已勘察的接驳道路暂不可用');
   const plans=new Map(),order={id:a.request,mode:a.mode,city:0,from:a.from,to:a.to};
   const ridePlan=tripPlan(s,cabLegs[index],clock);check(ridePlan,'乘车道路暂不可用');
   const cars=rows.filter(c=>eligible(c,a.mode)&&!c.reservation&&!c.reposition).map(c=>{
@@ -99,6 +101,7 @@ export function cabAction(s,p,a,check,spot,clock,actor){
   check(q.state==='waiting'&&now>=q.plan.until&&now<q.expires,'车辆未到或已离开');
   check(near(spot,cabLegs[q.index])&&!occupied(p),'请在原站候车');
   check(a.quoteId===q.quoteId&&a.fare===q.fare,'请确认最新报价');
+  check(proveCabCorridor(pilotCabRoadWorld(s)),'已勘察的乘车道路暂不可用');
   const plan=tripPlan(s,cabLegs[q.index],clock);check(plan,'线路暂不可用');
   car.stopIndex=q.index;q.plan=plan;q.state='riding';
   const {id,mode,city,from,to,vehicleId,quoteId,fare}=q;
