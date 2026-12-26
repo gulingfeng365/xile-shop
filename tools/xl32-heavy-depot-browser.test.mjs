@@ -42,7 +42,7 @@ try{
  const view=await(await edge.fetch(new Request(origin+api,{headers:auth}),env)).json();
  assert.match(view.visualReturnScope,/^[a-f0-9]{64}$/);
  const world=expand(region(simulate(0)),0,()=>{}),choice=chooseRegisteredDepotBay(world,{city:0,model});
- assert.ok(choice.ok);const bay=choice.pickup;assert.equal(bay.source,'heavy-freight-apron');
+ assert.ok(choice.ok);const bay=choice.pickup;console.log('fixture signed rental and verified actual bay',bay.key);assert.equal(bay.source,'heavy-freight-apron');
  const extra=process.env.CHROMIUM_ARGS_MODULE?(await import(pathToFileURL(process.env.CHROMIUM_ARGS_MODULE).href)).default.args.filter(x=>!['--disable-web-security','--allow-running-insecure-content','--single-process'].includes(x)):[];
  browser=await chromium.launch({executablePath:chrome,headless:true,args:[...extra,'--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-proxy-server']});
  const context=await browser.newContext({viewport:{width:1280,height:820},ignoreHTTPSErrors:true}); // loopback self-signed fixture only
@@ -56,12 +56,14 @@ try{
  const snapshot=()=>page.evaluate(()=>{const d=document.querySelector('#game')?.dataset;return d&&{x:+d.x,y:+d.y,car:d.car==='true',model:d.model,ground:d.driveSurface,heading:+d.heading,status:document.querySelector('#status')?.textContent}});
  await page.goto(origin+'/open-world',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(({x,y})=>{const d=document.querySelector('#game')?.dataset;return document.body?.hasAttribute('data-world63-owner-play')&&d&&+d.x===x&&+d.y===y},{x:saved.x,y:saved.y},{timeout:35000});
+ console.log('actual map/door',await snapshot());
  await page.locator('#civic').click();
  await page.locator('#society nav button').filter({hasText:'车队'}).click();
- await page.getByRole('button',{name:'导航去提车',exact:true}).click();
- await page.locator('#vehicle').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#society section button')].some(b=>b.textContent==='导航去提车'&&!b.disabled&&b.getBoundingClientRect().width>0));
+ assert.equal(await page.evaluate(()=>{const b=[...document.querySelectorAll('#society section button')].find(b=>b.textContent==='导航去提车'&&!b.disabled&&b.getBoundingClientRect().width>0);if(!b)return false;b.click();return true}),true);
+ assert.equal(await page.evaluate(()=>{const b=document.querySelector('#vehicle');if(!b||b.disabled||!b.getBoundingClientRect().width)return false;b.click();return true}),true);
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.car==='true'&&document.querySelector('#game')?.dataset.model==='v-tow',{},{timeout:15000});
- const boarded=await snapshot();assert.deepEqual([boarded.x,boarded.y],[bay.x,bay.y]);assert.equal(boarded.car,true);
+ const boarded=await snapshot();console.log('actual boarded',boarded);assert.deepEqual([boarded.x,boarded.y],[bay.x,bay.y]);assert.equal(boarded.car,true);
  await page.keyboard.down('w');
  try{await page.waitForFunction(({x,y})=>{const d=document.querySelector('#game')?.dataset;return d?.driveSurface==='paved'&&Math.hypot(+d.x-x,+d.y-y)>60},{x:bay.x,y:bay.y},{timeout:15000})}
  finally{await page.keyboard.up('w')}
