@@ -29,7 +29,7 @@ export function createOwnerRuralRightsRead(deps,authority){
    const s=await openRuralTenureShard(await deps.readShard(m.shards[id]),m,id,A);if(!s)return fail('published-shard-unverified',409);
    const w=await env.XILE_DB.prepare(HEAD).first();if(!w||!N(w.worldVersion)||!N(w.worldMs)||!N(w.epochAt)||typeof w.epochId!=='string')return fail('formal-world-unverified',409);
    const geometry=await deps.readGeometry(env,{...w,clockTransparent:true});if(!geometry||!H.test(geometry.geometryDigest)||geometry.epochId!==w.epochId||geometry.epochAt!==w.epochAt||geometry.worldVersion<w.worldVersion)return fail('current-national-geometry-unverified',409);
-   const out=await readPublishedRuralTenureShard(env.XILE_DB,{shard:s,geometry,interiorPlan:deps.interiorPlan,residentialUnits:deps.residentialUnits,verifyCurrentMap:()=>deps.readGeometry(env,{epochId:w.epochId,epochAt:w.epochAt,worldVersion:geometry.worldVersion,clockTransparent:true}),epochId:w.epochId,epochAt:w.epochAt},A);
+   const out=await readPublishedRuralTenureShard(env.XILE_DB,{shard:s,geometry,interiorPlan:deps.interiorPlan,residentialUnits:deps.residentialUnits,verifyCurrentMap:()=>deps.readGeometry(env,{epochId:w.epochId,epochAt:w.epochAt,worldVersion:geometry.worldVersion,clockTransparent:true}),readCurrentRightsAndFence:typeof deps.readCurrentRightsAndFence==='function'?q=>deps.readCurrentRightsAndFence(env.XILE_DB,q):undefined,epochId:w.epochId,epochAt:w.epochAt},A);
    if(!out?.ok)return fail(out?.code??'current-rights-unverified',409);
    // Return counts only. Neither the owner session ID, occupant identities,
    // individual house addresses, title records nor rights rows leave the server.

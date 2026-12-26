@@ -40,13 +40,20 @@ export function classifyVerifiedHousingTenure(home,row){
  const vacantRights=!protectedNative&&!row.popResidents&&!row.registeredCount&&!row.publicAssignments;
  return {homeId:home.homeId,door:home.door,floorKey:home.floorKey,exclusiveScope:home.exclusiveScope,district:home.district,settlementClass:home.settlementClass,geometrySha:home.geometrySha,verifiedBeds:home.actualIndependentBeds,tenure,existingNativeRights:row.nativeRights,existingPopResidents:row.popResidents,formalPublicOccupancy:tenure==='verified-existing-public-occupancy',privateRentOrPurchaseNeedsOriginalTransaction:tenure==='native-market-quote-possible',publicInitialEligibilityNeedsSpecificLegalApproval:vacantRights&&!home.nativeMarketListingExact&&home.actualIndependentBeds>0,actualPrivateRentalListing:null,actualNewLease:null,actualNewTitle:null,actualNewAssignment:null,authorizesWrite:false};
 }
-export async function readHousingTenureShard(db,request,authority){
- if(authority!==housingTenureShardAuthority||!db?.prepare||!request||typeof request.epochId!=='string'||!N(request.epochAt)||!Array.isArray(request.homes)||request.homes.length<1||request.homes.length>1000||!request.homes.every(address))return null;
- const homes=request.homes.slice().sort((a,b)=>a.homeId.localeCompare(b.homeId)),doors=new Map(),seen=new Set();for(const h of homes){if(seen.has(h.floorKey))return null;seen.add(h.floorKey);const d=doors.get(h.door);if(d&&(d==='building'||h.exclusiveScope==='building'))return null;doors.set(h.door,h.exclusiveScope)}
- try{const rows=(await db.prepare(tenureShardSQL).bind(request.epochId,request.epochAt,JSON.stringify(homes)).all()).results;if(rows.length!==homes.length||!rows.every(r=>N(r.version)&&N(r.tick)&&r.version===rows[0].version&&r.tick===rows[0].tick))return null;
+function orderedHousingTenureAddresses(request){
+ if(!request||typeof request.epochId!=='string'||!N(request.epochAt)||!Array.isArray(request.homes)||request.homes.length<1||request.homes.length>1000||!request.homes.every(address))return null;
+ const homes=request.homes.slice().sort((a,b)=>a.homeId.localeCompare(b.homeId)),doors=new Map(),seen=new Set();for(const h of homes){if(seen.has(h.floorKey))return null;seen.add(h.floorKey);const d=doors.get(h.door);if(d&&(d==='building'||h.exclusiveScope==='building'))return null;doors.set(h.door,h.exclusiveScope)}return homes;
+}
+export function housingTenureReadStatement(db,request,authority){
+ if(authority!==housingTenureShardAuthority||!db?.prepare)return null;const homes=orderedHousingTenureAddresses(request);return homes?db.prepare(tenureShardSQL).bind(request.epochId,request.epochAt,JSON.stringify(homes)):null;
+}
+export async function housingTenureSnapshotFromRows(request,rows,authority){
+ if(authority!==housingTenureShardAuthority||!Array.isArray(rows))return null;const homes=orderedHousingTenureAddresses(request);if(!homes||rows.length!==homes.length||!rows.every(r=>N(r.version)&&N(r.tick)&&r.version===rows[0].version&&r.tick===rows[0].tick))return null;
  const items=[],byHome=new Map(rows.map(r=>[r.home,r]));if(byHome.size!==rows.length)return null;for(const h of homes){const x=classifyVerifiedHousingTenure(h,byHome.get(h.homeId));if(!x)return null;items.push(x)}
  const snapshot={epochId:request.epochId,epochAt:request.epochAt,worldVersion:rows[0].version,tick:rows[0].tick,items};return {...snapshot,shardDigest:await digest(snapshot),physicalUnits:items.length,formalPublicOccupancies:items.filter(x=>x.formalPublicOccupancy).length,newAssignments:0,newLeases:0,newTitles:0,authorizesWrite:false,purpose:'verified-current-tenure-and-physical-capacity-read-only'};
- }catch{return null}
+}
+export async function readHousingTenureShard(db,request,authority){
+ try{const s=housingTenureReadStatement(db,request,authority);if(!s)return null;return await housingTenureSnapshotFromRows(request,(await s.all()).results,authority)}catch{return null}
 }
 
 // Produce a resumable *proposal* against one exact read snapshot. It does
