@@ -155,6 +155,31 @@ async function districtShard(db,scope,id){
  if(!s||s.rs.some(([a,b])=>a<district.ordinalFirst||b>district.ordinalLast)||s.total>district.population)return null;
  return {...s,planHash:r.plan_hash,approvalId:r.approval_id};
 }
+
+// Full complement is a separate visual rank shard. It never changes prior
+// 600k rank-to-origin mapping. Every sampled identity is still individually
+// validated by the unified reader against the actual immutable bitmap.
+async function districtAppendShard(db,scope,id,old){
+ if(!old)return null;
+ try{
+  const x=await db.prepare(`SELECT t.tranche_id,t.old_range_plan_hash,v.approval_id,v.activation_id,s.ordinal_first,s.ordinal_last,s.selected_count
+   FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id)
+   JOIN society_pop_append_tranche_shards s ON s.tranche_id=t.tranche_id
+   JOIN world63_c38_allocation_manifest m ON m.manifest_id=t.c38_manifest_id AND m.epoch_id=t.epoch_id AND m.epoch_at=t.epoch_at AND m.range_plan_hash=t.old_range_plan_hash AND m.allocation_hash=t.old_allocation_hash
+   WHERE t.epoch_id=? AND t.epoch_at=? AND t.scope_kind='all-complement' AND t.selected_count=24400000 AND t.total_admitted=25000000
+   AND s.origin_district=? AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id)
+   AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)`).bind(scope.epochId,scope.epochAt,id).first();
+  const d=districts.get(id);
+  if(!x||x.old_range_plan_hash!==old.planHash||!S(x.tranche_id)||!S(x.approval_id)||!S(x.activation_id)||x.ordinal_first!==d.ordinalFirst||x.ordinal_last!==d.ordinalLast||x.selected_count!==d.population-old.total)return null;
+  const rs=[];let at=d.ordinalFirst;for(const [a,b] of old.rs){if(at<a)rs.push([at,a-1]);at=b+1}if(at<=d.ordinalLast)rs.push([at,d.ordinalLast]);
+  const shard=shardIntervals(JSON.stringify(rs));if(!shard||shard.total!==x.selected_count)return null;
+  return {...shard,planHash:x.tranche_id,approvalId:x.approval_id,activationId:x.activation_id,append:true};
+ }catch{return null}
+}
+const appendStillActive=async(db,scope,shard)=>{
+ try{const x=await db.prepare("SELECT 1 ok FROM society_pop_append_tranche_activations v JOIN society_pop_append_tranche_scope s USING(tranche_id) WHERE v.epoch_id=? AND v.epoch_at=? AND v.tranche_id=? AND v.activation_id=? AND v.approval_id=? AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=s.c38_manifest_id)").bind(scope.epochId,scope.epochAt,shard.planHash,shard.activationId,shard.approvalId).first();return x?.ok===1}catch{return false}
+};
+const appendRead=(db,q,pop)=>typeof pop?.readUnifiedGeneratedAdmission==='function'?pop.readUnifiedGeneratedAdmission(db,q,pop.unifiedGeneratedAdmissionAuthority):Promise.resolve(null);
 const pathCache=new WeakMap();
 function pass(map,poly,p){
  if(!xy(p)||!covers(poly,...p))return false;
@@ -266,7 +291,7 @@ function verifiedEntity(map,identity,scope,position){
   source:'authoritative-scene-read-projection',positionAuthority:'authoritative-scene-read',formalPresence:true,interactable:false,solid:false,city:position.city,room:'street',x,y,dir:1,step:0,
   originDistrict:identity.originDistrict,name:'登记居民 '+identity.ordinal,legalName:null,activity:position.intent==='return_home'?'返回住宅片区':'正式位置已核验',intent:position.intent??'dwell',occupationKnown:!!identity.current?.occupation,attendanceVerified:!!identity.current?.attendance,overlayRevision:identity.overlayRevision};
 }
-export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission}={},authority){
+export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission,appendPop}={},authority){
  if(authority!==formalPopSceneAuthority)return fail('regional-owner-required');
  if(!map||!observer||observer.room!=='street'||!xy(observer.position)||!N(observer.city)||observer.city>=63||!scope||!S(scope.epochId)||!N(scope.epochAt)||!N(scope.worldVersion)||scope.worldVersion<1||!N(scope.worldMs)||scope.worldMs<scope.epochAt||!N(scope.sceneRevision)||!N(scope.topologyRevision)||observer.worldMs!==scope.worldMs||observer.worldVersion!==scope.worldVersion||observer.sceneRevision!==scope.sceneRevision||!npcSceneSample(scope.worldMs))return fail('invalid-authoritative-scene-scope');
  if(!Array.isArray(visibleTiles)||visibleTiles.length>9||!visibleTiles.length)return fail('invalid-viewport');
@@ -282,18 +307,21 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
   }
  }
  const candidates=[...origins.values()].sort((a,b)=>d([a.i*width,originY(a.j)],observer.position)-d([b.i*width,originY(b.j)],observer.position)||String(a.tileKey).localeCompare(String(b.tileKey))).slice(0,FORMAL_ORIGIN_LIMIT);
- const shards=new Map(),entities=[],modelPlans=[],seen=new Set();let checked=0,missing=0,modelProjected=0,formalProjected=0;
+ const shards=new Map(),appendShards=new Map(),entities=[],modelPlans=[],seen=new Set();let checked=0,missing=0,modelProjected=0,formalProjected=0;
  try{
   if(!await sceneHead(db,scope))return fail('stale-world-scope');
   for(const origin of candidates){
    if(checked>=FORMAL_SCENE_LIMIT)break;
    if(!shards.has(origin.district)){if(shards.size>=FORMAL_DISTRICT_LIMIT)continue;shards.set(origin.district,await districtShard(db,scope,origin.district))}
-   const shard=shards.get(origin.district);if(!shard){missing++;continue}
-   for(const ordinal of chooseForTile(shard,origin,scope)){
+   const oldShard=shards.get(origin.district);if(!oldShard){missing++;continue}
+   if(!appendShards.has(origin.district))appendShards.set(origin.district,typeof appendPop?.readUnifiedGeneratedAdmission==='function'?await districtAppendShard(db,scope,origin.district,oldShard):null);
+   const newShard=appendShards.get(origin.district),oldCandidates=chooseForTile(oldShard,origin,scope),newCandidates=newShard?chooseForTile(newShard,origin,scope):[];
+   const combined=[];for(let i=0;i<Math.max(oldCandidates.length,newCandidates.length);i++){if(i<oldCandidates.length)combined.push([oldCandidates[i],oldShard]);if(i<newCandidates.length)combined.push([newCandidates[i],newShard])}
+   for(const [ordinal,shard] of combined){
     if(checked>=FORMAL_SCENE_LIMIT)break;if(seen.has(ordinal))continue;seen.add(ordinal);checked++;
     const q={epochId:scope.epochId,epochAt:scope.epochAt,ordinal};
-    const p=typeof readAdmission==='function'?await readAdmission(db,q,generatedAdmissionAuthority):await readGeneratedAdmission(db,q,generatedAdmissionAuthority);
-    if(!p?.formalRangeAdmitted||p.originDistrict!==origin.district||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':')||!S(p.registeredCid)||!N(p.registeredGeneration)||p.registeredGeneration<1||p.ordinal!==ordinal)continue;
+    const p=shard.append?await appendRead(db,q,appendPop):typeof readAdmission==='function'?await readAdmission(db,q,generatedAdmissionAuthority):await readGeneratedAdmission(db,q,generatedAdmissionAuthority);
+    if(!p?.formalRangeAdmitted||shard.append&&(!p.materializationOpen||p.admissionSource!=='append-only-tranche-v1')||p.originDistrict!==origin.district||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':')||!S(p.registeredCid)||!N(p.registeredGeneration)||p.registeredGeneration<1||p.ordinal!==ordinal)continue;
     let e=null;
     if(p.materialized){
      // A real state exists; never fall back to a predicted location that may
@@ -309,7 +337,7 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
     }
    }
   }
-  if(!await sceneHead(db,scope))return fail('scene-changed-during-read');
+  if(!await sceneHead(db,scope))return fail('scene-changed-during-read');for(const shard of appendShards.values())if(shard&&!await appendStillActive(db,scope,shard))return fail('scene-changed-during-read');
  }catch{return fail('scene-read-unavailable')}
  return {ok:true,source:SOURCE,epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,worldMs:scope.worldMs,checkedIdentities:checked,origins:candidates.length,districtReads:shards.size,missingShards:missing,
    modelProjected,formalProjected,modelPlans,entities,writes:0,addedPopulation:0,actualEmploymentAdded:0,actualAttendancesAdded:0};
@@ -334,13 +362,13 @@ export function mergeFormalPopScene(existing,scene,{isReplaceableAmbient}={}){
 // Internal fixed identity model-origin proposal; never used by ordinary visual
 // scene sampling or to imply real residence/presence. The stable household's
 // first admitted rank, not day or observed schedule, selects its origin tile.
-export async function readFixedFormalModelOrigin(db,{map,observer,visibleTiles,scope,ordinal}={},authority){
+export async function readFixedFormalModelOrigin(db,{map,observer,visibleTiles,scope,ordinal,appendPop}={},authority){
  if(authority!==formalPopSceneAuthority||!map||!observer||observer.room!=='street'||!xy(observer.position)||!N(observer.city)||!N(ordinal)||ordinal<1||!Array.isArray(visibleTiles)||visibleTiles.length>9||!scope||!N(scope.worldVersion)||!N(scope.worldMs)||!N(scope.topologyRevision))return null;
  try{
   if(!await sceneHead(db,scope))return null;
-  const p=await readGeneratedAdmission(db,{epochId:scope.epochId,epochAt:scope.epochAt,ordinal},generatedAdmissionAuthority);
+  const identityQuery={epochId:scope.epochId,epochAt:scope.epochAt,ordinal},prior=await readGeneratedAdmission(db,identityQuery,generatedAdmissionAuthority),p=prior??await appendRead(db,identityQuery,appendPop);
   if(!p?.formalRangeAdmitted||p.materialized||p.sourceKind!=='generated-npc'||p.registeredGeneration!==1||p.ordinal!==ordinal||!S(p.household?.reference)||formalDistrictAtScene(...observer.position,observer.city)!==p.originDistrict)return null;
-  const shard=await districtShard(db,scope,p.originDistrict);if(!shard||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':'))return null;
+  const oldShard=await districtShard(db,scope,p.originDistrict),shard=prior?oldShard:await districtAppendShard(db,scope,p.originDistrict,oldShard);if(!shard||!prior&&(!p.materializationOpen||p.admissionSource!=='append-only-tranche-v1')||p.rangeApprovalId!==shard.approvalId||!p.rangeId?.startsWith(shard.planHash+':'))return null;
   const first=ordinal-p.household.position,rank=rankOfOrdinal(shard,first);if(rank===null)return null;
   const origins=new Map();
   for(const t of visibleTiles){
@@ -355,8 +383,8 @@ export async function readFixedFormalModelOrigin(db,{map,observer,visibleTiles,s
   const origin=matched[0],poly=byDistrict.get(origin.district),familySeed=hash(p.household.reference),homes=candidates(map,origin,poly,familySeed).filter(v=>v.use==='residential'&&v.tileKey===origin.tileKey);
   if(!homes.length)return null;const position=homes[familySeed%homes.length].position.map(Math.round);
   if(!pass(map,poly,position)||formalDistrictAtScene(...position,observer.city)!==p.originDistrict||d(position,observer.position)>420||!await sceneHead(db,scope))return null;
-  const again=await readGeneratedAdmission(db,{epochId:scope.epochId,epochAt:scope.epochAt,ordinal},generatedAdmissionAuthority);
-  if(!again?.formalRangeAdmitted||again.materialized||again.registeredCid!==p.registeredCid||again.registeredGeneration!==p.registeredGeneration)return null;
+  const again=prior?await readGeneratedAdmission(db,identityQuery,generatedAdmissionAuthority):await appendRead(db,identityQuery,appendPop);
+  if(!again?.formalRangeAdmitted||again.materialized||!prior&&(!again.materializationOpen||!await appendStillActive(db,scope,shard))||again.registeredCid!==p.registeredCid||again.registeredGeneration!==p.registeredGeneration)return null;
   return {source:'fixed-approved-model-origin-v1',ordinal,cid:p.registeredCid,generation:1,originDistrict:p.originDistrict,city:origin.city,position,formalPresence:false,confirmedHome:false};
  }catch{return null}
 }
