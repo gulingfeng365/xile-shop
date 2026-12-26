@@ -16,10 +16,10 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=fetc
  const directions=Object.keys(labels).map(d=>{const b=el('button',labels[d]);b.type='button';b.style.cssText='min-height:44px;min-width:60px;touch-action:manipulation';controls.append(b);return [d,b]});
  const hold=el('button','确认原地位置');hold.type='button';controls.append(hold);
  const select=el('select');select.style.cssText='max-width:100%;min-height:44px';select.setAttribute('aria-label','附近已登记居民');
- const place=el('button','明确将居民加入场景'),greet=el('button','打招呼'),refresh=el('button','核对当前场景'),retry=el('button','重试未确认的同一动作'),close=el('button','关闭互动（保留服务器位置）');
- for(const b of [place,greet,refresh,retry,close])b.type='button';
- controls.append(select,place,greet,refresh,retry,close);dialog.append(title,note,canvas,status,notice,controls);doc.body.append(dialog);
- let checked=null,approved=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null;
+ const place=el('button','明确将居民加入场景'),greet=el('button','打招呼'),refresh=el('button','核对当前场景'),retry=el('button','重试未确认的同一动作'),retryAccess=el('button','重新核对正式互动权限与状态'),close=el('button','关闭互动（保留服务器位置）');
+ for(const b of [place,greet,refresh,retry,retryAccess,close])b.type='button';
+ controls.append(select,place,greet,refresh,retry,retryAccess,close);dialog.append(title,note,canvas,status,notice,controls);doc.body.append(dialog);
+ let checked=null,approved=false,authorized=false,probe=null,busy=false,state=null,target=null,held=null,timer=null,pending=null,recheckAt=0,transientRetries=0;
  const clearHeld=()=>{held=null;if(timer!==null){clearTimeout(timer);timer=null}};
  function render(v=state){state=v;const p=v?.position,near=v?.npcs??[],candidates=v?.candidates??[];if(p&&point(p.position)){
   const preferred=target==null?null:near.find(x=>x.ordinal===target);paint(canvas,{x:p.position[0],y:p.position[1],state:'walking',npc:preferred&&point(preferred.position)?{x:preferred.position[0],y:preferred.position[1]}:null});
@@ -28,24 +28,35 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=fetc
  const current=target;select.replaceChildren(el('option','选择附近居民'));select.options[0].value='';
  for(const item of [...near,...candidates]){if(!Number.isSafeInteger(item.ordinal))continue;const option=el('option',(item.formalPresence?'正式在场 · ':'合法场景候选 · ')+item.ordinal);option.value=String(item.ordinal);select.append(option)}
  target=[...near,...candidates].some(x=>x.ordinal===current)?current:null;select.value=target==null?'':String(target);
- const available=approved&&dialog.open&&!doc.hidden&&!busy&&!pending;retry.hidden=!pending;retry.disabled=!pending||busy||doc.hidden||!dialog.open;start.disabled=!available||!!p;
+ retryAccess.hidden=approved||!authorized;retryAccess.disabled=busy||!authorized||!dialog.open||doc.hidden;const available=approved&&dialog.open&&!doc.hidden&&!busy&&!pending;retry.hidden=!pending;retry.disabled=!pending||busy||doc.hidden||!dialog.open;start.disabled=!available||!!p;
  for(const [d,b] of directions)b.disabled=!p||!approved||!dialog.open||doc.hidden||!!pending||busy&&held!==d;hold.disabled=!available||!p;select.disabled=!available||!p;place.disabled=!available||!candidates.some(x=>x.ordinal===target);
  const resident=near.find(x=>x.ordinal===target);greet.disabled=!available||!resident||!p||Math.hypot(p.position[0]-resident.position[0],p.position[1]-resident.position[1])>72;refresh.disabled=!available;
  }
+ // Only a server-confirmed approved UID may see temporarily unavailable
+ // interaction controls. Anonymous/other accounts remain hidden. The coarse
+ // diagnostic attribute records transport result without identity or response.
  async function load(){
-  try{const r=await request(endpoint,{...requestOptions,method:'GET'});if(r.status!==200)return null;const v=await r.json();return v?.ok&&v.scope==='approved-test-only-formal-motion'?v:null}catch{return null}
+  try{const r=await request(endpoint,{...requestOptions,method:'GET'});const v=await r.json().catch(()=>null);
+   if(r.status===200&&v?.ok&&v.scope==='approved-test-only-formal-motion')return {status:'ready',value:v,authorized:true};
+   if(r.status===503&&v?.error==='current-motion-scope-unavailable')return {status:v.reason==='runtime-unavailable'?'approved-runtime-unavailable':'approved-current-scope-unavailable',value:null,authorized:true};
+   return {status:'http-'+r.status,value:null,authorized:false,transient:r.status>=500}
+  }catch{return {status:'transport-unavailable',value:null,authorized:false,transient:true}}
  }
+ function present(result){approved=!!result.value;authorized=result.authorized===true;entry.hidden=!authorized;entry.dataset.formalEncounterProbe=result.status;entry.dataset.formalEncounterReady=approved?'yes':'no';if(!approved){clearHeld();if(authorized)notice.textContent='服务器已确认本账号的专用测试权限，但当前世界、角色或地图状态暂时不可用。请重新核对，尚未执行任何动作。';else if(dialog.open)dialog.close()}render(result.value);}
  async function check(){
-  const value=scope();if(!S(value)){checked=null;approved=false;entry.hidden=true;if(dialog.open)dialog.close();return}
-  if(value===checked||probe===value)return;pending=null;notice.textContent='';probe=value;const v=await load();if(scope()===value){checked=value;approved=!!v;entry.hidden=!approved;render(v)}probe=null
+  const value=scope();if(!S(value)){checked=null;approved=authorized=false;entry.hidden=true;entry.dataset.formalEncounterProbe='identity-pending';if(dialog.open)dialog.close();return}
+  if(probe===value||value===checked&&(transientRetries>=1||!recheckAt||Date.now()<recheckAt))return;
+  if(value!==checked){pending=null;notice.textContent='';transientRetries=0;recheckAt=0;}
+  else {transientRetries++;recheckAt=0;}
+  probe=value;const result=await load();if(scope()===value){checked=value;present(result);if(result.transient&&transientRetries===0)recheckAt=Date.now()+1500;}probe=null;
  }
- async function refreshState(){const v=await load();if(!v){approved=false;entry.hidden=true;clearHeld();if(dialog.open)dialog.close();return false}render(v);return true}
+ async function refreshState(){const value=scope();if(!S(value)||value!==checked)return false;const result=await load();if(scope()!==value)return false;present(result);return approved;}
  async function post(body,retrying=false){
   if(!approved||!dialog.open||doc.hidden||scope()!==checked||busy||pending&&!retrying)return null;busy=true;render();
   try{
    const r=await request(endpoint,{...requestOptions,method:'POST',headers:{...requestOptions.headers,'Content-Type':'application/json'},body:JSON.stringify(body)}),v=await r.json().catch(()=>null);
    if(r.status===200||r.status===202){pending=r.status===202?body:null;await refreshState();if(body.op==='greet')notice.textContent=r.status===202?'真实互动已保存，正式状态登记尚待恢复。':v.lifeEventCommitted?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return v}
-   if(r.status===401||r.status===403){approved=false;entry.hidden=true;dialog.close()}
+   if(r.status===401||r.status===403||r.status===404){approved=authorized=false;entry.hidden=true;dialog.close()}
    else {if(r.status>=500)pending=body;else pending=null;notice.textContent=v?.code==='hold-required'?'服务器未补算后台时间；请继续操作，先确认原地位置。':'动作未获确认（'+(v?.code??r.status)+'）。';}
    return v;
   }catch{pending=body;notice.textContent='网络中断；不能宣称动作已完成。请重试同一动作，不生成新请求。';return null}finally{busy=false;render()}
@@ -64,7 +75,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=fetc
  }
  select.onchange=()=>{target=select.value===''?null:Number(select.value);render()};
  start.onclick=()=>void post({op:'start',requestId:id()});hold.onclick=()=>{if(state?.position)void post({op:'step',requestId:id(),expectedSeq:state.position.seq,direction:'hold'})};place.onclick=()=>void post({op:'place-npc',requestId:id(),ordinal:target});greet.onclick=()=>void post({op:'greet',requestId:id(),ordinal:target});
- refresh.onclick=()=>void refreshState();retry.onclick=()=>{if(pending)void post(pending,true)};close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{clearHeld();render()});doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearHeld();render()});
- entry.onclick=()=>{if(!approved||!canEnter())return;dialog.showModal();void refreshState();render()};
- return {refresh:()=>void check(),active:()=>dialog.open,close:()=>dialog.close(),entry,dialog,inspect:()=>({approved,position:state?.position??null,candidates:state?.candidates?.length??0,npcs:state?.npcs?.length??0})};
+ refresh.onclick=()=>void refreshState();retryAccess.onclick=()=>void refreshState();retry.onclick=()=>{if(pending)void post(pending,true)};close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{clearHeld();render()});doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clearHeld();render()});
+ entry.onclick=()=>{if(!authorized||!canEnter())return;dialog.showModal();void refreshState();render()};
+ return {refresh:()=>void check(),active:()=>dialog.open,close:()=>dialog.close(),entry,dialog,inspect:()=>({approved,authorized,position:state?.position??null,candidates:state?.candidates?.length??0,npcs:state?.npcs?.length??0})};
 }
