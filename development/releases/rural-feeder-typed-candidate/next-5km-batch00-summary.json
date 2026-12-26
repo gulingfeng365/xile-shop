@@ -1,0 +1,28 @@
+{
+  "rawSHA256": "4438010d5c74632c1bda1d871ccfef961c078747d0d2e61d73e5518362fae75c",
+  "packedSHA256": "b8cc2b937e8e75ab7452a0bfa024f91505895fedbed1fdb9bdee2bcef5d091e8",
+  "actualMapPublicFixture": "097bc960f94980cc4867e00c230f25b4967c5906",
+  "sourceScope": "isolated actual national R595/R596 sparse map; no formal registration",
+  "totalPotential": 1560,
+  "from": 0,
+  "limit": 50,
+  "tested": 50,
+  "pathPass": 50,
+  "found": 29,
+  "profileCounts": {
+    "compact": 12,
+    "family": 12,
+    "spacious": 11
+  },
+  "kindCounts": {
+    "village": 25,
+    "hamlet": 7,
+    "dispersed": 3
+  },
+  "roadM": 39725,
+  "homes": 35,
+  "bedPlaces": 132,
+  "rooms": 126,
+  "grossM2": 2209.3333333333335,
+  "formalWrites": 0
+}
