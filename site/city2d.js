@@ -419,7 +419,7 @@ if(legacyWalkSelect)legacyWalkSelect.onchange=e=>{
 };
 
 function outdoorFarmNearby(){
- return national&&!indoor()&&!car&&!cab&&!passage&&!!(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.officialFarm())&&
+ return national&&!indoor()&&!car&&!cab&&!passage&&!!(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.tradeSnapshot()?.farmAccess||society?.officialFarm())&&
   inOutdoorFarmTrial({room:roomKey(),x,y});
 }
 function walkToOutdoorFarm(){
@@ -439,6 +439,7 @@ async function outdoorFarmDialog(){
  if(!outdoorFarmNearby()||paused()||path.length)return;
  stop();clearInput();
  const pending=await society.refreshResidents(),data=pending?.farmTrial?pending:society?.tradeSnapshot();
+ if(data?.farmAccess&&outdoorFarmNearby()){society.open(0,10,undefined,5,undefined,true);return}
  if(!outdoorFarmNearby())return;
  if(!data?.farmTrial){
   const observed=society.officialFarm();
@@ -490,8 +491,8 @@ function destinations(){
   for(const [k,[,,name]] of (world63OwnerPlay&&!indoor()?[]:Object.entries(local()))){
     let b=document.createElement('button');b.textContent=name;b.dataset.place=k;b.setAttribute('aria-label','步行到'+name);b.onclick=()=>plan(k);buttons.set(k,b);$('places').append(b)
   }
-  if(!indoor()&&national&&(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.officialFarm())&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
-   const b=button(outdoorFarmTrial.name,()=>outdoorFarmNearby()?outdoorFarmDialog():walkToOutdoorFarm());
+  if(!indoor()&&national&&(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.tradeSnapshot()?.farmAccess||society?.officialFarm())&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
+   const b=button(society?.tradeSnapshot()?.farmAccess?'室外农田 · 种植与收获':outdoorFarmTrial.name,()=>outdoorFarmNearby()?outdoorFarmDialog():walkToOutdoorFarm());
    b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)
   }
   $('places').hidden=world63OwnerPlay&&!$('places').children.length;
