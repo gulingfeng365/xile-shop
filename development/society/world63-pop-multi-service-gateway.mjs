@@ -1,5 +1,5 @@
 import {pilotPanel} from './world63-pop-multi-service-panel.mjs';
-import {byPath,flagKey,uidKey,multiServiceMode,translate} from './world63-pop-multi-service-registry.mjs';
+import {byPath,visibleChoices,flagKey,uidKey,multiServiceMode,translate} from './world63-pop-multi-service-registry.mjs';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Referrer-Policy':'no-referrer'};
 const reply=(status,body)=>Response.json(body,{status,headers});
 const err=(status,code)=>reply(status,{ok:false,formal:false,code});
@@ -32,7 +32,7 @@ export function multiServiceGateway({authorize,owners}={}){
    const owner=owners[m.name](db);
    const out=intent?await owner.action(intent,role):await owner.get(role);
    if(!out||out.formal!==false||out.ok!==true)return err(out?.ok===false?409:503,'pilot-action-unavailable');
-   return reply(200,{ok:true,formal:false,synthetic:true,profession:m.name,role,actions:m.actions[role],choices:m.choices,view:out});
+   return reply(200,{ok:true,formal:false,synthetic:true,profession:m.name,role,actions:m.actions[role],choices:visibleChoices(m,role),view:out});
   }catch{return err(503,'pilot-unavailable')}
  };
 }
