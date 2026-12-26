@@ -1,9 +1,9 @@
-import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 process.env.CITY_NATIONAL='1';
+const {homeLeaseTiming}=await import('../site/city2d-world-calendar.js');
 const {apartment,wards}=await import('../site/city2d-atlas.js');
 const {activeHousing,matchesHomeAddress,homeReturnFeet}=await import('../site/city2d-housing-return.js');
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');

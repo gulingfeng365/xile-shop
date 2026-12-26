@@ -49,9 +49,9 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
  (document.fullscreenElement||document.body).append(d);
  const canvas=d.querySelector('canvas'),ctx=canvas.getContext('2d'),rail=d.querySelector('aside');
  const top=d.querySelector('.row'),foot=d.querySelector('.foot'),msg=d.querySelector('output');
- const undo=[],redo=[],modes=new Map();
+ const undo=[],redo=[],modes=new Map(),pickers=new Map();
  let plan=copy(base),selected='',tool='移动',drag,busy=false,step=6,pending,slot='甲';
- let zoom=1,offsetX=0,offsetY=0,blocked=false,revoked=false;
+ let zoom=1,offsetX=0,offsetY=0,blocked=false,revoked=false,stockKey='';
  const objects=()=>plan.items.slice();
  const chosen=()=>objects().find(o=>o.id===selected);
  const note=(text,error=false)=>{msg.textContent=text;msg.classList.toggle('error',error)};
@@ -83,12 +83,14 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
  function draw(){
   ctx.save();ctx.setTransform(zoom,0,0,zoom,offsetX,offsetY);
   paint(ctx,plan);
-  // These are the actual walking targets used by the apartment, not extra furniture.
+  // 标出住宅内实际可走到的固定互动点，不加入家具清单。
   for(const [x,y,name] of portals){
    ctx.save();ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);
    ctx.fillStyle='#16564b';ctx.fill();ctx.strokeStyle='#fff8dc';ctx.lineWidth=2;ctx.stroke();
-   ctx.fillStyle='#16564b';ctx.textAlign='center';ctx.font='bold 13px sans-serif';
-   ctx.fillText(name,x,y-11,48);ctx.restore()
+   const w=Math.min(4,name.length)*18+8;
+   ctx.fillStyle='#16564b';ctx.beginPath();ctx.roundRect(x-w/2,y-40,w,24,5);ctx.fill();
+   ctx.fillStyle='#fff8dc';ctx.textAlign='center';ctx.font='bold 18px sans-serif';
+   ctx.fillText(name,x,y-22,w-6);ctx.restore()
   }
   const o=chosen();
   if(o&&!o.stored){
@@ -97,6 +99,11 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
    ctx.strokeStyle='#146756';ctx.lineWidth=3;ctx.setLineDash([6,3]);ctx.strokeRect(x-4,y-4,w+8,h+8);ctx.restore()
   }
   ctx.restore()
+ }
+ function select(id){
+  pickers.get(selected)?.setAttribute('aria-pressed','false');
+  selected=id;
+  pickers.get(id)?.setAttribute('aria-pressed','true')
  }
  const key=()=>draftPrefix+revision+'.'+slot;
  function save(auto=false){
@@ -114,16 +121,16 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
  function update(){
   draw();back.disabled=!undo.length;forward.disabled=!redo.length;
   for(const [kind,b] of materials)b.lastChild.textContent=finishes[kind][plan[kind]];
-  stock.replaceChildren();placed.replaceChildren();
+  // 微调、旋转和更换饰面时保留键盘焦点。
+  const next=plan.items.map(o=>o.id+Number(o.stored)).join('.');
+  if(stockKey===next)return;
+  stockKey=next;pickers.clear();stock.replaceChildren();placed.replaceChildren();
   for(const item of plan.items){
    const name=catalog[item.kind].name;
-   if(item.stored){
-    btn(stock,'放回'+name,()=>{selected=item.id;mode('放回','点地面放回原件');draw()});
-   }else{
-    btn(placed,name,()=>{
-     selected=item.id;mode('移动',name+' · 可拖动或用方向键微调');center();draw()
-    });
-   }
+   const picker=item.stored?
+    btn(stock,'放回'+name,()=>{select(item.id);mode('放回','点地面放回原件');draw()}):
+    btn(placed,name,()=>{select(item.id);mode('移动',name+' · 可拖动或用方向键微调');center();draw()});
+   picker.setAttribute('aria-pressed',String(selected===item.id));pickers.set(item.id,picker)
   }
   if(!placed.childElementCount)placed.textContent='家具都在收纳间';
   if(!stock.childElementCount)stock.textContent='暂无收纳';
@@ -209,7 +216,7 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
    if(!response.ok){
     if(response.status===401||response.status===403||response.status===404)
      return revoke('当前住房授权失效，已清除旧草稿。');
-    // No definitive rejection. Retain the original eventId for an explicit retry.
+    // 未确认服务器是否已落库，玩家手动重试时沿用原保存号。
     if(response.status>=500||response.status===408)
      return note('保存结果暂未核实，可重试同一笔或重新进屋核对。',true);
     pending=null;
@@ -281,7 +288,7 @@ export function editHome(snapshot,onSave,{validate,paint,endpoint,title,draftPre
    canvas.setPointerCapture(e.pointerId);
    drag={id:e.pointerId,pan:pixel(e),offsetX,offsetY,previous};return
   }
-  selected=hit?.id;draw();if(!hit)return;
+  select(hit?.id);draw();if(!hit)return;
   note(catalog[hit.kind].name+' · '+hit.r*90+'°');
   canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x,y,previous,original:copy(chosen())}
  };

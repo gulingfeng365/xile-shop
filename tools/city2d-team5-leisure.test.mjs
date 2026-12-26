@@ -40,7 +40,8 @@ function interactive(t){
  const scope='a'.repeat(64),notes=[],commands=[];
  const data={now:42,paused:false,me:{history:[]}};
  const ui={
-  room:'road-964293660:1',title:{},body:{},modal:{open:true,close(){this.open=false}},
+  room:'road-964293660:1',title:{},body:{},
+  modal:{open:true,addEventListener(_,fn){this.onclose=fn},close(){this.open=false;this.onclose?.();this.onclose=null}},
   actions:{nodes:[],append(...nodes){this.nodes.push(...nodes)},contains(b){return this.nodes.includes(b)},
    replaceChildren(...nodes){this.nodes=nodes}},
   button:(label,click)=>({label,click,focus(){}}),tell:x=>notes.push(x),current:()=>true,

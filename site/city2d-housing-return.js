@@ -3,8 +3,7 @@ import {residentialUnits} from './city2d-residential-units.js';
 import {wards,apartment} from './city2d-atlas.js';
 import {homeLeaseTiming,homeLeaseTimingText} from './city2d-world-calendar.js';
 
-// The pre-market lease only named a building. Listings issued since then
-// identify one particular door, floor and room, including in high rises.
+// 旧租约只标楼栋。市集新挂牌的每户都要核对入口、楼层和房号。
 export function matchesHomeAddress(address,record,floor){
  if(!address?.id||!Number.isSafeInteger(record?.city)||record.city!==address.city||
     !Number.isSafeInteger(floor)||floor<1)return false;
@@ -14,8 +13,7 @@ export function matchesHomeAddress(address,record,floor){
   record.home===address.id+'#'+record.room
 }
 
-// Keep the UI's address test in step with home-market.housingAccess. A
-// mismatched title cannot be replaced with a stale lease from this snapshot.
+// 与 home-market.housingAccess 一致，产权序号失配时不得回退到旧租约。
 export function activeHousing(data){
  const title=data?.me?.homeTitle;
  if(!title)return data?.me?.lease;
@@ -23,8 +21,7 @@ export function activeHousing(data){
  return {...title,until:'owner-'+title.serial}
 }
 
-// Only direct players to the existing market. Quotes, availability and
-// confirmation always come from the society panel, never from this sign.
+// 门厅只提供市集入口。房源、报价和交易确认沿用现有市集。
 export function housingNotice(lot,floor,data){
  if(lot?.use!=='residential'||lot.closed||lot.site||!data?.me)return null;
  const unit=wards.findIndex((_,i)=>apartment(i).id===lot.plotId);
@@ -59,8 +56,7 @@ export function restoreResidentialLot(world,pose){
  return Number.isSafeInteger(limit)&&pose.floor<=limit?lot:null
 }
 
-// A valid foot position in a separately confirmed layout can collide with
-// a public lobby counter. Restore it only at the unchanged arrival point.
+// 私人布局的落脚点可能与公共大厅柜台重合。确认布局后只在原入口恢复。
 export function homeReturnFeet(saved,view,x,y){
  if(saved?.scene!=='indoor'||!Number.isSafeInteger(saved.floor)||!view?.snapshot?.canEdit||
     saved.locationId+':'+saved.floor!==view.snapshot.unit||

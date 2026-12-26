@@ -117,7 +117,7 @@ test('床和餐桌明示消耗，保留一次提交和退出语义',async t=>{
     data.me.history=[type];return data
    }},
   online:{refresh:async()=>true,confirmedFooting:()=>true},
-  modal:{showModal(){this.open=true},close(){this.open=false}},
+  modal:{showModal(){this.open=true},addEventListener(_,fn){this.onclose=fn},close(){this.open=false;this.onclose?.();this.onclose=null}},
   body:{},title:{},visit:{},actions:{replaceChildren(...nodes){this.buttons=nodes},contains(b){return this.buttons.includes(b)}},
   button:(label,click)=>({label,click}),tell:s=>notes.push(s),current:()=>true,clearInput(){}
  };

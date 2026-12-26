@@ -20,8 +20,7 @@ export const project=(i,now)=>hobbies[i].projects[localDay(now)%3];
 export function activeHobby(q,spot,now){
  return q&&spot&&q.until>now&&q.room===spot.room&&Math.hypot(spot.x-q.x,spot.y-q.y)<90?q.index:null
 }
-// Keep a location-bound confirmation tied to the same active dialog and
-// session. The world still decides authorization, inventory and settlement.
+// 提交前核对同一地点、对话框和会话。权限、物品与结算仍由服务端决定。
 const pendingAtPlace=new WeakSet();
 export function confirmAtPlace(ui,label,command,eligible,accepted){
  const {society,online,modal,button,body,actions,tell}=ui;
@@ -47,9 +46,13 @@ export function confirmAtPlace(ui,label,command,eligible,accepted){
    }
    body.textContent='正在提交…';
    const result=await society.compete(command);
-   if(!active()||!here())return;
+   if(!active())return;
+   if(!here()){body.textContent='现场状态已变化，请在角色记录中核对结果。';return}
    if(result?.me&&accepted(before,result)){
-    modal.close();tell(result.me.history?.[0]||'操作已确认');return
+    // 等地图原有的“回到…”提示结束再显示回执。
+    const message=result.me.history?.[0]||'操作已确认';
+    modal.addEventListener('close',()=>{if(!modal.open&&here())tell(message)},{once:true});
+    modal.close();return
    }
    body.textContent=result?.error||'结果暂未核实，请先查看角色记录。'
   }catch{
@@ -112,8 +115,7 @@ export function drawHobby(c,i,t){
  c.restore()
 }
 
-// Public activities use existing ground-floor fixtures. Keep school shelves,
-// staffed counters, construction sites and other floors on their own paths.
+// 活动只接入现有一楼设施。学校书架、商户柜台、工地和其它楼层沿用原流程。
 export function cultureAt(lot,floor){
  if(floor!==1||!/^road-(0|[1-9]\d*)$/.test(lot?.plotId)||lot.closed||lot.site||
     lot.officeCode||lot.schoolIndex!=null||lot.branch!=null||lot.firm!=null||lot.tower)return null;

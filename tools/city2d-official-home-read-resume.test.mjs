@@ -1,9 +1,9 @@
-import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 process.env.CITY_NATIONAL='1';
+const {homeLeaseTiming}=await import('../site/city2d-world-calendar.js');
 const {apartment,wards}=await import('../site/city2d-atlas.js');
 const {activeHousing,matchesHomeAddress}=await import('../site/city2d-housing-return.js');
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
@@ -61,4 +61,16 @@ test('a second interruption or rejected retry does not loop reads',async()=>{
   v.env.path.length=0;await v.frame();await next();
   assert.equal(v.requests.length,2);assert.deepEqual(v.applied,[])
  }
+});
+
+test('无租约、已到期或装修接口缺失时保留原大厅，不自动重发',async()=>{
+ for(const lease of [undefined,{unit:0,city,until:19}]){
+  const v=fixture();v.state.me.lease=lease;
+  assert.equal(await v.start(),false);assert.equal(v.requests.length,0);
+  assert.equal(v.env.room,v.ordinary);assert.deepEqual(v.applied,[])
+ }
+ const v=fixture(),loading=v.start();await next();
+ assert.equal(v.requests.length,1);v.requests[0].fail(404);
+ assert.equal(await loading,false);await v.frame();
+ assert.equal(v.env.room,v.ordinary);assert.equal(v.requests.length,1);assert.deepEqual(v.applied,[])
 });

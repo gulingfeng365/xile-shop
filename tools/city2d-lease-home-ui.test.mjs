@@ -1,9 +1,9 @@
-import {homeLeaseTiming} from '../site/city2d-world-calendar.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 process.env.CITY_NATIONAL='1';
+const {homeLeaseTiming}=await import('../site/city2d-world-calendar.js');
 const {apartment,wards}=await import('../site/city2d-atlas.js');
 const {activeHousing,matchesHomeAddress}=await import('../site/city2d-housing-return.js');
 const {generate,rect}=await import('../site/city2d-build-model.js');
@@ -162,6 +162,70 @@ test('revoked formal layout freezes stale draft while same-lease conflicts remai
     assert.equal(store.size,0);assert.equal(writes,1);
    }
    d.button('退出').onclick();assert.equal(dialog(),undefined);
+  }
+ }finally{globalThis.fetch=original}
+});
+
+test('收回手势、丢失指针和微调撤销不会留下半次拖动',()=>{
+ const {store,dialog}=editorDom();
+ openHomeEditor(snapshot,binding,ordinary,'公寓',()=>true,()=>assert.fail());
+ const d=dialog(),canvas=d.querySelector('canvas');
+ const pointer=(clientX,clientY)=>({clientX,clientY,button:0,pointerId:1});
+ for(const end of ['onpointercancel','onlostpointercapture','onpointerup']){
+  canvas.onpointerdown(pointer(396,186));canvas.onpointermove(pointer(486,316));
+  canvas[end](pointer(396,186));assert.equal(store.size,0)
+ }
+ const draft=()=>JSON.parse([...store.values()][0]);
+ d.button('沙发').onclick();d.button('右移').onclick();
+ assert.equal(sofa(draft()).x,366);
+ d.onkeydown({key:'ArrowRight',stopPropagation(){},preventDefault(){}});
+ assert.equal(sofa(draft()).x,372);
+ d.button('撤销').onclick();assert.equal(sofa(draft()).x,366);
+ d.button('重做').onclick();assert.equal(sofa(draft()).x,372);
+ d.button('退出').onclick()
+});
+
+test('只提交同一住房和准确版本的同一份设计，原件返回顺序可以不同',async()=>{
+ const original=globalThis.fetch;
+ try{
+  for(const scenario of ['revision','different','wrongScope','reordered']){
+   const {store,dialog}=editorDom();
+   let receipt;
+   globalThis.fetch=async(_,options)=>{
+    const {plan}=JSON.parse(options.body);
+    if(scenario==='different')plan.ceiling=2;
+    if(scenario==='reordered')plan.items.reverse();
+    return Response.json({...snapshot,revision:scenario==='revision'?2:1,plan,
+     layoutScope:scenario==='wrongScope'?'c'.repeat(64):snapshot.layoutScope})
+   };
+   openHomeEditor(snapshot,binding,ordinary,'公寓',()=>true,data=>{receipt=data});
+   const d=dialog();d.button('地板').onclick();await d.button('确认装修').onclick();
+   if(scenario==='reordered'){
+    assert.equal(receipt.plan.floor,1);assert.equal(receipt.revision,1);assert.equal(dialog(),undefined)
+   }else{
+    assert.equal(receipt,undefined);assert.equal(d.button('确认装修').disabled,true);
+    assert.equal(store.size,scenario==='wrongScope'?0:1);d.button('退出').onclick()
+   }
+  }
+ }finally{globalThis.fetch=original}
+});
+
+test('暂时失败和中断回执复用原保存号，授权失效只清本住房草稿',async()=>{
+ const original=globalThis.fetch;
+ try{
+  for(const status of [401,403,404]){
+   const {store,dialog}=editorDom(),requests=[];
+   const untouched='xile.home-build.'+'c'.repeat(64)+'.other';store.set(untouched,'keep');
+   globalThis.fetch=async(_,options)=>{
+    requests.push(JSON.parse(options.body));
+    return new Response('',{status:[503,408,200,status][requests.length-1]})
+   };
+   openHomeEditor(snapshot,binding,ordinary,'公寓',()=>true,()=>assert.fail());
+   const d=dialog();d.button('地板').onclick();d.button('存草稿').onclick();
+   for(let i=0;i<4;i++)await d.button('确认装修').onclick();
+   assert.equal(requests.length,4);assert.equal(new Set(requests.map(r=>r.eventId)).size,1);
+   assert.deepEqual([...store],[[untouched,'keep']]);assert.equal(d.button('确认装修').disabled,true);
+   d.button('退出').onclick()
   }
  }finally{globalThis.fetch=original}
 });

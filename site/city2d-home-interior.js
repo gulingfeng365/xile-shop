@@ -81,8 +81,7 @@ export async function fetchHomeInterior(binding,ordinary,fetcher=fetch){
  if(!data)throw new Error('住宅房间、租约或布局不匹配');
  return data
 }
-// Furniture offers only the map's existing rest and backpack actions.
-// Nothing is spent by opening the panel, and no benefit is applied locally.
+// 沿用现有休息与地图背包指令。打开面板不消耗物品，体力变化由服务端确认。
 function dailyUse(kind,ui){
  const {society,modal,title,body,actions,button,visit,clearInput}=ui;
  const data=society.tradeSnapshot(),me=data?.me;
@@ -196,7 +195,8 @@ export function homeInterior(snapshot,ordinary){
 export function openHomeEditor(snapshot,binding,ordinary,title,canUse,onSave){
  return editHome(snapshot,onSave,{
   title,endpoint:homeBuildEndpoint,headers:homeBuildHeaders,
-  portals:portalsFor(ordinary).map(([x,y,name])=>[x,y,name]),
+  portals:portalsFor(ordinary).map(p=>[p[0],p[1],
+   p===editStop?'装修':p===ordinary.service?'值班台':p[2]??(p===ordinary.exit?'出口':'楼梯')]),
   draftPrefix:homeDraftPrefix(binding,snapshot.layoutScope),paint:paintHome,
   purgeDrafts:()=>discardHomeDrafts(binding,snapshot.layoutScope),
   async checkScope(){
@@ -209,7 +209,7 @@ export function openHomeEditor(snapshot,binding,ordinary,title,canUse,onSave){
    if(!saved||saved.layoutScope!==snapshot.layoutScope||saved.revision!==snapshot.revision+1)return null;
    const {plan}=saved;
    if(['ceiling','paper','floor'].some(k=>plan[k]!==submitted[k]))return null;
-   // The server restores the original inventory order from a delta.
+   // 服务端会按原清单顺序恢复家具，核对时按原件编号比对。
    for(const item of plan.items){
     const requested=submitted.items.find(i=>i.id===item.id);
     if(!requested||Object.keys(item).some(k=>item[k]!==requested[k]))return null

@@ -31,7 +31,16 @@
      if(hint){tell(hint);lastPaint=''}
      return
     }
-@@ -3040,7 +3042,8 @@
+@@ -1869,6 +1871,8 @@
+       if(d<.01){path.shift();continue}
+       const s=Math.min(m,d,fast.active?2:4);
+       const u=x+(i-x)*s/d,v=y+(j-y)*s/d;
++      // 室内走完一个网格点后，余量可能小到坐标不变。下一帧再走，实际位移仍逐步检查碰撞。
++      if(u===x&&v===y&&indoor())break;
+       const x0=x,y0=y;
+       if(path!==curbEgressPath||!pedestrianVehicleBlocked(roadWalkers,x,y,u,v))steer(u-x,v-y);
+       m-=s;
+@@ -3040,7 +3044,8 @@
     const facing=aimFace|| (shot&&shot.age<320?Math.sign(rotate(shot.dx,shot.dy,cam.a)[0])||1:dir||1);
     if(armory.aimAngle)canvas.dataset.aimAngle=String(armory.aimAngle()??'');
     const [u,v,bounce]=paintOffset({x,y},ownHit);
@@ -41,7 +50,7 @@
     const pose=data?.me?.combatKnockdown?{downed:true}:seated?{seated:true}:bounce?{gesture:'back',flinch:bounce,wave:bounce}:item?{heldSide:facing}:daily.pose(gesture,t);
     figure(ctx,u,v-(!seated&&!item&&gesture==='dance'?Math.abs(Math.sin(t/140))*9:0),
      ['#365781','#59724b','#c94a2e'][team?.branch]||shirt,Math.sin(phase)*(running?4:2.6),!!team,facing,{...pose,avatar:data?.avatar});
-@@ -3707,6 +3710,8 @@
+@@ -3707,6 +3712,8 @@
     if(district)lastSafeStreet={x:saved.streetX,y:saved.streetY};
     enterFloor(lot,saved.floor||1);
     if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
@@ -50,7 +59,7 @@
     lastPaint='';visualChanged=true;destinations();refresh();
     return true;
    }
-@@ -4219,10 +4224,6 @@
+@@ -4219,10 +4226,6 @@
   }
   modal.showModal()
  }
@@ -61,7 +70,7 @@
  function officialHomeBinding(){
   if(!world63OwnerPlay||!indoor()||inStore()||inMetro()||inDetention()||
      society?.live()!==true||society.sessionRejected())return null;
-@@ -4231,7 +4232,7 @@
+@@ -4231,7 +4234,7 @@
      !Number.isInteger(lease?.unit)||!wards[lease.unit]||floor!==(lease.floor??1)||
      (!data.me.homeTitle&&homeLeaseTiming(data)?.active!==true))return null;
   const address=apartment(lease.unit),key=address.id+':'+floor;
@@ -70,7 +79,15 @@
  }
  function officialRentalExit(){
   if(!world63OwnerPlay||!indoor()||floor!==1||inStore()||inMetro()||inDetention()||
-@@ -4270,7 +4271,9 @@
+@@ -4261,6 +4264,7 @@
+  gone.module.discardHomeDrafts(gone.binding,gone.view.snapshot.layoutScope);
+  if(gone.room!==room)return;
+  const dialog=$('atelier');if(dialog?.open)dialog.close();
++ if(modal.open)modal.close();
+  path=[];nav='';room=gone.ordinary;roomArt=gone.ordinaryArt;
+  if(!walkable(x,y,1)){[x,y]=room.exit}
+  for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+@@ -4270,7 +4274,9 @@
   if(!sameOfficialHome(ctx.binding)||ctx.room!==room)return false;
   const view=ctx.module.homeInterior(data,ctx.ordinary);
   path=[];nav='';room=view.stops;roomArt=view.art;
@@ -81,7 +98,7 @@
   if(!view.canWalk(x,y))[x,y]=room.exit;
   for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
   destinations();refresh();lastPaint='';
-@@ -4288,6 +4291,7 @@
+@@ -4288,6 +4294,7 @@
   const current=()=>officialHomeRead===read&&room===ordinary&&sameOfficialHome(read.binding);
   const ready=()=>{
    if(!current())return false;
@@ -89,7 +106,7 @@
    if(!document.hidden&&!path.length&&!paused())return true;
    // A finished reply is never kept while movement/UI is active. Recheck
    // the original room/lease at a quiet frame and make one fresh GET instead.
-@@ -4301,7 +4305,7 @@
+@@ -4301,7 +4308,7 @@
     if(!ready())return false;
     try{
      const data=await adapter.fetchHomeInterior(read.binding,ordinary);
@@ -98,7 +115,7 @@
     }catch(e){if(![403,409].includes(e.status))return false}
    }
   }catch{}
-@@ -4325,7 +4329,7 @@
+@@ -4325,7 +4332,7 @@
    if(!ready){tell('装修界面暂未载入，请再试一次。');return}
    clearInput();
    current.module.openHomeEditor(current.view.snapshot,current.binding,current.ordinary,current.title,active,data=>{
@@ -107,7 +124,7 @@
    })
   };
   void current.module.prepareHomeEditorStyle().then(finish,()=>finish(false));
-@@ -4476,6 +4480,14 @@
+@@ -4476,6 +4483,14 @@
    sunnyMallFloor(world.venues.get(here()),floor)&&!document.hidden&&walkable(x,y)&&
    Math.hypot(x-sunnyShowcase.x,y-sunnyShowcase.y)<=radius?{room:roomKey(),scope}:null;
  }
@@ -122,7 +139,7 @@
  function openSunnyShowcase(){
   const context=sunnyContext(sunnyShowcase.front);
   if(!context||near()!=='mall-showcase'){tell('请走近展柜再查看。');return}
-@@ -4493,7 +4505,35 @@
+@@ -4493,7 +4508,35 @@
    setSunnyShowcaseLit(next);modal.close();
    tell(next?'展柜灯已点亮。约 15 秒后或走开展柜时会自动熄灭。':'展柜灯已关闭。');
   }));
@@ -158,7 +175,7 @@
  }
  function desk(){
    const lot=world.venues.get(here());
-@@ -4544,23 +4584,21 @@
+@@ -4544,23 +4587,21 @@
       $('body').textContent='园丁送来一束花。回到街上可以送给朋友。'
      }))
     }
