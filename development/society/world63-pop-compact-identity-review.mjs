@@ -33,8 +33,8 @@ const bitmap=count=>{const a=new Uint8Array(Math.ceil(count/8));a.fill(255);if(c
 const bitmapHex=x=>Array.from(new Uint8Array(x),b=>b.toString(16).padStart(2,'0')).join('');
 const leaf=(scopeHash,r)=>hash(['formal-compact-review-leaf-v1',scopeHash,r.ordinal,r.cid,1]);
 const pair=(a,b)=>hash(['formal-compact-review-node-v1',a,b]);
-async function tree(scopeHash,first,count,epoch){
- const rows=await Promise.all(Array.from({length:count},async(_,i)=>{const ordinal=first+i,cid=await generatedFormalCidProposal({...epoch,ordinal});if(!K(cid))throw Error('canonical-cid');return {ordinal,cid,generation:1}}));
+async function tree(scopeHash,first,count,epoch,verifiedRows=null){
+ const rows=verifiedRows??await Promise.all(Array.from({length:count},async(_,i)=>{const ordinal=first+i,cid=await generatedFormalCidProposal({...epoch,ordinal});if(!K(cid))throw Error('canonical-cid');return {ordinal,cid,generation:1}}));
  if(new Set(rows.map(x=>x.cid)).size!==count)throw Error('cid-collision');
  const levels=[await Promise.all(rows.map(r=>leaf(scopeHash,r)))];
  while(levels.at(-1).length>1){const x=levels.at(-1);levels.push(await Promise.all(Array.from({length:Math.ceil(x.length/2)},(_,i)=>pair(x[2*i],x[2*i+1]??x[2*i]))))}
@@ -54,11 +54,11 @@ function receiptView(r,q,scopeHash,id,replayed){
  return {ok:true,contract:'formal-compact-identity-review-receipt-v1',receiptId:id,scopeHash,originDistrict:q.originDistrict,firstOrdinal:q.firstOrdinal,count:q.count,identityReviewed:q.count,newReviewed:replayed?0:q.count,reviewedWorldVersion:r.observed_world_version,reviewedWorldMs:r.observed_world_ms,merkleRoot:r.merkle_root,replayed,identityMembersAdded:0,actualEmploymentAdded:0,householdEventsAdded:0,writes:replayed?0:1,stateAuthority:false}
 }
 export function createCompactIdentityReviewLedger({c38:C,readApprovedReviewScope}={}){
- const busy=new Set(),cache=new Map();
+ const busy=new Set(),cache=new Map();let active=0;
  async function commit(env,q,authority){
   if(authority!==formalCompactIdentityReviewAuthority||typeof readApprovedReviewScope!=='function'||!C?.readFormalPopIdentityBatch||!C?.verifyFormalPopIdentityBatchReceipt)return fail('internal-owner-required');
   const d=districts.get(q?.originDistrict);if(!valid(q,d)||!env?.XILE_DB?.prepare)return fail('invalid-review-slice');
-  const lock=q.campaignId+':'+q.originDistrict;if(busy.has(lock))return fail('district-busy',true);busy.add(lock);
+  const lock=q.campaignId+':'+q.originDistrict;if(active>=4||busy.has(lock))return fail('district-busy',true);busy.add(lock);active++;
   const db=env.XILE_DB;let id,scopeHash,attempted=false;
   try{
    const c=await get(db,campaignSQL,q.campaignId,q.originDistrict),approved=await readApprovedReviewScope(env,q);
@@ -70,15 +70,17 @@ export function createCompactIdentityReviewLedger({c38:C,readApprovedReviewScope
    const v=await C.readFormalPopIdentityBatch(env,q,C.formalPopIdentityBatchAuthority);
    if(!v?.ok||!same(v.scope,q,pins)||v.scope.worldVersion<q.worldVersion||v.scope.worldMs<q.worldMs||v.originDistrict!==q.originDistrict||v.firstOrdinal!==q.firstOrdinal||v.count!==q.count||v.writes!==0||v.actualEmploymentAdded!==0||!Array.isArray(v.rows)||v.rows.length!==q.count)return fail('source-review-unverified',v?.retryable===true);
    const proof=await C.verifyFormalPopIdentityBatchReceipt(v,q,C.formalPopIdentityBatchAuthority);if(!proof?.ok||!H(proof.batchReceipt))return fail('source-review-proof-unverified');
-   const t=await tree(scopeHash,q.firstOrdinal,q.count,q);
-   if(v.rows.some((r,i)=>r.ordinal!==t.rows[i].ordinal||r.registeredCid!==t.rows[i].cid||r.generation!==1))return fail('canonical-identity-mismatch');
+   // The same-instance verified C38 receipt has already checked every canonical CID.
+   // Build from those exact verified leaves; independent lookup recomputes via the canonical resolver.
+   if(v.rows.some((r,i)=>r.ordinal!==q.firstOrdinal+i||!/^npc-cid-[0-9a-f]{64}$/.test(r.registeredCid)||r.generation!==1))return fail('canonical-identity-mismatch');
+   const t=await tree(scopeHash,q.firstOrdinal,q.count,q,v.rows.map(r=>({ordinal:r.ordinal,cid:r.registeredCid,generation:1})));
    const again=await readApprovedReviewScope(env,q);if(again?.verified!==true||!same(c,again,campaignKeys)||again.campaignHash!==c.campaignHash)return fail('review-campaign-changed',true);
    attempted=true;
    try{await db.prepare('INSERT INTO world63_pop_compact_identity_review_v1(receipt_id,campaign_id,campaign_hash,identity_scope_hash,epoch_id,epoch_at,manifest_id,source_identity_root,allocation_hash,base_range_plan_hash,append_tranche_id,origin_district,first_ordinal,last_ordinal,reviewed_count,reviewed_bitmap,observed_world_version,observed_world_ms,source_batch_receipt,merkle_root) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,c.campaignId,c.campaignHash,scopeHash,q.epochId,q.epochAt,q.manifestId,q.sourceIdentityRoot,q.allocationHash,q.baseRangePlanHash,q.appendTrancheId,q.originDistrict,q.firstOrdinal,q.firstOrdinal+q.count-1,q.count,bitmap(q.count),v.scope.worldVersion,v.scope.worldMs,proof.batchReceipt,t.root).run()}catch{const row=await get(db,receiptSQL,id);return receiptView(row,q,scopeHash,id,true)??fail('review-commit-conflict',true)}
    const result=receiptView(await get(db,receiptSQL,id),q,scopeHash,id,false);if(!result||result.merkleRoot!==t.root)return {...fail('review-receipt-unknown'),writes:null,receiptCommitUnknown:true};
    cache.set(id,t);if(cache.size>16)cache.delete(cache.keys().next().value);return result
   }catch{if(attempted){try{const v=receiptView(await get(db,receiptSQL,id),q,scopeHash,id,true);if(v)return v}catch{}return {...fail('review-receipt-unknown'),writes:null,receiptCommitUnknown:true}}return fail('review-source-unavailable',true)}
-  finally{busy.delete(lock)}
+  finally{busy.delete(lock);active--;}
  }
  async function lookup(env,q,authority){
   if(authority!==formalCompactIdentityReviewAuthority||!q||!N(q.ordinal)||q.ordinal<1||q.ordinal>25000000||!env?.XILE_DB?.prepare||!pins.slice(2).every(k=>H(q[k])))return null;
