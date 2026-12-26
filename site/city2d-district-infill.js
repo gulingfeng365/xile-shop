@@ -45,6 +45,8 @@ export function candidateDistrictInfillTile(original,spec,offset,base){
   if(original.boxes.some(b=>!isTree(b)&&overlap(box,b))||
      original.streetLights?.some(q=>overlap(box,q.base)))return null;
   Object.assign(l,{use,name:spec.name+labels[use]+(use==='residential'?' '+(slot+1)+'号':''),w,footprint:depth,h:use==='residential'?150:120,levels:use==='residential'?2:1,terrain:'urban'});
+  // New map-only residences are not yet admitted to the address/lease catalogue.
+  if(use==='residential')l.units=0;
   buildings[slot]=box;t.boxes.push(box);
  }
  // Construction may clear vegetation *only inside* the new parcel, never
