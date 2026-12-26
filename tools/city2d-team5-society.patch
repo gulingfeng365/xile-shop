@@ -1,0 +1,18 @@
+--- a/site/city2d-society.js
++++ b/site/city2d-society.js
+@@ -991,13 +991,14 @@
+      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
+      if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
+      else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
+-    }else if(me.lease?.until>data.tick){
++    }else if(world63OwnerPlay?homeTiming?.active===true:me.lease?.until>data.tick){
+      const home=apartment(me.lease.unit);
+      el(market,'p','已租住 '+home.name+' · '+(data.preview?'剩余 '+(me.lease.until-data.tick)+' 班':homeLeaseTimingText(homeTiming)));
+      if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
+      button(market,'回公寓',()=>{dialog.close();travel(data.preview?home:{...home,kind:'rented-apartment'})});
+      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100)
+     }else{
++     if(world63OwnerPlay&&me.lease)el(market,'small',homeLeaseTimingText(homeTiming));
+      const region=el(market,'select'),order=el(market,'select'),list=el(market,'select'),detail=el(market,'div');
+      order.setAttribute('aria-label','房源排序');
+      el(order,'option','按片区排列').value='area';
