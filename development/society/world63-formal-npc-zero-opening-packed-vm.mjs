@@ -7,7 +7,14 @@ const hash=x=>createHash('sha256').update(x).digest('hex');
 const load=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 export async function runPacked(originalFiles,subjectRows,liveRows){
  const files=new Map(originalFiles);liveRows??=subjectRows[3]?.live;
-assert.equal(hash(files.get('worker.js')),r631Main);assert.equal(hash(files.get('pop-formal-entry-employer-runtime.mjs')),r631Entry);
+// Build exact R633 from the previously byte-verified R631 main using the
+// sole independently delivered #923 rural mode gate; confirm current
+// Cloudflare SHA before candidate composition, not a mock baseline.
+const r633Main='3473610a4ec0c09381bc8d8b853eaefbc85df58e7082a22b50b2298b1a3347ec';
+const ruralOld='if(!["owner-approved-rural-rights-read-v1","owner-approved-rural-rights-multi-v1"].includes(o.WORLD63_RURAL_RIGHTS_MODE))return new Response';
+const ruralNew='if(!["owner-approved-rural-rights-read-v1","owner-approved-rural-rights-multi-v1","owner-approved-rural-rights-extension-v1"].includes(o.WORLD63_RURAL_RIGHTS_MODE))return new Response';
+if(hash(files.get('worker.js'))===r631Main){assert.equal(files.get('worker.js').split(ruralOld).length,2);files.set('worker.js',files.get('worker.js').replace(ruralOld,ruralNew))}
+assert.equal(hash(files.get('worker.js')),r633Main);assert.equal(hash(files.get('pop-formal-entry-employer-runtime.mjs')),r631Entry);
 const candidate=composeR631NpcZeroOpening(files.get('worker.js'),files.get('pop-formal-entry-employer-runtime.mjs'),load('./world63-formal-npc-economy-zero-opening-owner.mjs'));
 console.log('CANDIDATE',JSON.stringify({main:hash(candidate.main),entry:hash(candidate.entry),mainBytes:Buffer.byteLength(candidate.main),entryBytes:Buffer.byteLength(candidate.entry),edits:candidate.mainEdits.map(x=>({offset:x.offset,oldLength:x.old.length,newLength:x.next.length,oldHash:hash(x.old),newHash:hash(x.next)})),entryAppendHash:hash(candidate.entryAppend)}));
 // Test-only additional exports expose the exact compiled original state/market
