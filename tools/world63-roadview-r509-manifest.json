@@ -1,0 +1,44 @@
+{
+  "report": {
+    "prior": "d65f0c29be4004f05bea6b2f1a1a9140402d807133047eb8c146be4af3aaf5b4",
+    "main": "b5b9cb4da7e1d8346330ac9c65c606900527347a5dac324e0508462de9fb9b24",
+    "assets": 187,
+    "unchanged": 184,
+    "sourceChanged": [
+      "/city2d-road-view.js"
+    ],
+    "cacheOnly": [
+      "/city2d.js",
+      "/open-world.html"
+    ],
+    "changed": {
+      "/city2d-road-view.js": "632bcd10ef242668aceabde8adbf1afb3d7b10fadde1558ed75a4dc6e1d5f07e",
+      "/open-world.html": "b5ca535e0a870ec7a33d40ee029f807f6a1f19bdd6c3b7151aa3cc79112ed854",
+      "/city2d.js": "304f4a8fc0e71dc4153c081984c70d0b5e2f83707628b2676d15fbff68bfddcc"
+    },
+    "serverUnchanged": true
+  },
+  "deltaSha": "b9da08d4393df3b79524b5dde14695f3365667548f353ff3a715aaec74232416",
+  "deltaBytes": 277331,
+  "activeWorker": "5c9ac975-fcd2-445a-98c1-eb7b274097c4",
+  "baseGit": "9661afff5c5f924a623a93761fb694c86e515689",
+  "deltaFormat": "descending JS UTF-16 [offset, removedLength, replacementField]",
+  "changedSinceVerified508": [
+    "/city2d-housing-return.js",
+    "/open-world.html",
+    "/city2d.js"
+  ],
+  "actualR508": {
+    "realWorkerAssetGet": 3,
+    "simulationComparedFrames": 504,
+    "solverEqual": true
+  },
+  "actualR509": {
+    "realWorkerAssetGet": 4,
+    "housingAssetByteIdentical": true,
+    "housingReferencesPreserved": true,
+    "unchangedBalance": 100
+  },
+  "priorCanvas8Passed": true,
+  "browserExecuted": false
+}
