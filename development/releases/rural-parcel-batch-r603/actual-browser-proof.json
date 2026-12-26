@@ -1,0 +1,58 @@
+{
+  "candidate": "1039a07c66c5e3dacf747a1c8504af047757457cc49a963b944d3e06f634ed13",
+  "scope": "isolated older authorized source gateway, actual exact candidate static modules, not official QA",
+  "actualMapCache": true,
+  "preservedSceneElement": "居民日程推演：正在核对当前街景",
+  "out": [
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "door": "road-417810029",
+      "beds": 4,
+      "actualInitialShoulder": [
+        4957556,
+        3610372
+      ],
+      "actualEntry": [
+        4957556,
+        3610370
+      ],
+      "walked": [
+        {
+          "id": "rural-bed-1",
+          "x": 260,
+          "y": 200
+        }
+      ],
+      "actualExit": [
+        4957556,
+        3610370
+      ],
+      "rendered": {
+        "width": 374,
+        "height": 678,
+        "colors": 78
+      },
+      "canvasPixelSHA256": {
+        "outdoor": "cdeab4f527b99a3eb46446ab29a2240671ac949c4e9087913e0dbddd399e4246",
+        "interior": "4dad9bedcfce3e808d895580ac981a3219a2fab5cfbc62720e55e935c6b84dfd"
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "httpErrors": [
+        [
+          "/api/world/world63/society/formal-encounter",
+          404
+        ]
+      ],
+      "balanceUnchanged": true,
+      "realTitleUnchanged": true,
+      "errors": [],
+      "fixtureRequestFailures": []
+    }
+  ],
+  "productionWrites": 0
+}
