@@ -91,7 +91,10 @@ function createC38IdentitySourceClient(binding,verifiedScope){
    if(v?.domain!==DOMAIN||v.scope!==s.scope||v.archiveScope!==C38_ARCHIVE_SCOPE||Object.keys(pins).some(k=>v[k]!==pins[k])||v.authorizesVoting!==false||v.authorizesAssets!==false||v.authorizesEmployment!==false||v.liveState!==false||!Array.isArray(v.rows)||v.rows.length!==groups[i].length)return null;
    const rs=v.rows.map((row,j)=>minimize(row,s,groups[i][j]));return rs.every(Boolean)?rs:null;
   });
-  return rows.every(Boolean)?rows:null
+  if(!rows.every(Boolean))return null;
+  const timing={};for(const k of ['archiveMs','catalogMs','privateTotalMs']){const v=r.phaseTimings?.[k];if(Number.isSafeInteger(v)&&v>=0&&v<=120000)timing[k]=v}
+  if(Object.keys(timing).length)Object.defineProperty(rows,'phaseTimings',{value:Object.freeze(timing),enumerable:false});
+  return rows
  }catch{return null}};
  return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null,readSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals):null,readVerifiedSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals,true):null,readVerifiedSourceGroups:(groups,cutoff)=>cutoff===s.sourceCutoffWorldMs?getGroups(groups):null});
 }
