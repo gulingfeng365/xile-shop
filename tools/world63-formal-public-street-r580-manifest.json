@@ -1,0 +1,99 @@
+{
+  "before": {
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-formal-generated-runtime.mjs": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "pop-formal-local-scene-runtime.mjs": "bf5ae159edf420f09c22e8ec959fed635a65d6b31611049fa5334f6325e34aa1",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "worker.js": "f6b348c3a3819a01e31b331a7e5c17eabcc35d6d56eaec6b4072daf4fb78c0ea",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-append-scene-runtime.mjs": "4fe9cd84e3e1868cda65048c4c9d076fe78306a1518d1d95dd5c9ee7c6874e88",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-formal-entry-employer-runtime.mjs": "931ec28a9d2fff318ef267cf2f8a0012fe64122d9b3f8d08b0b4e515e11180eb",
+    "pop-formal-income-runtime.mjs": "32657936acb0db8f910e5bc849e483def2995115cb5f1b10ad5c6f7ad5998ee0"
+  },
+  "after": {
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-formal-generated-runtime.mjs": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "pop-formal-local-scene-runtime.mjs": "30ca5f71fa431de74409e64c5e26a5597f136b16480712bf1c89cecc08f6d897",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "worker.js": "21c2abb8c52cefd1fef4317b1196f0df551422342980a973e122cda2a4d78a25",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-append-scene-runtime.mjs": "2ad0c7b60e2ed92fa4397366153671eb62eb657b77a9d0815b16d93c3d2cecc3",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-formal-entry-employer-runtime.mjs": "931ec28a9d2fff318ef267cf2f8a0012fe64122d9b3f8d08b0b4e515e11180eb",
+    "pop-formal-income-runtime.mjs": "32657936acb0db8f910e5bc849e483def2995115cb5f1b10ad5c6f7ad5998ee0"
+  },
+  "assets": [
+    {
+      "asset": "/city2d-formal-local-scene-overlay.js",
+      "old": "1d71ad6baae6997409753b9caeef30f030e78b849f1864125c8e06a64509a178",
+      "new": "35ab81eb6dc2fd2d7c5a88a450843ed07f108afc5d8426d3681bbdf54cd070a9"
+    },
+    {
+      "asset": "/city2d-formal-local-scene-render.js",
+      "old": "589990a2ec08005ec77c868b0ee7ba0856c1f769cb8da288d9bc88e18ace51ee",
+      "new": "3ce862ce3c8543f6b699b9f014a5f0a999cb4eec6f0d9d10298b21a9a55fd5c2"
+    },
+    {
+      "asset": "/city2d.js",
+      "old": "b6f81f797a9f10921d746004a483d675af5c03f3261b0bb58428d1f66db8b363",
+      "new": "9a0e9f8ca12f77a970e70c60bc764e1dfa96f99a4835e8510aa3d420960cd097"
+    },
+    {
+      "asset": "/open-world.html",
+      "old": "d20d2774d89acf29cab393f473d638d23f285bef90249afd687422099ea0b833",
+      "new": "a05544ab42302da8f9c3b82a0846b4f2117ba1e47a4c9d4e0adedd373d7b0cca"
+    }
+  ],
+  "baselineGit": "7d9a388ed2196c38e3edb5ab38950a2af9a3a651",
+  "bindings": 62,
+  "modules": 21,
+  "browser": {
+    "desktop": true,
+    "narrow": true,
+    "modelPlanAndAppendVisibleCounts": true,
+    "sameActorMonotonicVersionModelRead": true,
+    "changedTopologyRejectsOldModel": true,
+    "publicOriginNoFalseHome": true,
+    "strictStaleNotZero": true,
+    "noninteractiveNoRealHomeOrJob": true,
+    "onlyReadOnlyGET": true,
+    "productionWrites": 0
+  },
+  "native": {
+    "actualNativeD1": true,
+    "actualPublicGeometry": true,
+    "actualRoadViewport": true,
+    "HTTP200": true,
+    "validModels": 12,
+    "visibleModelPedestrians": 5,
+    "unrelatedWorldVersionsAdvanced": 12,
+    "allLegalPaths": true,
+    "noRealPresenceResidenceJob": true,
+    "productionWrites": 0,
+    "fixtureIdentity": "isolated synthetic QA identity; actual public map and signed range geometry shape"
+  },
+  "production": "not deployed or accepted"
+}

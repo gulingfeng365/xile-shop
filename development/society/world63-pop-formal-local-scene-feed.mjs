@@ -234,24 +234,36 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
  const db=env.XILE_DB;
  try{
   const row=await db.prepare(viewportSQL).bind(user).first();
-  if(row&&(row.version!==authority.world.version||row.processedMs!==authority.world.processedMs))return absent('world-snapshot-changed');
-  if(!actorReady(row,user,authority,Date.now())||!await lifeViewportValid(db,row,user))return absent('own-recent-viewport-unavailable');
+  if(!row||row.version<authority.world.version||row.processedMs<authority.world.processedMs)return absent('world-snapshot-changed');
+  // A public visual view uses the newer actual processed world record if
+  // unrelated actions advanced the version after the authenticated read.
+  const snapshot=record=>({...authority,world:{...authority.world,version:record.version,processedMs:record.processedMs},clock:{...authority.clock,worldMs:Math.max(authority.clock.worldMs,record.processedMs)}});
+  const first=snapshot(row);if(!actorReady(row,user,first,Date.now())||!await lifeViewportValid(db,row,user))return absent('own-recent-viewport-unavailable');
   const mapped=await sceneMap(row);if(!mapped)return absent('map-topology-unavailable');
   const {map,topologyRevision}=mapped,district=formalDistrictAtScene(row.x,row.y),city=cityForDistrict.get(district),tile=map.at(row.x,row.y);
-  if(!N(city)||city>=63||!tile||tile.lake||tile.water||tile.network?.tunnel||formalLocalSceneTileOrigin(tile)?.city!==city||
-   blocker('street',row.x,row.y,map,true)||pedestrianRoadPlace(tile,row.x,row.y)==='road')return absent('verified-map-viewport-unavailable');
-  const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:authority.clock.worldMs,sceneRevision:row.seen,topologyRevision};
-  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene},formalPopSceneAuthority);
+  // An authenticated fresh ordinary street viewport may be centered on a
+  // road. It is never a movement/spawn proof; every model route still uses
+  // verified sidewalk/public lot frontages independently.
+  if(!N(city)||city>=63||!tile||tile.lake||tile.water||tile.network?.tunnel||blocker('street',row.x,row.y,map,true))return absent('verified-map-viewport-unavailable');
+  const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:first.clock.worldMs,sceneRevision:row.seen,topologyRevision};
+  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,publicVisual:true},formalPopSceneAuthority);
   if(!scene.ok)return absent(scene.code);
-  // Position is only a visual hint. Reject changed life, world, mode or a
-  // moved-out viewport rather than returning a stale/remote location.
-  const next=await db.prepare(recheckSQL).bind(user).first();
-  if(!fresh(next,Date.now())||next.suspended||inCustody(parse(next.legal))||next.seen<row.seen||next.cid!==row.cid||next.generation!==row.generation||next.version!==row.version||next.epochId!==row.epochId||next.epochAt!==row.epochAt||Math.hypot(next.x-row.x,next.y-row.y)>420||formalDistrictAtScene(next.x,next.y,city)!==district)return absent('viewport-changed');
-  const viewerScope=await world63VisualReturnScope(db,user,{generation:row.generation},{request_id:row.epochId,world_ms:row.epochAt});
-  if(!S(viewerScope))return unavailable();
-  // No full player/source/position-authority/private data leaves this feed.
+  const next=await db.prepare(viewportSQL).bind(user).first();
+  if(!next||next.version<row.version||next.processedMs<row.processedMs||next.cid!==row.cid||next.generation!==row.generation||next.epochId!==row.epochId||next.epochAt!==row.epochAt||next.seen<row.seen||Math.hypot(next.x-row.x,next.y-row.y)>420||formalDistrictAtScene(next.x,next.y,city)!==district)return absent('viewport-changed');
+  const last=snapshot(next);if(!actorReady(next,user,last,Date.now())||!await lifeViewportValid(db,next,user))return absent('own-recent-viewport-unavailable');
+  const nextMap=await sceneMap(next);if(!nextMap||nextMap.digest!==mapped.digest)return absent('map-topology-changed');
+  const finalScope={...scope,worldVersion:next.version,worldMs:last.clock.worldMs};
+  if(Math.floor((scope.worldMs+28800000)/86400000)!==Math.floor((finalScope.worldMs+28800000)/86400000))return absent('scene-day-changed');
+  // An unrelated world version advancement is benign for a model, but a
+  // resident who became materialized in the interim must be removed. The
+  // bounded indexed proof never invents real movement or assigned state.
+  let plans=scene.modelPlans;
+  if(plans.length){const ordinals=[...new Set(plans.map(x=>x.ordinal))];const occupied=await db.prepare('SELECT ordinal FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND ordinal IN ('+ordinals.map(()=>'?').join(',')+')').bind(scope.epochId,scope.epochAt,...ordinals).all();const ids=new Set(occupied.results.map(q=>q.ordinal));plans=plans.filter(q=>!ids.has(q.ordinal));}
+  if(plans.some(p=>p.admissionRange==='append')){const active=await db.prepare("SELECT 1 ok FROM society_pop_append_tranche_scope t JOIN society_pop_append_tranche_activations v USING(tranche_id) JOIN world63_c38_allocation_manifest m ON m.manifest_id=t.c38_manifest_id AND m.epoch_id=t.epoch_id AND m.epoch_at=t.epoch_at WHERE t.epoch_id=? AND t.epoch_at=? AND t.scope_kind='all-complement' AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)").bind(scope.epochId,scope.epochAt).first();if(active?.ok!==1)plans=plans.filter(q=>q.admissionRange!=='append')}
+  const viewerScope=await world63VisualReturnScope(db,user,{generation:row.generation},{request_id:row.epochId,world_ms:row.epochAt});if(!S(viewerScope))return unavailable();
+  const allowedIds=new Set(plans.map(p=>p.ordinal));
   return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',viewportBasis:'authenticated-recent-presence-visual-hint',formalPresence:false,
    viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},
-   scope,checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:scene.modelPlans,entities:scene.entities.filter(q=>q.positionAuthority==='model-visual-only'&&!q.formalPresence),writes:0,addedPopulation:0,actualAttendanceAdded:0});
+   scope:finalScope,checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:plans,entities:scope.worldMs===finalScope.worldMs?scene.entities.filter(q=>allowedIds.has(q.ordinal)&&q.positionAuthority==='model-visual-only'&&!q.formalPresence):[],writes:0,addedPopulation:0,actualAttendanceAdded:0});
  }catch{return unavailable()}
 }
