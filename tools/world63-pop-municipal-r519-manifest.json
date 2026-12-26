@@ -1,0 +1,37 @@
+{
+  "source": "51397b7143b03d3e1bbfc361d9e761e0aa7fcc2f0891358e0cc18cd884cd48fb",
+  "output": "dc1a2fb3884f178b932526e2e92e06abea1d469b1ee6cb888b0300651a4baa45",
+  "bytes": 3216718,
+  "paths": [
+    "/api/world/world63/pop-multi-service/admin",
+    "/api/world/world63/pop-multi-service/admin/ui"
+  ],
+  "delta": [
+    1427656,
+    0,
+    "if([\"/api/world/world63/pop-multi-service/admin\",\"/api/world/world63/pop-multi-service/admin/ui\"].includes(i.pathname)){const m=await import(\"./pop-multi-service-runtime.mjs\");return m.fetchMultiService(r,o,A2)}"
+  ],
+  "gitBase": "235e0abe15ffd14ad891fb76d7d0e9384e46fc61",
+  "workerVersion": "081beb24-c539-45bb-808d-aab3f2db0484",
+  "runtime": "138dbfc91cfc0faad50ae231e6ca904684cbddf0c84cede761e10027b1501b65",
+  "preservedModules": [
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "worker.js"
+  ],
+  "existingBindings": 50,
+  "proposedBindings": 54,
+  "rollback": "inverse insertion to verified active base; physical D1 retained",
+  "mapProof": {
+    "ok": true,
+    "site": "云埠市市政厅",
+    "clerkPath": "3838641f2cf07570aa8f9e3bcd0866e5d6c0e8886346e3daa4794457d5590f5e",
+    "residentPath": "cf31e4209e13ebca109cb5da81797c31fd1095012a901b8c82eefafa4dfb0cc1",
+    "initialBody": "48fb5deed978136ed0f3b685a2745fe810a91f18d9c81ba8d58f6ebd0c0412c3"
+  }
+}
