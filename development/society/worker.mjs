@@ -1,3 +1,4 @@
+import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
@@ -56,6 +57,11 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
+  const farmScope=user&&env[existingWorld63]&&await farmAllowed(env,user)?
+   await world63VisualReturnScope(db,user,row.state.people[user]):null;
+  const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
+  if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
+   throw new RuleError('请核对农场权限与当前角色');
   if(env[existingWorld63]&&command?.type==='homeMarket'){
    const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
    if(!scope||scope!==command.scope)throw new RuleError('角色已变化，请重新核对住房报价')
@@ -234,6 +240,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(farmAccess)projected.farmAccess=farmAccess;
   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;

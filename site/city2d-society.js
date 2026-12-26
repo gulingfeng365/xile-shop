@@ -8,6 +8,7 @@ import {trafficDesk} from './city2d-traffic-desk.js';
 import {associationPanel} from './city2d-associations.js';
 import {figure} from './city2d-art.js?v=r71';
 import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
+import {farmPanel} from './city2d-farm-panel.js';
 import {marketCard} from './city2d-market.js';
 import {organization,requirements,schoolPanel} from './city2d-schools.js';
 import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js';
@@ -938,6 +939,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(details,'p','当前保管：'+industries[q.item].product+' · 归还时请在「善意行动」选择出借者。');
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
+   farmPanel({city,data,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
    const roomInfo=home=>{
     const unit=unitAt?.(home);

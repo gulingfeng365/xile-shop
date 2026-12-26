@@ -1,0 +1,83 @@
+diff --git a/development/society/model.mjs b/development/society/model.mjs
+index beeb9a1..e4d46f9 100644
+--- a/development/society/model.mjs
++++ b/development/society/model.mjs
+@@ -11,6 +11,7 @@ import {issue,localRegister,publicOrders,trafficAction,sendDriver,progressDriver
+ import {associations,associationView} from './associations.mjs';
+ import {playerProfile,saveProfile} from '../../site/city2d-avatar.js';
+ import {fieldTrial} from './farm-trial.mjs';
++import {farmTrade,farmAction} from './world63-farm-trade.mjs';
+ import {marketDay,bazaars,produceTrade} from './market.mjs';
+ import {snapshot,archives} from './archive.mjs';
+ import {settleWorks,worksOrder} from './works.mjs';
+@@ -458,7 +459,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
+   message='一起吃了顿饭，交情 '+bond.trust;break
+  }
+  case 'works':[delta,message]=worksOrder(s,p,a,spot,check);break;
+- case 'produce':[delta,message]=produceTrade(s,p,a,spot,check);break;
++ case 'produce':[delta,message]=farmAction(a)?farmTrade(s,p,a,spot,check):produceTrade(s,p,a,spot,check);break;
+  case 'farmTrial':[delta,message]=fieldTrial(s,p,a,spot,check);break;
+  case 'association':[delta,message]=associations(s,id,a,spot,check);break;
+  case 'avatar':message=saveProfile(p,a,s.now,check);break;
+diff --git a/development/society/worker.mjs b/development/society/worker.mjs
+index 55db206..ba417a7 100644
+--- a/development/society/worker.mjs
++++ b/development/society/worker.mjs
+@@ -1,3 +1,4 @@
++import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+ import {world63VisualReturnScope} from './world63-visual-return.mjs';
+ import {homeMarketView} from './home-market.mjs';
+ import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
+@@ -56,6 +57,11 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+   if(paused&&command)throw new RuleError('世界时钟已暂停');
+   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
+    throw new RuleError('全国世界或角色尚未建立，未写入数据');
++  const farmScope=user&&env[existingWorld63]&&await farmAllowed(env,user)?
++   await world63VisualReturnScope(db,user,row.state.people[user]):null;
++  const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
++  if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
++   throw new RuleError('请核对农场权限与当前角色');
+   if(env[existingWorld63]&&command?.type==='homeMarket'){
+    const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
+    if(!scope||scope!==command.scope)throw new RuleError('角色已变化，请重新核对住房报价')
+@@ -234,6 +240,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+    }
+   }
+   const projected=view(s,user,focus);
++  if(farmAccess)projected.farmAccess=farmAccess;
+   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
+   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
+    delete i.reviews;delete i.ownReview;delete i.mayReview;
+diff --git a/site/city2d-society.js b/site/city2d-society.js
+index 88d8be6..cd0d362 100644
+--- a/site/city2d-society.js
++++ b/site/city2d-society.js
+@@ -8,6 +8,7 @@ import {trafficDesk} from './city2d-traffic-desk.js';
+ import {associationPanel} from './city2d-associations.js';
+ import {figure} from './city2d-art.js?v=r71';
+ import {residentProfile,npcAgeElapsed,heightBand,builds,genders,hairstyles,outfits,profileLine,showHeights,toggleHeights} from './city2d-avatar.js';
++import {farmPanel} from './city2d-farm-panel.js';
+ import {marketCard} from './city2d-market.js';
+ import {organization,requirements,schoolPanel} from './city2d-schools.js';
+ import {totals,registryPanel,byCity,scaleOf} from './city2d-employment.js';
+@@ -938,6 +939,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
+     el(details,'p','当前保管：'+industries[q.item].product+' · 归还时请在「善意行动」选择出借者。');
+    }
+    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
++   farmPanel({city,data,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
+    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
+    const roomInfo=home=>{
+     const unit=unitAt?.(home);
+diff --git a/site/city2d.js b/site/city2d.js
+index 7af96fc..e86351e 100644
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -4571,7 +4571,7 @@ function desk(){
+   }
+   if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
+   if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
+-  if(room.produce0)add('逛菜市场',()=>{modal.close();society.open(lot.city,10,undefined,5)});
++  if(room.produce0)add(society?.tradeSnapshot()?.farmAccess?'种植与收购 · 逛菜市场':'逛菜市场',()=>{modal.close();society.open(lot.city,10,undefined,5)});
+   if(lot.plotId==='school'&&floor===1){
+    add('校门公告',()=>{$('body').textContent='银杏中学 · 一楼教室，二楼课外活动室，三楼图书馆。'});
+    if(national&&society.live())add('学籍与升学',()=>{modal.close();society.open(0,5,undefined,11)})
