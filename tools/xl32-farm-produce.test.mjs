@@ -81,3 +81,14 @@ test('HTTP Worker, SQLite receipts and bank rollback on new, duplicate and stale
  assert.equal((await readState(env.XILE_DB)).state.firms[10].farmProduce.番茄,3);
  assert.deepEqual(env.db.prepare('SELECT delta FROM society_receipts WHERE actor=? ORDER BY version').all(user.id).map(r=>r.delta),[-5,0,6]);
 });
+test('one wholesale unit yields exactly five seeds, retained seeds work without stock',()=>{
+ const s={now:0,firms:[]},f=s.firms[10]={city:0,sector:10,open:true,stock:1,cash:0};
+ const a={city:0,type:'produce',slot:0,op:'plant',source:'farm',revision:0};
+ for(const c of crops.slice(0,5))farmTrade(s,{}, {...a,item:c.name,price:c.cost},spot(0),check);
+ assert.equal(f.stock,0);assert.equal(f.farmSeeds,0);
+ const cmd={...a,item:'番茄',price:5};
+ assert.throws(()=>farmTrade(s,{},cmd,spot(0),check),/缺少种苗/);
+ const p={basket:{番茄:1}};
+ assert.equal(farmTrade(s,p,{...cmd,source:'basket',price:0,expected:1},spot(0),check)[0],0);
+ assert.equal(p.basket.番茄,0);assert.equal(p.farmBeds[0].item,'番茄');
+});
