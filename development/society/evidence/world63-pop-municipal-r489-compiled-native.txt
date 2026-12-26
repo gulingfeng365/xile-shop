@@ -1,0 +1,11 @@
+Offline, synthetic sessions/native D1 only. Compared live R488 vs R489 through official deployment API: 40/40 reported binding descriptions unchanged; 5/5 auxiliary code hashes unchanged. Rebuilt and ran newly composed R489. Generated separate offline admin seed SQL SHA256 a7c02ae607be1dbb463371ec8d614361aac4622be1e52847ff30e7907f006297. No cloud D1 mutation, deployment or website QA.
+✔ actual patched R489 handles two original A2 cookie sessions and both role-specific municipal transactions (9029.706919ms)
+ℹ {"baseline":"c290eed40a2e34158b95970b652410b3e4c51048971667c2366b5cce57864553","candidate":"7e6cc8284c4451d9763662273e5b6e12014f389db0467212020fba7a632c37dc","runtime":"138dbfc91cfc0faad50ae231e6ca904684cbddf0c84cede761e10027b1501b65","exactRoutes":["/api/world/world63/pop-multi-service/admin","/api/world/world63/pop-multi-service/admin/ui"],"saved":19,"receipts":2,"officialAcceptance":false}
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24472.243806
