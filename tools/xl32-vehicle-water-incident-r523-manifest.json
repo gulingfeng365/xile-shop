@@ -1,0 +1,36 @@
+{
+  "baseline": "e486915ac46ac84ee1eab55ca2e956c39740367dbd306bfe79e11bbc0689a7ff",
+  "candidate": "19f573387d4ce578cc73886367fb01795f42edf2dba7e43fab6348afb685ed65",
+  "allAnchors": true,
+  "assets": 189,
+  "changed": {
+    "/city2d-drive-ground.js": "80952aa7dd34912eec0ede2316dfc98566effbdb725cdaf6be5a3a865bd28858",
+    "/city2d.js": "4c3765845d611391f261d6949a10055e418b23cf7afbe3c2b9e9cf5035f2a230",
+    "/city2d-society.js": "bf32f1d59013f78a467bf816dedad0cc6fc97d270a83e01ebbf2f6b360be4fc5",
+    "/open-world.html": "552401b7f416ceea2579d2e5ec8672197f269e3b605d6868b010be05b3f69879",
+    "/city2d-road-view.js": "c7e723716801ed7984860356908eb6e39f8ca45d0514830b19760856decb5211",
+    "/city2d-combat-parking.js": "486ab699559a4b0a5f313942f922cc834999224c4701cf5cac69340758826900",
+    "/city2d-ambient-motion.js": "3443b32b525672aef6ecd62d7ca329f9bea9f0b89049cbfacacb6c19aba57465",
+    "/city2d-depot-bays.js": "a3ba63bfe4803c29a250c19f6c63785c59a5848401aed4a87e4caa948b41b1b5",
+    "/city2d-physical-bus.js": "b2f26be5b1f234b571262f97cd8e104be6f226a3f4ce1b9951c69ede3db41ec4",
+    "/city2d-xuelin-bus.js": "19849a3da79f20b2f33afd4ec15bbe51bed2d33313008b1b9f12ea8c01ab5af7",
+    "/city2d-bus-continuation.js": "258e121c920283b3fc4d857d5e6e5d5eb5e38d8dd6e540678af8f87c2ccfbf18",
+    "/city2d-apricot-civic-bus.js": "7ee2b12b739bd9a4b2d0167036c88b109a2afd8a82614c8443035edf6bbcebfa",
+    "/city2d-bus-schedule.js": "5039ef400e5e58612433489e9145b24784bb17c2b0ad5faba3822b9979962b27",
+    "/city2d-apricot-short-bus.js": "390e27559e11a6ec860472cab97cc95f9e805b03e5e587b042a6b77fa1f9581a",
+    "/city2d-interlined-bus.js": "0204f98690842c1a1357d4a8543e56b1c1052af54d9925d0a119112359cdad4e",
+    "/city2d-regional-bus.js": "fa7f337c3fb0f18d4d85def2c40c209d7ef71ca5ffcd77059ef6b92fe2ec72df",
+    "/city2d-apricot-network.js": "8b30e759ea4f9dc6075313d531a6f0146d0c5cec4d4a4f259a9fa1163ba2aa15",
+    "/city2d-apricot-transfer.js": "9e026b1bca40be6092034370a5903f649cf271a495ca2c5d7005f42a7fe7e525",
+    "/city2d-apricot-previous.js": "f9875dd153ccd15e1bb8f11ff9913f16ca56626b17bd27ed3d8b264e2c4a6fdd"
+  },
+  "unchanged": 170,
+  "deltaCount": 26,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "sourceChanged": [
+    "site/city2d-drive-ground.js",
+    "site/city2d.js",
+    "site/city2d-society.js"
+  ]
+}
