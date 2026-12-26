@@ -192,6 +192,12 @@ export async function readFormalPublicServiceCity(env,q,readers={},authority){
   if(summary?.aliasOnly===true&&summary.epochId===q.epochId&&summary.epochAt===q.epochAt&&summary.authorizesEmployment===false&&summary.admitted===counts?.generatedRangeAdmitted&&range&&typeof readers.readProcessedAgeEvidence==='function'){
    const evidence=await readers.readProcessedAgeEvidence({epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,processedMs:q.processedMs,city:q.city,manifestId:summary.manifestId});
    processedAgeEvidence=projectPublicServiceProcessedAgeEvidence(q,{manifestId:summary.manifestId,districts:range},evidence,authority);
+   // Historical display is distinct from a current-world planning receipt.
+   // The current active manifest and district ranges must still match.
+   if(!processedAgeEvidence&&nat(evidence?.worldVersion)&&evidence.worldVersion<q.worldVersion&&nat(evidence?.processedWorldMs)&&evidence.processedWorldMs<=q.processedMs){
+    const archived=projectPublicServiceProcessedAgeEvidence({...q,worldVersion:evidence.worldVersion,processedMs:evidence.processedWorldMs},{manifestId:summary.manifestId,districts:range},evidence,authority);
+    if(archived)processedAgeEvidence={...archived,archived:true,currentWorldVersion:q.worldVersion};
+   }
   }
   const municipal=await fixedFacility(db,map,world,q,0,shift),university=await fixedFacility(db,map,world,q,5,shift),campuses=schools.filter(s=>s.city===q.city);
   if(campuses.length>18)return fail('campus-catalogue-boundary');
