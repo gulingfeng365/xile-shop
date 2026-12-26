@@ -223,6 +223,7 @@ export function world63AuthEntry(files,{api='/api/world/society',presence=null,b
    if(url.pathname===api){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
+     if(url.searchParams.getAll('feed').includes('occupation-workforce-capacity')){const M=await import('./pop-formal-workforce-capacity-runtime.mjs');return M.fetchFormalWorkforceCapacity(request,env,{authorize:authorizeWorld63,readAuthority})}
      if(url.searchParams.getAll('feed').includes('occupation-initial-income')){const M=await import('./pop-formal-income-runtime.mjs');return M.fetchFormalInitialIncome(request,env,{authorize:authorizeWorld63,readAuthority,readC38Summary:async env=>{const C=await import('./world63-c38-identity-bridge.mjs'),H=await readFormalC38Bridge(env);return H?.bridge?.readVerifiedManifestSummary(C.identityBridgeAuthority)},encoded:M.initialIncomeEncoded})}
      const user=await authorizeWorld63(request,env);
      return typeof user==='string'?await readWorldView(env,user,url,ownerCommunications,backpack,ownerFarmRead,ownerVisualReturn,ownerSuperWalk):user
