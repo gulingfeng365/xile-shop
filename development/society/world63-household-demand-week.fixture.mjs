@@ -163,3 +163,14 @@ export async function continueHouseholdWeek(t,ctx,fork){
  ctx.diagnostic(JSON.stringify({formal:false,days:last.map(d=>d.day),foodStock:[0,second.food.openStock],
   applicants:2,hires:1,commute,shift,spending:last.map(d=>d.paidTotal),sameHome:true,alternativeModel:moved}));
 }
+
+// Exercise the shared weekly read on each service's original settled world,
+// never from hand-built receipt rows or another synthetic balance.
+export async function verifyServiceWeek(t,category,amount,paidWages=0,actor=t.actor){
+ const m=t.h.members.find(q=>q.actor===actor);
+ Object.assign(m.consent,{shareWeeklyReceipts:true,shareConsumptionHistory:true,historyFromWorldMs:0});
+ const before=(await t.read()).version,week=await weekly({...t,actor});
+ const total=week.days.reduce((n,d)=>n+d.paid[category],0);
+ assert.equal(total,amount);assert.equal(week.days.reduce((n,d)=>n+d.paidWages,0),paidWages);
+ assert.equal(week.version,before);assert.equal((await t.read()).version,before);
+}

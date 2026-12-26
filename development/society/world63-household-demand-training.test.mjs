@@ -1,3 +1,4 @@
+import {verifyServiceWeek} from './world63-household-demand-week.fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {address} from '../../site/city2d-jobs.js';
@@ -76,6 +77,7 @@ test('licensed school staff walk to campus, earn their shift, then buy one real 
  assert.equal(back.journey.crossedDoors,4);assert.equal(cash(t),54);
  const posted=t.env.db.prepare("SELECT count(*) n FROM society_receipts WHERE actor=? AND delta=-24").get(t.actor);
  assert.equal(posted.n,1);
+ await verifyServiceWeek(t,'education',24,12);
  ctx.diagnostic(JSON.stringify({formal:false,paid:pay,studyFee:24,stock:[unit.stock,supplier.stock],deposit:cash(t),
   schoolCash:[unit.cash,supplier.cash],doors:back.journey.crossedDoors,walked:back.journey.walkedMetres}));
 });

@@ -1,3 +1,4 @@
+import {verifyServiceWeek} from './world63-household-demand-week.fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {guest} from './preview.mjs';
@@ -103,6 +104,7 @@ test('inventory-backed household title keeps the real plate and instance and pos
  assert.equal((await restored.apply(r)).replayed,true);
  assert.equal((await restored.apply(request(done))).code,'transferred');
  assert.equal(t.env.db.prepare('SELECT count(*) n FROM society_receipts WHERE actor=? AND delta=?').get(t.actor,-quote.total).n,1);
+ await verifyServiceWeek(t,'transport',quote.total,12);
  ctx.diagnostic(JSON.stringify({formal:false,stock:[1,done.stock],deposit:[deposit,account(t)],dealer:d.dealer-dealer,
   treasury:after.treasury-before.treasury,unchangedPlate:true,unchangedInstance:true,transportServiceProvided:false}));
 });
