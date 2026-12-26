@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {presence} from './presence.mjs';
+import {householdTrial,action,travel} from './world63-household-demand-fixture.mjs';
+import {approvedHouseholdOwner} from './world63-household-demand-family.mjs';
+import {openHouseholdDemand} from './world63-household-demand-owner.mjs';
+import {planHomePastime} from './world63-household-demand-pastime.mjs';
+
+test('retired resident buys a real meal, returns and practices their existing hobby at home once',async ctx=>{
+ const t=await householdTrial({employed:false});ctx.after(t.close);
+ const retired=t.h.members[2],actor=retired.actor,source=()=>({...t,actor});
+ const owner=openHouseholdDemand(source(),approvedHouseholdOwner);
+ const plan=()=>planHomePastime(source(),approvedHouseholdOwner);
+ const cash=()=>t.env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(actor).deposit;
+ assert.equal((await plan()).code,'pastime-not-approved');
+ Object.assign(retired.consent,{allowSoloPastime:true,allowOwnFood:true});
+ assert.equal((await plan()).code,'home-needs-first');
+ const counter=await travel(t,owner,'depart');
+ assert.equal(counter.journey.phase,'at-counter');await action(owner,'checkout',counter);
+ assert.equal(cash(),82);assert.equal((await plan()).code,'home-needs-first');
+ const back=await travel(t,owner,'return'),served=await action(owner,'consume',back),j=served.journey;
+ assert.equal(j.phase,'consumed');assert.equal(j.crossedDoors,4);
+ assert.equal((await plan()).code,'walking-presence-required');
+ await presence(t.env.XILE_DB,actor,j,Date.now(),t.clock.worldMs);
+ const ready=await plan();assert.ok(ready.ok,ready.code);
+ assert.equal(ready.command.type,'leisure');assert.equal(ready.command.op,'solo');
+ await t.run(ready.command,actor);await t.run(ready.command,actor);
+ const {leisure}= (await t.read()).state.people[actor];
+ assert.equal(leisure.active.open,false);assert.equal(leisure.album.length,1);
+ assert.equal(leisure.active.room,j.room);assert.equal(leisure.active.x,j.x);assert.equal(leisure.active.y,j.y);
+ assert.equal(leisure.skills[ready.command.index].days,1);assert.equal(cash(),82);
+ t.reopen();const after=await plan();assert.equal(after.completed,true);assert.equal(after.command,null);
+ retired.consent.allowSoloPastime=false;assert.equal((await plan()).code,'pastime-not-approved');
+ ctx.diagnostic(JSON.stringify({formal:false,hobby:ready.hobby,practiceDays:1,activityFee:0,balance:cash()}));
+});
