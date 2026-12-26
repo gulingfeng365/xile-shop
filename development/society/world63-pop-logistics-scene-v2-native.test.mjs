@@ -89,7 +89,7 @@ test('true complete freight: three verified home-to-work commutes, actual counte
  }
  await call(0,'task','wrong-role',409,'receive');
  async function freight(role,action,want=200){
- const body=action?{action,bill:'LOG-TEST-001',units:4}:null;
+ const body=action?{action}:null;
  const r=await mf.dispatchFetch('http://fixture.invalid/fixture/freight',{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
  const j=await r.json();assert.equal(r.status,want,JSON.stringify(j));return j
  }
