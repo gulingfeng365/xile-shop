@@ -29,13 +29,16 @@ mkdirSync(out,{recursive:true,mode:0o700});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 const report=[];
 async function exercise(id,width,finder){
-  const build=/^open([123])$/.exec(finder??'');
+  const build=/^open([123])(?:-(cold|live)([0123]))?$/.exec(finder??'');
   const env=sandbox(),a=await guest(env.db,100);
   const world=expand(region(simulate(0)),0,()=>{});
-  let opening;
+  let opening,openAdjacent;
   if(build){
     const {openTrialSite}=await import('./xl32-g09-opening.mjs');
-    opening=await openTrialSite({app,env,visitor:a,map:world,id,kind:Number(build[1])});
+    const trial=await openTrialSite({app,env,visitor:a,map:world,id,kind:Number(build[1]),
+      nextKind:build[3]==null?undefined:Number(build[3])});
+    opening=trial.site??trial;
+    openAdjacent=trial.openAdjacent;
   }else{
     env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50,paused:false});
     await processWorld(env,a.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -43,6 +46,15 @@ async function exercise(id,width,finder){
   }
   const v=workplaceSpace(world,id);
   assert.ok(v,id);
+  let current=v;
+  const neighbour=async()=>{
+    opening.next=await openAdjacent();
+    current=workplaceSpace(world,id);
+    assert.equal(current.name,v.name);
+    const point=current.entrance.position;
+    opening.shift=Math.hypot(point[0]-v.entrance.position[0],point[1]-v.entrance.position[1]);
+    assert.ok(opening.shift>=29);
+  };
   const start=v.entrance.approach.slice();
   const rescue=finder==='rescue'&&id.startsWith('post-');
   if(rescue||build){
@@ -169,6 +181,7 @@ async function exercise(id,width,finder){
     await snap('service');
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});
+    if(build?.[2]==='cold')await neighbour();
     await page.reload({waitUntil:'commit'});
     await ready();
     await entry.waitFor({timeout:7400});
@@ -176,6 +189,13 @@ async function exercise(id,width,finder){
     assert.equal(resumed.locationId,id);
     assert.equal(resumed.floor,1);
     assert.ok(Math.hypot(resumed.x-420,resumed.y-250)<2);
+    if(build?.[2]==='live'){
+      await neighbour();
+      await page.waitForResponse(async r=>{
+        if(!r.url().startsWith(origin+api)||r.request().method()!=='GET')return false;
+        try{return (await r.json()).development?.[opening.next.id]?.phase==='open'}catch{return false}
+      },{timeout:58000});
+    }
     if(id.endsWith('-4'))await choose(1,'waiting');
     if(v.stations.some(s=>s.key==='counter'))await choose(1,'counter');
     if(id==='school'||id==='district-0-5'){
@@ -191,7 +211,7 @@ async function exercise(id,width,finder){
     await entry.waitFor({state:'detached'});
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.scene==='street',key);
     const returned=await remember();
-    assert.ok(Math.hypot(returned.x-v.entrance.position[0],returned.y-v.entrance.position[1])<29);
+    assert.ok(Math.hypot(returned.x-current.entrance.position[0],returned.y-current.entrance.position[1])<29);
     if(build){
       const tile=world.at(returned.x,returned.y);
       assert.notEqual(pedestrianRoadPlace(tile,returned.x,returned.y),'road');
@@ -199,6 +219,15 @@ async function exercise(id,width,finder){
       const p=tile.stops[id];
       opening.exitGap=Math.hypot(p[0]-returned.x,p[1]-returned.y);
       assert.ok(opening.exitGap<29);
+      if(opening.next){
+        await page.reload({waitUntil:'commit'});
+        await ready();
+        await page.getByRole('button',{name:'进入'+current.name,exact:true}).waitFor({timeout:12000});
+        const outside=await remember();
+        assert.equal(outside.scene,'street');
+        assert.ok(Math.hypot(outside.x-returned.x,outside.y-returned.y)<2);
+        await snap('street-return');
+      }
     }
     assert.deepEqual(errors,[]);
     assert.equal(env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(a.id).deposit,100);
@@ -208,7 +237,7 @@ async function exercise(id,width,finder){
   }catch(error){
     await snap('failed');
     const p=await remember();
-    console.error({id,width,errors,operations,checks,room:p?.locationId,floor:p?.floor,scene:p?.scene,
+    console.error({id,width,errors,operations,checks,opening,room:p?.locationId,floor:p?.floor,scene:p?.scene,
       x:p?.x,y:p?.y,action:await action.textContent(),visiting:await note.locator('#body').textContent()});
     throw error;
   }finally{await page.close();env.db.close()}
