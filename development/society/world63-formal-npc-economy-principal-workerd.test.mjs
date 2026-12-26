@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {pathToFileURL} from 'node:url';import{createHash}from'node:crypto';
 import{resolveGeneratedPopulation}from'./world63-pop-generated-index.mjs';import{generatedFormalCidProposal}from'./world63-pop-formal-durable.mjs';
 import{formalNpcEconomyPrincipalAuthority as A,principalMigrationDDL,installPrincipalCandidateMigration,rollbackEmptyPrincipalMigration,readFormalNpcPrincipal as read,openFormalNpcPrincipal as open,commitFormalNpcEconomicReceipt as commit,projectFormalNpcMarketActors as project}from'./world63-formal-npc-economy-principal.mjs';
-import{homeQuote,homeMarketView}from'./home-market.mjs';
+import{readState,writeState}from'./storage.mjs';
+import{homeQuote,homeMarketView,settleHome}from'./home-market.mjs';
 const DDL=JSON.parse(readFileSync(new URL('./evidence/appointment-r602-actual-ddl.json',import.meta.url),'utf8'));
 const bankDDL=readFileSync(new URL('../../database/migrations/youdan-bank.sql',import.meta.url),'utf8');
 const C=x=>x&&typeof x==='object'?(Array.isArray(x)?'['+x.map(C).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+C(x[k])).join(',')+'}'):JSON.stringify(x),H=x=>createHash('sha256').update(C(x)).digest('hex');
@@ -34,19 +35,48 @@ test('actual original-bank migration and typed zero opening / wage / rent atomic
  const results=await Promise.all([commit(db,wage,{verifyOwner:async()=>good},A),commit(db,wage,{verifyOwner:async()=>good},A)]);assert.equal(results.filter(x=>x.ok&&!x.replayed).length,1);assert.equal((await read(db,q,A)).deposit,100);assert.equal(JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='0'")).body).cash,100);
  assert.equal((await commit(db,wage,{verifyOwner:async()=>{throw Error('replay')}},A)).replayed,true);
  const state={now:worldMs,tick:12,people:{'fixture-player':{homeRevision:0}},firms:[]};state.firms[0]={cash:100,open:true};state.firms[9]={cash:100,open:true};const price=homeQuote(0,new Map()).rent;
+ const stalePlayer=await readState(db);
  const rent={...q,kind:'npc-rent',requestId:'rent-1'},owner={...good,proofId:'actual-isolated-lease-consent',firmKey:'9',firmRevision:31,amount:price,consent:true,actorRevision:1,unit:0,worldState:state};
  assert.equal((await commit(db,rent,{verifyOwner:async()=>({...owner,consent:false})},A)).ok,false);
  assert.equal((await commit(db,rent,{verifyOwner:async()=>({...owner,worldState:{...state,people:{}}})},A)).ok,false);
  const y=await commit(db,rent,{verifyOwner:async()=>owner},A);assert.equal(y.ok,true,y.code);assert.equal((await read(db,q,A)).deposit,100-price);assert.equal(JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='9'")).body).cash,100+price);
  const p=await project(db,state,A);assert.equal(p.people[a.principalKey].lease.unit,0);assert.equal(homeMarketView(p,'fixture-player').quotes.some(x=>x[0]===0),false);assert.equal((await get("SELECT count(*) n FROM society_entities WHERE kind='people'")).n,1);
- assert.equal((await get("SELECT deposit FROM bank_accounts WHERE user_id='fixture-player'")).deposit,25);
+ const loaded=await readState(db);assert.equal(loaded.state.formalNpcHousing.length,1);assert.equal(Object.keys(loaded.state.people).length,1);assert.equal(homeMarketView(loaded.state,'fixture-player').quotes.some(x=>x[0]===0),false);
+ assert.throws(()=>settleHome(loaded.state,'fixture-player',{type:'homeMarket',op:'rent',unit:0,revision:0,price}));
+ assert.throws(()=>settleHome(loaded.state,'fixture-player',{type:'homeMarket',op:'buy',unit:0,revision:0,price:price*120}));
+ assert.equal(JSON.stringify(loaded.state).includes(a.principalKey),false);
+ // Stale original player transaction with current receipt version still rolls back at D1
+ // guard rather than taking typed occupancy or debiting player bank.
+ const oldPrice=homeQuote(0,new Map()).rent;const [badDelta]=settleHome(stalePlayer.state,'fixture-player',{type:'homeMarket',op:'rent',unit:0,revision:0,price:oldPrice});
+ // Make player balance sufficient solely for the isolated stale-transaction test.
+ await run("INSERT INTO bank_events VALUES('fixture-player','deposit-2','deposit',60,'')");
+ const oldBank=(await get("SELECT deposit FROM bank_accounts WHERE user_id='fixture-player'")).deposit;
+ const version=loaded.version+1;
+ await assert.rejects(db.batch([db.prepare("INSERT INTO society_receipts VALUES('fixture-player','stale-rent','homeMarket',?,?,?)").bind(badDelta,version,worldMs),...writeState(db,stalePlayer.state,version,stalePlayer.previous)]),/npc_home_occupied/);
+ assert.equal((await get("SELECT deposit FROM bank_accounts WHERE user_id='fixture-player'")).deposit,oldBank);
+ assert.equal((await get("SELECT count(*) n FROM society_receipts WHERE request_id='stale-rent'")).n,0);
+ const lease=loaded.state.formalNpcHousing[0].lease;
+ await assert.rejects(run("UPDATE society_entities SET body=json_set(body,'$.birthHome',json(?)) WHERE kind='people' AND entity_id='fixture-player'",JSON.stringify({home:lease.home,door:lease.door})),/npc_home_occupied/);
+ await assert.rejects(run("UPDATE society_pop_members SET current_json=json_set(current_json,'$.homeId',?) WHERE ordinal=?",lease.door,q.ordinal),/npc_formal_home_occupied/);
+ // A current ordinary player rents another original listing with the exact same
+ // processWorld-style receipt + writeState batch, proving no typed migration regression.
+ const available=await readState(db);const offer=homeMarketView(available.state,'fixture-player').quotes.find(x=>x[0]===1);assert.ok(offer);
+ const playerRent=offer[1],playerVersion=available.version+1;
+ const [playerDelta]=settleHome(available.state,'fixture-player',{type:'homeMarket',op:'rent',unit:1,revision:0,price:playerRent});
+ await db.batch([db.prepare("INSERT INTO society_receipts VALUES('fixture-player','valid-other-rent','homeMarket',?,?,?)").bind(playerDelta,playerVersion,worldMs),...writeState(db,available.state,playerVersion,available.previous)]);
+ const playerBalance=oldBank-playerRent;assert.equal((await get("SELECT deposit FROM bank_accounts WHERE user_id='fixture-player'")).deposit,playerBalance);
+ assert.equal(JSON.parse((await get("SELECT body FROM society_entities WHERE kind='people' AND entity_id='fixture-player'")).body).lease.unit,1);
+ assert.equal(JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='9'")).body).cash,100+price+playerRent);
+
+
+ assert.equal((await get("SELECT deposit FROM bank_accounts WHERE user_id='fixture-player'")).deposit,playerBalance);
  assert.equal((await get("SELECT count(*) n FROM society_npc_economic_authorizations")).n,2);
- assert.equal((await get("SELECT count(*) n FROM bank_events")).n,2);
+ assert.equal((await get("SELECT count(*) n FROM bank_events")).n,3);
  await assert.rejects(run("INSERT INTO bank_events VALUES(NULL,'npc-deposit','deposit',1,'')"));
  await assert.rejects(run("INSERT INTO users VALUES(?,?,?,?,?,?)",a.principalKey,'invalid','','',0,''));
  await assert.rejects(run('DELETE FROM bank_accounts WHERE npc_principal_key=?',a.principalKey));
 
  assert.equal((await get("SELECT count(*) n FROM society_receipts WHERE actor=?",a.principalKey)).n,2);
- assert.equal((await get("SELECT sum(deposit) n FROM bank_accounts")).n,125-price);
- t.diagnostic(JSON.stringify({actualWorkerd:true,emptyRollback:true,playerBankFKAndEventsUnchanged:true,zeroOpening:true,noLogin:true,proofOnlyWage:true,wageConserved:true,rentOriginalPricingAndInventory:true,unconsentedRejected:true,productionWrites:0}));
+ assert.equal((await get("SELECT sum(deposit) n FROM bank_accounts")).n,playerBalance+100-price);
+ t.diagnostic(JSON.stringify({actualWorkerd:true,emptyRollback:true,playerBankFKAndEventsUnchanged:true,zeroOpening:true,noLogin:true,proofOnlyWage:true,wageConserved:true,rentOriginalPricingAndInventory:true,stalePlayerReceiptRollback:true,differentPlayerRent:true,formalAddressConflictDenied:true,unconsentedRejected:true,productionWrites:0}));
 });
