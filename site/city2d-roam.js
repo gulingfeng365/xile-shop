@@ -1,9 +1,9 @@
 import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js';
 import {cartBay} from './city2d-market.js';
-import {coreStops} from './city2d-geometry.js';
+import {coreStops,blocker} from './city2d-geometry.js';
 import {workLayer,replacePlots} from './city2d-works.js';
 import {landmarks} from './city2d-institutions.js';
-import {sites,structure,byDoor} from './city2d-development.js';
+import {sites,structure,byDoor,builds} from './city2d-development.js';
 import {assignedLandscape} from './city2d-landscape.js';
 import {countryside,urbanFootprint,project} from './city2d-nation.js';
 import {national,coreX,coreY,coreI,coreJ} from './city2d-grid.js';
@@ -88,6 +88,58 @@ const narrowFrontage=new Set(),busCourts=new Set([221911937, 222411809, 22241182
 // Generated buildings used a fixed 30-unit setback even when the road is
 // closer. Reconcile ordinary residential entrances against the final street
 // envelope without relocating parcels or changing their address/room IDs.
+function streetEntry(map, resolved, position=resolved.door.slice(0,2)) {
+  const {tile,facing} = resolved;
+  const clear = p => p.every(Number.isFinite) && map.at(...p)?.key === tile.key &&
+    !blocker('street',...p,map,true) && pedestrianRoadPlace(tile,...p) !== 'road';
+  const direction = {S:[0,1],N:[0,-1],W:[-1,0],E:[1,0]}[facing];
+  if (!Array.isArray(direction) || !clear(position)) return null;
+  const [dx,dy] = direction;
+  // A connected pedestrian run, not a single unblocked pixel. Keep the
+  // original door ID, collision footprint, and interaction radius.
+  for (const [a,b] of [[dx,dy],[dy,-dx],[-dy,dx]]) {
+    let reach = 0;
+    while (reach < 24 && clear([position[0]+(reach+1)*a,position[1]+(reach+1)*b])) reach++;
+    if (reach >= 18) return {room:'street',position,facing,approach:[position[0]+a*reach,position[1]+b*reach]};
+  }
+  return null;
+}
+function repairWorkplaceFrontage(tile,development,world){
+  const pair=sites.get(tile.key);
+  if(!pair || tile.water || tile.terminal || tile.roadWorks || !tile.lots || pair.length!==2) return 0;
+  const records=pair.map(q=>development?.[q.id]);
+  const open=records.map(r=>r?.phase==='open');
+  if(open[0]===open[1])return 0;
+  const index=open[0]?0:1,q=pair[index],kind=records[index].kind;
+  if(kind!==1 && kind!==2)return 0;
+  const lots=tile.lots.filter(l=>l.plotId===q.id);
+  const lot=lots[0],door=tile.stops?.[q.id],side=q.slot===2?'E':'W';
+  if(lots.length!==1 || !Array.isArray(door) || !lot || lot.site || lot.closed || lot.rebuilt ||
+     lot.tower || lot.terminal || lot.officeCode || lot.firm!=null || lot.levels!==2 ||
+     lot.use!==builds[kind].use || lot.name!==builds[kind].name || door[2]!==lot.name ||
+     lot.facing!==side || lot.city!==q.city || lot.id!==q.key*4+q.slot ||
+     (tile.place?.area?.city??tile.place?.city??tile.urbanCity)!==q.city)return 0;
+  const {u,v,w,footprint}=lot;
+  if(![u,v,w,footprint].every(Number.isFinite))return 0;
+  const center=tile.x+u,base=tile.y+v,direction=side==='E'?1:-1;
+  const edge=center+direction*w/2;
+  if(door[0]!==edge+direction*30 || door[1]!==base-footprint/2 ||
+     pedestrianRoadPlace(tile,door[0],door[1])!=='road')return 0;
+  // Limit all collision checks to the tile being assembled. Existing
+  // side doors with a usable street approach retain their original pose.
+  const view={w:world.w,h:world.h,top:world.top,at:(x,y)=>
+    x>=tile.x&&x<tile.x+840&&y>=tile.y&&y<tile.y+560+tile.dy?tile:null};
+  if(streetEntry(view,{tile,door,facing:side},[edge+direction*12,door[1]]))return 0;
+  const point=[center,base+30];
+  if(Object.entries(tile.stops).some(([id,p])=>id!==q.id&&Math.hypot(p[0]-point[0],p[1]-point[1])<58))return 0;
+  const access=streetEntry(view,{tile,door:point,facing:'S'});
+  if(!access || Math.hypot(access.approach[0]-point[0],access.approach[1]-point[1])<18)return 0;
+  // The painter and interaction owner both derive the entrance from this
+  // stop. Do not change the plot, survey rectangle, structure or road.
+  lot.facing='S';
+  [door[0],door[1]]=point;
+  return 1;
+}
 function repairResidentialEntrances(tile){
  // Limit this pass to the fixed employment-neighborhood recipe, whose
  // residences are generated in makeBlock. Leave separately surveyed rental
@@ -220,7 +272,8 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     if(!sites.size)return;
     const changed=new Set();
     for(const id of new Set([...Object.keys(records),...Object.keys(development)])){
-      if(records[id]?.phase!==development[id]?.phase&&byDoor.has(id))changed.add(byDoor.get(id).key)
+      if(byDoor.has(id)&&(records[id]?.phase!==development[id]?.phase||
+          records[id]?.phase==='open'&&records[id].kind!==development[id]?.kind))changed.add(byDoor.get(id).key)
     }
     development=Object.fromEntries(Object.entries(records).map(([id,q])=>[id,{...q}]));
     if(changed.size)busGroundRevision++;
@@ -455,7 +508,7 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
       register(block,false);
       for(const lot of block.lots)world.venues.delete(lot.plotId);
     }
-    if(national){linkRoads(tile);repairResidentialEntrances(tile)}
+    if(national){linkRoads(tile);repairResidentialEntrances(tile);repairWorkplaceFrontage(tile,development,world)}
     cache.set(key,tile);register(tile,true);
     return tile
   }
