@@ -20,7 +20,7 @@ test('actual packaged hall, two independent commutes, check-in, FIFO, receipts, 
  t.diagnostic(JSON.stringify({site:v.site,people:v.people,minutes:v.minutesUsed,receipts:v.receipts.map(r=>r.decision)}));
 });
 test('wrong realm / foreign schema / caller-supplied position cannot grant service',async t=>{
- const {s,p}=fixture();t.after(()=>s.close());assert.equal((await p.action({op:'check-in',expectedRevision:0,position:[420,250]})).reason,'invalid-action');
+ const {s,p}=fixture();t.after(()=>s.close());s.exec('CREATE VIEW _cf_KV AS SELECT 1 AS key');assert.equal((await p.initialize()).reason,'wrong-isolated-store');s.exec('DROP VIEW _cf_KV; CREATE TABLE _cf_KV(key TEXT PRIMARY KEY,value TEXT); INSERT INTO _cf_KV VALUES(\'canary\',\'intact\')');assert.ok((await p.initialize()).ok);assert.equal(s.prepare('SELECT value FROM _cf_KV').get().value,'intact');s.exec('DELETE FROM admin_pilot_session');assert.equal((await p.action({op:'check-in',expectedRevision:0,position:[420,250]})).reason,'invalid-action');
  s.exec('CREATE TABLE another_pilot(x)');assert.equal((await p.initialize()).reason,'wrong-isolated-store');s.exec('DROP TABLE another_pilot');s.prepare('UPDATE admin_pilot_marker SET mode=?').run('formal');assert.equal((await p.initialize()).reason,'wrong-isolated-store');
  assert.equal(s.prepare('SELECT count(*) n FROM admin_pilot_session').get().n,0);
 });
