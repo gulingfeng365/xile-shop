@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {sandbox,guest} from '../development/society/preview.mjs';
-import app,{processWorld} from '../development/society/worker.mjs';
+import {processWorld} from '../development/society/worker.mjs';
+import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs';
+const app=world63OwnerEntry({});
 import {existingWorld63} from '../development/society/world63-boundary.mjs';
 import {world63VisualReturnScope} from '../development/society/world63-visual-return.mjs';
 import {readState} from '../development/society/storage.mjs';
@@ -31,7 +33,7 @@ test('real signed source Worker: direct heartbeat cannot authorize pickup; real 
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD63_VEHICLE_INSTANCE:'new-issues-v1'});env[existingWorld63]=true;
  const origin='https://registered-parking-proof.invalid';
  const call=async(who,body,status=200,suffix='')=>{
-  const r=await app.fetch(new Request(origin+'/api/world/society'+suffix,{headers:{origin,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',cookie:'__Host-xile_session='+who.token},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env);
+  const r=await app.fetch(new Request(origin+'/api/world/world63/society'+suffix,{headers:{origin,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',cookie:'__Host-xile_session='+who.token},...(body?{method:'POST',body:JSON.stringify(body)}:{})}),env);
   const data=await r.json();assert.equal(r.status,status,JSON.stringify({error:data.error,op:body?.op}));return data
  };
  const model=fleet.findIndex(m=>m[4]==='v-bean'),rent=who=>call(who,{type:'rentCar',model,city:0,price:quoteCar(model).daily,request:crypto.randomUUID()});
@@ -91,3 +93,4 @@ test('recovered ordinary vehicle invalidates the old anchor and does not revive 
  assert.equal(verifiedParkingResume(car,person,{...old,key:'corrupt'},world),null);
  assert.equal(verifiedParkingResume(car,{...person,generation:3},old,world),null);
 });
+
