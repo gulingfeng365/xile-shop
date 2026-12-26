@@ -13,6 +13,7 @@ import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {blocker} from '../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../site/city2d-streets.js';
+import {cityNames} from '../site/city2d-cities.js';
 import {workplaceSpace} from '../development/society/world63-workplace-space.mjs';
 import {sha} from './xl32-g09-host.mjs';
 const [file,hash,out,...cases]=process.argv.slice(2);
@@ -23,17 +24,28 @@ const {default:app}=await import(pathToFileURL(resolve(file)));
 const assets=new Map([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)]
   .map(([,k,v])=>[k,gunzipSync(Buffer.from(v,'base64'))]));
 assert.ok(assets.get('/city2d.js').includes('workplaceDirectory'));
-const world=expand(region(simulate(0)),0,()=>{});
 const origin='https://workroom.invalid',api='/api/world/world63/society';
 mkdirSync(out,{recursive:true,mode:0o700});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 const report=[];
 async function exercise(id,width,finder){
+  const build=/^open([123])$/.exec(finder??'');
+  const env=sandbox(),a=await guest(env.db,100);
+  const world=expand(region(simulate(0)),0,()=>{});
+  let opening;
+  if(build){
+    const {openTrialSite}=await import('./xl32-g09-opening.mjs');
+    opening=await openTrialSite({app,env,visitor:a,map:world,id,kind:Number(build[1])});
+  }else{
+    env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50,paused:false});
+    await processWorld(env,a.id,{type:'stride',request:crypto.randomUUID(),run:false});
+    env.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
+  }
   const v=workplaceSpace(world,id);
   assert.ok(v,id);
   const start=v.entrance.approach.slice();
   const rescue=finder==='rescue'&&id.startsWith('post-');
-  if(rescue){
+  if(rescue||build){
     const [x,y]=v.entrance.position;
     for(let dx=0;dx<=80;dx++){
       const tile=world.at(x-dx,y);
@@ -42,10 +54,6 @@ async function exercise(id,width,finder){
     }
     start[0]=x-80;start[1]=y;
   }
-  const env=sandbox(),a=await guest(env.db,100);
-  env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50,paused:false});
-  await processWorld(env,a.id,{type:'stride',request:crypto.randomUUID(),run:false});
-  env.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
   Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1'});
   const send=(url,body,headers={'x-xile-map-mode':'national-63'})=>app.fetch(new Request(url,{
     headers:{origin,'content-type':'application/json',...headers,cookie:'__Host-xile_session='+a.token},
@@ -114,13 +122,13 @@ async function exercise(id,width,finder){
     await page.goto(origin+'/open-world',{waitUntil:'commit'});
     await ready();
     assert.equal(await entry.count(),0);
-    if(finder==='rescue'){
-      const target=rescue?v:workplaceSpace(world,'post-0-2');
+    if(finder==='rescue'||build){
+      const target=rescue||build?v:workplaceSpace(world,'post-0-2');
       const result=page.locator('#destinationSearchResults [data-destination="door:'+target.plotId+'"]');
       const input=page.getByRole('searchbox',{name:'搜索目的地'});
       await click(page.locator('#trip'));
       await click(page.locator('#walkTrip'));
-      for(const term of [target.name,target.name.replace('消防救援站','消防站')]){
+      for(const term of new Set([target.name,build?cityNames[target.city]+target.name:target.name.replace('消防救援站','消防站')])){
         await input.fill(term);
         await result.waitFor({timeout:8500});
         assert.equal(await result.count(),1);
@@ -128,7 +136,7 @@ async function exercise(id,width,finder){
       }
       await snap('finder');
       assert.deepEqual(operations,[]);
-      if(rescue){
+      if(rescue||build){
         const first=await remember();
         assert.ok(Math.hypot(first.x-start[0],first.y-start[1])<2);
         await click(result);
@@ -138,7 +146,7 @@ async function exercise(id,width,finder){
             document.querySelector('#guide').textContent!=='停下';
         },{key,goal:v.entrance.position});
         const actual=await remember();
-        checks.push({target:'rescue-door',walked:Math.round(Math.hypot(actual.x-first.x,actual.y-first.y))});
+        checks.push({target:build?'developed-door':'rescue-door',walked:Math.round(Math.hypot(actual.x-first.x,actual.y-first.y))});
         assert.ok(checks.at(-1).walked>49);
       }else{
         await click(page.locator('#travel [data-dialog-close]'));
@@ -184,9 +192,17 @@ async function exercise(id,width,finder){
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.scene==='street',key);
     const returned=await remember();
     assert.ok(Math.hypot(returned.x-v.entrance.position[0],returned.y-v.entrance.position[1])<29);
+    if(build){
+      const tile=world.at(returned.x,returned.y);
+      assert.notEqual(pedestrianRoadPlace(tile,returned.x,returned.y),'road');
+      assert.ok(!blocker('street',returned.x,returned.y,world,true));
+      const p=tile.stops[id];
+      opening.exitGap=Math.hypot(p[0]-returned.x,p[1]-returned.y);
+      assert.ok(opening.exitGap<29);
+    }
     assert.deepEqual(errors,[]);
     assert.equal(env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(a.id).deposit,100);
-    const result={id,width,service,checks,reload:true,exited:true,operations};
+    const result={id,width,service,checks,reload:true,exited:true,operations,opening};
     console.log(JSON.stringify(result));
     report.push(result);
   }catch(error){

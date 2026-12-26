@@ -6,6 +6,10 @@ import {createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
+import {streetEntry,workplaceDoorApproach} from '../development/society/world63-workplace-door.mjs';
+import {communityDirectory} from '../development/society/world63-workplace-community.mjs';
+
+const footCode=streetEntry.toString()+'\n'+workplaceDoorApproach.toString()+'\n';
 
 const read=file=>readFileSync(file,'utf8');
 export const sha=v=>createHash('sha256').update(v).digest('hex');
@@ -54,13 +58,13 @@ export function installWorkplaceClient(source,servicePath) {
     "  const known=!station&&(district?districtReturnLot(saved):world.venues.get(saved.locationId));\n"+
     "  const lot=!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')";
   const afterReturn="  const workplaceLot=resumeWorkplace(saved,{map:world,national,owner:world63OwnerPlay,\n"+
-    "    schools,post:workplacePost,width,originY,blocker,walkable});\n"+
+    "    schools,post:workplacePost,width,originY,blocker,walkable,byDoor,builds,development,pedestrianRoadPlace,workplaceDoorApproach});\n"+
     "  const district=saved.locationId.startsWith('district-')||workplaceLot!==undefined;\n"+
     "  const known=!station&&(workplaceLot!==undefined?workplaceLot:district?districtReturnLot(saved):world.venues.get(saved.locationId));\n"+
     "  const lot=workplaceLot===undefined&&!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')";
   result=once(result,beforeReturn,afterReturn);
   result=once(result,'function districtReturnLot(saved){',
-    resume.replace(/^export function /m,'function ')+'\nfunction districtReturnLot(saved){');
+    footCode+resume.replace(/^export function /m,'function ')+'\nfunction districtReturnLot(saved){');
   result=once(result,start,bundle+start);
   return once(result,end,hook+'\n'+end);
 }
@@ -82,6 +86,39 @@ export function installRescueLocator(source,servicePath) {
   // copy of the same key. Nearby shortcuts continue to use the original map.
   return once(out,guard,'if(generated.has(entry.key)||workplaceRescueIndex.has(entry.key))continue;');
 }
+export function installCommunityReturn(source) {
+  if (!source.includes('const workplaceDirectory=') || !source.includes('const workplaceRescueIndex=') ||
+      !source.includes('import {byDoor,districtSites,builds}') || !source.includes('pedestrianRoadPlace,'))
+    throw Error('community return requires the verified owner client');
+  const name='function resumeWorkplace(saved,',end='function districtReturnLot(saved){';
+  const start=source.indexOf(name),stop=source.indexOf(end);
+  if(start<0||stop<=start||source.lastIndexOf(name)!==start||source.lastIndexOf(end)!==stop)
+    throw Error('ambiguous return owner');
+  const before=source.slice(start,stop);
+  const current=read(new URL('../development/society/world63-workplace-resume.mjs',import.meta.url))
+    .replace(/^export function /m,'function ');
+  const body=current.slice(current.indexOf(name))+'\n';
+  const call='schools,post:workplacePost,width,originY,blocker,walkable});';
+  const updated='schools,post:workplacePost,width,originY,blocker,walkable,byDoor,builds,development,pedestrianRoadPlace,workplaceDoorApproach});';
+  let out=source;
+  if(sha(before)==='7ab6d44b9414c74398cba3c8c1d072ad1335f3f51bb81ed93853c8f766e5215c')
+    out=once(once(source,before,footCode+body),call,updated);
+  else if(!source.includes(footCode)||!source.includes(updated)||before!==body)
+    throw Error('unexpected return code');
+  if(source.includes('workplaceCommunity'))throw Error('community already installed');
+  const index=communityDirectory.toString()+'\n'+
+    'const workplaceCommunity=communityDirectory({active:()=>world63OwnerPlay&&national&&society?.live()===true&&!society.sessionRejected(),\n'+
+    ' getMap:()=>world,getRecords:()=>development,byDoor,builds,cityNames,width,originY,walkable,pedestrianRoadPlace,workplaceDoorApproach});\n';
+  const stamp='function destinationEntriesStamp(operating){';
+  out=once(out,stamp,index+stamp);
+  out=once(out,'  regionalBus.finderStatus?.(world)??', '  workplaceCommunity.stamp(),\n  regionalBus.finderStatus?.(world)??');
+  const add=' for(const station of workplaceRescueIndex.values()){known.add(station.key.slice(5));rows.push(station)}';
+  out=once(out,add,add+'\n for(const item of workplaceCommunity.rows()){known.add(item.key.slice(5));rows.push(item)}');
+  const guard='if(generated.has(entry.key)||workplaceRescueIndex.has(entry.key))continue;';
+  out=once(out,guard,'if(generated.has(entry.key)||workplaceRescueIndex.has(entry.key)||workplaceCommunity.covers(entry.key))continue;');
+  const exit='   [x,y]=origin??street[locationId];';
+  return once(out,exit,'   [x,y]=origin??workplaceCommunity.exit(locationId,lastSafeStreet)??street[locationId];');
+}
 function assets(source) {
   const fields=[...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)];
   const map=new Map(fields.map(([,name,encoded])=>[name,encoded]));
@@ -90,7 +127,7 @@ function assets(source) {
 }
 const field=(name,v)=>JSON.stringify(name)+':'+JSON.stringify(v);
 export function workplacePatch(before,expected,mode='rooms') {
-  if (!['rooms','rescue'].includes(mode)) throw Error('unknown workplace patch');
+  if (!['rooms','rescue','community'].includes(mode)) throw Error('unknown workplace patch');
   assert.equal(sha(before),expected.main,'unverified previous Worker');
   const old=assets(before);
   const unpack=name=>gunzipSync(Buffer.from(old.get(name),'base64')).toString('utf8');
@@ -100,7 +137,7 @@ export function workplacePatch(before,expected,mode='rooms') {
   const paths=[...unpack('/city2d-roam.js').matchAll(/import \{post\} from '(\.\/city2d-service\.js[^']*)'/g)];
   assert.equal(paths.length,1);
   assert.ok(old.has('/city2d-service.js'));
-  const install=mode==='rescue'?installRescueLocator:installWorkplaceClient;
+  const install=mode==='community'?installCommunityReturn:mode==='rescue'?installRescueLocator:installWorkplaceClient;
   const newClient=install(client,paths[0][1]);
   const marks=[...html.matchAll(/\/world63-assets\/city2d\.js\?v=[\w.-]+/g)];
   assert.equal(marks.length,1);
