@@ -10,7 +10,7 @@ import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {driveSurface,clearDriveHull} from '../../site/city2d-drive-ground.js';
 
-test('actual road mouth, checkpoints and formal bank receipt; rejected teleport, insufficient balance and duplicate', {skip:process.env.CITY_NATIONAL!=='1'},async t=>{
+for(const method of ['人工','ETC'])test('actual road mouth, '+method+' checkpoints and formal bank receipt; rejected teleport, insufficient balance and duplicate', {skip:process.env.CITY_NATIONAL!=='1'},async t=>{
  t.mock.timers.enable({apis:['Date'],now:1700000000000});
  const env=sandbox(':memory:');t.after(()=>env.db.close());
  env.WORLD63_HIGHWAY_TOLL='isolated';
@@ -39,6 +39,9 @@ test('actual road mouth, checkpoints and formal bank receipt; rejected teleport,
  pose(mouth.at, q.side,0);
  await assert.rejects(post('begin',{to:road.to,expressId:road.id,at:mouth.at}),/现场/);
  pose(mouth.at);
+ env.WORLD63_HIGHWAY_TOLL=undefined;
+ await assert.rejects(post('begin',{to:road.to,expressId:road.id,at:mouth.at}),/尚未获准/);
+ env.WORLD63_HIGHWAY_TOLL='isolated';
  const begin=await post('begin',{to:road.to,expressId:road.id,at:mouth.at});
  const journey=begin.me.highwayJourney.id;
  const gate=q.gates[0];
@@ -53,7 +56,12 @@ test('actual road mouth, checkpoints and formal bank receipt; rejected teleport,
  }
  t.mock.timers.tick(1000);pose(gate.at);
  await post('checkpoint',{journey,at:gate.at,side:q.side});
- const cmd={journey,at:gate.at,side:q.side,gate:gate.id,method:'人工'};
+ const cmd={journey,at:gate.at,side:q.side,gate:gate.id,method};
+ if(method==='ETC'){
+  await assert.rejects(post('toll',cmd),/低速通过/);
+  await post('etc',{journey,etc:true});
+ }
+ await assert.rejects(post('checkpoint',{journey,at:gate.at+100,side:q.side}),/实际车辆/);
  env.db.prepare('UPDATE bank_accounts SET deposit=1 WHERE user_id=?').run(id);
  await assert.rejects(post('toll',cmd,'toll-fixture'),/余额/);
  const before=await processWorld(env,id);

@@ -48,7 +48,9 @@ const canEnter=p=>driveSurface(map.at(p.x,p.y),p.x,p.y)==='paved'&&clearDriveHul
 const mouth=verifiedRoadMouth(route,{x:0,y:0,heading:0},()=>true,{canEnter});
 assert.ok(mouth.target);
 await post({room:'street',x:Math.round(mouth.target.x),y:Math.round(mouth.target.y),vehicle:true,style:'compact',angle:mouth.target.heading},api+'/presence');
-await post({type:'highwayJourney',op:'begin',vehicle:title.key,to:link.to,expressId:link.id,at:mouth.at,etc:false,request:'browser-road-journey'});
+const initial=await post({type:'highwayJourney',op:'begin',vehicle:title.key,to:link.to,expressId:link.id,at:mouth.at,etc:false,request:'browser-road-journey'});
+const projected=await(await edge.fetch(new Request('http://127.0.0.1'+api,{headers}),env)).json();
+console.log('candidate-read',JSON.stringify({scopeMatches:projected.visualReturnScope===initial.me.highwayJourney.scope,enabled:projected.highwayToll,journey:!!projected.me?.highwayJourney}));
 let origin;
 const server=createServer(async(req,res)=>{
  try{
@@ -68,14 +70,14 @@ try{
  const port=Number(await until(()=>readFile(join(profile,'DevToolsActivePort'),'utf8').then(x=>x.split('\n')[0]).catch(()=>null),'Browser not started'));
  const pages=await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json());sock=new WebSocket(pages.find(x=>x.type==='page').webSocketDebuggerUrl);
  await new Promise((r,j)=>{sock.addEventListener('open',r,{once:true});sock.addEventListener('error',j,{once:true})});
- let n=0;const pending=new Map(),exceptions=[];
- sock.addEventListener('message',e=>{const o=JSON.parse(e.data);if(o.id){const p=pending.get(o.id);pending.delete(o.id);o.error?p.reject(Error(JSON.stringify(o.error))):p.resolve(o.result)}if(o.method==='Runtime.exceptionThrown')exceptions.push(o.params.exceptionDetails.exception?.description)});
+ let n=0;const pending=new Map(),exceptions=[],network=[];
+ sock.addEventListener('message',e=>{const o=JSON.parse(e.data);if(o.id){const p=pending.get(o.id);pending.delete(o.id);o.error?p.reject(Error(JSON.stringify(o.error))):p.resolve(o.result)}if(o.method==='Runtime.exceptionThrown')exceptions.push(o.params.exceptionDetails.exception?.description);if(o.method==='Network.responseReceived'&&o.params.response.status>=400)network.push([o.params.response.status,o.params.response.url]);if(o.method==='Network.loadingFailed')network.push([o.params.errorText,o.params.blockedReason]);if(o.method==='Log.entryAdded'&&o.params.entry.level==='error')network.push(o.params.entry.text)});
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++n;pending.set(id,{resolve,reject});sock.send(JSON.stringify({id,method,params}))});
- await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
+ await call('Page.enable');await call('Runtime.enable');await call('Network.enable');await call('Log.enable');
  const evaluate=async expression=>{try{const v=await call('Runtime.evaluate',{expression,returnByValue:true});if(v.exceptionDetails)throw Error(v.exceptionDetails.text);return v.result.value}catch(e){if(/context/i.test(e.message))return null;throw e}};
  await call('Network.setCookie',{name:'__Host-xile_session',value:acc.token,url:origin,secure:true,httpOnly:true,path:'/'});
  await call('Page.navigate',{url:origin+'/open-world'});
- await until(()=>evaluate("document.querySelector('#game')?.dataset.highway&&!document.body.hasAttribute('data-world63-map-loading')"),'Saved road not restored');
+ try{await until(()=>evaluate("document.querySelector('#game')?.dataset.highway&&!document.body.hasAttribute('data-world63-map-loading')"),'Saved road not restored',15000)}catch(e){console.log('browser diagnostic',JSON.stringify({exceptions,network,page:await evaluate("({body:document.body?.outerHTML.slice(0,240),scripts:[...document.scripts].map(s=>s.src),loading:document.querySelector('#world63LoadingText')?.textContent,game:document.querySelector('#game')?.dataset,status:document.querySelector('#status')?.textContent})")}));throw e}
  console.log('restored actual highway',await evaluate("({map:document.querySelector('#game').dataset,status:document.querySelector('#status').textContent})"));
  const click=async selector=>{
   const p=await evaluate("(()=>{const e=document.querySelector("+JSON.stringify(selector)+");if(!e)return null;const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
