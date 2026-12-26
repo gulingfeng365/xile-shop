@@ -1,0 +1,19 @@
+{
+  "oldSha": "558a64bf064ba2ef8ae8b8d181a804e9603f3a2af31a1fdc56a554a159401587",
+  "newSha": "87f90e2a4543cd302737e55b2d10dc5d759476b5478663d2053894bab747f855",
+  "oldBytes": 1341656,
+  "newBytes": 1343991,
+  "splices": [
+    {
+      "anchor": "async function Q(X,{formalOrdinal:Z,worldMs:V,diagnostic:q=()=>{}}={},t4)",
+      "replacement": "// Retry just one complete authority lookup when a real world heartbeat advanced.\n// Neither a stable rejection nor a changed/revoked admission scope can retry.\nfunction createInitialHousingClockResilientBridge(db,bridge,summary){\n const fence=async()=>{try{return await db.prepare(`WITH e AS (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1)\n SELECT w.version version,m.manifest_id manifestId,m.epoch_id epochId,m.epoch_at epochAt,p.plan_hash planHash,p.approval_id rangeApprovalId,v.activation_id activationId,v.tranche_id trancheId,v.approval_id appendApprovalId\n FROM society_world w CROSS JOIN e JOIN world63_c38_allocation_manifest m ON m.epoch_id=e.request_id AND m.epoch_at=e.world_ms\n JOIN society_pop_generated_policy p ON p.epoch_id=m.epoch_id AND p.epoch_at=m.epoch_at AND p.plan_hash=m.range_plan_hash\n JOIN society_pop_append_tranche_activations v ON v.epoch_id=m.epoch_id AND v.epoch_at=m.epoch_at AND v.world_version<=w.version\n JOIN society_pop_append_tranche_scope t ON t.tranche_id=v.tranche_id AND t.old_range_plan_hash=p.plan_hash\n WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2 AND w.version>=p.world_version\n AND m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=?\n AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)\n AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations r WHERE r.approval_id=v.approval_id)`).bind(summary.manifestId,summary.epochId,summary.epochAt).first()}catch{return null}};\n const fields=['manifestId','epochId','epochAt','planHash','rangeApprovalId','activationId','trancheId','appendApprovalId'];\n const same=(a,b)=>!!a&&!!b&&Number.isSafeInteger(a.version)&&Number.isSafeInteger(b.version)&&b.version>a.version&&fields.every(k=>a[k]!=null&&a[k]===b[k]);\n return Object.freeze({async lookup(q,authority){\n   const before=await fence(),result=await bridge.lookup(q,authority);\n   if(result!=null||!before)return result;\n   const after=await fence();if(!same(before,after))return result;\n   return bridge.lookup(q,authority);\n }});\n}\nasync function Q(X,{formalOrdinal:Z,worldMs:V,diagnostic:q=()=>{}}={},t4)",
+      "offset": 1084764
+    },
+    {
+      "anchor": "return A4?K({bridge:a4.bridge,readSource:A4.readSource",
+      "replacement": "return A4?K({bridge:createInitialHousingClockResilientBridge(X.XILE_DB,a4.bridge,M),readSource:A4.readSource",
+      "offset": 1085385
+    }
+  ],
+  "apply": "Replace each exact original anchor once, descending offset (JS UTF-16), verify SHA256 of UTF8 input/output."
+}
