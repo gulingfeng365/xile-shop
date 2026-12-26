@@ -32,7 +32,8 @@ function observe(project,input,relocation,authority){
    const restock=possible-supplied;
    check([overBudget,restock,closed,stock].every(v=>natural(v))&&supplied<=stock&&
     supplied+unknown+closed+overBudget+restock===food.needed,'invalid-supply-envelope');
-   return {city,districtId,residents:d.population,stores:offers.length,open:open.length,
+   return {city,districtId,residents:d.population,modeledHouseholds:d.modeledHouseholds,
+    modeledWorkers:d.employed,stores:offers.length,open:open.length,
     priceFrom:open.length?Math.min(...open.map(o=>o.price)):null,stock,supplied,unknown,closed,overBudget,restock};
   });
   return actual;
@@ -74,7 +75,7 @@ export function compileHouseholdSupply(settlements){
     repeatedShortage:interval==='next-day'&&old.restock>0&&d.restock>0,
     repeatedBudgetGap:interval==='next-day'&&old.overBudget>0&&d.overBudget>0};
   });
-  const totals=Object.fromEntries(['residents','stock','supplied','unknown','closed','overBudget','restock','change']
+  const totals=Object.fromEntries(['residents','modeledHouseholds','modeledWorkers','stock','supplied','unknown','closed','overBudget','restock','change']
    .map(k=>[k,total(districts,k)]));
   check(totals.change===0&&totals.residents===today.population,'population-not-conserved');
   return {formal:false,projectionOnly:true,orders:0,charges:0,interval,epoch:today.epoch,day:today.day,
