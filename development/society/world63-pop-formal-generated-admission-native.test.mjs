@@ -149,3 +149,38 @@ test('native SQLite actual 4095 distinct legacy linked records + 595905 unique g
  assert.equal(counts.population,25000000);assert.equal(counts.generatedStateMaterialized,0);
  console.log(JSON.stringify({nativeSqlite:true,legacyLinked:4095,unchangedLegacySource:4095,installMs:Math.round(installMs),counts,sweep}));
 });
+
+test('native Workerd D1 exact approved source snapshot transaction race independently of JS preflight',async t=>{
+ const {Miniflare}=process.env.MINIFLARE_PACKAGE?await import(pathToFileURL(process.env.MINIFLARE_PACKAGE).href):await import('miniflare');
+ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('fixture-only')}}",d1Databases:{DB:'pop-600k-race-fixture'}});
+ t.after(()=>mf.dispose());const db=await mf.getD1Database('DB');await init(db);
+ await run(db,'INSERT INTO society_entities VALUES(?,?,?,?)','npcs','11',7,JSON.stringify({cid:'verified-existing-unlinked-fixture',generation:3,funds:123}));
+ const d=await describeGeneratedAdmissionApproval(db,q,A);assert.ok(d);
+ // Reuse actual exact manifest/sweep evidence from full 600k test above.
+ // Fail if any bytes of the authorized identity snapshot/selection differ.
+ assert.equal(d.planHash,'fcdfd113bbc1469abcaa21cb5fedb389bc6d523a82f74521eb05a15932740172');
+ await proof(db,d,{planSha:d.planHash,collisionSweepSha:'69faeb3a6cc955b63bd0d3437ebfc4e3f1401db5e141a96e66c2d186fbb7b81a'});
+ // Emulate a mutation in the scheduling gap after JS read and before SQL
+ // commit. Direct insertion must meet the same real native SQL barrier.
+ const rawCommit=()=>run(db,`INSERT INTO society_pop_generated_policy(epoch_id,epoch_at,approval_id,operator_uid,world_version,plan_json,plan_hash,generated_count,linked_old_count) VALUES(?,?,?,?,?,?,?,?,?)`,
+  d.epochId,d.epochAt,d.approvalId,d.operatorUid,d.worldVersion,d.planJson,d.planHash,d.generated,d.verifiedLinkedOld);
+ const assertEmpty=async()=>{
+  await assert.rejects(rawCommit());
+  assert.equal((await first(db,'SELECT count(*) n FROM society_pop_generated_policy')).n,0);
+  assert.equal((await first(db,'SELECT count(*) n FROM society_pop_generated_ranges')).n,0);
+  assert.equal((await first(db,'SELECT consumed FROM society_pop_generated_approvals')).consumed,0);
+ };
+ await run(db,"UPDATE society_entities SET body=json_set(body,'$.generation',4) WHERE entity_id='11'");await assertEmpty();
+ await run(db,"UPDATE society_entities SET body=json_set(body,'$.generation',3) WHERE entity_id='11'");
+ await run(db,'INSERT INTO society_entities VALUES(?,?,?,?)','npcs','race-2',1,JSON.stringify({cid:'raced-source-cid',generation:1}));await assertEmpty();
+ await run(db,"DELETE FROM society_entities WHERE entity_id='race-2'");
+ await run(db,'UPDATE society_receipts SET world_ms=? WHERE request_id=?',epochAt+1,epochId);await assertEmpty();
+ await run(db,'UPDATE society_receipts SET world_ms=? WHERE request_id=?',epochAt,epochId);
+ await run(db,'UPDATE society_world SET version=version-1 WHERE singleton=1');await assertEmpty();
+ await run(db,'UPDATE society_world SET version=? WHERE singleton=1',worldVersion+1);
+ const timer=performance.now();await rawCommit();const nativeCommitMs=Math.round(performance.now()-timer);
+ assert.equal((await first(db,'SELECT count(*) n FROM society_pop_generated_policy')).n,1);
+ assert.equal((await first(db,'SELECT count(*) n FROM society_pop_generated_ranges')).n,296);
+ assert.equal((await first(db,'SELECT consumed FROM society_pop_generated_approvals')).consumed,1);
+ console.log(JSON.stringify({nativeD1:true,exactPlanHash:d.planHash,directTransactionRaceCasesRejected:4,noPartialWrites:true,unrelatedTickCommitted:true,nativeCommitMs,rows:296}));
+});
