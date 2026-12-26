@@ -1,0 +1,61 @@
+--- a/site/city2d-roam.js
++++ b/site/city2d-roam.js
+@@ -1,6 +1,6 @@
+ import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js';
+ import {cartBay} from './city2d-market.js';
+-import {coreStops} from './city2d-geometry.js';
++import {coreStops,blocker} from './city2d-geometry.js';
+ import {workLayer,replacePlots} from './city2d-works.js';
+ import {landmarks} from './city2d-institutions.js';
+ import {sites,structure,byDoor} from './city2d-development.js';
+@@ -88,6 +88,42 @@
+ // Generated buildings used a fixed 30-unit setback even when the road is
+ // closer. Reconcile ordinary residential entrances against the final street
+ // envelope without relocating parcels or changing their address/room IDs.
++// A completed retail or clinic door can face directly into the lane
++// while its neighbour is still a construction site. Keep every entrance
++// with a usable side apron, and all entries on the widened frontage.
++function repairWorkplaceFrontage(world,tile,pair,records){
++ if(!pair||tile.fourLane||tile.avenue||tile.place?.bend||tile.place?.promenade||
++    tile.water||tile.harbor||tile.network?.closed||tile.network?.spine||tile.network?.tunnel)return;
++ const open=pair.filter(q=>records[q.id]?.phase==='open');
++ if(open.length!==1)return;
++ const q=open[0],lot=tile.lots[q.slot],door=tile.stops[q.id],box=door?.[4];
++ const adjacent=pair.find(p=>p!==q);
++ if(!adjacent||!tile.lots[adjacent.slot]?.site||!box||lot?.plotId!==q.id||lot.city!==q.city||
++    lot.site||lot.closed||lot.rebuilt||lot.levels!==2||!['retail','healthcare'].includes(lot.use))return;
++ const side=lot.facing==='E'?1:lot.facing==='W'?-1:0;
++ if(!side||door[0]!==tile.x+lot.u+side*(lot.w/2+30)||door[1]!==tile.y+lot.v-lot.footprint/2)return;
++ // Street collision inflates this wall by 8 for pedestrians. On a straight
++ // two-lane section, prove the entire 29-unit interaction square is blocked
++ // by the wall or the road. Reject even an intervening crossing stripe.
++ const [left,top,w,h]=box;
++ if(door[1]-29<top||door[1]+29>top+h)return;
++ const inner=side>0?left+w+8:left-8,outer=door[0]+side*29;
++ for(let y=door[1]-29;y<=door[1]+29;y++){
++  if(pedestrianRoadPlace(tile,inner,y)!=='road'||pedestrianRoadPlace(tile,outer,y)!=='road')return;
++ }
++ const x=tile.x+lot.u,y=tile.y+lot.v+30;
++ if(x<tile.x+16||x>tile.x+824||y+18>tile.y+544+tile.dy)return;
++ // The tile has not entered the cache yet. A recursive world.at here would
++ // re-enter the generator, so use the final fixtures of this block only.
++ const ground={w:world.w,top:world.top,h:world.h,at:()=>tile};
++ for(let v=y;v<=y+18;v++){
++  if(pedestrianRoadPlace(tile,x,v)||blocker('street',x,v,ground,true))return;
++ }
++ if(Object.values(tile.stops).some(p=>p!==door&&Math.hypot(x-p[0],y-p[1])<29))return;
++ // The venue and the renderer share this lot. The address, building box
++ // and pre-construction board are not relocated.
++ lot.facing='S';door[0]=x;door[1]=y
++}
+ function repairResidentialEntrances(tile){
+  // Limit this pass to the fixed employment-neighborhood recipe, whose
+  // residences are generated in makeBlock. Leave separately surveyed rental
+@@ -450,6 +486,7 @@
+       for(const lot of block.lots)world.venues.delete(lot.plotId);
+     }
+     if(national){linkRoads(tile);repairResidentialEntrances(tile)}
++    if(national&&!record&&!survey&&sites.has(key))repairWorkplaceFrontage(world,tile,sites.get(key),development);
+     cache.set(key,tile);register(tile,true);
+     return tile
+   }
