@@ -1,0 +1,21 @@
+{
+  "exactStaticCandidateR595": "1cd8c83e0cd5e9067826f5e2c923187ac0292b3cb592e15eb578070c68f47e20",
+  "exactStaticCandidateR596": "d64fe30864efa977d430e64eddebcbd70b4457397a62ab197da83e3c5f1f59da",
+  "all208PublicCompressedAssetsIdentical": true,
+  "publicFixtureSHA256": "f4ecb2b98be332d144e9c57704c565c0cc4c338cc4671c18df57bb6963037851",
+  "publicFixtureRef": "097bc960f94980cc4867e00c230f25b4967c5906",
+  "actualTypedMapMounts": 95,
+  "actualCertifiedRoadPaths": 95,
+  "actualHomes": 114,
+  "actualBeds": 437,
+  "actualRooms": 418,
+  "profiles": {
+    "compact": 38,
+    "family": 38,
+    "spacious": 38
+  },
+  "km": 53.38,
+  "firstStageUnaffected": true,
+  "oldCanonicalStreetUnchanged": true,
+  "formalWrites": 0
+}
