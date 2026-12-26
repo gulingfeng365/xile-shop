@@ -3,7 +3,7 @@ import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-en
 import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot-entry.mjs';
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
 // legacy API alias, remote fallback, Cron, or new-player write path.
-import worker from './worker.mjs';
+import worker,{processWorld} from './worker.mjs';
 import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-auth-entry.mjs';
 import {legacyNpcRegistrationPath,world63LegacyNpcRegistration} from './world63-pop-formal-legacy-registry.mjs';
 import {generatedAdmissionOwnerPath,world63GeneratedAdmissionOwner} from './world63-pop-formal-generated-owner.mjs';
@@ -41,7 +41,7 @@ async function requireInitialized(env,user){
 export function world63OwnerEntry(files){
  const pilot=createTrialCity2OccupationPilotGateway({authorize:authorizeWorld63});
  const ak47=ownerAk47Display();
- const encounter=createFormalEncounterGateway({authorize:authorizeWorld63,readMotionContext:async(env,uid)=>readFormalMotionContext(env,uid,await readAuthority(env,uid),formalMotionContextAuthority),readInitialSceneCandidate:(env,q,x)=>readInitialSceneCandidate(env,q,x,formalMotionContextAuthority),listInitialSceneCandidates:(env,q,x)=>listInitialSceneCandidates(env,q,x,formalMotionContextAuthority)});
+ const encounter=createFormalEncounterGateway({authorize:authorizeWorld63,readMotionContext:async(env,uid)=>readFormalMotionContext(env,uid,await readAuthority(env,uid),formalMotionContextAuthority),readInitialSceneCandidate:(env,q,x)=>readInitialSceneCandidate(env,q,x,formalMotionContextAuthority),listInitialSceneCandidates:(env,q,x)=>listInitialSceneCandidates(env,q,x,formalMotionContextAuthority),processDueWorld:(env,uid,requestId)=>processWorld({SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,WORLD63_HIGHWAY_TOLL:env.WORLD63_HIGHWAY_TOLL,WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE,WORLD63_FORMAL_ENCOUNTER_ACTIVE:env.WORLD63_FORMAL_ENCOUNTER_ACTIVE,WORLD63_FORMAL_ENCOUNTER_SCOPE:env.WORLD63_FORMAL_ENCOUNTER_SCOPE,[existingWorld63]:true},uid,null,undefined,false,requestId)});
  const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
  return {
   async fetch(request,env){
