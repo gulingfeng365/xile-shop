@@ -1,0 +1,30 @@
+{
+  "source": "51397b7143b03d3e1bbfc361d9e761e0aa7fcc2f0891358e0cc18cd884cd48fb",
+  "candidate": "4fc0e2c24e277583e15721157d554198762314c9c5494194cfee53f2022a94ac",
+  "delta": [
+    [
+      1304683,
+      41,
+      "farmTrial:w,policeCall:x,privatePoliceService:_xilePrivateServiceReceipt,offer:B,...H}=e;"
+    ],
+    [
+      1304879,
+      76,
+      "if(H.work?.policeDispatch||H.work?.policeReturn){const{policeDispatch,policeReturn,...work}=H.work;H.work=work}"
+    ],
+    [
+      1314101,
+      69,
+      "onlineSince:j,drive:X,_deskPresenceProof:discardPrivateDeskProof,policeTrace:_discardPoliceTrace,...W"
+    ]
+  ],
+  "reverse": true,
+  "bytes": 3216622,
+  "coordinateMode": "sequential UTF16 exact source",
+  "gitBase": "235e0abe15ffd14ad891fb76d7d0e9384e46fc61",
+  "workerVersion": "081beb24-c539-45bb-808d-aab3f2db0484",
+  "preservesAllExistingModules": 8,
+  "preservesAllExistingBindings": 50,
+  "sourceActualModelAndPresenceTests": "2/2 local, actual owner view and actual nearby presence SQLite; raw fields remain persisted, ordinary appearance and work preserved",
+  "officialAcceptance": false
+}
