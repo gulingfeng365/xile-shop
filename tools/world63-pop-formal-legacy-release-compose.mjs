@@ -7,7 +7,7 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 import {pathToFileURL} from 'node:url';
 const sha=s=>createHash('sha256').update(s).digest('hex');
 export const runtimeModule='pop-formal-legacy-runtime.mjs';
-export const runtimeSha='771b871faf050e9b62d289cb212e143e4fc694fffed804c27df62a18742e3d3e';
+export const runtimeSha='c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918';
 export const schemaSha='d0f3f9624837b29e424c3fb04c884205560f1f7fffdc16d6d53aec2b233f9ce0';
 export const dispatcherAnchor='if(i.pathname==="/api/world/world63/pop-pilot")return _xileProtectedPopPilot(r,o);';
 export const dispatcherInsert='if(i.pathname==="/api/world/world63/pop-legacy-register"){try{const M=await import("./pop-formal-legacy-runtime.mjs");return await M.world63LegacyNpcRegistration(r,o,A2)}catch{return j0("正式人口关联暂不可用。",503)}}';
