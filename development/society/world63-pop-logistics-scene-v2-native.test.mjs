@@ -35,7 +35,7 @@ const tag={scope,formal:false};
 const main=`globalThis.process={env:{CITY_NATIONAL:'1'}};
 export default {async fetch(request,env){
  const [l,g]=await Promise.all([import('./development/society/world63-pop-logistics-owner.mjs'),import('./development/society/world63-pop-multi-service-gateway.mjs')]);
- const role=Number(request.headers.get('x-test-role')),roles=['warehouse','courier','dispatcher'];
+ const role=['0','1','2'].includes(request.headers.get('x-test-role'))?Number(request.headers.get('x-test-role')):-1,roles=['warehouse','courier','dispatcher'];
  return g.multiServiceGateway({authorize:()=>roles[role]??null,owners:{logistics:l.createLogisticsServiceOwner}})(request,env);
 }}`;
 function split(text){const p=spawnSync('python3',['-c',`import sys,sqlite3,json\ns=sys.stdin.read();start=0;r=[]\nfor i,c in enumerate(s):\n if c==';' and sqlite3.complete_statement(s[start:i+1]):r.append(s[start:i+1].strip());start=i+1\nprint(json.dumps(r))`],{input:text,encoding:'utf8'});assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout)}
@@ -62,7 +62,7 @@ test('true complete freight: three verified home-to-work commutes, actual counte
  };
  const initial=await call(0);assert.equal(initial.scene,null);
  const ui=await mf.dispatchFetch(root+route+'/ui',{headers:{'x-test-role':'0'}});assert.equal(ui.status,200);
- assert.match(await ui.text(),/试点|独立/);
+ assert.match(await ui.text(),/试点|独立/);assert.equal((await mf.dispatchFetch(root+route+'/ui')).status,404);
 
  const map=pilotSceneMap(),dest={city,sector,plotId:'district-1-8',floor:1},done=[];
  for(let i=0;i<3;i++){
