@@ -2,13 +2,25 @@ import {sampleFormalVisualPlan} from './city2d-formal-local-scene-render.js?v=fo
 const path='/api/world/world63/society?feed=formal-local-scene';
 const N=x=>Number.isSafeInteger(x)&&x>=0,S=x=>typeof x==='string'&&x.length>0&&x.length<=128;
 export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args),now=()=>performance.now()}={}){
- let current=null,pending=false,nextAt=0,snapshot=null,serial=0,unavailable=false;
+ let current=null,pending=false,nextAt=0,snapshot=null,serial=0,unavailable=false,viewerHead=null;
  const valid=c=>c?.active&&S(c.actorScope)&&S(c.cid)&&N(c.generation)&&c.generation>0&&N(c.worldVersion)&&Number.isFinite(c.worldMs)&&c.worldMs>=0&&Number.isFinite(c.x)&&Number.isFinite(c.y);
  const same=(a,b)=>valid(a)&&valid(b)&&a.actorScope===b.actorScope&&a.cid===b.cid&&a.generation===b.generation&&b.worldVersion>=a.worldVersion&&a.topology===b.topology&&Math.hypot(a.x-b.x,a.y-b.y)<=1000;
+ // Only a matching authenticated world GET establishes the version floor. Ordinary
+ // POST views replace data and omit worldVersion; same identity may retain that floor.
+ function viewerContext(c){
+  const matched=c&&S(c.actorScope)&&S(c.cid)&&N(c.generation)&&c.generation>0;
+  if(!matched){viewerHead=null;return {...c,active:false}}
+  if(viewerHead&&(viewerHead.actorScope!==c.actorScope||viewerHead.cid!==c.cid||viewerHead.generation!==c.generation))viewerHead=null;
+  if(c.readScope===c.actorScope&&N(c.worldVersion)){
+   if(!viewerHead||c.worldVersion>=viewerHead.worldVersion)viewerHead={actorScope:c.actorScope,cid:c.cid,generation:c.generation,worldVersion:c.worldVersion};
+  }
+  const time=Number.isFinite(c.worldMs)&&c.worldMs>=0?c.worldMs:Number.isSafeInteger(c.processedMs)&&c.processedMs>=0?c.processedMs:null;
+  return {...c,active:!!(c.active&&viewerHead&&time!==null),worldVersion:viewerHead?.worldVersion,worldMs:time};
+ }
  function clear(){if(current){serial++;snapshot=null;current=null;nextAt=0;unavailable=false}}
  function accepted(p,c){return p?.ok===true&&p.available===true&&p.source==='formal-npc-visual-viewport-v1'&&p.formalPresence===false&&p.writes===0&&p.actualAttendanceAdded===0&&p.viewerScope===c.actorScope&&p.viewerCid===c.cid&&p.viewerGeneration===c.generation&&N(p.scope?.worldVersion)&&p.scope.worldVersion>=c.worldVersion&&S(p.scope.epochId)&&N(p.scope.epochAt)&&N(p.scope.sceneRevision)&&N(p.scope.topologyRevision)&&Number.isFinite(p.viewport?.x)&&Number.isFinite(p.viewport?.y)&&Math.hypot(p.viewport.x-c.x,p.viewport.y-c.y)<=1000&&Array.isArray(p.modelPlans)&&p.modelPlans.length<=12}
- return {update(c){
-  const stamp=now();if(!valid(c)){clear();return []}
+ return {update(input){
+  const c=viewerContext(input),stamp=now();if(!valid(c)){clear();return []}
   if(!same(current,c)){serial++;snapshot=null;nextAt=0;unavailable=false}
   current={...c};
   if(!pending&&stamp>=nextAt){
