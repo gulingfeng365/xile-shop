@@ -161,6 +161,16 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  // Stored character birthdays are absolute. Aging the read projection does
  // not require a purchase/action to advance the persisted world snapshot.
  const player=state.people[user];
+ if(ownerVisualReturn&&player.caravan?.vehicleParking?.status==='driving'){
+  // Read only the authenticated actor's existing driving receipt; do not expose it.
+  // A just-committed departure can resume from its true persisted anchor even
+  // before the first following visual heartbeat.
+  const {verifiedParkingResume}=await import('./world63-vehicle-parking.mjs');
+  const row=await env.XILE_DB.prepare("SELECT json_extract(detail,'$.registeredMotion') AS motion FROM society_outfits WHERE actor=?").bind(user).first();
+  let motion;try{motion=JSON.parse(row?.motion||'null')}catch{motion={invalid:true}}
+  const resume=verifiedParkingResume(player.caravan,player,motion);
+  if(resume)projected.me.verifiedVehicleResume=resume
+ }
  projected.avatar=playerProfile(user,player.avatar,player.generation,authority.clock.worldMs);
  for(const group of projected.associations.groups)for(const item of group.issues){
   delete item.reviews;delete item.ownReview;delete item.mayReview
