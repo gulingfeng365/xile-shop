@@ -1,0 +1,13 @@
+{
+  "base": "R598 Git3769cbd340a6486310a58636416dd55b092f0ce8",
+  "previousProof": "PR #827 exact two-splice; original test and patch same",
+  "originalAuxSha": "0c9a64884e82ce6a910e4a18b0dc4c7f7aedce1e292832977f69ebb50e899c1c",
+  "targetAuxSha": "558a64bf064ba2ef8ae8b8d181a804e9603f3a2af31a1fdc56a554a159401587",
+  "targetBytes": 1341656,
+  "delta": "exact same two string splices; keep all other module/main and bindings/routes",
+  "stagedWorker": "402c89a6 (root actual stage)",
+  "officialDeployment": "pending root",
+  "nativeExactPass": true,
+  "browserFixturePass": true,
+  "productionWrites": 0
+}
