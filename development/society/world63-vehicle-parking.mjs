@@ -73,7 +73,7 @@ export function registeredParkingMotion(car,identity,previous,input,world=realMa
  else{
   const elapsed=seen-prior.seen,distance=Math.hypot(p.x-anchor.x,p.y-anchor.y);
   if(elapsed<0||elapsed>5000&&!same(p,anchor)||elapsed<=5000&&distance>Math.min(2400,(fleet[car.model][1]*1.15+20)*elapsed/1000+12))return prior;
-  if(!same(p,anchor)&&!sweptDriveGround({x:anchor.x,y:anchor.y,heading:anchor.angle},{x:p.x,y:p.y,heading:p.angle},(x,y,a)=>dryHull(world,car,{x,y,angle:a})))return prior
+  if((distance>0||turn(p.angle,anchor.angle)>1e-6)&&!sweptDriveGround({x:anchor.x,y:anchor.y,heading:anchor.angle},{x:p.x,y:p.y,heading:p.angle},(x,y,a)=>dryHull(world,car,{x,y,angle:a})))return prior
  }
  const stationary=prior&&same(p,prior.pose,1.5)?(natural(prior.stationarySince)?prior.stationarySince:prior.seen):seen;
  return {key,seen,pose:p,stationarySince:stationary}
