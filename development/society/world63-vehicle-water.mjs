@@ -69,7 +69,7 @@ export function waterIncidentAction(s,p,a,spot,check,world){
 // This stage does not move, repair, charge for or declare recovery of the wet car.
 const dispatchActive=(q,now)=>q?.responder&&q.stage!=='depot-returned'&&q.expiresAt>now;
 const dispatchProjection=(q,mine=false)=>q?{stage:q.stage,claimedAt:q.claimedAt,expiresAt:q.expiresAt,
- ...(mine?{checkpoints:q.checkpoints,travelled:q.travelled}:{}),...(q.arrivedAt?{arrivedAt:q.arrivedAt}:{})}:undefined;
+ ...(mine?{checkpoints:q.checkpoints,travelled:q.travelled,last:q.last}:{}),...(q.arrivedAt?{arrivedAt:q.arrivedAt}:{})}:undefined;
 export function publicVehicleIncident(q,now){
  if(!q)return q;
  const {dispatch,...visible}=q;
