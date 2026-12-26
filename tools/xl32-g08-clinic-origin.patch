@@ -1,0 +1,58 @@
+--- a/development/society/world63-occupation-clinic-pilot.mjs
++++ b/development/society/world63-occupation-clinic-pilot.mjs
+@@ -56,7 +56,12 @@
+  }catch{return no('clinic-bootstrap-unavailable')}
+ }
+-export function createPrivateClinicOwner(db,scope){
++export function createPrivateClinicOwner(db,scope,transfer=null){
+  if(!scopeOk(scope)||!db?.prepare)throw Error('private clinic scope required');
+- const c=context(db,scope),map=pilotSceneMap(),economy=createD1OccupationEconomy(db,{requestedScope:occupationEconomyScope,pilotId:scope.pilotId,epoch:scope.epoch,serverPrincipal:'private-clinic-service'});
++ // Opt in only for a separately authorized, dedicated origin. No URL or
++ // client-supplied point is accepted. The ordinary doctor stays unchanged.
++ if(transfer&&(scope.pilotId!=='trial-community-city5'||scope.epoch!=='synthetic.pop.community.city5.v2'||
++  !transfer.map?.at||typeof transfer.begin!=='function'||typeof transfer.frame!=='function'))
++  throw Error('invalid clinic transfer binding');
++ const c=context(db,scope),map=transfer?.map??pilotSceneMap(),economy=createD1OccupationEconomy(db,{requestedScope:occupationEconomyScope,pilotId:scope.pilotId,epoch:scope.epoch,serverPrincipal:'private-clinic-service'});
+  async function doctor(selection){
+   if(!local(selection))return null;
+@@ -76,5 +81,8 @@
+   if(!home.ok||home.mapIdentity.student||home.home.plotId!==p.home_plot)return null;
+   const m=p.motion?JSON.parse(p.motion):null;if(m&&(m.seq!==p.seq||m.localId!==p.local_id||m.cid!==p.cid||m.generation!==p.generation))return null;
+-  return same(h,await c.head(),headKeys)?{h,i,a,row,v,sh,cc,p,u,home,m}:null;
++  if(!transfer&&(m?.originReceipt||scope.pilotId==='trial-community-city5'&&scope.epoch==='synthetic.pop.community.city5.v2'))return null;
++  const frame=transfer?await transfer.frame(h,p.cid,a.assignmentId,m):null;
++  if(transfer&&(!Array.isArray(frame?.others)||frame.others.length>48||typeof frame.careReady!=='boolean'))return null;
++  return same(h,await c.head(),headKeys)?{h,i,a,row,v,sh,cc,p,u,home,m,frame}:null;
+  }
+  function initial(k){
+@@ -104,5 +112,5 @@
+   return {doctor:{localId:k.i.id,room:k.v.room,x:k.v.position[0],y:k.v.position[1],confirmedOnDuty:true},patient:{localId:k.p.local_id,phase:m?.phase??'not-started',room:m?.room??null,x:m?.position[0]??null,y:m?.position[1]??null,walkedMetres:m?m.walked/24:0,health:p.health,energy:p.energy,balance},
+    unit:{employerId:k.u.employer_id,stock,cash,currency:'联邦币',ledger:'isolated-clinic-only'},
+-   careReady:m?.phase==='arrived'&&at(m,room(k.i.city),receivingPoint)&&m.crossedDoors===2&&balance>=12&&stock>0&&(p.health<100||p.energy<=60||Object.keys(p.habits||{}).length>0),service:service?{label:service.verified.label,price:service.price,paidWage:false,completedShift:false}:null};
++   careReady:(!transfer||k.frame.careReady)&&m?.phase==='arrived'&&at(m,room(k.i.city),receivingPoint)&&m.crossedDoors===2&&balance>=12&&stock>0&&(p.health<100||p.energy<=60||Object.keys(p.habits||{}).length>0),service:service?{label:service.verified.label,price:service.price,paidWage:false,completedShift:false}:null};
+  }
+  async function action(op,q={}){
+@@ -113,6 +121,21 @@
+    if(old)return old.doctor_id===q.selection&&old.op===op&&old.doctor_cid===k.i.cid&&old.patient_cid===k.p.cid?yes({replayed:true,...viewFields(k,JSON.parse(old.patient_motion),old.after_body,old.after_balance,old.after_stock,old.after_cash,old.service&&JSON.parse(old.service))}):no('request-conflict');
+    let m=k.m,out={body:k.p.body,balance:k.p.balance,stock:k.u.stock,cash:k.u.cash,service:null},step=0;
+-   if(op==='patient-start'){if(m)return no('patient-already-in-scene');m=initial(k);}
+-   if(op==='patient-step'){if(!m||m.phase==='arrived')return no('no-patient-journey');m=pilotSceneAdvance(map,m,[k.v],k.h);step=stepMs;}
++   if(op==='patient-start'){
++    if(m)return no('patient-already-in-scene');
++    if(!transfer)m=initial(k);
++    else{
++     const {p,h,a}=k,j=await transfer.begin(h,p.cid,a.assignmentId),s=j?.segments;
++     if(!key(j?.receipt)||s?.length!==3||s[0].room==='street'||s[1].room!=='street'||
++       s[2].room!==room(p.city)||!at({room:s[2].room,position:s[2].pts.at(-1)},room(p.city),receivingPoint))
++      return no('patient-transfer-unverified');
++     m={localId:p.local_id,cid:p.cid,generation:p.generation,city:p.city,room:s[0].room,position:s[0].pts[0],segments:s,
++      originReceipt:j.receipt,seq:0,segment:0,cursor:0,walked:0,waitMs:0,phase:'work-interior',crossedDoors:0,visitedRooms:[s[0].room]};
++    }
++   }
++   if(op==='patient-step'){
++    if(!m||m.phase==='arrived')return no('no-patient-journey');
++    m=pilotSceneAdvance(map,m,[k.v,...(k.frame?.others??[])],k.h);step=stepMs;
++   }
++   if(op==='care'&&transfer&&!k.frame.careReady)return no('patient-transfer-not-ready');
+    if(op==='care'){out=await treat(k,q.requestId);if(!out)return no('actual-clinic-care-not-available');}
+    if(!m)return no('patient-route-unavailable');

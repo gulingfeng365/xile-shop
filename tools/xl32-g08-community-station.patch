@@ -1,0 +1,65 @@
+--- a/development/society/world63-occupation-duty-scene.mjs
++++ b/development/society/world63-occupation-duty-scene.mjs
+@@ -32,9 +32,11 @@
+ }
+-// Existing sites always use civicWorksite. Only the private campus trial
+-// accepts the scene owner's independently authorized, role-bound station.
++// Only the private school and community intake owners accept their
++// independently authorized, role-bound non-district stations.
+ export function assignedPilotSite(map,e,role,epoch){
+  const base=civicWorksite(map,e.site);if(base)return base;
+- if(!/^synthetic\.trial-campus-duty-(kindergarten|primary|secondary|vocational|research)-(K|[0-9]+)\.v1$/.test(epoch))return null;
+- const p=e.campusStation,a=e.site;
+- if(!p||!a||p.sector!==5||a.sector!==5||p.city!==a.city||p.plotId!==a.plotId||p.floor!==a.floor||
++ const medical=epoch==='synthetic.pop.community.city5.v2'&&role==='extra:medical-receptionist';
++ if(!medical&&!/^synthetic\.trial-campus-duty-(kindergarten|primary|secondary|vocational|research)-(K|[0-9]+)\.v1$/.test(epoch))return null;
++ const p=medical?e.communityStation:e.campusStation,a=e.site;
++ if(!p||!a||p.sector!==(medical?4:5)||a.sector!==p.sector||
++  medical&&(p.city!==5||p.floor!==1||p.stationId!==p.room+'/reception')||p.city!==a.city||p.plotId!==a.plotId||p.floor!==a.floor||
+   !ni(p.floor,1,2)||p.room!==p.plotId+':'+p.floor||p.roleKey!==role||!str(p.stationId)||
+--- a/development/society/world63-occupation-pilot-scene.mjs
++++ b/development/society/world63-occupation-pilot-scene.mjs
+@@ -100,3 +100,3 @@
+ // Caller passes genuine gateway scope and approved economy adapter options.
+-export function createPilotSceneOwner(db,gatewayScope,{economyOptions={},campus=null}={}){
++export function createPilotSceneOwner(db,gatewayScope,{economyOptions={},campus=null,community=null}={}){
+  const {pilotId,epoch}=gatewayScope??{};
+@@ -105,3 +105,6 @@
+   typeof campus.resolve!=='function'||typeof campus.indoor!=='function'||typeof campus.readLesson!=='function'))throw Error('invalid campus binding');
+- const map=campus?.map??getMap(),args=[pilotId,epoch],first=(sql,...v)=>db.prepare(sql).bind(...v).first(),all=async(sql,...v)=>(await db.prepare(sql).bind(...v).all()).results;
++ if(community&&(campus||pilotId!=='trial-community-city5'||epoch!=='synthetic.pop.community.city5.v2'||
++  !community.map?.at||typeof community.resolve!=='function'||typeof community.indoor!=='function'))throw Error('invalid community binding');
++ const remoteSite=community??campus,stationKey=community?'communityStation':'campusStation';
++ const map=remoteSite?.map??getMap(),args=[pilotId,epoch],first=(sql,...v)=>db.prepare(sql).bind(...v).first(),all=async(sql,...v)=>(await db.prepare(sql).bind(...v).all()).results;
+  const economy=createD1OccupationEconomy(db,{...economyOptions,requestedScope:occupationEconomyScope,pilotId,epoch,serverPrincipal:'private-pop-scene-read-owner'});
+@@ -120,6 +123,6 @@
+   const residence=readLocalResidentEvidence({city:id.city,localId:local});
+-  const campusStation=campus?await campus.resolve(h,id,a):null;
+-  const site=assignedPilotSite(map,{...a,campusStation},a.roleKey,epoch);
++  const station=remoteSite?await remoteSite.resolve(h,id,a):null;
++  const site=assignedPilotSite(map,{...a,[stationKey]:station},a.roleKey,epoch);
+   if(!residence.ok||residence.home.plotId!==id.homePlotId||!xy(residence.home.door)||!site||site.city!==id.city||site.room!==a.desk.room||a.desk.source!=='mapped-default-service-point'||!xy(a.desk.position))return null;
+-  if(campus?!site.stationId:(site.stationId||a.site.floor!==1||a.desk.position[0]!==420||a.desk.position[1]!==250))return null;
++  if(remoteSite?!site.stationId:(site.stationId||a.site.floor!==1||a.desk.position[0]!==420||a.desk.position[1]!==250))return null;
+   if(!same(h,await head(),headKeys))return null;
+@@ -134,5 +137,5 @@
+   if(rest?.room!==residence.home.room||!xy([rest.x,rest.y]))return null;
+-  const homeAt=[rest.x,rest.y],exit=[420,490],addr=address(site.city,site.sector),door=campus?site.entrance:map.at(addr.i*width,originY(addr.j)).stops[site.plotId]?.slice(0,2);
++  const homeAt=[rest.x,rest.y],exit=[420,490],addr=address(site.city,site.sector),door=remoteSite?site.entrance:map.at(addr.i*width,originY(addr.j)).stops[site.plotId]?.slice(0,2);
+   if(!xy(door)||!clear(map,site.room,id.city,a.desk.position))return null;
+-  const indoors=campus?campus.indoor(site):[path(map,site.room,id.city,exit,a.desk.position)];
++  const indoors=remoteSite?remoteSite.indoor(site):[path(map,site.room,id.city,exit,a.desk.position)];
+   if(indoors?.length!==site.floor||indoors.at(-1)?.room!==site.room||d(indoors.at(-1).pts.at(-1),a.desk.position)>0)return null;
+@@ -194,3 +197,3 @@
+    readAssignment:async id=>{const q=await snap(id.index);return q&&{...q.a,...q.h,id:q.id.id,cid:q.id.cid,generation:q.id.generation,revision:q.a.assignmentRevision,origin:'authorized-local-placement',scope:dutyD1Scope,confirmed:true,qualificationVerified:true,seatCommitted:true,active:true,verifiedHomeRoom:q.residence.home.room,homeCity:q.id.city,calendar:{...q.a.calendar,commuteMinutes:30}}},
+-   readEmployer:async employer=>{const q=await snap();return q&&q.a.employerId===employer?{...q.a,...q.h,id:employer,scope:dutyD1Scope,revision:q.a.employerRevision,open:true,placementVerified:true,roles:[q.a.roleKey],...(campus?{campusStation:q.site}:{})}:null},
++   readEmployer:async employer=>{const q=await snap();return q&&q.a.employerId===employer?{...q.a,...q.h,id:employer,scope:dutyD1Scope,revision:q.a.employerRevision,open:true,placementVerified:true,roles:[q.a.roleKey],...(remoteSite?{[stationKey]:q.site}:{})}:null},
+    readPresence:async id=>{const q=await snap(id.index);return q&&{...q.h,scope:dutyD1Scope,source:'authoritative-scene',id:q.id.id,cid:q.id.cid,generation:q.id.generation,room:q.v.room,city:q.v.city,position:q.v.position,sampleWorldMs:q.h.worldMs}},
+@@ -234,3 +237,6 @@
+  });
+- return Object.freeze({...(campus?{campusDuty}:{}),startCommute:q=>sceneAction('start-commute',q),advanceCommute:q=>sceneAction('advance-commute',q),waitForShift:q=>sceneAction('wait-for-shift',q),checkIn,view,
++ const communityDuty=local=>Object.freeze({
++  view:i=>duty(local).view(i),observations:(i,n)=>duty(local).observations(i,n)
++ });
++ return Object.freeze({...(community?{communityDuty}:{}),...(campus?{campusDuty}:{}),startCommute:q=>sceneAction('start-commute',q),advanceCommute:q=>sceneAction('advance-commute',q),waitForShift:q=>sceneAction('wait-for-shift',q),checkIn,view,
+   // No existing protected NPC teaching event owner in this pilot yet;
