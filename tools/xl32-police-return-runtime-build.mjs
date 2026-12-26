@@ -1,0 +1,3 @@
+import {build,version} from 'esbuild';
+if(version!=='0.28.2') throw Error('pin esbuild 0.28.2');
+const cwd=process.cwd();await build({stdin:{contents:"export {beginPoliceReturn,returningOnFoot,acceptPoliceReturn,policeReturnView,guardedReturnPulse} from './development/society/world63-public-safety-return.mjs';export {observePoliceReturn} from './development/society/world63-public-safety-return-walk.mjs';",resolveDir:cwd,sourcefile:'police-return-runtime.mjs'},bundle:true,platform:'browser',format:'esm',target:'es2022',minify:true,define:{'globalThis.process':'{\"env\":{\"CITY_NATIONAL\":\"1\"}}'},outfile:process.argv[2]});
