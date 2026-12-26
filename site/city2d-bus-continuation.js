@@ -38,7 +38,8 @@ export function confirmedBusResumePhase({before,wallBefore,sample,wallAfter,slac
     !Number.isSafeInteger(sample?.worldMs)||sample.worldMs<0||typeof sample.paused!=='boolean')return null;
  const phase=readPublicClock(sample)?.phase;
  if(!Number.isFinite(phase))return null;
- return phase>=before-slackMs&&phase<=before+(wallAfter-wallBefore)+slackMs?phase:null;
+ if(phase<before-slackMs||phase>before+(wallAfter-wallBefore)+slackMs)return null;
+ return Math.max(before,phase);
 }
 
 // Missing scope is not proof of a different world or character. Never
