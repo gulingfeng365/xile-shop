@@ -1,4 +1,5 @@
 // 仓库根目录获取共享浏览器锁后，运行 CITY_NATIONAL=1 node tools/city2d-team4-browser.mjs。
+// 可在末尾加 --integrated 使用已接线源码，或给出本地候选 Worker 的 .mjs 文件路径。
 // 只在临时副本套用交接补丁，请求拦截到内存 Worker，不读本机账号。
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
@@ -11,7 +12,8 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {cpSync,mkdtempSync,mkdirSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright');
 assert.equal(process.env.CITY_NATIONAL,'1','请设置 CITY_NATIONAL=1');
 function fixtureAssets(){
@@ -44,7 +46,13 @@ function fixtureAssets(){
   return files
  }finally{rmSync(cwd,{recursive:true,force:true})}
 }
-const edge=world63OwnerEntry(fixtureAssets());
+const source=process.argv[2];
+assert.ok(process.argv.length<=3&&(!source||source==='--integrated'||source.endsWith('.mjs')),
+ '使用 --integrated 或本地 .mjs 文件');
+globalThis.fetch=()=>assert.fail('浏览器回归不能访问外部服务');
+const edge=source&&source!=='--integrated'?
+ (await import(pathToFileURL(resolve(source)).href)).default:world63OwnerEntry(fixtureAssets());
+assert.equal(typeof edge?.fetch,'function','候选文件应导出 Worker');
 const env=sandbox(),raw=1802479753842;
 let paused=true,epoch=performance.now();
 const clock=()=>{const elapsed=paused?0:Math.floor(performance.now()-epoch);return {protocol:'world63-dual-phase-v1',motionMs:100000+elapsed,worldMs:raw+Math.floor(1.5*elapsed),paused,rate:paused?0:1.5,revision:1}};
