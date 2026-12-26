@@ -28,7 +28,7 @@ import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuel
 import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
 import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
-import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
+import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
 import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait} from './city2d-journey-guide.js';
@@ -2357,6 +2357,12 @@ function draw(t){
    if(world63OwnerPlay&&!indoor()){
     const freight=tile.lots.find(lot=>lot.sector===8&&tile.stops?.['district-'+lot.city+'-8']);
     const bay=freight&&freightApron(world,freight.city);
+    for(const heavy of heavyFreightApronsAt(world,tile)){
+     ctx.save();ctx.translate(heavy.x,heavy.y);ctx.rotate(heavy.heading);
+     ctx.fillStyle='#827d68';ctx.fillRect(-heavy.length/2,-heavy.width/2,heavy.length,heavy.width);
+     ctx.strokeStyle='#fff0c2';ctx.lineWidth=2;ctx.strokeRect(3-heavy.length/2,3-heavy.width/2,heavy.length-6,heavy.width-6);
+     ctx.fillStyle='#fff0c2';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('重型营运提车 / 清障接收位',0,0);ctx.restore()
+    }
     if(bay&&world.at(bay.x,bay.y)===tile){
      ctx.save();ctx.translate(bay.x,bay.y);ctx.rotate(bay.heading);
      ctx.fillStyle='#827d68';ctx.fillRect(-bay.length/2,-bay.width/2,bay.length,bay.width);
