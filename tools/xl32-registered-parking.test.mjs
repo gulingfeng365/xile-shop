@@ -33,15 +33,27 @@ test('signed actual registered parking: no coordinate commands, continuous pose,
  await action(a,as,car,'depart',409);
  await fresh(a,q);await action(a,as,car,'depart',409);
  await fresh(a,p);await action(a,as,car,'depart',409,{x:p.x,y:p.y});
- let dep=await action(a,as,car,'depart');assert.equal(dep.me.caravan.vehicleParking.status,'driving');
+ await fresh(a,p);let dep=await action(a,as,car,'depart');assert.equal(dep.me.caravan.vehicleParking.status,'driving');
  await fresh(a,p);await new Promise(r=>setTimeout(r,180));await fresh(a,q);
  await action(a,as,car,'park',409);
  await new Promise(r=>setTimeout(r,350));await fresh(a,q);
  await action(a,as,car,'park',409,{x:q.x,y:q.y});
- let result=await action(a,as,car,'park');assert.equal(result.me.caravan.vehicleParking.status,'parked');assert.deepEqual(result.me.caravan.vehicleParking.pose,q);assert.equal(result.me.caravan.vehicleParking.revision,2);
+ await fresh(a,q);let result=await action(a,as,car,'park');assert.equal(result.me.caravan.vehicleParking.status,'parked');assert.deepEqual(result.me.caravan.vehicleParking.pose,q);assert.equal(result.me.caravan.vehicleParking.revision,2);
  assert.equal(result.me.caravan.plate,car.plate);assert.equal(result.me.caravan.vehicleInstanceId,car.vehicleInstanceId);assert.equal(result.account.deposit,ar.account.deposit);
  const reread=await call(a);assert.deepEqual(reread.me.caravan.vehicleParking.pose,q);assert.deepEqual((await readState(env.XILE_DB)).state.people[a.id].caravan.vehicleParking.pose,q);
  await call(a,{room:'street',...q,vehicle:false,style:'',driving:false},200,'/presence');
  await fresh(b,p);await action(b,bs,other,'depart',409);assert.equal((await call(b)).account.deposit,br.account.deposit);
  console.log('registered parking saved',JSON.stringify({start:p,parked:q,revision:result.me.caravan.vehicleParking.revision,plateSame:true,balanceUnchanged:true,occupiedRejected:true}));
+});
+
+test('parking motion rejects unsupported teleport, stale travel, wrong title generation, non-driving and forged parking inputs',()=>{
+ const model=fleet.findIndex(m=>m[4]==='v-bean'),world=expand(region(simulate(0)),0,()=>{}),bay=chooseRegisteredDepotBay(world,{city:0,model}).pickup,p={x:Math.round(bay.x),y:Math.round(bay.y),angle:bay.heading},q={...p,x:p.x+8};
+ const car={model,city:0,plate:'fixture',purchased:1,condition:100,rentedUntil:9999999,vehicleInstanceId:'fixture-instance',vehicleParking:{status:'driving',pose:p,revision:1,at:5}},id={cid:'fixture-cid',generation:2};
+ const input=(pos,seen)=>({...pos,seen,worldMs:3600000,room:'street',vehicle:true,driving:true,style:'v-bean'});
+ const first=registeredParkingMotion(car,id,null,input(p,1000),world);assert.equal(first?.seen,1000);
+ assert.equal(registeredParkingMotion(car,id,first,input({...p,x:p.x+20000},1001),world),first);
+ assert.equal(registeredParkingMotion(car,id,first,input(q,8000),world),first);
+ assert.equal(registeredParkingMotion(car,{...id,generation:3},first,input(q,1200),world),null);
+ assert.equal(registeredParkingMotion(car,id,first,{...input(q,1200),driving:false},world),first);
+ const next=registeredParkingMotion(car,id,first,input(q,1200),world);assert.equal(next?.seen,1200);assert.deepEqual(next.pose,q);
 });
