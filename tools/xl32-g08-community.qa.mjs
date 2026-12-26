@@ -26,12 +26,12 @@ async function native(t){
  };
 }
 
-test('community intake, physical return home, original hospital and single verified wage',async t=>{
+test('same-seat transfer from community reception to original hospital, no return home or duplicate bill',async t=>{
  const x=await communityFixture(t,workplaces,{},engine?await native(t):null);
  const {service,walk,wait,f,one}=x;
  const duty=await walk('reception'),toClinic=await walk('waiting');
  const queue={op:'queue',requestId:'community_0001'},refer={op:'refer',requestId:'community_0002'};
- const home={op:'return-home',requestId:'community_0003'};
+ const depart={op:'depart',requestId:'community_0003'};
  const tally=async()=>one(`SELECT (SELECT count(*) FROM pop_pilot_community_event) steps,
   (SELECT count(*) FROM pop_pilot_clinic_actions WHERE op='care') bills,
   (SELECT count(*) FROM pop_pilot_duty_receipt WHERE kind='checkin') checkins,
@@ -73,13 +73,10 @@ test('community intake, physical return home, original hospital and single verif
  f.open();
  const reserved=pass(await service().history());
  assert.equal(reserved.remainingForms,0);assert.equal(reserved.availableAppointments,0);
- assert.equal(reserved.waitingMinutes,10);assert.equal(reserved.referred,true);assert.equal(reserved.returned,false);
- assert.equal((await service().act(home)).ok,false);
- const fromClinic=await walk('return');
- assert.equal((await fault(home,p=>p.patient.position=[420,490])).ok,false);
- pass(await service().act(home));f.open();
- assert.equal(pass(await service().history()).returned,true);
- assert.deepEqual({...await tally()},{...start,steps:3});
+ assert.equal(reserved.waitingMinutes,10);assert.equal(reserved.referred,true);assert.equal(reserved.released,false);
+ assert.equal((await service().act(depart)).ok,false);
+ assert.equal((await fault(depart,p=>p.patient.position=[420,490])).ok,false);
+ assert.deepEqual({...await tally()},{...start,steps:2});
  const result=await hospitalVisit(x);f.open();
  assert.deepEqual({...await tally()},{steps:3,bills:1,checkins:1,services:1,balance:88,stock:1,cash:12});
  assert.equal(pass(await service().history()).hospitalCharge,12);
@@ -91,7 +88,7 @@ test('community intake, physical return home, original hospital and single verif
   f.sql.exec('CREATE TABLE old_player_marker(id INTEGER)');
   assert.equal((await service().history()).ok,false);
  }
- console.log(JSON.stringify({native:Boolean(engine),duty,toClinic,fromClinic,hospital:result}));
+ console.log(JSON.stringify({native:Boolean(engine),duty,toClinic,hospital:result}));
 });
 
 if(!engine)test('an unprovisioned appointment slot cannot issue a number or charge',async t=>{
