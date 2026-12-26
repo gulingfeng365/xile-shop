@@ -1,5 +1,6 @@
 {
   "status": "unapproved-capacity-only",
+  "sourceRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
   "nativeSQLiteInitial": {
     "nativeSQLite": true,
     "oldBits": 600000,
@@ -46,5 +47,123 @@
     "index": "ordinal_first index no temporary ORDER BY",
     "actualFormalWrites": 0
   },
-  "nativeWorkerdD1": "running; not yet verified"
+  "nativeWorkerdD1Initial": {
+    "nativeWorkerdD1": true,
+    "oldBits": 600000,
+    "newBits": 24400000,
+    "tail": 0,
+    "intervalOverlaps": 0,
+    "oldJsonBytes": 751880,
+    "newJsonBytes": 757425,
+    "hexBytes": 6250258,
+    "blobBytes": 3125129,
+    "maxRowBytes": 1025164,
+    "shards": 296,
+    "counts": {
+      "shards": 296,
+      "old": 600000,
+      "proposed": 24400000,
+      "blobBytes": 3125129,
+      "hexBytes": 6250258,
+      "maxBlob": 292834
+    },
+    "insertMs": 55194.632284,
+    "maxBatchRawBytes": 1335724,
+    "lastSize": 11296768,
+    "metrics": {
+      "blob": {
+        "batchedQueries": 888,
+        "elapsedMs": 74437.201986,
+        "throughputQps": 11.9295187931,
+        "reportedReadRows": 6210,
+        "reportedDurationMs": 692,
+        "sequentialSamples": 24,
+        "p50Ms": 65.084238,
+        "p95Ms": 96.851367
+      },
+      "hex": {
+        "batchedQueries": 888,
+        "elapsedMs": 64775.343182,
+        "throughputQps": 13.7089200362,
+        "reportedReadRows": 6210,
+        "reportedDurationMs": 852,
+        "sequentialSamples": 24,
+        "p50Ms": 123.357005,
+        "p95Ms": 183.398089
+      },
+      "intervals": {
+        "batchedQueries": 888,
+        "elapsedMs": 136738.714778,
+        "throughputQps": 6.4941373878,
+        "reportedReadRows": 164092,
+        "reportedDurationMs": 2992,
+        "sequentialSamples": 24,
+        "p50Ms": 320.95714,
+        "p95Ms": 873.179369
+      }
+    },
+    "formalWrites": 0,
+    "proposalOnly": true
+  },
+  "nativeWorkerdD1Optimized": {
+    "nativeWorkerdD1": true,
+    "oldBits": 600000,
+    "newBits": 24400000,
+    "tail": 0,
+    "intervalOverlaps": 0,
+    "oldJsonBytes": 751880,
+    "newJsonBytes": 757425,
+    "hexBytes": 6250258,
+    "blobBytes": 3125129,
+    "maxRowBytes": 1025164,
+    "shards": 296,
+    "counts": {
+      "shards": 296,
+      "old": 600000,
+      "proposed": 24400000,
+      "blobBytes": 3125129,
+      "hexBytes": 6250258,
+      "maxBlob": 292834
+    },
+    "insertMs": 19583.710943,
+    "maxBatchRawBytes": 1335724,
+    "lastSize": 11296768,
+    "metrics": {
+      "blob": {
+        "batchedQueries": 296,
+        "elapsedMs": 14942.387555,
+        "throughputQps": 19.8094179334,
+        "reportedReadRows": 2072,
+        "reportedDurationMs": 182,
+        "sequentialSamples": 8,
+        "p50Ms": 153.558802,
+        "p95Ms": 490.242789
+      },
+      "hex": {
+        "batchedQueries": 296,
+        "elapsedMs": 19921.383088,
+        "throughputQps": 14.8584061002,
+        "reportedReadRows": 2072,
+        "reportedDurationMs": 358,
+        "sequentialSamples": 8,
+        "p50Ms": 441.717223,
+        "p95Ms": 1101.052594
+      },
+      "intervals": {
+        "batchedQueries": 296,
+        "elapsedMs": 23456.088077,
+        "throughputQps": 12.6193250566,
+        "reportedReadRows": 38126,
+        "reportedDurationMs": 309,
+        "sequentialSamples": 8,
+        "p50Ms": 151.385,
+        "p95Ms": 301.357202
+      }
+    },
+    "formalWrites": 0,
+    "proposalOnly": true
+  },
+  "formalWrites": 0,
+  "formalActivations": 0,
+  "createdIdentities": 0
 }
