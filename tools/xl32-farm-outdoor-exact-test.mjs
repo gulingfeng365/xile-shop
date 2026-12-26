@@ -12,7 +12,7 @@ test('exact Worker HTTP: outdoor role, harvest, authoritative location, legacy i
  const a=await guest(env.db,100),b=await guest(env.db,100);
  let now=3600000;
  const clock=()=>Response.json({worldMs:now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:0});
- env.WORLD_CLOCK.fetch=clock;
+ env.WORLD_CLOCK.fetch=clock;env.WORLD63_DUAL_PHASE='isolated-v1';
  for(const actor of [a,b])await processWorld(env,actor.id,{type:'stride',request:crypto.randomUUID(),run:false});
  env.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1'});
