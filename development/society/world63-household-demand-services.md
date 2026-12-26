@@ -26,3 +26,22 @@ CITY_NATIONAL=1 node --test --test-concurrency=1 development/society/world63-hou
 ```
 
 回退按依赖逆序撤销服务提交即可，无新增数据表、部署入口或正式数据操作。
+
+## 本机双角色体验
+
+`CITY_NATIONAL=1 node tools/xl32-g10-household-week-browser.mjs --interactive` 在有桌面的本机打开两个隔离的 Chromium 窗口。需要 Node 24、esbuild、Playwright 和 Chromium。默认程序路径为 `/usr/bin/chromium`，可通过 `XILE_CHROMIUM` 指向本机 Chromium。关闭任一窗口结束演练。去掉 `--interactive` 即为自动触控验收。
+
+从退休成员窗口开始。在柜台可选自付或空手回家。换到户主窗口点刷新，本人购餐后可以直接回家，也可以再买一份。两人都在家且两个窗口保持打开时，户主提出赠餐，另一位成员刷新后自行选择收下或谢绝。用餐后的棋局同样需要另一方单独确认。次日户主可以申请原岗位、步行报到、工作领薪、回家。户主与退休成员分别确认是否继续同住，学生与另一位待业成员在本次合成样本中已确认。租约到期先停止住宅访问，再查原房是否空置。仅户主主动确认报价才会付租金。
+
+日序与游戏银行记录相同，从 1 开始显示。原时钟的本地日索引 5、6、7 对应面板第 6、7、8 天。六类需求来自原家庭预算投影和当日服务回执。待核实的供应不计为已服务，未收下的第二份餐仍由付款人持有。点击每日收支可查看已授权的真实合成回执。
+
+自动触控结束后，命令输出临时截图目录。目录中的 `report.json` 只保留合成角色类别、操作、回执状态、版本变化、收支结果、浏览器版本和脚本及截图摘要，不含成员编号、会话或账号数据。
+
+### 接线边界
+
+- 本机只截获 `https://household.invalid/open-world?pop-household-pilot=1`，使用原生活对话框挂载代码和资产位置。没有网络监听、额外网关或新身份库。测试版入口只在该保留域名生效。页面禁止发起网络连接，Playwright 的本机回调只绑定各自的主页面。
+- 原体验页负责人可复用 `mountHouseholdWeek(host,{admitted,isActive,read,act,draw})`。只传已授权的当前角色视图，`draw` 仅绘制该角色的核准脚点。卸载时调用返回值的 `remove()`。测试驱动不进入官网模块，不能接入原单人签名库。
+- `act` 接受意图、请求号、原世界版本与时刻、家庭及生命周期版本。家庭同住确认还须使用当前视图的一次性请求号，以便在没有交易、世界版本未变时也能拒绝已撤回的同意。丢失回执只允许重新读取。刷新和重开临时 SQLite 连接会重新核对原记录，结束本机演练后不保留家庭和资金。
+- 如需上线，须由原负责人另行核准双人会话、当前与下期成员同意、在场凭据、班次与时钟采样。不得把本机回调、预先同意的合成人员或时钟驱动替换进正式环境。现有签名版本的构建、数据库、资产和发布入口不变。
+
+`CITY_NATIONAL=1 node --test --test-isolation=none --test-concurrency=1 development/society/world63-household-demand-sharing.test.mjs tools/xl32-g10-household-week.test.mjs` 另验各自购买和只买一份的分支，以及原双人争岗、赠餐撤销和住房竞争。

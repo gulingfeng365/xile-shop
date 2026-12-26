@@ -23,22 +23,30 @@ const weekly=async t=>{
  assert.ok(q.ok,q.code);for(const m of t.h.members)assert.ok(!JSON.stringify(q).includes(m.actor));
  return q;
 };
-const observeWeeks=h=>{
+export const observeWeeks=h=>{
  for(const m of h.members)Object.assign(m.consent,{shareWeeklyReceipts:true,shareCareerOptions:true,
    shareConsumptionHistory:true,historyFromWorldMs:5*day});
 };
-async function hire(t){
- const before=t.proof.lifecycle,role=0,firm=t.firm,eligible=[0,3],members=t.h.members;
- const results=await Promise.allSettled(eligible.map(i=>t.run({type:'apply',firm,role,request:'week-job-'+i},members[i].actor)));
- assert.equal(results.filter(q=>q.status==='fulfilled').length,1,JSON.stringify(results.map(q=>q.reason?.message)));
- assert.match(results.find(q=>q.status==='rejected').reason.message,/岗位已有人任职/);
- const i=eligible[results.findIndex(q=>q.status==='fulfilled')],winner=members[i];
+export function approvePrivateMeal(t,buyer,guest){
+ const id='private-family-meal';
+ for(const [one,other] of [[buyer,guest],[guest,buyer]]){
+  one.consent.visit={id,peerCid:other.cid,meal:true,hobby:6};
+  Object.assign(one.consent,{shareConsumptionHistory:true,historyFromWorldMs:5*day});
+ }
+ buyer.consent.visit.maxExtraMeal=24;
+ t.proof.homeVisit={source:'approved-synthetic-family-visit',approved:true,id,epoch:t.proof.epoch,roster:buyer.consent.roster,
+  buyer:buyer.actor,guest:guest.actor,city:t.h.city,districtId:t.h.districtId,home:t.h.home,
+  currency:'联邦币',price:24,hobby:6,day:5,from:5*day,until:6*day};
+}
+export async function adoptWeekHire(t,i,eventId){
+ const before=t.proof.lifecycle,role=0,firm=t.firm,winner=t.h.members[i];
  // Neither an application nor a roster projection is a settled wage.
  const {state:s}=await t.read(),events=s.worldEventRelay.events.filter(e=>e.kind==='job.started');
  assert.equal(events.length,1);assert.equal(events[0].actor,winner.actor);
+ assert.equal(events[0].source,JSON.stringify([winner.actor,eventId]));
  assert.equal((await readHouseholdWeek(t,approvedHouseholdOwner)).code,'employment-changed');
  const m=before.metadata.find(q=>q.memberKeys.includes(winner.actor)),e=before.career.employers[0];
- const intent={epoch:before.epoch,eventId:'week-job-'+i,expectedRevision:before.revision,cohortId:m.cohortId,
+ const intent={epoch:before.epoch,eventId,expectedRevision:before.revision,cohortId:m.cohortId,
   cohortRevision:m.cohortRevision,action:'hire'};
  const evidence={...intent,scope:'isolated-world63-lifecycle-evidence-v1',approved:true,synthetic:true,formal:false,
   complete:true,membershipVerified:true,sourceRef:'fixture.native.application',membershipKey:m.membershipKey,
@@ -48,6 +56,14 @@ async function hire(t){
  const changed=planPopulationLifecycleTransition(before,intent,evidence,approvedLifecycleEvidence);
  assert.ok(changed.ok,changed.reason);assert.equal(changed.receipt.reason,'confirmed-job-start');
  t.proof.lifecycle=changed.next;t.proof.lifecycleRevision=changed.next.revision;
+}
+async function hire(t){
+ const role=0,firm=t.firm,eligible=[0,3],members=t.h.members;
+ const results=await Promise.allSettled(eligible.map(i=>t.run({type:'apply',firm,role,request:'week-job-'+i},members[i].actor)));
+ assert.equal(results.filter(q=>q.status==='fulfilled').length,1,JSON.stringify(results.map(q=>q.reason?.message)));
+ assert.match(results.find(q=>q.status==='rejected').reason.message,/岗位已有人任职/);
+ const i=eligible[results.findIndex(q=>q.status==='fulfilled')],winner=members[i];
+ await adoptWeekHire(t,i,'week-job-'+i);
  const after=await weekly(t);
  assert.equal(after.employed,1);assert.equal(after.days.at(-1).jobStarts,1);assert.equal(after.days.at(-1).paidWages,0);
  assert.equal(after.work.looking,1);assert.equal(after.work.distinctOpenings,0);
@@ -64,12 +80,12 @@ async function hire(t){
  assert.equal(returned.journey.crossedDoors,4);
  return {paidToHolder:winner.actor===t.actor,shift,commute:returned.journey.walkedMetres};
 }
-function consent(t){
+export function approveSameHome(t,pending=[]){
  const h=t.h,m=h.members[0],next=structuredClone(h);
- for(const q of h.members)q.consent.allowSameUnitRent=true;
+ for(const [i,q] of h.members.entries())q.consent.allowSameUnitRent=!pending.includes(i);
  m.consent.maxSameUnitRent=54;
  next.homeRevision++;next.revision++;confirmMembers(next);observeWeeks(next);
- for(const q of next.members)Object.assign(q.consent,{allowSameUnitRent:true,until:15*day});
+ for(const [i,q] of next.members.entries())Object.assign(q.consent,{allowSameUnitRent:!pending.includes(i),until:15*day});
  t.proof.tenancy={source:'approved-synthetic-same-unit-rent',approved:true,id:'week-home-resign',epoch:t.proof.epoch,
   actor:t.actor,cid:m.cid,generation:m.generation,roster:signedRoster(h),home:h.home,unit:h.unit,
   homeRevision:h.homeRevision,city:h.city,districtId:h.districtId,currency:'联邦币',price:54,
@@ -135,7 +151,7 @@ export async function continueHouseholdWeek(t,ctx,fork){
  const working=await weekly(t);
  assert.equal(working.days.at(-1).paidWages,12);assert.equal(working.days.at(-1).paidTotal,0);
  const beforeRent=balance(t);assert.equal(beforeRent,138+(paidToHolder?12:0));
- const next=consent(t);
+ const next=approveSameHome(t);
  t.elapse(7*day-t.clock.worldMs);await processWorld(t.env);t.reopen();
  assert.equal((await readHouseholdWeek(t,approvedHouseholdOwner)).code,'home-changed-or-expired');
  const active=openHouseholdLease(t,approvedHouseholdOwner),offer=await active.view();

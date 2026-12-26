@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {backup} from 'node:sqlite';
-import {continueHouseholdWeek} from './world63-household-demand-week.fixture.mjs';
+import {continueHouseholdWeek,approvePrivateMeal} from './world63-household-demand-week.fixture.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -30,17 +30,6 @@ async function fork(t,ctx){
  await backup(t.env.db,file);copy=sandbox(file);
  return {...t,env:{...t.env,db:copy.db,XILE_DB:copy.XILE_DB},read:()=>readState(copy.XILE_DB)};
 }
-function approve(t,buyer,guest){
- const id='private-family-meal';
- for(const [one,other] of [[buyer,guest],[guest,buyer]]){
-  one.consent.visit={id,peerCid:other.cid,meal:true,hobby:6};
-  Object.assign(one.consent,{shareConsumptionHistory:true,historyFromWorldMs:5*day});
- }
- buyer.consent.visit.maxExtraMeal=24;
- t.proof.homeVisit={source:'approved-synthetic-family-visit',approved:true,id,epoch:t.proof.epoch,roster:buyer.consent.roster,
-  buyer:buyer.actor,guest:guest.actor,city:t.h.city,districtId:t.h.districtId,home:t.h.home,
-  currency:'联邦币',price:24,hobby:6,day:5,from:5*day,until:6*day};
-}
 test('two residents choose separately, one real extra meal and a private chess game',async ctx=>{
  const t=await householdTrial({employed:false,deposit:240});ctx.after(t.close);
  const [b,,a]=t.h.members;
@@ -57,7 +46,7 @@ test('two residents choose separately, one real extra meal and a private chess g
  await travel(t,buyer,'depart');const paid=await action(buyer,'checkout');
  assert.equal(paid.meals,1);assert.equal(paid.paidForFoodToday,24);assert.equal(cash(t,b),162);
  const donor=open(t,b),receiver=open(t,a);
- assert.equal((await donor.view()).code,'visit-not-approved');approve(t,b,a);
+ assert.equal((await donor.view()).code,'visit-not-approved');approvePrivateMeal(t,b,a);
  const ready=await donor.view();
  assert.equal(ready.state,'one-extra-available',JSON.stringify(ready));assert.equal(ready.stock,1);
  const buy=request(ready,'buyMeal');
