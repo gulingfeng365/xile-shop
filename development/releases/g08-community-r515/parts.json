@@ -1,0 +1,42 @@
+{
+  "runtime-gzip-base64": {
+    "parts": [
+      "runtime-gzip-base64.part01.txt",
+      "runtime-gzip-base64.part02.txt",
+      "runtime-gzip-base64.part03.txt",
+      "runtime-gzip-base64.part04.txt",
+      "runtime-gzip-base64.part05.txt",
+      "runtime-gzip-base64.part06.txt",
+      "runtime-gzip-base64.part07.txt",
+      "runtime-gzip-base64.part08.txt",
+      "runtime-gzip-base64.part09.txt",
+      "runtime-gzip-base64.part10.txt"
+    ],
+    "bytes": 601920,
+    "sha256": "80e9ef81b088f33015189dd32a44c2593750d5566fb1191bbac194cb2647f193"
+  },
+  "main-delta": {
+    "parts": [
+      "main-delta.part01.txt",
+      "main-delta.part02.txt",
+      "main-delta.part03.txt",
+      "main-delta.part04.txt",
+      "main-delta.part05.txt",
+      "main-delta.part06.txt"
+    ],
+    "bytes": 334302,
+    "sha256": "5a066ff9adb3bf0feb080b13a70bb996fde553429d73c494c08322114955cfab"
+  },
+  "seed": {
+    "parts": [
+      "seed.part01.txt",
+      "seed.part02.txt"
+    ],
+    "bytes": 106735,
+    "sha256": "7b55e02283732b28356e0cd7a0402a3950d4b9ece27a39e1e8c144e43a5af906"
+  },
+  "runtime-uncompressed-sha256": "384f202b442642ebb345660edb1ade6848e41efc8ef0f35c0b7ec7e4df1df2e8",
+  "main-source": "ea9fd78e81a3cbcd835e8d560d8bead994977434bf709865110e725ae96e9a76",
+  "main-target": "d04b61037fc4ef710ac8c9af7280821201e2948b3a6b827a60e13bb070679a15",
+  "note": "Concatenate without separators. Runtime uses gzip(base64), delta JSON descending UTF-16 offsets, seed exact synthetic-only replay, never a formal database. Actual Native and browser acceptance separate."
+}

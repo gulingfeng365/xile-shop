@@ -96,8 +96,10 @@ export function communityHostPatch(prior,expectedMain,expectedSociety,panel){
   throw Error('health gate source changed');
  const contract='const _xlCommunityTeam=(()=>{const communityScope='+JSON.stringify(communityScope)+';\n'+guards+
   'return {active,communityPageEnabled}})();';
- let body=replaceOnce(prior,'function qc(e)',contract+'function qc(e)');
- const after=(a,b)=>{body=replaceOnce(body,a,a+b)};
+ const patches=[];let body=prior;
+ const change=(a,b)=>{if(prior.split(a).length!==2)throw Error('original delta anchor drift');patches.push([prior.indexOf(a),a.length,b]);body=replaceOnce(body,a,b)};
+ change('function qc(e)',contract+'function qc(e)');
+ const after=(a,b)=>change(a,a+b);
  after('if(i.pathname==="/api/world/world63/pop-pilot")return _xileProtectedPopPilot(r,o);',
   'if(i.pathname==="/api/world/world63/pop-community-team"){if(!_xlCommunityTeam.active(o))return cp();'+
   'try{const U=await A2(r,o);if(typeof U!=="string"||U!==o.WORLD63_POP_COMMUNITY_TEAM_UID)return cp();'+
@@ -109,21 +111,22 @@ export function communityHostPatch(prior,expectedMain,expectedSociety,panel){
  after('${_xlServiceKind?" "+G+_xileServicePilotContract.serviceEndpoint(_xlServiceKind):""}',
   '${_xlCommunityTeamPage?" "+G+"/api/world/world63/pop-community-team":""}');
  const tag='if(E&&h&&_xlServiceKind)';
- body=replaceOnce(body,tag,'if(E&&h&&_xlCommunityTeamPage)E=(await new Response(E).text()).replace(/<body(?=\\s)/,'+
+ change(tag,'if(E&&h&&_xlCommunityTeamPage)E=(await new Response(E).text()).replace(/<body(?=\\s)/,'+
   JSON.stringify('<body '+communityBodyMarker)+');'+tag);
  const changed=[[society,integrateCommunityHost(unpack(society))],
   [city,bust(unpack(city),/city2d-society\.js\?v=[A-Za-z0-9_.-]+/g)],
   [html,bust(unpack(html),/city2d\.js\?v=[A-Za-z0-9_.-]+/g)]];
  for(const [name,text] of changed){
   const key=JSON.stringify(name)+':',extra=name===society?','+JSON.stringify(communityAssetPath)+':'+JSON.stringify(pack(panel)):'';
-  body=replaceOnce(body,key+JSON.stringify(files.get(name)),key+JSON.stringify(pack(text))+extra);
+  change(key+JSON.stringify(files.get(name)),key+JSON.stringify(pack(text))+extra);
  }
  const parse=spawnSync(process.execPath,['--input-type=module','--check'],{input:body,encoding:'utf8'});
  if(parse.status!==0)throw Error('invalid patched Worker syntax');
- const patched=unpackAssets(body),delta=[...files.keys()].filter(k=>files.get(k)!==patched.get(k));
- if(patched.size!==files.size+1||!patched.has(communityAssetPath)||delta.length!==3||changed.some(([k])=>!delta.includes(k)))
+ const patched=unpackAssets(body),assetDelta=[...files.keys()].filter(k=>files.get(k)!==patched.get(k));
+ if(patched.size!==files.size+1||!patched.has(communityAssetPath)||assetDelta.length!==3||changed.some(([k])=>!assetDelta.includes(k)))
   throw Error('unexpected asset delta');
- return {body,report:{worker:sha(body),prior:expectedMain,priorSociety:expectedSociety,unchanged:files.size-3,
+ const delta=patches.sort((a,b)=>b[0]-a[0]);let reconstructed=prior;for(const [i,len,replacement] of delta)reconstructed=reconstructed.slice(0,i)+replacement+reconstructed.slice(i+len);if(reconstructed!==body)throw Error('delta mismatch');
+ return {body,delta,report:{worker:sha(body),prior:expectedMain,priorSociety:expectedSociety,unchanged:files.size-3,
   changed:Object.fromEntries(changed.map(([k,v])=>[k,sha(v)])),added:{[communityAssetPath]:sha(panel)}}};
 }
 if(import.meta.main){
@@ -131,8 +134,8 @@ if(import.meta.main){
  if(!dir||![3,6].includes(process.argv.length))throw Error('new directory and optional pinned host required');
  const {code,panel,manifest}=await buildCommunity(),files={[moduleName]:code,[panelName]:panel};
  if(old){
-  const {body,report}=communityHostPatch(read(old),mainHash,societyHash,panel);
-  files['worker.mjs']=body;manifest.host=report;
+  const {body,report,delta}=communityHostPatch(read(old),mainHash,societyHash,panel);
+  files['worker.mjs']=body;files['community-delta.json']=JSON.stringify(delta);manifest.host=report;
  }
  files['community-manifest.json']=JSON.stringify(manifest,null,2)+'\n';
  mkdirSync(dir,{mode:0o700});

@@ -160,7 +160,7 @@ export function createCommunityOperator(db,{sceneFactory=createPilotSceneOwner,c
   try{
    const {c,action:expected}=await choose();
    // Stale/replayed UI actions do not implicitly advance a different phase.
-   if(action!==expected)return {ok:false,formal:false,synthetic:true,code:'stale-action',...(await view()),ok:false};
+   if(action!==expected)return {...(await view()),ok:false,formal:false,synthetic:true,code:'stale-action'};
    const cmd={selection:c.s.doctor_id,requestId},guideCmd={selection:c.s.guide_id,requestId};
    let out;
    if(action.startsWith('guide-')&&['guide-start','guide-step','guide-wait','guide-checkin'].includes(action)){
