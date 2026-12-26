@@ -1,0 +1,158 @@
+{
+  "source": "51397b7143b03d3e1bbfc361d9e761e0aa7fcc2f0891358e0cc18cd884cd48fb",
+  "output": "0cfd9dcd09ae735f0a424e362a7aaabb0e5413557977d1dd6d6a6cfd5abe1f3e",
+  "bytes": 3216756,
+  "host": "a5ed2c2820efc35bab4b71e4ff2e44605e97f22e3ee481316b255761f499b3de",
+  "runtime": "19befa7e75df3f3e4ec982a4f43a798b6e1341800d4f9d1622ae88760abc7860",
+  "hostDelta": [
+    1427656,
+    0,
+    "if([\"/api/world/world63/pop-safety-command\",\"/api/world/world63/pop-safety-command/ui\",\"/api/world/world63/pop-safety-command/panel.js\"].includes(i.pathname)){const m=await import(\"./pop-safety-command-host.mjs\");return m.fetchSafetyCommand(r,o,A2)}"
+  ],
+  "routes": [
+    "/api/world/world63/pop-safety-command",
+    "/api/world/world63/pop-safety-command/ui",
+    "/api/world/world63/pop-safety-command/panel.js"
+  ],
+  "gitBase": "235e0abe15ffd14ad891fb76d7d0e9384e46fc61",
+  "workerVersion": "081beb24-c539-45bb-808d-aab3f2db0484",
+  "preservedModules": [
+    "pop-named-market-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "worker.js",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs"
+  ],
+  "bindings": {
+    "POP_SAFETY_COMMAND_DB": "new unique independent physical D1 not yet allocated",
+    "WORLD63_POP_SAFETY_COMMAND_ACTIVE": "isolated-nonplayer-v1",
+    "WORLD63_POP_SAFETY_COMMAND_ID": "trial-shifts-city1",
+    "WORLD63_POP_SAFETY_COMMAND_EPOCH": "synthetic.pop.safety.shifts.city1.v2",
+    "WORLD63_POP_SAFETY_COMMAND_SCENE": "private-pop-scene-multirole-v2",
+    "WORLD63_POP_SAFETY_COMMAND_RULE": "single-entrance-mutual-aid-v1",
+    "WORLD63_POP_SAFETY_COMMAND_VERSION": "isolated-command-v1",
+    "WORLD63_POP_SAFETY_COMMAND_UID": "secret: dedicated authorized ordinary QA only"
+  },
+  "sourcePins": {
+    "origin587": "7d6f2db7532e74cf6e139baf65afaea998f43c4d",
+    "sharedScene534": "ff8982bbb534df41c72fc61f6c876fb89f34e903",
+    "sharedWorkplace550": "2bcd3ca97f3d1f6cf233350350185d0769a5028a"
+  },
+  "schema": {
+    "sourceSHA": "314aad207b42c02536d4428679ef9b2e6a6e0602abb4407764d52d8917932a5e",
+    "statementsJsonSHA": "08fa31c472d79251a0ac1b1854963308d2f969c88b6a4d78816c39610607a8cd",
+    "statements": 70,
+    "bytes": 65339,
+    "approvalJsonSHA": "e8474944129be26ace2373f9cba5824db8fd1c5bd8d07f307f6102bf6cfa7c9f"
+  },
+  "rollback": "previous Worker exact version, remove only the three added routes and eight bindings; retain independent D1 for evidence, disable access; never touch nine-role or formal D1",
+  "officialAcceptance": false,
+  "seedProof": {
+    "operatorSha": "d4ba58fdae36862cb627cdde949f7add5b29439b342139694c2f4404c0cd90ef",
+    "boot": {
+      "ok": true,
+      "formal": false,
+      "synthetic": true,
+      "mappedSeats": 4,
+      "placements": 0,
+      "offers": 7,
+      "activeLimit": 4
+    },
+    "tables": [
+      [
+        "pop_pilot_duty_binding",
+        0
+      ],
+      [
+        "pop_pilot_duty_head",
+        1
+      ],
+      [
+        "pop_pilot_duty_receipt",
+        0
+      ],
+      [
+        "pop_pilot_economy_assert",
+        0
+      ],
+      [
+        "pop_pilot_economy_head",
+        1
+      ],
+      [
+        "pop_pilot_economy_receipts",
+        0
+      ],
+      [
+        "pop_pilot_identity_proofs",
+        13
+      ],
+      [
+        "pop_pilot_identity_receipts",
+        13
+      ],
+      [
+        "pop_pilot_identity_records",
+        13
+      ],
+      [
+        "pop_pilot_meta",
+        1
+      ],
+      [
+        "pop_pilot_safety_shift_actions",
+        0
+      ],
+      [
+        "pop_pilot_safety_shift_aid",
+        1
+      ],
+      [
+        "pop_pilot_safety_shift_command",
+        1
+      ],
+      [
+        "pop_pilot_safety_shift_command_claims",
+        0
+      ],
+      [
+        "pop_pilot_safety_shift_command_log",
+        0
+      ],
+      [
+        "pop_pilot_safety_shifts",
+        1
+      ],
+      [
+        "pop_pilot_scene_receipts",
+        0
+      ],
+      [
+        "pop_pilot_scene_state",
+        0
+      ],
+      [
+        "pop_pilot_scene_v2_config",
+        1
+      ],
+      [
+        "pop_pilot_scene_v2_install_guard",
+        1
+      ]
+    ],
+    "seedRowsHash": "913ca21cac7b27f0cc32c6aa3b04eb578cd27ec4f4f4258bb9f83c582683a1ce",
+    "seedRowsBytes": 51644,
+    "operations": {
+      "eventGroups": 31,
+      "statements": 114,
+      "jsonSha": "10def50f8ba7f79d7f6e712e7ce1fd1cd86de1b7fabf01126fc5b982d4ecf416",
+      "compressedSha": "a2432f3bfa1cf1f5ddcfa88e5ba312592ab34a1c38ad5e4460f8671699a49d80",
+      "bytes": 145159,
+      "compressedBytes": 17644,
+      "artifact": "tools/release-safety587-r515/seed-operations.gz.b64"
+    }
+  }
+}
