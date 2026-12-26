@@ -1,0 +1,9 @@
+-- Candidate companion, only after typed NPC economy principal schema exists.
+-- These are reciprocal guards for initial public tenancy; no funds or
+-- account columns changed. Do not install independently or on production.
+CREATE TRIGGER world63_rural_initial_tenancy_protect_typed_insert BEFORE INSERT ON society_npc_economic_principals BEGIN
+ SELECT RAISE(ABORT,'active rural initial tenancy preserved') WHERE EXISTS(SELECT 1 FROM world63_rural_initial_tenancy_v1 t CROSS JOIN society_world w,json_each(json_object('lease',json_extract(NEW.actor_json,'$.lease'),'title',json_extract(NEW.actor_json,'$.homeTitle'))) j WHERE w.singleton=1 AND t.epoch_id=NEW.epoch_id AND t.epoch_at=NEW.epoch_at AND json_extract(w.body,'$.tick')<t.initial_term_until_tick AND j.type='object' AND (json_extract(j.value,'$.door')=t.door OR json_extract(j.value,'$.home')=t.door OR substr(json_extract(j.value,'$.home'),1,length(t.door)+1)=t.door||'#' OR substr(json_extract(j.value,'$.home'),1,length(t.door)+1)=t.door||':'));
+END;
+CREATE TRIGGER world63_rural_initial_tenancy_protect_typed_update BEFORE UPDATE OF actor_json ON society_npc_economic_principals BEGIN
+ SELECT RAISE(ABORT,'active rural initial tenancy preserved') WHERE EXISTS(SELECT 1 FROM world63_rural_initial_tenancy_v1 t CROSS JOIN society_world w,json_each(json_object('lease',json_extract(NEW.actor_json,'$.lease'),'title',json_extract(NEW.actor_json,'$.homeTitle'))) j WHERE w.singleton=1 AND t.epoch_id=NEW.epoch_id AND t.epoch_at=NEW.epoch_at AND json_extract(w.body,'$.tick')<t.initial_term_until_tick AND j.type='object' AND (json_extract(j.value,'$.door')=t.door OR json_extract(j.value,'$.home')=t.door OR substr(json_extract(j.value,'$.home'),1,length(t.door)+1)=t.door||'#' OR substr(json_extract(j.value,'$.home'),1,length(t.door)+1)=t.door||':'));
+END;
