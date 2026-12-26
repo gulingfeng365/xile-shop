@@ -16,13 +16,13 @@ const require=createRequire(import.meta.url),{chromium}=process.env.PLAYWRIGHT_T
 const [,,bundle,chrome='/usr/bin/chromium']=process.argv;
 assert.ok(bundle);assert.equal(process.env.CITY_NATIONAL,'1');
 const {default:edge}=await import(pathToFileURL(resolve(bundle)).href);
-const env=sandbox(),a=await guest(env.db,500000),victim=await guest(env.db,500000),city=3,base=3600000;let start=Date.now(),formal=false;
+const env=sandbox(),a=await guest(env.db,500000),victim=await guest(env.db,500000),city=Number(process.env.TEST_CITY??'12'),base=3*3600000;let start=Date.now(),formal=false;
 env.WORLD63_DUAL_PHASE='isolated-v1';
 env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:base+Math.floor((Date.now()-start)*1.5),rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:Date.now()-start});
 for(const who of [a,victim])await processWorld(env,who.id,{type:'stride',request:crypto.randomUUID(),run:false});
 env.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
-assert.equal(env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.firm',44,'$.role',0) WHERE kind='people' AND entity_id=?").run(a.id).changes,1);
-assert.equal(env.db.prepare("UPDATE society_entities SET body=json_insert(body,'$.staff[#]',?) WHERE kind='firms' AND entity_id='44'").run(a.id).changes,1);
+assert.equal(env.db.prepare("UPDATE society_entities SET body=json_set(body,'$.firm',?,'$.role',0) WHERE kind='people' AND entity_id=?").run(city*12+8,a.id).changes,1);
+assert.equal(env.db.prepare("UPDATE society_entities SET body=json_insert(body,'$.staff[#]',?) WHERE kind='firms' AND entity_id=?").run(a.id,String(city*12+8)).changes,1);
 Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD63_VEHICLE_INSTANCE:'new-issues-v1',WORLD63_HIGHWAY_TOLL:'authorized-v1'});
 const api='/api/world/world63/society',model=fleet.findIndex(q=>q[4]==='v-tow'),price=quoteCar(model).daily;
 assert.ok(process.env.LOCAL_TEST_TLS_KEY&&process.env.LOCAL_TEST_TLS_CERT,'Provide loopback-only test TLS files');
@@ -85,8 +85,8 @@ try{
  await page.locator('#society form button[aria-label="关闭"]').click({timeout:90000});
  await page.evaluate(()=>{document.activeElement?.blur();window.__hf=0;const f=()=>{window.__hf++;requestAnimationFrame(f)};requestAnimationFrame(f)});
  await page.keyboard.down('w');
- let success=false,last;
- try{for(let i=0;i<180;i++){await page.waitForTimeout(1000);last=await snapshot();if(i%3===0)console.log('actual drive',i,last,operations,await page.evaluate(()=>window.__hf));if(operations.some(q=>q.op==='rescueCheckpoint'&&q.status===200)){success=true;break}if(operations.some(q=>q.op==='rescueCheckpoint'&&q.status!==200))break;if(last.status?.includes('接触到行人')||last.status?.includes('与另一辆车接触')){await page.keyboard.up('w');await page.waitForTimeout(2500);await page.keyboard.down('w')}if(last.status?.includes('碰到固定障碍'))break}}
+ let success=false,last,stalls=0,obstruction='';
+ try{for(let i=0;i<180;i++){await page.waitForTimeout(1000);last=await snapshot();if(i%3===0)console.log('actual drive',i,last,operations,await page.evaluate(()=>window.__hf));if(operations.some(q=>q.op==='rescueCheckpoint'&&q.status===200)){success=true;break}if(operations.some(q=>q.op==='rescueCheckpoint'&&q.status!==200))break;if(last.status?.includes('接触到行人')||last.status?.includes('与另一辆车接触')){const key=last.x+':'+last.y;if(key===obstruction)stalls++;else{obstruction=key;stalls=1}if(stalls>=3)break;await page.keyboard.up('w');await page.waitForTimeout(2500);await page.keyboard.down('w')}if(last.status?.includes('碰到固定障碍'))break}}
  finally{await page.keyboard.up('w')}
  assert.ok(success,'No automatic accepted actual checkpoint from physical W');
  const final=await read(),q=final.vehicleRescueBoard.find(q=>q.plate===targetTitle.plate),otherView=await read(otherAuth);
