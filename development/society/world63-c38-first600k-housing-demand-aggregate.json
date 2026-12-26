@@ -1,0 +1,3278 @@
+{
+  "source": "verified-historical-c38-catalog-aggregate",
+  "sourceHash": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+  "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+  "cutoffWorldMs": 1799643629042,
+  "scope": "first-600000-approved-source-ranges",
+  "people": 600000,
+  "households": 317487,
+  "bySize": {
+    "1": 131122,
+    "2": 107649,
+    "3": 61284,
+    "4": 17432
+  },
+  "districts": [
+    {
+      "district": "YD-BC-01-D01",
+      "people": 9973,
+      "households": 5300,
+      "bySize": {
+        "1": 2219,
+        "2": 1788,
+        "3": 994,
+        "4": 299
+      }
+    },
+    {
+      "district": "YD-BC-01-D02",
+      "people": 1353,
+      "households": 707,
+      "bySize": {
+        "1": 287,
+        "2": 228,
+        "3": 158,
+        "4": 34
+      }
+    },
+    {
+      "district": "YD-BC-01-D03",
+      "people": 958,
+      "households": 517,
+      "bySize": {
+        "1": 220,
+        "2": 180,
+        "3": 90,
+        "4": 27
+      }
+    },
+    {
+      "district": "YD-BC-01-D04",
+      "people": 1041,
+      "households": 544,
+      "bySize": {
+        "1": 218,
+        "2": 185,
+        "3": 111,
+        "4": 30
+      }
+    },
+    {
+      "district": "YD-BC-01-D05",
+      "people": 696,
+      "households": 369,
+      "bySize": {
+        "1": 153,
+        "2": 125,
+        "3": 71,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-BC-01-D06",
+      "people": 1579,
+      "households": 849,
+      "bySize": {
+        "1": 353,
+        "2": 298,
+        "3": 162,
+        "4": 36
+      }
+    },
+    {
+      "district": "YD-BC-02-D01",
+      "people": 1398,
+      "households": 749,
+      "bySize": {
+        "1": 318,
+        "2": 253,
+        "3": 138,
+        "4": 40
+      }
+    },
+    {
+      "district": "YD-BC-02-D02",
+      "people": 523,
+      "households": 276,
+      "bySize": {
+        "1": 114,
+        "2": 96,
+        "3": 47,
+        "4": 19
+      }
+    },
+    {
+      "district": "YD-BC-02-D03",
+      "people": 521,
+      "households": 275,
+      "bySize": {
+        "1": 113,
+        "2": 95,
+        "3": 50,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-BC-02-D04",
+      "people": 516,
+      "households": 270,
+      "bySize": {
+        "1": 108,
+        "2": 94,
+        "3": 52,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-BC-02-D05",
+      "people": 402,
+      "households": 198,
+      "bySize": {
+        "1": 69,
+        "2": 74,
+        "3": 35,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-BC-03-D01",
+      "people": 1247,
+      "households": 657,
+      "bySize": {
+        "1": 278,
+        "2": 214,
+        "3": 119,
+        "4": 46
+      }
+    },
+    {
+      "district": "YD-BC-03-D02",
+      "people": 436,
+      "households": 223,
+      "bySize": {
+        "1": 81,
+        "2": 82,
+        "3": 49,
+        "4": 11
+      }
+    },
+    {
+      "district": "YD-BC-03-D03",
+      "people": 468,
+      "households": 244,
+      "bySize": {
+        "1": 97,
+        "2": 85,
+        "3": 47,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-BC-03-D04",
+      "people": 329,
+      "households": 175,
+      "bySize": {
+        "1": 75,
+        "2": 56,
+        "3": 34,
+        "4": 10
+      }
+    },
+    {
+      "district": "YD-BC-03-D05",
+      "people": 400,
+      "households": 211,
+      "bySize": {
+        "1": 93,
+        "2": 63,
+        "3": 39,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-BC-04-D01",
+      "people": 330,
+      "households": 184,
+      "bySize": {
+        "1": 84,
+        "2": 60,
+        "3": 34,
+        "4": 6
+      }
+    },
+    {
+      "district": "YD-BC-04-D02",
+      "people": 251,
+      "households": 129,
+      "bySize": {
+        "1": 54,
+        "2": 37,
+        "3": 29,
+        "4": 9
+      }
+    },
+    {
+      "district": "YD-BC-04-D03",
+      "people": 185,
+      "households": 96,
+      "bySize": {
+        "1": 40,
+        "2": 29,
+        "3": 21,
+        "4": 6
+      }
+    },
+    {
+      "district": "YD-BC-04-D04",
+      "people": 194,
+      "households": 107,
+      "bySize": {
+        "1": 49,
+        "2": 34,
+        "3": 19,
+        "4": 5
+      }
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "people": 28483,
+      "households": 15072,
+      "bySize": {
+        "1": 6134,
+        "2": 5247,
+        "3": 2909,
+        "4": 782
+      }
+    },
+    {
+      "district": "YD-CG-01-D02",
+      "people": 1785,
+      "households": 943,
+      "bySize": {
+        "1": 377,
+        "2": 331,
+        "3": 194,
+        "4": 41
+      }
+    },
+    {
+      "district": "YD-CG-01-D03",
+      "people": 1915,
+      "households": 1009,
+      "bySize": {
+        "1": 405,
+        "2": 357,
+        "3": 192,
+        "4": 55
+      }
+    },
+    {
+      "district": "YD-CG-01-D04",
+      "people": 1544,
+      "households": 842,
+      "bySize": {
+        "1": 374,
+        "2": 282,
+        "3": 138,
+        "4": 48
+      }
+    },
+    {
+      "district": "YD-CG-01-D05",
+      "people": 2282,
+      "households": 1213,
+      "bySize": {
+        "1": 505,
+        "2": 408,
+        "3": 239,
+        "4": 61
+      }
+    },
+    {
+      "district": "YD-CG-01-D06",
+      "people": 1191,
+      "households": 628,
+      "bySize": {
+        "1": 253,
+        "2": 222,
+        "3": 118,
+        "4": 35
+      }
+    },
+    {
+      "district": "YD-CG-02-D01",
+      "people": 8410,
+      "households": 4472,
+      "bySize": {
+        "1": 1862,
+        "2": 1519,
+        "3": 854,
+        "4": 237
+      }
+    },
+    {
+      "district": "YD-CG-02-D02",
+      "people": 1116,
+      "households": 590,
+      "bySize": {
+        "1": 244,
+        "2": 202,
+        "3": 108,
+        "4": 36
+      }
+    },
+    {
+      "district": "YD-CG-02-D03",
+      "people": 955,
+      "households": 518,
+      "bySize": {
+        "1": 226,
+        "2": 170,
+        "3": 99,
+        "4": 23
+      }
+    },
+    {
+      "district": "YD-CG-02-D04",
+      "people": 918,
+      "households": 492,
+      "bySize": {
+        "1": 216,
+        "2": 155,
+        "3": 92,
+        "4": 29
+      }
+    },
+    {
+      "district": "YD-CG-02-D05",
+      "people": 1081,
+      "households": 575,
+      "bySize": {
+        "1": 240,
+        "2": 192,
+        "3": 115,
+        "4": 28
+      }
+    },
+    {
+      "district": "YD-CG-03-D01",
+      "people": 6322,
+      "households": 3353,
+      "bySize": {
+        "1": 1412,
+        "2": 1105,
+        "3": 644,
+        "4": 192
+      }
+    },
+    {
+      "district": "YD-CG-03-D02",
+      "people": 1946,
+      "households": 1020,
+      "bySize": {
+        "1": 411,
+        "2": 357,
+        "3": 187,
+        "4": 65
+      }
+    },
+    {
+      "district": "YD-CG-03-D03",
+      "people": 804,
+      "households": 431,
+      "bySize": {
+        "1": 190,
+        "2": 134,
+        "3": 82,
+        "4": 25
+      }
+    },
+    {
+      "district": "YD-CG-03-D04",
+      "people": 959,
+      "households": 510,
+      "bySize": {
+        "1": 215,
+        "2": 174,
+        "3": 88,
+        "4": 33
+      }
+    },
+    {
+      "district": "YD-CG-03-D05",
+      "people": 769,
+      "households": 401,
+      "bySize": {
+        "1": 164,
+        "2": 133,
+        "3": 77,
+        "4": 27
+      }
+    },
+    {
+      "district": "YD-CG-04-D01",
+      "people": 2805,
+      "households": 1449,
+      "bySize": {
+        "1": 565,
+        "2": 499,
+        "3": 298,
+        "4": 87
+      }
+    },
+    {
+      "district": "YD-CG-04-D02",
+      "people": 1223,
+      "households": 657,
+      "bySize": {
+        "1": 276,
+        "2": 229,
+        "3": 119,
+        "4": 33
+      }
+    },
+    {
+      "district": "YD-CG-04-D03",
+      "people": 938,
+      "households": 508,
+      "bySize": {
+        "1": 205,
+        "2": 196,
+        "3": 87,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-CG-04-D04",
+      "people": 794,
+      "households": 407,
+      "bySize": {
+        "1": 162,
+        "2": 133,
+        "3": 82,
+        "4": 30
+      }
+    },
+    {
+      "district": "YD-CG-05-D01",
+      "people": 2533,
+      "households": 1348,
+      "bySize": {
+        "1": 573,
+        "2": 446,
+        "3": 248,
+        "4": 81
+      }
+    },
+    {
+      "district": "YD-CG-05-D02",
+      "people": 988,
+      "households": 528,
+      "bySize": {
+        "1": 223,
+        "2": 181,
+        "3": 93,
+        "4": 31
+      }
+    },
+    {
+      "district": "YD-CG-05-D03",
+      "people": 745,
+      "households": 389,
+      "bySize": {
+        "1": 154,
+        "2": 136,
+        "3": 77,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-CG-05-D04",
+      "people": 534,
+      "households": 272,
+      "bySize": {
+        "1": 105,
+        "2": 93,
+        "3": 53,
+        "4": 21
+      }
+    },
+    {
+      "district": "YD-CG-06-D01",
+      "people": 823,
+      "households": 448,
+      "bySize": {
+        "1": 192,
+        "2": 156,
+        "3": 81,
+        "4": 19
+      }
+    },
+    {
+      "district": "YD-CG-06-D02",
+      "people": 795,
+      "households": 416,
+      "bySize": {
+        "1": 168,
+        "2": 137,
+        "3": 91,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-CG-06-D03",
+      "people": 542,
+      "households": 283,
+      "bySize": {
+        "1": 102,
+        "2": 112,
+        "3": 60,
+        "4": 9
+      }
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "people": 14570,
+      "households": 7666,
+      "bySize": {
+        "1": 3107,
+        "2": 2622,
+        "3": 1529,
+        "4": 408
+      }
+    },
+    {
+      "district": "YD-FY-01-D02",
+      "people": 1064,
+      "households": 581,
+      "bySize": {
+        "1": 252,
+        "2": 199,
+        "3": 106,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-FY-01-D03",
+      "people": 741,
+      "households": 396,
+      "bySize": {
+        "1": 157,
+        "2": 145,
+        "3": 82,
+        "4": 12
+      }
+    },
+    {
+      "district": "YD-FY-01-D04",
+      "people": 962,
+      "households": 518,
+      "bySize": {
+        "1": 216,
+        "2": 190,
+        "3": 82,
+        "4": 30
+      }
+    },
+    {
+      "district": "YD-FY-01-D05",
+      "people": 2042,
+      "households": 1074,
+      "bySize": {
+        "1": 426,
+        "2": 387,
+        "3": 202,
+        "4": 59
+      }
+    },
+    {
+      "district": "YD-FY-01-D06",
+      "people": 1021,
+      "households": 548,
+      "bySize": {
+        "1": 227,
+        "2": 193,
+        "3": 104,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-FY-02-D01",
+      "people": 4942,
+      "households": 2614,
+      "bySize": {
+        "1": 1059,
+        "2": 903,
+        "3": 531,
+        "4": 121
+      }
+    },
+    {
+      "district": "YD-FY-02-D02",
+      "people": 883,
+      "households": 468,
+      "bySize": {
+        "1": 193,
+        "2": 162,
+        "3": 86,
+        "4": 27
+      }
+    },
+    {
+      "district": "YD-FY-02-D03",
+      "people": 855,
+      "households": 456,
+      "bySize": {
+        "1": 199,
+        "2": 144,
+        "3": 84,
+        "4": 29
+      }
+    },
+    {
+      "district": "YD-FY-02-D04",
+      "people": 686,
+      "households": 362,
+      "bySize": {
+        "1": 137,
+        "2": 140,
+        "3": 71,
+        "4": 14
+      }
+    },
+    {
+      "district": "YD-FY-02-D05",
+      "people": 794,
+      "households": 406,
+      "bySize": {
+        "1": 158,
+        "2": 134,
+        "3": 88,
+        "4": 26
+      }
+    },
+    {
+      "district": "YD-FY-03-D01",
+      "people": 2222,
+      "households": 1170,
+      "bySize": {
+        "1": 481,
+        "2": 393,
+        "3": 229,
+        "4": 67
+      }
+    },
+    {
+      "district": "YD-FY-03-D02",
+      "people": 504,
+      "households": 263,
+      "bySize": {
+        "1": 106,
+        "2": 90,
+        "3": 50,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-FY-03-D03",
+      "people": 773,
+      "households": 422,
+      "bySize": {
+        "1": 181,
+        "2": 147,
+        "3": 78,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-FY-03-D04",
+      "people": 605,
+      "households": 308,
+      "bySize": {
+        "1": 124,
+        "2": 88,
+        "3": 79,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-FY-03-D05",
+      "people": 456,
+      "households": 243,
+      "bySize": {
+        "1": 103,
+        "2": 79,
+        "3": 49,
+        "4": 12
+      }
+    },
+    {
+      "district": "YD-FY-04-D01",
+      "people": 1707,
+      "households": 908,
+      "bySize": {
+        "1": 362,
+        "2": 344,
+        "3": 151,
+        "4": 51
+      }
+    },
+    {
+      "district": "YD-FY-04-D02",
+      "people": 963,
+      "households": 511,
+      "bySize": {
+        "1": 218,
+        "2": 163,
+        "3": 101,
+        "4": 29
+      }
+    },
+    {
+      "district": "YD-FY-04-D03",
+      "people": 790,
+      "households": 414,
+      "bySize": {
+        "1": 172,
+        "2": 131,
+        "3": 88,
+        "4": 23
+      }
+    },
+    {
+      "district": "YD-FY-04-D04",
+      "people": 620,
+      "households": 337,
+      "bySize": {
+        "1": 145,
+        "2": 121,
+        "3": 51,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-FY-05-D01",
+      "people": 483,
+      "households": 256,
+      "bySize": {
+        "1": 107,
+        "2": 81,
+        "3": 58,
+        "4": 10
+      }
+    },
+    {
+      "district": "YD-FY-05-D02",
+      "people": 338,
+      "households": 187,
+      "bySize": {
+        "1": 88,
+        "2": 53,
+        "3": 40,
+        "4": 6
+      }
+    },
+    {
+      "district": "YD-FY-05-D03",
+      "people": 283,
+      "households": 150,
+      "bySize": {
+        "1": 60,
+        "2": 51,
+        "3": 35,
+        "4": 4
+      }
+    },
+    {
+      "district": "YD-FY-05-D04",
+      "people": 336,
+      "households": 180,
+      "bySize": {
+        "1": 73,
+        "2": 67,
+        "3": 31,
+        "4": 9
+      }
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "people": 27994,
+      "households": 14851,
+      "bySize": {
+        "1": 6180,
+        "2": 4994,
+        "3": 2882,
+        "4": 795
+      }
+    },
+    {
+      "district": "YD-HT-01-D02",
+      "people": 1656,
+      "households": 869,
+      "bySize": {
+        "1": 364,
+        "2": 277,
+        "3": 174,
+        "4": 54
+      }
+    },
+    {
+      "district": "YD-HT-01-D03",
+      "people": 2017,
+      "households": 1069,
+      "bySize": {
+        "1": 449,
+        "2": 355,
+        "3": 202,
+        "4": 63
+      }
+    },
+    {
+      "district": "YD-HT-01-D04",
+      "people": 2329,
+      "households": 1254,
+      "bySize": {
+        "1": 536,
+        "2": 431,
+        "3": 217,
+        "4": 70
+      }
+    },
+    {
+      "district": "YD-HT-01-D05",
+      "people": 2015,
+      "households": 1067,
+      "bySize": {
+        "1": 441,
+        "2": 366,
+        "3": 198,
+        "4": 62
+      }
+    },
+    {
+      "district": "YD-HT-01-D06",
+      "people": 2389,
+      "households": 1258,
+      "bySize": {
+        "1": 511,
+        "2": 429,
+        "3": 252,
+        "4": 66
+      }
+    },
+    {
+      "district": "YD-HT-02-D01",
+      "people": 7953,
+      "households": 4240,
+      "bySize": {
+        "1": 1735,
+        "2": 1498,
+        "3": 806,
+        "4": 201
+      }
+    },
+    {
+      "district": "YD-HT-02-D02",
+      "people": 1423,
+      "households": 746,
+      "bySize": {
+        "1": 312,
+        "2": 233,
+        "3": 159,
+        "4": 42
+      }
+    },
+    {
+      "district": "YD-HT-02-D03",
+      "people": 1023,
+      "households": 545,
+      "bySize": {
+        "1": 229,
+        "2": 186,
+        "3": 98,
+        "4": 32
+      }
+    },
+    {
+      "district": "YD-HT-02-D04",
+      "people": 856,
+      "households": 453,
+      "bySize": {
+        "1": 190,
+        "2": 154,
+        "3": 78,
+        "4": 31
+      }
+    },
+    {
+      "district": "YD-HT-02-D05",
+      "people": 745,
+      "households": 398,
+      "bySize": {
+        "1": 164,
+        "2": 136,
+        "3": 83,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-HT-03-D01",
+      "people": 6807,
+      "households": 3595,
+      "bySize": {
+        "1": 1498,
+        "2": 1193,
+        "3": 693,
+        "4": 211
+      }
+    },
+    {
+      "district": "YD-HT-03-D02",
+      "people": 1024,
+      "households": 552,
+      "bySize": {
+        "1": 244,
+        "2": 168,
+        "3": 116,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-HT-03-D03",
+      "people": 726,
+      "households": 381,
+      "bySize": {
+        "1": 151,
+        "2": 137,
+        "3": 71,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-HT-03-D04",
+      "people": 731,
+      "households": 377,
+      "bySize": {
+        "1": 145,
+        "2": 136,
+        "3": 70,
+        "4": 26
+      }
+    },
+    {
+      "district": "YD-HT-03-D05",
+      "people": 792,
+      "households": 414,
+      "bySize": {
+        "1": 167,
+        "2": 135,
+        "3": 93,
+        "4": 19
+      }
+    },
+    {
+      "district": "YD-HT-04-D01",
+      "people": 2487,
+      "households": 1309,
+      "bySize": {
+        "1": 521,
+        "2": 475,
+        "3": 236,
+        "4": 77
+      }
+    },
+    {
+      "district": "YD-HT-04-D02",
+      "people": 1144,
+      "households": 616,
+      "bySize": {
+        "1": 258,
+        "2": 221,
+        "3": 104,
+        "4": 33
+      }
+    },
+    {
+      "district": "YD-HT-04-D03",
+      "people": 1094,
+      "households": 572,
+      "bySize": {
+        "1": 235,
+        "2": 186,
+        "3": 117,
+        "4": 34
+      }
+    },
+    {
+      "district": "YD-HT-04-D04",
+      "people": 795,
+      "households": 412,
+      "bySize": {
+        "1": 170,
+        "2": 131,
+        "3": 81,
+        "4": 30
+      }
+    },
+    {
+      "district": "YD-HT-05-D01",
+      "people": 2003,
+      "households": 1060,
+      "bySize": {
+        "1": 445,
+        "2": 348,
+        "3": 206,
+        "4": 61
+      }
+    },
+    {
+      "district": "YD-HT-05-D02",
+      "people": 1001,
+      "households": 530,
+      "bySize": {
+        "1": 223,
+        "2": 172,
+        "3": 106,
+        "4": 29
+      }
+    },
+    {
+      "district": "YD-HT-05-D03",
+      "people": 918,
+      "households": 467,
+      "bySize": {
+        "1": 179,
+        "2": 156,
+        "3": 101,
+        "4": 31
+      }
+    },
+    {
+      "district": "YD-HT-05-D04",
+      "people": 638,
+      "households": 328,
+      "bySize": {
+        "1": 127,
+        "2": 113,
+        "3": 67,
+        "4": 21
+      }
+    },
+    {
+      "district": "YD-HT-06-D01",
+      "people": 663,
+      "households": 348,
+      "bySize": {
+        "1": 140,
+        "2": 122,
+        "3": 65,
+        "4": 21
+      }
+    },
+    {
+      "district": "YD-HT-06-D02",
+      "people": 712,
+      "households": 390,
+      "bySize": {
+        "1": 168,
+        "2": 134,
+        "3": 76,
+        "4": 12
+      }
+    },
+    {
+      "district": "YD-HT-06-D03",
+      "people": 545,
+      "households": 277,
+      "bySize": {
+        "1": 109,
+        "2": 89,
+        "3": 58,
+        "4": 21
+      }
+    },
+    {
+      "district": "YD-JC-01-D01",
+      "people": 17633,
+      "households": 9389,
+      "bySize": {
+        "1": 3953,
+        "2": 3127,
+        "3": 1810,
+        "4": 499
+      }
+    },
+    {
+      "district": "YD-JC-01-D02",
+      "people": 1015,
+      "households": 540,
+      "bySize": {
+        "1": 230,
+        "2": 168,
+        "3": 119,
+        "4": 23
+      }
+    },
+    {
+      "district": "YD-JC-01-D03",
+      "people": 1049,
+      "households": 550,
+      "bySize": {
+        "1": 231,
+        "2": 171,
+        "3": 116,
+        "4": 32
+      }
+    },
+    {
+      "district": "YD-JC-01-D04",
+      "people": 1141,
+      "households": 595,
+      "bySize": {
+        "1": 241,
+        "2": 202,
+        "3": 112,
+        "4": 40
+      }
+    },
+    {
+      "district": "YD-JC-01-D05",
+      "people": 1192,
+      "households": 644,
+      "bySize": {
+        "1": 280,
+        "2": 211,
+        "3": 122,
+        "4": 31
+      }
+    },
+    {
+      "district": "YD-JC-01-D06",
+      "people": 770,
+      "households": 392,
+      "bySize": {
+        "1": 156,
+        "2": 123,
+        "3": 84,
+        "4": 29
+      }
+    },
+    {
+      "district": "YD-JC-02-D01",
+      "people": 7065,
+      "households": 3769,
+      "bySize": {
+        "1": 1543,
+        "2": 1342,
+        "3": 698,
+        "4": 186
+      }
+    },
+    {
+      "district": "YD-JC-02-D02",
+      "people": 1002,
+      "households": 531,
+      "bySize": {
+        "1": 218,
+        "2": 182,
+        "3": 104,
+        "4": 27
+      }
+    },
+    {
+      "district": "YD-JC-02-D03",
+      "people": 1292,
+      "households": 697,
+      "bySize": {
+        "1": 306,
+        "2": 224,
+        "3": 130,
+        "4": 37
+      }
+    },
+    {
+      "district": "YD-JC-02-D04",
+      "people": 1050,
+      "households": 552,
+      "bySize": {
+        "1": 231,
+        "2": 179,
+        "3": 107,
+        "4": 35
+      }
+    },
+    {
+      "district": "YD-JC-02-D05",
+      "people": 871,
+      "households": 450,
+      "bySize": {
+        "1": 178,
+        "2": 145,
+        "3": 105,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-JC-03-D01",
+      "people": 5642,
+      "households": 2969,
+      "bySize": {
+        "1": 1213,
+        "2": 1003,
+        "3": 589,
+        "4": 164
+      }
+    },
+    {
+      "district": "YD-JC-03-D02",
+      "people": 1106,
+      "households": 570,
+      "bySize": {
+        "1": 218,
+        "2": 201,
+        "3": 118,
+        "4": 33
+      }
+    },
+    {
+      "district": "YD-JC-03-D03",
+      "people": 1429,
+      "households": 764,
+      "bySize": {
+        "1": 321,
+        "2": 259,
+        "3": 146,
+        "4": 38
+      }
+    },
+    {
+      "district": "YD-JC-03-D04",
+      "people": 689,
+      "households": 353,
+      "bySize": {
+        "1": 134,
+        "2": 124,
+        "3": 73,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-JC-03-D05",
+      "people": 494,
+      "households": 256,
+      "bySize": {
+        "1": 109,
+        "2": 71,
+        "3": 61,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-JC-04-D01",
+      "people": 2169,
+      "households": 1145,
+      "bySize": {
+        "1": 463,
+        "2": 408,
+        "3": 206,
+        "4": 68
+      }
+    },
+    {
+      "district": "YD-JC-04-D02",
+      "people": 1093,
+      "households": 593,
+      "bySize": {
+        "1": 260,
+        "2": 202,
+        "3": 95,
+        "4": 36
+      }
+    },
+    {
+      "district": "YD-JC-04-D03",
+      "people": 958,
+      "households": 500,
+      "bySize": {
+        "1": 200,
+        "2": 172,
+        "3": 98,
+        "4": 30
+      }
+    },
+    {
+      "district": "YD-JC-04-D04",
+      "people": 820,
+      "households": 441,
+      "bySize": {
+        "1": 182,
+        "2": 161,
+        "3": 76,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-JC-05-D01",
+      "people": 2087,
+      "households": 1112,
+      "bySize": {
+        "1": 486,
+        "2": 336,
+        "3": 231,
+        "4": 59
+      }
+    },
+    {
+      "district": "YD-JC-05-D02",
+      "people": 795,
+      "households": 430,
+      "bySize": {
+        "1": 187,
+        "2": 141,
+        "3": 82,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-JC-05-D03",
+      "people": 793,
+      "households": 423,
+      "bySize": {
+        "1": 177,
+        "2": 143,
+        "3": 82,
+        "4": 21
+      }
+    },
+    {
+      "district": "YD-JC-05-D04",
+      "people": 645,
+      "households": 340,
+      "bySize": {
+        "1": 144,
+        "2": 106,
+        "3": 71,
+        "4": 19
+      }
+    },
+    {
+      "district": "YD-JC-06-D01",
+      "people": 597,
+      "households": 324,
+      "bySize": {
+        "1": 133,
+        "2": 124,
+        "3": 52,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-JC-06-D02",
+      "people": 596,
+      "households": 324,
+      "bySize": {
+        "1": 143,
+        "2": 105,
+        "3": 61,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-JC-06-D03",
+      "people": 487,
+      "households": 267,
+      "bySize": {
+        "1": 116,
+        "2": 95,
+        "3": 43,
+        "4": 13
+      }
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "people": 22269,
+      "households": 11770,
+      "bySize": {
+        "1": 4854,
+        "2": 3964,
+        "3": 2321,
+        "4": 631
+      }
+    },
+    {
+      "district": "YD-JH-01-D02",
+      "people": 1688,
+      "households": 888,
+      "bySize": {
+        "1": 357,
+        "2": 307,
+        "3": 179,
+        "4": 45
+      }
+    },
+    {
+      "district": "YD-JH-01-D03",
+      "people": 2330,
+      "households": 1232,
+      "bySize": {
+        "1": 497,
+        "2": 441,
+        "3": 225,
+        "4": 69
+      }
+    },
+    {
+      "district": "YD-JH-01-D04",
+      "people": 2694,
+      "households": 1401,
+      "bySize": {
+        "1": 576,
+        "2": 463,
+        "3": 256,
+        "4": 106
+      }
+    },
+    {
+      "district": "YD-JH-01-D05",
+      "people": 2219,
+      "households": 1186,
+      "bySize": {
+        "1": 502,
+        "2": 390,
+        "3": 239,
+        "4": 55
+      }
+    },
+    {
+      "district": "YD-JH-01-D06",
+      "people": 1200,
+      "households": 637,
+      "bySize": {
+        "1": 273,
+        "2": 200,
+        "3": 129,
+        "4": 35
+      }
+    },
+    {
+      "district": "YD-JH-02-D01",
+      "people": 5335,
+      "households": 2801,
+      "bySize": {
+        "1": 1144,
+        "2": 957,
+        "3": 523,
+        "4": 177
+      }
+    },
+    {
+      "district": "YD-JH-02-D02",
+      "people": 967,
+      "households": 519,
+      "bySize": {
+        "1": 213,
+        "2": 191,
+        "3": 88,
+        "4": 27
+      }
+    },
+    {
+      "district": "YD-JH-02-D03",
+      "people": 1527,
+      "households": 806,
+      "bySize": {
+        "1": 329,
+        "2": 279,
+        "3": 152,
+        "4": 46
+      }
+    },
+    {
+      "district": "YD-JH-02-D04",
+      "people": 610,
+      "households": 331,
+      "bySize": {
+        "1": 143,
+        "2": 111,
+        "3": 63,
+        "4": 14
+      }
+    },
+    {
+      "district": "YD-JH-02-D05",
+      "people": 681,
+      "households": 350,
+      "bySize": {
+        "1": 136,
+        "2": 115,
+        "3": 81,
+        "4": 18
+      }
+    },
+    {
+      "district": "YD-JH-03-D01",
+      "people": 2233,
+      "households": 1160,
+      "bySize": {
+        "1": 450,
+        "2": 405,
+        "3": 247,
+        "4": 58
+      }
+    },
+    {
+      "district": "YD-JH-03-D02",
+      "people": 856,
+      "households": 466,
+      "bySize": {
+        "1": 199,
+        "2": 165,
+        "3": 81,
+        "4": 21
+      }
+    },
+    {
+      "district": "YD-JH-03-D03",
+      "people": 867,
+      "households": 451,
+      "bySize": {
+        "1": 181,
+        "2": 150,
+        "3": 94,
+        "4": 26
+      }
+    },
+    {
+      "district": "YD-JH-03-D04",
+      "people": 602,
+      "households": 311,
+      "bySize": {
+        "1": 126,
+        "2": 99,
+        "3": 66,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-JH-03-D05",
+      "people": 722,
+      "households": 386,
+      "bySize": {
+        "1": 151,
+        "2": 151,
+        "3": 67,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-JH-04-D01",
+      "people": 2076,
+      "households": 1106,
+      "bySize": {
+        "1": 476,
+        "2": 346,
+        "3": 228,
+        "4": 56
+      }
+    },
+    {
+      "district": "YD-JH-04-D02",
+      "people": 940,
+      "households": 500,
+      "bySize": {
+        "1": 211,
+        "2": 168,
+        "3": 91,
+        "4": 30
+      }
+    },
+    {
+      "district": "YD-JH-04-D03",
+      "people": 963,
+      "households": 505,
+      "bySize": {
+        "1": 214,
+        "2": 158,
+        "3": 99,
+        "4": 34
+      }
+    },
+    {
+      "district": "YD-JH-04-D04",
+      "people": 581,
+      "households": 302,
+      "bySize": {
+        "1": 118,
+        "2": 108,
+        "3": 57,
+        "4": 19
+      }
+    },
+    {
+      "district": "YD-JH-05-D01",
+      "people": 589,
+      "households": 308,
+      "bySize": {
+        "1": 126,
+        "2": 109,
+        "3": 47,
+        "4": 26
+      }
+    },
+    {
+      "district": "YD-JH-05-D02",
+      "people": 325,
+      "households": 178,
+      "bySize": {
+        "1": 76,
+        "2": 66,
+        "3": 27,
+        "4": 9
+      }
+    },
+    {
+      "district": "YD-JH-05-D03",
+      "people": 454,
+      "households": 238,
+      "bySize": {
+        "1": 97,
+        "2": 79,
+        "3": 49,
+        "4": 13
+      }
+    },
+    {
+      "district": "YD-JH-05-D04",
+      "people": 312,
+      "households": 167,
+      "bySize": {
+        "1": 63,
+        "2": 73,
+        "3": 21,
+        "4": 10
+      }
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "people": 17062,
+      "households": 9058,
+      "bySize": {
+        "1": 3740,
+        "2": 3112,
+        "3": 1726,
+        "4": 480
+      }
+    },
+    {
+      "district": "YD-QL-01-D02",
+      "people": 1447,
+      "households": 759,
+      "bySize": {
+        "1": 307,
+        "2": 258,
+        "3": 152,
+        "4": 42
+      }
+    },
+    {
+      "district": "YD-QL-01-D03",
+      "people": 1397,
+      "households": 731,
+      "bySize": {
+        "1": 290,
+        "2": 256,
+        "3": 145,
+        "4": 40
+      }
+    },
+    {
+      "district": "YD-QL-01-D04",
+      "people": 1047,
+      "households": 558,
+      "bySize": {
+        "1": 234,
+        "2": 187,
+        "3": 109,
+        "4": 28
+      }
+    },
+    {
+      "district": "YD-QL-01-D05",
+      "people": 2003,
+      "households": 1082,
+      "bySize": {
+        "1": 459,
+        "2": 375,
+        "3": 198,
+        "4": 50
+      }
+    },
+    {
+      "district": "YD-QL-01-D06",
+      "people": 1044,
+      "households": 545,
+      "bySize": {
+        "1": 215,
+        "2": 194,
+        "3": 103,
+        "4": 33
+      }
+    },
+    {
+      "district": "YD-QL-02-D01",
+      "people": 4362,
+      "households": 2311,
+      "bySize": {
+        "1": 963,
+        "2": 770,
+        "3": 453,
+        "4": 125
+      }
+    },
+    {
+      "district": "YD-QL-02-D02",
+      "people": 934,
+      "households": 500,
+      "bySize": {
+        "1": 208,
+        "2": 179,
+        "3": 84,
+        "4": 29
+      }
+    },
+    {
+      "district": "YD-QL-02-D03",
+      "people": 839,
+      "households": 439,
+      "bySize": {
+        "1": 176,
+        "2": 154,
+        "3": 81,
+        "4": 28
+      }
+    },
+    {
+      "district": "YD-QL-02-D04",
+      "people": 1368,
+      "households": 725,
+      "bySize": {
+        "1": 302,
+        "2": 245,
+        "3": 136,
+        "4": 42
+      }
+    },
+    {
+      "district": "YD-QL-02-D05",
+      "people": 657,
+      "households": 335,
+      "bySize": {
+        "1": 129,
+        "2": 112,
+        "3": 72,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-QL-03-D01",
+      "people": 2118,
+      "households": 1115,
+      "bySize": {
+        "1": 446,
+        "2": 398,
+        "3": 208,
+        "4": 63
+      }
+    },
+    {
+      "district": "YD-QL-03-D02",
+      "people": 781,
+      "households": 412,
+      "bySize": {
+        "1": 178,
+        "2": 125,
+        "3": 83,
+        "4": 26
+      }
+    },
+    {
+      "district": "YD-QL-03-D03",
+      "people": 719,
+      "households": 376,
+      "bySize": {
+        "1": 155,
+        "2": 125,
+        "3": 70,
+        "4": 26
+      }
+    },
+    {
+      "district": "YD-QL-03-D04",
+      "people": 656,
+      "households": 341,
+      "bySize": {
+        "1": 133,
+        "2": 121,
+        "3": 67,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-QL-03-D05",
+      "people": 526,
+      "households": 276,
+      "bySize": {
+        "1": 118,
+        "2": 82,
+        "3": 60,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-QL-04-D01",
+      "people": 2019,
+      "households": 1059,
+      "bySize": {
+        "1": 425,
+        "2": 370,
+        "3": 202,
+        "4": 62
+      }
+    },
+    {
+      "district": "YD-QL-04-D02",
+      "people": 669,
+      "households": 360,
+      "bySize": {
+        "1": 152,
+        "2": 122,
+        "3": 71,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-QL-04-D03",
+      "people": 620,
+      "households": 324,
+      "bySize": {
+        "1": 131,
+        "2": 111,
+        "3": 61,
+        "4": 21
+      }
+    },
+    {
+      "district": "YD-QL-04-D04",
+      "people": 532,
+      "households": 288,
+      "bySize": {
+        "1": 125,
+        "2": 93,
+        "3": 59,
+        "4": 11
+      }
+    },
+    {
+      "district": "YD-QL-05-D01",
+      "people": 419,
+      "households": 220,
+      "bySize": {
+        "1": 92,
+        "2": 73,
+        "3": 39,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-QL-05-D02",
+      "people": 419,
+      "households": 219,
+      "bySize": {
+        "1": 86,
+        "2": 76,
+        "3": 47,
+        "4": 10
+      }
+    },
+    {
+      "district": "YD-QL-05-D03",
+      "people": 334,
+      "households": 176,
+      "bySize": {
+        "1": 77,
+        "2": 56,
+        "3": 27,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-QL-05-D04",
+      "people": 268,
+      "households": 146,
+      "bySize": {
+        "1": 70,
+        "2": 38,
+        "3": 30,
+        "4": 8
+      }
+    },
+    {
+      "district": "YD-SY-01-D01",
+      "people": 8829,
+      "households": 4685,
+      "bySize": {
+        "1": 1952,
+        "2": 1599,
+        "3": 857,
+        "4": 277
+      }
+    },
+    {
+      "district": "YD-SY-01-D02",
+      "people": 973,
+      "households": 518,
+      "bySize": {
+        "1": 223,
+        "2": 163,
+        "3": 104,
+        "4": 28
+      }
+    },
+    {
+      "district": "YD-SY-01-D03",
+      "people": 1062,
+      "households": 548,
+      "bySize": {
+        "1": 213,
+        "2": 194,
+        "3": 103,
+        "4": 38
+      }
+    },
+    {
+      "district": "YD-SY-01-D04",
+      "people": 1249,
+      "households": 687,
+      "bySize": {
+        "1": 315,
+        "2": 221,
+        "3": 112,
+        "4": 39
+      }
+    },
+    {
+      "district": "YD-SY-01-D05",
+      "people": 1630,
+      "households": 866,
+      "bySize": {
+        "1": 356,
+        "2": 294,
+        "3": 178,
+        "4": 38
+      }
+    },
+    {
+      "district": "YD-SY-01-D06",
+      "people": 657,
+      "households": 333,
+      "bySize": {
+        "1": 129,
+        "2": 104,
+        "3": 80,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-SY-02-D01",
+      "people": 4001,
+      "households": 2128,
+      "bySize": {
+        "1": 884,
+        "2": 731,
+        "3": 397,
+        "4": 116
+      }
+    },
+    {
+      "district": "YD-SY-02-D02",
+      "people": 687,
+      "households": 366,
+      "bySize": {
+        "1": 153,
+        "2": 125,
+        "3": 68,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-SY-02-D03",
+      "people": 731,
+      "households": 389,
+      "bySize": {
+        "1": 156,
+        "2": 141,
+        "3": 75,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-SY-02-D04",
+      "people": 573,
+      "households": 305,
+      "bySize": {
+        "1": 133,
+        "2": 93,
+        "3": 62,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-SY-02-D05",
+      "people": 488,
+      "households": 262,
+      "bySize": {
+        "1": 109,
+        "2": 92,
+        "3": 49,
+        "4": 12
+      }
+    },
+    {
+      "district": "YD-SY-03-D01",
+      "people": 1513,
+      "households": 789,
+      "bySize": {
+        "1": 313,
+        "2": 268,
+        "3": 168,
+        "4": 40
+      }
+    },
+    {
+      "district": "YD-SY-03-D02",
+      "people": 625,
+      "households": 331,
+      "bySize": {
+        "1": 136,
+        "2": 110,
+        "3": 71,
+        "4": 14
+      }
+    },
+    {
+      "district": "YD-SY-03-D03",
+      "people": 645,
+      "households": 349,
+      "bySize": {
+        "1": 148,
+        "2": 121,
+        "3": 65,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-SY-03-D04",
+      "people": 629,
+      "households": 330,
+      "bySize": {
+        "1": 125,
+        "2": 131,
+        "3": 54,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-SY-03-D05",
+      "people": 428,
+      "households": 222,
+      "bySize": {
+        "1": 93,
+        "2": 69,
+        "3": 43,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-SY-04-D01",
+      "people": 1396,
+      "households": 734,
+      "bySize": {
+        "1": 294,
+        "2": 267,
+        "3": 124,
+        "4": 49
+      }
+    },
+    {
+      "district": "YD-SY-04-D02",
+      "people": 719,
+      "households": 379,
+      "bySize": {
+        "1": 162,
+        "2": 118,
+        "3": 75,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-SY-04-D03",
+      "people": 601,
+      "households": 317,
+      "bySize": {
+        "1": 124,
+        "2": 117,
+        "3": 61,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-SY-04-D04",
+      "people": 404,
+      "households": 209,
+      "bySize": {
+        "1": 79,
+        "2": 77,
+        "3": 41,
+        "4": 12
+      }
+    },
+    {
+      "district": "YD-SY-05-D01",
+      "people": 350,
+      "households": 187,
+      "bySize": {
+        "1": 73,
+        "2": 70,
+        "3": 39,
+        "4": 5
+      }
+    },
+    {
+      "district": "YD-SY-05-D02",
+      "people": 318,
+      "households": 168,
+      "bySize": {
+        "1": 69,
+        "2": 61,
+        "3": 25,
+        "4": 13
+      }
+    },
+    {
+      "district": "YD-SY-05-D03",
+      "people": 314,
+      "households": 167,
+      "bySize": {
+        "1": 73,
+        "2": 51,
+        "3": 33,
+        "4": 10
+      }
+    },
+    {
+      "district": "YD-SY-05-D04",
+      "people": 218,
+      "households": 116,
+      "bySize": {
+        "1": 51,
+        "2": 36,
+        "3": 21,
+        "4": 8
+      }
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "people": 6730,
+      "households": 3536,
+      "bySize": {
+        "1": 1424,
+        "2": 1219,
+        "3": 704,
+        "4": 189
+      }
+    },
+    {
+      "district": "YD-XL-02-D02",
+      "people": 2842,
+      "households": 1528,
+      "bySize": {
+        "1": 653,
+        "2": 523,
+        "3": 265,
+        "4": 87
+      }
+    },
+    {
+      "district": "YD-XL-02-D03",
+      "people": 1397,
+      "households": 745,
+      "bySize": {
+        "1": 319,
+        "2": 242,
+        "3": 142,
+        "4": 42
+      }
+    },
+    {
+      "district": "YD-XL-02-D04",
+      "people": 1156,
+      "households": 606,
+      "bySize": {
+        "1": 243,
+        "2": 215,
+        "3": 109,
+        "4": 39
+      }
+    },
+    {
+      "district": "YD-XL-02-D05",
+      "people": 1075,
+      "households": 575,
+      "bySize": {
+        "1": 248,
+        "2": 185,
+        "3": 111,
+        "4": 31
+      }
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "people": 7282,
+      "households": 3859,
+      "bySize": {
+        "1": 1601,
+        "2": 1306,
+        "3": 739,
+        "4": 213
+      }
+    },
+    {
+      "district": "YD-XL-03-D02",
+      "people": 1121,
+      "households": 588,
+      "bySize": {
+        "1": 244,
+        "2": 190,
+        "3": 119,
+        "4": 35
+      }
+    },
+    {
+      "district": "YD-XL-03-D03",
+      "people": 1129,
+      "households": 590,
+      "bySize": {
+        "1": 246,
+        "2": 188,
+        "3": 117,
+        "4": 39
+      }
+    },
+    {
+      "district": "YD-XL-03-D04",
+      "people": 1211,
+      "households": 622,
+      "bySize": {
+        "1": 253,
+        "2": 195,
+        "3": 128,
+        "4": 46
+      }
+    },
+    {
+      "district": "YD-XL-03-D05",
+      "people": 777,
+      "households": 418,
+      "bySize": {
+        "1": 179,
+        "2": 143,
+        "3": 72,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-XL-04-D01",
+      "people": 2569,
+      "households": 1353,
+      "bySize": {
+        "1": 568,
+        "2": 437,
+        "3": 265,
+        "4": 83
+      }
+    },
+    {
+      "district": "YD-XL-04-D02",
+      "people": 1084,
+      "households": 553,
+      "bySize": {
+        "1": 215,
+        "2": 177,
+        "3": 129,
+        "4": 32
+      }
+    },
+    {
+      "district": "YD-XL-04-D03",
+      "people": 899,
+      "households": 471,
+      "bySize": {
+        "1": 193,
+        "2": 156,
+        "3": 94,
+        "4": 28
+      }
+    },
+    {
+      "district": "YD-XL-04-D04",
+      "people": 968,
+      "households": 507,
+      "bySize": {
+        "1": 214,
+        "2": 154,
+        "3": 110,
+        "4": 29
+      }
+    },
+    {
+      "district": "YD-XL-05-D01",
+      "people": 2647,
+      "households": 1383,
+      "bySize": {
+        "1": 562,
+        "2": 462,
+        "3": 275,
+        "4": 84
+      }
+    },
+    {
+      "district": "YD-XL-05-D02",
+      "people": 1032,
+      "households": 529,
+      "bySize": {
+        "1": 211,
+        "2": 172,
+        "3": 107,
+        "4": 39
+      }
+    },
+    {
+      "district": "YD-XL-05-D03",
+      "people": 675,
+      "households": 359,
+      "bySize": {
+        "1": 151,
+        "2": 118,
+        "3": 72,
+        "4": 18
+      }
+    },
+    {
+      "district": "YD-XL-05-D04",
+      "people": 686,
+      "households": 361,
+      "bySize": {
+        "1": 144,
+        "2": 129,
+        "3": 68,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-XL-06-D01",
+      "people": 677,
+      "households": 359,
+      "bySize": {
+        "1": 148,
+        "2": 125,
+        "3": 65,
+        "4": 21
+      }
+    },
+    {
+      "district": "YD-XL-06-D02",
+      "people": 669,
+      "households": 348,
+      "bySize": {
+        "1": 142,
+        "2": 113,
+        "3": 71,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-XL-06-D03",
+      "people": 574,
+      "households": 303,
+      "bySize": {
+        "1": 129,
+        "2": 91,
+        "3": 69,
+        "4": 14
+      }
+    },
+    {
+      "district": "YD-XL-XLC-D05",
+      "people": 3264,
+      "households": 1708,
+      "bySize": {
+        "1": 697,
+        "2": 562,
+        "3": 353,
+        "4": 96
+      }
+    },
+    {
+      "district": "YD-XL-XLC-D06",
+      "people": 2894,
+      "households": 1533,
+      "bySize": {
+        "1": 642,
+        "2": 495,
+        "3": 322,
+        "4": 74
+      }
+    },
+    {
+      "district": "YD-XL-XLC-DH",
+      "people": 1932,
+      "households": 1037,
+      "bySize": {
+        "1": 471,
+        "2": 300,
+        "3": 203,
+        "4": 63
+      }
+    },
+    {
+      "district": "YD-XL-XLC-NW",
+      "people": 4013,
+      "households": 2126,
+      "bySize": {
+        "1": 867,
+        "2": 738,
+        "3": 414,
+        "4": 107
+      }
+    },
+    {
+      "district": "YD-XL-XLC-SQ",
+      "people": 3672,
+      "households": 1976,
+      "bySize": {
+        "1": 848,
+        "2": 662,
+        "3": 364,
+        "4": 102
+      }
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "people": 56225,
+      "households": 29764,
+      "bySize": {
+        "1": 12314,
+        "2": 10068,
+        "3": 5753,
+        "4": 1629
+      }
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "people": 12228,
+      "households": 6510,
+      "bySize": {
+        "1": 2706,
+        "2": 2228,
+        "3": 1238,
+        "4": 338
+      }
+    },
+    {
+      "district": "YD-XL2-01-D02",
+      "people": 2354,
+      "households": 1236,
+      "bySize": {
+        "1": 490,
+        "2": 440,
+        "3": 240,
+        "4": 66
+      }
+    },
+    {
+      "district": "YD-XL2-01-D03",
+      "people": 1195,
+      "households": 627,
+      "bySize": {
+        "1": 253,
+        "2": 213,
+        "3": 128,
+        "4": 33
+      }
+    },
+    {
+      "district": "YD-XL2-01-D04",
+      "people": 830,
+      "households": 444,
+      "bySize": {
+        "1": 178,
+        "2": 168,
+        "3": 76,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-XL2-01-D05",
+      "people": 635,
+      "households": 344,
+      "bySize": {
+        "1": 154,
+        "2": 111,
+        "3": 57,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-XL2-01-D06",
+      "people": 758,
+      "households": 405,
+      "bySize": {
+        "1": 168,
+        "2": 146,
+        "3": 66,
+        "4": 25
+      }
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "people": 4061,
+      "households": 2130,
+      "bySize": {
+        "1": 853,
+        "2": 744,
+        "3": 412,
+        "4": 121
+      }
+    },
+    {
+      "district": "YD-XL2-02-D02",
+      "people": 868,
+      "households": 469,
+      "bySize": {
+        "1": 209,
+        "2": 152,
+        "3": 77,
+        "4": 31
+      }
+    },
+    {
+      "district": "YD-XL2-02-D03",
+      "people": 635,
+      "households": 326,
+      "bySize": {
+        "1": 126,
+        "2": 107,
+        "3": 77,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-XL2-02-D04",
+      "people": 721,
+      "households": 381,
+      "bySize": {
+        "1": 159,
+        "2": 128,
+        "3": 70,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-XL2-02-D05",
+      "people": 435,
+      "households": 228,
+      "bySize": {
+        "1": 97,
+        "2": 70,
+        "3": 46,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-XL2-03-D01",
+      "people": 1688,
+      "households": 898,
+      "bySize": {
+        "1": 358,
+        "2": 328,
+        "3": 174,
+        "4": 38
+      }
+    },
+    {
+      "district": "YD-XL2-03-D02",
+      "people": 590,
+      "households": 311,
+      "bySize": {
+        "1": 126,
+        "2": 106,
+        "3": 64,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-XL2-03-D03",
+      "people": 912,
+      "households": 487,
+      "bySize": {
+        "1": 206,
+        "2": 159,
+        "3": 100,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-XL2-03-D04",
+      "people": 459,
+      "households": 239,
+      "bySize": {
+        "1": 97,
+        "2": 84,
+        "3": 38,
+        "4": 20
+      }
+    },
+    {
+      "district": "YD-XL2-03-D05",
+      "people": 431,
+      "households": 226,
+      "bySize": {
+        "1": 90,
+        "2": 82,
+        "3": 39,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-XL2-04-D01",
+      "people": 1698,
+      "households": 908,
+      "bySize": {
+        "1": 377,
+        "2": 317,
+        "3": 169,
+        "4": 45
+      }
+    },
+    {
+      "district": "YD-XL2-04-D02",
+      "people": 608,
+      "households": 319,
+      "bySize": {
+        "1": 130,
+        "2": 112,
+        "3": 54,
+        "4": 23
+      }
+    },
+    {
+      "district": "YD-XL2-04-D03",
+      "people": 603,
+      "households": 321,
+      "bySize": {
+        "1": 132,
+        "2": 108,
+        "3": 69,
+        "4": 12
+      }
+    },
+    {
+      "district": "YD-XL2-04-D04",
+      "people": 451,
+      "households": 251,
+      "bySize": {
+        "1": 119,
+        "2": 79,
+        "3": 38,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-XL2-05-D01",
+      "people": 581,
+      "households": 304,
+      "bySize": {
+        "1": 117,
+        "2": 113,
+        "3": 58,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-XL2-05-D02",
+      "people": 398,
+      "households": 205,
+      "bySize": {
+        "1": 75,
+        "2": 77,
+        "3": 43,
+        "4": 10
+      }
+    },
+    {
+      "district": "YD-XL2-05-D03",
+      "people": 366,
+      "households": 199,
+      "bySize": {
+        "1": 93,
+        "2": 56,
+        "3": 39,
+        "4": 11
+      }
+    },
+    {
+      "district": "YD-XL2-05-D04",
+      "people": 335,
+      "households": 184,
+      "bySize": {
+        "1": 82,
+        "2": 64,
+        "3": 27,
+        "4": 11
+      }
+    },
+    {
+      "district": "YD-YJ-01-D01",
+      "people": 14926,
+      "households": 7871,
+      "bySize": {
+        "1": 3201,
+        "2": 2716,
+        "3": 1523,
+        "4": 431
+      }
+    },
+    {
+      "district": "YD-YJ-01-D02",
+      "people": 1167,
+      "households": 612,
+      "bySize": {
+        "1": 264,
+        "2": 181,
+        "3": 127,
+        "4": 40
+      }
+    },
+    {
+      "district": "YD-YJ-01-D03",
+      "people": 1895,
+      "households": 988,
+      "bySize": {
+        "1": 393,
+        "2": 336,
+        "3": 206,
+        "4": 53
+      }
+    },
+    {
+      "district": "YD-YJ-01-D04",
+      "people": 777,
+      "households": 405,
+      "bySize": {
+        "1": 171,
+        "2": 130,
+        "3": 70,
+        "4": 34
+      }
+    },
+    {
+      "district": "YD-YJ-01-D05",
+      "people": 617,
+      "households": 321,
+      "bySize": {
+        "1": 133,
+        "2": 104,
+        "3": 60,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-YJ-01-D06",
+      "people": 1018,
+      "households": 546,
+      "bySize": {
+        "1": 231,
+        "2": 181,
+        "3": 111,
+        "4": 23
+      }
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "people": 4424,
+      "households": 2333,
+      "bySize": {
+        "1": 974,
+        "2": 777,
+        "3": 432,
+        "4": 150
+      }
+    },
+    {
+      "district": "YD-YJ-02-D02",
+      "people": 823,
+      "households": 435,
+      "bySize": {
+        "1": 189,
+        "2": 132,
+        "3": 86,
+        "4": 28
+      }
+    },
+    {
+      "district": "YD-YJ-02-D03",
+      "people": 890,
+      "households": 472,
+      "bySize": {
+        "1": 195,
+        "2": 160,
+        "3": 93,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-YJ-02-D04",
+      "people": 984,
+      "households": 511,
+      "bySize": {
+        "1": 183,
+        "2": 208,
+        "3": 95,
+        "4": 25
+      }
+    },
+    {
+      "district": "YD-YJ-02-D05",
+      "people": 559,
+      "households": 306,
+      "bySize": {
+        "1": 139,
+        "2": 95,
+        "3": 58,
+        "4": 14
+      }
+    },
+    {
+      "district": "YD-YJ-03-D01",
+      "people": 1768,
+      "households": 949,
+      "bySize": {
+        "1": 401,
+        "2": 322,
+        "3": 181,
+        "4": 45
+      }
+    },
+    {
+      "district": "YD-YJ-03-D02",
+      "people": 891,
+      "households": 457,
+      "bySize": {
+        "1": 181,
+        "2": 152,
+        "3": 90,
+        "4": 34
+      }
+    },
+    {
+      "district": "YD-YJ-03-D03",
+      "people": 636,
+      "households": 343,
+      "bySize": {
+        "1": 145,
+        "2": 118,
+        "3": 65,
+        "4": 15
+      }
+    },
+    {
+      "district": "YD-YJ-03-D04",
+      "people": 415,
+      "households": 215,
+      "bySize": {
+        "1": 82,
+        "2": 73,
+        "3": 53,
+        "4": 7
+      }
+    },
+    {
+      "district": "YD-YJ-03-D05",
+      "people": 610,
+      "households": 315,
+      "bySize": {
+        "1": 126,
+        "2": 102,
+        "3": 68,
+        "4": 19
+      }
+    },
+    {
+      "district": "YD-YJ-04-D01",
+      "people": 1975,
+      "households": 1050,
+      "bySize": {
+        "1": 437,
+        "2": 355,
+        "3": 204,
+        "4": 54
+      }
+    },
+    {
+      "district": "YD-YJ-04-D02",
+      "people": 592,
+      "households": 306,
+      "bySize": {
+        "1": 118,
+        "2": 107,
+        "3": 64,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-YJ-04-D03",
+      "people": 554,
+      "households": 285,
+      "bySize": {
+        "1": 106,
+        "2": 101,
+        "3": 66,
+        "4": 12
+      }
+    },
+    {
+      "district": "YD-YJ-04-D04",
+      "people": 479,
+      "households": 246,
+      "bySize": {
+        "1": 96,
+        "2": 85,
+        "3": 47,
+        "4": 18
+      }
+    },
+    {
+      "district": "YD-YJ-05-D01",
+      "people": 500,
+      "households": 253,
+      "bySize": {
+        "1": 91,
+        "2": 96,
+        "3": 47,
+        "4": 19
+      }
+    },
+    {
+      "district": "YD-YJ-05-D02",
+      "people": 303,
+      "households": 155,
+      "bySize": {
+        "1": 64,
+        "2": 42,
+        "3": 41,
+        "4": 8
+      }
+    },
+    {
+      "district": "YD-YJ-05-D03",
+      "people": 354,
+      "households": 181,
+      "bySize": {
+        "1": 69,
+        "2": 64,
+        "3": 35,
+        "4": 13
+      }
+    },
+    {
+      "district": "YD-YJ-05-D04",
+      "people": 283,
+      "households": 146,
+      "bySize": {
+        "1": 61,
+        "2": 43,
+        "3": 32,
+        "4": 10
+      }
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "people": 11668,
+      "households": 6226,
+      "bySize": {
+        "1": 2622,
+        "2": 2083,
+        "3": 1204,
+        "4": 317
+      }
+    },
+    {
+      "district": "YD-YL-01-D02",
+      "people": 1448,
+      "households": 765,
+      "bySize": {
+        "1": 321,
+        "2": 256,
+        "3": 137,
+        "4": 51
+      }
+    },
+    {
+      "district": "YD-YL-01-D03",
+      "people": 1129,
+      "households": 610,
+      "bySize": {
+        "1": 275,
+        "2": 183,
+        "3": 120,
+        "4": 32
+      }
+    },
+    {
+      "district": "YD-YL-01-D04",
+      "people": 1258,
+      "households": 655,
+      "bySize": {
+        "1": 269,
+        "2": 209,
+        "3": 137,
+        "4": 40
+      }
+    },
+    {
+      "district": "YD-YL-01-D05",
+      "people": 832,
+      "households": 440,
+      "bySize": {
+        "1": 188,
+        "2": 136,
+        "3": 92,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-YL-01-D06",
+      "people": 1665,
+      "households": 885,
+      "bySize": {
+        "1": 369,
+        "2": 303,
+        "3": 162,
+        "4": 51
+      }
+    },
+    {
+      "district": "YD-YL-02-D01",
+      "people": 4406,
+      "households": 2301,
+      "bySize": {
+        "1": 923,
+        "2": 792,
+        "3": 445,
+        "4": 141
+      }
+    },
+    {
+      "district": "YD-YL-02-D02",
+      "people": 884,
+      "households": 472,
+      "bySize": {
+        "1": 205,
+        "2": 148,
+        "3": 93,
+        "4": 26
+      }
+    },
+    {
+      "district": "YD-YL-02-D03",
+      "people": 617,
+      "households": 330,
+      "bySize": {
+        "1": 128,
+        "2": 129,
+        "3": 61,
+        "4": 12
+      }
+    },
+    {
+      "district": "YD-YL-02-D04",
+      "people": 507,
+      "households": 265,
+      "bySize": {
+        "1": 116,
+        "2": 74,
+        "3": 57,
+        "4": 18
+      }
+    },
+    {
+      "district": "YD-YL-02-D05",
+      "people": 546,
+      "households": 291,
+      "bySize": {
+        "1": 114,
+        "2": 112,
+        "3": 52,
+        "4": 13
+      }
+    },
+    {
+      "district": "YD-YL-03-D01",
+      "people": 2225,
+      "households": 1157,
+      "bySize": {
+        "1": 465,
+        "2": 385,
+        "3": 238,
+        "4": 69
+      }
+    },
+    {
+      "district": "YD-YL-03-D02",
+      "people": 568,
+      "households": 302,
+      "bySize": {
+        "1": 130,
+        "2": 102,
+        "3": 46,
+        "4": 24
+      }
+    },
+    {
+      "district": "YD-YL-03-D03",
+      "people": 506,
+      "households": 252,
+      "bySize": {
+        "1": 95,
+        "2": 82,
+        "3": 53,
+        "4": 22
+      }
+    },
+    {
+      "district": "YD-YL-03-D04",
+      "people": 386,
+      "households": 218,
+      "bySize": {
+        "1": 102,
+        "2": 73,
+        "3": 34,
+        "4": 9
+      }
+    },
+    {
+      "district": "YD-YL-03-D05",
+      "people": 395,
+      "households": 202,
+      "bySize": {
+        "1": 78,
+        "2": 69,
+        "3": 41,
+        "4": 14
+      }
+    },
+    {
+      "district": "YD-YL-04-D01",
+      "people": 1527,
+      "households": 797,
+      "bySize": {
+        "1": 336,
+        "2": 247,
+        "3": 159,
+        "4": 55
+      }
+    },
+    {
+      "district": "YD-YL-04-D02",
+      "people": 683,
+      "households": 362,
+      "bySize": {
+        "1": 148,
+        "2": 124,
+        "3": 73,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-YL-04-D03",
+      "people": 590,
+      "households": 298,
+      "bySize": {
+        "1": 102,
+        "2": 117,
+        "3": 62,
+        "4": 17
+      }
+    },
+    {
+      "district": "YD-YL-04-D04",
+      "people": 560,
+      "households": 303,
+      "bySize": {
+        "1": 132,
+        "2": 96,
+        "3": 64,
+        "4": 11
+      }
+    },
+    {
+      "district": "YD-YL-05-D01",
+      "people": 388,
+      "households": 209,
+      "bySize": {
+        "1": 93,
+        "2": 69,
+        "3": 31,
+        "4": 16
+      }
+    },
+    {
+      "district": "YD-YL-05-D02",
+      "people": 323,
+      "households": 165,
+      "bySize": {
+        "1": 65,
+        "2": 53,
+        "3": 36,
+        "4": 11
+      }
+    },
+    {
+      "district": "YD-YL-05-D03",
+      "people": 254,
+      "households": 141,
+      "bySize": {
+        "1": 65,
+        "2": 46,
+        "3": 23,
+        "4": 7
+      }
+    },
+    {
+      "district": "YD-YL-05-D04",
+      "people": 235,
+      "households": 122,
+      "bySize": {
+        "1": 53,
+        "2": 35,
+        "3": 24,
+        "4": 10
+      }
+    }
+  ],
+  "actualResidenceAssigned": false,
+  "formalHousingRights": null,
+  "sourceHouseholdsAreHistorical": true,
+  "addedPopulation": 0,
+  "writes": 0
+}
