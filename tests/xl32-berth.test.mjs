@@ -31,3 +31,16 @@ test('reserve the merge before entering, leave a committed vehicle free to exit'
  reserveCampusTurn(boxes,[{...northwest,merge:false}],truck,hull,{...hull,x:2500});
  assert.equal(boxes.length,1);
 });
+test('north and south queues wait outside the east-station crossing, leaving the exit open',()=>{
+ const east={x:1000,y:2000,campusEast:true,crossGuard:true};
+ for(const [d,x,y] of [[1,764,1600],[-1,836,2400]]){
+  const boxes=[],car={route:'v9339/1/'+d,axis:1,d};
+  const body={x,y,halfLength:55,level:'surface'};
+  reserveCampusTurn(boxes,[east],car,body,body);
+  assert.equal(boxes.length,1);
+  const [box]=boxes;
+  assert.equal(box.y-d*box.halfWidth-east.y,d===1?-220:260);
+  reserveCampusTurn(boxes,[east],car,body,{...body,y:east.y});
+  assert.equal(boxes.length,1);
+ }
+});

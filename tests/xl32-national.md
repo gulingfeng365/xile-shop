@@ -36,7 +36,10 @@
 ## 交接验证
 
 - 25 城 600 个有向站点对均通过隔离行程接口，逐段检查 3,049 段。定时模式另核验每段发车、抵达时间，含 306 次跨线重新检票。测试通过推进隔离行车时钟覆盖边界，未在正式服运行。
-- 公交旧版扩测中出现西北站 180、280、333、478、661、692 班以及东站 263、451 班冲突。修订后逐一复测通过。西北站提前 19 秒保护合流，宽车只在首次准入时调整横向位置，沿用车身、行人和信号检查。东站在到站前 16 秒开始保护北行冲突区，既有车辆仍可驶离。
+- 公交最初对两站各扫 800 个班次，结合迭代复测汇总 21 个冲突，最终逐项复跑 21 项通过。西北站提前 19 秒保护合流，宽车仅在首次准入时调整横向位置，保留车身、行人和信号检查。东站到站前 16 秒开始保护南北入口，让车头停在路口外，避免挡住横向出口。进入路口的车辆仍可离开。不同轮次使用了不同候选补丁，不能据此断言最终版本所有 1,600 个场景都已重跑。另有西北站第 2 班误用东站刹车断言，已更正并复跑首批 200 个场景。
+- 最终基础回归 366 项中 365 项通过、0 项失败。仅旧图地块置换在全国图跳过，旧图单独跑过铁路用地测试 3 项，全部通过。扩展线专项及构建测试 15 项通过。校园默认 9 个门区场景另行实测，未放宽碰撞或停站判定。
+- 扩展路网定时长测连续 7,620 秒（2 小时 7 分），每个方向完整运行两趟，共 12 趟、116 个区间、1,362 次读回。逐站校验重复提交、乘客行程和余额。基础线即时模式另测 7,700 秒，完成 12 趟、116 段、1,522 次读回，结束时最后一次乘坐仍在途中。两组并行运行，时长不可相加。全程使用沙箱账户，未在主站扣款。
+- 长测初版曾在读请求返回时跨过到站时刻，脚本误发新上车请求，被服务端拒绝。已改为按请求采样时间判断，再次读取直到确认到站。定时矩阵早期复用同一角色连乘全部线路时触发生命状态保护，改为每个站点对创建独立测试环境，未更改角色规则。
 - 浏览器验证范围为第一条贯通线 G901 全程和 G902 中途下车，使用本机隔离检票口。定时模式、另外两条线路和换乘时间由自动化覆盖。候选版本不代表正式服已经开通。
 
 ## 复现
@@ -55,6 +58,8 @@ node tests/xl32-bank.qa.mjs
 node tests/xl32-cab-resume.test.mjs
 node tests/xl32-berth.test.mjs
 node tools/city2d-campus-federal-bus.test.mjs
+XL32_CONFLICTS=1 node --test-name-pattern='reported conflict' tools/city2d-campus-federal-bus.test.mjs
+env -u CITY_NATIONAL node tools/city2d-rail-reserve.test.mjs
 node tools/city2d-transit-platform.test.mjs
 cd "$wide"
 node tests/xl32-national.qa.mjs
@@ -70,7 +75,7 @@ cmp xl32-current-survey.js site/city2d-rail-survey.js
 可选长测在对应副本运行。时长参数按真实秒数计算，完成时允许最后一次测试仍在途中。以下每个命令只操作临时沙箱。
 
 ```sh
-node tests/xl32-rail-soak.mjs 1200 --network --timetable
+node tests/xl32-rail-soak.mjs 7620 --network --timetable
 XL32_FIRST_CYCLE=1 XL32_CAMPUS_CYCLES=100 node --test-name-pattern='keeps the door' tools/city2d-campus-federal-bus.test.mjs
 ```
 

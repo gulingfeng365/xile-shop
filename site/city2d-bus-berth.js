@@ -15,10 +15,19 @@ export function reserveCampusTurn(keepClear,berths,wanted,body,previous){
   }
   return;
  }
- if(wanted.axis!==1||wanted.d!==1||!/^v[0-9]/.test(wanted.route))return;
+ if(wanted.axis!==1||!/^v[0-9]/.test(wanted.route))return;
  const b=previous??body;
  for(const q of berths){
-  if(!q.campusEast||!q.turn||Math.abs(b.x-q.x+236)>=100)continue;
+  if(!q.campusEast)continue;
+  // Keep the front bumper outside the signal box while westbound
+  // traffic clears. Admission is one-way: never trap an exiting car.
+  const south=wanted.d===1;
+  if(q.crossGuard&&Math.abs(b.x-q.x+(south?236:164))<100){
+   const stop=q.y+(south?-220:260);
+   if(!previous||(stop-b.y)*wanted.d>b.halfLength)
+    keepClear.push({signalProbe:null,x:q.x-200,y:stop+6*wanted.d,c:1,s:0,halfLength:160,halfWidth:6,level:'surface'});
+  }
+  if(!south||!q.turn||Math.abs(b.x-q.x+236)>=100)continue;
   if(previous&&b.y+b.halfLength>=q.y-190)continue;
   keepClear.push({signalProbe:null,x:q.x-236,y:q.y-40,c:1,s:0,halfLength:100,halfWidth:150,level:'surface'});
  }

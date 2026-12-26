@@ -168,11 +168,9 @@
     // The bus sweeps across the eastbound lane before joining the
     // northbound lane. Hold only approaching bumpers outside that turn.
     for(const q of berths){
--    if(!q.campusEast||!q.turn||wantedBody.level!=='surface')continue;
-+    if(!q.campusEast||!(q.turn||q.northGuard)||wantedBody.level!=='surface')continue;
+     if(!q.campusEast||!q.turn||wantedBody.level!=='surface')continue;
      const b=entry?.body??wantedBody;
--    const east=wanted.axis===0&&wanted.d===1&&/^h[0-9]/.test(key)&&Math.abs(b.y-q.y-112)<34;
-+    const east=q.turn&&wanted.axis===0&&wanted.d===1&&/^h[0-9]/.test(key)&&Math.abs(b.y-q.y-112)<34;
+     const east=wanted.axis===0&&wanted.d===1&&/^h[0-9]/.test(key)&&Math.abs(b.y-q.y-112)<34;
      const north=wanted.axis===1&&wanted.d===-1&&/^v[0-9]/.test(key)&&Math.abs(b.x-q.x+164)<34;
      if(east&&(!entry||b.x+b.halfLength<q.x-320)||north&&(!entry||b.y-b.halfLength>q.y+148))
       keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
@@ -421,7 +419,7 @@
   // nextArrival returns its input during dwell. Probe three seconds back
   // to cover the rear of the bus as it clears the first intersection.
   const prior=phase-3000;
-+ east.northGuard=east.arriving&&arrival-phase<=16000;
++ east.crossGuard=east.arriving&&arrival-phase<=16000;
   east.turn=east.arriving&&arrival-phase<=3000||
    prior>=0&&campusFederalValidation.nextArrival(world,prior,campusFederalBus.key,stop.name)===prior;
  }
