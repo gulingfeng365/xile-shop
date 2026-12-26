@@ -1,0 +1,18 @@
+# Bounded formal identity materialization candidate (R617/R618)
+
+**Not a production migration or campaign authorization.** No new public route, binding or real data write. Existing 25M range admission is not permission to create every wide individual row. The candidate consumes a separately approved persisted identity-materialization campaign and a trusted server-owned live approval callback, then uses the existing signed C38/private batch source, canonical generated CID, real alias and existing D1 admission proof/member transactions. No domain employment/residence/household/life or attendance proofs are issued. Genuine existing state is not overwritten.
+
+## Actual isolated evidence
+
+- Native Workerd D1 with actual full old+append lifecycle schema/guards, independent synthetic Ed25519 C38 allocation and append owner approval, exact historical catalog, full actual 296-district geometry, current C38 corrected partial-index runtime SHA69baedc8... (actual production #881 candidate), generated runtime eeb1f09f... (admission path).
+- 3 × 64 processed identities, 191 batch-created, 1 already materialized under the original owner. 192 aliases/members, 195 admission/event proofs, 3 genuine synthetic-domain fixture life/household/appointment events preserved, 3 checkpoints. 191 new members still unknown life/household/job. No population increase; 25M invariant.
+- Duplicate and response loss exact checkpoint replay; overlap and campaign revocation-in-flight rolled back all alias/proof/member mutations. Source mismatch and explicit unapproved scope fail closed. First debug run correctly rejected an incorrectly matched proof-consumption string; corrected SQL checks existing trigger's exact `admit:${registration_request}` prefix. Final native 1/1 PASS, 66.979s including full signed fixture setup.
+- Measured chunk latencies 2037ms, 1767ms, 1121ms (includes existing and response-loss case); 191 new / 4.925s = ~139.6k new/h *local isolated*; 192 processed = 140.4k/h local, **not 2M/h and not production**.
+- D1 fixture file size 6,885,376 -> 7,352,320 bytes inclusive of wider identity/proof/index rows and 3 test events. Increment ~2.43KiB per member at this sample (page granularity, not exact per-row or production extrapolation). At 25M this is roughly 60.8 GB, beyond one 10GB D1 DB. Cloudflare current D1 platform limits: https://developers.cloudflare.com/d1/platform/limits/ . Keep 25M compact, sparse verified state; do not bulk materialize 25M wide rows.
+
+## Production prerequisites (all separate approval)
+
+1. Review candidate additive schema (3 tables, one index, 8 triggers) and actual current schema/backup. No replacement of existing guards.
+2. Define independently signed, exact owner-approved campaign receipt, manifest/root/allocation/range/tranche, district, inclusive ordinal bounds, max64 per chunk, expiry/revocation and protected internal invocation. No production campaign issuer exists in this candidate; `readApprovedScope` must be a trusted owner-only callback that verifies the actual current approval and exact DB scope, not input-derived.
+3. Only if explicitly approved, actual first one-district max64 pilot with read-before/after aggregate, preserve old IDs/rights/world and no invented jobs/families/life. Verify each exact checkpoint and observed physical storage cost, then decide whether more actual writes are warranted.
+4. For 2M/h or 25M authoritative individual resolution, retain compact approved range/bitmap plus exact source lookup and sparse per-person domain facts. Legitimate actual household/occupation/residence facts must pass the respective authority/domain proof and transaction, never created from historical model or an identity checkpoint. 
