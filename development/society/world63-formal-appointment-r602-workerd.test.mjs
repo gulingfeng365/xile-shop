@@ -70,3 +70,31 @@ test('actual Workerd current proof cannot bypass changed firm body or missing se
  await f.run("UPDATE society_entities SET body=? WHERE kind='firms' AND entity_id=?",f.firmBody,f.firmKey);
  await f.run('DELETE FROM world63_formal_job_choice_receipts WHERE request_id=?',f.selected);const noSelection=await runAtomic(f);assert.equal(noSelection.ok,false);assert.equal(await appointmentCount(f),0);assert.equal(await proofCount(f),1);t.diagnostic(JSON.stringify({storedCurrentProofCannotBypassFirm:true,selectionRequired:true,appointmentRows:0}))
 });
+
+test('actual Workerd selected stable identity/alias scope CAS and atomic appointment',async t=>{
+ const f=await fixture(t),shape=JSON.parse(readFileSync(new URL('./evidence/selected-stable-r607-actual-ddl.json',import.meta.url),'utf8')),approval='fixture-approved',plan='a'.repeat(64),manifest='b'.repeat(64),district=f.m.baselineDistrict;
+ const approvalDDL=readFileSync(new URL('./world63-pop-formal-generated-admission-candidate.sql',import.meta.url),'utf8').match(/CREATE TABLE IF NOT EXISTS society_pop_generated_approvals\([\s\S]*?\n\);/)[0];await f.run(approvalDDL);
+ for(const name of ['society_pop_generated_policy','society_pop_generated_ranges','world63_c38_allocation_manifest','world63_c38_alias_index','world63_c38_allocation_revocations'])await f.run(shape.find(x=>x.name===name).sql);
+ await f.run('INSERT INTO society_pop_generated_approvals VALUES(?,?,?,?,?,?,?,?,?)',epochId,epochAt,approval,'fixture',version-2,'{}',plan,'c'.repeat(64),1);
+ await f.run('INSERT INTO society_pop_generated_policy VALUES(?,?,?,?,?,?,?,?,?)',epochId,epochAt,approval,'fixture',version-2,'{}',plan,600000,0);
+ await f.run('INSERT INTO society_pop_generated_ranges VALUES(?,?,?,?,?,?)',epochId,epochAt,district,1,100,JSON.stringify([[1,100]]));
+ await f.run('INSERT INTO world63_c38_allocation_manifest VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',manifest,epochId,epochAt,'fixture-manifest-approval','fixture',version-2,'fixture-key','d'.repeat(64),'e'.repeat(128),plan,'f'.repeat(64),'1'.repeat(64),'{}','{}','{}',1);
+ await f.run('INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?,?)',manifest,'PN000000046',46,f.m.registeredCid,46,1,district);
+ f.c.selectedIdentityArgs=[district,epochId,epochAt,ordinal,f.m.registeredCid,f.m.overlayRevision,f.stateHash,approval,plan,manifest];
+ await f.run("INSERT INTO society_entities VALUES('npcs','2010',?,?)",version,JSON.stringify({coverUntil:0}));f.c.selectedMapArgs=['2010',null,null,'$.routines.civic-2010',null,0];
+ const old=await seedOldProof(f,version-1);await f.run('UPDATE society_world SET version=? WHERE singleton=1',version+1);f.c.h.version=version+1;
+ // Revocation, current first-range membership and concrete identity collision
+ // must deny despite immutable choice and a newer legitimate world version.
+ await f.run('INSERT INTO world63_c38_allocation_revocations VALUES(?,?,?,?,?)',manifest,'fixture-revocation','fixture','fixture test',2);
+ assert.equal((await runAtomic(f)).ok,false);assert.equal(await appointmentCount(f),0);assert.equal(await proofCount(f),1);
+ await f.run('DELETE FROM world63_c38_allocation_revocations');
+ await f.run('UPDATE society_pop_generated_ranges SET ranges_json=?',JSON.stringify([[1,45],[47,100]]));
+ assert.equal((await runAtomic(f)).ok,false);assert.equal(await appointmentCount(f),0);assert.equal(await proofCount(f),1);
+ await f.run('UPDATE society_pop_generated_ranges SET ranges_json=?',JSON.stringify([[1,100]]));
+ await f.run("INSERT INTO society_entities VALUES('people','fixture-collision',?,?)",version,JSON.stringify({cid:f.m.registeredCid}));
+ assert.equal((await runAtomic(f)).ok,false);assert.equal(await appointmentCount(f),0);assert.equal(await proofCount(f),1);
+ await f.run("DELETE FROM society_entities WHERE kind='people' AND entity_id='fixture-collision'");
+ await f.run("UPDATE society_world SET body=json_set(body,'$.works',json_object('changed',1)) WHERE singleton=1");assert.equal((await runAtomic(f)).ok,false);assert.equal(await appointmentCount(f),0);assert.equal(await proofCount(f),1);await f.run("UPDATE society_world SET body=json_remove(body,'$.works') WHERE singleton=1");
+ assert.equal((await runAtomic(f)).ok,true);assert.equal(await appointmentCount(f),1);assert.equal(await proofCount(f),2);assert.equal((await f.get('SELECT consumed_request FROM society_pop_authority_proofs WHERE proof_id=?',old.proofId)).consumed_request,null);
+ t.diagnostic(JSON.stringify({actualWorkerdStableSelected:true,advancedVersionUsed:true,revokedManifestDenied:true,actualRangeChangeDenied:true,cidCollisionDenied:true,mapChangedDenied:true,actualAppointment:1,oldProofUnconsumed:true,productionWrites:0}))
+});

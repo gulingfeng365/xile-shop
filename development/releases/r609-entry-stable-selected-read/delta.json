@@ -1,0 +1,185 @@
+{
+  "baseWorker": "62457fda-00bd-4ffe-9092-648563e30392",
+  "baseDeployment": "f54a3669-d40f-412d-8069-55ba6435fe07",
+  "baseGit": "878a4dc615b77cf09f15aaae1274be5a6f6df742",
+  "baseSha": "91ccc56ebd9180c8bad8b3fbea71d518f02cdab5d49cbbd740ee67e7ef426f18",
+  "candidateSha": "91ccc56ebd9180c8bad8b3fbea71d518f02cdab5d49cbbd740ee67e7ef426f18",
+  "edits": [],
+  "originalModules": [
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "bytes": 55221,
+      "sha": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "bytes": 282914,
+      "sha": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc"
+    },
+    {
+      "name": "pop-formal-income-runtime.mjs",
+      "bytes": 374889,
+      "sha": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "bytes": 18898,
+      "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "bytes": 1234410,
+      "sha": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "bytes": 1189214,
+      "sha": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-append-scene-runtime.mjs",
+      "bytes": 7373,
+      "sha": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "bytes": 111708,
+      "sha": "a1724a3936370a7c1dd77691fadd0b141da1ff6012de37142bd5533b85e44f8e"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "bytes": 1163255,
+      "sha": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee"
+    },
+    {
+      "name": "pop-formal-workforce-capacity-runtime.mjs",
+      "bytes": 33121,
+      "sha": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "bytes": 1355787,
+      "sha": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "worker.js",
+      "bytes": 4514149,
+      "sha": "91ccc56ebd9180c8bad8b3fbea71d518f02cdab5d49cbbd740ee67e7ef426f18"
+    },
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "bytes": 53755,
+      "sha": "43fd052bef35d45b556bc0ce95f271fca3769e7e016b84467df8a2e023238c41"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "bytes": 967072,
+      "sha": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "bytes": 309099,
+      "sha": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "world63-initial-housing-runtime.mjs",
+      "bytes": 1347197,
+      "sha": "1e6b189fae097374ee8a9ea4bd7ec7e855527d10c5bc9855d822aa54151d639b"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "bytes": 49548,
+      "sha": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f"
+    },
+    {
+      "name": "pop-formal-physical-worksites-runtime.mjs",
+      "bytes": 12281,
+      "sha": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "bytes": 967904,
+      "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "bytes": 923069,
+      "sha": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "bytes": 1288467,
+      "sha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "bytes": 1340193,
+      "sha": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "bytes": 972035,
+      "sha": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "bytes": 127545,
+      "sha": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906"
+    }
+  ],
+  "bindingCount": 64,
+  "replacementModules": [
+    {
+      "name": "pop-formal-entry-employer-runtime.mjs",
+      "oldSha256": "43fd052bef35d45b556bc0ce95f271fca3769e7e016b84467df8a2e023238c41",
+      "sha256": "801fb2a19cbbd775980331f94aa64c6a287253f0d4769244577dada12dbb5a9b",
+      "rawBytes": 58128,
+      "gzipBytes": 18044,
+      "gzipSha256": "72265b9c9ba6b45f8ae8e1765412b4e775c49ab882cd73c3b09ac2c00efdba68",
+      "parts": [
+        {
+          "path": "development/releases/r609-entry-stable-selected-read/entry-runtime-part-0.b64",
+          "base64Chars": 24000
+        },
+        {
+          "path": "development/releases/r609-entry-stable-selected-read/entry-runtime-part-1.b64",
+          "base64Chars": 60
+        }
+      ]
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "oldSha256": "a1724a3936370a7c1dd77691fadd0b141da1ff6012de37142bd5533b85e44f8e",
+      "sha256": "cec532900ac51b88e570e229eb06f4724fa7e0420fe40d2905b2c45dde63b91d",
+      "rawBytes": 115010,
+      "gzipBytes": 26377,
+      "gzipSha256": "20538c9b87cef1b6678e6007b7dece1f8efb402853f927b9e472bb5efb64c038",
+      "parts": [
+        {
+          "path": "development/releases/r609-entry-stable-selected-read/generated-runtime-part-0.b64",
+          "base64Chars": 24000
+        },
+        {
+          "path": "development/releases/r609-entry-stable-selected-read/generated-runtime-part-1.b64",
+          "base64Chars": 11172
+        }
+      ]
+    }
+  ],
+  "newBindings": [],
+  "newRoutes": [],
+  "ddl": [],
+  "retainExistingMode": "owner-cleanup-entry-v1",
+  "evidence": {
+    "nativeSignedHTTP": 1,
+    "nativeElapsedMs": 24101.35,
+    "actualWorldTicksDuringBothSelectedAndHistoricalRead": 2,
+    "actualWorkerdD1": 1,
+    "actualWorkerdMs": 7065.47,
+    "atomicManifestRevocationRangeCidMapDenials": true,
+    "oldUnconsumedProofPreserved": true,
+    "productionWrites": 0,
+    "chromium": 0
+  },
+  "nationalSourceCommit": "64ac27076d6a74776e7251a364961216ccc3f246"
+}
