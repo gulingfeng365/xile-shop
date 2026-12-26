@@ -74,13 +74,15 @@ async function employment(nationalDB,c,catalog){
   r.modelYear===c.h.year&&r.sourceRevision===c.revisions.get(districtId)&&r.quoteEpoch===epoch&&
   natural(r.quoteRevision,1)&&c.life.career.groups.some(g=>g.city===city&&g.districtId===districtId)&&
   Array.isArray(r.roles)&&r.roles.length>0&&new Set(r.roles.map(x=>x.sector+':'+x.roleKey)).size===r.roles.length&&
-  r.roles.every(x=>natural(x.sector,0,11)&&key(x.roleKey)&&natural(x.approvedModelDemand)&&
-    natural(x.projectedPlacements,0,x.approvedModelDemand)&&x.confirmedFormalWorkers===null),
+  r.roles.every(x=>natural(x.sector,0,11)&&key(x.roleKey)&&(x.approvedModelDemand===null?x.projectedPlacements===0:natural(x.approvedModelDemand)&&
+    natural(x.projectedPlacements,0,x.approvedModelDemand))&&x.confirmedFormalWorkers===null),
   'employment-not-confirmed');
- const sum=k=>r.roles.reduce((n,x)=>n+x[k],0);
+ const sum=k=>r.roles.reduce((n,x)=>n+(x[k]??0),0);
+ const known=r.roles.filter(x=>x.approvedModelDemand!==null).length;
+ check(known>0,'no-approved-employment-quotes');
  check(natural(sum('approvedModelDemand'))&&sum('projectedPlacements')===r.projectedPlacements,
   'employment-aggregate-conflict');
- return {city,districtId,quoteRevision:r.quoteRevision,quoteEpoch:epoch,approvedModelDemand:sum('approvedModelDemand'),
+ return {city,districtId,quoteRevision:r.quoteRevision,quoteEpoch:epoch,approvedModelDemand:sum('approvedModelDemand'),approvedQuotedRoles:known,unknownDemandRoles:r.roles.length-known,
   projectedPlacements:r.projectedPlacements,limitReached:r.eventsLimitReached===true,paid:0,confirmedFormalWorkers:null};
 }
 
