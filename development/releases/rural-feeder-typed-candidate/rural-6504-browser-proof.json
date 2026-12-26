@@ -1,0 +1,43 @@
+{
+  "candidate": "local-static-6504-manifest-fb4c8cef",
+  "scope": "Isolated prior authorized fixture; actual public assets with newly compact 5122-home rural materialization. Not production QA.",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "door": "road-64473525",
+  "bedPlaces": 4,
+  "rooms": 3,
+  "actualInitialShoulder": [
+    6354476,
+    556852
+  ],
+  "actualEntry": [
+    6354476,
+    556848
+  ],
+  "bedReached": [
+    260,
+    200
+  ],
+  "actualExit": [
+    6354476,
+    556848
+  ],
+  "canvasColors": 77,
+  "canvasPixelSHA256": {
+    "outdoor": "b3e4a620c79c84791691b5c2e98274f32a226da00abc32f9050a39d8f03cb26b",
+    "interior": "28a76e1e37d06f100e88c37b0fcd8674662c4bc448e15949e8193355320dbeba"
+  },
+  "httpErrors": [
+    [
+      "/api/world/world63/society/formal-encounter",
+      404
+    ]
+  ],
+  "javaScriptPageErrors": 0,
+  "unexpectedRequests": 0,
+  "balanceUnchanged": true,
+  "titleUnchanged": true,
+  "productionWrites": 0
+}
