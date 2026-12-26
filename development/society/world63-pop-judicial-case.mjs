@@ -13,7 +13,7 @@ const city=1,sector=2,a=address(city,sector),room=a.id+':1',exit=[420,490];
 const roles={clerk:['local-10631-10692-0',[330,250],4],reviewer:['local-10631-10691-0',[510,250],2],visitor:['local-10631-10693-0',[420,290],null]};
 const types={complete:{match:true,signed:true,revision:1},incomplete:{match:true,signed:false,revision:1},mismatch:{match:false,signed:true,revision:1}};
 const shift=[{startMinute:480,durationMinutes:240}],no=reason=>({ok:false,reason,formal:false});
-const marker="(SELECT count(*) FROM judicial_seed)=1 AND EXISTS(SELECT 1 FROM judicial_seed WHERE realm=? AND mode='isolated-nonplayer') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','trigger','view') AND name NOT IN ('judicial_seed','judicial_head','_cf_METADATA') AND name NOT GLOB 'sqlite_*')";
+const marker="(SELECT count(*) FROM judicial_seed)=1 AND EXISTS(SELECT 1 FROM judicial_seed WHERE realm=? AND mode='isolated-nonplayer') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view','trigger') AND NOT (type='table' AND (name IN ('judicial_seed','judicial_head') OR lower(name) IN ('_cf_metadata','_cf_kv') OR name GLOB 'sqlite_*')))";
 export const judicialSchema='CREATE TABLE judicial_seed(realm TEXT PRIMARY KEY,mode TEXT NOT NULL); CREATE TABLE judicial_head(realm TEXT PRIMARY KEY REFERENCES judicial_seed(realm),rev INTEGER NOT NULL CHECK(rev>=0),body TEXT NOT NULL CHECK(json_valid(body)));';
 function makeActor(map,role){
  const [localId,goal,job]=roles[role],e=readLocalResidentEvidence({city,localId});
