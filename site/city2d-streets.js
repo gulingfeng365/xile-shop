@@ -347,6 +347,12 @@ export function boulevardSideZebraY(road,side){
 export function boulevardZebraOffset(tile){
  return 86+(tile.avenue?.tram&&tile.network?.spine?localLane:0)
 }
+// Both the artist and the collision pass stop the raised section at
+// the edge of the crossing. The rails themselves continue at grade.
+export function boulevardDivider(tile){
+ const throat=tile.network?.spine?2*localLane:localLane;
+ return {gap:Math.max(throat,boulevardZebraOffset(tile)+10),half:tile.avenue.tram?74:8};
+}
 export function pedestrianRoadPlace(tile,x,y){
  if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
  const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
@@ -682,6 +688,21 @@ export function roadCenter(tile,v){
  if(!bend)return 420;
  const q=Math.max(0,Math.min(1,v/(tile.dy+145),(560+tile.dy-v)/195));
  return 420+bend*q*q*(3-2*q)
+}
+
+// A tram boulevard replaces the district painter. Its cross street,
+// stripes, signals and camera feet stay at x=420 even on a plot with a
+// bend. Use only when the existing surveyed bus path fails clearance.
+export function busApproachX(tile,v){
+ return national&&tile.avenue?.tram?420:roadCenter(tile,v);
+}
+
+// At the centre of a tram crossing the full-size bus needs the outer
+// traffic lane for its swept front corner to stay outside the platform.
+// Keep the existing row reference for local roads and non-tram turns.
+export function busTurnLaneY(tile,streetY,direction){
+ return national&&tile?.avenue?.tram?tile.y+rail.mid+direction*rail.outer:
+  streetY+direction*localLane/2;
 }
 // Bay coordinates drive striping, parking assistance and the driving envelope.
 // Registered street pickups reserve a 44-unit-wide marked bay.

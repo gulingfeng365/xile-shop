@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {national} from '../site/city2d-grid.js';
 import {openRoadView,streetReplay} from '../site/city2d-road-view.js';
-import {roadVehicleFootprint} from '../site/city2d-traffic.js';
+import {createRoadClearance,drawTraffic,roadVehicleFootprint} from '../site/city2d-traffic.js';
 import {streetLightPoints} from '../site/city2d-streets.js';
 import {beamFootprint} from '../site/city2d-vehicle-lights.js';
 import {fleet} from '../site/city2d-fleet.js';
@@ -35,6 +35,26 @@ function recorder(){
  const ctx=new Proxy(pen,{get:(o,k)=>k in o?o[k]:()=>{}});
  return {ctx,beams,lamps,pools,signals,colors,reset(){for(const a of [beams,lamps,pools,signals,colors])a.length=0}}
 }
+
+test('a near approach starts one courtesy message on the first actual braking hold',()=>{
+ const clear=createRoadClearance(),text=[],{ctx:c}=recorder();
+ c.fillText=message=>text.push(message);
+ const row=x=>({x,y:125,angle:0,shape:'sedan',color:'#317865',route:'eastbound'});
+ const foot={x:200,y:125,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:'zebra'};
+ drawTraffic(c,clear([{...row(145),brake:true}],[foot],0),0);
+ assert.ok(!text.includes('您先过'));
+ drawTraffic(c,clear([row(180)],[foot],50),50);
+ // The finite approach still has room at 50 ms. The bumper reaches
+ // the pedestrian on the next frame, and the courtesy window starts there.
+ assert.ok(!text.includes('您先过'));
+ const held=clear([row(180)],[foot],100);
+ assert.ok(held[0].brake&&held[0].x<150);
+ drawTraffic(c,held,100);
+ assert.equal(text.filter(s=>s==='您先过').length,1);
+ drawTraffic(c,clear([row(195)],[foot],2300),2300);
+ drawTraffic(c,clear([row(205)],[],2350),2350);
+ assert.equal(text.filter(s=>s==='您先过').length,1);
+});
 
 function fixture(t){
  const nodes=[],jobs=new Map(),listeners=new Set(),canvases=[];
