@@ -43,7 +43,7 @@ test('server-only formal motion context uses real world, no presence row or clie
  const uid='scene-fixture-owner',cid='fixture-authenticated-owner-cid',processedMs=epochAt+day;
  native.prepare('INSERT INTO society_entities VALUES(?,?,?,?)').run('people',uid,1,JSON.stringify({cid,generation:1}));
  assert.equal(native.prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('society_presence','society_outfits')").get().n,0);
- const rt=createFormalLocalSceneRuntime();assert.equal(rt.formalMotionContextAuthority,C);const env={XILE_DB:db},world=midnight+8*3600000;
+ const rt=createFormalLocalSceneRuntime();assert.equal(rt.formalMotionContextAuthority,C);assert.equal(rt.blocker,blocker);assert.equal(rt.pedestrianRoadPlace,pedestrianRoadPlace);assert.ok(typeof rt.footGait==='function');const env={XILE_DB:db},world=midnight+8*3600000;
  const auth=worldMs=>({ok:true,uid,clock:{worldMs,paused:false},world:{version:worldVersion,processedMs}});
  assert.equal(await rt.readFormalMotionContext(env,uid,auth(world),Symbol()),null);
  assert.equal(await rt.readFormalMotionContext(env,'not-owner',auth(world),C),null);

@@ -7,6 +7,7 @@ import {expand} from '../../site/city2d-roam.js';
 import {across,deep,north} from '../../site/city2d-grid.js';
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {footGait} from '../../site/city2d-journey-guide.js';
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
@@ -184,8 +185,9 @@ export async function readInitialSceneCandidate(env,context,{ordinal,observer}={
  if(!N(ordinal)||ordinal<1)return null;
  return (await listInitialSceneCandidates(env,context,{observer},capability)).find(v=>v.ordinal===ordinal)??null;
 }
+export {blocker,pedestrianRoadPlace,footGait};
 export function createFormalLocalSceneRuntime(){
- return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate});
+ return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate,blocker,pedestrianRoadPlace,footGait});
 }
 
 export async function readAuthorizedFormalLocalScene(env,user,authority,url){
