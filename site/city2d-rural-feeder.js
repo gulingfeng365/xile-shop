@@ -52,7 +52,7 @@ export function validateCertifiedRuralFeeder(world,spec,proof,pointWithin){
  // Repeat only the actually used path and ensure current map topology still
  // supports it. No "road" flag from client, public receipt or stale proposal.
  if(proof.path.length>3200)return false;
- const designLength=spec.path.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-spec.path[i][0],p[1]-spec.path[i][1]),0);if(!(designLength>0&&designLength<=10.1))return false;
+ const designLength=spec.path.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-spec.path[i][0],p[1]-spec.path[i][1]),0);const townChain=spec.routeMethod==="verified-town-chain-v1"&&typeof spec.viaTown==="string"&&/^YD-[A-Z0-9-]+\/town\/[0-9]+$/.test(spec.viaTown);if(!(designLength>0&&designLength<=(townChain?30.1:10.1)))return false;
  const seen=new Set(),first=dim(spec.path[0].map(x=>x*pixelsPerKm));
  for(let j=0;j<proof.path.length;j++){
   const p=proof.path[j],prev=proof.path[j-1];if(!p||!Array.isArray(p.ij)||p.ij.length!==2||!p.ij.every(Number.isSafeInteger)||!finite(p.point)||p.key!==blockKey(...p.ij)||seen.has(p.key)||p.point.some((v,k)=>v!==mid(...p.ij)[k])||!inCorridor(project(...p.point),spec.path)||!j&&p.ij.some((v,k)=>v!==first[k])||j&&Math.abs(p.ij[0]-prev.ij[0])+Math.abs(p.ij[1]-prev.ij[1])!==1)return false;
