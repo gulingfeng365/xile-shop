@@ -25,7 +25,7 @@
   "targetBytes": 4188707,
   "addedModule": {
     "name": "pop-formal-legacy-runtime.mjs",
-    "sha": "771b871faf050e9b62d289cb212e143e4fc694fffed804c27df62a18742e3d3e"
+    "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
   },
   "schemaSha": "d0f3f9624837b29e424c3fb04c884205560f1f7fffdc16d6d53aec2b233f9ce0",
   "changedAssets": [
@@ -104,5 +104,9 @@
   "deltaEncodedChars": 354164,
   "exactNativeCandidateTested": false,
   "sourceTestsPassed": 30,
-  "composerFixtureTested": true
+  "composerFixtureTested": true,
+  "runtimeHtmlOwnerSignedTested": true,
+  "sourceHtmlAffectedRerun": 11,
+  "sourcePriorCombinedTests": 30,
+  "runtimeUpdate": "owner-only HTML GET no default writes; same exact path POST; no registry CID in browser"
 }
