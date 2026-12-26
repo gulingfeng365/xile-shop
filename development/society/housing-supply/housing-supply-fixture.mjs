@@ -39,3 +39,14 @@ export function fixture(){
  const changes=()=>db.prepare('SELECT total_changes() n').get().n;
  return {db,put,person,env,binding,request,changes};
 }
+
+export function seedApprovedFullScope(f){
+ const p=catalog.fullScope;
+ f.db.prepare('UPDATE world63_c38_allocation_manifest SET manifest_id=?').run(p.manifestId);
+ f.db.prepare('INSERT INTO society_pop_append_tranche_scope VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(p.trancheId,'national-initial-world.formal.v2',1000000,'all-complement',catalog.planningRangeHash,p.oldRangeHash,catalog.planningAllocationHash,p.manifestId,p.sourceCatalogHash,p.sourceBitmapRoot,p.bitmapRoot,24400000,25000000);
+ f.db.prepare('INSERT INTO society_pop_append_tranche_activations VALUES(?,?,?,?)').run(p.trancheId,'national-initial-world.formal.v2',1000000,'fixture-approval');
+ f.db.prepare('INSERT INTO society_pop_append_tranche_approvals VALUES(?,?)').run('fixture-approval',p.trancheId);
+ const ins=f.db.prepare('INSERT INTO society_pop_append_tranche_shards VALUES(?,?,?,?,?)');let cursor=1;
+ for(const city of catalog.cities)for(const [d,total,h,first,fh] of city.fullPlanningDistricts){ins.run(p.trancheId,d,cursor,cursor+total-1,total-first);cursor+=total}
+ assert.equal(cursor,25000001);
+}
