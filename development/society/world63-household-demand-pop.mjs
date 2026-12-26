@@ -5,6 +5,7 @@ import {cities} from '../../site/city2d-jobs.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {isWeekendAt} from '../../site/city2d-settlement-population.js';
 import {occupationCapacityPlan,populationGroup} from './world63-occupation-roster.mjs';
+import {planCareerTransition} from './world63-career-mobility.mjs';
 import {populationLifecycleScope,createPopulationLifecycle,approvedLifecycleEvidence} from './world63-occupation-lifecycle.mjs';
 import {categories,planHouseholdBaskets,householdDemandScope,natural,key} from './world63-household-demand-plan.mjs';
 
@@ -76,12 +77,38 @@ function groupsOf(lifecycle,expectedRevision,profiles){
  return groups;
 }
 
+// An optional incremental notification from the mobility owner. Reproduce
+// the approved move against its *previous* snapshot, then consume only a
+// matching, already adopted full lifecycle revision. Never book a unit,
+// rewrite membership, or move a map resident from the demand side.
+function relocationReport(profiles,current,event,worldMs){
+ const {before,intent,receipt}=event;
+ check(intent?.action==='relocate'&&key(intent.eventId)&&current&&before&&before.epoch===current.epoch&&
+  current.revision===before.revision+1,'stale relocation');
+ groupsOf(before,intent.expectedRevision,profiles);
+ const prior=before.metadata.find(m=>m.cohortId===intent.cohortId);
+ check(prior?.memberKeys===null&&before.metadata.every(m=>m.lastWorldMs<=worldMs),'anonymous relocation required');
+ const transition=planCareerTransition(before.career,intent);
+ const same=(a,b)=>a===b||!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)&&
+  Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k]));
+ check(transition.ok&&transition.receipt.reason==='relocation'&&same(receipt,transition.receipt)&&
+  same(transition.next,current.career),'unconfirmed relocation');
+ const next=current.metadata.find(m=>m.cohortId===intent.cohortId);
+ check(next&&next.membershipRevision===prior.membershipRevision+1&&next.lastWorldMs>=prior.lastWorldMs&&
+  next.clockRevision>=prior.clockRevision&&same(next,{...prior,cohortRevision:receipt.cohortRevision,
+   membershipRevision:next.membershipRevision,lastWorldMs:next.lastWorldMs,clockRevision:next.clockRevision})&&
+  same(before.metadata.filter(m=>m!==prior),current.metadata.filter(m=>m!==next)),'changed relocation membership');
+ const from=before.career.cohorts.find(c=>c.id===intent.cohortId);
+ return {fromDistrict:from.districtId,toDistrict:receipt.districtId,people:receipt.count,revision:current.revision};
+}
+
 export function compileHouseholdDemand(settlements){
  const profiles=profilesOf(settlements);
- return function project({worldMs,lifecycle=null,expectedRevision=null,markets=[]}={}){
+ return function project({worldMs,lifecycle=null,expectedRevision=null,markets=[],relocation=null}={}){
   check(natural(worldMs,0,8640000000000000-86400000),'invalid world time');
   const groups=groupsOf(lifecycle,expectedRevision,profiles),byDistrict=new Map(),supply=new Set();
   check(!lifecycle||lifecycle.metadata.every(m=>m.lastWorldMs<=worldMs),'future cohort observation');
+  const moved=relocation&&relocationReport(profiles,lifecycle,relocation,worldMs);
   // Each physical stock pool is observed at only one district. The caller
   // has to partition mobile or shared capacity before using this projection.
   for(const m of markets){
@@ -123,7 +150,7 @@ export function compileHouseholdDemand(settlements){
     spend:result.spend,totals:result.totals,supply:result.supply});
   }
   return {scope:householdDemandScope,source:mark,projectionOnly:true,formal:false,
-   revision:expectedRevision,epoch:lifecycle?.epoch??null,worldMs,day:localDay(worldMs),weekend,
+   ...(moved?{relocation:moved}:{}),revision:expectedRevision,epoch:lifecycle?.epoch??null,worldMs,day:localDay(worldMs),weekend,
    population:groups.reduce((n,g)=>n+g.population,0),cities:cityIds.size,districts,
    employed,unclassified,modeledHouseholds:households,budgetedHouseholds,
    basketGroups:bands,totals,spend,createdIdentities:0,bookings:0,sceneEntities:0};

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {planCareerTransition} from './world63-career-mobility.mjs';
+import {approvedLifecycleEvidence,createPopulationLifecycle} from './world63-occupation-lifecycle.mjs';
 import {compileHouseholdDemand} from './world63-household-demand-pop.mjs';
 import {prepareD1PopulationBatchSeed,approvedPopulationLifecycleD1Bootstrap} from './world63-occupation-lifecycle-d1.mjs';
 const settlements=JSON.parse(readFileSync(new URL('../../design/world/settlements.json',import.meta.url)));
@@ -31,22 +33,41 @@ test('model uses national settlement and occupation inputs once, never registers
   allocated:planned.totals.food.allocated,modeledHouseholds:planned.modeledHouseholds,bookings:planned.bookings}));
 });
 
-test('use the actual shared lifecycle seed and replace both districts at one migration revision',async()=>{
+test('adopt a housing-approved move once through the actual mobility owner, across both districts and a reload',async()=>{
  const {seed}=await prepareD1PopulationBatchSeed(approvedPopulationLifecycleD1Bootstrap);
- const projectSeed=(lifecycle,expectedRevision=lifecycle.revision)=>project({worldMs:weekend,lifecycle,expectedRevision});
- const base=projectSeed(seed);
- assert.equal(base.unclassified,25000000-base.employed-2);
- const moved=structuredClone(seed);moved.revision++;moved.career.revision++;
- const [a,b]=moved.career.groups;
- for(const [g,n] of [[a,-200],[b,200]]){
-  g.population+=n;g.counts.unclassified+=n;g.pinned.unclassified+=n;g.revision++;
- }
- const q=projectSeed(moved);
+ const projectSeed=(lifecycle,relocation=null,expectedRevision=lifecycle.revision)=>project({worldMs:weekend,lifecycle,expectedRevision,relocation});
+ const census=projectSeed(seed);
+ assert.equal(census.unclassified,25000000-census.employed-2);
+ const [a,b]=seed.career.groups,n=200,city=b.city,districtId=b.districtId;
+ // Classify one anonymous synthetic group from the existing residual.
+ a.counts.unclassified-=n;a.pinned.unclassified-=n;a.counts.unemployed+=n;
+ a.housingVacancies=0;b.housingVacancies=n-1;
+ const cohort={...seed.career.cohorts[1],id:'household-move',city:a.city,districtId:a.districtId,
+  count:n,status:'unemployed',age:32,relocation:{city,districtId,approved:true,revision:1}};
+ seed.career.cohorts.push(cohort);
+ seed.metadata.push({...seed.metadata[1],cohortId:cohort.id,count:n,ageAnchor:32,membershipKey:'approved-anonymous-group'});
+ const intent={action:'relocate',cohortId:cohort.id,cohortRevision:1,expectedRevision:0,eventId:'qa-move',epoch:seed.epoch,city,districtId};
+ assert.equal(planCareerTransition(seed.career,intent).reason,'relocation-not-authorized');
+ b.housingVacancies=n;
+ const base=projectSeed(seed),planned=planCareerTransition(seed.career,intent);
+ assert.ok(planned.ok,planned.reason);
+ const metadata=structuredClone(seed.metadata),changed=metadata.at(-1);
+ changed.membershipRevision++;changed.cohortRevision++;changed.lastWorldMs=weekend;
+ const result=createPopulationLifecycle(planned.next,metadata,approvedLifecycleEvidence);assert.ok(result.ok,result.reason);
+ const moved=result.state,event={before:seed,intent,receipt:planned.receipt};
+ const q=projectSeed(moved,event);
+ assert.deepEqual(q.relocation,{fromDistrict:a.districtId,toDistrict:b.districtId,people:n,revision:1});
  assert.equal(q.population,base.population);assert.equal(q.employed,base.employed);
- for(const n of [0,1])assert.equal(q.districts[n].totals.food.needed,moved.career.groups[n].population);
+ assert.equal(q.districts[0].totals.food.needed,base.districts[0].population-n);
+ assert.equal(q.districts[1].totals.food.needed,base.districts[1].population+n);
  assert.equal(q.totals.food.needed,25000000);
- assert.throws(()=>projectSeed(moved,0),/stale/);
- b.population++;b.counts.unclassified++;b.pinned.unclassified++;
+ assert.deepEqual(projectSeed(JSON.parse(JSON.stringify(moved)),event),q);
+ assert.equal(planCareerTransition(moved.career,intent).reason,'stale-world');
+ assert.throws(()=>projectSeed(moved,{...event,receipt:{...event.receipt,count:n+1}}),/unconfirmed/);
+ assert.throws(()=>projectSeed(moved,event,0),/stale/);
+ moved.metadata.at(-1).membershipRevision--;
+ assert.throws(()=>projectSeed(moved,event),/membership/);
+ const g=moved.career.groups[1];g.population++;g.counts.unclassified++;g.pinned.unclassified++;
  assert.throws(()=>projectSeed(moved),/population not conserved/);
  assert.throws(()=>projectSeed({...seed,formal:true}),/foreign/);
 });
