@@ -2,11 +2,11 @@
 // map never supplies coordinates or target CIDs to the server. All displayed
 // positions come from the authoritative owner receipt; only tested role sees it.
 const endpoint='/api/world/world63/society/formal-encounter';
-const requestOptions={credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}};
+const requestOptions={credentials:'same-origin',mode:'same-origin',redirect:'manual',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}};
 const labels={north:'北 ↑',south:'南 ↓',west:'西 ←',east:'东 →'};
 const S=x=>typeof x==='string'&&x.length>0,point=x=>Array.isArray(x)&&x.length===2&&x.every(Number.isSafeInteger);
-export function installFormalEncounterUI({host,scope,canEnter,paint,request=fetch}){
- const doc=host.ownerDocument,el=(tag,t)=>{const e=doc.createElement(tag);if(t)e.textContent=t;return e};
+export function installFormalEncounterUI({host,scope,canEnter,paint,request=globalThis.fetch.bind(globalThis)}){
+ const doc=host.ownerDocument,absoluteEndpoint=new URL(endpoint,doc.location.origin),el=(tag,t)=>{const e=doc.createElement(tag);if(t)e.textContent=t;return e};
  const entry=el('button','正式登记居民互动');entry.type='button';entry.hidden=true;host.append(entry);
  const dialog=el('dialog');dialog.setAttribute('aria-label','正式登记居民互动');dialog.style.cssText='width:min(94vw,620px);max-height:92dvh;box-sizing:border-box;padding:12px;overflow:auto;';
  const title=el('h2','正式登记居民互动'),note=el('p','本次为已授权正式角色：从明确验收起点开始，由服务器逐步移动。模型居民只能在合法场景中明确落地后真实接近；普通地图浏览不写人口状态。');
@@ -36,11 +36,11 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=fetc
  // interaction controls. Anonymous/other accounts remain hidden. The coarse
  // diagnostic attribute records transport result without identity or response.
  async function load(){
-  try{const r=await request(endpoint,{...requestOptions,method:'GET'});const v=await r.json().catch(()=>null);
+  try{const r=await request(absoluteEndpoint.href,{...requestOptions,method:'GET'});if(r.type==='opaqueredirect'||r.status>=300&&r.status<400)return {status:'redirect-refused',value:null,authorized:false};const v=await r.json().catch(()=>null);
    if(r.status===200&&v?.ok&&v.scope==='approved-test-only-formal-motion')return {status:'ready',value:v,authorized:true};
    if(r.status===503&&v?.error==='current-motion-scope-unavailable')return {status:v.reason==='runtime-unavailable'?'approved-runtime-unavailable':'approved-current-scope-unavailable',value:null,authorized:true};
    return {status:'http-'+r.status,value:null,authorized:false,transient:r.status>=500}
-  }catch{return {status:'transport-unavailable',value:null,authorized:false,transient:true}}
+  }catch(e){const name=e?.name??'',message=typeof e?.message==='string'?e.message:'';const kind=name==='AbortError'?'aborted':name==='SecurityError'?'security':/illegal invocation/i.test(message)?'illegal-invocation':/failed to fetch|networkerror|network error|load failed/i.test(message)?'network':name==='TypeError'?'type-error':'other';return {status:'transport-'+kind,value:null,authorized:false,transient:kind==='network'||kind==='aborted'||kind==='other'}}
  }
  function present(result){approved=!!result.value;authorized=result.authorized===true;entry.hidden=!authorized;entry.dataset.formalEncounterProbe=result.status;entry.dataset.formalEncounterReady=approved?'yes':'no';if(!approved){clearHeld();if(authorized)notice.textContent='服务器已确认本账号的专用测试权限，但当前世界、角色或地图状态暂时不可用。请重新核对，尚未执行任何动作。';else if(dialog.open)dialog.close()}render(result.value);}
  async function check(){
@@ -54,7 +54,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=fetc
  async function post(body,retrying=false){
   if(!approved||!dialog.open||doc.hidden||scope()!==checked||busy||pending&&!retrying)return null;busy=true;render();
   try{
-   const r=await request(endpoint,{...requestOptions,method:'POST',headers:{...requestOptions.headers,'Content-Type':'application/json'},body:JSON.stringify(body)}),v=await r.json().catch(()=>null);
+   const r=await request(absoluteEndpoint.href,{...requestOptions,method:'POST',headers:{...requestOptions.headers,'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.type==='opaqueredirect'||r.status>=300&&r.status<400||r.status===0){pending=body;notice.textContent='服务器响应发生重定向或未确认；不会跟随跳转，请重试同一动作。';return null}const v=await r.json().catch(()=>null);
    if(r.status===200||r.status===202){pending=r.status===202?body:null;await refreshState();if(body.op==='greet')notice.textContent=r.status===202?'真实互动已保存，正式状态登记尚待恢复。':v.lifeEventCommitted?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return v}
    if(r.status===401||r.status===403||r.status===404){approved=authorized=false;entry.hidden=true;dialog.close()}
    else {if(r.status>=500)pending=body;else pending=null;notice.textContent=v?.code==='hold-required'?'服务器未补算后台时间；请继续操作，先确认原地位置。':'动作未获确认（'+(v?.code??r.status)+'）。';}
