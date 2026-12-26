@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {seat} from '../../site/city2d-lesson.js';
+import {openHouseholdDemand} from './world63-household-demand-owner.mjs';
+import {approvedHouseholdOwner} from './world63-household-demand-family.mjs';
+import {householdTrial,travel,demandRequest} from './world63-household-demand-fixture.mjs';
+
+test('independently enrolled map student walks to an actual upstairs seat and home, without awarding attendance',async ctx=>{
+ const t=await householdTrial({campus:true,employed:false});ctx.after(t.close);
+ const student=t.h.members[1];
+ const open=()=>openHouseholdDemand({...t,actor:student.actor},approvedHouseholdOwner);
+ const owner=open(),before=await owner.view();
+ assert.ok(before.ok,before.code);assert.equal(before.housing.kind,'registered');
+ assert.equal(before.scheduledActivity,'go-to-school');assert.equal(before.paidIncomeToday,0);
+ const grant=t.h.occupancy;
+ delete t.h.occupancy;
+ assert.equal((await owner.view()).code,'registration-not-occupancy');
+ t.h.occupancy=grant;
+ student.school.schoolId++;
+ assert.equal((await owner.view()).code,'school-changed');
+ student.school.schoolId--;
+ const arrived=await travel(t,owner,'depart');
+ const at=arrived.journey;
+ assert.equal(at.phase,'at-school');assert.equal(at.room,'district-2-5:2');assert.deepEqual([at.x,at.y],seat);
+ assert.equal(at.crossedDoors,3);assert.deepEqual(at.rooms,['road-907218029:1','street','district-2-5:1','district-2-5:2']);
+ const near=await owner.view({room:at.room,x:at.x,y:at.y,radius:100,visibleIds:new Set()});
+ assert.equal(near.scene.id,student.localId);
+ t.elapse(3600000-t.clock.worldMs);
+ const during=await owner.view();
+ assert.equal(during.scheduledActivity,'class');
+ assert.equal((await owner.apply(demandRequest(during,'return'))).code,'not-ready-to-return');
+ t.reopen();const restored=open();assert.deepEqual(await restored.view(),during);
+ t.elapse(4*3600000);
+ const home=await travel(t,restored,'return');
+ assert.equal(home.journey.crossedDoors,6);
+ assert.equal(home.journey.room,'road-907218029:1');assert.equal(home.scene,null);
+ assert.ok(home.journey.walkedMetres>690);
+ assert.equal(home.mealConsumedToday,false);
+ const {state}=await t.read();
+ assert.equal(state.people[student.actor].lesson,undefined);
+ assert.equal(state.people[student.actor].tuitionDay,undefined);
+ assert.equal(t.env.db.prepare('SELECT count(*) n FROM society_receipts WHERE delta!=0').get().n,0);
+ ctx.diagnostic(JSON.stringify({formal:false,room:at.room,doors:home.journey.crossedDoors,
+  walkedMetres:home.journey.walkedMetres,signalWaitMs:home.journey.waitMs,attendanceAwarded:false}));
+});

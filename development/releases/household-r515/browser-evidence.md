@@ -1,0 +1,9 @@
+# Actual local Chromium R515 household test
+
+The earlier missing-system-browser blocker is resolved for **local synthetic tests only** through a temporary packaged Chromium 158.0.8127.0. The original exact compiled R515 candidate 14e65aa216260ed9e162f9bad6756e6085d1173cb08d0a15ad9646aee10d834f and household module b0cd11dfcf9d47a7f530cec027d8118acc86537c8c94ff8de349eef8bcfc9ead remained unchanged.
+
+Actual run exit 0, actualBrowser=true. Mobile touch emulated widths 320 and 390; three full browser document reloads, nine authorized operations, version37→46, four physical door transitions and 784.3500660713402m walked. Initial synthetic wage 12, deposit24→6, inventory10→9, shop cash5958→5976, precisely one 18-coin charge, energy95. Zero page errors, no horizontal overflow, same receipt replay. Ordinary/wrong account and duplicate/foreign query denied; page CSP and actual static module digests verified. Separate native auth fixture aggregate13408/two users unchanged. There is no official site acceptance, no official player data or new remote resource.
+
+Synthetic reference screenshots SHA256: checkout 74e43d984ab916e2bc2bd94ce817d567691b0dc5bb210f5d91e2c8f7237706bd; return 38064954eb4f91f4b1382cd176e05618871706f06cb0ce9cbe10367930f8deaa; completed 63df79d77f9ce3cc643ae2a4ef58c472dcb755f11e8123bdd3a1fb7bd20296cb. Captured entirely in disposable local synthetic environments.
+
+Repeat tools/xl32-g10-household-native.qa.mjs against the exact active main with CITY_NATIONAL=1, XILE_MINIFLARE_LEGACY=1 for installed Miniflare 4, XILE_CHROMIUM pointing to available local headless Chrome, and env-specified compiler/Miniflare/Playwright modules. Omit XILE_HOUSEHOLD_HTTP_ONLY. Official publication still requires separately approved household isolation, dedicated ordinary account, unified release slot and actual official acceptance.

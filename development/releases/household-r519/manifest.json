@@ -1,0 +1,18 @@
+{
+  "source": "51397b7143b03d3e1bbfc361d9e761e0aa7fcc2f0891358e0cc18cd884cd48fb",
+  "target": "e7be6fa852a1209078106e402f2f3a687cdd4f22ab3daa216311879ec73f1db4",
+  "deltaSha256": "854f03c256ba96f31a82c818a0c29059349a516fae72c7db806335982680f1d6",
+  "runtimeSha256": "b0cd11dfcf9d47a7f530cec027d8118acc86537c8c94ff8de349eef8bcfc9ead",
+  "runtimeParts": "development/releases/household-r515/pop-household-pilot-runtime.part{1..4}.txt",
+  "priorSociety": "350d6eecc82c389e989a9f36b4f87685c765a2d7ca2c40ee647f7b5c569b2f88",
+  "unchanged": 185,
+  "changed": {
+    "/city2d-society.js": "4bfbcd13393781366166ad08ed428ea49e832a6b03564dc00b4ecf88018dc307",
+    "/city2d.js": "6aa3702ee9fd0f63cb5b9f37ddd2941dd19266c35adcdb42f93dd34bc7a585c7",
+    "/open-world.html": "0a3a362439b0a43d091ca972086adfec071328c878359def463d814f6d712860"
+  },
+  "added": {
+    "/city2d-household-pilot.js": "13c83c6b107da26e5c76201916b52c439baefad42f9ad9689308adf31a625978"
+  },
+  "status": "synthetic historical evidence only; not approved for production formal data; transfer ordinary household functions to existing real household/asset/transaction APIs"
+}
