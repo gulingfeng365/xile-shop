@@ -2,7 +2,7 @@
 // specifically authorized test scope or a future real arrival owner may start;
 // ordinary account/browser coordinates never authorize this owner.
 import {initializeFormalPlayerMotion,stepFormalPlayerMotion,initializeFormalNpcScene,greetFormalNpc,readFormalScenePosition,readNearbyFormalNpcPositions,readVerifiedFormalObserver,formalMotionEncounterAuthority as A} from './world63-formal-motion-encounter.mjs';
-export const formalEncounterPath='/api/world/world63/formal-encounter';
+export const formalEncounterPath='/api/world/world63/society/formal-encounter';
 const H={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const reply=(body,status=200)=>Response.json(body,{status,headers:H});
 const N=n=>Number.isSafeInteger(n)&&n>=0,S=s=>typeof s==='string'&&s.length>0&&s.length<=128;
