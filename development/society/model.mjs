@@ -729,9 +729,9 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  return delta
 }
 function playerView(person,worldMs){
- const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,offer,...visible}=person;
+ const {leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,privatePoliceService,offer,...visible}=person;
  if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;visible.caravan=car}
- if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
+ if(visible.work?.policeDispatch||visible.work?.policeReturn){const {policeDispatch,policeReturn,...work}=visible.work;visible.work=work}
  visible.sceneCondition=sceneCondition(person,worldMs,true);
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
