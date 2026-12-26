@@ -17,10 +17,10 @@ $('sectors').replaceChildren();for(const s of d.sectors)card($('sectors'),s.labe
 $('budgets').replaceChildren();$('budget-note').textContent=d.quoteAvailable?'获准试点单位共有预算，可负担成本的保守下界；不发工资。':'该地区暂无经核验的预算，不能根据模型空缺虚构发薪能力。';
 for(const u of d.units||[])card($('budgets'),d.sectors[u.sector].label,['可供分配的共享岗位上限 '+fmt(u.sharedApprovedSeats),'保守可用工资预算 '+fmt(u.conservativeWageBudget)+' 联邦币','预计下班次成本 '+fmt(u.projectedNextShiftCost)+' 联邦币','预计余额 '+fmt(u.unallocatedBudget)+' 联邦币']);
 const prev=$('sector').value;$('sector').replaceChildren(...d.sectors.map(s=>option(s.sector,s.label)));if(prev!=='')$('sector').value=prev;roles();}
-async function get(path){const r=await fetch('/occupation-national-demand-pilot/api'+path,{cache:'no-store'}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.reason||d.error||'请求未确认');return d}
+async function get(district=null){const options={cache:'no-store',credentials:'same-origin'};if(district!==null)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({district})});const r=await fetch('/occupation-national-demand-pilot/api',options),d=await r.json();if(!r.ok||!d.ok)throw Error(d.reason||d.error||'请求未确认');return d}
 async function refresh(init=false){const id=++generation;$('refresh').disabled=true;$('status').textContent='正在核对同年、分区和报价版本…';try{
-if(init){const d=await get('');if(id!==generation)return;districts=d.districts;$('district').replaceChildren(...districts.map(x=>option(x.district,x.label+(x.quoteAvailable?'（有报价）':''))));$('district').value=d.defaultDistrict;}
-const selected=$('district').value;if(!selected)throw Error('请先取得地区列表');const d=await get('?district='+encodeURIComponent(selected));if(id===generation)render(d)
+if(init){const d=await get();if(id!==generation)return;districts=d.districts;$('district').replaceChildren(...districts.map(x=>option(x.district,x.label+(x.quoteAvailable?'（有报价）':''))));$('district').value=d.defaultDistrict;}
+const selected=$('district').value;if(!selected)throw Error('请先取得地区列表');const d=await get(selected);if(id===generation)render(d)
 }catch(e){if(id!==generation)return;view=null;$('summary').textContent='';for(const k of ['supply','sectors','budgets','roles'])$(k).replaceChildren();$('budget-note').textContent='';$('role-count').textContent='';$('status').textContent='未能核验数据：'+e.message}
 finally{if(id===generation)$('refresh').disabled=false}}
 $('refresh').onclick=()=>refresh(!districts.length);$('district').onchange=()=>refresh();$('sector').onchange=roles;refresh(true);`;
