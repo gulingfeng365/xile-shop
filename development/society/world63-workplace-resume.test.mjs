@@ -5,6 +5,9 @@ import {towns,counters,address,jobAt} from '../../site/city2d-jobs.js';
 import {blocker,furniture} from '../../site/city2d-geometry.js';
 import {schools} from '../../site/city2d-schools.js';
 import {post} from '../../site/city2d-service.js';
+import {byDoor,districtSites,builds} from '../../site/city2d-development.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {workplaceDoorApproach} from './world63-workplace-door.mjs';
 import {expand} from '../../site/city2d-roam.js';
 import {seat} from '../../site/city2d-lesson.js';
 import {libraryTable,stacks} from '../../site/city2d-reading.js';
@@ -100,4 +103,58 @@ test('client hook refuses double insertion and leaves movement and pose writers 
     assert.equal(source.slice(source.indexOf(start),source.indexOf(end)),
       output.slice(output.indexOf(start),output.indexOf(end)));
   }
+});
+
+test('completed workplaces survive cold reload in both floors with their original street foot',()=>{
+  const setup=development=>{
+    const map=create();
+    map.syncSites(development);
+    return {...options(map),byDoor,builds,development,pedestrianRoadPlace,workplaceDoorApproach};
+  };
+  let checked=0;
+  for(const kind of [1,2,3]){
+    const records=Object.fromEntries(districtSites.map(q=>[q.id,{kind,phase:'open'}]));
+    const from=setup(records),to=setup(records);
+    for(const q of districtSites){
+      const v=workplaceSpace(from.map,q.id),saved=pose(v);
+      assert.equal(v.top,2);
+      for(const floor of [1,2]){
+        const lot=resumeWorkplace({...saved,floor},to);
+        assert.equal(lot?.plotId,q.id);
+        assert.equal(lot.use,builds[kind].use);
+        assert.equal(to.map.venues.get(q.id),lot);
+        checked++;
+      }
+      assert.equal(resumeWorkplace({...saved,floor:3},to),null);
+    }
+  }
+  assert.equal(checked,1512);
+});
+
+test('apartments stay with housing, closed or mismatched premises and road feet are rejected',()=>{
+  const id='road-1046367802',q=byDoor.get(id),development={[id]:{phase:'open',kind:1}};
+  const map=create();
+  map.syncSites(development);
+  const opts={...options(map),byDoor,builds,development,pedestrianRoadPlace,workplaceDoorApproach};
+  const v=workplaceSpace(map,id),saved=pose(v),lot=map.venues.get(id),tile=map.at(q.i*width,originY(q.j));
+  const go=(props,pose)=>resumeWorkplace({...saved,...pose},{...opts,...props});
+  assert.equal(go(),null); // An approach 30 units away is outside the door.
+  [saved.streetX,saved.streetY]=v.entrance.position;
+  assert.equal(go(),lot);
+  assert.equal(go({},{streetY:saved.streetY-4}),lot);
+  assert.equal(go({walkable:(u,v)=>v!==saved.streetY-2},{streetY:saved.streetY-4}),null);
+  assert.equal(go({development:{[id]:{phase:'open',kind:0}}}),undefined);
+  assert.equal(go({development:{}}),null);
+  for(const rec of [{kind:1,phase:'building'},{kind:2,phase:'open'},{kind:1.5,phase:'open'}])
+    assert.equal(go({development:{[id]:rec}}),null);
+  assert.equal(go({pedestrianRoadPlace:()=> 'road'}),null);
+  assert.equal(go({},{streetX:0}),null);
+  assert.equal(go({},{x:1,y:1}),null);
+  assert.equal(go({},{floor:2.5}),null);
+  const moved={...tile,stops:{...tile.stops,[id]:[tile.stops[id][0]+1,...tile.stops[id].slice(1)]}};
+  assert.equal(go({map:{...map,at:()=>moved}}),null);
+  const changed={...lot,closed:true};
+  assert.equal(go({map:{...map,venues:new Map([[id,changed]]),at:()=>({...tile,lots:[changed]})}}),null);
+  map.syncSites({});
+  assert.equal(go(),null);
 });
