@@ -1,6 +1,7 @@
 // Internal operator only. Prepare a new isolated D1 (schemas, verified empty
 // marker, no formal tables, v2 install guard) before calling. Do not expose
 // this bootstrap or input to HTTP. No real player/NPC admissions or wallets.
+import {libraryQualified,libraryRoles} from './world63-pop-library-qualification.mjs';
 import {libraryScope,libraryEmployer,seedLibraryCopy,libraryBootstrap} from './world63-pop-library-ledger.mjs';
 import {multiSceneVersion,readMultiSceneConfig} from './world63-occupation-pilot-scene-v2.mjs';
 import {createPilotSceneOwner} from './world63-occupation-pilot-scene.mjs';
@@ -37,10 +38,10 @@ export async function bootstrapLibraryScene(db,sector,approval){
   group.pinned={...group.counts,unemployed:0};
   const ids=[];
   for(const [i,a] of actors.entries()){
-   const p={source:'synthetic-independent-civil-register',localId:a.localId,proofId:cfg.pilotId+':civil:'+i,proofRevision:1,actorIndex:a.actorIndex,generation:1,city,districtId,homePlotId:homes[i].home.plotId,originDistrictId:null,age:31,education:12,experience:3,minWage:12,certificates:[],preferences:Array.from({length:12},(_,k)=>k===sector?1000:0),employmentStatus:'unemployed'};
+   const p={source:'synthetic-independent-civil-register',localId:a.localId,proofId:cfg.pilotId+':civil:'+i,proofRevision:1,actorIndex:a.actorIndex,generation:1,city,districtId,homePlotId:homes[i].home.plotId,originDistrictId:null,age:31,education:12,experience:3,minWage:12,certificates:[libraryRoles[a.role].certificate],preferences:Array.from({length:12},(_,k)=>k===sector?1000:0),employmentStatus:'unemployed'};
    const reg=await registerApprovedPilotLocalProof(db,cfg,p,approvedPilotIdentityBootstrap);if(!reg.ok)return fail(reg.code);
    const adm=await activatePilotLocalIdentity(db,{...cfg,localId:a.localId,proofId:p.proofId,proofRevision:1,expectedRevision:0,requestId:cfg.pilotId+':admit:'+i});if(!adm.ok)return fail(adm.code);
-   const id=await readPilotLocalIdentity(db,{...cfg,localId:a.localId});if(!id.ok||id.formal!==false)return fail('private-identity-unavailable');ids.push(id);
+   const id=await readPilotLocalIdentity(db,{...cfg,localId:a.localId});if(!id.ok||!libraryQualified(id,a.role))return fail('private-library-qualification-unavailable');ids.push(id);
   }
   const principal='server:'+cfg.pilotId,auth=new Map(),opts={requestedScope:scope,pilotId:cfg.pilotId,epoch:cfg.epoch,plan,serverPrincipal:principal,readAuthority:key=>auth.get(key)},plotId='district-'+city+'-'+sector;
   const init=await initializeD1OccupationPilot(db,{...opts,seed:{...tag,epoch:cfg.epoch,groups:[group],members:ids.map((p,i)=>({...tag,localId:p.localId,cid:p.cid,generation:p.generation,identityRevision:p.revision,wallet:'pilot-wallet:'+i})),wallets:ids.map((_,i)=>({...tag,id:'pilot-wallet:'+i,balance:0})),employers:[{...tag,id:employer,city,districtId,sector,revision:1,capacity:count,open:true,hiring:true,existing:true,institution:'enterprise',funding:{kind:'operating',sourceRef:cfg.pilotId+':isolated-operating-fund',amount:100,isolated:true},roles:actors.map(a=>({key:'base:'+a.slot,capacity:1,verifiedIncumbents:0,wagePerShift:14,currency})),worksite:{city,sector,plotId,floor:1},desk:{source:'mapped-default-service-point',room:plotId+':1',position:[420,250]},shifts:[{startMinute:480,durationMinutes:240}],shiftMs:14400000}]}});
@@ -54,7 +55,7 @@ export async function bootstrapLibraryScene(db,sector,approval){
    auth.set(authorityId,{id:authorityId,scope,epoch:cfg.epoch,kind:'transition',approved:true,intent,eligibilityVerified:true,qualificationVerified:true,assignmentAuthorized:true,materializedInSource:0});
    const placed=await econ.applyTransition({...intent,authorityId,requestId});if(!placed.ok)return fail(placed.reason);
   }
-  const meal=await seedLibraryCopy(db,libraryBootstrap);if(!meal.ok)return fail('meal-order-seed-failed');
+  const copy=await seedLibraryCopy(db,libraryBootstrap);if(!copy.ok)return fail('library-copy-seed-failed');
   return {ok:true,formal:false,synthetic:true,actors:count,commuteRecords:0,attendanceRecords:0,wagesPaid:0};
  }catch{return fail('private-bootstrap-failed')}
 }
