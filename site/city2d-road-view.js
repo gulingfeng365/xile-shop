@@ -1,12 +1,12 @@
-import {boulevard} from './city2d-boulevard.js';
+import {boulevard,trackScene} from './city2d-boulevard.js';
 import {ownershipLabel} from './city2d-vehicle-owner.js';
-import {catalog} from './city2d-catalog.js';
+import {fleet} from './city2d-fleet.js';
 import {region,simulate} from './city2d-region.js';
 import {expand} from './city2d-roam.js';
 import {streetStops} from './city2d-geometry.js';
 import {streetTop,national} from './city2d-grid.js';
 import {installation} from './city2d-junction.js';
-import {signalPhase,streetSurface,junctionLights,pedestrianRoadPlace,streetZebraOffset} from './city2d-streets.js';
+import {signalPhase,streetSurface,junctionLights,pedestrianRoadPlace,streetZebraOffset,streetLightPoints,drawStreetLight} from './city2d-streets.js';
 import {createAmbientMotion} from './city2d-ambient-motion.js';
 import {stationaryRoadOverlap,roadVehicleContact,replayRoadLevel,drawTraffic,createRoadClearance,roadVehicleFootprint,flows,junctionTraffic,ordinaryApproachGuard} from './city2d-traffic.js';
 import {clearDriveHull,sweptDriveGround} from './city2d-drive-ground.js';
@@ -118,10 +118,47 @@ const sample=(i,j)=>w.at(i*840+420,streetTop(j)+280);
   }
   stats.peak=Math.max(stats.peak,occupied);
   for(const [key,p] of last)if(p.inside&&!next.has(key))stats.lost++;
-  yield {tile,n,person,cars:cars.filter(c=>replayRoadLevel(w,c)!=='underpass'),lights,time,elapsed:frame/fps,occupied,stats};
+  yield {tile,tiles,n,person,cars:cars.filter(c=>replayRoadLevel(w,c)!=='underpass'),lights,time,elapsed:frame/fps,occupied,stats};
   last=next;
  }
  return stats
+}
+
+// A junction can be off-centre in its block. The visible ends of the roads
+// and spill from nearby lamps belong to the same nine tiles as the cars.
+function replayBackground(c,{tiles,n},night){
+ c.save();c.translate(420-n.x,340-n.y);
+ c.fillStyle='#839879';c.fillRect(n.x-420,n.y-340,840,680);
+ const posts=[];
+ for(const tile of tiles){
+  const {x,y}=tile,h=560+tile.dy;
+  if(x<n.x+420&&x+840>n.x-420&&y<n.y+340&&y+h>n.y-340){
+   c.save();c.translate(x,y);
+   c.beginPath();c.rect(0,0,840,h);c.clip();
+   if(tile.avenue)boulevard(c,tile,true);else streetSurface(c,tile);
+   c.restore()
+  }
+  for(const p of tile.streetLights??[]){
+   const u=x+p.x,v=y+p.y;
+   if(Math.abs(u-n.x)>420+p.reach||Math.abs(v-n.y)>340+p.reach)continue;
+   posts.push({fixture:p,x:u,y:v})
+  }
+ }
+ if(night){
+  c.fillStyle='#152354a6';c.fillRect(n.x-420,n.y-340,840,680);
+  c.globalCompositeOperation='screen';
+  const glow=([x,y],r,tint)=>{
+   const g=c.createRadialGradient(x,y,4,x,y,r);
+   g.addColorStop(0,tint);g.addColorStop(1,'#ffd36b00');
+   c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+  };
+  for(const {fixture:p,x,y} of posts){
+   const {ground,bulb}=streetLightPoints(p,x,y);
+   glow(ground,p.reach,'#ffdb7594');glow(bulb,33,'#ffdb75cc')
+  }
+ }
+ c.restore();
+ return posts
 }
 
 export function openRoadView(city=0){
@@ -129,8 +166,8 @@ export function openRoadView(city=0){
   const el=document.createElement(tag);el.textContent=text;return el
  };
  const popup=create('dialog'),title=create('h2','路口车流演练'),pick=create('select');
- popup.style.cssText='box-sizing:border-box;width:min(560px,96vw);max-height:94dvh;overflow:auto;padding:14px;background:#112e34;color:#f4f6ea;border:1px solid #699b96;border-radius:18px;font:15px/1.5 system-ui';
- title.style.cssText='font-size:19px;margin:0';
+ popup.style.cssText='box-sizing:border-box;max-width:96vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(10px,2.5vw,14px);background:#112e34;color:#f4f6ea;border:1px solid #699b96;border-radius:18px;font:15px/1.5 system-ui';
+ title.style.cssText='font-size:clamp(17px,5vw,19px);margin:0;flex:1';
  popup.setAttribute('aria-label',title.textContent);
  pick.setAttribute('aria-label','选择演练城市');
  for(const [id,name] of cityNames.entries()){
@@ -148,16 +185,22 @@ export function openRoadView(city=0){
   }
  }
  resetWard();
- const head=create('div'),row=create('div'),canvas=create('canvas'),base=create('canvas');
- head.style.cssText=row.style.cssText='display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap';
+ const top=create('div'),head=create('div'),places=create('div'),bottom=create('div');
+ const row=create('div'),playback=create('div'),options=create('div'),canvas=create('canvas'),base=create('canvas');
+ head.style.cssText=row.style.cssText='display:flex;align-items:center;gap:6px;flex-wrap:wrap';
+ places.style.cssText='display:grid;grid-template-columns:2fr 3fr;gap:6px;margin:8px 0 0';
+ playback.style.cssText=options.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);flex:1 1 250px;gap:6px';
  canvas.width=base.width=840;canvas.height=base.height=680;
- canvas.style.cssText='display:block;position:static;width:100%;height:auto;border-radius:12px;margin:6px 0 10px;pointer-events:none';
- canvas.setAttribute('aria-label','城市道路俯视图');
+ canvas.style.cssText='display:block;inset:auto;width:100%;height:auto;border-radius:12px;pointer-events:none;align-self:start;justify-self:center';
  const ctx=canvas.getContext('2d'),bg=base.getContext('2d');
  const status=create('div'),summary=create('div'),counts=create('div');
  status.style.cssText='color:#abe0ce;font-size:14px;margin-top:7px';
  summary.style.cssText='margin-bottom:10px;font-variant-numeric:tabular-nums';
  const pause=create('button','暂停'),again=create('button','重新演练'),pace=create('button','1×'),close=create('button','返回');
+ const lighting=create('div'),day=create('button','白天'),dusk=create('button','夜间');
+ lighting.setAttribute('role','group');lighting.setAttribute('aria-label','演练光照');
+ lighting.style.cssText='display:flex;gap:2px;padding:2px;background:#081e25;border-radius:12px';
+ lighting.append(day,dusk);
  const switchMode=create('button','加入行人'),walkingInfo=create('div');
  walkingInfo.style.cssText='color:#ffe4a4;font-size:14px;margin:0 0 8px';
  let mixed=false;
@@ -169,16 +212,51 @@ export function openRoadView(city=0){
  report.style.cssText='color:#b6efda;font-size:14px;margin-top:6px';
  details.style.cssText='margin:8px 0;font-size:13px;color:#dcebe1;line-height:1.65';
  details.hidden=true;
- for(const b of [pause,again,pace,close,pick,ward,inspect,fast,switchMode]){
-  b.style.cssText='position:static;width:auto;min-height:40px;padding:7px 12px;background:#dbefe4;color:#153a36;border:0;border-radius:10px;font:600 14px system-ui;cursor:pointer';
+ for(const b of [pause,again,pace,close,pick,ward,inspect,fast,switchMode,day,dusk]){
+  b.style.cssText='position:static;width:auto;min-width:0;min-height:44px;margin:0;padding:6px 8px;background:#dbefe4;color:#153a36;border:0;border-radius:10px;font:600 14px system-ui;cursor:pointer';
   if(b!==pick&&b!==ward)b.type='button'
  }
- close.style.background='#f6d48a';
- const caption=create('p','每个片区选取一处路口，演练 5 分钟。切换模式会重新计时。行人模式模拟一人沿斑马线往返，不含玩家和公交优先调度。快速统计会减少画面刷新，仍逐帧计算。');
+ close.style.background='#29545a';close.style.color='#f4f6ea';
+ day.style.minWidth=dusk.style.minWidth=close.style.minWidth='46px';
+ pause.style.background='#79ffe0';
+ const caption=create('p','每次演练 5 分钟。切换光照只改变画面，加入或移除行人会重新计时。快速统计仍逐帧计算。演练不含玩家和公交优先调度。');
  caption.style.cssText='font-size:13px;color:#acc8c6;margin:10px 0 0';
- ward.style.maxWidth='100%';head.append(title,pick,ward);row.append(pause,pace,fast,again,switchMode,inspect,close);
- popup.append(head,status,progress,canvas,counts,summary,walkingInfo,row,report,details,caption);
+ head.append(title,lighting,close);places.append(pick,ward);
+ playback.append(pause,pace,fast);options.append(again,switchMode,inspect);row.append(playback,options);
+ top.append(head,places,status,progress);
+ bottom.append(counts,summary,walkingInfo,row,report,details,caption);
+ popup.append(top,canvas,bottom);
+ const landscape=globalThis.matchMedia?.('(orientation:landscape) and (min-width:640px) and (max-height:600px)');
+ function layout(){
+  const wide=landscape?.matches;
+  popup.style.width=wide?'min(980px,96vw)':'min(560px,96vw)';
+  popup.style.display=wide?'grid':'block';
+  popup.style.gridTemplateColumns='minmax(0,1fr) minmax(284px,44%)';
+  popup.style.columnGap='12px';
+  canvas.style.gridArea='1 / 1 / span 2';
+  canvas.style.maxWidth=wide?'calc((94dvh - 30px) * 840 / 680)':'100%';
+  canvas.style.position=wide?'sticky':'static';
+  canvas.style.top='0';
+  canvas.style.margin=wide?'0':'6px 0 10px'
+ }
+ layout();
  let raf,timer,run,scene,speed=1,paused=false,then=0,debt=0,quick=false,lastPaint=0;
+ let night=false,posts,shown;
+ function prepareLighting(){
+  day.setAttribute('aria-pressed',String(!night));dusk.setAttribute('aria-pressed',String(night));
+  day.style.background=night?'transparent':'#f6d48a';day.style.color=night?'#c6dad8':'#153a36';
+  dusk.style.background=night?'#b5dbfb':'transparent';dusk.style.color=night?'#153a36':'#c6dad8';
+  canvas.setAttribute('aria-label','城市道路俯视图 · '+(night?'夜间':'白天'));
+  posts=replayBackground(bg,scene,night)
+ }
+ function setNight(value){
+  if(night===value)return;
+  // Fast statistics may be several ticks ahead of the displayed frame.
+  // Repaint only that frame. Never publish partial counters or run a tick.
+  night=value;prepareLighting();drawScene(shown)
+ }
+ day.onclick=()=>setNight(false);
+ dusk.onclick=()=>setNight(true);
  function cancel(){
   cancelAnimationFrame(raf);clearTimeout(timer);
   raf=timer=undefined
@@ -194,13 +272,21 @@ export function openRoadView(city=0){
   pace.disabled=quick||scene.elapsed>=300;
   then=debt=0
  }
- function paint(){
-  const {tile,n,cars,lights,time,elapsed,stats:s}=scene;
+ function drawScene({tile,n,cars,lights,time,person:p}){
   ctx.drawImage(base,0,0);
   ctx.save();ctx.translate(420-n.x,340-n.y);
-  drawTraffic(ctx,cars.filter(c=>Math.abs(c.x-n.x)<610&&Math.abs(c.y-n.y)<530),time);
-  junctionLights(ctx,tile,time,lights);
-  const p=scene.person;
+  // Keep a coach whose nose is outside the frame while its cones still
+  // reach the road. Only the render list is sorted, never the solver's cars.
+  const pad=night?300:190;
+  const actors=cars.filter(c=>Math.abs(c.x-n.x)<420+pad&&Math.abs(c.y-n.y)<340+pad);
+  for(const v of actors.concat(posts).sort((a,b)=>a.y-b.y)){
+   if(v.fixture)drawStreetLight(ctx,v.fixture,v.x,v.y,night);
+   else drawTraffic(ctx,[v],time,{lowBeam:night})
+  }
+  if(n.signal){
+   if(tile.avenue)trackScene(ctx,tile,time,undefined,[],lights);
+   else junctionLights(ctx,tile,time,lights)
+  }
   if(p){
    ctx.save();ctx.translate(p.x,p.y);
    ctx.lineWidth=3;ctx.strokeStyle='#122b34';
@@ -208,9 +294,13 @@ export function openRoadView(city=0){
    ctx.fillStyle=p.walking?'#79ffe0':'#ffda76';ctx.fill();ctx.stroke();
    ctx.fillStyle='#112e34';ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillText('人',0,7);
    ctx.restore();
-   walkingInfo.textContent=(p.walking?'正在过街':'路边等候')+'　完成 '+s.crossed+' 次　人车接触 '+s.contacts+' 次'
   }
-  ctx.restore();
+  ctx.restore()
+ }
+ function paint(){
+  shown=scene;drawScene(shown);
+  const {tile,n,elapsed,stats:s,person:p}=scene;
+  if(p)walkingInfo.textContent=(p.walking?'正在过街':'路边等候')+'　完成 '+s.crossed+' 次　人车接触 '+s.contacts+' 次';
   const stamp=Math.floor(elapsed/60)+'′ '+String(Math.floor(elapsed%60)).padStart(2,'0')+'″';
   progress.value=elapsed;
   if(elapsed===300){
@@ -230,7 +320,8 @@ export function openRoadView(city=0){
   details.replaceChildren(create('strong',visible.length?'当前画面 · 从上到下':'当前画面暂无车辆'));
   for(const v of visible){
    const label=ownershipLabel(v)||'归属待核实';
-   const model=v.bus?'公交车':catalog[v.shape]?.name||'街道车辆';
+   const model=v.bus?(v.mode==='大巴'||v.shape==='v-coach'||v.style==='v-coach'?'大巴':'公交车'):
+    fleet.find(row=>row[4]===(v.shape??v.style))?.[0]||'街道车辆';
    details.append(create('div',model+'　'+label))
   }
  }
@@ -276,11 +367,9 @@ export function openRoadView(city=0){
   switchMode.style.background=mixed?'#79ffe0':'#dbefe4';
   walkingInfo.hidden=available&&!mixed;
   walkingInfo.textContent=available?'':'该路口不支持行人演练，请换有信号灯和地面斑马线的普通路口。';
-  bg.fillStyle='#839879';bg.fillRect(0,0,840,680);
-  bg.save();bg.translate(tile.x-n.x+420,tile.y-n.y+340);if(tile.avenue)boulevard(bg,tile,true);else streetSurface(bg,tile);bg.restore();
   paused=false;mode(false);pause.textContent='暂停';pause.disabled=fast.disabled=false;
   report.textContent='';
-  paint();schedule()
+  prepareLighting();paint();schedule()
  }
  switchMode.onclick=()=>{mixed=!mixed;start()};
  pause.onclick=()=>{
@@ -296,9 +385,11 @@ export function openRoadView(city=0){
  pick.onchange=()=>{resetWard();start()};again.onclick=ward.onchange=start;close.onclick=()=>popup.close();
  popup.onclose=()=>{
   cancel();document.removeEventListener('visibilitychange',visibility);
+  landscape?.removeEventListener('change',layout);
   run?.return();popup.remove()
  };
  document.body.append(popup);popup.showModal();
+ landscape?.addEventListener('change',layout);
  document.addEventListener('visibilitychange',visibility);
  try{start()}catch(err){popup.close();throw err}
 }
