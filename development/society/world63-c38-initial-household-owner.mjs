@@ -28,8 +28,20 @@ export async function closeVerifiedC38Household({bridge,readSource,summary,forma
   for(let i=lo;i<=hi;i++){const r=await source(i);if(!r||r.ordinal!==i||r.profile.householdIndex!==head||r.profile.sourceIndex!==head+i-lo||r.profile.aliveInBaseline!==true||r.profile.cid!==r.uid)return reject('source-member-integrity');
    const p=await bridge.lookup({sourcePn:r.uid},identityBridgeAuthority),back=p&&await bridge.lookup({formalOrdinal:p.formalOrdinal},identityBridgeAuthority);
    if(!p?.admitted||p.manifestId!==summary.manifestId||p.sourceOrdinal!==i||p.sourcePn!==r.uid||p.sourceHouseholdReference!==ref||p.sourceBirthMs!==r.profile.birthMs||p.sourceAliveAtArchive!==true||p.generation!==1||!back||back.formalCid!==p.formalCid||back.sourceOrdinal!==i||back.sourcePn!==r.uid||!K(p.formalCid))return reject('bidirectional-alias-integrity');
-   const adm=await readAdmission({epochId:summary.epochId,epochAt:summary.epochAt,ordinal:p.formalOrdinal}),batch=adm?.admissionSource==='first-batch-range-v1'?'first':adm?.admissionSource==='append-only-tranche-v1'?'append':null,age=ageFromC38Birth(r.profile.birthMs,worldMs);
-   if(!batch||adm.formalRangeAdmitted!==true||adm.registeredCid!==p.formalCid||adm.registeredGeneration!==1||!K(adm.rangeApprovalId)||batch==='append'&&adm.materializationOpen!==true||!N(age)||age>130)return reject('admission-age-integrity');
+   // A successful authoritative C38 lookup has already read and verified
+   // unified admission. For append identities, both independent directions
+   // expose the same current admission proof. Reuse that exact proof rather
+   // than a redundant fourth remote/head read which can race world ticks.
+   // First-range or incomplete proofs still require the original read.
+   let adm=null;
+   if(p.admissionSource==='append-only-tranche-v1'||back.admissionSource==='append-only-tranche-v1'){
+    if(p.admissionSource!=='append-only-tranche-v1'||back.admissionSource!==p.admissionSource||p.materializationOpen!==true||back.materializationOpen!==true||!K(p.rangeApprovalId)||back.rangeApprovalId!==p.rangeApprovalId||p.admitted!==true||back.admitted!==true||back.manifestId!==summary.manifestId||back.formalOrdinal!==p.formalOrdinal||back.generation!==1||back.originDistrict!==p.originDistrict||typeof p.materialized!=='boolean'||back.materialized!==p.materialized)return reject('append-bidirectional-admission-mismatch');
+    adm={admissionSource:p.admissionSource,formalRangeAdmitted:true,registeredCid:back.formalCid,registeredGeneration:back.generation,rangeApprovalId:back.rangeApprovalId,materializationOpen:back.materializationOpen,materialized:back.materialized};
+   }else adm=await readAdmission({epochId:summary.epochId,epochAt:summary.epochAt,ordinal:p.formalOrdinal});
+   const batch=adm?.admissionSource==='first-batch-range-v1'?'first':adm?.admissionSource==='append-only-tranche-v1'?'append':null,age=ageFromC38Birth(r.profile.birthMs,worldMs);
+   if(!adm)return reject('admission-read-unavailable');
+   if(!batch||adm.formalRangeAdmitted!==true||adm.registeredCid!==p.formalCid||adm.registeredGeneration!==1||!K(adm.rangeApprovalId)||batch==='append'&&adm.materializationOpen!==true)return reject('admission-inconsistent');
+   if(!N(age)||age>130)return reject('age-out-of-policy');
    if(district!==null&&(district!==p.originDistrict||cohort!==batch))return reject('household-district-cohort');district=p.originDistrict;cohort=batch;
    members.push({formalOrdinal:p.formalOrdinal,formalCid:p.formalCid,generation:1,sourceOrdinal:i,ageAtInitialWorld:age,rangeApprovalId:adm.rangeApprovalId,materialized:adm.materialized===true});
   }
