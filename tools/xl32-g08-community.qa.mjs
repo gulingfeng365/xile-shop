@@ -1,4 +1,5 @@
 // CITY_NATIONAL=1 XILE_WORKPLACE_MODULE=... node tools/xl32-g08-community.qa.mjs
+import {newCounter,staffCounter} from './xl32-g08-community-counter.qa.mjs';
 // Set XILE_POP_NATIVE_D1_MODULE to repeat against real local D1.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,9 +28,11 @@ async function native(t){
 }
 
 test('same-seat transfer from community reception to original hospital, no return home or duplicate bill',async t=>{
- const x=await communityFixture(t,workplaces,{},engine?await native(t):null);
+ const work=process.env.XILE_G08_RECEPTION_WORK==='1'?newCounter():null;
+ const x=await communityFixture(t,workplaces,{},engine?await native(t):null,work);
+ const desk=await staffCounter(x,workplaces,work);
  const {service,walk,wait,f,one}=x;
- const duty=await walk('reception'),toClinic=await walk('waiting');
+ const duty=desk?desk.trip:await walk('reception'),toClinic=await walk('waiting');
  const queue={op:'queue',requestId:'community_0001'},refer={op:'refer',requestId:'community_0002'};
  const depart={op:'depart',requestId:'community_0003'};
  const tally=async()=>one(`SELECT (SELECT count(*) FROM pop_pilot_community_event) steps,
@@ -39,7 +42,8 @@ test('same-seat transfer from community reception to original hospital, no retur
   (SELECT balance FROM pop_pilot_clinic_patient) balance,(SELECT stock FROM pop_pilot_clinic_unit) stock,
   (SELECT cash FROM pop_pilot_clinic_unit) cash`);
  const start=await tally();
- assert.deepEqual({...start},{steps:0,bills:0,checkins:0,services:0,balance:100,stock:2,cash:0});
+ assert.deepEqual({...start},{steps:0,bills:0,checkins:desk?1:0,services:0,balance:100,stock:2,cash:0});
+ if(desk)await desk.revoke(queue);
  assert.equal((await service().act({...queue,position:[107,244]})).ok,false);
  assert.equal((await service().act(refer)).ok,false);
  const fault=(cmd,mutate)=>service(p=>{mutate(p);return p}).act(cmd);
@@ -76,9 +80,10 @@ test('same-seat transfer from community reception to original hospital, no retur
  assert.equal(reserved.waitingMinutes,10);assert.equal(reserved.referred,true);assert.equal(reserved.released,false);
  assert.equal((await service().act(depart)).ok,false);
  assert.equal((await fault(depart,p=>p.patient.position=[420,490])).ok,false);
- assert.deepEqual({...await tally()},{...start,steps:2});
- const result=await hospitalVisit(x);f.open();
- assert.deepEqual({...await tally()},{steps:3,bills:1,checkins:1,services:1,balance:88,stock:1,cash:12});
+ assert.deepEqual({...await tally()},{...start,steps:2,services:desk?1:0});
+ const result=await hospitalVisit(x,desk);f.open();
+ const payroll=desk?await desk.verify():null;
+ assert.deepEqual({...await tally()},{steps:3,bills:1,checkins:desk?2:1,services:desk?2:1,balance:88,stock:1,cash:12});
  assert.equal(pass(await service().history()).hospitalCharge,12);
  assert.equal((await service(p=>({...p,patientConsent:false})).history()).ok,false);
  if(!engine){
@@ -88,7 +93,7 @@ test('same-seat transfer from community reception to original hospital, no retur
   f.sql.exec('CREATE TABLE old_player_marker(id INTEGER)');
   assert.equal((await service().history()).ok,false);
  }
- console.log(JSON.stringify({native:Boolean(engine),duty,toClinic,hospital:result}));
+ console.log(JSON.stringify({native:Boolean(engine),duty,toClinic,hospital:result,payroll}));
 });
 
 if(!engine)test('an unprovisioned appointment slot cannot issue a number or charge',async t=>{

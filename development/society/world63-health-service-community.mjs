@@ -11,11 +11,17 @@ import {roleCatalogForSector} from '../../site/city2d-occupation-catalog.js';
 export const communityScope=Object.freeze({pilotId:'trial-community-city5',epoch:'synthetic.pop.community.city5.v2',
  mode:'isolated-nonplayer-v1'});
 const {pilotId,epoch}=communityScope;
+export const receptionGuard=`(SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN(
+ 'pop_pilot_reception_check','pop_pilot_reception_move','pop_pilot_reception_seated','pop_pilot_reception_immutable',
+ 'pop_pilot_reception_retain','pop_pilot_reception_present','pop_pilot_reception_service'))=7
+ AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='view' AND name='pop_pilot_work_external_span'
+  AND instr(sql,'community-reception-v1')>0)`;
 const gate=`(SELECT count(*) FROM pop_pilot_meta)=1
  AND EXISTS(SELECT 1 FROM pop_pilot_meta WHERE pilot_id='trial-community-city5'
  AND epoch='synthetic.pop.community.city5.v2' AND mode='isolated-nonplayer-v1')
  AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view')
  AND lower(name) NOT GLOB 'sqlite_*' AND lower(name)!='_cf_metadata' AND NOT ${managedHealthTable}
+ AND NOT (type='table' AND name='pop_pilot_community_counter' AND ${receptionGuard})
  AND lower(name) NOT IN ('pop_pilot_meta','pop_pilot_duty_head','pop_pilot_duty_binding','pop_pilot_duty_receipt',
  'pop_pilot_identity_proofs','pop_pilot_identity_records','pop_pilot_identity_receipts','pop_pilot_identity_attested',
  'pop_pilot_identity_employable','pop_pilot_economy_head','pop_pilot_economy_receipts','pop_pilot_economy_assert',
@@ -27,10 +33,13 @@ const gate=`(SELECT count(*) FROM pop_pilot_meta)=1
  'pop_pilot_community_verify','pop_pilot_community_release','pop_pilot_community_retain','pop_pilot_community_immutable',
  'pop_pilot_community_slot_retain','pop_pilot_community_slot_immutable',
  'pop_pilot_community_bill_retain','pop_pilot_community_bill_immutable'))=8`;
+export {gate as communityMarker};
 const steps=['queue','refer','depart'];
 const key=x=>typeof x==='string'&&/^[a-zA-Z0-9_.:-]{1,140}$/.test(x);
 const requireFact=x=>{if(!x)throw Error('community evidence unavailable')};
 const fail=reason=>({ok:false,formal:false,reason});
+// Intake itself never bills the patient or disburses a wage. Separate
+// payroll records are available only to the authorized work owner.
 const ok=data=>({ok:true,formal:false,communityFee:0,communityWages:0,...data});
 const at=(v,s)=>v?.room===s.room&&v.position?.[0]===s.position[0]&&v.position[1]===s.position[1];
 const present=(v,p,s)=>v?.localId===p.localId&&v.cid===p.cid&&v.generation===p.generation&&at(v,s);
@@ -107,6 +116,7 @@ export function createCommunityIntake({db,map,workplaces,readScene}={}){
     data.doctorAssignment===doctor.assignment&&prior.economy_rev===k.economy_rev);
    const record={guideAssignment:guide.assignment,doctorAssignment:doctor.assignment,shiftStart:guide.shiftStart,
     employeeStation:site.reception.id,patientStation:site.waiting.id,fee:0};
+   if(key(proof.counter))record.counter=proof.counter;
    const journey={map,workplaces,plotId:k.plot_id};
    if(op==='queue'){
     const employee=verifyCommunityArrival({...journey,person:guide,target:'reception',others:[]},proof.guideTrip,head);
@@ -114,9 +124,11 @@ export function createCommunityIntake({db,map,workplaces,readScene}={}){
     requireFact(employee&&arrival&&employee.endMs<=proof.trip.beginMs&&arrival.endMs===k.world_ms&&
      present(proof.patient,patient,site.waiting));
     Object.assign(record,{employee,arrival,formUsed:1});
+    if(record.counter)Object.assign(record,{walkStart:proof.trip.beginMs,walkMotion:proof.trip.motionMs});
    }else if(op==='refer'){
     requireFact(present(proof.patient,patient,site.waiting));
     record.attendance=confirmWait(prior,head,proof.intervals,site,guide,patient,k.permit);
+    if(record.counter)record.intervals=proof.intervals.map(x=>[x.startMs,x.endMs,x.worldVersion,x.sceneRevision]);
     Object.assign(record,{queuedAt:prior.world_ms,arrival:data.arrival,appointmentStart:k.start_ms,placeUsed:1});
    }else{
     requireFact(present(proof.patient,patient,site.waiting)&&present(data.arrival,patient,site.waiting));
