@@ -30,7 +30,10 @@ CREATE TRIGGER pop_pilot_safety_shift_aid_keep BEFORE DELETE ON pop_pilot_safety
 
 -- Normal shift or district APIs cannot skip the agreement, real call intake,
 -- two distinct on-site signers, staff reserve, handover or withdrawal.
-CREATE TRIGGER pop_pilot_safety_shift_aid_gate BEFORE UPDATE ON pop_pilot_safety_shifts BEGIN
+CREATE TRIGGER pop_pilot_safety_shift_aid_gate BEFORE UPDATE ON pop_pilot_safety_shifts
+ WHEN coalesce(json_extract(OLD.body,'$.combined.phase'),'aid')='aid'
+   OR NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='pop_pilot_safety_shift_command_gate')
+ BEGIN
   SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM pop_pilot_safety_shift_aid WHERE epoch=OLD.epoch)
     OR NEW.op IN ('call-property','call-hazard')
     OR (NEW.op='start-patrol' AND (json_extract(OLD.body,'$.patrolCount')<>0

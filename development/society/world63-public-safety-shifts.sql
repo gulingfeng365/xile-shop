@@ -28,8 +28,11 @@ CREATE TRIGGER pop_pilot_safety_shift_step AFTER UPDATE ON pop_pilot_safety_shif
       AND c.employer_id='pilot:trial-shifts-city1:police' AND c.version='private-pop-scene-multirole-v2'
       AND c.capacity=4)
     THEN RAISE(ABORT,'missing independent shift authority') END;
-  SELECT CASE WHEN NEW.op NOT IN ('reporter-walk','call-help','call-property','call-hazard') AND
-    NOT EXISTS(SELECT 1 FROM pop_pilot_duty_receipt r
+  SELECT CASE WHEN NEW.op NOT IN ('reporter-walk','call-help','call-property','call-hazard')
+    AND NOT (NEW.op IN ('command-visit','command-home') AND NEW.actor_index IS NULL
+      AND coalesce(json_extract(OLD.body,'$.combined.phase'),'') IN ('visit','home')
+      AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='pop_pilot_safety_shift_command_gate'))
+    AND NOT EXISTS(SELECT 1 FROM pop_pilot_duty_receipt r
       JOIN pop_pilot_duty_binding b USING(epoch_id,actor_index,cid,generation,assignment_id,
         assignment_rev,employer_id,employer_rev,role_key)
       JOIN pop_pilot_identity_attested i ON i.epoch=b.epoch_id AND i.local_id=b.actor_id AND i.cid=b.cid
@@ -37,7 +40,11 @@ CREATE TRIGGER pop_pilot_safety_shift_step AFTER UPDATE ON pop_pilot_safety_shif
       JOIN pop_pilot_duty_head h ON h.epoch_id=b.epoch_id
       WHERE r.epoch_id=NEW.epoch AND r.kind='checkin' AND r.request_id=NEW.attendance_id
         AND r.actor_index=NEW.actor_index AND r.performed_at<=h.world_ms
-        AND b.employer_id='pilot:trial-shifts-city1:police' AND b.origin='authorized-local-placement'
+        AND b.origin='authorized-local-placement'
+        AND (b.employer_id='pilot:trial-shifts-city1:police'
+          OR (NEW.op LIKE 'command-%' AND json_extract(OLD.body,'$.combined.phase') IN ('local','field')
+            AND b.employer_id IN ('pilot:trial-shifts-city1:support','pilot:trial-shifts-city1:fire')
+            AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='pop_pilot_safety_shift_command_gate')))
         AND CASE WHEN NEW.op IN ('release-watch','walk-home') THEN r.shift_start+14400000<=h.world_ms
           ELSE r.shift_start+14400000>h.world_ms AND r.shift_start+14400000>=h.world_ms+NEW.elapsed END)
     THEN RAISE(ABORT,'missing shift attendance') END;

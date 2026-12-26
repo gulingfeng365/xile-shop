@@ -9,14 +9,14 @@ import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {buildShiftRuntime, initializeShiftTestStore} from './xl32-g07-shift-runtime.mjs';
 const {Miniflare} = await import(process.env.MINIFLARE_PACKAGE ?? 'miniflare');
-const mutualAid = process.env.SAFETY_AID === '1';
-const runtime = await buildShiftRuntime({mutualAid}), provision = await buildShiftRuntime({operator:true,mutualAid});
+const command = process.env.SAFETY_COMMAND === '1', mutualAid = command || process.env.SAFETY_AID === '1';
+const runtime = await buildShiftRuntime({mutualAid,command}), provision = await buildShiftRuntime({operator:true,mutualAid,command});
 const panel = readFileSync(new URL('../development/society/world63-public-safety-shift-panel.mjs',import.meta.url),'utf8');
-const suffix = mutualAid ? 'aid' : 'shifts';
+const suffix = command ? 'command' : mutualAid ? 'aid' : 'shifts';
 const endpoint = '/api/world/world63/pop-safety-' + suffix;
 const script = `import {mountShiftPanel} from './panel.mjs';
-if (document.body.dataset.authorized === '1') mountShiftPanel(document.querySelector('main'),{admitted:true,mutualAid:${mutualAid}});`;
-const fixture = `import {${mutualAid ? 'protectedAid as protectedOwner,aidPage as shiftPage' : 'protectedOwner,shiftPage'}} from './runtime.mjs';
+if (document.body.dataset.authorized === '1') mountShiftPanel(document.querySelector('main'),{admitted:true,command:${command},mutualAid:${mutualAid}});`;
+const fixture = `import {${command ? 'protectedCommand as protectedOwner,commandPage as shiftPage' : mutualAid ? 'protectedAid as protectedOwner,aidPage as shiftPage' : 'protectedOwner,shiftPage'}} from './runtime.mjs';
 const uid = r => r.headers.get('cookie')==='fixture=allowed'?'synthetic-operator':'ordinary';
 const guard = protectedOwner({authorize:uid});
 const js = s => new Response(s, {headers:{'Content-Type':'text/javascript;charset=utf-8'}});
@@ -53,16 +53,24 @@ try {
     env[mode+'RULE'] = text('single-entrance-mutual-aid-v1');
     env.POP_SAFETY_SHIFTS_DB = d1();
   }
+  if (command) {
+    env[mode+'VERSION'] = text('isolated-command-v1');
+    env.POP_SAFETY_AID_DB = d1();
+    env.POP_SAFETY_FIELD_DB = d1();
+  }
   mf = new Miniflare({host:'127.0.0.1', port:0, telemetry:{enabled:false}, workers:[{config:{
     name:'isolated-safety-shifts', compatibilityDate:'2025-04-01', env, manifest:{mainModule:'fixture.mjs',
       modules:{'fixture.mjs':esm(fixture),'runtime.mjs':esm(runtime.code)}}}}]});
   const db = await mf.getD1Database(binding), origin = new URL(await mf.ready).origin;
-  const canaries = await Promise.all(['XILE_DB','POP_SAFETY_PILOT_DB',...(mutualAid ? ['POP_SAFETY_SHIFTS_DB'] : [])].map(k => mf.getD1Database(k)));
+  const canaries = await Promise.all(['XILE_DB','POP_SAFETY_PILOT_DB',...(mutualAid ? ['POP_SAFETY_SHIFTS_DB'] : []),
+    ...(command ? ['POP_SAFETY_AID_DB','POP_SAFETY_FIELD_DB'] : [])].map(k => mf.getD1Database(k)));
   for (const x of canaries) await x.batch([x.prepare('CREATE TABLE canary(n INTEGER)'), x.prepare('INSERT INTO canary VALUES(7)')]);
-  await initializeShiftTestStore(db,{mutualAid});
-  const started = await boot(db,{...scope,approved:true,proofId:'local-isolated-synthetic-fixture'});
+  await initializeShiftTestStore(db,{mutualAid,command});
+  const started = command ?
+    await (await import(pathToFileURL(seed))).bootCommand(db,(await import('./xl32-g07-command-store.mjs')).commandApproval()) :
+    await boot(db,{...scope,approved:true,proofId:'local-isolated-synthetic-fixture'});
   assert.ok(started.ok && !started.formal && started.placements===0,started.reason);
-  if (mutualAid) {
+  if (mutualAid && !command) {
     const {authorizeAid} = await import(pathToFileURL(seed));
     const {aidApproval} = await import('./xl32-g07-aid-store.mjs');
     assert.equal((await authorizeAid(db,aidApproval())).ok,true);
@@ -75,7 +83,7 @@ try {
   browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',headless:true});
   const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const page = await context.newPage();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(command ? 45000 : 15000);
   const path = origin+'/open-world?pop-safety-'+suffix+'=1';
   const http = {GET:0,POST:0}, errors = [];
   page.on('pageerror',err=>errors.push(err.message));
@@ -105,7 +113,7 @@ try {
     s = await observe(()=>button.tap());
     actions[op] = (actions[op] ?? 0)+1;
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    assert.ok(http.POST < 320);
+    assert.ok(http.POST < (command ? 700 : 320));
   }
   async function until(op) {
     while (!s.capabilities.includes(op)) await tap(s.capabilities[0]);
@@ -178,15 +186,57 @@ try {
     assert.equal(actions['withdraw-aid'],1);
     if (process.env.AID_RETURN_SCREENSHOT) await page.screenshot({path:process.env.AID_RETURN_SCREENSHOT});
   }
+  if (command) {
+    await tap('command-begin');
+    await until('command-register');
+    assert.deepEqual(s.released,[true,true]);
+    assert.deepEqual(s.command.staff.filter(p => p.active).map(p => p.role),['接警员','警察局长']);
+    assert.equal(s.command.active,4);
+    assert.equal(s.command.stationCount,4);
+    assert.equal(s.command.fireCount,0);
+    await tap('command-register');
+    await reload();
+    await until('command-audit');
+    assert.equal(s.serviceCount,2);
+    assert.equal(s.command.localVerified,s.call.number);
+    await tap('command-audit');
+    assert.equal(s.command.audit.checked,10);
+    assert.ok((await page.locator('article').innerText()).includes('接警 接警员 · 核单 分队长 · 出勤 调查员'));
+    await reload();
+    if (process.env.COMMAND_AUDIT_SCREENSHOT) await page.screenshot({fullPage:true,path:process.env.COMMAND_AUDIT_SCREENSHOT});
+    await until('command-direct-traffic');
+    assert.equal(s.command.vest,0);
+    await tap('command-direct-traffic');
+    await reload();
+    await until('command-recover-item');
+    assert.equal(s.command.checkouts,2);
+    await reload();
+    await until('command-start-session');
+    assert.equal(s.command.kit,0);
+    assert.equal(s.command.fireCount,0);
+    await reload();
+    await tap('command-start-session');
+    if (process.env.COMMAND_FIELD_SCREENSHOT) await page.screenshot({fullPage:true,path:process.env.COMMAND_FIELD_SCREENSHOT});
+    while (s.capabilities.length) await tap(s.capabilities[0]);
+    assert.equal(s.command.phase,'complete');
+    assert.equal(s.command.active,2);
+    assert.equal(s.command.recorded,5);
+    assert.equal(s.command.vest,1);
+    assert.equal(s.command.kit,1);
+    assert.ok(s.command.staff.every(p=>p.homeAt && !p.active && p.service?.payable===false));
+    await reload();
+    if (process.env.COMMAND_RETURN_SCREENSHOT) await page.screenshot({fullPage:true,path:process.env.COMMAND_RETURN_SCREENSHOT});
+  }
   assert.equal(http.POST,Object.values(actions).reduce((a,b)=>a+b));
   assert.deepEqual(errors,[]);
   const proof = await db.prepare("SELECT actor_index AS actor FROM pop_pilot_duty_receipt WHERE kind='service'").all();
-  assert.deepEqual(proof.results,[{actor:4803}]);
+  assert.deepEqual(proof.results.map(r=>r.actor).sort(),command ? [4803,4803,4900,4901,4902,4904,4905] : [4803]);
   for (const x of canaries) assert.equal((await x.prepare('SELECT n FROM canary').first()).n,7);
   console.log(JSON.stringify({sceneRevision:runtime.sceneRevision,runtime:runtime.sha256,
     panel:createHash('sha256').update(panel).digest('hex'),nativeD1:true,browser:browser.version(),
     viewport:page.viewportSize(),http,staff:s.staff.map(p=>p.role),handover:s.handover,patrols:s.patrols,
-    aid:s.aid,intake:s.intakeCount,services:s.serviceCount,wages:s.wagesPaid,formal:s.formal}));
+    aid:s.aid,command:command ? {phase:s.command.phase,audit:s.command.audit,staff:s.command.staff.map(p=>p.role),
+      services:s.command.recorded,checkouts:s.command.checkouts,vest:s.command.vest,kit:s.command.kit} : undefined,intake:s.intakeCount,services:s.serviceCount,wages:s.wagesPaid,formal:s.formal}));
 } finally {
   try { await browser?.close(); } finally {
     try { await mf?.dispose(); } finally { rmSync(dir,{recursive:true,force:true}); }
