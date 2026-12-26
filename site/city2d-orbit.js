@@ -265,8 +265,28 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  // These canvases are owned by this renderer, not the caller's atlas,
  // shared tree stamps, frontStamp provider, or destination canvas. Canvas2D
  // drawImage has already consumed the source before we release its backing.
- const release=image=>{if(image){image.width=0;image.height=0}};
+ const release=image=>{if(image){if(typeof image.close==='function')image.close();else{image.width=0;image.height=0}}};
+ // A fixed parcel crop is immutable. Give the compositor a pixel snapshot
+ // rather than a mutable Canvas source on every frame. Bound transient
+ // duplicate backing to two conversions; unsupported/failed browsers keep
+ // the original Canvas. Geometry, visibility masks and hit faces do not change.
+ let bitmapTransfers=0;
+ function promote(entry){
+  if(entry.bitmapState||bitmapTransfers>=2||typeof globalThis.createImageBitmap!=='function')return;
+  const source=entry.b,w=source.width,h=source.height;
+  if(!w||!h)return;
+  entry.bitmapState='pending';bitmapTransfers++;
+  let promise;
+  try{promise=globalThis.createImageBitmap(source)}catch{entry.bitmapState='unsupported';bitmapTransfers--;return}
+  Promise.resolve(promise).then(image=>{
+   if(!image||image.width!==w||image.height!==h||entry.evicted||entry.b!==source){
+    release(image);entry.bitmapState='unsupported';return
+   }
+   entry.b=image;entry.bitmapState='ready';release(source)
+  },()=>{entry.bitmapState='unsupported'}).finally(()=>{bitmapTransfers--});
+ }
  function evict(entry){
+  entry.evicted=true;
   // The last feathered mask otherwise retains an old source outside the
   // projection LRU budget, even after walking far away without fading.
   if(cutoutSource===entry){
@@ -368,7 +388,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    }
    image=mask
   }
-  c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height)
+  c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height);
+  promote(q)
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
