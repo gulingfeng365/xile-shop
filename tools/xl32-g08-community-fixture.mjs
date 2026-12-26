@@ -2,6 +2,7 @@
 // stores. No fixtures, permits, coordinates or balances enter a public route.
 import assert from 'node:assert/strict';
 import {healthFixture} from './xl32-g08-health-fixture.mjs';
+import {clinicOwnerCandidate} from './xl32-g08-clinic-shadow.mjs';
 import {communityScope as scope,createCommunityIntake} from '../development/society/world63-health-service-community.mjs';
 import {communityClinic,communityJourney} from '../development/society/world63-health-service-community-route.mjs';
 import {healthPolicies} from '../development/society/world63-health-service-plan.mjs';
@@ -26,7 +27,7 @@ const city=5,districtId='YD-XL-06-D01',sector=4,catalog=roleCatalogForSector(sec
 const {pilotId,epoch}=scope,principal='server:'+pilotId,offer=pilotId+':permit';
 const doctor='local-11357-12498-0',guide='local-11369-12494-0',patient='local-11362-12498-0';
 const clinicId='pilot:'+pilotId+':community',hospitalId='pilot:'+pilotId+':hospital';
-const opening=Date.UTC(2026,11,24,23,30),appointment=opening+2700000;
+const opening=Date.UTC(2026,11,24,23,30),appointment=opening+1500000;
 const options={requestedScope:occupationEconomyScope,pilotId,epoch,additionalRoles:catalog};
 const tagged={scope:occupationEconomyScope,formal:false};
 
@@ -51,7 +52,7 @@ async function seed(db,venue,{places=1,forms=1}){
  const permits=new Map(),members=[],wallets=[],employers=[],policies=[];
  const team=[
   [guide,'road-1041035581','extra:medical-receptionist',plotId,clinicId,450,venue.reception.position],
-  [doctor,'road-1041368797','base:0',address(city,4).id,hospitalId,495,[420,250]]
+  [doctor,'road-1041368797','base:0',address(city,4).id,hospitalId,475,[420,250]]
  ];
  for(const [localId,homePlotId,roleKey,site,id,startMinute,position] of team){
   const role=healthPolicies().find(p=>p.key===roleKey);
@@ -93,8 +94,9 @@ async function seed(db,venue,{places=1,forms=1}){
  Object.assign(proof.unit,{city,employerId:hospitalId,proofId:pilotId+':hospital'});
  pass(await initializePrivateClinicPilot(db,scope,proof,clinicPilotBootstrap));
  const p=await db.prepare('SELECT local_id localId,cid,generation,home_plot homePlotId,city FROM pop_pilot_clinic_patient').first();
- await db.prepare('INSERT INTO pop_pilot_community_slot VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(
-  pilotId,epoch,offer,plotId,city,districtId,guide,doctor,p.cid,clinicId,hospitalId,forms,places,appointment,appointment+14400000).run();
+ await db.prepare('INSERT INTO pop_pilot_community_slot VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(
+  pilotId,epoch,offer,plotId,city,districtId,guide,doctor,p.cid,clinicId,hospitalId,forms,places,appointment,appointment+14400000,
+  'road-1041202192').run();
  return {economy,staff,clinician,patient:p,guide:pass(await readPilotLocalIdentity(db,{...scope,localId:guide}))};
 }
 
@@ -108,20 +110,19 @@ export async function communityFixture(t,workplaces,overrides={},native=null){
  const advance=(elapsed,motion=elapsed)=>db.prepare('UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1,world_ms=world_ms+?,motion_ms=motion_ms+? WHERE epoch_id=?').bind(elapsed,motion,epoch).run();
  const evidence={offer,source:scope.mode,formal:false,approved:true,patientConsent:true,bookingApproved:true,
   patientCid:subjects.patient.cid,guideAssignment:subjects.staff.assignmentId,doctorAssignment:subjects.clinician.assignmentId,
-  stationId:venue.reception.id,waitingId:venue.waiting.id,intervals:[]};
+  stationId:venue.reception.id,waitingId:venue.waiting.id,intervals:[],transferWait:[]};
  const service=(transform=x=>x)=>createCommunityIntake({db,map,workplaces,readScene:async h=>transform(structuredClone({
    ...evidence,epochId:h.epochId,sampleWorldMs:h.worldMs,worldVersion:h.worldVersion,sceneRevision:h.sceneRevision}))});
- let last=null;
  async function walk(target){
   const first=await head(),person=target==='reception'?subjects.guide:subjects.patient;
   const others=target==='reception'?[]:[venue.reception];
-  let v=communityJourney({map,workplaces,plotId,target,person,others,from:last});
+  let v=communityJourney({map,workplaces,plotId,target,person,others});
   assert.ok(v,target);
   for(let n=0;n<120&&v.phase!=='arrived';n++){
    v=pilotSceneAdvance(map,v,others,{worldMs:first.worldMs+n*stepMs,motionMs:first.motionMs+n*stepMs});
    if(n===3)v=JSON.parse(JSON.stringify(v));
   }
-  assert.equal(v.phase,'arrived');assert.equal(v.crossedDoors,2);last=v;
+  assert.equal(v.phase,'arrived');assert.equal(v.crossedDoors,2);
   await advance(v.seq*stepMs);
   const h=await head();
   const state={localId:v.localId,cid:v.cid,generation:v.generation,room:v.room,position:v.position};
@@ -146,38 +147,81 @@ export async function communityFixture(t,workplaces,overrides={},native=null){
  return {f,db,one,map,service,head,walk,wait,evidence,subjects};
 }
 
-// At the next appointment the original doctor's owner must start from the
-// verified home, make a normal independent journey and issue its own bill.
+// Keep both bodies in the clinic while the hospital doctor actually walks
+// to work. Only after check-in may the original patient owner take over.
 export async function hospitalVisit(f){
- const {db,head}=f;
+ const {db,head,evidence}=f;
  const scene=createPilotSceneOwner(db,scope,{economyOptions:{additionalRoles:catalog}});
- const clinic=createPrivateClinicOwner(db,scope);
+ const owner=await clinicOwnerCandidate();
+ let clinic=owner(db,scope,f.service().transfer);
+ const referral=await f.one('SELECT request_id FROM pop_pilot_community_event WHERE stage=1');
+ const observe=async op=>{
+  const from=await head();
+  const result=pass(await scene[op](cmd()));
+  const h=await head();
+  if(h.worldMs>from.worldMs){
+   assert.deepEqual(evidence.guide.position,[107,244]);assert.deepEqual(evidence.patient.position,[420,290]);
+   evidence.transferWait.push({source:'authoritative-scene',immutable:true,epochId:epoch,offer,
+    queue:referral.request_id,id:'waiting-'+h.worldVersion,startMs:from.worldMs,endMs:h.worldMs,
+    worldVersion:h.worldVersion,sceneRevision:h.sceneRevision,guide:evidence.guide,patient:evidence.patient});
+  }
+  return result.scene;
+ };
  const payroll=createPilotPayrollCoordinator(db,{...scope,localIds:[doctor],serverPrincipal:principal,
   clockMode:'approved-isolated-test-clock',authorize:q=>q.pilotId===pilotId&&q.selection===doctor});
  let n=0;
  const cmd=()=>({selection:doctor,requestId:'community_service_'+(++n)});
  const work=action=>payroll.operate({...cmd(),action});
- let v=pass(await scene.startCommute(cmd())).scene;
- for(let i=0;i<120&&v.phase!=='arrived';i++)v=pass(await scene.advanceCommute(cmd())).scene;
+ let v=await observe('startCommute');
+ for(let i=0;i<120&&v.phase!=='arrived';i++)v=await observe('advanceCommute');
  assert.equal(v.phase,'arrived');const staffDistance=v.walkedMetres;
- for(let i=0;i<3&&(await head()).worldMs<appointment;i++)pass(await scene.waitForShift(cmd()));
+ for(let i=0;i<3&&(await head()).worldMs<appointment;i++)await observe('waitForShift');
  assert.equal((await head()).worldMs,appointment);
+ const departure={op:'depart',requestId:'community_0003'};
+ assert.equal((await f.service().act(departure)).ok,false);
  assert.ok(pass(await scene.checkIn(cmd())).scene.confirmedOnDuty);
+ assert.equal((await f.service(p=>({...p,transferWait:[]})).act(departure)).ok,false);
+ pass(await f.service().act(departure));
+ assert.equal(pass(await f.service().history()).released,true);
  const held=pass(await work('hold-shift'));assert.equal(held.wageReserved,12);
+ // With the original, unpatched owner a home-origin attempt must fail.
+ assert.equal((await createPrivateClinicOwner(db,scope).startPatient(cmd())).ok,false);
+ assert.equal((await owner(db,scope,f.service(p=>({...p,patientConsent:false})).transfer).startPatient(cmd())).ok,false);
  let q=pass(await clinic.startPatient(cmd()));
- assert.equal(q.patient.room,'road-1041368817:1');assert.equal(q.patient.balance,100);
- for(let i=0;i<140&&q.patient.phase!=='arrived';i++)q=pass(await clinic.advancePatient(cmd()));
+ assert.equal(q.patient.room,plotId+':1');assert.equal(q.patient.balance,100);
+ assert.deepEqual([q.patient.x,q.patient.y],evidence.patient.position);
+ evidence.patient=null; // the original clinic owner now holds the only moving patient
+ for(let i=0;i<150&&q.patient.phase!=='arrived';i++){
+  if(i===4){
+   f.f.open();clinic=owner(db,scope,f.service().transfer);
+   const initial=await head();
+   const denied=owner(db,scope,f.service(p=>({...p,patientConsent:false})).transfer);
+   assert.equal((await denied.advancePatient(cmd())).ok,false);
+   assert.deepEqual(await head(),initial);
+  }
+  q=pass(await clinic.advancePatient(cmd()));
+ }
  assert.equal(q.patient.phase,'arrived');assert.equal(q.patient.room,'district-5-4:1');
- assert.equal(q.careReady,true);
+ const motion=JSON.parse((await f.one('SELECT motion FROM pop_pilot_clinic_patient')).motion);
+ assert.deepEqual(motion.visitedRooms,[plotId+':1','street','district-5-4:1']);
+ assert.equal(motion.crossedDoors,2);assert.equal(motion.originReceipt,departure.requestId);
+ assert.equal(q.careReady,false);
+ assert.equal(pass(await clinic.view(doctor)).careReady,false);
  assert.equal((await clinic.performCare(cmd())).ok,false);
  assert.equal(pass(await clinic.view(doctor)).patient.balance,100);
  const queued=(await head()).worldMs;
  for(let i=0;i<3&&(await head()).worldMs<queued+600000;i++)pass(await work('advance-work'));
  const waitMs=(await head()).worldMs-queued;assert.ok(waitMs>=600000);
+ assert.equal(pass(await clinic.view(doctor)).careReady,true);
+ const withdrawn=owner(db,scope,f.service(p=>({...p,patientConsent:false})).transfer);
+ assert.equal((await withdrawn.view(doctor)).ok,false);
+ assert.equal((await withdrawn.performCare(cmd())).ok,false);
  const request=cmd(),bill=pass(await clinic.performCare(request));
  assert.equal(bill.service.price,12);
  assert.deepEqual([bill.patient.balance,bill.unit.cash,bill.unit.stock],[88,12,1]);
  assert.equal(pass(await clinic.performCare(request)).replayed,true);
+ assert.equal((await withdrawn.performCare(request)).ok,false);
+ assert.equal(pass(await clinic.view(doctor)).careReady,false);
  assert.equal((await clinic.performCare(cmd())).ok,false);
  for(let i=0;i<30&&(await head()).worldMs<appointment+14400000;i++)pass(await work('advance-work'));
  assert.equal((await head()).worldMs,appointment+14400000);
@@ -186,6 +230,6 @@ export async function hospitalVisit(f){
  const history=pass(await f.service().history());
  assert.equal(history.originalService,true);assert.equal(history.hospitalCharge,12);
  assert.equal(history.communityFee,0);
- return {staffDistance,patientDistance:bill.patient.walkedMetres,waitMs,wage:wage.paid,
+ return {staffDistance,patientDistance:bill.patient.walkedMetres,waitMs,wage:wage.paid,rooms:motion.visitedRooms,
   appointments:history.steps,commands:n,balance:bill.patient.balance,cash:bill.unit.cash,stock:bill.unit.stock};
 }

@@ -1,6 +1,6 @@
 // Community reception and hospital appointment, server-only. The original
 // clinic owner remains the only writer of health, billing and medication.
-import {communityClinic,verifyCommunityArrival} from './world63-health-service-community-route.mjs';
+import {communityClinic,verifyCommunityArrival,communityToHospital} from './world63-health-service-community-route.mjs';
 import {managedHealthTable} from './world63-health-service-plan.mjs';
 import {createD1OccupationEconomy} from './world63-occupation-economy-d1.mjs';
 import {occupationEconomyScope} from './world63-occupation-economy-contract.mjs';
@@ -8,12 +8,12 @@ import {readPilotLocalIdentity} from './world63-occupation-pilot-identity-d1.mjs
 import {scheduleIntent,civicWorksite} from './world63-occupation-duty-scene.mjs';
 import {roleCatalogForSector} from '../../site/city2d-occupation-catalog.js';
 
-export const communityScope=Object.freeze({pilotId:'trial-community-city5',epoch:'synthetic.pop.community.city5.v1',
+export const communityScope=Object.freeze({pilotId:'trial-community-city5',epoch:'synthetic.pop.community.city5.v2',
  mode:'isolated-nonplayer-v1'});
 const {pilotId,epoch}=communityScope;
 const gate=`(SELECT count(*) FROM pop_pilot_meta)=1
  AND EXISTS(SELECT 1 FROM pop_pilot_meta WHERE pilot_id='trial-community-city5'
- AND epoch='synthetic.pop.community.city5.v1' AND mode='isolated-nonplayer-v1')
+ AND epoch='synthetic.pop.community.city5.v2' AND mode='isolated-nonplayer-v1')
  AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view')
  AND lower(name) NOT GLOB 'sqlite_*' AND lower(name)!='_cf_metadata' AND NOT ${managedHealthTable}
  AND lower(name) NOT IN ('pop_pilot_meta','pop_pilot_duty_head','pop_pilot_duty_binding','pop_pilot_duty_receipt',
@@ -22,12 +22,12 @@ const gate=`(SELECT count(*) FROM pop_pilot_meta)=1
  'pop_pilot_scene_state','pop_pilot_scene_receipts','pop_pilot_clinic_unit','pop_pilot_clinic_patient','pop_pilot_clinic_actions',
  'pop_pilot_work_held','pop_pilot_work_desk','pop_pilot_work_interval','pop_pilot_work_classroom','pop_pilot_work_position',
  'pop_pilot_work_external_span','pop_pilot_work_academic_event','pop_pilot_work_verified_event','pop_pilot_work_span',
- 'pop_pilot_community_slot','pop_pilot_community_event','pop_pilot_community_open'))
+ 'pop_pilot_community_slot','pop_pilot_community_event','pop_pilot_community_open','pop_pilot_community_waited'))
  AND (SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name IN(
  'pop_pilot_community_verify','pop_pilot_community_release','pop_pilot_community_retain','pop_pilot_community_immutable',
  'pop_pilot_community_slot_retain','pop_pilot_community_slot_immutable',
  'pop_pilot_community_bill_retain','pop_pilot_community_bill_immutable'))=8`;
-const steps=['queue','refer','return-home'];
+const steps=['queue','refer','depart'];
 const key=x=>typeof x==='string'&&/^[a-zA-Z0-9_.:-]{1,140}$/.test(x);
 const requireFact=x=>{if(!x)throw Error('community evidence unavailable')};
 const fail=reason=>({ok:false,formal:false,reason});
@@ -40,11 +40,12 @@ const current=(a,h)=>a?.epochId===epoch&&a.worldVersion===h.worldVersion&&a.scen
 function confirmWait(q,head,observed,site,guide,patient,offer){
  let cursor=q.world_ms,v=q.world_version,rev=q.scene_rev;
  const seen=new Set();
- requireFact(Array.isArray(observed)&&observed.length>=1&&observed.length<=64&&head.worldMs-cursor>=600000);
+ const transfer=q.stage===1;
+ requireFact(Array.isArray(observed)&&observed.length>=1&&observed.length<=64&&head.worldMs-cursor>=(transfer?1:600000));
  for(const x of observed){
   requireFact(x?.source==='authoritative-scene'&&x.immutable===true&&x.epochId===epoch&&x.offer===offer&&
    x.queue===q.request_id&&key(x.id)&&!seen.has(x.id)&&x.startMs===cursor&&Number.isSafeInteger(x.endMs)&&
-   x.endMs>cursor&&x.endMs-cursor<=60000&&x.endMs<=head.worldMs&&Number.isSafeInteger(x.worldVersion)&&
+   x.endMs>cursor&&x.endMs-cursor<=(transfer?600000:60000)&&x.endMs<=head.worldMs&&Number.isSafeInteger(x.worldVersion)&&
    x.worldVersion>v&&x.worldVersion<=head.worldVersion&&Number.isSafeInteger(x.sceneRevision)&&
    x.sceneRevision>rev&&x.sceneRevision<=head.sceneRevision&&present(x.guide,guide,site.reception)&&
    present(x.patient,patient,site.waiting));
@@ -98,7 +99,8 @@ export function createCommunityIntake({db,map,workplaces,readScene}={}){
    const previous=await log(requestId);
    if(previous)return replay(previous);
    if(steps[k.stage]!==op)return fail('stale-intake');
-   if(k.world_ms>=k.start_ms||!k.forms||!k.places||k.stock<1||k.balance<12)return fail('resources-unavailable');
+   if((op==='depart'?k.world_ms!==k.start_ms:k.world_ms>=k.start_ms)||!k.forms||!k.places||k.stock<1||k.balance<12)
+    return fail('resources-unavailable');
    const prior=k.stage?await one('SELECT * FROM pop_pilot_community_event WHERE stage=?',k.stage-1):null;
    const data=prior&&JSON.parse(prior.record);
    if(prior)requireFact(data.guideAssignment===guide.assignment&&data.shiftStart===guide.shiftStart&&
@@ -117,10 +119,14 @@ export function createCommunityIntake({db,map,workplaces,readScene}={}){
     record.attendance=confirmWait(prior,head,proof.intervals,site,guide,patient,k.permit);
     Object.assign(record,{queuedAt:prior.world_ms,arrival:data.arrival,appointmentStart:k.start_ms,placeUsed:1});
    }else{
-    const arrival=verifyCommunityArrival({...journey,person:patient,target:'return',from:data.arrival,
-     others:[site.reception]},proof.trip,head);
-    requireFact(arrival&&proof.trip.beginMs===prior.world_ms&&arrival.endMs===k.world_ms&&present(proof.patient,patient,arrival));
-    record.arrival=arrival;
+    requireFact(present(proof.patient,patient,site.waiting)&&present(data.arrival,patient,site.waiting));
+    record.attendance=confirmWait(prior,head,proof.transferWait,site,guide,patient,k.permit);
+    record.arrival=data.arrival;
+    record.via=k.via_plot;
+    const route=communityToHospital(map,workplaces,site,k.via_plot,data.arrival);
+    requireFact(route);
+    record.originDoor=route[1].pts[0];
+    record.hospitalDoor=route[1].pts.at(-1);
    }
    const args=[pilotId,epoch,requestId,k.stage,op,k.world_version,k.scene_rev,k.world_ms,k.motion_ms,k.economy_rev,
     k.guide_cid,k.doctor_cid,k.patient_cid,k.permit,JSON.stringify(record)];
@@ -153,8 +159,51 @@ export function createCommunityIntake({db,map,workplaces,readScene}={}){
    requireFact(after&&Object.keys(k).every(name=>after[name]===k[name]));
    return ok({steps:k.events,waitingMinutes:k.referred?(k.referred-k.queued)/60000:null,
     remainingForms:k.forms-Number(k.events>=1),availableAppointments:k.places-Number(k.events>=2),
-    referred:k.events>=2,returned:k.events===3,originalService:k.charge!=null,hospitalCharge:k.charge??0});
+    referred:k.events>=2,released:k.events===3,originalService:k.charge!=null,hospitalCharge:k.charge??0});
   }catch{return fail('history-unavailable')}
  }
- return Object.freeze({act,history});
+ // Private bridge for the original clinic owner. It is never a browser
+ // action. Once signed over, only that owner advances the patient's pose.
+ async function transferFrame(h,cid){
+  const k=await one(`SELECT s.*,r.request_id,r.record,r.guide_cid,r.doctor_cid,r.world_ms
+   FROM pop_pilot_community_slot s JOIN pop_pilot_community_event r ON r.pilot_id=s.pilot_id AND r.epoch=s.epoch
+    AND r.patient_cid=s.patient_cid AND r.offer=s.permit AND r.stage=2
+   JOIN pop_pilot_duty_head d ON d.epoch_id=s.epoch AND d.world_version=? AND d.scene_rev=? AND d.world_ms=? AND d.motion_ms=?
+   WHERE s.patient_cid=? AND s.start_ms<=d.world_ms AND d.world_ms<s.close_ms AND `+gate,
+   h.worldVersion,h.sceneRevision,h.worldMs,h.motionMs,cid);
+  requireFact(k&&h.epochId===epoch);
+  const site=communityClinic(map,workplaces,k.city,k.plot_id);
+  const record=JSON.parse(k.record),proof=await readScene(Object.freeze({...h}),Object.freeze({op:'transfer',
+   offer:k.permit,patientCid:k.patient_cid,guideCid:k.guide_cid,doctorCid:k.doctor_cid}));
+  const hospital=workplaces.workplaceSpace(map,'district-'+k.city+'-4',1);
+  requireFact(site&&hospital&&site.entrance.position.every((n,i)=>n===record.originDoor[i])&&
+   hospital.entrance.position.every((n,i)=>n===record.hospitalDoor[i])&&
+   record.via===k.via_plot&&current(proof,h)&&proof.source===communityScope.mode&&
+   proof.approved===true&&proof.patientConsent===true&&proof.formal===false&&proof.offer===k.permit&&
+   proof.patientCid===cid&&proof.bookingApproved===true&&proof.doctorAssignment===record.doctorAssignment&&
+   proof.guideAssignment===record.guideAssignment&&proof.guide.cid===k.guide_cid&&at(proof.guide,site.reception)&&
+   site.reception.id===record.employeeStation&&site.waiting.id===record.patientStation);
+  return {site,k,record,proof};
+ }
+ const transfer=Object.freeze({map,
+  async begin(h,cid,assignment){
+   const {site,k,record,proof}=await transferFrame(h,cid);
+   requireFact(h.worldMs===k.world_ms&&record.doctorAssignment===assignment&&proof.patient.cid===cid&&
+    at(proof.patient,site.waiting)&&at(record.arrival,site.waiting));
+   return {receipt:k.request_id,segments:communityToHospital(map,workplaces,site,k.via_plot,record.arrival)};
+  },
+  async frame(h,cid,assignment,motion){
+   const {site,k,record,proof}=await transferFrame(h,cid);
+   requireFact(assignment===record.doctorAssignment&&
+    (motion?k.request_id===motion.originReceipt:proof.patient?.cid===cid&&at(proof.patient,site.waiting)));
+   // Use the same joined duty interval as the database billing guard.
+   const ready=motion?.phase==='arrived'&&await one(`SELECT 1 present FROM pop_pilot_community_waited a
+    WHERE a.pilot_id=? AND a.epoch=? AND a.doctor_cid=? AND a.patient_cid=? AND a.assignment_id=?
+     AND a.shift_start=? AND a.end_ms<=? AND a.patient_motion=?
+     AND NOT EXISTS(SELECT 1 FROM pop_pilot_clinic_actions WHERE op='care')`,
+    pilotId,epoch,k.doctor_cid,cid,assignment,k.start_ms,h.worldMs,JSON.stringify(motion));
+   return {others:[site.reception],careReady:ready?.present===1};
+  }
+ });
+ return Object.freeze({act,history,transfer});
 }
