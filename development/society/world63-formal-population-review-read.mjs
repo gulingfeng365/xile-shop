@@ -23,13 +23,13 @@ function summarizeIdentity(v,q){const counts=Object.fromEntries(categoryList.map
 // Per-isolate guard only; the authorized supervisor must also bound global
 // in-flight and requested slices. It is not a durable completion ledger.
 export function createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope,readVerifiedOffers,verifyOfferSnapshot,now=()=>Date.now()}={}){
- const busyDistricts=new Set();let inFlight=0,tokens=2,last=now();
- const spend=()=>{const t=now();if(!Number.isFinite(t)||t<last)return false;tokens=Math.min(2,tokens+(t-last)/1000);last=t;if(tokens<1)return false;tokens--;return true};
+ const busyDistricts=new Set();let inFlight=0,tokens=3,last=now();
+ const spend=()=>{const t=now();if(!Number.isFinite(t)||t<last)return false;tokens=Math.min(3,tokens+(t-last)/1000);last=t;if(tokens<1)return false;tokens--;return true};
  const invoked=new WeakMap();
  async function read(env,q,authority){
   if(authority!==formalPopulationReviewReadAuthority||!queryOk(q)||typeof readVerifiedScope!=='function'||typeof populationIndexInfo!=='function'||typeof c38?.readFormalPopIdentityBatch!=='function'||typeof c38?.verifyFormalPopIdentityBatchReceipt!=='function'||!c38.formalPopIdentityBatchAuthority)return no('internal-owner-required');
   const d=populationIndexInfo().districts.find(x=>x.district===q.originDistrict);if(!d||d.city!==q.city||q.firstOrdinal<d.ordinalFirst||q.firstOrdinal+q.count-1>d.ordinalLast)return no('district-window-mismatch');
-  if(inFlight>=4||busyDistricts.has(q.originDistrict)||!spend())return no('bounded-review-busy',true);inFlight++;busyDistricts.add(q.originDistrict);
+  if(inFlight>=3||busyDistricts.has(q.originDistrict)||!spend())return no('bounded-review-busy',true);inFlight++;busyDistricts.add(q.originDistrict);
   const begin=now();try{
    const scope=await readVerifiedScope(env,q);if(!scopeOk(scope)||!same(scope,q)||scope.worldVersion<q.worldVersion||scope.worldMs<q.worldMs)return no('formal-scope-unverified');
    const planned={...q,...scope};const v=await c38.readFormalPopIdentityBatch(env,planned,c38.formalPopIdentityBatchAuthority);
