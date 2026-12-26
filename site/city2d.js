@@ -35,7 +35,7 @@ import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
 import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=progress-foot-r561';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
-import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
+import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js';
 import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js';
 import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js';
 import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js';
@@ -1227,7 +1227,7 @@ const streetCombat=createStreetCombatState();
 const impactTracker=createImpactTracker();
 const impactActors=new Map();
 const impactOffsets=new Map();
-let lastVehiclePose=new Map();
+const streetImpactContinuity=createStreetImpactContinuity();
 let playerImpact=null,hijackedCar=null,npcStreetMobility=null,streetTramRide=null;
 const stolenNpcCars=new Set();
 const robberyMemory=createRobberyMemory();
@@ -1355,72 +1355,41 @@ function drawRoadChecks(actors,ctx,now){
  }
 }
 function resolveVehicleImpacts(now){
- if(!world63OwnerPlay||indoor()||car){lastVehiclePose.clear();return}
- // The render pass applies the accumulated knockback to each fresh street
- // pose. Test that same position without mutating the crowd a second time.
- const people=crowd.filter(interactiveNpc).map(p=>{
+ if(!world63OwnerPlay||indoor()||car||document.hidden){streetImpactContinuity.clear();return}
+ // Newly rendered models, old ambient walkers and unverified frontage
+ // projections keep their physical silhouettes, but do not acquire life
+ // or shield injuries merely from a client-side fictional scene pose.
+ const people=[];
+ for(const p of crowd){
+  const proof=interactiveNpc(p)&&streetImpactIdentity(p,companyList);
+  if(!proof)continue;
   const offset=impactOffsets.get(p.id);
-  return {id:p.id,x:p.x+(offset?.x??0),y:p.y+(offset?.y??0),base:p};
- });
- // A rider shares the vehicle pose. Keep testing other pedestrians on the road.
- if(!silverRide&&!streetTramRide&&!trainRide&&!coastRide&&!cab&&!bridgeRide&&!passage)
-  people.unshift({id:'player',x,y,player:true});
- // Compare consecutive visible samples only. A hidden tab or a vehicle
- // returning to view cannot establish a continuous approach.
- const samples=new Map();
- for(const body of roadBodies){
-  // Parking snapshots can be corrected between frames. Neither correction
-  // nor the first pose after leaving a bay establishes a moving approach.
-  if(body.parked)continue;
-  const vid=body.depotKey||body.route||body.id;
-  if(!vid)continue;
-  if(samples.has(vid)){samples.set(vid,null);continue}
-  samples.set(vid,body);
+  people.push({id:p.id,x:p.x+(offset?.x??0),y:p.y+(offset?.y??0),base:p,identity:proof.kind+':'+proof.key});
  }
- const previous=lastVehiclePose;
- lastVehiclePose=samples;
- for(const [vid,body] of samples){
-  if(!body)continue;
-  const prev=previous.get(vid);
-  const pose={x:body.x,y:body.y,at:now};
-  lastVehiclePose.set(vid,pose);
-  const elapsed=now-prev?.at;
-  const speed=elapsed>0&&elapsed<=250&&!body.stopped
-   ?Math.hypot(body.x-prev.x,body.y-prev.y)*1000/elapsed:0;
-  if(speed<=IMPACT_CRAWL_SPEED&&!prev?.contacts)continue;
-  for(const person of people){
-   // Keep a contact through a stop or crawl until the bodies separate.
-   // Only actual impacts start a contact, so a parked car can still pull away.
-   if(prev?.contacts?.has(person.id)){
-    if(vehiclePersonOverlap(body,person,8))(pose.contacts??=new Set()).add(person.id);
-    continue;
-   }
-   if(speed<=IMPACT_CRAWL_SPEED||!vehiclePersonOverlap(body,person,8))continue;
-   const tile=world.at(person.x,person.y);
-   if(sidewalkSafeFromTraffic(pedestrianRoadPlace(tile,person.x,person.y)))continue;
-   (pose.contacts??=new Set()).add(person.id);
-   if(!impactTracker.allow(vid,person.id,now))continue;
-   const pushed=knockbackPerson(body,person,{speed,walkable:(u,v)=>walkable(u,v,0)});
-   if(person.player){
-    x=pushed.x;y=pushed.y;
-    const hit=applyImpactVitals(playerImpact||{health:society?.tradeSnapshot()?.me?.health??100,vitals:{natural:society?.tradeSnapshot()?.me?.vitals?.natural??30}},speed,now);
-    if(hit.applied){
-     playerImpact=hit.actor;tell(impactCaption(hit.hit));
-     startRoadCheck(body,person,hit.hit,now);
-    }
-   }else{
-    person.x=pushed.x;person.y=pushed.y;
-    impactOffsets.set(person.id,{x:pushed.x-person.base.x,y:pushed.y-person.base.y});
-    const hit=applyImpactVitals(impactActors.get(person.id)||{health:100,vitals:{natural:30}},speed,now);
-    if(hit.applied){
-     startRoadCheck(body,person,hit.hit,now);
-     impactActors.set(person.id,hit.actor);
-     const view=streetCombat.ensure(person.id);
-     view.health=hit.actor.health;view.shield=hit.actor.vitals?.natural??0;
-     view.injury=hit.actor.injury;view.downedAt=hit.actor.combatKnockdown?now:null;
-     view.recoverAt=hit.actor.combatRecoverAt;view.lastHitLabel=impactCaption(hit.hit);
-     streetCombat.float(impactCaption(hit.hit),pushed.x,pushed.y,now);
-    }
+ if(!silverRide&&!streetTramRide&&!trainRide&&!coastRide&&!cab&&!bridgeRide&&!passage){
+  const proof=streetImpactIdentity({player:true,scopeKey:society?.visualReturnScope()});
+  people.unshift({id:'player',x,y,player:true,identity:proof.kind+':'+proof.key});
+ }
+ const hits=streetImpactContinuity.sample({scope:world,topology:world.busGroundRevision?.()??null,now,bodies:roadBodies,people,
+  placeAt:(u,v)=>pedestrianRoadPlace(world.at(u,v),u,v)});
+ for(const {vehicleId,personId,body,person,speed} of hits){
+  if(!impactTracker.allow(vehicleId,personId,now))continue;
+  const pushed=knockbackPerson(body,person,{speed,walkable:(u,v)=>walkable(u,v,0)});
+  if(person.player){
+   x=pushed.x;y=pushed.y;
+   const hit=applyImpactVitals(playerImpact||{health:society?.tradeSnapshot()?.me?.health??100,vitals:{natural:society?.tradeSnapshot()?.me?.vitals?.natural??30}},speed,now);
+   if(hit.applied){playerImpact=hit.actor;tell(impactCaption(hit.hit));startRoadCheck(body,person,hit.hit,now)}
+  }else{
+   impactOffsets.set(person.id,{x:pushed.x-person.base.x,y:pushed.y-person.base.y});
+   const hit=applyImpactVitals(impactActors.get(person.id)||{health:100,vitals:{natural:30}},speed,now);
+   if(hit.applied){
+    startRoadCheck(body,person,hit.hit,now);
+    impactActors.set(person.id,hit.actor);
+    const view=streetCombat.ensure(person.id);
+    view.health=hit.actor.health;view.shield=hit.actor.vitals?.natural??0;
+    view.injury=hit.actor.injury;view.downedAt=hit.actor.combatKnockdown?now:null;
+    view.recoverAt=hit.actor.combatRecoverAt;view.lastHitLabel=impactCaption(hit.hit);
+    streetCombat.float(impactCaption(hit.hit),pushed.x,pushed.y,now);
    }
   }
  }
