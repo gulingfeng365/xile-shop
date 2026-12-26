@@ -11,6 +11,8 @@ import {sandbox,guest} from '../development/society/preview.mjs';
 import {processWorld} from '../development/society/worker.mjs';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
+import {blocker} from '../site/city2d-geometry.js';
+import {pedestrianRoadPlace} from '../site/city2d-streets.js';
 import {workplaceSpace} from '../development/society/world63-workplace-space.mjs';
 import {sha} from './xl32-g09-host.mjs';
 const [file,hash,out,...cases]=process.argv.slice(2);
@@ -26,9 +28,20 @@ const origin='https://workroom.invalid',api='/api/world/world63/society';
 mkdirSync(out,{recursive:true,mode:0o700});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 const report=[];
-async function exercise(id,width){
+async function exercise(id,width,finder){
   const v=workplaceSpace(world,id);
   assert.ok(v,id);
+  const start=v.entrance.approach.slice();
+  const rescue=finder==='rescue'&&id.startsWith('post-');
+  if(rescue){
+    const [x,y]=v.entrance.position;
+    for(let dx=0;dx<=80;dx++){
+      const tile=world.at(x-dx,y);
+      assert.ok(tile.stops[id]&&!blocker('street',x-dx,y,world,true));
+      assert.notEqual(pedestrianRoadPlace(tile,x-dx,y),'road');
+    }
+    start[0]=x-80;start[1]=y;
+  }
   const env=sandbox(),a=await guest(env.db,100);
   env.WORLD_CLOCK.fetch=()=>Response.json({worldMs:3600000,rate:50,paused:false});
   await processWorld(env,a.id,{type:'stride',request:crypto.randomUUID(),run:false});
@@ -65,7 +78,7 @@ async function exercise(id,width){
   await page.addInitScript(({key,start})=>{
     if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
       version:2,mode:'national-63',scene:'street',x:start[0],y:start[1],at:Date.now()}));
-  },{key,start:v.entrance.approach});
+  },{key,start});
   const entry=page.getByRole('button',{name:'查看本层工作点'}),action=page.locator('#action');
   const note=page.locator('#placeNote'),section=page.getByRole('region',{name:'本层工作点'});
   const click=loc=>mobile?loc.tap():loc.click();
@@ -101,6 +114,38 @@ async function exercise(id,width){
     await page.goto(origin+'/open-world',{waitUntil:'commit'});
     await ready();
     assert.equal(await entry.count(),0);
+    if(finder==='rescue'){
+      const target=rescue?v:workplaceSpace(world,'post-0-2');
+      const result=page.locator('#destinationSearchResults [data-destination="door:'+target.plotId+'"]');
+      const input=page.getByRole('searchbox',{name:'搜索目的地'});
+      await click(page.locator('#trip'));
+      await click(page.locator('#walkTrip'));
+      for(const term of [target.name,target.name.replace('消防救援站','消防站')]){
+        await input.fill(term);
+        await result.waitFor({timeout:8500});
+        assert.equal(await result.count(),1);
+        assert.ok((await result.textContent()).startsWith(target.name));
+      }
+      await snap('finder');
+      assert.deepEqual(operations,[]);
+      if(rescue){
+        const first=await remember();
+        assert.ok(Math.hypot(first.x-start[0],first.y-start[1])<2);
+        await click(result);
+        await page.waitForFunction(({key,goal})=>{
+          const p=JSON.parse(localStorage.getItem(key));
+          return p?.scene==='street'&&Math.hypot(p.x-goal[0],p.y-goal[1])<29&&
+            document.querySelector('#guide').textContent!=='停下';
+        },{key,goal:v.entrance.position});
+        const actual=await remember();
+        checks.push({target:'rescue-door',walked:Math.round(Math.hypot(actual.x-first.x,actual.y-first.y))});
+        assert.ok(checks.at(-1).walked>49);
+      }else{
+        await click(page.locator('#travel [data-dialog-close]'));
+        await input.waitFor({state:'hidden'});
+        checks.push({target:'remote-rescue-search',start:id});
+      }
+    }
     // A nearby driver's encounter can temporarily take priority. Wait for
     // the real entrance button instead of acknowledging an unrelated event.
     const enter=page.locator('#action:enabled:not([data-road-check])').filter({hasText:/^进入/});
@@ -154,8 +199,8 @@ async function exercise(id,width){
 }
 try {
   for(const item of cases.length?cases:['school:320','district-0-4:390','district-0-5:1280']){
-    const [id,width]=item.split(':');
-    await exercise(id,Number(width));
+    const [id,width,finder]=item.split(':');
+    await exercise(id,Number(width),finder);
   }
   console.log(JSON.stringify({sha:hash,sites:report.length,legs:report.reduce((n,c)=>n+c.checks.length,0)}));
 }finally{await browser.close()}

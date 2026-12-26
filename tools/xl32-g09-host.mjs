@@ -64,6 +64,24 @@ export function installWorkplaceClient(source,servicePath) {
   result=once(result,start,bundle+start);
   return once(result,end,hook+'\n'+end);
 }
+export function installRescueLocator(source,servicePath) {
+  if (source.includes('workplaceRescueIndex') || !source.includes('const workplaceDirectory=') ||
+      !source.includes("import {post as workplacePost} from '"+servicePath+"';"))
+    throw Error('expected the verified workplace guide and the map service import');
+  const locator=read(new URL('../development/society/world63-workplace-locator.mjs',import.meta.url));
+  const setup=locator.replace(/^export function /m,'function ')+
+    '\nconst workplaceRescueIndex=rescueDestinations({owner:world63OwnerPlay,national,cityNames,\n'+
+    ' post:workplacePost,width,originY,getMap:()=>world,destinationTile,publicDoorPoint,walkable});\n';
+  const init="let destinationEntryCache=null,destinationEntryCacheKey='';";
+  const before=" const known=new Set([...southFronts.map(s=>s.plotId),'shop','home',...descriptors.map(q=>q.id)]);";
+  const after="\n for(const station of workplaceRescueIndex.values()){known.add(station.key.slice(5));rows.push(station)}";
+  const guard='if(generated.has(entry.key))continue;';
+  let out=once(source,init,setup+init);
+  out=once(out,before,before+after);
+  // Keep the validated resolver even after the survey discovers a closer
+  // copy of the same key. Nearby shortcuts continue to use the original map.
+  return once(out,guard,'if(generated.has(entry.key)||workplaceRescueIndex.has(entry.key))continue;');
+}
 function assets(source) {
   const fields=[...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)];
   const map=new Map(fields.map(([,name,encoded])=>[name,encoded]));
@@ -71,7 +89,8 @@ function assets(source) {
   return map;
 }
 const field=(name,v)=>JSON.stringify(name)+':'+JSON.stringify(v);
-export function workplacePatch(before,expected) {
+export function workplacePatch(before,expected,mode='rooms') {
+  if (!['rooms','rescue'].includes(mode)) throw Error('unknown workplace patch');
   assert.equal(sha(before),expected.main,'unverified previous Worker');
   const old=assets(before);
   const unpack=name=>gunzipSync(Buffer.from(old.get(name),'base64')).toString('utf8');
@@ -81,10 +100,11 @@ export function workplacePatch(before,expected) {
   const paths=[...unpack('/city2d-roam.js').matchAll(/import \{post\} from '(\.\/city2d-service\.js[^']*)'/g)];
   assert.equal(paths.length,1);
   assert.ok(old.has('/city2d-service.js'));
-  const newClient=installWorkplaceClient(client,paths[0][1]);
+  const install=mode==='rescue'?installRescueLocator:installWorkplaceClient;
+  const newClient=install(client,paths[0][1]);
   const marks=[...html.matchAll(/\/world63-assets\/city2d\.js\?v=[\w.-]+/g)];
   assert.equal(marks.length,1);
-  const newPage=once(html,marks[0][0],marks[0][0]+'-rooms-'+sha(newClient).slice(0,12));
+  const newPage=once(html,marks[0][0],marks[0][0]+'-'+mode+'-'+sha(newClient).slice(0,12));
   let body=before;
   const changed=[[city,newClient],[page,newPage]];
   for(const [name,content] of changed) body=once(body,field(name,old.get(name)),
@@ -102,9 +122,9 @@ export function workplacePatch(before,expected) {
   return {body,report};
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
-  const [file,main,client,html,output]=process.argv.slice(2);
+  const [file,main,client,html,output,mode]=process.argv.slice(2);
   if(!output)throw Error('expected PRIOR_MAIN WORKER_SHA256 CITY_SHA256 HTML_SHA256 NEW_FILE');
-  const {body,report}=workplacePatch(read(file),{main,city:client,page:html});
+  const {body,report}=workplacePatch(read(file),{main,city:client,page:html},mode);
   writeFileSync(output,body,{flag:'wx',mode:0o600});
   console.log(JSON.stringify(report));
 }
