@@ -1,0 +1,194 @@
+{
+  "format": "xile-single-existing-worker-module-replacement-v1",
+  "parentGit": "d1aa238028b564def91880af326a6f275010abe4",
+  "parentMain": "3229efb070f932d08e1568e18db0ec6a7fd31b40b28930a3451c33708630fe36",
+  "candidateMain": "3229efb070f932d08e1568e18db0ec6a7fd31b40b28930a3451c33708630fe36",
+  "oldModule": {
+    "name": "formal-household-economy.mjs",
+    "sha256": "8c0b4d9458e6f6d9b981b59e98c27353785b9e848378c7ec2c6b9af2a22f09c1"
+  },
+  "candidateModule": {
+    "name": "formal-household-economy.mjs",
+    "source": "development/society/world63-formal-household-economy.mjs",
+    "sha256": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+    "gitBlob": "8a60c5d3bd542823759f66c93281301e4338a051"
+  },
+  "modulesBefore": [
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha256": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "3229efb070f932d08e1568e18db0ec6a7fd31b40b28930a3451c33708630fe36"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "8c0b4d9458e6f6d9b981b59e98c27353785b9e848378c7ec2c6b9af2a22f09c1"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    }
+  ],
+  "modulesAfter": [
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha256": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "3229efb070f932d08e1568e18db0ec6a7fd31b40b28930a3451c33708630fe36"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    }
+  ],
+  "bindings": 57,
+  "assets": 197,
+  "untouchedStaticAssets": 197,
+  "unchangedModuleCount": 14,
+  "routeChanges": 0,
+  "productionDataChanges": 0,
+  "priorExactRouteFixEvidence": {
+    "pr": 731,
+    "head": "b97283e9ed188681d231fc281743c6e21ef6a26f",
+    "manifest": "development/releases/formal-city-housing-route-fix-r545/manifest.json",
+    "actualFormalSameQA2D1": "city0 listed30, active rent1, offerable29, scope match1, no private rows exported",
+    "nativePassed": 8,
+    "realTLSChromiumViewports": 3,
+    "interceptedRequests": false,
+    "headerRequests200": 12,
+    "oldRouteMiss404": 3,
+    "oldSelf200": 3
+  },
+  "newExactR546SignedHTTP": {
+    "main": "3229efb070f932d08e1568e18db0ec6a7fd31b40b28930a3451c33708630fe36",
+    "module": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+    "modules": 15,
+    "actualSignedCityHTTP": [
+      {
+        "city": 0,
+        "status": 200,
+        "offers": 27
+      },
+      {
+        "city": 1,
+        "status": 200,
+        "offers": 0
+      },
+      {
+        "city": 62,
+        "status": 200,
+        "offers": 30
+      }
+    ],
+    "oldHousehold": 200,
+    "page": 200,
+    "panel": 200,
+    "negativeCases": 10,
+    "legacyQueryInternal": 200,
+    "queryFreeHeader": true,
+    "sameOriginConnectCSP": true,
+    "sessionReads": 13,
+    "nativeSqlite": true,
+    "fixtureUnchanged": true,
+    "formalWrites": 0
+  },
+  "rootCause": "Existing exact CF route excludes query strings; same protected no-query base and strict view/city request headers",
+  "scope": "R546 CSP main unchanged, no authorization/routing/binding/state or shared map changes",
+  "officialBrowserAcceptance": "pending root reloading dedicated QA2 separate housing tab, no production writes"
+}
