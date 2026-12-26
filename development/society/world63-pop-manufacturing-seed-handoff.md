@@ -1,0 +1,12 @@
+# Sector-7 manufacturing release prerequisite
+
+Tested independently on native Workerd Miniflare real D1. Exact isolated compiled gateway runtime sha256 `41dae5b4e155b0f619e387a6d491eab69da2807f3d8dc39fb12b6e158ba92909` (992324 bytes). Deterministic generated seed JSON sha256 `42a6ee082c6c186a6b549cc55a761e214b984dc4c6e4a86b94fa64c542e1caae`, statement manifest sha256 `1076b71d1d5f28b9ca680cc95c1bb1e31645e099c77613cc54b953294d337bbf`, check manifest sha256 `fda9f849267183d56675fb4b4d8cc4b07a05b5460dc1b002abb2c20663b8246a`. This is reproducible from tracked source:
+```sh
+CITY_NATIONAL=1 node development/society/world63-pop-manufacturing-seed.mjs /tmp/mfg-seed.json
+CITY_NATIONAL=1 XILE_MFG_ESBUILD=/path/to/esbuild/lib/main.js node tools/world63-pop-manufacturing-runtime-build.mjs /tmp/pop-manufacturing-runtime.mjs
+CITY_NATIONAL=1 XILE_MFG_MINIFLARE=/path/to/miniflare/dist/src/index.js XILE_MFG_RUNTIME=/tmp/pop-manufacturing-runtime.mjs node --test development/society/world63-pop-manufacturing-seed.test.mjs
+```
+
+- 57 statements must be applied in **one native D1.batch**; no direct sequential remote SQL execution, no schema initialization in player request path. Verify physical UUID is new and distinct from every existing production/pilot database; verify binding inventory, owner approval, and only dedicated QA. Native bootstrap rejects mixed schemas, rolls back DDL+rows upon deliberate invalid inventory and rejects duplicate bootstrap; compare all 15 table row-count/hash summaries after initial commit before granting route.
+- Synthetic only: two admitted local identities, no seeded assignments/attendance/work receipts, no personal wages, no existing accounts, no production writes. A2 verified UID + exact dedicated API owner scope, private discrete clock, same origin POST; no production identity, session, stock or clock mutation. Roll back by disable/remove route and retain the separate database for evidence; no existing database deletion.
+- Exact compiled native Workerd HTTP gateway test, 1/1, 18.14 seconds: real two legal two-door walks 71.43m/140.08m, check-ins, source purchase, milling, independent quality signoff, funded shipment, replay. Unit revision4; shipment1; cost32; net revenue30; factory cash62; wages0. Separate earlier native source-path test 1/1 62.35 seconds. Host A2 integration, real front-end browser, official deployment and official acceptance **not yet tested**. Remote DB **not** created.
