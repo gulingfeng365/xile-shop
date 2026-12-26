@@ -30,7 +30,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
  target=[...near,...candidates].some(x=>x.ordinal===current)?current:null;select.value=target==null?'':String(target);
  retryAccess.hidden=approved||!authorized;retryAccess.disabled=busy||!authorized||!dialog.open||doc.hidden;const available=approved&&dialog.open&&!doc.hidden&&!busy&&!pending;retry.hidden=!pending;retry.disabled=!pending||busy||doc.hidden||!dialog.open;start.disabled=!available||!!p;
  for(const [d,b] of directions)b.disabled=!p||!approved||!dialog.open||doc.hidden||!!pending||busy&&held!==d;hold.disabled=!available||!p;select.disabled=!available||!p;place.disabled=!available||!candidates.some(x=>x.ordinal===target);
- const resident=near.find(x=>x.ordinal===target);greet.disabled=!available||!resident||!p||Math.hypot(p.position[0]-resident.position[0],p.position[1]-resident.position[1])>72;refresh.disabled=!available;
+ const resident=near.find(x=>x.ordinal===target),stored=v?.pendingEncounter;greet.disabled=!available||(stored?.receiptSaved===true&&stored.ordinal===target)||!resident||!p||Math.hypot(p.position[0]-resident.position[0],p.position[1]-resident.position[1])>72;refresh.disabled=!available;
  }
  // Only a server-confirmed approved UID may see temporarily unavailable
  // interaction controls. Anonymous/other accounts remain hidden. The coarse
@@ -42,7 +42,10 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
    return {status:'http-'+r.status,value:null,authorized:false,transient:r.status>=500}
   }catch(e){const name=e?.name??'',message=typeof e?.message==='string'?e.message:'';const kind=name==='AbortError'?'aborted':name==='SecurityError'?'security':/illegal invocation/i.test(message)?'illegal-invocation':/failed to fetch|networkerror|network error|load failed/i.test(message)?'network':name==='TypeError'?'type-error':'other';return {status:'transport-'+kind,value:null,authorized:false,transient:kind==='network'||kind==='aborted'||kind==='other'}}
  }
- function present(result){approved=!!result.value;authorized=result.authorized===true;entry.hidden=!authorized;entry.dataset.formalEncounterProbe=result.status;entry.dataset.formalEncounterReady=approved?'yes':'no';if(!approved){clearHeld();if(authorized)notice.textContent='服务器已确认本账号的专用测试权限，但当前世界、角色或地图状态暂时不可用。请重新核对，尚未执行任何动作。';else if(dialog.open)dialog.close()}render(result.value);}
+ function restoreStoredGreeting(value){const g=value?.pendingEncounter;if(!g||g.receiptSaved!==true||!S(g.requestId)||!Number.isSafeInteger(g.ordinal))return;target=g.ordinal;
+  if(g.phase==='completed'||g.phase==='completed-prior-state'){if(pending?.op==='greet'&&pending.requestId===g.requestId)pending=null;notice.textContent=g.phase==='completed'?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return}
+  pending={op:'greet',requestId:g.requestId,ordinal:g.ordinal};retry.textContent='继续恢复已保存的互动';notice.textContent=g.phase==='world-processing-pending'?'真实问候已永久保存；正式世界尚未处理到问候发生时刻。点击继续恢复将按实际已到期的世界任务处理，不会再次问候。':'真实问候已永久保存；正式状态登记待恢复。请继续同一请求，不会重复问候。';}
+ function present(result){approved=!!result.value;authorized=result.authorized===true;entry.hidden=!authorized;entry.dataset.formalEncounterProbe=result.status;entry.dataset.formalEncounterReady=approved?'yes':'no';if(!approved){clearHeld();if(authorized)notice.textContent='服务器已确认本账号的专用测试权限，但当前世界、角色或地图状态暂时不可用。请重新核对，尚未执行任何动作。';else if(dialog.open)dialog.close()}if(result.value)restoreStoredGreeting(result.value);render(result.value);}
  async function check(){
   const value=scope();if(!S(value)){checked=null;approved=authorized=false;entry.hidden=true;entry.dataset.formalEncounterProbe='identity-pending';if(dialog.open)dialog.close();return}
   if(probe===value||value===checked&&(transientRetries>=1||!recheckAt||Date.now()<recheckAt))return;
@@ -55,7 +58,7 @@ export function installFormalEncounterUI({host,scope,canEnter,paint,request=glob
   if(!approved||!dialog.open||doc.hidden||scope()!==checked||busy||pending&&!retrying)return null;busy=true;render();
   try{
    const r=await request(absoluteEndpoint.href,{...requestOptions,method:'POST',headers:{...requestOptions.headers,'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.type==='opaqueredirect'||r.status>=300&&r.status<400||r.status===0){pending=body;notice.textContent='服务器响应发生重定向或未确认；不会跟随跳转，请重试同一动作。';return null}const v=await r.json().catch(()=>null);
-   if(r.status===200||r.status===202){pending=r.status===202?body:null;if(refreshAfter)await refreshState();else if(v?.ok&&v.head&&point(v.head.position)){render({...state,position:v.head});}if(body.op==='greet')notice.textContent=r.status===202?'真实互动已保存，正式状态登记尚待恢复。':v.lifeEventCommitted?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return v}
+   if(r.status===200||r.status===202){pending=r.status===202?body:null;if(refreshAfter)await refreshState();else if(v?.ok&&v.head&&point(v.head.position)){render({...state,position:v.head});}if(body.op==='greet'&&r.status===200)pending=null;if(body.op==='greet')notice.textContent=r.status===202?(v?.code==='encounter-saved-world-processing-pending'?'真实问候已保存；正在等待正规世界处理到该实际时刻。继续恢复只处理已到期任务，不重复问候。':'真实问候已保存，正式状态登记尚待恢复。'):v.lifeEventCommitted?'问候成功 · 正式身份与生活事件已登记。':'问候成功 · 保留已有正式生活状态。';return v}
    if(r.status===401||r.status===403||r.status===404){approved=authorized=false;entry.hidden=true;dialog.close()}
    else {if(r.status>=500)pending=body;else pending=null;notice.textContent=v?.code==='hold-required'?'服务器未补算后台时间；请继续操作，先确认原地位置。':'动作未获确认（'+(v?.code??r.status)+'）。';if(r.status===409&&v?.code!=='hold-required')await refreshState();}
    return v;
