@@ -110,8 +110,14 @@ export function throughCandidates(network,from,to,limit){
  }
  // Expand only the best pairs. Reject any gap in the live service and
  // keep searching so a missing upstream segment doesn't hide later stops.
- const results=[];
+ const results=[],seenPairs=new Set();
  for(const {entry,first,end,offset,lower} of candidates.sort((a,b)=>a.lower-b.lower)){
+  const a=network.point(entry.stops[first+offset]),b=network.point(entry.stops[end+offset]);
+  // The pedestrian survey can only distinguish physical curb pairs.
+  // Do not spend the shortlist on overlapping lines; reserve capacity
+  // for other curbs. An incomplete service never reserves a pair.
+  const pair=[a.x,a.y,b.x,b.y].join(',');
+  if(seenPairs.has(pair))continue;
   const legs=[];
   for(let i=first;i<end;i++){
    const leg=network.service(entry.legs[i].key);
@@ -119,6 +125,7 @@ export function throughCandidates(network,from,to,limit){
    legs.push(leg)
   }
   if(legs.length!==end-first)continue;
+  seenPairs.add(pair);
   results.push({...legs[0],to:legs.at(-1).to,legs,lower});
   if(results.length===16)break
  }

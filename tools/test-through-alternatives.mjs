@@ -46,3 +46,26 @@ test('no cross-terminal legs or shortcuts from a standstill',()=>{
   assert.ok(c.legs.every(l=>network.owns(l.line.route)));
  }
 });
+
+test('parallel lines sharing exact curb pairs cannot exhaust the fallback shortlist',()=>{
+ const entries=Array.from({length:18},(_,i)=>{
+  const p={name:'A'+i,x:i===17?300:0,y:0};
+  const q={name:'B'+i,x:10000,y:0};
+  const r={name:'R'+i,x:10000,y:100};
+  const s={name:'S'+i,x:0,y:100};
+  return {stops:[p,q,r,s],legs:[{key:'out'+i,from:p.name,to:q.name},{key:'back'+i,from:r.name,to:s.name}]};
+ });
+ const byName=new Map(entries.flatMap(e=>e.stops.map(s=>[s.name,e])));
+ const byKey=new Map(entries.flatMap(e=>e.legs.map(l=>[l.key,l])));
+ const network={point:p=>p,lookup:n=>byName.get(n),boardingStops:()=>entries.map(e=>({station:e.stops[0],distance:e.stops[0].x})),
+  service:key=>{const l=byKey.get(key);return l&&{...l,line:{mode:'公交',route:key}}}};
+ const result=throughCandidates(network,{x:0,y:0},{x:10000,y:0},1000);
+ assert.ok(result.some(p=>p.from==='A17'),'the distinct boarding curb must survive');
+ assert.equal(result.length,2);
+ assert.equal(result[0].from,'A0');
+ // An invalid run at the shared curb cannot suppress a valid one.
+ const broken={...network,service:k=>k==='out0'?null:network.service(k)};
+ const other=throughCandidates(broken,{x:0,y:0},{x:10000,y:0},1000);
+ assert.equal(other[0].from,'A1');
+ assert.equal(other[1].from,'A17');
+});
