@@ -28,8 +28,10 @@ export function openMediaDesk({db,scope,readers,roleIndices,map=pilotSceneMap()}
  return {
   async source(){
    try{const a=await duty(0);if(!a)return fail('reporter-not-on-duty');
-    if(!await read(db,`SELECT 1 AS ok WHERE ${common} AND ${clock}`,...a.args))return fail('source-unavailable');
-    const t=a.d.shiftStart,src=material(Math.floor(t/86400000)%10000+1,Math.floor(t/14400000));
+    const {d,h,args}=a, ticket=Math.floor(d.shiftStart/86400000)%10000+1,tick=Math.floor(d.shiftStart/14400000),src=material(ticket,tick);
+    await read(db,`INSERT INTO pop_media_tape SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${common} AND ${clock} ON CONFLICT(epoch,city,shift_start) DO NOTHING RETURNING heard_at`,epoch,city,d.shiftStart,d.cid,d.generation,d.id,d.assignmentRevision,d.employerRevision,h.worldMs,ticket,tick,...args);
+    const heard=await read(db,`SELECT heard_at FROM pop_media_tape WHERE epoch=? AND city=? AND shift_start=? AND reporter=? AND reporter_gen=? AND reporter_actor=? AND role_revision=? AND employer_rev=? AND heard_at<=? AND ${common} AND ${clock}`,epoch,city,d.shiftStart,d.cid,d.generation,d.id,d.assignmentRevision,d.employerRevision,h.worldMs,...args);
+    if(!heard)return fail('source-unavailable');
     return {ok:true,formal:false,prompt:src.prompt,options:src.options.slice(),label:'试点采访录音（模拟素材）'};
    }catch{return fail('source-unavailable')}
   },
@@ -39,8 +41,8 @@ export function openMediaDesk({db,scope,readers,roleIndices,map=pilotSceneMap()}
     // Only allow the three actual editorial categories. Never accept free text.
     if(!src.options.includes(category))return fail('unknown-category');
     const s=await read(db,`INSERT INTO pop_media_sheet(epoch,shift_start,city,reporter,reporter_gen,reporter_actor,role_revision,employer,employer_rev,captured_at,ticket,tick,claim)
-     SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${common} AND ${clock}
-     ON CONFLICT(epoch,city,shift_start) DO NOTHING RETURNING *`,epoch,d.shiftStart,city,d.cid,d.generation,d.id,d.assignmentRevision,employer,d.employerRevision,h.worldMs,ticket,tick,category,...args);
+     SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? FROM pop_media_tape WHERE epoch=? AND city=? AND shift_start=? AND reporter=? AND reporter_gen=? AND reporter_actor=? AND role_revision=? AND employer_rev=? AND heard_at<=? AND ticket=? AND tick=? AND ${common} AND ${clock}
+     ON CONFLICT(epoch,city,shift_start) DO NOTHING RETURNING *`,epoch,d.shiftStart,city,d.cid,d.generation,d.id,d.assignmentRevision,employer,d.employerRevision,h.worldMs,ticket,tick,category,epoch,city,d.shiftStart,d.cid,d.generation,d.id,d.assignmentRevision,d.employerRevision,h.worldMs,ticket,tick,...args);
     return s?{ok:true,...publicRow(s)}:fail('duplicate-or-stale');
    }catch{return fail('media-unavailable')}
   },
