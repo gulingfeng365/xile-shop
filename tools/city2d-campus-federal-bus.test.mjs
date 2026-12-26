@@ -191,7 +191,9 @@ assert.ok(Number.isSafeInteger(campusCycles)&&campusCycles>=0&&campusCycles<=100
 assert.ok(Number.isSafeInteger(firstCycle)&&firstCycle>=1);
 const samples=campusCycles?Array.from({length:campusCycles},(_,i)=>[0,1].map(index=>
  [index,i+firstCycle,'extended cycle '+(i+firstCycle)])).flat():
- [[1,0,'pedestrian queue'],[1,1,'northwest return queue'],[1,10,'initial curb dwell'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']];
+ [[1,0,'pedestrian queue'],[1,1,'northwest return queue'],[1,10,'initial curb dwell'],
+  [1,180,'westbound coach lane change'],[1,280,'wide vehicle at stop bar'],[1,478,'truck queue at stop bar'],
+  [0,263,'northbound turning conflict'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']];
 for(const [index,cycle,scenario] of samples)
 test(spec.stops[index].name+' keeps the door and departure clear during '+scenario,()=>{
  const {footX:x,footY:y}=route.stations[index];
@@ -243,7 +245,7 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
      if(braked===v.route&&!v.brake&&v.x<x-30)resumed=true;
     }
     if(visible(v)&&v.axis===0&&v.d===-1&&!v.stopped&&Math.abs(v.y-y-40)<18)moving.add(v.route);
-    if(actual&&elapsed>=114000&&elapsed<(campusCycles||cycle===2?135000:132000))assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
+    if(actual&&elapsed>=114000&&elapsed<(campusCycles||cycle===2||cycle===263?135000:132000))assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
    }
   }
   const shown=buses.find(v=>v.route===spec.key&&v.atStop===spec.stops[index].name);

@@ -144,11 +144,23 @@
 +++ b/site/city2d-ambient-motion.js
 @@ -1,4 +1,5 @@
  import {ordinaryApproachGuard,curvedQueuePose,roadVehicleContact,stationaryRoadOverlap,verticalLaneInterpolator,followingVehicleEnvelope,rollWheelSpin} from './city2d-traffic.js';
-+import {reserveCampusTurn,campusLaneTarget} from './city2d-bus-berth.js';
++import {reserveCampusTurn,campusLaneTarget,campusEntry} from './city2d-bus-berth.js';
  import {sweptDriveGround,clearDriveHull} from './city2d-drive-ground.js';
  import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 
-@@ -344,6 +345,7 @@
+@@ -336,20 +337,23 @@
+     Number(!!va.brake)-Number(!!vb.brake)||(a<b?-1:a===b?0:1)
+   });
+   const nextFrame=new Map();
+-  for(const [key,wanted] of sample){
++  for(const [key,sampled] of sample){
+    const entry=previous.get(key),current=entry?.car;
+    unmoved.delete(key);
+-   const wantedBody=bodyAt(wanted);
++   const initial=bodyAt(sampled);
++   const wanted=entry||!berths.length?sampled:campusEntry(berths,sampled,initial);
++   const wantedBody=wanted===sampled?initial:bodyAt(wanted);
+    if(!wantedBody)continue;
     const rule=approach(current??wanted);
     const keepClear=boxes.length&&wanted.axis===0&&wanted.d===-1&&/^h[0-9]/.test(key)
      ?boxes.filter(box=>!entry||box.signalProbe===null&&entry.body.x-entry.body.halfLength>box.x+box.halfLength):[];
@@ -156,7 +168,15 @@
     // The bus sweeps across the eastbound lane before joining the
     // northbound lane. Hold only approaching bumpers outside that turn.
     for(const q of berths){
-@@ -435,8 +437,8 @@
+-    if(!q.campusEast||!q.turn||wantedBody.level!=='surface')continue;
++    if(!q.campusEast||!(q.turn||q.northGuard)||wantedBody.level!=='surface')continue;
+     const b=entry?.body??wantedBody;
+-    const east=wanted.axis===0&&wanted.d===1&&/^h[0-9]/.test(key)&&Math.abs(b.y-q.y-112)<34;
++    const east=q.turn&&wanted.axis===0&&wanted.d===1&&/^h[0-9]/.test(key)&&Math.abs(b.y-q.y-112)<34;
+     const north=wanted.axis===1&&wanted.d===-1&&/^v[0-9]/.test(key)&&Math.abs(b.x-q.x+164)<34;
+     if(east&&(!entry||b.x+b.halfLength<q.x-320)||north&&(!entry||b.y-b.halfLength>q.y+148))
+      keepClear.push({signalProbe:null,x:q.x-200,y:q.y+24,c:1,s:0,halfLength:120,halfWidth:124,level:'surface'});
+@@ -435,8 +438,8 @@
     const lane=wanted.parkTurn?null:verticalLaneInterpolator(world,current,wanted);
     const at=f=>{
      if(f===0)return current;
@@ -393,11 +413,19 @@
    const stop=campusFederalBus.stops[1];
    const arrival=campusFederalValidation.nextArrival(world,phase,campusFederalBus.key,stop.name);
    northwest.arriving=Number.isFinite(arrival)&&arrival>=phase&&arrival-phase<=24000;
-+  northwest.merge=northwest.arriving&&arrival-phase>=3000&&arrival-phase<=16000;
++  northwest.merge=northwest.arriving&&arrival-phase>=3000&&arrival-phase<=19000;
   }
   const east=berths.find(q=>q.campusEast);
   if(!east)return;
-@@ -7493,6 +7495,10 @@
+@@ -1518,6 +1520,7 @@
+  // nextArrival returns its input during dwell. Probe three seconds back
+  // to cover the rear of the bus as it clears the first intersection.
+  const prior=phase-3000;
++ east.northGuard=east.arriving&&arrival-phase<=16000;
+  east.turn=east.arriving&&arrival-phase<=3000||
+   prior>=0&&campusFederalValidation.nextArrival(world,prior,campusFederalBus.key,stop.name)===prior;
+ }
+@@ -7493,6 +7496,10 @@
  // its last accepted phase until a foreground read matches the original rider.
  let travelEpoch=0;
  function invalidateTravel(){travelEpoch++}
@@ -408,7 +436,7 @@
  document.addEventListener('visibilitychange',invalidateTravel);
  document.addEventListener('freeze',invalidateTravel);
  window.addEventListener('pagehide',invalidateTravel);
-@@ -7602,6 +7608,8 @@
+@@ -7602,6 +7609,8 @@
     canvas.dataset.x=Math.round(route.playerX);canvas.dataset.y=Math.round(route.playerY)
    }
   },

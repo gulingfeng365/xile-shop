@@ -35,3 +35,13 @@ export function campusLaneTarget(berths,current,target){
  const step=(current.x-target.x)*.15;
  return {...target,y:current.y+Math.max(-step,Math.min(q.y+43-current.y,step))};
 }
+
+// A long truck may first appear at the westbound stop bar with less
+// than one step to align. Pick the in-lane offset BEFORE admission,
+// so the normal signal, pedestrian and vehicle checks use its true hull.
+export function campusEntry(berths,car,body){
+ if(body?.level!=='surface'||body.halfWidth<29||car.axis!==0||car.d!==-1||!/^h[0-9]/.test(car.route))return car;
+ const q=berths.find(b=>b.campusNorthwest&&Math.abs(car.y-b.y-40)<1&&
+  Math.abs(body.x-body.halfLength-b.x-322)<24);
+ return q?{...car,y:q.y+43}:car;
+}
