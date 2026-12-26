@@ -4,6 +4,7 @@ import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot
 // legacy API alias, remote fallback, Cron, or new-player write path.
 import worker from './worker.mjs';
 import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-auth-entry.mjs';
+import {legacyNpcRegistrationPath,world63LegacyNpcRegistration} from './world63-pop-formal-legacy-registry.mjs';
 import {readAuthority} from './authority-read.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
 import {readState} from './storage.mjs';
@@ -42,6 +43,7 @@ export function world63OwnerEntry(files){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===legacyNpcRegistrationPath)return world63LegacyNpcRegistration(request,env,authorizeWorld63);
    if(url.pathname==='/api/world/world63/pop-pilot')return pilot(request,env);
    const serviceRole=serviceRoleForPath(url.pathname);
    if(serviceRole){

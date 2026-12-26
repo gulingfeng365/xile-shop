@@ -211,7 +211,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(opened)return;
    opened=true;
    content.textContent='正在加载职业目录…';
-   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v3')
+   loadOccupation??=import('./city2d-occupation-panel.js?v=world63-pop-ui-v4')
     .then(m=>({mount:m.createOccupationDirectory(),buildModel:m.cityOccupationModel}))
     .catch(error=>{loadOccupation=null;throw error});
    loadOccupation.then(({mount,buildModel})=>{
@@ -653,6 +653,18 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    const intro=card(displayPlate+'　'+name,towns[car.city]+' · '+seats+' 位 / '+boxes+' 箱 · 车况 '+car.condition+'% · '+car.deliveries+' 单 · 已收 '+car.income+' 元');
    if(world63OwnerPlay)el(intro,'p',titleLabel(car));
    displayCar(intro,car.model);
+   const wet=car.waterIncident;
+   if(world63OwnerPlay&&wet&&['wading','stalled','rescue-requested'].includes(wet.stage)){
+    el(intro,'p',wet.stage==='rescue-requested'?'待实际救援 · 车辆仍停在原水域':'车辆涉水 · 已停驶，保留真实耐久损失');
+    el(intro,'p','请安全下车并步行或游泳回到入水点干岸。已登记申请不会自动移动车辆。');
+    if(wet.stage!=='rescue-requested')button(intro,'申请车辆水域救援',async()=>{
+     const scope=visualReturnScope;if(!scope||!await online.refresh()||scope!==visualReturnScope)return;
+     const result=await sync({type:'vehicleWater',op:'requestRescue',plate:car.plate,purchased:car.purchased,revision:wet.revision,scope});
+     if(result?.error)notice.textContent=result.error;
+    },data.paused);
+    button(intro,'导航至入水干岸',()=>{dialog.close();dispatchCar(car.model)});
+    return
+   }
    if(rental)el(intro,'p',rentalTimeText(car.rentedUntil,data,{
     official:world63OwnerPlay||world63ReadOnly,offline:navigator.onLine===false
    }));

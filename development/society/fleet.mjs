@@ -3,6 +3,7 @@ import {permitted,fleet,jobs,fleetPlate,parseFleetPlate,quoteCar,usedValue,secon
 import {resident,towns} from '../../site/city2d-jobs.js';
 import {access} from './weather.mjs';
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
+import {wetVehicle} from './world63-vehicle-water.mjs';
 const available=f=>f.open&&!f.sealed;
 export const fleetActions=['sellCar','buyUsed','returnCar','rentCar','insureCar','registerCar','serviceCar','acceptRide','claimRide','abandonRide'];
 // Public commissions are budgeted per city, category and shift. The vehicle
@@ -162,6 +163,7 @@ export function fleetAct(s,p,a,check,log,issueInstances=false){
   return [-charge,model[0]+(renting?' 日租成功 · ':' 购车上牌成功 · ')+p.caravan.plate]
  }
  check(car,'请先购车或租车');
+ if(['returnCar','sellCar','serviceCar','acceptRide'].includes(a.type))check(!wetVehicle(car),'车辆仍在水域，须等实际救援处理，不能直接转让、退租、保养或营运');
  const rental=!!car.rentedUntil;
  if(a.type==='returnCar'){
   check(rental&&!ride&&car.plate===a.plate,'请先结清本车订单');

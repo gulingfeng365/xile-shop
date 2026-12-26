@@ -1,4 +1,4 @@
-import {mountFormalPopulationPanel} from './city2d-formal-population-panel.js?v=world63-formal-pop-v1';
+import {mountFormalPopulationPanel} from './city2d-formal-population-panel.js?v=world63-formal-pop-v2';
 import {additionalOccupationCatalog} from './city2d-occupation-catalog.js';
 // Read-only occupation directory. Browser labels cannot create a roster,
 // approve an application or turn a modeled headcount into formal employment.
