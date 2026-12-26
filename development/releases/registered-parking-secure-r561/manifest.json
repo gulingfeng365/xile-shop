@@ -91,6 +91,25 @@
       "sha256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
     }
   ],
-  "status": "exact packed test in flight",
-  "scope": "ordinary voluntary verified rail/parked exit approach and existing title receipt. No schema or permission expansion. Existing QA gate/read guard intact."
+  "status": "native exact packed HTTP passed, ready for coordinated staging; official browser not yet done",
+  "scope": "ordinary voluntary verified rail/parked exit approach and existing title receipt. No schema or permission expansion. Existing QA gate/read guard intact.",
+  "native": {
+    "signedActualGatewayTests": 2,
+    "sourceRecoveryRetirementTests": 1,
+    "failed": 0,
+    "exitCode": 0,
+    "durationMs": 18674.999019,
+    "linkedAtStartup": 2,
+    "parkingLoadedAtStartup": false,
+    "parkingEvaluated": "evaluated",
+    "allAuxiliarySHA256Verified": 16,
+    "mainSHA256": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d",
+    "helperSHA256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "genuineExactFormalEncounterRoute": true
+  },
+  "browser": {
+    "sameCarParkingReloadReboard": "actual isolated Chromium 1280x820 exit0",
+    "realOrdinaryArrivalExitAndFoot": "actual isolated Chromium 1280x820 exit0; actual signed rail with explicit fixture clock advance, browser station exit and 36u step, no special scope",
+    "productionAcceptance": false
+  }
 }
