@@ -946,7 +946,7 @@ function showClosedShopNotice(id){
  }
  modal.showModal();return true;
 }
-import {titleLabel} from './city2d-registered-owner.js';
+import {titleLabel,rescueMotionPlan} from './city2d-registered-owner.js';
 function showFreightPickupCounter(id){
  const scope=society?.visualReturnScope();
  const current=()=>!document.hidden&&scope&&scope===society?.visualReturnScope()&&society?.live()===true&&
@@ -1758,7 +1758,13 @@ function update(dt){
   }};
 
   if(car){
-    const [,top,accel,turn]=cars[garage.selected];
+    const [,normalTop,accel,turn]=cars[garage.selected];
+    const recoveryMotion=world63OwnerPlay&&drivingRegistered?rescueMotionPlan(society?.tradeSnapshot()?.vehicleRescueBoard,cars[garage.selected]?.[4],{x,y,angle:bodyYaw},rescueMotionFailure):null;
+    if(recoveryMotion?.clearFailure)rescueMotionFailure=null;
+    const top=Math.min(normalTop,recoveryMotion?.speedCap??Infinity);
+    if(recoveryMotionPending){throttle=0;canvas.dataset.rescueMotion='pending';return}
+    if(recoveryMotion?.op){throttle=0;void submitRescueMotion(recoveryMotion.q,recoveryMotion.op);return}
+    if(recoveryMotion?.blocked)canvas.dataset.rescueMotion='return-last-checkpoint';else delete canvas.dataset.rescueMotion;
     const control=world63OwnerPlay?streetInput(down,a,b):null;
     const moving=control?control.strength>0:a||b;
     const braking=brakePointer!==null||down.has('Space')||control?.brake||performance.now()<brakeUntil;
@@ -1779,7 +1785,7 @@ function update(dt){
     if(moving&&operating)operate(false);
     if(parking&&(moving||control?.steer||braking))stopParking();
     if(parking){rollIntoBay(dt);return}
-    if(planned&&!ramp&&moving){
+    if(planned&&!ramp&&moving&&!(recoveryMotion?.speedCap<Infinity)){
       const ahead=world.at(x+132*Math.cos(heading),y+132*Math.sin(heading));
       const plan=rampPlan(ahead,x,y,heading);
       if(plan){ramp={...plan,distance:0};canvas.dataset.ramp='turning'}
@@ -4871,7 +4877,21 @@ garage.paints??={[cars[garage.selected][4]]:garage.paint};
 // Formal pickup uses only the same-account owned/rental title. A fixture
 // vehicle must never be issued or displayed on the official map.
 let registeredParked=null,drivingRegistered=null;
-let waterCommandPending=false;
+let waterCommandPending=false,rescueMotionFailure=null,recoveryMotionPending=false;
+async function submitRescueMotion(q,op){
+ if(recoveryMotionPending||!car||!drivingRegistered||cars[garage.selected]?.[4]!=='v-tow')return false;
+ const scope=society?.visualReturnScope(),key=drivingRegistered;if(!scope)return false;
+ recoveryMotionPending=true;throttle=0;
+ try{
+  if(!await online.refresh()||society?.visualReturnScope()!==scope||!car||drivingRegistered!==key)return false;
+  const board=society?.tradeSnapshot()?.vehicleRescueBoard,live=board?.find(r=>r.plate===q.plate&&r.purchased===q.purchased);
+  if(live?.revision!==q.revision)return false;
+  const answer=await society.compete({type:'vehicleWater',op,plate:q.plate,purchased:q.purchased,revision:q.revision,scope});
+  if(!answer?.me){rescueMotionFailure=q.revision;tell(answer?.error||'实际拖运位置未确认，请回到上一有效点，或在车队核对');return false}
+  rescueMotionFailure=null;return true
+ }catch{rescueMotionFailure=q.revision;tell('实际拖运位置未确认，请回到上一有效点，再继续行驶');return false}
+ finally{recoveryMotionPending=false}
+}
 function currentWetVehicle(){const q=society?.tradeSnapshot()?.me?.caravan?.waterIncident;return q&&['wading','stalled','rescue-requested'].includes(q.stage)?q:null}
 async function submitVehicleWater(op,to){
  if(waterCommandPending||!car||!drivingRegistered||String(drivingRegistered).startsWith('combat:'))return false;
