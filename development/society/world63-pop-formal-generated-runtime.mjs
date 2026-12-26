@@ -172,6 +172,15 @@ async function commitSavedGreetingLife(db,q,authority){
  }catch{return {...fail('encounter-atomic-life-unavailable'),recoverable:true}}
 }
 
+async function prepareFormalPopEventCommit(q,member,authority){
+ if(authority!==formalPopDurableAuthority)return null;
+ try{
+  const p=normalizeEvent(q);if(!p||member?.materialized!==true||member.epochId!==p.epochId||member.epochAt!==p.epochAt||member.ordinal!==p.ordinal||member.populationReference!==p.populationReference||member.registeredCid!==p.cid||member.registeredGeneration!==p.generation||member.overlayRevision!==p.expectedRevision||!member.current||typeof member.current!=='object')return null;
+  const next=applyCurrent(member.current,p);if(!next)return null;
+  const d=await formalPopEventProofDescriptor(p,authority);if(!d)return null;
+  return {descriptor:d,eventArgs:[p.epochId,p.epochAt,p.ordinal,p.cid,p.generation,p.requestId,p.proofId,p.type,p.worldVersion,p.worldMs,p.expectedRevision,p.expectedRevision+1,canonical(p),d.payloadHash,await hash(member.current),canonical(next),await hash(next)]}
+ }catch{return null}
+}
 async function appendFormalPopEvent(db,q,authority){
  if(authority!==formalPopDurableAuthority)return fail('server-authority-required');
  try{
@@ -200,7 +209,7 @@ async function readFormalPopDurableCounts(db,{epochId,epochAt}={},authority){
 }
 
 
-return {formalPopDurableAuthority,commitSavedGreetingLife,generatedFormalCidProposal,formalPopAdmissionProofDescriptor,formalPopEventProofDescriptor,readFormalPopMember,materializeFormalPopMember,appendFormalPopEvent,readFormalPopDurableCounts};})();
+return {formalPopDurableAuthority,commitSavedGreetingLife,generatedFormalCidProposal,formalPopAdmissionProofDescriptor,formalPopEventProofDescriptor,readFormalPopMember,materializeFormalPopMember,prepareFormalPopEventCommit,appendFormalPopEvent,readFormalPopDurableCounts};})();
 const admission=(()=>{const {resolveGeneratedPopulation,populationIndexInfo}=baselineImports;const {generatedFormalCidProposal,readFormalPopMember,formalPopDurableAuthority}=durable;
 // Candidate first formal NPC admission batch. Server-only; no public routes,
 // no source edits, no account/asset/attendance fabrication. Existing durable state

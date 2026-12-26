@@ -55,7 +55,12 @@ const stages={
  'leave-proof-invalid':'离任证明未核证',
  'contract-close-recoverable':'离任事件待核证',
  'contract-close-source-unavailable':'离任服务暂不可用',
- 'entry-employer-source-unavailable':'录用服务暂不可用'
+ 'entry-employer-source-unavailable':'录用服务暂不可用',
+ 'entry-event-runtime-contract-unavailable':'原子任用接口未正确接入',
+ 'entry-internal-subrequest-limit':'录用子请求达到运行限制',
+ 'entry-internal-db-error':'录用数据库操作异常',
+ 'entry-internal-remote-error':'人口授权远端服务异常',
+ 'entry-internal-type-error':'录用运行接口类型异常'
 };
 const safeResult=r=>({ok:r?.ok===true,
  ...(r?.ok!==true&&Object.hasOwn(stages,r?.code)?{stage:stages[r.code]}:{}),

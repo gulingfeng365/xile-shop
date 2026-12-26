@@ -21,6 +21,15 @@ const DOMAIN='world63-formal-npc-entry-employer-v1',N=x=>Number.isSafeInteger(x)
 const E=x=>new TextEncoder().encode(JSON.stringify(x)),hex=x=>Array.from(new Uint8Array(x),b=>b.toString(16).padStart(2,'0')).join(''),unhex=x=>typeof x==='string'&&/^(?:[\da-f]{2})+$/.test(x)?Uint8Array.from(x.match(/../g),b=>parseInt(b,16)):null;
 const hash=async x=>hex(await crypto.subtle.digest('SHA-256',E(x))),get=(db,s,...a)=>db.prepare(s).bind(...a).first(),parse=s=>{try{return JSON.parse(s)}catch{return null}};
 const fail=code=>({ok:false,code,authorizesPay:false,attendanceConfirmed:false,positionChanged:false});
+// Fixed class only: never send raw exceptions, SQL, identifiers or credentials.
+function runtimeFailure(e){
+ const msg=String(e?.message??'');
+ if(/subrequests?|too many queries|query limit/i.test(msg))return 'entry-internal-subrequest-limit';
+ if(/D1_ERROR|SQLITE|database error|SQL error/i.test(msg))return 'entry-internal-db-error';
+ if(/RPC|remote service|service binding/i.test(msg))return 'entry-internal-remote-error';
+ if(e?.name==='TypeError')return 'entry-internal-type-error';
+ return 'entry-employer-source-unavailable';
+}
 const exactKeys=(o,k)=>o&&Object.keys(o).sort().join(',')===k.split(',').sort().join(',');
 export function entryEmployerApprovalBytes(p){return E([p.domain,p.approvalId,p.epochId,p.epochAt,p.issuedRealMs,p.expiresRealMs,p.jobs.map(j=>[j.ordinal,j.firmKey,j.shiftStart,j.shiftEnd,j.demandReceiptId,j.budgetMax,j.demandSource??"player-shop-ledger-v1"])])}
 async function permit(env,ordinal,cleanup=false){
@@ -136,6 +145,7 @@ async function actorDecision(env,p,c,hist){
 // this also prevents a stale existing proof from bypassing the business CAS.
 // No new trigger or weaker version semantics.
 async function commitEntryPreparedEvent(db,ev,m,guard,guardArgs){
+ if(typeof prepareFormalPopEventCommit!=='function')return fail('entry-event-runtime-contract-unavailable');
  const prepared=await prepareFormalPopEventCommit(ev,m,formalPopDurableAuthority);if(!prepared)return fail('event-descriptor');
  const d=prepared.descriptor,args=prepared.eventArgs,proofArgs=[d.epochId,d.epochAt,d.proofId,d.kind,d.ordinal,d.cid,d.generation,d.expectedRevision,d.worldVersion,d.payloadHash,d.authorityDomain];
  let attempted=false;
@@ -228,6 +238,7 @@ async function resumeSelected(env,p,c,selected){
  const live=await refreshSelectedDomain(env,p,c,history,m);
  if(!live)return fail('prior-selected-receipt-current-domain-mismatch');
  const rr=await issueEvent(env,p,live,m,'appointment',{employerId:c.employerId,sector:6,roleKey:'base:0',assignmentId:c.assignmentId},selected.request_id);
+ if(rr.code==='entry-event-runtime-contract-unavailable')return rr;
  if(rr.ok&&rr.member?.current?.occupation?.assignmentId===c.assignmentId)return {ok:true,appointmentConfirmed:true,receiptId:selected.request_id,ordinal:j.ordinal,attendanceConfirmed:false,positionChanged:false,authorizesPay:false,budgetPlan:c.job.pay};
  // Do not automatically repeat an ambiguous event append. The immutable
  // selected row remains recoverable through the originally authorized owner
@@ -242,7 +253,7 @@ export async function runFormalEntryEmployer(env,ordinal,authority){
  const existing=c.stable?c.a:await readFormalPopMember(env.XILE_DB,{...p.x,ordinal},formalPopDurableAuthority);
  if(existing?.current?.occupation){return existing.current.occupation.assignmentId===c.assignmentId?{ok:true,replayed:true,appointmentConfirmed:true,attendanceConfirmed:false,authorizesPay:false,positionChanged:false}:fail('already-employed')}
  const previouslySelected=await selectedRow(env.XILE_DB,p,c);
- if(previouslySelected)return resumeSelected(env,p,c,previouslySelected);
+ if(previouslySelected)return await resumeSelected(env,p,c,previouslySelected);
  let history=await readHistory(env,p,c);if(!history)return fail('signed-adult-birth-unavailable');
  if(await get(env.XILE_DB,"SELECT 1 FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND outcome='candidate-selected'",p.x.epochId,p.x.epochAt,ordinal))return fail('prior-selected-receipt-current-domain-mismatch');
  if((await permit(env,ordinal))?.scopeHash!==p.scopeHash)return fail('signed-cohort-approval-required');
@@ -270,7 +281,7 @@ export async function runFormalEntryEmployer(env,ordinal,authority){
  const db=env.XILE_DB;
  // A durable selection may appear while another invocation is active.
  const priorSelected=await selectedRow(db,p,c);
- if(priorSelected)return resumeSelected(env,p,c,priorSelected);
+ if(priorSelected)return await resumeSelected(env,p,c,priorSelected);
  const r=await runAutonomousNpcJobChoices(env.XILE_DB,[q],{
  readApplicantState:async()=>({...q,source:'formal-npc-applicant-state-owner',committed:true,receiptId:decision.actor_receipt,age:history.age,active:true,currentOccupation:null,available:true,seekingEmployment:true,minimumPay:c.job.pay,preferredSectors:[6]}),
  readCandidateProofReferences:async()=>({...q,...ref}),
@@ -282,8 +293,8 @@ export async function runFormalEntryEmployer(env,ordinal,authority){
  // the controller's transient selection result stale.
  const selected=await selectedRow(db,p,c);
  if(!selected)return fail('candidate-not-currently-selected');
- return resumeSelected(env,p,c,selected);
- }catch{return fail('entry-employer-source-unavailable')}
+ return await resumeSelected(env,p,c,selected);
+ }catch(e){return fail(runtimeFailure(e))}
 }
 
 // Definite end-of-contract cleanup only. A signed expired scope may clear its
