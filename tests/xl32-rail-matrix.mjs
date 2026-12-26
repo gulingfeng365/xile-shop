@@ -1,0 +1,62 @@
+// Exhaustively exercise the station choices, using real owner commands on
+// isolated accounts. Move the sandbox clock to each scheduled boundary.
+import assert from 'node:assert/strict';
+import {expressLines,railConnections,confirmedContinuation} from '../site/city2d-rail-express.js';
+import {fixture,command} from './xl32-fixture.mjs';
+
+const stations=[...new Set(expressLines.flatMap(s=>s.path))];
+assert.equal(stations.length,25,'run in the --network candidate');
+const rail=(op,fields)=>command(op,{type:'railLife',...fields});
+let pairs=0,connections=0,segments=0;
+for(const origin of stations){
+ const routes=railConnections(origin);
+ assert.equal(routes.size,24);
+ const {db,req,clock,gate,env}=await fixture();
+ env.XL32_RAIL='isolated-v1';
+ try{
+  for(const [terminal,plan] of routes){
+   let at=origin;
+   const start=clock.motionMs;
+   for(const ride of plan.rides){
+    const {legs}=ride;
+    assert.equal(ride.origin,at);
+    gate(at);
+    const board=rail('board',{from:at,to:legs[0].to,line:legs[0].line.name,
+      ...(legs.length>1?{service:ride.service,terminal:ride.terminal}:{})});
+    let r=await req(board);
+    assert.equal(r.status,200,origin+' '+terminal+' '+r.error);
+    const depart=clock.motionMs;
+    for(const leg of legs){
+     const j=r.me.railJourney;
+     assert.equal(j.line,leg.line.name);
+     assert.equal(j.from,at);assert.equal(j.to,leg.to);
+     assert.equal(j.departMotion,depart+leg.depart);
+     assert.equal(j.arriveMotion,depart+leg.arrive);
+     clock.worldMs+=Math.round((j.arriveMotion-clock.motionMs)*clock.rate);
+     clock.motionMs=j.arriveMotion;
+     const last=leg.to===ride.terminal;
+     const operation=rail(last?'arrive':'onward',{journey:j.id,line:j.line});
+     r=await req(operation);
+     assert.equal(r.status,200,origin+' '+terminal+' '+r.error);
+     assert.equal(r.balance,30);
+     assert.equal(r.me.railHistory[0].id,j.id);
+     if(last){
+      assert.equal(r.me.railJourney,undefined);
+      const replay=await req(operation);
+      assert.equal(replay.replay,true);
+      assert.equal(replay.me.railHistory[0].id,j.id);
+     }else assert.ok(confirmedContinuation(j,r.me));
+     at=r.me.railHistory[0].to;
+     segments++;
+    }
+    assert.equal(at,ride.terminal);
+   }
+   assert.equal(at,terminal);
+   assert.equal(clock.motionMs-start,plan.duration);
+   pairs++;connections+=plan.rides.length-1;
+  }
+  console.log(JSON.stringify({origin,pairs,connections,segments}));
+ }finally{db.close()}
+}
+assert.equal(pairs,600);assert.equal(connections,306);
+console.log('PASS',{pairs,connections,segments});
