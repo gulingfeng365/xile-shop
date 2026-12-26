@@ -7617,6 +7617,8 @@ const openTransit=transport({
    canvas.dataset.x=Math.round(route.playerX);canvas.dataset.y=Math.round(route.playerY)
   }
  },
+ expressEnabled:()=>society?.tradeSnapshot()?.xl32Express===true,
+ expressScheduled:()=>society?.tradeSnapshot()?.xl32Timetable===true,
  railLife:async a=>{
   if(!society.tradeSnapshot())return;
   // A heartbeat may already be in flight. Only retry commands that have

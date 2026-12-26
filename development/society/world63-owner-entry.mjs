@@ -110,7 +110,12 @@ export function world63OwnerEntry(files){
      return Response.json(await readPersonalJournal(env.XILE_DB,user),{headers})
     }catch{return reply('个人记录暂不可用。',503)}
    }
-   if(isApi&&request.method==='GET')return read.fetch(request,env);
+   if(isApi&&request.method==='GET'){
+    const res=await read.fetch(request,env);
+    if(env.XL32_RAIL!=='timetable-v1'||res.status!==200||!res.headers.get('content-type')?.includes('application/json'))return res;
+    const data=await res.json(),responseHeaders=new Headers(res.headers);responseHeaders.delete('content-length');
+    return Response.json({...data,xl32Express:true,xl32Timetable:true},{status:res.status,headers:responseHeaders});
+   }
    if(request.method!=='POST')return reply('请求方法不支持。',405,{Allow:isApi?'GET, POST':'POST'});
    if(request.headers.get('origin')!==url.origin||request.headers.get('content-type')!=='application/json')
     return reply('请在本站的全国地图操作。',403);
@@ -123,7 +128,7 @@ export function world63OwnerEntry(files){
     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
     return worker.fetch(new Request(url,request),{
      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
-     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,
+     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,XL32_RAIL:env.XL32_RAIL,
      WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[existingWorld63]:true
     })
    }catch{return unavailable()}
