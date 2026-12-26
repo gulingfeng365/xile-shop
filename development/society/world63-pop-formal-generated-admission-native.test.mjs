@@ -29,9 +29,10 @@ async function proof(db,d,sweep){
  await run(db,'INSERT INTO society_pop_generated_approvals(epoch_id,epoch_at,approval_id,operator_uid,world_version,plan_json,plan_hash,collision_sweep_sha) VALUES(?,?,?,?,?,?,?,?)',d.epochId,d.epochAt,d.approvalId,d.operatorUid,d.worldVersion,d.planJson,d.planHash,sweep.collisionSweepSha);
 }
 async function addMember(db,{ordinal,cid,sourceKey,generation,sourceKind='legacy-npc'}){
- const p={...scope,ordinal,populationReference:resolveGeneratedPopulation(ordinal,scope).populationReference,sourceKind,sourceKey,sourceRevision:sourceKind==='generated-npc'?0:7,cid,generation,worldVersion,requestId:'admit-'+ordinal,proofId:'proof-'+ordinal};
+ const version=(await first(db,'SELECT version FROM society_world WHERE singleton=1')).version;
+ const p={...scope,ordinal,populationReference:resolveGeneratedPopulation(ordinal,scope).populationReference,sourceKind,sourceKey,sourceRevision:sourceKind==='generated-npc'?0:7,cid,generation,worldVersion:version,requestId:'admit-'+ordinal,proofId:'proof-'+ordinal};
  const a=await formalPopAdmissionProofDescriptor(p,formalPopDurableAuthority);assert.ok(a);
- await run(db,'INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) VALUES(?,?,?,?,?,?,?,?,?,?,?)',a.epochId,a.epochAt,a.proofId,a.kind,a.ordinal,a.cid,a.generation,a.expectedRevision,a.worldVersion,a.payloadHash,a.authorityDomain);
+ await run(db,'INSERT OR IGNORE INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) VALUES(?,?,?,?,?,?,?,?,?,?,?)',a.epochId,a.epochAt,a.proofId,a.kind,a.ordinal,a.cid,a.generation,a.expectedRevision,a.worldVersion,a.payloadHash,a.authorityDomain);
  return await materializeFormalPopMember(db,p,formalPopDurableAuthority);
 }
 function selectSample(plan){
@@ -68,13 +69,30 @@ test('native Workerd D1: 600k real range identities, approval/replay, occupied e
  const outCid=await generatedFormalCidProposal({...scope,ordinal:outOrdinal});
  assert.equal((await addMember(db,{ordinal:outOrdinal,cid:outCid,generation:1,sourceKind:'generated-npc',sourceKey:resolveGeneratedPopulation(outOrdinal,scope).populationReference})).ok,false);
  assert.equal((await activateGeneratedAdmission(db,{...q,planHash:d.planHash},A)).ok,false);
- const sweep=await sweepGeneratedAdmission(d.planJson);assert.equal(sweep.checkedGenerated,600000);
- await proof(db,d,sweep);
+ const freshCid='npc-cid-'+('ab'.repeat(32));console.log('D1: starting full sweep',d.rangeCount);const sweep=await sweepGeneratedAdmission(d.planJson,{additionalKnownCids:[freshCid]});assert.equal(sweep.checkedGenerated,600000);
+ await assert.rejects(sweepGeneratedAdmission(d.planJson,{additionalKnownCids:[await generatedFormalCidProposal({...scope,ordinal})]}),/existing CID collision/);
+ console.log('D1: full sweep done',JSON.stringify(sweep));
+ await proof(db,d,sweep);console.log('D1: proof saved');
+ // A changed source, source generation, or world epoch after approval must
+ // never leave any partially installed identity ranges.
+ const expectEmpty=async()=>{assert.equal((await activateGeneratedAdmission(db,{...q,planHash:d.planHash},A)).ok,false);assert.equal((await first(db,'SELECT count(*) n FROM society_pop_generated_policy')).n,0);assert.equal((await first(db,'SELECT count(*) n FROM society_pop_generated_ranges')).n,0);assert.equal((await first(db,'SELECT consumed FROM society_pop_generated_approvals')).consumed,0)};
+ await run(db,'INSERT INTO society_entities VALUES(?,?,?,?)','npcs','new-race',7,JSON.stringify({cid:'source-race-fixture',generation:1}));
+ await expectEmpty();await run(db,"DELETE FROM society_entities WHERE entity_id='new-race'");
+ await run(db,"UPDATE society_entities SET body=json_set(body,'$.generation',4) WHERE entity_id='11'");await expectEmpty();
+ await run(db,"UPDATE society_entities SET body=json_set(body,'$.generation',3) WHERE entity_id='11'");
+ await run(db,'UPDATE society_receipts SET world_ms=? WHERE request_id=?',epochAt+1,epochId);await expectEmpty();
+ await run(db,'UPDATE society_receipts SET world_ms=? WHERE request_id=?',epochAt,epochId);
+ assert.equal((await first(db,'SELECT count(*) n FROM society_pop_generated_approvals')).n,1);
+ // An unrelated world tick after the exact identity snapshot is harmless.
+ await run(db,'UPDATE society_world SET version=version+1 WHERE singleton=1');
  const started=performance.now(),result=await activateGeneratedAdmission(db,{...q,planHash:d.planHash},A),installMs=performance.now()-started;
- assert.equal(result.ok,true,JSON.stringify(result));
+ console.log('D1: activation returned',JSON.stringify(result));assert.equal(result.ok,true,JSON.stringify(result));
  assert.equal((await activateGeneratedAdmission(db,{...q,planHash:d.planHash},A)).replayed,true);
  assert.equal((await activateGeneratedAdmission(db,{...q,planHash:'0'.repeat(64)},A)).ok,false);
  assert.equal((await first(db,'SELECT count(*) n FROM society_pop_generated_ranges')).n,296);
+ const textBytes=await first(db,`SELECT (SELECT sum(length(CAST(plan_json AS BLOB))) FROM society_pop_generated_approvals) approvalBytes,(SELECT sum(length(CAST(plan_json AS BLOB))) FROM society_pop_generated_policy) policyBytes,(SELECT sum(length(CAST(ranges_json AS BLOB))) FROM society_pop_generated_ranges) shardBytes`);
+ let sqliteBytes=null;try{sqliteBytes=(await first(db,'PRAGMA page_count')).page_count*(await first(db,'PRAGMA page_size')).page_size}catch{}
+ console.log('D1: durable text and database bytes',JSON.stringify({textBytes,sqliteBytes}));
  let counts=await readGeneratedAdmissionCounts(db,scope,A);assert.equal(counts.generatedRangeAdmitted,600000);assert.equal(counts.rawUnlinkedNpcSourceRows,1);assert.equal(counts.generatedStateMaterialized,0);assert.equal(counts.addedPopulation,0);
  const sample=await checkAdmission(db,d);
  // The independent durable state path consumes its own proof; no current
@@ -87,14 +105,24 @@ test('native Workerd D1: 600k real range identities, approval/replay, occupied e
  const conflictOrdinal=ranges[1].first,conflictCid=await generatedFormalCidProposal({...scope,ordinal:conflictOrdinal});
  await run(db,'INSERT INTO society_entities VALUES(?,?,?,?)','npcs','99',7,JSON.stringify({cid:conflictCid,generation:1}));
  assert.equal(await readGeneratedAdmission(db,{...scope,ordinal:conflictOrdinal},A),null);
+ // A real source with conflicting CID cannot be assigned to a new ordinal.
+ let outside2=outOrdinal+1;while(ranges.some(r=>outside2>=r.first&&outside2<=r.last))outside2++;
+ assert.equal((await addMember(db,{ordinal:outside2,cid:conflictCid,generation:1,sourceKey:'99'})).ok,false);
  await run(db,"DELETE FROM society_entities WHERE kind='npcs' AND entity_id='99'");
+ await run(db,'INSERT INTO society_entities VALUES(?,?,?,?)','npcs','100',7,JSON.stringify({cid:freshCid,generation:3}));
+ let outside3=outside2+1;while(ranges.some(r=>outside3>=r.first&&outside3<=r.last))outside3++;
+ const legacyArgs={ordinal:outside3,cid:freshCid,generation:3,sourceKey:'100'};
+ assert.equal((await addMember(db,legacyArgs)).ok,false);
+ await run(db,'INSERT INTO society_pop_generated_cid_clearance(epoch_id,epoch_at,policy_hash,source_kind,source_key,cid,clearance_id,sweep_sha,additional_cids_sha,operator_uid) VALUES(?,?,?,?,?,?,?,?,?,?)',epochId,epochAt,d.planHash,'legacy-npc','100',freshCid,'fixture-clearance-new-cid',sweep.collisionSweepSha,sweep.additionalCidListSha,q.operatorUid);
+ assert.equal((await addMember(db,legacyArgs)).ok,true);
+ assert.equal(await readGeneratedAdmission(db,{...scope,ordinal:outside3},A),null);
  assert.ok(await readGeneratedAdmission(db,{...scope,ordinal:conflictOrdinal},A));
  await mf.dispose();mf=new Miniflare(config);db=await mf.getD1Database('DB');
  const restored=await readGeneratedAdmission(db,{...scope,ordinal},A);assert.equal(restored.registeredCid,cid);assert.equal(restored.materialized,true);
  counts=await readGeneratedAdmissionCounts(db,scope,A);assert.equal(counts.generatedStateMaterialized,1);assert.equal(counts.population,25000000);
  assert.equal((await first(db,"SELECT json_extract(body,'$.funds') funds FROM society_entities WHERE kind='npcs' AND entity_id='11'")).funds,123);
  await assert.rejects(run(db,'UPDATE society_pop_generated_ranges SET ranges_json=? WHERE origin_district=?','[]',plan.districts[0].originDistrict));
- console.log(JSON.stringify({nativeWorkerdD1:true,restarted:true,installMs:Math.round(installMs),persistedDistrictRows:296,sourceFundPreserved:true,counts,sample,sweep}));
+ console.log(JSON.stringify({nativeWorkerdD1:true,restarted:true,installMs:Math.round(installMs),persistedDistrictRows:296,sourceFundPreserved:true,textBytes,sqliteBytes,counts,sample,sweep}));
 });
 test('native SQLite actual 4095 distinct legacy linked records + 595905 unique generated identities = exactly 600000',async t=>{
  const native=new DatabaseSync(':memory:'),db=sqliteAdapter(native);t.after(()=>native.close());await init(db);
@@ -104,9 +132,9 @@ test('native SQLite actual 4095 distinct legacy linked records + 595905 unique g
   await run(db,'INSERT INTO society_entities VALUES(?,?,?,?)','npcs',sourceKey,7,JSON.stringify({cid,generation,funds:123}));
   const member=await addMember(db,{ordinal,cid,sourceKey,generation});assert.equal(member.ok,true,JSON.stringify(member));
  }
- native.exec('COMMIT');
+ native.exec('COMMIT');console.log('SQLite: 4095 prior legacy links inserted');
  const d=await describeGeneratedAdmissionApproval(db,q,A);assert.ok(d);assert.equal(d.verifiedLinkedOld,4095);assert.equal(d.generated,595905);
- const plan=JSON.parse(d.planJson),ranges=flattenGeneratedAdmissionRanges(plan),sweep=await sweepGeneratedAdmission(d.planJson);assert.equal(sweep.checkedGenerated,595905);
+ const plan=JSON.parse(d.planJson),ranges=flattenGeneratedAdmissionRanges(plan);console.log('SQLite: starting full sweep',d.rangeCount);const sweep=await sweepGeneratedAdmission(d.planJson);assert.equal(sweep.checkedGenerated,595905);console.log('SQLite: full sweep done',JSON.stringify(sweep));
  // preflight snapshot lock rejects stale approval after known CID change.
  await proof(db,d,sweep);
  await run(db,'INSERT INTO society_entities VALUES(?,?,?,?)','npcs','90000',7,JSON.stringify({cid:'new-after-approval',generation:1}));

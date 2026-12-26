@@ -82,11 +82,17 @@ export async function describeGeneratedAdmissionApproval(db,q,authority){
  try{
   const occupied=await readAdmissionOccupied(db,q,authority);if(!occupied)return null;
   const world=await first(db,'SELECT version FROM society_world WHERE singleton=1 AND json_extract(body,\'$.format\')=2');
-  if(world?.version!==q.worldVersion)return null;
+  if(!int(world?.version)||world.version<q.worldVersion)return null;
   const plan=planGeneratedAdmission(q,occupied);
   const known=await all(db,`SELECT cid FROM (SELECT json_extract(body,'$.cid') cid FROM society_entities WHERE kind IN ('people','npcs') AND json_type(body,'$.cid')='text' UNION SELECT cid FROM society_pop_legacy_identity WHERE epoch_id=? AND epoch_at=? UNION SELECT cid FROM society_pop_members WHERE epoch_id=? AND epoch_at=?) ORDER BY cid LIMIT 20001`,q.epochId,q.epochAt,q.epochId,q.epochAt);
   if(!known||known.length>20000)return null;
   plan.knownCids=known.map(r=>r.cid);
+  const sourceRows=await all(db,`SELECT kind,source_key,cid,generation FROM (
+   SELECT kind,entity_id source_key,json_extract(body,'$.cid') cid,json_extract(body,'$.generation') generation FROM society_entities WHERE kind IN ('people','npcs')
+   UNION ALL SELECT 'legacy-registry',source_key,cid,generation FROM society_pop_legacy_identity WHERE epoch_id=? AND epoch_at=?
+  ) ORDER BY kind,source_key LIMIT 20001`,q.epochId,q.epochAt);
+  if(!sourceRows||sourceRows.length>20000)return null;
+  plan.sourceIdentitySnapshot=sourceRows.map(r=>[r.kind,r.source_key,r.cid??null,r.generation??null]);
   const planJson=canonical(plan);
   if(new TextEncoder().encode(planJson).byteLength>1800000)return null;
   return {epochId:q.epochId,epochAt:q.epochAt,approvalId:q.approvalId,operatorUid:q.operatorUid,worldVersion:q.worldVersion,planJson,planHash:await digest(planJson),generated:plan.generated,verifiedLinkedOld:plan.verifiedLinkedOld,rangeCount:flattenGeneratedAdmissionRanges(plan).length};
@@ -123,17 +129,17 @@ export async function readGeneratedAdmission(db,q,authority){
   while(lo<=hi){const mid=(lo+hi)>>1,r=intervals[mid];if(q.ordinal<r[0])hi=mid-1;else if(q.ordinal>r[1])lo=mid+1;else{pair=r;break}}
   if(!pair)return null;const range={...shard,first:pair[0],last:pair[1]};
   const cid=await generatedFormalCidProposal(q);
-  const row=await first(db,`SELECT 1 ok WHERE EXISTS(SELECT 1 FROM (${epochSQL}) x WHERE x.request_id=? AND x.world_ms=?)
+  const row=await first(db,`SELECT 1 ok, EXISTS(SELECT 1 FROM society_pop_members z WHERE z.epoch_id=? AND z.epoch_at=? AND z.ordinal=?) stored WHERE EXISTS(SELECT 1 FROM (${epochSQL}) x WHERE x.request_id=? AND x.world_ms=?)
    AND EXISTS(SELECT 1 FROM society_world w WHERE singleton=1 AND w.version>=? AND json_extract(w.body,'$.format')=2)
    AND NOT EXISTS(SELECT 1 FROM society_entities s WHERE kind IN ('npcs','people') AND json_type(body,'$.cid')='text' AND json_extract(body,'$.cid')=?)
    AND NOT EXISTS(SELECT 1 FROM society_pop_legacy_identity s WHERE s.epoch_id=? AND s.epoch_at=? AND s.cid=?)
    AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=? AND m.epoch_at=? AND (m.ordinal=? OR m.cid=?) AND (m.ordinal<>? OR m.cid<>? OR m.source_kind<>'generated-npc' OR m.generation<>1 OR m.source_key<>?))`,
-   q.epochId,q.epochAt,range.world_version,cid,q.epochId,q.epochAt,cid,q.epochId,q.epochAt,q.ordinal,cid,q.ordinal,cid,base.populationReference);
+   q.epochId,q.epochAt,q.ordinal,q.epochId,q.epochAt,range.world_version,cid,q.epochId,q.epochAt,cid,q.epochId,q.epochAt,q.ordinal,cid,q.ordinal,cid,base.populationReference);
   if(row?.ok!==1)return null;
-  const stored=await first(db,'SELECT 1 ok FROM society_pop_members WHERE epoch_id=? AND epoch_at=? AND ordinal=?',q.epochId,q.epochAt,q.ordinal);
+  const stored=row.stored===1;
   const member=stored?await readFormalPopMember(db,q,formalPopDurableAuthority):null;
   if(stored&&!member)return null;
-  return {...base,epochId:q.epochId,epochAt:q.epochAt,registeredCid:cid,registeredGeneration:1,formalRangeAdmitted:true,rangeId:range.plan_hash+':'+range.first,rangeApprovalId:range.approval_id,rangeRevision:1,originDistrict:range.origin_district,materialized:!!member,current:member?.current??{...base.current,reason:'formal-range-identity-no-state-overlay'},addedPopulation:0};
+  return {...base,epochId:q.epochId,epochAt:q.epochAt,registeredCid:cid,registeredGeneration:1,formalRangeAdmitted:true,rangeId:range.plan_hash+':'+range.first,rangeApprovalId:range.approval_id,rangeRevision:1,originDistrict:range.origin_district,materialized:!!member,overlayRevision:member?.overlayRevision??null,sourceKind:member?.sourceKind??'generated-npc',current:member?.current??{...base.current,reason:'formal-range-identity-no-state-overlay'},addedPopulation:0};
  }catch{return null}
 }
 export async function readGeneratedAdmissionCounts(db,q,authority){
@@ -144,6 +150,6 @@ export async function readGeneratedAdmissionCounts(db,q,authority){
   (SELECT count(*) FROM society_entities s WHERE s.kind='npcs' AND s.entity_id<>'32' AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.source_kind='legacy-npc' AND m.source_key=s.entity_id)) raw_unlinked
   FROM society_pop_generated_policy p WHERE p.epoch_id=? AND p.epoch_at=? AND EXISTS(SELECT 1 FROM (${epochSQL}) x WHERE x.request_id=p.epoch_id AND x.world_ms=p.epoch_at)`,q.epochId,q.epochAt);
   if(!p||p.generated_count+p.linked_old_count!==TARGET||p.materialized>p.generated_count)return null;
-  return {population:25000000,firstBatchTarget:TARGET,generatedRangeAdmitted:p.generated_count,verifiedLinkedOldAtApproval:p.linked_old_count,unlinkedLegacyIdentityRecords:p.unlinked,rawUnlinkedNpcSourceRows:p.raw_unlinked,generatedStateMaterialized:p.materialized,remainingUnadmittedBaseline:25000000-TARGET,actualDuty:null,addedPopulation:0,rangeApprovalId:p.approval_id};
+  return {population:25000000,firstBatchTarget:TARGET,generatedRangeAdmitted:p.generated_count,verifiedLinkedOldAtApproval:p.linked_old_count,unlinkedLegacyIdentityRecords:p.unlinked,rawUnlinkedNpcSourceRows:p.raw_unlinked,generatedStateMaterialized:p.materialized,outsideFirstBatchBaseline:25000000-TARGET,actualDuty:null,addedPopulation:0,rangeApprovalId:p.approval_id};
  }catch{return null}
 }
