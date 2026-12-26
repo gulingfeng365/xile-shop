@@ -25,6 +25,7 @@ function validScope(s){
 export function parseC38IdentitySourceScope(input){try{const s=typeof input==='string'?JSON.parse(input):input;return validScope(s)?Object.freeze({...s}):null}catch{return null}}
 const wanted=(q,s)=>q&&Object.keys(q).length===6&&q.manifestId===s.manifestId&&q.sourceArchiveManifest===s.sourceArchiveManifest&&q.sourceIdentityRoot===s.sourceIdentityRoot&&q.sourceCatalogManifest===s.sourceCatalogManifest&&q.sourceCutoffWorldMs===s.sourceCutoffWorldMs&&
  ((Object.hasOwn(q,'ordinal')&&int(q.ordinal,1,TARGET))||(Object.hasOwn(q,'sourcePn')&&pn(q.sourcePn)));
+const wantedBatch=(q,s)=>q&&Object.keys(q).length===6&&q.manifestId===s.manifestId&&q.sourceArchiveManifest===s.sourceArchiveManifest&&q.sourceIdentityRoot===s.sourceIdentityRoot&&q.sourceCatalogManifest===s.sourceCatalogManifest&&q.sourceCutoffWorldMs===s.sourceCutoffWorldMs&&Array.isArray(q.ordinals)&&q.ordinals.length>=1&&q.ordinals.length<=512&&Array.from(q.ordinals).every(o=>int(o,1,TARGET))&&new Set(q.ordinals).size===q.ordinals.length;
 function minimize(r,s,ordinal){
  const p=r?.profile,age=ageFromC38Birth(p?.birthMs,s.sourceCutoffWorldMs);
  if(r?.ordinal!==ordinal||r.worldMs!==s.sourceCutoffWorldMs||r.total!==TARGET||r.schema!=='c38-census-1'||!pn(r.uid)||p?.cid!==r.uid||
@@ -37,7 +38,7 @@ function minimize(r,s,ordinal){
 // allocation manifest and trusted archival receipt before making a request.
 export function createC38OriginIdentityRead({source,approvedScope}={}){
  const s=typeof approvedScope==='string'?(()=>{try{return JSON.parse(approvedScope)}catch{return null}})():approvedScope;
- if(!validScope(s)||source?.pins?.schema!=='c38-census-1'||source.pins.total!==TARGET||source.pins.sourceCount!==37881356||source.pins.manifestDigest!==s.sourceCatalogManifest||source.pins.adapterSha256!==C38_CATALOG_ADAPTER||source.pins.purpose!=='signed-fictional-census-baseline-only'||source.pins.officialVoting!==false||source.pins.liveState!==false||typeof source.read!=='function')return Object.freeze({async readIdentity(){return null},async fetch(){return new Response(null,{status:404})}});
+ if(!validScope(s)||source?.pins?.schema!=='c38-census-1'||source.pins.total!==TARGET||source.pins.sourceCount!==37881356||source.pins.manifestDigest!==s.sourceCatalogManifest||source.pins.adapterSha256!==C38_CATALOG_ADAPTER||source.pins.purpose!=='signed-fictional-census-baseline-only'||source.pins.officialVoting!==false||source.pins.liveState!==false||typeof source.read!=='function')return Object.freeze({async readIdentity(){return null},async readIdentityBatch(){return null},async fetch(){return new Response(null,{status:404})}});
  const pinned=Object.freeze({...s}),read=o=>minimize(source.read(o,pinned.sourceCutoffWorldMs),pinned,o);
  async function readIdentity(q){
   if(!wanted(q,pinned))return null;
@@ -54,7 +55,13 @@ export function createC38OriginIdentityRead({source,approvedScope}={}){
    return {domain:DOMAIN,scope:'identity-alias-only',archiveScope:C38_ARCHIVE_SCOPE,manifestId:pinned.manifestId,sourceArchiveManifest:pinned.sourceArchiveManifest,sourceIdentityRoot:pinned.sourceIdentityRoot,sourceCatalogManifest:pinned.sourceCatalogManifest,sourceCutoffWorldMs:pinned.sourceCutoffWorldMs,row,authorizesVoting:false,authorizesAssets:false,authorizesEmployment:false,liveState:false};
   }catch{return null}
  }
- return Object.freeze({readIdentity,async fetch(){return new Response(null,{status:404})}});
+ async function readIdentityBatch(q){
+  if(!wantedBatch(q,pinned))return null;
+  try{const rows=q.ordinals.map(read);if(rows.some(r=>!r))return null;
+   return {domain:DOMAIN,scope:'identity-alias-only',archiveScope:C38_ARCHIVE_SCOPE,manifestId:pinned.manifestId,sourceArchiveManifest:pinned.sourceArchiveManifest,sourceIdentityRoot:pinned.sourceIdentityRoot,sourceCatalogManifest:pinned.sourceCatalogManifest,sourceCutoffWorldMs:pinned.sourceCutoffWorldMs,rows,authorizesVoting:false,authorizesAssets:false,authorizesEmployment:false,liveState:false};
+  }catch{return null}
+ }
+ return Object.freeze({readIdentity,readIdentityBatch,async fetch(){return new Response(null,{status:404})}});
 }
 // Server-side formal consumer adapter. It accepts only a private service
 // binding with a minimal RPC method and exact signed-manifest scope. No
@@ -66,5 +73,12 @@ export function createC38IdentitySourceClient(binding,verifiedScope){
   if(r?.domain!==DOMAIN||r.scope!==s.scope||r.archiveScope!==C38_ARCHIVE_SCOPE||r.manifestId!==s.manifestId||r.sourceArchiveManifest!==s.sourceArchiveManifest||r.sourceIdentityRoot!==s.sourceIdentityRoot||r.sourceCatalogManifest!==s.sourceCatalogManifest||r.sourceCutoffWorldMs!==s.sourceCutoffWorldMs||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false)return null;
   const row=minimize(r.row,s,r.row?.ordinal);return row&&(q.ordinal==null||row.ordinal===q.ordinal)&&(q.sourcePn==null||row.uid===q.sourcePn)?row:null;
  }catch{return null}};
- return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null});
+ const getBatch=async ordinals=>{try{
+  const q={manifestId:s.manifestId,sourceArchiveManifest:s.sourceArchiveManifest,sourceIdentityRoot:s.sourceIdentityRoot,sourceCatalogManifest:s.sourceCatalogManifest,sourceCutoffWorldMs:s.sourceCutoffWorldMs,ordinals};
+  if(!wantedBatch(q,s)||typeof binding.readIdentityBatch!=='function')return null;
+  const r=await binding.readIdentityBatch(q);
+  if(r?.domain!==DOMAIN||r.scope!==s.scope||r.archiveScope!==C38_ARCHIVE_SCOPE||r.manifestId!==s.manifestId||r.sourceArchiveManifest!==s.sourceArchiveManifest||r.sourceIdentityRoot!==s.sourceIdentityRoot||r.sourceCatalogManifest!==s.sourceCatalogManifest||r.sourceCutoffWorldMs!==s.sourceCutoffWorldMs||r.authorizesVoting!==false||r.authorizesAssets!==false||r.authorizesEmployment!==false||r.liveState!==false||!Array.isArray(r.rows)||r.rows.length!==ordinals.length)return null;
+  const rows=r.rows.map((row,i)=>minimize(row,s,ordinals[i]));return rows.every(Boolean)?rows:null;
+ }catch{return null}};
+ return Object.freeze({readSource:(ordinal,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({ordinal}):null,resolveSourcePn:(sourcePn,cutoff)=>cutoff===s.sourceCutoffWorldMs?get({sourcePn}):null,readSourceBatch:(ordinals,cutoff)=>cutoff===s.sourceCutoffWorldMs?getBatch(ordinals):null});
 }
