@@ -36,21 +36,37 @@ const overlap=(a,b)=>a.shiftStart<b.shiftEnd&&b.shiftStart<a.shiftEnd;
 export function projectPublicServiceAgeDemand(q,verifiedScope,receipt,authority){
  if(authority!==formalPublicServicesAuthority||!expected(q,receipt)||!verifiedScope||receipt?.source!=='formal-c38-current-birth-cohort'||receipt.scope!=='admitted-current-age-only'||receipt.verified!==true||receipt.committed!==true||receipt.manifestId!==verifiedScope.manifestId||
   !Array.isArray(verifiedScope.districts)||!Array.isArray(receipt.districts)||receipt.districts.length!==verifiedScope.districts.length||receipt.districts.length>16)return null;
+ const totals=ageRows(verifiedScope,receipt.districts,receipt.admitted);
+ return totals?{source:'verified-current-C38-birth-age-planning-only',...totals}:null;
+}
+function ageRows(verifiedScope,rows,suppliedTotal){
  const expectedDistrict=new Map(verifiedScope.districts.map(d=>[d.district,d.admitted])),seen=new Set(),totals=Object.fromEntries(buckets.map(k=>[k,0]));
  if(expectedDistrict.size!==verifiedScope.districts.length||verifiedScope.districts.some(d=>!key(d.district)||!nat(d.admitted)))return null;
  let population=0;
- for(const r of receipt.districts){
+ for(const r of rows){
   if(!key(r?.district)||seen.has(r.district)||!expectedDistrict.has(r.district)||r.admitted!==expectedDistrict.get(r.district)||!r.age||Object.keys(r.age).length!==buckets.length||buckets.some(k=>!nat(r.age[k])))return null;
   seen.add(r.district);
   const n=buckets.reduce((a,k)=>a+r.age[k],0);if(n!==r.admitted||!nat(population+n))return null;
   population+=n;for(const k of buckets)totals[k]+=r.age[k];
  }
- if(population!==receipt.admitted||population!==verifiedScope.districts.reduce((s,x)=>s+x.admitted,0)||population>25000000)return null;
+ if(population!==suppliedTotal||population!==verifiedScope.districts.reduce((s,x)=>s+x.admitted,0)||population>25000000)return null;
  const adults=totals.age18to22+totals.age23to64+totals.age65plus;
- return {source:'verified-current-C38-birth-age-planning-only',admitted:population,knownAge:population-totals.unknown,unknownAge:totals.unknown,
+ return {admitted:population,knownAge:population-totals.unknown,unknownAge:totals.unknown,
   potentialEducation:{primary:totals.age6to11,lowerSecondary:totals.age12to14,upperSecondary:totals.age15to17,optionalTertiaryAgeBand:totals.age18to22},
   potentialAdultResidents:adults,actualEnrollments:null,actualMunicipalDemand:null,actualEmployment:null,actualAttendance:null,planningOnly:true,addedPopulation:0};
 }
+// Genuine previously processed world-age snapshot is useful planning evidence,
+// but NEVER accepted as a live clock/qualification receipt by the above API.
+export function projectPublicServiceProcessedAgeEvidence(q,verifiedScope,evidence,authority){
+ if(authority!==formalPublicServicesAuthority||!verifiedScope||!Array.isArray(verifiedScope.districts)||!Array.isArray(evidence?.districts)||
+  evidence.scope!=='admitted-processed-world-age-planning-only'||evidence.source!=='approved-C38-historical-birth-derived-age-at-processed-world-snapshot'||evidence.notLiveClockReceipt!==true||evidence.notEmploymentQualification!==true||
+  evidence.productionWrites!==0||evidence.addedPopulation!==0||evidence.manifestId!==verifiedScope.manifestId||evidence.epochId!==q.epochId||evidence.epochAt!==q.epochAt||evidence.worldVersion!==q.worldVersion||evidence.processedWorldMs!==q.processedMs)return null;
+ const rows=evidence.districts.filter(d=>d.city===q.city);
+ if(rows.length!==verifiedScope.districts.length||rows.length>16)return null;
+ const totals=ageRows(verifiedScope,rows,rows.reduce((n,r)=>n+r.admitted,0));
+ return totals?{source:'C38-verified-birth-age-at-processed-world-snapshot-planning-only',worldVersion:q.worldVersion,processedWorldMs:q.processedMs,notLiveClockReceipt:true,notEmploymentQualification:true,...totals}:null;
+}
+
 async function rangeByCity(db,q,districts,counts){
  if(!counts||districts.length===0||districts.length>16)return null;
  const ids=districts.map(x=>x.district),rows=await all(db,`SELECT origin_district,ordinal_first,ordinal_last,ranges_json FROM society_pop_generated_ranges WHERE epoch_id=? AND epoch_at=? AND origin_district IN (${ids.map(()=>'?').join(',')})`,q.epochId,q.epochAt,...ids);
@@ -167,11 +183,15 @@ export async function readFormalPublicServiceCity(env,q,readers={},authority){
   const counts=await readGeneratedAdmissionCounts(db,q,generatedAdmissionAuthority),durable=await readFormalPopDurableCounts(db,q,formalPopDurableAuthority);
   if(counts&&durable&&counts.generatedStateMaterialized!==durable.generatedMaterialized)return fail('population-ledger-inconsistent');
   const range=await rangeByCity(db,q,districts,counts),bridge=await readFormalC38Bridge(env),summary=bridge?await bridge.bridge.readVerifiedManifestSummary(identityBridgeAuthority):null;
-  let age=null;
+  let age=null,processedAgeEvidence=null;
   if(summary?.aliasOnly===true&&summary.epochId===q.epochId&&summary.epochAt===q.epochAt&&summary.authorizesEmployment===false&&summary.admitted===counts?.generatedRangeAdmitted&&range&&typeof readers.readVerifiedAgeCohorts==='function'){
    const ageContext={...q,authorityWorldMs:clock.worldMs};
    const receipt=await readers.readVerifiedAgeCohorts({...ageContext,manifestId:summary.manifestId,districts:range.map(x=>x.district)});
    age=projectPublicServiceAgeDemand(ageContext,{manifestId:summary.manifestId,districts:range},receipt,authority);
+  }
+  if(summary?.aliasOnly===true&&summary.epochId===q.epochId&&summary.epochAt===q.epochAt&&summary.authorizesEmployment===false&&summary.admitted===counts?.generatedRangeAdmitted&&range&&typeof readers.readProcessedAgeEvidence==='function'){
+   const evidence=await readers.readProcessedAgeEvidence({epochId:q.epochId,epochAt:q.epochAt,worldVersion:q.worldVersion,processedMs:q.processedMs,city:q.city,manifestId:summary.manifestId});
+   processedAgeEvidence=projectPublicServiceProcessedAgeEvidence(q,{manifestId:summary.manifestId,districts:range},evidence,authority);
   }
   const municipal=await fixedFacility(db,map,world,q,0,shift),university=await fixedFacility(db,map,world,q,5,shift),campuses=schools.filter(s=>s.city===q.city);
   if(campuses.length>18)return fail('campus-catalogue-boundary');
@@ -182,7 +202,7 @@ export async function readFormalPublicServiceCity(env,q,readers={},authority){
   if(!final||epoch2?.request_id!==epoch.request_id||epoch2.world_ms!==epoch.world_ms)return fail('snapshot-changed');
   return {ok:true,scope:'formal-public-service-planning-v1',city:q.city,worldVersion:q.worldVersion,epochId:q.epochId,epochAt:q.epochAt,processedMs:q.processedMs,authorityWorldMs:clock.worldMs,paused:clock.paused===true,shift,
    population:{baselineDistricts:districts.length,baselinePopulation:districts.reduce((s,d)=>s+d.ordinalLast-d.ordinalFirst+1,0),nationwideFormalAdmittedRange:counts?.generatedRangeAdmitted??null,nationwideMaterialized:durable?.materialized??null,
-    admittedWithinCity:range?range.reduce((s,d)=>s+d.admitted,0):null,verifiedRangeDistricts:range,historicalC38Population:summary?.population??null,historicalRegisteredVoters:summary?.historicalRegistered??null,age,actualEmployment:null,actualAttendance:null},
+    admittedWithinCity:range?range.reduce((s,d)=>s+d.admitted,0):null,verifiedRangeDistricts:range,historicalC38Population:summary?.population??null,historicalRegisteredVoters:summary?.historicalRegistered??null,age,processedAgeEvidence,actualEmployment:null,actualAttendance:null},
    municipal:{actualPendingPlayerCaseRecords:queue.n,facility:municipal},
    education:{actualExistingSchoolingRecords:[...schoolCounts.values()].reduce((s,x)=>({playerSelf:s.playerSelf+x.playerSelf,playerChild:s.playerChild+x.playerChild,legacyNPCSelf:s.legacyNPCSelf+x.legacyNPCSelf,legacyNPCChild:s.legacyNPCChild+x.legacyNPCChild}),{playerSelf:0,playerChild:0,legacyNPCSelf:0,legacyNPCChild:0}),actualGeneratedEnrollment:null,facilities:[university,...schoolFacilities]},
    publicSafety:{status:'await-verified-actual-service-owner'},healthcare:{status:'await-verified-actual-service-owner'},cleaning:{status:'await-verified-actual-service-owner'},writes:0,authorizesPay:false,authorizesDispatch:false,authorizesEmployment:false,addedPopulation:0};

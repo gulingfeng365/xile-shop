@@ -6,7 +6,7 @@ import {world63OwnerEntry} from './world63-owner-entry.mjs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {schools} from '../../site/city2d-schools.js';
 import {identity,routinePhase} from '../../site/city2d-routine.js';
-import {formalPublicServicesAuthority as A,readFormalPublicServiceCity,prepareFormalPublicServiceDuty,projectPublicServiceAgeDemand} from './world63-formal-public-service-planning.mjs';
+import {formalPublicServicesAuthority as A,readFormalPublicServiceCity,prepareFormalPublicServiceDuty,projectPublicServiceAgeDemand,projectPublicServiceProcessedAgeEvidence} from './world63-formal-public-service-planning.mjs';
 const epochId='national-initial-world.formal.v2',epochAt=1800000000000,now=epochAt+1000,scope={epochId,epochAt},api='/api/world/world63/society',base='https://fixture-public-service.invalid';
 const empty=n=>({age0to5:0,age6to11:0,age12to14:0,age15to17:0,age18to22:0,age23to64:n,age65plus:0,unknown:0});
 test('bounded 19M / 296 district age planning scale fixture; historical political count and denominator mismatch refused',()=>{
@@ -58,4 +58,20 @@ test('real signed formal city workload, actual mapped two public-service sectors
  assert.equal((await readFormalPublicServiceCity(env,{...q,worldVersion:q.worldVersion-1},{},A)).ok,false);
  const after={changes:raw.prepare('SELECT total_changes() n').get().n,balances:raw.prepare('SELECT user_id,deposit FROM bank_accounts ORDER BY user_id').all(),events:raw.prepare('SELECT count(*) n FROM society_pop_events').get().n};assert.deepEqual(after,before);
  t.diagnostic(JSON.stringify({actualMunicipalQueue:p.municipal.actualPendingPlayerCaseRecords,cityHallPhysicalStaff:cityHall.physicalStaffWorkstations,universityPhysicalStaff:university.physicalStaffWorkstations,verifiedMappedCampusCount:campuses.filter(x=>x.verifiedBuiltFacility).length,existingStudentRecords:p.education.actualExistingSchoolingRecords,actualOnDuty:null,allPlanningWrites:0}));
+});
+
+test('actual approved C38 processed-snapshot district age evidence stays explicitly non-live, stale snapshot rejected',()=>{
+ const e=JSON.parse(readFileSync(new URL('./evidence/world63-c38-public-service-age-cohort-world3591.json',import.meta.url),'utf8'));
+ assert.equal(e.verifiedAdmitted,600000);assert.equal(e.verifiedDistricts,296);assert.equal(e.potentialPrimary+e.potentialLowerSecondary+e.potentialUpperSecondary,83440);
+ assert.equal(e.formalHeadRecheckAfter.worldVersion,e.worldVersion);assert.equal(e.formalHeadRecheckAfter.processedWorldMs,e.processedWorldMs);
+ let count=0,school=0;
+ for(let city=0;city<63;city++){
+  const q={epochId:e.epochId,epochAt:e.epochAt,worldVersion:e.worldVersion,processedMs:e.processedWorldMs,city},
+   scope={manifestId:e.manifestId,districts:e.districts.filter(d=>d.city===city).map(d=>({district:d.district,admitted:d.admitted}))};
+  const p=projectPublicServiceProcessedAgeEvidence(q,scope,e,A);assert.ok(p);assert.equal(p.notLiveClockReceipt,true);assert.equal(p.actualEmployment,null);assert.equal(p.actualAttendance,null);
+  assert.equal(projectPublicServiceAgeDemand({...q,authorityWorldMs:e.processedWorldMs},scope,e,A),null);
+  assert.equal(projectPublicServiceProcessedAgeEvidence({...q,worldVersion:q.worldVersion+1},scope,e,A),null);
+  count+=p.admitted;school+=p.potentialEducation.primary+p.potentialEducation.lowerSecondary+p.potentialEducation.upperSecondary;
+ }
+ assert.equal(count,600000);assert.equal(school,83440);
 });
