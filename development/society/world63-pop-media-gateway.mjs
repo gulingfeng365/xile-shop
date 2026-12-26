@@ -18,7 +18,7 @@ export function mediaGateway({authorize,owner}={}){
    if(!['GET','POST'].includes(request.method))return error(405,'method');
    if(request.method==='POST'&&(request.headers.get('origin')!==u.origin||request.headers.get('content-type')?.split(';')[0]!=='application/json'))return error(403,'origin-or-type');
    const desk=openMediaDesk({...await owner(db,MEDIA_SCOPE),db,scope:MEDIA_SCOPE});
-   if(request.method==='GET')return res(200,{ok:true,formal:false,published:await desk.latest(),source:role===0?await desk.source():null});
+   if(request.method==='GET')return res(200,{ok:true,formal:false,published:await desk.latest()});
    const declared=request.headers.get('content-length');
    if(declared!==null&&(!/^\d{1,3}$/.test(declared)||Number(declared)>256))return error(413,'body');
    if(!request.body)return error(400,'body');
@@ -26,7 +26,8 @@ export function mediaGateway({authorize,owner}={}){
    for(;;){const {done,value}=await reader.read();if(done)break;if(used+value.length>buf.length){await reader.cancel();return error(413,'body')}buf.set(value,used);used+=value.length}
    let body;try{body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,used)))}catch{return error(400,'body')}
    if(!body||Array.isArray(body)||typeof body!=='object')return error(400,'body');
-   let out;if(role===0&&body.action==='file'&&Object.keys(body).length===2&&Object.hasOwn(body,'category')&&typeof body.category==='string')out=await desk.file(body.category);
+   let out;if(role===0&&body.action==='listen'&&Object.keys(body).length===1)out=await desk.source();
+   else if(role===0&&body.action==='file'&&Object.keys(body).length===2&&Object.hasOwn(body,'category')&&typeof body.category==='string')out=await desk.file(body.category);
    else if(role===1&&body.action==='review'&&Object.keys(body).length===1)out=await desk.review();
    else return error(403,'not-admitted');
    return res(out.ok?200:409,out);
