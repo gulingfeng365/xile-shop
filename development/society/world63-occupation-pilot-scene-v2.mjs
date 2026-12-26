@@ -19,3 +19,13 @@ export async function readMultiSceneConfig(db,scope){
  return r&&Number.isSafeInteger(r.capacity)&&r.capacity>=3&&r.capacity<=5?{capacity:r.capacity,employerId:r.employer_id}:null;
  }catch{return null}
 }
+
+// Named published candidates' action positions at existing indoor service
+// counters, not a new workstation geometry or arbitrary navigation API.
+// Each point is rechecked against actual mapped obstacles and role scope.
+export function pilotServicePoint(map,site,roleKey,task){
+ const station=civicWorksite(map,site);if(!station||site.floor!==1)return null;
+ const points=site.sector===8?{'base:4':{'issue':[400,250]},'base:2':{'issue':[440,250],'receive':[500,250]},'base:3':{'receive':[540,250]}}:
+ site.sector===11?{'base:0':{'newsdesk':[400,250]},'base:1':{'newsdesk':[440,250]}}:null;
+ const p=points?.[roleKey]?.[task];return p&&!blocker(station.room,p[0],p[1],map,true)?p.slice():null;
+}
