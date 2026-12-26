@@ -372,16 +372,21 @@ export function pedestrianRoadPlace(tile,x,y){
 // Route cost is separate from collision/traffic classification. Prefer the
 // same painted walkways that streetSurface/districtStreet use; a missing
 // urban pavement or country shoulder never becomes an invented obstacle.
+export function onLocalFootway(tile,x,y){
+ if(!tile||tile.rural||tile.lake||tile.harbor||tile.avenue)return false;
+ const u=x-tile.x,v=y-tile.y;
+ for(const [axis,a,b] of [['horizontal',u,v],['vertical',v,u]])for(const side of [-1,1]){
+  const span=localFootwaySpan(tile,axis,a,side);
+  if(span&&b>=span[0]&&b<=span[1]&&dryFootway(tile,axis,a,span[0],span[1]))return true;
+ }
+ return false;
+}
 export function pedestrianWalkingPenalty(tile,x,y){
  const place=pedestrianRoadPlace(tile,x,y);
  if(place==='zebra')return .035;
  if(place==='road'||onRoad(tile,x,y))return 1;
- if(!tile||tile.rural||tile.lake||tile.harbor||tile.avenue)return 0;
+ if(!tile||tile.rural||tile.lake||tile.harbor||tile.avenue||onLocalFootway(tile,x,y))return 0;
  const u=x-tile.x,v=y-tile.y;
- for(const [axis,a,b] of [['horizontal',u,v],['vertical',v,u]])for(const side of [-1,1]){
-  const span=localFootwaySpan(tile,axis,a,side);
-  if(span&&b>=span[0]&&b<=span[1]&&dryFootway(tile,axis,a,span[0],span[1]))return 0;
- }
  // The original home street (key 0) uses the base painter's curb strips.
  const {cx,cy}=layout(tile);
  if(Math.abs(u-cx)>=74&&Math.abs(v-cy)>=localLane+2&&Math.abs(v-cy)<=localLane+20)return 0;
@@ -724,7 +729,7 @@ export function roadTreeClear(tile,u,v){
  // Sample the actual trunk box, including a short safety verge for walkers.
  const bays=national&&tile.key?parkingBays(tile):[];
  for(const a of [u-12,u,u+12])for(const b of [v-13,v,v+5]){
-  if(onRamp(tile,a,b))return false;
+  if(onRamp(tile,a,b)||tile.fourLane&&(Math.abs(b-cy)<=roadHalf(tile,0,a)+34||Math.abs(a-420)<=roadHalf(tile,1,b)+34))return false;
   if(national)for(const side of [-1,1]){
    const h=localFootwaySpan(tile,'horizontal',a,side,bays),k=localFootwaySpan(tile,'vertical',b,side);
    if(h&&b>=h[0]&&b<=h[1]||k&&a>=k[0]&&a<=k[1])return false

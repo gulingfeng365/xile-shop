@@ -1,5 +1,14 @@
 --- a/site/city2d.js
 +++ b/site/city2d.js
+@@ -41,7 +41,7 @@
+ import {weaponClassOf} from './city2d-gear-catalog.js';
+ import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js';
+ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js';
+-import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
++import {clearDriveHull,sweptDriveGround,clearDriveStep,clearLakeTunnel,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
+ import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
+ import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
+ import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
 @@ -67,7 +67,7 @@
  import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
  import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
@@ -9,7 +18,27 @@
  import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
  import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
  import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
-@@ -5833,7 +5833,7 @@
+@@ -4894,6 +4894,8 @@
+   if(localTile.lake){
+    const vertical=Math.abs(Math.sin(heading))>.7;
+    if(vertical!==(Math.abs(Math.sin(a))>.7))return false;
++   if(world63OwnerPlay)return clearLakeTunnel(localTile,drivenStreetModel(),
++    {x,y,heading:prior},{x:u,y:v,heading:a},drivingStep);
+    return vertical?Math.abs(u-localTile.x-420)<72:Math.abs(v-localTile.y-440)<72
+   }
+   if(localTile.network?.tunnel){
+@@ -4911,8 +4913,8 @@
+     for(const i of [-model[0],0,model[0]])for(const j of [-model[1],0,model[1]])
+      if(coastSea(u+i*c-j*s,v+i*s+j*c))return false;
+    }
+-   return clearDriveHull(world,model,u,v,a)||drivingStep&&easingDriveHull(world,model,
+-    {x,y,heading:prior},{x:u,y:v,heading:a})
++   return drivingStep?clearDriveStep(world,model,{x,y,heading:prior},{x:u,y:v,heading:a}):
++    clearDriveHull(world,model,u,v,a)
+   }
+   const r=Math.cos(a),s=Math.sin(a);
+   const [length,half]=drivenStreetModel();
+@@ -5833,7 +5835,7 @@
   // walking proof/target for the next normal continuation.
   if(world63OwnerPlay&&!exactBusPoint&&!surveyed&&remaining>320&&
      (target.mode??waypoint?.mode)==='步行'&&['zebra','road'].includes(roadPlace(...from))){
@@ -18,7 +47,7 @@
     edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
    if(exit){
     if(exit.waiting)return null;
-@@ -5957,6 +5957,13 @@
+@@ -5957,6 +5959,13 @@
    const side=frontageWalk(from,target,{roadPlace,clear:(a,b,u,v)=>
     edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
    if(side){nav='';path=side;refresh();return path}

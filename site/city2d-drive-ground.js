@@ -1,7 +1,7 @@
-import {national} from './city2d-grid.js';
+import {localLane,national} from './city2d-grid.js';
 import {cameraGroundFixtures} from './city2d-junction.js';
-import {inside,parkLakeSurface,streetFixtureBoxes} from './city2d-geometry.js';
-import {onRoad,roadCenter} from './city2d-streets.js';
+import {inside,parkLakeSurface,streetFixtureBoxes,streetFixtureFoot} from './city2d-geometry.js';
+import {onLocalFootway,onRoad,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
 import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
@@ -23,25 +23,51 @@ export const driveSurface=(tile,u,v)=>{
  const x=u-tile.x,y=v-tile.y,center=(tile.dy||0)+280;
  // A raised rail reservation or divided express median is not a low curb.
  // Keep the shared civic bus/tram clearance contract; its geometry is certified.
- if(tile.avenue&&Math.abs(y-rail.mid)<22)return null;
+ if(tile.avenue&&roadDividers(tile).some(box=>inside(x,y,box)))return null;
  if(tile.fourLane){
   const h=tile.streetSection?.(0,x).half??144,k=tile.streetSection?.(1,y).half??144;
   return Math.abs(y-center)<=h+34||Math.abs(x-420)<=k+34?'sidewalk':'green'
  }
  if(tile.network?.spine&&Math.abs(x-420)<126&&Math.abs(x-420)>60)return 'sidewalk';
- return Math.abs(y-center)<=123||Math.abs(x-roadCenter(tile,y))<=94?'sidewalk':'green';
+ if(Math.abs(y-center)<=123||Math.abs(x-roadCenter(tile,y))<=94)return 'sidewalk';
+ return national&&onLocalFootway(tile,u,v)?'sidewalk':'green';
 };
 export const driveSurfaceSpeed=(surface)=>({paved:1,sidewalk:.42,green:.28}[surface]??0);
 
+// The boulevard painter clips the raised track and planted median at
+// the taper. Keep the full cross street (including a collector underpass)
+// open. A tram platform occupies the outside of the reservation.
+function roadDividers(tile){
+ const road=tile.avenue;
+ const gap=tile.network?.spine?2*localLane:localLane,half=road.tram?74:8;
+ const boxes=[];
+ for(const side of [-1,1]){
+  if(road.edge*side>0)continue;
+  const x=side<0?0:420+gap,w=420-gap;
+  boxes.push([x,rail.mid-half,w,2*half]);
+  if(side>0&&road.tram&&road.station){
+   for(const d of [-1,1])boxes.push([x,rail.mid+d*rail.platform-12,819-x,23]);
+  }
+ }
+ return boxes;
+}
+
 const driveBoxesByTile=new WeakMap();
+const noBoxes=[];
 /** Vehicle ground fixtures, distinct from screen-space lamp and camera artwork. */
 export function streetDriveBoxes(tile){
- const boxes=streetFixtureBoxes(tile)??[];
+ const boxes=streetFixtureBoxes(tile)??noBoxes;
  const spine=!!tile.network?.spine;
- const lamps=tile.streetLights??[];
- const stamp=String(spine)+String(!!tile.avenue)+String(!!tile.omitted?.lamp)+':'+lamps.length;
+ const lamps=tile.streetLights??noBoxes;
+ const stamp=[spine,!!tile.avenue,!!tile.avenue?.tram,!!tile.omitted?.lamp,tile.dy,tile.place?.bend,
+  !!tile.lake,!!tile.fourLane,!!tile.busCourt,!!tile.network?.tunnel,!!tile.network?.closed].join(':');
  const cached=driveBoxesByTile.get(tile);
- if(cached?.source===boxes&&cached.stamp===stamp&&cached.count===boxes.length)return cached.boxes;
+ // A refresh may replace a fixture in the same array, or keep the
+ // number of lamps while installing new bases. Never retain ghost posts.
+ if(cached?.source===boxes&&cached.stamp===stamp&&cached.refs.length===boxes.length&&
+    cached.bases.length===lamps.length&&lamps.every((p,i)=>p.base===cached.bases[i])&&
+    boxes.every((b,i)=>b===cached.refs[i])&&
+    cached.converted.every(({box,prior})=>prior.every((n,i)=>n===box[i])))return cached.boxes;
  // Core roadside posts include elevated artwork over the lane. Keep their
  // solid feet on the pavement edge, outside the traffic envelope.
  let result=national&&tile.key===0?boxes.map(b=>b[1]===189&&b[2]===19&&b[3]===32?
@@ -50,7 +76,7 @@ export function streetDriveBoxes(tile){
   const dy=tile.dy||0,oldX=spine?583:522;
   result=boxes.flatMap(b=>{
    // The stop sign face is overhead. Only its painted post occupies ground.
-   if(b[4]==='bus-sign')return [[b[0]+20,b[1]+40,6,4]];
+   if(b[4]==='bus-sign')return [streetFixtureFoot(b)];
    if(b[0]!==oldX||b[1]!==dy+169||b[2]!==9||b[3]!==20)return [b];
    // Normal street art anchors the lamp at (526 / 587, dy+188).
    // The collision is its foot, not the invisible rectangle up the post.
@@ -59,43 +85,132 @@ export function streetDriveBoxes(tile){
  }
  if(lamps.length)result=[...result,...lamps.map(q=>q.base)];
  if(national&&!tile.lake)result=[...result,...cameraGroundFixtures(tile)];
- driveBoxesByTile.set(tile,{source:boxes,stamp,count:boxes.length,boxes:result});
+ const converted=boxes.filter(b=>!result.includes(b)).map(box=>({box,prior:box.slice()}));
+ driveBoxesByTile.set(tile,{source:boxes,stamp,refs:boxes.slice(),bases:lamps.map(p=>p.base),converted,boxes:result});
  return result
 }
-function probeGround(world,x,y){
- if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return null;
- const tile=world.at(x,y);
- if(!driveSurface(tile,x,y))return null;
- // Off-road water stays blocked. Lake-road corridors remain paved so a hull
- // can finish crossing the shared edge instead of catching on the shoreline.
- if(driveWater(tile,x,y)&&!onRoad(tile,x,y))return null;
- return tile
+// Clip an oriented footprint to one side of a tunnel wall. Only a
+// portion of a lake hull outside BOTH paved corridors can be submerged.
+function outside(points,axis,edge,sign){
+ const result=[];
+ let a=points.at(-1);
+ for(const b of points){
+  const da=sign*(a[axis]-edge),db=sign*(b[axis]-edge);
+  if((da>0)!==(db>0)){
+   const f=da/(da-db);
+   result.push([a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])]);
+  }
+  if(db>0)result.push(b);
+  a=b;
+ }
+ return result;
 }
+function shoreDepth(tile,body,wx,wy){
+ const water=tileWater(tile);
+ if(!water)return 0;
+ const [cx,cy,rx,ry]=water,x=body.x-tile.x,y=body.y-tile.y;
+ if(!(rx>0&&ry>0)||Math.abs(cx-x)>=wx+rx||Math.abs(cy-y)>=wy+ry)return 0;
+ const {c,s,halfLength:l,halfWidth:w}=body;
+ if(Math.abs((cx-x)*c+(cy-y)*s)<=l&&Math.abs((cy-y)*c-(cx-x)*s)<=w&&
+    !onRoad(tile,tile.x+cx,tile.y+cy))return 1;
+ const point=(i,j)=>[x+i*c-j*s,y+i*s+j*c];
+ const hull=[point(l,w),point(-l,w),point(-l,-w),point(l,-w)];
+ const polygons=[];
+ if(tile.lake){
+  const mid=280+(tile.dy||0);
+  for(const h of [-1,1])for(const v of [-1,1]){
+   const side=outside(hull,0,420+h*localLane,h);
+   polygons.push(outside(side,1,mid+v*localLane,v));
+  }
+ }else polygons.push(hull);
+ // Scale the ellipse to a unit circle and project its centre onto every
+ // clipped segment. A narrow shore can fit entirely between point probes.
+ let depth=0;
+ for(const polygon of polygons){
+  let a=polygon.at(-1);
+  for(const b of polygon){
+   const u=(a[0]-cx)/rx,v=(a[1]-cy)/ry,dx=(b[0]-a[0])/rx,dy=(b[1]-a[1])/ry;
+   const t=Math.max(0,Math.min(1,-(u*dx+v*dy)/(dx*dx+dy*dy||1)));
+   const penetration=1-(u+t*dx)**2-(v+t*dy)**2;
+   if(penetration>depth&&(tile.lake||!onRoad(tile,tile.x+a[0]+t*(b[0]-a[0]),tile.y+a[1]+t*(b[1]-a[1]))))
+    depth=penetration;
+   a=b;
+  }
+ }
+ return depth;
+}
+
 function sampleHull(world,model,u,v,a,collect=false){
+ if(!world||!Array.isArray(model))return null;
  const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;
- if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0)return null;
- // Ground can retain the existing curb clearance. Solid props use the whole
- // vehicle footprint; a narrow post needn't coincide with a fixed probe.
- const safeLong=Math.max(0,length-5),safeSide=Math.max(0,half-6);
- for(const i of [-safeLong,0,safeLong])for(const j of [-safeSide,0,safeSide])
-  if(!probeGround(world,u+i*c-j*s,v+i*s+j*c))return null;
+ if(![length,half,u,v,a,world.w,world.top,world.h].every(Number.isFinite)||length<=0||half<=0)return null;
  const wx=Math.abs(c)*length+Math.abs(s)*half,wy=Math.abs(s)*length+Math.abs(c)*half;
  const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=new Set();
- for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
+ // The complete rotated body stays within the same map margin as a
+ // pedestrian. Remember legacy overhangs only for a separating manoeuvre.
+ const limits=[20-u+wx,world.top+20-v+wy,u+wx-world.w+20,v+wy-world.h+20];
+ for(let i=0;i<4;i++)if(limits[i]>1e-7){
+  if(!collect||limits[i]>8)return null;
+  contacts.set('edge'+i,{depth:limits[i]});
+ }
+ for(const i of [-length,0,length])for(const j of [-half,0,half]){
+  const tile=world.at(u+i*c-j*s,v+i*s+j*c);
+  if(!tile)return null;
+  tiles.add(tile);
+ }
+ // A corner of the adjacent tile can fall inside the body even when
+ // none of the rotated vertices lies on that tile.
+ for(const x of [u-wx,u+wx])for(const y of [v-wy,v+wy]){
   const tile=world.at(x,y);if(tile)tiles.add(tile)
  }
- for(const tile of tiles)for(const [left,top,width,height] of streetDriveBoxes(tile)){
-  const x=tile.x+left,y=tile.y+top;
-  if(x>u+wx||x+width<u-wx||y>v+wy||y+height<v-wy)continue;
-  const fixture={x:x+width/2,y:y+height/2,c:1,s:0,halfLength:width/2,halfWidth:height/2};
-  if(!stationaryRoadOverlap(body,fixture))continue;
-  if(!collect)return null;
-  contacts.set([x,y,width,height].join(':'),fixture);
+ for(const tile of tiles){
+  const depth=shoreDepth(tile,body,wx,wy);
+  if(depth>1e-10){
+   if(!collect)return null;
+   contacts.set('water:'+tile.x+':'+tile.y,{depth});
+  }
+  const boxes=streetDriveBoxes(tile);
+  const fixtures=tile.avenue?boxes.concat(roadDividers(tile)):boxes;
+  for(const [left,top,width,height] of fixtures){
+   const x=tile.x+left,y=tile.y+top;
+   if(x>u+wx||x+width<u-wx||y>v+wy||y+height<v-wy)continue;
+   const fixture={x:x+width/2,y:y+height/2,c:1,s:0,halfLength:width/2,halfWidth:height/2};
+   if(!stationaryRoadOverlap(body,fixture))continue;
+   if(!collect)return null;
+   contacts.set([x,y,width,height].join(':'),fixture);
+  }
  }
  return contacts
 }
 export function clearDriveHull(world,model,u,v,heading){
  return sampleHull(world,model,u,v,heading)!==null
+}
+
+// Lake streets are separate tunnels. A car below the park cannot turn
+// onto the overlapping route, touch a tree above it or clip a side wall.
+export function clearLakeTunnel(tile,model,from,to,drivingStep=false){
+ if(!tile?.lake||!Array.isArray(model)||!from||!to||
+    ![tile.x,tile.y,from.x,from.y,from.heading,to.x,to.y,to.heading,model[0],model[1]].every(Number.isFinite)||
+    model[0]<=0||model[1]<=0)return false;
+ const vertical=Math.abs(Math.sin(from.heading))>.7;
+ const mid=vertical?tile.x+420:tile.y+280+(tile.dy??160);
+ const depth=(x,y,a)=>{
+  const along=Math.abs(vertical?Math.cos(a):Math.sin(a));
+  const across=Math.abs(vertical?Math.sin(a):Math.cos(a));
+  return Math.abs((vertical?x:y)-mid)+model[0]*along+model[1]*across-localLane;
+ };
+ let previous=depth(from.x,from.y,from.heading);
+ const inside=from.x>=tile.x&&from.x<tile.x+840&&from.y>=tile.y&&from.y<tile.y+560+(tile.dy??160);
+ const check=(x,y,a)=>{
+  if(vertical!==(Math.abs(Math.sin(a))>.7))return false;
+  const next=depth(x,y,a);
+  // A save made under the older centre-only rule may already overhang.
+  // Allow it to proceed straight out or reduce the overhang, never add to it.
+  if(next>1e-7&&(!inside||!drivingStep||next>previous+1e-7))return false;
+  previous=next;
+  return true;
+ };
+ return drivingStep?sweptDriveGround(from,to,check):check(to.x,to.y,to.heading);
 }
 
 // Driving assists validate every small movement and turn, including the
@@ -114,6 +229,13 @@ export function sweptDriveGround(from,to,passable){
  return true;
 }
 
+// Turning in place can send a front corner through a fixture even when
+// both end poses are clear. Reuse the parking sweep on manual steps.
+export function clearDriveStep(world,model,from,to){
+ return sweptDriveGround(from,to,(u,v,a)=>clearDriveHull(world,model,u,v,a))||
+  easingDriveHull(world,model,from,to);
+}
+
 
 /**
  * Compatibility escape for a car already overlapping a street prop after a
@@ -127,13 +249,17 @@ export function easingDriveHull(world,model,from,to){
     Math.hypot(u-x,v-y)>4.1||Math.abs(yaw)>.33)return false;
  const old=sampleHull(world,model,x,y,heading,true),next=sampleHull(world,model,u,v,angle,true);
  if(!old?.size||!next)return false;
- const obstacles=[...old.values()],count=Math.max(1,Math.ceil(Math.abs(yaw)*32),Math.ceil(Math.hypot(u-x,v-y)/2));
+ const obstacles=[...old.values()].filter(b=>b.depth==null),count=Math.max(1,Math.ceil(Math.abs(yaw)*32),Math.ceil(Math.hypot(u-x,v-y)/2));
  const pose=(x,y,a)=>({x,y,c:Math.cos(a),s:Math.sin(a),halfLength:model[0],halfWidth:model[1]});
- let last=pose(x,y,heading);
+ let last=pose(x,y,heading),previous=old;
  for(let n=1;n<=count;n++){
   const f=n/count,a=x+(u-x)*f,b=y+(v-y)*f,turn=heading+yaw*f;
   const boxes=n===count?next:sampleHull(world,model,a,b,turn,true);
   if(!boxes||[...boxes.keys()].some(id=>!old.has(id)))return false;
+  for(const [id,hit] of boxes){
+   if(hit.depth!=null&&!(hit.depth<previous.get(id)?.depth))return false;
+  }
+  previous=boxes;
   const p=pose(a,b,turn);
   // Every intermediate pose must improve or maintain separation; no
   // transient deeper clipping and no turn through the opposite side.
@@ -149,8 +275,8 @@ function vehicleSide(parked,side,distance){
 
 // Offer only a point on the exterior of the hull that the existing door
 // rule itself accepts. Reject blocked shoulders or the backing solid wall.
-export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear}){
- if(!parked||![parked.x,parked.y,parked.heading,x,y,halfWidth].every(Number.isFinite))return null;
+export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear}={}){
+ if(!parked||![parked.x,parked.y,parked.heading,x,y,halfWidth].every(Number.isFinite)||halfWidth<=0)return null;
  const closest=Math.max(35,halfWidth+9), choices=[];
  for(const side of [-1,1]){
   for(const offset of [closest,closest+8,closest+16]){
@@ -161,8 +287,9 @@ export function pickupDoorPoint(parked,x,y,{halfWidth,walkable,clear}){
  return choices.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]??null
 }
 
-export function vehicleDoor(parked,x,y,{halfWidth=20,walkable,clear}){
+export function vehicleDoor(parked,x,y,{halfWidth=20,walkable,clear}={}){
  if(!parked||![parked.x,parked.y,parked.heading,x,y,halfWidth].every(Number.isFinite)||
+    typeof walkable!=='function'||typeof clear!=='function'||
     halfWidth<=0||!clear(parked.x,parked.y,parked.heading)||!walkable(x,y))return null;
  const px=x-parked.x,py=y-parked.y,c=Math.cos(parked.heading),s=Math.sin(parked.heading);
  const longitudinal=px*c+py*s,lateral=py*c-px*s;
@@ -171,7 +298,8 @@ export function vehicleDoor(parked,x,y,{halfWidth=20,walkable,clear}){
  // Never reach through the hull from the far side.
  if(Math.abs(longitudinal)>28||Math.abs(lateral)<physicalSide-2||Math.abs(lateral)>maxOut+4)return null;
  const {x:u,y:v}=vehicleSide(parked,Math.sign(lateral),physicalSide);
- for(let f=.25;f<=1;f+=.25)if(!walkable(x+(u-x)*f,y+(v-y)*f))return null;
+ const steps=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/2));
+ for(let i=1;i<=steps;i++)if(!walkable(x+(u-x)*i/steps,y+(v-y)*i/steps))return null;
  return {x:parked.x,y:parked.y,heading:parked.heading};
 }
 
@@ -187,7 +315,7 @@ export function approachDriveFixture(world,model,from,to,permitted){
  if(![x,y,heading,u,v,angle].every(Number.isFinite)||angle!==heading||d<=0||d>4.1)return null;
  if(!sampleHull(world,model,x,y,heading))return null;
  const fixture=sampleHull(world,model,u,v,heading,true);
- if(!fixture?.size)return null;
+ if(!fixture?.size||[...fixture.values()].some(b=>b.depth!=null))return null;
  let point=from;
  for(const f of [.25,.5,.75]){
   const q={x:x+(u-x)*f,y:y+(v-y)*f,heading};
