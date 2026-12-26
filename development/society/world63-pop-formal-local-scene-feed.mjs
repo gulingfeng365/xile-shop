@@ -227,18 +227,33 @@ export function createFormalLocalSceneRuntime(){
  return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate,readFixedInitialSceneCandidate,blocker,pedestrianRoadPlace,footGait});
 }
 
-export async function readAuthorizedFormalLocalScene(env,user,authority,url,appendScene){
+export async function readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,refreshAuthority){
  if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||[...url.searchParams.keys()].some(k=>k!=='feed'))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
  if(!authority?.ok||authority.uid!==user||!N(authority.clock?.worldMs)||!N(authority.world?.version)||authority.world.version===0)return unavailable();
  if(authority.clock.paused)return absent('clock-paused');
  const db=env.XILE_DB;
  try{
-  const row=await db.prepare(viewportSQL).bind(user).first();
-  if(!row||row.version<authority.world.version||row.processedMs<authority.world.processedMs)return absent('world-snapshot-changed');
-  // A public visual view uses the newer actual processed world record if
-  // unrelated actions advanced the version after the authenticated read.
-  const snapshot=record=>({...authority,world:{...authority.world,version:record.version,processedMs:record.processedMs},clock:{...authority.clock,worldMs:Math.max(authority.clock.worldMs,record.processedMs)}});
-  const first=snapshot(row);if(!actorReady(row,user,first,Date.now())||!await lifeViewportValid(db,row,user))return absent('own-recent-viewport-unavailable');
+  // A legitimate heartbeat may start a fresh online interval while this
+  // read is running. Refresh the server's real clock/authority once when
+  // the existing authoritative timestamp would otherwise be older than it.
+  // Never extend the 8s real-time presence check or invent game time.
+  const offsetOf=a=>a.clock.calendar?a.clock.calendar.displayInstantMs-a.clock.worldMs:0;
+  const readViewport=async base=>{
+   let current=base,record;
+   for(let attempt=0;attempt<2;attempt++){
+    record=await db.prepare(viewportSQL).bind(user).first();
+    if(!record||record.version<current.world.version||record.processedMs<current.world.processedMs)return {code:'world-snapshot-changed'};
+    const view={...current,world:{...current.world,version:record.version,processedMs:record.processedMs},clock:{...current.clock,worldMs:Math.max(current.clock.worldMs,record.processedMs)}};
+    if(!N(record.onlineSince)||record.onlineSince<=view.clock.worldMs)return {record,view,authority:current};
+    if(attempt||typeof refreshAuthority!=='function')return {code:'presence-clock-ahead'};
+    const latest=await refreshAuthority(env,user);
+    if(!latest?.ok||latest.uid!==user||latest.clock.paused||!N(latest.clock.worldMs)||latest.clock.worldMs<current.clock.worldMs||!N(latest.world?.version)||!N(latest.world?.processedMs)||latest.world.version<record.version||latest.world.processedMs<record.processedMs)return {code:'presence-clock-ahead'};
+    if(offsetOf(latest)!==offsetOf(authority))return {code:'schedule-clock-changed'};
+    current=latest;
+   }return {code:'presence-clock-ahead'};
+  };
+  const initial=await readViewport(authority);if(initial.code)return absent(initial.code);
+  const {record:row,view:first}=initial;if(!actorReady(row,user,first,Date.now())||!await lifeViewportValid(db,row,user))return absent('own-recent-viewport-unavailable');
   const mapped=await sceneMap(row);if(!mapped)return absent('map-topology-unavailable');
   const {map,topologyRevision}=mapped,district=formalDistrictAtScene(row.x,row.y),city=cityForDistrict.get(district),tile=map.at(row.x,row.y);
   // An authenticated fresh ordinary street viewport may be centered on a
@@ -252,9 +267,9 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:first.clock.worldMs,sceneRevision:row.seen,topologyRevision,scheduleOffsetMs};
   const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,publicVisual:true},formalPopSceneAuthority);
   if(!scene.ok)return absent(scene.code);
-  const next=await db.prepare(viewportSQL).bind(user).first();
+  const final=await readViewport(initial.authority);if(final.code)return absent(final.code);const {record:next,view:last}=final;
   if(!next||next.version<row.version||next.processedMs<row.processedMs||next.cid!==row.cid||next.generation!==row.generation||next.epochId!==row.epochId||next.epochAt!==row.epochAt||next.seen<row.seen||Math.hypot(next.x-row.x,next.y-row.y)>420||formalDistrictAtScene(next.x,next.y,city)!==district)return absent('viewport-changed');
-  const last=snapshot(next);if(!actorReady(next,user,last,Date.now())||!await lifeViewportValid(db,next,user))return absent('own-recent-viewport-unavailable');
+  if(!actorReady(next,user,last,Date.now())||!await lifeViewportValid(db,next,user))return absent('own-recent-viewport-unavailable');
   const nextMap=await sceneMap(next);if(!nextMap||nextMap.digest!==mapped.digest)return absent('map-topology-changed');
   const finalScope={...scope,worldVersion:next.version,worldMs:last.clock.worldMs};
   if(Math.floor((scope.worldMs+scheduleOffsetMs+28800000)/86400000)!==Math.floor((finalScope.worldMs+scheduleOffsetMs+28800000)/86400000))return absent('scene-day-changed');
