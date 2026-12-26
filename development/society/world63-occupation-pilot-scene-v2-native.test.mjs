@@ -38,8 +38,8 @@ export default {async fetch(request,env){
  if(!Number.isInteger(role)||!choices[role])return new Response(null,{status:404});
  const m=await import('./${entry}'),owner=m.createPilotSceneOwner(env.MEDIA,${JSON.stringify(cfg)},{sceneVersion:${JSON.stringify(multiSceneVersion)}});
  const input=request.method==='GET'?null:await request.json(),op=input?.action;
- const method={start:'startCommute',step:'advanceCommute',check:'checkIn'}[op];
- const out=request.method==='GET'?await owner.view(choices[role]):method?await owner[method]({selection:choices[role],requestId:input.requestId}):{ok:false};
+ const method={start:'startCommute',step:'advanceCommute',check:'checkIn',task:'startServiceTask'}[op];
+ const out=request.method==='GET'?await owner.view(choices[role]):method?await owner[method]({selection:choices[role],requestId:input.requestId,...(op==='task'?{task:input.task}:{})}):{ok:false};
  return Response.json(out,{status:out.ok?200:409})
 }}`;
 function split(text){const p=spawnSync('python3',['-c',`import sys,sqlite3,json\ns=sys.stdin.read();start=0;r=[]\nfor i,c in enumerate(s):\n if c==';' and sqlite3.complete_statement(s[start:i+1]):r.append(s[start:i+1].strip());start=i+1\nprint(json.dumps(r))`],{input:text,encoding:'utf8'});assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout)}
@@ -80,12 +80,12 @@ test('three true owner-driven commutes from mapped homes, persistent receipt rep
  const modules=graph();modules['fixture.mjs']={type:'esm',contents:main};
  const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{MEDIA:'local-multiscene-test'}});
  t.after(()=>mf.dispose());const db=await mf.getD1Database('MEDIA');await seed(db);
- const call=async(role,action,req,want=200)=>{const body=action?{action,requestId:req}:null;const p=await mf.dispatchFetch('http://fixture.invalid/fixture/scene',{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
+ const call=async(role,action,req,want=200,task=null)=>{const body=action?{action,requestId:req,...(action==='task'?{task}:{})}:null;const p=await mf.dispatchFetch('http://fixture.invalid/fixture/scene',{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
  const map=pilotSceneMap(),dest={city,sector,plotId:'district-1-8',floor:1},done=[];
  for(let i=0;i<3;i++){
   let v=(await call(i,'start','start-'+i)).scene;
   assert.equal(v.phase,'home-interior');assert.equal((await call(i,'start','start-'+i)).replayed,true);
-  await call(i,'check','bad-'+i,409);
+  await call(i,'check','bad-'+i,409);await call(i,'task','bad-task-'+i,409,i===2?'receive':'issue');
   for(let j=0;j<90&&v.phase!=='arrived';j++){
    const r=await call(i,'step','walk-'+i+'-'+j);assert.ok(r.scene.walkedMetres-v.walkedMetres<=32*8/24+1e-5);
    v=r.scene;if(j===1){assert.equal((await call(i,'step','walk-'+i+'-'+j)).replayed,true);assert.equal((await call(i)).scene.seq,v.seq)}
@@ -97,6 +97,16 @@ test('three true owner-driven commutes from mapped homes, persistent receipt rep
   assert.equal((await call(i,'check','check-'+i)).replayed,true);
   console.log('role',i,'route metres',v.routeMetres,'steps',v.seq,'workstation',point);
  }
+ // Start per-role service walks after existing real checkins. No new attendance
+ // or new arrival is fabricated: same scene writer emits each bounded frame.
+ async function visit(i,goal,task){
+  let v=(await call(i,'task','service-'+i+'-'+task,200,task)).scene;
+  assert.equal((await call(i,'task','service-'+i+'-'+task,200,task)).replayed,true);
+  for(let n=0;n<30&&v.phase!=='arrived';n++)v=(await call(i,'step','service-step-'+i+'-'+task+'-'+n)).scene;
+  assert.equal(v.phase,'arrived');assert.deepEqual([v.x,v.y],goal);assert.equal(v.crossedDoors,2);assert.equal((await call(i)).scene.confirmedOnDuty,true)
+ }
+ await call(0,'task','wrong-role',409,'receive');
+ await visit(0,[400,250],'issue');await visit(1,[440,250],'issue');await visit(2,[540,250],'receive');await visit(1,[500,250],'receive');
  assert.equal((await db.prepare('SELECT count(*) AS n FROM pop_pilot_scene_state').first()).n,3);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM pop_pilot_duty_receipt WHERE kind='checkin'").first()).n,3);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM pop_pilot_duty_receipt WHERE kind='service'").first()).n,0);
