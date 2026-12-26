@@ -1,4 +1,4 @@
-import {createFormalLocalSceneOverlay} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v1';
+import {createFormalLocalSceneOverlay} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v2';
 import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js';
 import {previousService,previousLines} from './city2d-apricot-previous.js';
 import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js';
@@ -2931,7 +2931,7 @@ function draw(t){
    actors.push({x:q.x,y:q.y,draw:()=>{
     figure(ctx,q.x,q.y,q.color||'#617e72',q.step||0,false,q.dir,q);
     ctx.save();ctx.translate(q.x,q.y);stand(ctx);ctx.fillStyle='#345346';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
-    ctx.fillText('日程推演 · '+q.ordinal,0,-47);ctx.restore()
+    ctx.fillText((q.waiting?'日程推演 · 等候 ':'日程推演 · 步行 ')+q.ordinal,0,-47);ctx.restore()
    }});
   }
   canvas.dataset.formalLocalSceneCount=String(formalVisualCount);

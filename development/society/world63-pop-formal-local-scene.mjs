@@ -244,13 +244,13 @@ function buildModelSchedule(map,origin,identity,scope){
  const label={ 'model-commute':'前往职业意向地点（场景计划）','education-visit':'前往教育设施（场景访问）',shop:'前往商店（场景计划）'}[intent];
  return {source:SOURCE,identityCid:identity.registeredCid,originDistrict:origin.district,originAnchor:{type:'住宅片区公共步行点',venue:null,position:home.position,confirmedHome:false},
   destination:{type:intent,venue:destination.candidateVenue,name:destination.name,position:destination.position,confirmedAssignment:false,confirmedEnrollment:false,confirmedPurchase:false},
-  start,returnAt,travelMs,pace,label,path};
+  start,returnAt,travelMs,publicWaitMs:120000+seed%60001,pace,label,path};
 }
 function modelPlanDto(plan,origin,identity,scope){
  const art=appearance(origin.i,origin.j,hash(identity.registeredCid)%19);
  return {source:SOURCE,ordinal:identity.ordinal,registeredCid:identity.registeredCid,registeredGeneration:identity.registeredGeneration,originCity:origin.city,originDistrict:plan.originDistrict,
   epochId:scope.epochId,epochAt:scope.epochAt,worldVersion:scope.worldVersion,sceneRevision:scope.sceneRevision,topologyRevision:scope.topologyRevision,
-  modelHouseholdReference:identity.household.reference,calendarDay:Math.floor((scope.worldMs+28800000)/day),departureLocalMs:plan.start,returnLocalMs:plan.returnAt,travelMs:plan.travelMs,routeUnits:plan.path.total,pace:plan.pace,phase:plan.label,originAnchor:plan.originAnchor,destination:plan.destination,pathPoints:plan.path.pts,cosmetic:{color:art.color,hair:art.hair},formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false};
+  modelHouseholdReference:identity.household.reference,calendarDay:Math.floor((scope.worldMs+28800000)/day),departureLocalMs:plan.start,returnLocalMs:plan.returnAt,travelMs:plan.travelMs,publicWaitMs:plan.publicWaitMs,routeUnits:plan.path.total,pace:plan.pace,phase:plan.label,originAnchor:plan.originAnchor,destination:plan.destination,pathPoints:plan.path.pts,cosmetic:{color:art.color,hair:art.hair},formalPresence:false,formalResidence:false,formalAssignment:false,formalPurchase:false};
 }
 function modelEntity(map,origin,scope,dto){
  const p=sampleFormalVisualPlan(dto,scope),poly=byDistrict.get(origin.district);

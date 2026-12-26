@@ -92,6 +92,13 @@ test('actual map geography, bounded formal cohort, full daily path samples and r
  assert.deepEqual(again,e,'reload independently rebuilt map => same identity/position/day plan');
  const later=(await sample(w,target+elapsed)).entities.find(x=>x.ordinal===plan.ordinal);assert.ok(later);
  const moved=Math.hypot(later.x-e.x,later.y-e.y);assert.ok(moved<=plan.pace*elapsed/1000+1e-5);
+ // The waiting windows are public, bounded endpoint pauses, not actual
+ // address, school enrollment, job attendance or shopping records.
+ for(const [offset,point,kind] of [[plan.departureLocalMs-1000,plan.pathPoints[0],'model_wait_departure'],[plan.departureLocalMs+plan.travelMs+1000,plan.pathPoints.at(-1),'model_wait_arrival'],[plan.returnLocalMs-1000,plan.pathPoints.at(-1),'model_wait_return'],[plan.returnLocalMs+plan.travelMs+1000,plan.pathPoints[0],'model_wait_return_arrival']]){
+  const state=sampleFormalVisualPlan(plan,scope(midnight+offset));assert.ok(state);assert.equal(state.intent,kind);assert.equal(state.waiting,true);assert.equal(state.step,0);assert.equal(state.visualStage,'public-plan-wait');assert.ok(Math.hypot(state.x-point[0],state.y-point[1])<=1e-6);assert.equal(state.formalPresence,false);assert.equal(state.home,null);assert.equal(state.workplace,null);assert.equal(pedestrianRoadPlace(w.at(state.x,state.y),state.x,state.y),null);assert.ok(!blocker('street',state.x,state.y,w,true))
+ }
+ assert.ok(plan.publicWaitMs>=120000&&plan.publicWaitMs<=180000);
+ assert.equal(sampleFormalVisualPlan({...plan,publicWaitMs:180001},scope(target)),null);
  const homeward=(await sample(w,midnight+plan.returnLocalMs+Math.floor(plan.travelMs*(1-chosenFraction)))).entities.find(x=>x.ordinal===plan.ordinal);
  assert.ok(homeward);assert.equal(homeward.intent,'return_home');assert.equal(homeward.formalPresence,false);
  const night=(await sample(w,midnight+2*3600000)).entities.find(x=>x.ordinal===plan.ordinal);assert.equal(night,undefined);
