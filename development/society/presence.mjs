@@ -1,4 +1,9 @@
 import {capture} from './traffic.mjs';
+import {region,simulate} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {models} from '../../site/city2d-vehicles.js';
+import {waterSweepClear} from '../../site/city2d-drive-ground.js';
+let motorWaterMap;
 import {playerProfile} from '../../site/city2d-avatar.js';
 import {activeHobby,hobbies} from '../../site/city2d-leisure.js';
 import {confinement,detentionRoom} from '../../site/city2d-law.js';
@@ -36,6 +41,7 @@ export function walkingPresenceSince(now=Date.now()){
 }
 
 // Positions are ephemeral visual hints, never authority for money or roles.
+// The same formal map water contract is used by local driving and presence.
 export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing){
  if(a.leave===true){
   await db.prepare('UPDATE society_presence SET seen=0 WHERE actor=?').bind(user).run();
@@ -55,6 +61,12 @@ export async function presence(db,user,a,stamp=Date.now(),worldMs,recordCrossing
  const record=JSON.parse(own?.legal||'null');
  if(confinement(record)&&room!==detentionRoom(record.city)+':1')return {nearby:[],legalStage:record.stage};
  const vehicle=street&&a.vehicle===true;
+ if(vehicle&&a.style!=='tram'){
+  motorWaterMap??=expand(region(simulate(0)),0,()=>{});
+  const prev=a.driving===true&&own?.seen>0&&stamp-own.seen<5000?JSON.parse(own.drive||'null'):null;
+  const style=styles.has(a.style)?a.style:'sedan',angle=Number.isFinite(a.angle)?a.angle:0;
+  if(!waterSweepClear(motorWaterMap,models[style]??models.sedan,prev?.style===style?prev:null,{x,y,angle}))throw new RuleError('车辆前方水域没有可通行车辆桥面');
+ }
  if(vehicle){
   const model=fleet.findIndex(v=>v[4]===a.style);
   if(specialPermit(model)){
