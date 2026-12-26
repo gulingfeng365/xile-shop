@@ -75,64 +75,64 @@ export const sharedBusTimetable=Object.freeze({
  },
  "city-physical-bus:0:9463:11617:9459:11613": {
   "name": "清河北苑 1 路",
-  "nativeMs": 177506.98902618815,
-  "geometry": "4a490d6f",
+  "nativeMs": 177253.53297125513,
+  "geometry": "2dfd77e2",
   "offset": 0,
   "layoverAt": 1,
   "multiple": 2
  },
  "city-physical-bus:0:9463:11617:9463:11613": {
   "name": "清河北苑 2 路",
-  "nativeMs": 121286.13256746976,
-  "geometry": "fbeda8ca",
+  "nativeMs": 121253.43499678065,
+  "geometry": "17106caa",
   "offset": 31500,
   "layoverAt": 1,
   "multiple": 1
  },
  "city-physical-bus:0:9463:11617:9467:11613": {
   "name": "清河北苑 3 路",
-  "nativeMs": 196339.6431829179,
-  "geometry": "1921698f",
+  "nativeMs": 195920.28231842595,
+  "geometry": "a5e436c5",
   "offset": 12000,
   "layoverAt": 1,
   "multiple": 2
  },
  "city-physical-bus:0:9463:11617:9459:11617": {
   "name": "清河北苑 4 路",
-  "nativeMs": 144942.90725539124,
-  "geometry": "83f86253",
+  "nativeMs": 145252.90713290736,
+  "geometry": "3280dcce",
   "offset": 43500,
   "layoverAt": 1,
   "multiple": 2
  },
  "city-physical-bus:0:9463:11617:9467:11617": {
   "name": "清河北苑 5 路",
-  "nativeMs": 145648.88748196693,
-  "geometry": "f6439d05",
+  "nativeMs": 145252.86485508768,
+  "geometry": "154071ef",
   "offset": 55500,
   "layoverAt": 1,
   "multiple": 2
  },
  "city-physical-bus:0:9463:11617:9459:11621": {
   "name": "清河北苑 6 路",
-  "nativeMs": 177444.95751991172,
-  "geometry": "f309744f",
+  "nativeMs": 177253.67595793912,
+  "geometry": "b5c5b213",
   "offset": 67500,
   "layoverAt": 1,
   "multiple": 2
  },
  "city-physical-bus:0:9463:11617:9463:11621": {
   "name": "清河北苑 7 路",
-  "nativeMs": 121826.14087858505,
-  "geometry": "f46df39f",
+  "nativeMs": 121253.47707001763,
+  "geometry": "05b77b83",
   "offset": 99000,
   "layoverAt": 1,
   "multiple": 1
  },
  "city-physical-bus:0:9463:11617:9467:11621": {
   "name": "清河北苑 8 路",
-  "nativeMs": 196427.4338325419,
-  "geometry": "93613aff",
+  "nativeMs": 195920.30143050622,
+  "geometry": "bc9a166c",
   "offset": 84000,
   "layoverAt": 1,
   "multiple": 2

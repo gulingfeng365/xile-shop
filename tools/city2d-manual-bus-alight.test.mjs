@@ -15,7 +15,7 @@ const scope='a'.repeat(64);
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
 const handler=source.slice(source.indexOf('function installStreetActions(){'),source.indexOf('\ninstallStreetActions();'));
 function run(overrides={}){
- const context={world63OwnerPlay:true,streetTramRide:null,car:false,indoor:()=>false,sessionStorage:{},
+ const context={syncStreetActions(){},world63OwnerPlay:true,streetTramRide:null,car:false,indoor:()=>false,sessionStorage:{},
   silverRide:{key:bus.route,scope,from:bus.atStop,to:bus.nextStop,lastPhase:1000,arrivalPhase:bus.arrivalPhase},
   society:{trafficTime:()=>1000,live:()=>true,visualReturnScope:()=>scope,sessionRejected:()=>false},
   silverTraffic:()=>bus,renderedBuses:new Map([[bus.route,bus]]),roadBodies:[],busSeatScope,

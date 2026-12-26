@@ -11,7 +11,8 @@ export function railwayPassage(journey,line,generation){
  return journey;
 }
 export function railwayElapsed(journey,motion){
- if(!Number.isFinite(motion)||motion<journey.departMotion)return null;
+ if(!natural(journey?.departMotion)||!natural(journey.arriveMotion)||journey.arriveMotion<=journey.departMotion||
+    !Number.isFinite(motion)||motion<journey.departMotion)return null;
  return Math.min(journey.arriveMotion-journey.departMotion,motion-journey.departMotion)
 }
 
@@ -66,7 +67,7 @@ export function misplacedRailArrival(pose,me,now,lines,gates){
  if(pose?.scene!=='street'||!Number.isFinite(pose.at)||pose.at>=Date.UTC(2026,11,20,17)||!gates.some(g=>
     Math.hypot(pose.x-g.x,pose.y-g.y)<g.radius))return null;
  const q=me?.railHistory?.[0];
- if(!q||me.railJourney||me.metro2Journey||me.tram||me.incident||
+ if(!q||me.railJourney||me.metro2Journey||me.tram||me.ride||me.incident||
     typeof q.id!=='string'||!q.id||q.generation!==(me.generation??0)||
     !natural(q.arrivedAt)||!natural(q.departedAt)||q.departedAt>=q.arrivedAt||
     !natural(now)||now<q.arrivedAt||now-q.arrivedAt>3600000||q.from===q.to)return null;
@@ -80,7 +81,7 @@ export function misplacedRailArrival(pose,me,now,lines,gates){
 const pendingRailArrivalKey='xile.world63.rail-arrival.v1';
 const railScope=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 export function checkpointRailArrival(storage,scope,journey,me,line){
- if(!railScope(scope)||!railwayPassage(journey,line,me?.generation))return false;
+ if(!railScope(scope)||!natural(journey?.departedAt)||!railwayPassage(journey,line,me?.generation))return false;
  try{
   storage().setItem(pendingRailArrivalKey,JSON.stringify({scope,id:journey.id,
    cid:me.cid??null,generation:journey.generation,line:journey.line,from:journey.from,to:journey.to,
@@ -99,13 +100,20 @@ export function confirmedPendingRailArrival(storage,scope,me,lines){
   if(me.metro2Journey||me.tram||me.ride||me.incident||me.railJourney&&me.railJourney.id!==pending.id){
    clearPendingRailArrival(storage);return null
   }
-  if(me.railJourney)return null;
+  if(me.railJourney){
+   // An id alone cannot carry a pending exit across a changed train or direction.
+   if(!matchesPending(me.railJourney))clearPendingRailArrival(storage);
+   return null
+  }
+  function matchesPending(entry){
+   return entry&&['id','generation','line','from','to','departedAt'].every(k=>entry[k]===pending[k])
+  }
   const receipt=me.railHistory?.[0];
   const line=lines.find(l=>l.name===pending.line&&['高铁','普通铁路'].includes(l.mode));
   if(!line||!line.path.includes(pending.from)||!line.path.includes(pending.to)||pending.from===pending.to||
      typeof pending.id!=='string'||!pending.id||!natural(pending.departedAt)||
-     !receipt||!['id','generation','line','from','to','departedAt'].every(k=>receipt[k]===pending[k])||
-     !natural(receipt.arrivedAt)||receipt.arrivedAt<pending.departedAt){
+     !matchesPending(receipt)||
+     !natural(receipt.arrivedAt)||receipt.arrivedAt<=pending.departedAt){
    clearPendingRailArrival(storage);return null
   }
   return {id:pending.id,to:pending.to,mode:line.mode}

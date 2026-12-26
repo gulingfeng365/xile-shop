@@ -6,8 +6,8 @@ const prefix='xile.world63.bus-ride.v1:';
 const finite=n=>Number.isFinite(n);
 const point=p=>p&&finite(p.x)&&finite(p.y);
 
-export function boardedRideKeepsClock({silverRide,autoTrip,hidden}={}){
- return !!silverRide&&(hidden!==true||true);
+export function boardedRideKeepsClock({silverRide}={}){
+ return !!silverRide;
 }
 
 export function rideClockPhase({lastPhase,trafficPhase,confirmedPhase,wallBefore,wallAfter,slackMs=2000}={}){
@@ -42,7 +42,8 @@ export function boardedBusShouldAlight({ride,phase,proof,bus}={}){
 export function boardedAlightPoint({ride,proof,destinationCurb,bus}={}){
  if(point(proof))return {x:proof.x,y:proof.y};
  if(point(destinationCurb))return {x:destinationCurb.x,y:destinationCurb.y};
- if(bus&&bus.atStop===ride?.to&&point(bus))return {x:bus.footX??bus.x,y:bus.footY??bus.y};
+ if(ride&&bus?.atStop===ride.to&&bus.route===ride.key&&bus.stopped&&finite(bus.footX)&&finite(bus.footY))
+  return {x:bus.footX,y:bus.footY};
  return null;
 }
 
@@ -54,16 +55,26 @@ export function boardedRidePose({ride,phase,bus,originCurb}={}){
 
 // A valid passenger record may outlive a cancelled or replaced itinerary.
 // A stale transfer must not redirect the rider after the current leg.
+const named=v=>typeof v==='string'&&v.trim().length>0;
+function validLeg(l){
+ return named(l?.from)&&named(l.to)&&l.from!==l.to
+}
+function validRide(ride,scope){
+ return typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)&&validLeg(ride)&&named(ride.key)&&
+  (ride.line?.route==null||ride.line.route===ride.key)&&
+  [ride.lastPhase,ride.wallAt,ride.arrivalPhase,ride.boardedPhase].every(v=>v==null||finite(v)&&v>=0)&&
+  (ride.boardedPhase==null||ride.arrivalPhase==null||ride.arrivalPhase>ride.boardedPhase)
+}
 function matchesItinerary(trip,ride,scope){
  if(!trip||trip.scope!==scope||!point(trip.destination)||!Array.isArray(trip.legs)||
     !Number.isInteger(trip.index)||trip.index<0||trip.index>=trip.legs.length)return false;
  const leg=trip.legs[trip.index];
  return leg?.line?.mode==='公交'&&leg.line.route===ride.key&&leg.from===ride.from&&leg.to===ride.to&&
-  trip.legs.every(l=>l?.line&&typeof l.from==='string'&&typeof l.to==='string'&&l.from!==l.to)
+  trip.legs.every(l=>validLeg(l)&&named(l.line?.route)&&['公交','地铁'].includes(l.line.mode))
 }
 
 export function persistBoardedRide(storage,scope,ride,autoTrip=null){
- if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!ride?.key||!ride.to||!ride.from||
+ if(!storage||!validRide(ride,scope)||
     (ride.scope!=null&&ride.scope!==scope))return false;
  const payload={
   version:1,scope,runAfterRide:ride.runAfterRide===true,key:ride.key,from:ride.from,to:ride.to,
@@ -84,7 +95,7 @@ export function readBoardedRide(storage,scope){
  if(!storage||typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope))return null;
  try{
   const value=JSON.parse(storage.getItem(prefix+scope));
-  if(value?.version!==1||value.scope!==scope||!value.key||!value.from||!value.to)return null;
+  if(value?.version!==1||value.scope!==scope||!validRide(value,scope))return null;
   if(value.autoTrip&&!matchesItinerary(value.autoTrip,value,scope))value.autoTrip=null;
   return value;
  }catch{return null}
@@ -97,7 +108,7 @@ export function clearBoardedRide(storage,scope){
 }
 
 export function restoreBoardedRide(saved,scope){
- if(!saved||saved.scope!==scope||!saved.key||!saved.from||!saved.to)return null;
+ if(!saved||saved.scope!==scope||!validRide(saved,scope))return null;
  return {
   runAfterRide:saved.runAfterRide===true,key:saved.key,from:saved.from,to:saved.to,line:saved.line??{label:saved.key,route:saved.key},
   arrivalPhase:saved.arrivalPhase,serviceRevision:saved.serviceRevision,vehicleId:saved.vehicleId??null,cycle:saved.cycle??null,

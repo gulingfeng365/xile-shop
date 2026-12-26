@@ -99,8 +99,10 @@ export function journeyGuide({routeLimit=2800,atPlatform,canWalk,canDepart=canWa
   return true
  }
  function tick({manual=false}={}){
-  if(!job||suspended())return;
-  if(manual&&['walking','waiting','blocked'].includes(job.state)){dropWalk();job.onArrival=null;view('directions');return}
+  if(!job)return;
+  if(manual&&(job.onArrival||['walking','waiting','blocked'].includes(job.state))){dropWalk();job.onArrival=null;view('directions');return}
+  // A manual stop during an overlay also revokes automatic departure.
+  if(suspended())return;
   if(atPlatform(job.station,job.mode)){if(!arrivalHeld(job.mode))reached();return}
   if(job.state==='arrived'){cancel();return}
   if(job.state==='waiting'||job.state==='blocked'&&job.retryObstructions){
