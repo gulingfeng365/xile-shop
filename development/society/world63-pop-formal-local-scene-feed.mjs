@@ -141,7 +141,8 @@ export async function readFormalMotionContext(env,user,authority,capability){
   const context=Object.freeze({source:'formal-motion-context-v1',uid:user,actorCid:row.cid,actorGeneration:row.generation,
    epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,processedMs:row.processedMs,worldMs:authority.clock.worldMs,nowMs:Date.now(),clockRunning:authority.clock.paused===false,
    topologyHash,topologyRevision:mapped.topologyRevision,map:mapped.map,
-   resolveDistrict:point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)?formalDistrictAtScene(...point):null});
+   resolveDistrict:point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)?formalDistrictAtScene(...point):null,
+   resolveCity:point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)?cityForDistrict.get(formalDistrictAtScene(...point))??null:null});
   activeMotionContexts.set(context,db);return context;
  }catch{return null}
 }
