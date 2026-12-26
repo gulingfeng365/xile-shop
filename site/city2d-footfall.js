@@ -3,7 +3,7 @@ import {national,localLane} from './city2d-grid.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {capitals} from './city2d-cities.js';
 import {pavement} from './city2d-corridors.js';
-import {across,north,deep} from './city2d-roam.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
+import {across,north,deep} from './city2d-roam.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {appearance} from './city2d-crowd.js';
 import {column,row} from './city2d-region.js';
 import {intentFromActivity} from './city2d-npc-activity.js';

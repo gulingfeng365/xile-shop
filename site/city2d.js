@@ -73,7 +73,7 @@ import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGa
 import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
 import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js';
-import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
+import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js';
 import {armoryUI} from './city2d-armory-ui.js?v=r75';
@@ -118,7 +118,7 @@ import {everyday,cabinet,parcel} from './city2d-everyday.js';
 import {wards,villages,apartment} from './city2d-atlas.js';
 import {address,frontage,counters,industries as products} from './city2d-jobs.js';
 import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js';
-import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71-ruralIndependent572v1-ruralFeederTyped595v1';
+import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
@@ -155,7 +155,7 @@ function refreshMeetings(projects){
  applyMeetings();
  if(!indoor()){destinations();refresh()}
 }
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71-ruralIndependent572v1-ruralFeederTyped595v1';
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {makeRuralInteriorView} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
@@ -5232,7 +5232,7 @@ function fillRoadGuide(){
  }));
  if(!world63OwnerPlay)box.append(button('路口车流演练',async()=>{
   try{
-   const {openRoadView}=await import('./city2d-road-view.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1');
+   const {openRoadView}=await import('./city2d-road-view.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1');
    if($('travel').open)openRoadView(city)
   }catch{tell('路口演练未能加载，请稍后重试。')}
  }));
