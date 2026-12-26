@@ -3,7 +3,7 @@ import {region,simulate,originY} from '../../site/city2d-region.js';import {expa
 import {districtInfillCount,roadPreservedHousingSites} from '../../site/city2d-district-infill.js';import {residentialCapacity} from '../../site/city2d-residential-units.js';import {blocker} from '../../site/city2d-geometry.js';import {onRoad} from '../../site/city2d-streets.js';
 const B=name=>import(pathToFileURL(resolve(process.env.BASE705_SITE,name)));
 const {region:baseRegion,simulate:baseSimulate,originY:baseY}=await B('city2d-region.js'),{expand:baseExpand}=await B('city2d-roam.js');
-const proof=JSON.parse(readFileSync(process.env.NEXT_HOUSING_PROOF??'/tmp/c38-next-housing-tranche-20-proof.json','utf8'));
+const proof=JSON.parse(readFileSync(process.env.NEXT_HOUSING_PROOF??new URL('world63-next-housing-tranche-20-proof.json',import.meta.url),'utf8'));
 test('actual runtime mounts 180 independent new tiles, 360 model building doors, all prior #692/#705 and actual roads preserved',()=>{
  const base=baseExpand(baseRegion(baseSimulate(0)),0,()=>{}),map=expand(region(simulate(0)),0,()=>{}),rows=[],seen=new Set();
  assert.equal(districtInfillSites.length,253);assert.equal(districtInfillCount(),2277);
