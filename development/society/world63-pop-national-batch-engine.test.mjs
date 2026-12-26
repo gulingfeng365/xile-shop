@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {performance} from 'node:perf_hooks';
+import {buildNationalPopulationSeed,approvedNationalPopulationSeed} from './world63-pop-national-seed.mjs';
+import {approvedNationalBatchOwner as owner,openNationalBatch} from './world63-pop-national-batch-engine.mjs';
+import {populationBatchScope,populationBatchClockScope,eventFor} from './world63-occupation-lifecycle-batch-contract.mjs';
+import {approvedLifecycleEvidence as permit,planPopulationLifecycleTransition as scalar,planPopulationAgeChunk as ageChunk} from './world63-occupation-lifecycle.mjs';
+const epoch='synthetic.national.test',Y=365*86400000,seed=buildNationalPopulationSeed({epoch},approvedNationalPopulationSeed);
+assert.equal(seed.ok,true);
+const raw=(v=2,w=2*Y)=>({scope:populationBatchClockScope,epochId:epoch,formal:false,synthetic:true,paused:false,worldVersion:v,worldMs:w,motionMs:w});
+const cmd=(id,revision,events)=>({scope:populationBatchScope,epoch,batchId:id,expectedRevision:revision,events});
+const event=(id,action,proof={},ref=id+':'+action)=>({cohortId:id,action,sourceRef:ref,proof,dueWorldMs:0});
+const age=(id)=>event(id,'age');
+test('same raw clock and membership produce identical scalar and chunk states, guards and receipts',()=>{
+ const state=seed.shards[0].state,steps=state.career.cohorts.slice(0,32).map(c=>age(c.id)),q=cmd('differential',0,steps);
+ const es=steps.map((step,i)=>eventFor({...state,revision:i},q,step,i,raw()));
+ let s=state;const receipts=[],evidenceRefs=[],start=performance.now();
+ for(const e of es){const p=scalar(s,e.intent,e.evidence,permit);assert.ok(p.ok,p.reason);s=p.next;receipts.push(p.receipt);evidenceRefs.push(...p.evidenceRefs)}
+ const elapsed=performance.now()-start,t2=performance.now(),p=ageChunk(state,es,permit);const chunkMs=performance.now()-t2;
+ assert.ok(p.ok,p.reason);assert.deepEqual(p.next,s);assert.deepEqual(p.receipts,receipts);assert.deepEqual(p.evidenceRefs,evidenceRefs);
+ assert.equal(ageChunk(state,es,null).ok,false);assert.equal(ageChunk(state,[es[0],es[0]],permit).ok,false);
+ console.log(JSON.stringify({events:32,scalarMs:Math.round(elapsed),chunkMs:Math.round(chunkMs)}));
+});
+test('whole national age/labor/school run; durable restart and replay, per-district conservation, real retirement vacancy release',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'world63-national-run-'));let db;
+ t.after(()=>{db?.close();rmSync(dir,{recursive:true,force:true})});
+ let clock=raw();const open=()=>{db=new DatabaseSync(join(dir,'synthetic.sqlite'));return openNationalBatch({db,seed,readAuthoritativeClock:()=>clock},owner)};
+ let run=open(),count=0,pass;
+ const begin=performance.now();
+ for(;;){
+  pass=run.advanceAgePass('year:two',16,owner);assert.ok(pass.ok,pass.reason);
+  count++;if(count===2){db.close();run=open()}
+  if(pass.complete)break;assert.ok(count<200);
+ }
+ const ageMs=Math.round(performance.now()-begin);assert.equal(pass.completedCohorts,seed.manifest.cohortCount);
+ assert.equal(pass.completedDistricts,296);assert.equal(run.advanceAgePass('year:two',16,owner).processedChunks,0);
+ let n=0,nStudent=0,nRetired=0,actionCount=0;const sectors=new Set();
+ for(const d of seed.shards){
+  let s=run.read(d.city,d.districtId,owner);assert.equal(s.revision,d.state.career.cohorts.length);
+  assert.deepEqual(s.career.groups[0].pinned,d.state.career.groups[0].pinned);
+  for(const [i,c] of s.career.cohorts.entries()){assert.equal(c.age,d.state.career.cohorts[i].age+2);n+=c.count}
+  const child=s.career.cohorts.find(x=>x.id.endsWith('children-senior')),school=s.metadata.find(x=>x.cohortId===child.id).schooling;
+  assert.equal(child.status,'otherInactive');nStudent+=child.count;
+  const steps=[event(child.id,'graduate',{source:'approved-synthetic-diploma-register',schoolId:school.schoolId,diplomaVerified:true,educationLevel:12}),
+   event(child.id,'enter',{source:'approved-synthetic-labor-eligibility-register',laborEntryConfirmed:true})];
+  for(const c of s.career.cohorts.filter(c=>c.job&&c.age>=65)){steps.push(event(c.id,'retire',{source:'approved-synthetic-retirement-register',retirementConfirmed:true}));sectors.add(c.status);nRetired+=c.count}
+  for(let i=0;i<steps.length;i+=32){
+   const q=cmd('labor:'+d.districtId+':'+i,s.revision,steps.slice(i,i+32)),r=run.apply(d.city,d.districtId,q,owner);
+   assert.ok(r.ok,r.reason);assert.equal(run.apply(d.city,d.districtId,q,owner).replay,true);
+   assert.equal(run.apply(d.city,d.districtId,{...q,expectedRevision:1},owner).reason,'command-id-conflict');
+   actionCount+=r.receipts.length;s=run.read(d.city,d.districtId,owner);
+  }
+  const a=s.career.groups[0],initial=d.state.career.groups[0];
+  assert.equal(a.population,initial.population);assert.deepEqual(a.jobs,initial.jobs);assert.deepEqual(a.pinned,initial.pinned);
+  assert.equal(a.counts.unclassified,initial.counts.unclassified);assert.equal(Object.values(a.counts).reduce((a,b)=>a+b,0),a.population);
+  const reopened=s.career.employers.reduce((n,e,i)=>n+e.availableVacancies-d.state.career.employers[i].availableVacancies,0);
+  assert.equal(reopened,a.counts.retired-initial.counts.retired);
+ }
+ assert.equal(n,25000000);assert.equal(sectors.size,12);assert.ok(nStudent>0);assert.ok(nRetired>0);
+ const d=seed.shards[0],s=run.read(d.city,d.districtId,owner),c=s.career.cohorts[0],v=s.revision;
+ const q=cmd('rollback',v,[age(c.id),event(c.id,'retire',{source:'approved-synthetic-retirement-register',retirementConfirmed:true})]);
+ clock=raw(3,3*Y);assert.equal(run.apply(d.city,d.districtId,q,owner).ok,false);assert.equal(run.read(d.city,d.districtId,owner).revision,v);
+ clock=raw(1,Y);assert.equal(run.apply(d.city,d.districtId,q,owner).reason,'protected-clock-unavailable-or-stale');
+ assert.equal(run.apply(d.city,d.districtId,q,null).ok,false);
+ assert.deepEqual(run.advanceAgePass('year:two',1,null).ok,false);
+ db.exec('CREATE TABLE unrelated_live_accounts(id INTEGER)');
+ assert.equal(run.apply(d.city,d.districtId,q,owner).reason,'not-isolated');
+ console.log(JSON.stringify({population:n,districts:pass.completedDistricts,cohorts:pass.completedCohorts,ageMs,schoolToLabor:nStudent,
+   newRetirees:nRetired,retirementIndustries:sectors.size,schoolLaborRetirementCommands:actionCount,formalPlayersChanged:0}));
+});
