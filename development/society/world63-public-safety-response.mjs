@@ -210,19 +210,25 @@ function complete(f) {
   r.serviceCount++;
 }
 
+// Both pilots use the same authorized arrival and service membership.
+export function postResponseMember(f,requestId,checkedInAt=f.head.worldMs) {
+  const {state:{response:r},response:{actor,commute,station,shift}} = f;
+  demand(actor?.certificates && at(commute,station.room,atDesk) && commute.crossedDoors === 2 && commute.walked>0 &&
+    shift.scheduled && checkedInAt <= f.head.worldMs && checkedInAt >= shift.shiftStart && !r.duty,
+    'crew-commute-unverified');
+  r.duty = {requestId,shiftStart:shift.shiftStart,checkedInAt,arrivalReceipt:commute.lastReceipt};
+  r.unit = stationary(station.room,atDesk);
+  r.person = {energy:100};
+  unitAction(r,actor.localId,{type:'enlist',branch:2,role:0});
+}
+
 export function stepResponse(f, op, requestId) {
   const {state: s, head: h, map, response: x} = f;
   const r = s.response, i = r.incident, {station, actor, commute, profile} = x;
   demand(responseChoices(f).includes(op) && s.call.emergency === i.kind &&
     s.call.number === i.number && i.reportedAt === s.call.at, 'invalid-crew-action');
   if (op === 'crew-check-in') {
-    demand(at(commute, station.room, atDesk) && commute.crossedDoors === 2 && commute.walked > 0 &&
-      x.shift.scheduled && !r.duty, 'crew-commute-unverified');
-    r.duty = {requestId, shiftStart: x.shift.shiftStart, checkedInAt: h.worldMs,
-      arrivalReceipt: commute.lastReceipt};
-    r.unit = stationary(station.room, atDesk);
-    r.person = {energy: 100};
-    unitAction(r, actor.localId, {type: 'enlist', branch: 2, role: 0});
+    postResponseMember(f,requestId);
     return 0;
   }
   if (op === 'crew-dispatch') {

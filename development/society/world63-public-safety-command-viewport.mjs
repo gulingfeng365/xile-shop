@@ -1,5 +1,6 @@
 // Trusted map owner only. The browser receives two counts, never keys or
 // actor rows. Each employee has exactly one current authoritative position.
+import {commandRoster} from './world63-public-safety-command-authority.mjs';
 import {city} from './world63-public-safety-authority.mjs';
 import {shiftScope} from './world63-public-safety-shift-authority.mjs';
 import {overlayShiftStaff} from './world63-public-safety-shift-viewport.mjs';
@@ -12,7 +13,7 @@ export function overlayCommandStaff(f,view,ordinary) {
   if (!h || h.epochId !== shiftScope.epoch || view?.city !== city || view.worldVersion !== h.worldVersion ||
       view.sceneRevision !== h.sceneRevision || !Array.isArray(bounds) || bounds.length !== 4 ||
       !bounds.every(Number.isFinite) || bounds[0] > bounds[2] || bounds[1] > bounds[3] ||
-      !view.room || typeof view.room !== 'string' || !Array.isArray(f.crew) || f.crew.length>5) return ordinary;
+      !view.room || typeof view.room !== 'string' || !Array.isArray(f.crew) || f.crew.length>commandRoster(f.state.combined).length) return ordinary;
   const people = f.crew.filter(p => p.assignment && p.row).map(p => ({
     actor:p.actor,point:auxiliaryPosition(f,p),worker:p,home:p.row.homeAt != null
   }));

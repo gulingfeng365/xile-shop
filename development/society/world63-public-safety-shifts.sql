@@ -29,9 +29,12 @@ CREATE TRIGGER pop_pilot_safety_shift_step AFTER UPDATE ON pop_pilot_safety_shif
       AND c.capacity=4)
     THEN RAISE(ABORT,'missing independent shift authority') END;
   SELECT CASE WHEN NEW.op NOT IN ('reporter-walk','call-help','call-property','call-hazard')
-    AND NOT (NEW.op IN ('command-visit','command-home') AND NEW.actor_index IS NULL
-      AND coalesce(json_extract(OLD.body,'$.combined.phase'),'') IN ('visit','home')
+    AND NOT (NEW.op IN ('command-visit','command-home','command-alert') AND NEW.actor_index IS NULL
+      AND coalesce(json_extract(OLD.body,'$.combined.phase'),'') IN ('visit','home','alert')
       AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='pop_pilot_safety_shift_command_gate'))
+    AND NOT (NEW.op IN ('call-fire','call-flood') AND NEW.actor_index IS NULL
+      AND coalesce(json_extract(OLD.body,'$.combined.phase'),'')='emergency'
+      AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='pop_pilot_safety_shift_joint_gate'))
     AND NOT EXISTS(SELECT 1 FROM pop_pilot_duty_receipt r
       JOIN pop_pilot_duty_binding b USING(epoch_id,actor_index,cid,generation,assignment_id,
         assignment_rev,employer_id,employer_rev,role_key)
@@ -42,7 +45,7 @@ CREATE TRIGGER pop_pilot_safety_shift_step AFTER UPDATE ON pop_pilot_safety_shif
         AND r.actor_index=NEW.actor_index AND r.performed_at<=h.world_ms
         AND b.origin='authorized-local-placement'
         AND (b.employer_id='pilot:trial-shifts-city1:police'
-          OR (NEW.op LIKE 'command-%' AND json_extract(OLD.body,'$.combined.phase') IN ('local','field')
+          OR (NEW.op LIKE 'command-%' AND json_extract(OLD.body,'$.combined.phase') IN ('local','field','stage-watch','handover','emergency')
             AND b.employer_id IN ('pilot:trial-shifts-city1:support','pilot:trial-shifts-city1:fire')
             AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='pop_pilot_safety_shift_command_gate')))
         AND CASE WHEN NEW.op IN ('release-watch','walk-home') THEN r.shift_start+14400000<=h.world_ms

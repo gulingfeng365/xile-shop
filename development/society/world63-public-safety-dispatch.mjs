@@ -60,10 +60,17 @@ function verifiedScene(f) {
 }
 function people(f, multi) {
   const s = f.state;
-  if (multi) return f.staff.map(p=>({kind:police,employer:unitId,key:p.job.roleKey,
+  if (multi) {
+    const rows = f.staff.map(p=>({kind:police,employer:unitId,key:p.job.roleKey,
     certificates:[p.job.certificate],actor:p.actor,localId:p.job.localId,a:p.assignment,receipt:p.signed,
     v:p.commute,at:shiftPosition(f,p),desk:p.desk,field:p === f.field,operator:p === f.operator,
     busy:p === f.field && !['quiet','opening','ready','queued','reviewed'].includes(s.stage)}));
+    const x = f.response, r = s.response;
+    if (s.combined?.joint && x && r) rows.push({kind:fire,employer:x.assignment.employerId,key:x.profile.key,
+      localId:x.profile.localId,certificates:x.profile.certificates,actor:x.actor,a:x.assignment,v:x.commute,
+      receipt:x.signed,at:r.unit,desk:atDesk,field:true,busy:r.stage !== 'requested',released:!!x.claim.ends,joint:true});
+    return rows;
+  }
   const rows = [{kind:police,employer:employerId,key:roleKey,localId:officer,certificates:['pilot-police-duty'],
     actor:f.employee,a:f.assignment,receipt:f.attendance,v:f.commuteState,at:s.unit ?? f.commuteState,
     desk:atDesk,field:true,operator:true,busy:!['quiet','opening','ready','queued','reviewed'].includes(s.stage)}];
@@ -113,10 +120,26 @@ async function verifyMember(f, scope, economic, p) {
   if (!r) return {...summary,reason:'no-attendance'};
   guard(r.shift_start === shift.shiftStart && whole(r.performed_at,shift.shiftStart,f.head.worldMs) &&
     v?.walked > 0 && v.crossedDoors === 2 && at(v,station.room,desk));
-  const valid = await f.db.prepare(evidence).bind(scope.pilotId,scope.epoch,v.lastReceipt,a.shiftGroup,
+  // The physically separate fire branch uses the same movement evidence
+  // as the command desk. Its receipt is signed after an actual handover,
+  // never through a second employment or scene row for this worker.
+  const valid = p.joint ? await f.db.prepare(`SELECT 1 AS valid FROM pop_pilot_safety_shift_command_claims k
+      JOIN pop_pilot_duty_receipt r ON k.epoch=r.epoch_id AND r.actor_index=k.actor_index
+        AND k.attendance=r.request_id AND r.cid=k.cid AND r.performed_at=k.opens
+      JOIN pop_pilot_safety_shift_command_log m ON m.epoch=k.epoch AND m.actor_index=k.actor_index
+        AND 'arrival:'||m.request_id=r.proof_key AND m.op='command-commute' AND m.phase='arrived'
+      JOIN pop_pilot_safety_shift_command_log t ON t.epoch=k.epoch AND t.actor_index=k.actor_index
+        AND t.op='command-fire-accept' AND t.at_ms>=k.opens AND t.seq>m.seq
+      WHERE k.epoch=? AND k.ends IS NULL AND k.cid=? AND k.actor_index=? AND k.attendance=?
+        AND r.kind='checkin' AND r.role_key=? AND r.employer_id=? AND r.assignment_id=?
+        AND r.assignment_rev=? AND r.shift_start=? AND m.at_ms=k.opens AND t.at_ms<=?
+        AND m.doors=2 AND m.room=? AND m.x=? AND m.y=? AND m.walked=?
+        AND t.room=m.room AND t.x=m.x AND t.y=m.y`).bind(scope.epoch,i.cid,i.actorIndex,r.request_id,p.key,
+      p.employer,a.assignmentId,a.assignmentRevision,r.shift_start,f.head.worldMs,station.room,...desk,v.walked).first()
+    : await f.db.prepare(evidence).bind(scope.pilotId,scope.epoch,v.lastReceipt,a.shiftGroup,
     i.localId,i.cid,i.generation,i.revision,a.assignmentId,a.assignmentRevision,p.employer,a.employerContractRevision,
     p.key,r.request_id,r.shift_start,r.performed_at,station.room,...desk,v.walked).first();
-  guard(valid?.valid === 1);
+  guard(valid?.valid === 1 && !p.released);
   summary.signed=true;
   summary.atDesk=at(p.at,station.room,desk);
   summary.available=summary.atDesk && p.field && !p.busy;
@@ -170,7 +193,8 @@ async function inspect(f, scope, multi, workplaces, verifiedOtherAssignments = [
 }
 
 // This check never confers field authority on a second occupation.
-export const inspectCommandDispatch = (frame, spaces, others) => inspect(frame, shiftScope, true, spaces, others);
+export const inspectCommandDispatch = (frame,spaces,others) =>
+  inspect(frame,shiftScope,true,spaces,others.filter(a => a.assignmentId !== frame.response?.assignment?.assignmentId));
 
 export function createSafetyDispatch(db,scope,scene,workplaces) {
   const multi = matchShiftScope(scope);

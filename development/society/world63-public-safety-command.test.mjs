@@ -16,6 +16,9 @@ import {nextCommand} from './world63-public-safety-command-operations.mjs';
 import {agreementType} from './world63-public-safety-aid-authority.mjs';
 import {stationary} from './world63-public-safety-walk.mjs';
 
+const withoutFire=process.env.XILE_G07_NO_FIRE_KIT==='1';
+const joint=withoutFire || process.env.XILE_G07_JOINT==='1';
+const priorCommand=process.env.XILE_G07_LEGACY_COMMAND==='1';
 const req = s => ({selection:s.selection,requestId:crypto.randomUUID()});
 const one = (db,sql) => db.prepare(sql).first();
 const all = async (db,sql) => (await db.prepare(sql).all()).results;
@@ -61,11 +64,13 @@ test('command route stays isolated, checks the ordinary session, rejects extra i
 
 test('a staffing target cannot create incident stock, eligibility or a replacement supervisor', () => {
   const desk = [107,297],room = 'district-1-1:1';
-  for (const index of [2,3,4]) {
+  for (const index of [2,3,4,5,6]) {
     const f = {station:{room},operator:{active:true,desk,job:{index:1},commute:stationary(room,desk)},
-      state:{combined:{phase:'roster',index,vest:0,kit:0}},crew:Array.from({length:5},()=>({}))};
+      state:{combined:{phase:'roster',index,vest:0,kit:0,joint:{stock:{fire:0,flood:0}}}},
+      crew:Array.from({length:7},()=>({}))};
     assert.equal(nextCommand(f),null);
-    f.state.combined[index === 4 ? 'kit' : 'vest'] = 1;
+    if (index>=5) f.state.combined.joint.stock[index===5 ? 'fire' : 'flood'] = 1;
+    else f.state.combined[index === 4 ? 'kit' : 'vest'] = 1;
     assert.equal(nextCommand(f),'command-apply');
     f.operator.active = false;
     assert.equal(nextCommand(f),null);
@@ -97,12 +102,21 @@ test('single D1 from cross-district assistance through local response, independe
     return other;
   };
   await initializeShiftTestStore(old,{mutualAid:true});
-  const approval=commandApproval(), tables=await one(old,'SELECT count(*) AS n FROM sqlite_master');
+  assert.ok(!(joint && priorCommand));
+  const approval=commandApproval({joint}), tables=await one(old,'SELECT count(*) AS n FROM sqlite_master');
+  if (withoutFire) approval.joint.fire=0;
   assert.equal((await seed.bootCommand(old,approval)).ok,false);
   assert.equal((await open(old).view()).ok,false);
   assert.deepEqual(await one(old,'SELECT count(*) AS n FROM sqlite_master'),tables);
   db.exec('CREATE TABLE _cf_KV(key TEXT PRIMARY KEY,value BLOB) WITHOUT ROWID');
-  await initializeShiftTestStore(db,{command:true});
+  await initializeShiftTestStore(db,{command:true,priorCommand});
+  if (priorCommand) {
+    assert.equal((await one(db,"SELECT count(*) n FROM sqlite_master WHERE name='pop_pilot_safety_shift_joint_gate'")).n,0);
+    assert.equal((await seed.bootCommand(db,commandApproval({joint:true}))).reason,'joint-approval-required');
+  }
+  if (joint) for (const patch of [{isolated:false},{approved:false},{fire:2},{flood:-1}])
+    assert.equal((await seed.bootCommand(db,{...approval,joint:{...approval.joint,...patch}})).reason,
+      'joint-approval-required');
   for (const patch of [{approved:false},{isolated:false},{vest:2},{kit:-1},{jobs:approval.jobs.slice(1)},
     {agreement:{...approval.agreement,approved:false}},
     {agreement:{...approval.agreement,receiving:{...approval.agreement.receiving,availableResponders:1}}},
@@ -111,7 +125,7 @@ test('single D1 from cross-district assistance through local response, independe
     assert.equal((await seed.bootCommand(db,{...approval,...patch})).ok,false);
   assert.equal((await one(db,'SELECT count(*) n FROM pop_pilot_identity_records')).n,0);
   const result=await seed.bootCommand(db,approval);
-  assert.ok(result.ok && result.placements===0 && result.mappedSeats===4 && result.offers===5,result.reason);
+  assert.ok(result.ok && result.placements===0 && result.mappedSeats===4 && result.offers===approval.jobs.length,result.reason);
   const initial=await snapshot(db);
   assert.equal(JSON.parse(initial.ledger).assignments.length,0);
   assert.equal((await seed.bootCommand(db,approval)).ok,false);
@@ -125,7 +139,7 @@ test('single D1 from cross-district assistance through local response, independe
   const check = (old,op) => {
     assert.ok(s.ok,op+' '+s.reason);
     assert.equal(s.worldMs-old.worldMs,s.motionMs-old.motionMs);
-    assert.ok(!s.formal && s.synthetic && !s.wagesPaid && ++actions<650);
+    assert.ok(!s.formal && s.synthetic && !s.wagesPaid && ++actions<(joint ? 900 : 650));
     assert.ok(!/npc-pilot:|local-106|requestId|authorityId|assignmentId|synthetic-coordination/.test(JSON.stringify(s)));
     const staff=[...s.staff,...(s.command.staff ?? [])].filter(p=>p.active);
     peak=Math.max(peak,staff.length);
@@ -155,6 +169,29 @@ test('single D1 from cross-district assistance through local response, independe
     assert.equal((await api.action(op,req(s))).ok,false);
     assert.deepEqual(await snapshot(db),before);
   };
+  if (withoutFire) {
+    // Use the same appointments and physical routes with no approved fire
+    // kit. The outgoing inspector must actually get home before the pause.
+    while (s.capabilities.length) await run();
+    await reload();
+    assert.equal(s.command.phase,'roster');
+    assert.equal(s.command.shortage,'fire');
+    assert.equal(s.command.fireCount,0);
+    assert.equal(s.command.active,2);
+    assert.ok(s.command.staff[4].homeAt && s.command.staff[4].service);
+    assert.ok(s.command.staff.slice(5).every(p=>!p.hired && !p.checkedInAt && !p.service));
+    assert.deepEqual(s.command.joint.stock,{fire:0,flood:1});
+    assert.deepEqual(s.command.joint.used,{fire:0,flood:0});
+    assert.equal(s.command.joint.handoffs.length,0);
+    assert.equal(s.serviceCount,2);
+    assert.equal(s.intakeCount,2);
+    for (const op of ['command-apply','command-fire-offer','call-fire','call-flood','command-crew-dispatch',
+      'command-crew-issue','command-crew-assist','resolve-call']) await refuse(op);
+    assert.equal(JSON.parse((await snapshot(db)).ledger).assignments.length,9);
+    assert.equal((await one(db,"SELECT count(*) n FROM pop_pilot_duty_receipt WHERE actor_index IN (4702,4703)")).n,0);
+    t.diagnostic(JSON.stringify({actions,reloads,peak,sha:app.sha,shortage:s.command.shortage}));
+    return;
+  }
   await refuse('command-begin');
   await until('command-begin');
   assert.equal(s.aid.status,'returned');
@@ -249,6 +286,100 @@ test('single D1 from cross-district assistance through local response, independe
   await run('command-complete-session',true);
   await until('command-sign-return');
   await run('command-sign-return',true);
+  if (joint) for (const [k,kind] of ['fire','flood'].entries()) {
+    const incoming=5+k, call='call-'+kind, other=k ? 'call-fire' : 'call-flood';
+    await until('command-stage-watch');
+    await refuse(call);
+    await until('command-fire-offer');
+    const pair=s.command.staff.slice(incoming-1,incoming+1);
+    assert.equal(s.command.active,4);
+    assert.equal(s.command.fireCount,2);
+    assert.deepEqual(pair.map(p=>p.location.position),[[107,k ? 244 : 297],[420,250]]);
+    assert.ok(pair.every(p=>p.active && p.location.room==='post-1-2:1'));
+    assert.ok(pair[0].service && !pair[1].service);
+    await refuse('command-fire-accept');
+    await refuse('command-crew-dispatch');
+    await run('command-fire-offer',true);
+    await reload();
+    const unsigned=clone();
+    unsigned.exec("DELETE FROM pop_pilot_safety_shift_command_log WHERE op='command-fire-offer'");
+    assert.equal((await open(unsigned).view()).ok,false);
+    await refuse('command-fire-offer');
+    await run('command-fire-accept',true);
+    await refuse(call);
+    await until(call);
+    assert.equal(s.command.active,3);
+    assert.equal(s.command.fireCount,1);
+    assert.equal(s.command.joint.handoffs.length,k+1);
+    const handoff=s.command.joint.handoffs[k];
+    assert.deepEqual([handoff.from,handoff.to],pair.map(p=>p.role));
+    assert.ok(handoff.offeredAt<=handoff.acceptedAt && handoff.acceptedAt<handoff.homeAt);
+    assert.equal(s.command.staff[incoming-1].homeAt,handoff.homeAt);
+    await refuse(other);
+    await run(call,true);
+    assert.equal(s.call.number,k+3);
+    await refuse('command-crew-dispatch');
+    await until('command-crew-dispatch');
+    assert.ok(s.call.arrivedAt && !s.call.resolvedAt);
+    await refuse('resolve-call');
+    await run('command-crew-dispatch',true);
+    assert.equal(s.command.joint.dispatch,k+3);
+    await until('command-crew-issue');
+    assert.equal(s.command.joint.stock[kind],1);
+    assert.deepEqual(s.command.staff[incoming].location.position,[k ? 704 : 107,244]);
+    await run('command-crew-issue',true);
+    assert.equal(s.command.joint.stock[kind],0);
+    assert.equal(s.command.joint.used[kind],0);
+    await refuse('command-crew-issue');
+    await refuse('command-crew-arrive');
+    await reload();
+    const refill=clone();
+    assert.throws(()=>refill.exec("UPDATE pop_pilot_safety_shifts SET body=json_set(body,'$.combined.joint.stock."+kind+"',1)"),
+      /stock|conflict|constraint/i);
+    await until('command-crew-arrive');
+    await run('command-crew-arrive');
+    await reload();
+    const crew=s.command.staff[incoming].location, officer=s.staff[3].location;
+    assert.ok(crew.room==='street' && officer.room==='street' && crew.doors===1);
+    assert.equal(Math.hypot(...crew.position.map((v,i)=>v-officer.position[i])),84);
+    assert.equal(s.command.fireCount,0);
+    await refuse('resolve-call');
+    const start=s.worldMs;
+    await run('command-crew-assist',true);
+    assert.equal(s.worldMs-start,120000);
+    assert.equal(s.command.joint.used[kind],1);
+    await run('command-crew-complete',true);
+    await refuse('assist-call');
+    await refuse('resolve-call');
+    await until('command-crew-sign-return');
+    await run('command-crew-sign-return',true);
+    await reload();
+    const {event,service}=s.command.staff[incoming];
+    assert.equal(event.kind,kind);
+    assert.equal(event.number,k+3);
+    assert.ok(event.issuedAt<event.arrivedAt && event.arrivedAt<=event.consumedAt &&
+      event.consumedAt+120000===event.completedAt && event.completedAt<event.returnedAt &&
+      event.returnedAt===s.worldMs && event.completedAt===service.at && !service.payable);
+    assert.ok(event.metres>100 && event.crossedDoors===2);
+    assert.deepEqual(event.care,{kind:'care-request',state:'pending',visibleInjury:false,healthChanged:false});
+    if (k) assert.ok(event.branch.points===2 && !event.branch.missionClosed);
+    else assert.equal(event.hazard,'contained');
+    const missing=clone();
+    missing.exec("DELETE FROM pop_pilot_safety_shift_command_log WHERE op='command-crew-arrive'");
+    assert.equal((await open(missing).view()).ok,false);
+    await until('resolve-call');
+    await run('resolve-call',true);
+    await until('sign-return');
+    await run('sign-return');
+    assert.equal(s.serviceCount,k+3);
+    assert.equal(s.intakeCount,k+3);
+    assert.ok(s.returnedAt>s.call.resolvedAt && s.call.resolvedAt>event.returnedAt);
+  }
+  if (!joint) {
+    assert.equal(s.command.joint,undefined);
+    await refuse('command-fire-offer');
+    await refuse('call-fire');
+  }
   while(s.capabilities.length) await run();
   await reload();
   assert.equal(s.command.phase,'complete');
@@ -257,20 +388,21 @@ test('single D1 from cross-district assistance through local response, independe
   assert.ok(s.command.staff.every(p=>p.homeAt>p.checkedInAt && p.location.room==='home' &&
     p.location.doors===2 && !p.active && !p.service.payable));
   assert.equal(s.command.active,2);
-  assert.equal(s.command.recorded,5);
+  assert.equal(s.command.recorded,approval.jobs.length);
   assert.equal(s.command.vest,1);
   assert.equal(s.command.kit,1);
   assert.equal(s.command.checkouts,2);
   await refuse('command-begin');
   const ledger=JSON.parse((await snapshot(db)).ledger);
-  assert.equal(ledger.assignments.length,9);
-  assert.equal(new Set(ledger.assignments.map(a=>a.cid)).size,9);
-  assert.equal(new Set(ledger.assignments.map(a=>a.roleKey)).size,9);
-  assert.equal(ledger.group.revision,9);
+  const expected=approval.jobs.length+4, cases=joint ? 4 : 2, receipts=cases+approval.jobs.length;
+  assert.equal(ledger.assignments.length,expected);
+  assert.equal(new Set(ledger.assignments.map(a=>a.cid)).size,expected);
+  assert.equal(new Set(ledger.assignments.map(a=>a.roleKey)).size,expected);
+  assert.equal(ledger.group.revision,expected);
   assert.ok(ledger.wallets.every(w=>w.balance===0) && ledger.employers.every(e=>e.wagesPaid===0));
   assert.equal(ledger.openingFunds,ledger.employers.reduce((sum,e)=>sum+e.balance,0));
   const claims=await all(db,'SELECT * FROM pop_pilot_safety_shift_command_claims ORDER BY opens');
-  assert.equal(claims.length,5);
+  assert.equal(claims.length,approval.jobs.length);
   const leaders=await all(db,`SELECT DISTINCT room,x,y FROM pop_pilot_safety_shift_actions
     WHERE actor_index=4801 AND op LIKE 'command-%'`);
   assert.deepEqual(leaders.map(v=>[v.room,v.x,v.y]),[['district-1-1:1',107,297]]);
@@ -279,14 +411,21 @@ test('single D1 from cross-district assistance through local response, independe
   assert.ok(claims.every(k=>k.ends>k.opens));
   assert.equal(claims[2].slot,claims[3].slot);
   assert.ok(claims[2].ends<claims[3].opens);
+  if (joint) {
+    assert.deepEqual(s.command.joint.stock,{fire:0,flood:0});
+    assert.deepEqual(s.command.joint.used,{fire:1,flood:1});
+    const windows=await all(db,"SELECT actor_index,shift_group FROM pop_pilot_duty_binding WHERE employer_id LIKE '%:fire' ORDER BY shift_group");
+    assert.deepEqual(windows.map(v=>[v.actor_index,v.shift_group]),[[4901,0],[4702,1],[4703,2]]);
+    assert.ok(claims[4].ends>claims[5].opens && claims[5].ends>claims[6].opens && claims[4].ends<claims[6].opens);
+  }
   const services=await all(db,"SELECT * FROM pop_pilot_duty_receipt WHERE kind='service' ORDER BY performed_at");
-  assert.equal(services.length,7);
-  assert.equal(new Set(services.map(r=>r.reference_key)).size,7);
-  assert.equal((await one(db,"SELECT count(DISTINCT cid) n FROM pop_pilot_duty_receipt WHERE kind='checkin'")).n,9);
-  assert.equal((await one(db,"SELECT count(*) n FROM pop_pilot_safety_shift_actions WHERE op='dispatch-call'")).n,2);
-  assert.equal((await one(db,"SELECT count(*) n FROM pop_pilot_safety_shift_actions WHERE op='resolve-call'")).n,2);
+  assert.equal(services.length,receipts);
+  assert.equal(new Set(services.map(r=>r.reference_key)).size,receipts);
+  assert.equal((await one(db,"SELECT count(DISTINCT cid) n FROM pop_pilot_duty_receipt WHERE kind='checkin'")).n,expected);
+  assert.equal((await one(db,"SELECT count(*) n FROM pop_pilot_safety_shift_actions WHERE op='dispatch-call'")).n,cases);
+  assert.equal((await one(db,"SELECT count(*) n FROM pop_pilot_safety_shift_actions WHERE op='resolve-call'")).n,cases);
   const loss=clone();
   loss.exec("DELETE FROM pop_pilot_duty_receipt WHERE kind='service' AND actor_index=4905");
   assert.equal((await open(loss).view()).ok,false);
-  t.diagnostic(JSON.stringify({actions,reloads,peak,sha:app.sha,services:services.length,roles:ledger.assignments.length}));
+  t.diagnostic(JSON.stringify({actions,reloads,peak,joint,priorCommand,sha:app.sha,services:services.length,roles:ledger.assignments.length}));
 });

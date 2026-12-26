@@ -4,12 +4,13 @@ import {occupationPilotGateway,occupationPilotPath} from './world63-occupation-p
 import {aidCommands} from './world63-public-safety-aid-gateway.mjs';
 import {agreementType} from './world63-public-safety-aid-authority.mjs';
 import {shiftScope} from './world63-public-safety-shift-authority.mjs';
+import {jointCommands} from './world63-public-safety-command-response.mjs';
 import {fieldOperations} from './world63-public-safety-field-operations.mjs';
 import {commandVersion} from './world63-public-safety-command-authority.mjs';
 import {createSafetyCommand} from './world63-public-safety-command.mjs';
 
 export const commandPath = '/api/world/world63/pop-safety-command';
-const commands = [...aidCommands,'release-watch','walk-home','command-begin','command-watch','command-visit',
+const commands = [...aidCommands,...jointCommands,'release-watch','walk-home','command-begin','command-watch','command-visit',
   'command-home','command-apply','command-start','command-commute','command-sign','command-register',
   'command-audit','command-leave','command-back',...fieldOperations.map(op => 'command-'+op)];
 const off = () => Response.json({error:'综合勤务试点未开放。'},{status:404,headers:{
