@@ -175,6 +175,8 @@ let mapEntryPainted=!world63OwnerPlay;
 // Only an explicitly built trial can load this optional module; the private
 // GET independently verifies the authenticated role before exposing its UI.
 let privateMotionView=null,privateMotionLoad=false;
+let formalEncounterView=null,formalEncounterLoad=false;
+const motionModalActive=()=>!!privateMotionView?.active()||!!formalEncounterView?.active();
 const privateMotionTiles=new Map();
 function paintPrivateMotionMap(pilotCanvas,pose){
  const c=pilotCanvas.getContext('2d'),w=pilotCanvas.width,h=pilotCanvas.height;
@@ -198,6 +200,7 @@ function paintPrivateMotionMap(pilotCanvas,pose){
  c.lineWidth=2;c.strokeStyle='#fff';c.fillStyle=pose.state==='riding'?'#25836c':'#2167b0';
  if(pose.state==='riding'){c.fillRect(w/2-13,h/2-8,26,16);c.strokeRect(w/2-13,h/2-8,26,16)}
  else{c.beginPath();c.arc(w/2,h/2,7,0,Math.PI*2);c.fill();c.stroke()}
+ if(pose.npc&&Number.isFinite(pose.npc.x)&&Number.isFinite(pose.npc.y)){const nx=w/2+(pose.npc.x-u)*scale,ny=h/2+(pose.npc.y-v)*scale;c.fillStyle='#b45e27';c.strokeStyle='white';c.beginPath();c.arc(nx,ny,7,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#74380d';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('正式居民',nx,ny-12)}
 }
 function privatePilotRequested(marker,search){
  const flags=new URLSearchParams(search).getAll('isolatedPilot');
@@ -223,6 +226,12 @@ function preparePrivateMotion(){
   privateMotionView={refresh:()=>{bus.refresh();lake?.refresh();login?.refresh()},active:()=>bus.active()||lake?.active()||login?.active()};
   privateMotionView.refresh()
  }).catch(()=>{/* Ordinary map remains available if optional resources are missing. */})
+}
+function prepareFormalEncounter(){
+ if(!world63OwnerPlay||!national||!mapEntryPainted||!society?.visualReturnScope())return;
+ if(formalEncounterView){formalEncounterView.refresh();return}
+ if(formalEncounterLoad)return;formalEncounterLoad=true;
+ void import("./city2d-formal-encounter.js?v=formal-motion-v1").then(({installFormalEncounterUI})=>{formalEncounterView=installFormalEncounterUI({host:$('routes'),scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!autoTrip&&!busWait&&!path.length&&!walkingMarch&&!perspective&&!streetMovementInput(stick,down).some(Boolean),paint:paintPrivateMotionMap});formalEncounterView.refresh()}).catch(()=>{});
 }
 const world63FixturePlay=document.body.hasAttribute('data-world63-fixture-play');
 const world63ScopedPlay=world63FixturePlay||world63OwnerPlay;
@@ -345,7 +354,7 @@ const helper=errands($('errand'),a=>society.compete(a),index=>{
  }
 },tell,()=>society.tradeSnapshot());
 $('meet').onclick=()=>{if(!paused()&&nearbyPerson)greet(nearbyPerson)};
-const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>privateMotionView?.active()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
+const paused=(allowPocketFoot=false,allowedPlaceNote=null)=>motionModalActive()||!mapEntryPainted||!!$('atelier')?.open||!!$('cycleMenu')?.open||!!$('autoTripApproval')?.open||!allowPocketFoot&&($('streetPhoneDialog').open||$('armory').open)||custodyHoldsMovement(society?.tradeSnapshot()?.me.armory?.case,society?.sceneTime())||!$('contest').hidden||!$("incident").hidden||!allowPocketFoot&&$("inventory").open||$("photo").open||($("transport").open&&!passage)||$("society").open||$("travel").open||$("fish").open||growth.open||worksDialog?.open||(modal.open&&allowedPlaceNote!==modal)||!!talk?.open;
 function closeNavDialogs(){
  closeDialog($('travel'));
  closeDialog($('autoTripApproval'));
@@ -1660,7 +1669,7 @@ function streetInstruction(node,events,motion){
  return instruction(node,calendar,dutyOrders,events,motion)
 }
 function update(dt){
-  if(privateMotionView?.active())return;
+  if(motionModalActive())return;
   if(footRoutePaused()||silverRide||coastRide)return;
   if(bridgeRide){walkBridge(dt);return}
   const [inputX,inputY]=streetMovementInput(stick,down);
@@ -3668,7 +3677,7 @@ canvas.onclick=e=>{
   if(k&&k===near()&&!path.length)interact();else plan(k,a,b)
 };
 addEventListener('keydown',e=>{
-  if(privateMotionView?.active())return;
+  if(motionModalActive())return;
   if(e.target===document.activeElement&&e.target.tagName==='SELECT'&&e.code.startsWith('Arrow'))return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='INPUT')return;
   if(perspective&&['KeyQ','KeyC'].includes(e.code)){
@@ -3862,7 +3871,7 @@ function savedRailArrivalPose(id){
  return saved?.scene===pose.scene&&saved.locationId===id&&saved.floor===1&&saved.x===x&&saved.y===y;
 }
 function rememberStreetView(force=false){
- if(privateMotionView?.active())return;
+ if(motionModalActive())return;
  if(!visualReturn||!world||!mapEntryPainted||!visualScope||society?.visualReturnScope()!==visualScope)return;
  const data=society.tradeSnapshot();
  if(inCustody(data?.me?.armory?.case)||data?.me?.incident)return;
@@ -3994,8 +4003,8 @@ function revealStreetView(){
  }
 }
 function frame(t){
- preparePrivateMotion();
- if(privateMotionView?.active()){
+ preparePrivateMotion();prepareFormalEncounter();
+ if(motionModalActive()){
   // The modal paints its own authoritative sample. The normal map frame,
   // local movement, navigation, view saving and impact simulation do not run.
   last=t;queueMainFrame();return
@@ -9562,7 +9571,7 @@ $('streetPhone').onclick=async()=>{
  $('streetPhoneDialog').showModal();
 };
 const online=neighborhood(()=>({room:roomKey(),emote:daily.key(),
- x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!privateMotionView?.active()&&!coastRide&&society?.live(),invitation=>{
+ x:Math.round(x),y:Math.round(y),vehicle:car||!!cab,directing:!!society?.tradeSnapshot()?.me.work?.post&&society.tradeSnapshot().me.work.post.until>society.sceneTime(),driving:car&&!roadTrip&&!parking&&!reverse,...(cab?{style:'tram',angle:cab.direction>0?0:Math.PI,paint:2}:car?{angle:bodyYaw,paint:garage.paint,livery:drivenStreetLivery(),style:drivenStreetStyle(),color:drivenStreetColor(),working:operating,brake:down.has('Space')}:gear.pose()) }),()=>!motionModalActive()&&!coastRide&&society?.live(),invitation=>{
  society?.refreshResidents();
  if(invitation)tell(invitation+'，在自由行动的语言栏选择对方回复。')
 },result=>{
