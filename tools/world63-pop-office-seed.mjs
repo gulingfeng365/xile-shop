@@ -1,6 +1,7 @@
 // OFFLINE ONLY. Nothing here opens Cloudflare, mutates a deployed database, or grants a role.
 import {DatabaseSync} from 'node:sqlite';import {readFileSync,writeFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {pathToFileURL} from 'node:url';import {verifyBindings} from './world63-pop-multi-service-patch.mjs';
 const specs=Object.freeze({
+ utility:['utility-maintenance','utilitySchema','municipalUtilityPilot','utility_pilot_marker','utility_pilot_head','isolated-nonplayer-v1'],
  admin:['admin-counter','adminSchema','adminCounter','admin_pilot_marker','admin_pilot_session','isolated-nonplayer'],
  judicial:['judicial-case','judicialSchema','judicialPilot','judicial_seed','judicial_head','isolated-nonplayer'],
  finance:['finance-reconcile','financeSchema','financePilot','finance_pilot_marker','finance_pilot_head','isolated-nonplayer-v1'],
@@ -8,8 +9,8 @@ const specs=Object.freeze({
 });
 const empty=o=>o!=null && typeof o==='object' && !Object.keys(o).length;
 export function unopened(sector,v){
- const roles=Object.values(v?.people??{});if(v?.ok!==true||v.synthetic!==true||v.formal!==false||v.seq!==0||!v.site||roles.length!==(sector==='judicial'?3:2)||!roles.every(p=>p.cid&&p.phase==='home-interior'&&p.walkedMetres===0&&p.doors===0)||new Set(roles.map(p=>p.cid)).size!==roles.length)return false;
- switch(sector){case 'admin':return v.attendance===null&&empty(v.queue)&&empty(v.receipts);case 'judicial':return empty(v.onDuty)&&empty(v.docket)&&empty(v.events);case 'finance':return v.attendance===null&&v.officeFees===0&&v.staffMinutes===0&&empty(v.cases)&&v.accountEntries.length===3;case 'construction':return empty(v.onDuty)&&empty(v.records)&&v.materialsUsedCost===0&&v.staffMinutes===0&&Object.values(v.jobs).length>0&&Object.values(v.jobs).every(j=>j.stage==='unassigned'&&empty(j.receipts));default:return false;}
+ const roles=Object.values(v?.people??{});if(v?.ok!==true||v.synthetic!==true||v.formal!==false||v.seq!==0||!v.site||roles.length!==(['judicial','utility'].includes(sector)?3:2)||!roles.every(p=>p.cid&&p.phase==='home-interior'&&p.walkedMetres===0&&p.doors===0)||new Set(roles.map(p=>p.cid)).size!==roles.length)return false;
+ switch(sector){case 'utility':return empty(v.duties)&&empty(v.cases)&&empty(v.events)&&v.stock===1&&v.cost===0&&v.actualUtilityNetwork===false&&v.formalJobsCreated===0;case 'admin':return v.attendance===null&&empty(v.queue)&&empty(v.receipts);case 'judicial':return empty(v.onDuty)&&empty(v.docket)&&empty(v.events);case 'finance':return v.attendance===null&&v.officeFees===0&&v.staffMinutes===0&&empty(v.cases)&&v.accountEntries.length===3;case 'construction':return empty(v.onDuty)&&empty(v.records)&&v.materialsUsedCost===0&&v.staffMinutes===0&&Object.values(v.jobs).length>0&&Object.values(v.jobs).every(j=>j.stage==='unassigned'&&empty(j.receipts));default:return false;}
 }
 export async function officeSeed(sector,observed,approved){
  if(!Object.hasOwn(specs,sector)||!approved||Object.keys(approved).length!==1||!Object.hasOwn(approved,sector))throw Error('one approved, selected physical industry D1 required');verifyBindings(observed,approved);
