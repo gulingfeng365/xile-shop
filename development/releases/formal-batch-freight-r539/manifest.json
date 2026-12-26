@@ -1,0 +1,170 @@
+{
+  "baseGit": "954341b000844ee16ca7612964ce3db551a20740",
+  "baseMain": "12e81d622270867e9f1d20444a9c72ef0ee7d973a513fc9dcf7bccd9af6cb465",
+  "candidateMain": "a948223ff7069a5945e97cec4210bbf7ad082fe3ad9c69e974875c267e1ebb5e",
+  "baseWorker": "8e02ec5e-94de-41c9-b0b5-d2f7d9e4c30e",
+  "modules": [
+    "pop-formal-generated-runtime.mjs",
+    "pop-formal-legacy-runtime.mjs",
+    "pop-formal-local-scene-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "formal-household-economy.mjs",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "rescue-depot-bays-runtime.mjs",
+    "worker.js",
+    "pop-c38-formal-runtime.mjs"
+  ],
+  "aux": [
+    [
+      "pop-formal-generated-runtime.mjs",
+      "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    ],
+    [
+      "pop-formal-legacy-runtime.mjs",
+      "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    ],
+    [
+      "pop-formal-local-scene-runtime.mjs",
+      "7915d536c3b2d7c5fac4868ccaa06cdce908d574b6d5bb767736e7ad030812ef"
+    ],
+    [
+      "pop-lifecycle-pilot-runtime.mjs",
+      "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    ],
+    [
+      "pop-named-market-runtime.mjs",
+      "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    ],
+    [
+      "pop-pilot-runtime.mjs",
+      "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    ],
+    [
+      "pop-retail-pilot-runtime.mjs",
+      "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    ],
+    [
+      "formal-household-economy.mjs",
+      "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+    ],
+    [
+      "pop-catalog-staffing-runtime.mjs",
+      "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    ],
+    [
+      "pop-national-runtime.mjs",
+      "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    ],
+    [
+      "pop-service-pilot-runtime.mjs",
+      "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    ],
+    [
+      "rescue-depot-bays-runtime.mjs",
+      "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    ],
+    [
+      "pop-c38-formal-runtime.mjs",
+      "6728631129f4fe706545f6e85b7f5e2233b53e328b182b5b4d0568fb6f7dbef9"
+    ]
+  ],
+  "materialAssets": {
+    "/city2d-society.js": {
+      "old": "23c52a2f3faae3eb1a78f99ad68d52e58ee051938c8df6a92b9e5e01a32f4d2a",
+      "new": "93723c0e7d917df5dde2f90510eb627c254c0d34b9f5338d1d59093dda3e4c0f"
+    },
+    "/city2d.js": {
+      "old": "f34f2da8163f9e4469cd677e9df55043914a2b7429da8733202f4ea7b6e6ec13",
+      "new": "83c773255d00d1dbac3aa94fd188ccd502c67bdae416fd8ef6d15e3f22e7f6a0"
+    },
+    "/open-world.html": {
+      "old": "4ac2203cf7092552e66c6be9c85fa6ce91b20e5896491278fd1d8cabab7140a7",
+      "new": "b15f50cdc84a215c7e034b60c4432e405ea53a26dd707b6bc303da7a474dad93"
+    }
+  },
+  "edits": [
+    [
+      4025130,
+      61555,
+      61823
+    ],
+    [
+      3044610,
+      270715,
+      270723
+    ],
+    [
+      2470162,
+      8953,
+      8965
+    ],
+    [
+      2177284,
+      39,
+      150
+    ],
+    [
+      2176859,
+      39,
+      80
+    ],
+    [
+      2167743,
+      9,
+      16
+    ],
+    [
+      2166649,
+      14,
+      21
+    ],
+    [
+      2165976,
+      54,
+      356
+    ],
+    [
+      2150635,
+      57,
+      88
+    ],
+    [
+      2149264,
+      58,
+      94
+    ],
+    [
+      2142762,
+      29,
+      9811
+    ],
+    [
+      2119867,
+      9,
+      19
+    ],
+    [
+      2118099,
+      29,
+      39
+    ],
+    [
+      2116979,
+      544,
+      1037
+    ],
+    [
+      2107849,
+      215,
+      400
+    ]
+  ],
+  "bindingsRetained": 55,
+  "productionWrites": 0,
+  "scopeApproved": "Sentinel_33a55d7b19d48191872cb69a39aa2f62"
+}
