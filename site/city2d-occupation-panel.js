@@ -1,3 +1,4 @@
+import {additionalOccupationCatalog} from './city2d-occupation-catalog.js';
 // Read-only occupation directory. Browser labels cannot create a roster,
 // approve an application or turn a modeled headcount into formal employment.
 export const occupationReadoutSchema='world63-occupation-readout-v1';
@@ -97,9 +98,11 @@ export function occupationChoices(industries,readout,query=''){
   if(row.occupation&&row.occupation!==industries[row.sector].name)
    options.set(key(row.sector,row.occupation),{sector:row.sector,occupation:row.occupation,label:row.occupation+' · '+industries[row.sector].name});
  }
- // A planned occupation is discoverable without an invented hiring post.
- const hasCleaner=[...options.values()].some(x=>x.occupation==='保洁员');
- if(!hasCleaner&&industries[9]?.name==='建筑地产')options.set(key(9,'保洁员'),{sector:9,occupation:'保洁员',label:'保洁员 · 建筑地产（候选目录）',planned:true});
+ // Candidate occupational definitions are not job openings or roster records.
+ for(const role of additionalOccupationCatalog){
+  const s=industries[role.sector],k=key(role.sector,role.title);
+  if(s&&!options.has(k))options.set(k,{sector:role.sector,occupation:role.title,label:role.title+' · '+s.name+'（候选目录）',planned:true});
+ }
  return [...options.values()].filter(x=>!q||keyword(x.label).includes(q));
 }
 
