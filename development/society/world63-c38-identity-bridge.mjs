@@ -1,4 +1,4 @@
-import {allocationResolver,findC38OrdinalByPn} from './world63-c38-compact-allocation.mjs';
+import {allocationResolver} from './world63-c38-compact-allocation.mjs';
 // Narrow candidate. No public route, no production DDL, no asset/employment permission.
 export const identityBridgeAuthority=Symbol('formal-c38-population-identity-only');
 const DOMAIN='formal-c38-population-allocation-v1',H=/^[0-9a-f]{64}$/,CID=/^npc-cid-[0-9a-f]{64}$/,PN=/^PN[0-9]{9}$/,D=/^[A-Z0-9-]{3,40}$/;
@@ -24,8 +24,8 @@ CREATE TRIGGER world63_c38_alias_index_no_update BEFORE UPDATE ON world63_c38_al
 CREATE TRIGGER world63_c38_alias_index_no_delete BEFORE DELETE ON world63_c38_alias_index BEGIN SELECT RAISE(ABORT,'immutable alias'); END;
 `;
 const b=(db,s,...a)=>db.prepare(s).bind(...a);
-export function createFormalC38IdentityBridge({allocation,districts,manifest,signature,readTrustedOwnerKey,readArchive,readCurrentRange,readRevocation,readSource,readFormalAdmission,db,now=Date.now}={}){
- if(![readTrustedOwnerKey,readArchive,readCurrentRange,readRevocation,readSource,readFormalAdmission,now].every(f=>typeof f==='function')||!db?.prepare)throw Error('unconfigured');
+export function createFormalC38IdentityBridge({allocation,districts,manifest,signature,readTrustedOwnerKey,readArchive,readCurrentRange,readRevocation,readSource,readSourceOrdinalByPn,readFormalAdmission,db,now=Date.now}={}){
+ if(![readTrustedOwnerKey,readArchive,readCurrentRange,readRevocation,readSource,readFormalAdmission,now].every(f=>typeof f==='function')||!db?.prepare||(readSourceOrdinalByPn!==undefined&&typeof readSourceOrdinalByPn!=='function'))throw Error('unconfigured');
  const stableAllocation=JSON.parse(JSON.stringify(allocation)),stableDistricts=JSON.parse(JSON.stringify(districts)),stableManifest=JSON.parse(JSON.stringify(manifest));const allocationDigest=bridgeHash(stableAllocation),districtDigest=bridgeHash(stableDistricts);let map=null;
  async function permit(){
   try{const m=stableManifest,bytes=bridgeManifestBytes(m);if(!fit(/^[0-9a-f]{128}$/,signature)||m.issuedAt>now()||await allocationDigest!==m.allocationHash)return null;
@@ -39,9 +39,21 @@ export function createFormalC38IdentityBridge({allocation,districts,manifest,sig
  }
  const projectSource=(r,m,ordinal)=>r?.ordinal===ordinal&&r?.profile?.cid===r.uid&&fit(PN,r.uid)&&r.uid==='PN'+String(r.profile.sourceIndex+1).padStart(9,'0')&&r.worldMs===m.sourceCutoffWorldMs;
  function sourceView(ctx,r){const a=ctx.archive?.fence,eligible=a?.rule==='c38-adult-resident/2'&&a.eventHighWater===0&&a.birthHighWater===0&&Array.isArray(a.districts)&&a.districts.length===8&&a.districts.every((d,i)=>d===i)&&typeof r.profile.adult==='boolean'&&typeof r.profile.aliveInBaseline==='boolean'?r.profile.adult&&r.profile.aliveInBaseline&&a.districts.includes(r.profile.district):null;return {sourceBirthMs:r.profile.birthMs,sourceAgeAtArchive:r.profile.age,sourceHouseholdReference:'c38:'+ctx.m.sourceCatalogManifest+':'+r.profile.householdIndex,sourceOccupationBaseline:r.profile.occupation,sourceEducationBaseline:r.profile.education,sourceLegacyDistrict:r.profile.district,sourceAdultAtArchive:typeof r.profile.adult==='boolean'?r.profile.adult:null,sourceAliveAtArchive:typeof r.profile.aliveInBaseline==='boolean'?r.profile.aliveInBaseline:null,sourceEligibilityAtArchive:eligible,sourceEligibilityBasis:eligible===null?null:'verified-zero-event-archive-frozen-adult-resident-rule-derived-not-ballot',sourceRegisteredVoter:null};}
- async function pair(ctx,o){
+ async function sourceByPn(ctx,pn){
+  if(readSourceOrdinalByPn){const r=await readSourceOrdinalByPn({sourcePn:pn,archiveManifest:ctx.m.sourceArchiveManifest,identityRoot:ctx.m.sourceIdentityRoot,worldMs:ctx.m.sourceCutoffWorldMs});return r&&xn(r.ordinal,1,25000000)&&projectSource(r,ctx.m,r.ordinal)&&r.uid===pn?r:null}
+  // Local trusted resolver fallback, bounded 25 reads. Remote RPC must supply
+  // readSourceOrdinalByPn to avoid multiplying network requests.
+  if(!fit(PN,pn))return null;const target=Number(pn.slice(2))-1;if(target<0||target>=37881356)return null;let lo=1,hi=25000000;
+  while(lo<=hi){const i=(lo+hi)>>1,r=await readSource(i,ctx.m.sourceCutoffWorldMs);if(!projectSource(r,ctx.m,i))return null;if(r.profile.sourceIndex<target)lo=i+1;else if(r.profile.sourceIndex>target)hi=i-1;else return r.uid===pn?r:null}return null;
+ }
+ async function readVerifiedManifestSummary(authority){
+  if(authority!==identityBridgeAuthority)return null;const ctx=await permit();if(!ctx)return null;
+  const historicalRegistered=xn(ctx.archive.registered,0,25000000)?ctx.archive.registered:null;
+  return {manifestId:ctx.id,approvalId:ctx.m.approvalId,sourceArchiveManifest:ctx.m.sourceArchiveManifest,sourceIdentityRoot:ctx.m.sourceIdentityRoot,sourceCatalogManifest:ctx.m.sourceCatalogManifest,sourceCutoffWorldMs:ctx.m.sourceCutoffWorldMs,epochId:ctx.m.epochId,epochAt:ctx.m.epochAt,rangePlanHash:ctx.m.rangePlanHash,allocationHash:ctx.m.allocationHash,population:25000000,admitted:600000,historicalRegistered,registeredScope:historicalRegistered===null?null:'historical-verified-national-referendum-archive-only',currentRegistered:null,addedPopulation:0,aliasOnly:true,authorizesAssets:false,authorizesEmployment:false};
+ }
+ async function pair(ctx,o,sourceRow=null){
   const x=ctx.map.fromFormal(o);if(!x?.admitted)return null;
-  const r=readSource(x.sourceOrdinal,ctx.m.sourceCutoffWorldMs);if(!projectSource(r,ctx.m,x.sourceOrdinal))return null;
+  const r=sourceRow??await readSource(x.sourceOrdinal,ctx.m.sourceCutoffWorldMs);if(!projectSource(r,ctx.m,x.sourceOrdinal))return null;
   const f=await readFormalAdmission({epochId:ctx.m.epochId,epochAt:ctx.m.epochAt,ordinal:o});
   if(f?.formalRangeAdmitted!==true||f.epochId!==ctx.m.epochId||f.epochAt!==ctx.m.epochAt||f.ordinal!==o||!fit(CID,f.registeredCid)||f.registeredGeneration!==1||f.originDistrict!==x.originDistrict||
     f.rangePlanHash!==ctx.m.rangePlanHash||!fit(D,f.originDistrict))return null;
@@ -54,19 +66,19 @@ export function createFormalC38IdentityBridge({allocation,districts,manifest,sig
  async function lookup(query,authority){
   if(authority!==identityBridgeAuthority||!query||Object.keys(query).length!==1)return null;
   try{const ctx=await permit();if(!ctx)return null;
-   let ordinal;if(fit(PN,query.sourcePn)){let old=findC38OrdinalByPn(query.sourcePn,readSource,ctx.m.sourceCutoffWorldMs);if(!old)return null;ordinal=ctx.map.fromSource(old.ordinal)?.formalOrdinal}
+   let ordinal,sourceRow=null;if(fit(PN,query.sourcePn)){sourceRow=await sourceByPn(ctx,query.sourcePn);if(!sourceRow)return null;ordinal=ctx.map.fromSource(sourceRow.ordinal)?.formalOrdinal}
    else if(xn(query.formalOrdinal,1,25000000))ordinal=query.formalOrdinal;
    else if(fit(CID,query.formalCid)){const ix=await b(db,'SELECT formal_ordinal FROM world63_c38_alias_index WHERE formal_cid=? AND manifest_id=?',query.formalCid,ctx.id).first();if(!ix)return {requiresFormalOrdinal:true,aliasOnly:true,addedPopulation:0};ordinal=ix.formal_ordinal}
-   if(!ordinal)return null;const r=await pair(ctx,ordinal);if(!r||query.sourcePn&&r.sourcePn!==query.sourcePn||query.formalCid&&r.formalCid!==query.formalCid)return null;return r;
+   if(!ordinal)return null;const r=await pair(ctx,ordinal,sourceRow);if(!r||query.sourcePn&&r.sourcePn!==query.sourcePn||query.formalCid&&r.formalCid!==query.formalCid)return null;return r;
   }catch{return null}
  }
  async function lookupHistoricalAllocation(query,authority){
   if(authority!==identityBridgeAuthority||!query||Object.keys(query).length!==1)return null;
-  try{const ctx=await permit();if(!ctx)return null;let x;
-   if(fit(PN,query.sourcePn)){const old=findC38OrdinalByPn(query.sourcePn,readSource,ctx.m.sourceCutoffWorldMs);if(!old)return null;x=ctx.map.fromSource(old.ordinal)}
+  try{const ctx=await permit();if(!ctx)return null;let x,sourceRow=null;
+   if(fit(PN,query.sourcePn)){sourceRow=await sourceByPn(ctx,query.sourcePn);if(!sourceRow)return null;x=ctx.map.fromSource(sourceRow.ordinal)}
    else if(xn(query.formalOrdinal,1,25000000))x=ctx.map.fromFormal(query.formalOrdinal);else return null;
-   if(!x)return null;if(x.admitted)return pair(ctx,x.formalOrdinal);
-   const r=readSource(x.sourceOrdinal,ctx.m.sourceCutoffWorldMs);if(!projectSource(r,ctx.m,x.sourceOrdinal)||query.sourcePn&&r.uid!==query.sourcePn)return null;
+   if(!x)return null;if(x.admitted)return pair(ctx,x.formalOrdinal,sourceRow);
+   const r=sourceRow??await readSource(x.sourceOrdinal,ctx.m.sourceCutoffWorldMs);if(!projectSource(r,ctx.m,x.sourceOrdinal)||query.sourcePn&&r.uid!==query.sourcePn)return null;
    return {manifestId:ctx.id,sourcePn:r.uid,sourceOrdinal:x.sourceOrdinal,formalCid:null,formalOrdinal:x.formalOrdinal,generation:null,originDistrict:x.originDistrict,...sourceView(ctx,r),admitted:false,geographyProvenance:ctx.m.geography,aliasOnly:true,materialized:false,addedPopulation:0,authorizesAssets:false,authorizesEmployment:false,indexed:false};
   }catch{return null}
  }
@@ -78,5 +90,5 @@ export function createFormalC38IdentityBridge({allocation,districts,manifest,sig
    const q=await pair(ctx,formalOrdinal);return q?.indexed?{ok:true,writes:1,addedPopulation:0}:{ok:false,writes:null,commitUnknown:true};
   }catch{return {ok:false,writes:0}}
  }
- return Object.freeze({lookup,lookupHistoricalAllocation,ensureSparseIndex});
+ return Object.freeze({lookup,lookupHistoricalAllocation,readVerifiedManifestSummary,ensureSparseIndex});
 }
