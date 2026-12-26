@@ -1,4 +1,4 @@
-import {crops,beds,cropInfo,farmTime} from './city2d-farm-crops.js';
+import {crops,beds,cropInfo,farmTime,farmSeedSource} from './city2d-farm-crops.js';
 import {towns,address} from './city2d-jobs.js';
 
 // Draw directly from the same confirmed lot used by the harvest button.
@@ -140,8 +140,8 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
    if(busy)return;
    const c=cropInfo(select.value),held=basket[c.name]??0;
    lastChoice.set(dialog,{scope,city,item:c.name});
-   const noSeed=!(farm?.farmProduce?.[c.name]>0||farm?.farmSeeds>0||farm?.stock>0);
-   info.textContent='预计收获 '+c.yieldUnits+' 份 · 收购单价 '+c.bid+' 联邦币 · 菜篮 '+held+' 份'+(noSeed?' · 农场缺种，可用菜篮留种':'');
+   const supply=farmSeedSource(farm,c.name),noSeed=!supply;
+   info.textContent='预计收获 '+c.yieldUnits+' 份 · 收购单价 '+c.bid+' 联邦币 · 菜篮 '+held+' 份'+(noSeed?' · 农场缺种，可用菜篮留种':supply.kind==='reserve'?' · 农场用整箱回购库存补种，价格不变':'');
    for(const old of buttons.children)controls.delete(old);
    buttons.replaceChildren();
    const common={op:'plant',item:c.name,slot:free[0]};
