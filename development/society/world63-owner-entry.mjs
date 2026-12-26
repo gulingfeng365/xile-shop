@@ -97,7 +97,7 @@ export function world63OwnerEntry(files){
    }
    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
    const feeds=isApi?url.searchParams.getAll('feed'):[];
-   if(feeds.includes('occupation')||feeds.includes('occupation-city')){
+   if(feeds.includes('occupation')||feeds.includes('occupation-city')||feeds.includes('occupation-formal')||feeds.includes('occupation-population-index')){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     if(feeds.length!==1)return reply('无效资料类型。',400);
     return read.fetch(request,env);
@@ -124,6 +124,7 @@ export function world63OwnerEntry(files){
     return worker.fetch(new Request(url,request),{
      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
      WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,
+     WORLD63_HIGHWAY_TOLL:env.WORLD63_HIGHWAY_TOLL,
      WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[existingWorld63]:true
     })
    }catch{return unavailable()}

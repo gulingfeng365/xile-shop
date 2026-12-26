@@ -5,8 +5,8 @@ import {createHash} from 'node:crypto';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
-const [main,expected,output]=process.argv.slice(2);
-if(!output)throw Error('usage MAIN SHA OUTDIR');
+const [main,expected,output,label='R519']=process.argv.slice(2);
+if(!output||!/^R[0-9]+$/.test(label))throw Error('usage MAIN SHA OUTDIR [RNNN]');
 const sha=s=>createHash('sha256').update(s).digest('hex'),before=readFileSync(main,'utf8');
 if(sha(before)!==expected||before.includes('formal-household-economy.mjs'))throw Error('wrong base');
 const assets=new Map([...before.matchAll(/"(\/[\w.-]+)":"([A-Za-z0-9+/=]+)"/g)].map(m=>[m[1],m[2]]));
@@ -31,9 +31,20 @@ for(const k of touched){let after=texts.get(k);for(const dep of touched)after=af
 }
 delta.sort((a,b)=>b.offset-a.offset);let out=before,end=before.length;
 for(const e of delta){if(e.offset+e.length>end||sha(out.slice(e.offset,e.offset+e.length))!==e.oldSha256)throw Error('bad splice');out=out.slice(0,e.offset)+e.next+out.slice(e.offset+e.length);end=e.offset}
+let inverse=out;
+for(const e of delta.slice().reverse()){
+ if(inverse.slice(e.offset,e.offset+e.next.length)!==e.next)throw Error('inverse anchor changed');
+ inverse=inverse.slice(0,e.offset)+before.slice(e.offset,e.offset+e.length)+inverse.slice(e.offset+e.next.length);
+}
+if(inverse!==before)throw Error('candidate inverse mismatch');
+const afterAssets=new Map([...out.matchAll(/"(\/[\w.-]+)":"([A-Za-z0-9+/=]+)"/g)].map(m=>[m[1],m[2]]));
+const changedAssets=new Set(changes.map(x=>x.name));
+if(afterAssets.size!==assets.size||[...assets].some(([k,v])=>!afterAssets.has(k)||(afterAssets.get(k)!==v)!==changedAssets.has(k)))throw Error('unexpected static packed mutation');
 if(spawnSync(process.execPath,['--input-type=module','--check'],{input:out}).status!==0)throw Error('invalid main');
 const runtime=readFileSync(new URL('./world63-formal-household-economy.mjs',import.meta.url),'utf8');
-const manifest={source:expected,target:sha(out),runtime:{name:'formal-household-economy.mjs',sha256:sha(runtime)},staticChanged:changes,staticUnchanged:assets.size-changes.length,serverEdits:1,bindingsAdded:0,dbChanges:0};
+const runtimeSha=sha(runtime);
+if(runtimeSha!=='c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36')throw Error('verified runtime changed');
+const manifest={source:expected,target:sha(out),label,runtime:{name:'formal-household-economy.mjs',sha256:runtimeSha},staticChanged:changes,staticUnchanged:assets.size-changes.length,serverEdits:1,bindingsAdded:0,dbChanges:0,inverseExact:true};
 mkdirSync(output,{recursive:true});writeFileSync(join(output,'worker.mjs'),out);writeFileSync(join(output,'formal-household-economy.mjs'),runtime);
-writeFileSync(join(output,'R519-formal-household-delta.json'),JSON.stringify({source:expected,target:manifest.target,offsetEncoding:'UTF-16',delta}));
-writeFileSync(join(output,'R519-formal-household-manifest.json'),JSON.stringify(manifest,null,2));console.log(JSON.stringify(manifest));
+writeFileSync(join(output,label+'-formal-household-delta.json'),JSON.stringify({source:expected,target:manifest.target,offsetEncoding:'UTF-16',delta}));
+writeFileSync(join(output,label+'-formal-household-manifest.json'),JSON.stringify(manifest,null,2));console.log(JSON.stringify(manifest));
