@@ -1,4 +1,7 @@
 import {railPosition,durationText} from './city2d-rail-time.js';
+import {expressJourney,confirmedContinuation,dwellMs} from './city2d-rail-express.js';
+import {showExpressGate} from './city2d-rail-timetable.js';
+import {expressPicker} from './city2d-rail-express-panel.js';
 import {g102LuggageCarrying,g102LuggageCooldown,g102NearbyRack,g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2JourneyDuration} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,g102RestSeat,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
@@ -362,11 +365,17 @@ export function railJourneyHud(world){
  },requestStop(active,remaining){
   left.textContent=active?'下站下车':'剩 '+remaining+' 站';
   bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent)
+ },stationStop(station,destination,seconds){
+  const text=seconds>0?station+' · 停靠 '+seconds+' 秒':destination;
+  if(next.textContent===text)return;
+  next.textContent=text;
+  next.title=seconds>0?text:'下一站：'+destination;
+  bar.setAttribute('aria-label',number.textContent+' · '+next.title+' · '+left.textContent)
  },collapse(){expanded(false)},hide(){
   expanded(false);hud.hidden=true
  }};
 }
-export function transport({passengerClock,flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,currentRailGate,tramPlatform,track,passenger,railLife,railRecord,railArrivalCheckpoint,railArrivalSaved,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
+export function transport({expressEnabled=()=>false,expressScheduled=()=>false,passengerClock,flight,enforcePlatforms=false,formalVehicles=false,streetBus,navigateBusDestination,busPlatform,busWalkingConnection,findPlace,canDepart=()=>true,boardingIssue=()=> '世界时间当前未运行，请稍候。',atAirportGate=()=>false,atTransitStop=()=>false,guideToTransitStop,currentRailGate,tramPlatform,track,passenger,railLife,railRecord,railArrivalCheckpoint,railArrivalSaved,metro2,clock=()=>performance.now(),position,arrive,garage,drive,locate,paintModel,decorate,dealership,canDrive,attempt,delay,canChallenge,challenge}){
  const dialog=document.getElementById('transport'),panel=dialog.querySelector('section'),screen=dialog.querySelector('canvas');
  const dialogHome=formalVehicles?dialog.parentElement:document.body;
  const heading=dialog.querySelector('h2'),modes=dialog.querySelector('nav');
@@ -501,6 +510,12 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
    note('出行请用「找地点」启动自动导航。这里只办理当前实际站点的乘车操作。');
    const stationMode=stops.get(shownFrom)?.mode;
    const choices=connections.filter(line=>(line.mode===stationMode||stationMode==='高铁'&&line.mode==='普通铁路')&&line.path.includes(shownFrom));
+   if(stationMode==='高铁'&&expressEnabled()){
+    expressPicker(panel,shownFrom,p=>{
+     const first=p.legs[0];to=first.to;
+     plan(first.line,null,{express:p});panel.scrollTop=0;
+    },view.express,expressScheduled(),clock);
+   }
    if(choices.length){
     const local=add(panel,'div','');
     for(const line of choices){
@@ -604,6 +619,9 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
    }else if(departureReady()&&flight)airService(origin,stops.get(firstLeg.to));
    return
   }
+  const ticket=view.express;
+  let departure=()=>null;
+  if(ticket&&(ticket.origin!==firstLeg.from||ticket.legs[0].line!==firstLeg.line||ticket.legs[0].to!==firstLeg.to))return;
   const boardFromHere=()=>departureReady()&&atBoardingPoint(firstLeg)&&
    airportGroundBoarding(legList,destination,origin,s=>atTransitStop(s,first.mode));
   const board=()=>{
@@ -614,11 +632,16 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
     const [leg]=confirmed;
     if(!railLife)return false;
     ordinaryPending=true;
-    const explain=message=>{if(dialog.open){plan(preferred);note(message)}};
-    Promise.resolve().then(()=>railLife({op:'board',line:leg.line.name,from:leg.from,to:leg.to})).then(reply=>{
+    const departureId=departure();
+    const explain=message=>{if(dialog.open){plan(preferred,browsed,view);note(message)}};
+    Promise.resolve().then(()=>railLife({op:'board',line:leg.line.name,from:leg.from,to:leg.to,
+      ...(ticket?{service:ticket.service,...(departureId?{departureId}:{}),terminal:ticket.terminal,generation:railRecord?.()?.generation??0}:{})})).then(reply=>{
      const auth=reply?.me?.railJourney;
      const certified=railwayPassage(auth,leg.line,reply?.me?.generation);
      const legacy=!enforcePlatforms&&Number.isFinite(auth?.until)&&Number.isFinite(reply?.now)&&auth.until>reply.now;
+     if(ticket&&(expressJourney(auth,reply?.me?.generation)?.terminal!==ticket.terminal||auth?.express?.service!==ticket.service||departureId&&auth?.express?.departureId!==departureId)){
+      explain(reply?.error||'贯通车未确认');return
+     }
      if(!auth||reply.error||auth.line!==leg.line.name||auth.from!==leg.from||auth.to!==leg.to||(!certified&&!legacy)){
       explain(reply?.error||'这趟列车尚未获得正式行程确认。');return
      }
@@ -666,9 +689,11 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
    const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
     '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+durationText(available.reduce((s,l)=>s+l.line.seconds,0)));
-   btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
-    if(!board())plan(preferred);
-   }).className='primary';
+   const gateButton=btn(panel,ticket?'乘 '+ticket.service+' 至 '+ticket.terminal:firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
+    if(!board()&&!ordinaryPending)plan(preferred,browsed,view);
+   });
+   gateButton.className='primary';
+   if(ticket&&expressScheduled())departure=showExpressGate(gateButton,ticket,clock);
   }
   if(official)return;
   if(stops.get(from)?.mode){
@@ -736,6 +761,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   const leg=trip[0],{line}=leg,metroRide=verifiedMetro2.get(leg),verified=verifiedRail.get(leg);
   // Keep the original boarding anchors even when the live snapshot changes.
   const railTrip=verified&&{...verified.me.railJourney};
+  const express=expressJourney(railTrip,railTrip?.generation);
   const sameRail=row=>!!railTrip&&row?.id===railTrip.id&&row.generation===railTrip.generation&&
    row.from===leg.from&&row.to===leg.to&&row.line===line.name;
   const railArrived=me=>!!railTrip&&(me?.generation??0)===railTrip.generation&&
@@ -746,7 +772,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   const checkTime=passengerClock?.(me=>{
    if(railTrip){
     const live=railwayPassage(me.railJourney,line,me.generation);
-    return railArrived(me)||sameRail(live)&&live.departMotion===railTrip.departMotion&&
+    return express&&confirmedContinuation(railTrip,me)||railArrived(me)||sameRail(live)&&live.departMotion===railTrip.departMotion&&
      live.arriveMotion===railTrip.arriveMotion
    }
    if(metroRide)return me.metro2Journey?
@@ -807,7 +833,8 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   if(railRide){
    const alignment=railAxes.find(r=>r.name===(line.alignment??line.name));
    route={alignment,color:line.color,origin:stops.get(leg.from),line:line.name,ordinary,focus:0};
-   railHud.show(panel,{name:line.name,to:leg.to,remaining:trip.length});
+   railHud.show(panel,{name:express?.service??line.name,to:leg.to,remaining:express?express.legs.length-express.index:trip.length});
+   if(express)note(express.service+' · 终到 '+express.terminal+' · 余下 '+express.legs.slice(express.index).map(s=>s.to).join(' → '));
    const cameraControl=railCameraControls({inside:()=>!!game.dataset.cabin,
     setInside:inside=>restore.view(inside),repaint:paintRailPosition});
    const left=btn(panel,'↶',()=>turnRail(-1,{relative:true}));
@@ -1041,18 +1068,30 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
    releaseKeys=()=>window.removeEventListener('keydown',listen,true)
   }
   const phase=line.mode==='航空'?add(flightHud||panel,'p','准备离港'):null;
-  let alight=false;
+  let alight=!!(express?.next&&railTrip.stopRequested),stopPending=false;
   if(trip.length>1||line.mode!=='航空'){
-  const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',()=>{
+  const exit=btn(flightHud||panel,line.mode==='航空'?'抵达后出站':'下一站下车',async()=>{
+   if(finishing||stopPending)return;
+   if(express?.next){
+    stopPending=true;exit.disabled=true;
+    try{
+     const reply=await railLife({op:'requestStop',journey:railTrip.id,generation:railTrip.generation,stop:!alight});
+     if(!sameRail(reply?.me?.railJourney)||reply.me.railJourney.stopRequested!==!alight){
+      note(reply?.error||'请重新确认下车请求');return
+     }
+    }catch{note('下车请求未确认，请重试');return}
+    finally{stopPending=false;exit.disabled=false}
+   }
    alight=!alight;
    exit.textContent=alight?'取消下车':line.mode==='航空'?'抵达后出站':'下一站下车';
    exit.setAttribute('aria-pressed',String(alight));
-   if(railRide)railHud.requestStop(alight,trip.length)
+   if(railRide)railHud.requestStop(alight,express?express.legs.length-express.index:trip.length)
   });
-  exit.setAttribute('aria-pressed','false');
+  exit.setAttribute('aria-pressed',String(alight));
+  if(alight){exit.textContent='取消下车';railHud.requestStop(true,express.legs.length-express.index)}
   }
   async function next(){
-   if(finishing)return;
+   if(finishing||stopPending)return;
    finishing=true;
    if(metroRide){
     const result=await settleMetro2Arrival(metroRide,railRecord,metro2,metroCid);
@@ -1063,6 +1102,20 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
     if(boarded){
      const record=railRecord?.();
      const alreadyArrived=railArrived(record);
+     if(express?.next&&sameRail(record?.railJourney))alight=record.railJourney.stopRequested===true;
+     if(express?.next&&!alreadyArrived&&(!alight||confirmedContinuation(railTrip,record))){
+      const result=confirmedContinuation(railTrip,record)?{me:record}:
+       await railLife({op:'onward',journey:railTrip.id,generation:railTrip.generation}).catch(()=>null);
+      if(!confirmedContinuation(railTrip,result?.me)){
+       progress.title=result?.error||'等待续乘确认';
+       setTimeout(()=>{finishing=false},1000);return
+      }
+      railHud.hide();dialog.append(panel);turnRail=drag=null;delete game.dataset.follow;track(null);
+      leave();
+      const nextLeg={...express.next};
+      verifiedRail.set(nextLeg,result);trip=[nextLeg];from=leg.to;
+      ride({through:true});return
+     }
      if(railTrip)railArrivalCheckpoint?.(railTrip,verified.me,line);
      const reply=alreadyArrived?{me:record}:await railLife({op:'arrive',line:line.name,...(railTrip?{journey:railTrip.id}:{})}).catch(()=>null);
      if(!reply?.me||railTrip&&!railArrived(reply.me)){
@@ -1114,6 +1167,12 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
    if(metroRide)heading.textContent=t<start?'车门即将关闭 · '+line.name:line.mode+' · '+line.name;
    if(wait)heading.textContent=t<start?'候车 · '+Math.ceil((start-t)/1000)+' 秒':line.mode+' · '+line.name;
    paintCabinRest?.(t);paintCabinInquiry?.(t);paintCabinWindow?.(t);paintCabinLuggage?.(t);
+   if(express)railHud.stationStop(leg.from,leg.to,Math.ceil((railTrip.departMotion-t)/1000));
+   if(express&&t<railTrip.departMotion){
+    heading.textContent=express.service+' · '+leg.from+' 停靠中 · '+Math.ceil((railTrip.departMotion-t)/1000)+' 秒后开车';
+    railRatio=0;paintRailPosition();return
+   }
+   if(express)heading.textContent=express.service+' · 下一站 '+leg.to+' · 到站还需 '+durationText((railTrip.arriveMotion-t)/1000);
    const elapsed=railTrip?railwayElapsed(railTrip,t):Math.max(0,t-start);
    if(elapsed===null)return;
    progress.value=elapsed;
@@ -1374,7 +1433,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   if(!enforcePlatforms||trip||pendingFlight||ordinaryPending||!clockReady())return false;
   const auth=me?.railJourney;
   const line=connections.find(l=>l.name===auth?.line&&['高铁','普通铁路'].includes(l.mode));
-  if(!railwayPassage(auth,line,me?.generation)||railwayElapsed(auth,clock())===null)return false;
+  if(!railwayPassage(auth,line,me?.generation)||(railwayElapsed(auth,clock())===null&&!(expressJourney(auth,me.generation)&&Number.isFinite(clock())&&clock()>=auth.departMotion-dwellMs)))return false;
   const leg={line,from:auth.from,to:auth.to};
   verifiedRail.set(leg,{me});trip=[leg];ride({resumed:true});return !!trip
  };

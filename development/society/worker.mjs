@@ -1,3 +1,4 @@
+import {railPilotAllows} from './xl32-rail-pilot-scope.mjs';
 import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 import {homeMarketView} from './home-market.mjs';
@@ -46,6 +47,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
+ 
  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
 
  if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
@@ -58,6 +60,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
+  const railPilot=railPilotAllows(env,user,row.state?.people?.[user]);
+  if(command?.type==='railLife'&&command.op==='board'&&command.service!=null&&!railPilot)throw new RuleError('贯通车未向当前角色开放');
   const farmScope=user&&env[existingWorld63]&&await farmAllowed(env,user)?
    await world63VisualReturnScope(db,user,row.state.people[user]):null;
   const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
@@ -193,7 +197,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
      !s.people[user].incident&&!s.people[user].armory?.case;
-    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
+    if(command.type==='railLife'&&command.op==='board'&&command.service!=null&&!railPilotAllows(env,user,s.people[user]))throw new RuleError('贯通车未向当前角色开放');
+    if(!pursuitExpired)delta=act(s,user,command.type==='railLife'&&command.op==='board'&&command.service!=null?{...command,useTimetable:true}:command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'));
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
@@ -243,6 +248,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   const projected=view(s,user,focus);
   if(farmAccess)projected.farmAccess=farmAccess;
   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
+  if(railPilotAllows(env,user,s.people[user])){projected.xl32Express=true;projected.xl32Timetable=true;}
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }

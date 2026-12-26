@@ -1,3 +1,4 @@
+import {expressBoarding,requestExpressStop} from './xl32-express.mjs';
 import {metro2Stops,metro2Gate,metro2Link,metro2Sample} from '../../site/city2d-corridors.js';
 import {habits} from '../../site/city2d-habits.js';
 import {connections,terminals,ordinaryRailGate} from '../../site/city2d-hubs.js';
@@ -76,7 +77,7 @@ export function commuter(s,line,from,roll=Math.random){
 function completeJourney(p,worldNow){
  const journey=p.railJourney;
  const {line,from,to,until,departedAt}=journey;
- const entry={line,from,to,arrivedAt:journey.motionProtocol?worldNow:until};
+ const entry={line,from,to,...(journey.express?{express:journey.express}:{}),arrivedAt:journey.motionProtocol?worldNow:until};
  if(journey.motionProtocol)Object.assign(entry,{id:journey.id,generation:journey.generation});
  if(Number.isSafeInteger(departedAt))entry.departedAt=departedAt;
  p.railHistory=[entry,...(p.railHistory??[])].slice(0,12);
@@ -100,6 +101,12 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   p.tobacco=(p.tobacco||0)+5;s.treasury+=10;
   return [-10,'随身烟草 +5']
  }
+ if(a.op==='requestStop')return requestExpressStop(p,a,clock,check);
+ const through=(a.op==='onward'||a.op==='board'&&a.service!=null)?expressBoarding(p,a,clock,check):null;
+ if(through?.command){
+  completeJourney(p,s.now);
+  a=through.command;
+ }
  if(a.op==='board'){
   check(!p.metro2Journey||p.metro2Journey.generation!==(p.generation??0),'请先结束地铁行程');
   check(!railInProgress(p.railJourney,s.now,clock),'列车尚未到站');
@@ -114,7 +121,7 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   // once its canonical duration has elapsed and the next route is valid.
   const dual=clock?.protocol===railMotionProtocol;
   check(!dual||validMotion(clock)&&Number.isSafeInteger(clock.motionMs+line.seconds*1000)&&typeof a.request==='string','铁路运行时钟尚未确认');
-  if(dual&&line.mode==='高铁'){
+  if(dual&&line.mode==='高铁'&&!through?.command){
    const origin=hubs.find(t=>t.name===a.from),g=metro2Gate;
    // Existing accepted presence is a station gate guard, not occupancy or ticket proof.
    check(origin&&spot?.room==='metro-'+blockKey(origin.i,origin.j)+':1'&&
@@ -134,6 +141,11 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
    scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
    home:plan.home,reason:plan.reason,returning:plan.returning,returnAt:plan.returnAt,
    ...(dual&&line.mode==='高铁'&&line.name==='G102'?{cabinLuggage:{carrying:true,stowed:false}}:{})};
+  if(through){
+   const arriveMotion=through.depart+line.seconds*1000;
+   Object.assign(p.railJourney,{express:through.express,departMotion:through.depart,arriveMotion,
+    until:s.now+Math.ceil(Math.max(0,arriveMotion-clock.motionMs)*clock.rate)});
+  }
   return [0,p.railJourney.scene]
  }
 function g102Luggage(active){
