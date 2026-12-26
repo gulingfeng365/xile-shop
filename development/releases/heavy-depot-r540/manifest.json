@@ -1,0 +1,94 @@
+{
+  "baseline": "389b0bf68f1d4648954bc50eafa0e0c694a66f3d9ed86c1f876801edafd5c5ef",
+  "candidate": "1255b48f79b222b88ef5cca2a8120a44110675c2ae33be0dbedfe410af812ca8",
+  "allAnchors": true,
+  "assets": 197,
+  "changed": {
+    "/city2d-depot-aprons.js": "caba4c829a2510d83b68765c8e238e0e3f58076ede5010bb3750e3e404545c97",
+    "/city2d-depot-bays.js": "84ecc377cf6e86a07feaf8e18bcc9f88799da25ba7c5140ba4373b1fdac99247",
+    "/city2d.js": "abc01594f4e36d0a033d824a1d116661a51a2df28d3ce86198b629e5cceecb3f",
+    "/open-world.html": "5d9ca0dfa842612572abfba9051fcb228dff68748fff48092c707addf2b1412f",
+    "/city2d-combat-parking.js": "df0ae28e5f4dfba17dba7efa5ca281b3a963e7169b8bc6bbd35a204f24ccdae5"
+  },
+  "unchanged": 192,
+  "deltaCount": 5,
+  "compression": "gzip CompressionStream",
+  "serverChanged": false,
+  "sourceChanged": [
+    "site/city2d-depot-aprons.js",
+    "site/city2d-depot-bays.js",
+    "site/city2d.js"
+  ],
+  "baselineGit": "55e434649112c77c0363134dd3054f7d7f63d3d4",
+  "modules": 15,
+  "bindings": 57,
+  "helper": {
+    "name": "rescue-depot-bays-runtime.mjs",
+    "hash": "ad5bd15f4a718993c217c9f8ac9d5e642c3e518f34f78d4b242a30c680ac8024",
+    "path": "development/releases/water-rescue-depot/rescue-depot-bays-runtime.mjs"
+  },
+  "modulesPreserved": [
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha": "ad5bd15f4a718993c217c9f8ac9d5e642c3e518f34f78d4b242a30c680ac8024"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "worker.js",
+      "sha": "1255b48f79b222b88ef5cca2a8120a44110675c2ae33be0dbedfe410af812ca8"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    }
+  ],
+  "exactNativeSignedHttp": "pending latest candidate; R539 PASS",
+  "official": "NOT PUBLISHED OR VERIFIED"
+}
