@@ -1,0 +1,45 @@
+{
+  "actualPackedNativeD1": {
+    "passed": true,
+    "geometryVerified": 1000,
+    "currentR621CanonicalGeometry": true,
+    "protectedTitle": 1,
+    "publicEligibilityOnly": 999,
+    "nonOwnerDenied": true,
+    "scope01Denied": true,
+    "postDenied": true,
+    "offDenied": true,
+    "cspNonce": true,
+    "redacted": true,
+    "newRights": 0,
+    "productionWrites": 0
+  },
+  "actualPackedChromium": {
+    "passed": true,
+    "exitCode": 0,
+    "viewport": "390x844",
+    "explicitClicks": 1,
+    "geometryVerified": 1000,
+    "protectedTitle": 1,
+    "publicEligibilityOnly": 999,
+    "nonce": true,
+    "redacted": true,
+    "actualNewRights": 0,
+    "productionWrites": 0
+  },
+  "actualPrivateModules": [
+    {
+      "name": "world63-owner-rural-rights-runtime.mjs",
+      "sha256": "71b1063fe40113e94e0a9949de8d52e663df951b1c83203e1f6de076bcf5bfce",
+      "bytes": 3823446
+    },
+    {
+      "name": "world63-rural-rights-catalogue-data.mjs",
+      "sha256": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "bytes": 1704533
+    }
+  ],
+  "oldMainSha": "a05b44dcade12d53fefb1a7a65a1b731b2ec38141e7e90d536b0021a65e254f4",
+  "newMainSha": "6f34eccf2f6a9625e27eb9c49a0c9720fb65c5432f936c3615d2168a085d26b1",
+  "status": "actual packed isolated native and Chromium pass; official publish not yet done"
+}
