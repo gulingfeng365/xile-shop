@@ -5242,7 +5242,9 @@ async function syncHighway(trip,op='checkpoint',extra={}){
   if(!journey||journey.id!==trip.journey)return false;
   trip.etc=journey.etc;
   for(const g of trip.gates)if(journey.paid.includes(g.id))g.paid=true;
-  if(trip.waitingGate?.paid){const gate=trip.waitingGate;trip.receipt={gate,method:extra.method||'已缴费'};delete trip.waitingGate;delete trip.failedGate;refreshToll(null)}
+  if(trip.waitingGate?.paid){const gate=trip.waitingGate;trip.receipt={gate,method:extra.method||'已缴费'};delete trip.waitingGate;delete trip.failedGate;
+   if(extra.method==='ETC'&&trip.resumeCruise)trip.cruise=true;
+   delete trip.resumeCruise;refreshToll(null)}
   return true
  }finally{roadPosting=false}
 }

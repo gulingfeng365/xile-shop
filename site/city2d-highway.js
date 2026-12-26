@@ -178,7 +178,10 @@ export function drive(q,dt,gas,steer,brake,reverse,top,accel){
  q.at=Math.max(q.official?(q.entryAt??0):0,Math.min(q.stopAt??q.length,gate?.at??Infinity,last+motion.distance*(reverse?-1:1)));
  if(gate&&q.at===gate.at&&!reverse){
   q.speed=Math.min(target,q.speed);
-  if(q.failedGate===gate||!passGate(q,gate,'ETC')){q.speed=0;q.cruise=false;q.failedGate=gate;q.waitingGate=gate}
+  if(q.failedGate===gate||!passGate(q,gate,'ETC')){
+   if(q.official&&q.etc&&q.waitingGate!==gate)q.resumeCruise=q.cruise;
+   q.speed=0;q.cruise=false;q.failedGate=gate;q.waitingGate=gate
+  }
  }
  if(reverse||q.waitingGate?.paid)delete q.waitingGate;
  const distance=q.at-last;

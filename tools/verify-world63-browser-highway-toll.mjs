@@ -21,6 +21,7 @@ import {expand} from '../site/city2d-roam.js';
 import {models} from '../site/city2d-vehicles.js';
 import {driveSurface,clearDriveHull} from '../site/city2d-drive-ground.js';
 const [,,bundle,chrome]=process.argv;
+const etc=process.env.ETC==='1';
 assert.ok(process.env.CITY_NATIONAL==='1'&&bundle&&chrome);
 const {default:edge}=await import(pathToFileURL(resolve(bundle)).href);
 const env=sandbox(),raw=1802479753842;
@@ -48,7 +49,7 @@ const canEnter=p=>driveSurface(map.at(p.x,p.y),p.x,p.y)==='paved'&&clearDriveHul
 const mouth=verifiedRoadMouth(route,{x:0,y:0,heading:0},()=>true,{canEnter});
 assert.ok(mouth.target);
 await post({room:'street',x:Math.round(mouth.target.x),y:Math.round(mouth.target.y),vehicle:true,style:'compact',angle:mouth.target.heading},api+'/presence');
-const initial=await post({type:'highwayJourney',op:'begin',vehicle:title.key,to:link.to,expressId:link.id,at:mouth.at,etc:false,request:'browser-road-journey'});
+const initial=await post({type:'highwayJourney',op:'begin',vehicle:title.key,to:link.to,expressId:link.id,at:mouth.at,etc,request:'browser-road-journey'});
 const projected=await(await edge.fetch(new Request('http://127.0.0.1'+api,{headers}),env)).json();
 console.log('candidate-read',JSON.stringify({scopeMatches:projected.visualReturnScope===initial.me.highwayJourney.scope,enabled:projected.highwayToll,journey:!!projected.me?.highwayJourney}));
 let origin;
@@ -88,14 +89,15 @@ try{
  await click('#parkAssist');
  await until(()=>evaluate("!!document.querySelector('#tollPanel')"),'Physical toll gate did not appear');
  assert.equal(await evaluate("document.querySelector('#game').dataset.speed"),'0');
- await click('#tollPanel button:first-of-type');
+ if(!etc)await click('#tollPanel button:first-of-type');
  await until(()=>evaluate("!document.querySelector('#tollPanel')"),'Formal payment not confirmed');
  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM society_receipts WHERE actor=? AND delta=-2").get(acc.id).n,1);
+ if(etc)await until(()=>evaluate('Number(document.querySelector("#game").dataset.routeMetres)>'+Math.ceil(route.gates[0].at/24)),'ETC did not resume actual movement');
  const bank=env.db.prepare("SELECT deposit FROM bank_accounts WHERE user_id=?").get(acc.id);
  await call('Page.reload');
  await until(()=>evaluate("document.querySelector('#game')?.dataset.highway&&!document.body.hasAttribute('data-world63-map-loading')"),'Paid road did not restore');
  assert.equal(env.db.prepare("SELECT COUNT(*) n FROM society_receipts WHERE actor=? AND delta=-2").get(acc.id).n,1);
  assert.equal(env.db.prepare("SELECT deposit FROM bank_accounts WHERE user_id=?").get(acc.id).deposit,bank.deposit);
  assert.deepEqual(exceptions,[]);
- console.log('formal gate manual stop/payment/reload in Chromium, exactly one 2 联邦币 debit');
+ console.log('formal gate '+(etc?'ETC automatic passage':'manual stop/payment')+'/reload in Chromium, exactly one 2 联邦币 debit');
 }finally{sock?.close();child.kill();server.close();env.db.close();await rm(profile,{recursive:true,force:true})}
