@@ -100,6 +100,24 @@ export function waterHullClear(world,model,u,v,a){
 }
 // Presence is not a movement grant. For closely spaced continuous road
 // samples also reject a swept hull intersection, including turning.
+// Server-side conservative footprint on the exact mapped static parcels.
+// Keep all painted solid boxes and lamp bases; no water geometry is an
+// implicit solid here because only an authenticated incident calls it.
+export function clearWaterAdmissionHull(world,model,u,v,a){
+ const [L,W]=model??[],c=Math.cos(a),s=Math.sin(a);
+ if(!world?.at||![L,W,u,v,a].every(Number.isFinite)||L<=0||W<=0)return false;
+ const wx=Math.abs(c)*L+Math.abs(s)*W,wy=Math.abs(s)*L+Math.abs(c)*W;
+ const body={x:u,y:v,c,s,L,W},tiles=new Set();
+ for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
+  if(x<20||x>world.w-20||y<world.top+20||y>world.h-20)return false;
+  const tile=world.at(x,y);if(!tile)return false;tiles.add(tile)
+ }
+ for(const tile of tiles){
+  const boxes=[...(tile.boxes??[]),...(tile.streetLights??[]).map(q=>q.base)];
+  if(boxes.some(box=>Array.isArray(box)&&box.length>=4&&rectHits(body,tile,box)))return false
+ }
+ return true
+}
 export function waterSweepClear(world,model,from,to){
  if(!waterHullClear(world,model,to.x,to.y,to.angle))return false;
  if(!from||![from.x,from.y,from.angle].every(Number.isFinite))return true;

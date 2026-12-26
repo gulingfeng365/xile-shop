@@ -4,7 +4,7 @@ import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {models} from '../../site/city2d-vehicles.js';
 import {fleet,permitted} from '../../site/city2d-fleet.js';
-import {waterHullClear,driveWater,clearManualWaterHull} from '../../site/city2d-drive-ground.js';
+import {waterHullClear,driveWater,clearWaterAdmissionHull} from '../../site/city2d-drive-ground.js';
 let map;
 export const wetVehicle=car=>car?.waterIncident&&['wading','stalled','rescue-requested'].includes(car.waterIncident.stage)?car.waterIncident:null;
 export const waterPose=(value)=>value&&Number.isSafeInteger(value.x)&&Number.isSafeInteger(value.y)&&Number.isFinite(value.angle)&&Math.abs(value.angle)<=Math.PI*4?{x:value.x,y:value.y,angle:value.angle}:null;
@@ -46,7 +46,7 @@ export function waterIncidentAction(s,p,a,spot,check,world){
  check(a.op==='enter'?!old&&car.condition>0&&waterHullClear(world,model,from.x,from.y,from.angle)&&!waterHullClear(world,model,to.x,to.y,to.angle):
     old?.stage==='wading'&&s.now>=old.at+120,'车辆已熄火，或请勿重复提交涉水操作');
  const n=Math.max(1,Math.ceil(d/3),Math.ceil(Math.abs(yaw)/.025));
- for(let i=1;i<=n;i++){const f=i/n;check(clearManualWaterHull(world,model,from.x+(to.x-from.x)*f,from.y+(to.y-from.y)*f,from.angle+yaw*f),'水岸或其他固定障碍阻挡')}
+ for(let i=1;i<=n;i++){const f=i/n;check(clearWaterAdmissionHull(world,model,from.x+(to.x-from.x)*f,from.y+(to.y-from.y)*f,from.angle+yaw*f),'水岸或其他固定障碍阻挡')}
  const dry=waterHullClear(world,model,to.x,to.y,to.angle),depth=driveWater(world.at(to.x,to.y),to.x,to.y)?'center':'hull';
  const distance=(old?.distance??0)+Math.round(d);
  const stalled=!dry&&(depth==='center'||distance>=60||car.condition<=4);
