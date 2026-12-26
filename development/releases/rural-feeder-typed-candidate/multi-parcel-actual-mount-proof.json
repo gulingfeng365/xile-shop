@@ -1,0 +1,16 @@
+{
+  "scope": "isolated exact R601 public map + current prototype; selected six settlement anonymous quotas",
+  "actualLazyMapParcels": 863,
+  "actualUniqueHomeAddresses": 1382,
+  "actualBedCapacity": 2888,
+  "actualRooms": 3092,
+  "reverseTraversalAndEviction": true,
+  "streetRegistration": true,
+  "oldCanonicalUnchanged": true,
+  "elapsedMs": 24968,
+  "actualOccupants": null,
+  "rightsAssigned": false,
+  "productionWrites": 0,
+  "manifestBytes": 286016,
+  "manifestSHA256": "9eaebe787dd1871a19ac9be889ae700bcb977e2e9dae120e2823721bbeff1f2b"
+}
