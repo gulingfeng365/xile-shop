@@ -39,6 +39,7 @@ const dual=!!healthTools;
 const tool=name=>import(pathToFileURL(join(healthTools,'xl32-g08-health-'+name+'.mjs')).href);
 if(dual)assert.ok(base&&modules['pop-health-team-runtime.mjs']);
 const healthHook=dual?(await tool('host')).healthHostHook:'';
+const healthScope=dual?(await import(pathToFileURL(join(healthTools,'../development/society/world63-health-service-plan.mjs')).href)).healthScope:null;
 const harness=`const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play'),
  dialog=document.querySelector('#society'),popPilotQuery=new URLSearchParams(location.search);
 let sessionRejected=false;
@@ -92,8 +93,8 @@ const env={WORLD63_POP_ACADEMIC_TEAM_ACTIVE:text(academicScope.mode),WORLD63_POP
  POP_ACADEMIC_TEAM_DB:d1('83838383-8080-4888-8888-000000000008'),XILE_DB:d1('81818181-8080-4888-8888-000000000009'),
  WORLD_CLOCK:{type:'worker',worker:'qa-clock',dev:{remote:false}}};
 if(dual)Object.assign(env,{POP_HEALTH_TEAM_DB:d1('81818181-8080-4888-8888-000000000008'),
- WORLD63_POP_HEALTH_TEAM_ID:text('trial-health-city1'),WORLD63_POP_HEALTH_TEAM_EPOCH:text('synthetic.pop.health.city1.v1'),
- WORLD63_POP_HEALTH_TEAM_ACTIVE:text('isolated-nonplayer-v1'),WORLD63_POP_HEALTH_TEAM_UID:text(owner)});
+ WORLD63_POP_HEALTH_TEAM_ID:text(healthScope.pilotId),WORLD63_POP_HEALTH_TEAM_EPOCH:text(healthScope.epoch),
+ WORLD63_POP_HEALTH_TEAM_ACTIVE:text(healthScope.mode),WORLD63_POP_HEALTH_TEAM_UID:text(owner)});
 const worker=(name,modules,env={})=>({config:{name,env,compatibilityDate:'2025-04-01',manifest:{mainModule:'entry.mjs',modules}}});
 const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},workers:[
  worker('qa-local-academic',modules,env),
