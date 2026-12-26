@@ -36,6 +36,7 @@ await page.route('**/*',async route=>{
  if(url.pathname.startsWith(api)){
   if(process.env.FARM_LATENCY&&req.method()==='GET')await new Promise(resolve=>setTimeout(resolve,1600));
   if(process.env.FARM_LATENCY&&url.pathname.endsWith('/presence'))await new Promise(resolve=>setTimeout(resolve,350));
+  if(page.isClosed())return;
   const r=await send(req.url(),req.postData(),req.headers()),body=await r.text();
   if(url.pathname===api&&r.status===200){const j=JSON.parse(body);console.log('farm',j.now,j.trafficClock?.worldMs,j.me?.farmRevision,j.me?.farmBeds?.[0]?.readyAt,Boolean(j.farmAccess))}
   if(r.status!==200&&url.pathname===api)console.log(r.status,body.slice(0,100));
@@ -95,4 +96,4 @@ try{
 } catch(e){
  console.log(errors.slice(0,3),(await page.locator('body').innerText()).slice(0,1000));
  throw e;
-} finally{await browser.close();env.db.close()}
+} finally{await page.unrouteAll({behavior:'wait'});await browser.close();env.db.close()}
