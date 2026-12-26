@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {residentialUnits} from '../site/city2d-residential-units.js';
 import {findFootPath} from '../site/city2d-journey-guide.js';
 import {urbanResidentialFloor as floor, urbanResidentialInterior as interior,
-        makeUrbanResidentialView as view}
+        makeUrbanResidentialView as view, urbanResidentialDoorLink as link}
   from '../site/city2d-urban-residential.js';
 
 const lot = Object.freeze({plotId:'city:12:A', use:'residential', levels:9, units:34});
@@ -277,4 +277,35 @@ test('current map lots retain their entire existing residential inventory',
   assert.equal(doors,units);
   if (full) assert.ok(units>=1_000_000);
   console.log({cities:cities.size,wards:wards.length,buildings:buildings.size,floors,units});
+});
+
+test('doorway links enter and return to the exact apartment only from a reachable threshold', () => {
+  for (const tier of tiers) {
+    for (const n of [1,4,9]) {
+      const hall=view(lot,n);
+      for (const door of hall.plan.doors) {
+        const at=hall.stops[door.stop].slice(0,2);
+        const unit=view(lot,door.home,tier);
+        const entering=link(lot,n,door.stop,at,tier);
+        assert.deepEqual(entering,{from:hall.plan.id,to:door.home,floor:n,home:door.home,
+          entry:unit.entry,returnStop:door.stop});
+        walk(hall,hall.entry,at);
+        walk(unit,entering.entry,unit.stops.exit);
+        const leaving=link(lot,door.home,'exit',unit.stops.exit.slice(0,2),tier);
+        assert.deepEqual(leaving,{from:door.home,to:hall.plan.id,floor:n,home:door.home,
+          entry:at,returnStop:door.stop});
+        assert.ok(hall.canWalk(...leaving.entry));
+        assert.equal(hall.near(...leaving.entry),door.stop);
+        assert.equal(link(lot,n,door.stop,hall.entry,tier),null);
+        assert.equal(link(lot,n,'urban-unit-'+(n+1)+'01',at,tier),null);
+        assert.equal(link(lot,n,door.stop,[0,0],tier),null);
+        assert.equal(link(lot,door.home,'exit',unit.stops['urban-room-0'].slice(0,2),tier),null);
+        assert.equal(link(lot,door.home.replace(lot.plotId,'foreign'),'exit',unit.stops.exit.slice(0,2),tier),null);
+      }
+      assert.equal(link(lot,n,'exit',hall.stops.exit.slice(0,2),tier),null);
+    }
+  }
+  assert.equal(link(lot,9,'urban-unit-903',[100,100]),null);
+  assert.equal(link(lot,4,'urban-unit-401',[NaN,100]),null);
+  assert.equal(link({...lot,rural:true},4,'urban-unit-401',[100,100]),null);
 });

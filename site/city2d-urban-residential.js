@@ -182,6 +182,37 @@ export function makeUrbanResidentialView(lot, floorOrHome, tier) {
   return view;
 }
 
+// Resolve an architectural doorway link without changing any game state.
+// The caller must still enforce admission/ownership and perform scene changes.
+// A hall exit belongs to the original building handler; only the hall ↔ unit
+// links are returned here. Reconstruct both sides from the original lot so
+// foreign home IDs / stale door targets cannot redirect to a different unit.
+export function urbanResidentialDoorLink(lot, current, stop, at, tier) {
+  if (!Array.isArray(at) || at.length !== 2 || !at.every(Number.isFinite) ||
+      typeof stop !== 'string') return null;
+  const plan=typeof current==='number' ? urbanResidentialFloor(lot,current)
+    : urbanResidentialInterior(lot,current,tier);
+  if (!plan) return null;
+  const source=layout(plan);
+  if (source.near(...at)!==stop) return null;
+  if (plan.doors) {
+    const door=plan.doors.find(d=>d.stop===stop);
+    if (!door) return null;
+    const next=urbanResidentialInterior(lot,door.home,tier);
+    if (!next) return null;
+    const destination=layout(next);
+    return {from:plan.id, to:next.id, floor:next.floor, home:next.home,
+      entry:destination.entry, returnStop:next.returnTo.stop};
+  }
+  if (stop!=='exit') return null;
+  const next=urbanResidentialFloor(lot,plan.floor);
+  const door=next?.doors.find(d=>d.home===plan.home && d.stop===plan.returnTo.stop);
+  if (!door || next.id!==plan.returnTo.id) return null;
+  const destination=layout(next);
+  return {from:plan.id, to:next.id, floor:plan.floor, home:plan.home,
+    entry:destination.stops[door.stop].slice(0,2), returnStop:door.stop};
+}
+
 function paint(view,name) {
   const art=document.createElement('canvas');
   art.width=1680; art.height=1120;
