@@ -127,7 +127,7 @@ async function registrationScope(uid,record){
  const key=JSON.stringify(['birth-v1',uid,record.cid]);
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),b=>b.toString(16).padStart(2,'0')).join('')
 }
-async function enroll(req,db,uid,catalog,layouts,since,record,reply){
+async function enroll(req,db,uid,catalog,layouts,since,record,reply,origin=null){
  const raw=await req.text();
  if(raw.length>1200)return reply({},400);
  let form;try{form=JSON.parse(raw)}catch{return reply({},400)}
@@ -176,7 +176,7 @@ async function enroll(req,db,uid,catalog,layouts,since,record,reply){
   json_extract(body,'$.birthInvite.consent')=? AND json_extract(body,'$.birthInvite.until')>?`,consent,now);
  const results=await db.batch([
   update(invite),roster,
-  sql(familySQL,
+  sql(origin?origin.capture(familySQL):familySQL,
    JSON.stringify(point),point.door,uid,JSON.stringify(layout[0]),since,now,consent,JSON.stringify(codes),
    JSON.stringify(slots),now-10000,stamp,codes.length),
   sql(`INSERT INTO xile_character_stats_v1(user_id,fitness,agility,learning,craft,social,presence,revision,updated_at)
@@ -188,13 +188,23 @@ async function enroll(req,db,uid,catalog,layouts,since,record,reply){
   bump
  ]);
  const saved=await readEnrollment(db,uid,since);
- if(saved?.home)return reply({home:JSON.parse(saved.home)});
+ if(saved?.home){const home=JSON.parse(saved.home);if(origin&&home.registration===stamp)await origin.initialize(stamp);return reply({home})}
  if(!results[0].meta.changes||!group)return reply({},409);
  if(results[1].results[0].n>=codes.length)return reply({pending:true,unavailable:true},409);
  return reply({pending:true},202)
 }
-export async function handleBirthTrial(req,env,uid,catalog,permit,layouts=null,since=null){
+export async function handleBirthTrial(req,env,uid,catalog,permit,layouts=null,since=null,originAuthority=null){
  const db=env.XILE_DB;
+ // Only a future explicitly approved INTERNAL writer may request this extra
+ // origin owner. Existing public entry passes neither authority nor activation.
+ let origin=null;
+ if(originAuthority&&env.WORLD63_ORDINARY_BIRTH_FOOT_ORIGIN==='owner-approved-fresh-birth-v1'){
+  const m=await import('./world63-ordinary-foot-origin.mjs');
+  if(m.ordinaryBirthCaptureEnabled(env,originAuthority))origin={
+   capture:sql=>m.captureOrdinaryBirthSQL(sql,env,originAuthority),
+   initialize:async stamp=>{try{return await m.initializeOrdinaryBirthFoot(env,uid,stamp,originAuthority)}catch{return null}}
+  }
+ }
  const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
  const reply=(value,status=200)=>Response.json(value,{status,headers});
  const read=()=>db.prepare(`SELECT e.revision,json_extract(e.body,'$.birthHome') home FROM society_entities e JOIN users u ON u.id=e.entity_id WHERE e.kind='people' AND u.id=? AND u.username=? AND u.created_at=?`).bind(uid,...permit).first();
@@ -221,7 +231,7 @@ export async function handleBirthTrial(req,env,uid,catalog,permit,layouts=null,s
  if(since&&req.headers.get('x-birth-scope')!==await registrationScope(uid,record))return reply({},409);
  if(record.home)return reply({home:JSON.parse(record.home)});
  if(!fresh)return reply({},409);
- if(since)return enroll(req,db,uid,catalog,layouts,since,record,reply);
+ if(since)return enroll(req,db,uid,catalog,layouts,since,record,reply,origin);
  const raw=await req.text();
  if(raw.length>160)return reply({},400);
  let choice;try{choice=JSON.parse(raw)}catch{return reply({},400)}
@@ -230,8 +240,11 @@ export async function handleBirthTrial(req,env,uid,catalog,permit,layouts=null,s
  const layout=layouts?.plans[layouts.index[point.ward]];
  if(layouts&&!layout)return reply({},409);
  const [rooms,offsets]=layout??[[Number(point.room)],[0]];
- const result=await db.prepare(saveBirthSQL).bind(JSON.stringify(point),point.door,uid,
+ const stamp=origin?crypto.randomUUID():null;if(stamp)point.registration=stamp;
+ const result=await db.prepare(origin?origin.capture(saveBirthSQL):saveBirthSQL).bind(JSON.stringify(point),point.door,uid,
   JSON.stringify(rooms),JSON.stringify(offsets),Date.now()-10000,uid,uid,...permit,uid).first();
  const saved=result??await read();
- return saved?.home?reply({home:JSON.parse(saved.home)}):reply({},409)
+ if(!saved?.home)return reply({},409);const home=JSON.parse(saved.home);
+ if(origin&&result&&home.registration===stamp)await origin.initialize(stamp);
+ return reply({home})
 }

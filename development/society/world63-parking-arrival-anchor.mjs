@@ -22,9 +22,9 @@ export async function readParkingCurrentMap(env,uid,person,worldVersion){
  const q=await readFormalMotionContext(env,uid,await readAuthority(env,uid),formalMotionContextAuthority);
  return q&&q.clockRunning&&q.worldVersion===worldVersion&&q.actorCid===person?.cid&&q.actorGeneration===person?.generation?q:null
 }
-export async function readParkingRailArrival(env,uid,{person,now,worldVersion}={}){
- const car=person?.caravan,arrival=person?.railHistory?.[0];
- if(typeof uid!=='string'||!car||!arrival||!validText(arrival.id)||arrival.generation!==(person.generation??0)||!int(arrival.arrivedAt)||!int(now)||now<arrival.arrivedAt||now-arrival.arrivedAt>120000||person.railJourney||person.metro2Journey||person.ride||person.tram||person.highwayJourney)return null;
+export async function readCommittedRailArrival(env,uid,{person,now,worldVersion}={}){
+ const arrival=person?.railHistory?.[0];
+ if(typeof uid!=='string'||!arrival||!validText(arrival.id)||arrival.generation!==(person.generation??0)||!int(arrival.arrivedAt)||!int(now)||now<arrival.arrivedAt||now-arrival.arrivedAt>120000||person.railJourney||person.metro2Journey||person.ride||person.tram||person.highwayJourney)return null;
  const db=env?.XILE_DB;if(!db?.prepare)return null;
  // The most recent actor command must be that exact completed zero-fee rail
  // arrival. Not a historic station selection or a mere ticket purchase.
@@ -35,8 +35,14 @@ export async function readParkingRailArrival(env,uid,{person,now,worldVersion}={
  const q=await readParkingCurrentMap(env,uid,person,worldVersion);
  if(!q||receipt.world_ms<q.epochAt)return null;
  const exit=resolveParkingRailExit(q.map,arrival.to,arrival.line,arrival.from);
- if(!exit||car.city!==exit.city)return null;
+ if(!exit)return null;
  // The internal consumer uses this as an explicit station exit transition.
  // This is not proof that someone already walked through the station.
- return {proof:{source:'server-committed-rail-arrival',uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,arrivalId:arrival.id,receiptId:receipt.request_id,receiptVersion:receipt.version,arrivedAt:arrival.arrivedAt,...exit},map:q.map}
+ return {proof:{source:'server-committed-rail-arrival',uid,actorCid:q.actorCid,actorGeneration:q.actorGeneration,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash,arrivalId:arrival.id,receiptId:receipt.request_id,receiptVersion:receipt.version,arrivedAt:arrival.arrivedAt,...exit},map:q.map,context:q}
+}
+
+
+export async function readParkingRailArrival(env,uid,input={}){
+ const car=input.person?.caravan;if(!car)return null;
+ const arrival=await readCommittedRailArrival(env,uid,input);return arrival&&car.city===arrival.proof.city?arrival:null
 }
