@@ -71,7 +71,7 @@ import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty
 import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
 import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
 import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
-import {hobbies,activeHobby,favorite,drawHobby} from './city2d-leisure.js';
+import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js';
 import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js';
 import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js';
 import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js';
@@ -4476,6 +4476,14 @@ function sunnyContext(radius){
   sunnyMallFloor(world.venues.get(here()),floor)&&!document.hidden&&walkable(x,y)&&
   Math.hypot(x-sunnyShowcase.x,y-sunnyShowcase.y)<=radius?{room:roomKey(),scope}:null;
 }
+function placeSession(stop,match){
+ const origin=room,key=roomKey(),scope=society.visualReturnScope();
+ return {room:key,society,online,modal,button,tell,clearInput,
+  title:$('title'),body:$('body'),actions:$('rides'),visit:$('visit'),
+  current:()=>world63OwnerPlay&&scope&&scope===society.visualReturnScope()&&society.live()&&
+   !society.sessionRejected()&&!document.hidden&&!paused(false,modal)&&!path.length&&
+   room===origin&&roomKey()===key&&near()===stop&&match()}
+}
 function openSunnyShowcase(){
  const context=sunnyContext(sunnyShowcase.front);
  if(!context||near()!=='mall-showcase'){tell('请走近展柜再查看。');return}
@@ -4493,6 +4501,8 @@ function openSunnyShowcase(){
   setSunnyShowcaseLit(next);modal.close();
   tell(next?'展柜灯已点亮。约 15 秒后或走开展柜时会自动熄灭。':'展柜灯已关闭。');
  }));
+ const ui=placeSession('mall-showcase',()=>!!sunnyContext(sunnyShowcase.front));
+ addVenueActivity(ui,'showcase','晴日商场');
  clearInput();modal.showModal();
 }
 function desk(){
@@ -4561,6 +4571,11 @@ function desk(){
      if(!ok&&room===seed&&officialHomeBinding())tell('正式公寓布局暂未同步，请稍后在值班台重试。')
     })
    })
+  }
+  const activity=world63OwnerPlay&&cultureAt(lot,floor);
+  if(activity&&society.live()){
+   const ui=placeSession('service',()=>cultureAt(world.venues.get(here()),floor)===activity);
+   addVenueActivity(ui,activity,lot.name)
   }
   if(floor===1&&society.live()&&development[lot.plotId]?.phase==='open'){
    add('营业执照与柜台',async()=>{
