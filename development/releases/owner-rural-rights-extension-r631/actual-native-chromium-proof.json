@@ -1,0 +1,93 @@
+{
+  "actualPackedNativeWorkerd": {
+    "passed": true,
+    "exitCode": 0,
+    "all23NewShards": true,
+    "groups": [
+      {
+        "group": 0,
+        "homes": 3000,
+        "beds": 9738,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 1,
+        "homes": 3000,
+        "beds": 9670,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 2,
+        "homes": 3000,
+        "beds": 9623,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 3,
+        "homes": 3000,
+        "beds": 9618,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 4,
+        "homes": 3000,
+        "beds": 9663,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 5,
+        "homes": 3000,
+        "beds": 9614,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 6,
+        "homes": 3000,
+        "beds": 9676,
+        "sameRightsVersionWithinGroup": true
+      },
+      {
+        "group": 7,
+        "homes": 1263,
+        "beds": 4064,
+        "sameRightsVersionWithinGroup": true
+      }
+    ],
+    "totalVerifiedHomes": 22263,
+    "totalVerifiedBeds": 71666,
+    "currentR631CanonicalMap": true,
+    "freshAuthPerRequest": true,
+    "oldVerified17298NotRepeated": true,
+    "ordinaryTickAccepted": true,
+    "nonownerScopeDenied": true,
+    "newRights": 0,
+    "productionWrites": 0
+  },
+  "actualPackedChromium": {
+    "passed": true,
+    "viewport": "390x844",
+    "explicitClick": 1,
+    "requests": 1,
+    "newRights": 0
+  },
+  "newScope": "R628 11810 + R631 10453, prior verified 17298 excluded",
+  "oldSourceRawSha": "fc60a9f0363b27e1c36eea50e2a053dbff379daf7f9c7f0edea640546ebeffbb",
+  "newSourceRawSha": "9beafa8a699580f52d6a7bdacf6b7df326cf65fa53829e67305070b4d9d587e1",
+  "oldRuntime": "f8dce4ae881584fe6444179732306a0b5a8312da9ae566553e7719f362d091c5",
+  "newModules": [
+    {
+      "name": "world63-owner-rural-rights-runtime.mjs",
+      "sha256": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+      "bytes": 1621129
+    },
+    {
+      "name": "world63-rural-rights-extension-data.mjs",
+      "sha256": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "bytes": 2182667
+    }
+  ],
+  "unchangedOldDataSha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+  "oldMain": "f375f5b7c187afa163b13887af4f65a046bbfb97ae5a15e244bc670def603b45",
+  "newMain": "3473610a4ec0c09381bc8d8b853eaefbc85df58e7082a22b50b2298b1a3347ec",
+  "status": "actual isolated all23 new scope and browser proof; formal grouped read pending"
+}

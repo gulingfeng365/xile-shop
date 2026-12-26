@@ -11,7 +11,7 @@ import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
 import * as ruralMount from '../../site/city2d-rural-parcel-mount.js?v=rural-parcel-batch-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1';
 import {createOwnerRuralRightsRead,ownerRuralRightsAuthority} from './world63-owner-rural-rights-read.mjs';
 export const canonicalOwnerRuralRightsAuthority=Symbol('internal owner rural rights runtime');
-// R628 current canonical map uses the exact published district loader/index.
+// R631 current canonical map uses the exact published district loader/index.
 // The main Worker supplies the existing immutable compressed asset bytes;
 // no browser/network source, extra DB, new storage or unverified city data.
 let prepared,preparedReader;
@@ -20,15 +20,15 @@ const ensurePrepared=readPublishedRuralMapAsset=>{
  if(preparedReader&&preparedReader!==readPublishedRuralMapAsset)throw Error('different canonical source instance');
  preparedReader=readPublishedRuralMapAsset;
  return prepared??=(async()=>{
-  if(ruralDistrictShards.length!==37||ruralDistrictShards.reduce((n,r)=>n+r.homes,0)!==28632||ruralDistrictShards.reduce((n,r)=>n+r.parcels,0)!==22176)throw Error('wrong exact R628 published rural index');
+  if(ruralDistrictShards.length!==43||ruralDistrictShards.reduce((n,r)=>n+r.homes,0)!==39085||ruralDistrictShards.reduce((n,r)=>n+r.parcels,0)!==30090)throw Error('wrong exact R631 published rural index');
   const index=new Map(ruralDistrictShards.map(r=>[r.asset,r])),origin='https://xn--fjqs1p.shop';
-  const loader=createRuralDistrictShardLoader(ruralDistrictShards,{origin,maxResident:37,fetchImpl:async u=>{
+  const loader=createRuralDistrictShardLoader(ruralDistrictShards,{origin,maxResident:43,fetchImpl:async u=>{
    const d=index.get(u.pathname);if(u.origin!==origin||!d||u.searchParams.get('v')!==d.sha256.slice(0,20))return new Response(null,{status:404});
    const encoded=await readPublishedRuralMapAsset(d.asset);if(typeof encoded!=='string'||encoded.length<16||encoded.length>2000000)return new Response(null,{status:404});
    return new Response(new Blob([Uint8Array.from(atob(encoded),v=>v.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip')));
   }});
   ruralMount.configureRuralParcelShards(loader);let homes=0;for(const d of ruralDistrictShards){const x=await ruralMount.prepareRuralParcelDistrict(d.district);if(x.knownEmpty||x.homes!==d.homes)throw Error('wrong published district geometry');homes+=x.homes}
-  if(homes!==28632||loader.metrics().resident.length!==37)throw Error('incomplete current published rural geometry');return true;
+  if(homes!==39085||loader.metrics().resident.length!==43)throw Error('incomplete current published rural geometry');return true;
  })();
 };
 // No independent stale rights and map snapshots: both SELECT statements
@@ -52,7 +52,7 @@ async function readCurrentRightsAndFenceGroup(db,q){
 async function readCurrentRightsAndFence(db,q){
  const f=await readCurrentRightsAndFenceGroup(db,{...q,groups:[{homes:q.homes}]});return f?.ok?{...f,rights:f.rights[0]}:f;
 }
-export function createCanonicalOwnerRuralRights({authorize,readManifest,readShard,approval,readPublishedRuralMapAsset}={},authority){
+export function createCanonicalOwnerRuralRights({authorize,readManifest,readShard,approval,readPublishedRuralMapAsset,cataloguePolicy}={},authority){
  if(authority!==canonicalOwnerRuralRightsAuthority)return null;
- return createOwnerRuralRightsRead({authorize,readManifest,readShard,approval,readGeometry:async(env,q)=>{await ensurePrepared(readPublishedRuralMapAsset);return readResidentialWorldGeometry(env,q,residentialWorldGeometryAuthority)},readCurrentRightsAndFence,readCurrentRightsAndFenceGroup,interiorPlan:ruralInteriorPlan,residentialUnits},ownerRuralRightsAuthority);
+ return createOwnerRuralRightsRead({authorize,readManifest,readShard,approval,cataloguePolicy,readGeometry:async(env,q)=>{await ensurePrepared(readPublishedRuralMapAsset);return readResidentialWorldGeometry(env,q,residentialWorldGeometryAuthority)},readCurrentRightsAndFence,readCurrentRightsAndFenceGroup,interiorPlan:ruralInteriorPlan,residentialUnits},ownerRuralRightsAuthority);
 }
