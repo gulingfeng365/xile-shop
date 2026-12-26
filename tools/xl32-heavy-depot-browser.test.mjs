@@ -64,9 +64,12 @@ try{
  assert.equal(await page.evaluate(()=>{const b=document.querySelector('#vehicle');if(!b||b.disabled||!b.getBoundingClientRect().width)return false;b.click();return true}),true);
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.car==='true'&&document.querySelector('#game')?.dataset.model==='v-tow',{},{timeout:15000});
  const boarded=await snapshot();console.log('actual boarded',boarded);assert.deepEqual([boarded.x,boarded.y],[bay.x,bay.y]);assert.equal(boarded.car,true);
+ await page.evaluate(()=>{window.__heavyFixtureKeys=[];window.addEventListener('keydown',e=>window.__heavyFixtureKeys.push({key:e.key,code:e.code}),{capture:true})});
  await page.keyboard.down('w');
- try{await page.waitForFunction(({x,y})=>{const d=document.querySelector('#game')?.dataset;return d?.driveSurface==='paved'&&Math.hypot(+d.x-x,+d.y-y)>60},{x:bay.x,y:bay.y},{timeout:15000})}
+ let passedRoad=false;
+ try{for(let n=0;n<12;n++){await page.waitForTimeout(2500);const sample=await snapshot();console.log('physical drive sample',n,sample,errors.slice(-3),await page.evaluate(()=>({visibility:document.visibilityState,keys:window.__heavyFixtureKeys,loading:document.body.hasAttribute('data-world63-map-loading')})));if(sample.ground==='paved'&&Math.hypot(sample.x-bay.x,sample.y-bay.y)>60){passedRoad=true;break}if(n>=3&&Math.hypot(sample.x-bay.x,sample.y-bay.y)<2)break}}
  finally{await page.keyboard.up('w')}
+ assert.ok(passedRoad,'Actual physical drive did not reach verified dry road');
  await page.keyboard.press('Space');await page.waitForTimeout(500);
  const road=await snapshot();assert.ok(Math.hypot(road.x-bay.x,road.y-bay.y)>60);assert.equal(road.car,true);assert.equal(road.model,'v-tow');
  const end=await(await edge.fetch(new Request(origin+api,{headers:auth}),env)).json();
