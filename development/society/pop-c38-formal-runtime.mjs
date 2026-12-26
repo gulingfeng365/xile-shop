@@ -346,10 +346,13 @@ async function readFormalC38Bridge(env){
 // prevents an older owner from skipping this prerequisite.
 async function ensureC38GeneratedMember(env,q,authority){
  if(authority!==c38IdentityLifecycleAuthority)return fail('server-authority-required');
+ if(!q||!nat(q.worldVersion)||q.worldVersion<1)return fail('invalid-formal-head');
  const bound=await readFormalC38Bridge(env);
  if(!bound)return fail('approved-C38-identity-bridge-unavailable');
+ const before=await rangeHead(env.XILE_DB,bound.manifest);if(!before||before.version!==q.worldVersion)return fail('stale-formal-head-before-alias');
  const historical=await bound.bridge.lookup({formalOrdinal:q?.ordinal},identityBridgeAuthority);
  if(!historical||!historical.admitted||historical.formalCid===null||bound.manifest.epochId!==q.epochId||bound.manifest.epochAt!==q.epochAt)return fail('source-alias-unverified');
+ const after=await rangeHead(env.XILE_DB,bound.manifest);if(!after||after.version!==q.worldVersion)return fail('stale-formal-head-before-alias');
  const indexed=await bound.bridge.ensureSparseIndex({formalOrdinal:q.ordinal,formalCid:historical.formalCid},identityBridgeAuthority);if(!indexed.ok)return fail('source-alias-commit-unverified');
  return ensureAdmittedGeneratedMember(env.XILE_DB,q,generatedMaterializationAuthority);
 }
