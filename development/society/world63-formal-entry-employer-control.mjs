@@ -10,7 +10,35 @@ const modes={
  'owner-cleanup-entry-v1':{name:'到期离任',actions:[['close','结束已授权到期岗位']]}
 };
 const labels={inspect:'检查',run:'录用',close:'离任'};
+const stages={
+ 'signed-cohort-approval-required':'授权范围未核证',
+ 'actual-demand-site-capacity-budget-or-clock-unavailable':'需求、工位、预算或时钟未核证',
+ 'signed-adult-birth-unavailable':'成年条件未核证',
+ 'post-receipt-cas-conflict':'岗位发布并发冲突或结果未核证',
+ 'post-revalidation-rejected':'岗位发布重核未通过',
+ 'post-currently-unverified':'岗位已提交但当前状态待核证',
+ 'actor-activation-receipt-unverified':'自主决策回执待核证',
+ 'member-recoverable-pending':'正式人口身份待核证',
+ 'activation-event-recoverable':'生活状态事件待核证',
+ 'current-actor-not-available':'人物当前不满足任用条件',
+ 'already-employed':'人物已存在其他任用',
+ 'prior-selected-receipt-current-domain-mismatch':'既有选择状态已变化',
+ 'prior-selected-receipt-unverified':'既有选择回执待核证',
+ 'candidate-not-currently-selected':'职位选择条件未确认',
+ 'selected-receipt-unverified':'职位选择回执待核证',
+ 'appointment-recoverable-pending':'任用事件待核证',
+ 'contract-not-ended-or-clock-unverified':'合同期限或时钟未核证',
+ 'previous-actor-unverified':'既有自主决策待核证',
+ 'previous-post-unavailable':'既有岗位不可核证',
+ 'previous-post-unverified':'既有岗位待核证',
+ 'unrelated-assignment-or-actual-duty-owner-required':'其他任用或实际勤务待核证',
+ 'leave-proof-invalid':'离任证明未核证',
+ 'contract-close-recoverable':'离任事件待核证',
+ 'contract-close-source-unavailable':'离任服务暂不可用',
+ 'entry-employer-source-unavailable':'录用服务暂不可用'
+};
 const safeResult=r=>({ok:r?.ok===true,
+ ...(r?.ok!==true&&Object.hasOwn(stages,r?.code)?{stage:stages[r.code]}:{}),
  ...(r?.adultVerified===true?{adultVerified:true}:{}),
  ...(r?.appointmentConfirmed===true?{appointmentConfirmed:true}:{}),
  ...(r?.contractClosed===true?{contractClosed:true}:{}),
@@ -41,7 +69,7 @@ export function createFormalEntryEmployerControl({authorize,enabled,api,apiPath}
   const nonce=Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('');
   // The mode is a fixed server-side enum, never signed data or client input.
   const buttons=mode.actions.map(([op,label])=>'<button type="button" data-op="'+op+'">'+label+'</button>').join('');
-  const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>站长 · 正式NPC录用控制</title><style nonce="'+nonce+'">*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#162332;font:16px/1.6 system-ui,sans-serif}main{max-width:620px;margin:24px auto;padding:20px}section{background:white;border:1px solid #dce1e6;border-radius:14px;padding:18px}h1{font-size:23px;margin:0 0 8px}p{margin:8px 0}small{color:#566476}button{display:block;width:100%;margin:12px 0;padding:13px;border:1px solid #1e4b72;background:#245d8c;color:white;border-radius:9px;font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:wait}output{display:block;min-height:48px;padding:12px;margin-top:12px;border-radius:8px;background:#eef2f7;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><main><section><h1>正式NPC录用控制</h1><p>当前模式：<strong>'+mode.name+'</strong></p><p><small>只处理已独立签署的范围。不会发放工资、改变人物位置或伪造出勤。仅点击按钮才发送请求。</small></p>'+buttons+'<output role="status" aria-live="polite">尚未执行</output></section></main><script nonce="'+nonce+'">const b=[...document.querySelectorAll("button[data-op]")],o=document.querySelector("output");let busy=false;function s(r){if(!r.ok)return "未完成，请站长核对当前条件";if(r.appointmentConfirmed)return "正式录用已确认";if(r.contractClosed)return "到期离任已确认";if(r.adultVerified)return "当前成年与岗位条件已核证（未写入）";return "已核对，未取得正式录用或离任证明"}async function go(op){if(busy)return;if(op!=="inspect"&&!confirm(op==="run"?"执行签署范围内的正式录用？":"结束签署范围内已到期的岗位？"))return;busy=true;b.forEach(x=>x.disabled=true);o.textContent="处理中…";try{const r=await fetch(location.pathname,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Xile-Map-Mode":"national-63"},body:JSON.stringify({op})});const v=await r.json();if(!r.ok||v.ok!==true||!Array.isArray(v.results))throw Error("unavailable");o.textContent=v.results.map(s).join(String.fromCharCode(10))||"未取得有效回执"}catch{o.textContent="请求未完成；请核对授权或稍后重试同一操作"}finally{busy=false;b.forEach(x=>x.disabled=false)}}b.forEach(x=>x.addEventListener("click",()=>go(x.dataset.op)));</script></body></html>';
+  const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>站长 · 正式NPC录用控制</title><style nonce="'+nonce+'">*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#162332;font:16px/1.6 system-ui,sans-serif}main{max-width:620px;margin:24px auto;padding:20px}section{background:white;border:1px solid #dce1e6;border-radius:14px;padding:18px}h1{font-size:23px;margin:0 0 8px}p{margin:8px 0}small{color:#566476}button{display:block;width:100%;margin:12px 0;padding:13px;border:1px solid #1e4b72;background:#245d8c;color:white;border-radius:9px;font:inherit;cursor:pointer}button:disabled{opacity:.6;cursor:wait}output{display:block;min-height:48px;padding:12px;margin-top:12px;border-radius:8px;background:#eef2f7;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><main><section><h1>正式NPC录用控制</h1><p>当前模式：<strong>'+mode.name+'</strong></p><p><small>只处理已独立签署的范围。不会发放工资、改变人物位置或伪造出勤。仅点击按钮才发送请求。</small></p>'+buttons+'<output role="status" aria-live="polite">尚未执行</output></section></main><script nonce="'+nonce+'">const b=[...document.querySelectorAll("button[data-op]")],o=document.querySelector("output");let busy=false;function s(r){if(!r.ok)return "未完成："+(r.stage||"请站长核对当前条件");if(r.appointmentConfirmed)return "正式录用已确认";if(r.contractClosed)return "到期离任已确认";if(r.adultVerified)return "当前成年与岗位条件已核证（未写入）";return "已核对，未取得正式录用或离任证明"}async function go(op){if(busy)return;if(op!=="inspect"&&!confirm(op==="run"?"执行签署范围内的正式录用？":"结束签署范围内已到期的岗位？"))return;busy=true;b.forEach(x=>x.disabled=true);o.textContent="处理中…";try{const r=await fetch(location.pathname,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Xile-Map-Mode":"national-63"},body:JSON.stringify({op})});const v=await r.json();if(!r.ok||v.ok!==true||!Array.isArray(v.results))throw Error("unavailable");o.textContent=v.results.map(s).join(String.fromCharCode(10))||"未取得有效回执"}catch{o.textContent="请求未完成；请核对授权及已提交记录，勿重复操作"}finally{busy=false;b.forEach(x=>x.disabled=false)}}b.forEach(x=>x.addEventListener("click",()=>go(x.dataset.op)));</script></body></html>';
   return new Response(html,{headers:{...secureHeaders,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
  };
 }
