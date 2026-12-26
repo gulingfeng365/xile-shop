@@ -1,3 +1,4 @@
+import {railRunProfile} from './city2d-rail-time.js';
 import {placeBlock} from './city2d-grid.js';
 import {covered as localCuts} from './city2d-rail-cover.js';
 import {covered as nationalCuts} from './city2d-national-cover.js';
@@ -92,7 +93,7 @@ export const railAxes=connections.filter(t=>t.mode==='高铁').map(line=>{
  const [a,b]=line.path.map(name=>terminals.find(t=>t.name===name));
  const route=makeAlignment(line.name,a.name,a.i*width+420,originY(a.j)+320,b.i*width+420,originY(b.j)+320);
  line.km=kilometres(route.length);
- line.seconds=24+Math.ceil(line.km*3600/(240*50));
+ line.seconds=railRunProfile(line.km).seconds;
  return route
 });
 // One pilot ordinary service over existing shared tracks, not a duplicate physical alignment.
@@ -100,7 +101,7 @@ export const ordinaryRailGate=Object.freeze({x:420,y:305,radius:29});
 const sharedLine=connections.find(line=>line.name==='G102'&&line.mode==='高铁');
 export const ordinaryRail=national&&sharedLine?Object.freeze({
  mode:'普通铁路',name:'K102',path:Object.freeze(sharedLine.path.slice()),color:'#38674b',alignment:sharedLine.name,
- km:sharedLine.km,seconds:24+Math.ceil(sharedLine.km*3600/(100*50))
+ km:sharedLine.km,seconds:railRunProfile(sharedLine.km,true).seconds
 }):null;
 if(ordinaryRail)connections.push(ordinaryRail);
 export const hasOrdinaryRail=name=>ordinaryRail?.path.includes(name)===true;

@@ -9,7 +9,8 @@ import {g102LuggageCooldown,g102LuggageRelief,g102NearbyRack,g102RackApproaches}
 import {atG102JourneyNeighbor,atG102RestSeat,g102RestSeat,legacyRailArrival,railMotionProtocol,railwayPassage,transitCabinLocation} from '../../site/city2d-rail-resume.js';
 import {passTime,habitView,smoke} from './habits.mjs';
 
-const second=50000;
+import {serviceRate} from '../../site/city2d-rail-time.js';
+const slotMs=3600000/8;
 const trains=connections.filter(q=>q.mode==='高铁'||q.mode==='普通铁路');
 const g102=trains.find(q=>q.name==='G102'&&q.mode==='高铁');
 
@@ -32,7 +33,7 @@ const hubs=terminals.filter(t=>t.mode==='高铁');
 const byHome=new Map(hubs.map(t=>[t.name,trains.filter(q=>q.mode==='高铁'&&q.path.includes(t.name))]));
 const purposes=['探亲','去复诊','出差','去看展','上夜班','赶集','参加培训','去探望朋友'];
 export function passengerPlan(now,line,from){
- const day=Math.floor(now/(24*hour)),slot=Math.floor(now/(9*second))%192;
+ const day=Math.floor(now/(24*hour)),slot=Math.floor(now/slotMs)%192;
  const minuteSlot=slot%8,stay=[1,2,3,4,6,3,4,2][minuteSlot];
  const returning=Math.floor(slot/(8*stay))%2===1;
  const depart=returning?slot-stay*8:slot;
@@ -49,7 +50,7 @@ export function passengerPlan(now,line,from){
   '子书文安乐雅景清雨嘉远庭楚沐之知'[Math.floor(seed/16)%16]+
   '晴晨帆羽朗桐月宁澜洲霖禾岚阳南溪'[Math.floor(seed/256)%16];
  return {id,name,seed,home,away,returning,reason:purposes[(seed+day)%purposes.length],
-  outbound:day*24*hour+depart*9*second,returnAt:day*24*hour+(depart+8*stay)*9*second}
+  outbound:day*24*hour+depart*slotMs,returnAt:day*24*hour+(depart+8*stay)*slotMs}
 }
 export function commuter(s,line,from,roll=Math.random){
  const plan=passengerPlan(s.now,line,from);
@@ -60,7 +61,7 @@ export function commuter(s,line,from,roll=Math.random){
   habits:smoker?{tobacco:{level:limit-seed%5,elapsed:0,rising:true}}:{}};
  if(n.until>s.now)return n.last;
  passTime(n,s.now-n.at);
- n.at=s.now;n.until=s.now+line.seconds*second;
+ n.at=s.now;n.until=s.now+line.seconds*serviceRate*1000;
  const {impulse}=profile(n);
  const {mood}=habitView(n);
  const support=n.supportUntil>s.now?.23:0;
@@ -127,7 +128,7 @@ export function railAction(s,p,a,check,spot,clock=null,boardReceipt=null){
   const n=s.railPassengers[route];
   const seen=p.railContacts?.[route];
   const greeting=seen&&seen.trip!==n.until?n.name+'朝你点头：“上回多谢了。”':'';
-  p.railJourney={line:line.name,route,departedAt:s.now,until:s.now+line.seconds*(dual?clock.rate*1000:second),from:a.from,to:a.to,
+  p.railJourney={line:line.name,route,departedAt:s.now,timing:'distance-v2',until:s.now+line.seconds*(dual?clock.rate:serviceRate)*1000,from:a.from,to:a.to,
    ...(dual?{id:a.request,generation:p.generation??0,motionProtocol:railMotionProtocol,
     departMotion:clock.motionMs,arriveMotion:clock.motionMs+line.seconds*1000}:{}),
    scene:greeting+scene,passenger:n.name,action:n.action,trip:n.until,spoke:seen?.trip===n.until,
@@ -255,7 +256,7 @@ function g102Luggage(active){
  }
  check(a.op==='smoke'&&p.tobacco>0&&!p.tram,'没有烟草或正在值乘');
  check(p.lighter>0||p.matches>0,'需要打火机或火柴');
- const aboard=journey?.until>s.now;
+ const aboard=!!journey&&railInProgress(journey,s.now,clock);
  check(!a.line||aboard&&a.line===journey.line,'列车已经到站');
  return [0,aboard?onBoard(s,p,journey.line):smoke(p)]
 }

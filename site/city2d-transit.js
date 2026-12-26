@@ -1,3 +1,4 @@
+import {railPosition,durationText} from './city2d-rail-time.js';
 import {g102LuggageCarrying,g102LuggageCooldown,g102NearbyRack,g102NearbyWindow,isG102CabinLeg} from './city2d-g102-cabin.js';
 import {metro2Name,metro2Stops,metro2Link,metro2SampleAtMotion,metro2JourneyDuration} from './city2d-corridors.js';
 import {atG102JourneyNeighbor,g102RestSeat,atG102RestSeat,railwayPassage,railwayElapsed,legacyRailArrival,railCameraControls} from './city2d-rail-resume.js';
@@ -664,7 +665,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   }else{
    const firstAir=first.mode==='航空',endsAtAirport=available.length<legList.length&&!firstAir&&!presented?.gated.length;
    note((endsAtAirport?'先乘地面交通到机场；到航站楼登机口再选航班。':firstAir&&available.length<legList.length?
-    '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+available.reduce((s,l)=>s+l.line.seconds,0)+' 秒');
+    '抵达后，请到下一程的登机口重新选航班。':'')+'本段 '+available.length+' 站 · 预计约 '+durationText(available.reduce((s,l)=>s+l.line.seconds,0)));
    btn(panel,firstAir&&national?'登机出发':endsAtAirport&&!presented?.gated.length?'先乘车到机场':'上车出发',()=>{
     if(!board())plan(preferred);
    }).className='primary';
@@ -777,7 +778,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
   reset(line.mode+' · '+line.name);
   if(disruption)note('线路临时调整，调配接驳车需多等 3 秒');
   if(!railRide)note(leg.from+' → '+leg.to+'　还剩 '+trip.length+' 站');
-  const progress=add(panel,'progress','');progress.max=line.seconds*1000;
+  const progress=add(panel,'progress','');progress.max=railTrip?railTrip.arriveMotion-railTrip.departMotion:line.seconds*1000;
   if(railRide)progress.setAttribute('aria-label','到下一站的行程进度');
   // Boarding replaces the modal planner with a non-modal journey card.
   // Keep the walking map, pocket, phone and normal action sheet interactive.
@@ -1097,7 +1098,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
 
     cancelAnimationFrame(frame);trip=null;boarding=null;leave();dialog.close();
     challenge(leg,()=>{
-     trip=[{...leg,resumed:true,line:{...line,seconds:Math.max(.1,line.seconds-progress.value/1000)}}];
+     trip=[{...leg,resumed:true,line:{...line,seconds:Math.max(.1,(progress.max-progress.value)/1000)}}];
      dialog.showModal();ride({resumed:true})
     })
    });
@@ -1130,7 +1131,7 @@ export function transport({passengerClock,flight,enforcePlatforms=false,formalVe
    }
    if(progress.value>=progress.max){if(!railTrip||departureReady())next();return}
    if(route){
-    railRatio=progress.position;
+    railRatio=railRide&&railTrip?.timing==='distance-v2'&&line.km?railPosition(line,progress.position):progress.position;
     paintRailPosition()
    }
   },line.model,controls,()=>{checkTime?.(null);paintCabinRest?.(null)})
