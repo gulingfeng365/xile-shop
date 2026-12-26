@@ -93,7 +93,7 @@ test('three actual bound D1 duty identities: native Workerd custody and fee sett
  const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{MEDIA:'local-logistics-only-test'}});
  t.after(()=>mf.dispose());const db=await mf.getD1Database('MEDIA'),moveCourier=await seed(db);
  assert.ok((await initLogisticsManifest(db,logisticsBootstrap)).ok);
- const call=async(role,action,want=200)=>{const body=action?{action,bill:'LOG-TEST-001',units:4}:null;const p=await mf.dispatchFetch('http://fixture.invalid/fixture/media',{method:body?'POST':'GET',headers:{'x-test-role':role,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
+ const call=async(role,action,want=200)=>{const body=action?{action}:null;const p=await mf.dispatchFetch('http://fixture.invalid/fixture/media',{method:body?'POST':'GET',headers:{'x-test-role':role,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
  assert.equal((await call('warehouse')).cargo.inbound,4);
  assert.equal((await call('warehouse','receive')).stage,'received');
  assert.equal((await call('warehouse','sort')).stage,'sorted');
