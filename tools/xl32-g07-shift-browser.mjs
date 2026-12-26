@@ -9,12 +9,14 @@ import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {buildShiftRuntime, initializeShiftTestStore} from './xl32-g07-shift-runtime.mjs';
 const {Miniflare} = await import(process.env.MINIFLARE_PACKAGE ?? 'miniflare');
-const runtime = await buildShiftRuntime(), provision = await buildShiftRuntime({operator: true});
+const mutualAid = process.env.SAFETY_AID === '1';
+const runtime = await buildShiftRuntime({mutualAid}), provision = await buildShiftRuntime({operator:true,mutualAid});
 const panel = readFileSync(new URL('../development/society/world63-public-safety-shift-panel.mjs',import.meta.url),'utf8');
-const endpoint = '/api/world/world63/pop-safety-shifts';
+const suffix = mutualAid ? 'aid' : 'shifts';
+const endpoint = '/api/world/world63/pop-safety-' + suffix;
 const script = `import {mountShiftPanel} from './panel.mjs';
-if (document.body.dataset.authorized === '1') mountShiftPanel(document.querySelector('main'),{admitted:true});`;
-const fixture = `import {protectedOwner,shiftPage} from './runtime.mjs';
+if (document.body.dataset.authorized === '1') mountShiftPanel(document.querySelector('main'),{admitted:true,mutualAid:${mutualAid}});`;
+const fixture = `import {${mutualAid ? 'protectedAid as protectedOwner,aidPage as shiftPage' : 'protectedOwner,shiftPage'}} from './runtime.mjs';
 const uid = r => r.headers.get('cookie')==='fixture=allowed'?'synthetic-operator':'ordinary';
 const guard = protectedOwner({authorize:uid});
 const js = s => new Response(s, {headers:{'Content-Type':'text/javascript;charset=utf-8'}});
@@ -41,20 +43,30 @@ try {
   const seed = join(dir,'seed.mjs');
   writeFileSync(seed,provision.code);
   const {boot,shiftScope: scope} = await import(pathToFileURL(seed));
+  const mode = 'WORLD63_POP_SAFETY_' + suffix.toUpperCase() + '_';
+  const binding = 'POP_SAFETY_' + suffix.toUpperCase() + '_DB';
   const env = {WORLD63_OWNER_ROLLOUT:text('owner-approved-v1'), SOCIETY:text('enabled'),
-    WORLD63_POP_SAFETY_SHIFTS_ID:text(scope.pilotId), WORLD63_POP_SAFETY_SHIFTS_EPOCH:text(scope.epoch),
-    WORLD63_POP_SAFETY_SHIFTS_ACTIVE:text(scope.mode), WORLD63_POP_SAFETY_SHIFTS_SCENE:text(scope.sceneVersion),
-    WORLD63_POP_SAFETY_SHIFTS_UID:text('synthetic-operator'), POP_SAFETY_SHIFTS_DB:d1(), POP_SAFETY_PILOT_DB:d1(),
-    XILE_DB:d1()};
+    [mode+'ID']:text(scope.pilotId), [mode+'EPOCH']:text(scope.epoch),
+    [mode+'ACTIVE']:text(scope.mode), [mode+'SCENE']:text(scope.sceneVersion),
+    [mode+'UID']:text('synthetic-operator'), [binding]:d1(), POP_SAFETY_PILOT_DB:d1(), XILE_DB:d1()};
+  if (mutualAid) {
+    env[mode+'RULE'] = text('single-entrance-mutual-aid-v1');
+    env.POP_SAFETY_SHIFTS_DB = d1();
+  }
   mf = new Miniflare({host:'127.0.0.1', port:0, telemetry:{enabled:false}, workers:[{config:{
     name:'isolated-safety-shifts', compatibilityDate:'2025-04-01', env, manifest:{mainModule:'fixture.mjs',
       modules:{'fixture.mjs':esm(fixture),'runtime.mjs':esm(runtime.code)}}}}]});
-  const db = await mf.getD1Database('POP_SAFETY_SHIFTS_DB'), origin = new URL(await mf.ready).origin;
-  const canaries = await Promise.all(['XILE_DB','POP_SAFETY_PILOT_DB'].map(k => mf.getD1Database(k)));
+  const db = await mf.getD1Database(binding), origin = new URL(await mf.ready).origin;
+  const canaries = await Promise.all(['XILE_DB','POP_SAFETY_PILOT_DB',...(mutualAid ? ['POP_SAFETY_SHIFTS_DB'] : [])].map(k => mf.getD1Database(k)));
   for (const x of canaries) await x.batch([x.prepare('CREATE TABLE canary(n INTEGER)'), x.prepare('INSERT INTO canary VALUES(7)')]);
-  await initializeShiftTestStore(db);
+  await initializeShiftTestStore(db,{mutualAid});
   const started = await boot(db,{...scope,approved:true,proofId:'local-isolated-synthetic-fixture'});
   assert.ok(started.ok && !started.formal && started.placements===0,started.reason);
+  if (mutualAid) {
+    const {authorizeAid} = await import(pathToFileURL(seed));
+    const {aidApproval} = await import('./xl32-g07-aid-store.mjs');
+    assert.equal((await authorizeAid(db,aidApproval())).ok,true);
+  }
   const headers = {'X-Xile-Map-Mode':'national-63',origin,'Content-Type':'application/json'};
   assert.equal((await mf.dispatchFetch(origin+endpoint,{headers})).status,404);
   const forged = {action:'intake-call',selection:'watch-1',requestId:crypto.randomUUID(),actor:'invented'};
@@ -64,7 +76,7 @@ try {
   const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
-  const path = origin+'/open-world?pop-safety-shifts=1';
+  const path = origin+'/open-world?pop-safety-'+suffix+'=1';
   const http = {GET:0,POST:0}, errors = [];
   page.on('pageerror',err=>errors.push(err.message));
   page.on('request',r=>{if(r.url()===origin+endpoint)http[r.method()]++;});
@@ -108,12 +120,26 @@ try {
   await tap('sign-return');
   assert.deepEqual(s.patrols,[1,0]);
   while (s.capabilities.includes('advance-watch')) await tap('advance-watch');
-  await until('offer-handover');
+  await until(mutualAid ? 'reporter-walk' : 'offer-handover');
   assert.ok(s.staff.every(p=>p.active&&p.commuteDoors===2));
   assert.equal(new Set(s.staff.map(p=>p.location.position.join(','))).size,4);
   await tap('reporter-walk');
-  await tap('call-property');
-  await tap('intake-call');
+  if (mutualAid) {
+    await until('call-help');
+    assert.ok(s.aid.doorVerified && s.aid.visit.metres > 100);
+    await tap('call-help');
+    await tap('intake-call');
+    await tap('request-aid');
+    await tap('approve-aid');
+    await tap('withdraw-aid');
+    assert.deepEqual(s.capabilities,['request-aid']);
+    await reload();
+    await tap('request-aid');
+    await tap('approve-aid');
+  } else {
+    await tap('call-property');
+    await tap('intake-call');
+  }
   await tap('offer-handover');
   await reload();
   if (process.env.SHIFT_SCREENSHOT) await page.screenshot({path:process.env.SHIFT_SCREENSHOT});
@@ -122,18 +148,36 @@ try {
   assert.equal(s.team,1);
   await until('walk-field');
   await tap('walk-field');
+  if (mutualAid) {
+    assert.equal(s.aid.retained,3);
+    assert.equal(s.aid.active,1);
+    assert.ok(!s.capabilities.includes('withdraw-aid'));
+  }
   await reload();
   await until('sign-return');
   await tap('sign-return');
   assert.ok(s.returnedAt>s.call.resolvedAt);
   assert.ok(s.staff[3].location.walkedMetres>150);
   assert.equal(s.serviceCount,1);
+  assert.equal(s.call.intakeRole,s.staff[0].role);
+  assert.equal(s.call.relayRole,s.staff[1].role);
+  assert.ok((await page.locator('article').innerText()).includes(
+    '接警 '+s.staff[0].role+' · 转派 '+s.staff[1].role+' · 出勤 '+s.staff[3].role));
   assert.equal(s.intakeCount,1);
   assert.equal(actions['intake-call'],1);
   assert.equal(actions['dispatch-call'],1);
   assert.equal(actions['accept-handover'],1);
   await reload();
-  assert.equal(http.GET,4);
+  assert.equal(http.GET,mutualAid ? 5 : 4);
+  if (mutualAid) {
+    assert.equal(s.aid.status,'returned');
+    assert.equal(s.aid.active,0);
+    assert.equal(s.aid.retained,4);
+    assert.equal(s.aid.attempt,2);
+    assert.equal(actions['resolve-call'],1);
+    assert.equal(actions['withdraw-aid'],1);
+    if (process.env.AID_RETURN_SCREENSHOT) await page.screenshot({path:process.env.AID_RETURN_SCREENSHOT});
+  }
   assert.equal(http.POST,Object.values(actions).reduce((a,b)=>a+b));
   assert.deepEqual(errors,[]);
   const proof = await db.prepare("SELECT actor_index AS actor FROM pop_pilot_duty_receipt WHERE kind='service'").all();
@@ -142,7 +186,7 @@ try {
   console.log(JSON.stringify({sceneRevision:runtime.sceneRevision,runtime:runtime.sha256,
     panel:createHash('sha256').update(panel).digest('hex'),nativeD1:true,browser:browser.version(),
     viewport:page.viewportSize(),http,staff:s.staff.map(p=>p.role),handover:s.handover,patrols:s.patrols,
-    intake:s.intakeCount,services:s.serviceCount,wages:s.wagesPaid,formal:s.formal}));
+    aid:s.aid,intake:s.intakeCount,services:s.serviceCount,wages:s.wagesPaid,formal:s.formal}));
 } finally {
   try { await browser?.close(); } finally {
     try { await mf?.dispose(); } finally { rmSync(dir,{recursive:true,force:true}); }

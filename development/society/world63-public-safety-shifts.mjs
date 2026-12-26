@@ -136,6 +136,7 @@ function project(f, replayed = false) {
       location: position ? {room: position.room.startsWith('road-') ? 'home' : position.room, position: position.position, phase: position.phase,
         walkedMetres: position.walked/24, crossedDoors: position.crossedDoors} : null};
   });
+  const relay = s.relay ?? s.closedRelay;
   const capabilities = op ? [op] : shiftActivities(f);
   if (op && !s.nextWatch && !f.staff[0].signed) {
     if (s.stage === 'quiet' || s.stage === 'opening') capabilities.push('reporter-walk');
@@ -146,7 +147,9 @@ function project(f, replayed = false) {
     station: f.station.name, staff, team: s.team, capabilities, rosterRole: roster && role(roster.who),
     operator: role(f.operator), responder: role(f.field), intakeCount: s.intakeCount, serviceCount: s.serviceCount,
     patrols: s.patrols, wagesPaid: 0, returnedAt: s.returnedAt ?? null,
-    call: c ? {number: c.number, kind: c.kind, at: c.at, intakeAt: s.intake?.at, relayAt: s.relay?.at,
+    call: c ? {number: c.number, kind: c.kind, at: c.at, intakeAt: s.intake?.at, relayAt: relay?.at,
+      intakeRole: s.intake?.number === c.number ? role(f.staff[s.intake.by]) : undefined,
+      relayRole: relay?.number === c.number ? role(f.staff[relay.by]) : undefined,
       reviewedAt: c.review?.at, dispatchAt: c.dispatch?.dispatchAt, departedAt: c.dispatch?.departedAt,
       arrivedAt: c.dispatch?.arrivedAt, resolvedAt: c.dispatch?.resolvedAt} : null,
     handover: s.handover ?? null, shortStaffed: s.stage === 'queued' && !(f.field.active && f.operator.active),
@@ -172,6 +175,17 @@ async function save(f, op, id, {elapsed, actor, reference, point}) {
     actor?.signed?.request_id ?? null, reference ?? null, feet ? JSON.stringify(feet) : null,
     epoch, raw.revision, raw.body, epoch, ...marks.map(k => h[k]), epoch, f.staff.filter(p => p.signed).length);
 }
+// The shift and mutual-aid owners already read a consistent frame. Use that
+// frame for the next approved roster action instead of fetching it twice.
+export async function applyShiftRoster(f,scope,op,requestId) {
+  const next = rosterStep(f);
+  if (!matchShiftScope(scope) || !next || next.op !== op) return deny('roster-action-unavailable');
+  const input = {selection:next.who.job.localId,requestId};
+  const result = op === 'shift-apply' ? await f.owners.coordinator.seekWork(f.db,scope,input)
+    : await f.owners.scene[sceneActions[op]](input);
+  return result.ok ? {ok:true,replayed:result.replayed === true || result.replay === true}
+    : deny(result.reason ?? result.code ?? 'shift-action-rejected');
+}
 export function createShiftPilot(db, scope, api) {
   if (!matchShiftScope(scope)) throw TypeError('independent v2 shift scope required');
   const readFrame = () => readShiftFrame(db, scope, api);
@@ -189,13 +203,9 @@ export function createShiftPilot(db, scope, api) {
     if (old) return old.op === op ? project(f,true) : deny('request-conflict');
     if (q.selection !== f.selection) return deny('snapshot-changed');
     if (!project(f).capabilities.includes(op)) return deny('action-unavailable');
-    const next = rosterStep(f);
-    if (op === next?.op) {
-      const input = {selection: next.who.job.localId, requestId: q.requestId};
-      const result = op === 'shift-apply' ? await f.owners.coordinator.seekWork(db, scope, input)
-        : await f.owners.scene[sceneActions[op]](input);
-      if (!result.ok) return deny(result.reason ?? result.code ?? 'shift-action-rejected');
-      return latest(result.replayed === true || result.replay === true);
+    if (op.startsWith('shift-')) {
+      const result = await applyShiftRoster(f,scope,op,q.requestId);
+      return result.ok ? latest(result.replayed) : result;
     }
     let transition;
     try { transition = await stepShift(f, op, q.requestId); }
@@ -206,3 +216,7 @@ export function createShiftPilot(db, scope, api) {
   }
   return Object.freeze({view: () => latest(false), action});
 }
+
+// The optional, independently marked mutual-aid pilot uses the same bounded
+// projection, idempotency keys and atomic shift write. No new public route.
+export {project as projectShift, prior as priorShift, save as commitShift};

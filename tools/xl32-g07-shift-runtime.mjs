@@ -37,7 +37,18 @@ const dispatchEntry = `
 import {createSafetyDispatch} from './world63-public-safety-dispatch.mjs';
 export const districtDispatch = db => createSafetyDispatch(db,shiftScope,v2);
 `;
-export async function buildShiftRuntime({operator = false, districtDispatch = false} = {}) {
+const aidEntry = `
+import {createMutualAid} from './world63-public-safety-mutual-aid.mjs';
+import {createProtectedAid} from './world63-public-safety-aid-gateway.mjs';
+export {aidPath,aidPage} from './world63-public-safety-aid-gateway.mjs';
+export const aidOwner = (db,scope) => createMutualAid(db,scope,v2);
+export const protectedAid = options => createProtectedAid(options,v2);
+`;
+const aidSeedEntry = `
+import {bootstrapAid, approvedAidBootstrap} from './world63-public-safety-aid-authority.mjs';
+export const authorizeAid = (db,approval) => bootstrapAid(db,shiftScope,approval,approvedAidBootstrap);
+`;
+export async function buildShiftRuntime({operator = false, districtDispatch = false, mutualAid = false} = {}) {
   const {build, version} = await import(process.env.ESBUILD_PACKAGE ?? 'esbuild-service');
   if (version !== '0.28.2') throw Error('esbuild 0.28.2 required');
   const files = new Map(await Promise.all(['pilot-scene.mjs','duty-d1.mjs','pilot-scene-v2.mjs'].map(async name =>
@@ -52,7 +63,8 @@ export async function buildShiftRuntime({operator = false, districtDispatch = fa
       contents: files.get(path), resolveDir: dirname(path), loader: 'js'
     }));
   }};
-  const out = await build({stdin: {contents: virtualEntry + (operator ? seedEntry : '') + (districtDispatch ? dispatchEntry : ''),
+  const out = await build({stdin: {contents: virtualEntry + (operator ? seedEntry : '') + (districtDispatch ? dispatchEntry : '') +
+      (mutualAid ? aidEntry + (operator ? aidSeedEntry : '') : ''),
       sourcefile: 'shift-owner.mjs', resolveDir: join(root, 'development/society')}, absWorkingDir: root,
     platform: 'browser', format: 'esm', target: 'es2022', charset: 'utf8', minify: true, metafile: true,
     define: {'globalThis.process': '{"env":{"CITY_NATIONAL":"1"}}'},
@@ -66,7 +78,7 @@ export async function buildShiftRuntime({operator = false, districtDispatch = fa
 
 // V2 must be installed in one atomic batch over the newly created empty V1
 // scene. Never invoke against an existing pilot or any official binding.
-export async function initializeShiftTestStore(db) {
+export async function initializeShiftTestStore(db, {mutualAid = false} = {}) {
   const query = "SELECT 1 AS occupied FROM sqlite_master WHERE type IN ('table','view','trigger')" +
     " AND name NOT GLOB 'sqlite_*' AND name NOT IN ('_cf_METADATA','d1_migrations')" +
     " AND NOT (type='table' AND name='_cf_KV' AND replace(replace(sql,char(10),''),' ','')=" +
@@ -77,6 +89,7 @@ export async function initializeShiftTestStore(db) {
   const config = `INSERT INTO pop_pilot_scene_v2_config VALUES('trial-shifts-city1',
     'synthetic.pop.safety.shifts.city1.v2','private-pop-scene-multirole-v2','pilot:trial-shifts-city1:police',4);`;
   const base = ['pilot-identity-d1','economy-pilot','duty-d1','pilot-scene'].map(s => here('occupation-' + s + '.sql'));
-  const sql = parseSchema([marker, ...base, await shared('pilot-scene-v2.sql'), config, here('public-safety-shifts.sql')].join('\n'));
+  const sql = parseSchema([marker, ...base, await shared('pilot-scene-v2.sql'), config, here('public-safety-shifts.sql'),
+    ...(mutualAid ? [here('public-safety-mutual-aid.sql')] : [])].join('\n'));
   await db.batch(sql.map(s => db.prepare(s)));
 }
