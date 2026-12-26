@@ -32,7 +32,15 @@ test('real registered depot bay reached only by actual dry tow checkpoints, no i
  const s={now:100000,firms:[{open:true,sector:8}],people:{owner,worker}};
  const check=(v,msg)=>{if(!v)throw Error(msg)},command=op=>({op,plate:'stranded',purchased:1,revision:owner.caravan.waterIncident.revision});
  let spot=startTow,seen=1000;const apply=(op,pos=spot)=>{seen+=500;const r=vehicleRescueAction(s,'worker',worker,command(op),{...pos,seen,room:'street',vehicle:true,style:'v-tow'},check,world);spot=pos;return r};
- apply('claimRescue');apply('arriveRescue');apply('beginHaul');
+ apply('claimRescue');apply('arriveRescue');
+ // A different active incoming order holds the same verified bay. The
+ // second responder must choose another actual parking footprint or refuse.
+ const first=found.depot.pickup,reservation={key:first.key,city:first.city,x:first.x,y:first.y,angle:first.heading,length:first.length,width:first.width,source:first.source};
+ s.people.other={caravan:{city,model,plate:'other',purchased:3,condition:78,waterIncident:{stage:'rescue-requested',revision:1,entry:{...startCar,x:startCar.x+10000},pose:{...startCar,x:startCar.x+10000},recoveryDepot:reservation,dispatch:{responder:'another',expiresAt:s.now+3600,stage:'hauling'}}}};
+ try {apply('beginHaul');assert.notEqual(owner.caravan.waterIncident.recoveryDepot.key,first.key);owner.caravan.waterIncident.dispatch.stage='arrived'}
+ catch(e){assert.match(e.message,/接收车位/)}
+ delete s.people.other;
+ apply('beginHaul');
  const q=()=>owner.caravan.waterIncident;
  assert.equal(q().recoveryDepot.key,found.depot.pickup.key);assert.equal(q().dispatch.stage,'hauling');
  assert.throws(()=>apply('unloadDepot'),'premature depot unloading');
