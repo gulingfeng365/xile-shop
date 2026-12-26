@@ -164,13 +164,20 @@ export function heavyFreightApron(world,city){
  heavyFreightCache.set(tile,{city,boxes:tile.boxes,lightCount:tile.streetLights?.length,doorX:door[0],doorY:door[1],value});
  return value
 }
-const heavyApronTileIndex=new Map();
-for(const [city,row] of heavyDepotAprons.entries())if(row&&validCity(city)){
- const a=address(city,8),key=((a.i+row[0])*width)+':'+originY(a.j+row[1]);
- const ids=heavyApronTileIndex.get(key)??[];ids.push(city);heavyApronTileIndex.set(key,ids)
+// Do not generate the national address index during Worker startup. The
+// server chooses a city-specific berth directly; only render lookup needs it.
+let heavyApronTileIndex;
+function heavyTileIndex(){
+ if(heavyApronTileIndex)return heavyApronTileIndex;
+ const index=new Map();
+ for(const [city,row] of heavyDepotAprons.entries())if(row&&validCity(city)){
+  const a=address(city,8),key=((a.i+row[0])*width)+':'+originY(a.j+row[1]);
+  const ids=index.get(key)??[];ids.push(city);index.set(key,ids)
+ }
+ return heavyApronTileIndex=index
 }
 export function heavyFreightApronsAt(world,tile){
- return (heavyApronTileIndex.get(tile.x+':'+tile.y)??[]).map(city=>heavyFreightApron(world,city)).filter(p=>p&&world.at(p.x,p.y)===tile)
+ return (heavyTileIndex().get(tile.x+':'+tile.y)??[]).map(city=>heavyFreightApron(world,city)).filter(p=>p&&world.at(p.x,p.y)===tile)
 }
 export function surveyHeavyFreightApron(world,city,envelope=[122,32]){
  const a=address(city,8),depot=world.at(a.i*width,originY(a.j)),door=depot?.stops?.[a.id];
