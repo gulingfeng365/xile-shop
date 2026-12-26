@@ -1,0 +1,44 @@
+// Native isolated DB + exact compiled official GET and normal POST. No production writes.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {sandbox,guest} from './preview.mjs';
+import {create,advance} from './model.mjs';
+import {newBlankPlayer} from './player-shape.mjs';
+import {writeState} from './storage.mjs';
+import {districtSites,builds,developmentEntrance} from '../../site/city2d-development.js';
+import {shiftMs} from '../../site/city2d-jobs.js';
+const oldPath=process.env.XILE_OLD_WORKER,newPath=process.env.XILE_NEW_WORKER;
+test('exact R484 GET stale -> candidate natural completion -> authenticated normal one-charge registration', {skip:!oldPath||!newPath}, async()=>{
+ assert.equal(process.env.CITY_NATIONAL,'1');
+ const old=(await import(pathToFileURL(oldPath).href)).default,app=(await import(pathToFileURL(newPath).href)).default;
+ const {db,XILE_DB}=sandbox(),owner=await guest(db,360),other=await guest(db,100),s=create(0);
+ advance(s,shiftMs); const startingWorld=s.now,site=districtSites.find(s=>s.city===2&&s.slot===2),door=site.id,board=developmentEntrance(door),counter={room:door+':1',x:420,y:250};
+ s.people[owner.id]={...newBlankPlayer(),cid:'construction-qa-isolated',generation:1};
+ s.people[other.id]={...newBlankPlayer(),cid:'visitor-qa-isolated',generation:1};
+ XILE_DB.batch([XILE_DB.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").bind(0),...writeState(XILE_DB,s,7)]);
+ const clock={worldMs:startingWorld,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:0};
+ const env={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',XILE_DB,WORLD_CLOCK:{fetch:()=>Response.json(clock)}};
+ const base='https://isolated-construction-qa.invalid',api='/api/world/world63/society';
+ const at=where=>db.prepare('INSERT OR REPLACE INTO society_presence VALUES(?,?,?,?,?,?,?)').run(owner.id,'isolated-account',where.room,Math.round(where.x),Math.round(where.y),0,Date.now());
+ const post=async command=>{
+  const response=await app.fetch(new Request(base+api,{method:'POST',headers:{cookie:'__Host-xile_session='+owner.token,'Content-Type':'application/json',origin:base,'X-Xile-Map-Mode':'national-63'},body:JSON.stringify(command)}),env);
+  return {status:response.status,body:await response.json()};
+ };
+ const get=async worker=>{const response=await worker.fetch(new Request(base+api,{headers:{cookie:'__Host-xile_session='+owner.token,'X-Xile-Map-Mode':'national-63'}}),env);const data=await response.json();assert.equal(response.status,200,JSON.stringify(data));return data};
+ at(board);const made=await post({type:'develop',id:door,kind:1,request:'qa-overdue-build'});
+ assert.equal(made.status,200,JSON.stringify(made.body.error||made.body.code));assert.equal(made.body.development[door].phase,'building');assert.equal(made.body.account.deposit,120);
+ const end=made.body.development[door].until;
+ const snapshot=()=>({version:db.prepare('SELECT version FROM society_world').get().version,sha:createHash('sha256').update(db.prepare('SELECT body FROM society_world').get().body).digest('hex'),changes:db.prepare('SELECT total_changes() n').get().n});
+ const before=snapshot();clock.worldMs=end-1;clock.motionMs=Math.floor((clock.worldMs-startingWorld)/1.5);
+ assert.equal((await get(app)).development[door].phase,'building');
+ clock.worldMs=end;clock.motionMs=Math.floor((clock.worldMs-startingWorld)/1.5);
+ const stale=await get(old),fresh=await get(app);assert.equal(stale.development[door].phase,'building');assert.equal(fresh.development[door].phase,'open');assert.equal(fresh.enterprises?.[door],undefined);
+ assert.deepEqual(snapshot(),before);assert.equal(fresh.account.deposit,120);
+ at(counter);const register={type:'enterprise',id:door,op:'register',request:'qa-overdue-register'};
+ const opened=await post(register);assert.equal(opened.status,200,JSON.stringify(opened.body.error||opened.body.code));assert.equal(opened.body.enterprises[door].mine,true);assert.equal(opened.body.account.deposit,0);
+ const again=await post(register);assert.equal(again.status,200);assert.equal(again.body.account.deposit,0);
+ const charges=db.prepare('SELECT delta FROM society_receipts WHERE actor=? ORDER BY version').all(owner.id).map(x=>x.delta);assert.deepEqual(charges,[-builds[1].cost,-120]);
+ assert.equal((await get(app)).development[door].phase,'open');db.close();
+});
