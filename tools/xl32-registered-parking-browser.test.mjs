@@ -58,7 +58,7 @@ try{
  await page.waitForFunction(({x,y})=>{const d=document.querySelector('#game')?.dataset;return document.body?.hasAttribute('data-world63-owner-play')&&d&&+d.x===x&&+d.y===y},{x:saved.x,y:saved.y},{timeout:180000});
  console.log('actual map/door',await snapshot());
  assert.equal(await page.evaluate(()=>{const b=document.querySelector('#civic');if(!b||b.disabled||!b.getBoundingClientRect().width)return false;b.click();return true}),true);
- await page.waitForFunction(()=>[...document.querySelectorAll('#society nav button')].some(b=>b.textContent.includes('车队')&&!b.disabled&&b.getBoundingClientRect().width>0));
+ await page.waitForFunction(()=>[...document.querySelectorAll('#society nav button')].some(b=>b.textContent.includes('车队')&&!b.disabled&&b.getBoundingClientRect().width>0),{},{timeout:90000});
  assert.equal(await page.evaluate(()=>{const b=[...document.querySelectorAll('#society nav button')].find(b=>b.textContent.includes('车队')&&!b.disabled&&b.getBoundingClientRect().width>0);if(!b)return false;b.click();return true}),true);
  await page.waitForFunction(()=>[...document.querySelectorAll('#society section button')].some(b=>b.textContent==='导航去提车'&&!b.disabled&&b.getBoundingClientRect().width>0));
  assert.equal(await page.evaluate(()=>{const b=[...document.querySelectorAll('#society section button')].find(b=>b.textContent==='导航去提车'&&!b.disabled&&b.getBoundingClientRect().width>0);if(!b)return false;b.click();return true}),true);
@@ -70,13 +70,15 @@ try{
  for(let i=0;i<60&&(await get()).me.caravan.vehicleParking?.status!=='driving';i++)await page.waitForTimeout(1000);
  assert.equal((await get()).me.caravan.vehicleParking?.status,'driving');
  await page.waitForTimeout(1500);await page.evaluate(()=>document.activeElement?.blur());
- for(let i=0;i<50;i++){
-   await page.keyboard.down('w');await page.waitForTimeout(80);await page.keyboard.up('w');await page.keyboard.press('Space');await page.waitForTimeout(400);
+ let reversing=false;for(let i=0;i<45;i++){
+   const current=await snapshot(),offset=current.x-bay.x,wantReverse=offset>19;
+   if(wantReverse!==reversing){await page.keyboard.press('r');reversing=wantReverse}
+   await page.keyboard.press('w',{delay:30});await page.keyboard.press('Space',{delay:100});await page.waitForTimeout(300);
    const q=await snapshot();console.log('physical drive',i,q);
    if(Math.hypot(q.x-bay.x,q.y-bay.y)>=5&&Math.hypot(q.x-bay.x,q.y-bay.y)<=19)break;
-   assert.ok(Math.hypot(q.x-bay.x,q.y-bay.y)<=19,'overshot legal parking bay')
+   assert.ok(Math.hypot(q.x-bay.x,q.y-bay.y)<=120,'candidate drifted beyond test apron approach')
  }
- const parkedAt=await snapshot();assert.ok(Math.hypot(parkedAt.x-bay.x,parkedAt.y-bay.y)>=5);
+ const parkedAt=await snapshot();assert.ok(Math.hypot(parkedAt.x-bay.x,parkedAt.y-bay.y)>=5&&Math.hypot(parkedAt.x-bay.x,parkedAt.y-bay.y)<=19);
  await page.waitForTimeout(1200);
  assert.equal(await page.evaluate(()=>{const b=document.querySelector('#vehicle');if(!b||b.disabled||!b.getBoundingClientRect().width)return false;b.click();return true}),true);
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.car==='false',{},{timeout:90000});
@@ -84,8 +86,10 @@ try{
  assert.deepEqual([stored.me.caravan.vehicleParking.pose.x,stored.me.caravan.vehicleParking.pose.y],[parkedAt.x,parkedAt.y]);
  assert.equal(stored.me.caravan.plate,title.me.caravan.plate);assert.equal(stored.account.deposit,title.account.deposit);
  console.log('actual persisted parked',parkedAt,left,stored.me.caravan.vehicleParking);
- await page.reload({waitUntil:'commit',timeout:120000});
- await page.waitForFunction(()=>document.querySelector('#game')?.dataset.car==='false'&&!document.body.hasAttribute('data-world63-map-loading'),{},{timeout:120000});
+ console.log('before reload actual visual pose',await page.evaluate(key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}},key));
+ let reloadNetwork=[];page.on('response',r=>{if(r.url().includes('/api/world/world63/society')&&reloadNetwork.length<20)reloadNetwork.push({status:r.status(),method:r.request().method(),path:new URL(r.url()).pathname})});
+ await page.reload({waitUntil:'commit',timeout:120000});console.log('reload committed');
+ try{await page.waitForFunction(({x,y})=>{const d=document.querySelector('#game')?.dataset;return d&&d.car!=='true'&&+d.x===x&&+d.y===y&&document.querySelector('#dashboard')?.hidden&&!document.body.hasAttribute('data-world63-map-loading')},{x:left.x,y:left.y},{timeout:180000});}catch(e){console.log('reload first failure',await page.evaluate(()=>({dataset:document.querySelector('#game')?.dataset&&({...document.querySelector('#game').dataset}),loading:document.body.hasAttribute('data-world63-map-loading'),body:document.body.innerText.slice(0,900),url:location.pathname})),errors,reloadNetwork);throw e}
  assert.equal(await page.evaluate(()=>{const b=document.querySelector('#civic');if(!b||b.disabled||!b.getBoundingClientRect().width)return false;b.click();return true}),true);
  await page.waitForFunction(()=>[...document.querySelectorAll('#society nav button')].some(b=>b.textContent.includes('车队')&&!b.disabled&&b.getBoundingClientRect().width>0));
  assert.equal(await page.evaluate(()=>{const b=[...document.querySelectorAll('#society nav button')].find(b=>b.textContent.includes('车队')&&!b.disabled&&b.getBoundingClientRect().width>0);if(!b)return false;b.click();return true}),true);
@@ -93,7 +97,7 @@ try{
  assert.equal(await page.evaluate(()=>{const b=[...document.querySelectorAll('#society section button')].find(b=>b.textContent==='导航去提车'&&!b.disabled&&b.getBoundingClientRect().width>0);if(!b)return false;b.click();return true}),true);
  assert.equal(await page.evaluate(()=>{const b=document.querySelector('#vehicle');if(!b||b.disabled||!b.getBoundingClientRect().width)return false;b.click();return true}),true);
  await page.waitForFunction(()=>document.querySelector('#game')?.dataset.car==='true',{},{timeout:90000});
- const reboard=await snapshot();assert.deepEqual([reboard.x,reboard.y],[parkedAt.x,parkedAt.y]);const end=await get();
+ const reboard=await snapshot();assert.deepEqual([reboard.x,reboard.y],[parkedAt.x,parkedAt.y]);for(let i=0;i<60&&(await get()).me.caravan.vehicleParking?.status!=='driving';i++)await page.waitForTimeout(1000);const end=await get();assert.equal(end.me.caravan.vehicleParking?.status,'driving');assert.equal(end.me.caravan.vehicleParking?.revision,3);
  assert.equal(end.me.caravan.plate,title.me.caravan.plate);assert.equal(end.account.deposit,title.account.deposit);assert.deepEqual(errors,[]);
  console.log(JSON.stringify({candidate:'isolated source; signed actual browser',first:[bay.x,bay.y],parked:[parkedAt.x,parkedAt.y],reboard:[reboard.x,reboard.y],sameTitle:true,unchangedBalance:true,errors}));
 }finally{if(browser)await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close()}
