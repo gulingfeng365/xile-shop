@@ -5,7 +5,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {services} from '../development/society/world63-pop-multi-service-registry.mjs';
 const sha=s=>createHash('sha256').update(s).digest('hex');
-export const r486='a9215692ca453c66a232ccd8bcb606635d1a9e6994e24a30e03ac30ff478c5e5';
+export const r488='a12698665a0b8a28eece0537c60fdf0d95965832737a02f15d109e6803a5421d';
 export function verifyBindings(actual,expected){
  if(!Array.isArray(actual)||!Object.keys(expected).length)throw Error('observed binding metadata and approved UUIDs required');
  const valid=s=>typeof s==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
@@ -19,7 +19,7 @@ export function verifyBindings(actual,expected){
 export function patch(main,sectors){
  if(!Array.isArray(sectors)||!sectors.length||new Set(sectors).size!==sectors.length||sectors.some(k=>!Object.hasOwn(services,k)))throw Error("select exact sectors");
  const anchor='if(i.pathname===v8)return t(r,o);';
- if(sha(main)!==r486||main.split(anchor).length!==2)throw Error('active main changed; revalidate baseline before patch');
+ if(sha(main)!==r488||main.split(anchor).length!==2)throw Error('active main changed; revalidate baseline before patch');
  const routes=sectors.flatMap(k=>[services[k].path,services[k].path+"/ui"]),delta='if('+JSON.stringify(routes)+'.includes(i.pathname)){const m=await import("./pop-multi-service-runtime.mjs");return m.fetchMultiService(r,o,A2)}';
  const candidate=main.replace(anchor,delta+anchor);if(candidate.replace(delta,'')!==main)throw Error('unexpected delta');
  return {candidate,source:sha(main),output:sha(candidate),paths:routes};

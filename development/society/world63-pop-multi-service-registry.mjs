@@ -8,6 +8,7 @@ export const services=Object.freeze({
  admin:def('admin','POP_ADMIN_PILOT_DB',['clerk','resident'],{clerk:['walk-clerk','check-in','review'],resident:['walk-resident','submit']},{review:['register','amend','copy'],submit:['register','amend','copy']},'admin'),
  judicial:def('judicial','POP_JUDICIAL_PILOT_DB',['clerk','reviewer','visitor'],{clerk:['walk','sign-in','lodge','archive'],reviewer:['walk','sign-in','review'],visitor:['walk']},{lodge:['complete','incomplete','mismatch'],review:['complete','incomplete','mismatch'],archive:['complete','incomplete','mismatch']},'judicial'),
  finance:def('finance','POP_FINANCE_PILOT_DB',['teller','applicant'],{teller:['walk','sign-in','reconcile'],applicant:['walk','submit-statement']},{'submit-statement':['match','mismatch','wrongOwner','duplicateLine'],reconcile:['match','mismatch','wrongOwner','duplicateLine']},'finance'),
+ construction:def('construction','POP_CONSTRUCTION_PILOT_DB',['worker','inspector'],{worker:['walk','sign-in','clear','prepare','lay'],inspector:['walk','sign-in','assign','inspect']},Object.fromEntries(['clear','prepare','lay','assign','inspect'].map(k=>[k,['trainingFloorA','trainingFloorB']])), 'construction'),
  media:def('media','POP_MEDIA_PILOT_DB',['reporter','editor','reader'],{reporter:['listen','file'],editor:['review'],reader:[]},{},'native'),
  manufacturing:def('manufacturing','POP_MFG_PILOT_DB',['operator','inspector'],{operator:['seek-work','start-commute','advance-commute','wait-for-shift','check-in','receive','mill','ship'],inspector:['seek-work','start-commute','advance-commute','wait-for-shift','check-in','inspect']},{},'native'),
 });
@@ -30,5 +31,5 @@ export function translate(m,role,input){
  const choices=Object.hasOwn(m.choices,action)?m.choices[action]:null;
  if(choices?!choices.includes(choice):choice!==undefined)return null;
  return m.format==='admin'?{op:action,expectedRevision:revision,...(choices?{kind:choice}:{})}:
- {op:action,actor:role,rev:revision,...(choices?{[m.format==='judicial'?'dossier':'statement']:choice}:{})};
+ {op:action,actor:role,rev:revision,...(choices?{[m.format==='judicial'?'dossier':m.format==='construction'?'job':'statement']:choice}:{})};
 }
