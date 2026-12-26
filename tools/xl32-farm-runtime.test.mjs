@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
@@ -14,7 +15,7 @@ test('packed official handler: role, scope, 4 beds, concurrency, reload and roll
  await processWorld(env,a.id,{type:'stride',request:crypto.randomUUID(),run:false});
  await processWorld(env,b.id,{type:'stride',request:crypto.randomUUID(),run:false});
  env.db.prepare("UPDATE society_receipts SET request_id='national-initial-world.formal.v1',command='initial-national-world',actor='' WHERE version=1").run();
- Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',XILE_FARM_PILOT_UID:a.id});
+ Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',XILE_FARM_PILOT_SHA256:createHash('sha256').update('xile-farm-v1:'+a.id).digest('hex')});
  const origin='https://xn--fjqs1p.shop';
  const run=async(who,body,status=200,suffix='')=>{
   const r=await app.fetch(new Request(origin+'/api/world/world63/society'+suffix,{
