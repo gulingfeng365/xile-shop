@@ -80,7 +80,7 @@ function validate(frame,place){
 
 // A point-in-time check-in or a future timestamp cannot stand in for a
 // lesson. Every interval must attest both people in the same actual room.
-function confirmClass(frame,place,b){
+export function confirmClass(frame,place,b){
  let cursor=b.startMs,version=b.version,scene=b.scene;
  const {head:h,attendance}=frame;
  const keys=new Set(),end=b.startMs+place.minutes*60000;
@@ -118,7 +118,8 @@ async function openClass(frame,place,b,requestId){
   shiftStart:d.shiftStart,roleKey:d.roleKey,kind:place.kind,schoolIndex:place.schoolIndex,major:place.major,
   startMs:h.worldMs,version:h.worldVersion,scene:h.sceneRevision,seats:0,notebooks:b.notebooks-1,
   placements:b.placements-Number(place.major!=null)});
- return {event,performer,verified};
+ const origin=frame.authority.origin;
+ return origin?{event,performer,verified,origin}:{event,performer,verified};
 }
 
 function homework(kind,revision){

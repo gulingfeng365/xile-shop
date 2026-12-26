@@ -19,6 +19,7 @@ const gate=`(SELECT count(*) FROM pop_pilot_meta)=1
   'pop_pilot_campus_seat_lock','pop_pilot_campus_save','pop_pilot_campus_validate',
   'pop_pilot_campus_receipt_retain','pop_pilot_campus_receipt_immutable',
   'pop_pilot_campus_booking_retain','pop_pilot_campus_booking_immutable'))=7`;
+export {gate as campusMarker};
 const key=x=>typeof x==='string'&&/^[A-Za-z0-9_.:-]{1,160}$/.test(x);
 const check=ok=>{if(!ok)throw Error('unavailable school slot')};
 const stable=['revision','world_version','scene_rev','world_ms','motion_ms','economy_rev','identity_rev',

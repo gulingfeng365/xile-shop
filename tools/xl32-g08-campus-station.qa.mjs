@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {campusFixture,students} from './xl32-g08-academic-campus-fixture.mjs';
 import {reviewCampusOwner} from './xl32-g08-campus-shadow.mjs';
+import {verifyCampusEvidence} from './xl32-g08-campus-evidence.qa.mjs';
 import {createCampusStation} from '../development/society/world63-academic-service-campus-station.mjs';
 import {attachCampusDuty} from '../development/society/world63-academic-service-campus-duty.mjs';
 import {academicCatalog} from '../development/society/world63-academic-service-plan.mjs';
@@ -138,12 +139,13 @@ for(const row of selected)test('original shared owner checks in and records a le
  }
  assert.equal(view.phase,'complete');assert.equal(view.grantsJob,false);assert.equal(view.grantsLicense,false);
  assert.equal(view.paid,0);assert.equal(view.studentWork,100);
+ const evidence=await verifyCampusEvidence(f,workplaces,view);
  const stats=await one(`SELECT (SELECT count(*) FROM pop_pilot_scene_receipts WHERE op='advance-commute') walked,
   (SELECT count(*) FROM pop_pilot_duty_receipt WHERE kind='checkin') checkins,
   (SELECT count(*) FROM pop_pilot_duty_receipt WHERE kind='service') services,
   (SELECT count(*) FROM pop_pilot_campus_seat) seats`);
  assert.ok(stats.walked>0);assert.equal(stats.checkins,1);assert.equal(stats.services,1);assert.equal(stats.seats,1);
- console.log(JSON.stringify({native:!!native,stage:site.kind,room:site.room,teacherMetres:instructor.v.walked/24,
+ console.log(JSON.stringify({native:!!native,stage:site.kind,...evidence,room:site.room,teacherMetres:instructor.v.walked/24,
   doors:instructor.v.crossedDoors,pupilMetres:f.pupil.v.walked/24,minutes:site.minutes,...stats,
   graduated:view.graduated,score:view.eligibility?.score??null}));
 });

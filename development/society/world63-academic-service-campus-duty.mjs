@@ -57,7 +57,13 @@ export function attachCampusDuty({db,scope,slotId,map,workplaces,dutyOwner,readS
    p.checkInProofKey===receipts[0].proofKey&&p.seat===venue.student.id&&same(learner,student));
   const start=payrollStartFromD1Observation(a,receipts[0],{shiftId:p.shiftId,startMs:shift.shiftStart,endMs:shiftEnd});
   checked(start&&start.checkedInAt<=slot.startMs&&start.checkedInAt<=h.worldMs);
-  return {duty:{...d,shiftEnd},authority:p,learner,attendance};
+  // A later reviewer can rejoin the actual check-in, original service and
+  // learner arrival without access to route state, answers or the session.
+  // Keep these references only in the immutable opening. No schema change.
+  const origin={source:'campus-duty-v1',assignmentId:a.assignmentId,actorIndex:person.actorIndex,
+   checkIn:receipts[0].proofKey,studentArrival:learner.arrivalReceipt,underage:learner.age<18,
+   staff:{station:venue.staff.id,x:d.x,y:d.y},seat:{station:venue.student.id,x:learner.x,y:learner.y}};
+  return {duty:{...d,shiftEnd},authority:{...p,origin},learner,attendance};
  }
  const store=openCampusD1Store(db,scope,slotId,readScene);
  return Object.freeze({...createCampusService({map,workplaces,...store}),transcript:store.transcript});
