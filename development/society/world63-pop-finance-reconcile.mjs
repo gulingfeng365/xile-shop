@@ -16,7 +16,7 @@ const vouchers=Object.freeze({match:Object.freeze({account:accounts.normal,entri
  mismatch:Object.freeze({account:accounts.normal,entries:['opening-credit','sample-credit','sample-debit'],reportedClosing:97}),
  wrongOwner:Object.freeze({account:accounts.other,entries:[],reportedClosing:12}),
  duplicateLine:Object.freeze({account:accounts.normal,entries:['opening-credit','sample-credit','sample-credit','sample-debit'],reportedClosing:120})});
-const marker="(SELECT count(*) FROM finance_pilot_marker)=1 AND EXISTS(SELECT 1 FROM finance_pilot_marker WHERE realm=? AND mode='isolated-nonplayer-v1') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view','trigger') AND name NOT IN ('finance_pilot_marker','finance_pilot_head','_cf_METADATA') AND name NOT GLOB 'sqlite_*')";
+const marker="(SELECT count(*) FROM finance_pilot_marker)=1 AND EXISTS(SELECT 1 FROM finance_pilot_marker WHERE realm=? AND mode='isolated-nonplayer-v1') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view','trigger') AND NOT (type='table' AND (name IN ('finance_pilot_marker','finance_pilot_head') OR lower(name) IN ('_cf_metadata','_cf_kv') OR name GLOB 'sqlite_*')))";
 export const financeSchema="CREATE TABLE finance_pilot_marker(realm TEXT PRIMARY KEY,mode TEXT NOT NULL); CREATE TABLE finance_pilot_head(realm TEXT PRIMARY KEY REFERENCES finance_pilot_marker(realm),rev INTEGER NOT NULL CHECK(rev>=0),body TEXT NOT NULL CHECK(json_valid(body)));";
 const no=reason=>({ok:false,formal:false,reason});
 const at=(p,k)=>p.phase==='arrived'&&p.crossedDoors===2&&p.walked>0&&p.room===room&&p.position.every((v,i)=>v===spec[k][1][i]);
