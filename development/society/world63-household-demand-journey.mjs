@@ -29,8 +29,38 @@ function target(map,s,f,reason){
  }
  return assignment(map,s,f,reason==='school');
 }
+// Some actual storefronts have a 6-unit walkable strip: a 12-unit street
+// grid cannot always snap directly to the final feet. Use a surveyed turn
+// beside that facade. Both parts use the same original collision sweeps,
+// city boundaries and crossing checks. The turn never counts as a doorway.
+function streetRoute(map,city,from,to){
+ const a=from.point??from.door,b=to.point??to.door;
+ const path=(p,q)=>pilotScenePath(map,'street',city,p,q);
+ const direct=path(a,b);
+ if(direct)return direct;
+ const store=from.point?from:to;
+ if(!store.point)return null;
+ const tile=map.at(...store.point),lot=tile?.lots?.find(l=>l.plotId===store.id);
+ if(!lot||!['N','S','W','E'].includes(lot.facing))return null;
+ const axis=['N','S'].includes(lot.facing)?0:1;
+ const offset=(axis===0?lot.w:lot.footprint)/2+18;
+ if(!Number.isFinite(offset)||offset<=18||offset>420)return null;
+ const other=from.point?b:a,sign=other[axis]<store.point[axis]?-1:1;
+ for(const side of [sign,-sign]){
+  const corner=store.point.slice();corner[axis]+=side*offset;
+  if(map.at(...corner)!==tile)continue;
+  const edge=from.point?path(a,corner):path(corner,b);
+  if(!edge||Math.abs(edge.distance-offset)>1e-6)continue;
+  const road=from.point?path(corner,b):path(a,corner);
+  if(!road||road.distance+edge.distance>12000||road.pts.length+edge.pts.length>769)continue;
+  const [u,v]=from.point?[edge,road]:[road,edge];
+  return {room:'street',pts:u.pts.concat(v.pts.slice(1)),len:u.len.concat(v.len.slice(1).map(x=>x+u.distance)),
+   distance:u.distance+v.distance};
+ }
+ return null;
+}
 function route(map,city,from,at,to,end){
- return [pilotScenePath(map,from.room,city,at,exit),pilotScenePath(map,'street',city,from.door,to.door),
+ return [pilotScenePath(map,from.room,city,at,exit),streetRoute(map,city,from,to),
   pilotScenePath(map,to.room,city,exit,end)];
 }
 function begin(t,phase,city,segments,clock){
@@ -48,13 +78,17 @@ export function currentJourney(s,f,clock){
  check(t.binding===binding(f)&&t.localId===f.me.member.localId&&t.motion?.city===f.h.city&&
   natural(t.worldMs,0,clock.worldMs)&&natural(t.motionMs,0,clock.motionMs)&&natural(t.revision,0,clock.revision)&&
   same(t.motion.position,t.motion.position),'stale-journey');
+ if(!finished(t.phase)&&t.reason==='shopping'){
+  const actual=f.offers.find(o=>o.id===t.destination);
+  check(actual&&same(t.door,actual.door)&&same(t.point,actual.point??actual.door),'destination-changed');
+ }
  return t;
 }
 function depart(map,s,f,clock,last){
  const {h,me,home}=f,{role}=me;
- check(!last||finished(last.phase)&&last.day<f.today&&last.mealDay!==f.today&&
+ check(!last||finished(last.phase)&&!last.pendingMeal&&last.day<f.today&&last.mealDay!==f.today&&
    last.motion.room===home.room&&same(last.motion.position,me.point),'already-travelling-or-finished');
- check(!me.p.work&&role.activity!=='rest','not-available');
+ check(!me.p.work&&!me.p.incident&&!me.p.suspended&&role.activity!=='rest','not-available');
  const reason=['go-to-work','work'].includes(role.activity)?'work':
   ['go-to-school','class'].includes(role.activity)?'school':'shopping';
  const to=target(map,s,f,reason),destination=reason==='shopping'?counter:desk;
@@ -62,7 +96,7 @@ function depart(map,s,f,clock,last){
  check(others.length<16&&!others.some(q=>q.localId===me.member.localId||
   q.motion.room===home.room&&Math.hypot(q.motion.position[0]-me.point[0],q.motion.position[1]-me.point[1])<16.5),'occupied-start');
  const t={binding:binding(f),localId:me.member.localId,reason,day:f.today,destination:to.id,room:to.room,
-  door:to.door,homeDoor:home.door,origin:me.point,mealDay:last?.mealDay??null};
+  door:to.door,point:to.point??to.door,homeDoor:home.door,origin:me.point,mealDay:last?.mealDay??null};
  if(reason==='shopping')t.quote=priceOf(to);
  begin(t,reason==='shopping'?'shopping':'commuting',h.city,route(map,h.city,home,me.point,to,destination),clock);
  (s.householdTrips??={})[me.member.actor]=t;
@@ -90,7 +124,7 @@ function walk(map,s,t,clock,version){
 export function atApprovedCounter(t,f){
  check(t?.phase==='at-counter'&&same(t.motion.position,counter)&&t.motion.room===t.room,'not-at-counter');
  const offer=f.offers.find(o=>o.id===t.destination);
- check(offer&&same(offer.door,t.door)&&offer.room===t.room,'destination-changed');
+ check(offer&&same(offer.door,t.door)&&same(offer.point??offer.door,t.point)&&offer.room===t.room,'destination-changed');
  check(offer.open&&offer.stock>0,'sold-out-or-closed');
  check(JSON.stringify(priceOf(offer))===JSON.stringify(t.quote),'quote-changed');
  check(f.chosen===offer&&!f.me.p.work,'spending-not-approved');
@@ -103,7 +137,11 @@ export function moveHousehold({map,s,f,clock,version},operation){
  const t=currentJourney(s,f,clock);
  if(operation==='depart')return depart(map,s,f,clock,t);
  check(t&&same(t.homeDoor,f.home.door)&&same(t.origin,f.me.point)&&!f.me.p.work,'journey-unavailable');
- if(operation==='walk')walk(map,s,t,clock,version);
+ if(operation==='walk'){
+  const current=t.reason==='shopping'?f.offers.find(o=>o.id===t.destination):target(map,s,f,t.reason);
+  check(current&&same(current.door,t.door)&&same(current.point??current.door,t.point),'destination-changed');
+  walk(map,s,t,clock,version);
+ }
  else if(operation==='counter'){
   check(t.phase==='at-work'&&same(t.motion.position,desk)&&t.motion.room===t.room&&
    f.me.role.activity!=='work'&&f.me.account.wages.some(w=>w.version>t.arrivedVersion&&
@@ -119,7 +157,7 @@ export function moveHousehold({map,s,f,clock,version},operation){
    t.motion.room===t.room&&(!['at-work','at-school'].includes(t.phase)||
    !['work','class','go-to-work','go-to-school'].includes(f.me.role.activity)),'not-ready-to-return');
   const actual=t.reason==='shopping'?f.offers.find(o=>o.id===t.destination):target(map,s,f,t.reason);
-  check(actual&&actual.room===t.room&&same(t.door,actual.door),'destination-changed');
+  check(actual&&actual.room===t.room&&same(t.door,actual.door)&&same(actual.point??actual.door,t.point),'destination-changed');
   begin(t,'returning',f.h.city,route(map,f.h.city,actual,t.motion.position,f.home,f.me.point),clock);
  }else check(false,'invalid-operation');
  return t;

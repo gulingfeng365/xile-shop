@@ -7,6 +7,8 @@ import {identity,locate,npcSceneSample} from '../../site/city2d-routine.js';
 import {isWeekendAt} from '../../site/city2d-settlement-population.js';
 import {address} from '../../site/city2d-jobs.js';
 import {originY,width} from '../../site/city2d-region.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {blocker} from '../../site/city2d-geometry.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {shopDoorNotice} from '../../site/city2d-enterprise.js';
 import {byDoor} from '../../site/city2d-development.js';
@@ -104,7 +106,18 @@ export function mappedHouseholdHome(map,s,h,member,home){
  // A model sampled at rest is never presented as a formal current position.
  return [start.x,start.y];
 }
-export function householdOutlet(map,s,h,location,epoch,version){
+// A delivery-board approach within 86 is not an entrance. Recheck
+// the same-tile nearest-door interaction (<29) and walking rules.
+function entrance(map,tile,site,door,resolve){
+ const candidate=resolve?.(map,site.id),p=candidate?.point;
+ check(candidate?.id===site.id&&candidate.city===site.city&&sameXY(candidate.door,door)&&
+  Array.isArray(p)&&sameXY(p,p)&&map.at(...p)===tile&&!blocker('street',...p,map,true)&&
+  pedestrianRoadPlace(tile,...p)!=='road','no-verified-shop-entrance');
+ const distance=q=>Math.hypot(p[0]-q[0],p[1]-q[1]),d=distance(door);
+ check(d<29&&Object.entries(tile.stops).every(([id,q])=>id===site.id||distance(q)>d),'different-nearest-door');
+ return p.slice();
+}
+export function householdOutlet(map,s,h,location,epoch,version,workplaceDoorApproach){
  check(location?.city===h.city&&location.districtId===h.districtId,'outside-service-district');
  const base={...address(h.city,6),city:h.city},firmIndex=h.city*12+6;
  const site=location.door===base.id?base:byDoor.get(location.door);
@@ -123,25 +136,26 @@ export function householdOutlet(map,s,h,location,epoch,version){
  const unit=observeEnterpriseLabour(s,{scope:enterpriseReviewScope,door:site.id,epoch,version});
  const q=s.enterprises?.[site.id];
  check(unit.ok&&unit.license===1&&natural(q.stock),'unlicensed-food');
- return {...common,kind:'enterprise',stock:q.stock,open:unit.open,price:unit.price,priceRevision:unit.priceRevision};
+ const point=entrance(map,tile,site,door,workplaceDoorApproach);
+ return {...common,point,kind:'enterprise',stock:q.stock,open:unit.open,price:unit.price,priceRevision:unit.priceRevision};
 }
 
-export function familyFrame({map,s,actor,proof,version,clock,accounts},authority){
+export function familyFrame({map,s,actor,proof,version,clock,accounts,workplaceDoorApproach},authority){
  const {h,members,epoch,lifecycleRevision}=verifyHouseholdProof(proof,actor,version,clock.worldMs,authority);
  const home=residence(map,s,h),today=localDay(clock.worldMs);
  check(Array.isArray(proof.outlets)&&proof.outlets.length<=8,'invalid-outlets');
- const offers=proof.outlets.map(o=>householdOutlet(map,s,h,o,epoch,version));
+ const offers=proof.outlets.map(o=>householdOutlet(map,s,h,o,epoch,version,workplaceDoorApproach));
  const records=members.map((r,i)=>{
   const {m}=r,p=s.people[m.actor],a=accounts.get(m.actor),token=m.consent;
   check(p&&p.cid===m.cid&&p.generation===m.generation&&!p.deceased&&p.lifeStatus!=='deceased'&&
-    !p.incident&&!p.suspended&&natural(p.energy,0,100)&&natural(p.bag?.[6]??0),'identity-changed');
+    p.incident?.stage!=='dead'&&natural(p.energy,0,100)&&natural(p.bag?.[6]??0),'identity-changed');
   const other=housingAccess(p);
   check(m.actor===h.holder||!p.homeTitle&&(!other||other.until<=s.tick),'conflicting-residence');
   const point=mappedHouseholdHome(map,s,h,r,home),role=memberJob(s,r,p,clock.worldMs);
   check(a&&natural(a.deposit)&&natural(a.paidIncome)&&natural(a.spentToday)&&[0,1].includes(a.frozen),'financial-source-unavailable');
   const protectedFunds=token.protect+(m.actor===h.holder?home.renewalReserve:0);
   const wallet={currency:occupationCurrency,available:a.deposit,paidIncome:a.paidIncome,protected:protectedFunds,
-   limit:a.frozen||!token.allowOwnFood?0:Math.max(0,token.maxDailyFood-a.spentToday)};
+   limit:a.frozen||!token.allowOwnFood||r.c.age<proof.lifecycle.career.workingAge?0:Math.max(0,token.maxDailyFood-a.spentToday)};
   const meals=p.bag?.[6]??0,ate=s.householdTrips?.[m.actor]?.mealDay===today||a.purchasedToday;
   const needs={food:Number(!ate&&p.energy<85&&!meals),housing:Number(m.actor===h.holder&&home.renewalReserve>0),
    medical:Number((p.health??100)<100),transport:Number(role.commute),education:Number(role.enrolled&&p.tuitionDay!==today),

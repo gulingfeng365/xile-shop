@@ -77,12 +77,12 @@ function checkout({f,s,clock,actor},trip,request){
   {type:'enterprise',op:'buy',id:o.id,price:o.price,request};
  const delta=act(s,actor,command,null,{room:trip.motion.room,x:trip.motion.position[0],y:trip.motion.position[1]});
  check(delta===-o.price&&q.stock===stock-1&&natural(q.cash)&&natural(s.treasury)&&
-  q.cash-cash+s.treasury-treasury===-delta,'unbalanced-sale');
+  (q.cash-cash)+(s.treasury-treasury)===-delta,'unbalanced-sale');
  if(standard){
   check(p.bag[6]===f.me.meals+1&&p.energy===energy&&s.treasury===treasury,'unverified-goods');
   const event=recordSocietyReceipt(s,{actor,command,delta,worldMs:clock.worldMs});
   check(event?.kind==='item.purchased'&&event.data.amountMinor===-delta,'purchase-event-failed');
-  trip.phase='purchased';
+  trip.phase='purchased';trip.pendingMeal=true;
  }else{
   assertPnlBalanced(q);
   check(q.sales===sales+1&&p.energy===Math.min(100,energy+12)&&s.treasury-treasury===Math.floor(o.price/10),'unverified-service');
@@ -92,11 +92,11 @@ function checkout({f,s,clock,actor},trip,request){
  return {command,delta};
 }
 function consume({f,s,actor},trip,request){
- check(atApprovedHome(trip,f)&&trip.purchase&&trip.mealDay!==f.today&&f.me.meals>0,'no-returned-purchase');
+ check(atApprovedHome(trip,f)&&trip.purchase&&trip.pendingMeal===true&&trip.mealDay!==f.today&&f.me.meals>0,'no-returned-purchase');
  const command={type:'eat',request},p=f.me.p,energy=p.energy;
  const delta=act(s,actor,command);
  check(delta===0&&p.bag[6]===f.me.meals-1&&p.energy===Math.min(100,energy+35),'unbalanced-consumption');
- trip.mealDay=f.today;trip.phase='consumed';return {command,delta};
+ trip.mealDay=f.today;trip.pendingMeal=false;trip.phase='consumed';return {command,delta};
 }
 function snapshot({f,s,clock,version},nearby){
  const trip=currentJourney(s,f,clock);
@@ -109,7 +109,7 @@ function snapshot({f,s,clock,version},nearby){
   journey:journeyView(trip),scene:householdScene(trip,nearby)});
 }
 
-export function openHouseholdDemand({env,actor,readProof}={},authority){
+export function openHouseholdDemand({env,actor,readProof,workplaceDoorApproach}={},authority){
  check(authority===approvedHouseholdOwner&&isolated(env)&&key(actor)&&typeof readProof==='function','isolated-owner-required');
  const db=env.XILE_DB;
  let map;
@@ -126,7 +126,7 @@ export function openHouseholdDemand({env,actor,readProof}={},authority){
   if(s.now!==clock.worldMs)advance(s,clock.worldMs);
   map??=expand(region(simulate(0)),0,()=>{});
   map.syncFronts(s.firms);map.syncSites(s.development??{});map.syncWorks(s.works??{});
-  const f=familyFrame({map,s,actor,proof,version,clock,accounts},authority);
+  const f=familyFrame({map,s,actor,proof,version,clock,accounts,workplaceDoorApproach},authority);
   return {map,s,f,actor,clock,version,previous,accounts,input,proof};
  }
  async function confirm(ctx){

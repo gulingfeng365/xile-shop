@@ -10,6 +10,9 @@ import {processWorld} from './worker.mjs';
 import {newBlankPlayer} from './player-shape.mjs';
 import {create} from './model.mjs';
 import {presence} from './presence.mjs';
+import {apartment} from '../../site/city2d-atlas.js';
+import {homeQuote} from './home-market.mjs';
+import {developmentEntrance} from '../../site/city2d-development.js';
 import {jobAt,address,shiftMs} from '../../site/city2d-jobs.js';
 import {dualPhaseV1} from './world-clock-contract.mjs';
 import {occupationCapacityPlan,populationGroup,occupationScope} from './world63-occupation-roster.mjs';
@@ -18,9 +21,9 @@ import {careerScope} from './world63-career-mobility.mjs';
 import {signedRoster} from './world63-household-demand-family.mjs';
 import {householdDemandScope} from './world63-household-demand-plan.mjs';
 
-const city=22,districtId='YD-JH-01-D01',unit=660,firm=city*12+6,epoch='synthetic.household.trial.1';
+const epoch='synthetic.household.trial.1';
 const schedule={shifts:[{startMinute:540,durationMinutes:240}],group:0,calendar:{commuteMinutes:60}};
-function lifecycle(world,members,employed){
+function lifecycle(world,members,employed,city,districtId,firm){
  const g=populationGroup(occupationCapacityPlan(),city,districtId);
  const statuses=['unemployed','minor','retired','unemployed'];
  const cohorts=members.map((m,i)=>({id:'group-'+i,count:1,revision:1,city,districtId,status:statuses[i],
@@ -56,7 +59,9 @@ export function confirmMembers(h){
   confirmed:true,allowDemand:true,shareIncome:true,allowOwnFood:m.actor===h.holder,
   protect:3,maxDailyFood:30,until:8*86400000};
 }
-export async function householdTrial({employed=true,deposit=66}={}){
+export async function householdTrial({employed=true,deposit=66,market=false}={}){
+ const unit=market?176:660,a=apartment(unit),city=a.city,firm=city*12+6;
+ const districtId=market?'YD-XL-06-D01':'YD-JH-01-D01';
  const dir=mkdtempSync(join(tmpdir(),'xile-household-')),file=join(dir,'isolated.sqlite');
  const clock={protocol:dualPhaseV1,rate:1.5,paused:false,worldMs:0,motionMs:43200000,revision:1};
  const connect=()=>({...sandbox(file),SOCIETY_WORLD_EVENTS:'isolated',SOCIETY_HOME_MARKET:'isolated',
@@ -70,7 +75,7 @@ export async function householdTrial({employed=true,deposit=66}={}){
   for(const [i,slot] of [1,0,2,3].entries()){
    const {id:actor}=await guest(env.db,i?100:deposit),cid='synthetic.household.'+i;
    s.people[actor]={...newBlankPlayer(),cid,generation:1};
-   members.push({actor,cid,generation:1,localId:'local-14242-11921-'+slot,membershipRevision:1,
+   members.push({actor,cid,generation:1,localId:'local-'+a.i+'-'+a.j+'-'+slot,membershipRevision:1,
     ...(i===1?{school:{schoolId:city*12+5,...schedule}}:{})});
   }
   const actor=members[0].actor;
@@ -78,10 +83,10 @@ export async function householdTrial({employed=true,deposit=66}={}){
    .bind('',epoch,'synthetic-household-fixture',0,1,clock.worldMs),...writeState(env.XILE_DB,s,1)]);
   const read=()=>readState(env.XILE_DB);
   const run=(command,id=actor)=>processWorld(env,id,command);
-  await run({type:'homeMarket',op:'rent',unit,revision:0,price:54,request:'lease'});
+  await run({type:'homeMarket',op:'rent',unit,revision:0,price:homeQuote(unit,new Map()).rent,request:'lease'});
   if(employed)await run({type:'apply',firm,role:0,request:'job'});
   const {state:world}=await read();
-  const pop=lifecycle(world,members,employed);
+  const pop=lifecycle(world,members,employed,city,districtId,firm);
   for(const [i,m] of members.entries())m.membershipRevision=pop.metadata[i].membershipRevision;
   const h={id:'synthetic.home',revision:1,city,districtId,unit,holder:actor,
    home:world.people[actor].lease.home,homeRevision:1,capacity:4,residenceVerified:true,members};
@@ -100,7 +105,7 @@ export async function householdTrial({employed=true,deposit=66}={}){
 export async function nativeShift(t,owner,afterDuty=()=>{}){
  const v=await owner.view(),j=v.journey;
  assert.equal(j?.phase,'at-work');
- assert.equal(j.room,address(city,6).id+':1');
+ assert.equal(j.room,address(t.h.city,6).id+':1');
  assert.equal(j.x,420);assert.equal(j.y,250);
  const scheduled=v.roles[0].shiftStart;
  assert.ok(t.clock.worldMs<=scheduled);
@@ -137,4 +142,34 @@ export async function travel(t,owner,operation){
   v=await action(owner,'walk',v);
  }
  return v;
+}
+
+// Use a real listed vacant parcel and the existing construction, supplier,
+// carrier, merchant licence and enterprise approval commands. The merchant is
+// a separate synthetic counterparty. Only the customer route is under test.
+export async function stockFoodEnterprise(t){
+ assert.equal(t.h.city,5);
+ const {id:merchant}=await guest(t.env.db,600),id='road-1046367802';
+ const outside=developmentEntrance(id),inside={room:id+':1',x:420,y:250};
+ let seq=0;
+ async function command(at,a){
+  await presence(t.env.XILE_DB,merchant,at,Date.now(),t.clock.worldMs);
+  const reply=await t.run({...a,id,request:'supply.'+(seq++)},merchant);
+  await presence(t.env.XILE_DB,merchant,{leave:true});return reply;
+ }
+ const shop=(op,price)=>command(inside,{type:'enterprise',op,price});
+ await command(outside,{type:'develop',kind:1});
+ const site=(await t.read()).state.development[id];
+ assert.equal(site.phase,'building');
+ t.elapse(site.until-t.clock.worldMs);
+ await shop('register');await shop('order');
+ const store=async()=>(await t.read()).state.enterprises[id];
+ const supply=await store();
+ assert.equal(supply.stock,0);assert.equal(supply.cash,72);
+ assert.ok(supply.delivery.due>t.clock.worldMs);
+ t.elapse(Math.ceil((supply.delivery.due-t.clock.worldMs)/3)*3);
+ await shop('open');
+ const q=await store();assert.equal(q.stock,6);assert.equal(q.open,true);
+ t.proof.outlets=[{door:id,city:t.h.city,districtId:t.h.districtId}];
+ return {id,store,shop};
 }
