@@ -1,4 +1,5 @@
 import {gateQaManufacturingWrite} from './world63-qa-manufacturing-write-gate.mjs';
+import {formalManufacturingPresenceEntry,captureManufacturingPresence} from './world63-manufacturing-presence.mjs';
 import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
 import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot-entry.mjs';
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
@@ -128,6 +129,8 @@ export function world63OwnerEntry(files){
    try{
     const user=await authorizeWorld63(request,env);
     if(typeof user!=='string')return user;
+    const manufacturingCommand=isApi?await request.clone().json().catch(()=>null):null;
+    const manufacturingPresence=await captureManufacturingPresence((sql,...args)=>env.XILE_DB.prepare(sql).bind(...args),user,manufacturingCommand,true);
     const unavailableWrite=await requireInitialized(env,user);
     if(unavailableWrite)return unavailableWrite;
     // Transform path only, retain original Origin, Cookie, body and method.
@@ -139,7 +142,7 @@ export function world63OwnerEntry(files){
      // Forward only the existing server-owned approval. The internal resolver still checks the exact actor and scope.
      WORLD63_FORMAL_ENCOUNTER_ACTIVE:env.WORLD63_FORMAL_ENCOUNTER_ACTIVE,
      WORLD63_FORMAL_ENCOUNTER_SCOPE:env.WORLD63_FORMAL_ENCOUNTER_SCOPE,
-     WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[existingWorld63]:true
+     WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[formalManufacturingPresenceEntry]:manufacturingPresence,[existingWorld63]:true
     })
    }catch{return unavailable()}
   }
