@@ -82,9 +82,9 @@ export function openNationalD1(db,config,p){
   const counts=await db.prepare('SELECT j.key k,sum(j.value) n FROM nb_district d,json_each(json_extract(d.summary,\'$.counts\')) j GROUP BY j.key').all();
   const c=Object.fromEntries(counts.results.map(x=>[x.k,x.n]));
   if(keys.some(k=>!nat(c[k]))||keys.reduce((n,k)=>n+c[k],0)!==row.population)throw Error('national-census-mismatch');
-  const eduRows=await db.prepare("SELECT j.key k,sum(j.value) n FROM nb_district d,json_each(json_extract(d.summary,'$.education.counts')) j GROUP BY j.key").all();
-  const coverage=await db.prepare("SELECT count(*) n FROM nb_district WHERE json_extract(summary,'$.education.policy')=?").bind(nationalEducationPolicy).first();
-  const education={policy:nationalEducationPolicy,coverageDistricts:coverage.n,totalDistricts:296,complete:coverage.n===296,counts:coverage.n?Object.fromEntries(eduRows.results.map(r=>[r.k,r.n])):null,assumptions:educationAssumptions,formalCredentialsCreated:0};
+  const eduRows=await db.prepare("SELECT j.key k,sum(j.value) n FROM nb_district d,json_each(json_extract(d.summary,'$.education.counts')) j WHERE d.year=? AND json_extract(d.summary,'$.education.policy')=? GROUP BY j.key").bind(h.year,nationalEducationPolicy).all();
+  const coverage=await db.prepare("SELECT count(*) n FROM nb_district WHERE year=? AND json_extract(summary,'$.education.policy')=?").bind(h.year,nationalEducationPolicy).first();
+  const education={policy:nationalEducationPolicy,year:h.year,coverageDistricts:coverage.n,totalDistricts:296,complete:coverage.n===296,counts:coverage.n?Object.fromEntries(eduRows.results.map(r=>[r.k,r.n])):null,assumptions:educationAssumptions,formalCredentialsCreated:0};
   const after=await head();if(after?.revision!==h.revision)throw Error('snapshot-changed');
   return {ok:true,synthetic:true,formal:false,revision:h.revision,year:h.year,worldMs:h.year*yearMs,completedDistricts:h.cursor,totalDistricts:296,population:row.population,cohorts:row.cohorts,counts:c,education,complete:h.cursor===296,formalWorkersChanged:0,paid:0};
  };
