@@ -41,8 +41,9 @@ function validQuery(url){
 }
 function presenceAllowed(b){
  if(exact(b,['leave']))return b.leave===true;
- if(!fields(b,['room','x','y','vehicle','driving','directing','emote','item','playing']))return false;
+ if(!fields(b,['room','x','y','vehicle','driving','directing','parkingDriving','emote','item','playing']))return false;
  return ordinary(b.room)&&nat(b.x)&&nat(b.y)&&b.vehicle===false&&b.driving===false&&b.directing===false&&
+  (b.parkingDriving===undefined||b.parkingDriving===false)&&
   (b.item===undefined||b.item==='')&&(b.playing===undefined||b.playing===false)&&
   (b.emote===undefined||b.emote===null||typeof b.emote==='string'&&b.emote.length<=64)
 }
