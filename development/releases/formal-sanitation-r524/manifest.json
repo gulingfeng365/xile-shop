@@ -1,0 +1,84 @@
+{
+  "sourceBase": "535451aa7b2f071bae61fc05e5657b200d115150",
+  "live": "19f573387d4ce578cc73886367fb01795f42edf2dba7e43fab6348afb685ed65",
+  "base": "145203bcf2d1d352756e4dc98daafed42e2056f4fd4e84682a0d234fe2d4643b",
+  "main": "bc16017c9b968c5301d0c8d147a26a369db0c90d8b1fa0cf26a084ae4bbb8a73",
+  "stats": {
+    "/city2d-society.js": {
+      "old": "cb6a55a62c0a5bf35e2073426823aa531e6b8fa81141f7b7618e085c7c4507eb",
+      "new": "708843bd5a668a59b230295f59cefe7d8a6ea88b8a1af9f7c99dc302cf3010e9"
+    },
+    "/city2d.js": {
+      "old": "81ef986c2cbe0c3d36442e456937ec2b9a0f7f7ce33ddbf673b57913ae08e54c",
+      "new": "f8f5b4f0a10167e2ed6e987625be386839c20ff48d2b9ece38e3477c97c17e4f"
+    },
+    "/open-world.html": {
+      "old": "088af1061a0ecfa2a7c01a33568e6fe8788fb1d58e6f6ced30067cddcbef1a74",
+      "new": "389050805434e8386d7e5713c9a7e56a181dc66bccd353c99d6c5e692c6ee61e"
+    }
+  },
+  "edits": [
+    [
+      3911137,
+      58339,
+      58679
+    ],
+    [
+      2977338,
+      268955,
+      268967
+    ],
+    [
+      2406770,
+      8701,
+      8713
+    ],
+    [
+      2149185,
+      39,
+      144
+    ],
+    [
+      2149089,
+      79,
+      108
+    ],
+    [
+      2146868,
+      28,
+      138
+    ],
+    [
+      2146182,
+      67,
+      155
+    ],
+    [
+      2131972,
+      40,
+      100
+    ],
+    [
+      2131571,
+      131,
+      656
+    ],
+    [
+      2120790,
+      28,
+      5822
+    ]
+  ],
+  "modules": [
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-pilot-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "pop-service-pilot-runtime.mjs",
+    "worker.js"
+  ],
+  "test": "Prior native SQLite test6/6, source combined model syntax exit0. Hypothetical R524 clinic→sanitation simulation only; exact current deployed prerequisite required.",
+  "requires": "Actual formal clinic #668 release first"
+}
