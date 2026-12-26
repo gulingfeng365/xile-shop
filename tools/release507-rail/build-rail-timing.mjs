@@ -46,7 +46,11 @@ for(const name of existing){
  if(typeof before!=='string'||norm(before)!==norm(rawBase))throw Error('source drift '+name);
  let next=readFileSync(resolve(sourceDir,name),'utf8');
  const urls=new Map([...before.matchAll(/(city2d(?:-[a-z0-9]+)*\.(?:js|mjs|css))\?v=[\w.-]+/g)].map(m=>[m[1],m[0]]));
- for(const [dep,v] of urls){if(next.includes(v))throw Error('already rotated');next=next.replaceAll(dep,v)}
+ for(const [dep,v] of urls){
+  const re=new RegExp('(?<![\\w-])'+dep.replace(/[.]/g,'\\.')+'(?:\\?v=[\\w.-]+)?(?=["\\\'])','g');
+  next=next.replace(re,()=>v);
+ }
+ if(norm(next)!==norm(readFileSync(resolve(sourceDir,name),'utf8'))||/\?v=[^"'\s]+\?v=/.test(next))throw Error('import normalization or duplicate cache query');
  texts.set(k,next);
 }
 texts.set(newKey,railTimeSource);
