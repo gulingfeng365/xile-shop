@@ -1,0 +1,13 @@
+{
+  "baseline": "7dbc6ead21101167d01a7884aeae8ea0920d82eab37a3c991bd57916c825d18f",
+  "candidate": "9f76d232de9802b5930930471f0d47d819643381d20fd6f1bbe8693942e8a5e3",
+  "oldAssets": 204,
+  "assets": 204,
+  "changed": {
+    "/city2d-online.js": "dcedc7dae1c338cc232a9dfea7fec91757dfa7889a34d0e2a28e3e851bdf33f9",
+    "/city2d.js": "8bef34d37b506ad0e6e27e536e8c3d424ce85d4abc6de923adf50be94f66b540",
+    "/open-world.html": "36a17cbc3b988b16623bb1f864957ca948f9c8432b9c7c178220ed932f69db91"
+  },
+  "deltaCount": 3,
+  "serverChanged": false
+}
