@@ -62,7 +62,7 @@ export function cabAction(s,p,a,check,spot,clock){
   return [-fare,mode+'已出发，车费 '+fare];
  }
  check(a.op==='arrive'&&q.state==='riding'&&now>=q.plan.until,'尚未到站');
- p.cabArrival={id:q.id,generation,to:q.to,point:cabLegs[1-q.index].point};
+ p.cabArrival={id:q.id,generation,motionMs:now,to:q.to,point:cabLegs[1-q.index].point};
  delete p.cabJourney;
  return [0,'已到站 '+q.to];
 }

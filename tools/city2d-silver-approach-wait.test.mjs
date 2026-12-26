@@ -60,9 +60,9 @@ test('the inspected old-stop modal alone does not deadlock admission; other dial
   rides:{contains:node=>node===control}};
  let live=true,clockPaused=false;
  const mock={world63OwnerPlay:true,world:{},x:7843370,y:8347130,mapEntryPainted:true,
-  document:{hidden:false},performance:{now:()=>0},growth:{open:false},modal:stopModal,worksDialog:{open:false},talk:{open:false},
+  privateMotionView:null,custodyHoldsMovement:()=>false,document:{hidden:false},performance:{now:()=>0},growth:{open:false},modal:stopModal,worksDialog:{open:false},talk:{open:false},
   $:id=>panels[id]??{},near:()=> 'bus',indoor:()=>false,inDetention:()=>false,path:[],
-  society:{visualReturnScope:()=> 'fixture',live:()=>live,roadClockPaused:()=>clockPaused,tradeSnapshot:()=>({me:{}})},
+  society:{sceneTime:()=>0,visualReturnScope:()=> 'fixture',live:()=>live,roadClockPaused:()=>clockPaused,tradeSnapshot:()=>({me:{}})},
   car:null,cab:null,cycleRide:null,passage:null,bridgeRide:null,silverRide:null,coastRide:null,busWait:null,autoTrip:null};
  const route=runInNewContext(pause,mock);
  assert.equal(route(),true,'Global movement still pauses while this dialog is open');

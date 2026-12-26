@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trainPosition} from '../site/city2d-alignment.js';
-import {railProfile,railAxes,connections,stationing} from '../site/city2d-hubs.js';
+import {railProfile,railAxes,connections,stationing,terminals} from '../site/city2d-hubs.js';
 import {roadCenter} from '../site/city2d-streets.js';
 import {groundPitch,screenLift} from '../site/city2d-projection.js';
 import {consist,deckHeight,beamDepth,projectedHeight,railDeck,followTrain} from '../site/city2d-terminal.js';
@@ -12,7 +12,7 @@ import {simulate,region,column,row,width,originY} from '../site/city2d-region.js
 test('Eight coaches, consistent gauge and enough time to finish before a return service',()=>{
  assert.equal(kilometres(consist.cars*consist.pitch),.2);
  assert.ok(Math.abs(consist.gauge/24-1.435)<1e-10);
- assert.equal(railAxes.length,10);
+ assert.equal(railAxes.length,national&&terminals.filter(t=>t.mode==='高铁').length===25?27:10);
  assert.ok(deckHeight-beamDepth>=6*24);
  for(const axis of railAxes){
   const t=connections.find(q=>q.name===axis.name&&q.mode==='高铁');

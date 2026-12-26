@@ -185,7 +185,14 @@ test('street action agrees with the actual bus doorway and selected queue',()=>{
 import {installation,instruction} from '../site/city2d-junction.js';
 import {createRoadClearance,ordinaryApproachGuard,junctionTraffic,flows} from '../site/city2d-traffic.js';
 import {createTransitPriority,createAmbientMotion} from '../site/city2d-ambient-motion.js';
-for(const [index,cycle,scenario] of [[1,0,'pedestrian queue'],[1,1,'northwest return queue'],[1,10,'initial curb dwell'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']])
+const campusCycles=Number(process.env.XL32_CAMPUS_CYCLES??0);
+const firstCycle=Number(process.env.XL32_FIRST_CYCLE??1);
+assert.ok(Number.isSafeInteger(campusCycles)&&campusCycles>=0&&campusCycles<=1000);
+assert.ok(Number.isSafeInteger(firstCycle)&&firstCycle>=1);
+const samples=campusCycles?Array.from({length:campusCycles},(_,i)=>[0,1].map(index=>
+ [index,i+firstCycle,'extended cycle '+(i+firstCycle)])).flat():
+ [[1,0,'pedestrian queue'],[1,1,'northwest return queue'],[1,10,'initial curb dwell'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']];
+for(const [index,cycle,scenario] of samples)
 test(spec.stops[index].name+' keeps the door and departure clear during '+scenario,()=>{
  const {footX:x,footY:y}=route.stations[index];
  const api=regionalCityBuses({specs:[spec]});
@@ -205,7 +212,7 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
   js.slice(js.indexOf('function reserveCampusBerths('),js.indexOf('function localRoadBody('))+
   'return {reserveCampusBerths,resumeGround:resumeAmbientGround}')(world,spec,api,clearDriveHull,sweptDriveGround);
  const moving=new Set();
- let doors=0,braked=false,resumed=false;
+ let doors=0,braked=null,resumed=false;
  for(let elapsed=0;elapsed<=135000;elapsed+=80){
   const time=phase-120000+elapsed,rules=new Map();
   for(const tile of tiles){
@@ -222,8 +229,8 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
   if(index&&cycle){
    assert.equal(berths[0].arriving,elapsed>=96000&&elapsed<129000);
    const bus=buses.find(v=>v.route===spec.key);
-   if(bus&&elapsed>=(cycle===10?120000:114000)&&elapsed<129000)for(const v of traffic){
-    if(v.route!==spec.key)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(bus)),v.route);
+   if(bus&&elapsed>=(!campusCycles&&cycle===10?120000:114000)&&elapsed<129000)for(const v of traffic){
+    if(v.route!==spec.key)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(bus)),v.route+' '+elapsed);
    }
   }
   if(!index){
@@ -231,12 +238,12 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
    const actual=buses.find(v=>v.route===spec.key);
    for(const v of traffic){
     if(v.route===spec.key)continue;
-    if(cycle===2&&v.route==='h11592/9632/-1'&&elapsed>130000){
-     if(v.brake)braked=true;
-     if(braked&&!v.brake&&v.x<x-30)resumed=true;
+    if(cycle===2&&v.axis===0&&v.d===-1&&Math.abs(v.y-y-40)<18&&elapsed>130000){
+     if(v.brake&&v.x>=x-35&&v.x<x+120)braked??=v.route;
+     if(braked===v.route&&!v.brake&&v.x<x-30)resumed=true;
     }
     if(visible(v)&&v.axis===0&&v.d===-1&&!v.stopped&&Math.abs(v.y-y-40)<18)moving.add(v.route);
-    if(actual&&elapsed>=114000&&elapsed<(cycle===2?135000:132000))assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
+    if(actual&&elapsed>=114000&&elapsed<(campusCycles||cycle===2?135000:132000))assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
    }
   }
   const shown=buses.find(v=>v.route===spec.key&&v.atStop===spec.stops[index].name);

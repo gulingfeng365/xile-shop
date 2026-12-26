@@ -1,0 +1,86 @@
+--- a/site/city2d-hubs.js
++++ b/site/city2d-hubs.js
+@@ -1,8 +1,11 @@
++import {proposedStations} from './city2d-rail-stations.js';
++import {extendRailNetwork} from './city2d-rail-spines.js';
++import {surveyedCuts} from './city2d-rail-survey.js';
+ import {placeBlock} from './city2d-grid.js';
+ import {covered as localCuts} from './city2d-rail-cover.js';
+ import {covered as nationalCuts} from './city2d-national-cover.js';
+ import {national as wide} from './city2d-grid.js';
+-const covered=wide?nationalCuts:localCuts;
++const covered=wide?{...nationalCuts,...surveyedCuts}:localCuts;
+ import {makeAlignment} from './city2d-alignment.js';
+ import {rail,express,metro2Stops} from './city2d-corridors.js';
+ import {roadCenter} from './city2d-streets.js';
+@@ -27,6 +30,7 @@
+ if(national)for(const q of expansion.slice(7)){
+  if(airCities.has(q.city))terminals.push({name:q.name.slice(0,-1)+'机场',city:q.city,i:q.left+35,j:q.top+61,slot:1,mode:'航空'})
+ }
++if(national)terminals.push(...proposedStations);
+ const byBlock=new Map(terminals.map(t=>[t.i+','+t.j,t]));
+ export const terminalAt=(i,j)=>byBlock.get(i+','+j);
+ const metro=new Map(wards.map(w=>[w.i+','+w.j,w]));
+@@ -45,6 +49,7 @@
+  // Through services follow each city's employment and residential axes.
+  // Ward numbers run west to east in rows of six; transfers are physical.
+  if(city>=10){
++  if(rail)connect(towns[city]+'高铁接驳线',[rail.name,hubs[city]]);
+   if(airport)connect(towns[city]+'机场线',[airport.name,hubs[city]]);
+   connect(towns[city]+'中心线',[local[13].name,hubs[city],local[15].name]);
+   continue
+@@ -87,6 +92,7 @@
+   line.seconds=Math.ceil((600+line.km*3600/720)/50)
+  }
+ }
++if(national)extendRailNetwork(connections,terminalFor);
+ // The timetable and renderer both consume cumulative running distance.
+ export const railAxes=connections.filter(t=>t.mode==='高铁').map(line=>{
+  const [a,b]=line.path.map(name=>terminals.find(t=>t.name===name));
+--- a/site/city2d-alignment.js
++++ b/site/city2d-alignment.js
+@@ -2,6 +2,7 @@
+ // measured to the right of each station chord at equal longitudinal steps.
+ // Structures are chainage ranges in km, measured on the curve, not the chord.
+ // These are local route designs, independent of the proposed national atlas.
++import {extensionPlan} from './city2d-rail-extension.js';
+ import {nationalStructures} from './city2d-rail-structures.js';
+ import {national,pixelsPerKm as km} from './city2d-grid.js';
+
+@@ -41,7 +42,7 @@
+ }
+
+ export function makeAlignment(name,from,x,y,endX,endY){
+- const [controls,structures]=plans[name],lateral=spline(controls);
++ const [controls,structures]=plans[name]??(national?extensionPlan(name):null),lateral=spline(controls);
+  const chord=Math.hypot(endX-x,endY-y),ux=(endX-x)/chord,uy=(endY-y)/chord;
+  // ~10 m chords. Endpoints are exact; both directions share one arc table.
+  const n=Math.ceil(chord/240),step=chord/n;
+--- a/tools/build-city2d-worker.py
++++ b/tools/build-city2d-worker.py
+@@ -36,7 +36,7 @@
+
+ site = Path(__file__).resolve().parents[1] / 'site'
+ assets = {}
+-for name in ('city2d-bus-berth.js','city2d-rail-spines.js','city2d-rail-structures.js','city2d-rail-express-panel.js','city2d-rail-express.js','city2d-cab-resume.js','city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
++for name in ('city2d-rail-extension.js','city2d-rail-stations.js','city2d-rail-survey.js','city2d-bus-berth.js','city2d-rail-spines.js','city2d-rail-structures.js','city2d-rail-express-panel.js','city2d-rail-express.js','city2d-cab-resume.js','city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
+              'city2d-home-interior.js','city2d-build-model.js','city2d-build-access.js','city2d-build-art.js','city2d-build-draft.js','city2d-build-editor.js','city2d-build.css',
+              'city2d-aim-gesture.js','city2d-aim-practice.js','city2d-apricot-lines.js','city2d-apricot-network.js',
+              'city2d-apricot-previous.js','city2d-apricot-transfer.js','city2d-crosstown.js','city2d-drive-practice.js',
+--- a/tools/city2d-route-survey.mjs
++++ b/tools/city2d-route-survey.mjs
+@@ -8,7 +8,7 @@
+
+ const worlds=[0,12].map(year=>expand(region(simulate(0)),year,()=>{}));
+ const routes={};
+-for(const r of railAxes){
++for(const r of railAxes.filter(r=>r.name.startsWith('G2'))){
+  const seen=new Set(),cuts=[[0,180*24],[r.length-180*24,r.length]];
+  let homes=0;
+  for(let s=0;s<r.length+480;s+=480){
+@@ -40,4 +40,4 @@
+  console.log(r.name,homes,'surface',(open/km).toFixed(2),'of',(r.length/km).toFixed(2),'km',Math.round(100*open/r.length)+'%',runs.length,'runs','longest',(Math.max(0,...runs)/km).toFixed(2));
+  routes[r.name]=tunnels
+ }
+-if(process.argv[2])writeFileSync(process.argv[2],'// Generated by tools/city2d-route-survey.mjs. Chainage in map units.\nexport const covered={\n'+Object.entries(routes).map(([k,v])=>' '+k+':'+JSON.stringify(v)).join(',\n')+'\n};\n')
++if(process.argv[2])writeFileSync(process.argv[2],'// Generated by tools/city2d-route-survey.mjs. Chainage in map units.\nexport const surveyedCuts={\n'+Object.entries(routes).map(([k,v])=>' '+k+':'+JSON.stringify(v)).join(',\n')+'\n};\n')

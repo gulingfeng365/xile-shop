@@ -1,6 +1,9 @@
 import {guest,sandbox} from '../development/society/preview.mjs';
 import {act,create} from '../development/society/model.mjs';
 import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs';
+import {terminals} from '../site/city2d-hubs.js';
+import {blockKey} from '../site/city2d-grid.js';
+import {metro2Gate} from '../site/city2d-corridors.js';
 import {cabLegs} from '../site/city2d-cab-route.js';
 export async function fixture(deposit=30){
  const {db,XILE_DB}=sandbox();
@@ -21,13 +24,18 @@ export async function fixture(deposit=30){
  const env={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',
   XL32_CAB:'isolated-v1',XILE_DB,WORLD_CLOCK:{fetch:()=>Response.json(clock)}};
  const app=world63OwnerEntry({});
+ function gate(name,i=0){
+  const {i:x,j:y}=terminals.find(q=>q.name===name&&q.mode==='高铁');
+  db.prepare('UPDATE society_presence SET room=?,x=?,y=?,seen=? WHERE actor=?')
+   .run('metro-'+blockKey(x,y)+':1',metro2Gate.x,metro2Gate.y,Date.now(),users[i].id);
+ }
  const req=async(body,i=0)=>{
   const res=await app.fetch(new Request('https://example.invalid/api/world/world63/society',{method:body?'POST':'GET',headers:{
    Origin:'https://example.invalid','X-Xile-Map-Mode':'national-63','Content-Type':'application/json',Cookie:'__Host-xile_session='+users[i].token
   },...(body?{body:JSON.stringify(body)}:{})}),env);
   const {me,account,error,replay,xl32CabAvailable}=await res.json();
-  return {xl32CabAvailable,status:res.status,error,replay,balance:account?.deposit,journey:me?.cabJourney,receipt:me?.cabReceipt,arrival:me?.cabArrival,now:clock.motionMs};
+  return {me,xl32CabAvailable,status:res.status,error,replay,balance:account?.deposit,journey:me?.cabJourney,receipt:me?.cabReceipt,arrival:me?.cabArrival,now:clock.motionMs};
  };
- return {db,req,clock,place,env};
+ return {db,req,clock,place,gate,env};
 }
 export const command=(op,fields={})=>({type:'xl32Cab',op,generation:2,request:crypto.randomUUID(),...fields});

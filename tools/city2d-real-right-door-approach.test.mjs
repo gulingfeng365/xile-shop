@@ -16,7 +16,7 @@ test('a walking passenger can reach both real Apricot 6 and University right doo
  const fixtures=[
   [apricotBus,apricotBusAt,0,'杏花信用社',[7898820,8364445]],
   [apricotBus,apricotBusAt,1,'杏花托儿所',[7895460,8367325]],
-  [silverRightBus,silverRightRunAt,1,'桂香里',[7844220,8347165]]
+  [silverRightBus,silverRightRunAt,1,'桂香里',[7844220,8347161]]
  ];
  const routes=new Map();
  for(const [spec,sample,i,entrance,expected] of fixtures){
@@ -24,7 +24,7 @@ test('a walking passenger can reach both real Apricot 6 and University right doo
   const route=routes.get(spec);assert.ok(route);
   const t=i?9000+route.legs[0].travel+1:1,bus=sample(t,route),door=streetBusAccess(bus);
   assert.equal(bus.atStop,route.stations[i].name);assert.equal(door.side,1);
-  assert.equal(Math.hypot(door.curbX-door.thresholdX,door.curbY-door.thresholdY),5);
+  assert.equal(Math.hypot(door.curbX-door.thresholdX,door.curbY-door.thresholdY),spec===silverRightBus?13:5);
   const own={...roadVehicleFootprint(bus),kind:'bus',level:'surface',route:bus.route};
   const p=streetBusStandingPoint(bus);
   assert.deepEqual([p.x,p.y],expected);
@@ -37,7 +37,7 @@ test('a walking passenger can reach both real Apricot 6 and University right doo
   const routeToStop=walkingConnectionDistance({x:start[0],y:start[1]},p,{width:world.w,walkable:(x,y)=>walkable(x,y)&&outside(x,y)});
   assert.ok(Number.isFinite(routeToStop)&&routeToStop>4,entrance+' physical approach');
   assert.equal(pedestrianRoadPlace(world.at(p.x,p.y),p.x,p.y),null);
-  assert.equal(pedestrianVehicleBlocked([own],p.x,p.y,door.curbX,door.curbY),true,'the old exact marker cannot be approached on foot while the bus is there');
+  assert.equal(pedestrianVehicleBlocked([own],p.x,p.y,door.curbX,door.curbY),spec!==silverRightBus,'only the five-unit curb marker is blocked');
   assert.equal(visibleStreetBusBoarding(bus,bus,p.x,p.y,{walkable,bodies:[own]}),true,'right aperture reachable');
   const fault={...own,kind:'car',route:'unrelated',x:door.thresholdX,y:door.thresholdY,halfWidth:3,halfLength:3};
   assert.equal(visibleStreetBusBoarding(bus,bus,p.x,p.y,{walkable,bodies:[own,fault]}),false);
@@ -49,5 +49,5 @@ test('a walking passenger can reach both real Apricot 6 and University right doo
  const ui=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  assert.match(ui,/silverRightPlatform\(name\)\{[\s\S]{0,500}streetBusStandingPoint\(bus\)/);
  assert.match(ui,/apricotSixPlatform\(name\)\{[\s\S]{0,500}streetBusStandingPoint\(bus\)/);
- assert.match(ui,/includes\(silverRide.key\)\?standing:proof\?\?standing/);
+ assert.match(ui,/boardedAlightPoint\(\{ride:silverRide,proof:.*includes\(silverRide.key\)\?standing:proof,destinationCurb:standing/);
 });
