@@ -1,5 +1,5 @@
-// CITY_NATIONAL=1 node tools/city2d-team3-crossings.mjs [--check] [--cycles]
-// 实车回归和候选净空必须通过。--check 额外要求已发布的桥位也无冲突。
+// CITY_NATIONAL=1 node tools/city2d-team3-crossings.mjs [--check] [--cycles] [--survey]
+// --survey 分期检查所有桥位，--check 额外要求输入地图的桥位也无冲突。
 // 只读调查，不重写桥梁、覆盖区、时刻表，也不替代 #507 的旧线排队测试。
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -109,7 +109,15 @@ for(const cycle of cycles)for(const direction of ['东','西'])checkCampus(direc
 // 桥位只按陆上高架试排，保留原长度和两侧各 480m 引坡。旧水道名仅用来定位
 // 旧记录。全国线路不能凭十城名称断定跨水，实际桥址及命名须由交通组审定。
 // G113 在 43.97467km 交银杏江草案河轴，但现场建筑已要求该段转入地下。
-const trialKm=new Map([['G113/港区水道',5.74],['G167/海棠外港',9.73],['G167/锦湾口',44]]);
+const proposed=new Map([
+ ['G102/松溪河谷',11.47],['G121/南湾入海口',4.41],
+ ['G101/喜乐东环',13.32],['G101/南湾干渠',15.20],
+ ['G113/港区水道',5.74],['G134/冰镜湾',3.95],['G134/明渠运河',68.67],
+ ['G145/双湾运河',2.42],['G156/海棠河口',54.65],
+ ['G167/海棠外港',9.73],['G167/锦湾口',44],['G189/港桥',7.51]
+]);
+const fullSurvey=process.argv.includes('--survey')||process.argv.includes('--check');
+const focus=new Set(['G113/港区水道','G167/海棠外港','G167/锦湾口']);
 const ramp=.48*km,later=buildWorld(12);
 const hydro=JSON.parse(readFileSync(new URL('../design/world/hydrology.json',import.meta.url)));
 assert.equal(hydro.frame,'XL-KM-SE-1');
@@ -117,13 +125,14 @@ const rivers=hydro.rivers.flatMap(({path})=>path.slice(1).map(([x,y],i)=>{
  const [a,b]=path[i],dx=x-a,dy=y-b;
  return {a,b,dx,dy,d:dx*dx+dy*dy}
 }));
-function checkTrial(axis,start,end){
+function checkTrial(axis,start,end,measure=false){
  // 与离线勘测一致，同时检查两期建筑和现场覆盖。另留出洞口翼墙的长度。
  const lo=start-ramp-10*metre,hi=end+ramp+10*metre;
  assert.ok(lo>0&&hi<axis.length);
  const tiles=new Map(),scenes=new Set();
  let nearest=Infinity;
- for(let s=lo;s<=hi;s+=10*metre){
+ for(let step=0;step<=Math.ceil((hi-lo)/(10*metre));step++){
+  const s=Math.min(hi,lo+step*10*metre);
   const p=axis.at(s),x=p.x/km,y=p.y/km,i=column(p.x),j=row(p.y);
   for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
    const key=a+','+b;
@@ -137,13 +146,25 @@ function checkTrial(axis,start,end){
    nearest=Math.min(nearest,Math.hypot(x-a-dx*t,y-b-dy*t))
   }
  }
- const blocks=[...tiles.values()].flat();
+ const pairs=[...tiles.values()],blocks=pairs.flat();
  assert.ok(blocks.every(b=>!b.water&&!b.lake&&!b.portBasin&&!b.harbor&&!b.place?.canal&&!b.place?.pond));
- for(const flat of [true,false])assert.deepEqual(railProfile(axis,blocks,lo,hi,flat).surface,[[lo,hi]],axis.name);
+ let overlapMetres=0,obstructed=false;
+ for(const flat of [true,false])for(const phase of [0,1]){
+  const {surface}=railProfile(axis,pairs.map(p=>p[phase]),lo,hi,flat);
+  if(!measure)assert.deepEqual(surface,[[lo,hi]],axis.name);
+  if(surface.length!==1||surface[0][0]!==lo||surface[0][1]!==hi)obstructed=true;
+  // Input measurements include both 480 m ramps. The additional 10 m
+  // at each end are checked for clearance but not counted as bridge.
+  const length=surface.reduce((n,[a,b])=>n+Math.max(0,Math.min(b,end+ramp)-Math.max(a,start-ramp)),0);
+  overlapMetres=Math.max(overlapMetres,(end-start+2*ramp-length)/metre);
+ }
+ // The same proposal must also stay open with the union of both phases.
+ if(!measure)for(const flat of [true,false])assert.deepEqual(railProfile(axis,blocks,lo,hi,flat).surface,[[lo,hi]],axis.name);
  assert.ok(Number.isFinite(nearest)&&nearest>.01);
- return {trialKm:[start/km,end/km],scenes:[...scenes],nearestRiverKm:+nearest.toFixed(3)}
+ return {trialKm:[start/km,end/km],scenes:[...scenes],nearestRiverKm:+nearest.toFixed(3),
+  tiles:tiles.size,overlapMetres:+overlapMetres.toFixed(3),obstructed}
 }
-const conflicts=[];
+const conflicts=[],siteConflicts=[];
 assert.ok(railAxes.some(a=>a.name==='G113'&&a.bridges.length>=2));
 assert.ok(railAxes.some(a=>a.name==='G167'&&a.bridges.length>=3));
 for(const axis of railAxes){
@@ -158,12 +179,22 @@ for(const axis of railAxes){
    conflicts.push({key,startKm:start/km,endKm:end/km,axisKm:axis.length/km,
     overlapMetres:+((inRange-exposed)/metre).toFixed(3),offAxisMetres:+((end-start+2*ramp-inRange)/metre).toFixed(3)})
   }
-  const a=!fits&&trialKm.has(key)?trialKm.get(key)*km:start,b=a+(end-start);
-  if(trialKm.has(key))console.log({key,...checkTrial(axis,a,b)});
+  const surveyHere=fullSurvey||focus.has(key);
+  const measured=surveyHere&&start>ramp+10*metre&&end+ramp+10*metre<axis.length?
+   checkTrial(axis,start,end,true):null;
+  if(measured?.obstructed)siteConflicts.push({key,overlapMetres:measured.overlapMetres});
+  const move=surveyHere&&(!fits||!measured||measured.obstructed);
+  if(move)assert.ok(proposed.has(key),'No surveyed alternative for '+key);
+  const a=move?proposed.get(key)*km:start,b=a+(end-start);
+  if(surveyHere){
+   const candidate=checkTrial(axis,a,b);
+   console.log(JSON.stringify({key,inputKm:[start/km,end/km],inputOverlapMetres:measured?.overlapMetres??null,
+    move,...candidate}));
+  }
   trials.push([a-ramp,b+ramp])
  }
  trials.sort(([a],[b])=>a-b);
  for(let i=1;i<trials.length;i++)assert.ok(trials[i-1][1]<=trials[i][0],axis.name+' bridge overlap')
 }
-console.log({axes:railAxes.length,bridges:railAxes.reduce((n,a)=>n+a.bridges.length,0),conflicts});
-if(process.argv.includes('--check'))assert.deepEqual(conflicts,[],'Published bridge clearance');
+console.log({axes:railAxes.length,bridges:railAxes.reduce((n,a)=>n+a.bridges.length,0),conflicts,siteConflicts});
+if(process.argv.includes('--check'))assert.deepEqual([...conflicts,...siteConflicts],[],'Input bridge clearance');
