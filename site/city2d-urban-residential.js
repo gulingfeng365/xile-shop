@@ -18,12 +18,20 @@ function defaultStyle(lot) {
   return (lot.tower ? towerStyles : facadeStyles)[variant] ?? 'standard';
 }
 
+// Legacy rural blocks lack the newer settlement markers. A named *urban*
+// ward can also use farmland artwork, so keep the actual ward classification.
+function ruralLot(lot) {
+  if (lot.rural || lot.ruralSettlement || lot.ruralExistingResidential ||
+      lot.address?.area?.village || lot.terrain==='village') return true;
+  return !lot.address?.area && lot.city==null &&
+    (lot.terrain==='forest' || lot.terrain==='waterfront' || lot.terrain==='farmland');
+}
+
 // Retain the existing 01–04 scheme and any partial last storey. Never expand
 // other floors into rooms or keep a world-sized cache of interior objects.
 function doorCount(lot, floor) {
   if (!Number.isSafeInteger(floor) || floor < 1 || typeof lot?.plotId !== 'string' ||
-      !lot.plotId.trim() || lot.ruralSettlement || lot.ruralExistingResidential ||
-      lot.address?.area?.village || lot.residentialRegistrationPending ||
+      !lot.plotId.trim() || ruralLot(lot) || lot.residentialRegistrationPending ||
       (lot.tower && !Number.isSafeInteger(lot.tower.floors))) return 0;
   const floors = dwellingFloors(lot), index = floors.indexOf(floor);
   return index < 0 ? 0 : Math.max(0, Math.min(4, residentialCapacity(lot, floors) - 4*index));
