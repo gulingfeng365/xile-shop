@@ -1,3 +1,4 @@
+import {mountVerifiedRuralFeederHousing} from './city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1';
 import {installStreetLights,prepareRoadPlantings,pedestrianRoadPlace} from './city2d-streets.js';
 import {cartBay} from './city2d-market.js';
 import {coreStops,blocker} from './city2d-geometry.js';
@@ -16,7 +17,7 @@ import {corridor,shapeAvenue} from './city2d-corridors.js';
 import {post} from './city2d-service.js';
 import {areaAt,districtPlan} from './city2d-atlas.js';
 import {mountVerifiedDistrictInfill} from './city2d-district-infill.js';
-import {mountVerifiedRuralHousing} from './city2d-rural-housing-mount.js?v=rural-layout-ruralIndependent572v1';
+import {mountVerifiedRuralHousing} from './city2d-rural-housing-mount.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {markVerifiedExistingRuralHousing} from './city2d-rural-existing.js?v=rural-layout-ruralIndependent572v1';
 import {layouts,towns,industries,address,frontage} from './city2d-jobs.js';
 import {column,row,width,height,offset,makeBlock} from './city2d-region.js?v=r71';
@@ -524,6 +525,7 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     if(national&&!survey&&!record&&!sites.has(key)&&!shops.has(key)&&!school&&!office&&!terminal&&!place&&!area&&!harbor&&!arterial&&reserve&&reserve.name!=='境外水域'){
       tile=mountVerifiedDistrictInfill(tile,world);
       tile=mountVerifiedRuralHousing(tile,world);
+      tile=mountVerifiedRuralFeederHousing(tile,world);
     }
     cache.set(key,tile);register(tile,true);
     return tile

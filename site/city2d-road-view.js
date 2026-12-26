@@ -2,7 +2,7 @@ import {boulevard,trackScene} from './city2d-boulevard.js';
 import {ownershipLabel} from './city2d-vehicle-owner.js';
 import {fleet} from './city2d-fleet.js';
 import {region,simulate} from './city2d-region.js';
-import {expand} from './city2d-roam.js?v=rural-layout-ruralIndependent572v1';
+import {expand} from './city2d-roam.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {streetStops} from './city2d-geometry.js';
 import {streetTop,national} from './city2d-grid.js';
 import {installation} from './city2d-junction.js';
