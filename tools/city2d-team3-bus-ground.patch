@@ -1,0 +1,47 @@
+--- a/site/city2d-physical-bus.js
++++ b/site/city2d-physical-bus.js
+@@ -1,6 +1,6 @@
+ import {localLane,coreI,coreJ,coreX,coreY,national} from './city2d-grid.js';
+ import {originY,width,column,row} from './city2d-region.js';
+-import {roadCenter,onRoad,pedestrianRoadPlace} from './city2d-streets.js';
++import {roadCenter,busApproachX,busTurnLaneY,onRoad,pedestrianRoadPlace} from './city2d-streets.js';
+ import {blocker,streetStops} from './city2d-geometry.js';
+ import {clearDriveHull} from './city2d-drive-ground.js';
+ import {transitSize} from './city2d-vehicles.js';
+@@ -220,9 +220,16 @@
+  return {...pose,angle};
+ }
+ export function* physicalBusWork(world,spec){
++ // The original successful geometry, stop times and cached line stamps
++ // have priority. Retry only an otherwise unavailable tram turn.
++ return yield* measureBusGround(world,spec,false)
++}
++function* measureBusGround(world,spec,alignTram){
++ let tramTurn=false;
+  if(spec===silverRightBus&&!silverRightPedestrianApproach(world))return null;
+  const tile=(i,j)=>world.at(i*width,originY(j));
+- const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
++ const centreX=alignTram?busApproachX:roadCenter;
++ const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+centreX(t,v-t.y)};
+  const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
+  const stop=station=>physicalStopPose(world,station,roadY);
+  function* line(a,b,i){
+@@ -245,7 +252,9 @@
+  }
+  function turn(i,j,enter,exit,radius){
+   const [dx,dy]=enter,[u,v]=exit,y=roadY(j),x=roadX(i,y),r=radius;
+-  const center=[x-(dy||v)*lane,y+(dx||u)*lane];
++  const crossing=tile(i,j);
++  if(crossing?.avenue?.tram)tramTurn=true;
++  const center=[x-(dy||v)*lane,alignTram?busTurnLaneY(crossing,y,dx||u):y+(dx||u)*lane];
+   const a=[center[0]-r*dx,center[1]-r*dy],b=[center[0]+r*u,center[1]+r*v];
+   const n=Math.ceil(r*1.6/5),h=r*.55228475;
+   return Array.from({length:n+1},(_,k)=>{
+@@ -341,6 +350,7 @@
+    if(leg&&spec.corridor)leg.viaOriginal=true
+   }
+
++  if(!leg&&national&&tramTurn&&!alignTram)return yield* measureBusGround(world,spec,true);
+   if(!leg)return null;legs.push(leg)
+  }
+  return {key:spec.key,name:spec.name,color:spec.color,stations,legs,cycleMs:dwell*2+legs[0].travel+legs[1].travel}

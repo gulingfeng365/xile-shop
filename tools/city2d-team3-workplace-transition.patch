@@ -1,0 +1,94 @@
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -7903,6 +7903,67 @@
+  }
+  return action
+ }
++// Only a completed service door next to an unfinished plot can change
++// its frontage on the next district widening. Never infer a venue from a
++// label, a nearby apartment, the construction board or an arbitrary pin.
++function openingNeighbour(tile,u,v,goal=false){
++ if(!tile||tile.fourLane||!Number.isFinite(u)||!Number.isFinite(v))return null;
++ for(const lot of tile.lots||[]){
++  const id=lot?.plotId,q=byDoor.get(id),door=tile.stops?.[id];
++  if(!q||q.key!==tile.key||lot!==tile.lots[q.slot]||lot.city!==q.city||lot.site||lot.closed||
++     !door||lot.rebuilt||lot.name!==door[2]||!['N','S'].includes(lot.facing)||
++     !builds.some((b,i)=>i>0&&b.name===lot.name&&b.use===lot.use))continue;
++  const other=tile.lots[5-q.slot];
++  const mate=byDoor.get(other?.plotId);
++  if(!other?.site||mate?.key!==q.key||mate.slot!==5-q.slot)continue;
++  const d=Math.hypot(u-door[0],v-door[1]);
++  if(!(d<29)||Object.entries(tile.stops).some(([k,p])=>k!==id&&Math.hypot(u-p[0],v-p[1])<=d))continue;
++  // A north-facing stop can be painted over the old carriageway.
++  // Only move someone losing pavement, never a pedestrian passing through.
++  if(!goal&&pedestrianRoadPlace(tile,u,v))return null;
++  // Walking pins are stricter than a person's interaction circle. The
++  // only alternate target is the verified inset at a north-facing door.
++  if(goal&&d!==0&&!(lot.facing==='N'&&u===door[0]&&v===door[1]+18))continue;
++  return {q,door,lot,other:other.plotId,u,v}
++ }
++ return null
++}
++function widenedEntrance(prior,tile){
++ if(!prior||!tile?.fourLane||tile.key!==prior.q.key)return false;
++ const {q,door,lot,other}=prior;
++ const now=tile.lots?.[q.slot],adjacent=tile.lots?.[5-q.slot],point=tile.stops?.[q.id];
++ return now?.plotId===q.id&&now.city===q.city&&!now.site&&!now.closed&&!now.rebuilt&&
++  now.use===lot.use&&now.name===lot.name&&adjacent?.plotId===other&&!adjacent.site&&
++  point?.[2]===lot.name&&Math.hypot(door[0]-point[0],door[1]-point[1])>=29
++}
++function workplaceRefuge(prior,tile,clear,occupied){
++ if(!widenedEntrance(prior,tile))return null;
++ const {u,v}=prior;
++ const safe=(x,y)=>!pedestrianRoadPlace(tile,x,y)&&clear(x,y);
++ if(safe(u,v))return null;
++ // Both parcels occupy the southern row. Leave a new wall or lane on
++ // the same side, never pivot to a different door or cross a second tile.
++ const limit=Math.min(v+100,tile.y+560+tile.dy-8);
++ for(let y=v+1;y<=limit;y++){
++  if(!safe(u,y)||occupied(u,y))continue;
++  if([-6,0,6].every(a=>[-6,0,6].every(b=>safe(u+a,y+b))))return [u,y]
++ }
++ return null
++}
++function watchWorkplaceFrontage(){
++ if(!national||!world63OwnerPlay||!mapEntryPainted||!canPlanAtFeet()||autoTrip||busWait||
++    bridgeApproach||privateMotionView?.active()||society?.live()!==true||society.sessionRejected())return null;
++ const standing=openingNeighbour(world.at(x,y),x,y);
++ const marker=waypoint,p=marker?.station?.point;
++ let goal=null;
++ if(marker?.transit&&marker.mode==='步行'&&p?.personalWalk&&!p.exactBusPoint&&
++    p.x===marker.x&&p.y===marker.y&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
++  const i=column(p.x),j=row(p.y);
++  if(districtSites.some(q=>q.i===i&&q.j===j&&world.venues.has(q.id)))
++   goal=openingNeighbour(world.at(p.x,p.y),p.x,p.y,true)
++ }
++ return standing||goal?{standing,goal,marker}:null
++}
+ // Use the same doors and physical stop projections used by the map.
+ const destinationAreas=[...wards,...villages];
+ const destinationTile=(i,j)=>world.at(i*width,originY(j));
+@@ -9317,6 +9378,7 @@
+   refreshMeetings(projects);
+   if(indoor()&&!passage?.leg.controls)return;
+   world.syncWorks(society?.tradeSnapshot()?.works);
++  const frontage=watchWorkplaceFrontage();
+   world.syncSites(development);world.syncFronts(firms);
+   // A title-linked car is already at its verified bay, not created merely
+   // because the player presses the navigation/vehicle control.
+@@ -9329,6 +9391,15 @@
+   syncVehiclePlate();
+   if(indoor())return;
+   const current=world.at(x,y);
++  if(frontage){
++    const {standing,goal,marker}=frontage;
++    const moved=goal&&marker===waypoint&&widenedEntrance(goal,world.at(goal.u,goal.v));
++    const refuge=workplaceRefuge(standing,current,(u,v)=>walkable(u,v,0),
++     (u,v)=>occupiedLanding(roadBodies,u,v));
++    if(moved)transitGuide?.cancel();
++    if(refuge){[x,y]=refuge;rememberStreetView(true)}
++    if(moved||refuge)tell(moved?'入口移位，请重选步行目标。':'街区拓宽，已退至路边。')
++  }
+   if(current.changed){
+     if(!car&&!walkable(x,y))[x,y]=street['stop'+current.key];
+     destinations();refresh();current.changed=false

@@ -1,0 +1,168 @@
+--- a/site/city2d-combat-parking.js
++++ b/site/city2d-combat-parking.js
+@@ -5,8 +5,9 @@
+ import {chooseRegisteredDepotBay} from './city2d-depot-bays.js';
+ import {parkingBays,throughLane,onRoad} from './city2d-streets.js';
+ import {localLane} from './city2d-grid.js';
+-import {clearDriveHull,pickupDoorPoint} from './city2d-drive-ground.js';
++import {clearDriveHull,pickupDoorPoint,parkingBodies,parkingSpaceFree,parkingGroundProbe,parkingDriveway,parkingClearances} from './city2d-drive-ground.js';
+ import {blocker} from './city2d-geometry.js';
++import {occupiedLanding} from './city2d-traffic.js';
+ import {width,originY} from './city2d-region.js';
+ import {catalogItem} from './city2d-gear-catalog.js';
+ import {combatVehicleFleetIndex} from './city2d-combat-vehicles.js';
+@@ -21,7 +22,7 @@
+  if(!spot||!world?.at)return '停靠点待确认';
+  const tile=world.at(spot.x,spot.y);
+  if(tile?.area)return tile.area;
+- if(tile?.key)return '第街区停车位';
++ if(tile?.key)return '街区停车位';
+  return '银杏路停车位';
+ }
+
+@@ -49,30 +50,18 @@
+  return false;
+ }
+
+-function reservedHit(bay,body,reserved){
+- return reserved.some(p=>{
+-  if(p.key===bay.key)return true;
+-  const dx=Math.abs(p.x-body.x),dy=Math.abs(p.y-body.y);
+-  return dx<(p.halfLength||0)+(body.halfLength||0)+4&&dy<(p.halfWidth||0)+(body.halfWidth||0)+4;
++function accept(world,model,index,candidate,bodies){
++ if(!pose(candidate)||!parkingSpaceFree(candidate,model,bodies)||
++    occupiesThroughLane(world,candidate,model)||
++    !clearDriveHull(world,model,candidate.x,candidate.y,candidate.heading))return null;
++ const door=pickupDoorPoint(candidate,candidate.x,candidate.y,{
++  halfWidth:model[1],clear:()=>true,
++  walkable:(u,v)=>!blocker('street',u,v,world,true)&&!occupiedLanding(bodies,u,v)
+  });
+-}
+-
+-function doorFor(world,bay,model){
+- return pickupDoorPoint(bay,bay.x,bay.y,{
+-  halfWidth:model[1],
+-  walkable:(u,v)=>!blocker('street',u,v,world,true),
+-  clear:(u,v,a)=>clearDriveHull(world,model,u,v,a)
+- });
+-}
+-
+-function accept(world,model,index,candidate,reserved){
+- if(!candidate||!pose(candidate))return null;
+- if(!clearDriveHull(world,model,candidate.x,candidate.y,candidate.heading))return null;
+- if(occupiesThroughLane(world,candidate,model))return null;
+- const body={key:candidate.key,x:candidate.x,y:candidate.y,heading:candidate.heading,halfLength:model[0],halfWidth:model[1]};
+- if(reservedHit(candidate,body,reserved))return null;
+- const door=doorFor(world,candidate,model);
+- return {ok:true,pickup:{...candidate,model:index,door:door||null},reservedFootprint:body};
++ if(!door)return null;
++ const {key,x,y,heading}=candidate;
++ return {ok:true,pickup:{...candidate,model:index,door},
++  reservedFootprint:{key,x,y,heading,halfLength:model[0],halfWidth:model[1]}};
+ }
+
+ export function chooseCombatVehicleBay(world,vehicle,{reserved=[],persisted=null,origin=null}={}){
+@@ -80,54 +69,62 @@
+  const index=Number.isSafeInteger(vehicle?.model)?vehicle.model:combatVehicleFleetIndex(modelId);
+  const style=fleet[index]?.[4],model=models[style];
+  if(!world?.at||!model||index<0)return {ok:false,reason:'invalid-input'};
+- if(persisted&&pose(persisted)){
+-  const kept=accept(world,model,index,{...persisted,key:persisted.key||combatParkingKey(modelId||style)},reserved);
+-  if(kept)return kept;
++ const bodies=parkingBodies(reserved);
++ if(!bodies)return {ok:false,reason:'invalid-reservations'};
++ if(persisted){
++  // No fallback relocation for a previously parked vehicle.
++  return accept(world,model,index,{...persisted,key:persisted.key||combatParkingKey(modelId||style)},bodies)
++   ??{ok:false,reason:'parked-bay-blocked'};
+  }
+  const city=Number.isSafeInteger(vehicle?.city)?vehicle.city:0;
++ const keep=parkingClearances(world,bodies);
+  const depot=chooseRegisteredDepotBay(world,{city,model:index},{reserved});
+- if(depot.ok)return depot;
++ if(depot.ok){
++  const verified=accept(world,model,index,depot.pickup,bodies);
++  if(verified&&parkingSpaceFree(depot.pickup,model,keep))return verified;
++ }
+  const start=origin&&[origin.x,origin.y].every(Number.isFinite)?origin:{x:0,y:0};
+- const tiles=[];
+- const seen=new Set();
+- const consider=(tx,ty)=>{
+-  const tile=world.at(tx,ty);
+-  if(!tile||seen.has(tile))return;
+-  seen.add(tile);tiles.push(tile);
+- };
+- consider(start.x,start.y);
+- for(let ring=0;ring<=3;ring++){
++ // Prefer the nearest ring. Search each block only once, even where
++ // no driveway is available and a larger vehicle needs the outer ring.
++ const seen=new Set(),stride=originY(1)-originY(0)||720;
++ for(let ring=0;ring<=5;ring++){
++  const tiles=[];
+   for(let di=-ring;di<=ring;di++)for(let dj=-ring;dj<=ring;dj++){
+-   consider(start.x+di*width,start.y+dj*(originY(1)-originY(0)||720));
++   if(Math.max(Math.abs(di),Math.abs(dj))!==ring)continue;
++   const tile=world.at(start.x+di*width,start.y+dj*stride);
++   if(tile&&!seen.has(tile)){seen.add(tile);tiles.push(tile)}
+   }
+- }
+- const need=2*model[0]+8;
+- for(const tile of tiles){
+-  if(tile.network?.tunnel||tile.lake)continue;
+-  for(const bay of parkingBays(tile)){
+-   if(bay.length<need)continue;
+-   const heading=bay.dir===1?0:Math.PI;
+-   const hit=accept(world,model,index,{
+-    key:'street:'+tile.x+':'+tile.y+':'+bay.x+':'+bay.y,
+-    x:tile.x+bay.x,y:tile.y+bay.y,heading
+-   },reserved);
+-   if(hit)return hit;
++  const need=2*model[0]+8;
++  for(const tile of tiles){
++   if(tile.network?.tunnel||tile.lake)continue;
++   for(const bay of parkingBays(tile)){
++    if(bay.length<need||model[1]>22)continue;
++    const heading=bay.dir===1?0:Math.PI;
++    const hit=accept(world,model,index,{
++     key:'street:'+tile.x+':'+tile.y+':'+bay.x+':'+bay.y,
++     x:tile.x+bay.x,y:tile.y+bay.y,heading
++    },bodies);
++    if(hit&&parkingSpaceFree(hit.pickup,model,keep))return hit;
++   }
+   }
+- }
+- const headings=[0,Math.PI,Math.PI/2,-Math.PI/2];
+- for(const tile of tiles){
+-  if(tile.network?.tunnel||tile.lake||tile.avenue)continue;
+-  const x0=tile.x+80,x1=tile.x+760,y0=tile.y+80,y1=tile.y+640;
+-  for(let x=x0;x<=x1;x+=24)for(let y=y0;y<=y1;y+=24){
+-   if(onRoad(tile,x,y))continue;
+-   for(const heading of headings){
+-    const candidate={
+-     key:'lot:'+Math.round(x)+':'+Math.round(y)+':'+heading.toFixed(2),
+-     x,y,heading
+-    };
+-    if(occupiesThroughLane(world,candidate,model))continue;
+-    const hit=accept(world,model,index,candidate,reserved);
+-    if(hit)return hit;
++  for(const tile of tiles){
++   if(tile.network?.tunnel||tile.lake||tile.avenue)continue;
++   const open=parkingGroundProbe(tile);
++   const x0=tile.x+80,x1=tile.x+760,y0=tile.y+80,y1=tile.y+480+(tile.dy||0);
++   for(let x=x0;x<=x1;x+=24)for(let y=y0;y<=y1;y+=24){
++    for(const vertical of [false,true]){
++     if(!open(x,y,model[vertical?1:0],model[vertical?0:1]))continue;
++     const route=parkingDriveway(world,tile,x,y,vertical,model,bodies);
++     if(!route)continue;
++     const {access,heading}=route;
++     const candidate={
++      key:'lot:'+Math.round(x)+':'+Math.round(y)+':'+heading.toFixed(2),
++      x,y,heading,access
++     };
++     if(!parkingSpaceFree(candidate,model,keep))continue;
++     const hit=accept(world,model,index,candidate,bodies);
++     if(hit)return hit;
++    }
+    }
+   }
+  }

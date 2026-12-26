@@ -4,9 +4,14 @@ const [{roadTreeClear,prepareRoadPlantings},{trees,blocker},{simulate,region},{e
  import('../site/city2d-streets.js'),import('../site/city2d-geometry.js'),import('../site/city2d-region.js'),
  import('../site/city2d-roam.js'),import('../site/city2d-grid.js')
 ]);
+const {wards}=await import('../site/city2d-atlas.js');
 const fixtures=[
  [{dy:0},[100,280],[100,130]],
- [{dy:160,place:{bend:50}},[500,440],[628,288]],
+ [{dy:160,place:{bend:50}},[500,440],[628,264]],
+ // A 36-unit bypass passes behind the marked bay. The old "good" root
+ // at 288 now reaches its pavement, even though its centre is outside.
+ [{dy:160,place:{bend:50}},[628,288],[628,268]],
+ [{dy:160,fourLane:true},[216,316],[216,225]],
  [{dy:160,place:{bend:0,promenade:true}},[420,573],[482,603]],
  [{dy:160,network:{closed:1}},[420,650],[565,650]],
  [{dy:160,avenue:{tram:true,edge:0}},[200,360],[200,40]],
@@ -30,14 +35,22 @@ assert.equal(grove.trees.length,grove.boxes.length);
 assert.ok(grove.trees.every(([u,v])=>roadTreeClear(grove,u,v)));
 const world=expand(region(simulate(12)),12,()=>{}),marks=new Set();
 let roots=0;
-for(const [i,j] of [[coreI,coreJ],...anchors.flatMap(([i,j])=>[[i,j],[i+1,j],[i-1,j],[i,j+1],[i,j-1],[i+19,j+4],[i-17,j-12]])]){
+function sample(i,j){
  const t=world.at(i*840+1,streetTop(j)+3);
- if(!t||marks.has(t.key))continue;
+ if(!t||marks.has(t.key))return;
  marks.add(t.key);
  for(const [u,v] of t.key?t.trees:trees)assert.ok(roadTreeClear(t,u,v),JSON.stringify([i,j,u,v]));
  roots+=(t.key?t.trees:trees).length
 }
+sample(coreI,coreJ);
+for(const [i,j] of anchors)
+ for(const [di,dj] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[19,4],[-17,-12]])sample(i+di,j+dj);
+// R484 has 560 roots across the original 442 blocks after widening.
+// Keep that footprint, then include all 1,890 ward centres as well.
+const original={tiles:marks.size,roots};
+assert.ok(original.tiles>=442&&original.roots>=560,JSON.stringify(original));
+for(const {i,j} of wards)sample(i,j);
 assert.equal(blocker('street',coreX+22,coreY+357,world,true),undefined);
 assert.equal(blocker('street',coreX+35,coreY+65,world,true),'wood');
 assert.ok(marks.size>=430&&roots>=2300);
-console.log(JSON.stringify({fixtures:fixtures.length,tiles:marks.size,retainedTrees:roots,coreTrees:trees.length}))
+console.log(JSON.stringify({fixtures:fixtures.length,original,tiles:marks.size,retainedTrees:roots,coreTrees:trees.length}))

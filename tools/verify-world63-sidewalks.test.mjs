@@ -19,19 +19,19 @@ const foot=q=>q.color==='#ebd9b1'||q.color==='#c4ad83';
 test('city pavement spans both sides of ordinary roads and tracks the real bend',()=>{
  const t={...base,dy:160,place:{bend:37,city:0}};
  const left=localFootwaySpan(t,'vertical',260,-1), right=localFootwaySpan(t,'vertical',260,1);
- assert.equal(left[1]-left[0],21);
+ assert.equal(left[1]-left[0],36);
  assert.equal(left[1],roadCenter(t,260)-localLane-3);
  assert.equal(right[0],roadCenter(t,260)+localLane+3);
  for(const a of [0,12,55,800,836,840])for(const d of [-1,1]){
   const span=localFootwaySpan(t,'horizontal',a,d);
   assert.ok(span);
-  assert.equal(span[1]-span[0],20)
+  assert.equal(span[1]-span[0],36)
  }
  assert.equal(localFootwaySpan(t,'vertical',440,-1),null);
  assert.equal(localFootwaySpan(t,'horizontal',roadCenter(t,440),-1),null);
  const {context,fills}=recording();streetSurface(context,t);
- assert.ok(fills.filter(foot).some(q=>q.h===4&&q.w===21&&q.y===260));
- assert.ok(fills.filter(foot).some(q=>q.w===4&&q.h===20&&q.x===600));
+ assert.ok(fills.filter(foot).some(q=>q.h===4&&q.w===36&&q.x===left[0]&&q.y===260));
+ assert.ok(fills.filter(foot).some(q=>q.w===4&&q.h===36&&q.x===600&&q.y===localFootwaySpan(t,'horizontal',600,1)[0]));
 });
 
 test('crosswalk ends are connected by ordinary walkable ground; the route bypasses parking',()=>{

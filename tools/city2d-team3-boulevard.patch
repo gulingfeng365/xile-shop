@@ -1,0 +1,78 @@
+--- a/site/city2d-boulevard.js
++++ b/site/city2d-boulevard.js
+@@ -5,7 +5,7 @@
+ import {streetCar} from './city2d-fleet.js';
+ import {express,pavement,section,railClock,railways,railY,rail} from './city2d-corridors.js';
+ import {transitVehicle,tramSet,tramLength,tramGroundBody,models} from './city2d-vehicles.js';
+-import {signalPhase,boulevardSideZebraY,roadSignalGround} from './city2d-streets.js';
++import {signalPhase,boulevardSideZebraY,boulevardZebraOffset,boulevardDivider,roadSignalGround} from './city2d-streets.js';
+ const cream='#fff0c9',ink='#24463f',gold='#efb758';
+ function rect(c,x,y,w,h,color,r=0){
+  c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+@@ -37,7 +37,8 @@
+ }
+ export function boulevard(c,tile,flat=false){
+  const {avenue:road}=tile,{tram,city,station,bridge}=road;
+- const barShift=tram&&tile.network?.spine?roadSignalGround(tile).bars[0]-109:0;
++ const barShift=boulevardZebraOffset(tile)-86;
++ const {gap,half}=boulevardDivider(tile),east=420+gap,length=420-gap;
+  const halfRoad=tram?rail.half:express.half,extra=halfRoad-140;
+  c.save();c.lineJoin='round';c.lineCap='butt';
+  rect(c,0,0,840,720,['#adcb70','#a4c27d','#9cbc66'][city%3]);
+@@ -81,7 +82,6 @@
+   for(let n=0;n<14;n++)rect(c,352+n*10,crossingY-24,6,48,cream);
+   rect(c,420+(d<0?-66:2),crossingY+d*30,64,3,cream);
+   const x=420+d*(86+barShift);
+-  if(!bridge)for(let k=0;k<halfRoad/5;k++)rect(c,x-10,rail.mid-137-extra+k*10,20,5.5,'#f4edd2');
+   rect(c,x+d*22,d<0?rail.mid+3:rail.mid-138-extra,3,135+extra,cream)
+  }
+  c.save();
+@@ -89,27 +89,36 @@
+   c.beginPath();c.rect(road.edge<0?360:0,0,480,720);c.clip()
+  }
+  if(tram){
+-  rect(c,0,rail.mid-74,840,148,'#b8aa87');
+-  for(const u of [0,479]){
+-   rect(c,u,rail.mid-74,361,148,'#96b475');
+-   for(const y of [rail.mid-76,rail.mid+73])rect(c,u,y,361,4,cream)
+-  }
+-  for(const y of [railY(-1),railY(1)])track(c,0,y,840);
++  rect(c,0,rail.mid-half,840,2*half,'#b8aa87');
++  for(const u of [0,east]){
++   rect(c,u,rail.mid-half,length,2*half,'#96b475');
++   for(const y of [rail.mid-half,rail.mid+half-4])rect(c,u,y,length,4,cream)
++  }
+   if(station){
+    for(const d of [-1,1]){
+     const y=rail.mid+d*rail.platform;
+-    rect(c,483,y-10,336,21,'#796945',6);rect(c,481,y-12,336,20,'#e8d9af',6);
+-    line(c,488,y-d*6,813,y-d*6,gold,4);
+-    for(let n=0;n<17;n++)rect(c,489+n*19,y-d*6-1,12,2,'#fff2a7')
++    const width=819-east;
++    rect(c,east+2,y-10,width-2,21,'#796945',6);rect(c,east,y-12,width-2,20,'#e8d9af',6);
++    line(c,east+6,y-d*6,813,y-d*6,gold,4);
++    for(let x=east+7;x+12<=813;x+=19)rect(c,x,y-d*6-1,12,2,'#fff2a7')
+    }
+   }
+  }else{
+-  for(const x of [0,477]){
+-   rect(c,x,rail.mid-8,363,16,'#efdbad',6);rect(c,x,rail.mid-6,363,11,'#87964e',5);
+-   for(let n=12;n<356;n+=26)oval(c,n+x,rail.mid-2,12,6,n%3?'#517a4b':'#5d904d')
++  for(const x of [0,east]){
++   rect(c,x,rail.mid-half,length,2*half,'#efdbad',6);rect(c,x,rail.mid-6,length,11,'#87964e',5);
++   for(let n=12;n+12<=length;n+=26)oval(c,n+x,rail.mid-2,12,6,n%3?'#517a4b':'#5d904d')
+   }
+  }
+  c.restore();
++ // Crossings sit above the ballast, with the steel tracks still visible.
++ if(!bridge)for(const d of [-1,1])for(let k=0;k<halfRoad/5;k++)
++  rect(c,420+d*(86+barShift)-10,rail.mid-137-extra+k*10,20,5.5,'#f4edd2');
++ if(tram){
++  c.save();
++  if(road.edge){c.beginPath();c.rect(road.edge<0?360:0,0,480,720);c.clip()}
++  for(const y of [railY(-1),railY(1)])track(c,0,y,840);
++  c.restore()
++ }
+  if(tram&&road.edge){
+   for(const y of [railY(-1),railY(1)]){
+    const x=road.edge<0?366:474;

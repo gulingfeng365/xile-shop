@@ -1,0 +1,56 @@
+--- a/development/society/world63-workplace-door.test.mjs
++++ b/development/society/world63-workplace-door.test.mjs
+@@ -53,6 +53,6 @@
+ test('single and paired developments respect moved entrances, customer radius and nearest-door selection',()=>{
+-  for (const [slot,total] of [[2,126],[3,45],[null,252]]) {
++  for (const [slot,total,south] of [[2,126,0],[3,126,81],[null,252,0]]) {
+     const sites=districtSites.filter(q=>slot==null || q.slot===slot);
+     const map=scene(sites);
+-    let found=0;
++    let found=0, relocated=0;
+     for (const q of sites) {
+@@ -60,6 +60,8 @@
+       assert.equal(workplaceFrontage(map,q.id),null);
+-      if (!r) {
++      assert.ok(r,q.id);
++      const lot=tile.lots.find(l=>l.plotId===q.id);
++      if (r.facing==='S') {
++        relocated++;
+         assert.equal(slot,3);
+-        assert.equal(tile.lots.find(l=>l.plotId===q.id).facing,'W');
+-        continue;
++        assert.deepEqual(r.door,[tile.x+lot.u,tile.y+lot.v+30]);
+       }
+@@ -69,3 +71,3 @@
+       assert.deepEqual(r.door,tile.stops[q.id].slice(0,2));
+-      assert.equal(r.distance,slot==null ? 0 : 18);
++      assert.equal(r.distance,slot==null || r.facing==='S' ? 0 : 18);
+       const closest=Object.keys(tile.stops).sort((a,b)=>length(tile.stops[a],r.point)-length(tile.stops[b],r.point))[0];
+@@ -75,2 +77,3 @@
+     assert.equal(found,total);
++    assert.equal(relocated,south);
+   }
+@@ -87,9 +90,18 @@
+   assert.ok(workplaceDoorApproach(scene([q],3),id));
+-  // A clinic on this plot faces the main road. No legal landing in
+-  // interaction range. Do not turn a failed check into a visit.
++  // The clinic is reachable at its repaired entrance. Re-create the old
++  // east-facing footprint separately to retain the blocked-door test.
+   const clinic=scene([q],2), t=tileOf(clinic,q);
+-  const [x,y]=t.stops[id];
+-  assert.equal(workplaceDoorApproach(clinic,id),null);
++  const current=workplaceDoorApproach(clinic,id);
++  assert.equal(current.facing,'S');
++  assert.equal(current.distance,0);
++  checkRun(clinic,q,current.point,current.approach);
++  const lot=t.lots.find(l=>l.plotId===id);
++  const x=t.x+lot.u+lot.w/2+30, y=t.y+lot.v-lot.footprint/2;
++  assert.deepEqual([x,y],[9549486,9042188]);
++  const previous={...t,lots:t.lots.map(l=>l===lot?{...l,facing:'E'}:l),
++    stops:{...t.stops,[id]:[x,y,...t.stops[id].slice(2)]}};
++  const oldMap={...clinic,at:()=>previous};
++  assert.equal(workplaceDoorApproach(oldMap,id),null);
+   for(let i=-28;i<=28;i++) for(let j=-28;j<=28;j++) if (Math.hypot(i,j)<29)
+-    assert.ok(blocker('street',x+i,y+j,clinic,true) || pedestrianRoadPlace(t,x+i,y+j)==='road');
++    assert.ok(blocker('street',x+i,y+j,oldMap,true) || pedestrianRoadPlace(previous,x+i,y+j)==='road');
+   assert.ok(workplaceDoorApproach(scene(districtSites,2),id));

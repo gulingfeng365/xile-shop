@@ -1,0 +1,10 @@
+--- a/tools/build-city2d-worker.py
++++ b/tools/build-city2d-worker.py
+@@ -66,2 +66,7 @@
+             content = content.replace('<body>','<body data-world63-auth-readonly>',1)
++            # Owner-specific version tags bypass the numeric rNN rewrite above.
++            # Keep that version and resolve the loader under the same map prefix.
++            content = content.replace('src="/city2d.js?', 'src="/world63-assets/city2d.js?', 1)
++            if content.count('src="/world63-assets/city2d.js?') != 1:
++                raise ValueError('Missing or ambiguous namespaced map entry')
+             content = content.replace('喜乐.shop</span>', '全国地图 · 只读，不保存地图内操作</span>', 1)

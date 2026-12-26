@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {streetTrafficPace} from '../site/city2d-grid.js';
 import assert from 'node:assert/strict';
 import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
@@ -71,7 +72,9 @@ test('actual horizontal eastbound game traffic does not hug a walker, follows at
 });
 
 test('actual westbound car also keeps the gap, and waits for the pedestrian to clear',t=>{
- const setup={route:'h11593/9335/-1',d:-1,side:9,start:2500};
+ // Recreate the same westbound approach. At 2500 real ms the same
+ // vehicle now waits for the light, so the walker never catches up.
+ const setup={route:'h11593/9335/-1',d:-1,side:9,start:2500/streetTrafficPace};
  const old=replay({...setup,honorRoad:false}),corrected=replay(setup);
  t.diagnostic(JSON.stringify({old,corrected}));
  assert.ok(old.tight<1);

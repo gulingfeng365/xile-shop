@@ -31,6 +31,9 @@ const coreFixtures=buildings.concat(trees.map(([x,y])=>[[x-11,y-12,22,16],'wood'
  [[[26,189,19,32],'metal'],[[803,189,19,32],'metal']]);
 const coreStreetBoxes=coreFixtures.map(([box])=>box);
 export const streetFixtureBoxes=tile=>!tile.key?coreStreetBoxes:tile.boxes;
+// A route sign's board overhangs the street. Its painted post is the
+// same ground obstacle for vehicle hulls and pedestrian feet.
+export const streetFixtureFoot=box=>box[4]==='bus-sign'?[box[0]+20,box[1]+40,6,4]:box;
 // Same static object for the painted park bench and its contact/action geometry.
 export function streetBench(tile){
  if(!tile?.key||tile.avenue||tile.lake||tile.omitted?.bench)return null;
@@ -139,7 +142,7 @@ export function blocker(room,x,y,world,walking=false,manualLake=false){
    // The rectangular route board is overhead: a pedestrian shares ground
    // only with the painted pole base. Keep the original survey rectangle
    // for relocation, pointer picking and all non-foot collision consumers.
-   const footprint=walking&&b[4]==='bus-sign'?[b[0]+20,b[1]+40,6,4]:b;
+   const footprint=walking?streetFixtureFoot(b):b;
    return inside(u,v,footprint,walking?8:0)
   });
   if(box)return box[4]==='bus-sign'?'metal':box[2]>100?'stone':box[2]<=24&&box[3]<=16?'wood':'metal';

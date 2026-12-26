@@ -23,7 +23,7 @@ function brushes(c){
 }
 
 // Draw each sprite in its unrotated footprint. Keep shadows in world space.
-function furniture(c,b,item){
+function furniture(c,b,item,lit){
   const {box,oval,poly}=b;
   const [x,y,w,h]=rect(item), base=catalog[item.kind];
   box(x+4,y+6,w,h,shade,6);box(x+1,y+3,w,h,'#552d2544',5);
@@ -78,9 +78,9 @@ function furniture(c,b,item){
       break;
     case 'lamp':
       oval(8,9,8,7,walnut);oval(8,7,7,6,honey);box(6,0,4,10,walnut);
-      poly('#db8a31',-2,5,2,-7,14,-7,18,5);
-      poly('#ffdb66',1,5,4,-7,11,-7,14,5);
-      oval(8,5,10,3,cream);oval(8,-7,6,2,cream);
+      poly(lit?'#db8a31':'#986242',-2,5,2,-7,14,-7,18,5);
+      poly(lit?'#ffdb66':'#be875e',1,5,4,-7,11,-7,14,5);
+      oval(8,5,10,3,lit?cream:'#c5aa87');oval(8,-7,6,2,lit?cream:'#ad8262');
       break;
   }
   c.restore();
@@ -163,14 +163,15 @@ function materials(plan){
 
 export function paintHome(ctx,plan,off=new Set()){
   ctx.save();
-  const b=brushes(ctx),finish=materials(plan);
-  interior(ctx,b,plan,finish.trim,finish.paper);
-  furnish(ctx,b,plan,off,finish);
-  ctx.restore();
+  try{
+    const b=brushes(ctx),finish=materials(plan);
+    interior(ctx,b,plan,finish.trim,finish.paper);
+    furnish(ctx,b,plan,off,finish);
+  }finally{ctx.restore()}
 }
 
 function furnish(ctx,b,plan,off,{trim,paper}){
-  const {box,label}=b;
+  const {box}=b;
   for(const wall of plan.walls){
     if(wall.door!=null){
       const {x,y,door,vertical}=wall;
@@ -185,32 +186,49 @@ function furnish(ctx,b,plan,off,{trim,paper}){
   }
   for(const item of plan.items){
     if(item.stored)continue;
-    if(item.kind==='lamp'&&!off.has(item.id)){
-      const [x,y]=rect(item), light=ctx.createRadialGradient(x+8,y,2,x+8,y,66);
+    const lit=item.kind==='lamp'&&!off.has(item.id);
+    if(lit){
+      // The shade is eight units above the centre in sprite coordinates.
+      const [dx,dy]=[[0,-8],[8,0],[0,8],[-8,0]][item.r];
+      const x=item.x+8+dx,y=item.y+8+dy,light=ctx.createRadialGradient(x,y,2,x,y,66);
       light.addColorStop(0,'#fffdb4cc');light.addColorStop(1,'#ffdc6300');
-      box(x-58,y-66,132,132,light);
+      box(x-66,y-66,132,132,light);
     }
-    furniture(ctx,b,item);
+    furniture(ctx,b,item,lit);
   }
-  if(Object.keys(plan.labels).length){
-    const occupied=plan.items.filter(item=>!item.stored).map(rect).concat(plan.walls.flatMap(wallRects));
-    for(const {id,x,y} of rooms(plan)){
-      const name=plan.labels[id];
-      if(!name)continue;
-      const width=Math.min(142,24+14*name.length);
-      // Leave nearby furniture visible without crossing a partition.
-      const offsets=[[0,0],[0,28],[0,-28],[0,56],[0,-56]];
-      if(suite)for(const dx of [30,-30,60,-60,90,-90])offsets.push([dx,0]);
-      const [dx,dy]=offsets.find(([a,d])=>{
-        const cx=x+a,cy=y+d;
-        if(cy<104||cy>511)return false;
-        if(occupied.some(([u,v,w,h])=>cx+width/2>u&&cx-width/2<u+w&&cy+16>v&&cy-16<v+h))return false;
-        return !plan.walls.some(w=>w.vertical
-          ? a&&y>=w.y&&y<=w.y+w.length&&Math.min(x,cx)<w.x+8&&Math.max(x,cx)>w.x
-          : x>=w.x&&x<=w.x+w.length&&Math.min(y,cy)<w.y+8&&Math.max(y,cy)>w.y);
-      })??[0,0];
-      box(x+dx-width/2,y+dy-12,width,24,'#254c44db',10);
-      label(name,x+dx,y+dy,14,cream,width-12);
+  if(Object.keys(plan.labels).length)roomLabels(b,plan);
+}
+
+function roomLabels({box,label},plan){
+  // Match the room partition: a door connects walkers, but a label may
+  // neither straddle its threshold nor move into the adjoining room.
+  const walls=plan.walls.map(({x,y,length,vertical})=>[x,y,vertical?8:length,vertical?length:8]);
+  const occupied=walls.concat(plan.items.filter(i=>!i.stored).map(rect));
+  occupied.push([371,475,98,53]);
+  const offsets=[[0,0]];
+  for(let d=28;d<=112;d+=28)offsets.push([0,d],[0,-d],[d,0],[-d,0]);
+  for(const {id,x,y} of rooms(plan)){
+    const name=plan.labels[id];
+    if(!name)continue;
+    const preferred=Math.min(142,24+14*Array.from(name).length);
+    let best;
+    for(const [dx,dy] of offsets){
+      const cx=x+dx,cy=y+dy;
+      if(cy<104||cy>511)continue;
+      if(walls.some(([u,v,w,h])=>Math.max(x,cx)>u&&Math.min(x,cx)<u+w&&
+          Math.max(y,cy)>v&&Math.min(y,cy)<v+h))continue;
+      let half=Math.min(preferred/2,cx-30,810-cx);
+      for(const [u,v,w,h] of occupied){
+        if(cy+16>v&&cy-16<v+h)half=Math.min(half,Math.max(u-cx,cx-u-w)-3);
+      }
+      if(half<14||best&&half<=best.half)continue;
+      best={cx,cy,half};
+      if(half===preferred/2)break;
     }
+    if(!best)continue;
+    const {cx,cy,half}=best;
+    box(cx-half,cy-12,half*2,24,'#254c44db',10);
+    label(name,cx,cy,14,cream,half*2-12);
+    occupied.push([cx-half,cy-12,half*2,24]);
   }
 }

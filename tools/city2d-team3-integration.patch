@@ -1,0 +1,262 @@
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -29,7 +29,7 @@
+ import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
+ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
+ import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
+-import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
++import {lightModes,vehicleLights,beamFootprint} from './city2d-vehicle-lights.js';
+ import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
+ import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,streetMovementInput,footGait} from './city2d-journey-guide.js';
+ import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
+@@ -41,7 +41,7 @@
+ import {weaponClassOf} from './city2d-gear-catalog.js';
+ import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js';
+ import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js';
+-import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
++import {clearDriveHull,sweptDriveGround,clearDriveStep,clearLakeTunnel,streetParkingAccess,disembarkPoint,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint} from './city2d-drive-ground.js';
+ import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
+ import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
+ import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
+@@ -67,7 +67,7 @@
+ import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
+ import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
+ import {capitals,cityNames,wilds} from './city2d-cities.js';
+-import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit} from './city2d-streets.js';
++import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit,surveyedStreetExit,surveyedWideShoulder} from './city2d-streets.js';
+ import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
+ import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
+ import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
+@@ -2423,7 +2423,22 @@
+     const v=paintVehicles[i],visualOnly=i>=moving.length;
+     const dx=v.x-x,dy=v.y-y,r=v.bus?155:106;
+     const sx=cam.sx+(dx*cos-dy*sin)*scale,sy=cam.sy+(dx*sin+dy*cos)*cam.pitch*scale;
+-    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale)continue;
++    if(sx< -r*scale||sx>w+r*scale||sy< -r*scale||sy>h+(r+55)*scale){
++     // A headlight can enter the viewport before the vehicle. Never
++     // register an invisible body, a boardable bus or a camera target.
++     if(night&&(world63OwnerPlay||world63ReadOnly)&&!visualOnly){
++      const body=localRoadBody(v);
++      if(body?.level==='surface'){
++       const lamp=beamFootprint('low',body.halfLength,body.halfWidth);
++       const reach=Math.hypot(lamp.end,lamp.far+lamp.spread)*scale;
++       if(sx>=-reach&&sx<=w+reach&&sy>=-reach&&sy<=h+reach){
++        const model=v.bus?[body.halfLength,body.halfWidth]:v.shape;
++        actors.push({x:v.x,y:v.y,draw:()=>beams(ctx,v.x,v.y,v.angle,model,'low')});
++       }
++      }
++     }
++     continue;
++    }
+     if(!visualOnly){
+      if(localBuses.includes(v)){renderedBuses.set(v.route,v);canvas.dataset.visibleBus=v.route}
+      addRoadBody(v,true);
+@@ -2483,6 +2498,7 @@
+     if(curb&&Math.hypot(curb.x-bus.x,curb.y-bus.y)<520)waitingStops.push(curb);
+    }
+    npcStreetMobility=sampleNpcStreetMobility({
++    parkedAccess:world63OwnerPlay?(tile,bay,look)=>streetParkingAccess(world,tile,bay,models[look.shape],clearFootway):null,
+     tiles:npcMobilityTiles.length?npcMobilityTiles:blocks,crowd,ms:roadTime??npcArtTime,
+     buses,busPhase:roadTime,waitingStops,metroDoors:0.8,metroStop,clearFootway,occupied:occupiedCars,stolen:stolenNpcCars
+    });
+@@ -4647,7 +4663,7 @@
+     const pickupKind=registeredPickupKind(waypoint.depotKey);
+     const arrivedCopy='已到'+pickupKind+'车门 · 点上车';
+     if(!waypoint.depotKey||$('bearingCopy').textContent!==arrivedCopy)
+-     tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」上车。');
++     tell('已到'+waypoint.name+'。点「'+(waypoint.depotKey?'上车':'开车')+'」。');
+     if(!waypoint.depotKey)setWaypoint(null);
+     else $('bearingCopy').textContent=arrivedCopy;
+     return
+@@ -4876,7 +4892,7 @@
+  $('speedometer').textContent='P　'+Math.ceil(metresFor(gap))+' m';
+  drivingDashboard?.speed('P · '+Math.ceil(metresFor(gap))+' m');
+  if(final){
+-  stopParking();setCar(false);tell('已靠边停车，车库可导航返回。')
++  stopParking();setCar(false);if(!car)tell('已靠边停车，车库可导航返回。')
+  }
+ }
+ $('parkAssist').onclick=parkAssist;
+@@ -4894,6 +4910,8 @@
+   if(localTile.lake){
+    const vertical=Math.abs(Math.sin(heading))>.7;
+    if(vertical!==(Math.abs(Math.sin(a))>.7))return false;
++   if(world63OwnerPlay)return clearLakeTunnel(localTile,drivenStreetModel(),
++    {x,y,heading:prior},{x:u,y:v,heading:a},drivingStep);
+    return vertical?Math.abs(u-localTile.x-420)<72:Math.abs(v-localTile.y-440)<72
+   }
+   if(localTile.network?.tunnel){
+@@ -4911,8 +4929,8 @@
+     for(const i of [-model[0],0,model[0]])for(const j of [-model[1],0,model[1]])
+      if(coastSea(u+i*c-j*s,v+i*s+j*c))return false;
+    }
+-   return clearDriveHull(world,model,u,v,a)||drivingStep&&easingDriveHull(world,model,
+-    {x,y,heading:prior},{x:u,y:v,heading:a})
++   return drivingStep?clearDriveStep(world,model,{x,y,heading:prior},{x:u,y:v,heading:a}):
++    clearDriveHull(world,model,u,v,a)
+   }
+   const r=Math.cos(a),s=Math.sin(a);
+   const [length,half]=drivenStreetModel();
+@@ -5182,35 +5200,6 @@
+ function registeredTitle(model){
+  return activeDepotTitle(society?.tradeSnapshot(),index=>society.canDrive(index),model);
+ }
+-function clearCombatBayCorridor(record){
+- const spot=record?.spot;if(!spot||!world)return;
+- const origin=world.at(spot.x,spot.y);if(!origin)return;
+- const tiles=[origin];
+- for(const [dx,dy] of [[840,0],[-840,0],[0,720],[0,-720]]){
+-  const near=world.at(spot.x+dx,spot.y+dy);if(near&&!tiles.includes(near))tiles.push(near);
+- }
+- for(const tile of tiles){
+- if(!tile?.trees)continue;
+- const halfWidth=models[cars[record.model]?.[4]]?.[1]||20;
+- const doors=[-1,1].map(side=>({
+-  x:spot.x-side*(halfWidth+18)*Math.sin(spot.heading||0),
+-  y:spot.y+side*(halfWidth+18)*Math.cos(spot.heading||0)
+- }));
+- const blocked=([u,v])=>{
+-  const tx=tile.x+u,ty=tile.y+v;
+-  if(Math.hypot(tx-spot.x,ty-spot.y)<120)return true;
+-  return doors.some(door=>Math.hypot(tx-door.x,ty-door.y)<80);
+- };
+- const before=tile.trees.length;
+- tile.trees=tile.trees.filter(tree=>!blocked(tree));
+- tile.boxes=(tile.boxes||[]).filter(([a,b,w,h])=>{
+-  if(w===22&&h===16)return tile.trees.some(([u,v])=>u-11===a&&v-12===b);
+-  const cx=tile.x+a+w/2,cy=tile.y+b+h/2;
+-  return Math.hypot(cx-spot.x,cy-spot.y)>=70;
+- });
+- cache.delete(tile.key);grounds.delete(tile.key);lastPaint='';
+- }
+-}
+ function combatParkedRecord(){
+  if(registeredParked?.key?.startsWith?.('combat:')&&vehicleDoor(registeredParked.spot,x,y,pickupGuard(registeredParked.model)))
+   return registeredParked;
+@@ -5238,7 +5227,7 @@
+  const spec=catalogItem(modelId),index=combatVehicleFleetIndex(modelId);
+  if(!spec||index<0||!world)return null;
+  const existing=combatParkedVehicles.get(modelId);
+- if(existing&&drivingRegistered!==existing.key){clearCombatBayCorridor(existing);return existing}
++ if(existing)return existing;
+  const scope=society?.visualReturnScope?.()||'';
+  const persisted=scope?parkedLocations.get(scope,combatParkingKey(modelId)):existing?.spot;
+  const chosen=chooseCombatVehicleBay(world,{id:modelId,model:index,city:nearestSeat(x,y)},{
+@@ -5253,8 +5242,7 @@
+   spot:{x:chosen.pickup.x,y:chosen.pickup.y,heading:chosen.pickup.heading},
+   label:combatParkLabel(world,chosen.pickup)
+  };
+-  combatParkedVehicles.set(modelId,record);
+- clearCombatBayCorridor(record);
++ combatParkedVehicles.set(modelId,record);
+  if(scope)parkedLocations.put(scope,record.key,record.spot);
+  if(announce)tell(spec.name+' 已停在'+record.label+'。走到停靠点取车。');
+  return record;
+@@ -5262,10 +5250,7 @@
+ function syncOwnedCombatVehicles(){
+  const owned=new Set(ownedCombatVehicles(society?.tradeSnapshot()?.me?.armory));
+  for(const id of [...combatParkedVehicles.keys()])if(!owned.has(id)&&drivingRegistered!==combatParkingKey(id))combatParkedVehicles.delete(id);
+- for(const id of owned){
+-  const record=assignCombatVehicleBay(id);
+-  if(record)clearCombatBayCorridor(record);
+- }
++ for(const id of owned)assignCombatVehicleBay(id);
+  if(world63OwnerPlay) canvas.dataset.combatBay=JSON.stringify([...combatParkedVehicles.entries()].map(([id,record])=>{
+   const door=pickupDoorPoint(record.spot,x,y,pickupGuard(record.model));
+   const tile=world.at(record.spot.x,record.spot.y);
+@@ -5320,7 +5305,8 @@
+  if(!record||!world||drivingRegistered||!scope)return null;
+  if(registeredParked?.key!==record.key||registeredParked.scope!==scope){
+   const parked=parkedLocations.get(scope,record.key);
+-  const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record);
++  const reserved=combatReservedBays().filter(p=>p.key!==record.key);
++  const result=parked?{ok:true,pickup:parked}:chooseRegisteredDepotBay(world,record,{reserved});
+   if(!result.ok)return null;
+   registeredParked={...record,scope,spot:result.pickup};
+  }
+@@ -5345,10 +5331,12 @@
+  const location=tile?.key?(tile.area||('第 '+(column(p.x)+1)+' 列街区')):'银杏路';
+  const plate=localRegisteredPlate(depotKey);
+  const kind=registeredPickupKind(depotKey);
+- const name=(depotKey?(cityNames[registeredParked.city]||'')+' · '+kind+' · ':'')+location+' · '+(point.side<0?'左':'右')+'侧车门'+(plate?' · '+plate:'');
++ const city=depotKey?cityNames[registeredParked.city]:'';
++ const area=city&&location.startsWith(city)?location.slice(city.length).replace(/^ *·? */,''):location;
++ const name=[city,depotKey&&kind,area,(point.side<0?'左':'右')+'侧车门',plate].filter(Boolean).join(' · ');
+  setWaypoint({...point,name,pickup:true,depotKey});
+  const vehicleLabel=depotKey?'上车':'开车';
+- tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」上车。');return true
++ tell(waypoint?name+'。按箭头步行到车门，再点「'+vehicleLabel+'」。':'已在'+name+'旁。点「'+vehicleLabel+'」。');return true
+ }
+ function setCar(on,direction=0,revoked=false,confirmed=false){
+  if((silverRide||coastRide||world63OwnerPlay&&document.hidden)&&on)return;
+@@ -5362,7 +5350,20 @@
+    if(spot&&Math.hypot(spot.x-x,spot.y-y)<1800){stopAdvice('board');return}
+   }
+   if(indoor()||(!revoked&&paused())||bridgeRide)return;
+-  const depotKey=world63OwnerPlay&&on?waypoint?.depotKey:null;
++  let landing=null;
++  if(!on&&car&&world63OwnerPlay&&!revoked&&!roadTrip){
++   if(inTunnel(world.at(x,y),x,y,heading)){tell('请先驶出隧道，再靠边下车。');return}
++   landing=disembarkPoint({x,y,heading:bodyYaw},drivenStreetModel(),
++    (u,v)=>walkable(u,v,0),roadBodies.concat(roadWalkers));
++   if(!landing){stopParking();tell('两侧车门都被挡住了，请换个位置下车。');return}
++   heading=bodyYaw;
++  }
++  // Returning to a car after parking does not require another trip
++  // through the finder. Use exactly the same title, door and body checks.
++  const beside=world63OwnerPlay&&on&&!waypoint?.depotKey&&registeredParked?.spot&&
++   !(hijackedCar&&!hijackedCar.parked)&&
++   vehicleDoor(registeredParked.spot,x,y,pickupGuard(registeredParked.model));
++  const depotKey=world63OwnerPlay&&on?(waypoint?.depotKey||(beside?registeredParked.key:null)):null;
+   const depot=depotKey?registeredParked:null;
+   if(on&&!depotKey){
+    const combat=combatParkedRecord();
+@@ -5456,7 +5457,8 @@
+     drivingRegistered=null;garage.selected=0;garage.paint=paintFor(garage,0)
+    }
+   }else if(!world63OwnerPlay)garage.parked=on?null:{x,y,heading};
+-  if(!on){
++  if(landing){x=landing.x;y=landing.y}
++  else if(!on){
+     for(const side of [1,-1]){
+       const u=x-side*36*Math.sin(heading),v=y+side*36*Math.cos(heading);
+       if(walkable(u,v)){x=u;y=v;break}
+@@ -5833,7 +5835,7 @@
+  // walking proof/target for the next normal continuation.
+  if(world63OwnerPlay&&!exactBusPoint&&!surveyed&&remaining>320&&
+     (target.mode??waypoint?.mode)==='步行'&&['zebra','road'].includes(roadPlace(...from))){
+-  const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,nearbyRoad:true,
++  const exit=surveyedZebraExit(world.at(x,y),from,{groundPassable,nearbyRoad:true,target,
+    edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
+   if(exit){
+    if(exit.waiting)return null;
+@@ -5897,6 +5899,15 @@
+  };
+  const wideRetry=world63OwnerPlay&&(target.mode??waypoint?.mode)==='步行'&&!exactBusPoint&&remaining>320;
+  if(wideRetry){
++  const block=world.at(x,y);
++  if(!proof&&block?.rural&&block.fourLane){
++   const shoulder=surveyedWideShoulder(block,from,target,{groundPassable,
++    edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
++   if(shoulder){
++    if(shoulder.waiting)return null;
++    nav='';curbEgressPath=path=shoulder.path;refresh();return path;
++   }
++  }
+   const crossing=markedDetour(from,target,{roadPlace,clear:(a,b,u,v)=>
+    edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
+   if(crossing){nav='';curbEgressPath=path=crossing;refresh();return path}
+@@ -5957,6 +5968,13 @@
+   const side=frontageWalk(from,target,{roadPlace,clear:(a,b,u,v)=>
+    edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
+   if(side){nav='';path=side;refresh();return path}
++  // Check the curb or painted side crossing before the bearing fallback.
++  const exit=surveyedStreetExit(world.at(x,y),from,target,{groundPassable,
++   edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(roadWalkers,a,b,u,v)});
++  if(exit){
++   if(exit.waiting)return null;
++   nav='';curbEgressPath=path=[exit.point];refresh();return path;
++  }
+  }
+  if(remaining>1){
+   const step=Math.min(28,remaining),nx=x+(target.x-x)/remaining*step,ny=y+(target.y-y)/remaining*step;

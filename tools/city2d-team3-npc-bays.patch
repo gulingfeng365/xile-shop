@@ -1,0 +1,118 @@
+--- a/site/city2d-npc-street-mobility.js
++++ b/site/city2d-npc-street-mobility.js
+@@ -161,11 +161,13 @@
+  });
+ }
+
+-function pickFreeBay(tile,slots,preferred,occupied,look){
++function pickFreeBay(tile,slots,preferred,occupied,look,parkedAccess){
+  const order=[preferred,...slots.map((_,i)=>i).filter(i=>i!==preferred)];
+  for(const index of order){
+   const bay=bayWorld(tile,slots[index]);
+-  if(!bayTaken(bay,occupied,look))return bay;
++  if(bayTaken(bay,occupied,look))continue;
++  const access=parkedAccess?.(tile,bay,look);
++  if(!parkedAccess||access)return {bay,access};
+  }
+  return null;
+ }
+@@ -227,7 +229,7 @@
+ }
+
+ export function sampleNpcStreetMobility({
+- busPhase=null,
++ busPhase=null,parkedAccess=null,
+  tiles=[],crowd=[],ms=0,buses=[],waitingStops=[],metroDoors=0,metroStop=null,clearFootway=()=>true,occupied=[],stolen=[]
+ }={}){
+  const people=[],cars=[],hidden=new Set();
+@@ -240,7 +242,10 @@
+   if(!tile||tile.lake||tile.avenue)continue;
+   const bays=parkingBays(tile);
+   const fallback=[{x:598,y:366,length:126,dir:1},{x:730,y:366,length:105,dir:1}];
+-  const slots=bays.length?bays:fallback;
++  // Owner play requires an actual painted bay and a walkable door.
++  // A tile without a bay can still serve the transit loop below.
++  const slots=parkedAccess||bays.length?bays:fallback;
++  if(!slots.length)continue;
+   const seed=hash(tile.key||tile.x+':'+tile.y);
+   const cycle=carCycle(ms,seed);
+   const id='npc-car-'+(tile.key||seed);
+@@ -253,18 +258,19 @@
+   const choose=n=>{
+    const held=prev?.stay===n?slots.findIndex(q=>tile.x+q.x===prev.x&&tile.y+q.y===prev.y):-1;
+    const preferred=held>=0?held:((seed+n)%slots.length+slots.length)%slots.length;
+-   return pickFreeBay(tile,slots,preferred,claimed,look);
++   return pickFreeBay(tile,slots,preferred,claimed,look,parkedAccess);
+   };
+-  const bay=choose(journey);
+-  if(!bay)continue;
+-  const other=choose(journey+1)||bay;
++  const start=choose(journey);
++  if(!start)continue;
++  const end=slots.length>1?choose(journey+1)||start:start;
++  const bay=start.bay,other=end.bay;
+   const owner=npcHousehold(column(tile.x+420),row(tile.y+280),tile.place?.area?.city??tile.place?.city,seed);
+   const ownerId='local-'+owner.i+'-'+owner.j+'-'+(owner.family*3);
+   const driver=crowd.find(p=>p&&!p.child&&!used.has(p.id)&&Math.hypot(p.x-(tile.x+420),p.y-(tile.y+280))<380)
+    ||{id,name:'街坊司机',job:'司机',color:'#3d6b8a',dir:1,step:0};
+   used.add(driver.id);
+-  const door=doorBeside(bay);
+-  const curb=sidewalkNear(tile,door.x,door.y);
++  const door=start.access?.door??doorBeside(bay);
++  const curb=start.access?.curb??sidewalkNear(tile,door.x,door.y);
+   const stamp=extra=>({
+    ...look,route:id,id,npcOwned:true,owner,ownerId,driverId:driver.id,special:false,
+    ...extra
+@@ -276,7 +282,7 @@
+    let pose=bay;
+    if(cycle.phase==='drive')pose=yieldDrive(tile,bay,other,cycle.u,claimed).pose;
+    else if(arriving)pose=other;
+-   const slotCurb=sidewalkNear(tile,pose.x,pose.y);
++   const slotCurb=(arriving?end:start).access?.curb??sidewalkNear(tile,pose.x,pose.y);
+    person.x=slotCurb.x;person.y=slotCurb.y;
+    person.dir=slotCurb.x>=pose.x?1:-1;
+    person.step=0;
+@@ -289,15 +295,15 @@
+
+   const parkPose=slot=>stamp({...slot,selfParked:true,driverInside:cycle.phase==='park'});
+   if(cycle.phase==='walk'){
+-   person.x=lerp(curb.x-40,door.x,cycle.u);
++   person.x=lerp(start.access?curb.x:curb.x-40,door.x,cycle.u);
+    person.y=lerp(curb.y,door.y,cycle.u);
+    person.dir=door.x>=person.x?1:-1;
+    person.step=walkStep(ms);
+    person.travel='走向车辆';
+    cars.push(car);
+   }else if(cycle.phase==='board'){
+-   person.x=lerp(door.x,bay.x,cycle.u);
+-   person.y=lerp(door.y,bay.y,cycle.u);
++   person.x=start.access?door.x:lerp(door.x,bay.x,cycle.u);
++   person.y=start.access?door.y:lerp(door.y,bay.y,cycle.u);
+    person.step=cycle.u<1?walkStep(ms):0;
+    person.travel='上车';
+    stats.carBoard++;
+@@ -316,17 +322,18 @@
+    cars.push(car);
+    if(cycle.phase==='park')hidden.add(person.id);
+    else if(cycle.phase==='alight'){
+-    const slotDoor=doorBeside(slot),slotCurb=sidewalkNear(tile,slotDoor.x,slotDoor.y);
+-    person.x=lerp(slot.x,slotDoor.x,cycle.u);
+-    person.y=lerp(slot.y,slotDoor.y,cycle.u);
++    const slotDoor=end.access?.door??doorBeside(slot);
++    person.x=end.access?slotDoor.x:lerp(slot.x,slotDoor.x,cycle.u);
++    person.y=end.access?slotDoor.y:lerp(slot.y,slotDoor.y,cycle.u);
+     person.travel='下车';
+     person.step=walkStep(ms);
+     stats.carAlight++;
+     car.driverInside=cycle.u<.35;
+-    void slotCurb;
++    if(end.access&&car.driverInside)hidden.add(person.id);
+    }else{
+-    const slotDoor=doorBeside(slot),slotCurb=sidewalkNear(tile,slotDoor.x,slotDoor.y);
+-    person.x=lerp(slotDoor.x,slotCurb.x+36,cycle.u);
++    const slotDoor=end.access?.door??doorBeside(slot);
++    const slotCurb=end.access?.curb??sidewalkNear(tile,slotDoor.x,slotDoor.y);
++    person.x=lerp(slotDoor.x,end.access?slotCurb.x:slotCurb.x+36,cycle.u);
+     person.y=lerp(slotDoor.y,slotCurb.y,cycle.u);
+     person.travel='离开车辆';
+     person.step=walkStep(ms);
