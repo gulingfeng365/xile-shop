@@ -4,16 +4,16 @@ import {createHash} from 'node:crypto';
 import {generatedAdmissionAuthority as A,describeGeneratedAdmissionApproval,readGeneratedAdmissionCounts,readGeneratedAdmission,flattenGeneratedAdmissionRanges} from './world63-pop-formal-generated-admission.mjs';
 const local=fileURLToPath(new URL('.',import.meta.url));
 const dir=process.env.FORMAL_APPROVED_PLAN_DIR;
-if(!dir)throw Error('private exact plan dir required; never add actual identities to Git');
-const planJson=readFileSync(join(dir,'plan.json'),'utf8'),receipt=JSON.parse(readFileSync(join(dir,'manifest-metadata.json'),'utf8')),plan=JSON.parse(planJson);
+const first=(db,s,...a)=>db.prepare(s).bind(...a).first(),run=(db,s,...a)=>db.prepare(s).bind(...a).run();
+const schemas=['world63-pop-formal-durable-candidate.sql','world63-pop-formal-generated-admission-candidate.sql'].flatMap(f=>readFileSync(join(local,f),'utf8').match(/CREATE TRIGGER [\s\S]*?\nEND;|CREATE (?:TABLE|INDEX|VIEW) [\s\S]*?;/g));
+const fixture=['CREATE TABLE users(id TEXT PRIMARY KEY)','CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT)','CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER)','CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id))'];
+test('private exact formal source snapshot mirrored into isolated native D1 atomic approval+policy batch',{skip:!dir?'requires independently authorized private manifest (not in repository)':false},async t=>{
+ const planJson=readFileSync(join(dir,'plan.json'),'utf8'),receipt=JSON.parse(readFileSync(join(dir,'manifest-metadata.json'),'utf8')),plan=JSON.parse(planJson);
 const snapshotHash=createHash('sha256').update(planJson).digest('hex');
 assert.equal(receipt.sweepCompleted,true);assert.equal(snapshotHash,receipt.planSha);assert.equal(receipt.sweep.checkedGenerated,plan.generated);assert.equal(receipt.sweep.planSha,snapshotHash);
 assert.equal(plan.occupied.length,0);
 const q={epochId:plan.epochId,epochAt:plan.epochAt,worldVersion:receipt.worldVersion,operatorUid:'fixture-owner-authorized',approvalId:'fixture-exact-private-snapshot'};
-const first=(db,s,...a)=>db.prepare(s).bind(...a).first(),run=(db,s,...a)=>db.prepare(s).bind(...a).run();
-const schemas=['world63-pop-formal-durable-candidate.sql','world63-pop-formal-generated-admission-candidate.sql'].flatMap(f=>readFileSync(join(local,f),'utf8').match(/CREATE TRIGGER [\s\S]*?\nEND;|CREATE (?:TABLE|INDEX|VIEW) [\s\S]*?;/g));
-const fixture=['CREATE TABLE users(id TEXT PRIMARY KEY)','CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT)','CREATE TABLE society_receipts(actor TEXT,request_id TEXT,command TEXT,delta INTEGER,version INTEGER,world_ms INTEGER)','CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id))'];
-test('private exact formal source snapshot mirrored into isolated native D1 atomic approval+policy batch',async t=>{
+
  const {Miniflare}=process.env.MINIFLARE_PACKAGE?await import(pathToFileURL(process.env.MINIFLARE_PACKAGE).href):await import('miniflare');
  const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('local-only')}}",d1Databases:{DB:'private-pop-approval-mirror'}});t.after(()=>mf.dispose());
  const db=await mf.getD1Database('DB');
