@@ -939,7 +939,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(details,'p','当前保管：'+industries[q.item].product+' · 归还时请在「善意行动」选择出借者。');
    }
    if(data.itemLoans?.lent)el(row,'small','已借出：'+industries[data.itemLoans.lent.item].product+' · 等待归还');
-   farmPanel({city,data,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
+   farmPanel({city,data,scope:visualReturnScope,button,card,el,dialog,travel,online,sync,reading:()=>busy,current:(snap,key)=>!busy&&data?.me?.farmRevision===snap.me.farmRevision&&key===visualReturnScope&&data?.farmAccess?.scope===key&&!data?.paused});
    marketCard({city,data,button,card,el,dialog,travel,counter,selected:selectedStand});
    const roomInfo=home=>{
     const unit=unitAt?.(home);
@@ -1387,7 +1387,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    tabs.hidden=true;status.textContent='三城快线 · 免费直达';return
   }
   if(command?.type==='stride'&&busy)return;
-  if(!command&&dialog.open&&body.querySelector('.avatarEditor[open]'))return;
+  if(!command&&dialog.open&&body.querySelector('.avatarEditor[open],[data-farm-pending]'))return;
   if(busy&&command&&command.type!=='pulse'&&command.type!=='stride'){
    return new Promise(resolve=>{commandQueue.push({command,resolve})});
   }
@@ -1478,7 +1478,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(command.type==='introduce')tab=7;
     if(command.type==='reportIn')tab=8
    }
-   if(dialog.open&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
+   if(dialog.open&&(command||!body.querySelector('[data-farm-pending]'))&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
    }
   return result
