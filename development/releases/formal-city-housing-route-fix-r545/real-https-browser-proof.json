@@ -1,0 +1,142 @@
+{
+  "browserVersion": "141.0.7390.0",
+  "transport": "real local loopback TLS HTTPS; no browser interception or network mocking; exact route ledger model",
+  "actualViewports": [
+    {
+      "width": 1280,
+      "height": 800,
+      "newCityCalls": [
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "0",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "1",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "62",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "62",
+          "workerCalled": true,
+          "status": 200
+        }
+      ],
+      "legacyQueryExactRouteMiss": true,
+      "oldSelfStatus": 200,
+      "actualHttpsNoInterception": true,
+      "horizontalOverflow": false,
+      "pageErrors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "newCityCalls": [
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "0",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "1",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "62",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "62",
+          "workerCalled": true,
+          "status": 200
+        }
+      ],
+      "legacyQueryExactRouteMiss": true,
+      "oldSelfStatus": 200,
+      "actualHttpsNoInterception": true,
+      "horizontalOverflow": false,
+      "pageErrors": []
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "newCityCalls": [
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "0",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "1",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "62",
+          "workerCalled": true,
+          "status": 200
+        },
+        {
+          "url": "/api/world/world63/household-economy",
+          "method": "GET",
+          "view": "supply-v1",
+          "city": "62",
+          "workerCalled": true,
+          "status": 200
+        }
+      ],
+      "legacyQueryExactRouteMiss": true,
+      "oldSelfStatus": 200,
+      "actualHttpsNoInterception": true,
+      "horizontalOverflow": false,
+      "pageErrors": []
+    }
+  ],
+  "normalHeaderCalls": 12,
+  "legacyQueryReproducedExactRouteMiss": 3,
+  "oldSelfCallsVerified": 3,
+  "sessionRevocationClearsCityAndShowsHTTP404": true,
+  "fixtureUnchanged": true,
+  "formalWrites": 0,
+  "notOfficialWebsite": true
+}
