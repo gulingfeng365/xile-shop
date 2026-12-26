@@ -5,7 +5,7 @@ const int=(v,min=0)=>Number.isSafeInteger(v)&&v>=min;
 const key=v=>typeof v==='string'&&v.length>0&&v.length<=160;
 const validFirm=f=>!!f&&f.open===true&&!f.sealed&&int(f.cash)&&int(f.stock);
 const same=(a,b)=>a===b;
-const officialIdentity=p=>p&&key(p.cid)&&int(p.generation,1)?{cid:p.cid,generation:p.generation}:null;
+const officialIdentity=p=>{const generation=p?.generation===undefined?1:p.generation;return p&&key(p.cid)&&int(generation,1)?{cid:p.cid,generation}:null};
 const numeric=(x,otherwise=0)=>int(x)?x:otherwise;
 function checkedFirm(s,index,sector){
  if(!int(index)||!validFirm(s?.firms?.[index]))return null;
