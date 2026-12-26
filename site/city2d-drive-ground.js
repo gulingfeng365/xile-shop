@@ -166,22 +166,23 @@ export function streetDriveBoxes(tile){
  driveBoxesByTile.set(tile,{source:boxes,stamp,refs:boxes.map(copyFixture),bases:lamps.map(p=>copyFixture(p.base)),boxes:result});
  return result
 }
-function probeGround(world,x,y){
+function probeGround(world,x,y,allowWater=false){
  if(!inside(x,y,[20,world.top+20,world.w-40,world.h-world.top-40]))return null;
  const tile=world.at(x,y);
+ if(allowWater&&driveWater(tile,x,y))return tile;
  if(!driveSurface(tile,x,y))return null;
  // Exact water footprint is tested for the full hull below.
  if(driveWater(tile,x,y))return null;
  return tile
 }
-function sampleHull(world,model,u,v,a,collect=false){
+function sampleHull(world,model,u,v,a,collect=false,allowWater=false){
  const [length,half]=model,c=Math.cos(a),s=Math.sin(a),contacts=collect?new Map():true;
- if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0||!waterHullClear(world,model,u,v,a))return null;
+ if(![length,half,u,v,a].every(Number.isFinite)||length<=0||half<=0||(!allowWater&&!waterHullClear(world,model,u,v,a)))return null;
  // Ground can retain the existing curb clearance. Solid props use the whole
  // vehicle footprint; a narrow post needn't coincide with a fixed probe.
  const safeLong=Math.max(0,length-5),safeSide=Math.max(0,half-6);
  for(const i of [-safeLong,0,safeLong])for(const j of [-safeSide,0,safeSide])
-  if(!probeGround(world,u+i*c-j*s,v+i*s+j*c))return null;
+  if(!probeGround(world,u+i*c-j*s,v+i*s+j*c,allowWater))return null;
  const wx=Math.abs(c)*length+Math.abs(s)*half,wy=Math.abs(s)*length+Math.abs(c)*half;
  const body={x:u,y:v,c,s,halfLength:length,halfWidth:half},tiles=new Set();
  for(const x of [u-wx,u,u+wx])for(const y of [v-wy,v,v+wy]){
@@ -199,6 +200,23 @@ function sampleHull(world,model,u,v,a,collect=false){
 }
 export function clearDriveHull(world,model,u,v,heading){
  return sampleHull(world,model,u,v,heading)!==null
+}
+// Only the formal manual water incident command may use this solid-ground hull.
+// Road planners and ordinary traffic keep clearDriveHull with the water guard.
+export function clearManualWaterHull(world,model,u,v,heading){
+ return sampleHull(world,model,u,v,heading,false,true)!==null
+}
+// A stalled driver may step out through an adjacent real side door (including
+// shallow water). No shore teleport; if both doors are blocked, remain seated.
+export function vehicleWaterExitPoint(pose,model,passable,entry){
+ const [length,half]=model??[],{x,y,heading}=pose??{};
+ if(![length,half,x,y,heading].every(Number.isFinite)||half<=0||typeof passable!=='function')return null;
+ const d=Math.max(35,half+9),result=[];
+ for(const side of [-1,1]){
+  const u=x-side*d*Math.sin(heading),v=y+side*d*Math.cos(heading);
+  if([.25,.5,.75,1].every(f=>passable(x+(u-x)*f,y+(v-y)*f)))result.push({x:u,y:v,side});
+ }
+ return result.sort((a,b)=>Math.hypot(a.x-(entry?.x??x),a.y-(entry?.y??y))-Math.hypot(b.x-(entry?.x??x),b.y-(entry?.y??y)))[0]??null
 }
 
 // Driving assists validate every small movement and turn, including the
