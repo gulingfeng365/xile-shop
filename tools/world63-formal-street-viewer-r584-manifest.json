@@ -1,0 +1,81 @@
+{
+  "before": {
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-generated-runtime.mjs": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-formal-append-scene-runtime.mjs": "2ad0c7b60e2ed92fa4397366153671eb62eb657b77a9d0815b16d93c3d2cecc3",
+    "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "pop-formal-local-scene-runtime.mjs": "30ca5f71fa431de74409e64c5e26a5597f136b16480712bf1c89cecc08f6d897",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-formal-entry-employer-runtime.mjs": "ca3bd448d9687767b170d2550a1c25824af6bee9e62edf38ceb78cec1650a644",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "worker.js": "ff2bb3d71e0175de47f2f6d98a13f88f7b489b5abae315ab721a9e542297ee3a"
+  },
+  "after": {
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-generated-runtime.mjs": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-formal-append-scene-runtime.mjs": "2ad0c7b60e2ed92fa4397366153671eb62eb657b77a9d0815b16d93c3d2cecc3",
+    "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "pop-formal-local-scene-runtime.mjs": "30ca5f71fa431de74409e64c5e26a5597f136b16480712bf1c89cecc08f6d897",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-formal-entry-employer-runtime.mjs": "ca3bd448d9687767b170d2550a1c25824af6bee9e62edf38ceb78cec1650a644",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "worker.js": "3bfee3d4e718dc089f6d6ad67ec0254ace9dbe7aee8dbfbcaeaa1ce352e267fd"
+  },
+  "assets": [
+    {
+      "asset": "/city2d-formal-local-scene-overlay.js",
+      "old": "35ab81eb6dc2fd2d7c5a88a450843ed07f108afc5d8426d3681bbdf54cd070a9",
+      "new": "1556019763825983cb1c430143f6eebedffc452c728f97d6d1ab9298785f0712"
+    },
+    {
+      "asset": "/city2d.js",
+      "old": "ca3c8eec3683fc54cd0f76c7e683fff6653a5a92980cf62e489d1e78528f6a95",
+      "new": "752cd2c9208bbbca9f85764e8b8b9e2b010ce1bd0d7ec5cf96f1cd1e46a0e881"
+    },
+    {
+      "asset": "/open-world.html",
+      "old": "8cbabc6df194b6f49e86e06387e28019217ebc317c5ac80a50f36249cd6862bc",
+      "new": "0a027ced809060b83fcf66db10a3f42af75b7ade92d12fdeee9e5ecb46be4a69"
+    }
+  ],
+  "baselineGit": "77bfd04079f99c70ba2646224f5a5a7a727c6d9c",
+  "modules": 21,
+  "bindings": 62,
+  "actualNode": true,
+  "actualChromium": {
+    "desktop": true,
+    "narrow": true,
+    "ordinaryPostMissingVersionAndScope": true,
+    "clockFallbackVerifiedProcessedTime": true,
+    "changedIdentityNoOldHead": true,
+    "changedTopologyRejectsOldModel": true,
+    "noninteractiveNoRealHomeOrJob": true,
+    "onlyReadOnlyGET": true,
+    "productionWrites": 0
+  },
+  "production": "not yet deployed or accepted"
+}

@@ -1,4 +1,4 @@
-import {createFormalLocalSceneOverlay,formatFormalLocalSceneStatus} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v4';
+import {createFormalLocalSceneOverlay,formatFormalLocalSceneStatus} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v5';
 import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js';
 import {previousService,previousLines} from './city2d-apricot-previous.js';
 import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js';
@@ -2968,8 +2968,8 @@ function draw(t){
   }
   // Registered identity, model-planned visual position only. Never joins the
   // interactive crowd, collision shapes, target subjects, witnesses or duties.
-  const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&mapEntryPainted&&online.walkingFresh(4000)&&society?.live()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
-   actorScope:society?.visualReturnScope(),cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),x,y,topology:world.busGroundRevision?.()});
+  const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!society?.sessionRejected()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
+   actorScope:society?.visualReturnScope(),readScope:data?.visualReturnScope,cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),processedMs:data?.now,x,y,topology:world.busGroundRevision?.()});
   let formalVisualCount=0,formalAppendVisualCount=0;
   for(const q of registeredScene){
    const tile=world.at(q.x,q.y);
