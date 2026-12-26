@@ -238,12 +238,15 @@ export function createHealthService(db){
  // The same browser key can never become a second task, staff step or
  // charge. Payroll uses the existing owner-key namespace, not a second log.
  async function previous(id){
-  return one(`SELECT op,local_id FROM pop_pilot_health_task WHERE request_id=?
+  // Native D1 allows at most five terms per compound SELECT.
+  return one(`WITH service(op,local_id) AS (
+   SELECT op,local_id FROM pop_pilot_health_task WHERE request_id=?
    UNION ALL SELECT op,local_id FROM pop_pilot_health_opening WHERE request_id=?
    UNION ALL SELECT 'take-post',local_id FROM pop_pilot_health_post WHERE request_id=?
    UNION ALL SELECT op,local_id FROM pop_pilot_scene_receipts WHERE request_id=?
    UNION ALL SELECT op,doctor_id FROM pop_pilot_clinic_actions WHERE request_id=?
-   UNION ALL SELECT 'check-in',b.actor_id FROM pop_pilot_duty_receipt d JOIN pop_pilot_duty_binding b
+   ),career(op,local_id) AS (
+   SELECT 'check-in',b.actor_id FROM pop_pilot_duty_receipt d JOIN pop_pilot_duty_binding b
     ON d.epoch_id=b.epoch_id AND d.actor_index=b.actor_index WHERE d.request_id=? AND d.kind='checkin'
    UNION ALL SELECT 'seek-work',json_extract(intent,'$.named.localId') FROM pop_pilot_economy_receipts
     WHERE principal=? AND kind='transition' AND request_id=?
@@ -251,7 +254,7 @@ export function createHealthService(db){
     WHERE principal=? AND substr(request_id,-length(?)-1)=':'||?
    UNION ALL SELECT CASE kind WHEN 'reserve' THEN 'hold-shift' ELSE 'settle-wage' END,?
     FROM pop_pilot_economy_receipts WHERE principal=? AND kind IN ('reserve','settle') AND substr(request_id,-length(?)-1)=':'||?
-   LIMIT 1`,id,id,id,id,id,id,principal,id,principal,id,id,doctor,principal,id,id);
+   ) SELECT * FROM service UNION ALL SELECT * FROM career LIMIT 1`,id,id,id,id,id,id,principal,id,principal,id,id,doctor,principal,id,id);
  }
  async function act(input){
   if(!input||Object.keys(input).sort().join(',')!=='action,requestId,selection'||!request(input.requestId)||
