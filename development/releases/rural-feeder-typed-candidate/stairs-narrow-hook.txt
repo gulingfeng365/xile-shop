@@ -1,0 +1,11 @@
+if(k==='rural-stairs-up'||k==='rural-stairs-down'){
+    const lot=world.venues.get(ruralInterior.door),delta=k==='rural-stairs-up'?1:-1,n=floor+delta;
+    if(lot?.ruralHousingProfile!=='spacious'||!lot.residentialRegistrationPending||n<1||n>lot.levels||!room[k]||Math.hypot(x-room[k][0],y-room[k][1])>42){tell('请先走到本层楼梯。');return}
+    const view=makeRuralInteriorView(lot,n),opposite=delta>0?'rural-stairs-down':'rural-stairs-up',landing=view?.stops[opposite]?.slice(0,2);
+    if(!view||!landing||!view.canWalk(...landing)){tell('楼梯落脚点暂不可通行。');return}
+    clearInput();floor=n;room=view.stops;roomArt=view.art;ruralInterior={...ruralInterior,room,view};[x,y]=landing;
+    for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+    canvas.dataset.floor=n;canvas.dataset.ruralBeds=view.plan.wholeHouseCapacity??view.plan.sleepingCapacity;canvas.dataset.ruralRooms=view.plan.roomCount;
+    destinations();refresh();lastPaint='';tell('已走过民居楼梯 · 第 '+n+' 层 · 本层 '+view.plan.sleepingCapacity+' 个实际床位');rememberStreetView(true);return
+   }
+   

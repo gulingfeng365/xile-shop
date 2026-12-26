@@ -47,17 +47,22 @@ export function certifyRuralFeeder(world,spec,pointWithin){
  if(path.length<2||world.at(...a0)?.roadTier===0)return null;
  return {source:spec.source,kind:spec.kind,district:spec.district,link:spec.link,path,roadM:path.slice(1).reduce((n,p,i)=>n+Math.hypot(p.point[0]-path[i].point[0],p.point[1]-path[i].point[1])/pixelsPerKm*1000,0),existingRoadPoint:path.at(-1).point,rightsAssigned:false}
 }
-export function candidateFeederHouse(world,spec,proof,pointWithin){
- if(!Array.isArray(spec?.path)||spec.path.length<2||spec.path.length>128||!spec.path.every(finite)||roadTier(...spec.path.at(-1))!==0||!pointWithin(spec.path[0],spec)||!proof||proof.source!==spec.source||proof.kind!==spec.kind||proof.link!==spec.link||proof.district!==spec.district||proof.rightsAssigned!==false||!Array.isArray(proof.path)||proof.path.length<2)return null;
+export function validateCertifiedRuralFeeder(world,spec,proof,pointWithin){
+ if(!Array.isArray(spec?.path)||spec.path.length<2||spec.path.length>128||!spec.path.every(finite)||roadTier(...spec.path.at(-1))!==0||!pointWithin(spec.path[0],spec)||!proof||proof.source!==spec.source||proof.kind!==spec.kind||proof.link!==spec.link||proof.district!==spec.district||proof.rightsAssigned!==false||!Array.isArray(proof.path)||proof.path.length<2)return false;
  // Repeat only the actually used path and ensure current map topology still
  // supports it. No "road" flag from client, public receipt or stale proposal.
- if(proof.path.length>500)return null;
+ if(proof.path.length>500)return false;
  const seen=new Set(),first=dim(spec.path[0].map(x=>x*pixelsPerKm));
  for(let j=0;j<proof.path.length;j++){
-  const p=proof.path[j],prev=proof.path[j-1];if(!p||!Array.isArray(p.ij)||p.ij.length!==2||!p.ij.every(Number.isSafeInteger)||!finite(p.point)||p.key!==blockKey(...p.ij)||seen.has(p.key)||p.point.some((v,k)=>v!==mid(...p.ij)[k])||!inCorridor(project(...p.point),spec.path)||!j&&p.ij.some((v,k)=>v!==first[k])||j&&Math.abs(p.ij[0]-prev.ij[0])+Math.abs(p.ij[1]-prev.ij[1])!==1)return null;
-  const t=world.at(...p.point);if(t?.key!==p.key||!clearRoadPoint(world,p.point)||j>0&&!edge(world,prev.point,p.point))return null;seen.add(p.key)
+  const p=proof.path[j],prev=proof.path[j-1];if(!p||!Array.isArray(p.ij)||p.ij.length!==2||!p.ij.every(Number.isSafeInteger)||!finite(p.point)||p.key!==blockKey(...p.ij)||seen.has(p.key)||p.point.some((v,k)=>v!==mid(...p.ij)[k])||!inCorridor(project(...p.point),spec.path)||!j&&p.ij.some((v,k)=>v!==first[k])||j&&Math.abs(p.ij[0]-prev.ij[0])+Math.abs(p.ij[1]-prev.ij[1])!==1)return false;
+  const t=world.at(...p.point);if(t?.key!==p.key||!clearRoadPoint(world,p.point)||j>0&&!edge(world,prev.point,p.point))return false;seen.add(p.key)
  }
- const end=proof.path.at(-1);if(world.at(...end.point)?.roadTier!==0||roadTier(...project(...end.point))!==0)return null;
+ const end=proof.path.at(-1);if(world.at(...end.point)?.roadTier!==0||roadTier(...project(...end.point))!==0)return false;
+
+ return true
+}
+export function candidateFeederHouse(world,spec,proof,pointWithin){
+ if(!validateCertifiedRuralFeeder(world,spec,proof,pointWithin))return null;
  const start=proof.path[0],original=world.at(...start.point);
  if(!original?.wilderness||original.roadTier===0||original.lots?.some(l=>l.use||l.site||l.rebuilt||l.firm!=null))return null;
  const candidate=Object.create(Object.getPrototypeOf(original),Object.getOwnPropertyDescriptors(original));

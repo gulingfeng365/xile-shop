@@ -1,0 +1,3 @@
+# Actual national sparse mounted expansion checkpoint
+
+Native actual national-map run PASS in full: 95 implemented and verified mounted settlement starts, 95 real routed feeder paths, 114 actual homes/437 beds/418 rooms, 38 each compact/family/spacious, 53.38 kilometers exact, first-stage unaffected (362 households), old canonical street unchanged, formal writes 0. Sparse route only after revalidation actual dry candidate against current map. Source `site/city2d-rural-feeder-mount.js` and `-manifest.js`. The new map mount is narrow in current actual map `world.at()` after first rural housing mount; stairs hook remains pending actual Chromium UI test. This branch is not ready to merge nor deployed. No formal dwelling registration or income classes written.
