@@ -105,7 +105,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   // An idle map may still send a pursuit heartbeat after the expiry deadline.
   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
    ?s.people[user]?.armory?.case:null;
-  const courtChanged=!paused&&advance(s,now,observers);
+  const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
   let delta=0,replay=false,payout;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
