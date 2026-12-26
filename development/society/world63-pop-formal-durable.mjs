@@ -168,6 +168,19 @@ export async function commitSavedGreetingLife(db,q,authority){
  }catch{return {...fail('encounter-atomic-life-unavailable'),recoverable:true}}
 }
 
+// Pure server-only preparation for a domain owner that must atomically
+// commit its own verified proof and this canonical event. The existing
+// database trigger still checks exact current identity/revision/state hash,
+// world version, proof payload/domain and consumes the proof upon commit.
+export async function prepareFormalPopEventCommit(q,member,authority){
+ if(authority!==formalPopDurableAuthority)return null;
+ try{
+  const p=normalizeEvent(q);if(!p||member?.materialized!==true||member.epochId!==p.epochId||member.epochAt!==p.epochAt||member.ordinal!==p.ordinal||member.populationReference!==p.populationReference||member.registeredCid!==p.cid||member.registeredGeneration!==p.generation||member.overlayRevision!==p.expectedRevision||!member.current||typeof member.current!=='object')return null;
+  const next=applyCurrent(member.current,p);if(!next)return null;
+  const d=await formalPopEventProofDescriptor(p,authority);if(!d)return null;
+  return {descriptor:d,eventArgs:[p.epochId,p.epochAt,p.ordinal,p.cid,p.generation,p.requestId,p.proofId,p.type,p.worldVersion,p.worldMs,p.expectedRevision,p.expectedRevision+1,canonical(p),d.payloadHash,await hash(member.current),canonical(next),await hash(next)]}
+ }catch{return null}
+}
 export async function appendFormalPopEvent(db,q,authority){
  if(authority!==formalPopDurableAuthority)return fail('server-authority-required');
  try{

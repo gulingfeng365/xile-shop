@@ -137,10 +137,12 @@ test('actual protected owner control and native NPC admission/expiry '+(nativeOn
  const beforeRows=raw.prepare('SELECT count(*) n FROM society_receipts').get().n;
  // Actual SQLite CAS race: after existing appointment proof commit but
  // before append, original world tick advances; no fake clock or read reply.
- let raced=false,firstPostRace=false;const gated=Object.create(db);gated.batch=stmts=>{if(!firstPostRace){firstPostRace=true;actualTick('fixture-single-post-race')}return db.batch(stmts)};
- gated.prepare=sql=>{const st=db.prepare(sql);if(!sql.includes('INSERT INTO society_pop_authority_proofs'))return st;return {...st,bind(...args){const z=st.bind(...args);if(args[10]!=='formal-employment'||raced)return z;return {...z,async run(){const out=await z.run();raced=true;const r=raw.prepare('SELECT version FROM society_world').get();raw.exec('BEGIN');raw.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)').run('','fixture-appointment-race-tick-'+r.version,'tick',0,r.version+1,now);raw.prepare('UPDATE society_world SET version=?').run(r.version+1);raw.exec('COMMIT');return out}}}}};
+ let raced=false,firstPostRace=false;const gated=Object.create(db);
+ gated.batch=stmts=>{if(!firstPostRace){firstPostRace=true;actualTick('fixture-single-post-race')}else if(!raced&&stmts.some(x=>x.fixtureAppointment)){raced=true;actualTick('fixture-appointment-race-tick-'+raw.prepare('SELECT version FROM society_world').get().version)}return db.batch(stmts)};
+ gated.prepare=sql=>{const st=db.prepare(sql);if(!sql.includes('INSERT INTO society_pop_authority_proofs'))return st;return {...st,bind(...args){const z=st.bind(...args);return {...z,fixtureAppointment:args[10]==='formal-employment'}}}};
+
  env.XILE_DB=gated;const interrupted=await runFormalEntryEmployer(env,ordinal,AJob);env.XILE_DB=db;
- assert.ok(raced);assert.ok(firstPostRace);assert.equal(postCount(),1);assert.equal(interrupted.code,'appointment-recoverable-pending');assert.equal(raw.prepare('SELECT count(*) n FROM world63_formal_job_choice_receipts').get().n,1);assert.equal((await readFormalPopMember(db,{...scope,ordinal},D)).current.occupation,null);
+ assert.ok(raced);assert.ok(firstPostRace);assert.equal(raw.prepare("SELECT count(*) n FROM society_pop_authority_proofs WHERE authority_domain='formal-employment'").get().n,0);assert.equal(postCount(),1);assert.equal(interrupted.code,'appointment-recoverable-pending');assert.equal(raw.prepare('SELECT count(*) n FROM world63_formal_job_choice_receipts').get().n,1);assert.equal((await readFormalPopMember(db,{...scope,ordinal},D)).current.occupation,null);
  const selectedBefore=raw.prepare('SELECT request_id,payload_hash FROM world63_formal_job_choice_receipts').get();
  const postsBefore=postCount(),priorMemberState=JSON.stringify((await readFormalPopMember(db,{...scope,ordinal},D)).current);
  // A wrong signed scope and expired signed scope cannot create another post
@@ -170,7 +172,7 @@ test('actual protected owner control and native NPC admission/expiry '+(nativeOn
  // A second actual CAS interruption must not duplicate the first selection
  // or post. The next explicit fixture request recovers the same event.
  raced=false;env.XILE_DB=gated;const repeatRace=await runFormalEntryEmployer(env,ordinal,AJob);env.XILE_DB=db;
- assert.ok(raced);assert.equal(repeatRace.code,'appointment-recoverable-pending');assert.equal(postCount(),postsBefore);assert.deepEqual(raw.prepare('SELECT request_id,payload_hash FROM world63_formal_job_choice_receipts').get(),selectedBefore);assert.equal(events(),beforeEvents+1);
+ assert.ok(raced);assert.equal(raw.prepare("SELECT count(*) n FROM society_pop_authority_proofs WHERE authority_domain='formal-employment'").get().n,0);assert.equal(repeatRace.code,'appointment-recoverable-pending');assert.equal(postCount(),postsBefore);assert.deepEqual(raw.prepare('SELECT request_id,payload_hash FROM world63_formal_job_choice_receipts').get(),selectedBefore);assert.equal(events(),beforeEvents+1);
  await browserClick(t,server,'run','执行已授权录用','正式录用已确认',1280);assert.equal(controlPosts,3);assert.deepEqual(raw.prepare('SELECT request_id,payload_hash FROM world63_formal_job_choice_receipts').get(),selectedBefore);
  const actual=await readFormalPopMember(db,{...scope,ordinal},D);assert.equal(actual.current.lifeState,'active');assert.equal(actual.current.occupation.sector,6);assert.equal(actual.current.occupation.roleKey,'base:0');assert.equal(actual.current.attendance,null);assert.equal(actual.current.district,null);
  assert.equal(count(),1);assert.equal(events(),beforeEvents+2);assert.equal(raw.prepare('SELECT count(*) n FROM world63_formal_entry_actor_decisions').get().n,1);assert.equal(raw.prepare('SELECT count(*) n FROM world63_formal_job_choice_receipts').get().n,1);assert.equal(raw.prepare('SELECT count(*) n FROM society_receipts').get().n,beforeRows+6+fixtureChanges);assert.equal(bank(),tradeBank);assert.equal(cash(),tradeCash);
