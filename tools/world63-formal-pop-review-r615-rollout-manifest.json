@@ -1,0 +1,93 @@
+{
+  "formalBaseline": "R615",
+  "workerVersion": "16c1d27f-1a6f-4063-b5b3-3715d51a64d1",
+  "gitBase": "3c4198242411ee81d62e4e757c52e9a92082dd20",
+  "privateSource": {
+    "activeWorkerVersion": "a489b085-c017-4b45-b4fd-2ad42c74d0a7",
+    "deployment": "2e585273-54ed-4404-a206-4c7c2ca9cd7a",
+    "unchangedBindingCount": 14
+  },
+  "baseMain": "1c6d977853c9fe6747c0014cbff0bc6782b770acb6993bd8fdac0023f22b9144",
+  "targetMain": "a24176a73c69f1d7c1692c1e59f8042cbb37f2a1d867b2289fd2df5a8806c62b",
+  "edits": [
+    {
+      "old": "M.createFormalC38PopulationRuntime(XileFormalPop657,P));",
+      "new": "M.createFormalC38PopulationRuntime(XileFormalPop657,P,{readClock:m2}));"
+    },
+    {
+      "old": "let XileFormalInitialHousingPromise",
+      "new": "let XileFormalPopulationReviewInspectionPromise;const XileFormalPopulationReviewInspection=()=>XileFormalPopulationReviewInspectionPromise??=Promise.all([import(\"./pop-formal-population-review-inspection-runtime.mjs\"),XileFormalC38()]).then(([M,C])=>M.createFormalPopulationReviewInspection({authorize:A2,readClock:m2,c38:C,populationIndexInfo:XileFormalPop657.populationIndexInfo}));let XileFormalInitialHousingPromise"
+    },
+    {
+      "old": "const _xileOccupationFeeds=s?i.searchParams.getAll(\"feed\"):[];",
+      "new": "const _xileOccupationFeeds=s?i.searchParams.getAll(\"feed\"):[];if(_xileOccupationFeeds.includes(\"occupation-population-review-inspection\")){if(!o.WORLD63_POP_REVIEW_INSPECTION||o.WORLD63_POP_REVIEW_INSPECTION===\"disabled\")return Response.json({ok:false,code:\"not-open\",writes:0,actualEmploymentAdded:0},{status:404,headers:{\"Cache-Control\":\"private, no-store\",\"Vary\":\"Cookie\"}});try{const H=await XileFormalPopulationReviewInspection();return await H(r,o)}catch{return j0(\"正式人口批核暂不可用。\",503)}}"
+    }
+  ],
+  "baseModules": {
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "worker.js": "1c6d977853c9fe6747c0014cbff0bc6782b770acb6993bd8fdac0023f22b9144",
+    "pop-formal-entry-employer-runtime.mjs": "4dd4c93f95f59fda81e2fd02406680199a5c53f14fc10a22262287f68458925b",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+    "pop-formal-generated-runtime.mjs": "eeb1f09fd48cf7627631983376b9084553a1b250a6556fbb4b46e80f42a52496",
+    "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "world63-initial-housing-runtime.mjs": "1e6b189fae097374ee8a9ea4bd7ec7e855527d10c5bc9855d822aa54151d639b",
+    "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+  },
+  "targetModules": {
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-c38-formal-runtime.mjs": "dd17d66104e05d3f01422e7bbb487eeeb833c06ccfe97df79cd7d1931198d34b",
+    "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "worker.js": "a24176a73c69f1d7c1692c1e59f8042cbb37f2a1d867b2289fd2df5a8806c62b",
+    "pop-formal-entry-employer-runtime.mjs": "4dd4c93f95f59fda81e2fd02406680199a5c53f14fc10a22262287f68458925b",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+    "pop-formal-generated-runtime.mjs": "eeb1f09fd48cf7627631983376b9084553a1b250a6556fbb4b46e80f42a52496",
+    "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "world63-initial-housing-runtime.mjs": "1e6b189fae097374ee8a9ea4bd7ec7e855527d10c5bc9855d822aa54151d639b",
+    "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-population-review-inspection-runtime.mjs": "8bc939fff231b440d01d43d035bb3cb1043b976209cca1f20ed475f79512c6e9"
+  },
+  "bindings": {
+    "baseCount": 64,
+    "targetCount": 65,
+    "retainAll": true,
+    "added": [
+      {
+        "name": "WORLD63_POP_REVIEW_INSPECTION",
+        "type": "plain_text",
+        "text": "disabled"
+      }
+    ]
+  },
+  "staticAssets": "inherit unchanged",
+  "productionWrites": 0
+}
