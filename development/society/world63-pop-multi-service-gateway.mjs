@@ -12,7 +12,7 @@ async function read(req){
 }
 // Dedicated owner functions receive only one private D1; they cannot initialize from HTTP.
 // Physical D1 UUID isolation is separately verified against release metadata by the build gate.
-export function multiServiceGateway({authorize,owners}={}){
+export function multiServiceGateway({authorize,owners,panels}={}){
  return async(req,env)=>{
   const url=new URL(req.url),ui=url.pathname.endsWith('/ui'),m=byPath(ui?url.pathname.slice(0,-3):url.pathname);
   if(!m||!owners||!Object.hasOwn(owners,m.name)||typeof authorize!=='function'||env?.SOCIETY!=='enabled'||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env[flagKey(m)]!==multiServiceMode)return hidden();
@@ -20,7 +20,7 @@ export function multiServiceGateway({authorize,owners}={}){
   const accounts=m.roles.map(r=>env[uidKey(m,r)]);if(accounts.some(s=>typeof s!=='string'||!s.trim())||new Set(accounts).size!==accounts.length)return hidden();
   let uid;try{uid=await authorize(req,env)}catch{return hidden()}
   const role=m.roles[accounts.indexOf(uid)];if(!role)return hidden();
-  if(ui){if(url.search||req.method!=='GET')return hidden();try{const v=await owners[m.name](db).get(role);return v?.ok===true&&v.formal===false?pilotPanel(m):hidden()}catch{return hidden()}}
+  if(ui){if(url.search||req.method!=='GET')return hidden();try{const v=await owners[m.name](db).get(role);return v?.ok===true&&v.formal===false?(panels?.[m.name]??pilotPanel)(m):hidden()}catch{return hidden()}}
   if(url.search||req.headers.get('X-Xile-Map-Mode')!=='national-63')return err(400,'invalid-context');
   if(req.method!=='GET'&&req.method!=='POST')return err(405,'unsupported-method');
   try{
