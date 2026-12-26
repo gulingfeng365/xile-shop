@@ -149,15 +149,19 @@ async function hire(f,scope,site,teacher,student){
  return {appointment,learner,member,economy};
 }
 
-export async function campusFixture(t,workplaces,row,localNativeStore=null,runDuty=null){
+export async function campusFixture(t,workplaces,row,localNativeStore=null,runDuty=null,work=null){
  const [kind,index,age,teacherId,studentId]=row,course=courseFor(row),map=campusMap();
  if(kind==='kindergarten')preparePreschoolMap(map);
  const site=campusVenue(map,workplaces,course);
  assert.ok(site,kind);
  const pilotId='trial-campus-'+(runDuty?'duty-':'')+kind+'-'+(index??'K'),epoch='synthetic.'+pilotId+'.v1';
  const scope={pilotId,epoch,mode:'isolated-nonplayer-v1'};
- const template=academicFixture(t,scope);
+ const template=academicFixture(t,scope,work?.template);
  template.sql.exec(readFileSync(new URL('../development/society/world63-academic-service-campus-schema.sql',import.meta.url),'utf8'));
+ if(work){
+  assert.ok(runDuty&&scope.pilotId.startsWith('trial-campus-duty-'));
+  template.sql.exec(work.guards());
+ }
  const f=localNativeStore?await localNativeStore(template,scope):template;
  const evidence=id=>passed(readLocalResidentEvidence({city,localId:id}));
  const {appointment:a,learner:enrollment,member,economy}=await hire(f,scope,site,evidence(teacherId),evidence(studentId));
@@ -180,7 +184,7 @@ export async function campusFixture(t,workplaces,row,localNativeStore=null,runDu
  const statement=(q,args)=>args.length?f.db.prepare(q).bind(...args):f.db.prepare(q);
  const run=(q,...args)=>statement(q,args).run(),one=(q,...args)=>statement(q,args).first();
  await run("INSERT INTO pop_pilot_campus_slot VALUES(?,?,?,0,?,?,?,?,NULL)",pilotId,epoch,id,enrollment.cid,a.cid,asJSON(slot),asJSON(person));
- await run('UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1,world_ms=?,motion_ms=?',slotStart,slotStart-morning);
+ if(!work)await run('UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1,world_ms=?,motion_ms=?',slotStart,slotStart-morning);
  const head=async()=>({...await one(`SELECT epoch_id epochId,world_version worldVersion,scene_rev sceneRevision,
   world_ms worldMs,motion_ms motionMs FROM pop_pilot_duty_head`),paused:false});
  const stamp=h=>({epochId:epoch,worldVersion:h.worldVersion,sceneRevision:h.sceneRevision,sampleWorldMs:h.worldMs});
@@ -211,13 +215,14 @@ export async function campusFixture(t,workplaces,row,localNativeStore=null,runDu
  function advance(ms){
   return run('UPDATE pop_pilot_duty_head SET world_ms=world_ms+?,world_version=world_version+1,scene_rev=scene_rev+1',ms);
  }
- async function attend(){
+ async function attend(measure=null){
   const frame=await read(),b=frame.slot.book;
   assert.equal(b.phase,'attending');
   const spans=[];
-  // Sample a minute at a time; every sample must still have both bodies
-  // at the original, unblocked map stations and a scheduled instructor.
-  for(let minute=0;minute<site.minutes;minute++){
+  // For the payroll rehearsal only the original work owner advances time.
+  // Validate both occupants before each measured stationary interval.
+  assert.equal(!!measure,!!work);
+  for(let minute=0;minute<site.minutes;minute+=measure?10:1){
    const begin=await head();
    for(const [who,station] of [[instructor.v,site.staff],[pupil.v,site.student]]){
     assert.equal(who.phase,'arrived');assert.equal(who.room,station.room);
@@ -230,13 +235,23 @@ export async function campusFixture(t,workplaces,row,localNativeStore=null,runDu
     assert.equal(actual.confirmedOnDuty,true);assert.equal(actual.worldVersion,begin.worldVersion);
     assert.equal(actual.room,site.room);assert.deepEqual([actual.x,actual.y],site.staff.position);
    }
-   await advance(60000);
+   if(measure)await measure.step();else await advance(60000);
    const h=await head();
+   assert.equal(h.worldMs-begin.worldMs,measure?600000:60000);
    spans.push({source:'employer-attendance',epochId:epoch,slot:id,lesson:b.lesson,
-    confirmed:true,immutable:true,receiptId:'fixture:'+id+':'+minute,startMs:begin.worldMs,endMs:h.worldMs,
+    confirmed:true,immutable:true,receiptId:measure?null:'fixture:'+id+':'+minute,startMs:begin.worldMs,
+    endMs:Math.min(h.worldMs,b.startMs+site.minutes*60000),
     worldVersion:h.worldVersion,sceneRevision:h.sceneRevision,learner:{...child,...pose(pupil.v)},
     instructor:{...subject,...pose(instructor.v)},shiftStart:frame.duty.shiftStart,employerId:a.employerId,
     assignmentRevision:a.assignmentRevision,employerRevision:a.employerContractRevision,roleKey:a.roleKey});
+  }
+  if(measure){
+   const records=await measure.intervals();
+   assert.equal(records?.length,spans.length);
+   for(const [i,actual] of records.entries()){
+    for(const key of ['startMs','endMs','worldVersion','sceneRevision'])assert.equal(actual[key],spans[i][key]);
+    spans[i].receiptId=actual.receiptId;
+   }
   }
   attendance=spans;
  }

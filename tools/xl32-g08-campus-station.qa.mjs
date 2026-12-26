@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import {campusFixture,students} from './xl32-g08-academic-campus-fixture.mjs';
 import {reviewCampusOwner} from './xl32-g08-campus-shadow.mjs';
 import {verifyCampusEvidence} from './xl32-g08-campus-evidence.qa.mjs';
+import {schoolPayCase,schoolPayTemplate} from './xl32-g08-campus-payroll.qa.mjs';
 import {createCampusStation} from '../development/society/world63-academic-service-campus-station.mjs';
 import {attachCampusDuty} from '../development/society/world63-academic-service-campus-duty.mjs';
 import {academicCatalog} from '../development/society/world63-academic-service-plan.mjs';
@@ -103,14 +104,21 @@ async function commute({f,scope,map,workplaces,site,course,teacherId,morning,slo
 
 const answers=['红','12','6 公里','核实原单据','注明数据来源','分类并保留分歧','98%','180','5','25%','保留并解释'];
 const selected=native?[students.at(-1)]:students;
-for(const row of selected)test('original shared owner checks in and records a lesson at '+row[0]+'-'+row[1],async t=>{
- const f=await campusFixture(t,workplaces,row,native?await nativeStore(t):null,commute);
+const funded=process.env.XILE_G08_SCHOOL_PAYROLL==='1';
+for(const row of selected)test('original shared owner checks in and records a lesson at '+row[0]+'-'+row[1],t=>exercise(t,row));
+if(funded&&!native)test('teacher paid after confirmed dismissal without assigning a passing grade',
+ t=>exercise(t,students[2],true));
+async function exercise(t,row,dismiss=false){
+ const f=await campusFixture(t,workplaces,row,native?await nativeStore(t):null,commute,funded?schoolPayTemplate:null);
+ const pay=await schoolPayCase(f,workplaces,funded);
+ let alterAttendance=false;
  const {site,instructor,scope,slot,one}=f;
  const {duty,proof,assignment:a,v:{actorIndex:index}}=instructor;
  const attachment=()=>attachCampusDuty({db:f.f.db,scope,slotId:slot.id,map:f.map,workplaces,dutyOwner:duty,
   readSession:async(h,target)=>{
    assert.equal(target.slotId,slot.id);
    const {authority,learner,attendance}=await f.scene();
+   if(alterAttendance&&attendance.length)attendance[0].receiptId='other-work-interval';
    return {authority:{...authority,assignmentId:a.assignmentId,stationId:site.staff.id,seat:site.student.id,
     shiftId:'campus:'+proof.shiftStart,checkInProofKey:proof.proofKey,worldVersion:h.worldVersion,
     sceneRevision:h.sceneRevision,sampleWorldMs:h.worldMs},learner,attendance};
@@ -119,6 +127,7 @@ for(const row of selected)test('original shared owner checks in and records a le
  const api=attachment(),initial=ok(await api.view());assert.equal(initial.next,'begin');
  const begin={requestId:'begin-campus-class',revision:0,action:'begin'};
  assert.equal(ok(await api.act(begin)).replayed,false);
+ if(pay)await pay.deniedStep();
  const lesson='campus-first-lesson';
  assert.equal(ok(await duty.lesson(index,lesson)).replayed,false);
  assert.equal(ok(await duty.lesson(index,lesson)).replayed,true);
@@ -130,22 +139,51 @@ for(const row of selected)test('original shared owner checks in and records a le
  assert.ok(seen.every(r=>!r.payable&&!r.completedShift&&!r.formal));
  const record=seen.find(r=>r.kind==='service');
  assert.equal(record.proofKey,'teach:'+begin.requestId);assert.equal(record.performedAt,slot.startMs);
- await f.attend();assert.equal((await duty.lesson(index,'delayed')).ok,false);
- let view=ok(await api.view());
- for(let i=0;i<14&&view.next;i++){
+ await f.attend(pay);assert.equal((await duty.lesson(index,'delayed')).ok,false);
+ if(pay){
+  await pay.deniedStep();
+  const before=await f.head();alterAttendance=true;
+  assert.equal((await api.act({requestId:'changed-interval',revision:1,action:'attend'})).ok,false);
+  alterAttendance=false;assert.deepEqual(await f.head(),before);
+ }
+ let view=ok(await api.view()),retrySteps=0,failedExam=false;
+ for(let i=0;i<25&&(view.next||pay&&view.retryAt);i++){
+  if(pay&&view.retryAt){
+   assert.equal(view.next,null);
+   await pay.step();retrySteps++;
+   view=ok(await api.view());continue;
+  }
   const command={action:view.next,requestId:'school-op-'+i,revision:view.revision};
   if(view.question){command.answer=view.question.choices.findIndex(x=>answers.includes(x));assert.ok(command.answer>=0)}
+  if(dismiss&&view.phase==='homework')command.answer=(command.answer+1)%3;
+  if(pay&&site.kind==='primary'&&view.phase==='exam'&&!failedExam){
+   command.answer=(command.answer+1)%3;failedExam=true;
+  }
   ok(await api.act(command));view=ok(await api.view());
+  if(dismiss&&command.action==='mark'){
+   assert.equal(view.studentWork,0);assert.equal(view.graduated,false);
+   const {learner}=await f.scene(),review=async()=>({...learner,...await f.head(),approved:true,formal:false});
+   assert.equal(await api.transcript(review),null);
+   await pay.dismiss(command.requestId);
+   const wages=await pay.finish(retrySteps);
+   assert.equal(await api.transcript(review),null);
+   const b=JSON.parse((await one('SELECT slot FROM pop_pilot_campus_slot')).slot).book;
+   assert.equal(b.score,0);assert.equal(b.phase,'homework');assert.equal(b.eligibility,undefined);
+   console.log(JSON.stringify({grade:b.score,graduated:false,dismissed:true,...wages}));
+   return;
+  }
  }
  assert.equal(view.phase,'complete');assert.equal(view.grantsJob,false);assert.equal(view.grantsLicense,false);
  assert.equal(view.paid,0);assert.equal(view.studentWork,100);
  const evidence=await verifyCampusEvidence(f,workplaces,view);
+ assert.equal(retrySteps,pay&&site.kind==='primary'?6:0);
+ const wages=pay?await pay.finish(retrySteps):{};
  const stats=await one(`SELECT (SELECT count(*) FROM pop_pilot_scene_receipts WHERE op='advance-commute') walked,
   (SELECT count(*) FROM pop_pilot_duty_receipt WHERE kind='checkin') checkins,
   (SELECT count(*) FROM pop_pilot_duty_receipt WHERE kind='service') services,
   (SELECT count(*) FROM pop_pilot_campus_seat) seats`);
  assert.ok(stats.walked>0);assert.equal(stats.checkins,1);assert.equal(stats.services,1);assert.equal(stats.seats,1);
- console.log(JSON.stringify({native:!!native,stage:site.kind,...evidence,room:site.room,teacherMetres:instructor.v.walked/24,
+ console.log(JSON.stringify({native:!!native,stage:site.kind,...evidence,...wages,room:site.room,teacherMetres:instructor.v.walked/24,
   doors:instructor.v.crossedDoors,pupilMetres:f.pupil.v.walked/24,minutes:site.minutes,...stats,
   graduated:view.graduated,score:view.eligibility?.score??null}));
-});
+}
