@@ -31,7 +31,7 @@ import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLo
 import {chooseRegisteredDepotBay,freightApron,freightPickupCounter} from './city2d-depot-bays.js';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
 import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,streetMovementInput,footGait} from './city2d-journey-guide.js';
+import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait} from './city2d-journey-guide.js';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
 import {createGunshotPanic} from './city2d-traffic-panic.js';
 import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,IMPACT_CRAWL_SPEED} from './city2d-vehicle-impact.js';
@@ -5885,6 +5885,13 @@ function startFootSegment(target){
  if(!exactBusPoint&&!surveyed&&remaining<900){
   const door=Object.values(world.at(target.x,target.y)?.stops??{}).find(q=>
    Array.isArray(q)&&q[0]===target.x&&q[1]===target.y&&Array.isArray(q[4]));
+  if(door&&world63OwnerPlay&&!proof&&remaining<=420&&
+     (target.mode??waypoint?.mode)==='步行'&&waypoint?.station?.point?.personalWalk===true){
+   const walkers=roadWalkers.concat(outerCrossings);
+   const local=localFootObstacleDetour(from,[target.x,target.y],{roadPlace,groundPassable,
+    edgePassable:(a,b,u,v)=>edgePassable(a,b,u,v)&&!pedestrianVehicleBlocked(walkers,a,b,u,v)});
+   if(local){if(local.waiting)return null;nav='';curbEgressPath=path=local.path;refresh();return path}
+  }
   const detour=door&&buildingDoorDetour(from,[target.x,target.y],door[4],{roadPlace,edgePassable});
   if(detour){nav='';path=detour;refresh();return path}
  }
