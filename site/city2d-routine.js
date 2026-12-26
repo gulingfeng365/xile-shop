@@ -13,7 +13,7 @@ import {blockCoords} from './city2d-grid.js';
 import {findFootPath} from './city2d-journey-guide.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js';
-import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION} from './city2d-settlement-population.js';
+import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION,sceneResidentSlots,sceneOccasionalSlots} from './city2d-settlement-population.js';
 
 export const populationPerBlock=19;
 export const sceneResidentCap=SCENE_RESIDENT_CAP;
@@ -600,7 +600,7 @@ function neighborhood(map,tiles,size){
   visible.add(tile.key);
   if(!tile.key)for(let k=0;k<9;k++)ids.add('ginkgo-'+k);
   const i=column(tile.x),j=row(tile.y);
-  for(const u of [i-1,i])if(areaAt(u,j))for(let k=0;k<Math.min(cap,blockResidentCount(u,j));k++)ids.add('local-'+u+'-'+j+'-'+k);
+  for(const u of [i-1,i])if(areaAt(u,j))for(const k of sceneResidentSlots(u,j,cap))ids.add('local-'+u+'-'+j+'-'+k);
   for(const [city,sites] of layouts.entries())if(sites.some(([a,b])=>Math.abs(i-a)<=2&&Math.abs(j-b)<=1))cities.add(city);
  }
  for(const city of cities)for(let k=0;k<60;k++)ids.add('civic-'+(city*60+k));
@@ -615,8 +615,20 @@ export function routineScene(map,tiles,room,companies,now,changes={},size=popula
    const f=companies[p.firm],n=f?.crew?.[p.slot];
    if(phase.index%2&&phase.index!==3&&n?.coverStart==null&&!patrolWorker(p,f,n,phase))continue;
   }
+  // Expanded slots are model residents with actual frontage anchors, not
+  // registered new households. Do not conjure a house on a vacant plot.
+  if(p.index==null&&p.i!=null&&p.slot>=LEGACY_BLOCK_POPULATION){
+   const tile=tileAt(map,p.i,p.j);
+   if(!tile?.lots?.some(l=>l.use==='residential'&&!l.closed&&!l.site&&tile.stops?.[l.plotId]))continue;
+  }
   const q=locate(map,p,now,companies,changes,false,true);
-  if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key)))out.push(q);
+  if(q&&q.room===room&&(room!=='street'||visible.has(map.at(q.x,q.y)?.key))){
+   if(p.index==null&&p.i!=null&&p.slot>=LEGACY_BLOCK_POPULATION){
+    if(room==='street'&&(blocker(room,q.x,q.y,map,true)||pedestrianRoadPlace(map.at(q.x,q.y),q.x,q.y)==='road'))continue;
+    Object.assign(q,{activitySource:'legacy-settlement-model-v1',formalPresence:false,actualDuty:false,modelOnly:true});
+   }
+   out.push(q)
+  }
  }
  return out;
 }
@@ -632,11 +644,12 @@ export function fillScene(map,tiles,room,companies,now,changes,people,rate){
   for(const area of areas){
    // Only materialize scheduled shoppers near their own block.
    if(!tiles.some(t=>t&&[area.i,area.i+1].includes(column(t.x))&&row(t.y)===area.j))continue;
-   for(let k=0;k<5;k++){
+   for(const k of sceneOccasionalSlots(area)){
     const p=identity('occasional-'+area.i+'-'+area.j+'-'+k);
-    if(!p||p.seed%5<0||p.seed%5>1||!occasionalSchedule(p,now).active)continue;
+    if(!p||!occasionalSchedule(p,now).active)continue;
     const q=occasionalLocate(map,p,now,rate);
-    if(!q||q.room!==room||room==='street'&&!tiles.some(t=>t&&t.key===map.at(q.x,q.y)?.key))continue;
+    if(!q||q.room!==room||room==='street'&&(!tiles.some(t=>t&&t.key===map.at(q.x,q.y)?.key)||pedestrianRoadPlace(map.at(q.x,q.y),q.x,q.y)==='road'))continue;
+    Object.assign(q,{activitySource:'legacy-settlement-model-v1',formalPresence:false,actualDuty:false,modelOnly:true});
     const taken=({x,y})=>blocker(room,x,y,map)||local.some(n=>Math.hypot(n.x-x,n.y-y)<12)||
       people.some(n=>Math.hypot(n.x-x,n.y-y)<12);
     if(taken(q)){
@@ -653,8 +666,34 @@ export function fillScene(map,tiles,room,companies,now,changes,people,rate){
    }
   }
  }
- if(room==='street')for(const tile of tiles)if(tile)passers(tile,now,changes||{},delayAt,local);
- return people.filter(n=>!scheduled(n.id)).concat(local).map(n=>{
+ const original=people.filter(n=>!scheduled(n.id));
+ // Existing server roster is independently observed. If the richer route
+ // cannot be reconstructed on this view, keep only its lawful frontage
+ // projection instead of silently deleting the entire observed worker.
+ // This does not prove their current address, duty or actual position.
+ if(room==='street'){
+  const ids=new Set([...original,...local].map(n=>n.id)),buckets=new Map();
+  const key=(x,y)=>Math.floor(x/16)+','+Math.floor(y/16),mark=n=>{const k=key(n.x,n.y),p=buckets.get(k)||[];p.push(n);buckets.set(k,p)};
+  for(const p of original)mark(p);for(const p of local)mark(p);
+  const overlaps=n=>{const x=Math.floor(n.x/16),y=Math.floor(n.y/16);for(let a=x-1;a<=x+1;a++)for(let b=y-1;b<=y+1;b++)if(buckets.get(a+','+b)?.some(p=>Math.hypot(p.x-n.x,p.y-n.y)<13))return true;return false};
+  for(const n of people){
+   if(!n.worker||!scheduled(n.id)||ids.has(n.id)||!Number.isInteger(n.firm))continue;
+   const f=companies[n.firm],q=f?.crew?.find(q=>q.id===n.id&&q.name===n.name);
+   if(!q||!f.open||f.sealed||q.detained||q.resting||!['出门通勤','购买晚餐'].includes(q.activity))continue;
+   const tile=map.at(n.x,n.y);
+   if(!tiles.some(t=>t?.key===tile?.key)||!Number.isFinite(n.x)||!Number.isFinite(n.y)||blocker(room,n.x,n.y,map,true)||pedestrianRoadPlace(tile,n.x,n.y)==='road')continue;
+   if(overlaps(n))continue;
+   local.push({...n,activity:q.activity,intent:q.activity==='购买晚餐'?'shop':'commute_work',activitySource:'legacy-roster-visual-projection-v1',formalPresence:false,actualDuty:false,origin:null,destination:null,home:null,workplace:null,step:0});ids.add(n.id);mark(n)
+  }
+  for(const tile of tiles)if(tile){
+   const candidates=[];passers(tile,now,changes||{},delayAt,candidates);
+   for(const n of candidates){
+    if(n.modelOnly&&(ids.has(n.id)||overlaps(n)))continue;
+    local.push(n);ids.add(n.id);mark(n)
+   }
+  }
+ }
+ return original.concat(local).map(n=>{
   if(n.intent)return n;
   const trace=inspectActivity(n,now);
   return trace?{...n,intent:trace.intent,phase:n.phase??n.activity??trace.phase,origin:n.origin??null,

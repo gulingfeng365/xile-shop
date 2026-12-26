@@ -1,0 +1,186 @@
+{
+  "baseline": {
+    "release": "R577",
+    "git": "0859ac8f570e749ee331d8eb625262c04cae7af2",
+    "worker": "3aec9a99-ee12-4c4b-bb04-63ee98f5b7db",
+    "mainSha256": "462bdcd1b6e490fa7ae54affd659f7c3a90b65054e817969b682f704c20cee14",
+    "modules": [
+      [
+        "worker.js",
+        "462bdcd1b6e490fa7ae54affd659f7c3a90b65054e817969b682f704c20cee14"
+      ],
+      [
+        "formal-household-economy.mjs",
+        "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+      ],
+      [
+        "pop-catalog-staffing-runtime.mjs",
+        "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+      ],
+      [
+        "pop-formal-append-scene-runtime.mjs",
+        "4fe9cd84e3e1868cda65048c4c9d076fe78306a1518d1d95dd5c9ee7c6874e88"
+      ],
+      [
+        "pop-formal-entry-employer-runtime.mjs",
+        "931ec28a9d2fff318ef267cf2f8a0012fe64122d9b3f8d08b0b4e515e11180eb"
+      ],
+      [
+        "pop-formal-generated-runtime.mjs",
+        "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88"
+      ],
+      [
+        "pop-lifecycle-pilot-runtime.mjs",
+        "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+      ],
+      [
+        "public-services-runtime.mjs",
+        "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+      ],
+      [
+        "pop-c38-formal-runtime.mjs",
+        "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16"
+      ],
+      [
+        "pop-formal-legacy-runtime.mjs",
+        "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+      ],
+      [
+        "pop-national-runtime.mjs",
+        "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+      ],
+      [
+        "rescue-depot-bays-runtime.mjs",
+        "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+      ],
+      [
+        "vehicle-parking-runtime.mjs",
+        "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+      ],
+      [
+        "pop-formal-motion-encounter-runtime.mjs",
+        "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f"
+      ],
+      [
+        "pop-service-pilot-runtime.mjs",
+        "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+      ],
+      [
+        "pop-formal-economic-pressure-runtime.mjs",
+        "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc"
+      ],
+      [
+        "pop-formal-income-runtime.mjs",
+        "32657936acb0db8f910e5bc849e483def2995115cb5f1b10ad5c6f7ad5998ee0"
+      ],
+      [
+        "pop-formal-local-scene-runtime.mjs",
+        "bf5ae159edf420f09c22e8ec959fed635a65d6b31611049fa5334f6325e34aa1"
+      ],
+      [
+        "pop-named-market-runtime.mjs",
+        "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+      ],
+      [
+        "pop-pilot-runtime.mjs",
+        "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+      ],
+      [
+        "pop-retail-pilot-runtime.mjs",
+        "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+      ]
+    ],
+    "bindings": "preserve current 62"
+  },
+  "target": {
+    "mainSha256": "f6b348c3a3819a01e31b331a7e5c17eabcc35d6d56eaec6b4072daf4fb78c0ea",
+    "mainBytes": 4388323,
+    "changedAssets": 6,
+    "otherModulesUnchanged": 20
+  },
+  "assets": [
+    {
+      "path": "/city2d-footfall.js",
+      "oldEncodedSha": "1f40aee15ae92e6426912f932c45f07bb157c2a59fcee390ed192f4a6f9081b1",
+      "oldSourceSha": "ad5e6e587b7f4fcd3705b4744786b7efd515d4ea1695179e425a5ef6dbcb5c5f",
+      "newEncodedSha": "710a37345f6f0b1b729a34be4c6fc1c9521a971aeaf4da4de873292b14b518a7",
+      "newSourceSha": "6b085cb8c077950a1a6600e3e6cf23d7629daa126b2cd7a349775e43f3ebe704",
+      "oldEncodedBytes": 10600,
+      "newEncodedBytes": 12952,
+      "parts": [
+        "development/releases/legacy-street-density-r577/packed-city2d-footfall-js.part1.b64"
+      ]
+    },
+    {
+      "path": "/city2d-settlement-population.js",
+      "oldEncodedSha": "9f9ebf1669865d4f1009b0da8f476cf36faa71e1690f44c0fe4aeffffa2aaa6b",
+      "oldSourceSha": "4fac64c8d757edf86d206a4aab63c4b778d24447809271c3b91594c1cd656492",
+      "newEncodedSha": "d2b9501e0159736065df0bec9cec590c31510d5768d2fddcf79e24937aaf5709",
+      "newSourceSha": "54c312dfed4aecbee52d487569ee64718dd0aeacf7344043898d840a11053572",
+      "oldEncodedBytes": 3716,
+      "newEncodedBytes": 4104,
+      "parts": [
+        "development/releases/legacy-street-density-r577/packed-city2d-settlement-population-js.part1.b64"
+      ]
+    },
+    {
+      "path": "/city2d-routine.js",
+      "oldEncodedSha": "5c1b42566b9cafcba450ec1457836350552e788bab9a62b0ffcb9f1a4388e729",
+      "oldSourceSha": "300954c56e094d15b3cd1cf9f5cc68b9d71f864157d374ec81ac31680139dee1",
+      "newEncodedSha": "dce216fb556ba2884e2c2161cec8243376774260a1a527e953e171a890f13ee6",
+      "newSourceSha": "e85e17e9f8db0f8543c987f33562a93ef5dbec311942fc9be0a2dd93cc2f3292",
+      "oldEncodedBytes": 21300,
+      "newEncodedBytes": 22400,
+      "parts": [
+        "development/releases/legacy-street-density-r577/packed-city2d-routine-js.part1.b64"
+      ]
+    },
+    {
+      "path": "/city2d-npc-street-mobility.js",
+      "oldEncodedSha": "9eb78f826ddcdcd0f0b3f100e38a65de73e5e5e1f9fe4ee2d0b96726c6358d51",
+      "oldSourceSha": "1a4db5d63e17da891e49930858d43963c47d31b95ad1c45dab984083be138702",
+      "newEncodedSha": "3a40a94cf0b32a7d01a4586f5fc7f2f3d6d6c2fd8152cda8261a296dba3de951",
+      "newSourceSha": "48a0a5c0fcba87e0cb2c3418903f501844655520cdeda18c01ad81da712812b6",
+      "oldEncodedBytes": 8860,
+      "newEncodedBytes": 8956,
+      "parts": [
+        "development/releases/legacy-street-density-r577/packed-city2d-npc-street-mobility-js.part1.b64"
+      ]
+    },
+    {
+      "path": "/city2d.js",
+      "oldEncodedSha": "37db2813e67d7304c7db1d693ff55641ab2b77e4d4be4c679a1136c869ef5af3",
+      "oldSourceSha": "c56c34beb7f11c6a9501b42cbc68cf1b412014a51887a9ebc69329e10feb99a4",
+      "newEncodedSha": "18dde8b0def4892e10dea7fe85c478cb6c0c19f1a35219e5f555aa9bbab69775",
+      "newSourceSha": "b6f81f797a9f10921d746004a483d675af5c03f3261b0bb58428d1f66db8b363",
+      "oldEncodedBytes": 276452,
+      "newEncodedBytes": 276760,
+      "parts": [
+        "development/releases/legacy-street-density-r577/packed-city2d-js.part1.b64",
+        "development/releases/legacy-street-density-r577/packed-city2d-js.part2.b64",
+        "development/releases/legacy-street-density-r577/packed-city2d-js.part3.b64",
+        "development/releases/legacy-street-density-r577/packed-city2d-js.part4.b64",
+        "development/releases/legacy-street-density-r577/packed-city2d-js.part5.b64"
+      ]
+    },
+    {
+      "path": "/open-world.html",
+      "oldEncodedSha": "7b5d87398dc425e8a439660da90811c7e4a20091dda5a3ddff380c7827535c71",
+      "oldSourceSha": "e2fa37121f4807be5f4602dbc99d31ee377d9ebc70ae2040af94c2c3f33cac19",
+      "newEncodedSha": "cd8c6a7e5eb47061fcf7b9264826a10d052d18086464c54df055ba34b5327ded",
+      "newSourceSha": "d20d2774d89acf29cab393f473d638d23f285bef90249afd687422099ea0b833",
+      "oldEncodedBytes": 9308,
+      "newEncodedBytes": 9324,
+      "parts": [
+        "development/releases/legacy-street-density-r577/packed-open-world-html.part1.b64"
+      ]
+    }
+  ],
+  "productionWrites": 0,
+  "officialBrowserAcceptance": false,
+  "proof": {
+    "native": "24 baseline and 24 candidate actual-map samples across reported tile, factory, settlement and village",
+    "realChromium": "HeadlessChrome158 desktop/mobile six sampled hours, actual map and sprite drawing, synthetic roster and isolated browser",
+    "exactPackedSyntax": "b6f81f797a9f10921d746004a483d675af5c03f3261b0bb58428d1f66db8b363 Node --check PASS, interactiveNpc rejects modelOnly and keeps old civilians; actual physical crowd remains"
+  }
+}
