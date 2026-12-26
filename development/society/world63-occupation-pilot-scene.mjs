@@ -135,12 +135,15 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={},sceneVe
  function existing(raw,k){
   if(!raw)return null;try{const v=JSON.parse(raw.body);return same(v,k.subject,actorKeys)&&(k.config?v.sceneVersion===multiSceneVersion:!v.sceneVersion)&&v.seq===raw.seq&&v.city===k.id.city&&xy(v.position)&&Array.isArray(v.segments)&&(v.segments.length===3||(k.config&&v.segments.length===1&&typeof v.serviceTask==='string'))?v:null}catch{return null}
  }
- function initial(k){
+ function initial(k,observed=[]){
   const {id,a,residence,site,h,subject}=k,who=identity(id.id),rest=locate(map,who,residence.routineProof.sampleWorldMs,[],{},false);
   if(rest?.room!==residence.home.room||!xy([rest.x,rest.y]))return null;
   const homeAt=[rest.x,rest.y],exit=[420,490],addr=address(site.city,site.sector),door=map.at(addr.i*width,originY(addr.j)).stops[site.plotId]?.slice(0,2);
   if(!xy(door)||!clear(map,site.room,id.city,a.desk.position))return null;
-  const segments=[path(map,residence.home.room,id.city,homeAt,exit),path(map,'street',id.city,residence.home.door,door),path(map,site.room,id.city,exit,a.desk.position)];
+  // V2 routes around real peers already at their posts when this commute starts.
+  // Keep legacy V1 planning untouched; motion still collision-checks every frame.
+  const peers=k.config?observed:[];
+  const segments=[path(map,residence.home.room,id.city,homeAt,exit,peers),path(map,'street',id.city,residence.home.door,door,peers),path(map,site.room,id.city,exit,a.desk.position,peers)];
   if(segments.some(x=>!x))return null;
   return {...subject,...(k.config?{sceneVersion:multiSceneVersion}:{}),city:id.city,room:residence.home.room,position:homeAt,segments,seq:0,segment:0,cursor:0,walked:0,waitMs:0,phase:'home-interior',visitedRooms:[residence.home.room],crossedDoors:0,lastReceipt:null};
  }
@@ -162,7 +165,7 @@ export function createPilotSceneOwner(db,gatewayScope,{economyOptions={},sceneVe
    if(op==='wait-for-shift'&&(!current||current.phase!=='arrived'||sh.scheduled||!N(sh.shiftStart)||sh.shiftStart<=h.worldMs))return no('no-early-arrival-wait');
     const others=await all('SELECT body FROM pop_pilot_scene_state WHERE pilot_id=? AND epoch=? AND local_id!=? AND '+meta,...args,local,...args);
    if(others.length>=(k.config?.capacity??2))return no('pilot-size-limit');const other=others.map(x=>JSON.parse(x.body));
-  let state=op==='start-commute'?initial(k):current;
+  let state=op==='start-commute'?initial(k,other):current;
    if(startTask){
     const target=pilotServicePoint(map,k.a.site,k.a.roleKey,task);
     if(!target||!current||current.phase!=='arrived'||current.room!==k.site.room||d(current.position,target)<0.01)return no('unavailable-service-point');
