@@ -57,6 +57,49 @@ export async function stepFormalPlayerMotion(env,uid,input,q,authority){
  if(!legalSegment(q.map,from,to))return no('illegal-foot-route');
  return commitMotion(db,q,{kind:'player',id:uid,cid:p.cid,generation:p.generation,requestId:input.requestId,expectedSeq:h.seq,operation:hold?'hold':'walk',sourceReceipt:'direction:'+input.direction,from,to});
 }
+/** A cardinal click is a bounded explicit action, not replay of stale elapsed
+ * wall time. The actual accepted/finished input interval is immutable source
+ * evidence, distinct from the D1 commit timestamps. Existing motion triggers
+ * still require a fresh, strictly ordered stationary check and walk. */
+export async function stepExplicitFormalDirection(env,uid,input,q,authority){
+ if(authority!==formalMotionEncounterAuthority||!exactRequest(input,['requestId','expectedSeq','direction'])||!S(input.requestId)||!N(input.expectedSeq)||!['north','south','east','west'].includes(input.direction)||!scopeOk(q))return no('invalid-motion');
+ const db=env.XILE_DB,p=await livePlayer(db,uid,q),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||p.cid!==h.cid||p.generation!==h.generation)return no('motion-identity');
+ const prior=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,input.requestId),prefix='direction-intent-v1:'+input.direction+':';
+ const holdId='direction-atomic-hold:'+await hash([q.epochId,q.epochAt,uid,h.cid,h.generation,input.expectedSeq,input.requestId,input.direction]);
+ if(prior){
+  if(prior.kind!=='walk'||prior.expected_seq!==input.expectedSeq+1||!prior.source_receipt.startsWith(prefix))return no('request-conflict');
+  const held=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,holdId);
+  return held?.kind==='hold'&&held.expected_seq===input.expectedSeq&&held.source_receipt===prior.source_receipt&&held.x===prior.x0&&held.y===prior.y0&&prior.real_ms>held.real_ms&&prior.real_ms-held.real_ms<=2000?{ok:true,replayed:true,head:response(h)}:no('request-conflict');
+ }
+ if(h.seq!==input.expectedSeq||q.worldMs<h.world_ms)return no('stale-motion');
+ const duration=800,pace=footGait({formal:true,outside:true}).walking,dist=Math.floor(pace*duration/1000);
+ if(!Number.isFinite(pace)||pace<=0||!N(dist)||dist<1||dist>80)return no('movement-pace-unavailable');
+ const d={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0]}[input.direction],from=[h.x,h.y],to=[from[0]+d[0]*dist,from[1]+d[1]*dist];
+ if(!legalSegment(q.map,from,to))return no('illegal-foot-route');
+ const fence=await readAtomicTopologyFence(db,q);if(!fence)return no('interaction-topology-changed');
+ // The user requested one direction now. Only the fixed duration counts;
+ // neither network delay before acceptance nor time after completion adds distance.
+ const accepted=Date.now();await new Promise(resolve=>setTimeout(resolve,duration));const finished=Date.now();
+ if(!N(accepted)||!N(finished)||finished-accepted<duration||finished-accepted>2000||finished-q.nowMs>8000)return no('motion-action-expired');
+ const source=prefix+[accepted,finished,duration,pace].join(':');
+ const guard=dbEpochMs+" BETWEEN ? AND ? AND ?-? BETWEEN ? AND 2000 AND ?=CAST(?*?/1000 AS INTEGER) AND "+actorGateSQL+" AND "+headGateSQL()+" AND EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND w.version=? AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')=? AND json_extract(w.body,'$.works') IS ? AND json_extract(w.body,'$.development') IS ? AND "+frontsFenceSQL+" IS ?)";
+ const args=[finished,q.nowMs+8000,finished,accepted,duration,dist,pace,duration,uid,h.cid,h.generation,...gateHeadArgs(q,uid,h,h.seq,h.last_request),q.worldVersion,q.processedMs,fence.works,fence.development,fence.fronts];
+ const hold=await atomicMotionStatement(db,q,{kind:'player',id:uid,cid:h.cid,generation:h.generation,requestId:holdId,expectedSeq:h.seq,operation:'hold',sourceReceipt:source,from,to:from},guard,args);
+ const walkGuard=headGateSQL(true)+" AND "+actorGateSQL+" AND EXISTS(SELECT 1 FROM world63_formal_motion_receipts r WHERE r.epoch_id=? AND r.epoch_at=? AND r.subject_kind='player' AND r.subject_key=? AND r.request_id=? AND r.kind='hold' AND r.payload_hash=? AND r.source_receipt=? AND "+dbEpochMs+" > r.real_ms AND "+dbEpochMs+"-r.real_ms<=2000)";
+ const walkArgs=[...gateHeadArgs(q,uid,h,h.seq+1,holdId),uid,h.cid,h.generation,q.epochId,q.epochAt,uid,holdId,hold.fingerprint,source];
+ const walk=await atomicMotionStatement(db,q,{kind:'player',id:uid,cid:h.cid,generation:h.generation,requestId:input.requestId,expectedSeq:h.seq+1,operation:'walk',sourceReceipt:source,from,to},walkGuard,walkArgs);
+ for(let attempt=0;attempt<2;attempt++){
+  let committed=false;try{const results=await db.batch([hold.statement,walk.statement]);committed=results.every(x=>x.success!==false)}catch{}
+  try{const hr=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,holdId),wr=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,input.requestId);
+   if(hr?.payload_hash===hold.fingerprint&&wr?.payload_hash===walk.fingerprint&&wr.real_ms>hr.real_ms&&wr.real_ms-hr.real_ms<=2000)return {ok:true,replayed:!committed,head:response(await getHead(db,q,'player',uid))};
+   if(hr||wr||committed)return {...no('motion-action-receipt-unverified'),recoverable:true};
+   // Only retry an entirely absent atomic pair within this same actual action.
+   if(Date.now()>q.nowMs+8000)break;
+  }catch{return {...no('motion-action-receipt-unavailable'),recoverable:true}}
+ }
+ return no('atomic-motion-conflict');
+}
+
 // Explicit server spawn of one already-approved generated identity into a
 // lawful model-initial location. No claim it was previously present or at work.
 // Actual scene position persists independently from the read-only visual feed.
