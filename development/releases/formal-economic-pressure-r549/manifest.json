@@ -1,0 +1,150 @@
+{
+  "baseGit": "5611378581a2a64b650ae4d75cfb7ceef3de42a1",
+  "baseMain": "183b4d047e0d083d2481a826c6a5831181444313edc403bb9c0a59e2da5e939d",
+  "candidateMain": "1e755c1282a33e32f6f799e8ecaf1a230edc4265a600895a56157823559c3143",
+  "aux": [
+    [
+      "pop-service-pilot-runtime.mjs",
+      "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    ],
+    [
+      "public-services-runtime.mjs",
+      "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    ],
+    [
+      "formal-household-economy.mjs",
+      "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    ],
+    [
+      "pop-catalog-staffing-runtime.mjs",
+      "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    ],
+    [
+      "pop-formal-generated-runtime.mjs",
+      "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    ],
+    [
+      "pop-formal-motion-encounter-runtime.mjs",
+      "7109ba26f33f2eac2511f877fee6ecde6cea1998a881cc2b85bc45bb4389e6fa"
+    ],
+    [
+      "pop-lifecycle-pilot-runtime.mjs",
+      "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    ],
+    [
+      "pop-named-market-runtime.mjs",
+      "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    ],
+    [
+      "pop-national-runtime.mjs",
+      "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    ],
+    [
+      "pop-c38-formal-runtime.mjs",
+      "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    ],
+    [
+      "pop-formal-local-scene-runtime.mjs",
+      "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    ],
+    [
+      "pop-retail-pilot-runtime.mjs",
+      "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    ],
+    [
+      "rescue-depot-bays-runtime.mjs",
+      "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    ],
+    [
+      "pop-pilot-runtime.mjs",
+      "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    ],
+    [
+      "pop-formal-legacy-runtime.mjs",
+      "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    ]
+  ],
+  "newModule": {
+    "name": "pop-formal-economic-pressure-runtime.mjs",
+    "sha256": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57"
+  },
+  "modules": [
+    "pop-service-pilot-runtime.mjs",
+    "public-services-runtime.mjs",
+    "formal-household-economy.mjs",
+    "pop-catalog-staffing-runtime.mjs",
+    "pop-formal-generated-runtime.mjs",
+    "pop-formal-motion-encounter-runtime.mjs",
+    "pop-lifecycle-pilot-runtime.mjs",
+    "pop-named-market-runtime.mjs",
+    "pop-national-runtime.mjs",
+    "pop-c38-formal-runtime.mjs",
+    "pop-formal-local-scene-runtime.mjs",
+    "pop-retail-pilot-runtime.mjs",
+    "rescue-depot-bays-runtime.mjs",
+    "worker.js",
+    "pop-pilot-runtime.mjs",
+    "pop-formal-legacy-runtime.mjs",
+    "pop-formal-economic-pressure-runtime.mjs"
+  ],
+  "assetSHA": {
+    "/city2d-society.js": {
+      "old": "236ada682bedc61dfbfc7e633e9a4514a847be5f69eae20f20ec5d86f5dbd3ff",
+      "new": "c79631aee5cbc21ffd37f96a81538a8657b8dd99cd2b0e5367f6d7028cc30913"
+    },
+    "/city2d.js": {
+      "old": "74f05f189e0005d81ad094666a27970cb1de13c75f646e23ced5256a0815e115",
+      "new": "c9865df52abc5b3754264963bccc454319e97f4a4c1c98bf6c6b107537097ce2"
+    },
+    "/open-world.html": {
+      "old": "fd81e84d735c8b2bbdd18183459d8a6eb9ea79892f38c2469b24a664f49aeca0",
+      "new": "deea630f9ed399402714bbf1945ba14afbb3c19bbbe8b9df1c7e41075a2bc519"
+    }
+  },
+  "edits": [
+    [
+      4050025,
+      61843,
+      64343
+    ],
+    [
+      3061688,
+      271223,
+      271243
+    ],
+    [
+      2483515,
+      9009,
+      9029
+    ],
+    [
+      2446515,
+      62,
+      483
+    ]
+  ],
+  "bindingsRetained": 57,
+  "staticAssetsRetained": 198,
+  "productionWrites": 0,
+  "scope": "existing authenticated society GET feed, no new DB/route or asset/payroll write",
+  "prior": "#726 d40fbf849ed34c80a566771756395cc4edbbd597",
+  "preservedCspAndPanel": {
+    "base": "183b4d047e0d083d2481a826c6a5831181444313edc403bb9c0a59e2da5e939d",
+    "main": "1e755c1282a33e32f6f799e8ecaf1a230edc4265a600895a56157823559c3143",
+    "cspOld": "f1a85ccebaa885e4fca32a9cb1e22e4fa01850feb58185900764311bc871fc82",
+    "cspNew": "f1a85ccebaa885e4fca32a9cb1e22e4fa01850feb58185900764311bc871fc82",
+    "publicPanelOld": "1f486aa5273af2b5e9d79d5e37e5e568960d5934bf7addc279d69111f130c0bb",
+    "publicPanelNew": "1f486aa5273af2b5e9d79d5e37e5e568960d5934bf7addc279d69111f130c0bb",
+    "newSharedPanel": true
+  },
+  "actualCFRoutes": [
+    {
+      "pattern": "https://xn--fjqs1p.shop/open-world*",
+      "script": "xile-world63-official"
+    },
+    {
+      "pattern": "https://xn--fjqs1p.shop/api/world/world63/society*",
+      "script": "xile-world63-official"
+    }
+  ]
+}
