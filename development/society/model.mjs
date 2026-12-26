@@ -1,4 +1,5 @@
 import {municipalAction,municipalFormalAct} from './world63-municipal-formal.mjs';
+import {captureFormalManufacturing,deriveFormalManufacturingReceipt,appendFormalManufacturingReceipt,publicManufacturingEvidence} from './world63-formal-manufacturing.mjs';
 import {settleHome} from './home-market.mjs';
 import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
 import {noteWorld63EnterpriseGrowth} from './world63-life-growth-admission.mjs';
@@ -235,7 +236,22 @@ function canMake(f,source){
 export function quote(f){
  return (f.owner?27:18)+(f.freight||f.received?3:0)+(f.stock<3?6:f.stock>=14&&f.cash>6200?-3:0)
 }
-function runPeriod(s){
+function beginFormalMfg(s,firmIndex,role,actor,source,context={},shipment=false){
+  if(s.firms?.[firmIndex]?.sector!==7)return null;
+  const sourceMode=shipment?'shipment':source?.delivered===true?'received-material':'local-stock';
+  const sourceIndex=sourceMode==='received-material'?null:s.firms.indexOf(source);
+  const captureState=context.npcPeriod?{...s,now:s.tick*period}:s;
+  const options={firmIndex,role,actor,sourceIndex,sourceMode,identityOf:context.identityOf,attendanceOf:context.attendanceOf};
+  const before=captureFormalManufacturing(captureState,options);
+  return before&&{before,options,npcPeriod:context.npcPeriod===true};
+ }
+ function finishFormalMfg(s,record,operationId,pay,kind='production'){
+  if(!record)return;
+  const after=captureFormalManufacturing(record.npcPeriod?{...s,now:s.tick*period}:s,record.options);
+  const receipt=deriveFormalManufacturingReceipt(record.before,after,{operationId,expectedPay:pay,kind});
+  if(receipt){const f=s.firms[receipt.firmId];f.manufacturingEvidence=appendFormalManufacturingReceipt(f.manufacturingEvidence,receipt)}
+ }
+function runPeriod(s,formalMfgContext=null){
  // Freight hub in Yunbu imports wheat from Songze. Xile buys flour from Yunbu.
  if(s.firms[20].contract==null)s.firms[20].contract=34;
  if(s.firms[6].contract==null)s.firms[6].contract=19;
@@ -292,9 +308,11 @@ function runPeriod(s){
   if(!canMake(f,source)||f.cash<32+job.pay||f.stock>=(f.owner?4:20)*f.branches){
    npc.memory='等待资金、原料或出货';continue
   }
+  const mfgRecord=formalMfgContext?.formalWorld63===true?beginFormalMfg(s,i,role,{kind:"npc",index:who+role},source,{...formalMfgContext,npcPeriod:true}):null;
   if(f.sector===4&&s.districts[f.city].mealsUntil>s.tick&&s.tick%2===0)f.stock+=2;
   else produce(s,f,source);
   f.cash-=job.pay;npc.funds+=job.pay;npc.skill++;
+  if(mfgRecord)finishFormalMfg(s,mfgRecord,"npc-prod:"+s.tick+":"+i+":"+(who+role),job.pay);
   sendDriver(s,f,role);
   npc.activity='在岗';npc.memory=f.name+' · '+job.duty;
   if(f.contract!=null)f.contracts++;
@@ -304,7 +322,7 @@ function runPeriod(s){
  }
  return residents
 }
-export function advance(s,now,observers){
+export function advance(s,now,observers,formalMfgContext=null){
  recruit(s);
  // Early preview attributed a meter to casual hand games. Keep the scores only.
  if(!s.casualPlayMigrated){
@@ -324,7 +342,7 @@ export function advance(s,now,observers){
   from=end+1;
   progressRides(s,end,log);processSubcontracts(s,end,log);
   s.tick++;recoverObjects(s);advanceTrades(s);
-  const residents=runPeriod(s);settleDrivers(s);
+  const residents=runPeriod(s,formalMfgContext);settleDrivers(s);
   if(markets.length)marketDay(s);
   streetSales(s);commerceTick(s,residents);employmentTick(s);snapshot(s,s.tick*period)
  }
@@ -621,17 +639,22 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   current.tuned=true;p.energy=Math.max(0,p.energy-10);
   message=standby[current.sector]+'完成，下次生产多一份';break
  }
- case 'duty':
+ case 'duty':{
   check(w&&!w.done&&validFirm(current)&&current.cash>=32+job.pay);
-  produce(s,current,supply(s,current));
-  current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy=Math.max(0,p.energy-10);message=job.duty+'完成，产出两份'+industry.product;break;
+  const source=supply(s,current), mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:'player',id},source):null;
+  produce(s,current,source);
+  current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy=Math.max(0,p.energy-10);
+  if(mfgRecord)finishFormalMfg(s,mfgRecord,'player-prod:'+p.firm+':'+id+':'+w.last+':'+s.now,job.pay);
+  message=job.duty+'完成，产出两份'+industry.product;break;}
  case 'deliver':{
   check(w?.done&&!w.delivered&&validFirm(current)&&validFirm(f)&&current.stock&&f.cash>=32&&
    f.city===current.city&&sectors[f.sector].input===current.sector&&
    (f.contract==null||f.contract===p.firm),'客户未下单或库存不足');
   check(f.stock<20*f.branches,'下游暂时不需要补货');
+  const mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:"player",id},f,{},true):null;
   const before={sourceCash:current.cash,sourceStock:current.stock,buyerCash:f.cash,buyerStock:f.stock};
   produce(s,f,current);w.delivered=true;
+  if(mfgRecord)finishFormalMfg(s,mfgRecord,"player-ship:"+p.firm+":"+id+":"+w.last+":"+s.now,0,"shipment");
   const moved=before.sourceStock-current.stock,received=current.cash-before.sourceCash,
    spent=before.buyerCash-f.cash,output=f.stock-before.buyerStock;
   // Produce normally posts +30/-32 in this path. Use the observed changes
@@ -780,7 +803,7 @@ export function view(s,id,focus){
  const occupied=Object.values(s.people).flatMap(p=>p.homeTitle?[p.homeTitle.unit]:p.lease?.until>s.tick?[p.lease.unit]:[]);
  const reunions=reunionAgenda(s,me);
  return {vehicleRescueBoard:vehicleRescueBoard(s,id),trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:[],...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
-  firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
+  firms:s.firms.map(({owner,staff,violations,dispatchReceipts,loanTool,manufacturingEvidence,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),...(f.sector===7&&Array.isArray(manufacturingEvidence)?{manufacturingEvidence:publicManufacturingEvidence(manufacturingEvidence)}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
    crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
 }
