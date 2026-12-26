@@ -125,5 +125,21 @@
     "nearestYardEdge": 20541.989192870296,
     "nearestApproach": 20566.746850194857
   },
-  "verificationStatus": "Actual R551 packed content hash and static anchors verified. Actual native signed candidate HTTP not yet complete (cloud environment disconnect)."
+  "verificationStatus": "PASS actual R551 packed candidate native signed Worker HTTP 1/1, 12314.34119ms. Read-only VM loaded and individually SHA-verified all 17 modules, actual temporary SQLite sandbox identities. No deployment",
+  "signedHttp": {
+    "test": "tools/xl32-heavy-depot-runtime.test.mjs",
+    "fixture": "native Node24 vm SourceTextModule + local test D1",
+    "actualReceipt": "✔ signed Worker HTTP: actual heavy registered titles, new verified depot and durable heavy haul (12314.34119ms)",
+    "testPass": 1,
+    "covered": [
+      "signed rental owner and tow titles",
+      "real large registered bay",
+      "actual claim/arrival/beginHaul/four lawful incremental haul requests",
+      "unloadDepot before movement denied",
+      "repeated/no movement haul denied",
+      "actual depot endpoint and durable victim position",
+      "condition78 preserved, original accounts and fees unchanged",
+      "unrelated actor board empty"
+    ]
+  }
 }
