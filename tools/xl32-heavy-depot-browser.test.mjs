@@ -39,9 +39,10 @@ try{
  assert.match(view.visualReturnScope,/^[a-f0-9]{64}$/);
  const world=expand(region(simulate(0)),0,()=>{}),choice=chooseRegisteredDepotBay(world,{city:0,model});
  assert.ok(choice.ok);const bay=choice.pickup;assert.equal(bay.source,'heavy-freight-apron');
- browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-proxy-server']});
+ const extra=process.env.CHROMIUM_ARGS_MODULE?(await import(pathToFileURL(process.env.CHROMIUM_ARGS_MODULE).href)).default.args.filter(x=>!['--disable-web-security','--allow-running-insecure-content','--single-process'].includes(x)):[];
+ browser=await chromium.launch({executablePath:chrome,headless:true,args:[...extra,'--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-proxy-server']});
  const context=await browser.newContext({viewport:{width:1280,height:820}});
- await context.addCookies([{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true,path:'/'}]);
+ await context.addCookies([{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true}]);
  const key='xile.world63.visual-return.v1:'+view.visualReturnScope;
  const saved={version:1,mode:'national-63',scene:'street',x:Math.round(bay.door.x),y:Math.round(bay.door.y)};
  // Only an isolated known legal, pre-walked door start; not a navigation claim.
