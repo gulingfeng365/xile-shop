@@ -1,0 +1,36 @@
+{
+  "prior": "ea9fd78e81a3cbcd835e8d560d8bead994977434bf709865110e725ae96e9a76",
+  "main": "504e9fda23445138bfe17a3f60fb01f911370d15020e4fe114ff00ebe1686f9d",
+  "assets": 188,
+  "unchanged": 185,
+  "sourceChanged": [
+    "/city2d-road-view.js"
+  ],
+  "cacheOnly": [
+    "/city2d.js",
+    "/open-world.html"
+  ],
+  "changed": {
+    "/city2d-road-view.js": "893fa9d3800b6b4fa2ac2cb70be1482b6efa4c5a993807cc8da0a80d5ee72336",
+    "/city2d.js": "f02b2821de62c806743994615161f308530f5be88a3751d00ad7103135fb7816",
+    "/open-world.html": "32c104ce5f83fda275eea51b6ad8c0a00dc27de240d348cb66354e6a18ebd166"
+  },
+  "serverUnchanged": true,
+  "baseGit": "8c585f770e7b59fdd61fcd7ce40fa79c07ad0879",
+  "activeWorker": "9fb4185b-d771-4947-8299-1429d023ef1d",
+  "deltaSha": "f380e74f220809b0a79bcc214117abe01ed31060c65bb3a778e5b26baa4a6a6a",
+  "deltaBytes": 279963,
+  "deltaFormat": "descending UTF-16 [offset, removedLength, replacementField]",
+  "actual": {
+    "canvas": 8,
+    "canvasPass": 8,
+    "realWorkerSyntheticAuthenticatedGet": 5,
+    "simulationComparedFrames": 504,
+    "solverEqual": true,
+    "balanceUnchanged": 100
+  },
+  "bindingCount": 45,
+  "moduleCount": 7,
+  "browserExecuted": false,
+  "deployExecuted": false
+}
