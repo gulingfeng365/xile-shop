@@ -1,0 +1,30 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';import {readPresenceAuthority} from './world63-presence-authority.mjs';
+test('real Workerd D1: single current presence authority snapshot tolerates unrelated monotonic world versions and rejects every broken guard', {timeout:120000},async t=>{
+ const {Miniflare}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');
+ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('isolated')}}",d1Databases:{DB:'presence-only-native'}});t.after(()=>mf.dispose());const db=await mf.getD1Database('DB'),env={XILE_DB:db};
+ const run=(s,...a)=>db.prepare(s).bind(...a).run(),first=(s,...a)=>db.prepare(s).bind(...a).first(),clock=()=>({worldMs:1000,paused:false}),check=(uid='viewer',readClock=clock)=>readPresenceAuthority(env,uid,readClock);
+ await db.batch(['CREATE TABLE users(id TEXT PRIMARY KEY)','CREATE TABLE bank_accounts(user_id TEXT PRIMARY KEY,deposit INTEGER,frozen INTEGER)','CREATE TABLE society_world(singleton INTEGER PRIMARY KEY,version INTEGER,body TEXT)','CREATE TABLE society_entities(kind TEXT,entity_id TEXT,revision INTEGER,body TEXT,PRIMARY KEY(kind,entity_id))','CREATE TABLE society_presence(actor TEXT PRIMARY KEY,room TEXT,x INTEGER,y INTEGER,vehicle INTEGER,seen INTEGER)'].map(s=>db.prepare(s)));
+ await run('INSERT INTO users VALUES(?)','viewer');await run('INSERT INTO users VALUES(?)','new-player');
+ assert.equal(await check(),'world-not-initialized');
+ await run('INSERT INTO society_world VALUES(1,1,?)',JSON.stringify({format:2,now:800,lawRevision:0}));
+ await run("INSERT INTO society_entities VALUES('people','viewer',1,?)",JSON.stringify({cid:'fixture-cid',generation:1}));
+ await db.batch(Array.from({length:756},(_,i)=>db.prepare("INSERT INTO society_entities VALUES('firms',?,1,?)").bind(String(i),JSON.stringify({city:Math.floor(i/12),sector:i%12}))));
+ await run("INSERT INTO society_presence VALUES('viewer','district-0-7:1',420,250,0,0)");
+ const oldAuth=await first('SELECT version FROM society_world WHERE singleton=1');
+ await run("UPDATE society_world SET version=2,body=json_set(body,'$.now',900)");
+ const oldRead=await first('SELECT version FROM society_world WHERE singleton=1');assert.notEqual(oldRead.version,oldAuth.version);
+ assert.equal(await check(),'ready');
+ // Exact actor and nationwide 756 canonical slots, bank state and clock remain essential.
+ assert.equal(await check('missing'),'unavailable');assert.equal(await check('new-player'),'actor-not-initialized');
+ assert.equal(await check('viewer',()=>({worldMs:1000,paused:true})),'clock-paused');
+ let samples=0;assert.equal(await check('viewer',()=>({worldMs:++samples===1?899:1000,paused:false})),'ready');assert.equal(samples,2);
+ assert.equal(await check('viewer',()=>({worldMs:899,paused:false})),'unavailable');
+ await run("UPDATE society_entities SET body=json_set(body,'$.sector',7) WHERE kind='firms' AND entity_id='0'");assert.equal(await check(),'unavailable');
+ await run("UPDATE society_entities SET body=json_set(body,'$.sector',0) WHERE kind='firms' AND entity_id='0'");await run("DELETE FROM society_entities WHERE kind='firms' AND entity_id='755'");assert.equal(await check(),'unavailable');
+ await run("INSERT INTO society_entities VALUES('firms','755',1,?)",JSON.stringify({city:62,sector:11}));
+ await run("INSERT INTO bank_accounts VALUES('viewer',-1,0)");assert.equal(await check(),'unavailable');await run("DELETE FROM bank_accounts WHERE user_id='viewer'");
+ await run("UPDATE society_world SET body=json_set(body,'$.format',1)");assert.equal(await check(),'legacy');
+ await run("UPDATE society_world SET body=json_set(body,'$.format',2)");assert.equal(await check(),'ready');
+ const p=await first("SELECT room,x,y,seen FROM society_presence WHERE actor='viewer'");assert.deepEqual(p,{room:'district-0-7:1',x:420,y:250,seen:0});
+ console.log(JSON.stringify({actualNativeD1:true,oldGateRejectedRace:true,newCurrentSnapshotReady:true,rankedCanonicalSlots:756,missingOrInvalidNationRejected:true,wrongActorRejected:true,clockPauseAndBehindRejected:true,bankInvalidRejected:true,legacyFallback:true,noPresenceWrites:true}));
+});
