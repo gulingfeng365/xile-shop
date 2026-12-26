@@ -128,6 +128,11 @@ function assets(source) {
 const field=(name,v)=>JSON.stringify(name)+':'+JSON.stringify(v);
 export function workplacePatch(before,expected,mode='rooms') {
   if (!['rooms','rescue','community'].includes(mode)) throw Error('unknown workplace patch');
+  const install=mode==='community'?installCommunityReturn:mode==='rescue'?installRescueLocator:installWorkplaceClient;
+  return cityAssetPatch(before,expected,mode,install);
+}
+export function cityAssetPatch(before,expected,mode,install) {
+  assert.match(mode,/^[a-z][a-z0-9-]{0,24}$/);
   assert.equal(sha(before),expected.main,'unverified previous Worker');
   const old=assets(before);
   const unpack=name=>gunzipSync(Buffer.from(old.get(name),'base64')).toString('utf8');
@@ -137,8 +142,8 @@ export function workplacePatch(before,expected,mode='rooms') {
   const paths=[...unpack('/city2d-roam.js').matchAll(/import \{post\} from '(\.\/city2d-service\.js[^']*)'/g)];
   assert.equal(paths.length,1);
   assert.ok(old.has('/city2d-service.js'));
-  const install=mode==='community'?installCommunityReturn:mode==='rescue'?installRescueLocator:installWorkplaceClient;
   const newClient=install(client,paths[0][1]);
+  assert.ok(typeof newClient==='string'&&newClient!==client,'empty city edit');
   const marks=[...html.matchAll(/\/world63-assets\/city2d\.js\?v=[\w.-]+/g)];
   assert.equal(marks.length,1);
   const newPage=once(html,marks[0][0],marks[0][0]+'-'+mode+'-'+sha(newClient).slice(0,12));
