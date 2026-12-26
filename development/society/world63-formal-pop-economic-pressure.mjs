@@ -41,21 +41,82 @@ function chainPressure(persons,supply,unitsPerPerson){
  const need=persons*unitsPerPerson,mealStock=supply[6].openStock,mealGap=Math.max(0,need-mealStock),mealRuns=ceil(mealGap,2),flourGap=Math.max(0,mealRuns-supply[7].openStock),flourRuns=ceil(flourGap,2),grainGap=Math.max(0,flourRuns-supply[8].openStock),grainRuns=ceil(grainGap,2),wheatGap=Math.max(0,grainRuns-supply[10].openStock);
  return {scenarioOnly:true,mealDemandUnits:need,mealStockFloor:mealStock,unmetScenarioMeals:mealGap,normalMealRuns:mealRuns,rawFlourDemandUnits:mealRuns,unmetScenarioFlour:flourGap,normalFlourRuns:flourRuns,grainDemandUnits:flourRuns,unmetScenarioGrain:grainGap,normalGrainRuns:grainRuns,wheatDemandUnits:grainRuns,unmetScenarioWheat:wheatGap,affordableDemand:null,actualSales:null,actualProductionCapacity:null,cost:null};
 }
+
+// Unified formal admission is an independent committed range/count scope,
+// not a new census nor proof of current employment or consumption.
+function checkedRanges(admission,scope,distribution){
+ if(!admission||!same(admission,scope,['epochId','epochAt','worldVersion'])||admission.writes!==0||admission.addedPopulation!==0||admission.actualDuty!==null||admission.firstRangeAdmitted!==CAP||admission.baselinePopulation!==POP||
+ !n(admission.appendRangeAdmitted,0,POP-CAP)||admission.registeredRangeTotal!==CAP+admission.appendRangeAdmitted||admission.firstBatchLinkedLegacyAtApproval!==0||
+ typeof admission.appendNewMaterializationOpen!=='boolean'||typeof admission.appendRevoked!=='boolean'||admission.appendRevoked&&admission.appendNewMaterializationOpen||
+ admission.appendMaterializationOpenCount!==(admission.appendNewMaterializationOpen?admission.appendRangeAdmitted:0)||admission.outsideRegisteredRange!==POP-admission.registeredRangeTotal||
+ !Array.isArray(admission.districts)||admission.districts.length!==296||admission.unclassifiedGeneratedMaterializedRows!==0)return null;
+ if(admission.appendRangeAdmitted>0&&(!hash(admission.appendScopeHash)||admission.appendNewMaterializationOpen===admission.appendRevoked))return null;
+ const map=new Map(),keys=['firstRangeAdmitted','appendRangeAdmitted','registeredRangeTotal','appendMaterializationOpenCount','firstRangeMaterializedRows','appendMaterializedRows','classifiedGeneratedMaterializedRows','outsideRegisteredRange'];
+ for(const d of admission.districts){
+  if(!dkey(d.originDistrict)||map.has(d.originDistrict)||!n(d.baselinePopulation,1,POP)||keys.some(k=>!n(d[k],0,d.baselinePopulation))||
+    d.firstRangeAdmitted+d.appendRangeAdmitted!==d.registeredRangeTotal||d.outsideRegisteredRange+d.registeredRangeTotal!==d.baselinePopulation||
+    d.appendMaterializationOpenCount!==(admission.appendNewMaterializationOpen?d.appendRangeAdmitted:0)||d.firstRangeMaterializedRows>d.firstRangeAdmitted||d.appendMaterializedRows>d.appendRangeAdmitted||d.firstRangeMaterializedRows+d.appendMaterializedRows!==d.classifiedGeneratedMaterializedRows)return null;
+  map.set(d.originDistrict,d);
+ }
+ for(const k of keys)if(sums(admission.districts,d=>d[k])!==admission[k])return null;
+ if(admission.rawGeneratedMaterializedRows!==admission.classifiedGeneratedMaterializedRows)return null;
+ for(const d of distribution.rows){const r=map.get(d.originDistrict);if(!r||r.baselinePopulation!==d.all.persons||r.firstRangeAdmitted!==d.admitted.persons)return null}
+ return map
+}
+const blankRange=()=>({firstBatchPopulation:0,appendRangePopulation:0,registeredRangePopulation:0,activeRangePopulation:0,activeAppendRangePopulation:0,firstRangeMaterializedRows:0,appendMaterializedRows:0,outsideRegisteredRange:0});
+function addRange(r,d){
+ r.firstBatchPopulation+=d.firstRangeAdmitted;r.appendRangePopulation+=d.appendRangeAdmitted;r.registeredRangePopulation+=d.registeredRangeTotal;r.activeAppendRangePopulation+=d.appendMaterializationOpenCount;r.activeRangePopulation+=d.firstRangeAdmitted+d.appendMaterializationOpenCount;r.firstRangeMaterializedRows+=d.firstRangeMaterializedRows;r.appendMaterializedRows+=d.appendMaterializedRows;r.outsideRegisteredRange+=d.outsideRegisteredRange;
+}
+function withRange(stats,range){
+ const firstBatchHistoricalEligible=stats.admittedEligible,firstBatchWorkingAgeAtArchive=stats.admittedWorkingAgeAtArchive;
+ return {...stats,firstBatchHistoricalEligible,firstBatchWorkingAgeAtArchive,admittedPopulation:range.activeRangePopulation,admittedEligible:range.activeRangePopulation===stats.population?stats.historicalEligible:range.activeRangePopulation===range.firstBatchPopulation?firstBatchHistoricalEligible:null,
+  admittedWorkingAgeAtArchive:range.activeRangePopulation===stats.population?stats.workingAgeAtArchive:range.activeRangePopulation===range.firstBatchPopulation?firstBatchWorkingAgeAtArchive:null,admissionRange:{...range,actualDuty:null,actualCurrentEmployment:null}};
+}
+
+// Public aggregate of a narrowly documented subset of existing actor-command
+// receipts. Price/delta and quantity cross-checks exclude unpaid/replayed or
+// skipped actions. This is not a national sales/consumption ledger.
+export async function readFormalRecordedTradeReceipts(db,s,authority){
+ if(authority!==economyPressureAuthority||!scopeValid(s)||!db?.prepare)return null;
+ try{
+  const {results}=await db.prepare(`WITH h AS(SELECT version,json_extract(body,'$.format') format FROM society_world WHERE singleton=1 AND version=?),
+   e AS(SELECT request_id epoch_id,world_ms epoch_at,version FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 ORDER BY version DESC LIMIT 1),
+   raw AS(SELECT CASE WHEN json_valid(command) THEN command ELSE '{}' END c,delta FROM society_receipts r CROSS JOIN h CROSS JOIN e WHERE h.format=2 AND e.epoch_id=? AND e.epoch_at=? AND r.actor<>'' AND r.version>=e.version AND r.version<=h.version),
+   v AS(SELECT json_extract(c,'$.type') type,json_extract(c,'$.op') op,json_extract(c,'$.source') source,json_extract(c,'$.city') city,json_extract(c,'$.firm') firm,json_extract(c,'$.price') price,json_extract(c,'$.quantity') quantity,delta FROM raw),
+   verified AS(SELECT CASE WHEN type='shop' AND typeof(firm)='integer' AND firm>=0 AND firm<756 THEN CAST(firm/12 AS INTEGER) WHEN type='produce' THEN city ELSE NULL END city,
+    CASE WHEN type='shop' THEN 'shop-purchase' WHEN op='buy' THEN 'market-purchase' WHEN op='plant' THEN 'farm-seed-purchase' ELSE 'farm-delivery-sale' END kind,
+    CASE WHEN op='deliver' THEN quantity ELSE 1 END quantity,abs(delta) amount
+    FROM v WHERE typeof(price)='integer' AND price>0 AND (
+    type='shop' AND typeof(firm)='integer' AND firm>=0 AND delta=-price OR
+    type='produce' AND typeof(city)='integer' AND city BETWEEN 0 AND 62 AND (op='buy' AND delta=-price OR op='plant' AND source='farm' AND delta=-price OR op='deliver' AND typeof(quantity)='integer' AND quantity BETWEEN 1 AND 20 AND delta=quantity*price)))
+   SELECT city,kind,count(*) receipts,sum(quantity) units,sum(amount) amount FROM verified GROUP BY city,kind ORDER BY city,kind`).bind(s.worldVersion,s.epochId,s.epochAt).all();
+  const kinds=['shop-purchase','market-purchase','farm-seed-purchase','farm-delivery-sale'],empty=()=>Object.fromEntries(kinds.map(k=>[k,{receipts:0,units:0,amount:0}])),national=empty(),cities=Array.from({length:63},empty),unassigned=empty();
+  if(!Array.isArray(results)||results.length>256)return null;const seen=new Set();
+  for(const r of results){if(!kinds.includes(r.kind)||!(r.city===null&&r.kind==='shop-purchase'||n(r.city,0,62))||!n(r.receipts,1)||!n(r.units,r.receipts)||!n(r.amount,r.receipts)||seen.has(r.city+':'+r.kind))return null;seen.add(r.city+':'+r.kind);
+   for(const dest of [national,r.city===null?unassigned:cities[r.city]])for(const f of ['receipts','units','amount']){dest[r.kind][f]+=r[f];if(!n(dest[r.kind][f]))return null}
+  }
+  return {scope:'existing-committed-actor-trade-receipts-since-epoch-v1',currency:CUR,epochId:s.epochId,epochAt:s.epochAt,worldVersion:s.worldVersion,national,cities,unassignedCity:unassigned,coverage:'documented-paid-shop-market-seed-and-farm-delivery-receipts-only',actualNationalSales:null,actualNationalConsumption:null,allNpcPurchasesKnown:false,...zero};
+ }catch{return null}
+}
+
 // Historical eligible and admitted are overlapping subsets. Never sum their
 // pressure; expose independent comparisons against the same real stock.
-export function projectNationalEconomicPressure({scope,archive,distribution,cityOfDistrict,supply,scenario}={},authority){
+export function projectNationalEconomicPressure({scope,archive,distribution,cityOfDistrict,supply,scenario,admission}={},authority){
  if(authority!==economyPressureAuthority||!scopeValid(scope)||!archive?.verified||archive.scope!=='historical-verified-national-referendum-archive-only'||archive.population!==POP||archive.registered!==SIGNED||!hash(archive.identityRoot)||!hash(archive.allocationHash)||!n(archive.cutoffWorldMs)||
  !distribution?.verified||distribution.source!=='c38-verified-allocation-aggregate-v1'||distribution.identityRoot!==archive.identityRoot||distribution.allocationHash!==archive.allocationHash||distribution.cutoffWorldMs!==archive.cutoffWorldMs||!Array.isArray(distribution.rows)||distribution.rows.length!==296||
  !supply?.verified||supply.source!=='existing-formal-society-entities'||!same(supply,scope,['epochId','epochAt','worldVersion','window'])||!Array.isArray(supply.rows)||supply.rows.length!==756||typeof cityOfDistrict!=='function'||
  scenario?.scope!=='explicit-meal-demand-pressure-v1'||!n(scenario.unitsPerPerson,0,3))return fail('unverified-economy-scope');
- const seen=new Set(),cities=Array.from({length:63},(_,city)=>({city,...stats(),supply:[]})),country=stats();
- for(const x of distribution.rows){if(!dkey(x.originDistrict)||seen.has(x.originDistrict)||!aggregateValid(x.all)||!aggregateValid(x.admitted)||x.admitted.persons>x.all.persons||x.admitted.historicalEligible>x.all.historicalEligible||x.admitted.workingAge>x.all.workingAge||x.admitted.households>x.all.households)return fail('unverified-district-distribution');seen.add(x.originDistrict);let city=cityOfDistrict(x.originDistrict);if(!n(city,0,62))return fail('unverified-district-city');addStats(cities[city],x.all,x.admitted);addStats(country,x.all,x.admitted);}
+ const formal=admission!==undefined?checkedRanges(admission,scope,distribution):null;if(admission!==undefined&&!formal)return fail('unverified-current-formal-range');
+ const rangeCities=Array.from({length:63},blankRange),rangeCountry=blankRange();
+ const seen=new Set(),cities=Array.from({length:63},(_,city)=>({city,...stats(),supply:[]}));let country=stats();
+ for(const x of distribution.rows){if(!dkey(x.originDistrict)||seen.has(x.originDistrict)||!aggregateValid(x.all)||!aggregateValid(x.admitted)||x.admitted.persons>x.all.persons||x.admitted.historicalEligible>x.all.historicalEligible||x.admitted.workingAge>x.all.workingAge||x.admitted.households>x.all.households)return fail('unverified-district-distribution');seen.add(x.originDistrict);let city=cityOfDistrict(x.originDistrict);if(!n(city,0,62))return fail('unverified-district-city');addStats(cities[city],x.all,x.admitted);addStats(country,x.all,x.admitted);if(formal){const d=formal.get(x.originDistrict);addRange(rangeCities[city],d);addRange(rangeCountry,d)}}
  if(country.population!==POP||country.historicalEligible!==SIGNED||country.admittedPopulation!==CAP)return fail('national-population-not-conserved');
  for(let i=0;i<supply.rows.length;i++){let r=supply.rows[i];if(!supplyValid(r)||r.city!==Math.floor(i/12)||r.sector!==i%12||r.version!==scope.worldVersion)return fail('unverified-firm-aggregate');cities[r.city].supply.push(r)}
  let nationalSupply=Array.from({length:12},(_,sector)=>({sector,units:0,openUnits:0,hiringUnits:0,openStock:0,formalStaffRows:0,branches:0}));const rows=cities.map(c=>{for(let r of c.supply)for(let k of ['units','openUnits','hiringUnits','openStock','formalStaffRows','branches'])nationalSupply[r.sector][k]+=r[k];
-   const {supply,...rest}=c;return {...rest,actualUnits:supply,scenarios:{historicalEligible:chainPressure(c.historicalEligible,supply,scenario.unitsPerPerson),currentAdmitted:chainPressure(c.admittedPopulation,supply,scenario.unitsPerPerson)},actualVacancies:null,verifiedCurrentEmployment:null,availableQualification:null,approvedPayroll:null}});
- const sumCity=k=>rows.reduce((a,x)=>a+x.scenarios.historicalEligible[k],0);
- return {ok:true,scope:DOMAIN,source:'historical-C38-plus-current-formal-capacity',worldVersion:scope.worldVersion,window:scope.window,historicalCutoffWorldMs:archive.cutoffWorldMs,country,actualIndustryCapacity:nationalSupply,cities:rows,nationalScenario:{unitsPerPerson:scenario.unitsPerPerson,cohortsOverlap:true,historicalEligibleMeals:country.historicalEligible*scenario.unitsPerPerson,admittedMeals:country.admittedPopulation*scenario.unitsPerPerson,cityConstrainedEligibleMealGap:sumCity('unmetScenarioMeals')},actualVacancies:null,verifiedCurrentEmployment:null,approvedPayroll:null,planningOnly:true,...zero};
+   const {supply,...rest}=c,projected=formal?withRange(rest,rangeCities[c.city]):rest,extra=formal?{firstBatch:chainPressure(projected.admissionRange.firstBatchPopulation,supply,scenario.unitsPerPerson),activeAppend:chainPressure(projected.admissionRange.activeAppendRangePopulation,supply,scenario.unitsPerPerson),registeredRange:chainPressure(projected.admissionRange.registeredRangePopulation,supply,scenario.unitsPerPerson)}:{};return {...projected,actualUnits:supply,scenarios:{historicalEligible:chainPressure(c.historicalEligible,supply,scenario.unitsPerPerson),currentAdmitted:chainPressure(projected.admittedPopulation,supply,scenario.unitsPerPerson),...extra},actualVacancies:null,verifiedCurrentEmployment:null,availableQualification:null,approvedPayroll:null}});
+ if(formal)country=withRange(country,rangeCountry);
+ const sumCity=(k,scenarioKey='historicalEligible')=>rows.reduce((a,x)=>a+x.scenarios[scenarioKey][k],0);
+ return {ok:true,scope:DOMAIN,source:'historical-C38-plus-current-formal-capacity',worldVersion:scope.worldVersion,window:scope.window,historicalCutoffWorldMs:archive.cutoffWorldMs,country,actualIndustryCapacity:nationalSupply,cities:rows,nationalScenario:{unitsPerPerson:scenario.unitsPerPerson,cohortsOverlap:true,historicalEligibleMeals:country.historicalEligible*scenario.unitsPerPerson,admittedMeals:country.admittedPopulation*scenario.unitsPerPerson,cityConstrainedEligibleMealGap:sumCity('unmetScenarioMeals'),...(formal?{firstBatchMeals:rangeCountry.firstBatchPopulation*scenario.unitsPerPerson,activeAppendMeals:rangeCountry.activeAppendRangePopulation*scenario.unitsPerPerson,registeredRangeMeals:rangeCountry.registeredRangePopulation*scenario.unitsPerPerson,cityConstrainedCurrentAdmittedMealGap:sumCity('unmetScenarioMeals','currentAdmitted'),cityConstrainedFirstBatchMealGap:sumCity('unmetScenarioMeals','firstBatch'),cityConstrainedActiveAppendMealGap:sumCity('unmetScenarioMeals','activeAppend'),cityConstrainedRegisteredRangeMealGap:sumCity('unmetScenarioMeals','registeredRange'),sameStockComparisonsNotAdditive:true}:{})},actualVacancies:null,verifiedCurrentEmployment:null,approvedPayroll:null,planningOnly:true,...zero};
 }
 // Reuse existing review planner; never treat open cash or potential demand as
 // confirmed payroll budget or fulfilled/unfulfilled market evidence.
