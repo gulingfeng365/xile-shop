@@ -75,10 +75,11 @@ export function registeredParkingMotion(car,identity,previous,input,world=realMa
   if(elapsed<0||elapsed>5000&&!same(p,anchor)||elapsed<=5000&&distance>Math.min(2400,(fleet[car.model][1]*1.15+20)*elapsed/1000+12))return prior;
   if(!same(p,anchor)&&!sweptDriveGround({x:anchor.x,y:anchor.y,heading:anchor.angle},{x:p.x,y:p.y,heading:p.angle},(x,y,a)=>dryHull(world,car,{x,y,angle:a})))return prior
  }
- return {key,seen,pose:p}
+ const stationary=prior&&same(p,prior.pose,1.5)?(natural(prior.stationarySince)?prior.stationarySince:prior.seen):seen;
+ return {key,seen,pose:p,stationarySince:stationary}
 }
 export function verifiedParkingResume(car,identity,previous,world=realMap()){
- const q=record(car),p=previousMotion(car,identity,previous)?.pose??(q?.status==='driving'?pose(q.pose):null);
+ const p=previousMotion(car,identity,previous)?.pose??null;
  return p&&dryHull(world,car,p)&&doorAt(world,car,p)?p:null
 }
 function footprintOverlap(a,m,b,n){
@@ -94,7 +95,7 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  check(spot?.room==='street'&&!!spot.vehicle&&spot.style===style(car)&&natural(spot.seen)&&dryHull(world,car,point)&&doorAt(world,car,point),'请从实际登记车门上车或在合法干地停车');
  if(a.op==='depart'){
   if(prior?.status==='driving'){
-   const resume=verifiedParkingResume(car,identity,motion,world);
+   const resume=verifiedParkingResume(car,identity,motion,world)??(!motion?pose(prior.pose):null);
    check(resume&&same(point,resume),'车辆仍在上次已核验位置，请实际到达车门');
    return '已核验原登记车辆及上次真实行驶位置'
   }
@@ -103,7 +104,7 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
   car.vehicleParking={status:'driving',pose:anchor,at:s.now,revision:(prior?.revision??0)+1};
   return '已从登记车辆实际车位出发'
  }
- check(prior?.status==='driving'&&motion&&motion.seen===spot.seen&&same(point,motion.pose,1),'当前实际行驶位置尚未通过连续核验，不能保存停车');
+ check(prior?.status==='driving'&&motion&&motion.seen===spot.seen&&same(point,motion.pose,1)&&natural(motion.stationarySince)&&motion.seen-motion.stationarySince>=250,'请在连续核验的位置实际停稳后，再保存停车');
  const parking=legalRegisteredPark(world,car,point);
  check(parking,'请停入标线车位或正式提车场，通过真实车门及固定障碍核验');
  const dims=models[style(car)];
