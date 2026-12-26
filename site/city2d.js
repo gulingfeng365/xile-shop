@@ -396,7 +396,7 @@ function rebuild(){
   }
   world.venues.set('school',southFronts[0]);
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
-  expand(world,0,register,false,cross?.fringe);if(coastPilotEnabled)coastService=createCoastFerry(world);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
+  expand(world,0,register,false,cross?.fringe,()=>locationId);if(coastPilotEnabled)coastService=createCoastFerry(world);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
   if(world63OwnerPlay){
    const entry=installSilverMetro2Entrance(world,transportStops.get('银杏路'),(u,v)=>walkable(u,v,0));
    if(entry){
@@ -510,7 +510,7 @@ function refresh(){
   const k=near(),point=nav||target(),guiding=hasWalkingGuide(world63OwnerPlay,waypoint);
   const canStopGuide=world63OwnerPlay&&!!waypoint?.transit;
   $('step').textContent=guiding?waypoint.name:(path.length&&!nav?'地图标记':locNames[point]);
-  const tile=world.at(x,y);
+  const tile=indoor()?null:world.at(x,y);
   $('pin').textContent=indoor()&&!inStore()?locNames[here()]+' · '+floor+'F':locNames[k]||(!indoor()&&fieldCaption(tile))||(!indoor()&&tile.key?(tile.area||'街区')+' '+(column(x)+1)+' · '+(y<0?'北'+(-row(y)):row(y)+1):locNames[here()]);
   $('routeMode').textContent=path.length?'正在步行':guiding?'步行导航':point===k?'已到达':world63OwnerPlay?'':'推荐目的地';
   $('routeIntro').textContent=walkingRouteHint({official:world63OwnerPlay,marker:waypoint,pathLength:path.length,namedPath:nav,localHint:guideLines[point]});

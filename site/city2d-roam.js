@@ -178,7 +178,7 @@ function genericPlots(key,dense,terrain,zone,reserve,center,years){
     }
     return plots
 }
-export function expand(world,years,register,survey=false,fringe=null){
+export function expand(world,years,register,survey=false,fringe=null,activeVenue=()=>null){
   const core=world.at,coreW=world.w,coreH=world.h,cache=new Map();
   const shops=new Map(),cleared=new WeakSet();
   let busGroundRevision=0;
@@ -444,7 +444,13 @@ export function expand(world,years,register,survey=false,fringe=null){
     railPlantings(tile);
     if(national)installStreetLights(tile);
     if(cache.size>=256){
-      const oldest=cache.keys().next().value,block=cache.get(oldest);
+      // Indoor coordinates are not world coordinates. Keep the exact exterior
+      // block which owns the current room registered until that room is left.
+      // At most one active venue is protected; other blocks retain FIFO order.
+      const active=activeVenue();
+      const oldest=[...cache].find(([,block])=>!active||!block.lots.some(lot=>lot.plotId===active))?.[0];
+      const block=cache.get(oldest);
+      if(!block)throw new Error('No evictable world block');
       cache.delete(oldest);
       register(block,false);
       for(const lot of block.lots)world.venues.delete(lot.plotId);
