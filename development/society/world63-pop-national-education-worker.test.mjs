@@ -18,7 +18,17 @@ test('native persisted D1 and Worker protected endpoint: full nation two years, 
  const auth='authorized-qa';
  const options={modules:[{path:'main.mjs',type:'ESModule',contents:`globalThis.process={env:{CITY_NATIONAL:'1'}};export default {async fetch(r,e){const {fetchNationalPopulationPilot}=await import('./${entry}');return fetchNationalPopulationPilot(r,e,()=>r.headers.get('x-fixture-uid'))}}`},...modules()],compatibilityDate:'2025-04-01',
  d1Databases:{POP_NATIONAL_DB:'national-isolated',XILE_DB:'unrelated-live-fixture'},d1Persist:dir,bindings:{WORLD63_POP_NATIONAL_UID:auth,WORLD63_POP_NATIONAL_ACTIVE:'isolated-national-pop-v1',WORLD63_POP_NATIONAL_ID:'world63-national-pop-v1',WORLD63_POP_NATIONAL_EPOCH:'synthetic.pop.national.v2'}};
- mf=new Miniflare(options);let db=await mf.getD1Database('POP_NATIONAL_DB');
+ // Support native Miniflare v4 and v5 configurations. Both use dedicated,
+ // temporary persisted D1 instances; no remote service binding.
+ const modern={resourcePersistencePath:dir,telemetry:{enabled:false},workers:[{config:{name:'national-fixture',compatibilityDate:options.compatibilityDate,
+  manifest:{mainModule:'main.mjs',modules:Object.fromEntries(options.modules.map(m=>[m.path,{type:'esm',contents:m.contents}]))},
+  env:{...Object.fromEntries(Object.entries(options.bindings).map(([k,value])=>[k,{type:'text',value}])),
+   POP_NATIONAL_DB:{type:'d1',id:'11111111-1111-4111-8111-111111111111',dev:{remote:false}},
+   XILE_DB:{type:'d1',id:'22222222-2222-4222-8222-222222222222',dev:{remote:false}}}}}]};
+ let isModern=false;
+ const open=async()=>{try{mf=new Miniflare(options)}catch(e){if(!String(e?.message).includes('option')&&!String(e?.cause??'').includes('workers')&&e?.code!=='ERR_VALIDATION')throw e;mf=new Miniflare(modern);isModern=true}
+ return isModern?mf.getD1Database('POP_NATIONAL_DB','national-fixture'):mf.getD1Database('POP_NATIONAL_DB')};
+ let db=await open();
  for(const sql of schema)await db.prepare(sql).run();
  await db.prepare('INSERT INTO nb_meta VALUES(1,?,?,0,0,0,296,?)').bind(options.bindings.WORLD63_POP_NATIONAL_ID,seed.epoch,JSON.stringify(seed.manifest)).run();
  for(let i=0;i<296;i+=8)await db.batch(seed.shards.slice(i,i+8).map((d,j)=>db.prepare('INSERT INTO nb_district VALUES(?,?,?,?,?,?,?)').bind(i+j,d.city,d.districtId,0,0,JSON.stringify(d.state),JSON.stringify({population:d.state.career.groups[0].population,counts:d.state.career.groups[0].counts,cohorts:d.state.career.cohorts.length}))));
@@ -42,7 +52,7 @@ test('native persisted D1 and Worker protected endpoint: full nation two years, 
  for(let i=1;i<296;i++){
   let p=await post({id:'district-'+i,op:'step',expectedRevision:rev});assert.equal(p.body.ok,true,JSON.stringify(p.body));rev++;
   for(const k of Object.keys(totals))totals[k]+=p.body.receipt[k]??0;
-  if(i===99){await mf.dispose();mf=new Miniflare(options);db=await mf.getD1Database('POP_NATIONAL_DB');const h=await get();assert.equal(h.completedDistricts,100);assert.equal(h.revision,rev);assert.equal(h.education.coverageDistricts,100);assert.equal(h.education.complete,false)}
+  if(i===99){await mf.dispose();db=await open();const h=await get();assert.equal(h.completedDistricts,100);assert.equal(h.revision,rev);assert.equal(h.education.coverageDistricts,100);assert.equal(h.education.complete,false)}
  }
  const first=await get();assert.equal(first.complete,true);assert.equal(first.population,25000000);assert.equal(totals.ageCohorts,seed.manifest.cohortCount);assert.ok(totals.modeledHires>0);assert.equal(first.education.coverageDistricts,296);assert.equal(first.education.complete,true);
  assert.equal((await post({id:'year-two',op:'start',expectedRevision:rev++})).body.ok,true);
@@ -59,7 +69,7 @@ test('native persisted D1 and Worker protected endpoint: full nation two years, 
  const old=await post({id:'legacy-step-fixture',op:'step',expectedRevision:rev++});
  assert.ok(old.body.ok,JSON.stringify(old.body));assert.equal(old.body.receipt.educationPolicy,'legacy-v1');
  assert.equal(old.body.receipt.learning,undefined);assert.equal((await get()).education.coverageDistricts,0);
- const live=await mf.getD1Database('XILE_DB');assert.equal((await live.prepare("SELECT count(*) n FROM sqlite_master WHERE lower(name) NOT LIKE 'sqlite_%' AND lower(name) NOT IN ('_cf_kv','_cf_metadata')").first()).n,0);
+ const live=await mf.getD1Database('XILE_DB',...(isModern?['national-fixture']:[]));assert.equal((await live.prepare("SELECT count(*) n FROM sqlite_master WHERE lower(name) NOT LIKE 'sqlite_%' AND lower(name) NOT IN ('_cf_kv','_cf_metadata')").first()).n,0);
  await db.prepare('CREATE TABLE unrelated(id INTEGER)').run();assert.equal((await call()).status,409);
  console.log(JSON.stringify({first,totals,second,y2,educationStats}));
 });
