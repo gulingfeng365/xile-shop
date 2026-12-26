@@ -4,6 +4,7 @@ import {pilotSceneMap} from './world63-occupation-pilot-scene.mjs';
 import {scheduleIntent} from './world63-occupation-duty-scene.mjs';
 import {readPilotLocalIdentity} from './world63-occupation-pilot-identity-d1.mjs';
 import {safetyRole, safetyStation} from './world63-public-safety-planning.mjs';
+import {readResponse, responseCommute, responseView} from './world63-public-safety-response.mjs';
 import {safetyActions, safetyOperations, stepSafety} from './world63-public-safety-duty.mjs';
 import {atDesk, city, dedicatedSafetyDB, deny, districtId, employerId, officer, reporter, roleKey,
   safetyOwners, safetyRealm, safetyScope, scopeMatches, sector} from './world63-public-safety-authority.mjs';
@@ -106,6 +107,7 @@ export async function readSafetyFrame(db, scope) {
       if (receipt.n !== state.serviceCount || receipt.last_at !== state.service?.verified?.performedAt) return null;
     }
   }
+  if (!await readResponse(f)) return null;
   f.selection = 'safety-' + head.worldVersion + '-' + raw.revision + (f.attendance ? '-duty' : '');
   return sameHead(head, await readHead()) ? f : null;
 }
@@ -129,7 +131,8 @@ function project(f, replayed = false) {
     checkedInAt: c?.performed_at ?? null, shiftStart: c?.shift_start ?? null, wagesPaid: 0,
     commute: scene(f.commuteState), officer: scene(s.unit ?? f.commuteState),
     reporterOutside: s.caller?.room === 'street', shortStaffed: s.stage === 'queued' && !c,
-    call: call ? {number: call.number, kind: call.kind, at: call.at, reviewedAt: call.review?.at,
+    response: responseView(f, scene),
+    call: call ? {number: call.number, kind: call.kind, emergency: call.emergency, at: call.at, reviewedAt: call.review?.at,
       dispatchAt: p?.dispatchAt, departedAt: p?.departedAt, arrivedAt: p?.arrivedAt,
       assistedAt: call.assistance?.at, resolvedAt: p?.resolvedAt} : null,
     service: s.service?.verified ?? null, serviceCount: s.serviceCount, patrolCount: s.patrolCount,
@@ -139,10 +142,12 @@ function project(f, replayed = false) {
 
 async function recorded(db, requestId) {
   return one(db, `SELECT op FROM pop_pilot_safety_actions WHERE epoch=? AND request_id=?
-    UNION ALL SELECT 'seek-work' FROM pop_pilot_economy_receipts WHERE epoch=? AND request_id=?
-    UNION ALL SELECT op FROM pop_pilot_scene_receipts WHERE epoch=? AND request_id=?
+    UNION ALL SELECT CASE WHEN json_extract(intent,'$.named.localId')=? THEN 'seek-work'
+      ELSE 'crew-apply' END FROM pop_pilot_economy_receipts WHERE epoch=? AND request_id=?
+    UNION ALL SELECT CASE WHEN local_id=? THEN op WHEN op='start-commute' THEN 'crew-start'
+      ELSE 'crew-commute' END FROM pop_pilot_scene_receipts WHERE epoch=? AND request_id=?
     UNION ALL SELECT 'check-in' FROM pop_pilot_duty_receipt WHERE epoch_id=? AND kind='checkin' AND request_id=?
-    LIMIT 1`, epoch, requestId, epoch, requestId, epoch, requestId, epoch, requestId);
+    LIMIT 1`, epoch, requestId, officer, epoch, requestId, officer, epoch, requestId, epoch, requestId);
 }
 async function save(f, op, requestId, elapsed) {
   const {head: h, raw, state, citizen, employee, commuteState: v} = f;
@@ -181,9 +186,17 @@ export function createSafetyPilot(db, scope) {
     if (q.selection !== f.selection) return deny('snapshot-changed');
     if (!project(f).capabilities.includes(op)) return deny('action-unavailable');
     let replay = false;
-    if (op === f.careerAction) {
-      const input = {selection: officer, requestId: q.requestId};
-      const result = op === 'seek-work' ? await f.owners.coordinator.seekWork(db, scope, input)
+    if (op === 'crew-start' || op === 'crew-commute') {
+      try {
+        if (!await responseCommute(f, op, q.requestId)) return deny('snapshot-changed');
+      } catch {
+        const prior = await recorded(db, q.requestId);
+        if (prior?.op !== op) return deny('crew-commute-unavailable');
+        replay = true;
+      }
+    } else if (op === f.careerAction || op === 'crew-apply') {
+      const input = {selection: op === 'crew-apply' ? f.response.actor.localId : officer, requestId: q.requestId};
+      const result = op === 'seek-work' || op === 'crew-apply' ? await f.owners.coordinator.seekWork(db, scope, input)
         : await f.owners.scene[commute[op]](input);
       if (!result.ok) return deny(result.reason ?? result.code ?? 'occupation-action-rejected');
       replay = result.replay === true || result.replayed === true;

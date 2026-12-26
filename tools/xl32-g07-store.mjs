@@ -50,6 +50,6 @@ export async function initializeStore(db) {
   await db.prepare('INSERT INTO pop_pilot_meta VALUES(?,?,?)')
     .bind(safetyScope.pilotId, safetyScope.epoch, safetyScope.mode).run();
 }
-export function admit(db) {
-  return bootstrapSafetyPilot(db, {...safetyScope, approved: true, proofId: 'isolated-test'}, approvedSafetyBootstrap);
+export function admit(db, response) {
+  return bootstrapSafetyPilot(db, {...safetyScope, approved: true, proofId: 'isolated-test', response}, approvedSafetyBootstrap);
 }

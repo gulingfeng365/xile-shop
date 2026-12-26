@@ -99,7 +99,8 @@ try {
       .bind(sha(session), owner, sha(other), guest)
   ]);
   await initializeStore(db);
-  const boot = await admit(db);
+  const joint = process.env.SAFETY_CASE === 'joint';
+  const boot = await admit(db, joint ? {roleKey: 'extra:firefighter', fireKits: 1, rescueKits: 1} : undefined);
   assert.equal(boot.ok, true, boot.reason);
   const headers = token => ({cookie: 'trial=' + token, 'X-Xile-Map-Mode': 'national-63'});
   const get = (path, token = session) => mf.dispatchFetch(origin + path, {headers: headers(token)});
@@ -164,27 +165,37 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   await tap('reporter-walk');
-  await tap('call-help');
-  assert.ok(s.shortStaffed);
-  while (!s.returnedAt && http.POST < 75) {
-    const op = s.capabilities[0];
-    await tap(op);
-    if (op === 'walk-field' && count[op] === 2) await refresh();
+  const cases = joint ? ['call-fire', 'call-flood'] : ['call-help'];
+  for (const [index, action] of cases.entries()) {
+    await tap(action);
+    assert.equal(s.shortStaffed, index === 0);
+    while (!s.returnedAt && http.POST < 160) {
+      const op = s.capabilities[0];
+      await tap(op);
+      if ((op === 'walk-field' || op === 'crew-walk-field') && count[op] === 2) await refresh();
+    }
+    assert.ok(s.returnedAt > s.call.resolvedAt && s.call.resolvedAt > s.call.arrivedAt);
+    assert.equal(s.serviceCount, index + 1);
+    assert.equal(s.wagesPaid, 0);
+    if (joint) {
+      assert.equal(s.response.serviceCount, index + 1);
+      assert.ok(s.response.incident.returnedAt > s.response.incident.completedAt);
+      assert.ok(!s.response.service.payable && !s.response.service.careProvided);
+      assert.equal(s.response.stock[index ? 'flood' : 'fire'], 0);
+    }
+    await refresh();
   }
-  assert.ok(s.returnedAt > s.call.resolvedAt && s.call.resolvedAt > s.call.arrivedAt && s.serviceCount === 1);
-  assert.equal(s.wagesPaid, 0);
-  await refresh();
-  assert.equal(count['dispatch-call'], 1);
-  assert.equal(count['resolve-call'], 1);
-  assert.equal(http.GET, 3);
+  assert.equal(count['dispatch-call'], cases.length);
+  assert.equal(count['resolve-call'], cases.length);
+  assert.equal(http.GET, joint ? 5 : 3);
   assert.equal(http.POST, Object.values(count).reduce((a,b) => a + b));
   assert.deepEqual(errors, []);
-  assert.equal((await db.prepare("SELECT count(*) AS n FROM pop_pilot_duty_receipt WHERE kind='service'").first()).n, 1);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM pop_pilot_duty_receipt WHERE kind='service'").first()).n, joint ? 4 : 1);
   assert.equal((await sessionDb.prepare('SELECT count(*) AS n FROM users').first()).n, 2);
   if (process.env.SAFETY_SCREENSHOT) await page.screenshot({path: process.env.SAFETY_SCREENSHOT});
   console.log(JSON.stringify({runtime: manifest.runtime, prior: patched?.report.prior, host: patched?.report.worker,
     nativeD1: true, browser: browser.version(), viewport: page.viewportSize(), http, commands: count,
-    physicalMetres: s.officer.walkedMetres, services: s.serviceCount, wagesPaid: s.wagesPaid, formal: false}));
+    physicalMetres: s.officer.walkedMetres, services: s.serviceCount, responseServices: s.response?.serviceCount, wagesPaid: s.wagesPaid, formal: false}));
 } finally {
   try { await browser?.close(); } finally { await mf.dispose(); }
 }

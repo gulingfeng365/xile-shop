@@ -11,6 +11,7 @@ import {occupationCurrency, occupationEconomyScope, popPilotMode} from './world6
 import {createD1OccupationEconomy, initializeD1OccupationPilot} from './world63-occupation-economy-d1.mjs';
 import {createPilotOccupationCoordinator} from './world63-occupation-coordinator.mjs';
 import {createPilotSceneOwner, pilotSceneMap, pilotScenePath} from './world63-occupation-pilot-scene.mjs';
+import {roleCatalogForSector} from '../../site/city2d-occupation-catalog.js';
 import {shiftMs} from '../../site/city2d-jobs.js';
 import {safetyRole, safetyStation} from './world63-public-safety-planning.mjs';
 
@@ -21,6 +22,19 @@ export const approvedSafetyBootstrap = Symbol('approved-synthetic-safety-operato
 export const city = 1, districtId = 'YD-XL-02-D01', sector = 1;
 export const officer = 'local-10633-10693-0', reporter = 'local-10634-10693-0';
 export const employerId = 'pilot:trial-safety-city1:police', roleKey = 'base:0';
+export const responseEmployer = 'pilot:trial-safety-city1:fire';
+const responseProfiles = [
+  {key: 'extra:firefighter', localId: 'local-10635-10693-0', home: 'road-890980529', index: 4702,
+    wage: 16, certificates: ['pilot-fire-duty', 'pilot-flood-response'], workPoint: [107, 244]},
+  {key: 'extra:rescue-worker', localId: 'local-10636-10692-0', home: 'road-890897218', index: 4703,
+    wage: 14, certificates: ['pilot-flood-response'], workPoint: [704, 244]}
+];
+// One approved specialist per rehearsal. The shared two-person scene permits
+// one additional worker besides the officer. Do not create a larger crowd.
+export function responseProfile(roleKey) {
+  const profile = responseProfiles.find(p => p.key === roleKey);
+  return profile && structuredClone(profile);
+}
 export const atDesk = [420, 250], insideDoor = [420, 490];
 export const startClock = Date.UTC(2026, 11, 24, 23, 30);
 export const deny = reason => ({ok: false, formal: false, synthetic: true, reason, capabilities: []});
@@ -35,6 +49,18 @@ const policy = {
       openings: 1, capacity: 1, certificates: [certificate]}}]
   }]
 };
+
+function careerPolicy(person) {
+  if (person.localId === officer) return structuredClone(policy);
+  const p = responseProfiles.find(p => p.localId === person.localId);
+  if (!p) return null;
+  const cfg = structuredClone(policy), unit = cfg.employers[0];
+  unit.id = responseEmployer;
+  unit.roleCatalog = roleCatalogForSector(sector);
+  unit.roles[0].roleKey = p.key;
+  unit.roles[0].policy.certificates = p.certificates.slice();
+  return cfg;
+}
 
 export const scopeMatches = s => s?.pilotId === pilotId && s.epoch === epoch && s.mode === mode;
 
@@ -59,7 +85,7 @@ function personProof(localId, homePlotId, actorIndex, worker) {
     certificates: worker ? [certificate] : [], employmentStatus: worker ? 'unemployed' : 'otherInactive',
     preferences: Array.from({length: 12}, (_, i) => worker && i === sector ? 1000 : 0)};
 }
-const proofs = [
+const originalProofs = [
   personProof(officer, 'road-890980521', 4700, true),
   personProof(reporter, 'road-890980525', 4701, false)
 ];
@@ -77,16 +103,30 @@ export async function bootstrapSafetyPilot(db, approval, authority) {
 
   const map = pilotSceneMap(), station = safetyStation(map, city, 'police');
   if (!station) return deny('police-station-unavailable');
+  const proofs = originalProofs.slice();
+  const request = approval.response, profile = responseProfile(request?.roleKey);
+  const rescuePost = profile && safetyStation(map, city, 'fire');
+  const quantity = k => Number.isSafeInteger(k) && k >= 0 && k <= 4;
+  if (request !== undefined) {
+    if (!profile || !rescuePost || !quantity(request.fireKits) || !quantity(request.rescueKits) ||
+        (!profile.certificates.includes('pilot-fire-duty') && request.fireKits !== 0) ||
+        !pilotScenePath(map, rescuePost.room, city, atDesk, profile.workPoint))
+      return deny('unapproved-response-crew');
+    const proof = personProof(profile.localId, profile.home, profile.index, true);
+    proof.certificates = profile.certificates;
+    proofs.push(proof);
+  }
   for (const p of proofs) {
     const r = readLocalResidentEvidence(p);
     if (!r.ok || r.home.plotId !== p.homePlotId || r.mapIdentity.student ||
-        !pilotScenePath(map, 'street', city, r.home.door, station.door))
+        !pilotScenePath(map, 'street', city, r.home.door,
+          p.localId === profile?.localId ? rescuePost.door : station.door))
       return deny('unverified-residence-or-path');
   }
   const plan = occupationCapacityPlan(), base = populationGroup(plan, city, districtId);
-  if (!(base?.counts.unclassified >= 2)) return deny('population-unavailable');
-  const cohort = populationGroup(plan, city, districtId, {minor: 0, retired: 0, unemployed: 1,
-    otherInactive: 1, unclassified: base.counts.unclassified - 2});
+  if (!(base?.counts.unclassified >= proofs.length)) return deny('population-unavailable');
+  const cohort = populationGroup(plan, city, districtId, {minor: 0, retired: 0, unemployed: proofs.length - 1,
+    otherInactive: 1, unclassified: base.counts.unclassified - proofs.length});
   cohort.pinned = {...cohort.counts, unemployed: 0};
   for (const p of proofs) {
     const r = await registerApprovedPilotLocalProof(db, safetyScope, p, approvedPilotIdentityBootstrap);
@@ -109,14 +149,32 @@ export async function bootstrapSafetyPilot(db, approval, authority) {
   const seed = {...tag, epoch, groups: [cohort], employers: [employer],
     wallets: [{...tag, id: wallet, balance: 0}],
     members: [{...tag, localId: officer, cid: i.cid, generation: i.generation, identityRevision: i.revision, wallet}]};
+  const state = {stage: 'quiet', serviceCount: 0, patrolCount: 0};
+  if (profile) {
+    const actor = await readPilotLocalIdentity(db, {...safetyScope, localId: profile.localId});
+    if (!actor.ok || actor.formal || !profile.certificates.every(k => actor.certificates.includes(k)))
+      return deny('unqualified-responder');
+    const crewWallet = 'pilot-wallet:' + profile.localId;
+    seed.wallets.push({...tag, id: crewWallet, balance: 0});
+    seed.members.push({...tag, localId: profile.localId, cid: actor.cid, generation: actor.generation,
+      identityRevision: actor.revision, wallet: crewWallet});
+    seed.employers.push({...employer, id: responseEmployer,
+      funding: {...employer.funding, sourceRef: pilotId + ':isolated-fire-budget', amount: 64},
+      worksite: {...employer.worksite, plotId: rescuePost.plotId}, desk: {...employer.desk, room: rescuePost.room},
+      roles: [{key: profile.key, capacity: 1, verifiedIncumbents: 0, wagePerShift: profile.wage,
+        currency: occupationCurrency}]});
+    const stock = {fire: request.fireKits, flood: request.rescueKits};
+    state.response = {roleKey: profile.key, stock, supplied: {...stock}, used: {fire: 0, flood: 0},
+      serviceCount: 0, stage: 'standby'};
+  }
   const init = await initializeD1OccupationPilot(db, {requestedScope: occupationEconomyScope, pilotId,
-    epoch, serverPrincipal: policy.principal, plan, seed});
+    epoch, serverPrincipal: policy.principal, plan, seed, additionalRoles: roleCatalogForSector(sector)});
   if (!init.ok) return deny(init.reason);
   const r = await db.prepare('INSERT INTO pop_pilot_duty_head SELECT ?,?,1,1,?,0 WHERE ' +
     safetyRealm + ' RETURNING world_version').bind(epoch, 'private-pop-duty-d1-v1', startClock).first();
   if (r?.world_version !== 1) return deny('pilot-clock-unavailable');
   const open = await db.prepare('INSERT INTO pop_pilot_safety_state(epoch, body) SELECT ?,? WHERE ' +
-    safetyRealm + ' RETURNING revision').bind(epoch, JSON.stringify({stage: 'quiet', serviceCount: 0, patrolCount: 0})).first();
+    safetyRealm + ' RETURNING revision').bind(epoch, JSON.stringify(state)).first();
   return open?.revision === 0 ? {ok: true, formal: false, synthetic: true, seededJobs: 0,
     seededAttendance: 0, seededCases: 0} : deny('pilot-clock-unavailable');
 }
@@ -129,11 +187,11 @@ export function safetyOwners(db) {
     serverPrincipal: policy.principal, readAuthority: id => permissions.get(id)});
   const coordinator = createPilotOccupationCoordinator({
     openEconomy: () => economy, readPilotIdentity: readPilotLocalIdentity,
-    readApprovedConfig: () => structuredClone(policy),
+    readApprovedConfig: (_db, _scope, person) => careerPolicy(person),
     authorizeTransition(_db, scope, {person, decision, command}) {
-      if (!scopeMatches(scope) || person.localId !== officer || !decision.ok ||
-          command.named?.localId !== officer || command.target?.employerId !== employerId ||
-          command.target.roleKey !== roleKey) return false;
+      const unit = careerPolicy(person)?.employers[0];
+      if (!scopeMatches(scope) || !unit || !decision.ok || command.named?.localId !== person.localId ||
+          command.target?.employerId !== unit.id || command.target.roleKey !== unit.roles[0].roleKey) return false;
       const {requestId, authorityId, ...intent} = command;
       permissions.set(authorityId, {id: authorityId, scope: occupationEconomyScope, epoch,
         kind: 'transition', approved: true, intent, eligibilityVerified: true, qualificationVerified: true,
