@@ -1,0 +1,44 @@
+{
+  "oldMainSha": "c879f7c2abdf1b5219a4ab370adc830ef9a34e4654c28afb23af7c7c93ef026c",
+  "newMainSha": "04664de1b66737aa4c87b516161e34343701b9d49298dde40649ab5e8b1e2c1b",
+  "oldModuleSha": "78d1ee7fbff948e08714baac849257f31cc3809e6be4b9086113044219d2e0d4",
+  "module": {
+    "name": "world63-owner-rural-rights-runtime.mjs",
+    "sha256": "f8dce4ae881584fe6444179732306a0b5a8312da9ae566553e7719f362d091c5",
+    "bytes": 1618166,
+    "gzipBase64Sha": "bbe4636033658cc02a96b629df87915c1f21f5b0fabc0acefde59f9d7d6cb30f",
+    "parts": [
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part00",
+        "characters": 120000,
+        "sha256": "6fe041f250a642c390f1fa1b9dca3f7c66d6a66b99bbd56476b5ed500fab6c56",
+        "gitBlob": "2e40354c7ce9e72c2611a7e1044397c65759faa2"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part01",
+        "characters": 120000,
+        "sha256": "d6e4246b4576b19a372e70ff7e9f07b92e92b8909fe4e08b704402b254ed9c10",
+        "gitBlob": "5f2987e7cc87fa890c86f3aa429fb2ce7c3c7c54"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part02",
+        "characters": 120000,
+        "sha256": "ada820aa699edad491c075badf76cc7633c81b741ed35f65fc29d0a3ce5ca810",
+        "gitBlob": "12751ec8f3e6c93a67e1872b1ab501eca62dbec9"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part03",
+        "characters": 120000,
+        "sha256": "404a1a00e638609bf2e663aabd11da9cf1149501cdbc4e53b2ca8bf390fce53f",
+        "gitBlob": "1c31999b540753e4cc982473180736e2ceff4515"
+      },
+      {
+        "file": "world63-owner-rural-rights-runtime.mjs.gz.b64.part04",
+        "characters": 50860,
+        "sha256": "b3dca6c4148f9fc266074b48765cf1183735f30050c83675da17cc8f7db3d793",
+        "gitBlob": "c73948bba0cc57f1d458eb20db7eac6643c799f1"
+      }
+    ]
+  },
+  "unchangedDataSha": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6"
+}
