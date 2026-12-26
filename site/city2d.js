@@ -6867,54 +6867,122 @@ function needsCurbApproach(leg,curb=transitPlatformPoint(transportStops.get(leg.
  if(![campusFederalBus.key,federalAvenueBus.key].includes(route))return false;
  return !curb||Math.hypot(x-curb.x,y-curb.y)>=2;
 }
-// Long restored walks can need hundreds of 5ms pathfinder slices. Avoid
-// tying the whole search to dense-map paint frames. Only the normal frame
-// can consume a proof/start walking; never board, move or mark arrival here.
-function scheduleRemoteApproach(trip,job){
- if(job.complete||job.scheduled)return;
- const active=()=>autoTrip===trip&&trip.approachSearch===job&&
-  trip.state==='verify-approach'&&trip.leg===job.leg&&world===job.scene&&
-  (world.busGroundRevision?.()??0)===job.rev&&x===job.x&&y===job.y&&
+// Restored approach searches are local. The nationwide revision advances
+// when unrelated shops, roads or sites change; it must not starve a footpath.
+function remoteApproachNote(trip,stage,job,reason=''){
+ canvas.dataset.busApproachStage=stage;
+ canvas.dataset.busApproachSlices=String(trip.approachSlices??0);
+ canvas.dataset.busApproachRestarts=String(trip.approachRestarts??0);
+ canvas.dataset.busApproachGround=String(job?.rev??'-')+'/'+String(world.busGroundRevision?.()??0);
+ canvas.dataset.busApproachReason=reason;
+}
+function remoteApproachActive(trip,job){
+ return autoTrip===trip&&trip.approachSearch===job&&trip.state==='verify-approach'&&
+  trip.leg===job.leg&&world===job.scene&&x===job.x&&y===job.y&&
   !document.hidden&&!walkingSheetOpen()&&!footRoutePaused()&&canPlanAtFeet()&&
   !!trip.scope&&job.scope===trip.scope&&society?.visualReturnScope()===trip.scope&&
   !society.sessionRejected()&&society.live()&&society.roadClockPaused()===false;
- if(!active())return;
- job.scheduled=true;
- const work=()=>{
-  job.scheduled=false;
-  if(!active())return;
-  const {done,value}=job.search.next();
-  if(done){job.complete=true;job.value=value;return}
-  scheduleRemoteApproach(trip,job);
+}
+const remoteFootprintCurrent=footprint=>!!footprint&&[...footprint.values()].every(v=>world.at(v.x,v.y)===v.tile);
+// The search can read a changing world; do not consume its path until the
+// actual final segments are swept against current terrain. Remember only
+// the tiles touched along that path, not the entire national revision.
+function* verifyRemoteProof(job,proof){
+ const footprint=new Map();
+ let u=job.x,v=job.y,last=performance.now();
+ if(!proof?.points?.length||!Number.isFinite(proof.distance))return null;
+ const observe=(a,b)=>{
+  const tile=job.scene.at(a,b);
+  if(!tile||!walkable(a,b,0))return false;
+  const key=tile.x+'/'+tile.y,prior=footprint.get(key);
+  if(prior&&prior.tile!==tile)return false;
+  if(!prior)footprint.set(key,{x:a,y:b,tile});
+  return true
  };
- setTimeout(work,12);
+ if(!observe(u,v))return null;
+ for(const point of proof.points){
+  if(!Array.isArray(point)||!point.every(Number.isFinite))return null;
+  const [a,b]=point,n=Math.max(1,Math.ceil(Math.hypot(a-u,b-v)/3));
+  for(let i=1;i<=n;i++){
+   if(!observe(u+(a-u)*i/n,v+(b-v)*i/n))return null;
+   if(performance.now()-last>=5){yield;last=performance.now()}
+  }
+  u=a;v=b;
+ }
+ if(u!==job.u||v!==job.v||!remoteFootprintCurrent(footprint))return null;
+ return {proof,footprint}
+}
+function advanceRemoteApproach(trip,job){
+ if(!remoteApproachActive(trip,job)||job.complete)return;
+ trip.approachSlices=(trip.approachSlices??0)+1;
+ const {done,value}=job.search.next();
+ if(!done){remoteApproachNote(trip,job.phase,job);return}
+ if(job.phase==='search'&&value){
+  job.phase='verify';job.proof=value;job.search=verifyRemoteProof(job,value);
+  remoteApproachNote(trip,'verify',job);return
+ }
+ job.complete=true;job.value=job.phase==='verify'?value?.proof:null;
+ job.footprint=job.phase==='verify'?value?.footprint:null;
+ job.reason=job.value?'':job.phase==='verify'?'local-terrain-changed':'no-path';
+ remoteApproachNote(trip,job.value?'ready':'failed',job,job.reason);
+}
+// Only the normal frame consumes a path or moves the character. Timer
+// slices run between paints. If a timer is throttled, a later frame can
+// recover one slice and invalidate the stale timer token.
+function scheduleRemoteApproach(trip,job){
+ if(job.complete||job.timer||!remoteApproachActive(trip,job))return;
+ const token={};job.timer=token;job.scheduledAt=performance.now();
+ setTimeout(()=>{
+  if(job.timer!==token)return;
+  job.timer=null;
+  if(!remoteApproachActive(trip,job))return;
+  advanceRemoteApproach(trip,job);scheduleRemoteApproach(trip,job)
+ },12);
 }
 function remoteBusApproach(trip){
- const leg=trip.leg;
- const verified=matchingBusLine(leg);
+ const leg=trip.leg,verified=matchingBusLine(leg);
  const service=verified?{from:leg.from,to:leg.to,line:verified}:
   campusFederalValidation.approachService(world,leg)??regionalBus.approachService(world,leg);
- if(!service||service==='validating')return service;
- const platform=n=>transitPlatformPoint(transportStops.get(n),'公交');
- const p=platform(leg.from);
+ if(!service||service==='validating'){
+  remoteApproachNote(trip,'service',trip.approachSearch,service==='validating'?'validating':'missing');return service
+ }
+ const p=transitPlatformPoint(transportStops.get(leg.from),'公交');
  if(!p||Math.hypot(x-p.x,y-p.y)<=1700&&verified)return null;
  const rev=world.busGroundRevision?.()??0;
  const job=trip.approachSearch;
- if(!job||job.scene!==world||job.leg!==leg||job.scope!==trip.scope||job.x!==x||job.y!==y||job.rev!==rev||job.u!==p.x||job.v!==p.y){
-  // Resume the approved approach only. The final walk may be many stops
-  // away and is checked again from the actual alighting point.
+ if(!job||job.scene!==world||job.leg!==leg||job.scope!==trip.scope||job.x!==x||job.y!==y||job.u!==p.x||job.v!==p.y){
+  if(job)trip.approachRestarts=(trip.approachRestarts??0)+1;
   const search=surveyBoardingWalk({x,y},p,{width:world.w,passable:(u,v)=>walkable(u,v,0),
    roadway:(u,v)=>{const place=pedestrianRoadPlace(world.at(u,v),u,v);return place==='road'?1:place==='zebra'?.18:0},
    walkCost:(u,v)=>pedestrianWalkingPenalty(world.at(u,v),u,v)});
-  trip.approachSearch={scene:world,leg,scope:trip.scope,x,y,u:p.x,v:p.y,rev,search};
+  trip.approachSearch={scene:world,leg,scope:trip.scope,x,y,u:p.x,v:p.y,rev,search,phase:'search'};
  }
  const current=trip.approachSearch;
+ if(current.complete&&current.value&&!remoteFootprintCurrent(current.footprint)){
+  // Local tile changed after verification but before frame consumption.
+  // Keep the original proof only as a proposal, never as a valid path.
+  if((current.rechecks??0)>=3){current.value=null;current.reason='local-churn'}
+  else{
+   current.rechecks=(current.rechecks??0)+1;current.complete=false;current.value=null;
+   current.phase='verify';current.search=verifyRemoteProof(current,current.proof);
+   remoteApproachNote(trip,'verify',current,'local-recheck')
+  }
+ }
+ if(current.timer&&performance.now()-current.scheduledAt>100){current.timer=null;advanceRemoteApproach(trip,current)}
  scheduleRemoteApproach(trip,current);
- if(!current.complete)return 'validating';
+ if(!current.complete){remoteApproachNote(trip,current.phase,current);return 'validating'}
  delete trip.approachSearch;
- const value=current.value;
- if(!value)return null;
- return {...p,name:leg.from,walkingProof:value};
+ if(!current.value){
+  // A finite local invalidation retry, not an endless global reset.
+  if((current.reason==='local-terrain-changed'||current.reason==='no-path'&&current.rev!==rev)&&
+     (trip.approachRestarts??0)<2){
+   trip.approachRestarts=(trip.approachRestarts??0)+1;
+   remoteApproachNote(trip,'restart',current,current.reason);return 'validating'
+  }
+  remoteApproachNote(trip,'failed',current,current.reason);return null
+ }
+ remoteApproachNote(trip,'consumed',current);
+ return {...p,name:leg.from,walkingProof:current.value};
 }
 // Rendering an entire dense block may take much longer than the route
 // validation budget. Resume just one saved line between expensive paints.
@@ -6983,18 +7051,18 @@ function updateAutoTrip(){
   updateAutomaticMetro(autoTrip);return
  }
  if(autoTrip.state==='verify-wait'||autoTrip.state==='verify-approach'){
-  const trip=autoTrip;
+  const trip=autoTrip;canvas.dataset.busApproachGate='entered';
   if(society?.sessionRejected()||(society?.visualReturnScope()&&trip.scope!==society.visualReturnScope())||!canPlanAtFeet()){
-   cancelAutoTrip();return
+   canvas.dataset.busApproachGate='invalid';cancelAutoTrip();return
   }
-  if(document.hidden)return;
+  if(document.hidden){canvas.dataset.busApproachGate='hidden';return}
   const leg=trip.leg;
   const note=text=>{if(busCaption.textContent!==text)busCaption.textContent=text};
   if(!society?.visualReturnScope()||!society.live()||society.roadClockPaused()!==false){
-   note(society?.roadClockPaused()===true?'世界已暂停，恢复后继续核对班次。':'等待角色和交通时钟同步。');return
+   canvas.dataset.busApproachGate='clock';note(society?.roadClockPaused()===true?'世界已暂停，恢复后继续核对班次。':'等待角色和交通时钟同步。');return
   }
   if(apricotLocal.pendingRoute(world,leg.line.route)){
-   scheduleQueueSurvey(trip);
+   canvas.dataset.busApproachGate='queue-survey';scheduleQueueSurvey(trip);
    trip.surveyStart??=performance.now();
    const seconds=Math.floor((performance.now()-trip.surveyStart)/1000);
    note('正在核对'+busNumber(leg.line)+' · '+leg.from+' → '+leg.to+' · 已用 '+seconds+' 秒');
@@ -7003,21 +7071,21 @@ function updateAutoTrip(){
   note(trip.state==='verify-approach'?'正在重新计算步行到「'+leg.from+'」的路线。':'正在核对「'+leg.from+'」的实际候车位置。');
   const resumeWalk=point=>{
    busHud.hidden=true;trip.state='approach';
-   const started=startAutoWalk(point,true);
+   const started=startAutoWalk(point,true);canvas.dataset.busApproachGate=started?'walk-started':'walk-rejected';
    if(started&&trip.runToStop===true&&personalWalkActive)setFootRunning(true);
    delete trip.runToStop;
    return started;
   };
-  if(trip.state==='verify-approach'&&trip.longEgress){
-   if(walkingSheetOpen()||footRoutePaused()){note('地图操作暂停，返回地图后继续步行。');return}
+  if(trip.state==='verify-approach'&&trip.longEgress){canvas.dataset.busApproachGate='remote';
+   if(walkingSheetOpen()||footRoutePaused()){canvas.dataset.busApproachGate='overlay';note('地图操作暂停，返回地图后继续步行。');return}
    const target=remoteBusApproach(trip);
-   if(target==='validating')return;
+   if(target==='validating'){canvas.dataset.busApproachGate='remote-pending';return}
    if(target){
     if(resumeWalk(target))return;
     cancelAutoTrip();tell('未能继续走向原站台。');return;
    }
   }
-  if(!matchingBusLine(leg)){
+  canvas.dataset.busApproachGate='connector';if(!matchingBusLine(leg)){
    if(silverService.localState(leg.line.route)==='validating'||
       apricotLocal.pendingRoute?.(world,leg.line.route)||
       (leg.line.route===civicFeeder.key&&civicStopPending()))return;
