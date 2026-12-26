@@ -1,3 +1,4 @@
+import {nationalEducationPolicy,approvedNationalEducationOwner,planNationalEducationYear,learningCensus,educationAssumptions} from './world63-pop-national-education.mjs';
 import {planAnonymousNationalMarket} from './world63-pop-national-market.mjs';
 import {buildNationalPopulationSeed,approvedNationalPopulationSeed} from './world63-pop-national-seed.mjs';
 import {approvedLifecycleEvidence,planPopulationAgeChunk,planPopulationLifecycleTransition,createPopulationLifecycle} from './world63-occupation-lifecycle.mjs';
@@ -26,7 +27,7 @@ export async function initializeNationalD1(db,config,p){
   await db.prepare('UPDATE nb_meta SET ready=1 WHERE (SELECT count(*) FROM nb_district)=296 AND '+clean).run();return {ok:true,synthetic:true,formal:false,manifest:seed.manifest};
  }catch{return bad('seed-incomplete-or-existing')}
 }
-function processDistrict(s,year,idx){
+export function processNationalDistrict(s,year,idx,policy='legacy-v1'){
  const old=s.career.groups[0],clock={scope:populationBatchClockScope,epochId:epoch,synthetic:true,formal:false,paused:false,worldVersion:year,worldMs:year*yearMs,motionMs:year*yearMs},receipts=[];
  const ids=s.career.cohorts.map(c=>c.id);
  for(let i=0;i<ids.length;i+=32){
@@ -34,7 +35,9 @@ function processDistrict(s,year,idx){
   const events=ids.slice(i,i+32).map((cohortId,j)=>eventFor({...s,revision:s.revision+j},q,{cohortId,action:'age',proof:{},sourceRef:'clock'},j,clock));
   const r=planPopulationAgeChunk(s,events,approvedLifecycleEvidence);if(!r.ok)throw Error(r.reason);s=r.next;receipts.push(...r.receipts);
  }
- let graduates=0,laborEntry=0,retirees=0;
+ let graduates=0,laborEntry=0,retirees=0,learning=null;
+ if(policy===nationalEducationPolicy){const q=planNationalEducationYear(s,clock,idx,approvedNationalEducationOwner);if(!q.ok)throw Error(q.reason);s=q.next;learning=q.stats;({graduates,laborEntry,retirees}=learning);receipts.push(...q.receipts);}
+ else if(policy==='legacy-v1'){
  function act(c,action,proof){
   const {intent,evidence}=eventFor(s,{batchId:'year:'+year+':'+idx+':'+receipts.length},{cohortId:c.id,action,proof,sourceRef:'national-year:'+year+':'+c.id+':'+action},0,clock);
   const p=planPopulationLifecycleTransition(s,intent,evidence,approvedLifecycleEvidence);if(!p.ok)throw Error(p.reason);s=p.next;receipts.push(p.receipt);
@@ -54,6 +57,7 @@ function processDistrict(s,year,idx){
    act(c,'retire',{source:'approved-synthetic-retirement-register',retirementConfirmed:true});retirees+=c.count;
   }
  }
+ }else throw Error('unknown-national-policy');
  let modeledHires=0,modeledTransfers=0,marketSplits=0;
  // Bounded, fair round-robin across anonymous cohorts seeking work; no
  // forced moves. Reuse #525's actual market decision & split contract.
@@ -66,7 +70,7 @@ function processDistrict(s,year,idx){
  }
  const g=s.career.groups[0];
  if(g.population!==old.population||!same(g.pinned,old.pinned)||!same(g.jobs,old.jobs)||g.counts.unclassified!==old.counts.unclassified)throw Error('population-invariant');
- return {state:s,project:summary(s),receipt:{ageCohorts:ids.length,graduates,laborEntry,retirees,modeledHires,modeledTransfers,marketSplits,eventCount:receipts.length,formalWorkersChanged:0,paid:0,populationDelta:0}};
+ return {state:s,project:{...summary(s),...(learning?{education:learningCensus(s)}:{})},receipt:{educationPolicy:policy,ageCohorts:ids.length,graduates,laborEntry,retirees,...(learning?{learning}:{}),modeledHires,modeledTransfers,marketSplits,eventCount:receipts.length,formalWorkersChanged:0,paid:0,populationDelta:0}};
 }
 export function openNationalD1(db,config,p){
  if(p!==ownerPermit||!configOK(config)||!db?.prepare||!db?.batch)return null;
@@ -78,8 +82,11 @@ export function openNationalD1(db,config,p){
   const counts=await db.prepare('SELECT j.key k,sum(j.value) n FROM nb_district d,json_each(json_extract(d.summary,\'$.counts\')) j GROUP BY j.key').all();
   const c=Object.fromEntries(counts.results.map(x=>[x.k,x.n]));
   if(keys.some(k=>!nat(c[k]))||keys.reduce((n,k)=>n+c[k],0)!==row.population)throw Error('national-census-mismatch');
+  const eduRows=await db.prepare("SELECT j.key k,sum(j.value) n FROM nb_district d,json_each(json_extract(d.summary,'$.education.counts')) j GROUP BY j.key").all();
+  const coverage=await db.prepare("SELECT count(*) n FROM nb_district WHERE json_extract(summary,'$.education.policy')=?").bind(nationalEducationPolicy).first();
+  const education={policy:nationalEducationPolicy,coverageDistricts:coverage.n,totalDistricts:296,complete:coverage.n===296,counts:coverage.n?Object.fromEntries(eduRows.results.map(r=>[r.k,r.n])):null,assumptions:educationAssumptions,formalCredentialsCreated:0};
   const after=await head();if(after?.revision!==h.revision)throw Error('snapshot-changed');
-  return {ok:true,synthetic:true,formal:false,revision:h.revision,year:h.year,worldMs:h.year*yearMs,completedDistricts:h.cursor,totalDistricts:296,population:row.population,cohorts:row.cohorts,counts:c,complete:h.cursor===296,formalWorkersChanged:0,paid:0};
+  return {ok:true,synthetic:true,formal:false,revision:h.revision,year:h.year,worldMs:h.year*yearMs,completedDistricts:h.cursor,totalDistricts:296,population:row.population,cohorts:row.cohorts,counts:c,education,complete:h.cursor===296,formalWorkersChanged:0,paid:0};
  };
  async function read(p){if(p!==ownerPermit)return bad('unauthorized');try{const h=await head();return h?await dto(h):bad('not-ready')}catch(e){return bad('read-unavailable:'+e.message.slice(0,80))}}
  async function apply(q,p){
@@ -89,13 +96,16 @@ export function openNationalD1(db,config,p){
    const prior=await db.prepare('SELECT kind,expected,receipt FROM nb_event WHERE id=?').bind(q.id).first();
    if(prior)return prior.kind===q.op&&prior.expected===q.expectedRevision?{ok:true,replay:true,synthetic:true,formal:false,receipt:JSON.parse(prior.receipt)}:bad('request-id-conflict');
    if(h.revision!==q.expectedRevision)return bad('revision-conflict');
-   let body={},project={},receipt={year:h.year+1,completedDistricts:0,ageCohorts:0};let r=-1;
+   let body={},project={},receipt={year:h.year+1,completedDistricts:0,ageCohorts:0,educationPolicy:nationalEducationPolicy};let r=-1;
    if(q.op==='start'){if(h.cursor!==296||h.year>=20)return bad('prior-pass-pending-or-limit')}
    else{
     if(h.cursor>=296)return bad('no-pending-pass');
     const d=await db.prepare('SELECT * FROM nb_district WHERE idx=? AND year=?').bind(h.cursor,h.year-1).first();if(!d)return bad('district-conflict');
     const s=JSON.parse(d.state);if(s.revision!==d.revision||s.epoch!==epoch||!createPopulationLifecycle(s.career,s.metadata,approvedLifecycleEvidence).ok)return bad('invalid-shard-state');
-    const e=processDistrict(s,h.year,h.cursor);body=e.state;project=e.project;r=d.revision;receipt={...e.receipt,city:d.city,district:d.district,year:h.year,completedDistricts:h.cursor+1};
+    const start=await db.prepare("SELECT receipt FROM nb_event WHERE kind='start' AND old_year=?").bind(h.year-1).first();
+    if(!start)return bad('annual-start-receipt-required');
+    const policy=JSON.parse(start.receipt).educationPolicy??'legacy-v1';
+    const e=processNationalDistrict(s,h.year,h.cursor,policy);body=e.state;project=e.project;r=d.revision;receipt={...e.receipt,city:d.city,district:d.district,year:h.year,completedDistricts:h.cursor+1};
    }
    receipt.revision=h.revision+1;
    // One SQL statement + triggers is one Cloudflare D1 write transaction.
