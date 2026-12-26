@@ -1,0 +1,50 @@
+--- a/site/city2d-pocket.js
++++ b/site/city2d-pocket.js
+@@ -853,6 +853,7 @@
+
+ // Unlike the legacy /life iframe, this uses the same scoped world and actor
+ // as the map. No phone number, target or asserted coordinates are submitted.
++import {normalizePoliceReturns,renderPoliceReturns} from '../development/society/world63-public-safety-return-phone.mjs';
+ export const mapPoliceReasons=Object.freeze({hazard:'现场险情',property:'财物纠纷',help:'请求协助'});
+ const policeTime=t=>Number.isSafeInteger(t)&&t>=0;
+ const policeAfter=(t,previous)=>policeTime(t)&&t>=previous;
+@@ -914,7 +915,8 @@
+  const own=call==null?null:{at:call.at,reason:call.reason,status:call.status,locationAttached:call.locationAttached};
+  if(own)for(const key of ['assignedAt','completedAt','dispatchAt','departedAt','arrivedAt','resolvedAt','interruptedAt'])
+   if(policeTime(call[key]))own[key]=call[key];
+- return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field};
++ return {paused:data.paused,call:own,queue:queue?.map(({number,at,reason,mine})=>({number,at,reason,...(mine===true?{mine}: {})}))??null,fieldAssignment:field,
++  ...normalizePoliceReturns(data,field)};
+ }
+ export const mapPoliceRequest=kind=>typeof kind==='string'&&Object.hasOwn(mapPoliceReasons,kind)
+  ?{type:'legal',op:'call',kind}:null;
+@@ -936,9 +938,10 @@
+  const status=node('p','',{id:'world63PoliceStatus',role:'status'});
+  const receipt=node('p','',{id:'world63PoliceReceipt'});
+  const choices=node('div','',{id:'world63PoliceReasons'});
++ const service=node('section','',{id:'world63PoliceService',hidden:'','aria-label':'我的归队记录'});
+  const desk=node('section','',{id:'world63OnDutyReview',hidden:''});desk.hidden=true;
+  const refresh=button('刷新接警记录',()=>read());
+- panel.append(telecom,title,about,status,receipt,choices,desk,refresh);dialog.append(panel);
++ panel.append(telecom,title,about,status,receipt,choices,service,desk,refresh);dialog.append(panel);
+  let openedScope=null,sequence=0,posting=null,data=null;
+  const same=(n=sequence)=>dialog.open&&n===sequence&&!!openedScope&&openedScope===scope();
+  const clear=()=>{data=null;receipt.textContent='';receipt.hidden=true};
+@@ -948,6 +951,7 @@
+   const call=data?.call,field=data?.fieldAssignment,viewSequence=sequence;
+   receipt.hidden=!call;
+   receipt.textContent=call?call.reason+' · '+dispatchCallLabels[call.status]+' · '+(call.locationAttached?'已附游戏内位置':'未附游戏内位置'):'';
++  renderPoliceReturns(service,same()?data:null,{node,cityNames,industries});
+   desk.hidden=(!data?.queue&&!field)||!same();
+   desk.replaceChildren();
+   if(!desk.hidden){
+@@ -1006,7 +1010,8 @@
+   if(!projected){status.textContent=fallback||'接警台暂不可用，未核实任何新记录。';render();return false}
+   data=projected;
+   status.textContent=projected.paused?'正式世界已暂停，不能提交新请求。':
+-   fallback||(data.call?'可查看上一次提交的正式记录。':'暂无你的接警记录。');
++   fallback||(data.call?'可查看上一次提交的正式记录。':data.returnAssignment?'请步行返回原警局。':
++    data.returnReceipt?'归队凭证仅本人可见。':'暂无你的接警记录。');
+   render();return true
+  }
+  async function send(command){
