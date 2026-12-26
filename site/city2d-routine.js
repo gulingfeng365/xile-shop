@@ -1,6 +1,6 @@
 import {coreX,coreY,national} from './city2d-grid.js?v=w63owner2-r149-pr71';
 import {localJob} from './city2d-cities.js?v=w63owner2-r149-pr71';
-import {visitor,visitorAt,passers} from './city2d-footfall.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1';
+import {visitor,visitorAt,passers} from './city2d-footfall.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1';
 import {pastime} from './city2d-leisure.js?v=w63owner2-r149-pr71';
 import {appearance,uniforms} from './city2d-crowd.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 // Positions are sampled from world time. The server and renderer use the same
