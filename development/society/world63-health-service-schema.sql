@@ -2,7 +2,7 @@
 -- schemas in a NEW, marked, private D1. Never migrate trial-clinic-city1.
 CREATE TABLE pop_pilot_health_visit(
  pilot_id TEXT PRIMARY KEY CHECK(pilot_id='trial-health-city1'),
- epoch TEXT NOT NULL CHECK(epoch='synthetic.pop.health.city1.v1'),
+ epoch TEXT NOT NULL CHECK(epoch='synthetic.pop.health.city1.v2'),
  patient_cid TEXT NOT NULL,employer_id TEXT NOT NULL CHECK(employer_id='pilot:trial-health-city1:hospital'),
  forms INTEGER NOT NULL CHECK(forms>=0),nursing_kits INTEGER NOT NULL CHECK(nursing_kits>=0),
  lab_packs INTEGER NOT NULL CHECK(lab_packs>=0),revision INTEGER NOT NULL DEFAULT 0,
@@ -58,6 +58,13 @@ CREATE VIEW pop_pilot_health_active AS
     ('users','sessions','accounts','bank_accounts','society_world','society_entities','society_receipts'));
 
 CREATE TRIGGER pop_pilot_health_post_verify BEFORE INSERT ON pop_pilot_health_post BEGIN
+ SELECT CASE WHEN NOT EXISTS(
+  SELECT 1 FROM pop_pilot_work_desk d WHERE d.pilot_id=NEW.pilot_id AND d.epoch=NEW.epoch
+   AND d.local_id=NEW.local_id AND d.cid=NEW.cid AND d.actor_index=NEW.actor_index AND d.generation=NEW.generation
+   AND d.role_key=NEW.role_key AND d.checkin_receipt=NEW.checkin AND d.required_service='clinic'
+   AND d.checked_in_at=d.shift_start AND d.shift_start=NEW.expected_ms AND d.economy_rev=NEW.economy_rev
+   AND d.world_version=NEW.expected_world AND d.scene_rev=NEW.expected_scene AND d.motion_ms=NEW.expected_motion
+ ) THEN RAISE(ABORT,'funded exact-start check-in required') END;
  SELECT CASE WHEN NOT EXISTS(
   SELECT 1 FROM pop_pilot_health_active a
   JOIN pop_pilot_scene_state s ON s.pilot_id=a.pilot_id AND s.epoch=a.epoch AND s.cid=a.cid
@@ -129,7 +136,7 @@ END;
 CREATE TRIGGER pop_pilot_health_record_opening AFTER INSERT ON pop_pilot_health_opening BEGIN
  INSERT INTO pop_pilot_duty_receipt
  SELECT epoch,'health:'||NEW.request_id,actor_index,cid,generation,assignment_id,assignment_rev,employer_id,employer_rev,
-  role_key,shift_start,'service','health:'||NEW.op,'health-post:'||NEW.request_id,world_ms
+  role_key,shift_start,'service','clinic:team:'||NEW.op,'health-post:'||NEW.request_id,world_ms
  FROM pop_pilot_health_active WHERE cid=NEW.cid AND checkin=NEW.checkin;
  SELECT CASE WHEN changes()!=1 THEN RAISE(ABORT,'opening duty evidence unavailable') END;
  UPDATE pop_pilot_duty_head SET world_version=world_version+1,scene_rev=scene_rev+1 WHERE epoch_id=NEW.epoch;
@@ -140,7 +147,7 @@ CREATE TRIGGER pop_pilot_health_open BEFORE INSERT ON pop_pilot_clinic_actions B
  SELECT CASE WHEN (SELECT count(*) FROM pop_pilot_health_opening o
    JOIN pop_pilot_health_active a ON a.checkin=o.checkin AND a.cid=o.cid AND a.role_key=o.role_key
    JOIN pop_pilot_duty_receipt d ON d.epoch_id=o.epoch AND d.request_id='health:'||o.request_id
-    AND d.cid=o.cid AND d.kind='service' AND d.reference_key='health:'||o.op AND d.proof_key='health-post:'||o.request_id
+    AND d.cid=o.cid AND d.kind='service' AND d.reference_key='clinic:team:'||o.op AND d.proof_key='health-post:'||o.request_id
    WHERE o.pilot_id=NEW.pilot_id AND o.epoch=NEW.epoch)!=3 OR (SELECT count(*) FROM pop_pilot_health_active)!=11
   THEN RAISE(ABORT,'staff or opening proof lost') END;
 END;
@@ -192,7 +199,7 @@ END;
 CREATE TRIGGER pop_pilot_health_task_commit AFTER INSERT ON pop_pilot_health_task BEGIN
  INSERT INTO pop_pilot_duty_receipt
  SELECT epoch,'health:'||NEW.request_id,actor_index,cid,generation,assignment_id,assignment_rev,employer_id,employer_rev,
-  role_key,shift_start,'service','health:'||NEW.op,'health-post:'||NEW.request_id,world_ms
+  role_key,shift_start,'service','clinic:team:'||NEW.op,'health-post:'||NEW.request_id,world_ms
  FROM pop_pilot_health_active WHERE cid=NEW.cid AND checkin=NEW.checkin;
  SELECT CASE WHEN changes()!=1 THEN RAISE(ABORT,'health task duty proof missing') END;
  UPDATE pop_pilot_health_visit SET revision=revision+1,forms=forms-(NEW.op='queue'),
@@ -215,13 +222,67 @@ CREATE TRIGGER pop_pilot_health_can_charge BEFORE INSERT ON pop_pilot_clinic_act
     JOIN pop_pilot_health_active f ON f.cid=t.cid AND f.role_key=t.role_key AND f.checkin=t.checkin
     JOIN pop_pilot_health_post p ON p.request_id=t.post_request AND p.checkin=f.checkin
     JOIN pop_pilot_duty_receipt d ON d.request_id='health:'||t.request_id AND d.cid=t.cid AND d.kind='service'
-     AND d.proof_key='health-post:'||t.request_id AND d.reference_key='health:'||t.op
+     AND d.proof_key='health-post:'||t.request_id AND d.reference_key='clinic:team:'||t.op
     WHERE t.patient_cid=v.patient_cid AND t.op IN ('queue','nursing','review','laboratory','pharmacy'))=5
  ) THEN RAISE(ABORT,'no billable active visit') END;
 END;
 CREATE TRIGGER pop_pilot_health_billed AFTER INSERT ON pop_pilot_clinic_actions WHEN NEW.op='care' BEGIN
  UPDATE pop_pilot_health_visit SET care_request=NEW.request_id,revision=6 WHERE patient_cid=NEW.patient_cid;
 END;
+
+-- Record simultaneous work at the ten support stations. Only a transition
+-- signed by the shared scene, desk handoff, original patient or work owner
+-- can advance this record. A change to the clock alone cannot generate pay.
+-- The worker at the common check-in desk is still handled by the original
+-- owner. Its exact-start reservation is verified before the physical walk.
+CREATE TABLE pop_pilot_health_frame(
+ pilot_id TEXT NOT NULL,epoch TEXT NOT NULL,local_id TEXT NOT NULL,actor_index INTEGER NOT NULL,
+ cid TEXT NOT NULL,generation INTEGER NOT NULL,identity_rev INTEGER NOT NULL,assignment_id TEXT NOT NULL,
+ assignment_rev INTEGER NOT NULL,employer_id TEXT NOT NULL,contract_rev INTEGER NOT NULL,role_key TEXT NOT NULL,
+ shift_id TEXT NOT NULL,shift_start INTEGER NOT NULL,shift_end INTEGER NOT NULL,start_ms INTEGER NOT NULL,
+ end_ms INTEGER NOT NULL,world_version INTEGER NOT NULL,clock_revision INTEGER NOT NULL,receipt_id TEXT NOT NULL UNIQUE,
+ PRIMARY KEY(shift_id,start_ms),CHECK(start_ms>=shift_start AND end_ms<=shift_end AND end_ms>start_ms AND end_ms-start_ms<=600000)
+) STRICT;
+CREATE TRIGGER pop_pilot_health_capture AFTER UPDATE OF world_ms ON pop_pilot_duty_head
+ WHEN NEW.world_ms>OLD.world_ms AND NEW.world_ms-OLD.world_ms<=600000
+ AND NEW.world_version=OLD.world_version+1 AND NEW.scene_rev=OLD.scene_rev+1 AND OLD.epoch_id=NEW.epoch_id
+ AND (
+  EXISTS(SELECT 1 FROM pop_pilot_health_post p WHERE p.epoch=OLD.epoch_id AND p.expected_world=OLD.world_version
+   AND p.expected_scene=OLD.scene_rev AND p.expected_ms=OLD.world_ms AND p.expected_motion=OLD.motion_ms
+   AND NEW.world_ms=OLD.world_ms+p.steps*8000 AND NEW.motion_ms=OLD.motion_ms+p.steps*8000)
+  OR EXISTS(SELECT 1 FROM pop_pilot_scene_receipts r WHERE r.epoch=OLD.epoch_id AND r.expected_world=OLD.world_version
+   AND r.expected_scene=OLD.scene_rev AND r.op IN('advance-commute','wait-for-shift')
+   AND r.expected_ms=OLD.world_ms AND r.next_ms=NEW.world_ms AND r.expected_motion=OLD.motion_ms AND r.next_motion=NEW.motion_ms)
+  OR EXISTS(SELECT 1 FROM pop_pilot_clinic_actions a WHERE a.epoch=OLD.epoch_id AND a.expected_world=OLD.world_version
+   AND a.expected_scene=OLD.scene_rev AND a.op='patient-step' AND a.expected_ms=OLD.world_ms AND a.next_ms=NEW.world_ms
+   AND a.expected_motion=OLD.motion_ms AND a.next_motion=NEW.motion_ms)
+  OR EXISTS(SELECT 1 FROM pop_pilot_work_interval i WHERE i.epoch=OLD.epoch_id AND i.expected_world=OLD.world_version
+   AND i.expected_scene=OLD.scene_rev AND i.start_ms=OLD.world_ms AND i.end_ms=NEW.world_ms
+   AND i.expected_motion=OLD.motion_ms AND NEW.motion_ms=OLD.motion_ms AND i.role_key='base:0')
+ ) BEGIN
+ INSERT INTO pop_pilot_health_frame
+ SELECT w.pilot_id,w.epoch,w.local_id,w.actor_index,w.cid,w.generation,w.identity_rev,w.assignment_id,
+  w.assignment_rev,w.employer_id,w.contract_rev,w.role_key,w.shift_id,w.shift_start,w.shift_end,
+  OLD.world_ms,min(w.shift_end,NEW.world_ms),NEW.world_version,NEW.scene_rev,
+  'health-station:'||w.actor_index||':'||NEW.world_version
+ FROM pop_pilot_work_held w
+ JOIN pop_pilot_health_post p ON p.pilot_id=w.pilot_id AND p.epoch=w.epoch AND p.cid=w.cid
+  AND p.local_id=w.local_id AND p.actor_index=w.actor_index AND p.generation=w.generation AND p.role_key=w.role_key
+  AND p.expected_ms=w.shift_start AND p.expected_world<=OLD.world_version AND p.economy_rev<=w.economy_rev
+ JOIN pop_pilot_duty_binding b ON b.epoch_id=w.epoch AND b.actor_index=w.actor_index AND b.cid=w.cid
+  AND b.generation=w.generation AND b.identity_rev=w.identity_rev AND b.assignment_id=w.assignment_id
+  AND b.assignment_rev=w.assignment_rev AND b.employer_id=w.employer_id AND b.employer_rev=w.contract_rev
+  AND b.role_key=w.role_key AND b.shift_group=w.shift_group AND b.origin='authorized-local-placement'
+ JOIN pop_pilot_duty_receipt d ON d.epoch_id=b.epoch_id AND d.actor_index=b.actor_index AND d.cid=b.cid
+  AND d.generation=b.generation AND d.assignment_id=b.assignment_id AND d.assignment_rev=b.assignment_rev
+  AND d.employer_id=b.employer_id AND d.employer_rev=b.employer_rev AND d.role_key=b.role_key
+  AND d.kind='checkin' AND d.request_id=p.checkin AND d.performed_at=w.shift_start AND d.shift_start=w.shift_start
+ WHERE w.epoch=OLD.epoch_id AND w.required_service='clinic' AND w.shift_start<=OLD.world_ms AND w.shift_end>OLD.world_ms
+  AND json_extract(p.body,'$.assignmentId')=w.assignment_id AND json_extract(p.body,'$.assignmentRevision')=w.assignment_rev
+  AND json_extract(p.body,'$.employerId')=w.employer_id AND json_extract(p.body,'$.employerRevision')=w.contract_rev;
+END;
+CREATE TRIGGER pop_pilot_health_frame_immutable BEFORE UPDATE ON pop_pilot_health_frame BEGIN SELECT RAISE(ABORT,'station work immutable'); END;
+CREATE TRIGGER pop_pilot_health_frame_retain BEFORE DELETE ON pop_pilot_health_frame BEGIN SELECT RAISE(ABORT,'station work immutable'); END;
 
 -- The original work owner provides an empty, deliberate extension point.
 -- Only measured patient motion while the checked-in doctor remained at the
@@ -242,6 +303,7 @@ CREATE VIEW pop_pilot_work_external_span AS
   AND x.next_ms=x.expected_ms+8000 AND x.next_motion=x.expected_motion+8000
  JOIN pop_pilot_clinic_patient c ON c.pilot_id=w.pilot_id AND c.epoch=w.epoch AND c.cid=x.patient_cid
   AND c.proof_revision=x.patient_proof_rev AND json_extract(x.patient_motion,'$.cid')=c.cid
- WHERE w.required_service='clinic' AND w.role_key='base:0';
+ WHERE w.required_service='clinic' AND w.role_key='base:0'
+ UNION ALL SELECT * FROM pop_pilot_health_frame;
 CREATE TRIGGER pop_pilot_health_clinic_no_rewrite BEFORE UPDATE ON pop_pilot_clinic_actions BEGIN SELECT RAISE(ABORT,'clinic evidence immutable'); END;
 CREATE TRIGGER pop_pilot_health_clinic_no_delete BEFORE DELETE ON pop_pilot_clinic_actions BEGIN SELECT RAISE(ABORT,'clinic evidence immutable'); END;

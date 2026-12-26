@@ -151,8 +151,14 @@ try{
  while(++steps<160){
   const op=await ready();
   if(op==='completed')break;
-  if(op==='queue'||op==='rehab'||op==='settle-wage'||op==='start-commute'&&reloads===0){
+  if(op==='queue'||op==='rehab'||op==='settle-wage'&&[0,5].includes(posts.filter(x=>x==='settle-wage').length)||
+     op==='start-commute'&&reloads===0){
    await page.reload();assert.equal(await ready(),op);reloads++;
+   const paid=posts.filter(x=>x==='settle-wage').length;
+   if(op==='settle-wage'){
+    assert.equal(await root.locator('[data-payroll-status=paid]').count(),paid);
+    assert.equal(await root.locator('[data-payroll-status=held]').count(),11-paid);
+   }
   }
   if(process.env.XL32_TEST_BROWSER)console.log(steps,op,posts.length);
   if(steps===2)await page.setViewportSize({width:320,height:568});
@@ -161,16 +167,26 @@ try{
   if(steps===1)await page.evaluate(()=>{for(let i=0;i<15;i++)window.renderTrial()});
  }
  assert.ok(steps<160);
- assert.equal(posts.length,225);
+ assert.equal(posts.length,245);
+ assert.equal(posts.filter(x=>x==='hold-shift').length,11);
+ assert.equal(posts.filter(x=>x==='settle-wage').length,11);
  assert.equal(posts.filter(x=>x==='care').length,1);
  assert.equal(posts.filter(x=>x==='check-in').length,11);
  assert.equal(await root.locator('li').count(),11);
+ await root.locator('[data-health-payroll] summary').tap();
+ const rows=root.locator('[data-payroll-status=paid]');
+ assert.equal(await rows.count(),11);
+ assert.ok((await rows.last().textContent()).includes('已结 12 联邦币'));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  const result=await db.prepare(`SELECT balance,cash,stock,revision,
   (SELECT count(DISTINCT cid) FROM pop_pilot_duty_receipt WHERE kind='service') AS served,
   (SELECT count(*) FROM pop_pilot_clinic_actions WHERE op='care') AS bills,
-  (SELECT json_extract(body,'$.employers[0].balance') FROM pop_pilot_economy_head) AS employer
+  (SELECT json_extract(body,'$.employers[0].balance') FROM pop_pilot_economy_head) AS employer,
+  (SELECT sum(json_extract(w.value,'$.balance')) FROM pop_pilot_economy_head e JOIN json_each(e.body,'$.wallets') w) AS wages,
+  (SELECT count(*) FROM pop_pilot_economy_receipts WHERE kind='settle') AS settlements,
+  (SELECT count(DISTINCT cid) FROM pop_pilot_health_frame) AS measuredSupport
   FROM pop_pilot_health_visit,pop_pilot_clinic_unit,pop_pilot_clinic_patient`).first();
- assert.deepEqual(result,{balance:88,cash:12,stock:1,revision:8,served:11,bills:1,employer:188});
+ assert.deepEqual(result,{balance:88,cash:12,stock:1,revision:8,served:11,bills:1,employer:22,wages:178,settlements:11,measuredSupport:10});
  assert.equal((await formal.prepare('SELECT count(*) AS n FROM users WHERE balance=7019').first()).n,2);
  assert.deepEqual(failures,[]);
  console.log(JSON.stringify({result,requests:posts.length,taps:steps-1,reloads,viewports:[[320,568],[390,844]],legacy:'unchanged',browser:browser.version(),localOnly:true}));

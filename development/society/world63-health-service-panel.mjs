@@ -23,6 +23,8 @@ export function mountHealthService(host,{admitted=false,fetcher=globalThis.fetch
  add(root,'p','独立居民演练。使用试点联邦币和独立时钟，正式账号不受影响。');
  const status=add(root,'p','正在核对岗位和服务记录…');status.setAttribute('role','status');
  const actions=add(root,'div'),report=add(root,'div');
+ const wages=add(root,'details'),paySummary=add(wages,'summary','工资明细'),payRows=add(wages,'div');
+ wages.dataset.healthPayroll='1';
  const history=add(root,'details');const summary=add(history,'summary','勤务记录'),entries=add(history,'ol');
  const refresh=button(root,'重新核对',()=>run());
  let busy=false,halt=false,removed=false;
@@ -45,7 +47,16 @@ export function mountHealthService(host,{admitted=false,fetcher=globalThis.fetch
   output('患者'+where+' · 步行 '+p.walkedMetres.toFixed(1)+' 米 · 经过 '+p.doors+' 道门');
   output('挂号单 '+c.forms+' · 护理包 '+c.nursingKits+' · 检验包 '+c.labPacks+' · 药品 '+c.stock);
   output('余额 '+p.balance+' · 已支付 '+v.charged+' · 医院入账 '+v.clinicCash+' 联邦币');
-  output('医生本班已结工资 '+v.paidWages+' 联邦币');
+  const reserved=v.payroll.reduce((n,r)=>n+(r.status==='held'?r.amount:0),0);
+  output('工资已结 '+v.paidWages+' · 已预留 '+reserved+' · 可用经费 '+(v.budget-reserved)+' 联邦币');
+  paySummary.textContent='工资明细 · 已结 '+v.settled+'/'+s.offers+' 人';
+  payRows.replaceChildren();
+  for(const row of v.payroll){
+   const item=add(payRows,'p',row.role+' · '+stamp(row.start).slice(0,5)+'–'+stamp(row.end).slice(0,5)+
+    ' · '+(row.status==='paid'?'已结':'预留')+' '+row.amount+' 联邦币');
+   item.dataset.payrollStatus=row.status;
+  }
+  if(!v.payroll.length)add(payRows,'p','签到后按本班合同预留，核验完整四小时勤务和岗位服务后结算。');
   const list=[...v.readiness,...v.records];
   summary.textContent='查看勤务记录（'+list.length+'）';entries.replaceChildren();
   for(const rec of list)add(entries,'li',stamp(rec.at)+' '+rec.role+' · '+rec.label);
@@ -87,6 +98,7 @@ export function mountHealthService(host,{admitted=false,fetcher=globalThis.fetch
   }catch{
    if(live()){
     root.dataset.operation='retry';status.textContent='当前操作未确认，请重新核对服务记录。';
+    payRows.replaceChildren();paySummary.textContent='工资待核对';
     actions.replaceChildren();report.replaceChildren();entries.replaceChildren();summary.textContent='待核对勤务记录';
    }
   }finally{busy=false;refresh.disabled=false}
