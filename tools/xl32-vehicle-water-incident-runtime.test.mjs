@@ -25,7 +25,7 @@ test('exact Worker HTTP formal rental: water entry, durable damage, stall, separ
  }
  const request=()=>crypto.randomUUID();
  const rented=await call(a,{type:'rentCar',model,city:0,price,request:request()});
- const bank=rented.account.deposit,car=rented.me.caravan,scope=rented.visualReturnScope;
+ const bank=rented.account.deposit,car=rented.me.caravan,scope=(await call(a)).visualReturnScope;
  assert.equal(bank,1000-price);assert.equal(car.condition,100);assert.ok(scope);
  const x=7843920+420,y=8347520+343,angle=Math.PI/2,from={x,y:y-119-dim[0]-2,angle},to={...from,y:from.y+4};
  const presence=(who,pos,vehicle=true,status=200)=>call(who,{room:'street',...pos,vehicle,style,driving:true},status,'/presence');
