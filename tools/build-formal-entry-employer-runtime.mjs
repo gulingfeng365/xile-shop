@@ -9,7 +9,7 @@ const require=createRequire(import.meta.url),esbuild=process.env.ESBUILD_MODULE?
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),entry=resolve(root,'development/society/world63-formal-entry-employer-owner.mjs'),out=resolve(root,'development/society/pop-formal-entry-employer-runtime.mjs');
 const names={
  'world63-pop-unified-generated-admission.mjs':['hostPop',['readUnifiedGeneratedAdmission','unifiedGeneratedAdmissionAuthority']],
- 'world63-pop-formal-durable.mjs':['hostPop',['readFormalPopMember','formalPopEventProofDescriptor','appendFormalPopEvent','formalPopDurableAuthority']],
+ 'world63-pop-formal-durable.mjs':['hostPop',['readFormalPopMember','formalPopEventProofDescriptor','appendFormalPopEvent','prepareFormalPopEventCommit','formalPopDurableAuthority']],
  'world63-c38-formal-allocation-owner.mjs':['hostC38',['readFormalC38Bridge','ensureC38GeneratedMember','c38IdentityLifecycleAuthority']],
  'world63-c38-identity-bridge.mjs':['hostC38',['identityBridgeAuthority']],
  'world63-c38-origin-identity-read.mjs':['hostC38',['ageFromC38Birth']],
