@@ -1,0 +1,140 @@
+// Node-only synthetic test inputs. There is no DB path, session, environment
+// binding or player import accepted by this fixture.
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {guest,sandbox} from './preview.mjs';
+import {readState,writeState} from './storage.mjs';
+import {processWorld} from './worker.mjs';
+import {newBlankPlayer} from './player-shape.mjs';
+import {create} from './model.mjs';
+import {presence} from './presence.mjs';
+import {jobAt,address,shiftMs} from '../../site/city2d-jobs.js';
+import {dualPhaseV1} from './world-clock-contract.mjs';
+import {occupationCapacityPlan,populationGroup,occupationScope} from './world63-occupation-roster.mjs';
+import {approvedLifecycleEvidence,createPopulationLifecycle,planPopulationLifecycleTransition} from './world63-occupation-lifecycle.mjs';
+import {careerScope} from './world63-career-mobility.mjs';
+import {signedRoster} from './world63-household-demand-family.mjs';
+import {householdDemandScope} from './world63-household-demand-plan.mjs';
+
+const city=22,districtId='YD-JH-01-D01',unit=660,firm=city*12+6,epoch='synthetic.household.trial.1';
+const schedule={shifts:[{startMinute:540,durationMinutes:240}],group:0,calendar:{commuteMinutes:60}};
+function lifecycle(world,members,employed){
+ const g=populationGroup(occupationCapacityPlan(),city,districtId);
+ const statuses=['unemployed','minor','retired','unemployed'];
+ const cohorts=members.map((m,i)=>({id:'group-'+i,count:1,revision:1,city,districtId,status:statuses[i],
+   age:[33,16,68,22][i],education:i===1?9:12,experience:1,minWage:10,
+   certificates:[],preferences:Array(12).fill(0),job:null}));
+ // One existing occupation slot is opened for the actual job.started event.
+ if(employed){g.counts['employed:6']--;g.counts.unclassified++}
+ g.pinned={...g.counts};
+ for(const c of cohorts){g.counts[c.status]++;g.counts.unclassified--;g.pinned.unclassified--}
+ const metadata=cohorts.map((c,i)=>({source:'approved-synthetic-cohort-membership',verified:true,
+  cohortId:c.id,cohortRevision:1,count:1,membershipKey:'enrolled-'+i,membershipRevision:1,
+  memberKeys:[members[i].actor],ageAnchor:c.age,anchorWorldMs:0,lastWorldMs:0,clockRevision:1,
+  schooling:i===1?{state:'enrolled',schoolId:city*12+5,mode:'full-time',level:9}:null}));
+ const employer={scope:occupationScope,kind:'employer',existing:true,open:true,id:'fixture-bakery',city,districtId,
+  sector:6,revision:1,currency:'联邦币',capacity:1,availableVacancies:1,approvedRoles:['base:0'],
+  wageOffers:{'base:0':jobAt(world.firms[firm],0).pay},firmId:firm,...schedule,
+  careerRoles:{'base:0':{minAge:18,minEducation:10,minExperience:0,rank:1,capacity:1,openings:1,certificates:[]}}};
+ const made=createPopulationLifecycle({scope:careerScope,epoch,revision:0,formal:false,workingAge:18,
+  retirementAge:65,groups:[g],cohorts,employers:[employer]},metadata,approvedLifecycleEvidence);
+ assert.ok(made.ok,made.reason);
+ if(!employed)return made.state;
+ const intent={epoch,eventId:'job',expectedRevision:0,cohortId:'group-0',cohortRevision:1,action:'hire'};
+ const r=planPopulationLifecycleTransition(made.state,intent,{...intent,scope:'isolated-world63-lifecycle-evidence-v1',
+  approved:true,synthetic:true,formal:false,complete:true,membershipVerified:true,sourceRef:'fixture.native.application',
+  membershipKey:metadata[0].membershipKey,membershipRevision:1,count:1,worldMs:world.now,
+  source:'verified-isolated-world-event-relay',events:world.worldEventRelay.events.filter(e=>e.kind==='job.started'),
+  employer:{verified:true,id:employer.id,firmId:firm,role:0,roleKey:'base:0',revision:1}},approvedLifecycleEvidence);
+ assert.ok(r.ok,r.reason);return r.next;
+}
+export function confirmMembers(h){
+ const roster=signedRoster(h);
+ for(const m of h.members)m.consent={roster,epoch,actor:m.actor,cid:m.cid,generation:m.generation,
+  confirmed:true,allowDemand:true,shareIncome:true,allowOwnFood:m.actor===h.holder,
+  protect:3,maxDailyFood:30,until:8*86400000};
+}
+export async function householdTrial({employed=true,deposit=66}={}){
+ const dir=mkdtempSync(join(tmpdir(),'xile-household-')),file=join(dir,'isolated.sqlite');
+ const clock={protocol:dualPhaseV1,rate:1.5,paused:false,worldMs:0,motionMs:43200000,revision:1};
+ const connect=()=>({...sandbox(file),SOCIETY_WORLD_EVENTS:'isolated',SOCIETY_HOME_MARKET:'isolated',
+  WORLD63_DUAL_PHASE:'isolated-v1',WORLD63_HOUSEHOLD_DEMAND:'isolated-v1',
+  WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+ let env;
+ const close=()=>{env?.db.close();rmSync(dir,{recursive:true,force:true})};
+ try{
+  env=connect();
+  const s=create(clock.worldMs),members=[];
+  for(const [i,slot] of [1,0,2,3].entries()){
+   const {id:actor}=await guest(env.db,i?100:deposit),cid='synthetic.household.'+i;
+   s.people[actor]={...newBlankPlayer(),cid,generation:1};
+   members.push({actor,cid,generation:1,localId:'local-14242-11921-'+slot,membershipRevision:1,
+    ...(i===1?{school:{schoolId:city*12+5,...schedule}}:{})});
+  }
+  const actor=members[0].actor;
+  await env.XILE_DB.batch([env.XILE_DB.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
+   .bind('',epoch,'synthetic-household-fixture',0,1,clock.worldMs),...writeState(env.XILE_DB,s,1)]);
+  const read=()=>readState(env.XILE_DB);
+  const run=(command,id=actor)=>processWorld(env,id,command);
+  await run({type:'homeMarket',op:'rent',unit,revision:0,price:54,request:'lease'});
+  if(employed)await run({type:'apply',firm,role:0,request:'job'});
+  const {state:world}=await read();
+  const pop=lifecycle(world,members,employed);
+  for(const [i,m] of members.entries())m.membershipRevision=pop.metadata[i].membershipRevision;
+  const h={id:'synthetic.home',revision:1,city,districtId,unit,holder:actor,
+   home:world.people[actor].lease.home,homeRevision:1,capacity:4,residenceVerified:true,members};
+  confirmMembers(h);
+  const proof={source:'approved-synthetic-household',scope:householdDemandScope,synthetic:true,formal:false,epoch,
+   household:h,lifecycle:pop,lifecycleRevision:pop.revision,outlets:[{door:address(city,6).id,city,districtId}]};
+  const readProof=({version,worldMs})=>structuredClone({...proof,version,worldMs});
+  function elapse(ms){assert.ok(Number.isSafeInteger(ms/clock.rate));clock.worldMs+=ms;clock.motionMs+=ms/clock.rate}
+  return {get env(){return env},actor,h,proof,readProof,firm,clock,elapse,read,run,
+   reopen(){env.db.close();env=connect()},close};
+ }catch(error){close();throw error}
+}
+
+// Run the existing application, attendance, production, payroll and bank
+// logic. Test time advances only through the sandbox's existing clock input.
+export async function nativeShift(t,owner,afterDuty=()=>{}){
+ const v=await owner.view(),j=v.journey;
+ assert.equal(j?.phase,'at-work');
+ assert.equal(j.room,address(city,6).id+':1');
+ assert.equal(j.x,420);assert.equal(j.y,250);
+ const scheduled=v.roles[0].shiftStart;
+ assert.ok(t.clock.worldMs<=scheduled);
+ t.elapse(scheduled-t.clock.worldMs);
+ async function step(type,index=0){
+  await presence(t.env.XILE_DB,t.actor,{room:j.room,x:j.x,y:j.y},Date.now(),t.clock.worldMs);
+  return t.run({type,request:'shift.'+type+'.'+index});
+ }
+ await step('start');
+ const duty=await step('duty');
+ assert.equal(duty.me.work.done,true);
+ await afterDuty(duty);
+ for(let i=0;i<shiftMs/600000;i++){t.elapse(600000);await step('pulse',i)}
+ const paid=await step('pay');
+ assert.equal(paid.me.work,null);
+ await presence(t.env.XILE_DB,t.actor,{leave:true});
+ return paid.account.deposit-duty.account.deposit;
+}
+export function demandRequest(v,operation,requestId=operation+'.'+v.version){
+ return {operation,requestId,expectedVersion:v.version,expectedHouseholdRevision:v.householdRevision,
+  expectedLifecycleRevision:v.lifecycleRevision};
+}
+export async function action(owner,operation,v){
+ const reply=await owner.apply(demandRequest(v??await owner.view(),operation));
+ assert.ok(reply.ok,operation+' '+reply.code);
+ const next=await owner.view();assert.ok(next.ok,next.code);
+ return next;
+}
+export async function travel(t,owner,operation){
+ let v=await action(owner,operation);
+ for(let i=0;['shopping','commuting','to-counter','returning'].includes(v.journey.phase);i++){
+  assert.ok(i<24,'route blocked');
+  t.elapse(v.journey.phase==='to-counter'?12000:192000);
+  v=await action(owner,'walk',v);
+ }
+ return v;
+}
