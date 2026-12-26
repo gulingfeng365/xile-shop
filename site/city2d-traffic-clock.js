@@ -1,5 +1,6 @@
 import {readPublicClock,clockAnchorAccepted} from './city2d-world-calendar.js';
 import {findFootPath,roadsideWalkingPath} from './city2d-journey-guide.js';
+import {budgetExpired} from './city2d-path-budget.js';
 // Cosmetic road phase only. The authoritative published sample never
 // substitutes for the server's persisted world or any business time.
 // The ordinary HUD refresh interval is 30s. Beyond this small allowance
@@ -10,7 +11,7 @@ export function createTrafficClock(){
  let sample=null,lastAccepted=null;
  const strictPhase=frameAt=>{
   if(!sample||!Number.isFinite(frameAt))return null;
-  return Math.max(sample.floorPhase,sample.phase+(sample.paused?0:Math.max(0,frameAt-sample.receivedAt)))
+  return Math.max(sample.floorPhase,sample.phase+(sample.paused?0:Math.max(0,frameAt-sample.receivedAt)+sample.transitDelay))
  };
  const visualPhase=frameAt=>{
   if(!sample||!Number.isFinite(frameAt))return null;
@@ -26,7 +27,7 @@ export function createTrafficClock(){
   return Math.max(sample.visualFloorPhase,sample.phase+elapsed)
  };
  return {
-  observe(value,receivedAt){
+  observe(value,receivedAt,requestAt=null){
    const next=readPublicClock(value);
    if(!next){sample=null;if(value===null)lastAccepted=null;return false}
    if(!clockAnchorAccepted(lastAccepted,next,receivedAt))return false;
@@ -36,11 +37,21 @@ export function createTrafficClock(){
    const drift=oldPhase===null?0:oldPhase-next.phase;
    // New/pause/resume/revision/large-skew samples retain their existing
    // signed-anchor semantics. Do not blend between different clock eras.
-   const slewing=next.epoch!==null&&sample?.epoch===next.epoch&&sample.revision===next.revision&&
-    !sample.paused&&!next.paused&&receivedAt-sample.receivedAt<=roadVisualStaleMs&&Math.abs(drift)<=roadVisualMaxDriftMs;
+   const sameEra=next.epoch!==null&&sample?.epoch===next.epoch&&sample.revision===next.revision&&
+    !sample.paused&&!next.paused&&receivedAt-sample.receivedAt<=roadVisualStaleMs;
+   // A response sent before its own network transit can land behind the
+   // previous projection. Keep that projection ONLY inside this request's
+   // measured uncertainty. Never add a round trip to the returned phase.
+   // Keep the original sample for validation, pause, and revision checks.
+   const lag=lastStrict-next.phase,roundTrip=receivedAt-requestAt;
+   const transitDelay=sameEra&&next.rate===sample.rate&&Number.isFinite(requestAt)&&
+    requestAt>=sample.receivedAt&&roundTrip>=0&&roundTrip<=roadVisualMaxDriftMs&&
+    lag>0&&lag<=roundTrip+1?Math.min(lag,roundTrip):0;
+   const slewing=sameEra&&Number.isFinite(drift);
    const correctionMs=slewing?drift:0;
-   const correctionWindow=Math.max(1000,Math.abs(correctionMs)/.15);
-   sample={...next,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;
+   const blendRate=Math.abs(drift)>roadVisualMaxDriftMs?.08:.15;
+   const correctionWindow=Math.max(1000,Math.abs(correctionMs)/blendRate);
+   sample={...next,transitDelay,floorPhase,visualFloorPhase,receivedAt,slewing,correctionMs,correctionWindow};lastAccepted=sample;return true;
   },
   paused(){return sample?.paused??null},
   phase:strictPhase,visualPhase
@@ -134,20 +145,25 @@ export function planPhysicalBusTrip({from,destination,services,floorPoint,modes,
 // boarding, transfer, and final walk must have its own actual foot path.
 // Limits bound the local search and never turn a disconnected trip into a ride.
 export function planVerifiedPublicTrip({from,destination,services,floorPoint,modes,verifiedWalking,
- maxAccess=750,maxWalk=1700,maxTransfer=750,maxBoardings=3,verifiedLongWalking=null,verifiedLongAccess=false,stopWalkLimit=(_name,base)=>base}){
+ maxAccess=Infinity,maxWalk=Infinity,maxTransfer=Infinity,maxBoardings=6,verifiedLongWalking=null,verifiedLongAccess=true,stopWalkLimit=(_name,base)=>base,pathBudget=null,maxWalks=480}){
  const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
  if(!point(from)||!point(destination))return {kind:'unavailable'};
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- const cache=new Map();let walksRemaining=96;
+ const cache=new Map();let walksRemaining=maxWalks;
  function connection(a,b,limit){
   if(!point(a)||!point(b)||gap(a,b)>limit)return Infinity;
+  if(budgetExpired(pathBudget))return Infinity;
+  if(gap(a,b)>1700&&verifiedLongWalking){
+   const proof=longConnection(a,b);
+   return proof?proof.distance:Infinity;
+  }
   const key=[a.x,a.y,b.x,b.y].join(',');
-  if(!cache.has(key)){if(walksRemaining--<=0)return Infinity;cache.set(key,verifiedWalking(a,b))}
+  if(!cache.has(key)){if(walksRemaining--<=0||budgetExpired(pathBudget))return Infinity;cache.set(key,verifiedWalking(a,b))}
   const d=cache.get(key);
   return Number.isFinite(d)&&d>=gap(a,b)-1e-6&&d<=limit?d:Infinity
  }
  const straight=gap(from,destination);
- const longCache=new Map();let longQueries=10;
+ const longCache=new Map();let longQueries=48;
  function longConnection(a,b){
   if(!verifiedLongWalking||!point(a)||!point(b))return null;
   const key=[a.x,a.y,b.x,b.y].join(',');
@@ -159,17 +175,139 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   }
   return longCache.get(key);
  }
+ // A cross-town walking proof can exhaust the UI slice before a rider
+ // already at a platform gets a chance to check the two short connectors.
+ // A verified walk shorter than straight-line distance beats any all-foot path.
+ if(pathBudget&&modes?.has('公交')&&maxBoardings>=1){
+  // For a distant destination at the stop itself, prove a short walk
+  // to the departure before spending the slice on a cross-city footpath.
+  let directRide=null,leastWalk=straight>1700?1700:Math.min(29,straight);
+  for(const leg of services??[]){
+   if(leastWalk===0||budgetExpired(pathBudget))break;
+   if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
+   const end=floorPoint(leg.to);
+   if(!point(end)||gap(end,destination)>=Math.min(29,leastWalk))continue;
+   const start=floorPoint(leg.from);
+   if(!point(start)||gap(from,start)+gap(end,destination)>=leastWalk)continue;
+   const access=connection(from,start,stopWalkLimit(leg.from,maxAccess));
+   if(access>=leastWalk)continue;
+   const walk=access+connection(end,destination,maxWalk);
+   if(walk<leastWalk){leastWalk=walk;directRide=leg}
+  }
+  if(directRide)return {kind:'bus',...directRide,legs:[directRide],walkingDistance:leastWalk,accessProof:undefined};
+  // Match a single shared platform before an expensive city-wide walk.
+  // Keep the same walking proofs and route-reuse constraints as the queue.
+  if(maxBoardings>=2){
+   const departures=new Map();
+   for(const leg of services??[]){
+    if(budgetExpired(pathBudget))break;
+    if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
+    const end=floorPoint(leg.to);
+    if(!point(end)||gap(end,destination)>=leastWalk)continue;
+    if(!departures.has(leg.from))departures.set(leg.from,[]);
+    departures.get(leg.from).push({leg,end});
+   }
+   let transferRide=null;
+   for(const first of services??[]){
+    if(leastWalk===0||budgetExpired(pathBudget))break;
+    if(first.line?.mode!=='公交'||!first.line.route||first.from===first.to||!departures.has(first.to))continue;
+    const start=floorPoint(first.from),hub=floorPoint(first.to);
+    if(!point(start)||!point(hub)||gap(from,start)>=leastWalk)continue;
+    for(const {leg,end} of departures.get(first.to)){
+     if(first.line.route===leg.line.route||leg.to===first.from)continue;
+     const walk=connection(from,start,stopWalkLimit(first.from,maxAccess))+
+      connection(hub,hub,stopWalkLimit(leg.from,maxTransfer))+connection(end,destination,maxWalk);
+     if(walk<leastWalk){leastWalk=walk;transferRide={kind:'bus',...first,legs:[first,leg],walkingDistance:walk,accessProof:undefined}}
+    }
+   }
+   if(transferRide)return transferRide;
+   // At a signed endpoint, check the short interchange before a city-wide
+   // walking search. Same-name platforms can be across several streets.
+   if(modes.has('地铁')){
+    let bestMixed=null,bestWalk=Math.min(straight,1700);
+    for(const rail of services){
+     if(rail.line?.mode!=='地铁'||!rail.line.route||rail.from===rail.to)continue;
+     for(const bus of services){
+      if(budgetExpired(pathBudget))break;
+      if(bus.line?.mode!=='公交'||!bus.line.route||bus.from===bus.to||bus.line.route===rail.line.route)continue;
+      const [a,b]=rail.to===bus.from?[rail,bus]:[bus,rail];
+      if(a.to!==b.from||a.from===b.to)continue;
+      const start=floorPoint(a.from,a.line.mode),end=floorPoint(b.to,b.line.mode);
+      if(!point(start)||!point(end)||gap(from,start)+gap(end,destination)>=29)continue;
+      const arrive=floorPoint(a.to,a.line.mode),depart=floorPoint(b.from,b.line.mode);
+      const access=connection(from,start,stopWalkLimit(a.from,maxAccess));
+      const exit=connection(end,destination,maxWalk);
+      const walk=access+exit+connection(arrive,depart,stopWalkLimit(b.from,Math.min(1700,maxTransfer)));
+      if(walk<bestWalk){
+       bestWalk=walk;bestMixed={kind:'bus',...a,legs:[a,b],walkingDistance:walk,lastWalkDistance:exit};
+      }
+     }
+    }
+    if(bestMixed)return bestMixed;
+   }
+  }
+ }
+ // For a long trip between two local catchments, verify the short
+ // approaches and the physical interchange before the city-wide walk
+ // can spend every UI slice on the same unsuccessful search.
+ if(pathBudget&&verifiedLongWalking&&straight>3400&&modes?.has('公交')&&maxBoardings>=2){
+  const nearStart=[],nearEnd=[],options=[];
+  for(const leg of services??[]){
+   if(budgetExpired(pathBudget))break;
+   if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
+   const a=floorPoint(leg.from,'公交'),b=floorPoint(leg.to,'公交');
+   if(!point(a)||!point(b))continue;
+   if(gap(from,a)<=1700){
+    const first={leg,a,b};
+    nearStart.push(first);
+    if(gap(b,destination)<=1700)options.push({first,last:first,lower:gap(from,a)+gap(b,destination)});
+   }
+   if(gap(b,destination)<=1700)nearEnd.push({leg,a,b});
+  }
+  for(const first of nearStart)for(const last of nearEnd){
+   if(budgetExpired(pathBudget))break;
+   if(first.leg.line.route===last.leg.line.route||first.leg.from===last.leg.to)continue;
+   const bridge=gap(first.b,last.a),lower=gap(from,first.a)+bridge+gap(last.b,destination);
+   if(bridge<=Math.min(4000,maxTransfer)&&lower<straight)options.push({first,last,lower});
+  }
+  let offer=null,least=straight;
+  for(const {first,last,lower} of options.sort((a,b)=>a.lower-b.lower)){
+   if(lower>=least||budgetExpired(pathBudget))break;
+   const limit=stopWalkLimit(first.leg.from,maxAccess);
+   const access=connection(from,first.a,limit),exit=connection(last.b,destination,maxWalk);
+   if(access+exit+(first===last?0:gap(first.b,last.a))>=least)continue;
+   const approach=access>750?longConnection(from,first.a):undefined;
+   if(access>750&&(!approach||approach.distance>limit||
+      approach.points.at(-1)?.[0]!==first.a.x||approach.points.at(-1)?.[1]!==first.a.y))continue;
+   const legs=[first.leg];
+   let walk=(approach?.distance??access)+exit;
+   if(first!==last){
+    const bridge=gap(first.b,last.a);
+    if(bridge>1700){
+     const transfer=longConnection(first.b,last.a),end=transfer?.points.at(-1);
+     if(end?.[0]!==last.a.x||end?.[1]!==last.a.y||transfer.distance>maxTransfer)continue;
+     walk+=transfer.distance;
+    }else walk+=connection(first.b,last.a,maxTransfer);
+    legs.push(last.leg);
+   }
+   if(walk<least){
+    least=walk;offer={kind:'bus',...first.leg,legs,walkingDistance:walk,accessProof:approach,lastWalkDistance:exit};
+   }
+  }
+  if(offer)return offer;
+ }
  const shortDirect=connection(from,destination,maxWalk);
  const directProof=Number.isFinite(shortDirect)?null:longConnection(from,destination);
  const direct=directProof?.distance??shortDirect;
  const walkPlan=directProof?{kind:'walk',walkingProof:directProof}:{kind:'walk'};
  let best=Number.isFinite(direct)?{kind:'walk',score:direct}:null,partial=null,longBus=null;
  const bestScore=()=>best?.kind==='walk'&&verifiedLongWalking?Infinity:best?.score??Infinity;
- if(!modes?.has('公交'))return best?walkPlan:{kind:'unavailable'};
+ const transitModes=new Set(['公交','地铁','有轨电车','高铁','普通铁路','大巴','渡轮']);
+ if(![...transitModes].some(mode=>modes?.has(mode)))return best?walkPlan:budgetExpired(pathBudget)?{kind:'pending'}:{kind:'unavailable'};
  const routes=[];
  for(const leg of services??[]){
-  if(leg.line?.mode!=='公交'||!leg.line.route||leg.from===leg.to)continue;
-  const start=floorPoint(leg.from),end=floorPoint(leg.to);
+  if(!modes?.has(leg.line?.mode)||!transitModes.has(leg.line.mode)||!leg.line.route||leg.from===leg.to)continue;
+  const start=floorPoint(leg.from,leg.line.mode),end=floorPoint(leg.to,leg.line.mode);
   if(point(start)&&point(end))routes.push({leg,start,end,route:leg.line.route,
     cost:90+gap(start,end)*.08})
  }
@@ -185,7 +323,10 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  const walkingLimit=directProof?.comparisonDistance??(Number.isFinite(direct)?direct:straight);
  for(const segment of routes.sort((a,b)=>accessLowerBound(a)-accessLowerBound(b))){
   const walk=connection(from,segment.start,stopWalkLimit(segment.leg.from,maxAccess));
-  if(Number.isFinite(walk)){push(segment,[],walk,walk+segment.cost);continue}
+  if(Number.isFinite(walk)){
+   const approach=walk>750?longConnection(from,segment.start):null;
+   push(approach?{...segment,approach}:segment,[],walk,walk+segment.cost);continue
+  }
   // Expand beyond the old 31 m access cutoff only where a real running
   // service could lower walking on this trip. No proof means no bus given.
   const rawAccess=gap(from,segment.start);
@@ -195,7 +336,7 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  const longApproaches=new Set();
  for(const segment of accessResolved){
   const key=segment.start.x+','+segment.start.y;
-  if(!longApproaches.has(key)&&longApproaches.size>=4)continue;
+  if(!longApproaches.has(key)&&longApproaches.size>=24)continue;
   longApproaches.add(key);
   const approach=longConnection(from,segment.start);
   if(approach&&approach.distance+gap(segment.end,destination)<walkingLimit)
@@ -206,18 +347,19 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
   queue.sort((a,b)=>b.score-a.score);
   const f=queue.pop();
   if(f.score!==keep.get(f.key)||f.score>=bestScore())continue;
-  const here=f.path.at(-1),exit=connection(here.end,destination,maxWalk),score=f.score+exit;
-  if(Number.isFinite(exit)&&score<(best?.score??Infinity))best={kind:'bus',path:f.path,score};
+  const here=f.path.at(-1),exit=connection(here.end,destination,maxWalk),walking=f.walk+exit,score=f.score+exit;
+  if(Number.isFinite(exit)&&walking<walkingLimit&&(!best||best.kind==='walk'||walking<best.walking||
+     walking===best.walking&&score<best.score))best={kind:'bus',path:f.path,score,walking,lastWalk:exit};
   const remaining=gap(here.end,destination);
   // A full walked route decides whether a distant alighting point works.
   // If the direct search ran out of budget, use only its honest lower bound.
   const threshold=walkingLimit;
   if(!Number.isFinite(exit)&&f.walk+remaining<threshold&&(!longBus||f.walk+remaining<longBus.walking)){
    const proof=longConnection(here.end,destination);
-   const walking=f.walk+(proof?.distance??Infinity);
-   if(proof&&walking<threshold&&(!longBus||walking<longBus.walking||
-      walking===longBus.walking&&f.score<longBus.score))
-    longBus={path:f.path,walking,score:f.score,finalWalk:proof.distance};
+   const walked=f.walk+(proof?.distance??Infinity);
+   if(proof&&walked<threshold&&(!longBus||walked<longBus.walking||
+      walked===longBus.walking&&f.score<longBus.score))
+    longBus={path:f.path,walking:walked,score:f.score,finalWalk:proof.distance};
   }
   // A partial trip is worth offering only when a genuinely reachable
   // service advances the journey by more than the actual access walk.
@@ -233,35 +375,46 @@ export function planVerifiedPublicTrip({from,destination,services,floorPoint,mod
  }
  if(longBus&&(!best||best.kind==='walk')){
   const legs=longBus.path.map(p=>p.leg);
-  return {kind:'bus',...legs[0],legs,accessProof:longBus.path[0].approach,longEgress:true,lastWalkDistance:longBus.finalWalk};
+  return {kind:'bus',...legs[0],legs,walkingDistance:longBus.walking,accessProof:longBus.path[0].approach,longEgress:true,lastWalkDistance:longBus.finalWalk};
  }
  if(best?.kind==='walk')return walkPlan;
  if(!best){
-  if(!partial)return {kind:'unavailable'};
+  if(!partial)return budgetExpired(pathBudget)?{kind:'pending'}:{kind:'unavailable'};
   const legs=partial.path.map(p=>p.leg);
   return {kind:'bus-partial',...legs[0],legs,accessProof:partial.path[0].approach,remaining:partial.remaining,
    walkCandidate:false,walkable:false,lastStop:legs.at(-1).to}
  }
  const legs=best.path.map(p=>p.leg);
- return {kind:'bus',...legs[0],legs,accessProof:best.path[0].approach};
+ const longEgress=best.lastWalk>1700;
+ return {kind:'bus',...legs[0],legs,walkingDistance:best.walking,accessProof:best.path[0].approach,...(longEgress?{longEgress:true,lastWalkDistance:best.lastWalk}:{})};
 }
-export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,maxTransfer=750,maxWalk=1700,verifiedLongWalking=null}){
+export function verifyBusConnector(leg,from,destination,{floorPoint,walk,serves,maxTransfer=Infinity,maxWalk=Infinity,verifiedLongWalking=null}){
  const point=leg?serves(leg)?floorPoint(leg.from):null:destination;
  const limit=leg?maxTransfer:maxWalk;
  if(!point||!Number.isFinite(from?.x)||!Number.isFinite(from.y)||
     !Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
  const gap=Math.hypot(point.x-from.x,point.y-from.y);
- const measured=gap<=limit?walk(from,point):null;
+ const measured=gap<=limit&&gap<=1700?walk(from,point):null;
  if(Number.isFinite(measured)&&measured>=gap-1e-6&&measured<=limit)return {...point,name:leg?.from??destination.name};
- if(leg||!verifiedLongWalking)return null;
+ if(gap>1700&&gap<=limit&&!verifiedLongWalking){
+  const far=walk(from,point);
+  if(Number.isFinite(far)&&far>=gap-1e-6&&far<=limit)return {...point,name:leg?.from??destination.name};
+ }
+ // A short straight-line gap can still need a long walk around a wall.
+ // Only retry an inconclusive local search, never override a measured limit.
+ if(!verifiedLongWalking||leg&&(gap>maxTransfer||leg.line?.mode!=='公交'||
+    gap<=1700&&measured!=null))return null;
  const proof=verifiedLongWalking(from,point);
- return proof&&Array.isArray(proof.points)&&proof.points.length&&Number.isFinite(proof.distance)&&proof.distance>=gap-1e-6
-  ?{...point,walkingProof:proof}:null
+ if(!Array.isArray(proof?.points)||!proof.points.length||!Number.isFinite(proof.distance)||proof.distance<gap-1e-6)return null;
+ const end=proof.points.at(-1);
+ if(!Array.isArray(end)||end.length!==2||end[0]!==point.x||end[1]!==point.y)return null;
+ if(!leg)return {...point,walkingProof:proof};
+ return proof.distance<=maxTransfer?{...point,name:leg.from,walkingProof:proof}:null
 }
 // Revalidate from the curb where the same page actually let the player off.
 // A planned stop, a future ticket, or a stale client point cannot launch this.
-export function verifyBusContinuation(trip,from,{currentScope,floorPoint,walk,serves,maxTransfer=750,
- maxWalk=1700,verifiedLongWalking=null,maxLongWalk=48000}={}){
+export function verifyBusContinuation(trip,from,{currentScope,floorPoint,walk,serves,maxTransfer=Infinity,
+ maxWalk=Infinity,verifiedLongWalking=null,maxLongWalk=Infinity}={}){
  const stop=trip?.actualAlight,legs=trip?.legs,i=trip?.index;
  if(!stop||typeof currentScope!=='string'||!currentScope||currentScope!==trip.scope||
     !Array.isArray(legs)||!Number.isInteger(i)||i<1||i>legs.length||legs[i-1]?.to!==stop.name||
@@ -269,9 +422,12 @@ export function verifyBusContinuation(trip,from,{currentScope,floorPoint,walk,se
   return {kind:'invalid'};
  const next=legs[i]??null,dest=trip.destination;
  if(!Number.isFinite(dest?.x)||!Number.isFinite(dest.y)||!dest.name)return {kind:'invalid'};
- const canSearchFar=!next&&(trip.longEgress||trip.partial)&&typeof verifiedLongWalking==='function'&&
-  Math.hypot(dest.x-from.x,dest.y-from.y)<=maxLongWalk;
+ const busChange=next?.line?.mode==='公交'&&legs[i-1].line?.mode==='公交'&&
+  next.line.route&&legs[i-1].line.route&&next.line.route!==legs[i-1].line.route;
+ const canSearchFar=typeof verifiedLongWalking==='function'&&(busChange||
+  !next&&(trip.longEgress||trip.partial)&&Math.hypot(dest.x-from.x,dest.y-from.y)<=maxLongWalk);
  const verifiedFar=canSearchFar?(a,b)=>{
+  if(next&&Math.hypot(a.x-b.x,a.y-b.y)>maxLongWalk)return null;
   const proof=verifiedLongWalking(a,b),end=proof?.points?.at?.(-1);
   return Array.isArray(end)&&end.length===2&&end[0]===b.x&&end[1]===b.y?proof:null;
  }:null;
@@ -294,17 +450,40 @@ export function currentTripPlanner(position,options){
 // The origin and both terminal connectors must be on real pedestrian
 // ground. Route scoring never considers a claimed position or a street
 // vehicle's x/y to be a station.
-export function walkingConnectionDistance(from,point,{width,walkable}){
- if(!Number.isFinite(width)||!walkable(from.x,from.y)||!walkable(point.x,point.y))return null;
+function nearbyWalkablePoint(walkable,point){
+ if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||typeof walkable!=='function')return null;
+ if(walkable(point.x,point.y))return point;
+ for(const radius of [6,12,18,28,40]){
+  for(const [dx,dy] of [[radius,0],[-radius,0],[0,radius],[0,-radius],[radius,radius],[radius,-radius],[-radius,radius],[-radius,-radius]]){
+   if(walkable(point.x+dx,point.y+dy))return {x:point.x+dx,y:point.y+dy};
+  }
+ }
+ return null;
+}
+export function walkingConnectionDistance(from,point,{width,walkable,budget=null,maxNodes=null}={}){
+ // Recover an imprecise origin only. A nearby substitute cannot prove
+ // that the requested transfer platform or final door is reachable.
+ const start=nearbyWalkablePoint(walkable,from);
+ if(!Number.isFinite(width)||!start||!Number.isFinite(point?.x)||!Number.isFinite(point.y)||
+    !walkable(point.x,point.y))return null;
+ from=start;
+ const passable=budget?budget.wrap(walkable):walkable;
+ if(budgetExpired(budget))return null;
+ // A short diagonal can graze a corner between ordinary ground samples.
+ // Refine only the endpoint edges within the existing local retry range.
+ const local=Math.hypot(point.x-from.x,point.y-from.y)<=420;
  const edge=(a,b,u,v)=>{
-  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/3));
-  for(let i=1;i<=n;i++)if(!walkable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
+  const precise=local&&(a===from.x&&b===from.y||u===point.x&&v===point.y);
+  const n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/(precise ? 0.5 : 3)));
+  for(let i=1;i<=n;i++)if(!passable(a+(u-a)*i/n,b+(v-b)*i/n))return false;
   return true
  };
  if(edge(from.x,from.y,point.x,point.y))return Math.hypot(point.x-from.x,point.y-from.y);
- for(const [cell,maxNodes] of [[10,3800],[4,4400]]){
+ const nodeCap=maxNodes??(budget?900:null);
+ for(const [cell,fallback] of [[10,3800],[4,4400]]){
+  if(budgetExpired(budget))return null;
   if(cell===4&&Math.hypot(point.x-from.x,point.y-from.y)>420)break;
-  const path=findFootPath([from.x,from.y],[point.x,point.y],{width,cell,maxNodes,passable:walkable,edgePassable:edge});
+  const path=findFootPath([from.x,from.y],[point.x,point.y],{width,cell,maxNodes:nodeCap??fallback,passable,edgePassable:edge,deadline:budget?.deadline??null});
   if(!path.length||!edge(...path.at(-1),point.x,point.y))continue;
   let fromPoint=[from.x,from.y],length=0;
   for(const p of [...path,[point.x,point.y]]){length+=Math.hypot(fromPoint[0]-p[0],fromPoint[1]-p[1]);fromPoint=p}
@@ -315,13 +494,13 @@ export function walkingConnectionDistance(from,point,{width,walkable}){
 
 // Approximate longer routes on a coarser grid, but verify the resulting
 // path on actual pedestrian ground. Budget exhaustion never proves access.
-export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend=()=>true}){
+export function longWalkingConnection(from,to,{width,walkable,roadway=null,walkCost=roadway,spend=()=>true,budget=null}={}){
  const a=[from.x,from.y],b=[to.x,to.y],span=Math.hypot(b[0]-a[0],b[1]-a[1]);
  if(!Number.isFinite(width)||!Number.isFinite(span))return null;
- let probes=192000,baselineLeft=95000,weightedLeft=97000,weighted=false;
+ let probes=budget?12000:192000,baselineLeft=budget?8000:95000,weightedLeft=budget?4000:97000,weighted=false;
  const cached=new Map();
  const passable=(x,y)=>{
-  if(probes<=0||(weighted?weightedLeft:baselineLeft)<=0)return false;
+  if(budgetExpired(budget)||probes<=0||(weighted?weightedLeft:baselineLeft)<=0)return false;
   const integer=Number.isSafeInteger(x)&&Number.isSafeInteger(y);
   const key=integer?x*16777216+y:null;
   if(integer&&cached.has(key))return cached.get(key);
@@ -336,7 +515,8 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
   return result
  };
  const edge=(x,y,u,v)=>{
-  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/3));
+  const precise=span<=420&&(x===a[0]&&y===a[1]||u===b[0]&&v===b[1]);
+  const n=Math.max(1,Math.ceil(Math.hypot(u-x,v-y)/(precise ? 0.5 : 3)));
   if(n>probes)return false;
   for(let i=1;i<=n;i++)if(!passable(x+(u-x)*i/n,y+(v-y)*i/n))return false;
   return true
@@ -367,7 +547,7 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
   return risk
  }):null;
  const search=(cell,costAt=null)=>{
-  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt});
+  const path=findFootPath(a,b,{width,cell,maxNodes:Math.min(budget?900:7200,1200+Math.ceil(span/cell)*(costAt?12:4)),passable,edgePassable:edge,costAt,lazySweep:!!budget&&!costAt,deadline:budget?.deadline??null});
   if(!path.length||!edge(...path.at(-1),...b))return null;
   const head=path[0],entry=edge(...a,...head)?[]:[[head[0],a[1]]];
   if(entry.length&&(!edge(...a,...entry[0])||!edge(...entry[0],...head)))return null;
@@ -376,7 +556,7 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
  // Keep a proven baseline even if the optional safer-ground search
  // exhausts its remaining work budget or no quieter route is found.
  let baseline=direct;
- if(!baseline)for(const cell of [48,24]){
+ if(!baseline)for(const cell of (span<=420?[48,24,12]:[48,24])){
   if(probes<=0||baselineLeft<=0)break;
   baseline=search(cell);
   if(baseline)break
@@ -388,19 +568,22 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
   const roadside=roadsideWalkingPath(a,b,{
     roadPlace:(x,y)=>{const value=roadway(x,y);return value>=1?'road':value>0?'zebra':null},edgePassable:edge
   });
-  if(!roadside)return baseline;
-  const preferred=proof(roadside),originalRisk=exposure(baseline.points);
-  if(preferred.distance+2.8*exposure(preferred.points)>=baseline.distance+2.8*originalRisk)return baseline;
-  preferred.comparisonDistance=Math.min(baseline.distance,preferred.distance);
-  return preferred
+  if(roadside){
+   const preferred=proof(roadside),originalRisk=exposure(baseline.points);
+   if(preferred.distance+2.8*exposure(preferred.points)<baseline.distance+2.8*originalRisk){
+    preferred.comparisonDistance=Math.min(baseline.distance,preferred.distance);
+    return preferred
+   }
+  }
  }
  const priorRisk=exposure(baseline.points);
- if(priorRisk<=Math.max(140,baseline.distance*.13))return baseline;
+ if(priorRisk<=Math.max(24,baseline.distance*.13))return baseline;
  // A crossing remains legal. Discourage walking along live vehicle lanes
  // without treating a missing sidewalk as a wall.
  weighted=true;
- const roadAware=search(span>9000?96:48,(x,y)=>roadway(x,y)*(span>9000?72:36));
- if(!roadAware||roadAware.distance+.75*exposure(roadAware.points)>=baseline.distance+.75*priorRisk)
+ const cell=span<=900?12:span<=1700?24:span>9000?96:48;
+ const roadAware=search(cell,(x,y)=>5*cell*walkCost(x,y));
+ if(!roadAware||roadAware.distance+5*exposure(roadAware.points)>=baseline.distance+5*priorRisk)
   return baseline;
  // Never call a weighted cost metres or exaggerate savings against a route
  // whose actual baseline geometry already has a shorter walk.
@@ -411,7 +594,7 @@ export function longWalkingConnection(from,to,{width,walkable,roadway=null,spend
 // Preserve a detour's forward rejoin point if a second live obstruction
 // interrupts it. Without the sticky target, the player can repeatedly walk
 // back toward an older bend instead of getting around the road body.
-export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,maxChunk=800,preserveWaypoints=false}){
+export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,preferPath=null,maxChunk=800,preserveWaypoints=false}){
  if(proof.pending){
   const {start,count,remaining,rejoin}=proof.pending;
   if(rejoin!=null){
@@ -436,7 +619,9 @@ export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,
  }
  function swept(i){
   const p=points[i];
-  return passable(...p)&&edgePassable(x,y,...p)?rejoin(i,[p]):null
+  if(!passable(...p)||!edgePassable(x,y,...p))return null;
+  const preferred=!preserveWaypoints&&preferPath?.([p]);
+  return rejoin(i,preferred||[p])
  }
  function around(i){
   const p=points[i];
@@ -445,13 +630,20 @@ export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,
   return path?.length&&edgePassable(...path.at(-1),...p)?rejoin(i,[...path,p]):null
  }
  if(proof.rejoinGoal!=null){
-  const i=proof.rejoinGoal,preferred=swept(i)??around(i);
+  const i=proof.rejoinGoal,preferred=swept(i)??(preserveWaypoints?null:around(i));
   if(preferred)return preferred;
+  if(preserveWaypoints)return null;
   // Do not turn back toward the blocked bend. Rejoin farther ahead if the
   // geometry permits it, or keep waiting at the actual position.
+  const ahead=[];
   for(let j=Math.min(points.length-1,i+4);j>i;j--){
-   if(gap(points[j])<=560){const forward=swept(j);if(forward)return forward}
+   if(gap(points[j])>560||!passable(...points[j]))continue;
+   const forward=swept(j);if(forward)return forward;
+   ahead.push(j);
   }
+  // The old bend can be occupied while a second vehicle cuts off the
+  // straight chord. Try a swept detour to the next clear forward bend.
+  if(ahead.length)return around(ahead[0]);
   return null
  }
  const path=[];let [u,v]=from,distance=0;
@@ -460,7 +652,11 @@ export function nextProvenWalkingChunk(proof,from,{edgePassable,passable,detour,
   if((path.length&&distance+d>maxChunk)||!edgePassable(u,v,a,b))break;
   path.push([a,b]);distance+=d;u=a;v=b
  }
- if(path.length){proof.pending={start:cursor,count:path.length,remaining:path};return path}
+ if(path.length){
+  const preferred=!preserveWaypoints&&preferPath?.(path);
+  if(preferred)return rejoin(cursor+path.length-1,preferred);
+  proof.pending={start:cursor,count:path.length,remaining:path};return path
+ }
  if(preserveWaypoints)return null; // Do not bypass an authored crossing's next waypoint.
  const candidates=[];
  for(let i=Math.min(points.length-1,cursor+8);i>=cursor;i--){

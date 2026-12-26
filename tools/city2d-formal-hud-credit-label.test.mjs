@@ -12,7 +12,7 @@ test('formal world HUD keeps the clock and companion, not local travel credits',
   const wallet={},book={credit:147},clock='18 时';
   runInNewContext(code,{world63OwnerPlay:mode==='owner',world63ReadOnly:mode==='read-only',friend,book,
    clockLabel:()=>clock,$:(el)=>{assert.equal(el,'wallet');return wallet}});
-  const credit=mode==='legacy'||mode==='fixture'?' · 147 券':'';
+  const credit=mode==='legacy'||mode==='fixture'?' · 147 联邦币':'';
   assert.equal(wallet.textContent,clock+credit+(friend?' · 同行玩家同行':''));
   assert.equal(book.credit,147);
  }

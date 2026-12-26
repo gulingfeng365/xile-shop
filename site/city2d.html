@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123f39"><title>银杏路 · 喜乐街区</title>
-<link rel="stylesheet" href="/city2d.css?v=r79"><script type="module" src="/city2d.js?v=r79"></script></head>
+<link rel="stylesheet" href="/city2d.css?v=r80"><script type="module" src="/city2d.js?v=r80"></script></head>
 <body><div class="frame">
 <header><div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="0" width="40" height="40" rx="14" fill="#15473e"/><path fill="#f7c35f" d="M21 29C20 22 8 23 5 16Q7 11 16 9L19 16L20 7Q30 6 35 14C33 21 23 21 22 29L24 34H22Z"/></svg><h1>银杏路</h1></div>
 <span class="local">喜乐街区 · 步行地图</span>
@@ -14,9 +14,9 @@
 <section class="world" aria-label="可步行地图">
 <canvas id="game" tabindex="0" aria-label="点街坊打招呼，点建筑步行到门口，方向键或 WASD 移动，E 互动。也可用下方地点按钮导航。"></canvas>
 <canvas id="eyeView" aria-label="第一人称街景，拖动画面转头，按 J 或点物品按钮使用" hidden></canvas>
-<button id="eyeToggle" type="button" aria-pressed="false" title="全屏切换第一人称">第一人称</button>
 <div id="stick" role="group" aria-label="触控摇杆，可用方向键代替"><i></i></div>
 <div id="thumb" role="group" aria-label="地图动作"><button id="run">跑步</button><button id="jump">跳跃</button><button id="everyday" title="自由动作（F）">动作</button><button id="quick" title="互动（E）">互动</button></div>
+<div id="streetActions" hidden><button type="button" id="streetBoard" hidden>上车</button></div>
 <output id="lever" hidden></output>
 <div hidden id="assist" aria-label="附近乘客求助">
 <button data-help="team">疏导乘客 · 5 体力</button><button data-help="aid">联系急救 · 5 体力</button>
@@ -24,28 +24,42 @@
 <button id="shiftAlert" hidden></button>
 <div id="walkingWith" hidden><span id="walkLabel"></span><button id="resumeWalk">停步</button><button id="walkingAction" hidden></button><button id="stopWatching" aria-label="结束跟随">×</button></div>
 <button hidden id="meet"></button>
+<div hidden id="wantedHud" aria-label="通缉星级"></div>
+<div hidden id="playerHitFlash" role="status"></div>
+<div hidden id="detentionBanner" role="alertdialog" aria-label="拘留状态"><strong data-detention-copy></strong><button type="button" data-detention-leave hidden>办理离所</button></div>
+<section hidden id="world63Condition" aria-label="当前角色状态">
+ <label hidden>生命 <meter data-vital="health" min="0" max="100" aria-label="生命值"></meter><span aria-hidden="true" data-vital-value></span><span hidden data-scene-injury role="status"></span></label>
+ <label hidden>护盾 <meter data-vital="shield" min="0" max="140" aria-label="护盾值（含防具）"></meter><span aria-hidden="true" data-vital-value></span></label>
+ <label hidden>防具耐久 <meter data-vital="protection" min="0" max="100" aria-label="防具耐久值"></meter><span aria-hidden="true" data-vital-value></span></label>
+</section>
 <output hidden id="breath"><span></span><meter min="0" max="100" aria-label="剩余耐力"></meter></output>
 <div id="tramPanel"  hidden><b id="tramNext"></b><output id="tramInfo"></output><progress id="tramProgress" aria-label="到下一站的进度" max="7560"></progress><div><button id="tramPower">牵引</button><button id="tramBrake">制动</button><button id="tramDoor" disabled>开门</button><button id="tramPause">返回车队</button></div></div>
 <div class="pin" id="pin">家门口</div><div id="zoom" role="group" aria-label="视野缩放"><button id="zoomOut" aria-label="缩小" title="缩小（−）">−</button><button id="zoomReset" aria-label="恢复默认大小" title="恢复默认大小（0）">100%</button><button id="zoomIn" aria-label="放大" title="放大（+）">+</button></div>
 <div id="orbit" role="group" aria-label="旋转视角，共十六档">
-<button id="facadeFade" aria-label="建筑淡出" aria-pressed="true" title="切换遮挡人物的建筑是否淡出">建筑淡出 <span>开</span></button>
+<button id="facadeFade" aria-label="建筑淡出" aria-pressed="true" title="切换遮挡人物的建筑是否淡出"><span class="facadeFadeWide">建筑淡出</span><span class="facadeFadeShort">淡出</span> <span>开</span></button>
 <button id="turnLeft" aria-label="向左旋转 22.5 度" title="向左转（Q）">↶</button>
 <button id="north" aria-label="视角回正" title="回正视角（X）">北 ↑</button>
 <button id="turnRight" aria-label="向右旋转 22.5 度" title="向右转（C）">↷</button>
 </div>
 <span id="wallet"></span><div id="tools">
-<button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="pocket" hidden>背包</button><button id="armoryOpen" hidden>装备</button>
-</div><button id="useItem" aria-label="使用手持物品" hidden><span>使用</span></button><div id="orderHud"><output id="orderStatus" hidden></output><output id="hitNotice" aria-live="polite" hidden></output><button id="surrender" hidden></button><button id="throwMode" aria-pressed="false" hidden>投掷模式</button></div><output id="carnival" hidden></output><div id="dashboard" hidden><output id="speedometer"></output><output id="vehiclePlate" aria-label="本车正式车牌" hidden></output><button id="reverse" aria-pressed="false" title="R">倒挡</button><button id="headlamp" title="L · 自动灯／近光灯／远光灯／关闭车灯" aria-label="车灯：自动灯，按下切换">自动灯</button><button id="rampAssist" aria-pressed="false" title="J · 下一处立交右转">匝道</button><button id="parkAssist" title="P">泊车</button><button id="operate" hidden title="F">作业</button><button id="horn" title="H">鸣笛</button></div><button id="bearing" hidden></button><button id="task" hidden></button>
+<button id="trip">远行</button><button id="mobility">交通</button><button id="vehicle">开车</button><button id="eyeToggle" type="button" aria-pressed="false" title="全屏切换第一人称">第一人称</button><button id="pocket" hidden>背包</button><button id="armoryOpen" hidden>装备</button>
+</div><button id="useItem" aria-label="使用手持物品" hidden><span>使用</span></button><button id="combatFire" type="button" hidden aria-label="射击"><i></i><span>射击</span><b data-ammo></b></button><button id="combatReload" type="button" hidden aria-label="装填子弹">装填</button><button id="combatAutoTarget" type="button" hidden aria-pressed="true" aria-label="自动索敌">自动索敌</button><div id="orderHud"><output id="orderStatus" hidden></output><output id="hitNotice" aria-live="polite" hidden></output><button id="surrender" hidden></button><button id="throwMode" aria-pressed="false" hidden>投掷模式</button></div><output id="carnival" hidden></output><div id="dashboard" hidden><output id="speedometer"></output><output id="vehiclePlate" aria-label="本车正式车牌" hidden></output><button id="reverse" aria-pressed="false" title="R">倒挡</button><button id="headlamp" title="L · 自动灯／近光灯／远光灯／关闭车灯" aria-label="车灯：自动灯，按下切换">自动灯</button><button id="rampAssist" aria-pressed="false" title="J · 下一处立交右转">匝道</button><button id="parkAssist" title="P">泊车</button><button id="operate" hidden title="F">作业</button><button id="horn" title="H">鸣笛</button></div><button id="bearing" hidden></button><button id="task" hidden></button>
 </section>
 <dialog id="streetPhoneDialog" aria-label="随身手机"><form method="dialog"><button aria-label="关闭手机">×</button></form><iframe id="streetPhoneFrame" title="随身手机"></iframe></dialog>
-<dialog id="armory" aria-label="装备">
-<h2>装备</h2>
+<dialog id="armory" aria-label="背包">
+<div class="armoryHead"><h2>背包</h2><form method="dialog"><button type="submit" aria-label="关闭背包">×</button></form></div>
 <nav id="kitNav" aria-label="装备分区"><button type="button" data-jump="kitTools">随身用品</button><button type="button" data-jump="kitLoans">领用与拾获</button><button type="button" data-jump="kitOther">其他装备</button><form method="dialog"><button aria-label="关闭装备面板">×</button></form></nav>
+<nav id="kitCategoryTabs" aria-label="已拥有分类"><button type="button" data-kit-tab="weapon" aria-pressed="true">武器</button><button type="button" data-kit-tab="armor" aria-pressed="false">防具与徽章</button><button type="button" data-kit-tab="ammo" aria-pressed="false">弹药</button><button type="button" data-kit-tab="vehicle" aria-pressed="false">载具</button><button type="button" data-kit-tab="pocket" aria-pressed="false">随身物品</button></nav>
+<section id="equippedBar" aria-label="当前装备"><h3>当前装备</h3><div id="equippedSlots"></div></section>
+<p id="armorySummary"></p><output id="armoryResult" aria-live="polite"></output>
+<nav id="armoryTabs" aria-label="装备分页"><button type="button" data-armory-tab="owned" aria-pressed="true">我的装备</button><button type="button" data-armory-tab="catalog" aria-pressed="false">军械库</button></nav>
+<div id="ownedGear" aria-label="我的装备"></div>
+<div id="armoryFilters" role="group" aria-label="枪支分类" hidden><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">制式</button><button type="button" aria-pressed="false">土制</button></div>
+<div id="combatCatalog" aria-label="作战装备目录" hidden></div>
 <div id="kitTools"><p id="kitNow" role="status"></p><div id="kitGrid"></div></div>
 <section id="kitLoans"><h3>领用与拾获</h3><div></div></section>
-<h3 id="kitOther">其他装备</h3><p id="armorySummary"></p><output id="armoryResult" aria-live="polite"></output>
-<div id="armoryFilters" role="group" aria-label="枪支分类"><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">制式</button><button type="button" aria-pressed="false">土制</button></div>
-<div id="armorySupply"></div><div id="armoryControls"></div><details id="armoryMarket"><summary>街坊交易</summary><div id="armoryTrade"></div></details><ul id="armoryCases" aria-label="违法记录"></ul></dialog>
+<h3 id="kitOther">其他装备</h3>
+<div id="armorySupply"></div><div id="armoryControls" hidden></div><details id="armoryMarket"><summary>街坊交易</summary><div id="armoryTrade"></div></details><ul id="armoryCases" aria-label="违法记录"></ul></dialog>
 <dialog id="inventory" aria-label="随身物品"><form method="dialog"><button aria-label="关闭背包">×</button></form>
 <h2>随身物品</h2><p>装备后按 J，或用屏幕右侧的操作盘。</p><section></section></dialog>
 <dialog id="photo" aria-label="留影"><form method="dialog"><button aria-label="关闭照片">×</button></form><h2>银杏路留影</h2><img alt="刚拍下的街景"><a download="银杏路.png">保存照片</a></dialog>

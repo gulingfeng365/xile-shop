@@ -2,6 +2,8 @@ import {catalog} from '../../site/city2d-catalog.js';
 import {permitted,fleet,jobs,fleetPlate,parseFleetPlate,quoteCar,usedValue,secondHand} from '../../site/city2d-fleet.js';
 import {resident,towns} from '../../site/city2d-jobs.js';
 import {access} from './weather.mjs';
+import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
+import {wetVehicle} from './world63-vehicle-water.mjs';
 const available=f=>f.open&&!f.sealed;
 export const fleetActions=['sellCar','buyUsed','returnCar','rentCar','insureCar','registerCar','serviceCar','acceptRide','claimRide','abandonRide'];
 // Public commissions are budgeted per city, category and shift. The vehicle
@@ -104,7 +106,13 @@ function nextPlate(s,city,d,check){
  check(plate,'上牌号段已满，暂不能办理');
  return {plate,number:count+1}
 }
-export function fleetAct(s,p,a,check,log){
+
+function uniqueInstance(s,id,except,check){
+ check(vehicleInstanceId(id),'车辆实例编号须核验');
+ for(const item of savedPlateRows(s))if(item!==except)check(item.vehicleInstanceId!==id,'车辆实例编号重复，暂不办理');
+ return id;
+}
+export function fleetAct(s,p,a,check,log,issueInstances=false,spot=null){
  const {caravan:car,ride}=p;
  const authorize=model=>check(permitted(model,p,s.firms[p.firm]),'当前身份无权购买、租借或运营该特种车辆');
  if(a.type==='buyUsed'){
@@ -119,6 +127,7 @@ export function fleetAct(s,p,a,check,log){
   check(!title.plate||existing?.city===a.city&&!hasPlate(s,title.plate,title),'此车原牌须核验，暂不能过户');
   // Historical used lots did not save plates. The first successful transfer
   // after the fix issues one new plate only for those unnumbered titles.
+  if(Object.hasOwn(title,'vehicleInstanceId'))uniqueInstance(s,title.vehicleInstanceId,title,check);
   const replacement=existing?null:nextPlate(s,a.city,d,check);
   d.preowned.splice(index,1);
   d.dealer+=q.asking;s.treasury+=q.transfer+q.insurance;
@@ -138,8 +147,11 @@ export function fleetAct(s,p,a,check,log){
   const renting=a.type==='rentCar',charge=renting?invoice.daily:invoice.total;
   check(available(f)&&a.price===charge,'报价已更新或车行暂停营业');
   const fresh=nextPlate(s,a.city,d,check);
+  // Never derive a physical vehicle ID from a plate, an account, an old
+  // save or client input. Issuance commits in the existing purchase CAS.
+  const instance=issueInstances===true?uniqueInstance(s,crypto.randomUUID(),null,check):null;
   d.licenses=fresh.number;
-  p.caravan={city:a.city,plate:fresh.plate,model:a.model,
+  p.caravan={city:a.city,plate:fresh.plate,model:a.model,...(instance?{vehicleInstanceId:instance}:{}),
    deliveries:0,condition:100,income:0,purchased:s.now,invoice,
    ...(renting?{rentedUntil:s.now+86400000}:{insuredUntil:s.now+365*86400000})};
   if(renting)f.cash+=charge;
@@ -151,6 +163,10 @@ export function fleetAct(s,p,a,check,log){
   return [-charge,model[0]+(renting?' 日租成功 · ':' 购车上牌成功 · ')+p.caravan.plate]
  }
  check(car,'请先购车或租车');
+ if(['returnCar','sellCar','serviceCar','acceptRide'].includes(a.type)&&wetVehicle(car)){
+  const w=car.waterIncident;
+  check(['returnCar','serviceCar'].includes(a.type)&&Number.isSafeInteger(w.depotRecoveredAt)&&w.recoveryDepot&&w.pose&&spot?.room==='street'&&!spot.vehicle&&Math.hypot(spot.x-w.pose.x,spot.y-w.pose.y)<=120,'车辆未真实回库或本人尚未到接收车位，不能办理退租、保养、营运或转让');
+ }
  const rental=!!car.rentedUntil;
  if(a.type==='returnCar'){
   check(rental&&!ride&&car.plate===a.plate,'请先结清本车订单');
@@ -164,12 +180,14 @@ export function fleetAct(s,p,a,check,log){
    check(d.dealer>=price,'车行资金不足');
    const parsed=parseFleetPlate(car.plate);
    check(!parsed||parsed.city===car.city&&!hasPlate(s,car.plate,car),'此车原牌须核验，暂不能转让');
+   if(Object.hasOwn(car,'vehicleInstanceId'))uniqueInstance(s,car.vehicleInstanceId,car,check);
    d.dealer-=price;
    // A local lot retains the last twelve vehicles. No previous actor,
    // account, plate, earnings or order details are published.
    d.nextListing=(d.nextListing||0)+1;
    (d.preowned??=[]).unshift({listing:d.nextListing,model:car.model,condition:car.condition,
     insuredUntil:car.insuredUntil,purchased:car.purchased,invoice:car.invoice,basis:car.basis,
+    ...(Object.hasOwn(car,'vehicleInstanceId')?{vehicleInstanceId:car.vehicleInstanceId}:{}),
     ...(parsed?{plate:car.plate}:{legacyPlateUnknown:true}),
     priorTrips:(car.priorTrips||0)+car.deliveries,deliveries:0});
    if(d.preowned.length>12)d.preowned.pop()
@@ -189,6 +207,7 @@ export function fleetAct(s,p,a,check,log){
   const price=quoteCar(car.model).service;
   check(a.plate===car.plate&&price===a.price,'保养报价已更新');
   workshop.stock--;workshop.cash+=price;car.condition=100;
+  if(wetVehicle(car)&&car.waterIncident.depotRecoveredAt!=null){const w=car.waterIncident;car.waterIncident={...w,stage:'cleared',dispatch:null,repairedAt:s.now,recoveryDeparturePending:true,revision:w.revision+1}}
   return [-price,'车辆保养完成']
  }
  if(a.type==='acceptRide'){

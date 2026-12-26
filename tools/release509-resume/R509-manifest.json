@@ -1,0 +1,18 @@
+{
+  "source": "d65f0c29be4004f05bea6b2f1a1a9140402d807133047eb8c146be4af3aaf5b4",
+  "target": "4b946728a8adc9035451e51a4937be275ad046069aafd7b13ca63ec7ffe087ce",
+  "changed": [
+    {
+      "name": "/city2d.js",
+      "old": "7580c114a734d3696b1ef46b73f12d0cffc1e83853168cb577c2be3e2d7bf4ce",
+      "new": "08366215e4c166c71b0a41f30709f985fbd3dae805b130c180675036cba94de9"
+    },
+    {
+      "name": "/open-world.html",
+      "old": "0aae076c7dea6278f34bd56e15b158b7d1a37ffd63b0d78fbd1ef1bfd754b99d",
+      "new": "b07a1080a73aa63be6dfab8de8d3449df62f14db794701803db130538146b678"
+    }
+  ],
+  "unchanged": 185,
+  "suffix": "-resume509-08366215e4c1"
+}

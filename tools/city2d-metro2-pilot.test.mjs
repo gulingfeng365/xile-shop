@@ -8,6 +8,7 @@ import {lines,stops,officialFirstGatedRun} from '../site/city2d-transit.js';
 import {coreX,coreY} from '../site/city2d-grid.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
+import {pedestrianRoadPlace} from '../site/city2d-streets.js';
 import {blocker} from '../site/city2d-geometry.js';
 
 assert.equal(process.env.CITY_NATIONAL,'1');
@@ -41,6 +42,13 @@ test('physical 银杏路 and 市政厅 entrances/platforms are reachable on actu
  assert.equal(cityTile.subway.name,city);
  const p=cityTile.stops['metro-'+cityTile.key];
  assert.ok(p&&!blocker('street',p[0],p[1],w,true));
+ // Include the full NPC exit walk, not just the point behind the sign.
+ for(let dx=-30;dx<=48;dx+=2)for(const dy of [0,10]){
+  assert.equal(pedestrianRoadPlace(cityTile,p[0]+dx,p[1]+dy),null);
+  assert.equal(blocker('street',p[0]+dx,p[1]+dy,w,true),undefined);
+ }
+ const police=cityTile.stops['district-0-1'];
+ assert.ok(Math.hypot(p[0]-police[0],p[1]-police[1])>58);
  for(const id of [0,cityTile.key])assert.equal(blocker('metro-'+id+':1',metro2Gate.x,metro2Gate.y,w,true),undefined);
 });
 test('authenticated platform boarding, relogin persistence, and precise arrival without bank debit',async()=>{

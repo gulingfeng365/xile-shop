@@ -48,8 +48,37 @@ export const licences=[
 ];
 export const orderCost=48,openingCapital=120;
 
+export function shopStaffingReviewLines(review){
+ if(review?.source!=='owner-recorded-enterprise-books-v1'||review.readOnly!==true)return [];
+ const lines=['用工与工资预算（只读建议）'];
+ if(review.status!=='recorded-closed-period'){
+  const missing=review.status==='no-recorded-closed-period';
+  lines.push(missing?'尚无已记录关账；不能把未观测成交当成0笔。':'现有登记或账页无法核实，暂不判断可补员。');
+  lines.push('需求、岗位、现员及批准工资预算仍未核实。');
+  return lines;
+ }
+ lines.push('已关账班次 '+review.observedWindow+'：已记收入 '+review.revenue+' · 工资过账 '+review.recordedWages+
+  ' · 其他成本 '+review.otherCosts+' · 净盈亏 '+review.recordedNetProfit+' 联邦币');
+ lines.push(review.recordedSales==null?'该班成交笔数未单独记录，不能使用累计销量替代。':
+  '该班已记成交 '+review.recordedSales+' 笔。');
+ lines.push('未满足需求未记录，不能认定没有需求。');
+ if(review.coverage==='legacy-postings-only')lines.push('旧账仅覆盖已记录部分，不能据此确认完整盈利或补员能力。');
+ if(review.roleReference){
+  const job=review.roleReference;
+  lines.push('参考岗位：'+job.title+' · '+job.wagePerShift+' 联邦币/完整班次（不是本企业已批准工资）。');
+ }
+ if(Number.isSafeInteger(review.profitReferenceShifts))
+  lines.push('本期已记正净利理论折合 '+review.profitReferenceShifts+' 个参考工班；非可用预算、非招聘名额。');
+ lines.push(review.recommendation==='review-loss-before-adding-staff'?'建议：先复核亏损和成本，再评估新增岗位。':
+  review.recommendation==='review-with-no-recorded-surplus'?'建议：暂未见可用于测算的经营结余，先核实成本与预算。':
+  '建议：可评估补员需要，但先核实岗位与预算。');
+ lines.push('岗位上限、现员和批准工资预算未核实；暂无确定招聘人数，不自动招聘或裁员。');
+ return lines;
+}
+
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
+ let staffingExpanded=false;
  function show(data,notice=''){
   if(!data)return;
   const shop=data.enterprises?.[id];
@@ -73,14 +102,32 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
+    const books=shop.pnl;
+    if(books)text.push('损益 收入 '+books.revenue+' − 工资 '+books.wages+' − 成本 '+books.costs+' = 净利 '+books.netProfit+' 元');
+    const review=shopStaffingReviewLines(shop.staffingReview);
+    if(review.length){
+     if(staffingExpanded)text.push(...review);
+     actions.append(button(staffingExpanded?'收起用工建议':'查看用工建议（只读）',()=>{
+      staffingExpanded=!staffingExpanded;show(data,notice)
+     }))
+    }
+    if(Number.isFinite(shop.complaintIndex))text.push('公众投诉指数 '+shop.complaintIndex+(shop.protest?.triggered?' · 总部外出现'+shop.protest.tierName:''));
+    if(shop.pendingPrice)text.push('待审批报价 '+shop.pendingPrice.price+' 元');
+    if(shop.priceHistory?.length)text.push('价格档案 '+shop.priceHistory.length+' 条，现行 '+shop.price+' 元');
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
     const d=shop.delivery;
     if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/50000))+' 秒后到货');
     else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 元','order');
     add(shop.open?'暂停营业':'开始营业',shop.open?'close':'open');
-    if(shop.price>licence.price-8)add('降价至 '+(shop.price-2)+' 元','price',shop.price-2);
-    if(shop.price<licence.price+8)add('提价至 '+(shop.price+2)+' 元','price',shop.price+2);
+    if(shop.pendingPrice){
+     add('审批调价至 '+shop.pendingPrice.price+' 元','approvePrice');
+     add('撤回调价提案','rejectPrice')
+    }else{
+     if(shop.price>1)add('提案降价至 '+(shop.price-2)+' 元','proposePrice',shop.price-2);
+     if(shop.price<200)add('提案提价至 '+(shop.price+2)+' 元','proposePrice',shop.price+2)
+    }
+    add('发放工资 12 元','payWages');
     add('追加 60 元','deposit');
     if(shop.cash>=orderCost+30)add('取回 30 元','withdraw');
     text.push(...shop.journal.slice(0,3))

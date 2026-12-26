@@ -38,6 +38,12 @@ export function equipment(p,s,paint,shade,light,motion,bed){
   }
   disc(end>0?X:x,v,H,r,k,1)
  }
+ if(kit==='cannon'){
+  box(-10,16,w-6,h,11,shade,light);
+  tube(12,l+22,0,h+8,3.4,steel,dark);
+  if(s.id==='v-pl01')box(-l+8,l-10,w-4,h+12,3,paint,light);
+  return;
+ }
  const x=-l+3,X=a-2,L=X-x,C=(x+X)/2,H=h+5;
  const strip=(k,v,height=3)=>line([x,side*(w+.3),v],[l-4,side*(w+.3),v],k,height);
  const medical=s.group===11;

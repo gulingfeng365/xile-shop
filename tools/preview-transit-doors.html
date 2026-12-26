@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><title>公共交通车门预览</title>
+<style>
+ body{margin:0;background:#e7d7b4;font:14px/1.4 sans-serif;color:#17332e}
+ h1{margin:12px 16px 4px;font-size:18px}
+ p{margin:0 16px 12px}
+ .grid{display:grid;grid-template-columns:repeat(2,minmax(280px,1fr));gap:12px;padding:0 16px 16px}
+ figure{margin:0;background:#f7f1de;border:1px solid #cbb98a;border-radius:10px;padding:8px}
+ canvas{width:100%;height:180px;background:#d7c49a;border-radius:8px}
+ figcaption{margin-top:6px}
+</style>
+</head>
+<body>
+<h1>公共交通车门隔离预览</h1>
+<p>公交/大巴只画车身右侧门；电车、地铁、城际、高铁两侧都有门。</p>
+<div class="grid" id="grid"></div>
+<script type="module">
+import {transitVehicle,tramSet,streetBusAccess} from '../site/city2d-vehicles.js';
+import {drawTraffic} from '../site/city2d-traffic.js';
+const shots=[
+ ['公交行驶 · 右侧闭门', (c)=>{c.orbit=0;drawTraffic(c,[{bus:true,stopped:false,x:0,y:0,angle:0,color:'#317865'}],0)}],
+ ['公交停靠 · 右侧开门', (c)=>{
+   c.orbit=0;
+   const bus={bus:true,stopped:true,atStop:'银杏路',x:0,y:0,angle:0,doorX:36,doorY:30,footX:36,footY:42,color:'#317865',route:'silver-bus:01'};
+   if(!streetBusAccess(bus))throw Error('right door missing');
+   drawTraffic(c,[bus],0);
+ }],
+ ['大巴 · 右侧门', (c)=>{c.orbit=0;transitVehicle(c,0,8,0,'大巴','#9c642e',0)}],
+ ['有轨电车 · 双侧门', (c)=>{c.orbit=0;tramSet(c,0,10,1,'#b8523e',0,0)}],
+ ['地铁 · 双侧门', (c)=>{c.orbit=0;transitVehicle(c,0,8,0,'地铁','#ba5341',0,{doors:0})}],
+ ['城际/普铁 · 双侧门', (c)=>{c.orbit=0;transitVehicle(c,0,8,0,'城际','#336988',0,{doors:0})}],
+ ['高铁车厢 · 双侧门', (c)=>{c.orbit=0;transitVehicle(c,0,10,0,'高铁','#326299',0,{coach:true})}],
+ ['高铁反向视角 · 另一侧仍有门', (c)=>{c.orbit=Math.PI;transitVehicle(c,0,10,0,'高铁','#326299',0,{coach:true})}],
+ ['地铁反向视角 · 另一侧仍有门', (c)=>{c.orbit=Math.PI;transitVehicle(c,0,8,0,'地铁','#ba5341',0,{doors:0})}],
+ ['公交左侧视角 · 左舷无乘客门', (c)=>{c.orbit=Math.PI;drawTraffic(c,[{bus:true,stopped:false,x:0,y:0,angle:0,color:'#317865'}],0)}]
+];
+const grid=document.getElementById('grid');
+for(const [title,paint] of shots){
+ const fig=document.createElement('figure');
+ const canvas=document.createElement('canvas');
+ canvas.width=640;canvas.height=280;
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(2,0,0,2,320,150);
+ paint(ctx);
+ const cap=document.createElement('figcaption');cap.textContent=title;
+ fig.append(canvas,cap);grid.append(fig);
+}
+document.body.dataset.ready='1';
+</script>
+</body></html>

@@ -120,7 +120,7 @@ export function registryPanel(parent,city,data,join,selectFirm){
   const row=byCity[city].find(r=>r.id===active.district&&r.sector===active.sector);
   const {units,slots,workers}=scaleOf(row,data.labour);
   const mask=active.sector===1||active.sector===2;
-  add(results,'p',units+' 家单位 · '+workers+' 名在岗 · '+(slots-workers)+' 个空缺'+(mask?' · 公职请在下方对应部门报名':''));
+  add(results,'p',units+' 家模型单位 · '+workers+' 人模型就业 · '+(slots-workers)+' 个模型空缺'+(mask?' · 公职请在下方对应部门报名':''));
   if(active.start>=units)active.start=0;
   const page=add(results,'input');page.type='number';page.min='1';page.max=String(Math.ceil(units/6));
   page.value=String(active.start/6+1);page.ariaLabel='招聘页码';
@@ -133,13 +133,13 @@ export function registryPanel(parent,city,data,join,selectFirm){
   for(let n=active.start;n<Math.min(units,active.start+6);n++){
    const unit=establishment(row.key,n,data.labour);
    const line=add(results,'article'),i=data.firms.findIndex(f=>f.registry===unit.id);
-   add(line,'strong',unit.name);add(line,'p',unit.ownership+' · '+unit.form+' · '+unit.staff+' 人在岗 · 编制 '+unit.slots+' 人');
+   add(line,'strong',unit.name);add(line,'p',unit.ownership+' · '+unit.form+' · '+unit.staff+' 人模型就业 · 模型岗位 '+unit.slots+' 个');
    if(i>=0)add(line,'button','查看单位').onclick=()=>selectFirm(i);
    else if(!mask&&unit.staff<unit.slots&&unit.slots>=5){
     const role=jobAt(unit,0);
     const b=add(line,'button',(unit.sector===0?'公务员招考 · ':'应聘')+role.title+' · '+role.pay+' 元 / 班');
     b.onclick=async()=>{b.disabled=true;try{await join(row.key,n)}finally{b.disabled=false}}
-   }else if(!mask)add(line,'small',unit.slots<5?'小微单位，暂未设完整班组':'本期满员')
+   }else if(!mask)add(line,'small',unit.slots<5?'小微单位，暂未设完整班组':'模型显示满额')
   }
  }
  region.onchange=sector.onchange=()=>{Object.assign(active,{district:region.value,sector:+sector.value,start:0});render()};

@@ -42,3 +42,36 @@ test('a clock-only action or foreground reply cannot switch from the game calend
  scene.observe({worldMs:raw,paused:true},null,102100);
  assert.ok(Math.abs(scene.preciseHour(102100)-(12*60+14)/60)<1e-8);
 });
+
+const dual=(rate,worldMs,motionMs,revision)=>({
+ protocol:'world63-dual-phase-v1',paused:rate===0,rate,worldMs,motionMs,revision
+});
+test('foreground after an unseen pause, resume or rate change uses the same authoritative daylight as a reload',()=>{
+ const base=500000,initial=dual(50,base,10000,1),awakeAt=180000;
+ const firstCalendar=local('1995-01-01T05:59:00.000+08:00');
+ // All serverside transitions happen during one hidden interval. The new
+ // official sample is monotonic but earlier than extrapolating 180s at 50x.
+ for(const next of [dual(0,base+5000,10100,2),dual(1.5,base+10000,13000,2),
+                    dual(50,base+12000,10240,3)]){
+  const tab=createWorldSceneClock(),reload=createWorldSceneClock();
+  assert.ok(tab.observe(initial,firstCalendar,0));
+  const at=new Date(firstCalendar.displayInstantMs+next.worldMs-base+28800000);
+  const nextCalendar=local(at.toISOString().slice(0,-1)+'+08:00');
+  // A foreground reply can legitimately omit the optional calendar.
+  assert.ok(tab.observe(next,null,awakeAt));assert.ok(reload.observe(next,nextCalendar,0));
+  for(const elapsed of [0,2000,10000]){
+   const expected=next.worldMs+elapsed*next.rate;
+   assert.equal(tab.worldMs(awakeAt+elapsed),expected);
+   assert.equal(tab.preciseHour(awakeAt+elapsed),reload.preciseHour(elapsed));
+  }
+  assert.equal(tab.observe(initial,firstCalendar,awakeAt+11000),false);
+ }
+});
+test('ordinary delayed samples in the same running revision keep the monotonic display floor',()=>{
+ const clock=createWorldSceneClock();
+ clock.observe(dual(1.5,500000,10000,1),null,0);
+ const projected=clock.worldMs(2000);
+ assert.ok(clock.observe(dual(1.5,502850,11900,1),null,2000));
+ assert.equal(clock.worldMs(2000),projected);
+ assert.equal(clock.worldMs(2200),503150);
+});

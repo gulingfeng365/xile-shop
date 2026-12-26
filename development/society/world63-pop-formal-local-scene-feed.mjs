@@ -1,0 +1,257 @@
+// Authorized, read-only visual scene feed. No player movement, occupancy,
+// hiring, purchase or role authority is derived from presence. The request
+// has no coordinate/identity/district selector; only authenticated own
+// recent server presence is a short-lived viewport hint.
+import {region,simulate,width,height,offset,originY,column,row} from '../../site/city2d-region.js';
+import {expand} from '../../site/city2d-roam.js';
+import {across,deep,north} from '../../site/city2d-grid.js';
+import {blocker} from '../../site/city2d-geometry.js';
+import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
+import {footGait} from '../../site/city2d-journey-guide.js';
+import {playerProfile} from '../../site/city2d-avatar.js';
+import {inCustody} from '../../site/city2d-law.js';
+import {populationIndexInfo} from './world63-pop-generated-index.mjs';
+import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,formalLocalSceneTileOrigin,readFixedFormalModelOrigin} from './world63-pop-formal-local-scene.mjs';
+import {world63VisualReturnScope} from './world63-visual-return.mjs';
+
+const api='/api/world/world63/society',feed='formal-local-scene';
+const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+const reply=(body,status=200,more={})=>Response.json(body,{status,headers:{...headers,...more}});
+const absent=reason=>reply({ok:true,available:false,reason,source:'formal-npc-visual-viewport-v1',entities:[],modelPlans:[],writes:0});
+const unavailable=()=>reply({ok:false,error:'登记居民场景暂不可用。'},503);
+const S=x=>typeof x==='string'&&x.length>0&&x.length<=128&&x.trim()===x,N=n=>Number.isSafeInteger(n)&&n>=0;
+const parse=x=>{try{return JSON.parse(x)}catch{return null}};
+const epochSQL=`SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1`;
+const cityForDistrict=new Map(populationIndexInfo().districts.map(p=>[p.district,p.city]));
+const sceneTopologySQL=`json_type(w.body,'$.works') worksType,json_extract(w.body,'$.works') works,
+ json_type(w.body,'$.development') developmentType,json_extract(w.body,'$.development') development,
+ (SELECT json_group_array(json_object('firm',CAST(f.entity_id AS INTEGER),'city',json_extract(f.body,'$.city'),'sector',json_extract(f.body,'$.sector'),
+  'name',json_extract(f.body,'$.name'),'form',json_extract(f.body,'$.form'),'open',json_extract(f.body,'$.open'),'sealed',json_extract(f.body,'$.sealed'),
+  'sites',json(json_extract(f.body,'$.sites')))) FROM society_entities f WHERE f.kind='firms' AND json_type(f.body,'$.sites')='array' AND json_array_length(f.body,'$.sites')>0) fronts`;
+const viewportSQL=`SELECT u.id uid,p.room,p.x,p.y,p.vehicle,p.seen,
+ json_extract(e.body,'$.cid') cid,json_type(e.body,'$.cid') cidType,
+ json_extract(e.body,'$.generation') generation,json_type(e.body,'$.generation') generationType,
+ json_extract(e.body,'$.avatar') avatar,json_extract(o.detail,'$.avatar') seenAvatar,
+ json_extract(o.detail,'$.onlineSince') onlineSince,
+ json_extract(e.body,'$.armory.case') legal,json_extract(e.body,'$.incident.stage') incidentStage,
+ json_extract(e.body,'$.lifeStatus') lifeStatus,json_extract(e.body,'$.deceased') deceased,json_extract(e.body,'$.suspended') suspended,
+ w.version,json_extract(w.body,'$.now') processedMs,epoch.request_id epochId,epoch.world_ms epochAt,
+ ${sceneTopologySQL},
+ COALESCE(json_extract(w.body,'$.worldEventRelay.archivedThrough'),0) archiveCutoff,
+ (SELECT max(json_extract(value,'$.worldMs')) FROM json_each(w.body,'$.worldEventRelay.events')
+  WHERE json_extract(value,'$.actor')=u.id AND json_extract(value,'$.kind')='life.succeeded' AND json_extract(value,'$.data.generation')=json_extract(e.body,'$.generation')) lifeAt
+ FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id
+ JOIN society_presence p ON p.actor=u.id JOIN society_outfits o ON o.actor=u.id
+ CROSS JOIN society_world w CROSS JOIN (${epochSQL}) epoch
+ WHERE u.id=? AND w.singleton=1 AND json_extract(w.body,'$.format')=2`;
+const recheckSQL=`SELECT p.seen,p.room,p.x,p.y,p.vehicle,json_extract(e.body,'$.cid') cid,json_extract(e.body,'$.generation') generation,
+ json_extract(e.body,'$.deceased') deceased,json_extract(e.body,'$.incident.stage') incidentStage,json_extract(e.body,'$.lifeStatus') lifeStatus,json_extract(e.body,'$.suspended') suspended,json_extract(e.body,'$.armory.case') legal,
+ w.version,epoch.request_id epochId,epoch.world_ms epochAt FROM society_presence p JOIN society_entities e ON e.kind='people' AND e.entity_id=p.actor
+ JOIN users u ON u.id=p.actor CROSS JOIN society_world w CROSS JOIN (${epochSQL}) epoch WHERE p.actor=? AND w.singleton=1 AND json_extract(w.body,'$.format')=2`;
+function fresh(row,now){return row&&row.room==='street'&&row.vehicle===0&&Number.isSafeInteger(row.x)&&row.x>=0&&row.x<width*across&&Number.isSafeInteger(row.y)&&row.y>=-north*height&&row.y<deep*height-offset&&N(row.seen)&&row.seen>0&&row.seen<=now+1000&&now-row.seen<=8000&&row.deceased!==1&&row.incidentStage!=='dead'&&row.lifeStatus!=='deceased'}
+function actorReady(row,user,authority,now){
+ if(!fresh(row,now)||row.uid!==user||row.cidType!=='text'||!S(row.cid)||row.generationType!=='integer'||!N(row.generation)||row.generation<1||row.suspended||inCustody(parse(row.legal))||row.version!==authority.world.version||row.processedMs!==authority.world.processedMs||!S(row.epochId)||!N(row.epochAt)||authority.clock.worldMs<row.epochAt||!N(row.onlineSince)||row.onlineSince<row.epochAt||row.onlineSince>authority.clock.worldMs)return false;
+ const seen=parse(row.seenAvatar);if(!seen)return false;
+ // Stored visual avatar is itself generated by the presence server, not a
+ // client authentication claim. Do not carry a stale sample across a life
+ // transition; current CID/generation are always read from the actual actor.
+ const avatar=parse(row.avatar),expected=playerProfile(user,avatar,row.generation,authority.clock.worldMs);
+ if(JSON.stringify(seen)!==JSON.stringify(expected))return false;
+ return true;
+}
+async function lifeViewportValid(db,row,user){
+ if(row.generation===1)return true;
+ // For inherited lives, require the latest confirmed generation receipt
+ // before the current presence interval. No guessed inheritance time.
+ let lifeAt=row.lifeAt;
+ if(!N(lifeAt)&&N(row.archiveCutoff)&&row.archiveCutoff>0){
+  const r=await db.prepare(`SELECT json_extract(body,'$.worldMs') lifeAt FROM freedom_event_archive WHERE actor=? AND sequence<=?
+   AND json_extract(body,'$.kind')='life.succeeded' AND json_extract(body,'$.data.generation')=? ORDER BY sequence DESC LIMIT 1`).bind(user,row.archiveCutoff,row.generation).first();
+  lifeAt=r?.lifeAt;
+ }
+ return N(lifeAt)&&lifeAt<=row.onlineSince;
+}
+let mapCache;
+async function sceneMap(row){
+ if(![null,'object','array'].includes(row.worksType)||![null,'object'].includes(row.developmentType))return null;
+ const works=row.works?parse(row.works):{},development=row.development?parse(row.development):{},fronts=parse(row.fronts);
+ if(row.works&&!works||row.development&&!development||!Array.isArray(fronts)||fronts.length>1200)return null;
+ // Only public geometry fields; a second cache can never cross an epoch.
+ const raw=JSON.stringify([row.epochId,row.epochAt,works,development,fronts]);
+ if(raw.length>800000)return null;
+ if(mapCache?.raw===raw)return mapCache;
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('');
+ const topologyRevision=parseInt(digest.slice(0,12),16),map=expand(region(simulate(0)),0,()=>{});
+ map.syncWorks(works);map.syncSites(development);
+ if(fronts.length){
+  const max=Math.max(...fronts.map(f=>f.firm));if(!N(max)||max>5000)return null;
+  const list=Array.from({length:max+1},()=>({sites:[]}));
+  for(const f of fronts){
+   if(!N(f.firm)||!N(f.city)||f.city>=63||!S(f.name)||!Array.isArray(f.sites)||f.sites.length>200||f.sites.some(i=>!N(i)||i>50000))return null;
+   list[f.firm]={...f,sites:f.sites}
+  }map.syncFronts(list);
+ }
+ return mapCache={raw,digest,topologyRevision,map};
+}
+function viewport(map,position){
+ const i=column(position.x),j=row(position.y),tiles=[];
+ for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+  const tile=map.at((i+u)*width+width/2,originY(j+v)+220);
+  if(tile&&!tiles.some(t=>t.key===tile.key))tiles.push(tile)
+ }
+ return tiles;
+}
+// Internal server-only motion/spawn candidate adapter. The symbol and actual
+// context are not serialized by any HTTP endpoint. A genuine motion owner
+// MUST supply independently verified position receipts; ordinary presence
+// is not read here and never establishes an actual player/NPC location.
+export const formalMotionContextAuthority=Symbol('formal local-scene motion owner');
+const activeMotionContexts=new WeakMap();
+const motionContextSQL=`SELECT u.id uid,
+ json_extract(e.body,'$.cid') cid,json_type(e.body,'$.cid') cidType,
+ json_extract(e.body,'$.generation') generation,json_type(e.body,'$.generation') generationType,
+ json_extract(e.body,'$.armory.case') legal,json_extract(e.body,'$.incident.stage') incidentStage,
+ json_extract(e.body,'$.lifeStatus') lifeStatus,json_extract(e.body,'$.deceased') deceased,json_extract(e.body,'$.suspended') suspended,
+ w.version,json_extract(w.body,'$.now') processedMs,epoch.request_id epochId,epoch.world_ms epochAt,
+ ${sceneTopologySQL}
+ FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id
+ CROSS JOIN society_world w CROSS JOIN (${epochSQL}) epoch WHERE u.id=? AND w.singleton=1 AND json_extract(w.body,'$.format')=2`;
+const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+const sha=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),b=>b.toString(16).padStart(2,'0')).join('');
+async function canonicalMapHash(mapped){
+ const [epochId,epochAt,works,development,fronts]=JSON.parse(mapped.raw);
+ return sha(JSON.stringify(stable(['formal-motion-topology-v1',epochId,epochAt,works,development,[...fronts].sort((a,b)=>a.firm-b.firm)])))
+}
+function motionActorReady(row,user,snapshot){
+ return !!row&&row.uid===user&&row.cidType==='text'&&S(row.cid)&&row.generationType==='integer'&&N(row.generation)&&row.generation>=1&&
+  row.deceased!==1&&row.incidentStage!=='dead'&&row.lifeStatus!=='deceased'&&!row.suspended&&!inCustody(parse(row.legal))&&
+  snapshot?.ok===true&&snapshot.uid===user&&N(snapshot.clock?.worldMs)&&snapshot.clock.worldMs>=row.processedMs&&
+  row.version===snapshot.world?.version&&row.processedMs===snapshot.world?.processedMs&&S(row.epochId)&&N(row.epochAt)&&snapshot.clock.worldMs>=row.epochAt
+}
+const sameMotionRow=(a,b)=>!!a&&!!b&&a.uid===b.uid&&a.cid===b.cid&&a.generation===b.generation&&a.version===b.version&&a.processedMs===b.processedMs&&a.epochId===b.epochId&&a.epochAt===b.epochAt;
+export async function readFormalMotionContext(env,user,authority,capability){
+ if(capability!==formalMotionContextAuthority||!S(user)||!env?.XILE_DB?.prepare)return null;
+ try{
+  const db=env.XILE_DB,row=await db.prepare(motionContextSQL).bind(user).first();
+  if(!motionActorReady(row,user,authority))return null;
+  const mapped=await sceneMap(row);if(!mapped)return null;
+  const topologyHash=await canonicalMapHash(mapped);
+  const next=await db.prepare(motionContextSQL).bind(user).first();
+  if(!motionActorReady(next,user,authority)||!sameMotionRow(row,next))return null;
+  const nextMap=await sceneMap(next);if(!nextMap||await canonicalMapHash(nextMap)!==topologyHash)return null;
+  const context=Object.freeze({source:'formal-motion-context-v1',uid:user,actorCid:row.cid,actorGeneration:row.generation,
+   epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,processedMs:row.processedMs,worldMs:authority.clock.worldMs,nowMs:Date.now(),clockRunning:authority.clock.paused===false,
+   topologyHash,topologyRevision:mapped.topologyRevision,map:mapped.map,
+   resolveDistrict:point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)?formalDistrictAtScene(...point):null,
+   resolveCity:point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)?cityForDistrict.get(formalDistrictAtScene(...point))??null:null});
+  activeMotionContexts.set(context,db);return context;
+ }catch{return null}
+}
+const saneXY=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger);
+const scenePoint=(map,point)=>{if(!saneXY(point))return null;const t=map.at(...point),district=formalDistrictAtScene(...point);
+ if(!district||!t||t.lake||t.water||t.network?.tunnel||blocker('street',...point,map,true)||pedestrianRoadPlace(t,...point)!==null)return null;
+ return {district,city:cityForDistrict.get(district),tile:t}
+};
+export async function listInitialSceneCandidates(env,context,{observer}={},capability){
+ if(capability!==formalMotionContextAuthority||activeMotionContexts.get(context)!==env?.XILE_DB||!context.clockRunning||Date.now()-context.nowMs>8000||
+   observer?.source!=='server-owned-motion-receipt'||observer.uid!==context.uid||observer.actorCid!==context.actorCid||observer.actorGeneration!==context.actorGeneration||
+   observer.epochId!==context.epochId||observer.epochAt!==context.epochAt||observer.worldVersion!==context.worldVersion||observer.topologyHash!==context.topologyHash||
+   observer.room!=='street'||!saneXY(observer.position)||!N(observer.receiptRevision)||!S(observer.receiptId))return [];
+ try{
+  const db=env.XILE_DB,observed=scenePoint(context.map,observer.position);
+  if(!observed||!N(observed.city)||observed.city!==observer.city)return [];
+  const current=await db.prepare(motionContextSQL).bind(context.uid).first();
+  const authority={ok:true,uid:context.uid,world:{version:context.worldVersion,processedMs:context.processedMs},clock:{worldMs:context.worldMs}};
+  if(!motionActorReady(current,context.uid,authority)||current.cid!==context.actorCid||current.generation!==context.actorGeneration||current.epochId!==context.epochId||current.epochAt!==context.epochAt)return [];
+  const mapped=await sceneMap(current);if(!mapped||await canonicalMapHash(mapped)!==context.topologyHash)return [];
+  const scope={epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,sceneRevision:observer.receiptRevision,topologyRevision:context.topologyRevision};
+  const scene=await readLocalFormalPopScene(db,{map:context.map,observer:{room:'street',city:observed.city,position:observer.position,worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(context.map,{x:observer.position[0],y:observer.position[1]}),scope},formalPopSceneAuthority);
+  if(!scene.ok)return [];
+  const result=[],candidates=new Map();
+  // A visible model sample is preferred. Outside that modeled time window,
+  // an already admitted, still-unmaterialized plan may propose a *new*
+  // spawn at its verified public origin. This is neither proof of a prior
+  // location nor a real household address; owner commits/observes separately.
+  for(const p of scene.entities){
+   if(p.positionAuthority==='model-visual-only'&&p.formalPresence===false&&p.formalState?.materialized===false)
+    candidates.set(p.ordinal,{p,position:[p.x,p.y],anchorBasis:'public-current-model-plan-point'})
+  }
+  for(const p of scene.modelPlans){
+   if(p.source!=='admitted-npc-model-scene-v1'||p.formalPresence!==false||p.formalResidence!==false||
+    p.formalAssignment!==false||p.formalPurchase!==false||p.originAnchor?.confirmedHome!==false||
+    !Array.isArray(p.originAnchor?.position)||p.originAnchor.position.length!==2||!p.originAnchor.position.every(Number.isFinite))continue;
+   if(!candidates.has(p.ordinal))candidates.set(p.ordinal,{p,position:p.originAnchor.position,anchorBasis:'public-model-origin-new-spawn'})
+  }
+  for(const {p,position:proposal,anchorBasis} of candidates.values()){
+   if(!S(p.registeredCid)||p.registeredGeneration!==1||!N(p.ordinal)||p.ordinal<1)continue;
+   const position=proposal.map(Math.round),target=scenePoint(context.map,position);
+   if(!target||target.district!==p.originDistrict||target.city!==observed.city||Math.hypot(position[0]-observer.position[0],position[1]-observer.position[1])>420)continue;
+   const candidateKey=await sha(JSON.stringify(['explicit-new-generated-scene-spawn-candidate-v1',context.epochId,context.epochAt,context.worldVersion,context.topologyHash,context.uid,context.actorCid,context.actorGeneration,observer.receiptId,observer.receiptRevision,p.ordinal,p.registeredCid,p.registeredGeneration,position]));
+   result.push(Object.freeze({source:'explicit-new-generated-scene-spawn-candidate-v1',ordinal:p.ordinal,cid:p.registeredCid,generation:p.registeredGeneration,epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,topologyHash:context.topologyHash,position:Object.freeze(position),originDistrict:target.district,city:target.city,anchorBasis,
+    candidateKey,receiptId:'candidate:'+candidateKey,receiptIssued:false,actualPresence:false,formalMotionPersisted:false,writes:0}));
+   if(result.length>=12)break
+  }
+  const after=await db.prepare(motionContextSQL).bind(context.uid).first();if(!sameMotionRow(current,after)||!motionActorReady(after,context.uid,authority))return [];
+  return result
+ }catch{return []}
+}
+// Same fixed ordinal only. Preview uses a durable, verified own motion
+// receipt but is explicitly not fresh; the write owner always calls with a
+// fresh actual observer and re-computes the same map origin and scope.
+export async function readFixedInitialSceneCandidate(env,context,{ordinal,observer,previewOnly=false}={},capability){
+ if(capability!==formalMotionContextAuthority||activeMotionContexts.get(context)!==env?.XILE_DB||!context.clockRunning||Date.now()-context.nowMs>8000||
+ observer?.source!==(previewOnly?'server-owned-motion-preview':'server-owned-motion-receipt')||
+ observer.uid!==context.uid||observer.actorCid!==context.actorCid||observer.actorGeneration!==context.actorGeneration||
+ observer.epochId!==context.epochId||observer.epochAt!==context.epochAt||observer.worldVersion!==context.worldVersion||observer.topologyHash!==context.topologyHash||
+ observer.room!=='street'||!saneXY(observer.position)||!N(observer.receiptRevision)||!S(observer.receiptId)||!N(ordinal)||ordinal<1)return null;
+ try{
+  const db=env.XILE_DB,observed=scenePoint(context.map,observer.position);if(!observed||!N(observed.city)||observed.city!==observer.city)return null;
+  const current=await db.prepare(motionContextSQL).bind(context.uid).first();
+  const authority={ok:true,uid:context.uid,world:{version:context.worldVersion,processedMs:context.processedMs},clock:{worldMs:context.worldMs}};
+  if(!motionActorReady(current,context.uid,authority)||current.cid!==context.actorCid||current.generation!==context.actorGeneration||current.epochId!==context.epochId||current.epochAt!==context.epochAt)return null;
+  const mapped=await sceneMap(current);if(!mapped||await canonicalMapHash(mapped)!==context.topologyHash)return null;
+  const scope={epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,sceneRevision:observer.receiptRevision,topologyRevision:context.topologyRevision};
+  const p=await readFixedFormalModelOrigin(db,{map:context.map,observer:{room:'street',city:observed.city,position:observer.position},visibleTiles:viewport(context.map,{x:observer.position[0],y:observer.position[1]}),scope,ordinal},formalPopSceneAuthority);
+  if(!p||p.ordinal!==ordinal||p.originDistrict!==observed.district||p.city!==observed.city||!scenePoint(context.map,p.position)||Math.hypot(p.position[0]-observer.position[0],p.position[1]-observer.position[1])>420)return null;
+  const after=await db.prepare(motionContextSQL).bind(context.uid).first();if(!sameMotionRow(current,after)||!motionActorReady(after,context.uid,authority))return null;
+  const candidateKey=await sha(JSON.stringify(['explicit-new-generated-scene-spawn-candidate-v1',context.epochId,context.epochAt,context.worldVersion,context.topologyHash,context.uid,context.actorCid,context.actorGeneration,observer.receiptId,observer.receiptRevision,p.ordinal,p.cid,p.generation,p.position]));
+  return Object.freeze({...p,source:'explicit-new-generated-scene-spawn-candidate-v1',epochId:context.epochId,epochAt:context.epochAt,worldVersion:context.worldVersion,worldMs:context.worldMs,topologyHash:context.topologyHash,anchorBasis:'fixed-approved-public-model-origin',candidateKey,receiptId:'candidate:'+candidateKey,receiptIssued:false,actualPresence:false,formalMotionPersisted:false,previewOnly,writes:0});
+ }catch{return null}
+}
+export async function readInitialSceneCandidate(env,context,{ordinal,observer}={},capability){
+ if(!N(ordinal)||ordinal<1)return null;
+ return readFixedInitialSceneCandidate(env,context,{ordinal,observer},capability);
+}
+export {blocker,pedestrianRoadPlace,footGait};
+export function createFormalLocalSceneRuntime(){
+ return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate,readFixedInitialSceneCandidate,blocker,pedestrianRoadPlace,footGait});
+}
+
+export async function readAuthorizedFormalLocalScene(env,user,authority,url){
+ if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||[...url.searchParams.keys()].some(k=>k!=='feed'))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
+ if(!authority?.ok||authority.uid!==user||!N(authority.clock?.worldMs)||!N(authority.world?.version)||authority.world.version===0)return unavailable();
+ if(authority.clock.paused)return absent('clock-paused');
+ const db=env.XILE_DB;
+ try{
+  const row=await db.prepare(viewportSQL).bind(user).first();
+  if(row&&(row.version!==authority.world.version||row.processedMs!==authority.world.processedMs))return absent('world-snapshot-changed');
+  if(!actorReady(row,user,authority,Date.now())||!await lifeViewportValid(db,row,user))return absent('own-recent-viewport-unavailable');
+  const mapped=await sceneMap(row);if(!mapped)return absent('map-topology-unavailable');
+  const {map,topologyRevision}=mapped,district=formalDistrictAtScene(row.x,row.y),city=cityForDistrict.get(district),tile=map.at(row.x,row.y);
+  if(!N(city)||city>=63||!tile||tile.lake||tile.water||tile.network?.tunnel||formalLocalSceneTileOrigin(tile)?.city!==city||
+   blocker('street',row.x,row.y,map,true)||pedestrianRoadPlace(tile,row.x,row.y)==='road')return absent('verified-map-viewport-unavailable');
+  const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:authority.clock.worldMs,sceneRevision:row.seen,topologyRevision};
+  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope},formalPopSceneAuthority);
+  if(!scene.ok)return absent(scene.code);
+  // Position is only a visual hint. Reject changed life, world, mode or a
+  // moved-out viewport rather than returning a stale/remote location.
+  const next=await db.prepare(recheckSQL).bind(user).first();
+  if(!fresh(next,Date.now())||next.suspended||inCustody(parse(next.legal))||next.seen<row.seen||next.cid!==row.cid||next.generation!==row.generation||next.version!==row.version||next.epochId!==row.epochId||next.epochAt!==row.epochAt||Math.hypot(next.x-row.x,next.y-row.y)>420||formalDistrictAtScene(next.x,next.y,city)!==district)return absent('viewport-changed');
+  const viewerScope=await world63VisualReturnScope(db,user,{generation:row.generation},{request_id:row.epochId,world_ms:row.epochAt});
+  if(!S(viewerScope))return unavailable();
+  // No full player/source/position-authority/private data leaves this feed.
+  return reply({ok:true,available:true,source:'formal-npc-visual-viewport-v1',viewportBasis:'authenticated-recent-presence-visual-hint',formalPresence:false,
+   viewerScope,viewerCid:row.cid,viewerGeneration:row.generation,viewport:{city,district,x:row.x,y:row.y,seen:row.seen,radius:1500},
+   scope,checkedIdentities:scene.checkedIdentities,districtReads:scene.districtReads,modelPlans:scene.modelPlans,entities:scene.entities.filter(q=>q.positionAuthority==='model-visual-only'&&!q.formalPresence),writes:0,addedPopulation:0,actualAttendanceAdded:0});
+ }catch{return unavailable()}
+}

@@ -57,25 +57,27 @@ export async function readOfficialNutrition({fetcher=fetch,signal}={}){
 // retryable operation with exactly the same requestId in this page instance.
 // Neither reopening the bag nor retrying makes another incidence of use.
 export function createOfficialBackpackUse({fetcher=fetch,makeId=()=>crypto.randomUUID()}={}){
- let pending=null,busy=false;
+ // 每个角色只保留一笔未确认操作。切换角色不能重放或抹去上一人的请求编号。
+ const unresolved=new Map(),busy=new Set();
  return {
-  pending(scope){return pending?.scope===scope?{productId:pending.productId,kind:pending.kind}:null},
-  busy:()=>busy,
+  pending(scope){
+   const pending=unresolved.get(scope);
+   return pending?{productId:pending.productId,kind:pending.kind}:null
+  },
+  busy:scope=>scope===undefined?busy.size>0:busy.has(scope),
   async use({scope,productId,kind,retry=false,allowed=false}){
-   if(busy)return {state:'busy'};
+   if(busy.has(scope))return {state:'busy'};
    if(!allowed||!accountScope(scope))return {state:'unavailable'};
-   if(pending&&pending.scope!==scope){
-    pending=null;
-    if(retry)return {state:'unavailable'}
-   }
+   let pending=unresolved.get(scope);
    if(pending&&!retry)return {state:'ambiguous'};
    if(retry&&!pending)return {state:'unavailable'};
    if(!pending){
     if(typeof productId!=='string'||!sku.test(productId)||!kindOK(kind))return {state:'unavailable'};
-    pending={scope,productId,kind,requestId:makeId()};
+    pending={productId,kind,requestId:makeId()};
+    unresolved.set(scope,pending);
    }
    const {requestId,productId:id,kind:expectedKind}=pending;
-   busy=true;
+   busy.add(scope);
    try{
     const response=await fetcher(officialNutritionURL,{method:'POST',credentials:'same-origin',cache:'no-store',
      headers:{'Content-Type':'application/json'},body:JSON.stringify({productId:id,quantity:1,requestId}),
@@ -85,17 +87,67 @@ export function createOfficialBackpackUse({fetcher=fetch,makeId=()=>crypto.rando
      invalid_body:response.status,insufficient_inventory:409,request_conflict:409,not_consumable:422};
     if(!response.ok&&response.status>=400&&response.status<500&&Object.hasOwn(known,data?.code)&&
        known[data.code]===response.status){
-     pending=null;return {state:'rejected',code:data.code};
+     unresolved.delete(scope);return {state:'rejected',code:data.code};
     }
     const c=data?.consumption;
     if(!response.ok||![200,201].includes(response.status)||!authenticStatus(data?.status)||
        !c||c.requestId!==requestId||c.productId!==id||c.kind!==expectedKind||c.quantity!==1||
        typeof data.replayed!=='boolean')return {state:'ambiguous'};
-    pending=null;return {state:'used',productId:id,kind:c.kind,status:data.status,replayed:data.replayed};
+    unresolved.delete(scope);return {state:'used',productId:id,kind:c.kind,status:data.status,replayed:data.replayed};
    }catch{return {state:'ambiguous'}}
-   finally{busy=false}
+   finally{busy.delete(scope)}
   }
  }
+}
+
+// 正式入口把随身用品移到背包面板。读取和持用只属于当前打开的一次面板，
+// 关闭、切后台或更换角色后，即使旧请求晚到也不能更新下一次的界面。
+export function bindOfficialBackpackView({sheet,identity,clear,refresh,suspend,renew,
+ doc=sheet.ownerDocument,win=doc.defaultView}){
+ let view=null;
+ const visible=()=>sheet.open&&!doc.hidden;
+ const valid=token=>!!token&&view===token&&visible()&&token.scope===identity();
+ const current=token=>valid(token)&&token.ready;
+ function reset(){
+  view=null;
+  clear()
+ }
+ function reconcile(){
+  if(!view||valid(view))return;
+  // 首屏在角色快照前已经可操作，首次确认时换一轮读取，保留用户打开的背包。
+  if(view.ready&&view.scope==null&&accountScope(identity())&&visible()){open();return}
+  if(view.scope!==identity()&&sheet.open)sheet.close();
+  reset()
+ }
+ function open(){
+  reset();
+  if(!visible())return;
+  view={scope:identity(),ready:true};
+  refresh()
+ }
+ function sleep(){
+  suspend();
+  reset()
+ }
+ async function resume(){
+  if(!visible()||view)return;
+  // 恢复时先拿到新角色快照，不能把前一页的库存或装备闪给新角色。
+  const token=view={scope:identity(),ready:false};
+  let result;
+  try{result=await renew()}catch{}
+  if(view!==token)return;
+  if(!valid(token)||!result||result.error||result.visualReturnScope!==token.scope){
+   reset();
+   if(sheet.open)sheet.close();
+   return
+  }
+  token.ready=true;refresh()
+ }
+ sheet.addEventListener('close',()=>{if(!sheet.open)reset()});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)sleep();else void resume()});
+ win.addEventListener('pagehide',sleep);
+ win.addEventListener('pageshow',event=>{if(event.persisted)void resume()});
+ return {open,reconcile,current,token:()=>view}
 }
 
 // A website notebook is a non-consumable, read-only ownership projection.
@@ -118,8 +170,10 @@ export function createOfficialNotebook({load=signal=>fetchOfficialBackpack({sku:
   const run={scope,abort:new AbortController()};pending=run;
   run.result=(async()=>{
    try{
-    const response=await load(AbortSignal.any([run.abort.signal,AbortSignal.timeout(4500)]));
+    const signal=AbortSignal.any([run.abort.signal,AbortSignal.timeout(4500)]);
+    const response=await load(signal);
     if(run!==pending)return false;
+    if(signal.aborted){holding=null;return false}
     const owned=validScope(scope)&&(!needsHeld||current())&&response?.actorScope===scope&&
      Array.isArray(response.items)&&response.items.some(row=>row?.id==='notes'&&Number.isSafeInteger(row.quantity)&&row.quantity>0);
     const acceptedAt=now();

@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {camera} from '../site/city2d-orbit.js';
 import {cars} from '../site/city2d-transit.js';
 import {createDrivingLook,drivingLookTarget} from '../site/city2d-projection.js';
+import {clearDriveHull} from '../site/city2d-drive-ground.js';
+import {roadVehicleContact,roadVehicleFootprint} from '../site/city2d-traffic.js';
+import {models} from '../site/city2d-vehicles.js';
 
 const pose=[7848812,8348120],cssMove=(a,b)=>Math.hypot(a.sx-b.sx,a.sy-b.sy);
 const viewport=(w,h,zoom=1)=>({w,h,scale:Math.max(Math.min(2.15,Math.max(w/840,h/560,.93))*zoom,Math.max(w/1280,h/960))});
@@ -73,4 +77,108 @@ test('leaving the street driver camera resets its look (dismount, interior, orbi
  // Non-north projection does not consume either origin for its centre.
  const angle=Math.PI/4;
  assert.equal(cssMove(projected(previous,screen,angle),projected([0,0],screen,angle)),0);
+});
+
+test('street driving camera always samples the eased look, never instantaneous throttle',async()=>{
+ const source=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
+ assert.match(source,/const \[driveLookX,driveLookY\]=drivingLook\.sample\(t,\{/);
+ assert.match(source,/active:car&&!indoor\(\)&&!roadTrip&&!scene&&!drawingLandscape&&!yaw&&!perspective,heading,speed:throttle,scale/);
+ assert.doesNotMatch(source,/drivingLookTarget\(heading,throttle\)/);
+ assert.doesNotMatch(source,/car\?Math\.cos\(heading\)\*throttle/);
+});
+
+const sedan=models.sedan,north=-Math.PI/2;
+const hull=(x,y,heading)=>({...roadVehicleFootprint({x,y,angle:heading,shape:'sedan'}),level:'surface'});
+function driveUntilStop({x,y,heading,speed,blocked}){
+ const trail=[];
+ for(let frame=0;frame<180;frame++){
+  let throttle=speed;
+  for(let left=throttle/60;left>0;left-=4){
+   const len=Math.min(left,4),nx=x+len*Math.cos(heading),ny=y+len*Math.sin(heading);
+   if(blocked(x,y,nx,ny,heading)){throttle=0;break}
+   x=nx;y=ny;
+  }
+  trail.push({x,y,speed:throttle,heading});
+  if(!throttle){
+   const stop={x,y,heading};
+   for(let hold=0;hold<75;hold++)trail.push({...stop,speed:0});
+   return {trail,stop,contacted:true};
+  }
+ }
+ return {trail,stop:{x,y,heading},contacted:false};
+}
+function cameraAfterStop(trail,screen){
+ const look=createDrivingLook();
+ const frames=[];
+ for(let i=0;i<trail.length;i++){
+  const pose=trail[i],t=i*1000/60;
+  const offset=look.sample(t,{active:true,heading:pose.heading,speed:pose.speed,scale:screen.scale});
+  frames.push({pose,offset,view:projected(offset,screen)});
+ }
+ return frames;
+}
+
+test('northbound and other headings keep a continuous camera after an instantaneous collision stop',()=>{
+ const coastSpeed=cars.find(([name])=>name==='海蓝轿车')[1];
+ const headings=[north,0,Math.PI/2,Math.PI,-Math.PI/4,Math.PI/4];
+ for(const screen of [viewport(412,915),viewport(1440,900),viewport(412,915,1.35)]){
+  for(const heading of headings){
+   const other=hull(420+220*Math.cos(heading),420+220*Math.sin(heading),heading);
+   const run=driveUntilStop({
+    x:420,y:420,heading,speed:coastSpeed,
+    blocked:(x,y,nx,ny,a)=>!!roadVehicleContact([other],hull(x,y,a),hull(nx,ny,a))
+   });
+   assert.equal(run.contacted,true,[heading,run.stop]);
+   assert.ok(run.trail.some(p=>p.speed===coastSpeed));
+   const frames=cameraAfterStop(run.trail,screen);
+   const cruise=frames.find(f=>f.pose.speed===coastSpeed&&Math.hypot(...f.offset)>20);
+   assert.ok(cruise,'look-ahead never reached cruise');
+   const stopIndex=frames.findIndex(f=>f.pose.speed===0);
+   assert.ok(stopIndex>0);
+   const before=frames[stopIndex-1],target=projected(drivingLookTarget(heading,0),screen);
+   const oldJump=cssMove(projected(drivingLookTarget(heading,coastSpeed),screen),target);
+   assert.ok(oldJump>80,[screen.w,heading,oldJump].join());
+   let paint=before.view,largest=0;
+   for(let i=stopIndex;i<frames.length;i++){
+    const step=cssMove(frames[i].view,paint);
+    assert.ok(step<=12.000001,[heading,i,step].join());
+    largest=Math.max(largest,step);paint=frames[i].view;
+    assert.equal(frames[i].pose.x,run.stop.x);
+    assert.equal(frames[i].pose.y,run.stop.y);
+    assert.equal(frames[i].pose.heading,run.stop.heading);
+    assert.equal(frames[i].pose.speed,0);
+   }
+   assert.ok(largest<=12.000001);
+   assert.ok(cssMove(before.view,frames[stopIndex].view)<oldJump*.2);
+   assert.deepEqual(frames.at(-1).view.point(frames.at(-1).view.sx,frames.at(-1).view.sy),pose);
+  }
+ }
+});
+
+test('fixed-fixture collision stop keeps the real hull pose while the north camera eases',()=>{
+ const tile={key:'camera-stop',x:0,y:0,dy:0,trees:[],boxes:[[400,168,40,18]]};
+ const world={top:0,w:840,h:720,at:(x,y)=>x>=0&&x<840&&y>=0&&y<720?tile:null};
+ const coastSpeed=cars.find(([name])=>name==='海蓝轿车')[1];
+ const start={x:420,y:360,heading:north};
+ assert.equal(clearDriveHull(world,sedan,start.x,start.y,start.heading),true);
+ const run=driveUntilStop({
+  ...start,speed:coastSpeed,
+  blocked:(x,y,nx,ny,heading)=>!clearDriveHull(world,sedan,nx,ny,heading)
+ });
+ assert.equal(run.contacted,true);
+ assert.equal(clearDriveHull(world,sedan,run.stop.x,run.stop.y,run.stop.heading),true);
+ const nextX=run.stop.x+4*Math.cos(north),nextY=run.stop.y+4*Math.sin(north);
+ assert.equal(clearDriveHull(world,sedan,nextX,nextY,north),false);
+ const screen=viewport(412,915,1.35),frames=cameraAfterStop(run.trail,screen);
+ const stopIndex=frames.findIndex(f=>f.pose.speed===0);
+ const target=projected([0,0],screen);
+ let paint=frames[stopIndex-1].view;
+ for(let i=stopIndex;i<frames.length;i++){
+  assert.equal(frames[i].pose.x,run.stop.x);
+  assert.equal(frames[i].pose.y,run.stop.y);
+  assert.ok(cssMove(frames[i].view,paint)<=12.000001);
+  paint=frames[i].view;
+ }
+ assert.ok(cssMove(paint,target)<.21);
+ assert.ok(run.stop.y>168+18);
 });

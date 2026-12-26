@@ -1,10 +1,11 @@
+import {railRunProfile} from './city2d-rail-time.js';
 import {placeBlock} from './city2d-grid.js';
 import {covered as localCuts} from './city2d-rail-cover.js';
 import {covered as nationalCuts} from './city2d-national-cover.js';
 import {national as wide} from './city2d-grid.js';
 const covered=wide?nationalCuts:localCuts;
 import {makeAlignment} from './city2d-alignment.js';
-import {rail,express} from './city2d-corridors.js';
+import {rail,express,metro2Stops} from './city2d-corridors.js';
 import {roadCenter} from './city2d-streets.js';
 import {roads,flights,seats} from './city2d-nation-data.js';
 import {national,kilometres} from './city2d-grid.js';
@@ -92,7 +93,7 @@ export const railAxes=connections.filter(t=>t.mode==='高铁').map(line=>{
  const [a,b]=line.path.map(name=>terminals.find(t=>t.name===name));
  const route=makeAlignment(line.name,a.name,a.i*width+420,originY(a.j)+320,b.i*width+420,originY(b.j)+320);
  line.km=kilometres(route.length);
- line.seconds=24+Math.ceil(line.km*3600/(240*50));
+ line.seconds=railRunProfile(line.km).seconds;
  return route
 });
 // One pilot ordinary service over existing shared tracks, not a duplicate physical alignment.
@@ -100,7 +101,7 @@ export const ordinaryRailGate=Object.freeze({x:420,y:305,radius:29});
 const sharedLine=connections.find(line=>line.name==='G102'&&line.mode==='高铁');
 export const ordinaryRail=national&&sharedLine?Object.freeze({
  mode:'普通铁路',name:'K102',path:Object.freeze(sharedLine.path.slice()),color:'#38674b',alignment:sharedLine.name,
- km:sharedLine.km,seconds:24+Math.ceil(sharedLine.km*3600/(100*50))
+ km:sharedLine.km,seconds:railRunProfile(sharedLine.km,true).seconds
 }):null;
 if(ordinaryRail)connections.push(ordinaryRail);
 export const hasOrdinaryRail=name=>ordinaryRail?.path.includes(name)===true;
@@ -115,8 +116,11 @@ export function stationDoors(tile,i,j){
  }
  const district=metro.get(i+','+j);
  if(!district)return;
- const v=tile.avenue?228:tile.dy+228;
- const u=[640,680,562,741,106,156,204].find(x=>!tile.boxes.some(([a,b,w,h])=>x>=a-10&&x<=a+w+10&&v>=b-10&&v<=b+h+10));
+ // Keep the city hall entrance and passenger exit on the north pavement,
+ // clear of the police door and the westbound bus lane.
+ const civic=national&&district.name===metro2Stops[1]&&!tile.avenue;
+ const v=tile.avenue?228:tile.dy+(civic?192:228);
+ const u=(civic?[562,741,680,640,106,156,204]:[640,680,562,741,106,156,204]).find(x=>!tile.boxes.some(([a,b,w,h])=>x>=a-10&&x<=a+w+10&&v>=b-10&&v<=b+h+10));
  if(u==null)throw new Error('Missing station forecourt '+district.name);
  const x=tile.x+u,y=tile.y+v;
  tile.subway=district;

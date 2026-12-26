@@ -5,8 +5,19 @@ import {address,layouts} from '../../site/city2d-jobs.js';
 import {height,width} from '../../site/city2d-region.js';
 import {confinement,detention,detentionRoom,inCustody} from '../../site/city2d-law.js';
 import {duel,spendEffort} from '../../site/city2d-body.js';
+import {WANTED_IMMUNITY_ID} from '../../site/city2d-gear-catalog.js';
 
-export const freshArmory=()=>({items:{},parts:0,selected:null,reputation:100,records:[]});
+export const freshArmory=()=>({items:{},parts:0,selected:null,reputation:100,records:[],ammo:90,ammoByType:{}});
+export function hasWantedImmunity(person){
+ const worn=person?.armory?.gear?.worn||{};
+ return worn.immunity===WANTED_IMMUNITY_ID||Object.values(worn).includes(WANTED_IMMUNITY_ID);
+}
+export function clearWantedIfImmune(person){
+ if(!hasWantedImmunity(person)||!person?.armory?.case)return false;
+ if(inCustody(person.armory.case))return false;
+ delete person.armory.case;
+ return true;
+}
 export function lawRecord(a,now,label,loss,classification='违法'){
  a.reputation=Math.max(0,a.reputation-loss);
  a.records.unshift({at:now,label,classification});
@@ -21,6 +32,10 @@ function citySeat(spot){
 }
 export function reportHealthIncident(s,p,spot,charge){
  const a=p.armory;
+ if(hasWantedImmunity(p)&&['discharge','assault'].includes(charge?.law)){
+  clearWantedIfImmune(p);
+  return false;
+ }
  const rule=statute(s,charge.law);
  if(!rule?.enabled)return false;
  charge={...charge,criminal:rule.classification==='犯罪'};
@@ -59,6 +74,8 @@ export function takeIntoCustody(s,p){
  const goods=Object.values(a.goods||{}).flat().reduce((sum,n)=>sum+(n||0),0);
  a.items={};
  delete a.goods;
+ a.selected=null;
+ a.confiscated=[...new Set([...(a.confiscated||[]),...seized])];
  c.seized=(c.seized||[]).concat(seized);
  c.seizedGoods=(c.seizedGoods||0)+goods;
  c.station=address(c.city,1);
@@ -74,24 +91,54 @@ export function takeIntoCustody(s,p){
  lawRecord(a,s.now,'刑事拘留，扣押 '+seized.length+' 件枪支及 '+goods+' 件违禁品',12,'刑事程序');
  return '已刑事拘留，押送至'+c.station.name;
 }
+function releaseCustody(p,now){
+ const a=p.armory,c=a?.case;
+ if(!c)return false;
+ lawRecord(a,now,c.criminal?'刑期届满，自动离所':'行政拘留期满，自动离所',0,c.criminal?'刑事判决':'行政处置');
+ if(c.criminal)a.returnStation=c.station;
+ delete a.case;
+ return true;
+}
 export function progressLaw(s){
  let changed=false;
  for(const p of [...Object.values(s.people),...s.npcs]){
   const a=p.armory,c=a?.case;
-  if(c?.stage!=='criminalHold'||s.now<c.hearing)continue;
-  if(c.docket)s.courtCalls=(s.courtCalls||[]).filter(q=>q.number!==c.docket);
-  c.judgment=judgment(c,a);
-  const {term}=c.judgment;
-  c.stage='sentence';
-  c.until=c.hearing+term*seconds;
-  a.convictions=(a.convictions||0)+1;
-  lawRecord(a,c.hearing,'法院宣判 · 服刑 '+term+' 秒',8,'刑事判决');
-  a.records[0].judgment=c.judgment;
-  changed=true;
+  if(!c)continue;
+  if(c.stage==='criminalHold'&&s.now>=c.hearing){
+   if(c.docket)s.courtCalls=(s.courtCalls||[]).filter(q=>q.number!==c.docket);
+   c.judgment=judgment(c,a);
+   const {term}=c.judgment;
+   c.stage='sentence';
+   c.until=c.hearing+term*seconds;
+   a.convictions=(a.convictions||0)+1;
+   lawRecord(a,c.hearing,'法院宣判 · 服刑 '+term+' 秒',8,'刑事判决');
+   a.records[0].judgment=c.judgment;
+   changed=true;
+   continue;
+  }
+  if((c.stage==='custody'||c.stage==='sentence')&&Number.isFinite(c.until)&&s.now>=c.until){
+   if(Object.values(s.people).includes(p))changed=releaseCustody(p,s.now)||changed;
+   continue;
+  }
+  if(!inCustody(c)&&Object.values(s.people).includes(p)){
+   const last=c.offences?.at(-1)?.at??c.arrival??s.now;
+   const quiet=s.now-last;
+   const seen=c.lastSeen??last;
+   if(quiet>14*seconds&&s.now-seen>8*seconds){
+    if((c.level||1)>1&&quiet> (16+(c.level||1)*4)*seconds){
+     c.level=Math.max(1,(c.level||1)-1);
+     changed=true;
+    }
+    if(quiet>32*seconds){
+     delete a.case;
+     changed=true;
+    }
+   }
+  }
  }
  return changed;
 }
-export function confinementAction(s,p,command,spot,check,stationExit){
+export function confinementAction(s,p,command,spot,check,stationExit,clock=null){
  const a=p.armory,c=a.case,op=command.op;
  if(op==='release'){
   check(c.stage!=='criminalHold'&&s.now>=c.until,'拘留或服刑尚未结束');
@@ -125,8 +172,8 @@ export function confinementAction(s,p,command,spot,check,stationExit){
  check(Math.hypot(spot.x-detention.gate[0],spot.y-detention.gate[1])<=54,'请先走到羁押区铁门附近');
  check(p.energy>=12&&!(c.nextEscape>s.now),'体力不足，或警员正在警戒');
  const test=duel(p,{fitness:63,energy:78,health:100},'seize',s.now,
-  ()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296);
- spendEffort(p,'seize',s.now);
+  ()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,clock);
+ spendEffort(p,'seize',s.now,clock);
  c.escapeAttempts=(c.escapeAttempts||0)+1;
  c.nextEscape=s.now+12*seconds;
  const escapeLaw=statute(s,'escape');

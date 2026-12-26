@@ -9,6 +9,39 @@ const samePose=(a,b)=>a&&b&&Math.hypot(a.x-b.x,a.y-b.y)<.001&&
  Math.abs(Math.atan2(Math.sin(a.angle-b.angle),Math.cos(a.angle-b.angle)))<.001;
 const validTime=t=>Number.isFinite(t)&&t>=0;
 
+// Use each surveyed passenger platform once on the outward trip.
+// A route key now names the section ending at its original outer stop.
+export function linkDistrict(group){
+ if(!group.runs||group.runs.length<2||group.runs[0].corridor)return group;
+ const bounds=group.bounds??group.runs.reduce((b,{bounds:s})=>({west:Math.min(b.west,s.west),east:Math.max(b.east,s.east),north:Math.min(b.north,s.north),south:Math.max(b.south,s.south)}),group.runs[0].bounds);
+ const hub=group.runs[0].stops[0],runs=[],pool=group.runs.slice();
+ const dist=(a,b)=>Math.hypot((a.i-b.i)*840,(a.j-b.j)*720);
+ let a=hub,prev;
+ while(pool.length){
+  pool.sort((u,v)=>dist(a,u.stops[1])-dist(a,v.stops[1])||v.stops[1].j-u.stops[1].j||u.stops[1].i-v.stops[1].i);
+  const next=pool.shift(),b=next.stops[1];
+  const turns=prev?[[...prev.turns[1],...next.turns[0]],[...next.turns[1],...prev.turns[0]]]:next.turns;
+  runs.push({...next,corridor:true,stops:[a,b],bounds,turns});
+  a=b;prev=next
+ }
+ return {...group,bounds,runs}
+}
+function corridorSchedule(routes){
+ const runs=[],key=new Map();
+ let period=0;
+ for(const reverse of [false,true]){
+  for(const route of reverse?routes.slice().reverse():routes){
+   const i=reverse?1:0,leg=route.legs[i],prev=runs.at(-1);
+   if(prev&&!samePose(prev.leg.poses.at(-1),leg.poses[0]))return null;
+   if(!key.has(route.key))key.set(route.key,{route,times:[]});
+   key.get(route.key).times[i]=period;
+   const start=i?hubDwell+route.legs[0].travel:0;
+   runs.push({route,leg,start,offset:period,end:period+=hubDwell+leg.travel})
+  }
+ }
+ return samePose(runs.at(-1).leg.poses.at(-1),runs[0].leg.poses[0])?{period,runs,key,corridor:true}:null
+}
+
 function schedule(routes){
  if(!routes.length)return null;
  const hub=routes[0].legs[0].poses[0];
@@ -37,6 +70,12 @@ export function interlinedCityBus({specs=qingheSpecs,work=physicalBusWork,now=()
   ensure(world);
   if(!ready||!validTime(t))return null;
   const {n,base,phase}=cycle(ready,t);
+  if(ready.corridor){
+   const r=ready.runs.find(q=>phase>=q.offset&&phase<q.end);
+   if(!r||key&&key!==r.route.key)return null;
+   const bus=compiledPhysicalBusAt(r.start+(phase-r.offset),r.route);
+   return bus&&{...bus,vehicleId,cycle:n,arrivalPhase:base+r.end,groundRevision:revision}
+  }
   const entry=ready.runs.find(r=>phase>=r.offset&&phase<r.offset+r.route.cycleMs);
   if(!entry||key&&key!==entry.route.key)return null;
   const segment=phase-entry.offset;
@@ -58,7 +97,7 @@ export function interlinedCityBus({specs=qingheSpecs,work=physicalBusWork,now=()
     if(q.done){
      if(!q.value){rejected=true;pending=null;break}
      routes.push(q.value);pending=null;next++;
-     if(next===specs.length){ready=schedule(routes);if(!ready)rejected=true;break}
+     if(next===specs.length){ready=specs[0].corridor?corridorSchedule(routes):schedule(routes);if(!ready)rejected=true;break}
     }
    }
    return steps
@@ -71,7 +110,7 @@ export function interlinedCityBus({specs=qingheSpecs,work=physicalBusWork,now=()
   services(world){
    ensure(world);
    if(!ready)return [];
-   return ready.runs.flatMap(({route})=>{
+   return routes.flatMap(route=>{
     const names=route.stations.map(p=>p.name),line={
      path:names,name:route.name,label:route.name,mode:'公交',route:route.key,color:route.color
     };
@@ -86,7 +125,7 @@ export function interlinedCityBus({specs=qingheSpecs,work=physicalBusWork,now=()
    const i=entry.route.stations.findIndex(p=>p.name===stop);
    if(i<0)return null;
    const {base}=cycle(ready,t);
-   const arrival=base+entry.offset+(i?hubDwell+entry.route.legs[0].travel:0);
+   const arrival=base+(entry.times?entry.times[i]:entry.offset+(i?hubDwell+entry.route.legs[0].travel:0));
    return arrival+hubDwell>t?Math.max(t,arrival):arrival+ready.period
   },
   arrived(world,t,ride){

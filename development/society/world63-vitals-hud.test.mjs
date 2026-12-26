@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
-import {create,act} from './model.mjs';
+import {create,act,view} from './model.mjs';
 import {sceneCondition} from './player-scene-condition.mjs';
 import {applyWorld63SceneVitals} from './world63-scene-vitals.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
@@ -69,7 +69,9 @@ test('worn protection is an authenticated, read-only backpack row and a hidden t
  assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 0/12 · 已耗尽，不再提供额外护盾'});
  bag.update(make(12),'c'.repeat(64));
  assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 12/12'});
- for(const invalid of [make(-1),make(21),make(1,101),make(1,0),make('0'),{me:{sceneCondition:{}}},null]){
+ bag.update(make(150,180),scope);
+ assert.deepEqual(row,{hidden:false,textContent:'已穿戴防具 · 耐久 150/180'});
+ for(const invalid of [make(-1),make(21),make(1,401),make(1,0),make('0'),{me:{sceneCondition:{}}},null]){
   bag.update(invalid,scope);
   assert.deepEqual(row,{hidden:true,textContent:''});
  }
@@ -235,4 +237,40 @@ test('packed map HUD renders old and changed saved states from the actual author
   assert.equal(rows.protection.meter.value,0);
   assert.deepEqual(injury,{hidden:true,textContent:''});
  }finally{env.db.close()}
+});
+
+test('own removable equipment projects only recognized slot keys and never raw vitals',()=>{
+ const s=create(1802480205842);
+ const p=s.people.fixture={...view(s,'fixture').me,vitals:{
+  armor:{head:{key:'helmet-lv2',privateNote:'omit'},torso:{key:'vest-lv1'}},
+  riotShield:{key:'riotshield'},protection:{key:'old-private'}
+ }};
+ const me=view(s,'fixture').me;
+ assert.deepEqual(me.wornArmor,{armor:{head:{key:'helmet-lv2'},torso:{key:'vest-lv1'}},riotShield:{key:'riotshield'}});
+ assert.equal(me.vitals,undefined);
+ assert.equal(view(s,'other').me.wornArmor,undefined);
+ p.vitals.armor={head:{key:'vest-lv1'},torso:{key:'unknown'}};
+ delete p.vitals.riotShield;
+ p.wornArmor=me.wornArmor;
+ assert.equal(view(s,'fixture').me.wornArmor,undefined);
+});
+
+test('backpack shows verified base and worn locations only to the active wearer',()=>{
+ const s=create(1802480205842),mode='d'.repeat(64);
+ const item=(durability,max)=>({key:'private-gear',privateNote:'omit',durability,max});
+ s.people.fixture={...view(s,'fixture').me,fitness:50,vitals:{natural:7,
+  protection:item(5,12),armor:{head:item(4,16),legs:item(0,20)},riotShield:item(10,30)}};
+ const data=view(s,'fixture'),row={},detail={},bag=bindWornProtection(row,detail);
+ bag.update(data,mode);
+ assert.equal(detail.textContent,'基础护盾 7/30 · 头部 4/16 · 躯干 5/12 · 腿部 0/20 · 防暴盾 10/30。护具按部位生效。');
+ assert.equal(detail.hidden,false);
+ assert.doesNotMatch(JSON.stringify(data.me.sceneCondition),/private-gear|omit/);
+ bag.suspend(data);
+ assert.deepEqual(detail,{hidden:true,textContent:''});
+ bag.update(data,mode);
+ assert.equal(detail.hidden,true);
+ bag.update(view(s,'fixture'),mode);
+ assert.equal(detail.hidden,false);
+ bag.update(view(s,'other'),'e'.repeat(64));
+ assert.deepEqual(detail,{hidden:true,textContent:''});
 });

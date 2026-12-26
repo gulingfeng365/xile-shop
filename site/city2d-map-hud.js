@@ -1,0 +1,158 @@
+// Viewport HUD: joystick geometry stays locked to the painted ring, and
+// non-fullscreen chrome collapses so the map keeps the remaining space.
+
+export const STICK_DEADZONE_AT_DEFAULT = 6;
+export const STICK_DEFAULT_RADIUS = 53;
+export const STICK_DEADZONE_RATIO = STICK_DEADZONE_AT_DEFAULT / STICK_DEFAULT_RADIUS;
+export const STICK_MAX_TRAVEL_RATIO = 0.6;
+export const STICK_VISUAL_TRAVEL_RATIO = 0.5;
+
+export function stickGeometry(width, height = width) {
+ const size = Math.max(1, Math.min(Number(width) || 0, Number(height) || 0));
+ const radius = size / 2;
+ const deadzone = Math.max(STICK_DEADZONE_AT_DEFAULT, radius * STICK_DEADZONE_RATIO);
+ return {
+  size,
+  radius,
+  deadzone,
+  maxTravel: radius * STICK_MAX_TRAVEL_RATIO,
+  visualTravel: radius * STICK_VISUAL_TRAVEL_RATIO
+ };
+}
+
+export function stickFromDelta(dx, dy, geometry) {
+ const len = Math.hypot(dx, dy);
+ if (!(len >= geometry.deadzone)) return {x: 0, y: 0, knobX: 0, knobY: 0, length: len};
+ const denom = Math.max(len, geometry.maxTravel);
+ const x = dx / denom, y = dy / denom;
+ return {x, y, knobX: x * geometry.visualTravel, knobY: y * geometry.visualTravel, length: len};
+}
+
+export function fullscreenStickPad({viewportWidth = 0, viewportHeight = 0, compact = false} = {}) {
+ const width = Math.max(1, Number(viewportWidth) || 0);
+ const height = Math.max(1, Number(viewportHeight) || 0);
+ const vmin = Math.min(width, height);
+ const preferred = Math.min(168, Math.max(compact ? 96 : 112, vmin * 0.18));
+ const widthCap = Math.max(compact ? 92 : 96, (width - 168) / 2);
+ const heightCap = Math.max(88, height * 0.28);
+ return Math.round(Math.min(preferred, widthCap, heightCap));
+}
+
+export function isExpandedViewport({doc, world, frame} = {}) {
+ if (!doc) return false;
+ const fs = doc.fullscreenElement;
+ if (fs && (fs === world || fs === frame || typeof fs.contains === 'function' && world && fs.contains(world))) return true;
+ return !!frame?.hasAttribute?.('data-map-presentation');
+}
+
+export function readStickGeometry(stick) {
+ const rect = stick?.getBoundingClientRect?.() ?? {width: 0, height: 0};
+ return stickGeometry(rect.width, rect.height || rect.width);
+}
+
+function viewportBox(win, world) {
+ const rect = world?.getBoundingClientRect?.();
+ const width = rect?.width || win?.innerWidth || 0;
+ const height = rect?.height || win?.innerHeight || 0;
+ return {width, height};
+}
+
+export function syncStickViewport({world, stick, frame, doc, win, compact = false} = {}) {
+ if (!world || !stick) return null;
+ const expanded = isExpandedViewport({doc, world, frame});
+ world.toggleAttribute?.('data-stick-expanded', expanded);
+ if (expanded) {
+  const box = viewportBox(win, world);
+  const pad = fullscreenStickPad({viewportWidth: box.width, viewportHeight: box.height, compact});
+  world.style?.setProperty?.('--pad', pad + 'px');
+  world.dataset && (world.dataset.stickPad = String(pad));
+ } else {
+  world.style?.removeProperty?.('--pad');
+  if (world.dataset) delete world.dataset.stickPad;
+ }
+ const geometry = readStickGeometry(stick);
+ stick.dataset && (stick.dataset.radius = String(geometry.radius));
+ stick.dataset && (stick.dataset.deadzone = String(geometry.deadzone));
+ stick.dataset && (stick.dataset.maxTravel = String(geometry.maxTravel));
+ stick.style?.setProperty?.('--stick-radius', geometry.radius + 'px');
+ stick.style?.setProperty?.('--stick-deadzone', geometry.deadzone + 'px');
+ stick.style?.setProperty?.('--stick-max-travel', geometry.maxTravel + 'px');
+ stick.style?.setProperty?.('--stick-visual-travel', geometry.visualTravel + 'px');
+ return {expanded, geometry, pad: expanded ? Number(world.dataset?.stickPad) : geometry.size};
+}
+
+export function installStickViewportSync({world, stick, frame, doc, win, compactMedia} = {}) {
+ if (!world || !stick || !doc) return {sync() { return null; }, expanded() { return false; }};
+ const compact = () => !!compactMedia?.matches;
+ const sync = () => syncStickViewport({world, stick, frame, doc, win, compact: compact()});
+ const onChange = () => sync();
+ doc.addEventListener?.('fullscreenchange', onChange);
+ win?.addEventListener?.('resize', onChange);
+ compactMedia?.addEventListener?.('change', onChange);
+ if (frame && typeof MutationObserver === 'function') {
+  const watch = new MutationObserver(onChange);
+  watch.observe(frame, {attributes: true, attributeFilter: ['data-map-presentation']});
+ }
+ if (typeof ResizeObserver === 'function') {
+  const resize = new ResizeObserver(onChange);
+  resize.observe(world);
+  resize.observe(stick);
+ }
+ sync();
+ return {sync, expanded: () => isExpandedViewport({doc, world, frame})};
+}
+
+function pill(doc, id, label, controls) {
+ const button = doc.createElement('button');
+ button.id = id;
+ button.type = 'button';
+ button.textContent = label;
+ button.setAttribute('aria-controls', controls);
+ button.setAttribute('aria-expanded', 'false');
+ return button;
+}
+
+export function installCompactMapSpace({main, directions, play, keys, world, doc} = {}) {
+ if (!main || !doc) return null;
+ main.setAttribute('data-map-space', 'compact');
+ const host = play || main;
+ let toggles = doc.getElementById?.('mapSpaceToggles');
+ if (!toggles) {
+  toggles = doc.createElement('div');
+  toggles.id = 'mapSpaceToggles';
+  toggles.setAttribute('role', 'toolbar');
+  toggles.setAttribute('aria-label', '地图面板');
+  host.append(toggles);
+ }
+ const keysToggle = pill(doc, 'mapKeysToggle', '键位', 'keys');
+ toggles.append(keysToggle);
+
+ const setKeys = open => {
+  main.toggleAttribute('data-keys-open', open);
+  keysToggle.setAttribute('aria-expanded', String(open));
+ };
+ const closeAll = () => setKeys(false);
+ keysToggle.addEventListener('click', () => setKeys(!main.hasAttribute('data-keys-open')));
+ const onKey = e => {
+  if (e.key !== 'Escape' || doc.querySelector?.('dialog:modal')) return;
+  if (!main.hasAttribute('data-keys-open')) return;
+  e.preventDefault();
+  closeAll();
+  keysToggle.focus?.({preventScroll: true});
+ };
+ doc.addEventListener?.('keydown', onKey);
+ doc.addEventListener?.('pointerdown', e => {
+  if (!main.hasAttribute('data-keys-open')) return;
+  if (toggles.contains?.(e.target) || keys?.contains?.(e.target)) return;
+  closeAll();
+ }, true);
+ closeAll();
+ if (world) world.dataset.mapSpace = 'compact';
+ if (directions) directions.dataset.mapSpace = 'compact';
+ return {
+  toggles,
+  keysToggle,
+  closeAll,
+  keysOpen: () => main.hasAttribute('data-keys-open')
+ };
+}

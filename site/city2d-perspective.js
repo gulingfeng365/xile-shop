@@ -1,5 +1,5 @@
 import {homes,footprint,facadeHeight,floorCount} from './city2d-orbit.js';
-import {groundPitch,heightFactor} from './city2d-projection.js';
+import {groundPitch,heightFactor,upright as stand} from './city2d-projection.js';
 import {metre,localLane} from './city2d-grid.js';
 import {storeyMetres} from './city2d-towers.js';
 import {roadCenter} from './city2d-streets.js';
@@ -8,6 +8,8 @@ import {spineHalf} from './city2d-network.js';
 import {furniture,shelves,trees} from './city2d-geometry.js';
 import {column,originY,row,width} from './city2d-region.js';
 import {displayFxReducedMotion,displayResidueMs,drawDisplayResidue,drawImpact,drawMuzzleFlash,sidearmVolume} from './city2d-armory-art.js';
+import {drawCatalogWeapon,isCatalogWeapon} from './city2d-weapon-art.js';
+import {drawPoliceHeldWeapon} from './city2d-police-visual.js';
 
 const walls=['#d89e6e','#e8cba1','#a4c4ae','#d5b278','#dba38a'];
 const roofs=['#a55e44','#80634e','#5c8272','#957046','#a47161'];
@@ -21,6 +23,18 @@ export function buildingSolid(tile,lot){
  const levels=floorCount(lot),depth=footprint(lot);
  const height=lot.tower?levels*metre*storeyMetres(lot):facadeHeight(lot)/rise;
  return {x:tile.x+lot.u-lot.w/2,y:tile.y+lot.v-depth,width:lot.w,depth,height,levels}
+}
+// 与街面画法一致，优先使用同一地块的真实停靠点。四面依次为北东南西。
+function doorWall(tile,lot){
+ const stop=tile.stops?.[lot.plotId];
+ if(stop){
+  const dx=stop[0]-tile.x-lot.u,dy=stop[1]-tile.y-lot.v;
+  if(Math.abs(dx)<10&&dy>=-6)return 2;
+  if(Math.abs(dx)<10&&dy<=-(lot.footprint||lot.h)+6)return 0;
+  if(dx>8)return 1;
+  if(dx< -8)return 3
+ }
+ return lot.facing==='N'?0:lot.facing==='E'?1:lot.facing==='W'?3:2
 }
 function clip(points){
  const result=[];
@@ -103,7 +117,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
   function rectangle(u,v,wid,dep,color,z=0){
    face([[u,v,z],[u+wid,v,z],[u+wid,v+dep,z],[u,v+dep,z]],color,null,true);
   }
-  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1){
+  function boxShape(u,v,wid,dep,tall,color,roof,floor=0,storeys=1,front=2){
    const q=view(u+wid*.5,v+dep*.5,tall*.5);
    const radius=Math.hypot(wid,dep)*.5;
    if(q[2]+radius<near||q[2]-radius>920||Math.abs(q[0])>q[2]*1.15+radius*1.6)return;
@@ -127,7 +141,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      panel(0,1,bottom+step*.91,bottom+step*.98,'#f6d39e');
      for(let j=0;j<columns;j++){
       const l=(j+.19)/columns,r=(j+.81)/columns;
-      if(!level&&i===2&&l<.5+21/length&&r>.5-21/length)continue;
+      if(!level&&i===front&&l<.5+21/length&&r>.5-21/length)continue;
       panel(l,r,lo,hi,night?'#f7d59b':'#76a4a4','#435d57');
       panel(l,r,lo-3,lo,'#ffedca');
       if(distance<420){
@@ -137,7 +151,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
       }
      }
     }
-    if(i===2){
+    if(i===front){
      const half=Math.min(.36,19/length),door=Math.min(tall*.89,2.25*metre);
      panel(.5-half,.5+half,0,door,'#4e443b');
      panel(.5-half*.86,.5+half*.86,0,door-3,'#407165');
@@ -225,7 +239,7 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
      for(const lot of tile.key?tile.lots:homes){
       if(!lot.original&&!lot.use||lot.plotId==='bus')continue;
       const solid=buildingSolid(tile,lot),look=(lot.id??lot.variant)%walls.length;
-      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels)
+      boxShape(solid.x,solid.y,solid.width,solid.depth,solid.height,walls[look],roofs[look],0,solid.levels,doorWall(tile,lot))
      }
      for(const [a,b,style] of tile.key?tile.trees:trees)tree(u+a,v+b,style);
     }
@@ -240,6 +254,12 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
     // Two people can pass closer than a metre at busy doors.
     ctx.globalAlpha=Math.min(1,Math.max(0,(q[2]-10)/(1.25*metre)));
     figure(ctx,0,0,entity.color||'#975477',entity.step||0,entity.hat,entity.dir,entity);
+    if(entity.policeVisual||entity.weapon||entity.dropWeapon){
+     drawPoliceHeldWeapon(ctx,stand,{x:0,y:0},entity.policeVisual||{
+      weapon:entity.weapon,dropWeapon:entity.dropWeapon,downed:!!entity.downed,
+      facing:entity.dir||1,aimAngle:entity.aimAngle,firing:!!entity.firing,id:entity.id
+     },entity.shot||null);
+    }
     ctx.restore()
    }});
   }
@@ -281,6 +301,20 @@ export function perspectiveView(canvas,{initial,figure,canSee}){
 }
 
 function heldModel(ctx,item,shot,walking,steps,w,h){
+ if(isCatalogWeapon(item)){
+  const age=shot?.age??1000;
+  const size=Math.min(w,h)*.42;
+  const sway=Math.sin(steps)*walking*.02;
+  ctx.save();
+  ctx.translate(w*.64+size*sway,h*.80);
+  ctx.scale(size/70,size/70);
+  drawCatalogWeapon(ctx,item,{age});
+  ctx.restore();
+  if(shot&&age>=0&&age<225){
+   ctx.save();ctx.translate(w*.78,h*.74);drawMuzzleFlash(ctx,Math.min(w,h)*.08);ctx.restore();
+  }
+  return;
+ }
  const volume=sidearmVolume(item);
  const age=shot?.age??1000;
  const kick=Math.max(0,1-age/195);

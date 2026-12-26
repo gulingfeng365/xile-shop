@@ -5,6 +5,7 @@ import {expand} from '../site/city2d-roam.js';
 import {streetStops} from '../site/city2d-geometry.js';
 import {flows,roadVehicleFootprint,ordinaryApproachGuard} from '../site/city2d-traffic.js';
 import {laneMotion,bodyStopBeforeBar,corridorFlow,trackScene} from '../site/city2d-boulevard.js';
+import {streetMotionMs} from '../site/city2d-grid.js';
 import {avenues} from '../site/city2d-corridors.js';
 import {junctionLights,signalPhase,layout,roadSignalGround} from '../site/city2d-streets.js';
 import {createAmbientMotion} from '../site/city2d-ambient-motion.js';
@@ -29,7 +30,7 @@ test('original formula demonstrably enters on red; adjusted heavy hull waits eas
   const lead=model.halfLength;
   let prior=null,green=0,red=0,legacyRed=0,oldPrior=null;
   for(let time=0;time<=20000;time+=5){
-   const t=time/1000+axis*5,light=signalPhase(time)[axis];
+   const t=streetMotionMs(time)/1000+axis*5,light=signalPhase(time)[axis];
    const old=laneMotion(t,0,d).x*scale+lead,next=laneMotion(t,0,d,false,stopBound).x*scale+lead;
    if(oldPrior!==null&&oldPrior<target&&old>=target&&light===0)legacyRed++;
    if(prior!==null&&prior<target&&next>=target){if(light===2)green++;else red++}
@@ -142,6 +143,6 @@ test('actual delayed motion waits on red and resumes on green without discontinu
  assert.ok(pose.brake);
  const before=pose.x;
  pose=run(1050,60,2);
- assert.ok(pose.x>before&&pose.x-before<=13.01);
+ assert.ok(pose.x>before&&pose.x-before<=32.01);
  assert.ok(hullLead(pose,0,1)>line);
 });

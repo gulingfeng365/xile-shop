@@ -11,7 +11,7 @@ import {findFootPath} from '../site/city2d-journey-guide.js';
 const code=await readFile(new URL('../site/city2d.js',import.meta.url),'utf8');
 const subway=code.slice(code.indexOf('function subway(tile){'),code.indexOf('function walkBridge(dt){'));
 const noOp=()=>{};
-const context=vm.createContext({locationId:'street',locNames:{},guideLines:{},stop:noOp,clearInput:noOp,destinations:noOp,refresh:noOp,tell:noOp,
+const context=vm.createContext({locationId:'street',locNames:{},guideLines:{},stop:noOp,closeNavDialogs:noOp,clearInput:noOp,destinations:noOp,refresh:noOp,tell:noOp,
  world63OwnerPlay:true,metro2Gate,ordinaryRailGate,hasOrdinaryRail,flightGate,terminalGuideSign,terminalAccessCounter,hasTerminalGuide:v=>['高铁','航空'].includes(v?.mode),
  store:{exit:[0,0,'','',[341,495,158,60]]}});
 const enter=station=>{
@@ -103,7 +103,7 @@ test('only a passenger standing by the real counter can open the status, which n
  const station=terminals.find(x=>x.name==='喜乐西站'),nodes={title:{},visit:{},rides:{replaceChildren:noOp},body:{}};
  let place='transfer',opens=0;const scope=vm.createContext({world63OwnerPlay:true,document:{hidden:false},passage:false,
   inMetro:()=>true,near:()=>place,terminalAccessStatus,metro:station,room:enter(station),floor:1,
-  walkable:()=>true,route:(x,y)=>[[x,y]],$:id=>nodes[id],stop:noOp,clearInput:noOp,modal:{showModal:()=>opens++}});
+  walkable:()=>true,route:(x,y)=>[[x,y]],$:id=>nodes[id],stop:noOp,closeNavDialogs:noOp,clearInput:noOp,modal:{showModal:()=>opens++}});
  vm.runInContext(handler,scope);
  assert.equal(scope.showTerminalAccess(),false);
  place='terminal-access';
@@ -115,4 +115,38 @@ test('only a passenger standing by the real counter can open the status, which n
  assert.equal(scope.showTerminalAccess(),false);
  assert.equal(opens,1);
  assert.doesNotMatch(handler,/railLife|compete\(|boardMetro|setWaypoint|plan\(/);
+});
+
+test('manual station exit names the actual station and preserves the street entrance',()=>{
+ const exitBlock=code.slice(code.indexOf('const origin=officialRentalExit();'),code.indexOf('else if(residents[k])talkTo(k);')).trim().slice(0,-1);
+ for(const name of ['喜乐市政厅','银杏路','喜乐西站','松泽湖站']){
+  let message;
+  const room={locationId:'metro-1',metro:{name},street:{'metro-1':[234,567]},inMetro:()=>true,
+   officialRentalExit:()=>undefined,world:{syncFronts:noOp},companyList:[],canvas:{dataset:{}},
+   destinations:noOp,tell:v=>{message=v}};
+  vm.runInNewContext('(function(){'+exitBlock+'})()',room);
+  assert.equal(room.locationId,'street');
+  assert.deepEqual([room.x,room.y],[234,567]);
+  assert.equal(message,'已从'+name+'出站。');
+ }
+});
+
+test('changing train type in the same hall walks to the signed gate, never boards or exits',()=>{
+ const station=terminals.find(t=>t.mode==='高铁'&&hasOrdinaryRail(t.name));
+ const hall=enter(station),walks=[],messages=[];
+ const scope={world63OwnerPlay:true,inMetro:()=>true,indoor:()=>true,passage:null,
+  floor:1,metro:station,room:hall,terminalWayfinding,walkable:()=>true,
+  plan:id=>walks.push(id),tell:message=>messages.push(message)};
+ const part=code.slice(code.indexOf('guideToTransitStop:('),code.indexOf('tramPlatform:name=>'));
+ const gate=code.slice(code.indexOf('function currentRailGate('),code.indexOf('const openTransit=transport('));
+ const fn=vm.runInNewContext(gate+'\n({'+part+'}).guideToTransitStop',scope);
+ const opts={onArrival:()=>assert.fail('unexpected boarding')};
+ fn(station,'普通铁路',opts);fn(station,'高铁',opts);
+ assert.deepEqual(walks,['ordinaryRail','service']);
+ assert.deepEqual(messages,[]);
+ fn({...station,name:'其他站'},'高铁');
+ scope.walkable=()=>false;fn(station,'普通铁路');
+ scope.walkable=()=>true;scope.passage={};fn(station,'高铁');
+ assert.equal(walks.length,2);
+ assert.equal(messages.length,3);
 });

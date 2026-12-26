@@ -72,12 +72,22 @@ test('federal avenue reaches the palace real entrance with a short verified last
 test('blocked real school doors fall back to a nearby walkable entrance without inventing a campus',()=>{
  const school=schools.find(q=>q.name==='松泽市·鹿鸣山居高级中学');
  const door=world.at(school.i*width,originY(school.j)).stops[school.id];
- assert.equal(walkable(door[0],door[1]),false);
- const access=destinationAccess(door,walkable,{approximate:true});
+ if(walkable(door[0],door[1])){
+  assert.deepEqual(destinationAccess(door,walkable),{point:[door[0],door[1]],approximate:false});
+  assert.deepEqual(resolveSafeDestination(school.name,door,walkable),{name:school.name,point:[door[0],door[1]],approximate:false});
+ }
+ // Keep the fallback contract even when the surveyed door itself is open:
+ // block only the exact pin and require a nearby real walkable point.
+ const blockedDoor=(x,y)=>walkable(x,y)&&!(x===door[0]&&y===door[1]);
+ assert.equal(destinationAccess(door,blockedDoor),null);
+ const access=destinationAccess(door,blockedDoor,{approximate:true});
  assert.equal(access.approximate,true);
  assert.equal(walkable(...access.point),true);
+ assert.notDeepEqual(access.point,[door[0],door[1]]);
  assert.ok(Math.hypot(access.point[0]-door[0],access.point[1]-door[1])<=432);
- assert.equal(destinationAccess(door,walkable),null);
+ const live=resolveSafeDestination(school.name,door,blockedDoor);
+ assert.equal(live.name,school.name+'（附近）');
+ assert.equal(destinationAccess(null,walkable,{approximate:true}),null);
 });
 
 test('regional planning discovers an operating bus from a long first mile beyond the old 500 m cap',()=>{

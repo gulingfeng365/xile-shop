@@ -33,17 +33,22 @@ test('previous overlap permits backing out, never diving further through the oth
 test('nearby traffic brakes along its own lane and releases progressively, never shunts or slips through',()=>{
  const clear=createRoadClearance(), obstacle=body(200);
  assert.equal(clear([row(0)],obstacle,0)[0].x,0);
- assert.equal(clear([row(100)],obstacle,50)[0].x,100);
- const held=clear([row(145)],obstacle,100)[0];
- assert.equal(held.brake,true);
- assert.ok(held.x>113&&held.x<114.001, JSON.stringify(held));
- assert.equal(held.y,0);
- const later=clear([row(190)],obstacle,150)[0];
- assert.equal(later.brake,true);assert.ok(later.x<=114.001);assert.equal(later.y,0);
- const stopped=clear([row(190)],null,150)[0];
- assert.deepEqual(stopped,later);
- const resumed=clear([row(240)],null,250)[0];
- assert.ok(resumed.x>held.x&&resumed.x<held.x+20,JSON.stringify(resumed));
+ const approach=clear([row(4.6)],obstacle,50)[0];
+ assert.ok(Math.abs(approach.x-4.6)<.000001);
+ let first=null,last;
+ for(let t=100;t<=1800;t+=50){
+  last=clear([row(t*.092)],obstacle,t)[0];
+  assert.equal(last.y,0);
+  assert.ok(last.x<=82.001);
+  if(last.brake)first??=last;
+ }
+ assert.equal(first?.brake,true);
+ assert.ok(first.x>81&&first.x<82.001, JSON.stringify(first));
+ assert.equal(last.brake,true);
+ const stopped=clear([row(190)],null,1800)[0];
+ assert.deepEqual(stopped,last);
+ const resumed=clear([row(240)],null,1900)[0];
+ assert.ok(resumed.x>last.x&&resumed.x<last.x+20,JSON.stringify(resumed));
  assert.equal(resumed.y,0);
 });
 
@@ -90,7 +95,8 @@ test('backing away from a smaller already-overlapping body cannot be trapped by 
 test('moving NPC brakes for a standing player through a delayed frame, even with a parked car elsewhere',()=>{
  const clear=createRoadClearance();
  const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface'}, parked=body(100,75);
- assert.equal(clear([row(70)], [foot,parked],0)[0].x,70);
+ // Even a delayed nominal position cannot bypass the real 200ms step cap.
+ assert.equal(clear([row(135)], [foot,parked],0)[0].x,135);
  const held=clear([row(340)], [foot,parked],300)[0];
  assert.equal(held.brake,true);
  assert.equal(held.route,'same-lane-car');
@@ -118,29 +124,40 @@ test('drivers visibly yield only to a pedestrian actually stopping their movemen
  const clear=createRoadClearance();
  const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,level:'surface',kind:'pedestrian',roadPlace:'zebra'};
  assert.equal(clear([row(135,0,{brake:true})],[foot],0)[0].yieldPrompt,undefined);
- const held=clear([row(200)],[foot],50)[0];
- assert.equal(held.yieldPrompt,'您先过');
+ let held,started;
+ for(let t=50;t<=500;t+=50){
+  const q=clear([row(135+t*.092)],[foot],t)[0];
+  if(q.brake){held=q;started=t;break}
+  assert.equal(q.yieldPrompt,undefined);
+ }
+ assert.equal(held?.yieldPrompt,'您先过');
  assert.equal(held.brake,true);
- assert.equal(clear([row(200)],[foot],50)[0].yieldPrompt,'您先过');
- const waiting=clear([row(230)],[foot],2350)[0];
+ assert.ok(held.x>149&&held.x<150.001);
+ assert.equal(clear([row(200)],[foot],started)[0].yieldPrompt,'您先过');
+ const waiting=clear([row(230)],[foot],started+2300)[0];
  assert.equal(waiting.brake,true);
  assert.equal(waiting.yieldPrompt,undefined);
- const gone=clear([row(240)],[],2400)[0];
+ const gone=clear([row(240)],[],started+2350)[0];
  assert.ok(gone.x>waiting.x&&gone.x<waiting.x+10);
  assert.equal(gone.yieldPrompt,undefined);
  const parked=body(200),parkedClear=createRoadClearance();
  parkedClear([row(100)],[parked],0);
- assert.equal(parkedClear([row(200)],[parked],50)[0].yieldPrompt,undefined);
+ for(let t=50;t<=1000;t+=50)assert.equal(parkedClear([row(100+t*.092)],[parked],t)[0].yieldPrompt,undefined);
 });
 
 test('blocked drivers have varied patience, only request once, and never press through',()=>{
- const started=50,thresholds=new Set();
+ const thresholds=new Set();
  let waited=0;
  for(let i=0;i<60;i++){
   const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:'road'};
   const clear=createRoadClearance(),car=(x,brake=false)=>row(x,0,{route:'driver:'+i,brake});
   clear([car(135)],[foot],0);
-  assert.equal(clear([car(200)],[foot],started)[0].yieldPrompt,undefined);
+  let started;
+  for(let t=50;t<=500;t+=50){
+   const q=clear([car(135+t*.092)],[foot],t)[0];assert.equal(q.yieldPrompt,undefined);
+   if(q.brake){started=t;break}
+  }
+  assert.ok(started!==undefined,'vehicle must stop at its physical approach, '+i);
   // A paused clock does not age a waiting driver, regardless of redraws.
   for(let j=0;j<20;j++)assert.equal(clear([car(205)],[foot],started)[0].yieldPrompt,undefined);
   assert.equal(clear([car(210)],[foot],started+4199)[0].yieldPrompt,undefined);
@@ -164,4 +181,21 @@ test('blocked drivers have varied patience, only request once, and never press t
  }
  assert.deepEqual([...thresholds].sort((a,b)=>a-b),[4200,5100,6000]);
  assert.ok(waited>30&&waited<60);
+});
+
+
+test('a one millisecond frame cannot release a real pedestrian hold, but a cleared lane can',()=>{
+ const clear=createRoadClearance();
+ const foot={x:200,y:0,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:'zebra'};
+ clear([row(135)],[foot],0);
+ let held,t;
+ for(t=50;t<=500;t+=50){
+  const q=clear([row(135+t*.092)],[foot],t)[0];
+  if(q.brake){held=q;break}
+ }
+ assert.equal(held?.yieldPrompt,'您先过');
+ const tiny=clear([row(240)],[foot],t+1)[0];
+ assert.equal(tiny.brake,true);assert.equal(tiny.x,held.x);assert.equal(tiny.yieldPrompt,'您先过');
+ const gone=clear([row(240)],[],t+2)[0];
+ assert.notEqual(gone.brake,true);assert.ok(gone.x>tiny.x);assert.equal(gone.yieldPrompt,undefined);
 });

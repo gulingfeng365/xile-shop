@@ -1,3 +1,4 @@
+import {serviceRoleForPath} from './world63-occupation-service-entry-contract.mjs';
 // Production route composition: keep the official services at their existing paths.
 const canonical='/open-world';
 const aliases=new Set(['/map','/map/','/open-world/','/city2d','/city2d/']);
@@ -23,6 +24,7 @@ export function world63CutoverRouter(owner){
    }
    if(pathname===canonical||pathname.startsWith('/world63-assets/')||
       pathname==='/api/world/world63/home-build'||
+      pathname==='/api/world/world63/pop-pilot'||serviceRoleForPath(pathname)!==null||
       pathname==='/api/world/world63/society'||pathname.startsWith('/api/world/world63/society/'))
     return owner.fetch(request,env);
    return new Response(null,{status:404,headers:head});

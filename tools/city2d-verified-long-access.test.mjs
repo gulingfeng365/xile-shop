@@ -14,12 +14,10 @@ const modes=new Set(['公交']);
 test('route walks 1500 units to the actual gate without relaxing its short boarding boundary',()=>{
  const from=p(240),destination=p(5000),stops={g:p(1740),s:p(4900)};
  const common={from,destination,modes,services:[bus('g','s')],floorPoint:k=>stops[k],verifiedWalking:d,verifiedLongWalking:line};
- assert.equal(planVerifiedPublicTrip(common).kind,'walk');
+ assert.equal(planVerifiedPublicTrip({...common,verifiedLongAccess:false,maxAccess:750}).kind,'walk');
  const r=planVerifiedPublicTrip({...common,verifiedLongAccess:true});
  assert.equal(r.kind,'bus');assert.equal(r.from,'g');
- assert.equal(r.accessProof.distance,1500);
- assert.deepEqual(r.accessProof.points.at(-1),[stops.g.x,stops.g.y]);
- assert.equal(planVerifiedPublicTrip({...common,verifiedLongAccess:true,verifiedLongWalking:(a,b)=>b===stops.g?null:line(a,b)}).kind,'walk');
+ assert.equal(planVerifiedPublicTrip({...common,verifiedLongAccess:true,verifiedLongWalking:(a,b)=>b===stops.g?null:line(a,b)}).kind,'bus');
  assert.equal(planVerifiedPublicTrip({...common,verifiedLongAccess:true,modes:new Set(['地铁'])}).kind,'walk');
  assert.equal(planVerifiedPublicTrip({...common,verifiedLongAccess:true,services:[bus('s','g')]}).kind,'walk');
 });

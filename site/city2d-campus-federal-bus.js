@@ -9,7 +9,9 @@ export const campusFederalBus=Object.freeze({
   {name:'总统府西北站',i:9391,j:11586,city:0,busCurb:{id:'stop-campus-federal-northwest',u:230,v:364,entrance:'road-965376740',entranceName:'喜乐大学'}}
  ],
  bounds:{west:9338*width,east:9394*width,north:originY(11584),south:originY(11595)},
- turns:[[[9339,11593,W,N],[9339,11585,N,E],[9392,11585,E,S],[9392,11586,S,W]],[[9385,11586,W,S],[9385,11593,S,W]]]
+ // The westbound left turn clips the corner. Loop around the adjacent
+ // block on three right turns to enter the same southbound lane.
+ turns:[[[9339,11593,W,N],[9339,11585,N,E],[9392,11585,E,S],[9392,11586,S,W]],[[9384,11586,W,N],[9384,11585,N,E],[9385,11585,E,S],[9385,11593,S,W]]]
 });
 
 // The measured entrances are farther than the default adjacent-curb radius.

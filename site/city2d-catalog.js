@@ -138,7 +138,14 @@ flower 鲜花售卖车 pickup 93 37 39 1 4 71 flower 89800`],
 fieldclinic 驻军卫生保障车 panel 119 40 48 5 3 78 ambulance 528000
 signal 驻军通信保障车 expedition 108 39 44 4 3 85 satellite 458000
 shelter 驻军宿营保障车 heavy 140 41 54 3 12 68 tarp 598000
-fieldbus 驻军人员接驳车 coach 130 41 55 14 4 82 coach 668000`]
+fieldbus 驻军人员接驳车 coach 130 41 55 14 4 82 coach 668000`],
+ ['装甲车辆',`
+armoredsuv 装甲SUV utility 102 40 46 5 4 78 spare 428000
+tacticalapc 战术装甲运兵车 heavy 128 41 52 8 6 68 tarp 868000
+armoredtruck 装甲巡逻卡车 crew 114 40 46 4 5 74 boards 598000
+pt91twardy PT-91主战坦克 tank 148 42 38 4 2 62 cannon 1280000
+leopard2pl 豹2PL主战坦克 tank 152 43 40 4 2 68 cannon 1480000
+pl01 PL-01隐身坦克 tank 136 40 32 3 2 74 cannon 1180000`]
 ];
 export const groups=['常用六款',...series.map(([group])=>group)];
 const shapes={
@@ -154,14 +161,15 @@ const shapes={
  pickup:[-.06,.61,.02,.38,1],crew:[-.32,.66,-.26,.41,2],
  bus:[-.94,.95,-.92,.87,7],school:[-.9,.71,-.85,.58,6],minibus:[-.91,.83,-.86,.65,5],
  coach:[-.92,.94,-.87,.79,6],tour:[-.94,.91,-.88,.83,5],panel:[-.92,.79,-.85,.54,3],
- freight:[.24,.88,.28,.74,1],heavy:[.32,.91,.35,.78,1],tractor:[-.42,.27,-.35,.2,1]
+ freight:[.24,.88,.28,.74,1],heavy:[.32,.91,.35,.78,1],tractor:[-.42,.27,-.35,.2,1],
+ tank:[-.92,.9,-.9,.86,2]
 };
 // Full-scale dimensions, at 24 map units/metre. Route and owned vehicles
 // share one set of bodies; the renderer and parking checks use half-extents.
 export const busBodies={'公交':[240,60,72],'大巴':[264,60,84]};
 const roadBodies={city:busBodies['公交'],coach:busBodies['大巴'],
  container:[216,60,89],timber:[204,60,78],crane:[210,60,80]};
-const familyWidths={bus:60,coach:60,school:56,tour:52,minibus:48,heavy:58,freight:48};
+const familyWidths={bus:60,coach:60,school:56,tour:52,minibus:48,heavy:58,freight:48,tank:54};
 export const catalog=Object.create(null),extended=[];
 for(const [g,[group,list]] of series.entries())for(const row of list.trim().split('\n')){
  const [id,name,body,L,W,Z,S,C,K,kit,retail]=row.split(' ');

@@ -1,4 +1,4 @@
-import {localLane,national} from './city2d-grid.js';
+import {localLane,national,streetTrafficPace} from './city2d-grid.js';
 import {upright as stand,screenLift} from './city2d-projection.js';
 import {spineHalf,onRamp} from './city2d-network.js';
 import {section,rail,express,laneOffset} from './city2d-corridors.js';
@@ -104,8 +104,15 @@ function farmJunction(c,block,cy,end){
 // The walking apron is flush with real road geometry. Do not reuse it
 // for park lake, coastal bridge, tram/rail avenue, or ordinary farm roads;
 // those have their own dedicated approaches and waterways.
+const roadHalf=(tile,axis,pos)=>tile.streetSection?.(axis,pos).half??144;
 export function localFootwaySpan(tile,axis,a,side,bays=null){
  const {cx,cy,end,rural,walk}=layout(tile);
+ if(tile.fourLane&&[-1,1].includes(side)){
+  const m=axis==='horizontal'?cy:420;
+  if(Math.abs(a-(axis==='horizontal'?420:cy))<=144)return null;
+  const offset=roadHalf(tile,Number(axis==='vertical'),a)+17;
+  return [m+side*offset-15,m+side*offset+15]
+ }
  if(!tile.key||![-1,1].includes(side)||tile?.lake||tile?.harbor||tile?.avenue||rural)return null;
  if(axis==='vertical'){
   // A canal's crossing and railway flange retain their own surfaces;
@@ -114,7 +121,7 @@ export function localFootwaySpan(tile,axis,a,side,bays=null){
      a<0||a>end||Math.abs(a-cy)<localLane||tile.place?.canal&&a<101||
      tile.place?.city===1&&a>=692)return null;
   const mid=roadCenter(tile,a);
-  const u=mid+side*(localLane+3),v=mid+side*(localLane+24);
+  const u=mid+side*(localLane+3),v=mid+side*(localLane+39);
   return [Math.min(u,v),Math.max(u,v)];
  }
  if(axis==='horizontal'){
@@ -124,7 +131,7 @@ export function localFootwaySpan(tile,axis,a,side,bays=null){
   if(a<0||a>840||Math.abs(a-cx)<w)return null;
   const bypass=(bays??parkingBays(tile)).reduce((f,q)=>q.dir!==side?f:
    Math.max(f,Math.min(1,Math.max(0,(q.length/2+33-Math.abs(a-q.x))/18))),0);
-  const u=cy+side*(localLane+4+bypass*35),v=cy+side*(localLane+24+bypass*35);
+  const u=cy+side*(localLane+4+bypass*35),v=cy+side*(localLane+40+bypass*35);
   return [Math.min(u,v),Math.max(u,v)];
  }
  return null;
@@ -145,7 +152,7 @@ export function surveyedCurbExit(tile,[x,y],target,clearEdge){
   {axis:'horizontal',along:u,across:v,mid:cy},
   {axis:'vertical',along:v,across:u,mid:roadCenter(tile,v)}
  ]){
-  if(Math.abs(across-mid)>localLane)continue; // use the road we're already in
+  if(Math.abs(across-mid)>(tile.fourLane?roadHalf(tile,Number(axis==='vertical'),along):localLane))continue; // use the road we're already in
   for(const side of [-1,1]){
    const span=localFootwaySpan(tile,axis,along,side,bays);
    if(!span)continue;
@@ -165,6 +172,112 @@ export function surveyedCurbExit(tile,[x,y],target,clearEdge){
  }
  return candidates.sort((a,b)=>a.score-b.score)[0]?.point??null;
 }
+// An interrupted long walk can end on a real painted zebra, where a
+// coarse target in any direction hits a building. Finish to the nearest
+// existing connected pavement before planning the next long segment.
+// The geometry proof remains independent from temporary vehicle occupancy.
+function sameZebraAlternate(tile,from,candidates,{groundPassable,edgePassable,bays,end}){
+ const [x,y]=from,place=(a,b)=>pedestrianRoadPlace(tile,a,b),inTile=([a,b])=>a>=tile.x+14&&a<=tile.x+826&&b>=tile.y+14&&b<=tile.y+end-14;
+ const sample=(a,b,visit)=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let i=1;i<=n;i++)if(!visit(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,i,n))return false;return true};
+ const alternatives=[];
+ for(const q of candidates){
+  const horizontal=q.axis==='horizontal',tangent=horizontal?[1,0]:[0,1],originAlong=horizontal?x-tile.x:y-tile.y;
+  for(const shift of [0,-4,4,-8,8,-12,12,-16,16]){
+   const a=[x+tangent[0]*shift,y+tangent[1]*shift];
+   if(!inTile(a)||!sample(from,a,(u,v)=>place(u,v)==='zebra')||!groundPassable(...from,...a)||!edgePassable(...from,...a))continue;
+   const along=originAlong+shift,span=localFootwaySpan(tile,q.axis,along,q.side,bays);
+   if(!span||!dryFootway(tile,q.axis,along,span[0],span[1]))continue;
+   const near=q.side<0?span[1]:span[0],far=q.side<0?span[0]:span[1],dir=Math.sign(far-near);
+   // Preserve a pedestrian-sized margin inside the authored footway.
+   // The midpoint is still preferred by the normal path before this fallback.
+   for(const cross of [(span[0]+span[1])/2,near+dir*9,far-dir*9]){
+    if(cross<span[0]+8||cross>span[1]-8)continue;
+    const b=horizontal?[tile.x+along,tile.y+cross]:[tile.x+cross,tile.y+along];
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(!inTile(b)||d<.01||d+Math.abs(shift)>192||Math.hypot(...[b[0]-q.point[0],b[1]-q.point[1]])>38||place(...b)!=null)continue;
+    let left=false;
+    // The alternative never enters an unmarked road or invents a second
+    // crossing. Once it leaves its original zebra, it remains on footway.
+    if(!sample(a,b,(u,v)=>{const k=place(u,v);if(k==='road'||left&&k!=null||tile.footwayRail?.some(clear=>!clear(u-tile.x,v-tile.y,8)))return false;if(k==null)left=true;return true})||!left||
+       !groundPassable(...a,...b)||!edgePassable(...a,...b))continue;
+    alternatives.push({point:b,...(shift?{approach:a}:{}),waiting:false,cost:d+Math.abs(shift)*1.5});
+   }
+  }
+ }
+ alternatives.sort((a,b)=>a.cost-b.cost);
+ const best=alternatives[0];if(!best)return null;delete best.cost;return best;
+}
+
+export function surveyedZebraExit(tile,[x,y],{groundPassable,edgePassable,nearbyRoad=false,ordinaryLimit=8,sideAlternative=true}){
+ if(!national||!tile?.key||tile.avenue||tile.harbor||tile.lake||tile.water||tile.place?.canal||
+    tile.place?.promenade||tile.network?.spine||tile.network?.tunnel||
+    !['zebra','road'].includes(pedestrianRoadPlace(tile,x,y)))return null;
+ // A resumed or interrupted leg may leave the walker just outside a
+ // painted crossing. Only a short cardinal approach within eight units
+ // of that same surveyed zebra qualifies. Preserve both collision sweeps
+ // and use the existing <=192u zebra proof for the connected pavement.
+ if(pedestrianRoadPlace(tile,x,y)==='road'){
+  if(!nearbyRoad)return null;
+  let waiting=false;const candidates=[];
+  for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){
+   for(let d=1;d<=8;d++){
+    const point=[x+dx*d,y+dy*d],place=pedestrianRoadPlace(tile,...point);
+    if(place==null||point[0]<tile.x+14||point[0]>tile.x+826||point[1]<tile.y+14||
+       point[1]>tile.y+layout(tile).end-14)break;
+    if(place!=='zebra')continue;
+    if(!groundPassable(x,y,...point))break;
+    const exit=surveyedZebraExit(tile,point,{groundPassable,edgePassable,ordinaryLimit:Math.max(0,ordinaryLimit-d),sideAlternative:false});
+    if(!exit)break;
+    if(exit.waiting||!edgePassable(x,y,...point))waiting=true;
+    else candidates.push({point:exit.point,approach:point,d:d+Math.hypot(exit.point[0]-point[0],exit.point[1]-point[1])});
+    break;
+   }
+  }
+  candidates.sort((a,b)=>a.d-b.d);
+  const best=candidates[0];
+  return best?{point:best.point,approach:best.approach,waiting:false}:waiting?{point:null,waiting:true}:null;
+ }
+ const u=x-tile.x,v=y-tile.y,{cy,end,rural}=layout(tile);
+ if(rural)return null;
+ const bays=parkingBays(tile),candidates=[];
+ for(const {axis,along,across,mid} of [
+  {axis:'horizontal',along:u,across:v,mid:cy},
+  {axis:'vertical',along:v,across:u,mid:roadCenter(tile,v)}
+ ]){
+  const half=tile.fourLane?roadHalf(tile,Number(axis==='vertical'),along):localLane;
+  if(Math.abs(across-mid)>half)continue;
+  for(const side of [-1,1]){
+   const span=localFootwaySpan(tile,axis,along,side,bays);
+   if(!span||!dryFootway(tile,axis,along,span[0],span[1]))continue;
+   const cross=(span[0]+span[1])/2;
+   const local=axis==='horizontal'?[u,cross]:[cross,v],point=[tile.x+local[0],tile.y+local[1]];
+   const d=Math.hypot(point[0]-x,point[1]-y);
+   if(d<.01||d>192||local[0]<14||local[0]>826||local[1]<14||local[1]>end-14)continue;
+   let ordinary=0,left=false,valid=true;
+   const n=Math.max(1,Math.ceil(d/2));
+   for(let j=1;j<=n;j++){
+    const f=j/n,a=x+(point[0]-x)*f,b=y+(point[1]-y)*f,place=pedestrianRoadPlace(tile,a,b);
+    if(place==='road')ordinary+=d/n;
+    if(left&&place!=null||ordinary>ordinaryLimit||tile.footwayRail?.some(clear=>!clear(a-tile.x,b-tile.y,8))){
+     valid=false;break;
+    }
+    if(place==null)left=true;
+   }
+   if(!valid||!left||!groundPassable(x,y,...point))continue;
+   candidates.push({point,d,axis,side});
+  }
+ }
+ candidates.sort((a,b)=>a.d-b.d);
+ if(!candidates.length)return null;
+ // Prefer the nearest swept exit. If it is occupied, another already
+ // surveyed, bounded exit on this same zebra is safer than waiting in a
+ // motor lane. Every candidate above has passed the full ground sweep,
+ // unmarked-road limit and connected pavement check (at most 192 units).
+ // Never ignore a vehicle or invent a crossing when all exits are blocked.
+ const open=candidates.find(q=>edgePassable(x,y,...q.point));
+ return open?{point:open.point,waiting:false}:sideAlternative?(sameZebraAlternate(tile,[x,y],candidates,{groundPassable,edgePassable,bays,end})??{point:null,waiting:true}):{point:null,waiting:true}
+}
+
 function dryFootway(tile,axis,i,a,b){
  if(tile.water){
   const [cx,cy,rx,ry]=tile.water;
@@ -203,6 +316,13 @@ export function pedestrianRoadPlace(tile,x,y){
        v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
   return onRoad(tile,x,y)?'road':null;
  }
+ if(tile.fourLane){
+  const a=Math.abs(u-420),b=Math.abs(v-cy);
+  const h=roadHalf(tile,0,u),k=roadHalf(tile,1,v);
+  if(!rural&&(Math.abs(a-166)<=12&&b<=h||Math.abs(b-166)<=12&&a<=k))return 'zebra';
+  return a<=k||b<=h?'road':null
+ }
+ if(tile.busCourt&&u<365&&v>=cy-144&&v<=cy-70)return 'road';
  if(walk&&Math.abs(u-cx)<=27&&v>=cy-70&&v<=cy+70)return 'zebra';
  if(!rural&&!walk&&[-1,1].some(d=>
   Math.abs(u-(cx+d*streetZebraOffset))<=12&&v>=cy-68&&v<=cy+67.8||
@@ -213,7 +333,87 @@ export function pedestrianRoadPlace(tile,x,y){
   (tile.network?.spine?Math.abs(u-420)<spineHalf(tile,v):Math.abs(u-roadCenter(tile,v))<=localLane);
  return along||across?'road':null;
 }
+// Route cost is separate from collision/traffic classification. Prefer the
+// same painted walkways that streetSurface/districtStreet use; a missing
+// urban pavement or country shoulder never becomes an invented obstacle.
+export function pedestrianWalkingPenalty(tile,x,y){
+ const place=pedestrianRoadPlace(tile,x,y);
+ if(place==='zebra')return .035;
+ if(place==='road'||onRoad(tile,x,y))return 1;
+ if(!tile||tile.rural||tile.lake||tile.harbor||tile.avenue)return 0;
+ const u=x-tile.x,v=y-tile.y;
+ for(const [axis,a,b] of [['horizontal',u,v],['vertical',v,u]])for(const side of [-1,1]){
+  const span=localFootwaySpan(tile,axis,a,side);
+  if(span&&b>=span[0]&&b<=span[1]&&dryFootway(tile,axis,a,span[0],span[1]))return 0;
+ }
+ // The original home street (key 0) uses the base painter's curb strips.
+ const {cx,cy}=layout(tile);
+ if(Math.abs(u-cx)>=74&&Math.abs(v-cy)>=localLane+2&&Math.abs(v-cy)<=localLane+20)return 0;
+ return .12;
+}
+function districtStreet(c,block){
+ const cy=440,mid=420;
+ c.save();
+ // Paint both pedestrian aprons first, then both road surfaces. Crossings
+ // stay clear and the far kerb is continuous right through the tile seam.
+ const arms=[];
+ for(const axis of [0,1])for(const d of [-1,1]){
+  const center=axis?cy:mid,end=axis?(d>0?280:440):420;
+  const width=z=>roadHalf(block,axis,center+d*z);
+  const taper=width(end)<144;
+  const points=[0,140];
+  if(taper)for(let z=148;z<end;z+=8)points.push(z);
+  points.push(end);
+  arms.push({axis,d,end,width,points,taper})
+ }
+ for(const apron of [34,0])for(const {axis,d,end,width,points} of arms){
+  c.save();c.translate(mid,cy);if(axis)c.rotate(Math.PI/2);
+  c.beginPath();
+  for(const z of points)c.lineTo(z*d,-width(z)-apron);
+  for(let i=points.length-1;i>=0;i--){
+   const z=points[i];c.lineTo(z*d,width(z)+apron)
+  }
+  c.closePath();c.fillStyle=apron?'#d8c7a3':asphalt;c.fill();
+  if(apron)for(let z=168;z<end;z+=24)for(const side of [-1,1]){
+   const h=width(z);line(c,z*d,h*side,z*d,(h+34)*side,'#c4af89')
+  }
+  c.restore()
+ }
+ for(const {axis,d,end,width,taper} of arms){
+  c.save();c.translate(mid,cy);if(axis)c.rotate(Math.PI/2);
+  for(const side of [-1,1]){
+   const step=taper?8:end;
+   for(let z=145;z<end;z+=step){
+    const next=Math.min(z+step,end);
+    line(c,z*d,(width(z)-4)*side,next*d,(width(next)-4)*side,ivory,2)
+   }
+   line(c,196*d,3*side,d*end,3*side,yellow,2);
+   for(let z=207;z<end;z+=39){
+    const next=Math.min(z+19,end);
+    if(width(next)>105)line(c,z*d,72*side,d*next,72*side,ivory,2)
+   }
+  }
+  if(!block.rural){
+   const h=Math.floor((width(178)-4)/12)*12;
+   for(let j=-h;j<h;j+=12)rect(c,d*166-12,j,24,6,ivory);
+   line(c,d*190,-d*6,d*190,-d*(width(190)-6),ivory,4)
+  }
+  // Only the outbound side loses its outer lane.
+  if(taper&&end>=360){
+   const z=end-161;
+   arrow(c,z*d,d*(width(z)-34),d>0?-.42:Math.PI-.42)
+  }
+  c.restore()
+ }
+ if(block.place?.canal){
+  for(const x of [240,592])for(let y=0;y<95;y+=16){
+   rect(c,x,y,8,15,'#774d36');rect(c,x,y,8,5,'#f3cf79')
+  }
+ }
+ c.restore()
+}
 export function streetSurface(c,block={}){
+ if(block.fourLane)return districtStreet(c,block);
  const {city,cx,cy,rural,walk,stop,end}=layout(block);
  if(rural&&block.roadTier==null&&!block.network&&!block.avenue&&!block.center&&!block.harbor&&!block.lake){
   farmJunction(c,block,cy,end);return
@@ -342,14 +542,19 @@ export function streetSurface(c,block={}){
 }
 // Shared road reference used by the painted stop bar, the patrol, and traffic.
 export function roadSignalGround(tile,geometry=layout(tile)){
+ if(tile.fourLane)return {x:tile.x+420,y:tile.y+440,bars:[190,190]};
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;
+ // On tram boulevards the outer arterial lane is one lane farther
+ // from the centre. Hold cross traffic outside its full width.
+ const avenueBar=109+(avenue?.tram&&spine?localLane:0);
  return {x:tile.x+(avenue||spine?420:geometry.cx),y:tile.y+(avenue?rail.mid:geometry.cy),
-  bars:[avenue?109:spine?188:128,half+(spine?54:avenue?38:56)]}
+  bars:[avenue?avenueBar:spine?188:128,half+(spine?54:avenue?38:56)]}
 }
 
 export function signalPhase(t){
- const ms=((t+2500)%10000+10000)%10000;
+ const paced=Number.isFinite(t)?t*streetTrafficPace:t;
+ const ms=((paced+2500)%10000+10000)%10000;
  const phase=n=>n<4010?2:n<4750?1:0;
  return [phase(ms),phase((ms+5000)%10000)]
 }
@@ -360,7 +565,7 @@ export function junctionLights(c,tile,t,override){
  c.save();c.translate(tile.x+cx,tile.y+cy);
  for(const [x,y,axis] of [[-85,-86,0],[85,86,0],[-85,86,1],[85,-86,1]]){
   const u=x;
-  c.save();if(tile.network?.spine)c.translate(Math.sign(u)*76,0);
+  c.save();if(tile.fourLane)c.translate(Math.sign(x)*74,Math.sign(y)*74);else if(tile.network?.spine)c.translate(Math.sign(u)*76,0);
   if(c.orbit){c.translate(x,y);stand(c);c.translate(-x,-y)}
   rect(c,x-2,y-25,4,26,'#39473e',1);rect(c,x-5,y-3,10,5,'#495146',2);
   rect(c,x-6,y-49,12,28,'#273b34',4);
@@ -384,7 +589,7 @@ export function roadCenter(tile,v){
 // Bay coordinates drive striping, parking assistance and the driving envelope.
 export function parkingBays(block){
  const {cx,cy,rural}=layout(block);
- if(rural||block.lake||block.avenue)return [];
+ if(rural||block.lake||block.avenue||block.fourLane||block.busCourt)return [];
  const slots=[];
  const right=Math.min(700,cx+178);
  for(const [u,v,length,dir] of [[right,cy+86,126,1],[right+132,cy+86,105,1],[cx+164,cy-86,122,-1]]){
@@ -400,6 +605,8 @@ export function parkingBays(block){
 export function onRoad(tile,x,y){
  if(!tile)return false;
  const u=x-tile.x,v=y-tile.y,dy=v-tile.dy-280;
+ if(tile.fourLane)return Math.abs(dy)<=roadHalf(tile,0,u)||Math.abs(u-420)<=roadHalf(tile,1,v);
+ if(tile.busCourt&&u<365&&dy>=-144&&dy<=-70)return true;
  if(tile.lake)return Math.abs(dy)<=localLane||Math.abs(u-420)<=localLane;
  if(onRamp(tile,u,v))return true;
  if(tile.network?.spine&&Math.abs(u-420)<spineHalf(tile,v))return true;
@@ -424,6 +631,21 @@ export function throughLane(tile,u,d){
  return mid+d*(laneOffset(tile.avenue.tram,mix))
 }
 export function followLane(tile,u,v,dx,dy){
+ if(tile.fourLane&&tile.streetSection){
+  // Retain steering input. Straight travel in an outer lane follows the
+  // loss of one lane on approach; entering from a narrow street stays inside.
+  const axis=Math.abs(dy)>Math.abs(dx)?1:0;
+  const along=axis?dy:dx,across=axis?dx:dy,a=axis?v:u,b=axis?u-420:v-440;
+  if(along&&Math.abs(across/along)<.065&&Math.abs(b)>36){
+   const half=roadHalf(tile,axis,a),next=roadHalf(tile,axis,a+along);
+   if(next<half&&Math.abs(b)<=half){
+    const assist=Math.min(1,(.065-Math.abs(across/along))/.025);
+    const correction=-Math.sign(b)*Math.min(Math.abs(b)-36,half-next)*assist;
+    if(axis)dx+=correction;else dy+=correction
+   }
+  }
+  return [dx,dy]
+ }
  if(dy&&tile.place?.bend&&!tile.avenue&&Math.abs(u-roadCenter(tile,v))<52){
   // A phone thumb or rotated camera rarely lands on the exact world axis.
   // Up to ~2.3° retain the curve correction, blending to zero by ~3.7°.
@@ -497,6 +719,11 @@ export function prepareRoadPlantings(tile){
  });
  if(removed.size)tile.boxes=tile.boxes.filter(([u,v,w,h])=>
   !(w===22&&h===16&&removed.has(u+'/'+v)));
+ if(national&&tile.key){
+  const bayDoors=parkingBays(tile);
+  tile.trees=tile.trees.filter(([u,v])=>bayDoors.every(bay=>Math.hypot(u-bay.x,v-bay.y)>=72));
+  tile.boxes=tile.boxes.filter(([a,b,w,h])=>!(w===22&&h===16)||tile.trees.some(([u,v])=>u-11===a&&v-12===b));
+ }
  // The scenic grove was previously drawn separately without regard to the
  // road or any matching root collider. Admit only valid, distinct roots.
  if(tile.center&&tile.zone==='forest'){
@@ -541,13 +768,22 @@ export function installStreetLights(tile,coreBoxes=[]){
    // Outside asphalt and on the street verge, away from station doors and rail.
    admit(x,mid+side*(half+43),125,64)
   }
+ }else if(tile.fourLane){
+  if(!rural||tile.roadTier>=2)for(const s of [-1,1])for(const x of [54,780])admit(x,cy+s*152,138,62)
+ }else if(tile.busCourt){
+  admit(560,cy-88,128,58);admit(80,cy+88,128,58)
  }else if(rural){
   // Quiet country tracks leave the sky dark. Sparse civic or paved sites only.
   if(tile.center||tile.roadTier>=2){
    admit(cx-132,cy-84,83,42);admit(cx+132,cy+84,83,42)
   }
  }else if(!tile.key){
-  for(const x of [55,221,350,493,607,779])admit(x,cy-(localLane+9),113,56);
+  // The north-east corner is the only footway from the Silver curb
+  // around the shop to the metro. A post at x=493 seals that turn.
+  for(const x of [55,221,350,607])admit(x,cy-(localLane+9),113,56);
+  // Keep the shop corner open between its east wall and the metal cabinet.
+  admit(824,164,113,56);
+  admit(520,16,113,56);
   for(const x of [20,346,493,803])admit(x,cy+(localLane+(x===20?28:9)),113,56)
  }else{
   const bays=parkingBays(tile);

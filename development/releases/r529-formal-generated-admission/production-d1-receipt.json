@@ -1,0 +1,53 @@
+{
+  "schema": "world63-formal-generated-admission-production-receipt-v1",
+  "approvedByOwner": true,
+  "activationMethod": "authorized Cloudflare management connector; independent current owner-only worker plain-text identifier and four matching signed audit receipts",
+  "schemaSha": "108cb5492fe09e615357454241dc42531ec6ea1e96d20f994cc04a50e2f5e13c",
+  "schemaTables": 4,
+  "schemaTriggers": 14,
+  "planSha": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+  "collisionSweepSha": "4f1b9c5e3b9ad7f40f170694a80c86b13e691f5310f81282aa3a5b8dc015379c",
+  "planBytes": 885707,
+  "actualCollisionSweepCount": 600000,
+  "rangeCount": 39328,
+  "formalPolicyRows": 1,
+  "proofConsumed": 1,
+  "shards": 296,
+  "actualAdmittedRangeCount": 600000,
+  "verifiedOldOrdinalLinksAtApproval": 0,
+  "generatedRangeAdmitted": 600000,
+  "actualMaterialized": 0,
+  "formalEvents": 0,
+  "legacyMappings": 0,
+  "officialPopulation": 25000000,
+  "sourceRowsBefore": 4109,
+  "sourceRowsAfter": 4109,
+  "sourceIdentitySnapshotUnchanged": true,
+  "formalNpcSourceRows": 4095,
+  "formalPlayerRows": 14,
+  "formalEnterpriseRows": 819,
+  "worldVersionBefore": 3591,
+  "worldVersionAfter": 3591,
+  "worldClockStateUnchanged": true,
+  "recoveryBookmarkObtained": true,
+  "writeMeta": [
+    {
+      "success": true,
+      "changes": 1,
+      "rowsWritten": 2,
+      "duration": 5.5265,
+      "sizeAfter": 13168640,
+      "changedDb": true
+    },
+    {
+      "success": true,
+      "changes": 298,
+      "rowsWritten": 595,
+      "duration": 3010.5776,
+      "sizeAfter": 15331328,
+      "changedDb": true
+    }
+  ],
+  "actualOfficialWebsiteBrowserAcceptance": false,
+  "officialUiReleasePending": true
+}

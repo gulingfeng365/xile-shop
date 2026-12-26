@@ -1,5 +1,11 @@
+import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
+import {highwayEnabled} from './highway-authority.mjs';
+import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+import {world63VisualReturnScope} from './world63-visual-return.mjs';
+import {homeMarketView} from './home-market.mjs';
 import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
-import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
+import {continuationBlocked,continuationBlockedMessage,world63LifePolicy} from './world63-life-policy.mjs';
+import {beginWorld63LifeCommit,finishWorld63LifeCommit} from './world63-life-growth-admission.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {admittedWorldClock,trafficClockProjection} from './world-clock-contract.mjs';
@@ -12,7 +18,7 @@ import {readRecentLineage,recentAppointmentOutcomes,recordSocietyReceipt} from '
 import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
-import {presence} from './presence.mjs';
+import {presence,walkingPresenceSince} from './presence.mjs';
 import {readState,writeState} from './storage.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -40,6 +46,7 @@ export async function sample(env){
 export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
+ const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
 
@@ -53,12 +60,26 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
+  const farmScope=user&&env[existingWorld63]&&await farmAllowed(env,user)?
+   await world63VisualReturnScope(db,user,row.state.people[user]):null;
+  const farmAccess=farmScope?{scope:farmScope}:farmEnabled&&!env[existingWorld63]?{sandbox:true}:null;
+  if(farmAction(command)&&(!farmAccess||farmScope&&command.scope!==farmScope))
+   throw new RuleError('请核对农场权限与当前角色');
+  if(command?.type==='vehicleWater'){
+   const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;
+   if(!scope||scope!==command.scope)throw new RuleError('请核对正式角色及登记车辆');
+  }
+  if(municipalAction(command)){const scope=env[existingWorld63]&&user?await world63VisualReturnScope(db,user,row.state.people[user]):null;if(!scope||scope!==command.scope)throw new RuleError('正式角色已变化，请重新核对办件');}
+  if(env[existingWorld63]&&command?.type==='homeMarket'){
+   const scope=await world63VisualReturnScope(db,user,row.state.people[user]);
+   if(!scope||scope!==command.scope)throw new RuleError('角色已变化，请重新核对住房报价')
+  }
   if(env[existingWorld63]&&command?.type==='attemptSpecial')throw new RuleError('正式街区须先核实实际车辆；此车型演练只在隔离试玩版开放。');
  if(env[existingWorld63]&&command?.type==='highway'&&command.op==='board')
   throw new RuleError('正式车辆须从实际车门上车。');
   if(continuationBlocked(lifeRule)&&command?.type==='continueLife')throw new RuleError(continuationBlockedMessage);
   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
-  const lifeBefore=lifeRule&&!paused?world63LifeSnapshot(s):null;
+  const lifeBefore=lifeRule&&!paused?beginWorld63LifeCommit(s):null;
   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
      s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))
    throw new RuleError('当前没有隔离发行服务');
@@ -74,7 +95,17 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     observers.set(index,rows.results);
    }
   }
-  const courtChanged=!paused&&advance(s,now,observers);
+  if(!paused){
+   for(const [actor,person] of Object.entries(s.people||{})){
+    if(!person?.armory?.case||person.armory.case.stage==='criminalHold')continue;
+    const at=await query('SELECT room,x,y FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',actor,walkingPresenceSince()).first();
+    if(at)person.armory.lastSpot={room:at.room,x:at.x,y:at.y,at:now};
+   }
+  }
+  // An idle map may still send a pursuit heartbeat after the expiry deadline.
+  const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
+   ?s.people[user]?.armory?.case:null;
+  const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
   let delta=0,replay=false,payout;
   if(command){
    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
@@ -87,14 +118,23 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      if(rotation.rotated)continue;
     }
     let at,peers;
+    if(command.type==='vehicleWater')at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+    if(['returnCar','serviceCar'].includes(command.type)&&s.people[user]?.caravan?.waterIncident?.depotRecoveredAt!=null)at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,walkingPresenceSince()).first();
+    if(command.type==='highwayJourney')at=await query("SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.angle') AS heading FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?",user,Date.now()-5000).first();
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
-    if(['start','pulse','duty','backup','handover','cancel'].includes(command.type)){
+    if(['start','pulse','duty','backup','handover','cancel','deliver'].includes(command.type)){
      at=await query(`SELECT p.room,p.x,p.y,json_extract(o.detail,'$.onlineSince') AS onlineSince
       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
     }
-    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop'].includes(command.op)||['metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','armory','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
-     at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,Date.now()-5000).first();
+    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['clinic','metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
+     at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
+    }
+    if(command.type==='armory'){
+     const drivingCannon=command.mounted===true&&['fire','reload'].includes(command.op);
+     at=await query(drivingCannon
+      ?'SELECT room,x,y,alias,vehicle FROM society_presence WHERE actor=? AND seen>?'
+      :'SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
     }
     if(at&&(command.type==='social'||command.type==='leisure'&&command.op==='join')&&typeof command.alias==='string'){
      peers=(await query('SELECT actor,alias,x,y FROM society_presence WHERE alias=? AND actor<>? AND room=? AND vehicle=0 AND seen>? LIMIT 1',
@@ -158,7 +198,14 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
       if(proofs.length===1&&JSON.parse(proofs[0].command).request===proofs[0].request_id)railBoardReceipt=proofs[0];
      }
     }
-    delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true);
+    // Acknowledge only an existing dispatch/pursuit cleared by this advance.
+    // Running the stale action would throw and roll back expiry and rescue.
+    const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
+     at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
+     !s.people[user].incident&&!s.people[user].armory?.case;
+    if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
+     env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
+     command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
     // Pin the short-lived visual to the most recent presence sample, not
@@ -169,7 +216,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     }
    }
   }
-  if(lifeBefore&&!world63LifeUnchanged(lifeBefore,s))
+  if(lifeRule&&!paused&&!finishWorld63LifeCommit(lifeBefore,s))
    throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
    const version=(row?.version||0)+1;
@@ -205,6 +252,10 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
    }
   }
   const projected=view(s,user,focus);
+  if(env[existingWorld63]===true&&user)projected.municipal=municipalView(s,user,focus?.length?focus:[0]);
+  if(highwayEnabled(env,env[existingWorld63]===true))projected.highwayToll={enabled:true,fee:2};
+  if(farmAccess)projected.farmAccess=farmAccess;
+  if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
    delete i.reviews;delete i.ownReview;delete i.mayReview;
   }

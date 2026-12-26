@@ -1,6 +1,19 @@
 // Bound to the authenticated owner-mode World63 Worker dispatch; never read
 // from a browser-supplied command, query, UI toggle or world clock sample.
 export const world63LifePolicy=Object.freeze({mortality:'disabled',revision:'development-nonlethal-v1'});
+// Development combat recovery: 10 real seconds. World clock rate is 50, so
+// 10_000 real ms equals 500_000 world-ms on s.now. Players, NPCs and police
+// all use this window. Permanent death and identity replacement stay off.
+export const combatRecoverRealMs=10_000;
+export const worldClockRate=50;
+export const combatRecoverWorldMs=combatRecoverRealMs*worldClockRate;
+export const world63NpcCombatPolicy=Object.freeze({
+ npcDamage:'applied',recoverMs:combatRecoverWorldMs,recoverRealMs:combatRecoverRealMs,
+ revision:'development-combat-recover-10s-v1'
+});
+export const npcTakesActualCombatDamage=policy=>policy?.npcDamage!=='feedback-only';
+export const npcCombatRecoverMs=policy=>Number.isSafeInteger(policy?.recoverMs)?policy.recoverMs:combatRecoverWorldMs;
+export const combatRecoverRemainRealMs=(recoverAt,now)=>Math.max(0,Math.ceil(((recoverAt??0)-now)/worldClockRate));
 export const continuationBlocked=policy=>policy?.mortality==='disabled';
 export const continuationBlockedMessage='开发阶段暂停角色死亡与接续，现有历史记录不变。';
 const terminal=p=>p?.incident?.stage==='dead'||p?.lifeStatus==='deceased'||p?.deceased===true;

@@ -56,7 +56,7 @@ if(import.meta.main){
   if(file==='open-world/')file='open-world';
   if(file==='map')file='index';
   if(['index','open-world','life','city2d','phone'].includes(file))file+='.html';
-  if(!/^(index|district-map|site-nav|assembly-notice|cart-badge|city-hall|street-return|open-world|life|city2d(-[a-z]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
+  if(!/^(index|district-map|site-nav|assembly-notice|cart-badge|city-hall|street-return|open-world|life|city2d(-[a-z0-9]+)*|city-lab-engine|phone(-embed)?|immersion-overlay|neighbors)\.(html|css|js|mjs)$/.test(file)){res.writeHead(404);res.end();return}
   if(['open-world.html','city2d.html'].includes(file)&&!req.headers.cookie?.includes('trial_id=')){
    const {token,id}=await guest(env.db,Number(process.env.TRIAL_DEPOSIT||2000));
    if(officialSkuFixture){

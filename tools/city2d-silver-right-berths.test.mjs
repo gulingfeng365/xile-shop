@@ -25,7 +25,8 @@ test('official Silver closed loop keeps both right-hand curbs, the published cro
  const survey=silverRightPedestrianApproach(world);
  assert.ok(survey);assert.deepEqual(survey.points[0],streetStops.bus.slice(0,2));
  const curb=route.stations.map(s=>({x:s.footX,y:s.footY}));
- assert.deepEqual(curb,[{x:7843625,y:8346762},{x:7844220,y:8347169}]);
+ assert.equal(pedestrianRoadPlace(world.at(curb[1].x,curb[1].y),curb[1].x,curb[1].y),null);
+ assert.deepEqual(curb,[{x:7843625,y:8346762},{x:7844220,y:8347161}]);
  assert.deepEqual(survey.points.at(-1),[curb[0].x,curb[0].y]);
  assert.ok(survey.distance<650);
  const pz=survey.points[2];assert.equal(pedestrianRoadPlace(world.at(pz[0]-30,pz[1]),pz[0]-30,pz[1]),'zebra');
@@ -126,4 +127,24 @@ test('old zebra coordinates cannot be reused after a replaced destination, chara
  assert.equal(silverRightWalkFor(marker,{...req,world:newWorld(),from:later}),null);
  assert.equal(silverRightWalkFor({...berth},{...req,from:later}),null,'new guide cannot inherit the object owned by a canceled guide');
  assert.equal(silverRightWalkFor(point,{...req,from:'broken'}),null);
+});
+
+test('the real metro entrance connects to the Silver curb without stepping into a lane',{skip:!national},async()=>{
+ const {installSilverMetro2Entrance,metro2Stops}=await import('../site/city2d-corridors.js');
+ const {stops}=await import('../site/city2d-transit.js');
+ const world=newWorld();
+ const [x,y]=installSilverMetro2Entrance(world,stops.get(metro2Stops[0]),()=>true);
+ const approach=silverRightPedestrianApproach(world);
+ const points=[...approach.points.slice(2).reverse(),[coreX+493,y],[x,y]];
+ for(let i=1;i<points.length;i++){
+  const [a,b]=points[i-1],[c,d]=points[i],steps=Math.ceil(Math.hypot(a-c,b-d));
+  for(let k=0;k<=steps;k++){
+   const u=a+(c-a)*k/steps,v=b+(d-b)*k/steps;
+   assert.ok(!blocker('street',u,v,world,true),'blocked at '+[u-coreX,v-coreY]);
+   assert.notEqual(pedestrianRoadPlace(world.at(u,v),u,v),'road');
+  }
+ }
+ const lamps=world.at(x,y).streetLights;
+ assert.ok(lamps.length>0);
+ for(const {x:u,y:v} of lamps)assert.equal(blocker('street',coreX+u,coreY+v,world,true),'metal');
 });

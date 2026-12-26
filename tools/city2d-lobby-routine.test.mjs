@@ -62,22 +62,21 @@ test('Original capital, residence and unsupported workshop keep their own existi
  }
 });
 
-test('An approved date label cannot create an extra visit or change the NPC local day',async()=>{
- const {createWorldSceneClock}=await import('../site/city2d-world-calendar.js');
- const {npcSceneSample}=await import('../site/city2d-routine.js');
- const world=map(),{id,i,j}=address(1,8),lot=world.at(i*width,originY(j)).lots.find(x=>x.plotId===id);
- let visits=0;let before=false;
- const a=createWorldSceneClock(),b=createWorldSceneClock();
- const iso='1995-01-01T04:00:00.000+08:00';
- const calendar={revision:'new-date-label',localIso:iso,displayInstantMs:Date.parse(iso)};
- for(let time=0;time<day;time+=200){
-  const clock={worldMs:(2*day+time-8*hour)*50,paused:true},at=100;
-  assert.ok(a.observe(clock,null,at)&&b.observe(clock,calendar,at));
-  const get=scene=>{const f=npcSceneSample(scene.worldMs(at));return indoorCrowd(lot,f.artMs,f.hour,1)};
-  assert.deepEqual(get(a),get(b));
-  const present=get(a).some(p=>p.activity);
-  if(present&&!before)visits++;
-  before=present;
+test('Display calendar may be offset from nominal clock without a reversal or pause during the visit',()=>{
+ const world=map(),{id,i,j}=address(1,8);
+ const lot=world.at(i*width,originY(j)).lots.find(x=>x.plotId===id);
+ let before=false,after=false,last;
+ // +15 hours on the displayed basis: force an upstream UTC8 raw-day
+ // boundary between working hours. Visit offset is constant within the day.
+ const offset=15*hour;
+ for(let time=8*hour;time<18*hour;time+=200){
+  const clock=day+time-8*hour-offset;
+  const q=indoorCrowd(lot,clock,Math.floor(time/hour),1,time/hour).find(p=>p.activity);
+  if(q){
+   assert.ok(!after,'one visit only');before=true;
+   if(last)assert.ok(Math.abs(last.y-q.y)<5);
+   last=q;
+  }else if(before)after=true;
  }
- assert.equal(visits,1);
+ assert.ok(before&&after);
 });

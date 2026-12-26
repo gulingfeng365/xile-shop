@@ -7,9 +7,9 @@ import {avenues} from '../site/city2d-corridors.js';
 test('Paint IDs are stable across the original garage, extended models and traffic',()=>{
  assert.equal(colors.length,paintNames.length);
  assert.equal(new Set(colors).size,24);
- assert.equal(fleet.length,130);
+ assert.equal(fleet.length,136);
  assert.equal(fleet[125][4],'v-flower');
- assert.deepEqual(fleet.slice(126).map(q=>q[4]),['v-fieldclinic','v-signal','v-shelter','v-fieldbus']);
+ assert.deepEqual(fleet.slice(126).map(q=>q[4]),['v-fieldclinic','v-signal','v-shelter','v-fieldbus','v-armoredsuv','v-tacticalapc','v-armoredtruck','v-pt91twardy','v-leopard2pl','v-pl01']);
  const paints={};
  for(const [i,[,,,,style]] of fleet.entries()){
   assert.ok(colors[stockPaint(i)]);

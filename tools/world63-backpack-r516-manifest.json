@@ -1,0 +1,45 @@
+{
+  "prior": "504e9fda23445138bfe17a3f60fb01f911370d15020e4fe114ff00ebe1686f9d",
+  "main": "d07fe2e0f14eb221f37fe7325c04d0e9c7d5ff9f65d11eb84c2b9d95d8d33b5f",
+  "assets": 188,
+  "unchanged": 181,
+  "sourceChanged": [
+    "/city2d-official-backpack.js",
+    "/city2d-owner-equipment-refresh.js",
+    "/city2d-pocket.js",
+    "/city2d-society.js",
+    "/city2d.css",
+    "/city2d.js"
+  ],
+  "cacheOnly": [
+    "/open-world.html"
+  ],
+  "changed": {
+    "/city2d-official-backpack.js": "30ffd5313386616ce76f72c228863ba069e9d8ae0cafe7b56a8a8520553dd0ff",
+    "/city2d-owner-equipment-refresh.js": "137aba13e4af58fce52c7aadb014138ad2e6bed5447071c880fc8cea5d63c8aa",
+    "/city2d-pocket.js": "1629fa9a9e271bf4d9197d72ad8aa452b93817bfcf39382c9f3260d222b756d8",
+    "/city2d-society.js": "350d6eecc82c389e989a9f36b4f87685c765a2d7ca2c40ee647f7b5c569b2f88",
+    "/city2d.css": "af898c42b98443f7beb226f27ebf27626db945177cd0150c6d7b8ccea673384d",
+    "/city2d.js": "b0038a95f81b31a68dee222cbb3fd08d6ae2754cd205511ba86c957b6e393ba5",
+    "/open-world.html": "cabea9ae08ca1f8c704fe7457c4ba9cd28fc4ec75db855d4e8f7a0586e3cee83"
+  },
+  "serverUnchanged": true,
+  "baseGit": "1c55869723bc52b7b9571bf0a3da42fcdfada9b8",
+  "activeWorker": "46d037d1-84b3-48d6-b42a-071e4c4e35ba",
+  "deltaSha": "0ce073cd03822e317e47279eb15925fd96dfe08f0f43cb2e9586c6a12738afb8",
+  "deltaBytes": 390226,
+  "deltaFormat": "concatenate part1+part2 without separator, descending UTF-16 [offset, removedLength, replacementField]",
+  "actual": {
+    "isolatedExactAssetTests": 18,
+    "isolatedExactAssetPass": 18,
+    "syntheticAuthenticatedHTTPGet": 11,
+    "twoAccountInventoryIsolated": true,
+    "firstUseAndReplay": true,
+    "consumptionReceipts": 1,
+    "balanceUnchanged": true
+  },
+  "bindingCount": 45,
+  "moduleCount": 7,
+  "officialBrowserExecuted": false,
+  "deployExecuted": false
+}

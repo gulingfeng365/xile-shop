@@ -44,7 +44,8 @@ function sample(phase,table){
  if(!Number.isFinite(q))return null;
  const underway=q<local.cycleMs, bus=compiledPhysicalBusAt(underway?q:0,local);
  if(!bus)return null;
- return {...bus,vehicleId:xuelinBus.key+':vehicle',cycle:cycle*departures.length+n,
+ return {...bus,passengerLayover:underway?null:{...local.stations[0],elapsed:q-local.cycleMs},
+  departureOnly:bus.atStop===local.stations[0].name,vehicleId:xuelinBus.key+':vehicle',cycle:cycle*departures.length+n,
   stopped:underway&&bus.stopped,atStop:underway?bus.atStop:null,doorX:underway?bus.doorX:undefined,doorY:underway?bus.doorY:undefined,
   arrivalPhase:base+offset+(bus.nextStop===local.stations[1].name?dwell+local.legs[0].travel:local.cycleMs)};
 }

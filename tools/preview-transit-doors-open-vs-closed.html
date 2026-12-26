@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><title>车门闭开对照</title>
+<style>
+ body{margin:0;background:#e7d7b4;font:14px/1.4 sans-serif;color:#17332e}
+ h1{margin:12px 16px 4px;font-size:18px}
+ p{margin:0 16px 12px}
+ .grid{display:grid;grid-template-columns:repeat(2,minmax(320px,1fr));gap:12px;padding:0 16px 16px}
+ figure{margin:0;background:#f7f1de;border:1px solid #cbb98a;border-radius:10px;padding:8px}
+ canvas{width:100%;height:200px;background:#d7c49a;border-radius:8px}
+ figcaption{margin-top:6px}
+</style>
+</head>
+<body>
+<h1>同一车门槽：关闭与打开对照</h1>
+<p>城市公交右侧两扇门（前门+后门）；停靠时这些原有车门同时在原位打开，不另画新门。</p>
+<div class="grid" id="grid"></div>
+<script type="module">
+import {streetBusAccess,transitVehicle} from '../site/city2d-vehicles.js';
+import {drawTraffic} from '../site/city2d-traffic.js';
+const stopped={bus:true,stopped:true,atStop:'银杏路',x:0,y:0,angle:0,doorX:36,doorY:30,footX:36,footY:42,color:'#317865',route:'silver-bus:01'};
+const access=streetBusAccess(stopped);
+const shots=[
+ ['公交 · 右侧车门关闭', (c)=>{c.orbit=0;drawTraffic(c,[{...stopped,stopped:false,atStop:null,doorX:undefined,doorY:undefined}],0)}],
+ ['公交 · 前门和后门同时打开', (c)=>{c.orbit=0;if(!access)throw Error('missing door');drawTraffic(c,[stopped],0)}],
+ ['大巴 · 右侧车门关闭', (c)=>{c.orbit=0;transitVehicle(c,0,8,0,'大巴','#9c642e',0,{streetDoor:null})}],
+ ['大巴 · 同一右侧车门打开', (c)=>{c.orbit=0;transitVehicle(c,0,8,0,'大巴','#9c642e',0,{streetDoor:{side:1,u:36}})}],
+ ['地铁 · 双侧车门关闭', (c)=>{c.orbit=0;transitVehicle(c,0,8,0,'地铁','#ba5341',0,{doors:0})}],
+ ['地铁 · 同一批车门打开', (c)=>{c.orbit=0;transitVehicle(c,0,8,0,'地铁','#ba5341',0,{doors:1})}]
+];
+const grid=document.getElementById('grid');
+for(const [title,paint] of shots){
+ const fig=document.createElement('figure');
+ const canvas=document.createElement('canvas');
+ canvas.width=720;canvas.height=300;
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(2.1,0,0,2.1,360,160);
+ paint(ctx);
+ const cap=document.createElement('figcaption');cap.textContent=title;
+ fig.append(canvas,cap);grid.append(fig);
+}
+document.body.dataset.ready='1';
+</script>
+</body></html>

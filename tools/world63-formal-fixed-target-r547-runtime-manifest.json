@@ -1,0 +1,22 @@
+{
+  "runtimeName": "pop-formal-local-scene-runtime.mjs",
+  "sourceBase": "20845166ce9a2a16fa2aeb9123f34ad4f8d83ea5",
+  "oldRuntimeSha": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3",
+  "runtimeSha": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+  "bytes": 1157533,
+  "encodedLength": 448620,
+  "format": "concat trimmed parts then base64/gzip decode UTF8",
+  "parts": [
+    "tools/world63-formal-fixed-target-r547-runtime.part1.txt",
+    "tools/world63-formal-fixed-target-r547-runtime.part2.txt",
+    "tools/world63-formal-fixed-target-r547-runtime.part3.txt",
+    "tools/world63-formal-fixed-target-r547-runtime.part4.txt",
+    "tools/world63-formal-fixed-target-r547-runtime.part5.txt",
+    "tools/world63-formal-fixed-target-r547-runtime.part6.txt",
+    "tools/world63-formal-fixed-target-r547-runtime.part7.txt",
+    "tools/world63-formal-fixed-target-r547-runtime.part8.txt",
+    "tools/world63-formal-fixed-target-r547-runtime.part9.txt"
+  ],
+  "motionRuntimePath": "development/society/pop-formal-motion-encounter-runtime.mjs",
+  "motionRuntimeSha": "7109ba26f33f2eac2511f877fee6ecde6cea1998a881cc2b85bc45bb4389e6fa"
+}

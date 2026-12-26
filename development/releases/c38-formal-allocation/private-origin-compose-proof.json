@@ -1,0 +1,94 @@
+{
+  "baseVersion": "e2ccef1d-8bdf-4cfe-bfcf-3a80677c5b75",
+  "deployment": "084b044f-07d4-4f0c-b7e6-fcac3399a428",
+  "baseModules": {
+    "c38-world-event-publisher.mjs": "473c9e9d8e7a5d453fc77842ef6fca7159a4b67490bb9e2418aed26383205148",
+    "npc-v2-frozen-profile-source.mjs": "b2e008b68a33d6b01159d48d049f4d60a0f73a5baabfa4c3bbc7944df13f8a87",
+    "npc-v2-snapshot-authority.mjs": "8280a441588193c3f360a7ac73e25dc34eef1ee2a15f2d9cd03816bbb0db0523",
+    "official-c38-world-commands.mjs": "aef5c469062ce42cef1b5cde62ffce1abcdd1e27dd52d9d07f6fef46710334aa",
+    "official-c38-world-origin.mjs": "714a4eac62c2e18582a7fcd11eef679dd7120370a7290e546f266d0b4ad38b20",
+    "npc-political-profile.mjs": "611a481f36c2e7c78a5b2aecff43915cd3cc2a035f754b79878dfe2431d3688a",
+    "npc-political-v2-receipt.mjs": "c2ab4e0f6b3951f025142ee2f4c3466594e811c80a7d39005373318f4efcbffb",
+    "official-c38-world-entry.mjs": "803fa3c9bd76bb201e8e5299077615a582dfaaebdda00a52427cfb08121729e1",
+    "official-r-launch-lifecycle.mjs": "bda351f443c2819e7b649b031e921f7825b7cbbefc681da63e1283e160689547",
+    "publication-gate.mjs": "f739e7a6bf8af6ea0f7bdb2417aa707c656e5766b5369d91af6c427766fb8d4b",
+    "verified-c38-origin-catalog.mjs": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "c38-eligibility-freeze.mjs": "a517108c7b87066ce38cbb5e6bc93d52505312e5c7d2ef2369ceaeb5a5717f8b"
+  },
+  "baseMain": "803fa3c9bd76bb201e8e5299077615a582dfaaebdda00a52427cfb08121729e1",
+  "targetMain": "2cd5fce7d95fb07d67a7efa8f07728fe00068e744ae2c9d787a11a3756cdfdb7",
+  "baseBytes": 5932,
+  "targetBytes": 7014,
+  "newModule": "c38-formal-pop-origin-read.mjs",
+  "newModuleSha": "3e98a48cfe5a0cbfc2483cd06f85bcf0a7774177839ed3a4d8a70aeced7322cb",
+  "newModuleBytes": 13410,
+  "appendixSha": "fc10399efaca0561f239f767ebf843373d934de52d316558278d620ea35a04bb",
+  "oldAuxiliariesUnchanged": 11,
+  "oldBindings": [
+    {
+      "name": "C38_ORIGIN_ED25519_PKCS8",
+      "type": "secret_text"
+    },
+    {
+      "name": "C38_ORIGIN_KEY_ID",
+      "type": "plain_text"
+    },
+    {
+      "name": "C38_ORIGIN_PUBLIC_KEY",
+      "type": "plain_text"
+    },
+    {
+      "name": "C38_SNAPSHOT_APPROVERS",
+      "type": "plain_text"
+    },
+    {
+      "name": "C38_WORLD_SOURCE_ED25519_PKCS8",
+      "type": "secret_text"
+    },
+    {
+      "name": "C38_WORLD_SOURCE_KEY_ID",
+      "type": "plain_text"
+    },
+    {
+      "name": "C38_WORLD_SOURCE_MODE",
+      "type": "plain_text"
+    },
+    {
+      "name": "C38_WORLD_SOURCE_PUBLIC_KEY",
+      "type": "plain_text"
+    },
+    {
+      "name": "ENVIRONMENT",
+      "type": "plain_text"
+    },
+    {
+      "name": "XILE_ELECTION_DB",
+      "type": "d1"
+    },
+    {
+      "name": "XILE_OWNER_DRAFTS",
+      "type": "service"
+    },
+    {
+      "name": "XILE_WORLD_DB",
+      "type": "d1"
+    }
+  ],
+  "appendOnly": true,
+  "defaultFetchDenied": true,
+  "productionWrites": 0,
+  "newBindings": [
+    {
+      "name": "C38_FORMAL_POP_READ_SCOPE",
+      "type": "plain_text",
+      "value": "requires new explicit owner-approved manifest scope"
+    },
+    {
+      "name": "C38_FORMAL_ARCHIVE_READ",
+      "type": "service",
+      "service": "xile-private-c38-v3-permanent-roster",
+      "entrypoint": "C38PermanentRosterArchiveRead"
+    }
+  ],
+  "activationAuthorized": false
+}

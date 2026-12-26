@@ -1,11 +1,12 @@
 import {blocker,streetBench,streetFixtureBoxes} from './city2d-geometry.js';
-import {national} from './city2d-grid.js';
+import {national,localLane} from './city2d-grid.js';
 import {pedestrianRoadPlace} from './city2d-streets.js';
 import {capitals} from './city2d-cities.js';
 import {pavement} from './city2d-corridors.js';
 import {across,north,deep} from './city2d-roam.js';
 import {appearance} from './city2d-crowd.js';
 import {column,row} from './city2d-region.js';
+import {intentFromActivity} from './city2d-npc-activity.js';
 
 // Short trips between street frontages, distinct from the residents who
 // follow a complete home/work circuit. Only visible blocks have lane plans.
@@ -116,6 +117,7 @@ function walkLunch(lunch,clock,note,now,p){
  return {...p,x:foot[0],y:foot[1],dir:(Math.sign(goal[0]-origin[0])||1)*(coming?1:-1),room:'street',
   door:coming?goal:origin,entrance:'street',step:paused||waiting||dwell||elapsed>=duration?0:Math.sin(elapsed*10)*2.4,
   remaining:Math.ceil(Math.max(0,duration-elapsed)),destination:dest,activity,greeting,
+  intent:'lunch_errand',phase:activity,origin:'公交站旁',progress:total?d/total:1,home:null,workplace:shop.name,role:p.job,
   hobby:paused?note.hobby:undefined,lunchVisit:shop.plotId};
 }
 // A scheduled, one-way public arts outing, not a restaurant stop or a
@@ -191,7 +193,9 @@ function walkSketch(sketch,clock,note,now,p){
  const phaseEnd=leaving?sketch.done:atBench?sketch.onward:sketch.arrive;
  return {...p,x,y,dir,room:'street',entrance:'street',activity,greeting,door:leaving?sketch.end:sketch.spot,
   step:paused||atBench?0:Math.sin(t*10)*2.4,hobby:paused?note.hobby:atBench?0:undefined,
-  remaining:Math.ceil(phaseEnd-t),destination:label,sketchOuting:sketch.bench};
+  remaining:Math.ceil(phaseEnd-t),destination:label,sketchOuting:sketch.bench,
+  intent:'civic_visit',phase:activity,origin:sketch.hall.name,progress:leaving?1:atBench?0.5:0,
+  home:null,workplace:sketch.hall.name,role:p.job};
 }
 function plan(tile){
  if(lanes.has(tile))return lanes.get(tile);
@@ -208,8 +212,13 @@ function plan(tile){
    // Leave the original front gate and its interaction area clear.
    const left=right?(road||core?502:mid+92):core&&!bottom?251:55;
    const rightEnd=right?791:road||core?337:mid-92;
-   const y=core?(bottom?514:201):road?pavement(road.tram,bottom?1:-1):tile.dy+(bottom?330:190);
-   const gap=bottom&&!road&&!core?16:21;
+   // The widened national road reaches 72 units either side of the centre.
+   // The south building line leaves only a single file of walkable pavement.
+   const silverNorth=national&&core&&!bottom;
+   const frontage=national&&!road&&!core;
+   const single=frontage&&bottom;
+   const y=silverNorth?194:frontage?tile.dy+280+(bottom?localLane+2:-localLane-21):core?(bottom?514:201):road?pavement(road.tram,bottom?1:-1):tile.dy+(bottom?330:190);
+   const gap=silverNorth?12:frontage?(bottom?0:18):bottom&&!road&&!core?16:21;
    // Find a clear strip wide enough for two streams moving in opposite directions.
    let best=0,lo=left,hi=left;
    const spans=[];
@@ -242,12 +251,17 @@ function plan(tile){
    const group=reserved[count],stagger=((i*7+j*13+s*17)%29+29)%29;
    // Most quiet strips have conventional morning/evening errands. Dense
    // strips start early enough that their last guest returns before midnight.
+   const reserveLunch=frontage&&s===0&&tile.lots.some(lot=>lot.sector===6&&lot.plotId==='district-'+city+'-6');
    const morning=Math.max(0,Math.min(420+stagger,1700-2*group-18-stagger));
-   const evening=morning+group+18;
+   // Keep returning shoppers out of the shared bakery approach at noon.
+   const evening=reserveLunch?Math.max(1000,morning+group+18):morning+group+18;
    for(let n=0;n<count;n++){
     const slot=s*16+n,p=visitor('walk-'+city+'-'+i+'-'+j+'-'+slot);
-    people[slot]={p,x:tile.x+lo,y:tile.y+y,length,n,count,gap,
-     names:right?[stop,front]:[front,stop],speed,out:morning+reserved[n],back:evening+reserved[n]}
+    // On a single-file frontage, divide the lane into non-overlapping
+    // sections so moving visitors cannot walk through waiting neighbours.
+    const section=single?length/count:length;
+    people[slot]={p,x:tile.x+lo+(single?n*section:0),y:tile.y+y,length:section,n,count,gap,single,reverseGap:frontage&&!bottom,
+     names:right?[stop,front]:[front,stop],speed:single?Math.min(speed,(section-12)/2):speed,out:morning+reserved[n],back:evening+reserved[n]}
    }
   }
  }
@@ -257,16 +271,17 @@ function plan(tile){
 }
 function lanePose(lane,local){
  const {p,x,y,length,n,speed,out,back,gap}=lane;
- const inset=5+n*11,start=x+inset,end=x+length-inset;
+ const inset=lane.single?6:5+n*11,start=x+inset,end=x+length-inset;
  const period=daySeconds;
  const visiting=local>=out&&local<back;
  const elapsed=visiting?local-out:local>=back?local-back:local+period-back;
  const east=visiting===!!(p.seed&1),dir=east?1:-1;
  const finish=east?end:start,begin=east?start:end,span=end-start;
  const total=2*gap+span,d=Math.min(total,elapsed*speed);
- const atEnd=d===total,feet=y+gap;
+ const atEnd=d===total,feet=lane.reverseGap?y:y+gap;
  const u=begin+dir*Math.max(0,Math.min(span,d-gap));
- const v=y+(d<gap?gap-d:Math.max(0,d-gap-span));
+ const offset=d<gap?gap-d:Math.max(0,d-gap-span);
+ const v=y+(lane.reverseGap?gap-offset:offset);
  return {u,v,dir,east,finish,feet,total,d,atEnd,elapsed,visiting}
 }
 function sample(lane,now,note,delay){
@@ -287,6 +302,8 @@ function sample(lane,now,note,delay){
  const activity=paused?note.label:visiting?(atEnd?p.errand:'前往'+dest):atEnd?task:'返程';
  return {...p,x:u,y:v,dir,room:'street',door,entrance:'street',
   step:atEnd||paused?0:Math.sin(elapsed*10)*2.4,remaining:Math.ceil((total-d)/speed),destination:dest,
+  intent:intentFromActivity(activity,visiting?'shop':'return_home'),phase:activity,origin:names[+!east],
+  progress:total?d/total:1,home:names[0],workplace:names[1],role:p.job,
   hobby:paused?note.hobby:undefined,activity,greeting:atEnd||paused?'我在'+dest+'附近'+activity+'。':visiting?'我去'+dest+'附近'+p.errand+'。':'事情办完了，我正往'+dest+'走。'}
 }
 export function passers(tile,now,notes,delayAt,out){

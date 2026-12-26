@@ -1,38 +1,70 @@
-import {streetTop,streetInset,streetRow} from './city2d-grid.js';
-import {localLane} from './city2d-grid.js';
-import {rail} from './city2d-corridors.js';
+import {streetTop,streetInset,streetRow,streetMotionMs} from './city2d-grid.js';
+import {localLane,across,national,coreI,coreJ} from './city2d-grid.js';
+import {express,rail,section} from './city2d-corridors.js';
 import {upright as stand} from './city2d-projection.js';
-import {streetCar} from './city2d-fleet.js';
+import {streetCar,streetOwner} from './city2d-fleet.js';
 import {corridorFlow,laneMotion,bodyStopBeforeBar} from './city2d-boulevard.js';
 import {layout,onRoad,roadCenter,roadSignalGround} from './city2d-streets.js';
 import {automobile,beams,models,transitSize,transitVehicle,streetBusAccess} from './city2d-vehicles.js';
+import {rampSpeed,TRAFFIC_ACCEL,TRAFFIC_CRUISE} from './city2d-traffic-panic.js';
 // One signal cycle per block. Axes enter the junction half a cycle apart.
 // Absolute lane numbers keep cars moving when the tile under them is evicted.
 const busLines=['#317865','#b54d36','#3169a6','#cb8837','#81598b','#3e898f'];
 const cycle=10000,mod=(n,m)=>(n%m+m)%m;
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const bendAt=(tile,y)=>roadCenter(tile,y)-420;
+// Keep the same deterministic departure slots on both sides of a merge.
+// Width controls lateral placement only. A camera pan never moves a car.
+function laneBlend(tile,axis,pos,wideBlocks){
+ if(tile.streetSection){
+  const {mix,slope}=tile.streetSection(axis,pos);
+  return [mix,slope]
+ }
+ const length=axis?560+tile.dy:840;
+ const sign=pos<length/2?-1:1,delta=sign*(axis?across:1);
+ const spine=tile.network?.spine;
+ if(spine){
+  if(spine.kind>=2||tile.avenue)return [0,0];
+  if(tile.network.edge!==sign)return [1,0]
+ }else if(tile.roadLink?tile.roadLink(delta)?.wide:wideBlocks?.has(tile.key+delta))return [1,0];
+ const span=spine?180:axis?210:235;
+ const f=Math.min(1,Math.max(0,(sign<0?pos:length-pos)/span));
+ return [smooth(f),-sign*6*f*(1-f)/span]
+}
 function streetY(j){return streetTop(j)+streetInset(j)+280}
-export function flows(tile,t,vehicle){
+// A through road ending at the park needs a tight right turn. Pick a
+// short chassis for the entire route so the identity cannot change at
+// the last block. Scheduled transit retains its own surveyed paths.
+function localFleet(seed,park){
+ const car=streetCar(seed);
+ if(!park||models[car.shape][0]<=50)return car;
+ for(let i=1;i<24;i++){
+  const retry=streetCar(seed+i*131);
+  if(models[retry.shape][0]<=50)return retry
+ }
+ return {...car,shape:'compact',owner:streetOwner(seed,1)}
+}
+export function flows(tile,t,vehicle,wideBlocks){
  if(tile.lake)return [];
  if(tile.avenue)return corridorFlow(tile,t,vehicle);
  const out=[],i=tile.x/840,j=streetRow(tile.y);
  const geometry=layout(tile),signal=geometry.signal&&!tile.network?.tunnel?roadSignalGround(tile,geometry):null;
+ t=streetMotionMs(t);
  const seconds=t/cycle;
  // Cars pass intersections at t = 0. The bus stops at the north curb on its
  // westward trip, making up the time between stations.
  for(const d of [-1,1]){
   const origin=i-d*Math.floor(seconds+.5);
   const n=mod(origin+j*7+(d>0?1:0),8);
-  if(n%2===1&&d<0||n%2===0&&d>0)continue;
-  const bus=n===0;
+  if((n%2===1&&d<0||n%2===0&&d>0)&&(!national&&!tile.fourLane||n===1||n===0))continue;
+  const bus=n===0&&(!national||j!==coreJ+1);
   const f=mod(seconds+.5,1)-.5;
-  const vehicleSpec=bus?{color:busLines[mod(j,6)]}:streetCar(origin*97+j*41+d);
+  const vehicleSpec=bus?{color:busLines[mod(j,6)]}:localFleet(origin*97+j*41+d,national&&j===coreJ+1);
   const motion=signal&&!bus?laneMotion(t/1000,0,d,false,
    bodyStopBeforeBar(vehicleSpec,signal.bars[0],d*(signal.x-tile.x-420))):null;
-  let dx=d*(motion?.x??f*840),stopped=false;
+  let dx=d*(motion?.x??f*840),stopped=!!motion?.stopped;
   if(bus){
-   const stop=layout(tile).stop;
+   const stop=geometry.stop;
    // Ease throughout the whole approach/departure. Compressing the old
    // catch-up sprint after the stop into .14 of a cycle oversped the bus.
    const eased=(a,b,u,v,start,end)=>{
@@ -45,7 +77,21 @@ export function flows(tile,t,vehicle){
   }
   const x=tile.x+420+dx;
   let y=streetY(j)+d*localLane/2,angle=d>0?0:Math.PI;
-  if(bus&&stopped)y-=9;
+  // Long overhangs cut across opposing noses on a short taper.
+  const outer=!bus&&models[vehicleSpec.shape][0]<=54&&n%2===(d>0?0:1);
+  if(tile.fourLane&&outer){
+   const [mix,slope]=laneBlend(tile,0,420+dx,wideBlocks);
+   y+=d*localLane*mix;angle+=Math.atan(d*localLane*slope)
+  }
+  if(bus){
+   // Curve toward the curb by distance, with a flat tangent at the door
+   // and at both ends of the merge. Keep the same dwell and wheel phase.
+   const offset=420+dx-geometry.stop;
+   const span=Math.max(1,Math.min(210,geometry.stop,840-geometry.stop));
+   const u=Math.min(1,Math.abs(offset)/span);
+   y-=9*(1-smooth(u));
+   angle+=Math.atan(54*u*(1-u)*Math.sign(offset)/span);
+  }
   if(vehicle){
    const distance=Math.abs(vehicle.x-x),gap=y-vehicle.y;
    if(distance<340&&Math.abs(gap)<40){
@@ -53,32 +99,49 @@ export function flows(tile,t,vehicle){
     const shift=side*localLane/2;
     const mix=smooth((340-distance)/218);
     y+=mix*shift;
-    angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix)
+    angle+=d*Math.sign(vehicle.x-x)*shift/160*4*mix*(1-mix);
+    // Yielding must never pull a vehicle across the centre line into the
+    // opposing lane. Right-hand traffic keeps eastbound south and westbound north.
+    if(d>0)y=Math.max(y,streetY(j)+8);
+    else y=Math.min(y,streetY(j)-8);
    }
   }
-  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,stopped,brake:motion?.braking??false,...vehicleSpec,spin:dx/8})
+  out.push({route:"h"+j+"/"+origin+"/"+d,axis:0,d,x,y,angle,bus,outer,lane:outer&&tile.fourLane?1:0,stopped,brake:motion?.braking??false,...vehicleSpec,spin:dx/8})
  }
  if(tile.place?.promenade||tile.network?.closed)return out;
  const f=mod(seconds,1)-.5;
  for(const d of [-1,1]){
   for(const center of [j-1,j,j+1]){
   const id=center-d*Math.floor(seconds);
-  if(mod(id+i*3+(d<0?2:0),4)!==0)continue;
-  const vehicleSpec=streetCar(id*59+i*13+d);
+  if(mod(id+i*3+(d<0?2:0),national||tile.fourLane?2:4)!==0)continue;
+  const vehicleSpec=localFleet(id*59+i*13+d,national&&i===coreI+1);
   const inboundSpacing=Math.abs(streetY(center)-streetY(center-d));
-  const motion=signal?laneMotion(t/1000+5,0,d,false,
-   bodyStopBeforeBar(vehicleSpec,signal.bars[1],0,inboundSpacing/840)):null;
+  // A north/south cycle extends into the adjacent block. Evaluate the
+  // stop bar at the cycle centre on both sides, avoiding duplicate poses.
+  const other=center===j?null:tile.roadLink?.((center-j)*across);
+  const phase=other?(layout(other).signal&&!other.network?.tunnel?roadSignalGround(other):null):signal;
+  const motion=phase?laneMotion(t/1000+5,0,d,false,
+   bodyStopBeforeBar(vehicleSpec,phase.bars[1],0,inboundSpacing/840)):null;
   const fraction=motion?motion.x/840:f;
   const y=streetY(center)+Math.abs(fraction)*(streetY(center+(fraction*d>0?1:-1))-streetY(center)),v=y-tile.y;
   if(v<0||v>=tile.dy+560)continue;
-  let x=tile.x+420+bendAt(tile,v)-d*localLane/2;
-  const angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
+  const laneX=tile.x+420+bendAt(tile,v)-d*localLane/2;
+  let x=laneX;
+  let angle=Math.atan2(d*8,d*(bendAt(tile,v+4)-bendAt(tile,v-4)));
+  const outer=models[vehicleSpec.shape][0]<=54&&mod(id+i*3+(d<0?2:0),4)===2;
+  if((tile.fourLane||national&&tile.network?.spine)&&outer){
+   const [mix,slope]=laneBlend(tile,1,v,wideBlocks);
+   x-=d*localLane*mix;angle+=Math.atan(d*localLane*slope)
+  }
   if(vehicle&&Math.abs(vehicle.x-x)<42){
    const mix=smooth((300-Math.abs(vehicle.y-y))/184);
    const side=vehicle.x>tile.x+420+bendAt(tile,v)?-1:1;
    x+=mix*(vehicle.x-x+side*localLane/2)
   }
-  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,brake:motion?.braking??false,...vehicleSpec,spin:f*88})
+  // Keep north/south traffic in its own lane so opposing noses cannot meet.
+  if(d>0)x=Math.min(x,laneX);
+  else x=Math.max(x,laneX);
+  out.push({route:"v"+i+"/"+id+"/"+d,axis:1,d,x,y,angle,outer,lane:outer&&Math.abs(x-laneX)>36?1:0,stopped:!!motion?.stopped,brake:motion?.braking??false,...vehicleSpec,spin:(motion?.x??f*840)/8})
   }
  }
  return out
@@ -86,28 +149,92 @@ export function flows(tile,t,vehicle){
 // Analytic targets are nominal. A body held up by traffic or pedestrians
 // may reach that same bar later in a new signal phase. Apply the live rule
 // to the final swept local pose as well; a car already across may clear.
+function mergingExit(tile,axis,d){
+ // Collectors use laneBlend rather than streetSection. The last block
+ // tapers on its outward edge, including before a four-lane district.
+ if(axis===1&&tile?.network?.spine&&tile.network.edge===d)return true;
+ return tile?.streetSection?.(axis,d<0?0:axis?560+tile.dy:840)?.mix===0
+}
 export function ordinaryApproachGuard(rules){
- const red=[...rules.values()].filter(q=>q.node?.signal&&q.lights?.some(v=>v!==2));
- return (actor,from,to)=>{
-  if(!actor||actor.bus||!actor.route||!(/^[hva][0-9]/.test(actor.route))||
-     !from||!to||from.level==='underpass'||to.level==='underpass')return true;
+ const junctions=[];
+ for(const [tile,q] of rules)if(q.node?.signal&&q.lights)junctions.push({...q,tile});
+ // A green light is necessary, but the far side must also have room
+ // for this entire body. A perpendicular tail still in the box has
+ // priority over a new phase. Never stop a committed vehicle halfway.
+ const advance=(actor,from,to,obstacles=[],committed=[],newArrival=false)=>{
+  if(!actor||!to||!(/^[hva][0-9]/.test(actor.route))||
+     actor.bus&&!/^h[0-9]/.test(actor.route)||from?.level==='underpass'||to.level==='underpass')return true;
   const {axis,d}=actor;
   if((d!==1&&d!==-1)||(axis!==0&&axis!==1))return true;
   const u=axis?'y':'x',v=axis?'x':'y';
-  if((to[u]-from[u])*d<=0)return true;
-  const extent=q=>axis?Math.abs(q.s)*q.halfLength+Math.abs(q.c)*q.halfWidth:
+  const extent=(q,k)=>k?Math.abs(q.s)*q.halfLength+Math.abs(q.c)*q.halfWidth:
    Math.abs(q.c)*q.halfLength+Math.abs(q.s)*q.halfWidth;
-  const a=from[u]+d*extent(from),b=to[u]+d*extent(to);
-  if((b-a)*d<=0)return true;
-  for(const {node,lights} of red){
-   if(lights[axis]===2)continue;
-   const stop=node[u]-(node.bars[axis]+1)*d;
-   if((a-stop)*d>1e-7||(b-stop)*d<=0)continue;
-   const f=(stop-a)/(b-a),side=((from[v]+f*(to[v]-from[v]))-node[v])*d*(axis?-1:1);
-   if(side>=Math.max(2,axis?2:node.median||0)&&side<=node.widths[axis]+2)return false;
+  const length=extent(to,axis),a=from&&from[u]+d*extent(from,axis),b=to[u]+d*length;
+  if(from&&(b-a)*d<=0)return true;
+  for(const {node,lights,tile} of junctions){
+   // Late timetable samples can first appear just beyond the far bar.
+   // They must not claim the stopping space of a vehicle already inside.
+   // Test the tail, including the full length of a merging vehicle.
+   if(!from&&obstacles.length+committed.length){
+    const tail=(to[u]-node[u])*d-length,edge=node.bars[axis];
+    if(tail>=edge&&tail<edge+400){
+     const lane=(to[v]-node[v])*d*(axis?-1:1);
+     if(lane>0&&lane<node.widths[axis]+80){
+      const merges=mergingExit(tile,axis,d);
+      const reserved=q=>{
+       if(!q||q.level==='underpass'||(axis?q.s:q.c)*d<.6)return false;
+       const side=(q[v]-node[v])*d*(axis?-1:1);
+       if(side<=0||side>node.widths[axis]+8)return false;
+       if(!merges&&Math.abs(q[v]-to[v])>=extent(q,1-axis)+extent(to,1-axis)+8)return false;
+       const dist=(q[u]-node[u])*d,r=extent(q,axis);
+       return dist+r> -edge&&dist-r<edge&&tail<edge+2*r+vehicleFollowingGap+4
+      };
+      if(obstacles.some(reserved)||committed.some(q=>reserved(q.to)))return false
+     }
+    }
+   }
+   const bar=node.bars[axis],stop=node[u]-(bar+4)*d;
+   if((b-stop)*d<=0||(from?(a-node[u])*d> -bar+1e-7:(to[u]-node[u])*d-length>=bar))continue;
+   const side=((from?from[v]+Math.max(0,Math.min(1,(stop-a)/(b-a)))*(to[v]-from[v]):to[v])-node[v])*d*(axis?-1:1);
+   if(side<Math.max(2,axis?2:node.median||0)||side>node.widths[axis]+2)continue;
+   if(lights[axis]!==2||newArrival)return false;
+   // A long vehicle waiting at this tram crossing may still occupy
+   // the previous junction. Leave it the next gap without overriding red.
+   if(axis===0&&tile?.avenue?.tram&&tile.network?.spine){
+    const stranded=q=>{
+     if(!q||q.level==='underpass'||Math.abs(q.s)<.95||Math.abs(q.x-node.x)>node.widths[1])return false;
+     const dir=Math.sign(q.s),length=extent(q,1),dist=(q.y-node.y)*dir;
+     if(Math.abs(dist+length+node.bars[1]+4)>5)return false;
+     return junctions.some(({node:prior})=>{
+      if(prior===node||Math.abs(prior.x-q.x)>prior.widths[1])return false;
+      const rear=(q.y-prior.y)*dir-length;
+      return rear>=0&&rear<prior.bars[1]
+     })
+    };
+    if(obstacles.some(stranded)||committed.some(q=>stranded(q.to)))return false
+   }
+   // Reserve one shared exit when the two lanes taper into one.
+   const merge=mergingExit(tile,axis,d);
+   const exitSpace=bar+2*length+vehicleFollowingGap;
+   const blocked=q=>{
+    if(!q||q.level==='underpass'||Math.abs(q[v]-node[v])>node.widths[axis]+300)return false;
+    const dist=(q[u]-node[u])*d,along=extent(q,axis),across=extent(q,1-axis);
+    if(dist+along<=-bar||dist-along>=exitSpace)return false;
+    // A sidewalk foot is an axis-aligned box, not a vehicle crossing
+    // every lane. Keep real path conflicts, including a body protruding
+    // from the curb. A pedestrian on the carriageway still has priority.
+    if(q.kind==='pedestrian'&&q.roadPlace===null)
+     return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
+    if(merge&&(axis?q.s:q.c)*d>.6&&(q[v]-node[v])*d*(axis?-1:1)>0)return true;
+    if(Math.abs(axis?q.s:q.c)<.6&&Math.abs(q[v]-node[v])-across<node.bars[1-axis]&&Math.abs(dist)-along<bar)return true;
+    return Math.abs(q[v]-to[v])<across+extent(to,1-axis)+3;
+   };
+   if(obstacles.some(blocked)||committed.some(q=>blocked(q.to)))return false;
   }
   return true;
- }
+ };
+ advance.admit=(actor,body,obstacles,committed,visible)=>advance(actor,null,body,obstacles,committed,visible);
+ return advance
 }
 function busMode(v){
  return v.mode==='大巴'||v.shape==='v-coach'||v.style==='v-coach'?'大巴':'公交'
@@ -121,7 +248,10 @@ export function streetBusStandingPoint(bus,door=streetBusAccess(bus,busMode(bus)
  if(![bus.footX,bus.footY].every(Number.isFinite))return {x:curbX,y:curbY};
  const s=Math.sin(bus.angle)*side,c=Math.cos(bus.angle)*side;
  const margin=(thresholdX-curbX)*s+(curbY-thresholdY)*c;
- const shift=Math.max(0,footRadius+2-margin);
+ // Keep the existing nine-unit curb margin on straight streets.
+ // On a bend the corner of an axis-aligned foot extends farther.
+ const reach=footHalf*(Math.abs(c)+Math.abs(s));
+ const shift=Math.max(0,reach+.75-margin);
  return {x:curbX-shift*s,y:curbY+shift*c};
 }
 // Keep the boarding gate anchored to exactly the same aperture/ground
@@ -147,11 +277,21 @@ export function visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies=[]}={
  const {thresholdX:u,thresholdY:v}=door;
  const {x:a,y:b}=streetBusStandingPoint(bus,door);
  const surface=bodies.filter(q=>q&&q.level!=='underpass');
+ // Walking may escape an existing overlap. Boarding must start from a
+ // clear platform, even if the approach is zero length at the exact curb.
+ const standing={x:a,y:b,c:1,s:0,halfLength:footHalf,halfWidth:footHalf};
+ if(surface.some(q=>stationaryRoadOverlap(standing,q)||stationaryRoadOverlap({...standing,x,y},q)))return false;
  // On the street side walkers still respect every body. Only the last leg
  // through this bus's own door may approach its target chassis.
  return clear(x,y,a,b)&&clear(a,b,u,v)&&!pedestrianVehicleBlocked(surface,x,y,a,b)&&
    !pedestrianVehicleBlocked(surface.filter(q=>q.kind!=='bus'||q.route!==bus.route||
     Math.hypot(q.x-bus.x,q.y-bus.y)>.01),a,b,u,v)
+}
+export function streetBusStyle(bus){
+ const id=String(bus.vehicleId??bus.route??'');
+ let hash=0;
+ for(let i=0;i<id.length;i++)hash=(Math.imul(hash,31)+id.charCodeAt(i))>>>0;
+ return hash%3;
 }
 export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
  for(const a of vehicles.sort((a,b)=>a.y-b.y)){
@@ -166,7 +306,7 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
     c.strokeStyle='#fbcd76';c.lineWidth=2.6;c.beginPath();
     c.moveTo(door.thresholdX-a.x,door.thresholdY-a.y);c.lineTo(standing.x-a.x,standing.y-a.y);c.stroke();
    }
-   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{streetDoor:door,lowBeam,brake:a.brake});
+   transitVehicle(c,0,0,a.angle,mode,a.color,a.stopped?0:t,{fleetStyle:streetBusStyle(a),streetDoor:door,lowBeam,brake:a.brake,spin:a.spin??0,stopped:!!a.stopped});
    if(door){
     c.translate(standing.x-a.x,standing.y-a.y);stand(c);
     c.fillStyle='#fbcd76';c.beginPath();c.arc(0,0,4,0,2*Math.PI);c.fill();
@@ -180,14 +320,14 @@ export function drawTraffic(c,vehicles,t,{lowBeam=false}={}){
    if(lowBeam)beams(c,a.x,a.y,a.angle,a.shape,'low');
    automobile(c,a.x,a.y,a.angle,a.color,a.brake,a.shape,{spin:a.spin,time:t,livery:a.livery,...(lowBeam?{beam:'low'}:{})})
   }
-  if(a.yieldPrompt){
+  if(a.panicCue||a.yieldPrompt){
    const height=a.bus?transitSize[busMode(a)][2]:(models[a.shape??a.style]??models.sedan)[3];
    c.save();c.translate(a.x,a.y);stand(c);
    const y=-Math.max(42,height+12);
-   c.fillStyle='#f9fff5';c.strokeStyle='#355544';c.lineWidth=1.2;
+   c.fillStyle=a.panicCue?'#fff4c8':'#f9fff5';c.strokeStyle=a.panicCue?'#8a4b12':'#355544';c.lineWidth=1.2;
    c.beginPath();c.roundRect(-34,y-20,68,20,6);c.fill();c.stroke();
-   c.fillStyle='#234d37';c.font='bold 12px system-ui';c.textAlign='center';
-   c.fillText(a.yieldPrompt,0,y-5);
+   c.fillStyle=a.panicCue?'#7a2f12':'#234d37';c.font='bold 12px system-ui';c.textAlign='center';
+   c.fillText(a.panicCue||a.yieldPrompt,0,y-5);
    c.restore();
   }
   if(a.hazard&&Math.floor(t/210)%2===0){
@@ -250,34 +390,61 @@ export function responseTraffic(vehicles,scenes,closures=[]){
 // accepted queue distance. Neither a queue nor its release puts the car on a
 // straight chord through a bend. Horizontal/ramp/transit paths keep their
 // separate surveyed or analytic geometry.
-function curvedQueuePose(world,car,y){
- if(car.axis!==1||!/^v[0-9]/.test(car.route)||!world?.at)return null;
+export function curvedQueuePose(world,car,y){
+ if(!world?.at)return null;
+ if(car.axis===0&&/^a[0-9]/.test(car.route)){
+  const t=world.at(y,car.y);
+  if(!t?.avenue)return null;
+  const height=x=>{
+   const {mid,mix}=section(t.avenue,x-t.x);
+   return mid+car.d*(36+((car.offset??36)-36)*mix)
+  };
+  return {x:y,y:t.y+height(y),angle:(car.d>0?0:Math.PI)+Math.atan((height(y+2)-height(y-2))/4),bends:true}
+ }
+ if(car.axis===0&&car.outer&&/^h[0-9]/.test(car.route)){
+  const row=Number(car.route.slice(1).split('/')[0]),mid=streetY(row);
+  const t=world.at(y,mid);
+  if(!t||t.lake||t.avenue)return null;
+  const [mix,slope]=t.fourLane?laneBlend(t,0,y-t.x):[0,0];
+  return {x:y,y:mid+car.d*localLane*(.5+mix),
+   angle:(car.d>0?0:Math.PI)+Math.atan(car.d*localLane*slope),bends:true}
+ }
+ if(car.axis!==1||!/^v[0-9]/.test(car.route))return null;
  const col=Number(car.route.slice(1).split('/')[0]),anchor=col*840+420;
  const tile=world.at(anchor,y);
- const usable=t=>t&&!t.lake&&!t.avenue&&!t.network?.spine&&!t.network?.tunnel&&
+ if(tile?.avenue){
+  // The arterial continues at full width across a tram avenue and below
+  // an expressway. Never jump one lane sideways at the block boundary.
+  const outer=car.outer&&tile.network?.spine&&!(tile.network.spine.kind>=2);
+  return {x:anchor-car.d*localLane*(outer?1.5:.5),y,angle:car.d*Math.PI/2,bends:true}
+ }
+ const usable=t=>t&&!t.lake&&!t.avenue&&(!t.network?.spine||car.outer)&&!t.network?.tunnel&&
   !t.place?.promenade&&!t.network?.closed;
  if(!usable(tile))return null;
  const v=y-tile.y,d=car.d;
- const x=tile.x+roadCenter(tile,v)-d*localLane/2;
+ const [mix,slope]=car.outer&&(tile.fourLane||tile.network?.spine)?laneBlend(tile,1,v):[0,0];
+ const x=tile.x+roadCenter(tile,v)-d*localLane*(.5+mix);
  const left=world.at(anchor,y-4),right=world.at(anchor,y+4);
  const sample=(at,t)=>usable(t)?t.x+roadCenter(t,at-t.y):tile.x+roadCenter(tile,at-tile.y);
  const rise=sample(y+4,right)-sample(y-4,left);
- return {x,y,angle:Math.atan2(d*8,d*rise),bends:!!(tile.place?.bend||left?.place?.bend||right?.place?.bend)}
+ return {x,y,angle:Math.atan2(d*8,d*rise)+Math.atan(d*localLane*slope),bends:!!(car.outer||tile.place?.bend||left?.place?.bend||right?.place?.bend)}
 }
 
 // When resuming after a blockage, interpolate progress and small real offsets
 // along the surveyed lane, not a chord to the now-distant timetable target.
 export function verticalLaneInterpolator(world,from,to){
  if(!from||!to||from.route!==to.route||from.d!==to.d||
-    !Number.isFinite(from.y)||!Number.isFinite(to.y)||Math.abs(to.y-from.y)>840)return null;
- const a=curvedQueuePose(world,to,from.y),b=curvedQueuePose(world,to,to.y);
- if(!a||!b||!a.bends&&!b.bends||Math.abs(a.x-from.x)>18||Math.abs(b.x-to.x)>18)return null;
+    (to.axis===0&&!to.outer&&!/^a[0-9]/.test(to.route))||
+    !Number.isFinite(from.y)||!Number.isFinite(to.y))return null;
+ const along=to.axis===0?'x':'y',side=to.axis===0?'y':'x';
+ const a=curvedQueuePose(world,to,from[along]),b=curvedQueuePose(world,to,to[along]);
+ if(!a||!b||!a.bends&&!b.bends&&!to.outer||Math.abs(a[side]-from[side])>18||Math.abs(b[side]-to[side])>18)return null;
  const delta=(x,y)=>Math.atan2(Math.sin(x-y),Math.cos(x-y));
  const aYaw=delta(from.angle,a.angle),bYaw=delta(to.angle,b.angle);
  return f=>{
-  const y=from.y+(to.y-from.y)*f,pose=curvedQueuePose(world,to,y);
+  const distance=from[along]+(to[along]-from[along])*f,pose=curvedQueuePose(world,to,distance);
   if(!pose)return null;
-  return {x:pose.x+(from.x-a.x)*(1-f)+(to.x-b.x)*f,y,angle:pose.angle+aYaw*(1-f)+bYaw*f}
+  return {[side]:pose[side]+(from[side]-a[side])*(1-f)+(to[side]-b[side])*f,[along]:distance,angle:pose.angle+aYaw*(1-f)+bYaw*f}
  }
 }
 
@@ -319,7 +486,7 @@ export function junctionTraffic(){
     if(!lanes){lanes=Array.from({length:12},()=>[]);queues.set(node.key,lanes)}
     const lane=lanes[key],last=lane.at(-1);
     const radius=Math.max(64,roadVehicleFootprint(car).halfLength+13);
-    const stop=last?last.pos-last.radius-radius-21:-bar-4-radius;
+    const stop=last?last.pos-last.radius-radius-vehicleFollowingGap:-bar-4-radius;
     if(dist<stop-32)continue;
     lane.push({car,radius,pos:Math.min(stop,dist),at:time,speed:0});
     diverted.set(car.route,time+45000);
@@ -341,9 +508,9 @@ export function junctionTraffic(){
      const stop=-node.bars[axis]-4-radius;
      const permitted=entry.pos>stop||lights[axis]===2;
      let limit=permitted?Infinity:stop;
-     if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-21);
+     if(lead)limit=Math.min(limit,lead.pos-lead.radius-radius-vehicleFollowingGap);
      const room=Math.max(0,limit-entry.pos);
-     entry.speed=Math.min(202,entry.speed+300*dt,Math.sqrt(560*room));
+     entry.speed=Math.min(505,entry.speed+420*dt,Math.sqrt(720*room));
      const next=entry.pos+Math.min(room,dt*entry.speed);
      const longitudinal=node[u]+d*next;
      const curve=curvedQueuePose(world,car,longitudinal);
@@ -358,7 +525,7 @@ export function junctionTraffic(){
      if(continued)entry.pos=next;
      else entry.speed=0;
      entry.pose={...car,...(continued?pose:entry.pose),brake:!continued||room<35,
-      stopped:false,spin:entry.pos/8};
+      stopped:!continued||room<1e-3&&entry.speed<1e-3,spin:entry.pos/8};
      result.push(entry.pose);
      lead=entry
     }
@@ -377,7 +544,35 @@ export function roadVehicleFootprint(v){
  if(!v||![v.x,v.y,angle].every(Number.isFinite))return null;
  const [length,width]=v.bus?transitSize[busMode(v)]:models[v.shape??v.style]||models.sedan;
  const halfLength=v.bus?length/2:length,halfWidth=v.bus?width/2:width;
- return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth};
+ return {x:v.x,y:v.y,c:Math.cos(angle),s:Math.sin(angle),halfLength,halfWidth,...(v.owner?{owner:v.owner}:{})};
+}
+
+// Same-lane queues keep a visible bumper gap. Adjacent opposing lanes stay
+// independent; only bodies that share a corridor are given this extra room.
+export const vehicleFollowingGap=32;
+export function rollWheelSpin(prev,from,to){
+ if(!from||!to||![from.x,from.y,to.x,to.y].every(Number.isFinite))return Number.isFinite(prev)?prev:0;
+ const angle=from.angle??Math.atan2(from.s??0,from.c??1);
+ const dist=(to.x-from.x)*Math.cos(angle)+(to.y-from.y)*Math.sin(angle);
+ if(Math.abs(dist)<1e-6)return Number.isFinite(prev)?prev:0;
+ return (Number.isFinite(prev)?prev:0)+dist/8;
+}
+const vehicleBody=b=>!!b&&b.kind!=='pedestrian'&&(b.halfLength??0)>12;
+export function followingVehicleEnvelope(mover,moverBody,other){
+ if(!moverBody||!vehicleBody(other))return other;
+ if(moverBody.level!==undefined&&other.level!==undefined&&moverBody.level!==other.level)return other;
+ const headingDot=moverBody.c*other.c+moverBody.s*other.s;
+ const dx=other.x-moverBody.x,dy=other.y-moverBody.y;
+ const lng=dx*moverBody.c+dy*moverBody.s,lat=Math.abs(-dx*moverBody.s+dy*moverBody.c);
+ if(lat>moverBody.halfWidth+other.halfWidth+8)return other;
+ const gap=vehicleFollowingGap;
+ if(headingDot>.7&&lng>moverBody.halfLength-2){
+  return {...other,x:other.x-other.c*gap/2,y:other.y-other.s*gap/2,halfLength:other.halfLength+gap/2,vehicleHeadway:true};
+ }
+ if(headingDot<-.7&&Math.abs(lng)<moverBody.halfLength+other.halfLength+gap+10){
+  return {...other,halfLength:other.halfLength+gap/2,vehicleHeadway:true};
+ }
+ return other;
 }
 
 // Paint and pedestrian reveal must use the same bus body as ground collision,
@@ -391,36 +586,42 @@ export function busOcclusionBounds(vehicle){
   occlusionHeight:transitSize[busMode(vehicle)][2]+3};
 }
 
-const footRadius=7;
+// The controlled pedestrian also presents this axis-aligned square to
+// approaching traffic. Project all four axes on a bend, including corners.
+const footHalf=8.25;
+// A zero-length movement check allows standing still to escape overlaps.
+// Spawning or stepping off a bus instead needs an unoccupied footprint.
+export function occupiedLanding(bodies,x,y){
+ if(!Number.isFinite(x)||!Number.isFinite(y))return true;
+ const feet={x,y,c:1,s:0,halfLength:footHalf,halfWidth:footHalf};
+ return bodies.some(body=>body&&body.level!=='underpass'&&stationaryRoadOverlap(feet,body))
+}
 export function pedestrianVehicleBlocked(bodies,x,y,u,v){
  if(x===u&&y===v)return false;
+ let from,to;
  for(const body of bodies){
-  const {x:cx,y:cy,c,s,halfLength,halfWidth}=body;
-  const a=halfLength+footRadius,b=halfWidth+footRadius;
-  const radius=a+b;
-  if(Math.min(x,u)>cx+radius||Math.max(x,u)<cx-radius||
-     Math.min(y,v)>cy+radius||Math.max(y,v)<cy-radius)continue;
-  const px=x-cx,py=y-cy,dx=u-x,dy=v-y;
-  const p=px*c+py*s,q=py*c-px*s,dp=dx*c+dy*s,dq=dy*c-dx*s;
-  const l=a-Math.abs(p),w=b-Math.abs(q);
-  if(l>=0&&w>=0){
-   // A moving vehicle may arrive over a stationary pedestrian, and a
-   // save/entrance can also start inside. Allow an outward step toward a
-   // nearest edge, never toward the engine or out through the far side.
-   if((l<=w+1e-7&&Math.abs(p+dp)>Math.abs(p)+1e-7&&(Math.abs(p)<1e-7||p*dp>=0))||
-      (w<=l+1e-7&&Math.abs(q+dq)>Math.abs(q)+1e-7&&(Math.abs(q)<1e-7||q*dq>=0)))continue;
-   return true;
+  if(!body||body.level==='underpass')continue;
+  const radius=body.halfLength+body.halfWidth+2*footHalf;
+  if(Math.min(x,u)>body.x+radius||Math.max(x,u)<body.x-radius||
+     Math.min(y,v)>body.y+radius||Math.max(y,v)<body.y-radius)continue;
+  from??={x,y,c:1,s:0,halfLength:footHalf,halfWidth:footHalf};
+  to??={...from,x:u,y:v};
+  const overlap=depth(from,body);
+  if(overlap>=-eps){
+   // A refresh may leave feet inside a vehicle. Permit a step out
+   // across a nearest face, never a shortcut through the opposite side.
+   const escaping=contactAxes(from,body).some(([a,b])=>{
+    const prior=(x-body.x)*a+(y-body.y)*b,delta=(u-x)*a+(v-y)*b;
+    const penetration=projectedHalf(from,a,b)+projectedHalf(body,a,b)-Math.abs(prior);
+    return penetration<=overlap+eps&&Math.abs(prior+delta)>Math.abs(prior)+eps&&
+     (Math.abs(prior)<eps||prior*delta>=0)
+   });
+   if(escaping)continue;
+   return true
   }
-  let first=0,last=1;
-  for(const [z,d,r] of [[p,dp,a],[q,dq,b]]){
-   if(Math.abs(d)<1e-9){if(Math.abs(z)>r){first=2;break}continue}
-   const low=(-r-z)/d,high=(r-z)/d;
-   first=Math.max(first,Math.min(low,high));last=Math.min(last,Math.max(low,high));
-   if(first>last)break
-  }
-  if(first<=last)return true;
+  if(sweep(from,to,body))return true
  }
- return false;
+ return false
 }
 
 // The same ground rectangles used by the sprites: four separating axes and
@@ -437,11 +638,11 @@ function depth(a,b){
  }
  return d
 }
-function sweep(from,to,other){
+function sweep(from,to,other,axes=to,padding=0){
  let enter=0,exit=1;
  const dx=to.x-from.x,dy=to.y-from.y;
- for(const [u,v] of contactAxes(to,other)){
-  const limit=projectedHalf(to,u,v)+projectedHalf(other,u,v);
+ for(const [u,v] of contactAxes(axes,other)){
+  const limit=projectedHalf(axes,u,v)+projectedHalf(other,u,v)+padding;
   const start=(from.x-other.x)*u+(from.y-other.y)*v,delta=dx*u+dy*v;
   if(Math.abs(delta)<eps){if(Math.abs(start)>limit+eps)return false;continue}
   const a=(-limit-start)/delta,b=(limit-start)/delta;
@@ -453,6 +654,18 @@ function sweep(from,to,other){
 function rotatingPose(from,to,f,rotation){
  const angle=Math.atan2(from.s,from.c)+rotation*f;
  return {...to,x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,c:Math.cos(angle),s:Math.sin(angle)}
+}
+// Across one interval every corner stays within radius * halfAngle of
+// its midpoint heading translated along the same centre path. A separating
+// axis for that enlarged sweep rules out the whole interval. Only refine
+// uncertain intervals, including a pure pivot with no centre movement.
+function turningContact(from,to,other,rotation,radius,remaining=18){
+ const mid=rotatingPose(from,to,.5,rotation);
+ const pad=radius*Math.abs(rotation)*.5;
+ if(!sweep(from,to,other,mid,pad))return false;
+ if(depth(mid,other)>=-eps||pad<.001||!remaining)return true;
+ return turningContact(from,mid,other,rotation*.5,radius,remaining-1)||
+  turningContact(mid,to,other,rotation*.5,radius,remaining-1)
 }
 export const stationaryRoadOverlap=(a,b)=>!!a&&!!b&&
  (a.level===undefined||b.level===undefined||a.level===b.level)&&depth(a,b)>=-eps;
@@ -487,13 +700,7 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
    return other
   }
   if(Math.abs(rotation)<eps){if(sweep(from,to,other))return other;continue}
-  const count=Math.max(1,Math.ceil(Math.abs(rotation)*32));
-  let prior=from;
-  for(let i=1;i<=count;i++){
-   const next=i===count?to:rotatingPose(from,to,i/count,rotation);
-   if(sweep(prior,next,other))return other;
-   prior=next
-  }
+  if(turningContact(from,to,other,rotation,Math.hypot(to.halfLength,to.halfWidth)))return other
  }
  return null
 }
@@ -504,8 +711,10 @@ export function roadVehicleContact(bodies,from,to,{ignoreSelfParked=false,allowS
 export const footFollowingGap=30;
 function followingFootEnvelope(car,body,foot){
  if(!body||body.level!=='surface'||foot?.level!=='surface'||foot.kind!=='pedestrian'||
-    !['road','zebra'].includes(foot.roadPlace)||car.bus||car.axis!==0||!/^h[0-9]/.test(car.route)||
-    Math.abs(body.c)<.95)return foot;
+    !['road','zebra'].includes(foot.roadPlace)||car.bus)return foot;
+ const straight=car.axis===0&&/^h[0-9]/.test(car.route)&&Math.abs(body.c)>=.95||
+  car.axis===1&&/^v[0-9]/.test(car.route)&&Math.abs(body.s)>=.95;
+ if(!straight)return foot;
  const dx=foot.x-body.x,dy=foot.y-body.y;
  const lng=dx*body.c+dy*body.s,lat=dy*body.c-dx*body.s;
  if(lng<body.halfLength-2||
@@ -552,10 +761,17 @@ function passageDelay(route){
  const value=seed>>>0;
  return value%5>=2?null:4200+Math.floor(value/5)%3*900;
 }
+// Real seconds, 24 street units per metre. Keep the low recovery
+// speed for delayed queues and routes without a known street axis.
+export function civilPace(v,world){
+ if(v.bus||!world||!/^([ahv])\d+\//.test(v.route))return TRAFFIC_CRUISE;
+ if(v.route[0]==='a'&&world.at(v.x,v.y)?.network?.tunnel)return 504;
+ return v.axis===1?180:210
+}
 export function createRoadClearance(){
  const tracked=new Map();
  let last=null;
- return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world)=>{
+ return (traffic,obstacle,time,footprint=roadVehicleFootprint,forcedStop=null,world,berths=[])=>{
   if(!Number.isFinite(time)){tracked.clear();last=null;return traffic}
   const elapsed=last==null?0:Math.max(0,Math.min(.20,(time-last)/1000));
   if(last!=null&&time<last-1){tracked.clear()}
@@ -569,14 +785,14 @@ export function createRoadClearance(){
    const delay=place==='road'&&eligible?passageDelay(car.route):null,asking=delay!==null;
    const episode=yielding?'zebra':asking?'road':null;
    const start=episode?(entry?.episode===episode?entry.yieldSince:time):null;
-   const dt=start===null?0:time-start,pose={...car,brake:true};
+   const dt=start===null?0:time-start,pose={...car,brake:true,spin:entry?.car?.spin??car.spin};
    delete pose.yieldPrompt;
    if(yielding&&dt<2200)pose.yieldPrompt='您先过';
    // A single short request per continuous blockage, never at a crossing.
    let askedAt=entry?.askedAt??null;
    if(asking&&dt>=delay&&askedAt===null)askedAt=time;
    if(asking&&askedAt!==null&&time-askedAt<2000)pose.yieldPrompt='请让一下';
-   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt});
+   tracked.set(car.route,{car:pose,held:true,yieldSince:start,episode,askedAt,heldSince:entry?.heldSince??time,speed:0});
    output.push(pose);
   }
   for(const v of traffic){
@@ -603,12 +819,12 @@ export function createRoadClearance(){
       const hit=blockers.filter(b=>stationaryRoadOverlap(check,b));
       if(!hit.length)break;
       for(const b of hit)back=Math.max(back,(v.x-b.x)*c+(v.y-b.y)*s+
-       pose.halfLength+projectedHalf(b,c,s)+.25);
+       pose.halfLength+projectedHalf(b,c,s)+(vehicleBody(b)?vehicleFollowingGap:.25));
      }
      const held={...v,x:v.x-c*back,y:v.y-s*back,brake:true};
      hold(held,overlaps.some(b=>b.kind!=='pedestrian')?null:overlaps[0],entry,v);continue
     }
-    tracked.set(v.route,{car:v,held:false});output.push(v);continue
+    tracked.set(v.route,{car:v,held:false,heldSince:null,speed:civilPace(v,world)});output.push(v);continue
    }
    const prior=entry.forced?{...entry.car,brake:entry.priorBrake,hazard:false}:entry.car,dx=v.x-prior.x,dy=v.y-prior.y,d=Math.hypot(dx,dy);
    // A queue crossing/temporary closure may project its newly stopped
@@ -617,16 +833,34 @@ export function createRoadClearance(){
    const sameHeading=Math.cos(v.angle-prior.angle)>.995;
    if((v.brake||entry.queueClamp)&&sameHeading&&dx*Math.cos(prior.angle)+dy*Math.sin(prior.angle)<-.01){
     const held={...prior,brake:true};
-    tracked.set(v.route,{car:held,held:true,queueClamp:true});output.push(held);continue
+    tracked.set(v.route,{car:held,held:true,queueClamp:true,heldSince:entry.heldSince??time});output.push(held);continue
    }
    // Ignore discontinuities only when not crossing a same-level foot/vehicle.
    // A delayed frame must not tunnel through a player between two clear poses.
-   if(entry.held&&elapsed===0){tracked.set(v.route,{car:prior,held:true,yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt});output.push(prior);continue}
-   const ratio=entry.held?Math.min(1,Math.max(0,elapsed*185)/Math.max(eps,d)):1;
+   if(entry.held&&elapsed===0){output.push(prior);continue}
+   const cruise=civilPace(v,world);
+   // A capped step can lag its nominal pose without stopping. Only a
+   // physical hold stores zero speed. Keep partial acceleration across frames.
+   const priorSpeed=entry.speed??(entry.held?0:cruise);
+   const resume=priorSpeed<cruise;
+   const speed=resume?rampSpeed(priorSpeed,cruise,elapsed,TRAFFIC_ACCEL):cruise;
+   const step=speed*elapsed;
+   const ratio=Math.min(1,Math.max(0,step)/Math.max(eps,d));
    const lane=verticalLaneInterpolator(world,prior,v);
    const at=f=>({...prior,...(lane?.(f)??{x:prior.x+dx*f,y:prior.y+dy*f})});
    const point=ratio===1?v:at(ratio);
    const next=ratio===1?v:{...v,x:point.x,y:point.y,angle:point.angle,spin:prior.spin};
+   // A delayed ambient bus can still have the yaw of a different
+   // block's curb. Ease back into the actual straight through lane.
+   if(prior.bus&&prior.axis===0&&prior.d===-1&&/^h[0-9]/.test(v.route)&&ratio<1&&
+      Math.abs(prior.angle-Math.PI)<.1&&prior.x>next.x){
+    const bay=berths.find(b=>(b.campusEast||b.campusNorthwest)&&Math.abs(prior.x-b.x)<520&&Math.abs(prior.y-b.y-40)<=10);
+    if(bay){
+     const shift=(prior.x-next.x)*.04;
+     next.angle=prior.angle+Math.max(-shift/10,Math.min(shift/10,Math.PI-prior.angle));
+     next.y=prior.y+Math.max(-shift,Math.min(shift,bay.y+40-prior.y));
+    }
+   }
    const nearSweep=blockers.filter(b=>Math.max(prior.x,next.x)>b.x-530&&Math.min(prior.x,next.x)<b.x+530&&
     Math.max(prior.y,next.y)>b.y-530&&Math.min(prior.y,next.y)<b.y+530);
    const before=nearSweep.length?footprint(prior):null;
@@ -635,10 +869,21 @@ export function createRoadClearance(){
    // collision shapes or paths. Existing overlap still permits separation.
    const guarded=nearSweep.flatMap(foot=>{
     const safe=followingFootEnvelope(prior,before,foot);
-    return safe===foot?[foot]:[foot,safe]
+    const gap=followingVehicleEnvelope(prior,before,safe);
+    return [...new Set([foot,safe,gap].filter(Boolean))]
    });
    const contact=guarded.length?roadVehicleContact(guarded,before,footprint(next)):null;
+   // A previous physical stop leaves a sub-step safety gap after bisection.
+   // Extremely short render frames can be shorter than that gap. Keep the
+   // same waiting episode if the intended forward motion is still blocked;
+   // this probe never advances the vehicle or enlarges anyone's footprint.
+   if(!contact&&entry.held&&entry.speed===0&&guarded.length&&step<.125&&d>step){
+    const f=Math.min(1,.125/d),probe=f>ratio?roadVehicleContact(guarded,before,footprint(at(f))):null;
+    if(probe){hold(prior,probe,entry,v);continue}
+   }
    if(contact){
+    // Elapsed queue time never authorizes a step through a parked
+    // vehicle. Recheck the full swept lane each frame, including release.
     let lo=0,hi=ratio,first=contact;
     // Fixed-count bisection holds just outside the first contact, not a
     // magic shift sideways. Restrict the angular basis to the same lane.
@@ -648,7 +893,7 @@ export function createRoadClearance(){
      const candidate=roadVehicleContact(guarded,before,footprint(point));
      if(candidate){hi=f;first=candidate}else lo=f
     }
-    const held={...at(lo),brake:true,hazard:false};
+    const held={...at(lo),brake:true,hazard:false,spin:rollWheelSpin(prior.spin,prior,at(lo))};
     hold(held,first,entry,v);continue
    }
    const held=ratio<1;
@@ -656,10 +901,11 @@ export function createRoadClearance(){
    // outside braking range; the first overlap isn't a new actor.
    const following=entry.held&&guarded.some(b=>b.footHeadway&&
     stationaryRoadOverlap({...b,halfLength:b.halfLength+12},footprint(next)));
-   tracked.set(v.route,{car:next,held:held||following,...(following?{
+   const rolled={...next,spin:rollWheelSpin(prior.spin,prior,next)};
+   tracked.set(v.route,{car:rolled,held:held||following,speed,heldSince:(held||following)?(entry.heldSince??time):null,...(following?{
     yieldSince:entry.yieldSince,episode:entry.episode,askedAt:entry.askedAt
    }:{})});
-   output.push(next)
+   output.push(rolled)
   }
   for(const [route,entry] of tracked){
    if(visited.has(route))continue;
@@ -667,18 +913,25 @@ export function createRoadClearance(){
    // A stopped car's analytic timetable may leave the camera while its
    // actual occupied lane position is still visible.
    if(entry.held&&blockers.some(b=>Math.abs(before.x-b.x)<550&&Math.abs(before.y-b.y)<550)){
-    const step=elapsed*115,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
-    if(forcedStop===route||!step){output.push(before);continue}
+    const speed=rampSpeed(entry.speed??0,TRAFFIC_CRUISE,elapsed,TRAFFIC_ACCEL);
+    const step=speed*elapsed,next={...before,x:before.x+Math.cos(before.angle)*step,y:before.y+Math.sin(before.angle)*step};
+    if(forcedStop===route){output.push(before);continue}
+    // This is a fallback after the route's timetable sample ended.
+    // A downstream solver with a visible pose can continue on the
+    // actual lane instead of following this extrapolated tangent.
+    if(!step){output.push({...before,unscheduled:true});continue}
     const prior=footprint(before),guarded=blockers.flatMap(foot=>{
      const safe=followingFootEnvelope(before,prior,foot);
-     return safe===foot?[foot]:[foot,safe]
+     const gap=followingVehicleEnvelope(before,prior,safe);
+     return [...new Set([foot,safe,gap].filter(Boolean))]
     });
     const contact=roadVehicleContact(guarded,prior,footprint(next));
     if(contact)hold(before,contact,entry,entry.episode?{brake:false}:before);
     else{
-     const resumed={...next,brake:false,yieldPrompt:false};
-     tracked.set(route,{car:resumed,held:true});output.push(resumed);
+     const resumed={...next,brake:false,yieldPrompt:false,spin:rollWheelSpin(before.spin,before,next)};
+     tracked.set(route,{car:resumed,held:true,speed});output.push(resumed);
     }
+    output[output.length-1]={...output.at(-1),unscheduled:true};
    }else tracked.delete(route)
   }
   return output
@@ -703,4 +956,11 @@ export function inspectableRoadVehicle(list,x,y,clear=()=>true,reach=72){
   best={vehicle:v,distance:d};
  }
  return best
+}
+
+// Match the playable map's vertical underpass envelope in the street replay.
+export function replayRoadLevel(world,v){
+ const t=world.at(v.x,v.y);
+ return t?.network?.tunnel&&Math.abs(v.x-t.x-420)<2*localLane&&
+  Math.abs(v.y-t.y-rail.mid)<express.half&&Math.abs(Math.sin(v.angle??0))>.7?'underpass':'surface'
 }

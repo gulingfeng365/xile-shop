@@ -187,14 +187,10 @@ export function surveyedBusCurbPaint(){
   return point
  }
 }
-export function* physicalBusWork(world,spec){
- if(spec===silverRightBus&&!silverRightPedestrianApproach(world))return null;
- const tile=(i,j)=>world.at(i*width,originY(j));
- const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
- const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
- const stop=station=>{
+// Station surveys and route compilation must agree on lane, curb and door.
+export function physicalStopPose(world,station,roadY){
   const {name,i,j,busCurb}=station;
-  const t=tile(i,j);
+  const t=world.at(i*width,originY(j));
   if(!t||column(t.x)!==i||row(t.y)!==j)return null;
   const curb=busCurb&&resolveSurveyedBusCurb(world,station,t);
   const d=station.heading??-1;
@@ -207,12 +203,28 @@ export function* physicalBusWork(world,spec){
    if(pedestrianRoadPlace(t,foot[0],foot[1]))return null;
   }
   if(!foot||foot[2]!=='公交站'||blocker('street',foot[0],foot[1],world,true))return null;
-  const x=foot[0]-d*36,y=roadY(j)+d*lane;
+  const pullIn=station.outerBay&&t.fourLane?57:0;
+  const x=foot[0]-d*36,y=(roadY?roadY(j):t.y+t.dy+280)+d*lane-(t.busCourt?72:0)-pullIn;
   const door=[x+d*36,y+d*model[1]];
   const n=Math.max(1,Math.ceil(distance(door,foot)/2));
   for(let k=0;k<=n;k++)if(blocker('street',door[0]+(foot[0]-door[0])*k/n,door[1]+(foot[1]-door[1])*k/n,world,true))return null;
-  return {x,y,footX:foot[0],footY:foot[1],doorX:door[0],doorY:door[1],name,d}
- };
+  return {x,y,pullIn,footX:foot[0],footY:foot[1],doorX:door[0],doorY:door[1],name,d,court:!!t.busCourt}
+}
+export function surveyBusBerth(world,station){
+ const pose=physicalStopPose(world,station);
+ if(!pose)return null;
+ const {x,y,d}=pose,angle=d===1?0:Math.PI;
+ const t=world.at(x,y);
+ if(!t||t.lake||t.wilderness||t.network?.tunnel||!onRoad(t,x,y)||
+    !clearDriveHull(world,model,x,y,angle))return null;
+ return {...pose,angle};
+}
+export function* physicalBusWork(world,spec){
+ if(spec===silverRightBus&&!silverRightPedestrianApproach(world))return null;
+ const tile=(i,j)=>world.at(i*width,originY(j));
+ const roadX=(i,v)=>{const t=world.at(i*width+420,v);return t&&i*width+roadCenter(t,v-t.y)};
+ const roadY=j=>{const t=tile(spec.stops[0].i,j);return t&&t.y+t.dy+280};
+ const stop=station=>physicalStopPose(world,station,roadY);
  function* line(a,b,i){
   const n=Math.max(1,Math.ceil(distance(a,b)/8)),off=-Math.sign(b[1]-a[1])*lane;
   const points=[];
@@ -242,7 +254,7 @@ export function* physicalBusWork(world,spec){
   })
  }
  function* compile(from,to,turns){
-  let p=[from.x,from.y],points=[];
+  let p=[from.x,from.y+(from.court?72:from.pullIn)],points=[];
   let tangent=[from.d,0];
   for(const [i,j,enter,exit,radius=turnRadius] of turns){
    if(tangent[0]!==enter[0]||tangent[1]!==enter[1])return null;
@@ -257,8 +269,21 @@ export function* physicalBusWork(world,spec){
    p=last(curve)
   }
   if(tangent[0]!==to.d||tangent[1]!==0||to.d*(to.x-p[0])<100)return null;
-  const straight=yield* line(p,[to.x,to.y]);if(!straight.length)return null;
+  const straight=yield* line(p,[to.x,to.y+(to.court?72:to.pullIn)]);if(!straight.length)return null;
   points.push(...straight);
+  // Shift the axle progressively over the court throat and leave the
+  // last 35 units tangent to the passenger platform at both ends.
+  for(const station of [from,to])if(station.court||station.pullIn){
+   const step=station===from?1:-1;
+   for(let j=step>0?0:points.length-1;j>=0&&j<points.length;j+=step){
+    const p=points[j],offset=Math.abs(p[0]-station.x);
+    const span=station.pullIn?365:285;
+    if(offset>=span)break;
+    if(Math.abs(p[1]-station.y-(station.pullIn||72))>.01)return null;
+    const u=Math.max(0,(offset-35)/(span-35));
+    p[1]-=(station.pullIn||72)*(1-u*u*(3-2*u))
+   }
+  }
   let length=0,travel=0;
   const poses=points.map(([x,y],k)=>{
    const p=points[k-1]??points[k],q=points[k+1]??points[k];
@@ -287,7 +312,35 @@ export function* physicalBusWork(world,spec){
  if(stations.some(s=>!s))return null;
  const legs=[];
  for(const [k,turns] of spec.turns.entries()){
-  const leg=yield* compile(stations[k],stations[1-k],turns);
+  let leg=null;
+  if(spec.corridor){
+   const a=spec.stops[k],b=spec.stops[1-k];
+   const candidates=[];
+   if(a.j===b.j&&a.i>b.i)candidates.push([]);
+   if(a.i>b.i+1&&a.j!==b.j){
+    const d=a.j<b.j?S:N;
+    for(let x=a.i-1;x>b.i;x--)candidates.push([[x,a.j,W,d],[x,b.j,d,W]])
+   }
+   for(const [w,e,h] of [[0,0,1],[1,0,1],[0,1,1],[0,0,2],[1,1,1]]){
+    for(const d of [N,S]){
+     const v=d===N?Math.min(a.j,b.j)-h:Math.max(a.j,b.j)+h,op=d===N?S:N;
+     const l=a.i-1-w,r=b.i+1+e;
+     if(r<=l)continue;
+     candidates.push([[l,a.j,W,d],[l,v,d,E],[r,v,E,op],[r,b.j,op,W]])
+    }
+   }
+   const {west,east,north,south}=spec.bounds;
+   for(const path of candidates){
+    if(path.some(([x,y])=>x*width<west||(x+1)*width>east||originY(y)<north||originY(y+1)>south))continue;
+    leg=yield* compile(stations[k],stations[1-k],path);
+    if(leg)break
+   }
+  }
+  if(!leg){
+   leg=yield* compile(stations[k],stations[1-k],turns);
+   if(leg&&spec.corridor)leg.viaOriginal=true
+  }
+
   if(!leg)return null;legs.push(leg)
  }
  return {key:spec.key,name:spec.name,color:spec.color,stations,legs,cycleMs:dwell*2+legs[0].travel+legs[1].travel}
@@ -361,12 +414,17 @@ export function compiledPhysicalBusAt(t,route){
  const q=phase-(from?dwell+route.legs[0].travel:0),stopped=q<dwell;
  const station=route.stations[from],pose=stopped?route.legs[from].poses[0]:runPose(route.legs[from],q-dwell);
  return {route:route.key,name:route.name,cycle,x:pose.x,y:pose.y,angle:pose.angle,bus:true,
-  color:route.color,stopped,atStop:stopped?station.name:null,nextStop:route.stations[to].name,
+  color:route.color,legElapsed:q,stopped,atStop:stopped?station.name:null,nextStop:route.stations[to].name,
   doorX:stopped?station.doorX:undefined,doorY:stopped?station.doorY:undefined,
-  footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8}
+  footX:stopped?station.footX:undefined,footY:stopped?station.footY:undefined,spin:pose.length/8,brake:stopped}
 }
 
-export const apricotBusAt=(t,route)=>route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
+export const apricotBusAt=(t,route)=>{
+ const bus=route?.key===apricotBus.key?compiledPhysicalBusAt(t,route):null;
+ if(!bus)return null;
+ const origin=bus.nextStop===route.stations[1].name?0:1;
+ return {...bus,arrivalPhase:bus.cycle*route.cycleMs+(origin?route.cycleMs:dwell+route.legs[0].travel)};
+};
 
 // The next boarding opportunity is computed from the same phase as the
 // vehicle. End-of-dwell is exclusive; being visible is not being boardable.

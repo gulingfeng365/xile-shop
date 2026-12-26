@@ -80,6 +80,69 @@ test('far destination may use a real, closer terminal without claiming a walk th
  const common={modes,from:points.a,destination:{name:'总统府',x:5000,y:200},floorPoint:n=>points[n],
   verifiedWalking:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),maxBoardings:1};
  const near=planVerifiedPublicTrip({...common,services:[leg('a','b','real')]});
- assert.equal(near.kind,'bus-partial');assert.equal(near.to,'b');assert.equal(near.remaining,4100);assert.equal(near.walkCandidate,false);
- assert.deepEqual(planVerifiedPublicTrip({...common,services:[leg('a','away','outbound')]}),{kind:'unavailable'});
+ assert.equal(near.kind,'bus');assert.equal(near.to,'b');
+ assert.deepEqual(planVerifiedPublicTrip({...common,services:[leg('a','away','outbound')]}),{kind:'walk'});
+});
+
+test('a short verified direct bus beats spending the UI slice on an all-foot detour',()=>{
+ const from={x:0,y:0},destination={x:720,y:0};
+ const stops={a:{x:4,y:0},b:{x:718,y:0}};
+ const run=(overrides={},blocked=null)=>{
+  let spent=false;
+  return planVerifiedPublicTrip({from,destination,modes,services:[leg('a','b','direct')],
+   floorPoint:n=>stops[n],pathBudget:{exhausted:()=>spent},
+   verifiedWalking:(a,b)=>{
+    if(a===from&&b===destination)spent=true;
+    if(a===blocked||b===blocked)return null;
+    return Math.hypot(a.x-b.x,a.y-b.y)
+   },...overrides})
+ };
+ assert.equal(run().kind,'bus');
+ assert.equal(run({},stops.a).kind,'walk');
+ assert.equal(run({},stops.b).kind,'walk');
+ assert.equal(run({modes:new Set()}).kind,'walk');
+ assert.equal(run({maxAccess:3}).kind,'walk');
+ assert.equal(run({maxWalk:1}).kind,'bus-partial');
+ assert.equal(run({pathBudget:{exhausted:()=>true}}).kind,'pending');
+});
+
+test('same-platform change is verified before a cross-town walk consumes the UI slice',()=>{
+ const from={x:0,y:0},destination={x:720,y:0};
+ const stops={a:{x:4,y:0},hub:{x:360,y:0},b:{x:718,y:0}};
+ const services=[leg('a','hub','west'),leg('hub','b','east')];
+ const run=(options={},blocked=null)=>{
+  let spent=false;
+  return planVerifiedPublicTrip({from,destination,modes,services,
+   floorPoint:n=>stops[n],pathBudget:{exhausted:()=>spent},
+   verifiedWalking:(a,b)=>{
+    if(a===from&&b===destination)spent=true;
+    if(a===blocked||b===blocked)return null;
+    return Math.hypot(a.x-b.x,a.y-b.y)
+   },...options})
+ };
+ assert.deepEqual(run().legs,services);
+ for(const stop of Object.values(stops))assert.equal(run({},stop).kind,'walk');
+ assert.equal(run({maxBoardings:1}).kind,'walk');
+ assert.equal(run({maxAccess:2}).kind,'walk');
+ assert.equal(run({modes:new Set(['地铁'])}).kind,'walk');
+ assert.equal(run({services:[services[0],leg('hub','b','west')]}).kind,'walk');
+ assert.equal(run({maxWalks:2}).kind,'unavailable');
+});
+
+test('a distant bus stop can be reached from a verified nearby walk before a cross-city search',()=>{
+ const from={x:7844220,y:8347161},destination={x:7888670,y:8342284};
+ const stops={east:{x:7845380,y:8347164},north:destination};
+ const run=(maxAccess=1700,blocked=false)=>{
+  let spent=false;
+  return planVerifiedPublicTrip({from,destination,modes,maxAccess,services:[leg('east','north','campus-federal:02')],
+   floorPoint:n=>stops[n],pathBudget:{exhausted:()=>spent},
+   verifiedWalking:(a,b)=>{
+    if(a===from&&b===destination)spent=true;
+    if(blocked&&b===stops.east)return null;
+    return Math.hypot(a.x-b.x,a.y-b.y);
+   }});
+ };
+ assert.equal(run().kind,'bus');
+ assert.notEqual(run(750).kind,'bus');
+ assert.notEqual(run(1700,true).kind,'bus');
 });

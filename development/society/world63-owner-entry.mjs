@@ -1,8 +1,14 @@
+import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
+import {createTrialCity2OccupationPilotGateway} from './world63-occupation-pilot-entry.mjs';
 // Owner-gated release candidate only. No fixture login, bootstrap, migration,
 // legacy API alias, remote fallback, Cron, or new-player write path.
 import worker from './worker.mjs';
 import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-auth-entry.mjs';
+import {legacyNpcRegistrationPath,world63LegacyNpcRegistration} from './world63-pop-formal-legacy-registry.mjs';
+import {generatedAdmissionOwnerPath,world63GeneratedAdmissionOwner} from './world63-pop-formal-generated-owner.mjs';
 import {readAuthority} from './authority-read.mjs';
+import {formalEncounterPath,createFormalEncounterGateway} from './world63-formal-motion-encounter-gateway.mjs';
+import {formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate} from './world63-pop-formal-local-scene-feed.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
 import {readState} from './storage.mjs';
 import {world63HomeBuild} from './world63-home-build.mjs';
@@ -11,6 +17,7 @@ import {readWorld63OwnerCollection} from './world63-owner-cosmetic.mjs';
 import {ownerAk47Display} from './world63-owner-ak47-display.mjs';
 import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
 import {existingWorld63,validWorld63} from './world63-boundary.mjs';
+import {world63Nutrition} from './world63-nutrition.mjs';
 
 const api='/api/world/world63/society', presence=api+'/presence',backpack=api+'/official-backpack',homeBuild='/api/world/world63/home-build';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff'};
@@ -31,14 +38,35 @@ async function requireInitialized(env,user){
 }
 
 export function world63OwnerEntry(files){
+ const pilot=createTrialCity2OccupationPilotGateway({authorize:authorizeWorld63});
  const ak47=ownerAk47Display();
+ const encounter=createFormalEncounterGateway({authorize:authorizeWorld63,readMotionContext:async(env,uid)=>readFormalMotionContext(env,uid,await readAuthority(env,uid),formalMotionContextAuthority),readInitialSceneCandidate:(env,q,x)=>readInitialSceneCandidate(env,q,x,formalMotionContextAuthority),listInitialSceneCandidates:(env,q,x)=>listInitialSceneCandidates(env,q,x,formalMotionContextAuthority)});
  const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
  return {
   async fetch(request,env){
    // Runtime owner config only; no request-controlled or "sandbox" fallback switch.
    if(env?.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1')return missing();
    const url=new URL(request.url);
+   if(url.pathname===generatedAdmissionOwnerPath)return world63GeneratedAdmissionOwner(request,env,authorizeWorld63);
+   if(url.pathname===legacyNpcRegistrationPath)return world63LegacyNpcRegistration(request,env,authorizeWorld63);
+   if(url.pathname===formalEncounterPath)return encounter(request,env);
+   if(url.pathname==='/api/world/world63/pop-pilot')return pilot(request,env);
+   const serviceRole=serviceRoleForPath(url.pathname);
+   if(serviceRole){
+    const binding=serviceBinding(env,serviceRole);
+    if(!binding)return missing();
+    try{
+     const uid=await authorizeWorld63(request,env);
+     if(typeof uid!=='string'||uid!==binding.uid)return missing();
+     const service=await import('./world63-occupation-service-runtime.mjs');
+     return await service.fetchWorld63OccupationServicePilot(request,env,authorizeWorld63);
+    }catch{return reply('独立职业服务试点暂不可用。',503)}
+   }
    if(url.pathname===ownerAk47DisplayPath)return ak47(request,env);
+   if(url.pathname==='/api/nutrition'){
+    const nutrition=await world63Nutrition(request,env);
+    if(nutrition)return nutrition;
+   }
     if(url.pathname===homeBuild){
     if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
     if(!['GET','POST'].includes(request.method))return reply('请求方法不支持。',405,{Allow:'GET, POST'});
@@ -76,6 +104,12 @@ export function world63OwnerEntry(files){
     return response;
    }
    if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return reply('地图运行模式不匹配。',403);
+   const feeds=isApi?url.searchParams.getAll('feed'):[];
+   if(feeds.includes('occupation')||feeds.includes('occupation-city')||feeds.includes('occupation-formal')||feeds.includes('occupation-population-index')||feeds.includes('municipal-duty')||feeds.includes('occupation-public-services')||feeds.includes('formal-local-scene')){
+    if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
+    if(feeds.length!==1)return reply('无效资料类型。',400);
+    return read.fetch(request,env);
+   }
    if(isApi&&url.searchParams.get('feed')==='personal-journal'){
     if(request.method!=='GET')return reply('仅允许读取。',405,{Allow:'GET'});
     try{
@@ -97,7 +131,9 @@ export function world63OwnerEntry(files){
     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
     return worker.fetch(new Request(url,request),{
      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
-     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,[existingWorld63]:true
+     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,
+     WORLD63_HIGHWAY_TOLL:env.WORLD63_HIGHWAY_TOLL,
+     WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[existingWorld63]:true
     })
    }catch{return unavailable()}
   }
