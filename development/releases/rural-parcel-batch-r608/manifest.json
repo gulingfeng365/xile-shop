@@ -1,0 +1,36 @@
+{
+  "baseline": "91ccc56ebd9180c8bad8b3fbea71d518f02cdab5d49cbbd740ee67e7ef426f18",
+  "candidate": "8ae6053d7ee82811d21e6b8ba665c8ff5691ee80b84052cd703bd941b98031f3",
+  "oldAssets": 208,
+  "assets": 210,
+  "changed": {
+    "/city2d-rural-parcel-mount.js": "7b07a0aea6d2681979a9c454186b6dc4032faab72ae2aefc15f67b05054e2543",
+    "/city2d-rural-parcel-manifest.js": "9eaebe787dd1871a19ac9be889ae700bcb977e2e9dae120e2823721bbeff1f2b",
+    "/city2d-rural-feeder.js": "f24b4d47b88ddc579a043917bfae45de1a202a93e885370087c6a0531cf8460b",
+    "/city2d-rural-feeder-mount.js": "7087caef0f2dcf2aa39b71e220f7af89222ea08d7e5a1da37ee5c82a540904ec",
+    "/city2d-roam.js": "71a1202f763a1ed33b7079ce797e2b216158b170ce218b2e65705153e8a4c974",
+    "/city2d-birth-trial.js": "3805e8bd20095a34a968743d3cf5f01ddd74f19850771ee0fa65bbb21cad75b8",
+    "/city2d-footfall.js": "460cd6a5efe6e1e26067e61e23abb99ce3a3cb4546da1c5ba06446e1dc80d832",
+    "/city2d-road-view.js": "1db22f6dc95e6baebb413599d670d069398b1602f66f51390255f98c4f51980a",
+    "/city2d.js": "7c4bada960aa0524529b43f3841365b3b118d5837155f71d2785225a38ffd916",
+    "/city2d-transit.js": "7087ff401529ec6735c3e5f338a6b4d47f005d34978b3f461a970d080ba64472",
+    "/open-world.html": "94a0402474527bbf25197346a3521709a98e8db5261efca1bb724a0c5693d396",
+    "/city2d-routine.js": "1d7cb8afb3b500ef4425a8959c93c879587da13bcc5be9cb15b9f4a6a8c84215"
+  },
+  "deltaCount": 11,
+  "unchanged": 198,
+  "newAssets": 2,
+  "serverChanged": false,
+  "sharedRecursionImport": "./city2d-rural-feeder-mount.js?v=rural-feeder-typed-ruralFeederTyped595v1-ruralParcelBatch603v1",
+  "protected": {
+    "/city2d-rural-housing.js": "81adf4f8fc03fe50317a5fe425d6b38fc49a0dc89b7dae2e37ae3fdb1aecdc4d",
+    "/city2d-rural-interior.js": "f076942a14dc5f869d210e7223f709f58422a70fec4080d183d8f730bc64286e",
+    "/city2d-rural-family-interior.js": "c72514d1f0256eb28539f5dbef3004279cb2d37468074e12c8d387a37b8582a7",
+    "/city2d-formal-local-scene-render.js": "d754859447f53992930b96cb53c69117e6f69ecc9212b7de163b656b2e818a4f",
+    "/city2d-formal-local-scene-overlay.js": "9e7a7a8343a3f5025b7c8714c355c73e2c24d4d877b834115996a67679221102",
+    "/city2d-society.js": "48a2d7af7de676724a7fbccc61c79afdb4b2c267d1aa8f01f572d9d074f5340e",
+    "/city2d-online.js": "dcedc7dae1c338cc232a9dfea7fec91757dfa7889a34d0e2a28e3e851bdf33f9"
+  },
+  "gitParent": "95c6a58adca13107adf8be33d95f6ea8b8c36555",
+  "reusedProofPR": 843
+}

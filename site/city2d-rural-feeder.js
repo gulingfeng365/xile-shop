@@ -27,12 +27,12 @@ function edge(world,a,b){
 export function certifyRuralFeeder(world,spec,pointWithin){
  if(!national||!spec||!kinds.has(spec.kind)||typeof spec.source!=='string'||typeof spec.link!=='string'||!Array.isArray(spec.path)||spec.path.length<2||spec.path.length>128||!spec.path.every(finite)||typeof pointWithin!=='function'||!pointWithin(spec.path[0],spec))return null;
  const km=spec.path.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-spec.path[i][0],p[1]-spec.path[i][1]),0);
- if(!(km>0&&km<=1.1)||roadTier(...spec.path.at(-1))!==0)return null;
+ if(!(km>0&&km<=5.1)||roadTier(...spec.path.at(-1))!==0)return null;
  const start=dim(spec.path[0].map(x=>x*pixelsPerKm)),a0=mid(...start);
  if(!pointWithin(project(...a0),spec)||!clearRoadPoint(world,a0))return null;
  const tiles=new Map([[blockKey(...start),{ij:start,point:a0,previous:null}]]),queue=[blockKey(...start)],edgeCache=new Map();
  let end=null;
- while(queue.length&&tiles.size<=500){
+ while(queue.length&&tiles.size<=Math.min(1600,Math.max(500,Math.ceil(km*250)))){
   const k=queue.shift(),q=tiles.get(k),t=world.at(...q.point);
   if(t?.roadTier===0&&roadTier(...project(...q.point))===0){end=k;break}
   for(const [di,dj] of [[0,-1],[1,0],[0,1],[-1,0]]){
@@ -51,7 +51,8 @@ export function validateCertifiedRuralFeeder(world,spec,proof,pointWithin){
  if(!Array.isArray(spec?.path)||spec.path.length<2||spec.path.length>128||!spec.path.every(finite)||roadTier(...spec.path.at(-1))!==0||!pointWithin(spec.path[0],spec)||!proof||proof.source!==spec.source||proof.kind!==spec.kind||proof.link!==spec.link||proof.district!==spec.district||proof.rightsAssigned!==false||!Array.isArray(proof.path)||proof.path.length<2)return false;
  // Repeat only the actually used path and ensure current map topology still
  // supports it. No "road" flag from client, public receipt or stale proposal.
- if(proof.path.length>500)return false;
+ if(proof.path.length>1600)return false;
+ const designLength=spec.path.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-spec.path[i][0],p[1]-spec.path[i][1]),0);if(!(designLength>0&&designLength<=5.1))return false;
  const seen=new Set(),first=dim(spec.path[0].map(x=>x*pixelsPerKm));
  for(let j=0;j<proof.path.length;j++){
   const p=proof.path[j],prev=proof.path[j-1];if(!p||!Array.isArray(p.ij)||p.ij.length!==2||!p.ij.every(Number.isSafeInteger)||!finite(p.point)||p.key!==blockKey(...p.ij)||seen.has(p.key)||p.point.some((v,k)=>v!==mid(...p.ij)[k])||!inCorridor(project(...p.point),spec.path)||!j&&p.ij.some((v,k)=>v!==first[k])||j&&Math.abs(p.ij[0]-prev.ij[0])+Math.abs(p.ij[1]-prev.ij[1])!==1)return false;
@@ -70,3 +71,8 @@ export function candidateFeederHouse(world,spec,proof,pointWithin){
  const t=candidateRuralHouseTile(candidate,{...spec,i:start.ij[0],j:start.ij[1]},world,pointWithin);
  return t?{tile:t,proof}:null
 }
+
+// Reuse one actual road geometry certification implementation for local parcels.
+export const ruralFeederRoadPoint=clearRoadPoint;
+export const ruralFeederRoadEdge=edge;
+export const ruralFeederTileMid=(i,j)=>mid(i,j);

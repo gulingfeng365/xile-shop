@@ -1,125 +1,126 @@
 import {createFormalLocalSceneOverlay,formatFormalLocalSceneStatus} from './city2d-formal-local-scene-overlay.js?v=formal-scene-v7';
-import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js';
-import {previousService,previousLines} from './city2d-apricot-previous.js';
-import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js';
-import {schools} from './city2d-schools.js';
-import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js';
-import {savePlatformWait,takePlatformWait,clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js';
-import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js';
-import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js';
-import {regionalGapCityBusSpecs,districtBusNetwork,districtSpokes} from './city2d-city-bus-regional-gap.js';
-import {apricotNetwork} from './city2d-apricot-network.js';
-import {apricotLines,apricotMarker} from './city2d-apricot-lines.js';
-import {transferRegistry} from './city2d-apricot-transfer.js';
-import {apricotShortBus,apricotShortSpecs} from './city2d-apricot-short-bus.js';
-import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease,interlineDistricts} from './city2d-regional-bus.js';
-import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js';
-import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js';
-import {southCityBusSpecs} from './city2d-city-bus-south.js';
-import {westCityBusSpecs} from './city2d-city-bus-west.js';
-import {flightGate} from './city2d-aviation.js';
-import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js';
-import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js';
-import {interlinedCityBus,qingheSpecs,linkDistrict} from './city2d-interlined-bus.js';
+import {sameRun,rideGroups,throughTrip,throughCandidates} from './city2d-through-service.js?v=w63owner2-r345';
+import {previousService,previousLines} from './city2d-apricot-previous.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {misplacedRailArrival,transitCabinLocation,checkpointRailArrival,confirmedPendingRailArrival,clearPendingRailArrival} from './city2d-rail-resume.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533';
+import {schools} from './city2d-schools.js?v=w63owner2-r149-pr71';
+import {busFinderIdentity,civicDestination,destinationAccess,rentalDoorAccess,destinationSurveyCells,destinationSearchTerm,searchDestinations,nearbyDestinations,usableDestination,destinationDistanceLabel,unboardedTripCaption,walkShortcutIds,bulkTransitModes} from './city2d-destination-search.js?v=w63owner2-r149-pr71';
+import {savePlatformWait,takePlatformWait,clearMetroWalk,rememberMetroWalk,resumeMetroWalk,metro2Name,metro2Stops,metro2Gate,metro2SampleAtMotion,installSilverMetro2Entrance,metro2AutoJourney} from './city2d-corridors.js?v=w63owner2-r149-pr71';
+import {createCoastFerry,coastFerryStops,coastFerryWater,coastSea,coastDeck,nearCoastFerry,paintCoastFerry,planCoastAutoTrip,coastBerthVisible,coastArrival,coastAutoBoard} from './city2d-coast-ferry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {apricotBoardingState,stampApricotBoarding,confirmedBusResumePhase,busSeatScope,armBusClockRetry,createBusVisualContinuity} from './city2d-bus-continuation.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {regionalGapCityBusSpecs,districtBusNetwork,districtSpokes} from './city2d-city-bus-regional-gap.js?v=w63owner2-r149-pr71';
+import {apricotNetwork} from './city2d-apricot-network.js?v=w63owner2-r357-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {apricotLines,apricotMarker} from './city2d-apricot-lines.js?v=w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {transferRegistry} from './city2d-apricot-transfer.js?v=w63owner2-r328-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {apricotShortBus,apricotShortSpecs} from './city2d-apricot-short-bus.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {regionalCityBuses,registerRegionalStops,regionalFirstRelease,regionalSeparatedRelease,interlineDistricts} from './city2d-regional-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {northeastCivicBusSpecs} from './city2d-northeast-civic-bus-specs.js?v=w63owner2-r149-pr71';
+import {southwestCityBusSpecs} from './city2d-city-bus-southwest.js?v=w63owner2-r149-pr71';
+import {southCityBusSpecs} from './city2d-city-bus-south.js?v=w63owner2-r149-pr71';
+import {westCityBusSpecs} from './city2d-city-bus-west.js?v=w63owner2-r149-pr71';
+import {flightGate} from './city2d-aviation.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {civicFeeder,civicFeederRegistry} from './city2d-apricot-civic-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {civicFeederPhasePolicy} from './city2d-apricot-civic-geometry.js?v=w63owner2-r149-pr71';
+import {interlinedCityBus,qingheSpecs,linkDistrict} from './city2d-interlined-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
 import {apricotBus,apricotBusAt,apricotBusNextArrival,apricotSixSurvey,resolveSurveyedBusCurb,surveyedBusCurbPaint,
- silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js';
-import {federalAvenueBus} from './city2d-federal-bus.js';
-import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js';
-import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuelin-bus.js';
-import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js';
-import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js';
-import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js';
-import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js';
-import {lightModes,vehicleLights} from './city2d-vehicle-lights.js';
-import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js';
-import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=progress-foot-r561';
-import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js';
-import {createGunshotPanic} from './city2d-traffic-panic.js';
-import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js';
-import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js';
-import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js';
-import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js';
-import {weaponClassOf} from './city2d-gear-catalog.js';
-import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js';
-import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js';
-import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js';
-import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js';
-import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js';
-import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js';
-import {drawCameras} from './city2d-road-camera.js';
-import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js';
-import {streetDesk} from './city2d-traffic-desk.js';
+ silverRightBus,silverRightBusSurvey,silverRightWalkFor,silverRightApproachWait,silverRightRunAt,silverRightNextArrival,silverRightArrival} from './city2d-physical-bus.js?v=w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {federalAvenueBus} from './city2d-federal-bus.js?v=w63owner2-r149-pr71';
+import {campusFederalBus,campusFederalWalkLimit} from './city2d-campus-federal-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {xuelinBus,xuelinCivicBusRegistry,isXuelinFinderStop} from './city2d-xuelin-bus.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {silverBusAt,silverBusStops,currentTripPlanner,walkingConnectionDistance,longWalkingConnection,nextProvenWalkingChunk,verifyBusConnector,verifyBusContinuation,publicTripModes} from './city2d-traffic-clock.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8';
+import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccessPoint,advanceCycle,cycleCanDismount,drawTwoWheel} from './city2d-two-wheel.js?v=w63owner2-r149-pr71';
+import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';
+import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
+import {lightModes,vehicleLights} from './city2d-vehicle-lights.js?v=w63owner2-r149-pr71';
+import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059';
+import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=w63owner2-r331-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-progress-foot-r561';
+import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63owner2-r149-pr71';
+import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
+import {applyImpactVitals,createImpactTracker,impactCaption,knockbackPerson,recoverImpactActor,vehiclePersonOverlap,streetImpactIdentity,createStreetImpactContinuity} from './city2d-vehicle-impact.js?v=w63owner2-r149-pr71-street-impact-continuity-v1';
+import {createRobberyMemory,nearbyCarjackTarget,nearbyRobberyTarget,resolveCarjack,resolveRobbery} from './city2d-street-actions.js?v=w63owner2-r149-pr71';
+import {sampleNpcStreetMobility,hijackSeatPose,tramPose,sidewalkSafeFromTraffic,isSpecialStreetShape,npcCarFootprint} from './city2d-npc-street-mobility.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-legacy-street-density-v1';
+import {applyStreetHit,createStreetCombatState,hitPartAlongShot,raycastStreetHit,streetCombatView,streetWeaponDamage} from './city2d-street-combat.js?v=w63owner2-r149-pr71';
+import {weaponClassOf} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
+import {autoNavElapsedSeconds,integrateElapsedSteps} from './city2d-auto-nav-progress.js?v=w63owner2-r149-pr71';
+import {rideClockPhase,boardedBusShouldAlight,boardedAlightPoint,persistBoardedRide,readBoardedRide,clearBoardedRide,restoreBoardedRide} from './city2d-bus-ride-resume.js?v=w63owner2-r354-xl32bus507-7ebf1269b533';
+import {clearDriveHull,sweptDriveGround,easingDriveHull,approachDriveFixture,driveSurface,driveSurfaceSpeed,vehicleDoor,pickupDoorPoint,waterHullClear,clearManualWaterHull,vehicleWaterExitPoint} from './city2d-drive-ground.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {outdoorFarmTrial,inOutdoorFarmTrial,farmPresenceSite} from './city2d-farm-sites.js?v=w63owner2-r149-pr71';
+import {farmCropStage,drawFarmCrop} from './city2d-farm-visual.js?v=w63owner2-r149-pr71';
+import {saveBusQueue,takeBusQueue,saveWalkIntent,takeWalkIntent,visualReturnMemory,streetReentryStatus,preferLocalPose,originPose} from './city2d-visual-return.js?v=w63owner2-r330';
+import {drawCameras} from './city2d-road-camera.js?v=w63owner2-r356-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {crossing,installation,instruction,vanPosition,departure} from './city2d-junction.js?v=w63owner2-r356-zebra-foot-4d0cf160bec8';
+import {streetDesk} from './city2d-traffic-desk.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 let dutyOrders=[];
-import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js';
-import {stacks,libraryPanel,libraryFloor,libraryTable,librarySpread,tableReader,paintLibraryReadingBook} from './city2d-reading.js';
-import {residentProfile,profileLine,showHeights,crown} from './city2d-avatar.js';
-import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js';
-import {replay} from './city2d-replay.js';
-import {workPanel} from './city2d-works.js';
-import {drawStall,closeStall} from './city2d-stalls.js';
-import {coreX,coreY,blockCoords} from './city2d-grid.js';
-import {silverRightStationAt} from './city2d-physical-bus.js';
-import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth,roadMotion,passGate,roadAccount,expressLinks} from './city2d-highway.js';
-import {availableTopics,streetInvite} from './city2d-life.js';
-import {directoryPanel,landmarks} from './city2d-institutions.js';
-import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js';
-import {byDoor,districtSites,builds} from './city2d-development.js';
-import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js';
-import {land,routes as aerialRoads,seats} from './city2d-nation-data.js';
-import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js';
-import {capitals,cityNames,wilds} from './city2d-cities.js';
-import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit} from './city2d-streets.js';
-import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js';
-import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js';
-import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js';
-import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js';
-import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
-import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js';
-import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js';
-import {armoryUI} from './city2d-armory-ui.js?v=r75';
-import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js';
-import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js';
-import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js';
-import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,projectileBlocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js';
-import {market,nearMarket,officerAt} from './city2d-armory.js?v=r75';
-import {createPoliceMotionTracker,drawPoliceHeldWeapon,policeOfficerVisual,policePerspectivePerson} from './city2d-police-visual.js';
-import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js';
-import {quay} from './city2d-quay.js';
-import {errands} from './city2d-trades.js';
-import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook} from './city2d-projection.js';
-import {sport} from './city2d-sport.js';
-import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js';
-import {pickup} from './city2d-escort.js';
-import {streetResponse,streetScene} from './city2d-incident.js';
-import {avenues,rail,express,pavement,railClock} from './city2d-corridors.js';
-import {paintFor,liveryFor,paintNames,specialPermit} from './city2d-fleet.js';
-import {catalog,workingKits} from './city2d-catalog.js';
-import {tunnelView} from './city2d-network.js';
-import {tramCab,peerTram} from './city2d-cab.js';
+import {activeAssembly,nearAssembly,marchers,marchPoint,placard,assemblyBounds,attendance} from './city2d-associations.js?v=w63owner2-r149-pr71';
+import {stacks,libraryPanel,libraryFloor,libraryTable,librarySpread,tableReader,paintLibraryReadingBook} from './city2d-reading.js?v=w63owner2-r149-pr71';
+import {residentProfile,profileLine,showHeights,crown} from './city2d-avatar.js?v=w63owner2-r149-pr71';
+import {cartAgent,cartBay,counters as marketStands} from './city2d-market.js?v=w63owner2-r149-pr71';
+import {replay} from './city2d-replay.js?v=w63owner2-r149-pr71';
+import {workPanel} from './city2d-works.js?v=w63owner2-r149-pr71';
+import {drawStall,closeStall} from './city2d-stalls.js?v=w63owner2-r149-pr71';
+import {coreX,coreY,blockCoords} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {silverRightStationAt} from './city2d-physical-bus.js?v=w63owner2-r328-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {approach,stopPanel,motorway,drive as driveRoad,paintRoad,roadLabel,verifiedRoadMouth,roadMotion,passGate,roadAccount,expressLinks} from './city2d-highway.js?v=road297-toll81c04cfb';
+import {availableTopics,streetInvite} from './city2d-life.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {directoryPanel,landmarks} from './city2d-institutions.js?v=w63owner2-r149-pr71';
+import {shopCounter,shopDoorNotice,similarShopDestinations,sunnyMallFloor,sunnyShowcase,showcaseLight,paintSunnyShowcaseLight} from './city2d-enterprise.js?v=w63owner2-r149-pr71-delivery-clock-v1';
+import {byDoor,districtSites,builds} from './city2d-development.js?v=w63owner2-r149-pr71';
+import {nearestSeat,travelKm,streetPoint,inland} from './city2d-nation.js?v=w63owner2-r149-pr71';
+import {land,routes as aerialRoads,seats} from './city2d-nation-data.js?v=w63owner2-r149-pr71';
+import {national,kilometres,metresFor,kmh,cruiseKmh} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {capitals,cityNames,wilds} from './city2d-cities.js?v=w63owner2-r149-pr71';
+import {streetSurface as railStreet,pedestrianRoadPlace,pedestrianWalkingPenalty,surveyedCurbExit,surveyedZebraExit} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {railAxes,stationing,railProfile,coveredAt,hasOrdinaryRail,ordinaryRailGate} from './city2d-hubs.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {g102CabinCarryPace,g102LuggageCarrying,g102NearbyWindow,g102WindowCamera,isG102CabinLeg,nextG102CabinYaw} from './city2d-g102-cabin.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533';
+import {flyover,stationSign,cabinScene,g102WindowFrame,g102WindowDark,terminalHall,terminalGuideSign,terminalWayfinding,terminalAccessStatus,hasTerminalGuide,cabFraming,followTrain,paintAlignment,tunnelRide,deckHeight,projectedHeight} from './city2d-terminal.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {hobbies,activeHobby,favorite,drawHobby,cultureAt,addVenueActivity} from './city2d-leisure.js?v=w63owner2-r149-pr71-culture532-0bf2e4940e';
+import {errandChoice,fillScene,roomTile,identity,locate,nearbyRoutineReply,invalidateRoutines,npcSceneSample} from './city2d-routine.js?v=w63owner2-r361-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
+import {confinement,custodyHoldsMovement,detention,detentionReleaseStop,detentionRoom,inCustody,nearestStreetFallback} from './city2d-law.js?v=w63owner2-r149-pr71';
+import {drawCombatBars,drawFloatingCombatText,hitLocationLabel} from './city2d-combat-fx.js?v=w63owner2-r149-pr71';
+import {armoryUI} from './city2d-armory-ui.js?v=w63owner2-r149-pr71';
+import {catalogItem,isArmoredVehicle} from './city2d-gear-catalog.js?v=w63owner2-r149-pr71';
+import {combatVehicleFleetIndex,ownedCombatVehicles} from './city2d-combat-vehicles.js?v=w63owner2-r149-pr71';
+import {chooseCombatVehicleBay,combatParkLabel,combatParkingKey} from './city2d-combat-parking.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
+import {hasWalkingGuide,walkingRouteHint,suppressPassByPrompt,southFronts,blocker,projectileBlocker,reachableStreetBench,streetBenchPosture,lakeFooting,lakePace,lakeReturnPoint,streetStops as coreStops,inside,metroRidersAt,shopStaff,trees,terminalAccessCounter} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {market,nearMarket,officerAt} from './city2d-armory.js?v=w63owner2-r149-pr71';
+import {createPoliceMotionTracker,drawPoliceHeldWeapon,policeOfficerVisual,policePerspectivePerson} from './city2d-police-visual.js?v=w63owner2-r149-pr71';
+import {seat,lessonState,classmates,drawPencil,reactInClass,windowFoot} from './city2d-lesson.js?v=w63owner2-r149-pr71';
+import {quay} from './city2d-quay.js?v=w63owner2-r149-pr71';
+import {errands} from './city2d-trades.js?v=w63owner2-r149-pr71';
+import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook} from './city2d-projection.js?v=w63owner2-r149-pr71';
+import {sport} from './city2d-sport.js?v=w63owner2-r149-pr71';
+import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059';
+import {pickup} from './city2d-escort.js?v=w63owner2-r149-pr71';
+import {streetResponse,streetScene} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {avenues,rail,express,pavement,railClock} from './city2d-corridors.js?v=w63owner2-r149-pr71';
+import {paintFor,liveryFor,paintNames,specialPermit} from './city2d-fleet.js?v=w63owner2-r149-pr71';
+import {catalog,workingKits} from './city2d-catalog.js?v=w63owner2-r149-pr71';
+import {tunnelView} from './city2d-network.js?v=w63owner2-r149-pr71';
+import {tramCab,peerTram} from './city2d-cab.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 let cab,perspective,trainRide,passage,drawingLandscape=false;
 const policeMotion=createPoliceMotionTracker();
 const exterior=()=>trainRide&&!canvas.dataset.cabin;
-import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js';
+import {restoreResidentialLot,corridorLabel,activeHousing as verifiedHousing,matchesHomeAddress,homeReturnFeet} from './city2d-housing-return.js?v=home532-1d65680711';
 import {residentialUnits} from './city2d-residential-units.js';
-import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js';
-import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js';
-import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js';
-import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js';
-import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js';
-import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js';
+import {drawElevation,floorLabel,skylineReach,towerExtent} from './city2d-towers.js?v=w63owner2-r149-pr71';
+import {boulevard,bridgePoint,footbridge,subwayScene} from './city2d-boulevard.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {advanceFootbridge,footbridgeRoute,footbridgeEntryReady} from './city2d-footbridge-nav.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {roadDetails,arterialHalf,rampPlan,rampPoint} from './city2d-network.js?v=w63owner2-r149-pr71';
+import {parkingBays,onRoad,followLane,throughLane,drawStreetLight,streetLightPoints} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {models,beams,transitVehicle,tramGroundBody,tramLength} from './city2d-vehicles.js?v=w63owner2-r338';
 const manageQueues=junctionTraffic();
-import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js';
-import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js';
-import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js';
-import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js';
-import {bindSceneCondition} from './city2d-scene-condition.js';
+import {occupiedLanding,flows,drawTraffic,visibleStreetBusBoarding,streetBusStandingPoint,ordinaryApproachGuard,responseTraffic,junctionTraffic,roadVehicleFootprint,busOcclusionBounds,pedestrianVehicleBlocked,roadVehicleContact,stationaryRoadOverlap,createRoadClearance,createRoadContactEpisodes,inspectableRoadVehicle} from './city2d-traffic.js?v=w63owner2-r350-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {createAmbientMotion,createTransitPriority} from './city2d-ambient-motion.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34';
+import {pocket,renderItem,installCompactMapTools,installWorld63Phone} from './city2d-pocket.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c';
+import {readStickGeometry,stickFromDelta,installStickViewportSync,installCompactMapSpace} from './city2d-map-hud.js?v=w63owner2-r149-pr71';
+import {bindSceneCondition} from './city2d-scene-condition.js?v=w63owner2-r149-pr71';
 let gear;
-import {everyday,cabinet,parcel} from './city2d-everyday.js';
-import {wards,villages,apartment} from './city2d-atlas.js';
-import {address,frontage,counters,industries as products} from './city2d-jobs.js';
-import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js';
-import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=r71-ruralIndependent572v1-ruralFeederTyped595v1';
-import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1';
+import {everyday,cabinet,parcel} from './city2d-everyday.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {wards,villages,apartment} from './city2d-atlas.js?v=w63owner2-r149-pr71';
+import {post as workplacePost} from './city2d-service.js?v=w63owner2-r149-pr71';
+import {address,frontage,counters,industries as products,jobAt as workplaceJob} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {neighborhood,closeDialog,bindDialogDismiss,closeMapDialogs} from './city2d-online.js?v=w63owner2-r149-pr71-presenceAck-r591v1';
+import {dockLegacyRailConfirmation,cars,colors,lines as transportLines,stops as baseTransportStops,transitPlatformKind,tramPlatformAnchor,transport} from './city2d-transit.js?v=w63owner2-r354-xl32bus507-7ebf1269b533-xl32rail507-54fbdc7d3533-railqueryfix-30fec83c68cd-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
+import {connect} from './city2d-society.js?v=w63owner2-r477-pop-lifecycle-host-v2-pop-market-v2-pop-retail-v1-farm-cb3541c9a1-sync-ac19345df8-stock-fe30ede898-xl32bus507-7ebf1269b533-delivery-clock-v1-xl32rail507-54fbdc7d3533-catalog-e880d65296cf-catalog-response-15b835371515-zebra-foot-4d0cf160bec8-xl32pack533-b6d4bc03fb4c-outdoorfarm-964c8762cf8d-formalpop657v3-vehicleWater-80952aa7dd34-legacyregistry667v1-formal-clinic-v1-formal-sanitation-v1-formal-household-5afbbdb25913-vehicleRescue-2b2f26ac8c27-formal600k-admission-v1-vehiclePull-aeaea2a7d9ff-municipal649v2-vehicleHaul-6f5d13d80d7b-vehicleRepair-07b6f42e965f-c38-alias-domain-v1-formal-manufacturing-evidence-v1-formal-manufacturing-lots-v1-formal-batch-freight-v1-public-services707v1-formal-economic-pressure-v1-formal-response-diagnostic-v1-rescueAuto-febf80c1c409-formal-income-v1-formal-workforce-capacity-v1-workforce-guard-v2-physical-sites-v1';
 let weather=[],society,development={},companyList=[],streetEvents=[];
 function applyMeetings(){
  if(!world)return;
@@ -155,17 +156,17 @@ function refreshMeetings(projects){
  applyMeetings();
  if(!indoor()){destinations();refresh()}
 }
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=r71-ruralIndependent572v1-ruralFeederTyped595v1';
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=w63owner2-r329-xl32rail507-54fbdc7d3533-inside-07fd2b062d-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
 import {makeRuralInteriorView} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
-import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js';
-import {observers,speech,incidentSignal} from './city2d-witness.js?v=r75';
+import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2-r149-pr71';
+import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';
 const witnesses=observers();
-import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=r71';
-import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/city2d-art.js?v=r71';
-import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=r71';
+import {outsideCrowd,indoorCrowd,rosterPeople} from './city2d-crowd.js?v=w63owner2-r360-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops,figure,upperRoom,motor,animateBlock,raceGate,shelves,fieldPhase,blockArt,lobby,furniture,detentionArt} from '/world63-assets/city2d-art.js?v=w63owner2-r359-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
-import {crosstown} from './city2d-crosstown.js';
+import {crosstown} from './city2d-crosstown.js?v=w63owner2-r345';
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
 const formalLocalScene=createFormalLocalSceneOverlay(),formalSceneReadout=document.getElementById('formalSceneStatus');
 const transportStops=world63OwnerPlay&&national?new Map(baseTransportStops):baseTransportStops;
@@ -212,7 +213,7 @@ function preparePrivateMotion(){
  if(!privatePilotOptIn)return;
  if(privateMotionView){privateMotionView.refresh();return}
  if(privateMotionLoad)return;privateMotionLoad=true;
- void Promise.all([import('./city2d-private-motion-ui.js'),import('./city2d-isolated-lake-ui.js').catch(()=>null),import('./city2d-isolated-login-ui.js').catch(()=>null)]).then(([{installPrivateMotionUI},lakeModule,loginModule])=>{
+ void Promise.all([import('./city2d-private-motion-ui.js?v=pilot-v1-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8'),import('./city2d-isolated-lake-ui.js?v=pilot-v1-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8').catch(()=>null),import('./city2d-isolated-login-ui.js?v=pilot-v1').catch(()=>null)]).then(([{installPrivateMotionUI},lakeModule,loginModule])=>{
   const shared={host:$('routes'),request:lakeModule?.serializeIsolatedAdmission(fetch)??fetch,
    scope:()=>!society?.sessionRejected()&&mapEntryPainted?society?.visualReturnScope()??null:null,
    canEnter:()=>mapEntryPainted&&!document.hidden&&!paused()&&!indoor()&&!car&&!cab&&!cycleRide&&!roadTrip&&!bridgeRide&&!trainRide&&!passage&&
@@ -493,6 +494,314 @@ async function outdoorFarmDialog(){
  $('rides').append(button('返回田边',()=>modal.close()));
  modal.showModal();
 }
+const workplaceDirectory=(()=>{
+// Indoor wayfinding consumes the same furniture and public actions as the
+// current scene. It cannot enter a building, update a character or check in.
+// Semantics for the furniture already drawn by lobby() / upperRoom().
+// A place fits one person. Several eligible roles can share it across shifts.
+// No vacancy, employee, licence, paid time or item is created by this map.
+const workAreas = [
+  ['社区走访','政务受理','材料审核','许可复核','预算办公室'],
+  ['接警','巡逻交接','调查','勤务编排','警务指挥'],
+  ['法律服务','案卷审阅','听证','监察','书记登记'],
+  ['银行柜台','信贷','会计','保险','行务'],
+  ['门诊','护理','药房核验','急救交接','院务'],
+  ['教学','指导实习','实验记录','教务','校务'],
+  ['门店服务','收银','采购验收','门店管理','经营管理'],
+  ['车间操作','工艺设计','质量检查','设备维修','生产管理'],
+  ['班次交接','货运交接','快件交接','调度','仓储'],
+  ['施工交接','设计','测绘','房产服务','工程验收'],
+  ['农产品交接','渔获交接','牧场交接','林场交接','农场管理'],
+  ['采访','编辑','摄影器材','旅游咨询','接待管理']
+];
+const offices = ['市政会议室','勤务调度室','监察听证厅','信贷审批室','院务办公室','教务处',
+  '经理室','生产计划室','调度室','工程项目部','经营室','新闻编辑室'];
+const furnitureFeet = [[420,153],[107,244],[704,244],[107,297],[704,297]];
+// For each fixed job, related catalogue entries may use the same physical
+// work area. Names come from the occupation owner. Missing roles stay closed.
+const byArea = [
+  ['community-worker social-worker municipal-inspector','civil-servant administrative-assistant registry-clerk public-receptionist','tax-clerk archives-clerk','emergency-coordinator','budget-analyst statistician'],
+  ['dispatch-operator lost-property-clerk police-clerk','traffic-officer community-officer security-guard','case-assistant','guard-supervisor safety-inspector',''],
+  ['public-defender legal-assistant legal-adviser','notary legal-researcher','court-interpreter mediator','compliance-officer protection-officer audit-clerk','court-clerk case-registrar'],
+  ['cashier-bank bank-receptionist','credit-assistant loan-officer','financial-analyst bookkeeper payroll-clerk','insurance-claim-clerk underwriter risk-officer','bank-operations financial-manager'],
+  ['family-doctor surgeon','medical-care-worker','','public-health-worker','clinic-manager medical-records-clerk'],
+  ['assistant-teacher language-instructor sports-instructor','vocational-teacher','lab-assistant research-assistant','school-counsellor','campus-administrator'],
+  ['chef baker barista','waiter sales-associate','stock-clerk food-quality-clerk','merchandiser','shop-manager'],
+  ['factory-worker assembly-worker packaging-worker food-processing-worker','industrial-designer machinist','warehouse-worker','electrician welder mechanic','production-supervisor production-planner'],
+  ['taxi-driver ridehail-driver tram-driver metro-driver train-driver conductor','delivery-driver','delivery-sorter','station-agent ticket-clerk parking-attendant','fleet-maintainer'],
+  ['plumber carpenter mason painter','architect','surveyor','cleaner sanitation-worker property-manager facility-technician gardener','site-supervisor'],
+  ['crop-grower vegetable-grower orchard-worker','aquaculture-worker fisheries-worker irrigation-worker','livestock-worker','forestry-worker nursery-worker','farm-mechanic agricultural-technician produce-grader'],
+  ['news-reporter','proofreader publisher','graphic-designer video-editor audio-technician','museum-guide curator tour-receptionist','hotel-receptionist hotel-housekeeper event-planner']
+];
+const medical = [
+  ['intake','导诊',[396,250],['medical-receptionist']],
+  ['pediatrics','儿科诊室',[210,244],['pediatrician']],
+  ['dental','口腔诊室',[644,244],['dentist']],
+  ['lab','检验交接',[640,297],['lab-technician','radiographer']],
+  ['rehab','康复接待',[170,297],['physiotherapist']]
+];
+const teams = [
+  ['dispatch','值班调度',['dispatch-operator']],
+  ['fire','消防出勤',['firefighter']],
+  ['rescue','救援交接',['rescue-worker']],
+  ['inspection','消防巡查',['fire-inspector']],
+  ['supplies','装备清点',['safety-inspector']]
+];
+const extra = list => list.map(s => 'extra:' + s);
+
+// Callers supply the installed map and its own room points, never client
+// coordinates. Keep ordinary service interactions and staff feet separate.
+function workplaceLayout(lot, floor, {services, counters, seat, schools,
+  libraryTable, stacks, sunnyShowcase, marketStands, jobAt, isDevelopment=false}) {
+  const plotId = lot.plotId, room = plotId + ':' + floor;
+  const district = lot.sector != null && plotId === 'district-' + lot.city + '-' + lot.sector;
+  const branch = lot.branch === 2 && plotId === 'post-' + lot.city + '-2';
+  const shopFront = lot.firm != null && plotId.startsWith('front-');
+  const school = plotId === 'school' || lot.schoolIndex != null;
+  const classroom = district && lot.sector === 5 && floor === 2;
+  const library = school && floor === 3;
+  const clinic = district && lot.sector === 4;
+  const developed = isDevelopment && !lot.site && !lot.closed && /^road-\d+$/.test(plotId) && lot.sector == null &&
+    lot.schoolIndex == null && lot.firm == null;
+  const shop = developed && lot.use === 'retail' && lot.name === '生鲜小店';
+  const community = developed && lot.use === 'healthcare' && lot.name === '社区诊所';
+  const classes = developed && lot.use === 'education' && lot.name === '社区学堂';
+  const sector = branch ? 1 : school || classes ? 5 : community ? 4 : shop ? 6 : lot.sector ?? null;
+  const stations = [];
+  const station = (key, title, position, kind, roles = [], action = null) => {
+    stations.push({id:room + '/' + key, key, title, room, kind, position:[...position],
+      role:roles[0] ?? null, roles, action, capacity:1});
+  };
+  const deskTitle = library ? '图书馆' : classroom ? '讲台' :
+    floor === 3 && (district || shopFront) ? offices[sector] :
+    floor === 2 ? (lot.schoolIndex != null ? '实训台' : '值班台') : services[lot.use][0];
+  const deskRoles = classroom ? ['base:0'] : school && floor === 2 ? ['base:2','extra:research-assistant'] :
+    floor !== 1 ? [] : branch ? extra(['firefighter','rescue-worker']) :
+    district ? ['base:0'] : [];
+  station('service', deskTitle, [420,250], 'service', deskRoles, 'service');
+  if (floor === 1 && district) {
+    station('counter', counters[sector][0], [166,236], 'service',
+      clinic ? ['base:2'] : sector === 5 ? ['base:3'] : [], 'counter');
+    // Coordinates are shared with the existing fixed civic crew. Never
+    // turn their scheduled projection into a record of actual attendance.
+    workAreas[sector].forEach((title, index) => {
+      const feet = index === 0 && sector === 5 ? [359,153] : furnitureFeet[index];
+      const related = extra(byArea[sector][index].split(' ').filter(Boolean));
+      station('base-' + index, title, feet, 'staff', ['base:' + index,...related]);
+    });
+    if (sector === 10) marketStands.forEach(({x,y,label},i) =>
+      station('produce-' + i, label + '摊', [x,y], 'service', [], 'produce' + i));
+  }
+  if (floor === 1 && shopFront) {
+    for (const [index, feet] of furnitureFeet.entries()) {
+      const job = jobAt(lot, index);
+      if (job) station('base-' + index, job.title, feet, 'staff', ['base:' + index]);
+    }
+  }
+  if (floor === 1 && branch) {
+    teams.forEach(([key, title, roles], index) =>
+      station(key, title, furnitureFeet[index], 'staff', extra(roles)));
+  }
+  if (floor === 1 && clinic) {
+    station('waiting', '候诊', [420,290], 'visitor');
+    station('child','儿科候诊',[210,294],'visitor');
+    station('companion','陪同席',[246,294],'visitor');
+    station('dental-wait','口腔候诊',[644,276],'visitor');
+    for (const [key, title, p, roles] of medical) station(key, title, p, 'staff', extra(roles));
+  }
+  if (floor === 1 && sunnyShowcase) {
+    station('showcase', '橱窗展柜', [sunnyShowcase.x,sunnyShowcase.y], 'service', [], 'mall-showcase');
+  }
+  if (floor === 1 && shop) {
+    station('fresh','生鲜交接',[107,244],'staff',extra(['fishmonger','greengrocer','butcher-shop-clerk']));
+    station('till','收银',[704,244],'staff',['base:1']);
+  }
+  if (floor === 1 && community) {
+    station('reception','门诊接待',[107,244],'staff',extra(['family-doctor','medical-receptionist']));
+    station('waiting','候诊',[420,290],'visitor');
+  }
+  if (floor === 1 && classes) {
+    // A teaching area can host a preschool group only after the academic
+    // owner has approved that course. This does not create a kindergarten.
+    station('class','教学区',[359,153],'staff',extra(['kindergarten-teacher','assistant-teacher']));
+    station('student','学习座位',seat,'visitor');
+  }
+  if (classroom) {
+    station('student', '旁听座位', seat, 'visitor', [], 'seat');
+    station('assistant', '助教', [298,225], 'staff', extra(['assistant-teacher']));
+    station('research', '实验记录', [616,258], 'staff', ['base:2',...extra(['lab-assistant','research-assistant'])]);
+  }
+  if (school && !library) {
+    const stage = plotId === 'school' ? 1 : schools[lot.schoolIndex].stage;
+    const subject = stage === 0 ? 'primary-teacher' : stage <= 2 ? 'secondary-teacher' : 'research-assistant';
+    station('teacher', floor === 1 ? '教师备课' : '实训指导', [359,153], 'staff',
+      floor === 1 ? extra([subject,'assistant-teacher']) : extra(['vocational-teacher','lab-assistant']));
+    station('student', '学习座位', seat, 'visitor');
+  }
+  if (library) {
+    station('library', '阅览桌', [libraryTable.x,libraryTable.y], 'visitor', [], 'library-table');
+    stacks.forEach(({x,y,label},i) => station('shelf-' + i, label + '书架', [x,y], 'service', [], 'shelf' + i));
+    station('librarian', '借阅登记', [107,244], 'staff', extra(['school-librarian']));
+  }
+  return {room, sector, stations, landing:classroom ? [161,490] : [420,490],
+    stairs:classroom ? [665,490] : [630,450]};
+}
+
+
+const same=(a,b)=>Array.isArray(a)&&b[0]===a[0]&&b[1]===a[1];
+const sq=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+function roomDirectory({lot,floor,room,points,fixtures,walkable}) {
+  if (!lot || lot.tower || lot.site || lot.closed || lot.terminal || lot.rebuilt ||
+      !Number.isSafeInteger(floor) || floor<1 || floor>3 || room!==lot.plotId+':'+floor ||
+      !fixtures?.services?.[lot.use] || typeof walkable!=='function') return null;
+  const id=lot.plotId;
+  const district=id==='district-'+lot.city+'-'+lot.sector && lot.sector!=null;
+  const school=id==='school' || (lot.schoolIndex!=null && fixtures.schools[lot.schoolIndex]?.id===id);
+  const fire=id==='post-'+lot.city+'-2' && lot.branch===2;
+  const firm=Number.isSafeInteger(lot.firm) && lot.firm>=0 && /^front-\d+-\d+$/.test(id);
+  const shop=fixtures.isDevelopment && ['生鲜小店','社区诊所','社区学堂'].includes(lot.name);
+  const top=school ? 3 : Math.min(lot.levels??(fire?2:1),lot.sector!=null && lot.h>=140 ? 3 : 2);
+  if (!(district||fire||school||firm||shop) || !Number.isSafeInteger(top) || floor>top) return null;
+  const layout=workplaceLayout(lot,floor,fixtures);
+  if (!same(points?.exit,layout.landing) || !same(points.service,[420,250])) return null;
+  const staff=[],targets=[];
+  for (const s of layout.stations) {
+    if (!walkable(...s.position)) continue;
+    if (s.kind==='staff') {
+      staff.push(s);
+      continue;
+    }
+    if (s.action && !same(points[s.action],s.position)) continue;
+    // An unlabelled floor mark must not masquerade as a host interaction.
+    if (!s.action && Object.values(points).some(p=>sq(p,s.position)<29)) continue;
+    targets.push({...s,title:s.action?points[s.action][2]:s.title});
+  }
+  for (const [action,p] of [['stairs',layout.stairs],['exit',layout.landing]]) {
+    if (action==='stairs' && floor>=top) continue;
+    if (same(points[action],p) && walkable(...p))
+      targets.push({key:action,action,title:points[action][2],position:p,kind:'passage'});
+  }
+  if (!targets.some(s=>s.action==='exit')) return null;
+  const walls=district&&lot.sector===5&&floor===2 ? [[30,418,300,43],[455,418,355,43]] : [];
+  const tables=[...fixtures.furniture];
+  if (school && floor===3) tables.push(fixtures.libraryTable.box);
+  return {room,name:lot.name,floor,targets,staff,walls,tables};
+}
+
+// Only current floor coordinates are read, never the names, account IDs,
+// schedules or attendance of other visitors. The server remains authoritative.
+function checkFloorPoint(directory,target,{position,people,room,points,walkable}) {
+  if (!directory || directory.room!==room || !directory.targets.includes(target) ||
+      !Array.isArray(people) || !Array.isArray(position) || !position.every(Number.isFinite) ||
+      (target.action && !same(points?.[target.action],target.position)) ||
+      !walkable(...target.position)) return 'changed';
+  // The normal in-room walker stops on a ten-unit cell. A visual position
+  // inside its half-diagonal does not confer an employee attendance stamp.
+  if (sq(position,target.position)<=Math.SQRT2*5) return 'here';
+  if (people.some(p=>Number.isFinite(p?.[0])&&Number.isFinite(p?.[1])&&sq(p,target.position)<17)) return 'busy';
+  return 'available';
+}
+
+function floorMap(directory,position) {
+  const svg=(tag,attrs)=> {
+    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+    return el;
+  };
+  const panel=svg('svg',{viewBox:'0 60 840 490',width:'100%',role:'img',
+    'aria-label':directory.name+' '+directory.floor+' 楼。蓝色是你，绿色是可走到的位置，棕色是工作区。'});
+  const box=([x,y,width,height],fill,rx=10)=>panel.append(svg('rect',{x,y,width,height,rx,fill}));
+  box([0,60,840,490],'#f0ebda',28);
+  box([30,90,780,435],'#fffaf0',18);
+  directory.tables.forEach(b=>box(b,'#e4dac4'));
+  directory.walls.forEach(b=>box(b,'#a6aba2',3));
+  directory.staff.forEach(({position:[x,y]})=>box([x-10,y-10,20,20],'#a46738',5));
+  const marker=(p,r,fill,stroke='#fff')=>panel.append(svg('circle',{cx:p[0],cy:p[1],r,fill,stroke,'stroke-width':4}));
+  for(const [i,s] of directory.targets.entries()){
+    const [x,y]=s.position;
+    const close=directory.targets.find(other=>other!==s && sq(other.position,s.position)<54);
+    const spot=close?[x+Math.sign(x-close.position[0])*11,y+Math.sign(y-close.position[1])*11]:s.position;
+    marker(spot,25,s.kind==='passage'?'#446359':'#15634e');
+    const digit=svg('text',{x:spot[0],y:spot[1]+12,fill:'white','font-size':36,'font-weight':700,'text-anchor':'middle'});
+    digit.textContent=String(i+1);
+    panel.append(digit);
+  }
+  const onPoint=directory.targets.some(s=>sq(s.position,position)<25);
+  marker(position,onPoint?33:15,onPoint?'none':'#265ebe',onPoint?'#265ebe':'#fff');
+  return panel;
+}
+
+function appendFloorGuide(host,api) {
+  // Built only when the room shortcuts change. No timers or frame loop.
+  const current=api.snapshot();
+  if (!current || !roomDirectory(current)) return;
+  const back=()=>api.dialog.close();
+  const open=()=>{
+    if (!entry.isConnected || api.paused() || api.dialog.open) return;
+    const scene=api.snapshot();
+    const directory=scene && scene.points===current.points && roomDirectory(scene);
+    if (!directory) return api.tell('楼层已变化，请重新查看。');
+    api.stop();
+    const {title,body,rides,visit,dialog}=api;
+    title.textContent=directory.name+' · '+directory.floor+' 楼';
+    body.textContent=directory.targets.some(s=>!s.action)?
+      '蓝色是你。点选地点步行前往，座位仅供停留。':'蓝色是你。点选下方地点，步行前往。';
+    visit.hidden=true;
+    visit.removeAttribute('href');
+    const container=document.createElement('section');
+    container.setAttribute('aria-label','本层工作点');
+    container.style.cssText='grid-column:1/-1;min-width:0;text-align:left';
+    const map=floorMap(directory,scene.position);
+    map.style.cssText='display:block;max-height:25dvh;margin:0 auto 10px';
+    container.append(map);
+    const grid=document.createElement('div');
+    grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
+    container.append(grid);
+    const note=document.createElement('p');
+    note.setAttribute('role','status');
+    note.style.cssText='font-size:13px;line-height:1.55;margin:10px 2px 0;color:#5d5140';
+    const areas=directory.staff.map(s=>s.title);
+    note.textContent=areas.length?'棕色为员工工作区 · '+areas.join('、'):'按出口或楼梯标记离开本层。';
+    container.append(note);
+    for(const [i,target] of directory.targets.entries()){
+      const label=target.title;
+      const go=api.button((i+1)+'  '+label,()=>{
+        if (!dialog.open || !container.isConnected) return;
+        const now=api.snapshot();
+        const status=now && now.points===scene.points && !api.paused(dialog) ?
+          checkFloorPoint(directory,target,now) : 'changed';
+        if(status==='changed'){
+          back();
+          api.tell('楼层或通道已变化，请重新查看。');
+          return;
+        }
+        if(status==='busy'){
+          note.textContent=label+'附近有人，请稍候或选择其他位置。';
+          return;
+        }
+        back();
+        if(status==='here') return api.tell('已在'+label+'。');
+        api.plan(target.action||'',...target.position);
+      });
+      go.setAttribute('aria-label','走到'+label);
+      go.style.minHeight='44px';
+      go.dataset.floorPoint=target.key;
+      grid.append(go);
+    }
+    rides.replaceChildren(container);
+    dialog.showModal();
+    dialog.scrollTop=0;
+  };
+  const entry=api.button('楼层图',open);
+  entry.setAttribute('aria-label','查看本层工作点');
+  entry.setAttribute('aria-haspopup','dialog');
+  entry.dataset.workplace='directory';
+  host.append(entry);
+}
+
+return appendFloorGuide;
+})();
 function destinations(){
   $('routes').hidden=indoor();
   $('bearing').hidden=indoor()||!waypoint;
@@ -508,6 +817,27 @@ function destinations(){
   if(!indoor()&&national&&(society?.tradeSnapshot()?.farmTrial?.outdoor||society?.tradeSnapshot()?.farmAccess||society?.officialFarm())&&Math.hypot(outdoorFarmTrial.x-x,outdoorFarmTrial.y-y)<12000){
    const b=button(society?.tradeSnapshot()?.farmAccess?'室外农田 · 种植与收获':outdoorFarmTrial.name,()=>outdoorFarmNearby()?outdoorFarmDialog():walkToOutdoorFarm());
    b.dataset.place='farm-trial-outdoor';b.setAttribute('aria-label',outdoorFarmTrial.name);$('places').append(b)
+  }
+  if(world63OwnerPlay && indoor() && !inStore() && !inMetro() && !inDetention() && !passage) {
+   const snapshot=()=>{
+    if(!indoor() || inStore() || inMetro() || inDetention() || passage || !society?.live())return null;
+    const id=here(),lot=world.venues.get(id);
+    if(!lot || lot.plotId!==id || lot.closed || lot.site || lot.rebuilt || lot.terminal || lot.tower)return null;
+    if(lot.firm!=null && id.startsWith('front-')){
+     const f=companyList[lot.firm];
+     if(f?.open!==true || f.sealed || f.sector!==lot.sector || f.city!==lot.city ||
+       !f.sites?.some(n=>Number.isSafeInteger(n) && n>=0 && frontage(f.city,n).id===id))return null;
+    }
+    return {lot,floor,room:id+':'+floor,points:pois(),position:[x,y],walkable,
+     fixtures:{services,counters,seat,schools,libraryTable,stacks,marketStands,furniture,jobAt:workplaceJob,
+      isDevelopment:byDoor.has(id),sunnyShowcase:sunnyMallFloor(lot,floor)?sunnyShowcase:null},
+     get people(){
+      return [...crowd,...(online?.nearby()||[])].map(p=>[p.actualX??p.x,p.actualY??p.y]);
+     }};
+   };
+   workplaceDirectory($('places'),{snapshot,dialog:modal,button,tell,plan,
+    title:$('title'),body:$('body'),visit:$('visit'),rides:$('rides'),
+    stop:()=>{stop();clearInput()},paused:allowed=>paused(false,allowed)});
   }
   if(world63OwnerPlay&&inMetro()&&metro?.mode==='高铁'&&parkingArrivalOffered()){
    const b=button('出站后正式步行提车',()=>void startRegisteredArrivalFoot());b.dataset.place='registered-parking-arrival';$('places').append(b)
@@ -778,7 +1108,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=r75');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
@@ -955,7 +1285,7 @@ function showClosedShopNotice(id){
  }
  modal.showModal();return true;
 }
-import {titleLabel,rescueMotionPlan} from './city2d-registered-owner.js';
+import {titleLabel,rescueMotionPlan} from './city2d-registered-owner.js?v=w63-r316-rescueAuto-febf80c1c409';
 function showFreightPickupCounter(id){
  const scope=society?.visualReturnScope();
  const current=()=>!document.hidden&&scope&&scope===society?.visualReturnScope()&&society?.live()===true&&
@@ -1195,8 +1525,10 @@ function interact(preferStall=false){
    const origin=officialRentalExit();
    const stationName=inMetro()?metro?.name:null;
    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
+   const foot=origin??workplaceContinuity.exit(locationId,lastSafeStreet);
+   if(foot===null){tell('门前暂时无法通行，请稍后再试。');return}
    officialHomeBuild=rentalEntryFoot=null;
-   [x,y]=origin??street[locationId];locationId='street';world.syncFronts(companyList);
+   [x,y]=foot??street[locationId];locationId='street';world.syncFronts(companyList);
    delete canvas.dataset.floor;roomArt=null;destinations();tell(origin?'已回到公寓门前。':stationName?'已从'+stationName+'出站。':'回到银杏路。')
   }
   else if(residents[k])talkTo(k);
@@ -1469,7 +1801,7 @@ function chooseStreetInteraction(){
  $('rides').replaceChildren(talk,view);
  modal.showModal()
 }
-import {ownershipLabel} from './city2d-vehicle-owner.js';
+import {ownershipLabel} from './city2d-vehicle-owner.js?v=w63-r312';
 function openStreetInspection(v){
  const pausedWorld=(society?.roadClockPaused()??society?.tradeSnapshot()?.paused)===true;
  const model=v.bus?'公交车':catalog[v.shape]?.name||roadModels[v.shape]||'道路车辆';
@@ -1658,7 +1990,7 @@ function joinWalk(e){
  stop();clearInput();walkingMarch=e.id;tell('随队步行中，移动摇杆或按方向键可自行走动。')
 }
 let stride,exerting=false,wasMoving=false,sprintedThisFrame=false,frameSprintSeconds=0,footPaceThisFrame=0;
-import {streetInput,steerStreet,streetMotion} from './city2d-steering.js';
+import {streetInput,steerStreet,streetMotion} from './city2d-steering.js?v=w63-r310';
 function streetInstruction(node,events,motion){
  const shared=world63OwnerPlay||world63ReadOnly;
  if(motion===undefined)motion=shared?society?.trafficTime():transportTime();
@@ -3767,6 +4099,114 @@ function stableStreetView(data){
 // Public district venues are generated lazily. A cold map has no venue
 // entry until the official address block is materialized. Validate the
 // last outdoor step against the door, including on subsequent reloads.
+// A cold render cache can lack a known public venue. Resolve the saved
+// street foot from the original city map; never synthesize a door or pose.
+// undefined means "use the existing owner". null rejects a recognized venue.
+function streetEntry(map, resolved, position=resolved.door.slice(0,2)) {
+  const {tile,facing} = resolved;
+  const clear = p => p.every(Number.isFinite) && map.at(...p)?.key === tile.key &&
+    !blocker('street',...p,map,true) && pedestrianRoadPlace(tile,...p) !== 'road';
+  const direction = {S:[0,1],N:[0,-1],W:[-1,0],E:[1,0]}[facing];
+  if (!Array.isArray(direction) || !clear(position)) return null;
+  const [dx,dy] = direction;
+  // A connected pedestrian run, not a single unblocked pixel. Keep the
+  // original door ID, collision footprint, and interaction radius.
+  for (const [a,b] of [[dx,dy],[dy,-dx],[-dy,dx]]) {
+    let reach = 0;
+    while (reach < 24 && clear([position[0]+(reach+1)*a,position[1]+(reach+1)*b])) reach++;
+    if (reach >= 18) return {room:'street',position,facing,approach:[position[0]+a*reach,position[1]+b*reach]};
+  }
+  return null;
+}
+function workplaceDoorApproach(map,id) {
+  const ref = byDoor.get(id);
+  if (!national || !ref || typeof map?.at !== 'function') return null;
+  const tile = map.at(ref.i*width,originY(ref.j));
+  const hits = tile?.lots?.filter(l => l.plotId === id), stop = tile?.stops?.[id];
+  // When both lots are complete, the game can rebuild the whole frontage.
+  // developmentEntrance is the pre-construction board, not the new door.
+  if (hits?.length !== 1 || tile.key !== ref.key || !Array.isArray(stop)) return null;
+  const lot = hits[0];
+  if (lot.city !== ref.city || (tile.place?.area?.city ?? tile.place?.city ?? tile.urbanCity) !== ref.city ||
+      lot.name !== stop[2] || lot.site || lot.closed || lot.rebuilt || lot.levels !== 2 ||
+      !builds.slice(1).some(b => b.use === lot.use && b.name === lot.name)) return null;
+  const door = stop.slice(0,2), {facing} = lot;
+  const direction = {S:[0,1],N:[0,-1],W:[-1,0],E:[1,0]}[facing];
+  if (!Array.isArray(direction)) return null;
+  const [dx,dy] = direction;
+  const face = [tile.x+lot.u+dx*lot.w/2,tile.y+lot.v+(dy-1)*lot.footprint/2];
+  if (face[0]+30*dx !== door[0] || face[1]+30*dy !== door[1]) return null;
+  // Look toward the foundation if the map stop itself is on a roadway.
+  // Frontages without an in-range sidewalk stay closed.
+  const entry = streetEntry(map,{tile,door,facing}) ??
+    streetEntry(map,{tile,door,facing},[face[0]+dx*12,face[1]+dy*12]);
+  if (!entry) return null;
+  const {position:point,approach} = entry;
+  const gap = p => Math.hypot(p[0]-point[0],p[1]-point[1]);
+  const distance = gap(door);
+  if (distance >= 29 || Object.entries(tile.stops).some(([key,p])=>key!==id && gap(p)<=distance)) return null;
+  return {id,city:ref.city,door,point,distance,approach,facing};
+}
+function resumeWorkplace(saved,{map,national,owner,schools,post,width,originY,blocker,walkable,
+  byDoor,builds,development,pedestrianRoadPlace,workplaceDoorApproach}) {
+  if(!owner || !national || saved?.scene!=='indoor' || typeof saved.locationId!=='string') return;
+  const {locationId:id,floor,streetX,streetY,x,y}=saved;
+  const fire=/^post-(0|[1-9]\d?)-2$/.exec(id);
+  const school=!fire && /^road-\d+$/.test(id) && schools.find(s=>s.id===id);
+  const parcel=!fire && !school && byDoor?.get(id);
+  if (!fire&&!school&&!parcel) return;
+  const record=parcel && development?.[id];
+  // Apartments belong to the housing resolver. A surveyed board alone
+  // cannot restore a workplace or grant entry before actual completion.
+  if (parcel && record?.phase==='open' && record.kind===0) return;
+  if (parcel && (record?.phase!=='open' || ![1,2,3].includes(record.kind) ||
+      !builds?.[record.kind] || typeof pedestrianRoadPlace!=='function')) return null;
+  if (!Number.isSafeInteger(floor) || floor<1 || floor>(fire||parcel?2:3) ||
+      ![x,y,streetX,streetY].every(Number.isFinite) || streetX<0 || streetY<0 ||
+      (fire && +fire[1]>=63)) return null;
+  const ref=school || parcel || post(+fire[1],2);
+  if (!ref || ref.id!==id) return null;
+  const tile=map.at(ref.i*width,originY(ref.j));
+  const lots=tile?.lots?.filter(lot=>lot.plotId===id);
+  const door=tile?.stops?.[id];
+  if (lots?.length!==1 || !Array.isArray(door) || !door.slice(0,2).every(Number.isFinite) ||
+      !(Math.hypot(streetX-door[0],streetY-door[1])<29)) return null;
+  const lot=lots[0],room=id+':'+floor;
+  if (map.venues?.get(id)!==lot || lot.closed || lot.tower || lot.terminal || lot.site || lot.rebuilt ||
+      lot.city!==ref.city || (tile.place?.area?.city??tile.place?.city??tile.urbanCity)!==ref.city ||
+      lot.name!==door[2] || !Number.isSafeInteger(lot.levels??(fire?2:1)) || floor>(lot.levels??(fire?2:1)) ||
+      (fire && (lot.branch!==2 || lot.use!=='civic')) ||
+      (school && (lot.schoolIndex!==ref.index || lot.name!==ref.name || lot.use!=='education'))) return null;
+  if (parcel) {
+    const plan=builds[record.kind];
+    const access=workplaceDoorApproach?.(map,id);
+    if (!access || access.city!==parcel.city || tile.key!==parcel.key || lot.id!==tile.key*4+parcel.slot ||
+        lot.levels!==2 || lot.name!==plan.name || lot.use!==plan.use || lot.sector!=null ||
+        lot.branch!=null || lot.firm!=null || lot.schoolIndex!=null ||
+        pedestrianRoadPlace(tile,...access.point)==='road') return null;
+    // Some older stops straddle a lane. The stored foot must be connected
+    // to the verified pavement. No new street location is written here.
+    const [u,v]=access.point;
+    const steps=Math.ceil(Math.hypot(u-streetX,v-streetY));
+    if(steps>58)return null;
+    for(let i=1;i<=steps;i++){
+      const a=streetX+(u-streetX)*i/steps,b=streetY+(v-streetY)*i/steps;
+      if(map.at(a,b)!==tile||!walkable(a,b,0))return null;
+    }
+  }
+  const sameBlock=map.at(streetX,streetY);
+  if (sameBlock?.key!==tile.key || !walkable(streetX,streetY,0) ||
+      blocker(room,x,y,map,true)) return null;
+  // The same nearest-door rule as the street interaction owner. A saved
+  // radius must not select a farther entrance or a different unit.
+  let closest=null,best=29;
+  for (const [key,p] of Object.entries(tile.stops)) {
+    const d=Math.hypot(streetX-p[0],streetY-p[1]);
+    if(d<best){best=d;closest=key}
+  }
+  return closest===id ? lot : null;
+}
+
 function districtReturnLot(saved){
  const m=/^district-(0|[1-9]\d?)-(0|[1-9]|1[01])$/.exec(saved.locationId);
  if(!m||!national||!world63OwnerPlay||+m[1]>=63||!Number.isSafeInteger(saved.floor)||
@@ -3797,9 +4237,11 @@ function applySavedPose(saved){
     lastPaint='';visualChanged=true;destinations();refresh();return true
    }
   }
-  const district=saved.locationId.startsWith('district-');
-  const known=!station&&(district?districtReturnLot(saved):world.venues.get(saved.locationId));
-  const lot=!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')
+  const workplaceLot=workplaceContinuity.restore(saved,{map:world,national,owner:world63OwnerPlay,
+    schools,post:workplacePost,width,originY,blocker,walkable,byDoor,builds,development,pedestrianRoadPlace,workplaceDoorApproach});
+  const district=saved.locationId.startsWith('district-')||workplaceLot!==undefined;
+  const known=!station&&(workplaceLot!==undefined?workplaceLot:district?districtReturnLot(saved):world.venues.get(saved.locationId));
+  const lot=workplaceLot===undefined&&!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')
    ?restoreResidentialLot(world,saved):known;
   if(lot&&!lot.site&&!lot.closed){
    if(district)lastSafeStreet={x:saved.streetX,y:saved.streetY};
@@ -4401,7 +4843,7 @@ async function loadOfficialHomeBuild(lot,n,ordinary,ordinaryArt,restart=null){
   return false
  };
  try{
-  const adapter=await import('./city2d-home-interior.js');
+  const adapter=await import('./city2d-home-interior.js?v=w63owner2-r149-pr71-art514-cdc0dd1ff0-xl32furniture532-df8b3109beca-xl32daily532-754acf4f206d');
   for(const delay of restart?[0]:[0,600,1400]){
    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
    if(!ready())return false;
@@ -4530,7 +4972,7 @@ function ledger(){
   const legacy=world63OwnerPlay||world63ReadOnly?'':' · '+book.credit+' 联邦币';
   $('wallet').textContent=clockLabel()+legacy+(friend?' · '+friend.name+'同行':'');
 }
-import {homeLeaseTiming,nightLighting} from './city2d-world-calendar.js';
+import {homeLeaseTiming,nightLighting} from './city2d-world-calendar.js?v=w63owner2-r149-pr71';
 function lighting(){
  const h=hour();
  return world63OwnerPlay||world63ReadOnly?nightLighting(society?.sceneLightHour()):Number(h!==null&&(h>=19||h<6));
@@ -4694,11 +5136,102 @@ function desk(){
    addVenueActivity(ui,activity,lot.name)
   }
   if(floor===1&&society.live()&&development[lot.plotId]?.phase==='open'){
-   add('营业执照与柜台',async()=>{
-    await online.refresh();
-    if(!modal.open||here()!==lot.plotId)return;
-    shopCounter({id:lot.plotId,kind:development[lot.plotId].kind,society,button,title:$('title'),body:$('body'),actions:$('rides'),modal})
+   add('营业执照与柜台',()=>{
+    const title=$('title'),body=$('body'),actions=$('rides'),id=lot.plotId;
+    const current=()=>modal.open&&here()===id&&floor===1;
+    const live=()=>current()&&society.live()&&development[id]?.phase==='open';
+    const failed=error=>({error});
+    // Read-only display does not need a walking-presence POST. It displays
+    // the last authorized snapshot explicitly, never an invented fresh read.
+    const cached=()=>society.tradeSnapshot();
+    async function refreshAccounts(){
+     try{return await society.compete()||failed('本次刷新未确认，以下仅为上次同步账目。')}
+     catch{return failed('账目刷新暂不可用，以下仅为上次同步账目。')}
+    }
+    const adapter={tradeSnapshot:cached,enterpriseDeliveryClock:()=>typeof society.enterpriseDeliveryClock==='function'?society.enterpriseDeliveryClock():null,compete:async command=>{
+     if(!command)return refreshAccounts();
+     const first=actions.firstElementChild;
+     if(!first||!live())return failed('请回到本址一楼服务台再办理。');
+     // Preserve actual presence synchronization and the existing authority
+     // on every mutation. A changed or closed modal must not dispatch.
+     let located=false,timer;const me=cached()?.me;
+     const identity={cid:me?.cid,generation:me?.generation};
+     const sameRole=()=>cached()?.me?.cid===identity.cid&&cached()?.me?.generation===identity.generation;
+     // Directly read the server's actual recent position receipt, not a
+     // cached scene projection. Fall back to the unchanged real heartbeat
+     // if the receipt cannot establish this exact live character and spot.
+     if(typeof online.confirmCurrentPosition==='function'&&identity.cid&&Number.isSafeInteger(identity.generation))
+      located=await online.confirmCurrentPosition(identity)&&sameRole();
+     if(!located&&live()&&actions.firstElementChild===first){
+      try{located=await Promise.race([online.refresh(),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),8000)})])===true}catch{}finally{clearTimeout(timer)}
+      if(!located&&live()&&actions.firstElementChild===first&&typeof online.confirmCurrentPosition==='function'&&identity.cid&&Number.isSafeInteger(identity.generation))
+       located=await online.confirmCurrentPosition(identity)&&sameRole();
+     }
+     if(!sameRole())located=false;
+     if(!located||!live()||actions.firstElementChild!==first)
+      return failed('服务台位置尚未确认，未提交操作。');
+     return society.compete(command);
+    }};
+    function show(fresh=false){
+     if(!current())return;
+     const kind=development[id]?.phase==='open'?development[id].kind:null;
+     if(!cached()?.me||!Number.isInteger(kind)||kind<0||kind>3){
+      title.textContent='营业执照与柜台';body.textContent='正式账目尚未同步或登记状态已变化，请刷新账目。';
+      const retry=button('刷新账目',async()=>{
+       retry.disabled=true;body.textContent='正在读取正式账目……';
+       const data=await refreshAccounts();
+       if(!current()||!actions.contains(retry))return;
+       if(data?.me&&cached()?.me){show(true);return}
+       body.textContent='账目暂未确认，请稍后重试。';retry.disabled=false;
+      });
+      actions.replaceChildren(retry);return
+     }
+     shopCounter({id,kind,society:adapter,button,title,body,actions,modal});
+     if(!fresh)body.prepend(document.createTextNode('以下是最近一次同步的账目；若需最新数据，请点击刷新账目。\n'));
+    }
+    show()
    })
+  }
+  if(world63OwnerPlay&&national&&lot.sector===1&&floor===1){
+   const read=()=>{
+    const link=$('world63PhoneLink'),dialog=$('streetPhoneDialog');
+    const ready=typeof world63Phone==='function'&&link?.getAttribute('aria-controls')===dialog?.id&&
+      dialog?.contains($('world63PolicePanel'))&&!dialog.open;
+    const scope=mapEntryPainted&&society?.live()===true&&!society.sessionRejected()?society.visualReturnScope():null;
+    return {owner:world63OwnerPlay,national,indoor:indoor(),floor,near:near(),id:here(),lot:world.venues.get(here()),
+     scope:typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)?scope:null,
+     open:ready&&modal.open?()=>{
+      modal.close();link.click();
+      return dialog.open;
+     }:null};
+   };
+   (function policeInquiry({address,read,add,title,body}){
+  function desk(){
+    const s=read(),q=s?.lot,c=q?.city;
+    if(!s?.owner || !s.national || !s.indoor || s.floor!==1 || s.near!=='service' ||
+       !Number.isSafeInteger(c)||c<0||c>=63 || q.sector!==1 || q.use!=='civic' ||
+       q.site||q.closed||q.rebuilt||q.tower||q.terminal||q.officeCode||q.branch!=null)return null;
+    const a=address(c,1);
+    return a?.id===s.id && q.plotId===s.id && a.name===q.name ? s : null;
+  }
+  const first=desk();
+  if(!first)return false;
+  const {id,scope,lot}=first;
+  title.textContent=lot.name+' · 问询处';
+  body.textContent='可在这里查看游戏接警记录。需要现场协助时，请在事发街道用随身手机报警。打开接警台不会提交请求。';
+  if(!scope || typeof first.open!=='function'){
+    body.textContent='接警台暂未连接。请在正式世界连接恢复后，重新到问询处查看。';
+    return true;
+  }
+  add('打开游戏接警台',()=>{
+    const now=desk();
+    if(!now || now.scope!==scope || now.lot!==lot || now.id!==id ||
+       typeof now.open!=='function' || !now.open()){
+      body.textContent='位置或连接已变化，请回到问询处重新查看。';
+    }
+  });
+  return true;
+})({address,read,add,title:$('title'),body:$('body')});
   }
   if(lot.sector===1&&society.live())add('联合勤务',()=>{modal.close();society.open(lot.city,1,undefined,8)});
   if(lot.sector!=null)add('岗位与企业',()=>{modal.close();society.open(lot.city,lot.sector,lot.firm)});
@@ -5226,13 +5759,13 @@ function fillRoadGuide(){
  if(!world63OwnerPlay&&example)box.append(button('收费站练习 · 人工 / ETC',()=>openTollPractice(example)));
  if(!world63OwnerPlay)box.append(button('驾驶练习 · 转向与刹车',async()=>{
   try{
-   const {openDrivePractice}=await import('./city2d-drive-practice.js');
+   const {openDrivePractice}=await import('./city2d-drive-practice.js?v=w63-r310');
    if($('travel').open)openDrivePractice()
   }catch{tell('驾驶练习未能加载，请稍后重试。')}
  }));
  if(!world63OwnerPlay)box.append(button('路口车流演练',async()=>{
   try{
-   const {openRoadView}=await import('./city2d-road-view.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1');
+   const {openRoadView}=await import('./city2d-road-view.js?v=w63-r308-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32roadview514-893fa9d3800b-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1');
    if($('travel').open)openRoadView(city)
   }catch{tell('路口演练未能加载，请稍后重试。')}
  }));
@@ -8444,7 +8977,158 @@ function birthLandmark(){
    return walkable(front[0],front[1],0)?front.slice(0,2):null
   }}
 }
+// Only the public rescue branch is missing from the national finder.
+// Use the same catalog as the map generator. Resolving a search label must
+// never materialize 63 blocks, produce a resident, or grant access.
+function rescueDestinations({owner,national,cityNames,post,width,originY,
+  getMap,destinationTile,publicDoorPoint,walkable}) {
+  const rows=new Map();
+  if (!owner || !national || cityNames.length!==63) return rows;
+  for (const [city,town] of cityNames.entries()) {
+    const q=post(city,2);
+    if (!town || !q || q.branch!==2 || q.city!==city || q.id!=='post-'+city+'-2' ||
+        ![q.i,q.j].every(Number.isSafeInteger) || !q.name) continue;
+    const {i,j,id}=q,key='door:'+id,name=town+q.name;
+    const left=i*width,top=originY(j);
+    if (![left,top].every(Number.isFinite)) continue;
+    rows.set(key,{key,name,city,detail:town+' · 消防救援',
+      aliases:[town+'消防站','消防站',q.name],near:[left+420,top+360],
+      point(){
+        // A works refresh can replace the entire world while the search
+        // dialog is open. Re-read the venue, stop and walkability together.
+        const tile=destinationTile(i,j),map=getMap();
+        const lots=tile?.lots?.filter(l=>l.plotId===id),door=tile?.stops?.[id];
+        if (tile?.x!==left || tile?.y!==top || tile.place?.area?.city!==city ||
+            lots?.length!==1 || !Array.isArray(door) || door[2]!==name ||
+            ![door[0],door[1]].every(Number.isFinite)) return null;
+        const lot=lots[0];
+        if (map?.venues?.get(id)!==lot || lot.use!=='civic' || lot.branch!==2 ||
+            lot.city!==city || lot.name!==name || lot.closed || lot.site || lot.rebuilt ||
+            lot.tower || lot.terminal || lot.facing!=='S' ||
+            door[0]!==left+lot.u || door[1]!==top+lot.v+30) return null;
+        const p=publicDoorPoint(tile,id);
+        if (!p || p[0]!==door[0] || p[1]!==door[1] || map.at(p[0],p[1])!==tile ||
+            !walkable(p[0],p[1],0)) return null;
+        return p.slice(0,2);
+      }});
+  }
+  return rows;
+}
+
+const workplaceRescueIndex=rescueDestinations({owner:world63OwnerPlay,national,cityNames,
+ post:workplacePost,width,originY,getMap:()=>world,destinationTile,publicDoorPoint,walkable});
 let destinationEntryCache=null,destinationEntryCacheKey='';
+function communityDirectory({active,getMap,getRecords,byDoor,builds,cityNames,
+  width,originY,walkable,pedestrianRoadPlace,workplaceDoorApproach}){
+  const planFor=(id,records)=>{
+    const p=records?.[id];
+    if(!byDoor.has(id) || p?.phase!=='open' || ![1,2,3].includes(p.kind))return;
+    return builds[p.kind];
+  };
+  const read=()=>{
+    if(!active())return [];
+    const records=getRecords();
+    return Object.keys(records||{}).filter(id=>planFor(id,records))
+      .map(id=>[id,records[id].kind]);
+  };
+  function point(id,kind,previous){
+    if(!active())return;
+    const records=getRecords(),plan=planFor(id,records),q=byDoor.get(id);
+    if(!plan || (kind!=null&&records[id].kind!==kind))return;
+    const map=getMap(),access=workplaceDoorApproach(map,id);
+    if(!access || access.city!==q.city)return;
+    const t=map.at(q.i*width,originY(q.j)),lot=map.venues.get(id);
+    if(!lot || !t?.lots?.includes(lot) || lot.use!==plan.use || lot.name!==plan.name ||
+       lot.id!==q.key*4+q.slot || lot.firm!=null || lot.sector!=null || lot.branch!=null ||
+       lot.schoolIndex!=null || lot.terminal || lot.tower)return;
+    const valid=(x,y)=>[x,y].every(Number.isFinite) &&
+      Math.hypot(x-access.door[0],y-access.door[1])<29 && map.at(x,y)===t &&
+      pedestrianRoadPlace(t,x,y)!=='road' && walkable(x,y,0);
+    // Keep the actual entry foot for a normal exit, if still valid and
+    // still closest to the very same door. Never reuse an adjacent shop.
+    if(previous && valid(previous.x,previous.y)){
+      const gap=p=>Math.hypot(p[0]-previous.x,p[1]-previous.y);
+      if(Object.entries(t.stops).every(([key,p])=>key===id||gap(p)>gap(access.door)))
+        return [previous.x,previous.y];
+    }
+    return valid(...access.point)?access.point.slice():undefined;
+  }
+  return {
+    stamp:()=>JSON.stringify(read()),
+    rows:()=>read().map(([id,kind])=>{
+      const q=byDoor.get(id),{name}=builds[kind],city=q.city,town=cityNames[city];
+      const zone=q.name.slice(0,2),side=q.slot===2?'西侧':'东侧';
+      return {key:'door:'+id,city,name,aliases:[town+name,town+zone+name],
+        detail:town+' · '+zone+side+' · 已建成',near:[q.i*width+420,originY(q.j)+360],
+        point:()=>point(id,kind)??null};
+    }),
+    covers:key=>typeof key==='string' && key.startsWith('door:') && active() && !!planFor(key.slice(5),getRecords()),
+    exit:(id,previous)=>byDoor.has(id)?point(id,undefined,previous):undefined
+  };
+}
+const workplaceCommunity=communityDirectory({active:()=>world63OwnerPlay&&national&&society?.live()===true&&!society.sessionRejected(),
+ getMap:()=>world,getRecords:()=>development,byDoor,builds,cityNames,width,originY,walkable,pedestrianRoadPlace,workplaceDoorApproach});
+function communityContinuity({directory,resume,survey,byDoor,builds,
+  getMap,getRecords,active,width,originY,workplaceDoorApproach}) {
+  const neighbour=(q,records)=>{
+    if(!q || ![2,3].includes(q.slot) || records?.[q.id]?.phase!=='open' ||
+        ![1,2,3].includes(records[q.id].kind))return;
+    const adjacent=byDoor.get('road-'+(q.key*4+5-q.slot));
+    if(adjacent?.key!==q.key||adjacent.city!==q.city)return;
+    const other=records[adjacent.id];
+    if(other?.phase==='open'&&[0,1,2,3].includes(other.kind))return adjacent;
+  };
+  const paired=(q,adjacent,records,map)=>{
+    const t=map.at(q.i*width,originY(q.j));
+    if(!t?.fourLane || t.key!==q.key)return;
+    for(const p of [q,adjacent]){
+      const lot=map.venues?.get(p.id),kind=records[p.id].kind,plan=builds[kind];
+      if(!lot || !plan || lot.plotId!==p.id || lot.city!==p.city || lot.id!==p.key*4+p.slot ||
+         !t.lots.includes(lot) || t.lots.filter(l=>l.plotId===p.id).length!==1 ||
+         lot.site || lot.rebuilt || lot.closed || lot.terminal || lot.tower ||
+         lot.use!==plan.use || lot.name!==plan.name || lot.levels!==(kind===0?5:2) ||
+         t.stops?.[p.id]?.[2]!==lot.name)return;
+    }
+    return t;
+  };
+  function restore(saved,options) {
+    const regular=resume(saved,options);
+    if(regular!==null || saved?.scene!=='indoor' || saved.version!==2 ||
+       saved.mode!=='national-63' || !active())return regular;
+    const id=saved.locationId,q=byDoor.get(id),records=getRecords(),other=neighbour(q,records);
+    if(!other || records!==options.development || options.map!==getMap())return null;
+    const tile=paired(q,other,records,options.map);
+    const prior=survey.profiles[survey.lots[id]?.[records[id].kind-1]];
+    if(!tile || !prior)return null;
+    const [u,v,lo,hi]=prior;
+    const dx=saved.streetX-tile.x-u,dy=saved.streetY-tile.y-v;
+    // A certified old foot must have been in the same door's unique
+    // interaction disk and connected to its actual collision-free apron.
+    if(!(Math.hypot(dx,dy)<29 && dy>lo && dy<hi))return null;
+    const current=workplaceDoorApproach(options.map,id);
+    if(!current || Math.hypot(current.door[0]-saved.streetX,current.door[1]-saved.streetY)<29)return null;
+    // Reuse all normal lot, room, current pavement and nearest-door checks.
+    // The temporary arguments are never stored. Only a lot can be returned.
+    return resume({...saved,streetX:current.point[0],streetY:current.point[1]},options);
+  }
+  function exit(id,previous) {
+    const q=byDoor.get(id);
+    if(!q||!active())return directory.exit(id,previous);
+    const records=getRecords(),other=neighbour(q,records);
+    if(!other)return directory.exit(id,previous);
+    // While indoors the street renderer defers syncSites. Apply the
+    // authoritative snapshot through its normal API *before* choosing a foot.
+    const map=getMap();
+    map.syncSites(records);
+    if(!paired(q,other,records,map))return null;
+    return directory.exit(id,previous)??null;
+  }
+  return {restore,exit};
+}
+const workplaceContinuity=communityContinuity({directory:workplaceCommunity,resume:resumeWorkplace,
+ survey:{"profiles":[[180,496,-29,22],[190,496,-29,22],[170,496,-29,22],[180,680,-15,29],[190,680,-15,29],[170,680,-15,29],[650,496,-29,22],[650,680,-15,29],[630,680,-15,29],[640,680,-15,29]],"lots":{"road-962793970":[0,null,3],"road-969792530":[1,null,4],"road-894313166":[1,null,4],"road-894313142":[1,null,4],"road-903635414":[1,null,4],"road-910633958":[1,null,4],"road-1062684062":[1,null,4],"road-1057351822":[0,null,3],"road-1099351326":[2,2,5],"road-1094019086":[1,null,4],"road-1046367802":[0,null,3],"road-1041035586":[2,2,5],"road-129128702":[1,null,4],"road-123796486":[0,null,3],"road-161699386":[0,null,3],"road-156367146":[2,2,5],"road-224864574":[2,2,5],"road-219532358":[1,null,4],"road-279921518":[1,null,4],"road-274589302":[0,null,3],"road-290094878":[1,null,4],"road-284762662":[0,null,3],"road-337006822":[0,null,3],"road-331674606":[2,2,5],"road-644758842":[2,2,5],"road-639426626":[1,null,4],"road-551022554":[1,null,4],"road-545690338":[0,null,3],"road-573445714":[0,null,3],"road-568113498":[2,2,5],"road-746741486":[1,null,4],"road-741409270":[0,null,3],"road-722236010":[1,null,4],"road-716903794":[0,null,3],"road-569379426":[2,2,5],"road-564047210":[1,null,4],"road-485806682":[1,null,4],"road-480474466":[0,null,3],"road-491985070":[0,null,3],"road-486652854":[2,2,5],"road-693774070":[0,null,3],"road-688441854":[2,2,5],"road-661104130":[0,null,3],"road-655771914":[2,2,5],"road-997472890":[0,null,3],"road-992140674":[2,2,5],"road-924066290":[1,null,4],"road-918734074":[0,null,3],"road-915912146":[1,null,4],"road-910579930":[0,null,3],"road-1127950362":[2,2,5],"road-1122618146":[1,null,4],"road-1123859318":[1,null,4],"road-1118527102":[0,null,3],"road-1421480178":[2,2,5],"road-1416147962":[1,null,4],"road-1297168430":[1,null,4],"road-1291836214":[0,null,3],"road-1276765406":[1,null,4],"road-1271433190":[0,null,3],"road-1407241282":[0,null,3],"road-1401909066":[2,2,5],"road-1582530426":[2,2,5],"road-1577198210":[1,null,4],"road-1551947330":[1,null,4],"road-1546615114":[0,null,3],"road-626476810":[0,null,3],"road-621144594":[2,2,5],"road-569398386":[2,2,5],"road-564066170":[1,null,4],"road-528670118":[1,null,4],"road-523337902":[0,null,3],"road-763034838":[2,2,5],"road-757702622":[1,null,4],"road-1050422266":[0,null,3],"road-1045090050":[2,2,5],"road-950521094":[1,null,4],"road-945188878":[0,null,3],"road-972944762":[1,null,4],"road-967612546":[0,null,3],"road-1172734346":[1,null,4],"road-1167402130":[0,null,3],"road-1150314122":[1,null,4],"road-1144981906":[0,null,3],"road-1484612814":[2,2,5],"road-1479280598":[1,null,4],"road-1335805994":[1,null,4],"road-1330473778":[0,null,3],"road-1348062590":[1,null,4],"road-1342730374":[0,null,3],"road-1598762198":[1,null,4],"road-1593429982":[0,null,3],"road-1533595662":[2,2,5],"road-1528263446":[1,null,4],"road-363474294":[2,2,5],"road-358142078":[1,null,4],"road-312574258":[0,null,3],"road-307242042":[2,2,5],"road-479696422":[0,null,3],"road-474364206":[2,2,5],"road-359386774":[0,null,3],"road-354054558":[2,2,5],"road-214678798":[0,null,3],"road-209346582":[2,2,5],"road-265708714":[0,null,3],"road-260376498":[2,2,5],"road-241207518":[2,2,5],"road-235875302":[1,null,4],"road-231055634":[1,null,4],"road-225723418":[0,null,3],"road-279967914":[2,2,5],"road-274635698":[1,null,4],"road-388020546":[2,2,5],"road-382688330":[1,null,4],"road-383928494":[1,null,4],"road-378596278":[0,null,3],"road-1337873622":[2,2,5],"road-1332541406":[1,null,4],"road-1305208214":[1,null,4],"road-1299875998":[0,null,3],"road-1235982014":[1,null,4],"road-1230649798":[0,null,3],"road-1439775466":[0,null,3],"road-1434443250":[2,2,5],"road-1401025474":[0,null,3],"road-1395693258":[2,2,5],"road-962793971":[6,null,7],"road-1057351823":[6,null,7],"road-1046367803":[6,null,7],"road-123796487":[6,null,7],"road-161699387":[6,null,7],"road-274589303":[6,null,7],"road-284762663":[6,null,7],"road-337006823":[6,null,7],"road-545690339":[6,null,7],"road-573445715":[6,null,7],"road-741409271":[6,null,7],"road-716903795":[6,null,7],"road-480474467":[6,null,7],"road-491985071":[6,null,7],"road-693774071":[6,null,7],"road-661104131":[6,null,7],"road-997472891":[6,null,7],"road-918734075":[6,null,7],"road-910579931":[6,null,7],"road-1118527103":[6,null,7],"road-1291836215":[6,null,7],"road-1271433191":[6,null,7],"road-1407241283":[6,null,7],"road-1546615115":[6,null,7],"road-626476811":[6,null,7],"road-523337903":[6,null,7],"road-1050422267":[6,null,7],"road-945188879":[6,null,7],"road-967612547":[6,null,7],"road-1167402131":[6,null,7],"road-1144981907":[6,null,7],"road-1330473779":[6,null,7],"road-1342730375":[6,null,7],"road-1593429983":[6,null,7],"road-312574259":[6,null,7],"road-479696423":[6,null,7],"road-359386775":[6,null,7],"road-214678799":[6,null,7],"road-265708715":[6,null,7],"road-225723419":[6,null,7],"road-378596279":[6,null,7],"road-1299875999":[6,null,7],"road-1230649799":[6,null,7],"road-1439775467":[6,null,7],"road-1401025475":[6,null,7],"road-969792531":[null,null,8],"road-894313167":[null,null,8],"road-894313143":[null,null,8],"road-903635415":[null,null,8],"road-910633959":[null,null,8],"road-1062684063":[null,null,8],"road-1099351327":[null,null,9],"road-1094019087":[null,null,8],"road-1041035587":[null,null,9],"road-129128703":[null,null,8],"road-156367147":[null,null,9],"road-224864575":[null,null,9],"road-219532359":[null,null,8],"road-279921519":[null,null,8],"road-290094879":[null,null,8],"road-331674607":[null,null,9],"road-644758843":[null,null,9],"road-639426627":[null,null,8],"road-551022555":[null,null,8],"road-568113499":[null,null,9],"road-746741487":[null,null,8],"road-722236011":[null,null,8],"road-569379427":[null,null,9],"road-564047211":[null,null,8],"road-485806683":[null,null,8],"road-486652855":[null,null,9],"road-688441855":[null,null,9],"road-655771915":[null,null,9],"road-992140675":[null,null,9],"road-924066291":[null,null,8],"road-915912147":[null,null,8],"road-1127950363":[null,null,9],"road-1122618147":[null,null,8],"road-1123859319":[null,null,8],"road-1421480179":[null,null,9],"road-1416147963":[null,null,8],"road-1297168431":[null,null,8],"road-1276765407":[null,null,8],"road-1401909067":[null,null,9],"road-1582530427":[null,null,9],"road-1577198211":[null,null,8],"road-1551947331":[null,null,8],"road-621144595":[null,null,9],"road-569398387":[null,null,9],"road-564066171":[null,null,8],"road-528670119":[null,null,8],"road-763034839":[null,null,9],"road-757702623":[null,null,8],"road-1045090051":[null,null,9],"road-950521095":[null,null,8],"road-972944763":[null,null,8],"road-1172734347":[null,null,8],"road-1150314123":[null,null,8],"road-1484612815":[null,null,9],"road-1479280599":[null,null,8],"road-1335805995":[null,null,8],"road-1348062591":[null,null,8],"road-1598762199":[null,null,8],"road-1533595663":[null,null,9],"road-1528263447":[null,null,8],"road-363474295":[null,null,9],"road-358142079":[null,null,8],"road-307242043":[null,null,9],"road-474364207":[null,null,9],"road-354054559":[null,null,9],"road-209346583":[null,null,9],"road-260376499":[null,null,9],"road-241207519":[null,null,9],"road-235875303":[null,null,8],"road-231055635":[null,null,8],"road-279967915":[null,null,9],"road-274635699":[null,null,8],"road-388020547":[null,null,9],"road-382688331":[null,null,8],"road-383928495":[null,null,8],"road-1337873623":[null,null,9],"road-1332541407":[null,null,8],"road-1305208215":[null,null,8],"road-1235982015":[null,null,8],"road-1434443251":[null,null,9],"road-1395693259":[null,null,9]}},byDoor,builds,width,originY,workplaceDoorApproach,
+ getMap:()=>world,getRecords:()=>development,
+ active:()=>world63OwnerPlay&&national&&society?.live()===true&&!society.sessionRejected()});
 function destinationEntriesStamp(operating){
  const birth=society?.tradeSnapshot()?.me?.birthHome;
  const firms=society?.tradeSnapshot()?.firms??[];
@@ -8452,6 +9136,7 @@ function destinationEntriesStamp(operating){
   book.home?.id??'',book.home?.x??'',book.home?.y??'',
   visualScope??'',birth?.home??'',birth?.x??'',birth?.y??'',birth?.room??'',birth?.floor??'',birth?.door??'',
   firms.map(firm=>firm.name+':'+(firm.sites||[]).join(',')).join('|'),
+  workplaceCommunity.stamp(),
   regionalBus.finderStatus?.(world)??'',
   JSON.stringify(operating.map(({from,to,line})=>[from,to,line?.route,line?.name])),
   coastScope()||'',
@@ -8513,6 +9198,8 @@ function destinationEntries(){
   }
  }
  const known=new Set([...southFronts.map(s=>s.plotId),'shop','home',...descriptors.map(q=>q.id)]);
+ for(const station of workplaceRescueIndex.values()){known.add(station.key.slice(5));rows.push(station)}
+ for(const item of workplaceCommunity.rows()){known.add(item.key.slice(5));rows.push(item)}
  const shortcuts=new Set(destinationShortcutIds());
  for(const [id,p] of Object.entries(street)){
   if(known.has(id)||(!shortcuts.has(id)&&(id==='bus'||/^(stop|tram|metro|event|cart|sky)/.test(id)))||!p?.[2])continue;
@@ -8823,7 +9510,7 @@ function installDestinationSearch(){
     const {value,done}=cells.next();
     if(done){renderMatches(term,false);return}
     for(const entry of tileDestinationEntries(destinationTile(...value))){
-     if(generated.has(entry.key))continue;
+     if(generated.has(entry.key)||workplaceRescueIndex.has(entry.key)||workplaceCommunity.covers(entry.key))continue;
      if(generated.size>=420)generated.delete(generated.keys().next().value);
      generated.set(entry.key,entry);
     }
