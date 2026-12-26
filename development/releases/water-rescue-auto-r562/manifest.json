@@ -94,6 +94,18 @@
       "sha256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
     }
   ],
-  "status": "actual native signed candidate test running; no deployment; prior source actual browser proof in existing BROWSER-RECEIPT",
-  "scope": "authorized actual tow movement checkpoints only, no automatic dispatch/arrival/connect/unload/repair, no fees or data migration changes"
+  "status": "actual native exact 2/2 passed; candidate ready for coordinated release; production browser not yet",
+  "scope": "authorized actual tow movement checkpoints only, no automatic dispatch/arrival/connect/unload/repair, no fees or data migration changes",
+  "native": {
+    "tests": 2,
+    "pass": 2,
+    "fail": 0,
+    "exitCode": 0,
+    "durationMs": 43109.154186,
+    "sourceFixture": "correct existing R554 heavy-yard map source; first old fixture had no heavy bays and failed; candidate unchanged",
+    "linkedStartup": 2,
+    "parkingLoaded": false,
+    "helperParkingSHA256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "unchangedAuxiliary": 17
+  }
 }
