@@ -5,7 +5,7 @@ import {connections} from '../site/city2d-hubs.js';
 import {railPosition,railRunProfile,travelSeconds,durationText} from '../site/city2d-rail-time.js';
 import {expressLines,expressPlan,dwellMs} from '../site/city2d-rail-express.js';
 import {railwayPassage,railMotionProtocol,legacyRailArrival} from '../site/city2d-rail-resume.js';
-import {stops,legSeconds,officialCivilCharter} from '../site/city2d-transit.js';
+import {stops,lines,itinerary,legSeconds,officialCivilCharter} from '../site/city2d-transit.js';
 import {metro2SampleAtMotion,metro2Name,railClock} from '../site/city2d-corridors.js';
 import {aircraft,flightGate,flightPlan,dispatchFlight,pilot} from '../site/city2d-aviation.js';
 import {instruction,vanPosition} from '../site/city2d-junction.js';
@@ -185,4 +185,15 @@ test('world deadlines identify real countdowns and paused game durations',()=>{
  assert.equal(calendarSpan(900000,{trafficClock:{rate:50}}),'现实约 18 秒');
  assert.equal(calendarSpan(900000,{trafficClock:{rate:1.5,paused:true}}),'游戏内 15 分 0 秒');
  assert.equal(calendarSpan(900000,{}),'游戏内 15 分 0 秒');
+});
+
+test('a faster planned intercity leg cannot hide the operating metro in either direction',()=>{
+ for(const [a,b] of [['喜乐市政厅','银杏路'],['银杏路','喜乐市政厅']]){
+  const [metro]=itinerary(a,b);
+  assert.equal(metro.line.name,metro2Name);
+  assert.equal(legSeconds(metro),150);
+  const [alt]=itinerary(a,b,lines.filter(l=>l.name==='三城快线'));
+  assert.equal(alt.line.name,'三城快线');
+  assert.ok(legSeconds(alt)<legSeconds(metro));
+ }
 });
