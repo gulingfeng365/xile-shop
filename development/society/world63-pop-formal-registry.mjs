@@ -4,6 +4,7 @@ import {byCity} from '../../site/city2d-employment.js';
 import {industries,jobAt} from '../../site/city2d-jobs.js';
 import {requirements} from '../../site/city2d-schools.js';
 import {readWorld63Epoch} from './world63-visual-return.mjs';
+import {readLegacyNpcRegistryCounts,legacyNpcRegistryAuthority} from './world63-pop-formal-legacy-registry.mjs';
 const nat=n=>Number.isSafeInteger(n)&&n>=0,positive=n=>nat(n)&&n>0;
 const key=x=>typeof x==='string'&&x.length>0&&x.length<=128&&x.trim()===x;
 const decimal=x=>typeof x==='string'&&/^(0|[1-9][0-9]*)$/.test(x)&&nat(Number(x))&&String(Number(x))===x;
@@ -161,11 +162,12 @@ export async function readAuthorizedFormalRegistry(db,{uid,version,processedMs,t
   const {results}=await db.prepare(registrySQL).bind(version,processedMs,uid,uid,target?String(target.firm):'').all();
   const result=projectFormalRegistry(results,{uid,epochId:epoch.request_id,epochAt:epoch.world_ms,version,processedMs,target});
   if(!result)return null;
+  const legacy=await readLegacyNpcRegistryCounts(db,{epochId:epoch.request_id,epochAt:epoch.world_ms,expectedVersion:version},legacyNpcRegistryAuthority);
   const head=await db.prepare(`SELECT 1 ok FROM society_world h WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=? AND json_extract(body,'$.format')=2
     AND EXISTS(SELECT 1 FROM society_entities e JOIN users u ON u.id=e.entity_id WHERE e.kind='people' AND e.entity_id=? AND json_type(e.body)='object')
     AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0
       AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1) e WHERE e.request_id=? AND e.world_ms=?)`).bind(version,processedMs,uid,epoch.request_id,epoch.world_ms).first();
-  return head?.ok===1?result:null;
+  return head?.ok===1?{...result,formal:{...result.formal,legacyRegistry:legacy?.sourceRecords===result.formal.npcs.records?legacy:null}}:null;
  }catch{return null}
 }
 
