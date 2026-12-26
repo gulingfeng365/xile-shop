@@ -406,12 +406,15 @@ async function rangeHead(db,m){const x=await get(db,headSQL,m.epochId,m.epochAt)
 async function actualDistricts(db,m){
  const head=await rangeHead(db,m);if(!head)return null;
  const rows=await all(db,'SELECT origin_district,ordinal_first,ordinal_last,ranges_json FROM society_pop_generated_ranges WHERE epoch_id=? AND epoch_at=? ORDER BY ordinal_first',m.epochId,m.epochAt);
+ const districts=validatedDistrictGeometry(rows);if(!districts)return null;const after=await rangeHead(db,m);if(!after||after.version<head.version)return null;
+ return {districts,districtRangesHash:await bridgeHash(districts),head:after};
+}
+function validatedDistrictGeometry(rows){
  const baseline=populationIndexInfo();if(rows?.length!==296||baseline.districts.length!==296)return null;let admitted=0;
  const districts=baseline.districts.map((d,i)=>{const r=rows[i];if(r.origin_district!==d.district||r.ordinal_first!==d.ordinalFirst||r.ordinal_last!==d.ordinalLast)throw Error('actual immutable district mismatch');
   const ranges=JSON.parse(r.ranges_json);let prior=d.ordinalFirst-1;for(const p of ranges){if(!Array.isArray(p)||p.length!==2||!nat(p[0])||!nat(p[1])||p[0]<=prior||p[1]<p[0]||p[1]>d.ordinalLast)throw Error('actual range invalid');admitted+=p[1]-p[0]+1;prior=p[1]}
   return {originDistrict:d.district,city:d.city,ordinalFirst:d.ordinalFirst,ordinalLast:d.ordinalLast,ranges}});
- if(admitted!==600000)return null;const after=await rangeHead(db,m);if(!after||after.version<head.version)return null;
- return {districts,districtRangesHash:await bridgeHash(districts),head:after};
+ return admitted===600000?districts:null;
 }
 const archiveOk=(a,m)=>a?.verified===true&&a.active===true&&a.permanent===true&&a.scope==='nationwide-referendum-only'&&a.namespace==='political-cid'&&a.population===25000000&&a.registered===19176433&&a.manifest===m.sourceArchiveManifest&&a.identityRoot===m.sourceIdentityRoot&&a.catalogManifest===m.sourceCatalogManifest&&a.cutoffWorldMs===m.sourceCutoffWorldMs;
 async function verifyManifest(manifest,signature,publicKeyRawHex){
@@ -471,10 +474,28 @@ function pinnedScope(rawScope){
 }
 const cached=new WeakMap();
 async function readPinned(db,p,origin){
- const r=await get(db,'SELECT * FROM world63_c38_allocation_manifest WHERE manifest_id=? AND owner_key_id=? AND public_key_raw_hex=?',p.manifestId,p.ownerKeyId,p.publicKeyRawHex);if(!r)return null;
+ // Cold only: one D1 atomic batch reads the signed manifest, its consumed
+ // range head and all 296 immutable ranges. Do not cache authorization:
+ // the bridge's per-request revocation/head/archive checks remain unchanged.
+ const pinSQL=`SELECT * FROM world63_c38_allocation_manifest m WHERE manifest_id=? AND owner_key_id=? AND public_key_raw_hex=?
+ AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)`;
+ const pinned=`WITH pinned AS (${pinSQL}) `;
+ const params=[p.manifestId,p.ownerKeyId,p.publicKeyRawHex];
+ if(typeof db.batch!=='function')return null;
+ const snapshot=await db.batch([
+  db.prepare(pinSQL).bind(...params),
+  db.prepare(pinned+headSQL.replace('m.epoch_id=? AND m.epoch_at=?','m.epoch_id=(SELECT epoch_id FROM pinned) AND m.epoch_at=(SELECT epoch_at FROM pinned)')).bind(...params),
+  db.prepare(pinned+'SELECT origin_district,ordinal_first,ordinal_last,ranges_json FROM society_pop_generated_ranges WHERE epoch_id=(SELECT epoch_id FROM pinned) AND epoch_at=(SELECT epoch_at FROM pinned) ORDER BY ordinal_first').bind(...params)
+ ]);
+ if(snapshot?.length!==3||snapshot.some(x=>x?.success!==true||!Array.isArray(x.results))||snapshot[0].results.length!==1||snapshot[1].results.length!==1)return null;
+ const [r]=snapshot[0].results,[head]=snapshot[1].results;
  const m=JSON.parse(r.manifest_json),allocation=JSON.parse(r.allocation_json),verified=await verifyManifest(m,r.signature_hex,p.publicKeyRawHex);
- if(!verified||verified.manifestId!==p.manifestId||await bridgeHash(allocation)!==r.allocation_hash)return null;
- const live=await actualDistricts(db,m);if(!live||live.districtRangesHash!==r.district_ranges_hash)return null;
+ if(!verified||verified.manifestId!==p.manifestId||r.epoch_id!==m.epochId||r.epoch_at!==m.epochAt||r.range_plan_hash!==m.rangePlanHash||await bridgeHash(allocation)!==r.allocation_hash||r.allocation_hash!==m.allocationHash)return null;
+ if(head.population!==25000000||head.admitted!==600000||head.linkedOld!==0||head.shards!==296||head.plan_hash!==m.rangePlanHash||!nat(head.version))return null;
+ const districts=validatedDistrictGeometry(snapshot[2].results);
+ if(!districts)return null;
+ const live={districts,districtRangesHash:await bridgeHash(districts),head};
+ if(live.districtRangesHash!==r.district_ranges_hash)return null;
  const scope={domain:DOMAIN,scope:'identity-alias-only',manifestId:p.manifestId,sourceArchiveManifest:m.sourceArchiveManifest,sourceIdentityRoot:m.sourceIdentityRoot,sourceCatalogManifest:m.sourceCatalogManifest,sourceCutoffWorldMs:m.sourceCutoffWorldMs};
  const source=createC38IdentitySourceClient(origin,scope);if(!source||typeof origin.readArchiveReceipt!=='function')return null;
  const archive=async manifest=>manifest===m.sourceArchiveManifest?await origin.readArchiveReceipt(scope):null;
