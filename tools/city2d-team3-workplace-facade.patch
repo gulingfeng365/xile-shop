@@ -1,0 +1,121 @@
+--- a/site/city2d-orbit.js
++++ b/site/city2d-orbit.js
+@@ -2,6 +2,7 @@
+ import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
+ import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
+ import {viewportScreen,rectBeyond,spriteBeyond} from './city2d-cull.js';
++import {byDoor,builds} from './city2d-development.js';
+ // A yaw changes the ground basis. Screen height stays vertical.
+ // Store the index, never add angles, so every full turn is exact.
+ export const steps=16;
+@@ -118,6 +119,57 @@
+ export function behindTrack({axis,cross},bearing){
+  return cross*Math.cos(axis+bearing)>0
+ }
++// Only use a verified, open local service's actual interaction wall.
++// Keep atlas buildings, titles, construction signs and other owners intact.
++function serviceElevation(block,lot){
++ if(lot.levels!==2||lot.original||lot.tower||lot.site||lot.closed||lot.rebuilt||lot.terminal||
++    lot.officeCode||lot.firm!=null||lot.branch!=null||lot.sector!=null||lot.schoolIndex!=null)return lot;
++ const q=byDoor.get(lot.plotId),door=block.stops?.[lot.plotId];
++ if(!q||q.key!==block.key||lot.id!==q.key*4+q.slot||lot!==block.lots[q.slot]||
++    lot.city!==q.city||!door||door[2]!==lot.name||
++    !builds.some((plan,k)=>k>0&&plan.use===lot.use&&plan.name===lot.name))return lot;
++ // The four faces below run south, east, north, west in world coordinates.
++ const front=['S','E','N','W'].indexOf(lot.facing);
++ if(front<0)return lot;
++ const dx=[0,1,0,-1][front],dy=[1,0,-1,0][front],d=footprint(lot);
++ if(door[0]!==block.x+lot.u+dx*(lot.w/2+30)||
++    door[1]!==block.y+lot.v-d/2+dy*(d/2+30))return lot;
++ return {...lot,serviceWall:front}
++}
++// Side walls on widened streets can be just 54 units across. Frame
++// the entrance at native width instead of squeezing a 220-unit shopfront.
++function serviceEntrance(c,span,lot,roof,accent,night){
++ const m=span/2,k='#493b30',trim='#ffe5a1',ink='#1c4844';
++ rect(c,k,m-18,-51,36,51);rect(c,roof,m-15,-48,30,48);
++ rect(c,'#fff0c6',m-13,-46,26,29);
++ rect(c,night?'#ffcd72':'#538481',m-11,-44,22,25);
++ rect(c,'#cde9df',m-9,-42,3,18);rect(c,'#ffda73',m+9,-15,3,4);
++ rect(c,'#705139',m-22,-5,44,5);rect(c,trim,m-21,-5,42,2);
++ rect(c,ink,4,-96,span-8,39);rect(c,'#fff1ce',6,-94,span-12,35);
++ c.textAlign='center';c.textBaseline='middle';c.fillStyle=ink;
++ c.font='bold 14px "Noto Sans CJK SC",sans-serif';
++ c.fillText(lot.name.slice(0,2),m,-84,span-14);
++ c.fillText(lot.name.slice(2),m,-68,span-14);
++ rect(c,k,3,-56,span-6,7);
++ if(lot.use==='retail'){
++  const step=(span-8)/6;
++  for(let n=0;n<6;n++)rect(c,n%2?'#fff1ce':accent,4+n*step,-56,step+.2,5)
++ }else rect(c,trim,4,-56,span-8,3);
++ if(lot.use==='healthcare'){
++  rect(c,'#fff6d7',m-11,-123,22,22);
++  rect(c,'#ca4c39',m-8,-115,16,6);rect(c,'#ca4c39',m-3,-120,6,16)
++ }
++}
++function serviceDirection(c,span,lot){
++ const m=span/2,w=Math.min(132,span-16),k='#214d43';
++ const label=['南侧入口','东侧入口','北侧入口','西侧入口'][lot.serviceWall];
++ rect(c,'#5e423866',m-w/2+3,-89,w,49);
++ rect(c,k,m-w/2,-92,w,49);rect(c,'#fff0cb',m-w/2+3,-89,w-6,25);
++ c.textAlign='center';c.textBaseline='middle';c.fillStyle=k;
++ c.font='bold 16px "Noto Sans CJK SC",sans-serif';c.fillText(lot.name,m,-76,w-10);
++ c.fillStyle='#fff2cd';c.font='bold 13px "Noto Sans CJK SC",sans-serif';
++ c.fillText(label,m,-53,w-8)
++}
+ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true}){
+  const stamps=new Map(),originalAtlas=typeof original==='function'?original:()=>original;
+  function building(c,lot,X,Y,a,night,hits){
+@@ -125,7 +177,7 @@
+   const palette=colors[lot.use==='healthcare'?1:wrap(lot.variant||0)%4];
+   const [tone,shade,stone,ink,glaze]=tower?finishes[tower.variant]:[];
+   const [wall,roof,accent,dark,glass]=tower?[tower.style===2?ink:tone,ink,stone,shade,glaze]:palette;
+-  const d=footprint(lot);
++  const d=footprint(lot),front=lot.serviceWall??0;
+   const L=-w/2,R=w/2;
+   const pt=(i,j,z=0)=>{const [u,v]=rotate(i,j,a);return [u,v*groundPitch-z]};
+   const corners=[[L,0],[R,0],[R,-d],[L,-d]],base=corners.map(p=>pt(...p)),cap=corners.map(p=>pt(...p,h));
+@@ -158,10 +210,14 @@
+    shape(wall,[base[i],base[j],cap[j],cap[i]]);
+    c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);
+    if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);
+-   else if(!i&&!tower){
++   else if(i===front&&!tower&&!(i%2)){
+     c.drawImage(frontStamp(lot),0,-h,w,h)
+    }else{
+-    side(c,span,h,lot,[wall,roof,accent,dark,glass],i===2,night);
++    side(c,span,h,lot,[wall,roof,accent,dark,glass],i===2&&lot.serviceWall==null,night);
++    if(lot.serviceWall!=null){
++     if(i===front)serviceEntrance(c,span,lot,roof,accent,night);
++     else if(!(i%2))serviceDirection(c,span,lot)
++    }
+     if(!i&&tower&&!lot.upper){
+      rect(c,roof,0,-h,w,h);rect(c,'#8ecac1',w/2-21,-34,42,34);
+      rect(c,'#ffe8b6',w/2-1,-34,2,34);
+@@ -173,7 +229,7 @@
+    rect(c,'#54341a33',0,-h,span,6);
+    rect(c,'#502e2744',0,-h,4,h);rect(c,'#fff7c55e',span-5,-h,4,h);
+    rect(c,'#633d2a66',0,-5,span,5);
+-   if(i&&!tower&&span>75){
++   if(i&&i!==front&&!tower&&span>75){
+     rect(c,'#fff1c5b0',9,-h,3,h-3);rect(c,'#936840',12,-h,2,h-4);
+     rect(c,'#704b36',span-15,-h,4,h-3);rect(c,'#f3e4bc',span-13,-h,2,h-6);
+     const box=span*.52;
+@@ -275,7 +331,7 @@
+   release(entry.b)
+  }
+  function bake(lot,a,night,i,j){
+-  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
++  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors,lot.serviceWall].join('|');
+   const box=bounds.get(key);
+   if(box&&rectBeyond(box,i,j,screen))return;
+   let entry=projections.get(key);
+@@ -411,7 +467,7 @@
+     // Keep a wall behind the player opaque, even if their hat overlaps it.
+     // Multi-point rescue scenes still need a wide view of the vehicle.
+     const reveal=wide?focus:facadeFocus(l,dx,dy,a,focus);
+-    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal,wide),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
++    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,serviceElevation(b,l),i,j,a,night,hits,reveal,wide),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    }
+    // Furniture is upright in screen space. Anchor each piece to the
+    // physical kerb instead of baking it into the foreshortened ground.
