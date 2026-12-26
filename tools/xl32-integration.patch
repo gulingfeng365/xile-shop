@@ -1,0 +1,97 @@
+--- a/development/society/model.mjs
++++ b/development/society/model.mjs
+@@ -21,6 +21,7 @@
+ import {markets,establishment,employmentTick} from '../../site/city2d-employment.js';
+ import {jobAt,towns,baseFirms,fixedWorkers,isMarketStock} from '../../site/city2d-jobs.js';
+ import {enterprise,enterpriseView,commerceTick,processDeliveries} from "./enterprise.mjs";
++import {cabAction} from './xl32-cab.mjs';
+ import {railAction,metro2Action} from './rail-life.mjs';
+ import {habitAction,heartbeat,passTime,recover} from './habits.mjs';
+ import {peerExchange,giftView} from './social.mjs';
+@@ -361,6 +362,7 @@
+  check(a.type==='armory'&&['release','surrender','police','stow','statement','appeal','escape'].includes(a.op)||!p.suspended||['hearing','rideDecision','continueLife','stride'].includes(a.type),'停职期间请先出席听证');
+  check(a.firm===undefined||Number.isInteger(a.firm)&&f);
+  p.bag??={};p.energy??=70;initializeCommunity(s);
++ check(p.cabJourney?.state!=='riding'||!(a.type==='flight'||a.type==='takeLine'||(['metro2','railLife'].includes(a.type)&&a.op==='board')),'请先结束叫车行程');
+  check(!p.tram||!['start','reportIn','rest'].includes(a.type),'电车正在值乘');
+  if(a.type==='pulse')heartbeat(p,s.now,spot);
+  const runningClock=formalWorld63?authorityClock:null;
+@@ -425,6 +427,7 @@
+   delta=-60;
+   p.lease={city:house.city,unit:a.unit,until:s.tick+42};message='租下'+house.name+'，七天后到期，不自动续费';break
+  }
++ case 'xl32Cab':[delta,message]=cabAction(s,p,a,check,spot,authorityClock);break;
+  case 'metro2':[delta,message]=metro2Action(s,p,a,spot,check,authorityClock);break;
+  case 'railLife':
+   [delta,message]=railAction(s,p,a,check,spot,authorityClock,railBoardReceipt);p.habitAt??=s.now;break;
+--- a/development/society/world63-owner-entry.mjs
++++ b/development/society/world63-owner-entry.mjs
+@@ -123,7 +123,7 @@
+     url.pathname=isPresence?'/api/world/society/presence':'/api/world/society';
+     return worker.fetch(new Request(url,request),{
+      SOCIETY:'enabled',XILE_DB:env.XILE_DB,WORLD_CLOCK:env.WORLD_CLOCK,
+-     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,
++     WORLD63_DUAL_PHASE:env.WORLD63_DUAL_PHASE,XL32_CAB:env.XL32_CAB,
+      WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[existingWorld63]:true
+     })
+    }catch{return unavailable()}
+--- a/development/society/worker.mjs
++++ b/development/society/worker.mjs
+@@ -44,6 +44,7 @@
+  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
+  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
+  const farmEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_FARM==='isolated';
++ if(command?.type==='xl32Cab'&&env.XL32_CAB!=='isolated-v1')throw new RuleError('试点未开放');
+  if(command?.type==='farmTrial'&&!farmEnabled)throw new RuleError('此环境未开放农业示范');
+
+  if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
+@@ -110,7 +111,7 @@
+       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
+       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
+     }
+-    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
++    if(command.type==='railLife'&&['board','cabinRest','cabinRestFinish','askNextStop','cabinLuggageStow','cabinLuggageRetrieve'].includes(command.op)||['xl32Cab','metro2','traffic','association','produce','farmTrial','works','stall','school','enterprise','develop','flight','social','daylife','leisure','outing','legal','lesson','counter','setDown','pickUp','throwObject'].includes(command.type)||command.type==='compete'&&(command.seat!=null||command.kind==='seize')){
+      at=await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first();
+     }
+     if(command.type==='armory'){
+@@ -233,7 +234,7 @@
+     appointmentHistory=recentAppointmentOutcomes(s,user,archived.results.map(q=>JSON.parse(q.body)).reverse());
+    }
+   }
+-  const projected=view(s,user,focus);
++  const projected=view(s,user,focus);if(env.XL32_CAB==='isolated-v1')projected.xl32CabAvailable=true;
+   if(user&&homeMarketEnabled)projected.homeMarket=homeMarketView(s,user);
+   if(!cultureEnabled)for(const g of projected.associations.groups)for(const i of g.issues){
+    delete i.reviews;delete i.ownReview;delete i.mayReview;
+--- a/tools/build-city2d-worker.py
++++ b/tools/build-city2d-worker.py
+@@ -36,7 +36,7 @@
+
+ site = Path(__file__).resolve().parents[1] / 'site'
+ assets = {}
+-for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
++for name in ('city2d-cab-host.js','city2d-cab-panel.js','city2d-cab-route.js','city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
+              'city2d-home-interior.js','city2d-build-model.js','city2d-build-access.js','city2d-build-art.js','city2d-build-draft.js','city2d-build-editor.js','city2d-build.css',
+              'city2d-aim-gesture.js','city2d-aim-practice.js','city2d-apricot-lines.js','city2d-apricot-network.js',
+              'city2d-apricot-previous.js','city2d-apricot-transfer.js','city2d-crosstown.js','city2d-drive-practice.js',
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -94,6 +94,7 @@
+ import {paintFor,liveryFor,paintNames} from './city2d-fleet.js';
+ import {catalog,workingKits} from './city2d-catalog.js';
+ import {tunnelView} from './city2d-network.js';
++import {installCab} from './city2d-cab-host.js';
+ import {tramCab,peerTram} from './city2d-cab.js';
+ let cab,perspective,trainRide,passage,drawingLandscape=false;
+ const policeMotion=createPoliceMotionTracker();
+@@ -7493,6 +7494,10 @@
+ // its last accepted phase until a foreground read matches the original rider.
+ let travelEpoch=0;
+ function invalidateTravel(){travelEpoch++}
++if(world63OwnerPlay)installCab({travel:$('travel'),snapshot:()=>society?.tradeSnapshot(),
++ send:a=>society.tramPost(a),now:()=>society?.trafficTime(),feet:()=>canPlanAtFeet()?[x,y]:null,
++ canLand:p=>canPlanAtFeet()&&walkable(p.x,p.y,0)&&!occupiedLanding(roadBodies,p.x,p.y),
++ land:p=>{x=p.x;y=p.y;stop();rememberStreetView(true)}});
+ document.addEventListener('visibilitychange',invalidateTravel);
+ document.addEventListener('freeze',invalidateTravel);
+ window.addEventListener('pagehide',invalidateTravel);

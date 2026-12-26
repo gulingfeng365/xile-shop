@@ -91,9 +91,9 @@ test('return queue waits for its own campus bus while Federal 1 already operates
  const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  const service=js.slice(js.indexOf('function matchingBusLine('),js.indexOf('let autoTrip=null;'));
  const tick=js.slice(js.indexOf('function needsCurbApproach('),js.indexOf('const tripApproval=document'));
- const empty={state:()=> 'out-of-area',services:()=>[],relevant:()=>false};
+ const empty={pendingRoute:()=>false,owns:()=>false,state:()=> 'out-of-area',services:()=>[],relevant:()=>false};
  const leg={from:spec.stops[1].name,to:spec.stops[0].name,line:{mode:'公交',name:spec.name,route:spec.key}};
- const ctx={world,x,y,federalAvenueBus,transitPlatformPoint:()=>({x,y}),regionalBus,campusFederalValidation,campusFederalBus:spec,world63OwnerPlay:true,
+ const ctx={busNumber:l=>l.name,busCaption:{},cross:null,world,x,y,federalAvenueBus,transitPlatformPoint:()=>({x,y}),regionalBus,campusFederalValidation,campusFederalBus:spec,world63OwnerPlay:true,
   apricotLocal:empty,qingheBus:empty,apricotSix:empty,silverRightSurvey:empty,xuelinValidation:empty,
   civicValidation:{compiled:()=>null,settled:()=>true},silverBusStops:[],apricotLine:{},civicLine:{},civicFeeder:{},
   autoTrip:{state:'verify-wait',scope:'role',leg},canvas:{dataset:{}},walkingSheetOpen:()=>false,
@@ -121,7 +121,7 @@ function decide(spec,p,x,y){
  const start=js.indexOf(" if(autoTrip.state==='approach'){"),end=js.indexOf("}else if(autoTrip.state==='last')",start);
  assert.ok(start>0&&end>start);
  return new Function('campusFederalBus','federalAvenueBus','spec','p','x','y',`
- const autoTrip={state:'approach',leg:{from:p.name,line:{route:spec.key}}},transportStops=new Map([[p.name,p]]),
+ const blockedFootApproach=false,cross=null,apricotLocal={},autoTrip={state:'approach',leg:{from:p.name,line:{route:spec.key}}},transportStops=new Map([[p.name,p]]),
   transitPlatformPoint=()=>({x:p.footX,y:p.footY}),arrivedAtTransitPlatform=()=>Math.hypot(x-p.footX,y-p.footY)<29,
   silverService={wait:()=>true},transitGuide={cancel(){}},tell=()=>{};
  ${js.slice(js.indexOf('function needsCurbApproach('),js.indexOf('function updateAutoTrip('))}
@@ -195,6 +195,7 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
  assert.ok(Number.isFinite(phase));
  const tiles=[];
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)tiles.push(world.at(x+i*840,y+j*720));
+ const wideBlocks=new Set(tiles.filter(t=>t.fourLane).map(t=>t.key));
  const feet={x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,kind:'pedestrian',level:'surface',roadPlace:null};
  const foot={...feet,x:x-92,y:y+40,roadPlace:'road'};
  const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface',route:v.route});
@@ -211,7 +212,7 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
    const node=installation(tile);
    if(node?.signal)rules.set(tile,{node,...instruction(node,time*50)});
   }
-  const actors=q(tiles.flatMap(item=>flows(item,time)),rules,time,world,visible);
+  const actors=q(tiles.flatMap(item=>flows(item,time,undefined,wideBlocks)),rules,time,world,visible);
   const buses=api.nearby(world,time,x,y),solid=[feet,...(index&&!cycle?[foot]:[]),...buses.map(footprint)];
   const busPriority=priority(buses,time,{world,sample:(_,t)=>api.at(world,t,spec.key),footprint});
   const berths=[{x,y,campusEast:index===0,campusNorthwest:index===1}];
@@ -348,9 +349,9 @@ import {districts} from '../site/city2d-roam.js';
 import {terminals,connections} from '../site/city2d-hubs.js';
 import {railways,stations} from '../site/city2d-corridors.js';
 const source=readFileSync(new URL('../site/city2d-transit.js',import.meta.url),'utf8');
-const registry=new Function('districts','placeBlock','capitals','stations','terminals','railways','connections','wards','villages',
+const registry=new Function('national','districts','placeBlock','capitals','stations','terminals','railways','connections','wards','villages',
  source.slice(source.indexOf('export const stops='),source.indexOf('// A graph edge')).replaceAll('export const','const')+
- 'return {lines,stops}')(districts,placeBlock,capitals,stations,terminals,railways,connections,wards,villages);
+ 'return {lines,stops}')(true,districts,placeBlock,capitals,stations,terminals,railways,connections,wards,villages);
 const additions=districtBusNetwork(registry.lines,registry.stops,width,originY);
 const released=regionalSeparatedRelease({primary:allRegional,pending:additions},registry.stops);
 test('nationwide stop inventory excludes coaches, confirms curb geometry and discards obsolete scans',()=>{

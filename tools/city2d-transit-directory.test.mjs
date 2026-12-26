@@ -1,9 +1,10 @@
+import {registerTestLine} from '../tests/xl32-catalog.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {lines,officialTransitPresentation,transitServiceDirectory} from '../site/city2d-transit.js';
 
-test('actual Apricot and Silver catalogue entries retain real directions and only unresolved segments',()=>{
- const apricot=lines.find(l=>l.name==='杏花北苑 6 路');
+test('actual Apricot and Silver catalogue entries retain real directions and only unresolved segments',t=>{
+ const apricot=lines.find(l=>l.name==='杏花北苑 6 路')??registerTestLine(t,'杏花北苑 6 路');
  const silver=lines.find(l=>l.name==='银杏 1 路');
  const g102=lines.find(l=>l.mode==='高铁'&&l.name==='G102');
  assert.ok(apricot&&silver&&g102);

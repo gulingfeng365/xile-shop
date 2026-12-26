@@ -1,0 +1,33 @@
+import {guest,sandbox} from '../development/society/preview.mjs';
+import {act,create} from '../development/society/model.mjs';
+import {world63OwnerEntry} from '../development/society/world63-owner-entry.mjs';
+import {cabLegs} from '../site/city2d-cab-route.js';
+export async function fixture(deposit=30){
+ const {db,XILE_DB}=sandbox();
+ const users=[await guest(db,deposit),await guest(db,30)];
+ const clock={protocol:'world63-dual-phase-v1',revision:3,motionMs:33000000000,worldMs:1700000000000,paused:false,rate:1.5};
+ const state=create(clock.worldMs);
+ function place(i,k){
+  const {x,y}=cabLegs[k].point;
+  db.prepare('INSERT OR REPLACE INTO society_presence(actor,room,x,y,vehicle,seen,alias) VALUES(?,?,?,?,?,?,?)')
+   .run(users[i].id,'street',Math.round(x),Math.round(y),0,Date.now(),'test'+i);
+ }
+ users.forEach(({id},i)=>{
+  act(state,id,{type:'shop',firm:6,price:18});
+  Object.assign(state.people[id],{cid:'fixture-'+i,generation:2});
+  place(i,0);
+ });
+ db.prepare('INSERT INTO society_world VALUES(1,7,?)').run(JSON.stringify(state));
+ const env={SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',
+  XL32_CAB:'isolated-v1',XILE_DB,WORLD_CLOCK:{fetch:()=>Response.json(clock)}};
+ const app=world63OwnerEntry({});
+ const req=async(body,i=0)=>{
+  const res=await app.fetch(new Request('https://example.invalid/api/world/world63/society',{method:body?'POST':'GET',headers:{
+   Origin:'https://example.invalid','X-Xile-Map-Mode':'national-63','Content-Type':'application/json',Cookie:'__Host-xile_session='+users[i].token
+  },...(body?{body:JSON.stringify(body)}:{})}),env);
+  const {me,account,error,replay,xl32CabAvailable}=await res.json();
+  return {xl32CabAvailable,status:res.status,error,replay,balance:account?.deposit,journey:me?.cabJourney,receipt:me?.cabReceipt,arrival:me?.cabArrival,now:clock.motionMs};
+ };
+ return {db,req,clock,place,env};
+}
+export const command=(op,fields={})=>({type:'xl32Cab',op,generation:2,request:crypto.randomUUID(),...fields});

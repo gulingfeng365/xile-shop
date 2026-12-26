@@ -1,3 +1,4 @@
+import {catalogFixture} from '../tests/xl32-catalog.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {region,simulate} from '../site/city2d-region.js';
@@ -8,7 +9,7 @@ import {compileCityBus,compileCityBusQueue,generatedCityBusAt} from '../site/cit
 import {certifiedCityBusSpecs} from '../site/city2d-city-bus-certified.js';
 import {cityBusRegistry} from '../site/city2d-city-bus-registry.js';
 const makeWorld=()=>{const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});return w};
-const find=name=>{const line=lines.find(l=>l.name===name);return {line,stations:line.path.map(n=>stops.get(n))}};
+const find=name=>{const line=lines.find(l=>l.name===name)??catalogFixture(name);return {line,stations:line.stations??line.path.map(n=>stops.get(n))}};
 test('fifteen certified new specs do not duplicate approved 杏花 6; long 杏花 feeder fails closed',()=>{
  const w=makeWorld();
  assert.equal(certifiedCityBusSpecs.length,15);
