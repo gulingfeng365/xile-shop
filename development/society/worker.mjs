@@ -43,7 +43,20 @@ export async function sample(env){
  const {worldMs,paused,calendar}=await readClock(env);
  return {now:worldMs,paused,...(calendar?{calendar}:{})}
 }
-export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
+// Internal-only recovery of an already immutable, approved greeting.
+// No user-supplied date; no new command or direct clock/state mutation.
+async function encounterCheckpointReceipt(env,user,requestId){
+ if(env[existingWorld63]!==true||env.SOCIETY!=='enabled'||env.WORLD63_FORMAL_ENCOUNTER_ACTIVE!=='owner-approved-formal-encounter-v1'||typeof user!=='string'||typeof requestId!=='string'||requestId.length<1||requestId.length>128)return null;
+ try{const scope=JSON.parse(env.WORLD63_FORMAL_ENCOUNTER_SCOPE);if(!scope||scope.uid!==user||!Number.isSafeInteger(scope.targetOrdinal))return null;
+ const row=await env.XILE_DB.prepare(`SELECT r.world_ms,r.epoch_id,r.epoch_at,r.actor_cid,r.actor_generation,r.ordinal FROM world63_formal_encounter_receipts r JOIN society_entities p ON p.kind='people' AND p.entity_id=r.actor_uid JOIN users u ON u.id=r.actor_uid
+ WHERE r.request_id=? AND r.actor_uid=? AND r.epoch_id=? AND r.epoch_at=? AND r.actor_cid=? AND r.actor_generation=? AND r.ordinal=?
+ AND json_extract(p.body,'$.cid')=r.actor_cid AND json_extract(p.body,'$.generation')=r.actor_generation AND COALESCE(json_extract(p.body,'$.deceased'),0)=0 AND COALESCE(json_extract(p.body,'$.suspended'),0)=0 AND COALESCE(json_extract(p.body,'$.lifeStatus'),'')<>'deceased' AND COALESCE(json_extract(p.body,'$.incident.stage'),'') NOT IN ('dead','driving','intercept') AND COALESCE(json_extract(p.body,'$.armory.case.stage'),'') NOT IN ('custody','criminalHold','sentence') AND COALESCE(json_extract(p.body,'$.tram'),0)=0 AND COALESCE(json_extract(p.body,'$.railJourney'),0)=0
+ AND EXISTS(SELECT 1 FROM (SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND command='initial-national-world' AND delta=0 AND request_id IN ('national-initial-world.formal.v1','national-initial-world.formal.v2') ORDER BY version DESC LIMIT 1) e WHERE e.request_id=r.epoch_id AND e.world_ms=r.epoch_at)`).bind(requestId,user,scope.epochId,scope.epochAt,scope.cid,scope.generation,scope.targetOrdinal).first();
+ return Number.isSafeInteger(row?.world_ms)&&row.world_ms>=row.epoch_at?row:null;
+ }catch{return null}
+}
+
+export async function processWorld(env,user=null,command=null,focus,policeFeed=false,checkpointRequest=null){
  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
@@ -57,6 +70,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   let row;
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
   const clock=await readClock(env),{worldMs:now,paused,calendar}=clock;
+  let checkpoint=null,checkpointPending=false;
+  if(checkpointRequest!==null){if(command!==null||policeFeed||paused)return {ok:false,code:'checkpoint-unavailable'};checkpoint=await encounterCheckpointReceipt(env,user,checkpointRequest);if(!checkpoint||now<checkpoint.world_ms||!row.state||!Number.isSafeInteger(row.state.now)||row.state.now>now)return {ok:false,code:'checkpoint-unavailable'};if(row.state.now>=checkpoint.world_ms)return {ok:true,replayed:true,processedMs:row.state.now,version:row.version};checkpointPending=true;}
   if(paused&&command)throw new RuleError('世界时钟已暂停');
   if(env[existingWorld63]&&(!validWorld63(row.state)||!Object.hasOwn(row.state.people??{},user)))
    throw new RuleError('全国世界或角色尚未建立，未写入数据');
@@ -218,7 +233,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
   }
   if(lifeRule&&!paused&&!finishWorld63LifeCommit(lifeBefore,s))
    throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
-  if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
+  if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay||checkpointPending)){
    const version=(row?.version||0)+1;
    const posted=command&&!replay;
    try{
@@ -233,6 +248,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     throw e
    }
   }
+  if(checkpointPending){const result=await query("SELECT version,json_extract(body,'$.now') processed FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2").first();return result?.processed>=checkpoint.world_ms?{ok:true,processedMs:result.processed,version:result.version}: {ok:false,code:'checkpoint-receipt-unverified'};}
   if(!user)return;
   if(policeFeed)return caseDesk(db,s,user,{worldMs:now,paused});
   const account=await query('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',user).first();
