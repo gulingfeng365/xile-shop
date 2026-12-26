@@ -1,0 +1,7 @@
+{
+  "candidate": "1cd8c83e0cd5e9067826f5e2c923187ac0292b3cb592e15eb578070c68f47e20",
+  "contents": "public static game assets only (no credentials, account data or Worker secrets)",
+  "chars": 1869504,
+  "parts": 26,
+  "assets": 208
+}
