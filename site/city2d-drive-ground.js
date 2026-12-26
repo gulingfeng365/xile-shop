@@ -34,14 +34,21 @@ export const driveSurface=(tile,u,v)=>{
 export const driveSurfaceSpeed=(surface)=>({paved:1,sidewalk:.42,green:.28}[surface]??0);
 
 const driveBoxesByTile=new WeakMap();
+const noDriveBoxes=Object.freeze([]);
+const sameFixture=(a,b)=>a===b.ref&&a.length===b.values.length&&b.values.every((v,i)=>a[i]===v);
+const copyFixture=ref=>({ref,values:ref.slice()});
 /** Vehicle ground fixtures, distinct from screen-space lamp and camera artwork. */
 export function streetDriveBoxes(tile){
- const boxes=streetFixtureBoxes(tile)??[];
+ const boxes=streetFixtureBoxes(tile)??noDriveBoxes;
  const spine=!!tile.network?.spine;
- const lamps=tile.streetLights??[];
- const stamp=String(spine)+String(!!tile.avenue)+String(!!tile.omitted?.lamp)+':'+lamps.length;
+ const lamps=tile.streetLights??noDriveBoxes;
+ const stamp=[tile.key,spine,!!tile.avenue,!!tile.avenue?.tram,!!tile.omitted?.lamp,tile.dy,tile.place?.bend,
+  !!tile.lake,!!tile.fourLane,!!tile.busCourt,!!tile.rural,!!tile.place,!!tile.place?.promenade,!!tile.network?.tunnel,!!tile.network?.closed].join(':');
  const cached=driveBoxesByTile.get(tile);
- if(cached?.source===boxes&&cached.stamp===stamp&&cached.count===boxes.length)return cached.boxes;
+ // An updated lamp/fixture array may preserve its length or even mutate a plate in place.
+ if(cached?.source===boxes&&cached.stamp===stamp&&cached.refs.length===boxes.length&&
+    cached.bases.length===lamps.length&&lamps.every((p,i)=>sameFixture(p.base,cached.bases[i]))&&
+    boxes.every((b,i)=>sameFixture(b,cached.refs[i])))return cached.boxes;
  // Core roadside posts include elevated artwork over the lane. Keep their
  // solid feet on the pavement edge, outside the traffic envelope.
  let result=national&&tile.key===0?boxes.map(b=>b[1]===189&&b[2]===19&&b[3]===32?
@@ -59,7 +66,7 @@ export function streetDriveBoxes(tile){
  }
  if(lamps.length)result=[...result,...lamps.map(q=>q.base)];
  if(national&&!tile.lake)result=[...result,...cameraGroundFixtures(tile)];
- driveBoxesByTile.set(tile,{source:boxes,stamp,count:boxes.length,boxes:result});
+ driveBoxesByTile.set(tile,{source:boxes,stamp,refs:boxes.map(copyFixture),bases:lamps.map(p=>copyFixture(p.base)),boxes:result});
  return result
 }
 function probeGround(world,x,y){
