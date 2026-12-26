@@ -1,0 +1,109 @@
+--- a/site/city2d-enterprise.js
++++ b/site/city2d-enterprise.js
+@@ -1,4 +1,5 @@
+ import {address,frontage,industries,isMarketStock,towns} from './city2d-jobs.js';
++import {readPublicClock} from './city2d-world-calendar.js';
+ 
+ export function shopDoorNotice(lot,id,firms){
+  if(!lot||lot.plotId!==id||lot.site||lot.use!=='retail'||!isMarketStock(lot.sector)||
+@@ -76,11 +77,31 @@
+  return lines;
+ }
+ 
++// Public-clock time is distinct from the ledger's processed instant. The
++// display never creates stock or triggers a transaction; a due but unposted
++// delivery stays explicitly pending. Only extrapolate a fresh accepted anchor.
++export function deliveryRemainingText(delivery,state,at=performance.now()){
++ if(!Number.isSafeInteger(delivery?.due)||delivery.due<0)return '到货时间尚未核实';
++ const clock=readPublicClock(state?.clock);
++ if(!clock||state?.accepted!==true||!Number.isFinite(state.receivedAt)||!Number.isFinite(at)||at<state.receivedAt)
++  return '世界时钟待同步，无法核对到货时间';
++ const rawLeft=delivery.due-clock.worldMs;
++ if(rawLeft<=0)return '已到期，待服务器结算';
++ if(at-state.receivedAt>30000||state.hidden===true)return '世界时钟待同步，无法核对到货时间';
++ if(clock.paused)return '世界已暂停 · 剩余 '+Math.ceil(rawLeft/1000)+' 游戏秒';
++ const remaining=rawLeft-(at-state.receivedAt)*clock.rate;
++ if(remaining<=0)return '按最新校时预计已到期，待服务器结算';
++ return '预计剩余 '+Math.ceil(remaining/(1000*clock.rate))+' 秒（现实时间）';
++}
++
+ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
+  const licence=licences[kind];
+- let staffingExpanded=false;
++ let staffingExpanded=false,deliveryTimer=null;
++ const marker=Symbol('delivery-time');
+  function show(data,notice=''){
++  clearInterval(deliveryTimer);deliveryTimer=null;
+   if(!data)return;
++  let delivery=null;
+   const shop=data.enterprises?.[id];
+   const text=[notice,'个人存款 '+(data.account?.deposit??'—')+' 元'];
+   title.textContent=licence.desk+' · '+(shop?shop.open?'营业中':'休息中':'待登记');
+@@ -117,7 +138,7 @@
+     if(shop.localBookings||shop.remoteBookings)
+      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
+     const d=shop.delivery;
+-    if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/50000))+' 秒后到货');
++    if(d){delivery=d;text.push(marker)}
+     else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 元','order');
+     add(shop.open?'暂停营业':'开始营业',shop.open?'close':'open');
+     if(shop.pendingPrice){
+@@ -133,7 +154,24 @@
+     text.push(...shop.journal.slice(0,3))
+    }
+   }
+-  add('刷新账目');body.textContent=text.filter(Boolean).join('\n')
++  add('刷新账目');
++  const lines=text.filter(Boolean);
++  if(!delivery){body.textContent=lines.join('\n');return}
++  const i=lines.indexOf(marker),node=body.ownerDocument.createTextNode('');
++  body.replaceChildren(body.ownerDocument.createTextNode(lines.slice(0,i).join('\n')+'\n'),node,
++   body.ownerDocument.createTextNode(i===lines.length-1?'':'\n'+lines.slice(i+1).join('\n')));
++  const sameDelivery=d=>d&&d.due===delivery.due&&d.source===delivery.source&&d.carrier===delivery.carrier&&d.km===delivery.km;
++  const update=()=>{
++   if(!modal.open||!node.isConnected){clearInterval(deliveryTimer);deliveryTimer=null;return}
++   const latest=society.tradeSnapshot()?.enterprises?.[id];
++   const prefix=delivery.source+' → '+delivery.carrier+' · '+delivery.km+' km · ';
++   if(latest&&(!latest.mine||!sameDelivery(latest.delivery))){node.textContent=prefix+'服务器账目已更新，请刷新账目';return}
++   let state=null;
++   // Old loaded map adapters cannot establish a fresh clock anchor.
++   if(typeof society.enterpriseDeliveryClock==='function')state=society.enterpriseDeliveryClock();
++   node.textContent=prefix+deliveryRemainingText(delivery,state);
++  };
++  update();if(node.isConnected&&modal.open)deliveryTimer=setInterval(update,500)
+  }
+  show(society.tradeSnapshot())
+ }
+--- a/site/city2d-society.js
++++ b/site/city2d-society.js
+@@ -274,11 +274,11 @@
+  let officialNutritionAllowed=false,officialShelf={state:'idle'},officialFarm=null,visualReturnScope=null,visualReturnPending=world63OwnerPlay,npcAgeOrigin=null;
+  let sessionRejected=false,boardingIssue='正在同步正式世界状态，请稍候。';
+  const ambientRoadClock=createTrafficClock();
+- let trafficFocusEpoch=0,sceneWakeEpoch=0,sceneWakePending=false,sceneAsleep=false;
++ let trafficFocusEpoch=0,sceneWakeEpoch=0,sceneWakePending=false,sceneAsleep=false,enterpriseClockAccepted=false;
+  // A background page may miss a speed/pause change. Reuse the ordinary
+  // society GET on return, even for a pedestrian with no active work/gear.
+  // A GET already sent before hiding does not satisfy this read.
+- const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true};
++ const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;enterpriseClockAccepted=false};
+  const readSceneOnWake=()=>{
+   if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy)void sync()
+  };
+@@ -1452,6 +1452,7 @@
+    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
+    if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null)}
+    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
++   enterpriseClockAccepted=effortClockAccepted;
+    effortClock=world63OwnerPlay||world63ReadOnly?strideClockAnchor(data,effortClockAccepted):null;
+    clearTimeout(endTimer);
+    cab.observe(data.me.tram);incident.observe(data);
+@@ -1614,7 +1615,7 @@
+   open();show(3);
+   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
+  }
+- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
++ return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,enterpriseDeliveryClock:()=>({clock:data?.trafficClock,receivedAt:last,accepted:world63OwnerPlay&&enterpriseClockAccepted&&!!data&&!sceneWakePending&&!sceneAsleep&&!document.hidden,hidden:document.hidden}),officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
+   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
+   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
