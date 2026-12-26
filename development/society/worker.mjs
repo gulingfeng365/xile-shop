@@ -19,6 +19,7 @@ import {dueForCustody} from './npc-property.mjs';
 import {statute} from './statutes.mjs';
 import {caseDesk} from './legal.mjs';
 import {presence,walkingPresenceSince} from './presence.mjs';
+import {formalManufacturingPresenceEntry,captureManufacturingPresence,matchingManufacturingEntry,readManufacturingPresence} from './world63-manufacturing-presence.mjs';
 import {verifiedParkingResume} from './world63-vehicle-parking.mjs';
 import {readState,writeState} from './storage.mjs';
 import {create,advance,act,view,RuleError} from './model.mjs';
@@ -54,6 +55,7 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
  if((command?.type==='culture'||command?.type==='association'&&['reprint','reviewDraft','reviewPublish','reviewWithdraw'].includes(command.op))&&!cultureEnabled)throw new RuleError('当前没有隔离阅览架');
  const db=env.XILE_DB;
  const query=(sql,...args)=>db.prepare(sql).bind(...args);
+ const manufacturingPresence=matchingManufacturingEntry(env[formalManufacturingPresenceEntry],user,command,env[existingWorld63]===true)??await captureManufacturingPresence(query,user,command,env[existingWorld63]===true);
  for(let attempt=0;attempt<5;attempt++){
   let row;
   try{row=await readState(db)}catch(cause){throw new Error('state',{cause})}
@@ -145,7 +147,8 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
     if(['returnCar','serviceCar'].includes(command.type)&&s.people[user]?.caravan?.waterIncident?.depotRecoveredAt!=null)at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,walkingPresenceSince()).first();
     if(command.type==='highwayJourney')at=await query("SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.angle') AS heading FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?",user,Date.now()-5000).first();
     if(command.type==='highway')at=await query('SELECT room,x,y,vehicle FROM society_presence WHERE actor=? AND seen>?',user,Date.now()-5000).first();
-    if(['start','pulse','duty','backup','handover','cancel','deliver'].includes(command.type)){
+    if(manufacturingPresence)at=await readManufacturingPresence(query,user,manufacturingPresence);
+    else if(['start','pulse','duty','backup','handover','cancel','deliver'].includes(command.type)){
      at=await query(`SELECT p.room,p.x,p.y,json_extract(o.detail,'$.onlineSince') AS onlineSince
       FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor
       WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
