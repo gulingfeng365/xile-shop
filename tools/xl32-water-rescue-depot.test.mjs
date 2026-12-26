@@ -37,7 +37,7 @@ test('real registered depot bay reached only by actual dry tow checkpoints, no i
  // second responder must choose another actual parking footprint or refuse.
  const first=found.depot.pickup,reservation={key:first.key,city:first.city,x:first.x,y:first.y,angle:first.heading,length:first.length,width:first.width,source:first.source};
  s.people.other={caravan:{city,model,plate:'other',purchased:3,condition:78,waterIncident:{stage:'rescue-requested',revision:1,entry:{...startCar,x:startCar.x+10000},pose:{...startCar,x:startCar.x+10000},recoveryDepot:reservation,dispatch:{responder:'another',expiresAt:s.now+3600,stage:'hauling'}}}};
- try {apply('beginHaul');assert.notEqual(owner.caravan.waterIncident.recoveryDepot.key,first.key);owner.caravan.waterIncident.dispatch.stage='arrived'}
+ try {apply('beginHaul');assert.notEqual(owner.caravan.waterIncident.recoveryDepot.key,first.key);apply('releaseRescue');apply('claimRescue');apply('arriveRescue')}
  catch(e){assert.match(e.message,/接收车位/)}
  delete s.people.other;
  apply('beginHaul');
