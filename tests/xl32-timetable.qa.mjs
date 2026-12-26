@@ -104,3 +104,19 @@ test('站内倒计时仅在检票期返回车次，关窗后停止更新',async 
  dialog.open=false;now+=headwayMs-dwellMs;t.mock.timers.tick(250);
  assert.equal(button.textContent,label);
 });
+
+test('换乘建议仅选检票时间充足的班次，错过后顺延一班',async()=>{
+ const {timedConnections}=await import('../site/city2d-rail-timetable.js');
+ const {forward,path}=expressLines[0];
+ const out=expressPlan(path[0],path[2],forward);
+ const back=expressPlan(path[2],path[0]);
+ const start=33000000000;
+ const {legs,elapsed}=timedConnections([out,back],start);
+ assert.ok(legs[1].train.opens>=legs[0].arrival);
+ assert.ok(legs[1].wait<=headwayMs+dwellMs);
+ assert.equal(elapsed,out.duration+back.duration+legs[0].wait+legs[1].wait);
+ const next=timedConnections([out,back],legs[0].train.depart);
+ assert.equal(next.arrival,legs[1].arrival+headwayMs);
+ assert.equal(timedConnections([out,out],start),null);
+ assert.equal(timedConnections([out],null),null);
+});

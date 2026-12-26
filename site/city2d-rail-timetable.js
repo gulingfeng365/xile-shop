@@ -45,3 +45,21 @@ export function showExpressGate(button,plan,clock){
  tick();
  return ()=>shown;
 }
+
+// At a transfer recommend a train with the full boarding window remaining.
+// This is a passenger estimate, never a reservation or permission to board.
+export function timedConnections(rides,now){
+ if(!Number.isFinite(now)||now<0||!rides?.length)return null;
+ let arrival=now;
+ const legs=[];
+ for(const ride of rides){
+  if(legs.length&&legs.at(-1).terminal!==ride.origin)return null;
+  const ready=legs.length?arrival+dwellMs-1:now;
+  const train=expressDeparture(ride.service,ride.origin,ready);
+  if(!train)return null;
+  const wait=train.depart-arrival;
+  arrival=train.depart+ride.duration;
+  legs.push({train,wait,arrival,terminal:ride.terminal});
+ }
+ return {legs,elapsed:arrival-now,arrival};
+}

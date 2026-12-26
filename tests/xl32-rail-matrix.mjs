@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {expressLines,railConnections,confirmedContinuation} from '../site/city2d-rail-express.js';
 import {fixture,command} from './xl32-fixture.mjs';
 
-import {expressDeparture} from '../site/city2d-rail-timetable.js';
+import {timedConnections} from '../site/city2d-rail-timetable.js';
 const scheduled=process.argv.includes('--timetable');
 const stations=[...new Set(expressLines.flatMap(s=>s.path))];
 assert.equal(stations.length,25,'run in the --network candidate');
@@ -21,12 +21,14 @@ for(const origin of stations){
   try{
    let at=origin,waiting=0;
    const start=clock.motionMs;
-   for(const ride of plan.rides){
+   const timing=scheduled&&timedConnections(plan.rides,start);
+   for(const [i,ride] of plan.rides.entries()){
     const {legs}=ride;
     assert.equal(ride.origin,at);
-    const train=scheduled&&expressDeparture(ride.service,at,clock.motionMs);
+    const train=scheduled&&timing.legs[i].train;
     if(scheduled){
      assert.ok(train);
+     if(i)assert.ok(train.opens>=clock.motionMs);
      waiting+=train.depart-clock.motionMs;
      const delta=Math.max(0,train.opens-clock.motionMs);
      clock.motionMs+=delta;clock.worldMs+=Math.round(delta*clock.rate);
@@ -65,6 +67,7 @@ for(const origin of stations){
    }
    assert.equal(at,terminal);
    assert.equal(clock.motionMs-start,plan.duration+waiting);
+   if(scheduled)assert.equal(clock.motionMs,timing.arrival);
    pairs++;connections+=plan.rides.length-1;
   }finally{db.close()}
  }

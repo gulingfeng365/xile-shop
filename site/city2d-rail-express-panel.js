@@ -1,8 +1,15 @@
 import {expressOptions,railConnections} from './city2d-rail-express.js';
 
+import {timedConnections} from './city2d-rail-timetable.js';
+
+function durationLabel(ms){
+ const s=Math.ceil(ms/1000);
+ return (s>=60?Math.floor(s/60)+' 分 ':'')+s%60+' 秒';
+}
+
 // Show through options separately from the existing point-to-point buttons.
 // Booking is always a second, explicit action at the original physical gate.
-export function expressPicker(host,from,choose,ticket,scheduled=false){
+export function expressPicker(host,from,choose,ticket,scheduled=false,clock){
  const plans=expressOptions(from,scheduled);
  if(!plans.length)return;
  const form=document.createElement('section'),label=document.createElement('label');
@@ -24,10 +31,10 @@ export function expressPicker(host,from,choose,ticket,scheduled=false){
  button.type='button';
  button.onclick=()=>choose(selected());
  select.onchange=update;update();
- label.append(select);form.append(label,detail,button);host.append(form);transferGuide(host,from,scheduled);
+ label.append(select);form.append(label,detail,button);host.append(form);transferGuide(host,from,scheduled,clock);
 }
 
-function transferGuide(host,from,scheduled){
+function transferGuide(host,from,scheduled,clock){
  const indirect=[...railConnections(from).values()].filter(p=>p.rides.length>1);
  if(!indirect.length)return;
  const box=document.createElement('details'),title=document.createElement('summary');
@@ -43,14 +50,26 @@ function transferGuide(host,from,scheduled){
  function update(){
   steps.replaceChildren();
   const {rides,duration}=indirect[select.selectedIndex];
+  const timing=scheduled&&timedConnections(rides,clock?.());
   for(const [i,ride] of rides.entries()){
    const row=document.createElement('li');
    const code=!scheduled&&ride.legs.length===1?ride.legs[0].line.name:ride.service;
    row.textContent=(i?'在 '+ride.origin+' 重新检票，':'从 '+ride.origin+' 出发，')+'乘 '+code+' 到 '+ride.terminal;
+   if(timing)row.textContent+=' · '+(i?'换乘等候 ':'距发车 ')+durationLabel(timing.legs[i].wait);
    steps.append(row);
   }
-  const seconds=duration/1000;
-  time.textContent='车上时间约 '+Math.floor(seconds/60)+' 分 '+seconds%60+' 秒，另计换乘时间。请分段选车。';
+  time.textContent=timing?'含候车约 '+durationLabel(timing.elapsed)+'，换乘预留完整检票时间。请分段选车，未预订座位。':
+   '车上时间约 '+durationLabel(duration)+'，另计换乘时间。请分段选车。';
+ }
+ if(scheduled){
+  let timer;
+  function refresh(){
+   clearTimeout(timer);
+   if(!box.open||!box.isConnected||!box.closest('dialog')?.open)return;
+   update();
+   timer=setTimeout(refresh,1000);
+  }
+  box.ontoggle=refresh;
  }
  select.onchange=update;box.append(title,select,steps,time);host.append(box);update();
 }

@@ -244,7 +244,7 @@
 +    expressPicker(panel,shownFrom,p=>{
 +     const first=p.legs[0];to=first.to;
 +     plan(first.line,null,{express:p});panel.scrollTop=0;
-+    },view.express,expressScheduled());
++    },view.express,expressScheduled(),clock);
 +   }
     if(choices.length){
      const local=add(panel,'div','');
