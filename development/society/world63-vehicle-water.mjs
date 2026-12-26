@@ -3,6 +3,7 @@
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {models} from '../../site/city2d-vehicles.js';
+import {chooseRegisteredDepotBay} from '../../site/city2d-depot-bays.js';
 import {fleet,permitted} from '../../site/city2d-fleet.js';
 import {waterHullClear,driveWater,clearWaterAdmissionHull,waterSweepClear} from '../../site/city2d-drive-ground.js';
 let map;
@@ -62,7 +63,7 @@ export function waterIncidentAction(s,p,a,spot,check,world){
 // A rescue order is requested by the affected owner; a separately authenticated
 // transport worker must bring an existing registered flatbed to the dry shore.
 // This stage does not move, repair, charge for or declare recovery of the wet car.
-const dispatchActive=(q,now)=>q?.responder&&q.expiresAt>now;
+const dispatchActive=(q,now)=>q?.responder&&q.stage!=='depot-returned'&&q.expiresAt>now;
 const dispatchProjection=(q,mine=false)=>q?{stage:q.stage,claimedAt:q.claimedAt,expiresAt:q.expiresAt,
  ...(mine?{checkpoints:q.checkpoints,travelled:q.travelled}:{}),...(q.arrivedAt?{arrivedAt:q.arrivedAt}:{})}:undefined;
 export function publicVehicleIncident(q,now){
@@ -76,17 +77,17 @@ function rescueEligible(s,p){
  (!car.rentedUntil||car.rentedUntil>s.now)&&(!car.insuredUntil||car.insuredUntil>s.now)&&permitted(car.model,p,s.firms[p.firm]));
 }
 function rescueTarget(s,plate,purchased){
- return Object.entries(s.people).find(([,p])=>p.caravan?.plate===plate&&p.caravan.purchased===purchased&&p.caravan.waterIncident?.stage==='rescue-requested')
+ return Object.entries(s.people).find(([,p])=>p.caravan?.plate===plate&&p.caravan.purchased===purchased&&p.caravan.waterIncident?.stage==='rescue-requested'&&!p.caravan.waterIncident.depotRecoveredAt)
 }
 export function vehicleRescueBoard(s,id){
  const own=s.people[id];if(!rescueEligible(s,own))return [];
  return Object.entries(s.people).flatMap(([uid,p])=>{
   const c=p.caravan,q=c?.waterIncident,d=q?.dispatch;
-  if(uid===id||q?.stage!=='rescue-requested'||!q.entry||!q.pose)return [];
+  if(uid===id||q?.stage!=='rescue-requested'||q.depotRecoveredAt||!q.entry||!q.pose)return [];
   const active=dispatchActive(d,s.now),mine=active&&d.responder===id&&d.generation===(own.generation??1)&&d.plate===own.caravan.plate&&d.purchased===own.caravan.purchased;
   if(active&&!mine)return [];
   return [{plate:c.plate,purchased:c.purchased,revision:q.revision,model:c.model,entry:q.entry,
-   stage:mine?d.stage:'waiting',...(mine?{dispatch:dispatchProjection(d,true),pose:q.pose,condition:c.condition}:{})}]
+   stage:mine?d.stage:'waiting',...(mine?{dispatch:dispatchProjection(d,true),pose:q.pose,condition:c.condition,...(q.shoreRecoveredAt!=null?{shoreRecoveredAt:q.shoreRecoveredAt}:{}),...(q.recoveryDepot?{depot:q.recoveryDepot}:{})}:{})}]
  }).sort((a,b)=>Number(!!b.dispatch)-Number(!!a.dispatch)).slice(0,30)
 }
 export function vehicleRescueAction(s,id,p,a,spot,check,world){
@@ -111,12 +112,42 @@ export function vehicleRescueAction(s,id,p,a,spot,check,world){
    claimedAt:s.now,expiresAt,last:pose,lastSeen:spot.seen,checkpoints:0,travelled:0});
   return '已认领：请驾驶当前清障车沿干燥道路到干岸，途中逐段确认实际行驶'
  }
- check(assigned&&d.plate===tow.plate&&d.purchased===tow.purchased&&['rescueCheckpoint','arriveRescue','hookRescue','pullRescue'].includes(a.op),'请使用认领时的同一角色和清障车辆');
- check(a.op==='hookRescue'?d.stage==='arrived':a.op==='pullRescue'?d.stage==='pulling':!['arrived','pulling','shore-recovered'].includes(d.stage),'救援动作顺序不正确');
+ check(assigned&&d.plate===tow.plate&&d.purchased===tow.purchased&&['rescueCheckpoint','arriveRescue','hookRescue','pullRescue','beginHaul','haulCheckpoint','unloadDepot'].includes(a.op),'请使用认领时的同一角色和清障车辆');
+ check(a.op==='hookRescue'?d.stage==='arrived':a.op==='pullRescue'?d.stage==='pulling':a.op==='beginHaul'?['shore-recovered','arrived'].includes(d.stage)&&q.shoreRecoveredAt!=null:a.op==='haulCheckpoint'||a.op==='unloadDepot'?d.stage==='hauling':!['arrived','pulling','shore-recovered','hauling'].includes(d.stage),'救援动作顺序不正确');
  const elapsed=spot.seen-d.lastSeen,dist=Math.hypot(pose.x-d.last.x,pose.y-d.last.y);
  check(elapsed>=150&&dist<=Math.min(1200,elapsed*1.1+12)&&waterSweepClear(world,model,d.last,pose),'须提交连续有效的实际行车位置，不能跳跃到场');
  const yaw=turn(pose.angle,d.last.angle),n=Math.max(1,Math.ceil(dist/4),Math.ceil(Math.abs(yaw)/.025));
  for(let i=1;i<n;i++){const f=i/n;check(clearWaterAdmissionHull(world,model,d.last.x+(pose.x-d.last.x)*f,d.last.y+(pose.y-d.last.y)*f,d.last.angle+yaw*f),'清障车行驶路径与固定障碍冲突')}
+ if(a.op==='beginHaul'){
+  const victimModel=models[fleet[car.model]?.[4]],distance=Math.hypot(pose.x-q.pose.x,pose.y-q.pose.y);
+  check(victimModel&&same(pose,d.last,12)&&q.shoreRecoveredAt!=null&&distance>=model[0]+victimModel[0]+8&&distance<=300&&waterHullClear(world,victimModel,q.pose.x,q.pose.y,q.pose.angle),'请把真实清障车停在已脱水车辆附近干地');
+  const reserved=Object.values(s.people).flatMap(v=>{
+   const c=v.caravan,i=c?.waterIncident,position=i?.recoveryDepot,m=models[fleet[c?.model]?.[4]];
+   return c!==car&&position&&m&&i.depotRecoveredAt!=null?[{key:position.key,x:i.pose.x,y:i.pose.y,heading:i.pose.angle,halfLength:m[0],halfWidth:m[1]}]:[]
+  });
+  const choice=chooseRegisteredDepotBay(world,{city:car.city,model:car.model},{reserved});
+  check(choice.ok,'车辆登记地暂无经实际地图验证的接收车位，不能宣布回库');
+  const p=choice.pickup,depot={key:p.key,city:p.city,x:p.x,y:p.y,angle:p.heading,length:p.length,width:p.width,source:p.source};
+  store({...d,stage:'hauling',last:pose,lastSeen:spot.seen,expiresAt,coupling:distance,hauled:0},q.pose,{recoveryDepot:depot});
+  return '已核验真实登记地接收车位；请沿可通行干地实际拖运，未宣告回库'
+ }
+ if(a.op==='haulCheckpoint'){
+  const victimModel=models[fleet[car.model]?.[4]],target=q.recoveryDepot;
+  check(victimModel&&target&&dist>=5&&dist<=60,'须实际小步拖运车辆');
+  const next={x:Math.round(q.pose.x+pose.x-d.last.x),y:Math.round(q.pose.y+pose.y-d.last.y),angle:q.pose.angle+yaw};
+  const gap=Math.hypot(pose.x-next.x,pose.y-next.y);
+  check(Math.abs(gap-d.coupling)<=40&&gap>=model[0]+victimModel[0]+8&&waterSweepClear(world,victimModel,q.pose,next),'拖运两车辆必须保持安全间隔并在干地连续通过');
+  const dyaw=turn(next.angle,q.pose.angle),steps=Math.max(1,Math.ceil(dist/3),Math.ceil(Math.abs(dyaw)/.025));
+  for(let i=1;i<=steps;i++){const f=i/steps;check(clearWaterAdmissionHull(world,victimModel,q.pose.x+(next.x-q.pose.x)*f,q.pose.y+(next.y-q.pose.y)*f,q.pose.angle+dyaw*f),'被救车辆拖运路径有实体障碍')}
+  store({...d,last:pose,lastSeen:spot.seen,expiresAt,hauled:d.hauled+Math.round(dist)},next);
+  return '已记录实际干地拖运，尚未回库'
+ }
+ if(a.op==='unloadDepot'){
+  const victimModel=models[fleet[car.model]?.[4]],target=q.recoveryDepot;
+  check(victimModel&&target&&same(pose,d.last,12)&&same(q.pose,target,8)&&Math.abs(turn(q.pose.angle,target.angle))<=.12&&waterHullClear(world,victimModel,q.pose.x,q.pose.y,q.pose.angle),'须将实际被救车辆完整拖入接收车位才能回库');
+  store({...d,stage:'depot-returned',last:pose,lastSeen:spot.seen,expiresAt,returnedAt:s.now},q.pose,{depotRecoveredAt:s.now});
+  return '车辆已实际拖运至登记车库，保持实际车况，等待原有维修或退租程序'
+ }
  if(a.op==='hookRescue'){
   const victimModel=models[fleet[car.model]?.[4]],dist=Math.hypot(pose.x-q.pose.x,pose.y-q.pose.y);
   check(victimModel&&same(pose,d.last,12)&&same(pose,q.entry,240)&&dist<=300&&dist>=model[0]+victimModel[0]+10,'清障车须停在实际车辆附近干地并留出安全距离');
