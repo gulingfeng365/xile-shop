@@ -1,0 +1,37 @@
+{
+  "actualNativeChromium": "158.0.8127.0",
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800,
+      "requests": 8,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "requests": 8,
+      "pass": true
+    }
+  ],
+  "inactiveOldDisplay": true,
+  "activeRegisteredTotal": 25000000,
+  "appendRange": 24400000,
+  "revokedRetained": true,
+  "newCidDisplay": true,
+  "horizontalOverflow": false,
+  "fullFixtureOnly": true,
+  "productionWrites": 0,
+  "productionWebsiteAcceptance": false,
+  "packed": {
+    "baseSha": "c703a1f51898cf609c6c7c85ce80b432fa17296de39f373d91596dccbcfa9a61",
+    "targetSha": "b9af50bd7ccf4eb0a80281e26f5dad8a7159e3667687a1ec957d690be83a331e",
+    "oldSourceSha": "6df0d1cc7c0978e96ce8b2899dd53599f4b187304e7198e382b909c69e6d6346",
+    "newSourceSha": "6801ac7a59c1b18feeec20a150c7af9c0a6e1a344bdc642d77408c381a02b100",
+    "assetsBefore": 198,
+    "assetsAfter": 198,
+    "assetPath": "/city2d-formal-population-panel.js",
+    "oldPackedSha": "63a172032110ffc3e21d46543c5fdce523eef658b46c4196472517250a01fb3e",
+    "newPackedSha": "15c7b60ef8902b250be91a65d8c6ed59a2c7291a2f2174ca7ccf19d454390682"
+  }
+}
