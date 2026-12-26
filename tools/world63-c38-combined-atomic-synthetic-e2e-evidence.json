@@ -1,0 +1,40 @@
+{
+  "scope": "isolated native SQLite synthetic fictional identities and independently generated formal and historical keys; no actual archive identity catalog read",
+  "actualOwnerHTTP": true,
+  "actualSignedArchive": true,
+  "identityReviewed": 1536,
+  "identicalCounts": true,
+  "old": {
+    "wallMs": 1587.9365059999982,
+    "bridgeMs": 77,
+    "privateArchiveMs": 475,
+    "finalArchiveMs": 115,
+    "archiveD1Reads": 8,
+    "formalAtomicBatches": [
+      3,
+      3,
+      3,
+      6
+    ]
+  },
+  "combined": {
+    "wallMs": 750.3634740000016,
+    "bridgeMs": 75,
+    "privateArchiveMs": 91,
+    "finalArchiveMs": 127,
+    "archiveD1Reads": 4,
+    "formalAtomicBatches": [
+      3,
+      3,
+      3,
+      3,
+      6
+    ]
+  },
+  "productionReads": 0,
+  "productionWrites": 0,
+  "actualEmploymentAdded": 0,
+  "actualBoundedScope": "owner synthetic three lanes 512 each, initial scope and collision and independent final archive / final scope+collision, exact signed source design",
+  "input": "JSON stdin: {modules: exact 15 permanent service modules, candidate: #926 new archive-worker source, scope: old fixed pin, origin: exact private origin source module, newOriginClass: #927 new C38FormalPopulationIdentityRead class, formalOld: R632 formal aux, formalNew: #930 new aux, generated: R632 existing generated runtime, inspection: R632 inspection aux}; fixture uses local immutable district geographic metadata plus public allocation map, synthetic source reads never production identity. Use node --experimental-vm-modules tools/world63-c38-combined-atomic-synthetic-e2e.mjs.",
+  "warning": "Single ordered local paired run has process warmup/variance and no remote latencies; not a production throughput claim. Cold bridge boundary counts proven separately by #930, private archive equivalence and revocation tests #926/#927."
+}
