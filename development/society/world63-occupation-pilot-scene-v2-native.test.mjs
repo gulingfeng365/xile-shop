@@ -34,7 +34,7 @@ const tag={scope,formal:false};
 const main=`globalThis.process={env:{CITY_NATIONAL:'1'}};
 export default {async fetch(request,env){
  const u=new URL(request.url);if(u.pathname!=='/fixture/scene')return new Response(null,{status:404});
- const choices=${JSON.stringify(locals)},role=Number(request.headers.get('x-test-role'));
+ const choices=${JSON.stringify(locals)},role=['0','1','2'].includes(request.headers.get('x-test-role'))?Number(request.headers.get('x-test-role')):-1;
  if(!Number.isInteger(role)||!choices[role])return new Response(null,{status:404});
  const m=await import('./${entry}'),owner=m.createPilotSceneOwner(env.MEDIA,${JSON.stringify(cfg)},{sceneVersion:${JSON.stringify(multiSceneVersion)}});
  const input=request.method==='GET'?null:await request.json(),op=input?.action;
@@ -79,7 +79,7 @@ async function seed(db){
 test('three true owner-driven commutes from mapped homes, persistent receipt replay, per-role workstations and three real check-ins inside Workerd',async t=>{
  const modules=graph();modules['fixture.mjs']={type:'esm',contents:main};
  const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:['fixture.mjs',...Object.keys(modules).filter(k=>k!=='fixture.mjs')].map(path=>({path,type:'ESModule',contents:modules[path].contents})),d1Databases:{MEDIA:'local-multiscene-test'}});
- t.after(()=>mf.dispose());const db=await mf.getD1Database('MEDIA');await seed(db);
+ t.after(()=>mf.dispose());const db=await mf.getD1Database('MEDIA');await seed(db);assert.equal((await mf.dispatchFetch('http://fixture.invalid/fixture/scene')).status,404);
  const call=async(role,action,req,want=200,task=null)=>{const body=action?{action,requestId:req,...(action==='task'?{task}:{})}:null;const p=await mf.dispatchFetch('http://fixture.invalid/fixture/scene',{method:body?'POST':'GET',headers:{'x-test-role':String(role),'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const r=await p.json();assert.equal(p.status,want,JSON.stringify(r));return r};
  const map=pilotSceneMap(),dest={city,sector,plotId:'district-1-8',floor:1},done=[];
  for(let i=0;i<3;i++){
