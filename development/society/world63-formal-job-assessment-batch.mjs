@@ -3,7 +3,7 @@
 export const formalJobAssessmentAuthority=Symbol('formal population qualification batch assessment');
 const P=25000000, MAX=512, N=n=>Number.isSafeInteger(n)&&n>=0,K=s=>typeof s==='string'&&s.length>0&&s.length<=180&&s.trim()===s;
 const H=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)))),n=>n.toString(16).padStart(2,'0')).join('');
-export const assessmentOutcomes=['identity-unverified','underage','age-unverified','life-unverified','life-incapacitated','deceased','employment-unverified','already-employed','no-verified-vacancy','qualification-unverified','qualification-not-met','eligible-to-apply'];
+export const assessmentOutcomes=['identity-unverified','underage','age-unverified','life-unverified','life-incapacitated','life-injured-or-recovering','deceased','employment-unverified','already-employed','no-verified-vacancy','qualification-unverified','qualification-not-met','eligible-to-apply'];
 const no=code=>({ok:false,code,writes:0,actualEmploymentAdded:0,authorizesEmployment:false,authorizesPay:false});
 const same=(a,b,fields)=>fields.every(k=>a?.[k]===b?.[k]);
 const scopeFields=['epochId','epochAt','worldVersion','worldMs','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
@@ -49,6 +49,7 @@ export async function evaluateFormalJobAssessmentBatch(q,{readIdentityBatch,read
     if(!reason){
      if(row.materialized===true&&row.lifeState==='deceased')reason='deceased';
      else if(row.materialized===true&&row.lifeState==='incapacitated')reason='life-incapacitated';
+     else if(row.materialized===true&&['injured','recovering'].includes(row.lifeState))reason='life-injured-or-recovering';
      else if(row.materialized!==true||row.lifeState!=='active')reason='life-unverified';
      else if(!Object.hasOwn(row,'currentOccupation')||row.currentOccupation===undefined)reason='employment-unverified';
      else if(row.currentOccupation!==null)reason=K(row.currentOccupation?.assignmentId)&&K(row.currentOccupation?.employerId)&&K(row.currentOccupation?.roleKey)&&N(row.currentOccupation?.sector)&&row.currentOccupation.sector<12?'already-employed':'employment-unverified';
@@ -67,7 +68,7 @@ export async function evaluateFormalJobAssessmentBatch(q,{readIdentityBatch,read
   const total=Object.values(counts).reduce((a,b)=>a+b,0);if(total!==q.count)return no('assessment-count-mismatch');
   // No per-person output; opportunities can match many eligible people,
   // never turn eligible count into filled slots, selections or appointments.
-  const digest=await H([scopeFields.map(k=>q[k]),q.campaignId,q.partitionId,q.originDistrict,q.city,q.firstOrdinal,q.count,identityProof.batchReceipt,o.receipt,counts,checkedAge,checkedAdults]);
+  const digest=await H([scopeFields.map(k=>q[k]),q.campaignId,q.partitionId,q.originDistrict,q.city,q.firstOrdinal,q.count,identityProof.batchReceipt,o.receipt,o.available,counts,checkedAge,checkedAdults]);
   return {ok:true,contract:'formal-job-assessment-batch-v1',campaignId:q.campaignId,partitionId:q.partitionId,scope:Object.fromEntries(scopeFields.map(k=>[k,q[k]])),originDistrict:q.originDistrict,city:q.city,firstOrdinal:q.firstOrdinal,count:q.count,counts,checkedAge,checkedAdults,verifiedOpportunitySlots:o.available,identityBatchReceipt:identityProof.batchReceipt,offerSnapshotReceipt:o.receipt,digest,writes:0,actualEmploymentAdded:0,authorizesEmployment:false,authorizesPay:false,authorizesAttendance:false}
  }catch{return no('assessment-source-unavailable')}
 }
@@ -76,15 +77,15 @@ const get=(db,s,...a)=>db.prepare(s).bind(...a).first();
 export async function storeFormalAssessmentBatch(db,r,authority){
  if(authority!==formalJobAssessmentCheckpointAuthority||r?.ok!==true||r.contract!=='formal-job-assessment-batch-v1'||r.writes!==0||r.actualEmploymentAdded!==0||!scopes(r.scope)||!interval(r)||!K(r.campaignId)||!K(r.partitionId)||!K(r.digest)||typeof db?.batch!=='function')return no('checkpoint-scope');
  try{
-  if(!r.counts||Object.keys(r.counts).sort().join(',')!==assessmentOutcomes.slice().sort().join(',')||assessmentOutcomes.some(k=>!N(r.counts[k]))||assessmentOutcomes.reduce((a,k)=>a+r.counts[k],0)!==r.count||!N(r.checkedAge)||!N(r.checkedAdults)||r.checkedAdults>r.checkedAge||r.checkedAge>r.count||!N(r.verifiedOpportunitySlots)||!K(r.identityBatchReceipt)||!K(r.offerSnapshotReceipt)||r.digest!==await H([scopeFields.map(k=>r.scope[k]),r.campaignId,r.partitionId,r.originDistrict,r.city,r.firstOrdinal,r.count,r.identityBatchReceipt,r.offerSnapshotReceipt,r.counts,r.checkedAge,r.checkedAdults]))return no('checkpoint-digest');
-  const key=[r.campaignId,r.partitionId,r.firstOrdinal],prior=await get(db,'SELECT digest FROM formal_assessment_batch WHERE campaign_id=? AND partition_id=? AND first_ordinal=?',...key);
-  if(prior)return prior.digest===r.digest?{ok:true,replayed:true,writes:0}:no('checkpoint-replay-conflict');
-  const tail=r.firstOrdinal+r.count-1,c=await get(db,'SELECT * FROM formal_assessment_partition WHERE campaign_id=? AND partition_id=?',r.campaignId,r.partitionId);
-  let plan;try{plan=JSON.parse(c?.scope_json)}catch{}
-  if(!c||c.next_ordinal!==r.firstOrdinal||tail>c.last_ordinal||c.origin_district!==r.originDistrict||c.city!==r.city||!scopes(plan)||!same(plan,r.scope,immutableScopeFields)||r.scope.worldVersion<c.last_world_version||r.scope.worldMs<c.last_world_ms||r.scope.worldVersion<plan.worldVersion||r.scope.worldMs<plan.worldMs)return no('checkpoint-cas');
-  const payload=JSON.stringify({scope:r.scope,counts:r.counts,checkedAge:r.checkedAge,checkedAdults:r.checkedAdults,verifiedOpportunitySlots:r.verifiedOpportunitySlots,identityBatchReceipt:r.identityBatchReceipt,offerSnapshotReceipt:r.offerSnapshotReceipt});
-  try{await db.batch([db.prepare('INSERT INTO formal_assessment_batch VALUES(?,?,?,?,?,?)').bind(...key,r.count,r.digest,payload),db.prepare('UPDATE formal_assessment_partition SET next_ordinal=?,processed=processed+?,last_world_version=?,last_world_ms=? WHERE campaign_id=? AND partition_id=? AND next_ordinal=?').bind(tail+1,r.count,r.scope.worldVersion,r.scope.worldMs,r.campaignId,r.partitionId,r.firstOrdinal)])}catch{}
-  const now=await get(db,'SELECT digest FROM formal_assessment_batch WHERE campaign_id=? AND partition_id=? AND first_ordinal=?',...key);
-  return now?.digest===r.digest?{ok:true,writes:2}:no('checkpoint-cas')
+  if(!r.counts||Object.keys(r.counts).sort().join(',')!==assessmentOutcomes.slice().sort().join(',')||assessmentOutcomes.some(k=>!N(r.counts[k]))||assessmentOutcomes.reduce((a,k)=>a+r.counts[k],0)!==r.count||!N(r.checkedAge)||!N(r.checkedAdults)||r.checkedAdults>r.checkedAge||r.checkedAge>r.count||!N(r.verifiedOpportunitySlots)||!K(r.identityBatchReceipt)||!K(r.offerSnapshotReceipt)||r.digest!==await H([scopeFields.map(k=>r.scope[k]),r.campaignId,r.partitionId,r.originDistrict,r.city,r.firstOrdinal,r.count,r.identityBatchReceipt,r.offerSnapshotReceipt,r.verifiedOpportunitySlots,r.counts,r.checkedAge,r.checkedAdults]))return no('checkpoint-digest');
+  const key=[r.campaignId,r.partitionId,r.firstOrdinal];
+  const payload=JSON.stringify({scope:r.scope,originDistrict:r.originDistrict,city:r.city,counts:r.counts,checkedAge:r.checkedAge,checkedAdults:r.checkedAdults,verifiedOpportunitySlots:r.verifiedOpportunitySlots,identityBatchReceipt:r.identityBatchReceipt,offerSnapshotReceipt:r.offerSnapshotReceipt});
+  // One D1 statement, atomic receipt + trigger cursor. Full immutable scope,
+  // monotonic version/time, region/city and exact cursor are enforced inside
+  // the same SQLite transaction. Only failures/replays need a second lookup.
+  try{const inserted=await get(db,'INSERT INTO formal_assessment_batch VALUES(?,?,?,?,?,?) RETURNING digest',...key,r.count,r.digest,payload);if(inserted?.digest===r.digest)return {ok:true,writes:2}}catch{}
+  const prior=await get(db,'SELECT digest FROM formal_assessment_batch WHERE campaign_id=? AND partition_id=? AND first_ordinal=?',...key);
+  return prior?.digest===r.digest?{ok:true,replayed:true,writes:0}:no(prior?'checkpoint-replay-conflict':'checkpoint-cas')
+
  }catch{return no('checkpoint-unavailable')}
 }
