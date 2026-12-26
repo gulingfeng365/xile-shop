@@ -25,3 +25,17 @@ export function titleLabel(car,lotCity=null){
  const company=owner.role==='stock'?towns[owner.city]+'汽车交易中心':address(owner.city,8).name;
  return '车主 · 企业 · '+company+(owner.role==='stock'?'（车行库存）':'（租用不转移所有权）')
 }
+
+// The actual renderer may request only incremental checkpoints. Arrival,
+// connection, completion and unloading remain explicit authenticated actions.
+export function rescueMotionPlan(board,style,pose,failedRevision){
+ if(style!=='v-tow'||!Array.isArray(board)||![pose?.x,pose?.y].every(Number.isFinite))return null;
+ const q=board.find(row=>row?.dispatch&&['claimed','enroute','pulling','hauling'].includes(row.stage));
+ if(!q||!Number.isSafeInteger(q.revision)||![q.dispatch.last?.x,q.dispatch.last?.y].every(Number.isFinite))return null;
+ const distance=Math.hypot(pose.x-q.dispatch.last.x,pose.y-q.dispatch.last.y);
+ const pulling=q.stage==='pulling',hauling=q.stage==='hauling',threshold=pulling?20:hauling?200:400,limit=pulling?60:hauling?480:1200;
+ const blocked=distance>limit||failedRevision===q.revision&&distance>8;
+ const turn=!pulling&&Number.isFinite(pose.angle)&&Number.isFinite(q.dispatch.last.angle)&&Math.abs(Math.atan2(Math.sin(pose.angle-q.dispatch.last.angle),Math.cos(pose.angle-q.dispatch.last.angle)))>.12;
+ return {q,distance,speedCap:pulling?45:hauling?150:Infinity,blocked,clearFailure:failedRevision===q.revision&&distance<=8,
+  ...((distance>=threshold||turn&&distance>=20)&&distance<=limit&&!blocked?{op:q.stage==='pulling'?'pullRescue':q.stage==='hauling'?'haulCheckpoint':'rescueCheckpoint'}:{})}
+}
