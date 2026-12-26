@@ -70,7 +70,7 @@
   "uiSha": "516b5469880b6277d9fad009892f7d107794d3c71723a77b3b9617c6f643cb4a",
   "allOtherModulesPreserved": true,
   "serverMainRouteUnchanged": true,
-  "status": "candidate-only: authentic production failure + source diagnostic; isolated delayed RPC/native/browser execution pending environment reconnect",
+  "status": "isolated candidate verification passed; pending serial official activation and actual browser",
   "actualProductionReadOnly": {
     "existingReceipts": 4,
     "authorizedStart": 1,
@@ -84,5 +84,52 @@
     "actualWorldMs": 1804702365263,
     "worldVersion": 3591,
     "actualError": "no-legal-scene-initialization"
+  },
+  "oldDelayReproduction": {
+    "oldR549Reproduced": true,
+    "delayMs": 8744,
+    "error": "no-legal-scene-initialization",
+    "actualMap": true,
+    "currentWorldMs": 1804702365263,
+    "targetWrites": 0
+  },
+  "nativeRegression": {
+    "exactIndependentCompiledRuntimeSignedHTTP": true,
+    "delayedPrivateRpcMs": 8500,
+    "revalidatedAfterRemoteProof": true,
+    "concurrentWorldChangeRejectedBeforeWrite": true,
+    "crossDayFixedTarget": true,
+    "staleReadOnlyPreview": true,
+    "actualCandidateSceneOwner": true,
+    "actualCanonicalTopology": "f3c364affe311c1538877bf535ebcf00024441d9aaa3470f010ad5ddb924e321",
+    "actualMap": true,
+    "actualC38Catalog": true,
+    "actual600kPlan": true,
+    "approvedTargetOrdinal": 18447435,
+    "authDenied": true,
+    "coordsDenied": true,
+    "nearDistanceVerified": true,
+    "stationaryRenewalAfterExpiredReceipt": true,
+    "actualWalkRequired": true,
+    "worldProcessingRecovery": true,
+    "firstReceipt": 1,
+    "alias": 1,
+    "materialized": 1,
+    "lifeStateEvent": 1,
+    "differentRequestDenied": true,
+    "sameRequestRecovered": true,
+    "productionWrites": 0
+  },
+  "browserRegression": {
+    "realChromium": 2,
+    "actualNativeHTTP": true,
+    "failedHoldNoFollowingAction": true,
+    "sameRequestRetry": true,
+    "placeAndGreetImmediatelyAfterHold": true,
+    "noGETBetween": true,
+    "actualNonzeroSteps": true,
+    "coordinatesNeverSubmitted": true,
+    "failedPlaceAuthoritativeRefresh": true,
+    "productionWrites": 0
   }
 }
