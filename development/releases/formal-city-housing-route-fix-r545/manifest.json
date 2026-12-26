@@ -1,0 +1,222 @@
+{
+  "format": "xile-single-existing-worker-module-replacement-v1",
+  "parentGit": "ada95b97ec48490895a1fabd88d388e90c00ea05",
+  "parentMain": "e9cb720ac528834a80241a6e9a7d4b3f991fac4f0a304b6312d6e114a1b4fd04",
+  "candidateMain": "e9cb720ac528834a80241a6e9a7d4b3f991fac4f0a304b6312d6e114a1b4fd04",
+  "oldModule": {
+    "name": "formal-household-economy.mjs",
+    "sha256": "8c0b4d9458e6f6d9b981b59e98c27353785b9e848378c7ec2c6b9af2a22f09c1"
+  },
+  "candidateModule": {
+    "name": "formal-household-economy.mjs",
+    "source": "development/society/world63-formal-household-economy.mjs",
+    "sha256": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+    "gitBlob": "8a60c5d3bd542823759f66c93281301e4338a051"
+  },
+  "modulesBefore": [
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "8c0b4d9458e6f6d9b981b59e98c27353785b9e848378c7ec2c6b9af2a22f09c1"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha256": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "e9cb720ac528834a80241a6e9a7d4b3f991fac4f0a304b6312d6e114a1b4fd04"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    }
+  ],
+  "modulesAfter": [
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha256": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "258d829306cc719be027bcbe623533357d645419b546ee99cd45ded8d9fed3d7"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "e9cb720ac528834a80241a6e9a7d4b3f991fac4f0a304b6312d6e114a1b4fd04"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    }
+  ],
+  "bindings": 57,
+  "assets": 197,
+  "untouchedStaticAssets": 197,
+  "unchangedModuleCount": 14,
+  "routeChanges": 0,
+  "productionDataChanges": 0,
+  "rootCause": {
+    "officialR544Browser": "old household profile loaded, choose city reports unavailable even after normal refresh",
+    "actualFormalD1QA2": "verified same dedicated QA role, no UID/CID exported; exact immutable city query version3591 tick125323 listed30 activeRent1 title0 independentBirthReserve0 providerClosed0 offerable29, planning match1, query succeeded ~414ms; no writes",
+    "actualRouteLedger": "six exact household routes on official main and QA2 domain (base, page, panel.js), no trailing wildcard or query",
+    "officialDocumentation": "https://developers.cloudflare.com/workers/configuration/routing/routes/",
+    "confirmedRule": "Worker route matching includes query string; exact non-wildcard URL does not match query-bearing requests",
+    "fix": "same exact protected GET, no query, X-Xile-Housing-View: supply-v1 + X-Xile-Housing-City: canonical decimal 0..62; no mixed query/header; existing own no headers unchanged; legacy query accepted internally only if valid and reaches Worker; no extension of routes/permissions",
+    "headers": "private,no-store; Vary Cookie,X-Xile-Housing-View,X-Xile-Housing-City; existing page connect-src 'self' tested"
+  },
+  "nativeRegressions": {
+    "passed": 8,
+    "failed": 0,
+    "existingHousehold": 3,
+    "newHousing": 5
+  },
+  "actualSignedHTTP": {
+    "main": "e9cb720ac528834a80241a6e9a7d4b3f991fac4f0a304b6312d6e114a1b4fd04",
+    "module": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+    "modules": 15,
+    "actualSignedCityHTTP": [
+      {
+        "city": 0,
+        "status": 200,
+        "offers": 27
+      },
+      {
+        "city": 1,
+        "status": 200,
+        "offers": 0
+      },
+      {
+        "city": 62,
+        "status": 200,
+        "offers": 30
+      }
+    ],
+    "oldHousehold": 200,
+    "page": 200,
+    "panel": 200,
+    "negativeCases": 10,
+    "legacyQueryInternal": 200,
+    "queryFreeHeader": true,
+    "sameOriginConnectCSP": true,
+    "sessionReads": 13,
+    "nativeSqlite": true,
+    "fixtureUnchanged": true,
+    "formalWrites": 0
+  },
+  "actualChromium": {
+    "version": "141.0.7390.0",
+    "transport": "real local loopback TLS HTTPS; no browser interception or network mocking; exact route ledger model",
+    "viewports": [
+      [
+        1280,
+        800
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        568
+      ]
+    ],
+    "normalHeaderCalls": 12,
+    "oldSelfCalls": 3,
+    "legacyRouteMiss": 3,
+    "sessionRevocationClearsCityAndShowsHTTP404": true,
+    "fixtureUnchanged": true,
+    "formalWrites": 0,
+    "noInterception": true,
+    "isolated": true
+  },
+  "officialBrowserAcceptance": "pending root on same dedicated QA account after narrow release; no formal data touched during candidate validation",
+  "releaseScope": "read-only same existing signed routes and module; no new routes, bindings, data, authority or map changes"
+}

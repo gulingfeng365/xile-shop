@@ -46,3 +46,20 @@ test('GET exact city query only and authenticated life, existing household view 
  const script=await fetcher(f.request(api+'/panel.js'),f.env,auth);assert.equal(script.status,200);const code=await script.text();assert.doesNotThrow(()=>new vm.Script(code));assert.match(code,/住房供给城市/);
  assert.equal(f.changes(),before);
 });
+test('query-free exact-route city headers, strict legacy query compatibility and ambiguous-input rejection',async t=>{
+ const f=fixture();t.after(()=>f.db.close());const before=f.changes(),auth=()=> 'self';
+ const heads=(city,view='supply-v1')=>({'X-Xile-Housing-View':view,'X-Xile-Housing-City':String(city)});
+ for(const [city,offer] of [[0,27],[1,0],[62,30]]){
+  const r=await fetcher(f.request(api,{headers:heads(city)}),f.env,auth);assert.equal(r.status,200);assert.match(r.headers.get('Vary'),/X-Xile-Housing-City/i);const p=await r.json();assert.equal(p.city.city,city);assert.equal(p.stock.offerableToEligibleUnhousedRole,offer);
+ }
+ const legacy=await fetcher(f.request(query(0)),f.env,auth);assert.equal(legacy.status,200);assert.equal((await legacy.json()).stock.offerableToEligibleUnhousedRole,27);
+ const self=await fetcher(f.request(),f.env,auth);assert.equal(self.status,200);assert.equal((await self.json()).own.deposit,76);
+ for(const [path,headers] of [[api,heads(63)],[api,heads(-1)],[api,heads('01')],[api,heads('0,1')],[api,heads(0,'other')],[api,{'X-Xile-Housing-City':'0'}],[api,{'X-Xile-Housing-View':'supply-v1'}],[query(0),heads(0)],[query(1),heads(0)],[api+'?actor=peer',heads(0)],[api+'/page',heads(0)],[api+'/panel.js',heads(0)]]){
+  assert.equal((await fetcher(f.request(path,{headers}),f.env,auth)).status,404,JSON.stringify([path,headers]));
+ }
+ assert.equal((await fetcher(f.request(api,{headers:heads(0),method:'POST'}),f.env,auth)).status,405);
+ assert.equal((await fetcher(f.request(api,{headers:heads(0)}),f.env,()=>null)).status,404);
+ assert.equal((await fetcher(f.request(api,{headers:{...heads(0),origin:'https://foreign.invalid'}}),f.env,auth)).status,404);
+ let calls=0;assert.equal((await fetcher(f.request(api,{headers:heads(0)}),f.env,()=>++calls===1?'self':'peer1')).status,404);
+ assert.equal(f.changes(),before);
+});
