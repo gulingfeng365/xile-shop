@@ -124,6 +124,15 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
      at=await query(`SELECT p.room,p.x,p.y,p.vehicle,p.seen,json_extract(o.detail,'$.style') AS style,json_extract(o.detail,'$.angle') AS angle,json_extract(o.detail,'$.registeredMotion') AS motion FROM society_presence p LEFT JOIN society_outfits o ON o.actor=p.actor WHERE p.actor=? AND p.seen>?`,user,Date.now()-5000).first();
      if(!at&&command.op==='footStep')at={};
      if(at){at.registeredMotion=JSON.parse(at.motion||'null');delete at.motion;at.serverNow=Date.now();
+      if(command.op==='startArrivalFoot'){
+       const {readParkingRailArrival}=await import('./world63-parking-arrival-anchor.mjs');
+       const arrival=await readParkingRailArrival(env,user,{person:s.people[user],now,worldVersion:row.version});
+       if(arrival){at.arrivalAuthority=arrival.proof;at.parkingMap=arrival.map;at.parkingContext=arrival.proof;at.serverNow=Date.now()}
+      }else if(['footStep','park'].includes(command.op)||(['preparePickup','depart'].includes(command.op)&&s.people[user]?.caravan?.vehicleParking?.footHead)){
+       const {readParkingCurrentMap}=await import('./world63-parking-arrival-anchor.mjs');
+       const q=await readParkingCurrentMap(env,user,s.people[user],row.version);
+       if(q){at.parkingMap=q.map;at.parkingContext=q;at.serverNow=Date.now()}
+      }
       if(['preparePickup','depart'].includes(command.op)&&!(s.people[user]?.caravan?.vehicleParking?.footHead&&s.people[user]?.caravan?.vehicleParking?.status==='parked')){
        const {readParkingFootProof,parkingHeadFence}=await import('./world63-parking-foot-proof.mjs');
        at.footAuthority=await readParkingFootProof(env,user,{resume:command.op==='depart'});at.serverNow=Date.now();

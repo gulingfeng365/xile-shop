@@ -431,7 +431,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  else if(incidentActions.includes(a.type))[delta,message]=handleIncident(s,id,p,a,check,log,undefined,lifeRule,runningClock);
  else if(tramActions.includes(a.type))[delta,message]=tramAction(s,p,a,check,log);
  else if(a.type==='vehicleWater'){check(formalWorld63,'正式车辆涉水仅对现有正式世界开放');message=['claimRescue','rescueCheckpoint','arriveRescue','releaseRescue','hookRescue','pullRescue','beginHaul','haulCheckpoint','unloadDepot'].includes(a.op)?vehicleRescueAction(s,id,p,a,spot,check):waterIncidentAction(s,p,a,spot,check)}
- else if(a.type==='vehicleParking'){check(formalWorld63,'正式车辆停车仅对现有正式世界开放');message=vehicleParkingAction(s,id,p,a,spot,peers,check)}
+ else if(a.type==='vehicleParking'){check(formalWorld63,'正式车辆停车仅对现有正式世界开放');message=vehicleParkingAction(s,id,p,a,spot,peers,check,spot?.parkingMap)}
  else if(fleetActions.includes(a.type))[delta,message]=fleetAct(s,p,a,check,log,issueVehicleInstances,spot);
  else if(serviceActions.includes(a.type))message=perform(s,p,id,a,check,log);
  else if(civilActions.includes(a.type))message=respondToWeather(s,p,a,check,log);
@@ -780,7 +780,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
 }
 function playerView(person,worldMs){
  const {formalSanitationClaim,formalSanitationReceipts,formalClinicReceipts,leasedHomeBuild,privatePaidShifts,serverDrive,vitals,wornArmor,swimming,lakeExposure,sceneHazard,verifiedNeighborRelationships:privateRelationships,incomingGift,outgoingGift,loanOfferIn,loanOfferOut,loanEscrow,loanCustody,cultureDrafts,cultureDraftSequence,cultureSaved,farmTrial,policeCall,municipalCases,offer,...visible}=person;
- if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;const parking=car.vehicleParking;if(parking){const {pickup,lastPickupProof,footHead,...status}=parking;car.vehicleParking={...status,...(pickup?{pickup:{id:pickup.id,expiresAtReal:pickup.expiresAtReal}}:{}),...(footHead?{footHead:{position:footHead.position,seq:footHead.seq}}:{})}}visible.caravan={...car,...(car.waterIncident?{waterIncident:publicVehicleIncident(car.waterIncident,worldMs)}:{})}}
+ if(visible.caravan){const {vehicleInstanceId,...car}=visible.caravan;const parking=car.vehicleParking;if(parking){const {pickup,lastPickupProof,footHead,arrivalUsed,...status}=parking;car.vehicleParking={...status,...(pickup?{pickup:{id:pickup.id,expiresAtReal:pickup.expiresAtReal}}:{}),...(footHead?{footHead:{position:footHead.position,seq:footHead.seq}}:{})}}visible.caravan={...car,...(car.waterIncident?{waterIncident:publicVehicleIncident(car.waterIncident,worldMs)}:{})}}
  if(visible.work?.policeDispatch){const {policeDispatch,...work}=visible.work;visible.work=work}
  if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);
  if(Array.isArray(formalSanitationReceipts))visible.formalSanitationReceipts=ownFormalSanitation(person);

@@ -100,12 +100,12 @@ function parkingFootSegment(world,from,to){
  for(let i=1;i<n;i++)if(!parkingFootLegal(world,[Math.round(from[0]+(to[0]-from[0])*i/n),Math.round(from[1]+(to[1]-from[1])*i/n)]))return false;
  return true
 }
-function ownParkingFootProof(car,id,identity){
- const h=parkingFootHead(car,identity);if(!h)return null;
- return {source:'server-owned-parking-foot',uid:id,actorCid:identity.cid,actorGeneration:identity.generation,position:h.position.slice(),room:'street',epochId:'parking-title',epochAt:car.purchased,topologyHash:'parking-local',receiptRevision:h.seq,receiptId:h.receiptId}
+function ownParkingFootProof(car,id,identity,spot){
+ const h=parkingFootHead(car,identity),q=spot?.parkingContext;if(!h||!q||h.epochId!==q.epochId||h.epochAt!==q.epochAt||h.topologyHash!==q.topologyHash)return null;
+ return {source:'server-owned-parking-foot',uid:id,actorCid:identity.cid,actorGeneration:identity.generation,position:h.position.slice(),room:'street',epochId:h.epochId,epochAt:h.epochAt,topologyHash:h.topologyHash,receiptRevision:h.seq,receiptId:h.receiptId}
 }
 function footAtDoor(world,car,id,identity,anchor,spot,preview=false){
- const local=ownParkingFootProof(car,id,identity),q=local??spot?.footAuthority,dim=models[style(car)];
+ const local=ownParkingFootProof(car,id,identity,spot),q=local??spot?.footAuthority,dim=models[style(car)];
  if(!q||!local&&q.source!==(preview?'server-owned-motion-preview':'server-owned-motion-receipt')||q.uid!==id||q.actorCid!==identity.cid||q.actorGeneration!==identity.generation||q.room!=='street'||!natural(q.receiptRevision)||typeof q.receiptId!=='string'||!q.receiptId||!local&&!/^[a-f0-9]{64}$/.test(q.topologyHash)||!Array.isArray(q.position)||q.position.length!==2||!q.position.every(Number.isSafeInteger)||!dim||!anchor)return null;
  const [x,y]=q.position;
  if(!vehicleDoor({x:anchor.x,y:anchor.y,heading:anchor.angle},x,y,{halfWidth:dim[1],walkable:(u,v)=>!blocker('street',u,v,world,true),clear:(u,v,a)=>clearDriveHull(world,dim,u,v,a)}))return null;
@@ -143,12 +143,23 @@ function footprintOverlap(a,m,b,n){
 }
 export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  const car=p.caravan,model=fleet[car?.model],identity={cid:p.cid,generation:p.generation??1};
- check(a&&Object.keys(a).every(k=>['type','op','request','scope','plate','purchased','pickupId','direction','expectedSeq'].includes(k))&&['preparePickup','depart','park','footStep'].includes(a.op),'停车命令必须使用真实车辆位置');
+ check(a&&Object.keys(a).every(k=>['type','op','request','scope','plate','purchased','pickupId','direction','expectedSeq'].includes(k))&&['preparePickup','depart','park','footStep','startArrivalFoot'].includes(a.op),'停车命令必须使用真实车辆位置');
  check(eligible(car,s.now)&&model&&car.plate===a.plate&&car.purchased===a.purchased&&permitted(car.model,p,s.firms[p.firm])&&!p.ride&&!p.highwayJourney&&!p.railJourney&&!p.metro2Journey&&!p.tram,'当前登记车或驾驶资格已变更');
  const point=pose(spot),prior=record(car),motion=previousMotion(car,identity,spot?.registeredMotion);
+ if(a.op==='startArrivalFoot'){
+  const q=spot?.arrivalAuthority;
+  check(q&&q.source==='server-committed-rail-arrival'&&q.uid===id&&q.actorCid===identity.cid&&q.actorGeneration===identity.generation&&q.city===car.city&&natural(spot.serverNow)&&spot.room===q.room&&!spot.vehicle&&Math.hypot(spot.x-420,spot.y-499)<=24,'请在真实到站后走到站厅出口，方可建立正式停车步行起点');
+  check(!prior||prior.status==='parked'&&!prior.footHead&&!prior.pickup,'已有正式停车步行或车辆正在驾驶，不改变其位置');
+  check(prior?.arrivalUsed!==q.arrivalId&&parkingFootLegal(world,q.position),'该到站记录已使用或出口暂不可通行');
+  const anchor=actualAnchor(world,car);
+  check(anchor&&dryHull(world,car,anchor)&&doorAt(world,car,anchor),'车辆原正式停车位尚未核验');
+  const base=prior??{status:'parked',pose:anchor,at:s.now,revision:1};
+  car.vehicleParking={...base,arrivalUsed:q.arrivalId,footHead:{title:JSON.stringify(titleIdentity(car,identity)),parkingRevision:base.revision,position:q.position.slice(),seq:0,realMs:spot.serverNow,receiptId:a.request,epochId:q.epochId,epochAt:q.epochAt,topologyHash:q.topologyHash}};
+  return '正式到站记录已经核验；从实际站厅出口开始停车步行'
+ }
  if(a.op==='footStep'){
   const h=parkingFootHead(car,identity),direction={'north':[0,-1],'south':[0,1],'west':[-1,0],'east':[1,0],'hold':[0,0]}[a.direction];
-  check(h&&direction&&a.expectedSeq===h.seq&&!a.pickupId&&natural(spot?.serverNow)&&spot.serverNow>h.realMs,'实际停车步行位置或序号待核验');
+  check(h&&spot?.parkingContext&&h.epochId===spot.parkingContext.epochId&&h.epochAt===spot.parkingContext.epochAt&&h.topologyHash===spot.parkingContext.topologyHash&&direction&&a.expectedSeq===h.seq&&!a.pickupId&&natural(spot?.serverNow)&&spot.serverNow>h.realMs,'实际停车步行位置或序号待核验');
   const elapsed=spot.serverNow-h.realMs,hold=a.direction==='hold';
   check(hold||elapsed>=100&&elapsed<=2000,'请先在原正式步行点停稳同步');
   const speed=footGait({formal:true,outside:true}).walking,d=hold?0:Math.floor(speed*elapsed/1000),to=[h.position[0]+direction[0]*d,h.position[1]+direction[1]*d];
@@ -196,8 +207,8 @@ export function vehicleParkingAction(s,id,p,a,spot,peers,check,world=realMap()){
  check(parking,'请停入标线车位或正式提车场，通过真实车门及固定障碍核验');
  vacant();
  const exit=doorAt(world,car,point);
- check(exit&&parkingFootLegal(world,[Math.round(exit.x),Math.round(exit.y)])&&natural(spot.serverNow),'实际停车点没有可核的合法步行侧门');
+ check(exit&&spot?.parkingContext&&parkingFootLegal(world,[Math.round(exit.x),Math.round(exit.y)])&&natural(spot.serverNow),'实际停车点没有可核的合法步行侧门');
  const revision=prior.revision+1;
- car.vehicleParking={status:'parked',pose:point,kind:parking.kind,key:parking.key,at:s.now,revision,...(prior.lastPickupProof?{lastPickupProof:prior.lastPickupProof}:{}),footHead:{title:JSON.stringify(titleIdentity(car,identity)),parkingRevision:revision,position:[Math.round(exit.x),Math.round(exit.y)],seq:0,realMs:spot.serverNow,receiptId:a.request}};
+ car.vehicleParking={status:'parked',pose:point,kind:parking.kind,key:parking.key,at:s.now,revision,...(prior.lastPickupProof?{lastPickupProof:prior.lastPickupProof}:{}),footHead:{title:JSON.stringify(titleIdentity(car,identity)),parkingRevision:revision,position:[Math.round(exit.x),Math.round(exit.y)],seq:0,realMs:spot.serverNow,receiptId:a.request,epochId:spot.parkingContext.epochId,epochAt:spot.parkingContext.epochAt,topologyHash:spot.parkingContext.topologyHash}};
  return '已保存实际登记车辆停车位置；刷新后仍从原车位提车'
 }
