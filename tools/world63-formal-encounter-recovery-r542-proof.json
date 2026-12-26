@@ -1,7 +1,7 @@
 {
   "base": "da4ec224e98ff2ef7458d5519e79926422885732fb84c5d32667def3a9c1677f",
-  "target": "0b4816702781ae6adfde2d3b3300f5d9094526d606a585995b7af12ff7109821",
-  "targetLength": 4327757,
+  "target": "d8745ff9b6dcbb4cba93ff135474d063b6ed04691842af52dfcfb331c8b6ef0e",
+  "targetLength": 4328156,
   "baseModules": {
     "pop-c38-formal-runtime.mjs": "3f74c14262f851a33b56b71908a2f3b8f1b4f0379139b4e92c43712ba36b06b8",
     "pop-formal-generated-runtime.mjs": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
@@ -29,7 +29,7 @@
     "pop-formal-motion-encounter-runtime.mjs": "542db17145218d3b256afaf53a180d06e5565ce933aec556a35e1bedc5bf50d2",
     "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
     "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
-    "worker.js": "0b4816702781ae6adfde2d3b3300f5d9094526d606a585995b7af12ff7109821",
+    "worker.js": "d8745ff9b6dcbb4cba93ff135474d063b6ed04691842af52dfcfb331c8b6ef0e",
     "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
     "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
     "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
@@ -69,7 +69,7 @@
       "offset": 2439924,
       "length": 275,
       "oldSha": "ab3dba413a0ce2dbb94a1eb8a6f28de1a2862795ff9f886be9419622332aae7a",
-      "newSha": "ef32d6dbc9bfd94f60694f79b194db8c427673525276511fed7005473546fef2"
+      "newSha": "81aae32711ceda34db518feb04e8611faf24cac4a3cfafad9c734fc2c53be141"
     }
   ],
   "uiSha": "b0a7548e0d6f1fce35efa75e38b64a5786d58fd14dd5eb604ea07826601f200d",
@@ -83,5 +83,31 @@
     "approved503Visible": true,
     "noPost": true,
     "explicitRecovery": true
+  },
+  "failedStagedCorrection": {
+    "oldStage": "0b4816702781ae6adfde2d3b3300f5d9094526d606a585995b7af12ff7109821",
+    "newTarget": "d8745ff9b6dcbb4cba93ff135474d063b6ed04691842af52dfcfb331c8b6ef0e",
+    "offset": 2439924,
+    "oldLength": 975,
+    "newLength": 1374,
+    "oldSha": "ef32d6dbc9bfd94f60694f79b194db8c427673525276511fed7005473546fef2",
+    "newSha": "81aae32711ceda34db518feb04e8611faf24cac4a3cfafad9c734fc2c53be141",
+    "originalBaselineDispatchHash": "ab3dba413a0ce2dbb94a1eb8a6f28de1a2862795ff9f886be9419622332aae7a",
+    "originalBaselineLength": 275
+  },
+  "signedDispatchRegression": {
+    "exactCompiledDispatch": true,
+    "exactA2CookieDigest": true,
+    "nativeSQLite": true,
+    "ordinary403BeforeImport": true,
+    "unauth401": true,
+    "disabled404": true,
+    "malformed404": true,
+    "header400": true,
+    "approvedFactory503": true,
+    "authFailure503": true,
+    "approvedRecovery200": true,
+    "noProductionWrite": true,
+    "fullRuntimeUnchangedAndPreviouslyPassedR540": true
   }
 }
