@@ -93,7 +93,7 @@ export function workplaceSpace(map, plotId, floor=1) {
   const academic = type === 'school' || type === 'academy';
   // Intersect actual floors with the stairs implemented by enterFloor.
   // In particular, a high facade alone doesn't add a fourth work floor.
-  const top = academic ? 3 : Math.min(lot.levels ?? 1, lot.sector != null && lot.h >= 140 ? 3 : 2);
+  const top = academic ? 3 : Math.min(lot.levels ?? (type === 'fire' ? 2 : 1), lot.sector != null && lot.h >= 140 ? 3 : 2);
   if (lot.closed || lot.site || !Number.isSafeInteger(top) || floor > top) return null;
   const access = type === 'development' && workplaceDoorApproach(map,plotId);
   const entrance = type !== 'development' ? streetEntry(map,r) : access &&
