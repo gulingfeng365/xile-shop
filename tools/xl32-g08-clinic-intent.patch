@@ -1,0 +1,18 @@
+diff --git a/development/society/model.mjs b/development/society/model.mjs
+--- a/development/society/model.mjs
++++ b/development/society/model.mjs
+@@ -37,4 +37,5 @@
+ import {attendance,finishShift,atWork} from './attendance.mjs';
+ import {performFormalClinicCare,viewFormalClinicReceipts} from './world63-formal-clinic.mjs';
++import {formalClinicIntent} from './world63-health-service-intent.mjs';
+ import {noteFormalHospitalUse,operateFormalSanitation,viewFormalSanitation,ownFormalSanitation} from './world63-formal-sanitation.mjs';
+ import {reunionAgenda,activeRoutines,advanceOutings,outingAction} from './outings.mjs';
+@@ -474,5 +475,7 @@
+   const studying=a.type==='study';
+   if(!studying&&formalWorld63===true){
+-   if(["clean-start","clean-finish","clean-cancel"].includes(a.op)){const clean=operateFormalSanitation(s,id,a.firm,a.op,a.request,{spot,atHospital:atWork});check(clean.ok,({"hospital-presence-required":"请先实际进入该医院。","identity-unavailable":"当前角色身份尚未核验。","no-real-cleaning-need":"医院当前没有真实使用产生的清洁需求。","work-claimed":"已有其他人领取。","work-not-complete":"请在同一医院区域实际整理两游戏分钟，并移动至另一处。","energy-insufficient":"体力不足。"})[clean.reason]||"当前无法执行义务清洁。");delta=clean.delta;message=clean.message;break;}
++   const intent=formalClinicIntent(a);
++   check(intent,'医院操作不匹配。请核对所选服务，导诊和转诊不能代替护理确认。');
++   if(intent==='sanitation'){const clean=operateFormalSanitation(s,id,a.firm,a.op,a.request,{spot,atHospital:atWork});check(clean.ok,({"hospital-presence-required":"请先实际进入该医院。","identity-unavailable":"当前角色身份尚未核验。","no-real-cleaning-need":"医院当前没有真实使用产生的清洁需求。","work-claimed":"已有其他人领取。","work-not-complete":"请在同一医院区域实际整理两游戏分钟，并移动至另一处。","energy-insufficient":"体力不足。"})[clean.reason]||"当前无法执行义务清洁。");delta=clean.delta;message=clean.message;break;}
+    const care=performFormalClinicCare(s,id,a.firm,a.request,{recover,serverSpot:spot,atHospital:atWork});
+    check(care.ok,({'hospital-presence-required':'请先实际到达医院并进入医疗建筑。','formal-identity-unavailable':'当前角色身份尚未核验。','hospital-unavailable':'医院未营业。','invalid-state-or-stock':'医院库存不足或角色状态异常。','care-not-needed':'当前无需护理。','request-conflict':'请求编号已被使用。'})[care.reason]||'护理暂不可用。');
