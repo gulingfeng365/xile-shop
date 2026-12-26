@@ -1,4 +1,4 @@
-import {beds,cropInfo,farmDesk,farmTime} from '../../site/city2d-farm-crops.js';
+import {beds,cropInfo,farmSeedSource,farmDesk,farmTime} from '../../site/city2d-farm-crops.js';
 
 const count=n=>Number.isSafeInteger(n)&&n>=0;
 const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -49,13 +49,15 @@ export function farmTrade(s,p,a,spot,check){
     basket[item]=held-1;
    }else{
     check(a.source==='farm'&&a.price===c.cost&&count(f.cash+c.cost),'种苗报价已变');
-    // As at the produce booth, one wholesale unit opens into five portions.
-    const loose=f.farmSeeds??0;
-    check(count(loose)&&loose<5,'散装种苗待核对');
-    check(stored>0||loose>0||count(f.stock)&&f.stock>0,'农场缺少种苗，可改用菜篮留种');
-    if(stored){stock[item]=stored-1;f.farmProduce=stock}
-    else if(loose)f.farmSeeds=loose-1;
-    else {f.stock--;f.farmSeeds=4}
+    const supply=farmSeedSource(f,item);
+    check(supply,'农场缺少种苗，可改用菜篮留种');
+    if(supply.kind==='same')stock[item]--;
+    else if(supply.kind==='loose')f.farmSeeds--;
+    else{
+     if(supply.kind==='reserve')stock[supply.item]-=5;
+     else f.stock--;
+     f.farmSeeds=4;
+    }
     delta=-c.cost;f.cash+=c.cost;
    }
    plots[slot]={city,item,startedAt:s.now,readyAt,batch:revision+1};

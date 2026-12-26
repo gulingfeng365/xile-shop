@@ -1,4 +1,4 @@
-import {crops,beds,cropInfo,farmTime} from './city2d-farm-crops.js';
+import {crops,beds,cropInfo,farmTime,farmSeedSource} from './city2d-farm-crops.js';
 import {towns,address} from './city2d-jobs.js';
 
 // Draw directly from the same confirmed lot used by the harvest button.
@@ -129,19 +129,32 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
   if(rate>0)setTimeout(update,Math.max(1500,Math.ceil((next-worldMs)/rate)+200));
  }
  if(!open)el(box,'p','农场暂停交易，成熟的作物仍可收获。');
+ const bankReason=!data.account?'请先在游戏银行开通虚拟卡':data.account.frozen?'游戏银行账户已冻结':'';
+ if(bankReason)el(box,'p',bankReason+'。购种和出售需要可用的银行账户。');
  if(free.length){
   el(box,'p','空田 '+free.length+' / '+beds+' · 本次种在田块 '+(free[0]+1));
   const select=el(el(box,'label','选择作物 '),'select','');
-  for(const c of crops)el(select,'option',c.name+' · '+c.minutes+' 分钟').value=c.name;
+  select.style.maxWidth='100%';
+  for(const c of crops){
+   const hint=!open?'暂停交易':farmSeedSource(farm,c.name)?c.cost+' 币':basket[c.name]>0?'仅可留种':'缺种';
+   el(select,'option',c.name+' · '+c.minutes+' 分钟 · '+hint).value=c.name;
+  }
   const saved=lastChoice.get(dialog);
   if(saved&&saved.scope===scope&&saved.city===city)select.value=saved.item;
   const info=el(box,'p',''),buttons=el(box,'div','');
+  info.setAttribute('aria-live','polite');
   const choose=()=>{
    if(busy)return;
    const c=cropInfo(select.value),held=basket[c.name]??0;
    lastChoice.set(dialog,{scope,city,item:c.name});
-   const noSeed=!(farm?.farmProduce?.[c.name]>0||farm?.farmSeeds>0||farm?.stock>0);
-   info.textContent='预计收获 '+c.yieldUnits+' 份 · 收购单价 '+c.bid+' 联邦币 · 菜篮 '+held+' 份'+(noSeed?' · 农场缺种，可用菜篮留种':'');
+   const supply=farmSeedSource(farm,c.name),noSeed=!supply;
+   info.textContent='预计收获 '+c.yieldUnits+' 份 · 收购单价 '+c.bid+' 联邦币 · 菜篮 '+held+' 份';
+   if(open){
+    if(noSeed)info.textContent+=held>0?' · 农场缺种，可用菜篮留种':' · 农场缺种，请换作物或到摊位购买同种食材留种';
+    else if(supply.kind==='reserve')info.textContent+=' · 使用整箱回购库存补种，价格不变';
+    if(!bankReason&&!noSeed&&data.account.deposit<c.cost)
+     info.textContent+=' · 银行存款还差 '+(c.cost-data.account.deposit)+' 联邦币';
+   }
    for(const old of buttons.children)controls.delete(old);
    buttons.replaceChildren();
    const common={op:'plant',item:c.name,slot:free[0]};
@@ -156,11 +169,15 @@ export function farmPanel({city,data,scope,button,card,el,dialog,travel,online,s
   const row=el(box,'div','');
   row.setAttribute('role','group');row.setAttribute('aria-label',c.name+'收购');
   el(row,'p',c.name+' × '+held+' · 收购价 '+c.bid+' 联邦币/份');
+  const limit=Math.min(held,20);
+  const affordable=Number.isSafeInteger(farm?.cash)&&farm.cash>=0?Math.min(limit,Math.floor(farm.cash/c.bid)):0;
+  if(open&&affordable<limit)el(row,'small',affordable?'农场现可收购 '+affordable+' 份':'农场收购资金不足，请稍后再试');
+  if(held>20)el(row,'small','每次最多出售 20 份');
   if(held>=3&&held<=21){
    const quantity=held-1;
-   action(row,'留种 1 份，卖出 '+quantity+' 份 · +'+c.bid*quantity+' 联邦币',{op:'deliver',item:c.name,quantity,expected:held,price:c.bid},!open||!data.account||data.account.frozen||farm.cash<c.bid*quantity);
+   action(row,'留种 1 份，卖出 '+quantity+' 份 · +'+c.bid*quantity+' 联邦币',{op:'deliver',item:c.name,quantity,expected:held,price:c.bid},!open||!!bankReason||quantity>affordable);
   }
-  for(const quantity of new Set([1,Math.min(20,held)]))
-   action(row,'出售 '+quantity+' 份 · +'+c.bid*quantity+' 联邦币',{op:'deliver',item:c.name,quantity,expected:held,price:c.bid},!open||!data.account||data.account.frozen||farm.cash<c.bid*quantity);
+  for(const quantity of new Set([1,...(affordable>1&&affordable!==held-1?[affordable]:[]),limit]))
+   action(row,'出售 '+quantity+' 份 · +'+c.bid*quantity+' 联邦币',{op:'deliver',item:c.name,quantity,expected:held,price:c.bid},!open||!!bankReason||quantity>affordable);
  }
 }
