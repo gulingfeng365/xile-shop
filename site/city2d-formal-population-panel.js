@@ -16,10 +16,12 @@ function validFormal(r){
  p.records===p.verifiedCivilIdentity+p.identityUnverified&&n.records===n.knownEconomicSlots+n.unverifiedEconomicSlots&&n.records===n.verifiedCivilIdentity+n.identityUnverified&&p.verifiedCivilIdentity===p.verifiedAppointments+p.noRecordedAppointment+p.assignmentUnverified&&
  n.activeEconomicSlots<=n.knownEconomicSlots&&r.formal.knownUniqueCivilIdentity===p.verifiedCivilIdentity+n.verifiedCivilIdentity&&r.formal.registeredTotal===null&&r.formal.nationalEmploymentTotal===null&&r.formal.actualDutyTotal===null;
 }
-const validIndex=r=>epoch(r)&&r.definition==='world63-pop-index-v1'&&r.readOnly===true&&r.identityBasis==='generated-frozen-baseline-not-registered-cid';
+const validAdmission=a=>a&&a.population===25000000&&a.firstBatchTarget===600000&&[a.generatedRangeAdmitted,a.verifiedLinkedOldAtApproval,a.generatedStateMaterialized,a.unlinkedLegacyIdentityRecords,a.rawUnlinkedNpcSourceRows,a.legacySourceRows,a.legacyMappedRecords,a.legacyCurrentVerified,a.legacyPermanentOrdinalLinks,a.outsideFirstBatchBaseline,a.formalStateEvents,a.formalStateMaterializedAll].every(nat)&&a.generatedRangeAdmitted+a.verifiedLinkedOldAtApproval===a.firstBatchTarget&&a.generatedStateMaterialized<=a.generatedRangeAdmitted&&a.legacyCurrentVerified<=a.legacyMappedRecords&&a.legacyPermanentOrdinalLinks<=a.legacySourceRows&&a.formalStateMaterializedAll>=a.generatedStateMaterialized&&a.formalStateMaterializedAll<=a.population&&a.outsideFirstBatchBaseline+a.firstBatchTarget===a.population&&a.addedPopulation===0&&a.actualDuty===null;
+const validIndex=r=>epoch(r)&&r.definition==='world63-pop-index-v1'&&r.readOnly===true&&(r.identityBasis==='generated-frozen-baseline-not-registered-cid'||r.identityBasis==='frozen-index-and-approved-generated-range'&&validAdmission(r.formalGeneratedAdmission));
+const admitted=q=>q?.formalRangeAdmitted===true&&typeof q.registeredCid==='string'&&/^npc-cid-[a-f0-9]{64}$/.test(q.registeredCid)&&q.registeredGeneration===1&&q.rangeRevision===1&&typeof q.materialized==='boolean'&&q.current&&typeof q.current==='object'&&(!q.materialized? q.current.occupation===null&&q.current.attendance===null&&q.current.household===null&&q.current.district===null : true);
 function validNumber(raw,n){
  const q=raw?.resident;
- return validIndex(raw)&&q?.ordinal===n&&q.definition==='world63-pop-index-v1'&&q.generatedBase===true&&q.registeredCid===null&&q.registeredGeneration===null&&q.materialized===false&&q.addedPopulation===0&&
+ return validIndex(raw)&&q?.ordinal===n&&q.definition==='world63-pop-index-v1'&&q.generatedBase===true&&(admitted(q)&&validAdmission(raw.formalGeneratedAdmission)||q.registeredCid===null&&q.registeredGeneration===null&&q.materialized===false&&q.formalRangeAdmitted!==true)&&q.addedPopulation===0&&
  q.populationReference==='world63-pop-index-v1:'+raw.epochId+':'+raw.epochAt+':'+String(n).padStart(8,'0')&&
  typeof q.baselineDistrict==='string'&&nat(q.baselineCity)&&q.baselineCity<63&&q.initialOccupation?.actualAssignment===false&&
  ['unclassified','model-employed'].includes(q.initialOccupation?.status)&&nat(q.household?.modelSize)&&q.household.modelSize>0&&nat(q.household.position)&&q.household.position<q.household.modelSize&&q.household.actualHome===null;
@@ -51,7 +53,13 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   !Array.isArray(r.index.districts)||r.index.districts.length!==296){add(doc,node,'p','全国稳定编号与总量暂不可核验。');return}
   add(doc,node,'h4','生成基础人口 · '+r.worldVersion+' 版');
   metrics(doc,node,[['生成基础总人口',r.index.population],['稳定个体编号容量',r.index.nationalOrdinalLast??r.index.population],['城市',r.index.cityCount],['地区',r.index.districtCount]]);
-  add(doc,node,'small','稳定编号为生成模型身份引用，不是实名 CID、账号、工资或房产登记；已存角色不得重复计入。');
+  add(doc,node,'small','2,500万冻结编号是所有模型人口的稳定引用；正式准入是独立层，不能与基础人口相加，也不等于资产、工资或实际到岗。');
+  if(validAdmission(r.formalGeneratedAdmission)){
+   const a=r.formalGeneratedAdmission;
+   add(doc,node,'h4','首批正式范围准入');
+   metrics(doc,node,[['首批已准入总身份',a.generatedRangeAdmitted+a.verifiedLinkedOldAtApproval],['生成身份已准入',a.generatedRangeAdmitted],['批准时已关联旧人',a.verifiedLinkedOldAtApproval],['现有NPC来源行',a.legacySourceRows],['旧人已登记映射',a.legacyMappedRecords],['旧人当前核证映射',a.legacyCurrentVerified],['旧人永久全国编号关联',a.legacyPermanentOrdinalLinks],['生成成员实际物化',a.generatedStateMaterialized],['全部成员权威状态物化',a.formalStateMaterializedAll],['正式状态事件记录',a.formalStateEvents],['其余基础人口',a.outsideFirstBatchBaseline],['全国实际在岗',a.actualDuty]]);
+   add(doc,node,'small','正式范围内每个生成NPC具有持续CID和第1代；未发生实际业务的人员无需逐行物化。正式状态事件数不等于人数或在岗数；原NPC来源待关联不重复加入。');
+  }else add(doc,node,'small','正式范围准入尚未启用或暂不可核验。');
   if(validAggregate(r.currentAggregate))metrics(doc,node,[['现行全国模型就业',r.currentAggregate.employed],['模型求职池',r.currentAggregate.seeking],['未分类',r.currentAggregate.unclassified],['模型岗位',r.currentAggregate.jobs]]);
   else add(doc,node,'p','现行模型就业变化暂不可核验；编号仍保留。');
   const old=district.value;district.replaceChildren();add(doc,district,'option','选择地区…').value='';
@@ -91,11 +99,20 @@ export function mountFormalPopulationPanel(host,{guard=()=>true,endpoint='/api/w
   try{
    const r=(await get('occupation-population-index',{resident:v}))?.populationIndex;if(!active()||stamp!==request)return;
    if(!validNumber(r,n)){lookup.textContent='人口编号暂不可核验。';return}
-   const p=r.resident;lookup.replaceChildren();add(doc,lookup,'h4','生成基础人口 · '+p.ordinal);
+   const p=r.resident;lookup.replaceChildren();add(doc,lookup,'h4',(admitted(p)?'正式准入生成NPC · ':'生成基础人口 · ')+p.ordinal);
    add(doc,lookup,'p','稳定身份引用：'+p.populationReference);add(doc,lookup,'p','基准地区：'+p.baselineDistrict);
    add(doc,lookup,'p','初始模型职业：'+(p.initialOccupation.roleTitle??'未分类'));
    add(doc,lookup,'p','模型家庭：'+p.household.modelSize+'人；本人位置 '+(p.household.position+1)+'。正式亲缘、实际住址和权属尚未核证。');
-   add(doc,lookup,'small','当前实际任职、居住、到岗与资产：未知。该模型身份未物化为正式 CID。');
+   if(admitted(p)){
+    add(doc,lookup,'p','正式 CID：'+p.registeredCid+' · 第'+p.registeredGeneration+'代');
+    add(doc,lookup,'p',p.materialized?'权威事件已物化，状态由实际事件更新。':'已准入，尚未发生需物化的实际业务；身份仍稳定。');
+    const c=p.current;
+    add(doc,lookup,'p','实际居住地区：'+(typeof c.district==='string'?c.district:'未知'));
+    add(doc,lookup,'p','实际家庭关联：'+(typeof c.household==='string'?c.household:'未知'));
+    add(doc,lookup,'p','实际岗位：'+(c.occupation&&typeof c.occupation.roleKey==='string'?'已核证岗位 '+c.occupation.roleKey:'未记录／未知'));
+    add(doc,lookup,'p','实际在岗：'+(c.attendance?.duty==='on-duty'?'最后核证事件：在岗':c.attendance?.duty==='off-duty'?'最后核证事件：离岗':'未知'));
+    add(doc,lookup,'small','实际年龄、资产和权属仅在对应权威事件有记录时确认；模型职业及家庭不是已发生事实。');
+   }else add(doc,lookup,'small','当前实际任职、居住、到岗与资产：未知。该模型编号尚未获得可核证正式 CID。');
   }catch{if(active()&&stamp===request)lookup.textContent='编号查询失败，请重试。';}
  };
  district.onchange=async()=>{
