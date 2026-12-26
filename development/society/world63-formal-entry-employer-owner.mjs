@@ -72,7 +72,7 @@ async function readHistory(env,p,c){
  const b=await readFormalC38Bridge(env);if(!b||b.manifest.epochId!==p.x.epochId||b.manifest.epochAt!==p.x.epochAt)return null;
  const v=await b.bridge.lookup({formalOrdinal:p.j.ordinal},identityBridgeAuthority),clock=await readClock(env),age=ageFromC38Birth(v?.sourceBirthMs,c.w.now);
  if(!v?.admitted||v.formalCid!==c.a.registeredCid||v.generation!==1||v.aliasOnly!==true||clock.paused!==false||clock.worldMs<c.w.now||clock.worldMs-c.w.now>300000||!N(age)||age<18||age>130)return null;
- return {age,manifestId:b.manifestId}
+ return {age,manifestId:b.manifestId,birthMs:v.sourceBirthMs}
 }
 function postShape(p,c){return {requestId:c.postId,employerUid:p.actor,ordinal:p.j.ordinal,rangeApprovalId:c.a.rangeApprovalId,roleKey:'base:0',baseRole:0,siteId:c.station.id,shiftStart:p.j.shiftStart,shiftEnd:p.j.shiftEnd,issuedAt:c.w.now,budgetPlan:{amount:c.job.pay,scopeHash:p.scopeHash,kind:'conditional-entry-earmark-no-wage-claim'},source:DOMAIN,demandProof:c.demandProof}}
 const postCommand=(p,c)=>({type:'works',op:'formal-post-generated',request:c.postId,firm:Number(p.j.firmKey),roleIndex:0,ordinal:p.j.ordinal,city:c.city,roleKey:'base:0',rangeApprovalId:c.a.rangeApprovalId,shiftStart:p.j.shiftStart,shiftEnd:p.j.shiftEnd,scopeHash:p.scopeHash,demandReceiptId:p.j.demandReceiptId,demandSource:c.demandProof.source,demandProof:c.demandProof,budgetMax:p.j.budgetMax});
@@ -117,6 +117,41 @@ async function issueEvent(env,p,c,m,kind,data,decisionId){
  ON CONFLICT(epoch_id,epoch_at,proof_id) DO NOTHING`).bind(d.epochId,d.epochAt,d.proofId,d.kind,d.ordinal,d.cid,d.generation,d.expectedRevision,d.worldVersion,d.payloadHash,d.authorityDomain,p.scopeHash,p.j.ordinal,m.registeredCid,c.postId,c.h.version,c.w.now,p.j.firmKey,c.frow.revision,c.job.pay).run()}catch{}
  return appendFormalPopEvent(db,ev,formalPopDurableAuthority)
 }
+// An already committed candidate is a durable business decision. Global
+// tick versions are execution fences, not the identity of that decision.
+async function selectedRow(db,p,c){
+ return get(db,"SELECT * FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND post_receipt=? AND outcome='candidate-selected'",p.x.epochId,p.x.epochAt,p.j.ordinal,c.postId)
+}
+async function resumeSelected(env,p,c,selected){
+ const db=env.XILE_DB,j=p.j;
+ // Revalidate complete current domain and actual owner signature before
+ // using the immutable prior choice. There is no call to post/claim/choose.
+ c=await context(env,p);
+ if(!c?.matching||(await permit(env,j.ordinal))?.scopeHash!==p.scopeHash)return fail('prior-selected-receipt-current-domain-mismatch');
+ const history=await readHistory(env,p,c);if(!history)return fail('signed-adult-birth-unavailable');
+ const m=await readFormalPopMember(db,{...p.x,ordinal:j.ordinal},formalPopDurableAuthority);
+ const decision=await get(db,'SELECT * FROM world63_formal_entry_actor_decisions WHERE scope_hash=? AND ordinal=?',p.scopeHash,j.ordinal);
+ const posted=await get(db,'SELECT command,delta,version,world_ms FROM society_receipts WHERE actor=? AND request_id=?',p.actor,c.postId);
+ const actual=await selectedRow(db,p,c);
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ if(!m||!decision||decision.cid!==m.registeredCid||decision.generation!==1||decision.epoch_id!==p.x.epochId||decision.epoch_at!==p.x.epochAt||decision.actor_receipt!==c.actorId||decision.post_receipt!==c.postId||decision.age!==history.age||decision.manifest_id!==history.manifestId||decision.wage_quote!==c.job.pay||m.current?.lifeState!=='active'||m.current.age!==history.age||m.registeredGeneration!==1||m.registeredCid!==c.a.registeredCid||!actual||!eq(actual,selected)||selected.cid!==m.registeredCid||selected.generation!==1||selected.member_revision!==m.overlayRevision||selected.admission_approval!==c.a.rangeApprovalId||selected.firm_key!==j.firmKey||selected.firm_revision!==c.frow.revision||selected.role_key!=='base:0'||selected.role_index!==0||selected.sector!==6||selected.city!==c.city||selected.employer_id!==c.employerId||selected.site_id!==c.station.id||selected.shift_start!==j.shiftStart||selected.shift_end!==j.shiftEnd||selected.wage_quote!==c.job.pay||selected.choice!=='apply'||selected.qualification_receipt!=='entry-qual:'+await hash([c.actorId])||selected.worksite_receipt!=='entry-site:'+await hash([c.actorId])||selected.budget_receipt!=='entry-budget:'+await hash([c.actorId])||!posted||posted.command!==JSON.stringify(postCommand(p,c))||posted.delta!==0||posted.world_ms!==c.matching.issuedAt||posted.version>c.frow.revision)return fail('prior-selected-receipt-current-domain-mismatch');
+ if(m.current.occupation!==null)return fail('already-employed');
+ // Perform the expensive signed history/site validation once. Immediately
+ // before the canonical event fence, re-read the exact relevant state in a
+ // single SQL snapshot; a mere version advance cannot invalidate a choice.
+ // A change to actual map/development, routines, unit, age or covered shift
+ // does invalidate it. No fabricated position, wage or duty.
+ const clock=await readClock(env),snap=await get(db,`SELECT w.version,w.body,f.revision firm_revision,f.body firm_body,n.body legacy_body FROM society_world w JOIN society_entities f ON f.kind='firms' AND f.entity_id=? JOIN society_entities n ON n.kind='npcs' AND n.entity_id=? WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2`,j.firmKey,String(Number(j.firmKey)*5)),w=parse(snap?.body),legacy=parse(snap?.legacy_body);
+ if(!w||!legacy||!N(snap.version)||snap.version<c.h.version||!N(w.now)||w.now<c.w.now||w.now>=j.shiftStart||j.shiftStart-w.now>86400000||clock.paused!==false||clock.worldMs<w.now||clock.worldMs-w.now>300000||ageFromC38Birth(history.birthMs,w.now)!==history.age||legacy.coverUntil>w.tick||!eq(w.works??{},c.w.works??{})||!eq(w.development??{},c.w.development??{})||!eq(w.routines??{},c.w.routines??{})||snap.firm_revision!==c.frow.revision||snap.firm_body!==c.frow.body||(await permit(env,j.ordinal))?.scopeHash!==p.scopeHash)return fail('prior-selected-receipt-current-domain-mismatch');
+ const live={...c,h:{version:snap.version,body:snap.body},w};
+ const rr=await issueEvent(env,p,live,m,'appointment',{employerId:c.employerId,sector:6,roleKey:'base:0',assignmentId:c.assignmentId},selected.request_id);
+ const actualMember=await readFormalPopMember(db,{...p.x,ordinal:j.ordinal},formalPopDurableAuthority);
+ if(rr.ok&&actualMember?.current?.occupation?.assignmentId===c.assignmentId)return {ok:true,appointmentConfirmed:true,receiptId:selected.request_id,ordinal:j.ordinal,attendanceConfirmed:false,positionChanged:false,authorizesPay:false,budgetPlan:c.job.pay};
+ // Do not automatically repeat an ambiguous event append. The immutable
+ // selected row remains recoverable through the originally authorized owner
+ // operation, with a fresh exact member and business fence.
+ return fail('appointment-recoverable-pending')
+}
 export async function runFormalEntryEmployer(env,ordinal,authority){
  if(authority!==formalEntryEmployerAuthority||!N(ordinal)||!env?.XILE_DB?.prepare)return fail('owner-authority-required');
  try{
@@ -125,6 +160,9 @@ export async function runFormalEntryEmployer(env,ordinal,authority){
  let history=await readHistory(env,p,c);if(!history)return fail('signed-adult-birth-unavailable');
  const existing=await readFormalPopMember(env.XILE_DB,{...p.x,ordinal},formalPopDurableAuthority);
  if(existing?.current?.occupation){return existing.current.occupation.assignmentId===c.assignmentId?{ok:true,replayed:true,appointmentConfirmed:true,attendanceConfirmed:false,authorizesPay:false,positionChanged:false}:fail('already-employed')}
+ const previouslySelected=await selectedRow(env.XILE_DB,p,c);
+ if(previouslySelected)return resumeSelected(env,p,c,previouslySelected);
+ if(await get(env.XILE_DB,"SELECT 1 FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND outcome='candidate-selected'",p.x.epochId,p.x.epochAt,ordinal))return fail('prior-selected-receipt-current-domain-mismatch');
  if((await permit(env,ordinal))?.scopeHash!==p.scopeHash)return fail('signed-cohort-approval-required');
  let posted=await post(env,p,c);
  if(!posted.ok&&posted.revalidate===true){
@@ -148,17 +186,9 @@ export async function runFormalEntryEmployer(env,ordinal,authority){
  // Earmark is conditional availability, not a payment or global cash lock.
  const fresh=async()=>{const z=await context(env,p);return !!z?.matching&&z.h.version===c.h.version&&z.frow.revision===c.frow.revision&&z.f.cash===c.f.cash&&(await permit(env,ordinal))?.scopeHash===p.scopeHash};
  const db=env.XILE_DB;
- // A previously selected receipt is immutable. Recover its exact authorized
- // outcome against the current owner proofs instead of submitting a second
- // choice when the global world version advanced before appointment.
- const priorSelected=await get(db,"SELECT * FROM world63_formal_job_choice_receipts WHERE epoch_id=? AND epoch_at=? AND ordinal=? AND post_receipt=? AND outcome='candidate-selected'",q.epochId,q.epochAt,ordinal,c.postId);
- let receiptId;
- if(priorSelected){
-  if(priorSelected.cid!==q.cid||priorSelected.generation!==1||priorSelected.member_revision!==m.overlayRevision||priorSelected.admission_approval!==c.a.rangeApprovalId||priorSelected.firm_key!==q.firmKey||priorSelected.role_key!=='base:0'||priorSelected.employer_id!==c.employerId||priorSelected.site_id!==c.station.id||priorSelected.shift_start!==p.j.shiftStart||priorSelected.shift_end!==p.j.shiftEnd||priorSelected.wage_quote!==c.job.pay||priorSelected.qualification_receipt!==ref.qualificationReceipt||priorSelected.worksite_receipt!==ref.worksiteReceipt||priorSelected.budget_receipt!==ref.budgetReceipt||!await fresh())return fail('prior-selected-receipt-current-domain-mismatch');
-  const old=await readFormalJobChoice(db,{...q,requestId:priorSelected.request_id},formalJobReadAuthority);
-  if(old?.decision!=='candidate-selected'||old.receiptId!==priorSelected.request_id)return fail('prior-selected-receipt-unverified');
-  receiptId=priorSelected.request_id;
- }else{
+ // A durable selection may appear while another invocation is active.
+ const priorSelected=await selectedRow(db,p,c);
+ if(priorSelected)return resumeSelected(env,p,c,priorSelected);
  const r=await runAutonomousNpcJobChoices(env.XILE_DB,[q],{
  readApplicantState:async()=>({...q,source:'formal-npc-applicant-state-owner',committed:true,receiptId:decision.actor_receipt,age:history.age,active:true,currentOccupation:null,available:true,seekingEmployment:true,minimumPay:c.job.pay,preferredSectors:[6]}),
  readCandidateProofReferences:async()=>({...q,...ref}),
@@ -166,11 +196,11 @@ export async function runFormalEntryEmployer(env,ordinal,authority){
  readVerifiedWorksite:async x=>await fresh()&&x.receiptId===ref.worksiteReceipt?{...scope,receiptId:ref.worksiteReceipt,source:'formal-worksite-shift-owner',actualSiteVerified:true,legacyWindowClear:true,slotReserved:true}:null,
  readVerifiedBudget:async x=>await fresh()&&x.receiptId===ref.budgetReceipt?{...scope,receiptId:ref.budgetReceipt,source:'formal-employer-budget-owner',available:c.f.cash,observedCash:c.f.cash,wageQuote:c.job.pay,reserved:true,reservationScope:'conditional-entry-earmark-only'}:null
  },autonomousNpcJobAuthority);
- const selected=r.outcomes?.[0];if(selected?.decision!=='candidate-selected'||!selected.selectionContract||!await fresh())return fail('candidate-not-currently-selected');
- const verified=await readFormalJobChoice(env.XILE_DB,{...q,requestId:selected.receiptId},formalJobReadAuthority);if(!verified?.currentlyRevalidated||verified.selectionContract?.postReceipt!==c.postId)return fail('selected-receipt-unverified');receiptId=selected.receiptId;
- }
- const rr=await issueEvent(env,p,c,m,'appointment',{employerId:c.employerId,sector:6,roleKey:'base:0',assignmentId:c.assignmentId},receiptId);
- return rr.ok?{ok:true,appointmentConfirmed:true,receiptId,ordinal,attendanceConfirmed:false,positionChanged:false,authorizesPay:false,budgetPlan:c.job.pay}:fail('appointment-recoverable-pending');
+ // Read the durable original candidate even if a later global tick made
+ // the controller's transient selection result stale.
+ const selected=await selectedRow(db,p,c);
+ if(!selected)return fail('candidate-not-currently-selected');
+ return resumeSelected(env,p,c,selected);
  }catch{return fail('entry-employer-source-unavailable')}
 }
 
