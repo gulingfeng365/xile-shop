@@ -15,6 +15,11 @@ export function fixture(){
  CREATE TABLE society_pop_generated_policy(epoch_id TEXT,epoch_at INTEGER,approval_id TEXT,generated_count INTEGER,plan_hash TEXT);
  CREATE TABLE world63_c38_allocation_manifest(manifest_id TEXT PRIMARY KEY,epoch_id TEXT,epoch_at INTEGER,approval_id TEXT,range_plan_hash TEXT,allocation_hash TEXT);
  CREATE TABLE world63_c38_allocation_revocations(manifest_id TEXT PRIMARY KEY);
+ CREATE TABLE society_pop_append_tranche_scope(tranche_id TEXT,epoch_id TEXT,epoch_at INTEGER,scope_kind TEXT,old_range_plan_hash TEXT,old_range_hash TEXT,old_allocation_hash TEXT,c38_manifest_id TEXT,source_catalog_hash TEXT,source_bitmap_root TEXT,bitmap_root TEXT,selected_count INTEGER,total_admitted INTEGER);
+ CREATE TABLE society_pop_append_tranche_activations(tranche_id TEXT,epoch_id TEXT,epoch_at INTEGER,approval_id TEXT);
+ CREATE TABLE society_pop_append_tranche_approvals(approval_id TEXT,tranche_id TEXT);
+ CREATE TABLE society_pop_append_tranche_shards(tranche_id TEXT,origin_district TEXT,ordinal_first INTEGER,ordinal_last INTEGER,selected_count INTEGER);
+ CREATE TABLE society_pop_append_tranche_revocations(approval_id TEXT);
  INSERT INTO society_world VALUES(1,20,'{"format":2,"tick":62,"now":2000000,"development":{}}');
  INSERT INTO bank_accounts VALUES('self',76,0),('peer',9999,0);
  INSERT INTO society_receipts VALUES('','national-initial-world.formal.v2','initial-national-world',0,2,1000000);
