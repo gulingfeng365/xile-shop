@@ -33,7 +33,38 @@ async function exercise(id,width,finder){
   const env=sandbox(),a=await guest(env.db,100);
   const world=expand(region(simulate(0)),0,()=>{});
   let opening,openAdjacent;
-  if(build){
+  const firm=finder==='firm'||finder==='branch';
+  if(firm){
+    const {create,advance,view}=await import('../development/society/model.mjs');
+    const {newBlankPlayer}=await import('../development/society/player-shape.mjs');
+    const {writeState}=await import('../development/society/storage.mjs');
+    const {shiftMs}=await import('../site/city2d-jobs.js');
+    const s=create(0);advance(s,shiftMs);
+    const sponsor=finder==='branch'&&await guest(env.db,600);
+    if(sponsor)s.people[sponsor.id]={...newBlankPlayer(),cid:'isolated-sponsor',generation:1};
+    s.people[a.id]={...newBlankPlayer(),cid:'isolated-client',generation:1};
+    const {XILE_DB}=env;
+    XILE_DB.batch([XILE_DB.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").bind(0),...writeState(XILE_DB,s,7)]);
+    const clock={worldMs:s.now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:0};
+    Object.assign(env,{WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
+    if(sponsor){
+      Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1'});
+      const place=async command=>{
+        const r=await app.fetch(new Request(origin+api,{method:'POST',headers:{origin,
+          'Content-Type':'application/json','X-Xile-Map-Mode':'national-63',cookie:'__Host-xile_session='+sponsor.token},
+          body:JSON.stringify({...command,request:crypto.randomUUID()})}),env);
+        const response=await r.json();
+        assert.equal(r.status,200,response.error);
+        assert.equal(response.account.deposit,100);
+        return response;
+      };
+      const opened=await place({type:'found',name:'本机办公试点',city:0,sector:11});
+      const index=opened.firms.length-1;
+      const added=await place({type:'expand',firm:index});
+      assert.deepEqual(added.firms[index].sites,[1,2]);
+      world.syncFronts(added.firms);
+    }else world.syncFronts(view(s,a.id).firms);
+  }else if(build){
     const {openTrialSite}=await import('./xl32-g09-opening.mjs');
     const trial=await openTrialSite({app,env,visitor:a,map:world,id,kind:Number(build[1]),
       nextKind:build[3]==null?undefined:Number(build[3])});
@@ -196,17 +227,31 @@ async function exercise(id,width,finder){
         try{return (await r.json()).development?.[opening.next.id]?.phase==='open'}catch{return false}
       },{timeout:58000});
     }
-    if(rescue){
+    if(rescue||firm){
       await choose(1,'stairs');await click(action);
       await choose(2,'service');
-      assert.equal(await action.textContent(),'检修灯光');
+      const duty=await action.textContent();
+      if(rescue)assert.equal(duty,'检修灯光');
       await page.reload({waitUntil:'commit'});await ready();
       await entry.waitFor({timeout:12500});
       const second=await remember();
       assert.equal(second.locationId,id);
       assert.equal(second.floor,2);
       assert.ok(Math.hypot(second.x-420,second.y-250)<2);
-      assert.equal(await action.textContent(),'检修灯光');
+      assert.equal(await action.textContent(),duty);
+      if(finder==='branch'){
+        await choose(2,'stairs');await click(action);
+        await choose(3,'service');
+        const office=await action.textContent();
+        await page.reload({waitUntil:'commit'});await ready();
+        await entry.waitFor({timeout:12500});
+        const third=await remember();
+        assert.equal(third.locationId,id);
+        assert.equal(third.floor,3);
+        assert.ok(Math.hypot(third.x-420,third.y-250)<2);
+        assert.equal(await action.textContent(),office);
+        await choose(3,'exit');await click(action);
+      }
       await choose(2,'exit');await click(action);
     }
     if(id.endsWith('-4'))await choose(1,'waiting');
