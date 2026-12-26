@@ -12,7 +12,7 @@ const city=1,sector=9,adr=address(city,sector),room=adr.id+':1',exit=[420,490];
 const roster={worker:['local-10634-10690-0',[420,250],0],inspector:['local-10635-10690-0',[510,250],4]};
 const plans={trainingFloorA:{tiles:3,adhesive:2},trainingFloorB:{tiles:4,adhesive:2}};
 const shift=[{startMinute:480,durationMinutes:240}],price={tile:4,adhesive:1};
-const marker="(SELECT count(*) FROM construction_pilot_marker)=1 AND EXISTS(SELECT 1 FROM construction_pilot_marker WHERE realm=? AND mode='isolated-nonplayer-v1') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view','trigger') AND name NOT IN ('construction_pilot_marker','construction_pilot_head','_cf_METADATA') AND name NOT GLOB 'sqlite_*')";
+const marker="(SELECT count(*) FROM construction_pilot_marker)=1 AND EXISTS(SELECT 1 FROM construction_pilot_marker WHERE realm=? AND mode='isolated-nonplayer-v1') AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view','trigger') AND NOT (type='table' AND (name IN ('construction_pilot_marker','construction_pilot_head') OR lower(name) IN ('_cf_metadata','_cf_kv') OR name GLOB 'sqlite_*')))";
 export const constructionSchema='CREATE TABLE construction_pilot_marker(realm TEXT PRIMARY KEY,mode TEXT NOT NULL); CREATE TABLE construction_pilot_head(realm TEXT PRIMARY KEY REFERENCES construction_pilot_marker(realm),rev INTEGER NOT NULL CHECK(rev>=0),body TEXT NOT NULL CHECK(json_valid(body)));';
 const no=reason=>({ok:false,formal:false,reason});
 const at=(p,k)=>p.phase==='arrived'&&p.crossedDoors===2&&p.walked>0&&p.room===room&&p.position.every((v,i)=>v===roster[k][1][i]);
