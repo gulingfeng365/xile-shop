@@ -33,19 +33,31 @@ async function permit(env,ordinal,cleanup=false){
 }
 const headSQL="SELECT version,body FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2";
 function free(w,city,from,until){const a=identity('civic-'+(city*60+30));if(!a)return false;let t=from;for(let i=0;i<32&&t<until;i++){const p=routinePhase(a,t,delayAt(w.routines?.[a.id],t));if([0,1].includes(p.index)||!Number.isFinite(p.remainingMs))return false;t+=Math.max(1,Math.ceil(p.remainingMs))}return t>=until}
-async function context(env,p){
+async function context(env,p,report){
+ const denied=code=>{if(typeof report==='function')report(code);return null};
  const db=env.XILE_DB,j=p.j,x=p.x,h=await get(db,headSQL),w=parse(h?.body),clock=await readClock(env);
- if(!w||!N(w.now)||!N(h.version)||clock.paused!==false||clock.worldMs<w.now||clock.worldMs-w.now>300000||w.now>=j.shiftStart||j.shiftStart-w.now>86400000)return null;
+ if(!w||!N(w.now)||!N(h.version)||!N(clock?.worldMs))return denied('entry-clock-head-unverified');
+ if(clock.paused!==false)return denied('entry-clock-paused');
+ if(clock.worldMs<w.now)return denied('entry-clock-before-head');
+ if(clock.worldMs-w.now>300000)return denied('entry-clock-lag');
+ if(w.now>=j.shiftStart||j.shiftStart-w.now>86400000)return denied('entry-shift-window');
  const a=await readUnifiedGeneratedAdmission(db,{epochId:x.epochId,epochAt:x.epochAt,ordinal:j.ordinal,worldVersion:h.version},unifiedGeneratedAdmissionAuthority);
- if(!a?.formalRangeAdmitted||!a.materializationOpen||a.registeredGeneration!==1||a.baselineCity!==Math.floor(Number(j.firmKey)/12))return null;
+ if(!a?.formalRangeAdmitted||!a.materializationOpen||a.registeredGeneration!==1||a.baselineCity!==Math.floor(Number(j.firmKey)/12)){
+  if(typeof report==='function'){const later=await get(db,headSQL);if(N(later?.version)&&later.version>h.version)return denied('entry-admission-world-advanced')}
+  return denied('entry-admission-unverified')
+ }
  const frow=await get(db,"SELECT revision,body FROM society_entities WHERE kind='firms' AND entity_id=?",j.firmKey),f=parse(frow?.body),city=Math.floor(Number(j.firmKey)/12),job=jobAt(f,0);
  // No privately-owned property, human employees or professional jobs.
- if(!f||f.city!==city||f.sector!==6||f.name!==address(city,6).name||job?.title!==jobAt({sector:6},0)?.title||job?.duty!==jobAt({sector:6},0)?.duty||f.owner!==null||f.privateOwner||f.publicOffice||f.open!==true||f.sealed||f.hiring!==true||f.staff?.length!==0||!job||job.requires!==0||requirements(f,0,{}).pass!==0||!N(job.pay)||job.pay<1||job.pay>j.budgetMax||!N(f.cash)||f.cash<job.pay||!N(f.stock)||f.stock<1||!N(frow.revision)||!free(w,city,j.shiftStart,j.shiftEnd))return null;
- const n=await get(db,"SELECT body FROM society_entities WHERE kind='npcs' AND entity_id=?",String(Number(j.firmKey)*5)),legacy=parse(n?.body);if(!legacy||legacy.coverUntil>w.tick)return null;
+ if(!f||f.city!==city||f.sector!==6||f.name!==address(city,6).name||f.owner!==null||f.privateOwner||f.publicOffice||f.open!==true||f.sealed||f.hiring!==true||!N(frow.revision))return denied('entry-unit-unverified');
+ if(f.staff?.length!==0)return denied('entry-role-occupied');
+ if(!job||job.title!==jobAt({sector:6},0)?.title||job.duty!==jobAt({sector:6},0)?.duty||job.requires!==0||requirements(f,0,{}).pass!==0)return denied('entry-role-eligibility');
+ if(!N(job.pay)||job.pay<1||job.pay>j.budgetMax||!N(f.cash)||f.cash<job.pay||!N(f.stock)||f.stock<1)return denied('entry-budget-or-stock');
+ if(!free(w,city,j.shiftStart,j.shiftEnd))return denied('entry-legacy-schedule');
+ const n=await get(db,"SELECT body FROM society_entities WHERE kind='npcs' AND entity_id=?",String(Number(j.firmKey)*5)),legacy=parse(n?.body);if(!legacy||legacy.coverUntil>w.tick)return denied('entry-legacy-cover');
  const demandSource=j.demandSource??'player-shop-ledger-v1';let demandProof;
  if(demandSource==='player-shop-ledger-v1'){
   const demands=(await db.prepare("SELECT command,delta,version,world_ms FROM society_receipts WHERE request_id=? AND delta<0 AND actor<>'' AND EXISTS(SELECT 1 FROM users u WHERE u.id=society_receipts.actor) AND json_valid(command) AND json_extract(command,'$.type')='shop' AND json_extract(command,'$.firm')=? LIMIT 2").bind(j.demandReceiptId,Number(j.firmKey)).all()).results,demand=demands.length===1?demands[0]:null,cmd=parse(demand?.command);
-  if(!cmd||cmd.request!==j.demandReceiptId||!N(cmd.price)||cmd.price<1||demand.delta!==-cmd.price||demand.version>h.version||demand.world_ms>w.now||w.now-demand.world_ms>86400000)return null;
+  if(!cmd||cmd.request!==j.demandReceiptId||!N(cmd.price)||cmd.price<1||demand.delta!==-cmd.price||demand.version>h.version||demand.world_ms>w.now||w.now-demand.world_ms>86400000)return denied('entry-demand-player');
   demandProof={source:demandSource,reference:j.demandReceiptId,at:demand.world_ms,price:cmd.price};
  }else{
   // Existing formal daybook shop() changes NPC funds, unit cash and stock
@@ -53,19 +65,20 @@ async function context(env,p){
   // observation, NOT an invented player ledger transaction or customer UID.
   const prior=f.formalPopPosts?.find(s=>s.ordinal===j.ordinal&&s.budgetPlan?.scopeHash===p.scopeHash&&s.demandProof?.source===demandSource);
   const sale=prior?.demandProof??f.lastReceipt;
-  if(!N(sale?.at)||!N(sale?.price)||sale.price<1||sale.at>w.now||w.now-sale.at>86400000||'npc-sale:'+await hash([j.firmKey,sale.at,sale.price])!==j.demandReceiptId)return null;
+  if(!N(sale?.at)||!N(sale?.price)||sale.price<1||sale.at>w.now||w.now-sale.at>86400000||'npc-sale:'+await hash([j.firmKey,sale.at,sale.price])!==j.demandReceiptId)return denied('entry-demand-legacy');
   demandProof={source:demandSource,reference:j.demandReceiptId,at:sale.at,price:sale.price};
  }
  const map=expand(region(simulate(0)),0,()=>{});map.syncWorks(w.works??{});map.syncSites(w.development??{});const space=workplaceSpace(map,address(city,6).id,1),station=space?.stations?.find(s=>s.key==='base-0'&&s.capacity===1&&s.roles.includes('base:0'));
- if(!station)return null;
- const posts=f.formalPopPosts??[];if(!Array.isArray(posts)||posts.length>=128)return null;
+ if(!station)return denied('entry-site-unverified');
+ const posts=f.formalPopPosts??[];if(!Array.isArray(posts)||posts.length>=128)return denied('entry-post-inventory');
  const postId='entry-post:'+await hash([p.scopeHash,j.ordinal,j.firmKey,j.shiftStart,j.shiftEnd]),actorId='entry-choice:'+await hash([p.scopeHash,j.ordinal]),matching=posts.filter(s=>s.requestId===postId);
  const prior=matching[0];
- if(matching.length>1||prior&&(!exactKeys(prior,'requestId,employerUid,ordinal,rangeApprovalId,roleKey,baseRole,siteId,shiftStart,shiftEnd,issuedAt,budgetPlan,source,demandProof')||prior.employerUid!==p.actor||prior.ordinal!==j.ordinal||prior.rangeApprovalId!==a.rangeApprovalId||prior.roleKey!=='base:0'||prior.baseRole!==0||prior.siteId!==station.id||prior.shiftStart!==j.shiftStart||prior.shiftEnd!==j.shiftEnd||!N(prior.issuedAt)||prior.issuedAt>w.now||prior.issuedAt>=j.shiftStart||!exactKeys(prior.budgetPlan,'amount,scopeHash,kind')||prior.budgetPlan.scopeHash!==p.scopeHash||prior.budgetPlan.amount!==job.pay||prior.budgetPlan.kind!=='conditional-entry-earmark-no-wage-claim'||prior.source!==DOMAIN||!exactKeys(prior.demandProof,'source,reference,at,price')||prior.demandProof.source!==demandProof.source||prior.demandProof.reference!==demandProof.reference||prior.demandProof.at!==demandProof.at||prior.demandProof.price!==demandProof.price)||posts.some(s=>s.requestId!==postId&&(s.ordinal===j.ordinal||s.siteId===station.id)&&s.shiftStart<j.shiftEnd&&s.shiftEnd>j.shiftStart))return null;
+ if(matching.length>1||prior&&(!exactKeys(prior,'requestId,employerUid,ordinal,rangeApprovalId,roleKey,baseRole,siteId,shiftStart,shiftEnd,issuedAt,budgetPlan,source,demandProof')||prior.employerUid!==p.actor||prior.ordinal!==j.ordinal||prior.rangeApprovalId!==a.rangeApprovalId||prior.roleKey!=='base:0'||prior.baseRole!==0||prior.siteId!==station.id||prior.shiftStart!==j.shiftStart||prior.shiftEnd!==j.shiftEnd||!N(prior.issuedAt)||prior.issuedAt>w.now||prior.issuedAt>=j.shiftStart||!exactKeys(prior.budgetPlan,'amount,scopeHash,kind')||prior.budgetPlan.scopeHash!==p.scopeHash||prior.budgetPlan.amount!==job.pay||prior.budgetPlan.kind!=='conditional-entry-earmark-no-wage-claim'||prior.source!==DOMAIN||!exactKeys(prior.demandProof,'source,reference,at,price')||prior.demandProof.source!==demandProof.source||prior.demandProof.reference!==demandProof.reference||prior.demandProof.at!==demandProof.at||prior.demandProof.price!==demandProof.price))return denied('entry-post-contract');
+ if(posts.some(s=>s.requestId!==postId&&(s.ordinal===j.ordinal||s.siteId===station.id)&&s.shiftStart<j.shiftEnd&&s.shiftEnd>j.shiftStart))return denied('entry-post-overlap');
  // Internal job-budget earmark; existing cash remains untouched. Other live
  // posts must have explicit earmarks; legacy spending is not locked and cash
  // is revalidated before appointment. This never grants a wage claim.
- const reserved=posts.filter(s=>s.requestId!==postId&&s.shiftEnd>w.now);if(reserved.some(s=>!N(s.budgetPlan?.amount))||reserved.reduce((v,s)=>v+s.budgetPlan.amount,0)+job.pay>f.cash)return null;
+ const reserved=posts.filter(s=>s.requestId!==postId&&s.shiftEnd>w.now);if(reserved.some(s=>!N(s.budgetPlan?.amount))||reserved.reduce((v,s)=>v+s.budgetPlan.amount,0)+job.pay>f.cash)return denied('entry-budget-reserved');
  const employerId='formal-unit:'+await hash([x.epochId,x.epochAt,j.firmKey]),assignmentId='entry-assignment:'+await hash([postId,station.id]);
  return {h,w,a,f,frow,city,job,station,postId,actorId,matching:matching[0]??null,employerId,assignmentId,demandProof}
 }
@@ -230,7 +243,7 @@ export async function closeFormalEntryAppointment(env,ordinal,authority){
 
 export async function inspectFormalEntryEmployer(env,ordinal,authority){
  if(authority!==formalEntryEmployerAuthority)return {ok:false,code:'owner-authority-required'};
- try{const p=await permit(env,ordinal);if(!p)return {ok:false,code:'signed-cohort-approval-required'};const c=await context(env,p);if(!c)return {ok:false,code:'actual-demand-site-capacity-budget-or-clock-unavailable'};const h=await readHistory(env,p,c);if(!h)return {ok:false,code:'signed-adult-birth-unavailable'};return {ok:true,ordinal,city:c.city,firmKey:p.j.firmKey,roleTitle:c.job.title,siteId:c.station.id,worldVersion:c.h.version,worldMs:c.w.now,shiftStart:p.j.shiftStart,shiftEnd:p.j.shiftEnd,demandSource:c.demandProof.source,observedDemandAt:c.demandProof.at,observedDemandPrice:c.demandProof.price,adultVerified:true,actualCash:c.f.cash,budgetPlan:c.job.pay,materialized:c.a.materialized,actualAppointment:null,authorizesPay:false,writes:0}}catch{return {ok:false,code:'entry-employer-source-unavailable'}}
+ try{const p=await permit(env,ordinal);if(!p)return {ok:false,code:'signed-cohort-approval-required'};let stage='actual-demand-site-capacity-budget-or-clock-unavailable';const c=await context(env,p,code=>{stage=code});if(!c)return {ok:false,code:stage};const h=await readHistory(env,p,c);if(!h)return {ok:false,code:'signed-adult-birth-unavailable'};return {ok:true,ordinal,city:c.city,firmKey:p.j.firmKey,roleTitle:c.job.title,siteId:c.station.id,worldVersion:c.h.version,worldMs:c.w.now,shiftStart:p.j.shiftStart,shiftEnd:p.j.shiftEnd,demandSource:c.demandProof.source,observedDemandAt:c.demandProof.at,observedDemandPrice:c.demandProof.price,adultVerified:true,actualCash:c.f.cash,budgetPlan:c.job.pay,materialized:c.a.materialized,actualAppointment:null,authorizesPay:false,writes:0}}catch{return {ok:false,code:'entry-employer-source-unavailable'}}
 }
 export const formalEntryEmployerPath='/api/world/world63/society/formal-entry-employer';
 export function createProtectedFormalEntryEmployer({authorize}={}){
