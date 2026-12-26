@@ -46,7 +46,7 @@ function replaceOnce(text,match,replacement){
 function bust(text,re){
  const all=[...text.matchAll(re)];
  if(all.length!==1)throw Error('cache version changed');
- const token=all[0][0];return replaceOnce(text,token,token+'-xl32-health-v1');
+ const token=all[0][0];return replaceOnce(text,token,token+'-xl32-health-v2');
 }
 export function healthHostPatch(prior,expectedMain,expectedSociety,panel){
  if(sha(prior)!==expectedMain||prior.includes('_xlHealthTeam')||prior.includes('/pop-health-team')||panel!==read(healthAssetSource))

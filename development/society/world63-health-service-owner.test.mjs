@@ -19,7 +19,7 @@ test('rural clinic and hospital planning never grant employment, capacity, crede
  assert.equal(planHealthUnit({...input,authorizedRoleKeys:['extra:nonexistent']}),null);
  assert.equal(planHealthUnit({...input,kind:'hospital'}).posts.filter(r=>r.count===1).length,11);
 });
-test('hospital team, physical appointment, one visit, 4-hour payroll, durable across reopen',async t=>{
+test('hospital team, one physical visit, eleven verified 4-hour wages and refresh recovery',async t=>{
  const f=healthFixture(t);
  f.sql.exec(`CREATE TABLE _cf_KV (
         key TEXT PRIMARY KEY,
@@ -30,6 +30,7 @@ test('hospital team, physical appointment, one visit, 4-hour payroll, durable ac
  const one=(q,...args)=>f.sql.prepare(q).get(...args);
  const cmd=(action,selection=healthDoctor)=>f.cmd({action,selection});
  const unchanged=()=>one(`SELECT v.revision,u.stock,u.cash,p.balance,h.world_version,
+  (SELECT body FROM pop_pilot_economy_head) AS economy,
   (SELECT count(*) FROM pop_pilot_duty_receipt) AS receipts
   FROM pop_pilot_health_visit v,pop_pilot_clinic_unit u,pop_pilot_clinic_patient p,pop_pilot_duty_head h`);
  async function blocked(q,sql,reason){
@@ -50,6 +51,24 @@ test('hospital team, physical appointment, one visit, 4-hour payroll, durable ac
   const q=f.cmd(r.next),op=q.action;
   counts[op]=(counts[op]??0)+1;
   if(process.env.XL32_TEST_SQL)console.log(i,r.next.role,op,new Date(r.worldMs+28800000).toISOString().slice(11,19));
+  if(op==='hold-shift'){
+   assert.equal(r.payroll.length,counts[op]-1);assert.equal(r.budget,200);
+   assert.equal(r.paidWages,0);
+   assert.equal((await f.owner().act(cmd('settle-wage',q.selection))).ok,false);
+  }
+  if(op==='take-post'&&counts[op]===1){
+   f.sql.exec('SAVEPOINT skip;UPDATE pop_pilot_duty_head SET world_ms=world_ms+8000,world_version=world_version+1,scene_rev=scene_rev+1');
+   assert.equal(one('SELECT count(*) n FROM pop_pilot_health_frame').n,0);
+   assert.equal((await f.owner().act(q)).ok,false);
+   f.sql.exec('ROLLBACK TO skip;RELEASE skip');
+  }
+  if(op==='queue'){
+   f.sql.exec('SAVEPOINT skip;UPDATE pop_pilot_duty_head SET world_ms=world_ms+8000,world_version=world_version+1,scene_rev=scene_rev+1');
+   assert.equal(one('SELECT count(*) n FROM pop_pilot_health_frame WHERE end_ms=(SELECT world_ms FROM pop_pilot_duty_head)').n,0);
+   f.sql.exec('ROLLBACK TO skip;RELEASE skip');
+   assert.equal(r.payroll.length,11);
+   assert.equal(r.payroll.reduce((n,s)=>n+s.amount,0),178);
+  }
   if(op==='queue'){
    await blocked(q,"DELETE FROM pop_pilot_duty_receipt WHERE kind='checkin' AND role_key='base:1'",'staff-unavailable');
    await blocked(q,'UPDATE pop_pilot_health_visit SET forms=0','supplies-unavailable');
@@ -67,10 +86,44 @@ test('hospital team, physical appointment, one visit, 4-hour payroll, durable ac
    assert.deepEqual(unchanged(),before);
    f.sql.exec('DROP TRIGGER abort_ledger');
   }
+  if(op==='settle-wage'){
+   assert.equal(r.settled,counts[op]-1);assert.equal(r.budget+r.paidWages,200);
+   const p=healthTeam[counts[op]-1];assert.equal(q.selection,p.localId);
+   assert.equal(r.payroll[p.slot].status,'held');
+   if(counts[op]===1){
+    const denied=async (change,reason)=>{
+     f.sql.exec('SAVEPOINT payrollFault;'+change);
+     try{
+      const before=unchanged();
+      const refused=await f.owner().act(q);
+      assert.equal(refused.ok,false);
+      assert.equal(refused.reason,reason);
+      assert.deepEqual(unchanged(),before);
+     }finally{f.sql.exec('ROLLBACK TO payrollFault;RELEASE payrollFault')}
+    };
+    await denied(`DROP TRIGGER pop_pilot_health_frame_retain;
+     DELETE FROM pop_pilot_health_frame WHERE rowid=(SELECT min(rowid) FROM pop_pilot_health_frame WHERE role_key='base:1')`,
+     'attendance-gap-or-unverified-interval');
+    await denied("DELETE FROM pop_pilot_duty_receipt WHERE kind='service' AND role_key='base:1'",'action-not-ready');
+    // Let the owner open its own batch transaction. Fail *after* it has
+    // written the receipt and attempted to move the money.
+    const before=unchanged();
+    f.sql.exec(`CREATE TRIGGER reject_wage AFTER UPDATE OF body ON pop_pilot_economy_head
+      WHEN EXISTS(SELECT 1 FROM pop_pilot_economy_receipts WHERE kind='settle')
+      BEGIN SELECT RAISE(ABORT,'test wage rollback'); END`);
+    try{
+     const refusal=await f.owner().act(q);
+     assert.equal(refusal.reason,'pilot-repository-unavailable');
+     assert.deepEqual(unchanged(),before);
+     assert.equal(one("SELECT count(*) n FROM pop_pilot_economy_receipts WHERE kind='settle'").n,0);
+    }finally{f.sql.exec('DROP TRIGGER reject_wage')}
+    assert.equal((await f.owner().act(cmd('settle-wage'))).ok,false);
+   }
+  }
   f.resetCalls();
   let saved;
-  if(op==='care'){
-   const competing=cmd('care'),results=await Promise.all([f.owner().act(q),f.owner().act(competing)]);
+  if(op==='care'||op==='settle-wage'&&counts[op]===1){
+   const competing=cmd(op,q.selection),results=await Promise.all([f.owner().act(q),f.owner().act(competing)]);
    assert.equal(results.filter(x=>x.ok).length,1);
    if(results[1].ok)q.requestId=competing.requestId;
    saved=results.find(x=>x.ok);
@@ -81,6 +134,10 @@ test('hospital team, physical appointment, one visit, 4-hour payroll, durable ac
    f.open();
    assert.equal(pass(await f.owner().act(q)).replayed,true);
    assert.equal((await f.owner().act({...q,action:'nursing'})).ok,false);
+   if(op==='hold-shift'||op==='settle-wage'){
+    const other=healthTeam.find(p=>p.localId!==q.selection);
+    assert.equal((await f.owner().act({...q,selection:other.localId})).ok,false);
+   }
   }
   r=pass(await f.owner().view());
   assert.equal(saved.replayed,false);
@@ -88,7 +145,7 @@ test('hospital team, physical appointment, one visit, 4-hour payroll, durable ac
  assert.equal(r.completed,true,JSON.stringify(r));
  assert.equal(r.staffing.assigned,11);assert.equal(r.staffing.stationed.length,10);
  assert.equal(r.patient.phase,'arrived');assert.equal(r.patient.doors,2);
- assert.deepEqual([r.patient.health,r.patient.energy,r.patient.balance,r.clinicCash,r.resources.stock,r.paidWages],[85,80,88,12,1,12]);
+ assert.deepEqual([r.patient.health,r.patient.energy,r.patient.balance,r.clinicCash,r.resources.stock,r.paidWages],[85,80,88,12,1,178]);
  assert.equal(r.records.length,8);
  assert.equal(r.readiness.length,3);assert.equal(r.readiness[1].routes.length,2);
  assert.equal(one("SELECT count(DISTINCT cid) n FROM pop_pilot_duty_receipt WHERE kind='service'").n,11);
@@ -98,9 +155,22 @@ test('hospital team, physical appointment, one visit, 4-hour payroll, durable ac
  assert.equal(one("SELECT count(*) n FROM pop_pilot_clinic_actions WHERE op='care'").n,1);
  assert.equal(one("SELECT count(*) n FROM pop_pilot_duty_receipt WHERE kind='checkin'").n,11);
  const e=JSON.parse(one('SELECT body FROM pop_pilot_economy_head').body);
- assert.equal(e.employers[0].balance,188);assert.equal(e.wallets.reduce((s,w)=>s+w.balance,0),12);
+ assert.equal(e.employers[0].balance,22);assert.equal(e.wallets.reduce((s,w)=>s+w.balance,0),178);
  assert.equal(e.group.counts.unemployed,0);assert.equal(e.group.population,280458);
- assert.equal(e.shifts[0].status,'paid');
+ assert.equal(r.settled,11);assert.equal(r.budget,22);
+ assert.equal(e.shifts.length,11);assert.equal(new Set(e.shifts.map(s=>s.completion)).size,11);
+ for(const [i,s] of e.shifts.entries()){
+  const post=healthTeam[i];assert.equal(s.roleKey,post.roleKey);assert.equal(s.status,'paid');
+  assert.equal(s.completion,'work-seal:'+s.shiftId);
+  const expected=healthPolicies().find(r=>r.key===post.roleKey).wage;
+  assert.equal(e.wallets.find(w=>w.id==='pilot-wallet:'+post.localId).balance,expected);
+  assert.equal(r.payroll[i].amount,expected);
+  assert.equal(r.payroll[i].end-r.payroll[i].start,14400000);
+  if(post.localId!==healthDoctor){
+   const span=one('SELECT min(start_ms) a,max(end_ms) b,sum(end_ms-start_ms) duration FROM pop_pilot_health_frame WHERE shift_id=?',s.shiftId);
+   assert.deepEqual([span.a,span.b,span.duration],[s.startMs,s.endMs,14400000]);
+  }
+ }
  assert.equal((await f.owner().act(cmd('care'))).ok,false);
  assert.equal((await f.owner().act(cmd('settle-wage'))).ok,false);
  console.log(JSON.stringify({counts,max,doors:r.patient.doors,patientMetres:r.patient.walkedMetres,receipts:r.records.length,paid:r.paidWages}));
@@ -137,6 +207,11 @@ test('closed by default, no cross-origin, legacy, alias, partial schema or unapp
  partial.sql.exec('DROP TABLE pop_pilot_health_opening');
  assert.equal((await initializeHealthService(partial.db,healthOperator)).ok,false);
  assert.equal(partial.sql.prepare('SELECT count(*) n FROM pop_pilot_identity_proofs').get().n,0);
+ const old=healthFixture(t);
+ old.sql.exec("UPDATE pop_pilot_meta SET epoch='synthetic.pop.health.city1.v1'");
+ assert.equal((await initializeHealthService(old.db,healthOperator)).ok,false);
+ assert.equal((await old.owner().view()).ok,false);
+ assert.equal(old.sql.prepare('SELECT count(*) n FROM pop_pilot_identity_proofs').get().n,0);
 });
 
 test('only the reserved managed D1 definition may accompany an empty service trial',async t=>{

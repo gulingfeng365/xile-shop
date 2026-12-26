@@ -65,7 +65,7 @@ export function planHealthUnit({population,clinicDemand,kind,capacity,workplaces
   registered:0,employed:0,confirmedOnDuty:0,paid:0,formal:false};
 }
 
-export const healthScope=Object.freeze({pilotId:'trial-health-city1',epoch:'synthetic.pop.health.city1.v1',mode:'isolated-nonplayer-v1'});
+export const healthScope=Object.freeze({pilotId:'trial-health-city1',epoch:'synthetic.pop.health.city1.v2',mode:'isolated-nonplayer-v1'});
 export const healthEmployer='pilot:'+healthScope.pilotId+':hospital';
 export const healthSite=Object.freeze({city:1,sector,plotId:address(1,4).id,floor:1});
 export const healthRoom=healthSite.plotId+':1';
@@ -98,7 +98,9 @@ export const healthTeam=Object.freeze(intake.map(([roleKey,localId,homePlotId,xy
 export const managedHealthTable=`(type='table' AND name='_cf_KV' AND replace(replace(sql,char(10),''),' ','')='CREATETABLE_cf_KV(keyTEXTPRIMARYKEY,valueBLOB)WITHOUTROWID')`;
 export const healthMarker=`(SELECT count(*) FROM pop_pilot_meta)=1
  AND EXISTS(SELECT 1 FROM pop_pilot_meta WHERE pilot_id='trial-health-city1'
- AND epoch='synthetic.pop.health.city1.v1' AND mode='isolated-nonplayer-v1')
+ AND epoch='synthetic.pop.health.city1.v2' AND mode='isolated-nonplayer-v1')
+ AND EXISTS(SELECT 1 FROM sqlite_master WHERE name='pop_pilot_health_frame' AND type='table')
+ AND EXISTS(SELECT 1 FROM sqlite_master WHERE name='pop_pilot_health_capture' AND type='trigger')
  AND NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type IN ('table','view')
  AND lower(name) NOT GLOB 'sqlite_*' AND lower(name)!='_cf_metadata' AND NOT ${managedHealthTable}
  AND lower(name) NOT IN ('pop_pilot_meta','pop_pilot_duty_head','pop_pilot_duty_binding','pop_pilot_duty_receipt',
@@ -106,5 +108,6 @@ export const healthMarker=`(SELECT count(*) FROM pop_pilot_meta)=1
  'pop_pilot_identity_employable','pop_pilot_economy_head','pop_pilot_economy_receipts','pop_pilot_economy_assert',
  'pop_pilot_scene_state','pop_pilot_scene_receipts','pop_pilot_clinic_unit','pop_pilot_clinic_patient','pop_pilot_clinic_actions',
  'pop_pilot_health_post','pop_pilot_health_visit','pop_pilot_health_task','pop_pilot_health_active','pop_pilot_health_opening',
+ 'pop_pilot_health_frame',
  'pop_pilot_work_held','pop_pilot_work_desk','pop_pilot_work_interval','pop_pilot_work_classroom','pop_pilot_work_position',
  'pop_pilot_work_external_span','pop_pilot_work_academic_event','pop_pilot_work_verified_event','pop_pilot_work_span'))`;

@@ -17,7 +17,7 @@ const initialTime=Date.UTC(2026,11,24,23,20);
 const no=reason=>({ok:false,formal:false,reason});
 const tables=['identity_proofs','identity_records','identity_receipts','economy_head','economy_receipts','economy_assert',
  'duty_head','duty_binding','duty_receipt','scene_state','scene_receipts','clinic_unit','clinic_patient','clinic_actions',
- 'health_visit','health_task','health_post','health_opening','work_interval'];
+ 'health_visit','health_task','health_post','health_opening','health_frame','work_interval'];
 export async function initializeHealthService(db,authority){
  if(authority!==healthOperator||!db?.prepare||!db.batch)return no('operator-required');
  try{
@@ -56,8 +56,10 @@ export async function initializeHealthService(db,authority){
   }
   const employer={...clinic.employer,id:healthEmployer,capacity:healthTeam.length,
    funding:{...clinic.employer.funding,sourceRef:pilotId+':health-appropriation',amount:200},
+   // The common wage owner requires a matching duty event for each
+   // contract. A clinic:team: duty is neither a charge nor a diagnosis.
    roles:capacity.posts.map(p=>({key:p.key,capacity:p.count,verifiedIncumbents:0,wagePerShift:p.wage,
-    currency:occupationCurrency,...(p.key==='base:0'?{requiredService:'clinic'}:{})})),
+    currency:occupationCurrency,requiredService:'clinic'})),
    shifts:healthTeam.map(p=>({startMinute:p.startMinute,durationMinutes:240}))};
   const init=await initializeD1OccupationPilot(db,{requestedScope:occupationEconomyScope,pilotId,epoch,plan,
    additionalRoles:roleCatalogForSector(4),seed:{...tagged,epoch,groups:[group],employers:[employer],members,wallets}});

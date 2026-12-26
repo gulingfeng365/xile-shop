@@ -11,6 +11,7 @@ import {createPilotSceneOwner,pilotSceneMap,pilotScenePath,pilotSceneAdvance,ste
 import {civicWorksite} from './world63-occupation-duty-scene.mjs';
 import {createPrivateClinicOwner} from './world63-occupation-clinic-pilot.mjs';
 import {createPilotPayrollCoordinator} from './world63-occupation-pilot-payroll.mjs';
+import {createD1OccupationWorkOwner,workD1Scope} from './world63-occupation-work-d1.mjs';
 import {roleCatalogForSector} from '../../site/city2d-occupation-catalog.js';
 import {blocker} from '../../site/city2d-geometry.js';
 
@@ -37,8 +38,8 @@ const stages=[
 ];
 const titles={
  'seek-work':'申请岗位','start-commute':'从住处出发','advance-commute':'步行至医院','wait-for-shift':'等待本班开始',
- 'check-in':'在服务台签到','take-post':'前往工位','hold-shift':'预留医生本班工资','advance-work':'履行本班勤务',
- 'patient-start':'患者从住处出发','patient-step':'患者步行到院','settle-wage':'结算本班医生工资',
+ 'check-in':'在服务台签到','take-post':'前往工位','hold-shift':'预留本班工资','advance-work':'履行本班勤务',
+ 'patient-start':'患者从住处出发','patient-step':'患者步行到院','settle-wage':'结算本班工资',
  ...Object.fromEntries([...opening,...stages].map(([op,,title])=>[op,title]))
 };
 export const healthOperations=Object.freeze(Object.keys(titles));
@@ -88,11 +89,13 @@ export function createHealthService(db){
  const stmt=(sql,...values)=>values.length?db.prepare(sql).bind(...values):db.prepare(sql);
  const one=(sql,...values)=>stmt(sql,...values).first(),all=async(sql,...values)=>(await stmt(sql,...values).all()).results;
  const {economy,career,scene}=staffing(db),clinic=createPrivateClinicOwner(db,scope),map=pilotSceneMap();
- const payroll=createPilotPayrollCoordinator(db,{...scope,localIds:[doctor],serverPrincipal:principal,
-  clockMode:'approved-isolated-test-clock',authorize:({pilotId:id,selection,action})=>id===pilotId&&selection===doctor&&payrollOps.includes(action)});
+ const clockMode='approved-isolated-test-clock';
+ const payroll=p=>createPilotPayrollCoordinator(db,{...scope,localIds:[p.localId],serverPrincipal:principal,clockMode,
+  authorize:({pilotId:id,selection,action})=>id===pilotId&&selection===p.localId&&team.includes(p)&&action==='hold-shift'});
  const gate=()=>one(`SELECT v.revision,v.queued_ms,v.care_request,v.closed_ms,v.forms,v.nursing_kits,v.lab_packs,
   h.world_version,h.scene_rev,h.world_ms,h.motion_ms,u.stock,u.cash,p.balance,p.motion,p.body,
-  e.revision AS economy_rev,json_array_length(e.body,'$.assignments') AS hires
+  e.revision AS economy_rev,json_array_length(e.body,'$.assignments') AS hires,
+  json_extract(e.body,'$.shifts') AS shifts,json_extract(e.body,'$.employers[0].balance') AS budget
   FROM pop_pilot_health_visit v JOIN pop_pilot_duty_head h ON h.epoch_id=v.epoch AND h.scope='private-pop-duty-d1-v1'
   JOIN pop_pilot_clinic_unit u ON u.pilot_id=v.pilot_id AND u.epoch=v.epoch AND u.employer_id=v.employer_id
   JOIN pop_pilot_clinic_patient p ON p.pilot_id=v.pilot_id AND p.epoch=v.epoch AND p.cid=v.patient_cid
@@ -102,6 +105,43 @@ export function createHealthService(db){
   FROM pop_pilot_health_post p LEFT JOIN pop_pilot_health_active a ON a.cid=p.cid AND a.checkin=p.checkin
    AND a.role_key=p.role_key AND a.local_id=p.local_id AND a.generation=p.generation
   WHERE p.pilot_id=? AND p.epoch=? ORDER BY p.expected_world LIMIT 11`,pilotId,epoch);
+ // The existing coordinator accepts exactly one outstanding hold when
+ // advancing work or paying. An entire team has several. Select the exact
+ // held contract, then use its same work owner and same settlement owner.
+ async function work(p,k,op,id){
+  const hold=await one(`SELECT w.*,json_extract(e.body,'$.employers[0].revision') AS employer_rev
+   FROM pop_pilot_work_held w JOIN pop_pilot_economy_head e USING(pilot_id,epoch)
+   WHERE w.local_id=? AND w.role_key=? AND w.pilot_id=? AND w.epoch=? AND w.economy_rev=?`,
+   p.localId,p.roleKey,pilotId,epoch,k.economy_rev);
+  if(!hold||hold.employer_id!==employerId||hold.required_service!=='clinic'||
+     hold.shift_id!=='trial-wage:'+hold.actor_index+':'+hold.shift_start)return fail('contract-required');
+  const requestId='health-'+op+':'+p.slot+':'+id,authorityId='permit:'+requestId;
+  const base={principal,localId:p.localId,shiftId:hold.shift_id};
+  const measured=createD1OccupationWorkOwner(db,{requestedScope:workD1Scope,pilotId,epoch,serverPrincipal:principal,clockMode,
+   readStepPermit:(key,intent)=>key===authorityId&&op==='advance-work'&&p.localId===doctor&&
+    intent.localId===doctor&&intent.shiftId===hold.shift_id&&intent.worldVersion===k.world_version&&
+    intent.sceneRevision===k.scene_rev&&intent.economyRevision===k.economy_rev&&intent.identityRevision===hold.identity_rev&&
+    intent.fromWorldMs===k.world_ms&&intent.requestId===requestId?
+    {id:key,scope:workD1Scope,approved:true,intent,clockMode}:null});
+  if(op==='advance-work')return measured.advanceWork({...base,requestId,authorityId});
+  if(!k.closed_ms||k.world_ms<hold.shift_end||op!=='settle-wage')return fail('incomplete-shift');
+  const sealed=await measured.readCompletedWork(base);if(!sealed.ok)return sealed;
+  const evidence=p.localId===doctor?'clinician:'+k.care_request:
+   (await one(`SELECT 'health-post:'||request_id AS proof FROM pop_pilot_health_task WHERE cid=? AND role_key=?
+    UNION ALL SELECT 'health-post:'||request_id FROM pop_pilot_health_opening WHERE cid=? AND role_key=?`,
+    hold.cid,p.roleKey,hold.cid,p.roleKey))?.proof;
+  if(!evidence||sealed.serviceRecord?.receiptId!==evidence)return fail('service-evidence-unavailable');
+  const target={principal,shiftId:hold.shift_id,expectedEmployerRevision:hold.employer_rev};
+  const writer=createD1OccupationEconomy(db,{requestedScope:occupationEconomyScope,pilotId,epoch,serverPrincipal:principal,
+   additionalRoles:catalog,readClock:async()=>{
+    const current=await gate();
+    return current?.world_version===k.world_version&&current.scene_rev===k.scene_rev&&current.economy_rev===k.economy_rev?
+     {scope:occupationEconomyScope,epoch,worldMs:k.world_ms,paused:false}:null;
+   },readAuthority:(key,kind)=>key===authorityId&&kind==='settle'?
+    {scope:occupationEconomyScope,id:key,kind,epoch,approved:true,intent:target,attendanceRecord:sealed.attendanceRecord,
+     serviceRecord:sealed.serviceRecord}:null});
+  return writer.settleShift({...target,requestId,authorityId});
+ }
  async function handoff(p,id,k){
   const a=await one('SELECT * FROM pop_pilot_health_active WHERE local_id=? AND role_key=?',p.localId,p.roleKey);
   const row=await one('SELECT body FROM pop_pilot_scene_state WHERE local_id=? AND pilot_id=? AND epoch=?',p.localId,pilotId,epoch);
@@ -165,12 +205,12 @@ export function createHealthService(db){
   const motion=k.motion&&JSON.parse(k.motion),body=JSON.parse(k.body);
   const checks=posts.length===10?await all(`SELECT o.op,o.routes,o.expected_ms FROM pop_pilot_health_opening o
     JOIN pop_pilot_duty_receipt d ON d.request_id='health:'||o.request_id AND d.epoch_id=o.epoch
-    AND d.kind='service' AND d.proof_key='health-post:'||o.request_id AND d.reference_key='health:'||o.op
+    AND d.kind='service' AND d.proof_key='health-post:'||o.request_id AND d.reference_key='clinic:team:'||o.op
     AND d.cid=o.cid AND d.role_key=o.role_key AND d.performed_at=o.expected_ms ORDER BY o.expected_world LIMIT 3`):[];
   if(checks.some((r,i)=>r.op!==opening[i][0])||motion&&checks.length!==opening.length)return fail('incomplete-opening-evidence');
   const records=k.revision===0?[]:await all(`SELECT t.op,t.expected_ms FROM pop_pilot_health_task t
     JOIN pop_pilot_duty_receipt d ON d.request_id='health:'||t.request_id AND d.epoch_id=t.epoch
-    AND d.kind='service' AND d.proof_key='health-post:'||t.request_id AND d.reference_key='health:'||t.op
+    AND d.kind='service' AND d.proof_key='health-post:'||t.request_id AND d.reference_key='clinic:team:'||t.op
     AND d.cid=t.cid AND d.role_key=t.role_key AND d.performed_at=t.expected_ms ORDER BY t.expected_rev LIMIT 8`);
   const care=k.care_request&&await one(`SELECT x.expected_ms FROM pop_pilot_clinic_actions x
     JOIN pop_pilot_duty_receipt d ON d.epoch_id=x.epoch AND d.request_id='clinic:'||x.request_id
@@ -180,7 +220,15 @@ export function createHealthService(db){
     k.care_request,k.balance,k.stock,k.cash,k.body);
   if(care)records.splice(5,0,{op:'care',expected_ms:care.expected_ms});
   if(records.length!==k.revision||records.some((r,i)=>r.op!==stages[i]?.[0]))return fail('incomplete-visit-evidence');
+  const shifts=JSON.parse(k.shifts),paid=shifts.filter(s=>s.status==='paid').length;
+  if(shifts.length>team.length||shifts.length!==trial.shiftsHeld+paid||
+    shifts.some((s,i)=>s.roleKey!==team[i].roleKey||s.wage!==role(team[i]).wage||s.employerId!==employerId||
+     s.epoch!==epoch||s.endMs-s.startMs!==14400000||s.status!==(i<paid?'paid':'held')||
+     (s.startMs+28800000)%86400000!==team[i].startMinute*60000)||
+    trial.wagesPaid!==shifts.slice(0,paid).reduce((n,s)=>n+s.wage,0))return fail('inconsistent-shifts');
+  const payrollSummary=shifts.map((s,i)=>({role:role(team[i]).title,status:s.status,amount:s.wage,start:s.startMs,end:s.endMs}));
   const state={site:healthRoom,worldMs:k.world_ms,staffing:{offers:team.length,assigned:trial.assigned,stationed},
+   payroll:payrollSummary,settled:paid,budget:k.budget,
    patient:{phase:motion?.phase??'home',room:motion?.room??null,position:motion?.position??null,walkedMetres:(motion?.walked??0)/24,
     doors:motion?.crossedDoors??0,health:body.health,energy:body.energy,balance:k.balance,queuedAt:k.queued_ms,
     waiting:k.revision===1,closedAt:k.closed_ms},
@@ -206,14 +254,17 @@ export function createHealthService(db){
    doors:v.crossedDoors,confirmedOnDuty:v.confirmedOnDuty};
   if(v.phase!=='arrived')return step('advance-commute',p);
   if(v.waitingForShift)return step('wait-for-shift',p);
-  if(trial.wagesPaid>0)return yes({...state,capabilities:[],next:null,completed:!!k.closed_ms});
-  if(v.scheduledNow&&!v.confirmedOnDuty)return step('check-in',p);
-  if(p.localId!==doctor)return v.confirmedOnDuty?step('take-post',p):stop('missed-staff-shift');
-  if(trial.shiftsHeld===0)return v.confirmedOnDuty?step('hold-shift',p):stop('doctor-shift-unavailable');
   if(k.closed_ms){
-   const status=await payroll.view(doctor);
-   return status?.capabilities?.length?step(status.capabilities[0],p,{remainingMs:status.remainingMs??0}):stop('payroll-evidence-unavailable');
+   if(shifts.length!==team.length||p.localId!==doctor)return stop('payroll-evidence-unavailable');
+   if(paid===team.length)return yes({...state,capabilities:[],next:null,completed:true});
+   const remainingMs=shifts.at(-1).endMs-k.world_ms;
+   return remainingMs>0?step('advance-work',p,{remainingMs}):step('settle-wage',team[paid]);
   }
+  if(!v.scheduledNow)return stop('missed-staff-shift');
+  if(v.scheduledNow&&!v.confirmedOnDuty)return step('check-in',p);
+  if(shifts.length===p.slot)return step('hold-shift',p);
+  if(shifts.length!==p.slot+1)return stop('payroll-evidence-unavailable');
+  if(p.localId!==doctor)return v.confirmedOnDuty?step('take-post',p):stop('missed-staff-shift');
   if(!v.confirmedOnDuty||stationed.some(r=>!r.onDuty))return stop('staff-unavailable');
   if(checks.length<opening.length){
    const [op,key]=opening[checks.length];return step(op,byKey(key));
@@ -252,9 +303,11 @@ export function createHealthService(db){
     WHERE principal=? AND kind='transition' AND request_id=?
    UNION ALL SELECT 'advance-work',local_id FROM pop_pilot_work_interval
     WHERE principal=? AND substr(request_id,-length(?)-1)=':'||?
-   UNION ALL SELECT CASE kind WHEN 'reserve' THEN 'hold-shift' ELSE 'settle-wage' END,?
-    FROM pop_pilot_economy_receipts WHERE principal=? AND kind IN ('reserve','settle') AND substr(request_id,-length(?)-1)=':'||?
-   ) SELECT * FROM service UNION ALL SELECT * FROM career LIMIT 1`,id,id,id,id,id,id,principal,id,principal,id,id,doctor,principal,id,id);
+   UNION ALL SELECT CASE r.kind WHEN 'reserve' THEN 'hold-shift' ELSE 'settle-wage' END,b.actor_id
+    FROM pop_pilot_economy_receipts r JOIN pop_pilot_duty_binding b
+     ON json_extract(r.intent,'$.shiftId') LIKE 'trial-wage:'||b.actor_index||':%'
+    WHERE r.principal=? AND r.kind IN ('reserve','settle') AND substr(r.request_id,-length(?)-1)=':'||?
+   ) SELECT * FROM service UNION ALL SELECT * FROM career LIMIT 1`,id,id,id,id,id,id,principal,id,principal,id,id,principal,id,id);
  }
  async function act(input){
   if(!input||Object.keys(input).sort().join(',')!=='action,requestId,selection'||!request(input.requestId)||
@@ -274,7 +327,8 @@ export function createHealthService(db){
    else if(Object.hasOwn(clinicOps,op))r=await clinic[clinicOps[op]](req);
    else if(op==='take-post')r=await handoff(p,id,k);
    else if(opening.some(r=>r[0]===op))r=await prepare(op,p,id,k);
-   else if(payrollOps.includes(op))r=await payroll.operate(input);
+   else if(op==='hold-shift')r=await payroll(p).operate(input);
+   else if(payrollOps.includes(op))r=await work(p,k,op,id);
    else r=await task(op,p,id,k);
    if(r?.ok)return yes({replayed:r.replay===true||r.replayed===true});
    const win=await previous(id);return win?replay(win):fail(r?.code??r?.reason??'health-action-unavailable');
