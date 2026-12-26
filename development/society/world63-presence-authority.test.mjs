@@ -20,11 +20,11 @@ test('real Workerd D1: single current presence authority snapshot tolerates unre
  let samples=0;assert.equal(await check('viewer',()=>({worldMs:++samples===1?899:1000,paused:false})),'ready');assert.equal(samples,2);
  assert.equal(await check('viewer',()=>({worldMs:899,paused:false})),'unavailable');
  await run("UPDATE society_entities SET body=json_set(body,'$.sector',7) WHERE kind='firms' AND entity_id='0'");assert.equal(await check(),'unavailable');
- await run("UPDATE society_entities SET body=json_set(body,'$.sector',0) WHERE kind='firms' AND entity_id='0'");await run("DELETE FROM society_entities WHERE kind='firms' AND entity_id='755'");assert.equal(await check(),'unavailable');
+ await run("UPDATE society_entities SET body=json_set(body,'$.sector',0) WHERE kind='firms' AND entity_id='0'");await run("UPDATE society_entities SET body=json_set(body,'$.sector',json('true')) WHERE kind='firms' AND entity_id='1'");assert.equal(await check(),'unavailable');await run("UPDATE society_entities SET body=json_set(body,'$.sector',1) WHERE kind='firms' AND entity_id='1'");await run("DELETE FROM society_entities WHERE kind='firms' AND entity_id='755'");assert.equal(await check(),'unavailable');
  await run("INSERT INTO society_entities VALUES('firms','755',1,?)",JSON.stringify({city:62,sector:11}));
  await run("INSERT INTO bank_accounts VALUES('viewer',-1,0)");assert.equal(await check(),'unavailable');await run("DELETE FROM bank_accounts WHERE user_id='viewer'");
  await run("UPDATE society_world SET body=json_set(body,'$.format',1)");assert.equal(await check(),'legacy');
  await run("UPDATE society_world SET body=json_set(body,'$.format',2)");assert.equal(await check(),'ready');
  const p=await first("SELECT room,x,y,seen FROM society_presence WHERE actor='viewer'");assert.deepEqual(p,{room:'district-0-7:1',x:420,y:250,seen:0});
- console.log(JSON.stringify({actualNativeD1:true,oldGateRejectedRace:true,newCurrentSnapshotReady:true,rankedCanonicalSlots:756,missingOrInvalidNationRejected:true,wrongActorRejected:true,clockPauseAndBehindRejected:true,bankInvalidRejected:true,legacyFallback:true,noPresenceWrites:true}));
+ console.log(JSON.stringify({actualNativeD1:true,oldGateRejectedRace:true,newCurrentSnapshotReady:true,rankedCanonicalSlots:756,missingOrInvalidNationRejected:true,wrongActorRejected:true,clockPauseAndBehindRejected:true,bankInvalidRejected:true,booleanSlotRejected:true,legacyFallback:true,noPresenceWrites:true}));
 });
