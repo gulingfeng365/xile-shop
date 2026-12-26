@@ -225,6 +225,7 @@ export async function stepSafety(f, op, requestId) {
     demand(!s.dispatchLink && !s.call.dispatch, 'already-dispatched');
     executeCase(f, 'dispatchCall');
     s.target = responseTarget(map, station, s.caller.position);
+    s.mission = 'call';
     s.unit = stationExit(f, s.unit);
     s.stage = 'assigned';
     return 0;
@@ -274,6 +275,7 @@ export async function stepSafety(f, op, requestId) {
     prepareOfficer(f);
     demand(!s.dispatchLink, 'officer-unavailable');
     s.target = patrolCheckpoint(map);
+    s.mission = 'patrol';
     s.unit = startWalk(s.unit, [
       pilotScenePath(map, station.room, city, atDesk, insideDoor),
       pilotScenePath(map, 'street', city, station.door, s.target)

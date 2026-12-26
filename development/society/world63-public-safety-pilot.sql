@@ -70,7 +70,9 @@ CREATE TRIGGER pop_pilot_safety_step AFTER UPDATE ON pop_pilot_safety_state BEGI
   INSERT INTO pop_pilot_safety_actions
     SELECT NEW.epoch, NEW.request_id, NEW.revision, NEW.op,
       json_extract(OLD.body,'$.stage'), json_extract(NEW.body,'$.stage'),
-      json_extract(NEW.body,'$.call.number'), NEW.attendance_id,
+      CASE WHEN NEW.op LIKE 'call-%' OR NEW.op IN ('review-call','dispatch-call')
+        OR json_extract(NEW.body,'$.mission')='call' THEN json_extract(NEW.body,'$.call.number') END,
+      NEW.attendance_id,
       world_ms+NEW.elapsed, motion_ms+NEW.elapsed, scene_rev+1,
       json_extract(NEW.body,'$.unit.room'), json_extract(NEW.body,'$.unit.position[0]'),
       json_extract(NEW.body,'$.unit.position[1]'), json_extract(NEW.body,'$.unit.crossedDoors'),

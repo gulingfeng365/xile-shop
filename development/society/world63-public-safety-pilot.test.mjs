@@ -142,6 +142,7 @@ test('isolated police shift: assignment, physical field operation, return, patro
   s = await walk(owner, s, 'walk-back');
   s = await act(owner, s, 'sign-return');
   assert.equal(s.patrolCount, 1);
+  assert.equal(await count(db, "pop_pilot_safety_actions WHERE op LIKE '%patrol' AND call_number IS NOT NULL"), 0);
   renew();
   assert.deepEqual(await owner.view(), s);
   const events = (await db.prepare("SELECT * FROM pop_pilot_safety_actions WHERE room='street' ORDER BY seq").all()).results;

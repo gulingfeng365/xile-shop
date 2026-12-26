@@ -109,8 +109,14 @@ export async function readSafetyFrame(db, scope) {
   f.selection = 'safety-' + head.worldVersion + '-' + raw.revision + (f.attendance ? '-duty' : '');
   return sameHead(head, await readHead()) ? f : null;
 }
-const scene = v => v && ({room: v.room, position: [v.position[0], v.position[1]], phase: v.phase,
-  walkedMetres: v.walked / 24, waitMs: v.waitMs, crossedDoors: v.crossedDoors, seq: v.seq});
+function scene(v) {
+  if (!v) return null;
+  const route = v.segments ?? [];
+  const remaining = route.slice(v.segment).reduce((n, segment) => n + segment.distance, 0) - (v.cursor ?? 0);
+  return {room: v.room, position: [v.position[0], v.position[1]], phase: v.phase,
+    walkedMetres: v.walked / 24, remainingMetres: Math.max(remaining, 0) / 24,
+    waitMs: v.waitMs, crossedDoors: v.crossedDoors, seq: v.seq};
+}
 function project(f, replayed = false) {
   const {head: h, state: s, station, attendance: c, assignment: a} = f;
   const call = s.call, p = call?.dispatch;
