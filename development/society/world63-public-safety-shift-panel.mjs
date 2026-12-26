@@ -74,7 +74,10 @@ export function mountShiftPanel(host, {admitted = false, fetcher = globalThis.fe
     if (s.call) {
       const c = s.call, state = c.resolvedAt ? '已结案' : c.arrivedAt ? '已到场' : c.departedAt ? '出警途中' :
         c.dispatchAt ? '已派员' : c.relayAt ? '已交现场组' : c.intakeAt ? '已接警' : '待接警';
-      add(call,'p','第 ' + c.number + ' 号 · ' + state + ' · 接警 ' + s.operator + ' · 现场 ' + s.responder);
+      const intake = c.intakeRole ? ' · 接警 ' + c.intakeRole : '';
+      const relay = c.relayRole && c.relayRole !== c.intakeRole ? ' · 转派 ' + c.relayRole : '';
+      const response = c.dispatchAt ? ' · 出勤 ' + s.responder : '';
+      add(call,'p','第 ' + c.number + ' 号 · ' + state + intake + relay + response);
     }
     if (s.handover) {
       const h = s.handover;

@@ -82,7 +82,7 @@ export async function stepShift(f, op, requestId) {
   const now = h.worldMs;
   if (op === 'reporter-walk' || op.startsWith('call-')) {
     const elapsed = await stepSafety(f, op, requestId);
-    if (op.startsWith('call-')) { delete s.intake; delete s.relay; }
+    if (op.startsWith('call-')) { delete s.intake; delete s.relay; delete s.closedRelay; }
     return {elapsed, point: s.caller};
   }
   demand(shiftActivities(f).includes(op), 'shift-action-unavailable');
@@ -156,6 +156,11 @@ export async function stepShift(f, op, requestId) {
     s.patrols[s.team]++;
     return log(field, 'patrol:' + city + ':' + s.patrolCount, elapsed);
   }
-  if (op === 'sign-return' && s.mission === 'call') delete s.relay;
+  if (op === 'sign-return' && s.mission === 'call') {
+    // Release the open handoff without replacing the original intake or
+    // attributing it to whoever happens to be staffing the current desk.
+    s.closedRelay = s.relay;
+    delete s.relay;
+  }
   return log(field, op === 'resolve-call' ? s.service.reference : null, elapsed);
 }

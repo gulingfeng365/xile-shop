@@ -152,7 +152,10 @@ test('same-city approved single entrance, signed reserve, dispatch/withdraw race
   await run('accept-handover');
   assert.equal(s.team,1);
   assert.equal(s.handover.pendingNumber,caseNumber);
+  assert.equal(s.call.intakeRole,s.staff[0].role);
+  assert.equal(s.call.relayRole,undefined);
   await run('relay-call');
+  assert.equal(s.call.relayRole,s.staff[1].role);
   await run('review-call');
 
   const normal = runtime.districtDispatch(db);
@@ -217,6 +220,9 @@ test('same-city approved single entrance, signed reserve, dispatch/withdraw race
   assert.deepEqual(s.staff[3].location.position,[704,244]);
   assert.equal(s.staff[3].location.crossedDoors,2);
   assert.equal(s.call.number,caseNumber);
+  assert.equal(s.call.intakeRole,s.staff[0].role);
+  assert.equal(s.call.relayRole,s.staff[1].role);
+  assert.equal(s.call.relayAt,s.handover.acceptedAt);
   assert.deepEqual(s.capabilities,[]);
   const counts = (await db.prepare(`SELECT op,count(*) AS n FROM pop_pilot_safety_shift_actions
     WHERE op IN ('call-help','intake-call','relay-call','dispatch-call','resolve-call')

@@ -136,6 +136,7 @@ function project(f, replayed = false) {
       location: position ? {room: position.room.startsWith('road-') ? 'home' : position.room, position: position.position, phase: position.phase,
         walkedMetres: position.walked/24, crossedDoors: position.crossedDoors} : null};
   });
+  const relay = s.relay ?? s.closedRelay;
   const capabilities = op ? [op] : shiftActivities(f);
   if (op && !s.nextWatch && !f.staff[0].signed) {
     if (s.stage === 'quiet' || s.stage === 'opening') capabilities.push('reporter-walk');
@@ -146,7 +147,9 @@ function project(f, replayed = false) {
     station: f.station.name, staff, team: s.team, capabilities, rosterRole: roster && role(roster.who),
     operator: role(f.operator), responder: role(f.field), intakeCount: s.intakeCount, serviceCount: s.serviceCount,
     patrols: s.patrols, wagesPaid: 0, returnedAt: s.returnedAt ?? null,
-    call: c ? {number: c.number, kind: c.kind, at: c.at, intakeAt: s.intake?.at, relayAt: s.relay?.at,
+    call: c ? {number: c.number, kind: c.kind, at: c.at, intakeAt: s.intake?.at, relayAt: relay?.at,
+      intakeRole: s.intake?.number === c.number ? role(f.staff[s.intake.by]) : undefined,
+      relayRole: relay?.number === c.number ? role(f.staff[relay.by]) : undefined,
       reviewedAt: c.review?.at, dispatchAt: c.dispatch?.dispatchAt, departedAt: c.dispatch?.departedAt,
       arrivedAt: c.dispatch?.arrivedAt, resolvedAt: c.dispatch?.resolvedAt} : null,
     handover: s.handover ?? null, shortStaffed: s.stage === 'queued' && !(f.field.active && f.operator.active),

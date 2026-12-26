@@ -159,6 +159,10 @@ try {
   assert.ok(s.returnedAt>s.call.resolvedAt);
   assert.ok(s.staff[3].location.walkedMetres>150);
   assert.equal(s.serviceCount,1);
+  assert.equal(s.call.intakeRole,s.staff[0].role);
+  assert.equal(s.call.relayRole,s.staff[1].role);
+  assert.ok((await page.locator('article').innerText()).includes(
+    '接警 '+s.staff[0].role+' · 转派 '+s.staff[1].role+' · 出勤 '+s.staff[3].role));
   assert.equal(s.intakeCount,1);
   assert.equal(actions['intake-call'],1);
   assert.equal(actions['dispatch-call'],1);
