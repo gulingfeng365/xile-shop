@@ -1,0 +1,118 @@
+{
+  "main": "3fa16c63d0259f0b91d38cf05bb34e1e4a9558a723b3475c22d78e387f752e39",
+  "modules": 12,
+  "allExact": true,
+  "staticResults": [
+    {
+      "asset": "/city2d-roam.js",
+      "status": 200,
+      "sha": "6e3607f159b6c610a7eedd297caf317f6cf580e4aa83aeb391de4ac11db07278",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-district-infill.js",
+      "status": 200,
+      "sha": "4772e9ac525fafe091a46a91ec984c5778f2ef4fbf022ff924e46b012830c4b8",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-district-infill-manifest.js",
+      "status": 200,
+      "sha": "89f894d47a2d7e0dbf34cfed682c2f97103151c29e0488537853bdb7e8829a08",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-district-infill-geography.js",
+      "status": 200,
+      "sha": "1dfc2daef40a37ef8a0a04a9ed066ec85d461a9d2ff324445042bbb879f4fac0",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-district-infill-polygons.js",
+      "status": 200,
+      "sha": "8f66577ef14ac8d5dabc74bf9bfef83b994c3d23eedcc4c6df6636e4ce789b41",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-birth-trial.js",
+      "status": 200,
+      "sha": "4a9ff0fecc3a2bfb809420b10fa1482ac9f21712408292ad544dddfaf960f111",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-footfall.js",
+      "status": 200,
+      "sha": "ad5e6e587b7f4fcd3705b4744786b7efd515d4ea1695179e425a5ef6dbcb5c5f",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-road-view.js",
+      "status": 200,
+      "sha": "6e094b4b8557f906c455412594b5dcf4c2eccbab874867ddea293536f0007a73",
+      "head": 200
+    },
+    {
+      "asset": "/city2d.js",
+      "status": 200,
+      "sha": "6903c462711509287c15e18076cc4772427abcded2741decdf284e500d577dc3",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-transit.js",
+      "status": 200,
+      "sha": "b37e098fc6f0a0be2e24a1fc258969cfd56363a4311a22bc02dd3038a2debae3",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-routine.js",
+      "status": 200,
+      "sha": "300954c56e094d15b3cd1cf9f5cc68b9d71f864157d374ec81ac31680139dee1",
+      "head": 200
+    },
+    {
+      "asset": "/city2d-grid.js",
+      "status": 200,
+      "sha": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+      "unchanged": true
+    },
+    {
+      "asset": "/city2d-residential-units.js",
+      "status": 200,
+      "sha": "2e7ecda6265c1062bba4a7685f1c7ccc9ea5819df88fcd4ee79981f5a435e450",
+      "unchanged": true
+    },
+    {
+      "asset": "/city2d-geometry.js",
+      "status": 200,
+      "sha": "fb999293fb52f65b01a54801c31811c8e84b357ba58cab467a6b34edb4cfc396",
+      "unchanged": true
+    },
+    {
+      "asset": "/city2d-formal-population-panel.js",
+      "status": 200,
+      "sha": "27e702389df31410b955560a9bb8a8b057e5f863bd31135c7dc0fbc1142ebe69",
+      "unchanged": true
+    }
+  ],
+  "signedPageStatus": 200,
+  "unsignedPageStatus": 401,
+  "sessionReads": 1,
+  "fixtureUnchanged": true,
+  "productionWrites": 0,
+  "testMethod": "Actual exact Worker modules evaluated in Node VM with synthetic native SQLite signed session; GET and HEAD responses measured",
+  "browser": "blocked: no executable Chromium in isolated environment; formal website/browser acceptance pending",
+  "runtimeMap": {
+    "districts": 233,
+    "blocks": 2097,
+    "buildings": 4194,
+    "homes": 2097,
+    "services": 2097,
+    "doors": 4194,
+    "formalHousingRoomCatalogue": 0,
+    "maxTileMs": 378.983774,
+    "elapsedMs": 10765.433625999998,
+    "oldHomeDoors": 63,
+    "cacheReload": true,
+    "existingLotAndVenueWin": true
+  }
+}
