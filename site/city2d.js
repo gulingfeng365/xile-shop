@@ -2917,10 +2917,10 @@ function draw(t){
   }
   // Registered identity, model-planned visual position only. Never joins the
   // interactive crowd, collision shapes, target subjects, witnesses or duties.
-  const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&mapEntryPainted&&online.walkingFresh(4000)&&society?.live()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
-   actorScope:society?.visualReturnScope(),cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),x,y,topology:world.busGroundRevision?.()});
+  const registeredScene=formalLocalScene.update({active:world63OwnerPlay&&national&&mapEntryPainted&&society?.live()&&!document.hidden&&!indoor()&&!car&&!cab&&!bridgeRide&&!cycleRide&&!roadTrip&&!trainRide&&!passage&&!streetTramRide&&!silverRide&&!coastRide&&!data?.me?.suspended,
+   presenceReady:online.walkingFresh(4000),actorScope:society?.visualReturnScope(),cid:data?.me?.cid,generation:data?.me?.generation,worldVersion:data?.worldVersion,worldMs:society?.npcWorldTime(),x,y,topology:world.busGroundRevision?.()});
   let formalVisualCount=0;
-  const reserveFormalVisual=createFormalSceneVisualSpacing({crowd,players,x,y});
+  const reserveFormalVisual=registeredScene.length?createFormalSceneVisualSpacing({crowd,players,x,y}):()=>false;
   for(const q of registeredScene){
    const tile=world.at(q.x,q.y);
    if(!tile||!walkable(q.x,q.y,0)||pedestrianRoadPlace(tile,q.x,q.y)!==null)continue;
@@ -2938,6 +2938,7 @@ function draw(t){
   canvas.dataset.formalLocalScenePlans=String(formalLocalScene.status().plans);
   canvas.dataset.formalLocalSceneBudget=String(formalLocalScene.status().budget);
   canvas.dataset.formalLocalSceneCandidates=String(registeredScene.length);
+  canvas.dataset.formalLocalSceneState=formalLocalScene.status().state;
   canvas.dataset.people=visiblePeople;
   canvas.dataset.visitors=visibleVisitors;
   canvas.dataset.nearby=players.length;

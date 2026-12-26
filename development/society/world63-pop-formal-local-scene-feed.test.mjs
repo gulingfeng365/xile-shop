@@ -69,9 +69,10 @@ test('authenticated recent visual hint opens bounded registered plans, refresh s
  // Actual client controller, deterministic rendering at the selected plan time.
  let tick=0,calls=0;
  const p=v.modelPlans[0],dayStart=p.calendarDay*day-28800000;
- const context={active:true,actorScope:v.viewerScope,cid,generation:1,worldVersion,worldMs:dayStart+p.departureLocalMs+Math.floor(p.travelMs/2)+0.75,x:best.q[0],y:best.q[1],topology:1};
+ const context={active:true,presenceReady:true,actorScope:v.viewerScope,cid,generation:1,worldVersion,worldMs:dayStart+p.departureLocalMs+Math.floor(p.travelMs/2)+0.75,x:best.q[0],y:best.q[1],topology:1};
  const overlay=createFormalLocalSceneOverlay({now:()=>tick,fetcher:async(path,opts)=>{calls++;assert.equal(path,'/api/world/world63/society?feed=formal-local-scene');assert.equal(opts.method,'GET');assert.equal(opts.credentials,'same-origin');return Response.json(v)}});
- assert.deepEqual(overlay.update(context),[]);await new Promise(r=>setImmediate(r));
+ assert.deepEqual(overlay.update({...context,presenceReady:false}),[]);await new Promise(r=>setImmediate(r));assert.equal(calls,0);
+ assert.deepEqual(overlay.update(context),[]);overlay.update({...context,presenceReady:false});await new Promise(r=>setImmediate(r));
  const visible=overlay.update(context);assert.ok(visible.length>0);assert.ok(visible.every(x=>x.positionAuthority==='model-visual-only'&&!x.formalPresence&&!x.solid&&!x.interactable));
  for(let i=0;i<1000;i++){tick+=1;overlay.update(context)}assert.equal(calls,1);
  const previous=[{id:'real-resident',x:100,y:100,solid:true},{registeredCid:'registered-already',x:600,y:600,solid:true}],peer=[{alias:'actual-player',x:200,y:200}];
