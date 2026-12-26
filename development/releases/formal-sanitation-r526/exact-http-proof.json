@@ -1,0 +1,89 @@
+{
+  "baseGit": "a51a8ca475ca5bc853f96b94d46df876327fb8ac",
+  "sourceCandidate": "bb987dcc43f3ea940d7baeaf6a1d2785a4172fc2",
+  "base": "c9db8d0a907d67325440e94e5a226687ff452021714eecfa04f0f4a8005d72b9",
+  "main": "e0429c489e61536e019969850499b2dd0c3ea86bcc4a83c824e9473a71f6971c",
+  "modules": {
+    "worker.js": "e0429c489e61536e019969850499b2dd0c3ea86bcc4a83c824e9473a71f6971c",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+  },
+  "method": "read-only exact Cloudflare current recompose, gzip module transport to native Node24 VM SourceTextModule, SHA verified before evaluation; existing repository native SQLite fixture signed actual Request.fetch",
+  "assertions": {
+    "unauthenticated": 401,
+    "crossOrigin": 403,
+    "noHospitalPresence": 409,
+    "clinicCare": 200,
+    "clinicReplay": 200,
+    "health": [
+      50,
+      85
+    ],
+    "energy": [
+      40,
+      80
+    ],
+    "hospitalStock": [
+      2,
+      1
+    ],
+    "hospitalCash": [
+      100,
+      112
+    ],
+    "patientBank": [
+      100,
+      88
+    ],
+    "patientReceipts": 1,
+    "createdCleaningDemands": 1,
+    "remoteClaim": 409,
+    "onsiteClaim": 200,
+    "otherClaim": 409,
+    "prematureFinish": 409,
+    "stationaryFinishAfter120s": 409,
+    "sameRoomDisplacement": 50,
+    "complete": 200,
+    "elapsedGameMs": 120000,
+    "cleanerEnergy": [
+      80,
+      75
+    ],
+    "pending": [
+      1,
+      0
+    ],
+    "completed": [
+      0,
+      1
+    ],
+    "cleanerBank": [
+      100,
+      100
+    ],
+    "cleanerReceipts": [
+      0,
+      0
+    ],
+    "paidWage": 0,
+    "hospitalCashStockUnchangedDuringCleaning": true,
+    "legacyCIDPreserved": true,
+    "legacyGenerationNotWritten": true,
+    "receiptGeneration": 1,
+    "ownReceiptPrivate": true,
+    "otherReceiptAbsent": true,
+    "completeReplay": 200,
+    "unchangedAfterReplay": true,
+    "unitSqlitePass": 14,
+    "unitSqliteTotal": 14
+  },
+  "deployment": false,
+  "websiteAcceptance": false,
+  "limitations": "Actual signed isolated native HTTP, no formal player data or clinic/cleaner writes; fixture position changes and controlled isolated clock, not real continuous route/browser; no paid job or cleaning materials certified."
+}
