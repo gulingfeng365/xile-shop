@@ -24,7 +24,7 @@ function scopeOk(q){return q&&S(q.epochId)&&N(q.epochAt)&&q.epochAt>0&&N(q.world
 function sameScope(q,h){return h?.epoch_id===q.epochId&&h.epoch_at===q.epochAt&&h.topology_hash===q.topologyHash}
 function legalPoint(map,p){if(!xy(p))return false;const t=map.at(...p);return !!t&&!t.lake&&!t.water&&!t.network?.tunnel&&!blocker('street',...p,map,true)&&pedestrianRoadPlace(t,...p)!=='road'}
 function legalSegment(map,a,b){if(!legalPoint(map,a)||!legalPoint(map,b))return false;const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);for(let i=1;i<n;i++){const p=[Math.round(a[0]+(b[0]-a[0])*i/n),Math.round(a[1]+(b[1]-a[1])*i/n)];if(!legalPoint(map,p))return false}return true}
-async function livePlayer(db,uid,q){if(!S(uid)||!scopeOk(q))return null;const p=await get(db,`SELECT u.id uid,json_extract(e.body,'$.cid') cid,json_extract(e.body,'$.generation') generation,json_extract(e.body,'$.armory.case.stage') legal,json_extract(e.body,'$.incident.stage') incident,json_extract(e.body,'$.tram') tram,json_extract(e.body,'$.railJourney') rail,json_extract(e.body,'$.suspended') suspended,json_extract(e.body,'$.deceased') deceased,json_extract(e.body,'$.lifeStatus') life,w.version,json_extract(w.body,'$.now') processedMs,ep.request_id epochId,ep.world_ms epochAt FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id CROSS JOIN society_world w CROSS JOIN (${epochSQL}) ep WHERE u.id=? AND w.singleton=1 AND json_extract(w.body,'$.format')=2`,uid);return p&&S(p.cid)&&N(p.generation)&&p.generation>0&&p.version===q.worldVersion&&p.processedMs===q.processedMs&&p.epochId===q.epochId&&p.epochAt===q.epochAt&&!p.suspended&&!p.deceased&&p.life!=='deceased'&&!['dead','driving','intercept'].includes(p.incident)&&!['custody','criminalHold','sentence'].includes(p.legal)&&!p.tram&&!p.rail?p:null}
+async function livePlayer(db,uid,q,monotonicWorld=false){if(!S(uid)||!scopeOk(q))return null;const p=await get(db,`SELECT u.id uid,json_extract(e.body,'$.cid') cid,json_extract(e.body,'$.generation') generation,json_extract(e.body,'$.armory.case.stage') legal,json_extract(e.body,'$.incident.stage') incident,json_extract(e.body,'$.tram') tram,json_extract(e.body,'$.railJourney') rail,json_extract(e.body,'$.suspended') suspended,json_extract(e.body,'$.deceased') deceased,json_extract(e.body,'$.lifeStatus') life,w.version,json_extract(w.body,'$.now') processedMs,ep.request_id epochId,ep.world_ms epochAt FROM users u JOIN society_entities e ON e.kind='people' AND e.entity_id=u.id CROSS JOIN society_world w CROSS JOIN (${epochSQL}) ep WHERE u.id=? AND w.singleton=1 AND json_extract(w.body,'$.format')=2`,uid);return p&&S(p.cid)&&N(p.generation)&&p.generation>0&&(monotonicWorld?p.version>=q.worldVersion&&p.processedMs>=q.processedMs:p.version===q.worldVersion&&p.processedMs===q.processedMs)&&p.epochId===q.epochId&&p.epochAt===q.epochAt&&!p.suspended&&!p.deceased&&p.life!=='deceased'&&!['dead','driving','intercept'].includes(p.incident)&&!['custody','criminalHold','sentence'].includes(p.legal)&&!p.tram&&!p.rail?p:null}
 const response=h=>h?{seq:h.seq,position:[h.x,h.y],worldVersion:h.world_version,worldMs:h.world_ms,topologyHash:h.topology_hash,lastRequest:h.last_request}:null;
 async function commitMotion(db,q,p){
  const k=[q.epochId,q.epochAt,p.kind,p.id],fingerprint=await hash([q.epochId,q.epochAt,p.kind,p.id,p.cid,p.generation,p.requestId,p.expectedSeq,p.operation,p.sourceReceipt,p.from,p.to,q.topologyHash]);
@@ -63,7 +63,7 @@ async function stepFormalPlayerMotion(env,uid,input,q,authority){
  * still require a fresh, strictly ordered stationary check and walk. */
 async function stepExplicitFormalDirection(env,uid,input,q,authority){
  if(authority!==formalMotionEncounterAuthority||!exactRequest(input,['requestId','expectedSeq','direction'])||!S(input.requestId)||!N(input.expectedSeq)||!['north','south','east','west'].includes(input.direction)||!scopeOk(q))return no('invalid-motion');
- const db=env.XILE_DB,p=await livePlayer(db,uid,q),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||p.cid!==h.cid||p.generation!==h.generation)return no('motion-identity');
+ const db=env.XILE_DB,p=await livePlayer(db,uid,q,true),h=await getHead(db,q,'player',uid);if(!p||!sameScope(q,h)||p.cid!==q.actorCid||p.generation!==q.actorGeneration||p.cid!==h.cid||p.generation!==h.generation)return no('motion-identity');
  const prior=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,input.requestId),prefix='direction-intent-v1:'+input.direction+':';
  const holdId='direction-atomic-hold:'+await hash([q.epochId,q.epochAt,uid,h.cid,h.generation,input.expectedSeq,input.requestId,input.direction]);
  if(prior){
@@ -76,18 +76,18 @@ async function stepExplicitFormalDirection(env,uid,input,q,authority){
  if(!Number.isFinite(pace)||pace<=0||!N(dist)||dist<1||dist>80)return no('movement-pace-unavailable');
  const d={north:[0,-1],south:[0,1],east:[1,0],west:[-1,0]}[input.direction],from=[h.x,h.y],to=[from[0]+d[0]*dist,from[1]+d[1]*dist];
  if(!legalSegment(q.map,from,to))return no('illegal-foot-route');
- const fence=await readAtomicTopologyFence(db,q);if(!fence)return no('interaction-topology-changed');
+ const fence=await readAtomicTopologyFence(db,q,true);if(!fence)return no('interaction-topology-changed');
  // The user requested one direction now. Only the fixed duration counts;
  // neither network delay before acceptance nor time after completion adds distance.
  const accepted=Date.now();await new Promise(resolve=>setTimeout(resolve,duration));const finished=Date.now();
  if(!N(accepted)||!N(finished)||finished-accepted<duration||finished-accepted>2000||finished-q.nowMs>8000)return no('motion-action-expired');
  const source=prefix+[accepted,finished,duration,pace].join(':');
- const guard=dbEpochMs+" BETWEEN ? AND ? AND ?-? BETWEEN ? AND 2000 AND ?=CAST(?*?/1000 AS INTEGER) AND "+actorGateSQL+" AND "+headGateSQL()+" AND EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND w.version=? AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')=? AND json_extract(w.body,'$.works') IS ? AND json_extract(w.body,'$.development') IS ? AND "+frontsFenceSQL+" IS ?)";
- const args=[finished,q.nowMs+8000,finished,accepted,duration,dist,pace,duration,uid,h.cid,h.generation,...gateHeadArgs(q,uid,h,h.seq,h.last_request),q.worldVersion,q.processedMs,fence.works,fence.development,fence.fronts];
- const hold=await atomicMotionStatement(db,q,{kind:'player',id:uid,cid:h.cid,generation:h.generation,requestId:holdId,expectedSeq:h.seq,operation:'hold',sourceReceipt:source,from,to:from},guard,args);
+ const guard=dbEpochMs+" BETWEEN ? AND ? AND ?-? BETWEEN ? AND 2000 AND ?=CAST(?*?/1000 AS INTEGER) AND "+actorGateSQL+" AND "+headGateSQL()+" AND EXISTS(SELECT 1 FROM society_world w WHERE w.singleton=1 AND w.version>=? AND json_extract(w.body,'$.format')=2 AND json_extract(w.body,'$.now')>=? AND json_extract(w.body,'$.works') IS ? AND json_extract(w.body,'$.development') IS ? AND "+frontsFenceSQL+" IS ?)";
+ const args=[finished,q.nowMs+8000,finished,accepted,duration,dist,pace,duration,uid,h.cid,h.generation,...gateHeadArgs(q,uid,h,h.seq,h.last_request),fence.version,fence.processed,fence.works,fence.development,fence.fronts];
+ const hold=await atomicMotionStatement(db,q,{kind:'player',id:uid,cid:h.cid,generation:h.generation,requestId:holdId,expectedSeq:h.seq,operation:'hold',sourceReceipt:source,from,to:from},guard,args,true);
  const walkGuard=headGateSQL(true)+" AND "+actorGateSQL+" AND EXISTS(SELECT 1 FROM world63_formal_motion_receipts r WHERE r.epoch_id=? AND r.epoch_at=? AND r.subject_kind='player' AND r.subject_key=? AND r.request_id=? AND r.kind='hold' AND r.payload_hash=? AND r.source_receipt=? AND "+dbEpochMs+" >= r.real_ms AND "+dbEpochMs+"-r.real_ms<=2000)";
  const walkArgs=[...gateHeadArgs(q,uid,h,h.seq+1,holdId),uid,h.cid,h.generation,q.epochId,q.epochAt,uid,holdId,hold.fingerprint,source];
- const walk=await atomicMotionStatement(db,q,{kind:'player',id:uid,cid:h.cid,generation:h.generation,requestId:input.requestId,expectedSeq:h.seq+1,operation:'walk',sourceReceipt:source,from,to},walkGuard,walkArgs);
+ const walk=await atomicMotionStatement(db,q,{kind:'player',id:uid,cid:h.cid,generation:h.generation,requestId:input.requestId,expectedSeq:h.seq+1,operation:'walk',sourceReceipt:source,from,to},walkGuard,walkArgs,true);
  for(let attempt=0;attempt<2;attempt++){
   let committed=false;try{const results=await db.batch([hold.statement,walk.statement]);committed=results.every(x=>x.success!==false)}catch{}
   try{const hr=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,holdId),wr=await get(db,receiptSql,q.epochId,q.epochAt,'player',uid,input.requestId);
@@ -135,9 +135,9 @@ async function refreshedInteractionContext(env,uid,prior,head,manifestId,refresh
 const dbEpochMs="CAST(unixepoch('subsec')*1000 AS INTEGER)";
 const frontsFenceSQL="(SELECT json_group_array(json_object('firm',CAST(f.entity_id AS INTEGER),'city',json_extract(f.body,'$.city'),'sector',json_extract(f.body,'$.sector'),'name',json_extract(f.body,'$.name'),'form',json_extract(f.body,'$.form'),'open',json_extract(f.body,'$.open'),'sealed',json_extract(f.body,'$.sealed'),'sites',json(json_extract(f.body,'$.sites')))) FROM society_entities f WHERE f.kind='firms' AND json_type(f.body,'$.sites')='array' AND json_array_length(f.body,'$.sites')>0)";
 const stableGeometry=x=>Array.isArray(x)?x.map(stableGeometry):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stableGeometry(x[k])])):x;
-async function readAtomicTopologyFence(db,q){
+async function readAtomicTopologyFence(db,q,monotonicWorld=false){
  const f=await get(db,"SELECT version,json_extract(body,'$.now') processed,json_extract(body,'$.works') works,json_extract(body,'$.development') development,"+frontsFenceSQL+" fronts FROM society_world WHERE singleton=1 AND json_extract(body,'$.format')=2");
- if(!f||f.version!==q.worldVersion||f.processed!==q.processedMs)return null;
+ if(!f||!(monotonicWorld?f.version>=q.worldVersion&&f.processed>=q.processedMs:f.version===q.worldVersion&&f.processed===q.processedMs))return null;
  try{const fronts=JSON.parse(f.fronts);if(!Array.isArray(fronts)||await hash(stableGeometry(['formal-motion-topology-v1',q.epochId,q.epochAt,f.works?JSON.parse(f.works):{},f.development?JSON.parse(f.development):{},fronts.sort((a,b)=>a.firm-b.firm)]))!==q.topologyHash)return null;return f}catch{return null}
 }
 function unchangedInteractionContext(q,prior,uid){return scopeOk(q)&&q.uid===uid&&q.epochId===prior.epochId&&q.epochAt===prior.epochAt&&q.worldVersion===prior.worldVersion&&q.processedMs===prior.processedMs&&q.topologyHash===prior.topologyHash&&q.actorCid===prior.actorCid&&q.actorGeneration===prior.actorGeneration}
@@ -145,9 +145,10 @@ const actorGateSQL="EXISTS(SELECT 1 FROM users u JOIN society_entities e ON e.ki
 const manifestGateSQL="EXISTS(SELECT 1 FROM world63_c38_allocation_manifest m WHERE m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=? AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id))";
 function headGateSQL(fresh=false){return "EXISTS(SELECT 1 FROM world63_formal_motion_heads h WHERE h.epoch_id=? AND h.epoch_at=? AND h.subject_kind='player' AND h.subject_key=? AND h.cid=? AND h.generation=? AND h.seq=? AND h.x=? AND h.y=? AND h.topology_hash=? AND h.last_request=?"+(fresh?" AND "+dbEpochMs+"-h.real_ms BETWEEN 0 AND 2000":"")+")"}
 const gateHeadArgs=(q,uid,h,seq,request)=>[q.epochId,q.epochAt,uid,h.cid,h.generation,seq,h.x,h.y,q.topologyHash,request];
-async function atomicMotionStatement(db,q,p,guard,guardArgs){
+async function atomicMotionStatement(db,q,p,guard,guardArgs,monotonicWorld=false){
  const fingerprint=await hash([q.epochId,q.epochAt,p.kind,p.id,p.cid,p.generation,p.requestId,p.expectedSeq,p.operation,p.sourceReceipt,p.from,p.to,q.topologyHash]);
- const sql=insertMotion.replace(/VALUES\([^)]*\)$/,"VALUES(?,?,?,?,?,?,?,?,?,?,?,"+dbEpochMs+",?,?,?,?,?,CASE WHEN "+guard+" THEN ? ELSE NULL END,?)");
+ const worldFields=monotonicWorld?"MAX(?,(SELECT version FROM society_world WHERE singleton=1)),MAX(?,(SELECT json_extract(body,'$.now') FROM society_world WHERE singleton=1))":"?,?";
+ const sql=insertMotion.replace(/VALUES\([^)]*\)$/,"VALUES(?,?,?,?,?,?,?,?,?,"+worldFields+","+dbEpochMs+",?,?,?,?,?,CASE WHEN "+guard+" THEN ? ELSE NULL END,?)");
  return {statement:db.prepare(sql).bind(q.epochId,q.epochAt,p.kind,p.id,p.cid,p.generation,p.requestId,p.expectedSeq,p.operation,q.worldVersion,q.worldMs,q.topologyHash,...p.from,...p.to,...guardArgs,p.sourceReceipt,fingerprint),fingerprint};
 }
 async function prepareAtomicHold(db,q,uid,head,fence,manifestId,action,requestId){
