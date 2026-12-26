@@ -1,12 +1,17 @@
+import {catalogFixture} from '../tests/xl32-catalog.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {officialTransitPresentation,reachableOperatingStops,officialFirstGatedRun,canBoardTransitLeg,boardableTransitLegs,itinerary,stops,lines} from '../site/city2d-transit.js';
 import {planSilverTrip} from '../site/city2d-traffic-clock.js';
 const live=l=>l.line?.mode==='公交'&&l.from!==l.to&&[l.from,l.to].every(n=>['银杏路','大学路'].includes(n));
 test('the exact Android screenshot route is entirely planning, while both actual Silver directions are visible',()=>{
- const l=lines.find(q=>q.name==='杏花北苑 6 路');assert.deepEqual(l.path,['杏花北苑','杏花北苑西南站']);
- assert.deepEqual(l.path.map(n=>[stops.get(n).i,stops.get(n).j]),[[9403,11617],[9399,11621]]);
- const p=officialTransitPresentation(itinerary('杏花北苑西南站','银杏路'),live);
+ const listed=lines.find(q=>q.name==='杏花北苑 6 路');
+ const l=listed??catalogFixture('杏花北苑 6 路');assert.deepEqual(l.path,['杏花北苑','杏花北苑西南站']);
+ assert.deepEqual((l.stations??l.path.map(n=>stops.get(n))).map(s=>[s.i,s.j]),[[9403,11617],[9399,11621]]);
+ const legs=listed?itinerary('杏花北苑西南站','银杏路'):
+  [{from:l.path[1],to:l.path[0],line:l},...itinerary(l.path[0],'银杏路')];
+ if(!listed)assert.equal(stops.has(l.path[1]),false);
+ const p=officialTransitPresentation(legs,live);
  assert.equal(p.first,null);
  assert.deepEqual(p.itinerary.map(({leg,operating})=>[leg.line.name,operating]),
   [['杏花北苑 6 路',false],['杏花北苑社区接驳',false],['喜乐 2 号线',false]]);

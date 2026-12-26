@@ -91,9 +91,9 @@ test('return queue waits for its own campus bus while Federal 1 already operates
  const js=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
  const service=js.slice(js.indexOf('function matchingBusLine('),js.indexOf('let autoTrip=null;'));
  const tick=js.slice(js.indexOf('function needsCurbApproach('),js.indexOf('const tripApproval=document'));
- const empty={state:()=> 'out-of-area',services:()=>[],relevant:()=>false};
+ const empty={pendingRoute:()=>false,owns:()=>false,state:()=> 'out-of-area',services:()=>[],relevant:()=>false};
  const leg={from:spec.stops[1].name,to:spec.stops[0].name,line:{mode:'公交',name:spec.name,route:spec.key}};
- const ctx={world,x,y,federalAvenueBus,transitPlatformPoint:()=>({x,y}),regionalBus,campusFederalValidation,campusFederalBus:spec,world63OwnerPlay:true,
+ const ctx={busNumber:l=>l.name,busCaption:{},cross:null,world,x,y,federalAvenueBus,transitPlatformPoint:()=>({x,y}),regionalBus,campusFederalValidation,campusFederalBus:spec,world63OwnerPlay:true,
   apricotLocal:empty,qingheBus:empty,apricotSix:empty,silverRightSurvey:empty,xuelinValidation:empty,
   civicValidation:{compiled:()=>null,settled:()=>true},silverBusStops:[],apricotLine:{},civicLine:{},civicFeeder:{},
   autoTrip:{state:'verify-wait',scope:'role',leg},canvas:{dataset:{}},walkingSheetOpen:()=>false,
@@ -121,7 +121,7 @@ function decide(spec,p,x,y){
  const start=js.indexOf(" if(autoTrip.state==='approach'){"),end=js.indexOf("}else if(autoTrip.state==='last')",start);
  assert.ok(start>0&&end>start);
  return new Function('campusFederalBus','federalAvenueBus','spec','p','x','y',`
- const autoTrip={state:'approach',leg:{from:p.name,line:{route:spec.key}}},transportStops=new Map([[p.name,p]]),
+ const blockedFootApproach=false,cross=null,apricotLocal={},autoTrip={state:'approach',leg:{from:p.name,line:{route:spec.key}}},transportStops=new Map([[p.name,p]]),
   transitPlatformPoint=()=>({x:p.footX,y:p.footY}),arrivedAtTransitPlatform=()=>Math.hypot(x-p.footX,y-p.footY)<29,
   silverService={wait:()=>true},transitGuide={cancel(){}},tell=()=>{};
  ${js.slice(js.indexOf('function needsCurbApproach('),js.indexOf('function updateAutoTrip('))}
@@ -185,7 +185,20 @@ test('street action agrees with the actual bus doorway and selected queue',()=>{
 import {installation,instruction} from '../site/city2d-junction.js';
 import {createRoadClearance,ordinaryApproachGuard,junctionTraffic,flows} from '../site/city2d-traffic.js';
 import {createTransitPriority,createAmbientMotion} from '../site/city2d-ambient-motion.js';
-for(const [index,cycle,scenario] of [[1,0,'pedestrian queue'],[1,1,'northwest return queue'],[1,10,'initial curb dwell'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']])
+const campusCycles=Number(process.env.XL32_CAMPUS_CYCLES??0);
+const firstCycle=Number(process.env.XL32_FIRST_CYCLE??1);
+assert.ok(Number.isSafeInteger(campusCycles)&&campusCycles>=0&&campusCycles<=1000);
+assert.ok(Number.isSafeInteger(firstCycle)&&firstCycle>=1);
+// Reproduce each conflicting phase found during the 800-cycle sweeps.
+const conflicts=[[263,270,451,483,499,514,605,636,666,683,727,759],[180,280,333,478,608,661,692,710,772]];
+const replayConflicts=process.env.XL32_CONFLICTS==='1';
+const samples=replayConflicts?conflicts.flatMap((cycles,index)=>cycles.map(cycle=>
+ [index,cycle,'reported conflict '+cycle])):campusCycles?Array.from({length:campusCycles},(_,i)=>[0,1].map(index=>
+ [index,i+firstCycle,'extended cycle '+(i+firstCycle)])).flat():
+ [[1,0,'pedestrian queue'],[1,1,'northwest return queue'],[1,10,'initial curb dwell'],
+  [1,180,'westbound coach lane change'],[1,280,'wide vehicle at stop bar'],[1,478,'truck queue at stop bar'],
+  [0,263,'northbound turning conflict'],[0,1,'delayed red-light spawn'],[0,2,'long bus crossing']];
+for(const [index,cycle,scenario] of samples)
 test(spec.stops[index].name+' keeps the door and departure clear during '+scenario,()=>{
  const {footX:x,footY:y}=route.stations[index];
  const api=regionalCityBuses({specs:[spec]});
@@ -195,6 +208,7 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
  assert.ok(Number.isFinite(phase));
  const tiles=[];
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)tiles.push(world.at(x+i*840,y+j*720));
+ const wideBlocks=new Set(tiles.filter(t=>t.fourLane).map(t=>t.key));
  const feet={x,y,c:1,s:0,halfLength:8.25,halfWidth:8.25,kind:'pedestrian',level:'surface',roadPlace:null};
  const foot={...feet,x:x-92,y:y+40,roadPlace:'road'};
  const footprint=v=>({...roadVehicleFootprint(v),kind:v.bus?'bus':'car',level:'surface',route:v.route});
@@ -204,14 +218,14 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
   js.slice(js.indexOf('function reserveCampusBerths('),js.indexOf('function localRoadBody('))+
   'return {reserveCampusBerths,resumeGround:resumeAmbientGround}')(world,spec,api,clearDriveHull,sweptDriveGround);
  const moving=new Set();
- let doors=0,braked=false,resumed=false;
+ let doors=0,braked=null,resumed=false;
  for(let elapsed=0;elapsed<=135000;elapsed+=80){
   const time=phase-120000+elapsed,rules=new Map();
   for(const tile of tiles){
    const node=installation(tile);
    if(node?.signal)rules.set(tile,{node,...instruction(node,time*50)});
   }
-  const actors=q(tiles.flatMap(item=>flows(item,time)),rules,time,world,visible);
+  const actors=q(tiles.flatMap(item=>flows(item,time,undefined,wideBlocks)),rules,time,world,visible);
   const buses=api.nearby(world,time,x,y),solid=[feet,...(index&&!cycle?[foot]:[]),...buses.map(footprint)];
   const busPriority=priority(buses,time,{world,sample:(_,t)=>api.at(world,t,spec.key),footprint});
   const berths=[{x,y,campusEast:index===0,campusNorthwest:index===1}];
@@ -221,8 +235,8 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
   if(index&&cycle){
    assert.equal(berths[0].arriving,elapsed>=96000&&elapsed<129000);
    const bus=buses.find(v=>v.route===spec.key);
-   if(bus&&elapsed>=(cycle===10?120000:114000)&&elapsed<129000)for(const v of traffic){
-    if(v.route!==spec.key)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(bus)),v.route);
+   if(bus&&elapsed>=(!campusCycles&&cycle===10?120000:114000)&&elapsed<129000)for(const v of traffic){
+    if(v.route!==spec.key)assert.ok(!stationaryRoadOverlap(footprint(v),footprint(bus)),v.route+' '+elapsed);
    }
   }
   if(!index){
@@ -230,12 +244,12 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
    const actual=buses.find(v=>v.route===spec.key);
    for(const v of traffic){
     if(v.route===spec.key)continue;
-    if(cycle===2&&v.route==='h11592/9632/-1'&&elapsed>130000){
-     if(v.brake)braked=true;
-     if(braked&&!v.brake&&v.x<x-30)resumed=true;
+    if(cycle===2&&v.axis===0&&v.d===-1&&Math.abs(v.y-y-40)<18&&elapsed>130000){
+     if(v.brake&&v.x>=x-35&&v.x<x+120)braked??=v.route;
+     if(braked===v.route&&!v.brake&&v.x<x-30)resumed=true;
     }
     if(visible(v)&&v.axis===0&&v.d===-1&&!v.stopped&&Math.abs(v.y-y-40)<18)moving.add(v.route);
-    if(actual&&elapsed>=114000&&elapsed<(cycle===2?135000:132000))assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
+    if(actual&&elapsed>=114000&&elapsed<(replayConflicts||campusCycles||cycle===2||cycle===263?135000:132000))assert.ok(!stationaryRoadOverlap(footprint(v),footprint(actual)),v.route+' '+elapsed);
    }
   }
   const shown=buses.find(v=>v.route===spec.key&&v.atStop===spec.stops[index].name);
@@ -249,7 +263,7 @@ test(spec.stops[index].name+' keeps the door and departure clear during '+scenar
  const openAtStart=api.at(world,phase,spec.key)?.atStop===spec.stops[index].name;
  assert.equal(doors,openAtStart?113:112);
  if(!index)assert.ok(moving.size>=10);
- if(cycle===2)assert.ok(braked&&resumed);
+ if(!index&&cycle===2)assert.ok(braked&&resumed);
 });
 
 import {destinationSearchTerm,busFinderIdentity,searchDestinations} from '../site/city2d-destination-search.js';
@@ -348,9 +362,9 @@ import {districts} from '../site/city2d-roam.js';
 import {terminals,connections} from '../site/city2d-hubs.js';
 import {railways,stations} from '../site/city2d-corridors.js';
 const source=readFileSync(new URL('../site/city2d-transit.js',import.meta.url),'utf8');
-const registry=new Function('districts','placeBlock','capitals','stations','terminals','railways','connections','wards','villages',
+const registry=new Function('national','districts','placeBlock','capitals','stations','terminals','railways','connections','wards','villages',
  source.slice(source.indexOf('export const stops='),source.indexOf('// A graph edge')).replaceAll('export const','const')+
- 'return {lines,stops}')(districts,placeBlock,capitals,stations,terminals,railways,connections,wards,villages);
+ 'return {lines,stops}')(true,districts,placeBlock,capitals,stations,terminals,railways,connections,wards,villages);
 const additions=districtBusNetwork(registry.lines,registry.stops,width,originY);
 const released=regionalSeparatedRelease({primary:allRegional,pending:additions},registry.stops);
 test('nationwide stop inventory excludes coaches, confirms curb geometry and discards obsolete scans',()=>{

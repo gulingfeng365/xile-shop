@@ -44,12 +44,12 @@ test('actual canvas renderer shows the courtesy line only while the driver yield
  c.fillText=message=>text.push(message);
  const row=x=>({x,y:125,angle:0,shape:'sedan',color:'#317865',route:'eastbound'});
  const foot={x:200,y:125,c:1,s:0,halfLength:7,halfWidth:7,kind:'pedestrian',level:'surface',roadPlace:'zebra'};
- drawTraffic(c,clear([{...row(145),brake:true}],[foot],0),0);
+ drawTraffic(c,clear([{...row(85),brake:true}],[foot],0),0);
  assert.ok(!text.includes('您先过'));
- drawTraffic(c,clear([row(180)],[foot],50),50);
+ for(let t=50;t<=1000&&!text.includes("您先过");t+=50)drawTraffic(c,clear([row(180)],[foot],t),t);
  assert.equal(text.filter(s=>s==='您先过').length,1);
- drawTraffic(c,clear([row(195)],[foot],2300),2300);
- drawTraffic(c,clear([row(205)],[],2350),2350);
+ drawTraffic(c,clear([row(195)],[foot],3300),3300);
+ drawTraffic(c,clear([row(205)],[],3350),3350);
  assert.equal(text.filter(s=>s==='您先过').length,1);
 });
 

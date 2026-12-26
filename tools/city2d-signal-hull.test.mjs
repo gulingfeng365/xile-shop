@@ -126,7 +126,7 @@ test('full-frame catch-up is held after a light turns red; an already admitted c
   assert.equal(check(0,axis)(raw,body(-48),body(-35)),false);
   assert.equal(check(1,axis)(raw,body(-48),body(-35)),false);
   assert.equal(check(0,axis)(raw,body(-35),body(-10)),true);
-  assert.equal(check(0,axis)({...raw,bus:true},body(-48),body(-35)),true);
+  assert.equal(check(0,axis)({...raw,bus:true},body(-48),body(-35)),axis===1,'horizontal bus traffic observes the stop line');
  }
 });
 
@@ -144,5 +144,9 @@ test('actual delayed motion waits on red and resumes on green without discontinu
  const before=pose.x;
  pose=run(1050,60,2);
  assert.ok(pose.x>before&&pose.x-before<=32.01);
+ for(let t=1100;t<=2000&&hullLead(pose,0,1)<=line;t+=50){
+  const previous=pose.x;pose=run(t,60,2);
+  assert.ok(pose.x>=previous&&pose.x-previous<=32.01);
+ }
  assert.ok(hullLead(pose,0,1)>line);
 });

@@ -1,0 +1,15 @@
+--- a/site/city2d-region.js
++++ b/site/city2d-region.js
+@@ -202,6 +202,12 @@
+   // University Road: clear the national lane while staying below the sign.
+   place('stop'+key,stopX,sy+(national&&key===1?12:20),'公交站','查看公交站牌',[stopX-18,sy-43,48,43]);
+   if(spine)block.trees=block.trees.filter(([u])=>u>=12&&u<=828);
++  // Legacy straight streets can generate a tree from a side-facing
++  // doorway inside an active lane. Keep the original plot and door.
++  if(!national&&!placeInfo&&!block.lake){
++    block.trees=block.trees.filter(([u,v])=>Math.abs(u-420)>localLane+11&&
++      (v+4<dy+280-localLane||v-12>dy+280+localLane));
++  }
+   for(const [a,b] of block.trees)block.boxes.push([a-11,b-12,22,16]);
+   return block
+ }

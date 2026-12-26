@@ -14,15 +14,16 @@ assert.equal(process.env.CITY_NATIONAL,'1');
 const initial=regionalFirstRelease([...northeastCivicBusSpecs,...southwestCityBusSpecs,...southCityBusSpecs,...westCityBusSpecs,...regionalGapCityBusSpecs],stops);
 const result=regionalSeparatedRelease(initial,stops);
 const wave=result.primary.slice(initial.primary.length);
-test('wave adds only eight separated pending routes, preserving the original 62 and reserving 松溪',()=>{
+test('wave adds only nine separated pending routes, preserving the original 62 and including 松溪',()=>{
  assert.deepEqual(result.primary.slice(0,62),initial.primary);
- assert.equal(wave.length,8);
- assert.deepEqual(result.pending.map(s=>s.name),['松溪湖畔 5 路']);
+ assert.equal(wave.length,9);
+ assert.deepEqual(result.pending,[]);
+ assert.ok(wave.some(s=>s.name==='松溪湖畔 5 路'));
  for(const s of wave)for(const p of s.stops){
    const old=stops.get(p.name);assert.deepEqual([old.i,old.j],[p.i,p.j])
  }
 });
-test('all eight routes physically reach original curbs and both stops',()=>{
+test('all nine routes physically reach original curbs and both stops',()=>{
  const world=region(simulate(0));expand(world,0,()=>{});
  for(const spec of wave){
   const route=compilePhysicalBus(world,spec);assert.ok(route,spec.name);
@@ -39,10 +40,10 @@ test('viewer cache migrates to the selected physical area, not city',()=>{
  const chosen=[];
  const adapter=regionalCityBuses({specs:[before,promoted],make:({specs:[s]})=>{
   chosen.push(s.key);
-  return {state:()=>s.key,services:()=>[{from:s.stops[0].name,to:s.stops[1].name}]}
+  return {state:()=>'operating',services:()=>[{from:s.stops[0].name,to:s.stops[1].name}]}
  }});
- assert.equal(adapter.state(world,...center(before)),before.key);
- assert.equal(adapter.state(world,...center(promoted)),promoted.key);
+ assert.equal(adapter.state(world,...center(before)),'operating');
+ assert.equal(adapter.state(world,...center(promoted)),'operating');
  assert.deepEqual(chosen,[before.key,promoted.key]);
  assert.deepEqual(adapter.services(world),[{from:promoted.stops[0].name,to:promoted.stops[1].name}]);
 });

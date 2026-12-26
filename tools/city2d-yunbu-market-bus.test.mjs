@@ -4,6 +4,7 @@ import {region,simulate} from '../site/city2d-region.js';
 import {expand} from '../site/city2d-roam.js';
 import {streetStops} from '../site/city2d-geometry.js';
 import {compilePhysicalBus} from '../site/city2d-physical-bus.js';
+import {streetBusStandingPoint} from '../site/city2d-traffic.js';
 import {regionalCityBuses} from '../site/city2d-regional-bus.js';
 import {regionalGapCityBusSpecs} from '../site/city2d-city-bus-regional-gap.js';
 
@@ -47,7 +48,7 @@ test('Yunbu market bus rounds the real blocked inner circuit without moving or a
   assert.ok([first,approaching,second,next].every(bus=>bus.vehicleId===second.vehicleId));
   assert.ok(Math.hypot(approaching.x-second.x,approaching.y-second.y)<70);
   assert.deepEqual(a.arrived(world,t1+1,{key,to:names[1],arrivalPhase:t1,serviceRevision:second.groundRevision}),
-   {x:route.stations[1].footX,y:route.stations[1].footY});
+   streetBusStandingPoint(second));
   console.log(JSON.stringify({route:key,metres:route.legs.map(l=>Math.round(l.length/24)),
    movementMs:route.legs.map(l=>Math.round(l.travel)),cycleMs:Math.round(route.cycleMs)}));
 });

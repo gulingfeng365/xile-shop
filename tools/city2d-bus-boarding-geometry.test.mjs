@@ -7,7 +7,7 @@ const {streetStops,blocker}=await import('../site/city2d-geometry.js');
 const {streetBusAccess}=await import('../site/city2d-vehicles.js');
 const {compilePhysicalBus,silverRightBus,silverRightRunAt}=await import('../site/city2d-physical-bus.js');
 const {createAmbientMotion,createTransitPriority}=await import('../site/city2d-ambient-motion.js');
-const {pedestrianVehicleBlocked,roadVehicleFootprint,visibleStreetBusBoarding,flows,junctionTraffic,createRoadClearance,ordinaryApproachGuard}=await import('../site/city2d-traffic.js');
+const {streetBusStandingPoint,pedestrianVehicleBlocked,roadVehicleFootprint,visibleStreetBusBoarding,flows,junctionTraffic,createRoadClearance,ordinaryApproachGuard}=await import('../site/city2d-traffic.js');
 const {installation,instruction}=await import('../site/city2d-junction.js');
 const w=region(simulate(0));w.at(...streetStops.home.slice(0,2)).stops=streetStops;expand(w,0,()=>{});
 const route=compilePhysicalBus(w,silverRightBus);
@@ -41,7 +41,15 @@ for(let t=0;t<=limit;t+=40){
  if(found.size===2)break;
 }
 
-assert.ok(found.has('大学路')||found.has('银杏路'),'a real street body still occupies a painted Silver doorway');
+// Priority can clear every live doorway. Exercise a stopped road vehicle
+// directly across each threshold even when no random car remains there.
+for(const phase of [1,9001+route.legs[0].travel]){
+ const bus=sample(null,phase),door=streetBusAccess(bus),p=streetBusStandingPoint(bus);
+ const car=fp({x:door.thresholdX,y:door.thresholdY,angle:bus.angle,shape:'sedan',route:'h1/2/1'});
+ const board=bodies=>visibleStreetBusBoarding(bus,bus,p.x,p.y,{walkable:(x,y)=>!blocker('street',x,y,w,true),bodies});
+ assert.equal(board([fp(bus),car]),false);
+ assert.equal(board([fp(bus)]),true);
+}
 });
 for(const i of [0,1])test('both directions retain only the painted physical door: '+route.stations[i].name,()=>{
  const phase=i?9000+route.legs[0].travel+.5:.5;
@@ -61,9 +69,9 @@ test('certified Apricot route boards at both actual curb points without rejectin
  const {apricotBusAt,compileApricotBus}=await import('../site/city2d-physical-bus.js');
  const apricot=compileApricotBus(w);assert.ok(apricot);
  for(const t of [0,9000+apricot.legs[0].travel+.01]){
-  const b=apricotBusAt(t,apricot),door=streetBusAccess(b),own=fp(b);
+  const b=apricotBusAt(t,apricot),door=streetBusAccess(b),own=fp(b),p=streetBusStandingPoint(b);
   const walkable=(x,y)=>!blocker('street',x,y,w,true);
-  assert.equal(visibleStreetBusBoarding(b,b,door.curbX,door.curbY,{walkable,bodies:[own]}),true);
-  assert.equal(visibleStreetBusBoarding(b,{...b,vehicleId:'old-seat'},door.curbX,door.curbY,{walkable,bodies:[own]}),false);
+  assert.equal(visibleStreetBusBoarding(b,b,p.x,p.y,{walkable,bodies:[own]}),true);
+  assert.equal(visibleStreetBusBoarding(b,{...b,vehicleId:'old-seat'},p.x,p.y,{walkable,bodies:[own]}),false);
  }
 });
