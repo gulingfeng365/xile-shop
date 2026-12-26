@@ -76,7 +76,8 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  }
  if(url.searchParams.get('feed')==='formal-local-scene'){
   const {readAuthorizedFormalLocalScene}=await import('./world63-pop-formal-local-scene-feed.mjs');
-  return readAuthorizedFormalLocalScene(env,user,authority,url)
+  const appendPop=await import('./world63-pop-unified-generated-admission.mjs');
+  return readAuthorizedFormalLocalScene(env,user,authority,url,appendPop)
  }
  if(url.searchParams.get('feed')==='occupation-population-index'){
   const historical=await readFormalC38Bridge(env);
