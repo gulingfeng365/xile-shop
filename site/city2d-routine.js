@@ -1,19 +1,19 @@
-import {coreX,coreY,national} from './city2d-grid.js';
-import {localJob} from './city2d-cities.js';
-import {visitor,visitorAt,passers} from './city2d-footfall.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1';
-import {pastime} from './city2d-leisure.js';
-import {appearance,uniforms} from './city2d-crowd.js';
+import {coreX,coreY,national} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {localJob} from './city2d-cities.js?v=w63owner2-r149-pr71';
+import {visitor,visitorAt,passers} from './city2d-footfall.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-legacy-street-density-v1-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1';
+import {pastime} from './city2d-leisure.js?v=w63owner2-r149-pr71';
+import {appearance,uniforms} from './city2d-crowd.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 // Positions are sampled from world time. The server and renderer use the same
 // address book and walking geometry; no tick or saved row per distant walker.
-import {width,originY,column,row} from './city2d-region.js';
-import {streetStops as coreStops,blocker} from './city2d-geometry.js';
-import {address,industries,resident,layouts,fixedWorkers,jobAt} from './city2d-jobs.js';
-import {areaAt} from './city2d-atlas.js';
-import {blockCoords} from './city2d-grid.js';
-import {findFootPath} from './city2d-journey-guide.js';
-import {pedestrianRoadPlace} from './city2d-streets.js';
-import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js';
-import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION,sceneResidentSlots,sceneOccasionalSlots} from './city2d-settlement-population.js';
+import {width,originY,column,row} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {streetStops as coreStops,blocker} from './city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
+import {address,industries,resident,layouts,fixedWorkers,jobAt} from './city2d-jobs.js?v=w63owner2-r149-pr71';
+import {areaAt} from './city2d-atlas.js?v=w63owner2-r149-pr71';
+import {blockCoords} from './city2d-grid.js?v=w63owner2-r149-pr71';
+import {findFootPath} from './city2d-journey-guide.js?v=w63owner2-r149-pr71-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8';
+import {pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
+import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION,sceneResidentSlots,sceneOccasionalSlots} from './city2d-settlement-population.js?v=w63owner2-r361-legacy-street-density-v1';
 
 export const populationPerBlock=19;
 export const sceneResidentCap=SCENE_RESIDENT_CAP;

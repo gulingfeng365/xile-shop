@@ -1,13 +1,13 @@
-import {wards} from './city2d-atlas.js';
-import {seats} from './city2d-nation-data.js';
-import {cityNames} from './city2d-cities.js';
+import {wards} from './city2d-atlas.js?v=w63owner2-r149-pr71';
+import {seats} from './city2d-nation-data.js?v=w63owner2-r149-pr71';
+import {cityNames} from './city2d-cities.js?v=w63owner2-r149-pr71';
 const section=document.querySelector('section'),status=document.querySelector('[role=status]');
 const add=(parent,tag,text)=>{const node=document.createElement(tag);node.textContent=text;parent.append(node);return node};
 const states=[...new Set(seats.map(s=>s.state))];
 async function directory(home){
  const [{region,simulate},{expand},{streetStops},{residentialUnits}]=await Promise.all([
-  import('./city2d-region.js'),import('./city2d-roam.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1'),
-  import('./city2d-geometry.js'),import('./city2d-residential-units.js')
+  import('./city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8'),import('./city2d-roam.js?v=w63owner2-r329-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1'),
+  import('./city2d-geometry.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8'),import('./city2d-residential-units.js')
  ]);
  const world=region(simulate(0));
  world.at(...streetStops.home.slice(0,2)).stops=streetStops;
