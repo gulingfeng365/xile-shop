@@ -1,6 +1,7 @@
 import {catalog,validate,walk,rect} from './city2d-build-model.js';
 import {homeFootPoints,homeStops} from './city2d-build-access.js';
 import {paintHome} from './city2d-build-art.js';
+import {confirmAtPlace} from './city2d-leisure.js';
 import {editHome} from './city2d-build-editor.js';
 export {prepareHomeEditorStyle} from './city2d-build-editor.js';
 
@@ -73,6 +74,40 @@ export async function fetchHomeInterior(binding,ordinary,fetcher=fetch){
  if(!data)throw new Error('住宅房间、租约或布局不匹配');
  return data
 }
+// 沿用现有休息与地图背包指令。打开面板不消耗物品，体力变化由服务端确认。
+function dailyUse(kind,ui){
+ const {society,modal,title,body,actions,button,visit,clearInput}=ui;
+ const data=society.tradeSnapshot(),me=data?.me;
+ if(!me||data.paused!==false||!ui.current())return '当前无法使用，请稍后再试。';
+ const resting=kind==='bed',whole=me.bag?.[6]||0,parts=me.servings||0;
+ const canRest=d=>!d.me.work&&!d.me.assignment&&!d.me.tram&&d.me.rested!==d.tick&&d.me.energy<100;
+ const options=[];
+ let line='体力 '+me.energy+' / 100';
+ if(resting){
+  if(canRest(data)){
+   line+='。每班可以在家休息一次。';
+   options.push(confirmAtPlace(ui,'休息 · 体力 +'+Math.min(100-me.energy,30),{type:'rest'},canRest,
+    (_,result)=>result.me.rested===result.tick))
+  }else line+=me.energy>=100?'。体力已满。':me.rested===data.tick?'。本班已休息过。':'。请先结束当前工作。'
+ }else{
+  line+='\n地图背包 · 营养餐 '+whole+' 份 · 分餐 '+parts+' 份';
+  if(!whole&&!parts)line+='\n可到面包房购买营养餐。';
+  else if(me.energy>=100)line+='\n体力已满。';
+  else{
+   if(whole)options.push(confirmAtPlace(ui,'吃一整份营养餐 · +'+Math.min(100-me.energy,35),
+    {type:'eat'},d=>d.me.energy<100&&d.me.bag?.[6]===whole,
+    (_,result)=>result.me.bag?.[6]===whole-1));
+   if(parts)options.push(confirmAtPlace(ui,'吃一份分餐 · +'+Math.min(100-me.energy,parts%2?18:17),
+    {type:'eatServing'},d=>d.me.energy<100&&d.me.servings===parts,
+    (_,result)=>result.me.servings===parts-1))
+  }
+ }
+ title.textContent=resting?'卧室 · 休息':'餐桌 · 用餐';
+ body.textContent=line;visit.hidden=true;
+ actions.replaceChildren(...options,button('离开',()=>modal.close()));
+ clearInput();modal.showModal()
+}
+
 function paintTelevision(c,item,time){
  const [x,y,w,h]=rect(item);
  c.save();c.translate(x+w/2,y+h/2);c.rotate(item.r*Math.PI/2);c.translate(-26,-8);
@@ -115,8 +150,9 @@ export function homeInterior(snapshot,ordinary){
  }
  return {art,stops,snapshot,canWalk:(x,y)=>walk(plan,x,y),near,
  seated(x,y){return !!still(x,y)&&['chair','sofa'].includes(active.kind)},
- use(key,x,y){
+ use(key,x,y,ui){
   const item=items.get(key);if(!item||near(x,y)!==key)return;
+  if(ui&&(item.kind==='bed'||item.kind==='table'))return dailyUse(item.kind,ui);
   if(item.kind==='lamp'){
    if(off.has(item.id))off.delete(item.id);else off.add(item.id);
    paintHome(ctx,plan,off);return off.has(item.id)?'关灯了':'开灯了'

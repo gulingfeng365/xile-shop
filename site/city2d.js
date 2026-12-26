@@ -1099,7 +1099,9 @@ function interact(preferStall=false){
    if(k==='home-build-edit'){editOfficialHome();return}
    if(k.startsWith('home-furn-')){
     if(!sameOfficialHome(officialHomeBuild.binding))return;
-    const hint=officialHomeBuild.view.use(k,x,y);
+    const home=officialHomeBuild;
+    const ui=placeSession(k,()=>officialHomeBuild===home&&sameOfficialHome(home.binding));
+    const hint=home.view.use(k,x,y,ui);
     if(hint){tell(hint);lastPaint=''}
     return
    }
