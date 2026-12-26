@@ -8,17 +8,17 @@ import {fileURLToPath} from 'node:url';
 import {build,transform} from 'esbuild';
 import {Miniflare} from 'miniflare';
 import {setup,encoded,privateFields} from '../development/society/world63-household-demand-anonymous.fixture.mjs';
+import {advance} from '../development/society/model.mjs';
+import {shiftMs} from '../site/city2d-jobs.js';
 import {formalHouseholdPath} from '../development/society/world63-formal-household-economy.mjs';
 
 const dir=fileURLToPath(new URL('../development/society/',import.meta.url));
 const digest=source=>createHash('sha256').update(source).digest('hex');
-async function scriptForFixture(market){
+async function scriptForFixture(snapshot){
  const source=readFileSync(dir+'world63-formal-household-economy.mjs','utf8');
  const hook='const data=housing?await readFormalHousingSupply(env.XILE_DB,actor,housingCity):';
  assert.equal(source.split(hook).length,2);
  const insert='const data=housing?await withDemand(env.XILE_DB,()=>readFormalHousingSupply(env.XILE_DB,actor,housingCity)):';
- const firms=[];for(const f of market.bakeries)firms[12*f.city+6]={...f,sector:6};
- const snapshot={version:market.version,worldMs:market.worldMs,tick:market.tick,firms};
  const composed=`
  import {withAnonymousHouseholdDemand,captureHouseholdMealQuotes} from './world63-household-demand-anonymous.mjs';
  const quotes=captureHouseholdMealQuotes(${JSON.stringify(snapshot)});
@@ -58,7 +58,10 @@ async function seed(source,db){
  }
 }
 test('in-memory R594 hook works in the original housing handler on disposable local D1 only',async ctx=>{
- const f=setup(ctx),{script,owner,old}=await scriptForFixture(f.market());
+ const f=setup(ctx);
+ // The regular production turn opens local firms beyond index 755.
+ advance(f.s,f.s.now+shiftMs);f.commit();
+ const {script,owner,old}=await scriptForFixture(f.quotes());
  const config={name:'qa-g10-household',compatibilityDate:'2026-01-01',
   env:{DB:{type:'d1',id:crypto.randomUUID(),dev:{remote:false}}},
   manifest:{mainModule:'entry.mjs',modules:{'entry.mjs':{type:'esm',contents:script}}}};
@@ -91,11 +94,12 @@ test('in-memory R594 hook works in the original housing handler on disposable lo
    const r=await call(city);assert.equal(r.status,200);assert.match(r.headers.get('Cache-Control'),/no-store/);
    const q=await r.json();assert.equal(q.city.city,city);return q;
   };
-  const city=await read(0),result=city.anonymousDemand;
+  const [city,closed]=await Promise.all([read(0),read(1)]),result=city.anonymousDemand;
   assert.ok(result,'no synchronized stock and household report');
+  assert.equal(result.food.openUnits,2);assert.equal(result.food.price,null);
+  assert.deepEqual(result.food.postedPriceRange,{lower:21,upper:33});
   assert.doesNotMatch(JSON.stringify(result),privateFields);
   assert.deepEqual(result,await f.observe());assert.deepEqual(await read(0),city);
-  const closed=await read(1);
   assert.equal(closed.anonymousDemand.housing.offerable,0);
   assert.equal((await read(62)).anonymousDemand.people,70000);
   assert.deepEqual(await state(),before);
@@ -108,6 +112,6 @@ test('in-memory R594 hook works in the original housing handler on disposable lo
   assert.equal(partial.planningStatus,'verified-approved-original-scope');
   ctx.diagnostic(JSON.stringify({local:true,deployed:false,owner,panelDigest,script:digest(script),bytes:Buffer.byteLength(script),
    verifiedCities:[0,1,62],version:city.version,historicalHouseholds:result.households,stock:result.food.stock,
-   mealPrice:result.food.price,mutationsDuringReads:0}));
+   prices:result.food.postedPriceRange,mutationsDuringReads:0}));
  }finally{await mf.dispose()}
 });

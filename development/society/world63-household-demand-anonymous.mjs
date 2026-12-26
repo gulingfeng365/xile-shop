@@ -28,13 +28,41 @@ const snapshots=new WeakSet();
 // model.view firm projection. Never take these values from a client.
 export function captureHouseholdMealQuotes({version,worldMs,tick,firms}={}){
  check(count(version,1)&&count(worldMs)&&count(tick)&&Array.isArray(firms),'invalid-market-source');
- const bakeries=units.map((_,city)=>{
-  const f=firms[city*12+6];
-  check(f?.city===city&&f.sector===6&&typeof f.open==='boolean'&&count(f.stock)&&count(f.price,1),
-   'invalid-food-unit');
-  return {city,stock:f.stock,open:f.open&&!f.sealed,price:f.price};
- });
+ // New firms have append-only indexes outside the original 63 x 12.
+ // One enterprise can have several branches sharing the same inventory.
+ const bakeries=units.map((_,city)=>({city,units:0,openUnits:0,stock:0,prices:[]}));
+ for(const {city} of bakeries){
+  const primary=firms[city*12+6];
+  check(primary?.city===city&&primary.sector===6,'invalid-primary-unit');
+ }
+ for(const f of firms){
+  if(f?.sector!==6)continue;
+  check(count(f.city,0,62)&&typeof f.open==='boolean'&&count(f.stock)&&count(f.price,1),'invalid-food-unit');
+  const row=bakeries[f.city];row.units++;
+  if(!f.open||f.sealed)continue;
+  row.openUnits++;row.stock+=f.stock;
+  check(count(row.stock),'unsafe-city-stock');
+  row.prices.push({stock:f.stock,price:f.price});
+ }
  const result=freeze({version,worldMs,tick,bakeries});snapshots.add(result);return result;
+}
+
+function mealPrices(market,id,housing,capacity,f){
+ if(!market)return null;
+ const row=market.bakeries?.[id];
+ check(snapshots.has(market)&&market.version===housing.version&&market.tick===housing.tick&&market.worldMs===capacity.worldMs&&
+  row?.city===id&&same(row,f,['units','openUnits'])&&row.stock===f.openStock,'stale-or-foreign-food-quote');
+ if(!row.openUnits)return null;
+ // When all shops are sold out we can still compare posted prices,
+ // but must never present them as a way to serve the missing meals.
+ const prices=row.stock?row.prices.filter(q=>q.stock>0):row.prices;
+ let lower=Infinity,upper=0,stockValue=0;
+ for(const q of prices){
+  lower=Math.min(lower,q.price);upper=Math.max(upper,q.price);
+  stockValue+=q.price*q.stock;
+ }
+ check(count(stockValue),'unsafe-stock-value');
+ return {lower,upper,stockValue};
 }
 
 // The archive supplies exact integer counts at all these levels, including
@@ -114,19 +142,22 @@ function reconcileHousing(housing,profile,districts,national){
 
 // Each row is a price comparison, not an allocation. In particular the
 // same 30 listings never become 6 x 30 placements across the income bands.
-function compareBand(g,mealPrice,mealsPerPerson,rentTerms,rent){
+function compareBand(g,prices,mealsPerPerson,rentTerms,rent){
  const monthly=fixed(g.householdTotal),protectedRent=g.rentBudgetTotal;
  const remaining=monthly-1000*protectedRent;
  const meanRentCeiling=g.households?Math.floor(protectedRent/g.households):null;
- const oneRound=g.people&&mealPrice!==null?mealPrice*g.people:null;
- const cost=oneRound===null?null:oneRound*mealsPerPerson;
- check(cost===null||count(1000*cost),'unsafe-meal-cost');
+ const needed=g.people*mealsPerPerson;
+ const range=needed&&prices?{lower:needed*prices.lower,upper:needed*prices.upper}:null;
+ check(!range||count(1000*range.upper),'unsafe-meal-cost');
+ const cost=range&&range.lower===range.upper?range.lower:null;
+ const fraction=range&&remaining>0?{lower:1000*range.lower/remaining,upper:1000*range.upper/remaining}:null;
  return {name:g.name,...counts(g),meanMonthlyHouseholdIncome:g.households?monthly/(1000*g.households):null,
   meanMonthlyRentCeiling:meanRentCeiling,offersWithinMeanCeiling:rent.within(meanRentCeiling,rentTerms),
-  costAtPostedPrice:cost,shareOfNonRentBudget:cost!==null&&remaining>0?1000*cost/remaining:null,
+  costAtPostedPrice:cost,postedCostRange:range,nonRentBudgetShareRange:fraction,
+  shareOfNonRentBudget:cost!==null&&fraction?fraction.lower:null,
   // Even perfect pooling could not cover the shortfall. This lower bound
   // never authorizes pooling or guesses who is unable to pay.
-  minimumBudgetGap:cost===null?null:Math.max(0,cost-Math.floor(remaining/1000)),
+  minimumBudgetGap:range?Math.max(0,range.lower-Math.floor(remaining/1000)):null,
   affordableHouseholds:null,actualIncome:null};
 }
 const neutral={planningOnly:true,readOnly:true,actualHouseholds:null,actualConsumption:null,
@@ -147,21 +178,17 @@ export async function compileAnonymousHouseholdDemand(encoded){
   const index=id*12+6,f=capacity.rows[index];
   check(f?.city===id&&f.sector===6&&f.version===housing.version&&count(f.units,1)&&
    count(f.openUnits,0,f.units)&&count(f.openStock)&&(f.openUnits||f.openStock===0),'invalid-food-stock');
-  let price=null;
-  if(market){
-   const shop=market.bakeries?.[id];
-   check(snapshots.has(market)&&market.version===housing.version&&market.tick===housing.tick&&market.worldMs===capacity.worldMs&&
-    shop?.city===id&&shop.open===!!f.openUnits&&f.units===1&&count(shop.price,1)&&
-    (shop.open?shop.stock:0)===f.openStock,'stale-or-foreign-food-quote');
-   if(shop.open)price=shop.price;
-  }
+  const prices=mealPrices(market,id,housing,capacity,f);
+  const price=prices&&prices.lower===prices.upper?prices.lower:null;
   const needed=profile.people*mealsPerPerson,stock=f.openStock;
   const report=freeze({...neutral,city:id,version:housing.version,worldMs:capacity.worldMs,tick:housing.tick,
    basis:'verified-historical-C38-source-households',currency:TARGET.currency,...counts(profile),districts,
-   scenario:{mealsPerPerson,rentTerms,incomePeriod:TARGET.incomeBasis,comparisonsNotAdditive:true},
+   scenario:{mealsPerPerson,rentTerms,incomePeriod:TARGET.incomeBasis,monthlyShifts:TARGET.monthShifts,
+    mealUnit:'whole-nutrition-meal',staticPostedPrices:true,comparisonsNotAdditive:true},
    food:{needed,stock,price,openUnits:f.openUnits,maximumService:Math.min(stock,needed),
+    postedPriceRange:prices?{lower:prices.lower,upper:prices.upper}:null,stockAtPostedPrices:prices?.stockValue??null,
     minimumStockGap:Math.max(0,needed-stock),actualAffordability:null},
-   housing:rent.publicStock,groups:profile.groups.map(g=>compareBand(g,price,mealsPerPerson,rentTerms,rent))});
+   housing:rent.publicStock,groups:profile.groups.map(g=>compareBand(g,prices,mealsPerPerson,rentTerms,rent))});
   issued.add(report);return report;
  }
  function country(rows){

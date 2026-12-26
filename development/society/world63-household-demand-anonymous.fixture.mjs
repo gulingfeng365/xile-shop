@@ -6,6 +6,7 @@ import {create,view} from './model.mjs';
 import {guest,sandbox} from './preview.mjs';
 import {processWorld} from './worker.mjs';
 import {readState,writeState} from './storage.mjs';
+import {shiftMs} from '../../site/city2d-jobs.js';
 import {newBlankPlayer} from './player-shape.mjs';
 import {fixture,seedApprovedFullScope} from './housing-supply/housing-supply-fixture.mjs';
 import {readFormalHouseholdEconomy,readFormalHousingSupply} from './world63-formal-household-economy.mjs';
@@ -46,11 +47,13 @@ export function setup(ctx){
  }};
  const capacity=()=>readFormalEconomicCapacity(binding,{scope:'world63-economic-pressure-v1',
   epochId,epochAt,worldVersion:version,window:s.tick},economyPressureAuthority);
- const market=()=>captureHouseholdMealQuotes({version,tick:s.tick,worldMs:s.now,firms:view(s,'self',[]).firms});
+ const quotes=()=>({version,tick:s.tick,worldMs:s.now,firms:view(s,'self',[]).firms.map(f=>f.sector===6?
+  {city:f.city,sector:f.sector,open:f.open,sealed:!!f.sealed,stock:f.stock,price:f.price}:null)});
+ const market=()=>captureHouseholdMealQuotes(quotes());
  const housing=city=>readFormalHousingSupply(f.binding,'self',city);
  const observe=async(city=0,scenario={})=>planner.city({housing:await housing(city),capacity:await capacity(),
   market:market(),...scenario});
- return {...f,s,capacity,market,housing,observe,commit};
+ return {...f,s,capacity,quotes,market,housing,observe,commit};
 }
 export const privateFields=/"(?:viewer|actor|uid|cid|householdId|wallet|deposit|account|address|unit|door|staff|roster|owner|homeTitle|lease|members|firms)"|private-peer|self-role-id/;
 
@@ -60,7 +63,8 @@ export async function tradingTrial(ctx){
  const {s,db:source}=setup(ctx),env=sandbox(),{db,XILE_DB:binding}=env;
  ctx.after(()=>db.close());
  env.SOCIETY_HOME_MARKET='isolated';
- env.WORLD_CLOCK={fetch:()=>Response.json({worldMs:epochAt,rate:50,paused:false})};
+ let worldMs=epochAt;
+ env.WORLD_CLOCK={fetch:()=>Response.json({worldMs,rate:50,paused:false})};
  const {id}=await guest(db,210),{id:poor}=await guest(db,17);
  s.people[id]=s.people.self;delete s.people.self;
  s.people[poor]={...newBlankPlayer(),cid:'synthetic-poor',generation:1};
@@ -93,5 +97,6 @@ export async function tradingTrial(ctx){
   const trades=await readFormalRecordedTradeReceipts(binding,scope,economyPressureAuthority);
   return {summary,housing,market,capacity,own,trades,state};
  }
- return {id,poor,run,snapshot};
+ const nextShift=async()=>{worldMs+=shiftMs;await processWorld(env)};
+ return {id,poor,run,snapshot,nextShift};
 }

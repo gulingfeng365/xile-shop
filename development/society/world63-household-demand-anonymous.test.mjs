@@ -4,7 +4,7 @@ import {quote} from './model.mjs';
 import {homeMarketView} from './home-market.mjs';
 import {fetchFormalHouseholdEconomy,formalHouseholdPath} from './world63-formal-household-economy.mjs';
 import {readFormalEconomicCapacity} from './world63-formal-pop-economic-pressure.mjs';
-import {withAnonymousHouseholdDemand} from './world63-household-demand-anonymous.mjs';
+import {withAnonymousHouseholdDemand,captureHouseholdMealQuotes} from './world63-household-demand-anonymous.mjs';
 import {setup,tradingTrial,planner,privateFields,encoded,epochId,epochAt} from './world63-household-demand-anonymous.fixture.mjs';
 
 test('C38 covers all cities and districts, exact archived households replace the earlier settlement estimate',async ctx=>{
@@ -100,6 +100,52 @@ test('native paid sales, rent and consumption change the anonymous outlook only 
  assert.equal(trades.actualNationalConsumption,null);assert.doesNotMatch(JSON.stringify(empty),privateFields);
  ctx.diagnostic(JSON.stringify({stock:[8,2,0],price:[18,24],occupied:[2,3],minimumRent:[54,56],
   fixturePurchases:156,fixtureRent:54,transferred:210,actualEligibleHouseholds:null}));
+});
+
+test('the original production shift opens a local bakery with a second price and shared city demand',async ctx=>{
+ const {run,snapshot,nextShift}=await tradingTrial(ctx);
+ const initial=await snapshot();
+ await nextShift();
+ const {summary:r,capacity,state}=await snapshot();
+ const units=state.firms.filter(f=>f.city===0&&f.sector===6&&f.open&&!f.sealed);
+ assert.equal(units.length,2);
+ assert.equal(r.households,initial.summary.households);assert.equal(r.tick,initial.summary.tick+1);
+ assert.equal(r.food.stock,units.reduce((sum,f)=>sum+f.stock,0));
+ assert.equal(r.food.stockAtPostedPrices,units.reduce((sum,f)=>sum+quote(f)*f.stock,0));
+ assert.equal(r.food.stock,capacity.rows[6].openStock);
+ const [lower,upper]=units.map(quote).sort((a,b)=>a-b);
+ assert.ok(lower<upper);assert.equal(r.food.price,null);assert.deepEqual(r.food.postedPriceRange,{lower,upper});
+ for(const g of r.groups.filter(g=>g.people)){
+  assert.equal(g.costAtPostedPrice,null);
+  assert.deepEqual(g.postedCostRange,{lower:g.people*lower,upper:g.people*upper});
+  assert.ok(g.nonRentBudgetShareRange.lower<g.nonRentBudgetShareRange.upper);
+ }
+ const other=state.firms.indexOf(units[1]);assert.ok(other>=756);
+ const buy={type:'shop',firm:other,price:quote(units[1]),request:'second-bakery'};
+ assert.equal((await run(buy)).replay,false);assert.equal((await run(buy)).replay,true);
+ const after=await snapshot();
+ assert.equal(after.summary.food.stock,r.food.stock-1);
+ assert.equal(after.own.receipts.recentStorePayments,buy.price);
+ assert.equal(after.summary.food.minimumStockGap,r.food.minimumStockGap+1);
+ ctx.diagnostic(JSON.stringify({city:r.city,open:r.food.openUnits,prices:[lower,upper],stock:r.food.stock,
+  after:after.summary.food.stock,paid:buy.price}));
+});
+
+test('unavailable shops, depleted bargains and branch counts never increase the city stock',async ctx=>{
+ const f=setup(ctx),primary=f.s.firms[6];
+ primary.stock=0;primary.branches=3;
+ const append={...primary,name:'试验面包房',owner:'local',staff:[],stock:2};
+ f.s.firms.push(append);f.commit();
+ const h=await f.housing(0),capacity=await f.capacity(),q=f.quotes();
+ const report=planner.city({housing:h,capacity,market:captureHouseholdMealQuotes(q)});
+ assert.equal(report.food.stock,2);assert.equal(report.food.price,quote(append));
+ assert.equal(report.food.stockAtPostedPrices,2*quote(append));
+ q.firms.pop();
+ assert.throws(()=>planner.city({housing:h,capacity,market:captureHouseholdMealQuotes(q)}),/stale-or-foreign/);
+ append.sealed=1;f.commit();
+ const reduced=await f.observe();
+ assert.equal(reduced.food.stock,0);assert.equal(reduced.food.maximumService,0);
+ assert.equal(reduced.food.price,quote(primary));assert.equal(reduced.food.openUnits,1);
 });
 
 test('revocations, partial scope, stale versions and replaced district counts fail closed',async ctx=>{
