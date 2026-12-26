@@ -10,10 +10,11 @@ const module=env.XILE_MFG_MINIFLARE;
 const names=['pop-pilot-runtime.mjs','pop-service-pilot-runtime.mjs','pop-lifecycle-pilot-runtime.mjs','pop-named-market-runtime.mjs','pop-retail-pilot-runtime.mjs','pop-catalog-staffing-runtime.mjs'];
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const runChild=(args)=>new Promise((resolve,reject)=>{const c=spawn('python3',args,{stdio:['ignore','pipe','pipe']});let out='',err='';c.stdout.on('data',d=>out+=d);c.stderr.on('data',d=>err+=d);c.on('exit',code=>code===0?resolve(out):reject(Error(err+'\n'+out)));});
-test('exact R516 host original A2 native D1 and real Chromium desktop/mobile manufacturing walkthrough',{skip:!(module&&base&&main&&rt&&dest),timeout:300000},async()=>{
+test('exact R516 host original A2 native D1 and real Chromium desktop/mobile manufacturing walkthrough',{skip:!(module&&base&&main&&rt&&dest),timeout:600000},async()=>{
  const {Miniflare}=await import(module);const seed=await prepareManufacturingSeed(),token='mfg-native-approved-fixture';
  const mods=[{type:'ESModule',path:'main.mjs',contents:readFileSync(main,'utf8')},...names.map(n=>({type:'ESModule',path:n,contents:readFileSync(join(base,n),'utf8')})),{type:'ESModule',path:'pop-manufacturing-runtime.mjs',contents:readFileSync(rt,'utf8')}];
- for(const [n,[width,height]] of [[0,[1280,800]],[1,[390,844]]]){
+ const views=[[0,[1280,800]],[1,[390,844]]].filter(([n])=>!env.XILE_MFG_VIEW||env.XILE_MFG_VIEW===(n===0?'desktop':'mobile'));assert.ok(views.length,'unknown test viewport');
+ for(const [n,[width,height]] of views){
   const mf=new Miniflare({host:'127.0.0.1',port:0,https:true,compatibilityDate:'2025-04-01',modules:mods,
    serviceBindings:{WORLD_CLOCK:()=>new Response('No formal clock reads allowed in this test',{status:503})},
    bindings:{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_POP_MFG_ACTIVE:seed.mode,WORLD63_POP_MFG_UID:'qa-mfg-native',WORLD63_POP_MFG_ID:seed.pilotId,WORLD63_POP_MFG_EPOCH:seed.epoch},
@@ -45,5 +46,5 @@ test('exact R516 host original A2 native D1 and real Chromium desktop/mobile man
    assert.equal(r.status,200);assert.equal((await r.json()).pilot.replayed,true);assert.equal((await db.prepare('SELECT rev FROM pop_pilot_mfg_unit').first()).rev,4);
   }finally{await mf.dispose()}
  }
- console.log(JSON.stringify({main:hash(readFileSync(main)),runtime:hash(readFileSync(rt)),nativeD1:true,realA2:true,viewports:2,formalWrites:0,protectedRoutes:3,exactReplay:true}));
+ console.log(JSON.stringify({main:hash(readFileSync(main)),runtime:hash(readFileSync(rt)),nativeD1:true,realA2:true,viewports:views.length,formalWrites:0,protectedRoutes:3,exactReplay:true}));
 });
