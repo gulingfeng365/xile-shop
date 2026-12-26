@@ -1,0 +1,33 @@
+{
+  "description": "Actual read-only production preflight; no production writes by candidate",
+  "trancheId": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62",
+  "desc": {
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "scopeKind": "all-complement",
+    "oldRangePlanHash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+    "oldRangeHash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+    "sourceCatalogHash": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+    "sourceBitmapRoot": "50d3ad926b0871d318e6bfff8859e3d55a054889692ff2731aac5f5e5f826b87",
+    "bitmapRoot": "50d3ad926b0871d318e6bfff8859e3d55a054889692ff2731aac5f5e5f826b87",
+    "selectedCount": 24400000,
+    "totalAdmitted": 25000000
+  },
+  "identitySnapshotHash": "e0af811aec407e5e236045813e836fd61f5c101b573354d1eaf4dfd0cb80a78a",
+  "namespaceRows": 6,
+  "previousClearanceNamespace": "2607f4b4c73c6c53e7d0aeef36c813ec1d0a1cd0c43a2e114a32b655b0d354f3",
+  "fullCidClearanceSha": "11c0e358c91cc7d77f3bfb01245a7329fac84547c3418419804293948306bef2",
+  "actualSourceBijectionSha": "3cb3531062efb9e6386a276cfbd436a39b8d6a76707ca476948ac80a1f9dbc97",
+  "old600kMappingSha": "e37db80319284a1c0c48f09fa642b9c3c7728075c356fe21da6f997e2070eb86",
+  "shards": 296,
+  "rawBitmapBytes": 3125129,
+  "maxShardBytes": 292834,
+  "shardMetadataHash": "50d3ad926b0871d318e6bfff8859e3d55a054889692ff2731aac5f5e5f826b87",
+  "productionWrites": 0,
+  "schemaSha256": "2c009eb76df0064999f7f46b12533c6cd9c6d78eb7552d56c035725fd59df9f9",
+  "restReadOnlyBatchVerified": true,
+  "restUnhexBlobRoundTripVerified": true,
+  "previousExactNativeSchemaObjects": 22
+}
