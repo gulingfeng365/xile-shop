@@ -17,6 +17,8 @@ import {readOfficialFarm} from './world63-farm-read.mjs';
 import {readWorld63Epoch,world63VisualReturnScope} from './world63-visual-return.mjs';
 import {occupationCityParam,readOccupationReadout} from './world63-occupation-readout.mjs';
 import {readAuthorizedOccupationCity} from './world63-occupation-city-feed.mjs';
+import {formalPopTarget,readAuthorizedFormalRegistry} from './world63-pop-formal-registry.mjs';
+import {populationIndexRequest,readAuthorizedPopulationIndex} from './world63-pop-generated-index.mjs';
 import {allowsOwnerAk47Config} from './world63-owner-cosmetic.mjs';
 
 const root='/world63-assets/';
@@ -64,6 +66,28 @@ async function readWorldView(env,user,url,ownerCommunications,backpack,ownerFarm
  let authority=await readAuthority(env,user);
  if(!authority.ok){
   return authority.code==='world-not-initialized'?readAdmission(env,user,'world-not-ready'):authorityError(authority.code);
+ }
+ if(url.searchParams.get('feed')==='occupation-population-index'){
+  const q=populationIndexRequest(url);
+  if(!q.ok)return reply('无效人口编号或地区。',400);
+  const read=()=>readAuthorizedPopulationIndex(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,query:q});
+  let result=await read();
+  if(!result){
+   const newer=await readAuthority(env,user);
+   if(newer.ok&&newer.world.version>authority.world.version){authority=newer;result=await read()}
+  }
+  return result?Response.json({populationIndex:result},{headers}):unavailable()
+ }
+ if(url.searchParams.get('feed')==='occupation-formal'){
+  const q=formalPopTarget(url);
+  if(!q.ok||[...url.searchParams.keys()].some(k=>!['feed','firm','role'].includes(k)))return reply('无效正式人口查询。',400);
+  const read=()=>readAuthorizedFormalRegistry(env.XILE_DB,{uid:user,version:authority.world.version,processedMs:authority.world.processedMs,target:q.target});
+  let result=await read();
+  if(!result){
+   const newer=await readAuthority(env,user);
+   if(newer.ok&&newer.world.version>authority.world.version){authority=newer;result=await read()}
+  }
+  return result?Response.json({formalPopulationRegistry:result},{headers}):unavailable()
  }
  if(url.searchParams.get('feed')==='occupation-city'){
   const city=occupationCityParam(url.searchParams.get('city'));
