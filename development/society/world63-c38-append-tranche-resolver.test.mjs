@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {DatabaseSync} from 'node:sqlite';import {verifyAppendTrancheCandidate,membershipSQL} from './world63-c38-append-tranche-resolver.mjs';
+const modes=['exact-total-19176433-whole-households','all-reconstructed-historical-eligible-whole-households'];
+test('actual 25M immutable allocation, 600k old range and two append proposals: compact native SQL membership parity', {skip:!process.env.C38_APPEND_PLAN_DIR||!process.env.C38_600K_PLAN}, async()=>{
+ const dir=process.env.C38_APPEND_PLAN_DIR,base=JSON.parse(readFileSync(process.env.C38_600K_PLAN,'utf8')),expectedCounts=[19176433,24394215],roots=['7dadeabb9379a62fa8c868bf9e33f74670bb63a895ad42de946874e1751be298','947bcabacfcf9b39a65979ea5320d9777625304b355afc76497a206a05b2947e'];
+ const keys={manifestId:'abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde',rangePlanHash:'12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116',allocationHash:'59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280',sourceHash:'1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65'};
+ for(let n=0;n<2;n++){
+  const candidate=JSON.parse(readFileSync(dir+'/'+modes[n]+'.private-bitmaps.json','utf8')),scope=await verifyAppendTrancheCandidate(candidate,base,{...keys,bitmapRoot:roots[n]});
+  assert.equal(scope.totalProposed,expectedCounts[n]);assert.equal(scope.actualFormalAdmitted,600000);assert.equal(scope.addedPopulation,0);assert.equal(scope.estimatedRawBitmapBytes>=3125000,true);
+  const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE shards(ordinal_first INTEGER PRIMARY KEY, ordinal_last INTEGER, bitmap_hex TEXT)');const insert=db.prepare('INSERT INTO shards VALUES(?,?,?)');db.exec('BEGIN');for(const r of candidate.rows)insert.run(r.first,r.last,r.bitmapHex);db.exec('COMMIT');
+  const query=db.prepare('SELECT '+membershipSQL(':ordinal','s.ordinal_first','s.bitmap_hex')+' yes FROM (SELECT * FROM shards WHERE ordinal_first<=:ordinal ORDER BY ordinal_first DESC LIMIT 1) s WHERE s.ordinal_last>=:ordinal');
+  let selected=0,denied=0,firstChosen=null;for(let i=0;i<1200;i++){const ordinal=1+((Math.imul(i+1,2654435761)>>>0)%25000000),x=scope.selected(ordinal),z=query.get({ordinal});assert.equal(!!x,z.yes===1);if(x){selected++;firstChosen??=ordinal}else denied++}
+  for(const d of base.districts){assert.equal(scope.selected(d.ranges[0][0]),null);assert.equal(query.get({ordinal:d.ranges[0][0]}).yes,0)}
+  const a=await scope.proposedIdentity(firstChosen),b=await scope.proposedIdentity(firstChosen);assert.equal(a.cid,b.cid);assert.equal(a.generation,1);assert.equal(a.formalRangeAdmitted,false);assert.equal(a.proposalOnly,true);assert.ok(selected>0&&denied>0);
+  const corrupt={...candidate,rows:[{...candidate.rows[0],bitmapSha:'f'.repeat(64)},...candidate.rows.slice(1)]};await assert.rejects(()=>verifyAppendTrancheCandidate(corrupt,base,{...keys,bitmapRoot:roots[n]}),/bitmap bytes mismatch/);db.close();
+  console.log(JSON.stringify({mode:modes[n],oldRangePreserved:600000,proposedTotal:scope.totalProposed,rawBitmapBytes:scope.estimatedRawBitmapBytes,nativeSQLiteParity:1496,selected,denied,proposalOnly:true,productionWrites:0}));
+ }
+});
