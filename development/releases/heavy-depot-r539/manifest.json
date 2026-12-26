@@ -1,0 +1,32 @@
+{
+  "baseline": "12e81d622270867e9f1d20444a9c72ef0ee7d973a513fc9dcf7bccd9af6cb465",
+  "candidate": "f491316be1a84c50b799cd38e5529afcb15bb9124a657b678ed1a21683f1ccbc",
+  "allAnchors": true,
+  "assets": 196,
+  "changed": {
+    "/city2d-depot-aprons.js": "caba4c829a2510d83b68765c8e238e0e3f58076ede5010bb3750e3e404545c97",
+    "/city2d-depot-bays.js": "84ecc377cf6e86a07feaf8e18bcc9f88799da25ba7c5140ba4373b1fdac99247",
+    "/city2d.js": "1b69eccc21dd3dff8ab3465bce2a3d07d2fc91958c640f1b21021634e780d456",
+    "/open-world.html": "b6c1c5636d4977098195c408afcca82fdb6f50c83a4023a548f02d41b2796328",
+    "/city2d-combat-parking.js": "df0ae28e5f4dfba17dba7efa5ca281b3a963e7169b8bc6bbd35a204f24ccdae5"
+  },
+  "unchanged": 191,
+  "deltaCount": 5,
+  "compression": "gzip CompressionStream",
+  "serverChanged": false,
+  "sourceChanged": [
+    "site/city2d-depot-aprons.js",
+    "site/city2d-depot-bays.js",
+    "site/city2d.js"
+  ],
+  "baselineGit": "954341b000844ee16ca7612964ce3db551a20740",
+  "modules": 14,
+  "bindings": 55,
+  "helper": {
+    "name": "rescue-depot-bays-runtime.mjs",
+    "hash": "ad5bd15f4a718993c217c9f8ac9d5e642c3e518f34f78d4b242a30c680ac8024",
+    "path": "development/releases/water-rescue-depot/rescue-depot-bays-runtime.mjs"
+  },
+  "exactNativeSignedHttp": "pending latest candidate; R538 PASS",
+  "official": "NOT PUBLISHED OR VERIFIED"
+}
