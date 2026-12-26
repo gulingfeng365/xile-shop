@@ -24,7 +24,7 @@ function purpose(frame,supply,trip){
  const j=frame.journey;
  if(j&&['commuting','shopping','returning','to-counter'].includes(j.phase))return 'continue-route';
  if(j?.phase==='purchased')return 'bring-home';
- if(j?.phase==='home'&&trip?.pending&&frame.meals)return 'eat-at-home';
+ if(j?.phase==='home'&&frame.meals)return trip?.pending?'eat-at-home':'review-home-meal';
  if(j?.phase==='at-counter')return supply!=='available'?'return-without-purchase':
   frame.offers.some(o=>o.open&&o.stock&&o.price===j.price)?'confirm-meal':'review-price';
  if(j&&!['home','consumed'].includes(j.phase))return 'finish-visit';
@@ -35,6 +35,13 @@ function purpose(frame,supply,trip){
  if(supply==='empty-shelves'||supply==='closed')return 'wait-for-stock';
  if(supply==='over-budget-or-limit')return 'preserve-funds';
  return frame.scheduledActivity;
+}
+
+// Reuse the same current snapshot for the opt-in weekly view. No second
+// world reconstruction or history read is necessary for the food signal.
+export function currentHouseholdFood(frame,trip){
+ const supply=status(frame,frame.offers.filter(o=>o.kind==='shop'||o.kind==='enterprise'));
+ return {supply,suggestedActivity:purpose(frame,supply,trip),foodNeeded:frame.needs.food.needed};
 }
 
 // Detailed history is a separate opt-in. A current family grant is never
@@ -59,7 +66,7 @@ async function summarize(db,frame,proof,historyDays){
    WHERE r.version<=? AND r.world_ms BETWEEN json_extract(a.value,'$[1]') AND ?
     AND CASE WHEN json_valid(r.command) THEN json_extract(r.command,'$.householdDemand.intent.operation')
      IN ('checkout','consume','care') OR json_extract(r.command,'$.householdSharing.intent.operation')
-    IN ('buyMeal','eatMeal') ELSE 0 END
+     IN ('buyMeal','eatMeal') ELSE 0 END
    ORDER BY r.version LIMIT 1025`).bind(members,frame.version,frame.worldMs).all();
  check(rows.results.length<=1024,'daily-evidence-limit');
  const counted=new Set();
@@ -112,11 +119,9 @@ export async function readHouseholdContinuity(context,authority,{historyDays=7}=
   openHouseholdDemand(context,authority); // Recheck binding after all history reads.
   check(db===env.XILE_DB&&JSON.stringify(current)===JSON.stringify(proof)&&clock.worldMs===worldMs&&!clock.paused&&
    trip?.version===version,'authority-changed');
-  const supply=status(frame,frame.offers.filter(o=>o.kind==='shop'||o.kind==='enterprise'));
   return {ok:true,scope:householdDemandScope,formal:false,version,worldMs,day:localDay(worldMs),
-   districtId:proof.household.districtId,people:frame.housing.people,history,supply,
-   suggestedActivity:purpose(frame,supply,trip),scheduledActivity:frame.scheduledActivity,
-   foodNeeded:frame.needs.food.needed,mealConsumedToday:frame.mealConsumedToday,
+   districtId:proof.household.districtId,people:frame.housing.people,history,...currentHouseholdFood(frame,trip),
+   scheduledActivity:frame.scheduledActivity,mealConsumedToday:frame.mealConsumedToday,
    mealsInBag:frame.meals,energy:frame.energy,renewalReserve:frame.housing.renewalReserve};
  }catch(e){return failure(e.householdCode??'consumption-source-unavailable')}
 }

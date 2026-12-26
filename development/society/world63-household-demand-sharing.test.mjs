@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {backup} from 'node:sqlite';
+import {continueHouseholdWeek} from './world63-household-demand-week.fixture.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -108,6 +109,8 @@ test('two residents choose separately, one real extra meal and a private chess g
  t.reopen();
  const accepted=open(t,a),payer=open(t,b);
  assert.equal((await accepted.apply(accept)).replayed,true);
+ const pendingMeal=await readHouseholdContinuity(participant(t,a),approvedHouseholdOwner);
+ assert.equal(pendingMeal.supply,'in-bag');assert.equal(pendingMeal.suggestedActivity,'review-home-meal');
  const eat=request(await accepted.view(),'eatMeal');
  await both(t);assert.ok((await accepted.apply(eat)).ok);
  const served=await owner(t,a).view();
@@ -139,4 +142,5 @@ test('two residents choose separately, one real extra meal and a private chess g
  assert.equal(cash(t,b),138);assert.equal(cash(t,a),100);
  ctx.diagnostic(JSON.stringify({formal:false,householdSpend:48,shopGain:post.firms[t.firm].cash-stock0.cash,
   meals:[2,0],energy:[fed.energy,served.energy],doors:[two.crossedDoors,one.crossedDoors],sharedActivities:1}));
+ await continueHouseholdWeek(t,ctx,fork);
 });

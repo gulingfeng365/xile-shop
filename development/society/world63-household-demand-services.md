@@ -15,8 +15,14 @@
 
 租住成功后，`lease.resume()` 向当前成员返回原家庭接口。它用已入账的租住回执选择预先确认的下期名单，恢复同址日程，不代签同意或改写上游证明。上游按原记录推进住房和家庭版本后可直接使用原家庭接口。历史租约缺少可核实地址、多人签名、牌证或资产来源时保留旧记录，拒绝新交易。
 
+## 同一家庭的七日反馈
+
+`readHouseholdWeek(context, approvedHouseholdOwner)` 用原回执和已确认的工资事件按当地日汇总，最多七天。每位参与者须同时具备 `shareWeeklyReceipts`、`shareConsumptionHistory` 和有效的 `historyFromWorldMs`。每天标出完整、部分和未核实记录的覆盖范围。未授权或缺少依据时，不据此判断某人没有消费。岗位选择另需本人 `shareCareerOptions`。从原职业规划器取得的候选只显示匹配人数和去重后的空缺，预计工资不进入收入。接口没有发薪、招聘、迁移或消费写权限。
+
+`sharing.test.mjs` 的同一合成家庭连续经过两人购物、家庭赠餐、共同活动、两人竞争一个岗位、到岗领薪和原住房到期再租。仅在住房竞争分支检查另一位合成租客占用同一房源、经准许的匿名 POP 流入对地区补货量的影响。原家庭没有搬迁，人口预测没有生成身份或订单。
+
 ```sh
-CITY_NATIONAL=1 node --test --test-concurrency=1 development/society/world63-household-demand-{training,vehicle,tenancy,sharing}.test.mjs
+CITY_NATIONAL=1 node --test --test-concurrency=1 development/society/world63-household-demand-{training,vehicle,tenancy,sharing,week}.test.mjs
 ```
 
 回退按依赖逆序撤销服务提交即可，无新增数据表、部署入口或正式数据操作。
