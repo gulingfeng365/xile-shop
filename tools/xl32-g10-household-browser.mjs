@@ -7,7 +7,8 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
-import {householdTrial,nativeShift,action} from '../development/society/world63-household-demand-fixture.mjs';
+import {protectedHouseholdExperience,householdExperiencePath} from '../development/society/world63-household-demand-experience.mjs';
+import {householdTrial,nativeShift} from '../development/society/world63-household-demand-fixture.mjs';
 import {approvedHouseholdOwner} from '../development/society/world63-household-demand-family.mjs';
 import {openHouseholdDemand} from '../development/society/world63-household-demand-owner.mjs';
 
@@ -46,21 +47,17 @@ export async function runMobile(){
    try{
     if(url===base+'/')return route.fulfill({contentType:'text/html',body:html});
     if(url===base+'/panel.js')return route.fulfill({contentType:'text/javascript',body:Buffer.from(panel)});
-    if(url!==base+'/episode')return route.abort();
-    let v=await owner.view();
-    if(req.method()==='POST'){
-     const {operation,version}=JSON.parse(req.postData());
-     assert.equal(version,v.version);
-     if(operation==='work'){assert.equal(await nativeShift(t,owner),12);v=await owner.view()}
-     else{
-      if(operation==='walk')t.elapse(v.journey.phase==='to-counter'?12000:192000);
-      v=await action(owner,operation,v);
-     }
+    if(url===base+'/employment-fixture'&&req.method()==='POST'){
+     assert.deepEqual(JSON.parse(req.postData()),{version:(await owner.view()).version});
+     assert.equal(await nativeShift(t,owner),12);
+     return route.fulfill({json:{ok:true}});
     }
-    const j=v.journey;
-    if(j)v=await owner.view({room:j.room,x:j.x,y:j.y,radius:200,visibleIds:new Set()});
-    assert.equal(v.formal,false);assert.ok(v.ok,v.code);
-    return route.fulfill({json:v});
+    if(url!==base+householdExperiencePath)return route.abort();
+    const gateway=protectedHouseholdExperience({enabled:true,origin:base,allowedUid:'synthetic-QA',
+     authorize:async()=>'synthetic-QA',trial:owner});
+    const response=await gateway(new Request(url,{method:req.method(),headers:await req.allHeaders(),
+     body:req.method()==='POST'?req.postData():undefined}));
+    return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
    }catch(error){errors.push(error.message);return route.fulfill({status:409,json:{ok:false,code:'fixture-error'}})}
   });
   const ready=async prior=>{
@@ -91,6 +88,7 @@ export async function runMobile(){
     await page.reload();assert.deepEqual(await ready(''),v);
     assert.equal(await page.locator('#food').textContent(),'1 份');
    }
+   if(['commuting','to-counter','returning'].includes(phase))t.elapse(phase==='to-counter'?12000:192000);
    await page.getByRole('button').tap();v=await ready(version);
   }
   assert.ok(recorded.has('street'));assert.equal(v.phase,'consumed');assert.ok(await page.getByRole('button').isDisabled());

@@ -12,12 +12,15 @@ import {assertPnlBalanced} from './enterprise.mjs';
 import {recordSocietyReceipt} from '../freedom/shark/world-events.mjs';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
+import {national} from '../../site/city2d-grid.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {householdDemandScope,natural,key} from './world63-household-demand-plan.mjs';
 import {approvedHouseholdOwner,verifyHouseholdProof,familyFrame,requireHousehold as check} from './world63-household-demand-family.mjs';
 import {moveHousehold,currentJourney,householdScene,journeyView,atApprovedCounter,atApprovedHome,atApprovedClinic} from './world63-household-demand-journey.mjs';
 
-const isolated=env=>env?.SOCIETY==='sandbox'&&!env[existingWorld63]&&env.SOCIETY_HOME_MARKET==='isolated'&&
+const owners=new WeakSet(),ownScene=Symbol('own-scene-only');
+export const isHouseholdTrial=owner=>owners.has(owner);
+const isolated=env=>national&&env?.SOCIETY==='sandbox'&&!env[existingWorld63]&&env.SOCIETY_HOME_MARKET==='isolated'&&
  env.SOCIETY_WORLD_EVENTS==='isolated'&&env.WORLD63_DUAL_PHASE==='isolated-v1'&&
  env.WORLD63_HOUSEHOLD_DEMAND==='isolated-v1';
 const success=data=>({ok:true,formal:false,scope:householdDemandScope,...data});
@@ -125,6 +128,8 @@ function rest({f,s,actor},trip,request){
 }
 function snapshot({f,s,clock,version},nearby){
  const trip=currentJourney(s,f,clock);
+ if(nearby===ownScene&&trip)nearby={room:trip.motion.room,x:trip.motion.position[0],y:trip.motion.position[1],
+  radius:0,visibleIds:new Set()};
  return success({version,householdRevision:f.h.revision,lifecycleRevision:f.lifecycleRevision,worldMs:clock.worldMs,
   housing:{kind:f.home.kind,people:f.home.people,capacity:f.home.capacity,renewalReserve:f.home.renewalReserve},
   currency:f.projection.currency,paidIncomeToday:f.income,needs:f.projection.totals,food:f.mine.byNeed.food,
@@ -208,5 +213,6 @@ export function openHouseholdDemand({env,actor,readProof,workplaceDoorApproach}=
    return success({replayed:false,version:version+1,operation:r.operation});
   }catch(e){return failure(e.householdCode??'source-or-rule-unavailable')}
  }
- return Object.freeze({view,apply});
+ const owner=Object.freeze({view,apply,viewOwnScene:()=>view(ownScene)});
+ owners.add(owner);return owner;
 }

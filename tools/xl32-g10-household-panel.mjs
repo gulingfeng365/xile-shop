@@ -1,5 +1,6 @@
 // Private Playwright fixture. Render existing game tiles, lobbies and one
 // approved nearby actor using server feet, never browser-submitted ones.
+import {householdExperienceClient} from '../development/society/world63-household-demand-client.mjs';
 import {expand} from '../site/city2d-roam.js';
 import {region,simulate,width,originY} from '../site/city2d-region.js';
 import {blockArt,lobby,figure,fieldPhase} from '../site/city2d-art.js';
@@ -48,12 +49,18 @@ const controls={
 const locations={idle:'住宅',commuting:'上班途中','at-work':'面包房 · 岗位',paid:'面包房 · 工资已到',
  'to-counter':'前往柜台','at-counter':'面包房 · 柜台',purchased:'面包房 · 已取餐',returning:'回家途中',home:'住宅',consumed:'住宅 · 已用餐'};
 let last;
-const button=get('next');
+const button=get('next'),client=householdExperienceClient();
 async function refresh(operation){
  button.disabled=true;
  try{
-  const packet=operation?{method:'POST',body:JSON.stringify({operation,version:last.version})}:{};
-  const v=await (await fetch('/episode',packet)).json();
+  if(operation==='work'){
+   // This test harness owns its separate synthetic shift driver. The trial
+   // never exposes employment commands, presence or clock controls.
+   const paid=await fetch('/employment-fixture',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({version:last.version})});
+   if(!paid.ok)throw Error('班次未确认');
+  }
+  const v=operation&&operation!=='work'?await client.act(operation):await client.view();
   if(!v.ok||v.formal!==false)throw Error(v.code||'未核实');
   paint(v);last=v;
   const phase=v.journey?.phase??'idle',state=phase==='at-work'&&v.paidIncomeToday?'paid':phase;
