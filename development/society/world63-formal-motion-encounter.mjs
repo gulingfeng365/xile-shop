@@ -116,11 +116,11 @@ async function confirmStationaryForInteraction(env,uid,q,head,requestId){
 // real movement context used for a mutation. Never reuse a pre-RPC clock,
 // scene capability or stale player pose. A concurrent movement/life/world
 // change fails closed; an already-saved encounter can recover independently.
-async function refreshedInteractionContext(env,uid,prior,head,manifestId,refreshMotionContext){
+async function refreshedInteractionContext(env,uid,prior,head,manifestId,refreshMotionContext,monotonicWorld=false){
  if(typeof refreshMotionContext!=='function'||!S(manifestId))return null;
  const q=await refreshMotionContext(env,uid);
- if(!scopeOk(q)||q.uid!==uid||q.epochId!==prior.epochId||q.epochAt!==prior.epochAt||q.worldVersion!==prior.worldVersion||q.topologyHash!==prior.topologyHash||q.actorCid!==prior.actorCid||q.actorGeneration!==prior.actorGeneration)return null;
- const db=env.XILE_DB,p=await livePlayer(db,uid,q),active=await get(db,"SELECT 1 ok FROM world63_c38_allocation_manifest m WHERE m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=? AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)",manifestId,q.epochId,q.epochAt);
+ if(!scopeOk(q)||q.uid!==uid||q.epochId!==prior.epochId||q.epochAt!==prior.epochAt||(monotonicWorld?q.worldVersion<prior.worldVersion||q.processedMs<prior.processedMs:q.worldVersion!==prior.worldVersion)||q.topologyHash!==prior.topologyHash||q.actorCid!==prior.actorCid||q.actorGeneration!==prior.actorGeneration)return null;
+ const db=env.XILE_DB,p=await livePlayer(db,uid,q,monotonicWorld),active=await get(db,"SELECT 1 ok FROM world63_c38_allocation_manifest m WHERE m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=? AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id)",manifestId,q.epochId,q.epochAt);
  if(!p||p.cid!==q.actorCid||p.generation!==q.actorGeneration||active?.ok!==1)return null;
  const h=head?await getHead(db,q,'player',uid):null;
  if(head&&(!sameScope(q,h)||h.cid!==head.cid||h.generation!==head.generation||h.seq!==head.seq||h.x!==head.x||h.y!==head.y||h.last_request!==head.last_request))return null;
@@ -187,11 +187,11 @@ export async function readFormalScenePosition(db,q,kind,id,authority){if(authori
 const insertEncounter="INSERT INTO world63_formal_encounter_receipts(epoch_id,epoch_at,request_id,actor_uid,actor_cid,actor_generation,ordinal,npc_cid,npc_generation,player_motion_request,npc_motion_request,world_version,world_ms,real_ms,manifest_id,source_birth_ms,observed_age,proof_id,payload_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 export async function greetFormalNpc(env,uid,input,q,authority,{refreshMotionContext}={}){
  if(authority!==formalMotionEncounterAuthority||!scopeOk(q)||!exactRequest(input,['ordinal','requestId'])||!N(input.ordinal)||!S(input.requestId))return no('owner-required');
- const db=env.XILE_DB,p=await livePlayer(db,uid,q),a=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal},generatedAdmissionAuthority);if(!p||!a?.formalRangeAdmitted)return no('identity-unverified');
- let r=await get(db,encSql,q.epochId,q.epochAt,input.requestId);const first=await get(db,'SELECT request_id FROM world63_formal_encounter_receipts WHERE epoch_id=? AND epoch_at=? AND actor_uid=? AND ordinal=?',q.epochId,q.epochAt,uid,input.ordinal);if(first&&first.request_id!==input.requestId)return no('encounter-already-recorded');if(r&&(r.actor_uid!==uid||r.actor_cid!==p.cid||r.actor_generation!==p.generation||r.ordinal!==input.ordinal||r.npc_cid!==a.registeredCid))return no('request-conflict');
+ const db=env.XILE_DB;let r=await get(db,encSql,q.epochId,q.epochAt,input.requestId);const priorSaved=!!r,p=await livePlayer(db,uid,q,priorSaved),a=await readGeneratedAdmission(db,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal},generatedAdmissionAuthority);if(!p||!a?.formalRangeAdmitted)return no('identity-unverified');
+ const first=await get(db,'SELECT request_id FROM world63_formal_encounter_receipts WHERE epoch_id=? AND epoch_at=? AND actor_uid=? AND ordinal=?',q.epochId,q.epochAt,uid,input.ordinal);if(first&&first.request_id!==input.requestId)return no('encounter-already-recorded');if(r&&(r.actor_uid!==uid||r.actor_cid!==p.cid||r.actor_generation!==p.generation||r.ordinal!==input.ordinal||r.npc_cid!==a.registeredCid))return no('request-conflict');
  const beforeHead=r?null:await getHead(db,q,'player',uid);if(!r&&(!sameScope(q,beforeHead)||beforeHead.cid!==p.cid||beforeHead.generation!==p.generation))return no('actual-nearby-proof-required');
- const bound=await readFormalC38Bridge(env),history=bound&&await bound.bridge.lookup({formalOrdinal:input.ordinal},identityBridgeAuthority);if(!history?.admitted||history.formalCid!==a.registeredCid)return no('historical-identity-unverified');
- const fresh=await refreshedInteractionContext(env,uid,q,beforeHead,bound.manifestId,refreshMotionContext);if(!fresh)return r?{...no('encounter-saved-context-changed'),receiptSaved:true,recoverable:true}:no('interaction-context-changed');q=fresh.q;
+ const bound=await readFormalC38Bridge(env),history=!priorSaved&&bound&&await bound.bridge.lookup({formalOrdinal:input.ordinal},identityBridgeAuthority);if(!bound||(!priorSaved&&(!history?.admitted||history.formalCid!==a.registeredCid))||priorSaved&&r.manifest_id!==bound.manifestId)return no('historical-identity-unverified');
+ const fresh=await refreshedInteractionContext(env,uid,q,beforeHead,bound.manifestId,refreshMotionContext,priorSaved);if(!fresh)return r?{...no('encounter-saved-context-changed'),receiptSaved:true,recoverable:true}:no('interaction-context-changed');q=fresh.q;
  if(!r){
   const nh=await getHead(db,q,'generated-npc',String(input.ordinal)),ph=fresh.h;
   if(!sameScope(q,ph)||!sameScope(q,nh)||ph.cid!==p.cid||ph.generation!==p.generation||nh.cid!==a.registeredCid||nh.generation!==1||Math.hypot(ph.x-nh.x,ph.y-nh.y)>72||!legalSegment(q.map,[ph.x,ph.y],[nh.x,nh.y]))return no('actual-nearby-proof-required');
@@ -215,12 +215,19 @@ export async function greetFormalNpc(env,uid,input,q,authority,{refreshMotionCon
  // unobserved model can never create life-state. Do not overwrite existing
  // injury/attendance/occupation or report a stale identity as a new event.
  if(q.processedMs<r.world_ms)return {...no('encounter-saved-world-processing-pending'),receiptSaved:true,recoverable:true};
- const identity=await ensureC38GeneratedMember(env,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal,worldVersion:q.worldVersion,rangeApprovalId:a.rangeApprovalId},c38IdentityLifecycleAuthority);
+ const recoveryRefresh=async(receipt,historical)=>{
+  if(!priorSaved||receipt.payload_hash!==r.payload_hash||receipt.actor_uid!==uid||receipt.actor_cid!==q.actorCid||receipt.actor_generation!==q.actorGeneration||receipt.npc_cid!==a.registeredCid||receipt.npc_generation!==1||receipt.source_birth_ms!==historical.sourceBirthMs||receipt.observed_age!==r.observed_age)return null;
+  const next=await refreshedInteractionContext(env,uid,q,null,bound.manifestId,refreshMotionContext,true);
+  if(!next||next.q.processedMs<r.world_ms||ageFromC38Birth(receipt.source_birth_ms,next.q.worldMs)!==r.observed_age)return null;
+  q=next.q;return {worldVersion:q.worldVersion,processedMs:q.processedMs};
+ };
+ const identity=await ensureC38GeneratedMember(env,{epochId:q.epochId,epochAt:q.epochAt,ordinal:input.ordinal,worldVersion:q.worldVersion,rangeApprovalId:a.rangeApprovalId},c38IdentityLifecycleAuthority,priorSaved?{requestId:r.request_id,actorUid:uid,npcCid:r.npc_cid,refresh:recoveryRefresh}:undefined);
  if(!identity.ok)return {...no('encounter-saved-member-pending'),receiptSaved:true,recoverable:true};
  const member=identity.member;if(member.registeredCid!==r.npc_cid||member.registeredGeneration!==1)return no('registered-identity-conflict');
  const prior=await get(db,"SELECT 1 ok FROM society_pop_events WHERE epoch_id=? AND epoch_at=? AND request_id=?",q.epochId,q.epochAt,'life:'+r.proof_id);
  if(prior?.ok===1)return {ok:true,replayed:true,interaction:'greeting',lifeEventCommitted:true,ordinal:input.ordinal,revision:member.overlayRevision};
  if(member.current?.lifeState!==null&&member.current?.lifeState!==undefined)return {ok:true,interaction:'greeting',lifeEventCommitted:false,priorLifeStatePreserved:true,ordinal:input.ordinal,revision:member.overlayRevision};
+ if(priorSaved&&!await recoveryRefresh(r,{sourceBirthMs:r.source_birth_ms}))return {...no('encounter-saved-event-fence'),receiptSaved:true,recoverable:true};
  const ev={epochId:r.epoch_id,epochAt:r.epoch_at,ordinal:r.ordinal,populationReference:member.populationReference,cid:r.npc_cid,generation:1,requestId:'life:'+r.proof_id,proofId:'life-proof:'+await hash([r.proof_id,q.worldVersion,member.overlayRevision]),expectedRevision:member.overlayRevision,worldMs:r.world_ms,worldVersion:q.worldVersion,type:'life-state',data:{lifeState:'active',age:r.observed_age}};
  const proof=await formalPopEventProofDescriptor(ev,formalPopDurableAuthority);if(!proof)return no('life-proof-invalid');
  try{await run(db,"INSERT INTO society_pop_authority_proofs(epoch_id,epoch_at,proof_id,kind,ordinal,cid,generation,expected_revision,world_version,payload_hash,authority_domain) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM world63_formal_encounter_receipts WHERE epoch_id=? AND epoch_at=? AND proof_id=? AND npc_cid=?) ON CONFLICT(epoch_id,epoch_at,proof_id) DO NOTHING",proof.epochId,proof.epochAt,proof.proofId,proof.kind,proof.ordinal,proof.cid,proof.generation,proof.expectedRevision,proof.worldVersion,proof.payloadHash,proof.authorityDomain,r.epoch_id,r.epoch_at,r.proof_id,r.npc_cid)}catch{}

@@ -82,9 +82,19 @@ export function createFormalC38IdentityBridge({allocation,districts,manifest,sig
    return {manifestId:ctx.id,sourcePn:r.uid,sourceOrdinal:x.sourceOrdinal,formalCid:null,formalOrdinal:x.formalOrdinal,generation:null,originDistrict:x.originDistrict,...sourceView(ctx,r),admitted:false,geographyProvenance:ctx.m.geography,aliasOnly:true,materialized:false,addedPopulation:0,authorizesAssets:false,authorizesEmployment:false,indexed:false};
   }catch{return null}
  }
- async function ensureSparseIndex({formalOrdinal,formalCid}={},authority){
+ async function ensureSparseIndex({formalOrdinal,formalCid}={},authority,recoveryFence){
   if(authority!==identityBridgeAuthority||!fit(CID,formalCid)||!xn(formalOrdinal,1,25000000))return {ok:false,writes:0};
-  try{const ctx=await permit();if(!ctx)return {ok:false,writes:0};const p=await pair(ctx,formalOrdinal);if(!p||p.formalCid!==formalCid)return {ok:false,writes:0};if(p.indexed)return {ok:true,replay:true,writes:0};if(p.admissionSource==='append-only-tranche-v1'&&!p.materializationOpen)return {ok:false,writes:0};
+  try{const ctx=await permit();if(!ctx)return {ok:false,writes:0};const p=await pair(ctx,formalOrdinal);if(!p||p.formalCid!==formalCid)return {ok:false,writes:0};if(p.admissionSource==='append-only-tranche-v1'&&!p.materializationOpen&&!p.indexed)return {ok:false,writes:0};
+   // Only an internal encounter owner may supply a fresh authoritative fence.
+   // Keep the verified signed pair, but do not write across stale world heads.
+   if(typeof recoveryFence==='function'){
+    const f=await recoveryFence(p);if(!f||!xn(f.worldVersion)||!xn(f.processedMs,0))return {ok:false,writes:0,code:'recovery-fence-required'};
+    if(p.indexed)return {ok:true,replay:true,writes:0,historical:p};
+    try{await b(db,`INSERT INTO world63_c38_alias_index SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM society_world w WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=? AND json_extract(body,'$.format')=2) AND EXISTS(SELECT 1 FROM world63_c38_allocation_manifest m WHERE m.manifest_id=? AND m.epoch_id=? AND m.epoch_at=? AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=m.manifest_id))`,p.manifestId,p.sourcePn,p.sourceOrdinal,p.formalCid,p.formalOrdinal,1,p.originDistrict,f.worldVersion,f.processedMs,p.manifestId,ctx.m.epochId,ctx.m.epochAt).run()}catch{}
+    const exact=await b(db,'SELECT 1 ok FROM world63_c38_alias_index WHERE manifest_id=? AND source_pn=? AND source_ordinal=? AND formal_cid=? AND formal_ordinal=? AND generation=1 AND origin_district=?',p.manifestId,p.sourcePn,p.sourceOrdinal,p.formalCid,p.formalOrdinal,p.originDistrict).first();
+    return exact?.ok===1?{ok:true,historical:p,writes:null}:{ok:false,writes:0,code:'recovery-alias-CAS'};
+   }
+   if(p.indexed)return {ok:true,replay:true,writes:0};
    try{await b(db,'INSERT INTO world63_c38_alias_index VALUES(?,?,?,?,?,?,?)',p.manifestId,p.sourcePn,p.sourceOrdinal,p.formalCid,p.formalOrdinal,1,p.originDistrict).run()}catch{
     const q=await pair(ctx,formalOrdinal);return q?.indexed&&q.formalCid===formalCid?{ok:true,replay:true,writes:0}:{ok:false,writes:0}}
    const q=await pair(ctx,formalOrdinal);return q?.indexed?{ok:true,writes:1,addedPopulation:0}:{ok:false,writes:null,commitUnknown:true};
