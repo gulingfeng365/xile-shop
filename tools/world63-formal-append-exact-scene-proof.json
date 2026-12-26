@@ -1,0 +1,23 @@
+{
+  "baseScene": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+  "targetScene": "70259ab86302b3422a6e44a8a76b926d2c07881e80064d408430b55185591e16",
+  "changes": 18,
+  "oldSceneMapBytesPreservedOutsideAnchors": true,
+  "actualNativeD1": {
+    "passed": 1,
+    "fullComplement24400000": true,
+    "oldFixedTargetExactPreserved": true,
+    "checkedIdentities": 12,
+    "modelPlans": 10,
+    "viewportEntities": 1,
+    "missingShards": 0,
+    "newAppendVisualModels": true,
+    "formalPresenceFalse": true,
+    "noActualEmploymentNoResidence": true,
+    "revokeGuardPassed": true,
+    "productionWrites": 0
+  },
+  "testOnlyExportsNotPublished": true,
+  "ownerScope": "read-only visual plus future explicitly authorized business scope, no actual 25M positions created",
+  "status": "candidate verified; needs final current main/aux composition, official scene acceptance and separate release queue"
+}
