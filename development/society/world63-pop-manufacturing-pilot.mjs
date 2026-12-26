@@ -41,6 +41,13 @@ export function manufacturingOwner(db){
    const {results:others}=await db.prepare('SELECT body FROM pop_pilot_scene_state WHERE pilot_id=? AND epoch=? AND local_id!=?').bind(scope.pilotId,scope.epoch,selection).all();
    const move=pilotSceneAdvance(map,{...v,segments:[path],segment:0,cursor:0,phase:'work-interior'},others.map(o=>JSON.parse(o.body)),{worldMs:h.world_ms,motionMs:h.motion_ms});
    if(move.phase!=='arrived'||String(move.position)!=='460,250'||move.walked<=v.walked)return fail('machine-path-blocked');
+   // The normal scene owner consumes a three-segment home/street/work route.
+   // Append the verified machine walk to the existing indoor segment, keeping
+   // previous actual commute/door evidence and accumulating the true cursor.
+   const last=v.segments?.[2];
+   if(v.segments?.length!==3||v.segment!==2||last?.room!==v.room||String(last?.pts?.at(-1))!==String(v.position)||v.cursor!==last.distance)return fail('invalid-commute-record');
+   move.segments=[...v.segments.slice(0,2),{...last,pts:[...last.pts,...path.pts.slice(1)],len:[...last.len,...path.len.slice(1).map(n=>last.distance+n)],distance:last.distance+path.distance}];
+   move.segment=2;move.cursor=last.distance+move.cursor;
    move.lastReceipt=requestId;walk=JSON.stringify(move);
   }else if(x!==(selection===operator?460:420))return fail('wrong-workstation');
   const q=`INSERT INTO pop_pilot_mfg_receipt SELECT ?,?,?,?,?,?,h.world_ms,r.shift_start,r.request_id,?,?

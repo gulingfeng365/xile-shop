@@ -1,6 +1,6 @@
 // Optional exact host hook. All identities come from existing server sessions.
 import {occupationPilotGateway,occupationPilotPath} from './world63-occupation-pilot-gateway.mjs';
-import {scope,operator,inspector,manufacturingOwner} from './world63-pop-manufacturing-pilot.mjs';
+import {scope,operator,inspector,manufacturingOwner,desk} from './world63-pop-manufacturing-pilot.mjs';
 import {manufacturingCareer} from './world63-pop-manufacturing-bootstrap.mjs';
 export const manufacturingPath='/api/world/world63/pop-manufacturing-pilot';
 const hide=()=>Response.json({error:'工业制造试点未开放'},{status:404,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}});
@@ -10,7 +10,7 @@ export function protectedManufacturing({authorize}={}){
  const prior={mill:'receive',inspect:'mill',ship:'inspect'};
  const read=async(db)=>{const v=await manufacturingOwner(db).view();if(!v.ok)return v;
   const c=manufacturingCareer(db),workers=[];for(const id of [operator,inspector]){const s=await c.scene.view(id);const p=s.ok?s.scene:null;
-   workers.push({selection:id,role:id===operator?'操作工':'质检员',scene:p?{phase:p.phase,room:p.room,walkedMetres:p.walkedMetres,waitingForShift:p.waitingForShift===true,confirmedOnDuty:p.confirmedOnDuty===true}:null});}
+   workers.push({selection:id,role:id===operator?'操作工':'质检员',appointed:s.ok===true,scene:p?{phase:p.phase,room:p.room,walkedMetres:p.walkedMetres,crossedDoors:p.crossedDoors,atMachine:id===operator&&p.phase==='arrived'&&p.room===desk.room&&p.x===460&&p.y===250,scheduledNow:p.scheduledNow===true,waitingForShift:p.waitingForShift===true,confirmedOnDuty:p.confirmedOnDuty===true}:null});}
   return {...v,workers};};
  const actions=Object.create(null);
  for(const op of ['seek-work',...Object.keys(sceneOps),'receive','mill','inspect','ship'])actions[op]=async(db,_s,input)=>{
