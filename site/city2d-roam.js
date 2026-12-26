@@ -435,6 +435,11 @@ export function expand(world,years,register,survey=false,fringe=null,activeVenue
     }
     for(const lot of tile.lots)lot.zone=zone;
     if(national&&!record&&!terminal&&!place&&!harbor&&!shops.has(key)&&!school&&!office&&reserve?.name!=='境外水域')widenDistrict(tile);
+    // A planned pedestrian closure must have its matching opposite end. Preserve explicit construction works.
+    if(national&&!record&&network?.closed){
+      const end=j+network.closed;
+      if(corridor(i,end)||neighborhoods.has(i+','+end))tile.network=undefined
+    }
     if(national&&place?.n===5&&tile.stops['district-'+place.city+'-10']){
       const {x,y,id}=cartBay(place.city);
       tile.stops[id]=[x+37,y+10,'街市','逛街市',[x-33,y-48,66,52]]

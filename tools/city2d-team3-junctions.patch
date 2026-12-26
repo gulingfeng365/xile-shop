@@ -1,0 +1,16 @@
+--- a/site/city2d-roam.js
++++ b/site/city2d-roam.js
+@@ -435,6 +435,13 @@
+     }
+     for(const lot of tile.lots)lot.zone=zone;
+     if(national&&!record&&!terminal&&!place&&!harbor&&!shops.has(key)&&!school&&!office&&reserve?.name!=='境外水域')widenDistrict(tile);
++    // A pedestrian block requires closures at both ends. Neither the
++    // original job centres nor an arterial can carry the matching sign.
++    // Keep the surveyed two-lane frontage and all construction overrides.
++    if(national&&!record&&network?.closed){
++      const end=j+network.closed;
++      if(corridor(i,end)||neighborhoods.has(i+','+end))tile.network=undefined
++    }
+     if(national&&place?.n===5&&tile.stops['district-'+place.city+'-10']){
+       const {x,y,id}=cartBay(place.city);
+       tile.stops[id]=[x+37,y+10,'街市','逛街市',[x-33,y-48,66,52]]
