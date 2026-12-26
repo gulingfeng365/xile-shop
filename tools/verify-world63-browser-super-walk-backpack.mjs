@@ -1,3 +1,4 @@
+import {officialMapTest} from './city2d-team4-browser-map.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
@@ -36,7 +37,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
 const dir=await mkdtemp(join(tmpdir(),'xlf-refresh-browser.'));
-const child=spawn(chrome,['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
+const child=spawn(chrome,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
  '--disable-gpu','--single-process','--no-proxy-server','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:['ignore','ignore','pipe']});
 let stderr='';
 child.stderr.on('data',x=>stderr=(stderr+x).slice(-5000));
@@ -67,19 +68,14 @@ try{
  const getMap=()=>evalIn("document.querySelector('#game')?.dataset.x?{x:+game.dataset.x,y:+game.dataset.y,passenger:game.dataset.passenger,clock:document.querySelector('#society output').textContent,guide:document.querySelector('#walkingJourney:not([hidden]) span')?.textContent,bearing:document.querySelector('#bearing:not([hidden])')?.textContent,notice:document.querySelector('#status')?.textContent}:null");
  const initial=await call('Network.setCookie',{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true,path:'/'});
  assert.ok(initial.success);
- await call('Page.navigate',{url:origin+'/open-world'});
-
- const button=()=>evalIn("document.querySelector('#inventory[open] [data-backpack-equipment=super-walk] button')?.textContent??null");
- const opened=()=>evalIn("document.querySelector('#pocket').click();document.querySelector('#inventory').open");
- const closed=()=>evalIn("document.querySelector('#inventory').close();true");
- const noSeparate=()=>evalIn("document.querySelector('#armoryOpen').hidden&&!Array.from(document.querySelectorAll('#tools button')).some(b=>b.textContent.includes('超级跑'))");
- const verifyShell=()=>evalIn("document.querySelector('#pocket').textContent==='背包'");
+ const {enter,button,opened,closed,noSeparate,verifyShell,toggle}=officialMapTest({origin,call,evalIn,until});
+ await enter();
 
  const home=await until(async()=>{const p=await getMap();return p&&p.clock.includes('世界已暂停')&&p},'Paused view failed');
  assert.ok(home);assert.ok(await verifyShell());assert.ok(await opened());assert.equal(await button(),null);assert.ok(await noSeparate());await closed();
  clockPaused=false;
- await call('Page.navigate',{url:origin+'/open-world'});
- await until(async()=>await getMap(),'Owner map absent');
+ await enter();
+ await until(async()=>{const p=await getMap();return p&&p.clock.includes('50 倍时间')},'Owner map absent');
  assert.ok(await opened());
  await until(async()=>await button()==='装备','Owner gear not shown');
  assert.ok(await noSeparate());await closed();
@@ -90,11 +86,10 @@ try{
  const setPose='localStorage.setItem('+JSON.stringify(key)+','+JSON.stringify(JSON.stringify(pose))+')';
  const reset=async()=>{
    await evalIn(setPose);
-   await call('Page.navigate',{url:origin+'/open-world'});
+   await enter();
    await until(async()=>{const v=await getMap();return v?.x===pose.x&&v?.y===pose.y},'Walking pose not restored');
  };
  await reset();
- const toggle="document.querySelector('#inventory[open] [data-backpack-equipment=super-walk] button').click()";
  const sample=()=>evalIn(`(async()=>{
     const map=document.getElementById('game'), old=+map.dataset.x;
     const frame=()=>new Promise(requestAnimationFrame);
@@ -121,7 +116,7 @@ try{
  const stopped=await sample();
  assert.ok(stopped.delta>=0&&stopped.delta<10,JSON.stringify(stopped));
  await call('Network.setCookie',{name:'__Host-xile_session',value:member.token,url:origin+'/',secure:true,path:'/'});
- await call('Page.navigate',{url:origin+'/open-world'});
+ await enter();
  await until(async()=>{const p=await getMap();return p&&p.clock.includes('50 倍时间')&&p},'Initialized ordinary member unavailable');
  assert.ok(await verifyShell());assert.ok(await opened());assert.equal(await button(),null);assert.ok(await noSeparate());
  assert.deepEqual(exceptions,[]);

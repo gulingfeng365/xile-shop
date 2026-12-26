@@ -1,0 +1,340 @@
+--- a/site/city2d.js
++++ b/site/city2d.js
+@@ -592,6 +592,11 @@
+ const angle=()=>flatTrainCabin()?passage.cabinYaw()*Math.PI/180:indoor()?0:streetBearing(yaw);
+ const worldViewport=canvas.closest('.world'),eye=$('eyeView'),eyeToggle=$('eyeToggle');
+-if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('inventory'));
++if(world63OwnerPlay)installCompactMapTools(worldViewport,$('tools'),$('mapToolsToggle'),$('armory'));
+ const stickViewport=installStickViewportSync({
++ cancelStick:()=>{
++  if(stickPointer===null)return;
++  const id=stickPointer;release();
++  if(stickEl.hasPointerCapture(id))stickEl.releasePointerCapture(id)
++ },
+  world:worldViewport,stick:$('stick'),frame:worldViewport.closest('.frame'),doc:document,win:window,
+  compactMedia:matchMedia('(max-width:680px), (orientation:landscape) and (max-height:500px)')
+@@ -3317,6 +3322,6 @@
+ function joystick(e){
+   if(stickPointer!==e.pointerId)return;
+-  stickViewport.sync();
+-  const rect=stickEl.getBoundingClientRect(),geometry=readStickGeometry(stickEl);
++  const geometry=stickViewport.sync()?.geometry??readStickGeometry(stickEl);
++  const rect=stickEl.getBoundingClientRect();
+   const dx=e.clientX-rect.left-geometry.radius,dy=e.clientY-rect.top-geometry.radius;
+   const next=stickFromDelta(dx,dy,geometry);
+@@ -3614,5 +3619,5 @@
+     leverInput(['ArrowUp','KeyW'].includes(e.code)?-1:1)){e.preventDefault();return}
+   if(pickingDestination&&e.code==='Escape'){
+-   if($('inventory').open)return; // Let the native dialog close before handling map selection.
++   if(pocketModalOpen($))return; // Let the native dialog close before handling map selection.
+    e.preventDefault();pickingDestination=false;openDestinationFinder();return
+   }
+@@ -4072,5 +4077,6 @@
+   previousStreetMovement=wasMoving;
+   stride=society?.exert(sprintedThisFrame);
+-  updateSceneCondition(society?.tradeSnapshot()?.me?.sceneCondition);
++  updateSceneCondition(world63OwnerPlay&&(document.hidden||society?.sessionRejected()||!society?.visualReturnScope())
++   ?null:society?.tradeSnapshot()?.me?.sceneCondition);
+   const footing=manualLakeFooting(),inWater=!!footing;
+   showLakeStatus(footing);
+@@ -8969,5 +8975,5 @@
+  ownerSuperWalkScope:()=>society?.ownerSuperWalkScope()??null,
+  setOwnerSuperWalkIntent:(value,scope)=>society?.setOwnerSuperWalkIntent(value,scope)===true,
+- refreshOwnerEquipment:()=>society?.refreshOwnerEquipment(),
++ refreshOwnerEquipment:force=>society?.refreshOwnerEquipment(force),
+  confirmOwnerSuperWalk:async()=>{const r=await society?.refreshOwnerEquipment(true);return r?.ownerEquipment?.includes('super-walk')&&society?.ownerSuperWalkAllowed()===true},
+  officialIdentity:()=>society?.visualReturnScope(),
+--- a/site/city2d-society.js
++++ b/site/city2d-society.js
+@@ -1426,5 +1426,5 @@
+      const now=performance.now();
+      if(issuedGearEpoch===ownerLease.epoch()&&!document.hidden){
+-      ownerEquipmentLastRead=now;ownerEquipSeen=ownerLease.observe(result,issuedGearEpoch)
++      ownerEquipmentLastRead=now;ownerEquipSeen=ownerLease.observe(result,issuedGearEpoch,requestAt)
+      }
+     }else ownerLease.identity(result.me,result.paused);
+@@ -1540,5 +1540,5 @@
+  function refreshOwnerEquipment(force=false){
+   if(!world63OwnerPlay||!force&&performance.now()-ownerEquipmentLastRead<10_000)return Promise.resolve(null);
+-  return ownerEquipmentRead.request();
++  return ownerEquipmentRead.request(ownerLease.epoch());
+  }
+  const ownerForeground=createOwnerEquipmentForeground({lease:ownerLease,hidden:()=>document.hidden,
+@@ -1593,5 +1593,5 @@
+    haltedEffort??=effortShown??effortDisplay.sample(data.me,strideSync.project(projected),now,false,{hold:true,clock});
+    strideSync.pump();
+-   return {...haltedEffort,stopPending:true}
++   return {...haltedEffort,stopPending:strideSync.confirming()}
+   }
+   if(effortAck!==strideSync.acknowledged()){effortAck=strideSync.acknowledged();effortDisplay.reset()}
+@@ -1601,5 +1601,5 @@
+   if(visibleRun)strideSync.input(b.canRun,projected,serverRunning);
+   strideSync.pump();effortShown=b;
+-  return {...b,stopPending:strideSync.stopping()}
++  return {...b,stopPending:strideSync.confirming()}
+  }
+  document.addEventListener('visibilitychange',()=>{
+--- a/site/city2d-pocket.js
++++ b/site/city2d-pocket.js
+@@ -1,3 +1,3 @@
+-import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
++import {fetchOfficialBackpack,mapBackpackRows,readOfficialNutrition,createOfficialBackpackUse,createOfficialNotebook,bindOfficialBackpackView,bindOwnerDisplayCollection,createOwnerFootlightMount} from './city2d-official-backpack.js';
+ import {bindWornProtection} from './city2d-scene-condition.js';
+ import {parcel} from './city2d-everyday.js';
+@@ -294,4 +294,7 @@
+
+  const dialog=byId('inventory'),pad=byId('useItem'),score=byId('carnival'),open=byId('pocket');
++ const bag=official?sheet:dialog;
++ let bagView;
++ const closeBag=()=>bag.close();
+  const closeForm=dialog.querySelector(':scope > form'),heading=dialog.querySelector(':scope > h2');
+  if(closeForm&&heading){
+@@ -323,5 +326,5 @@
+  function set(item){
+   if(key===notebookKey&&item!==notebookKey)notebook?.reset();
+-  reset();key=item;cutUntil=0;dialog.close();canvas.dataset.item=key;
++  reset();key=item;cutUntil=0;closeBag();canvas.dataset.item=key;
+   pad.hidden=!key;score.hidden=key!=='bubble';
+   open.textContent=official?'背包':key?'换物':'背包';
+@@ -352,5 +355,6 @@
+    if(!notebook.current())clearNotebook();
+   }
+-  if(!official||!ownerGear||!(dialog.open||sheet.open))return;
++  bagView?.reconcile();
++  if(!official||!ownerGear||!bagView?.current(bagView.token()))return;
+   ownerCollection?.reconcile();
+   wornProtection.update(state(),document.hidden?null:officialIdentity());
+@@ -408,4 +412,5 @@
+  }
+  function renderMapBag(){
++  if(!bagView?.current(bagView.token()))return;
+   syncOwnerEquipment();
+   const data=state();
+@@ -419,5 +424,6 @@
+   const runMapAction=async command=>{
+    if(!localEnabled||state()?.paused!==false)return;
+-   if(await save(command)&&dialog.open)renderMapBag()
++   const token=bagView.token();
++   if(await save(command)&&bagView.current(token))renderMapBag()
+   };
+   const me=data?.me;
+@@ -454,13 +460,13 @@
+      (done?'本班已完成协作':q.packed?'取出后可协作':!dest.open||dest.sealed?'暂时停业':'到一楼物品柜帮忙，体力 −4'));
+     if(!done&&!q.packed&&dest.open&&!dest.sealed&&!atCounter(task.firm))
+-     mapAction(step,'前往协作',()=>{dialog.close();travel(task.city,task.to)});
++     mapAction(step,'前往协作',()=>{closeBag();travel(task.city,task.to)});
+    }
+    if(canManage&&!atCounter(q.firm))
+-    mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{dialog.close();travel(Math.floor(q.firm/12),q.firm%12)});
++    mapAction(equipment,'前往原单位归还'+loanItemName(q),()=>{closeBag();travel(Math.floor(q.firm/12),q.firm%12)});
+   }else make(equipment,'p',data?.me?'当前没有正式领用或拾获的装备。':'当前账号没有可读取的地图角色装备。');
+   make(equipment,'small',canManage?'可以前往单位一楼的物品柜查看可领用物品。':data?.me?'世界暂停，可查看原有装备，暂不能领用、取出或收纳。':'请在官网账户完成角色建档；此处不会为你创建另一个角色。');
+-  if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{dialog.close();visitCounter()});
++  if(canManage&&atCounter())mapAction(equipment,'打开身边的物品柜',()=>{closeBag();visitCounter()});
+   if(canManage){
+-   if(!publicKit.childElementCount)publicKit.append(catalogue(data,()=>dialog.close(),'map'))
++   if(!publicKit.childElementCount)publicKit.append(catalogue(data,closeBag,'map'))
+   }else publicKit.replaceChildren();
+   dialog.querySelector('.supplies')?.remove();
+@@ -478,5 +484,5 @@
+   const list=shelf.querySelector('ul');
+   list.replaceChildren();
+-  const pending=officialUse.pending(activeScope()),busy=officialUse.busy();
++  const pending=officialUse.pending(activeScope()),busy=officialUse.busy(activeScope());
+   for(const row of officialRows){
+    const item=make(list,'li',row.name+' × '+row.quantity);
+@@ -487,8 +493,9 @@
+     useButton(item,equipped?'收起旅行笔记本':'拿出旅行笔记本',async event=>{
+      if(equipped){clearNotebook();renderOfficialRows();return}
+-     const button=event.currentTarget;button.disabled=true;
++     const button=event.currentTarget,token=bagView.token();button.disabled=true;
+      try{
+       const ok=await notebook.hold();
+-      if(ok&&dialog.open&&notebook.current())set(notebookKey);
++      if(!bagView.current(token)||!button.isConnected)return;
++      if(ok&&notebook.current())set(notebookKey);
+       else{clearNotebook();notice('当前无法确认笔记本归属，或手里已有物品。')}
+      }finally{if(button.isConnected)button.disabled=false}
+@@ -507,5 +514,6 @@
+  }
+  async function useOfficial(productId,kind,retry=false){
+-  const scope=activeScope(),message=shelf.querySelector('[role=status]');
++  const scope=activeScope(),token=bagView.token(),message=shelf.querySelector('[role=status]');
++  if(!bagView.current(token))return;
+   if(!canConsume()){message.textContent='当前只可查看商品；正式世界暂停或账号尚未同步。';return}
+   const pending=officialUse.pending(scope);
+@@ -514,5 +522,8 @@
+   renderOfficialRows();
+   const result=await request;
+-  if(activeScope()!==scope||!(dialog.open||sheet.open))return;
++  if(!bagView.current(token)){
++   if(activeScope()===scope&&bagView.current(bagView.token()))void refreshShelf();
++   return
++  }
+   if(result.state==='used'){
+    feedbackScope=scope;completedUse=(result.kind==='drink'?'已喝':'已吃')+'一份'+(name?'「'+name+'」':'官网商品')+'，从官网购买库存扣除。';
+@@ -529,4 +540,6 @@
+  }
+  async function refreshShelf(){
++  const token=bagView.token();
++  if(!bagView.current(token))return;
+   load?.abort();const pending=new AbortController();load=pending;
+   const items=shelf.querySelector('ul'),message=shelf.querySelector('[role=status]'),retry=shelf.querySelector('[data-shelf-refresh]');
+@@ -534,8 +547,9 @@
+   ownerCollection.clear();
+   items.replaceChildren();message.textContent='正在读取官网商品…';retry.disabled=true;
++  shelf.querySelector('[data-official-actions]').replaceChildren();
+   const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(4500)]);
+   try{
+    const [itemsReply,nutritionReply]=await Promise.allSettled([fetchOfficialBackpack({signal}),readOfficialNutrition({signal})]);
+-   if(load!==pending||!(dialog.open||sheet.open))return;
++   if(load!==pending||!bagView.current(token))return;
+    if(activeScope()!==scope){
+     items.replaceChildren();
+@@ -552,5 +566,5 @@
+     !canConsume()?'正式世界暂停或账号尚未同步，当前只可查看。':''].filter(Boolean).join(' ');
+   }catch(e){
+-   if(load===pending&&(dialog.open||sheet.open)){
++   if(load===pending&&bagView.current(token)){
+     officialRows=[];renderOfficialRows();
+     items.replaceChildren();
+@@ -576,5 +590,5 @@
+   const collectionVisible=()=>(dialog.open||sheet.open)&&!document.hidden;
+   const install=createOwnerFootlightMount({identity:activeScope,visible:collectionVisible,onGround:ownerAk47Ground,
+-   sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){dialog.close();tell('AK-47：已显示脚下光效。')}},
++   sample:ownerAk47Presence,show:role=>{if(ownerAk47Effect(role)){closeBag();tell('AK-47：已显示脚下光效。')}},
+    notice});
+   ownerCollection=bindOwnerDisplayCollection(collection,{identity:activeScope,visible:collectionVisible,install});
+@@ -592,29 +606,16 @@
+   list.hidden=true;
+   function clearOfficial(){
+-   load?.abort();load=null;shelf.querySelector('ul').replaceChildren();
+-   shelf.querySelector('[role=status]').textContent='';shelf.querySelector('button').disabled=false;
++   if(key!==notebookKey)notebook.reset();
++   load?.abort();load=null;nutrition=null;officialRows=[];feedbackScope=null;completedUse='';
++   shelf.querySelector('ul').replaceChildren();shelf.querySelector('[data-official-actions]').replaceChildren();
++   shelf.querySelector('[data-nutrition-status]').textContent='';
++   shelf.querySelector('[role=status]').textContent='';shelf.querySelector('[data-shelf-refresh]').disabled=false;
+    mapItems.replaceChildren();equipment.replaceChildren();publicKit.replaceChildren();ownerGear.replaceChildren();ownerGear.hidden=true;delete ownerGear.dataset.renewal;
+    ownerCollection.clear();wornProtection.clear();
+   }
+-  dialog.addEventListener('close',()=>{
+-   if(key!==notebookKey)notebook.reset();
+-   clearOfficial();
+-  });
+-  document.addEventListener('visibilitychange',()=>{
+-   if(document.hidden){clearNotebook();wornProtection.suspend(state())}
+-   if(!dialog.open&&!sheet.open)return;
+-   if(document.hidden)clearOfficial();
+-   else {
+-    wornProtection.suspend(state());
+-    renderMapBag();refreshShelf();void refreshOwnerEquipment(true)
+-   }
+-  });
+-  window.addEventListener('pagehide',()=>{clearNotebook();wornProtection.suspend(state());ownerCollection.clear()});
+-  window.addEventListener('pageshow',event=>{
+-   if(event.persisted&&dialog.open&&!document.hidden){
+-    wornProtection.suspend(state());
+-    if(!load)void refreshShelf();
+-    void refreshOwnerEquipment(true)
+-   }
++  bagView=bindOfficialBackpackView({sheet:bag,identity:activeScope,clear:clearOfficial,
++   suspend:()=>{clearNotebook();wornProtection.suspend(state())},
++   renew:()=>refreshOwnerEquipment(true),
++   refresh:()=>{refreshKit();renderMapBag();void refreshShelf()}
+   });
+  }
+@@ -625,6 +626,5 @@
+    pocketTab?.click();
+    if(!sheet.open)sheet.showModal();
+-   refreshKit();
+-   renderMapBag();refreshShelf();void refreshOwnerEquipment();return
++   sheet.scrollTop=0;bagView.open();void refreshOwnerEquipment();return
+   }
+   supplies(dialog);intro.textContent='装备后按 J，或用屏幕右侧的操作盘。';dialog.showModal()
+@@ -1029,6 +1029,20 @@
+   choices.append(button(caption,()=>send(mapPoliceRequest(kind))));
+  dialog.addEventListener('close',()=>{
++  if(dialog.open)return;
+   sequence++;openedScope=null;posting=null;clear();render();
+  });
++ // 隐藏时清除私人回执，返回同一角色时只读刷新，不重发操作。
++ function hideDesk(){
++  if(!dialog.open)return;
++  sequence++;clear();status.textContent='';render()
++ }
++ function resumeDesk(){
++  if(!dialog.open||document.hidden)return;
++  if(!same()){dialog.close();return}
++  void read()
++ }
++ document.addEventListener?.('visibilitychange',()=>document.hidden?hideDesk():resumeDesk());
++ dialog.ownerDocument?.defaultView.addEventListener('pagehide',hideDesk);
++ dialog.ownerDocument?.defaultView.addEventListener('pageshow',event=>{if(event.persisted)resumeDesk()});
+  link.addEventListener('click',e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+--- a/site/city2d.css
++++ b/site/city2d.css
+@@ -504,13 +504,13 @@
+ .kitCatalogue section button{padding:6px;gap:3px}
+ .kitCatalogue section small{line-height:1.35;margin:3px 0 0}
+-.kitCatalogue .cabinetThumbnail,#inventory .cabinetThumbnail{
++#armory .cabinetThumbnail,.kitCatalogue .cabinetThumbnail,#inventory .cabinetThumbnail{
+  position:static;inset:auto;display:block;flex:0 0 auto;width:46px;height:auto;max-width:32%;margin:0;
+  touch-action:auto;pointer-events:none;cursor:default
+ }
+-#inventory #mapKitCatalogue section button{
++#armory #mapKitCatalogue section button,#inventory #mapKitCatalogue section button{
+  min-width:0;min-height:58px;margin:0;padding:7px;display:flex;align-items:center;gap:5px;overflow-wrap:anywhere
+ }
+-#inventory #mapKitCatalogue section span{min-width:0}
+-#inventory #mapKitCatalogue section p{grid-column:1/-1;margin:0}
++#armory #mapKitCatalogue section span,#inventory #mapKitCatalogue section span{min-width:0}
++#armory #mapKitCatalogue section p,#inventory #mapKitCatalogue section p{grid-column:1/-1;margin:0}
+ #inventory{width:min(92vw,470px);max-width:100%;max-height:86dvh;overflow:auto;overscroll-behavior:contain;padding:14px}
+ #inventory .inventoryHeading{
+@@ -701,16 +701,39 @@
+ #inventory section[hidden]{display:none}
+ /* The collection preview is in the item card, not on the map's canvas layer. */
+-#inventory #personalMapBackpack details[data-cosmetic-id]>canvas{
++:is(#inventory,#armory) #personalMapBackpack details[data-cosmetic-id]>canvas{
+  position:static;inset:auto;width:min(100%,258px);max-width:100%;height:auto;
+  pointer-events:none;touch-action:auto;cursor:default
+ }
+-#inventory #personalMapBackpack details[data-cosmetic-id]>div>div{
++:is(#inventory,#armory) #personalMapBackpack details[data-cosmetic-id]>div>div{
+  display:flex;flex-wrap:wrap;gap:6px
+ }
+-#inventory #personalMapBackpack details[data-cosmetic-id]>div>div>button{
++:is(#inventory,#armory) #personalMapBackpack details[data-cosmetic-id]>div>div>button{
+  width:auto;min-width:44px;min-height:44px;margin:0;padding:6px 10px
+ }
+ #officialMapBackpack,#personalMapBackpack{padding:8px 0;border-top:1px solid #839a7155}
+-#inventory :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
+-#inventory #officialMapBackpack button{min-height:44px}
++:is(#inventory,#armory) :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
++:is(#inventory,#armory) #officialMapBackpack button{min-height:44px}
++#armory :is(#officialMapBackpack,#personalMapBackpack){overflow-wrap:anywhere;min-width:0}
++#armory :is(#officialMapBackpack,#personalMapBackpack) li{margin:6px 0}
++#armory :is(#officialMapBackpack,#personalMapBackpack) li>button{display:block;width:100%;margin:4px 0}
++#streetPhoneDialog>form{position:sticky;top:0;background:#163e36;z-index:1}
++#streetPhoneDialog>form>button{width:44px;min-width:44px;min-height:44px;margin:0}
++@media (orientation:landscape) and (max-height:369px){
++ body[data-world63-owner-play]:not(.driving-tram) .frame:not([data-map-presentation]) .world:not(.eye-level){--base:12px}
++}
++@media (orientation:landscape) and (max-height:420px){
++ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.combat-armed) #useItem{
++  right:112px;bottom:calc(var(--base) + 16px)
++ }
++}
++@media (max-width:475px) and (orientation:portrait){
++ body[data-world63-owner-play] .frame .world[data-view-tools-open]:not(.eye-level):not(.flying)::after{top:166px}
++ body[data-world63-owner-play] .frame .world[data-view-tools-open]:not(.eye-level) #zoom{top:168px}
++ body[data-world63-owner-play] .frame .world[data-view-tools-open]:not(.eye-level) #orbit:not([hidden]){top:214px}
++ body[data-world63-owner-play] .frame .world[data-view-tools-open]:not(.eye-level) #mapPresentationEnter:not([hidden]){top:262px}
++}
++@media (orientation:landscape) and (max-height:318px){
++ body[data-world63-owner-play] .frame:not([data-map-presentation])>main>.world{min-height:202px}
++ body[data-world63-owner-play] .frame:not([data-map-presentation]):has(>main>.world){overflow-y:auto}
++}
+ #tools #pocket{min-height:44px}

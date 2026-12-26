@@ -22,9 +22,12 @@ export function stickGeometry(width, height = width) {
 
 export function stickFromDelta(dx, dy, geometry) {
  const len = Math.hypot(dx, dy);
- if (!(len >= geometry.deadzone)) return {x: 0, y: 0, knobX: 0, knobY: 0, length: len};
- const denom = Math.max(len, geometry.maxTravel);
- const x = dx / denom, y = dy / denom;
+ const span = geometry.maxTravel - geometry.deadzone;
+ if (!Number.isFinite(len) || len <= geometry.deadzone || span <= 0)
+  return {x: 0, y: 0, knobX: 0, knobY: 0, length: len};
+ // 从死区边缘连续起步，避免小摇杆一碰边缘就跃升到约 28% 的速度。
+ const strength = Math.min(1, (len - geometry.deadzone) / span);
+ const x = dx / len * strength, y = dy / len * strength;
  return {x, y, knobX: x * geometry.visualTravel, knobY: y * geometry.visualTravel, length: len};
 }
 
@@ -57,6 +60,17 @@ function viewportBox(win, world) {
  return {width, height};
 }
 
+// 拖动时每帧都会调用。相同的值无需反复写入样式、触发属性监听和布局。
+function setStyle(el, key, value) {
+ const style = el?.style;
+ if (!style || style.getPropertyValue?.(key) === value) return;
+ if (value) style.setProperty?.(key, value);
+ else style.removeProperty?.(key);
+}
+function setData(el, key, value) {
+ if (el.dataset && el.dataset[key] !== String(value)) el.dataset[key] = String(value);
+}
+
 export function syncStickViewport({world, stick, frame, doc, win, compact = false} = {}) {
  if (!world || !stick) return null;
  const expanded = isExpandedViewport({doc, world, frame});
@@ -64,28 +78,58 @@ export function syncStickViewport({world, stick, frame, doc, win, compact = fals
  if (expanded) {
   const box = viewportBox(win, world);
   const pad = fullscreenStickPad({viewportWidth: box.width, viewportHeight: box.height, compact});
-  world.style?.setProperty?.('--pad', pad + 'px');
-  world.dataset && (world.dataset.stickPad = String(pad));
+  setStyle(world, '--pad', pad + 'px');
+  setData(world, 'stickPad', pad);
  } else {
-  world.style?.removeProperty?.('--pad');
-  if (world.dataset) delete world.dataset.stickPad;
+  setStyle(world, '--pad', '');
+  if (world.dataset?.stickPad !== undefined) delete world.dataset.stickPad;
  }
  const geometry = readStickGeometry(stick);
- stick.dataset && (stick.dataset.radius = String(geometry.radius));
- stick.dataset && (stick.dataset.deadzone = String(geometry.deadzone));
- stick.dataset && (stick.dataset.maxTravel = String(geometry.maxTravel));
- stick.style?.setProperty?.('--stick-radius', geometry.radius + 'px');
- stick.style?.setProperty?.('--stick-deadzone', geometry.deadzone + 'px');
- stick.style?.setProperty?.('--stick-max-travel', geometry.maxTravel + 'px');
- stick.style?.setProperty?.('--stick-visual-travel', geometry.visualTravel + 'px');
+ setData(stick, 'radius', geometry.radius);
+ setData(stick, 'deadzone', geometry.deadzone);
+ setData(stick, 'maxTravel', geometry.maxTravel);
+ setStyle(stick, '--stick-radius', geometry.radius + 'px');
+ setStyle(stick, '--stick-deadzone', geometry.deadzone + 'px');
+ setStyle(stick, '--stick-max-travel', geometry.maxTravel + 'px');
+ setStyle(stick, '--stick-visual-travel', geometry.visualTravel + 'px');
  return {expanded, geometry, pad: expanded ? Number(world.dataset?.stickPad) : geometry.size};
 }
 
-export function installStickViewportSync({world, stick, frame, doc, win, compactMedia} = {}) {
+// 按地图实际可视区避开摇杆。数据及伤势文案仍完全由原有状态栏读取。
+function placeVitals(box, ring, panel, breath) {
+ if (!panel || !box || !ring) return;
+ const vitals = panel.getBoundingClientRect();
+ const stamina = breath?.getBoundingClientRect();
+ const short = box.height < 340 && box.width > box.height && vitals.width > 0;
+ const gap = 8;
+ const top = 56; // 给顶部的定位或步行条留一整行
+ const right = Math.ceil(ring.right - box.left) + gap;
+ const crowded = ring.width > 0 && ring.top - box.top < top + vitals.height + gap;
+ const left = crowded ? Math.min(right, box.width - vitals.width - gap) : gap;
+ const side = Math.max(gap, left) + vitals.width + gap;
+ const beside = short && stamina?.width && side + stamina.width + gap <= box.width;
+ setStyle(panel, 'top', short ? top + 'px' : '');
+ setStyle(panel, 'left', short ? Math.max(gap, left) + 'px' : '');
+ setStyle(breath, 'top', short ? (beside ? top : top + vitals.height + gap) + 'px' : '');
+ setStyle(breath, 'left', short ? (beside ? side : Math.max(gap, left)) + 'px' : '');
+}
+
+export function installStickViewportSync({world, stick, frame, doc, win, compactMedia, cancelStick} = {}) {
  if (!world || !stick || !doc) return {sync() { return null; }, expanded() { return false; }};
  const compact = () => !!compactMedia?.matches;
  const sync = () => syncStickViewport({world, stick, frame, doc, win, compact: compact()});
- const onChange = () => sync();
+ const panel = world.querySelector?.('#world63Condition');
+ const breath = world.querySelector?.('#breath');
+ let previous;
+ function onChange() {
+  sync();
+  const ring = stick.getBoundingClientRect?.();
+  // 旋转、展开和退出全屏后，旧触点坐标已不对应当前摇杆。
+  if (previous && ring && (ring.left !== previous.left || ring.top !== previous.top ||
+     ring.width !== previous.width || ring.height !== previous.height)) cancelStick?.();
+  previous = ring;
+  placeVitals(world.getBoundingClientRect?.(), ring, panel, breath);
+ }
  doc.addEventListener?.('fullscreenchange', onChange);
  win?.addEventListener?.('resize', onChange);
  compactMedia?.addEventListener?.('change', onChange);
@@ -95,10 +139,9 @@ export function installStickViewportSync({world, stick, frame, doc, win, compact
  }
  if (typeof ResizeObserver === 'function') {
   const resize = new ResizeObserver(onChange);
-  resize.observe(world);
-  resize.observe(stick);
+  for (const el of [world, stick, panel, breath]) if (el) resize.observe(el);
  }
- sync();
+ onChange();
  return {sync, expanded: () => isExpandedViewport({doc, world, frame})};
 }
 

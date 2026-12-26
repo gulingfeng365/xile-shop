@@ -1,3 +1,4 @@
+import {officialMapTest} from './city2d-team4-browser-map.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
@@ -37,7 +38,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;
 const dir=await mkdtemp(join(tmpdir(),'xlf-refresh-browser.'));
-const child=spawn(chrome,['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
+const child=spawn(chrome,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking',
  '--disable-gpu','--single-process','--no-proxy-server','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:['ignore','ignore','pipe']});
 let stderr='';
 child.stderr.on('data',x=>stderr=(stderr+x).slice(-5000));
@@ -68,36 +69,35 @@ try{
  const getMap=()=>evalIn("document.querySelector('#game')?.dataset.x?{x:+game.dataset.x,y:+game.dataset.y,passenger:game.dataset.passenger,clock:document.querySelector('#society output').textContent,guide:document.querySelector('#walkingJourney:not([hidden]) span')?.textContent,bearing:document.querySelector('#bearing:not([hidden])')?.textContent,notice:document.querySelector('#status')?.textContent}:null");
  const initial=await call('Network.setCookie',{name:'__Host-xile_session',value:a.token,url:origin+'/',secure:true,path:'/'});
  assert.ok(initial.success);
- await call('Page.navigate',{url:origin+'/open-world'});
-
- const button=()=>evalIn("document.querySelector('#inventory[open] [data-backpack-equipment=super-walk] button')?.textContent??null");
- const opened=()=>evalIn("document.querySelector('#pocket').click();document.querySelector('#inventory').open");
- const closed=()=>evalIn("document.querySelector('#inventory').close();true");
- const noSeparate=()=>evalIn("document.querySelector('#armoryOpen').hidden&&!Array.from(document.querySelectorAll('#tools button')).some(b=>b.textContent.includes('超级跑'))");
- const verifyShell=()=>evalIn("document.querySelector('#pocket').textContent==='背包'");
+ const {enter,button,opened,closed,toggle}=officialMapTest({origin,call,evalIn,until});
+ await enter();
 
  await until(async()=>{const p=await getMap();return p&&p.clock.includes('世界已暂停')},'Paused view failed');
  assert.ok(await opened());assert.equal(await button(),null);await closed();
  clockPaused=false;
- await call('Page.navigate',{url:origin+'/open-world'});
- await until(async()=>await getMap(),'Owner map absent');
+ await enter();
+ await until(async()=>{const p=await getMap();return p&&p.clock.includes('50 倍时间')},'Owner map absent');
  assert.ok(await opened());
  await until(async()=>await button()==='装备','Owner gear not shown');
- const toggle="document.querySelector('#inventory[open] [data-backpack-equipment=super-walk] button').click()";
  const beforeEquip=ownerReads;
  await evalIn(toggle);
  await until(async()=>ownerReads>beforeEquip&&await button()==='卸下','No fresh signed equipment enable');
  const equippedReads=ownerReads;
  // Hard reload destroys the in-page lease. The prior user choice is not an entitlement.
- await call('Page.reload',{ignoreCache:true});
+ await enter(true);
  await until(async()=>{const p=await getMap();return p&&ownerReads>equippedReads},'No server entitlement reread after reload');
- assert.ok(await opened());assert.equal(await button(),'卸下');
+ assert.ok(await opened());
+ // 服务端写完响应后，浏览器仍需解码并将新授权呈现到背包。
+ await until(async()=>await button()!==null,'刷新后未呈现已重验的装备');
+ assert.equal(await button(),'卸下');
  const afterReloadReads=ownerReads;
  assert.ok(afterReloadReads>equippedReads);
  await evalIn(toggle);assert.equal(await button(),'装备');
- await closed();await call('Page.reload',{ignoreCache:true});
+ await closed();await enter(true);
  await until(async()=>await getMap(),'Map absent on second full reload');
- assert.ok(await opened());assert.equal(await button(),'装备');await closed();
+ assert.ok(await opened());
+ await until(async()=>ownerReads>afterReloadReads&&await button()!==null,'第二次刷新未完成服务器复核');
+ assert.equal(await button(),'装备');await closed();
  assert.deepEqual(exceptions,[]);
  console.log(JSON.stringify({paused:true,beforeEquip,equippedReads,afterReloadReads,restoredAfterFresh200:true,manualUnequipSurvivedRefresh:true,exceptions}));
 }finally{
