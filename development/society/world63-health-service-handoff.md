@@ -21,3 +21,18 @@
 首次原生 D1 实测暴露复合查询分支数量限制，已改为每段不超过五个分支。修正后服务模块 SHA-256 为 `d49a58936a255ed99ce5646a1151fd65f9487f46f6cf2c0dee0e3614bdae0693`，面板为 `faaaf24d0ff6c5ae10befcc0d0e6b5793526d8087d5b6d0dceb96169c6234d82`。Chromium 156.0.8078.79 宽 320 和 390 的触屏模拟共 82 次点按、225 个命令、4 次刷新。11 个不同任用身份有签到和本职记录。患者步行 75.13 米、过两道门、候诊 10 个游戏分钟。一次原门诊服务将试点余额 100 改为 88，医院入账 12，药品 2 余 1，护理包、检验包和挂号单各耗一份。原工时接口确认医生 4 小时并结 12，单位经费 200 余 188。旧号哨兵保留原值。
 
 以上证据仅覆盖本地合成试点和独立界面。尚未获得正式发布、官网账号或专库绑定验收证据。
+
+## 精确主包候选生成
+
+发布组取得最新主包、同版本其他运行模块和回退点，分别核实 Worker 与解压后 `/city2d-society.js` 的 SHA-256。整合时须重新计算目标版，尤其注意其他职业组已先接线的情况。以下命令只生成本机新目录并运行隔离验证，不会上传或更改输入文件。
+
+```sh
+CITY_NATIONAL=1 node tools/xl32-g08-health-build.mjs "$NEW_DIR" "$BASE_DIR/worker.mjs" "$MAIN_SHA" "$SOCIETY_SHA"
+CITY_NATIONAL=1 XILE_POP_NATIVE_D1_MODULE="$MINIFLARE" node tools/xl32-g08-health-browser.qa.mjs "$BASE_DIR" "$MAIN_SHA" "$SOCIETY_SHA"
+```
+
+发布清单为 `health-manifest.json`，动态模块为 `pop-health-team-runtime.mjs`。生成的 `worker.mjs` 已包含新增的面板资源和会话、页面及 CSP 门禁。其他既有 Worker 模块必须保持目标版本原件。编译器检查旧主包和社会面板哈希、唯一接线位置、语法和资源差异。重复接线或版本不匹配会拒绝输出。
+
+操作员可调用 `tools/xl32-g08-health-store.mjs` 的 `initializeApprovedHealthStore({db, actualId, approvedId, existingD1Ids, approved})`。实际 ID 应取自拟绑定专库的供应方资源清单，批准 ID 取自当前发布记录，已绑定 ID 列表须包含正式库及所有职业试点库。工具不识别云账号，句柄和物理 UUID 是否对应仍由发布负责人核验。只接受全新空库，按 SQLite 实际语句边界生成 91 条建库语句，并对身份、余额、职业和零出勤投影复查。专库全部核实后才可启用外部入口。测试用的临时认证夹具、账号、语句和浏览器外壳不得用于部署。
+
+R489 单组接线实测以 Worker `c290eed40a2e34158b95970b652410b3e4c51048971667c2366b5cce57864553` 和 society `cb3541c9a1a34d1757b3e94ccac1eabd0eb09bfa3b324e78a89f7d0f3df373a7` 为输入，生成 Worker `1c88667592e05a39fd0719904c17965cd3b9dedb46ef91318e140b7f35bc6919`。183 个原资源保持不变，更新 3 个入口资源并增加一个面板。该本地候选加载原主包的会话读取、CSP、准入、动态模块、面板资源和原生 D1，通过上述 225 个操作与 4 次真实刷新。测试页面保留原主包头、样式和门禁，场景仅挂载独立生活对话框，未测试完整地图绘制。未登录入口无操作权，普通旧账号、重复开关、教育等开关叠加均无医疗面板权限。此候选仅作 R489 隔离证据，后续版本请使用实际新基线重建。

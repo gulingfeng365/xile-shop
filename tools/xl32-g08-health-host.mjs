@@ -22,7 +22,7 @@ export const healthHostHook=`
   if(healthTeamPanel||healthTeamLoading)return;
   const current=()=>target===healthTeamTarget&&!sessionRejected&&dialog.open;
   target.textContent='正在加载医院试点…';
-  const pending=import('/city2d-health-service-panel.js?v=xl32-health-v1');healthTeamLoading=pending;
+  const pending=import('./city2d-health-service-panel.js?v=xl32-health-v1');healthTeamLoading=pending;
   pending.then(m=>{
    if(!current()||!target.isConnected)return;
    target.replaceChildren();healthTeamPanel=m.mountHealthService(target,{admitted:true,isActive:current});
