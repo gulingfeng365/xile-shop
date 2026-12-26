@@ -13,8 +13,10 @@ export function createOwnerEquipmentRead({ready,read}){
  }
  function request(epoch){
   // 新前台不能复用旧页面已经发出的请求。尚在队列中的读取仍只需发送一次。
-  if(pending){pending.epoch=epoch;return pending.promise}
+  if(pending&&pending.epoch===epoch)return pending.promise;
   if(running&&running.epoch===epoch)return running.promise;
+  // 旧前台尚未发出的等待者不能得到新角色的响应。
+  if(pending)pending.resolve(null);
   let resolve;
   const promise=new Promise(r=>{resolve=r});
   pending={promise,resolve,epoch};

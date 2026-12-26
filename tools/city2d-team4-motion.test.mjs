@@ -100,3 +100,15 @@ test('旧页面在途装备请求不能充当返回前台后的新核对，同�
  assert.equal(reads.length,2);assert.equal(second,q.request(2));
  reads[1]({me:'新'});assert.deepEqual(await second,{me:'新'});
 });
+
+test('请求槽空出前切换角色，旧等待者收到空值，只有新前台共享一次读取',async()=>{
+ let busy=true,reads=0;
+ const q=createOwnerEquipmentRead({ready:()=>!busy,read(){reads++;return {me:'当前角色'}}});
+ const first=q.request(1);assert.equal(q.request(1),first);
+ const second=q.request(2);assert.equal(q.request(2),second);
+ const current=q.request(3);assert.equal(q.request(3),current);
+ assert.notEqual(first,current);assert.notEqual(second,current);
+ assert.deepEqual(await Promise.all([first,second]),[null,null]);assert.equal(reads,0);
+ busy=false;assert.ok(q.pump());assert.equal(q.pump(),false);
+ assert.deepEqual(await current,{me:'当前角色'});assert.equal(reads,1);
+});

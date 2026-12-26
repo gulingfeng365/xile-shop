@@ -67,3 +67,12 @@ test('官网消耗在两个角色间不串单，切回原角色仍沿用未确�
  assert.deepEqual(requests[0],requests[2]);assert.notEqual(requests[0].requestId,requests[1].requestId);
  assert.equal(use.pending(a),null)
 });
+
+test('在首次角色快照前打开背包，拿到角色后重新读取并保留面板',()=>{
+ const p=backpack();p.scope(null);
+ const waiting=p.open();
+ p.scope(a);p.view.reconcile();
+ assert.ok(p.sheet.open);assert.equal(p.view.current(waiting),false);
+ assert.ok(p.view.current(p.view.token()));
+ assert.deepEqual(p.events,['清空','刷新','清空','刷新']);
+});

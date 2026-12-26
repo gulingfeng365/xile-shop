@@ -114,6 +114,8 @@ export function bindOfficialBackpackView({sheet,identity,clear,refresh,suspend,r
  }
  function reconcile(){
   if(!view||valid(view))return;
+  // 首屏在角色快照前已经可操作，首次确认时换一轮读取，保留用户打开的背包。
+  if(view.ready&&view.scope==null&&accountScope(identity())&&visible()){open();return}
   if(view.scope!==identity()&&sheet.open)sheet.close();
   reset()
  }
@@ -170,7 +172,8 @@ export function createOfficialNotebook({load=signal=>fetchOfficialBackpack({sku:
    try{
     const signal=AbortSignal.any([run.abort.signal,AbortSignal.timeout(4500)]);
     const response=await load(signal);
-    if(run!==pending||signal.aborted)return false;
+    if(run!==pending)return false;
+    if(signal.aborted){holding=null;return false}
     const owned=validScope(scope)&&(!needsHeld||current())&&response?.actorScope===scope&&
      Array.isArray(response.items)&&response.items.some(row=>row?.id==='notes'&&Number.isSafeInteger(row.quantity)&&row.quantity>0);
     const acceptedAt=now();
