@@ -18,7 +18,11 @@ const personOverlap=body=>`((json_extract(${body},'$.lease.until')>(SELECT json_
 const sameFloor=(address,door,home,floor)=>`(${address} IN (${door},${home}) OR (substr(${address},1,length(${door})+1)=${door}||'#' AND (substr(${address},length(${door})+2) NOT GLOB '[0-9]*' OR substr(${address},length(${door})+2) GLOB '*[^0-9]*' OR CAST(substr(${address},length(${door})+2) AS INTEGER)/100=${floor})))`;
 const formalMemberOverlap=(event,name)=>`CREATE TRIGGER ${name} BEFORE ${event} ON society_pop_members BEGIN SELECT RAISE(ABORT,'npc_formal_home_occupied') WHERE EXISTS(SELECT 1 FROM society_npc_economic_principals t WHERE t.epoch_id=NEW.epoch_id AND t.epoch_at=NEW.epoch_at AND ${typedActive} AND ${sameFloor("json_extract(NEW.current_json,'$.homeId')",typedActorDoor,typedActorHome,"json_extract(t.actor_json,'$.lease.floor')")} AND NOT(t.cid=NEW.cid AND t.generation=NEW.generation AND json_extract(NEW.current_json,'$.homeId')=${typedActorHome})); END`;
 const typedPlayerGuard=(name,event)=>`CREATE TRIGGER ${name} BEFORE ${event} ON society_entities WHEN NEW.kind='people' BEGIN SELECT RAISE(ABORT,'npc_home_occupied') WHERE EXISTS(SELECT 1 FROM society_npc_economic_principals t WHERE ${typedActive} AND ${personOverlap('NEW.body')}); END`;
+const reserveCheck="SELECT (SELECT count(*) FROM users WHERE id LIKE 'npc-economy:%')+(SELECT count(*) FROM bank_accounts WHERE user_id IS NULL)+(SELECT count(*) FROM society_receipts WHERE actor LIKE 'npc-economy:%')";
+const emptyCheck="SELECT (SELECT count(*) FROM society_npc_economic_principals)+(SELECT count(*) FROM society_npc_economic_authorizations)+(SELECT count(*) FROM bank_accounts WHERE npc_principal_key IS NOT NULL)";
+const transactionCheck=sql=>["CREATE TABLE npc_economy_migration_guard(n INTEGER NOT NULL CHECK(n=0))",`INSERT INTO npc_economy_migration_guard ${sql}`,"DROP TABLE npc_economy_migration_guard"];
 export const principalMigrationDDL=[
+ ...transactionCheck(reserveCheck),
  "CREATE TABLE society_npc_economic_principals(principal_key TEXT PRIMARY KEY,epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,ordinal INTEGER NOT NULL,cid TEXT NOT NULL,generation INTEGER NOT NULL,member_revision INTEGER NOT NULL,created_world_ms INTEGER NOT NULL,actor_revision INTEGER NOT NULL DEFAULT 0,actor_json TEXT NOT NULL CHECK(json_valid(actor_json)),UNIQUE(epoch_id,epoch_at,ordinal),UNIQUE(cid,generation),CHECK(principal_key LIKE 'npc-economy:%'))",
  "CREATE INDEX society_npc_economic_housing ON society_npc_economic_principals(actor_revision) WHERE json_type(actor_json,'$.lease')='object' OR json_type(actor_json,'$.homeTitle')='object'",
  "ALTER TABLE bank_accounts ADD COLUMN npc_principal_key TEXT REFERENCES society_npc_economic_principals(principal_key)",
@@ -49,6 +53,7 @@ export const principalMigrationDDL=[
  SELECT 1 FROM bank_accounts b JOIN society_npc_economic_principals p ON p.principal_key=b.npc_principal_key JOIN society_npc_economic_authorizations a ON a.principal_key=p.principal_key JOIN society_pop_members m ON m.epoch_id=p.epoch_id AND m.epoch_at=p.epoch_at AND m.ordinal=p.ordinal AND m.cid=p.cid AND m.generation=p.generation JOIN society_entities f ON f.kind='firms' AND f.entity_id=a.firm_key 
  WHERE b.user_id IS NULL AND b.npc_principal_key=NEW.actor AND b.frozen=0 AND b.deposit+NEW.delta BETWEEN 0 AND 9007199254740991 AND a.request_id=NEW.request_id AND a.kind=NEW.command AND a.delta=NEW.delta AND a.world_version=NEW.version-1 AND a.world_ms=NEW.world_ms AND a.member_revision=m.revision AND a.member_hash=m.state_hash AND a.actor_revision=p.actor_revision AND a.actor_old=p.actor_json AND a.firm_revision=f.revision AND a.firm_old=f.body AND m.source_kind='generated-npc' AND json_extract(m.current_json,'$.lifeState')='active' AND EXISTS(SELECT 1 FROM (${epochSQL}) e WHERE e.request_id=p.epoch_id AND e.world_ms=p.epoch_at) AND json_extract(a.firm_old,'$.cash')-json_extract(a.firm_next,'$.cash')=NEW.delta AND json_extract(a.firm_next,'$.cash')>=0);
  END`,
+ "CREATE TRIGGER npc_economic_actor_guard BEFORE UPDATE ON society_npc_economic_principals BEGIN SELECT RAISE(ABORT,'npc_principal_identity') WHERE OLD.principal_key IS NOT NEW.principal_key OR OLD.epoch_id IS NOT NEW.epoch_id OR OLD.epoch_at IS NOT NEW.epoch_at OR OLD.ordinal IS NOT NEW.ordinal OR OLD.cid IS NOT NEW.cid OR OLD.generation IS NOT NEW.generation OR OLD.member_revision IS NOT NEW.member_revision OR OLD.created_world_ms IS NOT NEW.created_world_ms; SELECT RAISE(ABORT,'npc_actor_ledger') WHERE NEW.actor_revision!=OLD.actor_revision+1 OR NOT EXISTS(SELECT 1 FROM society_npc_economic_authorizations a JOIN society_receipts r ON r.actor=a.principal_key AND r.request_id=a.request_id WHERE a.principal_key=OLD.principal_key AND a.actor_revision=OLD.actor_revision AND a.actor_old=OLD.actor_json AND a.actor_next=NEW.actor_json AND r.version=(SELECT version+1 FROM society_world WHERE singleton=1)); END",
  `CREATE TRIGGER society_post AFTER INSERT ON society_receipts WHEN NEW.delta!=0 BEGIN
  UPDATE bank_accounts SET deposit=deposit+NEW.delta WHERE user_id=NEW.actor;
  UPDATE bank_accounts SET deposit=deposit+NEW.delta WHERE npc_principal_key=NEW.actor;
@@ -59,17 +64,18 @@ export const principalMigrationDDL=[
  "CREATE TRIGGER users_npc_key_guard BEFORE INSERT ON users WHEN NEW.id LIKE 'npc-economy:%' BEGIN SELECT RAISE(ABORT,'reserved_npc_economy_key'); END"
 ];
 export const emptyPrincipalRollbackDDL=[
+ ...transactionCheck(emptyCheck),"DROP TRIGGER npc_economic_actor_guard",
  "DROP TRIGGER users_npc_key_guard","DROP TRIGGER society_post","DROP TRIGGER society_guard",originalGuard,originalPost,
  "DROP TRIGGER npc_market_guard_formal_assignment","DROP TRIGGER npc_market_guard_formal_member_insert","DROP TRIGGER npc_market_guard_formal_member_update","DROP TRIGGER npc_market_guard_typed_rent","DROP TRIGGER npc_market_guard_person_update","DROP TRIGGER npc_market_guard_person_insert","DROP TRIGGER bank_npc_delete_guard","DROP TRIGGER bank_npc_balance_guard","DROP TRIGGER npc_proof_no_delete","DROP TRIGGER npc_proof_immutable","DROP TABLE society_npc_economic_authorizations","DROP TRIGGER bank_npc_identity_guard","DROP TRIGGER bank_npc_insert_guard","DROP INDEX bank_npc_principal_unique","ALTER TABLE bank_accounts DROP COLUMN npc_principal_key","DROP TABLE society_npc_economic_principals"];
 export async function installPrincipalCandidateMigration(db,authority){
  if(authority!==formalNpcEconomyPrincipalAuthority)return fail('authority');
- const r=await F(db,"SELECT (SELECT count(*) FROM users WHERE id LIKE 'npc-economy:%')+(SELECT count(*) FROM bank_accounts WHERE user_id IS NULL)+(SELECT count(*) FROM society_receipts WHERE actor LIKE 'npc-economy:%') n");
+ const r=await F(db,reserveCheck+" n");
  if(r?.n!==0)return fail('reserved-key-or-null-account-preexisting');
  try{await db.batch(principalMigrationDDL.map(s=>P(db,s)));return {ok:true}}catch{return fail('migration-failed')}
 }
 export async function rollbackEmptyPrincipalMigration(db,authority){
  if(authority!==formalNpcEconomyPrincipalAuthority)return fail('authority');
- const r=await F(db,"SELECT (SELECT count(*) FROM society_npc_economic_principals)+(SELECT count(*) FROM society_npc_economic_authorizations)+(SELECT count(*) FROM bank_accounts WHERE npc_principal_key IS NOT NULL) n");
+ const r=await F(db,emptyCheck+" n");
  if(r?.n!==0)return fail('nonempty-preserve-ledger-disable-owner');
  try{await db.batch(emptyPrincipalRollbackDDL.map(s=>P(db,s)));return {ok:true}}catch{return fail('rollback-failed')}
 }

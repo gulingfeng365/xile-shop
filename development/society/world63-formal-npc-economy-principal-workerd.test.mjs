@@ -28,6 +28,7 @@ test('actual original-bank migration and typed zero opening / wage / rent atomic
  const a=await open(db,q,A);assert.equal(a.ok,true,a.code);assert.equal(a.deposit,0);assert.equal((await get('SELECT count(*) n FROM users')).n,1);assert.equal((await get('SELECT count(*) n FROM bank_accounts')).n,2);assert.equal((await open(db,q,A)).principalKey,a.principalKey);
  assert.equal((await rollbackEmptyPrincipalMigration(db,A)).code,'nonempty-preserve-ledger-disable-owner');
  await assert.rejects(run('UPDATE bank_accounts SET deposit=10 WHERE npc_principal_key=?',a.principalKey));
+ await assert.rejects(run("UPDATE society_npc_economic_principals SET actor_json='{}',actor_revision=1 WHERE principal_key=?",a.principalKey));
  await assert.rejects(run("INSERT INTO society_receipts VALUES(?, 'forged','npc-wage',50,32,?)",a.principalKey,worldMs));
  const wage={...q,kind:'npc-wage',requestId:'earned-shift-1'},de={},good={verified:true,principalKey:a.principalKey,memberRevision:a.memberRevision,proofId:'actual-isolated-shift-proof',firmKey:'0',firmRevision:31,amount:100,completedWork:true,assignmentId:'fixture-job',attendanceReceipt:'fixture-attendance',escrowReservedNotDebited:true};
  assert.equal((await commit(db,wage,{verifyOwner:async()=>({...good,completedWork:false})},A)).ok,false);
