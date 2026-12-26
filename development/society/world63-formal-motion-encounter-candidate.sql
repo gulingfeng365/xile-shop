@@ -9,7 +9,7 @@ CREATE TABLE world63_formal_motion_receipts(
  PRIMARY KEY(epoch_id,epoch_at,subject_kind,subject_key,request_id)
 );
 CREATE TABLE world63_formal_encounter_receipts(
- epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,request_id TEXT NOT NULL,actor_uid TEXT NOT NULL,actor_cid TEXT NOT NULL,actor_generation INTEGER NOT NULL,ordinal INTEGER NOT NULL,npc_cid TEXT NOT NULL,npc_generation INTEGER NOT NULL CHECK(npc_generation=1),player_motion_request TEXT NOT NULL,npc_motion_request TEXT NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,real_ms INTEGER NOT NULL,manifest_id TEXT NOT NULL,source_birth_ms INTEGER NOT NULL,observed_age INTEGER NOT NULL CHECK(observed_age BETWEEN 0 AND 130),proof_id TEXT NOT NULL UNIQUE,payload_hash TEXT NOT NULL CHECK(length(payload_hash)=64),PRIMARY KEY(epoch_id,epoch_at,request_id)
+ epoch_id TEXT NOT NULL,epoch_at INTEGER NOT NULL,request_id TEXT NOT NULL,actor_uid TEXT NOT NULL,actor_cid TEXT NOT NULL,actor_generation INTEGER NOT NULL,ordinal INTEGER NOT NULL,npc_cid TEXT NOT NULL,npc_generation INTEGER NOT NULL CHECK(npc_generation=1),player_motion_request TEXT NOT NULL,npc_motion_request TEXT NOT NULL,world_version INTEGER NOT NULL,world_ms INTEGER NOT NULL,real_ms INTEGER NOT NULL,manifest_id TEXT NOT NULL,source_birth_ms INTEGER NOT NULL,observed_age INTEGER NOT NULL CHECK(observed_age BETWEEN 0 AND 130),proof_id TEXT NOT NULL UNIQUE,payload_hash TEXT NOT NULL CHECK(length(payload_hash)=64),PRIMARY KEY(epoch_id,epoch_at,request_id),UNIQUE(epoch_id,epoch_at,actor_uid,ordinal)
 );
 CREATE TRIGGER world63_formal_motion_guard BEFORE INSERT ON world63_formal_motion_receipts BEGIN
  SELECT RAISE(ABORT,'stale formal motion authority') WHERE
