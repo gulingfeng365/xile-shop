@@ -25,3 +25,31 @@ export function mountMediaDesk(parent,io){
  }
  base();return box;
 }
+
+// Dedicated panel's connection to the existing unified gateway. The initial
+// GET determines the authenticated role; caller supplies no UID, actor or token.
+export async function connectMediaPanel(fetcher=globalThis.fetch){
+ if(typeof fetcher!=='function')return null;
+ const url='/api/world/world63/pop-multi-service/media',headers={'X-Xile-Map-Mode':'national-63','Content-Type':'application/json'};
+ async function request(body){
+  try{
+   const r=await fetcher(url,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers,...(body?{body:JSON.stringify(body)}:{})});
+   if(!r.ok)return null;const j=await r.json();
+   if(j?.ok!==true||j.formal!==false||j.synthetic!==true||j.profession!=='media'||!['reporter','editor','reader'].includes(j.role)||j.view?.ok!==true||j.view.formal!==false)return null;
+   return j;
+  }catch{return null}
+ }
+ const admission=await request();if(!admission)return null;const role=admission.role;
+ const act=async body=>{const j=await request(body);return j?.role===role?j.view:null};
+ const latest=async()=>{const r=await request();return r?.role===role?r.view.published:null};
+ const io={role,latest};
+ if(role==='reporter'){
+  io.source=()=>act({action:'listen'});
+  io.file=category=>typeof category==='string'?act({action:'file',choice:category}):null;
+ }
+ if(role==='editor')io.review=()=>act({action:'review'});
+ return io;
+}
+export async function mountConnectedMediaDesk(parent,fetcher=globalThis.fetch){
+ const io=await connectMediaPanel(fetcher);return io?mountMediaDesk(parent,io):null;
+}
