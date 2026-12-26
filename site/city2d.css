@@ -394,10 +394,12 @@ body.errand #routeCard{display:none}
 #useItem[data-throw]{background:#876138}
 #armory{width:min(620px,calc(100vw - 28px));box-sizing:border-box;padding:16px 18px;color:#253d35;background:#f6eddb}
 #armoryFilters,#armorySupply{margin:8px 0}
+#armoryFilters{display:flex;flex-wrap:wrap;gap:4px}
 #armoryFilters button{min-height:36px;margin-right:5px;color:#30564a;background:#faf4e4;border:1px solid #cabb9d}
 #armoryFilters button[aria-pressed=true]{background:#285c50;color:#fff7df;border-color:#285c50}
 #armoryControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}
 #armoryControls section{position:relative;border:1px solid #dfcead;border-radius:11px;padding:6px;background:#fff8e7;min-width:0}
+#armoryControls section:not(:has(canvas)){padding-top:24px}
 #armoryControls section canvas{position:static;pointer-events:none;display:block;width:100%;height:auto;background:radial-gradient(ellipse at 52% 48%,#f6e8cb,#ead9b6);border-radius:7px}
 .armory-family{position:absolute;top:10px;left:10px;color:#46564a;background:#fff8e8e6;padding:1px 5px;border-radius:4px;font-size:11px}
 #armoryControls section h3{margin:6px 3px 3px;color:#244b3f}
