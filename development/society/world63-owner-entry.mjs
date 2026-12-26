@@ -7,6 +7,8 @@ import {authorizeWorld63,world63AuthEntry,ownerAk47DisplayPath} from './world63-
 import {legacyNpcRegistrationPath,world63LegacyNpcRegistration} from './world63-pop-formal-legacy-registry.mjs';
 import {generatedAdmissionOwnerPath,world63GeneratedAdmissionOwner} from './world63-pop-formal-generated-owner.mjs';
 import {readAuthority} from './authority-read.mjs';
+import {formalEncounterPath,createFormalEncounterGateway} from './world63-formal-motion-encounter-gateway.mjs';
+import {formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate} from './world63-pop-formal-local-scene-feed.mjs';
 import {readPersonalJournal} from './personal-journal.mjs';
 import {readState} from './storage.mjs';
 import {world63HomeBuild} from './world63-home-build.mjs';
@@ -38,6 +40,7 @@ async function requireInitialized(env,user){
 export function world63OwnerEntry(files){
  const pilot=createTrialCity2OccupationPilotGateway({authorize:authorizeWorld63});
  const ak47=ownerAk47Display();
+ const encounter=createFormalEncounterGateway({authorize:authorizeWorld63,readMotionContext:async(env,uid)=>readFormalMotionContext(env,uid,await readAuthority(env,uid),formalMotionContextAuthority),readInitialSceneCandidate:(env,q,x)=>readInitialSceneCandidate(env,q,x,formalMotionContextAuthority),listInitialSceneCandidates:(env,q,x)=>listInitialSceneCandidates(env,q,x,formalMotionContextAuthority)});
  const read=world63AuthEntry(files,{api,presence,backpack,homeBuild,ownerCommunications:true,ownerFarmRead:true,ownerVisualReturn:true,officialNutrition:true,ownerSuperWalk:true,ownerCoastPilot:true,ownerAk47:true});
  return {
   async fetch(request,env){
@@ -46,6 +49,7 @@ export function world63OwnerEntry(files){
    const url=new URL(request.url);
    if(url.pathname===generatedAdmissionOwnerPath)return world63GeneratedAdmissionOwner(request,env,authorizeWorld63);
    if(url.pathname===legacyNpcRegistrationPath)return world63LegacyNpcRegistration(request,env,authorizeWorld63);
+   if(url.pathname===formalEncounterPath)return encounter(request,env);
    if(url.pathname==='/api/world/world63/pop-pilot')return pilot(request,env);
    const serviceRole=serviceRoleForPath(url.pathname);
    if(serviceRole){
