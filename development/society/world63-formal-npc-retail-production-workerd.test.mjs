@@ -3,6 +3,7 @@ import{resolveGeneratedPopulation}from'./world63-pop-generated-index.mjs';import
 import{formalNpcEconomyPrincipalAuthority as E,installPrincipalCandidateMigration,readFormalNpcPrincipal,openFormalNpcPrincipal,commitFormalNpcEconomicReceipt}from'./world63-formal-npc-economy-principal.mjs';
 import{formalNpcWorkCompletionAuthority as A,formalNpcWorkCompletionDDL,reserveFormalNpcWage,certifyFormalNpcWorkCompletion,settleCertifiedNpcWorkWage,releaseUnusedFormalNpcWageReservation}from'./world63-formal-npc-work-completion-owner.mjs';
 import{formalNpcRetailProductionAuthority as B,formalNpcRetailProductionDDL,executeFormalNpcRetailProduction,completeFormalNpcRetailWork,verifiedFormalNpcRetailWorkReader}from'./world63-formal-npc-retail-production-owner.mjs';
+import {performFormalNpcRetailProduction} from './model.mjs';
 const load=p=>readFileSync(new URL(p,import.meta.url),'utf8'),DDL=JSON.parse(load('./evidence/appointment-r602-actual-ddl.json'));
 const C=x=>x&&typeof x==='object'?(Array.isArray(x)?'['+x.map(C).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+C(x[k])).join(',')+'}'):JSON.stringify(x),H=x=>createHash('sha256').update(C(x)).digest('hex');
 const epochId='national-initial-world.formal.v2',epochAt=1800000000000,now=epochAt+1000,shiftStart=now+100,shiftEnd=shiftStart+14400000,q={epochId,epochAt,ordinal:46,choiceId:'fixture-choice'};
@@ -49,6 +50,14 @@ test('actual Workerd appointed bakery clerk performs original bread task and one
  const accepted=async x=>({...x,source:'formal-autonomous-npc-task-owner-v1',committed:true,task:'bakery-original-production',accepted:true});
  assert.equal((await executeFormalNpcRetailProduction(db,task,{readVerifiedMotion:async x=>({...await motion(x),actualWorkstationPresence:false}),readAcceptedTask:accepted},B)).ok,false);
  assert.equal((await executeFormalNpcRetailProduction(db,task,{readVerifiedMotion:motion,readAcceptedTask:async x=>({...await accepted(x),accepted:false})},B)).ok,false);
+ // Legal cash may cover raw ingredients but not the separately reserved wage;
+ // original production including all supplier/treasury changes must roll back.
+ await run("UPDATE society_entities SET body=json_set(body,'$.cash',43) WHERE kind='firms' AND entity_id='0'");
+ assert.equal((await executeFormalNpcRetailProduction(db,task,{readVerifiedMotion:motion,readAcceptedTask:accepted},B)).ok,false);
+ assert.equal(JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='0'")).body).stock,2);
+ assert.equal(JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='1'")).body).stock,5);
+ assert.equal((await get("SELECT json_extract(body,'$.treasury') n FROM society_world")).n,0);
+ await run("UPDATE society_entities SET body=json_set(body,'$.cash',100) WHERE kind='firms' AND entity_id='0'");
  const results=await Promise.all([executeFormalNpcRetailProduction(db,task,{readVerifiedMotion:motion,readAcceptedTask:accepted},B),executeFormalNpcRetailProduction(db,task,{readVerifiedMotion:motion,readAcceptedTask:accepted},B)]);
  const performed=results.find(x=>x.ok&&!x.replayed);assert.ok(performed,JSON.stringify(results));assert.equal(results.filter(x=>x.ok&&!x.replayed).length,1);
  assert.deepEqual([performed.activity.inputUnits,performed.activity.outputUnits,performed.activity.firmCost,performed.activity.sourceCredit,performed.activity.treasuryCredit],[1,2,32,30,2]);
@@ -66,5 +75,11 @@ test('actual Workerd appointed bakery clerk performs original bread task and one
  assert.equal(JSON.parse((await get("SELECT body FROM society_entities WHERE kind='firms' AND entity_id='0'")).body).cash,56);
  assert.equal((await get("SELECT count(*) n FROM world63_formal_npc_retail_production_tasks")).n,1);assert.equal((await get("SELECT count(*) n FROM society_receipts WHERE command='npc-wage'")).n,1);
  assert.equal((await get("SELECT deposit FROM bank_accounts WHERE user_id='fixture-owner'")).deposit,50);assert.equal((await get("SELECT deposit FROM bank_accounts WHERE user_id='fixture-customer'")).deposit,100);
- t.diagnostic(JSON.stringify({actualWorkerd:true,actualOriginalProductionHelper:true,actualInputs1Outputs2:true,cost32:true,supplierCredit30:true,treasury2:true,singleTask:true,wrongMotionConsentRejected:true,earlyCompletionRejected:true,oneWage12:true,oldPlayerBalancesUnchanged:true,productionWrites:0}));
+ t.diagnostic(JSON.stringify({actualWorkerd:true,actualOriginalProductionHelper:true,actualInputs1Outputs2:true,cost32:true,supplierCredit30:true,treasury2:true,singleTask:true,reservedCashProductionRollback:true,wrongMotionConsentRejected:true,earlyCompletionRejected:true,oneWage12:true,oldPlayerBalancesUnchanged:true,productionWrites:0}));
+});
+
+test('original bakery helper consumes delivered material, original tuned output, refuses wrong role and missing raw input',()=>{
+ const f={sector:6,city:0,open:true,cash:100,stock:2,material:1,tuned:true,branches:1},state={firms:[f],treasury:0};
+ const r=performFormalNpcRetailProduction(state,0,0);assert.deepEqual([r.delivered,r.inputUnits,r.outputUnits,r.firmCost,r.sourceCredit,r.treasuryCredit],[true,1,3,2,0,2]);assert.deepEqual([f.stock,f.material,f.cash,state.treasury],[5,0,98,2]);
+ const before=JSON.stringify(state);assert.throws(()=>performFormalNpcRetailProduction(state,0,1));assert.throws(()=>performFormalNpcRetailProduction(state,0,0));assert.equal(JSON.stringify(state),before);
 });
