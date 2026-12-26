@@ -1,0 +1,52 @@
+{
+  "sourceGit": "20845166ce9a2a16fa2aeb9123f34ad4f8d83ea5",
+  "baseGit": "05f72576b6cbb933ebaf637a272fffb67c41b7b5",
+  "source": "development/society/world63-pop-formal-local-scene-feed.mjs",
+  "runtimeName": "pop-formal-local-scene-runtime.mjs",
+  "runtimeSha": "bb849a916ea70e1ea261437f46e3a5ba688422c5fcca1a5a1fcd86e9d5927bc3",
+  "format": "concat trimmed nine text parts, base64 decode, gzip decompress UTF8",
+  "bytes": 1153286,
+  "encodedLength": 447512,
+  "parts": [
+    "tools/world63-formal-scene-motion-runtime-r537.part1.txt",
+    "tools/world63-formal-scene-motion-runtime-r537.part2.txt",
+    "tools/world63-formal-scene-motion-runtime-r537.part3.txt",
+    "tools/world63-formal-scene-motion-runtime-r537.part4.txt",
+    "tools/world63-formal-scene-motion-runtime-r537.part5.txt",
+    "tools/world63-formal-scene-motion-runtime-r537.part6.txt",
+    "tools/world63-formal-scene-motion-runtime-r537.part7.txt",
+    "tools/world63-formal-scene-motion-runtime-r537.part8.txt",
+    "tools/world63-formal-scene-motion-runtime-r537.part9.txt"
+  ],
+  "exported": [
+    "readAuthorizedFormalLocalScene",
+    "createFormalLocalSceneRuntime",
+    "formalMotionContextAuthority",
+    "readFormalMotionContext",
+    "listInitialSceneCandidates",
+    "readInitialSceneCandidate",
+    "blocker",
+    "pedestrianRoadPlace",
+    "footGait"
+  ],
+  "nativeEvidence": {
+    "actualGeometry": true,
+    "noPresenceTable": true,
+    "canonicalFixtureTopologyHash": "46bfacd659fbd3617123f7a91a6c3e11694ef6c3df45691a96bb11d95f32b240",
+    "fixtureOrdinal": 18447435,
+    "position": [
+      7899476,
+      8330276
+    ],
+    "distance": 32,
+    "candidates": 4,
+    "nightPublicOriginFallback": true,
+    "materializedFallbackDenied": true,
+    "topologyAndLifeChangesDenied": true,
+    "receiptIssued": false,
+    "formalPresence": false,
+    "zeroWrites": true,
+    "tests": "1/1 latest, 2/2 initial with existing visual feed"
+  },
+  "candidateOnly": true
+}
