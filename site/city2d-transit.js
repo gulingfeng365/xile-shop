@@ -17,7 +17,7 @@ import {railways,stations,avenues,railClock} from './city2d-corridors.js?v=w63ow
 import {specialPermit,quoteCar,yuan,liveries,liveryFor,modelGroup,fleet,paintNames,paintFor,stockPaint,colors} from './city2d-fleet.js?v=w63owner2-r149-pr71';
 import {wards,villages} from './city2d-atlas.js?v=w63owner2-r149-pr71';
 import {cityNames as towns,capitals,expansion} from './city2d-cities.js?v=w63owner2-r149-pr71';
-import {districts} from './city2d-roam.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1';
+import {districts} from './city2d-roam.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1';
 import {width,originY,column,row} from './city2d-region.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
 import {vehicleScene} from './city2d-art.js?v=w63owner2-r326-zebra-foot-4d0cf160bec8';
 

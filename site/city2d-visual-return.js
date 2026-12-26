@@ -1,4 +1,4 @@
-import {metro2Link,metro2Name} from './city2d-corridors.js';
+import {metro2Link,metro2Name} from './city2d-corridors.js?v=w63owner2-r149-pr71';
 const validScope=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const prefix='xile.world63.visual-return.v1:';
 const coord=n=>Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
@@ -54,6 +54,12 @@ export function visualReturnMemory({storage,walkable,now=()=>performance.now()})
    coord(p.x)&&coord(p.y)&&walkable(p.x,p.y);
  return {
   saveHallWalk,takeHallWalk,
+  // For asynchronous verified map admission only. No scope mutation, no
+  // accepted pose, and no position write: observe still validates walkability.
+  geometryCandidate(scope){
+   if(!validScope(scope)||changed||first&&scope!==first)return null;
+   try{return normalizePose(JSON.parse(storage().getItem(prefix+scope)),()=>true)}catch{return null}
+  },
   observe(scope){
    if(!validScope(scope)){active=null;return null}
    if(first&&scope!==first){active=null;changed=true;return null}
