@@ -1,7 +1,7 @@
 // Optional same-origin client. No UI mounting, storage or automatic writes.
 // Keep one unacknowledged request so a lost response retries the exact key.
 export function householdExperienceClient({send=globalThis.fetch,requestId=()=>crypto.randomUUID()}={}){
- const url='/api/world/world63/household-trial',headers={'X-Xile-Map-Mode':'national-63'};
+ const url='/api/world/world63/pop-household-pilot',headers={'X-Xile-Map-Mode':'national-63'};
  let last,inFlight=false,pending;
  const request=async init=>{
   const response=await send(url,{credentials:'same-origin',cache:'no-store',redirect:'error',...init});
@@ -28,5 +28,5 @@ export function householdExperienceClient({send=globalThis.fetch,requestId=()=>c
    pending=null;last=null;return read();
   });
  }
- return Object.freeze({view:()=>withLock(read),act});
+ return Object.freeze({view:()=>withLock(read),act,pendingOperation:()=>pending?.operation??null});
 }

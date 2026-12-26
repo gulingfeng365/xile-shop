@@ -67,8 +67,8 @@ test('touch client loses the response after commit, blocks competing input and r
  const first=client.act('rest');
  await assert.rejects(client.act('rest'),/pending-request/);await assert.rejects(first,/response-lost/);
  await assert.rejects(client.act('depart'),/unconfirmed-receipt/);
- const updated=await client.view();assert.equal(updated.rested,true);
- const final=await client.act('rest');assert.deepEqual(final,updated);
+ const updated=await client.view();assert.equal(updated.rested,true);assert.equal(client.pendingOperation(),'rest');
+ const final=await client.act('rest');assert.deepEqual(final,updated);assert.equal(client.pendingOperation(),null);
  assert.equal(final.version,version+1);assert.deepEqual(posted[0],posted[1]);assert.equal(posted.length,2);
  const rows=t.env.db.prepare('SELECT delta FROM society_receipts WHERE request_id=?').all(posted[0].requestId);
  assert.equal(rows.length,1);assert.equal(rows[0].delta,0);

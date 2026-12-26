@@ -5,7 +5,7 @@
 import {isHouseholdTrial} from './world63-household-demand-owner.mjs';
 import {householdDemandScope,key} from './world63-household-demand-plan.mjs';
 
-export const householdExperiencePath='/api/world/world63/household-trial';
+export const householdExperiencePath='/api/world/world63/pop-household-pilot';
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','Referrer-Policy':'no-referrer',
  'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"};
 const reply=(status,data)=>Response.json(data,{status,headers});
@@ -35,13 +35,13 @@ async function bodyOf(request){
 function exposed(frame){
  // Only the bound person's feet and the agreed household totals. Never send
  // a roster, job record for another member, grant, bank balance or proof.
- const {ok,scope,formal,version,householdRevision,lifecycleRevision,worldMs,housing,currency,paidIncomeToday,
+ const {ok,scope,formal,version,householdRevision,lifecycleRevision,worldMs,housing,currency,paidIncomeToday,paidForFoodToday,
   needs,food,medical,offers,activity,scheduledActivity,energy,meals,mealConsumedToday,rested,journey,scene}=frame;
- return {ok,scope,formal,version,householdRevision,lifecycleRevision,worldMs,housing,currency,paidIncomeToday,
+ return {ok,scope,formal,version,householdRevision,lifecycleRevision,worldMs,housing,currency,paidIncomeToday,paidForFoodToday,
   needs,food,medical,offers,activity,scheduledActivity,energy,meals,mealConsumedToday,rested,journey,scene};
 }
 
-export function protectedHouseholdExperience({enabled=false,origin,allowedUid,authorize,trial}={}){
+export function protectedHouseholdExperience({enabled=false,origin,allowedUid,authorize,trial,authorizedStep}={}){
  if(enabled!==true||!isHouseholdTrial(trial)||!key(allowedUid)||typeof authorize!=='function'||
   !key(origin)||!origin.startsWith('https://'))return async()=>hidden();
  return async request=>{
@@ -58,6 +58,9 @@ export function protectedHouseholdExperience({enabled=false,origin,allowedUid,au
    const reading=request.method==='GET';
    const input=reading?null:await bodyOf(request);
    if(!reading&&!input)return bad(400,'invalid-intent');
+   if(!reading&&authorizedStep&&(!Number.isSafeInteger(input.expectedVersion)||
+      !authorizedStep(input.expectedVersion)||input.operation!==authorizedStep(input.expectedVersion)))
+    return bad(409,'unapproved-step');
    const result=reading?await trial.viewOwnScene():await trial.apply(input);
    if(result?.formal!==false||result.scope!==householdDemandScope)return hidden();
    if(!result.ok){
@@ -66,7 +69,7 @@ export function protectedHouseholdExperience({enabled=false,origin,allowedUid,au
    }
    // A successful write only acknowledges its existing receipt. A failed
    // follow-up read must never cause a second charge under a new request ID.
-   return reply(200,reading?exposed(result):result);
+   return reply(200,reading?{...exposed(result),...(authorizedStep?{next:authorizedStep(result.version)}:{})}:result);
   }catch{return bad(503,'temporarily-unavailable')}
  };
 }

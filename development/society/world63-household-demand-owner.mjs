@@ -132,7 +132,7 @@ function snapshot({f,s,clock,version},nearby){
   radius:0,visibleIds:new Set()};
  return success({version,householdRevision:f.h.revision,lifecycleRevision:f.lifecycleRevision,worldMs:clock.worldMs,
   housing:{kind:f.home.kind,people:f.home.people,capacity:f.home.capacity,renewalReserve:f.home.renewalReserve},
-  currency:f.projection.currency,paidIncomeToday:f.income,needs:f.projection.totals,food:f.mine.byNeed.food,
+  currency:f.projection.currency,paidIncomeToday:f.income,paidForFoodToday:f.me.account.spentToday,needs:f.projection.totals,food:f.mine.byNeed.food,
   offers:f.offers.map(({kind,price,stock,open})=>({kind,price,stock,open})),
   roles:f.roles,scheduledActivity:f.me.role.activity,activity:trip?.phase??f.me.role.activity,energy:f.me.p.energy,meals:f.me.meals,
   mealConsumedToday:trip?.mealDay===f.today,rested:f.me.p.rested===s.tick,
