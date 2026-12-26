@@ -66,7 +66,7 @@ try{
  const before=await snapshot(formal);
  const gate=(cookie,path=endpoint)=>fetch(origin+path,{headers:{...headers,...(cookie?{cookie:'qa-isolated='+cookie}:{})}});
  assert.equal((await gate(session)).status,404); // fresh unmarked store remains hidden
- const init={db,actualId:env[binding].id,approvedId:env.POP_COMMUNITY_TEAM_DB.id,existingD1Ids:[env.XILE_DB.id],approved:true,index};
+ const init={db,actualId:env[binding].id,approvedId:env[binding].id,existingD1Ids:[env.XILE_DB.id],approved:true,index};
  await assert.rejects(()=>initializeApprovedSchoolStore({...init,db:formal,actualId:env.XILE_DB.id}));
  await assert.rejects(()=>initializeApprovedSchoolStore({...init,existingD1Ids:[init.actualId]}));
  const created=await initializeApprovedSchoolStore(init);console.log({created});
