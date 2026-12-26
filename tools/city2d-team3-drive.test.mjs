@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {models} from '../site/city2d-vehicles.js';
+import {models,transitSize} from '../site/city2d-vehicles.js';
 import {clearDriveHull,driveSurface,easingDriveHull,approachDriveFixture,streetDriveBoxes,clearDriveStep,clearLakeTunnel,
  pickupDoorPoint,vehicleDoor} from '../site/city2d-drive-ground.js';
-import {roadCenter,localFootwaySpan,parkingBays,roadTreeClear,onLocalFootway} from '../site/city2d-streets.js';
+import {roadCenter,localFootwaySpan,parkingBays,roadTreeClear,onLocalFootway,pedestrianRoadPlace} from '../site/city2d-streets.js';
 import {rail} from '../site/city2d-corridors.js';
 
 assert.equal(process.env.CITY_NATIONAL,'1');
@@ -68,6 +68,22 @@ test('manual steering sweeps the front corner through a small post between clear
  assert.equal(clearDriveStep(world,models.sedan,end,start),false);
  tile.boxes.length=0;
  assert.equal(clearDriveStep(world,models.sedan,start,end),true);
+});
+
+test('the northbound 杏花 route clears the accessible platform end at 朱雀台, including under its footbridge',()=>{
+ const t=makeTile({avenue:{tram:true,station:{name:'朱雀台'},bridge:true}});
+ const bus=transitSize['公交'].slice(0,2).map(v=>v/2);
+ // Actual first approach that was lost when the median was extended up to
+ // the lane line instead of the ramp. The entire vehicle remains full size.
+ assert.deepEqual(bus,[120,30]);
+ assert.ok(clearDriveHull(scene(t),bus,462.7353923143819,574.0658193370327,-1.5246146586729845));
+ assert.equal(clearDriveHull(scene(t),bus,518,574.0658193370327,-1.5246146586729845),false);
+ assert.equal(pedestrianRoadPlace(t,506,rail.mid),null);
+ const spine=makeTile({avenue:{tram:true},network:{spine:true}});
+ for(const d of [-1,1]){
+  assert.equal(pedestrianRoadPlace(spine,420+d*158,rail.mid),'zebra');
+  assert.notEqual(pedestrianRoadPlace(spine,420+d*86,rail.mid),'zebra');
+ }
 });
 
 test('the lake tunnels allow opposing full trips but reject wall clips and turns into the other bore',()=>{

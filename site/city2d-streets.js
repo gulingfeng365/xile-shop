@@ -342,13 +342,18 @@ export const streetZebraOffset=106;
 export function boulevardSideZebraY(road,side){
  return rail.mid+side*((road.tram?rail.half:express.half)+32)
 }
+// The boulevard painter shifts the entire crossing one lane out on a
+// tram spine. The outer edge of its 20-unit strip is also the curb ramp.
+export function boulevardZebraOffset(tile){
+ return 86+(tile.avenue?.tram&&tile.network?.spine?localLane:0)
+}
 export function pedestrianRoadPlace(tile,x,y){
  if(!tile||tile.lake||tile.network?.tunnel||![x,y].every(Number.isFinite))return null;
  const u=x-tile.x,v=y-tile.y,{cx,cy,rural,walk}=layout(tile);
  if(tile.avenue){
   const road=tile.avenue,half=road.tram?rail.half:express.half;
   if([-1,1].some(d=>u>=352&&u<=488&&Math.abs(v-boulevardSideZebraY(road,d))<=24))return 'zebra';
-  if(!road.bridge&&[-1,1].some(d=>Math.abs(u-(420+d*86))<=10&&
+  if(!road.bridge&&[-1,1].some(d=>Math.abs(u-(420+d*boulevardZebraOffset(tile)))<=10&&
        v>=rail.mid-half+3&&v<=rail.mid-half+3+5*(Math.ceil(half/5)-1)+5.5))return 'zebra';
   return onRoad(tile,x,y)?'road':null;
  }

@@ -1,7 +1,7 @@
 import {localLane,national} from './city2d-grid.js';
 import {cameraGroundFixtures} from './city2d-junction.js';
 import {inside,parkLakeSurface,streetFixtureBoxes,streetFixtureFoot} from './city2d-geometry.js';
-import {localFootwaySpan,onLocalFootway,onRoad,parkingBays,roadCenter} from './city2d-streets.js';
+import {boulevardZebraOffset,localFootwaySpan,onLocalFootway,onRoad,parkingBays,roadCenter} from './city2d-streets.js';
 import {rail} from './city2d-corridors.js';
 import {roadVehicleContact,stationaryRoadOverlap} from './city2d-traffic.js';
 
@@ -36,10 +36,12 @@ export const driveSurfaceSpeed=(surface)=>({paved:1,sidewalk:.42,green:.28}[surf
 
 // The boulevard painter clips the raised track and planted median at
 // the taper. Keep the full cross street (including a collector underpass)
-// open. A tram platform occupies the outside of the reservation.
+// open up to the inner stop bars, including under footbridges. A platform
+// occupies the outside of the reservation beyond its accessible end.
 function roadDividers(tile){
  const road=tile.avenue;
- const gap=tile.network?.spine?2*localLane:localLane,half=road.tram?74:8;
+ const throat=tile.network?.spine?2*localLane:localLane;
+ const gap=Math.max(throat,boulevardZebraOffset(tile)+10),half=road.tram?74:8;
  const boxes=[];
  for(const side of [-1,1]){
   if(road.edge*side>0)continue;
