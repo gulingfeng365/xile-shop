@@ -28,8 +28,8 @@
   "targetMain": "402c1de128a5b3c6ea3fca02f046c1757153e4294369e4e8d8151a1f310f9a2f",
   "targetBytes": 4211857,
   "newModule": "pop-formal-generated-runtime.mjs",
-  "newModuleSha": "0ce2cfdf9da975efaa3cec27660e40207f06dc62bf7201574591db4c199a606b",
-  "newModuleBytes": 48538,
+  "newModuleSha": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+  "newModuleBytes": 48588,
   "assets": 189,
   "changedAssets": [
     "/open-world.html",
@@ -112,5 +112,7 @@
   "sourceSignedHttpAndDomIsolated": true,
   "exactPackedNativeTested": false,
   "officialBrowserAcceptance": false,
-  "deltaParts": 6
+  "deltaParts": 6,
+  "priorStageFault": "R530 inactive stage: factory parameter name shadowed by source-local index; corrected only added standalone module, existing main and delta unchanged",
+  "factorySmokePassed": true
 }
