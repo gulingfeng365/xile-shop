@@ -1,0 +1,98 @@
+{
+  "definition": "world63-formal-housing-supply-full-c38-read-only-r560",
+  "parentGit": "b3270c837784448c9fdb49fd78269459ab61f6bd",
+  "candidateModule": {
+    "name": "formal-household-economy.mjs",
+    "source": "development/society/world63-formal-household-economy.mjs",
+    "sha256": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "gitBlob": "7cdaec4b9afab18258a9b9f2311fe4260148a866",
+    "bytes": 107434
+  },
+  "oldModuleSha256": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71",
+  "historicalEvidence": {
+    "pr": 713,
+    "head": "66ae0a77e640fb2584050778f685ddb04f2aadd8",
+    "path": "development/society/c38-housing-scale/evidence/c38-historical-eligible-housing.json.gz.b64",
+    "sha256": "c3c55fb914870b20445bd41330947842284da22d69fc43c30a0d588ce53aa05b",
+    "reuseNoScan": true
+  },
+  "officialRead": {
+    "activeScope": {
+      "tranche_id": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62",
+      "epoch_id": "national-initial-world.formal.v2",
+      "epoch_at": 1802479753842,
+      "scope_kind": "all-complement",
+      "old_range_plan_hash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+      "old_range_hash": "1c1873b80cec0e934974e302f41a791e9c64b2c4605d0c8762e89d91f02a0d9f",
+      "old_allocation_hash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+      "c38_manifest_id": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+      "source_catalog_hash": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+      "source_bitmap_root": "50d3ad926b0871d318e6bfff8859e3d55a054889692ff2731aac5f5e5f826b87",
+      "bitmap_root": "50d3ad926b0871d318e6bfff8859e3d55a054889692ff2731aac5f5e5f826b87",
+      "selected_count": 24400000,
+      "total_admitted": 25000000,
+      "shards": 296,
+      "shard_total": 24400000,
+      "revoked": 0,
+      "c38_revoked": 0
+    },
+    "allDistrictsChecked": {
+      "n": 296,
+      "wrong": 0,
+      "sum": 24400000
+    },
+    "nativeActualQuery": {
+      "row": true,
+      "version": 3599,
+      "planningMatches": 1,
+      "fullPlanningMatches": 1,
+      "listed": 30,
+      "offerable": 29,
+      "occupied": 1,
+      "hasCurrentHolding": 1,
+      "invalidHoldings": 0,
+      "totalHoldings": 1,
+      "distinctHoldings": 1,
+      "rowsRead": 6068,
+      "changes": 0
+    },
+    "privateDataExported": false
+  },
+  "independentNativeFixture": {
+    "cities": 63,
+    "sum": {
+      "people": 25000000,
+      "households": 13227834
+    },
+    "negativeScopes": 3,
+    "authorizationPassed": true,
+    "stockUnchanged": true,
+    "writesDuringReads": 0
+  },
+  "actualBrowser": {
+    "browser": "Chromium 158.0.8127.0",
+    "transport": "loopback TLS HTTPS, exact same-origin existing route, no browser interception",
+    "views": [
+      [
+        1280,
+        800
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        568
+      ]
+    ],
+    "sameOriginHeaderRequests": 9,
+    "oldPersonalPanelPassed": true,
+    "sessionRevocationClearsView": true,
+    "noOverflowOrExceptions": true,
+    "officialWebsite": false
+  },
+  "scope": "read-only; no actual ownership, current residency, home assignment, ages or legal deficit implied; no changed routes, permissions, bindings, data, or private records",
+  "formalWrites": 0,
+  "deployment": null
+}

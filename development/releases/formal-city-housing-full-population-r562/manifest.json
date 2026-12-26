@@ -1,0 +1,228 @@
+{
+  "definition": "single-existing-aux-replace-exact-r562-full-c38-housing",
+  "parentGit": "64c92c25d0f5054c3cd1b97932212b756cdb65f3",
+  "parentWorkerMain": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d",
+  "candidateWorkerMain": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d",
+  "actualParentContentModules": [
+    {
+      "name": "formal-household-economy.mjs",
+      "bytes": 85771,
+      "sha256": "9ad21ee241deb6f833d6667a97c9f8aa22020c2bbc36a4770ed60ddf5f689f71"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "bytes": 52100,
+      "sha256": "be9519a3d195a3eab461d9368c19a35199479ab8fa453d6de82a3724e8252921"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "bytes": 1189214,
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "bytes": 234182,
+      "sha256": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "bytes": 87108,
+      "sha256": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "bytes": 18898,
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "bytes": 1157533,
+      "sha256": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "bytes": 45315,
+      "sha256": "65e6f7bc3642c7a7cea221df89b92b652883bce2f072a6b4ac6f30e590fc6420"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "bytes": 967904,
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "bytes": 923069,
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "bytes": 967072,
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "bytes": 1288467,
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "bytes": 1340193,
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "bytes": 1355787,
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "bytes": 1234223,
+      "sha256": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "bytes": 309099,
+      "sha256": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "bytes": 972035,
+      "sha256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    },
+    {
+      "name": "worker.js",
+      "bytes": 4367701,
+      "sha256": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d"
+    }
+  ],
+  "candidateContentModules": [
+    {
+      "name": "formal-household-economy.mjs",
+      "bytes": 107434,
+      "sha256": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+    },
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "bytes": 52100,
+      "sha256": "be9519a3d195a3eab461d9368c19a35199479ab8fa453d6de82a3724e8252921"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "bytes": 1189214,
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "bytes": 234182,
+      "sha256": "5ff258569e38f1a5ab32c6692e8f943d912507a086b73b65e4f26e97483bca57"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "bytes": 87108,
+      "sha256": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "bytes": 18898,
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "bytes": 1157533,
+      "sha256": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "bytes": 45315,
+      "sha256": "65e6f7bc3642c7a7cea221df89b92b652883bce2f072a6b4ac6f30e590fc6420"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "bytes": 967904,
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "bytes": 923069,
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "bytes": 967072,
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "bytes": 1288467,
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "bytes": 1340193,
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "bytes": 1355787,
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "bytes": 1234223,
+      "sha256": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "bytes": 309099,
+      "sha256": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "bytes": 972035,
+      "sha256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    },
+    {
+      "name": "worker.js",
+      "bytes": 4367701,
+      "sha256": "aa47121f6b6f414f3c7c9880ea4cbfc8aea6163aca810571b24a800f51740b4d"
+    }
+  ],
+  "parentModuleCount": 18,
+  "candidateModuleCount": 18,
+  "bindingCount": 59,
+  "bindingChange": false,
+  "routesChange": false,
+  "assetChange": false,
+  "candidateSourceBlob": "7cdaec4b9afab18258a9b9f2311fe4260148a866",
+  "baselineSourceComparison": [
+    {
+      "path": "development/society/housing-supply/housing-supply-catalogue.json",
+      "same": true,
+      "sha": "e5e179aeeb92bf42c4efcb58687265501f13dae4"
+    },
+    {
+      "path": "development/society/housing-supply/housing-supply-fixture.mjs",
+      "same": true,
+      "sha": "faa759062a90eedf30b5682566fbc1564cf7bc1f"
+    },
+    {
+      "path": "development/society/housing-supply/housing-supply.browser.mjs",
+      "same": true,
+      "sha": "a8ad3284bf48df256652c45061394a3b15e1e21a"
+    },
+    {
+      "path": "development/society/world63-formal-household-economy.mjs",
+      "same": true,
+      "sha": "8a60c5d3bd542823759f66c93281301e4338a051"
+    }
+  ],
+  "reuseEvidence": {
+    "pr": 763,
+    "head": "6d5fc1aa8297366f41149b68d88b4f07b135c5b3",
+    "proof": "development/releases/formal-city-housing-full-population-r560/proof.json",
+    "whyReuse": "same candidate code/auxiliary hash, actual parent housing module unchanged, all modified source files identical at exact parent; parent changed unrelated parking/main and module count. No whole browser rerun."
+  },
+  "formalWrites": 0,
+  "candidateStaged": false,
+  "officialBrowserAcceptancePending": true
+}
