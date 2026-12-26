@@ -22,17 +22,17 @@ function summarizeIdentity(v,q){const counts=Object.fromEntries(categoryList.map
 }
 // Per-isolate guard only; the authorized supervisor must also bound global
 // in-flight and requested slices. It is not a durable completion ledger.
-export function createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope,readVerifiedOffers,verifyOfferSnapshot,now=()=>Date.now()}={}){
+export function createFormalPopulationReviewBatchReader({c38,populationIndexInfo,readVerifiedScope,readVerifiedScopeGroup,readVerifiedOffers,verifyOfferSnapshot,now=()=>Date.now()}={}){
  const busyDistricts=new Set();let inFlight=0,tokens=3,last=now();
  const spend=()=>{const t=now();if(!Number.isFinite(t)||t<last)return false;tokens=Math.min(3,tokens+(t-last)/1000);last=t;if(tokens<1)return false;tokens--;return true};
- const invoked=new WeakMap();
+ const invoked=new WeakMap(),groupRequests=new WeakMap();
  async function read(env,q,authority){
   if(authority!==formalPopulationReviewReadAuthority||!queryOk(q)||typeof readVerifiedScope!=='function'||typeof populationIndexInfo!=='function'||typeof c38?.readFormalPopIdentityBatch!=='function'||typeof c38?.verifyFormalPopIdentityBatchReceipt!=='function'||!c38.formalPopIdentityBatchAuthority)return no('internal-owner-required');
   const d=populationIndexInfo().districts.find(x=>x.district===q.originDistrict);if(!d||d.city!==q.city||q.firstOrdinal<d.ordinalFirst||q.firstOrdinal+q.count-1>d.ordinalLast)return no('district-window-mismatch');
   if(inFlight>=3||busyDistricts.has(q.originDistrict)||!spend())return no('bounded-review-busy',true);inFlight++;busyDistricts.add(q.originDistrict);
   const begin=now();try{
-   const scope=await readVerifiedScope(env,q);if(!scopeOk(scope)||!same(scope,q)||scope.worldVersion<q.worldVersion||scope.worldMs<q.worldMs)return no('formal-scope-unverified');
-   const planned={...q,...scope};const v=await c38.readFormalPopIdentityBatch(env,planned,c38.formalPopIdentityBatchAuthority);
+   const group=groupRequests.get(q),scope=group?group.scope:await readVerifiedScope(env,q);if(!scopeOk(scope)||!same(scope,q)||scope.worldVersion<q.worldVersion||scope.worldMs<q.worldMs)return no('formal-scope-unverified');
+   const planned={...q,...scope};const v=group?await group.join(planned):await c38.readFormalPopIdentityBatch(env,planned,c38.formalPopIdentityBatchAuthority);
    if(!v?.ok||v.contract!=='formal-pop-identity-batch-v1'||!scopeOk(v.scope)||!same(v.scope,planned)||v.scope.worldVersion<planned.worldVersion||v.scope.worldMs<planned.worldMs||v.originDistrict!==planned.originDistrict||v.firstOrdinal!==planned.firstOrdinal||v.count!==planned.count||v.writes!==0||v.actualEmploymentAdded!==0||!Array.isArray(v.rows)||v.rows.length!==planned.count)return no('identity-batch-unverified',v?.retryable===true);
    const proof=await c38.verifyFormalPopIdentityBatchReceipt(v,planned,c38.formalPopIdentityBatchAuthority);if(proof?.ok!==true||!H(proof.batchReceipt))return no('identity-receipt-unverified');
    let r,mode='identity-only-offer-source-unavailable';
@@ -50,5 +50,24 @@ export function createFormalPopulationReviewBatchReader({c38,populationIndexInfo
  // Owner-only, same-instance receipt; a transient read is not a durable
  // review checkpoint and cannot be used as employment/qualification proof.
  read.verify=(result,q,authority)=>{if(authority!==formalPopulationReviewReadAuthority)return null;const v=invoked.get(result);if(!v||v.planned.originDistrict!==q?.originDistrict||v.planned.firstOrdinal!==q?.firstOrdinal||v.planned.count!==q?.count||!same(v.planned,q))return null;return {ok:true,mode:v.mode,identityReviewed:result.identityReviewed,qualificationReviewed:result.qualificationReviewed,receiptId:v.receipt,scope:v.scope,readOnly:true}};
+ // Only the owner-controlled v2 mode calls this function. One fresh D1
+ // scope snapshot per group, then the C38 owner performs all lane-specific
+ // initial and final formal checks and one final live archive barrier.
+ read.group=async(env,drafts,authority)=>{
+  if(authority!==formalPopulationReviewReadAuthority||!Array.isArray(drafts)||drafts.length<2||drafts.length>3||typeof readVerifiedScopeGroup!=='function'||typeof c38?.readFormalPopIdentityBatches!=='function'||!c38.formalPopIdentityBatchAuthority)return null;
+  const scopes=await readVerifiedScopeGroup(env,drafts);if(!Array.isArray(scopes)||scopes.length!==drafts.length)return null;
+  const qs=drafts.map((d,i)=>({...d,...scopes[i]}));if(qs.some((q,i)=>!queryOk(q)||!scopeOk(scopes[i])||!same(scopes[i],drafts[i]))||new Set(qs.map(q=>q.originDistrict)).size!==qs.length)return null;
+  let stopped=false,started=false;const queued=new Map(),resolve=new Map(),gates=qs.map((_,i)=>new Promise(r=>resolve.set(i,r)));
+  const abort=()=>{if(!stopped){stopped=true;for(const r of resolve.values())r(null)}};
+  const join=(i,planned)=>{if(stopped)return Promise.resolve(null);if(queued.has(i)){abort();return gates[i]}queued.set(i,planned);
+   if(queued.size===qs.length&&!started){started=true;const list=qs.map((_,i)=>queued.get(i));
+    Promise.resolve().then(()=>c38.readFormalPopIdentityBatches(env,list,c38.formalPopIdentityBatchAuthority)).then(values=>{if(!Array.isArray(values)||values.length!==qs.length||values.some(x=>x?.ok!==true))abort();else if(!stopped)for(let i=0;i<values.length;i++)resolve.get(i)(values[i])},abort)}
+   return gates[i]
+  };
+  for(let i=0;i<qs.length;i++)groupRequests.set(qs[i],{scope:scopes[i],join:planned=>join(i,planned)});
+  try{const values=await Promise.all(qs.map(q=>Promise.resolve(read(env,q,authority)).then(v=>{if(!v?.ok)abort();return v},()=>{abort();return no('group-lane-unverified')})));
+   return !stopped&&values.every(v=>v?.ok===true)?values:null
+  }finally{for(const q of qs)groupRequests.delete(q)}
+ };
  return Object.freeze(read)
 }
