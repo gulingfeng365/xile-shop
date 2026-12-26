@@ -582,4 +582,3 @@ async function resolveApprovedC38PnQuery(pn,bridge){
 return {validC38AllocationSummary,projectC38HistoricalResident,attachC38HistoricalPopulationIndex,resolveApprovedC38PnQuery};})();
 return {...allocation,...identityBridge,...originRead,...approval,...lifecycle};
 }
-
