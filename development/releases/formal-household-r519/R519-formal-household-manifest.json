@@ -1,0 +1,29 @@
+{
+  "source": "51397b7143b03d3e1bbfc361d9e761e0aa7fcc2f0891358e0cc18cd884cd48fb",
+  "target": "d06fa17273a9419957268bea950a0926f58621b1904ab8f64e21fa54e784f345",
+  "runtime": {
+    "name": "formal-household-economy.mjs",
+    "sha256": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+  },
+  "staticChanged": [
+    {
+      "name": "/city2d-society.js",
+      "old": "350d6eecc82c389e989a9f36b4f87685c765a2d7ca2c40ee647f7b5c569b2f88",
+      "new": "89927cc2998a7b17672c0d742aa704c0c00b06cbe4baa708416af1a2e8208056"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "f80c70dace39dc7f70ac4b48d9b71ae9c42e1ae45a464475aaa24afc06b68d16",
+      "new": "35553fe88e780cffcf43c2ed9a893fe70efa88f41c29c35d34a61a7ecb2aa9b6"
+    },
+    {
+      "name": "/open-world.html",
+      "old": "e9faf878c240694e06bd771f3f574076671d324c463b485a7046a0bf37e78946",
+      "new": "c0a4fd98323615422dbefe2a6ed567961e878cf6681ce37fff39005e06661e4b"
+    }
+  ],
+  "staticUnchanged": 185,
+  "serverEdits": 1,
+  "bindingsAdded": 0,
+  "dbChanges": 0
+}
