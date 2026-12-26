@@ -1,0 +1,148 @@
+{
+  "baseline": {
+    "release": "R571",
+    "git": "e80fc1e3ad90a94b80c6c6ae4be5114a60f3d223",
+    "worker": "47f4da5e-42ad-4092-bd5f-22f9e4e5408d",
+    "modules": [
+      [
+        "pop-formal-legacy-runtime.mjs",
+        "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+      ],
+      [
+        "rescue-depot-bays-runtime.mjs",
+        "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+      ],
+      [
+        "vehicle-parking-runtime.mjs",
+        "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+      ],
+      [
+        "worker.js",
+        "002fcfa20aa95ec72ac7df549c674d4d57341f47f7e87c748c829eb4a2f0df54"
+      ],
+      [
+        "pop-national-runtime.mjs",
+        "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+      ],
+      [
+        "pop-formal-generated-runtime.mjs",
+        "c8d493db94b0a916c4e48ef09d1cfe64089d98160b5ebcc8acfbe1dddc172fc4"
+      ],
+      [
+        "pop-formal-local-scene-runtime.mjs",
+        "c4cda0b9205b287e58bf37e98864e979edc3fb17ce261760593d66ab925dcb78"
+      ],
+      [
+        "pop-formal-append-scene-runtime.mjs",
+        "4fe9cd84e3e1868cda65048c4c9d076fe78306a1518d1d95dd5c9ee7c6874e88"
+      ],
+      [
+        "pop-retail-pilot-runtime.mjs",
+        "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+      ],
+      [
+        "pop-service-pilot-runtime.mjs",
+        "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+      ],
+      [
+        "public-services-runtime.mjs",
+        "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+      ],
+      [
+        "pop-named-market-runtime.mjs",
+        "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+      ],
+      [
+        "pop-pilot-runtime.mjs",
+        "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+      ],
+      [
+        "formal-household-economy.mjs",
+        "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+      ],
+      [
+        "pop-c38-formal-runtime.mjs",
+        "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16"
+      ],
+      [
+        "pop-catalog-staffing-runtime.mjs",
+        "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+      ],
+      [
+        "pop-formal-economic-pressure-runtime.mjs",
+        "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc"
+      ],
+      [
+        "pop-formal-motion-encounter-runtime.mjs",
+        "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f"
+      ],
+      [
+        "pop-lifecycle-pilot-runtime.mjs",
+        "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+      ]
+    ]
+  },
+  "target": {
+    "mainSha256": "22c3486d180d9ee6722f19f24e9442d551d792cddb7ecd299dcfbfe7e3b8182e",
+    "generatedSha256": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "mainBytes": 4377892,
+    "generatedBytes": 110740,
+    "changed": [
+      "worker.js",
+      "pop-formal-generated-runtime.mjs"
+    ],
+    "preserve": "other seventeen modules including both scene modules and all existing bindings, no asset changes"
+  },
+  "delta": {
+    "path": "development/releases/formal-population-public-snapshot-r571/worker-main-anchored-replacements.json",
+    "uniqueAnchors": 3,
+    "generated": "development/releases/formal-population-public-snapshot-r571/pop-formal-generated-runtime.mjs"
+  },
+  "actualReadonly": {
+    "last": true,
+    "lastOrdinal": 25000000,
+    "lastAdmitted": true,
+    "calls": 18,
+    "national": true,
+    "total": 25000000,
+    "old": 600000,
+    "append": 24400000,
+    "asOf": 4056,
+    "person": true,
+    "ordinal": 46,
+    "admitted": true,
+    "materialized": false,
+    "version": 4055,
+    "productionWrites": 0
+  },
+  "isolatedSQLite": {
+    "pass": true,
+    "national25000000": true,
+    "ordinal46": true,
+    "ordinal25000000": true,
+    "oldMaterialized": true,
+    "normalTickTest": true,
+    "revokeRaceRejected": true,
+    "unknownUserRejected": true,
+    "zeroWrites": true
+  },
+  "nativeWorkerd": {
+    "pass": true,
+    "durationMs": 143918.331402,
+    "exactGeneratedSha256": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "national25000000": true,
+    "ordinal46": true,
+    "ordinal25000000": true,
+    "oldMaterialized": true,
+    "normalTick": true,
+    "revocationRaceRejected": true,
+    "unauthorizedRejected": true,
+    "region": true,
+    "sourcePackedEqual": true,
+    "readWrites": 0,
+    "scope": "exact generated runtime and baseline public read in native Workerd D1; newly added final route adult helper tested separately or pending official signed browser"
+  },
+  "productionWrites": 0,
+  "productionAcceptance": false,
+  "previousCandidate": 785
+}
