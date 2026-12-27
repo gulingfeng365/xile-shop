@@ -9,10 +9,12 @@ const phases={
  driving:['行驶中','请使用地图驾驶，进入合法车位并停稳。'],
  parked:['已停好','车辆将保留在当前车位。请沿步行路线前往入口。'],
  entrance:['已到入口','请按场所提示进入。'],
+ returning:['步行返回','请沿原路回到下车处。'],
+ door:['已回到下车处','返程需重新核验车辆位置和用车授权。'],
  expired:['授权已过期','车辆已保留原位置，请由车主确认续期。'],
  unavailable:['暂不可用','请核对家庭授权和车辆状态。']
 };
-const actions={renew:'同意续期',grant:'同意本次用车',revoke:'撤回授权',preparePickup:'在车门提车',cancel:'取消提车',depart:'上车出发',park:'确认停放'};
+const actions={turnBack:'步行返回下车处',renew:'同意续期',grant:'同意本次用车',revoke:'撤回授权',preparePickup:'在车门提车',cancel:'取消提车',depart:'上车出发',park:'确认停放'};
 export function renderFamilyDrive(root,summary,submit,{memberLabel,expiryLabel}={}){
  const doc=root.ownerDocument;
  const panel=doc.createElement('section');

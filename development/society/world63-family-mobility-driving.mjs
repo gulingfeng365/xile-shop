@@ -6,7 +6,8 @@ import {familyGarage,familyTrip,resumeFamilyTrip} from './world63-family-mobilit
 import {readRegisteredVehicleKey} from './world63-registered-vehicle-key.mjs';
 import {readVerifiedFormalObserver,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
 import {planFamilyStop} from './world63-family-mobility-activities.mjs';
-import {planLastLeg,continueLastLeg,walkView} from './world63-family-mobility-walk.mjs';
+import {planLastLeg,continueLastLeg,returnPath,walkView} from './world63-family-mobility-walk.mjs';
+import {models} from '../../site/city2d-vehicles.js';
 import {inCustody} from '../../site/city2d-law.js';
 
 export const familyDriveAuthority=Symbol('authenticated family driving owner');
@@ -17,6 +18,7 @@ const same=(a,b)=>a&&b&&a.cid===b.cid&&a.generation===b.generation;
 const matches=(a,b,keys)=>keys.every(k=>a[k]===b[k]);
 const get=(db,sql,...args)=>db.prepare(sql).bind(...args).first();
 const stmt=(db,sql,...args)=>db.prepare(sql).bind(...args);
+const walkTable='world63_family_vehicle_walk_v1';
 const live='world63_family_vehicle_live_v1',keys='world63_family_vehicle_keys_v1',ends='world63_family_vehicle_ends_v1';
 const loadLive=(db,id)=>get(db,`SELECT * FROM ${live} WHERE vehicle_id=?`,id);
 const member=(family,n)=>family.members.find(m=>m.sourceKind==='player'&&m.ordinal===n);
@@ -98,7 +100,35 @@ function remove(db,row){
  return stmt(db,`DELETE FROM ${live} WHERE vehicle_id=? AND grant_request=? AND seq=? AND stage=?`,
   row.vehicle_id,row.grant_request,row.seq,row.stage);
 }
+// A later, private exit supersedes the original pedestrian head. It stays
+// authoritative until walking back or handing off at exactly the same point.
+async function pickupWalk(db,q,car,driver,reserve,session){
+ const r=await get(db,`SELECT t.*,e.details,e.vehicle_id FROM ${walkTable} t
+  JOIN ${ends} e USING(driver,request) WHERE t.driver=?`,q.uid);
+ if(!r){
+  ok(!session.walk,'原车门位置已交接');
+  return null;
+ }
+ const {exit,binding}=JSON.parse(r.details);
+ ok(same(driver,binding.driver)&&matches(q,binding,['epochId','epochAt','topologyHash'])&&
+  r.vehicle_id===car.vehicleInstanceId&&exit.parkingRevision===car.vehicleParking.revision&&
+  exit.position[0]===r.x&&exit.position[1]===r.y,'请先从当前位置步行回原车门或完成同位置交接');
+ if(reserve){
+  ok(q.nowMs>=r.real_ms&&q.nowMs-r.real_ms<=2000,'请先在车门原位同步');
+  session.walk={request:r.request,seq:r.seq};
+ }else ok(session.walk&&matches(r,session.walk,['request','seq']),'步行凭证已变更');
+ return {...exit,seq:r.seq,realMs:r.real_ms};
+}
 function save(db,row,detail,stage){
+ if(stage==='reserved'&&detail.walk){
+  // This sequence has a separate CAS from the world head. A simultaneous
+  // pedestrian step or handoff must invalidate the entire pickup batch.
+  return stmt(db,`INSERT INTO ${live}(vehicle_id,owner,driver,grant_request,stage,seq,detail)
+   VALUES(?,?,?,?,CASE WHEN EXISTS(SELECT 1 FROM ${walkTable}
+    WHERE driver=? AND request=? AND seq=?) THEN ? END,?,?)`,
+   row.vehicle_id,row.owner,row.driver,row.grant_request,row.driver,detail.walk.request,detail.walk.seq,
+   stage,row.seq,JSON.stringify(detail));
+ }
  return stmt(db,`INSERT INTO ${live}(vehicle_id,owner,driver,grant_request,stage,seq,detail)
   VALUES(?,?,?,?,?,?,?)`,row.vehicle_id,row.owner,row.driver,row.grant_request,stage,row.seq,JSON.stringify(detail));
 }
@@ -215,13 +245,15 @@ async function transition(db,q,body){
   ok(compatible(session.binding,binding)&&session.expires===right.expires);
  }
  const spot=await atScene(db,q,!reserve);
- if(reserve||depart){
+ const walk=reserve||depart?await pickupWalk(db,q,car,driver,reserve,session):null;
+ if((reserve||depart)&&!walk){
   const proof=await readVerifiedFormalObserver(db,q.uid,q,formalMotionEncounterAuthority,depart);
   ok(proof&&proof.actorCid===driver.cid&&proof.actorGeneration===driver.generation,'缺少到车门的正式步行回执');
   spot.footAuthority=proof;
   if(reserve)foot=proof;
  }
- const use=reserve?car:restore(car,session);
+ let use=reserve?car:restore(car,session);
+ if(walk)use={...use,vehicleParking:{...use.vehicleParking,footHead:walk}};
  holder.caravan=use;
  const frame=frameFor(q,family,owner,p,use,state.people,spot,session);
  frame.request=request;
@@ -244,7 +276,15 @@ async function transition(db,q,body){
    row.seq,row.stage,row.grant_request,q.uid,spot.seen,spot.x,spot.y,id));
   batch.push(remove(db,row));
  }
- if(depart){
+ if(depart&&walk){
+  batch.unshift(stmt(db,`UPDATE ${live} SET seq=CASE WHEN
+   CAST(unixepoch('subsec')*1000 AS INTEGER)<=? AND EXISTS(
+    SELECT 1 FROM ${walkTable} WHERE driver=? AND request=? AND seq=?)
+   THEN seq ELSE -1 END WHERE vehicle_id=?`,session.pickup.expiresAtReal,q.uid,session.walk.request,session.walk.seq,id));
+  batch.push(stmt(db,`DELETE FROM ${walkTable} WHERE driver=? AND request=? AND seq=?`,
+   q.uid,session.walk.request,session.walk.seq));
+  delete session.walk;
+ }else if(depart){
   const proof=spot.footAuthority;
   batch.unshift(stmt(db,`UPDATE ${live} SET seq=CASE WHEN
    CAST(unixepoch('subsec')*1000 AS INTEGER)<=? AND EXISTS(
@@ -260,17 +300,19 @@ async function transition(db,q,body){
   const title=updateTitle(next,session);
   // The driver's pedestrian receipt is private. It is not the owner's
   // walking location and is not included in the legacy player view.
-  if(row.driver!==row.owner)delete title.vehicleParking.footHead;
+  delete title.vehicleParking.footHead;
   holder.caravan=title;
   batch.push(stmt(db,`INSERT INTO ${ends}(driver,request,owner,grant_request,vehicle_id,finished_ms,details)
    VALUES(?,?,?,?,?,?,?)`,q.uid,request,row.owner,q.grant,id,q.worldMs,JSON.stringify(details)));
-  const route=planLastLeg(q.map,details,title.vehicleParking.pose);
+  const route=planLastLeg(q.map,details,title.vehicleParking.pose)??
+   {path:[details.exit.position],pose:title.vehicleParking.pose,returning:true};
   batch.push(stmt(db,'DELETE FROM world63_family_vehicle_walk_v1 WHERE driver=?',q.uid));
-  if(route)batch.push(stmt(db,`INSERT INTO world63_family_vehicle_walk_v1
+  batch.push(stmt(db,`INSERT INTO world63_family_vehicle_walk_v1
     (driver,request,seq,real_ms,x,y,next,route) VALUES(?,?,0,?,?,?,1,?)`,
     q.uid,request,q.nowMs,...details.exit.position,JSON.stringify(route)));
  }else{
   holder.caravan=updateTitle(next,session);
+  if(walk)delete holder.caravan.vehicleParking.footHead;
   session.binding=linkage(q,owner,driver,holder.caravan);
   after.push(save(db,row,session,reserve?'reserved':'driving'));
  }
@@ -332,7 +374,12 @@ export async function recordFamilyMotion(db,q,expected,authority){
  const dx=pose.x-prior.pose.x,dy=pose.y-prior.pose.y,travel=Math.hypot(dx,dy);
  // Do not accept lateral translation of a car. Allow reversing, rounded
  // street coordinates and a short turn between successive samples.
- const angle=prior.pose.angle+Math.atan2(Math.sin(pose.angle-prior.pose.angle),Math.cos(pose.angle-prior.pose.angle))/2;
+ const turn=Math.atan2(Math.sin(pose.angle-prior.pose.angle),Math.cos(pose.angle-prior.pose.angle));
+ const halfLength=models[spot.style]?.[0];
+ // The shortest allowed turning radius scales with this vehicle's hull.
+ // No stationary pivot. Allow for rounding to whole map units and 0.01 rad.
+ ok(halfLength>0&&Math.abs(turn)<=Math.min(Math.PI/2,travel?(travel+2)/halfLength+.01:0),'车辆不能原地转向');
+ const angle=prior.pose.angle+turn/2;
  ok(Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))<=2+travel*.25,'驾驶方向与位移不一致');
  session.distance+=travel;
  session.trip=next.familyTrip;
@@ -351,7 +398,7 @@ export async function recordFamilyMotion(db,q,expected,authority){
 export async function familyArrival(db,q,command,authority){
  trusted(q,authority);
  const {op,expected}=command??{};
- ok(['read','advance','hold'].includes(op)&&Object.keys(command).every(k=>['op','expected'].includes(k)));
+ ok(['read','advance','hold','turnBack','handoff'].includes(op)&&Object.keys(command).every(k=>['op','expected'].includes(k)));
  const row=await get(db,`SELECT t.*,e.details,p.body person,f.body firm FROM world63_family_vehicle_walk_v1 t
   JOIN ${ends} e USING(driver,request)
   JOIN society_entities p ON p.kind='people' AND p.entity_id=t.driver
@@ -365,14 +412,36 @@ export async function familyArrival(db,q,command,authority){
  const state={people:{[q.uid]:person},firms:{[person.firm]:JSON.parse(row.firm)}};
  const display=r=>walkView(r,details,state,q.uid,q.map);
  if(op==='read')return display(row);
- ok(integer(expected)&&expected===row.seq&&!display(row).atEntrance,'步行进度已更新');
- const {point:[x,y],index}=continueLastLeg(q.map,row,details,q.nowMs,op==='hold');
- const result=await stmt(db,`UPDATE world63_family_vehicle_walk_v1 SET seq=seq+1,real_ms=?,x=?,y=?,next=?
+ ok(integer(expected)&&expected===row.seq,'步行进度已更新');
+ ok(!person.work&&!person.assignment,'当前活动尚未结束');
+ if(op==='handoff'){
+  // Never overwrite the formal pedestrian head. Its owner must already
+  // have committed an independently verified arrival at this exact point.
+  const proof=await readVerifiedFormalObserver(db,q.uid,q,formalMotionEncounterAuthority);
+  ok(proof&&proof.actorCid===person.cid&&proof.actorGeneration===person.generation&&
+   proof.position[0]===row.x&&proof.position[1]===row.y,'正式步行位置尚未衔接');
+  const result=await stmt(db,`DELETE FROM ${walkTable} WHERE driver=? AND request=? AND seq=?
+   AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=? AND json_extract(body,'$.now')=?)
+   AND NOT EXISTS(SELECT 1 FROM ${live} l WHERE l.driver=?)
+   AND EXISTS(SELECT 1 FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=? AND subject_kind='player'
+    AND subject_key=? AND cid=? AND generation=? AND seq=? AND last_request=? AND topology_hash=? AND x=? AND y=?
+    AND CAST(unixepoch('subsec')*1000 AS INTEGER) BETWEEN real_ms-50 AND real_ms+2000)`,
+   q.uid,row.request,expected,q.worldVersion,q.worldMs,q.uid,q.epochId,q.epochAt,q.uid,person.cid,person.generation,
+   proof.receiptRevision,proof.receiptId,q.topologyHash,row.x,row.y).run();
+  ok((result?.meta?.changes??result?.changes)===1,'步行进度已更新');
+  return {handedOff:true};
+ }
+ ok(q.nowMs>row.real_ms,'请先原位同步步行时钟');
+ const turning=op==='turnBack';
+ const route=turning?JSON.stringify(returnPath(row)):row.route;
+ if(op==='advance')ok(row.next<JSON.parse(route).path.length,'已到达步行终点');
+ const {point:[x,y],index}=turning?{point:[row.x,row.y],index:1}:continueLastLeg(q.map,row,details,q.nowMs,op==='hold');
+ const result=await stmt(db,`UPDATE world63_family_vehicle_walk_v1 SET seq=seq+1,real_ms=?,x=?,y=?,next=?,route=?
   WHERE driver=? AND request=? AND seq=? AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
   AND NOT EXISTS(SELECT 1 FROM ${live} l WHERE l.driver=?)`,
-  q.nowMs,x,y,index,q.uid,row.request,expected,q.worldVersion,q.uid).run();
+  q.nowMs,x,y,index,route,q.uid,row.request,expected,q.worldVersion,q.uid).run();
  ok((result?.meta?.changes??result?.changes)===1,'步行进度已更新');
- return display({...row,x,y,next:index,seq:expected+1});
+ return display({...row,x,y,route,next:index,seq:expected+1});
 }
 
 // Narrow projection for an authenticated owner or borrower. No identifier,
@@ -408,5 +477,7 @@ export async function familyDriveCard(db,q,authority){
   driver.sourceKey,owner.sourceKey,q.grant);
  if(!last)return busy;
  const walking=canDrive?await familyArrival(db,q,{op:'read'},authority):null;
- return {phase:walking?.atEntrance?'entrance':'parked',actions:[]};
+ if(walking?.returning)return {phase:walking.atDoor?'door':'returning',actions:[]};
+ if(walking?.atEntrance)return {phase:'entrance',actions:['turnBack']};
+ return {phase:'parked',actions:[]};
 }

@@ -37,6 +37,17 @@ export function planLastLeg(map,details,pose){
  return {pose,path};
 }
 
+// Turning back never moves the walker. Retrace only the already walked
+// prefix, starting with the exact persisted point (possibly mid-segment).
+export function returnPath(row){
+ const {pose,path,returning}=JSON.parse(row.route);
+ if(returning||row.next<1||row.next>path.length)throw Error('无法再次折返');
+ const current=[row.x,row.y];
+ const walked=path.slice(0,row.next).reverse();
+ if(distance(current,walked[0])===0)walked.shift();
+ return {pose,path:[current,...walked],returning:true};
+}
+
 export function continueLastLeg(map,row,details,nowMs,hold){
  const {path,pose}=JSON.parse(row.route);
  const {edgePassable}=walkingMap(map,pose,details.binding.model);
@@ -59,7 +70,8 @@ export function continueLastLeg(map,row,details,nowMs,hold){
 // to the ordinary entrance/attendance owner, never a clock-in or wage event.
 export function walkView(row,details,state,uid,map){
  const position=[row.x,row.y],route=JSON.parse(row.route);
- const reached=row.next===route.path.length&&distance(position,details.target.entry)===0;
+ const atDoor=distance(position,details.exit.position)===0;
+ const reached=!route.returning&&row.next===route.path.length&&distance(position,details.target.entry)===0;
  const atEntrance=reached&&(details.purpose!=='work'||reachedWorkEntrance(state,uid,map,details,position));
- return {position,sequence:row.seq,atEntrance,site:atEntrance?details.target.site:null,purpose:details.purpose};
+ return {position,sequence:row.seq,atDoor,returning:route.returning===true,atEntrance,site:atEntrance?details.target.site:null,purpose:details.purpose};
 }

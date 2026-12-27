@@ -9,7 +9,7 @@ import {localFamily,testMembers,localFoot,familyWorldMs as now} from './world63-
 import {familyDriveSchema} from './world63-family-mobility-driving-schema.mjs';
 import {familyDriveAuthority as auth,familyDriveCommand,recordFamilyMotion,resumeFamilyDrive} from './world63-family-mobility-driving.mjs';
 import {requirements} from '../../site/city2d-schools.js';
-import {jobAt} from '../../site/city2d-jobs.js';
+import {address,jobAt} from '../../site/city2d-jobs.js';
 import {answerFor} from './test-applicant.mjs';
 import {readState,writeState} from './storage.mjs';
 import {act,advance} from './model.mjs';
@@ -60,6 +60,11 @@ export async function drivingScene(env){
   stamp+=elapsed;
   await presence(other.XILE_DB,ids[i],{room:'street',vehicle:true,driving:true,style:'compact',...pose},stamp,worldMs,()=>null);
  }
+ async function onFoot(point,i=1,elapsed=100,other=env){
+  stamp+=elapsed;
+  await presence(other.XILE_DB,ids[i],{room:'street',x:point[0],y:point[1]},stamp,worldMs);
+ }
+ function elapse(ms){stamp+=ms}
  function frame(i=1,actor=i){
   const scope=head(),grant='one-use-'+i;
   return {...scope,worldMs,uid:ids[actor],map:world,topologyHash:'a'.repeat(64),clockRunning:true,processedMs:worldMs,nowMs:stamp,
@@ -72,7 +77,7 @@ export async function drivingScene(env){
  };
  const resume=(i=1,other=env)=>resumeFamilyDrive(other.XILE_DB,frame(i),auth);
  const step=(seq,i=1,other=env)=>recordFamilyMotion(other.XILE_DB,frame(i),seq,auth);
- return {...fixture,vehicleId,frame,anchor,drive,command,resume,step,tick};
+ return {...fixture,vehicleId,frame,anchor,drive,command,resume,step,tick,onFoot,elapse};
 }
 
 // Round corners before sampling. Every point must still pass the original
@@ -99,4 +104,42 @@ export function commuteSamples(){
   d=(d+len)%16;
  }
  path.push(end);return path;
+}
+
+// Alternate forward/reverse on three circular arcs. Reach the other
+// heading through a real multi-point turn without rotating in place.
+function turnCar(at,direction,initial,radius){
+ const out=[];
+ let {x,y}=at;
+ let theta=initial;
+ for(const directionOfTravel of [1,-1,1]){
+  const r=radius*directionOfTravel*direction;
+  const turn=directionOfTravel*r/radius*Math.PI/3;
+  const steps=Math.ceil(radius*Math.PI/3/13);
+  for(let i=0;i<steps;i++){
+   const t=theta+turn/steps;
+   x+=r*(Math.sin(t)-Math.sin(theta));
+   y-=r*(Math.cos(t)-Math.cos(theta));
+   theta=t;
+   out.push({x:Math.round(x),y:Math.round(y),angle:angle(Math.atan2(Math.sin(t),Math.cos(t)))});
+  }
+ }
+ return out;
+}
+
+// Back out of the loading bay, turn in the first clear area, head west,
+// then manoeuvre into the original east-facing marked street bay.
+export function returnSamples(){
+ const route=[start,...commuteSamples()],corner=route[125];
+ const reverse=route.slice(125,-1).reverse();
+ const west=route.slice(0,125).reverse().map(p=>({...p,angle:angle(Math.PI+p.angle)}));
+ const final=[start,...turnCar(start,1,0,52)].reverse().slice(1);
+ return [...reverse,...turnCar(corner,1,corner.angle,52),...west,...final];
+}
+
+export function schoolStop(q){
+ const {i,j,id}=address(0,5);
+ return {purpose:'school',pose:start,siteId:id,activity:{purpose:'school',siteId:id,city:0,sector:5,i,j,
+  uid:q.uid,cid:testMembers[1].cid,generation:1,worldVersion:q.worldVersion,householdId:q.householdId,
+  start:q.worldMs-100,end:q.worldMs+7200000,receipt:'isolated-school-appointment'}};
 }
