@@ -30,6 +30,27 @@ async function rentShop(page,box,click,mobile){
  console.log(mobile?'touch':'desktop','company / lease / withdrawal',name);
 }
 
+async function employers(page,click){
+ const dialog=page.locator('#society');
+ for(const [city,area,sector,company] of [[0,'商业中心',3,'喜乐城商业银行'],[3,'文旅街',11,'澄岭市报社'],
+  [12,'产业园',7,'青岚市加工厂'],[15,'仓储区',8,'岚桥市货运站']]){
+  await dialog.locator('select').first().selectOption(String(city));
+  const group=dialog.locator('[data-city-life="'+city+'"] details[data-group="industry"]');
+  await group.waitFor();
+  assert.match(await group.innerText(),new RegExp(area+' · 产业与招聘'));
+  if(!await group.evaluate(el=>el.open))await click(group.locator('summary'));
+  const row=group.locator('[data-industry]').first();
+  assert.equal(await row.getAttribute('data-industry'),String(sector));
+  assert.match(await row.innerText(),new RegExp(company));
+  assert.match(await row.innerText(),/已供货 \d+ 批/);
+  assert.equal(await group.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  await click(row.getByRole('button',{name:'查看企业'}));
+  await dialog.locator('article').filter({hasText:company+' · '}).filter({hasText:'库存'}).first().waitFor();
+  await click(dialog.locator('nav').getByRole('button',{name:'全国'}));
+ }
+ console.log('Four districts linked to the correct employers');
+}
+
 async function run(){
  const browser=await chromium.launch({executablePath:CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  try{
@@ -50,6 +71,7 @@ async function run(){
    await box.waitFor();
    if(process.argv.includes('--business')){
     await rentShop(page,box,click,mobile);
+    await employers(page,click);
     await page.close();
     continue;
    }

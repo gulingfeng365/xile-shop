@@ -30,7 +30,7 @@ export function cityReport(s,projected,focus,spot,viewer){
   }
   const office=projected.firms[d.city*12];
   office.cityVenues=signs;
-  office.citySummary={area:d.area,spent:d.spent,budget:d.budget,taxes:d.taxes,registrations:d.registrations,
+  office.citySummary={area:d.area,industry:d.industry,spent:d.spent,budget:d.budget,taxes:d.taxes,registrations:d.registrations,
    disputes:d.cases.filter(c=>!c.result).length,net:d.net,visitors:d.visitors,away:d.away,headline:d.bulletin?.title};
   if(!local)continue;
   office.citySummary.justice=d.justice;

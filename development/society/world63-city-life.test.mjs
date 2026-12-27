@@ -121,6 +121,7 @@ test('four distinct quarters use 24 actual retail parcels and separate places of
  client.syncFronts(data.firms);
  for(const city of pilotCities){
   const d=s.cityLife.districts[city];
+  assert.equal(data.firms[city*12].citySummary.industry,({0:3,3:11,12:7,15:8})[city]);
   assert.equal(d.venues.length,6);
   assert.equal(d.registrations,6);
   assert.ok(d.venues.some(v=>v.contract.type==='购买'));
@@ -142,6 +143,11 @@ test('four distinct quarters use 24 actual retail parcels and separate places of
   assert.equal(offer(s,ktv,18*3600000,quote),undefined);
  }
  assert.equal(seen.size,24);
+ for(const city of pilotCities)for(const [sector,kind] of [[3,'写字楼'],[7,'工厂'],[8,'仓库']]){
+  const lot=client.venues.get('district-'+city+'-'+sector);
+  assert.equal(lot.sector,sector);
+  assert.equal(lot.name,data.firms[city*12+sector].name+' · '+kind);
+ }
  assert.equal(new Set(pilotCities.map(city=>data.firms[city*12].cityVenues.map(v=>v.kind).join())).size,4);
  client.syncFronts(s.firms);
  assert.equal(client.venues.get(data.firms[0].cityVenues[0].plot).name,'文庙茶楼');

@@ -12,14 +12,14 @@ const descriptions=[
  ['餐厅',6,0,4,6,23],['公园',0,0,4,5,23],['电影院',11,15,4,9,24],
  ['商场',6,0,4,8,22],['体育场',11,10,4,6,22],['KTV',11,20,2,12,26]
 ];
-const areas={金融:'商业中心',山地旅游:'文旅街',工业:'产业园',物流:'仓储区'};
+const areas={金融:['商业中心',3],山地旅游:['文旅街',11],工业:['产业园',7],物流:['仓储区',8]};
 const hour=at=>Math.floor(at/3600000+8)%24;
 function withinHours(v,at){
  const h=hour(at);
  return (h>=v.opens&&h<v.closes)||h+24<v.closes;
 }
 function establish(map,city){
- const area=areas[seats[city].industry];
+ const [area,industry]=areas[seats[city].industry];
  const sites=descriptions.map((_,block)=>gatheringSite(map,city,block));
  // Keep the free public meeting point on the existing pocket park.
  const park=sites.findIndex(q=>q?.scenery==='pocket-park');
@@ -36,7 +36,7 @@ function establish(map,city){
   venues.push({city,block,plot:site.plot,kind,name:area+kind,sector,fee,capacity,opens,closes,
    status:'申请中',sales:0,visits:0});
  }
- return {city,area,venues,budget:12,spent:0,taxes:0,sequence:0,cases:[],registrations:0};
+ return {city,area,industry,venues,budget:12,spent:0,taxes:0,sequence:0,cases:[],registrations:0};
 }
 // Called once on admission and then at existing four-hour world boundaries.
 // The budget is a spending limit on the shared treasury, never new money.

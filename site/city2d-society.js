@@ -708,6 +708,23 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    body.querySelector('input[placeholder="企业名称"]')?.scrollIntoView({block:'nearest'});
   });
  }
+ function localEmployers(root,industry){
+  // Only link to the mapped branch and the enterprise already present in
+  // this snapshot. A hiring flag alone does not prove that a job is free.
+  const labels={3:'写字楼',7:'工厂',8:'仓库',11:'传媒文旅'};
+  for(const k of new Set([industry,8,7,3,11])){
+   const f=data.firms[city*12+k],line=industries[k];
+   if(f?.city!==city||f.sector!==k||!labels[k])continue;
+   const row=el(root,'div');
+   row.dataset.industry=String(k);
+   const state=f.sealed?'查封中':!f.open?'停业':f.hiring?'招聘中':'暂停招聘';
+   el(row,'strong',labels[k]+' · '+f.name);
+   el(row,'small',state+' · 已供货 '+f.orders+' 批 · '+line.product+'库存 '+f.stock);
+   if(f.freight)el(row,'small',industries[line.input].product+(f.freight.delayed?'运输延误':'在途'));
+   button(row,'查看企业',()=>{at(f);show(2)});
+   button(row,'前往'+line.place,()=>visit(city,k));
+  }
+ }
  function cityLifePanel(office,expanded){
   const summary=office.citySummary;
   const venue=office.cityVenues.find(v=>v.nearby);
@@ -776,6 +793,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   el(stats,'p','今日公共支出 '+summary.spent+' / '+summary.budget+' 元，其中司法办案 '+(summary.justice??0)+' 元。累计消费税 '+summary.taxes+' 元。');
   for(const q of summary.cases??[])el(stats,'small',q.kind+' · '+q.licence+' 号执照 · 欠租 '+q.amount+' 元 · '+(q.result||'待处理'));
   if(office.cityVenues.some(v=>v.market))shopMarket(section('contracts','商铺租售 · 经营权登记'),office.cityVenues);
+  localEmployers(section('industry',summary.area+' · 产业与招聘'),summary.industry);
   const travelLog=section('journeys','跨城往来 · 在城访客 '+summary.visitors+' 人');
   const net=summary.net<0?'净迁出 '+(-summary.net):'净迁入 '+summary.net;
   el(travelLog,'p','累计'+net+' 人，短期外出 '+summary.away+' 人。');
