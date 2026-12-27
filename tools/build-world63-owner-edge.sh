@@ -11,8 +11,10 @@ raw="$entry.raw"
 trap 'rm -f -- "$entry" "$raw"' EXIT HUP INT TERM
 # POSIX sh only reports the last exit status of a pipeline.
 python3 tools/build-city2d-worker.py --world63-owner-rollout >"$raw"
+test -s "$raw"
 grep -q -F 'export default world63OwnerEntry(files);' "$raw"
 sed "s|'./world63-owner-entry.mjs'|'./development/society/world63-owner-entry.mjs'|" "$raw" >"$entry"
+grep -q -F 'export default world63OwnerEntry(files);' "$entry"
 node tools/bundle-world63-worker.mjs "$entry" "$1"
 test -s "$1"
 node --check "$1"

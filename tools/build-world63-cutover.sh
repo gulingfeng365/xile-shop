@@ -10,7 +10,7 @@ raw="$source.raw"
 trap 'rm -f "$source" "$raw"' EXIT HUP INT TERM
 # A POSIX pipeline exits with sed's status even when Python fails. Keep
 # generator failure fatal so a zero-byte Worker cannot be called a build.
-python tools/build-city2d-worker.py --world63-owner-rollout >"$raw"
+python3 tools/build-city2d-worker.py --world63-owner-rollout >"$raw"
 test -s "$raw"
 sed "s|'./world63-owner-entry.mjs'|'./development/society/world63-owner-entry.mjs'|; s|export default world63OwnerEntry(files);|import {world63CutoverRouter} from './development/society/world63-cutover-router.mjs'; export default world63CutoverRouter(world63OwnerEntry(files));|" "$raw" >"$source"
 grep -q -F 'export default world63CutoverRouter(world63OwnerEntry(files));' "$source"
