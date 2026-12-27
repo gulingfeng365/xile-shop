@@ -257,7 +257,7 @@ export function legalAction(s,id,p,a,spot,peers,check,log,formal=false,clock=nul
   check(status!=='law',e.enabled?'对应条文已经变更，警方不予受理':'该行为没有生效条文，警方不予受理');
   check(status!=='in-custody'&&status!=='pending','当事人已有在办案件，本案尚未受理');
   check(status==='accepted','当事人记录不存在');
-  return '已受理，警员出勤';
+  return '游戏事件已受理；本回执不确认警员出勤或到场。';
  }
  check(a.op==='verbal'&&typeof a.target==='string','请选择明确的互动对象');
  const target=peers.find(q=>q.alias===a.target)||participantsNear(s,spot).find(q=>q.id===a.target);
