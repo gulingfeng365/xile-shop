@@ -233,6 +233,11 @@ async function run(browser,width,height,enabled){
    await tab('金融').click();await button(/^个人定期 100 元$/).click();await visible(section,'核对交易');
    await login(2);switched=true;
    await transact(/^确认个人定期 100 元$/,'save','finance',409);
+   await visible(section,'请重新确认当前角色');
+   assert.equal(await button(/^确认个人定期/).count(),0);
+   assert.equal(await section.locator('.creditSummary').count(),0);
+   await button(/^重新读取$/).click();await visible(section,'家庭收支');
+   assert.equal(await button(/^确认个人定期/).count(),0);
    assert.equal(deposit(1),start);assert.equal(deposit(2),start);
    console.log('PASS scoped membership, missing scope rejected and previous player’s pending deposit rejected')
   }

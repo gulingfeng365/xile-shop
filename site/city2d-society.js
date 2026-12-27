@@ -1845,7 +1845,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
    if(!res.ok){
     if(command&&!heartbeat&&res.status<500)pending=null;
-    if(command&&res.status===403)invalidateLinkedView();
+    if(command&&(res.status===403||res.status===409&&(command.type==='finance'||
+     command.scope&&result.error==='当前角色已变化，请重新核对')))invalidateLinkedView();
     throw Error(result.error||'连接失败')
    }
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
