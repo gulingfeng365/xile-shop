@@ -1573,7 +1573,11 @@ function interact(preferStall=false){
    const origin=officialRentalExit();
    const stationName=inMetro()?metro?.name:null;
    if(origin===null){tell('公寓出口暂时受阻，请稍后再试。');return}
-   const foot=origin??workplaceContinuity.exit(locationId,lastSafeStreet);
+   const marker=locationId.startsWith('road-')&&street[locationId];
+   const shopFoot=marker?wardShopFoot(world.at(marker[0],marker[1]),world.venues.get(locationId)):undefined;
+   // Only a proven replacement may override the ordinary exit. Leave
+   // unchanged doors with no such approach to their existing resolver.
+   const foot=origin??shopFoot??workplaceContinuity.exit(locationId,lastSafeStreet);
    if(foot===null){tell('门前暂时无法通行，请稍后再试。');return}
    officialHomeBuild=rentalEntryFoot=null;
    [x,y]=foot??street[locationId];locationId='street';world.syncFronts(companyList);
@@ -4293,15 +4297,17 @@ function resumeOrdinaryRetail(saved,known){
     lot.ruralSettlement||lot.residentialRegistrationPending||lot.officeCode||lot.firm!=null||
     lot.sector!=null||lot.branch!=null||lot.schoolIndex!=null||byDoor.has(id)||
     !Number.isSafeInteger(lot.levels)||!Number.isSafeInteger(floor)||floor<1||
-    floor>Math.min(lot.levels,2)||![u,v,x,y].every(Number.isFinite)||
+    floor>(wardShop(tile,lot)?2:Math.min(lot.levels,2))||![u,v,x,y].every(Number.isFinite)||
     !Array.isArray(door)||!lot.name||door[2]!==lot.name||door[3]!=='进入'+lot.name||
     street[id]!==door||blocker(id+':'+floor,x,y,world,true))return null;
- const [a,b]=door,dist=Math.hypot(a-u,b-v);
- if(!(dist<29)||!streetEntry(world,{tile,door,facing:lot.facing})||
+ const foot=wardShopFoot(tile,lot);
+ if(foot===null)return null;
+ const [a,b]=foot??door,dist=Math.hypot(door[0]-u,door[1]-v);
+ if(!(dist<29)||!streetEntry(world,{tile,door,facing:lot.facing},[a,b])||
     Object.entries(tile.stops).some(([k,p])=>k!==id&&Math.hypot(p[0]-u,p[1]-v)<=dist))return null;
  // Both the remembered step and the normal exit must be on the same
  // connected pedestrian approach. Never shift them to a nearby door.
- const steps=Math.max(1,Math.ceil(dist));
+ const steps=Math.max(1,Math.ceil(Math.hypot(a-u,b-v)));
  for(let j=0;j<=steps;j++){
   const px=u+(a-u)*j/steps,py=v+(b-v)*j/steps;
   if(world.at(px,py)!==tile||!walkable(px,py,0)||pedestrianRoadPlace(tile,px,py)==='road')return null;
@@ -4309,6 +4315,45 @@ function resumeOrdinaryRetail(saved,known){
  return lot;
 }
 
+// In generated wards the fourth shop has a one-storey exterior. Its
+// actual enterFloor lobby has stairs to the same staff room as other shops.
+// Keep this exception tied to the current block recipe, not to a shop name.
+function wardShop(tile,lot){
+ const ref=lot?.address,id=lot?.plotId,door=tile?.stops?.[id];
+ return world63OwnerPlay&&national&&!!ref?.area&&ref.area===tile?.place?.area&&
+  ref.slot===3&&tile.lots?.[ref.slot]===lot&&lot.id===tile.key*4+ref.slot&&
+  tile.x===ref.i*width&&tile.y===originY(ref.j)&&id==='road-'+lot.id&&
+  !tile.lake&&!tile.terminal&&!tile.network?.tunnel&&world.venues.get(id)===lot&&
+  lot.use==='retail'&&lot.levels===1&&lot.h===94&&!lot.site&&!lot.closed&&!lot.rebuilt&&
+  !lot.tower&&!lot.terminal&&!lot.ruralSettlement&&!lot.residentialRegistrationPending&&
+  !lot.officeCode&&lot.firm==null&&lot.sector==null&&lot.branch==null&&lot.schoolIndex==null&&
+  !byDoor.has(id)&&Array.isArray(door)&&street[id]===door&&!!lot.name&&
+  door[2]===lot.name&&door[3]==='进入'+lot.name;
+}
+// Some ward markers lie in a traffic lane. Use the ordinary pedestrian
+// grid inside that same interaction disk. Never restore a saved lane step.
+function wardShopFoot(tile,lot){
+ if(!wardShop(tile,lot))return;
+ const id=lot.plotId,door=tile.stops[id],[a,b]=door;
+ if(pedestrianRoadPlace(tile,a,b)!=='road')return;
+ if(world.at(a,b)!==tile||!walkable(a,b,0))return null;
+ const clear=(u,v)=>world.at(u,v)===tile&&walkable(u,v,0);
+ const point=rentalDoorAccess(tile,id,clear,(u,v)=>pedestrianRoadPlace(tile,u,v))?.point;
+ if(!point||!streetEntry(world,{tile,door,facing:lot.facing},point))return null;
+ const [u,v]=point,distance=Math.hypot(u-a,v-b);
+ if(!(distance<29)||Object.entries(tile.stops).some(([k,p])=>
+  k!==id&&Math.hypot(p[0]-u,p[1]-v)<=distance))return null;
+ const steps=Math.max(1,Math.ceil(distance));
+ for(let j=1;j<steps;j++)if(!clear(a+(u-a)*j/steps,b+(v-b)*j/steps))return null;
+ return point;
+}
+function wardShopDestination(name,u,v){
+ if(!world63OwnerPlay||!national)return;
+ const tile=world.at(u,v);
+ const lot=tile?.lots?.[3],door=tile?.stops?.[lot?.plotId];
+ if(!door||door[0]!==u||door[1]!==v||door[2]!==name)return;
+ return wardShopFoot(tile,lot);
+}
 function districtReturnLot(saved){
  const m=/^district-(0|[1-9]\d?)-(0|[1-9]|1[01])$/.exec(saved.locationId);
  if(!m||!national||!world63OwnerPlay||+m[1]>=63||!Number.isSafeInteger(saved.floor)||
@@ -7096,7 +7141,9 @@ function guideWalkingDestination(name,u,v,{allowBridge=true}={}){
   transitGuide.start({name:name+' · 经天桥',point},'步行',point,{retryObstructions:true});
   bridgeApproach.marker=waypoint;return;
  }
- if(!transitGuide?.start({name,point:{x:u,y:v,personalWalk:true}},'步行',{x:u,y:v},{retryObstructions:true}))
+ const shopFoot=wardShopDestination(name,u,v);
+ const target=shopFoot?{x:shopFoot[0],y:shopFoot[1],shopLanding:true}:{x:u,y:v};
+ if(!transitGuide?.start({name,point:{...target,personalWalk:true}},'步行',target,{retryObstructions:true}))
   tell('未能从当前地点开始步行，请重新选择入口。')
 }
 const autoNavKeepsMoving=()=>!!autoTrip||waypoint?.transit===true||!!silverRide;
@@ -7119,7 +7166,9 @@ const transitGuide=world63OwnerPlay?journeyGuide({
  atPlatform:(station,mode)=>{
   if(mode!=='步行')return arrivedAtTransitPlatform(station,mode);
   if(indoor())return false;
-  const point=station.point,exact=point.exactBusPoint||point.exactFootPoint;
+  // A narrow sidewalk needs an exact finish. Keep the ordinary walking
+  // planner for the whole approach, including lights, crossings and retries.
+  const point=station.point,exact=point.exactBusPoint||point.exactFootPoint||point.shopLanding;
   const distance=Math.hypot(x-point.x,y-point.y);
   // An idle pedestrian can already use this exact station entrance. Finish
   // the marker only, without stepping into a bumper or initiating a ride.
