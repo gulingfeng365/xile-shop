@@ -20,7 +20,7 @@
 ## 源内验证
 - 结构测试实际 PASS 1/1，7.47s；无个人源读取。
 - 纯 scope builder fixture 测试实际通过全量 compact parser，1189字节，拒绝缺先前资格、篡改 digest、伪重复 receipt、未冻结 pin、TTL>6h。
-- Native Workerd D1 代表性新波/真实 SQL 审批种子测试待最终回执：不可当作正式验收。完整源候选 runtime SHA256 77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173。
+- Native Workerd D1 packed runtime 实际 PASS1/1（227.699s，云机并发负载）：真实 SQL 592审批种子、3个代表性 wave（9,216 新合成资格回执，非正式人口）、旧合成回执32,256证明、两组最大并发、真实保留交易响应丢失后停止且不重派、旧批撤销停止、到期关闭、10个游戏域表无变化、生产写入0。仅代表性运行，不是600k完整生产运行；实际用户验收仍未完成。完整源候选 runtime SHA256 77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173。
  
 ## 正式下一步
 当前仅提案源实现，无正式数据写入、部署或正式批准。向 owner 申请指定 567744 新范围加现有已证明 32256，独立批准上述四域及限定 6h 执行；不需要 10DDL 再次迁移，不能自动授权活动、就业、居住、资产或权利。
