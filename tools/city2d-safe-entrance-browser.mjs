@@ -8,7 +8,8 @@ import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {sandbox,guest} from '../development/society/preview.mjs';
-import {create} from '../development/society/model.mjs';
+import {shiftMs} from '../site/city2d-jobs.js';
+import {advance,create} from '../development/society/model.mjs';
 import {newBlankPlayer} from '../development/society/player-shape.mjs';
 import {writeState} from '../development/society/storage.mjs';
 import {region,simulate} from '../site/city2d-region.js';
@@ -33,17 +34,27 @@ const origin='https://entrance.invalid',api='/api/world/world63/society';
 mkdirSync(out,{recursive:true,mode:0o700});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 async function run(kind){
- const [x,y]=kind==='hall'?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
- assert.ok(street(x,y));
+ const first=kind.endsWith('-first'),firm=kind==='firm-first';
+ const [x,y]=firm?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind==='hall'?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
  const env=sandbox(),a=await guest(env.db,100),{XILE_DB}=env;
- const s=create(3600000);
- s.people[a.id]={...newBlankPlayer(),cid:'isolated-entrance',generation:1};
+ const s=create(first?0:3600000);
+ if(first)advance(s,shiftMs);
+ s.people[a.id]=first?newBlankPlayer():{...newBlankPlayer(),cid:'isolated-entrance',generation:1};
  XILE_DB.batch([XILE_DB.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").bind(0),...writeState(XILE_DB,s,1)]);
  const clock={worldMs:s.now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:0};
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
  const request=(url,body,headers={})=>owner.fetch(new Request(url,{headers:{origin,'content-type':'application/json',
   'x-xile-map-mode':'national-63',...headers,cookie:'__Host-xile_session='+a.token},...(body?{method:'POST',body}:{})}),env);
- const scope=(await (await request(origin+api)).json()).visualReturnScope;
+ const response=await request(origin+api);
+ assert.equal(response.status,200);
+ const initial=await response.json(),scope=initial.visualReturnScope;
+ if(first){
+  assert.equal('cid' in initial.me,false);
+  assert.equal('generation' in initial.me,false);
+  assert.equal(initial.life.generation,1);
+ }
+ if(firm)map.syncFronts(initial.firms);
+ assert.ok(street(x,y));
  assert.match(scope,/^[a-f0-9]{64}$/);
  const key='xile.world63.visual-return.v1:'+scope;
  const mobile=kind!=='transfer',viewport=mobile?{width:390,height:844}:{width:1280,height:800};
@@ -75,12 +86,63 @@ async function run(kind){
  },{key,x,y});
  const ready=()=>page.locator('body:not([data-world63-map-loading]) #guide:enabled').waitFor({state:'attached',timeout:35000});
  const pose=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
- const result={kind,viewport,posted};
+ const result={kind,viewport,posted,...(first?{generation:1,cidAbsent:true}:{})};
  try{
   await page.goto(origin+'/open-world',{waitUntil:'commit'});
   await ready();
   assert.equal(new Set(loaded).size,3);
-  if(kind==='hall'){
+  if(firm||kind.startsWith('retail')){
+   const id=firm?'front-0-0':'road-966043045',name=firm?'陈安面包房':'麦香面包房',failed=kind==='retail-baseline',snapshots=[];
+   assert.equal(map.at(x,y).stops[id][2],name);
+   const action=page.locator('#action:enabled');
+   const waitForPose=async floor=>{
+    await page.waitForFunction(({key,id,floor})=>{
+     const game=document.querySelector('#game').dataset,saved=JSON.parse(localStorage.getItem(key));
+     return game.location===(floor?id:'street')&&(!floor||+game.floor===floor)&&
+      saved?.scene===(floor?'indoor':'street')&&(!floor||saved.floor===floor&&saved.locationId===id)&&
+      Math.hypot(game.x-saved.x,game.y-saved.y)<1;
+    },{key,id,floor});
+    return pose();
+   };
+   const walkTo=async k=>{
+    await click(page.locator('#places [data-place="'+k+'"]'));
+    await page.waitForFunction(k=>document.querySelector('#game').dataset.near===k&&!document.querySelector('#action').disabled,k);
+   };
+   const outside=async()=>{
+    const p=await waitForPose(0);
+    assert.ok(Math.hypot(p.x-x,p.y-y)<1);
+    assert.equal(await action.textContent(),'进入'+name);
+    return {scene:p.scene,x:p.x,y:p.y};
+   };
+   await outside();await click(action);await waitForPose(1);
+   await walkTo('stairs');
+   assert.equal(await action.textContent(),'上楼');
+   await click(action);await waitForPose(2);await walkTo('service');
+   await page.waitForTimeout(10000);
+   const held=await waitForPose(2);
+   assert.ok(Math.hypot(held.x-420,held.y-250)<8);
+   assert.ok(Math.hypot(held.streetX-x,held.streetY-y)<1);
+   await shot('upstairs');
+   for(let n=0;n<(failed?1:2);n++){
+    await page.reload({waitUntil:'commit'});await ready();
+    if(failed)snapshots.push(await outside());
+    else{
+     const p=await waitForPose(2);
+     assert.ok(Math.hypot(p.x-held.x,p.y-held.y)<1);
+     assert.ok(Math.hypot(p.streetX-x,p.streetY-y)<1);
+     assert.equal(await page.locator('#pin').textContent(),name+' · 2F');
+     snapshots.push({scene:p.scene,locationId:p.locationId,floor:p.floor,x:p.x,y:p.y});
+    }
+    await shot('reload-'+(n+1));
+   }
+   if(!failed){
+    await walkTo('exit');assert.equal(await action.textContent(),'回到1楼');
+    await click(action);await waitForPose(1);
+    await walkTo('exit');assert.equal(await action.textContent(),'走出'+name);
+    await click(action);await outside();await shot('exit');
+   }
+   Object.assign(result,{id,held:[held.x,held.y],snapshots,exit:!failed});
+  }else if(kind==='hall'){
    await click(page.locator('#action:enabled').filter({hasText:/进入铁路候车厅/}));
    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.locationId==='metro-241469164',key);
    const before=await pose();
