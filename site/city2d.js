@@ -38,7 +38,7 @@ import {twoWheelTypes,twoWheelProps,createTwoWheelRack,cycleCanMount,cycleAccess
 import {activeCounterTitle,activeDepotTitle,ownerVehiclePlate,registeredParkedLocations} from './city2d-depot-title.js?v=w63owner2-r149-pr71';
 import {chooseRegisteredDepotBay,freightApron,heavyFreightApronsAt,freightPickupCounter} from './city2d-depot-bays.js?v=w63owner2-r347-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-xl32fixture514-d3474dc3da63-waterHull-2e58066ea37c-vehicleWater-80952aa7dd34-heavyYard-d8a55aa1c993';
 import {lightModes,vehicleLights} from './city2d-vehicle-lights.js?v=w63owner2-r149-pr71';
-import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059';
+import {screenBearing,walkingSegmentBearing} from './city2d-waypoint.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {walkingOverlaySuspends,pocketFootRoute,pocketModalOpen,navigationFrameSlot,journeyGuide,markedDetour,frontageWalk,outwardFootSegment,nextFootSegment,findFootPath,roadsideWalkingPath,localMarkedCrossing,preferPedestrianPath,buildingDoorDetour,localFootObstacleDetour,streetMovementInput,footGait,createProgressFootQueue} from './city2d-journey-guide.js?v=w63owner2-r331-xl32bus507-7ebf1269b533-zebra-foot-4d0cf160bec8-progress-foot-r561-metro-80b261ec9a69';
 import {createPathBudget,UI_PATH_SLICE_MS} from './city2d-path-budget.js?v=w63owner2-r149-pr71';
 import {createGunshotPanic} from './city2d-traffic-panic.js?v=w63owner2-r149-pr71';
@@ -95,7 +95,7 @@ import {quay} from './city2d-quay.js?v=w63owner2-r149-pr71';
 import {errands} from './city2d-trades.js?v=w63owner2-r149-pr71';
 import {upright as stand,screenLift,coversPerson,groundPitch,createDrivingLook} from './city2d-projection.js?v=w63owner2-r149-pr71';
 import {sport} from './city2d-sport.js?v=w63owner2-r149-pr71';
-import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059';
+import {camera,rotate,streetBearing,wrap,streetscape,hitFace} from './city2d-orbit.js?v=w63owner2-r340-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215';
 import {pickup} from './city2d-escort.js?v=w63owner2-r149-pr71';
 import {streetResponse,streetScene} from './city2d-incident.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 import {avenues,rail,express,pavement,railClock} from './city2d-corridors.js?v=w63owner2-r149-pr71';
@@ -1156,7 +1156,7 @@ eyeToggle.onclick=async()=>{
  try{
   if(!realFullscreen())await worldViewport.requestFullscreen();
   if(!realFullscreen()||ticket!==eyeTicket)return;
-  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059');
+  const {perspectiveView}=await import('./city2d-perspective.js?v=w63owner2-r149-pr71-door533-314145bc5f-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8-orbitBitmap-390eb59bf059-serviceWall514-920b72a37215');
   if(ticket!==eyeTicket||!realFullscreen())return;
   // This changes only the camera. The official guide still owns its path.
   if(!world63OwnerPlay)stop();
