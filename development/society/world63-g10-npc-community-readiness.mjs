@@ -4,6 +4,7 @@ import {formalPopulationActivityAuthority} from './world63-pop-national-daily-ac
 import {blocker} from '../../site/city2d-geometry.js';
 import {pedestrianRoadPlace} from '../../site/city2d-streets.js';
 import {inCustody} from '../../site/city2d-law.js';
+import {intentReaderNames,intentRequestOK,npcIntentPreviewResult,planNpcIntentPreview} from './world63-g10-npc-intent-preview.mjs';
 
 export const npcCommunityReadinessAuthority=Symbol('g10 formal npc community read readiness');
 const maxPresenceAge=3500,maxMeetingDistance=155;
@@ -97,10 +98,10 @@ async function observe(db,env,s,q,activityScheduler){
  * Without an actual per-NPC, per-peer, per-action decision source, every path
  * intentionally reports canCreateOffer/canAnswerOffer/canConfirmOffer=false.
  */
-export function createNpcCommunityReadiness({activityScheduler,readScope}={}){
+export function createNpcCommunityReadiness({activityScheduler,readScope,intentOwners=null}={}){
  if(typeof activityScheduler?.readIndividualActivity!=='function'||typeof readScope!=='function')throw new TypeError('current activity and clock/topology owners required');
- return Object.freeze({
-  async inspect(env,{from,to}={},authority){
+ const issued=new WeakMap();
+ async function inspect(env,{from,to}={},authority){
    if(authority!==npcCommunityReadinessAuthority)return result('authority-required');
    if(!env?.XILE_DB?.prepare||!subjectOK(from)||!subjectOK(to)||
       from.cid===to.cid||(from.kind===to.kind&&keyOf(from)===keyOf(to))||
@@ -123,8 +124,37 @@ export function createNpcCommunityReadiness({activityScheduler,readScope}={}){
     if(!eq(await one(db,worldSQL),end,worldFields.slice(0,4)))return result('contact-scope-changed');
     // Specific intentions and consent never follow from a social/leisure
     // category, co-presence, prior greeting, job title or human's request.
-    return result('specific-npc-intent-owner-unavailable',true);
+    const diagnostic=result('specific-npc-intent-owner-unavailable',true);
+    issued.set(diagnostic,{a:aa,b:bb,q:end});
+    return diagnostic;
    }catch{return result('contact-source-unavailable')}
-  }
- });
+ }
+ // Default off. A dedicated, non-authorizing preview with exact trusted input
+ // only; unavailable owner functions give unknown, never a guessed decision.
+ async function preview(env,{from,to,operation,kind,offerId=null}={},authority){
+  const unknown=code=>npcIntentPreviewResult('unknown',code);
+  if(authority!==npcCommunityReadinessAuthority||!subjectOK(from)||from.kind!=='generated-npc'||!subjectOK(to)||
+     !intentRequestOK(operation,kind,offerId))return unknown('invalid-npc-preview-scope');
+  if(!intentOwners||!intentReaderNames.every(name=>typeof intentOwners[name]==='function'))return unknown('specific-owner-evidence-unavailable');
+  try{
+   const pair={from:structuredClone(from),to:structuredClone(to)};
+   const before=issued.get(await inspect(env,pair,authority));
+   if(!before)return unknown('current-contact-unverified');
+   if(before.a.activity?.activity!=='social'||before.b.activity&&before.b.activity.activity!=='social')return unknown('current-social-window-required');
+   const {q}=before,readContext=Object.freeze({...Object.fromEntries(worldFields.map(f=>[f,q[f]])),realMs:q.realMs,
+    actorCid:pair.from.cid,actorGeneration:pair.from.generation,peerCid:pair.to.cid,peerGeneration:pair.to.generation,
+    operation,kind,offerId});
+   const [relationship,need,availability,offer]=await Promise.all(intentReaderNames.map(name=>intentOwners[name](env,readContext)));
+   const after=issued.get(await inspect(env,pair,authority));
+   if(!after||!eq(before.q,after.q,worldFields)||after.q.realMs<q.realMs||
+      !eq(before.a.head,after.a.head,headFields)||!eq(before.b.head,after.b.head,headFields)||
+      !sameRoutine(before.a.activity,after.a.activity)||before.b.activity&&!sameRoutine(before.b.activity,after.b.activity))
+    return unknown('npc-preview-context-changed');
+   // Deliberately no verified=true, command/consumption proof, private identity
+   // or contact details in the public shape. Further authorization is needed.
+   return planNpcIntentPreview({...readContext,realMs:after.q.realMs,actorSocialUntil:after.a.activity.untilWorldMs},
+    {relationship,need,availability,offer});
+  }catch{return unknown('npc-preview-source-unavailable')}
+ }
+ return Object.freeze({inspect,preview});
 }

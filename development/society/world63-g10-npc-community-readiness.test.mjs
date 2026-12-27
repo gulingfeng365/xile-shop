@@ -78,8 +78,10 @@ async function fixture(t){
  for(const ordinal of [a,b])assert.equal((await scheduler.readIndividualActivity(env,{...p,receiptId,ordinal,worldMs:world},formalPopulationActivityAuthority)).activity,'social');
  let scope={epochId:p.epochId,epochAt,worldVersion:4,worldMs:world,realMs:real,topologyHash:top,paused:false,readyForActualActivities:true,map:{top:0,w:840,h:600,at(){return {key:'fixture-tile',lots:[],boxes:[],stops:{},x:0,y:0}}}};
  const read=(from,to,auth=npcCommunityReadinessAuthority,readScope=async()=>scope)=>createNpcCommunityReadiness({activityScheduler:scheduler,readScope}).inspect(env,{from,to},auth);
+ const preview=(input,intentOwners=null,auth=npcCommunityReadinessAuthority,readScope=async()=>scope)=>
+  createNpcCommunityReadiness({activityScheduler:scheduler,readScope,intentOwners}).preview(env,input,auth);
  const counts=()=>['world63_formal_motion_heads','world63_formal_motion_receipts','world63_formal_encounter_receipts','world63_pop_activity_tick_v1','society_receipts','society_entities'].map(table=>db.prepare('SELECT count(*) n FROM '+table).get().n);
- return {db,env,p,world,npc,human,a,b,c,far,real,counts,read,scope,getScope:()=>scope,setScope:q=>{scope=q},insert};
+ return {db,env,p,world,npc,human,a,b,c,far,real,counts,read,preview,scope,getScope:()=>scope,setScope:q=>{scope=q},insert};
 }
 const denyAll=r=>{assert.equal(r.npcDecisionVerified,false);assert.equal(r.canCreateOffer,false);assert.equal(r.canAnswerOffer,false);assert.equal(r.canConfirmOffer,false);assert.equal(r.writes,0)};
 test('committed social-time NPCs and actual anchors are contact only in all three directions',async t=>{
@@ -121,5 +123,63 @@ test('nonowner, caller decision hint or formal manifest revocation never opens r
  assert.equal((await f.read({...a,decision:{op:'accept',verified:true}},b)).code,'identities-unverified');
  f.insert('world63_c38_allocation_revocations',f.p.manifestId);
  const revoked=await f.read(a,b);assert.equal(revoked.contactVerified,false);denyAll(revoked);
+ assert.deepEqual(f.counts(),before);
+});
+
+// Explicitly synthetic OWNER-side future evidence. Current formal owners have
+// not been authorized/implemented to issue these proofs. Nothing here supplies
+// #1081's verified decision from the preview, and no formal case is written.
+function futureOwners(changes={}){
+ const proof=(source,c,values)=>({verified:true,source,...c,receiptId:'fixture-proof-'+source,revision:1,
+  observedRealMs:c.realMs,validUntilRealMs:c.realMs+5000,...values,...(changes[source]??{})});
+ return {
+  readRelationship:async(_e,c)=>proof('verified-current-relationship',c,{status:'known'}),
+  readNeed:async(_e,c)=>proof('verified-specific-community-need',c,{status:'active',nonCoercive:true,
+   needOwnerCid:c.operation==='offer'?c.actorCid:c.peerCid,needOwnerGeneration:c.operation==='offer'?c.actorGeneration:c.peerGeneration,
+   requiredWorldMs:120000,untilWorldMs:c.worldMs+600000}),
+  readAvailability:async(_e,c)=>proof('verified-npc-calendar',c,{status:'clear',freeUntilWorldMs:c.worldMs+300000}),
+  readOfferState:async(_e,c)=>proof('verified-community-request-state',c,c.operation==='offer'?{stage:'clear'}:
+   {stage:'pending',fromCid:c.peerCid,fromGeneration:c.peerGeneration,toCid:c.actorCid,toGeneration:c.actorGeneration,expiresRealMs:c.realMs+2000})
+ };
+}
+const advisory=r=>{assert.equal(r.ok,false);assert.equal(r.candidateOnly,true);assert.equal(r.decisionVerified,false);assert.equal(r.canCommit,false);assert.equal(r.formalOfferCreated,false);assert.equal(r.formalResponseRecorded,false);assert.equal(r.writes,0);assert.doesNotMatch(JSON.stringify(r),/fixture|position|receipt|ordinal|generation/i)};
+test('actual contact and committed social time plus all hypothetical specific owners can suggest a voluntary NPC offer or answer, never a human action',async t=>{
+ const f=await fixture(t),n=f.npc(f.a),p=f.human,other=f.npc(f.b),before=f.counts();
+ for(const peer of [p,other]){
+  const ask={from:n,to:peer,operation:'offer',kind:'accompany',offerId:null};
+  const missing=await f.preview(ask);assert.equal(missing.candidateDecision,'unknown');advisory(missing);
+  const plan=await f.preview(ask,futureOwners());assert.equal(plan.candidateDecision,'offer',JSON.stringify(plan));advisory(plan);
+  const reply={from:n,to:peer,operation:'answer',kind:'deescalate',offerId:'fixture-opaque-1'};
+  const yes=await f.preview(reply,futureOwners());assert.equal(yes.candidateDecision,'accept',JSON.stringify(yes));advisory(yes);
+ }
+ const noActor=await f.preview({from:p,to:n,operation:'answer',kind:'accompany',offerId:'fixture-opaque-1'},futureOwners());
+ assert.equal(noActor.candidateDecision,'unknown');advisory(noActor);assert.deepEqual(f.counts(),before);
+});
+test('known reluctance/busy calendar can suggest refusal; unknown or no concrete need never defaults to consent',async t=>{
+ const f=await fixture(t),n=f.npc(f.a),p=f.human,before=f.counts(),ask={from:n,to:p,operation:'answer',kind:'accompany',offerId:'fixture-opaque-1'};
+ for(const [source,patch] of [['verified-current-relationship',{status:'strained'}],['verified-current-relationship',{status:'blocked'}],['verified-npc-calendar',{status:'busy'}],['verified-npc-calendar',{freeUntilWorldMs:f.world+10}]]){
+  const r=await f.preview(ask,futureOwners({[source]:patch}));assert.equal(r.candidateDecision,'decline',JSON.stringify(r));advisory(r);
+ }
+ for(const [source,patch] of [['verified-current-relationship',{status:'unknown'}],['verified-current-relationship',{verified:false}],
+  ['verified-specific-community-need',{status:'closed'}],['verified-specific-community-need',{nonCoercive:false}],['verified-specific-community-need',{needOwnerCid:n.cid}],
+  ['verified-specific-community-need',{untilWorldMs:f.world+10}],['verified-npc-calendar',{status:'unknown'}],['verified-community-request-state',{stage:'active'}],
+  ['verified-community-request-state',{offerId:'fixture-different-1'}],['verified-community-request-state',{expiresRealMs:f.real}],
+  ['verified-current-relationship',{actorGeneration:2}],['verified-npc-calendar',{observedRealMs:f.real-5001}],['verified-specific-community-need',{validUntilRealMs:f.real}]]){
+  const r=await f.preview(ask,futureOwners({[source]:patch}));assert.equal(r.candidateDecision,'unknown',JSON.stringify(r));advisory(r);
+ }
+ const no=new Set(['strained','blocked']);
+ for(const status of no){const r=await f.preview({...ask,operation:'offer',offerId:null},futureOwners({'verified-current-relationship':{status}}));assert.equal(r.candidateDecision,'unknown');}
+ assert.deepEqual(f.counts(),before);
+});
+test('a model-only peer, replaced human, expired input or epoch race makes even fully supplied hypothetical intent unknown',async t=>{
+ const f=await fixture(t),n=f.npc(f.a),p=f.human,before=f.counts(),request={from:n,to:p,operation:'offer',kind:'deescalate',offerId:null};
+ const absent=await f.preview({...request,to:f.npc(f.c)},futureOwners());assert.equal(absent.candidateDecision,'unknown');advisory(absent);
+ const foreign=await f.preview(request,futureOwners(),Symbol('foreign'));assert.equal(foreign.candidateDecision,'unknown');advisory(foreign);
+ const owners=futureOwners(),read=owners.readRelationship;
+ owners.readRelationship=async(...args)=>{
+  f.db.prepare('UPDATE society_entities SET body=? WHERE entity_id=?').run(JSON.stringify({cid:'fixture-replaced',generation:2,health:100}),p.key);
+  return read(...args);
+ };
+ const race=await f.preview(request,owners);assert.equal(race.code,'npc-preview-context-changed');assert.equal(race.candidateDecision,'unknown');advisory(race);
  assert.deepEqual(f.counts(),before);
 });
