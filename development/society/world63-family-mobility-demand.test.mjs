@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import proof from './world63-c38-income-projection-proof.json' with {type:'json'};
 import {initialIncomeForScore,actualIncomeReadAuthority} from './world63-c38-income-distribution.mjs';
 import {readFileSync} from 'node:fs';
+import {fleetPlate} from '../../site/city2d-fleet.js';
 import {guest,sandbox} from './preview.mjs';
 import bank from '../../site/_worker.js';
 import {calibrateDemand,familyDemand,passenger,familyVehicleTarget,readVehicleLoanQuote} from './world63-family-mobility-demand.mjs';
@@ -11,7 +12,7 @@ const {offset,scenarioExpected}=calibrateDemand(proof);
 const member={age:30,licensed:true,lifeState:'active'};
 const input={offset,householdId:'test-family',members:[{...member,cid:'a'},{...member,cid:'b'}],
  area:'urban',transit:.5,spaces:2,initial:initialIncomeForScore(1,new Map([[1,5000]]),528,1.5,2),
- model:1,now:1000,owned:0,savings:80000};
+ model:1,now:1000,owned:0,savings:80000,monthlyEssentials:1000,monthlyParking:0,cashReserve:0};
 test('proof and six income bands, forecast only',()=>{
  assert.equal(Math.round(scenarioExpected),13240997);
  const counts=[0,0,0];
@@ -37,7 +38,13 @@ test('market choices use dealer quote and matching loan only',()=>{
  assert.equal(intent,'new');
  assert.equal(familyDemand({...q,savings:0}).intent,'save');
  assert.equal(familyDemand({...q,savings:10000,loan:{price,down:8000,monthly:1200}}).intent,'save');
- assert.equal(familyDemand({...q,listing:{model:1,condition:70,deliveries:0,purchased:0,insuredUntil:2000,invoice:{retail:59800}}}).intent,'used');
+ const listing={model:1,condition:70,deliveries:0,purchased:0,insuredUntil:2000,invoice:{retail:59800},
+  vehicleInstanceId:crypto.randomUUID(),listing:1,plate:fleetPlate(0,1),
+  vehicleParking:{status:'parked',kind:'depot',key:'depot:0:freight-apron'}};
+ assert.equal(familyDemand({...q,listing}).intent,'used');
+ for(const patch of [{vehicleInstanceId:null},{listing:null},{plate:null},{stolen:true},
+  {vehicleParking:undefined},{impounded:true},{loan:{}},{rentedUntil:1500}])
+  assert.equal(familyDemand({...q,listing:{...listing,...patch}}).intent,'new');
 });
 test('separate GUS household and Eurostat person denominators, no stock assumption',()=>{
  for(const [area,share,multi] of [['urban',.694,.289],['rural',.863,.595]]){
@@ -61,7 +68,12 @@ test('type and provenance checks, no default car from missing evidence',()=>{
   {area:null},{transit:-1},{spaces:null},{owned:null},{model:64}])assert.equal(familyDemand({...input,...q}),null);
 });
 test('do not treat missing funds, operating costs or essential spending as available savings',()=>{
- assert.equal(familyDemand({...input,savings:undefined}).intent,'budget-unknown');
+ for(const field of ['savings','cashReserve','monthlyEssentials','monthlyParking']){
+  const q={...input,[field]:undefined};
+  assert.equal(familyDemand(q).intent,'budget-unknown');
+  assert.equal(familyDemand({...q,householdId:'isolated-1'}).intent,null);
+  assert.equal(familyDemand(q).desired,familyDemand(input).desired);
+ }
  assert.equal(familyDemand({...input,cashReserve:50000}).intent,'save');
  assert.equal(familyDemand({...input,monthlyParking:7500}).intent,'save');
  const loan={price:familyDemand(input).price,down:2000,monthly:1000};
@@ -69,6 +81,18 @@ test('do not treat missing funds, operating costs or essential spending as avail
  assert.equal(familyDemand({...input,savings:3000,monthlyEssentials:5000,loan}).intent,'save');
  assert.equal(familyDemand({...input,householdId:'isolated-1'}).intent,'rent');
  assert.equal(familyDemand({...input,householdId:'isolated-1',spaces:0}).intent,null);
+});
+test('a second-car decision preserves existing running costs and never requires a sale',()=>{
+ const q={...input,owned:1};
+ for(let i=0;i<1000;i++){
+  q.householdId='second-'+i;
+  if(familyDemand(q).desired===2)break;
+ }
+ assert.equal(familyDemand(q).gap,1);
+ assert.equal(familyDemand(q).intent,'budget-unknown');
+ assert.equal(familyDemand({...q,monthlyFleetCost:7300}).intent,'save');
+ assert.equal(familyDemand({...q,monthlyFleetCost:400}).intent,'new');
+ assert.equal(familyDemand({...q,spaces:0}).intent,null);
 });
 test('same household moves; less parking, more transit or cost cannot increase desired count',()=>{
  for(let i=0;i<500;i++){
@@ -107,12 +131,14 @@ test('original bank GET quote only, native limits, no loan, no debit or invented
  const loan=await readVehicleLoanQuote(q);
  assert.deepEqual([loan.down,loan.principal,loan.peak,loan.totalDue],[savings,600,255,609]);
  assert.equal(familyDemand({...q,loan}).intent,'loan');
+ assert.equal(familyDemand({...q,savings:savings+100,cashReserve:100,loan}).intent,'save');
+ assert.equal(await readVehicleLoanQuote({...q,savings:savings+100,cashReserve:100}),null);
  assert.equal(familyDemand({...q,loan,monthlyEssentials:7200}).intent,'save');
  assert.equal(familyDemand({...q,loan:{...loan}}).intent,'save');
  assert.equal(familyDemand({...q,loan,now:1001}).intent,'save');
  assert.equal(await readVehicleLoanQuote({...q,savings:1}),null);
  assert.equal(await readVehicleLoanQuote({...q,weeks:16}),null);
- assert.equal(reads,1);
+ assert.equal(reads,2);
  assert.equal(db.prepare('SELECT count(*) n FROM bank_loans').get().n,0);
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(id).deposit,savings);
  assert.equal(db.prepare('SELECT balance FROM users WHERE id=?').get(id).balance,0);
