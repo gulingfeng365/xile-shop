@@ -1,6 +1,6 @@
 // Private dealer adapter. No public endpoint, automatic retirement, residual
 // value, player transfer, new identity generator or migration runner.
-import {readState,writeState} from './storage.mjs';
+import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {familyGarage,familyTrade,familyImpact,privatePassenger} from './world63-family-mobility.mjs';
 import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
 import {readVerifiedFormalObserver,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
@@ -119,7 +119,7 @@ export function createFamilyLifecycle({readTicket}={},authority){
   try{
    const family=await readFamily(db,q);
    check(family);
-   const {state,version,previous}=await readState(db);
+   const {state,version,write}=await familyFleetSnapshot(db,[q.uid]);
    check(version===q.worldVersion&&state.now===q.worldMs);
    const {p,c,m}=verifiedHolder(state,family,q);
    check(q.motion?.map===q.world&&same(q.motion,q,['epochId','epochAt','worldVersion','worldMs']));
@@ -177,7 +177,7 @@ export function createFamilyLifecycle({readTicket}={},authority){
     (ticket,actor,request,operation,vehicle_id,plate,world_version,world_ms,detail)
     VALUES(?,?,?,?,?,?,?,?,?)`).bind(q.ticket,q.uid,request,op,c.vehicleInstanceId,c.plate,
      version+1,state.now,JSON.stringify(detail));
-   await db.batch([receipt,archive,...writeState(db,state,version+1,previous)]);
+   await db.batch([receipt,archive,...write(q.uid)]);
    return {ok:true,replayed:false,version:version+1,delta};
   }catch(error){
    const result=await posted(db,q.uid,body);
