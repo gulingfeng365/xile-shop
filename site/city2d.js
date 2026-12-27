@@ -173,7 +173,7 @@ import {frontStamp,treeStamp,weatherLayer,reliefPost,streetMeeting,cityBackdrops
 import {region,simulate,services,width,height,column,row,originY} from './city2d-region.js?v=w63owner2-r149-pr71-xl32rail507-54fbdc7d3533-zebra-foot-4d0cf160bec8';
 
 const world63ReadOnly=document.body.hasAttribute('data-world63-auth-readonly');
-import {crosstown} from './city2d-crosstown.js?v=w63owner2-r345';
+import {lazyCrosstown} from './city2d-crosstown.js?v=w63owner2-r345-compact-route-v1';
 const world63OwnerPlay=document.body.hasAttribute('data-world63-owner-play');
 const ruralShardLoader=world63OwnerPlay&&national?createRuralDistrictShardLoader(ruralDistrictShards,{origin:location.origin,maxResident:8}):null;
 if(ruralShardLoader)configureRuralParcelShards(ruralShardLoader);
@@ -461,7 +461,7 @@ function rebuild(){
   for(const tile of world.tiles.values())if(tile.key)register(tile,true);
   expand(world,0,register,false,cross?.fringe,()=>locationId);if(coastPilotEnabled)coastService=createCoastFerry(world);world.syncWorks(society?.tradeSnapshot()?.works);world.syncSites(development);
   if(world63OwnerPlay){
-   const entry=installSilverMetro2Entrance(world,transportStops.get('银杏路'),(u,v)=>walkable(u,v,0));
+   const entry=installSilverMetro2Entrance(world,routeStop('银杏路'),(u,v)=>walkable(u,v,0));
    if(entry){
     street['metro-0']=entry;locNames['metro-0']='银杏路地铁站';
     guideLines['metro-0']='喜乐 2 号线，试运行至喜乐市政厅。';
@@ -1457,9 +1457,9 @@ function interact(preferStall=false){
   }
   if(k.startsWith('dispatch')&&world.at(x,y)?.busCourt){
    const original=oldBusBook.list.find(l=>l.legs.length>2&&busTerminals.has(l.hub)&&
-    transportStops.get(l.hub)?.i===column(x)&&transportStops.get(l.hub)?.j===row(y));
+    routeStop(l.hub)?.i===column(x)&&routeStop(l.hub)?.j===row(y));
    if(!original)return tell('本站暂时没有挂牌线路。');
-   const line=cityBuses.numbers.get(original.city+'|'+original.number);
+   const line=cityBusNumberEntry(original.city,original.number);
    if(line.id){
     clearInput();
     $('title').textContent=original.hub+'公交场站';
@@ -1475,7 +1475,7 @@ function interact(preferStall=false){
     }
     $('rides').replaceChildren(...buttons);modal.showModal();return
    }
-   const leg=line.legs[0],point=transitPlatformPoint(transportStops.get(line.hub),'公交');
+   const leg=line.legs[0],point=transitPlatformPoint(routeStop(line.hub),'公交');
    const departure=stationWaitText({route:leg.key,from:line.hub},society.trafficTime());
    clearInput();
    $('title').textContent=line.hub+'公交场站';
@@ -1865,7 +1865,7 @@ function openStreetInspection(v){
  if(world63OwnerPlay&&v.bus){
   const services=v.layover?[]:silverService.services();
   const choices=services.map(leg=>{
-   const station=transportStops.get(leg.from),point=transitPlatformPoint(station,'公交');
+   const station=routeStop(leg.from),point=transitPlatformPoint(station,'公交');
    return point&&walkable(point.x,point.y)&&{leg,station,point,range:Math.hypot(x-point.x,y-point.y)};
   }).filter(Boolean);
   const route=choices.filter(q=>q.leg.line.route===v.route||q.leg.line.name===v.line);
@@ -2927,7 +2927,7 @@ function draw(t){
    const waitingStops=[];
    for(const bus of buses){
     if(bus.stopped||!bus.nextStop)continue;
-    const station=transportStops.get(bus.nextStop);
+    const station=routeStop(bus.nextStop);
     if(!station||!blocks.some(tile=>column(tile.x)===station.i&&row(tile.y)===station.j))continue;
     const curb=transitPlatformPoint(station,'公交');
     if(curb&&Math.hypot(curb.x-bus.x,curb.y-bus.y)<520)waitingStops.push(curb);
@@ -4381,7 +4381,7 @@ function resumeStreetView(){
  if(!mapEntryPainted&&!readBoardedRide(sessionStorage,scope)&&stableStreetView(society.tradeSnapshot())){
   const packet=society.tradeSnapshot(),me=packet?.me;
   const arrival=confirmedPendingRailArrival(()=>sessionStorage,scope,me,transportLines);
-  const station=arrival&&transportStops.get(arrival.to);
+  const station=arrival&&routeStop(arrival.to);
   if(station&&ruralTerrain&&!ruralRegionReady(station.i*width+width/2,originY(station.j)+height/2)){ruralResumeWaiting=true;return false}
   const tile=station&&world.at(station.i*width,originY(station.j));
   const id=tile&&'metro-'+tile.key;
@@ -4477,7 +4477,7 @@ if(visualReturn){
    path.length&&hallWalkAllowed(pose)?nav:null);
   if(pose?.scene==='indoor'){
    const onGate=mapEntryPainted&&pose.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
-    autoTrip?.state==='metro-platform'&&!path.length&&arrivedAtTransitPlatform(transportStops.get(autoTrip.from),'地铁');
+    autoTrip?.state==='metro-platform'&&!path.length&&arrivedAtTransitPlatform(routeStop(autoTrip.from),'地铁');
    savePlatformWait(()=>sessionStorage,visualScope,pose,society?.tradeSnapshot()?.me,onGate?autoTrip:null);
   }
   const active=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
@@ -4485,7 +4485,7 @@ if(visualReturn){
   saveWalkIntent(()=>sessionStorage,visualScope,pose,active?waypoint:null,autoTrip,active&&running);
   const waiting=mapEntryPainted&&pose?.x===x&&pose.y===y&&visualScope===society?.visualReturnScope()&&
    !silverRide&&(busWait||['verify-wait','verify-approach','approach'].includes(autoTrip?.state))&&canPlanAtFeet();
-  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,waiting?busWait:null,waiting&&running,(a,b)=>sameRun(cityBuses,a,b));
+  saveBusQueue(()=>sessionStorage,visualScope,pose,waiting?autoTrip:null,waiting?busWait:null,waiting&&running,(a,b)=>sameRun(scopedCityBusBook([a,b]),a,b));
  };
  addEventListener('pagehide',checkpointTravel);
  addEventListener('beforeunload',checkpointTravel);
@@ -4514,7 +4514,7 @@ function offerMisplacedRailExit(pose,scope){
  const repair=button('修复站厅错位 · 返回'+arrival.to+'入口',()=>{
   repair.remove();
   if(document.hidden||receipt()?.id!==arrival.id)return;
-  const point=transitPlatformPoint(transportStops.get(arrival.to),arrival.mode);
+  const point=transitPlatformPoint(routeStop(arrival.to),arrival.mode);
   if(!point||!walkable(point.x,point.y,0))return;
   try{
    if(localStorage.getItem(key)===arrival.id)return;
@@ -4557,12 +4557,12 @@ function revealStreetView(){
    const wait=takePlatformWait(()=>sessionStorage,visualScope,pose,data?.me);
    if(wait&&!autoTrip&&!busWait&&!passage&&!coastRide&&pose.x===x&&pose.y===y&&visualScope===society.visualReturnScope()&&
       !society.sessionRejected()&&!inCustody(data.me.armory?.case)&&metro?.name===wait.from&&
-      arrivedAtTransitPlatform(transportStops.get(wait.from),'地铁')){
+      arrivedAtTransitPlatform(routeStop(wait.from),'地铁')){
     autoTrip=wait;
     tell('已恢复站台候车，正在核对开往'+wait.to+'的列车。');
    }
   }
-  const queued=takeBusQueue(()=>sessionStorage,visualScope,pose,(a,b)=>sameRun(cityBuses,a,b));
+  const queued=takeBusQueue(()=>sessionStorage,visualScope,pose,(a,b)=>sameRun(scopedCityBusBook([a,b]),a,b));
   if(queued&&!target&&pose.x===x&&pose.y===y&&stableStreetView(data)&&data?.me&&!data.me.railJourney&&
      !autoTrip&&!waypoint&&!busWait&&canPlanAtFeet()&&walkable(x,y,0)){
    autoTrip=queued;
@@ -7233,8 +7233,31 @@ if(world63OwnerPlay)for(const line of apricotLines)for(const stop of line.stops)
 const oldBusBook=cityBusBook([federalAvenueBus,campusFederalBus,xuelinBus,silverRightBus,
  ...(world63OwnerPlay?[apricotLines[5],civicFeeder,...apricotLines.filter(l=>l.number!==6)]:[apricotBus,civicFeeder,...apricotShortSpecs]),linkDistrict({runs:qingheSpecs}),...regionalOpening.filter(s=>s.key!==federalAvenueBus.key)]);
 
-const cross=world63OwnerPlay&&national?crosstown(oldBusBook,transportStops):null;
-const cityBuses=cross?.book??oldBusBook;
+const cross=world63OwnerPlay&&national?lazyCrosstown(oldBusBook,transportStops):null;
+function cityBusEntry(key){return cross?cross.entry(key):oldBusBook.byKey.get(key)}
+function cityBusNumberEntry(city,number){return cross?cross.number(city,number):oldBusBook.numbers.get(city+'|'+number)}
+function cityBusHub(name){return cross?cross.hub(name):oldBusBook.hubs.has(name)}
+function routeStop(name){return transportStops.has(name)?transportStops.get(name):cross?.station(name)}
+function scopedCityBusBook(legs){
+ const byKey=new Map(),seen=new Set();
+ for(const item of legs){
+  const key=typeof item==='string'?item:item?.line?.route;
+  const entry=cityBusEntry(key);
+  if(entry&&!seen.has(entry)){seen.add(entry);for(const leg of entry.legs)byKey.set(leg.key,entry)}
+ }
+ return {byKey}
+}
+function throughCityTrip(services,...args){return throughTrip(scopedCityBusBook(services),services,...args)}
+function cityBusDirectory(){
+ if(cross)return {cities:cross.cities,forCity:cross.forCity};
+ const groups=new Map();
+ for(const source of oldBusBook.list){
+  const city=source.stops[0].city;
+  if(!groups.has(city))groups.set(city,[]);
+  groups.get(city).push(source)
+ }
+ return {cities:[...groups.keys()],forCity:city=>groups.get(city)??[]}
+}
 let finderLine=null;
 function availableBusServices(){
  return cross?[...apricotLocal.services(world),...cross.services(x,y,finderLine)]:
@@ -7244,10 +7267,10 @@ function availableBusServices(){
 const busTerminals=new Set(["远洋船埠", "灯船工坊", "港西工坊", "白沙工坊", "海门渔市", "海门滨江", "松溪田园", "鹿鸣田园", "溪谷田园", "丰泽山居", "丰泽学苑", "白溪溪谷", "锦田水街", "锦田圩田", "稻香粮市", "鹤湾原野", "白麦田居", "鹭溪农庄", "白麦农庄", "鹭溪新镇", "滨晓滨园", "石堤湾区", "清浪湾区", "贝洲湾区", "观澜金街", "贝洲会展", "晴港云城", "蓝汀码头", "青屿湾航区", "东堤秋田", "青屿市柳汀旧坊", "青屿市鹭礁旧坊", "白礁市白沙旧坊", "白礁市紫港学苑", "白礁市白沙花园", "白礁市北花园", "白礁市新花园", "青岚市竹坞商街", "竹川市松垣商街", "竹川市林轩新区", "栖霞市苍竹旧坊", "栖霞市云窝花园", "栖霞市溪岚花园", "岚桥市溪门旧坊", "岚桥市溪门学苑", "岚桥市南垣学苑", "岚桥市岳桥新区", "岚桥市中花园", "晚晴市燕坡学苑", "云岭市鹤桥商街", "云岭市云梁花园", "云岭市松阶花园", "照峰市谷口新区", "照峰市云关新区", "照峰市石壁花园", "鹤关市雁关商街", "鹤关市嶂口商街", "石阶市山口学苑", "石阶市晨峰新区", "石阶市青谷新区", "石阶市新新区", "岑谷市木梯旧坊", "岑谷市新旧坊", "岑谷市中学苑", "镜湖市荷岸旧坊", "澄汀市曲岸学苑", "澄汀市浮桥商街", "澄汀市新商街", "荷城市新学苑", "荷城市长汀新区", "苇岸市中旧坊", "苇岸市棠湾学苑", "苇岸市新学苑", "苇岸市映柳新区", "苇岸市镜南新区", "苇岸市新新区", "青津市望麦学苑", "青津市望麦新区", "青津市新新区", "枫渡市暖洲学苑", "枫渡市新学苑", "枫渡市仓湾新区", "枫渡市青田花园", "禾阳市橘林学苑", "禾阳市中学苑", "禾阳市橘林商街", "禾阳市橘林花园", "禾阳市岚渠花园", "禾阳市新花园", "橘洲市中学苑", "橘洲市中商街", "橘洲市北新区", "北辰市雪杉学苑", "北辰市霜野新区", "北辰市辰门花园", "雪松市桦林旧坊", "雪松市白桦学苑", "雪松市新学苑", "雪松市新商街", "雪松市极昼花园", "灯原市远松商街", "灯原市暖崖商街", "灯原市雁田新区", "寒渡市新旧坊", "松野市菌谷商街", "林海市望木新区", "林海市新新区", "松塘市北栈旧坊", "青木市林关旧坊", "青木市新学苑", "青木市林关商街", "青木市新新区", "青木市林关花园", "林栈市野圃学苑", "林栈市木门学苑", "林栈市铁杉商街", "林栈市雪径新区", "林栈市中新区", "枫原市枫畔旧坊", "枫原市枫畔学苑", "枫原市枫畔花园", "秋原市晨梁学苑", "秋原市炉桥商街", "秋原市炉桥新区", "丹梁市红岸旧坊", "丹梁市纺桥学苑", "丹梁市新学苑", "丹梁市中商街", "丹梁市枫台花园", "禾梁市三梁旧坊", "禾梁市高原门学苑", "禾梁市云田新区", "禾梁市中新区", "禾梁市高原门花园", "禾梁市三梁花园", "远岬市白帆东新区", "雁湾市听岬学苑", "雁湾市晓崖花园", "白帆市灰崖花园", "星崖市新旧坊", "星崖市新花园", "晨港市东晓学苑", "晓港市港苑学苑", "晓港市汐桥学苑", "晓港市晨汐商街", "晓港市新商街", "晓港市港苑新区", "晓港市港苑花园", "渚城市海晨旧坊", "渚城市北汐旧坊", "渚城市临渚旧坊", "渚城市海晨学苑", "渚城市中学苑", "渚城市新学苑", "渚城市海晨新区", "渚城市中新区", "渚城市明港花园", "渚城市新花园", "港桥市迎潮新区", "港桥市迎潮花园", "港桥市新花园", "平汐市新旧坊", "平汐市连汐花园", "西陇市西门学苑", "西陇市沙丘新区", "西陇市丹坡新区", "玉沙市石庭旧坊", "玉沙市白垣学苑", "玉沙市白垣商街", "玉沙市鸣沙新区", "玉沙市白垣新区", "玉沙市石庭花园", "蓝汀工场", "晚晴市新新区", "北辰市雪杉花园", "临潮市新学苑", "港桥市新新区", "枫渡市新花园", "岚桥市溪门商街", "岚桥市南垣商街", "照峰市杉坡花园", "岑谷市新新区", "长堤市松埠旧坊", "灯原市新商街", "灯原市暖崖花园", "灯原市寒浦花园", "稻香田居", "晴港湾区", "晚晴市东晴学苑", "霁川市霁堤商街", "青木市林关学苑", "枫原市丹枫旧坊", "秋原市风田旧坊", "海门铁路", "望岭楼台", "运河作坊", "栖霞市雾台花园", "照峰市杉坡新区", "苇岸市中学苑", "雪松市桦林新区", "灯原市暖崖新区", "林海市清松商街", "港桥市中商街", "石原市古驿新区", "白礁市中花园", "鹤关市新学苑", "禾阳市梧棠花园", "长堤市枫溪旧坊", "清河学园", "潮生铁路", "溪谷湖畔", "鹿鸣山居", "茶岭山居", "溪谷山居", "鹿鸣温泉", "溪谷温泉", "竹泉温泉", "桂洲老城", "桂洲溪谷", "长堤市中学苑", "灯原市远松旧坊", "灯原市灯城旧坊", "西陇市青垣旧坊", "西陇市青垣商街", "杏花旧坊", "朱雀旧坊", "文庙旧坊", "玉泉旧坊", "南书旧坊", "东畴水街", "运河水街", "双湾作坊", "东畴作坊", "锦田作坊", "云帆花市", "望潮花市", "滨晓花市", "鹭浦戏院", "渔浦戏院", "青屿湾海港", "双潮海港", "南礁海港", "蓝汀海港", "鸥湾海港", "望帆盐场", "远滩盐场", "望帆榕荫", "盐浦榕荫", "远滩榕荫", "青屿市中旧坊", "青屿市回潮学苑", "青屿市八帆学苑", "青屿市柳汀学苑", "青屿市中学苑", "青岚市竹坞学苑", "青岚市霞畔学苑", "青岚市晴坡学苑", "青岚市晴坡商街", "竹川市林轩旧坊", "竹川市石涧旧坊", "竹川市木犀旧坊", "竹川市松垣学苑", "竹川市碧桥学苑", "晚晴市棠径旧坊", "晚晴市东晴旧坊", "晚晴市中旧坊", "晚晴市新旧坊", "晚晴市清涧学苑", "云岭市雪脊旧坊", "云岭市云梁旧坊", "云岭市青隘旧坊", "云岭市松阶旧坊", "云岭市高岚学苑", "鹤关市照峰台旧坊", "鹤关市烟谷旧坊", "鹤关市清岑学苑", "鹤关市雁关学苑", "鹤关市烟谷学苑", "镜湖市莲汀旧坊", "镜湖市莲汀学苑", "镜湖市荷岸学苑", "镜湖市白洲学苑", "澄汀市苇岬旧坊", "澄汀市新旧坊", "澄汀市浮桥学苑", "澄汀市湖西学苑", "澄汀市苇岬学苑", "荷城市韵泽旧坊", "荷城市青荷旧坊", "荷城市白荷旧坊", "荷城市新旧坊", "荷城市长汀学苑", "镜浦市石湾旧坊", "镜浦市枕湖旧坊", "镜浦市芷浦旧坊", "镜浦市中旧坊", "镜浦市新旧坊", "霁川市霁堤学苑", "霁川市青渡商街", "霁川市禾畔商街", "霁川市青渡新区", "青津市川堤旧坊", "青津市橘浦旧坊", "青津市高埠旧坊", "青津市新旧坊", "青津市川堤学苑", "长堤市溪口旧坊", "长堤市中旧坊", "长堤市锦堤学苑", "长堤市枫溪学苑", "长堤市溪口学苑", "橘洲市暖埠学苑", "橘洲市晚汀学苑", "橘洲市橘坡商街", "橘洲市暖埠商街", "橘洲市新商街", "寒渡市初霜旧坊", "寒渡市夜桥旧坊", "寒渡市天寒旧坊", "寒渡市松泉学苑", "松野市林栈北旧坊", "松野市菌谷旧坊", "松野市雪园旧坊", "松野市松烟学苑", "松野市杉影学苑", "林海市望木旧坊", "林海市青榆旧坊", "林海市杉岸学苑", "林海市清松学苑", "林海市林坪学苑", "松塘市林腹学苑", "松塘市栈桥学苑", "松塘市新学苑", "松塘市野溪商街", "松塘市栈桥商街", "盏河市青盏旧坊", "盏河市麦梁旧坊", "盏河市丹渠旧坊", "盏河市新旧坊", "盏河市枫塘学苑", "远岬市星礁学苑", "远岬市青澳学苑", "远岬市白帆东学苑", "远岬市星礁商街", "雁湾市横澳旧坊", "雁湾市白浪旧坊", "雁湾市听岬旧坊", "雁湾市新旧坊", "雁湾市乌礁学苑", "白帆市石帆旧坊", "白帆市灰崖旧坊", "白帆市石帆学苑", "白帆市雁浦学苑", "白帆市沙角学苑", "石澳市南岬旧坊", "石澳市中旧坊", "石澳市双澳学苑", "石澳市长浪学苑", "石澳市中学苑", "星崖市圆礁旧坊", "星崖市月湾旧坊", "星崖市中旧坊", "星崖市飞帆学苑", "星崖市北滩学苑", "晨港市东晓旧坊", "晨港市潮桥旧坊", "晨港市白晨旧坊", "晨港市白晨学苑", "临潮市沿潮旧坊", "临潮市桥港旧坊", "临潮市潮市旧坊", "临潮市青岸旧坊", "临潮市沿潮学苑", "平汐市轻舟旧坊", "平汐市北旧坊", "平汐市连汐学苑", "平汐市潮落学苑", "平汐市轻舟学苑", "陇城市云沙旧坊", "陇城市陇坡旧坊", "陇城市玉泉旧坊", "陇城市新旧坊", "陇城市石院学苑", "丹丘市长陇旧坊", "丹丘市中旧坊", "丹丘市陇川学苑", "丹丘市泉关学苑", "丹丘市西垣学苑", "石原市古驿学苑", "石原市中学苑", "石原市新学苑", "石原市枕沙商街", "石原市古驿商街"]);
 const metroReserves=new Set(['清河北苑','灯船船埠','鹿鸣湖畔','丰泽老城','荷城市韵泽旧坊','寒渡市夜桥旧坊']);
 function busNumber(line){
- return cityBuses.byKey.get(line.route)?.name??line.label??line.name
+ return cityBusEntry(line.route)?.name??line.label??line.name
 }
 function numberedService(leg){
- const entry=cityBuses.byKey.get(leg.line.route);
+ const entry=cityBusEntry(leg.line.route);
  if(!entry)return leg;
  const name=entry.name;
  return {...leg,line:{...leg.line,name,label:name}}
@@ -7256,7 +7279,7 @@ function numberedQuery(term){
  const m=/^(.*?)([1-9][0-9]*)路?$/u.exec(term);
  if(!m)return null;
  const city=m[1]?cityNames.indexOf(m[1]):nearestSeat(x,y);
- return cityBuses.numbers.get(city+'|'+m[2])
+ return cityBusNumberEntry(city,m[2])
 }
 
 regionalPending.push(...existingRegional.pending);
@@ -7352,7 +7375,7 @@ function federalServices(){
  return [...regionalBus.services(world).filter(q=>q.line.route===federalAvenueBus.key),...campusFederalValidation.services(world),...xuelinValidation.services(world)]
 }
 function operatingSurveyedCurbs(){
- return federalServices().map(q=>transportStops.get(q.from)).filter(q=>q?.busCurb)
+ return federalServices().map(q=>routeStop(q.from)).filter(q=>q?.busCurb)
 }
 function stationWaitText(leg,t){
  if(!Number.isFinite(t)||society?.boardingIssue())return '';
@@ -7390,7 +7413,7 @@ function drawBusSigns(c,view,zoom,markerLift=null){
   for(const {from,line} of silverService.services()){
    lines.set(line.route,busNumber(line));
    if(stops.has(from))continue;
-   const station=transportStops.get(from);
+   const station=routeStop(from);
    if(station&&(Math.abs(station.i-column(x))>12||Math.abs(station.j-row(y))>12))continue;
    const p=transitPlatformPoint(station,'公交');
    if(p)stops.set(from,{x:p.x,y:p.y});
@@ -7434,15 +7457,15 @@ function drawBusSigns(c,view,zoom,markerLift=null){
   c.fillStyle=station?'#134a41':'#ffdf7c';c.fillText(label,0,1,width-12);
   c.restore();
  };
- for(const bus of renderedBuses.values())plate(bus,cityBuses.byKey.get(bus.route)?.name.replace(' ','')??busSignText(bus,lines),false);
- for(const [name,p] of stops)plate(p,name+(busTerminals.has(name)?' · 公交场站':metroReserves.has(name)?' · 地铁预留':cityBuses.hubs.has(name)?' · 首末站':''),true);
+ for(const bus of renderedBuses.values())plate(bus,cityBusEntry(bus.route)?.name.replace(' ','')??busSignText(bus,lines),false);
+ for(const [name,p] of stops)plate(p,name+(busTerminals.has(name)?' · 公交场站':metroReserves.has(name)?' · 地铁预留':cityBusHub(name)?' · 首末站':''),true);
 }
 function manualBusChoices(){
  if(!world63OwnerPlay||!world||busWait||silverRide||coastRide||autoTrip||path.length||
     indoor()||car||cab||cycleRide||passage||bridgeRide||!society?.live()||paused())return [];
  const stopsHere=new Map(),choices=new Map();
  for(const leg of silverService.manual?.()??silverService.services()){
-  if(!stopsHere.has(leg.from))stopsHere.set(leg.from,arrivedAtTransitPlatform(transportStops.get(leg.from),'公交'));
+  if(!stopsHere.has(leg.from))stopsHere.set(leg.from,arrivedAtTransitPlatform(routeStop(leg.from),'公交'));
   if(stopsHere.get(leg.from)&&leg.from!==leg.to&&leg.line.route)
    choices.set(JSON.stringify([leg.from,leg.line.route,leg.throughTo??leg.to]),leg);
  }
@@ -7504,7 +7527,7 @@ function silverPlatformInteraction(k){
 }
 function silverPoints(){
  if(silverPlatforms)return silverPlatforms;
- const platforms=silverBusStops.map(n=>transitPlatformPoint(transportStops.get(n),'公交'));
+ const platforms=silverBusStops.map(n=>transitPlatformPoint(routeStop(n),'公交'));
  if(platforms.some(p=>!p))return null;
  return silverPlatforms=platforms.map(p=>({x:p.x,y:p.tile.y+280+(p.tile.dy||0)+(p.y<p.tile.y+280+(p.tile.dy||0)?-24:24),doorY:p.y}));
 }
@@ -7525,7 +7548,7 @@ function canEnterSilver(bus,queue=busWait){
  return (!document.hidden||!!autoTrip)&&!silverRide&&!!queue&&!!bus&&society?.live()===true&&!society.boardingIssue()&&
   !paused()&&!car&&!cab&&!cycleRide&&!passage&&!indoor()&&!inDetention()&&
   bus?.route===queue.route&&bus.atStop===queue.from&&bus.nextStop===queue.to&&
-  arrivedAtTransitPlatform(transportStops.get(queue.from),'公交')&&
+  arrivedAtTransitPlatform(routeStop(queue.from),'公交')&&
   visibleStreetBusBoarding(bus,rendered,x,y,{walkable,bodies:roadBodies});
 }
 function enterSilverBus(){
@@ -7650,7 +7673,7 @@ function updateSilverBus(confirmedPhase=null){
    if(silverRide.awaitingPoseUntil>performance.now()&&!bus&&silverService.localState(before)==='validating'){
     label('正在恢复沿途班次。');return
    }
-   const groundContinuation=continueCityBus(silverRide,phase,previousApricot.owns(silverRide.key)?cityBusBook(previousLines):cityBuses.byKey.has(silverRide.key)?cityBuses:oldBusBook,silverTraffic,
+   const groundContinuation=continueCityBus(silverRide,phase,previousApricot.owns(silverRide.key)?cityBusBook(previousLines):cityBusEntry(silverRide.key)?scopedCityBusBook([silverRide.key]):oldBusBook,silverTraffic,
     next=>cross?.owns(next.key)?cross.rideIdentity(world,next,crosstownRideClosures):null);
    if(before!==silverRide.key&&autoTrip?.state==='ride'){
     const i=autoTrip.legs.findIndex((l,n)=>n>autoTrip.index&&l.line.route===silverRide.key&&l.from===silverRide.from&&l.to===silverRide.to);
@@ -7695,7 +7718,7 @@ function updateSilverBus(confirmedPhase=null){
    label('正在核对到站位置。');return
   }
   if(alight){
-   const standing=world63OwnerPlay&&silverRide.key===apricotBus.key?apricotSixPlatform(silverRide.to):transitPlatformPoint(transportStops.get(silverRide.to),'公交');
+   const standing=world63OwnerPlay&&silverRide.key===apricotBus.key?apricotSixPlatform(silverRide.to):transitPlatformPoint(routeStop(silverRide.to),'公交');
    const p=boardedAlightPoint({ride:silverRide,proof:world63OwnerPlay&&[silverRightBus.key,apricotBus.key].includes(silverRide.key)?standing:proof,destinationCurb:standing,bus});
    if(!p||!walkable(p.x,p.y)){label('到站下车点暂不可用。');return}
    if(world63OwnerPlay&&occupiedLanding(roadBodies,p.x,p.y)){
@@ -7725,7 +7748,7 @@ function updateSilverBus(confirmedPhase=null){
   return;
  }
  const leg=busWait;
- if(!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交')){
+ if(!arrivedAtTransitPlatform(routeStop(leg.from),'公交')){
   if(autoTrip)cancelAutoTrip();
   busWait=null;busHud.hidden=true;return;
  }
@@ -7805,11 +7828,11 @@ const silverService={
  manual(){
   const choices=[];
   for(const raw of this.services()){
-   const leg=numberedService(raw),entry=cityBuses.byKey.get(raw.line.route);
-   const stop=transportStops.get(leg.from);
+   const leg=numberedService(raw),entry=cityBusEntry(raw.line.route);
+   const stop=routeStop(leg.from);
    if(stop?.crosstown&&(stop.i!==column(x)||stop.j!==row(y)))continue;
    choices.push(leg);
-   if(entry?.legs.length>2&&arrivedAtTransitPlatform(transportStops.get(leg.from),'公交')){
+   if(entry?.legs.length>2&&arrivedAtTransitPlatform(routeStop(leg.from),'公交')){
     const start=entry.legs.findIndex(p=>p.key===leg.line.route&&p.to===leg.to);
     const last=start<entry.legs.length/2?entry.legs.length/2:entry.legs.length;
     for(let i=start+1;i<last;i++){
@@ -7823,7 +7846,7 @@ const silverService={
   const original=matchingBusLine(leg);
   const line=original&&{...original,label:busNumber(original),name:busNumber(original),throughTo:leg.throughTo};
   if(line&&autoTrip?.legs?.[autoTrip.index]===leg){
-   const entry=cityBuses.byKey.get(line.route);
+   const entry=cityBusEntry(line.route);
    const pos=entry?.legs.findIndex(l=>l.key===line.route&&l.from===leg.from&&l.to===leg.to);
    if(pos>=0)for(let i=1;pos+i<entry.legs.length&&pos+i!==entry.legs.length/2;i++){
     const p=autoTrip.legs[autoTrip.index+i],q=entry.legs[pos+i];
@@ -7831,7 +7854,7 @@ const silverService={
     line.throughTo=p.to
    }
   }
-  if(!line||silverRide||!arrivedAtTransitPlatform(transportStops.get(leg.from),'公交'))return false;
+  if(!line||silverRide||!arrivedAtTransitPlatform(routeStop(leg.from),'公交'))return false;
   busWait={from:leg.from,to:leg.to,line,route:line.route,planned:leg};busLastWalk.hidden=true;busHud.hidden=false;updateSilverBus();return true;
  }
 };
@@ -7889,7 +7912,7 @@ function startAutoWalk(point,exactBusPoint=false){
 // The station's 29-unit interaction area can extend into the lane or
 // beyond the door. Finish the exact walk before entering the automatic
 // queue, including after a reload. Manual boarding still uses the live gate.
-function needsCurbApproach(leg,curb=transitPlatformPoint(transportStops.get(leg.from),'公交')){
+function needsCurbApproach(leg,curb=transitPlatformPoint(routeStop(leg.from),'公交')){
  const route=leg.line.route;
  if(cross?.owns(route)||apricotLocal.owns?.(route)){
   return !curb||Math.hypot(x-curb.x,y-curb.y)>=.15||
@@ -7977,7 +8000,7 @@ function remoteBusApproach(trip){
  if(!service||service==='validating'){
   remoteApproachNote(trip,'service',trip.approachSearch,service==='validating'?'validating':'missing');return service
  }
- const p=transitPlatformPoint(transportStops.get(leg.from),'公交');
+ const p=transitPlatformPoint(routeStop(leg.from),'公交');
  if(!p||Math.hypot(x-p.x,y-p.y)<=1700&&verified)return null;
  const rev=world.busGroundRevision?.()??0;
  const job=trip.approachSearch;
@@ -8133,7 +8156,7 @@ function updateAutoTrip(){
    // Keep just the approved stop names. Never trust a saved footpath,
    // stop coordinate or vehicle pose after reloading the street.
    const point=verifyBusConnector(leg,{x,y},trip.destination,{
-    floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交'),
+    floorPoint:n=>transitPlatformPoint(routeStop(n),'公交'),
     serves:silverService.serves,walk:walkingStationDistance,maxTransfer:4000,
     verifiedLongWalking:newLongWalkingBudget()
    });
@@ -8163,7 +8186,7 @@ function updateAutoTrip(){
    busHud.hidden=false;busCaption.textContent='已下车，正在核对换乘站台和实车线路。';return
   }
   const continuation=verifyBusContinuation(autoTrip,{x,y},{
-   currentScope,floorPoint:n=>transitPlatformPoint(transportStops.get(n),'公交')??metroStreetGate(n),walk:walkingStationDistance,
+   currentScope,floorPoint:n=>transitPlatformPoint(routeStop(n),'公交')??metroStreetGate(n),walk:walkingStationDistance,
    serves:leg=>silverService.serves(leg)||leg?.line?.mode==='地铁',maxTransfer:Infinity,
    verifiedLongWalking:!next||autoTrip.longEgress||autoTrip.partial?newLongWalkingBudget():null
   });
@@ -8184,7 +8207,7 @@ function updateAutoTrip(){
   return
  }
  if(autoTrip.state==='approach'){
-  const station=transportStops.get(autoTrip.leg.from);
+  const station=routeStop(autoTrip.leg.from);
   const curb=transitPlatformPoint(station,'公交');
   if(blockedFootApproach||autoTrip.curbSurvey)resurveyBlockedApproach(autoTrip,curb);
   if(curb&&!needsCurbApproach(autoTrip.leg,curb)&&Math.hypot(x-curb.x,y-curb.y)<29&&arrivedAtTransitPlatform(station,'公交')&&silverService.wait(autoTrip.leg)){
@@ -8239,12 +8262,12 @@ const tripPlanner=currentTripPlanner(()=>canPlanAtFeet()?[x,y]:null,(from,destin
  services:[...new Map([...silverService.services(),...metroPlanningServices(modes),...(cross?[]:[...(regionalBus.planningServices?.(world,modes?.has('公交')?
   {from,to:destination,accessUnits:Math.max(regionalPlanningAccess,Math.hypot(destination.x-from.x,destination.y-from.y))}:undefined)??[]),
   ...campusFederalValidation.planningServices(world,modes?.has('公交')?{from,to:destination,accessUnits:Math.max(regionalPlanningAccess,Math.hypot(destination.x-from.x,destination.y-from.y))}:undefined)])].map(l=>[JSON.stringify([l.from,l.to,l.line.route]),l])).values()],
- floorPoint:(n,mode)=>mode==='地铁'?metroStreetGate(n):transitPlatformPoint(transportStops.get(n),'公交'),
+ floorPoint:(n,mode)=>mode==='地铁'?metroStreetGate(n):transitPlatformPoint(routeStop(n),'公交'),
  verifiedWalking:walkingStationDistance,verifiedLongWalking:newLongWalkingBudget(),verifiedLongAccess:true,maxBoardings:6,stopWalkLimit:campusFederalWalkLimit,pathBudget:uiPathBudget,maxWalks:uiPathBudget?36:480
 }));
 function metroStreetGate(name){
  if(!metro2Stops.includes(name))return null;
- const g=transitPlatformPoint(transportStops.get(name),'地铁');
+ const g=transitPlatformPoint(routeStop(name),'地铁');
  return g&&walkable(g.x,g.y,0)?g:null;
 }
 function metroIndoorWalk(point){
@@ -8274,7 +8297,7 @@ function updateAutomaticMetro(trip){
   tell('已进 '+trip.from+' 站，正步行到站台。');return;
  }
  if(trip.state==='metro-platform'){
-  const ready=arrivedAtTransitPlatform(transportStops.get(trip.from),'地铁');
+  const ready=arrivedAtTransitPlatform(routeStop(trip.from),'地铁');
   if(!ready||path.length||metro2Busy||performance.now()<(trip.nextAttempt??0))return;
   const phase=society?.trafficTime(),unit=metro2SampleAtMotion(phase);
   if(!unit?.docked||unit.from!==trip.from||unit.to!==trip.to||unit.doors<.8||society.boardingIssue())return;
@@ -8300,7 +8323,7 @@ function updateAutomaticMetro(trip){
   if(!canPlanAtFeet()||ticket?.metro2History?.id!==trip.service||ticket.metro2History.to!==trip.to)return;
   const upcoming=trip.legs?.[trip.index];
   if(upcoming?.line?.mode==='公交'){
-   const platform=transitPlatformPoint(transportStops.get(upcoming.from),'公交');
+   const platform=transitPlatformPoint(routeStop(upcoming.from),'公交');
    // A tab reloaded on the train may still be surveying the curb.
    if(!platform&&silverService.localState()==='validating')return;
    if(!platform||!startAutoWalk({name:upcoming.from,...platform},true)){cancelAutoTrip();tell('已出站，但未能开始前往下一班公交。');return}
@@ -8330,8 +8353,8 @@ function sampleAutomaticTrip(destination,modes){
    longWalk:onlyMetro?newLongWalkingBudget():null});
   if(localMetro&&(onlyMetro||localMetro.score<29))return {from,plan:localMetro};
  }
- const through=cross&&modes?.has('公交')&&canPlanAtFeet()&&throughTrip(cityBuses,silverService.services(),{x,y},destination,
-  name=>transportStops.get(name),s=>transitPlatformPoint(s,'公交'),walkingStationDistance);
+ const through=cross&&modes?.has('公交')&&canPlanAtFeet()&&throughCityTrip(silverService.services(),{x,y},destination,
+  name=>routeStop(name),s=>transitPlatformPoint(s,'公交'),walkingStationDistance);
  const base=through?{from:{x,y},plan:through}:tripPlanner.sample(destination,modes);
  const rail=localMetro??metro2AutoJourney({from:base.from,to:destination,modes,gate:metroStreetGate,
   walk:walkingStationDistance,longWalk:newLongWalkingBudget()});
@@ -8457,7 +8480,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
  const openedSerial=tripApprovalSerial;
  let stablePreview=null;
  let pendingSlices=0,survey=null,surveyResult=null,surveyDone=false;
- const platform=n=>transitPlatformPoint(transportStops.get(n),'公交');
+ const platform=n=>transitPlatformPoint(routeStop(n),'公交');
  const samePoint=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y;
  const reusable=()=>{
   if(!surveyResult||surveyResult.rev!==world.busGroundRevision?.()||!canPlanAtFeet()||!samePoint(surveyResult.from,{x,y})||!surveyResult.scope||
@@ -8555,7 +8578,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
    ?'室外步行共约 '+Math.round(kilometres(plan.walkingDistance)*1000)+' 米。':'';
   const lastWalk=plan.longEgress?'（已核对步行路径，约 '+Math.round(kilometres(plan.lastWalkDistance)*1000)+' 米）':'';
   if(plan.legs?.length>1){
-   const steps=rideGroups(cityBuses,plan.legs).map(l=>l.line.mode==='地铁'?'步行到 '+l.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车 → 从 A 口走出':'步行到 '+l.from+' → 等实车停稳开门，乘 '+(typeof busNumber==='function'?busNumber(l.line):l.line.label)+' → 在 '+l.to+' 下车');
+   const steps=rideGroups(scopedCityBusBook(plan.legs),plan.legs).map(l=>l.line.mode==='地铁'?'步行到 '+l.from+' → 进站并步行到站台 → 等实车停稳开门，乘 '+l.line.label+' → 在 '+l.to+' 下车 → 从 A 口走出':'步行到 '+l.from+' → 等实车停稳开门，乘 '+(typeof busNumber==='function'?busNumber(l.line):l.line.label)+' → 在 '+l.to+' 下车');
    const ending=partial?'。这是目前能到的最后一站，距 '+name+' 约 '+Math.max(1,Math.round(kilometres(plan.remaining)*1000))+' 米（直线），下车后会核对剩余步行路线；没有确认可走的路就留在站边。':' → 步行到 '+name+lastWalk+(steps.length>1?'。已核对换乘和末段步行。':'。全程同车，无需换乘。');
    tripSummary.textContent=(changed?'路线有变，已按当前位置重新规划。':'从当前位置出发。')+totalWalk+steps.join(' → ')+ending+' 本次这些班线不扣费。';
    return
@@ -8608,7 +8631,7 @@ function offerAutomaticTrip(name,px,py,allowedModes){
   }
   const scope=society.visualReturnScope();
   if(!scope||!society.live()||society.boardingIssue()){tell(society.boardingIssue()||'当前不能乘车。');return}
-  const station=transportStops.get(plan.from);
+  const station=routeStop(plan.from);
   const platform=transitPlatformPoint(station,'公交');
   if(!platform){tell('这个站没有可步行到达的候车点，请另选路线。');return}
   const legs=plan.legs??[{from:plan.from,to:plan.to,line:plan.line}];
@@ -8686,7 +8709,7 @@ const openTransit=transport({
  passengerClock,
  currentRailGate,
  streetBus:world63OwnerPlay?silverService:null,
- busPlatform:name=>transitPlatformPoint(transportStops.get(name),'公交'),
+ busPlatform:name=>transitPlatformPoint(routeStop(name),'公交'),
  busWalkingConnection:(from,to)=>canPlanAtFeet()?walkingStationDistance(from,to):null,
  findPlace:()=>$('trip').click(),
  navigateBusDestination:station=>{
@@ -8716,7 +8739,7 @@ const openTransit=transport({
   if(!point){tell('这个站没有可导航的上车点，请查看站内指引。');return}
   transitGuide?.start(station,mode,point,opts);
  },
- tramPlatform:name=>transitPlatformPoint(transportStops.get(name),'有轨电车'),
+ tramPlatform:name=>transitPlatformPoint(routeStop(name),'有轨电车'),
  metro2:async action=>{
   if(action.op==='board'){
    // Reuse only a recent acknowledgement at these exact feet and floor.
@@ -8812,7 +8835,7 @@ const openTransit=transport({
     const tile=world.at(i*width,originY(j));
     setWaypoint(null);trail=[];throttle=0;
     if(world63OwnerPlay&&mode==='有轨电车'){
-     const platform=transitPlatformPoint(transportStops.get(name),mode);
+     const platform=transitPlatformPoint(routeStop(name),mode);
      if(!platform){destinations();refresh();tell('电车到站点暂不可用，已返回原上车站台。');return}
      x=platform.x;y=platform.y;
     }else [x,y]=street[tile.key?'stop'+tile.key:'bus'];
@@ -9405,7 +9428,7 @@ function destinationEntries(){
    aliases:['晓港渡轮','晓港码头'],point:()=>coastScope()&&society?.live()===true?[s.x,s.landY]:null});
  }
  for(const id of new Set(operating.flatMap(s=>[s.from,s.to]))){
-  const q=transportStops.get(id),p=q&&transitPlatformPoint(q,'公交');
+  const q=routeStop(id),p=q&&transitPlatformPoint(q,'公交');
   if(!p)continue;
   const city=Number.isInteger(q.city)?q.city:nearestSeat(p.x,p.y);
   const identity=busFinderIdentity(id,cityNames[city],operating);
@@ -9530,25 +9553,20 @@ function routeIndexPanel(){
  box.append(summary,make('p','按交通方式和完整站序归并，保留线路别名。缺少辖区的站点按最近城市归类。仅供查图，反向查看不代表有返程班次。乘车请在找地点中核对运营状态。'),region,mode,order,search,info,list,prev,next);
  return box
 }
-function regionalDirectory(specs,choose){
+function regionalDirectory(provider,choose){
  const box=document.createElement('details'),title=document.createElement('summary');
  title.textContent='区域公交站网';
  const city=document.createElement('select'),rows=document.createElement('div'),info=document.createElement('p');
  city.setAttribute('aria-label','公交所在城市');rows.className='destinationMatches';
  info.setAttribute('aria-live','polite');
- const groups=new Map();
- for(const s of specs){
-  const id=s.stops[0].city;
-  if(!groups.has(id))groups.set(id,[]);
-  groups.get(id).push(s);
- }
- for(const id of [...groups.keys()].sort((a,b)=>a-b)){
+ const cities=provider.cities;
+ for(const id of cities.slice().sort((a,b)=>a-b)){
   const opt=document.createElement('option');opt.value=String(id);opt.textContent=cityNames[id];city.append(opt);
  }
  let page=0;
  const prev=button('上一页',()=>render(page-1)),next=button('下一页',()=>render(page+1));
  function render(n){
-  const lines=groups.get(Number(city.value))??[],pages=Math.max(1,Math.ceil(lines.length/6));
+  const lines=provider.forCity(Number(city.value)),pages=Math.max(1,Math.ceil(lines.length/6));
   page=Math.max(0,Math.min(n,pages-1));
   info.textContent=lines.length+' 条线路 · 第 '+(page+1)+' / '+pages+' 页 · 选线路核对沿途站牌及运营状态';
   prev.disabled=!page;next.disabled=page+1>=pages;
@@ -9561,7 +9579,7 @@ function regionalDirectory(specs,choose){
  box.append(title,city,info,rows,prev,next);
  return {box,reset(id){
   box.open=false;page=0;
-  city.value=String(groups.has(id)?id:groups.keys().next().value);
+  city.value=String(cities.includes(id)?id:cities[0]);
  }};
 }
 function installDestinationSearch(){
@@ -9696,7 +9714,7 @@ function installDestinationSearch(){
   };
   setTimeout(pump,32);
  }
- const directory=regionalDirectory(cityBuses.list,name=>{
+ const directory=regionalDirectory(cityBusDirectory(),name=>{
   input.value=name;update();input.focus();
  });
  group.after(directory.box,routeIndexPanel());
@@ -9850,7 +9868,7 @@ function fillNearbyDestinationShortcuts(shortcuts,ticket,lookupOnly,localCell,wo
  // Add only confirmed operating bus stops; the generic corner marker is
  // not proof that a bus can actually be boarded there.
  for(const id of new Set(silverService.services().flatMap(s=>[s.from,s.to]))){
-  const station=transportStops.get(id);
+  const station=routeStop(id);
   if(!station||station.crosstown||!localCell||Math.abs(station.i-localCell.i)>1||Math.abs(station.j-localCell.j)>1)continue;
   const point=()=>{const p=transitPlatformPoint(station,'公交');return p?[p.x,p.y]:null};
   const near=point();if(near)closeEntries.push({key:'bus:'+id,name:id+'站牌',near,point,busSide:id});
