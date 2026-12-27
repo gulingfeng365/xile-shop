@@ -160,3 +160,65 @@ test('one full national year conserves patient flows through closures and reopen
     if (day%90 === 0 || day === 365) verifyState(s);
   }
 });
+
+test('Retain each open campus, transfer before new admissions and count travel only within the same city and stage',async()=>{
+ const {pixelsPerKm,streetTop}=await import('../site/city2d-grid.js');
+ const local=schools.filter(s=>s.stage===0&&s.city===0);
+ const [a,b,c]=local;
+ const center=f=>[(f.i*840+420)/pixelsPerKm,(streetTop(f.j)+220)/pixelsPerKm];
+ const input=[a,b].map((f,i)=>({...profile(districts[i],[0,80,0,0,0,0,0]),center:center(f)}));
+ const step=(day,cap,previous)=>stepServices({day,verifiedOnly:true,districts:input,
+   snapshots:local.map((f,k)=>snapshot(day,f.id,cap[k]))},previous);
+ const initial=step(1,[60,60,0]);
+ const row=(s,i)=>s.districts.find(r=>r.district===input[i].district).stages[0];
+ assert.deepEqual(row(initial,0).placements,[{id:a.id,distanceKm:0,students:60,retained:0,admitted:60,transferred:0}]);
+ assert.equal(row(initial,1).placements[0].id,b.id);
+ const saved=JSON.stringify(initial);
+ const closed=step(2,[0,60,70],initial);
+ assert.equal(JSON.stringify(initial),saved);
+ assert.equal(row(closed,1).retained,60);
+ assert.equal(row(closed,0).transferred,60);
+ assert.equal(row(closed,0).placements[0].id,c.id);
+ assert.equal(row(closed,0).admitted+row(closed,1).admitted,10);
+ assert.equal(closed.totals.verifiedSchoolCapacity,130);
+ const shrunk=step(3,[0,60,0],closed);
+ assert.equal(row(shrunk,1).retained,60);
+ assert.equal(row(shrunk,0).enrolled,0);
+ assert.equal(row(shrunk,0).queue.at(-1)[0],3);
+ const reopened=step(4,[100,60,0],shrunk);
+ assert.equal(reopened.totals.waitingSchool,0);
+ assert.equal(row(reopened,1).retained,60);
+ for(const state of [initial,closed,shrunk,reopened])verifyState(state);
+});
+
+test('Each completion has an age cohort, wait and real hospital, with stock capped at the supplied amount',()=>{
+ const a=stepServices({day:1,districts:small,verifiedOnly:true,snapshots:[snapshot(1,clinic,100,{stock:0})]});
+ const b=stepServices({day:2,districts:small,verifiedOnly:true,snapshots:[snapshot(2,clinic,50,{stock:6})]},a);
+ const f=b.facilities.find(f=>f.id===clinic);
+ assert.deepEqual([f.used,f.fromQueue,f.sameDay,f.stockUsed,f.stockRemaining,f.waitDays],[6,6,0,6,0,6]);
+ assert.equal(sum(b.districts,r=>sum(r.visits.byAge)),6);
+ for(const row of b.districts)assert.equal(row.visits.id,clinic);
+ const c=stepServices({day:3,districts:small,verifiedOnly:true,snapshots:[snapshot(3,clinic,2000,{stock:2000})]},b);
+ const g=c.facilities.find(f=>f.id===clinic);
+ assert.equal(g.fromQueue,b.totals.waitingMedical);
+ assert.equal(g.sameDay,c.totals.medicalDemand);
+ assert.equal(g.used+g.stockRemaining,2000);
+ for(const state of [a,b,c])verifyState(state);
+});
+
+test('One-day exercises can close an individual map venue without being counted as verified capacity',()=>{
+ const a=stepServices({day:1,districts:small,trial:{id:school,capacity:0}});
+ const b=stepServices({day:2,districts:small,trial:{id:clinic,capacity:120,stock:2}},a);
+ const look=(s,id)=>s.facilities.find(f=>f.id===id);
+ assert.equal(look(a,school).source,'trial');
+ assert.equal(look(a,school).used,0);
+ assert.equal(look(b,school).capacity,850);
+ assert.equal(look(b,clinic).capacity,2);
+ assert.equal(look(b,clinic).stockRemaining,0);
+ assert.equal(b.totals.verifiedSchoolCapacity+b.totals.verifiedMedicalCapacity,0);
+ for(const trial of [{id:clinic,capacity:6},{id:clinic,capacity:6,stock:-1},{id:school,capacity:1,verified:true},
+   {id:school,capacity:1,stock:1},{id:'unknown',capacity:0},{id:school,capacity:1.5}])
+   assert.throws(()=>stepServices({day:1,districts:small,trial}));
+ for(const extra of [{verifiedOnly:true},{snapshots:[snapshot(1,school,100)]},{scenario:'planned'}])
+   assert.throws(()=>stepServices({day:1,districts:small,trial:{id:school,capacity:500},...extra}));
+});

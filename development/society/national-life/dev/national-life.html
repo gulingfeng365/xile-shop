@@ -141,6 +141,10 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
 #batchReport{color:var(--aqua);font-weight:650}
 @media(max-width:680px){.tabs{gap:0;justify-content:space-between}.tabs button{font-size:13px;padding:10px 1px}.quote-controls label:first-child{flex-basis:100%}.head h2{line-height:1.45}}
 @media(max-width:355px){.tabs button{font-size:12px}.tabs{padding:0}.scope{padding:8px;gap:8px}.kpi strong{font-size:16px}}
+#serviceTrial{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+#serviceTrial label:first-child{flex-basis:235px}
+#trialReadout{border-left:3px solid var(--aqua);background:#e7f3ec;padding:12px;margin-top:14px}
+#serviceSchools details{margin-top:14px}
 </style></head>
 <body>
 <header>
@@ -171,7 +175,7 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
     <div class="head"><h3>开发推演口径</h3><div class="row"><button id="export">导出 63 城日报</button><button id="save">保存推演</button><button id="restore">载入推演</button><input id="file" type="file" accept=".json" hidden></div></div>
     <p>人口来自 C38 历史档案，2,500 万人按地区和年龄组统计。13,227,834 户按城乡及收入分组核算。切换城市只改变查看范围。游戏内的人口准入、资产、岗位与地图均保持原状。</p>
     <p>两个服务情景各自推进，互不累加。地图网点使用游戏中的地点，容量按学校 850 席、医院每日 60 人次估算。区级规划取各区学位与门诊指标。所有金额均为模拟联邦币。</p>
-    <p>推演文件只记录参数、天数及各市补建日期，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
+    <p>推演文件只记录参数、单日网点调整、天数及各市补建日期，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
   </footer>
  </div>
 </main>

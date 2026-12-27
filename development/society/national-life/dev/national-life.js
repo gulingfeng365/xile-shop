@@ -1,3 +1,5 @@
+import {mountServiceTrial} from './national-service-view.js';
+import {serviceTrial} from '../city2d-national-services.js';
 import {startNation,advanceNation,reportFor,defaultSettings,settingsFor} from '../city2d-national-life.js';
 import {unpackGzip} from '../city2d-national-streets.js';
 import {overview,market,services,fmt,pct,el} from './national-views.js';
@@ -37,6 +39,10 @@ function render(){
  for(const b of all('[data-network]'))b.setAttribute('aria-pressed',b.dataset.network===network);
  el('content').innerHTML=screens[tab](ctx);
  if(tab==='homes')mountHousing(ctx,reportError);
+ if(tab==='services'){
+   mountServiceTrial(ctx,trial=>advance([{days:1,values:settings,trial}]));
+   if(el('runTrial'))el('runTrial').disabled=state.day>=maxDays;
+ }
  if(tab==='property'){
    mountProperty(ctx);
    el('exportProperty').onclick=()=>csvFile(propertyRows(ctx),'片区行情-'+ctx.label);
@@ -57,9 +63,10 @@ function lock(value){
  for(const b of all('[data-days]'))b.disabled=value||(ctx.state?.day??0)+Number(b.dataset.days)>maxDays;
  el('content').inert=value;
 }
-function appendChange(changes,policy){
+function appendChange(changes,policy,trial){
+ if(trial){changes.push({days:1,values:{...policy},trial});return}
  const previous=changes.at(-1);
- if(previous&&Object.keys(levers).every(k=>previous.values[k]===policy[k]))previous.days++;
+ if(previous&&!previous.trial&&Object.keys(levers).every(k=>previous.values[k]===policy[k]))previous.days++;
  else changes.push({days:1,values:{...policy}});
 }
 async function advance(segments,reset=false,completion=null){
@@ -88,10 +95,12 @@ async function advance(segments,reset=false,completion=null){
    message('');
    for(const segment of segments){
      const policy=settingsFor(segment.values);
+     const trial=segment.trial===undefined?null:serviceTrial(segment.trial);
+     if(trial&&segment.days!==1)throw Error('单次网点推演只适用一天');
      for(let day=0;day<segment.days;day++){
-       state=applyBuild(advanceNation(state,policy));
+       state=applyBuild(advanceNation(state,policy,{trial}));
        recordDay(state,history);
-       appendChange(changes,policy);
+       appendChange(changes,policy,trial);
        if(performance.now()-last>60&&state.day<stop){
          el('clock').textContent=state.day+' / '+stop+' 天';
          await nextFrame();
@@ -122,13 +131,17 @@ async function restore(file){
  try{
    if(file.size>4000000)throw Error('进度文件过大');
    const p=JSON.parse(await file.text());
-   if(p.schema!==ctx.data.format||p.cutoff!==ctx.data.cutoffWorldMs||!Array.isArray(p.changes)||!p.changes.length)
+   if(![ctx.data.format,'xile-national-life-v3'].includes(p.schema)||p.cutoff!==ctx.data.cutoffWorldMs||!Array.isArray(p.changes)||!p.changes.length)
      throw Error('文件与当前全国数据版本不符');
    const segments=p.changes.map(s=>{
      if(!Number.isSafeInteger(s.days)||s.days<1||!s.values||Object.keys(s.values).length!==5)
        throw Error('进度参数不完整');
      const values=settingsFor(s.values);
      if(Object.values(values).some(value=>value>300||value%5!==0))throw Error('参数超出开发页可调范围');
+     if(s.trial!==undefined){
+       if(s.days!==1||p.schema!==ctx.data.format)throw Error('网点推演版本或时长不符');
+       return {days:1,values,trial:serviceTrial(s.trial)};
+     }
      return {days:s.days,values};
    });
    const days=segments.reduce((n,s)=>n+s.days,0);

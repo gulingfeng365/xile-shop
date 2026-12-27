@@ -1,5 +1,5 @@
 """Invoked only by tools/national-game-check.mjs against its ephemeral test DB."""
-import os, sys
+import json, os, sys
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -29,6 +29,7 @@ def check(browser):
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)[:240]))
+    page.on('console',lambda msg:print('lab',msg.text[:180],flush=True) if msg.type=='error' else None)
     r=page.goto(origin+'/lab#national-life')
     assert r.status==200, r.status
     t=page.locator('a[href="#national-life"]')
@@ -44,6 +45,50 @@ def check(browser):
     capture(page,'lab-housing')
     app.locator('[data-tab="property"]').click()
     expect(app.locator('#quotation')).to_contain_text('参考月租')
+    app.locator('[data-tab="services"]').click()
+    expect(app.locator('#serviceSchools')).to_contain_text('学生去向')
+    app.locator('#trialCapacity').fill('0')
+    app.locator('#runTrial').click()
+    expect(app.locator('#clock')).to_have_text('第 2 天')
+    expect(app.locator('#trialReadout')).to_contain_text('本日设定 0 个学位')
+    app.locator('#trialSite').select_option(index=9)
+    expect(app.locator('#trialStock')).to_be_visible()
+    app.locator('#trialCapacity').fill('50')
+    app.locator('#trialStock').fill('6')
+    app.locator('#runTrial').click()
+    expect(app.locator('#clock')).to_have_text('第 3 天')
+    expect(app.locator('#trialReadout')).to_contain_text('接诊 6 人，剩余 0 份')
+    before=app.locator('#servicePatients').inner_text()
+    assert '此前排队就诊' in before
+    app.locator('#serviceToday').scroll_into_view_if_needed()
+    capture(page,'lab-services')
+    for width in [390,320,1300]:
+        page.set_viewport_size({'width':width,'height':850})
+        assert app.locator('body').evaluate('e=>e.scrollWidth<=document.documentElement.clientWidth+1')
+    with page.expect_download() as download:
+        app.locator('#save').click()
+    saved=download.value.path().read_bytes()
+    trial=json.loads(saved)
+    assert trial['schema']=='xile-national-life-v4'
+    assert trial['changes'][-1]['trial']['stock']==6
+    app.locator('#next').click()
+    expect(app.locator('#clock')).to_have_text('第 4 天')
+    expect(app.locator('#trialReadout')).to_have_count(0)
+    trial['changes'][-1]['trial']['verified']=True
+    def restore(payload):
+        app.locator('#file').set_input_files({'name':'exercise.json','mimeType':'application/json','buffer':payload})
+    restore(json.dumps(trial).encode())
+    expect(app.locator('#message')).to_contain_text('无效的网点推演设置')
+    expect(app.locator('#clock')).to_have_text('第 4 天')
+    restore(saved)
+    expect(app.locator('#clock')).to_have_text('第 3 天')
+    expect(app.locator('#trialReadout')).to_contain_text('接诊 6 人')
+    assert app.locator('#servicePatients').inner_text()==before
+    legacy={**trial,'schema':'xile-national-life-v3','changes':trial['changes'][:1]}
+    restore(json.dumps(legacy).encode())
+    expect(app.locator('#clock')).to_have_text('第 1 天')
+    expect(app.locator('#trialReadout')).to_have_count(0)
+    print('Single campus closure, attendance, stock limit, rejection, v3 and v4 replay passed',flush=True)
     app.locator('#reset').click();app.locator('#empty').click()
     expect(app.locator('#completeBuild')).to_be_enabled()
     app.locator('#completeBuild').click()

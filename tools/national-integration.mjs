@@ -81,13 +81,38 @@ function verify(current,prev){
    assert.equal(sum(q.facilities,d=>d.kind==='school'?d.used:0),t.enrolled);
    assert.equal(sum(q.facilities,d=>d.kind==='medical'?d.used:0),t.treated);
    assert.equal(t.previousWaitingMedical,prev[net]?.totals.waitingMedical??0);
+   const facilities=new Map(q.facilities.map(f=>[f.id,f])),used=new Map();
    for(const d of q.districts){
+     assert.equal(sum(d.visits.byAge,n=>n),d.treated);
+     assert.equal(d.visits.sameDay+d.visits.fromQueue,d.treated);
+     if(net==='mapped'){
+       const hospital=facilities.get(d.visits.id);
+       assert.equal(hospital.kind,'medical');
+       assert.equal(hospital.city,d.city);
+       assert.ok(Number.isFinite(d.visits.distanceKm));
+       used.set(hospital.id,(used.get(hospital.id)??0)+d.treated);
+       for(const g of d.stages){
+         assert.equal(sum(g.placements,p=>p.students),g.enrolled);
+         assert.equal(g.retained+g.transferred+g.admitted,g.enrolled);
+         for(const p of g.placements){
+           const school=facilities.get(p.id);
+           assert.equal(school.city,d.city);
+           assert.equal(school.stage,g.stage);
+           assert.equal(p.retained+p.transferred+p.admitted,p.students);
+           assert.ok(Number.isFinite(p.distanceKm));
+           used.set(p.id,(used.get(p.id)??0)+p.students);
+         }
+       }
+     }
      assert.equal(d.previousWaitingMedical+d.medicalDemand,d.waitingMedical+d.treated);
      assert.equal(d.enrolled+d.waitingSchool,d.schoolDemand);
      assert.equal(d.waitingMedical,sum(d.pending,n=>n));
      assert.ok(d.pending.every((n,i)=>n>=0&&n<=d.counts[i]));
    }
-   for(const f of q.facilities)assert.ok(f.used>=0&&f.used<=f.capacity);
+   for(const f of q.facilities){
+     assert.ok(f.used>=0&&f.used<=f.capacity);
+     if(net==='mapped')assert.equal(f.used,used.get(f.id)??0);
+   }
    for(const city of data.cities){
      const r=reportFor(current,city.city,net);
      assert.equal(r.services.population,city.homes.summary.people);

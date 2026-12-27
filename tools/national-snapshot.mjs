@@ -97,7 +97,7 @@ const cityData=cities.map(({id,name},city)=>{
    assert.equal(d.clinicVisitsDay,(d.sharedClinics+d.facilities.clinic)*60);
    return {district,city,name:d.name,medianRent:d.medianRent,landValue:d.economy.landValue,population:d.population,age:historicalAge(history.all,p.all),
      urban:locality(p.urban,t.urban),rural:locality(p.rural,t.rural),
-     ...pick(d,['schoolSeats','clinicVisitsDay','sharedSchools','sharedClinics','serviceHub']),
+     ...pick(d,['center','schoolSeats','clinicVisitsDay','sharedSchools','sharedClinics','serviceHub']),
      facilities:pick(d.facilities,['clinic','hospital','school'])};
  });
  assert.equal(sum(rows,d=>d.population),r.population);
@@ -114,7 +114,7 @@ assert.equal(sum(rows,r=>r.rural.people),5710871);
 assert.equal(sum(Object.values(age),n=>n),summary.people);
 assert.equal(age.age6to11+age.age12to14+age.age15to17,3434040);
 assert.equal(age.age65plus,2761857);
-const snapshot={format:'xile-national-life-v3',cutoffWorldMs:archive.cutoffWorldMs,
+const snapshot={format:'xile-national-life-v4',cutoffWorldMs:archive.cutoffWorldMs,
   cities:cityData,age,summary,urban:summarizeHomes(homes.map(h=>h.urban)),
   rural:summarizeHomes(homes.map(h=>h.rural)),settlements:sum(homes,h=>h.rows.length),
   formal:false,writes:0};

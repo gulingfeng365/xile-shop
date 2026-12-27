@@ -17,7 +17,7 @@ export function settingsFor(input={}){
  return settings;
 }
 export function startNation(data,{built=true}={}){
- check(national && data.format==='xile-national-life-v3'&&data.cities.length===63,'需要 63 城数据');
+ check(national && ['xile-national-life-v3','xile-national-life-v4'].includes(data.format)&&data.cities.length===63,'需要 63 城数据');
  const districts=data.cities.flatMap(c=>c.districts);
  check(districts.length===296&&new Set(districts.map(d=>d.district)).size===296,'辖区');
  const markets=data.cities.map((c,i)=>{
@@ -60,7 +60,7 @@ export function advanceNation(previous,options={},venues={}){
  check(economy.firmCash-before.firmCash===economy.profit&&economy.profit===economy.spent-economy.operatingCosts,'企业收支');
  check(before.stock+economy.produced-economy.sold===economy.stock,'商品库存');
  const params={day,districts,capacityPct:settings.clinicPct,schoolPct:settings.schoolPct};
- const mapped=stepServices({...params,scenario:'mapped',snapshots:venues.snapshots,verifiedOnly:venues.verifiedOnly},previous.mapped);
+ const mapped=stepServices({...params,scenario:'mapped',snapshots:venues.snapshots,verifiedOnly:venues.verifiedOnly,trial:venues.trial},previous.mapped);
  const planned=stepServices({...params,scenario:'planned'},previous.planned);
  for(const service of [mapped,planned]){
    const t=service.totals;

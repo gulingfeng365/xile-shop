@@ -1,3 +1,4 @@
+import {cityServiceDetails} from './national-service-view.js';
 // The text and map coordinates rendered below come from bundled regional and
 // game catalogues. No personal data or imported text enters the markup.
 import {reportFor} from '../city2d-national-life.js';
@@ -133,6 +134,7 @@ export function services(ctx){
  });
  return cards([['6 至 17 岁',s.schoolDemand,'基础教育需求人数'],['在校推演',s.enrolled,'候学 '+fmt(s.waitingSchool)+' 人'],
    ['今日新增就医',s.medicalDemand,'昨日留队 '+fmt(s.previousWaitingMedical)+' 人'],['今日接诊',s.treated,'仍有 '+fmt(s.waitingMedical)+' 人候诊']])+
+ cityServiceDetails(ctx,rows,selected,{head,chip,table,numbers,sum,fmt,tags})+
  '<article>'+head('两种服务情景',chip(ctx.label))+
  table(['情景','学位','入学','候学','日接诊上限','新增就医','接诊','候诊','最长候诊天数'],networks)+
  '<p class="note">两种情景使用同一份人口数据，分别计算队列。地图网点在市内按学段和机构容量服务，区级规划按本区服务中心指标计算，切换只改变视图。</p></article>'+
@@ -147,7 +149,8 @@ export function services(ctx){
    const c=data.cities[r.city],d=c.districts.find(x=>x.district===r.district);
    return [linkCity(c),d.name,r.population,r.schoolDemand,r.waitingSchool,r.medicalDemand,r.treated,r.waitingMedical,r.oldestWaitDays];
  }))+'</article>'+
- '<article>'+head(network==='mapped'?'地图上的学校与医院':'分区服务指标',chip(network==='mapped'?'容量为估算值':'含共享网点'))+
- table(['城市','网点','类别','容量','已用','余量','位置编号'],selected.map(f=>[linkCity(data.cities[f.city]),f.name,
- f.kind==='school'?(tags[f.stage]??'学位'):'门诊',f.capacity,f.used,f.capacity-f.used,f.serviceHub??f.id]))+'</article>';
+ '<article>'+head(network==='mapped'?'地图上的学校与医院':'分区服务指标',chip(network==='mapped'?'分网点标注来源':'含共享网点'))+
+ table(['城市','网点','类别','容量来源','容量','已用','余量','位置编号'],selected.map(f=>[linkCity(data.cities[f.city]),f.name,
+ f.kind==='school'?(tags[f.stage]??'学位'):'门诊',
+ ({verified:'已核验',unverified:'未核验',trial:'单日推演',modeled:'模型估算',planned:'规划'})[f.source],f.capacity,f.used,f.capacity-f.used,f.serviceHub??f.id]))+'</article>';
 }

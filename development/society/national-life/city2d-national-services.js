@@ -1,5 +1,6 @@
 // Daily projection over complete district cohorts. Counts only, never identities,
 // official admissions, stock changes, academic records, payments or world time.
+import {placeStudents,placeVisits} from './service-placements.js';
 import {national} from '../../../site/city2d-grid.js';
 import {schools as mapSchools} from '../../../site/city2d-schools.js';
 import {address as mapAddress, cities} from '../../../site/city2d-jobs.js';
@@ -32,7 +33,24 @@ function split(n, weights) {
   return shares;
 }
 
-function venues(rows, {day, scenario, snapshots, verifiedOnly, capacityPct, schoolPct, schools, address}) {
+// An isolated one-day capacity exercise. Never accept a verified flag or
+// combine a user adjustment with an authoritative venue snapshot.
+export function serviceTrial(value) {
+  if (!value || typeof value!=='object' || typeof value.id!=='string' || !value.id ||
+      value.id.length>96 || Object.keys(value).some(k=>!['id','capacity','stock'].includes(k)))
+    throw Error('无效的网点推演设置');
+  check(value.capacity,'无效的网点容量');
+  const trial={id:value.id,capacity:value.capacity};
+  if (Object.hasOwn(value,'stock'))trial.stock=check(value.stock,'无效的门诊物资');
+  return trial;
+}
+
+function venues(rows, {day, scenario, snapshots, verifiedOnly, capacityPct, schoolPct, schools, address, trial}) {
+  if (trial!==null) {
+    if (scenario!=='mapped'||verifiedOnly||snapshots.length)throw Error('网点推演和已核验容量不可混用');
+    trial=serviceTrial(trial);
+  }
+  let applied=false;
   if (scenario === 'planned') {
     if (snapshots.length || verifiedOnly) throw Error('planned and mapped capacities are exclusive');
     return rows.flatMap(r => {
@@ -70,8 +88,24 @@ function venues(rows, {day, scenario, snapshots, verifiedOnly, capacityPct, scho
       const limit = check(s.capacity,'capacity');
       const available = medical ? Math.min(limit,check(s.stock,'stock')) : limit;
       row.source = 'verified';
+      row.open = s.open && !s.sealed;
+      if (medical) {
+        row.stock = s.stock;
+        row.visitLimit = limit;
+      }
       row.capacity = s.open && !s.sealed ? available : 0;
       supplied.delete(id);
+    } else if (trial && trial.id===id) {
+      if (medical!==Object.hasOwn(trial,'stock'))throw Error('门诊推演须提供物资，学校只填学位');
+      row.source='trial';
+      row.open=trial.capacity>0;
+      row.capacity=trial.capacity;
+      if (medical) {
+        row.stock=trial.stock;
+        row.visitLimit=trial.capacity;
+        row.capacity=Math.min(trial.capacity,trial.stock);
+      }
+      applied=true;
     } else if (verifiedOnly) {
       row.source = 'unverified';
       row.capacity = 0;
@@ -85,6 +119,7 @@ function venues(rows, {day, scenario, snapshots, verifiedOnly, capacityPct, scho
   for (const s of schools) if (active.has(s.city) && stages.includes(s.stage)) mapped(s,s.city,s.stage);
   for (const city of active) mapped(address(city,4),city);
   if (supplied.size) throw Error('snapshot outside mapped venues');
+  if (trial&&!applied)throw Error('推演网点未在本次地图范围内');
   return result;
 }
 
@@ -106,7 +141,7 @@ function serve(queues, capacity, apply) {
       const served = split(shares[i],counts);
       if (shares[i] === weights[i]) head[i]++;
       else queues[i][head[i]] = [since,counts.map((n,k) => n-served[k])];
-      apply(i,shares[i],served);
+      apply(i,shares[i],served,since);
     }
     capacity -= take;
   }
@@ -117,6 +152,9 @@ function districtRow(d, old, day) {
   const {district, city, population, age} = d;
   if (!Number.isInteger(city) || !districtInfo.has(district) || districtInfo.get(district).parentId !== cities[city]?.id)
     throw Error('district/city mismatch');
+  if (d.center!=null && (!Array.isArray(d.center)||d.center.length!==2||!d.center.every(Number.isFinite)))
+    throw Error('invalid district centre');
+  const center=d.center?.slice()??null;
   const counts = bands.map(b => check(age[b],b));
   if (sum(counts) !== check(population,'population')) throw Error('population imbalance');
   if (old && (city !== old.city || counts.some((n,i) => n !== old.counts[i])))
@@ -125,7 +163,7 @@ function districtRow(d, old, day) {
     const demand = counts[stage+1];
     const prior = old?.stages[stage];
     const enrolled = prior?.enrolled ?? 0;
-    return {stage,demand,enrolled,queue:prior ? prior.queue.slice() : demand ? [[day,[demand]]] : []};
+    return {stage,demand,enrolled,placements:prior?.placements??[],queue:prior ? prior.queue.slice() : demand ? [[day,[demand]]] : []};
   });
 
   // Only residents not already queued can request care. Fractional incidence
@@ -141,7 +179,8 @@ function districtRow(d, old, day) {
   const medicalDemand = sum(incoming);
   if (medicalDemand) queue.push([day,incoming]);
   for (let i=0;i<bands.length;i++) pending[i] += incoming[i];
-  return {city,district,population,counts,stages:classes,queue,pending,remainders,medicalDemand,
+  const visits={byAge:bands.map(()=>0),sameDay:0,waitDays:0};
+  return {city,district,center,population,counts,visits,stages:classes,queue,pending,remainders,medicalDemand,
     previousWaitingMedical:old?.waitingMedical ?? 0,treated:0,verifiedSchoolCapacity:0,verifiedMedicalCapacity:0};
 }
 
@@ -163,6 +202,10 @@ function handlePool(rows, sites, day, planned) {
   const limits = planned ? split(plan.capacity,stages.map(k => rows[0].stages[k].demand)) :
     byStage.map(list => sum(list,f => f.capacity));
   for (const k of stages) {
+    if (!planned) {
+      placeStudents(rows,byStage[k],k,day,split,serve);
+      continue;
+    }
     const classes = rows.map(r => r.stages[k]);
     const current = sum(classes,c => c.enrolled);
     // Existing seats persist. On closure, displaced pupils join the tail.
@@ -179,21 +222,24 @@ function handlePool(rows, sites, day, planned) {
       c.waiting = c.demand-c.enrolled;
       c.capacity = c.enrolled+spare[i];
     });
-    if (!planned) reportUsage(rows,byStage[k],r => r.stages[k].enrolled,
-      r => r.stages[k].capacity,'verifiedSchoolCapacity');
   }
   if (planned) plan.used = sum(rows[0].stages,c => c.enrolled);
   const clinics = sites.filter(f => f.kind === 'medical');
   const visits = sum(clinics,f => f.capacity);
-  serve(rows.map(r => r.queue),visits,(i,n,served) => {
-    rows[i].treated += n;
-    served.forEach((value,k) => { rows[i].pending[k] -= value; });
+  serve(rows.map(r => r.queue),visits,(i,n,served,since) => {
+    const row = rows[i];
+    row.treated += n;
+    if (since === day) row.visits.sameDay += n;
+    row.visits.waitDays += (day-since)*n;
+    served.forEach((value,k) => { row.pending[k] -= value; row.visits.byAge[k] += value; });
   });
   // District figures add up to the city pool. Attribute used visits first,
   // then share any unused capacity by population.
   const spare = split(visits-sum(rows,r => r.treated),rows.map(r => r.population));
   rows.forEach((r,i) => { r.medicalCapacity = r.treated+spare[i]; });
   reportUsage(rows,clinics,r => r.treated,r => r.medicalCapacity,'verifiedMedicalCapacity');
+  if (!planned) placeVisits(rows,clinics);
+  else for(const r of rows)r.visits.fromQueue=r.treated-r.visits.sameDay;
   for (const r of rows) {
     r.schoolDemand = sum(r.stages,c => c.demand);
     r.schoolCapacity = sum(r.stages,c => c.capacity);
@@ -227,7 +273,7 @@ function aggregate(rows) {
  * required for medical venues. Percentages adjust only nonverified estimates.
  */
 export function stepServices({day,districts,scenario='mapped',snapshots=[],verifiedOnly=false,
-  capacityPct=100,schoolPct=100,schools=mapSchools,address=mapAddress},previous) {
+  capacityPct=100,schoolPct=100,schools=mapSchools,address=mapAddress,trial=null},previous) {
   check(day,'day',Number.MAX_SAFE_INTEGER);
   check(capacityPct,'capacityPct',500);
   check(schoolPct,'schoolPct',500);
@@ -241,7 +287,7 @@ export function stepServices({day,districts,scenario='mapped',snapshots=[],verif
       (previous && (old.size !== input.length || input.some(d => !old.has(d.district)))))
     throw Error('missing or duplicate districts');
   const rows = input.map(d => districtRow(d,old.get(d.district),day));
-  const facilities = venues(input,{day,scenario,snapshots,verifiedOnly,capacityPct,schoolPct,schools,address});
+  const facilities = venues(input,{day,scenario,snapshots,verifiedOnly,capacityPct,schoolPct,schools,address,trial});
   const cityRows = [], residents = new Map(), locations = new Map();
   for (const r of rows) {
     if (!residents.has(r.city)) {
