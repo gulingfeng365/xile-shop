@@ -163,7 +163,7 @@ function refreshMeetings(projects){
  applyMeetings();
  if(!indoor()){destinations();refresh()}
 }
-import {expand,districts,across,deep,speed} from './city2d-roam.js?v=w63owner2-r329-xl32rail507-54fbdc7d3533-inside-07fd2b062d-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
+import {expand,districts,across,deep,speed} from './city2d-roam.js?v=w63owner2-r329-xl32rail507-54fbdc7d3533-inside-07fd2b062d-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1-housing-d1c785172196';
 import {makeRuralInteriorView} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
 import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2-r149-pr71';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';

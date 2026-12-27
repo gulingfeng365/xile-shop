@@ -42,14 +42,18 @@ test('actual new district map tokens gate the scene cohort; no fictitious addres
  const native=new DatabaseSync(':memory:'),db=adapter(native);t.after(()=>native.close());await init(native,db);const w=map(),v=scope(midnight+8*3600000);
  const covered=formalSceneGeographyCoverage(w);assert.equal(covered.withMappedSettlementCenters,296);assert.equal(covered.infillCenters,233);assert.equal(covered.mappedCenters,4643);
  assert.equal(covered.unmappedDistricts.length,0);
- let verified=0;for(const spec of districtInfillSites){
+ const anchors=new Set();let verified=0,extensions=0;for(const spec of districtInfillSites){
+  // Only the original nine cells per district are formal population anchors.
+  const extension=anchors.has(spec.district);anchors.add(spec.district);
   for(const [u,z] of [[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]){
    const tile=w.at((spec.i+u)*width+420,originY(spec.j+z)+220),actual=formalLocalSceneTileOrigin(tile);
+   if(extension){assert.equal(tile.districtSettlement?.id,spec.source);assert.equal(actual,null);extensions++;continue}
    assert.equal(actual?.district,spec.district);assert.equal(actual.anchorKey,'infill:'+spec.source);
    assert.equal(formalLocalSceneTileOrigin({...tile,districtSettlement:{...tile.districtSettlement,id:'forged-other-id'}}),null);
    verified++;
   }
  }
+ assert.equal(verified,2097);assert.equal(extensions,180);
  const writes=native.prepare('SELECT total_changes() n').get().n,samples=[],seen=new Set();
  for(const spec of districtInfillSites.filter((_,i)=>i%19===0).slice(0,12)){
   const center=w.at(spec.i*width+420,originY(spec.j)+220),origin=formalLocalSceneTileOrigin(center);
@@ -59,5 +63,5 @@ test('actual new district map tokens gate the scene cohort; no fictitious addres
   assert.ok(r.ok,JSON.stringify(r));assert.ok(r.checkedIdentities<=12);assert.ok(r.districtReads<=4);for(const p of r.modelPlans){assert.equal(p.originDistrict,spec.district);assert.equal(p.formalPresence,false);assert.equal(p.formalResidence,false);assert.equal(p.formalPurchase,false);assert.equal(p.formalAssignment,false);assert.ok(!seen.has(p.registeredCid));seen.add(p.registeredCid);}
   samples.push({district:spec.district,plans:r.modelPlans.length,checked:r.checkedIdentities,actualAttendanceAdded:0});
  }
- assert.ok(samples.some(x=>x.plans>0));assert.equal(native.prepare('SELECT total_changes() n').get().n,writes);console.log(JSON.stringify({verifiedInfillTileTokens:verified,coverage:covered.withMappedSettlementCenters,mappedCenters:covered.mappedCenters,forgedMarkerDenied:true,samples,registeredIdentityDoNotDuplicate:seen.size,actualAttendanceAdded:0,writes:0}));
+ assert.ok(samples.some(x=>x.plans>0));assert.equal(native.prepare('SELECT total_changes() n').get().n,writes);console.log(JSON.stringify({verifiedInfillTileTokens:verified,geometryOnlyExtensionTiles:extensions,coverage:covered.withMappedSettlementCenters,mappedCenters:covered.mappedCenters,forgedMarkerDenied:true,samples,registeredIdentityDoNotDuplicate:seen.size,actualAttendanceAdded:0,writes:0}));
 });
