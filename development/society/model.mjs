@@ -398,7 +398,18 @@ function collectFullShift(p,w,job,period,xp){
  p.xp[p.firm]=xp+1;p.work=null;
  return earned
 }
+// Only the existing three-field care command authorizes a debit. Other
+// services use their own routes. Check before accessing the firm or player.
+function formalClinicIntent(a){
+ const clean=Object.hasOwn(a,'op')&&['clean-start','clean-finish','clean-cancel'].includes(a.op);
+ check((clean||!('op' in a))&&['type','firm','request'].every(k=>Object.hasOwn(a,k))&&
+  Object.keys(a).every(k=>['type','firm','request','op'].includes(k))&&
+  Number.isSafeInteger(a.firm)&&a.firm>=0&&typeof a.request==='string'&&a.request.length>0&&a.request.length<=160,
+  '医院操作不匹配。请核对所选服务，导诊和转诊不能代替护理确认。');
+ return clean?'sanitation':'care'
+}
 export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false,highwayContext=null){
+ const clinic=formalWorld63===true&&a.type==='clinic'?formalClinicIntent(a):null;
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
  const current=s.firms[p.firm],w=p.work,industry=sectors[current?.sector],job=jobAt(current,p.role);
@@ -489,7 +500,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'clinic':{
   const studying=a.type==='study';
   if(!studying&&formalWorld63===true){
-   if(["clean-start","clean-finish","clean-cancel"].includes(a.op)){const clean=operateFormalSanitation(s,id,a.firm,a.op,a.request,{spot,atHospital:atWork});check(clean.ok,({"hospital-presence-required":"请先实际进入该医院。","identity-unavailable":"当前角色身份尚未核验。","no-real-cleaning-need":"医院当前没有真实使用产生的清洁需求。","work-claimed":"已有其他人领取。","work-not-complete":"请在同一医院区域实际整理两游戏分钟，并移动至另一处。","energy-insufficient":"体力不足。"})[clean.reason]||"当前无法执行义务清洁。");delta=clean.delta;message=clean.message;break;}
+   if(clinic==='sanitation'){const clean=operateFormalSanitation(s,id,a.firm,a.op,a.request,{spot,atHospital:atWork});check(clean.ok,({"hospital-presence-required":"请先实际进入该医院。","identity-unavailable":"当前角色身份尚未核验。","no-real-cleaning-need":"医院当前没有真实使用产生的清洁需求。","work-claimed":"已有其他人领取。","work-not-complete":"请在同一医院区域实际整理两游戏分钟，并移动至另一处。","energy-insufficient":"体力不足。"})[clean.reason]||"当前无法执行义务清洁。");delta=clean.delta;message=clean.message;break;}
    const care=performFormalClinicCare(s,id,a.firm,a.request,{recover,serverSpot:spot,atHospital:atWork});
    check(care.ok,({'hospital-presence-required':'请先实际到达医院并进入医疗建筑。','formal-identity-unavailable':'当前角色身份尚未核验。','hospital-unavailable':'医院未营业。','invalid-state-or-stock':'医院库存不足或角色状态异常。','care-not-needed':'当前无需护理。','request-conflict':'请求编号已被使用。'})[care.reason]||'护理暂不可用。');
    noteFormalHospitalUse(f,a.firm,care);
