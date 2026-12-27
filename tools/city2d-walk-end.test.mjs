@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {region,simulate} from '../site/city2d-region.js';
 import {streetStops,blocker} from '../site/city2d-geometry.js';
-import {expand} from '../site/city2d-roam.js';
+import {expand,districts} from '../site/city2d-roam.js';
 import {longWalkingConnection} from '../site/city2d-traffic-clock.js';
 import {findFootPath} from '../site/city2d-journey-guide.js';
 import {createPathBudget} from '../site/city2d-path-budget.js';
@@ -225,10 +225,12 @@ test('registered public entrances stay within interaction reach after a normal w
 import {searchDestinations} from '../site/city2d-destination-search.js';
 test('city-qualified searches select registered areas before similarly named doors',()=>{
  const areas=[...wards,...villages];
- const rows=new Function('destinationAreas','cityNames','width','originY',
+ const catalogue=new Function('destinationAreas','cityNames','width','originY','districts',
  'const rows=[];'+section(' const place=(q,detail,aliases=', ' const door=(id,name,near,detail')+
  section(' for(const q of destinationAreas)place(', ' for(const [city,name] of cityNames.entries()')+'return rows;'
- )(areas,cityNames,width,originY);
+ )(areas,cityNames,width,originY,districts);
+ const rows=catalogue.filter(item=>!Number.isInteger(item.legacyDistrictIndex));
+ assert.equal(catalogue.length-rows.length,districts.length);
  assert.equal(rows.length,areas.length);
  const school={key:'school',name:'喜乐城·杏花旧坊小学'};
  assert.equal(searchDestinations([...rows,school],'喜乐城 杏花旧坊')[0]?.name,'杏花旧坊');
