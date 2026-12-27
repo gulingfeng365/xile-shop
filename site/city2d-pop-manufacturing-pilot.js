@@ -11,16 +11,42 @@ function view(raw){
   raw.workers.some((w,i)=>w.selection!==known[i]||typeof w.appointed!=='boolean'||(w.scene&&(!w.appointed||!Number.isFinite(w.scene.walkedMetres)||w.scene.walkedMetres<0||!Number.isInteger(w.scene.crossedDoors)||w.scene.crossedDoors<0))))return null;
  return raw;
 }
-export function mountManufacturingPanel(container,{fetcher=globalThis.fetch,storage=globalThis.sessionStorage}={}){
+const panels=new WeakMap(),denied=Symbol('denied');
+function savedAction(p){
+ if(!p||Object.keys(p).length!==3||typeof p.action!=='string'||!Object.hasOwn(labels,p.action)||
+    !known.includes(p.selection)||typeof p.requestId!=='string'||!/^[a-zA-Z0-9_-]{16,96}$/.test(p.requestId))return false;
+ return p.action==='inspect'?p.selection===inspector:!['receive','mill','ship'].includes(p.action)||p.selection===operator;
+}
+export function mountManufacturingPanel(container,{fetcher=(...args)=>globalThis.fetch(...args),storage}={}){
+ panels.get(container)?.remove();
+ if(storage===undefined)try{storage=globalThis.sessionStorage}catch{}
  const doc=container.ownerDocument,box=el(doc,'section'),status=el(doc,'p','正在读取独立制造试点…'),rows=el(doc,'div'),controls=el(doc,'div'),refresh=el(doc,'button','刷新服务端状态');
  box.setAttribute('aria-label','独立工业制造试点');status.setAttribute('aria-live','polite');refresh.type='button';box.append(el(doc,'h1','松泽市面粉厂 · 工业制造试点'),el(doc,'p','本试点仅使用合成居民、隔离联邦币和离散测试时钟；不会修改正式玩家和正式人口。'),status,rows,controls,refresh);container.append(box);
- let busy=false,state=null,pending=null;try{const p=JSON.parse(storage.getItem(storageKey)||'null');if(p&&known.includes(p.selection)&&Object.hasOwn(labels,p.action)&&typeof p.requestId==='string'&&/^[a-zA-Z0-9_-]{16,96}$/.test(p.requestId))pending=p}catch{}
- const store=p=>{pending=p;try{p?storage.setItem(storageKey,JSON.stringify(p)):storage.removeItem(storageKey)}catch{}};
+ let active=null,state=null,pending=null,admitted=false,paused=false,removed=false,frame=0;
+ const store=p=>{pending=p;try{p?storage?.setItem(storageKey,JSON.stringify(p)):storage?.removeItem(storageKey)}catch{}};
+ function restore(){
+  if(pending)return;
+  try{
+   const saved=storage?.getItem(storageKey);if(!saved)return;
+   const p=JSON.parse(saved);if(savedAction(p))pending=p;else store(null);
+  }catch{store(null)}
+ }
+ const current=token=>active===token&&!removed&&!paused&&!doc.hidden;
  const line=(parent,t)=>parent.append(el(doc,'p',t));
- function button(parent,action,id){const b=el(doc,'button',labels[action]);b.type='button';b.dataset.action=action;b.dataset.selection=id;b.disabled=busy||!!pending;b.onclick=()=>run(action,id);parent.append(b)}
+ function button(parent,action,id){
+  const b=el(doc,'button',action==='retry'?'继续核实上次操作（同一请求）':labels[action]),version=frame;
+  b.type='button';b.dataset.action=action;if(id)b.dataset.selection=id;
+  b.disabled=!!active||(!admitted||!!pending&&action!=='retry');
+  b.onclick=()=>{
+   if(version!==frame||b.disabled)return;
+   return action==='retry'?run(pending.action,pending.selection):run(action,id);
+  };
+  parent.append(b);
+ }
  function render(){
-  rows.replaceChildren();controls.replaceChildren();refresh.disabled=busy;
-  if(pending){const b=el(doc,'button','继续核实上次操作（同一请求）');b.type='button';b.disabled=busy;b.dataset.action='retry';b.onclick=()=>run(pending.action,pending.selection);controls.append(b);}
+  frame++;rows.replaceChildren();delete rows.dataset.revision;controls.replaceChildren();
+  refresh.disabled=!!active||paused||removed;
+  if(admitted&&pending&&!active)button(controls,'retry');
   if(!state)return;
   const u=state.unit;rows.dataset.revision=String(u.rev);
   for(const w of state.workers){const card=el(doc,'article');card.className='worker';card.dataset.worker=w.selection;card.append(el(doc,'h2',w.role));line(card,w.appointed?'已录用':'尚未录用');const p=w.scene;
@@ -41,23 +67,63 @@ export function mountManufacturingPanel(container,{fetcher=globalThis.fetch,stor
   if(u.flour>0&&u.order_remaining===0)line(ledger,'剩余商品入库。没有已付款订单，不自动生成收入。');
   rows.append(ledger);
  }
- async function call(op){
-  const options={credentials:'same-origin',cache:'no-store',headers:{'X-Xile-Map-Mode':'national-63'}};
+ async function call(token,op){
+  const options={signal:token.signal,credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'X-Xile-Map-Mode':'national-63'}};
   if(op){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(op)}
-  const r=await fetcher(path,options);if(!r.ok)throw Error('HTTP '+r.status);const b=await r.json();return b.pilot;
+  const r=await fetcher(path,options);
+  if([401,403,404].includes(r.status))throw denied;
+  if(!r.ok)throw Error();
+  return (await r.json()).pilot;
  }
  async function run(action,selection){
-  if(busy)return;busy=true;render();status.textContent='正在核对服务端…';
+  if(active||removed||paused||doc.hidden||action&&!admitted)return;
+  const token=active=new AbortController();
+  render();status.textContent='正在核对服务端…';
   try{let message='已读取服务端状态';
-   if(action){if(!pending)store({action,selection,requestId:crypto.randomUUID()});
-    if(pending.action!==action||pending.selection!==selection)throw Error('请先核实上次操作');
-    const r=await call(pending);if(typeof r?.ok!=='boolean'||r.formal!==false)throw Error('响应未核实');
-    store(null);message=r.ok?(r.replayed?'已验证原操作，不重复':'操作已确认'):'操作未执行：'+String(r.reason||'条件不满足').slice(0,100);
+   if(action){
+    if(!pending)store({action,selection,requestId:crypto.randomUUID()});
+    if(pending.action!==action||pending.selection!==selection)throw Error();
+    const r=await call(token,pending);if(!current(token))return;
+    if(typeof r?.ok!=='boolean'||r.formal!==false||r.ok&&!view(r))throw Error();
+    store(null);message=r.ok?(r.replayed?'已验证原操作，不重复':'操作已确认'):'操作未执行，请核对工序与条件。';
    }
-   state=view(await call());if(!state)throw Error('未读取到真实试点');status.textContent=message;
-  }catch(e){state=null;status.textContent=(pending?'操作结果未知，须以原请求核实。':'试点读取失败，请刷新。')+' '+String(e.message).slice(0,120)}
-  finally{busy=false;render()}
+   admitted=false;
+   const result=await call(token);if(!current(token))return;
+   state=view(result);if(!state)throw Error();
+   admitted=true;restore();status.textContent=message;
+  }catch(error){
+   if(!current(token))return;
+   state=null;
+   if(error===denied){admitted=false;store(null)}
+   status.textContent=admitted&&pending?'操作结果未知，须以原请求核实。':'试点读取失败，请刷新。';
+  }finally{if(current(token)){active=null;render()}}
  }
- refresh.onclick=()=>run();run();return {refresh:()=>run(),remove:()=>box.remove()};
+ // A cancelled write may already have committed. Only a fresh authorized
+ // read can re-enable its explicit same-id retry after a page transition.
+ function pause(){
+  paused=true;admitted=false;state=null;
+  const token=active;active=null;token?.abort();
+  status.textContent='试点已暂停。';render();
+ }
+ function resume(){
+  if(!paused||removed||doc.hidden)return;
+  paused=false;run();
+ }
+ const visibility=()=>doc.hidden?pause():resume();
+ const api={refresh:()=>run(),remove(){
+  if(removed)return;
+  removed=true;pause();panels.delete(container);
+  doc.removeEventListener('visibilitychange',visibility);
+  doc.defaultView?.removeEventListener('pagehide',pause);
+  doc.defaultView?.removeEventListener('pageshow',resume);
+  box.remove();
+ }};
+ panels.set(container,api);
+ doc.addEventListener('visibilitychange',visibility);
+ doc.defaultView?.addEventListener('pagehide',pause);
+ doc.defaultView?.addEventListener('pageshow',resume);
+ refresh.onclick=api.refresh;
+ if(doc.hidden)pause();else run();
+ return api;
 }
 const root=document.getElementById('mfg-pilot-root');if(root)mountManufacturingPanel(root);
