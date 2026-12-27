@@ -11,7 +11,7 @@ import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
 import {quoteCar,secondHand,fleetPlate,fleet} from '../../site/city2d-fleet.js';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
-import {privatePassenger,readFamily,familyGarage,prepareFamilyTrade,familyTrip,resumeFamilyTrip,familyImpact,travelOptions} from './world63-family-mobility.mjs';
+import {privatePassenger,readFamily,familyGarage,prepareFamilyTrade,settleFamilyTrade,familyTradeAuthority,familyTrip,resumeFamilyTrip,familyImpact,travelOptions} from './world63-family-mobility.mjs';
 
 const world=expand(region(simulate(0)),0,()=>{});
 const family={...household,members};
@@ -89,6 +89,46 @@ test('household change after quoting aborts the complete receipt batch without a
  assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(ids[0]).deposit,500000);
  assert.equal(db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id='race'").get().n,0);
  assert.equal((await readState(XILE_DB)).state.people[ids[0]].caravan,undefined);
+});
+
+test('one bank posting across concurrent duplicate requests, timeouts, later sale and lost acknowledgement',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'family-replay-')),path=join(dir,'world.sqlite');
+ const a=sandbox(path),b=sandbox(path);
+ t.after(()=>{a.db.close();b.db.close();rmSync(dir,{recursive:true,force:true})});
+ const {ids:[uid],head}=await localFamily(a,{members:[owner]});
+ const ctx={...head(),uid,request:'buy-again',owner,world,kind,peers:[],motion:await localFoot(a,uid,world)};
+ const buy={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ const trade=(env,order=buy,q=ctx)=>settleFamilyTrade(env.XILE_DB,q,order,familyTradeAuthority);
+ const balance=()=>b.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit;
+ await assert.rejects(settleFamilyTrade(a.XILE_DB,ctx,buy),/服务/);
+ for(const changed of [{...buy,owner},{...buy,price:'1'},{...buy,pose:[1,2]},{...buy,generation:1}]){
+  await assert.rejects(trade(a,changed),/订单字段/);
+ }
+ a.db.exec('UPDATE bank_accounts SET frozen=1');
+ await assert.rejects(trade(a),/society_bank/);
+ assert.equal(balance(),500000);
+ a.db.exec('UPDATE bank_accounts SET frozen=0');
+ const posted=await Promise.all([trade(a),trade(b)]);
+ assert.deepEqual(posted.map(r=>r.replayed).sort(),[false,true]);
+ const original=posted.find(r=>!r.replayed);
+ assert.equal(original.delta,-buy.price);
+ assert.equal(balance(),500000-buy.price);
+ assert.equal(b.db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id='buy-again'").get().n,1);
+ await assert.rejects(trade(b,{...buy,price:buy.price+1}),/订单号/);
+ await assert.rejects(trade(b,buy,{...ctx,owner:driver}),/订单号/);
+ const read=async()=> (await readState(b.XILE_DB)).state.people[uid].caravan;
+ const {plate}=await read();
+ const sell={type:'sellCar',plate,minimum:0};
+ const sellCtx={...ctx,...head(),request:'sell-it',motion:await localFoot(b,uid,world)};
+ b.db.prepare("UPDATE society_entities SET body=json_set(body,'$.caravan.lien',1) WHERE entity_id=?").run(uid);
+ await assert.rejects(trade(a,sell,sellCtx),/使用受限/);
+ b.db.prepare("UPDATE society_entities SET body=json_remove(body,'$.caravan.lien') WHERE entity_id=?").run(uid);
+ const sold=await trade(a,sell,sellCtx);
+ const reordered={city:0,price:buy.price,type:buy.type,model:1};
+ assert.deepEqual(await trade(b,reordered),{...original,replayed:true});
+ assert.deepEqual(await trade(a,sell,sellCtx),{...sold,replayed:true});
+ assert.equal(await read(),undefined);
+ assert.equal(balance(),500000+original.delta+sold.delta);
 });
 
 test('SQLite bank CAS, resale race, service, refresh, rental and family totals',async t=>{
