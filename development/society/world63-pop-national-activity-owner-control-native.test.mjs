@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {ACTIVITY_POLICY,ACTIVITY_STATE_POLICY,createFormalPopulationActivityScheduler,formalPopulationActivityAuthority,formalPopulationActivityApprovalHash} from './world63-pop-national-daily-activity.mjs';
-import {formalActivityOwnerFeed,formalActivityOwnerScopeDigest,parseFormalActivityOwnerScope,formalActivityOwnerPlan,createFormalNationalActivityOwnerControl} from './world63-pop-national-activity-owner-control.mjs';
+const {formalActivityOwnerFeed,formalActivityOwnerScopeDigest,parseFormalActivityOwnerScope,formalActivityOwnerPlan,createFormalNationalActivityOwnerControl}=process.env.FORMAL_ACTIVITY_OWNER_RUNTIME?await import(pathToFileURL(process.env.FORMAL_ACTIVITY_OWNER_RUNTIME).href):await import('./world63-pop-national-activity-owner-control.mjs');
 import {nationalQualificationRangeDigest} from './world63-pop-national-600k-ranges.mjs';
 test('Workerd native D1 protected owner activity control bounded actual tick, synthetic source only',{timeout:120000},async t=>{
 const {Miniflare}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('isolated test only')}}",d1Databases:{DB:'synthetic-activity-owner-fixture'}});t.after(()=>mf.dispose());const db=await mf.getD1Database('DB');
