@@ -4,7 +4,7 @@ import {familyArrival,familyDriveAuthority as auth,familyDriveCommand,recordFami
 import {processWorld} from './worker.mjs';
 import {presence} from './presence.mjs';
 import {sandbox} from './preview.mjs';
-import {drivingScene,start,end,commuteSamples} from './world63-family-mobility-driving-fixture.mjs';
+import {drivingScene,start,end,commuteSamples,returnSamples,schoolStop} from './world63-family-mobility-driving-fixture.mjs';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -89,6 +89,107 @@ test('commute to the actual employer over the full surveyed street, park and ver
  assert.equal(e.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(q.uid).deposit,500000);
 
 
+});
+
+const full=process.env.FAMILY_MOBILITY_INTEGRATION==='1';
+test('work entrance → private return walk → reauthorised pickup → '+(full?'park on street':'drive to street bay'),async t=>{
+ const {a,b}=pair(t),s=await drivingScene(a);
+ const title=async()=> (await readState(b.XILE_DB)).state.people[s.ids[0]].caravan;
+ const original=await title();
+ await s.command('grant');await s.anchor(1);await s.command('preparePickup');await s.drive(start);await s.command('depart');
+ const forward=commuteSamples();
+ for(const [i,pose] of forward.entries()){
+  await s.drive(pose);await s.step(i);
+ }
+ await s.drive(end,1,400);await s.step(forward.length);await s.command('park');
+ const walk=(op,expected,other=a)=>familyArrival(other.XILE_DB,s.frame(),{op,expected},auth);
+ const first=await walk('read');
+ assert.ok(first.atDoor);
+ let w=first;
+ while(!w.atEntrance&&w.sequence<50){
+  s.elapse(1000);w=await walk('advance',w.sequence);
+ }
+ assert.ok(w.atEntrance&&!w.atDoor);
+ const grant='after-work';
+ const go=(op,request)=>s.command(op,1,op==='grant'?grant:request,a,{grant,intent:schoolStop(s.frame())});
+ await go('grant');
+ // A real grant and raw presence at the door never override the walk.
+ await s.onFoot(first.position);
+ await assert.rejects(go('preparePickup','retry-door'),/步行回原车门/);
+ await assert.rejects(walk('handoff',w.sequence),/正式步行位置/);
+ const turned=await walk('turnBack',w.sequence);
+ assert.ok(turned.returning&&!turned.atEntrance);
+ assert.deepEqual(turned.position,w.position);
+ await assert.rejects(walk('turnBack',turned.sequence-1),/进度/);
+ w=turned;
+ s.elapse(1000);
+ const pairStep=await Promise.allSettled([walk('advance',w.sequence),walk('advance',w.sequence,b)]);
+ assert.equal(pairStep.filter(v=>v.status==='fulfilled').length,1);
+ w=await walk('read',undefined,b);
+ assert.equal(w.sequence,turned.sequence+1);
+ for(let i=0;!w.atDoor&&i<55;i++){
+  const before=w;s.elapse(1000);
+  w=await walk('advance',w.sequence,b);
+  assert.ok(Math.hypot(w.position[0]-before.position[0],w.position[1]-before.position[1])<=38);
+ }
+ assert.ok(w.atDoor&&w.returning);
+ assert.deepEqual(w.position,first.position);
+ await s.onFoot(w.position,1,3000);
+ await assert.rejects(go('preparePickup','retry-door'),/原位同步/);
+ w=await walk('hold',w.sequence);
+ await go('preparePickup','retry-door');
+ assert.equal(await walk('read'),null);
+ assert.equal((await title()).vehicleParking.footHead,undefined);
+ await s.drive(end);await go('depart');
+ const resume=()=>resumeFamilyDrive(b.XILE_DB,{...s.frame(),grant},auth);
+ assert.deepEqual((await resume()).pose,end);
+ assert.equal(a.db.prepare('SELECT count(*) n FROM world63_family_vehicle_walk_v1').get().n,0);
+ const step=i=>recordFamilyMotion(b.XILE_DB,{...s.frame(),grant},i,auth);
+ const back=returnSamples();
+ for(const [i,pose] of back.entries()){
+  if(i&&i%30===0)await s.tick(30*200);
+  await s.drive(pose,1,200);
+  try{await step(i)}catch(error){throw Error('return sample '+i+' '+JSON.stringify(pose),{cause:error})}
+  if(i===35)assert.equal((await resume()).sequence,i+1);
+ }
+ await s.drive(start,1,400);await step(back.length);
+ assert.deepEqual((await resume()).pose,start);
+ assert.equal((await title()).vehicleInstanceId,original.vehicleInstanceId);
+ // The street has one road-facing door. Final exit needs the separately
+ // reviewed shared parking correction (#1019), outside this PR's base.
+ if(!full)return;
+ await go('park');
+ const current=await title();
+ assert.equal(current.vehicleInstanceId,original.vehicleInstanceId);
+ assert.equal(current.plate,original.plate);
+ assert.equal(current.vehicleParking.key,original.vehicleParking.key);
+ assert.deepEqual(current.vehicleParking.pose,start);
+ assert.ok(current.vehicleParking.revision>original.vehicleParking.revision);
+ const legs=a.db.prepare('SELECT details FROM world63_family_vehicle_ends_v1 ORDER BY rowid').all().map(v=>JSON.parse(v.details));
+ assert.deepEqual(legs.map(v=>[v.purpose,v.arrived]),[['work',true],['school',true]]);
+ assert.equal(legs[0].to,legs[1].from);
+ assert.equal(legs[0].from,legs[1].to);
+ assert.ok(legs[1].samples>145);
+ assert.equal(a.db.prepare('SELECT count(*) n FROM world63_family_vehicle_live_v1').get().n,0);
+ assert.equal(a.db.prepare('SELECT sum(deposit) amount FROM bank_accounts').get().amount,1500000);
+});
+
+if(full)test('formal handoff consumes only the same pedestrian position, never rewrites its original head',async t=>{
+ const {a,b}=pair(t),s=await drivingScene(a);
+ await s.command('grant');await s.anchor(1);await s.command('preparePickup');await s.drive(start);await s.command('depart');
+ await s.drive(start,1,400);await s.step(0);
+ await s.command('park');
+ const fresh=s.frame(),db=a.XILE_DB;
+ const walk=await familyArrival(db,fresh,{op:'read'},auth);
+ assert.ok(walk.atDoor&&!walk.atEntrance);
+ await s.onFoot(walk.position);
+ const head=()=>a.db.prepare('SELECT * FROM world63_formal_motion_heads WHERE subject_key=?').get(fresh.uid);
+ const before=head();
+ const release=env=>familyArrival(env.XILE_DB,s.frame(),{op:'handoff',expected:walk.sequence},auth);
+ const result=await Promise.allSettled([release(a),release(b)]);
+ assert.equal(result.filter(r=>r.value?.handedOff).length,1,JSON.stringify(result.map(r=>r.reason?.message)));
+ assert.equal(await familyArrival(db,s.frame(),{op:'read'},auth),null);
+ assert.deepEqual(head(),before);
 });
 
 function pair(t){
@@ -190,6 +291,7 @@ test('jump, sideways motion, mixed topology, another driver and stale samples ar
  await s.anchor(1);await s.command('preparePickup');await s.drive(start);await s.command('depart');
  await s.drive(end);await assert.rejects(s.step(0));
  await s.drive({...start,y:start.y-12});await assert.rejects(s.step(0));
+ await s.drive({...start,angle:.2});await assert.rejects(s.step(0),/原地转向/);
  await assert.rejects(resumeFamilyDrive(a.XILE_DB,{...s.frame(),topologyHash:'f'.repeat(64)},auth));
  await assert.rejects(resumeFamilyDrive(a.XILE_DB,{...s.frame(),uid:s.ids[0]},auth));
  await assert.rejects(recordFamilyMotion(a.XILE_DB,{...s.frame(),nowMs:s.frame().nowMs+2001},0,auth));
