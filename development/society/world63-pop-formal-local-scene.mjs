@@ -252,12 +252,13 @@ function buildModelSchedule(map,origin,identity,scope){
 // position proofs). At most six additional cold computations per request
 // keeps the normal scene responsive while dense plans grow over ordinary
 // feed refreshes. All cached paths are tied to exact map topology/time slot.
-const densePublicPlans=new WeakMap(),DENSE_COLD_ROUTE_LIMIT=6;
-function densePublicPlan(appendScene,map,origin,identity,scope,geo,budget){
+const densePublicPlans=new WeakMap(),DENSE_COLD_ROUTE_LIMIT=6,BASE_COLD_ROUTE_LIMIT=4;
+const publicPlanKey=(origin,ordinal,scope,mode)=>mode+':'+scope.epochId+':'+scope.epochAt+':'+scope.topologyRevision+':'+origin.tileKey+':'+origin.index+':'+origin.anchorKey+':'+(origin.slot??0)+':'+ordinal+':'+Math.floor((scope.worldMs+(scope.scheduleOffsetMs??0)+28800000)/600000);
+function densePublicPlan(appendScene,map,origin,identity,scope,geo,budget,mode='committed'){
  let cache=densePublicPlans.get(map);if(!cache){cache=new Map();densePublicPlans.set(map,cache)}
- const key=scope.topologyRevision+':'+origin.tileKey+':'+identity.registeredCid+':'+Math.floor((scope.worldMs+(scope.scheduleOffsetMs??0)+28800000)/600000);
+ const key=publicPlanKey(origin,identity.ordinal,scope,mode);
  if(cache.has(key))return cache.get(key);
- if(budget.count>=DENSE_COLD_ROUTE_LIMIT)return null;budget.count++;
+ if(budget.count>=(mode==='base'?BASE_COLD_ROUTE_LIMIT:DENSE_COLD_ROUTE_LIMIT))return null;budget.count++;
  const p=appendScene.publicPlan(map,origin,identity,scope,geo);
  if(cache.size>=256)cache.delete(cache.keys().next().value);cache.set(key,p);return p;
 }
@@ -281,7 +282,7 @@ function verifiedEntity(map,identity,scope,position){
   source:'authoritative-scene-read-projection',positionAuthority:'authoritative-scene-read',formalPresence:true,interactable:false,solid:false,city:position.city,room:'street',x,y,dir:1,step:0,
   originDistrict:identity.originDistrict,name:'登记居民 '+identity.ordinal,legalName:null,activity:position.intent==='return_home'?'返回住宅片区':'正式位置已核验',intent:position.intent??'dwell',occupationKnown:!!identity.current?.occupation,attendanceVerified:!!identity.current?.attendance,overlayRevision:identity.overlayRevision};
 }
-export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission,appendScene,committedScene,publicVisual=false}={},authority){
+export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission,appendScene,committedScene,publicVisual=false,committedOnly=false}={},authority){
  if(authority!==formalPopSceneAuthority)return fail('regional-owner-required');
  if(!map||!observer||observer.room!=='street'||!xy(observer.position)||!N(observer.city)||observer.city>=63||!scope||!S(scope.epochId)||!N(scope.epochAt)||!N(scope.worldVersion)||scope.worldVersion<1||!N(scope.worldMs)||scope.worldMs<scope.epochAt||!N(scope.sceneRevision)||!N(scope.topologyRevision)||observer.worldMs!==scope.worldMs||observer.worldVersion!==scope.worldVersion||observer.sceneRevision!==scope.sceneRevision||!npcSceneSample(scope.worldMs))return fail('invalid-authoritative-scene-scope');
  if(!Array.isArray(visibleTiles)||visibleTiles.length>9||!visibleTiles.length)return fail('invalid-viewport');
@@ -305,9 +306,10 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
  const orderedOrigins=[...origins.values()].sort((a,b)=>d([a.i*width,originY(a.j)],observer.position)-d([b.i*width,originY(b.j)],observer.position)||String(a.tileKey).localeCompare(String(b.tileKey))).slice(0,FORMAL_ORIGIN_LIMIT);
  const shards=new Map(),appendShards=new Map(),entities=[],modelPlans=[],seen=new Set(),denseProofs=new Map();
  const dense=publicVisual&&committedScene?.dense===true,limit=dense?DENSE_CANDIDATES+FORMAL_SCENE_LIMIT:FORMAL_SCENE_LIMIT,planLimit=dense?DENSE_CANDIDATES:FORMAL_SCENE_LIMIT;
- let checked=0,legacyChecked=0,missing=0,modelProjected=0,formalProjected=0;const coldRoutes={count:0};
+ let checked=0,legacyChecked=0,missing=0,modelProjected=0,formalProjected=0;const coldRoutes={count:0},baseColdRoutes={count:0};
  const committedOriginOf=o=>o.legacyOrigin??(!o.publicOrigin?o:null);
  try{
+  if(committedOnly&&!dense)return fail('committed-layer-unavailable');
   if(!await sceneHead(db,scope,publicVisual))return fail('stale-world-scope');
   if(dense)await committedScene.prepare(orderedOrigins.map(committedOriginOf).filter(Boolean));
   for(const origin of orderedOrigins){
@@ -329,11 +331,12 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
     if(checked+combined.length>=limit||seen.has(ordinal)||rankOfOrdinal(newShard,ordinal)===null)continue;
     const proof=await committedScene.find(ordinal,committedOrigin);if(proof){committedProofs.set(ordinal,proof);combined.push([ordinal,newShard])}
    }}
-   for(let i=0;i<Math.max(oldCandidates.length,newCandidates.length);i++){if(i<oldCandidates.length)combined.push([oldCandidates[i],oldShard]);if(i<newCandidates.length)combined.push([newCandidates[i],newShard])}
+   for(let i=0;!committedOnly&&i<Math.max(oldCandidates.length,newCandidates.length);i++){if(i<oldCandidates.length)combined.push([oldCandidates[i],oldShard]);if(i<newCandidates.length)combined.push([newCandidates[i],newShard])}
    for(const [ordinal,shard] of combined){
     if(checked>=limit||modelPlans.length>=planLimit)break;if(seen.has(ordinal))continue;
     const proof=committedProofs.get(ordinal);
     if(dense&&!proof&&legacyChecked>=FORMAL_SCENE_LIMIT)continue;
+    if(publicVisual&&!proof&&shard.append&&origin.publicOrigin&&baseColdRoutes.count>=BASE_COLD_ROUTE_LIMIT&&!densePublicPlans.get(map)?.has(publicPlanKey(origin.publicOrigin,ordinal,scope,'base')))continue;
     if(!proof)legacyChecked++;seen.add(ordinal);checked++;
     const q={epochId:scope.epochId,epochAt:scope.epochAt,ordinal};
     // Dense committed lanes already passed exact C38, immutable initialization,
@@ -350,7 +353,7 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
      }else if(p.sourceKind==='generated-npc'&&p.registeredGeneration===1&&S(p.household?.reference)){
      const street=publicVisual&&shard.append&&(committedProofs.has(ordinal)?committedOrigin:origin.publicOrigin);
      const geo={poly:byDistrict.get(origin.district),candidates,route,distance:d,pace:clampWalkSpeed};
-     const plan=street?dense&&proof?densePublicPlan(appendScene,map,street,p,scope,geo,coldRoutes):appendScene.publicPlan(map,street,p,scope,geo):modelSchedule(map,origin,p,scope);
+     const plan=street?dense&&proof?densePublicPlan(appendScene,map,street,p,scope,geo,coldRoutes):densePublicPlan(appendScene,map,street,p,scope,geo,baseColdRoutes,'base'):modelSchedule(map,origin,p,scope);
      if(plan){let dto=modelPlanDto(plan,origin,p,scope);const proof=committedProofs.get(ordinal);
        if(proof){dto=annotateCommittedScenePlan(dto,proof);if(!dto||!dense&&!await committedScene.stillActive(proof))continue;if(dense)denseProofs.set(ordinal,proof)}
        modelPlans.push(dto);e=modelEntity(map,origin,scope,dto)}
