@@ -33,7 +33,7 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
   if(p.viewerScope!==c.actorScope||p.viewerCid!==c.cid||p.viewerGeneration!==c.generation)return 'viewer-scope-mismatch';
   if(!N(p.scope?.worldVersion)||p.scope.worldVersion<c.worldVersion||!S(p.scope.epochId)||!N(p.scope.epochAt)||!N(p.scope.sceneRevision)||!N(p.scope.topologyRevision))return 'scene-scope-mismatch';
   if(!Number.isFinite(p.viewport?.x)||!Number.isFinite(p.viewport?.y)||Math.hypot(p.viewport.x-c.x,p.viewport.y-c.y)>1000)return 'viewport-mismatch';
-  if(!Array.isArray(p.modelPlans)||p.modelPlans.length>(p.sceneDensityMode===COMMITTED_DENSITY_MODE?DENSE_PLAN_LIMIT:12)||p.sceneDensityMode===COMMITTED_DENSITY_MODE&&p.modelPlans.filter(x=>x.committedRoutine?.source!=='formal-committed-routine-visual-v1').length>12)return 'plan-shape-mismatch';
+  if(!Array.isArray(p.modelPlans)||p.modelPlans.length>(p.sceneDensityMode===COMMITTED_DENSITY_MODE?DENSE_PLAN_LIMIT:12)||p.sceneDensityMode===COMMITTED_DENSITY_MODE&&p.modelPlans.filter(x=>x?.committedRoutine?.source!=='formal-committed-routine-visual-v1').length>12)return 'plan-shape-mismatch';
   return null;
  }
  const accepted=(p,c)=>rejectReason(p,c)===null;
@@ -58,9 +58,20 @@ export function createFormalLocalSceneOverlay({fetcher=(...args)=>fetch(...args)
   Promise.race([operation,stopped]).then(({p,http})=>{
     if(ticket!==serial||!same(request,current))return;
     const reason=http?'http-'+http:rejectReason(p,request);
-    const shape=isExtra?p?.sceneLayer==='committed'&&p.sceneDensityMode===COMMITTED_DENSITY_MODE&&p.modelPlans.every(x=>x.committedRoutine?.source==='formal-committed-routine-visual-v1'):p?.sceneLayer!=='committed';
-    if(!reason&&shape&&Math.hypot(p.viewport.x-current.x,p.viewport.y-current.y)<=1000){for(const plan of p.modelPlans){if(Array.isArray(plan.pathPoints)){for(const pt of plan.pathPoints)if(Array.isArray(pt))Object.freeze(pt);Object.freeze(plan.pathPoints)}Object.freeze(plan)}which.snapshot={payload:p,context:request,until:now()+12000};which.unavailable=false;which.diagnostic='ready'}
-    else handleFailure(reason??(shape?'viewport-mismatch':'layer-shape-mismatch'));
+    if(reason)return handleFailure(reason);
+    const shape=isExtra?p.sceneLayer==='committed'&&p.sceneDensityMode===COMMITTED_DENSITY_MODE&&p.modelPlans.every(x=>x?.committedRoutine?.source==='formal-committed-routine-visual-v1'):p.sceneLayer!=='committed';
+    if(!shape)return handleFailure('layer-shape-mismatch');
+    if(Math.hypot(p.viewport.x-current.x,p.viewport.y-current.y)>1000)return handleFailure('viewport-mismatch');
+    // Check the unfiltered packet and layer first. A missing destination or
+    // committed phase can otherwise interrupt sampling of every other walk.
+    const modelPlans=p.modelPlans.filter(plan=>typeof plan?.destination?.type==='string'&&
+     typeof plan.destination.name==='string'&&(!plan.committedRoutine||typeof plan.phase==='string'));
+    if(p.modelPlans.length&&!modelPlans.length)return handleFailure('plan-shape-mismatch');
+    for(const plan of modelPlans){
+     if(Array.isArray(plan.pathPoints)){for(const pt of plan.pathPoints)if(Array.isArray(pt))Object.freeze(pt);Object.freeze(plan.pathPoints)}
+     Object.freeze(plan)
+    }
+    which.snapshot={payload:{...p,modelPlans},context:request,until:now()+12000};which.unavailable=false;which.diagnostic='ready';
   }).catch(()=>handleFailure(timedOut?'request-timeout':'transport-or-json-unavailable')).finally(()=>{clearTimeout(alarm);which.pending=false;which.controller=null});
  }
  function validLayer(which,c,stamp){

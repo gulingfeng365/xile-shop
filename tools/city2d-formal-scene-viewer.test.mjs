@@ -146,3 +146,103 @@ test('a hidden view cannot establish a new viewer and a POST cannot renew an exp
   assert.equal(h.status().ready, false);
   assert.equal(h.requests.length, 2);
 });
+
+test('one incomplete street plan cannot hide a neighboring verified walk', async t => {
+  const reply = packet();
+  const plan = reply.modelPlans[0];
+  reply.modelPlans.unshift(
+    null,
+    { ...plan, destination: null },
+    { ...plan, destination: { type: 'public' } },
+    { ...plan, committedRoutine: { source: 'formal-committed-routine-visual-v1',
+      simulationOnly: true, actualLocation: false, rightsAuthority: false,
+      asOfWorldMs: viewer.worldMs, label: '例行走访', tickHash: 'a'.repeat(64) } }
+  );
+  const h = fixture(t, () => Response.json(reply));
+  await h.read(viewer);
+  const [walk] = h.update(post);
+  assert.equal(walk.origin, '街区公共步行点');
+  assert.equal(walk.destination, '公共入口');
+  assert.equal(walk.formalPresence, false);
+  assert.equal(walk.interactable, false);
+  assert.equal(walk.solid, false);
+  assert.equal(h.status().plans, 1);
+  assert.equal(h.requests.length, 1);
+});
+
+test('missing destination alone cannot interrupt the map frame', async t => {
+  const reply = packet();
+  reply.modelPlans.unshift({ ...reply.modelPlans[0], destination: null, ordinal: 2, registeredCid: 'incomplete' });
+  const h = fixture(t, () => Response.json(reply));
+  await h.read(viewer);
+  assert.equal(h.status().plans, 1);
+});
+
+test('a malformed refresh is unavailable, distinct from a verified empty street', async t => {
+  const h = fixture(t, n => Response.json(n === 1 ? packet() : { ...packet(), modelPlans: n === 2 ? [null] : [] }));
+  await h.read(viewer);
+  h.at(8000);
+  h.update(viewer);
+  await tick();
+  assert.deepEqual(h.update(viewer), []);
+  assert.equal(h.status().ready, false);
+  assert.equal(h.status().diagnostic, 'plan-shape-mismatch');
+  h.at(16000);
+  h.update(viewer);
+  await tick();
+  assert.deepEqual(h.update(viewer), []);
+  assert.equal(h.status().ready, true);
+  assert.equal(h.status().plans, 0);
+});
+
+test('scope, layer and raw plan limits are checked before discarding incomplete rows', async t => {
+  for (const [patch, diagnostic] of [
+    [{ viewerScope: 'other' }, 'viewer-scope-mismatch'],
+    [{ scope: { ...scene, worldVersion: viewer.worldVersion - 1 } }, 'scene-scope-mismatch'],
+    [{ writes: 1 }, 'invalid-read-reply'],
+    [{ source: 'other' }, 'invalid-read-reply'],
+    [{ sceneLayer: 'committed' }, 'layer-shape-mismatch'],
+    [{ modelPlans: [packet().modelPlans[0], ...Array(12).fill(null)] }, 'plan-shape-mismatch'],
+    [{ sceneDensityMode: 'verified-activity-balanced-v1',
+      modelPlans: [packet().modelPlans[0], ...Array(12).fill(null)] }, 'plan-shape-mismatch'],
+  ]) {
+    const h = fixture(t, () => Response.json({ ...packet(), modelPlans: [null, packet().modelPlans[0]], ...patch }));
+    h.update(viewer);
+    await tick();
+    assert.deepEqual(h.update(viewer), []);
+    assert.equal(h.status().ready, false);
+    assert.equal(h.status().diagnostic, diagnostic);
+  }
+});
+
+test('extra layer validates every source before dropping any malformed destinations', async t => {
+  const base = { ...packet(), sceneLayer: 'base', committedLayerAvailable: true };
+  const extra = {
+    ...packet().modelPlans[0], registeredCid: 'extra', ordinal: 2, phase: '街区步行',
+    committedRoutine: { source: 'formal-committed-routine-visual-v1', simulationOnly: true,
+      actualLocation: false, rightsAuthority: false, asOfWorldMs: viewer.worldMs,
+      label: '例行走访', tickHash: 'b'.repeat(64) }
+  };
+  for (const trusted of [true, false]) {
+    const missing = { ...extra, ordinal: 3, registeredCid: 'invalid', destination: null };
+    if (!trusted) delete missing.committedRoutine;
+    const layer = { ...packet(), sceneLayer: 'committed', sceneDensityMode: 'verified-activity-balanced-v1',
+      modelPlans: [missing, extra] };
+    const reads = [];
+    const h = createFormalLocalSceneOverlay({ now: () => 0, fetcher: async (url, opts) => {
+      reads.push([url, opts.method]);
+      return Response.json(url.endsWith('&layer=committed-v1') ? layer : base);
+    } });
+    t.after(h.clear);
+    h.update(viewer);
+    await tick();
+    assert.deepEqual(h.update(viewer).map(x => x.registeredCid), ['npc-sample']);
+    await tick();
+    assert.deepEqual(h.update(viewer).map(x => x.registeredCid), trusted ? ['extra', 'npc-sample'] : ['npc-sample']);
+    assert.equal(h.status().committedDiagnostic, trusted ? 'ready' : 'layer-shape-mismatch');
+    assert.deepEqual(reads, [
+      ['/api/world/world63/society?feed=formal-local-scene', 'GET'],
+      ['/api/world/world63/society?feed=formal-local-scene&layer=committed-v1', 'GET']
+    ]);
+  }
+});
