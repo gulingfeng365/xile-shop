@@ -50,7 +50,7 @@ try{
  assert.equal((await readFamily(db,await frame(0))).members.length,3);
  const [owner,borrower,buyer]=scene.ids;
  const entities=(await get('SELECT count(*) n FROM society_entities')).n;
- let queryStats;
+ const queryStats={statements:0,rowsRead:0,returned:0,bytes:0};
  // Only add counters to the actual D1 result. No fake rows or statements.
  const measured={prepare(sql){
   const prepared=db.prepare(sql);
@@ -58,12 +58,17 @@ try{
    const bound=prepared.bind(...params);
    return {async all(){
     const value=await bound.all();
-    queryStats={rowsRead:value.meta.rows_read,returned:value.results.length,bytes:Buffer.byteLength(JSON.stringify(value.results))};
+    queryStats.statements++;
+    queryStats.rowsRead+=value.meta.rows_read;
+    queryStats.returned+=value.results.length;
+    queryStats.bytes+=Buffer.byteLength(JSON.stringify(value.results));
     return value;
    }};
   }};
  }};
- const snapshot=await familyFleetSnapshot(measured,[buyer],[8]);
+ const snapshot=await familyFleetSnapshot(measured,[buyer],[8],()=>({issueCity:0,deliveryCity:0,
+  spaces:[{pose:start}]}));
+ assert.equal(queryStats.statements,2);
  assert.equal(snapshot.state.people[owner].caravan.vehicleInstanceId,scene.vehicleId);
  assert.equal(snapshot.state.people[borrower],undefined);
  assert.ok(queryStats.returned<entities&&queryStats.rowsRead<entities);

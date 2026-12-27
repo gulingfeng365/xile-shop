@@ -163,8 +163,18 @@ async function transition(db,q,body){
  const activity=q.intent?.activity;
  const site=op==='preparePickup'&&integer(activity?.city)&&integer(activity.sector)?
   [activity.city*12+activity.sector]:[];
+ let scene;
  const {state,version,write}=await familyFleetSnapshot(db,
-  [q.uid,owner?.sourceKey,driver?.sourceKey].filter(Boolean),site);
+  [q.uid,owner?.sourceKey,driver?.sourceKey].filter(Boolean),site,async current=>{
+   if(op!=='depart'&&op!=='park')return {};
+   // Bind the neighborhood to the same server presence used by the
+   // parking reducer. Its position and timestamp are checked at commit.
+   scene=await atScene(db,q,true);
+   const prior=current.people[owner?.sourceKey]?.caravan?.vehicleParking;
+   const spaces=[{pose:scene}];
+   if(op==='depart'&&prior?.pose)spaces.push(prior);
+   return {spaces};
+  });
  ok(version===q.worldVersion&&state.now===q.worldMs);
  const actor=family.members.find(m=>m.sourceKind==='player'&&m.sourceKey===q.uid);
  ok(actor&&same(actor,state.people[q.uid]));
@@ -198,6 +208,9 @@ async function transition(db,q,body){
  ok(owner&&driver&&q.uid===((op==='grant'||op==='renew')?owner.sourceKey:driver.sourceKey));
  const holder=state.people[owner.sourceKey],p=state.people[driver.sourceKey],car=holder?.caravan;
  ok(same(holder,owner)&&noTravel(holder)&&car&&q.tenure==='private','当前车主或车辆不适用');
+ const conflict=c=>c&&c!==car&&(c.vehicleInstanceId===car.vehicleInstanceId||c.plate===car.plate);
+ ok(!Object.values(state.people).some(v=>conflict(v.caravan))&&
+  !state.districts.some(d=>d.preowned?.some(conflict)),'车辆编号或车牌冲突');
  validateDriver(q,driver,p);
  if(owner.sourceKey!==driver.sourceKey&&p.caravan)ok(p.caravan.vehicleParking?.status==='parked'&&
   !p.caravan.vehicleParking.pickup&&!p.caravan.familyTrip,'驾驶人已有在用车辆');
@@ -248,7 +261,7 @@ async function transition(db,q,body){
   session=JSON.parse(row.detail);
   ok(compatible(session.binding,binding)&&session.expires===right.expires);
  }
- const spot=await atScene(db,q,!reserve);
+ const spot=scene??await atScene(db,q,!reserve);
  const walk=reserve||depart?await pickupWalk(db,q,car,driver,reserve,session):null;
  if((reserve||depart)&&!walk){
   const proof=await readVerifiedFormalObserver(db,q.uid,q,formalMotionEncounterAuthority,depart);
