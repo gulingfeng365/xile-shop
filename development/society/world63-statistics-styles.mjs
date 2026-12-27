@@ -48,6 +48,7 @@ nav button[aria-current]::after{content:"";position:absolute;inset:auto 0 0;heig
 .big{font-family:Arial,system-ui,sans-serif;font-size:clamp(27px,3vw,40px);font-weight:650;letter-spacing:-.03em;color:var(--ink);overflow-wrap:anywhere}
 .metric small{display:block}.symbol{width:34px;height:34px;border-radius:9px;justify-content:center;background:var(--tint);color:var(--teal)}
 .work .symbol{color:#365ba6;background:#e9f0fb}.commute .symbol{background:#fcf1dd;color:#9c6017}.walk .symbol{background:#f1ebfc;color:#765aaa}
+.coverage{padding:11px 0 2px;border-top:1px solid var(--line)}.coverage+details{border-top:0;padding-top:2px}
 details{border-top:1px solid var(--line);padding-top:13px;font-size:13px;color:var(--muted)}
 summary{cursor:pointer;font-weight:550;line-height:1.9;color:var(--teal)}
 details p{margin-top:9px;max-width:85ch}
@@ -130,5 +131,5 @@ footer label{display:flex;align-items:center;gap:5px}
   .scope{gap:6px}.seg button{padding:0 7px;font-size:12px}.donut{gap:10px}.legend{font-size:12px}
   .tools #export svg{display:none}.metrics .big{font-size:21px}.metric dt{gap:4px}
 }
-@media print{header,.tools button,footer label,select,.seg,#notice{display:none!important}.wrap{width:100%}.panel{break-inside:avoid}.tablewrap{overflow:visible}body{background:white}.tools{width:auto}}
+@media print{.mast{min-height:55px}.brand strong,.brand small,.brand .sample{color:var(--ink)}header{background:white}nav,.back,.brand svg,.tools button,footer label,select,.seg button[aria-pressed=false],#notice{display:none!important}.wrap{width:100%}.panel{break-inside:avoid}.tablewrap{overflow:visible}body{background:white}.tools{width:auto}}
 `;

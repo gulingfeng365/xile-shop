@@ -143,7 +143,8 @@ export function installStatistics(archive) {
       note('有任职记录 '+people(e.appointed)+'，持有效到岗记录 '+people(e.checkedIn)+'。当前在岗还须匹配工作地点与班次，已离岗或下班的人员不计。',''),
       note('通勤目前只覆盖能与面包店上班行程、工资预留核对的步行。出行只计正式步行回执。原地停留、初始定位、预计路线和车辆行程不计。',''),
       note('结算时点最后一条记录为步行的有 '+people(e.moving)+'，其中有通勤凭证 '+people(e.commuting)+'。时间窗以结算时点为终点。',''));
-    const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,d);
+    const limits=note('出行只计已记录的步行，其中可核实的通勤限于面包店上班行程。','fine coverage');
+    const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,limits,d);
     result.id='events';
     if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从入住和在岗统计中排除。'));
     if([e.housed,e.onDuty,e.travelled,e.commuted].some(v=>v===null))
@@ -272,7 +273,7 @@ export function installStatistics(archive) {
           hist.append(div('',node('dt','',g.name),track(fraction(g.count,metric.denominator),metric.model?'#426c99':'#16766e'),
             node('dd','',num(g.count))));
         }
-        result.append(hist);
+        result.append(note(metric.model?'按收入水平分组 · 人数':'按实领总额分组 · 联邦币 / 账户数','fine'),hist);
       }
       if(metric.reason)result.append(note(metric.reason,'fine'));
       return result;
@@ -394,7 +395,14 @@ export function installStatistics(archive) {
   refresh.addEventListener('click',load);
   window.addEventListener('hashchange',load);
   if(!archive) {
-    const update=()=>{if(auto.checked && !pending && document.visibilityState==='visible')load()};
+    // Keep automatic reads bounded even while the user switches tabs.
+    let due=Date.now()+60000;
+    function update() {
+      if(auto.checked && !pending && !document.hidden && Date.now()>=due) {
+        due=Date.now()+60000;
+        load();
+      }
+    }
     setInterval(update,60000);
     document.addEventListener('visibilitychange',update);
   }

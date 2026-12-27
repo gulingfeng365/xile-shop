@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {spawn} from 'node:child_process';import assert from 'node:assert/strict';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {spawn} from 'node:child_process';import assert from 'node:assert/strict';
 import {resolveGeneratedPopulation,populationIndexInfo} from '../development/society/world63-pop-generated-index.mjs';
 const src=readFileSync(new URL('../site/city2d-formal-population-panel.js',import.meta.url),'utf8').replace('export function mountFormalPopulationPanel','function mountFormalPopulationPanel');
 const epoch={epochId:'national-initial-world.formal.v2',epochAt:1802479753842,worldVersion:3591},index=populationIndexInfo(),n=25000000,base=resolveGeneratedPopulation(n,epoch);
@@ -10,15 +10,19 @@ const fetcher=async url=>{requests++;const q=new URL(url,'https://fixture.invali
 (async()=>{try{const d=mountFormalPopulationPanel(document.getElementById('host'),{fetcher});d.open=true;await pause();check(!d.textContent.includes('全国统一正式人口准入'),'inactive must preserve old display');active=true;d.querySelector('button').click();await pause();check(d.textContent.includes('全国统一正式人口准入'),'missing unified heading: '+d.textContent.slice(0,1200)+' valid='+validUnified(fixture.u)+' idx='+validIndex(fixture.payload)+' req='+requests);check(d.textContent.includes('24,400,000')&&d.textContent.includes('25,000,000'),'missing exact total');const f=d.querySelector('form');f.querySelector('input').value=String(fixture.n);f.requestSubmit();await pause();check(d.textContent.includes(fixture.p.registeredCid),'missing actual registered CID');check(!d.textContent.includes('尚未获得可核证正式 CID'),'contradictory old status');revoked=true;d.querySelector('button').click();await pause();f.requestSubmit();await pause();check(d.textContent.includes('身份编号保留')&&!d.textContent.includes(fixture.p.registeredCid),'revoked unmaterialized identity displayed');check(document.documentElement.scrollWidth<=window.innerWidth,'horizontal overflow');document.getElementById('result').textContent='PASS native Chromium: '+requests+' requests; viewport '+innerWidth+'; inactive/active/revoked, no overflow'}catch(e){document.getElementById('result').textContent='FAIL '+e.message}})();
 </script></body></html>`;
 const folder=mkdtempSync(join(tmpdir(),'full25-pop-panel-'));let chrome;const wait=ms=>new Promise(r=>setTimeout(r,ms));try{
- const path=join(folder,'fixture.html');writeFileSync(path,harness);
  chrome=spawn(process.env.CHROME_BIN??'/tmp/chromium',['--headless','--no-sandbox','--disable-gpu','--no-zygote','--single-process','--disable-dev-shm-usage','--remote-debugging-pipe','--user-data-dir='+join(folder,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
  let id=0,buffer='',pending=new Map();chrome.stdio[4].on('data',chunk=>{buffer+=chunk.toString();let at;while((at=buffer.indexOf('\0'))>=0){const s=buffer.slice(0,at);buffer=buffer.slice(at+1);if(!s)continue;const m=JSON.parse(s),p=pending.get(m.id);if(p){pending.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result)}}});chrome.stderr.on('data',()=>{});
  const call=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const key=++id,timer=setTimeout(()=>{pending.delete(key);reject(Error('CDP timeout '+method))},12000);pending.set(key,{resolve,reject,timer});chrome.stdio[3].write(JSON.stringify({id:key,method,params,...(sessionId?{sessionId}:{})})+'\0')});
  const version=await call('Browser.getVersion');console.log(version.product);
  for(const [width,height] of [[1280,800],[390,844]]){
   const target=await call('Target.createTarget',{url:'about:blank'}),attach=await call('Target.attachToTarget',{targetId:target.targetId,flatten:true}),session=attach.sessionId;
-  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500},session);await call('Page.enable',{},session);await call('Page.navigate',{url:'file://'+path},session);
+  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500},session);await call('Page.enable',{},session);
+  // Fully inline synthetic fixture. No local-file or HTTP navigation.
+  const {frameTree}=await call('Page.getFrameTree',{},session);
+  await call('Page.setDocumentContent',{frameId:frameTree.frame.id,html:harness},session);
   let result='';for(let i=0;i<20;i++){await wait(150);const r=await call('Runtime.evaluate',{expression:"document.getElementById('result')?.textContent||''",returnByValue:true},session);result=r.result?.value??'';if(result)break}
+  const link=await call('Runtime.evaluate',{expression:"document.querySelector('#host a[href*=national-statistics]')?.getAttribute('href')",returnByValue:true},session);
+  assert.equal(link.result?.value,'/api/world/world63/society?feed=national-statistics');
   console.log(result);assert.match(result,/^PASS native Chromium/);assert.ok(result.includes('viewport '+width+';'));await call('Target.closeTarget',{targetId:target.targetId});
  }
 }finally{chrome?.kill('SIGKILL');rmSync(folder,{recursive:true,force:true})}
