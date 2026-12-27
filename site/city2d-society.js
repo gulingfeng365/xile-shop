@@ -838,12 +838,28 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // The action guard is also the visible state of the controls. A pending
  // sync never schedules a navigation, even if the next GET succeeds.
  let updateIndustryControls;
- function watchIndustryControls(hint,controls,valid,readyText){
+ function industryRefresh(list,eligible){
+  const reload=button(list,'刷新企业目录',()=>{
+   if(list.open&&list.isConnected&&reload.isConnected&&!reload.hidden&&eligible()&&!busy&&!pending&&!visualReturnPending)
+    void sync()
+  });
+  reload.type='button';reload.style.minHeight='44px';
+  return {reload,eligible}
+ }
+ function watchIndustryControls(hint,controls,valid,readyText,refresh){
   hint.setAttribute('role','status');
   updateIndustryControls=()=>{
    const waiting=busy||!!pending||visualReturnPending;
    const ready=!waiting&&valid();
-   const next=ready?readyText:waiting?'正在同步企业资料，完成后可操作。':'资料已更新，请重新打开全国页。';
+   // A shift pulse can replace data without re-rendering this tab.
+   // Keep stale links inert and offer one explicit overview read in place.
+   const stale=refresh?.eligible()===true;
+   if(refresh){
+    refresh.reload.hidden=!stale;
+    refresh.reload.disabled=!stale||waiting;
+   }
+   const next=stale?(waiting?'正在同步，请稍后刷新企业目录。':'资料已更新，请刷新企业目录。'):
+    ready?readyText:waiting?'正在同步企业资料，完成后可操作。':'资料已更新，请重新打开全国页。';
    if(hint.textContent!==next)hint.textContent=next;
    for(const control of controls)control.disabled=!ready;
   };
@@ -864,8 +880,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    data.me.incident?.stage!=='dead'&&typeof ticket.scope==='string'&&/^[a-f0-9]{64}$/.test(ticket.scope)&&
    ticket.scope===visualReturnScope&&ticket.scene===sceneWakeEpoch&&ticket.traffic===trafficFocusEpoch&&
    dialog.open&&!document.hidden&&!sessionRejected;
-  const current=()=>!world63ReadOnly&&snapshot===data&&selected===city&&tab===0&&(volunteerCurrent(ticket)||legacyCurrent())&&
-   !sceneWakePending&&!sceneAsleep&&sceneClock.ready()&&snapshot.readOnly===true&&snapshot.preview===false&&
+  const sameView=()=>!world63ReadOnly&&selected===city&&tab===0&&(volunteerCurrent(ticket)||legacyCurrent())&&
+   !sceneWakePending&&!sceneAsleep&&sceneClock.ready();
+  const current=()=>sameView()&&snapshot===data&&snapshot.readOnly===true&&snapshot.preview===false&&
    snapshot.paused===false&&snapshot.trafficClock?.paused===false&&snapshot.visualReturnScope===ticket.scope&&
    Number.isSafeInteger(version)&&version>0&&snapshot.worldVersion===version;
   if(!current())return;
@@ -889,6 +906,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const head=el(list,'summary',area[1]+' · 产业与招聘');
   head.style.cssText='min-height:44px;line-height:2.75rem;font-weight:600;cursor:pointer';
   const hint=el(list,'small'),links=[];
+  const refresh=industryRefresh(list,()=>list.isConnected&&sameView()&&snapshot!==data&&
+   data?.me&&!data.me.deceased&&data.me.lifeStatus!=='deceased'&&data.me.incident?.stage!=='dead'&&
+   data.paused===false&&data.trafficClock?.paused===false&&data.preview===false&&
+   data.readOnly===undefined&&data.visualReturnScope===undefined&&data.worldVersion===undefined);
   for(const {index,k,f,line,state,stock} of rows){
    const row=el(list,'div');row.dataset.industry=String(k);
    row.style.cssText='display:grid;gap:.3rem;padding:.65rem 0;border-top:1px solid #8297ab55';
@@ -907,7 +928,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    link('规划到'+line.place,()=>visit(selected,k));
   }
   watchIndustryControls(hint,links,()=>current()&&rows.every(({index,f})=>data.firms[index]===f),
-   '按本次同步显示，岗位是否空缺请在招聘页确认。');
+   '按本次同步显示，岗位是否空缺请在招聘页确认。',refresh);
  }
  async function loadMunicipalDuty(selectedCity,scope){
   if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
