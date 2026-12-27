@@ -1,0 +1,78 @@
+{
+  "scope": "source-only composition; exact local Worker bytes; not deployed",
+  "original": {
+    "beforeWorkerSHA": "c904ca8a5a7c9dee103504228771bddadb63426b4ea1834b90a03e44aebb1c1b",
+    "afterWorkerSHA": "e2bd69fae97d16b235376734cbe789a93fdcbd3237040bb092cd777082fbfc81",
+    "unchangedAssets": 258,
+    "mapHunkCount": 56,
+    "assets": [
+      {
+        "path": "/city2d.js",
+        "beforeSHA": "87cd9f61e454921f0b628b728e390dd870db51a58bf553b6a66bea9fc55346b7",
+        "afterSHA": "a00b707b238c6372ab8474c0302d8961c64234e20ce74a989478bf07864f80ba",
+        "beforeBytes": 640418,
+        "afterBytes": 641106,
+        "beforeGzip": 211836,
+        "afterGzip": 211965
+      },
+      {
+        "path": "/city2d-crosstown.js",
+        "beforeSHA": "de2a05abc5e0362a05bd812af75e515e05f58e2612e6287bde37eb047129b3c8",
+        "afterSHA": "b3e53ddf6ccb82ad91b2f09200a44c71c583521a0b95afe2f5931f225c0b6e87",
+        "beforeBytes": 14091,
+        "afterBytes": 19574,
+        "beforeGzip": 5697,
+        "afterGzip": 7147
+      },
+      {
+        "path": "/open-world.html",
+        "beforeSHA": "d5c413e417852911808efd0c85f2de8cf5723261c28f6f0c388169310b40f58d",
+        "afterSHA": "eda915e3e0a5a371b65a66ff355322ae11b374d2a80b04f03798be3b1ff46419",
+        "beforeBytes": 18474,
+        "afterBytes": 18491,
+        "beforeGzip": 7317,
+        "afterGzip": 7313
+      }
+    ]
+  },
+  "overlayExamples": [
+    {
+      "beforeWorkerSHA": "d1523f0f3f425bcd745e86ae9970f47592621bbd2f8bdcdca3f982dd72fcc22f",
+      "afterWorkerSHA": "95d89ab59d07e3e3bd769aebf9f86a86b783ccdd428f24408468344aec42b99c",
+      "mapBeforeSHA": "07b242252f58700e6a779b9f7e8354d37d05c9617db57734c32b0463d0f9919b",
+      "mapAfterSHA": "ce965cd968ef876f00d2a582334d759acb3338ce5c1e6ed7c3243c4a70f691f9",
+      "unchangedGzipAssets": 259
+    },
+    {
+      "beforeWorkerSHA": "c2d0e92c8f911f7356f46421d47bee0e5d4a41ab714fb65dbaca504be3d542a9",
+      "afterWorkerSHA": "d8d719967842973a251b9aa44ad429c9a05285ff8b1dfed036ca0e3846e7b6c3",
+      "mapBeforeSHA": "3bedd61efffff22bbfd3a91c53f675b76ecef149cc17dd625cfe152934375965",
+      "mapAfterSHA": "d0689b9c307a6573e96a7234d72c049169eae854d5f082e1fbb96384a8a42b83",
+      "unchangedGzipAssets": 259
+    }
+  ],
+  "exactRoundTrip": true,
+  "pinnedTopologySHA": "93db8505b003a77278fa1d7bdb348901b30840ea8f11d1bf3e6abfbb62042a94",
+  "sourceDependencies": {
+    "/city2d-grid.js": "cc1eebfd4ebaca7d15c3ebbd04a38a06b34a64eb911b73dadcef1a40b734dd0e",
+    "/city2d-city-bus-regional-gap.js": "e98ab09d85a24a30c98680e433cc9e5c3704d6ffd16b5aec895012cbd2ed3af0",
+    "/city2d-apricot-lines.js": "b0b4425369f5fd65138883c1338370b05b89233a639abc10e7341eb9bd822cb4",
+    "/city2d-apricot-short-bus.js": "390e27559e11a6ec860472cab97cc95f9e805b03e5e587b042a6b77fa1f9581a",
+    "/city2d-regional-bus.js": "fa7f337c3fb0f18d4d85def2c40c209d7ef71ca5ffcd77059ef6b92fe2ec72df",
+    "/city2d-northeast-civic-bus-specs.js": "8f96f1410288556463e7395cf830c760ba445fa5f823a9b51af59fd0a4f2df9a",
+    "/city2d-city-bus-southwest.js": "5d1c837f1ab0aabef768b4c614812e024de99e40dc88164f6e590c7d133128e8",
+    "/city2d-city-bus-south.js": "25d9dd758aea03de2912f8bf0ca6cf43cc7c9410c13d1debb269ff2dfac7998e",
+    "/city2d-city-bus-west.js": "34d96ca1f885466bcde3a837b3d73a4192ac6a16e9337eb7db52e0fb7cfd116e",
+    "/city2d-apricot-civic-bus.js": "7ee2b12b739bd9a4b2d0167036c88b109a2afd8a82614c8443035edf6bbcebfa",
+    "/city2d-interlined-bus.js": "0204f98690842c1a1357d4a8543e56b1c1052af54d9925d0a119112359cdad4e",
+    "/city2d-physical-bus.js": "b2f26be5b1f234b571262f97cd8e104be6f226a3f4ce1b9951c69ede3db41ec4",
+    "/city2d-federal-bus.js": "6beece9c1124d1127db12da9aa6df00c12968a99268efc50d0250b0bc1bf45da",
+    "/city2d-campus-federal-bus.js": "e0aae19b3e1847ba3e47d213a596c85ace157d20c7e39d4893d7a7c76fcdfd2a",
+    "/city2d-xuelin-bus.js": "19849a3da79f20b2f33afd4ec15bbe51bed2d33313008b1b9f12ea8c01ab5af7",
+    "/city2d-cities.js": "ce24498a40079708772395d79d0be664a1229033e20a5ac14d19a71049be1e6e",
+    "/city2d-transit.js": "f2509c4a0900493871e7637f4f37f6e0a9e40ed751e5c75eb5cdc40775cc083e",
+    "/city2d-region.js": "6dfc706caa897f5b9edd3881269f9f60415511575007fc70262d7f229e842174",
+    "/city2d-crosstown-survey.js": "068132a0a1f302b4496e713985d4150cb5403a2bdb7cc1e90b19e3b82c5b1714",
+    "/city2d-through-service.js": "ead7b6f5721dc0064135e790c7cfbb8e6fa5f133b761ed93d59a8f3bff9972fc"
+  }
+}
