@@ -18,19 +18,22 @@ test('packed owner handles D1 finance races, wage boundaries, persistence and a 
   WORLD63_LINKED_SIMULATION:bindings.WORLD63_LINKED_SIMULATION,XILE_OWNER_UID:bindings.XILE_OWNER_UID};
  // Only the fixture module supplies bindings. The candidate is byte-for-byte
  // the compiled artifact and has no test route or request-controlled clock.
- const entry=`import app from './owner.mjs';
- export default {fetch(req,env){
-  return app.fetch(req,{...${JSON.stringify(config)},XILE_DB:env.XILE_DB,WORLD_CLOCK:{fetch:async()=>{
-   const {start}=await env.XILE_DB.prepare('SELECT start FROM anchor').first();
-   return Response.json({worldMs:start,rate:50,paused:false})
-  }}})
- }}`;
- const worker=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},workers:[{config:{
-  name:'linked-world63-isolated',compatibilityDate:'2025-12-01',
-  manifest:{mainModule:'test.mjs',modules:{'test.mjs':{type:'esm',contents:entry},
-   'owner.mjs':{type:'esm',contents:readFileSync(LINKED_OWNER_WORKER,'utf8')}}},
-  env:{XILE_DB:{type:'d1',id:'89ae4e77-68fa-48b2-a046-b4b4584735a0',dev:{remote:false}}}
- }}]});
+ const options=approval=>{
+  const entry=`import app from './owner.mjs';
+  export default {fetch(req,env){
+   return app.fetch(req,{...${JSON.stringify({...config,WORLD63_LINKED_SIMULATION:approval})},XILE_DB:env.XILE_DB,WORLD_CLOCK:{fetch:async()=>{
+    const {start}=await env.XILE_DB.prepare('SELECT start FROM anchor').first();
+    return Response.json({worldMs:start,rate:50,paused:false})
+   }}})
+  }}`;
+  return {host:'127.0.0.1',port:0,telemetry:{enabled:false},workers:[{config:{
+   name:'linked-world63-isolated',compatibilityDate:'2025-12-01',
+   manifest:{mainModule:'test.mjs',modules:{'test.mjs':{type:'esm',contents:entry},
+    'owner.mjs':{type:'esm',contents:readFileSync(LINKED_OWNER_WORKER,'utf8')}}},
+   env:{XILE_DB:{type:'d1',id:'89ae4e77-68fa-48b2-a046-b4b4584735a0',dev:{remote:false}}}
+  }}]}
+ };
+ const worker=new Miniflare(options(config.WORLD63_LINKED_SIMULATION));
  ctx.after(()=>worker.dispose());
  const d1=await worker.getD1Database('XILE_DB');
  const ddl=db.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid").all();
@@ -113,5 +116,23 @@ test('packed owner handles D1 finance races, wage boundaries, persistence and a 
  const tried=await answer(0,joined,'旅馆');
  assert.equal(tried.me.energy,joined.me.energy-1);
  assert.equal(tried.career.question.hint,undefined);
- assert.equal(tried.finance.statement.training,12)
+ assert.equal(tried.finance.statement.training,12);
+ // Restart only the local isolate with the same temporary D1. A request
+ // cannot select this mode or re-enable new contracts.
+ const withdraw={...financeCommand(tried,'withdraw'),request:'d1-existing-term'};
+ await worker.setOptions(options(undefined));
+ assert.equal((await send(0)).linkedSettlement,undefined);
+ await send(0,withdraw,409);
+ await worker.setOptions(options('owner-approved-linked-settlement-v1'));
+ const limited=await send(0);
+ assert.equal(limited.linked,undefined);
+ assert.deepEqual(limited.linkedSettlement.finance.offers.map(q=>q.op),['withdraw']);
+ await send(0,{...save,request:'d1-no-new-term'},409);
+ await send(1,withdraw,409);
+ const settled=await Promise.all([send(0,withdraw),send(0,withdraw)]);
+ assert.equal(settled.filter(r=>r.replay).length,1);
+ const latest=await send(0);
+ assert.equal(latest.account.deposit,limited.account.deposit+withdraw.price);
+ assert.equal(latest.linkedSettlement.finance,undefined);
+ assert.equal(latest.worldVersion,limited.worldVersion+1)
 });
