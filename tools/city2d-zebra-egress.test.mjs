@@ -8,7 +8,7 @@ import {wards} from '../site/city2d-atlas.js';
 import {blocker} from '../site/city2d-geometry.js';
 import {pedestrianRoadPlace,pedestrianWalkingPenalty,onRoad,localFootwaySpan,surveyedZebraExit} from '../site/city2d-streets.js';
 import {destinationAccess} from '../site/city2d-destination-search.js';
-import {roadsideWalkingPath,localMarkedCrossing,findFootPath,preferPedestrianPath} from '../site/city2d-journey-guide.js';
+import {roadsideWalkingPath,localMarkedCrossing,findFootPath,preferPedestrianPath,createProgressFootQueue} from '../site/city2d-journey-guide.js';
 import {longWalkingConnection,nextProvenWalkingChunk} from '../site/city2d-traffic-clock.js';
 import {roadVehicleFootprint,pedestrianVehicleBlocked,occupiedLanding} from '../site/city2d-traffic.js';
 import {silverRightBusSurvey,silverRightWalkFor,silverRightBus} from '../site/city2d-physical-bus.js';
@@ -32,9 +32,9 @@ const proof=()=>longWalkingConnection({x:from[0],y:from[1]},targetPoint,{
  walkCost:(x,y)=>pedestrianWalkingPenalty(world.at(x,y),x,y)
 });
 const source=readFileSync(new URL('../site/city2d.js',import.meta.url),'utf8');
-const walkSource=source.slice(source.indexOf('function startFootSegment(target){'),source.indexOf('function updateBridgeApproach(manual){'));
+const walkSource=source.slice(source.indexOf('const footEscapeQueue='),source.indexOf('function updateBridgeApproach(manual){'));
 function client(bodies=[]){
- const context={x:from[0],y:from[1],watching:false,roadBodies:bodies,roadWalkers:[],world,walkable,
+ const context={x:from[0],y:from[1],watching:false,createProgressFootQueue,roadBodies:bodies,roadWalkers:[],world,walkable,
   pedestrianVehicleBlocked,occupiedLanding,roadsideWalkingPath,localMarkedCrossing,surveyedZebraExit,
   pedestrianRoadPlace,pedestrianWalkingPenalty,world63OwnerPlay:true,
   waypoint:{mode:'步行'},silverRightSurvey:silverRightBusSurvey(),silverRightWalkFor,silverRightBus,
