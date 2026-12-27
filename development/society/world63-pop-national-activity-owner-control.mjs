@@ -41,17 +41,18 @@ function pinnedPlan(init){
 }
 // Each exact, disjoint reviewed window is split into canonical <=512 receipts;
 // stored head rows count one participant at most once even after many ticks.
+// Probe exact receipt primary keys from the immutable plan; do not materialize
+// the national qualified set before its LEFT JOIN. EXISTS is equivalent to
+// the prior inner join under receipt PK and approval (id,district) uniqueness.
 const manifestCTE=`WITH plan AS (SELECT json_extract(value,'$[0]') wi,json_extract(value,'$[1]') district,json_extract(value,'$[2]') first,json_extract(value,'$[3]') last,json_extract(value,'$[4]') pinned_receipt,json_extract(value,'$[5]') pinned_init_hash FROM json_each(?)),
- qualified AS (
- SELECT r.*,ad.approval_id eligibility_approval_id FROM world63_pop_compact_identity_review_v1 r JOIN world63_pop_simulation_admission_v1 ad ON ad.receipt_id=r.receipt_id
- JOIN world63_pop_simulation_admission_approval_v1 aa ON aa.approval_id=ad.approval_id AND aa.approval_hash=ad.approval_hash AND aa.origin_district=r.origin_district AND aa.campaign_id=r.campaign_id AND aa.campaign_hash=r.campaign_hash
- WHERE r.epoch_id=? AND r.epoch_at=? AND r.manifest_id=? AND r.source_identity_root=? AND r.allocation_hash=? AND r.base_range_plan_hash=? AND r.append_tranche_id=?
- AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id) AND NOT EXISTS(SELECT 1 FROM world63_pop_simulation_admission_revocation_v1 z WHERE z.approval_id=ad.approval_id)
- ), matches AS (
+ matches AS (
  SELECT p.*,r.receipt_id,r.reviewed_count,r.observed_world_ms,i.state_id,i.initialization_world_ms,i.initialized_count,i.reserved_count,
  t.sequence,t.through_world_ms,t.active_count,t.tick_hash,t.world_version activity_world_version,
  (p.last-p.first+1) expected_count
- FROM plan p LEFT JOIN qualified r ON r.receipt_id=p.pinned_receipt AND r.origin_district=p.district AND r.first_ordinal=p.first AND r.last_ordinal=p.last
+ FROM plan p LEFT JOIN world63_pop_compact_identity_review_v1 r ON r.receipt_id=p.pinned_receipt AND r.origin_district=p.district AND r.first_ordinal=p.first AND r.last_ordinal=p.last
+ AND r.epoch_id=? AND r.epoch_at=? AND r.manifest_id=? AND r.source_identity_root=? AND r.allocation_hash=? AND r.base_range_plan_hash=? AND r.append_tranche_id=?
+ AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id)
+ AND EXISTS(SELECT 1 FROM world63_pop_simulation_admission_v1 ad JOIN world63_pop_simulation_admission_approval_v1 aa ON aa.approval_id=ad.approval_id AND aa.approval_hash=ad.approval_hash AND aa.origin_district=r.origin_district AND aa.campaign_id=r.campaign_id AND aa.campaign_hash=r.campaign_hash WHERE ad.receipt_id=r.receipt_id AND NOT EXISTS(SELECT 1 FROM world63_pop_simulation_admission_revocation_v1 z WHERE z.approval_id=ad.approval_id))
  LEFT JOIN world63_pop_initial_simulation_partition_v1 i ON i.receipt_id=r.receipt_id AND i.initialization_approval_id=? AND i.initialization_approval_hash=p.pinned_init_hash
  LEFT JOIN world63_pop_initial_simulation_approval_v1 ia ON ia.receipt_id=i.receipt_id AND ia.initialization_approval_id=i.initialization_approval_id AND ia.approval_hash=i.initialization_approval_hash
  LEFT JOIN world63_pop_activity_tick_v1 t ON t.state_id=i.state_id AND t.sequence=(SELECT MAX(sequence) FROM world63_pop_activity_tick_v1 z WHERE z.state_id=i.state_id)
