@@ -32,7 +32,7 @@
   },
   "composer": {
     "path": "development/releases/household-pilot-r699/compose.mjs",
-    "sha256": "d56d5393fe36a186014bf68e8ac0091fed4d4561a214e20c0e5cc21051e33aaf",
+    "sha256": "c824bff44a1009582fa14baeb1e7d83b0aebb8dbe5cc107f7c22ee50534497a9",
     "export": "composeR697HouseholdMain"
   },
   "baseline": {
@@ -64,7 +64,9 @@
       "defaultOff": true,
       "exactRollback": true,
       "compression": "CompressionStream gzip"
-    }
+    },
+    "historicalComposerSha256": "d56d5393fe36a186014bf68e8ac0091fed4d4561a214e20c0e5cc21051e33aaf",
+    "note": "Historical R699 composition only. The revised host requires independently verified current hashes and a new composition. No production deployment."
   },
   "route": "/api/world/world63/pop-household-pilot",
   "website": "/open-world?pop-household-pilot=1",
@@ -78,5 +80,16 @@
     "SOCIETY": "enabled"
   },
   "seed": "Existing source 849a339 tools/xl32-g10-household-store.mjs initializeApprovedHouseholdStore requires explicit physical UUID approval and all other D1 IDs, schema blank; prepareHouseholdTrial computes synthetic frames from original workflows; never use existing production DB or seed formal player data.",
-  "evidence": "Runtime exact previous #530 native signed and browser proof. Fresh actual current host composition read-only exact reversible, 258 assets unchanged; current local rerun harness blocked by incompatible Miniflare worker config before any fixture action. Current official acceptance not performed. No production writes."
+  "evidence": "Rebuilt the immutable #530 panel and 13-part runtime. Isolated D1 and Chromium passed nine steps with one meal charge. Synthetic 320/390 browser checks cover redraws, stale responses, suspension and account changes. No deployment or official acceptance.",
+  "sessionPatch": {
+    "basedOn": "fecd46235b9fb58c47f427f4772f3b7ba96a3042",
+    "hostVersion": "xl32-household-v2",
+    "scope": "Requires the existing opt-in marker, exact query, a foreground owner read and the unchanged dedicated pilot gateway. No new authorization or binding.",
+    "verification": [
+      "node --test development/releases/household-pilot-r699/compose.session.test.mjs",
+      "node development/releases/household-pilot-r699/compose.browser.mjs"
+    ],
+    "browser": "Use Playwright and a local Chromium. XILE_PLAYWRIGHT_MODULE and XILE_CHROMIUM may point to installed copies. All HTTP requests are intercepted and synthetic.",
+    "rollback": "Call restore(candidateBody) on the result inside the original composition environment. Only the exact assembled bytes are accepted. Rebuild from the current release if it has changed. Keep the isolated receipts."
+  }
 }
