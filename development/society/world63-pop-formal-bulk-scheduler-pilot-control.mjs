@@ -58,8 +58,8 @@ export function createFormalBulkSchedulerPilotControl({authorize,c38:C,deploymen
  // physical XILE_DB UUID and four actual operation receipts have been verified.
  // A bare mutable environment scope cannot authorize the pilot.
  const approved=Object.isFrozen(deploymentApproval)&&strict(deploymentApproval,pf)&&deploymentApproval.verified===true&&deploymentApproval.verifiedFormalDatabase===true?Object.freeze({...deploymentApproval}):null;
- let scopeCacheRaw=null,scopeCache=null;const trusted=cfg=>!!approved&&active(cfg.manifest,now())&&same(approved,pinView(cfg),pf.slice(2));
- async function scope(raw){if(raw!==scopeCacheRaw||!scopeCache){scopeCacheRaw=raw;scopeCache=await parseFormalBulkSchedulerPilotScope(raw,now())}return scopeCache&&trusted(scopeCache)?scopeCache:null}
+ let scopeCacheRaw=null,scopeCache=null,controllerCache=null;const trusted=cfg=>!!approved&&active(cfg.manifest,now())&&same(approved,pinView(cfg),pf.slice(2));
+ async function scope(raw){if(raw!==scopeCacheRaw||!scopeCache){scopeCacheRaw=raw;scopeCache=await parseFormalBulkSchedulerPilotScope(raw,now());controllerCache=null}return scopeCache&&trusted(scopeCache)?scopeCache:null}
  function coordinator(cfg,rs){const m=cfg.manifest,by=new Map(rs.map(r=>[r.review.originDistrict,r]));const bound=(q,key)=>{
   const v=by.get(q.originDistrict);return trusted(cfg)&&v&&same(q,v[key],['campaignId',...pins,'originDistrict'])&&q.approvalId===v.simulation.approvalId&&N(q.firstOrdinal)&&N(q.count)&&q.count>0&&q.count<=512&&q.firstOrdinal>=v[key].firstOrdinal&&q.firstOrdinal+q.count-1<=v[key].lastOrdinal?v[key]:null
  };const pin=Object.freeze({verified:true,verifiedFormalDatabase:true,manifestHash:cfg.manifestHash,...Object.fromEntries(['jobId','formalDatabaseHash','migrationApprovalReceipt','bulkApprovalReceipt','issuedRealMs','expiresRealMs'].map(k=>[k,m[k]]))});
@@ -92,7 +92,7 @@ export function createFormalBulkSchedulerPilotControl({authorize,c38:C,deploymen
   let uid;try{uid=await authorize(request,env)}catch{return deny('owner-authority-unavailable',503)}if(uid!==env.XILE_OWNER_UID)return deny('not-authorized',get?404:403);
   if(get)return page();const op=await exactPost(request);if(!op)return deny('invalid-request',400);if(!trusted(cfg))return deny('not-open',404);
   const db=env.XILE_DB,m=cfg.manifest;let rs,bulk;
-  try{rs=await fixedRows(cfg);bulk=coordinator(cfg,rs);const initial=await state(env,cfg,bulk),v=await initial.json();
+  try{if(!controllerCache){const rows=await fixedRows(cfg);controllerCache={rows,bulk:coordinator(cfg,rows)}}rs=controllerCache.rows;bulk=controllerCache.bulk;const initial=await state(env,cfg,bulk),v=await initial.json();
    if(op==='status')return response(v,initial.status);
    if(op==='reconcile'){
     if(!v.ok||v.reconcileAllowed!==true)return deny('bulk-reconcile-not-authorized',409,{...v,ok:false,continueAllowed:false});
