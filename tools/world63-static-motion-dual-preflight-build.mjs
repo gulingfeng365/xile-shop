@@ -1,0 +1,60 @@
+// Builds STATIC Cloudflare execute code, not a Worker, route or dynamic code
+// evaluator. Requires exact public R797/#1206 source maps, verified hashes.
+// The returned code must only run under approved one-time owner read scope.
+// Caller never prints raw rows or code containing any production row.
+const oldPin='5715b38922dab82f2e61c9579ccdab21ec47c655aea6134021692647fea93748',nextPin='0210e8a40712bdd3a3a388cc4d9faf09918ff2300c3ac9d4dedf5100888f8570';
+const pHash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
+const closure=(s,name)=>{
+ const a=s.indexOf('async function j2(t){'),b=s.indexOf('function y1(t,e)',a);
+ if(a<1||b<a||s.split('async function j2(t){').length!==2||s.split('function y1(t,e)').length!==2)throw Error('map prefix boundary drift');
+ const prefix=s.slice(0,b);if(prefix.includes('import(')||prefix.includes('export{'))throw Error('unexpected module prefix');
+ return 'const '+name+'=(()=>{'+prefix+'\nreturn {sceneMap:j2,blocker:m4,pedestrianRoadPlace:o4}})();';
+};
+async function preflightReadOnly(expectedWorldVersion,oldMap,newMap){
+ // All query rows remain inside this authorized connector execution. Never
+ // emit any raw coordinate, identity, receipt, hash or error text.
+ const expectedVersion="261978f8-07f0-49a1-a25f-e3ca23f9e348",expectedDep="be13a05e-4138-4693-bbb7-be38f0532580";
+ const p='/accounts/'+accountId+'/workers/scripts/xile-world63-official';
+ const read=path=>cloudflare.request({method:'GET',path});
+ const closed=reason=>({ok:false,reason,writes:0,authorizesAnyMotion:false});
+ const fence=async()=>{
+  const d=(await read(p+'/deployments')).result?.deployments?.[0],v=(await read(p+'/versions')).result?.items?.[0]?.id,st=(await read(p+'/settings')).result,b=(st?.bindings??[]).filter(x=>x.name==='XILE_DB'&&x.type==='d1'),db=b.length===1?(b[0].id??b[0].database_id):null;
+  return d?.id===expectedDep&&d.versions?.length===1&&d.versions[0].percentage===100&&d.versions[0].version_id===v&&v===expectedVersion&&typeof db==='string'&&db.length>0?{dep:d.id,v,db}:null;
+ };
+ try{
+  if(!Number.isSafeInteger(expectedWorldVersion)||expectedWorldVersion<1)return closed('expected-occupancy-frame-required');
+  const start=await fence();if(!start)return closed('version-or-binding-drift');
+  const query=async sql=>{const r=await cloudflare.request({method:'POST',path:'/accounts/'+accountId+'/d1/database/'+start.db+'/query',body:{sql,params:[]}}),z=Array.isArray(r.result)?r.result:[r.result];if(z.length!==1||z[0]?.success!==true||!Array.isArray(z[0].results))throw Error('query incomplete');return z[0].results;};
+  const ep="SELECT request_id,world_ms FROM society_receipts WHERE actor='' AND delta=0 AND command='initial-national-world' AND ((request_id='national-initial-world.formal.v1' AND version=1) OR (request_id='national-initial-world.formal.v2' AND version=2)) ORDER BY version DESC LIMIT 1";
+  const fronts="(SELECT json_group_array(json_object('firm',CAST(f.entity_id AS INTEGER),'city',json_extract(f.body,'$.city'),'sector',json_extract(f.body,'$.sector'),'name',json_extract(f.body,'$.name'),'form',json_extract(f.body,'$.form'),'open',json_extract(f.body,'$.open'),'sealed',json_extract(f.body,'$.sealed'),'sites',json(json_extract(f.body,'$.sites')))) FROM society_entities f WHERE f.kind='firms' AND json_type(f.body,'$.sites')='array' AND json_array_length(f.body,'$.sites')>0)";
+  const snapshot="WITH ep AS ("+ep+"), head_count AS (SELECT count(*) n FROM world63_formal_motion_heads h JOIN ep ON h.epoch_id=ep.request_id AND h.epoch_at=ep.world_ms), checked AS (SELECT h.subject_kind kind,h.x,h.y,h.seq,h.world_version worldVersion,h.world_ms worldMs,h.real_ms realMs,h.topology_hash legacyHash, CASE WHEN r.request_id=h.last_request AND r.cid=h.cid AND r.generation=h.generation AND r.expected_seq+1=h.seq AND r.x=h.x AND r.y=h.y AND r.topology_hash=h.topology_hash AND r.world_version=h.world_version AND r.world_ms=h.world_ms AND r.real_ms=h.real_ms AND length(r.payload_hash)=64 AND r.payload_hash NOT GLOB '*[^0-9a-f]*' THEN 1 ELSE 0 END priorMatched, CASE WHEN h.subject_kind='player' AND u.id IS NOT NULL AND p.entity_id IS NOT NULL AND json_type(p.body,'$.cid')='text' AND json_type(p.body,'$.generation')='integer' AND COALESCE(json_extract(p.body,'$.deceased'),0)=0 AND COALESCE(json_extract(p.body,'$.suspended'),0)=0 AND COALESCE(json_extract(p.body,'$.lifeStatus'),'')<>'deceased' AND COALESCE(json_extract(p.body,'$.incident.stage'),'') NOT IN ('dead','driving','intercept') AND COALESCE(json_extract(p.body,'$.armory.case.stage'),'') NOT IN ('custody','criminalHold','sentence') AND COALESCE(json_type(p.body,'$.tram'),'null') IN ('null','false') AND COALESCE(json_type(p.body,'$.railJourney'),'null') IN ('null','false') AND COALESCE(json_type(p.body,'$.metro2Journey'),'null') IN ('null','false') AND COALESCE(json_type(p.body,'$.highwayJourney'),'null') IN ('null','false') AND COALESCE(json_type(p.body,'$.ride'),'null') IN ('null','false') THEN 1 ELSE 0 END identityEligible FROM world63_formal_motion_heads h JOIN ep ON h.epoch_id=ep.request_id AND h.epoch_at=ep.world_ms CROSS JOIN head_count LEFT JOIN world63_formal_motion_receipts r ON (r.epoch_id,r.epoch_at,r.subject_kind,r.subject_key,r.request_id)=(h.epoch_id,h.epoch_at,h.subject_kind,h.subject_key,h.last_request) LEFT JOIN users u ON h.subject_kind='player' AND u.id=h.subject_key LEFT JOIN society_entities p ON p.kind='people' AND p.entity_id=u.id AND json_extract(p.body,'$.cid')=h.cid AND json_extract(p.body,'$.generation')=h.generation WHERE head_count.n=2 ORDER BY h.subject_kind,h.subject_key LIMIT 3) SELECT w.version,json_extract(w.body,'$.now') processedMs,ep.request_id epochId,ep.world_ms epochAt,json_extract(w.body,'$.works') works,json_type(w.body,'$.works') worksType,json_extract(w.body,'$.development') development,json_type(w.body,'$.development') developmentType,"+fronts+" fronts,head_count.n headCount,CASE WHEN head_count.n=2 THEN (SELECT json_group_array(json_object('kind',kind,'x',x,'y',y,'seq',seq,'worldVersion',worldVersion,'worldMs',worldMs,'realMs',realMs,'legacyHash',legacyHash,'priorMatched',priorMatched,'identityEligible',identityEligible)) FROM checked) ELSE NULL END headRows FROM society_world w CROSS JOIN ep CROSS JOIN head_count WHERE w.singleton=1 AND json_extract(w.body,'$.format')=2";
+  const rows=await query(snapshot),g=rows[0];
+  if(rows.length!==1||g.version!==expectedWorldVersion)return closed('occupancy-world-frame-changed');
+  if(g.headCount!==2||typeof g.headRows!=='string')return closed('two-head-bound-changed');
+  const h=JSON.parse(g.headRows);
+  if(h.length!==2||h.filter(x=>x.kind==='player').length!==1||h.filter(x=>x.kind==='generated-npc').length!==1)return closed('head-kinds-changed');
+  const [a,b]=await Promise.all([oldMap.sceneMap(g),newMap.sceneMap(g)]);if(!a||!b)return closed('authoritative-geometry-unverified');
+  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+  const [e,o,w,d,f]=JSON.parse(a.raw);
+  const legacy=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(stable(['formal-motion-topology-v1',e,o,w,d,[...f].sort((u,v)=>u.firm-v.firm)]))))),x=>x.toString(16).padStart(2,'0')).join('');
+  if(a.raw!==b.raw)return closed('dynamic-context-different');
+  const legal=(s,m,x)=>{try{if(!Number.isSafeInteger(x.x)||!Number.isSafeInteger(x.y))return 'Unknown';const t=m.map.at(x.x,x.y);if(!t)return 'Unknown';return !t.lake&&!t.water&&!t.network?.tunnel&&!s.blocker('street',x.x,x.y,m.map,true)&&s.pedestrianRoadPlace(t,x.x,x.y)!=='road'?'Legal':'Illegal'}catch{return 'Unknown'}};
+  const z=()=>({total:0,priorProofMatched:0,legacyHashMatched:0,oldLegal:0,oldIllegal:0,oldUnknown:0,newLegal:0,newIllegal:0,newUnknown:0,bothLegal:0,identityEligible:0});
+  const players=z(),generatedNpc=z();for(const x of h){const q=x.kind==='player'?players:generatedNpc;q.total++;q.priorProofMatched+=x.priorMatched===1?1:0;q.legacyHashMatched+=x.legacyHash===legacy?1:0;q.identityEligible+=x.identityEligible===1?1:0;const u=legal(oldMap,a,x),v=legal(newMap,b,x);q['old'+u]++;q['new'+v]++;if(u==='Legal'&&v==='Legal')q.bothLegal++;}
+  const gt=await query("SELECT count(*) n FROM sqlite_schema WHERE type='table' AND name IN ('world63_formal_routine_motion_grant_v1','world63_formal_routine_motion_revocation_v1')");
+  const after=await query(snapshot),finish=await fence();
+  if(after.length!==1||JSON.stringify(after[0])!==JSON.stringify(g)||!finish||JSON.stringify(start)!==JSON.stringify(finish))return closed('snapshot-or-version-changed');
+  return {ok:true,worldVersion:g.version,headsInspected:2,sameDynamicFrame:true,geometryAndHeadsStable:true,players,generatedNpc,generatedGrantTablesExist:gt[0]?.n===2,generatedMotionGrantVerified:false,generatedReanchorImplemented:false,authorizesAnyMotion:false,writes:0,allowMapPreflight:players.total===1&&players.identityEligible===1&&players.priorProofMatched===1&&players.legacyHashMatched===1&&players.bothLegal===1&&generatedNpc.total===1&&generatedNpc.priorProofMatched===1&&generatedNpc.legacyHashMatched===1&&generatedNpc.bothLegal===1};
+ }catch{return closed('protected-read-or-geometry-unavailable')}
+}
+export async function buildStaticMotionDualMapPreflight(oldSource,nextSource,expectedWorldVersion){
+ if(!Number.isSafeInteger(expectedWorldVersion)||expectedWorldVersion<1||await pHash(oldSource)!==oldPin||await pHash(nextSource)!==nextPin)throw Error('exact public map pins and authorized occupancy frame required');
+ return 'async()=>{'+closure(oldSource,'oldMap')+'\n'+closure(nextSource,'newMap')+'\n'+preflightReadOnly.toString()+'\nreturn preflightReadOnly('+expectedWorldVersion+',oldMap,newMap)}';
+}
+export async function buildStaticMotionPublicFixtureOnly(oldSource,nextSource){
+ if(await pHash(oldSource)!==oldPin||await pHash(nextSource)!==nextPin)throw Error('exact map pins required');
+ return 'async()=>{'+closure(oldSource,'oldMap')+'\n'+closure(nextSource,'newMap')+`
+const base={epochId:'fixture',epochAt:1000,works:null,worksType:null,development:null,developmentType:null,fronts:'[]'},a=await oldMap.sceneMap(base),b=await newMap.sceneMap(base);
+const points=[[13561084,5643502],[13561084,5643628],[13561084,5643640]],legal=(s,m,[x,y])=>{const t=m.map.at(x,y);return !!t&&!t.lake&&!t.water&&!t.network?.tunnel&&!s.blocker('street',x,y,m.map,true)&&s.pedestrianRoadPlace(t,x,y)!=='road'};
+return{ok:!!a&&!!b,publicFixtureOnly:true,old:points.map(p=>legal(oldMap,a,p)),next:points.map(p=>legal(newMap,b,p)),noDataReads:true}}`;
+}
