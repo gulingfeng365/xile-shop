@@ -119,3 +119,25 @@ test('only a signed bounded dry park approach can expose the adjacent entry dire
   const bad=setup(r(wrong));bad.ui.refresh();await tick();assert.equal(bad.entry.hidden,true);
  }
 });
+
+// The reason describes the prior server operation. It is not alone proof of
+// the current position after reconnect or another scene owner progresses it.
+test('only a current signed dry, stopped, unassisted frame can confirm ashore',async()=>{
+ const deep={...sample,x:baseX-75,zone:'deep',sequence:12,reason:'ashore'};
+ const shore={...sample,x:baseX-2,zone:'shore',sequence:13,reason:'ashore'};
+ const moving={...sample,sequence:14,reason:'ashore',running:true};
+ const assisting={...sample,sequence:15,reason:'ashore',assisting:true};
+ const rescueMarker={...sample,sequence:16,reason:'ashore',condition:{...sample.condition,waterRescue:'assisted-return'}};
+ for(const frame of [deep,shore,moving,assisting,rescueMarker]){
+  const h=setup(r(frame),r(frame));h.ui.refresh();await tick();assert.ok(await h.entry.onclick());
+  assert.equal(h.canvas.dataset.state,frame.zone);
+  assert.doesNotMatch(h.message.textContent,/服务器确认已经返岸/,'stale reason must not contradict the current authoritative frame');
+  if(!frame.assisting&&frame.condition.waterRescue!=='assisted-return')assert.match(h.message.textContent,/尚未确认本次返岸完成/);
+  assert.equal(!!h.help.disabled,frame.zone==='dry'||frame.assisting&&frame.running);
+  assert.deepEqual(h.calls,['GET','GET']);h.close.onclick();assert.deepEqual(h.calls,['GET','GET']);
+ }
+ const dry={...sample,sequence:17,reason:'ashore'};
+ const h=setup(r(dry),r(dry));h.ui.refresh();await tick();assert.ok(await h.entry.onclick());
+ assert.match(h.message.textContent,/服务器确认已经返岸/);assert.equal(h.canvas.dataset.state,'dry');
+ h.close.onclick();assert.deepEqual(h.calls,['GET','GET']);
+});

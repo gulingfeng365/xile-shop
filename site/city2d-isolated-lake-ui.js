@@ -87,7 +87,7 @@ export function installIsolatedLakeUI({host,scope,canEnter,paint,request=fetch,
    health.textContent='生命：'+text(s.condition.health);shield.textContent='护盾：'+text(s.condition.shield);valueBar(healthBar,s.condition.health);valueBar(shieldBar,s.condition.shield);
    training.textContent=s.condition.swimTrained?'已核实游泳训练':'游泳训练未核实';
    message.textContent=detail||(s.approach?'已确认邻近公园干岸入口；仅能沿服务器核实方向步入，尚未进入水域。':s.assisting||s.condition.waterRescue==='assisted-return'?'服务器正在核对返岸救援，不保证立即抵岸。':
-    s.reason==='ashore'?'服务器确认已经返岸。':s.running?'服务器正在推进本次水域动作。':'等待你的步行、入水或救援指令。');
+    s.reason==='ashore'?(s.zone==='dry'&&s.running===false&&s.assisting===false?'服务器确认已经返岸。':'服务器尚未确认本次返岸完成；请重新核对当前位置与动作状态。'):s.running?'服务器正在推进本次水域动作。':'等待你的步行、入水或救援指令。');
   }else{
    delete canvas.dataset.x;delete canvas.dataset.y;paint(canvas,null);position.textContent='当前未核实隔离水域位置';
    health.textContent='生命：未核实';shield.textContent='护盾：未核实';valueBar(healthBar,null);valueBar(shieldBar,null);training.textContent='游泳训练未核实';
