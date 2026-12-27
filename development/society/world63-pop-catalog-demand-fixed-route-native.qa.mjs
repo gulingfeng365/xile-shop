@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {siteImports} from '../../tools/world63-pop-site-imports.mjs';
 import {fileURLToPath} from 'node:url';
 import {prepareNationalD1Seed,bootstrapPermit} from './world63-pop-national-d1.mjs';
 import {catalogFixtures} from './world63-pop-catalog-staffing-gateway.mjs';
@@ -12,7 +13,7 @@ assert.equal(process.env.CITY_NATIONAL,'1');
 const {Miniflare}=await import(process.env.XILE_POP_NATIVE_D1_MODULE??'miniflare');
 const {build}=await import(process.env.XILE_POP_ESBUILD_MODULE??'esbuild');
 const gateway=fileURLToPath(new URL('./world63-pop-catalog-demand-gateway.mjs',import.meta.url));
-const compiled=await build({entryPoints:[gateway],bundle:true,write:false,metafile:true,format:'esm',
+const compiled=await build({entryPoints:[gateway],bundle:true,write:false,metafile:true,plugins:[siteImports],format:'esm',
  platform:'neutral',define:{'globalThis.process':'{ "env": {"CITY_NATIONAL": "1"} }'}});
 assert.equal(compiled.outputFiles.length,1);
 assert.equal(Object.values(compiled.metafile.outputs)[0].imports.length,0);
