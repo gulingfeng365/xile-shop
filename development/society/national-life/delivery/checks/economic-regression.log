@@ -1,0 +1,10 @@
+{"actualNativeWorkerdD1":true,"sourcePackedEqual":true,"guest":401,"wrongMethod":405,"wrongMap":403,"registered":25000000,"city":3000000,"snapshotVersion":3592,"concurrentFinalVersion":3593,"oldOnly":true,"batches":1,"revocationRaceRejected":true,"retainedAfterRevocation":25000000,"productionWrites":0,"readWrites":0,"fixtureSeededOnly":true}
+✔ R565 real Workerd D1 transactional economic snapshot accepts concurrent normal ticks, rejects authority revocation race; signed source and exact module agree (24840.828898ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24850.867074

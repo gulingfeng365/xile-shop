@@ -1,0 +1,14 @@
+✔ development/society/world63-urban-apartment-address-index.test.mjs (1729.559308ms)
+✔ development/society/world63-urban-apartment-catalogue.test.mjs (4599.215348ms)
+✔ development/society/world63-urban-family-interiors.test.mjs (5245.177278ms)
+✔ development/society/world63-urban-independent-interiors.test.mjs (2191.271691ms)
+✔ tools/national-market.test.mjs (1375.802494ms)
+✔ tools/national-schools.test.mjs (12247.39717ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19246.611116

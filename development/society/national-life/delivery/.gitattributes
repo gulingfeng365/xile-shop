@@ -1,0 +1,8 @@
+# Preserve the exact generated files and checksums across checkouts.
+*.zip binary
+*.png binary
+*.patch -text -diff
+*.html -text -diff
+*.csv -text whitespace=cr-at-eol
+*.json -text
+*.log -text whitespace=-blank-at-eol

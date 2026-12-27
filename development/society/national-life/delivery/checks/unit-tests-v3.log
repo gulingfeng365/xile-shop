@@ -1,0 +1,17 @@
+✔ tools/national-care.cjs (455.441151ms)
+✔ tools/national-construction-blocks.test.mjs (6887.542429ms)
+✔ tools/national-construction-demand.test.mjs (3564.120226ms)
+✔ tools/national-economy.cjs (235.055737ms)
+✔ tools/national-homes.test.mjs (32459.716832ms)
+✔ tools/national-housing-market.test.mjs (1212.948343ms)
+✔ tools/national-market-cohorts.test.mjs (3031.976732ms)
+✔ tools/national-services.test.mjs (3968.227389ms)
+✔ tools/national-stock.cjs (4192.089011ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36728.77379
