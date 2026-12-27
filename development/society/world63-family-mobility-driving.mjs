@@ -386,14 +386,19 @@ export async function recordFamilyMotion(db,q,expected,authority){
  const angle=prior.pose.angle+turn/2;
  ok(Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))<=2+travel*.25,'驾驶方向与位移不一致');
  session.distance+=travel;
+ // Retain only the start of this segment for the regional occupancy
+ // reader. The title and the CAS-governed trip remain the sole authority.
+ session.previousMotion={x:prior.pose.x,y:prior.pose.y,seen:prior.seen};
  session.trip=next.familyTrip;
  const data=JSON.stringify(session);
+ // Native D1 counts writes made by regional invalidation triggers too.
+ // Read only the sequence returned by the unique CAS target.
  const result=await stmt(db,`UPDATE ${live} SET detail=?,seq=seq+1
   WHERE vehicle_id=? AND seq=? AND stage='driving' AND detail=?
    AND EXISTS(SELECT 1 ${motionSource} AND l.vehicle_id=?)
-   AND EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND room='street' AND vehicle=1 AND seen=? AND x=? AND y=?)`,
-  data,row.vehicle_id,row.seq,row.detail,...args,row.vehicle_id,q.uid,spot.seen,spot.x,spot.y).run();
- ok((result?.meta?.changes??result?.changes)===1,'驾驶样本已过期');
+   AND EXISTS(SELECT 1 FROM society_presence WHERE actor=? AND room='street' AND vehicle=1 AND seen=? AND x=? AND y=?) RETURNING seq`,
+  data,row.vehicle_id,row.seq,row.detail,...args,row.vehicle_id,q.uid,spot.seen,spot.x,spot.y).first();
+ ok(result?.seq===expected+1,'驾驶样本已过期');
  return {sequence:expected+1};
 }
 
@@ -429,10 +434,10 @@ export async function familyArrival(db,q,command,authority){
    AND NOT EXISTS(SELECT 1 FROM ${live} l WHERE l.driver=?)
    AND EXISTS(SELECT 1 FROM world63_formal_motion_heads WHERE epoch_id=? AND epoch_at=? AND subject_kind='player'
     AND subject_key=? AND cid=? AND generation=? AND seq=? AND last_request=? AND topology_hash=? AND x=? AND y=?
-    AND CAST(unixepoch('subsec')*1000 AS INTEGER) BETWEEN real_ms-50 AND real_ms+2000)`,
+    AND CAST(unixepoch('subsec')*1000 AS INTEGER) BETWEEN real_ms-50 AND real_ms+2000) RETURNING seq`,
    q.uid,row.request,expected,q.worldVersion,q.worldMs,q.uid,q.epochId,q.epochAt,q.uid,person.cid,person.generation,
-   proof.receiptRevision,proof.receiptId,q.topologyHash,row.x,row.y).run();
-  ok((result?.meta?.changes??result?.changes)===1,'步行进度已更新');
+   proof.receiptRevision,proof.receiptId,q.topologyHash,row.x,row.y).first();
+  ok(result?.seq===expected,'步行进度已更新');
   return {handedOff:true};
  }
  ok(q.nowMs>row.real_ms,'请先原位同步步行时钟');
@@ -442,9 +447,9 @@ export async function familyArrival(db,q,command,authority){
  const {point:[x,y],index}=turning?{point:[row.x,row.y],index:1}:continueLastLeg(q.map,row,details,q.nowMs,op==='hold');
  const result=await stmt(db,`UPDATE world63_family_vehicle_walk_v1 SET seq=seq+1,real_ms=?,x=?,y=?,next=?,route=?
   WHERE driver=? AND request=? AND seq=? AND EXISTS(SELECT 1 FROM society_world WHERE singleton=1 AND version=?)
-  AND NOT EXISTS(SELECT 1 FROM ${live} l WHERE l.driver=?)`,
-  q.nowMs,x,y,index,route,q.uid,row.request,expected,q.worldVersion,q.uid).run();
- ok((result?.meta?.changes??result?.changes)===1,'步行进度已更新');
+  AND NOT EXISTS(SELECT 1 FROM ${live} l WHERE l.driver=?) RETURNING seq`,
+  q.nowMs,x,y,index,route,q.uid,row.request,expected,q.worldVersion,q.uid).first();
+ ok(result?.seq===expected+1,'步行进度已更新');
  return display({...row,x,y,route,next:index,seq:expected+1});
 }
 
