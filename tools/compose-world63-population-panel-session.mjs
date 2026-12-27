@@ -26,8 +26,20 @@ async function pack(s){
  return btoa(raw);
 }
 function onlySlot(src,path){
- const key=JSON.stringify(path),at=src.indexOf(key);
- if(at<0||src.indexOf(key,at+key.length)>=0)throw Error('missing or duplicate slot '+path);
+ // A routing literal can name the same file. Only the asset key is a
+ // candidate, including malformed duplicate values that must fail closed.
+ const key=JSON.stringify(path);
+ let at=-1;
+ for(let i=src.indexOf(key);i!==-1;i=src.indexOf(key,i+key.length)){
+  if(!/^\s*:/.test(src.slice(i+key.length)))continue;
+  // The live path switch also has a ternary arm naming the HTML file.
+  // It has a colon but cannot be an object key. Keep rejecting duplicate
+  // or malformed properties rather than picking the first valid gzip.
+  if(/\?\s*$/.test(src.slice(Math.max(i-64,0),i)))continue;
+  if(at!==-1)throw Error('duplicate slot '+path);
+  at=i;
+ }
+ if(at===-1)throw Error('missing slot '+path);
  const offset=at+key.length;
  const m=/^\s*:\s*"([A-Za-z0-9+/=]+)"/.exec(src.slice(offset));
  if(!m)throw Error('unsupported slot '+path);
