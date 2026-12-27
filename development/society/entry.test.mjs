@@ -62,12 +62,13 @@ test('Walking entry serves one complete module graph in static and gated builds'
     assert.equal(data.includes('data-static-map'),!integrated);
     if(integrated)assert.equal(response.headers.get('cache-control'),'private, no-store')
    }
-   for(const [,file] of data.matchAll(/["']((?:\.\/|\/)city2d(?:-[a-z]+)*\.(?:js|mjs|css)(?:\?v=r\d+)?)["']/g)){
+   assert.doesNotMatch(data,/(?:from\s*|import\s*\(\s*)['"]\/world63-assets\/city2d-/);
+   for(const [,file] of data.matchAll(/["']((?:\.\/|\/)city2d(?:-[a-z0-9]+)*\.(?:js|mjs|css)(?:\?v=r\d+)?)["']/g)){
     assert.match(file,/\?v=r78$/);queue.add(file.replace(/^\./,''))
    }
   }
   assert.ok(queue.size>=26,queue.size+' assets');
-  for(const name of ['rural-parcel-mount','rural-housing-manifest','urban-apartment-panel','formal-encounter'])
+  for(const name of ['rural-parcel-mount','rural-housing-manifest','urban-apartment-panel','formal-encounter','g102-cabin','art'])
    assert.ok(queue.has('/city2d-'+name+'.js?v=r78'),name);
   for(const name of ['alignment','rail-cover','rail-land'])assert.ok(queue.has('/city2d-'+name+'.js?v=r78'),name);
   assert.ok(queue.has('/city2d-coachwork.js?v=r78')&&queue.has('/city2d-incident.js?v=r78'))

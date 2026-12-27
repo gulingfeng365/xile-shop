@@ -2,7 +2,7 @@ import {extraFamilyPlans} from './city2d-family.js';
 import {openCulture} from './city2d-culture.js';
 import {coreX,coreY} from './city2d-grid.js';
 import {national} from './city2d-grid.js';
-import {campusCity,centerAt,campusAt,posting,course,clubs,eventAt,familyPlans} from './city2d-life.js';
+import {campusCity,centerAt,campusAt,posting,course,clubs,eventAt,familyPlans,streetInvite} from './city2d-life.js';
 import {cityNames} from './city2d-cities.js';
 import {localDay} from './city2d-leisure.js';
 import {hobbies,project,activeHobby} from './city2d-leisure.js';
@@ -19,7 +19,14 @@ const groups=[
 
 // The public lines belong to adjacent seats at one actual meeting. Only
 // a pair visible together can speak. Reopening the map never restarts it.
-export function streetConversation(crowd,now,x,y){
+export function streetConversation(crowd,now,x,y,talking=[],me){
+ // A generic street invitation can repeat for up to 56 seconds. Allow
+ // friends to take their short turn alongside it, never over a reaction.
+ if(talking.length){
+  const host=talking[0];
+  if(talking.length!==1||!host.speech||host.witness||host.gesture||
+     streetInvite(host,me,now)?.line!==host.speech)return null;
+ }
  let best=null,nearest=165;
  for(const p of crowd){
   const q=p.outing;
@@ -461,12 +468,12 @@ export function everyday({follow,classNow,leaveClass,walkTo,contest,button,modal
  function ambient(crowd,now,talking,t,x,y){
   if(!Number.isFinite(now))return;
   const secs=now/50000;
-  const chat=!talking.length&&streetConversation(crowd,now,x,y);
+  const chat=streetConversation(crowd,now,x,y,talking,talking.length?state?.()?.me:null);
   if(chat){
    const {speaker,friend}=chat;
    speaker.dir=Math.sign(friend.x-speaker.x)||1;friend.dir=-speaker.dir;
    speaker.gesture='direct';speaker.wave=Math.sin(t/180);
-   talking.push({...speaker,speech:speaker.reply});
+   talking.unshift({...speaker,speech:speaker.reply});
   }
   for(const p of crowd){
    if(p.outing)continue;

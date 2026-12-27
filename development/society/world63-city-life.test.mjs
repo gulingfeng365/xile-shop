@@ -504,3 +504,20 @@ test('only a present, uninterrupted and nearby pair can alternate public dialogu
  assert.equal(line(at,[a]),undefined);
  assert.equal(streetConversation([a,b],at,x+500,y),null);
 });
+
+test('recurring street invitations share the cinema scene but reactions take priority',async()=>{
+ const {streetConversation}=await import('../../site/city2d-everyday.js');
+ const {streetInvite}=await import('../../site/city2d-life.js');
+ const at=120*second,host={id:'bystander',seed:0,activity:'散步'};
+ const pass={...host,speech:streetInvite(host,{},at).line};
+ const pair=[0,1].map(seat=>({id:'friend-'+seat,x:seat*15,y:0,reply:'对白'+seat,
+  outing:{plot:'cinema',stage:'talking',seat,metAt:at}}));
+ const say=(t,lines)=>streetConversation(pair,t,0,0,lines,{})?.speaker.reply;
+ assert.equal(say(at,[pass]),'对白0');
+ assert.equal(say(at+3*second,[pass]),'对白1');
+ assert.equal(say(at+7*second,[pass]),undefined);
+ assert.equal(say(at,[{...pass,witness:true}]),undefined);
+ assert.equal(say(at,[{...pass,gesture:'back'}]),undefined);
+ assert.equal(say(at,[{...pass,speech:'警察，请停下配合。'}]),undefined);
+ assert.equal(say(at,[pass,{speech:'你好！'}]),undefined);
+});
