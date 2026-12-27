@@ -1,3 +1,4 @@
+import {projectView,mountConstruction} from './national-construction.js';
 import {head,numbers,cards,chip,fmt,table,pct,el,linkCity} from './national-views.js';
 import {homeAt,buildingAt,settlements} from '../city2d-national-homes.js';
 import {decodeBuildings,openStreetCity,unpackGzip} from '../city2d-national-streets.js';
@@ -10,7 +11,8 @@ const tenure={rental:'租住规划',owned:'自有规划',reserve:'周转储备'}
 let streetMap,selection,serial=0,plan;
 const row=(name,s)=>[name,s.people,s.households,s.singleHouseholds,s.multiHouseholds,s.tenantTarget,s.ownerTarget,s.baseUnits,s.addedUnits,s.spare];
 
-export function housing({data,city,homes:h,label}){
+export function housing(ctx){
+ const {data,city,homes:h,label}=ctx;
  const c=city===null?null:data.cities[city];
  const s=c?data.geo.streets[city].mix:data.geo.summary;
  const rural=c?data.geo.streets[city].rural.units:s.ruralUnits;
@@ -18,26 +20,25 @@ export function housing({data,city,homes:h,label}){
  const detail=c?'<details id="inspection"><summary>开发核验 · 门牌索引与户型几何</summary>'+
    '<p class="note">只检查地图生成器中的楼层、走廊和床位。这里没有住户、房主、租约、室内物品或实时占用数据。</p>'+
    '<article id="streets"><h2>正在读取城镇地图…</h2></article><article id="design"></article></details>':
-  '<article>'+head('各市住宅容量',chip('按城市核对供应和缺口'))+
+  '<article>'+head('补建前的各市住宅底数',chip('原街区与设计档案'))+
    table(['城市','全市户数','城镇户数','地图城镇候选','城镇至少缺少','地图农村门牌','规划增建','规划总套数'],
    data.cities.map(x=>{
      const g=data.geo.streets[x.city];
      return [linkCity(x),x.homes.summary.households,x.homes.urban.households,g.mix.units,g.mix.minimumShortage,
        g.rural.units,x.homes.summary.addedUnits,x.homes.summary.units];
    }))+'</article>';
- return cards([['住房需求',h.households,fmt(h.singleHouseholds)+' 个单人户'],['原规划套数',h.baseUnits,'与地图存量分开核算'],
+ return projectView(ctx)+'<details class="reference"><summary>原街区底数及独立设计方案</summary><div class="stack">'+cards([['住房需求',h.households,fmt(h.singleHouseholds)+' 个单人户'],['原规划套数',h.baseUnits,'与地图存量分开核算'],
    ['拟增建套数',h.addedUnits,fmt(h.addedBuildings)+' 栋新楼'],['扩建后规划',h.units,'含 '+fmt(h.spare)+' 套周转储备']])+
-   '<div class="grid equal"><article>'+head('地图楼栋 · 城镇',chip(label))+
+   '<div class="grid equal"><article>'+head('补建前的地图楼栋 · 城镇',chip(label))+
    numbers([['可布局楼栋',s.eligibleBuildings],['可布局楼层',s.familyFloors],['候选房号',s.units],['按户型至少缺少',s.minimumShortage]])+
    '<p class="note">同一层整户和拆分单间互斥。按各市家庭结构，拆分比整层方案多出 '+fmt(s.additionalKeys)+' 个候选房号。床位和房号均未确认空置或产权。</p></article>'+
    '<article>'+head('地图与规划的区别')+
    numbers([['地图农村门牌',rural],['农村家庭户数',sources.rural.households]])+
-   '<p>地图仅统计有具体门牌的候选住宅。扩建方案覆盖'+(c?'该市':'全国')+'全部聚居点，含既有规划和拟增建楼栋，尚未落到街道。</p>'+
+   '<p>下表保留补建前的底数。另一份设计档案覆盖'+(c?'该市':'全国')+'全部聚居点，包含楼栋配比和周转储备，独立于本轮实际补建。</p>'+
    '<p class="note">两者不能相加。租住规划包括减免租金的住房，不代表已有租约。</p></article></div>'+
-   detail+
    '<article>'+head('城乡住宅规划',chip('人、户、套'))+
    table(['范围','人口','户数','单人户','多人户','租住','自有','原规划','拟增建','周转'],[row('城镇',sources.urban),row('农村',sources.rural),row('合计',h)])+
-   '<p class="note">按各地 91%、92% 或 94% 的规划入住率保留周转空间，户型按 1 至 4 人分别计算。</p></article>';
+   '<p class="note">按各地 91%、92% 或 94% 的规划入住率保留周转空间，户型按 1 至 4 人分别计算。</p></article></div></details>'+detail;
 }
 
 function floorDrawing(real){
@@ -102,6 +103,7 @@ function designView(c){
 // Expand an inspector only on an explicit developer action. This is a
 // usability boundary. The entire tool lives outside the player asset tree.
 export function mountHousing(ctx,reportError){
+ mountConstruction(ctx,floorDrawing).catch(reportError);
  const section=el('inspection');
  if(!section)return;
  section.ontoggle=()=>{

@@ -114,7 +114,7 @@ assert.equal(sum(rows,r=>r.rural.people),5710871);
 assert.equal(sum(Object.values(age),n=>n),summary.people);
 assert.equal(age.age6to11+age.age12to14+age.age15to17,3434040);
 assert.equal(age.age65plus,2761857);
-const snapshot={format:'xile-national-life-v2',cutoffWorldMs:archive.cutoffWorldMs,
+const snapshot={format:'xile-national-life-v3',cutoffWorldMs:archive.cutoffWorldMs,
   cities:cityData,age,summary,urban:summarizeHomes(homes.map(h=>h.urban)),
   rural:summarizeHomes(homes.map(h=>h.rural)),settlements:sum(homes,h=>h.rows.length),
   formal:false,writes:0};

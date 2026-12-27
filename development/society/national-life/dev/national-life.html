@@ -29,8 +29,8 @@ header .mark{width:43px;height:43px;color:var(--sand)}
 header small{color:#c6dcd2}
 .scope{display:flex;align-items:center;gap:10px;color:#66451d;font-size:13px;background:#fff4db;border:1px solid #eddab3;border-radius:9px;padding:9px 14px;margin:15px 0 0}
 .scope b{white-space:nowrap}
-#inspection{background:#fffefa;border:1px solid var(--line);border-radius:14px;padding:16px}
-#inspection article{margin-top:15px}
+#inspection,#newArea,.reference{background:#fffefa;border:1px solid var(--line);border-radius:14px;padding:16px}
+#inspection article,#newArea article,.reference>.stack,#newLayout{margin-top:15px}#newAudit{border:0;padding:1px}#newLayout .scroll{margin-top:8px}#roadResult .numbers{margin-top:10px}
 #inspection summary{font-size:16px}
 #clock{font-weight:700;font-size:18px;min-width:80px;text-align:center}
 header button{background:#24534c;border-color:#45736a;color:white}
@@ -128,6 +128,19 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
  .numbers>div{min-width:104px}
 }
 @media(max-width:360px){.tabs button{font-size:13px}header button{padding-inline:7px}.kpi{padding:8px}.kpi strong{font-size:17px}}
+.quote-controls,.audit-tools{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.quote-controls label,.audit-tools label{flex:1 1 96px;min-width:0;color:var(--muted);font-size:13px}
+.quote-controls label:first-child{flex:2 1 235px}.quote-controls label:nth-child(2){min-width:138px}
+.quote-controls select,.quote-controls input,.audit-tools select,.audit-tools input{display:block;width:100%;margin-top:4px;color:var(--ink)}
+#quotation{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:16px;grid-template-columns:100%}
+#neighborhood{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#dfe8d5}
+.gold{color:#8b5316;background:#fcf1d7;padding:3px 6px;border-radius:5px;font-size:13px}
+.build-panel{background:#fffaf0;border-color:#ede0c9}
+.build-panel .kpi{background:#fffefa;color:var(--ink)}
+.build-panel .kpi small,.build-panel .kpi span{color:var(--muted)}
+#batchReport{color:var(--aqua);font-weight:650}
+@media(max-width:680px){.tabs{gap:0;justify-content:space-between}.tabs button{font-size:13px;padding:10px 1px}.quote-controls label:first-child{flex-basis:100%}.head h2{line-height:1.45}}
+@media(max-width:355px){.tabs button{font-size:12px}.tabs{padding:0}.scope{padding:8px;gap:8px}.kpi strong{font-size:16px}}
 </style></head>
 <body>
 <header>
@@ -150,17 +163,17 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
   <details class="settings">
    <summary>调整推演参数 <small id="effect">全国同步生效 · 下一天起</small></summary>
    <div id="policy"></div>
-   <div class="head"><small>100% 为模型基准。暂停生产后，商店仍会销售现货。已在候诊的人不会重复入队。</small><button id="defaults">恢复基准值</button></div>
+   <div class="head"><small>100% 为模型基准。餐食单价最低 1 元。暂停生产后，商店仍会销售现货。已在候诊的人不会重复入队。</small><button id="defaults">恢复基准值</button></div>
   </details>
-  <nav class="tabs" role="tablist" aria-label="查看系统"><button role="tab" data-tab="overview" aria-selected="true">全国总览</button><button role="tab" data-tab="homes">住宅供给</button><button role="tab" data-tab="market">家庭与企业</button><button role="tab" data-tab="services">教育医疗</button></nav>
+  <nav class="tabs" role="tablist" aria-label="查看系统"><button role="tab" data-tab="overview" aria-selected="true">全国总览</button><button role="tab" data-tab="homes">住宅供给</button><button role="tab" data-tab="property">房价租赁</button><button role="tab" data-tab="market">家庭与企业</button><button role="tab" data-tab="services">教育医疗</button></nav>
   <div id="content" role="tabpanel"></div>
   <footer>
-    <div class="head"><h3>数据口径</h3><div class="row"><button id="export">导出 63 城日报</button><button id="save">保存推演</button><button id="restore">载入推演</button><input id="file" type="file" accept=".json" hidden></div></div>
+    <div class="head"><h3>开发推演口径</h3><div class="row"><button id="export">导出 63 城日报</button><button id="save">保存推演</button><button id="restore">载入推演</button><input id="file" type="file" accept=".json" hidden></div></div>
     <p>人口来自 C38 历史档案，2,500 万人按地区和年龄组统计。13,227,834 户按城乡及收入分组核算。切换城市只改变查看范围。游戏内的人口准入、资产、岗位与地图均保持原状。</p>
     <p>两个服务情景各自推进，互不累加。地图网点使用游戏中的地点，容量按学校 850 席、医院每日 60 人次估算。区级规划取各区学位与门诊指标。所有金额均为模拟联邦币。</p>
-    <p>推演文件只记录参数和天数，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
+    <p>推演文件只记录参数、天数及各市补建日期，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
   </footer>
  </div>
 </main>
-<dialog id="confirm"><h2>重新推演全国数据？</h2><p>将恢复第 1 天和基准参数，清空本页的历史走势。可以先在页面底部保存推演。</p><div class="row"><button id="cancel">取消</button><button id="restart" class="primary">重新开始</button></div></dialog>
+<dialog id="confirm"><h2>重置开发推演？</h2><p>将恢复第 1 天和基准参数，清空本页的历史走势。可选择带已建楼栋的初始世界，或回到补建前的街区。</p><div class="row"><button id="cancel">取消</button><button id="empty">从补建前开始</button><button id="restart" class="primary">恢复已补建世界</button></div></dialog>
 <script type="module" src="./national-life.js"></script></body></html>

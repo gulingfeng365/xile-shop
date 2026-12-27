@@ -17,7 +17,7 @@ export function settingsFor(input={}){
  return settings;
 }
 export function startNation(data,{built=true}={}){
- check(national && data.format==='xile-national-life-v2'&&data.cities.length===63,'需要 63 城数据');
+ check(national && data.format==='xile-national-life-v3'&&data.cities.length===63,'需要 63 城数据');
  const districts=data.cities.flatMap(c=>c.districts);
  check(districts.length===296&&new Set(districts.map(d=>d.district)).size===296,'辖区');
  const markets=data.cities.map((c,i)=>{

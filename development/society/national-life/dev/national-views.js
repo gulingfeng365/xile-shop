@@ -24,7 +24,7 @@ const metrics=[
  ['餐食缺口率',(m,s)=>m.unmet/m.demand],
  ['候学比例',(m,s)=>s.waitingSchool/s.schoolDemand],
  ['候诊人口比例',(m,s)=>s.waitingMedical/s.population],
- ['城镇住宅缺口率',(m,s,h,c)=>h.minimumShortage/c.homes.urban.households]
+ ['住宅缺口率',(m,s,h,c)=>h.shortage/c.homes.summary.households]
 ];
 const palette=['#dfead4','#b8d8bb','#82bc9d','#459c88','#247567','#115248'];
 const select=(id,items,current,title)=>'<select id="'+id+'" aria-label="'+title+'">'+items.map((x,i)=>
@@ -34,7 +34,7 @@ function heatMap(ctx){
  const [label,get]=metrics[metric];
  const rows=data.cities.map(c=>{
    const r=reportFor(state,c.city,network);
-   return {...c,value:get(r.economy,r.services,data.geo.streets[c.city].mix,c)};
+   return {...c,value:get(r.economy,r.services,state.housing.cities[c.city].totals,c)};
  });
  const order=rows.slice().sort((a,b)=>b.value-a.value||a.city-b.city);
  const range=order[0].value-order.at(-1).value;
@@ -55,7 +55,7 @@ function heatMap(ctx){
  '<div class="head"><div class="legend">'+pct(order.at(-1).value,1)+palette.map(x=>'<i style="background:'+x+'"></i>').join('')+pct(order[0].value,1)+'</div><small>选择地图区域查看全市</small></div></article>'+
  '<div class="stack"><article>'+head(label+'较高的城市',chip('按比例排序'))+
  table(['城市',label,'全市人口'],order.slice(0,5).map(c=>[linkCity(c),pct(c.value,1),c.region.population]))+
- '<p class="note">'+['餐食缺口包括预算不足和缺货。','同一城市的各学段分别计算，不能跨学段抵用。','候诊按去重后的排队人数统计。','仅比较城镇现有可布局楼层和实际家庭结构，未计规划增建。'][metric]+'</p></article>'+
+ '<p class="note">'+['餐食缺口包括预算不足和缺货。','同一城市的各学段分别计算，不能跨学段抵用。','候诊按去重后的排队人数统计。','按城镇和农村的户型缺口计算，已扣除本轮补建，不代表实际入住。'][metric]+'</p></article>'+
  '<article>'+head('今日进展',chip(ctx.label))+meters(ctx)+'</article></div>';
 }
 function meters({economy:m,service:s}){
@@ -101,7 +101,7 @@ export function market(ctx){
  const firms=markets.map(x=>x.firms);
  const rows=bands.map((b,i)=>{
    const part=groups.filter(g=>g.band===i),get=k=>sum(part,g=>g[k]);
-   return [b,get('households'),get('people'),get('income'),get('expenses'),get('spent'),get('arrears'),get('cash'),get('unmet')];
+   return [b,get('households'),get('people'),get('income'),get('expenses'),get('rentPaid'),get('spent'),get('arrears'),get('rentArrears'),get('cash'),get('unmet')];
  });
  const chain=firms[0].map((f,i)=>{
    const get=k=>sum(firms,v=>v[i][k]);
@@ -109,7 +109,7 @@ export function market(ctx){
    return [f.product,min===max?min:min+'–'+max,get('capacity'),get('stock')+get('sold')-get('produced'),get('sold'),get('inputUnits'),
      get('produced'),get('stock'),get('revenue'),get('costs'),sign(get('profit')),get('arrears')];
  });
- return cards([['家庭日收入',m.income,fmt(h.households)+' 户'],['日常开支',m.expenses,'不含餐食消费'],
+ return cards([['家庭日收入',m.income,fmt(h.households)+' 户'],['日常开支',m.expenses,'含租金 '+fmt(m.rentPaid)],
    ['购买餐食',m.spent,fmt(m.sold)+' 份'],['企业净现金收益',m.profit,'营业额减已付成本']])+
  '<div class="grid equal"><article>'+head('餐食需求',chip(ctx.label))+
  meter('已购买',m.sold,m.demand)+meter('预算不足',m.unaffordable,m.demand,true)+meter('有预算但缺货',m.stockout,m.demand,true)+
@@ -120,8 +120,8 @@ export function market(ctx){
  table(['商品','单价','日产能','期初','售出','投入原料','产出','期末','营收','付现成本','盈亏','待付费用'],chain.reverse())+
  '<p class="note">各市按四个行业汇总核算，投入 1 份原料产出 2 份商品。农场从农业产能收获小麦。期初库存和流动资金取模型设定，企业间结算不重复计入居民消费。</p></article>'+
  '<article>'+head('家庭预算',chip(fmt(groups.length)+' 个城乡收入组'))+
- table(['收入组','户数','人数','收入','日常支出','购餐','欠费','累计结余','未满足餐食'],rows)+
- '<p class="note">同一辖区、城乡和收入段内合并预算。每月 30 个模拟日，零头滚入后续日期。企业付现成本和家庭日常开支流向模型外部，未动用玩家余额。</p></article>';
+ table(['收入组','户数','人数','收入','日常支出','其中租金','购餐','其他欠费','租金欠费','累计结余','未满足餐食'],rows)+
+ '<p class="note">同一辖区、城乡和收入段内合并预算。租金按各收入组的模拟租住量计入支出，先付其他日常费用和租金，再购买餐食。每月 30 个模拟日，零头滚入后续日期。企业付现成本和家庭日常开支流向模型外部，未动用玩家余额。</p></article>';
 }
 export function services(ctx){
  const {data,state,city,network,service:s}=ctx;

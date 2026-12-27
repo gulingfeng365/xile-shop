@@ -150,24 +150,45 @@ export function constructionMap(base,catalogues){
  const byKey=new WeakMap();
  const cityLayers=Array.from(catalogues);
  const view=Object.create(base);
- view.venues=new Map();
+ // The base cache also registers schools, workplaces and existing homes when
+ // at() loads a tile. Read through to that live Map without copying or
+ // mutating it. Only the small overlay is subject to our eviction policy.
+ const added=new Map(),original=base.venues??new Map();
+ function* entries(){
+   for(const v of original)if(!added.has(v[0]))yield v;
+   yield* added;
+ }
+ view.venues={
+   get:id=>added.get(id)??original.get(id),
+   has:id=>added.has(id)||original.has(id),
+   entries,[Symbol.iterator]:entries,
+   *keys(){for(const [key] of entries())yield key},
+   *values(){for(const [,value] of entries())yield value},
+   forEach(fn,ctx){for(const [key,value] of entries())fn.call(ctx,value,key,this)},
+   get size(){let n=original.size;for(const key of added.keys())if(!original.has(key))n++;return n}
+ };
+ function register(t){
+   for(const r of t.initialHousing){
+     const l=t.lots[r.slot];
+     added.set(l.plotId,l);
+   }
+   if(added.size>2048)for(let n=0;n<512;n++)added.delete(added.keys().next().value);
+   return t;
+ }
  view.at=(x,y)=>{
    const t=base.at(x,y);
    if(!t)return t;
-   if(byKey.has(t))return byKey.get(t);
+   if(byKey.has(t))return register(byKey.get(t));
    const key=blockKey(column(x),row(y));
    const layer=cityLayers.find(c=>c.hasBlock(key));
    if(!layer||t.key!==key)return t;
    const built=layer.tile(t,base);
-   if(built!==t){
-     for(const r of built.initialHousing){
-       const l=built.lots[r.slot];
-       view.venues.set(l.plotId,l);
-     }
-     if(view.venues.size>2048)for(let n=0;n<512;n++)view.venues.delete(view.venues.keys().next().value);
-     byKey.set(t,built);
+   if(built===t){
+     for(const l of t.lots??[])added.delete(l.plotId);
+     return t;
    }
-   return built;
+   byKey.set(t,built);
+   return register(built);
  };
  return view;
 }

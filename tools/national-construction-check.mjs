@@ -40,6 +40,14 @@ for(let city=+first;city<63;city+=Number(stride)){
      assert.notEqual(t,source,b.door);
      assert.ok(!source.lots[b.slot].use&&!source.stops[b.door]);
      lot=t.lots[b.slot];
+     assert.equal(map.venues.get(b.door),lot);
+     assert.notEqual(base.venues.get(b.door),lot);
+     if(!faces.has(b.facing)){
+       const venues=new Map(map.venues);
+       assert.equal(venues.size,map.venues.size);
+       assert.equal(venues.get(b.door),lot);
+       for(const [id,v] of base.venues)if(v.use)assert.equal(venues.get(id),v);
+     }
      assert.equal(lot.plotId,b.door);
      assert.equal(lot.levels,b.levels);
      assert.equal(lot.facing,b.facing);

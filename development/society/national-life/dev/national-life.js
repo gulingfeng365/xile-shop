@@ -1,8 +1,10 @@
 import {startNation,advanceNation,reportFor,defaultSettings,settingsFor} from '../city2d-national-life.js';
 import {unpackGzip} from '../city2d-national-streets.js';
 import {overview,market,services,fmt,pct,el} from './national-views.js';
+import {finishConstruction} from '../housing-cycle.js';
+import {property,mountProperty,propertyRows} from './national-property.js';
 import {housing,mountHousing} from './national-housing.js';
-const screens={overview,market,services,homes:housing};
+const screens={overview,property,market,services,homes:housing};
 const levers={incomePct:'家庭收入',pricePct:'餐食单价',capacityPct:'生产能力',schoolPct:'学位容量',clinicPct:'门诊容量'};
 const ctx={city:null,tab:'overview',metric:0,network:'mapped',history:[],changes:[]};
 let busy=false,settings={...defaultSettings};
@@ -35,6 +37,10 @@ function render(){
  for(const b of all('[data-network]'))b.setAttribute('aria-pressed',b.dataset.network===network);
  el('content').innerHTML=screens[tab](ctx);
  if(tab==='homes')mountHousing(ctx,reportError);
+ if(tab==='property'){
+   mountProperty(ctx);
+   el('exportProperty').onclick=()=>csvFile(propertyRows(ctx),'片区行情-'+ctx.label);
+ }
 }
 function recordDay(state,history){
  const values=Array.from({length:64},(_,i)=>{
@@ -56,11 +62,24 @@ function appendChange(changes,policy){
  if(previous&&Object.keys(levers).every(k=>previous.values[k]===policy[k]))previous.days++;
  else changes.push({days:1,values:{...policy}});
 }
-async function advance(segments,reset=false){
+async function advance(segments,reset=false,completion=null){
  if(busy)return;
  lock(true);
  try{
-   let state=reset?startNation(ctx.data):ctx.state;
+   let state=reset?startNation(ctx.data,{built:!completion}):ctx.state;
+   const events=new Map();
+   for(const [city,date] of (completion??[]).entries()){
+     if(date===null)continue;
+     if(!events.has(date))events.set(date,[]);
+     events.get(date).push(city);
+   }
+   const applyBuild=s=>{
+     const list=events.get(s.day);
+     if(!list)return s;
+     return list.length===63?finishConstruction(s):list.reduce((next,c)=>finishConstruction(next,c),s);
+   };
+   state=applyBuild(state);
+   ctx.batchMessage='';
    const history=reset?[]:ctx.history.slice();
    const changes=reset?[]:ctx.changes.map(s=>({...s}));
    const total=segments.reduce((n,s)=>n+s.days,0),stop=state.day+total;
@@ -70,7 +89,7 @@ async function advance(segments,reset=false){
    for(const segment of segments){
      const policy=settingsFor(segment.values);
      for(let day=0;day<segment.days;day++){
-       state=advanceNation(state,policy);
+       state=applyBuild(advanceNation(state,policy));
        recordDay(state,history);
        appendChange(changes,policy);
        if(performance.now()-last>60&&state.day<stop){
@@ -95,7 +114,7 @@ function download(text,name,type){
  setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function save(){
- const payload={schema:ctx.data.format,cutoff:ctx.data.cutoffWorldMs,changes:ctx.changes};
+ const payload={schema:ctx.data.format,cutoff:ctx.data.cutoffWorldMs,changes:ctx.changes,builtOn:ctx.state.housing.builtOn};
  download(JSON.stringify(payload),'喜乐-开发推演-'+ctx.state.day+'.json','application/json');
 }
 async function restore(file){
@@ -114,19 +133,27 @@ async function restore(file){
    });
    const days=segments.reduce((n,s)=>n+s.days,0);
    if(!Number.isSafeInteger(days)||days>maxDays)throw Error('单次可回放最多 3,650 天');
-   await advance(segments,true);
+   if(!Array.isArray(p.builtOn)||p.builtOn.length!==63||!p.builtOn.every(x=>x===null||(Number.isInteger(x)&&x>=0&&x<=days)))
+      throw Error('补建记录与当前城市或日期不符');
+   await advance(segments,true,p.builtOn);
  }catch(e){reportError(e)}
+}
+function csvFile(rows,name){
+ const cell=x=>/[",\n\r]/.test(String(x))?'"'+String(x).replace(/"/g,'""')+'"':String(x);
+ const text=rows.map(row=>row.map(cell).join(',')).join('\r\n');
+ download('\uFEFF'+text,'喜乐-开发推演-'+name+'-'+ctx.state.day+'.csv','text/csv;charset=utf-8');
 }
 function csv(){
  const rows=[['模拟日','城市','总人口','家庭户数','单人户','城镇地图候选','农村门牌','增建规划','日收入','餐食需求','餐食销售','预算不足','缺货','货架结存','企业盈亏',
-   '学龄需求','地图入学','地图候学','地图新增就医','地图接诊','地图候诊','规划入学','规划候学','规划新增就医','规划接诊','规划候诊']];
+   '学龄需求','地图入学','地图候学','地图新增就医','地图接诊','地图候诊','规划入学','规划候学','规划新增就医','规划接诊','规划候诊','原物理缺口','已补建','补建后缺口','租住需求','租住供给','估算租出','空置','租金预算不足','家庭实付租金','租金欠费']];
  for(const c of ctx.data.cities){
    const m=ctx.state.markets[c.city].totals,a=ctx.state.mapped.cities[c.city],b=ctx.state.planned.cities[c.city],g=ctx.data.geo.streets[c.city];
+   const h=ctx.state.housing.cities[c.city].totals,total=ctx.data.construction.projects[c.city].stats.units;
    rows.push([ctx.state.day,c.name,c.region.population,c.homes.summary.households,c.homes.summary.singleHouseholds,g.mix.units,
     g.rural.units,c.homes.summary.addedUnits,m.income,m.demand,m.sold,m.unaffordable,m.stockout,m.stock,m.profit,
-    a.schoolDemand,a.enrolled,a.waitingSchool,a.medicalDemand,a.treated,a.waitingMedical,b.enrolled,b.waitingSchool,b.medicalDemand,b.treated,b.waitingMedical]);
+    a.schoolDemand,a.enrolled,a.waitingSchool,a.medicalDemand,a.treated,a.waitingMedical,b.enrolled,b.waitingSchool,b.medicalDemand,b.treated,b.waitingMedical,total,total-h.shortage,h.shortage,h.rentalDemand,h.listings,h.leased,h.vacant,h.unaffordable,m.rentPaid,m.rentArrears]);
  }
- download('\uFEFF'+rows.map(r=>r.join(',')).join('\r\n'),'喜乐-开发推演-63城日报-'+ctx.state.day+'.csv','text/csv;charset=utf-8');
+ csvFile(rows,'63城日报');
 }
 function setup(){
  el('city').add(new Option('全国 · 63 城','all'));
@@ -135,14 +162,25 @@ function setup(){
    '<input id="'+key+'" type="range" min="0" max="300" step="5" value="100"><output>100%</output></label>').join('');
  el('policy').oninput=e=>{settings[e.target.id]=+e.target.value;rangeValues()};
  el('defaults').onclick=()=>{settings={...defaultSettings};rangeValues()};
- el('city').onchange=e=>{ctx.city=e.target.value==='all'?null:+e.target.value;render()};
+ el('city').onchange=e=>{ctx.batchMessage='';ctx.city=e.target.value==='all'?null:+e.target.value;render()};
  for(const b of all('[data-tab]'))b.onclick=()=>{ctx.tab=b.dataset.tab;render()};
  for(const b of all('[data-network]'))b.onclick=()=>{ctx.network=b.dataset.network;render()};
  el('content').addEventListener('change',e=>{
    if(e.target.id==='metric'){ctx.metric=+e.target.value;render()}
  });
  const choose=e=>{
-   if(busy||e.target.dataset.city===undefined)return;
+   if(busy)return;
+   if(e.type==='click'&&e.target.id==='completeBuild'){
+     const before=ctx.state;
+     const next=finishConstruction(before,ctx.city);
+     if(next===before)return;
+     const n=before.housing.cities.reduce((v,m,i)=>v+m.totals.shortage-next.housing.cities[i].totals.shortage,0);
+     ctx.batchMessage='第 '+next.day+' 天 · '+ctx.label+' 补建 '+fmt(n)+' 套，完成路网和入口检查。租金从次日计入开支。';
+     ctx.state=next;
+     render();return;
+   }
+   if(e.target.dataset.city===undefined)return;
+   ctx.batchMessage='';
    ctx.city=+e.target.dataset.city;render();
    window.scrollTo({top:0,behavior:'instant'});
  };
@@ -156,6 +194,11 @@ function setup(){
  el('file').onchange=e=>{const f=e.target.files[0];e.target.value='';restore(f)};
  el('reset').onclick=()=>el('confirm').showModal();
  el('cancel').onclick=()=>el('confirm').close();
+ el('empty').onclick=()=>{
+   el('confirm').close();
+   ctx.tab='homes';
+   advance([{days:1,values:defaultSettings}],true,Array(63).fill(null));
+ };
  el('restart').onclick=()=>{
    el('confirm').close();
    advance([{days:1,values:defaultSettings}],true);
