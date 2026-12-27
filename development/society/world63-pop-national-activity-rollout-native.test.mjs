@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 const {createFormalPopulationInitializationControl,formalPopulationInitializationFeed,initializationScopeDigest,makeInitializationPlan,parseInitializationScope,encodeNationalInitializationScope}=process.env.INITIAL_SIMULATION_CONTROL_RUNTIME?await import(pathToFileURL(process.env.INITIAL_SIMULATION_CONTROL_RUNTIME).href):await import('./world63-pop-initial-simulation-control.mjs');
 import {createFormalPopulationStateInitializer,formalPopulationStateAuthority,formalInitializationApprovalHash,initialSimulationPolicyId} from './world63-pop-initial-simulation-state.mjs';
@@ -16,6 +16,7 @@ import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 const {createFormalBulkSchedulerPilotControl,formalBulkSchedulerPilotFeed,formalBulkSchedulerPilotScopeDigest,parseFormalBulkSchedulerPilotScope}=process.env.FORMAL_BULK_PILOT_RUNTIME?await import(pathToFileURL(process.env.FORMAL_BULK_PILOT_RUNTIME).href):await import('./world63-pop-formal-bulk-scheduler-pilot-control.mjs');
 import {formalBulkManifestHash} from './world63-pop-bulk-scheduler.mjs';
 import {performance} from 'node:perf_hooks';
+import {createServer} from 'node:http';import {spawn} from 'node:child_process';
 const p={epochId:'national-initial-world.formal.v2',epochAt:1111111110000,manifestId:'a'.repeat(64),sourceIdentityRoot:'b'.repeat(64),allocationHash:'c'.repeat(64),baseRangePlanHash:'d'.repeat(64),appendTrancheId:'e'.repeat(64)};
 const rangeHash='f'.repeat(64),worldVersion=3,worldMs=p.epochAt+99999,host='https://xn--fjqs1p.shop',path='/api/world/world63/society',url=host+path+'?feed='+formalBulkSchedulerPilotFeed,owner='fixture-owner-not-production',dbHash='1'.repeat(64);
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -37,7 +38,7 @@ function request({method='POST',auth=owner,body={op:'status'},origin=host,href,s
  return new Request(href??url+(method==='GET'?'&view=control':''),{method,headers:{'X-Fixture-Owner':auth,'Sec-Fetch-Site':site,...(method==='POST'?{'Origin':origin,'Content-Type':'application/json','X-Xile-Map-Mode':mode}:{})},...(method==='POST'?{body:JSON.stringify(body)}:{})})
 }
 
-test('exact packed initializer + clock inspect with writer OFF + activity owner, true initialized receipt progression',{timeout:180000},async t=>{
+test('exact packed initializer + clock inspect with writer OFF + activity owner, true initialized receipt progression',{timeout:process.env.FORMAL_ACTIVITY_BROWSER==='1'?480000:180000},async t=>{
  const {Miniflare}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');
  const persistent=mkdtempSync(join(tmpdir(),'formal-bulk-owner-pilot-fixture-')),options={host:'127.0.0.1',port:0,telemetry:{enabled:false},compatibilityDate:'2025-04-01',modules:true,script:"export default {fetch(){return new Response('local test only')}}",d1Databases:{DB:'synthetic-formal-bulk-owner-pilot'},d1Persist:persistent};
  const mf=new Miniflare(options);t.after(async()=>{await mf.dispose().catch(()=>{});rmSync(persistent,{recursive:true,force:true})});
@@ -155,7 +156,14 @@ test('exact packed initializer + clock inspect with writer OFF + activity owner,
  const secondClock=await clock.inspect(activityEnv);assert.equal(secondClock.ok,true,JSON.stringify(secondClock));assert.equal(secondClock.readyForActualActivities,!historical);assert.equal(secondClock.processedWorldMs,settled);assert.equal(writeAttempts,0);
  const durableJob=await all('SELECT manifest_json,scope_digest FROM world63_pop_initial_simulation_job_v1 WHERE job_id=?',m.jobId);assert.deepEqual(durableJob,[{manifest_json:JSON.stringify(m),scope_digest:m.scopeDigest}]);
  const unchanged=await Promise.all(domainTables.map(s=>all('SELECT * FROM '+s)));
- [code,v]=await callActivity('next-wave');assert.equal(code,200,JSON.stringify(v));assert.equal(v.confirmedNewTicks,3);assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.equal(v.actorsWithMinimumCommittedDuration,1535);assert.equal(v.initializedSimulationActors,1535);assert.equal(v.eligiblePersistedPeople,1536);assert.equal(v.actualCurrentPhysicalPresence,null);if(historical){assert.equal(v.activityClockMode,'historical-first-cycle-committed');assert.equal(v.historicalFirstCycleOnly,true);assert.equal(v.currentContinuousSimulationProven,false);assert.equal(v.frozenActivityWindowEndWorldMs,target)}
+ if(process.env.FORMAL_ACTIVITY_BROWSER==='1'){assert.equal(historical,true);
+ const handler=makeActivity(),browserPath='/api/world/world63/society?feed='+formalActivityOwnerFeed;
+ const denied=await handler(new Request(host+browserPath,{headers:{Accept:'text/html','X-Fixture-Owner':'anonymous'}}),activityEnv);assert.equal(denied.status,403);assert.match(denied.headers.get('content-type'),/application\/json/);
+ const server=createServer(async(req,res)=>{try{assert.equal(req.url,browserPath);const chunks=[];for await(const ch of req)chunks.push(ch);const localOrigin='http://127.0.0.1:'+server.address().port;if(req.method==='POST')assert.equal(req.headers.origin,localOrigin);const r=await handler(new Request(host+req.url,{method:req.method,headers:{'X-Fixture-Owner':owner,Accept:req.headers.accept||'',...(req.method==='POST'?{Origin:host,'X-Xile-Map-Mode':req.headers['x-xile-map-mode'],'Content-Type':req.headers['content-type']}:{} )},...(req.method==='POST'?{body:Buffer.concat(chunks)}:{})}),activityEnv);if(req.method==='POST')await new Promise(r=>setTimeout(r,700));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()))}catch(e){res.writeHead(500);res.end(String(e))}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));try{await new Promise((resolve,reject)=>{const child=spawn('python',[fileURLToPath(new URL('./world63-pop-national-activity-browser.test.py',import.meta.url)),'http://127.0.0.1:'+server.address().port+browserPath],{stdio:['ignore','pipe','pipe']});let out='',err='';child.stdout.on('data',x=>out+=x);child.stderr.on('data',x=>err+=x);child.on('exit',n=>{t.diagnostic(out);if(n)reject(Error(err));else resolve()})})}finally{await new Promise(r=>server.close(r))}
+ [code,v]=await callActivity('next-wave');assert.equal(code,200,JSON.stringify(v));assert.equal(v.confirmedNewTicks,0);
+ }else{ [code,v]=await callActivity('next-wave');assert.equal(code,200,JSON.stringify(v));assert.equal(v.confirmedNewTicks,3);}
+assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.equal(v.actorsWithMinimumCommittedDuration,1535);assert.equal(v.initializedSimulationActors,1535);assert.equal(v.eligiblePersistedPeople,1536);assert.equal(v.actualCurrentPhysicalPresence,null);if(historical){assert.equal(v.activityClockMode,'historical-first-cycle-committed');assert.equal(v.historicalFirstCycleOnly,true);assert.equal(v.currentContinuousSimulationProven,false);assert.equal(v.frozenActivityWindowEndWorldMs,target)}
  [code,v]=await callActivity('next-wave');assert.equal(code,200,JSON.stringify(v));assert.equal(v.confirmedNewTicks,0);assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.deepEqual(await all('SELECT COUNT(*) n,SUM(active_count*(through_world_ms-from_world_ms)) personMs FROM world63_pop_activity_tick_v1'),[{n:3,personMs:1535*duration}]);
  assert.deepEqual(await Promise.all(domainTables.map(s=>all('SELECT * FROM '+s))),unchanged);assert.equal((await all('SELECT * FROM society_pop_members')).length,4);assert.equal(writeAttempts,0);
  await run('INSERT INTO world63_pop_initial_simulation_revocation_v1 VALUES(?,?,?)',m.jobId,'fixture-revoke',now);assert.equal((await callActivity())[0],409);
