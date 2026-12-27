@@ -76,6 +76,10 @@ async function scenario(width,height){
    await wait('第 3 / 3 期');
    await btn(/^结清 /).click();await transact(/^确认结清 /,'finance','repay');
    await wait('按期结清 1 笔');
+   await section.getByText('查看评分依据').click();
+   await wait('基础 68，实发工资 0，按期履约 0');
+   await section.getByText('基础 68，实发工资 0，按期履约 0',{exact:false}).scrollIntoViewIfNeeded();
+   await shot('rating');
    await tab('成长');await wait('职业进修');
    await transact(/^报名驾驶执照/,'career','enroll');
    await wait('红灯亮起');
@@ -143,7 +147,7 @@ async function scenario(width,height){
    await reload();await tab('劳资');await wait('新班次每班加薪 2 元');
    await shot('labor');
    await btn('查看合同培训资格').click();await wait('集体合同 · 转岗培训');
-   await shot('training');
+   await btn(/^用合同名额报名/).scrollIntoViewIfNeeded();await shot('training');
    await transact(/^用合同名额报名/,'career','sponsored');
    await transact('按标准抽检','career','answer');
    await transact('核对量具校准记录','career','answer');

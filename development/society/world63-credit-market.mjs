@@ -84,6 +84,16 @@ function markDelinquency(p,tick){
 export function advanceFinance(s){
  for(const p of Object.values(s.people))markDelinquency(p,s.tick)
 }
+// Retain the standing of contracts settled before the calendar was
+// introduced. New immediate payoffs count as settlements, but a rating
+// improvement requires real elapsed time and at most one award per week.
+const repaidPeriods=m=>m.scoredPeriods??m.onTime??0;
+function recordRepayment(m,loan,tick){
+ m.scoredPeriods=repaidPeriods(m);
+ if(loan.late||tick<loan.start+loan.interval||tick<(m.lastScoredAt??-week)+week)return;
+ m.lastScoredAt=tick;
+ m.scoredPeriods++
+}
 function rating(s,id,p,facts){
  const {account:a,paid=[]}=facts,m=p.finance??{};
  const ready=natural(a?.deposit)&&a.frozen===0;
@@ -91,13 +101,18 @@ function rating(s,id,p,facts){
  const employed=Number.isInteger(p.firm)&&Number.isInteger(p.role)&&!p.suspended&&open(s.firms[p.firm])&&s.firms[p.firm].staff.includes(id);
  const wages=paid.filter(x=>x.firm===p.firm&&x.role===p.role&&x.worldMs<=s.now&&s.now-x.worldMs<=week*4*shiftMs);
  const current=m.loan?repayment(m.loan,s.tick):null;
- const score=verified?Math.min(100,Math.max(0,68+Math.min(12,wages.length*4)+Math.min(12,(m.onTime??0)*4)
-  -(a.activeLoans?16:0)-Math.min(20,Math.ceil(a.cardDebt/10))-Math.min(30,(m.late??0)*6+(m.defaults??0)*13)
-  -(current?.status==='late'?15:0))):null;
+ const factors=verified?{
+  base:68,wages:Math.min(12,wages.length*4),repayment:Math.min(12,repaidPeriods(m)*4),
+  borrowing:a.activeLoans?-16:0,card:0-Math.min(20,Math.ceil(a.cardDebt/10)),
+  history:0-Math.min(30,(m.late??0)*6+(m.defaults??0)*13),
+  overdue:current&&current.status!=='current'?-15:0
+ }:null;
+ const score=factors?Math.min(100,Math.max(0,Object.values(factors).reduce((v,x)=>v+x,0))):null;
  const grade=!verified?null:m.loan?.defaulted||current?.status==='default'||s.tick<(m.cooldown??0)||score<45?'D':score>=80?'A':score>=65?'B':'C';
  const blocked=!ready?'需本人未冻结的银行账户':!verified?'原银行授信记录暂不可核实':m.loan?'请先结清当前分期':
   a.activeLoans?'请先结清银行已有借款':grade==='D'?'信用修复中，暂缓新增借款':null;
- return {ready,verified,score,grade,blocked,wageCount:wages.length,employed,
+ return {ready,verified,score,grade,blocked,wageCount:wages.length,employed,factors,
+  scoredPeriods:repaidPeriods(m),nextScore:Math.max(0,(m.lastScoredAt??-week)+week-s.tick),
   ...(verified?{cardDebt:a.cardDebt,activeLoans:a.activeLoans}:{}),
   onTime:m.onTime??0,late:m.late??0,defaults:m.defaults??0,
   cooldown:Math.max(0,(m.cooldown??0)-s.tick)}
@@ -296,6 +311,7 @@ export function financeAct(s,id,a,check,facts,homesEnabled){
   const d=m.loan,interest=Math.max(0,q.price-Math.max(0,d.principal-d.paid));
   if(interest)recordOperations(f,{revenue:interest});
   f.cash+=q.price;d.paid+=q.price;
+  recordRepayment(m,d,s.tick);
   if(d.paid===d.total){
    if(d.defaulted)m.cooldown=s.tick+week;
    if(!d.late)m.onTime=(m.onTime??0)+1;

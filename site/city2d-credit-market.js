@@ -49,6 +49,16 @@ export function financePanel({data,city,body,card,button,el,action,show,unit}){
  const rating=card(credit.grade?'信用评级 '+credit.grade+' · '+credit.score+' 分':'信用评级待核实',
   '近四周现岗位实收工资 '+credit.wageCount+' 班 · 按期结清 '+credit.onTime+' 笔 · 逾期 '+credit.late+' 笔 · 违约 '+credit.defaults+' 笔');
  if(credit.verified)el(rating,'small','原银行信用卡欠款 '+amount(credit.cardDebt)+' · 在贷 '+credit.activeLoans+' 笔。实际领薪和还款记录影响利率。');
+ if(credit.factors){
+  const detail=el(rating,'details'),f=credit.factors;
+  const points=x=>x>0?'+'+x:String(x);
+  el(detail,'summary','查看评分依据');
+  el(detail,'p','基础 '+f.base+'，实发工资 '+points(f.wages)+'，按期履约 '+points(f.repayment)+'。');
+  el(detail,'p','在贷 '+points(f.borrowing)+'，信用卡欠款 '+points(f.card)+'，逾期及违约记录 '+points(f.history)+'，本期逾期 '+points(f.overdue)+'。');
+  el(detail,'small','实发工资与履约每次各加 4 分，分别最多加 12 分。履约需经过首期且没有逾期，每 7 个游戏日最多计一次。即时结清只增加结清笔数。');
+  if(credit.nextScore&&f.repayment<12)el(detail,'small','距下次可计履约分还需 '+during(credit.nextScore)+'。');
+  el(detail,'small','80 分起为 A，65 分起为 B，45 分起为 C，其余为 D。违约未结清或修复期内为 D。')
+ }
  if(credit.blocked)el(rating,'p',credit.blocked+(credit.cooldown?' · 还需 '+during(credit.cooldown):''));
  if(loan){
   const d=loan.due-tick;

@@ -94,3 +94,56 @@ run('resuming after missed due dates cannot disguise a default as an on-time pay
  assert.equal(fixed.credit.onTime,0);assert.equal(fixed.credit.defaults,1);assert.equal(fixed.credit.late,1);
  assert.equal(fixed.credit.cooldown,42)
 });
+
+run('instant round trips settle on the real account but cannot manufacture rating points',async ctx=>{
+ const t=await fixture();ctx.after(()=>t.db.close());
+ let v=await t.send(0);
+ const base=v.finance.credit.score;
+ for(let n=1;n<=3;n++){
+  const bought=await t.send(0,financeCommand(v,'consumer',q=>q.firm===6));
+  v=await t.send(0,financeCommand(bought,'repay',q=>q.price===bought.finance.loan.total));
+  const {credit}=v.finance;
+  assert.equal(credit.onTime,n);
+  assert.equal(credit.scoredPeriods,0);
+  assert.equal(credit.score,base);
+  assert.equal(credit.factors.repayment,0);
+  assert.equal(credit.grade,'B')
+ }
+ const p=(await t.state()).people[t.users[0].id];
+ assert.equal(p.bag[6],3);
+ assert.equal(v.finance.statement.count,6)
+});
+
+run('credit follows actual elapsed service, weekly limits, late cures and pre-calendar history',async ctx=>{
+ const t=await fixture();ctx.after(()=>t.db.close());
+ const s=await t.state(),id=t.users[0].id;
+ const facts={account:{deposit:8000,frozen:0,activeLoans:0,cardDebt:0}};
+ const view=()=>financeView(s,id,[0],facts,null);
+ const send=(op,select=()=>true)=>{
+  const v=view(),q=v.offers.find(q=>q.op===op&&select(q));
+  assert.ok(q);
+  const [delta]=financeAct(s,id,{type:'finance',revision:v.revision,tick:v.tick,...q},(ok,message)=>assert.ok(ok,message),facts,false);
+  facts.account.deposit+=delta
+ };
+ const borrow=()=>send('consumer',q=>q.firm===6);
+ const clear=()=>send('repay',q=>q.price===view().loan.remaining);
+ // Previously recorded closures keep their standing during rollout.
+ s.people[id].finance={onTime:1};
+ const initial=view().credit.score;assert.equal(initial,72);
+ borrow();clear();assert.equal(view().credit.score,initial);
+ borrow();s.tick+=6;send('repay');
+ assert.equal(view().credit.score,initial+4);
+ assert.equal(view().credit.nextScore,42);
+ s.tick+=6;clear();assert.equal(view().credit.score,initial+4);
+ assert.equal(view().credit.scoredPeriods,2);assert.equal(view().credit.onTime,3);
+ s.tick+=30;borrow();s.tick+=6;clear();
+ assert.equal(view().credit.grade,'A');assert.equal(view().credit.scoredPeriods,3);
+ s.tick+=42;borrow();s.tick+=7;clear();
+ const {credit}=view();
+ assert.equal(credit.scoredPeriods,3);assert.equal(credit.nextScore,0);
+ assert.equal(credit.factors.repayment,12);assert.equal(credit.factors.history,-6);
+ assert.equal(credit.score,74);assert.equal(credit.grade,'B');
+ facts.account.cardDebt=20;facts.account.activeLoans=1;
+ assert.equal(view().credit.score,56);assert.equal(view().credit.factors.borrowing,-16);
+ assert.equal(view().credit.factors.card,-2)
+});
