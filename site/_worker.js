@@ -867,6 +867,40 @@ const worldClockEndpoint=async ({request,env})=>{
   } catch {return json({error:'世界时钟暂不可用。'},503,h);}
 };
 
+// Keep this standalone Pages Worker compatible with the deterministic
+// aggregate checksum in development/macro/statistics.mjs (JSON values).
+function macroReportHash(value) {
+  const json = JSON.stringify(value, (_, part) =>
+    part && typeof part === 'object' && !Array.isArray(part)
+      ? Object.fromEntries(Object.keys(part).sort().map(key => [key, part[key]]))
+      : part);
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of new TextEncoder().encode(json)) {
+    hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  }
+  return hash.toString(16).padStart(16, '0');
+}
+
+// Both storage formats carry the same aggregate. Do not materialize the
+// simulator ledger or return any field from the enclosing snapshot.
+function readMacroCurrentReport(row) {
+  let snapshot;
+  try { snapshot = JSON.parse(row?.state_json); } catch { return null; }
+  const latest = snapshot?.latest;
+  if (latest?.schema !== 'xile-national-state/1') return null;
+  if (snapshot.schema === 'xile-macro-persistence/1') {
+    if (snapshot.storage !== 'chunks' ||
+        !Number.isSafeInteger(snapshot.chunkCount) || snapshot.chunkCount < 1 || snapshot.chunkCount > 1000 ||
+        !Number.isSafeInteger(snapshot.byteLength) || snapshot.byteLength < 1 ||
+        snapshot.stateHash !== row.state_hash) return null;
+  } else if (snapshot.schema !== 'xile-national-macro/1' || Object.hasOwn(snapshot, 'storage')) {
+    return null;
+  }
+  if (latest.periodKey !== row.last_period_key || latest.worldMs !== row.last_world_ms ||
+      latest.revision !== row.revision || macroReportHash(latest) !== row.state_hash) return null;
+  return latest;
+}
+
 // Aggregate national statistics are read from the macro snapshot written by
 // the scheduled simulator. This endpoint deliberately exposes reports only,
 // never wallets, identities, political ballots or the internal state ledger.
@@ -884,14 +918,13 @@ const worldMacroEndpoint=async ({request,env})=>{
     const current=await db.prepare(`SELECT last_period_key,last_world_ms,revision,state_hash,state_json,updated_at
       FROM xile_macro_current WHERE singleton=1`).first();
     if(!current)return json({error:'尚未取得宏观统计快照。'},503,h);
-    let parsed;
-    try{parsed=JSON.parse(current.state_json);}catch{return json({error:'宏观快照无法核验。'},503,h);}
-    if(parsed?.schema!=='xile-national-macro/1'||parsed?.latest?.schema!=='xile-national-state/1')return json({error:'宏观快照版本不兼容。'},503,h);
+    const report=readMacroCurrentReport(current);
+    if(!report)return json({error:'宏观快照无法核验。'},503,h);
     const history=await db.prepare(`SELECT period_key,frequency,world_ms,state_revision,state_hash,report_json,created_at
       FROM xile_macro_history ${frequency?'WHERE frequency=?':''} ORDER BY world_ms DESC LIMIT ?`)
       .bind(...(frequency?[frequency,limit]:[limit])).all();
     const reports=(history.results||[]).map(row=>({periodKey:row.period_key,frequency:row.frequency,worldMs:row.world_ms,revision:row.state_revision,stateHash:row.state_hash,report:JSON.parse(row.report_json),createdAt:row.created_at}));
-    return json({ok:true,worldRate:50,current:{periodKey:current.last_period_key,worldMs:current.last_world_ms,revision:current.revision,stateHash:current.state_hash,updatedAt:current.updated_at,report:parsed.latest},history:reports});
+    return json({ok:true,worldRate:50,current:{periodKey:current.last_period_key,worldMs:current.last_world_ms,revision:current.revision,stateHash:current.state_hash,updatedAt:current.updated_at,report},history:reports});
   }catch{return json({error:'宏观统计暂时无法读取。'},503,h);}
 };
 
