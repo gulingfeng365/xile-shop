@@ -10,7 +10,7 @@ import {writeState,readState} from './storage.mjs';
 const uid='fixture-qa1',cid='fixture-character',model='helmet-lv1',spec=armorTiers[model],host='qa1.xn--fjqs1p.shop';
 const ids={issue:'00000000-0000-4000-8000-000000000001',stow:'00000000-0000-4000-8000-000000000002',reequip:'00000000-0000-4000-8000-000000000003'};
 const base=()=>({cid,generation:2,bag:{},energy:70,fitness:50,history:[],health:71,xp:{},firm:null,role:null,work:null,suspended:false,review:[]});
-const grant=(phase='issue',allowEmptyInitialization=phase==='issue')=>({startsAt:1000,expiresAt:6000,actor:{host,uid,cid,generation:2},scene:{room:'street',x:100,y:200,radius:16},phase,requests:{...ids},allowEmptyInitialization});
+const grant=(phase='issue',allowEmptyInitialization=phase==='issue')=>({startsAt:1000,expiresAt:6000,actor:{host,uid,cid,generation:2},scene:{room:'street',x:100,y:200,radius:16},phase,requests:{...ids},allowEmptyInitialization,allowPassiveUnassignedCall:false,passiveCallHash:null});
 const receipts=()=>({issue:null,stow:null,reequip:null});
 const command=(phase='issue')=>({type:'armory',op:phase==='stow'?'stow':'issue',model,request:ids[phase]});
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -148,4 +148,45 @@ test('complete current model.act path uses the approved neutral preparation with
  const delta=modelAct(world,uid,s.command,()=>{throw Error('unexpected payout')},q.spot,[],null,null,null,true);
  assert.ok(post(s,world.people[uid],delta));
  assert.deepEqual({...world,people:{}},outerBefore);
+});
+
+const passive=()=>({at:1900,kind:'help',status:'awaiting-review',location:{room:'street',x:90,y:190},subjectScope:[2,cid],number:1});
+const allowPassive=(g)=>({...g,allowPassiveUnassignedCall:true,passiveCallHash:'a'.repeat(64)});
+test('only a separately approved, untouched current-life passive old help call can coexist; its exact content across all phases remains unchanged',()=>{
+ const original={...base(),health:100};original.policeCall=passive();
+ assert.equal(stage(context(original)).ok,false);
+ assert.equal(stage({...context(base()),grant:allowPassive(grant())}).ok,false);
+ let actor=clone(original),seen=receipts(),version=20,worldMs=2000;
+ for(const phase of ['issue','stow','reequip']){
+  const q={...context(actor,phase,seen),grant:allowPassive(grant(phase)),worldVersion:version,worldMs};
+  const s=stage(q);assert.ok(s.ok,s.reason);
+  assert.deepEqual(s.preparedActor.policeCall,original.policeCall);
+  const r=act(q,s);assert.ok(post(s,r.actor,r.delta));
+  const world={now:q.worldMs,people:{[uid]:clone(s.preparedActor)},firms:[],npcs:[],projects:[],districts:[],news:[],treasury:100};
+  const delta=modelAct(world,uid,s.command,()=>{throw Error('unexpected payout')},q.spot,[],null,null,null,true);
+  assert.ok(post(s,world.people[uid],delta));assert.deepEqual(world.people[uid].policeCall,original.policeCall);
+  const changed=clone(r.actor);changed.policeCall.location.x+=1;assert.equal(post(s,changed),false);
+  changed.policeCall=passive();changed.policeCall.review={actor:'other'};assert.equal(post(s,changed),false);
+  actor=clone(r.actor);assert.deepEqual(actor.policeCall,original.policeCall);
+  seen[phase]=receipt(phase,++version,worldMs);
+  worldMs+=10;
+ }
+ assert.deepEqual(original.policeCall,passive());
+});
+test('passive-call exception alone refuses missing flag/hash, non-current scope, malformed report, existing authority and altered actor states',()=>{
+ const original={...base(),health:100,policeCall:passive()},q={...context(original),grant:allowPassive(grant())};
+ const omitted={...q.grant};delete omitted.allowPassiveUnassignedCall;
+ const hashMissing={...q.grant};delete hashMissing.passiveCallHash;
+ for(const g of [omitted,hashMissing,{...q.grant,allowPassiveUnassignedCall:false},{...q.grant,passiveCallHash:null},{...q.grant,passiveCallHash:'invalid'}])assert.equal(stage({...q,grant:g}).ok,false);
+ const changes=[
+  c=>{delete c.subjectScope},c=>{c.subjectScope=[1,cid]},c=>{c.subjectScope=[2,'other-life']},
+  c=>{c.subjectScope=[2,cid,'extra']},c=>{c.review={actor:'other'}},c=>{c.dispatch={actor:'other'}},
+  c=>{c.field={active:true}},c=>{c.status='resolved'},c=>{c.kind='other'},c=>{c.at=0},
+  c=>{c.at=q.worldMs+1},c=>{c.number=0},c=>{c.location.x=NaN},c=>{c.privateReceipt='unexpected'}
+ ];
+ for(const change of changes){const actor=clone(original);change(actor.policeCall);assert.equal(stage({...q,actor}).ok,false)}
+ for(const patch of [{work:{policeDispatch:{}}},{work:{policeReturn:{}}},{work:{policeTrace:{}}},{privatePoliceService:{}},
+  {armory:{case:{stage:'active'}}},{combatKnockdown:{}},{incident:{stage:'active'}},{health:71}])
+  assert.equal(stage({...q,actor:{...clone(original),...patch}}).ok,false);
+ assert.deepEqual(original.policeCall,passive());
 });

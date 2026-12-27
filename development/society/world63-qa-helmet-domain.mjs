@@ -24,13 +24,15 @@ const staged=new WeakMap();
 const helmetRecord=()=>({key:model,max:item.max,durability:item.max,slot:item.slot,level:item.level});
 const neutralArmory=()=>({items:{},parts:0,selected:null,reputation:100,records:[],
  ammo:0,ammoByType:{},gear:{owned:{},worn:{}}});
-const validGrant=(g,now)=>exact(g,['startsAt','expiresAt','actor','scene','phase','requests','allowEmptyInitialization'])&&
+const validGrant=(g,now)=>exact(g,['startsAt','expiresAt','actor','scene','phase','requests','allowEmptyInitialization','allowPassiveUnassignedCall','passiveCallHash'])&&
  nat(now)&&nat(g.startsAt)&&nat(g.expiresAt)&&g.startsAt<=now&&now<g.expiresAt&&g.expiresAt-g.startsAt<=maxWindow&&
  exact(g.actor,['host','uid','cid','generation'])&&g.actor.host===host&&text(g.actor.uid)&&text(g.actor.cid)&&
  nat(g.actor.generation)&&g.actor.generation>=1&&
  exact(g.scene,['room','x','y','radius'])&&g.scene.room==='street'&&Number.isSafeInteger(g.scene.x)&&
  Number.isSafeInteger(g.scene.y)&&nat(g.scene.radius)&&g.scene.radius<=32&&phases.includes(g.phase)&&typeof g.allowEmptyInitialization==='boolean'&&
- (!g.allowEmptyInitialization||g.phase==='issue')&&exact(g.requests,phases)&&Object.values(g.requests).every(uuid)&&
+ (!g.allowEmptyInitialization||g.phase==='issue')&&typeof g.allowPassiveUnassignedCall==='boolean'&&
+ (g.allowPassiveUnassignedCall?typeof g.passiveCallHash==='string'&&/^[a-f0-9]{64}$/.test(g.passiveCallHash):g.passiveCallHash===null)&&
+ exact(g.requests,phases)&&Object.values(g.requests).every(uuid)&&
  new Set(Object.values(g.requests).map(x=>x.toLowerCase())).size===3;
 const commandFor=(g,step)=>({type:'armory',op:ops[step],model,request:g.requests[phases[step]]});
 function validReceipt(r,g,step,version,worldMs){
@@ -52,17 +54,29 @@ function receiptSequence(receipts,g,step,version,worldMs){
  return true;
 }
 const overrideFields=['ride','railJourney','metro2Journey','busRide','tram','serverDrive','coastRide',
- 'incident','combatKnockdown','combatInjuredAt','combatRecoverAt','waterRescue','lakeExposure','sceneHazard','policeCall','privatePoliceService'];
-function quiescent(p,g,uid){
+ 'incident','combatKnockdown','combatInjuredAt','combatRecoverAt','waterRescue','lakeExposure','sceneHazard','privatePoliceService','policeDispatch','policeReturn','policeTrace'];
+// Only the unassigned original report is passive. The outer authenticated
+// grant separately verifies the actual canonical call SHA at every CAS.
+// This pure predicate never supplies or interprets that hash as authority.
+function passiveCallAllowed(p,g,worldMs){
+ if(p.work?.policeDispatch!=null||p.work?.policeReturn!=null||p.work?.policeTrace!=null||p.work?.privatePoliceService!=null)return false;
+ const c=p.policeCall;
+ if(!g.allowPassiveUnassignedCall)return c==null;
+ return exact(c,['at','kind','status','location','subjectScope','number'])&&c.kind==='help'&&c.status==='awaiting-review'&&
+  nat(c.at)&&c.at>0&&c.at<=worldMs&&nat(c.number)&&c.number>0&&
+  Array.isArray(c.subjectScope)&&c.subjectScope.length===2&&c.subjectScope[0]===g.actor.generation&&c.subjectScope[1]===g.actor.cid&&
+  exact(c.location,['room','x','y'])&&text(c.location.room)&&Number.isSafeInteger(c.location.x)&&Number.isSafeInteger(c.location.y);
+}
+function quiescent(p,g,uid,worldMs){
  if(!plain(p)||uid!==g.actor.uid||p.cid!==g.actor.cid||p.generation!==g.actor.generation||
   p.deceased||p.suspended||p.lifeStatus!=null&&!['active','alive'].includes(p.lifeStatus)||
-  overrideFields.some(k=>own(p,k)&&p[k]!==null&&p[k]!==undefined)||
+  overrideFields.some(k=>own(p,k)&&p[k]!==null&&p[k]!==undefined)||!passiveCallAllowed(p,g,worldMs)||
   p.armory?.case!=null||p.armory?.selected!=null||p.effort?.running===true||
   !plain(p.bag)||!plain(p.xp)||!Number.isFinite(p.energy)||p.energy<0||p.energy>100||!Array.isArray(p.history))return false;
  // The existing domain's default health/natural shield remains dynamic.
  try{
   const v=sceneVitals(p);
-  return Number.isFinite(v.health)&&v.health>0&&v.health<=100&&Number.isFinite(v.natural)&&v.natural>=0;
+  return Number.isFinite(v.health)&&v.health>0&&v.health<=100&&(!g.allowPassiveUnassignedCall||v.health===100)&&Number.isFinite(v.natural)&&v.natural>=0;
  }catch{return false}
 }
 function validContainers(p){
@@ -101,7 +115,7 @@ export function stageQaHelmet({grant,uid,actor,command,receipts,worldVersion,wor
  const step=phases.indexOf(grant.phase),expectedCommand=Object.freeze(commandFor(grant,step));
  if(!exact(command,['type','op','model','request'])||!same(command,expectedCommand)||
   !receiptSequence(receipts,grant,step,worldVersion,worldMs))return denied('command-or-receipt');
- if(!quiescent(actor,grant,uid)||!validContainers(actor))return denied('role-or-container');
+ if(!quiescent(actor,grant,uid,worldMs)||!validContainers(actor))return denied('role-or-container');
  const place=spotFor(spot,worldMs);
  if(!place||place.room!==grant.scene.room||Math.hypot(place.x-grant.scene.x,place.y-grant.scene.y)>grant.scene.radius)return denied('position');
  const existed=receipts[grant.phase]!==null,h=readHelmet(actor);
