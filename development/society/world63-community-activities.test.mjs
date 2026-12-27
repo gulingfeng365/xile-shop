@@ -8,6 +8,7 @@ import {create,advance,act} from './model.mjs';
 import {newBlankPlayer} from './player-shape.mjs';
 import {communityVolunteerIndex,contributeAssociationHelp} from './community.mjs';
 import {communityActivitiesAct,activitiesView,advanceActivities} from './world63-community-activities.mjs';
+import {careerAct,careerView} from './world63-career-development.mjs';
 import {activitiesPanel} from '../../site/city2d-community-activities.js';
 import {sandbox} from './preview.mjs';
 import {readState,writeState} from './storage.mjs';
@@ -287,4 +288,56 @@ test('panel links founder, player contribution and the existing association dire
  assert.equal(s.people.starter.energy,64);
  controls['结社与成员管理']();
  assert.deepEqual(sent,[12])
+});
+
+test('driving and English coaches need matching live credentials, seats and energy; the server expires each hint',()=>{
+ for(const [kind,course,price,answers] of [
+  ['volunteer','driving',18,['停在停止线前','让行人先通过']],
+  ['culture','english',12,['车站','星期五之前']]
+ ]){
+  const s=fixture(),teacher=s.people.starter,student=s.people.peer;
+  const start=id=>careerAct(s,id,{op:'enroll',city:0,course,price},check);
+  const question=id=>careerView(s,id,[0]).question;
+  const submit=(id,text)=>{
+   const q=question(id);
+   return careerAct(s,id,{op:'answer',answer:q.choices.indexOf(text),ticket:q.ticket},check)
+  };
+  start('starter');
+  for(const text of answers)submit('starter',text);
+  found(s,kind);
+  const g=s.associations.at(-1),round={group:g.id,openedAt:g.program.openedAt};
+  join(s,'peer',g.id);
+  const saved=teacher.energy;
+  teacher.energy=kind==='volunteer'?14:13;
+  assert.throws(()=>perform(s,'starter','coach',round),/体力/);
+  teacher.energy=saved;teacher.generation=2;
+  assert.throws(()=>perform(s,'starter','coach',round),/资格/);
+  teacher.generation=1;
+  perform(s,'starter','coach',round);
+  assert.equal(g.program.guides,0);
+  assert.equal(g.program.coach,course);assert.equal(g.program.players,1);
+  start('peer');assert.equal(question('peer').hint,undefined);
+  perform(s,'peer','attend',round);
+  assert.ok(question('peer').hint);
+  const old=student.communityPractice.generation;
+  student.communityPractice.generation=old+1;
+  assert.equal(question('peer').hint,undefined);
+  student.communityPractice.generation=old;
+  s.now=day-1;assert.ok(question('peer').hint);
+  s.now=day;assert.equal(question('peer').hint,undefined);
+  student.energy=1;
+  assert.throws(()=>submit('peer',answers[0]),/体力/);
+  assert.equal(question('peer').attempts,0);
+  perform(s,'starter','host',{group:g.id,previous:round.openedAt});
+  perform(s,'starter','coach',{group:g.id,openedAt:s.now});
+  assert.equal(question('peer').hint,undefined);
+  assert.throws(()=>perform(s,'peer','attend',{group:g.id,openedAt:s.now}),/体力/);
+  student.energy=45;
+  perform(s,'peer','attend',{group:g.id,openedAt:s.now});
+  assert.ok(question('peer').hint);
+  student.energy=1;
+  submit('peer',answers[0]);
+  assert.equal(student.energy,0);
+  assert.equal(question('peer').hint,undefined);
+ }
 });

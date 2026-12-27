@@ -533,3 +533,49 @@ run('a training seat is bound to the current role, employer and school, with no 
  assert.equal((await t.send(2)).account.deposit,employee.account.deposit);
  assert.equal((await t.state()).firms[school].cash,employee.firms[school].cash)
 });
+
+run('a paid apprentice gets one ticket of peer help only after both attend the same session',async ctx=>{
+ const {t,firm,grant}=await signTraining(ctx);
+ const student=await t.send(2,grant);
+ const peer=await t.send(1);
+ let teacher=await t.send(1,command(peer,'career',{op:'enroll',course:'automation',price:16,city:0}));
+ const answer=(i,v,text)=>{
+  const q=v.career.question;
+  return t.send(i,command(v,'career',{op:'answer',ticket:q.ticket,answer:q.choices.indexOf(text)}))
+ };
+ for(const text of ['按标准抽检','核对量具校准记录'])teacher=await answer(1,teacher,text);
+ const total=await audit(t);
+ const hosted=await t.send(1,command(teacher,'communityActivities',{op:'found',kind:'guild',city:0}));
+ const g=hosted.activities.groups.find(g=>g.manager&&g.kind==='guild');
+ const round={group:g.id,openedAt:g.session.at};
+ const member=await t.send(2,{type:'association',op:'join',group:g.id});
+ const attend=(i,v,op)=>t.send(i,command(v,'communityActivities',{op,...round}));
+ await assert.rejects(attend(2,member,'coach'),/资格/);
+ assert.ok(g.session.lesson.canCoach);
+ const attended=await attend(2,member,'attend');
+ assert.equal(attended.career.question.hint,undefined);
+ const coached=await attend(1,hosted,'coach');
+ assert.equal(coached.me.energy,hosted.me.energy-5);
+ assert.ok(!JSON.stringify(coached.activities).includes(t.users[2].id));
+ assert.ok(!JSON.stringify(coached.activities).includes('lessonTicket'));
+ await assert.rejects(attend(1,hosted,'coach'),/已有/);
+ const current=await t.send(2);
+ const q=current.career.question;
+ assert.equal(q.ticket,student.career.question.ticket);
+ assert.match(q.hint,/质量/);
+ assert.equal(q.passed,0);assert.equal(q.sponsor,firm);
+ assert.equal(current.linked.jobs[firm][1].technologyPay,0);
+ const wrong=await answer(2,current,'直接入库');
+ assert.equal(wrong.me.energy,current.me.energy-1);
+ assert.equal(wrong.career.question.passed,0);
+ assert.equal(wrong.career.question.hint,undefined);
+ await assert.rejects(answer(2,current,'按标准抽检'),/题目/);
+ const correct=await answer(2,wrong,'按标准抽检');
+ assert.equal(correct.me.energy,wrong.me.energy-2);
+ assert.equal(correct.career.question.hint,undefined);
+ const passed=await answer(2,correct,'核对量具校准记录');
+ const cert=passed.career.courses.find(c=>c.key==='automation').certificate;
+ assert.deepEqual([cert.assisted,cert.attempts,cert.sponsor],[1,3,firm]);
+ assert.equal(passed.account.deposit,student.account.deposit);
+ assert.equal(await audit(t),total)
+});

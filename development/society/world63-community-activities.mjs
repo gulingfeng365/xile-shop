@@ -10,6 +10,7 @@ import {branches} from '../../site/city2d-service.js';
 import {associations} from './associations.mjs';
 import {communityVolunteerIndex,associationHelpTarget,contributeAssociationHelp} from './community.mjs';
 import {recordHobby} from './leisure.mjs';
+import {peerLesson} from './world63-career-development.mjs';
 
 const activities={
  guild:     {name:'民间协会',circle:1,title:'手作图样互评',hobby:0,cost:4,seats:8},
@@ -22,7 +23,8 @@ const interests={
  favorite:'正好是我的爱好',practice:'想继续练习',familiar:'想和老伙伴再合作',
  trade:'交流工作经验',reading:'在校拓展阅读',fitness:'下班后想活动一下',
  project:'社区项目还缺帮手',help:'想为街坊出力',neighbors:'想改善邻里关系',family:'想和家人一起种花',
- language:'有英语资格，可帮忙对译',member:'参加社团共练'
+ language:'有英语资格，可帮忙对译',member:'参加社团共练',
+ coach:'我有这项资格，想帮街坊复习',lesson:'正在进修，想和同伴复习'
 };
 const kindFor=g=>{
  if(g.workplace!=null||g.circle===2)return;
@@ -58,8 +60,8 @@ function openProgram(s,g,kind,at,local=false){
   project:kind==='volunteer'?associationHelpTarget(s,g.city)?.id:undefined};
 }
 function participate(s,g,p,reason,at,npc,log){
- const q=g.program,spec=activities[q.kind],guide=reason==='language';
- p.energy=(p.energy??75)-spec.cost-Number(guide);
+ const q=g.program,spec=activities[q.kind],lesson=peerLesson(p,q.kind);
+ p.energy=(p.energy??75)-spec.cost-Number(reason==='language'||reason==='coach');
  // Use the same dated album and proficiency rules as solo practice. Duration
  // zero and no spot ensure remote practice never appears as a map invitation.
  const prior=p.leisure?.active,theme=project(spec.hobby,q.openedAt);
@@ -68,7 +70,14 @@ function participate(s,g,p,reason,at,npc,log){
  else delete p.leisure.active;
  const title=spec.title+' · '+theme;
  p.communityPractice={at,group:g.id,openedAt:q.openedAt,title,reason,convener:q.local&&!q.npcs};
- if(guide)q.guides++;
+ if(reason==='language')q.guides++;
+ // The public round stores the subject, never the teacher's identity or a
+ // learner roster. A new exam ticket cannot reuse the old practice.
+ if(reason==='coach')q.coach=lesson.course;
+ else if(lesson?.ticket){
+  p.communityPractice.lessonTicket=lesson.ticket;
+  p.communityPractice.generation=p.generation??1
+ }
  if(npc){
   // Roster memory is public. Keep individual motivations on the actor.
   p.memory='参加了'+spec.title;
@@ -117,6 +126,9 @@ function locals(s,city,at,busy){
 function motivation(s,person,kind,group,projectId,tools){
  const {n,actor,interest}=person,spec=activities[kind];
  if((n.energy??75)<spec.cost+20)return;
+ const lesson=peerLesson(n,kind);
+ if(lesson?.qualified&&(!active(group?.program,s.tick*shiftMs)||!group.program.coach))return 'coach';
+ if(lesson?.ticket)return 'lesson';
  if(bilingual(kind,n,tools))return 'language';
  if(kind==='volunteer'&&projectId&&n.trust>=55)return 'project';
  if(kind==='neighbors'&&s.districts[actor.city].support<45&&n.trust>=60)return 'neighbors';
@@ -129,7 +141,7 @@ function motivation(s,person,kind,group,projectId,tools){
  if(kind==='neighbors'&&n.familyVisit?.met)return 'family';
  if(kind==='volunteer'&&n.trust>=70)return 'help'
 }
-const priority=reason=>['favorite','project','language','neighbors'].includes(reason)?5:1;
+const priority=reason=>['coach','lesson'].includes(reason)?6:['favorite','project','language','neighbors'].includes(reason)?5:1;
 function invite(s,groups,residents,at,tools){
  const offers=groups.map(g=>({g,x:g.program.project&&associationHelpTarget(s,g.city,g.program.project)}));
  for(const person of residents){
@@ -202,14 +214,18 @@ export function advanceActivities(s,log=noop,tools={}){
   else invite(s,open,residents,at,{...tools,log})
  }
 }
-function eligible(p,g,id,s,guide,tools){
+function eligible(p,g,id,s,op,tools){
  const q=g.program;
  if(!active(q,s.now))return '本期已结束';
  if(available(q)<=0)return '名额已满';
  if(!g.members.includes(id))return '请先加入社团';
- if(guide&&!bilingual(q.kind,p,tools))return '需有英语结业资格';
+ if(op==='guide'&&!bilingual(q.kind,p,tools))return '需有英语结业资格';
+ if(op==='coach'){
+  if(!peerLesson(p,q.kind)?.qualified)return '需取得对口职业资格后才能带练';
+  if(q.coach)return '本期已有带练成员'
+ }
  if(s.assemblies?.some(e=>e.start<=s.now&&s.now<e.end&&e.participants.includes(id)))return '另有集体活动';
- return unavailable(p,s.now,s.tick,activities[q.kind].cost+Number(guide))
+ return unavailable(p,s.now,s.tick,activities[q.kind].cost+Number(op!=='attend'))
 }
 export function communityActivitiesAct(s,id,a,check,tools={}){
  const p=s.people[id];
@@ -230,11 +246,13 @@ export function communityActivitiesAct(s,id,a,check,tools={}){
   invite(s,[g],locals(s,city,s.now,unavailableResidents(s,s.now)),s.now,tools);
   return [0,g.name+'发起了'+activities[kind].title+'，已有 '+g.program.npcs+' 位街坊响应']
  }
- check(group&&kindFor(group)&&group.program&&group.program.openedAt===a.openedAt&&['attend','guide'].includes(a.op),'请核对本期活动');
- const guide=a.op==='guide',reason=eligible(p,group,id,s,guide,tools);
- check(!reason,reason);
- const title=participate(s,group,p,guide?'language':'member',s.now,false,tools.log??noop);
- return [0,'完成'+title+'，体力 −'+(activities[group.program.kind].cost+Number(guide))]
+ check(group&&kindFor(group)&&group.program&&group.program.openedAt===a.openedAt&&['attend','guide','coach'].includes(a.op),'请核对本期活动');
+ const blocked=eligible(p,group,id,s,a.op,tools);
+ check(!blocked,blocked);
+ const lesson=peerLesson(p,group.program.kind);
+ const reason=a.op==='coach'?'coach':a.op==='guide'?'language':lesson?.ticket?'lesson':'member';
+ const title=participate(s,group,p,reason,s.now,false,tools.log??noop);
+ return [0,'完成'+title+'，体力 −'+(activities[group.program.kind].cost+Number(a.op!=='attend'))]
 }
 
 export function activitiesView(s,id,focus,tools={}){
@@ -254,10 +272,13 @@ export function activitiesView(s,id,focus,tools={}){
     local:q.local,npcs:q.npcs,players:q.players,guides:q.guides,capacity:seats(q),
     reasons:Object.entries(q.reasons).map(([key,count])=>({text:interests[key],count})),
     theme:project(activities[q.kind].hobby,q.openedAt),project:liveProject(s,g),outcome:q.outcome,
-    blocked:eligible(p,g,id,s,false,tools),guide:!eligible(p,g,id,s,true,tools)};
+    blocked:eligible(p,g,id,s,'attend',tools),guide:!eligible(p,g,id,s,'guide',tools)};
+   const lesson=peerLesson(p,q.kind);
+   if(lesson)row.session.lesson={label:lesson.label,coached:q.coach===lesson.course,
+    canCoach:!eligible(p,g,id,s,'coach',tools),studying:!!lesson.ticket&&(!joined||mine.lessonTicket===lesson.ticket)};
   }
   groups.push(row)
  }
- return {groups,maxOpen,choices:Object.entries(activities).map(([kind,q])=>({kind,name:q.name,title:q.title,cost:q.cost,hobby:hobbies[q.hobby].name})),
+ return {groups,maxOpen,choices:Object.entries(activities).map(([kind,q])=>({kind,name:q.name,title:q.title,cost:q.cost,hobby:hobbies[q.hobby].name,lesson:peerLesson(p,kind)?.label})),
   last:mine&&{title:mine.title,reason:interests[mine.reason],at:mine.at}}
 }

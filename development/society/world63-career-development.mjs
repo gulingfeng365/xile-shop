@@ -22,6 +22,31 @@ const courses={
  ]}
 };
 
+// Only a real course and its current question can benefit from a joint
+// practice. This map carries no residents, questions, grades or balances.
+const studyGroups={guild:'automation',culture:'english',volunteer:'driving'};
+const tips={
+ driving:['先看路口的停止标线，红灯也约束转弯前的通行。','斑马线是行人过街的空间，要留足安全距离。'],
+ english:['先找出问句里表示目的地的名词，station 是交通设施。','注意 before 表示一个时间上限。'],
+ automation:['首批产品要用可复查的质量证据来验收。','读数持续偏向同一方向时，要排查测量工具的系统误差。']
+};
+export function peerLesson(person,kind){
+ if(!Object.hasOwn(studyGroups,kind))return;
+ const course=studyGroups[kind],pending=record(person)?.pending;
+ return {course,label:courses[course].label,qualified:earned(person,course),
+  ticket:pending?.course===course?pending.ticket:undefined}
+}
+function practiceHint(s,p,q){
+ const r=p.communityPractice;
+ if(!r||r.lessonTicket!==q.ticket||!natural(q.ticket)||r.generation!==generation(p))return;
+ const now=Math.max(s.now??0,s.tick*shiftMs);
+ if(!natural(r.at)||r.at<r.openedAt||now<r.at||now>=r.openedAt+6*shiftMs)return;
+ const g=s.associations?.find(g=>g.id===r.group),session=g?.program;
+ if(session?.openedAt!==r.openedAt||session?.coach!==q.course||
+    studyGroups[session.kind]!==q.course||g.workplace!=null)return;
+ return tips[q.course][q.passed]
+}
+
 // Preserve the employer, supply chain, base role indices and positions.
 // Each phase converts one role on turnover or after incumbent retraining.
 const paths={
@@ -184,16 +209,19 @@ function enroll(s,p,course,city,npc){
  return true;
 }
 const correctIndex=q=>(Math.imul(q.ticket,2654435761)>>>16)%3;
-function paper(q){
+function paper(s,p,q){
  if(!q)return null;
- const spec=courses[q.course],row=spec.lessons[q.passed];
- return {ticket:q.ticket,course:q.course,label:spec.label,title:row[0],
+ const spec=courses[q.course],row=spec.lessons[q.passed],hint=practiceHint(s,p,q);
+ return {ticket:q.ticket,course:q.course,label:spec.label,title:row[0],...(hint?{hint}:{}),
   choices:[0,1,2].map(i=>row[1+(i-correctIndex(q)+3)%3]),
   passed:q.passed,total:spec.lessons.length,attempts:q.attempts,...(q.sponsor!=null?{sponsor:q.sponsor}:{})};
 }
 function grade(s,p,answer){
  const q=p.career.pending,course=courses[q.course];
- p.energy-=2;q.attempts++;
+ const coached=!!practiceHint(s,p,q);
+ p.energy-=coached?1:2;
+ if(coached)q.assisted=(q.assisted??0)+1;
+ q.attempts++;
  const correct=answer===correctIndex(q);
  if(correct)q.passed++;
  if(q.passed===course.lessons.length){
@@ -252,7 +280,9 @@ export function careerAct(s,id,a,check){
   return [0,firm.name+'投入 '+q.price+' 联邦币研发'+q.name];
  }
  check(!p.work&&!p.assignment&&!p.tram&&!p.ride,'先完成当班工作或营运行程');
- check(p.energy>=2,'需要至少 2 点体力才能学习');
+ const q=record(p)?.pending;
+ const cost=a.op==='answer'&&q&&practiceHint(s,p,q)?1:2;
+ check(p.energy>=cost,'需要至少 '+cost+' 点体力才能学习');
  if(a.op==='sponsored'){
   const offer=trainingOffer(s,s.firms[p.firm],p.firm,p.role,p,id);
   check(offer&&a.firm===offer.firm&&a.round===offer.round&&a.from===offer.from&&
@@ -267,7 +297,6 @@ export function careerAct(s,id,a,check){
   check(a.price===course.price&&enroll(s,p,a.course,a.city,false),'请核对学费、开课机构和进修记录');
   return [-course.price,'已报名'+course.label+' · 学费 '+course.price+' 联邦币'];
  }
- const q=record(p)?.pending;
  check(a.op==='answer'&&q&&q.ticket===a.ticket&&natural(a.answer)&&a.answer<3&&
   natural(s.nextPaper+1),'题目已更新，请重新查看');
  return [0,grade(s,p,a.answer)];
@@ -286,7 +315,7 @@ function npcStudy(s,f,index,role,onStrike){
  const q=n.career.pending;
  // Same questions and tuition. Practice improves the chance of passing;
  // seeded skill alone never produces a certificate or work experience.
- const prepared=n.skill+Math.min(3,n.xp[index])+q.attempts*2>=7+q.passed*2;
+ const prepared=n.skill+Math.min(3,n.xp[index])+q.attempts*2+(practiceHint(s,n,q)?2:0)>=7+q.passed*2;
  const answer=(correctIndex(q)+(prepared?0:1))%3;
  n.career.studiedAt=s.tick;
  n.memory=courses[key].label+' · '+grade(s,n,answer);
@@ -352,13 +381,13 @@ export function careerView(s,id,focus){
  return {
   driving:hasDrivingLicense(person),language:hasLanguageCertificate(person),
   education:stages[education(person)]??'暂无毕业记录',experience:experience(s,person),
-  question:paper(student?.pending),
+  question:paper(s,person,student?.pending),
   training:person&&trainingOffer(s,s.firms[person.firm],person.firm,person.role,person,id),
   courses:Object.entries(courses).map(([key,{label,sector,price,use}])=>{
    const held=earned(person,key),course={key,label,sector,price,use,earned:held};
    if(held){
-    const {provider,paid,attempts,sponsor}=student.credentials[key];
-    course.certificate={provider,paid,attempts,...(sponsor!=null?{sponsor}:{})};
+    const {provider,paid,attempts,sponsor,assisted}=student.credentials[key];
+    course.certificate={provider,paid,attempts,...(assisted?{assisted}:{}),...(sponsor!=null?{sponsor}:{})};
    }
    return course;
   }),firms

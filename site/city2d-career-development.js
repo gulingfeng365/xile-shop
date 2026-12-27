@@ -6,7 +6,7 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
  const {career,me,firms,account}=data;
  if(!career)return;
  const busy=!!(me.work||me.assignment||me.tram||me.ride);
- const q=career.question,exhausted=(me.energy??70)<2;
+ const q=career.question,exhausted=(me.energy??70)<(q?.hint?1:2);
  const count=career.courses.filter(c=>c.earned).length;
  const bio=card('我的履历',career.education+' · 完成 '+career.experience+' 班 · 已获 '+count+' 项资格');
  el(bio,'small','同行业每完成 3 班，班薪增加 1，最多增加 2。高中学历和对口实训各加 1，岗位考核通过另加 1，持岗位所需资格加 2。');
@@ -26,9 +26,14 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
  if(q){
   const box=card(q.label+' · 第 '+(q.passed+1)+' / '+q.total+' 题',q.title);
   if(q.sponsor!=null)el(box,'small','学费已由'+firms[q.sponsor].name+'支付。');
+  if(q.hint)el(box,'p','社群带练 · '+q.hint);
   q.choices.forEach((label,answer)=>action(box,label,'career',
    {op:'answer',ticket:q.ticket,answer},busy||exhausted));
-  el(box,'small','每次作答消耗 2 点体力，答错可重试，不再收取学费。');
+  el(box,'small',(q.hint?'本期结束前，本题首次作答只消耗 1 点体力。':'每次作答消耗 2 点体力。')+'答错可重试，不再收取学费。');
+  if(!q.hint&&data.activities){
+   const target=data.activities.choices.find(c=>c.lesson===q.label);
+   if(target)button(box,'去'+target.name+'找带练',()=>show(17))
+  }
  }else{
   el(body,'h3','职业进修');
   for(const course of career.courses){
@@ -37,6 +42,8 @@ export function careerPanel({data,city,body,el,button,card,action,show}){
    if(course.earned){
     const {provider,paid,attempts,sponsor}=course.certificate;
     el(box,'small',firms[provider].name+' · 作答 '+attempts+' 次 · '+(sponsor==null?'本人':firms[sponsor].name)+'已付学费 '+paid+' 元');
+    if(course.certificate.assisted)el(box,'small','社群带练帮助复习 '+course.certificate.assisted+' 次。');
+    if(data.activities)button(box,'去社群带练'+course.label,()=>show(17));
     if(course.key==='driving')button(box,'前往车队',()=>show(9));
     if(course.key==='english'&&towns.length>3)button(box,'参加社团',()=>show(12));
     continue;
