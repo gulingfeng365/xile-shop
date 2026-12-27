@@ -11,3 +11,30 @@ test('duplicate UIDs are rejected before population aggregation',()=>{const npc=
 test('50x world-clock conversion is reversible',()=>{for(const value of [0,1,30,1440,12345.5])assert.equal(realMsToWorldMinutes(worldMinutesToRealMs(value,WORLD_TIME_MULTIPLIER),WORLD_TIME_MULTIPLIER),value);assert.equal(worldMinutesToRealMs(50),60000);});
 test('far simulation aggregates and near simulation preserves detail',()=>{const roster=createSyntheticRoster(),far=simulatePopulation(roster,{dayIndex:2,minute:720,detail:'far'}),near=simulatePopulation(roster.slice(0,3),{dayIndex:2,minute:720,detail:'near'});assert.equal(far.population,150);assert.equal(Object.values(far.byPlace).reduce((a,b)=>a+b,0),150);assert.equal(near.length,3);assert.ok(near.every(x=>x.uid&&x.next&&Array.isArray(x.schedule)));});
 test('weekday and weekend shopping behavior is represented',()=>{const roster=createSyntheticRoster(),weekday=roster.map(n=>buildDaySchedule(n,1).map(x=>x.kind).join(',')),weekend=roster.map(n=>buildDaySchedule(n,6).map(x=>x.kind).join(','));assert.ok(weekday.some((v,i)=>v!==weekend[i]));assert.ok(roster.every(n=>buildDaySchedule(n,6).some(x=>x.kind==='shopping')));});
+
+test('an ageGroup hint never substitutes for a validated synthetic profile',()=>{
+  const profile={uid:'NPC-201',age:34,occupation:'designer',ageGroup:'child'};
+  for(const input of [{...profile,uid:'bad-id'},{...profile,age:-1},{...profile,occupation:'invalid'}]){
+    assert.throws(()=>buildDaySchedule(input),RangeError);
+    assert.throws(()=>simulatePopulation([input]),RangeError);
+  }
+  assert.deepEqual(buildDaySchedule(profile),buildDaySchedule(normalizeProfile(profile)));
+});
+
+test('canonical identities deduplicate before either population projection',()=>{
+  const npc=normalizeProfile({uid:'NPC-202',age:70});
+  for(const detail of ['near','far']){
+    assert.throws(()=>simulatePopulation([npc,{...npc,uid:' npc-202 '}],{detail}),/duplicate_uid/);
+  }
+});
+
+test('near projection returns only normalized fields, even after a profile is copied',()=>{
+  const npc=normalizeProfile({uid:'NPC-203',age:9});
+  const input={...npc,uid:'npc-203',ageGroup:'adult',other:'unrelated fixture'};
+  const [visit]=simulatePopulation([input],{detail:'near'});
+  assert.deepEqual(visit.profile,npc);
+  assert.equal(visit.uid,npc.uid);
+  assert.equal(Object.isFrozen(visit.profile),true);
+  input.age=80;
+  assert.equal(visit.profile.age,9);
+});
