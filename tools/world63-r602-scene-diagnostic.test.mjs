@@ -9,6 +9,7 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {patchPoliceDeskAsset} from './world63-police-desk-exact-overlay.mjs';
 import {composeR602SceneDiagnostics,r602SceneSHA} from './compose-world63-r602-scene-diagnostic.mjs';
+import {registerR602ViewerTests} from './world63-r602-viewer-contract.mjs';
 
 const historical='54774d2da323734f2145ef629aa57bd9c04a7967';
 const city='/city2d.js',page='/open-world.html',overlay='/city2d-formal-local-scene-overlay.js';
@@ -206,3 +207,33 @@ test('Repeated stale reads cannot lower a known user’s version or let a POST r
  draw(3,high);assert.equal(tasks.length,2);await answer(packet(5170));assert.equal(draw(4,high).length,8);
  o.clear();
 });
+
+registerR602ViewerTests(createFormalLocalSceneOverlay);
+
+// Optional reviewed public map. No application bundle, runtime or credentials.
+// The default two-file R602_PUBLIC_ASSETS contract is unchanged.
+if(process.env.R602_PUBLIC_CITY_SHA||process.env.R602_PUBLIC_PAGE_SHA){
+ test('preserve the separately pinned public map, loader and renderer through an exact rollback',async()=>{
+  const citySHA=process.env.R602_PUBLIC_CITY_SHA,pageSHA=process.env.R602_PUBLIC_PAGE_SHA;
+  assert.ok(process.env.R602_PUBLIC_ASSETS,'supply the reviewed public asset directory');
+  assert.match(citySHA||'',/^[a-f0-9]{64}$/,'provide the independently reviewed public city script SHA-256');
+  if(pageSHA)assert.match(pageSHA,/^[a-f0-9]{64}$/);
+  const map=original(city);
+  const html=pageSHA?original(page):
+   '<html data-world63-owner-play><script type="module" src="/world63-assets/city2d.js?v=fixture-life-'+citySHA.slice(0,12)+'"></script></html>';
+  const source={[city]:encode(map),[page]:encode(html),[overlay]:assets[overlay],[render]:assets[render]};
+  const result=await composeR602SceneDiagnostics(source,{
+   runtimeSHA:r602SceneSHA,citySHA,pageSHA:pageSHA||sha(html),client
+  });
+  assert.deepEqual(result.report.changed,[overlay,city,page]);
+  assert.equal(result.report.serverChanges,0);
+  assert.equal(result.report.extraRequests,0);
+  assert.equal(result.files[render],source[render]);
+  assert.equal(decode(result.files[overlay]),script);
+  const newImport='r602-diagnostic-'+sha(script).slice(0,12);
+  assert.equal(decode(result.files[city]).replace(newImport,'formal-scene-v7'),map);
+  assert.ok(decode(result.files[page]).includes(result.report.after[city].slice(0,12)+'"'));
+  assert.deepEqual(result.rollback(result.files),source);
+  assert.throws(()=>result.rollback({...result.files,[city]:encode(map+' ')}),/newer asset/);
+ });
+}

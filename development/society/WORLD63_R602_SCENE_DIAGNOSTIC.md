@@ -25,6 +25,18 @@ CITY_NATIONAL=1 node --test --test-isolation=none tools/world63-r602-scene-diagn
 
 如使用浅克隆，可将 `R602_PUBLIC_ASSETS` 指向上述提交的 `site` 目录。测试只读取其中的 `city2d-formal-local-scene-overlay.js` 和 `city2d-formal-local-scene-render.js`，二者都会校验完整摘要。其余样本来自仓库的 R634 公开地图差分、#1026 警务增量和合成身份。
 
+新增的 11 项回归使用组合器产出的实际单层面板和原渲染器，覆盖同身份操作回执、连续版本倒退、角色和读域变化、页面隐藏、请求和解析超时、迟到回应与原有截止时间。连同原有 9 项，默认共 20 项。所有场景回应均为内存样本。
+
+如需同时核对另一份已审阅的公开地图，将 `R602_PUBLIC_ASSETS` 指向包含原面板、原渲染器和 `city2d.js` 的目录，并指定该地图脚本的 SHA-256。例如复测已核对的 730 公开脚本时运行下列命令。
+
+```sh
+CITY_NATIONAL=1 R602_PUBLIC_ASSETS=/path/to/public-assets \
+  R602_PUBLIC_CITY_SHA=bd33da0d8831d7b139c7b5a9bb5270954bdf07c8cc933c229e74d87ddaa50c2e \
+  node --test --test-isolation=none tools/world63-r602-scene-diagnostic.test.mjs
+```
+
+第 21 项只允许修改指定导入和入口版本，核对渲染器不变、合成结果及回退字节。默认使用合成 HTML。若已有经核对的公开入口页，可将 `open-world.html` 放在同一目录并指定 `R602_PUBLIC_PAGE_SHA`。未提供页面摘要时不会读取该文件。测试不验证实际服务端版本、上线状态或线上角色。
+
 ## 交接与回退
 
 `tools/compose-world63-r602-scene-diagnostic.mjs` 导出 `composeR602SceneDiagnostics(files, {runtimeSHA, citySHA, pageSHA, client})`。输入是公开资源的 gzip/Base64 字典。调用方须独立核实当前只读街景模块及两个共享文件的 SHA-256，地图和页面的摘要按解压后的 UTF-8 内容计算。`client` 使用此目录下 `world63-r602-scene-diagnostic-client.js` 的完整文本。
