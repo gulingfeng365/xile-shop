@@ -45,7 +45,8 @@ export async function gatewayScene(){
   return {...q,verified:true,completeTitleRead:true,garage:familyGarage(family,bindings,world)};
  }
  const handle=createFamilyVehicleGateway({readAccess,readBasis,readRegistry},familyGatewayAuthority);
- async function atDealer(){
+ async function atDealer(index=0){
+  const uid=base.ids[index];
   const a=await readAuthority(env,uid);
   const motion=await readFormalMotionContext(env,uid,a,formalMotionContextAuthority);
   assert.ok(motion?.clockRunning);
