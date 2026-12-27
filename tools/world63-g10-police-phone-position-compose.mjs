@@ -15,12 +15,11 @@ async function encode(text){
  return btoa(raw)
 }
 function slot(main,path){
- const names=[...main.matchAll(new RegExp(JSON.stringify(path).replaceAll('.','\\.')+'\\s*:\\s*','g'))];
- if(names.length!==1)throw Error('missing or duplicate asset key '+path);
- const n=names[0],start=n.index+n[0].length;
- const encoded=/^"([A-Za-z0-9+/]+={0,2})"/.exec(main.slice(start))?.[1];
- if(!encoded)throw Error('invalid encoded slot '+path);
- return {start:start+1,encoded}
+ // Route lookup tables can use the same path; only actual gzip slots count.
+ const slots=[...main.matchAll(new RegExp(JSON.stringify(path).replaceAll('.','\\.')+'\\s*:\\s*"(H4sI[A-Za-z0-9+/]+={0,2})"','g'))];
+ if(slots.length!==1)throw Error('missing or duplicate encoded asset '+path);
+ const m=slots[0],encoded=m[1];
+ return {start:m.index+m[0].length-encoded.length-1,encoded}
 }
 function splice(s,i,old,replacement){return s.slice(0,i)+replacement+s.slice(i+old.length)}
 function replaceOnce(source,before,after){
@@ -70,7 +69,7 @@ export async function composeG10PolicePhonePosition(main,{parentSHA}={}){
  }
  const prior=rollback(updated);
  if(prior!==main)throw Error('inexact rollback');
- const originalAssetCount=[...main.matchAll(/"\/[^"\r\n]+"[ \t]*:[ \t]*"[A-Za-z0-9+/]+={0,2}"/g)].length;
+ const originalAssetCount=[...main.matchAll(/"\/[^"\r\n]+"[ \t]*:[ \t]*"H4sI[A-Za-z0-9+/]+={0,2}"/g)].length;
  return {main:updated,rollback,report:{parentSHA,candidateSHA:await digest(updated),rollbackSHA:await digest(prior),
   assets,otherAssets:originalAssetCount-paths.length}}
 }

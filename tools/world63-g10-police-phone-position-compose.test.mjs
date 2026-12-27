@@ -15,7 +15,7 @@ const html='<html><script type="module" src="/world63-assets/city2d.js?v=other-r
 const fromJS=s=>Object.fromEntries(Object.entries(JSON.parse(s.slice(s.indexOf('const parts=')+12,s.length-1))).map(([p,b])=>[p,gunzipSync(Buffer.from(b,'base64')).toString('utf8')]));
 function fixture({pocket=old,city=cityJS,owner=html}={}){
  const entries={'/city2d-pocket.js':pocket,'/city2d.js':city,'/open-world.html':owner,'/city2d.css':'untouched'};
- return '/* unrelated Worker bytes */ const parts='+JSON.stringify(Object.fromEntries(Object.entries(entries).map(([p,s])=>[p,gzip(s)])))+';'
+ return '/* unrelated Worker bytes */ const routes={"/open-world.html":"ui","/city2d-pocket.js":"module"};const parts='+JSON.stringify(Object.fromEntries(Object.entries(entries).map(([p,s])=>[p,gzip(s)])))+';'
 }
 const build=s=>composeG10PolicePhonePosition(s,{parentSHA:sha(s)});
 test('exact reviewed source hunk, only two chain references and bit-exact rollback',async()=>{
@@ -36,7 +36,8 @@ test('mismatched parent, unreviewed or duplicate source hunk, duplicate slot and
  await assert.rejects(build(fixture({pocket:current})),/already applied/);
  await assert.rejects(build(fixture({pocket:old+old})),/unrecognized/);
  await assert.rejects(build(fixture({pocket:old.replace('const n=sequence;\n  try{','const n=sequence; // changed by another release\n  try{')})),/unrecognized/);
- await assert.rejects(build(src+';const dup={"/city2d-pocket.js":"not even base64"}'),/duplicate asset/);
+ await assert.rejects(build(src+';const dup={"/city2d-pocket.js":"'+gzip('dup')+'"}'),/duplicate encoded asset/);
+ await assert.rejects(build(src.replace(/H4sI/,'not-a-gzip-header')),/missing or duplicate encoded/);
  await assert.rejects(build(fixture({city:cityJS+cityJS})),/ambiguous/);
  await assert.rejects(build(fixture({city:cityJS.replace('import {pocket,renderItem,installCompactMapTools,installWorld63Phone}','import {pocket}')})),/ambiguous/);
  await assert.rejects(build(fixture({owner:html.replace('data-world63-owner-play','data-world63-fixture-play')})),/not the official/);
