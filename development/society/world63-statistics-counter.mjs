@@ -4,14 +4,17 @@
 // the final, contiguous, matching part and all geographic subtotals agree.
 export function createStatisticsCounter(selection) {
   const {area,population,period}=selection;
-  const regional=['housed','onDuty','commuted','travelled'];
-  const all=[...regional,'materialized','excluded','recordedHomes','appointed','checkedIn','moving','commuting'];
+  const regional=['housed','onDuty','commuted','travelled','commuting','moving'];
+  const all=[...regional,'materialized','excluded','recordedHomes','appointed','checkedIn'];
   const limits=new Set(),byArea=new Map();
   const integer=n=>Number.isSafeInteger(n)&&n>=0;
   const size=c=>population==='scheduled'?c.admitted:c.modelPopulation;
   const check=ok=>{if(!ok)throw Error('inconsistent statistics parts')};
   const sum=(before,row,keys)=>{
     check(integer(row?.covered)&&row.covered>0);
+    const subset=(n,d)=>n===null || integer(n)&&integer(d)&&n<=d;
+    check(subset(row.commuted,row.travelled) && subset(row.moving,row.travelled) &&
+      subset(row.commuting,row.commuted) && subset(row.commuting,row.moving));
     const result={covered:(before?.covered??0)+row.covered};
     for(const key of keys){
       const value=row[key];
@@ -62,7 +65,7 @@ export function createStatisticsCounter(selection) {
     const areas={};
     for(const [id,child] of byArea){
       check((child.sum?.covered??0)===child.size);
-      areas[id]=child.sum??{covered:0,housed:null,onDuty:null,commuted:null,travelled:null};
+      areas[id]=child.sum??{covered:0,housed:null,onDuty:null,commuted:null,travelled:null,commuting:null,moving:null};
     }
     if(limits.size)events.limited=[...limits];
     return {...basis,ok:true,section:'population',readOnly:true,population,period,

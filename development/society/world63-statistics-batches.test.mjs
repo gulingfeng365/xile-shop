@@ -4,7 +4,7 @@ import {readStatisticsReport} from './world63-statistics-report.mjs';
 import {readStatisticsBatch,batchSize,maxBatches} from './world63-statistics-batches.mjs';
 import {createStatisticsCounter} from './world63-statistics-counter.mjs';
 import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
-import {readStatisticsEvents} from './world63-statistics-events.mjs';
+import {motionReadLimit,readStatisticsEvents} from './world63-statistics-events.mjs';
 import {statisticsWebFixture,statisticsOrigin,statisticsPath,statisticsSession} from './world63-statistics-fixture.mjs';
 
 process.env.CITY_NATIONAL='1';
@@ -152,6 +152,8 @@ test('client accepts only matching contiguous complete counts and never exposes 
   const mutations=[
     r=>r.number=1,r=>r.number=3,r=>r.total--,r=>r.size++,r=>r.period='day',
     r=>r.part.events.travelled=1,r=>r.part.events.covered--,
+    r=>r.part.events.moving=1,r=>r.part.events.commuting=1,
+    r=>Object.values(r.part.byArea)[0].moving=1,
     r=>r.part.byArea={},r=>r.basis=a.body.basis,r=>r.area='YD-BC'
   ];
   for (const alter of mutations){
@@ -188,4 +190,32 @@ test('exact motion points ignore other widths and guard the maximum per-SQL subj
   const n=queries.length;
   assert.equal((await readStatisticsEvents(db,huge,'hour',{exact:true})).covered,null);
   assert.equal(queries.length,n);
+});
+
+test('dense histories split only between people and an oversized single person prevents a total',async t=>{
+  const {read,db,clock,sqlite,queries}=await setup(t);
+  const normal=await readStatisticsReport(db,base,{clock});
+  const table='world63_formal_motion_receipts';
+  const fields=sqlite.prepare('PRAGMA table_info('+table+')').all().map(x=>
+    x.name==='request_id'?"'hold-'||subject_key||'-'||i":x.name);
+  const fill=sqlite.prepare(`WITH RECURSIVE ids(i) AS (
+      SELECT CAST(? AS INTEGER) UNION ALL SELECT i+1 FROM ids WHERE i<?)
+      INSERT INTO ${table} SELECT ${fields.join(',')} FROM ${table} CROSS JOIN ids
+      WHERE request_id=? AND kind='hold'`);
+  for(const key of ['motion-4-2','motion-5-1']){
+    assert.equal(fill.run(1,motionReadLimit/2,key).changes,motionReadLimit/2);
+  }
+  const overflow=await readStatisticsReport(db,base,{clock});
+  assert.equal(overflow.events.travelled,null);
+  assert.deepEqual(overflow.events.limited,['motion']);
+  queries.length=0;
+  const a=await read(1);
+  assert.ok(a.ok,a.code);
+  assert.ok(queries.filter(sql=>sql.includes('points(lo,hi,area)')).length>1);
+  assert.deepEqual(createStatisticsCounter(base)(a.body,a.tag),{...normal,batches:1});
+  fill.run(motionReadLimit/2+1,motionReadLimit,'motion-4-2');
+  sqlite.exec('PRAGMA query_only=ON');
+  queries.length=0;
+  assert.deepEqual(await read(1),{ok:false,code:'too-dense'});
+  assert.ok(queries.filter(sql=>sql.includes('points(lo,hi,area)')).length<=24);
 });

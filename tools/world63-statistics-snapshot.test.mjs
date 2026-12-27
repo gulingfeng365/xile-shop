@@ -28,7 +28,7 @@ test('all offline views are read-only, disjoint and equal to authenticated repor
     for (const population of ['scheduled','index']) for(const period of ['hour','day']){
       const {events,byArea}=p.variants[population][period];
       assert.equal(events.covered,population==='index'?cohort.modelPopulation:cohort.admitted);
-      for(const k of ['housed','onDuty','travelled','commuted']){
+      for(const k of ['housed','onDuty','travelled','commuted','commuting','moving']){
         if(children.length)assert.equal(children.reduce((n,c)=>n+byArea[c.territoryId][k],0),events[k]);
         for(const c of children)
           assert.equal(byArea[c.territoryId][k],reports[c.territoryId].variants[population][period].events[k]);

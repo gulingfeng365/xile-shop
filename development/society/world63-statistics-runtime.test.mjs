@@ -77,7 +77,7 @@ test('population scopes and geographic rollups are public only to authenticated 
   assert.equal(a.children.length,12);
   for(const key of ['target','admitted','initialized','reserved','modelPopulation','active'])
     assert.equal(a.children.reduce((n,c)=>n+c[key],0),a.cohort[key]);
-  for(const key of ['covered','housed','onDuty','commuted','travelled'])
+  for(const key of ['covered','housed','onDuty','commuted','travelled','commuting','moving'])
     assert.equal(Object.values(a.byArea).reduce((n,c)=>n+c[key],0),a.events[key]);
   assert.equal(a.byArea['YD-BC'].onDuty,1);
   assert.equal(a.byArea['YD-XL'].onDuty,0);

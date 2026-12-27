@@ -100,6 +100,16 @@ def run():
             check_width(page)
             screenshot(page, 'desktop')
             expect(page.locator('tr').filter(has_text='北辰州').locator('td').last).to_have_text('2')
+            # A point-in-time count is part of the same response. In this
+            # example one walker has already stopped at settlement.
+            stored_requests = len(requests)
+            page.get_by_text('结算时点', exact=True).click()
+            expect(values).to_have_text(['2', '1', '1', '1'])
+            expect(page.locator('tr').filter(has_text='北辰州').locator('td').last).to_have_text('1')
+            expect(page.locator('[data-focus=period-settlement]')).to_have_attribute('aria-pressed', 'true')
+            page.get_by_text('近 1 小时', exact=True).click()
+            expect(values).to_have_text(['2', '1', '1', '2'])
+            assert stored_requests == len(requests)
             page.locator('[data-focus=view-simulation]').click()
             expect(page.locator('th').last).to_have_text('活动占目标')
             expect(page.locator('.progress em').last).to_have_text('>99.99%')
@@ -121,12 +131,20 @@ def run():
             expect(page.locator('.batch-done')).to_contain_text('5 批，共 600,000 人', timeout=45000)
             expect(values).to_have_text(['2', '1', '1', '2'])
             expect(page.locator('#auto')).not_to_be_checked()
+            stored_requests = len(requests)
+            page.get_by_text('结算时点', exact=True).click()
+            expect(values).to_have_text(['2', '1', '1', '1'])
+            expect(page.locator('.batch-done')).to_contain_text('5 批')
+            assert stored_requests == len(requests)
             with page.expect_download() as download:
                 page.locator('#export').click()
             counted = Path(folder) / 'counted.json'
             download.value.save_as(counted)
             exported = json.loads(counted.read_text())
             assert exported['batches'] == 5 and exported['events']['covered'] == 600000
+            assert exported['displayPeriod'] == 'settlement' and exported['period'] == 'hour'
+            assert exported['events']['moving'] == 1 and exported['events']['travelled'] == 2
+            assert exported['byArea']['YD-BC']['commuting'] == 1
             assert 'part' not in exported and 'basis' not in exported and 'tag' not in exported
             page.locator('#events summary').click()
             page.locator('#auto').uncheck()
@@ -185,6 +203,10 @@ def run():
                     status=200, content_type='text/html; charset=utf-8', body=snapshot))
                 page.goto('https://archive.invalid/report')
                 expect(page.locator('.sample')).to_contain_text('合成数据')
+                expect(values).to_have_text(['2', '1', '1', '2'])
+                page.get_by_text('结算时点', exact=True).click()
+                expect(values).to_have_text(['2', '1', '1', '1'])
+                page.get_by_text('近 1 小时', exact=True).click()
                 expect(values).to_have_text(['2', '1', '1', '2'])
                 screenshot(page, 'example')
                 page.get_by_text('全部编号', exact=True).click()

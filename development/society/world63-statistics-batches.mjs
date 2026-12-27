@@ -5,7 +5,7 @@ import {readStatisticsCohort,statisticsCohortTables} from './world63-statistics-
 import {checkedWindows,eventReadLimit,readStatisticsEventGroups,readStatisticsSchema,
   sameStatisticsHead,statisticsEventTables,statisticsHeadSQL,statisticsPeriods,sumStatisticsEvents}
   from './world63-statistics-events.mjs';
-import {reportArea,reportSchema,statisticsAudience,statisticsStamp,validStatisticsSelection} from './world63-statistics-report.mjs';
+import {regionalEvents,reportArea,reportSchema,statisticsAudience,statisticsStamp,validStatisticsSelection} from './world63-statistics-report.mjs';
 
 export const batchSize=131072;
 export const maxBatches=Math.ceil(25000000/batchSize);
@@ -100,8 +100,7 @@ async function countPart(db,head,ranges,period,branch,signal) {
   if(events.covered!==width)return failure('source-unavailable');
   const byArea={};
   for(const [id,parts] of byBranch){
-    const {covered,housed,onDuty,commuted,travelled}=sumStatisticsEvents(parts,period);
-    byArea[id]={covered,housed,onDuty,commuted,travelled};
+    byArea[id]=regionalEvents(sumStatisticsEvents(parts,period));
   }
   return {ok:true,events,byArea};
 }

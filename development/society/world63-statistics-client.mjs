@@ -60,7 +60,7 @@ export function installStatistics(archive,createCounter) {
     return s;
   }
 
-  let current=null, pending=null;
+  let current=null, pending=null, atSettlement=false;
   function route() {
     const p=new URLSearchParams(location.hash.slice(1));
     if(p.get('section')==='economy' && tabs.length>1)return {section:'economy'};
@@ -80,12 +80,12 @@ export function installStatistics(archive,createCounter) {
     b.addEventListener('click',fn);
     return b;
   }
-  function segment(field,selected,values,aria) {
+  function segment(field,selected,values,aria,select=key=>navigate({[field]:key})) {
     const bar=div('seg');
     bar.setAttribute('role','group');
     bar.setAttribute('aria-label',aria);
     for(const [key,name] of values) {
-      const btn=button(name,'',()=>navigate({[field]:key}),field+'-'+key);
+      const btn=button(name,'',()=>select(key),field+'-'+key);
       btn.setAttribute('aria-pressed',String(selected===key));
       bar.append(btn);
     }
@@ -124,7 +124,24 @@ export function installStatistics(archive,createCounter) {
   function eventPanel(r) {
     const e=r.events, unit=r.period==='hour'?'近 1 小时':'近 24 小时';
     const scope=segment('population',r.population,[['scheduled','本期准入'],['index','全部编号']],'统计人群');
-    const period=segment('period',r.period,[['hour','近 1 小时'],['day','近 24 小时']],'通勤及出行时间窗（游戏时间）');
+    const period=segment('period',atSettlement?'settlement':r.period,
+      [['settlement','结算时点'],['hour','近 1 小时'],['day','近 24 小时']],'通勤及出行统计时间（游戏时间）',key=>{
+        if(pending || current!==r)return;
+        // The same response already includes the last step at the saved
+        // instant. Preserve a completed batch count and its version.
+        const instant=key==='settlement';
+        if(!instant && key!==r.period){
+          atSettlement=false;
+          navigate({period:key});
+          return;
+        }
+        if(instant===atSettlement)return;
+        atSettlement=instant;
+        const x=content.querySelector('.tablewrap')?.scrollLeft;
+        population(r);
+        if(x)content.querySelector('.tablewrap')?.scrollTo(x,0);
+        byId('events').querySelector('[data-focus=period-'+key+']')?.focus({preventScroll:true});
+      });
     const size=div('fine','查询范围 ',node('b','',num(e.covered)),count(e.covered)?' 人':'');
     const metrics=node('dl','metrics');
     function metric(key,name,value,caption) {
@@ -135,15 +152,16 @@ export function installStatistics(archive,createCounter) {
     }
     metric('home','登记入住',e.housed,'居住记录与家庭分房匹配');
     metric('work','当前在岗',e.onDuty,'已到岗且在有效班次内');
-    metric('commute','通勤人数',e.commuted,unit+' · 步行上班');
-    metric('walk','出行人数',e.travelled,unit+' · 实际步行');
+    metric('commute','通勤人数',atSettlement?e.commuting:e.commuted,(atSettlement?'结算时点':unit)+' · 步行上班');
+    metric('walk','出行人数',atSettlement?e.moving:e.travelled,(atSettlement?'结算时点':unit)+' · 实际步行');
     const d=node('details','',node('summary','','查看事件依据与覆盖范围'),
       note('每项按 NPC 去重。通勤已计入出行，各项人数可以重叠。0 表示未查到合格记录，横线表示证据不足或数据源尚未接入。地区按初始归属划分。',''),
       note('已核实个人档案 '+people(e.materialized)+'，其中有当前居住记录 '+people(e.recordedHomes)+'。登记入住要求本人、家庭、房间与床位凭证相符，未核实本人是否进入住宅。',''),
       note('有任职记录 '+people(e.appointed)+'，持有效到岗记录 '+people(e.checkedIn)+'。当前在岗还须匹配工作地点与班次，已离岗或下班的人员不计。',''),
       note('通勤目前只覆盖能与面包店上班行程、工资预留核对的步行。出行只计正式步行回执。原地停留、初始定位、预计路线和车辆行程不计。',''),
       note('结算时点最后一条记录为步行的有 '+people(e.moving)+'，其中有通勤凭证 '+people(e.commuting)+'。时间窗以结算时点为终点。',''));
-    const limits=note('出行只计已记录的步行，其中可核实的通勤限于面包店上班行程。','fine coverage');
+    const limits=note((atSettlement?'仅计结算时刻最后一条回执为步行的人。':'出行只计时间窗口内有步行回执的人。')+
+      '通勤限于可核实的面包店上班行程。','fine coverage');
     const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,limits,d);
     result.id='events';
     if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从登记入住和在岗统计中排除。'));
@@ -308,7 +326,7 @@ export function installStatistics(archive,createCounter) {
       const x=fraction(c.active,c.target);
       const progress=div('pair',track(x),rate(x));
       const e=r.byArea[c.territoryId];
-      const values=actual ? [b,num(e.covered),num(e.housed),num(e.onDuty),num(e.commuted),num(e.travelled)] :
+      const values=actual ? [b,num(e.covered),num(e.housed),num(e.onDuty),num(atSettlement?e.commuting:e.commuted),num(atSettlement?e.moving:e.travelled)] :
         coverage ? [b,num(c.initialized),num(c.reserved),num(c.initializedAdults),num(c.activityCovered),num(c.activityExcluded),num(c.activityPending)] :
         [b,num(c.modelPopulation),num(c.target),num(c.admitted),num(c.initializationCovered),num(c.active),progress];
       body.append(node('tr','',...values.map(v=>node('td','',v))));
@@ -316,7 +334,8 @@ export function installStatistics(archive,createCounter) {
     const controls=div('seg');
     const box=panel(head(div('pair',title('分地区统计'),small(r.children.length+' 个'+level)),controls),
       note('按初始归属地统计，点击地区查看详情。'+(actual ?
-        (r.population==='index'?'全部编号':'本期准入')+' · 通勤与出行统计近 '+(r.period==='hour'?'1':'24')+' 个游戏小时。':
+        (r.population==='index'?'全部编号':'本期准入')+(atSettlement?' · 通勤与出行统计结算时点的最后一步。':
+          ' · 通勤与出行统计近 '+(r.period==='hour'?'1':'24')+' 个游戏小时。'):
           coverage?'独立初始化人数等于活动回执覆盖人数加待回执人数。已转入个人档案者计入回执覆盖，从模拟活动人数中扣除。':'本期各阶段覆盖人数。'),'fine'),
       div('tablewrap',table));
     for(const [key,name] of [['events','已核实事件'],['simulation','模拟进度'],['coverage','核对回执']]){
@@ -395,11 +414,13 @@ export function installStatistics(archive,createCounter) {
     if(q.area!==r.area || q.area!==r.trail?.at(-1)?.id || q.population!==r.population || q.period!==r.period)return false;
     const c=r.cohort,e=r.events;
     const within=(n,d)=>n===null||count(n)&&count(d)&&n<=d;
-    return balanced(c) && r.children.every(balanced) && c.territoryId===q.area && e.period===q.period && count(c.modelPopulation) && count(c.target) &&
+    const motion=x=>within(x.travelled,x.covered) && within(x.commuted,x.travelled) && within(x.moving,x.travelled) &&
+      within(x.commuting,x.moving) && within(x.commuting,x.commuted);
+    return balanced(c) && r.children.every(child=>balanced(child)&&motion(r.byArea[child.territoryId])) && c.territoryId===q.area && e.period===q.period && count(c.modelPopulation) && count(c.target) &&
       within(c.target,c.modelPopulation) && within(c.admitted,c.reviewed) && within(c.initializationCovered,c.admitted) &&
       within(c.activityCovered,c.initialized) && (e.covered===null || e.covered===(q.population==='scheduled'?c.admitted:c.modelPopulation)) &&
       within(e.housed,e.materialized) && within(e.onDuty,e.checkedIn) && within(e.checkedIn,e.appointed) &&
-      within(e.travelled,e.covered) && within(e.commuted,e.travelled) && within(e.moving,e.travelled) &&
+      motion(e) &&
       (!c.activities || Object.values(c.activities).reduce((a,b)=>a+b,0)===c.active);
   }
 
@@ -476,7 +497,9 @@ export function installStatistics(archive,createCounter) {
   }
   download.addEventListener('click',()=>{
     if(!current || pending)return;
-    const exported=archive?.synthetic?{...current,synthetic:true}:current;
+    const exported={...current};
+    if(current.section==='population')exported.displayPeriod=atSettlement?'settlement':current.period;
+    if(archive?.synthetic)exported.synthetic=true;
     const url=URL.createObjectURL(new Blob([JSON.stringify(exported,null,2)],{type:'application/json'}));
     const a=document.createElement('a');
     a.href=url;

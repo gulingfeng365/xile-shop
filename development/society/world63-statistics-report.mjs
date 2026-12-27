@@ -62,6 +62,10 @@ export async function readEventBreakdown(db,head,scope,area,population,period) {
   return projectEventBreakdown(head,scope,population,period,groups);
 }
 
+export function regionalEvents({covered,housed,onDuty,commuted,travelled,commuting,moving}) {
+  return {covered,housed,onDuty,commuted,travelled,commuting,moving};
+}
+
 export function projectEventBreakdown(head,scope,population,period,groups) {
   const indexed=population==='index';
   function total(c) {
@@ -77,8 +81,7 @@ export function projectEventBreakdown(head,scope,population,period,groups) {
     const events=total(summary);
     const byArea={};
     for (const c of summary.children) {
-      const {covered,housed,onDuty,commuted,travelled}=total(c);
-      byArea[c.territoryId]={covered,housed,onDuty,commuted,travelled};
+      byArea[c.territoryId]=regionalEvents(total(c));
     }
     return {events,byArea,fromWorldMs:Math.max(head.epochAt,head.worldMs-statisticsPeriods[period])};
   };
