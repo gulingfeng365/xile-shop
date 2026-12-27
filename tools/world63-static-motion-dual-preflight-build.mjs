@@ -130,3 +130,24 @@ export async function buildStaticMotionInitialActivationCAS(oldSource,nextSource
  `);
  return 'async()=>{'+closure(oldSource,'oldMap')+String.fromCharCode(10)+closure(nextSource,'newMap')+String.fromCharCode(10)+code+String.fromCharCode(10)+'return preflightReadOnly('+expectedWorldVersion+',oldMap,newMap)}';
 }
+
+ // Immediate failed target deployment recovery only. R798 must still be
+ // the sole active version; the new staged rollback has old wired bytes and
+ // old-static *v2* scope with flag retained. No active R799 gameplay may
+ // have occurred. After a successful target deployment use a new explicit
+ // both-map preflight and ordinary owner rollback plan, not this shortcut.
+export async function buildStaticMotionImmediateRollbackCAS(oldSource,nextSource,{expectedWorldVersion,rollbackStagedVersion,rollbackStagedETag,verifiedRollbackProof}={}){
+ const initialProof='6618405bdd442d52d2c603ded4608a3f43f6de93c52705c46d3ac812ddd834b0';
+ let code=await buildStaticMotionInitialActivationCAS(oldSource,nextSource,{expectedWorldVersion,compatibleVersion:'3b393f7a-992a-418d-8a71-94a18186263c',compatibleDeployment:'ed5ab074-2d15-4eb3-9286-13a1715cb8ec',stagedTargetVersion:rollbackStagedVersion,stagedTargetETag:rollbackStagedETag,verifiedReleaseProof:verifiedRollbackProof});
+ const once=(a,b)=>{if(code.split(a).length!==2)throw Error('rollback CAS anchor drift');code=code.replace(a,b)};
+ once("![oldModules,newModules].some(x=>Object.keys(x).every(k=>got[k]===x[k]))","!Object.keys(oldModules).every(k=>got[k]===oldModules[k])");
+ once("const nextStatic='39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c'","const nextStatic='a02a62d0f473275e79e419c174964cffbde1b755cc30ab21e37b527dff2b7b1a'");
+ once("if(nextHash===legacy)return closed('first-static-revision-must-change');","if(nextHash===legacy)return closed('rollback-must-still-use-v2');const priorV2=await shaText(JSON.stringify(stable(['formal-motion-topology-v2','39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c',e,o,w,d,[...f].sort((u,v)=>u.firm-v.firm)])));if(priorV2===nextHash)return closed('rollback-same-hash-unexpected');");
+ once("SELECT epochId,epochAt,1,?,?,?, ?,works","SELECT epochId,epochAt,2,?,?,?, ?,works");
+ once("AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_static_revision_v1) AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_static_reanchor_intent_v1) RETURNING revision","AND EXISTS(SELECT 1 FROM world63_formal_motion_static_revision_v1 a WHERE a.revision=1 AND a.epoch_id=latest.epochId AND a.epoch_at=latest.epochAt AND a.static_map_revision='39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c' AND a.topology_hash=? AND a.prior_topology_hash=? AND a.release_proof='"+initialProof+"' AND a.works IS latest.works AND a.development IS latest.development AND a.fronts IS latest.fronts) AND (SELECT count(*) FROM world63_formal_motion_static_revision_v1)=1 AND NOT EXISTS(SELECT 1 FROM world63_formal_motion_static_reanchor_intent_v1) RETURNING revision");
+ once("const args=[...bound,nextStatic,nextHash,legacy,proof,g.version,g.processedMs,g.epochId,g.epochAt,g.works,g.worksType,g.development,g.developmentType,g.fronts,g.headRows];","const args=[...bound,nextStatic,nextHash,priorV2,proof,g.version,g.processedMs,g.epochId,g.epochAt,g.works,g.worksType,g.development,g.developmentType,g.fronts,g.headRows,priorV2,legacy];");
+ once("result[0].revision===1","result[0].revision===2");
+ once("WHERE revision=1 AND static_map_revision='","WHERE revision=2 AND static_map_revision='");
+ once("markerRevision:1,writes:1","markerRevision:2,writes:1");
+ return code;
+}
