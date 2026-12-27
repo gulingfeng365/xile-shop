@@ -1,6 +1,7 @@
 // Explicitly isolated Workerd D1. No CF account, network route, remote DB or
 // runtime storage path is accepted. Populate exclusively from sandbox().
 import assert from 'node:assert/strict';
+import {initializeFamilyD1} from './world63-family-mobility-d1-fixture.mjs';
 import {pathToFileURL} from 'node:url';
 import {sandbox} from '../development/society/preview.mjs';
 import {drivingScene,start,world} from '../development/society/world63-family-mobility-driving-fixture.mjs';
@@ -21,30 +22,10 @@ const mf=new Miniflare({host:'127.0.0.1',port:0,telemetry:{enabled:false},compat
  d1Persist:false,d1Databases:{DB:'family-test'}});
 const fixture=sandbox();
 
-// Transfer an isolated starting snapshot, then install the original triggers
-// exactly as defined. Do not replay startup writes or copy session tokens.
-async function initialize(db){
- const sql=fixture.db;
- const schema=sql.prepare("SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid").all();
- const tables=schema.filter(s=>s.type==='table');
- await db.batch(tables.map(t=>db.prepare(t.sql)));
- for(const {name} of tables){
-  if(name==='sessions'||name==='anchor')continue;
-  assert.match(name,/^[A-Za-z0-9_]+$/);
-  const rows=sql.prepare('SELECT * FROM '+name).all();
-  if(!rows.length)continue;
-  const cols=Object.keys(rows[0]);
-  const select=cols.map(k=>"json_extract(value,'$."+k+"')").join(',');
-  const insert='INSERT INTO '+name+'('+cols.join(',')+') SELECT '+select+' FROM json_each(?)';
-  for(let i=0;i<rows.length;i+=160)await db.prepare(insert).bind(JSON.stringify(rows.slice(i,i+160))).run();
- }
- await db.batch(schema.filter(s=>s.type!=='table').map(t=>db.prepare(t.sql)));
-}
-
 try{
  const scene=await drivingScene(fixture);
  const db=await mf.getD1Database('DB');
- await initialize(db);
+ await initializeFamilyD1(db,fixture);
  const env={XILE_DB:db};
  const get=(sql,...p)=>db.prepare(sql).bind(...p).first();
  const run=(sql,...p)=>db.prepare(sql).bind(...p).run();
