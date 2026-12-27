@@ -7,8 +7,12 @@ case "$1" in /*.mjs) ;; *) echo 'Expected an absolute .mjs output path' >&2; exi
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 entry=$(mktemp .world63-owner-entry.XXXXXX.mjs)
-trap 'rm -f -- "$entry"' EXIT HUP INT TERM
-python3 tools/build-city2d-worker.py --world63-owner-rollout |
-  sed "s|'./world63-owner-entry.mjs'|'./development/society/world63-owner-entry.mjs'|" >"$entry"
-"$ESBUILD_BIN" "$entry" --bundle --platform=browser --format=esm --target=es2022 --minify   '--define:globalThis.process={"env":{"CITY_NATIONAL":"1"}}' --outfile="$1"
+raw="$entry.raw"
+trap 'rm -f -- "$entry" "$raw"' EXIT HUP INT TERM
+# POSIX sh only reports the last exit status of a pipeline.
+python3 tools/build-city2d-worker.py --world63-owner-rollout >"$raw"
+grep -q -F 'export default world63OwnerEntry(files);' "$raw"
+sed "s|'./world63-owner-entry.mjs'|'./development/society/world63-owner-entry.mjs'|" "$raw" >"$entry"
+node tools/bundle-world63-worker.mjs "$entry" "$1"
+test -s "$1"
 node --check "$1"

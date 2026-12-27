@@ -79,7 +79,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:0,receipts:0,positions:0});
   const page=await req('/open-world');
   assert.equal(page.status,200);
-  assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/official-backpack https:\/\/world63-owner-test.invalid\/api\/world\/npc https:\/\/world63-owner-test.invalid\/api\/nutrition;/);
+  assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/official-backpack https:\/\/world63-owner-test.invalid\/api\/world\/world63\/home-build https:\/\/world63-owner-test.invalid\/api\/world\/npc https:\/\/world63-owner-test.invalid\/api\/nutrition;/);
   const html=await page.text();
   assert.doesNotMatch(html,/data-world63-coast-pilot/);
   const marker={...env,WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_UID:owner.id};
@@ -147,7 +147,8 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
   assert.equal(snapshot.ownerEquipment,undefined);
-  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false,injury:'minor',protection:{value:4,max:12}});
+  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false,injury:'minor',
+   shieldDetails:{base:{value:17,max:30},torso:{value:4,max:12}},protection:{value:4,max:12}});
   for(const key of ['vitals','swimming','lakeExposure','sceneHazard','serverDrive'])assert.equal(snapshot.me[key],undefined);
   assert.match(html,/id="world63Condition"/);
   assert.match(await (await req('/world63-assets/city2d.js')).text(),/function manualLakeFooting/);
