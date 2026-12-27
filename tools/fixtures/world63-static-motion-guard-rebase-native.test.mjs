@@ -76,3 +76,36 @@ test('Exact production R797 guard: append bitmap, atomic directional proof, stal
  assert.equal((await first("SELECT count(*) n FROM world63_formal_motion_static_reanchor_intent_v1")).n,1);
  t.diagnostic(JSON.stringify({actualProductionGuard:guard.sha,ddlSHA:f.expected.ddlSHA,inverseSHA:f.expected.inverseSHA,newGuard:f.expected.guardSHA,newApply:f.expected.applySHA,ordinaryPreserved:true,appendBitmapAndRevocation:true,directionAtomic:true,reanchorOnce:true,staleRejected:true,productionWrites:0}));
 });
+
+test('Generated activation/failed-deployment rollback CAS on actual R797 schema rejects same-frame head drift, appends only revision1 then revision2',{timeout:120000},async t=>{
+ const mf=new Miniflare(convertV4MiniflareOptions?convertV4MiniflareOptions({...options,d1Databases:{DB:'r797-marker-cas'}}):{...options,d1Databases:{DB:'r797-marker-cas'}});t.after(()=>mf.dispose());const db=await mf.getD1Database('DB'),run=(q,...a)=>db.prepare(q).bind(...a).run(),first=(q,...a)=>db.prepare(q).bind(...a).first(),all=async(q,...a)=>(await db.prepare(q).bind(...a).all()).results;
+ await db.batch([...tables,...schema].map(x=>db.prepare(x)));
+ await run('INSERT INTO society_world VALUES(1,?,?)',version,JSON.stringify({format:2,now:world}));await run('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)','',ep,'initial-national-world',0,2,at);
+ await run('INSERT INTO users VALUES(?)',uid);await run('INSERT INTO society_entities VALUES(?,?,?)','people',uid,JSON.stringify({cid,generation:1}));
+ await run('INSERT INTO world63_c38_allocation_manifest VALUES(?,?,?,?,?)','fixture-manifest',ep,at,H('c'),H('d'));await run('INSERT INTO society_pop_generated_ranges VALUES(?,?,?)',ep,at,'[[1,1]]');
+ const newStatic='39c81bb241a8f8b56fddb70d152ba66f514e33b3cb52af97ab1c8e064ff1297c',oldStatic='a02a62d0f473275e79e419c174964cffbde1b755cc30ab21e37b527dff2b7b1a';
+ const newer=await api.formalMotionTopologyV2({staticMapRevision:newStatic,epochId:ep,epochAt:at}),older=await api.formalMotionTopologyV2({staticMapRevision:oldStatic,epochId:ep,epochAt:at}),legacy=newer.legacyTopologyHash;
+ const ins="INSERT INTO world63_formal_motion_receipts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",m1='6618405bdd442d52d2c603ded4608a3f43f6de93c52705c46d3ac812ddd834b0',m2=H('b');
+ const r=Date.now()-5000;await run(ins,ep,at,'player',uid,cid,1,'fixture-anchor',-1,'verified-arrival-anchor',version,world,r,legacy,100,100,100,100,'fixture',H('a'));
+ await run(ins,ep,at,'generated-npc','1','fixture-npc',1,'fixture-npc-anchor',-1,'generated-scene-anchor',version,world,r,legacy,102,102,102,102,'fixture',H('a'));
+ const migration=await api.proposeStaticMotionReanchorMigration(guard.sql,apply.sql,{verifiedGuardSHA256:guard.sha,verifiedApplySHA256:apply.sha});await db.batch(migration.statements.map(x=>db.prepare(x)));
+ const {A,B}=JSON.parse(readFileSync(new URL('./world63-static-motion-marker-cas-r797-fixture.json',import.meta.url),'utf8')),bound=[uid,cid,1,'1'],snapshot=()=>first(A.snapshot,...bound);
+ const before=await snapshot();assert.equal(before.headCount,2);assert.ok(JSON.parse(before.headRows).every(x=>x.priorMatched===1&&x.originalScopeMatched===1));
+ // Head moves legally under legacy while world frame does not change.
+ await run(ins,ep,at,'player',uid,cid,1,'fixture-hold',0,'hold',version,world,r+100,legacy,100,100,100,100,'fixture',H('a'));
+ const args=(g,stat,target,prior,proof)=>[...bound,stat,target,prior,proof,g.version,g.processedMs,g.epochId,g.epochAt,g.works,g.worksType,g.development,g.developmentType,g.fronts,g.headRows];
+ assert.equal((await all(A.markerSql,...args(before,newStatic,newer.topologyHash,legacy,m1))).length,0);
+ assert.equal((await first('SELECT count(*) n FROM world63_formal_motion_static_revision_v1')).n,0);
+ const fresh=await snapshot();assert.equal(fresh.version,before.version);assert.notEqual(fresh.headRows,before.headRows);
+ const inserted=await all(A.markerSql,...args(fresh,newStatic,newer.topologyHash,legacy,m1));assert.deepEqual(inserted,[{revision:1}]);
+ assert.equal((await all(A.markerSql,...args(fresh,newStatic,newer.topologyHash,legacy,m1))).length,0);
+ // No target deployment or intent occurred. Keep history and change marker
+ // chain to old static v2 digest, never drop a marker or enter old v1 mode.
+ const rollbackArgs=[...args(fresh,oldStatic,older.topologyHash,newer.topologyHash,m2),newStatic,newer.topologyHash,legacy,m1];
+ assert.deepEqual(await all(B.markerSql,...rollbackArgs),[{revision:2}]);
+ assert.equal((await all(B.markerSql,...rollbackArgs)).length,0);
+ assert.deepEqual(await all('SELECT revision,static_map_revision,topology_hash FROM world63_formal_motion_static_revision_v1 ORDER BY revision'),[{revision:1,static_map_revision:newStatic,topology_hash:newer.topologyHash},{revision:2,static_map_revision:oldStatic,topology_hash:older.topologyHash}]);
+ assert.equal((await first('SELECT count(*) n FROM world63_formal_motion_receipts')).n,3);
+ assert.equal((await first('SELECT count(*) n FROM world63_formal_motion_static_reanchor_intent_v1')).n,0);
+ t.diagnostic('Exact generated CAS: same-frame head drift no write; initial marker once; guarded rollback revision2 once; historical receipts unchanged. productionWrites=0');
+});
