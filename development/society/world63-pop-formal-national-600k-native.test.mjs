@@ -75,14 +75,16 @@ test('national 600k actual native D1, 296 seed scopes, representative waves, syn
  assert.equal((await call(h,env(),'start'))[1].code,'national-prior-receipts-incomplete-or-revoked');assert.equal(groupReads,0);
  // Prior receipt fixture only: immutable D1 rows generated through actual guard
  // triggers. Real prior proof is an aggregate receipt check, not a source call.
+ const seedPrior=[];const add=(sql,...a)=>seedPrior.push(db.prepare(sql).bind(...a));
  for(let i=0;i<previousWindows.length;i++){const [district,lo,hi]=previousWindows[i],campaign='fixture-prior-'+i,approval=campaign+'-admit',ch=hash(['fixture-campaign',i]),ah=hash(['fixture-approval',i]);
-  await run('INSERT INTO world63_pop_compact_review_campaign_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',campaign,p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,district,lo,hi,'fixture-prior-review',ch);
-  await run('INSERT INTO world63_pop_simulation_admission_approval_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',approval,campaign,ch,district,lo,hi,'fixture-prior-admission',p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,ah);
+  add('INSERT INTO world63_pop_compact_review_campaign_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',campaign,p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,district,lo,hi,'fixture-prior-review',ch);
+  add('INSERT INTO world63_pop_simulation_admission_approval_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',approval,campaign,ch,district,lo,hi,'fixture-prior-admission',p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,ah);
   for(let first=lo;first<=hi;first+=512){const count=Math.min(512,hi-first+1),id=hash(['fixture-receipt',i,first]),bits=new Uint8Array(Math.ceil(count/8)).fill(255);if(count%8)bits[bits.length-1]=(1<<(count%8))-1;
-   await run('INSERT INTO world63_pop_compact_identity_review_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,campaign,ch,hash(['fixture-scope',i]),p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,district,first,first+count-1,count,bits.buffer,worldVersion,worldMs,hash(['fixture-source',i,first]),hash(['fixture-root',i,first]));
-   await run('INSERT INTO world63_pop_simulation_admission_v1 VALUES(?,?,?,?,?)',id,approval,ah,worldVersion,worldMs);
+   add('INSERT INTO world63_pop_compact_identity_review_v1 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,campaign,ch,hash(['fixture-scope',i]),p.epochId,p.epochAt,p.manifestId,p.sourceIdentityRoot,p.allocationHash,p.baseRangePlanHash,p.appendTrancheId,district,first,first+count-1,count,bits.buffer,worldVersion,worldMs,hash(['fixture-source',i,first]),hash(['fixture-root',i,first]));
+   add('INSERT INTO world63_pop_simulation_admission_v1 VALUES(?,?,?,?,?)',id,approval,ah,worldVersion,worldMs);
   }
  }
+ for(let i=0;i<seedPrior.length;i+=48)await db.batch(seedPrior.slice(i,i+48));
  const p0=await call(h,env());assert.equal(p0[0],200,JSON.stringify(p0));assert.equal(p0[1].previousConfirmedEligibility,32256);assert.equal(p0[1].startAllowed,true);
  const t0=performance.now(),start=await call(h,env(),'start');assert.equal(start[0],200,JSON.stringify(start));assert.equal(start[1].seedReviewRows,296);assert.equal(start[1].seedApprovalRows,296);assert.equal(start[1].approvedCount,567744);assert.ok(start[1].confirmedNewLowerBound>0);
  let last=start[1];for(let i=0;i<2;i++){const a=await call(handler(),env(),'next-wave');assert.equal(a[0],200,JSON.stringify(a));assert.ok(a[1].nextIndex>last.nextIndex);last=a[1]}
