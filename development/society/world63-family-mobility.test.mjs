@@ -3,70 +3,119 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {sandbox,guest} from './preview.mjs';
-import {create} from './model.mjs';
-import {readState,writeState} from './storage.mjs';
+import {sandbox} from './preview.mjs';
+import {localFamily,localFoot,testMembers as members,household,familyWorldMs as now} from './world63-family-mobility-fixture.mjs';
+import {readState} from './storage.mjs';
 import {national} from '../../site/city2d-grid.js';
 import {region,simulate} from '../../site/city2d-region.js';
 import {expand} from '../../site/city2d-roam.js';
-import {quoteCar,secondHand,fleetPlate} from '../../site/city2d-fleet.js';
+import {quoteCar,secondHand,fleetPlate,fleet} from '../../site/city2d-fleet.js';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
-import {readFamily,familyGarage,prepareFamilyTrade,familyTrip,resumeFamilyTrip,familyImpact,travelOptions} from './world63-family-mobility.mjs';
+import {privatePassenger,readFamily,familyGarage,prepareFamilyTrade,familyTrip,resumeFamilyTrip,familyImpact,travelOptions} from './world63-family-mobility.mjs';
 
-const world=expand(region(simulate(0)),0,()=>{}),now=1810000000000;
-const members=[1,2,3].map(ordinal=>({ordinal,cid:'npc-cid-'+String(ordinal).repeat(64),generation:1,age:30,lifeState:'active'}));
-const family={householdId:'isolated',members,epochId:'e',epochAt:1,manifestId:'test',worldVersion:1};
+const world=expand(region(simulate(0)),0,()=>{});
+const family={...household,members};
 const [owner,driver]=members;
 const kind='private';
 
-function populate(db){
- db.exec(`CREATE TABLE world63_c38_initial_household_receipt_v1(epoch_id,epoch_at,household_id,manifest_id,world_version,member_count,members_json);
- CREATE TABLE society_pop_members(epoch_id,epoch_at,ordinal,cid,generation,world_version,source_kind,current_json);
- CREATE TABLE world63_c38_alias_index(manifest_id,formal_ordinal,formal_cid,generation);
- CREATE TABLE world63_c38_allocation_revocations(manifest_id);
-`);
- db.prepare("INSERT INTO world63_c38_initial_household_receipt_v1 VALUES('e',1,'isolated','test',1,3,?)").run(JSON.stringify(members));
- for(const m of members){
-  db.prepare("INSERT INTO society_pop_members VALUES('e',1,?,?,1,1,'generated-npc',?)").run(m.ordinal,m.cid,JSON.stringify({...m,household:'isolated'}));
-  db.prepare("INSERT INTO world63_c38_alias_index VALUES('test',?,?,1)").run(m.ordinal,m.cid);
- }
-}
-
-test('native receipt join rejects stale heads and changed membership',async t=>{
- const {db,XILE_DB}=sandbox();t.after(()=>db.close());
- db.exec("INSERT INTO society_world VALUES(1,1,'{}')");
- populate(db);
+test('canonical admissions, moves and generated identities do not become player accounts',async t=>{
+ const env=sandbox(),{db,XILE_DB}=env;t.after(()=>db.close());
+ const {event,addGenerated,ids}=await localFamily(env);
  assert.equal((await readFamily(XILE_DB,family)).members.length,3);
- assert.equal(await readFamily(XILE_DB,{...family,worldVersion:2}),null);
- db.exec("UPDATE society_pop_members SET current_json='{}' WHERE ordinal=2");
+ assert.equal(await readFamily(XILE_DB,{...family,worldVersion:3}),null);
+ assert.equal(await readFamily(XILE_DB,{...family,worldMs:now-1}),null);
+ const npc=await addGenerated(4);
+ const current=await readFamily(XILE_DB,family);
+ assert.equal(current.members.length,4);
+ const actor=current.members.at(-1);
+ assert.equal(actor.sourceKind,'generated-npc');
+ assert.equal(actor.cid,npc.cid);
+ await assert.rejects(prepareFamilyTrade(XILE_DB,{...family,uid:ids[0],request:'wrong',owner:npc},{}),/玩家/);
+ await event(driver,'household',{householdId:'moved'});
+ const next=await readFamily(XILE_DB,family);
+ assert.equal(next.members.length,3);
+ assert.ok(next.members.every(m=>m.cid!==driver.cid));
+ assert.equal((await readFamily(XILE_DB,{...family,householdId:'moved'})).members[0].sourceKey,ids[1]);
+ db.exec("INSERT INTO world63_c38_allocation_revocations VALUES('test')");
  assert.equal(await readFamily(XILE_DB,family),null);
+});
+
+test('C38 receipt preserves provenance through a verified departure and rejects mismatched source ordinals',async t=>{
+ const env=sandbox(),{db,XILE_DB}=env;t.after(()=>db.close());
+ const {event,addGenerated}=await localFamily(env,{members:[]});
+ const a=await addGenerated(4),b=await addGenerated(5);
+ db.prepare('INSERT INTO world63_c38_initial_household_receipt_v1 VALUES(?,?,?,?,?,2,?)')
+  .run(family.epochId,family.epochAt,family.householdId,'test','YD-XL-XLC-YX',
+   JSON.stringify([a,b].map(m=>({...m,sourceOrdinal:m.ordinal}))));
+ assert.equal((await readFamily(XILE_DB,family)).members.length,2);
+ await event(b,'household',{householdId:'other'});
+ assert.equal((await readFamily(XILE_DB,family)).members.length,1);
+ db.exec('UPDATE world63_c38_alias_index SET source_ordinal=224 WHERE formal_ordinal=4');
+ assert.equal(await readFamily(XILE_DB,family),null);
+});
+
+test('a dealer requires the same current verified foot receipt when posting the bank charge',async t=>{
+ const env=sandbox(),{db,XILE_DB}=env;t.after(()=>db.close());
+ const {ids:[uid]}=await localFamily(env,{members:[owner]});
+ const cmd={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ const context={...family,uid,request:'at-counter',owner,world,kind,peers:[]};
+ await assert.rejects(prepareFamilyTrade(XILE_DB,context,cmd));
+ context.motion=await localFoot(env,uid,world);
+ await assert.rejects(prepareFamilyTrade(XILE_DB,context,{...cmd,city:1}),/车行/);
+ const staged=await prepareFamilyTrade(XILE_DB,context,cmd);
+ await localFoot(env,uid,world);
+ assert.throws(()=>XILE_DB.batch(staged),/NOT NULL/);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,500000);
+ const fresh=await localFoot(env,uid,world);
+ await XILE_DB.batch(await prepareFamilyTrade(XILE_DB,{...context,motion:fresh},cmd));
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(uid).deposit,500000-cmd.price);
+});
+
+test('private bodies allow two-seaters while excluding fleet service vehicles',()=>{
+ const eligible=fleet.filter((m,i)=>privatePassenger(i));
+ assert.ok(eligible.some(m=>m[5]===1));
+ assert.ok(eligible.length<fleet.length);
+ assert.equal(privatePassenger(1),true);
+ for(const m of eligible)assert.doesNotMatch(m[4],/taxi|ranger|flat|bus|tank|police/);
+});
+
+test('household change after quoting aborts the complete receipt batch without a clock tick',async t=>{
+ const env=sandbox(),{db,XILE_DB}=env;t.after(()=>db.close());
+ const {event,ids}=await localFamily(env);
+ const cmd={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ const batch=await prepareFamilyTrade(XILE_DB,{...family,uid:ids[0],request:'race',owner,world,kind,peers:[],motion:await localFoot(env,ids[0],world)},cmd);
+ await event(owner,'household',{householdId:'changed'});
+ assert.throws(()=>XILE_DB.batch(batch),/NOT NULL/);
+ assert.equal(db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(ids[0]).deposit,500000);
+ assert.equal(db.prepare("SELECT count(*) n FROM society_receipts WHERE request_id='race'").get().n,0);
+ assert.equal((await readState(XILE_DB)).state.people[ids[0]].caravan,undefined);
 });
 
 test('SQLite bank CAS, resale race, service, refresh, rental and family totals',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'family-')),path=join(dir,'world.sqlite');
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
  const a=sandbox(path),b=sandbox(path);t.after(()=>{a.db.close();b.db.close()});
- const s=create(now),ids=[];
- for(const m of members){
-  const {id}=await guest(a.db,500000);ids.push(id);s.people[id]={...m};
- }
- await a.XILE_DB.batch(writeState(a.XILE_DB,s,1));
- populate(a.db);
+ const {ids}=await localFamily(a);
  const read=async()=> (await readState(b.XILE_DB)).state;
  const balance=i=>a.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(ids[i]).deposit;
  const trade=async(env,i,cmd,request=crypto.randomUUID())=>{
   const db=env.XILE_DB,uid=ids[i];
   const worldVersion=env.db.prepare('SELECT version FROM society_world').get().version;
   const batch=await prepareFamilyTrade(db,{...family,worldVersion,worldMs:now,uid,request,
-   owner:members[i],world,kind,peers:[]},cmd);
+   owner:members[i],world,kind,peers:[],motion:await localFoot(env,uid,world,i===1?1:0)},cmd);
   await db.batch(batch);
  };
  const garage=async()=>familyGarage(family,Object.values((await read()).people).map(owner=>({owner,kind,caravan:owner.caravan})),world);
  assert.equal((await garage()).registered,0);
  const buy={type:'registerCar',city:0,model:1,price:quoteCar(1).total};
+ await trade(b,0,{...buy,type:'rentCar',price:quoteCar(1).daily});
+ assert.equal((await garage()).registered,0);
+ await trade(a,0,{type:'returnCar',plate:(await read()).people[ids[0]].caravan.plate});
+ const initial=balance(0);
+ assert.equal(initial,500000-quoteCar(1).daily);
  a.db.prepare('UPDATE bank_accounts SET frozen=1 WHERE user_id=?').run(ids[0]);
  for(let i=0;i<2;i++)await assert.rejects(trade(a,0,buy,'retry'),/society_bank/);
- assert.equal(balance(0),500000);assert.equal((await garage()).registered,0);
+ assert.equal(balance(0),initial);assert.equal((await garage()).registered,0);
  a.db.exec('UPDATE bank_accounts SET frozen=0');
  await trade(a,0,buy,'retry');
  assert.equal((await garage()).registered,1);
@@ -77,8 +126,8 @@ test('SQLite bank CAS, resale race, service, refresh, rental and family totals',
  assert.equal(familyGarage(family,[{...binding,kind:'enterprise'}],world).registered,0);
  assert.throws(()=>familyGarage(family,[binding,binding],world));
  await assert.rejects(trade(a,0,buy,'retry'));
- assert.equal(balance(0),500000-buy.price);
- await assert.rejects(trade(a,1,buy),/占用/);
+ assert.equal(balance(0),initial-buy.price);
+ await assert.rejects(trade(a,2,buy),/占用/);
  assert.equal(balance(1),500000);
  await trade(b,1,{...buy,city:1});
  assert.equal((await garage()).registered,2);
@@ -90,6 +139,8 @@ test('SQLite bank CAS, resale race, service, refresh, rental and family totals',
  assert.equal((await read()).people[ids[0]].caravan.condition,100);
  await trade(a,0,{type:'sellCar',plate:original.plate,minimum:0});
  const listing=(await read()).districts[0].preowned[0];
+ assert.deepEqual(listing.vehicleParking.pose,original.vehicleParking.pose);
+ assert.equal(listing.vehicleParking.footHead,undefined);
  const used={type:'buyUsed',city:0,listing:listing.listing,price:secondHand(listing,now).total};
  const before=balance(0)+balance(2);
  const results=await Promise.allSettled([trade(a,0,used),trade(b,2,used)]);
@@ -97,11 +148,11 @@ test('SQLite bank CAS, resale race, service, refresh, rental and family totals',
  assert.equal(balance(0)+balance(2),before-used.price);
  const winner=results[0].status==='fulfilled'?0:2;
  const restored=(await read()).people[ids[winner]].caravan;
+ assert.deepEqual(restored.vehicleParking.pose,original.vehicleParking.pose);
+ assert.ok(restored.vehicleParking.revision>listing.vehicleParking.revision);
  assert.equal(restored.vehicleInstanceId,original.vehicleInstanceId);assert.equal(restored.plate,original.plate);
  await trade(a,winner,{type:'sellCar',plate:restored.plate,minimum:0});
- await trade(b,0,{...buy,type:'rentCar',price:quoteCar(1).daily});
- assert.equal((await garage()).registered,1);
- await trade(a,0,{type:'returnCar',plate:(await read()).people[ids[0]].caravan.plate});
+ await assert.rejects(trade(b,0,{...buy,type:'rentCar',price:quoteCar(1).daily}),/占用/);
  assert.equal((await garage()).cars.length,1);
 });
 
@@ -113,7 +164,7 @@ test('shared commute between a real street bay and dealer workplace with refresh
  const from=legalRegisteredPark(world,car,start),to=legalRegisteredPark(world,car,end);
  assert.notEqual(from.key,to.key);
  car.vehicleParking={status:'parked',revision:1,pose:start,at:now,...from};
- const parkingContext={epochId:'e',epochAt:1,topologyHash:'a'.repeat(64)};
+ const parkingContext={epochId:family.epochId,epochAt:family.epochAt,topologyHash:'a'.repeat(64)};
  const proof={...parkingContext,source:'server-owned-motion-receipt',room:'street',uid:'b',
   actorCid:driver.cid,actorGeneration:1,receiptRevision:1,receiptId:'door',position:[start.x,start.y+35]};
  const frame={owner,driver,uid:'b',kind,world,now,caravan:car,licensed:true,family,

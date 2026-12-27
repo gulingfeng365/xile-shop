@@ -1,10 +1,14 @@
 import {readState,writeState} from './storage.mjs';
 import {fleetAct} from './fleet.mjs';
-import {chooseRegisteredDepotBay} from '../../site/city2d-depot-bays.js';
+import {readVerifiedFormalObserver,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
+import {chooseRegisteredDepotBay,freightPickupCounter} from '../../site/city2d-depot-bays.js';
 // Private owner-side reducers. Never accept a household, consent, location proof,
 // clock, title or balance from a public command. Commit under the caller's head CAS.
 import {vehicleInstanceId} from './world63-registered-vehicle-key.mjs';
 import {legalRegisteredPark,registeredParkingMotion,vehicleParkingAction,verifiedParkingResume} from './world63-vehicle-parking.mjs';
+import {catalog} from '../../site/city2d-catalog.js';
+import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
+export {readFamily};
 import {fleet,parseFleetPlate,specialPermit} from '../../site/city2d-fleet.js';
 import {reduceVehicleDurability} from '../../site/city2d-vehicle-durability.js';
 
@@ -14,43 +18,33 @@ const same=(a,b)=>typeof a?.cid==='string'&&a.cid.length>0&&a.cid===b?.cid&&
 const identity=m=>({cid:m.cid,generation:m.generation});
 const purposes=['work','school','shopping','escort','long-distance','home'];
 
-// Bounded lookup through receipt ordinals, never scan the national roster.
-// Fail closed on family changes until a fresh authoritative roster is available.
-export async function readFamily(db,{epochId,epochAt,worldVersion,householdId,manifestId}){
- const {results}=await db.prepare(`SELECT h.member_count n,p.cid,p.ordinal,p.generation,
-    json_extract(p.current_json,'$.age') age,json_extract(p.current_json,'$.lifeState') lifeState
-  FROM world63_c38_initial_household_receipt_v1 h
-  JOIN society_world w ON w.singleton=1 AND w.version=? AND h.world_version<=w.version
-  JOIN json_each(h.members_json) m
-  JOIN society_pop_members p ON p.epoch_id=h.epoch_id AND p.epoch_at=h.epoch_at
-    AND p.ordinal=json_extract(m.value,'$.ordinal') AND p.cid=json_extract(m.value,'$.cid')
-    AND p.generation=json_extract(m.value,'$.generation') AND p.world_version<=w.version
-  JOIN world63_c38_alias_index a ON a.manifest_id=h.manifest_id AND a.formal_ordinal=p.ordinal
-    AND a.formal_cid=p.cid AND a.generation=p.generation
-  WHERE h.epoch_id=? AND h.epoch_at=? AND h.household_id=? AND h.manifest_id=?
-    AND p.source_kind='generated-npc' AND json_extract(p.current_json,'$.household')=h.household_id
-    AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations r WHERE r.manifest_id=h.manifest_id)
-  ORDER BY p.ordinal LIMIT 5`).bind(worldVersion,epochId,epochAt,householdId,manifestId).all();
- if(!results.length||results.length!==results[0].n||new Set(results.map(r=>r.cid)).size!==results.length)return null;
- return {householdId,epochId,epochAt,worldVersion,members:results};
+// Same catalog policy as the independently deployable demand model. The
+// seat column counts passengers, excluding the driver.
+export function privatePassenger(model){
+ if(!Number.isSafeInteger(model)||model<0||!fleet[model]||specialPermit(model)||fleet[model][5]<1)return false;
+ const style=fleet[model][4],spec=catalog[style];
+ if(!spec)return ['sedan','compact','suv','wagon','van'].includes(style);
+ return spec.group>=1&&spec.group<=5&&!['taxi','hail','ranger','flat'].includes(spec.kit);
 }
 
 export function familyGarage(family,bindings,world,visibleInstances=null){
  const plates=new Set(),ids=new Set(),bays=new Set(),owners=new Set(),cars=[];
  for(const {owner,kind,caravan:c} of bindings){
   if(kind!=='private'||!family.members.some(m=>same(m,owner))||!c)continue;
-  if(!Number.isSafeInteger(c.model)||!fleet[c.model]||specialPermit(c.model)||fleet[c.model][5]<2)continue;
+  if(!privatePassenger(c.model))continue;
   const id=c.vehicleInstanceId,q=c.vehicleParking;
   check(vehicleInstanceId(id)&&!plates.has(c.plate)&&Number.isSafeInteger(c.city)&&parseFleetPlate(c.plate)?.city===c.city&&!ids.has(id)&&!owners.has(owner.cid));
   plates.add(c.plate);ids.add(id);owners.add(owner.cid);
-  const bay=q?.status==='parked'?legalRegisteredPark(world,c,q.pose):null;
+  const verified=Number.isSafeInteger(q?.revision)&&q.revision>0&&Number.isSafeInteger(q.at)&&q.at>=0&&
+   Number.isSafeInteger(q.pose?.x)&&Number.isSafeInteger(q.pose?.y)&&Number.isFinite(q.pose?.angle);
+  const bay=verified&&q.status==='parked'?legalRegisteredPark(world,c,q.pose):null;
   if(bay){
    check(q.key===bay.key&&!bays.has(bay.key),'车位冲突');
    bays.add(bay.key);
   }
   cars.push({householdId:family.householdId,owner:identity(owner),id,
    tenure:Object.hasOwn(c,'rentedUntil')?'rental':'owned',bay:bay?.key??null,
-   location:bay?'parked':q?.status==='driving'?'driving':'unverified'});
+   location:bay?'parked':verified&&q.status==='driving'?'driving':'unverified'});
  }
  return {cars,registered:cars.filter(c=>c.tenure==='owned').length,
   parked:bays.size,mapVehicles:visibleInstances instanceof Set?cars.filter(c=>visibleInstances.has(c.id)).length:null};
@@ -132,30 +126,44 @@ export function familyTrade(state,{family,uid,owner,kind,world,peers},command){
  const purchase=['registerCar','rentCar','buyUsed'].includes(command.type);
  check(purchase||['serviceCar','insureCar','returnCar','sellCar'].includes(command.type));
  if(!purchase){
-  check(prior&&!prior.familyTrip&&prior.vehicleParking?.status==='parked'&&vehicleInstanceId(prior.vehicleInstanceId));
+  check(prior&&privatePassenger(prior.model)&&!prior.familyTrip&&!prior.vehicleParking?.pickup&&prior.vehicleParking?.status==='parked'&&vehicleInstanceId(prior.vehicleInstanceId));
   const bay=legalRegisteredPark(world,prior,prior.vehicleParking.pose);
-  check(bay?.key===prior.vehicleParking.key&&bay?.kind==='depot','请先驾车返回车行');
+  check(bay?.key===prior.vehicleParking.key&&(command.type==='insureCar'||bay?.kind==='depot'),'请先驾车返回车行');
  }
+ if(command.type==='sellCar')check(prior.invoice&&(state.districts[prior.city].preowned?.length??0)<12,'二手库存已满或缺少原始购车记录');
  if(command.type==='buyUsed'){
   const row=state.districts[command.city]?.preowned?.find(r=>r.listing===command.listing);
-  check(row&&vehicleInstanceId(row.vehicleInstanceId)&&row.condition>0,'须核验二手实车与状态');
+  check(row&&privatePassenger(row.model)&&vehicleInstanceId(row.vehicleInstanceId)&&row.condition>0&&
+   parseFleetPlate(row.plate)?.city===command.city&&row.vehicleParking?.status==='parked'&&
+   legalRegisteredPark(world,{...row,city:command.city},row.vehicleParking.pose)?.key===row.vehicleParking.key,
+   '须核验二手实车、原牌与原车位');
  }
  const [delta]=fleetAct(state,p,command,check,()=>{},true);
+ if(command.type==='sellCar'){
+  // Keep physical continuity through the dealer's existing used lot. Never
+  // carry a prior driver's foot receipt, pickup, private trip or credentials.
+  const row=state.districts[prior.city].preowned[0],{key,kind,pose,revision}=prior.vehicleParking;
+  check(row.vehicleInstanceId===prior.vehicleInstanceId&&row.plate===prior.plate);
+  row.vehicleParking={status:'parked',at:state.now,key,kind,pose:{...pose},revision:revision+1};
+ }
  if(purchase){
   const c=p.caravan;
-  check(vehicleInstanceId(c.vehicleInstanceId)&&!specialPermit(c.model)&&fleet[c.model][5]>=2);
+  check(vehicleInstanceId(c.vehicleInstanceId)&&privatePassenger(c.model));
   const bay=chooseRegisteredDepotBay(world,c).pickup;
   check(bay,'无可用交车点');
-  const pose={x:Math.round(bay.x),y:Math.round(bay.y),angle:bay.heading};
+  const saved=c.vehicleParking;
+  const pose=saved?.pose??{x:Math.round(bay.x),y:Math.round(bay.y),angle:bay.heading};
   const spot=legalRegisteredPark(world,c,pose);
   check(!Object.values(state.people).some(person=>person!==p&&person.caravan&&
    !person.caravan.vehicleParking&&person.caravan.city===c.city),'同城旧车停放位置待核验');
   check(spot?.kind==='depot'&&spot.key===bay.key);
-  for(const other of [...Object.values(state.people).map(v=>v.caravan?.vehicleParking),...peers]){
-   if(!other)continue;
-   check(other.key!==spot.key&&other.pose&&Math.hypot(other.pose.x-pose.x,other.pose.y-pose.y)>bay.length,'交车位已占用');
+  const stock=(state.districts[c.city].preowned??[]).map(v=>v.vehicleParking);
+  const occupied=Object.values(state.people).filter(p=>p.caravan&&p.caravan!==c).map(p=>p.caravan.vehicleParking).filter(Boolean);
+  for(const other of [...occupied,...stock,...peers]){
+   const position=other?.pose??other;
+   check(position&&other.key!==spot.key&&Math.hypot(position.x-pose.x,position.y-pose.y)>bay.length,'交车位已占用或待核验');
   }
-  c.vehicleParking={...spot,pose,at:state.now,revision:1,status:'parked'};
+  c.vehicleParking={...spot,pose,at:state.now,revision:(saved?.revision??0)+1,status:'parked'};
  }
  return delta;
 }
@@ -167,11 +175,23 @@ export async function prepareFamilyTrade(db,context,command){
  const {uid,request,worldVersion}=context;
  check(typeof request==='string'&&request.length>0&&request.length<=128&&uid);
  const family=await readFamily(db,context);
- check(family);
+ check(family?.members.some(m=>m.sourceKind==='player'&&m.sourceKey===uid&&same(m,context.owner)),
+  '只接受当前家庭中已绑定的玩家账户');
  const {state,previous,version}=await readState(db);
  check(version===worldVersion&&state.now===context.worldMs,'家庭交易版本已变更');
+ const car=state.people[uid]?.caravan;
  const delta=familyTrade(state,{...context,family},command);
- return [db.prepare('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)')
-  .bind(uid,request,JSON.stringify(command),delta,version+1,state.now),
+ const delivery=state.people[uid]?.caravan??car;
+ const {motion,world}=context;
+ let foot=null;
+ if(command.type!=='insureCar'){
+  check(motion&&motion.map===world&&['epochId','epochAt','worldVersion','worldMs'].every(k=>motion[k]===family[k]));
+  foot=await readVerifiedFormalObserver(db,uid,motion,formalMotionEncounterAuthority);
+  const counter=freightPickupCounter(world,'district-'+delivery.city+'-8')?.point;
+  const {x,y}=delivery.vehicleParking.pose;
+  check(foot&&foot.city===delivery.city&&[[x,y],counter].some(p=>p&&
+   Math.hypot(foot.position[0]-p[0],foot.position[1]-p[1])<=120),'请先本人到达该车行或原交车位');
+ }
+ return [familyReceipt(db,family,{uid,request,command,delta,foot}),
   ...writeState(db,state,version+1,previous)];
 }
