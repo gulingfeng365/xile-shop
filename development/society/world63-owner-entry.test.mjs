@@ -8,6 +8,8 @@ import {guest,sandbox} from './preview.mjs';
 import {create,act} from './model.mjs';
 import {streetStops} from '../../site/city2d-geometry.js';
 import {national} from '../../site/city2d-grid.js';
+import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
+import {createRuralDistrictShardLoader} from '../../site/city2d-rural-district-shard-loader.js';
 
 const base='https://world63-owner-test.invalid';
 const api='/api/world/world63/society', pos=api+'/presence',bag=api+'/official-backpack';
@@ -16,7 +18,7 @@ const start=1700000000000;
 const build=fileURLToPath(new URL('../../tools/build-city2d-worker.py',import.meta.url));
 
 test('owner rollout cannot create a world or new actor and only forwards canonical same-origin writes',async()=>{
- const module=execFileSync('python',[build,'--world63-owner-rollout'],{encoding:'utf8',maxBuffer:12_000_000})
+ const module=execFileSync('python3',[build,'--world63-owner-rollout'],{encoding:'utf8',maxBuffer:12_000_000})
   .replace("'./world63-owner-entry.mjs'",JSON.stringify(new URL('./world63-owner-entry.mjs',import.meta.url).href));
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(module).toString('base64'));
  const {db,XILE_DB}=sandbox();
@@ -79,7 +81,28 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(audit(),{worlds:0,receipts:0,positions:0});
   const page=await req('/open-world');
   assert.equal(page.status,200);
-  assert.match(page.headers.get('content-security-policy'),/connect-src https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/presence https:\/\/world63-owner-test.invalid\/api\/world\/world63\/society\/official-backpack https:\/\/world63-owner-test.invalid\/api\/world\/world63\/home-build https:\/\/world63-owner-test.invalid\/api\/world\/npc https:\/\/world63-owner-test.invalid\/api\/nutrition;/);
+  const allowedConnections=page.headers.get('content-security-policy').split('; ').filter(x=>x.startsWith('connect-src '));
+  assert.deepEqual(allowedConnections,['connect-src '+[
+   '/api/world/world63/society','/api/world/world63/society/presence','/api/world/world63/society/official-backpack',
+   '/api/world/world63/home-build','/api/world/npc','/api/nutrition',
+   ...ruralDistrictShards.map(row=>row.asset).sort(),
+  ].map(path=>new URL(path,base).href).join(' ')]);
+  // Check each request through the packaged route and the real loader. CSP
+  // matches the path independently of the integrity query string.
+  const allow=new Set(allowedConnections[0].split(' ').slice(1));
+  const terrain=createRuralDistrictShardLoader(ruralDistrictShards,{origin:base,fetchImpl:async(url,options)=>{
+   assert.equal(url.origin,base);assert.ok(allow.has(url.origin+url.pathname));
+   assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'force-cache');
+   assert.equal(options.redirect,'error');
+   const response=await req(url.pathname+url.search);
+   assert.equal(response.status,200);
+   assert.match(response.headers.get('content-security-policy'),/connect-src 'none';/);
+   return response;
+  }});
+  for(const row of ruralDistrictShards)assert.equal((await terrain.load(row.district)).verifiedDigest,row.sha256);
+  assert.equal(terrain.metrics().requests,ruralDistrictShards.length);
+  assert.equal((await req(ruralDistrictShards[0].asset,{body:{}})).status,405);
+  assert.equal((await req('/world63-assets/rural-parcel-shard-YD-XX-XX-XX.js')).status,404);
   const html=await page.text();
   assert.doesNotMatch(html,/data-world63-coast-pilot/);
   const marker={...env,WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_UID:owner.id};
@@ -147,8 +170,7 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   const snapshot=await (await req(api)).json();
   assert.equal(snapshot.paused,true);
   assert.equal(snapshot.ownerEquipment,undefined);
-  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},swimTrained:false,injury:'minor',
-   shieldDetails:{base:{value:17,max:30},torso:{value:4,max:12}},protection:{value:4,max:12}});
+  assert.deepEqual(snapshot.me.sceneCondition,{health:{value:83,max:100},shield:{value:21,max:42},shieldDetails:{base:{value:17,max:30},torso:{value:4,max:12}},swimTrained:false,injury:'minor',protection:{value:4,max:12}});
   for(const key of ['vitals','swimming','lakeExposure','sceneHazard','serverDrive'])assert.equal(snapshot.me[key],undefined);
   assert.match(html,/id="world63Condition"/);
   assert.match(await (await req('/world63-assets/city2d.js')).text(),/function manualLakeFooting/);

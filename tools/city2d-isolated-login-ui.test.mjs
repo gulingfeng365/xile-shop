@@ -24,7 +24,8 @@ test('actual map entry guard requires both explicit build marker and a single pu
  const gateAt=prepare.indexOf('if(!privatePilotOptIn)return;');
  assert.ok(gateAt>=0);
  for(const name of ['private-motion','isolated-lake','isolated-login']){
-  const imports=[...prepare.matchAll(/import\('\.\/city2d-([a-z-]+)-ui\.js(?:\?v=[\w.-]+)?'\)/g)].filter(m=>m[1]===name);
+  const imports=[...prepare.matchAll(/import\('\.\/city2d-([a-z-]+)-ui\.js(?:\?v=[\w.-]+)?'\)/g)]
+   .filter(m=>m[1]===name);
   assert.equal(imports.length,1,name);
   assert.ok(imports[0].index>gateAt,name+' imported before pilot opt-in');
  }
