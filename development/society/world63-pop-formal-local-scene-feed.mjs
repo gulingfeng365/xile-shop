@@ -12,6 +12,7 @@ import {playerProfile} from '../../site/city2d-avatar.js';
 import {inCustody} from '../../site/city2d-law.js';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {formalPopSceneAuthority,readLocalFormalPopScene,formalDistrictAtScene,formalLocalSceneTileOrigin,readFixedFormalModelOrigin} from './world63-pop-formal-local-scene.mjs';
+import {createCommittedLocalSceneReader,committedLocalSceneAuthority} from './world63-pop-committed-local-scene.mjs';
 import {world63VisualReturnScope} from './world63-visual-return.mjs';
 
 const api='/api/world/world63/society',feed='formal-local-scene';
@@ -227,7 +228,7 @@ export function createFormalLocalSceneRuntime(){
  return Object.freeze({readAuthorizedFormalLocalScene,formalMotionContextAuthority,readFormalMotionContext,listInitialSceneCandidates,readInitialSceneCandidate,readFixedInitialSceneCandidate,blocker,pedestrianRoadPlace,footGait});
 }
 
-export async function readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,refreshAuthority){
+export async function readAuthorizedFormalLocalScene(env,user,authority,url,appendScene,refreshAuthority,committedC38){
  if(url.pathname!==api||url.searchParams.getAll('feed').length!==1||url.searchParams.get('feed')!==feed||[...url.searchParams.keys()].some(k=>k!=='feed'))return reply({error:'场景查询不接受坐标、角色或地区参数。'},400);
  if(!authority?.ok||authority.uid!==user||!N(authority.clock?.worldMs)||!N(authority.world?.version)||authority.world.version===0)return unavailable();
  if(authority.clock.paused)return absent('clock-paused');
@@ -265,7 +266,8 @@ export async function readAuthorizedFormalLocalScene(env,user,authority,url,appe
   const scheduleOffsetMs=authority.clock.calendar?authority.clock.calendar.displayInstantMs-authority.clock.worldMs:0;
   if(!Number.isSafeInteger(scheduleOffsetMs)||!Number.isSafeInteger(first.clock.worldMs+scheduleOffsetMs)||first.clock.worldMs+scheduleOffsetMs<0)return absent('schedule-clock-unavailable');
   const scope={epochId:row.epochId,epochAt:row.epochAt,worldVersion:row.version,worldMs:first.clock.worldMs,sceneRevision:row.seen,topologyRevision,scheduleOffsetMs};
-  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,publicVisual:true},formalPopSceneAuthority);
+  const committedScene=env.WORLD63_COMMITTED_LOCAL_SCENE==='read-only-v1'&&committedC38?createCommittedLocalSceneReader({c38:committedC38}).open(env,scope,committedLocalSceneAuthority):null;
+  const scene=await readLocalFormalPopScene(db,{map,observer:{room:'street',city,position:[row.x,row.y],worldVersion:scope.worldVersion,worldMs:scope.worldMs,sceneRevision:scope.sceneRevision},visibleTiles:viewport(map,row),scope,appendScene,committedScene,publicVisual:true},formalPopSceneAuthority);
   if(!scene.ok)return absent(scene.code);
   const final=await readViewport(initial.authority);if(final.code)return absent(final.code);const {record:next,view:last}=final;
   if(!next||next.version<row.version||next.processedMs<row.processedMs||next.cid!==row.cid||next.generation!==row.generation||next.epochId!==row.epochId||next.epochAt!==row.epochAt||next.seen<row.seen||Math.hypot(next.x-row.x,next.y-row.y)>420||formalDistrictAtScene(next.x,next.y,city)!==district)return absent('viewport-changed');

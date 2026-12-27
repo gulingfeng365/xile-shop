@@ -16,6 +16,7 @@ import {findFootPath} from '../../site/city2d-journey-guide.js';
 import {appearance} from '../../site/city2d-crowd.js';
 import {npcSceneSample,day} from '../../site/city2d-routine.js';
 import {COMMUTE_PACE,clampWalkSpeed} from '../../site/city2d-npc-activity.js';
+import {annotateCommittedScenePlan} from './world63-pop-committed-local-scene.mjs';
 import {sampleFormalVisualPlan} from '../../site/city2d-formal-local-scene-render.js';
 export const formalPopSceneAuthority=Symbol('verified regional generated-NPC scene owner');
 export const FORMAL_SCENE_LIMIT=12,FORMAL_ORIGIN_LIMIT=12,FORMAL_TILE_CAP=4,FORMAL_DISTRICT_LIMIT=4;
@@ -267,7 +268,7 @@ function verifiedEntity(map,identity,scope,position){
   source:'authoritative-scene-read-projection',positionAuthority:'authoritative-scene-read',formalPresence:true,interactable:false,solid:false,city:position.city,room:'street',x,y,dir:1,step:0,
   originDistrict:identity.originDistrict,name:'登记居民 '+identity.ordinal,legalName:null,activity:position.intent==='return_home'?'返回住宅片区':'正式位置已核验',intent:position.intent??'dwell',occupationKnown:!!identity.current?.occupation,attendanceVerified:!!identity.current?.attendance,overlayRevision:identity.overlayRevision};
 }
-export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission,appendScene,publicVisual=false}={},authority){
+export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scope,readPosition,readAdmission,appendScene,committedScene,publicVisual=false}={},authority){
  if(authority!==formalPopSceneAuthority)return fail('regional-owner-required');
  if(!map||!observer||observer.room!=='street'||!xy(observer.position)||!N(observer.city)||observer.city>=63||!scope||!S(scope.epochId)||!N(scope.epochAt)||!N(scope.worldVersion)||scope.worldVersion<1||!N(scope.worldMs)||scope.worldMs<scope.epochAt||!N(scope.sceneRevision)||!N(scope.topologyRevision)||observer.worldMs!==scope.worldMs||observer.worldVersion!==scope.worldVersion||observer.sceneRevision!==scope.sceneRevision||!npcSceneSample(scope.worldMs))return fail('invalid-authoritative-scene-scope');
  if(!Array.isArray(visibleTiles)||visibleTiles.length>9||!visibleTiles.length)return fail('invalid-viewport');
@@ -298,7 +299,20 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
    const oldShard=shards.get(origin.district);if(!oldShard){missing++;continue}
    if(!appendShards.has(origin.district))appendShards.set(origin.district,typeof appendScene?.readShard==='function'?await appendScene.readShard(db,scope,origin.district,oldShard,districts.get(origin.district),shardIntervals):null);
    const newShard=appendShards.get(origin.district),oldCandidates=origin.publicOrigin&&!origin.legacyOrigin?[]:chooseForTile(oldShard,origin.legacyOrigin??origin,scope),newCandidates=newShard?(publicVisual&&origin.publicOrigin?appendScene.publicOrdinals(newShard,origin.publicOrigin,scope,ordinalAt):chooseForTile(newShard,origin,scope).filter(ordinal=>!publicVisual||rankOfOrdinal(newShard,ordinal)%2===1)):[];
-   const combined=[];for(let i=0;i<Math.max(oldCandidates.length,newCandidates.length);i++){if(i<oldCandidates.length)combined.push([oldCandidates[i],oldShard]);if(i<newCandidates.length)combined.push([newCandidates[i],newShard])}
+   // Prefer exact committed population slots in this same public tile, without
+   // expanding the existing 12-identity render/lookup budget. Qualification
+   // alone may retain the legacy visual route but is never marked committed.
+   const combined=[],committedProofs=new Map();
+   // Use the surveyed/infill settlement slot (not the encompassing city
+   // bounding rectangle, which has hundreds of thousands of empty cells).
+   // Every eligible visual identity has one immutable settlement/tile rank;
+   // outside verified settlement geometry we conservatively omit this layer.
+   const committedOrigin=origin.legacyOrigin??(!origin.publicOrigin?origin:null);
+   if(publicVisual&&committedScene&&newShard&&committedOrigin){for(const ordinal of committedScene.ordinals(committedOrigin)){
+    if(checked+combined.length>=FORMAL_SCENE_LIMIT||seen.has(ordinal)||rankOfOrdinal(newShard,ordinal)===null)continue;
+    const proof=await committedScene.find(ordinal,committedOrigin);if(proof){committedProofs.set(ordinal,proof);combined.push([ordinal,newShard])}
+   }}
+   for(let i=0;i<Math.max(oldCandidates.length,newCandidates.length);i++){if(i<oldCandidates.length)combined.push([oldCandidates[i],oldShard]);if(i<newCandidates.length)combined.push([newCandidates[i],newShard])}
    for(const [ordinal,shard] of combined){
     if(checked>=FORMAL_SCENE_LIMIT)break;if(seen.has(ordinal))continue;seen.add(ordinal);checked++;
     const q={epochId:scope.epochId,epochAt:scope.epochAt,ordinal};
@@ -310,10 +324,11 @@ export async function readLocalFormalPopScene(db,{map,observer,visibleTiles,scop
      // contradict it. Only a trusted regional owner may supply actual point.
      if(typeof readPosition==='function')e=verifiedEntity(map,p,scope,await readPosition({cid:p.registeredCid,generation:p.registeredGeneration,ordinal:p.ordinal,scope,overlayRevision:p.overlayRevision}));
      }else if(p.sourceKind==='generated-npc'&&p.registeredGeneration===1&&S(p.household?.reference)){
-     const street=publicVisual&&shard.append&&origin.publicOrigin;
-     const plan=street?appendScene.publicPlan(map,origin.publicOrigin,p,scope,{poly:byDistrict.get(origin.district),candidates,route,distance:d,pace:clampWalkSpeed}):modelSchedule(map,origin,p,scope);
-     if(plan){const dto=modelPlanDto(plan,origin,p,scope);modelPlans.push(dto);
-       e=modelEntity(map,origin,scope,dto)}
+     const street=publicVisual&&shard.append&&(committedProofs.has(ordinal)?committedOrigin:origin.publicOrigin);
+     const plan=street?appendScene.publicPlan(map,street,p,scope,{poly:byDistrict.get(origin.district),candidates,route,distance:d,pace:clampWalkSpeed}):modelSchedule(map,origin,p,scope);
+     if(plan){let dto=modelPlanDto(plan,origin,p,scope);const proof=committedProofs.get(ordinal);
+       if(proof){dto=annotateCommittedScenePlan(dto,proof);if(!dto||!await committedScene.stillActive(proof))continue}
+       modelPlans.push(dto);e=modelEntity(map,origin,scope,dto)}
     }
     if(e&&seenTiles.has(map.at(e.x,e.y)?.key)){
       if(e.formalPresence)formalProjected++;else modelProjected++;entities.push(e)
