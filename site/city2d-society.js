@@ -663,6 +663,32 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   tab=n;body.scrollTop=0;render()
  }
  function visit(c,k){dialog.close();travel(address(c,k))}
+ function cityLifePanel(office,expanded){
+  const summary=office.citySummary;
+  const box=card(summary.area+' · 朋友去哪儿',summary.headline||'选择场所前往会面地点。');
+  box.dataset.cityLife=String(city);
+  const places=el(box,'div');places.className='sectors';
+  const clock=h=>h===24?'24时':h>24?'次日'+(h-24)+'时':h+'时';
+  for(const sign of office.cityVenues){
+   const target={...address(city,sign.block*2),id:sign.plot,name:sign.name};
+   const b=button(places,sign.kind,()=>{dialog.close();travel(target)});
+   const {live,status,price}=sign;
+   const cost=price===0?'免费':price+' 元';
+   const arrival=!live?'同步中':live.here?'在场 '+live.here+' 人':live.walking?live.walking+' 人赴约中':'暂时无人';
+   el(b,'small',arrival);
+   el(b,'small',status==='开放'?cost+' · '+clock(sign.closes)+'关':status==='打烊'?clock(sign.opens)+'开':status);
+   b.dataset.front=sign.plot;
+  }
+  const waiting=office.cityVenues.filter(v=>v.live?.waiting);
+  if(waiting.length)el(box,'small',waiting.map(v=>v.kind+'有 '+v.live.waiting+' 人在等朋友').join('，'));
+  const stats=el(box,'details');
+  stats.open=expanded;
+  el(stats,'summary','商铺经营与市政收支');
+  for(const v of office.cityVenues)el(stats,'p',v.kind+' · '+v.contract+' · 累计收入 '+v.sales+' 元 · '+v.visits+' 人次');
+  el(stats,'p','累计登记 '+summary.registrations+' 件，待处理租约争议 '+summary.disputes+' 件。');
+  el(stats,'p','今日行政与司法支出 '+summary.spent+' / '+summary.budget+' 元，累计消费税 '+summary.taxes+' 元。');
+  el(stats,'p','累计净迁入 '+summary.net+' 人，在城访客 '+summary.visitors+' 人，短期外出 '+summary.away+' 人。');
+ }
  async function loadMunicipalDuty(selectedCity,scope){
   if(sessionRejected||!world63OwnerPlay||!scope||scope!==visualReturnScope||city!==selectedCity||sector!==0||tab!==1||!dialog.open||document.hidden)return;
   const ticket={city:selectedCity,scope,state:'loading',report:municipalDutySnapshot?.city===selectedCity&&municipalDutySnapshot.scope===scope?municipalDutySnapshot.report:null};
@@ -678,6 +704,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  }
  function render(){
   citySelect.value=city;
+  const expanded=!!body.querySelector('[data-city-life="'+city+'"] details[open]');
+  const focusedFront=document.activeElement?.dataset.front;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
   const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;
@@ -706,21 +734,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     button(r,'搭车到市中心',()=>visit(city,([0,9,10][city]??0)));
     button(r,'自驾导航',()=>{dialog.close();travel(address(city,([0,9,10][city]??0)),true)});
    }
-   const office=data?.firms[city*12],summary=office?.citySummary;
-   if(summary){
-    const box=card(summary.area+' · 朋友去哪儿',summary.headline||'选择场所前往会面地点。');
-    const places=el(box,'div');places.className='sectors';
-    for(const sign of office.cityVenues){
-     const target={...address(city,sign.block*2),id:sign.plot,name:sign.name};
-     const b=button(places,sign.kind,()=>{dialog.close();travel(target)});
-     el(b,'small',sign.status+' · '+sign.visits+' 人次');
-    }
-    const stats=el(box,'details');
-    el(stats,'summary','商铺经营与市政收支');
-    for(const v of office.cityVenues)el(stats,'p',v.kind+' · '+v.contract+' · 累计收入 '+v.sales+' 元');
-    el(stats,'p','累计登记 '+summary.registrations+' 件，待处理租约争议 '+summary.disputes+' 件。');
-    el(stats,'p','今日行政与司法支出 '+summary.spent+' / '+summary.budget+' 元，累计消费税 '+summary.taxes+' 元。');
-    el(stats,'p','累计净迁入 '+summary.net+' 人，在城访客 '+summary.visitors+' 人，短期外出 '+summary.away+' 人。');
+   const office=data?.firms[city*12];
+   if(office?.citySummary){
+    cityLifePanel(office,expanded);
+    if(focusedFront)body.querySelector('[data-front="'+CSS.escape(focusedFront)+'"]')?.focus({preventScroll:true});
    }
    const grid=el(body,'div');grid.className='sectors';
    industries.forEach((s,k)=>{
@@ -1846,7 +1863,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  setInterval(()=>{if(syncAfterError){syncAfterError=false;sync();return}
   if(data?.me.incident&&!document.hidden){sync();return}
   if(data&&!document.hidden&&!data.paused&&!data.me.suspended&&(data.life?.meters?.length&&!data.me.armory?.case||(data.me.work||data.me.assignment)?.elapsed<shiftMs||data.me.work&&!data.me.work.done||cab.active()&&data.me.tram))sync({type:'pulse'});
-  else if(data&&dialog.open&&(tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
+  else if(data&&dialog.open&&(tab===0&&!document.hidden&&data.firms[city*12]?.citySummary||
+   tab===3||tab===4||tab===6||tab===8||tab===9||tab===10||tab===5&&!body.contains(document.activeElement)))sync()},6000);
  setInterval(()=>{if((data||world63OwnerPlay)&&!document.hidden&&!dialog.open&&((!data?.me?.work&&!data?.me?.assignment)||ownerEquipSeen))sync()},30000);
  function clock(){return (data.now+(data.paused?0:(performance.now()-last)*50))/3600000+8}
  function exert(running,immediate=false){

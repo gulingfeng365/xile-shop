@@ -6,12 +6,10 @@ import {locate} from '../../site/city2d-routine.js';
 import {socialEvent,socialTimes} from './world63-city-social.mjs';
 import {advanceFlows} from './world63-city-flow.mjs';
 import {administer} from './world63-city-business.mjs';
+import {pilotMap} from './world63-city-scene.mjs';
 let dailyMap,cityMap;
 export function prepareCityLife(s,at,quote){
- cityMap??=expand(region(simulate(0)),0,()=>{});
- cityMap.syncWorks(s.works);
- cityMap.syncSites(s.development);
- cityMap.syncFronts(s.firms);
+ cityMap=pilotMap(s);
  administer(s,cityMap,at);
  advanceFlows(s,quote);
 }

@@ -275,3 +275,56 @@ test('formal worlds ignore an accidentally supplied simulation option',()=>{
  assert.equal(s.cityLife,undefined);
  assert.ok(s.npcs.every(n=>!n.phone?.booking&&!n.plan?.meeting));
 });
+
+test('attendance follows the street clock and scoped roster, apart from historical receipts',()=>{
+ const s=morning(),client=world(),p=identity('civic-11');
+ function cinema(t){
+  to(s,t);
+  const data=projection(s);
+  client.syncFronts(data.firms);
+  const sign=data.firms[0].cityVenues.find(v=>v.kind==='电影院');
+  assert.equal(sign.price,15);
+  assert.ok(!Object.hasOwn(sign,'peer')&&!Object.hasOwn(sign,'guests'));
+  return {sign,person:locate(client,p,s.now,data.firms)};
+ }
+ const phone=cinema(185);
+ assert.equal(phone.person.checkingPhone,true);
+ assert.equal(phone.sign.live.here,0);
+ assert.deepEqual(cinema(215).sign.live,{here:0,walking:2,waiting:0});
+ const waiting=cinema(280);
+ assert.deepEqual(waiting.sign.live,{here:2,walking:0,waiting:2});
+ assert.equal(waiting.sign.visits,0);
+ const arrival=cinema(295);
+ assert.equal(arrival.sign.visits,2);
+ assert.deepEqual(arrival.sign.live,{here:2,walking:0,waiting:0});
+ const other=view(s,'guest',[3]);cityReport(s,other,[3]);
+ assert.equal(other.firms[0].cityVenues[2].live,undefined);
+ s.npcs[16].knockedOutUntil=325*second;
+ assert.equal(cinema(306).sign.live.here,1);
+ const departed=cinema(350);
+ assert.equal(departed.person.outing,undefined);
+ assert.deepEqual(departed.sign.live,{here:0,walking:0,waiting:0});
+ assert.equal(departed.sign.visits,2);
+});
+
+test('only a present, uninterrupted and nearby pair can alternate public dialogue',async()=>{
+ const {streetConversation}=await import('../../site/city2d-everyday.js');
+ const s=morning(),client=world();to(s,295);
+ const data=projection(s);
+ client.syncFronts(data.firms);
+ const [a,b]=[11,16].map(index=>locate(client,identity('civic-'+index),s.now,data.firms));
+ const {x,y}=a,at=a.outing.metAt;
+ const line=(t,people=[a,b])=>streetConversation(people,t,x,y)?.speaker.reply;
+ assert.equal(line(at-1),undefined);
+ assert.equal(line(at),a.reply);
+ assert.equal(line(at+3*second),b.reply);
+ assert.equal(line(at+7*second),undefined);
+ assert.equal(line(at+15*second,[b,a]),a.reply);
+ for(const wrong of [{...b,gesture:'back'},{...b,witness:true},{...b,y:y+80},
+  {...b,outing:{...b.outing,seat:3}},{...b,outing:{...b.outing,metAt:at-1}},
+  {...b,outing:{...b.outing,plot:'other'}}]){
+  assert.equal(line(at,[a,wrong]),undefined);
+ }
+ assert.equal(line(at,[a]),undefined);
+ assert.equal(streetConversation([a,b],at,x+500,y),null);
+});

@@ -132,6 +132,7 @@ function meet(s,map,d,p,q,v,at,b,quote,lastChance){
   plan.finished=true;
   plan.activity=together?(paid?activity:'门口聊天'):'结束等候';
   if(!together){plan.line='没等到朋友，准备回去了。';continue}
+  plan.metAt=at;
   plan.line=paid?lines[i]:'今天没能进去，下次再来吧。';
   const news=device.article,shared=paid&&news?.block===v.block&&news.effect>0;
   rememberOuting(actor,peer.id,at,plan.line,shared);

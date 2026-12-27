@@ -18,13 +18,22 @@ async function run(){
    const box=page.locator('#society article').filter({hasText:'朋友去哪儿'});
    await box.waitFor();
    assert.equal(await box.locator('button').count(),6);
+   const cinema=box.getByRole('button',{name:/电影院/});
+   assert.match(await cinema.innerText(),/在场 2 人/);
+   assert.match(await cinema.innerText(),/15 元/);
    await click(box.locator('summary'));
    assert.match(await box.innerText(),/电影院 · 租赁 · 累计收入 30 元/);
    assert.equal(await box.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
    if(CITY_LIFE_CAPTURE)await page.screenshot({path:CITY_LIFE_CAPTURE+'-panel-'+mobile+'.png'});
-   await click(box.getByRole('button',{name:/电影院/}));
+   await click(cinema);
    await page.getByText('下一站下车',{exact:true}).waitFor();
    await page.waitForFunction(()=>document.querySelector('#game').dataset.near==='road-966376559');
+   // The actual painter reports only lines it drew after viewport culling.
+   const speech=await page.waitForFunction(()=>{
+    const line=document.querySelector('#game').dataset.speech;
+    if(/结尾那趟列车|我觉得她还是回家了/.test(line))return line;
+   });
+   if(CITY_LIFE_CAPTURE)await page.screenshot({path:CITY_LIFE_CAPTURE+'-street-'+mobile+'.png'});
    const result=await page.evaluate(async()=>{
     const {region,simulate}=await import('/city2d-region.js');
     const {expand}=await import('/city2d-roam.js');
@@ -41,8 +50,7 @@ async function run(){
    assert.equal(result.venue,'商业中心电影院');
    assert.equal(result.attendees,2);
    assert.deepEqual(result.chat.sort(),['林青禾','许子涵'].sort());
-   if(CITY_LIFE_CAPTURE)await page.screenshot({path:CITY_LIFE_CAPTURE+'-street-'+mobile+'.png'});
-   console.log(mobile?'touch':'desktop',result);
+   console.log(mobile?'touch':'desktop',result,await speech.jsonValue());
    await page.close();
   }
   assert.deepEqual(errors,[]);

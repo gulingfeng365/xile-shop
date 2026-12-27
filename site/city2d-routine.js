@@ -573,6 +573,12 @@ export function locate(map,p,now,companies,changes={},forDialogue=false,observed
  const waiting=verified&&pos.room===from.room&&pos.step===0&&(!trip||commuteRatio<0);
  const end=patrol?patrol.end:cover?addressBook.office:waiting?from:to;
  const label=patrol&&!(note?.until>now)?patrol.activity:waiting&&(!note||note.until<=now)?'准备出门':activity;
+ const free=!cover&&!patrol&&!(note?.until>now);
+ const outing=gathering&&free&&k<=5?{
+  plot:meeting.plot,seat:meeting.seat,metAt:meeting.metAt,
+  stage:k===4?'walking':meeting.metAt<=now?'talking':meeting.finished?'leaving':'waiting'
+ }:null;
+ const checkingPhone=free&&k===3&&n?.plan?.phone;
  const speech=forDialogue?{
   delayed:note?.until>now,
   actuallyWalking:pos.room==='street'&&(patrol?patrol.moving:cover?coverRoute>0:verified?!!trip&&commuteRatio>=0:moving&&sidewalk(map,from.at,to.at).total>0),
@@ -581,7 +587,9 @@ export function locate(map,p,now,companies,changes={},forDialogue=false,observed
   workplace:end===addressBook.office,
   ...(patrol&&{patrol:true})
  }:null;
- return {...p,...pos,...(speech&&{speech}),...(patrol&&{patrol:patrol.evidence}),recent:n?.recent,activity:label,hobby:patrol||gathering?null:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
+ return {...p,...pos,...(speech&&{speech}),...(patrol&&{patrol:patrol.evidence}),
+  ...(outing&&{outing}),...(checkingPhone&&{checkingPhone:true}),
+  recent:n?.recent,activity:label,hobby:patrol||gathering||checkingPhone?null:n?.pastime?.until>now&&n.pastime.room===pos.room?n.pastime.index:pastime(p,k,note,now,cover||n?.familyVisit&&k===5),destination:end.name,door:end.at,entrance:end.room,remaining:phase.remaining,
   color:p.color??uniforms[p.firm%12]??palette[mod(p.seed,6)],hair:p.hair??mod(p.seed,5),
   hat:p.hat??(p.index!=null?[1,7,8,9,10].includes(p.firm%12):p.seed%7===0),nurse:p.firm%12===4,
   worker:p.index!=null,foundItem:n?.foundItem,bag:k>=4&&k<=6,
