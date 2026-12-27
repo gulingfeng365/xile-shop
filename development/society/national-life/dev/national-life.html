@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN" data-nation="63"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BUNDLE_HASH'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light"><link rel="icon" href="data:,">
+<title>喜乐 · 全国民生开发页 | 2,500 万人离线推演</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#183e3a;--muted:#506864;--orange:#9d4b22;--line:#dae1da;--paper:#fffefa;--pine:#123e38;--aqua:#177266;--sand:#ffd38b}
+body{margin:0;color:var(--ink);background:#f3f4ee;font:15px/1.62 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,figure,ul{margin:0}h1{font-size:clamp(18px,2.1vw,25px);letter-spacing:.03em;font-weight:650}h2{font-size:19px}h3{font-size:16px}
+small,.note,footer{font-size:13px;color:var(--muted)}.note{margin-top:9px}
+button,select,input{font:inherit;max-width:100%;min-width:0;color:inherit}
+button,select,input[type=number],input[type=text]{padding:8px 13px;border-radius:8px;border:1px solid var(--line);background:var(--paper);line-height:1.5}
+button,select,summary,input[type=range]{cursor:pointer}
+button:hover,select:hover{border-color:var(--aqua);background:#e6f3eb}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #d18843;outline-offset:2px}
+button.primary{background:var(--pine);color:var(--paper);border-color:var(--pine)}
+button.primary:hover{background:#245b51}
+button.plain{border:0;background:none;color:var(--aqua);padding:3px 1px;text-align:left;font-weight:600}
+button.plain:hover{text-decoration:underline}
+.wrap{width:min(1240px,94%);margin:auto}
+header{background:var(--pine);color:var(--paper)}
+header .wrap,.row,.bar,.head,.controls,.network,.numbers,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .wrap{min-height:83px;justify-content:space-between;padding:14px 0}
+header .mark{width:43px;height:43px;color:var(--sand)}
+header small{color:#c6dcd2}
+.scope{display:flex;align-items:center;gap:10px;color:#66451d;font-size:13px;background:#fff4db;border:1px solid #eddab3;border-radius:9px;padding:9px 14px;margin:15px 0 0}
+.scope b{white-space:nowrap}
+#inspection{background:#fffefa;border:1px solid var(--line);border-radius:14px;padding:16px}
+#inspection article{margin-top:15px}
+#inspection summary{font-size:16px}
+#clock{font-weight:700;font-size:18px;min-width:80px;text-align:center}
+header button{background:#24534c;border-color:#45736a;color:white}
+header button:hover{background:#3d6d62;border-color:#568c7f}
+header button#next{background:var(--sand);border-color:var(--sand);color:#273e35;font-weight:700}
+header .controls{gap:7px}
+.bar,.head{justify-content:space-between}.bar{padding:18px 0 12px}
+.tabs{border-bottom:1px solid #cbd6cf;gap:24px;padding:0 3px;margin:2px 0 18px}
+.tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;background:none;padding:12px 3px;color:var(--muted);font-weight:600}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--aqua)}.tabs button:hover{color:var(--aqua)}
+#city{font-size:17px;font-weight:650}
+.network{gap:2px;background:#dfe7df;border-radius:9px;padding:4px}
+.network button{padding:6px 12px;font-size:14px;background:none;border-color:transparent}
+.network [aria-pressed=true]{background:white;box-shadow:0 1px 3px #173f3018;font-weight:650}
+.grid{display:grid;grid-template-columns:1.22fr 1fr;gap:16px;align-items:stretch}
+.grid.equal{grid-template-columns:1fr 1fr}
+.stack{display:grid;gap:16px;align-content:start;min-width:0}
+.full{grid-column:1/-1}
+article,.panel,details.settings,.kpi{border:1px solid var(--line);background:var(--paper);border-radius:14px;min-width:0}
+article,.panel{padding:21px}
+article>*+*,.panel>*+*{margin-top:15px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{padding:16px 18px;text-align:left;display:flex;flex-direction:column;align-items:flex-start}
+.kpi strong{display:block;font-weight:650;letter-spacing:-.025em;font-size:clamp(21px,2.3vw,32px);line-height:1.38;margin:4px 0}
+.kpi span,.label{font-size:14px;color:var(--muted)}
+.kpi:first-child{background:var(--pine);color:white;border-color:var(--pine)}
+.kpi:first-child small,.kpi:first-child span{color:#c6dcd2}
+.numbers{align-items:stretch;gap:10px}
+.numbers>div{padding:10px 13px;border-radius:8px;background:#f0f4ee;flex:1 1 auto;min-width:90px}
+.numbers b{font-size:clamp(17px,1.55vw,24px);display:block;line-height:1.5;letter-spacing:-.02em}
+.negative,.warn{color:var(--orange)}.positive{color:var(--aqua)}
+.settings{padding:12px 17px;margin-top:2px}summary{font-weight:600;color:var(--aqua)}
+.settings summary small{margin-left:8px;font-weight:400}
+#policy{display:grid;grid-template-columns:repeat(5,1fr);gap:19px;margin:12px 0}
+#policy label{font-size:14px}#policy output{float:right;font-weight:670}
+input[type=range]{display:block;width:100%;accent-color:var(--aqua);margin:12px 0 4px}
+#content{display:grid;gap:16px;grid-template-columns:100%}
+#message{padding:8px 0;color:var(--orange);overflow-wrap:anywhere}#message:empty{display:none}
+.scroll{overflow:auto;max-height:455px;outline-offset:0}
+table{border-collapse:separate;border-spacing:0;width:100%;text-align:right;white-space:nowrap;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid #e6ebe4}
+th{font-weight:500;background:#edf2ed;color:var(--muted);position:sticky;top:0;z-index:1}
+th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}tr.active td,tbody tr:hover td{background:#edf6ee}
+#map{display:block;width:100%;max-height:460px;background:#eef3ed;border-radius:12px}
+#map .region{stroke:#fffefa;stroke-width:1.6;cursor:pointer}
+#map .region:hover,#map .region:focus,#map .region.active{stroke:#8b471c;stroke-width:3;fill:var(--sand)}
+#map text{fill:var(--ink);font-size:20px;paint-order:stroke;stroke:#fffefa;stroke-width:4px;pointer-events:none;font-weight:600}
+#map circle{pointer-events:none}
+.chip{background:#e8f3ec;border-radius:5px;padding:3px 8px;font-size:12px;color:#156454}
+.legend{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.legend i{width:18px;height:10px;border-radius:2px}
+.track{background:#dfebe1;border-radius:9px;overflow:hidden;height:10px;margin:7px 0 10px}
+.track i{display:block;height:100%;background:#258273;border-radius:9px}
+.track.bad i{background:#c36d39}
+.meter .head{font-size:14px;gap:4px}.meter small{font-size:13px}
+.chart{width:100%;height:95px;display:block}
+#streetForm,#planForm{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+#streetForm label,#planForm label{flex:auto;min-width:0;max-width:100%;color:var(--muted);font-size:13px}
+#streetForm input,#planForm input,#planForm select{display:block;width:100%;margin-top:5px;color:var(--ink)}
+#planForm input{max-width:130px}
+#building{max-height:310px;overflow:auto;padding:4px}
+.room{padding:7px 10px;font-size:13px;margin:3px}.room.active{background:var(--pine);color:white}
+.address{font:600 14px/1.7 ui-monospace,monospace;background:#f2f5ef;padding:10px 12px;overflow-wrap:anywhere;border-radius:6px}
+.layout{display:block;width:100%;max-height:274px;background:#f2f6f1;border-radius:10px}
+#city-info{color:var(--muted);font-size:13px}
+footer{margin:22px 0 32px;border-top:1px solid #cdd9d0;padding:15px 2px}
+footer p{margin-top:7px}
+dialog{max-width:min(460px,90%);border:1px solid var(--line);border-radius:14px;padding:24px;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
+[hidden]{display:none!important}
+@media(max-width:940px){
+ .grid,.grid.equal{grid-template-columns:100%}
+ .cards{grid-template-columns:repeat(2,1fr)}
+ #policy{grid-template-columns:repeat(3,1fr)}
+ header .wrap{gap:10px}
+}
+@media(max-width:600px){
+ body{font-size:14px}
+ header .wrap{padding:10px 0}
+ header .mark{width:34px;height:34px}
+ header .controls{width:100%;gap:6px;justify-content:space-between}
+ header button,button,select{font-size:14px;padding:8px 10px}
+ #clock{font-size:15px;min-width:0}
+ .tabs{gap:0;justify-content:space-between;margin-bottom:13px}
+ .tabs button{padding:10px 0;font-size:14px}
+ #policy{grid-template-columns:repeat(2,1fr)}
+ .bar{gap:8px;padding:12px 0}.row{gap:8px}
+ article,.panel{padding:14px}h2{font-size:17px}
+ .kpi{padding:11px}.kpi strong{font-size:clamp(17px,5.35vw,24px)}
+ .kpi small,.settings summary small{font-size:12px}
+ .cards,#content,.grid,.stack{gap:10px}
+ #planForm select{max-width:190px}
+ th,td{font-size:13px;padding:7px}
+ .settings{padding:10px 12px}
+ .network button{padding:5px 8px;font-size:13px}
+ .numbers>div{min-width:104px}
+}
+@media(max-width:360px){.tabs button{font-size:13px}header button{padding-inline:7px}.kpi{padding:8px}.kpi strong{font-size:17px}}
+</style></head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="row">
+   <svg class="mark" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M5 41V17L21 8V41M21 20L32 14L43 20V41M2 41H46M10 22H15M10 29H15M28 26H36M28 33H36"/></svg>
+   <div><h1>喜乐 · 全国民生开发页</h1><small>2,500 万人　/　63 城　296 区　/　离线推演</small></div>
+  </div>
+  <div class="controls"><span id="clock">准备中</span><button id="next" data-days="1">推进一天 →</button><button data-days="7">+7 天</button><button data-days="30">+30 天</button><button id="reset">重置</button></div>
+ </div>
+</header>
+<main class="wrap">
+ <div class="scope" role="note"><b>开发专用</b><span>仅核验匿名统计和静态地图。此页不连接正式世界，不提供住户信息或入户权限。</span></div>
+ <div id="message" role="status">正在读取全国统计和街区索引…</div>
+ <div id="app" hidden>
+  <div class="bar">
+   <div class="row"><select id="city" aria-label="查看地区"></select><span id="city-info"></span></div>
+   <div class="row"><small>公共服务</small><div class="network" role="group" aria-label="公共服务情景"><button data-network="mapped" aria-pressed="true">地图网点</button><button data-network="planned" aria-pressed="false">区级规划</button></div></div>
+  </div>
+  <details class="settings">
+   <summary>调整推演参数 <small id="effect">全国同步生效 · 下一天起</small></summary>
+   <div id="policy"></div>
+   <div class="head"><small>100% 为模型基准。暂停生产后，商店仍会销售现货。已在候诊的人不会重复入队。</small><button id="defaults">恢复基准值</button></div>
+  </details>
+  <nav class="tabs" role="tablist" aria-label="查看系统"><button role="tab" data-tab="overview" aria-selected="true">全国总览</button><button role="tab" data-tab="homes">住宅供给</button><button role="tab" data-tab="market">家庭与企业</button><button role="tab" data-tab="services">教育医疗</button></nav>
+  <div id="content" role="tabpanel"></div>
+  <footer>
+    <div class="head"><h3>数据口径</h3><div class="row"><button id="export">导出 63 城日报</button><button id="save">保存推演</button><button id="restore">载入推演</button><input id="file" type="file" accept=".json" hidden></div></div>
+    <p>人口来自 C38 历史档案，2,500 万人按地区和年龄组统计。13,227,834 户按城乡及收入分组核算。切换城市只改变查看范围。游戏内的人口准入、资产、岗位与地图均保持原状。</p>
+    <p>两个服务情景各自推进，互不累加。地图网点使用游戏中的地点，容量按学校 850 席、医院每日 60 人次估算。区级规划取各区学位与门诊指标。所有金额均为模拟联邦币。</p>
+    <p>推演文件只记录参数和天数，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
+  </footer>
+ </div>
+</main>
+<dialog id="confirm"><h2>重新推演全国数据？</h2><p>将恢复第 1 天和基准参数，清空本页的历史走势。可以先在页面底部保存推演。</p><div class="row"><button id="cancel">取消</button><button id="restart" class="primary">重新开始</button></div></dialog>
+<script type="module" src="./national-life.js"></script></body></html>
