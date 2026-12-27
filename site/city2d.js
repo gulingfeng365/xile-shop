@@ -165,6 +165,7 @@ function refreshMeetings(projects){
 }
 import {expand,districts,across,deep,speed} from './city2d-roam.js?v=w63owner2-r329-xl32rail507-54fbdc7d3533-inside-07fd2b062d-zebra-foot-4d0cf160bec8-xl32frontage581-bd4dddcc83e0-xl32junction514-6058e30dfe09-districtInfill692-8e069f14-ruralIndependent572v1-ruralFeederTyped595v1-ruralParcelBatch603v1-ruralParcel6504v1-ruralParcel16822v1-ruralDistrictShardV1-ruralLongFeeder10kmV1-ruralVerifiedTownChainV1';
 import {makeRuralInteriorView} from './city2d-rural-interior.js?v=rural-layout-ruralIndependent572v1-ruralFeederTyped595v1';
+import {makeRuralVisitView,restoreRuralVisit,ruralVisitDoor,ruralVisitPose} from './city2d-rural-visit.js?v=rural-visit-01';
 import {superWalkPaces,sweepOwnerSteps} from './city2d-super-walk.js?v=w63owner2-r149-pr71';
 import {observers,speech,incidentSignal} from './city2d-witness.js?v=w63owner2-r149-pr71';
 const witnesses=observers();
@@ -344,6 +345,7 @@ function fieldAt(tile){
 }
 function renderedBlock(tile){return localStreetMarker(tile)?{...tile,streetMarker:true}:tile}
 const near=()=>{
+ if(indoor()&&ruralInterior?.room===room&&ruralInterior.visit)return ruralInterior.view.near(x,y);
  if(officialHomeBuild&&officialHomeBuild.room===room&&indoor())return officialHomeBuild.view.near(x,y);
  const points=pois(),keys=Object.keys(local());
  if(indoor()||!world63OwnerPlay)return keys.find(k=>Math.hypot(points[k][0]-x,points[k][1]-y)<29);
@@ -1427,19 +1429,30 @@ function interact(preferStall=false){
    if(k==='exit'){
     const entry=ruralInterior.entry,door=street[ruralInterior.door];
     if(!entry||!door||Math.hypot(entry[0]-door[0],entry[1]-door[1])>45||!walkable(...entry,0)||pedestrianRoadPlace(world.at(...entry),...entry)!==null){tell('原住宅出口目前受阻，请稍后再试。');return}
-    clearInput();[x,y]=entry;locationId='street';floor=1;roomArt=null;ruralInterior=null;delete canvas.dataset.floor;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;destinations();refresh();tell('已返回原民居门口。');rememberStreetView(true);return
+    clearInput();[x,y]=entry;locationId='street';floor=1;roomArt=null;ruralInterior=null;delete canvas.dataset.floor;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;delete canvas.dataset.ruralHome;destinations();refresh();tell('已返回原民居门口。');rememberStreetView(true);return
    }
    if(k==='rural-stairs-up'||k==='rural-stairs-down'){
     const lot=world.venues.get(ruralInterior.door),delta=k==='rural-stairs-up'?1:-1,n=floor+delta;
     if(lot?.ruralHousingProfile!=='spacious'||!lot.residentialRegistrationPending||n<1||n>lot.levels||!room[k]||Math.hypot(x-room[k][0],y-room[k][1])>42){tell('请先走到本层楼梯。');return}
-    const view=makeRuralInteriorView(lot,n),opposite=delta>0?'rural-stairs-down':'rural-stairs-up',landing=view?.stops[opposite]?.slice(0,2);
+    const visit=ruralInterior.visit;
+    const view=visit?makeRuralVisitView(lot,n):makeRuralInteriorView(lot,n);
+    const opposite=delta>0?'rural-stairs-down':'rural-stairs-up',landing=view?.stops[opposite]?.slice(0,2);
     if(!view||!landing||!view.canWalk(...landing)){tell('楼梯落脚点暂不可通行。');return}
+    if(visit){
+     showRuralVisit({home:visit,lot,floor:n,feet:landing,streetFoot:ruralInterior.entry},view);
+     tell('已走过民居楼梯 · 第 '+n+' 层');return
+    }
     clearInput();floor=n;room=view.stops;roomArt=view.art;ruralInterior={...ruralInterior,room,view};[x,y]=landing;
     for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
     canvas.dataset.floor=n;canvas.dataset.ruralBeds=view.plan.wholeHouseCapacity??view.plan.sleepingCapacity;canvas.dataset.ruralRooms=view.plan.roomCount;
     destinations();refresh();lastPaint='';tell('已走过民居楼梯 · 第 '+n+' 层 · 本层 '+view.plan.sleepingCapacity+' 个实际床位');rememberStreetView(true);return
    }
-      if(k?.startsWith('rural-bed-')){tell('独立床位存在；本民居尚未完成正式入住登记，不可在此登记休息或取得产权。');return}
+   if(ruralInterior.visit){
+    const message=ruralInterior.view.use(k,x,y);
+    if(message){tell(message);lastPaint=''}
+    return
+   }
+   if(k?.startsWith('rural-bed-')){tell('独立床位存在；本民居尚未完成正式入住登记，不可在此登记休息或取得产权。');return}
    if(k?.startsWith('rural-bedroom')||k==='rural-table'){tell('民居实际房间和设施；尚未完成正式入住登记。');return}
    return
   }
@@ -4323,6 +4336,16 @@ function districtReturnLot(saved){
 function applySavedPose(saved){
  if(!saved)return false;
  if(saved.scene==='indoor'&&saved.locationId){
+  const data=society?.tradeSnapshot();
+  if(world63OwnerPlay&&national&&data?.me&&data.visualReturnScope===visualScope&&
+     society.live()&&!society.sessionRejected()&&!data.me.deceased&&data.me.lifeStatus!=='deceased'&&
+     !data.me.railJourney&&stableStreetView(data)){
+   const visit=restoreRuralVisit(world,saved,(u,v)=>walkable(u,v,0));
+   if(visit&&showRuralVisit(visit)){
+    lastSafeStreet={x:visit.streetFoot[0],y:visit.streetFoot[1]};
+    visualChanged=true;return true
+   }
+  }
   // Station halls are generated on demand, outside the ordinary venue map.
   const station=/^metro-(0|[1-9]\d*)$/.exec(saved.locationId);
   if(station&&saved.floor===1){
@@ -4344,7 +4367,7 @@ function applySavedPose(saved){
   const retail=!station&&workplaceLot===undefined?resumeOrdinaryRetail(saved,known):undefined;
   const lot=retail!==undefined?retail:workplaceLot===undefined&&!station&&/^road-/.test(saved.locationId)&&(!known||known.use==='residential')
    ?restoreResidentialLot(world,saved):known;
-  if(lot&&!lot.site&&!lot.closed){
+  if(lot&&!lot.site&&!lot.closed&&!(lot.residentialRegistrationPending&&lot.ruralSettlement)){
    if(district||retail)lastSafeStreet={x:saved.streetX,y:saved.streetY};
    enterFloor(lot,saved.floor||1);
    if(walkable(saved.x,saved.y)){x=saved.x;y=saved.y}
@@ -4430,7 +4453,10 @@ function resumeStreetView(){
 // Capture the latest physics position, not the preceding frame. Force the
 // final checkpoint at movement end so a reload need not deliver pagehide.
 function currentPose(){
- if(indoor()&&ruralInterior&&ruralInterior.room===room)return {scene:'street',x:ruralInterior.entry[0],y:ruralInterior.entry[1]};
+ if(indoor()&&ruralInterior?.room===room){
+  if(ruralInterior.visit)return ruralVisitPose(ruralInterior.visit,floor,[x,y],ruralInterior.entry);
+  return {scene:'street',x:ruralInterior.entry[0],y:ruralInterior.entry[1]}
+ }
  if(indoor())return {scene:'indoor',x,y,locationId:here(),floor,streetX:lastSafeStreet?.x,streetY:lastSafeStreet?.y};
  if(car)return {scene:'drive',x,y,heading};
  if(autoTrip?.manual)return {scene:'street',x,y};
@@ -5021,10 +5047,25 @@ function editOfficialHome(){
  };
  void current.module.prepareHomeEditorStyle().then(finish,()=>finish(false));
 }
+function showRuralVisit({home,lot,floor:n,feet,streetFoot},view=makeRuralVisitView(lot,n)){
+ if(!view)return false;
+ const spawn=feet??view.entry;
+ if(!view.canWalk(...spawn))return false;
+ clearInput();path=[];nav='';officialHomeBuild=rentalEntryFoot=null;
+ floor=n;room=view.stops;roomArt=view.art;locationId=lot.plotId;[x,y]=spawn;
+ ruralInterior={room,view,entry:streetFoot,door:lot.plotId,visit:home};
+ locNames[lot.plotId]=lot.name;
+ for(const [id,[,,name,action]] of Object.entries(room)){locNames[id]=name;guideLines[id]=action}
+ canvas.dataset.floor=n;canvas.dataset.ruralHome=home;canvas.dataset.ruralRooms=view.roomCount;
+ delete canvas.dataset.ruralBeds;
+ destinations();refresh();lastPaint='';rememberStreetView(true);return true
+}
 function enterFloor(lot,n){
   closeNavDialogs();
   if(world63OwnerPlay&&lot?.residentialRegistrationPending===true&&lot.ruralSettlement){
    if(indoor()||n!==1||near()!==lot.plotId||!walkable(x,y,0)||pedestrianRoadPlace(world.at(x,y),x,y)!==null){tell('请实际走到民居的安全入口。');return}
+   const visit=ruralVisitDoor(world,lot.plotId+'#101',[x,y],(u,v)=>walkable(u,v,0));
+   if(visit&&showRuralVisit({...visit,floor:1})){tell('独立民居 · 101室 · 可步行查看户内空间');return}
    const view=makeRuralInteriorView(lot);if(!view){tell('民居内部尚未通过步行验证。');return}
    const entry=[x,y];officialHomeBuild=rentalEntryFoot=null;floor=1;room=view.stops;roomArt=view.art;
    ruralInterior={room,view,entry,door:lot.plotId};locationId=lot.plotId;[x,y]=room.exit;
@@ -5032,7 +5073,7 @@ function enterFloor(lot,n){
    canvas.dataset.floor=1;canvas.dataset.ruralBeds=view.plan.wholeHouseCapacity??view.plan.sleepingCapacity;canvas.dataset.ruralRooms=view.plan.roomCount;
    destinations();refresh();lastPaint='';tell('独立民居 · '+view.plan.sleepingCapacity+'个实际床位 · 尚未完成正式入住登记');rememberStreetView(true);return
   }
-  ruralInterior=null;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;
+  ruralInterior=null;delete canvas.dataset.ruralBeds;delete canvas.dataset.ruralRooms;delete canvas.dataset.ruralHome;
   if(world63OwnerPlay&&!indoor())rentalEntryFoot=lot.use==='residential'&&near()===lot.plotId
    ?{id:lot.plotId,point:[x,y],scope:society?.visualReturnScope()}:null;
   officialHomeBuild=null;floor=n;
