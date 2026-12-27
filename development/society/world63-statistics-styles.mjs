@@ -54,7 +54,7 @@ details p{margin-top:9px;max-width:85ch}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);min-width:0}
 .intro{margin:7px 0 16px}
 .statline{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.statline strong{font-size:17px;font-weight:650}.statline em{font-style:normal;font-size:13px;color:var(--muted);min-width:54px;text-align:right;display:inline-block;margin-left:10px}
+.statline strong{font-size:17px;font-weight:650}.statline em{font-style:normal;font-size:13px;color:var(--muted);min-width:64px;text-align:right;display:inline-block;margin-left:10px}
 .progress{display:grid;gap:13px;margin-top:16px}
 .progress dt{font-size:14px}
 .track{width:100%;height:7px;margin-top:6px;border-radius:3px;overflow:hidden}
@@ -71,7 +71,7 @@ th,td{padding:10px 15px;border-top:1px solid #e8edef}
 th{color:var(--muted);background:#f6f9fa;font-weight:500}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;padding-left:24px;background:white;z-index:1}
 th:first-child{background:#f6f9fa}th:last-child,td:last-child{padding-right:24px}
-td:last-child{width:18%;min-width:133px}td .track{width:75px;height:5px;margin:0}
+table:not(.observed) td:last-child{width:18%;min-width:155px}.observed td{font-weight:550}.observed td:nth-child(2){font-weight:400;color:var(--muted)}td .track{width:75px;height:5px;margin:0}
 td .pair{justify-content:flex-end;gap:12px}tbody tr:hover td{background:#f6faf9}
 .linkbtn{min-height:29px;gap:10px;color:var(--teal);font-weight:600}
 .region-picker{height:38px;min-height:38px;color:var(--ink);font-size:14px;max-width:100%}

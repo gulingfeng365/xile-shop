@@ -25,24 +25,30 @@ export function sameStatisticsHead(a, b) {
 function checkedWindows(windows) {
   if (!Array.isArray(windows) || !windows.length || windows.length > 2048) return null;
   if (windows.some(x=>!Array.isArray(x) || x.length!==3)) return null;
-  let last = 0, size = 0;
-  const ranges = [];
+  let last = 0;
+  const ranges = [], sizes = new Map();
   const sorted = windows.slice().sort((a,b) => a[0] - b[0]);
   for (const [lo, hi, id] of sorted) {
     const d = districts.get(id);
     if (!d || !integer(lo) || !integer(hi) || lo <= last || hi < lo ||
         lo < d.ordinalFirst || hi > d.ordinalLast) return null;
-    size += hi - lo + 1;
-    if (ranges.length && last+1===lo) ranges.at(-1)[1]=hi;
-    else ranges.push([lo,hi]);
+    sizes.set(id,(sizes.get(id)??0)+hi-lo+1);
+    // Numeric members and TEXT motion keys share a range when both ends
+    // have the same decimal width. Keep the indexed TEXT column uncast.
+    let first=lo;
+    while (first<=hi) {
+      const end=Math.min(hi,10**String(first).length-1);
+      ranges.push([first,end,id]);
+      first=end+1;
+    }
     last = hi;
   }
-  return {json: JSON.stringify(ranges), size};
+  return {json: JSON.stringify(ranges), sizes};
 }
 
 const base = `WITH s AS MATERIALIZED (SELECT ? eid, ? origin, ? version, ? now, ? since),
- b AS MATERIALIZED (SELECT json_extract(value,'$[0]') lo,json_extract(value,'$[1]') hi
- FROM json_each(?))`;
+ b AS MATERIALIZED (SELECT json_extract(value,'$[0]') lo,json_extract(value,'$[1]') hi,
+ json_extract(value,'$[2]') area FROM json_each(?)), areas AS (SELECT DISTINCT area FROM b)`;
 const memberSources = ['society_pop_members', 'society_pop_events', 'society_pop_authority_proofs',
   'society_pop_legacy_identity', 'society_entities'];
 const housingSources = ['world63_residential_unit_registration_v1', 'world63_residential_family_assignment_v1'];
@@ -57,7 +63,7 @@ const schemaSQL = `SELECT name FROM sqlite_master WHERE type='table' AND name IN
 // committed event of each kind may support a fact. An old home or a
 // previous job cannot survive a move, leave or later off-duty event.
 const members = `, actors AS NOT MATERIALIZED (
- SELECT m.ordinal, m.cid, m.generation, m.current_json, m.revision, m.epoch_id, m.epoch_at, m.last_world_ms,
+ SELECT b.area, m.ordinal, m.cid, m.generation, m.current_json, m.revision, m.epoch_id, m.epoch_at, m.last_world_ms,
   json_extract(m.current_json,'$.homeId') home, json_extract(m.current_json,'$.district') district,
   json_extract(m.current_json,'$.household') household, json_extract(m.current_json,'$.occupation.assignmentId') assignment,
   json_extract(m.current_json,'$.attendance.siteId') site, json_extract(m.current_json,'$.attendance.duty') duty
@@ -139,18 +145,24 @@ const duringShift = event('appointment','employment',`${matchesJob}
 
 function memberSQL({housing, shift}) {
   return `${base}${members}${shift ? shifts : ''}, facts AS MATERIALIZED (
- SELECT a.ordinal, a.home IS NOT NULL AND ${event('residence','residence',residenceMatch)} recordedHome,
+ SELECT a.area, a.home IS NOT NULL AND ${event('residence','residence',residenceMatch)} recordedHome,
   ${housing ? "a.home IS NOT NULL AND a.household IS NOT NULL AND " + event('residence','residence',occupied) : 'NULL'} housed,
   a.assignment IS NOT NULL AND ${event('appointment','employment',matchesJob)} appointed,
   a.duty='on-duty' AND a.site IS NOT NULL AND a.assignment=json_extract(a.current_json,'$.attendance.assignmentId')
     AND coalesce(json_extract(a.current_json,'$.lifeState'),'') NOT IN ('incapacitated','deceased') AND ${checkedIn} present,
   ${shift ? "a.duty='on-duty' AND " + duringShift : 'NULL'} inShift
- FROM s CROSS JOIN actors a)
- SELECT count(*) materialized, (SELECT count(*) FROM s CROSS JOIN b CROSS JOIN society_pop_members m
- WHERE m.epoch_id=s.eid AND m.epoch_at=s.origin AND m.ordinal BETWEEN b.lo AND b.hi)-count(*) excluded,
+ FROM s CROSS JOIN actors a), scanned AS (
+ SELECT b.area, count(*) n FROM s CROSS JOIN b CROSS JOIN society_pop_members m
+ WHERE m.epoch_id=s.eid AND m.epoch_at=s.origin AND m.ordinal BETWEEN b.lo AND b.hi GROUP BY b.area
+ ), verified AS (
+ SELECT area, count(*) materialized,
  count(*) FILTER(WHERE recordedHome) recordedHomes, ${housing ? 'count(*) FILTER(WHERE housed)' : 'NULL'} housed,
  count(*) FILTER(WHERE appointed) appointed, count(*) FILTER(WHERE appointed AND present) checkedIn,
- ${shift ? 'count(*) FILTER(WHERE appointed AND present AND inShift)' : 'NULL'} onDuty FROM facts`;
+ ${shift ? 'count(*) FILTER(WHERE appointed AND present AND inShift)' : 'NULL'} onDuty FROM facts GROUP BY area)
+ SELECT areas.area, coalesce(materialized,0) materialized, coalesce(n,0)-coalesce(materialized,0) excluded,
+ coalesce(recordedHomes,0) recordedHomes, ${housing ? 'coalesce(housed,0)' : 'NULL'} housed,
+ coalesce(appointed,0) appointed, coalesce(checkedIn,0) checkedIn, ${shift ? 'coalesce(onDuty,0)' : 'NULL'} onDuty
+ FROM areas LEFT JOIN scanned USING(area) LEFT JOIN verified USING(area)`;
 }
 
 // A scheduled journey, a spawn position, an elapsed ETA or an arrival
@@ -171,17 +183,18 @@ const onCommute = `EXISTS(SELECT 1 FROM world63_npc_bakery_commute_intents i
 
 function motionSQL({commute}) {
   return `${base}, walks AS NOT MATERIALIZED (
-  SELECT CAST(r.subject_key AS INTEGER) ordinal, r.world_ms=s.now AND r.request_id=h.last_request atHead,
+  SELECT b.area, CAST(r.subject_key AS INTEGER) ordinal, r.world_ms=s.now AND r.request_id=h.last_request atHead,
    ${commute ? onCommute : 'NULL'} commute
-  FROM s CROSS JOIN world63_formal_motion_heads h
+  FROM s CROSS JOIN b CROSS JOIN world63_formal_motion_heads h
   CROSS JOIN world63_formal_motion_receipts r ON r.epoch_id=h.epoch_id AND r.epoch_at=h.epoch_at
    AND r.subject_kind=h.subject_kind AND r.subject_key=h.subject_key AND r.cid=h.cid
    AND r.generation=h.generation AND r.topology_hash=h.topology_hash AND r.expected_seq<h.seq
   WHERE h.epoch_id=s.eid AND h.epoch_at=s.origin AND h.subject_kind='generated-npc' AND h.generation=1
    AND h.world_ms>s.since AND h.world_version<=s.version AND h.seq>0
-   AND EXISTS(SELECT 1 FROM b WHERE CAST(h.subject_key AS INTEGER) BETWEEN b.lo AND b.hi)
+   AND h.subject_key BETWEEN CAST(b.lo AS TEXT) AND CAST(b.hi AS TEXT)
+   AND length(h.subject_key)=length(CAST(b.lo AS TEXT))
    AND h.subject_key=CAST(CAST(h.subject_key AS INTEGER) AS TEXT)
-   AND h.cid GLOB 'npc-cid-*' AND length(h.cid)=72 AND substr(h.cid,9) NOT GLOB '*[^a-f0-9]*'
+   AND substr(h.cid,1,8)='npc-cid-' AND length(h.cid)=72 AND substr(h.cid,9) NOT GLOB '*[^a-f0-9]*'
    AND r.world_ms>s.since AND r.world_ms BETWEEN s.origin AND s.now AND r.world_version<=s.version
    AND r.kind='walk' AND r.expected_seq>=0 AND (r.x=r.x0 OR r.y=r.y0)
    AND abs(r.x-r.x0)+abs(r.y-r.y0) BETWEEN 1 AND 80 AND length(r.payload_hash)=64
@@ -195,13 +208,13 @@ function motionSQL({commute}) {
    AND NOT EXISTS(SELECT 1 FROM society_pop_members m WHERE m.epoch_id=s.eid AND m.epoch_at=s.origin
     AND m.ordinal=CAST(h.subject_key AS INTEGER) AND (m.cid<>h.cid OR m.generation<>h.generation OR m.source_kind<>'generated-npc'))
  ), travelers AS (
-  SELECT ordinal, max(atHead) moving, max(commute) commuted, max(atHead AND commute) commuting
-  FROM walks GROUP BY ordinal
+  SELECT area, ordinal, max(atHead) moving, max(commute) commuted, max(atHead AND commute) commuting
+  FROM walks GROUP BY area,ordinal
  )
- SELECT count(*) travelled, count(*) FILTER(WHERE moving) moving,
+ SELECT areas.area,count(ordinal) travelled, count(*) FILTER(WHERE moving) moving,
  ${commute ? 'count(*) FILTER(WHERE commuted)' : 'NULL'} commuted,
  ${commute ? 'count(*) FILTER(WHERE commuting)' : 'NULL'} commuting
- FROM travelers`;
+ FROM areas LEFT JOIN travelers USING(area) GROUP BY areas.area`;
 }
 
 const emptyMembers = {materialized:null, excluded:null, recordedHomes:null, housed:null, appointed:null, checkedIn:null, onDuty:null};
@@ -209,31 +222,59 @@ const emptyMotion = {travelled:null, moving:null, commuted:null, commuting:null}
 export const emptyStatisticsEvents = period => ({...emptyMembers, ...emptyMotion, covered:null, period});
 const check = (row, keys, size) => keys.every(k => row[k] === null || integer(row[k]) && row[k] <= size);
 
-export async function readStatisticsEvents(db, scope, period='hour') {
-  const empty = emptyStatisticsEvents(period);
-  const ranges = checkedWindows(scope?.windows);
-  if (!ranges || !Object.hasOwn(statisticsPeriods,period) || !sameStatisticsHead(scope,scope)) return empty;
-  const {epochId,epochAt,worldVersion,worldMs} = scope;
-  try {
-    const schema = await db.prepare(schemaSQL).bind(...sources).all();
-    if (!schema.success) return empty;
-    const tables = new Set(schema.results.map(x => x.name));
-    const has = names => names.every(n => tables.has(n));
-    const flags = {housing:has(housingSources), shift:has(shiftSources), commute:has(commuteSources)};
-    const bind = sql => db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],ranges.json);
-    const reads = [db.prepare(statisticsHeadSQL)];
-    if (has(memberSources)) reads.push(bind(memberSQL(flags)));
-    if (has(motionSources) && tables.has('society_pop_members')) reads.push(bind(motionSQL(flags)));
-    const rows = await db.batch(reads);
-    if (rows.length !== reads.length || rows.some(row => !row.success || row.results.length !== 1)
-        || !sameStatisticsHead(rows[0].results[0],scope)) return empty;
-    const result = {...empty, covered:ranges.size};
-    for (const {results:[row]} of rows.slice(1)) {
-      const keys = Object.hasOwn(row,'materialized') ? Object.keys(emptyMembers) : Object.keys(emptyMotion);
-      if (check(row,keys,ranges.size)) for (const k of keys) result[k] = row[k];
-    }
-    return result;
-  } catch {
-    return empty;
+// The SQL result contains at most one aggregate per district. These
+// disjoint buckets can be summed up through the entire territory tree.
+export function sumStatisticsEvents(rows,period) {
+  const result=emptyStatisticsEvents(period);
+  if (!rows.length) return result;
+  for (const key of [...Object.keys(emptyMembers),...Object.keys(emptyMotion),'covered']) {
+    if (rows.every(x=>integer(x[key]) && x.period===period))
+      result[key]=rows.reduce((n,x)=>n+x[key],0);
   }
+  return result;
+}
+
+export async function readStatisticsEventGroups(db,scope,period='hour') {
+  const ranges=checkedWindows(scope?.windows);
+  if (!ranges || !Object.hasOwn(statisticsPeriods,period) || !sameStatisticsHead(scope,scope)) return null;
+  const {epochId,epochAt,worldVersion,worldMs}=scope;
+  try {
+    const schema=await db.prepare(schemaSQL).bind(...sources).all();
+    if (!schema.success) return null;
+    const tables=new Set(schema.results.map(x=>x.name));
+    const has=names=>names.every(n=>tables.has(n));
+    const flags={housing:has(housingSources),shift:has(shiftSources),commute:has(commuteSources)};
+    const bind=sql=>db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],ranges.json);
+    const reads=[db.prepare(statisticsHeadSQL)], fields=[null];
+    if (has(memberSources)) {
+      reads.push(bind(memberSQL(flags)));
+      fields.push(Object.keys(emptyMembers));
+    }
+    if (has(motionSources) && tables.has('society_pop_members')) {
+      reads.push(bind(motionSQL(flags)));
+      fields.push(Object.keys(emptyMotion));
+    }
+    const rows=await db.batch(reads);
+    if (rows.length!==reads.length || !rows[0].success || rows[0].results.length!==1 ||
+        !sameStatisticsHead(rows[0].results[0],scope)) return null;
+    const grouped=new Map();
+    for (const [area,covered] of ranges.sizes) grouped.set(area,{...emptyStatisticsEvents(period),covered});
+    for (let i=1;i<rows.length;i++) {
+      const {success,results}=rows[i];
+      if (!success || results.length!==grouped.size || new Set(results.map(x=>x.area)).size!==grouped.size) return null;
+      for (const row of results) {
+        const bucket=grouped.get(row.area);
+        if (!bucket || !check(row,fields[i],bucket.covered)) return null;
+        for (const key of fields[i]) bucket[key]=row[key];
+      }
+    }
+    return grouped;
+  } catch {
+    return null;
+  }
+}
+
+export async function readStatisticsEvents(db,scope,period='hour') {
+  const grouped=await readStatisticsEventGroups(db,scope,period);
+  return grouped ? sumStatisticsEvents([...grouped.values()],period) : emptyStatisticsEvents(period);
 }

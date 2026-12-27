@@ -3,7 +3,7 @@
 import {territories} from '../../site/city2d-territories.js';
 import {populationIndexInfo} from './world63-pop-generated-index.mjs';
 import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
-import {readStatisticsEvents,emptyStatisticsEvents,statisticsPeriods,statisticsHeadSQL,sameStatisticsHead} from './world63-statistics-events.mjs';
+import {readStatisticsEventGroups,sumStatisticsEvents,emptyStatisticsEvents,statisticsPeriods,statisticsHeadSQL,sameStatisticsHead} from './world63-statistics-events.mjs';
 
 export const reportSchema = 'world63-statistics-v1';
 const geography = new Map(territories.map(({id,name,tier,parentId})=>[id,{id,name,tier,parentId}]));
@@ -33,24 +33,43 @@ export function validStatisticsSelection({section='population',area='YD',populat
     && Object.hasOwn(statisticsPeriods,period);
 }
 
+export function reportArea(summary) {
+  const {children,territoryId:area,...other}=summary;
+  return {area,nationalModelPopulation:index.population,trail:lineage(area),cohort:{...other,territoryId:area},
+    children:children.map(c=>({...c,name:geography.get(c.territoryId).name}))};
+}
+
+// Reusable over a read-only offline transaction as well as an online
+// summary. Four audience/period batches suffice for all 372 territories.
+export async function readEventBreakdown(db,head,scope,area,population,period) {
+  const indexed=population==='index';
+  const audience=indexed ? {...head,windows:windows.get(area)} : scope;
+  const groups=await readStatisticsEventGroups(db,audience,period);
+  function total(c) {
+    const expected=indexed ? c.modelPopulation : c.admitted;
+    const empty=emptyStatisticsEvents(period);
+    if (audience && expected===0) empty.covered=0;
+    if (!groups || !expected) return empty;
+    const rows=windows.get(c.territoryId).map(([, ,id])=>groups.get(id)).filter(Boolean);
+    const counts=sumStatisticsEvents(rows,period);
+    return counts.covered===expected ? counts : empty;
+  }
+  return function breakdown(summary) {
+    const events=total(summary);
+    const byArea={};
+    for (const c of summary.children) {
+      const {covered,housed,onDuty,commuted,travelled}=total(c);
+      byArea[c.territoryId]={covered,housed,onDuty,commuted,travelled};
+    }
+    return {events,byArea,fromWorldMs:Math.max(head.epochAt,head.worldMs-statisticsPeriods[period])};
+  };
+}
+
 async function populationReport(db,head,{area='YD',population='scheduled',period='hour'}) {
   const {summary,scope}=await readStatisticsCohort(db,area);
   if (scope && !sameStatisticsHead(scope,head)) return failure('world-changed');
-  const indexed=population==='index';
-  const expected=indexed ? summary.modelPopulation : summary.admitted;
-  const audience=indexed ? {...head,windows:windows.get(area)} : scope;
-  let events=emptyStatisticsEvents(period);
-  if (expected>0 && audience) {
-    const counts=await readStatisticsEvents(db,audience,period);
-    if (counts.covered===expected) events=counts;
-  } else if (audience && expected===0) events.covered=0;
-  const {children,...cohort}=summary;
-  return {
-    ok:true,section:'population',area,population,period,
-    nationalModelPopulation:index.population,trail:lineage(area),
-    cohort,children:children.map(c=>({...c,name:geography.get(c.territoryId).name})),
-    events,fromWorldMs:Math.max(head.epochAt,head.worldMs-statisticsPeriods[period])
-  };
+  const breakdown=await readEventBreakdown(db,head,scope,area,population,period);
+  return {ok:true,section:'population',population,period,...reportArea(summary),...breakdown(summary)};
 }
 
 // The world cursor is the actual save boundary. Never fast-forward it from
@@ -75,15 +94,18 @@ export async function readStatisticsReport(db,selection={}, {clock,readIncome}={
     const after=await readHead();
     if (!sameStatisticsHead(head,after) || head.tick!==after.tick) return failure('world-changed');
     if (!part.ok) return part;
-    const lagMs=clock ? clock.worldMs-head.worldMs : null;
-    const local=clock?.calendar?.displayInstantMs;
-    const localMs=Number.isSafeInteger(local) ? local-lagMs+28800000 : null;
-    const stamp=Number.isSafeInteger(localMs) && Math.abs(localMs)<=8640000000000000
-      ? new Date(localMs).toISOString().slice(0,19).replace('T',' ') : null;
-    return {schema:reportSchema,readOnly:true,
-      asOf:{version:head.worldVersion,worldMs:head.worldMs,elapsedMs:head.worldMs-head.epochAt,
-        local:stamp,lagMs,paused:clock?.paused??null}, ...part};
+    return {schema:reportSchema,readOnly:true,asOf:statisticsStamp(head,clock),...part};
   } catch {
     return failure('source-unavailable');
   }
+}
+
+export function statisticsStamp(head,clock) {
+  const lagMs=clock ? clock.worldMs-head.worldMs : null;
+  const local=clock?.calendar?.displayInstantMs;
+  const localMs=Number.isSafeInteger(local) ? local-lagMs+28800000 : null;
+  const stamp=Number.isSafeInteger(localMs) && Math.abs(localMs)<=8640000000000000
+    ? new Date(localMs).toISOString().slice(0,19).replace('T',' ') : null;
+  return {version:head.worldVersion,worldMs:head.worldMs,elapsedMs:head.worldMs-head.epochAt,
+    local:stamp,lagMs,paused:clock?.paused??null};
 }

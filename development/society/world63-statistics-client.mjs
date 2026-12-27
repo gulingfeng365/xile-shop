@@ -207,25 +207,44 @@ export function installStatistics(archive) {
     return result;
   }
 
+  let regionalView='events';
   function regions(r) {
     const parent=r.trail.at(-1);
     if(!r.children.length)return null;
     const level={federal:'州',state:'城市',city:'区'}[parent.tier];
-    const names=['地区','模型人口','本期目标','已准入','已初始化','有活动回执','活动占目标'];
+    const actual=regionalView==='events';
+    const names=actual ? ['地区','查询范围','已入住','当前在岗','通勤人数','出行人数'] :
+      ['地区','模型人口','本期目标','已准入','已初始化','有活动回执','活动占目标'];
     const body=node('tbody');
     const header=node('tr','',...names.map(n=>node('th','',n)));
-    const table=node('table','',node('thead','',header),body);
-    table.setAttribute('aria-label','分地区模拟统计');
+    const table=node('table',actual?'observed':'',node('thead','',header),body);
+    table.setAttribute('aria-label',actual?'分地区事件统计':'分地区模拟统计');
     for(const c of r.children) {
       const b=button(c.name+'　›','linkbtn',()=>drill(c.territoryId),c.territoryId);
       const x=fraction(c.active,c.target);
       const progress=div('pair',track(x),rate(x));
-      const values=[b,num(c.modelPopulation),num(c.target),num(c.admitted),num(c.initialized),num(c.active),progress];
+      const e=r.byArea[c.territoryId];
+      const values=actual ? [b,num(e.covered),num(e.housed),num(e.onDuty),num(e.commuted),num(e.travelled)] :
+        [b,num(c.modelPopulation),num(c.target),num(c.admitted),num(c.initialized),num(c.active),progress];
       body.append(node('tr','',...values.map(v=>node('td','',v))));
     }
-    return panel(head(div('pair',title('分地区统计'),small(r.children.length+' 个'+level)),chooseRegion(r)),
-      note('选择地区查看入住、在岗与出行。下表显示初始归属地的模型和本期模拟进度。','fine'),
+    const controls=div('seg');
+    const box=panel(head(div('pair',title('分地区统计'),small(r.children.length+' 个'+level)),controls),
+      note('按初始归属地统计，点击地区查看详情。'+(actual ?
+        (r.population==='index'?'全部编号':'本期准入')+' · 通勤与出行统计近 '+(r.period==='hour'?'1':'24')+' 个游戏小时。':'本期各阶段覆盖人数。'),'fine'),
       div('tablewrap',table));
+    for(const [key,name] of [['events','已核实事件'],['simulation','模拟进度']]){
+      const b=button(name,'',()=>{
+        if(key===regionalView)return;
+        regionalView=key;
+        const next=regions(r);
+        box.replaceWith(next);
+        next.querySelector('button[aria-pressed=true]').focus({preventScroll:true});
+      },'view-'+key);
+      b.setAttribute('aria-pressed',String(regionalView===key));
+      controls.append(b);
+    }
+    return box;
   }
 
   function population(r) {

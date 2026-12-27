@@ -35,6 +35,9 @@ export async function statisticsFixture(options={}) {
     ${tables('world63-formal-motion-encounter-candidate.sql')}
     ${sqlTable(principalMigrationDDL,'society_npc_economic_principals')};
     ${principalMigrationDDL.find(q=>q.startsWith('CREATE INDEX society_npc_economic_housing '))};
+    ${principalMigrationDDL.find(q=>q.startsWith('ALTER TABLE bank_accounts ADD COLUMN npc_principal_key '))};
+    ${principalMigrationDDL.find(q=>q.startsWith('CREATE UNIQUE INDEX bank_npc_principal_unique '))};
+    ${sqlTable(principalMigrationDDL,'society_npc_economic_authorizations')};
     ${sqlTable(formalNpcWorkCompletionDDL,'world63_npc_wage_reservations')};
     ${sqlTable(bakeryCommuteDDL,'world63_npc_bakery_commute_trips')};
     ${sqlTable(bakeryCommuteDDL,'world63_npc_bakery_commute_intents')};`);
@@ -132,6 +135,16 @@ export const ownerId='fixture-economic-player-0';
 export async function statisticsWebFixture(options={}) {
   const f=await statisticsFixture(options);
   seedEconomyEntities(f.sqlite,{...f.scope,tick:12});
+  if (options.sample!==false) {
+    // One clocked-out worker, one aggregate wage. Exercise the copied
+    // payment, employer debit and principal records on the same cursor.
+    const actor='npc-economy:3', m=f.get(3), paid=f.scope.worldMs-450000;
+    f.insert('society_npc_economic_principals',actor,m.epoch_id,m.epoch_at,3,m.cid,1,m.revision,paid-1000,1,'{}');
+    f.insert('bank_accounts',null,12,0,actor);
+    f.insert('society_npc_economic_authorizations',actor,'payment','proof-payment','npc-wage',12,3,paid,
+      m.revision,m.state_hash,0,'{}','{}','402',3,'{"cash":50}','{"cash":38}');
+    f.insert('society_receipts',actor,'payment','npc-wage',12,4,paid);
+  }
   const clock={worldMs:f.scope.worldMs+120000,paused:false,rate:50,
     calendar:{displayInstantMs:Date.UTC(2026,6,8,1,2),localIso:'2026-07-08T09:02:00.000+08:00',revision:'test'}};
   for (const [i,token] of [statisticsSession,'fixture-reader'].entries()) {

@@ -415,6 +415,21 @@ export async function readStatisticsCohortPage(db, approvedRanges, territoryId='
   });
 }
 
+// Offline export reads the current cohort once. Child totals remain
+// independent flat summaries, so no subtree is serialized twice.
+export async function readStatisticsCohortTree(db) {
+  const lanes=planFor('YD',national);
+  const state=await snapshot(db,lanes);
+  const totals=new Map(territories.map(t=>[t.id,summarize(t.id,lanes,state)]));
+  const summaries=new Map();
+  for (const [id,c] of totals) {
+    const children=territories.filter(t=>t.parentId===id).map(t=>totals.get(t.id));
+    summaries.set(id,{...c,children});
+  }
+  const scope=totals.get('YD').admitted===null ? null : admittedScope(lanes,state);
+  return Object.defineProperty({summaries},'scope',{value:scope});
+}
+
 // Fixed R641 union: 32,256 existing + 567,744 new. The plan supplies the
 // target and routing keys only. Actual counts come from current receipts.
 export function readStatisticsCohort(db, territoryId='YD') {
