@@ -60,7 +60,8 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
         continue
     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
     # Keep the previous release's dependencies separate when falling back.
-    content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=[A-Za-z0-9._-]+)?(?=['"])''',
+    part = '[a-z]' if namespaced else '[a-z0-9]'
+    content = re.sub(rf'''(city2d(?:-{part}+)*\.(?:css|js|mjs))(?:\?v=[A-Za-z0-9._-]+)?(?=['"])''',
                      r'\1?v=r78', content)
     if namespaced and name == 'city2d.html':
         continue
