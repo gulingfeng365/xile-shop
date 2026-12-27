@@ -4,8 +4,8 @@ import {readStatisticsReport} from './world63-statistics-report.mjs';
 import {readStatisticsBatch,batchSize,maxBatches} from './world63-statistics-batches.mjs';
 import {createStatisticsCounter} from './world63-statistics-counter.mjs';
 import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
-import {motionReadLimit,readStatisticsEvents} from './world63-statistics-events.mjs';
-import {statisticsWebFixture,statisticsOrigin,statisticsPath,statisticsSession} from './world63-statistics-fixture.mjs';
+import {eventReadLimit,motionReadLimit,readStatisticsEvents} from './world63-statistics-events.mjs';
+import {expiredSelectionsSQL,statisticsWebFixture,statisticsOrigin,statisticsPath,statisticsSession} from './world63-statistics-fixture.mjs';
 
 process.env.CITY_NATIONAL='1';
 const {world63OwnerEntry}=await import('./world63-owner-entry.mjs');
@@ -218,4 +218,37 @@ test('dense histories split only between people and an oversized single person p
   queries.length=0;
   assert.deepEqual(await read(1),{ok:false,code:'too-dense'});
   assert.ok(queries.filter(sql=>sql.includes('points(lo,hi,area)')).length<=24);
+});
+
+test('an owner part isolates current shifts from long histories without exposing selection keys',async t=>{
+  for(const choiceIndex of [true,false]){
+    const {read,db,clock,queries,sqlite}=await setup(t,{choiceIndex});
+    const expected=await readStatisticsReport(db,base,{clock});
+    sqlite.prepare(expiredSelectionsSQL(sqlite)).run(eventReadLimit);
+    const standard=await readStatisticsReport(db,base,{clock});
+    assert.deepEqual(standard.events.limited,['shifts']);
+    assert.equal(standard.events.onDuty,null);
+    queries.length=0;
+    const a=await read(1);
+    assert.ok(a.ok,a.code);
+    assert.equal(queries.filter(sql=>sql.includes('json_group_array(entry)')).length,1);
+    assert.deepEqual(createStatisticsCounter(base)(a.body,a.tag),{...expected,batches:1});
+    assert.doesNotMatch(JSON.stringify(a.body),/shiftKeys|old-job-|entries|old-choice-|rowid|ordinal/);
+    const unavailable={...db,prepare(sql){
+      if(sql.includes('json_group_array(entry)'))throw Error('optional history read failed');
+      return db.prepare(sql);
+    }};
+    const fallback=await read(1,base,undefined,unavailable);
+    assert.deepEqual(fallback.body.part.events,standard.events);
+    // If nothing is in shift, an empty complete set gives a verified 0.
+    sqlite.exec("UPDATE world63_formal_job_choice_receipts SET shift_end=shift_start+1000 WHERE request_id='j1'");
+    const finished=await read(1);
+    assert.equal(finished.body.part.events.onDuty,0);
+    // A corrupt or overfull active schedule cannot yield a partial total.
+    sqlite.exec("UPDATE world63_formal_job_choice_receipts SET shift_end=epoch_at+86400000 WHERE request_id LIKE 'old-job-%' OR request_id='j1'");
+    const limited=await read(1);
+    assert.equal(limited.body.part.events.onDuty,null);
+    assert.deepEqual(limited.body.part.events.limited,['shifts']);
+    assert.equal(limited.body.part.events.travelled,2);
+  }
 });

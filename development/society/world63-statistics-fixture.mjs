@@ -23,6 +23,18 @@ export function createSelectedChoiceIndex(sqlite) {
     .match(/CREATE UNIQUE INDEX world63_formal_job_choice_post_selection[^;]*;/)[0]);
 }
 
+// Source rows for isolated history tests only. The reader must not
+// confuse occupied historical posts with the current worker's shift.
+export function expiredSelectionsSQL(sqlite) {
+  const table='world63_formal_job_choice_receipts';
+  const changes={request_id:"'old-job-'||i",choice_receipt:"'old-choice-'||i",
+    post_receipt:"'old-post-'||i",shift_start:"epoch_at+100000+i*4",shift_end:"epoch_at+100000+i*4+2",
+    world_ms:'epoch_at+100000+i*4-1'};
+  const cols=sqlite.prepare('PRAGMA table_info('+table+')').all().map(x=>changes[x.name]??x.name);
+  return 'WITH RECURSIVE ids(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM ids WHERE i<?) '+
+    'INSERT INTO '+table+' SELECT '+cols.join(',')+' FROM '+table+" CROSS JOIN ids WHERE request_id='j3'";
+}
+
 export async function statisticsFixture(options={}) {
   const f = createCohortFixture({reserved:[1,2,3,4,5,3000],...options});
   const {db,sqlite,scope} = f;

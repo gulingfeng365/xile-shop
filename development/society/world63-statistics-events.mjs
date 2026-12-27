@@ -70,7 +70,34 @@ const schemaSQL = `SELECT name FROM sqlite_master WHERE type IN ('table','index'
 // The separate local reader uses an immutable, read-only SQLite transaction.
 export const eventReadLimit=16384;
 export const motionReadLimit=65536;
-function gates(motion,{indexed,offline,shift,exact,selected}) {
+// Only an explicit owner count can afford a wider index check. Its
+// second pass returns at most one ordinary query budget of active keys.
+export const shiftHistoryLimit=40*eventReadLimit;
+const selectionFrom=selected=>'world63_formal_job_choice_receipts j'+
+  (selected?' INDEXED BY '+selectionIndex+" WHERE j.outcome='candidate-selected' AND ":' WHERE ')+
+  'j.epoch_id=s.eid AND j.epoch_at=s.origin';
+const validShift="j.choice='apply' AND j.outcome='candidate-selected' AND j.shift_start<=s.now AND s.now<j.shift_end AND j.world_version<=s.version";
+
+// After the foreground cap, inspect the historical ledger at most once
+// per owner part. An incomplete set is never used. IDs stay in the same
+// request and are rejoined under the same clock and receipt frontier.
+export async function readBatchShiftKeys(db,head,windows,tables) {
+  const from='s CROSS JOIN '+selectionFrom(tables.has(selectionIndex));
+  const sql=`WITH s AS (SELECT ? eid,? origin,? version,? now)
+   SELECT CASE WHEN EXISTS(SELECT 1 FROM ${from} LIMIT 1 OFFSET ${shiftHistoryLimit}) THEN NULL
+    ELSE (SELECT json_group_array(entry) FROM (
+     SELECT j.rowid entry FROM ${from} AND ${validShift}
+      AND j.ordinal BETWEEN ? AND ? LIMIT ${eventReadLimit+1}
+    )) END entries`;
+  const low=Math.min(...windows.map(w=>w[0])),high=Math.max(...windows.map(w=>w[1]));
+  const result=await db.prepare(sql).bind(head.epochId,head.epochAt,head.worldVersion,head.worldMs,low,high).first();
+  if(!result?.entries)return null;
+  const keys=JSON.parse(result.entries);
+  if(!Array.isArray(keys) || keys.length>eventReadLimit || !keys.every(integer))return null;
+  return result.entries;
+}
+
+function gates(motion,{indexed,offline,shift,exact,selected,shiftKeys}) {
   // For a bounded set of ordinals, probe by canonical TEXT keys. A decimal
   // prefix such as "1" would otherwise also visit every key from "10" to
   // "19999999" across the differing key widths.
@@ -95,8 +122,7 @@ function gates(motion,{indexed,offline,shift,exact,selected}) {
     checks.push(exceeds(receipts,motionReadLimit));
   }
   else checks.push(exceeds(actorRange('society_pop_members')),exceeds(actorRange('society_pop_events')));
-  const eligible=selected?" INDEXED BY "+selectionIndex+" WHERE outcome='candidate-selected' AND ":" WHERE ";
-  const choices=!motion && shift ? exceeds('s CROSS JOIN world63_formal_job_choice_receipts'+eligible+'epoch_id=s.eid AND epoch_at=s.origin') : '0';
+  const choices=!motion && shift && !shiftKeys ? exceeds('s CROSS JOIN '+selectionFrom(selected)) : '0';
   const overflow=offline?'0':'CASE '+checks.map(probe=>'WHEN '+probe+' THEN 1').join(' ')+' ELSE 0 END';
   return input+`, guard AS MATERIALIZED (SELECT ${overflow} limited,${choices} shiftLimited),
     b AS MATERIALIZED (SELECT ${source}.* FROM guard CROSS JOIN ${source} WHERE NOT limited)`;
@@ -189,12 +215,13 @@ const checkedIn = event('attendance','attendance',`e.proof_id=json_extract(a.cur
  AND json_extract(e.next_state_json,'$.attendance.assignmentId')=a.assignment`);
 // No index on ordinal in the selection table. Restrict to live shifts once
 // before matching them to actual appointments.
-const shifts = selected => `, shifts AS MATERIALIZED (
+const shifts = ({selected,shiftKeys}) => `, shifts AS MATERIALIZED (
  SELECT j.ordinal,j.cid,j.generation,j.member_revision,j.world_version,j.world_ms,j.site_id,
    j.role_key,j.sector,j.employer_id
- FROM guard CROSS JOIN s CROSS JOIN world63_formal_job_choice_receipts j ${selected?'INDEXED BY '+selectionIndex:''}
- WHERE NOT limited AND NOT shiftLimited AND j.epoch_id=s.eid AND j.epoch_at=s.origin AND j.choice='apply' AND j.outcome='candidate-selected'
- AND j.shift_start<=s.now AND s.now<j.shift_end AND j.world_version<=s.version)`;
+ FROM guard CROSS JOIN s CROSS JOIN ${shiftKeys ?
+   'json_each(?7) k CROSS JOIN world63_formal_job_choice_receipts j ON j.rowid=k.value WHERE j.epoch_id=s.eid AND j.epoch_at=s.origin' :
+   selectionFrom(selected)}
+ AND NOT limited AND NOT shiftLimited AND ${validShift})`;
 const duringShift = event('appointment','employment',`${matchesJob}
  AND e.revision<json_extract(a.current_json,'$.attendance.revision')
  AND (SELECT count(*) FROM shifts j
@@ -207,7 +234,7 @@ const duringShift = event('appointment','employment',`${matchesJob}
 
 function memberSQL(flags) {
   const {housing,shift,indexed}=flags;
-  return `${gates(false,flags)}${members(indexed)}${shift ? shifts(flags.selected) : ''}, facts AS MATERIALIZED (
+  return `${gates(false,flags)}${members(indexed)}${shift ? shifts(flags) : ''}, facts AS MATERIALIZED (
  SELECT a.area, a.home IS NOT NULL AND ${event('residence','residence',residenceMatch)} recordedHome,
   ${housing ? "a.home IS NOT NULL AND a.household IS NOT NULL AND " + event('residence','residence',occupied) : 'NULL'} housed,
   a.assignment IS NOT NULL AND ${event('appointment','employment',matchesJob)} appointed,
@@ -359,7 +386,7 @@ export async function readStatisticsSchema(db) {
   return new Set(schema.results.map(x=>x.name));
 }
 
-export async function readStatisticsEventGroups(db,scope,period='hour',{offline=false,both=false,exact=false,tables:knownTables}={}) {
+export async function readStatisticsEventGroups(db,scope,period='hour',{offline=false,both=false,exact=false,tables:knownTables,shiftKeys}={}) {
   if (both && (!offline || period!=='day')) return null;
   const ranges=checkedWindows(scope?.windows);
   if (!ranges || !Object.hasOwn(statisticsPeriods,period) || !sameStatisticsHead(scope,scope)) return null;
@@ -368,9 +395,10 @@ export async function readStatisticsEventGroups(db,scope,period='hour',{offline=
     if (exact && [...ranges.sizes.values()].reduce((n,x)=>n+x,0)>eventReadLimit) return null;
     const tables=knownTables??await readStatisticsSchema(db);
     const has=names=>names.every(n=>tables.has(n));
-    const flags={offline,both,exact,selected:tables.has(selectionIndex),indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
+    const flags={offline,both,exact,shiftKeys,selected:tables.has(selectionIndex),indexed:tables.has(cidIndex),members:has(memberSources),motion:has(motionSources)&&has(identitySources),
       housing:has(housingSources),shift:has(shiftSources),commute:has(commuteSources)};
-    const bind=sql=>db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],ranges.json);
+    const bind=sql=>db.prepare(sql).bind(epochId,epochAt,worldVersion,worldMs,worldMs-statisticsPeriods[period],
+      ranges.json,...(sql.includes('?7')?[shiftKeys]:[]));
     const {rows,fields}=await eventBatch(db,flags,bind);
     if (rows[0].results.length!==1 ||
         !sameStatisticsHead(rows[0].results[0],scope)) return null;

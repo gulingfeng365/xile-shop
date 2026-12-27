@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {gzipSync} from 'node:zlib';
-import {statisticsHeadSQL,readStatisticsEvents} from './world63-statistics-events.mjs';
+import {eventReadLimit,statisticsHeadSQL,readStatisticsEvents} from './world63-statistics-events.mjs';
 import {createStatisticsCounter} from './world63-statistics-counter.mjs';
 import {copyFixture} from './world63-statistics-d1-fixture.mjs';
 
 process.env.CITY_NATIONAL='1';
-const {statisticsWebFixture,statisticsPath,statisticsOrigin,statisticsSession,ownerId}=await import('./world63-statistics-fixture.mjs');
+const {expiredSelectionsSQL,statisticsWebFixture,statisticsPath,statisticsOrigin,statisticsSession,ownerId}=await import('./world63-statistics-fixture.mjs');
 
 test('packed source router verifies the session and returns all statistics from Workerd and D1', {timeout:180000}, async t=>{
   const {Miniflare,convertV4MiniflareOptions}=await import('miniflare'), {build}=await import('esbuild');
@@ -88,5 +88,12 @@ test('packed source router verifies the session and returns all statistics from 
   assert.equal(e.business.value,25);
   assert.equal(e.housing.value,1888/1890);
   assert.equal(e.housing.public.assigned,3);
+  await db.prepare(expiredSelectionsSQL(sqlite)).bind(eventReadLimit).run();
+  const district='&area=YD-BC-01-D01';
+  const capped=await (await get(district)).json();
+  assert.deepEqual(capped.events.limited,['shifts']);
+  const filtered=await (await get(district+'&batch=1')).json();
+  assert.equal(filtered.part.events.onDuty,1);
+  assert.equal(filtered.part.events.limited,undefined);
   assert.deepEqual(await head(),initial);
 });

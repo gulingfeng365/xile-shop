@@ -2,7 +2,7 @@
 // All partitions are computed here from the same verified cohort as the
 // normal report. Nothing from the caller specifies an ordinal or SQL limit.
 import {readStatisticsCohort,statisticsCohortTables} from './world63-statistics-cohort.mjs';
-import {checkedWindows,eventReadLimit,readStatisticsEventGroups,readStatisticsSchema,
+import {checkedWindows,eventReadLimit,readBatchShiftKeys,readStatisticsEventGroups,readStatisticsSchema,
   sameStatisticsHead,statisticsEventTables,statisticsHeadSQL,statisticsPeriods,sumStatisticsEvents}
   from './world63-statistics-events.mjs';
 import {regionalEvents,reportArea,reportSchema,statisticsAudience,statisticsStamp,validStatisticsSelection} from './world63-statistics-report.mjs';
@@ -61,13 +61,20 @@ function slice(windows,start,length) {
 async function countPart(db,head,ranges,period,branch,signal) {
   const tables=await readStatisticsSchema(db);
   const rows=[],byBranch=new Map();
-  let reads=0;
+  let reads=0,shiftKeys;
   async function count(windows,size,exact=true){
     if(signal?.aborted || exact && ++reads>maxReads)return 'too-dense';
-    const groups=await readStatisticsEventGroups(db,{...head,windows},period,{exact,tables});
+    const groups=await readStatisticsEventGroups(db,{...head,windows},period,{exact,tables,shiftKeys});
     if(!groups)return 'source-unavailable';
     const list=[...groups.values()];
-    if(list.some(x=>x.limited?.some(l=>l!=='shifts'))){
+    const dense=list.some(x=>x.limited?.some(l=>l!=='shifts'));
+    if(shiftKeys===undefined && list.some(x=>x.limited?.includes('shifts'))){
+      // The extra schedule check is optional. Keep the explicit unknown
+      // and the other verified fields if its index read is unavailable.
+      shiftKeys=await readBatchShiftKeys(db,head,ranges,tables).catch(()=>null);
+      if(shiftKeys && !dense)return count(windows,size,exact);
+    }
+    if(dense){
       // Only dense pages pay for explicit ordinal probes. A sparse 25M
       // index should visit its populated ranges, never generate 25M keys.
       if(!exact){
