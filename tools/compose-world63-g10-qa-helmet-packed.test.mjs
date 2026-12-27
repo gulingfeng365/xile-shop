@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {composeQaHelmetPacked,restoreQaHelmetPacked,existing,bindingAnchors} from './compose-world63-g10-qa-helmet-packed.mjs';
+import {composeQaHelmetPacked,restoreQaHelmetPacked,existing,bindingAnchors,reviewedRailPostAction} from './compose-world63-g10-qa-helmet-packed.mjs';
 import {priorGate,nextGate} from './compose-world63-g10-qa-police-caller5.mjs';
 import {armorTiers} from '../site/city2d-gear-catalog.js';
 import {sceneVitals} from '../development/society/player-scene-condition.mjs';
@@ -32,5 +32,14 @@ test('changed source, old gateway closure, dependency anchor, missing/duplicate 
  await assert.rejects(composeQaHelmetPacked(corrupted,sha(corrupted),domain,outer));
  for(const a of [...bindingAnchors,...existing]){
   for(const bad of [main.replace(a,'changed-binding'),main+'\n'+a])await assert.rejects(composeQaHelmetPacked(bad,sha(bad),domain,outer));
+ }
+});
+
+test('exact reviewed R771 rail commit remains in the native action order; any partial or duplicate variant rejects',async()=>{
+ const main=fixture(nextGate).replace(existing[4],reviewedRailPostAction.prior),p=await composeQaHelmetPacked(main,sha(main),domain,outer);
+ assert.equal(p.main.split('__g10Rail58Commit(h.people[t],n,__g10R58Binding),').length-1,1);
+ assert.ok(p.main.includes(reviewedRailPostAction.next));assert.equal(await restoreQaHelmetPacked(p.main,p.candidateSha,sha(main),domain,outer),main);
+ for(const changed of [main.replace('__g10Rail58Commit(h.people[t],n,__g10R58Binding),','newCall(),'),main+'\n'+existing[4],main+'\n'+reviewedRailPostAction.prior]){
+  await assert.rejects(composeQaHelmetPacked(changed,sha(changed),domain,outer))
  }
 });
