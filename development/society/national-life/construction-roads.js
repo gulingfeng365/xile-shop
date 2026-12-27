@@ -13,7 +13,7 @@ export function canDevelop(t,city){
  return !!t&&t.key>=10000&&t.fourLane&&t.dy===160&&(t.wilderness||t.urbanCity===city)&&
    !t.lake&&!t.water&&!t.harbor&&!t.portBasin&&!t.terminal&&!t.network&&!t.avenue&&!t.roadWorks&&
    !t.busCourt&&!t.place&&!t.districtSettlement&&!t.ruralHousingCandidate&&!t.ruralParcelCandidate&&
-   !t.initialHousing&&t.area!=='境外水域'&&t.lots?.length===4&&
+   !t.initialHousing&&!t.initialServices&&t.area!=='境外水域'&&t.lots?.length===4&&
    !t.lots.some(l=>l.rebuilt||l.site||l.firm!=null||l.branch!=null||l.schoolIndex!=null||l.officeCode);
 }
 const bare=(t,n)=>{

@@ -140,7 +140,7 @@ export function openConstruction(demand,shard,raw){
    return {city,start,rows:Array.from({length:end-start},(_,i)=>at(start+i)),
      next:end===stats.units?null:end,...noRights};
  }
- return {city,stats,at,building,resolve,page,tile,hasBlock:key=>blocks.has(key),...noRights};
+ return {city,stats,at,building,resolve,page,tile,hasBlock:key=>blocks.has(key),blockKeys:()=>blocks.keys(),...noRights};
 }
 
 // Overlay only selected initial buildings in the isolated development map. Recheck
@@ -168,7 +168,7 @@ export function constructionMap(base,catalogues){
    get size(){let n=original.size;for(const key of added.keys())if(!original.has(key))n++;return n}
  };
  function register(t){
-   for(const r of t.initialHousing){
+   for(const r of t.initialHousing??t.initialServices){
      const l=t.lots[r.slot];
      added.set(l.plotId,l);
    }

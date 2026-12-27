@@ -8,6 +8,11 @@ import {territories} from '../../../site/city2d-territories.js';
 
 const bands = ['age0to5','age6to11','age12to14','age15to17','age18to22','age23to64','age65plus'];
 const visitsPerThousand = [15,6,6,6,8,8,22]; // simulation parameters, not diagnoses
+// Upper bound on one uncongested model day, accounting for the existing
+// fractional carry in each age band. Construction uses the same rates.
+export function peakDailyVisits(age){
+  return bands.reduce((n,b,i)=>n+Math.ceil(check(age[b],b)*visitsPerThousand[i]/1000),0);
+}
 const districtInfo = new Map(territories.filter(t => t.tier === 'district').map(t => [t.id,t]));
 const stages = [0,1,2];
 const sum = (xs, get = x => x) => xs.reduce((n,x) => n + get(x),0);
