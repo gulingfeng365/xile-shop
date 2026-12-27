@@ -21,6 +21,25 @@ export function composeFormalInitialSimulationMain(source,expectedSHA,immutableA
  return out;
 }
 
+// Exact in-place activation/closure when initial controller already exists in
+// a combined release. Independently verify current serving source/bindings,
+// unified release mutex, and actual immutable approval before ON.
+export function replaceFormalInitialSimulationControlMain(source,expectedSHA,{previousCompiledApproval=null,nextCompiledApproval=null}={}){
+ if(typeof source!=='string'||!H(expectedSHA)||sha(source)!==expectedSHA)throw Error('exact current main hash required');
+ const off=name=>'if(true||!o.'+name+'||o.'+name+'==="disabled")';
+ for(const name of ['WORLD63_POP_FORMAL_SIMULATION_ADMISSION_PILOT_SCOPE','WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE'])if(source.split(off(name)).length!==3)throw Error('previous writer not closed');
+ if(source.includes('XileFormalNational600kPromise')&&source.split(off('WORLD63_POP_FORMAL_NATIONAL_600K_SCOPE')).length!==3)throw Error('national eligibility writer must be closed');
+ if(source.includes('XileFormalNationalActivityPromise')&&source.split(off('WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE')).length!==3)throw Error('national activity writer must be closed');
+ const factory='let XileFormalPopulationReviewInspectionPromise;const XileFormalPopulationReviewInspection=()=>XileFormalPopulationReviewInspectionPromise??=Promise.all([import("./pop-formal-population-review-inspection-runtime.mjs"),XileFormalC38()]).then(([M,C])=>M.createFormalPopulationReviewInspection({authorize:A2,readClock:m2,c38:C,populationIndexInfo:XileFormalPop657.populationIndexInfo}));';
+ const get='if(s&&r.method==="GET"&&i.searchParams.get("feed")==="occupation-population-review-inspection"&&i.searchParams.get("view")==="control"&&i.searchParams.getAll("feed").length===1&&i.searchParams.getAll("view").length===1&&[...i.searchParams.keys()].length===2){',post='const _xileOccupationFeeds=s?i.searchParams.getAll("feed"):[];';
+ const fixture=off('WORLD63_POP_FORMAL_SIMULATION_ADMISSION_PILOT_SCOPE').repeat(2)+off('WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE').repeat(2)+'/*replace-A*/'+factory+'/*replace-B*/'+get+'/*replace-C*/'+post+'/*replace-D*/';
+ const parts=pin=>{const expanded=composeFormalInitialSimulationMain(fixture,sha(fixture),pin);return [expanded.split('/*replace-A*/')[1].split('/*replace-B*/')[0].replace(factory,''),expanded.split('/*replace-B*/')[1].split('/*replace-C*/')[0].replace(get,''),expanded.split('/*replace-C*/')[1].split('/*replace-D*/')[0].replace(post,'')]};
+ const prev=parts(previousCompiledApproval),next=parts(nextCompiledApproval);let out=source,baseOld=source;
+ for(let i=0;i<prev.length;i++){if(!prev[i]||out.split(prev[i]).length!==2||baseOld.split(prev[i]).length!==2)throw Error('exact existing initializer anchor mismatch');out=out.replace(prev[i],next[i]);baseOld=baseOld.replace(prev[i],'')}
+ let baseNew=out;for(const x of next){if(!x||baseNew.split(x).length!==2)throw Error('exact next initializer anchor mismatch');baseNew=baseNew.replace(x,'')}
+ if(baseNew!==baseOld)throw Error('unrelated combined main mutation');return out;
+}
+
 // Replace only the exact existing initializer factory and two dispatch
 // insertions on a verified CURRENT source. Renewal scope/head proof and
 // physical DB verification remain independent publisher responsibilities.
@@ -28,13 +47,5 @@ export function recomposeFormalInitialSimulationRenewalMain(source,expectedSHA,{
  if(typeof source!=='string'||!H(expectedSHA)||sha(source)!==expectedSHA||!Object.isFrozen(priorDurableApproval)||!Object.isFrozen(renewalApproval)||!renewalApproval||!priorDurableApproval)throw Error('exact baseline and independent durable renewal pins required');
  if(!Object.hasOwn(renewalApproval,'renewalApprovalReceipt')||!Object.hasOwn(renewalApproval,'priorScopeDigest')||renewalApproval.priorScopeDigest!==priorDurableApproval.scopeDigest||renewalApproval.issuedRealMs<priorDurableApproval.expiresRealMs||renewalApproval.jobId!==priorDurableApproval.jobId||renewalApproval.formalDatabaseHash!==priorDurableApproval.formalDatabaseHash||renewalApproval.migrationApprovalReceipt!==priorDurableApproval.migrationApprovalReceipt||renewalApproval.initializationApprovalReceipt!==priorDurableApproval.initializationApprovalReceipt||renewalApproval.renewalApprovalReceipt===priorDurableApproval.renewalApprovalReceipt)throw Error('renewal does not extend same immutable prior job');
  if(previousCompiledApproval!==null&&(!Object.isFrozen(previousCompiledApproval)||JSON.stringify(previousCompiledApproval)!==JSON.stringify(priorDurableApproval)))throw Error('compiled prior pin differs from durable prior scope');
- const off=n=>'if(true||!o.'+n+'||o.'+n+'==="disabled")';
- if(source.includes('XileFormalNationalActivityPromise')&&source.split(off('WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE')).length!==3)throw Error('activity writer must be compiled OFF');
- const factory='let XileFormalPopulationReviewInspectionPromise;const XileFormalPopulationReviewInspection=()=>XileFormalPopulationReviewInspectionPromise??=Promise.all([import("./pop-formal-population-review-inspection-runtime.mjs"),XileFormalC38()]).then(([M,C])=>M.createFormalPopulationReviewInspection({authorize:A2,readClock:m2,c38:C,populationIndexInfo:XileFormalPop657.populationIndexInfo}));';
- const get='if(s&&r.method==="GET"&&i.searchParams.get("feed")==="occupation-population-review-inspection"&&i.searchParams.get("view")==="control"&&i.searchParams.getAll("feed").length===1&&i.searchParams.getAll("view").length===1&&[...i.searchParams.keys()].length===2){',post='const _xileOccupationFeeds=s?i.searchParams.getAll("feed"):[];';
- const fixture=off('WORLD63_POP_FORMAL_SIMULATION_ADMISSION_PILOT_SCOPE').repeat(2)+off('WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE').repeat(2)+'/*renew-A*/'+factory+'/*renew-B*/'+get+'/*renew-C*/'+post+'/*renew-D*/';
- const expanded=composeFormalInitialSimulationMain(fixture,sha(fixture),previousCompiledApproval),pieces=[expanded.split('/*renew-A*/')[1].split('/*renew-B*/')[0].replace(factory,''),expanded.split('/*renew-B*/')[1].split('/*renew-C*/')[0].replace(get,''),expanded.split('/*renew-C*/')[1].split('/*renew-D*/')[0].replace(post,'')];
- let base=source;for(const x of pieces){if(!x||base.split(x).length!==2)throw Error('existing initializer exact anchor mismatch');base=base.replace(x,'')}
- if(composeFormalInitialSimulationMain(base,sha(base),previousCompiledApproval)!==source)throw Error('existing exact initializer roundtrip mismatch');
- return composeFormalInitialSimulationMain(base,sha(base),renewalApproval);
+ return replaceFormalInitialSimulationControlMain(source,expectedSHA,{previousCompiledApproval,nextCompiledApproval:renewalApproval});
 }

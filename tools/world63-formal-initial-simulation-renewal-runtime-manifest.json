@@ -1,41 +1,42 @@
 {
   "module": "pop-formal-initial-simulation-runtime.mjs",
-  "replacesVerifiedRuntimeSHA256": "9af293e7f0f2810528ef69d0c0a194366787e10f9c80c9c797ca72aebbd165c5",
+  "replacesVerifiedRuntimeSHA256": "d2d46ba65ca033b0dbf77fd9d85443394fc0cf5c1f18e95df44f94cbb67fda27",
   "encoding": "gzip+base64",
-  "runtimeBytes": 193138,
-  "runtimeSHA256": "79191cd5446d75b2a0a11f049dc6bfae107af5f9f4d69362cbf52bbe31c9026c",
-  "compressedBytes": 63340,
-  "compressedSHA256": "0ef19ebc2511e3ec256afcf087daf12918bdf5c6435d1b6a6cc4b4763945cd9d",
-  "base64Characters": 84456,
-  "base64SHA256": "c05c64c27acd01398c918ad7ffb0c62cbd9f50d6fbfbfcca0a892e989de63484",
+  "runtimeBytes": 197506,
+  "runtimeSHA256": "b23a762fa2fef98dd4b6916a1fa1c68dc58d57894e2843486a0820a1c37e9e21",
+  "compressedBytes": 64559,
+  "compressedSHA256": "b9bb467928f079dcc14b7b63e1d109e1ffa535134e12fd53d3833caf4f42f05b",
+  "base64Characters": 86080,
+  "base64SHA256": "d90cb6ea5562437c48eba27b1623ca685639681311e0db2e998591c3af599624",
   "parts": [
     {
       "path": "world63-formal-initial-simulation-renewal-runtime.part1.txt",
       "characters": 20000,
-      "sha256": "ada0fbe2686517f3f74fec8394d02f1b7d96653960f86ef9e8b10d337a59b643"
+      "sha256": "1ccb63ca44894931af27364d0e763bab53575b026cdc81bec1d2ed0632594c1c"
     },
     {
       "path": "world63-formal-initial-simulation-renewal-runtime.part2.txt",
       "characters": 20000,
-      "sha256": "b9cd99a777507a9523502788e7570f894addddd0bea4dd015cb0683f220c322e"
+      "sha256": "9b23a89242f6bb9ccd1468d0f742df9b73ba46c21a3174f27bd0b38951e57680"
     },
     {
       "path": "world63-formal-initial-simulation-renewal-runtime.part3.txt",
       "characters": 20000,
-      "sha256": "0fd992fd32eca81f465bff40c9e77de067f6a2c1b3aa9ef9ff748ff533d85570"
+      "sha256": "bd336c33f51e633bdfa08018bb5c733caa7c737e2c3f240e7ab2346ab90dd50f"
     },
     {
       "path": "world63-formal-initial-simulation-renewal-runtime.part4.txt",
       "characters": 20000,
-      "sha256": "e8d9a7482cc37f428161f660ad2c2f7fce0bcb9ec24be0f2a91b4bedfb086301"
+      "sha256": "d73aea4efe890c31e7dea741b65a58bcd345d83f3d641321abfd273016de6b4f"
     },
     {
       "path": "world63-formal-initial-simulation-renewal-runtime.part5.txt",
-      "characters": 4456,
-      "sha256": "140d2b3f03dbadc60b65daa690caf7150b5e14cb60142800e8f6dac8dd85705b"
+      "characters": 6080,
+      "sha256": "e6a6a96783b738ecb36a070eb4ee9c0de759662d02909909ffab3ea623e2c22f"
     }
   ],
   "sourceOnly": true,
   "defaultOff": true,
-  "requiresAdditionalRenewalSchema": true
+  "requiresAdditionalRenewalSchema": true,
+  "preservesCompactLogicalManifestDigest": true
 }
