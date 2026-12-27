@@ -324,6 +324,103 @@ function verifyTraceIsolation(){
  now=21;assert.equal(turn.localFeedback(),true);
  now=20;assert.equal(turn.sample().phase,'scope-ended');
 }
+
+// Closure-shared mutation lanes cannot be made concurrent by merely removing busy.
+// This is an entirely synthetic counterexample and a reference acceptance
+// contract for a future server change, not another active request path.
+const SOURCE_VISIBLE_APPLY = "   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null)}\n   data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();";
+function productionFenceEvidence(raw,assets) {
+ const s=assets.get('/city2d-society.js');
+ assert(s.includes(SOURCE_VISIBLE_APPLY),'exact shared-state apply moved');
+ const read=raw.slice(raw.indexOf('async function Gh('),raw.indexOf('async function Bh('));
+ assert(read.includes('worldVersion:c')&&read.includes('visualReturnScope:b'),'formal GET proof changed');
+ const txn=raw.slice(raw.indexOf('async function j7(',2100000),raw.indexOf('var dc={async scheduled',2100000));
+ assert(txn.includes('let R=(f?.version||0)+1')&&txn.includes('INSERT INTO society_receipts'));
+ const returnAt=txn.lastIndexOf('return{...T,account:I,ledger:E');
+ assert(returnAt>0);
+ const result=txn.slice(returnAt);
+ assert(!result.includes('worldVersion:')&&!result.includes('visualReturnScope:'),
+  'POST now returns authority; redo the overlap audit before calling this blocked');
+ return {readHasWorldVersion:true,readHasVisualScope:true,postCASVersion:true,
+  postExposesWorldVersion:false,postExposesVisualScope:false};
+}
+function originalApplyForSyntheticRead(resultInput) {
+ const f=new Function('result','command','initial','performance',
+  'let world63OwnerPlay=true,officialFarm,visualReturnScope=initial,data,last;'+
+  'const observePersonalScope=scope=>{visualReturnScope=scope;};const syncMap=()=>{};\n'+
+  SOURCE_VISIBLE_APPLY+'\nreturn {data,scope:visualReturnScope};');
+ return f(resultInput.result,resultInput.command,resultInput.scope,{now:()=>resultInput.at});
+}
+const modelStart=Object.freeze({scope:'test-fixture-generation-a',generation:1,connectionEpoch:1});
+const modelB=Object.freeze({scope:'test-fixture-generation-b',generation:2,connectionEpoch:2});
+const modelReconnect=Object.freeze({...modelStart,connectionEpoch:2});
+const rev=v=>Number.isSafeInteger(v)&&v>0;
+function fenceReference() {
+ let local=modelStart,version=17,shown=0;
+ return {
+  current:()=>local,
+  change(next){local=next;version=17;shown=0;},
+  apply(result,issued,{posted=false}={}){
+   if(issued!==local)return false; // old role or reconnect cannot update this page
+   if(result.status===401){local=null;shown=null;return false;}
+   if(!local||result.visualReturnScope!==local.scope||result.generation!==local.generation||
+      !rev(result.worldVersion)||result.worldVersion<version||
+      (posted&&result.receipt!==true))return false;
+   version=result.worldVersion;shown=result.value;
+   return true;
+  },
+  value:()=>shown
+ };
+}
+export async function overlapNegativeControl(){
+ function serverResult(scope,{write=false,resultProof=true}={}){
+  return {status:200,value:write?1:0,receipt:write,generation:scope.generation,
+   ...resultProof?{worldVersion:write?18:17,visualReturnScope:scope.scope}:{}};
+ }
+ const time=createVirtualTime();const reference=fenceReference();
+ let shared={data:{value:0},scope:modelStart.scope},count=0,seenFirst=null,dropOldGet=false;
+ const attempt=(command,payload,at)=>originalApplyForSyntheticRead({result:payload,command,scope:shared.scope,at});
+ const origin=reference.current();
+ time.after(40,()=>{
+  count++; // same one local click/no network in the counterexample
+  time.after(140,()=>{
+   const post=serverResult(origin,{write:true,resultProof:false});
+   assert.equal(reference.apply(post,origin,{posted:true}),false,'real POST shape fails the proposed authority contract');
+   shared=attempt(true,post,time.now());assert.equal(shared.data.value,1);
+   assert.equal(reference.apply(serverResult(origin,{write:true}),origin,{posted:true}),true);
+  });
+ });
+ time.after(192,()=>{seenFirst=shared.data.value;});
+ time.after(1640,()=>{
+  const old=serverResult(origin);
+  shared=attempt(false,old,time.now()); // actual original apply, unchanged
+  dropOldGet=!reference.apply(old,origin);
+ });
+ await time.until(1752);
+ assert.equal(count,1);assert.equal(seenFirst,1);
+ assert.equal(shared.data.value,0,'removing busy with original apply should regress the visible state');
+ assert.equal(reference.value(),1,'reference fence must not let late version 17 replace 18');
+ assert(dropOldGet);
+
+ // Same actor after reconnect still gets a new client request lifecycle.
+ for(const switched of [modelB,modelReconnect]){
+  const control=fenceReference(),old=control.current();
+  control.change(switched);
+  assert.equal(control.apply(serverResult(old,{write:true}),old,{posted:true}),false);
+  assert.equal(control.apply(serverResult(old),old),false);
+  assert.equal(control.apply({status:401},old),false);
+  assert.equal(control.current(),switched);
+  assert.equal(control.apply(serverResult(switched,{write:true}),switched,{posted:true}),true);
+  assert.equal(control.apply({status:401},switched),false);
+  assert.equal(control.current(),null);
+  assert.equal(control.apply(serverResult(switched,{write:true}),switched,{posted:true}),false);
+ }
+ return {mode:'negative control using unchanged apply; hypothetical proof-providing case only',attempts:count,
+  noFenceConfirmedSeenAt:192,noFenceRegressesWhenOldReadReturnsAt:1640,noFenceLastValue:shared.data.value,
+  referenceProofFirstVisibleAt:192,referenceProofLastValue:reference.value(),realPostMissingProofRejected:true,
+  sameRoleStaleReadDropped:true,roleSwitchLateReplyDropped:true,reconnectLateReplyDropped:true,current401Revokes:true};
+}
+
 if (process.argv[1]?.endsWith('world63-r643-action-latency.mjs')) {
  const beforePath=process.argv[2],afterPath=process.argv[3];
  if(!beforePath){
@@ -333,7 +430,9 @@ if (process.argv[1]?.endsWith('world63-r643-action-latency.mjs')) {
   verifyTraceIsolation();
   const before=readFileSync(beforePath,'utf8');
   assert.equal(sha(before),PIN);
-  const original=anchorsOf(coreAssets(before));
+  const assets=coreAssets(before),original=anchorsOf(assets);
+  const coreProof=productionFenceEvidence(before,assets);
+  const overlap=await overlapNegativeControl();
   const beforeReplay=await replayWorld63Latency(original);
   let unchangedCandidate=null;
   if(afterPath){
@@ -342,6 +441,6 @@ if (process.argv[1]?.endsWith('world63-r643-action-latency.mjs')) {
    assert.deepEqual(await replayWorld63Latency(candidate),beforeReplay);
    unchangedCandidate=true;
   }
-  console.log(JSON.stringify({runner:'synthetic clocks, stub responses, no requests, not website timing',unchangedCandidate,results:beforeReplay},null,2));
+  console.log(JSON.stringify({runner:'synthetic clocks, stub responses, no requests, not website timing',unchangedCandidate,coreProof,overlap,results:beforeReplay},null,2));
  }
 }
