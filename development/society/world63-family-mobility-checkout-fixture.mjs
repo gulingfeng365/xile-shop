@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {coreX,coreY} from '../../site/city2d-grid.js';
 import {expand} from '../../site/city2d-roam.js';
 import {region,simulate} from '../../site/city2d-region.js';
+import {familyLookupSchema} from './world63-family-mobility-lookup.mjs';
 import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {localFamily,localFoot,testMembers as members} from './world63-family-mobility-fixture.mjs';
 import {createFamilyCheckout,familyCheckoutAuthority,familyCheckoutSchema} from './world63-family-mobility-checkout.mjs';
@@ -33,7 +34,7 @@ export function approved(q){
 export async function checkoutFixture(env){
  assert.equal(env.SOCIETY,'sandbox');
  const base=await localFamily(env);
- for(const sql of familyCheckoutSchema)env.db.exec(sql);
+ for(const sql of [...familyLookupSchema,...familyCheckoutSchema])env.db.exec(sql);
  let update=()=>{};
  const service=createFamilyCheckout({readBasis:async(db,q)=>{
   const record=approved(q);update(record);return record;

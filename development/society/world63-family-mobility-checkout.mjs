@@ -8,6 +8,7 @@ import {legalRegisteredPark} from './world63-vehicle-parking.mjs';
 import {actualIncomeReadAuthority,equivalenceScale,observedHouseholdIncome} from './world63-c38-income-distribution.mjs';
 import {planHouseholdMobility} from './world63-household-mobility.mjs';
 import {readFamily,privatePassenger,prepareFamilyTrade} from './world63-family-mobility.mjs';
+import {deliverySpace} from './world63-family-mobility-lookup.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 
 export const familyCheckoutAuthority=Symbol('verified household vehicle checkout');
@@ -69,6 +70,23 @@ function market(state,q,offer){
   listing,used:row};
 }
 
+// Select both places independently. A dealer's free delivery apron
+// does not prove a reserved residential or street bay is still free.
+function marketWindow(state,q,basis){
+ const spaces=[],titles=[];
+ if(!Array.isArray(basis?.offers)||basis.offers.length>32)return {};
+ for(const offer of basis.offers){
+  const lot=market(state,q,offer);
+  if(!lot)continue;
+  const {model,right}=offer;
+  const delivery=deliverySpace(q.world,q.city,model,lot.used);
+  if(!delivery||!Number.isSafeInteger(right?.pose?.x)||!Number.isSafeInteger(right.pose.y))continue;
+  spaces.push(delivery,{key:right.key,pose:right.pose,radius:delivery.radius});
+  if(lot.used)titles.push(lot.used);
+ }
+ return {spaces,titles,deliveryCity:q.city};
+}
+
 function parking(state,q,{model,right},used){
  if(right?.verified!==true||!ref(right.ref)||right.householdId!==q.householdId||
   !money(right.until)||right.until<=q.worldMs||!money(right.monthlyCost)||
@@ -82,7 +100,8 @@ function parking(state,q,{model,right},used){
  const pose=used?.vehicleParking.pose??{x:Math.round(bay.x),y:Math.round(bay.y),angle:bay.heading};
  if(legalRegisteredPark(q.world,car,pose)?.key!==bay.key)return null;
  const occupied=Object.values(state.people).map(p=>p.caravan).filter(Boolean);
- for(const c of occupied)if(c.city===q.city&&!c.vehicleParking)return null;
+ for(const c of occupied)if(c.city===q.city&&!c.vehicleParking||
+   used&&(c.vehicleInstanceId===used.vehicleInstanceId||c.plate===used.plate))return null;
  const stock=(state.districts[q.city].preowned??[]).filter(c=>c!==used);
  for(const item of [...occupied.map(c=>c.vehicleParking).filter(Boolean),...stock.map(c=>c.vehicleParking),...q.peers]){
   const p=item?.pose??item;
@@ -126,10 +145,10 @@ async function select(db,q,readBasis){
   m.lifeState==='active'&&m.age>=18);
  if(!member||family.members.some(m=>!money(m.age)))return hold('unverified-payer');
  const context={uid,city,epochId,epochAt,householdId,worldVersion,worldMs};
+ const evidence=readBasis(db,{...context,members:structuredClone(family.members)});
  const [account,snapshot,basis]=await Promise.all([
   read(db,'SELECT deposit,frozen FROM bank_accounts WHERE user_id=?',uid),
-  familyFleetSnapshot(db,[uid],[city*12+8]),
-  readBasis(db,{...context,members:structuredClone(family.members)})
+  familyFleetSnapshot(db,[uid],[city*12+8],async state=>marketWindow(state,q,await evidence)),evidence
  ]);
  if(account?.frozen!==0||!money(account.deposit))return hold('unavailable-payer-balance');
  const {state,version}=snapshot,payer=state.people[uid];
