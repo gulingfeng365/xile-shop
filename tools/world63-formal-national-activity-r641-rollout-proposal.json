@@ -256,7 +256,7 @@
       "base64SHA256": "7f0fbb8d115624b8746663eb32fa6100aabc60408745ba8c7a43b8eddce32f2e",
       "dependencyPR": 980,
       "dependencyMerge": "db71950dd724ee04eb4f580c749a33feabf8a627",
-      "boundSourceSHA256": "9b1a68f2fef63e726719345d3d696bdb124f1df2aa931358692ca9f7ff455cdd",
+      "boundSourceSHA256": "f56a742dfd8623508be2b71270eb003a27c2c47b1d378f6d19436f15b365cb66",
       "mainSHAUnchanged": "a3d0a51af682972ae39ff17c766b0c6a495185a6c9bba034934970a382044814",
       "clockAuxSHAUnchanged": "5eab3e264db43bcf1d137d8e37597b4cf77786007685611785e35b3b09d940f3",
       "historicalNativeProof": {
@@ -281,7 +281,11 @@
       "oldLiveNativeRegression": "PASS 3/3: native owner512/1, compact live1535/3, exact600K conservation",
       "sourceSQLiteRegressions": "PASS5/5 historical gate, old owner, post-head race, old cycle, bounded cycle",
       "builderRegressions": "PASS3/3",
-      "signedReceiptLink": "Signed current manual cap and compatible actual ordinary catchup receipt independently verified; original #970 receipt schema does not contain approvalId/signature, no cryptographic linkage claim."
+      "signedReceiptLink": "Signed current manual cap and compatible actual ordinary catchup receipt independently verified; original #970 receipt schema does not contain approvalId/signature, no cryptographic linkage claim.",
+      "boundLocalTestedSourceSHA256": "9b1a68f2fef63e726719345d3d696bdb124f1df2aa931358692ca9f7ff455cdd",
+      "boundCommittedGitBlob": "315cebccf86f013174b82968c651758942f4e718",
+      "exactCommittedRebuildMatchesPacked": true,
+      "terminalNewlineOnlyDifference": true
     }
   },
   "schema": {
