@@ -60,6 +60,8 @@ details p{margin-top:9px;max-width:85ch}
 .statline{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .statline strong{font-size:17px;font-weight:650}.statline em{font-style:normal;font-size:13px;color:var(--muted);min-width:64px;text-align:right;display:inline-block;margin-left:10px}
 .progress{display:grid;gap:13px;margin-top:16px}
+.coverage-ledger{display:grid;gap:6px;font-size:13px;color:var(--muted);padding:12px 0;margin:14px 0 8px;border-top:1px solid var(--line)}
+.coverage-ledger dd{color:var(--ink);font-weight:600}
 .progress dt{font-size:14px}
 .track{width:100%;height:7px;margin-top:6px;border-radius:3px;overflow:hidden}
 .under{margin-top:18px;font-size:13px;color:var(--muted);line-height:1.7}

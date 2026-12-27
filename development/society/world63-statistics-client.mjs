@@ -230,15 +230,18 @@ export function installStatistics(archive,createCounter) {
   function progress(c) {
     const stages=node('dl','progress');
     for(const [name,n,color] of [['身份已复核',c.reviewed,'#93aaba'],['模拟已准入',c.admitted,'#507393'],
-      ['已初始化',c.initialized,'#2b9390'],['有活动回执',c.active,'#00695f']]) {
+      ['初始化覆盖',c.initializationCovered,'#2b9390'],['模拟活动人数',c.active,'#00695f']]) {
       const v=fraction(n,c.target);
       const value=node('dd','',node('strong','',num(n)),node('em','',rate(v)));
       stages.append(div('',div('statline',node('dt','',name),value),track(v,color)));
     }
     const result=panel(head(title('本期模拟进度'),label('目标 '+people(c.target),'blue')),
       note('各阶段按本期目标计算，占比独立，人数有重叠。','fine intro'),stages,
-      note('已准入 '+num(c.admittedPartitions)+' / '+num(c.targetPartitions)+' 个分区。'+
-        (count(c.reserved)?'准入者中有 '+people(c.reserved)+' 由个人档案管理。':'')));
+      node('dl','coverage-ledger',
+        line('独立初始化',people(c.initialized)),
+        line('沿用个人档案',people(c.reserved)),
+        line('独立初始化时已成年',people(c.initializedAdults))),
+      note('已准入 '+num(c.admittedPartitions)+' / '+num(c.targetPartitions)+' 个分区。初始化覆盖人数包含独立初始化和沿用个人档案两类。','fine'));
     if(c.issues.length){
       const stages={review:'身份复核',admission:'模拟准入',initialization:'初始化',activity:'活动',scope:'范围',source:'来源'};
       const reasons={invalid:'存在未通过核验的回执',unavailable:'缺少可核验来源',revoked:'有回执已撤销'};
@@ -254,9 +257,13 @@ export function installStatistics(archive,createCounter) {
   function activity(r) {
     const c=r.cohort;
     const result=panel(head(title('日常活动分布'),label('模拟记录','blue')),
-      note('按各分区最新回执统计，计划中的工作与采购不计入实际事件。','fine'));
+      note('按各分区最新回执统计，计划中的工作与采购不计入实际事件。','fine'),
+      node('dl','coverage-ledger',
+        line('活动回执覆盖',people(c.activityCovered)),
+        line('其中已转入个人档案',people(c.activityExcluded)),
+        line('仍待有效回执',people(c.activityPending))));
     if(!c.activities || !c.active) {
-      result.append(note(c.active===0?'本期暂无有效活动回执。':'当前无法核验已保存的活动回执。','empty'));
+      result.append(note(c.active===0?(c.activityCovered>0?'有回执的人员已全部转入个人档案。':'本期暂无模拟活动人数。'):'当前无法核验已保存的活动回执。','empty'));
       return result;
     }
     const categories=[
@@ -276,7 +283,7 @@ export function installStatistics(archive,createCounter) {
       dot.append(svg('circle',{cx:5,cy:5,r:5,fill:color}));
       list.append(line(div('',dot,name),num(n)));
     }
-    const caption=node('figcaption','',node('strong','',num(c.active)),small('活动人数'));
+    const caption=node('figcaption','',node('strong','',num(c.active)),small('模拟活动人数'));
     const lag=r.asOf.worldMs-c.throughMinMs;
     result.append(div('donut',node('figure','ring',ring,caption),list),
       note('覆盖 '+num(c.activePartitions)+' 个分区。'+(lag>0?'最早一份回执距当前结算 '+duration(lag)+'。':'回执已同步至当前结算时点。')));
@@ -288,28 +295,31 @@ export function installStatistics(archive,createCounter) {
     const parent=r.trail.at(-1);
     if(!r.children.length)return null;
     const level={federal:'州',state:'城市',city:'区'}[parent.tier];
-    const actual=regionalView==='events';
+    const actual=regionalView==='events',coverage=regionalView==='coverage';
     const names=actual ? ['地区','查询范围','登记入住','当前在岗','通勤人数','出行人数'] :
-      ['地区','模型人口','本期目标','已准入','已初始化','有活动回执','活动占目标'];
+      coverage ? ['地区','独立初始化','沿用个人档案','初始化时成年','活动回执覆盖','后转个人档案','待有效回执'] :
+      ['地区','模型人口','本期目标','已准入','初始化覆盖','模拟活动人数','活动占目标'];
     const body=node('tbody');
     const header=node('tr','',...names.map(n=>node('th','',n)));
-    const table=node('table',actual?'observed':'',node('thead','',header),body);
-    table.setAttribute('aria-label',actual?'分地区事件统计':'分地区模拟统计');
+    const table=node('table',actual||coverage?'observed':'',node('thead','',header),body);
+    table.setAttribute('aria-label',actual?'分地区事件统计':coverage?'分地区回执核对':'分地区模拟统计');
     for(const c of r.children) {
       const b=button(c.name+'　›','linkbtn',()=>drill(c.territoryId),c.territoryId);
       const x=fraction(c.active,c.target);
       const progress=div('pair',track(x),rate(x));
       const e=r.byArea[c.territoryId];
       const values=actual ? [b,num(e.covered),num(e.housed),num(e.onDuty),num(e.commuted),num(e.travelled)] :
-        [b,num(c.modelPopulation),num(c.target),num(c.admitted),num(c.initialized),num(c.active),progress];
+        coverage ? [b,num(c.initialized),num(c.reserved),num(c.initializedAdults),num(c.activityCovered),num(c.activityExcluded),num(c.activityPending)] :
+        [b,num(c.modelPopulation),num(c.target),num(c.admitted),num(c.initializationCovered),num(c.active),progress];
       body.append(node('tr','',...values.map(v=>node('td','',v))));
     }
     const controls=div('seg');
     const box=panel(head(div('pair',title('分地区统计'),small(r.children.length+' 个'+level)),controls),
       note('按初始归属地统计，点击地区查看详情。'+(actual ?
-        (r.population==='index'?'全部编号':'本期准入')+' · 通勤与出行统计近 '+(r.period==='hour'?'1':'24')+' 个游戏小时。':'本期各阶段覆盖人数。'),'fine'),
+        (r.population==='index'?'全部编号':'本期准入')+' · 通勤与出行统计近 '+(r.period==='hour'?'1':'24')+' 个游戏小时。':
+          coverage?'独立初始化人数等于活动回执覆盖人数加待回执人数。已转入个人档案者计入回执覆盖，从模拟活动人数中扣除。':'本期各阶段覆盖人数。'),'fine'),
       div('tablewrap',table));
-    for(const [key,name] of [['events','已核实事件'],['simulation','模拟进度']]){
+    for(const [key,name] of [['events','已核实事件'],['simulation','模拟进度'],['coverage','核对回执']]){
       const b=button(name,'',()=>{
         if(key===regionalView)return;
         regionalView=key;
@@ -369,6 +379,14 @@ export function installStatistics(archive,createCounter) {
         financial('家庭等价月收入中位数',inc,[['覆盖人数',inc.people],['家庭数',inc.households]],'初始模型')));
   }
 
+  function balanced(c) {
+    const parts=(n,a,b)=>n===null || count(a)&&count(b)&&a+b===n;
+    return parts(c.initializationCovered,c.initialized,c.reserved) &&
+      (c.initializedAdults===null || count(c.initializedAdults)&&count(c.initialized)&&c.initializedAdults<=c.initialized) &&
+      parts(c.activityCovered,c.active,c.activityExcluded) &&
+      (c.activityPending===null || count(c.activityPending)&&count(c.activityCovered)&&
+        c.activityPending+c.activityCovered===c.initialized);
+  }
   function validate(r,q) {
     if(!r?.ok || r.schema!=='world63-statistics-v1' || r.readOnly!==true || r.section!==q.section ||
        !count(r.asOf?.worldMs) || !count(r.asOf.version))return false;
@@ -377,9 +395,9 @@ export function installStatistics(archive,createCounter) {
     if(q.area!==r.area || q.area!==r.trail?.at(-1)?.id || q.population!==r.population || q.period!==r.period)return false;
     const c=r.cohort,e=r.events;
     const within=(n,d)=>n===null||count(n)&&count(d)&&n<=d;
-    return c.territoryId===q.area && e.period===q.period && count(c.modelPopulation) && count(c.target) &&
-      within(c.target,c.modelPopulation) && within(c.admitted,c.reviewed) && within(c.initialized,c.admitted) &&
-      within(c.active,c.initialized) && (e.covered===null || e.covered===(q.population==='scheduled'?c.admitted:c.modelPopulation)) &&
+    return balanced(c) && r.children.every(balanced) && c.territoryId===q.area && e.period===q.period && count(c.modelPopulation) && count(c.target) &&
+      within(c.target,c.modelPopulation) && within(c.admitted,c.reviewed) && within(c.initializationCovered,c.admitted) &&
+      within(c.activityCovered,c.initialized) && (e.covered===null || e.covered===(q.population==='scheduled'?c.admitted:c.modelPopulation)) &&
       within(e.housed,e.materialized) && within(e.onDuty,e.checkedIn) && within(e.checkedIn,e.appointed) &&
       within(e.travelled,e.covered) && within(e.commuted,e.travelled) && within(e.moving,e.travelled) &&
       (!c.activities || Object.values(c.activities).reduce((a,b)=>a+b,0)===c.active);

@@ -62,12 +62,22 @@ async function countPart(db,head,ranges,period,branch,signal) {
   const tables=await readStatisticsSchema(db);
   const rows=[],byBranch=new Map();
   let reads=0;
-  async function count(windows,size){
-    if(signal?.aborted || ++reads>maxReads)return 'too-dense';
-    const groups=await readStatisticsEventGroups(db,{...head,windows},period,{exact:true,tables});
+  async function count(windows,size,exact=true){
+    if(signal?.aborted || exact && ++reads>maxReads)return 'too-dense';
+    const groups=await readStatisticsEventGroups(db,{...head,windows},period,{exact,tables});
     if(!groups)return 'source-unavailable';
     const list=[...groups.values()];
     if(list.some(x=>x.limited?.some(l=>l!=='shifts'))){
+      // Only dense pages pay for explicit ordinal probes. A sparse 25M
+      // index should visit its populated ranges, never generate 25M keys.
+      if(!exact){
+        for(let start=0;start<size;start+=eventReadLimit){
+          const n=Math.min(eventReadLimit,size-start);
+          const issue=await count(slice(windows,start,n),n);
+          if(issue)return issue;
+        }
+        return;
+      }
       if(size<2)return 'too-dense';
       const left=Math.floor(size/2);
       return await count(slice(windows,0,left),left) ||
@@ -84,11 +94,8 @@ async function countPart(db,head,ranges,period,branch,signal) {
     }
   }
   const width=lengthOf(ranges);
-  for(let start=0;start<width;start+=eventReadLimit) {
-    const n=Math.min(eventReadLimit,width-start);
-    const issue=await count(slice(ranges,start,n),n);
-    if(issue)return failure(issue);
-  }
+  const issue=await count(ranges,width,false);
+  if(issue)return failure(issue);
   const events=sumStatisticsEvents(rows,period);
   if(events.covered!==width)return failure('source-unavailable');
   const byArea={};

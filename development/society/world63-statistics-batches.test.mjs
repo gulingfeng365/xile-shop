@@ -84,6 +84,40 @@ test('correctly placed terminal IDs, several steps and unmaterialized walkers ma
   assert.deepEqual([last.body.part.events.moving,last.body.part.events.travelled],[1,1]);
 });
 
+test('all 191 live parts cover 25M IDs once, including both ends of every page and all district rollups',async t=>{
+  const {walk,scope,sqlite,clock,db,read,queries}=await setup(t,{reserved:[],sample:false});
+  const q={...base,population:'index',period:'day'};
+  for(let i=0;i<maxBatches;i++){
+    await walk(i*batchSize+1,[['walk',scope.worldMs-1000],['walk',scope.worldMs]]);
+    await walk(Math.min((i+1)*batchSize,25000000),[['walk',scope.worldMs-3600000],['hold',scope.worldMs]]);
+  }
+  sqlite.exec('PRAGMA query_only=ON');
+  queries.length=0;
+  const accept=createStatisticsCounter(q);
+  const start=performance.now();
+  let tag,report;
+  for(let n=1;n<=maxBatches;n++){
+    const item=await read(n,q,tag);
+    assert.ok(item.ok,item.code);
+    assert.equal(item.body.total,191);
+    assert.equal(item.body.part.events.travelled,2);
+    assert.equal(item.body.part.events.moving,1);
+    tag=item.tag;
+    report=accept(item.body,tag);
+    if(n<maxBatches)assert.equal(report,null);
+  }
+  const duration=performance.now()-start;
+  assert.equal(report.events.travelled,382);
+  assert.equal(report.events.covered,25000000);
+  assert.equal(report.batches,191);
+  assert.ok(queries.every(sql=>!sql.includes('points(lo,hi,area)')));
+  assert.ok(queries.every(sql=>/^\s*(SELECT|WITH)\b/.test(sql)));
+  const normal=await readStatisticsReport(db,q,{clock});
+  assert.deepEqual(report,{...normal,batches:maxBatches});
+  t.diagnostic(JSON.stringify({synthetic:true,people:report.events.covered,parts:maxBatches,
+    walkers:report.events.travelled,ms:Math.round(duration)}));
+});
+
 test('no mix across appends or revocations made at the same world version and tick',async t=>{
   const {read,scope,walk,sqlite,db}=await setup(t);
   const q={...base,population:'index'};
