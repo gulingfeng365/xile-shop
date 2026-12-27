@@ -133,6 +133,12 @@ export function appendFormalPhysicalWorksites(host,{city,cityName,endpoint,activ
  details.addEventListener('toggle',()=>{if(details.open)void load();else clear()});new MutationObserver(records=>{if(records.some(r=>r.oldValue!==null))clear()}).observe(details,{attributes:true,attributeOldValue:true,attributeFilter:['open']});btn.addEventListener('click',()=>void load());select.addEventListener('change',render);return {node:details,clear:()=>{clear();details.open=false}}
 }
 
+// A transfer can leave the viewer, city and firm index unchanged. Drop the
+// private panel's cache key as soon as the current snapshot stops claiming
+// ownership. The read endpoint still verifies the owner on each request.
+export function workforceOwnerFirmKey(city,index,firm){
+ return Number.isSafeInteger(index)&&index>=0&&firm?.mine===true&&firm.city===city?String(index):null;
+}
 export function appendFormalWorkforceCapacity(host,{city,cityName,endpoint,active,industries,firmKey=null,state={},fetcher=globalThis.fetch.bind(globalThis)}){
  const cacheKey=city+'|'+(firmKey??'');if(state.node&&state.key===cacheKey){if(state.node.parentNode!==host)host.append(state.node);return state.node;}state.clear?.();state.node?.remove?.();
  const doc=host.ownerDocument||document,make=(p,tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;p.append(n);return n},fmt=x=>Number.isSafeInteger(x)&&x>=0?x.toLocaleString('zh-CN'):'尚无权威记录';
@@ -552,7 +558,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(group.open)open();
   if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalEconomicPressure(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries});
   if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalInitialIncome(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity});
-  if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalWorkforceCapacity(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries,firmKey:recruitment&&Number.isInteger(firm)?String(firm):null,state:workforceCapacityReadState});
+  if((world63OwnerPlay||world63ReadOnly)&&!sessionRejected)appendFormalWorkforceCapacity(host,{city:selectedCity,cityName:towns[selectedCity],endpoint,active:()=>dialog.open&&!sessionRejected&&city===selectedCity,industries,firmKey:workforceOwnerFirmKey(selectedCity,firm,currentFirm),state:workforceCapacityReadState});
  }
  const associationPage={index:0};
  let studentId='self',reading,endTimer,fleetGroup=0,offer;
