@@ -60,7 +60,7 @@ export function installStatistics(archive,createCounter) {
     return s;
   }
 
-  let current=null, pending=null, atSettlement=false;
+  let current=null, pending=null, atSettlement=false, reference=null;
   function route() {
     const p=new URLSearchParams(location.hash.slice(1));
     if(p.get('section')==='economy' && tabs.length>1)return {section:'economy'};
@@ -121,6 +121,46 @@ export function installStatistics(archive,createCounter) {
     byId('heading').textContent=name;
   }
 
+  function redraw(r,key) {
+    const x=content.querySelector('.tablewrap')?.scrollLeft;
+    population(r);
+    if(x)content.querySelector('.tablewrap')?.scrollTo(x,0);
+    byId('events').querySelector('[data-focus='+key+']')?.focus({preventScroll:true});
+  }
+
+  // Keep just one explicit baseline of six aggregate counts, never a
+  // history of personal data. Clear it across scopes, resets and logouts.
+  const measures=['housed','onDuty','commuted','travelled','commuting','moving'];
+  function comparable(r) {
+    const b=reference,t=r.asOf;
+    return !!b && r.section==='population' && b.area===r.area && b.population===r.population &&
+      b.period===r.period && b.covered===r.events.covered && t.version>=b.asOf.version &&
+      t.worldMs>=b.asOf.worldMs && t.worldMs-t.elapsedMs===b.asOf.worldMs-b.asOf.elapsedMs;
+  }
+  function differences(r) {
+    if(!comparable(r))return null;
+    const sameWindow=r.asOf.worldMs-r.fromWorldMs===reference.asOf.worldMs-reference.fromWorldMs;
+    const changes={};
+    for(const key of measures){
+      const x=r.events[key],y=reference.events[key];
+      const valid=sameWindow || (key!=='commuted' && key!=='travelled');
+      changes[key]=valid && count(x) && count(y)?x-y:null;
+    }
+    return changes;
+  }
+  function compareButton(r) {
+    if(archive || !count(r.events.covered) || r.events.covered===0)return null;
+    const buttonEl=button(reference?'清除对照':'设为对照','linkbtn compare',()=>{
+      if(pending || current!==r)return;
+      const {area,population:group,period,fromWorldMs,asOf,events}=r;
+      reference=reference?null:{area,population:group,period,fromWorldMs,asOf,covered:events.covered,
+        events:Object.fromEntries(measures.map(k=>[k,events[k]]))};
+      redraw(r,'compare');
+    },'compare');
+    buttonEl.title=reference?'移除当前页面的对照数据':'在当前页面保留本次人数，刷新统计后查看增减';
+    return buttonEl;
+  }
+
   function eventPanel(r) {
     const e=r.events, unit=r.period==='hour'?'近 1 小时':'近 24 小时';
     const scope=segment('population',r.population,[['scheduled','本期准入'],['index','全部编号']],'统计人群');
@@ -137,31 +177,42 @@ export function installStatistics(archive,createCounter) {
         }
         if(instant===atSettlement)return;
         atSettlement=instant;
-        const x=content.querySelector('.tablewrap')?.scrollLeft;
-        population(r);
-        if(x)content.querySelector('.tablewrap')?.scrollTo(x,0);
-        byId('events').querySelector('[data-focus=period-'+key+']')?.focus({preventScroll:true});
+        redraw(r,'period-'+key);
       });
     const size=div('fine','查询范围 ',node('b','',num(e.covered)),count(e.covered)?' 人':'');
     const metrics=node('dl','metrics');
-    function metric(key,name,value,caption) {
+    const changes=differences(r);
+    function metric(key,name,field,caption) {
+      const value=e[field],delta=changes?.[field];
+      const comparison=!changes?null:node('span','change',delta===null?'无法比较':
+        delta===0?'与对照持平':'比对照 '+(delta>0?'+':'−')+num(Math.abs(delta))+' 人');
       metrics.append(div('metric '+key,
         node('dt','',node('span','symbol',icon(key)),name),
         node('dd','',node('strong','big',num(value)),small(count(value)?'人':'待核验')),
-        small(caption)));
+        small(caption),comparison));
     }
-    metric('home','登记入住',e.housed,'居住记录与家庭分房匹配');
-    metric('work','当前在岗',e.onDuty,'已到岗且在有效班次内');
-    metric('commute','通勤人数',atSettlement?e.commuting:e.commuted,(atSettlement?'结算时点':unit)+' · 步行上班');
-    metric('walk','出行人数',atSettlement?e.moving:e.travelled,(atSettlement?'结算时点':unit)+' · 实际步行');
+    metric('home','登记入住','housed','居住与分房记录匹配');
+    metric('work','当前在岗','onDuty','已到岗且在有效班次内');
+    metric('commute','通勤人数',atSettlement?'commuting':'commuted',(atSettlement?'结算时点':unit)+' · 步行上班');
+    metric('walk','出行人数',atSettlement?'moving':'travelled',(atSettlement?'结算时点':unit)+' · 实际步行');
     const d=node('details','',node('summary','','查看事件依据与覆盖范围'),
       note('每项按 NPC 去重。通勤已计入出行，各项人数可以重叠。0 表示未查到合格记录，横线表示证据不足或数据源尚未接入。地区按初始归属划分。',''),
       note('已核实个人档案 '+people(e.materialized)+'，其中有当前居住记录 '+people(e.recordedHomes)+'。登记入住要求本人、家庭、房间与床位凭证相符，未核实本人是否进入住宅。',''),
       note('有任职记录 '+people(e.appointed)+'，持有效到岗记录 '+people(e.checkedIn)+'。当前在岗还须匹配工作地点与班次，已离岗或下班的人员不计。',''),
       note('通勤目前只覆盖能与面包店上班行程、工资预留核对的步行。出行只计正式步行回执。原地停留、初始定位、预计路线和车辆行程不计。',''),
       note('结算时点最后一条记录为步行的有 '+people(e.moving)+'，其中有通勤凭证 '+people(e.commuting)+'。时间窗以结算时点为终点。',''));
-    const limits=note((atSettlement?'仅计结算时刻最后一条回执为步行的人。':'出行只计时间窗口内有步行回执的人。')+
-      '通勤限于可核实的面包店上班行程。','fine coverage');
+    const limits=div('panelhead coverage',note((atSettlement?'仅计结算时刻最后一条回执为步行的人。':'出行只计时间窗口内有步行回执的人。')+
+      '通勤限于可核实的面包店上班行程。','fine'),compareButton(r));
+    if(changes){
+      const b=reference.asOf,elapsed=r.asOf.worldMs-b.worldMs;
+      const when=b.local || '建档后 '+duration(b.elapsedMs);
+      const differentSpan=!atSettlement && r.asOf.worldMs-r.fromWorldMs!==b.worldMs-reference.fromWorldMs;
+      const status=note('对照时间 '+when+' · 版本 '+num(b.version)+' · '+
+        (elapsed?'相隔 '+duration(elapsed):'同一结算时点')+'。对照仅保留在本页。'+
+        (differentSpan?'两次实际覆盖的时长不同，通勤与出行人数暂不比较。':''),'fine comparison');
+      status.setAttribute('role','status');
+      limits.append(status);
+    }
     const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,limits,d);
     result.id='events';
     if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从登记入住和在岗统计中排除。'));
@@ -213,6 +264,7 @@ export function installStatistics(archive,createCounter) {
         if(result){
           if(!validate(result,q))throw Error('invalid');
           auto.checked=false;
+          if(!comparable(result))reference=null;
           current=result;
           showTime(result.asOf);
           population(result);
@@ -225,9 +277,11 @@ export function installStatistics(archive,createCounter) {
     }catch(error){
       if(pending!==controller)return;
       if(['401','403'].includes(error.message)){
-        current=null;
+        current=reference=null;
         content.replaceChildren();
         stamp.replaceChildren();
+        byId('trail').replaceChildren();
+        byId('heading').textContent='全国统计局';
         notice.textContent='站长会话已失效，请返回官网重新登录。';
         return;
       }
@@ -463,6 +517,7 @@ export function installStatistics(archive,createCounter) {
       if(!validate(r,q))throw new Error('invalid');
       const focus=document.activeElement?.dataset.focus;
       const x=content.querySelector('.tablewrap')?.scrollLeft;
+      if(!comparable(r))reference=null;
       breadcrumbs(r);
       showTime(r.asOf);
       if(q.section==='population')population(r);else economy(r);
@@ -480,7 +535,7 @@ export function installStatistics(archive,createCounter) {
       download.disabled=false;
     } catch(error) {
       if(pending!==controller)return;
-      current=null;
+      current=reference=null;
       content.replaceChildren();
       stamp.replaceChildren();
       byId('trail').replaceChildren();
@@ -501,6 +556,7 @@ export function installStatistics(archive,createCounter) {
     if(!current || pending)return;
     const exported={...current};
     if(current.section==='population')exported.displayPeriod=atSettlement?'settlement':current.period;
+    if(comparable(current))exported.comparison={reference,changes:differences(current)};
     if(archive?.synthetic)exported.synthetic=true;
     const url=URL.createObjectURL(new Blob([JSON.stringify(exported,null,2)],{type:'application/json'}));
     const a=document.createElement('a');

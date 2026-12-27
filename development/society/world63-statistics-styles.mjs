@@ -49,6 +49,8 @@ nav button[aria-current]::after{content:"";position:absolute;inset:auto 0 0;heig
 .metric small{display:block}.symbol{width:34px;height:34px;border-radius:9px;justify-content:center;background:var(--tint);color:var(--teal)}
 .work .symbol{color:#365ba6;background:#e9f0fb}.commute .symbol{background:#fcf1dd;color:#9c6017}.walk .symbol{background:#f1ebfc;color:#765aaa}
 .coverage{padding:11px 0 2px;border-top:1px solid var(--line)}.coverage+details{border-top:0;padding-top:2px}
+.coverage .compare{font-size:13px}.coverage .comparison{flex:1 0 100%;color:var(--teal);background:var(--tint);padding:9px 12px;border-radius:7px}
+.change{display:block;font-size:13px;font-weight:600;color:var(--teal);margin-top:5px;overflow-wrap:anywhere}
 details{border-top:1px solid var(--line);padding-top:13px;font-size:13px;color:var(--muted)}
 summary{cursor:pointer;font-weight:550;line-height:1.9;color:var(--teal)}
 .count-box{margin-top:12px}.count-run{min-height:38px;border:1px solid #aad2c5;color:var(--teal);border-radius:8px;background:var(--tint);font-weight:600;padding:0 14px}
