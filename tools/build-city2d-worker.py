@@ -36,7 +36,21 @@ if args.national_route_candidate and not integrated:
 
 site = Path(__file__).resolve().parents[1] / 'site'
 assets = {}
-for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-rail-time.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
+# Dependencies of the repository's current walking map. Keep this list
+# explicit: neither directory scans nor private pilot clients belong in
+# the ordinary static and shared entry builds.
+shared_modules = () if namespaced else (
+    'city2d-rural-parcel-mount.js', 'city2d-rural-district-shard-loader.js',
+    'city2d-rural-terrain-gate.js', 'city2d-rural-shard-index.js',
+    'city2d-rural-interior.js', 'city2d-rural-family-interior.js',
+    'city2d-rural-feeder-mount.js', 'city2d-rural-feeder.js', 'city2d-rural-feeder-manifest.js',
+    'city2d-rural-housing-mount.js', 'city2d-rural-housing.js', 'city2d-rural-housing-manifest.js',
+    'city2d-rural-existing.js', 'city2d-rural-existing-manifest.js',
+    'city2d-formal-encounter.js', 'city2d-urban-apartment-panel.js',
+    'city2d-urban-independent-interiors.js', 'city2d-urban-apartment-catalogue.js',
+    'city2d-urban-family-interiors.js',
+)
+for name in (*shared_modules, 'open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-rail-time.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
              'city2d-formal-population-panel.js','city2d-public-service-panel.js','city2d-occupation-catalog.js','city2d-farm-panel.js', 'city2d-municipal-panel.js','city2d-farm-crops.js',
              'city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','city2d-occupation-retail-pilot.js',
              'city2d-home-interior.js','city2d-build-model.js','city2d-build-access.js','city2d-build-art.js','city2d-build-draft.js','city2d-build-editor.js','city2d-build.css',
@@ -52,11 +66,16 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
                      r'\1?v=r78', content)
     if namespaced and name == 'city2d.html':
         continue
+    if args.national_route_candidate and name == 'city2d.html':
+        if content.count('<html lang=') != 1:
+            raise ValueError('Shared national walking map shell changed')
+        content = content.replace('<html lang=', '<html data-nation="63" lang=', 1)
     if (args.national_route_candidate or namespaced) and name == 'open-world.html':
         if content.count('<html data-module="open-world" ') != 1:
             raise ValueError('national route shell markup changed')
-        content = content.replace('<html data-module="open-world" ',
-                                  '<html data-module="open-world" data-nation="63" ', 1)
+        if not args.national_route_candidate or '<html data-module="open-world" data-nation="63" ' not in content:
+            content = content.replace('<html data-module="open-world" ',
+                                      '<html data-module="open-world" data-nation="63" ', 1)
     if name in ('city2d.html','open-world.html') and not integrated and not namespaced:
         content = content.replace('<body>', '<body data-static-map>')
     if namespaced:
