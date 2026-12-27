@@ -21,7 +21,13 @@ test('actual map entry guard requires both explicit build marker and a single pu
  assert.equal(gate(true,'?isolatedPilot=1'),true);
  assert.match(source,/const privatePilotOptIn=world63OwnerPlay&&privatePilotRequested\(document.body.hasAttribute\('data-world63-private-motion-pilot'\),location.search\);/);
  const prepare=source.slice(source.indexOf('function preparePrivateMotion(){'),source.indexOf('const world63FixturePlay'));
- assert.ok(prepare.indexOf('if(!privatePilotOptIn)return;')<prepare.indexOf("import('./city2d-private-motion-ui.js')"))
+ const gateAt=prepare.indexOf('if(!privatePilotOptIn)return;');
+ assert.ok(gateAt>=0);
+ for(const name of ['private-motion','isolated-lake','isolated-login']){
+  const imports=[...prepare.matchAll(/import\('\.\/city2d-([a-z-]+)-ui\.js(?:\?v=[\w.-]+)?'\)/g)].filter(m=>m[1]===name);
+  assert.equal(imports.length,1,name);
+  assert.ok(imports[0].index>gateAt,name+' imported before pilot opt-in');
+ }
 });
 test('ordinary context does not install login UI or make requests with the optional switch off',()=>{
  const {host}=shell();let calls=0;

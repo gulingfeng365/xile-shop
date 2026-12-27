@@ -45,7 +45,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
              'city2d-apricot-previous.js','city2d-apricot-transfer.js','city2d-crosstown.js','city2d-drive-practice.js',
              'city2d-housing-return.js','city2d-registered-owner.js','city2d-residential-units.js','city2d-road-view.js',
              'city2d-steering.js','city2d-through-service.js','city2d-vehicle-owner.js','city2d-apricot-timing.js',
-             'city2d-formal-encounter.js','city2d-urban-apartment-panel.js','city2d-urban-apartment-catalogue.js',
+             'city2d-formal-encounter.js','city2d-urban-apartment-panel.js','city2d-area-prices.js',
              'city2d-credit-market.js','city2d-career-development.js','city2d-labor-relations.js','city2d-community-activities.js',
              'city2d-urban-independent-interiors.js','city2d-urban-family-interiors.js',
              'city2d-rural-district-shard-loader.js','city2d-rural-existing.js','city2d-rural-existing-manifest.js',
@@ -65,12 +65,7 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
                      r'\1?v=r78', content)
     if namespaced and name == 'city2d.html':
         continue
-    if (args.national_route_candidate or namespaced) and name == 'open-world.html':
-        if content.count('<html data-module="open-world" ') != 1:
-            raise ValueError('national route shell markup changed')
-        content = content.replace('<html data-module="open-world" ',
-                                  '<html data-module="open-world" data-nation="63" ', 1)
-    if name in ('city2d.html','open-world.html') and not integrated and not namespaced:
+    if name == 'city2d.html' and not integrated:
         content = content.replace('<body>', '<body data-static-map>')
     # The tracked national shell already contains the owner HUD, loading screen
     # and namespaced asset URLs. Select the build mode once, never inject a
@@ -78,21 +73,30 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
     if name == 'open-world.html':
         owner = '<body data-world63-owner-play data-world63-map-loading>'
         content = content.replace(' data-world63-private-motion-pilot>', '>', 1)
-        for marker in (owner, 'id="world63Loading"', 'id="world63PhoneLink"',
-                       'id="world63NpcLink"', '<button id="npcOpen" hidden '):
+        for marker in ('<html data-module="open-world" data-nation="63" ', ' data-nation=',
+                       owner, 'id="world63Loading"', 'id="world63PhoneLink"',
+                       'id="world63NpcLink"', 'id="world63HomeLink"', '<button id="npcOpen" hidden '):
             if content.count(marker) != 1:
                 raise ValueError(f'National map shell changed: {marker}')
-        # The source document already selects the national grid. Retain
-        # exactly one marker only for builds that request that grid.
-        marker = ' data-nation="63"'
-        if content.count(marker) > int(namespaced or args.national_route_candidate):
-            content = content.replace(marker, '', 1)
+        if not (namespaced or args.national_route_candidate):
+            content = content.replace(' data-nation="63"', '', 1)
+        if 'id="far"' in content or 'id="mobility"' in content:
+            raise ValueError('Owner map has duplicate navigation controls')
         if not args.world63_owner_rollout:
             body = '<body>' if integrated or namespaced else '<body data-static-map>'
             content = content.replace(owner, body, 1).replace('63 城 · 正式世界', '喜乐.shop', 1)
             content = re.sub(r'<section id="world63Loading".*?</section>', '', content, count=1)
             content = content.replace(' aria-busy="true"', '', 1)
             content = re.sub(r'<a [^>]*id="world63(?:Npc|Phone|Home)Link".*?</a>', '', content)
+            # The standalone maps still wire these actions separately. The
+            # owner shell exposes both through its single destination finder.
+            for anchor, control in (
+                ('<div id="routes">', '<select id="far" aria-label="跨区步行"></select>'),
+                ('<button id="trip">远行</button>', '<button id="mobility">交通</button>'),
+            ):
+                if content.count(anchor) != 1:
+                    raise ValueError(f'Standalone map navigation changed: {anchor}')
+                content = content.replace(anchor, anchor + control, 1)
     content = content.replace('/world63-assets/city2d', '/city2d')
     if namespaced:
         content = re.sub(r'''(["'])/(city2d(?:-[a-z]+)*\.(?:html|css|js|mjs))\?v=r78(?=["'])''',
@@ -146,10 +150,18 @@ if args.world63_owner_rollout:
     # These public geometry chunks are fetched by the existing district loader.
     # Their exact bytes are covered by the published index.
     index = (site / 'city2d-rural-shard-index.js').read_text().strip()
-    for row in json.loads(index.removeprefix('export const ruralDistrictShards=').removesuffix(';')):
-        name = row['asset'].removeprefix('/world63-assets/')
-        if not re.fullmatch(r'rural-parcel-shard-YD-[A-Z0-9-]+\.js', name):
-            raise ValueError('Invalid rural shard name')
+    prefix = 'export const ruralDistrictShards='
+    if not index.startswith(prefix) or not index.endswith(';'):
+        raise ValueError('Invalid rural shard index format')
+    rows = json.loads(index[len(prefix):-1])
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('Empty or invalid rural shard index')
+    for row in rows:
+        district = row['district']
+        name = f'rural-parcel-shard-{district}.js'
+        if (not re.fullmatch(r'YD-(?:[A-Z0-9]+-){2,4}[A-Z0-9]+', district)
+                or row['asset'] != '/world63-assets/' + name or '/' + name in assets):
+            raise ValueError(f'Invalid or duplicate rural shard: {district}')
         raw = (site / name).read_bytes()
         if len(raw) != row['bytes'] or hashlib.sha256(raw).hexdigest() != row['sha256']:
             raise ValueError(f'Rural shard index mismatch: {name}')

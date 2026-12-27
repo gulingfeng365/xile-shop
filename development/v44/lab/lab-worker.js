@@ -3,6 +3,7 @@ const xileLabAssets = new Set([
  'civic.html','civic.css','civic.js',
  'work.html','work.css','work.js',
  'occupations.html','occupations.css','occupations.js','occupation-engine.js','occupation-catalog.js',
+ 'national-life.html',
  'population-lab.html','population-lab.css','population-lab.js','population-lab.json',
  'market.html','market.js',
  'city-scene.html','city2d.css','city2d.js','city2d-art.js','city2d-world.js','city2d-fixture.js'
