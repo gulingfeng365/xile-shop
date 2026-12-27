@@ -9,6 +9,25 @@ const headers={'Cache-Control':'private, no-store',Vary:'Cookie, X-Xile-Housing-
 const json=(value,status=200)=>Response.json(value,{status,headers});
 const unavailable=()=>json({ok:false,error:'家庭经济暂不可核实'},409);
 const forbidden=()=>json({ok:false,error:'请登录正式角色'},404);
+// An existing authenticated account can change character while a native
+// read or geometry hash is in flight. Keep the exact read life only in
+// server memory; never put it in the JSON or bind it to any public ID.
+const householdReadLives=new WeakMap();
+const householdCurrentLifeSQL=`WITH head AS(SELECT version FROM society_world WHERE singleton=1 AND version>0 AND json_valid(body) AND json_extract(body,'$.format')=2)
+ SELECT json_extract(e.body,'$.cid') cid,json_extract(e.body,'$.generation') generation,json_extract(e.body,'$.deceased') deceased,json_extract(e.body,'$.lifeStatus') lifeStatus,json_extract(e.body,'$.incident.stage') incidentStage
+ FROM society_entities e,head WHERE e.kind='people' AND e.entity_id=?1 AND e.revision<=head.version AND json_valid(e.body)`;
+function bindHouseholdReadLife(data,actor,cid,generation){
+ if(!data||!id(actor)||!id(cid)||!safe(generation)||generation<1)return null;
+ householdReadLives.set(data,Object.freeze({actor,cid,generation}));
+ return data;
+}
+async function sameCurrentHouseholdReadLife(db,actor,data){
+ const p=householdReadLives.get(data);
+ if(!p||p.actor!==actor)return false;
+ const row=await db.prepare(householdCurrentLifeSQL).bind(actor).first();
+ return !!row&&row.cid===p.cid&&row.generation===p.generation&&row.deceased!==1&&row.deceased!==true&&row.lifeStatus!=='deceased'&&row.incidentStage!=='dead';
+}
+
 
 // One snapshot; query only the session actor's own row and receipts. Old
 // account receipts have no authoritative life ID, so history is account-scoped.
@@ -94,7 +113,8 @@ export function formalHouseholdProjection(row){
 }
 export async function readFormalHouseholdEconomy(db,actor){
  if(!db?.prepare||!id(actor))return null;
- try{return formalHouseholdProjection(await db.prepare(formalHouseholdSQL).bind(actor).first())}catch{return null}
+ try{const row=await db.prepare(formalHouseholdSQL).bind(actor).first(),view=formalHouseholdProjection(row);if(!view)return null;
+  const life=JSON.parse(row.self);return bindHouseholdReadLife(view,actor,life.cid,life.generation)}catch{return null}
 }
 function render(root,data){
  const d=root.ownerDocument;const add=(tag,text)=>{const e=d.createElement(tag);e.textContent=String(text);root.append(e);return e};
@@ -216,7 +236,7 @@ export async function readFormalHousingSupply(db,actor,city){
   // optional registry is missing, keep the previously working market view.
   if(typeof db.batch==='function')try{const pair=await db.batch([statement,db.prepare(urbanRentalSnapshotSQL)]);row=pair?.[0]?.results?.[0]??null;supplement=pair?.[1]?.results?.[0]??null;}catch{}
   if(!row)row=await statement.first();
-  const view=housingSupplyProjection(row,city);if(!view)return null;
+  const view=bindHouseholdReadLife(housingSupplyProjection(row,city),actor,row?.cid,row?.generation);if(!view)return null;
   const same=supplement&&supplement.version===row.version&&supplement.tick===row.tick;
   const match=same?await geometryInputMatches(supplement):null;
   view.physical.census=censusProjection(city,match);
@@ -310,7 +330,7 @@ export async function fetchFormalHouseholdEconomy(request,env,authorize){
    'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}})}
  if(request.headers.get('X-Xile-Map-Mode')!=='national-63')return forbidden();
  const data=housing?await readFormalHousingSupply(env.XILE_DB,actor,housingCity):await readFormalHouseholdEconomy(env.XILE_DB,actor);
- try{if(await authorize(request,env)!==actor)return forbidden()}catch{return forbidden()}
+ try{if(await authorize(request,env)!==actor||data&&!await sameCurrentHouseholdReadLife(env.XILE_DB,actor,data))return forbidden()}catch{return forbidden()}
  return data?json(data):housing?json({ok:false,error:"正式住房供给暂不可核实"},409):unavailable();
 }
 
