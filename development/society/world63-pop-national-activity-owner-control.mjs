@@ -41,17 +41,18 @@ function pinnedPlan(init){
 }
 // Each exact, disjoint reviewed window is split into canonical <=512 receipts;
 // stored head rows count one participant at most once even after many ticks.
+// Probe exact receipt primary keys from the immutable plan; do not materialize
+// the national qualified set before its LEFT JOIN. EXISTS is equivalent to
+// the prior inner join under receipt PK and approval (id,district) uniqueness.
 const manifestCTE=`WITH plan AS (SELECT json_extract(value,'$[0]') wi,json_extract(value,'$[1]') district,json_extract(value,'$[2]') first,json_extract(value,'$[3]') last,json_extract(value,'$[4]') pinned_receipt,json_extract(value,'$[5]') pinned_init_hash FROM json_each(?)),
- qualified AS (
- SELECT r.*,ad.approval_id eligibility_approval_id FROM world63_pop_compact_identity_review_v1 r JOIN world63_pop_simulation_admission_v1 ad ON ad.receipt_id=r.receipt_id
- JOIN world63_pop_simulation_admission_approval_v1 aa ON aa.approval_id=ad.approval_id AND aa.approval_hash=ad.approval_hash AND aa.origin_district=r.origin_district AND aa.campaign_id=r.campaign_id AND aa.campaign_hash=r.campaign_hash
- WHERE r.epoch_id=? AND r.epoch_at=? AND r.manifest_id=? AND r.source_identity_root=? AND r.allocation_hash=? AND r.base_range_plan_hash=? AND r.append_tranche_id=?
- AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id) AND NOT EXISTS(SELECT 1 FROM world63_pop_simulation_admission_revocation_v1 z WHERE z.approval_id=ad.approval_id)
- ), matches AS (
+ matches AS (
  SELECT p.*,r.receipt_id,r.reviewed_count,r.observed_world_ms,i.state_id,i.initialization_world_ms,i.initialized_count,i.reserved_count,
  t.sequence,t.through_world_ms,t.active_count,t.tick_hash,t.world_version activity_world_version,
  (p.last-p.first+1) expected_count
- FROM plan p LEFT JOIN qualified r ON r.receipt_id=p.pinned_receipt AND r.origin_district=p.district AND r.first_ordinal=p.first AND r.last_ordinal=p.last
+ FROM plan p LEFT JOIN world63_pop_compact_identity_review_v1 r ON r.receipt_id=p.pinned_receipt AND r.origin_district=p.district AND r.first_ordinal=p.first AND r.last_ordinal=p.last
+ AND r.epoch_id=? AND r.epoch_at=? AND r.manifest_id=? AND r.source_identity_root=? AND r.allocation_hash=? AND r.base_range_plan_hash=? AND r.append_tranche_id=?
+ AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id)
+ AND EXISTS(SELECT 1 FROM world63_pop_simulation_admission_v1 ad JOIN world63_pop_simulation_admission_approval_v1 aa ON aa.approval_id=ad.approval_id AND aa.approval_hash=ad.approval_hash AND aa.origin_district=r.origin_district AND aa.campaign_id=r.campaign_id AND aa.campaign_hash=r.campaign_hash WHERE ad.receipt_id=r.receipt_id AND NOT EXISTS(SELECT 1 FROM world63_pop_simulation_admission_revocation_v1 z WHERE z.approval_id=ad.approval_id))
  LEFT JOIN world63_pop_initial_simulation_partition_v1 i ON i.receipt_id=r.receipt_id AND i.initialization_approval_id=? AND i.initialization_approval_hash=p.pinned_init_hash
  LEFT JOIN world63_pop_initial_simulation_approval_v1 ia ON ia.receipt_id=i.receipt_id AND ia.initialization_approval_id=i.initialization_approval_id AND ia.approval_hash=i.initialization_approval_hash
  LEFT JOIN world63_pop_activity_tick_v1 t ON t.state_id=i.state_id AND t.sequence=(SELECT MAX(sequence) FROM world63_pop_activity_tick_v1 z WHERE z.state_id=i.state_id)
@@ -116,7 +117,7 @@ export function classifyFormalActivityClock(s,w,clock,bound=null,now=Date.now())
 }
 const clockFlags=(mode,s,clock)=>({activityClockMode:mode.mode,historicalFirstCycleOnly:mode.mode==='historical-first-cycle-committed',frozenActivityWindowEndWorldMs:s.endWorldMs,authoritativeLagMs:N(clock.lagMs)?clock.lagMs:null,currentContinuousSimulationProven:false});
 export function createFormalNationalActivityOwnerControl({authorize,stateInitializer,readClock,readProcessedClock,readApprovedCatchupBound=null,readApprovedInitializationJob, deploymentApproval,now=Date.now}={}){
- const busy=new Set();
+ const busy=new Set(),planCache=new WeakMap();
  return async function handler(request,env){
   const url=new URL(request.url);if(url.origin!==host||url.pathname!=='/api/world/world63/society'||url.searchParams.get('feed')!==formalActivityOwnerFeed||[...url.searchParams.keys()].some(k=>k!=='feed')||url.searchParams.getAll('feed').length!==1)return result(404,failure('not-found'));
   if(typeof authorize!=='function'||typeof readClock!=='function'||typeof readProcessedClock!=='function'||typeof readApprovedInitializationJob!=='function'||!stateInitializer?.readInitializedPartition||!stateInitializer?.readState||!env?.XILE_DB?.batch||typeof env.XILE_OWNER_UID!=='string'||!env.XILE_OWNER_UID||env.WORLD63_OWNER_ROLLOUT!=='owner-approved-v1'||env.SOCIETY!=='enabled'||previousWriterOpen(env))return result(404,failure('unavailable'));
@@ -128,7 +129,7 @@ export function createFormalNationalActivityOwnerControl({authorize,stateInitial
   // not inferred from an eligibility campaign or historic first-600k range.
   let init;try{init=await readApprovedInitializationJob(env,{jobId:s.initializationJobId,initializationApprovalId:s.initializationApprovalId,formalDatabaseHash:s.formalDatabaseHash,...canonicalPins(s)})}catch{}
   if(init?.verified!==true||init.jobId!==s.initializationJobId||init.initializationApprovalId!==s.initializationApprovalId||init.approvedCount!==600000||init.sourcePlanDigest!==s.sourcePlanDigest||!same(init,s,pins))return result(409,failure('initialization-job-unverified'));
-  const tablePlan=pinnedPlan(init);if(!tablePlan)return result(409,failure('initializer-receipt-plan-unverified'));
+  let tablePlan=Object.isFrozen(init)?planCache.get(init):null;if(!tablePlan){tablePlan=pinnedPlan(init);if(tablePlan&&Object.isFrozen(init)&&Object.isFrozen(init.slotProofs)&&init.slotProofs.every(Object.isFrozen))planCache.set(init,tablePlan)}if(!tablePlan)return result(409,failure('initializer-receipt-plan-unverified'));
   const db=env.XILE_DB,before=now();let w,status;
   try{w=await snapshot(db,s);status=w&&await totals(db,s,w,tablePlan)}catch{}
   if(!status)return result(409,failure('source-or-scope-unavailable'));
@@ -154,11 +155,11 @@ export function createFormalNationalActivityOwnerControl({authorize,stateInitial
    const n=s.minimumActivityMs,selected=(await bound(db,readySQL,...baseArgs(s,tablePlan),n,n,w.processedWorldMs,n,s.endWorldMs,s.startWorldMs,maxWave).all()).results;
    if(!Array.isArray(selected)||selected.length>maxWave)return result(409,failure('planned-wave-unavailable'));
    if(!selected.length)return result(200,{...status,...clockFlags(mode,s,clock),code:status.outsideApprovedWindowPartitions?'activity-window-scope-incomplete':'no-ready-partitions',confirmedNewTicks:0,confirmedDurableTicks:0,waitingForEligibilityOrInitialization:status.eligiblePersistedPeople<600000||status.initializedSimulationActors+status.canonicalReserveAtInitialization<600000});
-   const allowed=new Map();
+   const allowed=new Map(),approvalCache=new Map();
    for(const x of selected){
     const part=plan.find(p=>p[0]===x.wi&&p[1]===x.district&&p[2]===x.first&&p[3]===x.last),window=windows[x.wi];
     if(!part||!window||!H(x.receipt_id)||!H(x.state_id)||!N(x.expected_sequence)||allowed.has(x.receipt_id))return result(409,failure('planned-receipt-mismatch'));
-    const a=await scopeApproval(s,window);allowed.set(x.receipt_id,{a,x});
+    let a=approvalCache.get(x.wi);if(!a){a=await scopeApproval(s,window);approvalCache.set(x.wi,a)}allowed.set(x.receipt_id,{a,x});
    }
    const seeds=[...new Map([...allowed.values()].map(v=>[v.a.approvalHash,v.a])).values()];
    const statements=seeds.map(a=>bound(db,approvalInsert,...approvalValues(a),a.activityApprovalId,a.originDistrict,a.firstOrdinal));
@@ -168,6 +169,7 @@ export function createFormalNationalActivityOwnerControl({authorize,stateInitial
    if(now()-before>=budgetMs||!await parseFormalActivityOwnerScope(env.WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE,now()))return result(409,failure('wave-budget-or-scope-expired-before-tick'));
    const scheduler=createFormalPopulationActivityScheduler({
     readInitializedPartition:(e,q)=>stateInitializer.readInitializedPartition(e,q,formalPopulationStateAuthority),
+    readInitializedPartitions:typeof stateInitializer.readInitializedPartitions==='function'?async(e,qs)=>{const groups=[];for(let i=0;i<qs.length;i+=3)groups.push(qs.slice(i,i+3));const r=await Promise.all(groups.map(g=>g.length===1?stateInitializer.readInitializedPartition(e,g[0],formalPopulationStateAuthority).then(v=>v?[v]:null):stateInitializer.readInitializedPartitions(e,g,formalPopulationStateAuthority)));return r.every(Array.isArray)?r.flat():null}:null,batchReads:typeof stateInitializer.readInitializedPartitions==='function',
     readPopulationState:(e,q)=>stateInitializer.readState(e,q,formalPopulationStateAuthority),
     readApprovedActivityScope:async(_e,q)=>{const p=allowed.get(q.receiptId);return p&&q.stateId===p.x.state_id&&q.firstOrdinal===p.x.first&&q.lastOrdinal===p.x.last&&q.initializationApprovalId===s.initializationApprovalId&&q.activityApprovalId===s.jobId&&same(q,s,pins)?p.a:null},
     readClock,now,expectedProcessedHead:{worldVersion:w.worldVersion,processedWorldMs:w.processedWorldMs},expectedHistoricalClock:historical?{revision:mode.clockRevision,worldMs:mode.clockWorldMs}:null,firstCycleMaxMs:s.minimumActivityMs,verifyHistoricalHeadBeforeCommit:historical?proofStillExact:null
