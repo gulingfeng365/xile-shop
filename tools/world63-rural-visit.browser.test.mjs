@@ -11,8 +11,11 @@ import {writeState} from '../development/society/storage.mjs';
 import {world63VisualReturnScope} from '../development/society/world63-visual-return.mjs';
 
 const fixtures = [
-  {home: 'road-203880457#101', doorPoint: [10399916, 1761388], width: 1280, height: 800},
-  {home: 'road-597308753#101', doorPoint: [12530156, 5161228], width: 390, height: 844},
+  {home: 'road-203880457#101', doorPoint: [10399916, 1761388], width: 1280, height: 800, floors: 2},
+  {home: 'road-597308753#101', doorPoint: [12530156, 5161228], width: 390, height: 844, floors: 2},
+  {home: 'road-128954805#101', doorPoint: [5240636, 1114108], width: 1280, height: 800, floors: 1, beds: 4},
+  {home: 'road-1433848788#101', doorPoint: [4986364, 12390588], width: 390, height: 844, floors: 1, beds: 1},
+  {home: 'road-1433848789#101', doorPoint: [4986956, 12390588], width: 390, height: 844, floors: 1, beds: 2},
 ];
 
 test('owner map walks into each rural home, restores its floor, and exits to the same door', async () => {
@@ -57,7 +60,7 @@ test('owner map walks into each rural home, restores its floor, and exits to the
     try {
       const url = new URL(req.url, origin);
       if (url.origin !== origin) { res.writeHead(404).end(); return; }
-      const login = /^\/fixture-login\/([01])$/.exec(url.pathname);
+      const login = /^\/fixture-login\/([0-4])$/.exec(url.pathname);
       if (login && req.method === 'GET') {
         res.writeHead(200, {'Content-Type': 'text/plain', 'Cache-Control': 'no-store',
           'Set-Cookie': `__Host-xile_session=${accounts[Number(login[1])].token}; Secure; HttpOnly; SameSite=Lax; Path=/`});
@@ -83,7 +86,7 @@ test('owner map walks into each rural home, restores its floor, and exits to the
   try {
     browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE ?? '/usr/bin/chromium',
       headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-background-networking']});
-    for (const [i, {home, doorPoint, width, height}] of fixtures.entries()) {
+    for (const [i, {home, doorPoint, width, height, floors, beds}] of fixtures.entries()) {
       const account = accounts[i];
       const scope = await world63VisualReturnScope(env.XILE_DB, account.id, state.people[account.id]);
       assert.match(scope, /^[a-f0-9]{64}$/);
@@ -135,20 +138,29 @@ test('owner map walks into each rural home, restores its floor, and exits to the
       assert.ok(Number(outside.x) > startX);
       await use();
       await waitFor({ruralHome: home, floor: '1', ruralRooms: '6'});
-      await walkTo('rural-room-west-bedroom');
+      if (floors === 2 || beds === 4) await walkTo('rural-room-west-bedroom');
+      else await walkTo('rural-room-bedroom');
       await walkTo('rural-fixture-tv');
       await use();
       assert.equal(await page.locator('#status').textContent(), '电视已打开');
-      await walkTo('rural-stairs-up');
-      await use();
-      await waitFor({ruralHome: home, floor: '2', ruralRooms: '5'});
-      await walkTo('rural-room-balcony');
-      const balcony = await dataset();
+      const targetRoom = floors === 2 ? 'rural-room-balcony' : 'rural-room-kitchen';
+      if (floors === 2) {
+        await walkTo('rural-stairs-up');
+        await use();
+        await waitFor({ruralHome: home, floor: '2', ruralRooms: '5'});
+      } else {
+        assert.equal(await page.locator('#places [data-place="rural-stairs-up"]').count(), 0);
+        assert.equal(await page.locator('#places [data-place^="rural-fixture-bed-"]').count(), beds);
+      }
+      await walkTo(targetRoom);
+      const inside = await dataset();
       await page.reload();
-      await waitFor({ruralHome: home, floor: '2', near: 'rural-room-balcony', x: balcony.x, y: balcony.y}, 45000);
-      await walkTo('rural-stairs-down');
-      await use();
-      await waitFor({ruralHome: home, floor: '1'});
+      await waitFor({ruralHome: home, floor: String(floors), near: targetRoom, x: inside.x, y: inside.y}, 45000);
+      if (floors === 2) {
+        await walkTo('rural-stairs-down');
+        await use();
+        await waitFor({ruralHome: home, floor: '1'});
+      }
       await walkTo('exit');
       await use();
       await waitFor({location: 'street', x: outside.x, y: outside.y});
@@ -158,7 +170,7 @@ test('owner map walks into each rural home, restores its floor, and exits to the
       assert.deepEqual(errors, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await context.close();
-      console.log(JSON.stringify({home, width, height, walkedToDoor: true, upstairsReload: true, streetReload: true,
+      console.log(JSON.stringify({home, width, height, walkedToDoor: true, restoredFloor: floors, streetReload: true,
         gatedEncounterMessages}));
     }
     assert.ok(requests.some(r => r.path === '/world63-assets/city2d-rural-visit.js' && r.status === 200));
