@@ -1,3 +1,4 @@
+import {deliverySpace} from './world63-family-mobility-lookup.mjs';
 import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {fleetAct} from './fleet.mjs';
 import {readVerifiedFormalObserver,formalMotionEncounterAuthority} from './world63-formal-motion-encounter.mjs';
@@ -246,7 +247,14 @@ async function stageTrade(db,context,body,input,selectionFamily){
  body??=tradeOrder(context,input);
  const command=body.order;
  const dealers=Number.isSafeInteger(command.city)?[command.city*12+8]:[];
- const {state,write,version}=await familyFleetSnapshot(db,[uid],dealers);
+ const {state,write,version}=await familyFleetSnapshot(db,[uid],dealers,s=>{
+  const {type,city,listing,model}=command;
+  if(!['registerCar','rentCar','buyUsed'].includes(type))return {};
+  const used=type==='buyUsed'?s.districts[city]?.preowned?.find(c=>c.listing===listing):null;
+  const delivery=deliverySpace(context.world,city,used?.model??model,used);
+  return {titles:used?[used]:[],spaces:delivery?[delivery]:[],deliveryCity:city,
+   issueCity:type==='buyUsed'?undefined:city};
+ });
  check(version===worldVersion&&state.now===context.worldMs,'家庭交易版本已变更');
  const car=state.people[uid]?.caravan;
  const delta=familyTrade(state,{...context,family},command);
@@ -273,7 +281,7 @@ async function stageTrade(db,context,body,input,selectionFamily){
   check(foot&&foot.city===delivery.city&&[[x,y],counter].some(p=>p&&
    Math.hypot(foot.position[0]-p[0],foot.position[1]-p[1])<=120),'请先本人到达该车行或原交车位');
  }
- const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot}),
+ const batch=[familyReceipt(db,family,{uid,request,command:body,delta,foot,title:delivery}),
   ...write(uid)];
  return {batch,delta,version:version+1};
 }
