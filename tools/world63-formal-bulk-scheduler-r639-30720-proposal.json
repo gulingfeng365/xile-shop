@@ -1,0 +1,403 @@
+{
+  "contract": "world63-formal-bulk-r639-approval-proposal-v1",
+  "proposalOnly": true,
+  "actualApproval": false,
+  "deployed": false,
+  "productionWrites": 0,
+  "sourcePRs": [
+    953,
+    958,
+    951
+  ],
+  "referenceRelease": "R639",
+  "physicalFormalDatabaseHash": "5f4f47bc7c1f61a2e3fc11e7dd89ba936a41a003f1b4271d888f484817f7f0f6",
+  "jobId": "owner-c38-formal-bulk-20261227-30720-v1",
+  "rangeListHash": "5c537fe248f6db42dc68ae59017aea6331f8a18eaf7e06ae7cef1d9e7fd5c515",
+  "rangeListDigestAlgorithm": "SHA-256 UTF8(JSON.stringify(ranges.map(r=>[r.originDistrict,r.firstOrdinal,r.lastOrdinal,r.campaignId,r.approvalId])))",
+  "priorFormalCoverageNotIncluded": 1536,
+  "people": 30720,
+  "districts": 20,
+  "cities": 20,
+  "states": 12,
+  "groups": 20,
+  "lanes": 60,
+  "waves": 10,
+  "dualWaves": 10,
+  "selectionAlgorithm": "For each of 12 state prefixes lex order largest actual canonical district with distinct city; then eight largest districts in unused cities. All windows begin 4096 after district first ordinal; sorted by district; no prior campaign or receipt overlap.",
+  "worldBaseline": {
+    "version": 5163,
+    "processedMs": 1804738168682,
+    "format": 2
+  },
+  "canonicalPins": {
+    "epochId": "national-initial-world.formal.v2",
+    "epochAt": 1802479753842,
+    "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+    "sourceIdentityRoot": "4b2543b9ca21a0f1e83b4f0858cf6262a846521655faf325cd5a91aa592a0274",
+    "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+    "baseRangePlanHash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+    "appendTrancheId": "e135e65668fae5e1834bf1f34ef31cd12dc18b66d5170c33c3b37549fbf18a62"
+  },
+  "structuralScope": {
+    "generatedBase": 600000,
+    "appended": 24400000,
+    "totalIdentityRange": 25000000,
+    "scopeKind": "all-complement"
+  },
+  "actualSqlStructuralOverlapCheck": {
+    "districts": 20,
+    "distinctDistricts": 20,
+    "people": 30720,
+    "inShard": 20,
+    "priorCampaignOverlaps": 0,
+    "priorReceiptOverlaps": 0
+  },
+  "actualExistingFormalReceipts": [
+    {
+      "district": "YD-BC-01-D01",
+      "firstOrdinal": 1,
+      "lastOrdinal": 512,
+      "reviewRows": 1,
+      "people": 512,
+      "eligible": 512
+    },
+    {
+      "district": "YD-XL-XLC-D05",
+      "firstOrdinal": 17630001,
+      "lastOrdinal": 17630512,
+      "reviewRows": 1,
+      "people": 512,
+      "eligible": 512
+    },
+    {
+      "district": "YD-YL-05-D04",
+      "firstOrdinal": 24990237,
+      "lastOrdinal": 24990748,
+      "reviewRows": 1,
+      "people": 512,
+      "eligible": 512
+    }
+  ],
+  "ranges": [
+    {
+      "originDistrict": "YD-BC-01-D01",
+      "firstOrdinal": 4097,
+      "lastOrdinal": 5632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-CG-01-D01",
+      "firstOrdinal": 954097,
+      "lastOrdinal": 955632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-CG-02-D01",
+      "firstOrdinal": 2504097,
+      "lastOrdinal": 2505632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-CG-03-D01",
+      "firstOrdinal": 3024097,
+      "lastOrdinal": 3025632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-FY-01-D01",
+      "firstOrdinal": 4004097,
+      "lastOrdinal": 4005632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-HT-01-D01",
+      "firstOrdinal": 5614097,
+      "lastOrdinal": 5615632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-HT-02-D01",
+      "firstOrdinal": 7214097,
+      "lastOrdinal": 7215632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-HT-03-D01",
+      "firstOrdinal": 7714097,
+      "lastOrdinal": 7715632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-JC-01-D01",
+      "firstOrdinal": 8634097,
+      "lastOrdinal": 8635632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-JC-02-D01",
+      "firstOrdinal": 9584097,
+      "lastOrdinal": 9585632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-JC-03-D01",
+      "firstOrdinal": 10054097,
+      "lastOrdinal": 10055632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-JH-01-D01",
+      "firstOrdinal": 10904097,
+      "lastOrdinal": 10905632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-QL-01-D01",
+      "firstOrdinal": 13114097,
+      "lastOrdinal": 13115632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-SY-01-D01",
+      "firstOrdinal": 14874097,
+      "lastOrdinal": 14875632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-XL-02-D01",
+      "firstOrdinal": 16084097,
+      "lastOrdinal": 16085632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-XL-03-D01",
+      "firstOrdinal": 16634097,
+      "lastOrdinal": 16635632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-XL-XLC-YX",
+      "firstOrdinal": 18291427,
+      "lastOrdinal": 18292962,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-XL2-01-D01",
+      "firstOrdinal": 20634097,
+      "lastOrdinal": 20635632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-YJ-01-D01",
+      "firstOrdinal": 22044097,
+      "lastOrdinal": 22045632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    },
+    {
+      "originDistrict": "YD-YL-01-D01",
+      "firstOrdinal": 23604097,
+      "lastOrdinal": 23605632,
+      "campaignId": "owner-c38-formal-bulk-20261227-30720-v1-review",
+      "approvalId": "owner-c38-formal-bulk-20261227-30720-v1-admit"
+    }
+  ],
+  "actualNoMigrationTargetNameCollision": true,
+  "isolatedExactSchemaClone": {
+    "actualOriginalObjects": 35,
+    "newObjects": 10,
+    "forcedAtomicRollback": true,
+    "unchangedOriginal": true,
+    "newTablesEmpty": true,
+    "foreignKeyCheck": [],
+    "quickCheck": "ok",
+    "sourceDdlSha256": "b51708623f9cc263f7cbc1442e4bf2dcd1f195400b2dcfecbbb8a0b4d4f98bfa",
+    "statementArraySha256": "3f38895eca1daa8f983906930ab11f49798ff94af859bf5c692d9d279b65a7ed",
+    "objectNames": [
+      "world63_pop_bulk_scheduler_group_delete_v1",
+      "world63_pop_bulk_scheduler_group_guard_v1",
+      "world63_pop_bulk_scheduler_group_insert_v1",
+      "world63_pop_bulk_scheduler_group_state_v1",
+      "world63_pop_bulk_scheduler_group_v1",
+      "world63_pop_bulk_scheduler_job_delete_v1",
+      "world63_pop_bulk_scheduler_job_guard_v1",
+      "world63_pop_bulk_scheduler_job_overlap_v1",
+      "world63_pop_bulk_scheduler_job_v1",
+      "world63_pop_bulk_scheduler_lease_v1"
+    ]
+  },
+  "actualVerifiedR639": {
+    "activeVersion": "a0b7b6d9-45b1-40a8-990c-44985ed38d5e",
+    "deployment": "2eb23b88-6786-4847-b5c4-f2387a7f4c41",
+    "activeBindings": 63,
+    "activeModules": {
+      "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "world63-initial-housing-runtime.mjs": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+      "world63-owner-rural-rights-runtime.mjs": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+      "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+      "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+      "pop-formal-population-review-inspection-runtime.mjs": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+      "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+      "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+      "pop-formal-entry-employer-runtime.mjs": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e",
+      "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+      "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "pop-formal-generated-runtime.mjs": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+      "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+      "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "world63-rural-rights-extension-data.mjs": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "world63-rural-rights-catalogue-data.mjs": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "worker.js": "fe7f883b926b1fff3a4c3552bff8164d1ae578e26cc5df3c4733adb322a5c16c",
+      "pop-c38-formal-runtime.mjs": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+      "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+      "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+      "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+      "pop-compact-simulation-admission-pilot-runtime.mjs": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb",
+      "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+      "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    "candidateClosedModules": {
+      "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+      "world63-initial-housing-runtime.mjs": "ea8edb37cd1f8bd8c679aca64d71ceac737fb9a1200d420f623fc3b76af97415",
+      "world63-owner-rural-rights-runtime.mjs": "62f038ba6842c03cffe685eeee828eeab40961b923ed9260a7ef9bcfbcb3d375",
+      "formal-household-economy.mjs": "15e918865659bf06a54f49478d3277cd7846d6061f66065b6a8210b147b4c906",
+      "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+      "pop-formal-population-review-inspection-runtime.mjs": "2762b0daa21857ddf988cb50697d4b63ffc04cf110886ec22bb8f926d83fb3ad",
+      "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+      "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+      "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+      "pop-formal-entry-employer-runtime.mjs": "9103b67debf3830d9053b099c8b1582501c9d960166585f2e79876d60e8ce90e",
+      "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+      "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+      "pop-formal-generated-runtime.mjs": "9e3d465bee577c852747a48f0b8fa8444d8ed6d6c2d12ec8ddacf020a9ae7352",
+      "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+      "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+      "world63-rural-rights-extension-data.mjs": "54216e6b7ac79dc1b1deca50da6a33590e4960205a0156ef0d8b73d802d11cca",
+      "world63-rural-rights-catalogue-data.mjs": "f64df535bed8d906aa0a7839c489f8824b70a826f5eea1c018bdbd2c2f5a98b6",
+      "worker.js": "0b7df19157f514a38bae786ca58192944a0e443ac940c26b9e8174bb30cff447",
+      "pop-c38-formal-runtime.mjs": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+      "pop-formal-physical-worksites-runtime.mjs": "402533e10652f9c0290ae821f8cb4fc77b46ebf3e6a95a909ca0ea8034b84882",
+      "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+      "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+      "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+      "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+      "pop-compact-simulation-admission-pilot-runtime.mjs": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb",
+      "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+      "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+      "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+      "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+      "pop-formal-bulk-scheduler-pilot-runtime.mjs": "30a2e72ee6b202a1889b2316a3eb33692992848bdd142ed1fce2939734c9248c"
+    },
+    "candidateClosedModuleCount": 30,
+    "candidateClosedMainSha": "0b7df19157f514a38bae786ca58192944a0e443ac940c26b9e8174bb30cff447",
+    "candidateClosedMainBytes": 5445152,
+    "openScopeBinding": "WORLD63_POP_FORMAL_BULK_SCHEDULER_PILOT_SCOPE",
+    "openScopeBindingCount": 64,
+    "closedScopeBindingCount": 63,
+    "route": "/api/world/world63/society?feed=occupation-population-formal-bulk-scheduler-pilot&view=control",
+    "runtime": "pop-formal-bulk-scheduler-pilot-runtime.mjs",
+    "runtimeSha256": "30a2e72ee6b202a1889b2316a3eb33692992848bdd142ed1fce2939734c9248c",
+    "runtimeBase64Parts": 5
+  },
+  "sourceDependenciesIdentical": [
+    {
+      "path": "development/society/world63-pop-formal-bulk-scheduler-pilot-control.mjs",
+      "blob": "611b52200db35ee1e59f33161e0f5bf1ebb1f2fe"
+    },
+    {
+      "path": "development/society/world63-pop-formal-bulk-scheduler-pilot-control-native.test.mjs",
+      "blob": "9301830f00289ad291c8e10a3493d04bbaacf5a3"
+    },
+    {
+      "path": "development/society/world63-pop-bulk-scheduler.mjs",
+      "blob": "607bbaf387177aa5e9a5040bd06dff11f2eccddb"
+    },
+    {
+      "path": "development/society/world63-pop-bulk-scheduler-candidate.sql",
+      "blob": "213f2cfee26a8e08809c426c8cc481f2bdb9a644"
+    },
+    {
+      "path": "development/society/world63-pop-compact-simulation-admission-group.mjs",
+      "blob": "827fd1c1841932516ac5295699bed5aea533b64c"
+    },
+    {
+      "path": "development/society/world63-pop-compact-identity-review.mjs",
+      "blob": "cbad2ce93d68777021c051ada3056f691423c05b"
+    },
+    {
+      "path": "development/society/world63-pop-compact-simulation-admission.mjs",
+      "blob": "0be6169a6e555b953562b373daff092924461561"
+    },
+    {
+      "path": "development/society/world63-pop-generated-baseline-v1.mjs",
+      "blob": "cd7c0e0a3e5578f67ef7cf7b751b953001f2137d"
+    },
+    {
+      "path": "tools/compose-world63-formal-bulk-scheduler-pilot-main.mjs",
+      "blob": "cdb5721fc1d6f1264aed2e16ed55aaba5f97e8cb"
+    },
+    {
+      "path": "tools/world63-formal-bulk-scheduler-pilot-runtime-r638-manifest.json",
+      "blob": "4269fd4a4230878a89143c169477cecdc1af862e"
+    }
+  ],
+  "priorNativeEvidenceReused": {
+    "packedTestPR": 958,
+    "syntheticOnly": true,
+    "durableEligibility": 30720,
+    "elapsedMs": 63837,
+    "groupCount": 20,
+    "waves": 10,
+    "sourceAndPackedHashesUnchanged": true,
+    "actualCurrentR639ReadOnlyTestMsFor1536": 6982,
+    "actualNewSourceCampaignPerformed": false
+  },
+  "nextApproval": {
+    "status": "not-authorized",
+    "exactRangeHash": "5c537fe248f6db42dc68ae59017aea6331f8a18eaf7e06ae7cef1d9e7fd5c515",
+    "operations": [
+      {
+        "tag": "migration",
+        "description": "fresh backup then compatible 10-DDL coordinator journal in verified actual formal D1"
+      },
+      {
+        "tag": "review",
+        "description": "formal canonical identity review of exactly these 30,720 proposed identities only"
+      },
+      {
+        "tag": "scheduler",
+        "description": "formal scheduler eligibility receipts for these exact 30,720 identities only"
+      },
+      {
+        "tag": "bulk-job",
+        "description": "one bounded job, exact proposed immutable manifest, 20 ranges, 10 planned dual waves, protected owner start/continuation, TTL≤30 minutes, close after result"
+      }
+    ],
+    "receipts": null,
+    "noActualGameplayWrites": true
+  },
+  "stop": "No migration if baseline/schema/approval drift. Default OFF first; protected ON only exact pin; owner one start; automatic continuation only confirmed next cursor and no unknown/blocked/revoked state. Any unknown stops or quarantines; never retry or remove prior receipts. Read formal receipt counts and original world/member/employment/asset state, switch OFF. No production operation has been performed."
+}
