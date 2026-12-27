@@ -4,6 +4,7 @@ import {parseInitializationScope,makeInitializationPlan,makeNationalInitializati
 import {createFormalPopulationStateInitializer} from './world63-pop-initial-simulation-state.mjs';
 import {makeNationalQualificationRanges,previousWindows,nationalQualificationRangeDigest} from './world63-pop-national-600k-ranges.mjs';
 import {createFormalNationalActivityOwnerControl} from './world63-pop-national-activity-owner-control.mjs';
+import {readFormalApprovedCatchupBound} from './world63-formal-catchup-approved-bound-read.mjs';
 const pins=['epochId','epochAt','manifestId','sourceIdentityRoot','allocationHash','baseRangePlanHash','appendTrancheId'];
 const pf=['verified','verifiedFormalDatabase','scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','initializationApprovalReceipt','issuedRealMs','expiresRealMs'];
 const strict=(o,ks)=>o&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
@@ -40,7 +41,7 @@ export function createFormalActivityOwnerRuntime({authorize,c38,readClock,readPr
  // Read-only state access. No callback can authorize new initialization.
  const stateInitializer=createFormalPopulationStateInitializer({c38,readApprovedInitializationScope:async()=>null});
  const readApprovedInitializationJob=createActivityInitializationJobVerifier({initializationDeploymentApproval});
- return createFormalNationalActivityOwnerControl({authorize,stateInitializer,readClock,readProcessedClock,readApprovedInitializationJob,deploymentApproval:activityDeploymentApproval,now});
+ return createFormalNationalActivityOwnerControl({authorize,stateInitializer,readClock,readProcessedClock,readApprovedCatchupBound:env=>readFormalApprovedCatchupBound(env,{now}),readApprovedInitializationJob,deploymentApproval:activityDeploymentApproval,now});
 }
 // Exposed only for reproducible isolated packed-runtime parity tests.
-export {formalActivityOwnerFeed,formalActivityOwnerScopeDigest,parseFormalActivityOwnerScope,formalActivityOwnerPlan,createFormalNationalActivityOwnerControl} from './world63-pop-national-activity-owner-control.mjs';
+export {formalActivityOwnerFeed,formalActivityOwnerScopeDigest,parseFormalActivityOwnerScope,formalActivityOwnerPlan,classifyFormalActivityClock,createFormalNationalActivityOwnerControl} from './world63-pop-national-activity-owner-control.mjs';
