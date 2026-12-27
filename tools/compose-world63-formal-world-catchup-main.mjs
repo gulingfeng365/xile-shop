@@ -3,7 +3,7 @@
 // active approved bulk/other formal scope. Never compose a historical ON main.
 export const catchupAuxSha='5eab3e264db43bcf1d137d8e37597b4cf77786007685611785e35b3b09d940f3';
 // The HTML-only candidate preserves the same route and host injection.
-export const catchupOwnerHtmlAuxSha='3c8c7b0b939972a7a11649ca695e8beb13203fab752f799df004d0ee41336e90';
+export const catchupOwnerHtmlAuxSha='fd4ab91bf8a3f81c55f2e4f12382a40e3ab9706b5f7043967de3f4f72b76b775';
 export const catchupAuxName='pop-formal-world-catchup-runtime.mjs';
 const sha=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),x=>x.toString(16).padStart(2,'0')).join('');
 export async function composeFormalWorldCatchupMain(main,aux,{verifiedClosedMainSha,verifiedDefaultOff,includeScheduled=true}={}){
