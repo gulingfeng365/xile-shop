@@ -33,10 +33,12 @@ function updatePage(html,script){
  assert.equal(html.match(token)?.length,1,'Map loader changed');
  return html.replace(token,(_,v)=>v+'-life-'+digest(script).slice(0,12));
 }
+const gameFile=/\.(?:m?js|css|html)$/;
+const privateAsset=/(?:^|\/)(?:_?labs?|national-life)(?:[./-]|$)/i;
 export function nationalMapAssets(base){
  assert.ok(base&&typeof base==='object'&&!Array.isArray(base));
  for(const k of Object.keys(base)){
-   assert.ok(!/(?:^|\/)(?:_?labs?|national-life)(?:[./-]|$)/i.test(k),'Private tool in game registry');
+   assert.ok(!privateAsset.test(k),'Private tool in game registry');
  }
  const files={...base},current=source(scene),target=finder(current).block;
  assert.equal(updatePage(source(page),current),source(page),'Refresh the source HTML digest');
@@ -63,10 +65,10 @@ export function nationalMapAssets(base){
    changed.push(catalogue);
  }
  for(const [k,x] of Object.entries(files)){
-   if(!/\.(?:m?js|html)$/.test(k))continue;
+   if(!gameFile.test(k))continue;
    const s=unpack(x);
    assert.ok(!s.includes(catalogue.slice(1))&&!s.includes('mountUrbanApartmentCataloguePanel')&&
-    !s.includes('/_labs/national-life'),'Retired or private import in '+k);
+    !/(?:_labs\/|national-life)/i.test(s),'Retired or private import in '+k);
  }
  return {files,changed};
 }
@@ -75,10 +77,14 @@ export function nationalMapAssets(base){
 // second registry. One old key slot becomes the price module. All other
 // entries and all code outside the four slots must be byte-identical.
 export function composeNationalMapWorker(worker){
- const slots=/"(\/[a-zA-Z0-9_.-]+\.(?:m?js|css|html))"\s*:\s*"([A-Za-z0-9+/=]+)"/g;
+ // Inspect nested asset paths and extensionless lab aliases too. Otherwise
+ // a private slot could bypass the checks applied to a raw registry.
+ const slots=/"(\/[a-zA-Z0-9_./-]+)"\s*:\s*"([A-Za-z0-9+/=]+)"/g;
  function parse(s){
    const files=Object.create(null);
    for(const [,p,b] of s.matchAll(slots)){
+     assert.ok(!privateAsset.test(p),'Private tool in game registry');
+     if(!gameFile.test(p))continue;
      assert.ok(!Object.hasOwn(files,p),'Duplicate asset '+p);
      files[p]=b;
    }

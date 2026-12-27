@@ -188,3 +188,14 @@ test('A closing panel cannot consume a late successful refresh or continue polli
  assert.equal(f.timers.size,0);
  assert.deepEqual(f.state.reads,[[]]);
 });
+
+test('A write or foreground check suppresses the previous read until the session is ready again',async()=>{
+ const f=fixture();await f.mount();
+ assert.match(f.get('offers').textContent,/本市可见挂牌/);
+ f.state.ready=false;f.poll();
+ assert.ok(f.get('week').hidden);
+ assert.doesNotMatch(f.get('offers').textContent,/本市可见挂牌/);
+ f.state.ready=true;f.poll();
+ assert.match(f.get('offers').textContent,/本市可见挂牌/);
+ assert.deepEqual(f.state.reads,[]);
+});

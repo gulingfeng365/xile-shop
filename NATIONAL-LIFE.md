@@ -4,8 +4,9 @@
 
 ## 游戏入口与权限
 
-- 普通玩家可在 `/open-world` 的「找地点 → 本区房价与生活预算」比较当前片区的城乡、床位和品质。按需载入 296 区共 7,104 组参考价。收入只用于当前面板的预算运算，收起、关闭和离开页面时清空。可把本市的面包房、中心医院和各学段最近的学校填入原有搜索框，路线和到访仍用游戏原流程。
-- 「本市可见挂牌」使用同一登录会话已获得的公寓交易报价和面包房公开报价。只展示本市可见套数、七天租金区间、售价区间、营养餐单价和库存，不列住户、房号或户型图。没有可见报价不代表全市空置为零。七天开支合计使用本市七天租金区间、面包房当前单价和日常开支。家庭月收入按 7/30 折算，以其中 30% 计算租金上限，另外统计扣掉本周餐食及日常开支后仍可负担的套数。现货不足时显示缺口。挂牌没有户型筛选，片区 30 天参考月租单独显示。没有新增交易请求或授权。
+- 普通玩家可在 `/open-world` 的「找地点 → 本区房价与生活预算」比较当前片区的城乡、床位和品质。按需载入 296 区共 7,104 组参考价。收入只用于当前面板的预算运算。收起面板、关闭找地点、离开前台、更换账号或角色、跨区或切换城乡时都会清空输入和挂牌。可把本市的面包房、中心医院和各学段最近的学校填入原有搜索框，路线和到访仍用游戏原流程。
+- 「本市可见挂牌」使用同一登录会话已获得的公寓交易报价和面包房公开报价。只展示本市可见套数、七天租金区间、售价区间、营养餐单价和库存，不列住户、房号或户型图。没有可见报价不代表全市空置为零。七天开支合计使用本市七天租金区间、面包房当前单价和日常开支。七天收入按家庭月收入的 7/30 折算，租金上限按月收入的 30% 直接折算七天，两者分别向下取整，另外统计扣掉本周餐食及日常开支后仍可负担的套数。现货不足时显示缺口。挂牌没有户型筛选，片区 30 天参考月租单独显示。没有新增交易请求或授权。
+- 交易完成后，若当前快照是写入回执，面板每次展开最多通过地图现有的只读接口补取一次报价。正在读写或等待确认时，联合版会等当前操作结束。面板只显示同一会话通过校验的最新只读快照，交易回执和迟到的异步结果都不会直接填入面板。旧版地图缺少补取接口时沿用原有刷新节奏。
 - 站长登录后进入 `/lab#national-life`。页面和 `/_labs/national-life` 都经过现有站长权限校验，访客及普通玩家返回 404。开发页使用匿名统计与物理索引，不读取个人存档，不写入正式人口、房产、租约、金融账本或世界时钟，也不授予分房或入户权限。开发初始化、旧房改造、路网和正式运行规则见[项目规则](development/PROJECT_RULES.md#开发期初始化与正常运行)。
 - 2,500 万人为游戏设计截面，不能当成正式世界已完成初始化的角色数。下面的补建、租赁、服务和年度指标均为开发推演。提交集成分支不会自动更新官网。
 
@@ -16,11 +17,13 @@
 ```sh
 node tools/build-national-life.mjs --lab
 node tools/national-area-prices.mjs --check
-node --test --test-isolation=none tools/national-area-prices.test.mjs tools/national-lab-access.test.mjs tools/national-map-assets.test.mjs
+node --test --test-isolation=none tools/national-area-prices.test.mjs tools/national-budget-session.test.mjs tools/national-lab-access.test.mjs tools/national-map-assets.test.mjs
 node tools/national-game-check.mjs
 ```
 
-游戏资源走 63 城现有的压缩资源表。`nationalMapAssets(files)` 生成传给 `world63OwnerEntry` 的资源集合，会移除旧户型目录并核对其余模块没有依赖。对已有本地 Worker 制品，可运行 `node tools/national-map-assets.mjs 路径` 只读检查。集成方可调用 `composeNationalMapWorker(worker)` 取得 `candidate` 和 `report`，保留原制品作回退。脚本只改地图入口对应片段、入口缓存版本、预算面板和旧目录所在的四个资源位置，校验逆向恢复与原始文件完全相同，遇到并行改动冲突即停止。它不发布服务。旧的通用构建脚本预期较早的页面结构，不能用于此集成基线。
+住宅目录与本机 D1 复验可运行 `node --test tools/national-housing-catalogue.test.mjs`，需要本地 Miniflare 或通过 `MINIFLARE_MODULE` 指定其入口。测试只在回环地址使用不持久化的合成数据库。
+
+游戏资源走 63 城现有的压缩资源表。`nationalMapAssets(files)` 生成传给 `world63OwnerEntry` 的资源集合，会移除旧户型目录并核对其余模块没有依赖。合入其他地图改动后，应将 `site/open-world.html` 中地图脚本地址末尾的 `-life-` 标记更新为 `site/city2d.js` 的 SHA-256 前 12 位小写十六进制字符。对已有本地 Worker 制品，可运行 `node tools/national-map-assets.mjs 路径` 只读检查。集成方可调用 `composeNationalMapWorker(worker)` 取得 `candidate` 和 `report`，保留原制品作回退。脚本只改地图入口对应片段、入口缓存版本、预算面板和旧目录所在的四个资源位置，校验逆向恢复与原始文件完全相同，遇到并行改动冲突即停止。它不发布服务。旧的通用构建脚本预期较早的页面结构，不能用于此集成基线。
 
 单独复核离线开发页时可运行 `node tools/build-national-life.mjs`，默认输出 `national-life-dev-25m.html`。此文件和开发索引均不得放到公开静态目录。
 

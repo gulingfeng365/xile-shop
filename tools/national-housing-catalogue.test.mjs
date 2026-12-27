@@ -93,10 +93,11 @@ test('Known legacy homes must survive the original verifier without collisions o
 });
 
 test('Native D1 link excludes occupied supply and can only propose a review without writes', {timeout:120000},async t=>{
- const {Miniflare}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');
- const mf=new Miniflare({modules:true,script:'export default { fetch(){return new Response("fixture")} }',
+ const {Miniflare,convertV4MiniflareOptions}=process.env.MINIFLARE_MODULE?await import(pathToFileURL(process.env.MINIFLARE_MODULE).href):await import('miniflare');
+ const options={modules:true,script:'export default { fetch(){return new Response("fixture")} }',
    d1Databases:{DB:'national-life-fixture'},d1Persist:false,host:'127.0.0.1',port:0,
-   telemetry:{enabled:false},compatibilityDate:'2025-04-01'});
+   telemetry:{enabled:false},compatibilityDate:'2025-04-01'};
+ const mf=new Miniflare(convertV4MiniflareOptions?.(options)??options);
  t.after(async()=>mf.dispose());
  const db=await mf.getD1Database('DB'),stmt=(sql,...v)=>db.prepare(sql).bind(...v);
  const schema={

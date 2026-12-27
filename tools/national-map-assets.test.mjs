@@ -44,3 +44,22 @@ test('Preserve unrelated slots and scene changes, reject collisions and stale la
    assert.throws(()=>nationalMapAssets({...input,[path]:encode(value)}));
  assert.throws(()=>composeNationalMapWorker(JSON.stringify(base)+JSON.stringify(base)),/Duplicate asset/);
 });
+test('Composition inspects nested slots and excludes the owner-only lab from the map',()=>{
+ for(const [name,content] of [
+   ['/_labs/national-life.html','admin'],
+   ['/_labs/national-life','admin'],
+   ['/nested/lab.js','admin'],
+   ['/nested/theme.css',"@import '../_labs/private.css'"],
+   ['/nested/view.js',"import './city2d-urban-apartment-catalogue.js'"],
+   ['/nested/view.js',"import '../_labs/national-life'"]
+ ]){
+   const worker='const files='+JSON.stringify({...base,[name]:encode(content)})+';';
+   assert.throws(()=>composeNationalMapWorker(worker),/private/i,name);
+ }
+ const key='/nested/public.js',value=encode('export const ok=true');
+ const worker='const files='+JSON.stringify({...base,[key]:value})+';';
+ const {candidate,report}=composeNationalMapWorker(worker);
+ assert.ok(candidate.includes(JSON.stringify(key)+':'+JSON.stringify(value)));
+ assert.equal(report.unchanged,3);
+ assert.equal(report.rollback,hash(worker));
+});
