@@ -186,6 +186,21 @@ assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.equal(v.actorsW
   await run('INSERT INTO society_pop_members VALUES(?,?,?,?,?,?,?,?)',proof.cid,p.epochId,p.epochAt,ordinal,1,3,'7'.repeat(64),'generated-npc');
   assert.equal(await local.stillActive(proof),false);assert.equal(await reader.open(e,sceneScope,committedLocalSceneAuthority).find(ordinal,origin),null);
   await run('DELETE FROM society_pop_members WHERE cid=?',proof.cid);
+  if(process.env.FORMAL_COMMITTED_SCENE_DENSITY_NATIVE==='1'){
+   const denv={...e,WORLD63_COMMITTED_LOCAL_SCENE_DENSITY:'verified-activity-balanced-v1'},dense=reader.open(denv,sceneScope,committedLocalSceneAuthority),origins=[];
+   assert.equal(dense.dense,true);
+   for(const lane of plan){
+    const baseline=populationIndexInfo().districts.find(x=>x.district===lane.originDistrict);let found;
+    for(let i=0;i<128&&!found;i++){const candidate={district:baseline.district,city:baseline.city,index:i,count:128,anchorKey:'fixture-dense-'+i,slot:0,slots:1};
+     if(dense.ordinals(candidate).some(o=>o>=lane.firstOrdinal&&o<=lane.lastOrdinal))found=candidate;}
+    assert.ok(found);origins.push(found);
+   }
+   const before=bridgeReads;await dense.prepare(origins);const proofs=[];
+   for(const o of origins)for(const ordinal of dense.ordinals(o)){const proof=await dense.find(ordinal,o);if(proof)proofs.push(proof)}
+   const accepted=await dense.stillActiveMany(proofs);assert.ok(proofs.length>0);assert.equal(accepted.size,proofs.length);assert.equal(new Set(proofs.map(p=>p.cid)).size,proofs.length);assert.ok(dense.stats().checkedIdentities<=48);assert.ok(dense.stats().verifiedPartitions<=8);
+   assert.ok(bridgeReads-before<=3,'grouped read verified the three source lanes without one archive RPC per NPC');
+   t.diagnostic(JSON.stringify({denseNativeProofs:proofs.length,denseAccepted:accepted.size,archiveProofReads:bridgeReads-before,checked:dense.stats().checkedIdentities,partitions:dense.stats().verifiedPartitions,grouped:true,durableNoWrites:true}));
+  }
   const doomed=reader.open(e,sceneScope,committedLocalSceneAuthority),beforeRevoke=await doomed.find(ordinal,origin);assert.ok(beforeRevoke);
   await run('INSERT INTO world63_pop_activity_revocation_v1 VALUES(?,?,?)',scope.jobId,'fixture-activity-revoke',now);
   assert.equal(await doomed.stillActive(beforeRevoke),false);
