@@ -24,6 +24,8 @@ NPC 先排除在岗、值勤和不能学习的状态，再按当前工作、经�
 
 `world63-linked-simulation.mjs` 负责原世界动作分派和角色可见数据。由服务端校验身份、角色代际、报价、票据与实际账户。企业、协会、岗位和课程状态随原有世界实体保存，资金转移与原收据一起提交。正式 NPC 家庭存款核验是受信只读操作，不授予支付或登录权限。
 
+正式地图切回前台后，四页先核对当前角色，再展示该城市的报价与活动。由「社群」加入社团也要核对角色代际，成员名单仍与「结社」共用。交易完成后，片区预算可在没有未确认操作时读取一次新行情。读取不会重新提交交易。
+
 正式入口默认关闭，服务端开关为 `WORLD63_LINKED_SIMULATION`。隔离测试仅使用仓库夹具、临时凭据和内存数据。若已有持仓、存单、按揭或未完班次，回退前需核对未结权利义务，保留支取、还款和工资结算路径。删除记录或回拨时间会破坏凭证一致性。
 
 从仓库根目录使用 Node.js 24 与 Bash 复核。连续模拟从原模型的初始状态开始，不增加测试居民、余额或工会。
@@ -32,6 +34,7 @@ NPC 先排除在岗、值勤和不能学习的状态，再按当前工作、经�
 export CITY_NATIONAL=1
 node --test --test-isolation=none development/society/world63-{linked-simulation,linked-budget,household-deposits}.test.mjs
 node --test --test-isolation=none development/society/world63-{career-development,labor-relations,community-activities}.test.mjs
+node --test tools/city2d-linked-society.test.mjs
 node tools/world63-linked-soak.mjs 480
 ```
 

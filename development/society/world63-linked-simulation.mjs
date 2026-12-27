@@ -65,7 +65,7 @@ export async function projectLinked(db,projected,s,id,focus,scope,version){
   }
  }
  if(p?.work&&jobs[p.firm])jobs[p.firm][p.role]=shiftJob(s,p,true);
- projected.linked={scope,jobs};
+ projected.linked={scope,jobs,cities};
  projected.finance=financeView(s,id,cities,facts,projected.homeMarket);
  projected.finance.statement=await cashStatement(db,id,version,s.now,42*shiftMs);
  projected.career=careerView(s,id,cities);

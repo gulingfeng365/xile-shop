@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {national} from '../../site/city2d-grid.js';
 import {jobAt,shiftMs} from '../../site/city2d-jobs.js';
+import {world63LinkedPanelState} from '../../site/city2d-society.js';
+import {activitiesPanel} from '../../site/city2d-community-activities.js';
 import {fixture,financeCommand,api} from './world63-linked-fixture.mjs';
 import {create,advance} from './model.mjs';
 import {readState,writeState} from './storage.mjs';
@@ -36,6 +38,58 @@ async function next(t,n=1){
 }
 const supported=(v,op)=>v.finance.offers.some(x=>x.op===op);
 const command=(v,type,fields)=>({type,scope:v.linked.scope,...fields});
+
+run('linked panels wait for the selected city and current foreground owner before showing private offers',async ctx=>{
+ const t=await harness(ctx,{count:2});
+ const first=await t.send(0,null,api+'?crew=62,7');
+ const peer=await t.send(1,null,api+'?crew=62,7');
+ const state=(snapshot,change={})=>world63LinkedPanelState({snapshot,owner:true,scope:first.visualReturnScope,
+  awake:true,city:62,...change});
+ assert.deepEqual(first.linked.cities,[62,7]);
+ assert.equal(state(first),'ready');
+ assert.equal(state(first,{city:7}),'ready');
+ assert.equal(state(first,{city:0}),'city');
+ assert.equal(state(first,{awake:false}),'verify');
+ assert.equal(state(first,{rejected:true}),'verify');
+ assert.equal(state(first,{scope:null}),'verify');
+ assert.equal(state(peer),'verify');
+ assert.equal(state(first,{readOnly:true}),'off');
+ assert.equal(state(first,{owner:false}),'off');
+ assert.equal(state({...first,preview:true},{owner:false,scope:null}),'ready');
+ const posted=await t.send(0,financeCommand(first,'save'),api+'?crew=0,7');
+ assert.equal(state(posted),'city');
+ assert.equal(state(posted,{city:0}),'ready');
+ assert.equal(state(posted,{city:0,awake:false}),'verify');
+ delete t.bindings.WORLD63_LINKED_SIMULATION;
+ assert.equal(state(await t.send(0)),'off')
+});
+
+run('both activity membership buttons use the linked scope and share the association directory',async ctx=>{
+ const t=await harness(ctx,{count:3,time:0});
+ const first=await t.send(0);
+ await t.send(0,command(first,'communityActivities',{op:'found',kind:'culture',city:0}));
+ await t.send(0,{type:'association',op:'create',name:'本市练习小组',circle:0,city:0});
+ const view=await t.send(1),joins=[];
+ activitiesPanel({data:view,city:0,body:{},card:()=>({}),button(){},el:()=>({setAttribute(){}}),
+  action:(box,label,type,args)=>{if(label==='加入社团')joins.push(command(view,type,args))}});
+ assert.equal(joins.length,2);
+ const before=count(t),funds=funded(t);
+ for(const join of joins){
+  assert.equal(join.type,'communityActivities');
+  await assert.rejects(t.send(2,join),/角色/);
+  await assert.rejects(t.send(1,{...join,scope:undefined}),/角色/);
+ }
+ assert.equal(count(t),before);
+ for(const join of joins){
+  const result=await t.send(1,join);
+  assert.ok(result.activities.groups.find(g=>g.id===join.group)?.member);
+  assert.ok(result.associations.groups.find(g=>g.id===join.group)?.member);
+  await assert.rejects(t.send(1,join),/已加入/);
+ }
+ assert.equal(count(t),before+2);assert.equal(funded(t),funds);
+ const state=await t.state();
+ for(const g of state.associations)assert.deepEqual(g.members,t.users.slice(0,2).map(p=>p.id));
+});
 
 run('opt-in, scoped actor, pause, missing credit and old-world boundaries fail closed',async ctx=>{
  const t=await harness(ctx,{count:2,credit:false});

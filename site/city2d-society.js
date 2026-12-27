@@ -57,6 +57,16 @@ export async function readSocietyResponse(response,command=false){
  }
 }
 
+// POST replies carry linked data, but only the latest foreground GET can
+// confirm the formal actor. A selected city may still be waiting for its
+// projection when the previous request finishes.
+export function world63LinkedPanelState({snapshot,owner,readOnly,scope,rejected,awake,city}){
+ const linked=snapshot?.linked;
+ if(!linked?.scope||readOnly||(!owner&&snapshot.preview!==true))return 'off';
+ if(owner&&(rejected||!awake||scope!==linked.scope||!/^[a-f0-9]{64}$/.test(scope)))return 'verify';
+ return Array.isArray(linked.cities)&&linked.cities.includes(city)?'ready':'city'
+}
+
 // Use the clock from the same society response as its exertion record.
 // A missing or rejected packet must not inherit an old/default 50× rate.
 function strideClockAnchor(snapshot,clockAccepted){
@@ -507,7 +517,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  // A background page may miss a speed/pause change. Reuse the ordinary
  // society GET on return, even for a pedestrian with no active work/gear.
  // A GET already sent before hiding does not satisfy this read.
- const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true};
+ const armSceneWake=()=>{sceneWakeEpoch++;sceneWakePending=true;sceneAsleep=true;invalidateLinkedView()};
  const readSceneOnWake=()=>{
   if(sceneWakePending&&!sceneAsleep&&!document.hidden&&!busy)void sync()
  };
@@ -763,7 +773,25 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const at=f=>{city=f.city;sector=f.sector;firm=data.firms.indexOf(f)};
  const linkedPanels=[financePanel,careerPanel,laborPanel,activitiesPanel];
  const linkedNames=['金融','成长','劳资','社群'];
- let mortgageUnit;
+ let mortgageUnit,linkedScene=-1,linkedCityPending=false;
+ const linkedState=()=>towns.length>3?world63LinkedPanelState({snapshot:data,city,owner:world63OwnerPlay,
+  readOnly:world63ReadOnly,scope:visualReturnScope,rejected:sessionRejected,
+  awake:linkedScene===sceneWakeEpoch&&!document.hidden&&!sceneAsleep}):'off';
+ function invalidateLinkedView(){
+  linkedScene=-1;
+  if(!world63OwnerPlay||!data?.linked)return;
+  body.querySelector('[data-linked-personal]')?.remove();
+  if(dialog.open&&tab>=14)render()
+ }
+ function requestCity(){
+  if(busy&&data?.linked)linkedCityPending=true;
+  else void sync()
+ }
+ // The finder may ask for a fresh read after a successful POST. Never
+ // queue work across a user change, or retry a command of unknown outcome.
+ const budgetReadReady=()=>world63OwnerPlay&&!world63ReadOnly&&!!data?.me&&data.preview===false&&data.paused===false&&
+  typeof visualReturnScope==='string'&&/^[a-f0-9]{64}$/.test(visualReturnScope)&&
+  !busy&&!pending&&!sessionRejected&&!visualReturnPending&&!document.hidden&&!sceneWakePending&&!sceneAsleep&&!commandQueue.length;
  function show(n=tab,unit){
   mortgageUnit=unit;
   if(n!==tab)resetPersonalView();
@@ -785,8 +813,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
  }
  function render(){
-  const linked=!!data?.linked?.scope&&towns.length>3;
-  if(!linked&&tab>=14)tab=0;
+  const state=linkedState(),linked=state==='ready'||state==='city';
+  if(state==='off'&&tab>=14)tab=0;
   tabs.classList.toggle('linkedTabs',linked);
   for(const extra of tabs.querySelectorAll('[data-linked]'))extra.hidden=!linked;
   citySelect.value=city;
@@ -795,6 +823,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const previousOccupationFocus=occupationFocus&&['INPUT','SELECT'].includes(document.activeElement.tagName)?{key:occupationFocus.dataset.occupationDirectory,tag:document.activeElement.tagName}:null;
   if(tab!==0)lifecyclePilotHost.detach();
   body.replaceChildren();body.classList.remove("associationPage");
+  if(tab>=14&&state!=='ready'){
+   const box=card(linkedNames[tab-14],state==='city'?'正在核对'+towns[city]+'的城市生活信息。':'请重新确认当前角色。');
+   button(box,'重新读取',()=>sync());
+   return
+  }
   const title=capitals[city].theme;
   if(tab===0||!data){
    if(towns.length>3&&data){
@@ -805,6 +838,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     button(box,'查看本市招聘',()=>show(1));
     if(linked){
      const summary=card('我的城市生活','信用 '+(data.finance.credit.grade??'待核实')+' · 从业 '+data.career.experience+' 班 · 资格 '+data.career.courses.filter(c=>c.earned).length+' 项');
+     summary.dataset.linkedPersonal='';
      if(data.finance.loan)el(summary,'p','待还 '+data.finance.loan.remaining+' 元 · '+(data.finance.loan.due>=data.tick?'距下期 '+(data.finance.loan.due-data.tick)+' 班':'已逾期'));
      ['家庭金融','技能与研发','工会与合同','社群活动'].forEach((name,i)=>button(summary,name,()=>show(i+14)))
     }
@@ -864,8 +898,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
   if(linked&&tab>=14){
    const scope=data.linked.scope;
-   const send=(root,label,type,args={},disabled=false)=>action(root,label,type,
-    type==='association'?args:{...args,scope},disabled);
+   const send=(root,label,type,args={},disabled=false)=>action(root,label,type,{...args,scope},disabled);
    return linkedPanels[tab-14]({data,city,body,card,el,button,action:send,show,unit:mortgageUnit})
   }
   if(tab===13||tab===11&&towns.length===3)return trafficDesk({data,card,el,button,sync});
@@ -1271,7 +1304,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // Drop it on a balance, inventory, role or housing revision change.
    const signature=world63OwnerPlay&&visualReturnScope&&!document.hidden&&data.homeMarket&&
     !(me.lease?.until>data.tick)?JSON.stringify([visualReturnScope,city,data.homeMarket,data.account,me.homeTitle,me.homeTitle?[data.tick,me.energy,me.rested,!!work]:null,
-     data.paused,me.suspended,!!me.incident,!!data.linked?.scope]):null;
+     data.paused,me.suspended,!!me.incident,linked]):null;
    if(signature&&currentListing?.signature===signature){
     body.append(currentListing.node)
    }else if(data.homeMarket&&(data.preview||world63OwnerPlay)){
@@ -1279,6 +1312,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     const market=card(data.preview?'公寓交易 · 隔离试玩':'公寓交易', (data.preview?'使用试玩账户结算。':'使用原耽银行存款结算。每栋仅挂牌所示的一户。')+'每名角色限租或购一套。租期为含当前班在内的 42 班，预付租金。营造社回购价为购入价的九折，取整到元。');
     if(!data.preview)currentListing=signature?{signature,node:market}:null;
     const marketScope=data.preview?null:visualReturnScope;
+    const mortgageAvailable=!!data.linked?.scope&&(data.preview||marketScope===data.linked.scope);
     const prompt=el(market,'div');
     const confirmOffer=(op,unit,price,serial)=>{
      prompt.replaceChildren();
@@ -1312,7 +1346,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
      button(market,'回公寓',()=>{dialog.close();travel(data.preview?home:{...home,kind:'rented-apartment'})});
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
-     if(sale.mortgaged)button(market,'结清按揭后可售回 · 查看还款',()=>show(14),!data.linked?.scope);
+     if(sale.mortgaged)button(market,'结清按揭后可售回 · 查看还款',()=>show(14),!mortgageAvailable);
      else if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
     }else if(me.lease?.until>data.tick){
@@ -1336,9 +1370,9 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
       if(typeof roomInfo==='function')el(detail,'p',roomInfo(apartment(unit)));
       button(detail,'租七天 '+rent+' 元',()=>confirmOffer('rent',unit,rent),data.paused);
       button(detail,'购买 '+buy+' 元',()=>confirmOffer('buy',unit,buy),data.paused);
-      if(data.linked?.scope)button(detail,'查看住房按揭',()=>{
+      if(mortgageAvailable)button(detail,'查看住房按揭',()=>{
        const next=wards[unit].city;
-       if(city!==next){city=next;firm=city*12+sector;void sync()}
+       if(city!==next){city=next;firm=city*12+sector;requestCity()}
        show(14,unit)
       })
      };
@@ -1567,6 +1601,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }else if(tab===3){
    if(linked){
     const account=card('个人与家庭','活期 '+(data.account?.deposit??'待核实')+' 元 · 待还 '+(data.finance.loan?.remaining??0)+' 元');
+    account.dataset.linkedPersonal='';
     linkedNames.forEach((name,i)=>button(account,name,()=>show(i+14)))
    }
    if(data.officialBackpackAvailable===true)renderOfficialShelf();
@@ -1808,7 +1843,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(res.status===401){strideSync.reset();effortDisplay.reset();effortShown=haltedEffort=null;officialNutritionAllowed=false;ambientRoadClock.observe(null,0);sceneClock.clear();journal?.reset();data=null;officialFarm=null;visualReturnScope=null;npcAgeOrigin=null;occupationPacket=null;officialShelf={state:'idle'};if(world63OwnerPlay)showCommunications(false);if(dialog.open)render()}
    const result=await readSocietyResponse(res,Boolean(command));responseDecoded=true;
    if(!command){boardingIssue=departureIssue(res.status,result);admissionReceived=true}
-   if(!res.ok){if(command&&!heartbeat&&res.status<500)pending=null;throw Error(result.error||'连接失败')}
+   if(!res.ok){
+    if(command&&!heartbeat&&res.status<500)pending=null;
+    if(command&&res.status===403)invalidateLinkedView();
+    throw Error(result.error||'连接失败')
+   }
    if(!command&&result.me&&typeof result.visualReturnScope==='string')sessionRejected=false;
    if(!command&&result.occupationReadout)occupationPacket=result.occupationReadout;
    if((world63ReadOnly||world63OwnerPlay)&&!command){
@@ -1849,7 +1888,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    }
    if(command&&!heartbeat){pending=null;offer=null}
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
-   if(world63OwnerPlay&&!command){officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null)}
+   if(world63OwnerPlay&&!command){
+    officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null);
+    linkedScene=issuedInForeground&&result.linked?.scope===visualReturnScope?issuedSceneEpoch:-1
+   }
+   const linkedActorChanged=data?.linked?.scope!==result.linked?.scope;
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    // Only the recently confirmed same-lifetime ordinary GET can suppress a
    // duplicate opening read; POST/boot/role change can never create this proof.
@@ -1884,14 +1927,14 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     if(command.type==='introduce')tab=7;
     if(command.type==='reportIn')tab=8
    }
-   if(dialog.open&&(command||!body.querySelector('[data-farm-pending]'))&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
+   if(dialog.open&&(command||!body.querySelector('[data-farm-pending]'))&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8||linkedActorChanged)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
    }
   return result
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
    if(!command){
-    observePersonalScope(null);npcAgeOrigin=null;
+    observePersonalScope(null);invalidateLinkedView();npcAgeOrigin=null;
     body.querySelector('[data-court-review]')?.remove();
     if(occupationPacket){
      occupationPacket=null;
@@ -1917,6 +1960,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    busy=false;
    if(command?.type!=='stride')flushPending();
    readSceneOnWake();overviewGrace.flush()
+   if(linkedCityPending&&!busy){
+    linkedCityPending=false;
+    if(dialog.open&&!document.hidden&&linkedState()==='city')void sync()
+   }
   }
  }
  function open(c,k,index,section=1,stand,outdoor=false){
@@ -1933,7 +1980,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   notice.textContent='';dialog.showModal();show(c!=null?section:data?.me.tram?9:data?.me.assignment?8:data?.me.work?3:0);overviewGrace.request()
  }
  towns.forEach((name,i)=>el(citySelect,'option',name).value=i);
- citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)sync()};
+ citySelect.onchange=()=>{selectedStand=undefined;fieldMode=false;city=Number(citySelect.value);firm=city*12+sector;show(tab>2&&tab<5?0:tab);if(towns.length>3)requestCity()};
  [towns.length>3?'全国':'三城','招聘','企业','我的','案件','市集','街坊','熟人','勤务','车队','法典',...(towns.length>3?['学业','结社']:[]),'交警'].forEach((name,i)=>button(tabs,name,()=>show(i)));
  if(towns.length>3)linkedNames.forEach((name,i)=>{
   const extra=button(tabs,name,()=>show(i+14));
@@ -1959,7 +2006,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   observed:(valid,code)=>{
    ownerEquipmentLastRead=performance.now();ownerEquipSeen=valid;
    if(code===401||code===403){
-    sessionRejected=true;workforceCapacityReadState.clear?.();observePersonalScope(null);showCommunications(false);occupationPacket=null;
+    sessionRejected=true;workforceCapacityReadState.clear?.();observePersonalScope(null);invalidateLinkedView();showCommunications(false);occupationPacket=null;
     if(dialog.open&&body.querySelector('[data-occupation-directory]')){const y=body.scrollTop;render();body.scrollTop=y}
    }
   }});
@@ -2026,7 +2073,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
  return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
-  ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
+  budgetReadReady,ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){
    fleetGroup=modelGroup(model);open();show(9);

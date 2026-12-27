@@ -35,7 +35,7 @@ export function activitiesPanel({data,city,body,el,button,card,action,show}){
   }
   if(session.joined)el(box,'p','本期已完成，记录保存在生活相册。');
   else if(count>=session.capacity)el(box,'p','名额已满');
-  else if(!group.member)action(box,'加入社团','association',{op:'join',group:group.id});
+  else if(!group.member)action(box,'加入社团','communityActivities',{op:'join',group:group.id});
   else if(session.blocked)el(box,'p',session.blocked);
   else{
    const current={group:group.id,openedAt:session.at};
@@ -50,7 +50,7 @@ export function activitiesPanel({data,city,body,el,button,card,action,show}){
   const box=card(group.name,q?'上期有 '+(q.players+q.npcs)+' 人参加'+(q.outcome?' · '+q.outcome:''):'本团尚未发起活动');
   if(group.manager)action(box,'发起'+choice.title,'communityActivities',{op:'host',group:group.id,previous:group.previous},full);
   else{
-   if(!group.member)action(box,'加入社团','association',{op:'join',group:group.id});
+   if(!group.member)action(box,'加入社团','communityActivities',{op:'join',group:group.id});
    el(box,'small',q?.local?'有 3 位空闲街坊愿意参加时，就有机会再次发起。':'等负责人发起'+choice.title+'后就可以参加。');
   }
  }

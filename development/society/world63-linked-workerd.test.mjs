@@ -101,7 +101,11 @@ test('packed owner handles D1 finance races, wage boundaries, persistence and a 
  let v1=await enroll(1,teacher);
  for(const text of ['车站','星期五之前'])v1=await answer(1,v1,text);
  await act(1,teacher,'communityActivities','coach',round);
- await send(0,{type:'association',op:'join',group:id,request:'d1-join-readers'});
+ const join={type:'communityActivities',op:'join',group:id,scope:learner,request:'d1-join-readers'};
+ await send(0,{...join,scope:teacher},409);
+ const member=await send(0,join);
+ assert.ok(member.associations.groups.find(g=>g.id===id)?.member);
+ assert.equal((await send(0,join)).replay,true);
  await enroll(0,learner);
  const joined=await act(0,learner,'communityActivities','attend',round);
  assert.ok(joined.career.question.hint);

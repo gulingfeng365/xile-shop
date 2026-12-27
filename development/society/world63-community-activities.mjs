@@ -252,6 +252,12 @@ export function communityActivitiesAct(s,id,a,check,tools={}){
  const p=s.people[id];
  check(national&&typeof id==='string'&&Object.hasOwn(s.people,id)&&p&&a.type==='communityActivities','社群活动暂未开放');
  const group=s.associations?.find(g=>g.id===a.group);
+ // Keep this panel's actor/lifetime check on the linked route. The existing
+ // directory still owns membership rules and is the only list we modify.
+ if(a.op==='join'){
+  check(group&&kindFor(group),'请核对本市社团');
+  return associations(s,id,{op:'join',group:group.id},null,check)
+ }
  if(a.op==='found'||a.op==='host'){
   const found=a.op==='found',city=found?a.city:group?.city,kind=found?a.kind:group&&kindFor(group);
   check(validCity(city)&&typeof kind==='string'&&Object.hasOwn(activities,kind),'请选择本市活动');
