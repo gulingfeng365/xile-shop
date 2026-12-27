@@ -47,6 +47,15 @@ export const licences=[
  {office:'education',desk:'办学登记',service:'参加补习',item:'补习',input:5,price:26,benefit:'每游戏日一次，增加 1 学分'}
 ];
 export const orderCost=48,openingCapital=120;
+const restockQuantity=6;
+const restockStockLimit=18;
+
+function retailStockNotice(shop){
+ if(!Number.isSafeInteger(shop.stock)||shop.stock<0)return '库存待核实，请刷新账目。';
+ if(shop.stock===0)return shop.open?'当前已售罄。':'库存为 0 份。';
+ if(shop.mine&&shop.stock<=restockQuantity)return '低库存 · 余 '+shop.stock+' 份。';
+ return '';
+}
 
 export function shopStaffingReviewLines(review){
  if(review?.source!=='owner-recorded-enterprise-books-v1'||review.readOnly!==true)return [];
@@ -78,6 +87,7 @@ export function shopStaffingReviewLines(review){
 
 export function shopCounter({id,kind,society,button,title,body,actions,modal}){
  const licence=licences[kind];
+ const foodShop=licence.office==='market';
  let staffingExpanded=false;
  function show(data,notice=''){
   if(!data)return;
@@ -98,8 +108,10 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
    text.push('本址公开招募经营者。登记后个人存款转入独立经营账户，已建成的公共楼仍可进入。');
    add('登记经营 · 注资 '+openingCapital+' 元','register')
   }else{
-   text.push(shop.number,licence.benefit+' · 库存 '+shop.stock+' 份');
-   if(shop.open&&shop.stock)add(licence.service+' · '+shop.price+' 元','buy',shop.price);
+   const knownStock=Number.isSafeInteger(shop.stock)&&shop.stock>=0;
+   text.push(shop.number,licence.benefit+' · 库存 '+(foodShop&&!knownStock?'待核实':shop.stock+' 份'));
+   if(foodShop)text.push(retailStockNotice(shop));
+   if(shop.open&&(foodShop?knownStock&&shop.stock>0:shop.stock))add(licence.service+' · '+shop.price+' 元','buy',shop.price);
    if(shop.mine){
     text.push('企业余额 '+shop.cash+' 元 · 累计成交 '+shop.sales+' 次');
     const books=shop.pnl;
@@ -116,9 +128,14 @@ export function shopCounter({id,kind,society,button,title,body,actions,modal}){
     if(shop.priceHistory?.length)text.push('价格档案 '+shop.priceHistory.length+' 条，现行 '+shop.price+' 元');
     if(shop.localBookings||shop.remoteBookings)
      text.push('街坊订单 · 本市 '+(shop.localBookings||0)+' 笔 · 异地预约 '+(shop.remoteBookings||0)+' 笔');
+    if(foodShop&&shop.delivery)text.push('补货在途 · 到货结算后才计入可售库存。');
     const d=shop.delivery;
     if(d)text.push(d.source+' → '+d.carrier+' · '+d.km+' km · 约 '+Math.max(0,Math.ceil((d.due-data.now)/50000))+' 秒后到货');
-    else if(shop.stock<=18)add('进货 6 份 · 含运费 '+orderCost+' 元','order');
+    else if((!foodShop||knownStock)&&shop.stock<=restockStockLimit){
+     if(foodShop&&(!Number.isSafeInteger(shop.cash)||shop.cash<0))text.push('进货资金待核实，请刷新账目。');
+     else if(foodShop&&shop.cash<orderCost)text.push('进货差 '+(orderCost-shop.cash)+' 元 · 每批 '+restockQuantity+' 份，含运费 '+orderCost+' 元。');
+     else add('进货 '+restockQuantity+' 份 · 含运费 '+orderCost+' 元','order');
+    }
     add(shop.open?'暂停营业':'开始营业',shop.open?'close':'open');
     if(shop.pendingPrice){
      add('审批调价至 '+shop.pendingPrice.price+' 元','approvePrice');
