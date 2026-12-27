@@ -1,0 +1,61 @@
+{
+  "module": "pop-formal-local-scene-runtime.mjs",
+  "target": "R645 Worker692 retained R602 scene",
+  "sha256": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+  "bytes": 1163255,
+  "compressedBase64Bytes": 455244,
+  "compressedBase64Sha256": "8cb4c3500fca13d5b2ee4e4eb9ab39223a8e1a2cc71be8dc0647babf2e2ec8d0",
+  "chain": [
+    {
+      "version": "R547/r548 packed",
+      "bytes": 1157533,
+      "sha": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+      "parts": [
+        "tools/world63-formal-fixed-target-r547-runtime.part1.txt",
+        "tools/world63-formal-fixed-target-r547-runtime.part2.txt",
+        "tools/world63-formal-fixed-target-r547-runtime.part3.txt",
+        "tools/world63-formal-fixed-target-r547-runtime.part4.txt",
+        "tools/world63-formal-fixed-target-r547-runtime.part5.txt",
+        "tools/world63-formal-fixed-target-r547-runtime.part6.txt",
+        "tools/world63-formal-fixed-target-r547-runtime.part7.txt",
+        "tools/world63-formal-fixed-target-r547-runtime.part8.txt",
+        "tools/world63-formal-fixed-target-r547-runtime.part9.txt"
+      ]
+    },
+    {
+      "version": "R570",
+      "bytes": 1158389,
+      "sha": "c4cda0b9205b287e58bf37e98864e979edc3fb17ce261760593d66ab925dcb78",
+      "anchorCount": 7,
+      "source": "world63-formal-append-lazy-scene-r570-proof.json"
+    },
+    {
+      "version": "R573",
+      "bytes": 1158472,
+      "sha": "bf5ae159edf420f09c22e8ec959fed635a65d6b31611049fa5334f6325e34aa1",
+      "anchorCount": 1,
+      "source": "world63-formal-scene-readout-r573-proof.json"
+    },
+    {
+      "version": "R580",
+      "bytes": 1161535,
+      "sha": "30ca5f71fa431de74409e64c5e26a5597f136b16480712bf1c89cecc08f6d897",
+      "anchorCount": 14,
+      "source": "world63-formal-public-street-r580-compose.mjs"
+    },
+    {
+      "version": "R599",
+      "bytes": 1162202,
+      "sha": "8454551e244c8ce12f14627ec9ccddf66e34f1d88c231cae8c41f4efa1216515",
+      "anchorCount": 7,
+      "source": "world63-formal-street-calendar-r599-compose.mjs"
+    },
+    {
+      "version": "R602",
+      "bytes": 1163255,
+      "sha": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+      "anchorCount": 3,
+      "source": "world63-formal-scene-heartbeat-r602-compose.mjs"
+    }
+  ]
+}
