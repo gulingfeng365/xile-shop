@@ -28,5 +28,5 @@ const host={name:'existing-formal-owner-injection',setup(build){
  build.onLoad({filter:/.*/,namespace:'formal-owner'},a=>{const [source,keys]=names[a.path];return {contents:keys.map(key=>'export const '+key+'='+source+'.'+key+';').join('\n'),loader:'js'}});
 }};
 const r=await esbuild.build({entryPoints:[entry],bundle:true,write:false,format:'iife',globalName:'XileEntryBundle',target:'es2022',platform:'browser',minify:true,treeShaking:true,legalComments:'none',define:{'import.meta.env.CITY_NATIONAL':'true','process.env.CITY_NATIONAL':'"1"'},plugins:[host]});
-const source='export function createFormalEntryEmployerRuntime(hostPop,hostC38,{readClock,authorize,requirements,map}){const hostClock={readClock,requirements},hostMap=map;\n'+r.outputFiles[0].text+'\nreturn XileEntryBundle.createProtectedFormalEntryEmployer({authorize});\n}\n';
+const source='export function createFormalEntryEmployerRuntime(hostPop,hostC38,{readClock,authorize,requirements,map,qualificationOwner=null}){const hostClock={readClock,requirements},hostMap=map;\n'+r.outputFiles[0].text+'\nreturn XileEntryBundle.createProtectedFormalEntryEmployer({authorize,qualificationOwner});\n}\n';
 await writeFile(out,source);
