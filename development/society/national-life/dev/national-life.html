@@ -133,7 +133,7 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
 .quote-controls label:first-child{flex:2 1 235px}.quote-controls label:nth-child(2){min-width:138px}
 .quote-controls select,.quote-controls input,.audit-tools select,.audit-tools input{display:block;width:100%;margin-top:4px;color:var(--ink)}
 #quotation{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:16px;grid-template-columns:100%}
-#neighborhood,#facilityMap{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#dfe8d5}
+#neighborhood,#facilityMap,#remodelMap{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#dfe8d5}
 .gold{color:#8b5316;background:#fcf1d7;padding:3px 6px;border-radius:5px;font-size:13px}
 .build-panel{background:#fffaf0;border-color:#ede0c9}
 .build-panel .kpi{background:#fffefa;color:var(--ink)}
@@ -154,6 +154,11 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
 #outputChart svg{display:block}#outputChart p{font-size:14px;margin-top:12px}
 .actualKey{color:#176357}.normalKey{color:#9b643b}
 #productionTest label:nth-child(2){flex-basis:172px}#productionTest label:first-child{flex-basis:168px}
+#remodelTools{padding:14px;border:1px solid #eadabb;border-radius:10px}
+#remodelTools>*+*,.remodel>*+*{margin-top:12px}
+.remodel{padding-top:14px;border-top:1px solid var(--line)}
+.remodel .audit-tools label{flex-basis:174px}
+#remodelPreview svg{max-height:300px}
 </style></head>
 <body>
 <header>
@@ -184,9 +189,9 @@ dialog::backdrop{background:#0c292a88}dialog p{margin:12px 0 20px}
     <div class="head"><h3>开发推演口径</h3><div class="row"><button id="export">导出 63 城日报</button><button id="save">保存推演</button><button id="restore">载入推演</button><input id="file" type="file" accept=".json" hidden></div></div>
     <p>人口来自 C38 历史档案，2,500 万人按地区和年龄组统计。13,227,834 户按城乡及收入分组核算。切换城市只改变查看范围。游戏内的人口准入、资产、岗位与地图均保持原状。</p>
     <p>三个服务情景共用同一组人口，队列分别推进。原图按每校 850 席、每家医院每日 60 人次估算。开发期补建在次日开放，区级规划使用各区指标。所有金额均为模拟联邦币。</p>
-    <p>推演文件只记录参数、网点调整、行业限产、天数及各市补建日期，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
+    <p>推演文件只记录参数、网点调整、行业限产、旧房改造方案、天数及各市补建日期，载入时会重新计算。单轮最长 3,650 天。所有操作只影响当前开发页。</p>
   </footer>
  </div>
 </main>
-<dialog id="confirm"><h2>重置开发推演？</h2><p>将恢复第 1 天和基准参数，清空本页的历史走势及公共设施补建记录。可选择已补齐住宅的初始世界，或回到补建前的街区。</p><div class="row"><button id="cancel">取消</button><button id="empty">从补建前开始</button><button id="restart" class="primary">恢复已补建世界</button></div></dialog>
+<dialog id="confirm"><h2>重置开发推演？</h2><p>将恢复第 1 天和基准参数，清空本页的历史走势、旧房改造方案及公共设施补建记录。可选择已补齐住宅的初始世界，或回到补建前的街区。</p><div class="row"><button id="cancel">取消</button><button id="empty">从补建前开始</button><button id="restart" class="primary">恢复已补建世界</button></div></dialog>
 <script type="module" src="./national-life.js"></script></body></html>

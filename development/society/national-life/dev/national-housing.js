@@ -3,12 +3,11 @@ import {head,numbers,cards,chip,fmt,table,pct,el,linkCity} from './national-view
 import {homeAt,buildingAt,settlements} from '../city2d-national-homes.js';
 import {decodeBuildings,openStreetCity,unpackGzip} from '../city2d-national-streets.js';
 import {resolveUrbanApartmentAddress,urbanApartmentCatalogueAuthority} from '../../../../site/city2d-urban-apartment-catalogue.js';
-import {region,simulate} from '../../../../site/city2d-region.js';
-import {expand} from '../../../../site/city2d-roam.js';
+import {existingMap,remodelTools,mountLookups,streetFor,showRemodel} from './national-remodel.js';
 
 const kindLabel={main:'主城区',satellite:'卫星城',town:'城镇',village:'村庄',hamlet:'农庄',dispersed:'散居住宅组'};
 const tenure={rental:'租住规划',owned:'自有规划',reserve:'周转储备'};
-let streetMap,selection,serial=0,plan;
+let selection,serial=0,plan;
 const row=(name,s)=>[name,s.people,s.households,s.singleHouseholds,s.multiHouseholds,s.tenantTarget,s.ownerTarget,s.baseUnits,s.addedUnits,s.spare];
 
 export function housing(ctx){
@@ -17,7 +16,7 @@ export function housing(ctx){
  const s=c?data.geo.streets[city].mix:data.geo.summary;
  const rural=c?data.geo.streets[city].rural.units:s.ruralUnits;
  const sources=c?.homes??data;
- const detail=c?'<details id="inspection"><summary>开发核验 · 门牌索引与户型几何</summary>'+
+ const detail=c?'<details id="inspection"><summary>旧房改造与原街区门牌核验</summary>'+
    '<p class="note">只检查地图生成器中的楼层、走廊和床位。这里没有住户、房主、租约、室内物品或实时占用数据。</p>'+
    '<article id="streets"><h2>正在读取城镇地图…</h2></article><article id="design"></article></details>':
   '<article>'+head('补建前的各市住宅底数',chip('原街区与设计档案'))+
@@ -112,7 +111,7 @@ export function mountHousing(ctx,reportError){
    inspectHousing(ctx).catch(reportError);
  };
 }
-async function inspectHousing(ctx){
+async function inspectHousing(ctx,focus=null){
  const id=++serial,c=ctx.data.cities[ctx.city],geo=ctx.data.geo.streets[ctx.city];
  const holder=el('streets');
  designView(c);
@@ -124,13 +123,16 @@ async function inspectHousing(ctx){
    if(!holder.isConnected||id!==serial)return;
    selection={city:ctx.city,street,rural,ordinal:0};
  }
- const current=selection,{street,rural}=current;
+ const current=selection,{street:base,rural}=current;
+ const street=streetFor(ctx,base);
  const s=street.summary;
  holder.innerHTML=head('城镇门牌索引 · '+c.name,chip('仅静态几何'))+
    numbers([['单间',s.byBeds[0]],['双床',s.byBeds[1]],['三床',s.byBeds[2]],['四床',s.byBeds[3]],['规划租住',s.rental],['规划自有',s.owned]])+
+   remodelTools(ctx,street)+
    '<form id="streetForm"><label>输入本市序号（1–'+fmt(s.units)+'）或 road- 门牌<input type="text" maxlength="64" required id="address" autocomplete="off"></label>'+
    '<button class="primary">校验门牌</button><button type="button" id="prevHome">上一条</button><button type="button" id="nextHome">下一条</button></form>'+
    '<p class="warn" id="addressError" role="status"></p><div class="grid equal"><div class="stack"><div id="source" class="address"></div><div id="building"></div></div><div id="layout"></div></div>'+
+   '<div id="remodelSection"></div>'+
    (rural.length?'<details><summary>本市农村地图门牌 · '+fmt(rural.length)+' 条</summary><div id="ruralList"></div></details>':'<small>当前农村地块目录尚未覆盖本市。</small>');
  if(rural.length){
    const ruralNames=new Map(settlements(c.homes).map(r=>[r.settlementId,r.name]));
@@ -146,8 +148,11 @@ async function inspectHousing(ctx){
    renderRural();
  }
  let seq=0;
- async function go(u){
+ const stopLookup=mountLookups(ctx,base,street,go);
+ async function go(u,suggest){
    if(!holder.isConnected)return;
+   stopLookup();
+   el('remodelSection').replaceChildren();
    const err=el('addressError');
    if(!u){
      seq++;
@@ -165,13 +170,16 @@ async function inspectHousing(ctx){
      '<button class="room'+(x.ordinal===u.ordinal?' active':'')+'" data-unit="'+x.ordinal+'">'+x.room+' 室</button>').join('');
    el('layout').textContent='正在复核楼层外廓和床位…';
    try{
-     streetMap??=expand(region(simulate(0)),0,()=>{});
-     const real=await resolveUrbanApartmentAddress(streetMap,u,urbanApartmentCatalogueAuthority,{includeGeometry:true});
+     const real=await resolveUrbanApartmentAddress(existingMap(),u,urbanApartmentCatalogueAuthority,{includeGeometry:true});
      if(task!==seq||!holder.isConnected)return;
      if(!real||real.city!==c.city||real.verifiedIndependentBeds!==u.beds)throw Error('地图已变化，无法核实户型');
      el('layout').innerHTML=floorDrawing(real)+'<p class="note">'+(u.beds===1?'独立单间 · 共用走廊':'整层家庭套房')+
        ' · '+u.floor+' 楼 · 红点为入口。卫浴为预留空间。</p>';
-   }catch(e){if(task===seq&&holder.isConnected)el('layout').textContent=e.message}
+     const section=document.createElement('div');
+     section.className='remodel';
+     el('remodelSection').append(section);
+     await showRemodel(ctx,base,u,suggest,section,floorDrawing,homeId=>inspectHousing(ctx,homeId));
+   }catch(e){if(task===seq&&holder.isConnected)err.textContent=e.message}
  }
  el('streetForm').onsubmit=e=>{
    e.preventDefault();
@@ -181,5 +189,5 @@ async function inspectHousing(ctx){
  el('building').onclick=e=>{if(e.target.dataset.unit)go(street.at(+e.target.dataset.unit))};
  el('prevHome').onclick=()=>go(street.at(current.ordinal-1));
  el('nextHome').onclick=()=>go(street.at(current.ordinal+1));
- await go(street.at(current.ordinal));
+ await go(street.resolve(focus)??street.at(current.ordinal)??street.at(0));
 }

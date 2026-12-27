@@ -9,6 +9,7 @@ import {unpackGzip} from '../city2d-national-streets.js';
 import {overview,market,services,fmt,pct,el,mountPages} from './national-views.js';
 import {finishConstruction} from '../housing-cycle.js';
 import {property,mountProperty,propertyRows} from './national-property.js';
+import {loadRemodels} from './national-remodel.js';
 import {housing,mountHousing} from './national-housing.js';
 const screens={overview,property,market,services,homes:housing};
 const levers={incomePct:'家庭收入',pricePct:'餐食单价',capacityPct:'生产能力',schoolPct:'学位容量',clinicPct:'门诊容量'};
@@ -77,10 +78,11 @@ function appendChange(changes,policy,trial){
  if(previous&&!previous.trial&&!previous.production&&Object.keys(levers).every(k=>previous.values[k]===policy[k]))previous.days++;
  else changes.push({days:1,values:{...policy}});
 }
-async function advance(segments,reset=false,completion=null,serviceDates=null){
+async function advance(segments,reset=false,completion=null,serviceDates=null,remodels=[]){
  if(busy)return;
  lock(true);
  try{
+   const edited=reset?await loadRemodels(ctx.data,remodels):ctx.remodels;
    let state=reset?startNation(ctx.data,{built:!completion}):ctx.state;
    const events=new Map();
    for(const [dates,finish] of [[completion,finishConstruction],[serviceDates,finishServices]]){
@@ -127,7 +129,7 @@ async function advance(segments,reset=false,completion=null,serviceDates=null){
        }
      }
    }
-   ctx.state=state;ctx.history=history;ctx.changes=changes;
+   ctx.remodels=edited;ctx.state=state;ctx.history=history;ctx.changes=changes;
    settings={...state.settings};
    rangeValues();
    render();
@@ -142,7 +144,8 @@ function download(text,name,type){
  setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 function save(){
- const payload={schema:ctx.data.format,cutoff:ctx.data.cutoffWorldMs,changes:ctx.changes,builtOn:ctx.state.housing.builtOn,servicesBuiltOn:ctx.state.serviceBuild.builtOn};
+ const payload={schema:ctx.data.format,cutoff:ctx.data.cutoffWorldMs,changes:ctx.changes,builtOn:ctx.state.housing.builtOn,servicesBuiltOn:ctx.state.serviceBuild.builtOn,
+   remodels:Array.from(ctx.remodels.values(),p=>p.request)};
  download(JSON.stringify(payload),'喜乐-开发推演-'+ctx.state.day+'.json','application/json');
 }
 async function restore(file){
@@ -174,7 +177,9 @@ async function restore(file){
      if(!Array.isArray(dates)||dates.length!==63||!dates.every(x=>x===null||(Number.isInteger(x)&&x>=0&&x<=days)))
        throw Error('补建记录与当前城市或日期不符');
    }
-   await advance(segments,true,p.builtOn,servicesBuiltOn);
+   if(p.remodels!==undefined&&(!Array.isArray(p.remodels)||p.schema!==ctx.data.format&&p.remodels.length))
+     throw Error('改造方案版本或内容无效');
+   await advance(segments,true,p.builtOn,servicesBuiltOn,p.remodels);
  }catch(e){reportError(e)}
 }
 function csvFile(rows,name){

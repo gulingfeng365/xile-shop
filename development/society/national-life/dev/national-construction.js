@@ -50,7 +50,7 @@ export async function cityLayer(ctx){
 
 // Render the game's road surface, not a schematic grid. The roof fascia,
 // arrow, surveyed door and footway all use the same lot and stop coordinates.
-export function drawMap(canvas,world,building){
+export function drawMap(canvas,world,building,access=null){
  const {i,j}=blockCoords(building.key);
  const c=canvas.getContext('2d');
  c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);
@@ -77,6 +77,10 @@ export function drawMap(canvas,world,building){
      const path=[...g.path,g.curb];
      wire(path,'#9e916b',31);wire(path,'#ffe3a8',24);
    }
+   if(access&&t.key===building.key){
+     const path=[access.entry,access.curb].map(([x,y])=>[x-t.x,y-t.y]);
+     wire(path,'#9e916b',31);wire(path,'#ffe3a8',24);
+   }
    for(const l of t.lots||[]){
      if(!l.use)continue;
      const active=l.plotId===building.door;
@@ -88,7 +92,7 @@ export function drawMap(canvas,world,building){
      rect(x+6,y+6,w-12,h-12,palette[1]);
      rect(x+20,y+20,w-40,h-40,palette[2]);
      const door=t.stops[l.plotId];
-     if(!door||!(l.initialResidence||l.initialService))continue;
+     if(!door||!(l.initialResidence||l.initialService||active&&access))continue;
      const [px,py]=[door[0]-t.x,door[1]-t.y];
      c.save();c.translate(px,py);c.rotate(({E:0,S:1,W:2,N:3})[l.facing]*Math.PI/2);
      const d=l.facing==='E'||l.facing==='W'?24:30;
@@ -98,7 +102,7 @@ export function drawMap(canvas,world,building){
      c.restore();
      point(px,py,active?15:12,'#16382b');point(px,py,active?10:7,'#ffdf73');
      c.fillStyle='#fff9e8';c.font='bold 31px sans-serif';c.textAlign='center';
-     c.fillText(l.levels+'F',l.u,y+h/2+10);
+     c.fillText((l.tower?.floors??l.residentialFloors??l.levels)+'F',l.u,y+h/2+10);
    }
    c.restore();
  }
