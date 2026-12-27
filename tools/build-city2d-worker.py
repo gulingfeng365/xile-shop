@@ -38,6 +38,13 @@ if args.national_route_candidate and not integrated:
 site = Path(__file__).resolve().parents[1] / 'site'
 assets = {}
 for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-condition.js','city2d-routine.js','city2d-npc-activity.js','city2d-leisure.js','city2d-habits.js','city2d-footfall.js','city2d-life.js','city2d-grid.js','city2d-ferry-pilot.js','city2d-coast-ferry.js','city2d-replay.js','city2d-works.js','city2d-associations.js','city2d-market.js','city2d-farm-sites.js','city2d-farm-visual.js','city2d-visual-return.js','city2d-world-calendar.js','city2d-avatar.js','city2d-reading.js','city2d-stalls.js','city2d-schools.js','city2d-enterprise.js','city2d-employment.js','city2d-occupation-panel.js','city2d-occupation-pilot.js','city2d-occupation-service-pilot.js','city2d-occupation-clinic-pilot.js','city2d-occupation-cleaning-pilot.js','city2d-employment-data.js','city2d-highway.js','city2d-national-cover.js','city2d-jet.js','city2d-institutions.js','city2d-development.js','city2d-parcels.js','city2d-aviation.js','city2d-nation-data.js','city2d-nation.js','city2d-cities.js','city2d-alignment.js','city2d-rail-land.js','city2d-rail-resume.js','city2d-rail-time.js','city2d-g102-cabin.js','city2d-rail-cover.js','city2d-hubs.js','city2d-terminal.js','city2d.js','city2d-art.js',
+             'city2d-formal-population-panel.js','city2d-public-service-panel.js','city2d-occupation-catalog.js','city2d-farm-panel.js', 'city2d-municipal-panel.js','city2d-farm-crops.js',
+             'city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','city2d-occupation-retail-pilot.js',
+             'city2d-home-interior.js','city2d-build-model.js','city2d-build-access.js','city2d-build-art.js','city2d-build-draft.js','city2d-build-editor.js','city2d-build.css',
+             'city2d-aim-gesture.js','city2d-aim-practice.js','city2d-apricot-lines.js','city2d-apricot-network.js',
+             'city2d-apricot-previous.js','city2d-apricot-transfer.js','city2d-crosstown.js','city2d-drive-practice.js',
+             'city2d-housing-return.js','city2d-registered-owner.js','city2d-residential-units.js','city2d-road-view.js',
+             'city2d-steering.js','city2d-through-service.js','city2d-vehicle-owner.js','city2d-apricot-timing.js',
              'city2d-formal-encounter.js','city2d-urban-apartment-panel.js','city2d-urban-apartment-catalogue.js',
              'city2d-credit-market.js','city2d-career-development.js','city2d-labor-relations.js','city2d-community-activities.js',
              'city2d-urban-independent-interiors.js','city2d-urban-family-interiors.js',
@@ -46,33 +53,12 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
              'city2d-rural-housing-mount.js','city2d-rural-housing-manifest.js','city2d-rural-housing.js',
              'city2d-rural-interior.js','city2d-rural-family-interior.js','city2d-rural-parcel-mount.js',
              'city2d-rural-shard-index.js','city2d-rural-terrain-gate.js',
-             'city2d-formal-population-panel.js','city2d-public-service-panel.js','city2d-occupation-catalog.js','city2d-farm-panel.js', 'city2d-municipal-panel.js','city2d-farm-crops.js',
-             'city2d-population-lifecycle-pilot.js','city2d-occupation-market-pilot.js','city2d-occupation-retail-pilot.js',
-             'city2d-home-interior.js','city2d-build-model.js','city2d-build-access.js','city2d-build-art.js','city2d-build-draft.js','city2d-build-editor.js','city2d-build.css',
-             'city2d-aim-gesture.js','city2d-aim-practice.js','city2d-apricot-lines.js','city2d-apricot-network.js',
-             'city2d-apricot-previous.js','city2d-apricot-transfer.js','city2d-crosstown.js','city2d-drive-practice.js',
-             'city2d-housing-return.js','city2d-registered-owner.js','city2d-residential-units.js','city2d-road-view.js',
-             'city2d-steering.js','city2d-through-service.js','city2d-vehicle-owner.js','city2d-apricot-timing.js',
              'city2d-crosstown-survey.js',
              'city2d-armory.js','city2d-armory-ui.js','city2d-armory-art.js','city2d-gear-catalog.js','city2d-weapon-art.js','city2d-police-visual.js','city2d-combat-fx.js','city2d-combat-controls.js','city2d-combat-vehicles.js','city2d-combat-parking.js','city2d-path-budget.js','city2d-vehicle-impact.js','city2d-npc-street-mobility.js','city2d-street-actions.js','city2d-street-combat.js','city2d-traffic-panic.js','city2d-equipment-panel.js','city2d-vehicle-durability.js','city2d-geometry.js','city2d-law.js','city2d-perspective.js','city2d-reactions.js','city2d-lesson.js','city2d-everyday.js','city2d-family.js','city2d-culture.js','city2d-region.js','city2d-roam.js','city2d-district-infill.js','city2d-district-infill-geography.js','city2d-district-infill-manifest.js','city2d-district-infill-polygons.js','city2d-landscape.js','city2d-sport.js','city2d-escort.js','city2d-quay.js','city2d-witness.js','city2d-trades.js','city2d-projection.js','city2d-orbit.js','city2d-cull.js','city2d-body.js','city2d-catalog.js','city2d-coachwork.js','city2d-incident.js','city2d-cab.js','city2d-network.js','city2d-towers.js','city2d-boulevard.js','city2d-footbridge-nav.js','city2d-corridors.js','city2d-streets.js','city2d-fleet.js','city2d-traffic-desk.js','city2d-road-camera.js','city2d-junction.js','city2d-traffic.js','city2d-ambient-motion.js','city2d-drive-ground.js','city2d-depot-bays.js','city2d-depot-aprons.js','city2d-depot-title.js','city2d-two-wheel.js','city2d-traffic-clock.js','city2d-auto-nav-progress.js','city2d-bus-ride-resume.js','city2d-physical-bus.js','city2d-federal-bus.js','city2d-campus-federal-bus.js','city2d-xuelin-bus.js','city2d-bus-continuation.js','city2d-apricot-civic-geometry.js','city2d-apricot-civic-bus.js','city2d-city-bus-certified.js','city2d-bus-schedule.js','city2d-bus-shared-timetable.js','city2d-apricot-short-bus.js','city2d-interlined-bus.js','city2d-regional-bus.js','city2d-northeast-civic-bus-specs.js','city2d-city-bus-southwest.js','city2d-city-bus-south.js','city2d-city-bus-west.js','city2d-city-bus-regional-gap.js','city2d-vehicles.js','city2d-vehicle-lights.js','city2d-pocket.js','city2d-map-hud.js','city2d-official-backpack.js','city2d-service.js','city2d-atlas.js','city2d-online.js','city2d-crowd.js','city2d-npc-activity.js','city2d-settlement-population.js','city2d-transit.js','city2d-journey-guide.js','city2d-destination-search.js','city2d-waypoint.js','city2d-society.js','city2d-formal-local-scene-render.js','city2d-formal-local-scene-overlay.js','city2d-committed-scene-density.js','city2d-stride-sync.js','city2d-super-walk.js','city2d-owner-equipment-refresh.js','city2d-personal-journal.js','city2d-jobs.js','city2d-territories.js','city-lab-engine.mjs'):
+    # Public map imports may also be present in the shared manifest.
+    if '/' + name in assets:
+        continue
     content = (site / name).read_text().replace('city-lab-engine.mjs','city2d-engine.mjs')
-    # The tracked national shell already contains the owner HUD, loading screen
-    # and namespaced asset URLs. Select the build mode once, never inject a
-    # second copy of those controls or inherit the private motion pilot flag.
-    if name == 'open-world.html':
-        owner = '<body data-world63-owner-play data-world63-map-loading>'
-        content = content.replace(' data-world63-private-motion-pilot>', '>', 1)
-        for marker in (owner, 'id="world63Loading"', 'id="world63PhoneLink"',
-                       'id="world63NpcLink"', '<button id="npcOpen" hidden '):
-            if content.count(marker) != 1:
-                raise ValueError(f'National map shell changed: {marker}')
-        content = content.replace(' data-nation="63"', '', 1)
-        if not args.world63_owner_rollout:
-            content = content.replace(owner, '<body>', 1).replace('63 城 · 正式世界', '喜乐.shop', 1)
-            content = re.sub(r'<section id="world63Loading".*?</section>', '', content, count=1)
-            content = content.replace(' aria-busy="true"', '', 1)
-            content = re.sub(r'<a [^>]*id="world63(?:Npc|Phone|Home)Link".*?</a>', '', content)
-    content = content.replace('/world63-assets/city2d', '/city2d')
     # Keep the previous release's dependencies separate when falling back.
     content = re.sub(r'''(city2d(?:-[a-z]+)*\.(?:css|js|mjs))(?:\?v=[A-Za-z0-9._-]+)?(?=['"])''',
                      r'\1?v=r78', content)
@@ -85,6 +71,28 @@ for name in ('open-world.html','city2d.html','city2d.css','city2d-scene-conditio
                                   '<html data-module="open-world" data-nation="63" ', 1)
     if name in ('city2d.html','open-world.html') and not integrated and not namespaced:
         content = content.replace('<body>', '<body data-static-map>')
+    # The tracked national shell already contains the owner HUD, loading screen
+    # and namespaced asset URLs. Select the build mode once, never inject a
+    # second copy of those controls or inherit the private motion pilot flag.
+    if name == 'open-world.html':
+        owner = '<body data-world63-owner-play data-world63-map-loading>'
+        content = content.replace(' data-world63-private-motion-pilot>', '>', 1)
+        for marker in (owner, 'id="world63Loading"', 'id="world63PhoneLink"',
+                       'id="world63NpcLink"', '<button id="npcOpen" hidden '):
+            if content.count(marker) != 1:
+                raise ValueError(f'National map shell changed: {marker}')
+        # The source document already selects the national grid. Retain
+        # exactly one marker only for builds that request that grid.
+        marker = ' data-nation="63"'
+        if content.count(marker) > int(namespaced or args.national_route_candidate):
+            content = content.replace(marker, '', 1)
+        if not args.world63_owner_rollout:
+            body = '<body>' if integrated or namespaced else '<body data-static-map>'
+            content = content.replace(owner, body, 1).replace('63 城 · 正式世界', '喜乐.shop', 1)
+            content = re.sub(r'<section id="world63Loading".*?</section>', '', content, count=1)
+            content = content.replace(' aria-busy="true"', '', 1)
+            content = re.sub(r'<a [^>]*id="world63(?:Npc|Phone|Home)Link".*?</a>', '', content)
+    content = content.replace('/world63-assets/city2d', '/city2d')
     if namespaced:
         content = re.sub(r'''(["'])/(city2d(?:-[a-z]+)*\.(?:html|css|js|mjs))\?v=r78(?=["'])''',
                          r'\1/world63-assets/\2?v=w63r1', content)
