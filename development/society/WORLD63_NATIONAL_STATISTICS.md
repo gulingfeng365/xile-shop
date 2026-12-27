@@ -6,7 +6,9 @@ XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/is
 
 ## 人群和观测
 
-“本期准入”从 R641 的 1,322 个不重叠分区核对有效回执，目标为原 32,256 人加新增 567,744 人。有效准入可以低于目标。“全部编号”在全国 2,500 万固定编号中查询同一类事件。切换人群不会改变调度范围。身份复核、模拟准入、状态初始化和最近活动分别显示。活动分区使用各自最近一次通过校验的回执，界面显示结算时间范围。计划工作、通勤和采购都只进模拟进度。
+“本期准入”从 R641 的 1,322 个不重叠分区核对有效回执，目标为原 32,256 人加新增 567,744 人。有效准入可以低于目标。“全部编号”在全国 2,500 万固定编号中查询同一类事件。切换人群不会改变调度范围。固定岗位的旧版 NPC 不属于这两组生成编号。活动分区使用各自最近一次通过校验的回执。生计与采购规划等单列为模拟活动。
+
+“核对回执”逐地区展示 R643 初始化和 R645 活动。初始化覆盖人数等于独立初始化人数加初始沿用个人档案人数。成年人数只统计独立初始化时已核实为成年的人。独立初始化人数等于活动回执覆盖人数加待回执人数。后来转入个人档案者仍在回执覆盖内，只从模拟活动人数中扣除一次。缺少可靠回执时，相关项保留未知。
 
 | 人数 | 计入依据 | 统计边界 |
 | --- | --- | --- |
@@ -15,7 +17,9 @@ XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/is
 | 出行 | 正式步行回执符合当前代际、轨迹、方向和有效位移 | 按 NPC 去重，初始定位、等待、车辆和计划行程不计 |
 | 通勤 | 步行记录另与面包店上班行程、意图及工资预留匹配 | 只是出行的子集，尚未覆盖其他单位和交通方式 |
 
-最近 1 小时与 24 小时均按游戏时间，左开右闭。通勤与出行的时间窗人数可以包含已经到达者。详情分列恰在结算时点最后一条记录仍是步行的人数。各项可重叠。零表示对应来源可读且未找到合格记录，横线或 JSON 的 `null` 表示无法核验。人群总数不等于已建立个人档案的人数。
+近 1 小时与 24 小时均按游戏时间，左开右闭。窗口人数（`travelled`、`commuted`）可以包含已经到达者。“结算时点”只计最后一条正式记录恰在结算时刻且仍为步行的人（`moving`、`commuting`）。全国和地区表使用同一份数据，切换到结算时点无须重查。各项可重叠。零表示对应来源可读且未找到合格记录，横线或 JSON 的 `null` 表示无法核验。
+
+点击“设为对照”在当前页内存保留一次汇总，手动或自动刷新后显示人数净变化。切换地区、人群、查询时间窗或专题，覆盖人数或纪元起点变化，读到较早的存档、常规刷新失败或会话失效时都会清除对照。两个窗口实际覆盖时长不同，窗口人数不比较。人数变化不能识别具体成员的去向。导出的 `displayPeriod` 记录所选视图，`period` 保留查询窗口，`comparison` 仅在对照有效时包含基准和差值。
 
 ## 民生与经济
 
@@ -39,7 +43,20 @@ XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/is
 
 人口页默认值见第一行。地区仅接受版图内标识。服务端不接受客户端传入编号、世界时间、页清单或查询上限。跨批次核对世界版本、纪元、游戏时间、tick 及分区凭证变动。世界前移时重读一次。缺列仅影响相应来源。
 
-在线查询先检查索引访问量。人员、人员事件与班次各限 16,384 条，移动头和轨迹各限 65,536 个索引记录。经济账本限 16,384 条，经营单位与已登记企业各限 2,048 和 252 条。超出时保留未知，避免把截断结果当作全国人数。可缩小地区，或由获授权的维护者对同一只读快照全量核算。大规模持续在线逐人统计仍需要上游分区提供可校验的事件汇总。
+普通在线查询先检查索引访问量。人员、人员事件与班次各限 16,384 条，移动头和轨迹各限 65,536 个索引记录。存在岗位入选索引时仅对入选项计数。超出时保留未知，避免将截断结果显示为全国人数。
+
+经济账本的常规上限为 16,384 条，经营单位和登记企业各限 2,048 和 252 条。对较长的历史记录，仅在当前人员或账户清单完整且不超过 1,024 项时尝试补核。任职回溯须在读取上限内找到每位相关人员最近的任命或离职。申请样本须能覆盖所有潜在的当前求职者。工资须核对银行历史、账户版本、入账与付款授权。核不全的项目继续保留未知。
+
+### 站长分批核算
+
+- “查看事件依据与覆盖范围”内可启动。普通查询超限时按钮直接显示。请求人口接口时附加 `&batch=1`，仅限站长。每批最多 131,072 人，60 万人共 5 批，2,500 万编号共 191 批。只读查询不锁定世界。
+- 第一批返回 `ETag`、统计范围和总批数。后续批次按序递增，原样携带 `If-Match`。凭证绑定范围、窗口、世界版本、纪元、时点、tick 和相关追加表的行号上界。每批前后均检查。依赖现有正式写入约束，头记录与人员状态变化须有追加回执，其他实体更新须推进世界版本。
+- 返回值 `section=population-part` 中的事件数据只含该批小计。页面逐批累加，校验批号、人数、地区小计是否与合计吻合，以及通勤是否为出行的子集。全部吻合才显示合计并暂停自动刷新。取消、版本变化或请求失败会丢弃本轮小计。会话失效还会清空原报表。
+- 缺少续批凭证返回 428，世界或依据变化返回 412。明细密集时先按最多 16,384 人定位精确编号，再按人拆分，每批最多 24 次精确读取。单人历史过长或读取预算不足返回 422。此时应选更小地区或核对完整只读快照。
+- 班次超限时每批至多额外核对一次历史范围，最多 655,360 条入选记录。缺少入选索引时按全部选岗记录计。仅保留当前批首尾编号内、当时有效的完整班次键集合，最多 16,384 项。重新关联本人、任命、签到与地点，键不返回浏览器。超过上限仅在岗项保留未知。
+- 世界持续变化时多批可能无法完成，建议使用固定只读副本。持续高密度在线统计仍需可核验的分区汇总。
+
+### 扩容与只读快照
 
 后续扩容用 `createNationalCohortRollup`。服务端须提供完整无重叠、保留原批次的正式审批清单。每次 `readNextPage` 最多 1,536 个分区，仅最后一页给出总数。读取不会创建审批、推进世界或写入任何业务数据。
 
@@ -52,11 +69,17 @@ XL-29-NATIONAL-STATISTICS · [#29](https://github.com/gulingfeng365/xile-shop/is
 ```bash
 export CITY_NATIONAL=1
 export MINIFLARE_PACKAGE="$(node -p "require.resolve('miniflare')")"
-node --test --test-concurrency=1 development/society/world63-statistics-{cohort,events,economy,runtime,cohort-native,native}.test.mjs tools/{compose-world63-statistics-main,world63-statistics-snapshot}.test.mjs
+node --test --test-concurrency=1 development/society/world63-statistics-{cohort,events,batches,economy,runtime,cohort-native,native}.test.mjs tools/{compose-world63-statistics-main,world63-statistics-snapshot}.test.mjs
 XILE_COHORT_SCALE=1 node development/society/world63-statistics-cohort-scale.test.mjs
-XILE_EVENT_SCALE=1 node development/society/world63-statistics-event-scale.test.mjs
+XILE_EVENT_SCALE=1 node --test --test-concurrency=1 development/society/world63-statistics-{event,shift}-scale.test.mjs
 STATS_PACKED=1 python3 development/society/world63-statistics-browser.test.py
 CHROME_BIN="$(command -v chromium)" node tools/world63-full25m-population-panel-chromium.test.mjs
+```
+
+以下高负载测试可选，建议在至少 16 GiB 内存的隔离机器单独运行。每区使用独立的内存数据库，共生成 2,500 万个编号、5,000 万条合成回执。核对 296 区和 391 个区内批次。预期近一小时出行 2,500 万人，结算时点步行 1,250 万人。全国连续 191 批另由常规测试检查每批首尾编号。以上均不代表正式存档人数、单库并发量或世界实际调度能力。
+
+```bash
+CITY_NATIONAL=1 XILE_NATIONAL_MOTION_SCALE=1 node --max-old-space-size=512 --v8-pool-size=2 development/society/world63-statistics-national-motion-scale.test.mjs
 ```
 
 ## 组装与回退
