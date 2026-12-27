@@ -190,22 +190,12 @@ function one(source,old,next){
 }
 const gateStart='const __g10QaPolice1147=((address,column,row,WALKING_PRESENCE_MS)=>{';
 const gateEnd='})(e0,p2,V0,hh);\n';
-const legacyHealthBefore='Number.isFinite(p.health)&&p.health>0';
-function preserve(source,options={}){
- // Optional caller-supplied exact delta from a separately authorized source
- // commit. This does not enable the gate, and never copies/replaces it:
- // the observed gate must equal the reviewed source with JUST this one
- // health predicate changed, including its explicit expected SHA check.
- const approval=options.approvedLegacyHealth;
- let approvedHealth=null,healthCommit=null;
- if(approval!==undefined){
-  if(!approval||!/^[a-f0-9]{40}$/.test(approval.sourceCommit)||!/^[a-f0-9]{64}$/.test(approval.expectedGateSha)||
-     typeof approval.afterPredicate!=='string'||approval.afterPredicate.length>256||
-     !approval.afterPredicate.includes('p.health')||!approval.afterPredicate.includes('Number.isFinite')||
-     /[\r\n;{}]/.test(approval.afterPredicate)||!once(reviewedQaGate,legacyHealthBefore))
-   throw Error('explicit previously approved legacy health predicate required');
-  approvedHealth=reviewedQaGate.replace(legacyHealthBefore,()=>approval.afterPredicate);
- }
+export const legacyHealthApproval=Object.freeze({"sourceCommit":"f44e9995abf3254facd3d02e63ece5537b76dfdc","mergeCommit":"a219dd99960e2d93256848de7fc84d2f4056cd22","before":"function activePerson(p,w,officer=false){\n return !!p&&p.cid===w.cid&&p.generation===w.generation&&\n  !p.deceased&&p.lifeStatus!=='deceased'&&Number.isFinite(p.health)&&p.health>0&&!p.suspended&&!p.incident&&\n  (!officer||p.firm===1&&p.role===w.role&&p.work&&!p.work.done);\n}","after":"function activePerson(p,w,officer=false){\n return !!p&&p.cid===w.cid&&p.generation===w.generation&&\n  !p.deceased&&p.lifeStatus!=='deceased'&&!p.suspended&&!p.incident&&\n  !Object.hasOwn(p,'combatKnockdown')&&!Object.hasOwn(p,'combatInjuredAt')&&!Object.hasOwn(p,'combatRecoverAt')&&p.sceneHazard?.rescue==null&&\n  (!Object.hasOwn(p,'health')||Number.isSafeInteger(p.health)&&p.health>=1&&p.health<=100)&&\n  (!officer||p.firm===1&&p.role===w.role&&p.work&&!p.work.done);\n}"});
+function preserve(source){
+ // Only the already-approved complete #1148 activePerson delta is accepted.
+ // No caller-supplied variant can relax the existing QA gate proof.
+ if(!once(reviewedQaGate,legacyHealthApproval.before))throw Error('reviewed legacy health anchor not unique');
+ const approvedHealth=reviewedQaGate.replace(legacyHealthApproval.before,()=>legacyHealthApproval.after);
  const old=previous(source);
  const feedbackLiteral=acceptanceProof(source);
  if(existingQaWiring.some(k=>!once(source,k)))throw Error('existing QA native scope/receipt wiring differs');
@@ -213,7 +203,8 @@ function preserve(source,options={}){
  const off=source.indexOf(gateStart),end=source.indexOf(gateEnd,off);
  if(end<off)throw Error('existing QA gate module boundary not valid');
  const gate=source.slice(off,end+gateEnd.length);
- if(gate!==reviewedQaGate){if(gate!==approvedHealth)throw Error('existing QA gate differs from reviewed approval');healthCommit=approval.sourceCommit;}
+ if(gate!==reviewedQaGate&&gate!==approvedHealth)throw Error('existing QA gate differs from reviewed #1147/#1148 approval');
+ const healthCommit=gate===approvedHealth?legacyHealthApproval.sourceCommit:null;
  return {...old,gate,feedbackLiteral,healthCommit};
 }
 const localBefore=identityAnchors.oldId+'\nconst finalDispatch=';
@@ -235,17 +226,16 @@ function inverse(source,variant){
  for(const p of steps.slice().reverse())result=one(result,p.after,p.before);
  return result;
 }
-export function composeFormalPoliceScope(source,expected,options={}){
- exact(source,expected);const old=preserve(source,options),{variant,steps}=makeSteps(source);
- const qaHash=sha(old.gate);if(old.healthCommit&&qaHash!==options.approvedLegacyHealth.expectedGateSha)throw Error('approved health gate SHA differs');
+export function composeFormalPoliceScope(source,expected){
+ exact(source,expected);const old=preserve(source),{variant,steps}=makeSteps(source);
+ const qaHash=sha(old.gate);
  let main=source;
  for(const p of steps)main=one(main,p.before,p.after);
- const after=preserve(main,options);
+ const after=preserve(main);
  if(old.owner!==after.owner||old.water!==after.water||old.mfg!==after.mfg||old.gate!==after.gate||old.feedbackLiteral!==after.feedbackLiteral||inverse(main,variant)!==source)
   throw Error('previous protection, gate or inverse changed');
  return {main,priorSha:expected,candidateSha:sha(main),variant,anchors:steps.length,addedBindings:0,restoredExact:true,priorQaGateSha:qaHash,approvedLegacyHealthCommit:old.healthCommit,priorManufacturingSha:sha(old.mfg),priorOwnerSha:sha(old.owner),priorWaterSha:sha(old.water)};
 }
-export function restoreFormalPoliceScope(source,expected,priorSha,variant,options={}){
- exact(source,expected);const before=inverse(source,variant);exact(before,priorSha);const old=preserve(before,options);
- if(old.healthCommit&&sha(old.gate)!==options.approvedLegacyHealth.expectedGateSha)throw Error('approved health gate SHA differs');return before;
+export function restoreFormalPoliceScope(source,expected,priorSha,variant){
+ exact(source,expected);const before=inverse(source,variant);exact(before,priorSha);preserve(before);return before;
 }
