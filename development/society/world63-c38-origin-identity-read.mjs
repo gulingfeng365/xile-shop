@@ -67,7 +67,7 @@ export function createC38OriginIdentityRead({source,approvedScope}={}){
 // binding with a minimal RPC method and exact signed-manifest scope. No
 // external URL, no public fetch, no voter enrollment or political authority.
 export const validBatchArchiveReceipt=(a,s)=>a?.verified===true&&a.active===true&&a.permanent===true&&a.scope===C38_ARCHIVE_SCOPE&&a.namespace==='political-cid'&&a.population===TARGET&&a.registered===19176433&&a.manifest===s.sourceArchiveManifest&&a.identityRoot===s.sourceIdentityRoot&&a.catalogManifest===s.sourceCatalogManifest&&a.cutoffWorldMs===s.sourceCutoffWorldMs&&a.historicalOnly===true&&a.fence?.rule==='c38-adult-resident/2'&&a.fence.eventHighWater===0&&a.fence.birthHighWater===0&&Array.isArray(a.fence.districts)&&a.fence.districts.length===8&&a.fence.districts.every((d,i)=>d===i);
-function createC38IdentitySourceClient(binding,verifiedScope){
+export function createC38IdentitySourceClient(binding,verifiedScope){
  if(!binding?.readIdentity||!validScope(verifiedScope))return null;
  const s=Object.freeze({...verifiedScope});
  const get=async q=>{try{const r=await binding.readIdentity({manifestId:s.manifestId,sourceArchiveManifest:s.sourceArchiveManifest,sourceIdentityRoot:s.sourceIdentityRoot,sourceCatalogManifest:s.sourceCatalogManifest,sourceCutoffWorldMs:s.sourceCutoffWorldMs,...q});
