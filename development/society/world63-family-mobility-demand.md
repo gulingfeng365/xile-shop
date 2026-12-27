@@ -1,0 +1,15 @@
+# #29 家庭车辆需求候选 v2
+
+## 数据与口径
+
+- 复用 world63-c38-income-distribution.mjs、world63-c38-income-projection-proof.json 和 world63-c38-income-distribution-handoff.md。全国 25,000,000 人、13,227,834 户，六档、城乡及单人/多人户。校准前核对人数、户数、投影摘要、中位数、Gini 0.249 和 S80/S20 3.63。
+- [波兰统计局 GUS《2024 年家庭预算调查结果》图 13，samochód osobowy](https://publikacje.new.stat.gov.pl/file/113296/download?token=GYFAA88H) 给出有乘用车的家庭占比，城市 69.4%，乡村 86.3%。直接按家庭数拟合第一辆车的概率，取代 v1 从乘用车总量假设家庭份额。
+- [Eurostat ilc_enevt_03，PL 2025](https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_enevt_03?geo=PL&lang=en) 取 yn_arope=TOTAL、hhcomp=TOTAL、n_vehicl=GE2。居住在可私人使用两辆及以上汽车家庭中的**人口**占比，城市 DEG1 为 28.9%，乡村 DEG3 为 59.5%。该口径包含租赁及可私用的单位车。按人数拟合已有一辆后再需要一辆的条件概率，不据此登记或授权。游戏只有城乡两类，城市用 DEG1 参照，未合并郊区 DEG2。两来源年份和调查范围不同，不能视为同一张交叉表。
+
+先运行一次 calibrateDemand(proof)。城乡分别由六档各自平均月收入、单人户及多人户平均人数计算两个截距。以云雀报价、城市 0.70 和乡村 0.25 可达度为参考情景。收入、规模、交通、车价系数为游戏假设。全国参考情景约 353.71 万无车户、614.05 万一车户、355.03 万多车户。多车按两辆折算，约 1,324.10 万辆为未应用驾驶员和车位上限的情景期望。**不分配车辆，不等于实际人口批次、登记量或地图量。**
+
+## 逐户调用
+
+由服务端传入 offset、原家庭 ID、当期完整成员、initialIncomeForScore 的结果、实际期间凭证和当期报价。收入按原模型等价尺度计算，完整已核实期间优先。交通可达度取 0 至 1，spaces 为有权使用的车位总数，owned 为登记实数。未核实的持有量不填 0。税险及报价跟随原车行，每年预留一次保养与保险，monthlyParking、monthlyEssentials、cashReserve 为调用方提供的停车支出、必要生活费、储蓄保留额。未提供费用时仅估算已知成本。月供上限暂取收入的 20% 与扣支后余额较低值。本人可用储蓄未知时不推断能买车。
+
+相同家庭分位稳定，搬家、成员和收入变化时重算；需求下降不自动处置任何车辆。上限两辆只约束需求，现有产权可超出。无账户、牌照、库存、借款、购车或产权写入。运行 `node development/society/world63-family-mobility-demand.test.mjs` 复验。回退只撤回本 PR 新增文件。
