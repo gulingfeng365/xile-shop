@@ -113,8 +113,14 @@ export function createFormalPopulationStateInitializer({c38:C,readApprovedInitia
   if(!hasQ(q)||!C||!env?.XILE_DB?.batch)return null;const db=env.XILE_DB;
   // Fresh source archive verification, then one atomic local SQL read snapshot.
   if(!await bridgeOK(C,env,q))return null;
-  const result=await db.batch([db.prepare(activeStateSQL).bind(q.receiptId),db.prepare(overlaySQL).bind(q.receiptId)]),s=result[0]?.results?.[0],members=result[1]?.results;
-  if(result.length!==2||result[0]?.results?.length!==1||!Array.isArray(members)||!await admittedReceipt(s,q)||!N(s.world_version)||!N(s.processed_world_ms)||members.length>s.reviewed_count)return null;
+  const result=await db.batch([db.prepare(activeStateSQL).bind(q.receiptId),db.prepare(overlaySQL).bind(q.receiptId)]);
+  return projectActiveSnapshot(q,result);
+ }
+ // Validate the exact same local admission/state/overlay record for every
+ // lane; no cache and no group-level substitution for a lane receipt.
+ async function projectActiveSnapshot(q,result){
+  const s=result?.[0]?.results?.[0],members=result?.[1]?.results;
+  if(result?.length!==2||result[0]?.results?.length!==1||!Array.isArray(members)||!await admittedReceipt(s,q)||!N(s.world_version)||!N(s.processed_world_ms)||members.length>s.reviewed_count)return null;
   const a=approvalView(s);if(!a||await formalInitializationApprovalHash(a)!==a.approvalHash||!await validState(s,s,s))return null;
   const n=s.reviewed_count,currentOverlayBitmap=blank(n),overlay=[];
   for(const m of members){if(!N(m.ordinal)||m.ordinal<s.first_ordinal||m.ordinal>s.last_ordinal||!N(m.revision)||m.revision<1||!H(m.state_hash)||m.generation!==1||m.source_kind!=='generated-npc'||m.cid!==await generatedFormalCidProposal({...q,ordinal:m.ordinal})||bit(currentOverlayBitmap,m.ordinal-s.first_ordinal))return null;set(currentOverlayBitmap,m.ordinal-s.first_ordinal);overlay.push([m.ordinal,m.cid,m.generation,m.revision,m.state_hash])}
@@ -124,6 +130,17 @@ export function createFormalPopulationStateInitializer({c38:C,readApprovedInitia
    originDistrict:s.origin_district,baselineCity:districts.get(s.origin_district).city,firstOrdinal:s.first_ordinal,lastOrdinal:s.last_ordinal,count:n,initializedBitmap,adultBitmap,reservedOverlayBitmap,currentOverlayBitmap,currentOverlayDigest,currentOverlayOrdinals:overlay.map(x=>x[0]),activityBitmap,activeSimulatedActors:countBits(activityBitmap),initializedSimulationActors:s.initialized_count,canonicalOverlayReservedAtInitialization:s.reserved_count,initializationWorldMs:s.initialization_world_ms,initializationWorldVersion:s.initialization_world_version,observedWorldVersion:s.observed_world_version,sourceObservedWorldMs:s.observed_world_ms,worldVersion:s.world_version,processedWorldMs:s.processed_world_ms,formalLifecycleEventCount:0,rightsAuthority:false};
  }
  async function readInitializedPartition(env,q,authority){if(authority!==formalPopulationStateAuthority)return null;try{return await activeSnapshot(env,q)}catch{return null}}
+ // Exact wave finishing only: one fresh shared historical authority check
+ // for identical source pins, followed by one atomic D1 snapshot containing
+ // all lane-specific state and current-overlay checks. No partial result
+ // or proof can escape on a missing, revoked or changed lane.
+ async function readInitializedPartitions(env,qs,authority){
+  if(authority!==formalPopulationStateAuthority||!Array.isArray(qs)||qs.length<2||qs.length>3||!qs.every(q=>hasQ(q)&&same(q,qs[0],pins))||new Set(qs.map(q=>q.receiptId)).size!==qs.length||!C||!env?.XILE_DB?.batch)return null;
+  try{const db=env.XILE_DB;if(!await bridgeOK(C,env,qs[0]))return null;
+   const all=await db.batch(qs.flatMap(q=>[db.prepare(activeStateSQL).bind(q.receiptId),db.prepare(overlaySQL).bind(q.receiptId)]));if(!Array.isArray(all)||all.length!==qs.length*2)return null;
+   const values=await Promise.all(qs.map((q,i)=>projectActiveSnapshot(q,all.slice(i*2,i*2+2))));return values.every(Boolean)?values:null;
+  }catch{return null}
+ }
  async function readState(env,q,authority){
   if(authority!==formalPopulationStateAuthority||!scopeValid(q)||!N(q.ordinal)||q.ordinal<1||q.ordinal>25000000)return null;
   try{const b=resolveGeneratedPopulation(q.ordinal,q);if(!b)return null;let receiptId=q.receiptId;
@@ -196,5 +213,5 @@ export function createFormalPopulationStateInitializer({c38:C,readApprovedInitia
    if(saved?.state_hash===candidate?.state_hash&&await admittedReceipt(r,q)&&await validState(saved,r,a))return {...f('initialized-durable-recovered-no-resubmit'),ok:true,stateId:saved.state_id,receiptId:q.receiptId,initializedSimulationActors:saved.initialized_count,newInitializedSimulationActors:null,canonicalOverlayReserved:saved.reserved_count,commitDisposition:'durable-recovered-no-resubmit',writes:null};
   }catch{}return f('initialization-result-unknown',{writes:null,quarantined:true});
  }
- return Object.freeze({initialize,initializeGroup,readInitializedPartition,readState});
+ return Object.freeze({initialize,initializeGroup,readInitializedPartition,readInitializedPartitions,readState});
 }
