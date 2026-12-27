@@ -102,12 +102,11 @@ function supplier(s,f){
  return s.firms.filter(g=>g.city===f.city&&g.sector===input&&validFirm(g)&&g.stock)
   .sort((a,b)=>b.stock-a.stock||Number(!!b.owner)-Number(!!a.owner))[0]
 }
-function produce(s,f,source,formalBatch=false,linked=false,certified=false){
+const recordsFirm=(books,f)=>books===true||books instanceof Set&&books.has(f);
+function produce(s,f,source,formalBatch=false,linked=false,certified=false,books=linked){
  check(validFirm(f)&&canMake(f,source),'原料尚未到货或已停业');
- if(linked){
-  recordOperations(f,{costs:source.delivered?2:32});
-  if(!source.delivered)recordOperations(source,{revenue:30})
- }
+ if(recordsFirm(books,f))recordOperations(f,{costs:source.delivered?2:32});
+ if(!source.delivered&&recordsFirm(books,source))recordOperations(source,{revenue:30});
  if(source.delivered){const prior=f.material;f.material--;if(formalBatch&&Array.isArray(f.formalReceivedBatches))markFormalBatchMaterialConsumed(s,s.firms.indexOf(f),prior)}
  else{transfer(f,source,30);source.stock--;source.orders++}
  // Certified manufacturing lots have their own measured 2/3-unit recipe.
@@ -240,7 +239,7 @@ function localBusiness(s){
 }
 // Goods in transit have already left the supplier and been paid for.
 // Delays do not charge the consignee twice. A closed receiver retains its assets.
-function freight(s,f,formalBatch=false,linked=false,held){
+function freight(s,f,formalBatch=false,books=false,held){
  const order=f.freight;
  if(order&&s.tick>=order.due){
   const carrier=s.firms[order.carrier];
@@ -258,9 +257,9 @@ function freight(s,f,formalBatch=false,linked=false,held){
  const carrier=source.city*12+8,truck=s.firms[carrier];
  if(!validFirm(truck)||truck.worksUntil>s.tick||!access(s,truck.city))return;
  const canonicalDispatch=()=>{
-  if(linked){
-   recordOperations(f,{costs:33});recordOperations(source,{revenue:30});recordOperations(truck,{revenue:3})
-  }
+  if(recordsFirm(books,f))recordOperations(f,{costs:33});
+  if(recordsFirm(books,source))recordOperations(source,{revenue:30});
+  if(recordsFirm(books,truck))recordOperations(truck,{revenue:3});
   transfer(f,source,30);transfer(f,truck,3);source.stock--;source.orders++;
   f.freight={carrier,source:f.contract,due:s.tick+1,delayed:false}
  };
@@ -292,6 +291,9 @@ function beginFormalMfg(s,firmIndex,role,actor,source,context={},shipment=false)
  }
 function runPeriod(s,formalMfgContext=null){
  const linked=formalMfgContext?.linked===true;
+ // A remaining stake still depends on actual operating profit. Continuing
+ // its books must not restart training, strikes, bonuses or activity rounds.
+ const books=linked||formalMfgContext?.recordHoldings;
  // Freight hub in Yunbu imports wheat from Songze. Xile buys flour from Yunbu.
  if(s.firms[20].contract==null)s.firms[20].contract=34;
  if(s.firms[6].contract==null)s.firms[6].contract=19;
@@ -301,7 +303,7 @@ function runPeriod(s,formalMfgContext=null){
  recruit(s);
  initializeCommunity(s);advanceWeather(s,log);planDay(s,s.tick*period);
  const held=reservedDeposits(s);
- for(const f of s.firms)freight(s,f,formalMfgContext?.formalWorld63===true,linked,held);
+ for(const f of s.firms)freight(s,f,formalMfgContext?.formalWorld63===true,books,held);
  for(const [n,npc] of s.npcs.entries()){
   passTime(npc,period);
   if(npc.health<100)npc.health=Math.min(100,npc.health+8);
@@ -311,7 +313,7 @@ function runPeriod(s,formalMfgContext=null){
   npc.energy=Math.min(100,Math.max(0,(npc.energy??75)+(shift===0?25:-6)))
  }
  tickCases(s);
- const billCommunity=observeTrading(s,linked);
+ const billCommunity=observeTrading(s,books);
  advanceCommunity(s,log);advanceServices(s,log);
  billCommunity?.();
  const residents=settleWorkforce(s,log,held);
@@ -325,7 +327,8 @@ function runPeriod(s,formalMfgContext=null){
   }
   if(f.owner&&s.tick%6===0){
    if(f.cash<12){close(s,f);continue}
-   if(linked&&f!==landlord){recordOperations(f,{costs:12});recordOperations(landlord,{revenue:12})}
+   if(f!==landlord&&recordsFirm(books,f))recordOperations(f,{costs:12});
+   if(f!==landlord&&recordsFirm(books,landlord))recordOperations(landlord,{revenue:12});
    transfer(f,landlord,12)
   }
   const households=residents[f.city];
@@ -336,7 +339,7 @@ function runPeriod(s,formalMfgContext=null){
   const price=quote(f);
   // A real visit within this period already consumed the retail unit.
   if(f.lastCustomer!==s.tick-1&&f.stock&&market.funds>=price){
-   if(linked)recordOperations(f,{revenue:price});
+   if(recordsFirm(books,f))recordOperations(f,{revenue:price});
    market.funds-=price;f.cash+=price;f.stock--;
    if(f.sector===6){market.energy=Math.min(100,market.energy+20);market.meal=f.name}
   }
@@ -356,11 +359,11 @@ function runPeriod(s,formalMfgContext=null){
   }
   const mfgRecord=formalMfgContext?.formalWorld63===true?beginFormalMfg(s,i,role,{kind:"npc",index:who+role},source,{...formalMfgContext,npcPeriod:true}):null;
   if(f.sector===4&&s.districts[f.city].mealsUntil>s.tick&&s.tick%2===0)f.stock+=2;
-  else produce(s,f,source,formalMfgContext?.formalWorld63===true,linked);
+  else produce(s,f,source,formalMfgContext?.formalWorld63===true,linked,false,books);
   if(linked){
    postLabor(s,f,job.pay,npc,i);
    const xp=npc.xp??={};xp[i]=(xp[i]??0)+1
-  }
+  }else if(recordsFirm(books,f))recordOperations(f,{wages:job.pay});
   f.cash-=job.pay;npc.funds+=job.pay;npc.skill++;
   if(mfgRecord)finishFormalMfg(s,mfgRecord,"npc-prod:"+s.tick+":"+i+":"+(who+role),job.pay);
   sendDriver(s,f,role);
@@ -374,9 +377,11 @@ function runPeriod(s,formalMfgContext=null){
  return residents
 }
 const regularTrade={runErrands,marketDay};
-const recordedTrade={runErrands:withTradingBooks(runErrands),marketDay:withTradingBooks(marketDay)};
+const tradeBooks=enabled=>({runErrands:withTradingBooks(runErrands,enabled),marketDay:withTradingBooks(marketDay,enabled)});
+const recordedTrade=tradeBooks(true);
 export function advance(s,now,observers,formalMfgContext=null){
- return advanceClock(s,now,observers,formalMfgContext,formalMfgContext?.linked?recordedTrade:regularTrade)
+ const held=formalMfgContext?.recordHoldings;
+ return advanceClock(s,now,observers,formalMfgContext,formalMfgContext?.linked?recordedTrade:held?tradeBooks(held):regularTrade)
 }
 function advanceClock(s,now,observers,formalMfgContext,{runErrands,marketDay}){
  recruit(s);
@@ -443,7 +448,8 @@ function formalClinicIntent(a){
   '医院操作不匹配。请核对所选服务，导诊和转诊不能代替护理确认。');
  return clean?'sanitation':'care'
 }
-export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false,highwayContext=null,linked=null){
+export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=null,railBoardReceipt=null,formalWorld63=false,homeMarketEnabled=false,issueVehicleInstances=false,highwayContext=null,context=null){
+ const linked=context&&!context.settlement,books=!!linked||context?.recordHoldings;
  const clinic=formalWorld63===true&&a.type==='clinic'?formalClinicIntent(a):null;
  if(a.type==='continueLife')check(!continuationBlocked(lifeRule),continuationBlockedMessage);
  const p=s.people[id]??=person(),f=s.firms[a.firm],own=f&&f.owner===id;
@@ -477,11 +483,11 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  if(p.effort?.running&&a.type!=='pulse')resolveEffort(p,s.now,false,runningClock);
  if(formalWorld63&&(['duty','backup'].includes(a.type)||a.type==='traffic'&&a.op!=='pay'))
   check(!policeHasFieldAssignment(s,id),'请先完成或退回当前现场勤务');
- const trading=linked&&(['clinic','study','works','produce','daylife','outing','association','dispatch','homeMarket',
+ const trading=books&&(['clinic','study','works','produce','daylife','outing','association','dispatch','homeMarket',
   'roadworks','reroute','retain','acceptRide','abandonRide','rentCar','serviceCar'].includes(a.type)||
   a.type==='enterprise'&&a.op==='order'||tradeActions.includes(a.type)||commonActions.includes(a.type)||
   conversations.includes(a.type)||civilActions.includes(a.type));
- const postTrade=observeTrading(s,trading);
+ const postTrade=observeTrading(s,trading&&books);
  if(w&&!w.done&&['pulse','duty','backup','handover','cancel'].includes(a.type)&&attendance(w,current,spot,s.now,formalWorld63&&policeFieldAttendance(s,id,spot))){
   [delta,message]=finishShift(s,p,current,job,'absent',check);
  }else if(a.type==='culture')message=cultureAction(s,id,p,a,check);
@@ -491,7 +497,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  else if(a.type==='leisure')message=leisureAction(s,p,a,spot,peers,check);
  else if(a.type==='legal')message=legalAction(s,id,p,a,spot,peers,check,log,formalWorld63,runningClock);
  else if(a.type==='armory')[delta,message]=armoryAction(s,p,a,spot,check,peers,actor=>s.people[actor]??=person(),id,runningClock);
- else if(linkedAction(a))[delta,message]=linkedAct(s,id,a,check,log,linked,homeMarketEnabled);
+ else if(linkedAction(a))[delta,message]=linkedAct(s,id,a,check,log,context,homeMarketEnabled);
  else if(a.type==='lesson')message=lessonAction(s,p,a,spot,check);
  else if(['setDown','pickUp','throwObject'].includes(a.type))message=moveObject(s,p,a,spot,check);
  else if(a.type==='counter')message=counterAction(s,p,a,check,log,id,spot);
@@ -577,7 +583,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  case 'association':[delta,message]=associations(s,id,a,spot,check);break;
  case 'avatar':message=saveProfile(p,a,s.now,check);break;
  case 'stall':[delta,message]=vend(s,id,p,a,spot,check);break;
- case 'shop':[delta,message]=buyStock(f,p,a.price,check,!!linked);break;
+ case 'shop':[delta,message]=buyStock(f,p,a.price,check,recordsFirm(books,f));break;
  case 'packObject':{
   const q=p.carried;
   check(q&&q.firm===a.firm&&q.ticket===a.ticket&&typeof a.packed==='boolean','物品已变化，请重新查看');
@@ -726,7 +732,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   if(lotPlan)check(lotPlan.ok,'需现有正式操作岗位、实际到岗及质检保留量余量');
   check(w&&!w.done&&validFirm(current)&&operatingCash(s,current)>=32+job.pay);
   const source=supply(s,current), mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:'player',id},source,{linked:!!linked&&!lotPlan}):null;
-  const produced=produce(s,current,source,formalWorld63===true,!!linked,!!lotPlan);
+  const produced=produce(s,current,source,formalWorld63===true,!!linked,!!lotPlan,books);
   current.cash-=job.pay;w.escrow=job.pay;w.done=true;p.energy=Math.max(0,p.energy-10);
   const productionReceipt=mfgRecord?finishFormalMfg(s,mfgRecord,lotPlan?a.request:'player-prod:'+p.firm+':'+id+':'+w.last+':'+s.now,job.pay):null;
   if(lotPlan){const reserved=reserveFormalLot(s,id,p.firm,lotPlan,productionReceipt,{spot,atWork});check(reserved.ok,'实际来源、产量或保留库存发生变化，未完成本次交易');message='独立批次已加工，产物进入质检保留';break;}
@@ -740,7 +746,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   check(f.stock<20*f.branches,'下游暂时不需要补货');
   const mfgRecord=formalWorld63===true?beginFormalMfg(s,p.firm,p.role,{kind:"player",id},f,{linked:!!linked&&!staged},true):null;
   const before={sourceCash:current.cash,sourceStock:current.stock,buyerCash:f.cash,buyerStock:f.stock};
-  produce(s,f,current,formalWorld63===true,!!linked,!!staged);w.delivered=true;
+  produce(s,f,current,formalWorld63===true,!!linked,!!staged,books);w.delivered=true;
   const shippedReceipt=mfgRecord?finishFormalMfg(s,mfgRecord,staged?a.request:'player-ship:'+p.firm+':'+id+':'+w.last+':'+s.now,0,'shipment'):null;
   if(staged)check(finishFormalLotShipment(s,staged,shippedReceipt).ok,'实际交货账目变化，未完成本次交易');
   const moved=before.sourceStock-current.stock,received=current.cash-before.sourceCash,
@@ -785,7 +791,7 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
   f.contract=a.source;message='签约 '+g.name+' · 每批 30';break
  }
  case 'loan':{
-  check(!linked,'请到金融页核对企业评级和还款金额');
+  check(!context,'请到金融页核对企业评级和还款金额');
   check(own&&validFirm(f)&&!f.debt);
   const bank=s.firms[f.city*12+3];check(validFirm(bank)&&operatingCash(s,bank)>=500,'企业资金不足');transfer(bank,f,500);f.debt=550;break
  }
@@ -857,8 +863,11 @@ export function act(s,id,a,payout,spot,peers=[],lifeRule=null,authorityClock=nul
  // in costs, without posting another transaction to either actor.
  if(w&&current){
   if(!held&&w.escrow&&linked){postLabor(s,current,w.escrow);w.costPosted=true}
-  else if(held&&w.costPosted&&!p.work&&['quit','cancel','hearing'].includes(a.type)&&delta<held)
-   postLabor(s,current,delta-held)
+  else if(!held&&w.escrow&&recordsFirm(books,current)){recordOperations(current,{wages:w.escrow});w.costPosted='holding'}
+  else if(held&&w.costPosted&&!p.work&&['quit','cancel','hearing'].includes(a.type)&&delta<held){
+   if(w.costPosted==='holding')recordOperations(current,{wages:delta-held});
+   else postLabor(s,current,delta-held)
+  }
  }
  p.history.unshift(message);p.history.length=Math.min(12,p.history.length);
  if(['works','registry','apply','quit','found','enterprise','contract','duty'].includes(a.type))snapshot(s);

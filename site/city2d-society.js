@@ -60,8 +60,10 @@ export async function readSocietyResponse(response,command=false){
 // POST replies carry linked data, but only the latest foreground GET can
 // confirm the formal actor. A selected city may still be waiting for its
 // projection when the previous request finishes.
+const linkedProjection=snapshot=>snapshot?.linked??snapshot?.linkedSettlement;
 export function world63LinkedPanelState({snapshot,owner,readOnly,scope,rejected,awake,city}){
- const linked=snapshot?.linked;
+ const linked=linkedProjection(snapshot);
+ if(snapshot?.linkedSettlement&&(!owner||!snapshot.linkedSettlement.finance))return 'off';
  if(!linked?.scope||readOnly||(!owner&&snapshot.preview!==true))return 'off';
  if(owner&&(rejected||!awake||scope!==linked.scope||!/^[a-f0-9]{64}$/.test(scope)))return 'verify';
  return Array.isArray(linked.cities)&&linked.cities.includes(city)?'ready':'city'
@@ -779,12 +781,12 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   awake:linkedScene===sceneWakeEpoch&&!document.hidden&&!sceneAsleep}):'off';
  function invalidateLinkedView(){
   linkedScene=-1;
-  if(!world63OwnerPlay||!data?.linked)return;
+  if(!world63OwnerPlay||!linkedProjection(data))return;
   body.querySelector('[data-linked-personal]')?.remove();
   if(dialog.open&&tab>=14)render()
  }
  function requestCity(){
-  if(busy&&data?.linked)linkedCityPending=true;
+  if(busy&&linkedProjection(data))linkedCityPending=true;
   else void sync()
  }
  // The finder may ask for a fresh read after a successful POST. Never
@@ -862,10 +864,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   if(municipalDutySnapshot===ticket&&scope===visualReturnScope&&city===selectedCity&&sector===0&&tab===1&&dialog.open&&!document.hidden)render()
  }
  function render(){
-  const state=linkedState(),linked=state==='ready'||state==='city';
-  if(state==='off'&&tab>=14)tab=0;
-  tabs.classList.toggle('linkedTabs',linked);
-  for(const extra of tabs.querySelectorAll('[data-linked]'))extra.hidden=!linked;
+  const state=linkedState(),available=state==='ready'||state==='city';
+  const settlement=!!data?.linkedSettlement,linked=available&&!settlement;
+  if(state==='off'&&tab>=14||settlement&&tab>14)tab=0;
+  tabs.classList.toggle('linkedTabs',available);
+  for(const extra of tabs.querySelectorAll('[data-linked]'))extra.hidden=!available||settlement&&extra!==tabs.children[14];
   citySelect.value=city;
   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
   const occupationFocus=document.activeElement?.closest?.('[data-occupation-directory]');
@@ -887,6 +890,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     el(box,'small','其中 '+live.length+' 家已逐店结算，逐店名单含新设企业。选招聘可查询各区单位。');
     button(box,'查看本市招聘',()=>show(1));
     cityIndustryDirectory(box,industryExpanded);
+    if(settlement&&available)button(box,'处理已有金融合约',()=>show(14)).dataset.linkedPersonal='';
     if(linked){
      const summary=card('我的城市生活','信用 '+(data.finance.credit.grade??'待核实')+' · 从业 '+data.career.experience+' 班 · 资格 '+data.career.courses.filter(c=>c.earned).length+' 项');
      summary.dataset.linkedPersonal='';
@@ -947,8 +951,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    return
   }
   const {me,firms,cases}=data,employer=firms[me.firm],work=me.work;
-  if(linked&&tab>=14){
-   const scope=data.linked.scope;
+  if(available&&tab>=14){
+   const scope=linkedProjection(data).scope;
    const send=(root,label,type,args={},disabled=false)=>action(root,label,type,{...args,scope},disabled);
    return linkedPanels[tab-14]({data,city,body,card,el,button,action:send,show,unit:mortgageUnit})
   }
@@ -1355,7 +1359,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    // Drop it on a balance, inventory, role or housing revision change.
    const signature=world63OwnerPlay&&visualReturnScope&&!document.hidden&&data.homeMarket&&
     !(me.lease?.until>data.tick)?JSON.stringify([visualReturnScope,city,data.homeMarket,data.account,me.homeTitle,me.homeTitle?[data.tick,me.energy,me.rested,!!work]:null,
-     data.paused,me.suspended,!!me.incident,linked]):null;
+     data.paused,me.suspended,!!me.incident,linked,settlement]):null;
    if(signature&&currentListing?.signature===signature){
     body.append(currentListing.node)
    }else if(data.homeMarket&&(data.preview||world63OwnerPlay)){
@@ -1397,7 +1401,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      if(typeof roomInfo==='function')el(market,'small',!sale&&!me.lease?.floor?'原有租约 · 1楼入口':roomInfo(home));
      button(market,'回公寓',()=>{dialog.close();travel(data.preview?home:{...home,kind:'rented-apartment'})});
      action(market,'休息','rest',{},!!work||me.rested===data.tick||me.energy>=100);
-     if(sale.mortgaged)button(market,'结清按揭后可售回 · 查看还款',()=>show(14),!mortgageAvailable);
+     const repaymentAvailable=mortgageAvailable||!!marketScope&&marketScope===data.linkedSettlement?.scope&&!!data.linkedSettlement.finance?.loan;
+     if(sale.mortgaged)button(market,'结清按揭后可售回 · 查看还款',()=>show(14),!repaymentAvailable);
      else if(me.homeTitle?.sharedUntil>data.tick)el(market,'p','客房临时安置还剩 '+(me.homeTitle.sharedUntil-data.tick)+' 班，结束后可售回');
      else button(market,'售回 '+sale.price+' 元',()=>confirmOffer('sell',sale.unit,sale.price,sale.serial),data.paused)
     }else if(me.lease?.until>data.tick){
@@ -1630,10 +1635,11 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
      action(r,f.hiring?'停止招聘':'开放招聘','hiring',{firm});
      if(linked){
       button(r,'融资与经营账目',()=>show(14));button(r,'企业研发',()=>show(15));button(r,'用工成本与合同',()=>show(16))
-     }else action(r,'贷款 500','loan',{firm},!!f.debt);
+     }else if(!settlement)action(r,'贷款 500','loan',{firm},!!f.debt);
      action(r,'增设网点 350','expand',{firm});
      action(r,'违规退税 20','evade',{firm},!!f.violations);
-     const suppliers=card('供货合同 · 已履约 '+f.contracts+' 批','每批 30，跨城另付运费 3，每日租金 12。'+(linked?'借款期限与还款金额见金融页。':'贷款分五天每天还 110。'));
+     const suppliers=card('供货合同 · 已履约 '+f.contracts+' 批','每批 30，跨城另付运费 3，每日租金 12。'+
+      (settlement?'已有借款按原合约每日偿还。':linked?'借款期限与还款金额见金融页。':'贷款分五天每天还 110。'));
      firms.forEach((g,i)=>{if(g.sector===s.input&&g.open)
       action(suppliers,(f.contract===i?'已签约 ':'签约 ')+g.name,'contract',{firm,source:i},f.contract===i)})
     }
@@ -1650,6 +1656,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
     }else el(body,'p','切换至金融、医疗等行业可注册企业。');
    }
   }else if(tab===3){
+   if(settlement&&available)button(body,'处理已有金融合约',()=>show(14)).dataset.linkedPersonal='';
    if(linked){
     const account=card('个人与家庭','活期 '+(data.account?.deposit??'待核实')+' 元 · 待还 '+(data.finance.loan?.remaining??0)+' 元');
     account.dataset.linkedPersonal='';
@@ -1942,9 +1949,10 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(world63OwnerPlay)showCommunications(Boolean(result.me)&&result.paused===false&&(command?communications:result.communications===true));
    if(world63OwnerPlay&&!command){
     officialFarm=result.officialFarm??null;observePersonalScope(result.visualReturnScope??null);
-    linkedScene=issuedInForeground&&result.linked?.scope===visualReturnScope?issuedSceneEpoch:-1
+    linkedScene=issuedInForeground&&linkedProjection(result)?.scope===visualReturnScope?issuedSceneEpoch:-1
    }
-   const linkedActorChanged=data?.linked?.scope!==result.linked?.scope;
+   const linkedActorChanged=data?.linked?.scope!==result.linked?.scope||
+    data?.linkedSettlement?.scope!==result.linkedSettlement?.scope;
    data=result;syncMap(data.firms,data.projects,data.districts,data.weather,data.development);last=performance.now();
    // Only the recently confirmed same-lifetime ordinary GET can suppress a
    // duplicate opening read; POST/boot/role change can never create this proof.

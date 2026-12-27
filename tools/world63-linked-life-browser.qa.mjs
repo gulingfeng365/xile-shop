@@ -5,6 +5,9 @@ import {mkdirSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {address,shiftMs} from '../site/city2d-jobs.js';
+import {processWorld} from '../development/society/worker.mjs';
+import {existingWorld63} from '../development/society/world63-boundary.mjs';
 import {deskAnchor,deskInsert} from './world63-police-desk-exact-overlay.mjs';
 import {fixture,financeCommand,origin,api} from '../development/society/world63-linked-fixture.mjs';
 
@@ -48,7 +51,27 @@ async function boundaries(t){
  console.log('PASS login, retired and lab assets, statistics document and access control, quote isolation and disabled write');
 }
 
-async function run(browser,width,height,enabled){
+async function prepareSettlement(t){
+ // Open each contract through the full service, then complete a real seven-day holding period.
+ const first=await t.send(1);
+ const saved=await t.send(1,financeCommand(first,'save',q=>q.price===100));
+ await t.send(1,financeCommand(saved,'invest',q=>q.firm===6));
+ t.clock.worldMs+=42*shiftMs;
+ await processWorld({...t.bindings,[existingWorld63]:true},t.users[1].id,null,[0]);
+ const purchase=financeCommand(await t.send(1),'consumer',q=>q.firm===6);
+ await t.send(1,purchase);
+ const newTerm=financeCommand(await t.send(2),'save');
+ t.bindings.WORLD63_LINKED_SIMULATION='owner-approved-linked-settlement-v1';
+ assert.equal((await t.request(2,{...newTerm,request:crypto.randomUUID()})).status,409);
+ const view=await t.send(1);
+ assert.equal(view.linked,undefined);
+ const {offers}=view.linkedSettlement.finance;
+ assert.deepEqual([...new Set(offers.map(q=>q.op))].sort(),['redeem','repay','withdraw']);
+ assert.equal((await t.send(2)).linkedSettlement.finance,undefined)
+}
+
+async function run(browser,width,height,mode){
+ const enabled=mode==='full',settlement=mode==='settlement';
  const extended=enabled&&width===1280;
  const t=await fixture({app,count:3,initial:start});
  const context=await browser.newContext({viewport:{width,height},locale:'zh-CN',serviceWorkers:'block'});
@@ -58,8 +81,9 @@ async function run(browser,width,height,enabled){
  const login=index=>context.addCookies([{name:'__Host-xile_session',value:t.users[index].token,domain:new URL(origin).hostname,
     path:'/',secure:true,httpOnly:true,sameSite:'Strict'}]);
  try{
-  if(!enabled)await boundaries(t);
+  if(mode==='off')await boundaries(t);
   assert.equal(deposit(),start);
+  if(settlement)await prepareSettlement(t);
   if(extended){
    const founder=await t.send(0);
    await t.send(0,{type:'communityActivities',op:'found',scope:founder.linked.scope,city:0,kind:'culture'})
@@ -99,7 +123,7 @@ async function run(browser,width,height,enabled){
    assert.ok(bounds.width>0&&bounds.scroll<=bounds.width+1,locator+' overflow '+JSON.stringify(bounds))
   }
   async function capture(locator,name){
-   if(output&&enabled)await locator.screenshot({path:resolve(output,name+'-'+width+'.png')})
+   if(output&&(enabled||settlement))await locator.screenshot({path:resolve(output,name+'-'+width+'.png')})
   }
   async function back(dialog){
    await dialog.getByRole('button',{name:'关闭',exact:true}).first().click();
@@ -117,6 +141,36 @@ async function run(browser,width,height,enabled){
    await tab('金融').click();await visible(section,'家庭收支');
    await fits(civic);await fits(section)
   }
+  async function industry(){
+   const city=civic.getByRole('combobox',{name:'城市',exact:true});
+   const pilots=[[3,11,8,7,3],[12,7,8,3,11],[15,8,7,3,11],[0,3,8,7,11]];
+   for(const [id,...order] of extended?pilots:pilots.slice(-1)){
+    if(await city.inputValue()!==String(id)){
+     await city.selectOption(String(id));
+     const name=await city.locator('option:checked').innerText();
+     await visible(section,'家庭收支 · '+name)
+    }
+    await tab('全国').click();
+    const directory=section.locator('[data-city-industry="'+id+'"]');
+    await directory.locator('summary').click();
+    await visible(directory,'产业与招聘');await fits(directory);
+    const rows=directory.locator('[data-industry]');
+    assert.deepEqual(await rows.evaluateAll(list=>list.map(r=>Number(r.dataset.industry))),order);
+    const first=rows.first();
+    if(id===0)await capture(civic,'industry');
+    await first.getByRole('button',{name:/查看企业$/}).click();
+    assert.equal(await tab('企业').getAttribute('aria-pressed'),'true');
+    assert.equal(await section.locator('select').first().inputValue(),String(id*12+order[0]));
+    if(id!==0){await tab('金融').click();continue}
+    await tab('全国').click();
+    if(!await directory.evaluate(d=>d.open))await directory.locator('summary').click();
+    await first.getByRole('button',{name:/规划到/}).click();
+    await visible(travel,'目的地：'+address(id,order[0]).name);
+    await back(travel);await openCivic()
+   }
+   console.log('PASS',width,extended?'four city directories, sixteen employers':'local industry directory',
+    '→ company → destination → map → finance')
+  }
   async function transact(label,op,type='finance',status=200){
    const response=page.waitForResponse(r=>{
     if(new URL(r.url()).pathname!==api||r.request().method()!=='POST')return false;
@@ -128,6 +182,27 @@ async function run(browser,width,height,enabled){
   assert.equal((await page.goto(origin+'/open-world',{waitUntil:'domcontentloaded'})).status(),200);
   await $('#world63Loading').waitFor({state:'hidden'});
   assert.equal(await $('#trip').innerText(),'找地点');
+  if(settlement){
+   await $('#civic').click();await civic.waitFor({state:'visible'});
+   await tab('金融').click();await visible(section,'已有合约结算');await fits(civic);await fits(section);
+   for(const name of ['成长','劳资','社群'])assert.equal(await tab(name).count(),0);
+   assert.equal(await button(/^(个人定期|分期购买|按揭购房|企业融资|投资 )/).count(),0);
+   await capture(civic,'settlement');
+   let balance=deposit();
+   for(const [label,op] of [['支取本息','withdraw'],['结清','repay'],['结算','redeem']]){
+    await button(new RegExp('^'+label+' ')).click();
+    await visible(section,'核对交易');assert.equal(deposit(),balance);
+    const sent=await transact(new RegExp('^确认'+label+' '),op);
+    balance+=op==='repay'?-sent.price:sent.price;
+    assert.equal(deposit(),balance);
+   }
+   await tab('金融').waitFor({state:'hidden'});
+   assert.equal((await t.send(1)).linkedSettlement.finance,undefined);
+   assert.deepEqual(finance,[['withdraw',200],['repay',200],['redeem',200]]);
+   assert.deepEqual(errors,[]);
+   console.log('PASS settlement only: no new contracts, withdrawal, repayment and redemption, then no finance tab');
+   return
+  }
   await openCivic();
   if(enabled){
    if(extended){
@@ -143,6 +218,7 @@ async function run(browser,width,height,enabled){
     }
     console.log('PASS 63 cities, switch 0 → 62 → 0 and cancel the previous confirmation')
    }
+   await industry();
    await capture(civic,'finance');
    await button(/^个人定期 100 元$/).click();
    await visible(section,'核对交易');
@@ -256,7 +332,8 @@ async function run(browser,width,height,enabled){
 
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN||undefined});
 try{
- await run(browser,1280,840,true);
- await run(browser,320,760,true);
- await run(browser,390,844,false)
+ await run(browser,1280,840,'full');
+ await run(browser,320,760,'full');
+ await run(browser,390,844,'off');
+ await run(browser,360,740,'settlement')
 }finally{await browser.close()}

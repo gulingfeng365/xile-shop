@@ -20,12 +20,12 @@ export function previewLiquidity(deposit,loan,q){
 // Local review is deliberately short lived. A refresh, changed quote or
 // account change drops it. Only a second, explicit click sends the offer.
 export function financePanel({data,city,body,card,button,el,action,show,unit}){
- const {finance:market,account,firms}=data;
+ const {account,firms}=data,settlement=data.linkedSettlement;
+ const market=settlement?settlement.finance:data.finance;
  if(!market)return;
  const {tick,revision,credit,loan,term,holding,family}=market;
  const local=q=>firms[q.firm]?.city===city;
  const offers=op=>market.offers.filter(q=>q.op===op);
- const bank=market.banks.find(local);
  let last;
  function review(host,text,q,detail){
   const expense=q.down??(['withdraw','redeem','business'].includes(q.op)?0:q.price);
@@ -50,33 +50,38 @@ export function financePanel({data,city,body,card,button,el,action,show,unit}){
   },blocked||data.paused);
   if(credit.ready&&account?.deposit<expense)el(host,'small','活期还差 '+amount(expense-account.deposit));
  }
- const intro=card('家庭收支 · '+towns[city],'本人活期 '+amount(account?.deposit)+'　定期本金 '+amount(term?.principal??0));
- intro.className='creditSummary';
- el(intro,'p','待还本息 '+amount(loan?.remaining??0)+'　投资本金 '+amount(holding?.principal??0));
- if(family)el(intro,'small','家庭定期合计 '+amount(family.total)+' · '+family.members+' 位成员自愿计入，只有本人能支取自己的存单。');
- else el(intro,'small','仅显示本人存款。双方登记和现有角色均核实后，可选择将定期本金计入家庭合计。');
- const flow=market.statement;
- if(flow){
-  const detail=el(intro,'details');
-  el(detail,'summary','近七日收支 · 净变动 '+amount(flow.inflow-flow.outflow));
-  el(detail,'p','转入 '+amount(flow.inflow)+'，其中领薪 '+amount(flow.wages)+'、支取和投资结算 '+amount(flow.transfersIn)+'。');
-  el(detail,'p','转出 '+amount(flow.outflow)+'，其中还贷 '+amount(flow.repayments)+'、学习 '+amount(flow.training)+'、存定期和投资 '+amount(flow.transfersOut)+'。');
-  el(detail,'small','仅本人社会账本，'+(flow.limited?'展示最近 '+flow.count+' 笔，未覆盖全部记录。':'共 '+flow.count+' 笔，含资金转存。'))
+ if(settlement){
+  const intro=card('已有合约结算','本人活期 '+amount(account?.deposit)+'。当前仅办理已有合约的支取、还款和投资结算。');
+  if(!credit.ready)el(intro,'p','请核对本人银行账户及冻结状态。')
+ }else{
+  const intro=card('家庭收支 · '+towns[city],'本人活期 '+amount(account?.deposit)+'　定期本金 '+amount(term?.principal??0));
+  intro.className='creditSummary';
+  el(intro,'p','待还本息 '+amount(loan?.remaining??0)+'　投资本金 '+amount(holding?.principal??0));
+  if(family)el(intro,'small','家庭定期合计 '+amount(family.total)+' · '+family.members+' 位成员自愿计入，只有本人能支取自己的存单。');
+  else el(intro,'small','仅显示本人存款。双方登记和现有角色均核实后，可选择将定期本金计入家庭合计。');
+  const flow=market.statement;
+  if(flow){
+   const detail=el(intro,'details');
+   el(detail,'summary','近七日收支 · 净变动 '+amount(flow.inflow-flow.outflow));
+   el(detail,'p','转入 '+amount(flow.inflow)+'，其中领薪 '+amount(flow.wages)+'、支取和投资结算 '+amount(flow.transfersIn)+'。');
+   el(detail,'p','转出 '+amount(flow.outflow)+'，其中还贷 '+amount(flow.repayments)+'、学习 '+amount(flow.training)+'、存定期和投资 '+amount(flow.transfersOut)+'。');
+   el(detail,'small','仅本人社会账本，'+(flow.limited?'展示最近 '+flow.count+' 笔，未覆盖全部记录。':'共 '+flow.count+' 笔，含资金转存。'))
+  }
+  const rating=card(credit.grade?'信用评级 '+credit.grade+' · '+credit.score+' 分':'信用评级待核实',
+   '近四周现岗位实收工资 '+credit.wageCount+' 班 · 按期结清 '+credit.onTime+' 笔 · 逾期 '+credit.late+' 笔 · 违约 '+credit.defaults+' 笔');
+  if(credit.verified)el(rating,'small','原银行信用卡欠款 '+amount(credit.cardDebt)+' · 在贷 '+credit.activeLoans+' 笔。实际领薪和还款记录影响利率。');
+  if(credit.factors){
+   const detail=el(rating,'details'),f=credit.factors;
+   const points=x=>x>0?'+'+x:String(x);
+   el(detail,'summary','查看评分依据');
+   el(detail,'p','基础 '+f.base+'，实发工资 '+points(f.wages)+'，按期履约 '+points(f.repayment)+'。');
+   el(detail,'p','在贷 '+points(f.borrowing)+'，信用卡欠款 '+points(f.card)+'，逾期及违约记录 '+points(f.history)+'，本期逾期 '+points(f.overdue)+'。');
+   el(detail,'small','实发工资与履约每次各加 4 分，分别最多加 12 分。履约需经过首期且没有逾期，每 7 个游戏日最多计一次。即时结清只增加结清笔数。');
+   if(credit.nextScore&&f.repayment<12)el(detail,'small','距下次可计履约分还需 '+during(credit.nextScore)+'。');
+   el(detail,'small','80 分起为 A，65 分起为 B，45 分起为 C，其余为 D。违约未结清或修复期内为 D。')
+  }
+  if(credit.blocked)el(rating,'p',credit.blocked+(credit.cooldown?' · 还需 '+during(credit.cooldown):''));
  }
- const rating=card(credit.grade?'信用评级 '+credit.grade+' · '+credit.score+' 分':'信用评级待核实',
-  '近四周现岗位实收工资 '+credit.wageCount+' 班 · 按期结清 '+credit.onTime+' 笔 · 逾期 '+credit.late+' 笔 · 违约 '+credit.defaults+' 笔');
- if(credit.verified)el(rating,'small','原银行信用卡欠款 '+amount(credit.cardDebt)+' · 在贷 '+credit.activeLoans+' 笔。实际领薪和还款记录影响利率。');
- if(credit.factors){
-  const detail=el(rating,'details'),f=credit.factors;
-  const points=x=>x>0?'+'+x:String(x);
-  el(detail,'summary','查看评分依据');
-  el(detail,'p','基础 '+f.base+'，实发工资 '+points(f.wages)+'，按期履约 '+points(f.repayment)+'。');
-  el(detail,'p','在贷 '+points(f.borrowing)+'，信用卡欠款 '+points(f.card)+'，逾期及违约记录 '+points(f.history)+'，本期逾期 '+points(f.overdue)+'。');
-  el(detail,'small','实发工资与履约每次各加 4 分，分别最多加 12 分。履约需经过首期且没有逾期，每 7 个游戏日最多计一次。即时结清只增加结清笔数。');
-  if(credit.nextScore&&f.repayment<12)el(detail,'small','距下次可计履约分还需 '+during(credit.nextScore)+'。');
-  el(detail,'small','80 分起为 A，65 分起为 B，45 分起为 C，其余为 D。违约未结清或修复期内为 D。')
- }
- if(credit.blocked)el(rating,'p',credit.blocked+(credit.cooldown?' · 还需 '+during(credit.cooldown):''));
  if(loan){
   const d=loan.due-tick;
   const line=loan.kind==='mortgage'?apartment(loan.unit).name:industries[loan.item].product;
@@ -128,6 +133,8 @@ export function financePanel({data,city,body,card,button,el,action,show,unit}){
   if(q)review(row,(term.mature?'支取本息 ':'提前支取 ')+amount(q.price),q,term.mature?'本金和利息转入本人活期。':'提前支取只退本金，放弃本期利息。');
   else el(row,'p','银行当前无法兑付，请稍后再试。')
  }
+ if(settlement)return;
+ const bank=market.banks.find(local);
  if(!bank){el(body,'p','正在获取本市报价，请刷新。');return}
  const desk=card(firms[bank.firm].name,bank.available?'本市剩余授信资金 '+amount(bank.liquidity):'本市银行暂停营业');
  if(!term){

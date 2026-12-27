@@ -4,7 +4,7 @@ import {jobAt,shiftMs} from '../../site/city2d-jobs.js';
 import {careerAct,careerJob,careerView,advanceCareers,hasLanguageCertificate} from './world63-career-development.mjs';
 import {laborAct,laborView,laborPay,onStrike,advanceLabor,recordLaborCost} from './world63-labor-relations.mjs';
 import {communityActivitiesAct,activitiesView,advanceActivities} from './world63-community-activities.mjs';
-import {advanceFinance,financeFacts,financeView,financeAct} from './world63-credit-market.mjs';
+import {advanceFinance,financeFacts,financeView,financeAct,settlementView} from './world63-credit-market.mjs';
 import {recordOperations} from './world63-firm-books.mjs';
 
 export const linkedAction=a=>['finance','career','labor','communityActivities'].includes(a?.type);
@@ -12,8 +12,21 @@ export function linkedEnabled(env,official){
  return national&&(official===true?env.WORLD63_LINKED_SIMULATION==='owner-approved-linked-v1':
   env.SOCIETY==='sandbox'&&env.SOCIETY_LINKED==='isolated')
 }
+export function settlementEnabled(env,official){
+ return national&&official===true&&env.SOCIETY==='enabled'&&env.WORLD63_LINKED_SIMULATION==='owner-approved-linked-settlement-v1'
+}
+export const settlementAction=a=>a?.type==='finance'&&['withdraw','repay','redeem'].includes(a.op);
+export function projectSettlement(projected,s,id,focus,scope,account){
+ // Keep partial data separate. Older clients must not infer that the full
+ // linked simulation, job offers or new borrowing are available.
+ projected.linkedSettlement={scope,cities:focus?.length?focus.slice(0,2):[0],finance:settlementView(s,id,account)}
+}
 export function linkedAct(s,id,a,check,log,context,homes){
  check(context,'当前世界尚未开放这项服务');
+ if(context.settlement){
+  check(settlementAction(a),'当前仅可处理已有合约');
+  return financeAct(s,id,a,check,context.facts,false,true)
+ }
  switch(a.type){
   case 'finance':return financeAct(s,id,a,check,context.facts,homes);
   case 'career':return careerAct(s,id,a,check);

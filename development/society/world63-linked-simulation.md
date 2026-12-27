@@ -26,13 +26,26 @@ NPC 先排除在岗、值勤和不能学习的状态，再按当前工作、经�
 
 正式地图切回前台后，四页先核对当前角色，再展示该城市的报价与活动。由「社群」加入社团也要核对角色代际，成员名单仍与「结社」共用。交易完成后，片区预算可在没有未确认操作时读取一次新行情。读取不会重新提交交易。
 
-正式入口默认关闭，服务端开关为 `WORLD63_LINKED_SIMULATION`。隔离测试仅使用仓库夹具、临时凭据和内存数据。若已有持仓、存单、按揭或未完班次，回退前需核对未结权利义务，保留支取、还款和工资结算路径。删除记录或回拨时间会破坏凭证一致性。
+### 暂停新业务和退出
+
+正式入口由服务端 `WORLD63_LINKED_SIMULATION` 控制，沿用原正式地图授权和角色校验。请求参数不能更改模式。隔离测试仅使用仓库夹具、临时凭据和内存数据。
+
+| 服务端设置 | 已有合约 | 新联动业务 |
+|---|---|---|
+| 未设置或其他值 | 关闭联动入口，记录仍保留 | 关闭 |
+| `owner-approved-linked-v1` | 按原合约处理 | 全部联动页可用 |
+| `owner-approved-linked-settlement-v1` | 仅本人支取原存单、归还分期及按揭、结算持仓 | 关闭，旧企业贷款入口也停用 |
+
+退出时先核对未结权利义务。有未结合约时应保留支持结算的版本，使用仅结算模式，等核对清零后再关闭。发放新合约前也应确认回退版本能够办理既有合约。完全关闭会拒绝这三种操作，世界时钟仍可继续，不能靠删除记录或回拨时间处理。
+
+仅结算模式保留原交易确认、账户冻结、到期、周转金和收据校验。存单仍可提前支取本金，投资沿用原经营轮次损益，需到期且满足兑付条件，停业或换轮按原约定确认损失。仅继续记录仍有关联持仓的企业经营收支。未付清的按揭仍限制售回，企业已有借款继续按原条款日结，已开始的班次保留工资约定。
 
 从仓库根目录使用 Node.js 24 与 Bash 复核。连续模拟从原模型的初始状态开始，不增加测试居民、余额或工会。
 
 ```sh
 export CITY_NATIONAL=1
 node --test --test-isolation=none development/society/world63-{linked-simulation,linked-budget,household-deposits}.test.mjs
+node --test --test-isolation=none development/society/world63-linked-settlement.test.mjs
 node --test --test-isolation=none development/society/world63-{career-development,labor-relations,community-activities}.test.mjs
 node --test tools/city2d-linked-society.test.mjs
 node tools/world63-linked-soak.mjs 480

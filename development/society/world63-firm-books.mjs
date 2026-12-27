@@ -17,19 +17,20 @@ export function recordOperations(firm,posting,cashBefore=firm.cash){
 // those change cash without operating income. This hook posts no cash.
 export function observeTrading(s,enabled){
  if(!enabled)return;
- const before=s.firms.map(f=>f.cash);
+ const firms=enabled instanceof Set?[...enabled]:s.firms;
+ const before=firms.map(f=>f.cash);
  return ()=>{
   for(let i=0;i<before.length;i++){
-   const firm=s.firms[i],amount=firm.cash-before[i];
+   const firm=firms[i],amount=firm.cash-before[i];
    if(amount)recordOperations(firm,amount>0?{revenue:amount}:{costs:-amount},before[i])
   }
  }
 }
 
 // Retain each handler's return value and any extra schedule arguments.
-export function withTradingBooks(operation){
+export function withTradingBooks(operation,enabled=true){
  return (s,...args)=>{
-  const post=observeTrading(s,true);
+  const post=observeTrading(s,enabled);
   const result=operation(s,...args);
   post();
   return result

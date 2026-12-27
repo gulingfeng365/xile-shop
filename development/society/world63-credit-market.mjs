@@ -19,7 +19,8 @@ const creditSql=`SELECT b.deposit,b.frozen,coalesce(c.debt,0) cardDebt,
  FROM bank_accounts b LEFT JOIN bank_credit_cards c ON c.user_id=b.user_id WHERE b.user_id=?`;
 // An old installation may not have the website credit migrations. Keep access
 // to existing repayments, but never assume a missing debt source is empty.
-export async function financeFacts(db,user,s,version){
+export async function financeFacts(db,user,s,version,settlement=false){
+ if(settlement)return {account:await db.prepare('SELECT deposit,frozen FROM bank_accounts WHERE user_id=?').bind(user).first()};
  let account;
  try{account=await db.prepare(creditSql).bind(user).first()}
  catch(e){
@@ -169,6 +170,16 @@ function investmentValue(s,h){
  const amount=Math.max(0,Math.min(h.principal+25,h.principal+Math.trunc(change/10)));
  return {ended:false,change,amount,redeemable:s.tick>=h.due&&open(f)&&f.cash>=amount+80}
 }
+// Use references from this exact state read only. A later operating round
+// never inherits the previous business's outstanding stake.
+export function investedFirms(s){
+ const firms=new Set();
+ for(const p of Object.values(s.people)){
+  const h=p.finance?.holding,f=h&&s.firms[h.firm];
+  if(f?.open&&(f.round??0)===h.round)firms.add(f)
+ }
+ return firms.size?firms:null
+}
 // Derived from claims on the existing characters. A term is never the bank's
 // distributable surplus, payroll, input budget or lendable principal. Also
 // honour existing claims if an operator temporarily disables new contracts.
@@ -186,11 +197,13 @@ export function operatingCash(s,f,held){
  return f===s.firms[i]?Math.max(0,f.cash-((held??reservedDeposits(s)).get(i)??0)):f.cash
 }
 
-function quoteList(s,id,cities,facts,homes){
- const p=s.people[id]??{},m=p.finance??{},credit=rating(s,id,p,facts);
- const invested=new Set(),reserved=reservedDeposits(s,invested),offers=[];
+function quoteList(s,id,cities,facts,homes,settlement=false){
+ const p=s.people[id]??{},m=p.finance??{},offers=[];
+ // The authority GET normalizes frozen to a boolean; the transaction reads
+ // the raw bank column. Both must positively confirm the account is usable.
+ const credit=settlement?{ready:natural(facts.account?.deposit)&&[false,0].includes(facts.account.frozen)}:rating(s,id,p,facts);
  const offer=(op,fields)=>offers.push({op,...fields});
- const result={tick:s.tick,revision:m.revision??0,credit,offers,banks:[],companies:[],ventures:[]};
+ const result={tick:s.tick,revision:m.revision??0,credit,offers};
  if(facts.family)result.family={members:facts.family.members,total:facts.family.total};
  if(m.term){
   const d=m.term,bank=s.firms[d.bank],mature=s.tick>=d.due;
@@ -216,6 +229,9 @@ function quoteList(s,id,cities,facts,homes){
   result.holding={...h,...v};
   if(v.redeemable)offer('redeem',{firm:h.firm,price:v.amount,round:h.round})
  }
+ if(settlement)return result;
+ const invested=new Set(),reserved=reservedDeposits(s,invested);
+ Object.assign(result,{banks:[],companies:[],ventures:[]});
  for(const city of cities){
   if(!natural(city)||!towns[city])continue;
   const i=lender(city),bank=s.firms[i];
@@ -264,17 +280,21 @@ function quoteList(s,id,cities,facts,homes){
 export function financeView(s,id,focus,facts,homes){
  return quoteList(s,id,new Set(focus?.length?focus.slice(0,2):[0]),facts,homes)
 }
+export function settlementView(s,id,account){
+ const m=s.people[id]?.finance;
+ if(m?.term||m?.loan||m?.holding)return quoteList(s,id,[],{account},null,true)
+}
 function equalTerms(a,q){
  const keys=Object.keys(a).filter(k=>!['request','type','scope','tick','revision'].includes(k));
  return keys.length===Object.keys(q).length&&keys.every(k=>Object.hasOwn(q,k)&&q[k]===a[k])
 }
-export function financeAct(s,id,a,check,facts,homesEnabled){
+export function financeAct(s,id,a,check,facts,homesEnabled,settlement=false){
  const p=s.people[id],m=p.finance??{},f=s.firms[a.firm];
  check(a.type==='finance'&&natural(a.firm)&&f&&natural(a.revision)&&a.revision===(m.revision??0)&&
   a.tick===s.tick&&natural(s.tick+week*25),'金融报价已失效，请刷新');
  check(a.op!=='mortgage'||homesEnabled,'本环境尚未开放住房交易');
  const homes=a.op==='mortgage'?homeMarketView(s,id):null;
- const now=quoteList(s,id,[f.city],facts,homes);
+ const now=quoteList(s,id,[f.city],facts,homes,settlement);
  check(now.credit.ready,'请检查本人银行账户和冻结状态');
  const q=now.offers.find(v=>equalTerms(a,v));
  check(q,'授信、库存或报价已变化，请重新核对');
