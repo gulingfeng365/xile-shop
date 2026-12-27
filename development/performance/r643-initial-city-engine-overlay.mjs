@@ -20,11 +20,15 @@ const hooks=[
   }
 ];
 const fail=s=>{throw Error(s)};
-export function composeInitialCityCandidate(worker){
- if(typeof worker!=='string'||!BASES.has(HASH(worker)))fail('wrong exact worker baseline');
+export function composeInitialCityCandidate(worker,{expectedWorkerSHA}={}){
+ // An integrator may pass a separately verified exact SHA after other source-only overlays.
+ // This does not trust an arbitrary input or relax the exact engine asset hash.
+ if(typeof worker!=='string')fail('worker must be text');
+ const baseline=HASH(worker);
+ if(expectedWorkerSHA!==undefined?(!/^[a-f0-9]{64}$/.test(expectedWorkerSHA)||expectedWorkerSHA!==baseline):!BASES.has(baseline))fail('wrong exact worker baseline');
  const candidates=[...worker.matchAll(/"(\/[^"\r\n]+)"\s*:\s*"([A-Za-z0-9+/=]+)"/g)];
  const assets=new Map(candidates.filter(r=>Buffer.from(r[2],'base64').subarray(0,2).equals(Buffer.from([31,139]))).map(r=>[r[1],r[2]]));
- if(assets.size!==261||candidates.filter(r=>r[1]===KEY).length!==1)fail('unexpected asset graph');
+ if(!assets.size||candidates.filter(r=>r[1]===KEY).length!==1||(!expectedWorkerSHA&&assets.size!==261))fail('unexpected asset graph');
  const oldGzip=assets.get(KEY),before=gunzipSync(Buffer.from(oldGzip,'base64')).toString('utf8');
  if(HASH(before)!==EXPECT.before)fail('wrong source digest');
  let after=before;
@@ -37,5 +41,7 @@ export function composeInitialCityCandidate(worker){
  if(worker.split(from).length!==2||worker.includes(to))fail('non-unique gzip body');
  const output=worker.replace(from,to);
  if(output.split(to).length!==2||output.replace(to,from)!==worker)fail('worker round trip failed');
- return {worker:output,asset:KEY,beforeSHA:EXPECT.before,afterSHA:EXPECT.after,beforeWorkerSHA:HASH(worker),afterWorkerSHA:HASH(output),rollback:worker};
+ const updated=new Map([...output.matchAll(/"(\/[^"\r\n]+)"\s*:\s*"([A-Za-z0-9+/=]+)"/g)].filter(r=>Buffer.from(r[2],'base64').subarray(0,2).equals(Buffer.from([31,139]))).map(r=>[r[1],r[2]]));
+ if(updated.size!==assets.size||updated.get(KEY)!==newGzip||[...assets].some(([k,v])=>k!==KEY&&updated.get(k)!==v))fail('unrelated packed asset changed');
+ return {worker:output,asset:KEY,beforeSHA:EXPECT.before,afterSHA:EXPECT.after,beforeWorkerSHA:baseline,afterWorkerSHA:HASH(output),unchangedPackedAssetCount:assets.size-1,rollback:worker};
 }
