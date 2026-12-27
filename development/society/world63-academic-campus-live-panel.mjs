@@ -5,6 +5,15 @@ const labels={'teacher-start':'教师从家出发','teacher-step':'教师继续�
  'settle-wage':'结算本班工资','begin':'开课','lesson':'记录教师授课','attend':'确认完整出勤','mark':'批改','practice':'实习实践','graduate':'申请毕业考核'};
 const mounts=new WeakMap();
 const validChoice=value=>typeof value==='string'&&/^[0-5]$/.test(value);
+function verifiedSchool(v){
+ if(v?.ok!==true||v.formal!==false||v.scope!=='isolated-nonplayer-v1'||!v.title||!v.phase||
+    ![v.intervals,v.school,v.paid].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
+ // Missing next is not a receipt. Only a finished class and its settled shift are final.
+ if(v.next===null)return v.phase==='complete'&&v.status==='paid'&&v.intervals===24&&
+  v.settlements===1&&v.paid>0&&v.wallet===v.paid;
+ return v.next==='answer'?Array.isArray(v.question?.choices)&&v.question.choices.length>0:
+  typeof v.next==='string'&&Object.hasOwn(labels,v.next);
+}
 export function mountCampusTeamPanel(container,{isActive=()=>false}={}){
  mounts.get(container)?.();
  const admitted=()=>isActive()&&document.querySelector('[data-world63-pop-campus-team="1"]');
@@ -38,7 +47,7 @@ export function mountCampusTeamPanel(container,{isActive=()=>false}={}){
   }
   root.append(el('p',v.title+'｜课程 '+v.minutes+'分钟｜阶段 '+v.phase),el('p','教师步行 '+v.teacherMetres+'m，经过 '+v.doors+'个门；学生验算路线 '+v.learnerMetres+'m，'+v.learnerFrames+'段，'+(v.learnerArrived?'已抵达':'尚未抵达')),el('p','实际工作 '+v.intervals+'/24 段；已付 '+v.paid+' 联邦币；学校余额 '+v.school+' 联邦币'));
   if(v.graded!==null)root.append(el('p','课业分数 '+v.graded+(v.graduated?'，考核已通过（非正式许可证）':'')));
-  if(!v.next){root.append(el('p','本独立班次完成'));return}
+  if(v.next===null){root.append(el('p','本独立班次完成'));return}
   const trigger=(name,choice)=>{const b=el('button',name);b.type='button';b.style.cssText='display:block;margin:8px 0;white-space:normal;max-width:100%;min-height:40px';b.onclick=()=>{
    if(frame!==screen||frame.campus!==selected||pending||!visible())return;
    const body={action:v.next,requestId:crypto.randomUUID()};if(choice)body.selection=choice;
@@ -62,7 +71,7 @@ export function mountCampusTeamPanel(container,{isActive=()=>false}={}){
    if(!response.ok)throw Error('unavailable');
    const {pilot:v}=await response.json();
    if(!current(job))return;
-   if(v?.ok!==true||v.formal!==false||v.scope!=='isolated-nonplayer-v1')throw Error('unverified');
+   if(!verifiedSchool(v))throw Error('unverified');
    pending=null;render(v);
   }catch{
    if(current(job)){

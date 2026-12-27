@@ -37,6 +37,10 @@ export function mountAcademicService(host,{admitted=false,fetcher=(...args)=>glo
  function show(v){
   if(!live())return;
   const {student:s,worker:w,next,staffing:f,resources:m}=v;
+  if(![v.paidWages,v.settled,f.assigned,f.offers].every(n=>Number.isSafeInteger(n)&&n>=0)||
+     v.settled>f.assigned||f.assigned>f.offers||(v.settled===0)!==(v.paidWages===0)||
+     v.completed&&(v.completed!==true||v.phase!=='completed'||next!==null||!v.settled||v.settled!==f.offers))
+   throw Error('unverified payroll');
   const frame=display={},op=next?.action;
   root.dataset.operation=op??(v.completed?'completed':'blocked');
   status.textContent=time(v.worldMs)+' · '+progress[v.phase]+' · '+(v.completed?'本班已结算':
@@ -75,7 +79,7 @@ export function mountAcademicService(host,{admitted=false,fetcher=(...args)=>glo
    ...(input?{body:JSON.stringify(input)}:{})});
   if(!current(job)||!r.ok)throw Error('unavailable');
   const {pilot:v}=await r.json();
-  if(!current(job)||!v?.ok||v.formal!==false||v.synthetic!==true||v.clock!=='private-discrete-test-clock')throw Error('changed');
+  if(!current(job)||v?.ok!==true||v.formal!==false||v.synthetic!==true||v.clock!=='private-discrete-test-clock')throw Error('changed');
   return v;
  }
  async function run(next,continuous=false,frame){

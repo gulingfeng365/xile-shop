@@ -8,6 +8,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
 const pilot=(n,next='teacher-start')=>({ok:true,formal:false,scope:'isolated-nonplayer-v1',title:'学校'+n,
  minutes:30,phase:'open',teacherMetres:0,doors:0,learnerMetres:0,learnerFrames:0,learnerArrived:false,
  intervals:0,paid:0,school:100,graded:null,next});
+const completed={...pilot(0,null),phase:'complete',status:'paid',intervals:24,paid:14,wallet:14,school:86,settlements:1};
 function mount(choice='0'){
  const window=new EventTarget(),document=new EventTarget(),dialog=new EventTarget(),calls=[];
  let active=true;
@@ -53,7 +54,7 @@ test('backgrounding an action clears the view, returning only rechecks and a lat
  const p=mount();await p.answer(0,pilot(0));p.pick('button').onclick();p.hide(true);
  assert.doesNotMatch(p.texts(),/学校0/);p.hide(false);
  assert.deepEqual(p.calls.map(c=>c.method),['GET','POST','GET']);
- await p.answer(2,pilot(0,null));await p.answer(1,{},401);
+ await p.answer(2,completed);await p.answer(1,{},401);
  assert.match(p.texts(),/班次完成/);assert.equal(p.calls.length,3);
 });
 test('a closed dialog and a revoked session do not render a pending result or submit an old action',async()=>{
@@ -85,4 +86,23 @@ test('an unconfirmed choice is never sent twice and the retry button only reads'
  await p.answer(1,{},401);assert.doesNotMatch(p.texts(),/第 1 题|学校4/);
  p.pick('button').onclick();assert.deepEqual(p.calls.map(r=>r.method),['GET','POST','GET']);
  await p.answer(2,pilot(4));assert.match(p.texts(),/学校4/);
+});
+
+test('a partial school read or an unpaid shift can never be shown as completed',async()=>{
+ for(const bad of [
+  {...pilot(0),next:undefined},
+  {...completed,status:'held',paid:0,settlements:0},
+  {...completed,intervals:23},
+  {...completed,wallet:0},
+  {...completed,settlements:0},
+  {...completed,paid:null},
+  {...completed,school:null},
+ ]){
+  const p=mount();await p.answer(0,bad);
+  assert.doesNotMatch(p.texts(),/本独立班次完成|已付|学校0|undefined/);
+  const retry=p.pick('button');assert.equal(retry.textContent,'重新核对');
+  retry.onclick();await p.answer(1,completed);
+  assert.match(p.texts(),/本独立班次完成/);
+  assert.deepEqual(p.calls.map(r=>r.method),['GET','GET']);
+ }
 });

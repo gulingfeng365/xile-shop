@@ -73,3 +73,16 @@ test('an old control cannot issue its command after a refresh, and the host uses
  assert.equal(host.split('city2d-academic-service-panel.js?v=xl32-academic-v2').length,2);
  assert.throws(()=>integrateAcademicHost(host));
 });
+
+test('a missing payroll read after an action does not announce a settled class or keep the old record',async()=>{
+ const settled={...packet(),phase:'completed',completed:true,choices:[],capabilities:[],next:null,settled:4,paidWages:58};
+ for(const bad of [{...settled,paidWages:null},{...settled,settled:3},{...settled,paidWages:0},{...settled,phase:'lecture'}]){
+  const p=fixture();await p.answer(0,packet());p.button('推进一步').onclick();
+  await p.answer(1,packet());await p.answer(2,bad);
+  assert.match(p.text(),/尚未确认/);
+  assert.doesNotMatch(p.text(),/本班已结算|试验到课|合成大学/);
+  p.panel.refresh();await p.answer(3,settled);
+  assert.match(p.text(),/本班已结算/);
+  assert.deepEqual(p.calls.map(c=>c.method),['GET','POST','GET','GET']);
+ }
+});
