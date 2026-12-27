@@ -453,3 +453,17 @@ test('offline full totals after online cutoff, including one job history longer 
  assert.equal(corrupt.employment.value,null);
  sqlite.exec('COMMIT');
 });
+
+test('bound SQLite clock numbers can be whole REALs, never fractional milliseconds or strings',async t=>{
+ const {sqlite,scope,db}=fixture(t);
+ const set=sqlite.prepare("UPDATE society_world SET body=json_set(body,'$.now',?,'$.tick',?)");
+ set.run(scope.worldMs,scope.tick);
+ assert.equal(sqlite.prepare("SELECT json_type(body,'$.now') t FROM society_world").get().t,'real');
+ assert.equal((await read(db,scope)).business.value,25);
+ for(const [ms,tick] of [[scope.worldMs+0.5,scope.tick],[String(scope.worldMs),scope.tick],
+   [scope.worldMs,scope.tick+.5],[scope.worldMs,String(scope.tick)]]){
+   set.run(ms,tick);
+   assert.equal((await read(db,scope)).ok,false);
+   assert.equal((await read(db,{...scope,tick,worldMs:ms})).ok,false);
+ }
+});

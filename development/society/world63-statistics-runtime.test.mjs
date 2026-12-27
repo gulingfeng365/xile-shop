@@ -134,3 +134,25 @@ test('paused time is readable, absent sources stay unknown and no report can mix
   sqlite.exec('DELETE FROM society_world');
   assert.equal((await get()).status,503);
 });
+
+test('a same-clock admission revocation between cohort and event batches cannot leak old totals',async t=>{
+  const {db,lanes,sqlite,get}=await web(t);
+  let revoked=false;
+  const racing={...db,async batch(statements){
+    const rows=await db.batch(statements);
+    if (!revoked && rows[0].results[0]?.frontier) {
+      sqlite.prepare('INSERT INTO world63_pop_simulation_admission_revocation_v1 VALUES(?,?,1)')
+        .run(lanes[0].approvalId,'test-revoke');
+      revoked=true;
+    }
+    return rows;
+  }};
+  const report=await (await get('',{env:{XILE_DB:racing}})).json();
+  assert(revoked);
+  assert.equal(report.cohort.admitted,1024);
+  assert.equal(report.events.covered,1024);
+  assert.equal(report.events.onDuty,0);
+  assert.equal(report.events.travelled,0);
+  assert(report.cohort.issues.includes('admission-revoked'));
+  assert(!JSON.stringify(report).includes('frontier'));
+});

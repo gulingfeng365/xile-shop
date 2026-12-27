@@ -13,6 +13,9 @@ export const tablesSQL=`SELECT name FROM sqlite_master WHERE type IN ('table','i
  'society_pop_authority_proofs','society_pop_events','world63_formal_job_choice_receipts',
  'society_npc_economic_principals','society_npc_economic_authorizations','bank_accounts','society_npc_economic_housing','bank_npc_principal_unique')`;
 
+// SQLite json_set with bound D1 numbers can encode a whole millisecond as
+// 1800014461000.0. Require a numeric JSON value, then exact equality with
+// the safe-integer clock and tick checked by validEconomyScope.
 export const headSQL=`WITH e AS (
  SELECT request_id,world_ms,command,version FROM society_receipts
  WHERE actor='' AND delta=0 AND ((request_id='national-initial-world.formal.v1' AND version=1)
@@ -22,7 +25,7 @@ export const headSQL=`WITH e AS (
  CASE WHEN json_type(w.body,'$.seeking')='object' THEN json_extract(w.body,'$.seeking') END seeking
  FROM society_world w CROSS JOIN e
  WHERE w.singleton=1 AND e.command='initial-national-world' AND e.version<=w.version
- AND json_extract(w.body,'$.format')=2 AND json_type(w.body,'$.now')='integer' AND json_type(w.body,'$.tick')='integer'`;
+ AND json_extract(w.body,'$.format')=2 AND json_type(w.body,'$.now') IN ('integer','real') AND json_type(w.body,'$.tick') IN ('integer','real')`;
 
 // Count a formal employment only if the current assignment and latest
 // persisted state still match the immutable, consumed appointment.

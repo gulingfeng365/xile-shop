@@ -293,12 +293,16 @@ function planFor(territoryId, ranges) {
   return lanes;
 }
 
-// Only the offline rollup spans multiple batches. Its cursor also pins the
-// append-only receipt logs: a new revocation or tick need not move the world
-// clock. All four guarded schemas use implicit rowids and forbid edits.
+// When the reader joins event totals or another page, pin the append-only
+// logs too. A new revocation or tick need not advance the world clock.
+// All four guarded schemas use implicit rowids and forbid edits.
 function trackedHeadSQL(depth) {
   const latest=tables.slice(0,depth).flat().map(t=>'(SELECT max(rowid) FROM '+t+')');
   return 'SELECT h.*,json_array('+latest.join(',')+') AS frontier FROM ('+liveSQL+') h';
+}
+
+function receiptCursor(scopeHash,head,depth) {
+  return JSON.stringify([scopeHash,head.minVersion,head.worldVersion,head.worldMs,depth,head.frontier]);
 }
 
 async function snapshot(db, lanes, trackCursor=false) {
@@ -337,7 +341,7 @@ async function snapshot(db, lanes, trackCursor=false) {
   for (let start=0; start<lanes.length; start+=64) {
     checks.push(...await Promise.all(rows.slice(start,start+64).map((r,i)=>verify(r,lanes[start+i],head,scopeHash,depth))));
   }
-  const cursor=trackCursor && JSON.stringify([scopeHash,head.minVersion,head.worldVersion,head.worldMs,depth,head.frontier]);
+  const cursor=trackCursor && receiptCursor(scopeHash,head,depth);
   return {depth, head, checks, cursor};
 }
 
@@ -436,17 +440,27 @@ function admittedScope(lanes, {depth,head,checks}) {
 // to 1,536 exact receipt partitions. Never accept a plan from an HTTP client.
 // Roll up pages only at an identical epoch and world cursor. modelPopulation
 // is the territory baseline; it must not be summed across pages.
-export async function readStatisticsCohortPage(db, approvedRanges, territoryId='YD') {
+export async function readStatisticsCohortPage(db, approvedRanges, territoryId='YD',trackCursor=false) {
   const lanes=planFor(territoryId,approvedRanges);
   let state;
-  try {state=await snapshot(db,lanes)}
+  try {state=await snapshot(db,lanes,trackCursor)}
   catch {state={depth:0,issue:'source-unavailable'}}
   const summary=summarize(territoryId,lanes,state);
   summary.children=territories.filter(t=>t.parentId===territoryId).map(t=>summarize(t.id,lanes,state));
   // Keep raw range keys out of JSON and object spreads by construction.
-  return Object.defineProperty({summary},'scope',{
+  const result=Object.defineProperty({summary},'scope',{
     value:summary.admitted===null ? null : admittedScope(lanes,state)
   });
+  if (state.cursor) {
+    const {cursor,depth}=state;
+    Object.defineProperty(result,'stillCurrent',{value:async()=>{
+      const now=await db.prepare(trackedHeadSQL(depth)).all();
+      if (now.success===false || now.results.length!==1) return false;
+      const head=now.results[0];
+      return receiptCursor(await compactIdentityReviewScopeHash(head),head,depth)===cursor;
+    }});
+  }
+  return result;
 }
 
 // Offline export reads the current cohort once. Child totals remain
@@ -466,8 +480,8 @@ export async function readStatisticsCohortTree(db) {
 
 // Fixed R641 union: 32,256 existing + 567,744 new. The plan supplies the
 // target and routing keys only. Actual counts come from current receipts.
-export function readStatisticsCohort(db, territoryId='YD') {
-  return readStatisticsCohortPage(db,national,territoryId);
+export function readStatisticsCohort(db, territoryId='YD',trackCursor=false) {
+  return readStatisticsCohortPage(db,national,territoryId,trackCursor);
 }
 
 // Offline expansion only. Keep the existing R641 receipt boundaries intact

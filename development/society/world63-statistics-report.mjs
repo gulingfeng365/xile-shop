@@ -66,9 +66,10 @@ export async function readEventBreakdown(db,head,scope,area,population,period) {
 }
 
 async function populationReport(db,head,{area='YD',population='scheduled',period='hour'}) {
-  const {summary,scope}=await readStatisticsCohort(db,area);
+  const {summary,scope,stillCurrent}=await readStatisticsCohort(db,area,true);
   if (scope && !sameStatisticsHead(scope,head)) return failure('world-changed');
   const breakdown=await readEventBreakdown(db,head,scope,area,population,period);
+  if (stillCurrent && !await stillCurrent()) return failure('world-changed');
   return {ok:true,section:'population',population,period,...reportArea(summary),...breakdown(summary)};
 }
 

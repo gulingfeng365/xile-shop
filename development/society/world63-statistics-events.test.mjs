@@ -111,6 +111,21 @@ test('full approved set and the entire frozen index use range searches and the s
     .all(scope.epochId,scope.epochAt,scope.worldVersion,scope.worldMs,scope.worldMs-3600000,JSON.stringify(windows))
     .map(q=>q.detail)).join('\n');
   assert.match(plan,/SEARCH m USING .*ordinal>\? AND ordinal<\?/);
+  assert.match(plan,/SEARCH h USING .*subject_key>\? AND subject_key<\?/);
   assert.match(plan,/SEARCH r USING .*subject_kind=\? AND subject_key=\?/);
   assert.doesNotMatch(plan,/SCAN (m|r|h)\b/);
+});
+
+test('TEXT motion keys are range checked at every change in decimal width up to 25 million',async t=>{
+  const {db,walk,scope}=await fixture(t,{reserved:[],sample:false});
+  const ordinals=[1,9,10,99,100,999,1000,9999,10000,99999,100000,999999,1000000,9999999,10000000,25000000];
+  for(const n of ordinals)await walk(n,[['walk',scope.worldMs]]);
+  const windows=populationIndexInfo().districts.map(d=>[d.ordinalFirst,d.ordinalLast,d.district]);
+  const all=await readStatisticsEvents(db,{...scope,windows});
+  assert.equal(all.moving,ordinals.length);
+  assert.equal(all.travelled,ordinals.length);
+  const end=await readStatisticsEvents(db,{...scope,windows:[[24999999,25000000,windows.at(-1)[2]]]});
+  assert.equal(end.travelled,1);
+  const start=await readStatisticsEvents(db,{...scope,windows:[[9,10,windows[0][2]],[99,100,windows[0][2]]]});
+  assert.equal(start.travelled,4);
 });

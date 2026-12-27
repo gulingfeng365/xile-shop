@@ -97,12 +97,15 @@ function event(type, domain, extra) {
     AND p.payload_hash=e.payload_hash AND p.consumed_request='event:'||e.request_id
    WHERE e.epoch_id=a.epoch_id AND e.epoch_at=a.epoch_at AND e.ordinal=a.ordinal AND e.cid=a.cid
     AND e.generation=a.generation AND e.event_type='${type}' AND e.revision<=a.revision
+    AND json_extract(e.payload_json,'$.type')=e.event_type
     AND e.world_ms BETWEEN s.origin AND a.last_world_ms AND e.world_version<=s.version
     AND e.revision=(SELECT z.revision FROM society_pop_events z WHERE z.epoch_id=a.epoch_id
       AND z.epoch_at=a.epoch_at AND z.ordinal=a.ordinal AND z.event_type='${type}' ORDER BY z.revision DESC LIMIT 1)
     AND ${extra})`;
 }
-const residenceMatch = `json_extract(e.next_state_json,'$.homeId')=a.home
+const residenceMatch = `json_extract(e.payload_json,'$.data.homeId')=a.home
+ AND json_extract(e.payload_json,'$.data.district')=a.district
+ AND json_extract(e.next_state_json,'$.homeId')=a.home
  AND json_extract(e.next_state_json,'$.district')=a.district`;
 const occupied = `${residenceMatch} AND EXISTS(
  SELECT 1 FROM world63_residential_family_assignment_v1 f
@@ -115,13 +118,21 @@ const occupied = `${residenceMatch} AND EXISTS(
    AND json_extract(j.value,'$.cid')=a.cid AND json_extract(j.value,'$.generation')=a.generation
    AND json_extract(j.value,'$.revision')=e.expected_revision AND json_extract(j.value,'$.stateHash')=e.prior_state_hash)=1)`;
 
-const matchesJob = `json_extract(e.next_state_json,'$.occupation.assignmentId')=a.assignment
+const matchesJob = `json_extract(e.payload_json,'$.data.assignmentId')=a.assignment
+ AND json_extract(e.payload_json,'$.data.employerId')=json_extract(a.current_json,'$.occupation.employerId')
+ AND json_extract(e.payload_json,'$.data.roleKey')=json_extract(a.current_json,'$.occupation.roleKey')
+ AND json_extract(e.payload_json,'$.data.sector')=json_extract(a.current_json,'$.occupation.sector')
+ AND json_extract(e.next_state_json,'$.occupation.assignmentId')=a.assignment
+ AND json_extract(e.next_state_json,'$.occupation.sector')=json_extract(a.current_json,'$.occupation.sector')
  AND json_extract(e.next_state_json,'$.occupation.employerId')=json_extract(a.current_json,'$.occupation.employerId')
  AND json_extract(e.next_state_json,'$.occupation.roleKey')=json_extract(a.current_json,'$.occupation.roleKey')
  AND NOT EXISTS(SELECT 1 FROM society_pop_events z WHERE z.epoch_id=a.epoch_id AND z.epoch_at=a.epoch_at
    AND z.ordinal=a.ordinal AND z.revision>e.revision AND z.event_type='leave')`;
 const checkedIn = event('attendance','attendance',`e.proof_id=json_extract(a.current_json,'$.attendance.proofReceipt')
  AND e.revision=json_extract(a.current_json,'$.attendance.revision') AND e.world_ms=json_extract(a.current_json,'$.attendance.worldMs')
+ AND json_extract(e.payload_json,'$.data.duty')='on-duty'
+ AND json_extract(e.payload_json,'$.data.assignmentId')=a.assignment
+ AND json_extract(e.payload_json,'$.data.siteId')=a.site
  AND json_extract(e.next_state_json,'$.attendance.duty')='on-duty'
  AND json_extract(e.next_state_json,'$.attendance.siteId')=a.site
  AND json_extract(e.next_state_json,'$.attendance.assignmentId')=a.assignment`);
