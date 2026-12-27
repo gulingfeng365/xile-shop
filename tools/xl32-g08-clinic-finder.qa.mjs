@@ -194,3 +194,132 @@ test('a command response never authorizes hospital information and a rejected or
  const q=afterPulse({refresh:()=>asPulse(overview)});await q.opening;
  assert.equal(doors(q).length,0);assert.ok(retry(q));
 });
+
+// Drive the source synchronizer and owner gate together, with no network.
+// Only the fixture may initiate one pre-existing shift pulse. The guide is GET-only.
+const syncSource=readFileSync(process.env.LOCAL_CLINIC_SOCIETY||new URL('../site/city2d-society.js',import.meta.url),'utf8');
+function section(a,b){
+ const i=syncSource.indexOf(a),j=syncSource.indexOf(b,i);
+ assert.ok(i>=0&&j>i,a);return syncSource.slice(i,j)
+}
+function inFlight({type='pulse',change,first=Promise.withResolvers(),next=overview,inside=false}={}){
+ const calls=[],errors=[],empty=()=>{},defer=first;
+ let start;
+ const mock={
+  world63OwnerPlay:true,world63ReadOnly:false,document:{hidden:false,body:{hasAttribute:()=>false},querySelector:()=>({})},
+  pending:null,busy:false,commandQueue:[],dialog:{open:false},body:{querySelector:()=>null},
+  ownerLease:{epoch:()=>0,observe:empty,identity:empty,suspend:empty},volunteerPending:{sent:empty},
+  ambientRoadClock:{observe:empty},sceneClock:{ready:()=>true,observe:()=>true},sceneWakeEpoch:0,trafficFocusEpoch:0,
+  sceneAsleep:false,sceneWakePending:false,sessionRejected:false,visualReturnPending:false,visualReturnScope:receipt,
+  syncAfterError:false,data:asPulse(overview),performance:{now:()=>10},crypto:{randomUUID:()=>'fixture-pulse'},
+  overviewGrace:{clear:empty,flush:empty},updateIndustryControls:empty,flushPending:empty,readSceneOnWake:empty,
+  city:0,localCity:()=>0,overviewCrew:()=>mock.city+',0',towns:Array(63),endpoint:'https://clinic.invalid/overview',
+  fetch:async(url,options)=>{
+   assert.equal(url,'https://clinic.invalid/overview?crew=0,0');
+   const method=options.method||'GET';
+   if(method==='POST')assert.deepEqual(JSON.parse(options.body),{type:'pulse',request:'fixture-pulse'});
+   else assert.equal(options.body,undefined);
+   calls.push(method);
+   const packet=calls.length===1?await defer.promise:await next;
+   return {ok:true,status:200,packet};
+  },
+  readSocietyResponse:async r=>r.packet,departureIssue:empty,occupationPacket:null,communications:false,showCommunications:empty,
+  observePersonalScope:v=>mock.visualReturnScope=v,syncMap:empty,sceneCompaniesFromCrew:x=>x,
+  districtSupplyNote:empty,strideClockAnchor:empty,endTimer:null,clearTimeout:empty,readPublicClock:empty,
+  cab:{observe:empty,active:()=>false},incident:{observe:empty,error:e=>errors.push(e)},tabs:{children:[{},{},{},{},{}]},
+  notice:{},status:{},renderWorldCalendar:empty,tab:0
+ };
+ const before=section(' const roleGeneration=result=>',' const overviewGrace=createWorld63OverviewGrace');
+ const sync=section(' async function sync(command){',' function open(c,k,index,section=');
+ const hasGate=syncSource.includes('exert,clinicReadGate,refreshResidents:()=>sync()');
+ const api=runInNewContext('(()=>{'+before+sync+'return {sync,'+(hasGate?'clinicReadGate':'')+'}})()',mock);
+ if(type!=='blocked')start=api.sync(type==='pulse'?{type}:undefined);
+ else mock.busy=true;
+ change?.(mock);
+ const q=render({inside,before:h=>{
+  if(api.clinicReadGate)h.society.clinicReadGate=api.clinicReadGate;
+  h.society.tradeSnapshot=()=>mock.data;
+  h.society.visualReturnScope=()=>mock.visualReturnScope;
+  h.society.refreshResidents=(...args)=>{assert.equal(args.length,0);return api.sync()};
+ }});
+ const finish=async(value=type==='pulse'?asPulse(overview):overview)=>{
+  defer.resolve(value);await start;await q.opening;return q
+ };
+ return Object.assign(q,{finish,calls,errors,mock,defer,start,api})
+}
+test('open during a foreground pulse waits for completion then uses one ordinary GET, no departure or automatic retry',async()=>{
+ const q=inFlight();assert.deepEqual(q.calls,['POST']);assert.equal(doors(q).length,0);
+ assert.match(q.list()[0].textContent,/正在等待城市生活同步/);
+ await q.finish();
+ assert.deepEqual(q.errors,[]);assert.deepEqual(q.calls,['POST','GET']);assert.equal(doors(q).length,1);
+ assert.equal(q.history.length,0);
+ const old=doors(q)[0];
+ q.mock.data={...overview,worldVersion:8};
+ old.onclick();assert.equal(q.history.length,0);assert.ok(retry(q));
+ assert.deepEqual(q.calls,['POST','GET']);
+});
+test('an ordinary GET in progress is joined, never sent twice, and an indoor guide has no navigation',async()=>{
+ for(const inside of [false,true]){
+  const q=inFlight({type:'get',inside});assert.deepEqual(q.calls,['GET']);
+  await q.finish();
+  assert.deepEqual(q.errors,[]);assert.equal(q.history.length,0);assert.deepEqual(q.calls,['GET']);
+  assert.equal(doors(q).length,inside?0:1);
+  if(inside)assert.ok(q.list().some(el=>/室内仅查看/.test(el.textContent)))
+ }
+ const unverified=inFlight({type:'get'});await unverified.finish(asPulse(overview));
+ assert.equal(doors(unverified).length,0);assert.deepEqual(unverified.calls,['GET']);
+});
+test('blocked command and ambiguous or queued work only show a manual retry',async()=>{
+ for(const change of [()=>{},m=>m.pending={},m=>m.commandQueue.push({}),m=>m.syncAfterError=true]){
+  const q=inFlight({type:'blocked',change});await q.opening;
+  assert.equal(q.history.length,0);assert.equal(doors(q).length,0);assert.deepEqual(q.calls,[]);
+  assert.ok(retry(q));assert.match(q.list()[0].textContent,/正在同步/);
+  q.mock.busy=false;assert.deepEqual(q.calls,[]);
+ }
+});
+test('a completed pulse cannot trigger a read after any invalidation or failed pulse',async()=>{
+ for(const block of [
+  q=>q.mock.trafficFocusEpoch++,q=>q.mock.sceneWakeEpoch++,q=>q.mock.sceneWakePending=true,q=>q.mock.pending={},
+  q=>q.mock.commandQueue.push({}),q=>q.mock.city++,q=>q.mock.sessionRejected=true,q=>q.mock.visualReturnScope='a'.repeat(64),
+  q=>q.host.document.hidden=true,q=>q.host.travelEpoch++,q=>q.host.point=center(3),q=>q.panel.open=false,
+  q=>q.panel.isConnected=false,q=>q.host.$('travel').open=false
+ ]){
+  const q=inFlight();block(q);await q.finish();
+  assert.equal(doors(q).length,0);assert.equal(q.history.length,0);assert.deepEqual(q.calls,['POST']);
+ }
+ const failed=inFlight();failed.defer.reject(Error('fixture failure'));await failed.start;await failed.opening;
+ assert.equal(doors(failed).length,0);assert.equal(failed.history.length,0);assert.deepEqual(failed.calls,['POST']);
+ assert.ok(retry(failed));assert.deepEqual(failed.errors,['fixture failure']);
+ const late=inFlight();late.panel.open=false;await late.panel.ontoggle();late.panel.open=true;await late.panel.ontoggle();
+ await late.finish();assert.deepEqual(late.calls,['POST']);assert.equal(doors(late).length,0)
+});
+test('a stale or mismatched GET after the pulse is suppressed and never repeated',async()=>{
+ for(const change of [{worldVersion:0},{readOnly:false},{visualReturnScope:'a'.repeat(64)},{paused:true},{trafficClock:null},
+  {me:{...overview.me,generation:5}},{me:{...overview.me,deceased:true}}]){
+  const q=inFlight({next:{...overview,...change}});await q.finish();
+  assert.deepEqual(q.calls,['POST','GET']);assert.equal(q.history.length,0);assert.equal(doors(q).length,0)
+ }
+});
+test('explicit retry during an existing shift pulse is served once as long as the same foreground session survives',async()=>{
+ const q=inFlight({type:'blocked'});await q.opening;
+ const press=retry(q);assert.ok(press);
+ q.mock.busy=false;
+ const active=q.api.sync({type:'pulse'}),opening=press.onclick();
+ assert.match(q.list()[0].textContent,/正在等待城市生活同步/);
+ assert.deepEqual(q.calls,['POST']);assert.equal(doors(q).length,0);
+ if(process.env.CLINIC_HOLD_MS)await new Promise(done=>setTimeout(done,Number(process.env.CLINIC_HOLD_MS)));
+ assert.deepEqual(q.calls,['POST']);assert.equal(doors(q).length,0);
+ q.defer.resolve(asPulse(overview));await active;await opening;
+ assert.deepEqual(q.errors,[]);assert.deepEqual(q.calls,['POST','GET']);assert.equal(doors(q).length,1);
+ assert.equal(q.history.length,0);assert.equal(q.mock.commandQueue.length,0);
+});
+test('an intermediate background hop invalidates even a later same-account GET on the same city',async()=>{
+ const returned=Promise.withResolvers(),q=inFlight({next:returned.promise});
+ q.defer.resolve(asPulse(overview));await q.start;
+ await new Promise(done=>setImmediate(done));
+ assert.deepEqual(q.calls,['POST','GET']);
+ q.mock.trafficFocusEpoch+=2;
+ returned.resolve(overview);await q.opening;
+ assert.equal(q.history.length,0);assert.equal(doors(q).length,0);assert.ok(retry(q));
+ assert.deepEqual(q.calls,['POST','GET']);
+});

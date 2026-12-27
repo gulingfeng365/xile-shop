@@ -584,6 +584,20 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
  const sceneClock=createWorldSceneClock();
  const overviewCrew=()=>city+','+(localCity?.()??city);
  const roleGeneration=result=>result?.me?.generation??result?.life?.generation;
+ // Waiting never queues a command. The guide can only join an ordinary
+ // foreground GET, or await one pulse before its own explicit read.
+ let clinicFlight=null;
+ function clinicReadGate(){
+  const task=clinicFlight,scope=visualReturnScope,scene=sceneWakeEpoch,traffic=trafficFocusEpoch;
+  const generation=roleGeneration(data),crew=overviewCrew();
+  const current=()=>world63OwnerPlay&&!world63ReadOnly&&!sessionRejected&&!pending&&!commandQueue.length&&
+   !visualReturnPending&&!syncAfterError&&!document.hidden&&!sceneAsleep&&!sceneWakePending&&sceneClock.ready()&&
+   !!scope&&scope===visualReturnScope&&generation===roleGeneration(data)&&crew===overviewCrew()&&
+   scene===sceneWakeEpoch&&traffic===trafficFocusEpoch;
+  if(!current()||busy&&!task||task&&(task.scope!==scope||task.scene!==scene||task.traffic!==traffic))return null;
+  if(task&&!task.done)task.done=new Promise(resolve=>{task.release=resolve});
+  return {wait:task?.done,overview:task?.overview,ready:()=>!busy&&current()}
+ }
  const overviewGrace=createWorld63OverviewGrace({
   canWait:()=>world63RecentOverviewCanWait({owner:world63OwnerPlay,readOnly:world63ReadOnly,open:dialog.open,visible:!document.hidden,
    rejected:sessionRejected,busy,uncertain:!!pending||visualReturnPending,wakePending:sceneWakePending,asleep:sceneAsleep,clockReady:sceneClock.ready(),
@@ -1936,6 +1950,8 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   const issuedSceneEpoch=sceneWakeEpoch,issuedInForeground=!document.hidden&&!sceneAsleep;
   if(!command&&issuedInForeground)sceneWakePending=false;
   busy=true;reading=!command||['pulse','stride'].includes(command.type);
+  const clinic=clinicFlight=world63OwnerPlay&&!world63ReadOnly&&(!command||command.type==='pulse')?
+   {overview:!command,scene:issuedSceneEpoch,traffic:trafficFocusEpoch,scope:visualReturnScope}:null;
   updateIndustryControls?.();
   try{
    const payload=command&&JSON.stringify(command),heartbeat=['pulse','stride'].includes(command?.type);
@@ -2037,6 +2053,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
    if(dialog.open&&(command||!body.querySelector('[data-farm-pending]'))&&!(tab===12&&!command&&body.querySelector('input,textarea')&&[...body.querySelectorAll('input,textarea')].some(x=>x.value||x===document.activeElement))&&(!command||command.type!=='pulse'||tab===3||tab===4||tab===8)){
     const y=body.scrollTop;render();body.scrollTop=command?.type==='apply'?0:y
    }
+  if(clinic)clinic.accepted=command?effortClockAccepted:lastVerifiedOverview?.snapshot===result;
   return result
   }catch(e){
    if(world63OwnerPlay)showCommunications(false);
@@ -2065,6 +2082,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   }finally{
    if(!command)visualReturnPending=false;
    busy=false;
+   clinicFlight=null;clinic?.release?.(clinic.accepted===true);
    updateIndustryControls?.();
    if(command?.type!=='stride')flushPending();
    readSceneOnWake();overviewGrace.flush()
@@ -2172,7 +2190,7 @@ export function connect(travel,clear,syncMap,online,dispatchCar,cab,resumeOuting
   open();show(3);
   journal.load(()=>{if(dialog.open&&tab===3&&data)render()});return true
  }
- return {open,openPersonalJournal,visit,exert,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
+ return {open,openPersonalJournal,visit,exert,clinicReadGate,refreshResidents:()=>sync(),refreshOwnerEquipment,trade:()=>data?.me.trade,tradeSnapshot:()=>data,officialFarm:()=>officialFarm,visualReturnScope:()=>visualReturnScope,sessionRejected:()=>sessionRejected,ownerSuperWalkAllowed:()=>world63OwnerPlay&&ownerLease.valid(),
   ownerSuperWalkIntended:()=>ownerLease.intended(),ownerSuperWalkEquipped:()=>ownerLease.equipped(),
   ownerSuperWalkScope:()=>ownerLease.scope(),setOwnerSuperWalkIntent:(value,scope)=>ownerLease.set(value,scope),officialNutritionAllowed:()=>officialNutritionAllowed&&data?.paused!==true,visualReturnPending:()=>visualReturnPending,roadClockPaused:()=>ambientRoadClock.paused(),communicationsAllowed:()=>communications,compete:a=>!a&&busy?null:sync(a),canDrive,street:incident.street,sceneTime:incident.time,npcWorldTime,residentAgeTime,trafficTime,roadVisualTime,sceneClockReady:()=>sceneClock.ready(),sceneHour:()=>sceneClock.hour(performance.now()),sceneLightHour:()=>sceneClock.preciseHour(performance.now()),
   attempt:(model,city,location)=>sync({type:'attemptSpecial',model,city,...location}),dealership(model){

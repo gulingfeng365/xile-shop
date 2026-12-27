@@ -23,9 +23,10 @@ const [file,sha,out,...cases]=process.argv.slice(2),source=readFileSync(file,'ut
 assert.equal(process.env.CITY_NATIONAL,'1');
 assert.equal(createHash('sha256').update(source).digest('hex'),sha);
 const {default:owner}=await import(pathToFileURL(resolve(file)));
-const assets=new Map([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)]
+const assets=new Map([...source.matchAll(/"(\/[\w.-]+\.(?:js|mjs|css|html))":\s*"([A-Za-z0-9+/=]+)"/g)]
  .map(([,k,v])=>[k,gunzipSync(Buffer.from(v,'base64'))]));
 const http=process.env.TEST_OWNER_HTTP==='1',continuous=process.env.TEST_CONTINUOUS_CLOCK==='1';
+if(!http)assert.ok(assets.has('/open-world.html'),'missing /open-world.html in packed assets');
 const map=region(simulate(0));
 map.at(...streetStops.home.slice(0,2)).stops={...streetStops};
 expand(map,0,()=>{});
@@ -38,7 +39,7 @@ mkdirSync(out,{recursive:true,mode:0o700});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 async function run(kind){
  const book=kind==='book-first',first=kind.endsWith('-first'),firm=kind==='firm-first';
- const [x,y]=kind==='metro'?streetStops.home:(book||firm)?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind==='hall'?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
+ const [x,y]=kind==='metro'?streetStops.home:(book||firm)?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind.startsWith('hall')?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
  const env=sandbox(),a=await guest(env.db,100),{XILE_DB}=env;
  const s=create(first?0:3600000);
  if(first)advance(s,shiftMs);
@@ -248,6 +249,64 @@ async function run(kind){
     await click(action);await outside();await shot('exit');
    }
    Object.assign(result,{id,held:[held.x,held.y],snapshots,exit:!failed});
+  }else if(kind==='hall-gate'||kind==='hall-gate-first'){
+   const hall='metro-241469164',room=hall+':1',action=page.locator('#action:enabled');
+   const waitAt=async (location,u,v)=>{
+    await page.waitForFunction(({key,location,u,v})=>{
+     const game=document.querySelector('#game').dataset,saved=JSON.parse(localStorage.getItem(key));
+     return game.location===location&&game.route!=='walking'&&
+      (location==='street'?saved?.scene==='street':saved?.scene==='indoor'&&saved.locationId===location&&
+       saved.floor===1&&game.near==='service')&&Math.hypot(+game.x-u,+game.y-v)<2&&Math.hypot(saved.x-u,saved.y-v)<2;
+    },{key,location,u,v});
+    return pose()
+   };
+   let lastHeartbeat=0;
+   const presenceAt=async (location,u,v)=>{
+    for(let n=0;n<50;n++){
+     const row=env.db.prepare('SELECT room,x,y,seen,vehicle FROM society_presence WHERE actor=?').get(a.id);
+     if(row?.room===location&&row.vehicle===0&&row.seen>lastHeartbeat&&Math.hypot(row.x-u,row.y-v)<8){
+      lastHeartbeat=row.seen;return
+     }
+     await page.waitForTimeout(100)
+    }
+    assert.fail('No confirmed synthetic presence at '+location);
+   };
+   const signedRead=async()=>{
+    const response=await request(origin+api);
+    assert.equal(response.status,200);
+    const view=await response.json();
+    assert.equal(view.visualReturnScope,scope);assert.equal(view.account.deposit,100);
+    assert.equal(view.me.railJourney,undefined);assert.equal(view.me.metro2Journey,undefined);
+   };
+   await click(action.filter({hasText:/进入铁路候车厅/}));
+   await page.waitForFunction(hall=>document.querySelector('#game').dataset.location===hall,hall);
+   await click(page.locator('#places [data-place="service"]'));
+   const gate=await waitAt(hall,420,220);
+   assert.match(await page.locator('#pin').textContent(),/喜乐西站/);
+   assert.equal(await action.textContent(),'选择高铁');
+   await presenceAt(room,gate.x,gate.y);
+   await shot('gate');
+   for(let i=0;i<2;i++){
+    await page.reload({waitUntil:'commit'});await ready();
+    const held=await waitAt(hall,gate.x,gate.y);
+    await presenceAt(room,held.x,held.y);
+    assert.equal(held.floor,1);
+    assert.ok(Math.hypot(held.streetX-x,held.streetY-y)<2);
+    assert.match(await page.locator('#pin').textContent(),/喜乐西站/);
+    assert.equal(await action.textContent(),'选择高铁');
+    await signedRead()
+   }
+   await shot('gate-reload');
+   await click(page.locator('#places [data-place="exit"]'));
+   await page.waitForFunction(()=>document.querySelector('#game').dataset.near==='exit'&&!document.querySelector('#action').disabled);
+   assert.equal(await action.textContent(),'回到街道');
+   await click(action);
+   const outside=await waitAt('street',x,y);
+   await presenceAt('street',outside.x,outside.y);
+   await page.reload({waitUntil:'commit'});await ready();
+   await waitAt('street',outside.x,outside.y);await presenceAt('street',outside.x,outside.y);await signedRead();
+   await shot('street-reload');
+   Object.assign(result,{hall,gate:[gate.x,gate.y],street:[outside.x,outside.y],reloaded:3});
   }else if(kind==='hall'){
    await click(page.locator('#action:enabled').filter({hasText:/进入铁路候车厅/}));
    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.locationId==='metro-241469164',key);
@@ -309,8 +368,8 @@ async function run(kind){
  }catch(e){
   await shot('failure');
   const p=await pose();
-  console.error({kind,errors,posted,loaded,scene:p?.scene,x:p?.x,y:p?.y,id:p?.locationId,
-   status:await page.locator('#status').textContent(),action:await page.locator('#action').textContent(),prompt:await page.locator('#autoTripApproval p').allTextContents(),
+  console.error({kind,errors,posted,loaded,game:await page.evaluate(()=>{const g=document.querySelector('#game')?.dataset;return g&&[g.near,g.location,g.x,g.y,g.route,g.floor]}),scene:p?.scene,x:p?.x,y:p?.y,id:p?.locationId,
+   status:await page.locator('#status').allTextContents(),action:await page.locator('#action').allTextContents(),prompt:await page.locator('#autoTripApproval p').allTextContents(),
    markers:await page.locator('#destinationSearchResults [data-destination]').evaluateAll(rows=>rows.slice(0,3).map(d=>d.dataset.destination))});
   throw e;
  }finally{await page.close();env.db.close()}

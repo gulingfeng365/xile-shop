@@ -123,6 +123,9 @@ test('manual station exit names the actual station and preserves the street entr
   let message;
   const room={locationId:'metro-1',metro:{name},street:{'metro-1':[234,567]},inMetro:()=>true,
    officialRentalExit:()=>undefined,world:{syncFronts:noOp},companyList:[],canvas:{dataset:{}},
+   lastSafeStreet:null,workplaceContinuity:{exit:(id,prior)=>{
+    assert.equal(id,'metro-1');assert.equal(prior,null);return undefined
+   }},
    destinations:noOp,tell:v=>{message=v}};
   vm.runInNewContext('(function(){'+exitBlock+'})()',room);
   assert.equal(room.locationId,'street');
@@ -138,7 +141,9 @@ test('changing train type in the same hall walks to the signed gate, never board
   floor:1,metro:station,room:hall,terminalWayfinding,walkable:()=>true,
   plan:id=>walks.push(id),tell:message=>messages.push(message)};
  const part=code.slice(code.indexOf('guideToTransitStop:('),code.indexOf('tramPlatform:name=>'));
- const gate=code.slice(code.indexOf('function currentRailGate('),code.indexOf('const openTransit=transport('));
+ const begin=code.indexOf('function currentRailGate('),end=code.indexOf('\n}',begin);
+ assert.ok(begin>=0&&end>begin);
+ const gate=code.slice(begin,end+2);
  const fn=vm.runInNewContext(gate+'\n({'+part+'}).guideToTransitStop',scope);
  const opts={onArrival:()=>assert.fail('unexpected boarding')};
  fn(station,'普通铁路',opts);fn(station,'高铁',opts);
