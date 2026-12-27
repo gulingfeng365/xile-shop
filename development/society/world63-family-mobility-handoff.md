@@ -24,3 +24,13 @@ CITY_NATIONAL=1 FAMILY_MOBILITY_INTEGRATION=1 MINIFLARE_MODULE=/path/to/miniflar
 ```
 
 原生 SQLite 4 项，含临时 Workerd D1 为 5 项。隔离会话、初始车行步行锚点、候选表、月度额度、分配与驾驶资格、学校预约和前台驾驶输入仅用于测试。读取原地图、注册、任职、银行、车行、共享和停车服务。车主实际扣一笔价款后，乙在原车行经同意提车，连续 175 段到学校附近已核准的标线位。新授权后从同一车位连续 145 段到原任职单位。两次停车保留原编号和车牌，乙名下没有新增产权。D1 单独验证购车、授权、提车和第一个并发运动序号，未把 D1 首段测试当作完整路线。未接正式账户。撤回时先停新授权，核清已出发车辆与步行交接后撤下入口，保留原车、资金及回执。
+
+## 原页面组合与浏览器复验
+
+在获准的地图容器调用 `mountFamilyHandoff(root,{renderFamilyDrive,onRecovery})`。使用 #1007 原 `renderFamilyDrive`，onRecovery 只在当前驾驶人的会话内接收已核验的驾驶或步行位置。地图每次提交原驾驶记录后调用返回对象的 `afterPresence(false)`，在位置停稳后传入 true 以重新读取合法操作。连续运动期间不显示旧停车确认。步行由前台调用 `walk('hold')` 原地同步、`walk('advance')` 逐步前进。退出会话时 `dispose()` 清除界面和未完成请求。不得把恢复位置写回别人的步行头或把客户端坐标交给此接口。
+
+```sh
+CITY_NATIONAL=1 node tools/world63-family-mobility-handoff-browser.mjs
+```
+
+上述组合树，或按前文提供 FAMILY_DRIVE_ROOT、FAMILY_REGISTRY_MODULE。实际 Chromium，两个独立 httpOnly 会话。请求由 Playwright 转交隔离处理函数。车主点购车、第一次同意授权后主动断开响应，再读已生效状态。第二个成员无到场记录时不能提车。两段驾驶各在 320×640、640×320、1280×820 重新加载原位置。窄路段保留车内位置，不显示下车按钮。两次停车后再读原车和驾驶人步行头。仅一次购车和两次不同授权，登出 401，没有页面异常。驾驶轨迹来自已有地图测试输入，未修改线上地图。
