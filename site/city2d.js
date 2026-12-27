@@ -5490,7 +5490,9 @@ $('bearing').onclick=()=>{
   }
  }
  if(waypoint?.transit){
-  if(!cancelAutoTrip())transitGuide?.cancel();
+  const previousWalkCopy=waypoint.mode==='步行'?journeyStatus.textContent:'';
+  if(!cancelAutoTrip()&&transitGuide?.cancel()&&previousWalkCopy&&!waypoint&&$('status').textContent===previousWalkCopy)
+   tell('已取消步行导航，可继续手动操作。');
  }else setWaypoint(null);
  if(focused&&$('bearing').hidden)canvas.focus({preventScroll:true});
 };
