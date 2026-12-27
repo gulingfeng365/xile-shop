@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {sandbox} from '../development/society/preview.mjs';
 import {drivingScene,start,world} from '../development/society/world63-family-mobility-driving-fixture.mjs';
+import {familyFleetSnapshot} from '../development/society/world63-family-mobility-state.mjs';
 import {testMembers} from '../development/society/world63-family-mobility-fixture.mjs';
 import {readFamily,familyTradeAuthority,settleFamilyTrade} from '../development/society/world63-family-mobility.mjs';
 import {familyDriveAuthority as driveAuthority,familyDriveCommand,recordFamilyMotion,resumeFamilyDrive}
@@ -67,6 +68,24 @@ try{
  }
  assert.equal((await readFamily(db,await frame(0))).members.length,3);
  const [owner,borrower,buyer]=scene.ids;
+ const entities=(await get('SELECT count(*) n FROM society_entities')).n;
+ let queryStats;
+ // Only add counters to the actual D1 result. No fake rows or statements.
+ const measured={prepare(sql){
+  const prepared=db.prepare(sql);
+  return {bind(...params){
+   const bound=prepared.bind(...params);
+   return {async all(){
+    const value=await bound.all();
+    queryStats={rowsRead:value.meta.rows_read,returned:value.results.length,bytes:Buffer.byteLength(JSON.stringify(value.results))};
+    return value;
+   }};
+  }};
+ }};
+ const snapshot=await familyFleetSnapshot(measured,[buyer],[8]);
+ assert.equal(snapshot.state.people[owner].caravan.vehicleInstanceId,scene.vehicleId);
+ assert.equal(snapshot.state.people[borrower],undefined);
+ assert.ok(queryStats.returned<entities&&queryStats.rowsRead<entities);
  const gate=chooseRegisteredDepotBay(world,{city:0,model:1}).pickup.door;
  await foot(2,[Math.round(gate.x),Math.round(gate.y)]);
  const price=quoteCar(1).total;
@@ -134,7 +153,7 @@ try{
  assert.equal(await balance(buyer),initial-price);
  assert.equal(await balance(borrower),initial);
  assert.equal(await balance(owner),initial);
- console.log(JSON.stringify({runtime:'workerd D1',frozenRollback:true,charges:1,grantReceipts:1,
+ console.log(JSON.stringify({runtime:'workerd D1',entities,queryStats,frozenRollback:true,charges:1,grantReceipts:1,
   concurrentMotionCommits:1,sameTitle:true,ownerLock:true,borrowerTitles:0,version:await version()}));
 }finally{
  fixture.db.close();

@@ -1,6 +1,6 @@
 // Private service only. The owner host provides the actor, clock, licence,
 // frame, activity and consent. No poses, CIDs, titles or proofs in commands.
-import {readState,writeState} from './storage.mjs';
+import {familyFleetSnapshot} from './world63-family-mobility-state.mjs';
 import {readFamily,familyReceipt} from './world63-family-mobility-roster.mjs';
 import {familyGarage,familyTrip,resumeFamilyTrip} from './world63-family-mobility.mjs';
 import {readRegisteredVehicleKey} from './world63-registered-vehicle-key.mjs';
@@ -159,16 +159,20 @@ async function transition(db,q,body){
  const {op,request}=body;
  const family=await readFamily(db,q);
  ok(family,'当前家庭名册不可用');
- const {state,version,previous}=await readState(db);
- ok(version===q.worldVersion&&state.now===q.worldMs);
  const owner=member(family,q.ownerOrdinal),driver=member(family,q.driverOrdinal);
+ const activity=q.intent?.activity;
+ const site=op==='preparePickup'&&integer(activity?.city)&&integer(activity.sector)?
+  [activity.city*12+activity.sector]:[];
+ const {state,version,write}=await familyFleetSnapshot(db,
+  [q.uid,owner?.sourceKey,driver?.sourceKey].filter(Boolean),site);
+ ok(version===q.worldVersion&&state.now===q.worldMs);
  const actor=family.members.find(m=>m.sourceKind==='player'&&m.sourceKey===q.uid);
  ok(actor&&same(actor,state.people[q.uid]));
  const batch=[],after=[];
  let foot=null;
  const commit=async()=>{
   const receipt=familyReceipt(db,family,{uid:q.uid,request,command:body,foot});
-  await db.batch([receipt,...batch,...writeState(db,state,version+1,previous),...after]);
+  await db.batch([receipt,...batch,...write(owner?.sourceKey??q.uid),...after]);
   return {ok:true,replayed:false,version:version+1};
  };
  // A pending pickup can be released even if one of the two members moved.
