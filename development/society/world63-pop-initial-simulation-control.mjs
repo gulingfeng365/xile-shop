@@ -109,8 +109,9 @@ export function createFormalPopulationInitializationControl({authorize,c38:C,dep
  async function finish(env,m,w){
   let ids;try{ids=JSON.parse(w.receipts_json)}catch{return deny('wave-invalid',409,{quarantined:true})}
   if(!Array.isArray(ids)||ids.length<1||ids.length>3||ids.some(id=>!by.has(id))||new Set(ids).size!==ids.length)return deny('wave-invalid',409,{quarantined:true});
-  const states=await Promise.all(ids.map(receiptId=>controller.readInitializedPartition(env,{...Object.fromEntries(pins.map(k=>[k,m[k]])),receiptId},formalPopulationStateAuthority)));
-  let n=0,over=0,covered=0;if(states.some((s,i)=>!s||s.receiptId!==ids[i]||s.initializationApprovalId!==m.jobId||s.initializationApprovalHash!==by.get(ids[i]).approvalHash||s.initializedSimulationActors+s.canonicalOverlayReservedAtInitialization!==by.get(ids[i]).count))return deny('wave-unconfirmed-no-resubmit',409,{quarantined:true});
+  const qs=ids.map(receiptId=>({...Object.fromEntries(pins.map(k=>[k,m[k]])),receiptId}));
+  const states=qs.length===1?[await controller.readInitializedPartition(env,qs[0],formalPopulationStateAuthority)]:await controller.readInitializedPartitions(env,qs,formalPopulationStateAuthority);
+  let n=0,over=0,covered=0;if(!Array.isArray(states)||states.length!==ids.length||states.some((s,i)=>!s||s.receiptId!==ids[i]||s.initializationApprovalId!==m.jobId||s.initializationApprovalHash!==by.get(ids[i]).approvalHash||s.initializedSimulationActors+s.canonicalOverlayReservedAtInitialization!==by.get(ids[i]).count))return deny('wave-unconfirmed-no-resubmit',409,{quarantined:true});
   for(const s of states){n+=s.initializedSimulationActors;over+=s.canonicalOverlayReservedAtInitialization;covered+=s.count}if(!trusted(m))return deny('scope-expired',409,{quarantined:true});
   try{await env.XILE_DB.prepare(outcomeSQL).bind(w.wave_id,'durable',now(),covered,n,over).run()}catch{const o=await row(env.XILE_DB,'SELECT * FROM world63_pop_initial_simulation_wave_outcome_v1 WHERE wave_id=?',w.wave_id);if(!o||o.state!=='durable'||o.historical_covered!==covered||o.initialized!==n||o.reserved_overlay!==over)return deny('outcome-result-unknown',409,{quarantined:true})}
   const after=await status(env,m);return response({...safeStatus(after),newWaveCovered:covered,code:after.complete?'initialization-complete':'initialization-wave-durable'});
