@@ -35,13 +35,13 @@ mkdirSync(out,{recursive:true,mode:0o700});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 async function run(kind){
  const first=kind.endsWith('-first'),firm=kind==='firm-first';
- const [x,y]=firm?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind==='hall'?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
+ const [x,y]=kind==='metro'?streetStops.home:firm?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind==='hall'?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
  const env=sandbox(),a=await guest(env.db,100),{XILE_DB}=env;
  const s=create(first?0:3600000);
  if(first)advance(s,shiftMs);
  s.people[a.id]=first?newBlankPlayer():{...newBlankPlayer(),cid:'isolated-entrance',generation:1};
  XILE_DB.batch([XILE_DB.prepare("INSERT INTO society_receipts VALUES('','national-initial-world.formal.v1','initial-national-world',0,1,?)").bind(0),...writeState(XILE_DB,s,1)]);
- const clock={worldMs:s.now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:0};
+ const clock={worldMs:s.now,rate:1.5,paused:false,revision:3,offsetMinutes:480,protocol:'world63-dual-phase-v1',motionMs:kind==='metro'?60000:0};
  Object.assign(env,{SOCIETY:'enabled',WORLD63_OWNER_ROLLOUT:'owner-approved-v1',WORLD63_DUAL_PHASE:'cutover-v1',WORLD_CLOCK:{fetch:()=>Response.json(clock)}});
  const request=(url,body,headers={})=>owner.fetch(new Request(url,{headers:{origin,'content-type':'application/json',
   'x-xile-map-mode':'national-63',...headers,cookie:'__Host-xile_session='+a.token},...(body?{method:'POST',body}:{})}),env);
@@ -82,6 +82,11 @@ async function run(kind){
   return route.fulfill({status:404,body:'{}'});
  });
  await page.addInitScript(({key,x,y})=>{
+  const saved=JSON.parse(localStorage.getItem(key));
+  const held=JSON.parse(sessionStorage.getItem('xile.world63.metro-approach.v1'));
+  if(held)window.testHeldApproach={site:held.site,x:held.px,y:held.py,
+   matched:saved?.x===held.px&&saved?.y===held.py&&saved?.at===held.at&&key.endsWith(held.scope),
+   hasBoardingData:['service','seat','ticket','paid','vehicle','path'].some(field=>field in held||field in held.legs[0])};
   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({mode:'national-63',version:2,scene:'street',x,y,at:Date.now()}));
  },{key,x,y});
  const ready=()=>page.locator('body:not([data-world63-map-loading]) #guide:enabled').waitFor({state:'attached',timeout:35000});
@@ -91,7 +96,49 @@ async function run(kind){
   await page.goto(origin+'/open-world',{waitUntil:'commit'});
   await ready();
   assert.equal(new Set(loaded).size,3);
-  if(firm||kind.startsWith('retail')){
+  if(kind==='metro'){
+   const verifiedGate='metro-0';
+   await click(page.locator('#trip'));
+   const check=page.locator('#publicModeFilters input[value="地铁"]');
+   assert.ok(await check.isChecked());
+   await page.locator('#publicModeFilters input[value="公交"]').uncheck();
+   await page.getByRole('searchbox',{name:'搜索目的地'}).fill('喜乐市政厅地铁站');
+   const choice=page.locator('#destinationSearchResults [data-destination="station:地铁:喜乐市政厅"]');
+   await click(choice);
+   const approval=page.locator('#autoTripApproval');
+   const start=approval.getByRole('button',{name:'确认并开始'});
+   await start.waitFor({timeout:35000});
+   result.plan=await approval.locator('p').textContent();
+   assert.match(result.plan,/银杏路.*站台.*地铁|银杏路.*站台.*2 号线/);
+   await shot('plan');await click(start);
+   const checkpoints=[];
+   const reload=async outdoors=>{
+    await page.waitForFunction(({key,outdoors})=>{
+     const p=JSON.parse(localStorage.getItem(key));
+     return outdoors?p?.scene==='auto'&&p.x>7843265&&p.x<7843560:
+      p?.scene==='indoor'&&p.locationId==='metro-0'&&p.floor===1&&p.y<445&&p.y>310;
+    },{key,outdoors},{timeout:30000});
+    await page.reload({waitUntil:'commit'});await ready();
+    const held=await page.evaluate(()=>window.testHeldApproach);
+    assert.equal(held?.site,outdoors?'street':verifiedGate);
+    assert.ok(held.matched);
+    assert.equal(held.hasBoardingData,false);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('xile.world63.metro-approach.v1')),null);
+    checkpoints.push(held);
+    await shot(outdoors?'street-reload':'platform-reload');
+   };
+   await reload(true);
+   await reload(false);
+   await page.waitForFunction(()=>{
+    const p=document.querySelector('#game').dataset;
+    return p.location==='metro-0'&&Math.hypot(+p.x-420,+p.y-220)<29&&p.route!=='walking';
+   },null,{timeout:28000});
+   const p=await pose();
+   assert.equal(p.locationId,verifiedGate);assert.equal(p.floor,1);
+   assert.ok(Math.hypot(p.x-420,p.y-220)<29);
+   result.checkpoints=checkpoints;result.destination=[p.x,p.y];
+   await shot('at-closed-gate');
+  }else if(firm||kind.startsWith('retail')){
    const id=firm?'front-0-0':'road-966043045',name=firm?'陈安面包房':'麦香面包房',failed=kind==='retail-baseline',snapshots=[];
    assert.equal(map.at(x,y).stops[id][2],name);
    const action=page.locator('#action:enabled');
@@ -204,7 +251,7 @@ async function run(kind){
   await shot('failure');
   const p=await pose();
   console.error({kind,errors,posted,loaded,scene:p?.scene,x:p?.x,y:p?.y,id:p?.locationId,
-   action:await page.locator('#action').textContent(),prompt:await page.locator('#autoTripApproval p').allTextContents(),
+   status:await page.locator('#status').textContent(),action:await page.locator('#action').textContent(),prompt:await page.locator('#autoTripApproval p').allTextContents(),
    markers:await page.locator('#destinationSearchResults [data-destination]').evaluateAll(rows=>rows.slice(0,3).map(d=>d.dataset.destination))});
   throw e;
  }finally{await page.close();env.db.close()}

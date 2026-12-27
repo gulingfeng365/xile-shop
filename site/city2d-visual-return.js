@@ -131,8 +131,12 @@ export function takeWalkIntent(storage,scope,pose){
 
 // A tab can remember an approved queue, never a seat or a vehicle position.
 const busQueueKey='xile.world63.bus-queue.v1';
-function busQueuePlan(scope,pose,source,continues){
- if(!validScope(scope)||pose?.scene!==(source?.manual===true?'street':'auto')||!coord(pose.x)||!coord(pose.y)||!Number.isFinite(pose.at)||
+function busQueuePlan(scope,pose,source,continues,metroFirst=false){
+ // A platform walk and its following buses use the existing five-bus
+ // continuation limit. Preserve the separate manual and through-bus rules.
+ if(metroFirst&&(source?.manual||source?.coast||source?.legs?.length>6||
+    !['auto','indoor'].includes(pose?.scene)))return null;
+ if(!validScope(scope)||!metroFirst&&pose?.scene!==(source?.manual===true?'street':'auto')||!coord(pose.x)||!coord(pose.y)||!Number.isFinite(pose.at)||
     source?.scope!==scope||!Array.isArray(source.legs)||!source.legs.length||source.legs.length>192)return null;
  const text=v=>typeof v==='string'&&v.trim()&&v.length<=160;
  if(source.manual===true){
@@ -146,10 +150,10 @@ function busQueuePlan(scope,pose,source,continues){
  const legs=[],seen=new Set();
  for(const part of source.legs){
   const {from,to,line}=part??{};
-  // Restore itinerary intent only. The first leg remains a bus verified
-  // against the live curb. Metro boarding still requires a fresh service.
+  // A platform walk starts with one metro. A saved bus queue starts at a curb.
+  if(!legs.length&&metroFirst!==(line?.mode==='地铁'))return null;
   if(line?.mode==='地铁'){
-   if(!legs.length||legs.some(l=>l.line.mode==='地铁')||!metro2Link(from,to)||
+   if(legs.some(l=>l.line.mode==='地铁')||!metro2Link(from,to)||
       line.route!=='metro2:'+from+'>'+to||seen.has(line.route))return null;
    seen.add(line.route);
    legs.push({from,to,line:{mode:'地铁',route:line.route,label:metro2Name,path:[from,to]}});
@@ -187,6 +191,49 @@ export function takeBusQueue(storage,scope,pose,continues=null){
   if(p?.px!==pose.x||p.py!==pose.y||p.at!==pose.at)return null;
   const plan=busQueuePlan(scope,pose,p,continues);
   return plan?{...plan,...(p.approach===false&&p.runAfterWait===true?{runAfterWait:true}:{}),index:0,leg:plan.legs[0],...(p.approach===true&&p.runToStop===true?{runToStop:true}:{}),state:p.approach===true?'verify-approach':'verify-wait'}:null;
+ }catch{return null}
+}
+
+// Persist only the remaining itinerary. Train legs use the index of the
+// following leg, unlike bus queues which use the current leg's index.
+const metroApproachKey='xile.world63.metro-approach.v1';
+function approachSite(pose,from,station){
+ if(pose?.scene==='auto')return 'street';
+ if(pose?.scene==='indoor'&&pose.floor===1&&/^metro-(0|[1-9]\d*)$/.test(pose.locationId)&&
+    station===from)return pose.locationId;
+ return null
+}
+export function saveMetroApproach(storage,scope,pose,trip,station,running=false){
+ try{
+  storage().removeItem(metroApproachKey);
+  if(trip?.metro!==true||trip.manual||trip.coast||!Array.isArray(trip.legs)||!Number.isInteger(trip.index)||
+     trip.index<1||trip.index>trip.legs.length)return;
+  const site=approachSite(pose,trip.from,station),current=trip.legs[trip.index-1];
+  if(!site||trip.state!==(site==='street'?'metro-approach':'metro-platform')||
+     !current||trip.leg!==current||current.from!==trip.from||current.to!==trip.to||
+     current.line?.mode!=='地铁')return;
+  const legs=trip.legs.slice(trip.index-1);
+  // A direct trip uses the short service key. Store the directed key.
+  if(current.line.route==='metro2'&&trip.legs.length===1)
+   legs[0]={...current,line:{mode:'地铁',route:'metro2:'+current.from+'>'+current.to}};
+  const plan=busQueuePlan(scope,pose,{...trip,legs},null,true);
+  if(plan)storage().setItem(metroApproachKey,JSON.stringify({...plan,site,px:pose.x,py:pose.y,
+   at:pose.at,running:site==='street'&&running===true}));
+ }catch{}
+}
+export function takeMetroApproach(storage,scope,pose,station){
+ try{
+  const raw=storage().getItem(metroApproachKey);
+  storage().removeItem(metroApproachKey);
+  if(!raw||!pose)return null;
+  const p=JSON.parse(raw);
+  if(p?.px!==pose.x||p.py!==pose.y||p.at!==pose.at)return null;
+  const plan=busQueuePlan(scope,pose,p,null,true);
+  if(!plan)return null;
+  const leg=plan.legs[0],{from,to}=leg,site=approachSite(pose,from,station);
+  if(!site||p.site!==site)return null;
+  return {...plan,metro:true,from,to,index:1,leg,state:site==='street'?'metro-approach':'metro-platform',
+   ...(site==='street'&&p.running===true?{runToGate:true}:{})}
  }catch{return null}
 }
 
