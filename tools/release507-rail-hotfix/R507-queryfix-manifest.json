@@ -1,0 +1,26 @@
+{
+  "before": "7a003d6a53c22150f658bcd2a455dca7b5ebece90bc4de77f058d071e6902f1a",
+  "after": "bd41ba41bdbcf70350521e56216a76bdad01a56662960a41778f31f92ea01942",
+  "deltaCount": 3,
+  "assets": 187,
+  "changed": [
+    {
+      "path": "/city2d-transit.js",
+      "before": "d4fac6ef94e0401286a34c8aa905ca4e851208448b2812a44b4d92cc7894e469",
+      "after": "30fec83c68cdc3a367bb3b4f5378648326898c5a1bc7adb58f97c2bff75a5e55"
+    },
+    {
+      "path": "/city2d.js",
+      "before": "1f1aeda3cbea84834e469416329301d417efd421a4ce81365cd12c7212e186f6",
+      "after": "a42cd0d5f217f56e94e37c3b20894c2dd0044e4093af42d24c19a71a0d599f31"
+    },
+    {
+      "path": "/open-world.html",
+      "before": "c5ee92161a3b3c6ea83359516a807752c1a2e248b1b7b2bd27f47331e3b46314",
+      "after": "4541d1ea08fd7533d009d6a0e2789c613ee5c25246e0e67bf5f2dad907359429"
+    }
+  ],
+  "unchanged": 184,
+  "suffix": "-railqueryfix-30fec83c68cd",
+  "deltaSHA": "3d16938f607501d098a8778b15c0dbcf185e88bae198c79c87604ee0ecc6f45a"
+}

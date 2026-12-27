@@ -2,6 +2,7 @@ import {southFronts,streetBench} from './city2d-geometry.js';
 import {upright as stand,groundPitch,orderScene,coversPerson} from './city2d-projection.js';
 import {finishes,upperWidth,storeyHeight,towerExtent,skylineReach} from './city2d-towers.js';
 import {viewportScreen,rectBeyond,spriteBeyond} from './city2d-cull.js';
+import {byDoor,builds} from './city2d-development.js';
 // A yaw changes the ground basis. Screen height stays vertical.
 // Store the index, never add angles, so every full turn is exact.
 export const steps=16;
@@ -97,6 +98,12 @@ export function footprint(lot){
  if(lot.original)return southFronts.find(q=>q.plotId===lot.plotId)?.depth??(lot.plotId==='home'?129:136);
  return lot.footprint??Math.min(164,lot.h+29,lot.w*.81)
 }
+// Projected coordinates select painted pixels. World offsets determine
+// whether this wall actually stands between each pedestrian and the camera.
+export function facadeFocus(lot,dx,dy,a,points){
+ const inset=footprint(lot)/2,height=lot.tower?towerExtent(lot)*1.35:1000;
+ return points.filter(([, ,u,v])=>coversPerson(dx-u,dy-v,a,lot.w/2,inset,height))
+}
 // Upper bound of the uncropped facade canvas, including shadow padding.
 // Used only to skip a bake that cannot enter the padded viewport.
 export function facadeAllocation(lot){
@@ -112,6 +119,57 @@ export function facadeAllocation(lot){
 export function behindTrack({axis,cross},bearing){
  return cross*Math.cos(axis+bearing)>0
 }
+// Only use a verified, open local service's actual interaction wall.
+// Keep atlas buildings, titles, construction signs and other owners intact.
+function serviceElevation(block,lot){
+ if(lot.levels!==2||lot.original||lot.tower||lot.site||lot.closed||lot.rebuilt||lot.terminal||
+    lot.officeCode||lot.firm!=null||lot.branch!=null||lot.sector!=null||lot.schoolIndex!=null)return lot;
+ const q=byDoor.get(lot.plotId),door=block.stops?.[lot.plotId];
+ if(!q||q.key!==block.key||lot.id!==q.key*4+q.slot||lot!==block.lots[q.slot]||
+    lot.city!==q.city||!door||door[2]!==lot.name||
+    !builds.some((plan,k)=>k>0&&plan.use===lot.use&&plan.name===lot.name))return lot;
+ // The four faces below run south, east, north, west in world coordinates.
+ const front=['S','E','N','W'].indexOf(lot.facing);
+ if(front<0)return lot;
+ const dx=[0,1,0,-1][front],dy=[1,0,-1,0][front],d=footprint(lot);
+ if(door[0]!==block.x+lot.u+dx*(lot.w/2+30)||
+    door[1]!==block.y+lot.v-d/2+dy*(d/2+30))return lot;
+ return {...lot,serviceWall:front}
+}
+// Side walls on widened streets can be just 54 units across. Frame
+// the entrance at native width instead of squeezing a 220-unit shopfront.
+function serviceEntrance(c,span,lot,roof,accent,night){
+ const m=span/2,k='#493b30',trim='#ffe5a1',ink='#1c4844';
+ rect(c,k,m-18,-51,36,51);rect(c,roof,m-15,-48,30,48);
+ rect(c,'#fff0c6',m-13,-46,26,29);
+ rect(c,night?'#ffcd72':'#538481',m-11,-44,22,25);
+ rect(c,'#cde9df',m-9,-42,3,18);rect(c,'#ffda73',m+9,-15,3,4);
+ rect(c,'#705139',m-22,-5,44,5);rect(c,trim,m-21,-5,42,2);
+ rect(c,ink,4,-96,span-8,39);rect(c,'#fff1ce',6,-94,span-12,35);
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle=ink;
+ c.font='bold 14px "Noto Sans CJK SC",sans-serif';
+ c.fillText(lot.name.slice(0,2),m,-84,span-14);
+ c.fillText(lot.name.slice(2),m,-68,span-14);
+ rect(c,k,3,-56,span-6,7);
+ if(lot.use==='retail'){
+  const step=(span-8)/6;
+  for(let n=0;n<6;n++)rect(c,n%2?'#fff1ce':accent,4+n*step,-56,step+.2,5)
+ }else rect(c,trim,4,-56,span-8,3);
+ if(lot.use==='healthcare'){
+  rect(c,'#fff6d7',m-11,-123,22,22);
+  rect(c,'#ca4c39',m-8,-115,16,6);rect(c,'#ca4c39',m-3,-120,6,16)
+ }
+}
+function serviceDirection(c,span,lot){
+ const m=span/2,w=Math.min(132,span-16),k='#214d43';
+ const label=['南侧入口','东侧入口','北侧入口','西侧入口'][lot.serviceWall];
+ rect(c,'#5e423866',m-w/2+3,-89,w,49);
+ rect(c,k,m-w/2,-92,w,49);rect(c,'#fff0cb',m-w/2+3,-89,w-6,25);
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle=k;
+ c.font='bold 16px "Noto Sans CJK SC",sans-serif';c.fillText(lot.name,m,-76,w-10);
+ c.fillStyle='#fff2cd';c.font='bold 13px "Noto Sans CJK SC",sans-serif';
+ c.fillText(label,m,-53,w-8)
+}
 export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true}){
  const stamps=new Map(),originalAtlas=typeof original==='function'?original:()=>original;
  function building(c,lot,X,Y,a,night,hits){
@@ -119,7 +177,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   const palette=colors[lot.use==='healthcare'?1:wrap(lot.variant||0)%4];
   const [tone,shade,stone,ink,glaze]=tower?finishes[tower.variant]:[];
   const [wall,roof,accent,dark,glass]=tower?[tower.style===2?ink:tone,ink,stone,shade,glaze]:palette;
-  const d=footprint(lot);
+  const d=footprint(lot),front=lot.serviceWall??0;
   const L=-w/2,R=w/2;
   const pt=(i,j,z=0)=>{const [u,v]=rotate(i,j,a);return [u,v*groundPitch-z]};
   const corners=[[L,0],[R,0],[R,-d],[L,-d]],base=corners.map(p=>pt(...p)),cap=corners.map(p=>pt(...p,h));
@@ -152,10 +210,14 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    shape(wall,[base[i],base[j],cap[j],cap[i]]);
    c.save();c.transform((u-x)/span,(v-y)/span,0,1,x,y);
    if(!i&&lot.original)c.drawImage(originalAtlas(),2*(lot.u+L),2*(lot.v-h),w*2,h*2,0,-h,w,h);
-   else if(!i&&!tower){
+   else if(i===front&&!tower&&!(i%2)){
     c.drawImage(frontStamp(lot),0,-h,w,h)
    }else{
-    side(c,span,h,lot,[wall,roof,accent,dark,glass],i===2,night);
+    side(c,span,h,lot,[wall,roof,accent,dark,glass],i===2&&lot.serviceWall==null,night);
+    if(lot.serviceWall!=null){
+     if(i===front)serviceEntrance(c,span,lot,roof,accent,night);
+     else if(!(i%2))serviceDirection(c,span,lot)
+    }
     if(!i&&tower&&!lot.upper){
      rect(c,roof,0,-h,w,h);rect(c,'#8ecac1',w/2-21,-34,42,34);
      rect(c,'#ffe8b6',w/2-1,-34,2,34);
@@ -167,7 +229,7 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    rect(c,'#54341a33',0,-h,span,6);
    rect(c,'#502e2744',0,-h,4,h);rect(c,'#fff7c55e',span-5,-h,4,h);
    rect(c,'#633d2a66',0,-5,span,5);
-   if(i&&!tower&&span>75){
+   if(i&&i!==front&&!tower&&span>75){
     rect(c,'#fff1c5b0',9,-h,3,h-3);rect(c,'#936840',12,-h,2,h-4);
     rect(c,'#704b36',span-15,-h,4,h-3);rect(c,'#f3e4bc',span-13,-h,2,h-6);
     const box=span*.52;
@@ -256,8 +318,40 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
  let screen;
  let cutout,cutoutSource,cutoutKey;
  let pixels=0;
+ // These canvases are owned by this renderer, not the caller's atlas,
+ // shared tree stamps, frontStamp provider, or destination canvas. Canvas2D
+ // drawImage has already consumed the source before we release its backing.
+ const release=image=>{if(image){if(typeof image.close==='function')image.close();else{image.width=0;image.height=0}}};
+ // A fixed parcel crop is immutable. Give the compositor a pixel snapshot
+ // rather than a mutable Canvas source on every frame. Bound transient
+ // duplicate backing to two conversions; unsupported/failed browsers keep
+ // the original Canvas. Geometry, visibility masks and hit faces do not change.
+ let bitmapTransfers=0;
+ function promote(entry){
+  if(entry.bitmapState||bitmapTransfers>=2||typeof globalThis.createImageBitmap!=='function')return;
+  const source=entry.b,w=source.width,h=source.height;
+  if(!w||!h)return;
+  entry.bitmapState='pending';bitmapTransfers++;
+  let promise;
+  try{promise=globalThis.createImageBitmap(source)}catch{entry.bitmapState='unsupported';bitmapTransfers--;return}
+  Promise.resolve(promise).then(image=>{
+   if(!image||image.width!==w||image.height!==h||entry.evicted||entry.b!==source){
+    release(image);entry.bitmapState='unsupported';return
+   }
+   entry.b=image;entry.bitmapState='ready';release(source)
+  },()=>{entry.bitmapState='unsupported'}).finally(()=>{bitmapTransfers--});
+ }
+ function evict(entry){
+  entry.evicted=true;
+  // The last feathered mask otherwise retains an old source outside the
+  // projection LRU budget, even after walking far away without fading.
+  if(cutoutSource===entry){
+   cutoutSource=null;cutoutKey=null;release(cutout);cutout=null
+  }
+  release(entry.b)
+ }
  function bake(lot,a,night,i,j){
-  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors].join('|');
+  const key=[lot.plotId,a,night,lot.name,lot.site,lot.closed,lot.h,lot.w,lot.levels,lot.footprint,lot.variant,lot.use,lot.tower?.floors,lot.serviceWall].join('|');
   const box=bounds.get(key);
   if(box&&rectBeyond(box,i,j,screen))return;
   let entry=projections.get(key);
@@ -303,17 +397,20 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   const crop=document.createElement('canvas');
   crop.width=maxX-minX;crop.height=maxY-minY;
   crop.getContext('2d').drawImage(b,-minX,-minY);
+  // Only the crop survives. Dispose the uncropped temporary raster now
+  // instead of leaving its large pixel backing to eventual collection.
+  release(b);
   const size=crop.width*crop.height;
   while(pixels+size>20000000&&projections.size){
    const [id,v]=projections.entries().next().value;
-   projections.delete(id);pixels-=v.size
+   projections.delete(id);pixels-=v.size;evict(v)
   }
   pixels+=size;entry={b:crop,out,left:left-minX/scale,top:top-minY/scale,size,scale,width:crop.width/scale,height:crop.height/scale};
   if(bounds.size>=1024)bounds.delete(bounds.keys().next().value);
   bounds.set(key,{left:entry.left,top:entry.top,width:entry.width,height:entry.height});
   projections.set(key,entry);return entry
  }
- function stamp(c,l,i,j,a,night,hits,focus){
+ function stamp(c,l,i,j,a,night,hits,focus,wide){
   const q=bake(l,a,night,i,j);
   // Apply the exact crop on a cold bake too. Otherwise the first and
   // later frames disagree about entirely offscreen raster faces.
@@ -321,14 +418,14 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
   const shapes=q.out.map(({id,points})=>({id,points:points.map(([x,y])=>[x+i,y+j])}));
   hits.push(...shapes);
   let image=q.b;
-  const holes=focus.filter(([x,y])=>x-i>=-q.left-40&&x-i<=q.width-q.left+40&&y-j>=-q.top-60&&y-j<=q.height-q.top+60&&
-   (hitFace(shapes,x,y-18)||hitFace(shapes,x,y-1)||hitFace(shapes,x,y-41)||
-   focus.length>1&&(hitFace(shapes,x-35,y-26)||hitFace(shapes,x+35,y-26))));
+  const holes=focus.filter(([x,y])=>x-i>=-q.left-76&&x-i<=q.width-q.left+76&&y-j>=-q.top-114&&y-j<=q.height-q.top+114&&
+   (hitFace(shapes,x,y-34)||hitFace(shapes,x,y-2)||hitFace(shapes,x,y-78)||
+   wide&&(hitFace(shapes,x-66,y-50)||hitFace(shapes,x+66,y-50))));
   if(holes.length){
    // Repainting a source canvas after a draw forces Chromium to flush
    // pending commands. A stationary camera needs the same cutout each frame.
    const mask=cutout??=document.createElement('canvas');
-   const key=[i,j,focus.length,...holes.flat()].join(',');
+   const key=[i,j,wide,...holes.flat()].join(',');
    if(cutoutSource!==q||cutoutKey!==key){
     cutoutSource=q;cutoutKey=key;
     if(mask.width<q.b.width||mask.height<q.b.height){mask.width=Math.max(mask.width,q.b.width);mask.height=Math.max(mask.height,q.b.height)}
@@ -338,8 +435,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     for(const [x,y] of holes){
      const u=q.left-i+x,v=q.top-j-16+y;
      // A pedestrian occupies about 32 units. Leave nearby storeys intact.
-     const group=focus.length>1,r=group?116:60;
-     const shade=g.createRadialGradient(u,v,group?26:19,u,v,r);
+     const r=wide?220:114;
+     const shade=g.createRadialGradient(u,v,wide?50:36,u,v,r);
      shade.addColorStop(0,'rgba(0,0,0,.98)');shade.addColorStop(.45,'rgba(0,0,0,.87)');shade.addColorStop(1,'rgba(0,0,0,0)');
      rect(g,shade,u-r,v-r,r*2,r*2)
     }
@@ -347,16 +444,21 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
    }
    image=mask
   }
-  c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height)
+  c.drawImage(image,0,0,q.b.width,q.b.height,i-q.left,j-q.top,q.width,q.height);
+  promote(q)
  }
  return function draw(c,blocks,cam,x,y,night,w,h,actors,t,railLayer=null){
   const {a,scale}=cam,hits=[],items=[],W=Math.max(cam.sx,w-cam.sx)/scale,H=Math.max(cam.sy,h-cam.sy)/scale;
-  screen=viewportScreen(cam,w,h);
-  const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0]],behind=[];
-  if(enabled)for(const actor of actors)if(actor.focus){
-   for(const [u,v] of actor.focus){
+  // The image bounds already include roof, facade, stroke and shadow.
+  // Keep a two-unit guard for subpixel sampling, without a second offscreen band.
+  screen=viewportScreen(cam,w,h,0);
+  const enabled=fade(),focus=railLayer||!enabled?[]:[[0,0,0,0]],behind=[];
+  let wide=false;
+  if(enabled)for(const actor of actors)if(actor.focus||actor.pedestrians){
+   if(actor.focus?.length)wide=true;
+   for(const [u,v] of [...(actor.focus||[]),...(actor.pedestrians||[])]){
     const [dx,dy]=rotate(u-x,v-y,a);
-    focus.push([dx,dy*groundPitch])
+    focus.push([dx,dy*groundPitch,u-x,v-y])
    }
   }
   function add(u,v,r,t,draw,depth=0,foot={}){
@@ -385,8 +487,8 @@ export function streetscape({treeStamp,frontStamp,trees,original,fade=()=>true})
     const dx=b.x+l.u-x,dy=b.y+l.v-inset-y;
     // Keep a wall behind the player opaque, even if their hat overlaps it.
     // Multi-point rescue scenes still need a wide view of the vehicle.
-    const reveal=focus.length>1||coversPerson(dx,dy,a,l.w/2,inset,l.tower?towerExtent(l):1000);
-    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,l,i,j,a,night,hits,reveal?focus:[]),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
+    const reveal=wide?focus:facadeFocus(l,dx,dy,a,focus);
+    add(b.x+l.u,b.y+l.v,Math.hypot(l.w/2,2*inset)+52,l.tower?towerExtent(l):facadeHeight(l)+380,(i,j)=>stamp(c,serviceElevation(b,l),i,j,a,night,hits,reveal,wide),-Math.cos(a)*inset*groundPitch,{inset,rx:l.w/2,ry:inset,facade:true})
    }
    // Furniture is upright in screen space. Anchor each piece to the
    // physical kerb instead of baking it into the foreshortened ground.

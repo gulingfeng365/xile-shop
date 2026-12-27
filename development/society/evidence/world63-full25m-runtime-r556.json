@@ -1,0 +1,23 @@
+{
+  "actualNativeWorkerdD1": true,
+  "elapsedMs": 104469.215156,
+  "testsPassed": 1,
+  "testsFailed": 0,
+  "exactRuntimeSha256": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3",
+  "originalRuntimeSha256": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+  "signedSourceHttp": 200,
+  "guest": 401,
+  "badOrdinal": 400,
+  "oldShapeEquality": true,
+  "stagedUnactivatedEquality": true,
+  "compiledFactoryAndSourceEqual": true,
+  "originalWriterBytesUnchanged": true,
+  "registeredTotal": 25000000,
+  "activeAfterRevoke": 600000,
+  "legacyFixture": 6,
+  "zeroReadWrites": true,
+  "productionWrites": 0,
+  "productionWebsiteAcceptance": false,
+  "run": "CITY_NATIONAL=1 MINIFLARE_MODULE=/approved/local/miniflare/dist/src/index.js node --test development/society/world63-pop-formal-generated-public-read.test.mjs",
+  "note": "First isolated test attempt lacked national map flag, returned HTTP 503; corrected environment and reran exact candidate successfully. Synthetic scope fixture, not production activation."
+}

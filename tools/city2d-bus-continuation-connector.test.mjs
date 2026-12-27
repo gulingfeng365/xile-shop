@@ -46,7 +46,16 @@ test('actual final curb revalidates a partial walking connector or holds without
  assert.equal(searched,1);
  assert.deepEqual(verifyBusContinuation(plan,from,{...opts,verifiedLongWalking:()=>null}),{kind:'hold',next:null});
  assert.deepEqual(verifyBusContinuation(plan,from,{...opts,verifiedLongWalking:()=>({distance:2200,points:[[200,20]]})}),{kind:'hold',next:null});
- assert.deepEqual(verifyBusContinuation({...plan,destination:{...destination,x:48100}},from,opts),{kind:'hold',next:null});
+ // The former 48,000-unit cap is now an explicit caller option. Both
+ // policies must hold without a proof, but only the default can search.
+ const distant={...plan,destination:{...destination,x:48100}};
+ assert.deepEqual(verifyBusContinuation(distant,from,{...opts,maxLongWalk:48000}),{kind:'hold',next:null});
+ let probes=0;
+ const unbounded={...opts,verifiedLongWalking:(a,b)=>{
+  probes++;assert.equal(a,from);assert.equal(b,distant.destination);return null
+ }};
+ assert.deepEqual(verifyBusContinuation(distant,from,unbounded),{kind:'hold',next:null});
+ assert.equal(probes,1);
  assert.deepEqual(verifyBusContinuation(plan,{x:100,y:100},opts),{kind:'invalid'});
  assert.deepEqual(verifyBusContinuation(plan,from,{...opts,currentScope:'b'.repeat(64)}),{kind:'invalid'});
  assert.deepEqual(verifyBusContinuation({...plan,actualAlight:null},from,opts),{kind:'invalid'});
@@ -56,4 +65,20 @@ test('actual final curb revalidates a partial walking connector or holds without
  assert.match(ui,/autoTrip.actualAlight=\{name:stopName,x,y\}/);
  assert.match(ui,/autoTrip\.state='paused-at-stop';busHud\.hidden=false/);
  assert.match(ui,/startAutoWalk\(continuation\.point,continuation\.kind==='transfer'\)/);
+});
+
+test('a walk around a wall cannot certify a transfer or final door inside it',()=>{
+ const from={x:120,y:200},destination={name:'门口',x:170,y:200};
+ const walkable=(x,y)=>x>=0&&y>=0&&x<400&&y<400&&!(x>=150&&x<=174&&y<300);
+ const walk=(a,b)=>walkingConnectionDistance(a,b,{width:410,walkable});
+ const trip={...boarded,actualAlight:{...boarded.actualAlight,...from},destination};
+ const config={currentScope:scope,walk,floorPoint:()=>destination,serves:()=>true,maxTransfer:400,maxWalk:400};
+ const follow=legs=>verifyBusContinuation({...trip,legs},from,config).kind;
+ const transfer=[...trip.legs,{line,from:'换乘点',to:'下一站'}];
+ assert.equal(follow(transfer),'hold');
+ assert.equal(follow(trip.legs),'hold');
+ destination.x=195;
+ assert.equal(follow(transfer),'transfer');
+ assert.equal(follow(trip.legs),'last');
+ assert.ok(walk({x:-6,y:200},destination)>0,'keep origin recovery');
 });

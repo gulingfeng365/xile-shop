@@ -1,0 +1,95 @@
+diff --git a/development/society/worker.mjs b/development/society/worker.mjs
+index 0f6d62a..00a2ba7 100644
+--- a/development/society/worker.mjs
++++ b/development/society/worker.mjs
+@@ -1,3 +1,4 @@
++import {formalQaPoliceEntry,qaPoliceCommand,checkQaPoliceCommand} from './world63-qa-police-write-gate.mjs';
+ import {municipalAction,municipalView} from './world63-municipal-formal.mjs';
+ import {highwayEnabled} from './highway-authority.mjs';
+ import {farmAction,farmAllowed} from './world63-farm-trade.mjs';
+@@ -46,6 +47,11 @@ export async function sample(env){
+  return {now:worldMs,paused,...(calendar?{calendar}:{})}
+ }
+ export async function processWorld(env,user=null,command=null,focus,policeFeed=false){
++ const qaPolice=env[formalQaPoliceEntry];
++ if(qaPolice){
++  command=qaPoliceCommand(qaPolice,user,command,env[existingWorld63]===true);
++  if(!command)throw new RuleError('警务验收范围不匹配');
++ }
+  const lifeRule=env[existingWorld63]===true?world63LifePolicy:null;
+  const cultureEnabled=env.SOCIETY==='sandbox'&&env.SOCIETY_CULTURE==='isolated';
+  const homeMarketEnabled=env[existingWorld63]===true||env.SOCIETY==='sandbox'&&env.SOCIETY_HOME_MARKET==='isolated'&&!env[existingWorld63];
+@@ -109,11 +115,13 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+   const pursuitBefore=env[existingWorld63]===true&&command?.type==='armory'&&command.op==='police'
+    ?s.people[user]?.armory?.case:null;
+   const courtChanged=!paused&&advance(s,now,observers,{formalWorld63:env[existingWorld63]===true});
+-  let delta=0,replay=false,payout,parkingFence;
++  let delta=0,replay=false,payout,parkingFence,qaPoliceFence;
+   if(command){
+    const receipt=await query('SELECT command,version FROM society_receipts WHERE actor=? AND request_id=?',user,command.request).first();
+    if(receipt&&receipt.command!==JSON.stringify(command))throw new RuleError('请求编号已被使用');
+-   if(receipt){if(row.version<receipt.version)continue;replay=true}
++   if(receipt){if(row.version<receipt.version)continue;replay=true;
++    if(qaPolice&&!await checkQaPoliceCommand(db,qaPolice,s,row.version,await query('SELECT room,x,y,alias FROM society_presence WHERE actor=? AND vehicle=0 AND seen>?',user,walkingPresenceSince()).first(),true))throw new RuleError('警务验收范围已结束或变更');
++   }
+    else{
+     if(env.SOCIETY==='sandbox'&&env.SOCIETY_WORLD_EVENTS==='isolated'&&env.SOCIETY_WORLD_EVENT_ARCHIVE==='auto-isolated'){
+      const rotation=await rotateIsolatedRelayIfNeeded(env,s.worldEventRelay);
+@@ -229,9 +237,14 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+     const pursuitExpired=pursuitBefore&&['dispatch','pursuit'].includes(pursuitBefore.stage)&&
+      at&&at.room===pursuitBefore.room&&now>=pursuitBefore.arrival&&
+      !s.people[user].incident&&!s.people[user].armory?.case;
++    if(qaPolice){
++     qaPoliceFence=await checkQaPoliceCommand(db,qaPolice,s,row.version,at,false);
++     if(!qaPoliceFence)throw new RuleError('警务验收范围已结束或变更');
++    }
+     if(!pursuitExpired)delta=act(s,user,command,(actor,amount,offer)=>{payout={actor,amount,offer}},at,peers,lifeRule,clock,railBoardReceipt,env[existingWorld63]===true,homeMarketEnabled,
+      env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'&&(env[existingWorld63]===true||env.SOCIETY==='sandbox'),
+      command.type==='highwayJourney'&&highwayEnabled(env,env[existingWorld63]===true)?{stamp:Date.now(),scope:env[existingWorld63]===true?await world63VisualReturnScope(db,user,s.people[user]):user}:null);
++    if(qaPolice&&(delta!==0||payout))throw new RuleError('警务验收不得改变资产');
+     if(formalBefore)keepOfficialPayEvidence(s.people[user],{command,before:formalBefore,amount:delta,worldMs:now});
+     if(captureEvents)recordSocietyReceipt(s,{actor:user,command,delta,worldMs:now,previousJob,previousWork,previousAppointment,archivedAppointment,resale:payout?.offer,acceptedGift,previousDiplomas,previousFirmCount,previousLoan,archivedLoan,previousLife});
+     // Pin the short-lived visual to the most recent presence sample, not
+@@ -247,9 +260,10 @@ export async function processWorld(env,user=null,command=null,focus,policeFeed=f
+   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){
+    const version=(row?.version||0)+1;
+    const posted=command&&!replay;
++   const receiptFence=qaPoliceFence??parkingFence;
+    try{
+     await db.batch([
+-     posted&&parkingFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+parkingFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...parkingFence.bind,version,now):
++     posted&&receiptFence?query('INSERT INTO society_receipts VALUES(?,?,?,?,CASE WHEN '+receiptFence.sql+' THEN ? ELSE -1 END,?)',user,command.request,JSON.stringify(command),delta,...receiptFence.bind,version,now):
+      query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',posted?user:'',posted?command.request:crypto.randomUUID(),posted?JSON.stringify(command):'tick',delta,version,now),
+      ...(payout?[query('INSERT INTO society_receipts VALUES(?,?,?,?,?,?)',payout.actor,'sale:'+version,'sale',payout.amount,version,now)]:[]),
+      ...writeState(db,s,version,row.previous)
+diff --git a/development/society/world63-owner-entry.mjs b/development/society/world63-owner-entry.mjs
+index c379754..26c1aca 100644
+--- a/development/society/world63-owner-entry.mjs
++++ b/development/society/world63-owner-entry.mjs
+@@ -1,3 +1,4 @@
++import {gateQaPoliceWrite,formalQaPoliceEntry} from './world63-qa-police-write-gate.mjs';
+ import {gateQaManufacturingWrite} from './world63-qa-manufacturing-write-gate.mjs';
+ import {formalManufacturingPresenceEntry,captureManufacturingPresence} from './world63-manufacturing-presence.mjs';
+ import {serviceRoleForPath,serviceBinding} from './world63-occupation-service-entry-contract.mjs';
+@@ -75,7 +76,11 @@ export function world63OwnerEntry(files){
+     }catch{return unavailable()}
+    }
+    const qaGate=await gateQaManufacturingWrite(request,env,authorizeWorld63);
+-   if(qaGate.handled&&!qaGate.allowed)return qaGate.response;
++   let qaPolice;
++   if(qaGate.handled&&!qaGate.allowed){
++    qaPolice=await gateQaPoliceWrite(request,env,authorizeWorld63);
++    if(!qaPolice.allowed)return qaGate.response;
++   }
+    if(url.pathname===generatedAdmissionOwnerPath)return world63GeneratedAdmissionOwner(request,env,authorizeWorld63);
+    if(url.pathname===legacyNpcRegistrationPath)return world63LegacyNpcRegistration(request,env,authorizeWorld63);
+    if(url.pathname===formalEncounterPath)return encounter(request,env);
+@@ -167,7 +172,7 @@ export function world63OwnerEntry(files){
+      // Forward only the existing server-owned approval. The internal resolver still checks the exact actor and scope.
+      WORLD63_FORMAL_ENCOUNTER_ACTIVE:env.WORLD63_FORMAL_ENCOUNTER_ACTIVE,
+      WORLD63_FORMAL_ENCOUNTER_SCOPE:env.WORLD63_FORMAL_ENCOUNTER_SCOPE,
+-     WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[formalManufacturingPresenceEntry]:manufacturingPresence,[existingWorld63]:true
++     WORLD63_VEHICLE_INSTANCE:env.WORLD63_VEHICLE_INSTANCE==='new-issues-v1'?'new-issues-v1':undefined,[formalManufacturingPresenceEntry]:manufacturingPresence,[existingWorld63]:true,[formalQaPoliceEntry]:qaPolice?.proof
+     })
+    }catch{return unavailable()}
+   }

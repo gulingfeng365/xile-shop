@@ -213,6 +213,18 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
  #incident h2{font-size:16px}
  #incidentChoices button{padding:5px 9px;min-height:36px}
 }
+#wantedHud{position:absolute;right:14px;top:109px;z-index:5;background:#1a2430ee;color:#ffd76a;padding:5px 9px;border-radius:9px;font-size:14px;letter-spacing:1px;pointer-events:none}
+#playerHitFlash{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 48px #c4532ccc;color:#fff4d2;font-weight:700;padding:118px 14px 0;text-align:left}
+#playerHitFlash[data-level="heavy"]{box-shadow:inset 0 0 64px #b42323dd}
+#detentionBanner{position:absolute;left:50%;top:72px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;background:#3b1d16f2;color:#fff4d8;padding:10px 14px;border-radius:12px;min-width:min(320px,calc(100% - 28px));box-shadow:0 6px 18px #0006}
+#detentionBanner[hidden]{display:none!important}
+#detentionBanner button{min-height:40px;background:#f0c36a;color:#2a1a10;border:0;border-radius:8px;padding:0 12px;font-weight:700}
+#kitCategoryTabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#kitCategoryTabs button{flex:1;min-height:36px;min-width:64px}
+#kitCategoryTabs button[aria-pressed=true]{background:#285c50;color:#fff7df}
+#armoryOpen{display:none!important}
+#kitNav,#kitLoans,#kitOther,#armoryMarket,#armoryCases,#armorySupply,#armorySummary{display:none}
+#armory:has(#kitCategoryTabs [data-kit-tab="pocket"][aria-pressed="true"]) :is(#kitLoans,#kitOther,#armoryMarket){display:block}
 #world63Condition{position:absolute;left:14px;top:109px;background:#153f39ee;color:#fff7d4;padding:5px 10px;border-radius:9px;font-size:12px;line-height:14px;pointer-events:none}
 #world63Condition label:not([hidden]){display:flex;align-items:center;gap:4px;white-space:nowrap}
 #world63Condition [data-vital-value]{margin-left:auto;min-width:6ch;text-align:right;font-variant-numeric:tabular-nums}
@@ -221,22 +233,54 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
 #world63Condition label[hidden]{display:none}
 #world63Condition meter[data-vital="shield"]{accent-color:#6ec8ff}
 #world63Condition meter[data-vital="health"]{accent-color:#7ee08a}
-#combatFire{position:absolute;right:96px;bottom:calc(var(--base,63px) + 118px);z-index:4;width:112px;height:112px;border-radius:50%;border:2px solid #ffd7a8;background:#8a3d2acc;color:#fff6de;touch-action:none;user-select:none;box-shadow:0 3px 8px #2a120c66;padding:0}
-#combatFire i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#ffd7a8cc;pointer-events:none}
-#combatFire::before{content:'';position:absolute;inset:18%;border-radius:50%;border:1px solid #ffd7a888;pointer-events:none}
-#combatFire::after{content:'';position:absolute;inset:3px;border-radius:50%;border:3px solid #ffb34733;pointer-events:none}
-#combatFire span{display:block;font-size:14px;font-weight:700;position:relative;z-index:1;margin-top:38px}
-#combatFire b{display:block;font-size:10px;font-weight:600;opacity:.92;position:relative;z-index:1}
+#combatFire{position:absolute;right:var(--inset,16px);bottom:var(--base,18px);z-index:7;width:var(--pad,106px);height:var(--pad,106px);border-radius:50%;border:2px solid #ffd7a8;background:#8a3d2acc;color:#fff6de;touch-action:none;user-select:none;box-shadow:0 3px 8px #2a120c66;padding:0}
+#combatFire[hidden]{display:none!important}
+#combatFire:not([hidden]){display:block}
+#combatFire i{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fff1c8,#ffd7a8);border:2px solid #fff6de;box-shadow:0 2px 6px #2a120c66;pointer-events:none}
+#combatFire::before{content:'';position:absolute;inset:27.5%;border-radius:50%;border:2px solid #ffe7b8;pointer-events:none}
+#combatFire::after{content:'';position:absolute;inset:4px;border-radius:50%;border:3px solid #ffb347aa;pointer-events:none}
+#combatFire span{display:block;font-size:12px;font-weight:700;position:relative;z-index:1;margin-top:58px}
+#combatFire b{display:block;font-size:9px;font-weight:600;opacity:.92;position:relative;z-index:1;max-width:78%;margin:0 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #combatFire[data-zone="aim"]{box-shadow:0 0 0 2px #ffd27a88}
 #combatFire[data-zone="trigger"]::after{border-color:#ffe08a;box-shadow:0 0 14px #ffb347}
 #combatFire[data-zone="trigger"]{background:#a3442d}
-#combatReload{position:absolute;right:112px;bottom:calc(var(--base,63px) + 214px);z-index:4;min-width:64px;min-height:32px;border-radius:16px;border:1px solid #ffe3b0;background:#204e46;color:#fff6de}
-#combatAutoTarget{position:absolute;right:184px;bottom:calc(var(--base,63px) + 214px);z-index:4;min-width:76px;min-height:32px;border-radius:16px;border:1px solid #ffe3b0;background:#204e46;color:#fff6de;touch-action:manipulation}
+#combatReload,#combatAutoTarget{position:absolute;right:var(--inset,16px);z-index:4;min-width:72px;min-height:32px;border-radius:16px;border:1px solid #ffe3b0;background:#204e46;color:#fff6de;touch-action:manipulation}
+#combatReload{bottom:calc(var(--base,18px) + var(--pad,106px) + 96px)}
+#combatAutoTarget{bottom:calc(var(--base,18px) + var(--pad,106px) + 60px)}
 #combatAutoTarget[aria-pressed="true"]{background:#8a3d2a;border-color:#ffd7a8}
 #combatFire[data-dragging="true"]{box-shadow:0 0 0 3px #ffd27a}
-#combatCatalog{display:grid;gap:8px;margin:8px 0 12px}
-.combat-catalog-row{display:flex;flex-wrap:wrap;gap:6px}
-.combat-catalog-row button{min-height:36px}
+.world.combat-armed #thumb,.world.combat-armed #thumb:not([hidden]){display:none!important}
+.world.combat-armed{--pad:106px}
+.world.combat-armed #combatFire{right:var(--inset);bottom:var(--base);width:var(--pad);height:var(--pad);z-index:7}
+body[data-world63-owner-play] .world.combat-armed:not(.eye-level){--pad:98px}
+@media(max-width:1060px),(max-height:625px){
+ .world.combat-armed{--pad:96px}
+}
+.world.combat-armed #useItem{right:var(--inset);bottom:calc(var(--base) + var(--pad) + 10px);width:52px;height:52px}
+.world.combat-armed #useItem span{width:38px;line-height:38px;font-size:13px}
+.world.combat-armed #combatAutoTarget{right:var(--inset);bottom:calc(var(--base) + var(--pad) + 70px)}
+.world.combat-armed #combatReload{right:var(--inset);bottom:calc(var(--base) + var(--pad) + 108px)}
+#combatCatalog,#ownedGear{display:grid;gap:8px;margin:8px 0 12px}
+#combatCatalog[hidden],#ownedGear[hidden],#armoryFilters[hidden],#armoryControls[hidden]{display:none!important}
+.combat-catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.combat-gear-card{display:grid;gap:4px;padding:10px;border:1px solid #dfcead;border-radius:12px;background:#fff8e7;min-width:0}
+.combat-gear-card canvas{width:100%;height:42px;background:#f3ead4;border-radius:8px}
+.combat-gear-card strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.combat-gear-card small{font-size:12px;color:#5e5947;line-height:1.35}
+.combat-gear-card button{min-height:40px;margin:0}
+.combat-gear-empty{margin:8px 0;color:#5e5947}
+#equippedBar{margin:10px 0;padding:10px;border:1px solid #d8c29e;border-radius:12px;background:#fffaf0}
+#equippedBar h3{margin:0 0 8px}
+#equippedSlots{display:grid;gap:6px}
+.equipped-slot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.equipped-slot button{min-height:40px;margin:0}
+.armoryHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;position:sticky;top:0;z-index:2;background:#f6eddb;padding:2px 0 6px}
+.armoryHead h2{margin:0}
+.armoryHead form{margin:0}
+.armoryHead button{width:44px;min-width:44px;min-height:44px;padding:0;margin:0;background:#e7d7b8;color:#254539;font-size:22px;border:0;border-radius:12px}
+#armoryTabs{display:flex;gap:6px;margin:8px 0}
+#armoryTabs button{flex:1;min-height:40px}
+#armoryTabs button[aria-pressed=true]{background:#285c50;color:#fff7df}
 #game[data-combat-aim="aim"]{cursor:crosshair}
 #breath{position:absolute;left:14px;top:66px;background:#153f39ee;color:#fff7d4;padding:6px 12px;border-radius:12px;font-weight:bold;font-size:13px;pointer-events:none}
 #breath meter{display:block;width:100%;height:12px;accent-color:#92da7f}
@@ -245,6 +289,10 @@ body.handling :is(#routeCard,.directions,#play,#keys,#tools,#npcOpen,#task,#bear
 #orbit button:hover,#orbit button:active{background:#49796a}
 #orbit #facadeFade{display:flex;align-items:center;gap:4px;width:auto;padding:0 8px 0 11px;font-size:12px;white-space:nowrap}
 #facadeFade span{border-radius:10px;padding:4px;background:#ffda83;color:#163f38}
+.facadeFadeShort{display:none}
+#worksDialog>.travelHeading{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -26px 10px;padding:10px 18px;background:#fffdf6;border-bottom:1px solid #d8dccb}
+#worksDialog>.travelHeading>form{order:1;margin:0}
+#worksDialog>.travelHeading button{width:44px;min-width:44px;min-height:44px;padding:0}
 #facadeFade[aria-pressed=false] span{background:#e8eee6;color:#4b5c51}
 #orbit #north{width:48px;font-size:12px;color:#ffda83}
 #bearing{top:108px}
@@ -271,6 +319,10 @@ body.errand #routeCard{display:none}
 .world #stick:before,.world #stick:after{background:#fff3cd99}
 .world #stick i{background:radial-gradient(circle at 45% 30%,#538571,#15524a);border:2px solid #fff3ce;pointer-events:none}
 .world #stick i:before{content:"";position:absolute;inset:27%;border-radius:50%;border:2px solid #fff3ce88}
+#streetActions{position:absolute;left:auto;right:var(--inset,16px);bottom:calc(var(--base,18px) + 188px);z-index:5;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
+#streetActions[hidden]{display:none!important}
+#streetActions button{pointer-events:auto;min-width:68px;min-height:40px;border-radius:12px;border:2px solid #fff5ced9;background:#17493eee;color:#fff8dc;font-weight:700;padding:0 12px}
+.world.combat-armed #streetActions{left:auto;right:calc(var(--inset,16px) + var(--pad,106px) + 14px);bottom:var(--base,18px);align-items:flex-end}
 #thumb:not([hidden]){position:absolute;right:var(--inset);bottom:var(--base);z-index:3;display:grid;grid-template-columns:repeat(2,50px);gap:6px;justify-items:end;pointer-events:none}
 #thumb button{border-radius:50%;height:50px;width:50px;padding:0;font-size:14px;color:#fff8dc;background:#17493ede;border:2px solid #fff5ced9;box-shadow:0 3px 7px #102b2b55;touch-action:none;user-select:none;pointer-events:auto}
 #thumb #quick{grid-column:1/3;width:60px;height:60px;color:#563817;background:#ffd274}
@@ -342,10 +394,12 @@ body.errand #routeCard{display:none}
 #useItem[data-throw]{background:#876138}
 #armory{width:min(620px,calc(100vw - 28px));box-sizing:border-box;padding:16px 18px;color:#253d35;background:#f6eddb}
 #armoryFilters,#armorySupply{margin:8px 0}
+#armoryFilters{display:flex;flex-wrap:wrap;gap:4px}
 #armoryFilters button{min-height:36px;margin-right:5px;color:#30564a;background:#faf4e4;border:1px solid #cabb9d}
 #armoryFilters button[aria-pressed=true]{background:#285c50;color:#fff7df;border-color:#285c50}
 #armoryControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}
 #armoryControls section{position:relative;border:1px solid #dfcead;border-radius:11px;padding:6px;background:#fff8e7;min-width:0}
+#armoryControls section:not(:has(canvas)){padding-top:24px}
 #armoryControls section canvas{position:static;pointer-events:none;display:block;width:100%;height:auto;background:radial-gradient(ellipse at 52% 48%,#f6e8cb,#ead9b6);border-radius:7px}
 .armory-family{position:absolute;top:10px;left:10px;color:#46564a;background:#fff8e8e6;padding:1px 5px;border-radius:4px;font-size:11px}
 #armoryControls section h3{margin:6px 3px 3px;color:#244b3f}
@@ -374,12 +428,13 @@ body.errand #routeCard{display:none}
 .illicit-icon{display:inline-block;width:24px;height:18px;border:2px solid #403f3a;background:currentColor;border-radius:4px;box-shadow:inset 2px 2px #fff7d960}
 .illicit-b{width:14px;height:23px;border-radius:6px 6px 4px 4px;box-shadow:inset 0 5px #2e574c,inset 3px 0 #fff7d960}
 .illicit-c{width:21px;height:23px;transform:rotate(-9deg);border-radius:4px 8px 3px 3px;box-shadow:inset 0 -5px #734f30}
-#eyeToggle{position:absolute;top:12px;left:112px;z-index:4;background:#f8efd9;color:#254d40;border:1px solid #beb092;padding:6px 8px;font-size:13px}
+#tools #eyeToggle{position:static;top:auto;left:auto;z-index:auto;background:transparent;color:#fffbe7;border:none;padding:6px 10px;font-size:13px;min-height:38px}
+#tools #eyeToggle[aria-pressed=true]{background:#ffd379;color:#153e33}
 .world:fullscreen{width:100%;height:100%;border:0;border-radius:0;min-height:0;aspect-ratio:auto}
 #eyeView:not([hidden]){display:block;z-index:1;cursor:grab}
 #eyeView:active{cursor:grabbing}
 .eye-level :is(#zoom,#orbit,#pin,#wallet,#meet){visibility:hidden}
-.eye-level #eyeToggle{left:16px;top:16px}
+.eye-level #tools #eyeToggle{position:static;left:auto;top:auto}
 .eye-level :is(#tools,#useItem,#surrender,#orderHud,#breath){z-index:4}
 #streetPhoneDialog{width:min(440px,calc(100vw - 24px));padding:0;max-height:88dvh;border:1px solid #ae9677;border-radius:16px;background:#163e36}
 #streetPhoneDialog form{display:flex;justify-content:flex-end;padding:4px 8px}
@@ -410,7 +465,7 @@ body.errand #routeCard{display:none}
 #shiftAlert{position:absolute;top:100px;right:10px;background:#ffedc1;color:#743511;border:1px solid #ad6739;font-size:13px;min-height:44px;z-index:4}
 
 /* The same bag and checkout tickets are accessible from the equipment sheet. */
-#kitNav{display:flex;gap:5px;position:sticky;top:-16px;z-index:2;background:#f6eddb;padding:9px 0 7px;clear:both}
+#kitNav{display:none}
 #kitNav button{flex:1;white-space:nowrap;padding:7px 3px;min-height:41px;font-size:14px;background:#235649;color:#fff5dc}
 #kitTools,#kitLoans,#kitOther{scroll-margin-top:2px}
 #kitNow{margin:8px 0 12px;color:#4c604a;font-size:14px}
@@ -450,15 +505,15 @@ body[data-world63-owner-play] #travel[data-finder-lookup-only] :is(#findDestinat
 .kitCatalogue section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .kitCatalogue section button{padding:6px;gap:3px}
 .kitCatalogue section small{line-height:1.35;margin:3px 0 0}
-.kitCatalogue .cabinetThumbnail,#inventory .cabinetThumbnail{
+#armory .cabinetThumbnail,.kitCatalogue .cabinetThumbnail,#inventory .cabinetThumbnail{
  position:static;inset:auto;display:block;flex:0 0 auto;width:46px;height:auto;max-width:32%;margin:0;
  touch-action:auto;pointer-events:none;cursor:default
 }
-#inventory #mapKitCatalogue section button{
+#armory #mapKitCatalogue section button,#inventory #mapKitCatalogue section button{
  min-width:0;min-height:58px;margin:0;padding:7px;display:flex;align-items:center;gap:5px;overflow-wrap:anywhere
 }
-#inventory #mapKitCatalogue section span{min-width:0}
-#inventory #mapKitCatalogue section p{grid-column:1/-1;margin:0}
+#armory #mapKitCatalogue section span,#inventory #mapKitCatalogue section span{min-width:0}
+#armory #mapKitCatalogue section p,#inventory #mapKitCatalogue section p{grid-column:1/-1;margin:0}
 #inventory{width:min(92vw,470px);max-width:100%;max-height:86dvh;overflow:auto;overscroll-behavior:contain;padding:14px}
 #inventory .inventoryHeading{
  position:sticky;top:-14px;display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -647,19 +702,22 @@ body[data-world63-map-loading] :is(#routeCard,.directions,#play,#keys){visibilit
 #bearing span[aria-hidden]{flex:none}
 #inventory section[hidden]{display:none}
 /* The collection preview is in the item card, not on the map's canvas layer. */
-#inventory #personalMapBackpack details[data-cosmetic-id]>canvas{
+:is(#inventory,#armory) #personalMapBackpack details[data-cosmetic-id]>canvas{
  position:static;inset:auto;width:min(100%,258px);max-width:100%;height:auto;
  pointer-events:none;touch-action:auto;cursor:default
 }
-#inventory #personalMapBackpack details[data-cosmetic-id]>div>div{
+:is(#inventory,#armory) #personalMapBackpack details[data-cosmetic-id]>div>div{
  display:flex;flex-wrap:wrap;gap:6px
 }
-#inventory #personalMapBackpack details[data-cosmetic-id]>div>div>button{
+:is(#inventory,#armory) #personalMapBackpack details[data-cosmetic-id]>div>div>button{
  width:auto;min-width:44px;min-height:44px;margin:0;padding:6px 10px
 }
 #officialMapBackpack,#personalMapBackpack{padding:8px 0;border-top:1px solid #839a7155}
-#inventory :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
-#inventory #officialMapBackpack button{min-height:44px}
+:is(#inventory,#armory) :is(#officialMapBackpack,#personalMapBackpack) ul{margin:5px 0;list-style:none;padding:0}
+:is(#inventory,#armory) #officialMapBackpack button{min-height:44px}
+#armory :is(#officialMapBackpack,#personalMapBackpack){overflow-wrap:anywhere;min-width:0}
+#armory :is(#officialMapBackpack,#personalMapBackpack) li{margin:6px 0}
+#armory :is(#officialMapBackpack,#personalMapBackpack) li>button{display:block;width:100%;margin:4px 0}
 #tools #pocket{min-height:44px}
 
 #silverBusHud:not([hidden]){position:absolute;z-index:12;top:52px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 8px;background:#15473e;color:#fff9e8;border-radius:9px;font-size:13px}
@@ -722,7 +780,7 @@ body[data-world63-owner-play] main:not(:has(> #routeCard > :is(#transport.aboard
 #autoTripApproval .travelHeading button{
  width:44px;min-width:44px;min-height:44px;margin:0;padding:0;background:#e8ead9;color:#21483c
 }
-@media (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+@media (max-width:680px), (orientation:landscape) and (max-height:500px){
  body[data-world63-owner-play] #travel:has(> #destinationSearch){
   max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:60px;
   padding:0 14px 14px
@@ -765,7 +823,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 
 /* Official compact map HUD. On wide desktop the original controls remain inline. */
 #viewToolsToggle,#mapToolsToggle{display:none}
-@media (max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+@media (max-width:680px), (orientation:landscape) and (max-height:500px){
  body[data-world63-owner-play] .world:not(.eye-level):not(.flying) #viewToolsToggle{
   display:block;position:absolute;top:8px;right:8px;z-index:6;min-height:44px;padding:4px 11px;
   font-size:13px;background:#fffdf3ef;color:#244737;box-shadow:0 2px 7px #1d352233
@@ -777,7 +835,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] #trainHud [data-rail-camera-toggle]:first-child{
   grid-column:1/-1;position:sticky;top:0;z-index:1;overflow-wrap:anywhere;background:#e5eedf
  }
- body[data-world63-owner-play] .world:not(.eye-level):not([data-view-tools-open]) :is(#zoom,#orbit,#eyeToggle){display:none}
+ body[data-world63-owner-play] .world:not(.eye-level):not([data-view-tools-open]) :is(#zoom,#orbit){display:none}
  /* Two rows of four 44px targets within one tray, without taking over the map. */
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level):not(.flying)::after{
   content:'';position:absolute;top:56px;right:8px;width:184px;height:94px;
@@ -796,17 +854,16 @@ body[data-world63-owner-play] #places[hidden]{display:none}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #north{font-size:12px}
  body[data-world63-owner-play] .world[data-view-tools-open] #orbit :is(#turnLeft,#turnRight){min-width:44px}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade{
-  width:44px;padding:0;flex-direction:column;justify-content:center;gap:2px;font-size:10px
+  width:auto;min-width:52px;padding:0 6px;flex-direction:row;justify-content:center;gap:3px;font-size:11px;white-space:nowrap
  }
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade .facadeFadeWide{display:none}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade .facadeFadeShort{display:inline}
+ body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade span:last-child{display:none}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit #facadeFade span{padding:1px 5px}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #orbit button:hover{
   color:#254d40;background:#dae9d9
  }
- body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #eyeToggle:not([hidden]){
-  top:58px;right:12px;left:auto;z-index:6;width:44px;height:44px;min-height:44px;
-  padding:0;font-size:11px;border:0;background:none;border-radius:8px
- }
- body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #eyeToggle:hover{background:#dae9d9}
+ body[data-world63-owner-play] #tools #eyeToggle{min-height:44px}
  body[data-world63-owner-play] .world:not(.eye-level){--pad:72px}
  body[data-world63-owner-play] .world:not(.eye-level) #thumb :is(#run,#jump,#everyday,#quick){
   width:44px;height:44px;min-width:44px;min-height:44px;padding:4px;border:0;
@@ -831,7 +888,15 @@ body[data-world63-owner-play] #places[hidden]{display:none}
   bottom:5px;gap:2px;padding:3px;max-width:calc(100% - 16px);
   box-sizing:border-box;overflow-x:auto;overscroll-behavior-x:contain;
  }
+ /* Keep the expanded tools in the same 50px row below both thumb controls. */
+ body[data-world63-owner-play] .world[data-map-tools-open] #tools:not([hidden]){
+  width:min(280px,calc(100% - 24px));background:#123f39
+ }
+ body[data-world63-owner-play] :is(.world:fullscreen,.frame[data-map-presentation] .world):has(#tools:not([hidden])){
+  --base:max(63px,env(safe-area-inset-bottom,0px))
+ }
  body[data-world63-owner-play] #tools button{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 6px;font-size:12px}
+ body[data-world63-owner-play] .world[data-map-tools-open] #tools button{flex-grow:1}
  body[data-world63-owner-play] #tools #mapToolsToggle{display:block}
  body[data-world63-owner-play] #tools #mapToolsToggle[aria-expanded=true]{background:#e8efdc;color:#244737}
  body[data-world63-owner-play] .world:not([data-map-tools-open]) #tools #pocket{
@@ -851,7 +916,7 @@ body[data-world63-owner-play] #places[hidden]{display:none}
 /* Keep the full names in wide layouts and for assistive technology. In
    the official mobile map, secondary services fit beside the game title. */
 .mapHeaderShort{display:none}
-@media(max-width:680px), (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+@media(max-width:680px), (orientation:landscape) and (max-height:500px){
  body[data-world63-owner-play] .frame>header{
   display:flex;align-items:center;flex-wrap:nowrap;height:44px;min-height:44px;
   gap:4px;margin-bottom:5px
@@ -1111,9 +1176,6 @@ body[data-world63-owner-play] #far{display:none}
  body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #mapPresentationEnter:not([hidden]){
   top:152px;right:auto;left:50%;transform:translateX(-50%)
  }
- body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) #eyeToggle:not([hidden]){
-  top:58px;left:calc(50% + 48px);right:auto
- }
 }
 #society form button{flex:0 0 44px;width:44px;min-width:44px;min-height:44px}
 body[data-world63-owner-play] .world:not(.eye-level):not(.flying) #viewToolsToggle{
@@ -1121,7 +1183,7 @@ body[data-world63-owner-play] .world:not(.eye-level):not(.flying) #viewToolsTogg
  font-size:13px;background:#fffdf3ef;color:#244737;box-shadow:0 2px 7px #1d352233
 }
 body[data-world63-owner-play] #viewToolsToggle[aria-expanded=true]{background:#2a5848;color:#fff7da}
-body[data-world63-owner-play] .world:not(.eye-level):not([data-view-tools-open]) :is(#zoom,#orbit,#eyeToggle){
+body[data-world63-owner-play] .world:not(.eye-level):not([data-view-tools-open]) :is(#zoom,#orbit){
  display:none
 }
 body[data-world63-owner-play] .world[data-view-tools-open]:not(.eye-level) :is(#zoom,#orbit){
@@ -1140,5 +1202,159 @@ body[data-world63-owner-play] .world:fullscreen #mapSpaceToggles{
  }
  body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level) #orbit:not([hidden]){
   top:104px;right:8px
+ }
+}
+
+/* Combat notices sit below the vitals/orbit row and never cover map tools. */
+#orderStatus:empty,#hitNotice:empty,#orderStatus[hidden],#hitNotice[hidden]{display:none!important}
+#orderHud:not(:has(> :not([hidden]))){display:none}
+#orderHud{
+ position:absolute;left:8px;right:8px;top:auto;bottom:118px;z-index:8;
+ display:flex;flex-direction:column;align-items:center;gap:4px;
+ max-width:none;width:auto;transform:none;pointer-events:none
+}
+#orderHud button{pointer-events:auto}
+#surrender{min-height:40px;min-width:96px;padding:0 14px;border-radius:12px;border:2px solid #fff5ced9;background:#8a3d2a;color:#fff6de;font-weight:700;z-index:8}
+#surrender[hidden]{display:none!important}
+#orderStatus,#hitNotice{
+ max-width:min(100%,360px);text-align:center;font-size:12px;line-height:1.3;
+ padding:5px 10px;border-radius:10px
+}
+#world63Condition{top:108px;left:8px;z-index:5}
+#wantedHud{top:108px;right:8px;z-index:5}
+#playerHitFlash{padding:66px 8px 0;text-align:center;font-size:14px;line-height:22px;text-shadow:0 1px 3px #301912,0 0 4px #301912}
+#detentionBanner{top:188px}
+@media(max-width:768px){
+ #routeCard:not(:has(#transport.aboard[open],#roadStop:not([hidden]))){display:none!important}
+ main{grid-template-areas:"map" "places" "play" "keys";grid-template-rows:minmax(296px,1fr) auto auto auto}
+ #orderHud{top:auto;bottom:112px}
+ #world63Condition{top:102px}
+ #wantedHud{top:102px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]){
+  max-width:none;padding:4px 8px;height:100dvh;overflow:hidden
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation])>header{height:36px;margin:0 0 4px}
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) main{
+  grid-template-columns:1fr;grid-template-areas:"map" "play" "keys";
+  grid-template-rows:minmax(0,1fr) auto auto;gap:4px;min-height:calc(100dvh - 44px)
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) #routeCard,
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .directions{display:none}
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world{
+  min-height:0;height:100%;max-height:none
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) #play{
+  padding:0 4px;gap:4px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) #play .act p{display:none}
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level) .pin{
+  max-width:min(38%, 200px)
+ }
+ body[data-world63-owner-play] #travel:has(> #destinationSearch){
+  max-height:96dvh;overflow-y:auto
+ }
+ body[data-world63-owner-play] #destinationSearch{margin:6px 0 8px}
+ body[data-world63-owner-play] #destinationSearch input{min-height:40px}
+ body[data-world63-owner-play] .world:not(.eye-level) .pin{
+  max-width:min(42%, 220px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+ }
+ body[data-world63-owner-play] .world:not(.eye-level) #bearing:not([hidden]){
+  top:46px;max-width:min(52%,280px)
+ }
+}
+
+/* The onboard dock consumes vertical viewport space on very short touch
+   landscape screens. Keep the expanded rotation/zoom targets in one top row;
+   the existing view toggle and fullscreen entry retain their own targets. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"])::after{
+  top:2px;left:6px;right:auto;transform:none;width:328px;height:48px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #orbit:not([hidden]){
+  top:4px;left:8px;right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #zoom{
+  top:4px;left:200px;right:auto;width:max-content
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
+  top:50px;left:8px;right:auto;transform:none
+ }
+}
+
+/* At 520px and wider the fullscreen control fits beside the camera row,
+   so even a wrapped transit dock cannot hide that control on a second row. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:520px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
+  top:4px;left:340px;right:auto;transform:none;min-width:88px;width:88px;white-space:nowrap
+ }
+}
+
+/* Keep a real 50px camera hit row when the dedicated onboard dock is
+   visible; remove only unused grid tracks, not the existing play/keys. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]):has(> main > .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]) > #world63TransitDock{
+  align-self:stretch;margin-bottom:2px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]){
+  grid-template-areas:"map" "play" "keys";grid-template-rows:minmax(50px,1fr) auto auto;gap:2px;min-height:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #viewToolsToggle{
+  top:4px
+ }
+}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:519px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"])::after{
+  left:2px;width:312px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #orbit:not([hidden]){
+  left:4px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #orbit :is(#facadeFade,#north){
+  min-width:44px;width:44px;padding:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #zoom{
+  left:180px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world[data-view-tools-open]:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #mapPresentationEnter:not([hidden]){
+  top:4px;left:312px;right:auto;transform:none;min-width:44px;width:44px;padding:0;font-size:10px;white-space:nowrap
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #viewToolsToggle{
+  right:4px;min-width:44px;width:44px;padding:0
+ }
+}
+
+/* The live journey HUD may keep its walking-status row mounted on board.
+   Make short-landscape behavior win over that older, more specific grid,
+   preserving its enabled retry action and the existing key/action controls. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:not(:has(> #routeCard > :is(#transport.aboard[open],#roadStop:not([hidden])))):has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]){
+  grid-template-areas:"map" "play" "keys";grid-template-rows:minmax(50px,1fr) auto auto;gap:2px;min-height:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]){
+  min-height:50px;height:auto;align-self:stretch
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]) #play .act:has(> #walkingJourney:not([hidden])){
+  display:flex;flex-direction:row;align-items:center;gap:4px;min-height:0
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) > main:has(> .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]) #play .act:has(> #walkingJourney:not([hidden])) > #status{
+  display:none;height:auto;min-height:0
+ }
+}
+
+/* Keep the real street alight control beside the dock. At its default
+   position 188px above the canvas base it is clipped on short screens. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:420px) and (max-width:640px) and (max-height:230px){
+ body[data-world63-owner-play] .frame:not([data-map-presentation]):has(> main > .world:not(.eye-level):not(.flying) > #game[data-passenger="公交"]):has(> main > .world > #streetActions:not([hidden]) > #streetBoard:not([hidden])) > #world63TransitDock{
+  anchor-name:--bus-dock;min-height:44px;margin-right:72px
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) > #streetActions:not([hidden]){
+  position:fixed;left:auto;right:max(8px,env(safe-area-inset-right,0px));bottom:auto;
+  top:calc(50px + max(6px,env(safe-area-inset-top,0px)));z-index:13;
+  position-anchor:--bus-dock;top:anchor(top,calc(50px + max(6px,env(safe-area-inset-top,0px))))
+ }
+ body[data-world63-owner-play] .frame:not([data-map-presentation]) .world:not(.eye-level):not(.flying):has(> #game[data-passenger="公交"]) #streetBoard:not([hidden]){
+  width:68px;min-height:44px;padding:0 6px
  }
 }

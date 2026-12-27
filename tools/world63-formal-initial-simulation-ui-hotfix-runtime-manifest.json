@@ -1,0 +1,43 @@
+{
+  "module": "pop-formal-initial-simulation-runtime.mjs",
+  "replacesVerifiedRuntimeSHA256": "d2d46ba65ca033b0dbf77fd9d85443394fc0cf5c1f18e95df44f94cbb67fda27",
+  "encoding": "gzip+base64",
+  "runtimeBytes": 195344,
+  "runtimeSHA256": "fcd141a0ecdd979f250f8b11cf793ce9f68b2424cd6a3793ade5710e4d4b7970",
+  "compressedBytes": 63981,
+  "compressedSHA256": "ce202f0b724de9e3c3c92579eb007a14121174e5ec1fcb7eccdedda5e73b9138",
+  "base64Characters": 85308,
+  "base64SHA256": "75e4484d26602941b19421f08432b8993e8ad42775294c37082bcfc55cbd08f2",
+  "parts": [
+    {
+      "path": "world63-formal-initial-simulation-ui-hotfix-runtime.part1.txt",
+      "characters": 20000,
+      "sha256": "862e6d159f2359fbc343d3d3ae40969e0662c1595064b1f563cb7cd104a3d442"
+    },
+    {
+      "path": "world63-formal-initial-simulation-ui-hotfix-runtime.part2.txt",
+      "characters": 20000,
+      "sha256": "4a4c3886612696c6dbb7525c83975b7a4a6dcd43bee7d3074576d21ee331d9ef"
+    },
+    {
+      "path": "world63-formal-initial-simulation-ui-hotfix-runtime.part3.txt",
+      "characters": 20000,
+      "sha256": "ce8515b5a2aeec86a5177940a68ed7315cbf2777046b5023cf678fddd579bb24"
+    },
+    {
+      "path": "world63-formal-initial-simulation-ui-hotfix-runtime.part4.txt",
+      "characters": 20000,
+      "sha256": "37714b4fd3d066c97dfa161e372e2d0393b5af3db593f3af31a49717289b28ee"
+    },
+    {
+      "path": "world63-formal-initial-simulation-ui-hotfix-runtime.part5.txt",
+      "characters": 5308,
+      "sha256": "9d7bba01f20d88bd19cd3374c452c355751f8760ce2ca13c2f6b5b1224bacf9f"
+    }
+  ],
+  "sourceOnly": true,
+  "defaultOff": true,
+  "requiresAdditionalSchema": false,
+  "preservesLogicalManifestDigest": true,
+  "minimalRenderedScriptFix": true
+}

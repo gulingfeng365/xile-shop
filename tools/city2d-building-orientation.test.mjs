@@ -27,9 +27,11 @@ function notSouthLocked(lot,point){
  return Math.abs(point.y-box.south)>18||Math.abs(point.x-lot.u)>18;
 }
 
+const SIGN_ANGLE={S:0,E:-Math.PI/2,W:Math.PI/2,N:Math.PI};
+
 function mockPaint(lot){
- const texts=[],rects=[];
- const state={};
+ const texts=[],rects=[],ops=[];
+ const state={textAlign:'start',textBaseline:'alphabetic'};
  const ctx=new Proxy(state,{
   get(o,k){
    if(k in o)return o[k];
@@ -37,14 +39,27 @@ function mockPaint(lot){
    if(k==='getTransform')return ()=>({a:1,b:0,c:0,d:1,e:0,f:0});
    if(k==='createLinearGradient'||k==='createRadialGradient')return ()=>({addColorStop(){}});
    return (...args)=>{
-    if(k==='fillText')texts.push({s:String(args[0]),x:args[1],y:args[2]});
+    ops.push({k,args});
+    if(k==='fillText')texts.push({s:String(args[0]),x:args[1],y:args[2],align:o.textAlign,baseline:o.textBaseline,maxWidth:args[3]});
     if(k==='roundRect'||k==='rect')rects.push(args);
    };
   },
   set(o,k,v){o[k]=v;return true}
  });
  paintFront(ctx,{...lot,name:lot.name||'朝向商店'});
- return {texts,rects};
+ return {texts,rects,ops};
+}
+
+function signPaint(ops,name){
+ const idx=ops.findIndex(op=>op.k==='fillText'&&op.args[0]===name);
+ assert.ok(idx>=0,'painted '+name);
+ let translate=null,rotate=null;
+ for(let i=idx;i>=0;i--){
+  if(!rotate&&ops[i].k==='rotate')rotate=ops[i].args[0];
+  if(!translate&&ops[i].k==='translate')translate=ops[i].args;
+  if(ops[i].k==='save'&&translate&&rotate!=null)break;
+ }
+ return {text:ops[idx],translate,rotate};
 }
 
 test('front layout places facade, door, awning and sign on the assigned N/E/W/S side',()=>{
@@ -56,6 +71,9 @@ test('front layout places facade, door, awning and sign on the assigned N/E/W/S 
   assert.equal(layout.door.side,facing);
   assert.equal(layout.sign.side,facing);
   assert.equal(layout.awning.side,facing);
+  assert.equal(layout.sign.angle,SIGN_ANGLE[facing],facing+' sign angle');
+  assert.equal(layout.sign.tx,layout.sign.x+layout.sign.w/2,facing+' sign tx center');
+  assert.equal(layout.sign.ty,layout.sign.y+layout.sign.h/2,facing+' sign ty center');
   assert.ok(onFacingSide(lot,layout.door,facing),facing+' door');
   assert.ok(onFacingSide(lot,{x:layout.sign.tx,y:layout.sign.ty},facing,100),facing+' sign');
   assert.ok(onFacingSide(lot,{x:layout.awning.x+layout.awning.w/2,y:layout.awning.y+layout.awning.h/2},facing,100),facing+' awning');
@@ -71,20 +89,34 @@ test('painted nameplates follow the facing wall and stay readable',()=>{
  const base={u:210,v:340,w:220,h:100,footprint:150,use:'retail',variant:0,levels:2};
  for(const facing of ['N','E','W','S']){
   const name=facing+'向商店';
-  const lot={...base,facing,name};
-  const {texts}=mockPaint(lot);
-  const marks=texts.filter(t=>name.includes(t.s)||t.s===name||[...name].includes(t.s));
-  assert.ok(marks.length,facing+' painted a nameplate');
-  const cx=marks.reduce((s,t)=>s+t.x,0)/marks.length;
-  const cy=marks.reduce((s,t)=>s+t.y,0)/marks.length;
-  assert.ok(onFacingSide(lot,{x:cx,y:cy},facing,110),facing+' painted sign '+cx+','+cy);
-  if(facing==='E'||facing==='W'){
-   assert.ok(marks.length>=name.length,facing+' vertical nameplate characters');
-   const ys=marks.map(t=>t.y);
-   assert.ok(Math.max(...ys)-Math.min(...ys)>8,facing+' nameplate stays upright along the wall');
-  }else{
-   assert.ok(marks.some(t=>t.s===name),facing+' horizontal nameplate');
+  const lot={...base,facing,name},layout=frontLayout(lot);
+  const {texts,ops}=mockPaint(lot);
+  if(facing==='S'){
+   assert.ok(texts.some(t=>t.s===name), 'S horizontal nameplate');
+   continue;
   }
+  const painted=signPaint(ops,name);
+  assert.equal(painted.rotate,SIGN_ANGLE[facing],facing+' painted rotation');
+  assert.deepEqual(painted.translate,[layout.sign.tx,layout.sign.ty],facing+' painted at sign center');
+  assert.equal(painted.text.args[1],0,facing+' local x');
+  assert.equal(painted.text.args[2],0,facing+' local y');
+  const mark=texts.find(t=>t.s===name);
+  assert.equal(mark.align,'center');
+  assert.equal(mark.baseline,'middle');
+  const span=Math.max(layout.sign.w,layout.sign.h)-12;
+  assert.ok(mark.maxWidth<=span+0.01,facing+' text stays inside the plate');
+  assert.ok(onFacingSide(lot,{x:layout.sign.tx,y:layout.sign.ty},facing,110),facing+' painted sign');
+ }
+});
+
+test('construction-site nameplates use the same facing rotation and plate center',()=>{
+ const base={u:210,v:340,w:220,h:100,footprint:150,use:'retail',variant:1,site:'vacant'};
+ for(const facing of ['N','E','W']){
+  const name=facing+'工地';
+  const lot={...base,facing,name},layout=frontLayout(lot);
+  const painted=signPaint(mockPaint(lot).ops,name);
+  assert.equal(painted.rotate,SIGN_ANGLE[facing],facing+' site rotation');
+  assert.deepEqual(painted.translate,[layout.sign.tx,layout.sign.ty],facing+' site center');
  }
 });
 

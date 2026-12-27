@@ -1,0 +1,4489 @@
+{
+  "source": "approved-C38-historical-birth-derived-age-at-processed-world-snapshot",
+  "scope": "admitted-processed-world-age-planning-only",
+  "notLiveClockReceipt": true,
+  "notEmploymentQualification": true,
+  "productionWrites": 0,
+  "addedPopulation": 0,
+  "manifestId": "abca3870754dc31f738a139ab1b95d921c3752bde5f2ddcd2156fb578ee28cde",
+  "allocationHash": "59e4ab46617ca965d1d56f30dd4df72fe3180b12827255346f39e5ff3bca7280",
+  "rangePlanHash": "12f1c79176423a8874467a3c2aa4b134a796c443cf9e6902801dc36e01dbb116",
+  "sourceCatalogManifest": "5c0037c5c05a28870e8263ede5f55529ed28695da7f8ecc482bdbcf2f24b054e",
+  "sourceCatalogSha256": "1cd1c89392b2e54cab6cdd22c7639885411277ee21837f6c7a81cce1ad7a9d65",
+  "sourceArchiveCutoffWorldMs": 1799643629042,
+  "epochId": "national-initial-world.formal.v2",
+  "epochAt": 1802479753842,
+  "worldVersion": 3591,
+  "processedWorldMs": 1804657137952,
+  "verifiedAdmitted": 600000,
+  "verifiedDistricts": 296,
+  "age": {
+    "age0to5": 55357,
+    "age6to11": 49759,
+    "age12to14": 18352,
+    "age15to17": 15329,
+    "age18to22": 23728,
+    "age23to64": 370042,
+    "age65plus": 67433,
+    "unknown": 0
+  },
+  "potentialPrimary": 49759,
+  "potentialLowerSecondary": 18352,
+  "potentialUpperSecondary": 15329,
+  "potentialOptionalTertiaryAgeBand": 23728,
+  "potentialAdultResidents": 461203,
+  "actualEnrollments": null,
+  "actualEmployment": null,
+  "actualAttendance": null,
+  "districts": [
+    {
+      "district": "YD-BC-01-D01",
+      "city": 33,
+      "admitted": 9973,
+      "age": {
+        "age0to5": 928,
+        "age6to11": 810,
+        "age12to14": 309,
+        "age15to17": 263,
+        "age18to22": 417,
+        "age23to64": 6123,
+        "age65plus": 1123,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-01-D02",
+      "city": 33,
+      "admitted": 1353,
+      "age": {
+        "age0to5": 127,
+        "age6to11": 115,
+        "age12to14": 37,
+        "age15to17": 29,
+        "age18to22": 51,
+        "age23to64": 847,
+        "age65plus": 147,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-01-D03",
+      "city": 33,
+      "admitted": 958,
+      "age": {
+        "age0to5": 77,
+        "age6to11": 76,
+        "age12to14": 26,
+        "age15to17": 28,
+        "age18to22": 36,
+        "age23to64": 601,
+        "age65plus": 114,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-01-D04",
+      "city": 33,
+      "admitted": 1041,
+      "age": {
+        "age0to5": 106,
+        "age6to11": 77,
+        "age12to14": 26,
+        "age15to17": 21,
+        "age18to22": 50,
+        "age23to64": 655,
+        "age65plus": 106,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-01-D05",
+      "city": 33,
+      "admitted": 696,
+      "age": {
+        "age0to5": 70,
+        "age6to11": 58,
+        "age12to14": 14,
+        "age15to17": 20,
+        "age18to22": 21,
+        "age23to64": 446,
+        "age65plus": 67,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-01-D06",
+      "city": 33,
+      "admitted": 1579,
+      "age": {
+        "age0to5": 144,
+        "age6to11": 133,
+        "age12to14": 56,
+        "age15to17": 32,
+        "age18to22": 56,
+        "age23to64": 971,
+        "age65plus": 187,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-02-D01",
+      "city": 34,
+      "admitted": 1398,
+      "age": {
+        "age0to5": 129,
+        "age6to11": 126,
+        "age12to14": 43,
+        "age15to17": 35,
+        "age18to22": 53,
+        "age23to64": 842,
+        "age65plus": 170,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-02-D02",
+      "city": 34,
+      "admitted": 523,
+      "age": {
+        "age0to5": 52,
+        "age6to11": 32,
+        "age12to14": 17,
+        "age15to17": 11,
+        "age18to22": 27,
+        "age23to64": 325,
+        "age65plus": 59,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-02-D03",
+      "city": 34,
+      "admitted": 521,
+      "age": {
+        "age0to5": 41,
+        "age6to11": 53,
+        "age12to14": 13,
+        "age15to17": 14,
+        "age18to22": 21,
+        "age23to64": 320,
+        "age65plus": 59,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-02-D04",
+      "city": 34,
+      "admitted": 516,
+      "age": {
+        "age0to5": 41,
+        "age6to11": 44,
+        "age12to14": 13,
+        "age15to17": 19,
+        "age18to22": 22,
+        "age23to64": 323,
+        "age65plus": 54,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-02-D05",
+      "city": 34,
+      "admitted": 402,
+      "age": {
+        "age0to5": 40,
+        "age6to11": 36,
+        "age12to14": 15,
+        "age15to17": 11,
+        "age18to22": 9,
+        "age23to64": 248,
+        "age65plus": 43,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-03-D01",
+      "city": 35,
+      "admitted": 1247,
+      "age": {
+        "age0to5": 109,
+        "age6to11": 117,
+        "age12to14": 37,
+        "age15to17": 31,
+        "age18to22": 50,
+        "age23to64": 789,
+        "age65plus": 114,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-03-D02",
+      "city": 35,
+      "admitted": 436,
+      "age": {
+        "age0to5": 41,
+        "age6to11": 33,
+        "age12to14": 16,
+        "age15to17": 10,
+        "age18to22": 19,
+        "age23to64": 254,
+        "age65plus": 63,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-03-D03",
+      "city": 35,
+      "admitted": 468,
+      "age": {
+        "age0to5": 38,
+        "age6to11": 33,
+        "age12to14": 12,
+        "age15to17": 13,
+        "age18to22": 14,
+        "age23to64": 307,
+        "age65plus": 51,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-03-D04",
+      "city": 35,
+      "admitted": 329,
+      "age": {
+        "age0to5": 25,
+        "age6to11": 36,
+        "age12to14": 9,
+        "age15to17": 8,
+        "age18to22": 12,
+        "age23to64": 200,
+        "age65plus": 39,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-03-D05",
+      "city": 35,
+      "admitted": 400,
+      "age": {
+        "age0to5": 34,
+        "age6to11": 28,
+        "age12to14": 10,
+        "age15to17": 9,
+        "age18to22": 17,
+        "age23to64": 253,
+        "age65plus": 49,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-04-D01",
+      "city": 36,
+      "admitted": 330,
+      "age": {
+        "age0to5": 27,
+        "age6to11": 21,
+        "age12to14": 7,
+        "age15to17": 16,
+        "age18to22": 14,
+        "age23to64": 199,
+        "age65plus": 46,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-04-D02",
+      "city": 36,
+      "admitted": 251,
+      "age": {
+        "age0to5": 23,
+        "age6to11": 18,
+        "age12to14": 7,
+        "age15to17": 7,
+        "age18to22": 13,
+        "age23to64": 158,
+        "age65plus": 25,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-04-D03",
+      "city": 36,
+      "admitted": 185,
+      "age": {
+        "age0to5": 20,
+        "age6to11": 17,
+        "age12to14": 5,
+        "age15to17": 3,
+        "age18to22": 11,
+        "age23to64": 114,
+        "age65plus": 15,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-BC-04-D04",
+      "city": 36,
+      "admitted": 194,
+      "age": {
+        "age0to5": 17,
+        "age6to11": 13,
+        "age12to14": 13,
+        "age15to17": 6,
+        "age18to22": 9,
+        "age23to64": 117,
+        "age65plus": 19,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-01-D01",
+      "city": 52,
+      "admitted": 28483,
+      "age": {
+        "age0to5": 2658,
+        "age6to11": 2309,
+        "age12to14": 938,
+        "age15to17": 692,
+        "age18to22": 1083,
+        "age23to64": 17688,
+        "age65plus": 3115,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-01-D02",
+      "city": 52,
+      "admitted": 1785,
+      "age": {
+        "age0to5": 152,
+        "age6to11": 159,
+        "age12to14": 55,
+        "age15to17": 47,
+        "age18to22": 67,
+        "age23to64": 1107,
+        "age65plus": 198,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-01-D03",
+      "city": 52,
+      "admitted": 1915,
+      "age": {
+        "age0to5": 190,
+        "age6to11": 151,
+        "age12to14": 45,
+        "age15to17": 58,
+        "age18to22": 69,
+        "age23to64": 1204,
+        "age65plus": 198,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-01-D04",
+      "city": 52,
+      "admitted": 1544,
+      "age": {
+        "age0to5": 146,
+        "age6to11": 117,
+        "age12to14": 44,
+        "age15to17": 32,
+        "age18to22": 57,
+        "age23to64": 967,
+        "age65plus": 181,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-01-D05",
+      "city": 52,
+      "admitted": 2282,
+      "age": {
+        "age0to5": 213,
+        "age6to11": 188,
+        "age12to14": 92,
+        "age15to17": 56,
+        "age18to22": 83,
+        "age23to64": 1397,
+        "age65plus": 253,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-01-D06",
+      "city": 52,
+      "admitted": 1191,
+      "age": {
+        "age0to5": 114,
+        "age6to11": 105,
+        "age12to14": 27,
+        "age15to17": 27,
+        "age18to22": 38,
+        "age23to64": 721,
+        "age65plus": 159,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-02-D01",
+      "city": 53,
+      "admitted": 8410,
+      "age": {
+        "age0to5": 776,
+        "age6to11": 705,
+        "age12to14": 234,
+        "age15to17": 204,
+        "age18to22": 335,
+        "age23to64": 5218,
+        "age65plus": 938,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-02-D02",
+      "city": 53,
+      "admitted": 1116,
+      "age": {
+        "age0to5": 93,
+        "age6to11": 95,
+        "age12to14": 45,
+        "age15to17": 32,
+        "age18to22": 53,
+        "age23to64": 673,
+        "age65plus": 125,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-02-D03",
+      "city": 53,
+      "admitted": 955,
+      "age": {
+        "age0to5": 90,
+        "age6to11": 89,
+        "age12to14": 27,
+        "age15to17": 22,
+        "age18to22": 44,
+        "age23to64": 574,
+        "age65plus": 109,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-02-D04",
+      "city": 53,
+      "admitted": 918,
+      "age": {
+        "age0to5": 72,
+        "age6to11": 77,
+        "age12to14": 28,
+        "age15to17": 24,
+        "age18to22": 39,
+        "age23to64": 575,
+        "age65plus": 103,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-02-D05",
+      "city": 53,
+      "admitted": 1081,
+      "age": {
+        "age0to5": 95,
+        "age6to11": 102,
+        "age12to14": 29,
+        "age15to17": 31,
+        "age18to22": 42,
+        "age23to64": 646,
+        "age65plus": 136,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-03-D01",
+      "city": 54,
+      "admitted": 6322,
+      "age": {
+        "age0to5": 589,
+        "age6to11": 521,
+        "age12to14": 186,
+        "age15to17": 154,
+        "age18to22": 255,
+        "age23to64": 3893,
+        "age65plus": 724,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-03-D02",
+      "city": 54,
+      "admitted": 1946,
+      "age": {
+        "age0to5": 198,
+        "age6to11": 167,
+        "age12to14": 53,
+        "age15to17": 46,
+        "age18to22": 69,
+        "age23to64": 1189,
+        "age65plus": 224,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-03-D03",
+      "city": 54,
+      "admitted": 804,
+      "age": {
+        "age0to5": 79,
+        "age6to11": 67,
+        "age12to14": 18,
+        "age15to17": 20,
+        "age18to22": 26,
+        "age23to64": 498,
+        "age65plus": 96,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-03-D04",
+      "city": 54,
+      "admitted": 959,
+      "age": {
+        "age0to5": 94,
+        "age6to11": 70,
+        "age12to14": 25,
+        "age15to17": 28,
+        "age18to22": 35,
+        "age23to64": 603,
+        "age65plus": 104,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-03-D05",
+      "city": 54,
+      "admitted": 769,
+      "age": {
+        "age0to5": 72,
+        "age6to11": 62,
+        "age12to14": 25,
+        "age15to17": 30,
+        "age18to22": 27,
+        "age23to64": 464,
+        "age65plus": 89,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-04-D01",
+      "city": 55,
+      "admitted": 2805,
+      "age": {
+        "age0to5": 245,
+        "age6to11": 236,
+        "age12to14": 86,
+        "age15to17": 81,
+        "age18to22": 125,
+        "age23to64": 1715,
+        "age65plus": 317,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-04-D02",
+      "city": 55,
+      "admitted": 1223,
+      "age": {
+        "age0to5": 131,
+        "age6to11": 100,
+        "age12to14": 31,
+        "age15to17": 32,
+        "age18to22": 44,
+        "age23to64": 758,
+        "age65plus": 127,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-04-D03",
+      "city": 55,
+      "admitted": 938,
+      "age": {
+        "age0to5": 93,
+        "age6to11": 83,
+        "age12to14": 23,
+        "age15to17": 27,
+        "age18to22": 41,
+        "age23to64": 553,
+        "age65plus": 118,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-04-D04",
+      "city": 55,
+      "admitted": 794,
+      "age": {
+        "age0to5": 71,
+        "age6to11": 76,
+        "age12to14": 23,
+        "age15to17": 18,
+        "age18to22": 36,
+        "age23to64": 481,
+        "age65plus": 89,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-05-D01",
+      "city": 56,
+      "admitted": 2533,
+      "age": {
+        "age0to5": 261,
+        "age6to11": 210,
+        "age12to14": 71,
+        "age15to17": 63,
+        "age18to22": 82,
+        "age23to64": 1581,
+        "age65plus": 265,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-05-D02",
+      "city": 56,
+      "admitted": 988,
+      "age": {
+        "age0to5": 83,
+        "age6to11": 80,
+        "age12to14": 29,
+        "age15to17": 28,
+        "age18to22": 41,
+        "age23to64": 618,
+        "age65plus": 109,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-05-D03",
+      "city": 56,
+      "admitted": 745,
+      "age": {
+        "age0to5": 88,
+        "age6to11": 66,
+        "age12to14": 19,
+        "age15to17": 21,
+        "age18to22": 23,
+        "age23to64": 454,
+        "age65plus": 74,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-05-D04",
+      "city": 56,
+      "admitted": 534,
+      "age": {
+        "age0to5": 50,
+        "age6to11": 62,
+        "age12to14": 12,
+        "age15to17": 15,
+        "age18to22": 13,
+        "age23to64": 325,
+        "age65plus": 57,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-06-D01",
+      "city": 57,
+      "admitted": 823,
+      "age": {
+        "age0to5": 74,
+        "age6to11": 79,
+        "age12to14": 25,
+        "age15to17": 20,
+        "age18to22": 33,
+        "age23to64": 500,
+        "age65plus": 92,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-06-D02",
+      "city": 57,
+      "admitted": 795,
+      "age": {
+        "age0to5": 88,
+        "age6to11": 65,
+        "age12to14": 24,
+        "age15to17": 19,
+        "age18to22": 32,
+        "age23to64": 485,
+        "age65plus": 82,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-CG-06-D03",
+      "city": 57,
+      "admitted": 542,
+      "age": {
+        "age0to5": 38,
+        "age6to11": 39,
+        "age12to14": 19,
+        "age15to17": 9,
+        "age18to22": 23,
+        "age23to64": 350,
+        "age65plus": 64,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-01-D01",
+      "city": 42,
+      "admitted": 14570,
+      "age": {
+        "age0to5": 1294,
+        "age6to11": 1189,
+        "age12to14": 416,
+        "age15to17": 381,
+        "age18to22": 646,
+        "age23to64": 9027,
+        "age65plus": 1617,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-01-D02",
+      "city": 42,
+      "admitted": 1064,
+      "age": {
+        "age0to5": 102,
+        "age6to11": 66,
+        "age12to14": 31,
+        "age15to17": 31,
+        "age18to22": 44,
+        "age23to64": 676,
+        "age65plus": 114,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-01-D03",
+      "city": 42,
+      "admitted": 741,
+      "age": {
+        "age0to5": 70,
+        "age6to11": 61,
+        "age12to14": 29,
+        "age15to17": 21,
+        "age18to22": 28,
+        "age23to64": 461,
+        "age65plus": 71,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-01-D04",
+      "city": 42,
+      "admitted": 962,
+      "age": {
+        "age0to5": 84,
+        "age6to11": 87,
+        "age12to14": 32,
+        "age15to17": 24,
+        "age18to22": 31,
+        "age23to64": 582,
+        "age65plus": 122,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-01-D05",
+      "city": 42,
+      "admitted": 2042,
+      "age": {
+        "age0to5": 184,
+        "age6to11": 181,
+        "age12to14": 65,
+        "age15to17": 35,
+        "age18to22": 88,
+        "age23to64": 1242,
+        "age65plus": 247,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-01-D06",
+      "city": 42,
+      "admitted": 1021,
+      "age": {
+        "age0to5": 94,
+        "age6to11": 82,
+        "age12to14": 46,
+        "age15to17": 20,
+        "age18to22": 37,
+        "age23to64": 619,
+        "age65plus": 123,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-02-D01",
+      "city": 43,
+      "admitted": 4942,
+      "age": {
+        "age0to5": 480,
+        "age6to11": 416,
+        "age12to14": 125,
+        "age15to17": 109,
+        "age18to22": 203,
+        "age23to64": 3066,
+        "age65plus": 543,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-02-D02",
+      "city": 43,
+      "admitted": 883,
+      "age": {
+        "age0to5": 76,
+        "age6to11": 66,
+        "age12to14": 33,
+        "age15to17": 30,
+        "age18to22": 37,
+        "age23to64": 529,
+        "age65plus": 112,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-02-D03",
+      "city": 43,
+      "admitted": 855,
+      "age": {
+        "age0to5": 80,
+        "age6to11": 68,
+        "age12to14": 30,
+        "age15to17": 10,
+        "age18to22": 41,
+        "age23to64": 524,
+        "age65plus": 102,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-02-D04",
+      "city": 43,
+      "admitted": 686,
+      "age": {
+        "age0to5": 63,
+        "age6to11": 59,
+        "age12to14": 25,
+        "age15to17": 17,
+        "age18to22": 32,
+        "age23to64": 411,
+        "age65plus": 79,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-02-D05",
+      "city": 43,
+      "admitted": 794,
+      "age": {
+        "age0to5": 85,
+        "age6to11": 66,
+        "age12to14": 21,
+        "age15to17": 26,
+        "age18to22": 24,
+        "age23to64": 496,
+        "age65plus": 76,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-03-D01",
+      "city": 44,
+      "admitted": 2222,
+      "age": {
+        "age0to5": 212,
+        "age6to11": 187,
+        "age12to14": 73,
+        "age15to17": 62,
+        "age18to22": 79,
+        "age23to64": 1368,
+        "age65plus": 241,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-03-D02",
+      "city": 44,
+      "admitted": 504,
+      "age": {
+        "age0to5": 44,
+        "age6to11": 37,
+        "age12to14": 17,
+        "age15to17": 16,
+        "age18to22": 18,
+        "age23to64": 325,
+        "age65plus": 47,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-03-D03",
+      "city": 44,
+      "admitted": 773,
+      "age": {
+        "age0to5": 71,
+        "age6to11": 61,
+        "age12to14": 19,
+        "age15to17": 21,
+        "age18to22": 35,
+        "age23to64": 491,
+        "age65plus": 75,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-03-D04",
+      "city": 44,
+      "admitted": 605,
+      "age": {
+        "age0to5": 55,
+        "age6to11": 44,
+        "age12to14": 19,
+        "age15to17": 9,
+        "age18to22": 20,
+        "age23to64": 398,
+        "age65plus": 60,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-03-D05",
+      "city": 44,
+      "admitted": 456,
+      "age": {
+        "age0to5": 35,
+        "age6to11": 39,
+        "age12to14": 19,
+        "age15to17": 17,
+        "age18to22": 18,
+        "age23to64": 286,
+        "age65plus": 42,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-04-D01",
+      "city": 45,
+      "admitted": 1707,
+      "age": {
+        "age0to5": 170,
+        "age6to11": 137,
+        "age12to14": 67,
+        "age15to17": 42,
+        "age18to22": 49,
+        "age23to64": 1037,
+        "age65plus": 205,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-04-D02",
+      "city": 45,
+      "admitted": 963,
+      "age": {
+        "age0to5": 82,
+        "age6to11": 84,
+        "age12to14": 32,
+        "age15to17": 29,
+        "age18to22": 31,
+        "age23to64": 589,
+        "age65plus": 116,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-04-D03",
+      "city": 45,
+      "admitted": 790,
+      "age": {
+        "age0to5": 75,
+        "age6to11": 60,
+        "age12to14": 21,
+        "age15to17": 18,
+        "age18to22": 43,
+        "age23to64": 479,
+        "age65plus": 94,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-04-D04",
+      "city": 45,
+      "admitted": 620,
+      "age": {
+        "age0to5": 53,
+        "age6to11": 47,
+        "age12to14": 27,
+        "age15to17": 18,
+        "age18to22": 19,
+        "age23to64": 396,
+        "age65plus": 60,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-05-D01",
+      "city": 46,
+      "admitted": 483,
+      "age": {
+        "age0to5": 45,
+        "age6to11": 39,
+        "age12to14": 8,
+        "age15to17": 20,
+        "age18to22": 23,
+        "age23to64": 296,
+        "age65plus": 52,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-05-D02",
+      "city": 46,
+      "admitted": 338,
+      "age": {
+        "age0to5": 34,
+        "age6to11": 22,
+        "age12to14": 10,
+        "age15to17": 5,
+        "age18to22": 12,
+        "age23to64": 217,
+        "age65plus": 38,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-05-D03",
+      "city": 46,
+      "admitted": 283,
+      "age": {
+        "age0to5": 27,
+        "age6to11": 18,
+        "age12to14": 12,
+        "age15to17": 12,
+        "age18to22": 12,
+        "age23to64": 175,
+        "age65plus": 27,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-FY-05-D04",
+      "city": 46,
+      "admitted": 336,
+      "age": {
+        "age0to5": 29,
+        "age6to11": 31,
+        "age12to14": 12,
+        "age15to17": 7,
+        "age18to22": 14,
+        "age23to64": 214,
+        "age65plus": 29,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-01-D01",
+      "city": 6,
+      "admitted": 27994,
+      "age": {
+        "age0to5": 2584,
+        "age6to11": 2284,
+        "age12to14": 878,
+        "age15to17": 734,
+        "age18to22": 1077,
+        "age23to64": 17277,
+        "age65plus": 3160,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-01-D02",
+      "city": 6,
+      "admitted": 1656,
+      "age": {
+        "age0to5": 154,
+        "age6to11": 133,
+        "age12to14": 54,
+        "age15to17": 44,
+        "age18to22": 39,
+        "age23to64": 1039,
+        "age65plus": 193,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-01-D03",
+      "city": 6,
+      "admitted": 2017,
+      "age": {
+        "age0to5": 176,
+        "age6to11": 184,
+        "age12to14": 63,
+        "age15to17": 40,
+        "age18to22": 68,
+        "age23to64": 1259,
+        "age65plus": 227,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-01-D04",
+      "city": 6,
+      "admitted": 2329,
+      "age": {
+        "age0to5": 227,
+        "age6to11": 192,
+        "age12to14": 58,
+        "age15to17": 58,
+        "age18to22": 97,
+        "age23to64": 1447,
+        "age65plus": 250,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-01-D05",
+      "city": 6,
+      "admitted": 2015,
+      "age": {
+        "age0to5": 200,
+        "age6to11": 169,
+        "age12to14": 52,
+        "age15to17": 52,
+        "age18to22": 71,
+        "age23to64": 1230,
+        "age65plus": 241,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-01-D06",
+      "city": 6,
+      "admitted": 2389,
+      "age": {
+        "age0to5": 220,
+        "age6to11": 204,
+        "age12to14": 79,
+        "age15to17": 63,
+        "age18to22": 89,
+        "age23to64": 1450,
+        "age65plus": 284,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-02-D01",
+      "city": 7,
+      "admitted": 7953,
+      "age": {
+        "age0to5": 741,
+        "age6to11": 659,
+        "age12to14": 239,
+        "age15to17": 209,
+        "age18to22": 314,
+        "age23to64": 4921,
+        "age65plus": 870,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-02-D02",
+      "city": 7,
+      "admitted": 1423,
+      "age": {
+        "age0to5": 141,
+        "age6to11": 125,
+        "age12to14": 28,
+        "age15to17": 38,
+        "age18to22": 56,
+        "age23to64": 869,
+        "age65plus": 166,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-02-D03",
+      "city": 7,
+      "admitted": 1023,
+      "age": {
+        "age0to5": 103,
+        "age6to11": 87,
+        "age12to14": 24,
+        "age15to17": 19,
+        "age18to22": 38,
+        "age23to64": 641,
+        "age65plus": 111,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-02-D04",
+      "city": 7,
+      "admitted": 856,
+      "age": {
+        "age0to5": 89,
+        "age6to11": 69,
+        "age12to14": 31,
+        "age15to17": 18,
+        "age18to22": 34,
+        "age23to64": 514,
+        "age65plus": 101,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-02-D05",
+      "city": 7,
+      "admitted": 745,
+      "age": {
+        "age0to5": 57,
+        "age6to11": 71,
+        "age12to14": 18,
+        "age15to17": 19,
+        "age18to22": 23,
+        "age23to64": 468,
+        "age65plus": 89,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-03-D01",
+      "city": 8,
+      "admitted": 6807,
+      "age": {
+        "age0to5": 649,
+        "age6to11": 589,
+        "age12to14": 219,
+        "age15to17": 174,
+        "age18to22": 270,
+        "age23to64": 4136,
+        "age65plus": 770,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-03-D02",
+      "city": 8,
+      "admitted": 1024,
+      "age": {
+        "age0to5": 92,
+        "age6to11": 86,
+        "age12to14": 30,
+        "age15to17": 29,
+        "age18to22": 38,
+        "age23to64": 627,
+        "age65plus": 122,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-03-D03",
+      "city": 8,
+      "admitted": 726,
+      "age": {
+        "age0to5": 63,
+        "age6to11": 55,
+        "age12to14": 31,
+        "age15to17": 19,
+        "age18to22": 20,
+        "age23to64": 460,
+        "age65plus": 78,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-03-D04",
+      "city": 8,
+      "admitted": 731,
+      "age": {
+        "age0to5": 76,
+        "age6to11": 54,
+        "age12to14": 15,
+        "age15to17": 19,
+        "age18to22": 33,
+        "age23to64": 456,
+        "age65plus": 78,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-03-D05",
+      "city": 8,
+      "admitted": 792,
+      "age": {
+        "age0to5": 77,
+        "age6to11": 64,
+        "age12to14": 27,
+        "age15to17": 22,
+        "age18to22": 28,
+        "age23to64": 491,
+        "age65plus": 83,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-04-D01",
+      "city": 9,
+      "admitted": 2487,
+      "age": {
+        "age0to5": 234,
+        "age6to11": 217,
+        "age12to14": 66,
+        "age15to17": 67,
+        "age18to22": 103,
+        "age23to64": 1521,
+        "age65plus": 279,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-04-D02",
+      "city": 9,
+      "admitted": 1144,
+      "age": {
+        "age0to5": 90,
+        "age6to11": 109,
+        "age12to14": 32,
+        "age15to17": 34,
+        "age18to22": 34,
+        "age23to64": 713,
+        "age65plus": 132,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-04-D03",
+      "city": 9,
+      "admitted": 1094,
+      "age": {
+        "age0to5": 99,
+        "age6to11": 88,
+        "age12to14": 32,
+        "age15to17": 25,
+        "age18to22": 45,
+        "age23to64": 685,
+        "age65plus": 120,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-04-D04",
+      "city": 9,
+      "admitted": 795,
+      "age": {
+        "age0to5": 75,
+        "age6to11": 61,
+        "age12to14": 22,
+        "age15to17": 23,
+        "age18to22": 30,
+        "age23to64": 501,
+        "age65plus": 83,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-05-D01",
+      "city": 10,
+      "admitted": 2003,
+      "age": {
+        "age0to5": 179,
+        "age6to11": 180,
+        "age12to14": 76,
+        "age15to17": 44,
+        "age18to22": 76,
+        "age23to64": 1224,
+        "age65plus": 224,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-05-D02",
+      "city": 10,
+      "admitted": 1001,
+      "age": {
+        "age0to5": 109,
+        "age6to11": 99,
+        "age12to14": 31,
+        "age15to17": 19,
+        "age18to22": 27,
+        "age23to64": 597,
+        "age65plus": 119,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-05-D03",
+      "city": 10,
+      "admitted": 918,
+      "age": {
+        "age0to5": 84,
+        "age6to11": 83,
+        "age12to14": 23,
+        "age15to17": 32,
+        "age18to22": 38,
+        "age23to64": 563,
+        "age65plus": 95,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-05-D04",
+      "city": 10,
+      "admitted": 638,
+      "age": {
+        "age0to5": 62,
+        "age6to11": 52,
+        "age12to14": 20,
+        "age15to17": 21,
+        "age18to22": 25,
+        "age23to64": 371,
+        "age65plus": 87,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-06-D01",
+      "city": 11,
+      "admitted": 663,
+      "age": {
+        "age0to5": 64,
+        "age6to11": 43,
+        "age12to14": 24,
+        "age15to17": 13,
+        "age18to22": 31,
+        "age23to64": 427,
+        "age65plus": 61,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-06-D02",
+      "city": 11,
+      "admitted": 712,
+      "age": {
+        "age0to5": 72,
+        "age6to11": 53,
+        "age12to14": 20,
+        "age15to17": 18,
+        "age18to22": 30,
+        "age23to64": 430,
+        "age65plus": 89,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-HT-06-D03",
+      "city": 11,
+      "admitted": 545,
+      "age": {
+        "age0to5": 55,
+        "age6to11": 46,
+        "age12to14": 14,
+        "age15to17": 15,
+        "age18to22": 22,
+        "age23to64": 344,
+        "age65plus": 49,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-01-D01",
+      "city": 27,
+      "admitted": 17633,
+      "age": {
+        "age0to5": 1630,
+        "age6to11": 1449,
+        "age12to14": 497,
+        "age15to17": 462,
+        "age18to22": 720,
+        "age23to64": 10809,
+        "age65plus": 2066,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-01-D02",
+      "city": 27,
+      "admitted": 1015,
+      "age": {
+        "age0to5": 92,
+        "age6to11": 77,
+        "age12to14": 23,
+        "age15to17": 25,
+        "age18to22": 50,
+        "age23to64": 621,
+        "age65plus": 127,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-01-D03",
+      "city": 27,
+      "admitted": 1049,
+      "age": {
+        "age0to5": 94,
+        "age6to11": 85,
+        "age12to14": 29,
+        "age15to17": 28,
+        "age18to22": 38,
+        "age23to64": 661,
+        "age65plus": 114,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-01-D04",
+      "city": 27,
+      "admitted": 1141,
+      "age": {
+        "age0to5": 124,
+        "age6to11": 87,
+        "age12to14": 30,
+        "age15to17": 33,
+        "age18to22": 51,
+        "age23to64": 710,
+        "age65plus": 106,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-01-D05",
+      "city": 27,
+      "admitted": 1192,
+      "age": {
+        "age0to5": 122,
+        "age6to11": 106,
+        "age12to14": 36,
+        "age15to17": 33,
+        "age18to22": 41,
+        "age23to64": 725,
+        "age65plus": 129,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-01-D06",
+      "city": 27,
+      "admitted": 770,
+      "age": {
+        "age0to5": 67,
+        "age6to11": 70,
+        "age12to14": 32,
+        "age15to17": 17,
+        "age18to22": 29,
+        "age23to64": 474,
+        "age65plus": 81,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-02-D01",
+      "city": 28,
+      "admitted": 7065,
+      "age": {
+        "age0to5": 670,
+        "age6to11": 562,
+        "age12to14": 195,
+        "age15to17": 190,
+        "age18to22": 278,
+        "age23to64": 4381,
+        "age65plus": 789,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-02-D02",
+      "city": 28,
+      "admitted": 1002,
+      "age": {
+        "age0to5": 89,
+        "age6to11": 81,
+        "age12to14": 34,
+        "age15to17": 27,
+        "age18to22": 36,
+        "age23to64": 633,
+        "age65plus": 102,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-02-D03",
+      "city": 28,
+      "admitted": 1292,
+      "age": {
+        "age0to5": 124,
+        "age6to11": 98,
+        "age12to14": 42,
+        "age15to17": 33,
+        "age18to22": 40,
+        "age23to64": 798,
+        "age65plus": 157,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-02-D04",
+      "city": 28,
+      "admitted": 1050,
+      "age": {
+        "age0to5": 93,
+        "age6to11": 86,
+        "age12to14": 33,
+        "age15to17": 28,
+        "age18to22": 39,
+        "age23to64": 645,
+        "age65plus": 126,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-02-D05",
+      "city": 28,
+      "admitted": 871,
+      "age": {
+        "age0to5": 92,
+        "age6to11": 67,
+        "age12to14": 26,
+        "age15to17": 21,
+        "age18to22": 25,
+        "age23to64": 544,
+        "age65plus": 96,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-03-D01",
+      "city": 29,
+      "admitted": 5642,
+      "age": {
+        "age0to5": 558,
+        "age6to11": 467,
+        "age12to14": 162,
+        "age15to17": 140,
+        "age18to22": 212,
+        "age23to64": 3480,
+        "age65plus": 623,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-03-D02",
+      "city": 29,
+      "admitted": 1106,
+      "age": {
+        "age0to5": 104,
+        "age6to11": 98,
+        "age12to14": 25,
+        "age15to17": 33,
+        "age18to22": 49,
+        "age23to64": 664,
+        "age65plus": 133,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-03-D03",
+      "city": 29,
+      "admitted": 1429,
+      "age": {
+        "age0to5": 144,
+        "age6to11": 122,
+        "age12to14": 41,
+        "age15to17": 42,
+        "age18to22": 54,
+        "age23to64": 866,
+        "age65plus": 160,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-03-D04",
+      "city": 29,
+      "admitted": 689,
+      "age": {
+        "age0to5": 54,
+        "age6to11": 52,
+        "age12to14": 30,
+        "age15to17": 16,
+        "age18to22": 27,
+        "age23to64": 452,
+        "age65plus": 58,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-03-D05",
+      "city": 29,
+      "admitted": 494,
+      "age": {
+        "age0to5": 50,
+        "age6to11": 49,
+        "age12to14": 21,
+        "age15to17": 10,
+        "age18to22": 15,
+        "age23to64": 296,
+        "age65plus": 53,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-04-D01",
+      "city": 30,
+      "admitted": 2169,
+      "age": {
+        "age0to5": 187,
+        "age6to11": 176,
+        "age12to14": 62,
+        "age15to17": 57,
+        "age18to22": 95,
+        "age23to64": 1331,
+        "age65plus": 261,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-04-D02",
+      "city": 30,
+      "admitted": 1093,
+      "age": {
+        "age0to5": 91,
+        "age6to11": 88,
+        "age12to14": 37,
+        "age15to17": 28,
+        "age18to22": 40,
+        "age23to64": 679,
+        "age65plus": 130,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-04-D03",
+      "city": 30,
+      "admitted": 958,
+      "age": {
+        "age0to5": 90,
+        "age6to11": 79,
+        "age12to14": 29,
+        "age15to17": 29,
+        "age18to22": 29,
+        "age23to64": 584,
+        "age65plus": 118,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-04-D04",
+      "city": 30,
+      "admitted": 820,
+      "age": {
+        "age0to5": 84,
+        "age6to11": 66,
+        "age12to14": 25,
+        "age15to17": 18,
+        "age18to22": 32,
+        "age23to64": 491,
+        "age65plus": 104,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-05-D01",
+      "city": 31,
+      "admitted": 2087,
+      "age": {
+        "age0to5": 188,
+        "age6to11": 158,
+        "age12to14": 81,
+        "age15to17": 48,
+        "age18to22": 79,
+        "age23to64": 1311,
+        "age65plus": 222,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-05-D02",
+      "city": 31,
+      "admitted": 795,
+      "age": {
+        "age0to5": 65,
+        "age6to11": 69,
+        "age12to14": 21,
+        "age15to17": 21,
+        "age18to22": 33,
+        "age23to64": 487,
+        "age65plus": 99,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-05-D03",
+      "city": 31,
+      "admitted": 793,
+      "age": {
+        "age0to5": 78,
+        "age6to11": 73,
+        "age12to14": 21,
+        "age15to17": 21,
+        "age18to22": 34,
+        "age23to64": 468,
+        "age65plus": 98,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-05-D04",
+      "city": 31,
+      "admitted": 645,
+      "age": {
+        "age0to5": 79,
+        "age6to11": 50,
+        "age12to14": 27,
+        "age15to17": 12,
+        "age18to22": 27,
+        "age23to64": 382,
+        "age65plus": 68,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-06-D01",
+      "city": 32,
+      "admitted": 597,
+      "age": {
+        "age0to5": 49,
+        "age6to11": 44,
+        "age12to14": 13,
+        "age15to17": 19,
+        "age18to22": 22,
+        "age23to64": 369,
+        "age65plus": 81,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-06-D02",
+      "city": 32,
+      "admitted": 596,
+      "age": {
+        "age0to5": 46,
+        "age6to11": 56,
+        "age12to14": 17,
+        "age15to17": 16,
+        "age18to22": 24,
+        "age23to64": 357,
+        "age65plus": 80,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JC-06-D03",
+      "city": 32,
+      "admitted": 487,
+      "age": {
+        "age0to5": 46,
+        "age6to11": 44,
+        "age12to14": 17,
+        "age15to17": 12,
+        "age18to22": 24,
+        "age23to64": 291,
+        "age65plus": 53,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-01-D01",
+      "city": 22,
+      "admitted": 22269,
+      "age": {
+        "age0to5": 2073,
+        "age6to11": 1843,
+        "age12to14": 662,
+        "age15to17": 560,
+        "age18to22": 925,
+        "age23to64": 13654,
+        "age65plus": 2552,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-01-D02",
+      "city": 22,
+      "admitted": 1688,
+      "age": {
+        "age0to5": 134,
+        "age6to11": 142,
+        "age12to14": 58,
+        "age15to17": 49,
+        "age18to22": 72,
+        "age23to64": 1043,
+        "age65plus": 190,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-01-D03",
+      "city": 22,
+      "admitted": 2330,
+      "age": {
+        "age0to5": 196,
+        "age6to11": 218,
+        "age12to14": 63,
+        "age15to17": 59,
+        "age18to22": 101,
+        "age23to64": 1415,
+        "age65plus": 278,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-01-D04",
+      "city": 22,
+      "admitted": 2694,
+      "age": {
+        "age0to5": 250,
+        "age6to11": 222,
+        "age12to14": 88,
+        "age15to17": 67,
+        "age18to22": 98,
+        "age23to64": 1670,
+        "age65plus": 299,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-01-D05",
+      "city": 22,
+      "admitted": 2219,
+      "age": {
+        "age0to5": 209,
+        "age6to11": 166,
+        "age12to14": 69,
+        "age15to17": 62,
+        "age18to22": 80,
+        "age23to64": 1378,
+        "age65plus": 255,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-01-D06",
+      "city": 22,
+      "admitted": 1200,
+      "age": {
+        "age0to5": 125,
+        "age6to11": 97,
+        "age12to14": 27,
+        "age15to17": 36,
+        "age18to22": 54,
+        "age23to64": 716,
+        "age65plus": 145,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-02-D01",
+      "city": 23,
+      "admitted": 5335,
+      "age": {
+        "age0to5": 497,
+        "age6to11": 452,
+        "age12to14": 175,
+        "age15to17": 136,
+        "age18to22": 211,
+        "age23to64": 3275,
+        "age65plus": 589,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-02-D02",
+      "city": 23,
+      "admitted": 967,
+      "age": {
+        "age0to5": 81,
+        "age6to11": 86,
+        "age12to14": 29,
+        "age15to17": 19,
+        "age18to22": 41,
+        "age23to64": 599,
+        "age65plus": 112,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-02-D03",
+      "city": 23,
+      "admitted": 1527,
+      "age": {
+        "age0to5": 125,
+        "age6to11": 133,
+        "age12to14": 48,
+        "age15to17": 41,
+        "age18to22": 54,
+        "age23to64": 982,
+        "age65plus": 144,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-02-D04",
+      "city": 23,
+      "admitted": 610,
+      "age": {
+        "age0to5": 53,
+        "age6to11": 59,
+        "age12to14": 28,
+        "age15to17": 13,
+        "age18to22": 22,
+        "age23to64": 365,
+        "age65plus": 70,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-02-D05",
+      "city": 23,
+      "admitted": 681,
+      "age": {
+        "age0to5": 57,
+        "age6to11": 48,
+        "age12to14": 25,
+        "age15to17": 25,
+        "age18to22": 26,
+        "age23to64": 422,
+        "age65plus": 78,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-03-D01",
+      "city": 24,
+      "admitted": 2233,
+      "age": {
+        "age0to5": 205,
+        "age6to11": 188,
+        "age12to14": 76,
+        "age15to17": 66,
+        "age18to22": 97,
+        "age23to64": 1382,
+        "age65plus": 219,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-03-D02",
+      "city": 24,
+      "admitted": 856,
+      "age": {
+        "age0to5": 88,
+        "age6to11": 63,
+        "age12to14": 24,
+        "age15to17": 24,
+        "age18to22": 35,
+        "age23to64": 538,
+        "age65plus": 84,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-03-D03",
+      "city": 24,
+      "admitted": 867,
+      "age": {
+        "age0to5": 77,
+        "age6to11": 76,
+        "age12to14": 21,
+        "age15to17": 28,
+        "age18to22": 40,
+        "age23to64": 534,
+        "age65plus": 91,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-03-D04",
+      "city": 24,
+      "admitted": 602,
+      "age": {
+        "age0to5": 55,
+        "age6to11": 41,
+        "age12to14": 25,
+        "age15to17": 19,
+        "age18to22": 26,
+        "age23to64": 354,
+        "age65plus": 82,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-03-D05",
+      "city": 24,
+      "admitted": 722,
+      "age": {
+        "age0to5": 58,
+        "age6to11": 70,
+        "age12to14": 33,
+        "age15to17": 15,
+        "age18to22": 13,
+        "age23to64": 445,
+        "age65plus": 88,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-04-D01",
+      "city": 25,
+      "admitted": 2076,
+      "age": {
+        "age0to5": 207,
+        "age6to11": 172,
+        "age12to14": 64,
+        "age15to17": 55,
+        "age18to22": 92,
+        "age23to64": 1247,
+        "age65plus": 239,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-04-D02",
+      "city": 25,
+      "admitted": 940,
+      "age": {
+        "age0to5": 113,
+        "age6to11": 78,
+        "age12to14": 33,
+        "age15to17": 24,
+        "age18to22": 26,
+        "age23to64": 561,
+        "age65plus": 105,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-04-D03",
+      "city": 25,
+      "admitted": 963,
+      "age": {
+        "age0to5": 79,
+        "age6to11": 79,
+        "age12to14": 39,
+        "age15to17": 31,
+        "age18to22": 39,
+        "age23to64": 582,
+        "age65plus": 114,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-04-D04",
+      "city": 25,
+      "admitted": 581,
+      "age": {
+        "age0to5": 50,
+        "age6to11": 50,
+        "age12to14": 18,
+        "age15to17": 12,
+        "age18to22": 22,
+        "age23to64": 353,
+        "age65plus": 76,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-05-D01",
+      "city": 26,
+      "admitted": 589,
+      "age": {
+        "age0to5": 54,
+        "age6to11": 50,
+        "age12to14": 19,
+        "age15to17": 10,
+        "age18to22": 20,
+        "age23to64": 362,
+        "age65plus": 74,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-05-D02",
+      "city": 26,
+      "admitted": 325,
+      "age": {
+        "age0to5": 30,
+        "age6to11": 27,
+        "age12to14": 8,
+        "age15to17": 8,
+        "age18to22": 12,
+        "age23to64": 197,
+        "age65plus": 43,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-05-D03",
+      "city": 26,
+      "admitted": 454,
+      "age": {
+        "age0to5": 47,
+        "age6to11": 43,
+        "age12to14": 9,
+        "age15to17": 19,
+        "age18to22": 16,
+        "age23to64": 275,
+        "age65plus": 45,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-JH-05-D04",
+      "city": 26,
+      "admitted": 312,
+      "age": {
+        "age0to5": 22,
+        "age6to11": 29,
+        "age12to14": 12,
+        "age15to17": 8,
+        "age18to22": 9,
+        "age23to64": 197,
+        "age65plus": 35,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-01-D01",
+      "city": 12,
+      "admitted": 17062,
+      "age": {
+        "age0to5": 1602,
+        "age6to11": 1440,
+        "age12to14": 525,
+        "age15to17": 386,
+        "age18to22": 689,
+        "age23to64": 10440,
+        "age65plus": 1980,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-01-D02",
+      "city": 12,
+      "admitted": 1447,
+      "age": {
+        "age0to5": 144,
+        "age6to11": 130,
+        "age12to14": 46,
+        "age15to17": 32,
+        "age18to22": 57,
+        "age23to64": 889,
+        "age65plus": 149,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-01-D03",
+      "city": 12,
+      "admitted": 1397,
+      "age": {
+        "age0to5": 120,
+        "age6to11": 127,
+        "age12to14": 39,
+        "age15to17": 29,
+        "age18to22": 58,
+        "age23to64": 886,
+        "age65plus": 138,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-01-D04",
+      "city": 12,
+      "admitted": 1047,
+      "age": {
+        "age0to5": 92,
+        "age6to11": 83,
+        "age12to14": 35,
+        "age15to17": 20,
+        "age18to22": 45,
+        "age23to64": 653,
+        "age65plus": 119,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-01-D05",
+      "city": 12,
+      "admitted": 2003,
+      "age": {
+        "age0to5": 195,
+        "age6to11": 143,
+        "age12to14": 68,
+        "age15to17": 49,
+        "age18to22": 57,
+        "age23to64": 1273,
+        "age65plus": 218,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-01-D06",
+      "city": 12,
+      "admitted": 1044,
+      "age": {
+        "age0to5": 98,
+        "age6to11": 84,
+        "age12to14": 30,
+        "age15to17": 27,
+        "age18to22": 50,
+        "age23to64": 632,
+        "age65plus": 123,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-02-D01",
+      "city": 13,
+      "admitted": 4362,
+      "age": {
+        "age0to5": 401,
+        "age6to11": 360,
+        "age12to14": 141,
+        "age15to17": 109,
+        "age18to22": 172,
+        "age23to64": 2687,
+        "age65plus": 492,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-02-D02",
+      "city": 13,
+      "admitted": 934,
+      "age": {
+        "age0to5": 93,
+        "age6to11": 84,
+        "age12to14": 25,
+        "age15to17": 23,
+        "age18to22": 35,
+        "age23to64": 568,
+        "age65plus": 106,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-02-D03",
+      "city": 13,
+      "admitted": 839,
+      "age": {
+        "age0to5": 82,
+        "age6to11": 75,
+        "age12to14": 25,
+        "age15to17": 25,
+        "age18to22": 31,
+        "age23to64": 505,
+        "age65plus": 96,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-02-D04",
+      "city": 13,
+      "admitted": 1368,
+      "age": {
+        "age0to5": 129,
+        "age6to11": 117,
+        "age12to14": 35,
+        "age15to17": 45,
+        "age18to22": 41,
+        "age23to64": 843,
+        "age65plus": 158,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-02-D05",
+      "city": 13,
+      "admitted": 657,
+      "age": {
+        "age0to5": 53,
+        "age6to11": 63,
+        "age12to14": 23,
+        "age15to17": 16,
+        "age18to22": 26,
+        "age23to64": 409,
+        "age65plus": 67,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-03-D01",
+      "city": 14,
+      "admitted": 2118,
+      "age": {
+        "age0to5": 191,
+        "age6to11": 166,
+        "age12to14": 59,
+        "age15to17": 60,
+        "age18to22": 92,
+        "age23to64": 1340,
+        "age65plus": 210,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-03-D02",
+      "city": 14,
+      "admitted": 781,
+      "age": {
+        "age0to5": 62,
+        "age6to11": 63,
+        "age12to14": 29,
+        "age15to17": 13,
+        "age18to22": 35,
+        "age23to64": 494,
+        "age65plus": 85,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-03-D03",
+      "city": 14,
+      "admitted": 719,
+      "age": {
+        "age0to5": 71,
+        "age6to11": 52,
+        "age12to14": 22,
+        "age15to17": 22,
+        "age18to22": 25,
+        "age23to64": 449,
+        "age65plus": 78,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-03-D04",
+      "city": 14,
+      "admitted": 656,
+      "age": {
+        "age0to5": 59,
+        "age6to11": 68,
+        "age12to14": 17,
+        "age15to17": 14,
+        "age18to22": 17,
+        "age23to64": 413,
+        "age65plus": 68,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-03-D05",
+      "city": 14,
+      "admitted": 526,
+      "age": {
+        "age0to5": 49,
+        "age6to11": 45,
+        "age12to14": 13,
+        "age15to17": 10,
+        "age18to22": 23,
+        "age23to64": 321,
+        "age65plus": 65,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-04-D01",
+      "city": 15,
+      "admitted": 2019,
+      "age": {
+        "age0to5": 201,
+        "age6to11": 172,
+        "age12to14": 61,
+        "age15to17": 49,
+        "age18to22": 66,
+        "age23to64": 1258,
+        "age65plus": 212,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-04-D02",
+      "city": 15,
+      "admitted": 669,
+      "age": {
+        "age0to5": 60,
+        "age6to11": 46,
+        "age12to14": 25,
+        "age15to17": 16,
+        "age18to22": 23,
+        "age23to64": 437,
+        "age65plus": 62,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-04-D03",
+      "city": 15,
+      "admitted": 620,
+      "age": {
+        "age0to5": 59,
+        "age6to11": 54,
+        "age12to14": 16,
+        "age15to17": 14,
+        "age18to22": 31,
+        "age23to64": 372,
+        "age65plus": 74,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-04-D04",
+      "city": 15,
+      "admitted": 532,
+      "age": {
+        "age0to5": 60,
+        "age6to11": 38,
+        "age12to14": 16,
+        "age15to17": 15,
+        "age18to22": 22,
+        "age23to64": 339,
+        "age65plus": 42,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-05-D01",
+      "city": 16,
+      "admitted": 419,
+      "age": {
+        "age0to5": 45,
+        "age6to11": 25,
+        "age12to14": 7,
+        "age15to17": 15,
+        "age18to22": 22,
+        "age23to64": 261,
+        "age65plus": 44,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-05-D02",
+      "city": 16,
+      "admitted": 419,
+      "age": {
+        "age0to5": 47,
+        "age6to11": 39,
+        "age12to14": 9,
+        "age15to17": 10,
+        "age18to22": 13,
+        "age23to64": 264,
+        "age65plus": 37,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-05-D03",
+      "city": 16,
+      "admitted": 334,
+      "age": {
+        "age0to5": 34,
+        "age6to11": 19,
+        "age12to14": 14,
+        "age15to17": 11,
+        "age18to22": 14,
+        "age23to64": 204,
+        "age65plus": 38,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-QL-05-D04",
+      "city": 16,
+      "admitted": 268,
+      "age": {
+        "age0to5": 28,
+        "age6to11": 22,
+        "age12to14": 10,
+        "age15to17": 4,
+        "age18to22": 12,
+        "age23to64": 167,
+        "age65plus": 25,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-01-D01",
+      "city": 37,
+      "admitted": 8829,
+      "age": {
+        "age0to5": 797,
+        "age6to11": 741,
+        "age12to14": 286,
+        "age15to17": 228,
+        "age18to22": 368,
+        "age23to64": 5419,
+        "age65plus": 990,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-01-D02",
+      "city": 37,
+      "admitted": 973,
+      "age": {
+        "age0to5": 87,
+        "age6to11": 84,
+        "age12to14": 31,
+        "age15to17": 29,
+        "age18to22": 39,
+        "age23to64": 589,
+        "age65plus": 114,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-01-D03",
+      "city": 37,
+      "admitted": 1062,
+      "age": {
+        "age0to5": 103,
+        "age6to11": 82,
+        "age12to14": 34,
+        "age15to17": 31,
+        "age18to22": 42,
+        "age23to64": 637,
+        "age65plus": 133,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-01-D04",
+      "city": 37,
+      "admitted": 1249,
+      "age": {
+        "age0to5": 122,
+        "age6to11": 94,
+        "age12to14": 35,
+        "age15to17": 34,
+        "age18to22": 53,
+        "age23to64": 772,
+        "age65plus": 139,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-01-D05",
+      "city": 37,
+      "admitted": 1630,
+      "age": {
+        "age0to5": 167,
+        "age6to11": 119,
+        "age12to14": 54,
+        "age15to17": 41,
+        "age18to22": 72,
+        "age23to64": 969,
+        "age65plus": 208,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-01-D06",
+      "city": 37,
+      "admitted": 657,
+      "age": {
+        "age0to5": 58,
+        "age6to11": 54,
+        "age12to14": 22,
+        "age15to17": 18,
+        "age18to22": 21,
+        "age23to64": 406,
+        "age65plus": 78,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-02-D01",
+      "city": 38,
+      "admitted": 4001,
+      "age": {
+        "age0to5": 353,
+        "age6to11": 303,
+        "age12to14": 129,
+        "age15to17": 109,
+        "age18to22": 168,
+        "age23to64": 2466,
+        "age65plus": 473,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-02-D02",
+      "city": 38,
+      "admitted": 687,
+      "age": {
+        "age0to5": 55,
+        "age6to11": 70,
+        "age12to14": 30,
+        "age15to17": 20,
+        "age18to22": 17,
+        "age23to64": 428,
+        "age65plus": 67,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-02-D03",
+      "city": 38,
+      "admitted": 731,
+      "age": {
+        "age0to5": 57,
+        "age6to11": 65,
+        "age12to14": 29,
+        "age15to17": 18,
+        "age18to22": 26,
+        "age23to64": 451,
+        "age65plus": 85,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-02-D04",
+      "city": 38,
+      "admitted": 573,
+      "age": {
+        "age0to5": 48,
+        "age6to11": 54,
+        "age12to14": 15,
+        "age15to17": 10,
+        "age18to22": 26,
+        "age23to64": 337,
+        "age65plus": 83,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-02-D05",
+      "city": 38,
+      "admitted": 488,
+      "age": {
+        "age0to5": 43,
+        "age6to11": 41,
+        "age12to14": 20,
+        "age15to17": 11,
+        "age18to22": 18,
+        "age23to64": 302,
+        "age65plus": 53,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-03-D01",
+      "city": 39,
+      "admitted": 1513,
+      "age": {
+        "age0to5": 136,
+        "age6to11": 134,
+        "age12to14": 50,
+        "age15to17": 29,
+        "age18to22": 65,
+        "age23to64": 922,
+        "age65plus": 177,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-03-D02",
+      "city": 39,
+      "admitted": 625,
+      "age": {
+        "age0to5": 52,
+        "age6to11": 54,
+        "age12to14": 19,
+        "age15to17": 22,
+        "age18to22": 29,
+        "age23to64": 380,
+        "age65plus": 69,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-03-D03",
+      "city": 39,
+      "admitted": 645,
+      "age": {
+        "age0to5": 58,
+        "age6to11": 51,
+        "age12to14": 15,
+        "age15to17": 14,
+        "age18to22": 34,
+        "age23to64": 403,
+        "age65plus": 70,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-03-D04",
+      "city": 39,
+      "admitted": 629,
+      "age": {
+        "age0to5": 54,
+        "age6to11": 57,
+        "age12to14": 15,
+        "age15to17": 9,
+        "age18to22": 28,
+        "age23to64": 391,
+        "age65plus": 75,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-03-D05",
+      "city": 39,
+      "admitted": 428,
+      "age": {
+        "age0to5": 53,
+        "age6to11": 21,
+        "age12to14": 18,
+        "age15to17": 7,
+        "age18to22": 14,
+        "age23to64": 266,
+        "age65plus": 49,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-04-D01",
+      "city": 40,
+      "admitted": 1396,
+      "age": {
+        "age0to5": 124,
+        "age6to11": 115,
+        "age12to14": 53,
+        "age15to17": 34,
+        "age18to22": 51,
+        "age23to64": 871,
+        "age65plus": 148,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-04-D02",
+      "city": 40,
+      "admitted": 719,
+      "age": {
+        "age0to5": 63,
+        "age6to11": 65,
+        "age12to14": 16,
+        "age15to17": 21,
+        "age18to22": 27,
+        "age23to64": 447,
+        "age65plus": 80,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-04-D03",
+      "city": 40,
+      "admitted": 601,
+      "age": {
+        "age0to5": 65,
+        "age6to11": 40,
+        "age12to14": 28,
+        "age15to17": 20,
+        "age18to22": 21,
+        "age23to64": 365,
+        "age65plus": 62,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-04-D04",
+      "city": 40,
+      "admitted": 404,
+      "age": {
+        "age0to5": 37,
+        "age6to11": 35,
+        "age12to14": 11,
+        "age15to17": 11,
+        "age18to22": 11,
+        "age23to64": 250,
+        "age65plus": 49,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-05-D01",
+      "city": 41,
+      "admitted": 350,
+      "age": {
+        "age0to5": 31,
+        "age6to11": 25,
+        "age12to14": 12,
+        "age15to17": 10,
+        "age18to22": 14,
+        "age23to64": 214,
+        "age65plus": 44,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-05-D02",
+      "city": 41,
+      "admitted": 318,
+      "age": {
+        "age0to5": 36,
+        "age6to11": 28,
+        "age12to14": 10,
+        "age15to17": 4,
+        "age18to22": 18,
+        "age23to64": 182,
+        "age65plus": 40,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-05-D03",
+      "city": 41,
+      "admitted": 314,
+      "age": {
+        "age0to5": 26,
+        "age6to11": 28,
+        "age12to14": 12,
+        "age15to17": 10,
+        "age18to22": 9,
+        "age23to64": 196,
+        "age65plus": 33,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-SY-05-D04",
+      "city": 41,
+      "admitted": 218,
+      "age": {
+        "age0to5": 17,
+        "age6to11": 19,
+        "age12to14": 8,
+        "age15to17": 12,
+        "age18to22": 5,
+        "age23to64": 137,
+        "age65plus": 20,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-02-D01",
+      "city": 1,
+      "admitted": 6730,
+      "age": {
+        "age0to5": 600,
+        "age6to11": 580,
+        "age12to14": 209,
+        "age15to17": 155,
+        "age18to22": 271,
+        "age23to64": 4112,
+        "age65plus": 803,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-02-D02",
+      "city": 1,
+      "admitted": 2842,
+      "age": {
+        "age0to5": 267,
+        "age6to11": 217,
+        "age12to14": 90,
+        "age15to17": 72,
+        "age18to22": 116,
+        "age23to64": 1760,
+        "age65plus": 320,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-02-D03",
+      "city": 1,
+      "admitted": 1397,
+      "age": {
+        "age0to5": 131,
+        "age6to11": 114,
+        "age12to14": 55,
+        "age15to17": 44,
+        "age18to22": 48,
+        "age23to64": 857,
+        "age65plus": 148,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-02-D04",
+      "city": 1,
+      "admitted": 1156,
+      "age": {
+        "age0to5": 111,
+        "age6to11": 94,
+        "age12to14": 33,
+        "age15to17": 26,
+        "age18to22": 59,
+        "age23to64": 702,
+        "age65plus": 131,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-02-D05",
+      "city": 1,
+      "admitted": 1075,
+      "age": {
+        "age0to5": 94,
+        "age6to11": 79,
+        "age12to14": 35,
+        "age15to17": 35,
+        "age18to22": 35,
+        "age23to64": 657,
+        "age65plus": 140,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-03-D01",
+      "city": 2,
+      "admitted": 7282,
+      "age": {
+        "age0to5": 634,
+        "age6to11": 588,
+        "age12to14": 227,
+        "age15to17": 209,
+        "age18to22": 272,
+        "age23to64": 4519,
+        "age65plus": 833,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-03-D02",
+      "city": 2,
+      "admitted": 1121,
+      "age": {
+        "age0to5": 89,
+        "age6to11": 95,
+        "age12to14": 46,
+        "age15to17": 28,
+        "age18to22": 44,
+        "age23to64": 688,
+        "age65plus": 131,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-03-D03",
+      "city": 2,
+      "admitted": 1129,
+      "age": {
+        "age0to5": 104,
+        "age6to11": 109,
+        "age12to14": 29,
+        "age15to17": 27,
+        "age18to22": 40,
+        "age23to64": 690,
+        "age65plus": 130,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-03-D04",
+      "city": 2,
+      "admitted": 1211,
+      "age": {
+        "age0to5": 124,
+        "age6to11": 106,
+        "age12to14": 36,
+        "age15to17": 36,
+        "age18to22": 43,
+        "age23to64": 717,
+        "age65plus": 149,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-03-D05",
+      "city": 2,
+      "admitted": 777,
+      "age": {
+        "age0to5": 69,
+        "age6to11": 78,
+        "age12to14": 20,
+        "age15to17": 18,
+        "age18to22": 26,
+        "age23to64": 462,
+        "age65plus": 104,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-04-D01",
+      "city": 3,
+      "admitted": 2569,
+      "age": {
+        "age0to5": 240,
+        "age6to11": 219,
+        "age12to14": 74,
+        "age15to17": 65,
+        "age18to22": 108,
+        "age23to64": 1599,
+        "age65plus": 264,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-04-D02",
+      "city": 3,
+      "admitted": 1084,
+      "age": {
+        "age0to5": 109,
+        "age6to11": 80,
+        "age12to14": 34,
+        "age15to17": 27,
+        "age18to22": 42,
+        "age23to64": 673,
+        "age65plus": 119,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-04-D03",
+      "city": 3,
+      "admitted": 899,
+      "age": {
+        "age0to5": 76,
+        "age6to11": 70,
+        "age12to14": 29,
+        "age15to17": 18,
+        "age18to22": 41,
+        "age23to64": 562,
+        "age65plus": 103,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-04-D04",
+      "city": 3,
+      "admitted": 968,
+      "age": {
+        "age0to5": 86,
+        "age6to11": 81,
+        "age12to14": 25,
+        "age15to17": 32,
+        "age18to22": 38,
+        "age23to64": 597,
+        "age65plus": 109,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-05-D01",
+      "city": 4,
+      "admitted": 2647,
+      "age": {
+        "age0to5": 240,
+        "age6to11": 219,
+        "age12to14": 85,
+        "age15to17": 63,
+        "age18to22": 94,
+        "age23to64": 1638,
+        "age65plus": 308,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-05-D02",
+      "city": 4,
+      "admitted": 1032,
+      "age": {
+        "age0to5": 104,
+        "age6to11": 98,
+        "age12to14": 29,
+        "age15to17": 27,
+        "age18to22": 33,
+        "age23to64": 622,
+        "age65plus": 119,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-05-D03",
+      "city": 4,
+      "admitted": 675,
+      "age": {
+        "age0to5": 59,
+        "age6to11": 60,
+        "age12to14": 14,
+        "age15to17": 21,
+        "age18to22": 29,
+        "age23to64": 408,
+        "age65plus": 84,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-05-D04",
+      "city": 4,
+      "admitted": 686,
+      "age": {
+        "age0to5": 64,
+        "age6to11": 54,
+        "age12to14": 20,
+        "age15to17": 19,
+        "age18to22": 31,
+        "age23to64": 404,
+        "age65plus": 94,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-06-D01",
+      "city": 5,
+      "admitted": 677,
+      "age": {
+        "age0to5": 76,
+        "age6to11": 62,
+        "age12to14": 14,
+        "age15to17": 11,
+        "age18to22": 24,
+        "age23to64": 433,
+        "age65plus": 57,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-06-D02",
+      "city": 5,
+      "admitted": 669,
+      "age": {
+        "age0to5": 66,
+        "age6to11": 61,
+        "age12to14": 30,
+        "age15to17": 10,
+        "age18to22": 22,
+        "age23to64": 415,
+        "age65plus": 65,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-06-D03",
+      "city": 5,
+      "admitted": 574,
+      "age": {
+        "age0to5": 51,
+        "age6to11": 39,
+        "age12to14": 11,
+        "age15to17": 13,
+        "age18to22": 33,
+        "age23to64": 358,
+        "age65plus": 69,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-XLC-D05",
+      "city": 0,
+      "admitted": 3264,
+      "age": {
+        "age0to5": 319,
+        "age6to11": 267,
+        "age12to14": 97,
+        "age15to17": 98,
+        "age18to22": 139,
+        "age23to64": 2021,
+        "age65plus": 323,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-XLC-D06",
+      "city": 0,
+      "admitted": 2894,
+      "age": {
+        "age0to5": 259,
+        "age6to11": 229,
+        "age12to14": 89,
+        "age15to17": 74,
+        "age18to22": 141,
+        "age23to64": 1803,
+        "age65plus": 299,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-XLC-DH",
+      "city": 0,
+      "admitted": 1932,
+      "age": {
+        "age0to5": 179,
+        "age6to11": 167,
+        "age12to14": 50,
+        "age15to17": 37,
+        "age18to22": 94,
+        "age23to64": 1195,
+        "age65plus": 210,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-XLC-NW",
+      "city": 0,
+      "admitted": 4013,
+      "age": {
+        "age0to5": 363,
+        "age6to11": 319,
+        "age12to14": 127,
+        "age15to17": 119,
+        "age18to22": 149,
+        "age23to64": 2503,
+        "age65plus": 433,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-XLC-SQ",
+      "city": 0,
+      "admitted": 3672,
+      "age": {
+        "age0to5": 333,
+        "age6to11": 293,
+        "age12to14": 114,
+        "age15to17": 99,
+        "age18to22": 134,
+        "age23to64": 2311,
+        "age65plus": 388,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL-XLC-YX",
+      "city": 0,
+      "admitted": 56225,
+      "age": {
+        "age0to5": 5019,
+        "age6to11": 4719,
+        "age12to14": 1689,
+        "age15to17": 1471,
+        "age18to22": 2244,
+        "age23to64": 34791,
+        "age65plus": 6292,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-01-D01",
+      "city": 58,
+      "admitted": 12228,
+      "age": {
+        "age0to5": 1121,
+        "age6to11": 1025,
+        "age12to14": 373,
+        "age15to17": 287,
+        "age18to22": 480,
+        "age23to64": 7509,
+        "age65plus": 1433,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-01-D02",
+      "city": 58,
+      "admitted": 2354,
+      "age": {
+        "age0to5": 213,
+        "age6to11": 192,
+        "age12to14": 75,
+        "age15to17": 53,
+        "age18to22": 98,
+        "age23to64": 1447,
+        "age65plus": 276,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-01-D03",
+      "city": 58,
+      "admitted": 1195,
+      "age": {
+        "age0to5": 116,
+        "age6to11": 113,
+        "age12to14": 32,
+        "age15to17": 36,
+        "age18to22": 46,
+        "age23to64": 719,
+        "age65plus": 133,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-01-D04",
+      "city": 58,
+      "admitted": 830,
+      "age": {
+        "age0to5": 74,
+        "age6to11": 77,
+        "age12to14": 26,
+        "age15to17": 16,
+        "age18to22": 35,
+        "age23to64": 500,
+        "age65plus": 102,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-01-D05",
+      "city": 58,
+      "admitted": 635,
+      "age": {
+        "age0to5": 66,
+        "age6to11": 65,
+        "age12to14": 16,
+        "age15to17": 15,
+        "age18to22": 21,
+        "age23to64": 381,
+        "age65plus": 71,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-01-D06",
+      "city": 58,
+      "admitted": 758,
+      "age": {
+        "age0to5": 61,
+        "age6to11": 63,
+        "age12to14": 27,
+        "age15to17": 13,
+        "age18to22": 33,
+        "age23to64": 485,
+        "age65plus": 76,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-02-D01",
+      "city": 59,
+      "admitted": 4061,
+      "age": {
+        "age0to5": 354,
+        "age6to11": 335,
+        "age12to14": 119,
+        "age15to17": 100,
+        "age18to22": 174,
+        "age23to64": 2492,
+        "age65plus": 487,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-02-D02",
+      "city": 59,
+      "admitted": 868,
+      "age": {
+        "age0to5": 81,
+        "age6to11": 56,
+        "age12to14": 25,
+        "age15to17": 18,
+        "age18to22": 41,
+        "age23to64": 572,
+        "age65plus": 75,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-02-D03",
+      "city": 59,
+      "admitted": 635,
+      "age": {
+        "age0to5": 49,
+        "age6to11": 58,
+        "age12to14": 24,
+        "age15to17": 15,
+        "age18to22": 19,
+        "age23to64": 400,
+        "age65plus": 70,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-02-D04",
+      "city": 59,
+      "admitted": 721,
+      "age": {
+        "age0to5": 58,
+        "age6to11": 55,
+        "age12to14": 22,
+        "age15to17": 23,
+        "age18to22": 32,
+        "age23to64": 454,
+        "age65plus": 77,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-02-D05",
+      "city": 59,
+      "admitted": 435,
+      "age": {
+        "age0to5": 38,
+        "age6to11": 31,
+        "age12to14": 17,
+        "age15to17": 8,
+        "age18to22": 17,
+        "age23to64": 273,
+        "age65plus": 51,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-03-D01",
+      "city": 60,
+      "admitted": 1688,
+      "age": {
+        "age0to5": 155,
+        "age6to11": 159,
+        "age12to14": 62,
+        "age15to17": 32,
+        "age18to22": 71,
+        "age23to64": 1039,
+        "age65plus": 170,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-03-D02",
+      "city": 60,
+      "admitted": 590,
+      "age": {
+        "age0to5": 51,
+        "age6to11": 48,
+        "age12to14": 19,
+        "age15to17": 17,
+        "age18to22": 22,
+        "age23to64": 373,
+        "age65plus": 60,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-03-D03",
+      "city": 60,
+      "admitted": 912,
+      "age": {
+        "age0to5": 86,
+        "age6to11": 78,
+        "age12to14": 27,
+        "age15to17": 20,
+        "age18to22": 35,
+        "age23to64": 551,
+        "age65plus": 115,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-03-D04",
+      "city": 60,
+      "admitted": 459,
+      "age": {
+        "age0to5": 44,
+        "age6to11": 39,
+        "age12to14": 15,
+        "age15to17": 7,
+        "age18to22": 23,
+        "age23to64": 290,
+        "age65plus": 41,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-03-D05",
+      "city": 60,
+      "admitted": 431,
+      "age": {
+        "age0to5": 32,
+        "age6to11": 35,
+        "age12to14": 13,
+        "age15to17": 12,
+        "age18to22": 25,
+        "age23to64": 271,
+        "age65plus": 43,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-04-D01",
+      "city": 61,
+      "admitted": 1698,
+      "age": {
+        "age0to5": 146,
+        "age6to11": 149,
+        "age12to14": 56,
+        "age15to17": 34,
+        "age18to22": 72,
+        "age23to64": 1062,
+        "age65plus": 179,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-04-D02",
+      "city": 61,
+      "admitted": 608,
+      "age": {
+        "age0to5": 48,
+        "age6to11": 54,
+        "age12to14": 19,
+        "age15to17": 17,
+        "age18to22": 23,
+        "age23to64": 383,
+        "age65plus": 64,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-04-D03",
+      "city": 61,
+      "admitted": 603,
+      "age": {
+        "age0to5": 58,
+        "age6to11": 39,
+        "age12to14": 25,
+        "age15to17": 15,
+        "age18to22": 14,
+        "age23to64": 400,
+        "age65plus": 52,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-04-D04",
+      "city": 61,
+      "admitted": 451,
+      "age": {
+        "age0to5": 50,
+        "age6to11": 35,
+        "age12to14": 10,
+        "age15to17": 15,
+        "age18to22": 16,
+        "age23to64": 275,
+        "age65plus": 50,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-05-D01",
+      "city": 62,
+      "admitted": 581,
+      "age": {
+        "age0to5": 58,
+        "age6to11": 45,
+        "age12to14": 18,
+        "age15to17": 17,
+        "age18to22": 10,
+        "age23to64": 359,
+        "age65plus": 74,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-05-D02",
+      "city": 62,
+      "admitted": 398,
+      "age": {
+        "age0to5": 34,
+        "age6to11": 34,
+        "age12to14": 6,
+        "age15to17": 7,
+        "age18to22": 15,
+        "age23to64": 264,
+        "age65plus": 38,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-05-D03",
+      "city": 62,
+      "admitted": 366,
+      "age": {
+        "age0to5": 42,
+        "age6to11": 31,
+        "age12to14": 8,
+        "age15to17": 7,
+        "age18to22": 15,
+        "age23to64": 226,
+        "age65plus": 37,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-XL2-05-D04",
+      "city": 62,
+      "admitted": 335,
+      "age": {
+        "age0to5": 23,
+        "age6to11": 29,
+        "age12to14": 17,
+        "age15to17": 3,
+        "age18to22": 8,
+        "age23to64": 217,
+        "age65plus": 38,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-01-D01",
+      "city": 47,
+      "admitted": 14926,
+      "age": {
+        "age0to5": 1373,
+        "age6to11": 1235,
+        "age12to14": 452,
+        "age15to17": 393,
+        "age18to22": 599,
+        "age23to64": 9174,
+        "age65plus": 1700,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-01-D02",
+      "city": 47,
+      "admitted": 1167,
+      "age": {
+        "age0to5": 108,
+        "age6to11": 98,
+        "age12to14": 33,
+        "age15to17": 36,
+        "age18to22": 53,
+        "age23to64": 687,
+        "age65plus": 152,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-01-D03",
+      "city": 47,
+      "admitted": 1895,
+      "age": {
+        "age0to5": 174,
+        "age6to11": 150,
+        "age12to14": 60,
+        "age15to17": 49,
+        "age18to22": 80,
+        "age23to64": 1192,
+        "age65plus": 190,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-01-D04",
+      "city": 47,
+      "admitted": 777,
+      "age": {
+        "age0to5": 72,
+        "age6to11": 75,
+        "age12to14": 18,
+        "age15to17": 22,
+        "age18to22": 41,
+        "age23to64": 461,
+        "age65plus": 88,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-01-D05",
+      "city": 47,
+      "admitted": 617,
+      "age": {
+        "age0to5": 56,
+        "age6to11": 58,
+        "age12to14": 23,
+        "age15to17": 11,
+        "age18to22": 22,
+        "age23to64": 396,
+        "age65plus": 51,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-01-D06",
+      "city": 47,
+      "admitted": 1018,
+      "age": {
+        "age0to5": 86,
+        "age6to11": 72,
+        "age12to14": 35,
+        "age15to17": 36,
+        "age18to22": 35,
+        "age23to64": 651,
+        "age65plus": 103,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-02-D01",
+      "city": 48,
+      "admitted": 4424,
+      "age": {
+        "age0to5": 429,
+        "age6to11": 362,
+        "age12to14": 135,
+        "age15to17": 111,
+        "age18to22": 158,
+        "age23to64": 2738,
+        "age65plus": 491,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-02-D02",
+      "city": 48,
+      "admitted": 823,
+      "age": {
+        "age0to5": 84,
+        "age6to11": 54,
+        "age12to14": 31,
+        "age15to17": 24,
+        "age18to22": 37,
+        "age23to64": 488,
+        "age65plus": 105,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-02-D03",
+      "city": 48,
+      "admitted": 890,
+      "age": {
+        "age0to5": 85,
+        "age6to11": 61,
+        "age12to14": 30,
+        "age15to17": 26,
+        "age18to22": 39,
+        "age23to64": 539,
+        "age65plus": 110,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-02-D04",
+      "city": 48,
+      "admitted": 984,
+      "age": {
+        "age0to5": 96,
+        "age6to11": 74,
+        "age12to14": 34,
+        "age15to17": 24,
+        "age18to22": 51,
+        "age23to64": 578,
+        "age65plus": 127,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-02-D05",
+      "city": 48,
+      "admitted": 559,
+      "age": {
+        "age0to5": 60,
+        "age6to11": 43,
+        "age12to14": 15,
+        "age15to17": 15,
+        "age18to22": 21,
+        "age23to64": 352,
+        "age65plus": 53,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-03-D01",
+      "city": 49,
+      "admitted": 1768,
+      "age": {
+        "age0to5": 152,
+        "age6to11": 140,
+        "age12to14": 69,
+        "age15to17": 38,
+        "age18to22": 67,
+        "age23to64": 1079,
+        "age65plus": 223,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-03-D02",
+      "city": 49,
+      "admitted": 891,
+      "age": {
+        "age0to5": 73,
+        "age6to11": 73,
+        "age12to14": 33,
+        "age15to17": 18,
+        "age18to22": 38,
+        "age23to64": 574,
+        "age65plus": 82,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-03-D03",
+      "city": 49,
+      "admitted": 636,
+      "age": {
+        "age0to5": 54,
+        "age6to11": 47,
+        "age12to14": 21,
+        "age15to17": 16,
+        "age18to22": 31,
+        "age23to64": 404,
+        "age65plus": 63,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-03-D04",
+      "city": 49,
+      "admitted": 415,
+      "age": {
+        "age0to5": 37,
+        "age6to11": 37,
+        "age12to14": 13,
+        "age15to17": 9,
+        "age18to22": 18,
+        "age23to64": 265,
+        "age65plus": 36,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-03-D05",
+      "city": 49,
+      "admitted": 610,
+      "age": {
+        "age0to5": 69,
+        "age6to11": 42,
+        "age12to14": 21,
+        "age15to17": 7,
+        "age18to22": 29,
+        "age23to64": 379,
+        "age65plus": 63,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-04-D01",
+      "city": 50,
+      "admitted": 1975,
+      "age": {
+        "age0to5": 197,
+        "age6to11": 154,
+        "age12to14": 48,
+        "age15to17": 51,
+        "age18to22": 80,
+        "age23to64": 1227,
+        "age65plus": 218,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-04-D02",
+      "city": 50,
+      "admitted": 592,
+      "age": {
+        "age0to5": 52,
+        "age6to11": 53,
+        "age12to14": 20,
+        "age15to17": 26,
+        "age18to22": 25,
+        "age23to64": 360,
+        "age65plus": 56,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-04-D03",
+      "city": 50,
+      "admitted": 554,
+      "age": {
+        "age0to5": 53,
+        "age6to11": 52,
+        "age12to14": 6,
+        "age15to17": 16,
+        "age18to22": 32,
+        "age23to64": 338,
+        "age65plus": 57,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-04-D04",
+      "city": 50,
+      "admitted": 479,
+      "age": {
+        "age0to5": 55,
+        "age6to11": 33,
+        "age12to14": 11,
+        "age15to17": 12,
+        "age18to22": 18,
+        "age23to64": 308,
+        "age65plus": 42,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-05-D01",
+      "city": 51,
+      "admitted": 500,
+      "age": {
+        "age0to5": 50,
+        "age6to11": 40,
+        "age12to14": 16,
+        "age15to17": 9,
+        "age18to22": 17,
+        "age23to64": 317,
+        "age65plus": 51,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-05-D02",
+      "city": 51,
+      "admitted": 303,
+      "age": {
+        "age0to5": 25,
+        "age6to11": 28,
+        "age12to14": 7,
+        "age15to17": 6,
+        "age18to22": 13,
+        "age23to64": 195,
+        "age65plus": 29,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-05-D03",
+      "city": 51,
+      "admitted": 354,
+      "age": {
+        "age0to5": 31,
+        "age6to11": 24,
+        "age12to14": 13,
+        "age15to17": 10,
+        "age18to22": 17,
+        "age23to64": 216,
+        "age65plus": 43,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YJ-05-D04",
+      "city": 51,
+      "admitted": 283,
+      "age": {
+        "age0to5": 33,
+        "age6to11": 29,
+        "age12to14": 7,
+        "age15to17": 6,
+        "age18to22": 13,
+        "age23to64": 169,
+        "age65plus": 26,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-01-D01",
+      "city": 17,
+      "admitted": 11668,
+      "age": {
+        "age0to5": 1091,
+        "age6to11": 968,
+        "age12to14": 366,
+        "age15to17": 299,
+        "age18to22": 452,
+        "age23to64": 7133,
+        "age65plus": 1359,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-01-D02",
+      "city": 17,
+      "admitted": 1448,
+      "age": {
+        "age0to5": 133,
+        "age6to11": 137,
+        "age12to14": 39,
+        "age15to17": 42,
+        "age18to22": 48,
+        "age23to64": 891,
+        "age65plus": 158,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-01-D03",
+      "city": 17,
+      "admitted": 1129,
+      "age": {
+        "age0to5": 112,
+        "age6to11": 98,
+        "age12to14": 40,
+        "age15to17": 30,
+        "age18to22": 40,
+        "age23to64": 678,
+        "age65plus": 131,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-01-D04",
+      "city": 17,
+      "admitted": 1258,
+      "age": {
+        "age0to5": 117,
+        "age6to11": 91,
+        "age12to14": 37,
+        "age15to17": 38,
+        "age18to22": 56,
+        "age23to64": 776,
+        "age65plus": 143,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-01-D05",
+      "city": 17,
+      "admitted": 832,
+      "age": {
+        "age0to5": 70,
+        "age6to11": 81,
+        "age12to14": 26,
+        "age15to17": 16,
+        "age18to22": 29,
+        "age23to64": 537,
+        "age65plus": 73,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-01-D06",
+      "city": 17,
+      "admitted": 1665,
+      "age": {
+        "age0to5": 155,
+        "age6to11": 122,
+        "age12to14": 48,
+        "age15to17": 41,
+        "age18to22": 72,
+        "age23to64": 1035,
+        "age65plus": 192,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-02-D01",
+      "city": 18,
+      "admitted": 4406,
+      "age": {
+        "age0to5": 416,
+        "age6to11": 354,
+        "age12to14": 137,
+        "age15to17": 121,
+        "age18to22": 177,
+        "age23to64": 2705,
+        "age65plus": 496,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-02-D02",
+      "city": 18,
+      "admitted": 884,
+      "age": {
+        "age0to5": 75,
+        "age6to11": 82,
+        "age12to14": 30,
+        "age15to17": 20,
+        "age18to22": 35,
+        "age23to64": 547,
+        "age65plus": 95,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-02-D03",
+      "city": 18,
+      "admitted": 617,
+      "age": {
+        "age0to5": 53,
+        "age6to11": 51,
+        "age12to14": 15,
+        "age15to17": 14,
+        "age18to22": 26,
+        "age23to64": 382,
+        "age65plus": 76,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-02-D04",
+      "city": 18,
+      "admitted": 507,
+      "age": {
+        "age0to5": 36,
+        "age6to11": 49,
+        "age12to14": 14,
+        "age15to17": 13,
+        "age18to22": 25,
+        "age23to64": 308,
+        "age65plus": 62,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-02-D05",
+      "city": 18,
+      "admitted": 546,
+      "age": {
+        "age0to5": 43,
+        "age6to11": 51,
+        "age12to14": 15,
+        "age15to17": 13,
+        "age18to22": 21,
+        "age23to64": 351,
+        "age65plus": 52,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-03-D01",
+      "city": 19,
+      "admitted": 2225,
+      "age": {
+        "age0to5": 212,
+        "age6to11": 190,
+        "age12to14": 71,
+        "age15to17": 57,
+        "age18to22": 92,
+        "age23to64": 1346,
+        "age65plus": 257,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-03-D02",
+      "city": 19,
+      "admitted": 568,
+      "age": {
+        "age0to5": 52,
+        "age6to11": 56,
+        "age12to14": 15,
+        "age15to17": 8,
+        "age18to22": 22,
+        "age23to64": 351,
+        "age65plus": 64,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-03-D03",
+      "city": 19,
+      "admitted": 506,
+      "age": {
+        "age0to5": 45,
+        "age6to11": 39,
+        "age12to14": 17,
+        "age15to17": 15,
+        "age18to22": 16,
+        "age23to64": 329,
+        "age65plus": 45,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-03-D04",
+      "city": 19,
+      "admitted": 386,
+      "age": {
+        "age0to5": 19,
+        "age6to11": 39,
+        "age12to14": 6,
+        "age15to17": 11,
+        "age18to22": 20,
+        "age23to64": 254,
+        "age65plus": 37,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-03-D05",
+      "city": 19,
+      "admitted": 395,
+      "age": {
+        "age0to5": 42,
+        "age6to11": 40,
+        "age12to14": 6,
+        "age15to17": 12,
+        "age18to22": 17,
+        "age23to64": 233,
+        "age65plus": 45,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-04-D01",
+      "city": 20,
+      "admitted": 1527,
+      "age": {
+        "age0to5": 130,
+        "age6to11": 141,
+        "age12to14": 51,
+        "age15to17": 42,
+        "age18to22": 50,
+        "age23to64": 940,
+        "age65plus": 173,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-04-D02",
+      "city": 20,
+      "admitted": 683,
+      "age": {
+        "age0to5": 62,
+        "age6to11": 65,
+        "age12to14": 23,
+        "age15to17": 16,
+        "age18to22": 29,
+        "age23to64": 410,
+        "age65plus": 78,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-04-D03",
+      "city": 20,
+      "admitted": 590,
+      "age": {
+        "age0to5": 50,
+        "age6to11": 45,
+        "age12to14": 13,
+        "age15to17": 18,
+        "age18to22": 22,
+        "age23to64": 358,
+        "age65plus": 84,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-04-D04",
+      "city": 20,
+      "admitted": 560,
+      "age": {
+        "age0to5": 48,
+        "age6to11": 44,
+        "age12to14": 15,
+        "age15to17": 20,
+        "age18to22": 23,
+        "age23to64": 349,
+        "age65plus": 61,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-05-D01",
+      "city": 21,
+      "admitted": 388,
+      "age": {
+        "age0to5": 31,
+        "age6to11": 25,
+        "age12to14": 11,
+        "age15to17": 11,
+        "age18to22": 18,
+        "age23to64": 248,
+        "age65plus": 44,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-05-D02",
+      "city": 21,
+      "admitted": 323,
+      "age": {
+        "age0to5": 27,
+        "age6to11": 30,
+        "age12to14": 13,
+        "age15to17": 10,
+        "age18to22": 8,
+        "age23to64": 200,
+        "age65plus": 35,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-05-D03",
+      "city": 21,
+      "admitted": 254,
+      "age": {
+        "age0to5": 22,
+        "age6to11": 18,
+        "age12to14": 8,
+        "age15to17": 5,
+        "age18to22": 9,
+        "age23to64": 157,
+        "age65plus": 35,
+        "unknown": 0
+      }
+    },
+    {
+      "district": "YD-YL-05-D04",
+      "city": 21,
+      "admitted": 235,
+      "age": {
+        "age0to5": 18,
+        "age6to11": 23,
+        "age12to14": 9,
+        "age15to17": 4,
+        "age18to22": 9,
+        "age23to64": 145,
+        "age65plus": 27,
+        "unknown": 0
+      }
+    }
+  ],
+  "elapsedMs": 25724,
+  "formalHeadRecheckAfter": {
+    "worldVersion": 3591,
+    "processedWorldMs": 1804657137952,
+    "generatedAdmitted": 600000,
+    "materialized": 0,
+    "events": 0,
+    "active": 1
+  }
+}

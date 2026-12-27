@@ -145,6 +145,14 @@ function shell(ctx,x,y,a,pitch=.54,section=null){
  return {P,depth,face,stroke,ring,band,box,shade,wheel,side:ca>=0?1:-1,end:sa>=0?1:-1,
   visibleSide:Math.abs(ca),visibleEnd:Math.abs(sa)}
 }
+// The same physical lens bounds are used by the body paint and the light
+// emission. Keeping this in body coordinates prevents a second, displaced
+// lamp pair from appearing when the road camera foreshortens a vehicle.
+function carLampLens(w,h){
+ const from=9,to=w-6,bottom=h-6,top=h-3;
+ return {from,to,bottom,top,v:(from+to)/2,z:(bottom+top)/2}
+}
+function endLampStrip(glass){return {from:glass-6,to:glass-1,v:glass-3.5,z:15}}
 function lights(ctx,p,x,w,h,front,brake,movement){
  const {face,stroke}=p;
  const rect=(l,r,b,t,k,e=ink)=>face([[x,l,b],[x,r,b],[x,r,t],[x,l,t]],k,e,.65);
@@ -155,16 +163,17 @@ function lights(ctx,p,x,w,h,front,brake,movement){
  for(const d of [-1,1]){
   const powered=movement.beam==='low'||movement.beam==='high';
   rect(d*8,d*(w-3),h-8,h-2,front?(movement.beam==='off'?'#ccc7ac':'#ffefab'):brake?'#ff432b':powered?'#ff4e39':'#b94033');
-  rect(d*9,d*(w-6),h-6,h-3,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':powered?'#ff987c':'#fd8451',null);
+  const lens=carLampLens(w,h);
+  rect(d*lens.from,d*lens.to,lens.bottom,lens.top,front?(powered||movement.beam===undefined?'#ffffeb':'#e5e0ca'):brake?'#ffbb5b':powered?'#ff987c':'#fd8451',null);
   if(!front&&movement.reversing){
-   const [u,v]=p.P(x,d*Math.min(6,w-4),h-5);
+   const [u,v]=p.P(x,d*(4+Math.min(7,w-3))/2,h-5);
    const glow=ctx.createRadialGradient(u,v,0,u,v,8);
    glow.addColorStop(0,'#ffffffe0');glow.addColorStop(1,'#eff8ff00');
    ctx.fillStyle=glow;ctx.fillRect(u-8,v-8,16,16);
    rect(d*4,d*Math.min(7,w-3),h-7,h-3,'#fff',null);
   }
   if((brake||powered)&&!front){
-   const [u,v]=p.P(x,d*(w-7),h-5);
+   const [u,v]=p.P(x,d*lens.v,lens.z);
    const reach=brake?10:7,glow=ctx.createRadialGradient(u,v,0,u,v,reach);
    glow.addColorStop(0,brake?'#ff661cb0':'#ff573c90');glow.addColorStop(1,'#fe503000');
    ctx.fillStyle=glow;ctx.fillRect(u-reach,v-reach,reach*2,reach*2)
@@ -359,7 +368,27 @@ export function transitPassengerDoorSides(mode='公交'){
  if(mode==='公交'||mode==='大巴')return [1];
  return [-1,1];
 }
+// Both physicalStopPose and the crosstown timetable place the right
+// boarding threshold 36 units forward of the axle midpoint. Keep door IDs
+// 0 and 7 stable, with two windows ahead of the passenger entrance.
+// The same layout is used in motion, while stopped, and for NPC queries.
+function streetPanels(mode){
+ const step=(transitSize[mode][0]-21)/8;
+ const front=36-(step-2)/2;
+ const panels=[];
+ for(const [n,i] of [0,1,2,3,4,7,5,6].entries()){
+  const a=n===5?front:n===6?front+step:(n-4)*step;
+  const end=n===4?front:n===5?front+step:(n-3)*step;
+  const b=end-2;
+  panels[i]=Object.freeze({i,a,b,u:(a+b)/2})
+ }
+ return Object.freeze(panels)
+}
+const cityPanels=streetPanels('公交'),coachPanels=streetPanels('大巴');
+const roadPanels=mode=>mode==='公交'?cityPanels:mode==='大巴'?coachPanels:null;
 export function transitDoorSlots(mode='公交'){
+ const panels=roadPanels(mode);
+ if(panels)return [panels[0],panels[7]];
  if(mode==='航空'||mode==='渡轮'||mode==='高铁')return [];
  const rail=['地铁','城际','有轨电车','普通铁路'].includes(mode),tram=mode==='有轨电车',highway=mode==='大巴';
  const roadCoach=mode==='公交'||mode==='大巴';
@@ -425,9 +454,22 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
    face(top,roof);
    const crown=ring(-l+5,l-7,w-4,h+3,4);
    band(top,crown,hi);face(crown,rail?'#e4ddd0':roof);
+   const style=mode==='公交'?detail.fleetStyle:0;
+   if(style===1){
+    box(-83,49,19,h+3,3,dark,'#cce8df',5);
+    for(let u=-76;u<44;u+=12)stroke([[u,-15,h+6],[u,15,h+6]],'#739e99',2);
+    panel(-l+4,l-5,side*w,20,27,'#e1fff7',null);
+   }else if(style===2){
+    for(const u of [-82,26]){
+     box(u,u+56,17,h+3,3,dark,'#394e5c',4);
+     for(let j=5;j<55;j+=8)stroke([[u+j,-13,h+6],[u+j,13,h+6]],'#8eabba',2);
+    }
+    panel(-l+4,l-5,side*w,20,29,'#143450',null);
+   }else{
    for(const a of (l>140?[-l+26,-44,22,l-59]:[-47,5]))box(a,a+28,9,h+3,3,'#819790','#e3e5cb');
    for(let u=-44;u<=-24;u+=4)stroke([[u,-7,h+6],[u,7,h+6]],'#88998d',1.7);
-   panel(-l+4,l-5,side*w,13,19,rail?color:'#ffdb8d',null);
+   }
+   panel(-l+4,l-5,side*w,13,19,rail?color:style===1?'#16a392':style===2?'#ff914d':'#ffdb8d',null);
    const wheelSpin=detail.stopped?detail.spin??0:Number.isFinite(detail.spin)?detail.spin:0;
    for(const a of rail?[16-l,32-l,l-32,l-16]:[27-l,l-31])p.wheel(a,side*(w-1),rail?7:9,0,wheelSpin,true);
    if(p.visibleEnd>.08){
@@ -436,7 +478,8 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
     stroke([[u-3*end,2-glass,h-7],[u-3*end,glass-2,h-7]],'#b4dbca',3);
     for(const s of [-1,1]){
     const k=end>0?(detail.lowBeam?'#fffff2':'#fff8cc'):(detail.brake?'#ff7652':detail.lowBeam?'#ff563f':'#f95a39');
-    stroke([[u,s*(glass-6),15],[u,s*(glass-1),15]],k,detail.lowBeam||detail.brake?5:4)
+    const lens=endLampStrip(glass);
+    stroke([[u,s*lens.from,lens.z],[u,s*lens.to,lens.z]],k,detail.lowBeam||detail.brake?5:4)
    }
    }
   };
@@ -449,10 +492,11 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
  const doorSides=transitPassengerDoorSides(mode);
  const count=boat?6:tram?5:rail?14:8;
  const slot=boat?17:(length-21)/count;
+ const panels=roadPanels(mode);
  const paintFace=faceSide=>{
   const openingAll=roadCoach&&streetDoor?.side===faceSide&&faceSide===1;
   for(let i=0;i<count;i++){
-   const a=(i-count/2)*slot,v=faceSide*(boat?18:w-.4),b=a+slot-2;
+   const a=panels?.[i].a??(i-count/2)*slot,v=faceSide*(boat?18:w-.4),b=panels?.[i].b??a+slot-2;
    const doorSlot=!boat&&(tram?i===2:rail?i%4===0:roadCoach?(i===0||i===count-1):false);
    const door=doorSlot&&doorSides.includes(faceSide);
    if(door){
@@ -497,17 +541,32 @@ export function transitVehicle(ctx,x,y,angle,mode,color,time=0,detail={}){
 }
 
 // Warm twin cones share local ground coordinates with the lamps.
-export function beams(c,x,y,angle,style='sedan',mode='low',pitch=1){
- const [length,width]=Array.isArray(style)?style:models[style]||models.sedan;
+export function beams(c,x,y,angle,style='sedan',mode='low',pitch){
+ const coach=Array.isArray(style),[length,width,h]=coach?style:models[style]||models.sedan;
  const beam=beamFootprint(mode,length,width);
  if(!beam)return;
- const {start,end,spread,near,far,opacity}=beam;
- c.save();c.translate(x,y);c.scale(1,pitch);c.rotate(angle);c.globalCompositeOperation='screen';
+ const {start,end,spread,far,opacity}=beam;
+ const orbit=Number.isFinite(c.orbit)?c.orbit:0;
+ const bodyPitch=orbit?groundPitch:(pitch??(coach ? .43 : .54));
+ const roadPitch=orbit&&!c.flatOrbit?groundPitch:(pitch??1);
+ const {ca,sa}=vehiclePose(angle,orbit),rise=heightFactor(bodyPitch);
+ const lens=coach?endLampStrip(width-6):carLampLens(width,h);
+ // A raised lens is projected by exactly the same axes as shell(). Map
+ // its screen position back into the ground cone's coordinate system.
+ // The near edge follows the painted lens; the far edge stays on the road,
+ // with unchanged direction, spread and low/high beam reach.
+ const source=v=>{
+  const px=length*ca-v*sa,py=((length*sa+v*ca)*bodyPitch-lens.z*rise)/roadPitch;
+  return [px*ca+py*sa,-px*sa+py*ca]
+ };
+ c.save();c.translate(x,y);
+ if(orbit)stand(c);
+ c.scale(1,roadPitch);c.rotate(angle+orbit);c.globalCompositeOperation='screen';
  const glow=c.createLinearGradient(start,0,end,0);
  glow.addColorStop(0,opacity);glow.addColorStop(.4,'#ffe8a073');glow.addColorStop(1,'#fce59800');
  c.fillStyle=glow;
  for(const d of [-1,1]){
-  c.beginPath();c.moveTo(start,d*near-3);c.lineTo(end,d*far-spread);c.lineTo(end,d*far+spread);c.lineTo(start,d*near+3);c.fill()
+  c.beginPath();c.moveTo(...source(d*lens.v-1.5));c.lineTo(end,d*far-spread);c.lineTo(end,d*far+spread);c.lineTo(...source(d*lens.v+1.5));c.fill()
  }
  c.restore()
 }

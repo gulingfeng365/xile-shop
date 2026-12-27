@@ -1,6 +1,6 @@
 import {sceneInjury,sceneVitals} from './player-scene-condition.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
-import {applyWorld63WaterHazard,clearWaterRescue} from './world63-water-hazard.mjs';
+import {applyWorld63WaterHazard,clearWaterRescue,waterClockRunning,needsWaterRescue} from './world63-water-hazard.mjs';
 
 const contacts=Object.freeze({light:8,heavy:27,severe:66});
 const bounded=(n,l=0,h=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=l&&n<=h;
@@ -15,7 +15,9 @@ const isTerminal=actor=>actor.incident?.stage==='dead'||actor.lifeStatus==='dece
 // Never stamp a receipt, send a notice or mutate an actor outside that commit.
 export function applyWorld63SceneVitals(actor,proof,clock,policy){
  const reject=reason=>({applied:false,reason,actor});
- if(policy!==world63LifePolicy||clock?.paused!==false||clock.rate!==50||!bounded(clock.worldMs))
+ const waterPath=proof?.kind==='water'||proof?.kind==='care'&&proof.care==='assisted-recovery'&&needsWaterRescue(actor);
+ if(policy!==world63LifePolicy||!(waterPath?waterClockRunning(clock):
+    clock?.paused===false&&clock.rate===50&&bounded(clock.worldMs)))
   return reject('clock-or-policy');
  if(!actor?.cid||typeof actor.cid!=='string'||isTerminal(actor)||actor.health===0) return reject('unavailable-life');
  const generation=actor.generation??1;

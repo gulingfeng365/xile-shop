@@ -20,6 +20,8 @@ export function civicFeederAt(phase,compiled){
  const pose=compiledPhysicalBusAt(Math.max(0,q-hold),route);
  if(!pose)return null;
  pose.cycle=cycle;
+ pose.departureOnly=hold>0&&pose.atStop===route.stations[0].name;
+ if(q<hold)pose.passengerLayover={...route.stations[0],elapsed:q};
  if(q<hold){
   // Unload on arrival, then close for the layover. Neither is a departure.
   pose.stopped=q<stopMs;pose.atStop=null;pose.doorX=undefined;pose.doorY=undefined;

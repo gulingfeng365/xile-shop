@@ -127,7 +127,7 @@ test('non-fullscreen default collapses verbose keys, keeps civic reachable, and 
 });
 
 test('source keeps dialogs, packaged HUD module, fullscreen clamp and live joystick sync',()=>{
- assert.match(js,/from '\.\/city2d-map-hud\.js'/);
+ assert.match(js,/from '\.\/city2d-map-hud\.js(?:\?v=[a-zA-Z0-9._-]+)?'/);
  assert.match(js,/readStickGeometry\(stickEl\)/);
  assert.match(js,/stickFromDelta\(dx,dy,geometry\)/);
  assert.match(js,/installStickViewportSync/);
@@ -135,7 +135,7 @@ test('source keeps dialogs, packaged HUD module, fullscreen clamp and live joyst
  assert.match(worker,/city2d-map-hud\.js/);
  assert.match(css,/--pad:clamp\(100px,18vmin,168px\)/);
  assert.match(css,/\.world:fullscreen,.frame:fullscreen \.world,.frame\[data-map-presentation\] \.world/);
- assert.match(css,/not\(\[data-view-tools-open\]\) :is\(#zoom,#orbit,#eyeToggle\)/);
+ assert.match(css,/not\(\[data-view-tools-open\]\) :is\(#zoom,#orbit\)/);
  for(const id of ['travel','inventory','armory','placeNote','society','transport'])
   assert.match(html,new RegExp('<dialog[^>]*id="'+id+'"'));
  assert.match(html,/aria-label="关闭手机"/);

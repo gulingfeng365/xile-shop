@@ -1,0 +1,20 @@
+{
+  "baseline": "8dfbd1c76bf0f1e232c51b5715c81b8f54e303b914a42c1eb7edba476fe26f56",
+  "candidate": "dbe65d81eab5a15349132f313a432d226d37ccc3505fa71d97e31b6906058c53",
+  "city2dOnlyRuralHooks": true,
+  "openWorldOnlyCache": true,
+  "roamOnlyRuralHook": true,
+  "otherSixCacheOnly": true,
+  "protected": {
+    "/city2d-formal-local-scene-render.js": "d754859447f53992930b96cb53c69117e6f69ecc9212b7de163b656b2e818a4f",
+    "/city2d-formal-local-scene-overlay.js": "8f82292a317b4ff06c6b664df0c4f5a21687b421d59b1e1db440cb5916bb1fec",
+    "/city2d-society.js": "714651ea02cbd746e3766df4817df5d40886a636c1c29cea4d7cce74a9a2ec7d",
+    "/city2d-online.js": "dcedc7dae1c338cc232a9dfea7fec91757dfa7889a34d0e2a28e3e851bdf33f9",
+    "/city2d-rural-existing.js": "eb1f7bae931ad38e25faee6dd34ecbf616aecd489374ad6468013d5d39dfe3c5",
+    "/city2d-rural-existing-manifest.js": "7d456a36a37bd8d7059694dbdda1a1c4bb09f68aa06e98fbe8723aaf81f4b51b",
+    "/city2d-rural-housing-manifest.js": "09132cb40b99aaa82bd543e1910a6121ebda38a31e83f261b12c21224330ab75",
+    "/city2d-npc-street-mobility.js": "48a0a5c0fcba87e0cb2c3418903f501844655520cdeda18c01ad81da712812b6",
+    "/city2d-settlement-population.js": "54c312dfed4aecbee52d487569ee64718dd0aeacf7344043898d840a11053572"
+  },
+  "actualCurrentModules": 23
+}

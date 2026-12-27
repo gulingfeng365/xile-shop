@@ -1,0 +1,22 @@
+{
+  "contract": "world63-formal-simulation-admission-pilot-runtime-r636",
+  "module": "pop-compact-simulation-admission-pilot-runtime.mjs",
+  "sha256": "0f8b2db1d79c08ed9bb7851916aaa9cff3f9e36551a4abc4e090ed2bf379c3bb",
+  "bytes": 175850,
+  "gzipBytes": 58474,
+  "base64Chars": 77968,
+  "parts": 4,
+  "sourceBase": "a15261405c5b921b0084bf1641c22695c53a7e43",
+  "bundler": "esbuild@0.25.12",
+  "bundleArgs": [
+    "--bundle",
+    "--minify",
+    "--format=esm",
+    "--platform=browser",
+    "--target=es2022",
+    "--define:globalThis.process={\"env\":{\"CITY_NATIONAL\":\"1\"}}"
+  ],
+  "referenceC38Sha256": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105",
+  "deployed": false,
+  "defaultOff": true
+}

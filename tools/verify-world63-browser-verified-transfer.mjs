@@ -79,44 +79,107 @@ try{
  assert.ok(initial.success);
  const signed=await edge.fetch(new Request(origin+'/api/world/world63/society',{headers:{'X-Xile-Map-Mode':'national-63',Cookie:'__Host-xile_session='+a.token}}),env);
  const data=await signed.json();assert.match(data.visualReturnScope,/^[a-f0-9]{64}$/);
- const pose={version:1,mode:'national-63',scene:'street',x:firstStop.footX,y:firstStop.footY};
- await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify('xile.world63.visual-return.v1:'+data.visualReturnScope)+','+JSON.stringify(JSON.stringify(pose))+')'});
+ const reverse=process.argv.includes('--reverse-preview');
+ // Replay the observed east alighting point four units outside the legacy paint anchor.
+ const originStop=reverse?lastStop:firstStop;
+ const pose={version:1,mode:'national-63',scene:'street',x:originStop.footX,y:reverse?originStop.footY-4:originStop.footY};
+ const seed=await call('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem('+JSON.stringify('xile.world63.visual-return.v1:'+data.visualReturnScope)+','+JSON.stringify(JSON.stringify(pose))+')'});
  await call('Page.navigate',{url:origin+'/open-world'});
- const home=await until(async()=>{const p=await getMap();return p?.x===pose.x&&p.y===pose.y&&p.clock.includes('50')&&p},'No real west-side bus stop '+JSON.stringify(exceptions));
- await evalIn("document.querySelector('#trip').click();document.querySelector('#findTransitServices').click();true");
- const match="(()=>{const b=Array.from(document.querySelectorAll('#transport section button'),p=>p.textContent);return b.some(t=>t.includes('杏花北苑西站 → 杏花北苑 · 看候车点'))&&b.some(t=>t.includes('杏花北苑 → 杏花北苑东站 · 看候车点'))})()";
- try{await until(()=>evalIn(match),'Both physical services did not finish certification',28000)}
- catch(e){console.error(await evalIn("document.querySelector('#transport section').textContent.slice(0,2200)"));throw e}
- await evalIn(`(()=>{document.querySelector('#transport').close();document.querySelector('#trip').click();
-  const search=document.querySelector('#findMapDestination');search.value='杏花北苑东站';search.dispatchEvent(new Event('input'));
-  const destination=Array.from(document.querySelectorAll('#destinationSearchResults button')).find(b=>b.textContent.includes('杏花北苑东站站牌'));
-  if(!destination)return false;destination.click();return true})()`);
- const plan=await evalIn("document.querySelector('#autoTripApproval p').textContent");
- if(!plan)console.error(JSON.stringify({plan,dom:await evalIn("({status:document.querySelector('#status').textContent,results:document.querySelector('#destinationSearchResults').textContent,state:game.dataset.autoTrip})"),home}));
- assert.match(plan,/杏花北苑西站.*杏花北苑 4 路.*杏花北苑东站.*杏花北苑 5 路|杏花北苑西站.*杏花北苑 4 路.*杏花北苑 5 路.*杏花北苑东站/);
- await evalIn("document.querySelector('#autoTripApproval button').click();true");
- const state=()=>evalIn("game.dataset.autoTrip");
+ const home=await until(async()=>{const p=await getMap();return p?.x===pose.x&&p.y===pose.y&&p.clock.includes('50')&&p},'No initial bus stop '+JSON.stringify(exceptions));
+ await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seed.identifier});
+ await evalIn("document.querySelector('#trip').click();true");
+ await until(()=>evalIn("!!document.querySelector('#destinationShortcuts button')"),'Finder not ready');
+ await evalIn(`(()=>{
+  document.querySelector('#autoPublicTrip').click();
+  document.querySelector('#publicModeFilters input[value=地铁]:checked')?.click();
+  const search=document.querySelector('#findMapDestination');search.value='${reverse?'杏花北苑西站':'杏花北苑东站'}';
+  search.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+ await until(()=>evalIn(`(()=>{
+  const stop=Array.from(document.querySelectorAll('#destinationSearchResults button')).find(b=>b.textContent.includes('${reverse?'杏花北苑西站牌':'杏花北苑东站牌'}'));
+  if(!stop)return false;stop.click();return true})()`),'No verified destination stop',20000);
+ if(reverse){
+  const preview=await until(()=>evalIn(`Array.from(document.querySelectorAll('#autoTripApproval[open] button:not([hidden])')).some(b=>b.textContent==='确认并开始')&&
+   document.querySelector('#autoTripApproval p').textContent`),'No confirmed return preview',15000);
+  assert.match(preview,/杏花北苑东站.*杏花北苑 5 路.*在 杏花北苑 下车.*杏花北苑 4 路.*杏花北苑西站/);
+  assert.deepEqual(exceptions,[]);
+  console.log(JSON.stringify({home,preview}));
+ }else{
+ const plan=await until(()=>evalIn(`(()=>{
+  const dialog=document.querySelector('#autoTripApproval[open]');
+  const summary=dialog?.querySelector('p')?.textContent;
+  return dialog?.innerText.includes('确认并开始')&&summary.includes('杏花北苑 5 路')&&summary})()`),'No 5 route after survey',18000)
+  .catch(async e=>{console.error(await evalIn("document.querySelector('#autoTripApproval').innerText"));throw e});
+ assert.match(plan,/杏花北苑西站.*杏花北苑 4 路.*在 杏花北苑 下车.*杏花北苑 5 路.*杏花北苑东站/);
+ await evalIn("Array.from(document.querySelectorAll('#autoTripApproval button')).find(b=>b.textContent==='确认并开始').click();true");
+ const state=()=>evalIn("document.querySelector('#game')?.dataset.autoTrip");
  const waitVehicle=async (fn,message,timeout=26000)=>{
   try{return await until(fn,message,timeout)}
-  catch(e){console.error(JSON.stringify({stage:message,point:await getMap(),state:await state(),status:await evalIn("document.querySelector('#silverBusHud span')?.textContent"),now:now()/50,exceptions}));throw e}
+  catch(e){console.error(JSON.stringify({stage:message,point:await getMap(),state:await state(),status:await evalIn("[document.querySelector('#silverBusHud span')?.textContent,autoTripApproval.open,autoTripApproval.innerText]"),now:now()/50,exceptions}));throw e}
  };
- await until(async()=>await state()==='wait','No first bus wait state');
+ const resume=async ride=>{
+  if(!process.argv.includes('--reload'))return;
+  const initialOrigin=await evalIn('performance.timeOrigin');
+  await call('Page.reload',{ignoreCache:true});
+  await until(async()=>await evalIn('performance.timeOrigin')>initialOrigin,'No new document');
+  const saved=await waitVehicle(async()=>{
+   const p=await getMap();
+   return p?.passenger==='公交'&&p.busVehicle===ride.busVehicle&&await state()==='ride'&&p
+  },'Lost boarded vehicle on reload',14000);
+  await waitVehicle(()=>evalIn(`document.querySelector('#pin').textContent==='公交车内'&&
+   document.querySelector('#action').disabled&&document.querySelector('#quick').disabled&&
+   document.querySelector('#action').textContent==='乘车中'`),'Stale street location or action after boarding',4000);
+  console.log({restored:saved.busVehicle});
+ };
+ const resumeWait=async line=>{
+  if(!process.argv.includes('--reload-wait')&&!process.argv.includes('--cancel-wait'))return;
+  const initialOrigin=await evalIn('performance.timeOrigin');
+  const before=await getMap();
+  await call('Page.reload',{ignoreCache:true});
+  await until(async()=>await evalIn('performance.timeOrigin')>initialOrigin,'No fresh queue document');
+  const after=await waitVehicle(async()=>{
+   const p=await getMap();
+   const label=await evalIn("document.querySelector('#silverBusHud span')?.textContent");
+   return p&&!p.passenger&&await state()==='wait'&&label?.includes(line)&&p;
+  },'Lost the verified queue on reload',12500);
+  assert.deepEqual([after.x,after.y],[before.x,before.y]);
+  console.log({restoredQueue:line,x:after.x,y:after.y});
+ };
+ await waitVehicle(async()=>await state()==='wait','No first bus wait state',12000);
 
+ await resumeWait(west.name);
+ if(process.argv.includes('--cancel-wait')){
+  await evalIn("Array.from(document.querySelectorAll('#silverBusHud button')).find(b=>b.textContent==='取消出行').click();true");
+  await until(async()=>!(await state()),'Cancel did not clear the queue');
+  const prior=await evalIn('performance.timeOrigin');
+  await call('Page.reload',{ignoreCache:true});
+  await until(async()=>await evalIn('performance.timeOrigin')>prior,'No fresh cancellation document');
+  const after=await until(async()=>{const p=await getMap();return p?.x===home.x&&p?.y===home.y&&p.clock.includes('50')&&p},'No map after cancellation');
+  assert.ok(!after.passenger&&!(await state()));
+  assert.ok(await evalIn("document.querySelector('#silverBusHud').hidden"));
+  assert.deepEqual(exceptions,[]);
+  console.log({cancelled:true});
+ }else{
  const westRide=await waitVehicle(async()=>{const p=await getMap();return p?.passenger==='公交'&&p},'No actual first automatic boarding',40000);
  await until(async()=>{const p=await getMap();return p?.busVehicle===westRide.busVehicle&&Math.hypot(p.x-westRide.x,p.y-westRide.y)>80},'First vehicle did not move',20000);
  console.log(JSON.stringify({first:westRide.busVehicle,worldPhase:now()/50}));
+ await resume(westRide);
 
  await waitVehicle(async()=>{const p=await getMap();return !p?.busVehicle&&await state()==='wait'&&p},'No automatic wait at actual transfer hub',66000);
 
+ await resumeWait(east.name);
  const eastRide=await waitVehicle(async()=>{const p=await getMap();return p?.busVehicle&&p.busVehicle!==westRide.busVehicle&&p},'No actual second automatic boarding',60000);
  await until(async()=>{const p=await getMap();return p?.busVehicle===eastRide.busVehicle&&Math.hypot(p.x-eastRide.x,p.y-eastRide.y)>80},'Second vehicle did not move',20000);
  console.log(JSON.stringify({second:eastRide.busVehicle,worldPhase:now()/50}));
+ await resume(eastRide);
 
  const done=await until(async()=>{const p=await getMap();return !p?.busVehicle&&await state()==='arrived'&&p},'No confirmed destination arrival',64000);
+ assert.equal(await evalIn("document.querySelector('#pin').textContent==='公交车内'"),false);
  assert.ok(Math.hypot(done.x-lastStop.footX,done.y-lastStop.footY)<17);
  assert.equal(env.db.prepare('SELECT deposit FROM bank_accounts WHERE user_id=?').get(a.id).deposit,2000);
  assert.deepEqual(exceptions,[]);
  console.log(JSON.stringify({home,plan,westRide,eastRide,done,usedFixtureClockSeek:false,exceptions}));
+ }
+ }
 }finally{
  sock?.close();child.kill('SIGTERM');await sleep(300);child.kill('SIGKILL');
  server.closeAllConnections();await new Promise(r=>server.close(r));env.db.close();await rm(dir,{recursive:true,force:true})

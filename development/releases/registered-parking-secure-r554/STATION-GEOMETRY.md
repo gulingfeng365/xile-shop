@@ -1,0 +1,4 @@
+# Station origin follow-up
+Public national map actual station door coordinates 松泽湖站 [7012126.5, 7840760], correct room and legal dry walk surface. Initial strict integer validator excluded 3 line references, despite the actual door being legal. Normalize only the existing authoritative map exit to integer coordinates and recheck tile/dry/blocked/road. Actual map sweep now 22/22 line references accepted, 0 failures. No coordinate supplied by client.
+
+Actual isolated source Chromium (1280x820): map initial true approved fixture door [7895417,8349693]; normal fleet navigation and vehicle UI actual board at [7895417,8349728] v-bean. Special formal motion head freshness under slow browser elapsed was not satisfied: UI correctly used old legal driving without persistence. This run is NOT a passing persistence browser test; same authorized local receipt acquisition will be rechecked on the first failed step. No relaxation of formal scope or freshness.

@@ -6,6 +6,7 @@ import {address,shiftMs} from '../../site/city2d-jobs.js';
 import {originY} from '../../site/city2d-region.js';
 import {localDay} from '../../site/city2d-leisure.js';
 import {inCustody} from '../../site/city2d-law.js';
+import {ownerEnterpriseStaffingReview} from './world63-occupation-market-feedback.mjs';
 import {
  applyInjuryHook,demandAcceptsSale,evaluatePricingConsequences,sectorProfile
 } from './world63-pricing-reaction.mjs';
@@ -229,10 +230,14 @@ function benefit(p,kind,now){
 export function enterpriseView(s,actor){
  if(!s.enterprises)return;
  return Object.fromEntries(Object.entries(s.enterprises).map(([door,q])=>{
+  // Keep the existing private book permission. Compute the extra review
+  // before the legacy read getter normalizes missing fields.
+  const staffing=ownerEnterpriseStaffingReview(s,{door,actor});
   migrateEnterpriseBooks(q,{baselinePrice:licences[q.kind]?.price});
-  if(q.owner===actor){
-   const {owner,...rest}=q;
-   return [door,{...rest,mine:true,pnl:enterprisePnl(q),priceHistory:q.priceHistory.map(row=>({...row}))}]
+  if(typeof actor==='string'&&actor&&q.owner===actor){
+   const {owner,staffingReview:obsoleteReview,...rest}=q;
+   return [door,{...rest,mine:true,pnl:enterprisePnl(q),priceHistory:q.priceHistory.map(row=>({...row})),
+    ...(staffing?{staffingReview:staffing}:{})}]
   }
   return [door,{kind:q.kind,open:q.open,stock:q.stock,price:q.price,number:q.number}]
  }))

@@ -1,0 +1,116 @@
+{
+  "baseline": "f8c83c3f7783621f3ed03b36606ccfcdf7e538d11e77ed42d302fee2d4eea8ad",
+  "candidate": "88d3c265df1be721a8809248a09219467d161391d7b78d689d712bad0ed38a7f",
+  "allAnchors": true,
+  "assets": 198,
+  "changed": {
+    "/city2d-registered-owner.js": "febf80c1c40921596e2e4dd54152b3a19f5e4884ff157d35f443d56991461838",
+    "/city2d.js": "eb2fff4a421d40c9f59867e61814bdeb88fb8a17ab6807aedfbb2dba471d9101",
+    "/open-world.html": "cb5662dc80de852db0cb2b33cadc3050b9faa6aa3f6b98566c9a2f0c0a653d7d",
+    "/city2d-society.js": "d2b0d2f38092c3e63248079152bb842c72a42ec165bc7696d8078aad74f2d130"
+  },
+  "unchanged": 194,
+  "deltaCount": 6,
+  "compression": "gzip CompressionStream",
+  "serverChanged": true,
+  "serverCodeWithoutPackedAssetBytes": "4b25e538d8b901d887406e37da5ed963757c6769e279f4e05bd42c9b28f65e90",
+  "sourceChanged": [
+    "site/city2d-registered-owner.js",
+    "site/city2d.js"
+  ],
+  "baselineGit": "79b2ca97b1d3076452a96910e7280191e3bada33",
+  "baselineWorker": "7145621c-06d8-4712-978e-2237fb73077e",
+  "bindings": 59,
+  "modules": [
+    {
+      "name": "pop-c38-formal-runtime.mjs",
+      "sha256": "8893a4d5d343b579296f90384dac160fa932b21bf02b2658721e0b84672aa039"
+    },
+    {
+      "name": "pop-catalog-staffing-runtime.mjs",
+      "sha256": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc"
+    },
+    {
+      "name": "pop-formal-motion-encounter-runtime.mjs",
+      "sha256": "fd69ebcaf25256966fa8b05d5ac790aa1cd13e7dc7a9a2a8c305df5855c1832c"
+    },
+    {
+      "name": "public-services-runtime.mjs",
+      "sha256": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d"
+    },
+    {
+      "name": "rescue-depot-bays-runtime.mjs",
+      "sha256": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5"
+    },
+    {
+      "name": "worker.js",
+      "sha256": "88d3c265df1be721a8809248a09219467d161391d7b78d689d712bad0ed38a7f"
+    },
+    {
+      "name": "formal-household-economy.mjs",
+      "sha256": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc"
+    },
+    {
+      "name": "pop-formal-economic-pressure-runtime.mjs",
+      "sha256": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc"
+    },
+    {
+      "name": "pop-formal-legacy-runtime.mjs",
+      "sha256": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918"
+    },
+    {
+      "name": "pop-formal-local-scene-runtime.mjs",
+      "sha256": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2"
+    },
+    {
+      "name": "pop-national-runtime.mjs",
+      "sha256": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce"
+    },
+    {
+      "name": "pop-pilot-runtime.mjs",
+      "sha256": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803"
+    },
+    {
+      "name": "pop-lifecycle-pilot-runtime.mjs",
+      "sha256": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035"
+    },
+    {
+      "name": "pop-retail-pilot-runtime.mjs",
+      "sha256": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+    },
+    {
+      "name": "pop-service-pilot-runtime.mjs",
+      "sha256": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5"
+    },
+    {
+      "name": "pop-formal-generated-runtime.mjs",
+      "sha256": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3"
+    },
+    {
+      "name": "pop-named-market-runtime.mjs",
+      "sha256": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+    },
+    {
+      "name": "vehicle-parking-runtime.mjs",
+      "sha256": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+    }
+  ],
+  "status": "strict server-equivalent exact candidate; prior actual signed native proof reused; current exact changed asset tests passed; ready for coordinated stage",
+  "reuseProof": {
+    "previousActualCandidate": "2ac5f0a37090b717f5e7b301c5a3eb02a5e086b09d05cda6948521efd1b22d3c",
+    "previousFullRawSHAConfirmed": true,
+    "previousNormalizedServerSHA": "4b25e538d8b901d887406e37da5ed963757c6769e279f4e05bd42c9b28f65e90",
+    "currentNormalizedServerSHA": "4b25e538d8b901d887406e37da5ed963757c6769e279f4e05bd42c9b28f65e90",
+    "exactServerEqual": true,
+    "allActualCurrentModules": 18,
+    "actualRescueDependenciesUnchanged": [
+      "pop-pilot-runtime.mjs",
+      "rescue-depot-bays-runtime.mjs"
+    ],
+    "previousPositiveSignedNativePass": 1,
+    "previousNegativeSignedNativePass": 1,
+    "currentActualAssetSyntaxPass": 3,
+    "currentActualPackedHelperAssertions": 19,
+    "currentHTMLCacheChain": true
+  }
+}

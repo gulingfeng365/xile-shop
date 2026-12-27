@@ -1,3 +1,4 @@
+import {seats as districtSeats} from './city2d-nation-data.js';
 import {national} from './city2d-grid.js';
 import {stacks,libraryFloor,libraryTable,paintLibraryReadingBook} from './city2d-reading.js';
 import {proportions} from './city2d-avatar.js';
@@ -212,7 +213,8 @@ export function figure(ctx,x,y,shirt,phase=0,hat=false,dir=0,style=null){
   const cut=q?.hair??style?.hair??0;
   const hair=model?.elder?'#a49b8c':['#4c3026','#6b4030','#3e3631','#8a5935','#523533','#594032','#44302e'][cut];
   c.scale(size,size);o(1,0,14*width,5,shadow);
-  if(style?.flinch)c.rotate(-.11*style.flinch*(dir||1));
+  if(style?.downed){c.rotate((dir||1)>0?1.35:-1.35);c.translate(10,8)}
+  else if(style?.flinch)c.rotate(-.11*style.flinch*(dir||1));
   phase*=model?.stride??1;
   const seated=style?.seated,drop=seated?6:0;
   const hip=(seated?-15:-11)*legs,neck=-42+19*head+drop;
@@ -354,6 +356,14 @@ function textVertical(s,x,y,size,k='#224840'){
   const chars=[...String(s)],gap=size+2,top=y-(chars.length-1)*gap/2;
   chars.forEach((ch,i)=>c.fillText(ch,x,top+i*gap));
 }
+function paintSignText(name,sign,k='#224840'){
+  const span=Math.max(8,Math.max(sign.w,sign.h)-12);
+  const size=Math.min(17,span/Math.max(1,[...String(name)].length));
+  c.save();c.translate(sign.tx,sign.ty);c.rotate(sign.angle||0);
+  c.fillStyle=k;c.textAlign='center';c.textBaseline='middle';
+  c.font='bold '+size+'px "Noto Sans CJK SC",sans-serif';
+  c.fillText(name,0,0,span);c.restore();
+}
 // Shared front-of-building anchors so paint, tests and door stops agree.
 export function frontLayout(lot={}){
   const facing=['N','E','S','W'].includes(lot.facing)?lot.facing:'S';
@@ -365,7 +375,7 @@ export function frontLayout(lot={}){
     return {facing,along:'u',
       facade:{x:left,y:v-h,w,h,side:'S'},
       door:{x:u,y:v,side:'S'},
-      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+15,side:'S'},
+      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+signH/2,side:'S',angle:0},
       awning:{x:retail?left-7:left,y:retail?v-83:v-62,w:retail?w+14:w,h:retail?24:8,side:'S'},
       apron:{x:u-39,y:v-8,w:78,h:v>400?78:54,side:'S'},
       windows:{x:u,y:v-58,side:'S'}};
@@ -375,7 +385,7 @@ export function frontLayout(lot={}){
     return {facing,along:'u',
       facade:{x:left,y:north,w,h:Math.min(h,fp),side:'N'},
       door:{x:u,y:north,side:'N'},
-      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+15,side:'N'},
+      sign:{x:u-signW/2,y:signTop,w:signW,h:signH,tx:u,ty:signTop+signH/2,side:'N',angle:Math.PI},
       awning:{x:retail?left-7:left,y:retail?north-24:north-8,w:retail?w+14:w,h:retail?24:8,side:'N'},
       apron:{x:u-39,y:north-(v>400?78:54),w:78,h:v>400?78:54,side:'N'},
       windows:{x:u,y:north+40,side:'N'}};
@@ -385,7 +395,7 @@ export function frontLayout(lot={}){
     return {facing,along:'v',
       facade:{x:right-frontW,y:north,w:frontW,h:fp,side:'E'},
       door:{x:right,y:mid,side:'E'},
-      sign:{x:right-frontW+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:right-frontW/2,ty:mid-36,side:'E'},
+      sign:{x:right-frontW+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:right-frontW/2,ty:mid,side:'E',angle:-Math.PI/2},
       awning:{x:right,y:retail?north-7:north,w:retail?24:8,h:retail?fp+14:fp,side:'E'},
       apron:{x:right-8,y:mid-39,w:v>400?70:54,h:78,side:'E'},
       windows:{x:right-frontW/2,y:mid,side:'E'}};
@@ -393,7 +403,7 @@ export function frontLayout(lot={}){
   return {facing,along:'v',
     facade:{x:left,y:north,w:frontW,h:fp,side:'W'},
     door:{x:left,y:mid,side:'W'},
-    sign:{x:left+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:left+frontW/2,ty:mid-36,side:'W'},
+    sign:{x:left+10,y:mid-signLen/2,w:frontW-20,h:signLen,tx:left+frontW/2,ty:mid,side:'W',angle:Math.PI/2},
     awning:{x:retail?left-24:left-8,y:retail?north-7:north,w:retail?24:8,h:retail?fp+14:fp,side:'W'},
     apron:{x:left-(v>400?62:46),y:mid-39,w:v>400?70:54,h:78,side:'W'},
     windows:{x:left+frontW/2,y:mid,side:'W'}};
@@ -476,8 +486,7 @@ function orientedSite(lot,layout,wall,k){
   }
   const sign=layout.sign;
   r(sign.x,sign.y,sign.w,sign.h,k,4);
-  if(face==='E'||face==='W')textVertical(name,sign.tx,sign.ty,Math.min(15,96/Math.max(1,[...name].length)),cream);
-  else text(name,sign.tx,sign.ty,Math.min(17,114/Math.max(1,name.length)),cream);
+  paintSignText(name,sign,cream);
 }
 function orientedFacade(lot){
   const layout=frontLayout(lot),[wall,k,a]=wallPalette(lot);
@@ -513,8 +522,7 @@ function orientedFacade(lot){
   const sign=layout.sign;
   r(sign.x,sign.y,sign.w,sign.h,k,5);
   r(sign.x+3,sign.y+2,sign.w-6,sign.h-4,cream,4);
-  if(face==='E'||face==='W')textVertical(name,sign.tx,sign.ty,Math.min(15,100/Math.max(1,[...name].length)));
-  else text(name,sign.tx,sign.ty,Math.min(17,114/Math.max(1,name.length)));
+  paintSignText(name,sign);
   if(closed){
     if(face==='E'||face==='W'){r(layout.door.x+(face==='E'?-46:8),layout.door.y+28,38,22,'#9d4437',4);textVertical('停业',layout.door.x+(face==='E'?-27:27),layout.door.y+39,13,cream)}
     else if(face==='N'){r(u-36,n+52,72,25,'#9d4437',4);text('停业',u,n+64,15,cream)}
@@ -838,7 +846,23 @@ function townGround(block){
   else for(let i=0;i<7;i++)for(const x of [mid-75,mid+51])r(x,406+i*10,24,6,'#e8e5c7');
   for(const y of [356,380,497,520])for(let x=0;x<840;x+=40)
     if(Math.abs(x-mid)>93)line(x,y,x,y+16,'#c4ac8869',1);
-  const scenery=block.scenery||block.place?.scenery;
+  const area=block.place?.area,population=districtSeats[area?.city]?.main;
+  let scenery=block.scenery||block.place?.scenery;
+  if(national&&population&&!area.village&&!pond&&!canal&&!block.portBasin){
+   // Prefer public paving beside services on busy streets, small gardens
+   // on residential lanes. Keep crossings, entrances and hulls unchanged.
+   const civic=block.lots.some(l=>l.use==='civic'||l.use==='education'||l.use==='healthcare');
+   const shops=block.lots.some(l=>l.use==='retail');
+   const arterial=block.network?.spine||block.fourLane;
+   if(civic&&arterial)scenery='civic-square';
+   else if(shops&&population>=250000&&arterial)scenery='commercial-green';
+   else if(!arterial&&!shops&&population<60000)scenery=block.landscape?.kind==='arid'?'courtyard':'meadow';
+   if(population>=100000&&civic&&scenery==='civic-square'){
+    const rows=population>=500000?3:2;
+    for(const x of [14,558])for(let j=0;j<rows;j++)for(let i=0;i<11;i++)
+     r(x+i*24,301+j*10,22,8,(i+j)%3?'#dac8a9':'#be9980',1)
+   }
+  }
   if(city===0&&(!scenery||scenery==='plaza'||scenery==='civic-square')){
     for(const x of [12,264,534,775])for(let i=0;i<3;i++)planter(x,120+i*31,54);
     for(const x of [44,771])for(const y of [319,596]){
@@ -855,7 +879,20 @@ function townGround(block){
   }else if(pond){
       const [u,v,rx,ry]=pond;
       water(u,v,rx,ry);
-      for(let i=0;i<3;i++){
+      const basin=block.place.area?.n;
+      if(national&&basin===1){
+       for(let j=0;j<24;j++){
+        const theta=Math.PI*(1.04+.033*j),x=u+.92*rx*Math.cos(theta),y=v+.89*ry*Math.sin(theta);
+        line(x,y,x-3,y-10-j%8,'#557a41',2);
+        if(j%3===0)o(x-3,y-12-j%8,2,5,'#915d32')
+       }
+      }else if(national&&basin===6){
+       for(let j=0;j<15;j++){
+        const x=u-rx*.56+(j%5)*21,y=v-26+Math.floor(j/5)*18+j%3*3;
+        o(x,y,12,7,'#448d6f');o(x-2,y-2,10,5,'#77b564');
+        if(j%4===1){o(x,y-6,7,4,'#f7b6ac');o(x,y-8,3,4,'#fff1d8')}
+       }
+      }else for(let i=0;i<(national&&basin===0?2:3);i++){
         const x=u-33+i*35,y=v+2+(i+n)%3*11;
         o(x,y,15,6,'#559d96');o(x,y-5,10,6,cream);o(x+6,y-12,6,6,cream);o(x+12,y-11,4,2,'#eb973e')
       }
@@ -898,8 +935,21 @@ function paintWardScenery(block,scenery,cover,n){
     for(let k=0;k<4;k++)planter(ox,oy+k*32,78);
   }
 }
-export function blockArt(block,flat=false,resolution=2){
+// Communal scenery follows the shared world clock. A player's planted
+// plot remains a separate server record with its own start and harvest.
+const rotations={'牧场':4,'小麦':6,'玉米':8,'油菜':7,'茶园梯田':5,'果园':12,'葡萄园':10,'水田':9};
+export function fieldPhase(block,worldMs){
+ if(!national||!Number.isFinite(worldMs)||worldMs<0||block.lake||block.avenue||block.harbor||block.portBasin)return null;
+ if(!(block.center&&block.zone==='field')&&!block.lots?.some(l=>!l.use&&!l.tower&&
+    (block.place?.area?.village||!block.place&&l.terrain==='farmland')))return null;
+ const span=(rotations[block.landscape?.crop]??6)*120000;
+ const offset=((block.key%19)+19)%19;
+ const age=(Math.floor(worldMs)+Math.floor(offset*span/19))%(span+120000);
+ return age>=span?4:Math.floor(age*4/span)
+}
+export function blockArt(block,flat=false,resolution=2,stage=null){
   const b=document.createElement('canvas'),{dy}=block;
+  b.fieldPhase=stage;
   b.width=840*resolution;b.height=resolution*(560+dy);c=b.getContext('2d');c.scale(resolution,resolution);seed=734+block.key;
   if(flat&&!block.key){outside(true);return b}
   if(block.avenue){
@@ -921,7 +971,7 @@ export function blockArt(block,flat=false,resolution=2){
     if(block.rural)countryside(block);
     streetSurface(c,block);
     if(block.harbor)harbor(block);
-    else if(block.center&&(!flat||block.zone!=='forest'))scenicGround(block);
+    else if(block.center&&(!flat||block.zone!=='forest'))scenicGround(block,stage);
     }
     if(block.climate==='snow'){
       for(const x of [0,494])for(const y of [0,512]){
@@ -931,7 +981,7 @@ export function blockArt(block,flat=false,resolution=2){
     }
     roadDetails(c,block);
     if(!flat){
-    const sy=dy+188,bench=streetBench(block);
+    const sy=dy+(block.fourLane||block.busCourt?100:188),bench=streetBench(block);
     if(bench){
      for(const x of [bench.u-25,bench.u+21])r(x,sy-18,5,19,ink);
      r(bench.u-30,sy-19,60,11,'#ae6339',3);r(bench.u-30,sy-9,60,6,'#ea9f50',3);
@@ -948,21 +998,46 @@ export function blockArt(block,flat=false,resolution=2){
       if(block.center&&lot===block.lots[0])landmark(lot,block.zone);
       else if(lot.tower)forecourt(c,lot);
       else if(use)facade({...lot,facing:stopFacing(block,lot)});
+      else if(stage!==null&&block.place?.area?.village){
+        geographicField(u,v,block.landscape?.crop??'小麦',stage)
+      }
       else if(block.place){
         if((block.place.pond||block.scenery==='pond')&&u>460)for(let k=0;k<5;k++)planter(u-70,v-110+k*22,140);
       }
-      else if(['waterfront','wetland'].includes(terrain))water(u,v-60,117,64);
+      else if(['waterfront','wetland'].includes(terrain)){
+        if(!national)water(u,v-60,117,64);
+        else{
+          // An unbuilt wetland has no surveyed pond or swimming boundary.
+          const reeds=terrain==='wetland'||block.landscape?.kind==='wetland';
+          for(let n=0;n<18;n++){
+            const x=u-98+rand()*196,y=v-110+rand()*99;
+            o(x,y,10+rand()*9,4,reeds?'#779d74':'#d2bb88');
+            for(let k=-1;k<=1;k++)line(x,y,x+k*4,y-4-rand()*7,reeds?'#456f55':'#958453',1.6)
+          }
+        }
+      }
       else if(terrain==='farmland'){
-        geographicField(u,v,block.landscape?.crop);
+        geographicField(u,v,block.landscape?.crop,stage);
       }else if(terrain!=='forest')for(let j=0;j<3;j++)planter(u-76,v-85+j*32,152);
     }
     for(let i=0;i<86;i++){const x=rand()*840,y=rand()*(560+dy);if(Math.abs(x-420)<68||Math.abs(y-280-dy)<56)poly('#e79c38ad',x,y,x+4,y+1,x+2,y+4,x-2,y+3)}
+  }
+  if(block.busCourt){
+   r(0,242,322,55,'#e3cfac',4);r(0,296,365,73,'#55716c',4);
+   for(const y of [298,365])line(4,y,312,y,'#f3dea0',3);
+   for(const x of [30,290])line(x,303,x,360,'#fff3ce',3);
+   text('公交待发区',160,337,16,cream);
+   if(!flat){
+    r(228,219,80,52,'#236454',4);r(221,215,94,10,'#153f42',3);
+    r(235,229,65,17,'#c4e8e1',2);text('调度室',268,259,12,cream);
+    r(52,243,106,8,'#295954',3);r(55,249,3,23,ink);r(151,249,3,23,ink)
+   }
   }
   if(flat)return b;
   for(const t of block.trees)seasonalTree(...t,block.climate);
   const stop=block.stops['stop'+block.key],y=stop[1]-block.y-20;
   c.translate(stop[0]-block.x-300,0);
-  r(302,y-42,6,43,ink);r(284,y-45,44,25,ink,5);text(block.wilderness?'歇脚':'公交',306,y-33,14,cream);
+  r(302,y-42,6,43,ink);r(284,y-45,44,25,ink,5);text(block.wilderness?'歇脚':block.streetMarker?'路标':'公交',306,y-33,14,cream);
   return b
 }
 export function lobby(lot,label){
@@ -1240,20 +1315,51 @@ const fieldInk={
  '茶园梯田':['#966f4d','#89ad5f','#64904c'], '果园':['#a9b97c','#a4bd66','#698e4e'],
  '葡萄园':['#aa8860','#879d61','#9c817e'], '水田':['#a49162','#9cc05e','#769f51']
 };
-function geographicField(u,v,crop){
- const [soil,a,b]=fieldInk[crop]??['#af7746','#f1bf49','#79a544'];
- for(let i=0;i<6;i++){
-  const y=v-113+i*19;
-  const offset=crop==='茶园梯田'?(i<3?i:5-i)*7:0;
-  r(u-105+offset,y,210-offset*2,16,soil,6);
-  for(let j=0;j<(crop==='果园'?9:15);j++)
-   o(u-97+j*(crop==='果园'?23:14),y+4,6,crop==='果园'?7:5,(i+j)%2?a:b);
+function geographicField(u,v,crop,stage){
+ const [soil,a,b]=fieldInk[crop]??fieldInk['小麦'];
+ const orchard=crop==='果园',vine=crop==='葡萄园',rice=crop==='水田',tea=crop==='茶园梯田';
+ const ripe=stage===3,cut=stage===4,growth=[.22,.46,.8,1,.12][stage]??1;
+ const rows=orchard?4:6;
+ for(let i=0;i<rows;i++){
+  const y=v-112+i*(orchard?28:19);
+  const offset=tea?(i<3?i:5-i)*9:0;
+  const left=u-104+offset,w=208-offset*2;
+  r(left,y,w,orchard?24:16,rice&&!cut?'#84aaa0':soil,5);
+  line(left+4,y+14,left+w-4,y+14,rice?'#d3dec4':'#563c303b',2);
+  if(vine)line(left+3,y+2,left+w-3,y+2,'#765644',2);
+  const n=orchard?7:vine?10:15;
+  for(let j=0;j<n;j++){
+   const x=left+(j+.5)*w/n,h=(crop==='玉米'?17:12)*growth;
+   if(orchard){
+    o(x+3,y+15,11,5,'#364b343b');r(x-1,y+6,3,11,'#745138');
+    o(x,y+4,8+4*growth,6+4*growth,cut?'#728359':'#4e813e');
+    o(x-2,y+1,6+3*growth,5,'#89b856')
+   }else if(tea){
+    r(x-7,y+6-h*.5,15,5+h*.65,cut?'#738b49':b,4);
+    o(x-2,y+5-h*.5,6,2,ripe?'#bbd656':a)
+   }else{
+    line(x,y+12,x-2,y+12-h,cut?'#dac18b':'#416c35',2);
+    if(!cut){
+     o(x-3,y+11-h*.6,3+growth*3,1+growth*2,ripe?a:'#6a9a42');
+     o(x+2,y+9-h*.6,2+growth*3,1+growth*2,ripe?b:'#94bd56')
+    }
+   }
+   if(ripe){
+    if(orchard){o(x-4,y+3,2.8,3,'#ed8848');o(x+4,y+8,2.5,2.5,'#ffd065')}
+    else if(vine){for(const k of [-1,1])o(x+k*2,y+8,2.6,3.6,'#674677')}
+    else if(!tea&&crop!=='牧场')o(x-2,y+12-h,crop==='油菜'?4:2.4,4,'#ffdb68')
+   }
+  }
  }
 }
-function scenicGround(block){
+function scenicGround(block,stage){
   for(const lot of block.lots){
     const {u,v}=lot;
     if(block.zone==='field'){
+      if(stage!==null){
+       if(!lot.use)geographicField(u,v,block.landscape?.crop??'小麦',stage);
+       continue
+      }
       for(let j=0;j<8;j++){
         const y=v-197+j*26;
         r(u-151,y,302,20,'#c39047',6);

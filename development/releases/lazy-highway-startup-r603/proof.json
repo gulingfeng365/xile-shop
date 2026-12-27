@@ -1,0 +1,19 @@
+{
+  "exactWrapper": {
+    "chunk_id": "4ee399",
+    "wall_time_seconds": 5.001285995,
+    "session_id": 68832,
+    "original_token_count": 80,
+    "output": "{\"oldMs\":857.611508,\"lazyMs\":18.79330999999911,\"firstInit\":1988.5011930000019,\"flags\":18,\"fee\":2,\"bodyIdentical\":true,\"sameInstance\":true,\"notInitializedByFlags\":true,\"base\":\"266389d501a09a57402039d58fcf44bf92cba0d8026fab2310a3c13713dfc71f\",\"target\":\"a04e987b0675b2746faa253e0e6a07cac5ae40ef5ad7daba3d0ab8b97452d45c\"}\r\n"
+  },
+  "highwayAuthorityTests": {
+    "chunk_id": "e0652f",
+    "wall_time_seconds": 0.000031701,
+    "exit_code": 0,
+    "original_token_count": 97,
+    "output": "✔ actual road mouth, 人工 checkpoints and formal bank receipt; rejected teleport, insufficient balance and duplicate (2361.795192ms)\n✔ actual road mouth, ETC checkpoints and formal bank receipt; rejected teleport, insufficient balance and duplicate (2271.422361ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 6303.742897\n"
+  },
+  "workerd": "local actual startup preflight in progress; production staging not claimed.",
+  "originalIifeHash": "bab4162edcb548022cb0db62b9216421188198f94c8067d10f8df7b1852a9ccc",
+  "unchangedBodyHash": "57e0d633efad6e5c2fea7a82f8fcc49cd88061b171449ac19ebfef9a19470ea7"
+}

@@ -1,0 +1,118 @@
+{
+  "baseDeployment": "07bcc5d2-a6d9-48a2-ad22-c58a9cacb9bd",
+  "baseVersion": "7e7703b6-884e-4022-9465-773b0b94e45b",
+  "baseModules": {
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "worker.js": "aa12a32530fda12e9a51e5ff89fa39da6cf760de3255fb7def0db9f732f8d3f7",
+    "formal-household-economy.mjs": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8"
+  },
+  "baseModuleBytes": {
+    "pop-national-runtime.mjs": 967072,
+    "pop-pilot-runtime.mjs": 1288467,
+    "pop-service-pilot-runtime.mjs": 1355787,
+    "worker.js": 4209741,
+    "formal-household-economy.mjs": 11859,
+    "pop-catalog-staffing-runtime.mjs": 1189214,
+    "pop-formal-legacy-runtime.mjs": 18898,
+    "pop-lifecycle-pilot-runtime.mjs": 967904,
+    "pop-retail-pilot-runtime.mjs": 1340193,
+    "pop-named-market-runtime.mjs": 923069
+  },
+  "targetMain": "402c1de128a5b3c6ea3fca02f046c1757153e4294369e4e8d8151a1f310f9a2f",
+  "targetBytes": 4211857,
+  "newModule": "pop-formal-generated-runtime.mjs",
+  "newModuleSha": "aa21e0f2f959ab3a7ae349f0c4c8f10a6f3e540665652517afff2e2b3945f751",
+  "newModuleBytes": 48588,
+  "assets": 189,
+  "changedAssets": [
+    "/open-world.html",
+    "/city2d.js",
+    "/city2d-society.js",
+    "/city2d-occupation-panel.js",
+    "/city2d-formal-population-panel.js"
+  ],
+  "unchangedAssets": 184,
+  "deltaSha": "3695307efc5935489879de268cb6d9d645418960f5911f38ec7dd4bd45af475c",
+  "deltaBytes": 356069,
+  "encodedLength": 357392,
+  "reversible": true,
+  "patches": [
+    {
+      "label": "/city2d-society.js",
+      "offset": 3924228,
+      "length": 59479,
+      "oldSha": "0d33d158837bda4d18d5a9e28552fcc325f41130d706c9d474c3ff55e5a453dc",
+      "newSha": "1c6dfd2295fd74398efdd78c98b7afd0d3ab559ed63a94961082b7e78958c1a3"
+    },
+    {
+      "label": "/city2d.js",
+      "offset": 2990253,
+      "length": 269131,
+      "oldSha": "6449b514057b3f14fb972a034cf51c4aaa4d1fff738df13488284044a856b6b2",
+      "newSha": "d9720b2e0811ed9830c9862b331bf25c2eb953e2763f27c38aca35c7499dc712"
+    },
+    {
+      "label": "/city2d-formal-population-panel.js",
+      "offset": 2579649,
+      "length": 6103,
+      "oldSha": "f4f8786bf290f78b73d1a7437957101a0600ede2834029a8b9729960c78027cc",
+      "newSha": "4b84f27f93337e707a4e41bb0efb002cd15a623d4ba6ecaa0490d659f91eb08d"
+    },
+    {
+      "label": "/city2d-occupation-panel.js",
+      "offset": 2569976,
+      "length": 9672,
+      "oldSha": "2bc8117b9cd7e0efcb737382aac377ba8183cd080ed6d2476ee180ccc6f8150a",
+      "newSha": "63e447478620dc9e001a4487ced5cad233a10ce2ed599d1a257a6b433b93bbea"
+    },
+    {
+      "label": "/open-world.html",
+      "offset": 2419337,
+      "length": 8773,
+      "oldSha": "b044179c2399b47c289ba1e86bfb4e3496d4fc233ad7ac4484eacc7fc8f2cc80",
+      "newSha": "80a7e1aa6bfb097b4ea48f4981a7572a39d01b70159a30624b6b67e1841f1e55"
+    },
+    {
+      "label": "default-off owner replay route",
+      "offset": 2397166,
+      "length": 57,
+      "oldSha": "7b855acce91f6f055ac93a293ba0ed8dc9ec3057963079fa53c59b798201d14a",
+      "newSha": "223a24c8f2859c4e1b6b94326564a81317ded6d744185882232950e41f4c24bd"
+    },
+    {
+      "label": "read-only authorized ordinary population feed",
+      "offset": 2346900,
+      "length": 144,
+      "oldSha": "ae992b2f2081ba65ca06542701309c74c706029075c48ae728b58bc279cae4a2",
+      "newSha": "41b0095b18d54b1351a2339cbb0a7b52ae0f0c1983ff3894e659cba386e316f6"
+    },
+    {
+      "label": "separate runtime factory",
+      "offset": 2346608,
+      "length": 34,
+      "oldSha": "1a70c97c48c8e649d7346ff08397f00840802983bdf67f305248a07aff90ef28",
+      "newSha": "455feaf59561542c415f1f61624420d4373e19e989c9de2a86b468fd723aea3a"
+    }
+  ],
+  "newAssetSha": {
+    "/open-world.html": "3b46f2d77900c3b5bbf3cd340ba2b04afebc3c79cca450220bbfe74ebee22a11",
+    "/city2d.js": "8f38f41f51e07bebf1f82783392a84fba389e9804d58192e4ac0598d7dec5065",
+    "/city2d-society.js": "b1be9050c312b16d59aee4ac47a590496f14b1b3c2452d4d26bd153125a0b116",
+    "/city2d-occupation-panel.js": "16f7c6b41c94eb2f6e366634ea5bdeb1c21524d9725d6528e25fea7e2d03db7a",
+    "/city2d-formal-population-panel.js": "27e702389df31410b955560a9bb8a8b057e5f863bd31135c7dc0fbc1142ebe69"
+  },
+  "staticExactReversible": true,
+  "sourceSignedHttpAndDomIsolated": true,
+  "exactPackedNativeTested": false,
+  "officialBrowserAcceptance": false,
+  "deltaParts": 6,
+  "priorStageFault": "R530 inactive stage: factory parameter name shadowed by source-local index; corrected only added standalone module, existing main and delta unchanged",
+  "factorySmokePassed": true
+}

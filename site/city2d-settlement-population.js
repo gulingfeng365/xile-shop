@@ -6,7 +6,7 @@ import {seats} from './city2d-nation-data.js';
 import {mapCities} from './city2d-cities.js';
 
 export const LEGACY_BLOCK_POPULATION=19;
-export const SCENE_RESIDENT_CAP=19;
+export const SCENE_RESIDENT_CAP=48;
 const DAY=86400000;
 
 function hash(text){
@@ -58,6 +58,24 @@ export function blockResidentCount(i,j){
  return LEGACY_BLOCK_POPULATION;
 }
 
+// Keep all original slots and deterministically sample the remaining
+// existing analytical district population; no new formal residents.
+export function sceneResidentSlots(i,j,requested=LEGACY_BLOCK_POPULATION){
+ const population=blockResidentCount(i,j);
+ if(!population)return [];
+ const base=Math.min(population,LEGACY_BLOCK_POPULATION,requested);
+ const n=requested===LEGACY_BLOCK_POPULATION&&national?Math.min(population,SCENE_RESIDENT_CAP,base+Math.ceil((population-base)*.18)):Math.min(population,SCENE_RESIDENT_CAP,requested);
+ const ids=Array.from({length:base},(_,k)=>k);
+ const additional=n-base,rest=population-base;
+ for(let k=0;k<additional;k++)ids.push(base+Math.floor((k+.5)*rest/additional));
+ return ids
+}
+export function sceneOccasionalSlots(area){
+ const n=settlementIntermittentCount(area);
+ if(!n)return [];
+ const cap=Math.min(n,18,Math.max(5,Math.ceil(n*.36)));
+ return Array.from({length:cap},(_,k)=>Math.floor((k+.5)*n/cap))
+}
 export function isStudentSlot(area,slot){
  if(!national||!area||slot<LEGACY_BLOCK_POPULATION)return false;
  if(slot>=settlementRegularCount(area))return false;
@@ -128,18 +146,26 @@ function activeShare(count,rate,jitter){
  return Math.min(count,Math.max(count?1:0,Math.round(count*rate)+(jitter%3)-1));
 }
 
-export function settlementDailyActive(area,dayIndex){
+function dailyGroups(area,dayIndex,base){
+ if(base)return dayShares(area,dayIndex,...base);
  const regular=settlementRegularCount(area);
  const students=studentCount(area);
  const workers=Math.max(0,regular-students);
  const intermittent=settlementIntermittentCount(area);
- if(!national)return Math.min(regular,Math.round(regular*0.8));
+ if(!national)return [Math.min(regular,Math.round(regular*0.8)),0];
+ return dayShares(area,dayIndex,workers,students,intermittent);
+}
+function dayShares(area,dayIndex,workers,students,intermittent){
  const weekend=isWeekendIndex(dayIndex);
  const jitter=hash(area.i+':'+area.j+':'+dayIndex+'#act');
  const activeWorkers=activeShare(workers,weekend?0.74:0.94,jitter);
  const activeStudents=activeShare(students,weekend?0.68:0.97,jitter>>>3);
  const activeOccasional=activeShare(intermittent,weekend?0.73:0.64,jitter>>>6);
- return activeWorkers+activeStudents+activeOccasional;
+ return [activeWorkers+activeStudents,activeOccasional];
+}
+export function settlementDailyActive(area,dayIndex){
+ const [regular,occasional]=dailyGroups(area,dayIndex);
+ return regular+occasional;
 }
 
 export function nationalCensus(){
@@ -169,16 +195,28 @@ export function nationalCensus(){
  };
 }
 
-export function nationalDailyActive(dayIndex){
- let active=0,regularActive=0,intermittentActive=0;
- for(const area of [...wards,...villages]){
-  const n=settlementDailyActive(area,dayIndex);
-  active+=n;
+// Stable analytical totals only. No individual positions or daily decisions are cached.
+let population;
+function baseline(){
+ if(!population){
+  const areas=[...wards,...villages].map(area=>{
+   const students=studentCount(area);
+   return [area,[settlementRegularCount(area)-students,students,settlementIntermittentCount(area)]];
+  });
+  population={areas,census:nationalCensus()};
  }
- const census=nationalCensus();
+ return population;
+}
+export function nationalDailyActive(dayIndex){
+ let regularActive=0,intermittentActive=0;
+ const {areas,census}=baseline();
+ for(const [area,base] of areas){
+  const [regular,occasional]=dailyGroups(area,dayIndex,national?base:null);
+  regularActive+=regular;
+  intermittentActive+=occasional;
+ }
+ const active=regularActive+intermittentActive;
  const weekend=isWeekendIndex(dayIndex);
- regularActive=Math.round(census.regular*(weekend?0.73:0.945));
- intermittentActive=Math.max(0,active-regularActive);
  return {dayIndex,weekend,active,regularActive,intermittentActive,
   commuters:census.commuters,students:census.students,pool:census.pool};
 }

@@ -1,0 +1,15 @@
+{
+  "basedOn": "#810 1dbf16d41b7eac4559ff6cfcacc4c15be52da3d32b38b8d47d16da78f1b93cf1",
+  "moduleSha": "0c9a64884e82ce6a910e4a18b0dc4c7f7aedce1e292832977f69ebb50e899c1c",
+  "bytes": 1340535,
+  "method": "Move entire module-local initialization into memoized runtime factory, preserving exact source body and R583 geometry; delays initialization until housing request rather than Worker startup; does not change authorization or bypass platform limits.",
+  "nodeIsolatedModuleImportMs": {
+    "ordinary": 1875.5241429999987,
+    "lazy": 345.5786019999996
+  },
+  "cloudflareStartupRevalidated": false,
+  "nativeExactSignedTwoHousePass": true,
+  "invalidProofsRejected": true,
+  "walletCanaryUnchanged": true,
+  "productionWrites": 0
+}

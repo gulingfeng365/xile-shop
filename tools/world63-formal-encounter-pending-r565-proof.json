@@ -1,0 +1,95 @@
+{
+  "gitBase": "77067b81e60557cf892d1f6e403407b87ff87dc1",
+  "baseModules": {
+    "pop-c38-formal-runtime.mjs": "8893a4d5d343b579296f90384dac160fa932b21bf02b2658721e0b84672aa039",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-motion-encounter-runtime.mjs": "24b6b522e5b297c7871bacd2dcab1d379c68727a731990fdf7db7ad3ef1b8a33",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "worker.js": "eb0499d7d65c493ccc98e97b7b9bc1eb693741e740ab59c39cdbf7516cca76b5",
+    "pop-formal-economic-pressure-runtime.mjs": "8186c7335da2f15e727e0fe84ddc065163760ee405d828c844ea91e1dae6099f",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-formal-generated-runtime.mjs": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3",
+    "pop-formal-local-scene-runtime.mjs": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+  },
+  "targetModules": {
+    "pop-c38-formal-runtime.mjs": "8893a4d5d343b579296f90384dac160fa932b21bf02b2658721e0b84672aa039",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "public-services-runtime.mjs": "426fa591c97a2117634d36733cf9c3f4facc2cc40641feba9658a9b0c84e712d",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-motion-encounter-runtime.mjs": "fd69ebcaf25256966fa8b05d5ac790aa1cd13e7dc7a9a2a8c305df5855c1832c",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "worker.js": "f8c83c3f7783621f3ed03b36606ccfcdf7e538d11e77ed42d302fee2d4eea8ad",
+    "pop-formal-economic-pressure-runtime.mjs": "8186c7335da2f15e727e0fe84ddc065163760ee405d828c844ea91e1dae6099f",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "pop-formal-generated-runtime.mjs": "94a02033c2adf596e26552a8311f1a570cf430edab97cb006750a5ce8df858d3",
+    "pop-formal-local-scene-runtime.mjs": "504d5d04da1ff616c2dc6344270c8085aba56d62f271959813b1a8193e947ea2",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c"
+  },
+  "bindingCount": 59,
+  "assetEdits": [
+    {
+      "asset": "/city2d-formal-encounter.js",
+      "old": "72737db7e9fb9c06d0de3a1790e419ec776e7cb42e5bd0c7b6fcc0186d1760e3",
+      "new": "ecee0e94f3ab6aa28fb0445110ff914420add6dce6574b137425fc186f41c581"
+    },
+    {
+      "asset": "/city2d.js",
+      "old": "bc3cd5e5ab811cd04c18ebd8c7d7a75fa3773eaf3d05b29fafd6d8e662ec52a0",
+      "new": "dd4eb85eee3bb2b561a118c1acbbf74e9983ec360269641c3070599f0c298c01"
+    },
+    {
+      "asset": "/open-world.html",
+      "old": "62801f2449acfe5b17ca775eca8c29ff5422db9843a8dcfc208922bef2304f09",
+      "new": "0d4be716cac85cdbbb8ce58c5b8284b60b44f6818693aca85c2fc2d3479ec714"
+    }
+  ],
+  "assetRules": {
+    "/city2d-formal-encounter.js": "Replace with exact Git source site/city2d-formal-encounter.js",
+    "/city2d.js": [
+      "city2d-formal-encounter.js?v=formal-motion-v6",
+      "city2d-formal-encounter.js?v=formal-motion-v7-pending"
+    ],
+    "/open-world.html": [
+      "-formal-response-diagnostic-v1",
+      "-formal-response-diagnostic-v1-encounter-pending-v1"
+    ]
+  },
+  "actualNativeD1": {
+    "passed": 1,
+    "durationMs": 54156.908293,
+    "protectedGetReadonly": true,
+    "anonymousDenied": true,
+    "requestRestoredAfterRuntimeReload": true,
+    "completedGet": true,
+    "worldVersionRaceAndBirthdayRejectRevalidated": true,
+    "oneAliasMemberEventAndOriginalGreeting": true,
+    "noExtraMotion": true
+  },
+  "actualChromium": {
+    "passed": 1,
+    "durationMs": 18742.205913,
+    "desktop": "1280x800",
+    "narrow": "320x568",
+    "sameOriginalRequestAfterReload": true,
+    "noAutomaticWrite": true,
+    "explicit202And200BeforeAnyGET": true,
+    "staleGetCannotReopenCompletedGreeting": true,
+    "duplicateGreetingDisabled": true
+  },
+  "scope": "Protected original greeting receipt read-only GET, explicit same POST only. No world checkpoint callback, clock changes, DDL, new scope, or production writes. Official acceptance remains pending root actual browser."
+}

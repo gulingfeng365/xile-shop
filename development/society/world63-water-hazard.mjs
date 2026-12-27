@@ -1,3 +1,4 @@
+import {dualPhaseV1} from './world-clock-contract.mjs';
 import {lakeFooting} from '../../site/city2d-geometry.js';
 import {sceneCondition,sceneInjury,sceneVitals} from './player-scene-condition.mjs';
 import {world63LifePolicy} from './world63-life-policy.mjs';
@@ -79,12 +80,21 @@ export function readWaterExposure(actor){
 export function readWaterRescue(actor){
  const generation=actor?.generation??1;
  const cid=typeof actor?.cid==='string'?actor.cid:null;
- const marks=[actor?.sceneHazard?.rescue,actor?.lakeExposure?.rescue,actor?.sceneHazard?.water?.rescue];
- for(const mark of marks){
-  if(mark==='assisted-return')return {kind:'water',stage:'assisted-return',cid,generation};
-  if(mark&&typeof mark==='object'&&mark.stage==='assisted-return'&&
-    (mark.cid==null||mark.cid===cid)&&(mark.generation==null||mark.generation===generation))
-   return {kind:'water',stage:'assisted-return',at:bounded(mark.at,0)?mark.at:undefined,cid,generation};
+ if(!cid||!bounded(generation,1))return null;
+ const h=actor.sceneHazard,lake=actor.lakeExposure;
+ const sameLife=parent=>parent?.cid===cid&&parent.generation===generation;
+ const marks=[
+  [h,h?.rescue,h?.water?.at],
+  [lake,lake?.rescue,lake?.at],
+  [h,h?.water?.rescue,h?.water?.at]
+ ];
+ for(const [parent,mark,fallbackAt] of marks){
+  if(!sameLife(parent))continue;
+  if(mark==='assisted-return'&&bounded(fallbackAt,0))
+   return {kind:'water',stage:'assisted-return',at:fallbackAt,cid,generation};
+  if(mark&&typeof mark==='object'&&mark.kind==='water'&&mark.stage==='assisted-return'&&
+    mark.cid===cid&&mark.generation===generation&&bounded(mark.at,0))
+   return {kind:'water',stage:'assisted-return',at:mark.at,cid,generation};
  }
  return null;
 }
@@ -128,12 +138,21 @@ function matchingLakeExposure(actor,generation){
  return prior?.cid===actor.cid&&prior.generation===generation?prior:null;
 }
 
+// A clock already admitted by the Worker, never a player command. Water
+// thresholds use world time. Never substitute the transport motion phase.
+export function waterClockRunning(clock){
+ if(clock?.paused!==false||!bounded(clock.worldMs))return false;
+ if(clock.rate===50&&clock.protocol===undefined&&clock.motionMs===undefined)return true;
+ return (clock.rate===1.5||clock.rate===50)&&clock.protocol===dualPhaseV1&&
+  bounded(clock.motionMs)&&bounded(clock.revision);
+}
+
 // Server-only water reducer. Callers must supply a trusted interval proof, the
 // persisted CID/generation, the authoritative clock and the development life
 // policy. Browser poses, decorative ponds and replayed ticks never write harm.
 export function applyWorld63WaterHazard(actor,proof,clock,policy){
  const reject=reason=>({applied:false,reason,actor});
- if(policy!==world63LifePolicy||clock?.paused!==false||clock.rate!==50||!bounded(clock.worldMs))
+ if(policy!==world63LifePolicy||!waterClockRunning(clock))
   return reject('clock-or-policy');
  if(!actor?.cid||typeof actor.cid!=='string'||isTerminal(actor)||actor.health===0)return reject('unavailable-life');
  const generation=actor.generation??1;

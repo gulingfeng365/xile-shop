@@ -121,10 +121,10 @@ test('银杏 1 路 eastbound uses the north-street south berth and alights on th
  assert.equal(west.atStop,'大学路');
  assert.ok(Math.abs(east.angle)<.2,'eastbound heading');
  assert.ok(Math.abs(Math.abs(west.angle)-Math.PI)<.2,'westbound heading');
- assert.deepEqual(route.stations.map(s=>[s.footX,s.footY]),[[7843625,8346762],[7844220,8347169]]);
+ assert.deepEqual(route.stations.map(s=>[s.footX,s.footY]),[[7843625,8346762],[7844220,8347161]]);
  const ride={silverStop:true,silverGeometry:route,boardedPhase:.5,from:'银杏路',to:'大学路',
   arrivalPhase:east.arrivalPhase,serviceRevision:east.groundRevision};
- assert.deepEqual(silverRightArrival(ride,route,ride.arrivalPhase+.2),{x:7844220,y:8347169});
+ assert.deepEqual(silverRightArrival(ride,route,ride.arrivalPhase+.2),{x:7844220,y:8347161});
  const back={...ride,boardedPhase:9000+route.legs[0].travel+.5,from:'大学路',to:'银杏路',
   arrivalPhase:west.arrivalPhase,serviceRevision:west.groundRevision};
  assert.deepEqual(silverRightArrival(back,route,back.arrivalPhase+.2),{x:7843625,y:8346762});

@@ -59,7 +59,6 @@ test('Confirmed player damage is private-by-alias and escalates to criminal cust
  command(s,'owner','appeal',{},desk);
  assert.ok(file.appealed);
  advance(s,file.until);
- command(s,'owner','release',{},desk);
  assert.equal(s.people.owner.armory.case,undefined);
  assert.equal(s.people.owner.armory.convictions,1);
 });

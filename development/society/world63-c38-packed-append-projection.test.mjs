@@ -1,0 +1,18 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {createFormalC38PopulationRuntime} from './pop-c38-formal-runtime.mjs';
+import {populationIndexInfo} from './world63-pop-generated-index.mjs';
+import {readGeneratedAdmission,generatedAdmissionAuthority} from './world63-pop-formal-generated-admission.mjs';
+import {readUnifiedGeneratedAdmission,unifiedGeneratedAdmissionAuthority} from './world63-pop-unified-generated-admission.mjs';
+import {ensureAdmittedGeneratedMember,generatedMaterializationAuthority} from './world63-pop-formal-generated-lazy.mjs';
+import {ensureUnifiedGeneratedMember} from './world63-pop-formal-append-lazy.mjs';
+const rt=createFormalC38PopulationRuntime({populationIndexInfo},{readGeneratedAdmission,generatedAdmissionAuthority,readUnifiedGeneratedAdmission,unifiedGeneratedAdmissionAuthority,ensureAdmittedGeneratedMember,ensureUnifiedGeneratedMember,generatedMaterializationAuthority});
+const epochId='national-initial-world.formal.v2',epochAt=1802479753842,worldMs=1804657137952,cutoff=1799643629042,birthMs=cutoff-800000000000,cid='npc-cid-'+'a'.repeat(64),ordinal=4,district='X',sourcePn='PN000000007',sourceOrdinal=7;
+const hash=x=>x.repeat(64),summary={aliasOnly:true,addedPopulation:0,authorizesAssets:false,authorizesEmployment:false,population:25000000,admitted:600000,currentRegistered:null,epochId,epochAt,manifestId:hash('a'),sourceArchiveManifest:hash('b'),sourceIdentityRoot:hash('c'),sourceCatalogManifest:hash('d'),rangePlanHash:hash('e'),allocationHash:hash('f'),sourceCutoffWorldMs:cutoff,historicalRegistered:19176433,registeredScope:'historical-verified-national-referendum-archive-only'};
+const legacy={ordinal,baselineDistrict:district,registeredCid:null,registeredGeneration:null,formalRangeAdmitted:false,materialized:false,current:{age:null,lifeState:null}};
+const active={ordinal,baselineDistrict:district,registeredCid:cid,registeredGeneration:1,formalRangeAdmitted:true,registeredRangeAdmitted:true,materializationOpen:true,admissionSource:'append-only-tranche-v1',materialized:false,current:{age:null,lifeState:null}};
+const row={manifestId:summary.manifestId,aliasOnly:true,addedPopulation:0,authorizesAssets:false,authorizesEmployment:false,sourcePn,sourceOrdinal,formalOrdinal:ordinal,originDistrict:district,geographyProvenance:'new-authorized-world63-assignment-not-historical-voting-geography',admitted:true,formalCid:cid,generation:1,materialized:false,indexed:false,sourceBirthMs:birthMs,sourceAgeAtArchive:rt.ageFromC38Birth(birthMs,cutoff),sourceAdultAtArchive:true,sourceHouseholdReference:'fixture-household',sourceOccupationBaseline:'fixture',sourceEducationBaseline:'fixture'};
+const bridge={readVerifiedManifestSummary:async a=>a===rt.identityBridgeAuthority?summary:null,lookupHistoricalAllocation:async(q,a)=>a===rt.identityBridgeAuthority?row:null};
+test('packed C38 runtime projects only new unified resident, keeps signed original and legacy base distinct',async()=>{
+ const base={readOnly:true,epochId,epochAt,asOfWorldMs:worldMs,resident:legacy,unifiedGeneratedAdmission:{baselinePopulation:25000000,firstRangeAdmitted:600000,registeredRangeTotal:25000000,activeRangeTotal:25000000,appendRangeAdmitted:24400000,appendMaterializationOpen:true,resident:active}};
+ const x=await rt.attachC38HistoricalPopulationIndex(base,{worldMs,bridge});assert.deepEqual(x.resident,legacy);assert.equal(x.historicalC38Allocation.admitted,600000);assert.equal(x.historicalC38Allocation.originalSignedAdmitted,600000);assert.equal(x.historicalC38Allocation.registeredRangeTotal,25000000);assert.equal(x.unifiedGeneratedAdmission.resident.historicalC38Identity.sourcePn,sourcePn);assert.equal(x.unifiedGeneratedAdmission.resident.historicalC38Identity.formalCid,cid);
+});

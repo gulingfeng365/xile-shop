@@ -1,0 +1,10 @@
+{
+  "actualHttpRequests": 4,
+  "guardBeforeLoad": true,
+  "viewportReadyAfterVerification": true,
+  "scopeChangedRouteCancelled": true,
+  "failedRouteNeverExecuted": true,
+  "explicitRetryAfterDigestFailure": true,
+  "actualCallbacks": 2,
+  "productionWrites": 0
+}

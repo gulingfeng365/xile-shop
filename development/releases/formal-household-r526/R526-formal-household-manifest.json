@@ -1,0 +1,32 @@
+{
+  "source": "c9db8d0a907d67325440e94e5a226687ff452021714eecfa04f0f4a8005d72b9",
+  "target": "b54833ae76f68e7b5d1d6dcd547af40a325db3ae7fb8be6660159f868bcddcaf",
+  "label": "R526",
+  "runtime": {
+    "name": "formal-household-economy.mjs",
+    "sha256": "c8d9e57c0488ec5138598fe3a19ddc66bce724e699911614d0295385b4073a36"
+  },
+  "staticChanged": [
+    {
+      "name": "/city2d-society.js",
+      "old": "c1c7787c17ab8b008f06244f77285b791da72c3ddde444fab4121a7e421f0e86",
+      "new": "7b0feb5caaef141672001c685e79130ce5ff0759745eb16e155f1c50bc79f6a2"
+    },
+    {
+      "name": "/city2d.js",
+      "old": "d7a52cf8b93d03a7234d2413ecb2fc40a65afe55b0bc0b295325f8837751e5fc",
+      "new": "12bcd5acaab93cf40642ccc0231ac5796c9219d8171c2b452efc332801cc56db"
+    },
+    {
+      "name": "/open-world.html",
+      "old": "8e4dd35408f6f6ea32db56b6ea70fd2b43303b77038d616655bfc204569e2466",
+      "new": "4fc88cbe87bd89c8768ff33f4fcbb9c55b290aa0bfde06d7cf2a3223f5550113"
+    }
+  ],
+  "staticUnchanged": 186,
+  "serverEdits": 1,
+  "bindingsAdded": 0,
+  "dbChanges": 0,
+  "inverseExact": true,
+  "packer": "Cloudflare CompressionStream gzip (static decompressed semantic equivalence, exact output guarded)"
+}

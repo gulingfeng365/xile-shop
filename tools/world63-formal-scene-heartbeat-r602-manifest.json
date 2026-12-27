@@ -1,0 +1,96 @@
+{
+  "before": {
+    "pop-formal-generated-runtime.mjs": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+    "world63-initial-housing-runtime.mjs": "558a64bf064ba2ef8ae8b8d181a804e9603f3a2af31a1fdc56a554a159401587",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+    "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "worker.js": "dbe65d81eab5a15349132f313a432d226d37ccc3505fa71d97e31b6906058c53",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-entry-employer-runtime.mjs": "ef87cc3c6fe71be70d2b40f8e6966bfe659eb397beecd5aae62d419ab83fb057",
+    "pop-formal-local-scene-runtime.mjs": "8454551e244c8ce12f14627ec9ccddf66e34f1d88c231cae8c41f4efa1216515",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+  },
+  "after": {
+    "pop-formal-generated-runtime.mjs": "5fab7e08dfd692b5ea82e5ffe7f2701358f1c9b9da8f726cb128085716e88f88",
+    "public-services-runtime.mjs": "59e295f94feb79dd0368dd0817b81de923a27be8bd63d0e155660e273908da36",
+    "world63-initial-housing-runtime.mjs": "558a64bf064ba2ef8ae8b8d181a804e9603f3a2af31a1fdc56a554a159401587",
+    "pop-catalog-staffing-runtime.mjs": "1a1675838d34b998dec827d0a0d6ba6be958d26f10a8998fd1cdb30e74196bcc",
+    "pop-formal-append-scene-runtime.mjs": "a46914b0c4b7a5b554b7cd0244146d4e69ac1b0878dd1e173d5894614accc96b",
+    "pop-formal-income-runtime.mjs": "87cc3572b4438fb6e2ccadddc38a0d30a6d4dbc71451129e61e85a7cd5783f1f",
+    "pop-formal-legacy-runtime.mjs": "c7cddd06ab523da80429735d64ca85be6ac44afec9909976956fe95ca3f1d918",
+    "pop-formal-workforce-capacity-runtime.mjs": "c6daf503c7803eadc0cc17f6cc389a0752951da18a9de429031b920bff38e101",
+    "pop-lifecycle-pilot-runtime.mjs": "c74c373a3909955635659e242eb1e3794d31e7b5c725e42ee78a0c1c8fdfb035",
+    "pop-national-runtime.mjs": "c15034a59602231443c866a8591dafa4511a27d4b939a2ab63cc4fbff59d51ce",
+    "pop-pilot-runtime.mjs": "0c523b87806b466bb3d2266887cfeb465db5e31d1a041a83c877ab2ba3f56803",
+    "pop-service-pilot-runtime.mjs": "b75ab454bd50ba5b6de41c10469e416e1abba01686db0af837e9c45f3ed34eb5",
+    "rescue-depot-bays-runtime.mjs": "c86f8cfa650efe78c62211f8003bc14c48d42bd7288c2654bfe5dbd55b54bdb5",
+    "vehicle-parking-runtime.mjs": "83305e59461843b87eb7e9199151925621f103afb77494438665827e5395fe5c",
+    "worker.js": "266389d501a09a57402039d58fcf44bf92cba0d8026fab2310a3c13713dfc71f",
+    "formal-household-economy.mjs": "1c1a870f67909f17b68868cea956769cc96a3675339b49dc4449fc53d81c6afc",
+    "pop-c38-formal-runtime.mjs": "49e3699a9a680e95916ab7dc11ce57b2bd0de61ad74fe7d93148e4e2528e8a16",
+    "pop-formal-economic-pressure-runtime.mjs": "1ffbf90e4908a2ca08ba14427cd52014e1506c25df5ecaf8ff8e7cf5709a01dc",
+    "pop-formal-entry-employer-runtime.mjs": "ef87cc3c6fe71be70d2b40f8e6966bfe659eb397beecd5aae62d419ab83fb057",
+    "pop-formal-local-scene-runtime.mjs": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+    "pop-formal-motion-encounter-runtime.mjs": "4746f1ff240592f00a2d818ad584ca44727923d908251f1bd464fd3b0cd0962f",
+    "pop-named-market-runtime.mjs": "385ebef1ae9becbf3b7e5f912eff68d6734640e552c9e23468395d2d06a8baf8",
+    "pop-retail-pilot-runtime.mjs": "bafb9515349e165291d41c397690e87177c732599d7ed5d600b0fecf584f141c"
+  },
+  "assets": [
+    {
+      "asset": "/city2d-formal-local-scene-overlay.js",
+      "old": "8f82292a317b4ff06c6b664df0c4f5a21687b421d59b1e1db440cb5916bb1fec",
+      "new": "9e7a7a8343a3f5025b7c8714c355c73e2c24d4d877b834115996a67679221102"
+    },
+    {
+      "asset": "/city2d.js",
+      "old": "f978522a1ce151c714a8cfe7e940b0bb7a4528a22e805d99a77a47ece176b6b7",
+      "new": "43851aa257e30833bf1144dd754e1347f51eba32ac9f155f6c829b247a65cf99"
+    },
+    {
+      "asset": "/open-world.html",
+      "old": "4d0eb5d9e46ee660d4edc29945bbef3823262b2d0046d198b88afd915c2160c7",
+      "new": "1b4c9e4de36b8b7befd83b2c3bda7835013e5cb10452fef74f72090706c635fa"
+    }
+  ],
+  "baselineGit": "c50452bd2385e572cee8f3cda3aa2adfb9dcc238",
+  "modules": 23,
+  "bindings": 64,
+  "actualNativeD1": {
+    "passed": 1,
+    "oldHeartbeatRaceRejected": true,
+    "noRefreshFailsClosed": true,
+    "currentAuthorityRefreshExactlyOnce": true,
+    "changedCalendarAndWrongActorRejected": true,
+    "actualPublicGeometry": true,
+    "visibleModelPedestrians": 4,
+    "unmatchedOffsetAndNextDayRejected": true,
+    "allLegalPaths": true,
+    "productionWrites": 0
+  },
+  "actualChromium": {
+    "passed": 1,
+    "readOnlyGET": 7,
+    "httpStatus": true,
+    "knownServerReason": true,
+    "clockRaceAndCalendarStage": true,
+    "unknownPrivateReasonNotExposed": true,
+    "privateIdentityNotExposed": true,
+    "validEmptySceneReady": true,
+    "productionWrites": 0
+  },
+  "production": "R600 actual browser not accepted; this exact R602 candidate not deployed"
+}

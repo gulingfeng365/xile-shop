@@ -1,4 +1,4 @@
-import {depotAprons} from './city2d-depot-aprons.js';
+import {depotAprons,heavyDepotAprons} from './city2d-depot-aprons.js';
 import {address,towns} from './city2d-jobs.js';
 import {fleet} from './city2d-fleet.js';
 import {models} from './city2d-vehicles.js';
@@ -56,12 +56,12 @@ export function surveyFreightApron(world,city){
  if(!tile?.stops?.[a.id]||tile.network?.tunnel||tile.avenue||tile.water||tile.lake)return null;
  return chooseApron(world,tile,a.id)
 }
-function verifyAuthoredApron(world,tile,id,row){
+function verifyAuthoredApron(world,tile,id,row,envelope=standardApron,door=tile.stops[id]){
  if(!Array.isArray(row)||row.length!==5||!row.every(Number.isSafeInteger))return null;
  const [u,v,d,au,av]=row,heading=d*Math.PI/2;
  if(d<0||d>3||d%2&&u!==au||!(d%2)&&v!==av)return null;
  const p={x:tile.x+u,y:tile.y+v,heading},access={x:tile.x+au,y:tile.y+av};
- const length=2*standardApron[0]+8,width=2*standardApron[1]+8;
+ const length=2*envelope[0]+8,width=2*envelope[1]+8;
  const [hx,hy]=d%2?[width/2,length/2]:[length/2,width/2],bays=parkingBays(tile);
  if(streetDriveBoxes(tile).some(([x,y,w,h])=>u+hx>=x&&u-hx<=x+w&&v+hy>=y&&v-hy<=y+h))return null;
  for(const i of [-hx,-hx/2,0,hx/2,hx])for(const j of [-hy,-hy/2,0,hy/2,hy]){
@@ -75,12 +75,12 @@ function verifyAuthoredApron(world,tile,id,row){
  const dx=au-u,dy=av-v,dist=Math.hypot(dx,dy);
  if(!(dist>0&&dist<=224)||driveSurface(tile,access.x,access.y)!=='paved')return null;
  for(let f=0,n=Math.ceil(dist/4);f<=n;f++)
-  if(!clearDriveHull(world,standardApron,p.x+dx*f/n,p.y+dy*f/n,heading))return null;
- if(!physicalDoor(world,p,standardApron,...tile.stops[id]))return null;
+  if(!clearDriveHull(world,envelope,p.x+dx*f/n,p.y+dy*f/n,heading))return null;
+ if(!physicalDoor(world,p,envelope,...door))return null;
  return {...p,id:'freight-apron',length,width,access}
 }
-function chooseApron(world,tile,id){
- const offsets=[-1,1],{end}=layout(tile),bays=parkingBays(tile),[doorX,doorY]=tile.stops[id],candidates=[];
+function chooseApron(world,tile,id,envelope=standardApron,door=tile.stops[id],exclude=[]){
+ const offsets=[-1,1],{end}=layout(tile),bays=parkingBays(tile),[doorX,doorY]=door,candidates=[];
  const boxes=streetDriveBoxes(tile);
  const protectedFootway=(x,y)=>{
   for(const side of offsets){
@@ -90,7 +90,7 @@ function chooseApron(world,tile,id){
   return false;
  };
  for(const vertical of [false,true]){
-  const [hx,hy]=vertical?[standardApron[1]+4,standardApron[0]+4]:[standardApron[0]+4,standardApron[1]+4];
+  const [hx,hy]=vertical?[envelope[1]+4,envelope[0]+4]:[envelope[0]+4,envelope[1]+4];
   for(let x=hx+18;x<=width-hx-18;x+=8)for(let y=hy+18;y<=end-hy-18;y+=8){
    const u=tile.x+x,v=tile.y+y;
    if(driveSurface(tile,u,v)!=='green'||boxes.some(([px,py,pw,ph])=>x+hx>=px&&x-hx<=px+pw&&y+hy>=py&&y-hy<=py+ph))continue;
@@ -101,24 +101,97 @@ function chooseApron(world,tile,id){
    }
    if(!fits)continue;
    const angle=vertical?Math.PI/2:0;
-   if(!clearDriveHull(world,standardApron,u,v,angle))continue;
+   if(!clearDriveHull(world,envelope,u,v,angle)||exclude.some(p=>boxOverlaps({x:u,y:v,heading:angle,halfLength:envelope[0]+4,halfWidth:envelope[1]+4},p)))continue;
    for(const sign of offsets){
     const heading=angle+(sign===-1?Math.PI:0),ux=vertical?0:sign,uy=vertical?sign:0;
     let access;
     for(let d=4;d<=224;d+=4){
      const q=u+ux*d,r=v+uy*d;
-     if(world.at(q,r)!==tile||!clearDriveHull(world,standardApron,q,r,heading))break;
+     if(world.at(q,r)!==tile||!clearDriveHull(world,envelope,q,r,heading))break;
      if(driveSurface(tile,q,r)==='paved'){access={x:q,y:r};break}
     }
     if(!access)continue;
     const p={x:u,y:v,heading};
-    if(!physicalDoor(world,p,standardApron,doorX,doorY))continue;
-    candidates.push({...p,id:'freight-apron',length:2*standardApron[0]+8,width:2*standardApron[1]+8,access,
+    if(envelope!==standardApron&&!heavyExitProof(world,access,heading,envelope))continue;
+    if(!physicalDoor(world,p,envelope,doorX,doorY))continue;
+    candidates.push({...p,id:'freight-apron',length:2*envelope[0]+8,width:2*envelope[1]+8,access,
       distance:Math.hypot(u-doorX,v-doorY)+.35*Math.hypot(u-access.x,v-access.y)});
    }
   }
  }
  return candidates.sort((a,b)=>a.distance-b.distance||a.y-b.y||a.x-b.x||a.heading-b.heading)[0]??null
+}
+
+
+export function heavyExitProof(world,access,heading,model){
+ const paved=(x,y,a)=>driveSurface(world.at(x,y),x,y)==='paved'&&clearDriveHull(world,model,x,y,a);
+ const c=Math.cos(heading),s=Math.sin(heading);
+ for(const start of [0,12,24,36,48,60,72,84,96]){
+  let good=true;
+  for(let d=0;d<=start;d+=4)if(!clearDriveHull(world,model,access.x+c*d,access.y+s*d,heading)){good=false;break}
+  if(!good)break;
+  const x=access.x+c*start,y=access.y+s*start;
+  if([0,20,40,60].every(d=>paved(x+c*d,y+s*d,heading)))return {start,turn:0,radius:0};
+  for(const sign of [-1,1])for(const radius of [24,36,48,60,84,108,132]){
+   const arc=[];
+   for(let n=0;n<=18;n++){const d=sign*n*Math.PI/36,a=heading+d;
+    arc.push({x:x+Math.sin(d)*radius*c*sign+(1-Math.cos(d))*radius*(-s)*sign,y:y+Math.sin(d)*radius*s*sign+(1-Math.cos(d))*radius*c*sign,a})}
+   if(!arc.every(p=>clearDriveHull(world,model,p.x,p.y,p.a)))continue;
+   const q=arc.at(-1);if([0,20,40].every(d=>paved(q.x+Math.cos(q.a)*d,q.y+Math.sin(q.a)*d,q.a)))return {start,turn:sign,radius}
+  }
+ }
+ return null
+}
+// Survey-authored large vehicle yard on a real dry parcel near the existing
+// transport station. Small legacy pickup spaces are never moved or reused.
+const heavyFreightCache=new WeakMap();
+export function heavyFreightApron(world,city){
+ if(!validCity(city))return null;
+ const raw=heavyDepotAprons[city];
+ if(!Array.isArray(raw)||raw.length!==9||!raw.every(Number.isSafeInteger))return null;
+ const [di,dj,u,v,d,au,av,L,W]=raw;
+ if(Math.abs(di)>1||Math.abs(dj)>1||L<88||W<30)return null;
+ const a=address(city,8),depot=world.at(a.i*width,originY(a.j)),door=depot?.stops?.[a.id];
+ const tile=world.at((a.i+di)*width,originY(a.j+dj));
+ if(!door||!tile||tile.network?.tunnel||tile.avenue||tile.water||tile.lake)return null;
+ const cached=heavyFreightCache.get(tile);
+ if(cached?.city===city&&cached.boxes===tile.boxes&&cached.lightCount===tile.streetLights?.length&&cached.doorX===door[0]&&cached.doorY===door[1])return cached.value;
+ const envelope=[L,W],p=verifyAuthoredApron(world,tile,a.id,[u,v,d,au,av],envelope,door),small=freightApron(world,city);
+ const clear=p&&(!small||!boxOverlaps({x:p.x,y:p.y,heading:p.heading,halfLength:p.length/2,halfWidth:p.width/2},
+  {x:small.x,y:small.y,heading:small.heading,halfLength:small.length/2,halfWidth:small.width/2}));
+ const exit=clear&&heavyExitProof(world,p.access,p.heading,envelope);
+ const value=exit?{...p,id:'heavy-freight-apron',city,exit}:null;
+ heavyFreightCache.set(tile,{city,boxes:tile.boxes,lightCount:tile.streetLights?.length,doorX:door[0],doorY:door[1],value});
+ return value
+}
+// Do not generate the national address index during Worker startup. The
+// server chooses a city-specific berth directly; only render lookup needs it.
+let heavyApronTileIndex;
+function heavyTileIndex(){
+ if(heavyApronTileIndex)return heavyApronTileIndex;
+ const index=new Map();
+ for(const [city,row] of heavyDepotAprons.entries())if(row&&validCity(city)){
+  const a=address(city,8),key=((a.i+row[0])*width)+':'+originY(a.j+row[1]);
+  const ids=index.get(key)??[];ids.push(city);index.set(key,ids)
+ }
+ return heavyApronTileIndex=index
+}
+export function heavyFreightApronsAt(world,tile){
+ return (heavyTileIndex().get(tile.x+':'+tile.y)??[]).map(city=>heavyFreightApron(world,city)).filter(p=>p&&world.at(p.x,p.y)===tile)
+}
+export function surveyHeavyFreightApron(world,city,envelope=[122,32]){
+ const a=address(city,8),depot=world.at(a.i*width,originY(a.j)),door=depot?.stops?.[a.id];
+ if(!door)return null;
+ const small=freightApron(world,city);
+ const exclude=small?[{x:small.x,y:small.y,heading:small.heading,halfLength:small.length/2,halfWidth:small.width/2}]:[];
+ const found=[];
+ for(const [di,dj] of surroundings){
+  const tile=world.at((a.i+di)*width,originY(a.j+dj));
+  if(!tile||tile.network?.tunnel||tile.avenue||tile.water||tile.lake)continue;
+  const result=chooseApron(world,tile,a.id,envelope,door,exclude);
+  if(result)found.push({...result,di,dj,row:[di,dj,result.x-tile.x,result.y-tile.y,Math.round(result.heading/(Math.PI/2)),result.access.x-tile.x,result.access.y-tile.y]});
+ }
+ return found.sort((a,b)=>a.distance-b.distance||Math.abs(a.di)+Math.abs(a.dj)-Math.abs(b.di)-Math.abs(b.dj))[0]??null
 }
 
 /**
@@ -153,13 +226,13 @@ export function chooseRegisteredDepotBay(world,vehicle,{authored=[],reserved=[]}
    }
   }
  }
- const apron=freightApron(world,city);
- for(const p of [...(apron?[{...apron,city,freight:true}]:[]),...authored]){
+ const apron=freightApron(world,city),heavy=model[0]>standardApron[0]||model[1]>standardApron[1]?heavyFreightApron(world,city):null;
+ for(const p of [...(apron?[{...apron,city,freight:true}]:[]),...(heavy?[{...heavy,city,freight:true}]:[]),...authored]){
   if(p?.city!==city||typeof p.id!=='string'||!(/^[a-z0-9_-]{1,64}$/.test(p.id))||!pose(p)||
      !positive(p.length)||!positive(p.width)||
      Math.abs(p.x-depot.x)>2*width||Math.abs(p.y-depot.y)>2*720)continue;
   candidates.push({key:'depot:'+city+':'+p.id,x:p.x,y:p.y,heading:p.heading,
-   length:p.length,width:p.width,source:p.freight?'freight-apron':'authored-depot',access:p.access,step:p.freight?-1:0})
+   length:p.length,width:p.width,source:p.id==='heavy-freight-apron'?'heavy-freight-apron':p.freight?'freight-apron':'authored-depot',access:p.access,step:p.freight?-1:0})
  }
  candidates.sort((a,b)=>a.step-b.step||(a.fit??0)-(b.fit??0)||Math.hypot(a.x-doorX,a.y-doorY)-Math.hypot(b.x-doorX,b.y-doorY)||
   (a.key<b.key?-1:a.key>b.key?1:0));

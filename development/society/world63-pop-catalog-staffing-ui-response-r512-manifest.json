@@ -1,0 +1,26 @@
+{
+  "source": "a75565b77456077dcf630325e7b2377b8f2cbaa85ae77a027b0c1c9f66128002",
+  "target": "0c7ebda8a3ceccd4e3982db939610ed71f6d113f64576b833d24de5acaf83cf7",
+  "changed": {
+    "world63-pop-catalog-staffing-ui.js": {
+      "before": "aea82c8ee879fc519b6efb5be43068af18504cd3efdf3cea738c231996608388",
+      "after": "3026beb85d17566b6e01b9a855dfc70d5fa07955030420e0537b2c6fdf468c88"
+    },
+    "city2d-society.js": {
+      "before": "e880d65296cfc265b8ec7bd4da17fccb9079233c66c4b6b65d81a972a3e71cbd",
+      "after": "15b835371515fa2b3edb169efae89c10eb47a58654788942dbf8758a8d00a910"
+    },
+    "city2d.js": {
+      "before": "1e06a8647721a3b435a5428cb0483f2a82bd09737e1ebf6dd7ec9f2ffd735bdc",
+      "after": "8b594f7b65000d2448a4b8c5e0ada56fdefa20126cc350b327f7386db3b2aeb4"
+    },
+    "open-world.html": {
+      "before": "741bf0d9ce87b56b84df5b468e833c7da8e2fe041bdc40fb99fb5ffbffea26bf",
+      "after": "095386f09ab3a7253954f11d1bb453b099577d8e7ecbd92f368e05c0aa5d7177"
+    }
+  },
+  "unchanged": 184,
+  "reverseVerified": true,
+  "databaseWrites": 0,
+  "bindingsChanged": 0
+}

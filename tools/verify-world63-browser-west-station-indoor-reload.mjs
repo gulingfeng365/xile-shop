@@ -79,7 +79,10 @@ try{
   if(o.method==='Runtime.exceptionThrown')exceptions.push(o.params.exceptionDetails.exception?.description??o.params.exceptionDetails.text);
  });
  const call=(method,params={})=>new Promise((resolve,reject)=>{
-  const n=++id;pending.set(n,{resolve,reject});sock.send(JSON.stringify({id:n,method,params}));
+  const n=++id;
+  const timer=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout '+method))},20000);
+  pending.set(n,{resolve:v=>{clearTimeout(timer);resolve(v)},reject:e=>{clearTimeout(timer);reject(e)}});
+  sock.send(JSON.stringify({id:n,method,params}));
  });
  await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
  const evalIn=async expression=>{

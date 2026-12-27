@@ -1,3 +1,4 @@
+import {streetBusStandingPoint} from './city2d-traffic.js';
 import {physicalBusWork} from './city2d-physical-bus.js';
 import {certifiedCityBusSpecs} from './city2d-city-bus-certified.js';
 import {bindCertifiedBusSchedule,scheduledBusAt,sharedBusVariant} from './city2d-bus-schedule.js';
@@ -15,6 +16,14 @@ function arrivals(service){
  const other=service.dwell+service.route.legs[0].travel;
  return {physical:[0,other],board:[service.layoverAt===0?service.extra:0,
   other+(service.layoverAt===1?service.extra:0)]};
+}
+// The paint anchor sits only five units from the door. Sample the certified
+// dwell even after a late frame, just as manual alighting uses the live door.
+function standingPoint(service,name){
+ const index=service?.route.stations.findIndex(p=>p.name===name);
+ if(index!==0&&index!==1)return null;
+ const bus=scheduledBusAt(service.offset+arrivals(service).board[index]+1,service);
+ return bus?.atStop===name?streetBusStandingPoint(bus):null;
 }
 export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,timer=()=>performance.now()}={}){
  let scope=null,revision,task=null,taskSpec=null,tables=new Map(),requested=null;
@@ -36,10 +45,22 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
   const base=bus.cycle*service.period+service.offset;
   const first=bus.nextStop===service.route.stations[1].name;
   const arrivalPhase=base+(first?arrivals(service).physical[1]:service.period);
-  return {...bus,arrivalPhase,groundRevision:revision,vehicleId:service.route.key};
+  const hold=service.extra>0&&service.layoverAt===1;
+  const elapsed=t-base-service.holdStart;
+  return {...bus,passengerLayover:hold&&elapsed>=0&&elapsed<service.extra?{...service.route.stations[1],elapsed}:null,
+   departureOnly:hold&&!first,arrivalPhase,groundRevision:revision,vehicleId:service.route.key};
  }
  return {
   owns:key=>routeKeys.has(key),
+  pendingOrigin(world,i,j){
+   reset(world);
+   // A Finder destination can finish before the line serving our own block.
+   return specs.find(s=>s.stops[1]?.i===i&&s.stops[1]?.j===j&&!checked.has(s.key))?.key??null;
+  },
+  pendingRoute(world,key){
+   reset(world);
+   return routeKeys.has(key)&&!checked.has(key);
+  },
   requestFinderStop(world,name){
    reset(world);
    requested=finderCandidate(name)??null;
@@ -49,13 +70,13 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
   finderPlatform(world,name){
    reset(world);
    const spec=finderCandidate(name),service=spec&&tables.get(spec.key);
-   const stop=service?.route.stations.find(s=>s.name===name);
-   return stop&&[stop.footX,stop.footY].every(Number.isFinite)?{x:stop.footX,y:stop.footY}:null
+   return standingPoint(service,name)
   },
-  pump(world,{x,y,radius=1400,budgetMs=2,maxSteps=160,finder=false}={}){
+  pump(world,{x,y,radius=1400,budgetMs=2,maxSteps=160,finder=false,priority=null}={}){
    reset(world);
    const nearArea=specs.some(s=>near(s,x,y,radius));
-   const wanted=finder&&requested&&!checked.has(requested.key)?requested:null;
+   const active=priority&&!checked.has(priority)?specs.find(s=>s.key===priority):null;
+   const wanted=active??(finder&&requested&&!checked.has(requested.key)?requested:null);
    if(!world||!nearArea&&!wanted)return false;
    const deadline=timer()+budgetMs;
    let changed=false;
@@ -102,8 +123,7 @@ export function apricotShortBus({specs=apricotShortSpecs,work=physicalBusWork,ti
   arrived(world,t,ride){
    reset(world);
    if(!simTime(t)||!simTime(ride?.arrivalPhase)||t<ride.arrivalPhase||ride.serviceRevision!==revision)return null;
-   const stop=tables.get(ride.key)?.route.stations.find(p=>p.name===ride.to);
-   return stop?{x:stop.footX,y:stop.footY}:null;
+   return standingPoint(tables.get(ride.key),ride.to);
   },
   nearby(world,t,x,y,radius=1700){
    reset(world);

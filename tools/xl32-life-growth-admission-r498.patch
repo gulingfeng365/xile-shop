@@ -1,0 +1,45 @@
+diff --git a/development/society/model.mjs b/development/society/model.mjs
+--- a/development/society/model.mjs
++++ b/development/society/model.mjs
+@@ -1,4 +1,5 @@
+ import {settleHome} from './home-market.mjs';
+-import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
++import {continuationBlocked,continuationBlockedMessage} from './world63-life-policy.mjs';
++import {noteWorld63EnterpriseGrowth} from './world63-life-growth-admission.mjs';
+ import {armorTiers} from '../../site/city2d-gear-catalog.js';
+ import {sceneCondition} from './player-scene-condition.mjs';
+@@ -181,5 +182,8 @@
+  const f={...employer(city,sector,name,owner,500),stock:0};
+  f.privateOwner=true;
+- addSite(s,f);s.firms.push(f);recruit(s);log(s,name+' 开业');return f
++ const firmIndex=s.firms.length,npcStart=s.npcs.length;
++ addSite(s,f);s.firms.push(f);recruit(s);
++ noteWorld63EnterpriseGrowth(s,f,firmIndex,npcStart);
++ log(s,name+' 开业');return f
+ }
+ function localBusiness(s){
+diff --git a/development/society/worker.mjs b/development/society/worker.mjs
+--- a/development/society/worker.mjs
++++ b/development/society/worker.mjs
+@@ -3,5 +3,6 @@
+ import {homeMarketView} from './home-market.mjs';
+ import {keepOfficialPayEvidence} from './world63-official-pay-evidence.mjs';
+-import {continuationBlocked,continuationBlockedMessage,world63LifePolicy,world63LifeSnapshot,world63LifeUnchanged} from './world63-life-policy.mjs';
++import {continuationBlocked,continuationBlockedMessage,world63LifePolicy} from './world63-life-policy.mjs';
++import {beginWorld63LifeCommit,finishWorld63LifeCommit} from './world63-life-growth-admission.mjs';
+ import {existingWorld63,validWorld63} from './world63-boundary.mjs';
+ import {readOfficialInventory} from '../../site/xile-owned-inventory.mjs';
+@@ -72,5 +73,5 @@
+   if(continuationBlocked(lifeRule)&&command?.type==='continueLife')throw new RuleError(continuationBlockedMessage);
+   const s=row.state??create(now),before=s.tick,shipments=s.shipments;
+-  const lifeBefore=lifeRule&&!paused?world63LifeSnapshot(s):null;
++  const lifeBefore=lifeRule&&!paused?beginWorld63LifeCommit(s):null;
+   if(!cultureEnabled&&command?.type==='association'&&command.op==='buy'&&
+      s.associations?.find(g=>g.id===command.group)?.issues.some(q=>q.id===command.issue&&q.sourceEdition!=null))
+@@ -205,5 +206,5 @@
+    }
+   }
+-  if(lifeBefore&&!world63LifeUnchanged(lifeBefore,s))
++  if(lifeRule&&!paused&&!finishWorld63LifeCommit(lifeBefore,s))
+    throw new RuleError('开发阶段不允许写入角色死亡、移除或替换，原有伤情和记录保持不变。');
+   if(!paused&&(!row.version||before!==s.tick||courtChanged||s.shipments!==shipments||command&&!replay)){

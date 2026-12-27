@@ -1,3 +1,4 @@
+import {share} from './home-market.mjs';
 // Public needs emerge from actual workplaces. Private identity and the origin
 // of each person's contribution are kept out of the public feed.
 import {towns,resident,shiftMs} from '../../site/city2d-jobs.js';
@@ -152,8 +153,7 @@ export function communityAction(s,id,p,a,tools){
   if(a.type==='tutor'){
    check(kind==='library'&&(local?.sector===5||p.training?.[p.firm]));message='志愿教师来上公开课';score=3
   }else if(a.type==='openRoom'){
-   check(kind==='shelter'&&p.lease?.until>s.tick&&p.lease.until>=x.due&&p.lease.city===x.city);
-   p.lease.sharedUntil=x.due;message='住户腾出一间客房';score=3
+   share(p,x,s.tick,kind,check);message='住户腾出一间客房';score=3
   }else if(a.type==='busSeats'){
    check(local?.sector===8&&p.work?.done&&!p.work.shuttle&&local.cash>=6);
    p.work.shuttle=true;local.cash-=6;s.treasury+=6;score=2;message='调度员安排接驳车'
@@ -169,7 +169,7 @@ export function communityView(s,id,focus){
  const recent=(s.projects||[]).filter(x=>!x.finished||s.tick-x.end<18);
  const bulletins=Object.fromEntries(Object.entries(s.communityBulletins??{}).filter(([k])=>!focus||focus.includes(Number(k))));
  return {communityBulletins:bulletins,districts:s.districts?.map(({call,subcontracts,preowned,...area})=>({
-  ...area,...(Array.isArray(preowned)?{preowned:preowned.map(({plate,legacyPlateUnknown,...listing})=>listing)}:{})
+  ...area,...(Array.isArray(preowned)?{preowned:preowned.map(({plate,legacyPlateUnknown,vehicleInstanceId,...listing})=>listing)}:{})
  }))||towns.map(()=>({support:50})),projects:recent.map(({volunteers,donors,target,...x})=>({
   ...x,...definitions[x.kind],contact:nameOf(target),volunteered:!!volunteers[id],contributed:donors[id]||0
  })).reverse()}

@@ -1,0 +1,54 @@
+{
+  "runtimeName": "pop-formal-local-scene-runtime.mjs",
+  "runtimeSha": "8cf6ad026cff99a2035e5e2e1a44583d9f8b5bffa1b588aae51d7c7c7248048d",
+  "bytes": 1550156,
+  "format": "concat trimmed parts, base64 decode then gzip decompress UTF-8",
+  "parts": [
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part1.txt",
+      "base64Length": 70000,
+      "sha256": "eddb88c0c29f38fdec0198b9998ac2b7b76e6fdecb1b4fe6d865b21d304700f5"
+    },
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part2.txt",
+      "base64Length": 70000,
+      "sha256": "15d9e0a2e12852f8b3cebcff9ffc7b42bf132304f0514e5182498ea76a27597d"
+    },
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part3.txt",
+      "base64Length": 70000,
+      "sha256": "8661122be373e5b377f158cbbc46fbc087d08265749a408459c2b2cb4df4243d"
+    },
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part4.txt",
+      "base64Length": 70000,
+      "sha256": "44a80bb43f9c9de7c34c867c637186b930330c49d2b0fb6e5a64f4f78b73ed83"
+    },
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part5.txt",
+      "base64Length": 70000,
+      "sha256": "b8eb685e122802b808368bb0f15e088a54257e1c15fa987b63160ecb394d2454"
+    },
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part6.txt",
+      "base64Length": 70000,
+      "sha256": "2cc51b8259d4e7508aad21d75e4e01bc9cd797df9e9ebac26d38e1ba850768fd"
+    },
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part7.txt",
+      "base64Length": 70000,
+      "sha256": "afd55f271fd921784101dd127555d0dc7caf546ec19dffcf7eae66aa538c5879"
+    },
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part8.txt",
+      "base64Length": 70000,
+      "sha256": "71943051244231b65190ca84eff57b6188bdc4b0007a9681c61dfbb5ff023134"
+    },
+    {
+      "path": "tools/world63-committed-local-scene-layer-isolation-runtime.part9.txt",
+      "base64Length": 31120,
+      "sha256": "08aec56710fe12985b4262dd78db444b042dd864d395e1dff1258f1c8267275e"
+    }
+  ],
+  "productionWrites": 0
+}

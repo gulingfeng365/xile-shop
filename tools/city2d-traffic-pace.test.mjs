@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {flows,junctionTraffic} from '../site/city2d-traffic.js';
-import {kmh,expressTrafficPace,streetTrafficPace,streetMotionMs} from '../site/city2d-grid.js';
+import {national,kmh,expressTrafficPace,streetTrafficPace,streetMotionMs} from '../site/city2d-grid.js';
 import {laneMotion} from '../site/city2d-boulevard.js';
 import {signalPhase} from '../site/city2d-streets.js';
 import {instruction} from '../site/city2d-junction.js';
@@ -76,4 +76,59 @@ test('right-of-way timing is unchanged; the moving car crosses the tile seam con
  const free=speeds(t=>flows(tunnel,t));
  assert.ok(free.length>100);
  assert.ok(free.every(p=>Math.abs(p.km-30.24*streetTrafficPace)<1e-6&&!p.v.brake));
+});
+
+test('a speed-limited sample keeps its cruise speed at different frame rates',async()=>{
+ const {createRoadClearance}=await import('../site/city2d-traffic.js');
+ const {TRAFFIC_CRUISE}=await import('../site/city2d-traffic-panic.js');
+ for(const fps of [15,20,30,60,120]){
+  const clear=createRoadClearance();
+  let car;
+  for(let i=0;i<=fps;i++){
+   const t=i*1000/fps;
+   [car]=clear([{route:'free',x:t*.21,y:0,angle:0,shape:'sedan'}],[],t);
+  }
+  assert.ok(Math.abs(car.x-TRAFFIC_CRUISE)<.001,JSON.stringify({fps,x:car.x}));
+ }
+});
+
+test('after a real road block a delayed car regains speed, including repeated clock ticks',async()=>{
+ const {createRoadClearance,roadVehicleFootprint}=await import('../site/city2d-traffic.js');
+ const clear=createRoadClearance();
+ const rear={route:'behind',x:0,y:0,shape:'sedan',angle:0};
+ const block={...roadVehicleFootprint({...rear,x:130}),kind:'car',route:'front'};
+ let car;
+ for(let t=0;t<=800;t+=50)[car]=clear([{...rear,x:t*.2}],[block],t);
+ assert.ok(car.brake);
+ const start=car.x;
+ for(let t=850;t<=1850;t+=50){
+  const wanted=[{...rear,x:t*.2}];
+  [car]=clear(wanted,[],t);
+  const [repeat]=clear(wanted,[],t);
+  assert.equal(repeat.x,car.x);
+  if(t===850)assert.ok(car.x>start&&car.x<start+1);
+ }
+ assert.ok(car.x-start>32&&car.x-start<40);
+});
+test('local westbound bus approaches the curb and leaves without a lateral step',()=>{
+ const bus=t=>flows({...tile,x:0},t/streetTrafficPace).find(v=>v.bus);
+ const parked=bus(1500);
+ const curb=national?395:235;
+ assert.ok(parked.stopped);
+ assert.deepEqual([parked.x,parked.y,parked.angle],[235,curb,Math.PI]);
+ assert.equal(bus(-4500).y,curb+9);
+ assert.equal(bus(4900).y,curb+9);
+ let prev=bus(-4500),inbound=false,outbound=false;
+ for(let t=-4497.5;t<=4900;t+=2.5){
+  const v=bus(t);
+  assert.equal(v.route,parked.route);
+  assert.ok(v.y>=curb&&v.y<=curb+9);
+  assert.ok(Math.abs(v.y-prev.y)<.06,'side shift at '+t);
+  assert.ok(Math.abs(v.angle-prev.angle)<.004,'yaw step at '+t);
+  if(v.stopped)assert.deepEqual([v.x,v.y,v.angle],[parked.x,parked.y,parked.angle]);
+  if(v.y<prev.y&&v.angle>Math.PI)inbound=true;
+  if(v.y>prev.y&&v.angle<Math.PI)outbound=true;
+  prev=v;
+ }
+ assert.ok(inbound&&outbound);
 });

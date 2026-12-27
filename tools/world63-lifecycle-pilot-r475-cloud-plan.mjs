@@ -1,0 +1,41 @@
+// Emit a read-only Cloudflare execute function using exact current R475 content.
+import {readFileSync} from 'node:fs';
+const base=new URL('../',import.meta.url);
+const contract=readFileSync(new URL('development/society/world63-population-lifecycle-entry-contract.mjs',base),'utf8').replace(/^export (?=(?:const|function) )/gm,'');
+const panel=readFileSync(new URL('site/city2d-population-lifecycle-pilot.js',base),'utf8');
+const society=readFileSync(new URL('site/city2d-society.js',base),'utf8');
+const hook=society.slice(society.indexOf(' const lifecyclePilotRequested='),society.indexOf(" dialog.addEventListener('close',()=>{occupationOpenKey=null});"));
+const fn=async(contract,panel,hook)=>{
+ const enc=new TextEncoder(),dec=new TextDecoder();
+ const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x))).map(n=>n.toString(16).padStart(2,'0')).join('');
+ const raw=await cloudflare.request({method:'GET',path:'/accounts/'+accountId+'/workers/scripts/xile-world63-official/content/v2'});
+ const boundary=raw.split('\r\n')[0],parts=raw.split(boundary).filter(p=>p.includes('filename=')).map(p=>{const i=p.indexOf('\r\n\r\n');return {name:p.slice(0,i).match(/filename="([^"]+)"/)?.[1],body:p.slice(i+4,-2)}});
+ const main=parts.find(p=>p.name==='worker.js').body, priorHash=await sha(main);
+ if(priorHash!=='ae0d845ec157620f4cd6c6c80368626e56c45a95a2f2e76cb7a551b1cf5d7386')throw Error('unexpected main baseline '+priorHash);
+ const assetMap=s=>new Map([...s.matchAll(/"(\/[A-Za-z0-9_.-]+\.(?:js|mjs|css|html))":"([A-Za-z0-9+/=]+)"/g)].map(h=>[h[1],h[2]]));
+ const assets=assetMap(main);if(assets.size!==182)throw Error('unexpected asset count '+assets.size);
+ const unpack=async x=>dec.decode(await new Response(new Blob([Uint8Array.from(atob(x),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const pack=async x=>{const bytes=new Uint8Array(await new Response(new Blob([enc.encode(x)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let c='';for(let i=0;i<bytes.length;i+=8192)c+=String.fromCharCode(...bytes.slice(i,i+8192));return btoa(c)};
+ const oldSoc=await unpack(assets.get('/city2d-society.js'));if(await sha(oldSoc)!=='db51aeefbf6baff0816ec886107efb41c39e2fa5a2705947be0e77441cea8481')throw Error('unexpected society baseline');
+ const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error('exact anchor mismatch '+a.slice(0,160));return s.replace(a,()=>b)};
+ let soc=once(oldSoc," dialog.addEventListener('close',()=>{occupationOpenKey=null});",hook+" dialog.addEventListener('close',()=>{occupationOpenKey=null});");
+ soc=once(soc,'    appendOccupationServicePilot(box);','    appendOccupationServicePilot(box);\n    appendPopulationLifecyclePilot(box);');
+ let m=main;
+ const end='return{serviceRoleForPath,serviceEndpoint,serviceBinding,servicePageKind};})();function qc(e)';
+ m=once(m,end,end.replace('function qc(e)','const _xileLifecycleContract=(()=>{'+contract+'\nreturn{lifecycleEndpoint,lifecycleBinding,lifecyclePage};})();function qc(e)'));
+ const route='if(i.pathname==="/api/world/world63/pop-pilot")return _xileProtectedPopPilot(r,o);';
+ m=once(m,route,route+'if(i.pathname===_xileLifecycleContract.lifecycleEndpoint){const B=_xileLifecycleContract.lifecycleBinding(o);if(!B)return cp();try{const U=await A2(r,o);if(typeof U!=="string"||U!==B.uid)return cp();const M=await import("./pop-lifecycle-pilot-runtime.mjs");return await M.fetchWorld63PopulationLifecyclePilot(r,o,A2)}catch{return j0("独立人口生命周期试点暂不可用。",503)}}');
+ const page='let w=!1,y=!1,_xlServiceKind=null;if(h)try{let D=await A2(u,m);if(typeof D!="string")return D;_xlServiceKind=_xileServicePilotContract.servicePageKind(p,m,D);';
+ m=once(m,page,page.replace('_xlServiceKind=null','_xlServiceKind=null,_xlLifecyclePage=!1')+'_xlLifecyclePage=_xileLifecycleContract.lifecyclePage(p,m,D);');
+ const csp='${_xlServiceKind?" "+G+_xileServicePilotContract.serviceEndpoint(_xlServiceKind):""}';
+ m=once(m,csp,csp+'${_xlLifecyclePage?" "+G+_xileLifecycleContract.lifecycleEndpoint:""}');
+ const body='if(E&&h&&_xlServiceKind)';
+ m=once(m,body,'if(E&&h&&_xlLifecyclePage)E=(await new Response(E).text()).replace(/<body(?=\\s)/,\'<body data-world63-pop-lifecycle-pilot="1"\');'+body);
+ m=once(m,'"/city2d-society.js":"'+assets.get('/city2d-society.js')+'"',JSON.stringify('/city2d-society.js')+':'+JSON.stringify(await pack(soc))+','+JSON.stringify('/city2d-population-lifecycle-pilot.js')+':'+JSON.stringify(await pack(panel)));
+ const after=assetMap(m),changed=[...assets].filter(([k,v])=>after.get(k)!==v).map(([k])=>k),added=[...after.keys()].filter(k=>!assets.has(k));
+ if(JSON.stringify(changed)!=='["/city2d-society.js"]'||JSON.stringify(added)!=='["/city2d-population-lifecycle-pilot.js"]'||after.size!==183)throw Error('unexpected asset changes');
+ const report={priorHash,mainHash:await sha(m),oldModuleHashes:await Promise.all(parts.filter(p=>p.name!=='worker.js').map(async p=>[p.name,await sha(p.body)])),changed,added,priorAssets:assets.size,assets:after.size,unchanged:181,assetHashes:{'/city2d-society.js':await sha(soc),'/city2d-population-lifecycle-pilot.js':await sha(panel)}};
+ // Root may use this same pure transformation (m/parts/report) in its approved staging function.
+ return report;
+};
+console.log('async()=>('+fn.toString()+')('+[contract,panel,hook].map(JSON.stringify).join(',')+')');

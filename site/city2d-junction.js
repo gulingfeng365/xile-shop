@@ -12,7 +12,7 @@ export function installation(tile){
  const spine=!!tile.network?.spine,avenue=tile.avenue;
  const half=avenue?(avenue.tram?rail:express).half:72;
  return {key:tile.x+'-'+tile.y,...roadSignalGround(tile,geometry),
-  widths:[half,spine?144:72],median:avenue?(avenue.tram?96:8):0,
+  widths:tile.fourLane?[144,144]:tile.busCourt?[162,72]:[half,spine?144:72],median:avenue?(avenue.tram?96:8):0,
   signal:!tile.network?.tunnel&&!tile.network?.closed&&!!(avenue||signal),
   road:{x:tile.x,y:tile.y,roadTier:tile.roadTier,area:tile.area,dy:tile.dy||0,bend:tile.place?.bend||0,city:avenue?.city??tile.place?.city??0,
    spine,name:tile.network?.spine?.name,number:tile.network?.spine?.number,edge:tile.network?.edge||0,avenue:avenue?{tram:!!avenue.tram,city:avenue.city,edge:avenue.edge,bridge:avenue.bridge,station:!!avenue.station}:null}}
@@ -23,6 +23,11 @@ export function crossing(tile){
 }
 export function cameraAt(node,dir){
  const axis=dir%2,d=dir<2?1:-1;
+ // A grade-separated crossing has four curved slip roads. Mount the
+ // camera on the outside verge beyond their swept vehicle envelopes.
+ if(node.road?.spine&&node.road.avenue&&!node.road.avenue.tram&&!node.signal){
+  return {id:node.key+'-'+dir,x:node.x-d*243,y:node.y+(axis?-d:d)*253,dir}
+ }
  const side=node.widths[axis]+18;
  const ahead=Math.max(node.widths[1-axis]+13,node.bars[axis]-43);
  const dx=axis?-side:-ahead,dy=axis?-ahead:side;
@@ -39,14 +44,14 @@ export function cameraGroundFixtures(tile){
   return [x-tile.x+a,y-tile.y+b,w,h]
  });
 }
-export function instruction(node,now,orders=[],events=[]){
+export function instruction(node,now,orders=[],events=[],motionMs=now/50){
  for(const e of events){
   const b=assemblyBounds(e,now);
   if(b&&b.l<node.x+132&&b.r>node.x-132&&b.t<node.y+132&&b.b>node.y-132)
    return {mode:'人群过街',lights:[0,0]}
  }
  const order=orders.find(o=>o.key===node.key&&now>=o.at&&now<o.until);
- if(!order)return {mode:'自动',lights:signalPhase(now/50)};
+ if(!order)return {mode:'自动',lights:signalPhase(motionMs)};
  if(now-order.at<100000||(order.scheduledEnd??order.until)-now<=100000)return {mode:'清空路口',lights:[0,0]};
  return {mode:order.mode,lights:[order.mode==='东西放行'?2:0,order.mode==='南北放行'?2:0]}
 }

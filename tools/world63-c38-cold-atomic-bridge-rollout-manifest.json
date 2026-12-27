@@ -1,0 +1,29 @@
+{
+  "baseline": "R632",
+  "baseGit": "6904aa2173eeaf4f0d21384cef9195556aa83a73",
+  "releaseStatus": "candidate-only",
+  "module": "pop-c38-formal-runtime.mjs",
+  "oldSha256": "33d93f8915b02d591e2543f6f44f94fcc5ea02e025d3fc2b78934583212ed105",
+  "newSha256": "134c8f38baa05e1607362fcf28170a64f4c176e65a1c44e855e528c3971dd8d3",
+  "scope": "replace only formal C38 aux, retain all other active modules and bindings unchanged, preserve inspection OFF",
+  "test": {
+    "runtime": "Node 24.24.0 SQLite in-memory with transaction-backed D1-shaped adapter; no actual production D1 or Worker call",
+    "oldCalls": 4,
+    "newCalls": 1,
+    "newStatements": 3,
+    "oldMs": 154.87304700000004,
+    "newMs": 64.26755800000046,
+    "regions": 296,
+    "negative": 6,
+    "liveRevocationOnCached": true,
+    "summaryEqual": true,
+    "identityReads": 0,
+    "productionWrites": 0
+  },
+  "notes": [
+    "Original approval/mutation path before/after range check unchanged; validated geometry helper is shared without semantic change.",
+    "One atomic D1 batch selects manifest, consumed scope head and sorted immutable districts from exact signed pin, checks revocations in all reads; compares actual signed manifest, allocation and geometry hashes.",
+    "Later live revocation/head/archive and source collision checks remain unchanged; no cross-request authorization cache.",
+    "No production rollout or throughput claim."
+  ]
+}

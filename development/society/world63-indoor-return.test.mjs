@@ -103,7 +103,7 @@ test('authenticated indoor return reads last hall presence and never a carriage'
 
 test('map restore uses the authenticated hall projection and refuses cabin rooms',async()=>{
  const source=await readFile(new URL('../../site/city2d.js',import.meta.url),'utf8');
- const restore=source.slice(source.indexOf('function restoreOrdinaryIndoorHall('),source.indexOf('function resumeStreetView('));
+ const restore=source.slice(source.indexOf('function restoreOrdinaryIndoorHall('),source.indexOf('// Public district venues are generated lazily.'));
  assert.match(restore,/validateOrdinaryIndoorSpot\(data\?\.ordinaryIndoorReturn\)/);
  assert.match(restore,/isCabinRoom\(spot\.room\)/);
  assert.match(restore,/data\?\.me\?\.railJourney/);
