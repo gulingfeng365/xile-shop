@@ -44,6 +44,7 @@ def run():
     errors = []
     requests = []
     fault = False
+    stale_part = False
 
     def serve(route):
         req = route.request
@@ -55,6 +56,9 @@ def run():
             route.abort()
             return
         requests.append(req.url)
+        if stale_part and 'batch=2' in req.url:
+            route.fulfill(status=412, body='{}', content_type='application/json')
+            return
         if fault:
             route.fulfill(status=503, body='{}', content_type='application/json')
             return
@@ -100,6 +104,26 @@ def run():
             expect(page.locator('th').last).to_have_text('活动占目标')
             expect(page.locator('.progress em').last).to_have_text('>99.99%')
             page.locator('[data-focus=view-events]').click()
+            page.locator('#events summary').click()
+            start = page.locator('[data-focus=count]')
+            stale_part = True
+            start.click()
+            expect(page.locator('.count-box')).to_contain_text('已丢弃本轮分批数据', timeout=25000)
+            expect(values).to_have_text(['2', '1', '1', '2'])
+            expect(page.locator('.batch-done')).to_have_count(0)
+            stale_part = False
+            start.click()
+            expect(page.locator('.batch-done')).to_contain_text('5 批，共 600,000 人', timeout=45000)
+            expect(values).to_have_text(['2', '1', '1', '2'])
+            expect(page.locator('#auto')).not_to_be_checked()
+            with page.expect_download() as download:
+                page.locator('#export').click()
+            counted = Path(folder) / 'counted.json'
+            download.value.save_as(counted)
+            exported = json.loads(counted.read_text())
+            assert exported['batches'] == 5 and exported['events']['covered'] == 600000
+            assert 'part' not in exported and 'basis' not in exported and 'tag' not in exported
+            page.locator('#events summary').click()
             page.locator('#auto').uncheck()
             page.get_by_text('近 24 小时', exact=True).click()
             expect(values).to_have_text(['2', '1', '1', '3'])

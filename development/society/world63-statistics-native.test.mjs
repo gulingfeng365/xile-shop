@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {gzipSync} from 'node:zlib';
+import {createStatisticsCounter} from './world63-statistics-counter.mjs';
 import {copyFixture} from './world63-statistics-d1-fixture.mjs';
 
 process.env.CITY_NATIONAL='1';
@@ -62,6 +63,17 @@ test('packed source router verifies the session and returns all statistics from 
   assert.equal(b.events.covered,25000000);
   assert.equal(b.events.housed,3);
   assert.equal(b.events.travelled,4);
+  assert.equal((await get('&batch=1','fixture-reader')).status,403);
+  const collect=createStatisticsCounter({population:'scheduled',period:'hour',area:'YD'});
+  let tag,combined;
+  for(let number=1;number<=5;number++) {
+    const page=await get('&batch='+number,statisticsSession,tag?{'If-Match':tag}:{});
+    assert.equal(page.status,200);
+    tag=page.headers.get('ETag');
+    combined=collect(await page.json(),tag);
+    if(number!==5)assert.equal(combined,null);
+  }
+  assert.deepEqual(combined,{...a,batches:5});
   assert.equal((await get('&section=economy','fixture-reader')).status,403);
   const {economy:e}=await (await get('&section=economy')).json();
   assert.equal(e.income.total,12);

@@ -1,6 +1,6 @@
 // Serialized into the dedicated document. Keep the browser entry self-contained,
 // including after Worker bundling. No HTML or URLs come from a statistic.
-export function installStatistics(archive) {
+export function installStatistics(archive,createCounter) {
   const byId=id=>document.getElementById(id);
   const content=byId('content'), notice=byId('notice'), stamp=byId('stamp');
   const download=byId('export'), refresh=byId('refresh'), auto=byId('auto');
@@ -147,12 +147,84 @@ export function installStatistics(archive) {
     const result=panel(head(div('scope',scope,size),div('pair',small('游戏时间'),period)),metrics,limits,d);
     result.id='events';
     if(e.excluded>0)result.append(note('另有 '+num(e.excluded)+' 份档案未通过身份或状态校验，已从登记入住和在岗统计中排除。'));
+    if(r.batches)result.append(note('已核对 '+num(r.batches)+' 批，共 '+people(e.covered)+'。自动刷新已暂停，可手动刷新查看最新结算。','batch-done'));
     if(e.limited?.length) {
       const names={members:'人员档案',shifts:'班次',motion:'步行'};
-      result.append(note(e.limited.map(k=>names[k]).join('、')+'记录超过在线查询上限，相关人数暂不显示。可缩小地区范围，或由站长查看离线全量报告。'));
+      result.append(note(e.limited.map(k=>names[k]).join('、')+'记录超过本次查询上限。可缩小地区范围，或由站长核算。'));
     } else if([e.housed,e.onDuty,e.travelled,e.commuted].some(v=>v===null))
       result.append(note(e.covered===0?'所选地区暂无已核验的准入人口，可切换到全部编号。':'带横线的项目暂无可核实的来源，无法确认人数。'));
+    if(createCounter && e.covered>0 && !r.batches && count(e.covered)){
+      const pages=Math.ceil(e.covered/131072);
+      const run=button('分批核算','count-run',()=>runBatches(run,status),'count');
+      const status=small('站长可按同一结算版本核对 '+num(pages)+' 批。');
+      status.setAttribute('role','status');
+      const box=div('pair count-box',run,status);
+      if(e.limited?.some(x=>x!=='shifts'))result.append(box);
+      else d.append(box);
+    }
     return result;
+  }
+
+  async function runBatches(run,status){
+    if(pending || !current || !createCounter)return;
+    const q=route();
+    if(q.section!=='population' || !validate(current,q))return;
+    const accept=createCounter(q),controller=new AbortController();
+    const cancel=button('取消核算','linkbtn',()=>controller.abort(),'cancel-count');
+    run.disabled=download.disabled=refresh.disabled=true;
+    pending=controller;
+    run.after(cancel);
+    content.setAttribute('aria-busy','true');
+    let tag,timeout;
+    try{
+      for(let i=1;i<=191;i++){
+        const params=new URLSearchParams({feed:'national-statistics',...q,batch:String(i)});
+        const headers={Accept:'application/json','X-Xile-Map-Mode':'national-63'};
+        if(tag)headers['If-Match']=tag;
+        if(i===1)status.textContent='正在核对第 1 批…';
+        timeout=setTimeout(()=>controller.abort('timeout'),45000);
+        const res=await fetch(location.pathname+'?'+params,{headers,credentials:'same-origin',cache:'no-store',signal:controller.signal});
+        if(!res.ok)throw Error(String(res.status));
+        const data=await res.json();
+        clearTimeout(timeout);
+        if(pending!==controller || controller.signal.aborted)throw Error('aborted');
+        tag=res.headers.get('ETag');
+        const result=accept(data,tag);
+        if(result){
+          if(!validate(result,q))throw Error('invalid');
+          auto.checked=false;
+          current=result;
+          showTime(result.asOf);
+          population(result);
+          notice.replaceChildren();
+          return;
+        }
+        status.textContent='已核对 '+num(i)+' / '+num(data.total)+' 批，全部通过后显示合计。';
+      }
+      throw Error('incomplete');
+    }catch(error){
+      if(pending!==controller)return;
+      if(['401','403'].includes(error.message)){
+        current=null;
+        content.replaceChildren();
+        stamp.replaceChildren();
+        notice.textContent='站长会话已失效，请返回官网重新登录。';
+        return;
+      }
+      const reason=error.message==='412'?'结算版本或凭证有变化，请重新核算。':
+        error.message==='422'?'部分人员的历史记录超出分批上限，可使用完整只读快照。':
+        controller.signal.aborted?(controller.signal.reason==='timeout'?'本批读取超时。':'已取消核算。'):'分批核验失败。';
+      status.textContent=reason+'已丢弃本轮分批数据。';
+    }finally{
+      clearTimeout(timeout);
+      if(pending===controller){
+        pending=null;
+        run.disabled=refresh.disabled=false;
+        download.disabled=!current;
+        cancel.remove();
+        content.setAttribute('aria-busy','false');
+      }
+    }
   }
 
   function progress(c) {

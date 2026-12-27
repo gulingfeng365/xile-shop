@@ -6,6 +6,8 @@ import {createHash} from 'node:crypto';
 import {statisticsFixture} from './world63-statistics-fixture.mjs';
 import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
 import {populationIndexVersion} from './world63-pop-generated-index.mjs';
+import {readStatisticsBatch} from './world63-statistics-batches.mjs';
+import {createStatisticsCounter} from './world63-statistics-counter.mjs';
 import {readStatisticsEvents} from './world63-statistics-events.mjs';
 
 test('dense receipt window over all 600k approved ordinals counts people, not steps',
@@ -60,7 +62,26 @@ test('dense receipt window over all 600k approved ordinals counts people, not st
     assert.equal(day.commuted,0);
     assert.equal(hour.covered,600000);
     assert.equal(queries.length,12);
-    t.diagnostic(JSON.stringify({synthetic:true,heads:total,receipts:inserted.changes,
+    const timed={};
+    const clock={worldMs,paused:true};
+    for(const reference of [hour,day]){
+      const selection={area:'YD',population:'scheduled',period:reference.period};
+      const combine=createStatisticsCounter(selection);
+      let match,whole;
+      const begin=performance.now();
+      for(let page=1;page<=5;page++){
+        const res=await readStatisticsBatch(db,{...selection,batch:String(page)},{clock,match});
+        assert.ok(res.ok,res.code);
+        assert.equal(res.body.total,5);
+        match=res.tag;
+        whole=combine(res.body,match);
+        if(page!==5)assert.equal(whole,null);
+      }
+      timed[reference.period]=Math.round(performance.now()-begin);
+      assert.deepEqual(whole.events,reference);
+      assert.equal(Object.values(whole.byArea).reduce((v,x)=>v+x.travelled,0),reference.travelled);
+    }
+    t.diagnostic(JSON.stringify({synthetic:true,batches:5,aggregateMs:timed,heads:total,receipts:inserted.changes,
       seedMs:Math.round(seeded-start),guardedMs:Math.round(checked-seeded),hourMs:Math.round(mid-checked),dayMs:Math.round(end-mid),
       peakRssKiB:process.resourceUsage().maxRSS}));
 });

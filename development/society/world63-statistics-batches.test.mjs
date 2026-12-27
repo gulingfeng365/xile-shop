@@ -1,0 +1,157 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readStatisticsReport} from './world63-statistics-report.mjs';
+import {readStatisticsBatch,batchSize,maxBatches} from './world63-statistics-batches.mjs';
+import {createStatisticsCounter} from './world63-statistics-counter.mjs';
+import {readStatisticsCohort} from './world63-statistics-cohort.mjs';
+import {readStatisticsEvents} from './world63-statistics-events.mjs';
+import {statisticsWebFixture,statisticsOrigin,statisticsPath,statisticsSession} from './world63-statistics-fixture.mjs';
+
+process.env.CITY_NATIONAL='1';
+const {world63OwnerEntry}=await import('./world63-owner-entry.mjs');
+const app=world63OwnerEntry({});
+const base={section:'population',area:'YD',population:'scheduled',period:'hour'};
+
+async function setup(t,options={}) {
+  const f=await statisticsWebFixture(options);
+  t.after(()=>f.sqlite.close());
+  const get=(query,{match,session=statisticsSession,method='GET',html=false}={})=>app.fetch(
+    new Request(statisticsOrigin+statisticsPath+'&'+query,{method,headers:{
+      'X-Xile-Map-Mode':'national-63',Accept:html?'text/html':'application/json',
+      Cookie:'__Host-xile_session='+session,...(match===undefined?{}:{'If-Match':match})
+    }}),f.env);
+  const read=(n,q=base,match,db=f.db)=>readStatisticsBatch(db,{...q,batch:String(n)},{clock:f.clock,match});
+  return {...f,get,read};
+}
+
+test('only an authenticated owner can request server-sized count parts with a valid continuation',async t=>{
+  const {get,queries}=await setup(t);
+  for(const query of ['batch=0','batch=01','batch=+1','batch=1.0','batch=1&batch=2',
+    'batch=192','batch=1&ordinal=1','batch=1&section=economy','batch=2&limit=1','batch=1&cursor=test'])
+    assert.equal((await get(query)).status,400,query);
+  assert.equal((await get('batch=1',{html:true})).status,400);
+  assert.equal((await get('batch=1',{method:'POST'})).status,405);
+  assert.equal(queries.length,0);
+  assert.equal((await get('batch=1',{session:''})).status,401);
+  assert.equal((await get('batch=1',{session:'fixture-reader'})).status,403);
+  assert.equal((await get('batch=1',{match:'*'})).status,428);
+  assert.equal((await get('batch=2')).status,428);
+  const res=await get('batch=1');
+  assert.equal(res.status,200);
+  assert.match(res.headers.get('Cache-Control'),/private, no-store/);
+  const match=res.headers.get('ETag');
+  assert.match(match,/^"[0-9a-f]{64}"$/);
+  const body=await res.json();
+  assert.equal(body.number,1);
+  assert.equal(body.total,1);
+  assert.equal(body.section,'population-part');
+  assert.ok(!('events' in body));
+  assert.doesNotMatch(JSON.stringify(body),/windows|ordinal|epochId|actor_id|npc-cid-|fixture-|frontier|house-|requestId|approvalId|hash/i);
+  assert.equal((await get('batch=2',{match})).status,400);
+  assert.equal((await get('batch=2&population=index',{match})).status,412);
+  assert.equal((await get('batch=2&period=day',{match})).status,412);
+  assert.equal((await get('batch=2&area=YD-BC',{match})).status,412);
+  assert.equal((await get('batch=2',{match,session:'fixture-reader'})).status,403);
+});
+
+test('correctly placed terminal IDs, several steps and unmaterialized walkers match the regular report',async t=>{
+  const {db,clock,read,scope,sqlite,walk}=await setup(t,{partitions:1322});
+  const now=scope.worldMs;
+  await walk(25000000,[['walk',now-1500],['walk',now]]);
+  await walk(24999999,[['walk',now-3600000],['hold',now]]);
+  sqlite.exec('PRAGMA query_only=ON');
+  for(const selection of [base,{...base,area:'YD-BC-01-D01',period:'day'}]) {
+    const collect=createStatisticsCounter(selection);
+    let tag,whole;
+    for(let n=1;!whole;n++){
+      const part=await read(n,selection,tag);
+      assert.equal(part.ok,true,part.code);
+      tag=part.tag;
+      whole=collect(part.body,tag);
+      if(n===1&&selection.area==='YD'){
+        assert.equal(part.body.total,5);
+        assert.equal(part.body.part.events.covered,batchSize);
+        assert.equal(whole,null);
+      }
+      assert.ok(n<=5);
+    }
+    assert.deepEqual(whole,{...await readStatisticsReport(db,selection,{clock}),batches:whole.batches});
+  }
+  const first=await read(1,{...base,population:'index'});
+  const last=await read(maxBatches,{...base,population:'index'},first.tag);
+  assert.equal(first.body.total,maxBatches);
+  assert.equal(last.body.part.events.covered,25000000%batchSize);
+  assert.deepEqual([last.body.part.events.moving,last.body.part.events.travelled],[1,1]);
+});
+
+test('no mix across appends or revocations made at the same world version and tick',async t=>{
+  const {read,scope,walk,sqlite,db}=await setup(t);
+  const q={...base,population:'index'};
+  const one=await read(1,q);
+  await walk(25000000,[['walk',scope.worldMs]]);
+  assert.equal((await read(2,q,one.tag)).code,'world-changed');
+  const live=await read(1,q);
+  assert.notEqual(live.tag,one.tag);
+  sqlite.exec("INSERT INTO world63_pop_activity_revocation_v1 VALUES('fixture-activity','revocation',1)");
+  assert.equal((await read(2,q,live.tag)).code,'world-changed');
+  const after=await read(1,q);
+  let changed=false;
+  const racing={...db,async batch(statements){
+    const result=await db.batch(statements);
+    if (!changed) {
+      changed=true;
+      await walk(20000000,[['walk',scope.worldMs]]);
+    }
+    return result;
+  }};
+  assert.equal((await read(2,q,after.tag,racing)).code,'world-changed');
+  const next=await read(1,q);
+  sqlite.exec("UPDATE society_world SET body=json_set(body,'$.tick',13)");
+  assert.equal((await read(2,q,next.tag)).code,'world-changed');
+});
+
+test('client accepts only matching contiguous complete counts and never exposes partial results',async t=>{
+  const {read}=await setup(t);
+  const q={...base,population:'index'};
+  const a=await read(1,q), b=await read(2,q,a.tag);
+  const wrong='"'+'f'.repeat(64)+'"';
+  const mutations=[
+    r=>r.number=1,r=>r.number=3,r=>r.total--,r=>r.size++,r=>r.period='day',
+    r=>r.part.events.travelled=1,r=>r.part.events.covered--,
+    r=>r.part.byArea={},r=>r.basis=a.body.basis,r=>r.area='YD-BC'
+  ];
+  for (const alter of mutations){
+    const accept=createStatisticsCounter(q);
+    assert.equal(accept(a.body,a.tag),null);
+    const forged=structuredClone(b.body);
+    alter(forged);
+    assert.throws(()=>accept(forged,a.tag),/inconsistent/);
+    assert.throws(()=>accept(b.body,a.tag),/inconsistent/);
+  }
+  const accept=createStatisticsCounter(q);
+  assert.equal(accept(a.body,a.tag),null);
+  assert.throws(()=>accept(b.body,wrong),/inconsistent/);
+  const single=await read(1);
+  const once=createStatisticsCounter(base);
+  assert.equal(once(single.body,single.tag).batches,1);
+  assert.throws(()=>once(single.body,single.tag),/inconsistent/);
+});
+
+test('exact motion points ignore other widths and guard the maximum per-SQL subject count',async t=>{
+  const {sqlite,queries,db}=await setup(t);
+  const {scope}=await readStatisticsCohort(db);
+  const windows=[[1,9,scope.windows[0][2]]];
+  const active={...scope,windows};
+  queries.length=0;
+  const direct=await readStatisticsEvents(db,active,'hour',{exact:true});
+  assert.equal(direct.travelled,2);
+  const plan=sqlite.prepare('EXPLAIN QUERY PLAN '+queries.at(-1))
+    .all(active.epochId,active.epochAt,active.worldVersion,active.worldMs,active.worldMs-3600000,JSON.stringify(windows))
+    .map(x=>x.detail).join('\n');
+  assert.match(plan,/SEARCH h USING INDEX .*subject_key=\?/);
+  assert.doesNotMatch(plan,/SCAN [hr]\b/);
+  const huge={...active,windows:[[1,16385,windows[0][2]]]};
+  const n=queries.length;
+  assert.equal((await readStatisticsEvents(db,huge,'hour',{exact:true})).covered,null);
+  assert.equal(queries.length,n);
+});

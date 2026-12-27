@@ -1,3 +1,4 @@
+import {createStatisticsCounter} from './world63-statistics-counter.mjs';
 import {installStatistics} from './world63-statistics-client.mjs';
 import {statisticsStyles} from './world63-statistics-styles.mjs';
 
@@ -49,6 +50,6 @@ ${offline ? `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 <footer class="wrap"><span>喜乐.shop　·　原耽国全国统计局</span>
   ${offline ? '<span>本报告不连接游戏服务器</span>' : '<label><input id="auto" type="checkbox" checked>页面可见时每分钟刷新</label>'}
 </footer>
-<script nonce="${nonce}">(${installStatistics.toString()})(${source})</script>
+<script nonce="${nonce}">(${installStatistics.toString()})(${source},${owner && !offline?createStatisticsCounter.toString():'null'})</script>
 </body></html>`;
 }

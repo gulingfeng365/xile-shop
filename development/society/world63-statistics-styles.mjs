@@ -51,6 +51,9 @@ nav button[aria-current]::after{content:"";position:absolute;inset:auto 0 0;heig
 .coverage{padding:11px 0 2px;border-top:1px solid var(--line)}.coverage+details{border-top:0;padding-top:2px}
 details{border-top:1px solid var(--line);padding-top:13px;font-size:13px;color:var(--muted)}
 summary{cursor:pointer;font-weight:550;line-height:1.9;color:var(--teal)}
+.count-box{margin-top:12px}.count-run{min-height:38px;border:1px solid #aad2c5;color:var(--teal);border-radius:8px;background:var(--tint);font-weight:600;padding:0 14px}
+.count-run:not(:disabled):hover{color:white;background:var(--teal)}
+.batch-done{margin-top:12px;background:var(--tint);padding:10px 12px;border-radius:8px;color:var(--teal);font-size:13px}
 details p{margin-top:9px;max-width:85ch}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);min-width:0}
 .intro{margin:7px 0 16px}
