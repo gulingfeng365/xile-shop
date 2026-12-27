@@ -90,7 +90,7 @@ const rowHashFields=['state_id','receipt_id','state_hash','activity_approval_id'
 const rowHash=t=>sha([ACTIVITY_POLICY,...rowHashFields.map(k=>t[k])]);
 const frozenResult=t=>({sequence:t.sequence,tickHash:t.tick_hash,stateId:t.state_id,receiptId:t.receipt_id,fromWorldMs:t.from_world_ms,throughWorldMs:t.through_world_ms,worldVersion:t.world_version,activeCount:t.active_count,excludedCanonicalOverlays:t.overlay_count,activityMs:Object.fromEntries(names.map((n,i)=>[n,JSON.parse(t.activity_ms_json)[i]])),currentActivityCounts:Object.fromEntries(names.map((n,i)=>[n,JSON.parse(t.current_activity_json)[i]])),...flags});
 async function parallelMap(q,fn){let out=Array(q.length);for(let i=0;i<q.length;i+=ACTIVITY_READ_CONCURRENCY){const a=await Promise.all(q.slice(i,i+ACTIVITY_READ_CONCURRENCY).map(fn));for(let j=0;j<a.length;j++)out[i+j]=a[j]}return out}
-export function createFormalPopulationActivityScheduler({readInitializedPartition,readPopulationState,readApprovedActivityScope,readClock,now=()=>Date.now()}={}){
+export function createFormalPopulationActivityScheduler({readInitializedPartition,readPopulationState,readApprovedActivityScope,readClock,expectedProcessedHead=null,expectedHistoricalClock=null,firstCycleMaxMs=null,verifyHistoricalHeadBeforeCommit=null,now=()=>Date.now()}={}){
  const source=async(env,q)=>{if(typeof readInitializedPartition!=='function')return null;const v=await readInitializedPartition(env,Object.fromEntries([...pins,'receiptId'].map(k=>[k,q[k]])));return validPartition(v,q)?v:null};
  async function approved(env,p,q){
   if(typeof readApprovedActivityScope!=='function')return null;
@@ -102,14 +102,17 @@ export function createFormalPopulationActivityScheduler({readInitializedPartitio
  }
  async function prepare(env,q,c,at){
   const p=await source(env,q);if(!p)return {error:'state-partition-unverified'};
+  if(expectedProcessedHead&&(p.worldVersion!==expectedProcessedHead.worldVersion||p.processedWorldMs!==expectedProcessedHead.processedWorldMs))return {error:'approved-processed-head-changed'};
   if(!c||p.processedWorldMs>c.worldMs)return {error:'authoritative-clock-behind-world'};
   const a=await approved(env,p,q);if(!a)return {error:'activity-scope-unverified'};
   const head=await readHead(env.XILE_DB,p.stateId),seq=head?.sequence??0;
-  if(head&&(!same(head,{state_id:p.stateId,state_hash:p.stateHash,receipt_id:p.receiptId},['state_id','state_hash','receipt_id'])||head.tick_hash!==await rowHash(head)||head.world_version>p.worldVersion||head.clock_revision>c.revision))return {error:'head-unverified-or-clock-regressed'};
+  if(head&&(!same(head,{state_id:p.stateId,state_hash:p.stateHash,receipt_id:p.receiptId},['state_id','state_hash','receipt_id'])||head.tick_hash!==await rowHash(head)||head.world_version>p.worldVersion||head.clock_revision>c.revision||head.processed_world_ms>p.processedWorldMs||head.clock_world_ms>c.worldMs))return {error:'head-unverified-or-clock-regressed'};
   if(q.expectedSequence!==seq)return {error:'activity-cursor-conflict',sequence:seq};
   const from=head?.through_world_ms??p.initializationWorldMs;
   if(from<a.startWorldMs||from>=a.endWorldMs||from>p.processedWorldMs)return {error:'activity-window-unapproved'};
-  const through=Math.min(p.processedWorldMs,c.worldMs,a.endWorldMs,from+ACTIVITY_MAX_STEP_MS);
+  const target=firstCycleMaxMs===null?Number.MAX_SAFE_INTEGER:p.initializationWorldMs+firstCycleMaxMs;
+  if(!N(target,p.initializationWorldMs)||from>target)return {error:'first-cycle-bound-invalid-or-exhausted'};
+  const through=Math.min(p.processedWorldMs,c.worldMs,a.endWorldMs,from+ACTIVITY_MAX_STEP_MS,target);
   if(through===from)return {noAdvance:true,p,sequence:seq,throughWorldMs:from};
   const m=measurePopulationPartition(p,from,through),r={state_id:p.stateId,receipt_id:p.receiptId,state_hash:p.stateHash,activity_approval_id:a.activityApprovalId,approval_hash:a.approvalHash,sequence:seq+1,previous_hash:head?.tick_hash??p.stateHash,from_world_ms:from,through_world_ms:through,world_version:p.worldVersion,processed_world_ms:p.processedWorldMs,clock_world_ms:c.worldMs,clock_revision:c.revision,approved_real_ms:at,active_count:m.activeCount,overlay_count:p.currentOverlayOrdinals.length,current_overlay_ordinals:JSON.stringify(p.currentOverlayOrdinals),overlay_digest:p.currentOverlayDigest,activity_ms_json:JSON.stringify(m.activityMs),current_activity_json:JSON.stringify(m.currentActivityCounts)};
   r.tick_hash=await rowHash(r);
@@ -120,9 +123,10 @@ export function createFormalPopulationActivityScheduler({readInitializedPartitio
   try{const found=await parallelMap(rows,async r=>{const x=await db.prepare('SELECT * FROM world63_pop_activity_tick_v1 WHERE state_id=? AND sequence=?').bind(r.state_id,r.sequence).first();return x?.tick_hash===r.tick_hash&&await rowHash(x)===r.tick_hash?x:null});return found.every(Boolean)?found:null}catch{return null}
  }
  async function advanceWave(env,qs,authority){
-  if(authority!==formalPopulationActivityAuthority||!env?.XILE_DB?.batch||!Array.isArray(qs)||!qs.length||qs.length>ACTIVITY_MAX_WAVE||qs.some(q=>!validRequest(q)||!same(q,qs[0],pins))||new Set(qs.map(q=>q.receiptId)).size!==qs.length||typeof readClock!=='function')return deny('authority-or-wave-invalid');
+  if(authority!==formalPopulationActivityAuthority||!env?.XILE_DB?.batch||!Array.isArray(qs)||!qs.length||qs.length>ACTIVITY_MAX_WAVE||qs.some(q=>!validRequest(q)||!same(q,qs[0],pins))||new Set(qs.map(q=>q.receiptId)).size!==qs.length||typeof readClock!=='function'||firstCycleMaxMs!==null&&!N(firstCycleMaxMs,1,ACTIVITY_MAX_STEP_MS)||expectedProcessedHead!==null&&(!N(expectedProcessedHead.worldVersion,1)||!N(expectedProcessedHead.processedWorldMs,1)))return deny('authority-or-wave-invalid');
   try{
    const at=now(),clock=checkedClock(await readClock(env));if(!clock)return deny('authoritative-clock-frozen-or-unverified');
+   if(expectedHistoricalClock&&(clock.revision!==expectedHistoricalClock.revision||clock.worldMs<expectedHistoricalClock.worldMs))return deny('historical-authoritative-clock-rewound-or-changed');
    const prepared=await parallelMap(qs,q=>prepare(env,q,clock,at));
    if(prepared.some(x=>x.error))return deny(prepared.find(x=>x.error).error,{noResubmit:true,sequence:prepared.find(x=>x.error).sequence??null});
    if(prepared.some(x=>x.p.worldVersion!==prepared[0].p.worldVersion||x.p.processedWorldMs!==prepared[0].p.processedWorldMs))return deny('wave-world-snapshot-changed');
@@ -135,6 +139,7 @@ export function createFormalPopulationActivityScheduler({readInitializedPartitio
    if(again.some((x,i)=>!x||x.approvalHash!==rows[i].approval_hash))return deny('activity-scope-changed');
    const commitClock=checkedClock(await readClock(env));
    if(!commitClock||commitClock.revision!==clock.revision||commitClock.worldMs<clock.worldMs)return deny('authoritative-clock-changed-before-commit');
+   if(verifyHistoricalHeadBeforeCommit!==null&&(typeof verifyHistoricalHeadBeforeCommit!=='function'||await verifyHistoricalHeadBeforeCommit(env,commitClock)!==true))return deny('historical-clock-or-signed-bound-changed-before-commit');
    let nominal=false;try{const results=await env.XILE_DB.batch(rows.map(r=>stmt(env.XILE_DB,r)));nominal=results?.length===rows.length&&results.every(v=>v?.success===true&&v.meta?.changes===1)}catch{}
    const found=await reconcile(env.XILE_DB,rows);if(!found)return deny('activity-wave-write-unconfirmed',{confirmedNewTicks:null,confirmedDurableTicks:null,noResubmit:true,attempted:rows.map(r=>({stateId:r.state_id,sequence:r.sequence,tickHash:r.tick_hash}))});
    return {ok:true,code:nominal?'activity-wave-committed':'activity-wave-durable-recovered-no-resubmit',confirmedNewTicks:nominal?rows.length:null,confirmedDurableTicks:found.length,activePeopleAtCommittedTicks:found.reduce((n,x)=>n+x.active_count,0),upToDate,ticks:found.map(frozenResult),...flags};

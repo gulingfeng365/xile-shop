@@ -123,13 +123,14 @@
       "pop-formal-bulk-scheduler-pilot-runtime.mjs": "ec3529aef9147141329eeba8aa8416261515f007e90592d2d72b46ff2e18db49",
       "pop-formal-initial-simulation-runtime.mjs": "d2d46ba65ca033b0dbf77fd9d85443394fc0cf5c1f18e95df44f94cbb67fda27",
       "pop-formal-world-catchup-runtime.mjs": "5eab3e264db43bcf1d137d8e37597b4cf77786007685611785e35b3b09d940f3",
-      "pop-formal-national-activity-owner-runtime.mjs": "1b3d13fe0ee2054c616921647fd71db0754617e75a38c94ca7fdfc4b6c2293dc"
+      "pop-formal-national-activity-owner-runtime.mjs": "c2c5cbfd2fb95fa2df6ca3ba377b09af62e279ad33b5b960bfdd309e2e0718e2"
     },
     "previousWriterScopesClosed": true,
     "activityEnabled": false,
     "clockWriterEnabled": false,
     "cronConfigurationChanged": false,
-    "compactInitializerAuxReplacement": true
+    "compactInitializerAuxReplacement": true,
+    "historicalActivityAuxReplacement": true
   },
   "candidateFromProspectiveR641": {
     "compiledOff": true,
@@ -173,13 +174,14 @@
       "pop-formal-national-600k-runtime.mjs": "77f7e7640cbdb1aebd57bcb2affd46d5885e577feff19b0eb90ce0176e753173",
       "pop-formal-initial-simulation-runtime.mjs": "d2d46ba65ca033b0dbf77fd9d85443394fc0cf5c1f18e95df44f94cbb67fda27",
       "pop-formal-world-catchup-runtime.mjs": "5eab3e264db43bcf1d137d8e37597b4cf77786007685611785e35b3b09d940f3",
-      "pop-formal-national-activity-owner-runtime.mjs": "1b3d13fe0ee2054c616921647fd71db0754617e75a38c94ca7fdfc4b6c2293dc"
+      "pop-formal-national-activity-owner-runtime.mjs": "c2c5cbfd2fb95fa2df6ca3ba377b09af62e279ad33b5b960bfdd309e2e0718e2"
     },
     "previousWriterScopesClosed": true,
     "activityEnabled": false,
     "clockWriterEnabled": false,
     "cronConfigurationChanged": false,
-    "compactInitializerAuxReplacement": true
+    "compactInitializerAuxReplacement": true,
+    "historicalActivityAuxReplacement": true
   },
   "runtime": {
     "name": "pop-formal-national-activity-owner-runtime.mjs",
@@ -245,6 +247,45 @@
       "otherDomainsUnchanged": true,
       "productionWrites": 0,
       "combinedMainSHAUnchanged": "a3d0a51af682972ae39ff17c766b0c6a495185a6c9bba034934970a382044814"
+    },
+    "historicalActivityReplacement": {
+      "runtimeBytes": 227419,
+      "runtimeSHA256": "c2c5cbfd2fb95fa2df6ca3ba377b09af62e279ad33b5b960bfdd309e2e0718e2",
+      "previousRuntimeSHA256": "1b3d13fe0ee2054c616921647fd71db0754617e75a38c94ca7fdfc4b6c2293dc",
+      "gzipSHA256": "24bf7286e0859e0f777de24100699e2cbe9dcc81acfc7ace432bad007c0f1d85",
+      "base64SHA256": "7f0fbb8d115624b8746663eb32fa6100aabc60408745ba8c7a43b8eddce32f2e",
+      "dependencyPR": 980,
+      "dependencyMerge": "db71950dd724ee04eb4f580c749a33feabf8a627",
+      "boundSourceSHA256": "f56a742dfd8623508be2b71270eb003a27c2c47b1d378f6d19436f15b365cb66",
+      "mainSHAUnchanged": "a3d0a51af682972ae39ff17c766b0c6a495185a6c9bba034934970a382044814",
+      "clockAuxSHAUnchanged": "5eab3e264db43bcf1d137d8e37597b4cf77786007685611785e35b3b09d940f3",
+      "historicalNativeProof": {
+        "result": "PASS",
+        "durationMs": 46089.972853,
+        "signedManualScopeRetained": true,
+        "liveLagMs": 600000,
+        "approvedScope": 600000,
+        "plannedPartitions": 1322,
+        "eligible": 1536,
+        "initialized": 1535,
+        "canonicalReserved": 1,
+        "activityActors": 1535,
+        "ticks": 3,
+        "elapsedWorldMs": 7200000,
+        "personMs": 11052000000,
+        "clockWriterCalls": 0,
+        "syntheticCanonicalMembersPreserved": 4,
+        "otherDomainsUnchanged": true,
+        "productionWrites": 0
+      },
+      "oldLiveNativeRegression": "PASS 3/3: native owner512/1, compact live1535/3, exact600K conservation",
+      "sourceSQLiteRegressions": "PASS5/5 historical gate, old owner, post-head race, old cycle, bounded cycle",
+      "builderRegressions": "PASS3/3",
+      "signedReceiptLink": "Signed current manual cap and compatible actual ordinary catchup receipt independently verified; original #970 receipt schema does not contain approvalId/signature, no cryptographic linkage claim.",
+      "boundLocalTestedSourceSHA256": "9b1a68f2fef63e726719345d3d696bdb124f1df2aa931358692ca9f7ff455cdd",
+      "boundCommittedGitBlob": "315cebccf86f013174b82968c651758942f4e718",
+      "exactCommittedRebuildMatchesPacked": true,
+      "terminalNewlineOnlyDifference": true
     }
   },
   "schema": {
@@ -339,7 +380,10 @@
     "clockCatchupSeparateAuthorizationRequired": true,
     "canonicalOverlayPreservedAndExcludedFromSyntheticActivity": true,
     "actualLegalHousingEmploymentAttendancePurchasePositionAuthority": false,
-    "actualAssetBalanceOrWalletWrites": false
+    "actualAssetBalanceOrWalletWrites": false,
+    "historicalFirstCycleOnlyAfterExactSignedManualCatchupBoundSettled": true,
+    "historicalCycleDoesNotProveCurrentContinuousSimulation": true,
+    "clockWriterCallsFromActivity": 0
   },
   "approvalRequest": {
     "scope": "After a verified backup of exact physical XILE_DB and prerequisite #966/#972 additive 22-object schema, approve the separate #971 11-object additive migration. Deploy exact reverified default-OFF combined R641 source with unchanged bindings only through unified publish queue; enable activity only after prior qualification/init writers CLOSED and actual immutable 600k initializer job/receipt hashes verified. Approve one bounded fixed national activity scope for exact 600k canonical union with a two-game-hour minimum per available initialized partition, owner route and 12-partition waves, close at expiry/error/finished; permit read-only status and verification, no automatic resubmission of uncertain writes. Verify ordinary #970 processed cursor readiness independently; no automatic world clock mutation or catch-up enable.",

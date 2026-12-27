@@ -109,14 +109,23 @@ test('exact packed initializer + clock inspect with writer OFF + activity owner,
 
  const {createFormalActivityOwnerRuntime,formalActivityOwnerFeed,formalActivityOwnerScopeDigest}=await import(pathToFileURL(process.env.FORMAL_ACTIVITY_OWNER_RUNTIME).href);
  const {createFormalWorldCatchupRuntime}=await import(pathToFileURL(process.env.FORMAL_WORLD_CATCHUP_RUNTIME).href);
- const duration=7200000,target=worldMs+duration;
- let officialWorld=target,writeAttempts=0;const readClock=async()=>({protocol:'world63-dual-phase-v1',worldMs:officialWorld,motionMs:officialWorld,revision:1,paused:false,rate:1.5});
+ const duration=7200000,target=worldMs+duration,historical=process.env.FORMAL_ACTIVITY_HISTORICAL_CYCLE==='1',settled=historical?target+60000:target;
+ let officialWorld=historical?settled+600000:target,writeAttempts=0;const readClock=async()=>({protocol:'world63-dual-phase-v1',worldMs:officialWorld,motionMs:officialWorld,revision:1,paused:false,rate:1.5});
  const forbidden=()=>{writeAttempts++;throw Error('read-only inspect must never invoke formal world writer')};
  const clock=createFormalWorldCatchupRuntime({authorize:async r=>r.headers.get('X-Fixture-Owner'),readClock,readState:forbidden,writeState:forbidden,validWorld63:forbidden,advance:forbidden,beginWorld63LifeCommit:forbidden,finishWorld63LifeCommit:forbidden,shiftMs:14400000});
- const scope={mode:'formal-national-pop-activity-control-v1',jobId:'fixture-national-activity',formalDatabaseHash:dbHash,migrationApprovalReceipt:'fixture-activity-schema',activityApprovalReceipt:'fixture-owner-activity',initializationJobId:m.jobId,initializationApprovalId:m.jobId,issuedRealMs:now-100,expiresRealMs:now+1200000,...p,approvedCount:600000,sourcePlanDigest:await nationalQualificationRangeDigest(),startWorldMs:worldMs,endWorldMs:target+duration,minimumActivityMs:duration};scope.scopeDigest=await formalActivityOwnerScopeDigest(scope);
+ const scope={mode:'formal-national-pop-activity-control-v1',jobId:'fixture-national-activity',formalDatabaseHash:dbHash,migrationApprovalReceipt:'fixture-activity-schema',activityApprovalReceipt:'fixture-owner-activity',initializationJobId:m.jobId,initializationApprovalId:m.jobId,issuedRealMs:now-100,expiresRealMs:now+1200000,...p,approvedCount:600000,sourcePlanDigest:await nationalQualificationRangeDigest(),startWorldMs:worldMs,endWorldMs:historical?target:target+duration,minimumActivityMs:duration};scope.scopeDigest=await formalActivityOwnerScopeDigest(scope);
  const activityPin=Object.freeze({verified:true,verifiedFormalDatabase:true,...Object.fromEntries(['scopeDigest','jobId','formalDatabaseHash','migrationApprovalReceipt','activityApprovalReceipt','initializationJobId','initializationApprovalId','issuedRealMs','expiresRealMs'].map(k=>[k,scope[k]]))});
  const makeActivity=()=>createFormalActivityOwnerRuntime({authorize:async r=>r.headers.get('X-Fixture-Owner'),c38:C,readClock,readProcessedClock:env=>clock.inspect(env),activityDeploymentApproval:activityPin,initializationDeploymentApproval:pin,now:()=>now});
- const activityEnv={...e,WORLD63_POP_INITIAL_SIMULATION_SCOPE:undefined,WORLD63_FORMAL_CATCHUP_MODE:'disabled',WORLD63_DUAL_PHASE:'cutover-v1',WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE:JSON.stringify(scope)};
+ const activityEnv={...e,WORLD63_POP_INITIAL_SIMULATION_SCOPE:undefined,WORLD63_FORMAL_CATCHUP_MODE:historical?'owner-approved-formal-world-catchup-v1':'disabled',WORLD63_DUAL_PHASE:'cutover-v1',WORLD63_POP_FORMAL_ACTIVITY_CONTROL_SCOPE:JSON.stringify(scope)};
+ let signed=null,signer=null;
+ if(historical){
+  const pair=await crypto.subtle.generateKey({name:'Ed25519'},true,['sign','verify']),hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+  activityEnv.WORLD63_FORMAL_CATCHUP_OWNER_KEY=hex(await crypto.subtle.exportKey('raw',pair.publicKey));
+  const signedKeys=['domain','approvalId','epochId','epochAt','issuedRealMs','expiresRealMs','throughWorldMs','allowScheduled'];
+  signer=async s=>JSON.stringify({scope:s,signature:hex(await crypto.subtle.sign('Ed25519',pair.privateKey,new TextEncoder().encode(JSON.stringify(signedKeys.map(k=>s[k])))))});
+  signed={domain:'formal-world-idle-catchup-v1',approvalId:'fixture-signed-normal-catchup',epochId:p.epochId,epochAt:p.epochAt,issuedRealMs:now-1000,expiresRealMs:now+1200000,throughWorldMs:settled,allowScheduled:false};
+  activityEnv.WORLD63_FORMAL_CATCHUP_SCOPE=await signer(signed);
+ }
  await db.batch(split('./world63-pop-national-daily-activity-candidate.sql').map(s=>db.prepare(s)));
  const activity=(op='status',env=activityEnv,handler=makeActivity())=>handler(new Request(host+path+'?feed='+formalActivityOwnerFeed,{method:op==='status'?'GET':'POST',headers:{'X-Fixture-Owner':owner,'Sec-Fetch-Site':'same-origin','Origin':host,'Content-Type':'application/json','X-Xile-Map-Mode':'national-63'},...(op==='status'?{}:{body:JSON.stringify({op})})}),env);
  const callActivity=async(...a)=>{const r=await activity(...a);return [r.status,await r.json()]};
@@ -124,16 +133,31 @@ test('exact packed initializer + clock inspect with writer OFF + activity owner,
  let [code,v]=await callActivity();assert.equal(code,200,JSON.stringify(v));assert.equal(v.eligiblePersistedPeople,1536);assert.equal(v.initializedSimulationActors,1535);assert.equal(v.canonicalReserveAtInitialization,1);assert.equal(v.distinctActorsAtLatestCommittedTicks,0);assert.equal(v.approvedScopePeople,600000);
  const firstClock=await clock.inspect(activityEnv);assert.equal(firstClock.ok,true,JSON.stringify(firstClock));assert.equal(firstClock.readyForActualActivities,false);assert.equal(firstClock.clockWrites,0);
  [code,v]=await callActivity('next-wave');assert.equal(code,409,JSON.stringify(v));assert.equal(v.code,'ordinary-committed-world-clock-catchup-needed');assert.equal(writeAttempts,0);
- const deniedWriter=await clock.fetch(new Request(host+'/api/world/world63/society/formal-world-catchup/control',{method:'POST'}),activityEnv);assert.equal(deniedWriter.status,404);
- // Synthetic fixture models an ordinary committed cursor advance. This is
- // not a claim that the production catch-up writer ran or was authorized.
- await run('UPDATE society_world SET version=version+1,body=? WHERE singleton=1',JSON.stringify({format:2,now:target,tick:Math.floor(target/14400000)}));
- const secondClock=await clock.inspect(activityEnv);assert.equal(secondClock.ok,true,JSON.stringify(secondClock));assert.equal(secondClock.readyForActualActivities,true);assert.equal(secondClock.processedWorldMs,target);assert.equal(writeAttempts,0);
+ if(!historical){const deniedWriter=await clock.fetch(new Request(host+'/api/world/world63/society/formal-world-catchup/control',{method:'POST'}),activityEnv);assert.equal(deniedWriter.status,404)}
+ // Synthetic fixture models committed normal elapsed cursor/receipts, not a
+ // production writer operation. Historical requires actual durable signed-
+ // ceiling-compatible deterministic receipt, not just an advanced clock.
+ const prior=(await all('SELECT version FROM society_world WHERE singleton=1'))[0].version;
+ if(historical){
+  await run("INSERT INTO society_receipts VALUES('','fixture-prior-ordinary-tick','tick',0,?,?)",prior,worldMs);
+  const boundary=(Math.floor(worldMs/14400000)+1)*14400000;assert.ok(boundary<settled);
+  await run('UPDATE society_world SET version=?,body=? WHERE singleton=1',prior+2,JSON.stringify({format:2,now:settled,tick:Math.floor(settled/14400000)}));
+  const missing=await callActivity('next-wave');assert.equal(missing[0],409,JSON.stringify(missing));assert.equal((await all('SELECT count(*) n FROM world63_pop_activity_tick_v1'))[0].n,0);
+  await run("INSERT INTO society_receipts VALUES('',?,'tick',0,?,?)",'formal-idle-catchup:'+hash([p.epochId,p.epochAt,prior,worldMs,boundary]),prior+1,boundary);
+  await run("INSERT INTO society_receipts VALUES('',?,'tick',0,?,?)",'formal-idle-catchup:'+hash([p.epochId,p.epochAt,prior+1,boundary,settled]),prior+2,settled);
+  const bad=JSON.parse(activityEnv.WORLD63_FORMAL_CATCHUP_SCOPE);bad.signature=(bad.signature[0]==='0'?'1':'0')+bad.signature.slice(1);
+  assert.equal((await callActivity('next-wave',{...activityEnv,WORLD63_FORMAL_CATCHUP_SCOPE:JSON.stringify(bad)}))[0],409);
+  assert.equal((await callActivity('next-wave',{...activityEnv,WORLD63_FORMAL_CATCHUP_SCOPE:await signer({...signed,allowScheduled:true})}))[0],409);
+  assert.equal((await callActivity('next-wave',{...activityEnv,WORLD63_FORMAL_CATCHUP_SCOPE:await signer({...signed,expiresRealMs:now-1})}))[0],409);
+  assert.equal((await callActivity('next-wave',{...activityEnv,WORLD63_FORMAL_CATCHUP_SCOPE:await signer({...signed,throughWorldMs:target-1})}))[0],409);
+  officialWorld=settled-1;assert.equal((await callActivity('next-wave'))[0],409);officialWorld=settled+600000;
+ }else await run('UPDATE society_world SET version=version+1,body=? WHERE singleton=1',JSON.stringify({format:2,now:target,tick:Math.floor(target/14400000)}));
+ const secondClock=await clock.inspect(activityEnv);assert.equal(secondClock.ok,true,JSON.stringify(secondClock));assert.equal(secondClock.readyForActualActivities,!historical);assert.equal(secondClock.processedWorldMs,settled);assert.equal(writeAttempts,0);
  const durableJob=await all('SELECT manifest_json,scope_digest FROM world63_pop_initial_simulation_job_v1 WHERE job_id=?',m.jobId);assert.deepEqual(durableJob,[{manifest_json:JSON.stringify(m),scope_digest:m.scopeDigest}]);
  const unchanged=await Promise.all(domainTables.map(s=>all('SELECT * FROM '+s)));
- [code,v]=await callActivity('next-wave');assert.equal(code,200,JSON.stringify(v));assert.equal(v.confirmedNewTicks,3);assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.equal(v.actorsWithMinimumCommittedDuration,1535);assert.equal(v.initializedSimulationActors,1535);assert.equal(v.eligiblePersistedPeople,1536);assert.equal(v.actualCurrentPhysicalPresence,null);
+ [code,v]=await callActivity('next-wave');assert.equal(code,200,JSON.stringify(v));assert.equal(v.confirmedNewTicks,3);assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.equal(v.actorsWithMinimumCommittedDuration,1535);assert.equal(v.initializedSimulationActors,1535);assert.equal(v.eligiblePersistedPeople,1536);assert.equal(v.actualCurrentPhysicalPresence,null);if(historical){assert.equal(v.activityClockMode,'historical-first-cycle-committed');assert.equal(v.historicalFirstCycleOnly,true);assert.equal(v.currentContinuousSimulationProven,false);assert.equal(v.frozenActivityWindowEndWorldMs,target)}
  [code,v]=await callActivity('next-wave');assert.equal(code,200,JSON.stringify(v));assert.equal(v.confirmedNewTicks,0);assert.equal(v.distinctActorsAtLatestCommittedTicks,1535);assert.deepEqual(await all('SELECT COUNT(*) n,SUM(active_count*(through_world_ms-from_world_ms)) personMs FROM world63_pop_activity_tick_v1'),[{n:3,personMs:1535*duration}]);
  assert.deepEqual(await Promise.all(domainTables.map(s=>all('SELECT * FROM '+s))),unchanged);assert.equal((await all('SELECT * FROM society_pop_members')).length,4);assert.equal(writeAttempts,0);
  await run('INSERT INTO world63_pop_initial_simulation_revocation_v1 VALUES(?,?,?)',m.jobId,'fixture-revoke',now);assert.equal((await callActivity())[0],409);
- t.diagnostic(JSON.stringify({nativeWorkerdD1:true,exactPackedInitAndActivityAndClock:true,compactInitializerWire:compactWire,initializerWireBytes:Buffer.byteLength(e.WORLD63_POP_INITIAL_SIMULATION_SCOPE),durableInitializerFullManifestExact:true,approvedScope:600000,plannedPartitions:1322,eligible:1536,initialized:1535,canonicalReserved:1,activityActors:1535,committedTicks:3,personMs:1535*duration,elapsedWorldMs:duration,ordinaryFixtureClockAdvance:true,clockWriterOFF:true,writerCalls:0,syntheticCanonicalMembersPreserved:4,otherDomainsUnchanged:true,productionWrites:0}));
+ t.diagnostic(JSON.stringify({nativeWorkerdD1:true,exactPackedInitAndActivityAndClock:true,compactInitializerWire:compactWire,initializerWireBytes:Buffer.byteLength(e.WORLD63_POP_INITIAL_SIMULATION_SCOPE),durableInitializerFullManifestExact:true,approvedScope:600000,plannedPartitions:1322,eligible:1536,initialized:1535,canonicalReserved:1,activityActors:1535,committedTicks:3,personMs:1535*duration,elapsedWorldMs:duration,ordinaryFixtureClockAdvance:true,clockWriterOFF:!historical,historicalFirstCycle:historical,signedManualScopeRetained:historical,liveLagMs:officialWorld-settled,writerCalls:0,syntheticCanonicalMembersPreserved:4,otherDomainsUnchanged:true,productionWrites:0}));
 });
