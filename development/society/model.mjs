@@ -815,6 +815,37 @@ function playerView(person,worldMs){
  if(Array.isArray(formalClinicReceipts))visible.formalClinicReceipts=viewFormalClinicReceipts(person);
  if(Array.isArray(formalSanitationReceipts))visible.formalSanitationReceipts=ownFormalSanitation(person);
  visible.sceneCondition=sceneCondition(person,worldMs,true);
+ {
+  // Only change the owner's case children. Existing client reference
+  // strings remain unchanged until a separately approved reference plan.
+  const ownCase=visible.armory?.case;
+  if(ownCase&&typeof ownCase==='object'&&!Array.isArray(ownCase)&&(Object.hasOwn(ownCase,'units')||Object.hasOwn(ownCase,'leadOfficer'))){
+   const sceneNumber=(value,min,max)=>Number.isSafeInteger(value)&&value>=min&&value<=max?value:null;
+   const ownUnit=raw=>{
+    if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+    const condition=sceneCondition(raw,0);
+    const meter=condition.shield;
+    const shield=sceneNumber(meter?.value??raw.vitals?.natural,0,140);
+    const shieldMax=sceneNumber(meter?.max??30,0,140);
+    const recover=sceneNumber(raw.combatRecoverAt||raw.combatKnockdown?.until,0,Number.MAX_SAFE_INTEGER);
+    const publicUnit={health:sceneNumber(condition.health?.value,0,100),shield:shield!==null&&shieldMax!==null&&shield<=shieldMax?shield:null,shieldMax,
+     injury:['minor','major','requires-care'].includes(condition.injury)?condition.injury:null,down:!!(raw.down||raw.combatKnockdown),recoverAt:recover,recoverRealMs:10000};
+    if(typeof raw.id==='string')publicUnit.id=raw.id;
+    for(const axis of ['x','y'])if(Number.isFinite(raw[axis]))publicUnit[axis]=raw[axis];
+    for(const flag of ['armed','cruiser','hat'])if(typeof raw[flag]==='boolean')publicUnit[flag]=raw[flag];
+    if(['patrol','armed','tactical'].includes(raw.role))publicUnit.role=raw.role;
+    if(raw.kind==='police')publicUnit.kind=raw.kind;
+    if(raw.job==='警员')publicUnit.job=raw.job;
+    if(raw.color==='#365781')publicUnit.color=raw.color;
+    return publicUnit;
+   };
+   const projectedCase={...ownCase};
+   if(Object.hasOwn(ownCase,'units'))projectedCase.units=Array.isArray(ownCase.units)?ownCase.units.map(ownUnit).filter(Boolean):[];
+   if(Object.hasOwn(ownCase,'leadOfficer'))projectedCase.leadOfficer=ownUnit(ownCase.leadOfficer);
+   visible.armory={...visible.armory,case:projectedCase};
+  }
+ }
+
  // Only project recognized, removable equipment. Keep raw vitals private.
  const armor={};
  for(const slot of ['head','torso']){
