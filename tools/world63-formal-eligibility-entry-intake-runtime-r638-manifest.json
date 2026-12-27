@@ -97,7 +97,15 @@
   },
   "evidence": {
     "exactRouteFragmentTests": "PASS 1/1",
-    "packedNativeTest": "running; separate evidence update required",
+    "packedNativeTest": {
+      "status": "PASS 1/1",
+      "testMs": 313533.236175,
+      "runnerMs": 318275.37466,
+      "workerd": true,
+      "exactPackedRuntime": true,
+      "actualSource": "synthetic only",
+      "output": "✔ native Workerd: admitted first-range NPC dispatch to actual protected original owner; sparse one-shot, real canonical proofs, unknown outcomes (313533.236175ms)\nℹ {\"actualNativeWorkerd\":true,\"packedRuntime\":true,\"actualOriginalCanonicalEntryOwner\":true,\"syntheticSourceOnly\":true,\"priorEligibility1536\":1,\"sparseDispatches\":2,\"realCanonicalMember\":1,\"lifeEvents\":1,\"appointments\":1,\"actualAttendance\":null,\"actualPosition\":null,\"actualHousing\":null,\"walletAndFirmCashUnchanged\":true,\"ownerRunCalls\":1,\"ownerInspections\":5,\"archiveBatchReads\":12,\"groupReads\":1,\"productionWrites\":0}\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 318275.37466"
+    },
     "actualProductionIdentityReads": 0,
     "productionWrites": 0
   }
