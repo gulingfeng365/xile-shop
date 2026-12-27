@@ -22,7 +22,7 @@ export const campusHostHook=`
   if(campusTeamPanel||campusTeamLoading)return;
   const current=()=>target===campusTeamTarget&&!sessionRejected&&dialog.open;
   target.textContent='正在加载六校区教学试点…';
-  const pending=import('./city2d-academic-campus-live-panel.js?v=xl32-campus-pilot-v1');campusTeamLoading=pending;
+  const pending=import('./city2d-academic-campus-live-panel.js?v=xl32-campus-pilot-v2');campusTeamLoading=pending;
   pending.then(m=>{
    if(!current()||!target.isConnected)return;
    target.replaceChildren();campusTeamPanel=m.mountCampusTeamPanel(target,{admitted:true,isActive:current});
