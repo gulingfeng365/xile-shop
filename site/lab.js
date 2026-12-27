@@ -2,6 +2,7 @@
  const panel=document.querySelector('#lab-panel');
  const tabs=new Map([
  ['civic', ['市政演练','civic']],['work',['值班练习','work']],['occupations',['职业体验','occupations']],
+ ['national-life',['全国民生','national-life']],
  ['population',['计票回放','population-lab']],['market',['市场试算','market']],['city',['2D 街区试走','city-scene']],
  ['services',['公共服务演练','services']],['story',['双线核对','story']],['receipts',['街坊购物演练','receipts']]
  ]);

@@ -1,50 +1,158 @@
-// Read-only ordinary-game physical apartment address UI. Uses current
-// actual map object directly; no network request, player movement, rental,
-// asset, title, room registration or world mutation.
-import {blockCoords} from './city2d-grid.js';
-import {parseUrbanInteriorKey} from './city2d-urban-independent-interiors.js';
-import {readUrbanApartmentFloor,readUrbanApartmentTileShard,urbanApartmentCatalogueAuthority as A} from './city2d-urban-apartment-catalogue.js';
-export function mountUrbanApartmentCataloguePanel(container,{getMap,getWorldPoint,cityNames=[]}={}){
- if(!container?.ownerDocument||typeof getMap!=='function'||typeof getWorldPoint!=='function')return null;
- const doc=container.ownerDocument,el=(tag,txt)=>{const e=doc.createElement(tag);if(txt)e.textContent=txt;return e},wrap=el('section');wrap.dataset.urbanApartmentReadOnly='true';
- const note=el('p','仅查询当前地图真实楼栋和物理户型。正式独立登记、产权、空置、租赁及入住权均未核验；这里不会出租、分配住房或进入房间。');
- const controls=el('div'),label=el('label','输入门牌与楼层/房号'),search=el('input');search.type='search';search.maxLength=40;search.placeholder='road-…:楼层 或 road-…#房号';search.setAttribute('aria-label','住宅门牌或房号');search.style.maxWidth='100%';search.style.boxSizing='border-box';label.append(search);
- // input controls are deliberately not the finder route buttons. This
- // lookup remains read-only indoors without altering its route guard.
- const query=el('input'),near=el('input'),next=el('input');for(const x of [query,near,next])x.type='button';query.value='核对房号';near.value='查看所在街区';next.value='更多本街区楼层';next.hidden=true;
- controls.style.display='flex';controls.style.flexWrap='wrap';controls.style.gap='6px';controls.append(query,near,next);
- const status=el('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.style.overflowWrap='anywhere';
- const result=el('div');result.style.overflowWrap='anywhere';wrap.append(note,label,controls,status,result);container.append(wrap);
- let generation=0,continuation=null;
- const fresh=()=>{const seq=++generation;continuation=null;next.hidden=true;result.replaceChildren();status.textContent='正在核对当前地图物理户型…';return seq};
- const render=(p,requested=null)=>{
-  const d=el('details'),summary=el('summary',p.floorKey+' · '+(cityNames[p.city]??'第'+(p.city+1)+'市')+' · '+p.alternatives.length+'种互斥户型');summary.style.overflowWrap='anywhere';d.append(summary);
-  const text=el('p','同一楼层互斥：以下不同布局不能同时分配；原旧楼层键 '+p.floorKey+' 保留不变。现有产权、租约及正式入住权从这里无法判断。');d.append(text);
-  for(const a of p.alternatives){
-   const h=el('h4',a.kind==='independent-studios'?'独立小户型 · '+a.unitCount+' 套（每套1床）':'整层家庭户型 · '+a.householdBedCapacity+' 床位');d.append(h);
-   const ul=el('ul');for(const u of a.units){const li=el('li',u.homeId+' · '+u.verifiedIndependentBeds+' 个可核验物理床位'+(u.newIndependentRoom?' · 独立房号候选':' · 原房号保留')+(requested===u.homeId?' · 所查房号':'')+' · 正式独立登记与入住权未核验');li.style.overflowWrap='anywhere';li.dataset.apartmentHomeId=u.homeId;li.dataset.apartmentLayout=a.kind;li.dataset.apartmentGroup=p.floorKey;ul.append(li)}d.append(ul);
-  }
-  if(requested)d.open=true;result.append(d)
+// This finder shows indicative prices and aggregates the offers already
+// visible to this session. All budget input is local to this open panel.
+import {areaPrices} from './city2d-area-prices.js?v=lifeCosts1';
+
+const grades=['经济型','标准型','高端型'];
+const metres=[30,60,72,83.8];
+const valid=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+const money=n=>n.toLocaleString('zh-CN');
+export function estimateLivingCosts(district,{locality='urban',beds=2,people=beds,quality=1,income=null}={}){
+ const r=areaPrices.get(district);
+ if(!r||!['urban','rural'].includes(locality)||!valid(beds,1,4)||!valid(people,1,beds)||
+    !valid(quality,0,2)||income!==null&&!valid(income,0,100000000))return null;
+ const [city,name,mealPrice,rate,urban,rural]=r;
+ const prices=locality==='urban'?urban:rural;
+ const k=1+2*((beds-1)*3+quality);
+ const rent=prices[k],price=prices[k+1];
+ // Same 30-day budget basis and regional daily demand as the national model.
+ const meals=Math.round(30*people*rate/10000),food=meals*mealPrice;
+ const essentials=30*(2+people),total=rent+food+essentials;
+ return {city,name,areaM2:metres[beds-1],premiumArea:prices[0]===1,rent,price,
+   perM2:Math.round(price/metres[beds-1]),meals,mealPrice,food,essentials,total,
+   rentBudget:income===null?null:Math.floor(income*3/10),balance:income===null?null:income-total};
+}
+
+// Use the nearest actual mapped school of the requested stage, never a
+// planning quota. Selection goes back through the ordinary search and route UI.
+export function publicDestinations(city,point,{schools,address,originY}){
+ if(!valid(city,0,62)||!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return [];
+ const choices=[['面包房',address(city,6)?.name],['中心医院',address(city,4)?.name]];
+ const distance=s=>Math.hypot(s.i*840+420-point[0],originY(s.j)+220-point[1]);
+ for(const [stage,name] of ['小学','初中','高中'].entries()){
+   const nearest=schools.filter(s=>s.city===city&&s.stage===stage)
+     .sort((a,b)=>distance(a)-distance(b)||a.index-b.index)[0];
+   if(nearest)choices.push([name,nearest.name]);
+ }
+ return choices.filter(([,name])=>typeof name==='string'&&name);
+}
+
+// Reject the entire housing series on inconsistent terms, repeated units
+// or broken rows. Never use a buyback offer as a public listing.
+export function cityOffers(city,wards,market,bakery){
+ if(!valid(city,0,62))return null;
+ const meal=bakery?.city===city&&bakery.sector===6&&bakery.open===true&&!bakery.sealed&&
+  valid(bakery.stock,0,Number.MAX_SAFE_INTEGER)&&valid(bakery.price,1,Number.MAX_SAFE_INTEGER)
+  ?{price:bakery.price,stock:bakery.stock}:null;
+ const rows=market?.quotes,seen=new Set();
+ if(market?.term!==42||!Array.isArray(rows)||rows.length>wards.length)return {meal,homes:null};
+ let count=0,minRent=Infinity,maxRent=0,minPrice=Infinity,maxPrice=0;
+ for(const row of rows){
+   if(!Array.isArray(row)||row.length!==3)return {meal,homes:null};
+   const [unit,rent,price]=row;
+   if(!valid(unit,0,wards.length-1)||seen.has(unit)||!valid(wards[unit]?.city,0,62)||
+      !valid(rent,1,Number.MAX_SAFE_INTEGER)||!valid(price,1,Number.MAX_SAFE_INTEGER))return {meal,homes:null};
+   seen.add(unit);
+   if(wards[unit].city!==city)continue;
+   count++;
+   minRent=Math.min(minRent,rent);maxRent=Math.max(maxRent,rent);
+   minPrice=Math.min(minPrice,price);maxPrice=Math.max(maxPrice,price);
+ }
+ return {meal,homes:count?{count,minRent,maxRent,minPrice,maxPrice}:{count:0}};
+}
+
+export function mountAreaBudget(container,{locate,cityNames,services,search}){
+ const doc=container.ownerDocument;
+ const make=(tag,text,style)=>{
+   const e=doc.createElement(tag);
+   if(text!=null)e.textContent=text;
+   if(style)e.style.cssText=style;
+   return e;
  };
- async function searchAddress(){
-  const id=search.value.trim(),a=parseUrbanInteriorKey(id),seq=fresh();
-  if(!a){status.textContent='请输入完整实际门牌与楼层或房号，例如 road-…:1 或 road-…#101。';return}
-  try{const map=getMap(),p=await readUrbanApartmentFloor(map,{door:a.door,floor:a.floor},A);if(seq!==generation)return;if(map!==getMap()){status.textContent='地图已更新，请重新查询。';return}
-   if(!p){status.textContent='当前地图没有核对到该门牌楼层的独立户型；可能没有该地址、实际空间不足或入口不可达。';return}
-   const requested=a.kind==='independent-room'?a.homeId:null,match=!requested||p.alternatives.some(x=>x.units.some(u=>u.homeId===requested));
-   status.textContent=match?'已核对实际楼栋和互斥物理户型。并非正式空房或租赁信息。':'所查房号未核验为独立户型；以下仅显示同层实际候选，不代表此房号存在独立屋内空间。';
-   render(p,requested);result.firstElementChild.open=true;
-  }catch{if(seq===generation)status.textContent='暂无法核对当前地图物理地址，请稍后重试。'}
+ container.replaceChildren();
+ const start=locate(),row=areaPrices.get(start?.district);
+ if(!row){
+   container.append(make('p','当前位置未能核对到片区。回到陆地街区后再试。'));
+   return;
  }
- async function browseCell(resume=false){
-  const map=getMap();let c,after=null;if(resume){c=continuation?.cell;after=continuation?.afterFloorKey;if(!c)return}else{const point=getWorldPoint();const tile=point?.length>=2&&map?.at?.(point[0],point[1]);c=tile&&blockCoords(tile.key)}
-  const seq=fresh();if(!c){status.textContent='当前位置没有可核验的全国城市街区。';return}
-  try{const p=await readUrbanApartmentTileShard(map,c,A,{maxGroups:8,afterFloorKey:after});if(seq!==generation)return;if(map!==getMap()){status.textContent='地图已更新，请重新查询。';return}
-   if(!p||!p.coveredUrban){status.textContent='当前街区没有纳入实际城市住宅目录。';return}
-   status.textContent=p.groups.length?'本街区 '+p.groups.length+' 个已核物理楼层组（本页），并非空置或可租住房。':'本街区暂未核对到符合条件的实际独立户型。';
-   for(const g of p.groups)render(g);if(!p.complete&&p.nextAfterFloorKey){continuation={cell:c,afterFloorKey:p.nextAfterFloorKey};next.hidden=false}
-  }catch{if(seq===generation)status.textContent='当前街区物理住宅目录暂不可用。'}
+ const [city,name]=row;
+ const grid='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:8px;margin:10px 0';
+ const control='display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:4px 0 0;min-height:40px;padding:6px 8px;border:1px solid #bdcfc5;border-radius:7px;background:#fff;color:#153c34;font-size:16px';
+ const form=make('div',null,grid);
+ const field=(label,key,element)=>{
+   const l=make('label',label,'display:block;min-width:0;font-size:13px;color:#39594d');
+   element.id='area-'+key;l.htmlFor=element.id;l.append(element);form.append(l);return element;
+ };
+ const select=(label,key,items,value)=>{
+   const e=make('select',null,control);
+   items.forEach(([v,text])=>{const option=make('option',text);option.value=v;e.append(option)});
+   e.value=value;
+   return field(label,key,e);
+ };
+ const locality=select('区域','locality',[['urban','城镇'],['rural','农村']],start.rural?'rural':'urban');
+ const people=select('家庭人数','people',metres.map((_,i)=>[i+1,(i+1)+' 人']),2);
+ const beds=select('户型参考','beds',metres.map((area,i)=>[i+1,(i+1)+' 床 · '+area+' m²']),2);
+ const quality=select('品质','quality',grades.map((t,i)=>[i,t]),1);
+ const income=field('家庭月收入（选填）','income',make('input',null,control));
+ income.type='number';income.inputMode='numeric';income.min='0';income.max='100000000';
+ income.placeholder='联邦币';income.autocomplete='off';
+ const box=make('section',null,'padding:12px;border:1px solid #c8d9ce;border-radius:12px;background:#f3f7f2;color:#123e35;margin:8px 0;overflow-wrap:anywhere');
+ const timing=make('small','按每月 30 天估算。报价仅供参考，实际租售和商店价格以办理时为准。');
+ const title=make('strong',cityNames[city]+' · '+name);
+ const flag=make('span',null,'font-size:12px;margin-left:8px;color:#80420e');
+ const results=make('div',null,grid);results.id='area-results';
+ const message=make('div',null,'padding:8px;border-radius:6px;color:#164f43;background:#e2eee6;line-height:1.5');
+ message.setAttribute('role','status');message.id='area-balance';
+ const buttonRow=make('div',null,'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px');
+ const offers=make('div',null,'padding:9px 0 10px;color:#1a5344;border-bottom:1px solid #c8d9ce;line-height:1.6;font-size:14px');
+ offers.id='area-offers';
+ const range=(min,max)=>money(min)+(min===max?'':'–'+money(max));
+ const refresh=({homes,meal}={})=>{
+   const listing=homes?.count?'本市可见挂牌 '+homes.count+' 套 · 7 天租金 '+range(homes.minRent,homes.maxRent)+
+    ' 元，售价 '+range(homes.minPrice,homes.maxPrice)+' 元。':homes?'本市暂无向你展示的公寓挂牌。':'暂未收到本市公寓报价。';
+   const food=meal?'面包房营养餐 '+money(meal.price)+' 元一份，'+(meal.stock?'现有 '+money(meal.stock)+' 份。':'暂时售罄。'):'面包房暂无公开报价。';
+   offers.replaceChildren(make('div',listing),make('div',food));
+ };
+ const update=()=>{
+   const n=+people.value;
+   for(const opt of beds.options)opt.disabled=+opt.value<n;
+   if(+beds.value<n)beds.value=n;
+   const q=estimateLivingCosts(start.district,{locality:locality.value,people:n,beds:+beds.value,quality:+quality.value,
+     income:income.validity.badInput?NaN:income.value===''?null:income.valueAsNumber});
+   results.replaceChildren();
+   if(!q){
+     flag.textContent='';message.textContent='月收入请填写 0 到 100,000,000 之间的整数。';
+     message.style.color='#893c19';return;
+   }
+   flag.textContent=q.premiumArea?'高端房源较多':'';
+   for(const [label,value] of [['参考月租',q.rent],['参考售价',q.price],['每平方米',q.perM2],
+       ['餐食约 '+q.meals+' 份',q.food],['其他日常开支',q.essentials],['租住月开支合计',q.total]]){
+     const item=make('div',null,'min-width:0;padding:6px 0;border-top:1px solid #d5e1d8');
+     item.append(make('small',label),make('strong',money(value),'display:block;font-size:17px;font-variant-numeric:tabular-nums'));
+     results.append(item);
+   }
+   const tight=q.balance!==null&&(q.balance<0||q.rent>q.rentBudget);
+   message.style.color=tight?'#883414':'#164f43';
+   message.style.background=tight?'#fceadd':'#e2eee6';
+   message.textContent=q.balance===null?'填入月收入，可核算房租负担与每月结余。关闭面板后输入会清空。':
+     '按收入 30% 计算，月租预算 '+money(q.rentBudget)+'，'+(q.rent>q.rentBudget?'超出 '+money(q.rent-q.rentBudget):'租金在预算内')+
+     '。扣除租金、餐食和其他日常开支，每月'+(q.balance<0?'还差 ':'可余 ')+money(Math.abs(q.balance))+' 联邦币。';
+ };
+ form.addEventListener('input',update);
+ form.addEventListener('change',update);
+ for(const [label,term] of publicDestinations(city,start.point,services)){
+   const btn=make('input',null,'min-height:38px;padding:7px 10px;background:#195348;color:white;border:0;border-radius:8px;font-size:14px;cursor:pointer');
+   btn.type='button';btn.value=label;btn.title=term;
+   btn.addEventListener('click',()=>{
+     const current=locate();
+     if(current?.district!==start.district){
+       container.replaceChildren(make('p','所在片区已变化。请合上后重新展开查看。'));return;
+     }
+     search(term);
+   });
+   buttonRow.append(btn);
  }
- query.addEventListener('click',searchAddress);near.addEventListener('click',()=>browseCell(false));next.addEventListener('click',()=>browseCell(true));search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchAddress()}});
- status.textContent='可输入真实房号，也可核对当前位置街区。';return wrap
+ box.append(title,flag,offers,make('h4','片区月度估算 · 联邦币','margin:12px 0 4px'),form,results,message,timing,
+  make('h4','在本市找地点','margin:12px 0 4px'),buttonRow);
+ container.append(box);update();refresh();
+ return {city,refresh};
 }

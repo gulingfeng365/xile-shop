@@ -9672,18 +9672,63 @@ if(world63OwnerPlay){
  ground.title='忽略建筑屋顶，只选实际可走的地面';
  const controls=document.createElement('div');controls.id='findDestinationActions';controls.append(locateVehicle,mark,ground);
  $('tripIntro').before(controls);
- const apartmentDetails=document.createElement('details'),apartmentSummary=document.createElement('summary'),apartmentBody=document.createElement('div');
- apartmentSummary.textContent='住宅实际房号查询 · 仅物理户型';apartmentDetails.append(apartmentSummary,apartmentBody);controls.after(apartmentDetails);
- let apartmentCatalogueMounted=false,apartmentCatalogueLoading=false;
- apartmentDetails.addEventListener('toggle',async()=>{
-  if(!apartmentDetails.open||apartmentCatalogueMounted||apartmentCatalogueLoading)return;
-  apartmentCatalogueLoading=true;apartmentBody.textContent='正在加载实际住宅地址目录…';
+ const areaDetails=document.createElement('details'),areaSummary=document.createElement('summary'),areaBody=document.createElement('div');
+ areaDetails.id='localLivingCosts';
+ areaSummary.textContent='本区房价与生活预算';
+ areaSummary.style.cssText='cursor:pointer;color:#164f43;font-weight:700;padding:10px 0';
+ areaDetails.append(areaSummary,areaBody);controls.after(areaDetails);
+ let areaRequest=0,areaTimer;
+ const clearArea=()=>{areaRequest++;clearInterval(areaTimer);areaBody.replaceChildren()};
+ const closeArea=()=>{areaDetails.open=false;clearArea()};
+ finder.addEventListener('close',closeArea);
+ window.addEventListener('pagehide',closeArea);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)closeArea()});
+ areaDetails.addEventListener('toggle',async()=>{
+  clearArea();
+  if(!areaDetails.open||!finder.open)return;
+  const request=areaRequest;
+  areaBody.textContent='正在读取片区行情…';
   try{
-   const ui=await import('./city2d-urban-apartment-panel.js?v=urbanApartmentAddressV1');apartmentBody.replaceChildren();
-   apartmentCatalogueMounted=!!ui.mountUrbanApartmentCataloguePanel(apartmentBody,{getMap:()=>world,getWorldPoint:finderWorldPoint,cityNames});
-   if(!apartmentCatalogueMounted)apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。';
-  }catch{apartmentBody.textContent='住宅地址目录暂不可用，合上后重新打开可重试。'}
-  finally{apartmentCatalogueLoading=false}
+   const {mountAreaBudget,cityOffers}=await import('./city2d-urban-apartment-panel.js?v=localBudget2');
+   if(request!==areaRequest||!areaDetails.open||!finder.open||document.hidden)return;
+   const panel=mountAreaBudget(areaBody,{cityNames,services:{schools,address,originY},
+    locate(){
+     const point=finderWorldPoint();
+     if(!point||!point.every(Number.isFinite))return null;
+     const [u,v]=point,tile=world.at(u,v);
+     if(!tile||tile.water||tile.lake||tile.area==='境外水域')return null;
+     return {point:[u,v],district:ruralDistrictAtKm(ruralProject(u,v)),
+      rural:!!(tile.rural||tile.wilderness||tile.ruralHousingCandidate||tile.ruralParcelCandidate)};
+    },
+    search(term){
+     closeArea();
+     resetDestinationSearch(term);
+     const input=$('findMapDestination');input?.focus({preventScroll:true});
+     input?.scrollIntoView({block:'nearest'});
+    }
+   });
+   if(!panel)return;
+   let scope=society?.visualReturnScope(),previous=null;
+   // Reuse the existing authenticated GET. No extra request or action.
+   const updateMarket=()=>{
+    const current=society?.visualReturnScope();
+    if(!finder.open||!areaDetails.open||document.hidden||society?.sessionRejected()||scope&&current!==scope){
+     closeArea();return;
+    }
+    scope=current;
+    const packet=society?.tradeSnapshot();
+    const latest=scope&&!society?.visualReturnPending()&&society?.live()&&packet?.readOnly===true&&
+     packet.preview===false&&packet.visualReturnScope===scope?packet:null;
+    if(latest===previous)return;
+    previous=latest;
+    panel.refresh(latest?cityOffers(panel.city,wards,latest.homeMarket,latest.firms?.[panel.city*12+6]):undefined);
+   };
+   areaTimer=setInterval(updateMarket,500);
+   updateMarket();
+  }catch{
+   clearInterval(areaTimer);
+   if(request===areaRequest)areaBody.textContent='暂时无法读取本区行情，合上后重新打开可重试。';
+  }
  });
  $('vehicle').hidden=true;
  $('vehicle').title='在正式车门旁上车，或停车后下车';

@@ -1,3 +1,4 @@
+import {labOutput} from './national-lab-target.mjs';
 import {developmentOutput} from './national-output.mjs';
 // Build from the repository root. ESBuild bundles game modules once. HTML
 // contains only aggregate scenarios and compressed static street geometry.
@@ -10,7 +11,11 @@ import data from './national-snapshot.mjs';
 import {constructionPack} from './national-construction-pack.mjs';
 import {streetPack} from './national-street-pack.mjs';
 const [out='national-life-dev-25m.html',source='development/society/national-life/index',prebuilt]=process.argv.slice(2);
-const target=developmentOutput(out);
+// The only site target is the owner-gated Lab. Ordinary paths still go
+// through developmentOutput, including targets passed through symlinks.
+const admin=out==='--lab';
+if(admin&&(prebuilt||process.argv.length!==3))throw Error('实验室只使用仓库中的索引与源码');
+const target=admin?labOutput():developmentOutput(out);
 const geo=streetPack(data,source);
 const construction=constructionPack(data,geo,source);
 const packed=gzipSync(JSON.stringify({...data,geo,construction}),{level:9}).toString('base64');
