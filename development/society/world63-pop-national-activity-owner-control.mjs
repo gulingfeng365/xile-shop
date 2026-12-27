@@ -1,6 +1,7 @@
 // Protected, prospective owner control. No public registration, clock writer,
 // migration runner or player/NPC legal authority. One bounded wave per request.
 import {makeNationalQualificationRanges,previousWindows,nationalQualificationRangeDigest} from './world63-pop-national-600k-ranges.mjs';
+import {formalNationalActivityOwnerPage} from './world63-pop-national-activity-owner-page.mjs';
 import {formalPopulationStateAuthority} from './world63-pop-initial-simulation-state.mjs';
 import {ACTIVITY_POLICY,ACTIVITY_MAX_STEP_MS,createFormalPopulationActivityScheduler,formalPopulationActivityAuthority,formalPopulationActivityApprovalHash} from './world63-pop-national-daily-activity.mjs';
 export const formalActivityOwnerFeed='formal-national-pop-activity-owner-v1';
@@ -131,7 +132,7 @@ export function createFormalNationalActivityOwnerControl({authorize,stateInitial
   const db=env.XILE_DB,before=now();let w,status;
   try{w=await snapshot(db,s);status=w&&await totals(db,s,w,tablePlan)}catch{}
   if(!status)return result(409,failure('source-or-scope-unavailable'));
-  if(op==='status')return result(200,status);
+  if(op==='status'){if((request.headers.get('Accept')||'').split(',').some(x=>x.trim().split(';')[0]==='text/html'))return formalNationalActivityOwnerPage();return result(200,status);}
   if(busy.has(s.jobId))return result(409,failure('wave-in-flight'));
   busy.add(s.jobId);
   try{
