@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createInitializedHouseholdHousingLink,initializedHouseholdHousingAuthority as A} from './world63-initialized-household-housing-link.mjs';
+const {createInitializedHouseholdHousingLink,initializedHouseholdHousingAuthority:A}=process.env.HOUSING_LINK_MODULE?await import(pathToFileURL(process.env.HOUSING_LINK_MODULE).href):await import('./world63-initialized-household-housing-link.mjs');
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const pins={epochId:'national-initial-world.formal.v2',epochAt:11,manifestId:'a'.repeat(64),sourceIdentityRoot:'b'.repeat(64),allocationHash:'c'.repeat(64),baseRangePlanHash:'d'.repeat(64),appendTrancheId:'e'.repeat(64)},worldVersion=100,processedWorldMs=9999,originDistrict='D-1',baselineCity=1;
 const id=o=>'npc-cid-'+hash(['fixture-only-cid',o]),member=o=>({ordinal:o,cid:id(o),generation:1});
