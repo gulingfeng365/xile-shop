@@ -30,11 +30,21 @@ const lookupManySQL=`WITH wanted AS (SELECT json_extract(value,'$[0]') district,
  FROM wanted w JOIN world63_pop_compact_identity_review_v1 r ON r.epoch_id=?2 AND r.epoch_at=?3 AND r.origin_district=w.district AND r.first_ordinal<=w.ordinal AND r.last_ordinal>=w.ordinal JOIN world63_pop_initial_simulation_partition_v1 p ON p.receipt_id=r.receipt_id GROUP BY r.receipt_id ORDER BY priority LIMIT 9`;
 const tickActiveSQL=`SELECT 1 ok FROM world63_pop_activity_tick_v1 t JOIN world63_pop_activity_approval_v1 a ON a.approval_hash=t.approval_hash AND a.activity_approval_id=t.activity_approval_id JOIN world63_pop_compact_identity_review_v1 r ON r.receipt_id=t.receipt_id JOIN world63_pop_simulation_admission_v1 j ON j.receipt_id=r.receipt_id WHERE t.state_id=? AND t.tick_hash=? AND NOT EXISTS(SELECT 1 FROM world63_pop_compact_review_revocation_v1 z WHERE z.campaign_id=r.campaign_id) AND NOT EXISTS(SELECT 1 FROM world63_pop_simulation_admission_revocation_v1 z WHERE z.approval_id=j.approval_id) AND NOT EXISTS(SELECT 1 FROM world63_c38_allocation_revocations z WHERE z.manifest_id=r.manifest_id) AND NOT EXISTS(SELECT 1 FROM society_pop_append_tranche_revocations z WHERE z.tranche_id=r.append_tranche_id) AND NOT EXISTS(SELECT 1 FROM world63_pop_activity_revocation_v1 z WHERE z.activity_approval_id=t.activity_approval_id) AND NOT EXISTS(SELECT 1 FROM world63_pop_initial_simulation_revocation_v1 z WHERE z.initialization_approval_id=a.initialization_approval_id)`;
 export function createCommittedLocalSceneReader({c38}={}){
- const state=createFormalPopulationStateInitializer({c38,readApprovedInitializationScope:async()=>null});
  return Object.freeze({open(env,scope,authority){
   if(authority!==committedLocalSceneAuthority||!env?.XILE_DB?.prepare||!Number.isSafeInteger(scope?.epochAt)||!N(scope.worldMs)||!N(scope.worldVersion))return null;
   const dense=env.WORLD63_COMMITTED_LOCAL_SCENE_DENSITY===COMMITTED_DENSITY_MODE;
   const maxCandidates=dense?DENSE_CANDIDATES:MAX_CANDIDATES,maxParts=dense?DENSE_PARTITIONS:MAX_PARTITIONS;
+  // Share exactly one fresh verified archive summary throughout this bounded
+  // read request only. Each immutable lane still checks current local C38,
+  // eligibility/init revocations and live overlay; final tick/overlay recheck
+  // stays mandatory. No cross-request credential or authority cache.
+  let currentSummary=null;
+  const scopedC38=c38&&{identityBridgeAuthority:c38.identityBridgeAuthority,async readFormalC38Bridge(e){
+   if(e!==env)return null;
+   currentSummary??=Promise.resolve().then(async()=>{const b=await c38.readFormalC38Bridge(env);return b?.bridge?.readVerifiedManifestSummary(c38.identityBridgeAuthority)}).catch(()=>null);
+   const verified=await currentSummary;return verified?{bridge:{readVerifiedManifestSummary:async a=>a===c38.identityBridgeAuthority?verified:null}}:null;
+  }};
+  const state=createFormalPopulationStateInitializer({c38:scopedC38,readApprovedInitializationScope:async()=>null});
   const db=env.XILE_DB,parts=new Map(),heads=new Map(),activeHeads=new Map(),lookup=new Map(),out=new Map();let checked=0,prepared=false;
   const ordinals=origin=>committedSceneOrdinals(origin,dense?DENSE_PER_TILE:MAX_PER_TILE);
   async function prepare(origins){
@@ -45,13 +55,22 @@ export function createCommittedLocalSceneReader({c38}={}){
     const rows=(await db.prepare(lookupManySQL).bind(JSON.stringify(wanted),scope.epochId,scope.epochAt).all()).results;
     if(!Array.isArray(rows)||rows.length>9)return;
     const records=rows.filter(q=>!rows.some(x=>x.receiptId!==q.receiptId&&x.originDistrict===q.originDistrict&&x.firstOrdinal<=q.lastOrdinal&&x.lastOrdinal>=q.firstOrdinal)).slice(0,maxParts);for(const q of records)lookup.set(q.receiptId,q);
-    for(let i=0;i<records.length;i+=3){
-     const group=records.slice(i,i+3),requests=group.map(q=>Object.fromEntries([...pins,'receiptId'].map(k=>[k,q[k]])));
-     const identical=requests.every(q=>pins.every(k=>q[k]===requests[0][k]));
+    const groups=[];for(let i=0;i<records.length;i+=3)groups.push(records.slice(i,i+3));
+    const results=await Promise.all(groups.map(async group=>{
+     const requests=group.map(q=>Object.fromEntries([...pins,'receiptId'].map(k=>[k,q[k]]))),identical=requests.every(q=>pins.every(k=>q[k]===requests[0][k]));
      let values=group.length>1&&identical&&state.readInitializedPartitions?await state.readInitializedPartitions(env,requests,formalPopulationStateAuthority):null;
      if(!values)values=await Promise.all(requests.map(q=>state.readInitializedPartition(env,q,formalPopulationStateAuthority)));
-     group.forEach((q,k)=>parts.set(q.receiptId,values[k]??null));
-    }
+     return group.map((q,k)=>[q.receiptId,values[k]??null]);
+    }));
+    for(const [id,p] of results.flat())parts.set(id,p);
+    // Pre-read each exact bounded head concurrently, then active tick checks
+    // in one native batch. Do not serially query once per rendered identity.
+    const loaded=[...parts.values()].filter(Boolean);
+    const hs=await Promise.all(loaded.map(p=>scheduler.readPartitionHead(env,Object.fromEntries([...pins,'receiptId'].map(k=>[k,p[k]])),formalPopulationActivityAuthority)));
+    loaded.forEach((p,i)=>heads.set(p.stateId,hs[i]??null));
+    const active=loaded.filter((p,i)=>H(hs[i]?.tickHash)).map(p=>[p.stateId,heads.get(p.stateId).tickHash]);
+    if(active.length){const checks=await db.batch(active.map(([id,tick])=>db.prepare(tickActiveSQL).bind(id,tick)));active.forEach(([id],i)=>activeHeads.set(id,checks[i]?.results?.length===1&&checks[i].results[0].ok===1))}
+
    }catch{/* evidence unavailable: dense plan omitted; legacy remains */}
   }
   // The scheduler verifies the durable hash, scope and processed cursor. Its
