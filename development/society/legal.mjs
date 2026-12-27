@@ -33,7 +33,7 @@ function report(s,event,reporter){
 const reviewLease=180000,shiftFreshness=600000,dispatchLease=1800000;
 const identity=p=>p&&Number.isSafeInteger(p.generation??1)&&(p.generation??1)>0&&
  (p.cid==null||typeof p.cid==='string'&&p.cid.length>0)?[p.generation??1,p.cid??null]:null;
-const sameIdentity=(p,scope)=>{const i=identity(p);return !!i&&Array.isArray(scope)&&i[0]===scope[0]&&i[1]===scope[1]};
+const sameIdentity=(p,scope)=>{const i=identity(p);return !!i&&Array.isArray(scope)&&scope.length===2&&i[0]===scope[0]&&i[1]===scope[1]};
 function scopedSubject(p,call){
  const scope=call?.subjectScope;
  return Array.isArray(scope)&&scope.length===2&&sameIdentity(p,scope);
