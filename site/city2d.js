@@ -9970,17 +9970,33 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
  if(!world63OwnerPlay||!national||!mapEntryPainted||!worldPoint||document.hidden||!society)return;
  const scope=society.visualReturnScope(),city=nearestSeat(...worldPoint);
  if(typeof scope!=='string'||!/^[a-f0-9]{64}$/.test(scope)||!Number.isInteger(city)||!cityNames[city])return;
- const target=address(city,4),index=city*12+4;
- function current(){
-  const d=society.tradeSnapshot(),f=d?.firms?.[index],p=finderWorldPoint();
-  if(document.hidden||!p||nearestSeat(...p)!==city||!society.live()||society.sessionRejected()||
+ const target=address(city,4),index=city*12+4,epoch=travelEpoch;
+ const life=d=>d?.me?.generation??d?.life?.generation;
+ const generation=life(society.tradeSnapshot()),firstVersion=society.tradeSnapshot()?.worldVersion??1;
+ // The signed scope identifies the account, initialization and lifetime.
+ // A pulse replaces the overview. It may offer a new GET, never a route.
+ function frame(){
+  const d=society.tradeSnapshot(),p=finderWorldPoint();
+  if(epoch!==travelEpoch||document.hidden||!p||nearestSeat(...p)!==city||!society.live()||society.sessionRejected()||
      society.visualReturnPending()||!society.sceneClockReady()||(society.enterpriseDeliveryClock&&!society.enterpriseDeliveryClock().accepted)||
-     society.visualReturnScope()!==scope||d?.visualReturnScope!==scope||d.readOnly!==true||d.preview!==false||
-     d.paused!==false||d.trafficClock?.paused!==false||!d.me||!Number.isSafeInteger(d.worldVersion)||d.worldVersion<1||
+     society.visualReturnScope()!==scope||!d?.me||typeof d.me!=='object'||Array.isArray(d.me)||d.me.deceased||d.me.lifeStatus==='deceased'||d.me.incident?.stage==='dead'||
+     !Number.isSafeInteger(generation)||generation<1||life(d)!==generation||
+     d.preview!==false||d.paused!==false||d.trafficClock?.paused!==false)return;
+  return d
+ }
+ function current(){
+  const d=frame(),f=d?.firms?.[index];
+  if(d?.visualReturnScope!==scope||d.readOnly!==true||!Number.isSafeInteger(d.worldVersion)||d.worldVersion<1||
+     d.worldVersion<firstVersion||
      f?.city!==city||f.sector!==4||f.sites?.length||typeof f.open!=='boolean'||!Number.isSafeInteger(f.stock)||f.stock<0)return;
   return {d,f}
  }
- if(!current())return;
+ function afterCommand(){
+  const d=frame();
+  return d&&d.readOnly===undefined&&d.worldVersion===undefined&&d.visualReturnScope===undefined&&
+   typeof society.refreshResidents==='function'
+ }
+ if(!current()&&!afterCommand())return;
  const panel=document.createElement('details'),title=document.createElement('summary'),entries=document.createElement('div');
  panel.dataset.clinicGuide=String(city);panel.style.cssText='grid-column:1/-1;min-width:0;overflow-wrap:anywhere';
  title.textContent=cityNames[city]+' · 医院导诊';title.style.cssText='line-height:44px;cursor:pointer;font-weight:600';
@@ -9994,17 +10010,40 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
   const go=button(label,()=>{
    if(!panel.isConnected||!panel.open||!$('travel').open||blockIndoorFinderRoute())return;
    const live=resolve();
-   if(!live){go.disabled=true;go.textContent='入口已变化，请重新查询';return}
+   if(!live){retry();return}
    openDestinationFinder({selected:live,resolve});
    $('civicDestinationChoice')?.scrollIntoView({block:'nearest'})
   });
   go.dataset.clinicDoor=selected.id;go.style.minHeight='44px';entries.append(go)
  }
- panel.ontoggle=()=>{
+ let ticket=0,reading=false;
+ const visible=()=>panel.open&&panel.isConnected&&$('travel').open;
+ function retry(){
   entries.replaceChildren();
-  if(!panel.open||!panel.isConnected)return;
-  const now=current();
-  if(!now){text('地图状态已变化，请重新打开找地点。');return}
+  if(!visible())return;
+  if(!afterCommand()&&!current()){text('地图状态已变化，请重新打开找地点。');return}
+  text('导诊资料需要重新核对。');
+  const reload=button('刷新医院导诊',()=>{
+   if(reload.isConnected&&!reading&&visible())return show(++ticket)
+  });
+  reload.style.minHeight='44px';entries.append(reload)
+ }
+ panel.ontoggle=()=>show(++ticket);
+ async function show(request){
+  entries.replaceChildren();
+  if(!visible())return;
+  let now=current();
+  if(!now&&afterCommand()&&!reading){
+   reading=true;
+   text('正在核对本市医院和诊所…');
+   let fresh;
+   try{fresh=await society.refreshResidents()}catch{}finally{reading=false}
+   if(request!==ticket||!visible())return;
+   entries.replaceChildren();
+   now=current();
+   if(!fresh||now?.d!==fresh)return retry()
+  }
+  if(!now)return retry();
   text(lookupOnly?'室内仅查看。走到街上后可从当前位置规划路线。':'选择地点查看路线。查询路线不会挂号或扣费。');
   row(target.name,()=>{
    if(!current())return;
@@ -10024,7 +10063,7 @@ function appendClinicGuide(saved,worldPoint,lookupOnly){
     return point?{id,name:place.name+' · '+place.detail,city,point}:null
    })
   }
- };
+ }
 }
 function openDestinationFinder(shortcut=null){
   const finder=$('travel'),lookupOnly=world63OwnerPlay&&indoor();
