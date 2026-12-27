@@ -21,7 +21,7 @@ function search(length,at,target){
 }
 // Apply the same integer quotas as the market, separately per district and
 // household size. The tag describes the planned use, never the actual tenure.
-function quotas(r){
+export function quotas(r){
  const out=r.bySize.map(n=>Math.floor(n*r.rental/r.units));
  const rest=r.rental-sum(out);
  const order=r.bySize.map((n,i)=>({i,f:n*r.rental%r.units})).sort((a,b)=>b.f-a.f||a.i-b.i);

@@ -53,6 +53,8 @@ node tools/national-game-check.mjs
 
 ## 接口与复核
 
+- 分配模块接入方式见[住宅供给接口](development/society/national-life/HOUSING_SOURCE.md)。按区、聚居点、床数和规划用途分页，读取已建成地图复核门口与道路。当前已完成 65,704 页、8,154,066 套的无重无漏检查，另抽查 7,751 个区位、床位和朝向组合。只有经独立核验且已保存的整层家庭住宅才可交原分配模块复核。
+
 - `tools/national-street-pack.mjs` 的 `streetPack` 和 `tools/national-construction-pack.mjs` 的 `constructionPack` 读取索引。后者的 `prepareConstruction` 可按城市取得供给模型，按 `model.page(start, limit)` 分页，或通过 `model.resolve(homeId)` 反查。接入者在分配前仍需核对当前地图、占用、权属和授权。开发地图由 `constructionMap(base, [model])` 按需加载，不改原地图。
 - `startNation(data, {built: false})` 可从补建前开始。调用 `finishConstruction(state, city)` 补齐一城，省略城市时补齐全国。读取 `supplyReport` 复核。正常运行不自动补建。示例见 `tools/national-integration.mjs`。
 - 全量核验逐个反查旧城镇房号和全部新增房号，按聚居点、朝向和首末楼层抽查新增户型几何 36,342 次。365 天测试核对住户收支、租住与空置、库存、学位及候诊队列。浏览器测试使用 Python Playwright 和 Chromium，可用 CHROMIUM_BIN 指定路径。
