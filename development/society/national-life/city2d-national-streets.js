@@ -123,7 +123,7 @@ export function openStreetCity(index,urban,splitPct=null){
      for(const floor of p[j+2]){
        const studios=dual&&split[beds-2]>0;
        if(studios)split[beds-2]--;
-       rows.push({floor,beds:studios?1:beds});
+       rows.push({floor,beds:studios?1:beds,dual:!!dual});
      }
    }
    return rows.sort((a,b)=>a.floor-b.floor);
@@ -168,5 +168,19 @@ export function openStreetCity(index,urban,splitPct=null){
    const id=Number(m[1]),i=binarySearch(doors,id);
    return doors[i]===id?building(i).find(u=>u.homeId===homeId)??null:null;
  }
- return {city,summary,at,resolve,building};
+ // Scan each building at most once. Only request expensive street and
+ // geometry checks for a floor with a matching alternative in this index.
+ function* candidates(mode,start=0){
+   requireValid(['split','join','rearrange'].includes(mode)&&Number.isInteger(start)&&
+      start>=0&&start<doors.length,'改造检索');
+   for(let k=0;k<doors.length;k++){
+     const i=(start+k)%doors.length;
+     let ordinal=starts[i];
+     for(const {beds,dual} of floorRows(i)){
+       if(mode==='join'?beds===1:mode==='split'?beds>1&&dual:beds>=3)yield ordinal;
+       ordinal+=beds===1?2:1;
+     }
+   }
+ }
+ return {city,summary,at,resolve,building,candidates};
 }
