@@ -6,8 +6,9 @@ import {participantsNear} from './armory-impact.mjs';
 import {householdNote,errandChoice,identity,second,day,delayAt} from '../../site/city2d-routine.js';
 import {profile} from '../../site/city2d-reactions.js';
 
+import {publicCrewPause} from './public-crew-pause.mjs';
 export function activeRoutines(s){
- return Object.fromEntries(Object.entries(s.routines||{}).filter(([,v])=>v.end>s.now));
+ return Object.fromEntries(Object.entries(s.routines||{}).filter(([,v])=>v?.end>s.now).map(publicCrewPause));
 }
 // Existing reunion promises remain the source of truth; no second calendar
 // clock, extra copy of the appointment, or automatic attendance is created.

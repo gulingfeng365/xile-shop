@@ -1,5 +1,5 @@
 import {nextOfKin} from '../../site/city2d-routine.js';
-import {rosterEntry} from './workforce.mjs';
+import {publicCrewEntry} from './workforce.mjs';
 import {resident,industries,towns} from '../../site/city2d-jobs.js';
 // Old snapshots and the initial base roster may not carry an energy value.
 const energyOf=npc=>npc.energy??75;
@@ -21,7 +21,7 @@ function task(s,n){
  };
  const [story,label,energy]=details[kind];
  return {day,kind,story,label,energy,firm,mentor,city:f.city,relative:s.npcs[relative]?relative:undefined,
-  done:npc.helped===day,thanks:npc.thanks}
+  done:npc.helped===day}
 }
 function history(p,line){
  (p.letters??=[]).unshift(line);p.letters.length=Math.min(16,p.letters.length)
@@ -54,7 +54,9 @@ export function network(s,p,actor){
   const next=request.relative;
   return {...request,index:n,name:who(n),trust:bond.trust,kin:next==null?'':who(next),met:next!=null&&!!p.friends[next],
     mealFavorAvailable:bond.trust>=2||Boolean(rememberedHelp(s,p,n,actor)),
-    cityName:towns[request.city],activity:rosterEntry(s,request.firm,n%5).activity,memory:npc.memory,energyLeft:energyOf(npc),
+    cityName:towns[request.city],activity:publicCrewEntry(s,request.firm,n%5).candidate.activity,energyLeft:energyOf(npc),
+    // Acquaintance is not proof that this caller completed the task.
+    ...(request.done?{thanks:'今天这件家事已经办妥。',memory:'今天有件家事办妥了。'}:{}),
     tip:bond.trust>=2?guidance(s,p,n):null,cooldown:Math.max(0,(bond.nextFavor||0)-s.tick)}
  }).sort((a,b)=>b.trust-a.trust||a.index-b.index)
 }
@@ -100,9 +102,9 @@ export function converse(s,p,a,check,actor){
    peer.energy=Math.min(100,(peer.energy??70)+15);result='家里人终于能休息了'
   }
   p.energy-=cost;npc.helped=q.day;
-  npc.thanks='谢谢帮忙，'+result+'。';npc.memory=result;
+  npc.memory='今天有件家事办妥了。';
   bond.trust=Math.min(10,bond.trust+(skilled?2:1));
-  history(p,name+' · '+npc.thanks);
+  history(p,name+' · 谢谢帮忙，'+result+'。');
   return name+' · '+result+'，交情 '+bond.trust
  }
  const remembered=a.type==='askFavor'&&bond.trust<2&&rememberedHelp(s,p,n,actor);

@@ -62,7 +62,7 @@ import {advanceWeather,access,civilActions,respondToWeather,weatherReport} from 
 import {conversations,converse,network} from './neighbors.mjs';
 import {actions as reviewActions,intervene,findings,addProof as evidence,redacted} from './review.mjs';
 import {permissionReviewView,recordPermissionWitness} from './permission-review.mjs';
-import {recruit,settleWorkforce,succession,reopen,rosterEntry} from './workforce.mjs';
+import {recruit,settleWorkforce,succession,reopen,publicCrew} from './workforce.mjs';
 import {commonActions,initializeCommunity,advanceCommunity,emergency,communityAction,communityView} from './community.mjs';
 import {wards,apartment} from '../../site/city2d-atlas.js';
 import {industries as sectors,standby,address,resident,shiftMs as period} from '../../site/city2d-jobs.js';
@@ -850,5 +850,5 @@ export function view(s,id,focus){
  return {vehicleRescueBoard:vehicleRescueBoard(s,id),trafficRegister:localRegister(s,me),couriers:(s.couriers||[]).filter(r=>!r.cancelled),trafficOrders:publicOrders(s),associations:associationView(s,id),avatar:playerProfile(id,me.avatar,me.generation,s.now),bazaars:bazaars(s,focus),archive:archives(s,focus),works:s.works,stalls:stalls(s,id),labour:s.labour,enterprises:enterpriseView(s,id),development:s.development,schoolProjects:s.schoolProjects,routines:activeRoutines(s),reunions,agenda:personalAgenda(s,me,reunions),gifts:giftView(me,s.now),itemLoans:itemLoanView(me,s.now),invitations:invitations(s,id),law:codeView(s,me),legalEvents:[],...armoryView(s),lessons:s.lessons||{},lostObjects:s.lostObjects||[],...contestView(s,me),...incidentView(s,me,id),...communityView(s,id,focus),services:unitsView(s,id),weather:towns.map((_,i)=>weatherReport(s,i)),rideBoard:rideBoard(s,me),contacts:network(s,me,id),now:s.now,tick:s.tick,me:playerView(me,s.now),bargaining:true,offers,occupied,news:s.news,treasury:s.treasury,cases:cases.reverse().filter((c,i)=>!c.result||i<40),
   firms:s.firms.map(({formalPopPosts,owner,staff,violations,dispatchReceipts,loanTool,manufacturingEvidence,formalManufacturingLots,formalReceivedBatches,formalSanitation,...f},i)=>({...f,...(f.sector===4?{formalSanitation:viewFormalSanitation(s.firms[i],me,id,i,s.now)}:{}),...(f.sector===7&&Array.isArray(manufacturingEvidence)?{manufacturingEvidence:publicManufacturingEvidence(manufacturingEvidence)}:{}),...(f.sector===7?{formalManufacturingLots:viewFormalManufacturingLots(s.firms[i])}:{}),...([6,7].includes(f.sector)?{formalBatchFreight:viewFormalBatchFreight(s.firms[i])}:{}),loanTool:!!loanTool,dispatchReceipts:ownerDispatches(dispatchReceipts,owner,id),supplied:!!canMake(f,supply(s,f)),price:quote(s.firms[i]),mine:owner===id,violations:owner===id?violations:undefined,
    succession:succession(s,i),staff:staff.map(k=>s.people[k].role),
-   crew:focus&&!focus.includes(f.city)&&workplace?.city!==f.city?undefined:sectors[f.sector].jobs.map((j,r)=>rosterEntry(s,i,r))}))}
+   ...publicCrew(s,i,focus&&!focus.includes(f.city)&&workplace?.city!==f.city?null:sectors[f.sector].jobs)}))}
 }

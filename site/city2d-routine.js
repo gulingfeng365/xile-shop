@@ -15,6 +15,38 @@ import {pedestrianRoadPlace} from './city2d-streets.js?v=w63owner2-r149-pr71-zeb
 import {inspectActivity,intentFromActivity} from './city2d-npc-activity.js?v=w63owner2-r149-pr71-zebra-foot-4d0cf160bec8';
 import {blockResidentCount,isStudentSlot,parseOccasionalId,occasionalSchedule,SCENE_RESIDENT_CAP,isWeekendAt,LEGACY_BLOCK_POPULATION,sceneResidentSlots,sceneOccasionalSlots} from './city2d-settlement-population.js?v=w63owner2-r361-legacy-street-density-v1';
 
+// Verify the same fixed resident, name and exact slot before restoring the
+// existing economic ID for the local renderer. No authority follows from this.
+const standardCrewActivities=new Set(['在岗','代班','通勤中','返家','外出','休息中','求职中','待命','暂不在场']);
+export function publicCandidate(entry,firm,slot){
+ if(!Number.isSafeInteger(firm)||firm<0||!Number.isSafeInteger(slot)||slot<0||slot>=5||
+    entry?.index!==firm*5+slot)return null;
+ const known=resident(firm,slot);
+ if(entry.name!==known.name||entry.id!==undefined&&entry.id!==known.id)return null;
+ return {index:entry.index,name:known.name,activity:standardCrewActivities.has(entry.activity)?entry.activity:'待命'};
+}
+export function sceneCompaniesFromCrew(firms){
+ return firms.map((f,i)=>{
+  if(!Array.isArray(f?.crew))return f;
+  if(f.crew.length!==5)return {...f,crew:undefined};
+  const crew=Array.from(f.crew,(entry,slot)=>{
+   const q=publicCandidate(entry,i,slot);
+   if(!q)return null;
+   const scene=f.sceneCrew?.[slot],hidden=scene?.unavailable===true||q.activity==='暂不在场'||
+    entry.detained===true||entry.resting===true;
+   const start=scene?.coverStart,until=scene?.coverUntil;
+   const cover=Number.isSafeInteger(start)&&start>=0&&Number.isSafeInteger(until)&&until>0&&Number.isSafeInteger(until*14_400_000)&&start<until*14_400_000;
+   const activity=q.activity==='通勤中'?'出门通勤':q.activity==='休息中'?'在家休息':
+    q.activity==='外出'&&scene?.shopWalk===true?'购买晚餐':q.activity;
+   return {...q,id:resident(i,slot).id,activity,
+    // The original street code suppresses resting slots. Do not disclose a reason.
+    ...(hidden?{resting:true}:{}),
+    ...(!hidden&&scene?.returnHome===true?{plan:{visit:'home'}}:{}),
+    ...(!hidden&&cover?{coverStart:start,coverUntil:until}:{})};
+  });
+  return {...f,crew:crew.every(Boolean)?crew:undefined};
+ });
+}
 export const populationPerBlock=19;
 export const sceneResidentCap=SCENE_RESIDENT_CAP;
 export const second=50000,day=86400000;
