@@ -8,6 +8,8 @@ import {guest,sandbox} from './preview.mjs';
 import {create,act} from './model.mjs';
 import {streetStops} from '../../site/city2d-geometry.js';
 import {national} from '../../site/city2d-grid.js';
+import {ruralDistrictShards} from '../../site/city2d-rural-shard-index.js';
+import {createRuralDistrictShardLoader} from '../../site/city2d-rural-district-shard-loader.js';
 
 const base='https://world63-owner-test.invalid';
 const api='/api/world/world63/society', pos=api+'/presence',bag=api+'/official-backpack';
@@ -83,7 +85,24 @@ test('owner rollout cannot create a world or new actor and only forwards canonic
   assert.deepEqual(allowedConnections,['connect-src '+[
    '/api/world/world63/society','/api/world/world63/society/presence','/api/world/world63/society/official-backpack',
    '/api/world/world63/home-build','/api/world/npc','/api/nutrition',
+   ...ruralDistrictShards.map(row=>row.asset).sort(),
   ].map(path=>new URL(path,base).href).join(' ')]);
+  // Check each request through the packaged route and the real loader. CSP
+  // matches the path independently of the integrity query string.
+  const allow=new Set(allowedConnections[0].split(' ').slice(1));
+  const terrain=createRuralDistrictShardLoader(ruralDistrictShards,{origin:base,fetchImpl:async(url,options)=>{
+   assert.equal(url.origin,base);assert.ok(allow.has(url.origin+url.pathname));
+   assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'force-cache');
+   assert.equal(options.redirect,'error');
+   const response=await req(url.pathname+url.search);
+   assert.equal(response.status,200);
+   assert.match(response.headers.get('content-security-policy'),/connect-src 'none';/);
+   return response;
+  }});
+  for(const row of ruralDistrictShards)assert.equal((await terrain.load(row.district)).verifiedDigest,row.sha256);
+  assert.equal(terrain.metrics().requests,ruralDistrictShards.length);
+  assert.equal((await req(ruralDistrictShards[0].asset,{body:{}})).status,405);
+  assert.equal((await req('/world63-assets/rural-parcel-shard-YD-XX-XX-XX.js')).status,404);
   const html=await page.text();
   assert.doesNotMatch(html,/data-world63-coast-pilot/);
   const marker={...env,WORLD63_COAST_PILOT:'authorized-north-coast-v1',WORLD63_COAST_PILOT_UID:owner.id};
