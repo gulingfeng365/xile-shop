@@ -37,8 +37,8 @@ const origin='https://entrance.invalid',api='/api/world/world63/society';
 mkdirSync(out,{recursive:true,mode:0o700});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
 async function run(kind){
- const first=kind.endsWith('-first'),firm=kind==='firm-first';
- const [x,y]=kind==='metro'?streetStops.home:firm?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind==='hall'?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
+ const book=kind==='book-first',first=kind.endsWith('-first'),firm=kind==='firm-first';
+ const [x,y]=kind==='metro'?streetStops.home:(book||firm)?[7893670,8352920]:kind.startsWith('retail')?[7842116,8347788]:kind==='hall'?west:kind==='walk'?[palace[0]-144,palace[1]]:[7843370,8347130];
  const env=sandbox(),a=await guest(env.db,100),{XILE_DB}=env;
  const s=create(first?0:3600000);
  if(first)advance(s,shiftMs);
@@ -61,7 +61,7 @@ async function run(kind){
   assert.equal('generation' in initial.me,false);
   assert.equal(initial.life.generation,1);
  }
- if(firm)map.syncFronts(initial.firms);
+ if(book||firm)map.syncFronts(initial.firms);
  assert.ok(street(x,y));
  assert.match(scope,/^[a-f0-9]{64}$/);
  const key='xile.world63.visual-return.v1:'+scope;
@@ -162,10 +162,42 @@ async function run(kind){
    assert.ok(Math.hypot(p.x-420,p.y-220)<29);
    result.checkpoints=checkpoints;result.destination=[p.x,p.y];
    await shot('at-closed-gate');
-  }else if(firm||kind.startsWith('retail')){
-   const id=firm?'front-0-0':'road-966043045',name=firm?'陈安面包房':'麦香面包房',failed=kind==='retail-baseline',snapshots=[];
-   assert.equal(map.at(x,y).stops[id][2],name);
+  }else if(book||firm||kind.startsWith('retail')){
+   const id=book?'road-966543191':firm?'front-0-0':'road-966043045',name=book?'杏花书屋':firm?'陈安面包房':'麦香面包房',failed=kind==='retail-baseline',snapshots=[];
    const action=page.locator('#action:enabled');
+   if(book){
+    assert.equal(await action.textContent(),'进入陈安面包房');
+    await click(page.locator('#trip'));
+    const input=page.getByRole('searchbox',{name:'搜索目的地'});
+    await input.fill(name);
+    const choice=page.locator('#destinationSearchResults [data-destination="door:'+id+'"]');
+    await choice.waitFor();
+    assert.match(await choice.textContent(),/杏花书屋/);
+    await click(choice);
+    const approval=page.locator('#autoTripApproval');
+    const start=approval.getByRole('button',{name:'确认并开始'});
+    await start.waitFor({timeout:45000});
+    result.plan=await approval.locator('p').textContent();
+    assert.match(result.plan,/杏花书屋/);
+    assert.match(result.plan,/步行/);
+    await click(start);
+    await page.waitForFunction(({id,key})=>{
+     const root=document.querySelector('#game').dataset;
+     return root.near===id&&root.route!=='walking'&&JSON.parse(localStorage.getItem(key))?.scene==='street'&&!document.querySelector('#action').disabled;
+    },{id,key},{timeout:65000});
+    const step=await pose();
+    const tile=map.at(step.x,step.y),door=tile.stops[id];
+    assert.equal(door?.[2],name);
+    assert.ok(Math.hypot(door[0]-step.x,door[1]-step.y)<29);
+    assert.equal(await action.textContent(),'进入'+name);
+    result.step=[step.x,step.y];
+    assert.equal(pedestrianRoadPlace(tile,step.x,step.y),null);
+    assert.equal(onRoad(tile,step.x,step.y),false);
+    assert.ok(street(step.x,step.y));
+    await shot('arrival');
+   }
+   const [entryX,entryY]=result.step??[x,y];
+   assert.equal(map.at(entryX,entryY).stops[id][2],name);
    const waitForPose=async floor=>{
     await page.waitForFunction(({key,id,floor})=>{
      const game=document.querySelector('#game').dataset,saved=JSON.parse(localStorage.getItem(key));
@@ -181,18 +213,21 @@ async function run(kind){
    };
    const outside=async()=>{
     const p=await waitForPose(0);
-    assert.ok(Math.hypot(p.x-x,p.y-y)<1);
+    assert.ok(Math.hypot(p.x-entryX,p.y-entryY)<1);
+    if(book)assert.ok(street(p.x,p.y));
     assert.equal(await action.textContent(),'进入'+name);
     return {scene:p.scene,x:p.x,y:p.y};
    };
    await outside();await click(action);await waitForPose(1);
    await walkTo('stairs');
    assert.equal(await action.textContent(),'上楼');
-   await click(action);await waitForPose(2);await walkTo('service');
-   await page.waitForTimeout(10000);
+   await click(action);await waitForPose(2);
+   if(!book)await walkTo('service');
+   await page.waitForTimeout(book?25000:10000);
    const held=await waitForPose(2);
-   assert.ok(Math.hypot(held.x-420,held.y-250)<8);
-   assert.ok(Math.hypot(held.streetX-x,held.streetY-y)<1);
+   if(book)assert.ok(Math.hypot(held.x-420,held.y-490)<1);
+   else assert.ok(Math.hypot(held.x-420,held.y-250)<8);
+   assert.ok(Math.hypot(held.streetX-entryX,held.streetY-entryY)<1);
    await shot('upstairs');
    for(let n=0;n<(failed?1:2);n++){
     await page.reload({waitUntil:'commit'});await ready();
@@ -200,7 +235,7 @@ async function run(kind){
     else{
      const p=await waitForPose(2);
      assert.ok(Math.hypot(p.x-held.x,p.y-held.y)<1);
-     assert.ok(Math.hypot(p.streetX-x,p.streetY-y)<1);
+     assert.ok(Math.hypot(p.streetX-entryX,p.streetY-entryY)<1);
      assert.equal(await page.locator('#pin').textContent(),name+' · 2F');
      snapshots.push({scene:p.scene,locationId:p.locationId,floor:p.floor,x:p.x,y:p.y});
     }
