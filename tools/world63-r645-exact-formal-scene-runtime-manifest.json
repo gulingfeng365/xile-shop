@@ -1,0 +1,36 @@
+{
+  "runtimeName": "pop-formal-local-scene-runtime.mjs",
+  "expectedRelease": "R645 Worker692 retained R602 scene",
+  "runtimeSha": "7435b02296f4da74acd531fbbf51521c5a0814d0eb2b55e5c575012fe4bde1ee",
+  "bytes": 1163255,
+  "encodedLength": 455244,
+  "encodedSha256": "8cb4c3500fca13d5b2ee4e4eb9ab39223a8e1a2cc71be8dc0647babf2e2ec8d0",
+  "format": "concat 10 exact UTF8 text parts; base64 decode; gzip decompress; verify SHA256 runtime bytes",
+  "parts": [
+    "tools/world63-r645-exact-formal-scene-runtime.part1.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part2.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part3.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part4.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part5.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part6.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part7.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part8.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part9.txt",
+    "tools/world63-r645-exact-formal-scene-runtime.part10.txt"
+  ],
+  "partLengths": [
+    48000,
+    48000,
+    48000,
+    48000,
+    48000,
+    48000,
+    48000,
+    48000,
+    48000,
+    23244
+  ],
+  "proofPath": "tools/world63-r645-exact-formal-scene-recovery-proof.json",
+  "proofSha256": "862ceb479b414271ada0b0844b2a71797c76c33b2ede2cf312552b1308dcc2ad",
+  "scope": "Recovery of pre-existing exact source release artifact only; no deployment, bindings, player data, credentials or production operation."
+}
