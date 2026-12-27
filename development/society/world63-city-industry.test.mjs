@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.CITY_NATIONAL='1';
@@ -93,4 +94,53 @@ test('only active first-life records with an absent CID and the same authoritati
   const {host,rows,calls}=directory(noId(),0);change(host);
   for(const b of rows[0].children[2].children)b.onclick();assert.deepEqual(calls,[],String(change))
  }
+});
+
+test('busy reads visibly disable old buttons, settling a read never replays an intent',()=>{
+ for(const cid of [undefined,'fixture-confirmed']){
+  const d={...data,me:{...data.me},life:{...data.life,generation:1}};
+  if(cid===undefined){delete d.me.cid;delete d.me.generation}else d.me.cid=cid;
+  const {host,list,rows,calls}=directory(d,0,h=>h.busy=true);
+  const note=list.children[1],links=rows.flatMap(row=>row.children[2].children);
+  assert.equal(links.length,8);
+  assert.equal(note.role,'status');
+  for(const pending of [{busy:true},{busy:false,pending:{}},{pending:null,visualReturnPending:true}]){
+   Object.assign(host,pending);host.refreshDirectory();
+   assert.match(note.textContent,/正在同步/);
+   for(const b of links){assert.equal(b.disabled,true);b.onclick()}
+   assert.deepEqual(calls,[]);
+  }
+  host.visualReturnPending=false;host.refreshDirectory();
+  assert.deepEqual(calls,[]);
+  assert.match(note.textContent,/招聘页/);
+  assert.ok(links.every(b=>b.disabled===false));
+  links[0].onclick();
+  assert.deepEqual(calls.splice(0),[{tab:2,firm:3,sector:3,city:0}]);
+  host.trafficFocusEpoch++;host.refreshDirectory();
+  assert.match(note.textContent,/重新打开/);
+  for(const b of links){assert.equal(b.disabled,true);b.onclick()}
+  assert.deepEqual(calls,[]);
+ }
+});
+test('an unverified response can request an ordinary overview only from its original foreground',()=>{
+ const part=cut(client,'    if(!updateIndustryControls&&world63OwnerPlay','    appendOccupation(box,false,previousOccupationFocus)');
+ const get=(overrides={})=>{
+  const calls=[],buttons=[],m={world63OwnerPlay:true,world63ReadOnly:false,sessionRejected:false,
+   data,visualReturnScope:data.visualReturnScope,city:0,tab:0,sceneWakeEpoch:4,trafficFocusEpoch:2,
+   dialog:{open:true},document:{hidden:false},box:{isConnected:true},sceneWakePending:false,sceneAsleep:false,
+   updateIndustryControls:null,pending:null,busy:false,visualReturnPending:false,el:()=>({}),
+   button:(_,label,click)=>{const b={label,click};buttons.push(b);return b},
+   sync:(...args)=>calls.push(args),watchIndustryControls:()=>{},...overrides};
+  runInNewContext(part,m);
+  return {m,calls,buttons};
+ };
+ const ok=get();assert.equal(ok.buttons[0].type,'button');assert.equal(ok.buttons[0].label,'刷新企业目录');
+ assert.deepEqual(ok.calls,[]);ok.buttons[0].click();assert.deepEqual(ok.calls,[[]]);
+ for(const patch of [{busy:true},{pending:{}},{visualReturnPending:true},{trafficFocusEpoch:3},{sceneWakeEpoch:5},
+  {city:3},{tab:2},{sceneAsleep:true},{sceneWakePending:true},{sessionRejected:true},{visualReturnScope:'x'.repeat(64)},
+  {dialog:{open:false}},{box:{isConnected:false}},{document:{hidden:true}}]){
+  const {m,buttons,calls}=get();Object.assign(m,patch);buttons[0].click();assert.deepEqual(calls,[])
+ }
+ for(const patch of [{world63OwnerPlay:false},{world63ReadOnly:true},{sessionRejected:true},{city:2},{visualReturnScope:null},
+  {data:{...data,paused:true}},{data:{...data,me:null}}])assert.equal(get(patch).buttons.length,0)
 });

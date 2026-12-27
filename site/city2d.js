@@ -3695,7 +3695,9 @@ function draw(t){
   if(!yawAngle)for(const tile of blocks)if(tile.avenue?.bridge)footbridge(ctx,tile);
   if(!cab&&!indoor()){
    const tile=world.at(x,y),city=tile.place?.area?.city??tile.place?.city??(x<4000&&Math.abs(y)<4000?0:-1);
-   weatherLayer(ctx,weather[city]?.sky,t,w,h,d)
+   // Rain and fog share the accepted motion sample. A missing clock cannot drive them.
+   const weatherTime=world63OwnerPlay||world63ReadOnly?(Number.isFinite(ambientTime)?ambientTime:0):t;
+   weatherLayer(ctx,weather[city]?.sky,weatherTime,w,h,d)
   }
   if(bridgeRide||sports.active())drawPlayer();
   if(perspective){
