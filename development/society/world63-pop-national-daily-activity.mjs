@@ -90,22 +90,23 @@ const rowHashFields=['state_id','receipt_id','state_hash','activity_approval_id'
 const rowHash=t=>sha([ACTIVITY_POLICY,...rowHashFields.map(k=>t[k])]);
 const frozenResult=t=>({sequence:t.sequence,tickHash:t.tick_hash,stateId:t.state_id,receiptId:t.receipt_id,fromWorldMs:t.from_world_ms,throughWorldMs:t.through_world_ms,worldVersion:t.world_version,activeCount:t.active_count,excludedCanonicalOverlays:t.overlay_count,activityMs:Object.fromEntries(names.map((n,i)=>[n,JSON.parse(t.activity_ms_json)[i]])),currentActivityCounts:Object.fromEntries(names.map((n,i)=>[n,JSON.parse(t.current_activity_json)[i]])),...flags});
 async function parallelMap(q,fn){let out=Array(q.length);for(let i=0;i<q.length;i+=ACTIVITY_READ_CONCURRENCY){const a=await Promise.all(q.slice(i,i+ACTIVITY_READ_CONCURRENCY).map(fn));for(let j=0;j<a.length;j++)out[i+j]=a[j]}return out}
-export function createFormalPopulationActivityScheduler({readInitializedPartition,readPopulationState,readApprovedActivityScope,readClock,expectedProcessedHead=null,expectedHistoricalClock=null,firstCycleMaxMs=null,verifyHistoricalHeadBeforeCommit=null,now=()=>Date.now()}={}){
+export function createFormalPopulationActivityScheduler({readInitializedPartition,readInitializedPartitions=null,batchReads=false,readPopulationState,readApprovedActivityScope,readClock,expectedProcessedHead=null,expectedHistoricalClock=null,firstCycleMaxMs=null,verifyHistoricalHeadBeforeCommit=null,now=()=>Date.now()}={}){
  const source=async(env,q)=>{if(typeof readInitializedPartition!=='function')return null;const v=await readInitializedPartition(env,Object.fromEntries([...pins,'receiptId'].map(k=>[k,q[k]])));return validPartition(v,q)?v:null};
- async function approved(env,p,q){
+ const approvalStatement=(db,p,q)=>db.prepare(approvalSQL).bind(q.activityApprovalId,p.originDistrict,p.firstOrdinal,p.lastOrdinal);
+ async function approved(env,p,q,preloaded=null){
   if(typeof readApprovedActivityScope!=='function')return null;
-  const raw=await env.XILE_DB.prepare(approvalSQL).bind(q.activityApprovalId,p.originDistrict,p.firstOrdinal,p.lastOrdinal).all(),rows=raw?.results;
-  if(rows?.length!==1)return null;
+  const raw=preloaded===null?await approvalStatement(env.XILE_DB,p,q).all():preloaded,rows=raw?.results;
+  if(raw?.success===false||rows?.length!==1)return null;
   const row=rows[0],a=await readApprovedActivityScope(env,{...Object.fromEntries(pins.map(k=>[k,p[k]])),stateId:p.stateId,receiptId:p.receiptId,activityApprovalId:q.activityApprovalId,initializationApprovalId:p.initializationApprovalId,originDistrict:p.originDistrict,firstOrdinal:p.firstOrdinal,lastOrdinal:p.lastOrdinal});
   if(!validScope(a)||!same(row,a,[...allKeys,'approvalHash'])||!same(p,a,pins)||a.initializationApprovalId!==p.initializationApprovalId||a.originDistrict!==p.originDistrict||a.firstOrdinal>p.firstOrdinal||a.lastOrdinal<p.lastOrdinal||now()<a.issuedRealMs||now()>=a.expiresRealMs||await formalPopulationActivityApprovalHash(a)!==a.approvalHash)return null;
   return a;
  }
- async function prepare(env,q,c,at){
-  const p=await source(env,q);if(!p)return {error:'state-partition-unverified'};
+ async function prepare(env,q,c,at,preloaded=null){
+  const p=preloaded?.p??await source(env,q);if(!p)return {error:'state-partition-unverified'};
   if(expectedProcessedHead&&(p.worldVersion!==expectedProcessedHead.worldVersion||p.processedWorldMs!==expectedProcessedHead.processedWorldMs))return {error:'approved-processed-head-changed'};
   if(!c||p.processedWorldMs>c.worldMs)return {error:'authoritative-clock-behind-world'};
-  const a=await approved(env,p,q);if(!a)return {error:'activity-scope-unverified'};
-  const head=await readHead(env.XILE_DB,p.stateId),seq=head?.sequence??0;
+  const a=await approved(env,p,q,preloaded?.approval??null);if(!a)return {error:'activity-scope-unverified'};
+  const head=preloaded?preloaded.head:await readHead(env.XILE_DB,p.stateId),seq=head?.sequence??0;
   if(head&&(!same(head,{state_id:p.stateId,state_hash:p.stateHash,receipt_id:p.receiptId},['state_id','state_hash','receipt_id'])||head.tick_hash!==await rowHash(head)||head.world_version>p.worldVersion||head.clock_revision>c.revision||head.processed_world_ms>p.processedWorldMs||head.clock_world_ms>c.worldMs))return {error:'head-unverified-or-clock-regressed'};
   if(q.expectedSequence!==seq)return {error:'activity-cursor-conflict',sequence:seq};
   const from=head?.through_world_ms??p.initializationWorldMs;
@@ -119,15 +120,36 @@ export function createFormalPopulationActivityScheduler({readInitializedPartitio
   return {r,p,a};
  }
  const stmt=(db,r)=>db.prepare(insertSQL).bind(r.state_id,r.receipt_id,r.state_hash,r.activity_approval_id,r.approval_hash,r.sequence,r.previous_hash,r.tick_hash,r.from_world_ms,r.through_world_ms,r.world_version,r.processed_world_ms,r.clock_world_ms,r.clock_revision,r.approved_real_ms,r.active_count,r.overlay_count,r.current_overlay_ordinals,r.overlay_digest,r.activity_ms_json,r.current_activity_json);
+ const receiptStatement=(db,r)=>db.prepare('SELECT * FROM world63_pop_activity_tick_v1 WHERE state_id=? AND sequence=?').bind(r.state_id,r.sequence);
+ const validReadBatch=(r,n)=>Array.isArray(r)&&r.length===n&&r.every(v=>v?.success===true&&Array.isArray(v.results));
+ const validateReceipt=async(x,r)=>x?.tick_hash===r.tick_hash&&await rowHash(x)===r.tick_hash?x:null;
  async function reconcile(db,rows){
-  try{const found=await parallelMap(rows,async r=>{const x=await db.prepare('SELECT * FROM world63_pop_activity_tick_v1 WHERE state_id=? AND sequence=?').bind(r.state_id,r.sequence).first();return x?.tick_hash===r.tick_hash&&await rowHash(x)===r.tick_hash?x:null});return found.every(Boolean)?found:null}catch{return null}
+  try{let found;
+   if(batchReads){const r=await db.batch(rows.map(x=>receiptStatement(db,x)));if(!validReadBatch(r,rows.length)||r.some(x=>x.results.length!==1))return null;found=await Promise.all(rows.map((x,i)=>validateReceipt(r[i].results[0],x)))}
+   else found=await parallelMap(rows,async r=>validateReceipt(await receiptStatement(db,r).first(),r));
+   return found.every(Boolean)?found:null}catch{return null}
+ }
+ async function prepareWave(env,qs,c,at){
+  if(!batchReads)return parallelMap(qs,q=>prepare(env,q,c,at));
+  const requests=qs.map(q=>Object.fromEntries([...pins,'receiptId'].map(k=>[k,q[k]])));
+  const states=typeof readInitializedPartitions==='function'?await readInitializedPartitions(env,requests):await parallelMap(qs,q=>source(env,q));
+  if(!Array.isArray(states)||states.length!==qs.length||states.some((p,i)=>!validPartition(p,qs[i])))return [{error:'state-partition-unverified'}];
+  const db=env.XILE_DB,reads=await db.batch(states.flatMap((p,i)=>[approvalStatement(db,p,qs[i]),db.prepare(headSQL).bind(p.stateId)]));
+  if(!validReadBatch(reads,states.length*2)||states.some((_,i)=>reads[i*2+1].results.length>1))return [{error:'activity-wave-read-unconfirmed'}];
+  return Promise.all(qs.map((q,i)=>prepare(env,q,c,at,{p:states[i],approval:reads[i*2],head:reads[i*2+1].results[0]??null})));
+ }
+ async function recheckApprovals(env,prepared){
+  if(!batchReads)return parallelMap(prepared,x=>approved(env,x.p,{activityApprovalId:x.a.activityApprovalId}));
+  const r=await env.XILE_DB.batch(prepared.map(x=>approvalStatement(env.XILE_DB,x.p,{activityApprovalId:x.a.activityApprovalId})));
+  if(!validReadBatch(r,prepared.length))return null;
+  return Promise.all(prepared.map((x,i)=>approved(env,x.p,{activityApprovalId:x.a.activityApprovalId},r[i])))
  }
  async function advanceWave(env,qs,authority){
   if(authority!==formalPopulationActivityAuthority||!env?.XILE_DB?.batch||!Array.isArray(qs)||!qs.length||qs.length>ACTIVITY_MAX_WAVE||qs.some(q=>!validRequest(q)||!same(q,qs[0],pins))||new Set(qs.map(q=>q.receiptId)).size!==qs.length||typeof readClock!=='function'||firstCycleMaxMs!==null&&!N(firstCycleMaxMs,1,ACTIVITY_MAX_STEP_MS)||expectedProcessedHead!==null&&(!N(expectedProcessedHead.worldVersion,1)||!N(expectedProcessedHead.processedWorldMs,1)))return deny('authority-or-wave-invalid');
   try{
    const at=now(),clock=checkedClock(await readClock(env));if(!clock)return deny('authoritative-clock-frozen-or-unverified');
    if(expectedHistoricalClock&&(clock.revision!==expectedHistoricalClock.revision||clock.worldMs<expectedHistoricalClock.worldMs))return deny('historical-authoritative-clock-rewound-or-changed');
-   const prepared=await parallelMap(qs,q=>prepare(env,q,clock,at));
+   const prepared=await prepareWave(env,qs,clock,at);
    if(prepared.some(x=>x.error))return deny(prepared.find(x=>x.error).error,{noResubmit:true,sequence:prepared.find(x=>x.error).sequence??null});
    if(prepared.some(x=>x.p.worldVersion!==prepared[0].p.worldVersion||x.p.processedWorldMs!==prepared[0].p.processedWorldMs))return deny('wave-world-snapshot-changed');
    const rows=prepared.filter(x=>x.r).map(x=>x.r),upToDate=prepared.filter(x=>x.noAdvance).map(x=>({receiptId:x.p.receiptId,sequence:x.sequence,throughWorldMs:x.throughWorldMs}));
@@ -135,8 +157,8 @@ export function createFormalPopulationActivityScheduler({readInitializedPartitio
    // Reconfirm independently authorized approval before handing all writes to
    // D1. SQL then compares exact world and canonical overlay membership and
    // live revocations in the same atomic wave. No automatic resubmission.
-   const again=await parallelMap(prepared.filter(x=>x.r),x=>approved(env,x.p,{activityApprovalId:x.a.activityApprovalId}));
-   if(again.some((x,i)=>!x||x.approvalHash!==rows[i].approval_hash))return deny('activity-scope-changed');
+   const again=await recheckApprovals(env,prepared.filter(x=>x.r));
+   if(!again||again.some((x,i)=>!x||x.approvalHash!==rows[i].approval_hash))return deny('activity-scope-changed');
    const commitClock=checkedClock(await readClock(env));
    if(!commitClock||commitClock.revision!==clock.revision||commitClock.worldMs<clock.worldMs)return deny('authoritative-clock-changed-before-commit');
    if(verifyHistoricalHeadBeforeCommit!==null&&(typeof verifyHistoricalHeadBeforeCommit!=='function'||await verifyHistoricalHeadBeforeCommit(env,commitClock)!==true))return deny('historical-clock-or-signed-bound-changed-before-commit');
