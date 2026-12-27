@@ -10,6 +10,7 @@ const shifts=Number(process.argv[2]??240);
 assert.ok(national&&Number.isSafeInteger(shifts)&&shifts>0,'CITY_NATIONAL=1 node tools/world63-linked-soak.mjs [shifts]');
 const s=create(0),paid=new Set(),trained=new Set(),participants=new Set(),kinds=new Set();
 const total=()=>s.treasury+(s.reserve??0)+s.firms.reduce((n,f)=>n+f.cash,0)+s.npcs.reduce((a,n)=>a+n.funds,0);
+const sponsored=new Set(),coached=new Set(),assisted=new Set();
 const initial=total(),natural=n=>Number.isSafeInteger(n)&&n>=0;
 let payroll=0,attendances=0;
 for(let step=1;step<=shifts;step++){
@@ -34,7 +35,17 @@ for(let step=1;step<=shifts;step++){
    assert.ok(n.laborShift.amount>0);
    paid.add(index);payroll+=n.laborShift.amount
   }
-  if(attended){participants.add(index);attendances++}
+  if(attended){
+   participants.add(index);attendances++;
+   if(n.communityPractice.reason==='coach')coached.add(index)
+  }
+  for(const q of [n.career?.pending,...Object.values(n.career?.credentials??{})]){
+   if(q?.sponsor!=null){
+    assert.equal(q.sponsor,Math.floor(index/5));
+    sponsored.add(index+'-'+q.course)
+   }
+   if(q?.assisted)assisted.add(index+'-'+q.course)
+  }
   for(const skill of Object.keys(n.career?.credentials??{}))trained.add(index+'-'+skill)
  }
  assert.equal(wages,payroll,'posted wage total at shift '+step);
@@ -48,6 +59,7 @@ for(let step=1;step<=shifts;step++){
   firms:s.firms.length,open:count(f=>f.open),upgraded:count(f=>f.innovation?.level),
   agreements:count(f=>f.labor?.agreement?.until>step),strikes:count(f=>f.labor?.dispute?.stage==='strike'),
   unions:groups.filter(g=>g.workplace!=null).length,clubs:groups.filter(g=>g.program).length,
+  sponsored:sponsored.size,coaches:coached.size,assisted:assisted.size,
   activities:[...kinds],participants:participants.size,attendances}))
 }
 if(shifts>=240){

@@ -61,20 +61,53 @@ test('packed owner handles D1 finance races, wage boundaries, persistence and a 
  assert.equal(after.account.deposit,7900-buy.down);assert.equal(after.me.bag[6],1);
  const replay=await send(0,buy);
  assert.equal(replay.replay,true);
- const repay={...financeCommand(after,'repay',q=>q.price===buy.total),request:'settle-account-001'};
+ assert.equal(after.finance.statement.transfersOut,100);
+ assert.equal(after.finance.loan.weekAhead.required,buy.total);
+ const partial={...financeCommand(after,'repay',q=>q.through===2),request:'d1-first-two-001'};
+ await send(0,{...partial,through:3},409);
+ const paid=await Promise.all([send(0,partial),send(0,partial)]);
+ assert.equal(paid.filter(x=>x.replay).length,1);
+ assert.equal(paid[0].finance.statement.repayments,partial.price);
+ assert.equal(paid[0].finance.loan.bills.length,1);
+ const repay={...financeCommand(paid[0],'repay'),request:'settle-account-001'};
+ assert.equal(repay.price+partial.price,buy.total);
  const done=await send(0,repay);
  assert.equal(done.finance.credit.onTime,1);
  const unchanged=await send(0);
- assert.equal(unchanged.finance.loan,undefined);assert.equal(unchanged.worldVersion,4);
+ assert.equal(unchanged.finance.loan,undefined);assert.equal(unchanged.worldVersion,5);
+ assert.equal(unchanged.finance.statement.repayments,buy.total);
  clock.worldMs+=shiftMs;
  await d1.prepare('UPDATE anchor SET start=?').bind(clock.worldMs).run();
  const elected=await send(1,{type:'communityActivities',op:'found',kind:'culture',city:0,
   scope:(await send(1)).linked.scope,request:'organize-culture'});
  assert.equal(elected.tick,v.tick+1);
  const {state:result,version:revision}=await readState(d1);
- assert.equal(revision,5);
+ assert.equal(revision,6);
  assert.equal(result.people[users[0].id].finance.term.principal,100);
  assert.ok(result.npcs.some(n=>n.laborShift?.amount>0));
  assert.ok(result.firms.some(f=>f.pnl?.wages>0));
- assert.equal((await d1.prepare("SELECT count(*) n FROM society_receipts WHERE actor=?").bind(users[0].id).first()).n,3)
+ assert.equal((await d1.prepare("SELECT count(*) n FROM society_receipts WHERE actor=?").bind(users[0].id).first()).n,4);
+ // The second actor teaches from an earned credential. Only the learner's
+ // current ticket benefits, across separate worker calls and D1 reads.
+ const act=(i,scope,type,op,args)=>send(i,{type,scope,op,...args,request:crypto.randomUUID()});
+ const teacher=elected.linked.scope,learner=unchanged.linked.scope;
+ const {id,session}=elected.activities.groups.find(g=>g.manager&&g.kind==='culture');
+ const round={group:id,openedAt:session.at};
+ const enroll=(i,scope)=>act(i,scope,'career','enroll',{course:'english',city:0,price:12});
+ const answer=(i,v,text)=>{
+  const {ticket,choices}=v.career.question;
+  return act(i,v.linked.scope,'career','answer',{ticket,answer:choices.indexOf(text)})
+ };
+ let v1=await enroll(1,teacher);
+ for(const text of ['车站','星期五之前'])v1=await answer(1,v1,text);
+ await act(1,teacher,'communityActivities','coach',round);
+ await send(0,{type:'association',op:'join',group:id,request:'d1-join-readers'});
+ await enroll(0,learner);
+ const joined=await act(0,learner,'communityActivities','attend',round);
+ assert.ok(joined.career.question.hint);
+ assert.equal(joined.finance.statement.training,12);
+ const tried=await answer(0,joined,'旅馆');
+ assert.equal(tried.me.energy,joined.me.energy-1);
+ assert.equal(tried.career.question.hint,undefined);
+ assert.equal(tried.finance.statement.training,12)
 });
