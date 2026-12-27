@@ -147,3 +147,46 @@ test('existing heavy rain forecast and transport loads affect the right district
  assert.throws(()=>utilityShiftInputs(initial,world,{cohort:{...cohort,processedMs:0}}));
  assert.deepEqual(world,{now:startMs,tick:14});
 });
+
+import {createUtilityDepot,advanceUtilityDepot} from './world63-utility-operations.mjs';
+
+test('city storage persists, transfer limits leave refuse on the street and emptying restores collection',()=>{
+ const capacity={waterL:5000,powerKWh:600,roadMaterialKg:1000,wasteKg:1701};
+ const depot=createUtilityDepot(home.map(fresh),{capacity,stock:{...capacity,wasteKg:201}});
+ const frame={endMs:shiftMs,roster:plenty,districts:{[home[0].id]:{alarmCounter:1}}};
+ const a=advanceUtilityDepot(depot,frame);
+ assert.deepEqual(a.stock,{waterL:0,powerKWh:0,roadMaterialKg:0,wasteKg:1701});
+ assert.equal(a.last.collectedKg,1500);
+ assert.equal(total(a.states,s=>s.last.fireWaterL),3000);
+ assert.equal(total(a.states,s=>s.last.waterL.served),2000);
+ assert.deepEqual(advanceUtilityDepot(reload(a),frame),a);
+ assert.throws(()=>advanceUtilityDepot(a,{...frame,processedKg:1}));
+ const b=advanceUtilityDepot(reload(a),{endMs:shiftMs*2,roster:plenty});
+ assert.equal(b.last.collectedKg,0);
+ assert.equal(total(b.states,s=>s.last.used.wasteTrips),0);
+ assert.equal(total(b.states,s=>s.last.waterL.served+s.last.powerKWh.served+s.last.roadMinutes.served),0);
+ for(const [i,s] of b.states.entries())
+  assert.equal(s.backlog.wasteKg,a.states[i].backlog.wasteKg+s.last.request.demand.wasteKg);
+ const c=advanceUtilityDepot(b,{endMs:3*shiftMs,processedKg:999,received:{waterL:50},roster:{wasteTrucks:1,wasteCrews:1}});
+ assert.equal(c.last.collectedKg,999);
+ assert.equal(total(c.states,s=>s.last.used.wasteTrips),1);
+ assert.equal(total(c.states,s=>s.last.waterL.served),50);
+ assert.equal(c.stock.wasteKg,1701);
+ assert.equal(depot.stock.waterL,5000);
+});
+
+test('only actual consumption depletes the depot, malformed deliveries cannot mint resources',()=>{
+ const capacity={waterL:3000,powerKWh:12,roadMaterialKg:7,wasteKg:22};
+ const init=createUtilityDepot(home.map(fresh),{capacity,stock:capacity});
+ const districts=Object.fromEntries(home.map(r=>[r.id,{load:{buildings:0,residents:0,roadM2:0}}]));
+ const step={endMs:shiftMs,districts};
+ const a=advanceUtilityDepot(init,step);
+ assert.deepEqual(a.stock,capacity);
+ for(const change of [{received:{waterL:1}},{processedKg:23},{roster:{roadCrews:-1}},
+  {endMs:shiftMs*2},{received:{powerKWh:0.5}}])assert.throws(()=>advanceUtilityDepot(init,{...step,...change}));
+ const b=advanceUtilityDepot(a,{endMs:shiftMs*2,districts:{[home[0].id]:{alarmCounter:1}}});
+ assert.equal(b.stock.waterL,0);
+ assert.equal(b.stock.roadMaterialKg,7);
+ assert.equal(total(b.states,s=>s.backlog.alarms),1);
+ assert.throws(()=>advanceUtilityDepot(b,{endMs:shiftMs*2,received:{waterL:3}}));
+});

@@ -107,6 +107,7 @@ export function advanceUtilityOperations(state,{district,endMs,alarmCounter=stat
  check(startMs===state.throughMs||endMs===state.throughMs&&state.last,'gap or stale utility shift');
  const demand=utilityDemand(state.base,startMs,load);
  const cap=Object.fromEntries(resources.map(k=>[k,count(supply[k]===undefined?0:supply[k],1e12)]));
+ if(supply.wasteLimitKg!==undefined) cap.wasteLimitKg=count(supply.wasteLimitKg,1e12);
  const request={endMs,demand,cap,alarmCounter:count(alarmCounter)};
  if(endMs===state.throughMs){
   check(JSON.stringify(request)===JSON.stringify(state.last.request),'conflicting replay');
@@ -124,7 +125,7 @@ export function advanceUtilityOperations(state,{district,endMs,alarmCounter=stat
  const waterL=balance(demand.waterL,cap.waterL-fireWaterL);
  const powerKWh=balance(demand.powerKWh,cap.powerKWh);
  const wasteKg=balance(count(state.backlog.wasteKg+demand.wasteKg),
-  Math.min(cap.wasteTrucks,cap.wasteCrews)*truckKg);
+  Math.min(Math.min(cap.wasteTrucks,cap.wasteCrews)*truckKg,cap.wasteLimitKg??Infinity));
  const roadMinutes=balance(count(state.backlog.roadMinutes+demand.roadMinutes),
   Math.min(cap.roadCrews*minutesPerShift,Math.floor(cap.roadMaterialKg/2)));
  const used={waterL:fireWaterL+waterL.served,powerKWh:powerKWh.served,
@@ -162,6 +163,7 @@ export function advanceUtilityCity(states,{endMs,supply={},districts={}}){
  check(states.length===ids.length&&ids.every(id=>byId.get(id)?.throughMs===start)&&
   Object.keys(districts).every(id=>byId.has(id)),'incomplete or mixed utility city');
  const cap=Object.fromEntries(resources.map(k=>[k,count(supply[k]===undefined?0:supply[k],1e12)]));
+ if(supply.wasteLimitKg!==undefined) cap.wasteLimitKg=count(supply.wasteLimitKg,1e12);
  const input=ids.map(id=>{
   const s=byId.get(id),r=districts[id]??{};
   const alarmCounter=count(r.alarmCounter??s.alarmCounter);
@@ -188,6 +190,8 @@ export function advanceUtilityCity(states,{endMs,supply={},districts={}}){
  const taps=allocate('waterL',cap.waterL-active*litresPerResponse);
  const power=allocate('powerKWh',cap.powerKWh);
  const waste=allocate('waste',Math.min(cap.wasteCrews,cap.wasteTrucks));
+ const intake=cap.wasteLimitKg===undefined?null:split(needs.map((d,i)=>
+  Math.min(waste[i]*truckKg,byId.get(ids[i]).backlog.wasteKg+d.wasteKg)),cap.wasteLimitKg,turn);
  const roads=split(needs.map(d=>Math.ceil(d.roads/minutesPerShift)),cap.roadCrews,turn);
  const materials=split(needs.map((d,i)=>Math.min(d.roads,roads[i]*minutesPerShift)),
   Math.floor(cap.roadMaterialKg/2),turn);
@@ -196,7 +200,7 @@ export function advanceUtilityCity(states,{endMs,supply={},districts={}}){
   const next=advanceUtilityOperations(byId.get(id),{district:id,endMs,
    alarmCounter:input[i].alarmCounter,load:districts[id]?.load,
    supply:{fireCrews:engines,fireEngines:engines,waterL:taps[i]+emergency[i]*litresPerResponse,
-    powerKWh:power[i],wasteCrews:waste[i],wasteTrucks:waste[i],
+    powerKWh:power[i],wasteCrews:waste[i],wasteTrucks:waste[i],wasteLimitKg:intake?.[i],
     roadCrews:roads[i],roadMaterialKg:materials[i]*2}});
   return {...next,cityReplay:key(i)};
  });
@@ -226,4 +230,43 @@ export function utilityShiftInputs(states,world,{cohort,operations={},supply}={}
   districts[id]={alarmCounter,load:{storm,buildings,roadM2,heavyTrips,residents:people?.get(id)}};
  }
  return {endMs:start+shiftMs,supply,districts};
+}
+
+// A depot belongs to one city. Water, stored energy and repair material carry
+// over between shifts. Crew and vehicle assignments expire at the boundary.
+// A full transfer station leaves refuse in the district until space opens.
+const depotSchema='world63-utility-depot-v1';
+const stores=['waterL','powerKWh','roadMaterialKg'];
+const shifts=resources.filter(k=>!stores.includes(k));
+const quantities=(keys,obj,limits={})=>Object.fromEntries(keys.map(k=>
+ [k,count(obj[k]===undefined?0:obj[k],limits[k]??1e12)]));
+
+export function createUtilityDepot(states,{capacity,stock={}}){
+ const first=states[0], throughMs=first?.throughMs;
+ check(first?.schema===schema&&states.every(s=>s.schema===schema&&s.throughMs===throughMs&&
+  s.base.city===first.base.city),'mixed utility clocks');
+ const keys=[...stores,'wasteKg'], cap=quantities(keys,capacity);
+ return {schema:depotSchema,throughMs,capacity:cap,stock:quantities(keys,stock,cap),
+  states:structuredClone(states),last:null};
+}
+
+export function advanceUtilityDepot(depot,{endMs,districts={},roster={},received={},processedKg=0}){
+ check(depot?.schema===depotSchema,'invalid utility depot');
+ const {capacity,stock,states,throughMs}=depot;
+ const replay=endMs===throughMs;
+ check(replay?depot.last:endMs===throughMs+shiftMs,'gap or stale depot shift');
+ const delivery=quantities(stores,received);
+ const teams=quantities(shifts,roster);
+ const opening=replay?depot.last.opening:stock;
+ count(processedKg,opening.wasteKg);
+ const available=Object.fromEntries(stores.map(k=>[k,count(opening[k]+delivery[k],capacity[k])]));
+ const wasteLimitKg=capacity.wasteKg-opening.wasteKg+processedKg;
+ const next=advanceUtilityCity(states,{endMs,districts,supply:{...teams,...available,wasteLimitKg}});
+ if(replay)return depot;
+ const used=Object.fromEntries(stores.map(k=>[k,sum(next.map(s=>s.last.used),k)]));
+ const collectedKg=sum(next.map(s=>s.last.wasteKg),'served');
+ const balance=Object.fromEntries(stores.map(k=>[k,count(available[k]-used[k],capacity[k])]));
+ balance.wasteKg=count(opening.wasteKg-processedKg+collectedKg,capacity.wasteKg);
+ return {schema:depotSchema,throughMs:endMs,capacity,states:next,stock:balance,
+  last:{opening,received:delivery,used,processedKg,collectedKg}};
 }
